@@ -2801,3 +2801,48 @@ Gate. The live-walked Market presses (pass: moments) are the part that does not 
 
 *Next:* the Main Gate itself from `card-lake-earned-mb-maingate-entry`: decomp's waypoint routes for areas 9 to 3 (segroute66,
 `mg4/v003`) walked live, then area 1's hunt and area 2. The canteen (48) and 1,530z are in hand.
+
+### The Main Gate from its entry to the Machine Buster's door by inputs (m7-pcplay65)
+
+One run from `card-lake-earned-mb-maingate-entry` (Continue: life 112 of 112, the canteen 3/3, 1,530z, buster), carded at area 1,
+area 2 and the boss door; each later file repeats the earlier one's presses, then goes on. The forged chain's crossing
+(`seg_ch9_clozer_mb_ending`, decomp's m7-segroute94, with the Machine Buster) is the map: its cd-relative presses carry over where
+nothing shoots (the CD request count is 35 lower here: 12 at area 9's control against 47), and the live parts are walked again
+with `tools/pc/livewalk.py` on its routes, searched with `tools/pc/routesearch.py`.
+
+| id | start card | end place | life (max) | Zenny | weapon | special energy | canteen | card |
+|---|---|---|---|---|---|---|---|---|
+| card-lake-earned-mb-maingate-area1 | card-lake-earned-mb-maingate-entry | area 1's arrival (896, -3840), at 7206 | 112 (112) | 1,530z | buster (wsel 8) | 32 | 3/3 | 7300 |
+| card-lake-earned-mb-maingate-area2 | card-lake-earned-mb-maingate-entry | area 2's arrival (5888, -4480), at 22330 | 64 (112) | 2,780z | buster (wsel 8) | 32 | 3/3 | 22500 |
+| card-lake-earned-mb-maingate-door | card-lake-earned-mb-maingate-entry | the boss door: area 2's intro object (477, -817), at 29676 | 80 (112); 112 after its Continue | 2,980z | buster (wsel 8) | 32 | 3/3 | 29680 |
+| seg_lake_earned_mb_maingate_arena | card-lake-earned-mb-maingate-door | the arena, area 15 (0, 2200), at 8250 | 112 (112) | 2,980z | buster (wsel 8) | 0 in the arena | 3/3 | none |
+
+- *Areas 9 to 5*: the forged chain's presses (its CD request 47, here 12), unchanged. No foe touches them.
+- *Area 4*: the same presses walk into the kind-67 turret at (-1097, -13572) (stuck against it at z -13345, one 40-point hit),
+  so area 4 is walked live on the forged chain's line, z -13410 past the turret, which fires after the player is by. No hit.
+- *Area 3*: decomp's segroute94 area-3 variants (its two kind-67 turrets), 27 of them after the area-4 leg: 10 reach area 1 at full
+  life; `a22400_22300_w0` (the line z -22400, then -22300) is the earliest, area 1 at 7206.
+- *Area 1*: the three key shutters, their questions and the scene after them by the forged chain's presses (CD requests 49 to 63
+  there, 14 to 28 here). Then the kind-0x57 guard (life 2560): the forged chain's AIMAT leg brings it to 1000 with the buster but the
+  guard's kind-1 shots (a spread of 7) kill the player. A livewalk HUNT that steps out of them (`routesearch sweep --random`, then
+  `climb` before each hit: dodge r 373, hold 6, side -1, back 1000) kills it at 21312 for two hits (112 -> 80 -> 48), and a pickup
+  gives 64. Decomp's segroute94 route then goes on to the door's kind-61 record and door 0 (0x8002), with its post-AIMAT waypoint
+  (-406, 3741) dropped (the player is not where the forged run left it, and that leg walks into a wall).
+- *Area 2*: the forged chain's presses to CD request 67 + 882 (here 32 + 882), then decomp's segroute84 `a2p6` route walked live.
+  As it stands it loses 52 to the kind-26 shots; with one dodge for all its legs (routesearch's `leg: "*"`, new in this task:
+  dodge r 695, hold 6, side -1, jump 150) it loses nothing, and a pickup gives 80. The intro object (477, -817) is the boss door:
+  turn to yaw 2048 and CIRCLE there, and the intro's areas 14, 10, 13 lead to the arena (area 15) with no input.
+- *The door card*: saved at 29680 at the intro object. Its Continue refills life to 112 (as every card here does: the area-1
+  and area-2 cards' Continues give 112 too) and puts the player at (477, -817), yaw 3012. `seg_lake_earned_mb_maingate_arena`
+  replays that: turn, CIRCLE, the arena at 8250 with life 112.
+
+No new forge (the Woods 0x604 forge is inherited, as the press files' `Inherited forges` headers say), no damage cut, no override.
+
+**Redux** (`~/MML1/bin/pcsx-redux`, `jev_play.py replay --backend redux --compare`, step 25, the same entry card and
+`card-lake-earned-mb-maingate-area1`'s presses to 7330): past the title and the card's Continue, `cross-check: SAME to pass 7330
+(293 state lines compared)`: areas 9 to 5 by the cd-relative presses, the live-walked areas 4 and 3, and area 1 at the same passes,
+life 112. No first difference in this leg.
+
+**For the fight (decomp, m7-segroute97)**: from `card-lake-earned-mb-maingate-door`, the arena is reached with life 112 of max 112,
+the Energy Canteen 3/3 (48 life), the buster (wsel 8, buster_attack 2; no Machine Buster in slot 2, unlike the forged chain),
+special energy 32 (0 once in the arena), 2,980z. The forged chain entered phase 1 with life 160 of 160 and the Machine Buster.
