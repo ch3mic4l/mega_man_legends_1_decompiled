@@ -80,6 +80,48 @@ def test_check_range_needs_a_fakematch_function_to_keep_its_functest(tmp_path):
     assert r.returncode == 1 and "func_A: FAKEMATCH function lost its functest" in r.stdout
 
 
+def _repo(tmp_path, reg_rows, src_text):
+    (tmp_path / "src/ovl/st05").mkdir(parents=True)
+    (tmp_path / "src/pc/functest").mkdir(parents=True)
+    reg = tmp_path / "src/pc/functest/main.c"
+    src = tmp_path / "src/ovl/st05/text.c"
+    reg.write_text("} tests[] = {\n" + "".join(f'    {{"{r}", functest_{r}}},\n' for r in reg_rows))
+    src.write_text(src_text)
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
+    return reg, src
+
+
+def _check(tmp_path, *extra):
+    return subprocess.run([sys.executable, str(TOOL), "--check", *extra, "src"], cwd=tmp_path, capture_output=True, text=True)
+
+
+def test_check_range_flags_a_later_registry_only_removal(tmp_path):
+    reg, _ = _repo(tmp_path, ["st05_func_A", "st05_func_B"], MARK + "void func_A(void) {}\nvoid func_B(void) {}\n")
+    reg.write_text('} tests[] = {\n    {"st05_func_B", functest_st05_func_B},\n')   # only the registry changes
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "drop")
+    r = _check(tmp_path, "--range", "HEAD~1")
+    assert r.returncode == 1 and "func_A: FAKEMATCH function lost its functest" in r.stdout, r.stdout + r.stderr
+
+
+def test_check_range_flags_a_promotion_with_no_registered_test(tmp_path):
+    _, src = _repo(tmp_path, ["st05_func_B"],
+                   '#ifdef NON_MATCHING\nvoid func_A(void) {}\n#else\nINCLUDE_ASM("x", func_A);\n#endif\nvoid func_B(void) {}\n')
+    src.write_text(MARK + "void func_A(void) {}\nvoid func_B(void) {}\n")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "promote")
+    r = _check(tmp_path, "--range", "HEAD~1")
+    assert r.returncode == 1 and "func_A: FAKEMATCH function has no functest registry row" in r.stdout, r.stdout + r.stderr
+
+
+def test_check_without_range_reads_the_registry(tmp_path):
+    reg, _ = _repo(tmp_path, ["st05_func_A"], MARK + "void func_A(void) {}\n")
+    assert _check(tmp_path).returncode == 0
+    reg.write_text("} tests[] = {\n")
+    r = _check(tmp_path)
+    assert r.returncode == 1 and "func_A: FAKEMATCH function has no functest registry row" in r.stdout, r.stdout + r.stderr
+
+
 def test_the_tree_markers_are_valid():
     r = subprocess.run([sys.executable, str(TOOL), "--check"], cwd=ROOT, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout

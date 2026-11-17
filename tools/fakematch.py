@@ -14,9 +14,10 @@ registered functest. `tools/progress.py` counts it as FAKEMATCH (apart from MATC
 findings of the named classes in it and still flags everything else; an excluded (UB) class is never accepted.
 
 `--list` prints one line per marker (file:line, function, classes). `--check` checks every marker of the files (default
-src/main, src/ovl, src/logo): a known class, no excluded class, a definition right below it, and a one-line text. With
-`--range BASE [--head HEAD]` (HEAD by default) it also checks the functest rule over the commits: a function marked FAKEMATCH at HEAD that had a
-row in `src/pc/functest/main.c`'s registry at BASE (`name` or `<unit>_name`) must still have it at HEAD. Stdlib only. Exit 0
+src/main, src/ovl, src/logo): a known class, no excluded class, a definition right below it, and a one-line text. It also checks
+the functest rule: every marked function needs a row in `src/pc/functest/main.c`'s registry (`name`, `<unit>_name` or `main_name`);
+without a range, the working tree's markers against the working tree's registry. With `--range BASE [--head HEAD]` (HEAD by
+default), every marked function of the HEAD tree against HEAD's registry (a row lost since BASE is named as lost). Stdlib only. Exit 0
 clean, 1 findings, 2 usage error.
 """
 import argparse
@@ -178,17 +179,32 @@ def main(argv=None):
         for line, msg in marker_problems(open(p, encoding="utf-8", errors="replace").read()):
             print(f"{p}:{line}: {msg}")
             total += 1
+    reg = "src/pc/functest/main.c"
     if args.range:
+        # Every FAKEMATCH function of the HEAD tree (not only the files the range changed) must have a registry row at HEAD: a
+        # later commit that drops only the row, and a promotion of a function that never had one, are both findings.
         base, head = args.range, args.head
-        reg = "src/pc/functest/main.c"
         old, new = registry_names(git_show(base, reg) or ""), registry_names(git_show(head, reg) or "")
-        names = subprocess.run(["git", "diff", "--name-only", "--diff-filter=AM", base, head, "--", *SOURCE_DIRS],
+        names = subprocess.run(["git", "grep", "-l", "FAKEMATCH(", head, "--", *SOURCE_DIRS],
                                capture_output=True, text=True).stdout.split()
-        for p in sorted(n for n in names if n.endswith(".c")):
-            for func in marked(git_show(head, p) or ""):
-                if has_row(old, p, func) and not has_row(new, p, func):
-                    print(f"{p}: {func}: FAKEMATCH function lost its functest registry row (it must keep its functest)")
-                    total += 1
+        files = sorted(n.split(":", 1)[1] for n in names if n.endswith(".c"))
+        read = lambda p: git_show(head, p) or ""
+    else:
+        # The no-range run (make hygiene): the working tree's markers against the working tree's registry.
+        old = None
+        new = registry_names(open(reg, encoding="utf-8").read()) if os.path.isfile(reg) else set()
+        files = list(c_files(paths))
+        read = lambda p: open(p, encoding="utf-8", errors="replace").read()
+    for p in files:
+        p = os.path.normpath(p)
+        for func in marked(read(p)):
+            if has_row(new, p, func):
+                continue
+            if old is not None and has_row(old, p, func):
+                print(f"{p}: {func}: FAKEMATCH function lost its functest registry row (it must keep its functest)")
+            else:
+                print(f"{p}: {func}: FAKEMATCH function has no functest registry row (it must keep its functest)")
+            total += 1
     print(f"fakematch --check: {total} finding(s)", file=sys.stderr)
     return 1 if total else 0
 
