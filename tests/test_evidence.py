@@ -40,5 +40,29 @@ def test_check_each_claim(tmp_path):
                    f"`part0=6`: {p} has part0=14 in passes 9600-19400", f"`hp@end=1`: {p} ends with hp=56",
                    f"`rand_calls=3`: {p} records no rand_calls", f"`hp@60000=1`: {p} has no sample at pass 60000 (it covers 134-34798)"]
     assert "probe.log is not there" in ev.check("Evidence: gone/probe.log: hits=0\n", tmp_path)[0][1]
-    assert "has no sample in passes 1-2" in ev.check(f"Evidence: {p} passes 1-2: hits=0\n", tmp_path)[0][1]
+    assert "does not cover passes 1-2 of the declared window 1-2" in ev.check(f"Evidence: {p} passes 1-2: hits=0\n", tmp_path)[0][1]
+    assert "has no sample in passes 140-150" in ev.check(f"Evidence: {p} passes 140-150: hits=0\n", tmp_path)[0][1]
     assert ev.check("Evidence: probe.log: hits=3\n", tmp_path) == []                             # relative to the tree
+
+
+def test_window_coverage(tmp_path):
+    """retrolint2 review P2: the declared window must lie inside what the log covers (first sample .. later of last sample and
+    end line), with less than one sampling step (the smallest sample gap, 2 here) of overhang at either side."""
+    p = log(tmp_path)
+    cov = f"(it covers 134-49400): narrow the window or keep a log that reaches it"
+    # the review's segroute102 example: the log ends at pass 49400, the window claims 100000 passes more; the count is not checked
+    assert ev.check(f"Evidence: {p} passes 9600-149400: hits=3\n", tmp_path) == \
+        [(1, f"evidence {p} does not cover passes 49401-149400 of the declared window 9600-149400 {cov}")]
+    # an uncovered prefix; the unqualified loadout claim is not checked either, a KEY@P claim still is
+    assert ev.check(f"Evidence: {p} passes 100-19400: hits=2 part0=6 hp@19336=64\n", tmp_path) == \
+        [(1, f"evidence {p} does not cover passes 100-133 of the declared window 100-19400 {cov}"),
+         (1, f"`hp@19336=64`: {p} has hp=16 at pass 19336")]
+    # both sides at once
+    assert [x for _, x in ev.check(f"Evidence: {p} passes 0-60000: part0=14\n", tmp_path)] == \
+        [f"evidence {p} does not cover passes 0-133 of the declared window 0-60000 {cov}",
+         f"evidence {p} does not cover passes 49401-60000 of the declared window 0-60000 {cov}"]
+    # fully covered, and the boundary policy: an overhang under one step at each side is covered, one full step is not
+    assert ev.check(f"Evidence: {p} passes 9600-49400: hits=3 heals=1 part0=14\n", tmp_path) == []
+    assert ev.check(f"Evidence: {p} passes 133-49401: hits=3 heals=1\n", tmp_path) == []
+    assert len(ev.check(f"Evidence: {p} passes 132-49400: hits=3\n", tmp_path)) == 1
+    assert len(ev.check(f"Evidence: {p} passes 134-49402: hits=3\n", tmp_path)) == 1

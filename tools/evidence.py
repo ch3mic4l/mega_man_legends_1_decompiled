@@ -15,7 +15,14 @@ the whole log). Claims are separated by spaces, commas or semicolons:
   hits=N       N drops of `hp` in the window (a drop to 0 with `hp_max` 0 is a load, not a hit)
   heals=N      N rises of `hp` from a live value (above 0) in the window
 
-A claim the log contradicts, a log that is not there, or a pass the log does not reach is a finding. The cases it was made
+A claim the log contradicts, a log that is not there, or a pass the log does not reach is a finding.
+
+Window coverage (checked before any claim, retrolint2 review P2): the log covers passes FIRST..LAST, FIRST its first `S` sample and
+LAST the later of its last sample and its `end` line. Sampling-boundary policy: the log's step is the smallest gap between two
+consecutive samples (2 in the jev replay's logs), and a declared window may overhang the covered span by less than one step at
+either side (a boundary that falls between two samples is still observed); a window that starts a step or more before FIRST, or
+ends a step or more after LAST, is a finding naming the uncovered prefix or suffix (`passes A-B`), and its `hits=`/`heals=` counts
+and unqualified `KEY=V` claims are not checked (the log cannot support them). `KEY@P=V` and `KEY@end=V` claims are checked as usual. The cases it was made
 for: segroute102's review (a doc said one phase-1 hit; the retained log has two, at 9772 and 19336) and segroute100's
 (the fight was declared at attack 5; the retained fight log holds buster_attack=3 part0=14). Tests: tests/test_evidence.py.
 """
@@ -78,6 +85,29 @@ def hp_changes(rows, win):
     return hits, heals
 
 
+def coverage(rows, end):
+    """(FIRST, LAST, step) of the log: its first sample, the later of its last sample and its end line, the smallest sample gap."""
+    first, last = rows[0][0], rows[-1][0]
+    endp = _int((end or {}).get("pass"))
+    if endp is not None:
+        last = max(last, endp)
+    steps = [b[0] - a[0] for a, b in zip(rows, rows[1:]) if b[0] > a[0]]
+    return first, last, min(steps) if steps else 1
+
+
+def uncovered(rows, end, win):
+    """[(A, B)] of the declared window's passes the log does not cover (a prefix, a suffix), under the one-step boundary policy."""
+    if not win or not rows:
+        return []
+    first, last, step = coverage(rows, end)
+    out = []
+    if win[0] <= first - step:
+        out.append((win[0], min(first - 1, win[1])))
+    if win[1] >= last + step:
+        out.append((max(last + 1, win[0]), win[1]))
+    return out
+
+
 def resolve(path, tree):
     p = Path(path).expanduser()
     return p if p.is_absolute() else Path(tree) / p
@@ -99,9 +129,15 @@ def check(text, tree, cache=None):
             out.append((line, f"evidence {path} is not there: keep the cited log (or name it by an absolute path in the tree that holds it)"))
             continue
         rows, end = log
+        gaps = uncovered(rows, end, win)                   # coverage first: never a silent intersection of window and samples
+        first, last, _ = coverage(rows, end) if rows else (None, None, None)
+        for a, b in gaps:
+            out.append((line, f"evidence {path} does not cover passes {a}-{b} of the declared window {win[0]}-{win[1]} "
+                              f"(it covers {first}-{last}): narrow the window or keep a log that reaches it"))
         sel = [r for r in rows if not win or win[0] <= r[0] <= win[1]]
         if not sel:
-            out.append((line, f"evidence {path} has no sample" + (f" in passes {win[0]}-{win[1]}" if win else "")))
+            if not gaps:
+                out.append((line, f"evidence {path} has no sample" + (f" in passes {win[0]}-{win[1]}" if win else "")))
             continue
         hits, heals = hp_changes(rows, win)
         for t in toks:
@@ -109,6 +145,8 @@ def check(text, tree, cache=None):
             if not m:
                 continue
             key, at, val = m.group("key"), m.group("at"), m.group("val")
+            if gaps and not at:
+                continue                                    # a window claim the log cannot support: the coverage finding stands for it
             if key in ("hits", "heals") and not at:
                 got = hits if key == "hits" else heals
                 if _int(val) != got:
