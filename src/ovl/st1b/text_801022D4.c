@@ -1488,10 +1488,9 @@ void func_80104EF4(ObjHdr *h) {
     func_80051B68((u8 *)obj, 1, -1, 0);
 }
 
-/* Sets mask 0x42 of f00, calls func_8002F9C4(record, 0), sets the word f158 = 0x02000200 and the
- * word at +0x15C = 0x42100200, then f78, fAC, f0C, f48, f46, f44 and f09 = 0 and fAD = 0xFF.
- * Stores (u16)pos.y in the halfword sub_words points to and increments f08. */
-/* FUNCTIONAL: the original keeps sub_words (record + 0x328) in s1 across the call and stores pos.y through it as a halfword (a cast halfword store through an s32 *; refused for MATCHING 2026-11-04). */
+/* Step 0 of the D_8010E6EC table (func_80104EF4 calls it with &record->f328): sets mask 0x42 of f00, takes the stage-bank
+ * entry (func_8002F9C4), sets the scale words f158 / f15C (colour 0x4210), clears f78, fAC, f0C, the speeds f44..f48 and f09,
+ * sets fAD = 0xFF, saves pos.y in group (f328, read back by step 1, func_80105078) and steps f08. */
 void func_80104FE4(StgRec *obj, u16 *group) {
     obj->f00 |= 0x42;
     func_8002F9C4((u8 *)obj, 0);
@@ -1509,7 +1508,7 @@ void func_80104FE4(StgRec *obj, u16 *group) {
     obj->f08++;
 }
 
-/* Increments f0C (a byte), sets f20 = rsin((s8)f0C << 6) * 0x140 + (the halfword sub points to <<
+/* Increments f0C (a byte), sets f20 = rsin((s8)f0C << 6) * 0x140 + (the halfword group points to <<
  * 16), then calls func_80030150(the three words at +0x1C, pos). */
 void func_80105078(StgRec *obj, u16 *group) {
     u8 count;
