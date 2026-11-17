@@ -1108,11 +1108,74 @@ def test_what_is_left_after_the_single_pass_is_a_store_error(env, capsys):
         store.close()
 
 
-def test_safe_text_escapes_what_cannot_be_stored_and_leaves_the_rest():
+def test_safe_text_escapes_what_cannot_be_stored_and_doubles_the_backslash():
     assert fs.safe_text("bad \ud800 text") == "bad \\ud800 text"
     assert fs.safe_text("a\x00b") == "a\\x00b"
     assert fs.safe_text("plain é ✓") == "plain é ✓"
+    assert fs.safe_text("a\\b") == "a\\\\b"
+    assert fs.safe_text("\\ud800") == "\\\\ud800"  # the six literal characters differ from the lone surrogate's escape
     assert fs.safe_data({"k\ud800": ["v\udfff", ("t\x00", 1, None)], 3: 2.5}) == {"k\\ud800": ["v\\udfff", ("t\\x00", 1, None)], 3: 2.5}
+
+
+def _unescape(text):
+    """The decoder of safe_text: after a backslash comes `\\`, `uXXXX` or `x00`; anything else is a bug in the escape."""
+    out, i = [], 0
+    while i < len(text):
+        if text[i] != "\\":
+            out.append(text[i])
+            i += 1
+        elif text[i + 1] == "\\":
+            out.append("\\")
+            i += 2
+        elif text[i + 1] == "u":
+            out.append(chr(int(text[i + 2:i + 6], 16)))
+            i += 6
+        else:
+            assert text[i + 1:i + 4] == "x00"
+            out.append("\x00")
+            i += 4
+    return "".join(out)
+
+
+AWKWARD = ["", "\\", "\\\\", "\\ud800", "\ud800", "\\\ud800", "\ud800\\", "\\x00", "\x00", "\\\x00", "\x00\\x00", "\\u", "\\u12", "\\x",
+           "\\x0", "\ud800\udc00", "\udc00\ud800", "a\\ud800b", "plain é ✓", "\U0001F600", "\\\\\\", "lane\ud800x\x00", "\udfff\\udfff"]
+
+
+def test_safe_text_is_injective_and_round_trips():
+    out = [fs.safe_text(t) for t in AWKWARD]
+    assert len(set(out)) == len(set(AWKWARD))  # no two different inputs give one output
+    for t, o in zip(AWKWARD, out):
+        assert fs.storable(o) and _unescape(o) == t
+        o.encode("utf-8")
+
+
+def test_safe_data_keeps_two_keys_that_only_the_old_escape_would_have_merged():
+    d = {"lane\ud800": 1, "lane\\ud800": 2, "lane\x00": 3, "lane\\x00": 4}
+    assert len(fs.safe_data(d)) == 4 and sorted(fs.safe_data(d).values()) == [1, 2, 3, 4]
+
+
+def _two_lanes(first, second, both):
+    """Open tips for the lane names given, each old enough for the unmerged-hours alert."""
+    d = data(**open_tip(30))
+    names = [first, second] if both else [first]
+    d["tips"] = [dict(open_tip(30)["tips"][0], id="t%d" % i, lane=n) for i, n in enumerate(names)]
+    d["tip_commits"] = {"t%d" % i: [NOW - 30 * H, NOW - H] for i in range(len(names))}
+    d["lanes"] = {n: "br%d" % i for i, n in enumerate(names)}
+    return d
+
+
+@pytest.mark.parametrize("odd, literal", [("lane\ud800", "lane\\ud800"), ("lane\x00", "lane\\x00")])
+def test_two_lanes_whose_names_differ_only_in_the_odd_character_keep_two_rows_and_two_alerts(env, capsys, odd, literal):
+    env["state"]["data"] = _two_lanes(odd, literal, both=False)
+    assert fr.main(env["argv"]) == 1
+    capsys.readouterr()
+    env["state"]["data"] = _two_lanes(odd, literal, both=True)
+    assert fr.main(env["argv"]) == 1  # the second lane's alert is new, not taken for the first lane's
+    cap = capsys.readouterr()
+    assert cap.out.count("ALERT lane_unmerged_hours ") == 1 and fs.safe_text(literal) in cap.out
+    news = rows(env, "SELECT subject FROM alert_events WHERE kind = 'new' ORDER BY subject")
+    assert sorted(s for (s,) in news) == sorted([fs.safe_text(odd), fs.safe_text(literal)])
+    assert rows(env, "SELECT count(*) FROM alert_episodes WHERE key = 'lane_unmerged_hours' AND cleared IS NULL") == [(2,)]
 
 
 def test_a_lone_surrogate_in_a_lane_name_does_not_stop_the_run(env, capsys):

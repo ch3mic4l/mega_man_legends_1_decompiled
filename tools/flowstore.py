@@ -335,11 +335,21 @@ def storable(text):
 
 
 def safe_text(text):
-    """Text that can always be stored and written. A character UTF-8 cannot encode (a lone surrogate, from a JSON `\\ud800`) becomes its
-    backslash escape (`\\ud800`, six ASCII characters); a NUL becomes the four characters `\\x00`. Any other text is returned unchanged."""
-    if storable(text):
-        return text
-    return text.encode("utf-8", "backslashreplace").decode("utf-8").replace("\x00", "\\x00")
+    """Text that can always be stored and written, and an injective escape: two different inputs never give the same output.
+    Every backslash is doubled (`\\` becomes `\\\\`), then a character UTF-8 cannot encode (a lone surrogate, from a JSON `\\ud800`) becomes its
+    backslash escape (`\\ud800`, six ASCII characters) and a NUL becomes the four characters `\\x00`. After a backslash the next character
+    is therefore always `\\`, `u` or `x`, so one output decodes to one input. Apply it once only (a second pass would double again)."""
+    out = []
+    for ch in text:
+        if ch == "\\":
+            out.append("\\\\")
+        elif ch == "\x00":
+            out.append("\\x00")
+        elif "\ud800" <= ch <= "\udfff":
+            out.append("\\u%04x" % ord(ch))
+        else:
+            out.append(ch)
+    return "".join(out)
 
 
 def safe_data(v):
