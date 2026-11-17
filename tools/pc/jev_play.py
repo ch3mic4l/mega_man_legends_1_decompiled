@@ -402,7 +402,8 @@ def schedule_of(log):
 
 def cmd_replay(args):
     out = out_dir(args, "replay")
-    presses = load_script_file(args.script_file)
+    presses = load_script_file(args.script_file, min_hold=args.min_hold)
+    os.environ["MML_JEV_MIN_HOLD"] = str(args.min_hold)     # redux/jev_probe.lua's floor (the run's env is built from os.environ)
     other = None
     if args.compare:
         try:
@@ -505,6 +506,9 @@ def main(argv=None):
     rp = sub.add_parser("replay", help="replay a press script")
     common(rp)
     rp.add_argument("script_file")
+    rp.add_argument("--min-hold", type=int, default=pressscript.MIN_REDUX_HOLD, choices=range(1, pressscript.MIN_REDUX_HOLD + 1),
+                    metavar="N", help="m7-segroute62: the shortest hold the script may have, 1..4 passes (default 4); on Redux it is passed "
+                                      "to redux/jev_probe.lua as MML_JEV_MIN_HOLD (the pad override spans every vsync of the hold)")
     rp.add_argument("--end-pass", type=int, default=0, help="end the run at the top of this pass (default: with --compare, that log's end pass)")
     rp.add_argument("--from-pass", type=int, default=None, help="first state line (default 0; with --compare across backends, that log's)")
     rp.add_argument("--step", type=int, default=None, help="passes between state lines (default 6; with --compare across backends, that log's)")

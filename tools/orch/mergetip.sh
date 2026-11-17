@@ -1,0 +1,62 @@
+# Merge one tested lane tip into master (user 2026-11-11, change C): the lane tip passed its farm test (pc-check + pc-test-farm);
+# here make check + make pc-check on the merged tree, then commit. No push: the full gate (with pc-san) runs twice a day and pushes.
+# usage: bash tools/orch/mergetip.sh LANE SHA "what it contains"
+cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+S=/tmp/claude-1000/-home-chris-MML1/c1498b7e-3557-4155-82d1-daaca5f1a4c7/scratchpad
+L=$PWD/.team/orch/mergetip.log
+LANE=$1; SHA=$2; MSG=$3
+[ -n "$MSG" ] || { echo "usage: mergetip.sh LANE SHA MSG"; exit 2; }
+TR="
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01YFDT4yWRMxqLpEDjetVZFV"
+echo "=== $(date '+%F %T') $LANE $SHA" >> $L
+note=""; rel=0
+if ! git merge --no-ff --no-commit $SHA >> $L 2>&1; then
+  u=$(git diff --name-only --diff-filter=U)
+  for f in $u; do
+    case $f in
+      docs/claims.md|docs/naming-log.md|docs/naming.md)
+        git show :1:$f > $S/mt.base; git show :2:$f > $S/mt.u; git show :3:$f > $S/mt.theirs
+        git merge-file --union $S/mt.u $S/mt.base $S/mt.theirs; cp $S/mt.u $f; git add $f
+        note="$note
+$f: both sides' rows kept (union)." ;;
+      src/pc/functest/functest.h|src/pc/functest/main.c|src/pc/functest/wraps.c)
+        git show :1:$f > $S/mt.base; git show :2:$f > $S/mt.u; git show :3:$f > $S/mt.theirs
+        .venv/bin/python tools/orch/regmerge.py $S/mt.base $S/mt.u $S/mt.theirs $S/mt.out \
+          || { echo "MERGE CONFLICT in $LANE: $f (regmerge refused; merge left open for the orchestrator)"; exit 1; }
+        cp $S/mt.out $f; git add $f
+        note="$note
+$f: registry merged (lines either side removed are dropped, lines either side added kept)." ;;
+      config/release_milestones.yaml|docs/commands.md|tests/test_release_check.py)
+        .venv/bin/python tools/orch/relmerge.py $f >> $L 2>&1 \
+          || { echo "MERGE CONFLICT in $LANE: $f (relmerge refused; merge left open for the orchestrator)"; exit 1; }
+        git add $f; rel=1
+        note="$note
+$f: release list appends merged (relmerge.py: both sides' entries by id, count, test ids)." ;;
+      docs/pc-playthrough.md)
+        # the lane still carries the monolithic file (split 2026-11-13): split its version the same way and merge each part
+        git checkout --ours $f && .venv/bin/python tools/playthrough_split.py merge $(git merge-base HEAD $SHA) $SHA >> $L 2>&1 \
+          || { echo "MERGE CONFLICT in $LANE: $f (playthrough_split merge left conflicts; merge left open for the orchestrator)"; exit 1; }
+        git add $f docs/playthrough
+        note="$note
+$f: the lane's monolithic edits split into docs/playthrough/ (tools/playthrough_split.py merge)." ;;
+      *) echo "MERGE CONFLICT in $LANE: $f (merge left open for the orchestrator)"; exit 1 ;;
+    esac
+  done
+fi
+# release list: always block-merged when the lane changed it (a clean line merge had brought back retired entries)
+RB=$(git merge-base HEAD $SHA)
+if ! git diff --quiet $RB $SHA -- config/release_milestones.yaml && ! git diff --quiet HEAD $SHA -- config/release_milestones.yaml; then  # identical yaml (criss-cross bases): nothing to merge
+  .venv/bin/python tools/orch/relblock.py $RB $SHA HEAD >> $L 2>&1 \
+    || { echo "MERGE CONFLICT in $LANE: config/release_milestones.yaml (relblock: both sides changed one entry; merge left open for the orchestrator)"; exit 1; }
+  git add config/release_milestones.yaml; rel=1
+fi
+{ nice .venv/bin/python configure.py --version us && nice ninja -j16 && nice make check && nice make pc-check \
+  && { [ $rel = 0 ] || { nice ninja -f build/pc/build.ninja -j16 build/pc/pc_game && timeout 1500 nice .venv/bin/python -m pytest -q tests/test_release_check.py tests/test_pc_frame.py tests/test_story_card.py tests/test_jev_play.py tests/test_doorroute.py; }; }; } >> $L 2>&1 \
+  || { echo "CHECK FAILED in $LANE (merge staged, not committed; see $L)"; exit 1; }
+# $note starts with a newline; one more makes the blank line that ends the subject.
+[ -n "$note" ] && note="
+$note"
+git commit -q -m "Merge $LANE at $SHA: $MSG$note$TR" || exit 1
+echo "$(date '+%F %T') merged $LANE $SHA as $(git rev-parse --short HEAD) (make check + pc-check; push at the next full gate)" | tee -a .team/orch/merge.log

@@ -9,7 +9,7 @@ working tree is not looked at). Exit 0 clean, 1 findings, 2 usage or setup error
 
 Why: a function is MATCHING only in plain C (`docs/compiler.md` section 7, "Matching-form rulings"): a form that is in the C only to steer what cc1 emits (a
 saved register, the frame, the order of two instructions) keeps the function FUNCTIONAL. Reviews send these back one at a time; this reads the same things off
-the text before the report (`docs/lane-rules.md`, "Before the report").
+the text before the report (`docs/lane-rules-functions.md`, "Before the report").
 
 What it reads. The text of each .c file is first reduced to the build the MATCHING tier is judged on (`#ifdef NON_MATCHING` / `VERSION_PC` groups blanked,
 `#else` branches kept), then comments and string literals are blanked with offsets kept. A function is MATCHING if it has a definition in that text (an

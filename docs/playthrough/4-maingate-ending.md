@@ -1711,3 +1711,1302 @@ Life lost from sub-city 1 to the title, on the same cards: street 1's big fight 
   takes contacts too ((785, -2058) on, 1 life every 120 passes). The Main Gate leg would need walking again.
 
 Neither is in the files; the chain after sub-city 1 is unchanged.
+
+## P-S60 — street 1 and the ending's st19 with no life lost; a live record walker (m7-segroute60-r1)
+
+**The live walker.** `pc_game --jev-recs` ends the Jev state line with ` lk=` (the R2 lock target: `-`, `f<i>` in `D_8009F108`,
+`b<i>` in the big-actor pool `D_800C3580`) and ` recs=` (every in-use record of both pools, asleep ones too:
+pool/index/kind/life/x/y/z/mode/sub/run). `tools/pc/livewalk.py walk` drives the game live from that list (doorroute's walking
+legs, plus HUNT, AIMAT, SEQ, TURN and UNTIL) and writes an ordinary press file; `livewalk.py cdfy` rewrites its pass moments as
+the cd moments they fired at. The old `--jev-foe-sel` picker skipped asleep parts, which is why segroute59 saw "no part record".
+
+**Street 1** (`seg_heal_street1_big`, `seg_heal_street1_roofs`, ids and end places kept). The fight is segroute59's no-loss KITE
+fight (its four 0x57 records leave the pool at 6102, 6432, 6602, 7042; HP 96). The roofs were walked again live from 7044:
+
+- Roof A dies only while a part is the R2 lock target on segroute55's run (the lock raises the beam): there, lk was f8/f7 from
+  7590 to A's death at 7668. Here the held beam kills both parts first (7442, 7652) and A then takes nothing at any yaw until
+  the pitch is raised by hand: yaw 3080 from (-272, 2545), two R2+DOWN steps, TRIANGLE held: dead at 7738.
+- Roof C as segroute28's pitch (four R2+DOWN steps) from (-1039, -2330) yaw 904: dead at 8370.
+- Part f9 sleeps at (4862, -1823) and wakes when the player walks east. The beam passes over it within about 1,000 units
+  (pitch swept down with R2+UP too), and from segroute55's ledge spot it stands 700 below. It dies to R2+SQUARE at close range
+  under the lock (9534).
+- Roof B: from the ground (north and south of its block, 2 to 8 pitch steps) nothing hits it. The ledge climb lands on the
+  ledge by the start point's z: (2655, -2308) lands at (3033, -354, -2375) (camera to a wall, no hit), (2655, -2243) falls
+  back; (2655, -2278) yaw 2976 with segroute55's five UPs (not six) lands on its ledge (2841, -326, -2305). R2 locks B, and B
+  takes damage only with TRIANGLE held: R2 / R2+TRIANGLE 6-pass taps (segroute28's sequence) never hurt it. Dead at 10382,
+  both pools empty at 10392.
+- East to the open door, CIRCLE facing east: area 3 at 10982 (cd:18+379, segroute55: +891). Segroute55's presses after its
+  arrival, 512 passes earlier, bring the player to (0, -1, -435) yaw 2048 (the old end place) by 11690.
+
+`config/pc_play_seg_heal_key1room.press` moves its 14 cd:18 moments 512 passes earlier, and the chain (roofs1, key1room,
+key1room_out) then replays segroute55/58's walk unchanged, 1,430 passes earlier, with HP 96 instead of 68 at every check. Street 2
+is reached at 17636 (was 19066), and `seg_heal_street2_card` saves at 17830 (was 19260; frames 17870).
+
+**The ending's st19 and the Main Gate** (`seg_heal_stage8_ending`). Segroute59's no-contact st19 line arrives at Main Gate
+area 9 with 139 fewer rand() calls (14634 against 14773), and the recorded Main Gate leg then dies. rand() is an LCG counted
+from the program's start, and Main Gate area 9 calls it 0 times a pass while the player waits, so equal counts at the load give
+the old leg back. St12 calls it 3 times a pass while the player stands before its door: the door press (cd:39+762 L1, +768
+CIRCLE) 47 or 48 passes later gives 14771 or 14774, and the L1 / CIRCLE gap does not change that. The last walk press
+(cd:38+60 LEFT) held 7 passes instead of 6 moves the count by 41 (+3 per pass of delay as before), and with the door press 34
+passes later the count is 14773. From cd:42 on, the run is segroute55's 962 passes earlier (new pass P = old pass P+962; passes below are the new run's,
+the old run's in brackets): of the 6,742 sampled pairs (every 10, new 13728-81138), the first 4,314 agree in stage, area, x,
+y, z, yaw and rand_calls, to new 56858 (old 57820). HP is 112 instead of 107 to area 5's hit, then 102 instead of 97 to
+area 5's refill (19320). rand_calls first differ at new 56868 (old 57830; 245412 against 245409) in stage 27, yaw over new
+58828-59908 (old 59790-60870), and y once at new 74048 (old 75010; 0 against -1). Stage, area, x and z agree at all 6,742.
+The title is at 79078 (was 80040). Its checks move by -962 (st12's at 13510, HP 112); no fact other than HP changed.
+
+**Redux** (subcity-1 card for street 1, segroute59's stage-8 card for the ending; step 6). Street 1 (to 7100): DIFFERENT, first at
+5622 (the same to 5616), x PC 606 vs Redux 598, z 8934 vs 8933, inside segroute59's unchanged fight; 248 of 1,183 lines differ. The
+roofs file and the chain share those first 7,044 passes, and the Redux pad refuses three short holds of the walked part (cd:15+1133 DOWN 3, +1145 LEFT 3, +1155 R1 1; it needs
+four frames), so they were not run again. Raised to 4 passes they move the player from 7020 on and the chain ends at
+(2926, -2856) in area 0 instead of street 2, so the walked holds stay. The ending (to 15000): DIFFERENT, first at 5106 (the same to 5100), x 6912 vs 6880, z
+688 vs 708, before this task's changed presses (cd 38/39); 1,612 of 2,500 differ. Both are the chain's usual PC/Redux split.
+
+**Life lost now** (heal chain, sub-city 1 to the title): street 1 none (HP 96 at every check to street 2's card), ending st19 none.
+Left: Main Gate area 5 10 (18890, refilled at 19320) and area 4 10 (19990), the second Main Gate visit 21 (102 to 81,
+34040-37350, the canteen refills it to 112 before the arena), the arena's first phase 60 (112 to 52, 42940-43290). Stage 27
+refills to 112 at 56810. The title is reached with the game's own title value (80).
+
+**Item 4, tried (not done).** Area 5's turrets (kind 0x43, at y -454 above (-486, -10875) and (-491, -11149)) were hunted
+live from the recorded spot (-1607, -11031) with the beam held: both died (19418, 19802), with HP 22; walked first to the spot
+the recorded hit knocks the player to, (-1823, -11174), and beamed under the lock: HP 32 (aim 20) or dead (aim 0, and from
+(-1669, -11231)). The recorded KITE leg takes one hit (18884), and its turret damage starts only after that knock-back (18940).
+A jump (CROSS 6) put in at cd:42+5140 to +5164, every 2 passes, never avoids it: 5140-5144 and 5158 take the same 10 and reach area
+3 with 102 as before; the others lose 30 or more besides, and three die. Area 5 calls rand 0 times a pass once its turrets are dead, and area 4 calls it once a pass. So a no-hit
+area 5 and area 4 could take the old rand back by a wait in area 4 before area 3's load (one-call steps), as in st12. That
+needs a no-hit fight in both areas first, which was not found in this task.
+
+The arena's first phase (boss b0, kind 0x13, life 10240) is a held L1+R2+TRIANGLE strafe under the lock (cd:69+54 to +486); its
+five hits land at 42942, 43026, 43122, 43206, 43290 (12 each, the boss charging or jumping about every 84 passes). That stretch
+with R1 instead of L1 kills the boss but loses 76; L1 and R1 in turns, no strafe, or DOWN (back) leaves the boss alive at 43700 (40
+to 88 lost). A jump (CROSS 6) put in at cd:69+40 to +100, every 4 passes, never avoids the first hit: from +56 it changes nothing,
+and the earlier ones lose more. The phase is kept as recorded.
+
+Area 4's hit (19990): a jump or a 6-pass LEFT / RIGHT / UP / DOWN put in at cd:42+6234 to +6270 is either ignored (the same 10 lost,
+rand and the area 3 arrival unchanged) or costs more. The second visit's 8 (37350; the stun starts at 37330): presses from
+cd:62+1931 on change nothing (inside the stun). Earlier ones (a jump at +1895, +1905 or +1916, or the +1919 / +1925 walk press turned
+another way) avoid it, but rand and the place drift (rand_calls at 38000 from 203686 to 205763 against 205176). The closest, DOWN at
++1919 ((-890, -2748) against (-857, -2729), 97 calls fewer), loses the same 60 in the arena, then leaves the route: it reaches the
+stage 7 / stage 1 loop at 47500 and never stage 27. A no-hit second visit needs the rest of stage 26 walked again.
+
+## P-S62 — the heal chain's last losses walked live: Main Gate, the second visit, the arena (m7-segroute62-r1)
+
+**Tools.** `pc_game --jev-recs` now also lists the shot pools after ` shots=` (`D_8009CF88`, 32 x 0x10C, pool `s`;
+`D_800BFB20`, 16 x 0x10C, pool `t`; the same items as `recs=`). `tools/pc/livewalk.py` gained a DODGE leg (a boss's attack
+sub-modes: fire, run across its line while it jumps or charges, jump as a hop comes down, per-sub-mode windows), a `dodge` on
+HUNT and on walking legs (step across an incoming shot's line, away from it, the other way when a wall stops the step), and
+HUNT `spot` (fire only from near a point) and `back` (keep a contact foe beyond a distance).
+
+**What hits, and the walk** (`seg_heal_stage8_ending`, id and end place kept; from cd:42+5143 the leg is new, the presses before
+are segroute60's):
+
+| Where | What hits (old run) | The walk now | HP before / after |
+|---|---|---|---|
+| Main Gate area 5 (18884) | kind-9 shots (pool s) of the two kind-0x43 turrets | LEFT 12, then HUNT [0x43] with the shot dodge: turrets dead at 19264 / 19500 | 112 / 112 |
+| area 4 (19984) | a kind-9 shot of its turret | old crumbs, HUNT from (-436, -13345): dead at 20268 | 112 / 112 |
+| area 3 (none on the old run) | its turrets' kind-9 shots (the walk's crumbs, without a hunt) | HUNT from the spot (-2245, -22255), dodge to +z; door 0 | 112 / 112 (area 1 at 21554) |
+| second visit, area 1 (34040) | contact of the second kind-0x3D foe | old presses to cd:60+640, old crumbs, HUNT [0x3D] back 600: dead at 34088 | 112 / 112 (area 2 at 34252) |
+| area 2 (35400-37350) | the kind-26 flyers, from ~350 units (no pool record near) | segroute55's door route (ar2b) live | 112 / 106 (35372, 35414) |
+| arena phase 1 (42940-43290, 60) | sub 1 charge (contact), sub 3 an instant hit at +32..+34 passes at any range, sub 5 the hop's landing, sub 6 kind-48 shots | DODGE: R2+TRIANGLE, run across the charge's line from 1500, CROSS as a hop comes down past y -200 | 112 / 88 (40352 sub 3, 40832 sub 5); dead at 40938 |
+| arena phase 2 (none on the old run; 88 to 0 on the old presses) | the boss's leap onto the player's spot (sub 3) | DODGE on sub 3 (run across its line, CROSS past y -300), R2+TRIANGLE | 88 / 88; dead at 43458 |
+
+The canteen refills 106 to 112 (39922) and stage 27 88 to 112 (54462). The old presses are kept for area 1 (cd:43..60), the intro
+and canteen (cd:64..69), the scenes after phase 1 (cd:70..73) and from cd:74 on (Roll, the ending, the epilogue). Each live
+piece was cdfy'd; the joined file replays to its end with the state the walks saw. Phase 1's DODGE parameters came from sweeps
+of variants on this run's state (sweep3-7): in sub 3 a jump is always hit, standing still mostly missed.
+
+**Life lost now** from cd:42 to the title: 30 (area 2 6, arena phase 1 24), was 101 (areas 5 and 4 20, the second visit 21,
+phase 1 60). The title at 76728 (was 79078), life 80; frames 79750 (the old 3,022 title passes). The Main Gate leg is no longer
+on the old rand: everything after cd:42+5143 was walked again or replayed from the new state.
+
+**The Redux hold floor (item 4).** The 4-pass minimum is our probe's own constant (`redux/jev_probe.lua` `MIN_HOLD`,
+`redux/frame_probe.lua`, `pressscript.MIN_REDUX_HOLD`; 8c20e3928: "the smoke's pad use is never shorter than four frames"), not a
+Redux pad limit. The game reads the pad through the BIOS (`InitPAD`/`StartPAD`, game.c), whose vblank interrupt polls the pads
+into the buffer every frame (psx-spx, "Controllers and Memory Cards", the BIOS pad functions); the game reads that buffer once a
+pass, so a hold of one pass (two or more vblanks) is seen on hardware, and the PC side is right. With
+`jev_play.py replay --min-hold 1` (`MML_JEV_MIN_HOLD`) the probe holds the roofs leg's three short presses for their exact
+length on Redux (cd:15+1133 DOWN 3, +1145 LEFT 3, +1155 R1 1: down to up 3, 3 and 1 passes, as on the PC). No press is raised and the walker keeps its holds; PC-made files replay on Redux with `--min-hold 1`.
+
+**Redux comparisons** (`--min-hold 1`). The roofs leg (`seg_heal_street1_roofs`, to 11700): the same to 5616, first different
+at 5622 (x PC 606 / Redux 598); the presses fire at the same passes, and 5618-5622 took 10 Redux frames against 9 PC vblanks,
+so frame pacing, not the pad. The new ending file, cut to 3,052 presses (cd:0..44; the whole 6,673 is too long for the probe's
+one environment string) and run to 25000: the same to 5100, first different at 5106 (x PC 6912 / Redux 6880, z 688 / 708), in
+segroute60's unchanged street 1. Redux then goes its own way (the title at 25000, life 80; the PC is in Main Gate with 112), so
+Redux never reaches this leg on these presses.
+
+## P-S64 — the heal chain's last two losses walked live; the forge census; a way off the forged Lake start (m7-segroute64-r1)
+
+**Review fix (segroute62 P2).** `livewalk.py`'s `next_leg` now clears each fight's state (`fpos`, the DODGE sub-mode timers, and
+the shot history after a fight), so a second DODGE leg entered far from the first one fights its own boss instead of ending at
+once (`tests/test_livewalk.py`, two DODGE legs apart). DODGE gained `jumps` {sub: T} (CROSS once, T passes after the boss enters
+that sub-mode), `still` {sub: [[from, to]]} (fire with no dodge in that window) and `flee` {sub: [[from, to, R]]} (walk straight
+away while nearer than R).
+
+**Area 2 and phase 1 with no life lost** (`seg_heal_stage8_ending`, id and end place kept):
+
+| Where | What hit (segroute62) | The walk now | HP |
+|---|---|---|---|
+| Main Gate area 2 (35372, 35414) | the kind-26 flyers' shots (pool `s`) | segroute55's door route (`ar2b`) live, with a shot dodge on every leg (kind 26, r 250, hold 6, side 1), picked from 18 variants; cdfy'd from cd:61+90 | 112 / 112; route done at 36164 |
+| arena phase 1 (40352 sub 3, 40832 sub 5) | sub 5's landing shock (+34 passes); sub 4's aimed hit (+138..146; a jump does not avoid it) | 12 empty `- 2` steps, then DODGE (boss 19, L1+R2+TRIANGLE 4, `jumps` {5: 28}, a fire window 128..150 in sub 4, r 900, jy -100, evade {1: 1200}), picked from 48 random variants (`r1/v018`); cdfy'd from cd:69+18 | 112 / 112; dead at 40878 |
+| arena phase 2 | — | segroute62's presses, 64 passes earlier | 112 / 112 |
+
+The canteen now opens at full life and offers no refill, so its old presses (cd:68+42 .. +332) are replaced by one
+`cd:68+42 TRIANGLE,4` that leaves the menu. Replayed to its end (6,788 presses, frames 79686): no life change from the Junk Shop's
+Life Gauge (96 -> 112 at 9176) to pass 76662. The title is at 76664, where life reads the title's own 80.
+
+**Forge census** ([README](README.md)): 5 live rows on the chain that reaches the title, plus 1 retired. Rows 1–3, the forged Lake
+start (`seg_lake_takeoff_join_card`: chapter 4, three flags, the `lake_boat_jump_nolife` loadout, position and car), belong to no
+lane. Rows 4 (lane6's Clozer position join) and 5 (the decomp heal chain's join cards: Continue refills street 3's 52 and
+stage 8's 66 to 96) are owned. The stage 29 and stage 8 cards' stage / entry / position overrides are retired: generated without
+them, both cards are byte-identical to the release run's.
+
+**The forged Lake start, toward retirement.** Lane3's chain reaches chapter 8 by inputs from New Game (`card-ch8-chained-heal`,
+stage 25 area 3 (-6144, 8192), HP 96, as the heal chain's `seg_ch8_heal_card`), with that chain's own upstream forges. Its card
+differs from the heal chain's in 501 bytes, among them the special slot (+0x1DA): the Splash Mine (11) in place of the forged
+Shining Laser (13). From it:
+- `config/pc_play_seg_ch9_heal_subcity1.press` follows the heal run area by area to Uptown's area 0 (pass 18600), then loses
+  st19's life-8128 record (kind 65): TRIANGLE fires the mine there, 140 damage, HP 0 at 21120.
+- The buster does 90 a hit. A livewalk HUNT (R2+SQUARE 8, fire 1900, aim 60, back 700, a shot dodge on kinds 0/1/2/129, r 700,
+  hold 8, side 1), picked from 160 variants, kills it at 22022 with HP 36 left. The old presses from cd:43+666 then reach
+  sub-city 1 (stage 29, (512, 8960)) at 30920: `config/pc_play_seg_ch9_chained_subcity1.press`, release entry
+  `seg_ch9_chained_subcity1_card` (saved live at 30954).
+- From that card the heal chain's street-2 leg loses 32 life in street 1 by 6180 and ends there. Its fights (street 1's four 0x57
+  records, the roofs, the key rooms, street 3's train, the Main Gate, the arena) all use the laser, so each one needs walking
+  again with the buster before the heal chain can start from lane3's chain.
+
+**Street 1 from the chained card, and its exact stop.** Pool `t` kind 129 is the player's own buster shots, so a shot dodge on
+kind 129 dodges nothing hostile. From `seg_ch9_chained_subcity1_card` (chain A's sub-city 1, the Splash Mine, buster levels
+7/2/2/1, the springs), scratch livewalk legs with the buster only:
+- street 1's four 0x57 records: a HUNT (R2+SQUARE 10, fire 2300, aim 80, back 1100, r 700) kills all four by 8526, HP 88;
+- the three parts (kind 2, a wake HUNT, fire 200, r 300) die at 8652, 8946 and 9272 with no loss;
+- roof A (near (2560, 2560), the DOWN+R2 / R2+SQUARE pitch pattern of segroute60) dies at 9476, HP 88;
+- **roof C (record f0, life 448, at (-4610, -897, -2903)) is never damaged.** The R2 lock takes it only from the raised strip
+  at about (-4750..-4470, y -330..-385, z -2330..-1880) and once from the ground near (-4728, -4624). Its nearest point is 830
+  to 1,060 away in 3D. Locked shots there leave toward C and are gone at about (-4669, -786, -2637), roughly 290 short of
+  it (a shot lives about 10 passes). That holds for continuous fire, single shots 14 or 18 steps apart, and fire at the top
+  of a plain, forward or R2 jump (peak y -518..-634). A ring of 24 spots 500 and 800 from C, a 54-point grid
+  (x -4800..-1600, z -4600..-1100), segroute60's pitch pattern from three spots, and the mine (TRIANGLE, R2+TRIANGLE) gave
+  no damage either. Whether the shot ends on range or on the building's edge is not measured.
+- Roof B was not tried: it needs segroute60's ledge climb (CROSS jumps, the springs are on the card).
+
+So the exact condition for retiring rows 1–3 of the census is that roof C be hit from within about 600 of it. No such spot
+was found on the street or the raised strip with the buster or the mine. The heal chain kills it with the forged laser.
+Without a higher vantage point (roof B's ledge or another roof, untried) or a longer-reach weapon got by inputs, chain A
+stops at street 1 with HP 88. No release entry was added for these scratch legs.
+
+**Redux** (black box, `jev_play.py replay --compare`, the new file's first 3,000 presses from the chained card): the same to
+pass 7044, first different at 7050 (x PC 97 vs Redux 77, z -1012 vs -948), in chapter 8's opening walk that the file shares
+with the heal chain's sub-city 1 file. 3,660 of 4,833 lines differ. Redux acceptance of the Uptown fight is not established.
+The ending file's comparison is unchanged: first different at 5106.
+
+## P-S66 — lane3's chain through sub-city 1, stage 8 and the Main Gate to the arena (m7-segroute66-r1)
+
+Every leg starts from the previous leg's live card (`chain: copy`, no stage, entry, position, flag or item written) and goes by
+inputs with the chain's own loadout: the Splash Mine (slot 11, no laser), buster levels 7/2/2/1, life max 96, the springs. Each was
+made live with `tools/pc/livewalk.py` on `--jev-recs` (local route files in `build/pc/segroute66/`), then `livewalk.py cdfy`
+and a replay to its end.
+
+**Roof C** (P-S64's stop; pool f0, kind 14, life 448, at (-4610, -897, -2903)). The building's east face (x about -4190) stops
+buster shots up to y -834, and the north face (z about -2637) ends shots fired from the ground. From the raised strip north of
+it, at (-4500, -1950) (player y -374), an AIMAT leg (aim 12) with a jump-and-fire cycle (6 still passes, CROSS, SQUARE at the
+top of the jump) clears the north face. Five hits of 90; roof C is gone by pass 10046 with no life lost (HP 88). Roof B, from
+(2496, -813) with R2 held: gone by 10414, HP 88.
+
+| Entry (start card) | Path | End | HP at the end |
+|---|---|---|---|
+| `seg_ch9_chained_street2_card` (`seg_ch9_chained_subcity1_card`) | street 1's 0x57 records, the parts and roofs A, C, B; key room 1 (lane6's key1room presses 189 passes earlier in cd 18, then key1room_out unchanged) | street 2 (stage 29 area 1, (512, 8960)) at 17478; saved at 17512 | 88 |
+| `seg_ch9_chained_street3_card` (street 2's card) | the north 0x67 killed first from (900, 7600), three 0x57 by HUNT, a DODGE leg on kind 103 (evade sub 2, r 300, no lock) for the rest: all seven dead by 11152; key room 2's chest; out by segroute58's line | street 3 (stage 29 area 2, (512, 5376)) at 13892; saved at 13926 | 39 |
+| `seg_ch9_chained_stage8_card` (street 3's card) | segroute37's street-3 walker on the recs line: rear car 6578, front car 10184, the train 11924, the last records by 15714; key room 3 (chapter 9 -> 10 at 16530) | stage 8 (6784, 768) at 17728; saved at 17760 | 11 |
+| `seg_ch9_chained_maingate` (stage 8's card; no card of its own) | the heal ending's presses with the Junk Shop menu skipped (CIRCLE and TRIANGLE every 40: nothing bought); Main Gate areas 6..3 by the heal trace's waypoints; area 1's questions on their first answer; the kind-0x57; area 2's three switches | stage 26 area 15, phase 1's start at 37982 (checked at 37140) | 65 |
+
+Each card's Continue sets life from life_max (96), as the census's row 5 records for the heal chain's cards.
+
+**The Main Gate.** Area 5's two kind-0x43 turrets (life 640) land one hit, 96 -> 72. Hunting them first cost more in all 12
+variants tried (HP 34..74 at area 3, or death). Area 1 asks two questions (cd 46 and cd 49) whose first answer opens the way.
+The walker answered them itself: its message handler pressed RIGHT (the default `sel` 1), and with `sel` 0 its CROSS 4 on every
+other 2-pass step was never released. `doorroute.Walker` now gives a question already on the leg's named `sel` a CROSS on every
+other tap (`tests/test_doorroute.py`). A leg without `sel` keeps the old taps; the Junk Shop's exit relies on them. Area 2's
+approach needs the three switches the heal run pressed: CIRCLE at (-1852, -2832) and (-831, -2689) facing 3056, and at
+(453, -817) facing 2048.
+
+**The stop: phase 1** (boss pool b kind 19, life 10240). The heal chain wins it with the laser and the springs at HP 112. On this
+chain, 52 DODGE variants (segroute64's leg with the buster, the mine or both; r 900..2100; evade 600..4500; jumps 16..40; hold
+2..8; with and without the fire window) all run out of life first. The best (buster, evade 2400, jumps 28, r 1300) leaves the
+boss at 2320. The game-over Continue goes back to stage 0, not to the arena. Arriving with area 5's 24 HP would about cover the
+gap (7,920 damage for 60 HP in the best run), but no variant of area 5 saved it. The phases after phase 1 (to 76664 on the heal
+chain) are not tried. So the chain reaches the arena, not the title, and no heal-chain join card is made redundant.
+
+**Redux** (black box, `jev_play.py replay --backend redux --compare` against each file's cdfy replay, to pass 6000):
+all four the same to pass 5040 and first different at 5100, the first sample after each card's Continue. street2: rand_calls
+alone (PC 250 vs Redux 240), first other field at 5880 (yaw 3372 vs 3420), 16 of 100 lines differ; street3: rand_calls alone (126 vs
+119), then x/z at 5160 (832, 7776 vs 792, 7808), 16 of 100; stage8: z 4768 vs 4832 with rand_calls 54 vs 51, 16 of 100; maingate
+(its first 4,000 presses: the 7,003 overflow Redux's environment string): gmode 3 vs 2 and mode 0 vs 11, 12 of 100. Redux
+acceptance of these legs' fights is not established.
+
+## P-S68 — life on lane3's chain: the Junk Shop's gauge and canteen; phase 1 won (m7-segroute68-r1)
+
+Lane3's chain from `seg_ch9_chained_stage8_card` (stage 8, 4,600 zenny: card image +0x184 = 460, the zenny counted in tens) now
+buys life before the Main Gate and wins the arena's first phase with the buster. Both files are by inputs, with no card,
+override or forged flag of their own: `config/pc_play_seg_ch9_chained_maingate.press` (re-recorded, same id and end place:
+phase 1's start) and the new `config/pc_play_seg_ch9_chained_phase1.press` (its first 6,957 presses are the maingate file's).
+
+**Life earned.** P-S66's file never bought anything: `doorroute.Walker` answered the shop's first question with its own taps
+(RIGHT and DOWN at cd:28+354..502), and the menu closed. The shop is now played by the heal file's menu presses
+(cd:28+351..1181), with two CROSS taps dropped so that the second Life Gauge (3000 at max 112; the chain holds 4600 before the
+purchases, 3600 after the first gauge, 2950 after the canteen) is refused and the Energy Canteen bought instead:
+
+| Item | Cost | Effect |
+|---|---|---|
+| Life Gauge | 1000 | life max 96 -> 112, life refilled (9174) |
+| Energy Canteen | 650 | full (3/3): +48 when used at life 64 or less |
+
+Two gauges (max 128, no canteen) also fit. The canteen gives 48 life for 650 zenny, the second gauge 16 for 3000, and the
+canteen can be used in the fight. The way out of the shop is
+408 passes later than in the heal file. At that delay `rand()` has been called as often as on P-S66's run at the shop's door, so
+st05 to Main Gate area 6 replays the heal file's presses unchanged, with no life lost.
+
+| Leg | Start | End | HP |
+|---|---|---|---|
+| Shop to Main Gate area 6 (heal presses, shifted 408) | stage 8 card's Continue (96) | area 6, 18390 | 112 |
+| Areas 6 to 3, live on P-S66's waypoint route | 18300 | area 1, 19544 (area 5's turrets: two hits) | 88 |
+| Area 1's hunt, live (HUNT fire 1800, back 1500, aim 80, R2+SQUARE 6, shot dodge r 700 hold 8 side -1; 16 passes later); two pick-ups | 31630 | area 2, 32648 | 108 |
+| Area 2, live on P-S66's route (the three switches), the arena's scenes | 33646 | area 15, 37274; phase 1's start, 38146 | 108 |
+| Phase 1 (`seg_ch9_chained_phase1` only) | 38146 | boss dead; area 15 again at 44950, phase 2's start | 72 |
+
+**Phase 1** (pool b, kind 19, life 10240). A livewalk DODGE leg with the buster: R2+SQUARE 4, evade the charge (sub-mode 1)
+from 1200, a jump 32 passes into sub-mode 5, kind-48 shots within 2000 stepped out of. Its new `heal` option
+(`{"below": H, "seq": [...]}`, `tests/test_livewalk.py`) plays START, Special Items, the Energy Canteen and Yes once life is below
+60 (41658: 48 -> 96). The walker's message taps are held off while those presses play: the START screen's menus are questions
+they would otherwise answer. This leg was the best of 126 random variants (98 with the canteen). Seven hits of 12 land: three in
+sub-mode 6 (56 to 62 passes in), two in sub-mode 4 (about 140 in) and two in sub-mode 3. Five land before the canteen and two
+after. The boss dies with HP 72 left.
+
+**The stop: phase 2** (kind 22, life 16384). Seventy DODGE variants with the buster from HP 72 were tried, with evade, jumps,
+flee, hold, home and sequence varied. All die there with the boss's life at 10354 or more (84 variants in all, 14 of them from P-S68's first
+phase-1 win at HP 16). Phase 2's sub-mode 2 hits for 16 or 24
+while the player is pinned at the arena's edge (z -479). The heal chain wins it with the laser (R2+TRIANGLE; P-S62's sw7 legs).
+So the chain reaches phase 2, not the title, and the census still finds no heal-chain join card made redundant.
+
+**Redux** (black box; `jev_play.py replay --backend redux --compare` of the phase-1 file's first 4,000 presses against the PC
+replay, to pass 6000): the same to 5040, first different at 5100 (gmode 3 vs 2, mode 0 vs 11), 13 of 100 lines. That is the
+first sample after the card's Continue, where P-S66's four files also first differ.
+
+## P-S70 — what wins phase 2: the Shining Laser at 3/3, out of the chain's reach (m7-segroute70-r1)
+
+The heal chain wins phase 2 and lane3's chain does not. This section measures why, and what the chain can do instead.
+No press file or milestone is added, so the census does not change.
+
+**Damage per hit** (boss life per hit, from `--jev-recs` state lines, pool b; the slot table `story_card.SLOT_TABLES` gives the levels):
+
+| Route | Weapon | Levels (attack/energy/range/rapid) | Damage | Phase 2 (kind 22, 16384) |
+|---|---|---|---|---|
+| Heal chain | Shining Laser (slot 13) | 3/3/3 (attack 128, energy unlimited) | 128 a pass while held | won by the laser alone: 16384 at pass 43024, 16128 at 43026, zero at 43396 (370 passes from the first sampled damage to the sampled death, 372 from the full-life sample before it), no buster hits |
+| Heal chain | Buster | 7/4/2/3 (parts 0x505, 0x512, 0x514) | 90 a shot | not needed |
+| Lane3's chain | Buster | 7/2/2/1 (parts 0x502, 0x505, 0x514) | 90 a shot, 5 a burst | best 10174 left (this task), 10354 (P-S68) |
+| Lane3's chain | Splash Mine (slot 11, level 0) | attack 64 | one burst of about 1300 (ticks of 12..302), then empty | 13470 left |
+| Lane3's chain + Blast Unit (0x508 for 0x505) | Buster | 7/4/2/1 | 90 a shot, 7 a burst | best 12064 of 24, mean 13905 (same legs without it: 11974, mean 13504) |
+
+**The deciding item: the Shining Laser at attack 3 and energy 3** (flag 0x4CD, special weapon 13). The chain owns none of it:
+- Roll develops it free from three finds (development record 10: flags 0x569 from ST10 stage 16, 0x56A from ST09's wall hole, 0x56B
+  from an NPC in ST1C, a stage no route visits). The chain has none of the three.
+- Developed, it is level 0/0/0/0: attack 12, energy 600, about the buster's rate.
+- Upgrades cost 5,000 + 10,000 + 25,000 zenny for attack 3, 5,000 + 10,000 + 20,000 for energy 3 and 2,500 + 6,000 for range 2
+  (83,500 for 3/3/2, the highest Roll sells; 75,000 for 3/3; the price table D_8008D8EC in tens. Corrected in m7-segroute74 from
+  lane6's m7-pcplay50, which decoded it: this section first read it in hundreds, 750,000). The chain holds 4,600 at stage 8 and 2,950
+  after P-S68's gauge and canteen; selling the Omni-Unit Ω (0x514) brings 29,200, about a third of 83,500.
+- Owning a special weapon also adds a CD read to each stage load, so every later `cd:` moment would shift.
+
+So steps 2 (buy or dig it) cannot be done on this chain. The Blast Unit (960 zenny, affordable after the canteen) is the cheapest
+buster gain; equipped from the START menu at phase 2's start (Buster Parts, slot 2, then RIGHT to it), it does no better on the
+same 24 legs.
+
+**Best with the buster.** Phase 2's damage to the player comes from the boss's contact in sub-modes 2 and 4 (8..40) and shots
+of kinds 51 and 129 (16..20); the boss takes most damage in sub-mode 5, when it barely hurts. 112 further DODGE legs (this
+task's 32 wider ones evade sub-modes 2 and 4 and step out of kind 129 too, then 32 mutations of the two best) all die. Best:
+**10174** (DODGE jr 3000, shot [51] r 400, hold 6, R2+SQUARE 4, jy -200, evade {2: 3000, 4: 2500}, home 0,0), from HP 72.
+The canteen is spent in phase 1 (P-S68), and the shop's second gauge is not affordable with it.
+
+The chain therefore still stops at phase 2: the best buster trial leaves 10,174 of 16,384, and the demonstrated laser loadout
+(three finds plus 75,000 zenny for 3/3, 83,500 for 3/3/2; corrected from 750,000 in m7-segroute74) is not affordable from the measured balance. Only if the survival time and firing chances
+stayed those of that best trial would the buster need about 2.6 times its damage (16384 / 6210); the trials do not show that
+the laser is the only way to win, nor what other tactics, survival times or healing give. The route to a win stays open.
+
+## P-S72 — the buster's parts and the chain's money for phase 2 (m7-segroute72-r1)
+
+**The buster's levels** (read at run time from the user's own executable; nothing stored). `func_80061320` adds bytes +4..+7 of each
+equipped part's row of the parts table (0x8008FE60, row = part flag - 0x500) and caps each level at 7. The buster's slot table
+(slot 1 of `D_80089EAC`, row = level) turns each level into a value:
+
+| Level | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| Attack (damage a shot) | 24 | 32 | 40 | 48 | 56 | 64 | 72 | **90** |
+| Energy (shots a burst) | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 18 |
+| Range | 18 | 22 | 26 | 32 | 38 | 44 | 40 | 48 |
+| Rapid (column 3) | 4 | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
+
+The chain equips Laser 0x502 (attack +4), Power Raiser Ω 0x505 (+3) and Omni-Unit Ω 0x514 (+2/+2/+2/+1): 9/2/2/1, capped
+**7/2/2/1**. Attack 7 is the cap and 90 a shot is the highest, so **no part raises the buster's damage a shot**. Parts change
+only energy (shots before the gauge empties), range and rapid.
+
+**Parts, prices and where sold** (rows of the parts table that matter here; prices from `D_8008FD3C`, zenny). The Junk Shop's
+Parts list at this point is the seven P-S70 read off its screen; it sells no rapid part.
+
+| Part | Levels added (atk/en/rng/rapid) | Price | Where |
+|---|---|---|---|
+| 0x500 Blaster Unit Ω | 2/3/0/0 | 22,400 | Junk Shop |
+| 0x501 Sniper Unit Ω | 0/2/3/0 | 14,800 | Junk Shop |
+| 0x503 Sniper Range | 0/0/4/0 | 7,800 | Junk Shop |
+| 0x504 Turbo Battery | 0/4/0/0 | 7,200 | Junk Shop |
+| 0x506 Range Booster Ω | 0/0/3/0 | 2,400 | Junk Shop |
+| 0x507 Turbo Charger Ω | 0/3/0/0 | 2,200 | Junk Shop |
+| 0x508 Blast Unit | 1/2/0/0 | 960 | Junk Shop |
+| 0x512 | 2/2/0/2 | 76,000 | not sold here (the heal chain's forged part) |
+| 0x517 | 0/0/0/2 | 21,200 | not sold here |
+| 0x51F | 0/0/0/1 | 960 | not sold here |
+| 0x514 Omni-Unit Ω (owned) | 2/2/2/1 | 98,400 (sells for 24,600) | Roll's development (owned) |
+
+**Measured in phase 2 (PC, from a card).** Each part is owned by a survey card (`story_card.py --set-flag 0x5XX` on the stage-8
+chained card; the card is a measurement, not a route), replayed through the committed phase-1 file and equipped from the START menu
+at phase 2's start (Buster Parts; the forged part is the list's fourth entry: DOWN, RIGHT). Slot 3 (Omni-Unit Ω) is replaced, which
+keeps attack 7; `s2` replaces slot 2 (Power Raiser Ω). The fight is P-S70's DODGE legs from pass 45400. Every hit is 90.
+
+| Loadout | Levels | Legs | Damage while alive, mean (best) | Passes alive, mean (max) | Damage a 1000 passes alive, mean | Sub-mode 5 rate (one leg, v004) |
+|---|---|---|---|---|---|---|
+| Chain (control, the menu played) | 7/2/2/1 | 8 (c3's best 8) | 1,766 (3,060) | 1,308 (1,836) | 1,335 | 4.3 a pass |
+| Turbo Charger Ω 0x507 in slot 3 (2,200z, sold) | 7/3/0/0 | 8 | 2,149 (4,590) | 1,317 (2,604) | 1,681 | 6.2 |
+| 0x512 in slot 2 (the heal chain's buster) | 7/4/2/3 | 8 | 3,139 (4,950) | 1,701 (2,838) | 1,991 | 6.3 |
+| Turbo Battery 0x504 / Blaster Unit Ω 0x500 / 0x512 / 0x517 in slot 3 | 7/4/0/0, 7/3/0/0, 7/2/0/2, 7/0/0/2 | 1 each (v004) | 1,260 .. 1,440 | 936 | 1,346 .. 1,538 | 5.7 (0x517) |
+| 0x51F in slot 3 | 7/0/0/1 | 1 (v004) | 1,350 | 1,614 | 836 | – |
+| Blast Unit 0x508 in slot 2 (P-S70) | 7/4/2/1 | 24 | mean boss 13,905 (best 12,064) | – | – |
+
+All 32 new legs die. **The live interval** (m7-segroute72 review): from the leg's first pass to the first state line with HP below 0 (the
+killing hit; HP 0 is still alive, `Player_hit_react` clamps the first hit that reaches it), and the damage the boss took up to the last
+line before it (hits that land after the death are left out: 22 on the 0x512 legs, 11 on the Charger's). On v004, 0x504, 0x500, 0x512 and
+0x517 reach HP 0 at 45976 and die at 46336 (936 passes); 0x51F reaches HP 0 at 46396 and dies at 47014 (1,614): survival differs with the
+loadout too, so no single cause is shown. P-S72 first counted to the run's last line (46822, after the death); the rates above replace
+those. More energy or rapid raises the rate by about a quarter (sold Turbo Charger, 1,681 against 1,335) to a half (unsold 7/4/2/3, 1,991). The heal
+chain's buster alone, on these legs, leaves the boss at 11,434 or more.
+
+**Zenny on the chained route** (PC; image +0x184 of each leg's card, regenerated from `card-ch8-chained-heal` with the committed
+files; the Main Gate rows from m7-segroute74's state-line field `zenny=` on a replay of `seg_ch9_chained_phase1`'s file from the
+stage-8 card, every 10 passes, which reaches phase 2's start at HP 72. P-S72's five cards saved inside a replay were not evidence:
+that replay left the route at pass 20384, m7-segroute72 review):
+
+| Leg | Zenny at its end | Earned |
+|---|---|---|
+| `card-ch8-chained-heal` (start) | 2,850 | – |
+| `seg_ch9_chained_subcity1_card` | 2,850 | 0 |
+| `seg_ch9_chained_street2_card` | 2,950 | +100 |
+| `seg_ch9_chained_street3_card` | 2,950 | 0 |
+| `seg_ch9_chained_stage8_card` | 4,600 | +1,650 |
+| `seg_ch9_chained_maingate`: the shop (gauge 1,000 at 9180, canteen 650 at 9510) | 2,950 | -1,650 |
+| `seg_ch9_chained_maingate`: area 1's pick-ups (32040, 32060, 32080: +250, +500, +500) to phase 1's start | 4,200 | +1,250 |
+| `seg_ch9_chained_phase1` to phase 2's start (45000) | 4,200 | 0 |
+
+The life gauge's price follows the maximum (`Moji_cmd_B8_answer_list_build`: the halfwords before `D_8008FE40`): 500 at 80,
+1,000 at 96, 3,000 at 112, 5,000 at 128, 10,000 at 144 and above. The cheapest way to more firepower is the Turbo Charger Ω
+(2,200z), affordable at stage 8 together with the gauge and canteen that win phase 1 (P-S68): 4,600 - 1,000 - 650 = 2,950, and 750
+are left after it (m7-segroute72 review; P-S74 buys it). The largest sum the chain
+can raise is 29,200 at stage 8 by selling the Omni-Unit Ω: enough for the Turbo Battery (7,200) in its slot (7/4/0/0), the four
+gauges (1,000 + 3,000 + 5,000 + 10,000; maximum 160) and the canteen (26,850 in all). No leg was re-recorded here; P-S74 does. On the measured legs the best
+buyable part gives about 1.26 times the damage rate (1,681 / 1,335), and that plan also drops the rapid and range the Omni-Unit gives.
+
+**The gap.** Phase 2 needs 16,384 at 90 a shot: 183 hits. The best leg landed 69 (6,210, P-S70) before death: from 44960, HP 0 at
+47360 and the killing hit at 47648 (2,688 passes alive, 2.31 a pass), losing 72 HP. At those rates a kill needs about 7,100 passes alive: at that leg's 72 HP in 2,688 passes, about 190 HP at phase 2's start (the chain has 72;
+with all the gauges above and the canteen kept for phase 2, about 124 if phase 1 costs what it does now), or about 2.6 times the
+damage with the same survival (16384 / 6210). Both figures hold only for that leg's tactic and survival. The buyable parts give about
+1.26 times the rate (mean, live interval), the unsold 7/4/2/3 buster about 1.5 times. The game offers the
+rest only outside this chain's money: rapid parts are not sold at the Junk Shop now (0x512 76,000, 0x517 21,200), and the Shining
+Laser at 3/3 needs three finds and 75,000z (83,500z at 3/3/2; P-S70, corrected in P-S74). The chain earns 1,750z from chapter 8's card to the shop, and 1,250z more in the Main Gate's area 1, after the shop. So the chain
+still stops at phase 2; no file, milestone or census row changes.
+
+## P-S74 — survival in phase 2: the shockwave jump, life, the Charger bought by inputs (m7-segroute74-r1)
+
+The chain's phase 2 (kind 22, life 16,384) measured option by option, 8+ DODGE legs each (`livewalk.py`, P-S70's eight leg
+settings unless said), from the chained phase-1 file's end (pass 44960, HP 72 of 112) or, after a START-menu change, from 45400.
+"Damage" is the boss's lost life from the first state line to the last one with HP 0 or more, and "best boss life" is the boss's
+life on that same line; "alive" is that live interval (P-S72's review fix). Shots already in flight can land after the death
+(90..180 more); they are not counted (m7-segroute74 review F2, every row recomputed by m7-segroute76).
+Survey cards are forged (scratch only, never a route): `m112` / `m128` are the stage-8 card with life max 112 / 128 and 2,000 /
+4,000 more zenny, so the shop's own presses buy one gauge more (phase 2 at max 128 / 144).
+
+**Damage cut (0x53A).** The chain already owns 0x53A..0x53C with setting 4 on (image +0x1D6 = 3: each hit loses `damage * 3 >> 2`,
+so a quarter lands; P-S4.1's recipe, carried by lane3's card). With it off (`cut0`) the route dies before the arena, in areas
+4 and 5 (112, 80, 40, 8, dead). In the arena it can be taken off (START, Special Items, the fifth cell, CROSS, "Remove Flak
+Jacket?" Yes; m7-segroute76, from 45520): 16 legs without it do a mean 349 (alive 457 passes), and a phase-2 hit costs 64..160
+(mostly 72) against 4..64 (mostly 16..24) with it.
+
+**Where the life goes.** Without a jump, 170 phase-2 hits in 24 legs (ctl, m112, m128) cost 3,648 life: sub-mode 4 (the boss's
+landing: a ring of kind-50 shots at y -2 spreads from it and hits 42..60 passes after the sub-mode starts, at 600..1,800 from the
+boss) 89 hits, 2,084 life; sub-mode 2 (the charge, hitting 42..48 passes in) 38 hits, 728; sub-mode 3 37, 676; the rest 160.
+A jump N passes into sub-mode 4 (livewalk's existing `jumps` option) clears the ring:
+
+| Legs (8 each, HP 72, from 44960) | Mean damage | Best | Alive (mean) | Best boss life |
+| --- | --- | --- | --- | --- |
+| P-S70's legs, no jump (ctl) | 3,735 | 6,210 | 1,820 | 10,174 |
+| jump at 28 | 3,836 | 9,090 | 2,897 | 7,294 |
+| jump at 32 (j32) | 6,244 | 9,630 | 3,338 | 6,754 |
+| jump at 36 | 6,244 | 9,630 | 3,338 | 6,754 |
+| jump at 40 | 4,635 | 6,300 | 2,735 | 10,084 |
+| j32 plus a jump 30 / 36 / 42 into the charge | 4,241 / 4,522 / 4,635 | 6,570 / 9,180 / 7,470 | – | 9,814 / 7,204 / 8,914 |
+
+With j32, sub-mode 4 lands 3 hits (52 life) in 8 legs; the charge (sub-mode 2) is then the main cost and a jump does not clear it.
+
+**Life gained per gauge.** A gauge adds 16 to the maximum and refills (item 0x23). With j32: the chain (HP 72, via a no-op START
+menu, from 45400) mean 5,670, best boss 7,024; `m112` (HP 88) mean 6,592, best 6,304; `m128` (HP 104) mean 7,099, best 6,034.
+Without the jump: ctl 3,735 / m112 3,814 / m128 4,061 (best 10,174 / 10,174 / 8,734). About 35 to 45 damage per extra HP in the
+mean; no leg won.
+
+**Canteen.** 650z, 3 units of 16 (48), full when bought; the shop's "Refill canteen" is its only refill (with a full canteen it
+answers "It's already full!"; its price on an empty canteen is not measured). The +1 capacity item 0x525 (Extra Pack, 400z) is
+listed only once the canteen is owned (m7-segroute76: after the canteen it is the list's second row, then 4 of 4). The chain spends the canteen in phase 1 (P-S68), so phase 2 starts at 0 of 3.
+
+**Special Items 0x540..0x543** (1,000 / 3,000 / 5,000 / 10,000). From the code (`game_8005ECE0.c` case 4), each is used once from
+the START screen: 0x543 makes `D_800BBD94` 900, and while it is above 0 `Player_hit_react` takes no life (900 passes without
+damage); 0x541 re-reads the special weapon's slot (`func_80037594`); 0x542 sets `D_800BBD96` (1,800), read only by an enemy
+tracking check that st1a does not call; 0x540 clears `D_800BBD87`. Not measured in phase 2: a card owning one shortens the shop's
+list, so the shop's presses drift and the route dies in the Main Gate. After the gauge and canteen (2,950) only 0x540 (1,000) is
+affordable; the other three are not (correction: this file said none).
+
+**Mines.** The Splash Mine (the chain's special weapon, TRIANGLE) alternated with the buster: mean 1,718, best 3,342 (no jump),
+against 3,735 / 6,210 for the buster alone. A mine hit takes about 12 of the boss's life, a buster hit 90 (m7-segroute76); the
+weapon energy is not on this branch's state line, so its use per mine is not measured. Mines alone are lower still (P-S70).
+
+**The parts.** Rows +4..+7 of the part table (0x8008FE60) are attack / energy / range / rapid. The Omni-Unit Ω (0x514) is 2/2/2/1,
+the Turbo Charger Ω (0x507) 0/3/0/0, and attack is capped at 7, which 0x502 (4) and 0x505 (3) already make. Swapping the Omni-Unit
+for the Charger by the START menu (segroute72's `pre_s3`) with j32: mean 4,039, best boss 9,364 (8 legs); with life max 144,
+4,612 / 8,194 (live endpoint; unchanged). The swap is no better, so selling the Omni-Unit (24,600) costs no attack. Its range and rapid fire are lost,
+though, and every Main Gate leg was walked with them.
+
+**The best affordable loadout, bought by inputs.** Without a sale the chain holds 4,600 at the shop. It buys the Life Gauge
+(1,000), the Energy Canteen (650) and now the Turbo Charger Ω (2,200, Buy / Parts, the sixth row, Yes), keeping 750
+(review F1 of m7-segroute72). `seg_ch9_chained_maingate` and `seg_ch9_chained_phase1` are re-recorded with the same ids and end
+places. The shop's dialogs stop `rand()`, and the parts list adds 110 stopped passes. So the presses from `cd:28+573` move 108
+passes earlier (a dialog ends at the next press). The door is then passed at 10502 with `rand()` called 12,561 times, as before.
+From pass 10470 to 45000, all 3,454 state lines (step 10) match segroute68's file except the zenny (this file said 4,500: that
+is the whole capture). The 750 zenny, life max 112 and canteen 3/3 at 10600 were measured with state-line fields that were then
+reverted (m7-segroute74 review F4: a branchclash CONFLICT in `src/pc/game/jev_link.c` with lane6); the 10600 check keeps only
+its place facts. The Charger stays unequipped. Equipped for phase 2 in place of the Omni-Unit, its 15 legs are worse (best boss
+life 7,114); the same file without the swap gives 5,494 on the best leg (below).
+
+A sale loadout (29,200: gauges to 160 for 19,000, or to 144 plus 0x543 for 10,000, with the canteen and the Charger) would need the
+whole Main Gate walked again without the Omni-Unit's range and rapid fire. On the forged survey, life max 144 gives a best of
+6,034, and swapping the Charger in loses. That was not done here (m7-segroute76 measured it: P-S76).
+
+**Phase 2 on the chain.** 64 random DODGE variants (the eight settings' value sets, a jump 31..34 into sub-mode 4; seed 7474)
+from the chain's HP 72: mean damage 3,433, median 2,745. The best leg, w62, does 10,890: the boss's life is 5,494, alive 5,256
+passes (DODGE jr 1500, shot [51, 129, 50] r 400, hold 6, R2+SQUARE 6, jy -200, evade {2: 3000, 4: 2500}, jumps {4: 33}, home 0,
+1200). The re-recorded file reproduces it exactly. No leg won.
+
+**The gap.** The best leg on the chain leaves 5,494 of 16,384: it needs 1.50 times its damage. The j32 jump took the best from
+10,174 (P-S70/72) to 5,494, so the remaining cost is the charge (sub-mode 2) and sub-mode 3's contact. The Shining Laser that wins
+(P-S70) costs 75,000z at 3/3 (83,500 at 3/3/2, lane6's m7-pcplay50; this file said 750,000 before) plus three finds. Its
+places: 0x569 at the kids' base (stage 10, after Jim takes the Comic Book 0x555), 0x56A in stage 9 area 8's hole on the raised
+walkway, 0x56B from the museum visitor (flag 0x2F). This chain's files from the stage-8 card visit stage 8 area 0, stage 9
+areas 2 and 0, then stages 27, 4, 25, 18 and 26. They do not reach the kids' base or stage 9 area 8. They pass stage 8 area 0
+(the museum's door) without entering, so the museum is not reached either. The chain still stops at phase 2: no milestone or
+census row is added.
+
+## P-S76 — phase 2 by tactics: per sub-mode costs, a still sub-mode 5, a hill climb; the sale loadout measured (m7-segroute76-r1)
+
+Phase 2 (kind 22, life 16,384) on the chain, from the chained phase-1 file's end (pass 44960, HP 72 of 112), with P-S74's live
+endpoint (damage and boss life on the last state line with HP 0 or more). Legs are `livewalk.py` DODGE walks; one variant per
+tweak is noise (the fight is chaotic), so each tactic is a population of legs over P-S74's random variants (`w00`..`w63`, seed
+7474), compared leg for leg with the same variant without it ("paired").
+
+**Where the life goes, per sub-mode** (the boss record's sub-mode; 64 legs each; entries / passes / hits taken / life lost /
+boss damage per 1,000 passes):
+
+| Sub-mode | P-S74's 64 legs (jump into 4) | `s5win23` (below), 64 legs | after the hill climb (`h2`, 48 legs) |
+| --- | --- | --- | --- |
+| 0 (start) | 64 / 1,536 / 0 / 0 / 7,500 | 64 / 1,536 / 0 / 0 / 7,500 | 48 / 1,152 / 0 / 0 / 7,500 |
+| 1 | 180 / 1,080 / 1 / 32 / 1,917 | 245 / 1,464 / 1 / 16 / 1,844 | 303 / 1,818 / 2 / 32 / 1,832 |
+| 2 (the charge) | 299 / 29,406 / 78 / 1,748 / 667 | 380 / 35,598 / 102 / 2,108 / 796 | 477 / 45,402 / 40 / 868 / 613 |
+| 3 | 366 / 49,716 / 76 / 1,672 / 425 | 441 / 61,770 / 78 / 1,460 / 427 | 529 / 76,734 / 46 / 1,000 / 353 |
+| 4 (the landing ring) | 294 / 29,298 / 39 / 764 / 722 | 348 / 34,908 / 38 / 832 / 614 | 398 / 40,578 / 27 / 512 / 1,309 |
+| 5 | 283 / 23,604 / 18 / 360 / 6,028 | 348 / 29,112 / 3 / 28 / 6,548 | 441 / 37,110 / 0 / 0 / 6,684 |
+| 6 (below half life) | 4 / 486 / 3 / 32 / – | 7 / 1,152 / 11 / 164 / 3,984 | 31 / 5,940 / 65 / 1,044 / 3,591 |
+
+Hits land in sub-mode 2 at 36..48 passes after it starts (600..800 from the boss: the charge), in 3 at 24..48 (200..400: contact),
+in 4 at 48..60 (the ring, which the jump mostly clears), in 5 only within 400 of the boss. Sub-mode 5 follows 2 or 3, never 4; it
+lasts 84..90 passes and is where the buster connects: about 6,000 boss damage per 1,000 passes against 350..800 elsewhere (a
+buster hit is 90). One window yields 180..810, mean about 505. Sub-mode 6 starts once the boss is below about 8,100 (6,574..8,104
+over 26 legs that reached it: half of 16,384) and is the costliest mode per pass that the best legs reach.
+
+**Tactics** (16 legs each on `w00`..`w15`, mean damage; the variants' own mean 4,196):
+
+| Tactic (DODGE option) | Mean |
+| --- | --- |
+| stand still through sub-mode 5's first 60 passes (`still {5: [[0, 60]]}`, `s5`) | 4,427 |
+| fire only in sub-mode 2's passes 30..50 and 3's 22..48 (`windows`, `win23`) | 4,404 |
+| both (`s5win23`) | 4,764 |
+| a jump 28 / 34 passes into sub-mode 3 | 2,925 / 2,413 |
+| evade in sub-mode 3 (`evade {3: 3000}`) | 4,196 |
+| flee in sub-mode 2 | 2,475 |
+| sub-mode 6: still / evade / jumps / windows / flee (8 top legs each, paired) | +22 / -731 / +11 / +67 / -270 |
+
+`s5win23` on all 64 variants: mean 4,462 against 3,433, median 3,465 against 2,745, paired +1,029 ± 281 (40 better, 19 worse).
+Standing still in sub-mode 5 removes its hits (18 → 3) and keeps the buster on the boss; the windows cut the charge's misses.
+
+**Search.** A hill climb on boss life from the best `s5win23` legs (a scratch script: one or two settings mutated per child, six children
+per parent, eight parents per round; rounds `h1`..`h4`):
+
+| Round | Legs | Mean damage | Median | Best damage | Best boss life |
+| --- | --- | --- | --- | --- | --- |
+| `h1` (from `s5win23`'s top 8) | 48 | 7,011 | 8,055 | 11,340 | 5,044 |
+| `h2` | 48 | 8,111 | 9,540 | 11,340 | 5,044 |
+| `h3` (h2's top 8 with each sub-mode-6 option) | 40 | 9,911 | 10,125 | 11,880 | 4,504 |
+| `h4` | 48 | 7,789 | 7,020 | 11,880 | 4,504 |
+
+The means rise with selection, the best stops at 11,880: the children of the best legs repeat their parents (the mutated settings
+are not reached before the death) or lose. Round h2 used seed 7602, h4 7604.
+
+**Phase 2 is not won.** The best leg, `s5win23_w35_m2_m3_w6` (DODGE jr 1500, shot [129, 50] r 500, hold 6, R2+SQUARE 4, jy -300, evade {2: 3000},
+jumps {4: 31}, home 0, 0, windows {2: [[34, 54]], 3: [[22, 48]], 6: [[20, 44]]}, still {5: [[0, 60]]}), does 11,880 in 4,248 live
+passes and leaves the boss at 4,504 of 16,384 (P-S74: 5,494): it needs 1.38 times its damage. Its walk
+replays exactly on the clean build (790 shared state lines, 44960..49694: position, HP, `rand()` count). In the two best legs (11,880 and 11,340)
+the 144 life goes 112 in sub-mode 6 (7 of 9 hits, in 780 passes) and 32 in sub-mode 3: sub-mode 6, below half life, is what costs
+the rest, and no tested dodge helps there.
+No milestone or census row is added; no new press file (the legs are scratch walks from the phase-1 file's end).
+
+**The sale loadout (review F1 of m7-segroute74).** The Junk Shop sells the Omni-Unit Ω for 24,600 (Sell / Parts; the list:
+Laser 2,400, Power Raiser Ω 850, Turbo Charger Ω 550, Omni-Unit Ω 24,600). With the sale the chain holds 29,200 and buys, all by
+inputs, the gauges to life max 160 (3,000 + 5,000 + 10,000; each gauge's "Thanks!" waits for the life fill, about 150 passes) and
+the canteen with the Extra Pack (650 + 400: canteen 4 of 4), keeping 9,150; the Defense Shield (0x543, 10,000) with max 160 is 450
+short even with the canteen alone; with max 144 and the canteen it fits. The shop's menus call `rand()` about once a pass (top menu, Item/Parts, the Sell
+list) and the Buy lists and dialogs do not, so the way out is timed to leave the door at `rand()` 12,561, as the route: matched
+through stages 5, 25 and 18. Then:
+
+- Sold (no Omni-Unit): the Main Gate leaves the route in area 9 (`rand()` 15,260 against 15,133 when area 9 starts; life 122
+  in area 7; it walks 7 → 8 → 7).
+- Kept (forged zenny on the stage-8 card, the same purchases: life max 160, canteen 4/4): the route holds through areas 9..5,
+  but the route's area-5 hit (24, at 18740) does not happen at 160, and without its knockback area 4 is never left (stopped at
+  x -2527, z -14120 from about 20200).
+- The Defense Shield on a forged card (P-S74's `i543`): the shorter Buy list moves the shop's presses (first difference at 9150)
+  and the route stops in area 7.
+
+So every larger-life loadout needs the Main Gate walked again from area 5 (areas 4, 3, 1, 2, 14, 10, 13 and 15, and phase 1).
+This task did not do that walk. The forged phase-2 survey's figures for max 144 stand (P-S74: best 6,034 with the jump).
+
+## P-S78 — the sale loadout through the Main Gate: phase 1 won at life max 160, phase 2 lost at HP 32 (m7-segroute78-r1)
+
+**The re-walk (review P2 #1 of m7-segroute76).** Start: release entry `seg_ch9_chained_stage8_card`; segroute76's sale shop
+(Omni-Unit Ω sold, life max 160, canteen with the Extra Pack, 9,150 zenny), the door at `rand()` 12,561 as the route; st04,
+st05, stage 25 and stage 18 by the maingate file's presses. The Main Gate from area 9 is walked live (livewalk), not from
+area 5: the sold loadout leaves the route in area 9 (P-S76).
+
+| leg | how | end | HP |
+|---|---|---|---|
+| areas 9 → 3 | waypoints from the maingate file's own replay (9, 8, 7) and segroute66's mg4/v003 (6..3), a 9-step wait before area 5's turrets, its back step dropped (312-run search) | area 1 at 16764 | 160 → 144 (area 5) → 126 (area 3) |
+| area 1 | the maingate file's scene presses (cd 43..60), then segroute68's HUNT on the kind-0x57 (fire 2400, back 1200, shot dodge r 500, side -1, hold 4, **jump within 400**) | area 2 at 30342 | 122 |
+| area 2 | the maingate file's presses to cd:62+910, then segroute66's ar5/v001 route with a dodge of the kind-26 objects at the first switch (r 300, **jump within 150**; 24 variants) | area 14 at 35610 | 130 (a pick-up) |
+| areas 14, 10, 13 → 15 | the maingate file's scene presses from cd:64+739 | phase 1 at 38520 | 130 |
+| phase 1 | segroute68's p1h2/v053 DODGE: evade 1600 (sub 1), jump 28 (sub 5), shot r 1500, hold 6, canteen below 80; ~260 runs in four rounds, 9 of them won | boss dead 46162, phase 2 at 48264 | 130 → 70, canteen → 128, → 32 |
+
+Area 2's hits without the jump dodge came from kind-26 objects in `shots=` near the first switch (-1852, -2832); the replayed
+old presses lost 15 there, the live walk without a dodge 50..94. New release entries `seg_ch9_chained_sale_maingate` and
+`seg_ch9_chained_sale_phase1` sit beside the old chained ones (kept). A heal from the START screen empties the canteen
+(one use, +58); phase 2 starts at 32 with nothing left to heal. Higher heal thresholds (90..130, 48 runs) win no phase 1.
+
+**Phase 2 from HP 32.** segroute76's s5win23 legs (49, rh3 best + rh4) from 48274, then three hill-climb rounds (56 each;
+the third varied only sub-modes 2 and 4's evade and flee, with no change at all).
+Best: boss life 8,914 of 16,384 (7,470 damage; segroute76's s5win23_w29_m3_m2_f6 with jr 1200, r 600, sub-mode 3 window
+18..40, still 0..80 in sub-mode 5). Its sub-mode costs: 0 — 18 passes, life 0, boss -90; 1 — 30, 0, -90; 2 — 960, -12,
+-180; 3 — 1,398, 0, -1,800; 4 — 942, -20, -270; 5 — 870, 0, -5,040 (the still windows); 7,470 in all. Sub-mode 6 (below half
+the boss's life) is never reached, so it is not measured again here. The measured gap is the boss's 8,914 life left (the leg
+would need about 2.19 times its damage). A constant-rate hypothesis (233 boss life per point of the player's life, as on this
+leg) would put a win at about 70 life at phase 2's start (38 more than the 32 there is); it is not validated, since sub-mode 6,
+the main loss in P-S76, is never reached here (m7-segroute78 review F2).
+
+**The 1,000z item (review P2 #2).** 0x540 is the **Shield Repair** ("Repairs damaged Life Shield"; the Buy / Item list:
+Extra Pack, Shield Repair 1,000, Hyper Cartridge 3,000, Chameleon Net 5,000, Defense Shield 10,000). Its use clears
+`D_800BBD87`, the flag `Player_hit_react` sets when the shield's halfword runs out; without the Defense Shield there is no
+shield to repair. Bought by inputs after the Extra Pack (8,150 left: the Item/Parts prompt's text takes one CROSS first),
+it costs 200 shop passes and 205 `rand()` calls: the door is passed at 12,766 instead of 12,561 and the pressed stages after
+the shop stall in stage 4. With the Buy-list gaps (cd:28+1001..1557) scaled by 0.6 (at least 14 passes) the same purchases
+and the Shield Repair still go through (8,150 left at 10330), the door is at 10704 with `rand()` 12,673, and st04, st05,
+stage 25 and stage 18 hold (stage 26 at 14166, rand 15,256 against 15,260); the Main Gate's live legs then run to area 4
+(15900, HP 150) and stall there. Walked live again from area 9 on this shop (the same route, 8 + 16 runs: start pass, area
+5's wait 0..30, its back step), area 5's turrets cost more: the best run that reaches area 1 has HP 78 (126 on the sale walk
+above), the rest stop in areas 4 or 3. So it is not yet measured in phase 2: that needs this shop's own Main Gate walk
+(areas 5 to 15) and phase 1 won from it, then 8+ phase-2 legs that use it after a hit. Still open from segroute74 F3: the empty canteen's refill price and the mine's energy use.
+
+## P-S80 — phase 1 at life 128 by a hill climb; the Shield Repair measured; phase 2 still lost (m7-segroute80-r1)
+
+**Phase 1, cheaper.** Start: P-S78's sale route (`seg_ch9_chained_sale_phase1`'s presses to phase 1 at 38520, HP 130, one
+canteen use +58, each hit 12). Each round branches the best leg a little before one of its hits (the preamble cut there,
+one DODGE key changed: hold, jy, r, jr, evade, jumps, the canteen threshold) and keeps the best life at the boss's death.
+
+| round | runs | won | best life | the step |
+|---|---|---|---|---|
+| A | 8 | 2 | 20 | shot-kind variants from 38530 |
+| B | 29 | 21 | 68 | 42950 hold 4, no canteen change |
+| C | 30 | 23 | 80 | 44380 hold 5 |
+| D, E, F | 60 | 45 | 80 | 41150 jy -200 (won at 44404), 41580 hold 4, 43050 evade 1,500 |
+| G | 128 | 89 | 104 | 41150 jy -200, then 41066 hold 4 (won at 45018) |
+| H | 40 | 30 | **128** | then 43278 jy -200: one hit after 43278, the canteen at 43496, the boss dead at 44378 |
+| I, J | 40 | 34 | 116 | branches before the lineage's hits at 39484, 40312, 42088, 43072 |
+
+In all, 335 runs and 244 wins. Life left at the win across them: 104 (33 runs), 80 (49), 116 (12), 128 (1), the rest 4..92.
+The best is the new release entry `seg_ch9_chained_sale_phase1b` (beside `seg_ch9_chained_sale_phase1`, kept): phase 1 won at
+44378 at life 128, the scenes (area 2 from 45084, area 11), area 15 again at 46566, phase 2's start at HP 128 (against 32).
+No canteen refill was tried: the canteen is used in phase 1 (from 106), so phase 2 starts with it empty.
+
+**The damage cut.** The stage-8 card already owns 0x53A..0x53C, the damage cut's setting 3 (the highest). There is nothing
+to buy, and phase-1 hits still cost 12. The brief's "9,500z" price was not seen.
+
+**The Shield Repair (0x540), measured (segroute78 review F1).** Bought by inputs in f0.6's shop (P-S78), with a 124-pass
+wait in a `rand()`-free shop dialog, the door is passed at the old pass (10716) and `rand()` (12,561). The whole route to 48400
+then rejoins `seg_ch9_chained_sale_phase1`: comparing the captures `build/pc/segroute78/scr80/yF/probe.log` and
+`build/pc/segroute78/fin_sale_phase1/probe.log` on x, z, hp, rand, stage and area gives 0 differences in the 6,265 common
+samples from pass 10716 (the shop door) through 48300, the shorter capture's end. Before the door the two differ, as expected for the shop prefix: 141 of
+8,050 common samples over the whole capture, from pass 9810 (rand 11970 against 11974) through 10650 (segroute80 review F1). It is used from the START screen (Normal Items) after a hit, below a threshold:
+- **Phase 1:** 9 legs from 42950 (thresholds 86..124, control 68). 7 won, at 44/44/20/20/8/8 plus the control; 2 lost.
+- **Phase 2:** 9 legs on the HP-128 start: thresholds 60..124, used at 48000 (HP 104), 48660 (84), 49068 (64) or 49390 (40),
+  plus a control. Boss life left: 9,814 (110..124), 7,384 (90, 100), 8,194 (70, 80), 8,644 (60). The control has 8,824, the
+  same as the leg without the swapped shop, so the shop is neutral.
+
+Each use shows "Shield is not damaged!", the item stays in the list, and life never rises. With no Defense Shield there is
+no Life Shield to repair, so the item does nothing on this loadout. Leg results differ only because the menu pause moves the
+boss's pattern. Still open: the canteen's refill price and the mine's energy use (segroute74 F3).
+
+**Phase 2 from HP 128.** The legs start at 46576 with P-S78's s5win23 configs (12 legs, best 8,824, from v052: windows
+2 30..50, 3 18..40, still 5 0..80). Hill-climb rounds q2b (60 runs), q2c (12), q2d (18) and q2e (12) branch the best leg before
+its hits. In parallel, q2a (80 runs) climbed from a 104-life start.
+
+The best result is boss life **6,934** of 16,384 (9,450 damage). Life by phase:
+- From 128, four hits in sub-mode 2 (48530, 48712, 50768, 51058): 128 → 32.
+- The boss reaches sub-mode 6 (below half life) at about 52,400; there, 32 → 16 (52428), then death.
+- Most of the boss's damage comes in sub-mode 5's still windows, as in P-S76/P-S78.
+
+From 104 the best is 7,294; from 32 (P-S78) it was 8,914. A start life four times higher cuts the boss's life by only about
+2,000. The 70-life hypothesis of P-S78 is therefore refuted: at 128 the gap is still 6,934. Phase 2 is not won, and the
+title is not reached.
+
+What would close the gap: the Machine Buster. lane6's pcplay54 earned it by inputs on this chain (Downtown chest 2 0x55B,
+Roll's Item Development 0x4C2, Change Weapon slot 2). Its phase-2 bench is a RAM poke, not an earned run: it left the boss
+at 1,466, against 4,414 for the buster on the same bench.
+
+## P-S82 — the Machine Buster by inputs on the chain; phase 1 won with it at life 80; phase 2 still lost (m7-segroute82-r1)
+
+**The Machine Buster on the chain.** Start: release entry `seg_ch9_chained_stage8_card` (the card lane6's pcplay54 used,
+sha1 c09c0644). New entry `seg_ch9_chained_mb_maingate_card` (press file `config/pc_play_seg_ch9_chained_mb_maingate_card.press`):
+- stage 8 to the Junk Shop: lane6's pcplay54 presses (lane6 d8e450c14, `.team/m54/mbdev_maingate_entry.press`), unchanged.
+  Downtown chest 2 (0x55B, the garbage pail at (-3910, 6739)), the support car in stage 27 area 1, Roll's Item Development
+  (0x4C2), Change Weapon to slot 2 at 13710. The state line equals lane6's capture through pass 19190.
+- The Junk Shop: the sale presses of `seg_ch9_chained_sale_maingate` (cd 24..28, moved +5 for the detour's five CD requests):
+  the Omni-Unit sold, three Life Gauges (life max 160), the canteen and the Extra Pack. The door at 20360, life 160.
+- The Market to Downtown walked live (livewalk, lane6's `rmk.json` route; this lane's old Market presses stalled in stage 4),
+  stage 5 at 20516; then lane6's presses for stages 5, 25 and 18. The Main Gate (stage 26 area 9) at 22990, life 160 of 160.
+- The card is saved live at 23240 (`card: generate, chain: copy`), from the stage-8 card's copy.
+
+Loadout: with the sale, the chain keeps both the Machine Buster and life max 160 (lane6's route without the sale: 112 at the
+Main Gate). So the sale loadout keeps the most life, and the Machine Buster costs it nothing.
+
+**Provenance.** These entries add no forge or override of their own (the Machine Buster's chest part, 0x4C2 and slot 2 are
+earned by inputs). They inherit, through the start card's chain (`docs/pc-forge-census.md` on master), `card-attack-boss`'s forged
+loadout, `card-woods-boss-604`'s forged flag 0x604 and `card-clozer-chained-gen-boss-join`'s raised boss-entrance position
+override.
+
+**The Main Gate to phase 1.** New entry `seg_ch9_chained_mb_phase1` (its first 1,547 presses are the card entry's):
+- areas 9 to 4: the sale file's presses (cd +5). Life 160 → 144 (two hits in area 5 at 24600) → 120 (three in area 4 at
+  24888..24936). Walked live instead (segroute78's `mgA.json`, 9 variants with area 5 and area 4 moved ±250 in z), these
+  areas cost 74..82, so the presses stay.
+- Area 3 walked live (`mgA.json` from waypoint 36, waypoints 2 and 3 at z +350, past the kind-67 foes): no loss, area 1 at
+  25488.
+- Area 1: the sale file's scene presses, then segroute78's HUNT `h4/d15` on the kind-0x57 from 37590, with a waypoint at
+  (-3760, 6950) for the gap in the z 7135 wall: 120 → 108, area 2 at 38718.
+- Area 2: the old presses to cd:67+908, then segroute78's `x_o0_r500_j250` dodge route from 39710. Areas 14, 10 and 13, an
+  energy pick-up (+16), area 15 at 45306. Phase 1 starts at 46176 with life 124 of 160.
+
+**Phase 1 with the Machine Buster equipped** (kind 19; the legs fire the buster, R2+SQUARE, so the equipped special weapon
+changes nothing there). The legs start from 46182 on segroute80's best DODGE leg. Each round branches a leg a little before
+one of its hits, with one DODGE key changed (a scratch hill climb, `build/pc/segroute82/auto82.py`, not committed). After the
+canteen is used, branches set `heal 0`: a second use opens the START screen on an empty canteen and the leg sticks there.
+
+| round | runs | won | best life | the step |
+|---|---|---|---|---|
+| base | 8 | 3 | 32 | segroute80's leg (`p1_b`), the canteen at 47908 |
+| A, B, C | 70 | 47 | 68 | 49814 hold 6, no second canteen (won at 51796) |
+| D, E | 36 | 9 | 68 | 46942 hold 6 before the canteen (47852, 72 → 128); E: no canteen at all, all 6 lost |
+| F, G, H, I | 156 | 95 | **80** | then 50436 hold 5 (won at 52292) |
+| two chained rounds | 72 | 60 | 80 | ties only |
+
+In all 342 runs and 214 wins. The best, life **80** at phase 2's start (area 15 at 54450), is the release entry
+`seg_ch9_chained_mb_phase1`. segroute80's sale route won at 128 from 130. This route starts phase 1 at 124, and its `rand()`
+state differs after the Machine Buster detour, so segroute80's lineage does not carry over.
+
+**Phase 2 with the Machine Buster** (kind 22, life 16,384). 452 legs from the 68 and 80 starts, all lost:
+- Started 30 passes after area 15 loads, the player is dead in 80 passes (the opening jump). The legs now start at the load
+  (53982, 54454).
+- From 68: lane6's base leg and its Machine Buster leg (`r6_58.json`, `sseq` sub-mode 6: R2+TRIANGLE 38) leave 13,234. Eight
+  one-key variants leave 12,154 at best (r 700). Three rounds of the hill climb reach **9,004** (jy -500 at 54974, jy -700
+  at 55774).
+- The Machine Buster in other sub-modes, from 68 (8 legs with `sseq` for 5, 2+3, 2+3+5 or all): 15,002..16,176, worse than
+  the buster in every one. Held in sub-mode 5's still window, it takes 16 per tick, while the buster's cycle there takes
+  about 540.
+- From 80: r 700 with jy -500 leaves 8,374. Two chained rounds reach 7,744 (r 900 at 57102): life 80 → 56 (sub-mode 2,
+  55860) → 36 (sub-mode 4, 56592) → 0 (sub-mode 2, 57486, 57514), the boss in sub-mode 6 only at 57590, after the death.
+- The evade and jump keys then help: evade sub-mode 4 at 2,000 from 56532 (7,654); five more chained rounds (evade sub-mode 1
+  at 1,600 from 59098, jy -700 from 58994, evade sub-mode 1 from 59658, evade sub-mode 3 at 2,000 from 60110) reach **5,636**
+  (10,748 damage), better than segroute80's 6,934 from 128. Its life: 40 → 24 at 59098, 24 at 60110,
+  then 8 (60366) and 0 (60446). The boss enters sub-mode 6 at life 5,764 with the player at 24, and the player dies in it.
+
+So the Machine Buster gets almost no window. Lane6's bench (1,466) held it in sub-mode 6, which its 128-life start reached
+alive after the buster's damage. Here the boss reaches sub-mode 6 at the death. Phase 2 is not won, and the title is not
+reached. No census row.
+
+The next lever is life at phase 2's start:
+- Areas 5 and 4 lose 40 on the sale file's presses (five hits at 24600..24936). A walk there that dodges (DODGE or HUNT on
+  the area's foes, not plain waypoints) would start phase 1 at 160. The energy pick-up in area 2 then caps.
+- With that, a phase-1 climb toward segroute80's 128.
+- The 5,636 leg reaches sub-mode 6 with 24 life left. About 40 more at phase 2's start would keep it alive there, where the
+  `sseq` sub-mode 6 hold pays (lane6's 1,466 from 128).
+
+**Tools.** `tools/pc/livewalk.py` DODGE `sseq` {sub: [...]}: those fire presses in that boss sub-mode (still windows too),
+else `seq` (lane6's bench used it as a scratch patch; `tests/test_livewalk.py::test_dodge_sseq_per_sub_mode`).
+
+**Redux** (black box; `jev_play.py replay --backend redux --compare` against the PC capture `build/pc/segroute82/c3/probe.log`,
+to pass 10800, from the stage-8 card): the card file's 1,547 presses and the phase-1 file's first 4,000 presses (the whole
+file is too long for Redux's environment string): `DIFFERENT, first at pass 5100 (same to pass 5090): gmode PC 3 vs Redux 2,
+mode PC 0 vs Redux 11`, 544 of 1,080 lines differ. This is the known difference after the card's Continue (P-S66..P-S80).
+
+## P-S84 — the Main Gate's areas 5, 4, 3 and 1 with no life lost; phase 1 won at life 104; phase 2 still lost (m7-segroute84-r1)
+
+**Areas 5 and 4** (segroute82's lever: five hits, 40 life, at 24600..24936). Start: the presses of `seg_ch9_chained_mb_phase1`
+to area 5's entry (24400, life 160), then walked live. The hits were not shots: each area has stationary kind-67 records (life
+640), two at area 5's ramp top (x -490, z -10875 and -11149) and one on area 4's path (-1097, -13572). The sale file's presses
+walk the north edge past them while they are in sub-mode 3, and the body contact there costs 8 a touch. Measured:
+- killing them costs more than it saves. With the buster (HUNT `kinds [67]`, fire 800) both of area 5's die by 25194, but life
+  is 116. The Machine Buster (R2+TRIANGLE, tapped or held) killed none in 1,200 passes;
+- a south path round them loses 72..132 (they leave their posts in sub-modes 5 and 6 and follow);
+- a wait at the ramp's foot (-1781, -10945), then the north edge (z -10790), needs the right timing. Waits of 0, 10, 20, 30,
+  45 and 60 steps (4 passes each) give 136, **160**, 128, 128, 142 and 152 at area 4. The 10-step wait (40 passes) passes
+  them in sub-mode 2, before their sub-mode 3;
+- area 4: the north edge (z -13372..-13400) with no wait gives 160 at area 3 (24826). Waits of 10..60 steps also give 160.
+  The south path gives 150..160 and is slower.
+
+Area 3: segroute78's waypoints, unchanged, give 160 at area 1 (25246). With waypoints 2 and 3 moved +350 or +500 in z, the
+result is 136.
+
+**Area 1.** The committed file's cd-relative scene presses (its presses 1984..3749) carry over: the walk to area 3's door ends
+240 passes earlier, and every scene press is timed from a CD request. Then segroute78's kind-0x57 HUNT (`a1m15` / `a1m19`)
+goes live. Over 24 start passes (37300..37444), the results run from 10 to **144**; the best is `a1m19` from 37412. Area 2
+is at 38682 with 144 (was 108).
+
+**Area 2.** The same file's cd-relative presses (4251..4614), then segroute82's dodge route. This step was the noisiest:
+- the route alone reaches the panels about 1,100 passes earlier than in segroute82's run, and the passage east does not
+  open yet;
+- a wait in place at the panels lets the kind-26 drones (they home on the player) land four hits;
+- the best is nine dodging back-and-forth walks between (-3421, -3257) and (-2904, -3026) before the panels: 144 → **132**
+  (two drone hits at 40241). 40 more variants (wait place, dodge radius 300/500/800, side, jump, hold, start pass, a seeded
+  jitter of the points) give 68..129, or stay stuck;
+- with dodge radius 800 no hit lands, but the walker never gets past legs 4..8.
+
+Areas 14, 10 and 13 ride on a fixed clock: cd 69 + 730, + 1,870 and + 2,020, then area 15 at + 2,770 (46500). The file's
+cd:69 presses carry over. Phase 1 starts at 47377 with life **132** (was 124).
+
+**Phase 1** (kind 19). The base is segroute80's DODGE leg (`p1_b`), and it wins at 44. Branch rounds follow, each child
+branched 30..200 passes before a hit with one key changed (`build/pc/segroute84/auto84.py`, scratch; a branch after the
+leg's canteen use gets `heal 0` itself):
+
+| round | runs | won | best life | the step |
+|---|---|---|---|---|
+| A | 144 | 99 | **104** | 48021: jy -400 (the canteen at 50903, 72 → 128) |
+| B, C | 165 | 154 | 104 | ties only (hold, jy, r, evade 1, jump 5) |
+| D | 30 | 25 | **112** | 50743: canteen below 60 instead of 80, jy -400 (the canteen at 51969, 48 → 104) |
+| E | 63 | 63 | 112 | ties only |
+
+The release entry `seg_ch9_chained_mb_dodge_phase1` holds round A's 104 leg (the boss dead at 52641, phase 2 loads at
+54832 with 104). On the committed route (5,850 samples), phase 1's life goes:
+- sub-mode 4 (the charge-and-land): 60 in 5 hits;
+- sub-mode 3: 24 in 2;
+- sub-modes 1, 2, 5 and 6: none.
+
+The buster's damage per sub-mode is 2,070 in sub-mode 1, 1,510 in 3, 1,260 in 4, 720 in 5 and 4,680 in 6.
+
+**Phase 2** (kind 22, life 16,384), from 104 at 54832:
+- the base legs are segroute82's best rules (the 5,636 leg's: evade 1/2/3/4, the windows, still 5 and lane6's sub-mode-6
+  `sseq`) and lane6's `r6_58`. They leave 11,974 and 13,594;
+- six chained rounds (`climb2.sh`, 456 legs) bring it to **6,202** (`r2A5`), after branches at 55350 (jr 1200), 60076 (r 500),
+  60296 (jy -300), 60870 (r 900) and 60916 (hold 8);
+- the player dies in sub-mode 6. It is entered at 61052 with life 28. The kind-50 missiles hover round the player and are
+  launched about 60 and 150 passes in, and stepping across their line does not shake them;
+- six branches at 61020 with sub-mode-6 jumps at 50, 58, 100, 120 or 140 passes, or evade 2,500, change nothing (6,664, all
+  dead). With 28 life the second launch kills;
+- three more rounds with the evade radii as keys (`e1`..`e6`) reach **5,228**, after branches at 60846 (evade 4 at 1,600),
+  61326 (evade 2 at 2,500) and 61576 (jy -500). Then 5,170 after 62380 (evade 3 at 1,600). On that leg, sub-mode 6 starts
+  at 62492 with the boss at 5,404 and the player at 28;
+- sub-mode-6 variants branched at 62400 and 62460: flee 2,500 (5,314), flee in two spans (5,186), shot kinds 51 and 130 or
+  standing still (5,170, no change). Dropping lane6's `sseq` (the buster fires in sub-mode 6 too) gives **4,954**. The
+  Machine Buster hold deals less there than the buster's cycle (192 against 450 in comparable spans);
+- one more round on that leg: **4,684** after 62526 (evade 1 at 2,000). The player still dies in sub-mode 6: a hit at 62558
+  (28 → 12), then the lethal hit at **62642** (life 0, boss life 4,684). Pass 63202 is only where the capture ends, after the
+  death and its menu (segroute84 review F2). In all, 1,220 phase-2 legs were run, and all of them were lost.
+
+From 112 (54688; the round-D leg), the bases leave 13,864 and 15,124. Four chained rounds (408 legs) stall at 7,744: there,
+sub-mode 6 starts with the player at 4, because sub-modes 2 and 4 cost 52 on that line. The 104 line stays the one to build
+on.
+
+Phase 2 is not won. The title is not reached, so there is no census row. The best boss life is **4,684** from 104, against
+segroute82's 5,636 from 80.
+
+The next lever:
+- life entering sub-mode 6. Sub-mode 6 costs 28..32 in two launches, so a leg needs about 40 there. The 104 line enters
+  it at 28 (boss 5,404); 12 more life would carry the 4,684 leg past the second launch;
+- the remaining phase-2 hits before it (sub-modes 2, 3 and 4);
+- area 2's 12 and the energy pick-up it can drop (+16, seen in a waiting run).
+
+**Redux** (black box; `jev_play.py replay --backend redux --compare`, the new file's first 4,000 presses to pass 10800, from
+the stage-8 card, against a PC capture of the same): `DIFFERENT, first at pass 5100 (same to pass 5090): gmode PC 3 vs Redux 2,
+mode PC 0 vs Redux 11`, 545 of 1,080 lines differ. This is the known difference after the card's Continue (P-S66..P-S82). The
+new route's own part (from pass 24400) is past it.
+
+**Technique per boss sub-mode** (m7-segroute84 item 4; what the best legs press, in livewalk DODGE terms; rewritten from
+`dodge_leg` in `tools/pc/livewalk.py` after the segroute84 review, F1). The walker's rules, in the order it applies them each step:
+- `jumps {sub: T}`: one jump (CROSS) T passes after the boss entered that sub-mode (a timed jump);
+- `still {sub: [[from, to]]}`: in those passes, stand and fire, no side-step;
+- `jump [subs]` (the boss's hop at the player): while the boss is in one of these sub-modes and comes down (y rising) below
+  `jy`, one jump per hop; and while it is within `jr` (default 1,500), the player side-steps across its line;
+- a threat makes the player side-step across a line (on the side nearer `home`, default (0, 0)): a shot of the kinds `shot`
+  within `r` that came nearer since the last step (its own line of motion), else the boss's line when the boss is in an
+  `evade {sub: R}` sub-mode and within R, or when the pass falls in a `windows {sub: [[from, to]]}` interval (passes after
+  the boss entered that sub-mode). `windows` are threat intervals: the player side-steps during them;
+- with no threat, the player fires the presses `seq` in turn (`R2+SQUARE 4`, the buster) or, in a sub-mode listed in `sseq`,
+  those. There is no range or facing test on firing: `r` only selects which shots count as threats. `hold` is the walking
+  press's length.
+
+The parameters below are the final branch's. Each best leg is a hill-climbed chain: its earlier passes were played by
+the parent legs' parameters (the base legs, then one changed key per branch, `build/pc/segroute84`), so the table describes
+the end of the chain, not every pass of it.
+
+Phase 1 (kind 19), the 104 leg (`rA/qp1_b_P48021_jy-400`: `jump [5]`, `jy -400`, `jumps {5: 28}`, `evade {1: 1600}`,
+`shot [48]`, `r 1500`, `hold 4`, the canteen below 80):
+
+| sub-mode | press | measured (committed route) |
+|---|---|---|
+| 1 | side-step across the boss's line while it is within 1,600 (`evade`), fire when it is farther | no hits; the boss takes 2,070 |
+| 2 | fire, side-stepping only kind-48 shots within 1,500 | no hits, no damage (the boss is out of reach) |
+| 3 | the same: fire; side-step the kind-48 shots | 2 hits, 24 lost; 1,510 dealt |
+| 4 (charge and land) | the same; the worst sub-mode | 5 hits, 60 lost; 1,260 dealt |
+| 5 (the hop) | side-step while the boss is within 1,500 (`jump [5]`, default `jr`); one jump as it comes down below y -400; one timed jump 28 passes in (`jumps {5: 28}`); fire otherwise | no hits; 720 dealt |
+| 6 | fire (no rule of its own) | no hits; 4,680 dealt, the most |
+| any | the canteen (START, the item menu) once, below 80 (round D: below 60, life 112) | +56 |
+
+Phase 2 (kind 22), the 4,684 leg (`r2E1/n_P62400_nosseq_P62526_e12000`: `jump [3]`, `jr 1200`, `jy -500`, `shot [129, 50]`,
+`r 900`, `hold 8`, `home (0, 0)`):
+
+| sub-mode | press |
+|---|---|
+| 1 | side-step while the boss is within 2,000 (`evade`); fire when it is farther |
+| 2 | side-step while within 2,500, and in passes 34..54 of the sub-mode (`windows`); fire otherwise |
+| 3 (the hop) | side-step while within 1,600 (`evade`) or 1,200 (`jump [3]`, `jr`), and in passes 22..48; one jump as the boss comes down below y -500 |
+| 4 | side-step while within 1,600; one timed jump 31 passes in (`jumps {4: 31}`) |
+| 5 | stand and fire for passes 0..60 (`still`), then fire with the common side-steps; no hits, 450..1,620 dealt in the measured branches |
+| 6 | the buster, not the Machine Buster (no `sseq`); side-step in passes 24..56 (`windows`); 450 dealt, 28 lost to the kind-50 launches |
+| any | side-step kind-129 and kind-50 shots within 900 (`shot`, `r`), toward (0, 0) |
+
+The rule both phases share: dodge, do not trade. Every life lost is a hit taken while firing (phase 1 sub-modes 3 and 4,
+phase 2 sub-mode 6). Phase 2's sub-mode 6 is what kills; no tested press survives its two kind-50 launches with less than
+about 40 life.
+
+The Machine Buster does not pay in this fight. In phase 1 the legs fire the buster. In phase 2, lane6's sub-mode-6 hold lost
+to the buster on the 104 line (5,170 → 4,954), and segroute82 measured it worse in sub-modes 2, 3 and 5.
+
+## P-S86 — the Main Gate's phase 2 won; chapter 11, the ending and the title by inputs on lane3's chain (m7-segroute86-r1)
+
+| Segment | Start | Verified end |
+| --- | --- | --- |
+| `config/pc_play_seg_ch9_chained_mb_ending.press` (16,174 presses; release entry `seg_ch9_chained_mb_ending`, beside `seg_ch9_chained_mb_dodge_phase1`) | `seg_ch9_chained_stage8_card` | Pass 99400, stage 1 (the title), after phase 2 won (the boss at 0 at 65758, life 4), chapter 11, stage 27, the ending (stage 30) and the epilogue (stage 21) |
+
+The file's first 10,708 presses are `seg_ch9_chained_mb_dodge_phase1`'s, to phase 2's start at 54832 with life 104 (P-S84).
+No new forge or override; the inherited ones are in the press header and the [census](README.md).
+
+**Phase 2's hits on segroute84's best leg** (the 4,684 leg, replayed with `--jev-recs` state lines every 2 passes; the boss
+sub-mode and the passes since it began):
+
+| pass | life | sub-mode | cause |
+|---|---|---|---|
+| 55862 | 104 → 88 | 3, +6 | a kind-51 shot (homing) that closed in from 617 during sub-mode 5's `still` window (0..60: stand and fire), when kind 51 was not in the leg's `shot` list |
+| 59026 | 88 → 72 | 3, +4 | the same |
+| 60084 | 72 → 48 | 2, +166 | the boss's charge (body contact at 314; the side-step walked into its path) |
+| 61616 | 48 → 28 | 4, +46 | the landing, kind-50s near |
+| 62558 | 28 → 12 | 6, +66 | no shot near: a ground wave, at +64..66 into sub-mode 6 wherever the player stands (1,400..1,600 from the boss) |
+| 62642 | 12 → 0 | 6, +150 | a kind-50 missile |
+
+Kind 129 is the player's own buster shot (it starts at the player and flies at the boss), not a threat.
+
+**Sub-mode 6.** It is not a boss-life threshold: legs entered it at boss life 7,924, 5,944, 5,404 and 2,524. The kind-50
+missiles gather at the boss, then each one reappears above the player's spot (y -925, the player's x and z) and falls there in
+about 16 passes. A missile that sits still never "comes nearer", so the walker's `shot` rule ignored it, and the player was
+hit standing on its spot. A new DODGE rule, `mark` (`tools/pc/livewalk.py`): a listed shot within R that is still in the air
+(y above `air`, default 0) makes the player run away from it, from the sum of their pushes (1/distance each; from the boss for
+one on the player's own spot), before every other rule. A first version ran from the nearest one and zig-zagged between a
+landed missile and a falling one. Measured from segroute84's 4,684 leg at 62400 (life 28):
+- `mark` 450 or 600 survives the missiles: boss life 3,694 (was 4,684); the wave still costs 16, and the player dies after
+  sub-mode 6, in sub-mode 3 (the early hit, +4);
+- the wave: a timed jump 52..56 passes in (`jumps {6: 52..56}`) clears it. Without `mark` the jump lands on a missile's spot;
+  a timed jump that falls due while `mark` runs is now pressed with the run (direction + CROSS);
+- a walker bug cost the first rounds: a DODGE leg has no walk point, and its `r` (the shot radius) was used as the walk
+  radius to 0, 0. Every branch that started farther than 900 from the middle walked there for up to 40 passes and ignored
+  the boss (the timed jumps were off by those passes). Fixed: a point-less DODGE leg acts where the player is.
+
+**Phase 2 won.** Chained branch rounds (`build/pc/segroute86`, scratch: each round branches the best leg 30 and 80 passes
+before each of its hits, one key changed, scored by the boss's lowest life while the player lives):
+
+| round | branch | the change | boss life | player |
+|---|---|---|---|---|
+| m2 | 62400 | `mark` 450 | 3,694 | dies at 63216 (sub-mode 3, +4) |
+| c1 | 63186 | kind 51 added to `shot` | 2,344 | dies at 64004 (the wave) |
+| e1 | 63924 | `jumps {6: 52}` (fixed walker) | 2,164 | dies at 64146 |
+| e2 | 64066 | `hold` 6 | 1,624 | dies at 65036 |
+| e3 | 64074 | `mark` 600 | 274 | dies at 65668 |
+| e4 | 65638 | `evade {6: 1000}` | 4 | dies at 65750 |
+| e5 | 65670 | `evade {3: 2200}` | **0** at 65758 | lives, at 4 |
+
+366 phase-2 legs to the win (70 of them scored by the life entering sub-mode 6, before the scoring moved to the boss's life). On the winning line the boss enters sub-mode 6 four times (62492, 63938, 64622, 65250). The
+player loses 76 to the four early hits (the 4,684 leg's presses to 62400), 16 to the wave at 62556, 8 to a missile at 64170,
+and none after. The rule P-S84 drew ("no tested press survives sub-mode 6's two launches with less than about 40 life") no
+longer holds: with `mark` the launches cost nothing, and the line wins from 28.
+
+The final leg's DODGE parameters (`shot [129, 50, 51]`, `r 900`, `hold 6`, `jump [3]`, `jr 1200`, `jy -500`,
+`evade {1: 2000, 2: 2500, 3: 2200, 4: 1600, 6: 1000}`, `jumps {4: 31, 6: 52}`, `windows {2: [[34, 54]], 3: [[22, 48]],
+6: [[24, 56]]}`, `still {5: [[0, 60]]}`, `mark {shot [50], r 600}`, the buster `R2+SQUARE 4`). As in P-S84 these are the
+last branch's; the earlier passes were played by the parents' parameters.
+
+**Chapter 11 and the ending.** No presses from 65760 to 78800. The scenes (areas 13, 12, 15, 13, 12, 14, 15, 16, 2, 16, 2, as
+P-S47) and stage 27 (st1b) area 1 at 74500, chapter 11. Then segroute47's stage-27 walk (`end.json`: CIRCLE facing 2303 at
+(-3400, 466), Roll's question, first choice), doorroute live from 78800: stage 30 (st1e, the ending) at 79922, stage 21 (the
+epilogue) by 94000 and the title (stage 1) by 99200. Life is measured, not assumed: stage 27 keeps the boss fight's 4 after its
+load (4 at 74600 and still at 76720), becomes 160 between the samples at 76720 and 76760 (before the ending walk; the cause is not
+measured), and the title resets it to 80 (99400).
+
+**Census.** Lane3's chain (`card-attack` … `seg_ch9_chained_stage8_card` → `seg_ch9_chained_mb_dodge_phase1` →
+`seg_ch9_chained_mb_ending`) now reaches the title, so the heal chain is no longer the only chain that does
+([README](README.md)). As a way to the title it makes these heal-chain entries redundant (none retired): `seg_lake_takeoff_join_card`
+(census rows 1-3, the forged chapter 4, flags 0x1E/0x528/0x53D, `lake_boat_jump_nolife` and the Lake position), the join cards
+`seg_ch8_heal_card`, `seg_ch9_heal_subcity1_card`, `seg_heal_street2_card`, `seg_heal_street3_card`, `seg_heal_stage8_card`
+(row 5) and `seg_heal_stage8_ending`. It does not lower the forge count by itself: in rows 1-3's place it carries its own,
+`card-attack-boss`'s flags and `uptown` loadout and `card-woods-boss-604`'s 0x604. Row 4 (`card-clozer-chained-gen-boss-join`,
+the raised boss walk) is on both chains.
+
+**Technique per boss sub-mode, updated** (phase 2, kind 22; P-S84's table with what this round found, in the walker's terms of
+P-S84; the final leg's parameters):
+
+| sub-mode | what hurts | the press that answers it |
+|---|---|---|
+| 1 | nothing measured | side-step within 2,000 (`evade`), fire otherwise |
+| 2 | the charge late in the sub-mode (+166) | side-step within 2,500 and in 34..54; not answered on the winning line (24 lost once) |
+| 3 | kind-51 homing shots met at the sub-mode's start (+4..+6) | kind 51 in `shot` (side-step it); the 76 early loss of the winning line is mostly this and was not removed (below) |
+| 4 | the landing (+46..+58) | timed jump 31 passes in; side-step within 1,600 |
+| 5 | nothing, but its `still` window (0..60) lets kind-51 shots close in | `still` stays (it deals the damage); kind 51 in `shot` does not act inside `still` |
+| 6 | the ground wave at +64..66; the kind-50 missiles falling on the player's spot | `jumps {6: 52}` over the wave; `mark {shot [50], r 600}` runs from the falling missiles; side-step within 1,000 |
+
+**Item 1, the early hits on a new line.** Branching phase 2 before 55862..61616 with the winning leg's rules (kind 51
+dodged, `mark`, the sub-mode-6 jump) lifts the life entering the first sub-mode 6 from 28 to 72 (56 legs; for example a
+branch at 60014). Those lines reach sub-mode 6 earlier, with the boss at 7,834..7,924, and every early branch lost: one
+change early makes a different fight, and the walker's live play from there is worse than the climbed presses it replaces.
+A chained climb from that 72 line (four rounds, 208 legs, the winning leg's keys) stalls at boss life 3,784
+(the player dies in sub-mode 6 after branches at 60452, 62630 and 64688). The four early hits stay on the winning line.
+
+**Item 3, area 2 and phase 1.** Not changed. Any change before phase 2 changes the rand sequence the won phase 2 depends on
+(P-S84: a branch from phase 1's 112 leg left phase 2 at 7,744), so area 2's 12 and phase 1's 104 → 112 would cost the win.
+Measured: segroute84's 112 leg (phase 1 won at 52499) with the winning leg's DODGE rules from phase 2's start, eight variants:
+the best (`mark` 450) dies at 61914 with the boss at 7,834, the others by 56386..59890 (10,084..14,854). They stay the levers
+for a margin, with a new phase-2 climb behind them. A chained climb of that line (`mark` 450 from 54690; 10 rounds, the winning leg's keys plus `evade {2: 3000}`)
+went 7,834 → 5,674 → … → 2,074 and stalled there: the player dies at 68496 with the boss at 2,074.
+
+**Next lever (for a margin; the route is won).** The won line ends at life 4. A climb from the 112 line ran out of keys at
+2,074; the next keys to add are a sub-mode-2 charge answer (the 24 lost on the winning line, a jump timed late in sub-mode 2
+or a wider `evade` for it alone) and a sub-mode-3 opening answer (the kind-51 shots met at +4..+6: run before sub-mode 3
+starts, the way `mark` runs before the missiles land).
+
+**Redux** (black box; `jev_play.py replay --backend redux --compare`, the new file's first 4,000 presses to pass 10800, from
+the stage-8 card, against a PC capture of the same): `DIFFERENT, first at pass 5100 (same to pass 5090): gmode PC 3 vs Redux 2,
+mode PC 0 vs Redux 11`, 545 of 1,080 lines differ. These presses are `seg_ch9_chained_mb_dodge_phase1`'s, and the result is
+P-S84's: the known difference after the card's Continue. The new part (from 54832) is past it.
+
+**PC fixes.** None in the game or `src/pc`: no PC stop or wrong behaviour was seen. The walker fix above is in
+`tools/pc/livewalk.py`.
+
+## P-S88 — the chain re-rooted on master's earned card-forest-entrance; the Machine Buster line to the title again (m7-segroute88-r1)
+
+**What changed.** The master merge (2dbe5e0d2) replaced `card-attack-boss` → … → `card-woods-boss-604` above
+`card-forest-entrance` with master's earned road: `new_game` → `card-attack` → `card-attack-unforged-win` →
+`card-cityhall-unforged-heal` → `card-road-stage10` → `card-forest-entrance` (which still forges `equipment: uptown_nolife`).
+Everything below it is lane3's chain as before, so the re-rooting came with the merge; no entry's `start` changed. Measured
+on the cards of the local release run (raw zenny is in ten-zenny units):
+
+| Card | zenny_raw (zenny) |
+| --- | --- |
+| `card-forest-entrance` | 91 (910) |
+| `card-cardon-chapter4` | 136 (1,360) |
+| `card-lake-chained-chapter7` | 146 (1,460) |
+| `card-ch8-chained-heal` | 346 (3,460) |
+| `seg_ch9_chained_stage8_card` | 521 (5,210) |
+
+Against the old chain's stage-8 card (run at stage 8 after the Continue, pass 4940), the new one differs in three facts only:
+zenny_raw 521 against 460 (5,210 against 4,600 zenny) and the part flags 0x50D and 0x50F, set on the new chain only (master's road
+owns those parts; 0x50F is the Turbo Charger β, which sells for 30). Life after the Continue is 96 on both; HP, chapter and every
+other flag the legs test are the same.
+
+**The failure.** The farm release check of the merge (293/300) failed only the seven entries that start from
+`seg_ch9_chained_stage8_card`'s shop: the two parts sit above the Omni-Unit Ω in the sell list, so the old presses sold the
+first of them for 50 (raw 356 → 361) in place of the Omni-Unit's 24,600 (one DOWN more sells the next, 30: raw 356 → 359), and of the three Life Gauges only the first was
+bought (raw 361 → 61); the second and third were refused, so life max stayed 128 against the old 160, and the rest of each leg ran on the wrong state.
+
+**The fix, by inputs.**
+- The shop: two more DOWNs (cd:33+877, +893) before the sale's CROSS, the rest of cd 33 and the presses after the shop 32 passes
+  later. The sale brings 24,600 again: three Life Gauges to max 160, the canteen and the Extra Pack; 9,760 zenny left (the old chain
+  had 9,150: 610 more, the new card's extra).
+- Downtown (stage 5, cd 38): walked again live (livewalk: the old capture's waypoints to (7775, 3052), TURN 2928, CIRCLE). The
+  cars move differently on the new rand (16,252 calls at stage 5, old 16,311), and the old presses stopped at x 7661.
+- Stage 18's door: retimed by a sweep (all of cd 44 2 passes later, the door's two presses 32 later), so the Main Gate's load
+  (cd 45) comes at 22987 with 18,814 `rand()` calls (old 22981 / 18,815; a 2-D sweep found no exact pair).
+- From cd 45 on, every Main Gate press is the old one; the pass-absolute ones are 6 passes later.
+
+**Results** (cpu timing, one replay each):
+- `seg_ch9_chained_mb_maingate_card`: the Main Gate's entry at 22987, life 160 of 160, card at 23240.
+- `seg_ch9_chained_mb_dodge_phase1`: phase 2's start at life 104, as before (one position check moved: 47380, x 52, z -52).
+- `seg_ch9_chained_mb_ending`: phase 2 won with life 4 again, chapter 11 at 74500, the ending and the title at 99400 (life 80):
+  all of the entry's checks hold except two mid-phase-2 positions, which have been moved (62560: x 42, z -358, life 28, was 12;
+  65760: x -993, z -400).
+  The replay capture of this re-rooted run (from the release run's stage-8 card, to 99501): `build/pc/segroute88/kept/mb_ending_rerooted.jev`
+  (local, kept; the title at 99400, life 80).
+- `seg_ch9_chained_mb_phase1` (the older non-dodge phase 1): only a shift of 6 of 0..16 wins it; area 15 at 54456 (was 54450),
+  life 80.
+
+**The sale line.** `seg_ch9_chained_sale_maingate` (P-S78's sale loadout without the Machine Buster) fails the same way at the shop
+(cd 28 there), and the same two DOWNs fix it. Its Main Gate part was walked live and does not survive the new state:
+- Stage 18's door retimed to the old `rand()` count (15,260 at the load, found by a sweep), but the old presses still lost area 4.
+- So its three live walks were searched again with segroute78's own routes: areas 9 to 3 (mgA, 400 variants; 160 → 134 → 126,
+  area 1 at 16946); area 1's kind-0x57 hunt (h4, 264 variants in two rounds; no hit, 126 → 126, area 2 at 30194); area 2 (a2,
+  135 variants in two rounds; no energy pick-up this time, 126 → 112, area 15 at 36561).
+- Phase 1's start comes at 37432 with life 112 of 160 (the old leg: 130 at 38520). The entry's checks were moved to the new values.
+
+`seg_ch9_chained_sale_phase1` and `seg_ch9_chained_sale_phase1b` **still fail**. They win phase 1 from life 130 (nine hits, 130 →
+32, with the canteen). Variants of P-S78's phase-1 DODGE leg (start wait, sub-mode 5's jump timing, sub-mode 1's evade, the shot
+radius, the canteen's threshold, the hold, the jump's y) were walked from phase 1's start: 72 from life 90 (the first round's
+leg) and 272 from life 112 (two rounds), and all lose. Winning it again needs a new search (P-S78
+took 260 runs) or more life from area 2. The Machine Buster line makes these two legs redundant as a way on: it reaches the title.
+
+**Forges left in `seg_ch9_chained_mb_ending`'s ancestry** (20 entries from `new_game`; every card's forge keys listed):
+- `card-forest-entrance`: `equipment: uptown_nolife` (master's).
+- `card-clozer-chained-gen-boss-join`: `stage: 19, entry: 8, pos: -1280,-769,-1344,2048` (the raised boss entrance).
+
+**Item 2b, not done.** Lane6's `pcplay_chained_clozer_raised_walk` / `pcplay_chained_clozer_boss_card` already earn the walk onto
+the raised floor from `card-clozer-chained-keys535-534` (the same position as the forge, then the boss and the right chest). Walked
+live here as a check, it reaches the forged position by inputs. Re-pointing `card-clozer-chained-boss` on it changes the cards
+below (lane6's card has weapon 8, the Active Buster, where ours has 11, the Splash Mine, and sets flags 0x44B
+and 0x4C8), and lane6's own notes
+(3-clozer.md) say `console_return_chained.press` from that card loses in area 5 at 8300. So every leg from the console return to
+`card-ch8-chained-heal` would need recording again. That did not fit this task beside the Main Gate legs, and the forge stays.
+
+**Redux.** No new press file, so no Redux comparison: the five changed files are re-recordings of existing entries, and the PC
+first difference after a card's Continue is P-S84's known one.
+
+**PC fixes.** None: no PC stop or wrong behaviour was seen.
+
+## P-S90 — lane3's chain re-rooted on lane6's earned Clozer boss card, to the Main Gate's entry with one forge (m7-segroute90-r1)
+
+**Retired.** `seg_ch9_chained_sale_phase1` and `seg_ch9_chained_sale_phase1b` (P-S88: they lose phase 1 from life 112, and the
+Machine Buster line reaches the title in their place): 298 milestones, then 305 with the entries below. segroute88's farm run failed
+only these two (298/300, `build/pc/release-check/farm-1bbnsx5r/results.json`, revision 921ea021f); with them retired the farm
+run passes 298/298 (`build/pc/release-check/farm-0bm9xlqb/results.json`, revision e9787bbeb). Nothing else fed on them.
+
+**The re-root.** Seven new entries, each a live `chain: copy` save with no override and no forge, start from lane6's earned
+`pcplay_chained_clozer_boss_card` (the walk onto the raised floor by inputs) instead of
+`card-clozer-chained-gen-boss-join`'s forged boss-entrance join. Lane3's entries are not changed; the new ones carry their own ids.
+Lane6's card differs from lane3's in the loadout: weapon slot 8, the Active Buster (`Player_work`+0x172; lane3's: 11, the Splash
+Mine), flags 0x44B and 0x4C8 set (lane3's: clear), and zenny_raw 146 at the console where lane3's has 346 (196 against 356 later).
+The live buster levels are the same as lane3's, 7/2/2/1 (attack/energy/range/rapid, `jev` capture of
+`seg_clozer_boss_console_card`, passes 8950 and 10890; corrected in m7-segroute92-r1 from a wrong 7/4/2/3). The Change Weapon menu never moved slot 8 in probes, so the chain keeps the Active
+Buster until the Machine Buster leg. The rand after each Continue differs because the cards differ (a sweep of the save pass
+changes nothing), so most legs are walked live (`tools/pc/livewalk.py`) and every pass moment is rewritten as a cd moment
+(`livewalk.py cdfy`; each cd-form file saves the same card byte for byte as its pass-form capture).
+
+| Entry (press file) | Start | Leg | Result (lane3's leg) |
+| --- | --- | --- | --- |
+| `seg_clozer_boss_console_card` (`seg_clozer_boss_console`) | `pcplay_chained_clozer_boss_card` | area 5's two kind-19 crawlers hunted by their shots (the new HUNT `"shots": true`), area 4 by the old presses, areas 3/1/2 live | the console spot at 10852, HP 36 (18665, HP 33) |
+| `seg_ch8_clozer_heal_card` (`seg_ch8_clozer_heal`) | console card | the air win and the car heal; Roll's question one page sooner, so option 2 at 12462/12474 and every later moment 12 passes later | chapter 8 at 53000, HP 96 |
+| `seg_ch9_clozer_subcity1_card` (`seg_ch9_clozer_subcity1`) | heal card | Uptown area 0's kind-65 record by a live HUNT from 20400, then the old presses | stage 29 at 30948, HP 36 (30920) |
+| `seg_ch9_clozer_street2_card` (`seg_ch9_clozer_street2`) | sub-city card | street 1 live (four 0x57 records, three parts, roofs A/C/B; roof C by a jump shot at the jump's top), key room 1 by the old presses | street 2 at 20288, HP 64 (17478, HP 88) |
+| `seg_ch9_clozer_street3_card` (lane3's `seg_ch9_chained_street3`, unchanged) | street-2 card | the old presses hold | street 3, HP 39 |
+| `seg_ch9_clozer_stage8_card` (`seg_ch9_clozer_stage8`) | street-3 card | segroute66's street-3 walker and door route live | stage 8 at 14395, HP 68, chapter 10 (17728, HP 11) |
+| `seg_ch9_clozer_mb_maingate_card` (`seg_ch9_clozer_mb_maingate_card`) | stage-8 card | stage 9 area 0 and Downtown live, the rest `seg_ch9_chained_mb_maingate_card`'s cd presses: Change Weapon to slot 2 (the Machine Buster) at 13411, the sale (life max 160) | the Main Gate's entry at 22760, HP 160, zenny_raw 651 (22987; 976) |
+
+**The ending, not re-verified on the new chain (phase 1 won, phase 2 not).** Lane3's `seg_ch9_chained_mb_ending` still reaches the title on its own chain
+(unchanged, in the release check). Spliced onto the new Main Gate card (the old file's cd ≥ 45 moments), it dies in the Main
+Gate's area 3 (the rand at the Main Gate: 14,152 calls against 18,817). Walked live from there, one area at a time:
+- Area 3: segroute78's waypoints with a lower middle line ((-1245, -22480), (-300, -22495), (200, -22495), r 120), then (339,
+  -19294), TURN 1000 and CIRCLE: area 1 at 25260, HP 144 (lane3's: 160).
+- Area 1: the old cd presses hold to cd 65 (37341, as on lane3's chain); then the kind-0x57 from (-443, 1513) by AIMAT, the old
+  path north with a shot dodge, the kind-61 record by the door shot first (AIMAT from (-1900, 8700)), and CIRCLE facing 2048 at
+  (-1280, 9920): area 2 at 38920-39180, HP 98-110 (lane3's: 38704, HP 144).
+- Area 1, again: the kind-0x57 by AIMAT from (-443, 1513) with a jump every fourth step (`R2+SQUARE 6` three times, `CROSS 4`)
+  dies at 37812 with no loss (11 other rhythms and spots lose 16..128); then the path north, the kind-61 record and the door as
+  above: area 2 at 39186, life 124.
+- Area 2: the old file's dodge walks there are pass moments, and on the new timing they do not open the passage east (the run
+  stands at (-2015, -6216)). Live with segroute84's routes (`a2p6` / `a2p9`: the nine back-and-forth dodging walks between
+  (-3421, -3257) and (-2904, -3026) before the panels) from cd 67 + 882, 940 or 1,020: best 124 → 108 (`a2p6` from cd 67 +
+  1,020); areas 14, 10, 13 and 15 on the old cd presses.
+- Phase 1 (kind 19, life 10,240), from cd 69 + 3,644 (47453): segroute82's DODGE leg `p1_b` loses in every variant, and most
+  hits are kind-52 shots, which it does not dodge. With `shot [48, 52]` (`r 900`, `hold 4`, `jy -200`, the canteen below 60),
+  then P-S84-style branch rounds (each branch 70 or 160 passes before a hit, one key changed: 130, 140 and 90 runs), the
+  boss dies at 54249 (branches at 48337 `hold 6` and 50007 `evade {1: 900}`) with life 8; two more rounds (40 and 25 runs) raise
+  it to 48 (branches at 53585 `jy -400` and 52559 `hold 8`: the boss dead at 54167).
+- Phase 2 then starts with life 48 (lane3's: 104), and the old phase-2 presses lose it (the game over at 59140; from life 8: 58060).
+- **The lever:** life at the phase-1 win. More branch rounds aimed at the life at the win, not only the boss's life, and the
+  last losses before phase 1 (area 2 costs 16, area 3 costs 16). Then phase 2 live, because its old presses expect 104. None
+  of these walks is committed (local captures in `build/pc/segroute90/mg/`, the phase-1 win in
+  `mg/rA/p0_P48337_hold6_P50007_e1900_P53585_jy-400heal0_P52559_hold8heal0`).
+
+**Forges left.** In `seg_ch9_clozer_mb_maingate_card`'s ancestry (18 entries from `new_game`): one, `card-forest-entrance`'s
+`equipment: uptown_nolife`. In `seg_ch9_chained_mb_ending`'s (19 entries): two, the same and `card-clozer-chained-gen-boss-join`'s
+`stage: 19, entry: 8, pos: -1280,-769,-1344,2048`. The second goes once the new chain reaches the title.
+
+**Redux** (black box; `jev_play.py replay --backend redux --compare`, each new file's first 4,000 presses to pass 10800 from its
+start card, against a PC capture of the same; local captures in `build/pc/segroute90/redux/<leg>/`):
+
+| File | Result |
+| --- | --- |
+| `seg_clozer_boss_console` | SAME to pass 10800 (1,080 state lines) |
+| `seg_ch8_clozer_heal` | SAME to pass 10800 |
+| `seg_ch9_clozer_subcity1` | DIFFERENT from 7050 (stage 18, the map, cd 15): x PC 97 vs Redux 85, z -980 vs -1012, rand equal (1,748); a diagonal press at 7044; Redux then misses stage 26 (377 of 1,080 differ) |
+| `seg_ch9_clozer_street2` | DIFFERENT from 5830 (stage 29, cd 12): yaw PC 4092 vs Redux 0, rand equal (7,540); 490 differ |
+| `seg_ch9_clozer_stage8` | DIFFERENT from 5390 (stage 29, cd 12): lock and fire PC 1 vs Redux 0, rand equal (1,238); 543 differ |
+| `seg_ch9_clozer_mb_maingate_card` | DIFFERENT from 5110 (stage 8, cd 12): x PC 7040 vs Redux 7008, z 608 vs 628, rand equal (20); 510 differ |
+
+The four differences come after the card's Continue, from the first live-walked part, with the same `rand()` count on both
+sides. They show up in position, facing or lock, not in gmode as P-S84's known difference after a card's Continue does,
+so whether they are the same difference is not settled. Not chased here.
+
+**PC fixes.** None in the game or `src/pc`. The walker change (HUNT `"shots": true`) is in `tools/pc/livewalk.py`.
+
+## P-S92 — the re-rooted chain's phase 1 won at life 64; phase 2 climbed to 5,854, not won (m7-segroute92-r1)
+
+| Segment | Start | Verified end |
+| --- | --- | --- |
+| `config/pc_play_seg_ch9_clozer_mb_dodge_phase1.press` (8,181 presses; release entry `seg_ch9_clozer_mb_dodge_phase1`) | `seg_ch9_clozer_stage8_card` | Pass 55640, area 15 at life 64: phase 1 won (the boss, kind 19, gone at 53422), phase 2's start (its boss, kind 22, has life from 55606) |
+
+The file is one continuous run from the stage-8 card: `seg_ch9_clozer_mb_maingate_card`'s presses to the Main Gate's
+entry (no save and no Continue there), then P-S90's live area legs (area 3, area 1 with the kind-0x57 jump rhythm, area 2's
+`a2p6` dodges) and phase 1. No new forge or override; the inherited one is `card-forest-entrance`'s `equipment: uptown_nolife`
+(in the press header). Every press fires (8,181 of 8,181 in a replay); the start card is byte-identical to the release run's
+`seg_ch9_clozer_stage8_card`.
+
+**Life, area by area** (a replay of the committed file, life read every 2 passes): the Main Gate's entry 160 (22746); area 3
+160 → 144 (a hit at 24738, two steps of 8); area 1 144 → 124 (37830..37834); area 2 124 → 108 (three hits 40270..40426, a
+pick-up +8 at 41874, one more at 42026); areas 14, 10 and 13 no loss; phase 1 108 → 64: five hits of 12 (48528..51152, the fifth
+60 → 48), the canteen at 51302 (48 → 112), four more of 12 (51662..52884), the boss gone at 53422 (108 - 9 × 12 + 64 = 64).
+
+**Each area leg carded? Not done, and why.** A Continue sets life from life_max (measured here: a card saved by `--save-at` at
+pass 39000 in area 1 with life 124 Continues at 160 in area 1, (-1266, 9905)). Carding each area would therefore put 160 into
+phase 1, but each such card is an HP join of the census kind (README rows 4a and 5: a save below full life, Continued). That is a
+forge the forge-free goal does not want, so the area legs stay in one continuous run and are checked by facts (22900, 25270,
+39190, 46600, 55640) instead of cards. A card at full life is honest (the Main Gate card is one); none of the areas ends at 160.
+
+**Phase 1, climbed for life** (`build/pc/segroute92/p1`, scratch: branch rounds as P-S84/86, each branch 40 or 100 passes before
+a hit with one DODGE key changed, scored by life at the boss's death plus 52 when the canteen is left for phase 2):
+- base: P-S90's line, the boss dead at 54167 with life 48;
+- round 1 (306 legs): `hold 4` branched at 50996 (before the canteen) wins at **64**, the boss dead at 53422; the runners-up 52
+  (`r 1100` at 48612), 48;
+- round 2 (170 legs, from the 64 leg, branches after 50996): nothing above 64;
+- round 3 (other keys and branch distances 20/60/150, stopped after 61 of 289 legs for phase 2's CPU): best 40.
+No winning leg kept the canteen. Each phase-1 hit costs 12; the 64 line takes nine.
+
+**Phase 2 on the 64 line, not won.** The boss (kind 22, life 16,384) has life from 55606; with nothing pressed its opening charge
+costs 24 at once. Legs with segroute86's final DODGE parameters (`shot [129, 50, 51]`, `mark {shot [50], r 600}`, `jumps {4: 31,
+6: 52}`, the evade radii, `still {5: [[0, 60]]}`), then chained climbs (`build/pc/segroute92/p2`, scored by the boss's lowest life
+while the player lives):
+
+| line | rounds | best boss life | player |
+| --- | --- | --- | --- |
+| base (segroute86's parameters from 55606) | — | 14,944 | 64 → 24 at 56010, → 4 at 57262, dead at 57620 |
+| c (from the base) | 6, then wider searches (branches 10..400 passes back, 14..22 keys) | **5,314** (`still {5: [[0, 60]]}` at 65234, on `hold 8` at 64886, `r 600` at 63708, c5's `jumps {6: 56}` at 63462) | hits at 57822, 59636, 60682 and later; dead at 66330 |
+| d (from c1's runner-up, `r 700` at 57182) | 4 + a 110-leg wider search | 7,564 | life 4 from 57262 to 63706 |
+| c, branched before its early hits (57822..60682) | 1 (60 legs) | 9,094 | every early change made a worse fight |
+
+About 980 phase-2 legs. Gains came only from branches after the line's last hit; on line c the boss went 14,944 → 10,984 →
+8,644 → … → 6,844 in six rounds, then 5,854, 5,764 and 5,314 by wider searches and two last rounds; the last round (from 65234) stopped at 5,314. The
+player enters phase 2 at 64, and its hits cost 20..40 (the opening charge 40), so a line lives two or three hits.
+
+**Forges left.** In `seg_ch9_clozer_mb_dodge_phase1`'s ancestry (19 entries from `new_game`): one, `card-forest-entrance`'s
+`equipment: uptown_nolife`. The new chain still has no ending entry; lane3's `seg_ch9_chained_mb_ending` (two forges) stays the
+road to the title.
+
+**The lever.** Life into phase 2: 64 here against lane3's 104, and phase 2's hits cost 20..40 each (phase 1's cost 12). In order:
+(1) the areas' 52 (area 3's 16 and area 1's 20 are single contacts the live legs could miss: segroute84's lane3 legs lost
+nothing there); (2) phase 1's nine hits (branches before its first four hits won at most 52 here: an early change makes a
+different fight); (3) phase 2 with a canteen kept from phase 1 (+52..64 when used at
+life below 30). The HP join above would give phase 1 160, at the cost of a census row.
+
+**Redux** (black box; `jev_play.py replay --backend redux --compare`, the file's first 4,000 presses to pass 10800 from the
+stage-8 card, against a PC capture of the same; local capture `build/pc/segroute92/redux/dodge_phase1/`): `DIFFERENT, first
+at pass 5110 (same to pass 5100): x PC 7040 vs Redux 7008, z PC 608 vs Redux 628`, 510 of 1,080 lines differ. These presses
+are `seg_ch9_clozer_mb_maingate_card`'s, and the result is P-S90's for that file (the first live-walked part after the
+card's Continue). The Main Gate part (from 22746) is past it.
+
+**PC fixes.** None: no PC stop or wrong behaviour was seen. No tool changed.
+
+## P-S94 — the re-rooted chain to the title: the Main Gate with no life lost, phase 2 won at life 4 (m7-segroute94-r1)
+
+| Segment | Start | Verified end |
+| --- | --- | --- |
+| `config/pc_play_seg_ch9_clozer_mb_ending.press` (18,920 presses; release entry `seg_ch9_clozer_mb_ending`, beside `seg_ch9_clozer_mb_dodge_phase1`) | `seg_ch9_clozer_stage8_card` | Pass 104400, stage 1 (the title), after phase 2 won (the boss at 0 at 70962, life 4), chapter 11, stage 27, the ending (stage 30) and the epilogue (stage 21) |
+
+One continuous run from the stage-8 card: `seg_ch9_clozer_mb_maingate_card`'s presses to the Main Gate's entry (the file's
+first 1,894 presses, as `seg_ch9_clozer_mb_dodge_phase1`'s), then every area, both phases and the ending by inputs. No card,
+no save, no Continue, no override and no new forge. Every press fires (18,920 of 18,920 in a replay).
+
+**The lever was the areas, not the fight.** P-S92 entered phase 1 at 108 (52 lost in areas 3, 1 and 2). Walked live again:
+
+| leg | change | life | end |
+| --- | --- | --- | --- |
+| area 3 | P-S90's waypoints with the middle line at z -22400 / -22460 (was -22480 / -22495; lower lines meet a wall), past the two kind-67 records at (-455, -22405) and (-445, -22149) that cost 16 at 24738 (37 variants: heights, start waits) | 160 → 160 | area 1 at 25006 (was 25252) |
+| area 1 | the old cd presses to cd 58 + 852; then P-S90's kind-0x57 leg (AIMAT, `R2+SQUARE 6` three times and `CROSS 4`) from (-300, 1513) at 37103 (cd 65 now comes 247 passes earlier), the path north (P-S90's `n0`), and the door's kind-61 record aimed at (-1445, 9223), where it stands on this rand (the old aim point (-1257, 9556) never hit it) | 160 → 160 | area 2 at 38464 (was 39178) |
+| area 2 | the old cd presses to cd 67 + 881 (the later ones walked into kind-26 contacts on this rand), segroute84's `a2p6` live from cd 67 + 882, branched at 42401 with `dodge` r 800 / hold 8 (one kind-26 contact at 42473 cost 15 on the unbranched walk); then the old cd 68 / 69 presses for areas 14, 10 and 13 | 160 → 160 | phase 1's arena at 46164 |
+
+**Phase 1** (kind 19) from 47041 (cd 69 + 3,643 comes 418 passes earlier than in P-S92): segroute92's base DODGE leg (`shot [48,
+52]`, `r 900`, `hold 8`, the canteen below 60) and 11 variants all lose (the boss at 1,600 at best); chained branch rounds
+(each branch 40 or 100 passes before a hit, one key changed: 288, 248, 20 legs, then a 168-leg wider round that found nothing
+better) win it: round 1 `hold 4` at 47751 (life 12), round 2 `r 1300` at 51179 (40), round 3 `evade {1: 1600}` at 52785 (**64**).
+Twelve hits of 12..16 and the canteen at 49952 (56 → 112); the boss dead by 53552. More life in did not give more life out:
+the 160 line takes more hits (the fight is a new one on the new rand).
+
+**Phase 2 won** (kind 22, life from 55746), from life 64. Base legs: segroute86's final parameters and segroute92's 5,314 leg's
+(`j86`, `j92`, each with `r 600`, `hold 4`, `mark` 600): the boss at 12,334 at best. Chained rounds, scored by the boss's lowest
+life while the player lives (about 830 legs):
+
+| round | branch | the change | boss life | player |
+| --- | --- | --- | --- | --- |
+| c1 | 58198 | `hold` 4 | 8,194 | |
+| c2 | 60696 | `r` 1300 | 6,574 | |
+| w1 | 63552 | `hold` 6 | 4,684 | dies at 65756 |
+| x1 | 65506 | `hold` 8 | 4,234 | |
+| x2 | 66148 | `evade {6: 1400}` | 3,064 | |
+| x3 | 67732 | `hold` 4 | 1,894 | dies at 68840 |
+| y1 | 68800 | `jy` -700 | **0** at 70962 | lives, at 4 |
+
+The wider rounds (w, x, y) branch 10..250 passes before each hit with 19..20 keys (`r`, `hold`, `mark` radius, the sub-mode 6
+jump time, `still` on sub-mode 5, the evade radii, `jy`, kind 52 in `shot`). The winning line's hits: 64 → 40 at 57614, → 24 at
+63242, → 4 at 63416; then 7,500 passes at life 4.
+
+**Chapter 11 to the title.** No presses from 70964 to 84010. Then `seg_ch9_chained_mb_ending`'s last 18 presses (segroute47's
+stage-27 walk, Roll's question, first choice), moved by +5,204 passes (its boss died at 65758, this one at 70962): stage 27 area 1
+at 79654 (chapter 11), the ending (stage 30) at 85132, the epilogue (stage 21) at 99194, the title (stage 1) at 104292.
+
+**Forges left.** In `seg_ch9_clozer_mb_ending`'s ancestry: one, `card-forest-entrance`'s `equipment: uptown_nolife`. Lane3's
+`seg_ch9_chained_mb_ending` (two forges) is no longer the only road to the title.
+
+**Redux** (black box; `jev_play.py replay --backend redux --compare`, the file's presses to pass 25100 from the stage-8 card,
+against a PC capture of the same; local capture `build/pc/segroute94/redux/ending/`): `DIFFERENT, first at pass 5110 (same to pass 5100): x PC 7040 vs Redux 7008, z PC 608 vs Redux 628`, 1,940 of 2,510 lines
+differ; Redux is in stage 0 at 25100 (its run left the route after the first difference). The first difference is P-S90's (the first live-walked part after the card's
+Continue, the same presses as `seg_ch9_clozer_mb_dodge_phase1`'s); the Main Gate part (from 22746) is past it, so Redux does not
+validate this file's new legs.
+
+**Release check.** 307/307 with the new entry (`build/pc/release-check/farm-1v2raojz/results.json`, revision
+24a7eb6eec218cc333c56eb5e312993322880222, job ir03bbto); `seg_ch9_clozer_mb_ending` PASS, all facts.
+
+**PC fixes.** None: no PC stop or wrong behaviour was seen. No tool changed (the climb scripts are scratch,
+`build/pc/segroute94/`).

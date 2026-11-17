@@ -70,7 +70,12 @@ local END_PASS = tonumber(env("MML_JEV_END_PASS", "0")) or 0
 local FROM = tonumber(env("MML_JEV_FROM", "0")) or 0
 local STEP = tonumber(env("MML_JEV_STEP", "6")) or 6
 local WAIT_S = tonumber(env("MML_JEV_WAIT_S", "120")) or 120
-local MIN_HOLD = 4
+-- m7-segroute62: the shortest hold, 4 passes unless MML_JEV_MIN_HOLD (1..4, `jev_play.py replay --min-hold`) says less. The pad
+-- override is set at the first vsync after the press's top and cleared at the first vsync after its release top, so a hold of H
+-- passes is shown to the pad for every vsync of those H passes (a pass is at least one vsync, two in the game's 30 fps loop); the
+-- BIOS reads the pad at each vblank (InitPAD/StartPAD, game.c), so a 1-pass hold is read too. 4 was this probe's own floor.
+local MIN_HOLD = tonumber(env("MML_JEV_MIN_HOLD", "4")) or 4
+assert(MIN_HOLD >= 1 and MIN_HOLD <= 4, "MML_JEV_MIN_HOLD: 1..4")
 local WINDOW_ADDR = 0x80100000
 local PAD_BUTTONS = { "SELECT", "START", "UP", "RIGHT", "DOWN", "LEFT", "L1", "L2", "R1", "R2", "TRIANGLE", "CIRCLE", "CROSS", "SQUARE" }
 

@@ -1,0 +1,32 @@
+# m7-pcplay60: key room 1 (st1d area 3) by inputs: its chest (flag 0x537, the first key), after
+# config/pc_play_seg_lake_earned_mb_street1_roofc.press on the same run; then config/pc_play_seg_heal_key1room_out.press (decomp's
+# m7-segroute58 walk to street 2, read-only and unchanged) follows (release entry card-lake-earned-mb-street2). These are decomp's
+# heal-chain key-room presses (config/pc_play_seg_heal_roofs1.press's area-3 tail and config/pc_play_seg_heal_key1room.press),
+# moved 177 passes earlier on their cd:18 moments: this run enters area 3 at cd:18+713, the heal chain at cd:18+890. North up the
+# steps to (0, -97, 141), CIRCLE at the chest (message from 21210), CROSS closes it; flag 0x537 by 21300 (flag537), the key-count
+# message (msg 16) closes by itself and CD requests 19 and 20 follow as on the heal chain, so key1room_out's cd:20 moments hold.
+# Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
+# leg's own progress (the chest) is inputs only.
+# Inherited forges: card-earned-road-604-survey (set_flags)
+cd:18+718 UP,6
+cd:18+724 CIRCLE,6
+cd:18+736 CIRCLE,6
+cd:18+748 UP,6
+cd:18+754 CIRCLE,6
+cd:18+766 CIRCLE,6
+cd:18+778 UP,6
+cd:18+784 CIRCLE,6
+cd:18+1042 UP,6
+cd:18+1048 UP,6
+cd:18+1054 UP,6
+cd:18+1060 CIRCLE,6
+cd:18+1090 CROSS,4
+cd:18+1096 CROSS,4
+cd:18+1102 CROSS,4
+cd:18+1108 CROSS,4
+cd:18+1114 CROSS,4
+cd:18+1120 CROSS,4
+cd:18+1126 CROSS,4
+cd:18+1132 CROSS,4
+cd:18+1138 CROSS,4
+cd:18+1144 CROSS,4

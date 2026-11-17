@@ -1,23 +1,26 @@
 # m7-segroute55-r1: key room 1 (st1d area 3) by inputs on lane6's heal chain: its chest (item 0x37, flag 0x537). Follows
 # config/pc_play_seg_heal_roofs1.press on the same run (release entry seg_heal_street2_card: a copy of seg_ch9_heal_subcity1_card,
 # roofs1 with its Continue presses, then this file; the card saves here in key room 1 with its position FORGED to street 2's arrival,
-# st1d entry 1: the walk to street 2 is not routed, docs/pc-playthrough.md P-S55, "Two street joins"); starts after roofs1's last press (pass 12740, area 3 at (0, -1, -435), yaw 2048).
+# st1d entry 1: the walk to street 2 is not routed, docs/pc-playthrough.md P-S55, "Two street joins"); starts after roofs1's last press (pass 11310, area 3 at (0, -1, -435), yaw 2048).
 # Replaces config/pc_play_seg_subcity_key1room.press (segroute38): its cd:18+N moments fall inside this chain's roofs run (CD request
 # 18 comes earlier here), so it was walked again: north up the steps to (0, -97, 141), facing yaw 2048, CIRCLE at the chest: its message
 # from pass 12788, closed with CROSS (4-pass holds) by 12824, flag 0x537 by 12990 (gdb); st1d func_80112D3C's key-count message
 # (msg 16) from 12848 closes by itself at 12968. Made live (segroute38's waypoint walker, build/pc/segroute38/live4.py, local), each
 # pass moment rewritten as its cd:N+K moment.
-cd:18+1219 UP,6
-cd:18+1225 UP,6
-cd:18+1231 UP,6
-cd:18+1237 CIRCLE,6
-cd:18+1267 CROSS,4
-cd:18+1273 CROSS,4
-cd:18+1279 CROSS,4
-cd:18+1285 CROSS,4
-cd:18+1291 CROSS,4
-cd:18+1297 CROSS,4
-cd:18+1303 CROSS,4
-cd:18+1309 CROSS,4
-cd:18+1315 CROSS,4
-cd:18+1321 CROSS,4
+# m7-segroute60-r1: roofs1 now reaches area 3 512 passes earlier after CD request 18 (cd:18+379, not +891), so this file's
+# cd:18+N moments moved 512 earlier (the walk is otherwise unchanged; all passes in the lines above are 1,430 later than now).
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
+cd:18+707 UP,6
+cd:18+713 UP,6
+cd:18+719 UP,6
+cd:18+725 CIRCLE,6
+cd:18+755 CROSS,4
+cd:18+761 CROSS,4
+cd:18+767 CROSS,4
+cd:18+773 CROSS,4
+cd:18+779 CROSS,4
+cd:18+785 CROSS,4
+cd:18+791 CROSS,4
+cd:18+797 CROSS,4
+cd:18+803 CROSS,4
+cd:18+809 CROSS,4

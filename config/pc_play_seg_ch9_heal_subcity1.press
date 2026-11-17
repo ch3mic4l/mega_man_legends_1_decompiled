@@ -26,6 +26,7 @@
 #     again with segroute38's waypoint walker, each turned to first: area 5's door 0 (yaw 1024 first, then to (-2767, -10990) and
 #     CIRCLE) and area 0's door 2 (to (-950, 2360), yaw 3464, CIRCLE); between and after them segroute54's presses, from cd:52
 #     unchanged. Recipe and first differences: docs/pc-playthrough.md, "Chapter 8 on lane6's chain", P-S55 and P-S59.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

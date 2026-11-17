@@ -77,6 +77,13 @@ jobs:
     launch: ["tools/servbot_farmtest.sh", "{rev}", "{steps|pc-check,pc-test-farm,pc-san-test-farm}"]
     check: ["tools/servbot_ci_local_check.sh", "{rev}", "{exit_file}", "{out_file}"]
 
+# Lane tips (`servbot tip ...`, 2026-11-15): a lane's commit waiting to be merged; its status (waiting, held, failed, ready) is read off its
+# test job and its tasks' latest reviews, in place of .team/orch/held-tips.txt and pending-merges.txt. `approve`: the note of a finished
+# review that approves. `test`: what `servbot tip add --test` launches for the tip's revision (the lane-tip farm test, user 2026-11-10).
+tips:
+  approve: '^VERDICT: APPROVE$'
+  test: {type: farmtest, args: {steps: "pc-check,pc-test-farm"}}
+
 web:
   status:
     - {name: Swarm, command: [.venv/bin/python, tools/servbot_status.py, swarm]}

@@ -21,6 +21,7 @@
 #     (street 2) at (512, -1, 8960), yaw 0, by pass 19066.
 # No life lost (HP 68 throughout; 52 before m7-pcplay40's Life Gauge). Made live (segroute38's waypoint walker build/pc/segroute38/live4.py with a walk-in-door step,
 # local), each pass moment rewritten as its cd:N+K moment. End: stage 29 area 1, (512, -1, 8960), yaw 0, HP 68.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment); card-earned-road-604-survey (set_flags)
 cd:20+37 DOWN,6
 cd:20+43 DOWN,6
 cd:20+49 DOWN,6

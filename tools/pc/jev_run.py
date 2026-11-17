@@ -63,7 +63,37 @@ def parse_state_line(line):
     """{pass, cd, stage, win, x, ...} of an `S ...` line (all integers)."""
     if not line.startswith("S "):
         raise ValueError(f"not a state line: {line!r}")
-    return {k: int(v) for k, v in KV_RE.findall(line)}
+    out = {k: int(v) for k, v in KV_RE.findall(line)}
+    m = RECS_RE.search(line)
+    if m:
+        # pc_game --jev-recs (m7-segroute60): the lock target and every in-use pool record (src/pc/game/jev_link.h)
+        out["lk"] = m.group(1)
+        out["recs"] = parse_recs(m.group(2))
+    m = SHOTS_RE.search(line)
+    if m:
+        # m7-segroute62: every in-use record of the two 0x10C pools (the arena boss's shots; src/pc/game/jev_link.c)
+        out["shots"] = parse_recs(m.group(1))
+    return out
+
+
+RECS_RE = re.compile(r" lk=(\S+) recs=(\S+)")
+SHOTS_RE = re.compile(r" shots=(\S+)")
+RECS_KEYS = ("kind", "life", "x", "y", "z", "mode", "sub", "run")
+
+
+def parse_recs(text):
+    """The items of a `recs=` or `shots=` value: [{pool: 'f'|'b'|'s'|'t', index, kind, life, x, y, z, mode, sub, run}] ('-': none)."""
+    if text == "-":
+        return []
+    out = []
+    for item in text.split(","):
+        m = re.fullmatch(r"([fbst])(\d+):(-?\d+(?::-?\d+){7})", item)
+        if not m:
+            raise ValueError(f"bad recs item {item!r}")
+        rec = dict(zip(RECS_KEYS, (int(v) for v in m.group(3).split(":"))))
+        rec.update(pool=m.group(1), index=int(m.group(2)))
+        out.append(rec)
+    return out
 
 
 def parse_probe_log(text):
@@ -109,7 +139,7 @@ STATE_KEYS = ("stage", "win", "x", "y", "z", "yaw", "hp", "gmode", "mode", "msg"
 OPTIONAL_KEYS = ("chapter", "pending_chapter", "rand_calls", "area", "step", "title", "flag1a", "flag0", "flag4",
                  "flag605", "flag606", "flag608", "flag609", "flag7e1", "flag21", "flag44", "flag53", "flag534", "flag535", "flag536", "flag49", "flag607", "flag2a",
                  "flag44b", "flag563", "flag4c8", "wsel", "flag604", "flag521", "jump", "flag53d", "boat_hp", "boat_max", "zenny_raw", "buster_attack",
-                 "buster_energy", "buster_range", "buster_rapid", "part0", "part1", "part2", "flag50b", "flag50d", "flag50f")
+                 "buster_energy", "buster_range", "buster_rapid", "part0", "part1", "part2", "flag50b", "flag50d", "flag50f", "hp_max", "flag523", "flag537", "flag538", "flag539", "sp_energy", "flag68", "flag618", "canteen", "canteen_max")
 
 
 def rand_symbol(symbols):
