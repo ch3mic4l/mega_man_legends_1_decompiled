@@ -425,3 +425,40 @@ def test_orbit_lock_makes_every_kth_step_an_r2_shot():
     assert [g for g in got if "R2" in g] == ["A R2+SQUARE 4", "A R2+SQUARE 4"] and "R2" not in got[0] + got[1] + got[3]
     w0 = lw.LiveWalker([{"act": "ORBIT", "boss": [19], "fire": "SQUARE", "lock": 0}])
     assert not any("R2" in w0(dline(100 + 2 * k, x=60 * k, boss=(0, -1, 1200, 0))) for k in range(6))
+
+
+
+def test_a_kill_leg_walks_to_the_last_hunt_kill_plus_its_offset():
+    # m7-segroute100: the "kill" leg's point is the last HUNT target's last seen point plus its offset (its zenny drops)
+    w = lw.LiveWalker([{"act": "HUNT", "kinds": [87], "fire": 2000, "aim": 0, "seq": ["R2+SQUARE 6"]},
+                       {"kill": [100, -50], "r": 40, "x": 9999, "z": 9999}])
+    assert w(state(recs=rec(3, 87, 40, -1434, -800))) == "A R2+SQUARE 6"
+    assert w(state(pas=7050, recs=rec(3, 87, 0, -1434, -800))) == "A - 4"         # life 0: killed (find() needs life > 0)
+    assert w.i == 1 and w.kills == [(7050, ("f", 3, 87), 0)] and w.kill_at == (-1434, -800)
+    assert (w.route[1]["x"], w.route[1]["z"]) == (-1334, -850)
+    assert w(state()) == "A UP+RIGHT 6"                                             # a walking press toward (-1334, -850)
+    w2 = lw.LiveWalker([{"kill": [0, 0], "r": 40, "x": 5, "z": 6}])                 # no kill yet: the leg keeps its own point
+    assert (w2.route[0]["x"], w2.route[0]["z"]) == (5, 6) and w2.kill_at is None
+
+
+def test_a_legs_yawoff_turns_the_yaw_it_steers_from():
+    # m7-segroute100: the Main Gate's area 8 moved the player as if he faced yaw + 0x800; "yawoff" steers from that yaw
+    assert lw.LiveWalker([{"x": 0, "z": -1000, "r": 40}])(state(yaw=0)) == "A UP 6"             # yaw 0 faces -z
+    assert lw.LiveWalker([{"x": 0, "z": -1000, "r": 40, "yawoff": 0x800}])(state(yaw=0)) == "A DOWN 6"
+
+
+def test_dodge_heal_waits_for_a_canteen():
+    # m7-segroute100: with an empty canteen (canteen=0 on the state line) the heal is not played: the START menu would stay open
+    w = lw.LiveWalker([{"act": "DODGE", "boss": [19], "heal": {"below": 40, "seq": ["START 6", "- 2", "DOWN 4", "CROSS 4"]}}])
+    assert w(dict(dline(102, hp=36), canteen=0)) == "A R2+TRIANGLE 4"
+    assert w(dict(dline(104, hp=36), canteen=3)) == "A START 6"
+
+
+def test_log_facts_fills_the_route_facts_of_the_live_line_from_the_probe_log(tmp_path):
+    # m7-segroute100: the live FIFO line has no `canteen`; the probe log's line of the same pass has it (written first)
+    log = tmp_path / "probe.log"
+    log.write_text(line(pas=100, hp=16) + " canteen=3 canteen_max=3\n" + line(pas=102, hp=16) + " canteen=0 canteen_max=3 hp_max=112\n")
+    s = lw.log_facts(log, state(pas=102, hp=16))
+    assert (s["canteen"], s["canteen_max"], s["hp_max"]) == (0, 3, 112)
+    assert "canteen" not in lw.log_facts(log, state(pas=104, hp=16))         # no line of that pass yet: unchanged
+    assert lw.log_facts(tmp_path / "none.log", state(pas=102))["pass"] == 102  # no log: unchanged
