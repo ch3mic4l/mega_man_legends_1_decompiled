@@ -19,7 +19,9 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
    programs run), `ninja -j16` for build/pc (`pc` plus DISC_PROGRAMS, the disc checks' programs outside `pc`) and then
    build/pc-san (pc-san reuses build/pc's SDL3), records memory.peak and packs the top-level programs (build/pc/pc_*, build/pc-san/pc_*) and each tree's syms.ld into out.tar.zst with its sha256;
 5. waits (`farm wait ID` in 300 s steps), judges the job by `farm status --json` and job.sh's status file, fetches out.tar.zst,
-   checks its sha256 and unpacks it here;
+   checks its sha256 and unpacks it here. A job the farm reports `lost` (an infrastructure loss, e.g. `farm agent restarted - please
+   resubmit`, exit 143: j1342/j1343 on 2026-11-16) is resubmitted ONCE, unchanged, with the next attempt's key (`...-a2[@TASK]`) after
+   the run folder's job outputs are deleted (the upload is kept); a second loss fails the run like any failed build (the farm guide);
 6. on every exit path (PASS, FAIL, Ctrl-C/SIGTERM, deadline, a farm error) cancels only this run's own job and deletes the run folder
    and its lock; the intent to create it is recorded before the creation, so a lost or cancelled reply is reconciled under the same lock
    (waiting up to 120 s for a creation command still running there): an empty lock gets `closed` (a creation arriving later refuses),
@@ -86,6 +88,8 @@ LOG_TAIL = 60
 GCC_SEP = "--pcb-gcc--"                          # judge()'s one read: the status line, this, the job's gcc -dumpfullversion
 # the disc checks' programs outside build/pc's default target `pc` (configure_pc.py builds them only on demand); the farm builds them
 # too, so tools/ci_local.sh can run tools/pc/{cd,xa,data}_check.py --no-build on the fetched programs (pc_libgtetest is in `pc`)
+JOB_OUTPUTS = ("tree", "status", "status.tmp", "build.log", "gcc", "time.pc", "time.san", "out.tar.zst", "out.sha256")   # what job.sh writes
+LOST_TRIES = 2                      # a `lost` job is resubmitted once: attempt 2 is the last
 JOB_FILE = "job"                    # in the run folder: the farm job id, written after the submit (expire_stale() asks the farm about it)
 OWNER = ".owner"                    # in the run folder: this invocation's nonce (cleanup deletes a folder of a lost mkdir reply only when it matches)
 DISC_PROGRAMS = ("build/pc/pc_cdcheck", "build/pc/pc_xacheck", "build/pc/pc_datacheck")
@@ -228,6 +232,7 @@ class Build:
         self.nonce = secrets.token_hex(16)              # OWNER's content: this invocation's own, independent of the folder name's token
         self.tag = ff.servbot_tag() if a.tag is None else a.tag
         self.prefix = ff.run_prefix(KEY_PREFIX, self.token, self.tag)
+        self.attempt = 1
         self.key = ff.tagged_key(self.prefix, 1, self.tag)
         self.rev = self.git_rev()
         self.name = f"{RUN_PREFIX}{self.rev[:12]}-{self.token}"
@@ -374,6 +379,28 @@ class Build:
             if errors >= 10:
                 raise ff.FarmError(f"`farm wait` failed {errors} times in a row (last exit {rc})")
             time.sleep(0 if os.environ.get("PC_FARM_BUILD_FAST") else 5)
+
+    def resubmit_lost(self):
+        """After the wait: a job the farm reports `lost` (infrastructure, not the build: the farm guide says resubmit unchanged) gets one
+        more attempt. Its outputs in the run folder are deleted first (job.sh starts with `mkdir tree`; the upload stays) and the key moves
+        to the next attempt (`...-a2[@TASK]`: a new key, since the lost job keeps the first). -> True when it resubmits; a second loss
+        returns False and judge() fails the run."""
+        rec = self.status()
+        if rec.get("state") != "lost":
+            return False
+        why = f"job {self.job} lost on {rec.get('node') or '?'} (exit {rec.get('exit')}, reason {rec.get('reason')!r})"
+        if self.attempt >= LOST_TRIES:
+            say(f"{why}: lost again on attempt {self.attempt}, no more resubmits")
+            return False
+        names = " ".join(JOB_OUTPUTS)
+        rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && rm -rf -- {names} && for f in {names}; do [ ! -e \"$f\" ] || exit 1; done",
+                                     timeout=300)
+        if rc != 0:
+            raise ff.FarmError(f"{why}; cannot clear its outputs for the resubmit (exit {rc}: {(err or out).strip()[:120]})")
+        self.attempt += 1
+        self.key = ff.tagged_key(self.prefix, self.attempt, self.tag)
+        say(f"{why}: resubmitting once (attempt {self.attempt}, key {self.key})")
+        return True
 
     def read(self, name, timeout=60):
         rc, out, err = self.rem.text(f"cat -- {ff.q(self.dir + '/' + name)}", timeout=timeout)
@@ -532,10 +559,13 @@ class Build:
             self.expire_stale()
             self.stage(pack, jobsh)
             pack.unlink()
-            say(f"job {self.submit()} submitted (key {self.key}, -c {self.a.cpus} -m {self.a.mem} -t {self.a.time}); waiting")
-            if self.a.local_in_window:
-                self.wait_started(deadline_at)
-            self.wait(deadline_at)
+            while True:
+                say(f"job {self.submit()} submitted (key {self.key}, -c {self.a.cpus} -m {self.a.mem} -t {self.a.time}); waiting")
+                if self.a.local_in_window:
+                    self.wait_started(deadline_at)
+                self.wait(deadline_at)
+                if not self.resubmit_lost():
+                    break
             st, rec = self.judge()
             fetched = self.fetch(zstd)
             nprog, wall, peak = st[1], st[2], int(st[3]) // (1 << 20)

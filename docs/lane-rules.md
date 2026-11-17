@@ -67,7 +67,7 @@ st08 `func_8010A418` (`probe[3]`; `func_8004920C` copies the 8 bytes to scratchp
 **Before the report (a task the function sheet does not cover).** `git diff --check BASE HEAD`, `make check`, `make pc-check` and
 `make hygiene`, plus what your brief's `Checks:` line names; each result goes in the report. A task under the function sheet runs that
 sheet's longer "Before the report" list instead (it contains these four).
-- **A range that adds or changes a release entry or a press file:** `.venv/bin/python tools/routelint.py --range BASE HEAD` until it
+- **A range that adds or changes a release entry or a press file:** `.venv/bin/python tools/routelint.py --range BASE HEAD --report REPORT` until it
   prints no finding (`--fix` writes the `# Inherited forges:` header lines; the end check and the frames bound are yours to fix).
 - **Every report, last:** `.venv/bin/python tools/reportlint.py REPORT --brief BRIEF`. It checks what reviews kept sending back: the
   `Tested:` sha is your HEAD, each cited release-check `results.json` records that revision and no uncommitted files (so commit first,
@@ -113,6 +113,16 @@ sheet's longer "Before the report" list instead (it contains these four).
   so in the report. `tools/local_window.py` checks the window (exit 0 inside, 1 outside); the `-farm` targets apply the rule themselves
   (`functest_farm.py --local-in-window`: a `pc-functest LOCAL:` line naming its reason).
 
+**Rule conflicts stop that part (user 2026-11-17, speedup item 5).** When a brief rule or a user ruling cannot be met (two rules contradict,
+or the work can be done only by breaking one), do not commit that part: leave it out, keep going with the rest, and ask it as a question in
+the report's summary (which rule, what blocks it, the choices you see). `STATUS:` stays honest: the part is named as not done, never committed
+"for now" against the rule.
+
+**Route rules: state identity (user 2026-11-17).** A re-rooted card's state line may differ from the card it replaces in **life, the save pass
+and `rand_calls`** (a per-process counter of `psyq_rand` calls, never saved: `src/pc/psyq/libkernel.c`; each leg is a new process), provided
+every child leg replays identically (the release check green at the tested tip). Every other field (place, Zenny, items, weapon, flags,
+chapter, ...) must match; a difference there is restored or asked about, never accepted in the report.
+
 **Finishing a task: one farm test per lane tip (user 2026-11-10).** A task no longer runs its own farm test and no longer parks on one.
 Your lane's branch stacks its tasks, so the orchestrator runs one farm test (`pc-check,pc-test-farm`) on the lane's tip, which covers
 every task under it, while the reviews run. When every commit is in and the checks above have results:
@@ -154,4 +164,7 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
   excluded UB form anywhere in the body), that the body is the FUNCTIONAL one unchanged, and that the functest is kept
   (`tools/fakematch.py --check --range BASE`). A wrong or missing class is a finding.
   A range that promotes or changes game functions: read that file first. Any other range: skip it.
+- **The time box is a note (user 2026-11-17, speedup item 7).** A coder who closes a few minutes inside the brief's time box is recorded in
+  the review (one line), not a finding by itself and never the reason for CHANGES REQUESTED. A required item left unfinished still is a
+  finding. The state-identity rule above ("Route rules") binds reviews too: life, the save pass and `rand_calls` alone are not a finding.
 - `nice -n 19`, at most 4 jobs, output through `| tail`. Reply in the pane with the review path and one line.
