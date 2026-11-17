@@ -1749,3 +1749,53 @@ def test_d17_an_excluded_marker_does_not_hide_a_cast_word_store():
 def test_d17_an_unknown_class_is_flagged():
     assert rules(marked("style", "    a->f00 = 1;")) == ["D17"]
     assert rules("/* FAKEMATCH(): no class */\n" + fn("    a->f00 = 1;")) == ["D17"]
+
+
+# --- D16 through a pointer local (m7-retrolint3, retry33a Q1): the cast in a declaration's initialiser or an assignment ----------------
+
+@pytest.mark.parametrize("body", [
+    "    u32 *w = (u32 *)&a->lo;\n    *w = 0;",                      # the cast in the initialiser, a store through the local
+    "    u32 *w;\n    w = (u32 *)&a->lo;\n    *w |= 1;",               # in an assignment; a compound store
+    "    s32 *w = (s32 *)a;\n    w[0] = 0x1000;",                      # the record pointer itself, indexed: +0 covers lo, hi
+    "    u32 *w = (u32 *)((u8 *)a + 0);\n    *(w + 0) = 1;",
+    "    u16 *h = (u16 *)&a->b0;\n    h[0] = 0;",                       # the halfword form over two bytes
+])
+def test_d16_flags_a_wide_store_through_a_pointer_local(body):
+    hits = d16(body)
+    assert len(hits) == 1 and "through the pointer" in hits[0][3]
+
+
+@pytest.mark.parametrize("body", [
+    "    s32 *w = (s32 *)a;\n    w[2] = 1;",                           # +8: the u32 field `word`, not wider
+    "    u32 *w = (u32 *)&a->lo;\n    x = *w;",                       # a read, not a store
+    "    u32 *w = (u32 *)&a->lo;\n    g(&w[0]);",                     # an address, no access
+    "    u32 *w = (u32 *)&a->lo;\n    w = (u32 *)&a->word;\n    *w = 1;",  # assigned again: the walk stops at the first pointer
+    "    u32 *w = (u32 *)&a->lo;\n    w++;\n    *w = 1;",              # moved: no longer known
+    "    u32 *w = (u32 *)&a->lo;\n    w[1] = 1;",                      # past a member's address: not one known field
+    "    u8 *w = (u8 *)&a->lo;\n    *w = 0;",                          # a byte pointer is never wider
+])
+def test_d16_leaves_a_pointer_local_that_is_no_wide_store(body):
+    assert d16(body, "void f(WideRec *a, s32 x)") == []
+
+
+# retry33a Q1's real example: st00 func_801129D4's FUNCTIONAL body writes the matrix words over StgRec's halfword fields through a
+# word view of the record (the fields as in include/, shortened to the ones the stores cover).
+RETRY33A_Q1 = """typedef struct { s16 x; s16 y; } PairS;
+typedef struct { u8 f00; u8 f01; u8 f02; u8 f03; u32 f04; u8 f08; u8 f09; u8 f0A; u8 f0B; u16 f0C; u8 f0D; u8 f0E;
+                 u32 f10; u32 f14; s16 z; s16 w; u32 f1C; u32 f20; u32 f24; u32 f28; u32 f2C; u32 f30; u32 f34; } StgRecQ1;
+void func_801129D4(StgRecQ1 *obj) {
+    /* PS1-layout: the matrix words +0x18..+0x34 are written as whole words over the record's halfword fields */
+    s32 *record_words = (s32 *)obj;
+
+    obj->f0D = 100;
+    record_words[6] = 0x1000;
+    record_words[7] = 0;
+    obj->f08 += 1;
+}
+"""
+
+
+def test_d16_flags_retry33a_q1_the_word_view_in_an_initialiser():
+    hits = [h for h in lint(RETRY33A_Q1) if h[2] == "D16"]
+    assert [(h[0], h[1]) for h in hits] == [(9, "func_801129D4")]
+    assert "+0x18 covers the typed fields `z`, `w`" in hits[0][3] and "through the pointer `record_words`" in hits[0][3]

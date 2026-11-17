@@ -2142,6 +2142,8 @@ def d16_sites(fn, reads=False):
     not flag them, but they are the excluded `cast-read` class of a FAKEMATCH marker (`ub_sites`, tools/fakematch.py)."""
     body = fn.src.lit[fn.lo:fn.hi]
     if not WIDE_CAST.search(body):
+        if TEMP_CAST.search(body):
+            yield from _d16_temp_sites(fn, body, reads)
         return
     d14 = {s for s, _ in cast_15c_sites(body)}
     scope, tables, seen = None, None, set()
@@ -2183,6 +2185,70 @@ def d16_sites(fn, reads=False):
         if msg and (ln, text) not in seen:
             seen.add((ln, text))
             yield D16Site(ln, text, msg, width, member, offset_form, end, scope, tables)
+    yield from _d16_temp_sites(fn, body, reads)
+
+
+# m7-retrolint3 (retry33a Q1): the same wide cast kept in a pointer local and stored through it. `s32 *w = (s32 *)obj;` then `w[6] = 0x1000;`
+# is `*(s32 *)((u8 *)obj + 24) = 0x1000;`, and `u32 *w = (u32 *)&a->lo;` then `*w = 0;` is `*(u32 *)&a->lo = 0;`. The cast sits in a
+# declaration's initialiser (or a plain assignment to the local); each later store `*w`, `w[K]` or `*(w + K)` with a constant K is one site,
+# checked against the record like the direct form, until the local is assigned again (then the walk stops: what it points to is no longer known).
+_WIDE_T = r"(u16|s16|uint16|sint16|short|u32|s32|uint32|sint32|int|long)"
+TEMP_CAST = re.compile(r"(?:\b" + _WIDE_T + r"\s*\*\s*(?:const\s+)?|(?<![\w.>*\]]))\s*([A-Za-z_]\w*)\s*=(?!=)\s*\(\s*(?:volatile\s+)?(?:const\s+)?"
+                       + _WIDE_T + r"\s*\*\s*\)\s*")
+
+
+def _d16_temp_sites(fn, body, reads):
+    scope = tables = None
+    for m in TEMP_CAST.finditer(body):
+        if m.group(1) and PRIM_SIZE[m.group(1)] != PRIM_SIZE[m.group(3)]:
+            continue                             # a declaration of another width: not this pointer
+        name, width, p = m.group(2), PRIM_SIZE[m.group(3)], m.end()
+        semi = body.find(";", p)
+        if semi < 0:
+            continue
+        expr = _unwrap(body[p:semi].strip())
+        member = base = None
+        if expr.startswith("&"):
+            member = expr[1:]
+        else:
+            parts = _byte_offset_parts(expr)
+            if parts is not None:
+                base, off0 = parts
+            elif re.fullmatch(r"[A-Za-z_]\w*(?:(?:->|\.)\w+)*", expr):
+                base, off0 = expr, 0             # the record pointer itself
+            else:
+                continue
+        stop = re.compile(r"(?<![\w*.>&])" + re.escape(name) + r"\s*(?:[-+*/%&|^]|<<|>>)?=(?!=)|(?<![\w.>])" + re.escape(name) + r"\s*(?:\+\+|--)"
+                          r"|(?:\+\+|--)\s*" + re.escape(name) + r"\b")
+        nxt = stop.search(body, semi)
+        limit = nxt.start() if nxt else len(body)
+        use = re.compile(r"(?<![\w&.>])(?:\*\s*" + re.escape(name) + r"\b(?!\s*\[)|" + re.escape(name) + r"\s*\[\s*" + _INT_LIT.pattern
+                         + r"\s*\]|\*\s*\(\s*" + re.escape(name) + r"\s*\+\s*" + _INT_LIT.pattern + r"\s*\))")
+        for u in use.finditer(body, semi, limit):
+            if re.search(r"&\s*$", body[max(0, u.start() - 3):u.start()]):
+                continue                         # `&w[6]`: an address, no access
+            k = u.group(1) or u.group(2)
+            k = int(k, 16 if k[:2] in ("0x", "0X") else 8 if len(k) > 1 and k[0] == "0" else 10) if k else 0
+            end = u.end()
+            if bool(STORE_AFTER.match(body, end)) == reads:
+                continue
+            if reads and re.match(r"\s*(?:\+\+|--)", body[end:]):
+                continue
+            if member is not None and k:
+                continue                         # past a member's address: not one known field
+            if scope is None:
+                scope, tables = fn_scope(fn), file_tables(fn.src)
+                file_bodies(fn.src)
+                tables = ({kk: v for kk, v in tables[0].items() if kk not in fn.src._ambiguous}, tables[1], tables[2])
+            verb = "read" if reads else "store"
+            if member is not None:
+                msg, offset_form = _wide_member_store(member, width, scope, tables, verb), None
+            else:
+                offset_form = (base, off0 + k * width)
+                msg = _wide_offset_store(offset_form, width, scope, tables, file_bodies(fn.src), verb)
+            if msg:
+                text = re.sub(r"\s+", " ", f"{body[u.start():end]} (through `{body[m.start():semi].strip()}`)")
+                yield D16Site(fn.src.line(fn.lo + u.start()), text, msg + f" (through the pointer `{name}`)", width, member, offset_form, end, scope, tables)
 
 
 def _wide_member_store(member, width, scope, tables, verb="store"):
