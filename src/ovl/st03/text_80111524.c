@@ -853,37 +853,53 @@ void func_80112448(StgRec *r) {
 }
 
 s32 func_8004AE88(u16 *angle, s32 flags);
-extern s32 D_800B51D0;
 /* Steps the +0xCC sub-record's height offset toward the target, capped by its f16,
  * and adds a sine offset; turns toward the player and calls func_8002FFC4. With no hit from
- * func_8004B414, approaches the height returned by func_80048E6C; otherwise adjusts f66 via func_8004AE88. */
-#ifdef NON_MATCHING
+ * func_8004B414, approaches the height returned by func_80048E6C; otherwise adjusts f66 via func_8004AE88.
+ * Equivalence test: src/pc/functest/st03_func_801125F8.c. */
+/* The same function in st05 (func_8012478C), st0e (func_8010714C), st14 (func_801115E0) and st1a (func_80120950) is in other files (refused as a frame sibling 2026-11-07). */
+/* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F */
 void func_801125F8(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
-    u16 h;
-    s16 d;
+    u16 h; /* the floor height as a halfword: the asm compares and stores its low 16 bits */
+    s16 d; /* the height difference narrowed to 16 bits, as the asm tests it */
     s32 hit;
     s32 step;
+    s16 limit;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    SVECTOR here; /* written, never read: the original stores the position words' high halves at sp+0x18 */
+    s32 pad[4]; /* never read or written: the frame bytes sp+0x20..0x2F */
 
     if (func_80112324((u8 *)r) != 0) {
         r->f09 = 0;
     }
     r->fDC += 0x22;
     r->f20 = (u32)(r->fDE + r->fE0) << 16;
-    step = ((s32)((u32)D_800B51D0 - r->f20) >= 0) ? 5 : -5;
-    r->f46 = (u16)r->f46 + step;
+    step = 5;
+    if ((s32)((u32)pl->fix.y - r->f20) < 0) {
+        step = -5;
+    }
+    r->f46 = r->f46 + step;
     if (r->f46 >= 0 ? r->f46 > 0xA0 : -r->f46 > 0xA0) {
-        r->f46 = (r->f46 > 0) ? 0xA0 : -0xA0;
+        if (r->f46 > 0) {
+            r->f46 = 0xA0;
+        } else {
+            r->f46 = -0xA0;
+        }
     }
     sub->f14 += r->f46 >> 4;
-    if (sub->f16 < sub->f14) {
-        sub->f14 = sub->f16;
+    limit = sub->f16;
+    if (sub->f14 > limit) {
+        sub->f14 = limit;
         r->f46 = 0;
     }
     r->f20 = ((u32)(sub->f12 + sub->f14) << 16);
     r->f20 += (u32)(rsin(sub->f10) * 0x190);
     r->f56 = (r->f56 + 0x14) & 0xFFF;
-    r->f66 = (r->f66 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f66, 0x20)) & 0xFFF;
+    here.vx = ((StgMove *)r)->fix.x >> 16;
+    here.vy = ((StgMove *)r)->fix.y >> 16;
+    here.vz = ((StgMove *)r)->fix.z >> 16;
+    r->f66 = (r->f66 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f66, 0x20)) & 0xFFF;
     r->f44 += 5;
     if (r->f44 > 0xA0) {
         r->f44 = 0xA0;
@@ -892,8 +908,8 @@ void func_801125F8(StgRec *r) {
     hit = func_8004B414((u8 *)r);
     if (hit == 0) {
         h = func_80048E6C((u8 *)r);
-        d = h - sub->f12;
         if ((s16)h != sub->f12) {
+            d = h - sub->f12;
             if (d >= 0 ? d >= 0xB : -d >= 0xB) {
                 if (d >= 0) {
                     sub->f12 += 0xA;
@@ -911,9 +927,6 @@ void func_801125F8(StgRec *r) {
         func_8004AE88((u16 *)&r->f66, hit);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801125F8);
-#endif
 
 void func_80047148(void *rec, void *pos);
 u8 *func_80031618(void);
