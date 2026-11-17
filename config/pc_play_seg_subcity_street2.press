@@ -8,6 +8,7 @@
 # Records down at passes 5598, 5706, 5784, 6456, 6534, 6666 and 6762; both pools empty and flags 0x67/0x617 at 6762. The door is
 # south: two outer door objects at (384,-6656) and (640,-6656); the player stops at (512,-6864) and presses CIRCLE facing yaw 0.
 # Area 4 at pass 7638, (0,-1,819), yaw 0, HP 52.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
