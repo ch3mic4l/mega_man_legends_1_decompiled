@@ -3259,3 +3259,34 @@ before anything runs.
 **Forges.** None: the entry's ancestry is lane6's forge-free chain to the door card (`# Inherited forges: none`). The title's ancestry
 is unchanged (`seg_ch9_chained_mb_ending`: `card-clozer-chained-gen-boss-join`'s stage/entry/pos, `card-forest-entrance`'s
 equipment; `seg_ch9_clozer_mb_ending`: `card-forest-entrance`'s equipment).
+
+## P-S101 — phase 1 won at life 64; phase 2 from 64 climbed to 4,288, not won (m7-segroute101-r1)
+
+**The new leg.** `seg_lake_earned_mb_maingate_phase1_life64` (`config/pc_play_seg_lake_earned_mb_maingate_phase1_life64.press`,
+frames 18020; `seg_lake_earned_mb_maingate_phase1` is kept): segroute98's file with one hit fewer. Its presses are P-S98's to 14542;
+then routesearch climbs `c1`..`c5` (build/pc/segroute101) with a score that counts the boss damage done before life first drops
+below 40 (`first_below('hp', 40)`), and a kill with no such drop as 100,000 + 1,000 × the life at the kill (`at('hp', foe_dead(19))`).
+The climbs stalled at a hit near 16258 (boss 2,032 left): the boss's act 4 fires homing shots (kind 129) and the leg had no evade for
+act 4. With `evade.4` and `jumps.4` in a random draw (`c5`, seed 5, 48 draws, backs 40..800), three rounds won it: r3/P17470_v21
+(hold 4, r 1115, jy -454, evade.1 1431, evade.4 865, jumps.4 35, no heal) brings the boss to 0 at 17980 with life 64. A PC replay of
+the file (`rp64`, to 18020): 112 → 64 at 10088, → 16 at 12404, the canteen at 12554 (→ 64), no hit after; it ends at (653, 298),
+life 64, canteen 0/3, as the live run. Redux (black box) against a PC capture of the same file, 9600..15000 step 10:
+`cross-check: SAME to pass 15000 (541 state lines compared)`, past the first changed press (14542).
+
+**Phase 2 from life 64, not won.** Kind 22 (life 16,384) is the live record from 20158 (a stale life-0 record of kind 22 stands
+before it; a run from 20152 scored that as a kill). A sweep from 20160 (24 variants): best v002 (hold 4, r 600, jy -700, evade.6
+1000), boss 12,880, life 64 → 0 at 23358 in one hit. **A phase-2 hit takes 8 or kills**: in the kept phase-2 logs (90 of
+`cq1`, 10 of the sweep) the hits are 64 → 0 (70), 56 → 0 (24), 48 → 0 (6), 64 → 56 (10) and 56 → 48 (6). So life 64 buys a few
+8-point hits over life 16, not a 48-point margin. Climb `cq1` from v002 (192 children a round: hold 4/5/6, r 600/900, jy -500/-700, evade.6 1000/1400, backs
+40..2000): 12,880 → 11,152 → 8,800 → 7,264 → 6,304 → 6,112 → 5,968 → 5,392 → **4,288** (r8/P35630_v05: hold 4, r 900, jy -500,
+evade.6 1400; life 56 at its branch 35630, fatal hit at 37384 (56 → 0), the run ends at 38192); round 9 found nothing better.
+
+**Next.** Phase 2's walls are one-hit kills at any life seen here, so the lever is not life but dodging: the phase-1 lesson (an act
+the leg had no evade for) says to search `evade.2/3/4/1` and `jumps.4/6` (the phase-2 leg sets them, never searched) in a random
+climb from r8/P35630_v05, and to continue P-S98's cp4 chain (boss 1,648) the same way. Attack 4 (lane3's blaster door card) still
+shortens the fight by a quarter.
+
+**Tool.** `routesearch.py` names: `at(field, pass)`, `first_below(field, value)`, `hit_list`, `foe_min(kind, before)`, and `next`,
+`any`, `all` in an expression (tests in `tests/test_routesearch.py`).
+
+**Forges.** None (`# Inherited forges: none`; the same start as P-S98). The title's ancestry is unchanged (P-S98's list).
