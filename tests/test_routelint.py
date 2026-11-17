@@ -113,6 +113,7 @@ def test_report_range_reads_the_first_review_range_line():
     assert rl.report_range("## Review range\nf3170446e..44b24e6b1\n") is None          # the heading line holds no range
     assert rl.report_range("Requested review range: `761c6e58b..5732c88aa`.\n") == ("761c6e58b", "5732c88aa")
     assert rl.report_range("nothing here\n") is None
+    assert rl.report_range("Review range: 1ab2c3d4e..10ab77b6a.\n") == ("1ab2c3d4e", "10ab77b6a")      # uptown1's report: the full stop
 
 
 def test_r1_the_range_must_cover_the_reports_review_range(tree, capsys):
@@ -141,3 +142,101 @@ def test_r1_the_range_must_cover_the_reports_review_range(tree, capsys):
     lines = r1("HEAD~1")
     assert len(lines) == 1 and "cannot resolve" in lines[0]
     assert rl.main(["--all", "--report", str(rep)], tree) == 2
+
+
+# [F2]: ftslow2's review (2026-11-17) found key2/key3's header prose still claiming the Woods 0x604 forge over a computed "none".
+FTSLOW2_KEY2 = ("# Chapter step: 6 -> 6.\n# m7-segroute71-r1 presses; start card-lake-earned-mb-key1 (m7-pcplay68).\n"
+                "# Inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge.\n"
+                "# Normal Continue/save-copy chain; docs/pc-playthrough-segroute71.md.\n# Inherited forges: none\ncd:9+400 START,6\n")
+FTSLOW2_FIXED = FTSLOW2_KEY2.replace("# Inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge.",
+                                     "# No forge inherited: the start chain reaches new_game through generated cards only (the Woods 0x604 forge "
+                                     "via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge.")
+
+
+def test_forge_claims_read_clause_by_clause():
+    def kinds(text):
+        return [k for _, k, _ in rl.forge_claims([(1, text)])]
+    assert kinds("Inherited Woods 0x604 forge via card-x; no new forge.") == ["some"]
+    assert kinds("No forge inherited: the start chain reaches new_game; the Woods 0x604 forge via card-x is history.") == ["none"]
+    assert kinds("Buster, no damage cut, no new forge (the Woods 0x604 forge is inherited).") == ["some"]
+    assert kinds("Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-x: not by inputs).") == ["some"]
+    assert kinds("master's earned road chain; before it: card-x's forged loadout and flag 0x604, both retired.") == []
+    assert kinds("No join card, no override, no new forge. Nothing from the disc.") == []        # no new forge is not "none inherited"
+    assert kinds("P-S75: input-earned Woods via card-x; no forge on this chain.") == ["none"]
+    assert kinds("The ancestry still holds master's card-y (release entry z).") == ["some"]
+
+
+def test_f2_forge_prose_against_the_ancestry(tree):
+    (tree / "config/plain.press").write_text(FTSLOW2_KEY2 + PLAIN)                       # ancestry none, prose claims one: the real case
+    found = [x for x in rl.lint(ENTRIES, {"plain"}, tree) if x[0] == "F2"]
+    assert [(r, f, n) for r, f, n, _ in found] == [("F2", "config/plain.press", 3)]
+    assert 'prose says "Inherited Woods 0x604 forge via card-lake-earned-machine-buster;"' in found[0][3] and "has no forging ancestor" in found[0][3]
+    (tree / "config/plain.press").write_text(FTSLOW2_FIXED + PLAIN)                       # the ftslow2fix wording: clean
+    assert not [x for x in rl.lint(ENTRIES, {"plain"}, tree) if x[0] == "F2"]
+    # the reverse: "No forge inherited" over a chain that forges (leg2 stands on card-leg1 and card-forged)
+    (tree / "config/leg2.press").write_text("# m7-x: leg 2\n# No forge inherited; no new forge.\n" + LEG2.split("\n", 1)[1])
+    found = [x for x in rl.lint(ENTRIES, {"leg2"}, tree) if x[0] == "F2"]
+    assert len(found) == 1 and found[0][2] == 2 and "the start chain forges: card-leg1 (set_flags); card-forged (chapter, equipment)" in found[0][3]
+    (tree / "config/leg2.press").write_text("# m7-x: leg 2\n# Inherited forge: card-leg1's flag (not by inputs).\n" + LEG2.split("\n", 1)[1])
+    assert not [x for x in rl.lint(ENTRIES, {"leg2"}, tree) if x[0] == "F2"]
+
+
+def test_f2_in_a_manifest_evidence_note(tree):
+    entries = [dict(e) for e in ENTRIES]
+    entries[5]["evidence"] = "docs/x.md (m7-pcplay57): boat fight won; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge"
+    entries[4]["evidence"] = "docs/y.md: inherits no forge"
+    (tree / rl.MANIFEST).write_text(yaml.safe_dump({"version": 1, "milestones": entries}, sort_keys=False))
+    found = [x for x in rl.lint(entries, {"plain", "leg2"}, tree) if x[0] == "F2"]
+    assert [(f, x.split(":")[0]) for _, f, _, x in found] == [(rl.MANIFEST, "entry leg2"), (rl.MANIFEST, "entry plain")]
+    lines = (tree / rl.MANIFEST).read_text().splitlines()
+    assert all(lines[n - 1].lstrip().startswith("evidence:") for _, _, n, _ in found)
+
+
+def test_v1_evidence_lines_in_headers_notes_and_range_docs(tree, capsys):
+    log = tree / "build/probe.log"
+    log.parent.mkdir()
+    # segroute102's review: phase 1 takes two hits (112 -> 64 at 9772, 64 -> 16 at 19336), then the canteen (16 -> 64 at 19486)
+    log.write_text("jev 1 mode=replay backend=pc\n" + "".join(f"S pass={p} hp={h} hp_max=112 buster_attack=3\n" for p, h in
+                   ((9600, 112), (9770, 112), (9772, 64), (19334, 64), (19336, 16), (19486, 64))) + "end pass=19500 hp=64\n")
+    (tree / "config/plain.press").write_text("# Evidence: build/probe.log passes 9600-19400: hits=1\n# Inherited forges: none\n" + PLAIN)
+    found = [x for x in rl.lint(ENTRIES, {"plain"}, tree) if x[0] == "V1"]
+    assert found == [("V1", "config/plain.press", 1, "`hits=1`: build/probe.log has 2 hits in passes 9600-19400")]
+    (tree / "config/plain.press").write_text("# Evidence: build/probe.log passes 9600-19400: hits=2 hp@19336=16\n# Inherited forges: none\n" + PLAIN)
+    assert not [x for x in rl.lint(ENTRIES, {"plain"}, tree) if x[0] == "V1"]
+    git(tree, "init", "-q")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "base")
+    (tree / "docs").mkdir()
+    (tree / "docs/route.md").write_text("Phase 1's only hit.\n\nEvidence: build/probe.log passes 9600-19400: hits=1 buster_attack=5\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "doc")
+    assert rl.main(["--range", "HEAD~1", "HEAD"], tree) == 1
+    out = capsys.readouterr().out
+    assert "[V1] docs/route.md:3: `hits=1`" in out and "[V1] docs/route.md:3: `buster_attack=5`: build/probe.log has buster_attack=3" in out
+
+
+def test_imported_findings_name_their_merge_and_r2_the_committed_tip(tree, capsys):
+    git(tree, "init", "-q", "-b", "main")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "base")
+    git(tree, "checkout", "-qb", "lane")
+    (tree / "config/leg1.press").write_text(LEG1 + "# own edit\n")                     # the lane's own commit: leg1 has its own [F1]
+    git(tree, "commit", "-qam", "own")
+    git(tree, "checkout", "-q", "main")
+    (tree / "config/plain.press").write_text(PLAIN + "pass:20 UP,2\n")                # master's commit: plain's [F1] comes in by the merge
+    git(tree, "commit", "-qam", "theirs")
+    git(tree, "checkout", "-q", "lane")
+    git(tree, "merge", "-q", "--no-edit", "-m", "Merge main into lane", "main")
+    rep = tree / "report.md"
+    rep.write_text("Review range: `main~1..lane`.\nSTATUS: DONE\n")
+    rl.main(["--range", "main~1", "HEAD", "--report", str(rep)], tree)
+    out = capsys.readouterr().out.splitlines()
+    leg1 = [x for x in out if "[F1] config/leg1.press" in x]
+    plain = [x for x in out if "[F1] config/plain.press" in x]
+    assert leg1 and "imported" not in leg1[0]
+    assert plain and '(imported via merge ' in plain[0] and '"Merge main into lane"' in plain[0]
+    assert not [x for x in out if "[R2]" in x]
+    (tree / "config/leg1.press").write_text(LEG1 + "# own edit\n# not committed\n")
+    rl.main(["--range", "main~1", "HEAD~1", "--report", str(rep)], tree)
+    r2 = [x for x in capsys.readouterr().out.splitlines() if "[R2]" in x]
+    assert len(r2) == 2 and "uncommitted changes (config/leg1.press)" in r2[0] and "--range stops at HEAD~1" in r2[1]

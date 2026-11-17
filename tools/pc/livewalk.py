@@ -16,6 +16,8 @@ Nothing from the disc is kept: the route (JSON) holds points, selectors and butt
 Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THROUGH / SHOOT / FIGHT / KITE / WAIT work as there):
 - {"act": "HUNT", "kinds": [2], "fire": D, "aim": E, "seq": [...], "n": N, "all": true, "near": [X, Z], "wake": true,
   "dodge": {"shot": [9], "r": R, "side": 0, "jump": D}, "spot": {"x": X, "z": Z, "r": R}, "back": B}
+  (a "dodge" on HUNT or on any walking leg: with "rec": [kinds], m7-pcplay68, `recs=` records of those selectors that come nearer are
+  stepped out of like shots)
   picks the nearest live record (life > 0) of those selectors (to "near" when given, else to the player; with "within": R only records
   within R of that point count), walks toward it until it is
   within D units (default 1200), turns to it with L1 / R1 to within E yaw units (default 60; 0: no turn, R2's lock turns the player),
@@ -34,7 +36,9 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
   it ends the run with `Q` when that is not so after N steps (default 400) or after a "once" sequence.
 - {"act": "SEQ", "seq": [...]}: the presses in turn, once.
 - {"act": "UNTIL", "empty": true, "n": N}: waits (nothing pressed) until both pools are empty, or `Q` after N steps (default 300).
-- {"act": "TURN", "yaw": Y, "tol": T}: L1 / R1 4-pass presses until the yaw is within T (default 40) of Y.
+- {"act": "TURN", "yaw": Y, "tol": T, "hold": H, "settle": W, "n": N}: L1 / R1 H-pass presses (default 4), each followed by W passes
+  of nothing when W is given (m7-pcplay68: 1-pass taps with a settle land a facing exactly), until the yaw is within T (default 40)
+  of Y; `Q` after N steps (default 200).
 - {"act": "ORBIT", "boss": [65], "far": F, "close": C, "side": 1, "fire": "SQUARE", "lob": {...}, "n": N} (m7-pcplay69): circles the
   boss at a standoff distance and fires on the move, no R2, and steps across a thrown shot's path; "lock": K (m7-pcplay70) makes
   every K-th step an R2+fire press (see LiveWalker.orbit_leg).
@@ -169,7 +173,7 @@ class LiveWalker(doorroute.Walker):
         if dg:
             # m7-segroute62: any leg with "dodge" ({"shot": [kinds], "r": R, "side": 0|1|-1, "hold": H}, as HUNT's) steps out of a shot
             # of those selectors coming at the player within R first, and goes on with the leg afterwards
-            th = self.shot_threat(s, dg.get("shot", []), dg.get("r", 700))
+            th = self.shot_threat(s, dg.get("shot", []), dg.get("r", 700), dg.get("rec", ()))
             if th is not None:
                 r = self.dodge_press(s, th, dg)
         if r is None:
@@ -242,7 +246,13 @@ class LiveWalker(doorroute.Walker):
             if abs(err) <= leg.get("tol", 40):
                 return self.next_leg()
             self.k += 1
-            return f"A {'R1' if err > 0 else 'L1'} 4" if self.k <= 200 else "Q the turn did not end"
+            if self.k > leg.get("n", 200):
+                return "Q the turn did not end"
+            # m7-pcplay68: "hold" H (default 4) and "settle" W (default 0): H-pass presses, each followed by W passes of nothing, so
+            # short taps can land a facing exactly (the turn lags its press by about 4 passes and speeds up while held)
+            if leg.get("settle") and self.k % 2 == 0:
+                return f"A - {leg['settle']}"
+            return f"A {'R1' if err > 0 else 'L1'} {leg.get('hold', 4)}"
         return super().act(s, leg)
 
     def seq_leg(self, s, leg):
@@ -285,7 +295,7 @@ class LiveWalker(doorroute.Walker):
             # m7-segroute62: {"shot": [kinds], "r": R, "side": 0|1|-1, "hold": H}: a shot of those selectors coming at the player within
             # R (Main Gate area 5's turret shots, kind 9) is stepped out of, across its motion (side 0, the default: away from its
             # line), before the hunt goes on
-            th = self.shot_threat(s, dg.get("shot", []), dg.get("r", 700))
+            th = self.shot_threat(s, dg.get("shot", []), dg.get("r", 700), dg.get("rec", ()))
             if th is not None:
                 self.si = 0
                 return self.dodge_press(s, th, dg)
@@ -319,14 +329,16 @@ class LiveWalker(doorroute.Walker):
         self.si += 1
         return "A " + seq[(self.si - 1) % len(seq)]
 
-    def shot_threat(self, s, kinds, radius):
+    def shot_threat(self, s, kinds, radius, rec_kinds=()):
         """(distance, vx, vz, x, z) of the nearest shot (`shots=` items of the selectors `kinds`) within `radius` of the player that came
-        nearer since the previous state line (its motion is (vx, vz)), or None; remembers this line's shots for the next call."""
+        nearer since the previous state line (its motion is (vx, vz)), or None; remembers this line's shots for the next call.
+        `rec_kinds` (a dodge's "rec", m7-pcplay68): `recs=` records of those selectors count as shots too (Lake area 1's charging
+        kind-0x61 records, which a walking leg steps out of like a shot)."""
         prev, now, threat = self.shotprev, {}, None
-        for r in s.get("shots", []):
-            if r["kind"] not in kinds:
-                continue
-            k = (r["pool"], r["index"])
+        items = [("s", r) for r in s.get("shots", []) if r["kind"] in kinds]
+        items += [("r", r) for r in s.get("recs", []) if r["kind"] in rec_kinds]
+        for src, r in items:
+            k = (src, r["pool"], r["index"])
             now[k] = (r["x"], r["z"])
             d = math.hypot(r["x"] - s["x"], r["z"] - s["z"])
             if k in prev and d <= radius:

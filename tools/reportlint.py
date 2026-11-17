@@ -21,6 +21,14 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         start/end times in the report, it says how much of the brief's time box was used. This one is a prompt to look,
                         not a proof (pcplay13, 14, 44, 50, 51, 52, 62; segroute50, 54, 58, 59 reviews).
 
+  [T2] review range tip  The report's review range (`BASE..TIP` on its first line that says "review range", as tools/routelint.py
+                        [R1] reads it) must end at the tree's HEAD, the revision handed in (pcplay68 review: lints and evidence of
+                        an earlier revision than the tip under review).
+  [V1] evidence         Each `Evidence: PATH [passes A-B]: CLAIM ...` line (tools/evidence.py: life, hits, loadout, counts against a
+                        retained probe log) in the report, and in every doc and press file the review range changed, read as
+                        committed at HEAD, must agree with the log it names (segroute102 review: "phase 1's only hit" where the log
+                        has two; segroute100: attack 5 declared, the fight log holds attack 3). Prose is not read.
+
 Tests: tests/test_reportlint.py. The coder runs it last, before the STATUS line stays; reviewers take its output as findings.
 """
 import argparse
@@ -30,6 +38,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import evidence  # noqa: E402
+from routelint import report_range  # noqa: E402
+
 STATUS_RE = re.compile(r"^STATUS: (DONE|BLOCKED)$")
 TESTED_RE = re.compile(r"^Tested:\s*`?([0-9a-f]{7,40})`?\b")
 RESULTS_RE = re.compile(r"([\w./~-]*release-check/[\w.-]+)(?:/results\.json)?")
@@ -37,6 +49,7 @@ COUNT_RE = re.compile(r"release[- ]check[^\n]{0,60}?\b(\d+)/(\d+)\b", re.I)
 UNDONE_RE = re.compile(r"\b(?:not|never|nothing) (?:\w+ ){0,2}?(?:done|reached|cleared|won|attempted|achieved|earned|destroyed|finished|completed|played)\b"
                        r"|\bunfinished\b|\bno attempt\b|\bnot attempted\b|\bnothing new\b", re.I)
 TIME_RE = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")
+RANGE_IN_RE = re.compile(r"[0-9A-Za-z_./^~-]+\.\.[0-9A-Za-z_./^~-]+")
 BOX_RE = re.compile(r"\*\*Time box:\*\*\s*(\d+(?:\.\d+)?)\s*h", re.I)
 
 
@@ -143,6 +156,24 @@ def lint(report_path, brief_path=None, tree=None):
         for cl, a, b in claims:
             if n and b != n and abs(cl - line) <= 3:
                 out.append(("R1", cl, f"the report says {a}/{b}, {run}/results.json holds {n} results"))
+    logs = {}
+    if tree:
+        out += [("V1", n, x) for n, x in evidence.check(text, tree, logs)]
+    rng = report_range(text)
+    if tree and rng:
+        rline = next(i for i, x in enumerate(lines, 1) if re.search(r"review range", x, re.I) and RANGE_IN_RE.search(x.replace("`", " ")))
+        rbase = git(tree, "rev-parse", "--verify", "--quiet", rng[0] + "^{commit}")
+        rtip = git(tree, "rev-parse", "--verify", "--quiet", rng[1] + "^{commit}")
+        if rtip and head and rtip != head:
+            out.append(("T2", rline, f"the review range ends at {rng[1]} ({rtip[:9]}), the tree's HEAD is {head[:9]}: name the tip handed in, "
+                        "and run the lints over that whole range"))
+        if rbase and rtip:
+            for f in (git(tree, "diff", "--name-only", rbase, rtip) or "").splitlines():
+                if not (f.startswith("docs/") or f.endswith(".press")):
+                    continue
+                body_at = git(tree, "show", f"{head or rtip}:{f}")
+                if body_at:
+                    out += [("V1", rline, f"{f}:{n}: {x}") for n, x in evidence.check(body_at, tree, logs)]
     if brief_path:
         brief = Path(brief_path).read_text(errors="replace")
         low = text.lower()
