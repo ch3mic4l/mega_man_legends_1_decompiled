@@ -81,6 +81,21 @@ def test_a_tracked_edit_present_at_the_start_is_not_green_and_nothing_builds(rep
     assert not any(c.startswith(("python", "ninja", "make")) for c in cmds)
 
 
+def test_a_git_diff_that_fails_is_not_a_clean_tree_and_nothing_builds(repo, tmp_path):
+    # review m7-retrolint3fix P2: tree_at_rev piped `git diff` into tr and tested only the (empty) output, so a git error (exit 128,
+    # no stdout) read as a clean tree; git's status is now checked first and the gate fails before any build starts
+    r, run = repo
+    real = shutil.which("git")
+    fake = tmp_path / "gitfail"
+    fake.mkdir()
+    (fake / "git").write_text(f'#!/bin/bash\n[ "$1" = diff ] && {{ echo "fatal: bad object" >&2; exit 128; }}\nexec {real} "$@"\n')
+    (fake / "git").chmod(0o755)
+    p, cmds = run("gate.sh", "12", PATH=f"{fake}:{tmp_path / 'bin'}:{os.environ['PATH']}")
+    log = (r / ".team/orch/gate12.log").read_text()
+    assert "failed: the tracked tree is unknown: not green" in log and log.splitlines()[-1] == "GATE60 FAILED"
+    assert not any(c.startswith(("python", "ninja", "make", "gate_pytest")) for c in cmds)
+
+
 def test_a_tracked_edit_made_during_the_gate_leaves_head_unchanged_and_is_not_green(repo):
     r, run = repo
     head = sh(r, "rev-parse", "HEAD")

@@ -22,9 +22,13 @@ REV=$(git rev-parse --verify -q HEAD); echo "GATE: revision $REV" >> $L
 # stage reads; they are named as a note.
 GATE_ALLOW="config/servbot.yaml config/team-profiles.yaml tools/team.sh"
 tree_at_rev() {
-  local d a; d=$(git diff --name-only "$REV" -- . $(for f in $GATE_ALLOW; do printf ' :(exclude)%s' $f; done) | tr '\n' ' ')
+  # fail closed (review m7-retrolint3fix P2): git's own exit status is checked before its output is read; a git error is not clean
+  local d a; d=$(git diff --name-only "$REV" -- . $(for f in $GATE_ALLOW; do printf ' :(exclude)%s' $f; done)) \
+    || { echo "GATE: git diff against ${REV:-(no revision)} failed: the tracked tree is unknown: not green"; return 1; }
+  d=$(printf '%s' "$d" | tr '\n' ' ')
   [ -z "$d" ] || { echo "GATE: tracked files differ from $REV: ${d% }: not green (commit or drop them)"; return 1; }
-  a=$(git diff --name-only "$REV" -- $GATE_ALLOW | tr '\n' ' ')
+  a=$(git diff --name-only "$REV" -- $GATE_ALLOW) || { echo "GATE: git diff against $REV failed: the tracked tree is unknown: not green"; return 1; }
+  a=$(printf '%s' "$a" | tr '\n' ' ')
   [ -z "$a" ] || echo "GATE: note: uncommitted edits in allowed files (not gate inputs): ${a% }"
 }
 same_head() { [ "$(git rev-parse --verify -q HEAD)" = "$REV" ] || { echo "GATE: HEAD moved during the gate ($REV -> $(git rev-parse --short HEAD)): not green"; return 1; }; }
