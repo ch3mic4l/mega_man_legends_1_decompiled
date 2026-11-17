@@ -15,8 +15,8 @@ function's `st_size` in the expected object. A function with two classes counts 
 "all functions" line.
 
 **Result.** 65 unchanged (20,436 B), all within the rule; 22 changed (11,364 B), every one from m7-retry33a (11) or m7-retry33b (11).
-Three bodies changed after their promotion, toward plainer forms (formlint or the retry33bfix carry-temp removal), and are noted in
-their rows.
+Four bodies changed after their promotion, toward plainer forms (formlint or the retry33bfix carry-temp removal), and are noted in
+their rows; the promotion-time totals do not count these later edits.
 
 ## Totals per class
 
@@ -112,7 +112,7 @@ their rows.
 | 73 | `func_80113048` | ovl/st19/text_80112D00.c | D7 | 236 | unchanged | wrapper removed only | f663fd630 | m7-fakematch5 |
 | 74 | `func_80113134` | ovl/st19/text_80112D00.c | D7 | 188 | unchanged | wrapper removed only | 4c48c8e9e | m7-retry33a |
 | 75 | `func_8011327C` | ovl/st19/text_80112D00.c | D7, addr-across-call | 212 | unchanged | wrapper removed only (comments/blank lines differ) | 4c48c8e9e | m7-retry33a |
-| 76 | `func_80113930` | ovl/st19/text_80112D00.c | D7 | 180 | unchanged | wrapper removed only | 4c48c8e9e | m7-retry33a |
+| 76 | `func_80113930` | ovl/st19/text_80112D00.c | D7 | 180 | unchanged | wrapper removed only; later: three narrowing casts dropped (formlint, 5bf45fd25) | 4c48c8e9e | m7-retry33a |
 | 77 | `func_80114CC0` | ovl/st19/text_801141F4.c | D7 | 236 | unchanged | wrapper removed only | f663fd630 | m7-fakematch5 |
 | 78 | `func_80114DAC` | ovl/st19/text_801141F4.c | D7 | 180 | unchanged | wrapper removed only | 489217a4d | m7-fakematch2 |
 | 79 | `func_8010A218` | ovl/st1a/text_80107D68.c | countdown-row | 364 | unchanged | wrapper removed only | e43515519 | m7-fakematch1 |
@@ -134,8 +134,12 @@ their rows.
 | `func_80109DEC` | st0e/text_80109094 | 1,084 | FUNCTIONAL, byte-identical as written (lane4, 6a440627b, not on master at BASE) | a new class **`narrow-copy`** (`w2 = v`, refused 2026-11-01); its other devices (frame-pad, addr-across-call, D7) are allowed | lane4 m7-bytepair2fix r1 report |
 | `func_80105A5C` | st13/text_80104F90 | 1,084 | the same (lane4, 9e6655677) | `narrow-copy` | the same |
 | `func_80101F2C` | st14/text_801011D4 | 1,084 | the same (lane4, 5a9b4af68) | `narrow-copy` | the same |
-| `Cd_enqueue_4_id` | main/game_80017618 | 188 | FUNCTIONAL, byte-identical as written | a new class for the **raw `u32` word view** of the `CdRequest` fields | m7-retry33a r1 report, Q3 |
-| `func_8002FA38` | main/game_8002D004 | 444 | FUNCTIONAL, byte-identical as written | a new class for the **`MEMMAP_PTR` fixed game-variable address** (refused 11-04 / 11-09) | m7-retry33a r1 report, Q3 |
+| `func_8002FA38` | main/game_8002D004 | 444 | FUNCTIONAL, byte-identical as written | **two** refused forms, both to be admitted (or replaced by a byte-identical defined form): the **`MEMMAP_PTR` fixed game-variable address** store (refused 11-04 / 11-09) and **`table += 4` advanced before the call to `func_8002FE74`, the advanced address used after it** (refused 2026-11-09; the FUNCTIONAL note at `src/main/game_8002D004.c`) | m7-retry33a r1 report, Q3 |
+
+**Stays FUNCTIONAL (excluded form), not a candidate:** `Cd_enqueue_4_id` (main/game_80017618, 188 B; retry33a r1 report, Q3). Its
+body casts the first `CdRequest` member to `u32 *` and stores through indices into the following members: a walk across a record's
+scalar members as an array, the excluded `bound-overrun` form (fmcensus1 review, finding 1). The row records retry33a Q3 only; it
+enters no plan unless a defined byte-identical form is found.
 
 The wider list of forms a ruling could admit (identical arms, the in-loop temp, the D10 comment, the UB groups) is
 `docs/ruling-candidates.md`; it is not repeated here.
@@ -165,5 +169,7 @@ commit (`d5b87519a` holds two functions), then `make check`, `make pc-check` and
 No revert: the 22 changed rows stay FAKEMATCH, and the rule text in `docs/lane-rules.md` ("FAKEMATCH") and `tools/fakematch.py`'s
 docstring say that the body may be rewritten with the marked classes' devices, byte-identical, functest kept. One candidate is
 promoted: st06 `func_80115F34` (116 B) in the `docs/hard-m7-retry33c.md` form with `/* FAKEMATCH(D7): ... */`, its functest kept.
-The other five rows above need their own class ruling either way (`narrow-copy`: 3 × 1,084 B, marker only, after lane4 merges;
-the raw word view: 188 B; the `MEMMAP_PTR` constant: 444 B); each is a marker-only promotion if its class is admitted.
+The other four rows above need their own class ruling either way: `narrow-copy` (3 × 1,084 B, marker only, after lane4 merges)
+and `func_8002FA38` (444 B), a marker-only promotion only when both its forms (the `MEMMAP_PTR` constant and the early `table += 4`
+across `func_8002FE74`) are admitted, or the early advance is replaced by a byte-identical defined form. `Cd_enqueue_4_id` (188 B)
+stays FUNCTIONAL (excluded form, above).
