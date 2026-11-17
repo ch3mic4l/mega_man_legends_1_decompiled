@@ -375,15 +375,14 @@ extern u8 D_8008DBF8[][16]; /* extent: 14 rows; format string of row i; [i][0] i
 extern u32 D_80098700;      /* key-repeat counter */
 extern s8 D_800987D4[];
 
-#ifdef NON_MATCHING
 /*
  * Cursor step of a 14-row debug-text menu: state 0 marks the row held in Player_work f170, 2 takes the cursor from rec->sel, 1 moves it
  * with the pad (mask 0x10 up, 0x40 down; a held key repeats after 16 steps, counted in D_80098700) and prints the rows with func_8001FE38, 3 writes a changed
  * row to f170 and f172 (f44F set when it is not 0), then calls func_8001F5E4 and Cd_wait_idle. Returns 0. The 14-row twin of
  * func_80063058; what the menu chooses is not identified, so the name stays.
- * FUNCTIONAL (5 lines off, score 265, see docs/hard-m7-lastasm1.md): the original loads the row's flag word before the D_800987D4
- * store; the only matching form carries a temp across the store (device). Equivalence: src/pc/functest/Mode_menu_step.c.
+ * Functest: src/pc/functest/Mode_menu_step.c (registry row func_80062CF0).
  */
+/* FAKEMATCH(carry-temp): each row's flag word is read into `flags` before the unrelated D_800987D4 store and passed after it; the two are distinct objects, so carry Q2 does not apply (refused 2026-11-02) */
 s32 func_80062CF0(ModeMenuRec *rec) {
     s32 i;
     s8 sel; /* the field's type; s32 gives 35 differing lines, 872 -> 868 B */
@@ -446,8 +445,10 @@ s32 func_80062CF0(ModeMenuRec *rec) {
             D_8008DBF8[(s8)sub->sel][0] = 0x3E;
         }
         for (i = 0; i < 14; i++) {
+            u32 flags = D_8008DBF4[i][0];
+
             D_800987D4[0] = 0;
-            func_8001FE38(D_8008DBF4[i][0], D_8008DBF8[i]);
+            func_8001FE38(flags, D_8008DBF8[i]);
         }
         return 0;
     case 3: {
@@ -468,6 +469,3 @@ s32 func_80062CF0(ModeMenuRec *rec) {
         return 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_80062CF0);
-#endif

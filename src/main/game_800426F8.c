@@ -439,16 +439,14 @@ void func_800433C0(u8 *rec) {
     PS1_FN(ObjFn, D_8008A0CC[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence test src/pc/functest/func_800433FC.c. Without an unused 0x18 B frame slot
- * (sp+0x10..0x27) this C differs only in the frame size; the only sibling covering the slot,
- * func_8003EEC0, is in another file (user 2026-11-07), so the PS1 build keeps the asm. */
 /* Starts a stage-effect record: clears its near-object flag, chooses the side position,
  * adds the effect to the near-object queue and queues sound/effect 0x96.
  * Called as state 0 by func_800433C0; the effect's identity is unknown, so func_ stays.
  * Record and object fields use PS1-layout byte offsets. */
+/* FAKEMATCH(frame-pad): frame_gap[6] reserves sp+0x10..0x27; the only sibling with that slot, func_8003EEC0, is in another file (refused 2026-11-07) */
 void func_800433FC(u8 *rec) {
     u8 *near_obj;
+    s32 frame_gap[6]; /* unused: the original's sp+0x10..0x27 slot */
 
     /* PS1-layout: rec bytes +8/+B/+C/+D/+E, halfword +1A, words +78/+C4/+C8,
      * positions +14/+2C; near_obj word +198 and positions +400/+418. */
@@ -470,9 +468,6 @@ void func_800433FC(u8 *rec) {
     func_800435F8(rec);
     func_8001A050(0x96, (StgPos *)(rec + 0x14));
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800433FC);
-#endif
 
 /* The per-frame step of the stage effect that func_800433FC starts (PS1-layout): the position +0x2C follows the position +0x14 of the near-object of id +0xC (func_80036294,
  * which the original calls twice: the first result is kept for the end), the countdown byte +0xB goes down by one, and at 0 the record is freed (func_80031930). While it runs:

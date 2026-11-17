@@ -5,7 +5,7 @@
 # the Active Buster variants removed, from pass 5600 of m7-pcplay59's street file. Kills at 7070, 10722, 11706 and 13386 (the
 # 0x57 pool 10240 -> 0, probe --jev-foe-sel 0x57); no hit taken; zenny 530 -> 2030 (10786..10826). End at pass 13394,
 # (110, -1, -4929), life 96/96, Active Buster energy 32 (sp_energy). The roof records (0x0E) and their parts stay.
-# Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
+# No forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); this
 # leg's own progress (the kills above) is inputs only.
 # Inherited forges: none
 cd:9+400 START,6

@@ -1360,6 +1360,9 @@ The new exterior and underground files each have a full PC replay and
 one bounded same-card Redux comparison. Clozer's raised entrance remains
 an open input gap; no Woods completion or Redux completion is claimed.
 
+Historical: m7-segroute96 (P-S96, [4](4-maingate-ending.md)) started that chain from decomp's `seg_forest_earned80_card`; the
+m7-segroute96merge merge dropped that card, and the chain starts from master's `card-earned-forest-604-survey` (P-S75, row E1).
+
 ## P-70: Data's heal before the woods-license save (m7-pcplay70)
 
 `card-earned-woods-license` (lane3's P-S75 leg, `config/pc_play_seg_woods_earned_license.press`, from `card-road-stage10`) saved
