@@ -918,3 +918,13 @@ leg earns raised Guidance563 and returns to landed Flutter, HP64. Active Buster
 and the roof route remain open. All new PC files finish; each
 single Redux attempt stops before Continue, so the new route has no full PS1
 acceptance. [Purchases, damage source, card legs and evidence](../pc-playthrough-segroute71.md).
+
+### P-70: Energy Charge at the Machine Buster's support-car visit (m7-pcplay70)
+
+`card-lake-earned-machine-buster` took its three hits (11600, 15922, 19726; life 56) before the Uptown support car, where the leg
+does Roll's Item Development and Change Weapon (20480 to 25642). m7-pcplay70 adds Data's Energy Charge to that same visit: at the
+last "who to talk to" (25466) DOWN to Data, Energy Charge (life 80 at 25672), back, then Leave (26208). The old presses after
+25560 follow, shifted +648 (+644, +646, +652 and +656 move the player off the old path in stage 5: the walk's phase matters).
+The 1,028 samples after the car match the old run in every field but life; same end place (stage 4, (-3584, -1, 3072), yaw 2048)
+at 28344. The card differs only in life (56 → 80) and play time. The child `card-lake-earned-mb-ruins` replays 20,848 of 20,848
+state lines identically; its card differs only in play time. The heal adds no CD read (the cd counter moves only on the Leave).

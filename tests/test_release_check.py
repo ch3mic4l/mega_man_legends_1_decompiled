@@ -50,10 +50,10 @@ def test_real_yaml_and_all_lane6_routes_agree():
     # (death_continue: swfix; town: m7-cardframe2; seg_*: lane1).
     foreign = {'config/pc_play_death_continue.press', 'config/pc_play_town.press'} | {f'config/{q.name}' for q in (ROOT / 'config').glob('pc_play_seg_*.press')}
     unrepresented = {w[len('route '):-len(' has no milestone')] for w in warnings}
-    # Retained input files for retired recipes are history; neither is a live milestone.
     # pc_play_woods_forge.press is live again: master's lane6 chain still inherits card-earned-road-604-survey (merge, m7-segroute99).
-    retired = {'config/pc_play_forest_entrance_s65.press'}
-    assert unrepresented - foreign == retired
+    # pc_play_forest_entrance_s65.press went in m7-pcplay69 and its successor pc_play_forest_entrance_earned.press at the
+    # m7-pcplay70 master merge (lane3's P-S75 forest card, from card-earned-woods-license, replaced both): no retired file is left.
+    assert unrepresented - foreign == set()
     # the card routes continue from cards their New Game routes make on this tree, not from forged or kept cards
     # (m7-pcplay13 review P1): each card entry runs a route's own press file and saves before that route's end
     by_id = {e['id']: e for e in doc['milestones']}
@@ -1024,11 +1024,11 @@ def test_input_earned_woods_replaces_only_own_survey_and_preserves_history():
     assert by_id['card-earned-road-604-survey']['press_file'] == 'config/pc_play_woods_forge.press'
     woods = by_id['card-earned-woods-license']
     assert woods['start'] == 'card-road-stage10'
-    assert woods['frames'] == 47518
-    assert woods['card'] == {'generate': True, 'at': 47516, 'files': 1, 'chain': 'copy'}
+    assert woods['frames'] == 55526  # m7-pcplay70: Data's heal before the save (+8008)
+    assert woods['card'] == {'generate': True, 'at': 55524, 'files': 1, 'chain': 'copy'}
     assert woods['press_file'] == 'config/pc_play_seg_woods_earned_license.press'
-    assert woods['input_sha256'] == '7781a78227dc8f27b917005d6f84b94383da171b193fa3d1e08d089cd3614abb'
-    assert woods['checks'] == [{'pass': 36910, 'facts': {'stage': 10, 'win': 29, 'area': 0, 'hp': 33, 'msg': 0, 'x': -4736, 'y': -1, 'z': 7808, 'chapter': 1, 'pending_chapter': 1}, 'evidence': 'P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.'}, {'pass': 47510, 'facts': {'stage': 5, 'win': 24, 'area': 0, 'hp': 33, 'msg': 0, 'x': 6177, 'y': -1, 'z': -1503, 'yaw': 2136, 'chapter': 2, 'pending_chapter': 2}, 'evidence': 'P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.'}]
+    assert woods['input_sha256'] == '95569f27e2015765ebe475c845b2a72e363980e31ae7cda852da1e2964b7e87a'
+    assert woods['checks'] == [{'pass': 36910, 'facts': {'stage': 10, 'win': 29, 'area': 0, 'hp': 33, 'msg': 0, 'x': -4736, 'y': -1, 'z': 7808, 'chapter': 1, 'pending_chapter': 1}, 'evidence': 'P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.'}, {'pass': 52900, 'facts': {'stage': 6, 'win': 25, 'area': 0, 'hp': 80, 'gmode': 3, 'msg': 0, 'x': 544, 'y': -769, 'z': 1408, 'yaw': 1024, 'chapter': 2, 'pending_chapter': 2}, 'evidence': "m7-pcplay70 replay from card-road-stage10; Data's Energy Charge done (life 80 at 47124), control back after Leave."}, {'pass': 55518, 'facts': {'stage': 5, 'win': 24, 'area': 0, 'hp': 80, 'msg': 0, 'x': 6177, 'y': -1, 'z': -1503, 'yaw': 2136, 'chapter': 2, 'pending_chapter': 2}, 'evidence': 'm7-pcplay70 replay from card-road-stage10 (the P-S75 end place, old pass 47510 + 8008); life 80 (was 33).'}]
     forest = by_id['card-earned-forest-604-survey']
     assert forest['start'] == 'card-earned-woods-license'
     assert forest['frames'] == 6190
@@ -1977,9 +1977,9 @@ def test_pcplay56_machine_buster_from_earned_boat1_card_and_loaderless_forges_re
     mb = by_id['card-lake-earned-machine-buster']
     assert mb['start'] == 'card-lake-earned-boat1-won-survey' and mb['cd_timing'] == 'cpu'
     assert mb['press_file'] == 'config/pc_play_seg_lake_earned_machine_buster.press'
-    assert mb['card'] == dict(generate=True, at=24900, files=1, chain='copy')
+    assert mb['card'] == dict(generate=True, at=28346, files=1, chain='copy')  # m7-pcplay70: +648 (Energy Charge)
     facts = mb['checks'][-1]['facts']
-    assert (facts['stage'], facts['area'], facts['wsel'], facts['hp'], facts['zenny_raw'], facts['chapter']) == (4, 0, 2, 80, 38, 5)  # m7-pcplay68: its three car hits walked round (was life 56)
+    assert (facts['stage'], facts['area'], facts['wsel'], facts['hp'], facts['zenny_raw'], facts['chapter']) == (4, 0, 2, 80, 38, 5)  # life 80 since m7-pcplay70
     assert mb['checks'][-1]['pass'] < mb['card']['at'] < mb['frames']
     # the forges no entry loaded (census rows 8 and 19)
     assert not {'seg_cardon_springs_owned_card', 'seg_cardon_springs_active_card', 'card-clozer-chained-boss-join'} & set(by_id)
@@ -2033,7 +2033,7 @@ def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_ga
     won = by_id['card-lake-earned-mb-boss-won']['checks'][-1]['facts']
     assert (won['stage'], won['area'], won['hp'], won['wsel']) == (20, 4, 16, 11)
     tk = by_id['card-lake-earned-mb-takeoff']
-    assert [(c['facts']['stage'], c['facts']['hp']) for c in tk['checks']] == [(20, 48), (27, 48)]
+    assert [(c['facts']['stage'], c['facts']['hp']) for c in tk['checks']] == [(20, 48), (27, 80)]   # m7-pcplay70: Data's Energy Charge
     key = by_id['card-lake-earned-mb-clozer-key535']['checks'][-1]['facts']
     assert (key['area'], key['hp'], key['flag535']) == (8, 80, 1)
     # m7-pcplay67: the boss won with no hit (own file, five dodges), the chest at the same place, life 80 (pcplay57: 0)

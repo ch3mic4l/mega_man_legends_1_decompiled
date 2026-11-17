@@ -1359,3 +1359,20 @@ road card; they preserve the historical HP96 cards and route unchanged.
 The new exterior and underground files each have a full PC replay and
 one bounded same-card Redux comparison. Clozer's raised entrance remains
 an open input gap; no Woods completion or Redux completion is claimed.
+
+## P-70: Data's heal before the woods-license save (m7-pcplay70)
+
+`card-earned-woods-license` (lane3's P-S75 leg, `config/pc_play_seg_woods_earned_license.press`, from `card-road-stage10`) saved
+at life 33 of 80, so the forest card's Continue gave +47. m7-pcplay70 puts a detour into that leg after City Hall:
+- Cut at 44740 (area 0, after the City Hall exit). A livewalk walk to (600, 1361), then CIRCLE facing yaw 3064 opens SUPPORT
+  (gmode 5) six passes later.
+- `card-cityhall-unforged-heal`'s menu presses (Talk to Data, Energy Charge; shifted +2136): life 80 at 47124. Leave puts the
+  player at (544, -769, 1408), yaw 1024, with control back at 52900 (a new check).
+- A livewalk walk by the old points to (511, -9803), then CIRCLE at yaw 0: stage 5 at (1024, 9216), the old leg's door spawn. The
+  old presses after 45708 follow, shifted +8008. Same end place at 55518 (stage 5, (6177, -1, -1503), yaw 2136), life 80.
+- Stage 5: of 907 compared samples, 15 differ in x for a moment (2688 against 2704 near the old 45990); the end is the same.
+- The saved card differs from the old one only in life (+0x1CC, 33 → 80) and play time: the title text (+0x2F to +0x37),
+  +0x104 to +0x108, and +0x180/+0x181. +0x180 is `D_800C1B1C`, the play-time frame counter (`Save_image_build`,
+  `src/main/game_80064060.c`: `SV(u32, 0x180) = GW(u32, 0xC)`), which counts every frame up to 0xA4CB7F.
+- The child, `card-earned-forest-604-survey`, replays all 3,093 state lines identically (rand too) from either card and ends at
+  life 80 in both; its card differs only in play time, so every later card inherits only play-time differences.
