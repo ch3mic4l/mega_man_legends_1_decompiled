@@ -3,7 +3,7 @@
 # team.sh against a fake herdr for >10 min; test_session_cycle.py likewise), in 4 local shards balanced on
 # .team/orch/pytest-times.tsv, run beside the farm steps. Needs build/pc (make pc) first. The pc-san cases of
 # test_pc_shutdown.py need a local build/pc-san, which the gate does not build (the farm runs the sanitizer suite).
-# Usage: gate_pytest.sh LOG; exit 0 when every shard passes.
+# Usage: gate_pytest.sh LOG; exit 0 when every shard passes. A failing shard's whole log is kept as .team/orch/gate-pytest-SHARD-DATE.log.
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 LOG=${1:-/dev/stdout}; T=.team/orch/pytest-times.tsv; D=$(mktemp -d)
 ls tests/test_*.py | grep -v 'tests/test_team_sh.py\|tests/test_session_cycle.py\|tests/test_pc_shutdown.py' | while read f; do
@@ -20,5 +20,6 @@ pids="$pids $!"
 wait $pids
 rc=0
 for s in $D/shard?; do [ -f $s.rc ] || continue; r=$(cat $s.rc); echo "gate-pytest $(basename $s) ($(wc -l < $s) files): rc $r: $(tail -1 $s.log)" >> $LOG
-  [ "$r" = 0 ] || { rc=1; grep -E '^(FAILED|ERROR) ' $s.log | head -20 >> $LOG; }; done
+  [ "$r" = 0 ] || { rc=1; grep -E '^(FAILED|ERROR) ' $s.log | head -20 >> $LOG
+    mkdir -p .team/orch; cp $s.log ".team/orch/gate-pytest-$(basename $s)-$(date +%Y%m%d-%H%M%S).log"; }; done   # a failing shard's log is kept (m7-gateflake1)
 rm -rf $D; exit $rc
