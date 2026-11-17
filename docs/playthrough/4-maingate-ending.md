@@ -3211,3 +3211,47 @@ and the Machine Buster's dodging already holds for thousands of passes. The Blas
 door card has 2,980z, so 420z more by inputs (refractor sales or enemy drops before the Main Gate) buys it. More life (a second Life
 Gauge) or a spare canteen widens each phase. The next approach: earn 420z on the way, buy 0x505, and climb both phases again from the
 door card.
+
+## P-S98 — phase 1 won on lane6's earned door card; phase 2 climbed to 1,648, not won (m7-segroute98-r1)
+
+| Segment | Start | Verified end |
+| --- | --- | --- |
+| `config/pc_play_seg_lake_earned_mb_maingate_phase1.press` (4,399 presses; release entry `seg_lake_earned_mb_maingate_phase1`) | `card-lake-earned-mb-maingate-door` | Pass 18762: phase 1 won, the boss (kind 19) at 0 at 18760, life 16 of 112 |
+
+**The canteen is one heal, not three.** `canteen 3/3` is three units of 16 life used together: one use takes it from 3 to 0 and life
+from 16 to 64 (segroute97 swr/v005 at 11152; the winning line at 12554). The life budget for the whole fight is 112 + 48 = 160, against phase 1's 48-life hits (contact 64) and
+phase 2's 96..192.
+
+**Why segroute97's best "lived" to its cap.** clr1 r5/P14182_v04 (boss 4,240, life 16 at the 32,000 cap) did not survive: its
+DODGE leg's heal (`heal.below 20`) fired at 14830 on an empty canteen, the START menu's message stayed open (gmode 4, msg 14/15) and
+the walker tapped CROSS on it until the cap, with the game paused. Raising the cap to 60,000 (climb `c1`) changed nothing: every child
+froze the same way. Not a PC fault: the spec's heal had no canteen left to use.
+
+**Phase 1 won.** Climb `c2` from P14182_v04 with the heal removed (`heal: null`), `--backs 40,100,200,400`, grid hold 3/4/6, r
+600/900/1300, evade.1 900/1600: seven rounds (boss 4,240 → 0), each branching before the next hit. The winner, r7/P18094_v08 (hold 4,
+r 900, evade.1 900, no heal), brings the boss to 0 at 18760 at life 16, attack 3, the Active Buster (wsel 8, energy unchanged: the
+special weapon is never fired). Hits taken (a PC replay of the file, `rp1`): 112 → 64 at 10088, → 16 at 12404, the canteen at
+12554 (→ 64), → 16 at 14742; none after. The replay ends at 18800 at (680, -278), life 16, as the live run.
+
+**Phase 2 (kind 22, life 16,384) not won.** It is present from 20932 (the scratch fight's offset, 2,172 passes after the phase-1
+death). From life 16 any hit kills. A sweep from 20932 (16 variants) dies at once (best 14,656). Climb `cp2` (branch-before-each-hit,
+192 children a round, grid hold/r/jy/evade.6) from the best (hold 6, r 600, jy -700, evade.6 1400), eleven rounds: the boss
+14,656 → 12,256 → 10,624 → 7,744 → 7,168 → 5,680 → 5,200 → 4,480 → 3,472 → 2,272 (r10/P38886_v12: hold 4, r 600, jy -500, evade.6
+1000; dies at 42146). Round 11's "best" was a hold-3 run cut short (below). Climb `cp3` (holds 4..8 only) from r10: 2,224, life 8
+at its branch, dead 34 passes later, so no branch point of 40 or more fitted and the climb stopped. Climb `cp4` from r10 with
+branch points 40..2000 passes before the hit (384 children): **1,648** (r1/P40310_v14: hold 5, r 600, jy -700, evade.6 1000; hit at
+41286, dead by 42422). Stopped there at the end of the time box (about 3,500 search runs in phase 2).
+
+**Next.** Phase 2 needs about 1,650 more damage at life 16, where any hit kills. Levers, cheapest first: more `cp4` rounds (each
+round gains 500..1,000; branch points far before the hit help when the player is already low); a phase-1 line that ends with more
+life (the canteen used later, or one hit fewer: phase 1 took three); attack 4 (lane3's Blaster Unit door card,
+`card-lake-earned-mb-maingate-door-blaster`, m7-segroute99), which shortens both phases by a quarter; a Life Gauge (3,000z at max
+112, 20z more than the door card's 2,980z) for one more phase-1 hit.
+
+**Tool fix.** A `hold` of 3 in a grid made the walker reply `A RIGHT 3`, which the game refuses (`JEV_MIN_HOLD` 4: "bad reply"); the
+run stopped at once without its next hit and was ranked alive and best (cp2 round 11). `routesearch.py` now refuses a hold below 4
+before anything runs.
+
+**Forges.** None: the entry's ancestry is lane6's forge-free chain to the door card (`# Inherited forges: none`). The title's ancestry
+is unchanged (`seg_ch9_chained_mb_ending`: `card-clozer-chained-gen-boss-join`'s stage/entry/pos, `card-forest-entrance`'s
+equipment; `seg_ch9_clozer_mb_ending`: `card-forest-entrance`'s equipment).

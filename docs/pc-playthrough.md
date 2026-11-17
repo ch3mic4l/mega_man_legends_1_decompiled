@@ -2816,6 +2816,7 @@ with `tools/pc/livewalk.py` on its routes, searched with `tools/pc/routesearch.p
 | card-lake-earned-mb-maingate-area2 | card-lake-earned-mb-maingate-entry | area 2's arrival (5888, -4480), at 22330 | 64 (112) | 2,780z | buster (wsel 8) | 32 | 3/3 | 22500 |
 | card-lake-earned-mb-maingate-door | card-lake-earned-mb-maingate-entry | the boss door: area 2's intro object (477, -817), at 29676 | 80 (112); 112 after its Continue | 2,980z | buster (wsel 8) | 32 | 3/3 | 29680 |
 | seg_lake_earned_mb_maingate_arena | card-lake-earned-mb-maingate-door | the arena, area 15 (0, 2200), at 8250 | 112 (112) | 2,980z | buster (wsel 8) | 0 in the arena | 3/3 | none |
+| seg_lake_earned_mb_maingate_phase1 (m7-segroute98) | card-lake-earned-mb-maingate-door | phase 1 won: the boss (kind 19) at 0 at 18760, the player at (680, -278); attack 3 by the START menu | 16 (112) | 2,980z | buster (wsel 8) | 0 in the arena | 0/3 (used at 12554) | none |
 
 - *Areas 9 to 5*: the forged chain's presses (its CD request 47, here 12), unchanged. No foe touches them.
 - *Area 4*: the same presses walk into the kind-67 turret at (-1097, -13572) (stuck against it at z -13345, one 40-point hit),
