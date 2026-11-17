@@ -173,9 +173,9 @@ def run_flowreport(repo, queue, now_arg, window_hours, dry_run, notify):
         raise RetroError(f"flowreport failed ({rc}): {' '.join(err.split())[:200]}")
 
 
-def build_command(queue, date, report, flow_md, flow_json, reviews, prev, classes="   (no earlier retro report is known)"):
+def build_command(queue, date, report, flow_md, reviews, prev, classes="   (no earlier retro report is known)"):
     lines = [f"   - `{r}` (review of {o})" for r, o in reviews] or ["   (none: no review asked for changes in the window)"]
-    sets = {"date": date, "flow_report": flow_md, "flow_json": flow_json, "reviews": "\n".join(lines), "classes_7d": classes}
+    sets = {"date": date, "flow_report": flow_md, "reviews": "\n".join(lines), "classes_7d": classes}
     if prev:
         sets["prev_retro"] = prev
     cmd = ["servbot", "add", "--queue", queue, "--model", "codex", "--role", "code", "--template", "retro"]
@@ -226,7 +226,7 @@ def _main(argv):
         reviews = changes_reviews(tasks, now, a.window_hours)
         prev = previous_retro(team, date)
         cmd = build_command(a.queue, date, str(team / f"retro-{date}.md"), str(team / "orch" / "flow-report.md"),
-                            str(team / "orch" / "flow-report.json"), reviews, prev, classes_7d(team, day))
+                            reviews, prev, classes_7d(team, day))
         if a.dry_run:
             print(f"retro_queue: dry run; {len(reviews)} changes-requested review(s) in the window, previous retro: {prev or 'none'}")
             print(shlex.join(cmd))

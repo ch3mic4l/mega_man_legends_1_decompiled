@@ -84,7 +84,7 @@ def test_adds_one_task_with_the_exact_command(fake, tmp_path):
     assert add[-3:] == ["--report", f"{team}/retro-2026-11-17.md", "retro-2026-11-17"]
     s = sets_of(add)
     assert s["date"] == "2026-11-17"
-    assert s["flow_report"] == f"{team}/orch/flow-report.md" and s["flow_json"] == f"{team}/orch/flow-report.json"
+    assert s["flow_report"] == f"{team}/orch/flow-report.md" and "flow_json" not in s
     assert s["prev_retro"] == f"{team}/retro-2026-11-16.md"
     # oldest finished review first, one line each, the reviewed task named
     assert s["reviews"].splitlines() == ["   - `/r/b-review.md` (review of mml-b)", "   - `/r/a-review.md` (review of mml-a)"]
@@ -269,9 +269,9 @@ def test_help_is_exit_0(capsys):
 def test_every_placeholder_of_the_template_gets_a_value(fake):
     text = (ROOT / "config" / "servbot-templates" / "retro.md").read_text()
     needed = {m.group(1) for m in re.finditer(r"\{\{([A-Za-z0-9_]+)\}\}", text)}  # no `|default`: must be given
-    given = set(sets_of(rq.build_command("mml", "2026-11-17", "/r", "/a", "/b", [], "/p"))) | {"id", "report"}
+    given = set(sets_of(rq.build_command("mml", "2026-11-17", "/r", "/a", [], "/p"))) | {"id", "report"}
     assert needed <= given, needed - given
-    assert needed & {"date", "flow_report", "flow_json", "reviews", "report"} == {"date", "flow_report", "flow_json", "reviews", "report"}
+    assert needed & {"date", "flow_report", "reviews", "report"} == {"date", "flow_report", "reviews", "report"}
     assert "{{prev_retro|none}}" in text
 
 

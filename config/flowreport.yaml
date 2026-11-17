@@ -14,6 +14,10 @@ thresholds:
 # A new alert is reported at once; one that keeps holding is reported again after this many hours.
 realert_hours: 6
 
+# The database (ORCH/flow.db) keeps every run for this many days; older runs are thinned to the last run of each local day (with its
+# metrics). Alert episodes and events are never thinned.
+history_full_days: 30
+
 # Lane -> git branch, for a lane whose pane in config/servbot.yaml has no `branch:` (a `worktree: task` pane). Without an entry here the
 # branch is the basename of the lane's newest task's worktree minus the `MML1-` prefix, looked up in `git worktree list`.
 branches:

@@ -3,10 +3,13 @@
 
 Measures how work flows through the team (lanes, reviews, latency, idle lanes, unprocessed events, push and gate) from Servbot, git and the
 orchestrator's logs, with no model. Collection (subprocess calls, file reads) is `collect()`; everything else (`compute()`, `render_md()`)
-takes plain data and `now`, so the tests need no Servbot, no git and no clock. Read-only apart from four files in the orch directory:
-flow-report.md, flow-report.json, flow-alerts.log, flow-state.json. No network. Exit: 0 no new alert, 1 a new alert, 2 usage or
-collection error. Docs: tools/orch/README.md "Flow report"; thresholds: config/flowreport.yaml."""
+takes plain data and `now`, so the tests need no Servbot, no git and no clock. Read-only apart from two files in the orch directory:
+flow-report.md and the SQLite database flow.db (tools/flowstore.py: the runs, their metrics, the alert episodes and events; it replaced
+flow-report.json, flow-alerts.log and flow-state.json). No network. Exit: 0 no new alert, 1 a new alert, 2 usage, collection or storage
+error. `--history KEY`, `--alerts` and `--json` read the database back. Docs: tools/orch/README.md "Flow report"; thresholds and
+`history_full_days`: config/flowreport.yaml."""
 import argparse
+import difflib
 import json
 import math
 import os
@@ -20,6 +23,9 @@ from pathlib import Path
 
 import yaml
 
+import flowstore
+from flowstore import StoreError
+
 DEFAULTS = {
     "lane_unmerged_hours": 12,
     "lane_changes_in_a_row": 3,
@@ -31,6 +37,17 @@ DEFAULTS = {
     "gates_failed_in_a_row": 2,
 }
 DEFAULT_REALERT_HOURS = 6
+DEFAULT_HISTORY_FULL_DAYS = 30
+DB_NAME = "flow.db"
+OLD_FILES = ("flow-report.json", "flow-alerts.log", "flow-state.json")
+TREND = (("changes rate, last 10 reviews", "reviews.last10.rate", "pct"),
+         ("median merge latency", "latency.median", "age"),
+         ("unmerged commits, all lanes", "summary.unmerged_total", "int"),
+         ("lanes idle now", "summary.lanes_idle_now", "int"),
+         ("hours since the last push", "push_gate.hours_since_push", "hours"),
+         ("gates failed in a row", "push_gate.gates_failed_in_a_row", "int"))
+TREND_DAYS = 7
+TREND_LOOKBACK_DAYS = 60
 CLASSES = ("docs", "lint", "rule", "code", "process")
 DAY = 86400.0
 
@@ -161,10 +178,11 @@ def _number(v):
 
 
 def load_config(path):
-    """(thresholds, realert_hours, branches). A missing file is the defaults; a broken one (unreadable, not YAML, a wrong shape, an
-    unknown key, a value that is not a finite number >= 0, `branches` not a lane -> branch map of strings) is a CollectError."""
+    """(thresholds, realert_hours, branches, history_full_days). A missing file is the defaults; a broken one (unreadable, not YAML, a wrong shape, an
+    unknown key, a value that is not a finite number >= 0 (also `realert_hours`, `history_full_days`), `branches` not a lane -> branch map of strings) is a CollectError."""
     th = dict(DEFAULTS)
     realert = DEFAULT_REALERT_HOURS
+    history_days = DEFAULT_HISTORY_FULL_DAYS
     branches = {}
     p = Path(path)
     if p.exists():
@@ -177,7 +195,7 @@ def load_config(path):
         if not isinstance(doc, dict):
             raise CollectError(f"config {p}: not a mapping")
         for k in doc:
-            if k not in ("thresholds", "realert_hours", "branches"):
+            if k not in ("thresholds", "realert_hours", "branches", "history_full_days"):
                 raise CollectError(f"config {p}: unknown key {k}")
         t = doc.get("thresholds")
         if t is not None:
@@ -193,12 +211,16 @@ def load_config(path):
             realert = doc["realert_hours"]
             if not _number(realert):
                 raise CollectError(f"config {p}: realert_hours is not a finite number >= 0 ({realert!r})")
+        if "history_full_days" in doc:
+            history_days = doc["history_full_days"]
+            if not _number(history_days):
+                raise CollectError(f"config {p}: history_full_days is not a finite number >= 0 ({history_days!r})")
         b = doc.get("branches")
         if b is not None:
             if not isinstance(b, dict) or not all(isinstance(k, str) and isinstance(v, str) and v for k, v in b.items()):
                 raise CollectError(f"config {p}: branches is not a lane -> branch map of strings")
             branches = b
-    return th, realert, branches
+    return th, realert, branches, history_days
 
 
 def _servbot_panes(repo):
@@ -498,8 +520,11 @@ def compute(d, now, th, window_hours=24):
     if streak >= th["gates_failed_in_a_row"]:
         alert("gates_failed_in_a_row", "gate", f"{streak} gates in a row failed (newest gate{newest['n']}; limit {th['gates_failed_in_a_row']})")
 
+    summary = {"unmerged_total": sum(x["tip"]["unmerged"] or 0 for x in lanes.values() if x["tip"]),
+               "lanes_active": sum(1 for x in idle.values() if x["active"]),
+               "lanes_idle_now": sum(1 for x in idle.values() if x["active"] and x["current_gap"] is not None)}
     figures = {"now": now, "window_hours": window_hours, "lanes": lanes, "reviews": reviews, "latency": latency, "idle": idle,
-               "events": ev, "tips_ready": tips_ready, "push_gate": push}
+               "events": ev, "tips_ready": tips_ready, "push_gate": push, "summary": summary}
     return figures, alerts
 
 
@@ -511,7 +536,7 @@ def alert_lines(alerts):
 # Rendering
 # ---------------------------------------------------------------------------------------------------------------------------------
 
-def render_md(f, alerts, now):
+def render_md(f, alerts, now, trend=None):
     L = []
     pct = lambda r: "--" if r is None else f"{r * 100:.0f}%"
     if alerts:
@@ -569,6 +594,9 @@ def render_md(f, alerts, now):
     g = p["gate"]
     L.append("- newest gate: " + ("none" if not g else f"gate{g['n']} {g['result']} at {fmt_time(g['mtime'])} ({fmt_age(g['age'])} ago)")
              + f"; gates failed in a row: {p['gates_failed_in_a_row']}")
+    if trend:
+        L.append("")
+        L.extend(trend)
     if alerts:
         L.append("")
         L.append("## Alerts in force")
@@ -577,36 +605,126 @@ def render_md(f, alerts, now):
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------
-# State, files, notify
+# Metrics, alert planning, the trend, the old files
 # ---------------------------------------------------------------------------------------------------------------------------------
 
-def load_state(path):
-    """{"alerts": {key: last reported epoch}}. A missing or damaged file is an empty state; an entry whose key is not a string or
-    whose timestamp is not a finite number (a bool, a string, a list, NaN, infinity, an integer too big for a float) is dropped, so it is reported again."""
-    try:
-        s = json.loads(Path(path).read_text())
-    except (OSError, ValueError):
-        return {"alerts": {}}
-    if not isinstance(s, dict) or not isinstance(s.get("alerts"), dict):
-        return {"alerts": {}}
-    return {"alerts": {k: v for k, v in s["alerts"].items()
-                       if isinstance(k, str) and _finite(v)}}
+def flatten_metrics(figures):
+    """{dotted key: float} for every finite number in the figures (not bools, not `now`). A list of lanes or tips is keyed by the name
+    (`latency.tips.TIPID.seconds`, `tips_ready.TIPID.since`), never by position; the lists with no names (`reviews.days`) by position (0 =
+    the newest 24 h). A dot inside a name becomes `_`."""
+    out = {}
+
+    def seg(x):
+        return str(x).replace(".", "_")
+
+    def walk(prefix, v):
+        if isinstance(v, bool) or v is None:
+            return
+        if isinstance(v, dict):
+            for k, x in v.items():
+                walk(f"{prefix}.{seg(k)}" if prefix else seg(k), x)
+        elif isinstance(v, list):
+            for i, x in enumerate(v):
+                name = None
+                if isinstance(x, dict):
+                    name = x.get("tip") if isinstance(x.get("tip"), str) else x.get("id") if isinstance(x.get("id"), str) else None
+                walk(f"{prefix}.{seg(i if name is None else name)}", x)
+        elif _finite(v):
+            out[prefix] = float(v)
+
+    for k, v in figures.items():
+        if k != "now":
+            walk(seg(k), v)
+    return out
 
 
-def new_alerts(alerts, state, now, realert_hours):
-    """(new alerts, next state). New = not in force at the last run, or last reported more than realert_hours ago (a report stamp
-    in the future counts as not reported). An alert that no longer holds is dropped from the state."""
-    prev = state.get("alerts", {})
-    nxt, new = {}, []
+def new_alerts(alerts, in_force, now, realert_hours):
+    """(new alerts, {(key, subject): 'new' | 'repeat' | 'hold'}). `in_force` = {(key, subject): last reported epoch}. New = not in force at
+    the last run ('new'), or last reported more than realert_hours ago, or at a time after `now` ('repeat'); the rest 'hold'."""
+    new, kinds = [], {}
     for k, s, t in alerts:
-        key = f"{k} {s}"
-        last = prev.get(key)
-        if last is None or last > now or now - last > realert_hours * 3600:
-            new.append((k, s, t))
-            nxt[key] = now
+        if (k, s) in kinds:
+            continue
+        last = in_force.get((k, s))
+        if last is None:
+            kinds[(k, s)] = "new"
+        elif last > now or now - last > realert_hours * 3600:
+            kinds[(k, s)] = "repeat"
         else:
-            nxt[key] = last
-    return new, {"alerts": nxt, "last_run": now}
+            kinds[(k, s)] = "hold"
+        if kinds[(k, s)] != "hold":
+            new.append((k, s, t))
+    return new, kinds
+
+
+def _fmt_trend(v, kind):
+    if v is None:
+        return "--"
+    if kind == "pct":
+        return f"{v * 100:.0f}%"
+    if kind == "age":
+        return fmt_age(v)
+    if kind == "hours":
+        return f"{v:.1f}h"
+    return str(int(round(v)))
+
+
+def build_trend(runs, current, now):
+    """The "7. Trend" lines: the value of each headline metric at the end of each of the last 7 local days that has a run. `runs` =
+    [(time, {key: value})] from the database, oldest first; the run being made (`current`, at `now`) is today's last."""
+    keys = [k for _, k, _ in TREND]
+    days = {}
+    for t, vals in sorted([*runs, (now, {k: current[k] for k in keys if k in current})], key=lambda r: r[0]):
+        days[flowstore.local_day(t)] = vals  # the last run of a day wins
+    shown = sorted(days)[-TREND_DAYS:]
+    L = [f"## 7. Trend (value at the end of each of the last {len(shown)} local day(s) with a run; `--` = none; older: `--history KEY`)",
+         "| metric (key) | " + " | ".join(d[5:] for d in shown) + " |", "|---|" + "---|" * len(shown)]
+    for label, key, kind in TREND:
+        L.append(f"| {label} (`{key}`) | " + " | ".join(_fmt_trend(days[d].get(key), kind) for d in shown) + " |")
+    return L
+
+
+def _read_text(path):
+    try:
+        return Path(path).read_text(errors="replace")
+    except OSError:
+        return None
+
+
+def read_old_files(orch):
+    """What flow-state.json and flow-alerts.log held, for the one-time import: {"alerts": {"KEY SUBJECT": epoch}, "events": [...],
+    "skipped": log lines that did not parse}. A missing, unreadable, malformed or NUL-holding file is empty; an entry whose key is not a
+    string or whose timestamp is not a finite number is dropped (it is reported again). Never an error."""
+    alerts = {}
+    text = _read_text(Path(orch) / "flow-state.json")
+    if text is not None:
+        try:
+            st = json.loads(text)
+        except ValueError:
+            st = None
+        if isinstance(st, dict) and isinstance(st.get("alerts"), dict):
+            alerts = {k: v for k, v in st["alerts"].items() if isinstance(k, str) and "\x00" not in k and _finite(v)}
+    events, skipped = [], 0
+    text = _read_text(Path(orch) / "flow-alerts.log")
+    if text is not None:
+        events, skipped = flowstore.parse_old_log(text)
+    return {"alerts": alerts, "events": events, "skipped": skipped}
+
+
+def retire_old_files(orch):
+    """Rename each old file that exists to NAME.imported (NAME.imported.N when that is taken): never a delete. A failure is a warning."""
+    for name in OLD_FILES:
+        src = Path(orch) / name
+        if not (src.exists() or src.is_symlink()):
+            continue
+        dst, n = Path(orch) / (name + ".imported"), 0
+        while dst.exists() or dst.is_symlink():
+            n += 1
+            dst = Path(orch) / f"{name}.imported.{n}"
+        try:
+            os.rename(src, dst)
+        except OSError as e:
+            print(f"flowreport: warning: cannot rename {src} to {dst.name}: {e}", file=sys.stderr)
 
 
 def atomic_write(path, text):
@@ -642,19 +760,40 @@ def notify(agent, lines, md_path):
 # main
 # ---------------------------------------------------------------------------------------------------------------------------------
 
+def _days(s):
+    try:
+        v = float(s)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number: {s!r}")
+    if not (math.isfinite(v) and v > 0):
+        raise argparse.ArgumentTypeError(f"must be a finite number > 0: {s!r}")
+    return v
+
+
 def parse_args(argv):
-    ap = argparse.ArgumentParser(prog="flowreport.py", description="Zero-token flow report with threshold alerts (read-only).")
+    ap = argparse.ArgumentParser(prog="flowreport.py", description="Zero-token flow report with threshold alerts. Writes ORCH/flow-report.md "
+                                 "and the database ORCH/flow.db; --history, --alerts and --json read the database back.")
     ap.add_argument("--queue", default="mml")
     ap.add_argument("--repo", help="main checkout (default: the first entry of `git worktree list`)")
-    ap.add_argument("--orch-dir", help="default REPO/.team/orch")
+    ap.add_argument("--orch-dir", help="default REPO/.team/orch (holds flow-report.md and flow.db)")
     ap.add_argument("--config", help="default REPO/config/flowreport.yaml")
     ap.add_argument("--now", type=float, help="epoch that replaces the clock")
     ap.add_argument("--window-hours", type=float, default=24)
     ap.add_argument("--out", help="default ORCH/flow-report.md")
-    ap.add_argument("--json", dest="json_out", help="default ORCH/flow-report.json")
     ap.add_argument("--notify-agent", metavar="NAME", help="herdr agent to prompt with the new alerts")
-    ap.add_argument("--dry-run", action="store_true", help="write and send nothing")
-    return ap.parse_args(argv)
+    ap.add_argument("--dry-run", action="store_true", help="write and send nothing (the database is only read)")
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--history", metavar="KEY", help="read: `time value` lines of one metric, oldest first (an unknown key lists the nearest)")
+    g.add_argument("--alerts", action="store_true", help="read: the alert events, one line each")
+    g.add_argument("--json", action="store_true", help="read: the newest run's figures and the alerts in force, as JSON on stdout")
+    ap.add_argument("--days", type=_days, help="with --history or --alerts: only the last N days (default: all)")
+    args = ap.parse_args(argv)
+    args.read_mode = bool(args.history is not None or args.alerts or args.json)
+    if args.days is not None and not (args.history is not None or args.alerts):
+        ap.error("--days goes with --history or --alerts")
+    if args.read_mode and args.dry_run:
+        ap.error("--dry-run is for the report run, not for --history, --alerts or --json")
+    return args
 
 
 def main(argv=None):
@@ -667,6 +806,39 @@ def main(argv=None):
         return 2
 
 
+def _fmt_value(v):
+    return str(int(v)) if v == int(v) and abs(v) < 1e15 else repr(v)
+
+
+def read_back(args, db_path, now):
+    """--history, --alerts, --json: read-only; one-line exit 2 when there is no database or no such run."""
+    store = flowstore.FlowStore.open_ro(db_path)
+    if store is None:
+        raise StoreError(f"database {db_path} does not exist or is empty: no run recorded yet")
+    try:
+        since = None if args.days is None else now - args.days * flowstore.DAY
+        if args.history is not None:
+            rows = store.history(args.history, since)
+            if not rows and not store.history(args.history):
+                near = difflib.get_close_matches(args.history, store.known_keys(), n=6, cutoff=0.5)
+                raise StoreError(f"unknown metric key {args.history!r}; " + ("nearest known keys: " + ", ".join(near) if near
+                                 else "no known key resembles it (see tools/orch/README.md \"Flow report\")"))
+            for t, v in rows:
+                print(f"{time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(t))} {_fmt_value(v)}")
+        elif args.alerts:
+            for t, k, sub, kind, text in store.alert_events(since):
+                print(f"{time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(t))} {'CLEARED' if kind == 'cleared' else 'ALERT'} {k} {sub}: {text}")
+        else:
+            run = store.latest_run()
+            if run is None:
+                raise StoreError(f"database {db_path} holds no run")
+            t, wh, figures, reported = run
+            print(json.dumps({"time": t, "window_hours": wh, "figures": json.loads(figures), "alerts": store.episodes_in_force(),
+                              "new_alerts": [f"{k} {s}" for k, s in reported]}, indent=1, sort_keys=True))
+    finally:
+        store.close()
+
+
 def _main(argv):
     try:
         args = parse_args(sys.argv[1:] if argv is None else argv)
@@ -674,47 +846,68 @@ def _main(argv):
         return 2 if e.code else 0
     now = args.now if args.now is not None else time.time()
     try:
-        repo = args.repo or main_checkout()
-        orch = args.orch_dir or str(Path(repo) / ".team" / "orch")
+        repo = args.repo
+        orch = args.orch_dir
+        if not orch:
+            repo = repo or main_checkout()
+            orch = str(Path(repo) / ".team" / "orch")
+        db_path = Path(orch) / DB_NAME
+        if args.read_mode:
+            read_back(args, db_path, now)
+            return 0
+        repo = repo or main_checkout()
         cfg = args.config or str(Path(repo) / "config" / "flowreport.yaml")
-        th, realert, branches = load_config(cfg)
+        th, realert, branches, history_days = load_config(cfg)
         out_md = args.out or str(Path(orch) / "flow-report.md")
-        out_json = args.json_out or str(Path(orch) / "flow-report.json")
         data = collect({"repo": repo, "orch_dir": orch, "queue": args.queue, "window_hours": args.window_hours}, now,
                        {"branches": branches})
         figures, alerts = compute(data, now, th, args.window_hours)
-    except CollectError as e:
+        return write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days)
+    except (CollectError, StoreError) as e:
         print("flowreport: error: " + " ".join(str(e).split()), file=sys.stderr)  # one line, whatever the exception text
         return 2
 
-    md = render_md(figures, alerts, now)
-    state_path = Path(orch) / "flow-state.json"
-    new, nxt = new_alerts(alerts, load_state(state_path), now, realert)
-    new_lines = alert_lines(new)
-    if args.dry_run:
-        print(md, end="")
-        print(f"flowreport: dry run, nothing written or sent; {len(new)} new alert(s)")
-        return 1 if new else 0
-    # Order matters: the report files, then the alert log, and the state last. The state says which alerts were reported, so it only
-    # advances once the log (the record of that report) is on disk; a failed write returns 2 and the next run reports the alerts again.
-    log_path = Path(orch) / "flow-alerts.log"
+
+def write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days):
+    """Render the report, then the order of effects: stage the run in one transaction, write flow-report.md atomically, commit; only
+    then rename the old files, print the new alert lines and notify. A failure before the commit rolls the transaction back (exit 2), so
+    the database holds nothing of this run and the next run reports the same alerts again."""
+    metrics = flatten_metrics(figures)
+    store = flowstore.FlowStore.open_ro(db_path) if args.dry_run else flowstore.FlowStore.open_rw(db_path)
     try:
-        atomic_write(out_md, md)
-        atomic_write(out_json, json.dumps({"figures": figures, "alerts": [{"key": k, "subject": s, "text": t} for k, s, t in alerts],
-                                           "new_alerts": [f"{k} {s}" for k, s, _ in new]}, indent=1, sort_keys=True, default=str) + "\n")
-        if new_lines:
-            stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))
+        since = now - TREND_LOOKBACK_DAYS * flowstore.DAY
+        runs = store.runs_with([k for _, k, _ in TREND], since) if store else []
+        md = render_md(figures, alerts, now, build_trend(runs, metrics, now))
+        if args.dry_run:
+            if store is not None:
+                in_force = store.in_force()
+            else:  # no database yet: a real run would import the old state file, so it decides what is new here too
+                in_force = {tuple(k.split(" ", 1)): v for k, v in read_old_files(orch)["alerts"].items() if " " in k}
+            new, _ = new_alerts(alerts, in_force, now, realert)
+            print(md, end="")
+            print(f"flowreport: dry run, nothing written or sent; {len(new)} new alert(s)")
+            return 1 if new else 0
+        old = read_old_files(orch) if store.is_new else None
+
+        def write_md():
             try:
-                old_log = log_path.read_text()
-            except FileNotFoundError:
-                old_log = ""
-            if old_log and not old_log.endswith("\n"):
-                old_log += "\n"
-            atomic_write(log_path, old_log + "".join(f"{stamp} {line}\n" for line in new_lines))
-        atomic_write(state_path, json.dumps(nxt, indent=1, sort_keys=True) + "\n")
-    except (OSError, ValueError) as e:
-        print(f"flowreport: error: cannot write: {e}", file=sys.stderr)
-        return 2
+                atomic_write(out_md, md)
+            except OSError as e:
+                raise CollectError(f"cannot write {out_md}: {e}")
+
+        with store.transaction():
+            new, imported = store.stage_run(now, args.window_hours, json.dumps(figures, sort_keys=True, default=str), metrics, alerts,
+                                            lambda in_force: new_alerts(alerts, in_force, now, realert), history_days, old)
+            write_md()
+        # committed
+        if imported:
+            retire_old_files(orch)
+            if old["skipped"]:
+                print(f"flowreport: note: {old['skipped']} line(s) of flow-alerts.log did not parse and were skipped", file=sys.stderr)
+    finally:
+        if store:
+            store.close()
+    new_lines = alert_lines(new)
     for line in new_lines:
         print(line)
     if new and args.notify_agent:
