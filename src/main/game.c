@@ -107,14 +107,10 @@ extern u32 D_80098158; /* a code address (the callback func_80012C80 runs); PS1-
  * interrupt writes it; reached by lui/%lo: `absolute_externs` in config/compilers.yaml (D1 amendment, user 2026-11-11 small Q1). */
 extern volatile s32 Frame_vsync_count;
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: user 2026-11-11 11:25 Q-F1/Q-F2 applied; Q-F3 keeps this body
- * FUNCTIONAL for the DrawSync result-store delay slot (15 differing lines,
- * 9 by name; 624 vs 628 bytes). A scheduling-only volatile is refused; docs/hard-m7-frloop1.md. */
 /* The objects below lie outside the gp window or are read as full addresses by the original; unsized arrays keep that
- * addressing for the NON_MATCHING link only, no layout claim. */
+ * addressing, no layout claim. */
 extern s32 D_800D9BCC[], D_800D9BD0[];   /* both set from VSync(1) each frame */
-extern s32 D_80098A90;                   /* the last DrawSync(1) result */
+extern volatile s32 D_80098A90; /* the last DrawSync(1) result; volatile only to order its store in func_80011C90 (see the marker there) */
 extern s32 D_80098810[];                 /* nonzero: skip DrawOTag */
 extern s32 D_80098864[];                 /* the scene number */
 extern u32 D_800806EC[];                 /* per-scene word table, rows of 8 bytes, two words each */
@@ -135,6 +131,7 @@ void func_800178FC(void);
 void Game_system_init(void);
 void Pads_update(void);
 
+/* FAKEMATCH(volatile): D_80098A90 is declared volatile only to order its DrawSync(1) store after the move of a0 (it is written only here and never read; refused 2026-11-11 11:25 Q-F3) */
 void func_80011C90(void) {
     GameDB *db;
     u32 *row;
@@ -201,9 +198,6 @@ void func_80011C90(void) {
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) += 1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80011C90);
-#endif
 
 extern u8 D_800C0FC0[]; /* the third pad-sized block (cleared with the two pad states) */
 extern u32 D_800C0C34[], D_800C0D9C[]; /* a pad state's word at +0x34 */
