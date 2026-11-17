@@ -2042,6 +2042,13 @@ def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_ga
     assert (won['stage'], won['area'], won['hp'], won['wsel']) == (20, 4, 16, 11)
     tk = by_id['card-lake-earned-mb-takeoff']
     assert [(c['facts']['stage'], c['facts']['hp']) for c in tk['checks']] == [(20, 48), (27, 80)]   # m7-pcplay70: Data's Energy Charge
+    # m7-pcplay72: area 9 at full life (pcplay57: 40), its own file; the save at 8293, the end check at 8290
+    a9 = by_id['card-lake-earned-mb-clozer-area9']
+    assert (a9['press_file'], a9['input_sha256'], a9['frames'], a9['card']['at']) == (
+        'config/pc_play_seg_lake_earned_mb_clozer_area9.press', 'adfff6b6e1b4fd4ceec7d82dcb7ca2ffbd72478400d9f80f8a129a2f52990bc0', 8294, 8293)
+    assert [c['pass'] for c in a9['checks']] == [8290]
+    f9 = a9['checks'][-1]['facts']
+    assert (f9['stage'], f9['area'], f9['x'], f9['y'], f9['z'], f9['yaw'], f9['hp']) == (19, 9, -4352, -1153, -672, 0, 80)
     key = by_id['card-lake-earned-mb-clozer-key535']['checks'][-1]['facts']
     assert (key['area'], key['hp'], key['flag535']) == (8, 80, 1)
     # m7-pcplay67: the boss won with no hit (own file, five dodges), the chest at the same place, life 80 (pcplay57: 0)
