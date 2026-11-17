@@ -1424,8 +1424,13 @@ retired and the raised Clozer entrance remains outside this study.
 
 ## P-67: the Clozer boss and the console's area-4 split with no hit (m7-pcplay67)
 
-Two joins on lane6's earned chain (`docs/playthrough/README.md`, "Earned chain") retired for life. Both cards keep their place
-and every state fact but life and the rand count, and the next leg replays state for state from the old and the new card.
+Two joins on lane6's earned chain (`docs/playthrough/README.md`, "Earned chain") retired for life. Both cards keep their place,
+Zenny, inventory, weapon, flags and chapter; the next leg replays state for state from the old and the new card (the rand count
+too: it is not on a card, the Continue starts it at 0 from either). Saved bytes compared (m7-pcplay69, old card from release run
+vi64f5nx, new from zjedh2qs, checksum words left out): the boss card differs in life (+0x1CC) and image +0x18D2..+0x18E1; the
+console card in life, the play time (+0x35..+0x37, +0x107..+0x108) and image +0x18A7, +0x18D2..+0x18E1 and +0x1918..+0x191A.
+The +0x18xx bytes are not identified (16-bit rows, likely the ruin map's explored cells); they lie outside the state rule's
+fields, and m7-pcplay69's report leaves to the orchestrator whether they may differ.
 
 **The boss** (`card-lake-earned-mb-clozer-boss`, `config/pc_play_seg_lake_earned_mb_clozer_boss.press`). segroute73's fight
 took two hits (6771: a body's charge, 64; 6859: 16) and then lived at life 0; any change to its presses makes the bodies charge
