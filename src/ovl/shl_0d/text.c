@@ -83,28 +83,27 @@ void func_800D8840(StgRec *rec) {
 /* Proposed Shl_update_segmented_beam: grow the beam level and probe its path.
  * The player gate or timer ends it with sound 0x137; otherwise refresh the
  * transform and contact segments. FUNCTIONAL with an assembly-derived test. */
-#ifdef NON_MATCHING
 /* Per-frame step of a lit effect: the level byte +0xBD grows by 8 up to 0x40, and func_800D8A6C (nonzero low byte) ends the effect at once with
  * sound 0x137. Otherwise Shl_probe_beam_path may replace the level, Shl_test_beam_contact lights the colour +0xB4 (0x02808080), and the player's timer +0x562
  * decides: at 0 the record is freed with sound 0x137, else it is counted down (unless 0x7FFF) and the record is redrawn (func_800D8AB8) and stepped
  * (func_800D8D08). */
-/* FUNCTIONAL: the former matching form held a record pointer across a call only
- * for register allocation (D7); direct accesses differ by 19 lines and 16 bytes.
- * The PC body now has an assembly-derived test; the PS1 build retains assembly. */
+/* FAKEMATCH(D7): the byte pair +0xBC is reached through a pointer taken at entry and used again after func_800D8A6C (one distinct field, refused 2026-10-26 / 11-02) */
 void func_800D8988(StgRec *rec) {
+    u8 *pair;
     s16 *timer;
     u32 level;
     s32 new_level;
 
-    level = *((u8 *)rec + 0xBD); /* PS1-layout */
-    *((u8 *)rec + 0xBD) = (level < 0x40) ? level + 8 : 0x40; /* PS1-layout */
-    if ((func_800D8A6C(rec) & 0xFF) != 0) {
+    pair = (u8 *)rec + 0xBC; /* PS1-layout */
+    level = pair[1];
+    pair[1] = (level < 0x40) ? level + 8 : 0x40;
+    if ((func_800D8A6C(rec) & 0xFF) != 0) { /* the result is tested as a byte: without the mask 8 lines differ and the function shrinks from 228 to 224 bytes */
         func_8001A050(0x137, &rec->pos);
         func_80031930((u8 *)rec);
     } else {
         new_level = Shl_probe_beam_path(rec);
         if (new_level != 0) {
-            *((u8 *)rec + 0xBD) = new_level; /* PS1-layout */
+            pair[1] = new_level;
         }
         if (Shl_test_beam_contact(rec) != 0) {
             rec->fB4 = 0x02808080;
@@ -122,9 +121,6 @@ void func_800D8988(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D8988);
-#endif
 
 /* The copy of shl_0c's func_800D8D28 (identical code): 0 when the flags share a bit and func_8004324C returns nonzero, else 1.
  * The record parameter is unused: func_800D8988 passes it (the a0 move in the call's delay slot), which shl_0c's copy does not. */
