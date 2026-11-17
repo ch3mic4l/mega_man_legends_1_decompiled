@@ -1141,93 +1141,102 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004A060);
  * sign is turned negative), the z group 0xC00 (0x400), the y group 0x3000 (0x1000); each group sets x/z/y to its absolute value, negated when its bit says so; with the x and z groups
  * together the two speeds are exchanged (x from |z|, z from |x|, both from the copy of the vector). Returns 1 when any group was set. */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (docs/hard-m7-retry31a.md): 5 differing lines, 488 / 508 B: the target keeps a `negu` per arm where cc1 shares the
+ * negate-and-store tails; the both-groups case is its own branch and the x and z groups follow in its else (the asm's layout). */
 s32 func_8004AC8C(SVECTOR *spd, s32 mask) {
     SVECTOR v;
     s32 hit = 0;
     s32 x;
 
-    if (mask & 0x300) {
-        if (mask & 0xC00) {
-            hit = 1;
-            v = *spd;
-            if (mask & 0x100) {
-                if (mask & 0x400) {
-                    x = v.vz;
-                    if (x < 0) {
-                        x = -x;
-                    }
-                    spd->vx = -x;
-                    x = v.vx;
-                    if (x < 0) {
-                        x = -x;
-                    }
-                    x = -x;
-                } else {
-                    x = v.vz;
-                    if (x < 0) {
-                        x = -x;
-                    }
-                    spd->vx = -x;
-                    x = v.vx;
-                    if (x < 0) {
-                        x = -x;
-                    }
-                }
-            } else if (mask & 0x400) {
+    if ((mask & 0x300) && (mask & 0xC00)) {
+        hit = 1;
+        v = *spd;
+        if (mask & 0x100) {
+            if (mask & 0x400) {
                 x = v.vz;
                 if (x < 0) {
                     x = -x;
                 }
+                x = -x;
                 spd->vx = x;
                 x = v.vx;
                 if (x < 0) {
                     x = -x;
                 }
                 x = -x;
+                spd->vz = x;
             } else {
                 x = v.vz;
                 if (x < 0) {
                     x = -x;
                 }
+                x = -x;
                 spd->vx = x;
                 x = v.vx;
                 if (x < 0) {
                     x = -x;
                 }
+                spd->vz = x;
             }
-            spd->vz = x;
-        } else {
-            hit = 1;
-            if (mask & 0x100) {
-                x = spd->vx;
-                if (x < 0) {
-                    x = -x;
-                }
+        } else if (mask & 0x400) {
+            x = v.vz;
+            if (x < 0) {
                 x = -x;
-            } else {
-                x = spd->vx;
-                if (x < 0) {
-                    x = -x;
-                }
             }
             spd->vx = x;
-        }
-    }
-    if ((mask & 0xC00) && !(mask & 0x300)) {
-        hit = 1;
-        if (mask & 0x400) {
-            x = spd->vz;
+            x = v.vx;
             if (x < 0) {
                 x = -x;
             }
             x = -x;
+            spd->vz = x;
         } else {
-            x = spd->vz;
+            x = v.vz;
             if (x < 0) {
                 x = -x;
             }
+            spd->vx = x;
+            x = v.vx;
+            if (x < 0) {
+                x = -x;
+            }
+            spd->vz = x;
         }
-        spd->vz = x;
+    } else {
+        if (mask & 0x300) {
+            hit = 1;
+            if (mask & 0x100) {
+                x = spd->vx;
+                if (x < 0) {
+                    x = -x;
+                }
+                x = -x;
+                spd->vx = x;
+            } else {
+                x = spd->vx;
+                if (x < 0) {
+                    x = -x;
+                }
+                spd->vx = x;
+            }
+        }
+        if (mask & 0xC00) {
+            hit = 1;
+            if (mask & 0x400) {
+                x = spd->vz;
+                if (x < 0) {
+                    x = -x;
+                }
+                x = -x;
+                spd->vz = x;
+            } else {
+                x = spd->vz;
+                if (x < 0) {
+                    x = -x;
+                }
+                spd->vz = x;
+            }
+        }
     }
     if (mask & 0x3000) {
         hit = 1;
@@ -1237,13 +1246,14 @@ s32 func_8004AC8C(SVECTOR *spd, s32 mask) {
                 x = -x;
             }
             x = -x;
+            spd->vy = x;
         } else {
             x = spd->vy;
             if (x < 0) {
                 x = -x;
             }
+            spd->vy = x;
         }
-        spd->vy = x;
     }
     return hit;
 }
@@ -1286,8 +1296,10 @@ s32 func_8004AE88(u16 *angle, s32 flags) {
 extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard-m7-cgen1a.md: 54 differing lines, 728 / 696 bytes; the point goes through a snapshot because pos may overlap
- * 0xC0, which a direct struct copy does not allow in C: that copy gives 12 lines, only s1/s2 swapped); equivalence test: src/pc/functest/func_8004AF28.c. */
+/* FUNCTIONAL: not matched (docs/hard-m7-retry31a.md): 54 differing lines (size 728 vs 696) through the snapshot of the point, which the asm makes in
+ * registers (both words loaded before either store) and cc1 builds on the stack; the direct block copy came to 12 lines (the box cursor and the part
+ * pointer in s2/s1 where the asm has s1/s2) but is UB when the source overlaps 0xC0..0xC7, as the functest's 0xBC source does (m7-retry31afix).
+ * The farm permuter's only match wraps the box loop in `do {} while (0)` (refused); equivalence test: src/pc/functest/func_8004AF28.c. */
 /* The collision probe of a point (8 bytes at pos, copied to scratchpad 0xC0): clears the scratchpad words 0x124, 0x128, 0x12C, then walks the cells
  * Map_cells_around_point lists (the halfwords from 0x118, last to first). A cell with a tile at or below 0 is a flat floor: when it is the cell of the point
  * and the point's y (0xC2) equals the floor height ~((tile & 0x1F00) >> 1) minus the offset at 0x12E, the result is 0. A tile above 0 selects a record of the
@@ -1309,9 +1321,7 @@ s32 func_8004AF28(SVECTOR *pos) {
     s32 n;
     Bytes8 point;
 
-    /* both words are read before either is stored: pos may overlap 0xC0 (the asm's two loads, then two stores) */
-    point = *(Bytes8 *)pos;
-    PS1_ORDER();
+    point = *(Bytes8 *)pos; /* snapshot: both words read before either store (lwl/lwr x4, then two sw), so a source overlapping 0xC0 is copied whole */
     *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
     n = Map_cells_around_point((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = 0;
@@ -9022,11 +9032,6 @@ void func_8005C9B4(u8 *unused_row) {
 
 void func_8005D298(u8 *rec, s32 x, s32 y, u32 size);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-/* Matching: 27 differing lines (score 185) with the record typed (HudRec) and the block a u32 index: the only real difference is `move s5,zero`
- * (blk = 0), which the original puts in the delay slot of the switch's `gauge < 2` branch; a 30 min farm permuter run (score 80) only reached it by
- * setting blk in some paths alone (an unset local). */
 extern u8 D_80098020[], D_8008D7C8[], D_8009802C[]; /* per frame / per step index tables */
 typedef struct {
     u8 b00[8];
@@ -9039,14 +9044,13 @@ typedef struct {
 extern HudGaugeBlk D_8008D37C[];
 extern u8 D_8008D570[], D_8008D5E8[], D_8008D5FC[]; /* sprite records (PS1-layout, 0x14 bytes each; the gauge blocks are 5 of them, 100 bytes apart) */
 
-/* Draws the gauge for the object `obj` (PS1-layout: +8 the animation frame 0..11, +9 and +0xC/+0xD counters and states, +0xE set when the
- * position is at +0x14, +0x16, else (8, 0x88)): sets bit 0 of D_80098B18, steps the frame and, while +0xC is set, draws that frame's sprite
- * (D_8008D570 by D_80098020). State +0xD picks the gauge block s5 (1: block 4; 2 and 3 count +9 down through D_8008D7C8 / D_8009802C and then go
- * to state 1 / 0). The block's five sprites are drawn around the value D_800B5260 >> 4, then the fill of D_800B521E: one D_8008D5E8 per 16
- * units, stepping up by 5, and a D_8008D5FC for the rest. */
+/* Draws the HUD life gauge of `obj` (a HudRec) each frame: sets bit 0 of D_80098B18, steps the frame (+8) and draws its sprite while
+ * +0xC is set, picks the gauge block from the state +0xD (counting +9 down through D_8008D7C8 / D_8009802C), draws the block's
+ * sprites around D_800B5260 >> 4 and then the fill of D_800B521E (one D_8008D5E8 per 16 units, a D_8008D5FC for the rest).
+ * Called by func_8005C2B8 when its record's flag bit 1 is set. */
 void func_8005C9BC(u8 *obj) {
     HudRec *rec = (HudRec *)obj;
-    s32 x, y, blk, top, lo, units, rest, i;
+    s32 x, y, block, top, low_y, units, remainder, i;
 
     D_80098B18 |= 1;
     if (rec->own_pos != 0) {
@@ -9066,47 +9070,45 @@ void func_8005C9BC(u8 *obj) {
     if (rec->blink == 1) {
         rec->blink = 0;
     }
-    blk = 0;
     switch (rec->gauge) {
     case 0:
+    default:
+        block = 0;
         break;
     case 1:
-        blk = 4;
+        block = 4;
         break;
     case 2:
-        blk = D_8008D7C8[rec->steps];
+        block = D_8008D7C8[rec->steps];
         if (--rec->steps == 0) {
             rec->gauge = 1;
         }
         break;
     case 3:
-        blk = D_8009802C[rec->steps];
+        block = D_8009802C[rec->steps];
         if (--rec->steps == 0) {
             rec->gauge = 0;
         }
         break;
     }
     top = ((s16)D_800B5260[0] >> 4) * 5 - 10;
-    lo = (s16)(y - top);
-    func_8005D298((u8 *)&D_8008D37C[blk].spr[0], (s16)x, lo, 0);
-    func_8005D298((u8 *)&D_8008D37C[blk].spr[2], (s16)x, (s16)y, 0);
-    func_8005D298((u8 *)&D_8008D37C[blk].spr[1], (s16)x, lo, (u16)(D_8008D37C[blk].spr[1].size | ((u32)top << 8)));
-    func_8005D298((u8 *)&D_8008D37C[blk].spr[3], (s16)x, (s16)y, 0);
-    if ((s16)D_800B521E[0] > 0) {
-        units = (s16)D_800B521E[0] >> 4;
-        rest = (s16)D_800B521E[0] - units * 16;
+    low_y = (s16)(y - top); /* NEEDED: the asm sign-extends the difference (without the cast: 42 differing lines, 824 -> 816 B) */
+    func_8005D298((u8 *)&D_8008D37C[block].spr[0], (s16)x, low_y, 0);
+    func_8005D298((u8 *)&D_8008D37C[block].spr[2], (s16)x, (s16)y, 0);
+    func_8005D298((u8 *)&D_8008D37C[block].spr[1], (s16)x, low_y, (u16)(D_8008D37C[block].spr[1].size | ((u32)top << 8)));
+    func_8005D298((u8 *)&D_8008D37C[block].spr[3], (s16)x, (s16)y, 0);
+    if (D_800B521E[0] > 0) {
+        units = D_800B521E[0] >> 4;
+        remainder = D_800B521E[0] - units * 16;
         for (i = 0; (u32)i < (u32)units; i++) {
             func_8005D298(D_8008D5E8, (s16)x, (s16)(y - i * 5), 0);
         }
-        if (rest != 0) {
+        if (remainder != 0) {
             func_8005D298(D_8008D5FC, x, (s16)(y - units * 5), 0);
         }
     }
-    func_8005D298((u8 *)&D_8008D37C[blk].spr[4], x, (s16)(y - top), (((top + 0x10) << 8) | 0x10) & 0xFF10);
+    func_8005D298((u8 *)&D_8008D37C[block].spr[4], x, (s16)(y - top), (((top + 0x10) << 8) | 0x10) & 0xFF10);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C9BC);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005CCF4.c (pc_functest, through the production func_8005D298). Matching: 64 differing lines (address-resolved, docs/hard-m7-frc3.md) at 504 vs 520 bytes with the original 0x38 frame (m7-frc3: a 25 minute farm permuter run from 1480 reached 790 only with a narrow `short` copy of x, a refused form; docs/hard-m7-frc3.md); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */

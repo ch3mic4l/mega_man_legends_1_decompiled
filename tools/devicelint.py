@@ -40,6 +40,9 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fakematch  # noqa: E402  (the FAKEMATCH marker classes, user ruling 2026-11-16)
+
 NEAR = 2                    # a justifying comment within this many lines of the site counts
 
 KEYWORDS = {"if", "else", "while", "for", "do", "switch", "case", "default", "return", "break", "continue", "goto", "sizeof", "typedef", "extern",
@@ -137,6 +140,12 @@ RULES = [
      "hand-written cast store over two typed fields, refused 2026-11-08 (retry18 / pairstudy1 / retry20c rulings; named macros allowed; "
      "four-field constant and computed-pair macros allowed 2026-11-10; the three-field computed word PS1_SET_HALF_BYTE_BYTE_WORD 2026-11-10, question 21; "
      "the byte-pair read PS1_GET_BYTE_PAIR_HALF and SVECTOR.pad as a pair field 2026-11-10, questions 31 and 33)", None),
+    ("D17", "fakematch-marker",
+     "a `/* FAKEMATCH(<class>): ... */` marker (tools/fakematch.py) that names an excluded class (UB: D14, D16, cast-read, f15C-union, "
+     "scalar-extern, unset-local, bound-overrun, unprototyped-args, narrow-param), an unknown class or none; a marker with allowed classes "
+     "accepts its classes' own rules in that function (D7 for D7/countdown-row/addr-across-call, D5/D6 frame-pad, D1 reload-block, "
+     "D15 carry-temp, D4 parked-const, D13 F354, D3 volatile) and nothing else",
+     "the FAKEMATCH tier (user 2026-11-16): byte-identical C through a marked style device; never a form a ruling calls UB", None),
 ]
 RULE = {r[0]: r for r in RULES}
 
@@ -2127,8 +2136,10 @@ def _field_macro_layout(target, widths, names):
     return None
 
 
-def d16_sites(fn):
-    """The stores D16 flags in one function, in text order: one walk for the rule and the classifier (`--classify`), so the two cannot disagree on the census."""
+def d16_sites(fn, reads=False):
+    """The stores D16 flags in one function, in text order: one walk for the rule and the classifier (`--classify`), so the two cannot disagree on the census.
+    With `reads`, the same walk yields the cast reads instead (a wide cast not followed by an assignment, over the same narrower fields): D16 itself does
+    not flag them, but they are the excluded `cast-read` class of a FAKEMATCH marker (`ub_sites`, tools/fakematch.py)."""
     body = fn.src.lit[fn.lo:fn.hi]
     if not WIDE_CAST.search(body):
         return
@@ -2154,24 +2165,27 @@ def d16_sites(fn):
                     offset_form = _byte_offset_parts(inner)
         else:
             continue
-        if end <= 0 or not STORE_AFTER.match(body, end) or (member is None and offset_form is None):
+        if end <= 0 or (member is None and offset_form is None) or bool(STORE_AFTER.match(body, end)) == reads:
             continue
+        if reads and re.match(r"\s*(?:\+\+|--)", body[end:]):
+            continue                             # an increment is a store
         if scope is None:
             scope, tables = fn_scope(fn), file_tables(fn.src)
             file_bodies(fn.src)
             tables = ({k: v for k, v in tables[0].items() if k not in fn.src._ambiguous}, tables[1], tables[2])
         ln = fn.src.line(fn.lo + m.start())
         text = re.sub(r"\s+", " ", body[m.start():end])
+        verb = "read" if reads else "store"
         if member is not None:
-            msg = _wide_member_store(member, width, scope, tables)
+            msg = _wide_member_store(member, width, scope, tables, verb)
         else:
-            msg = _wide_offset_store(offset_form, width, scope, tables, file_bodies(fn.src))
+            msg = _wide_offset_store(offset_form, width, scope, tables, file_bodies(fn.src), verb)
         if msg and (ln, text) not in seen:
             seen.add((ln, text))
             yield D16Site(ln, text, msg, width, member, offset_form, end, scope, tables)
 
 
-def _wide_member_store(member, width, scope, tables):
+def _wide_member_store(member, width, scope, tables, verb="store"):
     t = _unwrap(member)
     if "->" not in t and "." not in t:
         return None                              # a whole object or local, not a field
@@ -2185,10 +2199,10 @@ def _wide_member_store(member, width, scope, tables):
     size = 4 if shape[1] else PRIM_SIZE.get(shape[0])
     if size is None or size >= width:
         return None
-    return f"a {width}-byte store through a cast over the {size}-byte field `{names[-1]}`"
+    return f"a {width}-byte {verb} through a cast over the {size}-byte field `{names[-1]}`"
 
 
-def _wide_offset_store(parts, width, scope, tables, bodies):
+def _wide_offset_store(parts, width, scope, tables, bodies, verb="store"):
     base, off = parts
     name = _shape_of_base(base, scope, tables)
     if name is None or name not in bodies:
@@ -2199,7 +2213,39 @@ def _wide_offset_store(parts, width, scope, tables, bodies):
     covered = [f for f in layout[2] if f[0] < off + width and off < f[0] + f[1]]
     if len(covered) < 2 or not all(f[3] for f in covered) or off + width > max(f[0] + f[1] for f in layout[2]):
         return None
-    return f"a {width}-byte store through a cast at +{off:#x} covers the typed fields " + ", ".join(f"`{f[2]}`" for f in covered) + f" of {name}"
+    return f"a {width}-byte {verb} through a cast at +{off:#x} covers the typed fields " + ", ".join(f"`{f[2]}`" for f in covered) + f" of {name}"
+
+
+def ub_sites(fn):
+    """[(line, class, text, message)] of the UB-class forms in one function that a FAKEMATCH marker can never stand over (tools/fakematch.py
+    EXCLUDED): D14's cast word reads and stores at StgRec +0x15C, D16's cast stores over narrower fields, and the cast reads over narrower
+    fields (`cast-read`) that the same D16 walk finds with `reads`. One detector: the same parser as the rules, never a second one."""
+    body = fn.src.lit[fn.lo:fn.hi]
+    out = []
+    for start, end in cast_15c_sites(body):
+        kind = "store" if STORE_AFTER.match(body, end) else "read"
+        out.append((fn.src.line(fn.lo + start), "D14", re.sub(r"\s+", " ", body[start:end]),
+                    f"a cast word {kind} over the u16 pair f15C/f15E"))
+    for site in d16_sites(fn):
+        out.append((site.line, "D16", site.text, site.msg))
+    for site in d16_sites(fn, reads=True):
+        out.append((site.line, "cast-read", site.text, site.msg))
+    return sorted(set(out))
+
+
+def source_ub_sites(text, names=None, include_dir=None):
+    """{function: ub_sites(fn)} of the functions of a C file's text (only `names` when given) that hold a UB-class form."""
+    src = Src(text)
+    src.include_dir = include_dir
+    cbl = src.comment_lines()
+    out = {}
+    for name in src.funcs:
+        if names is not None and name not in names:
+            continue
+        sites = ub_sites(Fn(src, name, cbl))
+        if sites:
+            out[name] = sites
+    return out
 
 
 FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_d12, rule_d13, rule_d14, rule_d15, rule_d16]
@@ -2264,6 +2310,8 @@ def lint_source(old, new, include_dir=None, only=None):
     old_src = Src(old) if old else None
     cbl = src.comment_lines()
     out, checked = [], []
+    marks = {ln: (name, classes) for ln, name, classes, _ in fakematch.markers(new)}
+    by_func = {name: (ln, classes) for ln, (name, classes) in marks.items() if name}
     for name in src.funcs:
         if only is not None and name not in only:
             continue
@@ -2271,8 +2319,24 @@ def lint_source(old, new, include_dir=None, only=None):
             continue
         checked.append(name)
         fn = Fn(src, name, cbl)
+        hits = []
         for rule in FUNC_RULES:
-            rule(fn, out)
+            rule(fn, hits)
+        if name in by_func:
+            # FAKEMATCH (user 2026-11-16): the marker's classes accept their own devices; an excluded (UB) class or an
+            # unknown one is a finding, and every other device stays flagged.
+            ln, classes = by_func[name]
+            ok = fakematch.accepted_rules(classes)
+            hits = [h for h in hits if h[2] not in ok]
+            for c in classes:
+                if c in fakematch.EXCLUDED:
+                    hits.append((ln, name, "D17", f"FAKEMATCH({c}) names an excluded class ({fakematch.EXCLUDED[c]}: UB): "
+                                                  "the function stays FUNCTIONAL"))
+                elif c not in fakematch.ALLOWED:
+                    hits.append((ln, name, "D17", f"FAKEMATCH({c}): unknown device class"))
+            if not classes:
+                hits.append((ln, name, "D17", "FAKEMATCH marker names no device class"))
+        out += hits
     if checked and re.search(r"^extern\b", src.lit, re.M):
         old_lines = {l.strip() for l in (old or "").split("\n")}
         new_lines = {i + 1 for i, l in enumerate(new.split("\n")) if l.strip() and l.strip() not in old_lines}

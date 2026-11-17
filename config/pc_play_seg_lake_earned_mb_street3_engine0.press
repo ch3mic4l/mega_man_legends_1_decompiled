@@ -3,7 +3,7 @@
 # at 0 is not destroyed (it moves on; one more hit is needed, flag 0x68 unset). Replayed on pc_game to 25500.
 # Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
 # leg's own progress (the cars and the engine's damage) is inputs only; no new forge. No damage cut.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

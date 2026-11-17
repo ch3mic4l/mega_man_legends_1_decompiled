@@ -2,8 +2,8 @@
 # presses to 29000, then walks on): CIRCLE on the street-clear message, west along z ~-1800 to x 400, north to z -512, east to the
 # key room's inner door (5343, -536), CIRCLE: area 5; the chest at (256, -97, 0): the third key (flag 0x539); back out to street 3:
 # the door checkpoint (4895, -512) at 30100, the saved endpoint (3615, -512) by 30140. Walked by build/pc/p62/walk.py's waypoint decider (pcplay62's k3.json from decomp's m7-segroute38 route,
-# with the west-side start). Buster, no damage cut; the inherited Woods 0x604 forge as in the street-clear file; no new forge.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# with the west-side start). Buster, no damage cut; no forge inherited (the Woods 0x604 forge is history, no longer in this ancestry); no new forge.
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

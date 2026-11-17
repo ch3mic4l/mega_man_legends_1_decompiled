@@ -1699,3 +1699,53 @@ def test_d16_refuses_the_pair_read_and_pads_outside_the_limits(body, why):
 def test_matrix_padding_stays_refused_with_svector_pad_allowed():
     hits = [h for h in lint(WIDE + QUAD + fn("    STG_SET_HALF_PAIR(m->m[2][2], m->m[2][3], 0x1000, 0);", QUAD_HEADER)) if h[2] == "D16"]
     assert len(hits) == 1 and "out of bounds" in hits[0][3]
+
+
+# --- D17 FAKEMATCH markers (user ruling 2026-11-16) ------------------------------------------------------------------
+
+D7_BODY = "    s16 *c;\n    c = &a->f1D8;\n    func_8002F9C4(a);\n    a->f04 = 1;\n    *c = 0;"
+D1_BODY = "    a->f00 = 1;\n    do { } while (0);\n    a->f04 = 2;"
+
+
+def marked(cls, body):
+    return f"/* FAKEMATCH({cls}): test device (refused 2026-11-02) */\n" + fn(body)
+
+
+def test_d17_a_marked_d7_device_is_accepted():
+    assert "D7" in rules(fn(D7_BODY))
+    assert rules(marked("D7", D7_BODY)) == []
+    assert rules(marked("addr-across-call", D7_BODY)) == []
+    assert rules(marked("countdown-row", D7_BODY)) == []
+
+
+def test_d17_an_unmarked_device_is_still_flagged():
+    assert rules(fn(D1_BODY)) == ["D1"]
+    other = "/* FAKEMATCH(D7): somewhere else (refused 2026-11-02) */\nvoid g(StgRec *a) {\n}\n" + fn(D1_BODY)
+    assert rules(other) == ["D1"]                       # the marker belongs to g, not to f
+
+
+def test_d17_a_marker_accepts_only_its_own_class():
+    assert rules(marked("D7", D1_BODY)) == ["D1"]
+    assert rules(marked("reload-block", D1_BODY)) == []
+    both = "    s16 *c;\n    c = &a->f1D8;\n    func_8002F9C4(a);\n    do { } while (0);\n    a->f04 = 1;\n    *c = 0;"
+    assert rules(fn(both)) == ["D1", "D7"]
+    assert rules(marked("reload-block, D7", both)) == []
+    assert rules(marked("D7", both)) == ["D1"]
+
+
+@pytest.mark.parametrize("cls", ["D14", "D16", "cast-read", "f15C-union", "scalar-extern", "unset-local", "bound-overrun",
+                                 "unprototyped-args", "narrow-param"])
+def test_d17_an_excluded_class_is_flagged_even_when_marked(cls):
+    assert "D17" in rules(marked(cls, "    a->f00 = 1;"))
+
+
+def test_d17_an_excluded_marker_does_not_hide_a_cast_word_store():
+    body = "    *(u32 *)((u8 *)a + 0x15C) = 0;"
+    assert "D14" in rules(fn(body))
+    found = rules(marked("D14", body))
+    assert "D14" in found and "D17" in found
+
+
+def test_d17_an_unknown_class_is_flagged():
+    assert rules(marked("style", "    a->f00 = 1;")) == ["D17"]
+    assert rules("/* FAKEMATCH(): no class */\n" + fn("    a->f00 = 1;")) == ["D17"]

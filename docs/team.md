@@ -639,6 +639,14 @@ report (the review's brief names the commit range).
    review format unchanged; a review with its verdict but not yet `REVIEW: DONE` is still being written) and the pane is idle. The orchestrator then reads the report, merges (only the orchestrator merges and
    pushes) and adds the next task.
 
+**Follow-ups and fix rounds (user 2026-11-17, speedup items 3-4; Servbot a3e5df6).** A follow-up on the same lane is queued at once (queue
+everything) but `--after` the previous task's **review**, never just the task: it cannot start before the verdict is in. While that review asks
+for changes, Servbot holds the follow-up even though the review task is done (`servbot show FOLLOWUP` lists the blocker: "dependency R asked for
+changes (a fix task first, ...)"). The orchestrator then queues the **fix round as its own small task** (`--after` that review, the findings as
+its brief's items) with **its own review**, and re-points the follow-up at that review: `servbot after FOLLOWUP --drop R --add FIX-REVIEW`.
+A fix round is never folded into the next large task, and `tools/orch_wake.py` no longer writes findings into a follow-up's brief or
+`held-tips.txt`: every CHANGES REQUESTED review wakes the orchestrator with its findings and the follow-up Servbot holds.
+
 **Running it (orchestrator).**
 - `servbot dispatch` is a **dry run** unless `--live` is given: it prints what it would send and changes nothing. Start with
   `servbot dispatch --loop`, read what it plans, then `--live --loop` (in a pane of its own or `setsid nohup`). `touch ~/.local/share/servbot/STOP`
@@ -669,6 +677,32 @@ queue (`--tier codex`) once their build verdict is in.
 
 **What a coder runs at the end of its task:** the checks its brief lists, then its report, then `servbot done ID --report PATH` (or `park`), then one
 line in the pane with the report path. It never adds tasks; if it finds more work it says so in the report and the orchestrator adds the task.
+
+## Flow report, daily retro, and who may change what
+
+Two timers keep the improvement loop running by itself (user 2026-11-17: "so I don't have to keep asking"; task retro1). Files in
+`tools/orch/systemd/`, installed by the user with `tools/orch/install_flow_units.sh` (never by an agent):
+- **`mml-flowreport.timer`**, every 15 minutes: `tools/flowreport.py --notify-agent mml-orchestrator` (figures and alerts: `tools/orch/README.md`,
+  "Flow report"). A new alert prompts the orchestrator once. The figures live in the SQLite database `.team/orch/flow.db` (it replaced the old
+  json, alert-log and state files); the report's "7. Trend" section and `tools/flowreport.py --history KEY` show how a figure moved.
+- **`mml-retro.timer`**, daily 08:00 local: `tools/orch/retro_queue.py` adds one Codex task `mml-retro-DATE` from `config/servbot-templates/retro.md`
+  (idempotent per date). The reader is a Codex reviewer pane, not the orchestrator: it reads the fresh flow figures, the day's changes-requested reviews and
+  yesterday's retro, and writes `.team/retro-DATE.md` with one bottleneck and at most three proposals, each marked Tier A or B. Every finding carries
+  one class (`docs`, `lint`, `rule`, `code`, `process`; one per finding, `lint` first: `docs/lane-rules.md`, "Reviewer rules"); a class whose seven-day count is three or more gets a lint or a rule line.
+  The seven-day count is today's tally plus the `CLASSES: docs=N lint=N rule=N code=N process=N` line (directly above `STATUS: DONE`) of each retro report of the six days before; `retro_queue.py` lists those lines in the task.
+
+**Tier A: the orchestrator applies it, then reports it.** A change inside the existing rules: dispatch order, a fix task first, a new or stricter lint,
+a service or script repair, a brief wording that restates an existing rule. It goes through the normal task and review. The orchestrator writes one row
+to the retro log (a table of `.team/orch/flow.db`) with `.venv/bin/python tools/orch/retro_log.py add --kind applied --date RETRO-DATE --proposal N --tier A
+--metric KEY --task TASK-ID --text "what was applied"` (`--metric` is the figure it should move, a key `flowreport.py --history` knows; `declined` and `reverted`
+take the same fields). The next retro task gets these rows as figures: the metric's value before the change and now.
+
+**Tier B: the user decides.** Anything that changes a review rule, a ruling of the user, the merge gate, the golden rules, model or usage settings, or
+what is pushed. The orchestrator sends the retro's `## For the user` section to the user as one digest a day and applies nothing from it until the user
+answers. A proposal with no tier, or one the orchestrator is unsure about, is Tier B.
+
+**The orchestrator's own part.** On a new flow alert: act on it, or say why not with `.venv/bin/python tools/orch/retro_log.py add --kind alert --text "why not"` (`--task` names the task). When the retro task finishes: read the
+retro once, do its Tier A items, send the digest. It never edits the retro (the next retro reads the log to judge whether a figure moved).
 
 ## Reviewer brief
 

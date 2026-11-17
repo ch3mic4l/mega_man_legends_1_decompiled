@@ -2,7 +2,7 @@
 #   canteen 3/3), turn to yaw 2048 at the intro object (477, -817), CIRCLE (decomp's segroute84 a2p6 legs 32 on): the intro's
 #   areas 14 (6210), 10 and 13, the arena (area 15) at 8250, life 112. No card; the fight is decomp's (m7-segroute97).
 # Nothing from the disc: button timings only. No damage cut, no override, no new forge.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

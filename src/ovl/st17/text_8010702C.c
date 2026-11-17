@@ -620,17 +620,17 @@ void func_8010837C(u8 *rec, void *cur);
  * 2: if D_800C4C51 == 3 and D_800C4C58 == 0x73: func_80108354(rec, t, 0); else if scene byte +9 == 4 and scene word +0x10 == 1: fAC = 2, func_8010832C(rec, t, 1), func_80108354(rec, t, 1), f08++.
  * 3: by D_800C4C58: 0x28, 0xA: func_80108354(rec, t, 3); 0x4B, 0x1E: func_80108354(rec, t, 1); 0x5A: func_8010832C(rec, t, 3).
  * Then func_8010837C(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(addr-across-call): the scene record's address is set before the switch and held across the calls to its f09 and f10 reads (refused 2026-11-09, st19 func_80113548) */
 void func_80108040(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgInit *t;
     SceneRec *scene;
-    u8 a;
+    u8 a; /* fAC's byte width: as u32 or s32 it is 1 differing line (formlint) */
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    scene = (SceneRec *)D_800C4C48; /* FUNCTIONAL: the asm keeps this address in a saved register for f09 and f10 (refused 2026-11-09, st19 func_80113548) */
+    scene = (SceneRec *)D_800C4C48;
     obj->fAD = obj->fAC;
     t = (StgInit *)obj->f4E0;
     switch (obj->f08) {
@@ -695,9 +695,6 @@ void func_80108040(ObjHdr *h) {
     }
     func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108040);
-#endif
 
 extern u32 D_8011B7F4[];
 /* Resets the first script cursor of cursor: fE = fC = 0, fD = -1, f04 = D_8011B7F4[script_index]. */
@@ -939,10 +936,8 @@ void func_801091EC(StgRec *, void *);
 
 /* Per-frame step of an st17 object (queued-object table entry), as the st0a and st1a ones with another table: saves pos, fix, rot and
  * fAC, calls the state handler D_8011B844[f08] and func_801091EC with the cursor at +0x4E0, then func_800322A8 (animation change, the
- * cursor's f02 as third argument) if fAC changed, else func_80032488.
- * FUNCTIONAL: this C matches, but the StgTabRec * goes to void * parameters, so the 2+ calls ruling does not cover it; the handlers
- * and func_801091EC view the record as other types (docs/hard-m7-ptrpass3.md). The PS1 build is INCLUDE_ASM. */
-#ifdef NON_MATCHING
+ * cursor's f02 as third argument) if fAC changed, else func_80032488. */
+/* FAKEMATCH(D7): the f4E0 cursor is held across the handler call and func_801091EC, which take it as void * / another type, so the 2+ typed calls rule does not cover it (D7, refused 2026-11-02 / 11-08) */
 void func_80108A28(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 new_anim; /* byte-wide as fAC and fAD are: a wider local changes one line of the compare (formlint) */
@@ -962,9 +957,6 @@ void func_80108A28(ObjHdr *h) {
         func_80032488((StgRec *)h);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108A28);
-#endif
 
 void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);

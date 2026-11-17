@@ -1813,6 +1813,47 @@ from `card-lake-earned-life-ruins-survey` on. A read-only GDB probe of segroute7
   facing 0 at (5549, -1606)): the Apple Market (stage 4 area 0, (-3584, 3072)) at 27502, the place segroute71's leg reaches at 18600
   before its Junk Shop. Card at 27698: life 56 of 80, 380z (`zenny_raw` 38, as on the start card: Roll's development is free),
   chapter 5, the Machine Buster armed, buster 1/1/0/0, parts 14/16. No forge.
+- **m7-pcplay68 (no hit, life 80):** pcplay56's three car hits (11600 and 15922 in Downtown, 19726 in Uptown) are walked round
+  (`livewalk.py`, the kind-4 car-shot dodge). Downtown live from 11546 to the chest-2 spot, three replay R1 taps for the facing,
+  pcplay56's presses from 12582 moved by -372; live again from 14816 to the Uptown door, a 1-pass nudge, the 18-press turn and
+  CIRCLE; Uptown live to (-6382, 1941), 24 L1 and CIRCLE into the SUPPORT scene (the player snaps to (-6368, 2016) facing 2048),
+  then pcplay56's presses from 20484 moved by -2798. A pause after the Uptown entry alone does not do: the old Uptown presses were
+  tuned after hit 3's knockback. Card at 24900: life 80, every other checked fact (place, 380z, wsel 2, parts, flags, chapter) and
+  the saved flag region the same as at 27698.
+- **m7-pcplay68fix: the three cards against BASE's (6b0332792's routes, not the first pcplay68 candidate).** Both chains replayed from
+  one boat1-won-survey card (`build/pc/p68fix/`). State line at the last pass before the save (74 fields): machine-buster 27697
+  against 24899, key2 11789 against 11535, key3 11899 against 11963 differ in `hp` (56/32/32 to 80), `pass` and `rand_calls` only
+  (2291/1971, 8846/8829, 7189/7188). `rand_calls` is pc_game's count of `psyq_rand` calls since the process started
+  (`src/pc/psyq/libkernel.c`); it is not saved, every leg starts a new process, and the game calls no `srand`
+  (`src/pc/runtime/kernel.h`). On the card it shows only as the six seal seed words (`rand()` outputs, P16) and the result words.
+  The children replayed from the old and the new card (ruins and key1 under machine-buster, key2-home under key2) give
+  byte-identical state logs, `rand_calls` included. Save images, word by word outside the seal: play time (+0x30..+0x37 glyphs,
+  +0x104, +0x108, +0x180) and life (+0x1CC) on all three; key2's card also differs in five words at +0x16F8..+0x171B of the
+  0xA00-byte block `D_800BC9B8` saved at +0x1280 (one bit column set where BASE's walk cleared it, one bit cleared where BASE's was
+  set). Measured per descendant (m7-pcplay68fix2 corrects the first note, which had all five carried into key3): key2-home has the
+  same five words; key3 has three, +0x1710 and +0x1714 XOR 0x10000000 and +0x1718 XOR 0x10010000 (the key3 leg left the words at
+  +0x16F8 and +0x1708 equal on both chains); its child gate (`card-lake-earned-mb-gate`, replayed from both key3 cards, `build/pc/p68fix2/`)
+  has the same three, and its other differing words are play time and seal words only (life the same, 80), its state log
+  byte-identical. Key2-home's state log is the same from either card. The rest of each
+  128 KiB card is identical.
+- **m7-pcplay68fix2: the block is the map's visited-cell record, so the three cards are kept (user ruling 2026-11-17).** The ruling:
+  those words may differ from BASE's only if `D_800BC9B8` is the area map's visited-cell record; if it could change play, the cards
+  are restored. Lane6's m7-pcplay69fix (c1cc30957, `docs/key-facts.md` on its branch) identified the block from the code, and this
+  tree agrees: the only code that names it, or any address in 0x800BC9B8..0x800BD3B7, is `func_8005DBB4` (mode 0 fills it with -1, so
+  every cell starts unvisited; mode 1 copies the loaded image's +0x1280 in), `Save_image_build` (copies it out to +0x1280), and, through
+  the row pointer `D_8009882C` that `func_8005DC10` picks from the 12-byte stage/area table `D_8008D19C`, the per-frame writer
+  `Map_clear_near_bits` (`func_8005DCDC`, clears the bits of the 3x3 cells round the player) and the SELECT map screen `func_8005E144`
+  (draws the cells whose bit is clear). No overlay, enemy, pickup, door or event code reads it. Key2's words +0x16F8..+0x171B are
+  block offsets 0x478..0x49B, inside the bitmap of stage 0x14 area 1 (Lake area 1, 32x19 cells, image +0x16D9..+0x1724). So they
+  only change which Lake area 1 cells the map screen shades.
+- **m7-pcplay68merge: master's pcplay70 machine-buster card kept, key2 and key3 kept on it.** Master's m7-pcplay70 brings
+  `card-lake-earned-machine-buster` to 80 of 80 by Data's Energy Charge at the Uptown support car (card at 28346); pcplay68's
+  walk round the car hits (card at 24900, above) is dropped in the merge (press file and entry are master's). key2 and key3 were
+  replayed on master's chain (`release_check.run_one` from New Game to key1 on the merged manifest, then master's and this
+  branch's key2, key2-home, key3 and gate from that one key1 card; `build/pc/p68merge/`). Both of this branch's legs end at the
+  same place with life 80; against master's (life 32) the state line at the last pass (72 fields) differs only in `hp`, `pass`
+  (11789/11535, 11899/11963) and `rand_calls` (8828/8811, 7171/7170). The children key2-home and gate give byte-identical state
+  logs from master's and this branch's cards, so both cards are kept (state-identity ruling 2026-11-17).
 
 **For the release chain.** The card does not join lane3's chain by itself: segroute71's Junk Shop sells the part for 320z of its
 1,980z, so from this card its purchases are 220z short (Life Gauge 500z, Power Raiser 860z, Range Booster 520z against 1,660z);
@@ -1873,9 +1914,9 @@ below). Life is the leg's end with max life 80; segroute71's life (max 96) in br
 |---|---|---|---|---|---|
 | mb-ruins (own file) | card-lake-earned-machine-buster | stage 20 area 0, ruins entrance | 80 | 280 | 11 |
 | mb-key1 | mb-ruins | area 1 | 50 (66) | 280 | 11 |
-| mb-key2 | mb-key1 | area 2 | 32 (48) | 280 | 11 |
+| mb-key2 | mb-key1 | area 2 | 80 (48; pcplay68, was 32) | 280 | 11 |
 | mb-key2-home | mb-key2 | area 1 | 80 | 280 | 11 |
-| mb-key3 | mb-key2-home | area 2 | 32 (48) | 280 | 11 |
+| mb-key3 | mb-key2-home | area 2 | 80 (48; pcplay68, was 32) | 280 | 11 |
 | mb-gate | mb-key3 | area 4 | 80 | 280 | 11 |
 | mb-boss-won | mb-gate | area 4, the Lake boss won | 16 (32) | 280 | 11 |
 | mb-takeoff (own file) | mb-boss-won | Clozer, stage 27 area 6 | 48 (16) | 280 | 11 |
@@ -2856,3 +2897,43 @@ life 112. No first difference in this leg.
 **For the fight (decomp, m7-segroute97)**: from `card-lake-earned-mb-maingate-door`, the arena is reached with life 112 of max 112,
 the Energy Canteen 3/3 (48 life), the buster (wsel 8, buster_attack 2; no Machine Buster in slot 2, unlike the forged chain),
 special energy 32 (0 once in the arena), 2,980z. The forged chain entered phase 1 with life 160 of 160 and the Machine Buster.
+
+### The earned chain's joins: the door at full life and four joins run through (m7-pcplay66)
+
+`tools/pc/forge_census.py --chain card-lake-earned-mb-maingate-door --life-max 80` walks the earned chain from New Game to the
+Machine Buster's door: 40 start links, one forge (`card-earned-road-604-survey`'s `set_flags` 1540, decomp's m7-segroute96
+re-root), every link a join card. The census is in `docs/playthrough/README.md` ("Earned chain"). What was retired by inputs:
+
+- **The door at 112 of 112.** pcplay65 reached the door at life 80 (the area-1 guard, kind 0x57, hit twice), so the door
+  card's Continue gave +32. The guard's HUNT was searched again from pcplay65's pre-guard press file (`routesearch sweep
+  --random 128`, then `climb` from the last pass before its one hit; params dodge r, hold, side, jump, fire, back): dodge r 484,
+  hold 6, side 0, jump 400, fire 1976, back 800 kills it at 20116 with no hit, area 2 at 21174. Area 2's a2p6 route was swept
+  with one dodge for all its legs (leg `*`): r 800, hold 6, side -1, jump 150, no hit. The area-2 and door files are re-cut from
+  that run at the same places (area 2 card at 21346, the door at (479, -817) at 26352, card at 26356), both at 112 of 112; the
+  arena leg (`seg_lake_earned_mb_maingate_arena`) replays from the new card unchanged after its first check.
+- **Joins run through** (`tools/pc/routesearch.py splice`: the parent's presses to its save, the child's moved onto the same run
+  from the child's control pass, its Continue-menu presses dropped, cd presses re-based by the CD count). The child entry keeps
+  its id, milestone and end place and starts from the grandparent; the parent entry stays in the manifest off the chain.
+  - `card-lake-earned-mb-street3-out` (36 of 96, +60): `card-lake-earned-mb-maingate-entry` runs on from `-street3`; the Junk
+    Shop's gauge buy refills 36 -> 112 at the same pass. Stage 18 is walked live (a CIRCLE to (74, -385), facing 2268).
+  - `card-lake-earned-mb-clozer-air-win` (51 of 80, +29): `card-lake-earned-mb-city-gauge` runs on from `-clozer-air-first`;
+    Roll's SUPPORT talk refills 51 -> 80, the gauge 80 -> 96. Stage 5's door 2 is walked live (livewalk, CIRCLE facing 3072).
+  - `card-lake-earned-mb-clozer-guidance-flutter` (48 of 80, +32): `card-lake-earned-mb-clozer-active-flutter` runs on from
+    `-clozer-generator`; the leg's talk at (-64, 192) refills 48 -> 80 at 16831. No live walk needed.
+  Each new card was checked against the old one by replaying the next leg from both: the same states, the rand count included
+  (uptown-win to 26920, key534 to its end, the door leg to 26354).
+- **The Continue's other effects.** Besides life, a Continue refills the special weapon's energy (`sp_energy`: 0 after the
+  street-3 run, 32 after a Continue) and resets the rand count to 0. The rand reset is why a spliced run needs a live walk where
+  the old leg met a moving object or a door it entered from a fixed spot (stage 18, stage 5).
+- **Not retired, with the lever.** A join is worth running through only where the next leg holds a refill; otherwise the
+  deficit moves on into a fight. `-clozer-console-area4` (life 8) and `-key2` (32) carry their deficit through their next legs
+  (no refill; the console leg's Continue also respawns at (35, 64)). `-uptown-win` (48 of 96, +48): street 3 costs 60, and there
+  is no heal on the way (the "heal terminal" is chapter 8's story terminal; the car is walled, pcplay58). The lever is the Uptown
+  fight with less loss. `-clozer-boss` (won at life 0, +80): the boss with life left.
+  Screened the same way with no use: `-key3` and `card-lake-earned-machine-buster` carry their deficit to the same end place;
+  `-clozer-area9` → `-clozer-key535`, `-key1` → `-key2` and `card-attack-unforged-win` → `card-cityhall-unforged-heal` (life 11
+  before the City Hall heal) die; `-takeoff` → `-clozer-area5` and `card-lake-earned-takeoff-survey` → `-boat1-won-survey`
+  diverge with no refill before.
+- **routelint over the chain: 0 findings.** `--fix` wrote the missing "Inherited forges" header line in 34 press files (comments
+  only; no input hash changes), and the two entries with no end check got one from a replay: `card-attack` at 90026 (stage 5
+  area 1, life 30) and `card-cityhall-unforged-heal` at 53682 (stage 6 area 0, life 80).

@@ -1035,8 +1035,7 @@ void func_80108C68(StgRec *r) {
  * Camera_move_end_scene_restore and add 1 to f09. Case 4: when func_8003A13C() is 0 it clears mask 0x40 of PL_WORK's fBD, sets mask 2 of its f00 and,
  * if fAC is not 3, sets f08 = 1 and f09 = 0. Case 20: clears mask 2 of f00 and adds 1 to f09. Case 22: when func_8003A13C() is 0 it clears mask 0x40
  * of fBD, sets scene flag 0x238 (func_8001DA8C), sets mask 2 of PL_WORK's f00 and releases the record (func_80031824). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant zero in an s16 local added to f56 and tested (D4, D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(parked-const): the zero turn is parked in an s16 local that the switch adds to f56 and tests (a constant parked in a local, refused 2026-11-01) */
 void func_80108D18(StgRec *rec) {
     PL_WORK *pl;
     s16 turn = 0; /* the original keeps this zero in a saved register (cc1 does not fold it across the switch): the turn added to f56 and the test before the wait; plain constants change the code */
@@ -1099,9 +1098,6 @@ void func_80108D18(StgRec *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80108D18);
-#endif
 
 /* Sets f08 = 1 and f09 = 0. */
 void func_80108EF0(StgRec *r) {
@@ -1745,18 +1741,15 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A148);
 #endif
 
 /* Tilts the record to the ground slope: samples func_8004920C at two points step apart (x if f56 bit 10, else z), adds 3x the height
- * difference (sign from f56 bit 11) to the pitch f54, then subtracts f4C halved (f4C > 0) or doubled. Called with step 0x100; step 0 does nothing.
- * FUNCTIONAL: equivalence test src/pc/functest/st08_func_8010A418.c. */
-#ifdef NON_MATCHING
+ * difference (sign from f56 bit 11) to the pitch f54, then subtracts f4C halved (f4C > 0) or doubled. Called with step 0x100; step 0 does nothing. */
 void func_8010A418(StgRec *rec, s32 step) {
-    s16 probe[4];
-    s16 dir_bits;
-    s16 h_back;
-    s16 h_fwd;
+    s16 probe[4]; /* probe[3] is never written: func_8004920C copies all 8 bytes to scratchpad 0xC0, and nothing reads 0xC6 (user 2026-11-16) */
+    s16 dir_bits; /* NEEDED s16 (f56 >> 10 kept narrow): s32 costs 17 lines, 308 -> 304 B */
+    s16 h_back;   /* NEEDED s16 (heights truncated to halfwords): s32 costs 16 lines, 308 -> 300 B */
+    s16 h_fwd;    /* NEEDED s16 likewise: s32 costs 17 lines, 308 -> 304 B */
     s32 speed;
     if ((s16)step) {
         dir_bits = rec->f56 >> 10;
-        probe[3] = 0;
         probe[0] = rec->pos.x;
         probe[1] = rec->pos.y - 0x80;
         probe[2] = rec->pos.z;
@@ -1780,10 +1773,6 @@ void func_8010A418(StgRec *rec, s32 step) {
         }
     }
 }
-
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A418);
-#endif
 
 extern s16 D_80113B8C[][4];
 

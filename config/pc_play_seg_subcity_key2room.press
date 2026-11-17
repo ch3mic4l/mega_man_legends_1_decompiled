@@ -11,6 +11,7 @@
 # maingate recipe (forged)");
 # street 2's arrival is forged too (seg_street2_card: --save-stage 29 --save-entry 1 --save-pos; docs/pc-playthrough.md,
 # "Sub-city 1's street 2, and street 3 tried", card table).
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 cd:15+679 UP,6
 cd:15+685 UP,6
 cd:15+691 UP+CROSS,6

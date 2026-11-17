@@ -1024,7 +1024,7 @@ void func_80102600(StgRec *rec) {
     if (*(u16 *)s & 2) {
         func_801041B0(rec);
     }
-    PS1_FN(StgFn, D_8011BEA8[rec->f09])(rec);
+    PS1_FN(StgFn, D_8011BEA8[rec->f09])(rec); /* f09 reread below, not cached: the handler may change it; a local is 22 differing lines (formlint) */
     if (*(u16 *)s & 1) {
         switch (rec->f09) {
         case 1:
@@ -1047,7 +1047,7 @@ void func_80102600(StgRec *rec) {
             }
             break;
         }
-        *(u16 *)&rec->state = 0;
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         rec->f03 &= 0xBF;
         *(u16 *)s &= 0xFFFE;
     }

@@ -6620,3 +6620,27 @@ for the stage+area halfword. The stage byte's literal tests in main, the overlay
 the comments that quote them); `config/overlays.us.yaml` carries each stage unit's `name:`; each stage overlay's `text.c` starts with a
 header line. The names chosen for the shared save labels are listed in `docs/naming.md`, "Where names live". Ids, folders, files and
 symbols are unchanged.
+
+## m7-retry28b r1
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_80104FE4` | `ovl/st1b/text_801022D4.c` | none (step 0 of D_8010E6EC; what the record is, is not known) | `sub_words` -> `group` (the table's `St1bGroupFn` passes `&obj->f328`); the step-1 / step-2 siblings `func_80105078`, `func_801050E8` take `group` / `unused_group` the same way | none |
+
+## m7-retry29a r1
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_8005C9BC` | `main/game_800485E4.c` | none (the HUD life gauge draw; the HUD record kinds are not all read, so the `func_` name stays) | `blk` -> `block`, `lo` -> `low_y`, `rest` -> `remainder` | none |
+
+## m7-fakematch3 r1
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_80121770` | `ovl/st05/text_8011A194.c` | none (the ground-slope pitch tilt; the object kind is not known, so the `func_` name stays) | kept (`rec`, `step`, `probe`, `dir_bits`, `h_back`, `h_fwd`, `speed`); the s16 widths of `dir_bits` / `h_back` / `h_fwd` get their formlint figures; `probe[3]` gets the unwritten-pad comment | none |
+| `func_8010A418` | `ovl/st08/text_801077AC.c` | none (st08 copy of the above) | as st05 | none |
+## m7-retry31a r1
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_8001A968` | `main/game_80017618.c` | `Sound_command_start_voices` (entry 2 of the handler table `D_80082C64`, kind-2 sound commands) | `n` -> `extra` (the count of further voices); `sreq`, `cmd`, `slot`, `tone`, `voice`, `vab` kept | none renamed: `D_8008241C` (the command table), `D_800C1CC8` (bank slots) and `D_80082C64` have other users whose meaning is not settled |

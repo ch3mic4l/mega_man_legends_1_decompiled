@@ -1302,9 +1302,8 @@ void func_80107338(StgRec *rec) {}
  * 0x10, f09 to 2 and f0B to 0x80. */
 /* Checks scene flags for the record selection, plays its sound and sets its timer.
  * The scripted object is unidentified, so its offset name stays. */
-/* FUNCTIONAL: D7 R2 (user 2026-11-11 11:25) allows exactly one intervening call;
- * the saved member address crosses up to 3 calls before its use here. */
-#ifdef NON_MATCHING
+/* Equivalence test (kept): src/pc/functest/st13_func_80107340.c (the three flags, the sound only on a clear flag, the call order, the final stores). */
+/* FAKEMATCH(D7): the &rec->f2C pointer formed at entry is held across up to three calls (Sce_flag_test, func_8001A050, func_8001DA8C) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
 void func_80107340(StgRec *rec) {
     u32 flag_choice = rec->f05;
     u32 *timer = &rec->f2C; /* D7 R2 (2026-11-11): addiu s1,s0,0x2C before the flag/sound calls; real member, one later store. */
@@ -1329,9 +1328,6 @@ void func_80107340(StgRec *rec) {
     rec->f09 = 2;
     rec->f0B = 0x80;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107340);
-#endif
 
 /* While f0B is nonzero, decrements it and returns. Then sets the word at +0x2C to 0x1000 and f09 =
  * 0, and calls func_8001DCD0(0x605), (0x606) or (0x604) for f05 == 0, 1 or 2 (nothing for other
@@ -2725,8 +2721,7 @@ extern u8 D_80118340[];
  * func_8010B7DC(f02) and adds 3 to the state. Case 2 sets fAC = func_8010B7EC(f02), f364 = (f56 + 0x800) & 0xFFF and adds 4 to the state.
  * Cases 0, 1 and 2 use row 0, 1 and 2 of D_80118350 (any other sel row 0); the byte at a random index (rand() & 0xF) of that row is stored
  * in f8 of the tail at +0x348. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
 void func_80109BEC(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_80118350[0];
@@ -2763,9 +2758,6 @@ void func_80109BEC(StgRec *rec) {
     }
     t->f8 = row[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80109BEC);
-#endif
 
 /* With f362 == 0, the snap (f56 = f352, pos = f354, f1C/f20/f24 = pos << 16) runs only when f35C is
  * 0 and f360 == f366; with f362 != 0 it runs when f35C is 0 and f360 == 1, with f56 = (f352 +

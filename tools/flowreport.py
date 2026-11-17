@@ -1,0 +1,923 @@
+#!/usr/bin/env python3
+"""tools/flowreport.py: the zero-token flow report with threshold alerts (2026-11-17, task flowreport1).
+
+Measures how work flows through the team (lanes, reviews, latency, idle lanes, unprocessed events, push and gate) from Servbot, git and the
+orchestrator's logs, with no model. Collection (subprocess calls, file reads) is `collect()`; everything else (`compute()`, `render_md()`)
+takes plain data and `now`, so the tests need no Servbot, no git and no clock. Read-only apart from two files in the orch directory:
+flow-report.md and the SQLite database flow.db (tools/flowstore.py: the runs, their metrics, the alert episodes and events; it replaced
+flow-report.json, flow-alerts.log and flow-state.json). No network. Exit: 0 no new alert, 1 a new alert, 2 usage, collection or storage
+error. `--history KEY`, `--alerts` and `--json` read the database back. Docs: tools/orch/README.md "Flow report"; thresholds and
+`history_full_days`: config/flowreport.yaml."""
+import argparse
+import json
+import math
+import os
+import re
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import yaml
+
+import flowstore
+from flowstore import StoreError
+
+DEFAULTS = {
+    "lane_unmerged_hours": 12,
+    "lane_changes_in_a_row": 3,
+    "lane_idle_minutes": 20,
+    "changes_rate_last10": 0.6,
+    "unprocessed_event_minutes": 30,
+    "tip_ready_minutes": 30,
+    "origin_behind_hours": 8,
+    "gates_failed_in_a_row": 2,
+}
+DEFAULT_REALERT_HOURS = 6
+DEFAULT_HISTORY_FULL_DAYS = 30
+DB_NAME = flowstore.DB_NAME
+OLD_FILES = ("flow-report.json", "flow-alerts.log", "flow-state.json")
+TREND = (("changes rate, last 10 reviews", "reviews.last10.rate", "pct"),
+         ("median merge latency", "latency.median", "age"),
+         ("unmerged commits, all lanes", "summary.unmerged_total", "int"),
+         ("lanes idle now", "summary.lanes_idle_now", "int"),
+         ("hours since the last push", "push_gate.hours_since_push", "hours"),
+         ("gates failed in a row", "push_gate.gates_failed_in_a_row", "int"))
+TREND_DAYS = 7
+TREND_LOOKBACK_DAYS = 60
+CLASSES = ("docs", "lint", "rule", "code", "process")
+DAY = 86400.0
+
+
+class CollectError(Exception):
+    """A required input could not be read (exit 2)."""
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# Small helpers
+# ---------------------------------------------------------------------------------------------------------------------------------
+
+def fmt_time(ts):
+    """Local `MM-DD HH:MM` (display only)."""
+    return "--" if ts is None else time.strftime("%m-%d %H:%M", time.localtime(ts))
+
+
+def fmt_age(seconds):
+    if seconds is None:
+        return "--"
+    s = int(max(0, seconds))
+    if s < 3600:
+        return f"{s // 60}m"
+    if s < 2 * 86400:
+        return f"{s // 3600}h{(s % 3600) // 60:02d}m"
+    return f"{s // 86400}d{(s % 86400) // 3600}h"
+
+
+def when(ts, now):
+    return "--" if ts is None else f"{fmt_time(ts)} ({fmt_age(now - ts)} ago)"
+
+
+def parse_verdict(note):
+    """'approve' / 'changes' / None from a review task's note."""
+    n = (note or "").strip().upper()
+    if n.startswith("VERDICT: APPROVE"):
+        return "approve"
+    if n.startswith("VERDICT: CHANGES"):
+        return "changes"
+    return None
+
+
+# A finding is a numbered item that carries P0..P3: `1. **[P2] ...`, `1. [P2] ...`, `1. **P2 — ...`, `1. **P2: ...`.
+FINDING_RE = re.compile(r"^\s*\d+\.\s+\**\s*\[?\s*P([0-3])\b")
+ITEM_RE = re.compile(r"^\s*\d+\.\s")
+CLASS_RE = re.compile(r"\bclass=([A-Za-z]+)")
+
+
+def parse_findings(text):
+    """[(severity 'P0'..'P3', class)] for one review file's text. The class is the item's `class=WORD` tag (docs, lint, rule, code,
+    process), else `untagged`; the item runs from its numbered line to the next numbered line or blank line."""
+    out = []
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        m = FINDING_RE.match(lines[i])
+        if not m:
+            i += 1
+            continue
+        item = [lines[i]]
+        j = i + 1
+        while j < len(lines) and lines[j].strip() and not ITEM_RE.match(lines[j]):
+            item.append(lines[j])
+            j += 1
+        c = CLASS_RE.search(" ".join(item))
+        cls = c.group(1).lower() if c and c.group(1).lower() in CLASSES else "untagged"
+        out.append(("P" + m.group(1), cls))
+        i = j
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# Collection (the only part that touches subprocess, git, the files and the clock-free filesystem)
+# ---------------------------------------------------------------------------------------------------------------------------------
+
+def _run(cmd, cwd=None):
+    """Run a command, return (returncode, stdout, stderr). A program that cannot be started is a CollectError. Tests replace this."""
+    try:
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")  # bytes that are no UTF-8: U+FFFD
+    except (OSError, ValueError) as e:  # ValueError: an argument subprocess cannot pass (a NUL byte)
+        raise CollectError(f"cannot run {cmd[0]}: {e}")
+    return r.returncode, r.stdout, r.stderr
+
+
+def _json_cmd(cmd, what, cwd=None):
+    rc, out, err = _run(cmd, cwd)
+    if rc != 0:
+        raise CollectError(f"{what} failed ({rc}): {err.strip()[:200]}")
+    try:
+        res = json.loads(out)
+    except ValueError as e:
+        raise CollectError(f"{what}: not JSON ({e})")
+    if not isinstance(res, list) or not all(isinstance(x, dict) for x in res):
+        raise CollectError(f"{what}: not a JSON list of objects")
+    return res
+
+
+def _git(repo, *args):
+    rc, out, err = _run(["git", "-C", str(repo), *args])
+    return rc, out
+
+
+def main_checkout():
+    """The first entry of `git worktree list` (never hard-coded)."""
+    rc, out, err = _run(["git", "worktree", "list", "--porcelain"])
+    if rc != 0:
+        raise CollectError(f"git worktree list failed: {err.strip()[:200]}")
+    for line in out.splitlines():
+        if line.startswith("worktree "):
+            return line[len("worktree "):].strip()
+    raise CollectError("git worktree list printed no worktree")
+
+
+def _finite(v):
+    """A number that is not a bool and is finite as a float. A huge integer (JSON and YAML accept a 400-digit one) is not: it has
+    no float value, and math.isfinite raises OverflowError for it."""
+    if not isinstance(v, (int, float)) or isinstance(v, bool):
+        return False
+    try:
+        return math.isfinite(v)
+    except OverflowError:
+        return False
+
+
+def _number(v):
+    """A finite, non-negative number that is not a bool (a YAML `true` is not a threshold)."""
+    return _finite(v) and v >= 0
+
+
+def load_config(path):
+    """(thresholds, realert_hours, branches, history_full_days). A missing file is the defaults; a broken one (unreadable, not YAML, a wrong shape, an
+    unknown key, a value that is not a finite number >= 0 (also `realert_hours`, `history_full_days`), `branches` not a lane -> branch map of strings) is a CollectError."""
+    th = dict(DEFAULTS)
+    realert = DEFAULT_REALERT_HOURS
+    history_days = DEFAULT_HISTORY_FULL_DAYS
+    branches = {}
+    p = Path(path)
+    if p.exists():
+        try:
+            doc = yaml.safe_load(p.read_text())
+        except (OSError, ValueError, yaml.YAMLError) as e:
+            raise CollectError(f"config {p}: {e}")
+        if doc is None:
+            doc = {}
+        if not isinstance(doc, dict):
+            raise CollectError(f"config {p}: not a mapping")
+        for k in doc:
+            if k not in ("thresholds", "realert_hours", "branches", "history_full_days"):
+                raise CollectError(f"config {p}: unknown key {k}")
+        t = doc.get("thresholds")
+        if t is not None:
+            if not isinstance(t, dict):
+                raise CollectError(f"config {p}: thresholds is not a mapping")
+            for k, v in t.items():
+                if k not in DEFAULTS:
+                    raise CollectError(f"config {p}: unknown threshold {k}")
+                if not _number(v):
+                    raise CollectError(f"config {p}: threshold {k} is not a finite number >= 0 ({v!r})")
+                th[k] = v
+        if "realert_hours" in doc:
+            realert = doc["realert_hours"]
+            if not _number(realert):
+                raise CollectError(f"config {p}: realert_hours is not a finite number >= 0 ({realert!r})")
+        if "history_full_days" in doc:
+            history_days = doc["history_full_days"]
+            if not _number(history_days):
+                raise CollectError(f"config {p}: history_full_days is not a finite number >= 0 ({history_days!r})")
+        b = doc.get("branches")
+        if b is not None:
+            if not isinstance(b, dict) or not all(isinstance(k, str) and isinstance(v, str) and v for k, v in b.items()):
+                raise CollectError(f"config {p}: branches is not a lane -> branch map of strings")
+            branches = b
+    return th, realert, branches, history_days
+
+
+def _servbot_panes(repo):
+    """{lane: branch-or-None} from config/servbot.yaml `panes:` (coder panes only: those with a `lane:`)."""
+    p = Path(repo) / "config" / "servbot.yaml"
+    try:
+        doc = yaml.safe_load(p.read_text())
+    except (OSError, ValueError, yaml.YAMLError) as e:
+        raise CollectError(f"{p}: {e}")
+    if not isinstance(doc, dict) or not isinstance(doc.get("panes") or {}, dict):
+        raise CollectError(f"{p}: no `panes:` mapping")
+    lanes = {}
+    for pane in (doc.get("panes") or {}).values():
+        if isinstance(pane, dict) and pane.get("lane"):
+            lanes[pane["lane"]] = pane.get("branch")
+    return lanes
+
+
+def _worktree_branches(repo):
+    """{worktree path: branch} from `git worktree list --porcelain`."""
+    rc, out = _git(repo, "worktree", "list", "--porcelain")
+    res, cur = {}, None
+    for line in out.splitlines():
+        if line.startswith("worktree "):
+            cur = line[9:].strip()
+        elif line.startswith("branch ") and cur:
+            res[cur] = line[7:].strip().replace("refs/heads/", "", 1)
+    return res
+
+
+def resolve_branches(lanes, branches_cfg, tasks, wt_branches):
+    """lane -> branch: the pane's `branch:`, else config `branches:`, else the lane's newest task's worktree looked up in git."""
+    res = {}
+    for lane, br in lanes.items():
+        if not br:
+            br = branches_cfg.get(lane)
+        if not br:
+            mine = [t for t in tasks if t.get("lane") == lane and t.get("worktree")]
+            if mine:
+                wt = max(mine, key=lambda t: t["seq"])["worktree"]
+                br = wt_branches.get(wt) or os.path.basename(wt.rstrip("/")).replace("MML1-", "", 1)
+        res[lane] = br
+    return res
+
+
+def collect(a, now, th_cfg):
+    """Read every input once. Returns the plain-data dict `compute()` takes. Raises CollectError on a required input."""
+    repo, orch = a["repo"], Path(a["orch_dir"])
+    if not Path(repo).is_dir():
+        raise CollectError(f"repo {repo} is not a directory")
+    if not orch.is_dir():
+        raise CollectError(f"orch dir {orch} is not a directory")
+    q = ["--queue", a["queue"]]
+    tasks = _json_cmd(["servbot", "ls", "--all", "--json", *q], "servbot ls")
+    tips = _json_cmd(["servbot", "tip", "ls", "--all", "--json", *q], "servbot tip ls")
+    jobs = _json_cmd(["servbot", "job", "ls", "--all", "--json", *q], "servbot job ls")
+    lanes = resolve_branches(_servbot_panes(repo), th_cfg["branches"], tasks, _worktree_branches(repo))
+
+    merges = []
+    rc, out = _git(repo, "log", "--first-parent", "--merges", "--format=%H%x09%ct%x09%s", "master")
+    if rc != 0:
+        raise CollectError("git log of master failed")
+    for line in out.splitlines():
+        parts = line.split("\t", 2)
+        m = re.match(r"Merge (\S+) at ", parts[2]) if len(parts) == 3 else None
+        if m:
+            merges.append({"sha": parts[0], "ts": float(parts[1]), "name": m.group(1)})
+
+    tip_commits, tip_merge_ts = {}, {}
+    for t in tips:
+        if t.get("state") == "open" and t.get("rev"):
+            rc, out = _git(repo, "log", "--format=%ct", f"master..{t['rev']}")
+            tip_commits[t["id"]] = [float(x) for x in out.split()] if rc == 0 else None
+        if t.get("state") == "merged":
+            ts = None
+            if t.get("merged_as"):
+                rc, out = _git(repo, "log", "-1", "--format=%ct", t["merged_as"])
+                if rc == 0 and out.strip():
+                    ts = float(out.strip())
+            tip_merge_ts[t["id"]] = ts if ts is not None else t.get("closed")
+
+    ahead, last_push = None, None
+    rc, out = _git(repo, "rev-list", "--count", "origin/master..master")
+    if rc == 0 and out.strip().isdigit():
+        ahead = int(out.strip())
+    rc, out = _git(repo, "reflog", "show", "--date=unix", "origin/master")
+    if rc == 0:
+        for line in out.splitlines():
+            m = re.search(r"@\{(\d+)\}", line)
+            if m and "update by push" in line:
+                last_push = float(m.group(1))
+                break
+
+    last_poll = None
+    try:
+        last_poll = float(json.loads((orch / "wake-state.json").read_text()).get("last_poll"))
+    except (OSError, ValueError, TypeError):
+        pass
+
+    gates = []
+    nums = []
+    for p in orch.glob("gate*.log"):
+        m = re.fullmatch(r"gate(\d+)\.log", p.name)
+        if m:
+            nums.append((int(m.group(1)), p))
+    for n, p in sorted(nums, reverse=True):  # newest first, back to the first GREEN: the failed-in-a-row count has no other limit
+        try:
+            lines = [x for x in p.read_text(errors="replace").splitlines() if x.strip()]
+            last = lines[-1] if lines else ""
+            gates.append({"n": n, "last": last, "mtime": p.stat().st_mtime})
+        except OSError:
+            gates.append({"n": n, "last": "", "mtime": None})
+        if _gate_result(gates[-1]["last"]) == "GREEN":
+            break
+
+    reviews_text = {}
+    since = now - a["window_hours"] * 3600
+    for t in tasks:
+        if t.get("role") == "review" and t.get("state") == "done" and (t.get("finished") or 0) >= since and t.get("report"):
+            try:
+                reviews_text[t["id"]] = Path(t["report"]).read_text(errors="replace")
+            except OSError:
+                reviews_text[t["id"]] = None
+    return {"tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
+            "tip_merge_ts": tip_merge_ts, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
+            "reviews_text": reviews_text}
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# Computation (plain data in, figures and alerts out)
+# ---------------------------------------------------------------------------------------------------------------------------------
+
+def _gate_result(last):
+    if "GATE60 GREEN" in last:
+        return "GREEN"
+    if "GATE60 FAILED" in last:
+        return "FAILED"
+    return "running"
+
+
+def compute(d, now, th, window_hours=24):
+    """Figures and alert lines from the plain data `d`. Returns (figures dict, [(key, subject, text)])."""
+    win0 = now - window_hours * 3600
+    tasks = d["tasks"]
+    by_id = {t["id"]: t for t in tasks}
+    alerts = []
+
+    def alert(key, subject, text):
+        alerts.append((key, subject, text))
+
+    # ---- reviews: verdicts, newest last -------------------------------------------------------------------------------------
+    revs = []
+    for t in tasks:
+        if t.get("role") == "review" and t.get("state") == "done" and t.get("finished") is not None:
+            v = parse_verdict(t.get("note"))
+            if v:
+                of = by_id.get(t.get("of"))
+                revs.append({"id": t["id"], "t": t["finished"], "v": v, "lane": of.get("lane") if of else None, "report": t.get("report")})
+    revs.sort(key=lambda r: r["t"])
+
+    # ---- 1. lanes -----------------------------------------------------------------------------------------------------------
+    lanes = {}
+    for lane, branch in d["lanes"].items():
+        names = {lane, branch} - {None}
+        ms = [m["ts"] for m in d["merges"] if m["name"] in names]
+        last_merge = max(ms) if ms else None
+        lr = [r for r in revs if r["lane"] == lane]
+        streak = 0
+        for r in reversed(lr):
+            if r["v"] != "changes":
+                break
+            streak += 1
+        open_tips = sorted((t for t in d["tips"] if t.get("lane") == lane and t.get("state") == "open"), key=lambda t: t.get("created") or 0)
+        tip = open_tips[-1] if open_tips else None
+        L = {"branch": branch, "last_merge": last_merge, "changes_in_a_row": streak, "tip": None}
+        if tip:
+            cs = d["tip_commits"].get(tip["id"])
+            L["tip"] = {"id": tip["id"], "status": tip.get("status"), "rev": (tip.get("rev") or "")[:9],
+                        "unmerged": None if cs is None else len(cs), "oldest_unmerged": min(cs) if cs else None}
+            if cs and (now - min(cs)) / 3600 > th["lane_unmerged_hours"]:
+                alert("lane_unmerged_hours", lane, f"tip {tip['id']} {L['tip']['rev']} has {len(cs)} unmerged commit(s), the oldest "
+                      f"{fmt_age(now - min(cs))} old (limit {th['lane_unmerged_hours']}h)")
+        if streak >= th["lane_changes_in_a_row"]:
+            alert("lane_changes_in_a_row", lane, f"{streak} reviews in a row asked for changes (limit {th['lane_changes_in_a_row']})")
+        lanes[lane] = L
+
+    # ---- 2. reviews ---------------------------------------------------------------------------------------------------------
+    def counts(rs):
+        a = sum(1 for r in rs if r["v"] == "approve")
+        c = len(rs) - a
+        return {"approve": a, "changes": c, "rate": (c / len(rs)) if rs else None}
+
+    last10 = revs[-10:]
+    in_win = [r for r in revs if r["t"] >= win0]
+    days = []
+    for k in range(3):
+        days.append(counts([r for r in revs if now - (k + 1) * DAY < r["t"] <= now - k * DAY]))
+    sev = {"P0": 0, "P1": 0, "P2": 0, "P3": 0}
+    cls = {c: 0 for c in (*CLASSES, "untagged")}
+    missing = 0
+    for r in in_win:
+        text = d["reviews_text"].get(r["id"])
+        if text is None:
+            missing += 1
+            continue
+        for s, c in parse_findings(text):
+            sev[s] += 1
+            cls[c] += 1
+    reviews = {"last10": counts(last10), "last10_n": len(last10), "window": counts(in_win), "window_n": len(in_win), "days": days,
+               "findings_by_severity": sev, "findings_by_class": cls, "files_missing": missing}
+    r10 = reviews["last10"]["rate"]
+    if len(last10) >= 10 and r10 is not None and r10 > th["changes_rate_last10"]:
+        alert("changes_rate_last10", "all", f"{reviews['last10']['changes']} of the last 10 reviews asked for changes "
+              f"(rate {r10:.2f}, limit {th['changes_rate_last10']})")
+
+    # ---- 3. latency ---------------------------------------------------------------------------------------------------------
+    lat = []
+    for t in d["tips"]:
+        mts = d["tip_merge_ts"].get(t["id"])
+        if t.get("state") != "merged" or mts is None or mts < win0:
+            continue
+        fins = [by_id[x]["finished"] for x in (t.get("tasks") or []) + (t.get("fixes") or [])
+                if x in by_id and by_id[x].get("role") == "code" and by_id[x].get("finished") is not None]
+        if fins:
+            lat.append({"tip": t["id"], "lane": t.get("lane"), "seconds": mts - max(fins)})
+    secs = [x["seconds"] for x in lat]
+    latency = {"tips": lat, "median": statistics.median(secs) if secs else None, "worst": max(secs) if secs else None}
+
+    # ---- 4. idle lanes ------------------------------------------------------------------------------------------------------
+    idle = {}
+    for lane in d["lanes"]:
+        ran = sorted((t for t in tasks if t.get("lane") == lane and t.get("role") == "code" and t.get("started") is not None
+                      and t.get("state") != "cancelled"), key=lambda t: t["started"])
+        if not any(t["started"] >= win0 for t in ran):
+            idle[lane] = {"active": False}
+            continue
+        gaps = []
+        for a_, b_ in zip(ran, ran[1:]):
+            if a_.get("finished") is not None and b_["started"] > a_["finished"] and b_["started"] >= win0:
+                gaps.append(b_["started"] - max(a_["finished"], win0))  # clipped to the window
+        running = any(t.get("state") == "running" for t in ran)
+        fins = [t["finished"] for t in ran if t.get("finished") is not None]
+        current = None if running or not fins else now - max(fins)
+        queued = sum(1 for t in tasks if t.get("lane") == lane and t.get("role") == "code" and t.get("state") in ("queued", "ready", "parked"))
+        idle[lane] = {"active": True, "gaps": gaps, "total_gap": sum(gaps), "worst_gap": max(gaps) if gaps else None, "running": running,
+                      "current_gap": current, "queued": queued}
+        if current is not None and current / 60 > th["lane_idle_minutes"]:
+            alert("lane_idle_minutes", lane, f"no coder task running for {fmt_age(current)} (limit {th['lane_idle_minutes']}m, "
+                  f"{queued} queued)")
+
+    # ---- 5. unprocessed events ----------------------------------------------------------------------------------------------
+    ev = {"last_poll": d["last_poll"], "oldest": None, "count": 0}
+    if d["last_poll"] is not None:
+        pend = [(t["finished"], t["id"]) for t in tasks if t.get("finished") is not None and t.get("state") != "cancelled"
+                and t["finished"] > d["last_poll"]]
+        pend += [(j["finished"], j["id"]) for j in d["jobs"] if j.get("finished") is not None and j["finished"] > d["last_poll"]]
+        ev["count"] = len(pend)
+        if pend:
+            ts, ident = min(pend)
+            ev["oldest"] = {"id": ident, "finished": ts, "age": now - ts}
+            if (now - ts) / 60 > th["unprocessed_event_minutes"]:
+                alert("unprocessed_event_minutes", ident, f"finished {fmt_age(now - ts)} ago, after the last wake poll "
+                      f"{fmt_time(d['last_poll'])} (limit {th['unprocessed_event_minutes']}m; {len(pend)} unprocessed)")
+
+    # ---- tips ready and unmerged --------------------------------------------------------------------------------------------
+    job_fin = {j["id"]: j.get("finished") for j in d["jobs"]}
+    tips_ready = []
+    for t in d["tips"]:
+        if t.get("state") == "open" and t.get("status") == "ready":
+            marks = [job_fin.get(t.get("job"))]
+            marks += [by_id[r["review"]].get("finished") for r in (t.get("reviews") or []) if r.get("review") in by_id]
+            marks = [m for m in marks if m is not None]
+            since = max(marks) if marks else None
+            tips_ready.append({"id": t["id"], "lane": t.get("lane"), "since": since})
+            if since is not None and (now - since) / 60 > th["tip_ready_minutes"]:
+                alert("tip_ready_minutes", t["id"], f"tip {t['id']} ({t.get('lane')}) has been ready and unmerged for "
+                      f"{fmt_age(now - since)} (limit {th['tip_ready_minutes']}m)")
+
+    # ---- 6. push and gate ---------------------------------------------------------------------------------------------------
+    results = [_gate_result(g["last"]) for g in d["gates"]]
+    streak = 0
+    for r in results:
+        if r == "running":
+            continue
+        if r != "FAILED":
+            break
+        streak += 1
+    newest = d["gates"][0] if d["gates"] else None
+    push = {"ahead": d["ahead"], "last_push": d["last_push"],
+            "hours_since_push": None if d["last_push"] is None else (now - d["last_push"]) / 3600,
+            "gate": None if not newest else {"n": newest["n"], "result": results[0], "mtime": newest["mtime"],
+                                              "age": None if newest["mtime"] is None else now - newest["mtime"]},
+            "gates_failed_in_a_row": streak}
+    if d["ahead"] and d["last_push"] is not None and (now - d["last_push"]) / 3600 > th["origin_behind_hours"]:
+        alert("origin_behind_hours", "master", f"master is {d['ahead']} commit(s) ahead of origin/master, last push "
+              f"{fmt_age(now - d['last_push'])} ago (limit {th['origin_behind_hours']}h)")
+    if streak >= th["gates_failed_in_a_row"]:
+        alert("gates_failed_in_a_row", "gate", f"{streak} gates in a row failed (newest gate{newest['n']}; limit {th['gates_failed_in_a_row']})")
+
+    summary = {"unmerged_total": sum(x["tip"]["unmerged"] or 0 for x in lanes.values() if x["tip"]),
+               "lanes_active": sum(1 for x in idle.values() if x["active"]),
+               "lanes_idle_now": sum(1 for x in idle.values() if x["active"] and x["current_gap"] is not None)}
+    figures = {"now": now, "window_hours": window_hours, "lanes": lanes, "reviews": reviews, "latency": latency, "idle": idle,
+               "events": ev, "tips_ready": tips_ready, "push_gate": push, "summary": summary}
+    return figures, alerts
+
+
+def alert_lines(alerts):
+    return [f"ALERT {k} {s}: {t}" for k, s, t in alerts]
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# Rendering
+# ---------------------------------------------------------------------------------------------------------------------------------
+
+def render_md(f, alerts, now, trend=None):
+    L = []
+    pct = lambda r: "--" if r is None else f"{r * 100:.0f}%"
+    if alerts:
+        L.append(f"# Flow report {fmt_time(now)}: {len(alerts)} alert(s) in force: " + "; ".join(f"{k} {s}" for k, s, _ in alerts))
+    else:
+        L.append(f"# Flow report {fmt_time(now)}: no alerts")
+    L.append("")
+    L.append("## 1. Lanes")
+    L.append("| lane | last merge | open tip (status, rev) | unmerged / oldest | changes in a row |")
+    L.append("|---|---|---|---|---|")
+    for lane, x in f["lanes"].items():
+        t = x["tip"]
+        tip = "--" if not t else f"{t['id']} {t['status']} {t['rev']}"
+        um = "--" if not t or t["unmerged"] is None else f"{t['unmerged']} / {fmt_age(now - t['oldest_unmerged']) if t['oldest_unmerged'] else '--'}"
+        L.append(f"| {lane} | {when(x['last_merge'], now)} | {tip} | {um} | {x['changes_in_a_row']} |")
+    r = f["reviews"]
+    L.append("")
+    L.append("## 2. Reviews")
+    L.append(f"- last {r['last10_n']}: {r['last10']['approve']} approve / {r['last10']['changes']} changes, changes rate {pct(r['last10']['rate'])}")
+    L.append(f"- last {f['window_hours']}h: {r['window']['approve']} approve / {r['window']['changes']} changes, rate {pct(r['window']['rate'])}")
+    L.append("- per day (0-24h, 24-48h, 48-72h): " + ", ".join(f"{d['approve']}/{d['changes']} ({pct(d['rate'])})" for d in r["days"]))
+    L.append("- findings by severity: " + " ".join(f"{k}={v}" for k, v in r["findings_by_severity"].items())
+             + f" (review files missing: {r['files_missing']})")
+    L.append("- findings by class: " + " ".join(f"{k}={v}" for k, v in r["findings_by_class"].items()))
+    la = f["latency"]
+    L.append("")
+    L.append("## 3. Latency (last coder task finish to merge)")
+    L.append(f"- {len(la['tips'])} tip(s) merged in the window: median {fmt_age(la['median'])}, worst {fmt_age(la['worst'])}")
+    for x in la["tips"]:
+        L.append(f"  - {x['tip']} {x['lane']}: {fmt_age(x['seconds'])}")
+    L.append("")
+    L.append("## 4. Idle lanes")
+    for lane, x in f["idle"].items():
+        if not x["active"]:
+            L.append(f"- {lane}: inactive (no coder task started in the window)")
+            continue
+        cur = "a task is running" if x["running"] else f"nothing running for {fmt_age(x['current_gap'])} ({x['queued']} queued)"
+        L.append(f"- {lane}: {cur}; window gaps (include paused time): {len(x['gaps'])}, total {fmt_age(x['total_gap'])}, "
+                 f"worst {fmt_age(x['worst_gap'])}")
+    e = f["events"]
+    L.append("")
+    L.append("## 5. Unprocessed events")
+    if e["last_poll"] is None:
+        L.append("- wake-state.json has no last_poll")
+    else:
+        o = e["oldest"]
+        L.append(f"- last wake poll {when(e['last_poll'], now)}; " + ("nothing finished since" if not o else
+                 f"{e['count']} finished since, oldest {o['id']} at {fmt_time(o['finished'])} ({fmt_age(o['age'])} ago)"))
+    for t in f["tips_ready"]:
+        L.append(f"- tip {t['id']} ({t['lane']}) ready since {when(t['since'], now)}")
+    p = f["push_gate"]
+    L.append("")
+    L.append("## 6. Push and gate")
+    L.append(f"- master ahead of origin/master: {p['ahead'] if p['ahead'] is not None else '--'}; last push {when(p['last_push'], now)}")
+    g = p["gate"]
+    L.append("- newest gate: " + ("none" if not g else f"gate{g['n']} {g['result']} at {fmt_time(g['mtime'])} ({fmt_age(g['age'])} ago)")
+             + f"; gates failed in a row: {p['gates_failed_in_a_row']}")
+    if trend:
+        L.append("")
+        L.extend(trend)
+    if alerts:
+        L.append("")
+        L.append("## Alerts in force")
+        L.extend(alert_lines(alerts))
+    return "\n".join(L) + "\n"
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# Metrics, alert planning, the trend, the old files
+# ---------------------------------------------------------------------------------------------------------------------------------
+
+def flatten_metrics(figures):
+    """{dotted key: float} for every finite number in the figures (not bools, not `now`). A list of lanes or tips is keyed by the name
+    (`latency.tips.TIPID.seconds`, `tips_ready.TIPID.since`), never by position; the lists with no names (`reviews.days`) by position (0 =
+    the newest 24 h). A dot inside a name becomes `_`."""
+    out = {}
+
+    def seg(x):
+        return str(x).replace(".", "_")
+
+    def walk(prefix, v):
+        if isinstance(v, bool) or v is None:
+            return
+        if isinstance(v, dict):
+            for k, x in v.items():
+                walk(f"{prefix}.{seg(k)}" if prefix else seg(k), x)
+        elif isinstance(v, list):
+            for i, x in enumerate(v):
+                name = None
+                if isinstance(x, dict):
+                    name = x.get("tip") if isinstance(x.get("tip"), str) else x.get("id") if isinstance(x.get("id"), str) else None
+                walk(f"{prefix}.{seg(i if name is None else name)}", x)
+        elif _finite(v):
+            out[prefix] = float(v)
+
+    for k, v in figures.items():
+        if k != "now":
+            walk(seg(k), v)
+    return out
+
+
+def new_alerts(alerts, in_force, now, realert_hours):
+    """(new alerts, {(key, subject): 'new' | 'repeat' | 'hold'}). `in_force` = {(key, subject): last reported epoch}. New = not in force at
+    the last run ('new'), or last reported more than realert_hours ago, or at a time after `now` ('repeat'); the rest 'hold'."""
+    new, kinds = [], {}
+    for k, s, t in alerts:
+        if (k, s) in kinds:
+            continue
+        last = in_force.get((k, s))
+        if last is None:
+            kinds[(k, s)] = "new"
+        elif last > now or now - last > realert_hours * 3600:
+            kinds[(k, s)] = "repeat"
+        else:
+            kinds[(k, s)] = "hold"
+        if kinds[(k, s)] != "hold":
+            new.append((k, s, t))
+    return new, kinds
+
+
+def _fmt_trend(v, kind):
+    if v is None:
+        return "--"
+    if kind == "pct":
+        return f"{v * 100:.0f}%"
+    if kind == "age":
+        return fmt_age(v)
+    if kind == "hours":
+        return f"{v:.1f}h"
+    return str(int(round(v)))
+
+
+def build_trend(runs, current, now):
+    """The "7. Trend" lines: the value of each headline metric at the end of each of the last 7 local days that has a run. `runs` =
+    [(time, {key: value})] from the database, oldest first; the run being made (`current`, at `now`) is today's last."""
+    keys = [k for _, k, _ in TREND]
+    days = {}
+    for t, vals in sorted([*runs, (now, {k: current[k] for k in keys if k in current})], key=lambda r: r[0]):
+        days[flowstore.local_day(t)] = vals  # the last run of a day wins
+    shown = sorted(days)[-TREND_DAYS:]
+    L = [f"## 7. Trend (value at the end of each of the last {len(shown)} local day(s) with a run; `--` = none; older: `--history KEY`)",
+         "| metric (key) | " + " | ".join(d[5:] for d in shown) + " |", "|---|" + "---|" * len(shown)]
+    for label, key, kind in TREND:
+        L.append(f"| {label} (`{key}`) | " + " | ".join(_fmt_trend(days[d].get(key), kind) for d in shown) + " |")
+    return L
+
+
+def _read_text(path):
+    try:
+        return Path(path).read_text(errors="replace")
+    except OSError:
+        return None
+
+
+def read_old_files(orch):
+    """What flow-state.json and flow-alerts.log held, for the one-time import: {"alerts": {"KEY SUBJECT": epoch}, "events": [...],
+    "skipped": log lines that did not parse, "skipped_alerts": state entries dropped}. A missing, unreadable, malformed or NUL-holding file
+    is empty; an entry whose key is not storable text (not a string, a NUL, a lone surrogate) or whose timestamp is not a finite number is
+    dropped and counted (it is reported again). Never an error."""
+    alerts, skipped_alerts = {}, 0
+    text = _read_text(Path(orch) / "flow-state.json")
+    if text is not None:
+        try:
+            st = json.loads(text)
+        except ValueError:
+            st = None
+        if isinstance(st, dict) and isinstance(st.get("alerts"), dict):
+            for k, v in st["alerts"].items():
+                if flowstore.storable(k) and _finite(v):
+                    alerts[k] = v
+                else:  # not stored, not changed: a rewritten key would not match the alert in force
+                    skipped_alerts += 1
+    events, skipped = [], 0
+    text = _read_text(Path(orch) / "flow-alerts.log")
+    if text is not None:
+        events, skipped = flowstore.parse_old_log(text)
+    return {"alerts": alerts, "events": events, "skipped": skipped, "skipped_alerts": skipped_alerts}
+
+
+def retire_old_files(orch):
+    """Rename each old file that exists to NAME.imported (NAME.imported.N when that is taken): never a delete. A failure is a warning."""
+    for name in OLD_FILES:
+        src = Path(orch) / name
+        if not (src.exists() or src.is_symlink()):
+            continue
+        dst, n = Path(orch) / (name + ".imported"), 0
+        while dst.exists() or dst.is_symlink():
+            n += 1
+            dst = Path(orch) / f"{name}.imported.{n}"
+        try:
+            os.rename(src, dst)
+        except OSError as e:
+            print(f"flowreport: warning: cannot rename {src} to {dst.name}: {e}", file=sys.stderr)
+
+
+def atomic_write(path, text):
+    path = Path(path)
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix="." + path.name + ".")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def notify(agent, lines, md_path):
+    """One `herdr agent prompt AGENT TEXT` with at most 6 alert lines and the report path. A failure is a warning only."""
+    text = "Flow report: new alert(s):\n" + "\n".join(lines[:6])
+    if len(lines) > 6:
+        text += f"\n(+{len(lines) - 6} more)"
+    text += f"\nFull report: {md_path}"
+    try:
+        rc, out, err = _run(["herdr", "agent", "prompt", agent, text])
+        if rc != 0:
+            print(f"flowreport: warning: herdr agent prompt {agent} failed ({rc}): {err.strip()[:200]}", file=sys.stderr)
+    except (OSError, CollectError) as e:
+        print(f"flowreport: warning: herdr agent prompt {agent} failed: {e}", file=sys.stderr)
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# main
+# ---------------------------------------------------------------------------------------------------------------------------------
+
+def _days(s):
+    try:
+        v = float(s)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number: {s!r}")
+    if not (math.isfinite(v) and v > 0):
+        raise argparse.ArgumentTypeError(f"must be a finite number > 0: {s!r}")
+    return v
+
+
+def parse_args(argv):
+    ap = argparse.ArgumentParser(prog="flowreport.py", description="Zero-token flow report with threshold alerts. Writes ORCH/flow-report.md "
+                                 "and the database ORCH/flow.db; --history, --alerts and --json read the database back.")
+    ap.add_argument("--queue", default="mml")
+    ap.add_argument("--repo", help="main checkout (default: the first entry of `git worktree list`)")
+    ap.add_argument("--orch-dir", help="default REPO/.team/orch (holds flow-report.md and flow.db)")
+    ap.add_argument("--config", help="default REPO/config/flowreport.yaml")
+    ap.add_argument("--now", type=float, help="epoch that replaces the clock")
+    ap.add_argument("--window-hours", type=float, default=24)
+    ap.add_argument("--out", help="default ORCH/flow-report.md")
+    ap.add_argument("--notify-agent", metavar="NAME", help="herdr agent to prompt with the new alerts")
+    ap.add_argument("--dry-run", action="store_true", help="write and send nothing (the database is only read)")
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--history", metavar="KEY", help="read: `time value` lines of one metric, oldest first (an unknown key lists the nearest)")
+    g.add_argument("--alerts", action="store_true", help="read: the alert events, one line each")
+    g.add_argument("--json", action="store_true", help="read: the newest run's figures and the alerts in force, as JSON on stdout")
+    ap.add_argument("--days", type=_days, help="with --history or --alerts: only the last N days (default: all)")
+    args = ap.parse_args(argv)
+    args.read_mode = bool(args.history is not None or args.alerts or args.json)
+    if args.days is not None and not (args.history is not None or args.alerts):
+        ap.error("--days goes with --history or --alerts")
+    if args.read_mode and args.dry_run:
+        ap.error("--dry-run is for the report run, not for --history, --alerts or --json")
+    return args
+
+
+def main(argv=None):
+    """The boundary: whatever _main does not handle is one `internal error` line and exit 2. An uncaught exception would be Python's exit 1,
+    which mml-flowreport.service counts as success (SuccessExitStatus=1: "a new alert"), so a crash would look like a healthy run."""
+    try:
+        return _main(argv)
+    except Exception as e:  # not BaseException: KeyboardInterrupt and SystemExit keep their meaning
+        print(f"flowreport: internal error: {type(e).__name__}: " + " ".join(str(e).split()), file=sys.stderr)
+        return 2
+
+
+_fmt_value = flowstore.fmt_value
+
+
+def read_back(args, db_path, now):
+    """--history, --alerts, --json: read-only; one-line exit 2 when there is no database or no such run."""
+    store = flowstore.FlowStore.open_ro(db_path)
+    if store is None:
+        raise StoreError(f"database {db_path} does not exist or is empty: no run recorded yet")
+    try:
+        since = None if args.days is None else now - args.days * flowstore.DAY
+        if args.history is not None:
+            rows = store.history(args.history, since)
+            if not rows and not store.history(args.history):
+                raise StoreError(flowstore.unknown_key_message(args.history, store.known_keys()))
+            for t, v in rows:
+                print(f"{time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(t))} {_fmt_value(v)}")
+        elif args.alerts:
+            for t, k, sub, kind, text in store.alert_events(since):
+                print(f"{time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(t))} {'CLEARED' if kind == 'cleared' else 'ALERT'} {k} {sub}: {text}")
+        else:
+            run = store.latest_run()
+            if run is None:
+                raise StoreError(f"database {db_path} holds no run")
+            t, wh, figures, reported = run
+            print(json.dumps({"time": t, "window_hours": wh, "figures": json.loads(figures), "alerts": store.episodes_in_force(),
+                              "new_alerts": [f"{k} {s}" for k, s in reported]}, indent=1, sort_keys=True))
+    finally:
+        store.close()
+
+
+def _main(argv):
+    try:
+        args = parse_args(sys.argv[1:] if argv is None else argv)
+    except SystemExit as e:
+        return 2 if e.code else 0
+    now = args.now if args.now is not None else time.time()
+    try:
+        repo = args.repo
+        orch = args.orch_dir
+        if not orch:
+            repo = repo or main_checkout()
+            orch = str(Path(repo) / ".team" / "orch")
+        db_path = Path(orch) / DB_NAME
+        if args.read_mode:
+            read_back(args, db_path, now)
+            return 0
+        repo = repo or main_checkout()
+        cfg = args.config or str(Path(repo) / "config" / "flowreport.yaml")
+        th, realert, branches, history_days = load_config(cfg)
+        out_md = args.out or str(Path(orch) / "flow-report.md")
+        # Everything collected is made storable once, here: one odd character in a lane name, a task id or a review line must not stop the run
+        data = flowstore.safe_data(collect({"repo": repo, "orch_dir": orch, "queue": args.queue, "window_hours": args.window_hours}, now,
+                                           {"branches": branches}))
+        figures, alerts = compute(data, now, th, args.window_hours)
+        return write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days)
+    except (CollectError, StoreError) as e:
+        print("flowreport: error: " + " ".join(str(e).split()), file=sys.stderr)  # one line, whatever the exception text
+        return 2
+
+
+def write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days):
+    """Render the report, then the order of effects: stage the run in one transaction, write flow-report.md atomically, commit; only
+    then rename the old files, print the new alert lines and notify. A failure before the commit rolls the transaction back (exit 2), so
+    the database holds nothing of this run and the next run reports the same alerts again."""
+    metrics = flatten_metrics(figures)
+    store = flowstore.FlowStore.open_ro(db_path) if args.dry_run else flowstore.FlowStore.open_rw(db_path)
+    try:
+        since = now - TREND_LOOKBACK_DAYS * flowstore.DAY
+        runs = store.runs_with([k for _, k, _ in TREND], since) if store else []
+        md = render_md(figures, alerts, now, build_trend(runs, metrics, now))
+        if args.dry_run:
+            if store is not None:
+                in_force = store.in_force()
+            else:  # no database yet: a real run would import the old state file, so it decides what is new here too
+                in_force = {tuple(k.split(" ", 1)): v for k, v in read_old_files(orch)["alerts"].items() if " " in k}
+            new, _ = new_alerts(alerts, in_force, now, realert)
+            print(md, end="")
+            print(f"flowreport: dry run, nothing written or sent; {len(new)} new alert(s)")
+            return 1 if new else 0
+        old = read_old_files(orch) if store.is_new else None
+
+        def write_md():
+            try:
+                atomic_write(out_md, md)
+            except OSError as e:
+                raise CollectError(f"cannot write {out_md}: {e}")
+
+        with store.transaction():
+            new, imported = store.stage_run(now, args.window_hours, json.dumps(figures, sort_keys=True, default=str), metrics, alerts,
+                                            lambda in_force: new_alerts(alerts, in_force, now, realert), history_days, old)
+            write_md()
+        # committed
+        if imported:
+            retire_old_files(orch)
+            parts = ([f"{old['skipped']} line(s) of flow-alerts.log did not parse"] if old["skipped"] else []) + \
+                    ([f"{old['skipped_alerts']} entry(ies) of flow-state.json could not be stored"] if old["skipped_alerts"] else [])
+            if parts:
+                print(f"flowreport: note: {' and '.join(parts)}; skipped", file=sys.stderr)
+    finally:
+        if store:
+            store.close()
+    new_lines = alert_lines(new)
+    for line in new_lines:
+        print(line)
+    if new and args.notify_agent:
+        notify(args.notify_agent, new_lines, out_md)
+    return 1 if new else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

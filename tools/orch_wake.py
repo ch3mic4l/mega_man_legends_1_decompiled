@@ -10,6 +10,12 @@ usage review, where 86% of the orchestrator's tokens went to wake turns and abou
 Wakes (exit 0, the event on stdout, the same first words as wake2.sh):
   MERGE OPEN     `.git/MERGE_HEAD` exists and no mergetip.sh runs (an automerge conflict left on master)
   AUTOMERGE      an automerge log newer than the last poll says AUTOMERGE (merged, merge FAILED, tip test FAILED)
+  GATE           a gate ended (m7-gatelock1, 2026-11-17): `.team/orch/gate.lock` is free and a `gateN.log` not yet reported
+                 ends in its verdict: `GATE N GREEN <sha>` or `GATE N FAILED` (with the log's last lines), or `GATE N ENDED without
+                 its last line` (the gate died); no separate gate watcher is needed. Gate completions are tracked per gate log in
+                 the state (`gates_reported`, from the cursor `gates_since`; m7-gatelock1fix), never by the last poll: every wake, for
+                 whatever event, carries every gate completion not yet reported, so none is lost to another event or a restart, and
+                 each is said once
   FINISHED       a task left the queue's live set (done, failed, cancelled). A coder task comes with the head of its report and its
                  `Tested:`/`STATUS:` lines; a review comes with its verdict, its findings' titles and why it was not handled here.
   JOB FINISHED   a taskless job (a lane-tip farm test) ended and did not PASS, or passed for a tip no list knows
@@ -19,16 +25,15 @@ Wakes (exit 0, the event on stdout, the same first words as wake2.sh):
 Handled here, with no wake (each one a line in `.team/orch/wake-events.log`, printed at the next wake under "Handled without waking"):
   * a lane-tip farm test that PASSED: its `held-tips.txt` line gets `jN PASS` (`jN pending` or `+ jN` before); a job that
     `pending-merges.txt` lists is left to automerge.sh, whose own AUTOMERGE event wakes the orchestrator.
-  * a review with VERDICT: CHANGES REQUESTED whose findings are all P2/P3, when exactly one live coder task on the same lane depends on
-    that review and its brief sends the coder to the review (it names the review file, or has a line `0. Review findings`): the
-    findings' titles are folded into that brief as line `0b.`, and the lane's `held-tips.txt` line changes from
-    `HELD: waiting for X review + jN` to `HELD: X review CHANGES REQUESTED (...) fix in Y; jN pending|PASS`.
   * with lane tips in Servbot (`servbot tip add`, 2026-11-15; `held-tips.txt` and `pending-merges.txt` are then not needed): a passed
     test and an APPROVE of a task that an open tip names change nothing here, because the tip's status is read off the queue; a tip
-    that becomes `ready` is merged by tools/orch_automerge.py, whose AUTOMERGE event wakes the orchestrator. A requested-changes
-    review needs no held line then: the tip is `held` by itself.
-  Anything else about a review wakes the orchestrator: APPROVE of a task no tip names (a merge decision), a P0/P1 finding, no parsed
-  finding, no follow-up task, neither a tip nor a held line, a failed lane-tip test.
+    that becomes `ready` is merged by tools/orch_automerge.py, whose AUTOMERGE event wakes the orchestrator.
+  Anything else about a review wakes the orchestrator: APPROVE of a task no tip names (a merge decision), and every review with
+  VERDICT: CHANGES REQUESTED. Such a wake carries the findings' titles and names the live tasks queued `--after` that review, which
+  Servbot holds (servbot a3e5df6: `servbot show` lists the blocker) until the orchestrator queues a fix round as its own task with its
+  own review and re-points them (`servbot after TASK --drop REVIEW --add FIX-REVIEW`). Nothing is written into a follow-up's brief or
+  into held-tips.txt any more (user 2026-11-17: a fix round is never folded into the next task; until then, P2/P3 findings were folded
+  in here as a brief line `0b.`).
   TIP READY      a tip has been `ready` for 5 polls and no automerge runs to take it
 
 State: `.team/orch/wake-state.json` keeps the live task and open job sets between runs, so an event that happens while the
@@ -48,11 +53,15 @@ import tempfile
 import time
 from pathlib import Path
 
+from orch_gatelock import gate_running
+
 ROOT = Path(__file__).resolve().parents[1]
 STALL_POLLS = 15
 READY_POLLS = 5       # a ready tip nobody merges for this many polls wakes the orchestrator
 FINDING_RE = re.compile(r"^\s*(?:\d+\.|[-*])\s*(?:\*\*)?\s*[\[(]?(P[0-3])\b[\]),:]?\s*(?:[—–:-]\s*)?(.*)$")
 REF_RE = re.compile(r"`([\w./-]+:\d+(?:-\d+)?)`")
+GATE_LOG_RE = re.compile(r"gate(\d+)\.log")
+GATE_END_RE = re.compile(r"GATE\d*\s+(?:(GREEN)\s+(\S+)|(FAILED))\s*$")
 VERDICT_RE = re.compile(r"^VERDICT:\s*(APPROVE|CHANGES REQUESTED)\s*$")
 WAITING_RE = re.compile(r"still running|shell.*monitor|monitor.*running")
 
@@ -99,41 +108,6 @@ def mark_job_pass(text, job):
                 line += f"; {job} PASS"
         out.append(line)
     return "\n".join(out) + ("\n" if out else ""), hit
-
-
-def hold_review(text, lane, short, findings, successor, job_status):
-    """The lane's `HELD: waiting for SHORT review ...` line rewritten for a CHANGES REQUESTED review -> (text, True when a line matched).
-
-    job_status(job) says 'PASS', 'pending' or 'FAIL' for the lane-tip test the line names (asked only when the line does not say)."""
-    pat = re.compile(rf"HELD: waiting for {re.escape(short)} review(?: \+ (j\d+)|; (j\d+) PASS)?")
-    digest = "; ".join(f"{p} {t[:70].rstrip('.')}" for p, t, _ in findings)
-    out, hit = [], False
-    for line in text.splitlines():
-        m = pat.search(line) if line.startswith(lane + " ") else None
-        if m and not hit:
-            hit = True
-            job = m.group(1) or m.group(2)
-            state = "PASS" if m.group(2) else (job_status(job) if job else "")
-            tail = f"; {job} {state}" if job else ""
-            line = line[:m.start()] + f"HELD: {short} review CHANGES REQUESTED ({digest}) fix in {successor}{tail}" + line[m.end():]
-        out.append(line)
-    return "\n".join(out) + ("\n" if out else ""), hit
-
-
-def fold_brief(text, short, review_path, findings):
-    """A follow-up brief with the review's findings folded in as line `0b.` -> (text, 'folded' | 'already' | 'named' | None).
-
-    'named': the brief has no `0. Review findings` line but names the review file, so the coder reads it anyway. None: neither."""
-    tag = f"**{short} review (CHANGES REQUESTED)"
-    if tag in text:
-        return text, "already"
-    lines = text.split("\n")
-    for i, line in enumerate(lines):
-        if re.match(r"0\. Review findings", line):
-            items = " ".join(f"{p}: {t if t.endswith('.') else t + '.'}" + (f" (`{ref}`)" if ref and ref not in t else "") for p, t, ref in findings)
-            lines.insert(i + 1, f"0b. {tag}, titles folded in by tools/orch_wake.py:** {items} The full findings: `{review_path}`. Own commits.")
-            return "\n".join(lines), "folded"
-    return text, ("named" if Path(review_path).name in text else None)
 
 
 def report_head(path, lines=14, width=450):
@@ -203,6 +177,9 @@ class Watcher:
         st = self._load_state()
         self.tasks, self.jobs = set(st.get("tasks", [])), set(st.get("jobs", []))
         self.am_since = st.get("last_poll", self.start)
+        # gate completions: durable per gate log (name -> the mtime reported), from a cursor that only moves past reported logs
+        self.gates_since = st.get("gates_since", self.am_since)
+        self.gates_reported = dict(st.get("gates_reported", {}))
         self.events_seen = st.get("events_seen", self._event_count())
         # A set saved by the last run still holds what finished since; what is live now joins it, and the first poll reports the rest
         for cur, mine in ((self._live_tasks(), self.tasks), (self._open_jobs(), self.jobs)):
@@ -223,7 +200,8 @@ class Watcher:
     def _save_state(self):
         if not self.dry:
             write_atomic(self.state_path, json.dumps({"tasks": sorted(self.tasks), "jobs": sorted(self.jobs), "last_poll": self.now(),
-                                                      "events_seen": self.events_seen}))
+                                                      "events_seen": self.events_seen, "gates_since": self.gates_since,
+                                                      "gates_reported": self.gates_reported}))
 
     def _event_count(self):
         try:
@@ -266,12 +244,6 @@ class Watcher:
         d = self.sh.servbot_json("show", task_id) or {}
         return d.get("task", d)
 
-    def _job_status(self, job):
-        j = self.sh.servbot_json("job", "show", job) or {}
-        if j.get("state") in (None, "open"):
-            return "pending"
-        return "PASS" if j["state"] == "done" and ": PASS" in (j.get("result") or "") else "FAIL"
-
     def _tips(self):
         """The open lane tips with their status, [] when there are none or this Servbot has no tips."""
         return self.sh.servbot_json("tip", "ls", "--queue", self.queue) or []
@@ -305,7 +277,7 @@ class Watcher:
         return [f"{job}: {why}", f"  state {j.get('state')} rev {rev}", f"  result {result[:300]}"]
 
     def review_finished(self, t, live):
-        """-> the lines to wake with, or [] when the review was folded into its follow-up here."""
+        """-> the lines to wake with, or [] for an APPROVE of a task an open tip names (logged only)."""
         rid, of, path = t["id"], t.get("of") or "", t.get("report") or ""
         short = short_name(rid)
         verdict, done, findings = parse_review(self._read(path))
@@ -330,31 +302,15 @@ class Watcher:
             self._log(f"{short} review APPROVE: tip {tip['id']} of {tip['lane']} is {tip['status']}" + (f" ({tip['why']})" if tip.get("why") else "")
                       + (f"; the review's notes: {notes}" if notes else ""))
             return []
+        succ = sorted(r["id"] for r in live.values() if rid in (r.get("deps") or []))
+        if succ:
+            head.append(f"  Servbot holds {', '.join(succ)} (queued --after this review): queue a fix round with its own review, then "
+                        f"`servbot after {succ[0]} --drop {rid} --add <the fix round's review>`")
+        else:
+            head.append("  no live task is queued --after this review")
         if not findings:
-            return wake("no finding line parsed (a list item that starts with P0-P3)")
-        if any(p in ("P0", "P1") for p, _, _ in findings):
-            return wake("a P0/P1 finding")
-        succ = [r for r in live.values() if r.get("role") == "code" and r.get("lane") == lane and (rid in (r.get("deps") or []))]
-        if not lane or len(succ) != 1:
-            return wake(f"{len(succ)} live coder tasks on lane {lane} depend on this review (exactly one needed)")
-        succ, succ_short = succ[0], short_name(succ[0]["id"])
-        brief, how = fold_brief(self._read(succ.get("brief") or ""), short, path, findings)
-        if how is None:
-            return wake(f"{succ['id']}'s brief neither names the review file nor has a `0. Review findings` line")
-        held, hit = hold_review(self._read(self.held), lane, short, findings, succ_short, self._job_status)
-        if not hit and not tip:
-            return wake(f"no open tip names {of}, and held-tips.txt has no `{lane} ... HELD: waiting for {short} review` line")
-        if (hit and re.search(rf"fix in {re.escape(succ_short)}; j\d+ FAIL", held)) or (tip and tip.get("test") == "failed"):
-            return wake("the lane-tip farm test of the held tip failed")
-        if not self.dry:
-            if how == "folded":
-                write_atomic(succ["brief"], brief)
-            if hit:
-                write_atomic(self.held, held)
-        titles = "; ".join(f"{p} {title[:80]}" for p, title, _ in findings)
-        self._log(f"{short} review CHANGES REQUESTED ({titles}): {'folded into' if how == 'folded' else 'already in'} {succ['id']}'s brief, "
-                  f"{lane}'s tip stays held")
-        return []
+            return wake("CHANGES REQUESTED, and no finding line parsed (a list item that starts with P0-P3)")
+        return wake("CHANGES REQUESTED: a fix round is its own task with its own review (never folded into a follow-up's brief)")
 
     # ---- one poll
     def poll(self):
@@ -365,6 +321,8 @@ class Watcher:
         for f in self._am_logs():
             if os.path.getmtime(f) > self.am_since and "AUTOMERGE" in self._read(f):
                 return self._wake([f"AUTOMERGE {hm}"] + self._read(f).splitlines()[-2:])
+        if self._gates_pending():
+            return self._wake([])                              # _wake adds the gate lines
         out = []
         live = self._live_tasks()
         if live is not None:
@@ -420,12 +378,49 @@ class Watcher:
         self._save_state()
         return None
 
+    def _gates_pending(self):
+        """-> the gate logs whose end is not reported yet (oldest first): none while a gate holds the lock; else each `gateN.log`
+        newer than the cursor whose current mtime `gates_reported` does not hold."""
+        if gate_running(self.root) is not None:
+            return []
+        logs = []
+        for f in self.orch.glob("gate*.log"):
+            if not GATE_LOG_RE.fullmatch(f.name):
+                continue
+            try:
+                mt = os.path.getmtime(f)
+            except OSError:
+                continue
+            if mt > self.gates_since and self.gates_reported.get(f.name) != mt:
+                logs.append((mt, f))
+        return [f for _, f in sorted(logs, key=lambda x: (x[0], x[1].name))]
+
+    def gate_ended(self, hm):
+        """-> the lines of every gate that ended and is not reported yet, or []; marks them reported (saved with the state) and moves
+        the cursor past them, so each is said once."""
+        out = []
+        for f in self._gates_pending():
+            n = GATE_LOG_RE.fullmatch(f.name).group(1)
+            lines = [x for x in self._read(f).splitlines() if x.strip()]
+            m = GATE_END_RE.fullmatch(lines[-1].strip()) if lines else None
+            if m and m.group(1):
+                out += [f"GATE {n} GREEN {m.group(2)}", f"  {hm}, .team/orch/{f.name}"]
+            else:
+                tail = [f"  {x[:200]}" for x in lines[-5:-1 if m else None]]
+                out += [f"GATE {n} FAILED" if m else f"GATE {n} ENDED without its last line (the gate died?)", f"  {hm}, .team/orch/{f.name}:"] + tail
+            self.gates_reported[f.name] = os.path.getmtime(f)
+        if out:                                                # nothing older is pending now: the cursor moves to the newest reported
+            self.gates_since = max([self.gates_since] + list(self.gates_reported.values()))
+            self.gates_reported = {k: v for k, v in self.gates_reported.items() if v > self.gates_since}
+        return out
+
     def _am_tail(self, newest=False):
         logs = self._am_logs()
         return self._read(logs[-1]).splitlines()[-2:] if logs and newest else []
 
     def _wake(self, lines):
-        lines = lines + self._unreported()
+        hm = time.strftime("%H:%M", time.localtime(self.now()))
+        lines = lines + self.gate_ended(hm) + self._unreported()
         self._save_state()
         return "\n".join(lines)
 
@@ -436,7 +431,7 @@ def main(argv=None):
     ap.add_argument("--max", type=int, default=int(os.environ.get("MAX", 10800)), help="seconds without an event before TIMEOUT")
     ap.add_argument("--poll", type=int, default=60)
     ap.add_argument("--once", action="store_true", help="poll once; exit 3 when there is nothing to report")
-    ap.add_argument("--dry-run", action="store_true", help="change no file (state, held-tips, briefs, the events log)")
+    ap.add_argument("--dry-run", action="store_true", help="change no file (state, held-tips, the events log)")
     a = ap.parse_args(argv)
     orch = ROOT / ".team/orch"
     orch.mkdir(parents=True, exist_ok=True)

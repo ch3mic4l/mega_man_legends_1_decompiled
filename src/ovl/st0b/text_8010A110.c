@@ -2234,39 +2234,18 @@ void func_8010DA20(StgRec *rec, u8 *blk) {
 }
 
 /* Returns 1 when f56 is within 0x50 of func_800310CC(rec + 0x1C, player fix) (difference tested
- * in either direction, no wrap), else 0. The call is made again in each arm.
- * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
-#ifdef NON_MATCHING
+ * in either direction, no wrap), else 0. The call is made again in each arm (the st05 copy func_80119D90's form). */
 s32 func_8010DB7C(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR *pos = (VECTOR *)((u8 *)rec + 0x1C); /* PS1-layout */
-    u8 *target;
 
-    /* the bearing is recomputed with a fresh call in each arm: the original calls func_800310CC three times */
-    if (rec->f56 - func_800310CC(pos, (VECTOR *)&pl->fix) < 0) {
-        if (func_800310CC(pos, (VECTOR *)&pl->fix) - rec->f56 >= 0x50) {
-            /* unused store, required for matching: removing it changes 5 differing lines and shrinks the function from 172 to 160 bytes */
-            target = (u8 *)&pl->fix;
-            return 0;
-        }
+    if ((rec->f56 - func_800310CC(pos, (VECTOR *)&pl->fix) < 0
+             ? func_800310CC(pos, (VECTOR *)&pl->fix) - rec->f56
+             : rec->f56 - func_800310CC(pos, (VECTOR *)&pl->fix)) < 0x50) {
         return 1;
     }
-    target = (u8 *)&pl->fix;
-    if (rec->f56 - func_800310CC(pos, (VECTOR *)target) >= 0x50) {
-        /* identical arms kept apart so cc1 leaves the two return 0 tails as the original has them */
-        /* device: identical if/else arms (D12), refused 2026-11-02 */
-        if (target) {
-            return 0;
-        } else {
-            return 0;
-        }
-    }
-    return 1;
+    return 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010DB7C);
-#endif
 
 /* When state is 0: the halfword at blk +0x18 = (halfword at +0x16) % 40 + 0x5A, state++. Then r
  * = func_8003648C(blk + 0x40, rec), func_8002FEA4(rec, 0x300, 0, 0), and the halfword at
@@ -3544,6 +3523,8 @@ void func_8011164C(StgRec *, StgFx *);
  * Stg_integrate_clamped_velocity(rec); func_80030150 on (fix2, pos2) and (fix, pos); when func_801112BC(rec) is
  * nonzero, f08 = 3 and f0D = 0; when (u8)f0C >= 0x96 likewise f08 = 3, f0D = 0, else f0C++; the
  * halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z; byte +0x76 = 0. */
+/* FUNCTIONAL: the body stores halfwords into the s32 fields f90/f94 through casts at +0x90/+0x92/+0x94 (UB-class cast stores over other fields, as st00 func_8010F674, re-tiered m7-fakematch3fix); the frame-sibling pad stays as written; re-tiered m7-fakematch4; equivalence test src/pc/functest/st0b_func_80110B5C.c. */
+#ifdef NON_MATCHING
 void func_80110B5C(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st00:func_80102600, st00:func_8010F674, st05:func_80121D68 (in other stage overlays): the same 56 B frame, registers saved at sp+40/44/48, unused local area sp+16..39, sp+52..55 */
     s32 pad[6]; /* unused: the original frame is 0x18 bytes larger than the locals need */
@@ -3615,6 +3596,9 @@ spawn_fx_and_free:
     *(u16 *)((u8 *)rec + 0x94) = ((StgMove *)rec)->pos.z; /* PS1-layout */
     *(u8 *)((u8 *)rec + 0x76) = 0; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110B5C);
+#endif
 
 /* Init: f88 = 0x3D48000E, f8C = 0x2C808080; pos and the halfwords at +0x90, +0x92, +0x94 = the
  * halfwords at +0x1E, +0x22, +0x26; bytes +0x96, +0x97 from D_8011B740/D_8011B742 (f03 mask 0x80
@@ -3664,6 +3648,8 @@ extern s16 D_800B5206[];
  * positions, Stg_integrate_clamped_velocity steps, func_801112BC may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
  * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
  * The same function as st00's func_8010F9F4 (identical asm: tools/families.py). */
+/* FUNCTIONAL: the speed test reads the s16 fields f44/f46 as one word through an s32 cast at +0x44 (a UB-class cast read, refused 2026-11-03), and the body copies the positions through StgPos32/StgPos views over the u32 fields +0x2C..+0x43 and stores halfwords into the s32 fields f90/f94 (UB-class views and cast stores; as st00 func_8010F9F4, re-tiered m7-fakematch3fix); re-tiered m7-fakematch4; equivalence test src/pc/functest/st0b_func_80110EDC.c. */
+#ifdef NON_MATCHING
 void func_80110EDC(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st03:func_80105694, st05:func_80108324, st05:func_80111F80 (in other stage overlays): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
     s32 frame_pad[4]; /* unused: the original's frame has these 16 bytes */
@@ -3744,6 +3730,9 @@ void func_80110EDC(StgRec *rec) {
         func_800318D8((u8 *)rec);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110EDC);
+#endif
 /* f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, byte +0x76 = 0; func_80030150(fix, pos); the
  * halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z; fix2 = fix, pos2 = pos; bytes
  * +0x96, +0x97 from D_8011B740/D_8011B742 (f03 mask 0x80 set) or D_8011B728/D_8011B72A at

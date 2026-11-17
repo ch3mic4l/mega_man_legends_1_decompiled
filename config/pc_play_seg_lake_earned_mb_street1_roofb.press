@@ -10,6 +10,7 @@
 # door stays shut. End at pass 16530.
 # Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
 # leg's own progress (the kills above) is inputs only.
+# Inherited forges: none
 pass:15380 RIGHT,6
 pass:15386 RIGHT,6
 pass:15392 RIGHT,6

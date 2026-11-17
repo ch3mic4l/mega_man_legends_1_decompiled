@@ -11,23 +11,31 @@ tree and commits). Then it says what happened and exits, so the orchestrator wak
 
   AUTOMERGE merged LANE REV (tip ID) as SHA         the merge command exited 0; the tip is closed with `servbot tip merged ID --as SHA`
   AUTOMERGE merge FAILED LANE REV (tip ID): ...     it exited non-zero (a conflict left open, a failed check); the tip stays open
+                                                    (exit 3 is not a failure: a gate took the lock after the probe; m7-gatelock1fix)
   AUTOMERGE tip ID (LANE REV) is ready but has no title   a merge message needs one: `servbot tip edit ID --title TEXT`
 
 The line goes to stdout and, with the merge command's last lines, to `.team/orch/am-MMDD-HHMM.log`. It does nothing while
-`.git/MERGE_HEAD` exists (a merge is open). One instance at a time (`.team/orch/automerge.lock`; a second exits 4). --once looks once
+`.git/MERGE_HEAD` exists (a merge is open) or while a gate runs (`tools/orch/gate.sh` holds `.team/orch/gate.lock`; m7-gatelock1,
+2026-11-17): it keeps polling and says once on stdout `orch_automerge: waiting for gate N (...)`, not in an am log, so nobody wakes.
+A gate that takes its lock between the probe and the merge makes mergetip.sh refuse with exit 3 (nothing touched): that is the same
+"not now" (the waiting line, the tip stays ready, the next poll retries it), never `merge FAILED`. One instance at a time (`.team/orch/automerge.lock`; a second exits 4). --once looks once
 (exit 3 when no tip is ready); --dry-run says what it would merge and merges nothing. Tests: tests/test_orch_automerge.py.
 """
 import argparse
 import fcntl
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
 import time
 from pathlib import Path
 
+from orch_gatelock import gate_running
+
 ROOT = Path(__file__).resolve().parents[1]
+GATE_REFUSED = 3                                            # mergetip.sh's exit when a gate holds .team/orch/gate.lock (nothing touched)
 
 
 class Shell:
@@ -57,10 +65,19 @@ class Shell:
     def merge_open(self):
         return (self.root / ".git/MERGE_HEAD").exists()
 
+    def gate_running(self):
+        return gate_running(self.root)
 
-def step(sh, queue, merge_cmd, dry_run=False):
-    """One look -> (the event line, the lines for the log), or None when there is nothing to do."""
+
+def step(sh, queue, merge_cmd, dry_run=False, say=None):
+    """One look -> (the event line, the lines for the log), or None when there is nothing to do. A running gate is "not now", like an
+    open merge; `say(N)` hears of it."""
     if sh.merge_open():
+        return None
+    gate = sh.gate_running()
+    if gate is not None:
+        if say:
+            say(gate)
         return None
     tips = sh.ready_tips(queue)
     if not tips:
@@ -73,6 +90,11 @@ def step(sh, queue, merge_cmd, dry_run=False):
     if dry_run:
         return f"AUTOMERGE dry run: would merge {lane} {rev} (tip {t['id']}) with: {shlex.join(argv)[:300]}", []
     rc, output = sh.merge(argv)
+    if rc == GATE_REFUSED:                                   # a gate won the race after the probe: not now; the next poll retries the tip
+        m = re.search(r"mergetip\.sh: gate (\S+) is running", output)
+        if say:
+            say(m.group(1) if m else (sh.gate_running() or "?"))
+        return None
     tail = [x for x in output.splitlines() if x.strip()][-6:]
     if rc != 0:
         return f"AUTOMERGE merge FAILED {lane} {rev} (tip {t['id']}): {tail[-1][:200] if tail else f'exit {rc}'}", tail
@@ -99,8 +121,15 @@ def main(argv=None):
             print("orch_automerge: another automerge is running (.team/orch/automerge.lock); not starting a second one")
             return 4
     sh = Shell()
+    told = set()
+
+    def say(gate):
+        if gate not in told:                                 # once per gate, on stdout only (an am log would wake the orchestrator)
+            told.add(gate)
+            print(f"orch_automerge: waiting for gate {gate} (.team/orch/gate.lock is held); no merge until it ends", flush=True)
+
     while True:
-        got = step(sh, a.queue, a.merge, a.dry_run)
+        got = step(sh, a.queue, a.merge, a.dry_run, say)
         if got:
             event, tail = got
             print(event)

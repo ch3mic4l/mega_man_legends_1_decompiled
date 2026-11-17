@@ -1,6 +1,16 @@
 # usage: bash tools/orch/gate.sh N   the full gate on master (twice a day); log .team/orch/gateN.log, last line GATE60 GREEN <sha> or GATE60 FAILED
+# exit 4: another gate (or a mergetip.sh merge) holds .team/orch/gate.lock; nothing touched
 N=${1:?usage: gate.sh N}
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+# the gate lock (m7-gatelock1, 2026-11-17): held exclusively on fd 9 for the whole run, released by the kernel on any exit (a crash
+# too; children that outlive the script keep it until they end). mergetip.sh holds it shared, so a gate never starts under a merge,
+# and refuses to start under a gate. Taken before the log is truncated: a refused second gate touches nothing.
+mkdir -p .team/orch; GK=$PWD/.team/orch/gate.lock
+exec 9>>"$GK"
+if ! flock -n 9; then
+  echo "gate.sh: not starting gate $N: .team/orch/gate.lock is held (gate $(awk '{print $1; exit}' "$GK" 2>/dev/null) or a mergetip.sh merge is running)"; exit 4
+fi
+echo "$N pid $$ started $(date '+%F %T')" > "$GK"
 L=$PWD/.team/orch/gate$N.log; : > $L
 # farm first (user 2026-11-01): function tests run on the farm. Local only inside the local window (every day 23:00-24:00,
 # Mon-Fri 00:00-06:00, Sat-Sun 00:00-07:00) and only when the farm can't give a verdict; outside it, retry the farm.
@@ -14,5 +24,6 @@ farm_tests() {
   done
   return 1
 }
-# Python tests (user 2026-11-13): gate_pytest.sh runs locally beside the farm steps; GREEN needs it too
+# Python tests (user 2026-11-13): gate_pytest.sh runs beside the farm steps; GREEN needs it too. Its farm-safe files go to the farm
+# (user 2026-11-16, config/gate_pytest.tsv), the local-only ones run here
 { nice .venv/bin/python configure.py --version us && nice ninja -j16 && nice make check && nice make pc-check && nice make pc -j16 && { bash tools/orch/gate_pytest.sh $L & PYT=$!; true; } && farm_tests && nice make pc-san-test-farm && wait $PYT; } >> $L 2>&1 && echo "GATE60 GREEN $(git rev-parse --short HEAD)" >> $L || echo "GATE60 FAILED" >> $L

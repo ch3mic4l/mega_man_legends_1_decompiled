@@ -7,7 +7,8 @@
 # pool plus life) kept, three kept per step from 8900. Kills at 6404, 9596, 11564 and 13100 (the 0x57 pool 10240 -> 0, probe
 # with --jev-foe-sel 0x57); one 32 hit at 9170; zenny 530 -> 780 (10304). End at pass 13106, (-358, -1, -6438), life 64/96.
 # The roof records (0x0E) and their parts stay: the key-room door is still shut.
-# Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster); this leg is inputs only.
+# No forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); this leg is inputs only.
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

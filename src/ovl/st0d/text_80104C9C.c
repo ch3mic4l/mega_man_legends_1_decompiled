@@ -857,8 +857,7 @@ PS1_LAYOUT(StgChoiceTail, 0x1E);
  * Case 0 tests f35E and mask 0x08 of f0D; case 2 saves the opposite heading.
  * A second random draw from a D_8010E32C row sets the countdown.
  * The actor and table identities are unknown, so their address names remain. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the one-use countdowns table pointer is formed before rand() and read once after it (D7, refused); the integer row form does not match. */
+/* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
 void func_801060A4(StgRec *rec) {
     StgChoiceTail *tail;
     u8 *countdowns = D_8010E32C[0];
@@ -895,9 +894,6 @@ void func_801060A4(StgRec *rec) {
     }
     tail->countdown = countdowns[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_801060A4);
-#endif
 
 /* Works on the tail at +0x348 (f350, f35E, f360 are its f8, f16, f18). When f362 == 0: if f35C
  * == 0 and f360 == f366, f56 = f352 and pos = f354, then fix = pos << 16 per axis; with f362

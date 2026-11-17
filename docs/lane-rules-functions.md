@@ -7,8 +7,8 @@ still apply.
   when your brief says the task decompiles, matches, promotes or names functions.
 - **Reviewers:** a range that promotes or changes game functions is judged by the rulings here: read it first. Other ranges skip it.
 
-**Per function** (the loop in `CLAUDE.md`). Tiers: ASM → FUNCTIONAL (`#ifdef NON_MATCHING`, PC build only, with an equivalence test) → MATCHING
-(plain C).
+**Per function** (the loop in `CLAUDE.md`). Tiers: ASM → FUNCTIONAL (`#ifdef NON_MATCHING`, PC build only, with an equivalence test) → FAKEMATCH
+(byte-identical C through a marked style device: `docs/lane-rules.md`, "Coder rules", user 2026-11-16) → MATCHING (plain C).
 - **Refused forms checklist (read this first; GPT Sol lanes and swarm workers especially).** Reviews keep finding these in
   promotions. Each one makes the function FUNCTIONAL, however well it matches (full rulings below):
   - a one-use pointer (typed or raw) that only survives a call, or a sub-record view whose layout is not honest (D7, 10-26 and 11-02);

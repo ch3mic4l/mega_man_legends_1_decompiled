@@ -863,17 +863,17 @@ void func_8010D108(StgRec *rec) {
 
 u8 *func_80031734(void);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-#ifdef NON_MATCHING
 /* Spawns a child record from func_80031734(): it copies rec's f00/f02 and f38 (raised by 0x50),
  * links back to rec through the word at +0x44 and starts at state 2. rec then moves to state 1,
  * resets its matrix at +0x18 to the identity and turns it about Y by (s8)f0F * 64.
- * Nothing happens when no record is free. FUNCTIONAL: the asm stores +0x44 and +0x18 as words over
- * s16 field pairs (f44/f46, pos.z/pos.w); the typed halfword forms do not match (docs/hard-m7-retry17c.md). */
+ * Nothing happens when no record is free. */
 void func_8010D2AC(StgRec *rec) {
     StgRec *child;
 
     child = (StgRec *)func_80031734();
     if (child != NULL) {
+        /* Carry Q1: allocator-returned child may alias rec; asm reads f00 before
+         * its independent child f03 store, so this direct assignment goes first. */
         child->f00 = rec->f00;
         child->f03 = 2;
         child->f02 = rec->f02;
@@ -881,11 +881,11 @@ void func_8010D2AC(StgRec *rec) {
         child->f38.y = rec->f38.y - 0x50;
         child->f09 = 0;
         child->f0B = 0;
-        *(u32 *)((u8 *)child + 0x44) = PS1_A(rec); /* PS1-layout */
+        STG_SET_HALF_PAIR_WORD(child->f44, child->f46, PS1_A(rec));
         func_8002F9C4((u8 *)child, &child->f03);
         rec->f03 = 1;
         func_8002F9C4((u8 *)rec, &rec->f03);
-        *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout: word over pos.z and pos.w, the matrix start */
+        STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
         rec->f1C = 0;
         rec->f20 = 0x1000;
         rec->f24 = 0;
@@ -893,13 +893,11 @@ void func_8010D2AC(StgRec *rec) {
         rec->f2C = 0;
         rec->f30 = 0;
         rec->f34 = 0;
+        /* NEEDED (formlint): removing (s8) changes 1 line, 216 -> 216 B. */
         RotMatrixY((s8)rec->f0F * 64, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte call */
         rec->f09 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010C1E8", func_8010D2AC);
-#endif
 
 /* The matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixZ((D_8011497C[f0B & 7] as a halfword) >> 2, the matrix at 0x18); RotMatrixY(f0B << 6, the matrix at 0x18). */
 void func_8010D384(StgRec *obj) {

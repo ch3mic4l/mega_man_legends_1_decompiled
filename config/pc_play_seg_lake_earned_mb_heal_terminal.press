@@ -6,6 +6,7 @@
 # developed). segroute75's inputs (lane3 config/pc_play_seg_earned_ch9_heal_terminal.press at 5c2409fe7, its 791 presses after its
 # own header) unchanged: this card's Continue hands over at segroute75's pass (5089). The heal terminal and the shutter as there:
 # stage 26 area 0 (-1578, 3789), life 80, 1,030z, card at 13150. No forge on this leg.
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

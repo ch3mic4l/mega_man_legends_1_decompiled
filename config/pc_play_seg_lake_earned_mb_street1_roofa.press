@@ -8,6 +8,7 @@
 # Roofs B and C are left (no lock on C from 21 spots; B's part still alive), so the key-room door stays shut. End at pass 15380.
 # Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
 # leg's own progress (the kills above) is inputs only.
+# Inherited forges: none
 pass:13106 UP+RIGHT,6
 pass:13112 UP+RIGHT,6
 pass:13118 UP+RIGHT,6

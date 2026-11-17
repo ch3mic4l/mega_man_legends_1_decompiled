@@ -23,3 +23,12 @@ Moved from `CLAUDE.md` (2026-10-10). These come from exploration. M1 scripts mus
 - Globals: `Player_work` 0x800B51B0 (0x5F4), `Game_work` 0x800C1B10 (0x210), `Sce_flag` 0x800BE378,
   `Moji_work` 0x800BB6B8, `Scene_work` 0x800C4C48.
 
+- Map visit record: `D_800BC9B8` (0xA00, saved at image +0x1280..+0x1C7F; loaded back from the image's copy `D_800B7030` =
+  `Cd_sector_ring` +0x1280 by `func_8005DBB4` mode 1, filled with -1 at mode 0, new game) is the sub-ruin maps' visited-cell
+  bitmaps, one bit per 0x200-unit cell, rows of `width` bits. The stage table `D_8008D19C` (12-byte rows: stage, area, width,
+  height, bitmap pointer, origin x/z) points each ruin area's map into it (39 populated rows, indices 0..38, then the 0xFF sentinel at index 39; areas of stages 0x00, 0x09, 0x0E, 0x13, 0x14, 0x1A).
+  Only `Map_clear_near_bits` writes it (each frame: clears the 3x3 cells around the player = visited); only `func_8005E144` (the
+  SELECT screen's map) reads it, drawing the visited cells. Cosmetic: no enemy, pickup, door or event code reads it (m7-pcplay69fix).
+- Save image +0x180 (u32) = `Game_work` +0xC (`D_800C1B1C`), the play-time frame counter (`Save_image_build`, `SV(u32, 0x180) =
+  GW(u32, 0xC)`), which counts every frame up to 0xA4CB7F; with the title text (+0x2F..+0x37) and +0x104..+0x108 it is the play
+  time, so two saves of one route made at different passes differ there (m7-pcplay70).
