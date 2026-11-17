@@ -79,6 +79,7 @@ def test_hit_passes_and_names():
     assert env["at"]("hp", env["foe_dead"](19)) == 80 and env["at"]("nope", 30) is None
     assert env["hit_list"] == [20, 40] and env["foe_min"](19, 20) == 500 and env["foe_min"](19, 21) == 200 and env["foe_min"](19, 10) is None
     assert env["foe_min"](19, next((h for h in env["hit_list"] if env["at"]("hp", h) < 50), None)) == 0
+    assert env["first_below"]("hp", 90) == 20 and env["first_below"]("hp", 100) == 20 and env["first_below"]("hp", 0) is None
     assert rs.evaluate("foe_min(19, next((h for h in hit_list if at('hp', h) < 50), None))", env) == (0, None)   # next in a spec
     assert env["presses_after"]("START", 20) == 1 and env["presses_after"]("START", 0) == 2 and env["p"]("jy") == -100 and env["p"]("x", 3) == 3
 

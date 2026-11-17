@@ -30,7 +30,8 @@ SPEC.json (what stays the same over a search):
 Names in an expression (from the candidate's state lines): hp, hp_min, last_pass, stage, area, hits (times hp dropped), hit_list (their passes), died_at (pass or
 None), done (livewalk said "route done"), rc, params; last(field, default), first_pass(field, value), min_of(field), max_of(field) for
 any integer field of the state line (flags and a probe build's own fields too), at(field, pass, default) its value in the last line at
-or before a pass (None pass: default; e.g. at('hp', foe_dead(19)), the life when the boss died); foe_min(kind) (lowest life of a record of that kind while
+or before a pass (None pass: default; e.g. at('hp', foe_dead(19)), the life when the boss died), first_below(field, value) the first pass
+where it is below the value (a branch that starts already low counts at its first line); foe_min(kind) (lowest life of a record of that kind while
 the player lived, None when never seen; foe_min(kind, before) only before that pass), foe_dead(kind) (the pass it first reached 0 with the player alive, else None), foe_gone(kind)
 (the pass a seen kind first left the lists, else None); foe_dmg(kind, ...) (damage summed over every record of those kinds:
 highest life seen less the last life while the player lived; a record that left the lists counts its whole highest life); presses_after(button, pass); p(name, default); min max abs int float bool len next any all
@@ -197,6 +198,7 @@ def names(states, params=None, press_text="", done=False, rc=None, start=None):
                last=lambda f, d=None: last_s.get(f, d), p=lambda n, d=None: (params or {}).get(n, d),
                first_pass=lambda f, v: next((s["pass"] for s in states if s.get(f) == v), None),
                at=lambda f, pas, d=None: at_pass(states, f, pas, d),
+               first_below=lambda f, v: next((s["pass"] for s in states if f in s and s[f] < v), None),
                min_of=lambda f: min((s[f] for s in states if f in s), default=None),
                max_of=lambda f: max((s[f] for s in states if f in s), default=None))
     return env
