@@ -1320,7 +1320,7 @@ s32 func_8004AF28(SVECTOR *pos) {
     s32 n;
 
     /* the only caller (func_8003C88C) passes the player record's position, which never overlaps scratchpad 0xC0 */
-    *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *pos;
+    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)pos;
     n = Map_cells_around_point((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = 0;
