@@ -739,6 +739,8 @@ FTG_V(FTG_3354C, func_8003354C, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST1D_D424, st1d__func_8010D424, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST09_E33C, st09__func_8010E33C, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST09_E360, st09__func_8010E360, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST1A_E564, st1a__func_8010E564, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST1A_E588, st1a__func_8010E588, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_5D08, st05__func_80105D08, (void), (), 0, 0, 0)
 FTG_D(FTG_5F2C, st05__func_80105F2C, (s8 a), (a), a, 0, 0)
 

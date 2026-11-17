@@ -263,6 +263,8 @@ enum {
     FTG_ST05_6B70,
     /* st09_func_8010E248.c (a stage object's setup step): its two callees func_8010E33C and func_8010E360, C in its own overlay (FTG_D) */
     FTG_ST09_E33C, FTG_ST09_E360,
+    /* st1a_func_8010E470.c (the same setup step in st1a): its callees func_8010E564 and func_8010E588 (FTG_D) */
+    FTG_ST1A_E564, FTG_ST1A_E588,
     /* func_80046A0C.c (the pick-up test of a stage effect record): the second pick-up routine (the first is FTG_43294) */
     FTG_43340,
     /* support_Support_roll_enhance_choice.c (the choice step of "Enhance Weapon"): the price setter and the Zenny test (main, C, called across objects from the overlay: --wrap) */

@@ -1120,26 +1120,25 @@ void func_8010E430(StgRec *obj) {
     }
 }
 
-#ifdef NON_MATCHING
 /* Applies the landing impulse, then advances the actor. */
+/* FAKEMATCH(reload-block): the f09 test and the three stores sit in a `do { } while (0)` block, the permuter's zero form, which puts the state byte's load after the f4E store (refused 2026-11-03) */
 void func_8010E470(StgRec *obj) {
     func_8010E564(obj);
     if ((s8)obj->f74 == 0) {
-        if (obj->f09 == 6) {
-            obj->f44 = 0x40;
-            obj->f46 = -0xe0;
-        } else {
-            obj->f44 = 0x40;
-            obj->f46 = -0xa0;
-        }
-        obj->f4E = 0x20;
+        do {
+            if (obj->f09 == 6) {
+                obj->f44 = 0x40;
+                obj->f46 = -0xe0;
+            } else {
+                obj->f44 = 0x40;
+                obj->f46 = -0xa0;
+            }
+            obj->f4E = 0x20;
+        } while (0);
         obj->state++;
     }
     func_8010E588(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010E470);
-#endif
 
 /* Calls func_8010E564(rec). When the signed byte f74 is 0: with f09 == 6 it sets fAC = 4, f09 =
  * 7, state = 0, otherwise it calls func_8010E624(rec). When f74 is nonzero it calls

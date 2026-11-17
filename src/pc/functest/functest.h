@@ -343,6 +343,7 @@ void functest_st14_Stg_actor_init(void);
 void functest_st09_Stg_actor_init(void);
 void functest_st09_func_801110E8(void);
 void functest_st09_func_8010E248(void);
+void functest_st1a_func_8010E470(void);
 void functest_st13_func_8010E244(void);
 void functest_st13_func_8010E30C(void);
 void functest_st13_func_8010DEF4(void);
