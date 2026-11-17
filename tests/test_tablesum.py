@@ -64,6 +64,30 @@ def test_a_row_subset_naming_rows_the_table_lacks_is_not_read():
     assert tablesum.check(RANKED + "Rows (5, 9) are 1 functions, 2 B.\n") == []
 
 
+# review m7-retrolint3 P2: a function total matched any numeric column (the `#` column too), and a row subset any adjacent pair; the review's
+# probe passed `3 functions` (the sum of `#`) and `3 functions, 10 B` (`#` beside the function counts). The totals are 10 and 20 B.
+NUMBERED = "| # | functions | bytes |\n|---|---:|---:|\n| 1 | 5 | 8 |\n| 2 | 5 | 12 |\n\n"
+
+
+def test_a_function_total_is_read_against_the_function_column_not_the_number_column():
+    hits = tablesum.check(NUMBERED + "In total 3 functions, 20 B.\n")
+    assert [h[0] for h in hits] == [6] and "says 3 functions" in hits[0][1]
+    assert tablesum.check(NUMBERED + "In total 10 functions, 20 B.\n") == []
+    assert [h[0] for h in tablesum.check(NUMBERED + "In total 2 functions, 20 B.\n")] == [6]   # 2 rows, but each row is 5 functions
+
+
+def test_a_row_subset_pairs_a_count_column_with_a_byte_column_never_the_number_column():
+    hits = tablesum.check(NUMBERED + "Rows (1, 2) are 3 functions, 10 B.\n")
+    assert len(hits) == 1 and hits[0][0] == 6 and "10 / 20 B" in hits[0][1]
+    assert tablesum.check(NUMBERED + "Rows (1, 2) are 10 functions, 20 B.\n") == []
+
+
+def test_a_row_count_stands_for_functions_only_when_each_row_names_one():
+    named = "| function | bytes |\n|---|---:|\n| `func_80010000` | 8 |\n| `func_80010100` | 12 |\n\n"
+    assert tablesum.check(named + "In total 2 functions, 20 B.\n") == []
+    assert [h[0] for h in tablesum.check(named + "In total 3 functions, 20 B.\n")] == [6]
+
+
 # m7-bytepair1 r1 (docs/ruling-candidates.md at f65243109, the rows and rollups as written, other columns shortened): the family moved from
 # group 2 to group 5 and the rollups were not recomputed; the review summed the rows to 25 / 8,800 B and 70 / 37,040 B.
 BYTEPAIR1 = """| # | form a ruling refused | refused | rows | bytes | match now | bytes now | kind | the ruling it would take |

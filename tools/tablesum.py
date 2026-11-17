@@ -6,10 +6,11 @@ gives next to a table must be what the table's own rows sum to. Four forms are r
                 each of its numeric cells is the sum of that column over the data rows above it (since the previous total row, or since the
                 header), counted only when every one of those rows has a number there.
   total line    the first line after a table (or the line before its header) that says `total`, `in all` or `altogether` and gives
-                `N functions` and/or `M B`: N is the table's data-row count or one of its numeric columns' sums, M one of its byte
-                columns' sums (a header with `byte` or `B`).
-  row subset    `rows (5, 7, 8, 9)` / `rows 1-4` followed in the same sentence by `N functions, M B`: two adjacent numeric columns of the
-                nearest table above whose first column is `#` sum to N and M over exactly those rows (the m7-bytepair1 r1 review: the
+                `N functions` and/or `M B`: N is the sum of a function-count column (a numeric column that is neither bytes nor the row
+                number `#`; when a header names functions, only those), or the data-row count when each row names one function; M one of
+                its byte columns' sums (a header with `byte` or `B`). Review m7-retrolint3 P2: never the `#` column.
+  row subset    `rows (5, 7, 8, 9)` / `rows 1-4` followed in the same sentence by `N functions, M B`: a function-count column and the byte column
+                right after it (by header, never `#`) of the nearest table above whose first column is `#` sum to N and M over exactly those rows (the m7-bytepair1 r1 review: the
                 style/layout rollups beside docs/ruling-candidates.md's table no longer summed from its rows).
   section count (reports only, `summary=True`) a summary line `N <words>` whose words begin with a `##`/`###` heading's first words
                 (`19 of them were byte-identical as written` and `### Byte-identical as written`): N is the number of distinct functions
@@ -33,7 +34,7 @@ TOTAL_WORDS = re.compile(r"\b" + _TW + r"\b", re.I)
 # the count beside its total word: `N functions in total`, `in all N functions`, `total: N functions (M B)`
 FUNCS_RE = re.compile(r"\b" + _TW + r"\W{0,3}" + _N + r"\s+functions?\b|\b" + _N + r"\s+functions?\s+" + _TW + r"\b", re.I)
 BYTES_RE = re.compile(r"\b" + _TW + r"\W{0,3}(?:\d[\d,]*\s+functions?\W{0,3}\s*)?" + _N + r"\s*B\b|\b" + _N + r"\s*B\)?\s+" + _TW + r"\b", re.I)
-SUBSET_RE = re.compile(r"\brows?\s+\(?((?:[A-Z]?\d+\s*(?:[-–]\s*[A-Z]?\d+)?\s*(?:,|and)?\s*)+)\)?")
+SUBSET_RE = re.compile(r"\b[Rr]ows?\s+\(?((?:[A-Z]?\d+\s*(?:[-–]\s*[A-Z]?\d+)?\s*(?:,|and)?\s*)+)\)?")
 PAIR_RE = re.compile(r"(\d{1,3}(?:,\d{3})+|\d+)\s+functions?\W{0,4}\s*(\d{1,3}(?:,\d{3})+|\d+)\s*B\b")
 OTHER_UNIT = re.compile(r"\b(?:rows?|tries|try|attempts?|lines?|files?|tests?|commits?|questions?|jobs?|cases?|runs?|sites?|bytes?|B)\b")
 ENUM_BEFORE = re.compile(r"\b(?:items?|tasks?|steps?|rows?|phases?|questions?|Q|#|r|round|attempt|addendum|finding)\s*(?:\d+\s*(?:\([^)]*\))?\s*(?:,|and|to|-)\s*)*$", re.I)
@@ -92,6 +93,35 @@ def byte_cols(header):
     return {c for c, h in enumerate(header) if re.search(r"\bbytes?\b|\bB\b|\bsize\b", h, re.I)}
 
 
+ID_COL = re.compile(r"^(?:#|no\.?|nr\.?|id|rank|item|step|round|try|attempt|line)$", re.I)
+FUNC_COL = re.compile(r"\bfunc(?:tion)?s?\b|\bfns?\b", re.I)
+NAME_COL = re.compile(r"\bfunc(?:tion)?\b|\bname\b|\bsymbol\b", re.I)
+
+
+def count_cols(header, sums):
+    """The numeric columns a function total may be read against (review m7-retrolint3 P2): never a byte column and never the row-number
+    column (`#`, `id`, ...); when a header names functions (`functions`, `fns`) only those."""
+    cand = [c for c in sums if c < len(header) and c not in byte_cols(header) and not ID_COL.match(header[c].strip().strip("*`"))]
+    named = [c for c in cand if FUNC_COL.search(header[c])]
+    return named or cand
+
+
+def rows_are_functions(header, rows, sums):
+    """True when each data row stands for one function, so the row count is a function count: no column counts functions, and a column
+    that is no number names one function per row (a header `function` / `name`, or a function name in every row)."""
+    if any(FUNC_COL.search(header[c]) for c in sums if c < len(header)):
+        return False
+    for c in range(len(header)):
+        if c in sums:
+            continue
+        if NAME_COL.search(header[c]):
+            return True
+        heads = [r[c] if c < len(r) else "" for r in rows]
+        if heads and all(any(not NOT_FUNC.search(n) and "_" in n for n in FUNC_NAME.findall(h)) for h in heads):
+            return True
+    return False
+
+
 def _total_rows(start, header, rows):
     out, seg, every = [], [], []
     for ln, r in rows:
@@ -127,9 +157,12 @@ def _total_line(lines, start, header, rows, end):
         f, b = FUNCS_RE.search(lines[k]), BYTES_RE.search(lines[k])
         fv = f and (f.group(1) or f.group(2))
         bv = b and (b.group(1) or b.group(2))
-        if f and _int(fv) not in {len(data), *sums.values()}:
-            out.append((k + 1, f"says {fv} functions in total next to the table at line {start + 1}; it has {len(data)} rows"
-                        + (f", its columns sum to {', '.join(f'{v:,}' for v in sorted(set(sums.values())))}" if sums else "")))
+        # only a function-count column, or the row count when each row is one function (review m7-retrolint3 P2: never `#` or bytes)
+        fsums = {sums[c] for c in count_cols(header, sums)}
+        rowsf = rows_are_functions(header, data, sums)
+        if f and (fsums or rowsf) and _int(fv) not in fsums | ({len(data)} if rowsf else set()):
+            out.append((k + 1, f"says {fv} functions in total next to the table at line {start + 1}; "
+                        + (f"it has {len(data)} rows, one function each" if rowsf else f"its function column sums to {', '.join(f'{v:,}' for v in sorted(fsums))}")))
         if b and bsums and _int(bv) not in bsums:
             out.append((k + 1, f"says {bv} B in total next to the table at line {start + 1}; its byte column sums to {', '.join(f'{v:,}' for v in sorted(bsums))}"))
     return out
@@ -166,8 +199,10 @@ def _subsets(lines, tabs):
                 continue
             sums = col_sums([byid[i] for i in ids], len(h))
             n, b = _int(p.group(1)), _int(p.group(2))
-            if not any(sums.get(c) == n and sums.get(c + 1) == b for c in sums):
-                pairs = ", ".join(f"{sums[c]:,} / {sums[c + 1]:,} B" for c in sorted(sums) if c + 1 in sums and c + 1 in byte_cols(h))
+            # a function-count column beside a byte column, by header (review m7-retrolint3 P2: never `#`, never two count columns)
+            pairc = [c for c in count_cols(h, sums) if c + 1 in sums and c + 1 in byte_cols(h)]
+            if not any(sums[c] == n and sums[c + 1] == b for c in pairc):
+                pairs = ", ".join(f"{sums[c]:,} / {sums[c + 1]:,} B" for c in pairc)
                 out.append((k + 1, f"rows {', '.join(ids)} of the table at line {s + 1} are said to be {n:,} functions, {b:,} B; "
                             f"their adjacent columns sum to {pairs or 'nothing comparable'}"))
     return out
