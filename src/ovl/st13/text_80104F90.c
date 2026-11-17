@@ -487,14 +487,16 @@ extern u8 D_80117714[];
 void func_80105E98(StgRec *arg0);
 
 /* The same body as st14 func_80101F2C (the setup of a stage entry object; see there). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C builds byte-identical (at commit 372abf016) only through devices: the unused pad[4] that sizes the frame (frame-pad), D_800C1CA4's address held in `flag` across func_80042238, func_80048EA4 and func_8001A050 for the store at the end of the standing arm (addr-across-call), the raw `(u8 *)obj + 0x2C` pointer held across the calls (D7) and the narrow copy w2 of v for the halfword store (a narrow copy, refused 2026-11-01; no FAKEMATCH class). Kept as the PC body, the PS1 build is INCLUDE_ASM; functest st13_func_80105A5C (src/pc/functest/st13_func_80105A5C.c, model entryinit.h) is registered. */
 void func_80105A5C(StgRec *obj) {
     PL_WORK *pl;
     u8 *p2c;
     s16 w; /* narrow copy of D_800C1CAA: loaded once and stored from the same register */
     s32 v;
     s16 w2; /* matching form: narrow copy of v for the halfword store, which keeps the load sign-extended and the store from a second register */
-    /* unused frame slot shared with the sibling functions st0e:func_80109DEC, st14:func_80101F2C (in other stage overlays): the same 72 B frame, registers saved at sp+48/52/56/60/64/68, unused local area sp+16..47 */
-    s32 pad[4]; /* matching form: unused, gives the original's 0x48-byte frame */
+    /* unused: sizes the original's 72 B frame (unused local area sp+16..47); no same-file sibling covers it, so it is the frame-pad device (refused 2026-11-01 / 11-07; the copies in other overlays are not frame evidence, 11-04) */
+    s32 pad[4];
     s16 x; /* the compared x, stored back as it is; matching form: a halfword, widening it changes 17 listing lines, the register choices and the frame (0x48 to 0x40) */
     s32 ux; /* the second copy reloads x as an unsigned halfword: the (u16) casts keep that load (also for y and z) */
     s16 *flag;
@@ -629,6 +631,9 @@ void func_80105A5C(StgRec *obj) {
     obj->f0D = 0x78;
     func_80105E98(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80105A5C);
+#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011774C[];
