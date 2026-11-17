@@ -3,7 +3,7 @@
 # m7-pcplay68: segroute71's area-1 presses to pass 8342 (they cross the spot near (1494, -14900) that sets saved flag 0x61A, which takeoff's Lake area 1 needs), then area 1 walked live (livewalk, a dodge of the charging kind-61 records) to the area-2 door at (1278, -11057), then segroute71's door and area-2 presses from 8810 moved by -254: no hit, life 80 at the key.
 # Inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge.
 # Normal Continue/save-copy chain; docs/pc-playthrough-segroute71.md.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
