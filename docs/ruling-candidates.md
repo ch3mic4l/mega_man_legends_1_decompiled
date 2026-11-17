@@ -11,7 +11,10 @@ refused forms are named below, so each figure is an upper bound. The PC build is
 bodies (`#ifdef NON_MATCHING`), with `-fno-strict-aliasing` (`tools/pc/configure_pc.py`). A ruling changes what the PS1 side builds
 from (C instead of asm), the tier and the % credit. It also changes what the C claims to be.
 
-## The table (ranked by bytes that match today)
+## The table (ranked by bytes that match today, as first published)
+
+The order is the census's: group 5 now outweighs group 4 in `bytes now` (6,240 B against 5,060 B) since m7-bytepair1, and the rows keep
+their numbers.
 
 | # | form a ruling refused | refused | rows | bytes | match now | bytes now | kind | the ruling it would take |
 |---|---|---|---:|---:|---:|---:|---|---|
@@ -44,8 +47,10 @@ and on today's PC build (little-endian, `-fno-strict-aliasing`, `PS1_LAYOUT` rec
 do not have, which ISO C calls undefined and a big-endian host or another compiler could break. **UB** means the result depends
 on stack or memory contents the code never set.
 
-The style-only rows (5, 7, 8, 9, 11, 12, 14) are **22 functions, 6,340 B**. FAKEMATCH would fit them with no risk to the PC build.
-The layout rows (1, 2, 3, 4, 13) are **73 functions, 39,500 B** that match today. No layout row is recommended as MATCHING. As a
+The style-only rows (5, 7, 8, 9, 11, 12, 14) are **25 functions, 8,800 B** (the table's rows as they now stand). FAKEMATCH would fit
+them with no risk to the PC build. Four of them also read a halfword over the upper half of a `u32` field, a layout dependency that
+is not on the excluded list (group 5): the 820 B family (3 rows, 2,460 B, +0x32) and st0e `func_8010645C` (268 B, +0x2E). Without
+those the strictly style-only part is 21 functions, 6,072 B. The layout rows (1, 2, 3, 4, 13) are **70 functions, 37,040 B** that match today. No layout row is recommended as MATCHING. As a
 FAKEMATCH it would reverse the 11-16 exclusion list.
 
 ## The groups
@@ -75,7 +80,15 @@ too, for `*(u16 *)Game_stage` over two `s8` bytes (the stage and the area). m7-b
 `PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0])` (the 11-10 macro), nothing else in the bodies: all three still build
 byte-identical (`tools/diff.py --nonmatching`: MATCH) and their functests pass. devicelint now finds only D10 and D7 in them (the raw
 `u8 *` +0x2C pointer held across the two `Sce_flag_test` calls), so the family moved back to group 5 (figures above updated: group 2
--3 rows / -2,460 B, group 5 +3). Group 5's ruling (the orchestrator's question A) is all they need now, as FAKEMATCH(D7). The ranking order of the table is
+-3 rows / -2,460 B, group 5 +3). Question A is not all they need: each body also reads the halfword at record offset +0x32,
+the upper half of the `u32 f30` (`include/ovl/stgrec.h:165`), through the `u8 *` +0x2C pointer: `*(s16 *)(p2c + 6)` on the state-0
+path (`src/ovl/st0e/text_80109094.c:659`, `st13/text_80104F90.c:677`, `st14/text_801011D4.c:726`) and `*(u16 *)(p2c + 6)` twice on
+the others (st0e :542/:566, st13 :555/:579, st14 :604/:628), each tagged `/* PS1-layout */`. That is a halfword view of a word
+field: a narrower read, not the excluded `cast-read` (a wider read over narrower fields), but a layout dependency all the same. It
+needs one of: (a) a ruling that a tagged narrower halfword read is admitted under the FAKEMATCH marker (the same question as st0e
+`func_8010645C`'s +0x2E read, group 5); (b) a read macro on the 11-10 pair-macro terms, e.g. `PS1_GET_WORD_HI_HALF(f30)` (PS1: the one
+`lh`/`lhu` with the cast only in the macro; PC: `(s16)/(u16)(f30 >> 16)`, the little-endian upper half), which would leave only D7;
+or (c) a per-kind record type with two halfwords at +0x30 (post-1.0, the 11-10 ruling). The bodies stay FUNCTIONAL. The ranking order of the table is
 kept as first published, though group 5 (6,240 B) now outweighs group 4.
 
 **3. Record views.** These rows read or write a record through a struct that overlays another one at an offset:
@@ -103,7 +116,8 @@ private pad) and it reads the halfwords at 0x44 as an `SVECTOR`; st0e `func_8010
 `u32` `f2C` (a narrower read, not an excluded form); st17 `func_8010B458` has an older unclassified hard row. All 17 have functests.
 Style only. The census first put 19 rows here; 5 moved out because they hold an excluded cast: st00 `func_801164A8` (group 1) and
 st06 `func_80105D20` plus the st0e/st13/st14 820 B family (group 2;
-the family came back after m7-bytepair1's macro rewrite, so 17 rows now).
+the family came back after m7-bytepair1's macro rewrite, so 17 rows now; it unlocks with question A only together with one of the
++0x32 answers (a)-(c) in group 2).
 
 **6. Unset locals.** st05 `func_80101420` and st0d `func_8010BB48` pass a stack word that is never written (`PS1_RESIDUE`) to a
 callee that reads it. The value depends on what an earlier call left there. This is real UB, and the PC build models it only through
