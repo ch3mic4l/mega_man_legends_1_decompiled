@@ -15382,7 +15382,7 @@ milestones:
   start: card-lake-earned-mb-maingate-entry
   cd_timing: cpu
   frames: 7330
-  evidence: 'docs/pc-playthrough.md (m7-pcplay65): the Main Gate from its entry to area 1 by inputs: areas 9 to 5 by seg_ch9_clozer_mb_ending cd-relative presses (moved -35 CD requests), areas 4 and 3 past their kind-67 turrets walked live; area 1 at 7206, life 112 of 112, canteen 3/3, 1,530z, buster; no damage cut, no new forge (the Woods 0x604 forge is inherited)'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay65): the Main Gate from its entry to area 1 by inputs: areas 9 to 5 by seg_ch9_clozer_mb_ending cd-relative presses (moved -35 CD requests), areas 4 and 3 past their kind-67 turrets walked live; area 1 at 7206, life 112 of 112, canteen 3/3, 1,530z, buster; no damage cut, no new forge (no inherited forge since m7-segroute97, the merge with decomp''s re-root on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-lake-earned-machine-buster)'
   press_file: config/pc_play_seg_lake_earned_mb_maingate_area1.press
   input_sha256: 5e41fd47b4c9ccf0c7e0d0a49d70f1b431b408c457d6c33bfa90788ab225a17b
   card:
@@ -15504,7 +15504,7 @@ milestones:
   start: card-lake-earned-mb-maingate-entry
   cd_timing: cpu
   frames: 22530
-  evidence: 'docs/pc-playthrough.md (m7-pcplay65): the Main Gate from its entry to area 2 by inputs: the area-1 leg, then area 1s key shutters and scene by seg_ch9_clozer_mb_ending cd-relative presses, its kind-0x57 guard (life 2560) killed with the buster by a dodging livewalk HUNT, door 0 (0x8002); area 2 at 22330, life 64 of 112, canteen 3/3; no damage cut, no new forge (the Woods 0x604 forge is inherited)'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay65): the Main Gate from its entry to area 2 by inputs: the area-1 leg, then area 1s key shutters and scene by seg_ch9_clozer_mb_ending cd-relative presses, its kind-0x57 guard (life 2560) killed with the buster by a dodging livewalk HUNT, door 0 (0x8002); area 2 at 22330, life 64 of 112, canteen 3/3; no damage cut, no new forge (no inherited forge since m7-segroute97, the merge with decomp''s re-root on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-lake-earned-machine-buster)'
   press_file: config/pc_play_seg_lake_earned_mb_maingate_area2.press
   input_sha256: 27099ada02ca0882bcef16d30964fb8a368a1b8005ca8635181d4370e312586a
   card:
@@ -15626,7 +15626,7 @@ milestones:
   start: card-lake-earned-mb-maingate-entry
   cd_timing: cpu
   frames: 29710
-  evidence: 'docs/pc-playthrough.md (m7-pcplay65): the Main Gate from its entry to the Machine Busters door by inputs: the area-2 leg, then area 2 by decomps segroute84 a2p6 route walked live with a dodge on every leg (no life lost, a pickup 64 -> 80); the card saved at the intro object (477, -817) at 29680; its Continue gives life 112 of 112, canteen 3/3, 2,980z, buster; no damage cut, no new forge (the Woods 0x604 forge is inherited)'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay65): the Main Gate from its entry to the Machine Busters door by inputs: the area-2 leg, then area 2 by decomps segroute84 a2p6 route walked live with a dodge on every leg (no life lost, a pickup 64 -> 80); the card saved at the intro object (477, -817) at 29680; its Continue gives life 112 of 112, canteen 3/3, 2,980z, buster; no damage cut, no new forge (no inherited forge since m7-segroute97, the merge with decomp''s re-root on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-lake-earned-machine-buster)'
   press_file: config/pc_play_seg_lake_earned_mb_maingate_door.press
   input_sha256: 1bc2146f2d21e753b25ae34413c7404d207e4d2d3caf71c3abbc0b83eb78f8b9
   card:
@@ -15721,7 +15721,7 @@ milestones:
   start: card-lake-earned-mb-maingate-door
   cd_timing: cpu
   frames: 8350
-  evidence: 'docs/pc-playthrough.md (m7-pcplay65): from the door card to the Machine Busters arena by inputs: Continue (life 112 of 112, canteen 3/3), turn and CIRCLE at the intro object, the intro areas 14, 10 and 13, the arena (area 15) at 8250 with life 112; no card, no override, no new forge (the Woods 0x604 forge is inherited)'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay65): from the door card to the Machine Busters arena by inputs: Continue (life 112 of 112, canteen 3/3), turn and CIRCLE at the intro object, the intro areas 14, 10 and 13, the arena (area 15) at 8250 with life 112; no card, no override, no new forge (no inherited forge since m7-segroute97, the merge with decomp''s re-root on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-lake-earned-machine-buster)'
   press_file: config/pc_play_seg_lake_earned_mb_maingate_arena.press
   input_sha256: 4262f2ce12757990976cc8cbbe4cf685f215c9b13732d1370dd09b61d66a2758
   checks:

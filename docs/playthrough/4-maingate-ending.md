@@ -3188,14 +3188,23 @@ re-equips the owned Power Raiser (0x50D) in place of the Sniper Unit: Buster Par
 attack becomes 3 (parts bytes 14 and 11) at pass 5540; the menu is closed at 5640. Lane6's turn + CIRCLE presses, 540 passes later,
 enter the arena (area 15) at 8790; the boss wakes at 9664 at life 112.
 
-**Phase 1 (kind 19, life 10,240).** On a scratch search card (life 112, attack 3, no canteen, the forged ending's area-2 save) the
-DODGE walker climbed (`routesearch climb`, evade.1 900, hold 4, r 1300) to a phase-1 win at about pass 20,800 at life 32. On the real
-door card the canteen heals (+48 at life 16), but the boss's 48-life hits (no damage cut on the earned loadout; the forged chain's cut 3
-made them 12) leave the best climb, at this commit, with the boss at 5,344 when the player falls.
+**Phase 1 (kind 19, life 10,240).** On a scratch search card (the forged ending's area-2 save with a transplanted loadout: life
+112 of 112, buster attack 3, but also the **Machine Buster selected (wsel 2) at special energy 128** and an empty canteen of max 4;
+`zenny_raw` 701) the DODGE walker climbed (`routesearch climb`, evade.1 900, hold 4, r 1300) to a phase-1 win at about pass 20,800 at
+life 32. On the real door card (the **Active Buster, wsel 8, special energy 31**, canteen max 3) the canteen heals (+48 at life 16),
+but the boss's 48-life hits (no damage cut on the earned loadout; the forged chain's cut 3 made them 12) leave the best climb
+(clr1 r5/P14182_v04: hold 4, r 900, evade.1 1600, heal.below 20) with the boss at 4,240 and the player alive at life 16 when the
+32,000-pass search cap ends the run (a cap, not a death).
 
-**Phase 2 (kind 22, life 16,384).** From the scratch card's phase-1 win (life 32), the hits are 96 to 192, so any hit kills. A sweep
-then a 10-round climb (hold 4, r 600, evade.6 1000, jy -700) brought the boss to 3,280 with the player alive at the 45,000 cap; the run
-falls at 45,670.
+**Phase 2 (kind 22, life 16,384).** Searched only from the scratch card's phase-1 win (life 32); the hits are 96 to 192, so any hit
+kills. A sweep then a 10-round climb (hold 4, r 600, evade.6 1000, jy -700) brought the boss to 3,280 at the 45,000 cap; a further
+climb to 62,000 (cl_p2b) won it: the boss at 0 at pass 51,902, life 24 (correction, m7-segroute98: this section first said 3,280).
+
+**The scratch wins are search evidence only, not a controlled comparison.** The scratch card differs from the earned door card in
+more than attack and life: weapon selection, special energy, canteen capacity, zenny and the rand all differ. In none of the three
+captures does the special energy change (128, 128 and 31 from start to end), so no run fired the special weapon. The weapon slot is
+therefore not shown to matter to the damage race, but neither is it shown not to: a claim about the earned fight must use the earned
+card's own runs.
 
 **The levers.** The fight is a damage race the earned loadout loses by a margin: the damage cut (0x53A, 9,500z) would quarter every hit
 and the Machine Buster's dodging already holds for thousands of passes. The Blaster Unit (0x505, 3,400z) gives attack 4 with 0x50D; the

@@ -2724,7 +2724,7 @@ engine0 line to pass 24800, then a one-press change at 24864 (L1+SQUARE in place
 that cost engine0 32 life at 24918 (life stays 36). The window walker then took the engine below 0 (destroyed: its record leaves the
 lists, about 26700-27000) and killed the last eight small records (four 0x37 at 552-632, four kind 3 at 8-328). **Flags 0x68 and
 0x618 are set at 28820, life 36**, 3,180z (318 raw: the small records drop 150z), buster (wsel 8, the Active Buster at 0). A
-message (msg 16) is open from about 28830 to the card. The Woods 0x604 forge is inherited through card-lake-earned-machine-buster;
+message (msg 16) is open from about 28830 to the card. In lane6's tree the Woods 0x604 forge was inherited through card-lake-earned-machine-buster (historical: since m7-segroute97 this tree's ancestry has no inherited forge);
 there is no new forge and no damage cut.
 
 *What was missing in pcplay62:* the engine at life 0 is not destroyed. It needs one more hit in the same window (0 -> -40, then its
@@ -2752,7 +2752,7 @@ walked by pcplay62's waypoint decider (`build/pc/p62/walk.py`, local) on decomp'
   (512, 0, 5648), CIRCLE: **stage 8 area 0** at (6784, 768) by 30500 (decomp's m7-segroute38 destination). Life 36, 3,180z, buster,
   special energy 0.
 
-No new forge (the Woods 0x604 forge is inherited, as the press files' `Inherited forges` headers say) and no damage cut.
+No new forge (in lane6's tree the Woods 0x604 forge was inherited, as its press files' `Inherited forges` headers said; since m7-segroute97, on decomp's re-root on `seg_forest_earned80_card`, there is no inherited forge and the headers say so) and no damage cut.
 
 *Next:* from stage 8 area 0 the walk to the Main Gate entry; life 36 of 96 with no pickup so far, so a heal (canteen or item) or the
 9,500z damage cut (3,180z now) is the lever before the next fight.
@@ -2786,7 +2786,7 @@ does not fit after the two.
 - Not part of the routes: decomp's presses past the entry (CD request 42 on) lose all 112 life in areas 9 to 7 on this chain (life 0
   by 16500). The canteen is not used on them.
 
-No new forge (the Woods 0x604 forge is inherited, as the press files' `Inherited forges` headers say), and no damage cut. The state
+No new forge (in lane6's tree the Woods 0x604 forge was inherited, as its press files' `Inherited forges` headers said; since m7-segroute97, on decomp's re-root on `seg_forest_earned80_card`, there is no inherited forge and the headers say so), and no damage cut. The state
 line now carries `canteen` / `canteen_max` (Game_work +0x7C/+0x7D), and the release check takes them as facts.
 
 **Redux** (`~/MML1/bin/pcsx-redux`, `jev_play.py replay --backend redux --compare`, the same card and the
@@ -2836,7 +2836,7 @@ with `tools/pc/livewalk.py` on its routes, searched with `tools/pc/routesearch.p
   and area-2 cards' Continues give 112 too) and puts the player at (477, -817), yaw 3012. `seg_lake_earned_mb_maingate_arena`
   replays that: turn, CIRCLE, the arena at 8250 with life 112.
 
-No new forge (the Woods 0x604 forge is inherited, as the press files' `Inherited forges` headers say), no damage cut, no override.
+No new forge (in lane6's tree the Woods 0x604 forge was inherited, as its press files' `Inherited forges` headers said; since m7-segroute97, on decomp's re-root on `seg_forest_earned80_card`, there is no inherited forge and the headers say so), no damage cut, no override.
 
 **Redux** (`~/MML1/bin/pcsx-redux`, `jev_play.py replay --backend redux --compare`, step 25, the same entry card and
 `card-lake-earned-mb-maingate-area1`'s presses to 7330): past the title and the card's Continue, `cross-check: SAME to pass 7330
