@@ -2071,6 +2071,13 @@ def test_pcplay58_life_gauge_uptown_win_and_subcity1_on_the_machine_buster_branc
     assert (win['stage'], win['area'], win['x'], win['z'], win['hp'], win['chapter']) == (25, 3, 0, 0, 96, 9)
     sub = by_id['card-lake-earned-mb-subcity1']['checks'][-1]['facts']
     assert (sub['stage'], sub['area'], sub['x'], sub['z'], sub['hp'], sub['chapter']) == (29, 0, 512, 8960, 96, 9)
+    # m7-uptown2fix (uptown2 review P2): the child's start is the 96/96 card (Continue +0) and it inherits no forge
+    ev = ' '.join(by_id['card-lake-earned-mb-subcity1']['evidence'].split())
+    assert 'saves at 96/96' in ev and 'the Continue adds 0' in ev and 'no forge inherited' in ev and 'inherited Woods' not in ev
+    head = [l for l in (rc.ROOT / 'config/pc_play_seg_lake_earned_mb_subcity1.press').read_text().splitlines() if l.startswith('#')]
+    prose = ' '.join(l.lstrip('# ') for l in head)
+    assert '96/96' in prose and 'the Continue adds 0' in prose and '48/96' not in prose
+    assert any(l.startswith('# No forge inherited') for l in head) and '# Inherited forges: none' in head
     # m7-pcplay59 (pcplay58 review): the purchase and every handoff after it assert max life 96 and the Life Gauge flag 0x523
     assert [(f['hp_max'], f['flag523']) for f in gauge] == [(80, 0), (80, 0), (80, 0), (96, 1), (96, 1), (96, 1)]
     for n in ('heal-terminal', 'uptown-win', 'subcity1'):

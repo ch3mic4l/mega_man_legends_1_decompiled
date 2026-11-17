@@ -12769,8 +12769,9 @@ milestones:
   start: card-lake-earned-mb-uptown-win
   cd_timing: cpu
   frames: 13040
-  evidence: 'docs/pc-playthrough.md (m7-pcplay58): segroute77''s sub-city-1 inputs (lane3 5c2409fe7) unchanged on the Machine Buster branch; inherited
-    Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay58): segroute77''s sub-city-1 inputs (lane3 5c2409fe7) unchanged on the Machine Buster branch; the parent
+    card saves at 96/96 since m7-uptown2, so the Continue adds 0; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster
+    is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_subcity1.press
   input_sha256: 7caff01349f48784ba8c8a7ed082ee0a0db92dcff60ec738638edacf078f8e78
   card:
