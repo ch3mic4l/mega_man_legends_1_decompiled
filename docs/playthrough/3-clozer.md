@@ -1440,6 +1440,8 @@ uptown-win, subcity1, street2, street3, maingate-entry and maingate-door.
 (68 cards: the forest card 37 → 36 and its 67 card descendants by the `start` links of `config/release_milestones.yaml`, each
 exactly -1 in release run `_820nl7g` against `zjedh2qs`, and no other card differs there; e.g. the boss 85 → 84,
 the console 87 → 86, machine-buster 56 → 55, the junk shop 127 → 126). Cards left as they are; whether it may differ is not decided.
+Those figures were measured on m7-pcplay69's own forest route (from `card-road-stage10`), which master's merge of lane6 at
+402f4e009 dropped for master's P-S75 route (from `card-earned-woods-license`); on master's route they are not re-measured.
 
 **The boss** (`card-lake-earned-mb-clozer-boss`, `config/pc_play_seg_lake_earned_mb_clozer_boss.press`). segroute73's fight
 took two hits (6771: a body's charge, 64; 6859: 16) and then lived at life 0; any change to its presses makes the bodies charge
@@ -1461,3 +1463,15 @@ presses then miss (the old path held the knockback), so a livewalk walk from 683
 by CIRCLE at (-4352, -320), yaw 2048; area 5 by its points (this path takes no hit), its door by CIRCLE at (779, -3791), yaw 0.
 Area 4 at 8358, life 80; card at 8360. The walker's overlapping presses (114 that never go down) are dropped, with the same state
 line on every pass.
+
+## P-70: Energy Charge before the takeoff talk (m7-pcplay70)
+
+`card-lake-earned-mb-takeoff` takes one hit in the Main Gate ruins (11290, life 48), then talks to Roll at the Uptown support car
+(SUPPORT at 36110) for the takeoff. m7-pcplay70 talks to Data first: at the "who to talk to" (cd:35+10) DOWN, Energy Charge,
+back, then CROSS for Roll at cd:35+669; the old cd:35 presses after +17 shifted +652 (+648 loses the takeoff; +650 to +660 keep
+it). The 2,204 samples after the menu match the old run, rand included; same end place (stage 27 area 6, (-64, 192), yaw 2048),
+life 80. The card differs only in life (48 → 80) and play time. The child `card-lake-earned-mb-clozer-area5` replays all 13,367
+state lines identically; its card differs only in play time.
+
+The same trick does not reach `card-lake-earned-takeoff-survey` (+32): its walk passes the car's spot in Uptown in chapter 4,
+but CIRCLE there at (-6420, 1963), yaw 120 opens nothing (the car is not parked in Uptown yet).

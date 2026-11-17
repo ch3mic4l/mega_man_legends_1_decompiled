@@ -33,3 +33,6 @@ Moved from `CLAUDE.md` (2026-10-10). These come from exploration. M1 scripts mus
   window records' 2-bit states `D_800BD3B8` (copy `D_800B6230`, restored by `func_8003B278`: `func_800176DC` count 0x70, units of 0x20
   bytes; read per record by `func_8003B360`). Not cosmetic: two Uptown fights that leave bytes +0x605..+0x610 of it in other
   states make the next leg's replay differ for a while (m7-uptown1).
+- Save image +0x180 (u32) = `Game_work` +0xC (`D_800C1B1C`), the play-time frame counter (`Save_image_build`, `SV(u32, 0x180) =
+  GW(u32, 0xC)`), which counts every frame up to 0xA4CB7F; with the title text (+0x2F..+0x37) and +0x104..+0x108 it is the play
+  time, so two saves of one route made at different passes differ there (m7-pcplay70).
