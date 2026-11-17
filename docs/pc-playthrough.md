@@ -1846,6 +1846,14 @@ from `card-lake-earned-life-ruins-survey` on. A read-only GDB probe of segroute7
   (draws the cells whose bit is clear). No overlay, enemy, pickup, door or event code reads it. Key2's words +0x16F8..+0x171B are
   block offsets 0x478..0x49B, inside the bitmap of stage 0x14 area 1 (Lake area 1, 32x19 cells, image +0x16D9..+0x1724). So they
   only change which Lake area 1 cells the map screen shades.
+- **m7-pcplay68merge: master's pcplay70 machine-buster card kept, key2 and key3 kept on it.** Master's m7-pcplay70 brings
+  `card-lake-earned-machine-buster` to 80 of 80 by Data's Energy Charge at the Uptown support car (card at 28346); pcplay68's
+  walk round the car hits (card at 24900, above) is dropped in the merge (press file and entry are master's). key2 and key3 were
+  replayed on master's chain (`release_check.run_one` from New Game to key1 on the merged manifest, then master's and this
+  branch's key2, key2-home, key3 and gate from that one key1 card; `build/pc/p68merge/`). Both of this branch's legs end at the
+  same place with life 80; against master's (life 32) the state line at the last pass (72 fields) differs only in `hp`, `pass`
+  (11789/11535, 11899/11963) and `rand_calls` (8828/8811, 7171/7170). The children key2-home and gate give byte-identical state
+  logs from master's and this branch's cards, so both cards are kept (state-identity ruling 2026-11-17).
 
 **For the release chain.** The card does not join lane3's chain by itself: segroute71's Junk Shop sells the part for 320z of its
 1,980z, so from this card its purchases are 220z short (Life Gauge 500z, Power Raiser 860z, Range Booster 520z against 1,660z);
