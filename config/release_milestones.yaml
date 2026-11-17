@@ -1251,7 +1251,6 @@ milestones:
       y: -769
       z: 1408
     evidence: 'm7-pcplay66 PC replay: the route end before the save at 53683 (stage 6 area 0, life 80 after the City Hall heal)'
-
 - id: card-road-stage10
   milestone: 36
   start: card-cityhall-unforged-heal
@@ -8945,13 +8944,15 @@ milestones:
 - id: card-earned-woods-license
   milestone: 36
   start: card-road-stage10
-  frames: 47518
+  frames: 55526
   cd_timing: cpu
-  evidence: docs/pc-playthrough-segroute75.md; Woods boss victory, license and Downtown by inputs; no forge.
+  evidence: 'docs/pc-playthrough-segroute75.md; Woods boss victory, license and Downtown by inputs; no forge. m7-pcplay70
+    (docs/playthrough/1-forest-cardon.md, P-70): Data''s heal at the support car before the save (Energy Charge, life 33 -> 80),
+    then the old presses shifted +8008 from the stage-5 door: same end place, life 80 of 80 (was 33).'
   press_file: config/pc_play_seg_woods_earned_license.press
   card:
     generate: true
-    at: 47516
+    at: 55524
     files: 1
     chain: copy
   checks:
@@ -8968,12 +8969,27 @@ milestones:
       chapter: 1
       pending_chapter: 1
     evidence: P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.
-  - pass: 47510
+  - pass: 52900
+    facts:
+      stage: 6
+      win: 25
+      area: 0
+      hp: 80
+      gmode: 3
+      msg: 0
+      x: 544
+      y: -769
+      z: 1408
+      yaw: 1024
+      chapter: 2
+      pending_chapter: 2
+    evidence: m7-pcplay70 replay from card-road-stage10; Data's Energy Charge done (life 80 at 47124), control back after Leave.
+  - pass: 55518
     facts:
       stage: 5
       win: 24
       area: 0
-      hp: 33
+      hp: 80
       msg: 0
       x: 6177
       y: -1
@@ -8981,8 +8997,8 @@ milestones:
       yaw: 2136
       chapter: 2
       pending_chapter: 2
-    evidence: P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.
-  input_sha256: 7781a78227dc8f27b917005d6f84b94383da171b193fa3d1e08d089cd3614abb
+    evidence: m7-pcplay70 replay from card-road-stage10 (the P-S75 end place, old pass 47510 + 8008); life 80 (was 33).
+  input_sha256: 95569f27e2015765ebe475c845b2a72e363980e31ae7cda852da1e2964b7e87a
 - id: card-earned-road-604-survey
   milestone: 36
   start: card-road-stage10
@@ -9391,13 +9407,31 @@ milestones:
   milestone: seg_lake_earned_machine_buster
   start: card-lake-earned-boat1-won-survey
   cd_timing: cpu
-  frames: 27700
+  frames: 28348
   evidence: docs/pc-playthrough.md (m7-pcplay56); Downtown chest 2's Blumebear Parts, Roll's Item Development and Change Weapon
-    by inputs from the earned boat1 card (pcplay54's recipe, chapter 5); ends at the Apple Market arrival; no forge
+    by inputs from the earned boat1 card (pcplay54's recipe, chapter 5); ends at the Apple Market arrival; no forge. m7-pcplay70
+    (docs/playthrough/2-lake.md, P-70) Data's Energy Charge at the same support-car visit before Leave, the rest shifted +648;
+    same end place, life 80 of 80 (was 56).
   press_file: config/pc_play_seg_lake_earned_machine_buster.press
-  input_sha256: 2513277ecf032163c273dfebd165a727a1aa23a88270c67dd65d2371e4fe7c41
+  input_sha256: 0f2cb542d9610baeaefb8bfabd080a2fac361a9c6e977524fdca8593e30b969b
   checks:
-  - pass: 27696
+  - pass: 26290
+    facts:
+      stage: 8
+      win: 27
+      area: 0
+      x: -6368
+      y: -1025
+      z: 2016
+      yaw: 2048
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 5
+      pending_chapter: 5
+      zenny_raw: 38
+    evidence: m7-pcplay70 replay from card-lake-earned-boat1-won-survey; Data's Energy Charge at the support car (life 80 at 25672), control back after Leave.
+  - pass: 28344
     facts:
       stage: 4
       area: 0
@@ -9406,7 +9440,7 @@ milestones:
       y: -1
       z: 3072
       yaw: 2048
-      hp: 56
+      hp: 80
       gmode: 3
       msg: 0
       chapter: 5
@@ -9426,7 +9460,7 @@ milestones:
       passes, shows 0x55B set by 17050 and clear by 21750, 0x4C2 set by 22850, wsel 11 -> 2 by 24300).
   card:
     generate: true
-    at: 27698
+    at: 28346
     files: 1
     chain: copy
 - id: card-lake-earned-pair-takeoff-survey
@@ -11296,14 +11330,15 @@ milestones:
   milestone: seg_lake_earned_mb_takeoff
   start: card-lake-earned-mb-boss-won
   cd_timing: cpu
-  frames: 40958
+  frames: 41610
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s takeoff with a jump at 10118 and a closed-loop walk through area 0
-    for max life 80; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    for max life 80; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge. m7-pcplay70 (docs/playthrough/3-clozer.md, P-70) Data''s Energy Charge at the Uptown support car before the Roll
+    talk, the rest shifted +652; same end place, life 80 of 80 (was 48)'
   press_file: config/pc_play_seg_lake_earned_mb_takeoff.press
-  input_sha256: efde55573c1e157891bab874992bcc0631a896ddd8bbeff02b0813fdf351b072
+  input_sha256: 6b89228fa2a4c78ca934e9d3e446f9bfd8fe2683a5e54a3042822c2cc1e9b6f3
   card:
     generate: true
-    at: 40956
+    at: 41608
     files: 1
     chain: copy
   checks:
@@ -11339,7 +11374,7 @@ milestones:
       part2: 0
       wsel: 11
     evidence: 'm7-pcplay57 PC replay: ruins area 0 crossed by the walk, life 48'
-  - pass: 40950
+  - pass: 41602
     facts:
       stage: 27
       win: 46
@@ -11348,7 +11383,7 @@ milestones:
       y: -1
       z: 192
       yaw: 2048
-      hp: 48
+      hp: 80
       gmode: 3
       msg: 0
       chapter: 7

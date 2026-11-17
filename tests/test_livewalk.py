@@ -416,3 +416,12 @@ def test_orbit_circles_pulls_in_turns_at_a_wall_and_ends_with_the_boss():
     w(dline(102, boss=(0, -1, 1200, 0)))                                             # did not move: once
     assert w(dline(104, boss=(0, -1, 1200, 0))).split()[1].split("+")[0] != first.split()[1]   # twice: the other way round
     assert w(dline(106, boss=None)) == "A - 4" and w.i == 1                          # the boss is gone: the leg ends
+
+
+def test_orbit_lock_makes_every_kth_step_an_r2_shot():
+    # m7-pcplay70: "lock": 3 stands and fires with R2 on every third step (the strafes keep the old facing); 0 or absent never does
+    w = lw.LiveWalker([{"act": "ORBIT", "boss": [19], "fire": "SQUARE", "lock": 3}])
+    got = [w(dline(100 + 2 * k, x=60 * k, boss=(0, -1, 1200, 0))) for k in range(6)]
+    assert [g for g in got if "R2" in g] == ["A R2+SQUARE 4", "A R2+SQUARE 4"] and "R2" not in got[0] + got[1] + got[3]
+    w0 = lw.LiveWalker([{"act": "ORBIT", "boss": [19], "fire": "SQUARE", "lock": 0}])
+    assert not any("R2" in w0(dline(100 + 2 * k, x=60 * k, boss=(0, -1, 1200, 0))) for k in range(6))

@@ -5,6 +5,9 @@
 # way: life 48), facing 48 at 12190, then L1 4 at 12196 and 12210 (yaw 4064, its 4056), then segroute71's presses from 12272 on, each
 # 42 passes earlier: north through the room to (268, -29711) at 13762 (its (278, -29710) at 13800), the takeoff and the flight to
 # Clozer as segroute71: stage 27 area 6 (-64, 192), life 48, at 40958.
+# m7-pcplay70: at the Uptown support car's "who to talk to" (cd:35+10) Talk to Data, Energy Charge (life 48 -> 80), back, then
+# Talk to Roll as before (cd:35+669); the old cd:35 presses after +17 shifted +652 (+648 lose the takeoff; +650 to +660 keep it).
+# Same end place (stage 27 area 6, (-64, 192), yaw 2048), life 80 of 80, so the Continue gives +0.
 # Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
@@ -570,32 +573,40 @@ cd:33+235 CIRCLE,4
 cd:34+2 CIRCLE,4
 cd:34+8 CIRCLE,4
 cd:35+5 CROSS,4
-cd:35+17 CROSS,4
-cd:35+23 L1,4
-cd:35+29 L1,4
-cd:35+35 L1,4
-cd:35+41 L1,4
-cd:35+53 CROSS,4
-cd:35+65 CROSS,4
-cd:35+77 CROSS,4
-cd:35+89 CROSS,4
-cd:35+101 CROSS,4
-cd:35+113 CROSS,4
-cd:35+125 CROSS,4
-cd:35+137 CROSS,4
-cd:35+149 CROSS,4
-cd:35+161 CROSS,4
-cd:35+173 CROSS,4
-cd:35+185 CROSS,4
-cd:35+197 CROSS,4
-cd:35+209 CROSS,4
-cd:35+221 CROSS,4
-cd:35+233 CROSS,4
-cd:35+245 CROSS,4
-cd:35+257 CROSS,4
-cd:35+269 CROSS,4
-cd:35+281 CROSS,4
-cd:35+293 CROSS,4
+cd:35+64 DOWN,6
+cd:35+90 CROSS,6
+cd:35+210 CROSS,6
+cd:35+510 CROSS,6
+cd:35+570 DOWN,6
+cd:35+590 DOWN,6
+cd:35+610 DOWN,6
+cd:35+630 CROSS,6
+cd:35+669 CROSS,4
+cd:35+675 L1,4
+cd:35+681 L1,4
+cd:35+687 L1,4
+cd:35+693 L1,4
+cd:35+705 CROSS,4
+cd:35+717 CROSS,4
+cd:35+729 CROSS,4
+cd:35+741 CROSS,4
+cd:35+753 CROSS,4
+cd:35+765 CROSS,4
+cd:35+777 CROSS,4
+cd:35+789 CROSS,4
+cd:35+801 CROSS,4
+cd:35+813 CROSS,4
+cd:35+825 CROSS,4
+cd:35+837 CROSS,4
+cd:35+849 CROSS,4
+cd:35+861 CROSS,4
+cd:35+873 CROSS,4
+cd:35+885 CROSS,4
+cd:35+897 CROSS,4
+cd:35+909 CROSS,4
+cd:35+921 CROSS,4
+cd:35+933 CROSS,4
+cd:35+945 CROSS,4
 cd:36+1 L1,4
 cd:36+7 L1,4
 cd:36+13 L1,4
