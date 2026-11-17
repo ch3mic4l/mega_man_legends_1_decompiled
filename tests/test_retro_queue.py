@@ -214,7 +214,7 @@ def test_missing_executable_is_exit_2_without_a_traceback(monkeypatch, capsys, t
 
 @pytest.mark.parametrize("args", [["--date", "2026-13-01"], ["--date", "17-11-2026"], ["--date", "2026-11-17x"], ["--window-hours", "0"],
                                   ["--window-hours", "-1"], ["--window-hours", "nan"], ["--window-hours", "inf"], ["--window-hours", "1e999"],
-                                  ["--now", "inf"], ["--now", "nan"], ["--now", "x"], ["--bogus"]])
+                                  ["--now", "inf"], ["--now", "nan"], ["--now", "1e300", "--date", "x"], ["--now", "x"], ["--bogus"]])
 def test_bad_arguments_are_exit_2_and_run_nothing(fake, args):
     f = fake()
     assert rq.main(args) == 2 and not f.calls
@@ -233,3 +233,122 @@ def test_every_placeholder_of_the_template_gets_a_value(fake):
     assert needed <= given, needed - given
     assert needed & {"date", "flow_report", "flow_json", "reviews", "report"} == {"date", "flow_report", "flow_json", "reviews", "report"}
     assert "{{prev_retro|none}}" in text
+
+
+# ---- a finite number that is not a date -------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("now", ["1e300", "-1e300", "1e18", "-1e18"])
+def test_huge_finite_now_is_exit_2_one_line_no_traceback(fake, capsys, now):
+    f = fake()
+    assert rq.main(["--now", now]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("retro_queue: error: --now") and "Traceback" not in err and err.count("\n") == 1
+    assert not f.of("add") and not f.of("flowreport")
+
+
+def test_huge_now_with_a_date_and_a_huge_window_are_no_crash(fake):
+    f = fake([rev("r", 1.0)])
+    assert rq.main(["--now", "1e300", "--date", "2026-11-17"]) == 0 and len(f.of("add")) == 1
+    f = fake()
+    assert rq.main(["--now", str(NOW), "--date", "2026-11-17", "--window-hours", "1e308"]) == 0 and len(f.of("add")) == 1
+
+
+def test_earliest_date_has_no_days_before_it_and_is_no_crash(fake):
+    f = fake()
+    assert rq.main(["--now", str(NOW), "--date", "0001-01-03"]) == 0
+    assert sets_of(f.of("add")[0])["classes_7d"].count("no retro") == 2
+
+
+# ---- the seven-day class table ----------------------------------------------------------------------------------------------------
+
+LINE = "CLASSES: docs={} lint={} rule={} code={} process={}"
+
+
+def retro_file(tmp_path, day, *lines):
+    (tmp_path / ".team").mkdir(exist_ok=True)
+    (tmp_path / ".team" / f"retro-{day}.md").write_text("\n".join(["## Bottleneck", "x", *lines, "STATUS: DONE"]) + "\n")
+
+
+def table(f):
+    """{day: row cells after the day} of the classes_7d value of the one task added."""
+    rows = {}
+    for ln in sets_of(f.of("add")[0])["classes_7d"].splitlines():
+        cells = [c.strip() for c in ln.strip().strip("|").split("|")]
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", cells[0]):
+            assert cells[0] not in rows  # a date is never twice in the table
+            rows[cells[0]] = cells[1:]
+    return rows
+
+
+def test_a_class_seen_once_on_each_of_three_days_reaches_three(fake, tmp_path):
+    f = fake()
+    for day in ("2026-11-16", "2026-11-13", "2026-11-11"):
+        retro_file(tmp_path, day, LINE.format(0, 0, 1, 0, 0))
+    assert go() == 0
+    t = table(f)
+    assert sorted(t) == ["2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15", "2026-11-16"]
+    assert sum(int(t[d][2]) for d in t if t[d][0].isdigit()) == 3  # the rule column, over three separate days
+    assert t["2026-11-16"][:5] == ["0", "0", "1", "0", "0"] and t["2026-11-16"][5] == f"`{tmp_path}/.team/retro-2026-11-16.md`"
+
+
+def test_a_missing_day_and_a_file_without_the_line(fake, tmp_path):
+    f = fake()
+    retro_file(tmp_path, "2026-11-16", LINE.format(1, 2, 3, 4, 5))
+    retro_file(tmp_path, "2026-11-15", "no tally here", "CLASSES:")
+    assert go() == 0
+    t = table(f)
+    assert t["2026-11-16"][:5] == ["1", "2", "3", "4", "5"]
+    assert t["2026-11-15"][0] == "no CLASSES line" and t["2026-11-15"][5].endswith("retro-2026-11-15.md`")
+    assert t["2026-11-14"][0] == "no retro" and t["2026-11-11"][0] == "no retro"
+
+
+@pytest.mark.parametrize("bad", ["CLASSES: docs=1 lint=0 rule=0 code=0", "CLASSES: docs=1 lint=0 rule=0 code=0 process=x",
+                                 "CLASSES: lint=0 docs=1 rule=0 code=0 process=0", "CLASSES: docs=-1 lint=0 rule=0 code=0 process=0",
+                                 "CLASSES: docs=1 lint=0 rule=0 code=0 process=0 extra=1", "classes: docs=1 lint=0 rule=0 code=0 process=0",
+                                 "CLASSES: docs=1 lint=0 rule=0 code=0 process=99999999", "CLASSES: docs=١ lint=0 rule=0 code=0 process=0"])
+def test_a_malformed_line_is_a_row_not_an_error(fake, tmp_path, bad):
+    f = fake()
+    retro_file(tmp_path, "2026-11-16", bad)
+    assert go() == 0
+    assert table(f)["2026-11-16"][0] == "no CLASSES line"
+
+
+def test_the_last_valid_line_counts_and_an_unreadable_file_is_a_row(fake, tmp_path):
+    f = fake()
+    retro_file(tmp_path, "2026-11-16", LINE.format(9, 9, 9, 9, 9), "CLASSES: broken", LINE.format(1, 0, 0, 0, 0))
+    (tmp_path / ".team" / "retro-2026-11-15.md").write_bytes(b"\xff\xfe CLASSES: docs=1\n" + LINE.format(0, 1, 0, 0, 0).encode() + b"\n")
+    (tmp_path / ".team" / "retro-2026-11-14.md").mkdir()  # not a file: no retro
+    assert go() == 0
+    t = table(f)
+    assert t["2026-11-16"][:5] == ["1", "0", "0", "0", "0"] and t["2026-11-15"][:5] == ["0", "1", "0", "0", "0"]
+    assert t["2026-11-14"][0] == "no retro"
+
+
+def test_the_date_itself_and_later_or_older_days_are_not_read(fake, tmp_path):
+    f = fake()
+    for day in ("2026-11-17", "2026-11-18", "2026-11-10"):  # today, tomorrow, seven days back
+        retro_file(tmp_path, day, LINE.format(7, 7, 7, 7, 7))
+    assert go() == 0
+    t = table(f)
+    assert "2026-11-17" not in t and "2026-11-18" not in t and "2026-11-10" not in t and len(t) == 6
+    assert all(v[0] == "no retro" for v in t.values())
+
+
+def test_the_same_date_is_never_counted_twice_across_months(fake, tmp_path):
+    f = fake()
+    retro_file(tmp_path, "2026-11-01", LINE.format(1, 0, 0, 0, 0))
+    retro_file(tmp_path, "2026-10-31", LINE.format(0, 1, 0, 0, 0))
+    retro_file(tmp_path, "2026-10-26", LINE.format(5, 5, 5, 5, 5))  # six days before 11-01 is 10-26: in; 10-25 is out
+    assert rq.main(["--now", str(NOW), "--date", "2026-11-02"]) == 0
+    t = table(f)
+    assert list(t) == ["2026-11-01", "2026-10-31", "2026-10-30", "2026-10-29", "2026-10-28", "2026-10-27"] and "2026-10-26" not in t
+    assert t["2026-11-01"][:5] == ["1", "0", "0", "0", "0"] and t["2026-10-31"][:5] == ["0", "1", "0", "0", "0"]
+
+
+def test_the_table_is_in_the_dry_run_command(fake, capsys, tmp_path):
+    f = fake()
+    retro_file(tmp_path, "2026-11-16", LINE.format(1, 0, 0, 0, 0))
+    assert go("--dry-run") == 0
+    out = capsys.readouterr().out
+    assert "classes_7d=" in out and "2026-11-16" in out
+    assert rq.CLASSES_RE.match(LINE.format(1, 2, 3, 4, 5)) and rq.CLASS_NAMES == ("docs", "lint", "rule", "code", "process")

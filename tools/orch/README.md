@@ -67,7 +67,7 @@ report path) with one `herdr agent prompt`; without it nothing is sent. `--now E
 
 `retro_queue.py` (task retro1, 2026-11-17) queues the daily retro: one Codex task `mml-retro-DATE` from `config/servbot-templates/retro.md`. It runs
 `tools/flowreport.py` first (fresh figures), then adds the task with the window's changes-requested review files, the flow report and its JSON, and the previous
-`.team/retro-*.md` (the newest dated before `--date`). `.venv/bin/python tools/orch/retro_queue.py --dry-run` prints the `servbot add` command and adds nothing.
+`.team/retro-*.md` (the newest dated before `--date`) and tabulates the `CLASSES:` line of each retro report of the six days before `--date` (`no retro` / `no CLASSES line` for a gap; a malformed line is not an error) for the seven-day recurrence rule. `.venv/bin/python tools/orch/retro_queue.py --dry-run` prints the `servbot add` command and adds nothing.
 It is idempotent: a task `mml-retro-DATE` in any state ends the run with exit 0 and no change. Exit 2 is an error (one line). The reader writes
 `.team/retro-DATE.md`: one bottleneck, at most three proposals, each Tier A (the orchestrator applies it and logs it in `.team/orch/retro-log.md`) or Tier B (the
 user decides, in one digest a day). Who may change what: `docs/team.md`, "Flow report, daily retro, and who may change what". Tests: `tests/test_retro_queue.py`.

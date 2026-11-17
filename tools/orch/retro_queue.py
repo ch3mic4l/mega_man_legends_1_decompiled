@@ -9,6 +9,7 @@ what `flowreport.py` writes. Idempotent: a task `QUEUE-retro-DATE` in any state 
 
 --dry-run runs the flow report with its own --dry-run (nothing written or sent), prints the `servbot add` command and adds nothing.
 --now EPOCH replaces the clock (the window's end), --repo / --notify-agent are as in flowreport.py.
+The six days before the date: the CLASSES line of each earlier retro report goes to the template as `classes_7d` (the seven-day recurrence rule).
 Exit 0 added, already there or dry run; 2 an error (one line on stderr). The flow report's exit 1 (new alert) is not an error.
 """
 import argparse
@@ -19,11 +20,14 @@ import shlex
 import subprocess
 import sys
 import time
-from datetime import date as _date
+from datetime import date as _date, timedelta
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parents[1]
 RETRO_RE = re.compile(r"^retro-(\d{4}-\d{2}-\d{2})\.md$")
+CLASS_NAMES = ("docs", "lint", "rule", "code", "process")
+# The one machine-readable line above `STATUS: DONE` of a retro report: `CLASSES: docs=N lint=N rule=N code=N process=N` (the five, in this order).
+CLASSES_RE = re.compile(r"^CLASSES: " + " ".join(rf"{c}=([0-9]{{1,6}})" for c in CLASS_NAMES) + r"\s*$")
 
 
 class RetroError(Exception):
@@ -108,6 +112,51 @@ def previous_retro(team_dir, date):
     return str(best[1]) if best else None
 
 
+def today_of(now):
+    """The local date (YYYY-MM-DD) of the epoch NOW. A finite epoch the platform cannot turn into a date (1e300) is a RetroError."""
+    try:
+        return time.strftime("%Y-%m-%d", time.localtime(now))
+    except (OverflowError, OSError, ValueError):
+        raise RetroError(f"--now {now!r} is not a time that has a local date")
+
+
+def read_classes(path):
+    """The five counts of the LAST valid `CLASSES:` line of the retro report PATH, a tuple, or None (no such line, an unreadable file)."""
+    try:
+        text = Path(path).read_text(errors="replace")
+    except OSError:
+        return None
+    found = None
+    for line in text.splitlines():
+        m = CLASSES_RE.match(line.strip())
+        if m:
+            found = tuple(int(x) for x in m.groups())
+    return found
+
+
+def classes_7d(team_dir, date):
+    """A markdown table, one row per day of the six days before DATE (newest first; DATE itself is never read): the date, the five
+    counts of the retro report's `CLASSES:` line and the file; `no retro` for a day without a file, `no CLASSES line` for a file
+    without a valid one. Each date appears once. A malformed line is never an error."""
+    rows = ["   | day | " + " | ".join(CLASS_NAMES) + " | file |", "   |---|" + "---|" * (len(CLASS_NAMES) + 1)]
+    d0 = _date.fromisoformat(date)
+    for back in range(1, 7):
+        try:
+            day = (d0 - timedelta(days=back)).isoformat()
+        except OverflowError:  # before year 1: there is no such day
+            break
+        path = Path(team_dir) / f"retro-{day}.md"
+        if not path.is_file():
+            rows.append(f"   | {day} | no retro |" + " |" * 5)
+            continue
+        counts = read_classes(path)
+        if counts is None:
+            rows.append(f"   | {day} | no CLASSES line |" + " |" * 4 + f" `{path}` |")
+        else:
+            rows.append(f"   | {day} | " + " | ".join(str(c) for c in counts) + f" | `{path}` |")
+    return "\n".join(rows)
+
+
 def run_flowreport(repo, queue, now_arg, window_hours, dry_run, notify):
     cmd = [sys.executable, str(TOOLS / "flowreport.py"), "--repo", repo, "--queue", queue, "--window-hours", f"{window_hours:g}"]
     if now_arg is not None:
@@ -121,9 +170,9 @@ def run_flowreport(repo, queue, now_arg, window_hours, dry_run, notify):
         raise RetroError(f"flowreport failed ({rc}): {' '.join(err.split())[:200]}")
 
 
-def build_command(queue, date, report, flow_md, flow_json, reviews, prev):
+def build_command(queue, date, report, flow_md, flow_json, reviews, prev, classes="   (no earlier retro report is known)"):
     lines = [f"   - `{r}` (review of {o})" for r, o in reviews] or ["   (none: no review asked for changes in the window)"]
-    sets = {"date": date, "flow_report": flow_md, "flow_json": flow_json, "reviews": "\n".join(lines)}
+    sets = {"date": date, "flow_report": flow_md, "flow_json": flow_json, "reviews": "\n".join(lines), "classes_7d": classes}
     if prev:
         sets["prev_retro"] = prev
     cmd = ["servbot", "add", "--queue", queue, "--model", "codex", "--role", "code", "--template", "retro"]
@@ -151,9 +200,9 @@ def main(argv=None):
     except SystemExit as e:
         return 2 if e.code else 0
     now = a.now if a.now is not None else time.time()
-    date = a.date or time.strftime("%Y-%m-%d", time.localtime(now))
-    tid = f"{a.queue}-retro-{date}"
     try:
+        date = a.date or today_of(now)
+        tid = f"{a.queue}-retro-{date}"
         repo = a.repo or main_checkout()
         tasks = servbot_json(a.queue, "ls", "--all")
         if any(t.get("id") == tid for t in tasks):
@@ -164,7 +213,7 @@ def main(argv=None):
         reviews = changes_reviews(tasks, now, a.window_hours)
         prev = previous_retro(team, date)
         cmd = build_command(a.queue, date, str(team / f"retro-{date}.md"), str(team / "orch" / "flow-report.md"),
-                            str(team / "orch" / "flow-report.json"), reviews, prev)
+                            str(team / "orch" / "flow-report.json"), reviews, prev, classes_7d(team, date))
         if a.dry_run:
             print(f"retro_queue: dry run; {len(reviews)} changes-requested review(s) in the window, previous retro: {prev or 'none'}")
             print(shlex.join(cmd))
