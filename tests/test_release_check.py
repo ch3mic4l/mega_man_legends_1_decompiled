@@ -2462,3 +2462,29 @@ def test_segroute102_machine_buster_won_at_attack_5():
             changed[key] += 1
             line = 'S pass=' + str(check['pass']) + ' ' + ' '.join(f'{k}={v}' for k, v in changed.items())
             assert key in rc.wrong_fact([check], line)
+
+
+def test_segroute109_release_chain_new_game_to_the_title_has_no_forge():
+    # m7-segroute109: the earned chain is the release chain. Walk `start` from decomp's ending leg back to New Game: no link forges
+    # (no card key release_check applies as a --save-* override or a story_card edit), the walk is a chain (no cycle) of 39
+    # entries, and the last leg ends at the title (stage 1, chapter 0, no card)
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    forge = {'set_flags', 'clear_flags', 'stage', 'entry', 'pos', 'car', 'chapter', 'equipment', 'player_bytes'}
+    chain, cur = [], 'seg_lake_earned_mb_maingate_ending'
+    while cur != 'new_game':
+        assert cur in by_id and cur not in chain
+        chain.append(cur)
+        cur = by_id[cur].get('start', 'new_game')
+    assert len(chain) == 39
+    assert chain[-1] == 'card-attack' and chain[1] == 'seg_lake_earned_mb_maingate_mb_won'
+    for eid in chain:
+        e = by_id[eid]
+        assert not forge & set(e.get('card') or {}), eid
+        assert not forge & set(e), eid
+    end = by_id[chain[0]]
+    assert 'card' not in end
+    last = end['checks'][-1]['facts']
+    assert (last['stage'], last['chapter']) == (1, 0)
+    ids = [m['id'] for m in doc['milestones']]
+    assert all(ids.index(by_id[eid]['start']) < ids.index(eid) for eid in chain if by_id[eid].get('start', 'new_game') != 'new_game')
