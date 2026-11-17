@@ -8,4 +8,4 @@ the coder's report `{{coder_report}}`{{task_note|}}. Review in **`{{tree}}`** (a
 {{focus|}}
 Run `make check`, `make pc-check`{{more_checks|}}, `tools/formlint.py --range {{base}} {{head}}` (after `make expected`), `tools/extentlint.py --range {{base}}
 {{head}}`, `tools/xdeclcheck.py --range {{base}} {{head}}`, `git diff --check {{base}} {{head}}`. `nice -n 19`, at most 4 jobs. No herdr. Only actionable
-findings, most severe first, each with `file:line`, the problem and a concrete fix. Your only write is the review file.
+findings, most severe first, each headed `N. **[P1..P3] class=WORD` (`docs`, `lint`, `rule`, `code` or `process`: Reviewer rules) with `file:line`, the problem and a concrete fix. Your only write is the review file.
