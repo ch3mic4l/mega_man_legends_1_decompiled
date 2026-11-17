@@ -1830,9 +1830,18 @@ from `card-lake-earned-life-ruins-survey` on. A read-only GDB probe of segroute7
   byte-identical state logs, `rand_calls` included. Save images, word by word outside the seal: play time (+0x30..+0x37 glyphs,
   +0x104, +0x108, +0x180) and life (+0x1CC) on all three; key2's card also differs in five words at +0x16F8..+0x171B of the
   0xA00-byte block `D_800BC9B8` saved at +0x1280 (one bit column set where BASE's walk cleared it, one bit cleared where BASE's was
-  set), carried unchanged into key2-home and key3. The leg clears bits of that block cell by cell as it walks Lake area 1, so it is
-  most likely the area map's visited cells (not confirmed); key2-home's state log is the same from either card. The rest of each
+  set), carried unchanged into key2-home and key3. Key2-home's state log is the same from either card. The rest of each
   128 KiB card is identical.
+- **m7-pcplay68fix2: the block is the map's visited-cell record, so the three cards are kept (user ruling 2026-11-17).** The ruling:
+  those words may differ from BASE's only if `D_800BC9B8` is the area map's visited-cell record; if it could change play, the cards
+  are restored. Lane6's m7-pcplay69fix (c1cc30957, `docs/key-facts.md` on its branch) identified the block from the code, and this
+  tree agrees: the only code that names it, or any address in 0x800BC9B8..0x800BD3B7, is `func_8005DBB4` (mode 0 fills it with -1, so
+  every cell starts unvisited; mode 1 copies the loaded image's +0x1280 in), `Save_image_build` (copies it out to +0x1280), and, through
+  the row pointer `D_8009882C` that `func_8005DC10` picks from the 12-byte stage/area table `D_8008D19C`, the per-frame writer
+  `Map_clear_near_bits` (`func_8005DCDC`, clears the bits of the 3x3 cells round the player) and the SELECT map screen `func_8005E144`
+  (draws the cells whose bit is clear). No overlay, enemy, pickup, door or event code reads it. Key2's words +0x16F8..+0x171B are
+  block offsets 0x478..0x49B, inside the bitmap of stage 0x14 area 1 (Lake area 1, 32x19 cells, image +0x16D9..+0x1724). So they
+  only change which Lake area 1 cells the map screen shades.
 
 **For the release chain.** The card does not join lane3's chain by itself: segroute71's Junk Shop sells the part for 320z of its
 1,980z, so from this card its purchases are 220z short (Life Gauge 500z, Power Raiser 860z, Range Booster 520z against 1,660z);
