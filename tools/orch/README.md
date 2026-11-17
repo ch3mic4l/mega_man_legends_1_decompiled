@@ -26,8 +26,8 @@ status (waiting, held, failed, ready) is read off its test job and its tasks' re
 `tools/flowreport.py` (tasks flowreport1 and flowdb1, 2026-11-17) measures how work flows through the team on a timer with no model: the figures the user
 once had to collect by hand from Servbot, git and these logs. It is read-only (no `git fetch`, no network) and writes two files here: `flow-report.md` (the report,
 about 70 lines; atomic; agents read it, it never needs the database) and **`flow.db`**, one SQLite database (`tools/flowstore.py`, the only code that touches
-`sqlite3`; no new dependency; mode 0600; default journal mode, so a reader needs no write access; busy timeout 30 s; `PRAGMA user_version` 1, a version this code
-does not know is exit 2 and the file is never rewritten). `flow.db` replaced `flow-report.json`, `flow-alerts.log` and `flow-state.json`.
+`sqlite3`; no new dependency; mode 0600; default journal mode, so a reader needs no write access; busy timeout 30 s; `PRAGMA user_version` 2 (task flowdb2), a version above 2 is exit 2
+and the file is never rewritten, a version 1 file is upgraded by the first writing run: see "Schema 2" below). `flow.db` replaced `flow-report.json`, `flow-alerts.log` and `flow-state.json`.
 
 | table | columns |
 |---|---|
@@ -35,7 +35,9 @@ does not know is exit 2 and the file is never rewritten). `flow.db` replaced `fl
 | `metrics` | `run_id`, `time`, `key`, `value`: every numeric value of the figures under a dotted key (`lanes.LANE.tip.unmerged`, `reviews.last10.rate`, `latency.median`, `push_gate.hours_since_push`, `summary.unmerged_total`, ...); a list of lanes or tips is keyed by the lane or tip name (`latency.tips.TIPID.seconds`), never by position (`reviews.days.N.*`, N = days back, is the one list without names); a `.` in a name becomes `_`. Indexed by `(key, time)` |
 | `alert_episodes` | `id`, `key`, `subject`, `text`, `first_seen`, `last_reported`, `cleared` (empty while it holds; one open episode per key and subject). What `flow-state.json` held |
 | `alert_events` | `id`, `time`, `key`, `subject`, `kind` (`new`, `repeat` when reported again after `realert_hours`, `cleared`), `text`. What `flow-alerts.log` held |
-| `meta` | `key`, `value`: the day the history was last thinned |
+| `meta` | `key`, `value`: the day the history was last thinned; `retro_log_imported` once `retro-log.md` was imported |
+| `retro_log` | (version 2) `id`, `time`, `retro_date` (the retro the row is about), `kind` (`applied`, `declined`, `reverted`, `alert`, `note`), `proposal` (a number; empty exactly for `alert` and `note`), `tier` (`A`, `B` or empty), `metric` (a key of `metrics`, or empty), `task` (an id, or empty), `text`. What `retro-log.md` held; written by `tools/orch/retro_log.py` |
+| `retro_classes` | (version 2) `day`, `docs`, `lint`, `rule`, `code`, `process`: the `CLASSES:` line of the retro report of that date; written by `retro_queue.py` (insert or replace by date) |
 
 One transaction per run: the figures are computed, the report is rendered, then the run, its metrics and the alert changes are staged, `flow-report.md` is written
 atomically, and the transaction commits; only then are the new alert lines printed and `--notify-agent` is called. A failure before the commit (the database, the report
@@ -47,6 +49,8 @@ last-reported times, so nothing is reported twice) and the log's lines as `new` 
 commit the three old files are renamed to `NAME.imported` (never deleted). A malformed old file never stops the run. **Odd characters in live input:** everything `collect()` returns is made storable once before the figures are computed (a lone surrogate becomes its backslash escape such as `\ud800`, a NUL becomes `\x00`, and every real backslash is doubled so that two different names can never give the same text: a backslash in a title or a name shows doubled in the report), so one odd lane name, task id or review line never stops a run; the report, the database, the printed lines and the notification carry the same escaped text. **History is thinned:** `history_full_days`
 (`config/flowreport.yaml`, default 30): runs older than that keep only the last run of each local day, with their metrics; at most once a day, inside the run's transaction;
 alert episodes and events are never thinned.
+**Schema 2** (task flowdb2): `retro_log` and `retro_classes` are new tables only. Every writer (`flowreport.py`, `retro_log.py add`, `retro_queue.py` without `--dry-run`) makes the schema current inside its own write transaction: it re-reads `user_version` under the lock, creates the two tables of a version 1 file and sets version 2 last, so a failed upgrade leaves version 1 as it was and no existing row changes. A reader
+of a version 1 file (`--history`, `--alerts`, `--json`, the dry run) works as before; `retro_log.py ls` on one is exit 2 with one line saying a writing run upgrades it. Version 2 code never downgrades. `retro_log.py` and `retro_queue.py` never create `flow.db` (the flow report does, with the import of the old files).
 **Reading it back** (read-only; exit 2 with one line when there is no database): `.venv/bin/python tools/flowreport.py --history KEY [--days N]` (`time value` lines,
 oldest first; an unknown key lists the nearest known keys), `--alerts [--days N]` (the events, in the old log's line form; `CLEARED` for a cleared alert), `--json` (the
 newest run's figures and the alerts in force; the old `--json PATH` option is gone). The report's section 7, Trend, shows six headline metrics at the end of each of
@@ -91,10 +95,17 @@ report path) with one `herdr agent prompt`; without it nothing is sent. `--now E
 
 `retro_queue.py` (task retro1, 2026-11-17) queues the daily retro: one Codex task `mml-retro-DATE` from `config/servbot-templates/retro.md`. It runs
 `tools/flowreport.py` first (fresh figures), then adds the task with the window's changes-requested review files, the flow report, and the previous
-`.team/retro-*.md` (the newest dated before `--date`) and tabulates the `CLASSES:` line of each retro report of the six days before `--date` (`no retro` / `no CLASSES line` for a gap; a malformed line is not an error) for the seven-day recurrence rule. `.venv/bin/python tools/orch/retro_queue.py --dry-run` prints the `servbot add` command and adds nothing.
+`.team/retro-*.md` (the newest dated before `--date`) and tabulates the `CLASSES:` line of each retro report of the six days before `--date` (`no retro` / `no CLASSES line` for a gap; a malformed line is not an error) for the seven-day recurrence rule: a real run first stores each valid line in the table `retro_classes` (insert or replace by date; a missing or malformed line stores nothing) and builds the table from the database; `--dry-run` stores nothing and reads the files. The task also gets `applied` (task flowdb2): one line for each `applied` row of the retro log whose retro date is one of the 14 days before `--date`: the date and proposal number, the text, the metric key, the metric's value in the last run before the row was written and in the newest run (`n/a`: that run has no such key or there is no such run), or `(nothing was applied in the last 14 days)`; the reader judges keep, revert or too early from these lines and the Trend section. `.venv/bin/python tools/orch/retro_queue.py --dry-run` prints the `servbot add` command and adds nothing.
 It is idempotent: a task `mml-retro-DATE` in any state ends the run with exit 0 and no change. Exit 2 is an error (one line), including an unexpected one, reported as `retro_queue: internal error: TYPE: message`; a crash is never exit 1. The reader writes
-`.team/retro-DATE.md`: one bottleneck, at most three proposals, each Tier A (the orchestrator applies it and logs it in `.team/orch/retro-log.md`) or Tier B (the
+`.team/retro-DATE.md`: one bottleneck, at most three proposals, each Tier A (the orchestrator applies it and logs it with `retro_log.py add`) or Tier B (the
 user decides, in one digest a day). Who may change what: `docs/team.md`, "Flow report, daily retro, and who may change what". Tests: `tests/test_retro_queue.py`.
+
+**The retro log.** `tools/orch/retro_log.py` is the orchestrator's one way to write it (it replaced hand edits of `.team/orch/retro-log.md`):
+`.venv/bin/python tools/orch/retro_log.py add --kind applied|declined|reverted|alert|note [--date YYYY-MM-DD] [--proposal N] [--tier A|B] [--metric KEY] [--task ID] --text TEXT`
+writes one row (`applied`, `declined`, `reverted` need `--date` and `--proposal`; `alert` and `note` take no `--proposal`; `--metric` must be a key the database has seen, else exit 2
+with the nearest keys; text and task id go through `flowstore.safe_text`), and `retro_log.py ls [--days N] [--kind KIND]` lists the rows oldest first, one line each (`TIME RETRO-DATE KIND #N|- TIER METRIC TASK: TEXT`; `-` for none; a newline in a text is shown as `\n`). Example:
+`retro_log.py add --kind applied --date 2026-11-16 --proposal 2 --tier A --metric reviews.last10.rate --task mml-x --text "review of lint findings before merge"`.
+The first writing run, when `ORCH/retro-log.md` exists, imports each non-empty line as a `note` row (stamped with the file's time; bytes that are not UTF-8 are replaced, a NUL is escaped) in the same transaction and renames it to `retro-log.md.imported` after the commit (`.imported.N` when that is taken; never a delete or overwrite; a directory in its place is left alone with one note). Exit 0, or 2 with one line (`retro_log: error: ...`, or `retro_log: internal error: ...`). Tests: `tests/test_retro_log.py`.
 
 ## Timers
 

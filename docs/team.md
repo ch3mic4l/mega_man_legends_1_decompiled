@@ -684,14 +684,16 @@ Two timers keep the improvement loop running by itself (user 2026-11-17: "so I d
   The seven-day count is today's tally plus the `CLASSES: docs=N lint=N rule=N code=N process=N` line (directly above `STATUS: DONE`) of each retro report of the six days before; `retro_queue.py` lists those lines in the task.
 
 **Tier A: the orchestrator applies it, then reports it.** A change inside the existing rules: dispatch order, a fix task first, a new or stricter lint,
-a service or script repair, a brief wording that restates an existing rule. It goes through the normal task and review. The orchestrator adds one line
-to `.team/orch/retro-log.md`: date, the proposal, the task id, the figure it should move.
+a service or script repair, a brief wording that restates an existing rule. It goes through the normal task and review. The orchestrator writes one row
+to the retro log (a table of `.team/orch/flow.db`) with `.venv/bin/python tools/orch/retro_log.py add --kind applied --date RETRO-DATE --proposal N --tier A
+--metric KEY --task TASK-ID --text "what was applied"` (`--metric` is the figure it should move, a key `flowreport.py --history` knows; `declined` and `reverted`
+take the same fields). The next retro task gets these rows as figures: the metric's value before the change and now.
 
 **Tier B: the user decides.** Anything that changes a review rule, a ruling of the user, the merge gate, the golden rules, model or usage settings, or
 what is pushed. The orchestrator sends the retro's `## For the user` section to the user as one digest a day and applies nothing from it until the user
 answers. A proposal with no tier, or one the orchestrator is unsure about, is Tier B.
 
-**The orchestrator's own part.** On a new flow alert: act on it, or say in `.team/orch/retro-log.md` why not. When the retro task finishes: read the
+**The orchestrator's own part.** On a new flow alert: act on it, or say why not with `.venv/bin/python tools/orch/retro_log.py add --kind alert --text "why not"` (`--task` names the task). When the retro task finishes: read the
 retro once, do its Tier A items, send the digest. It never edits the retro (the next retro reads the log to judge whether a figure moved).
 
 ## Reviewer brief
