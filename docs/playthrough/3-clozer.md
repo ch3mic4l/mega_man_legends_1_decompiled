@@ -1475,3 +1475,26 @@ state lines identically; its card differs only in play time.
 
 The same trick does not reach `card-lake-earned-takeoff-survey` (+32): its walk passes the car's spot in Uptown in chapter 4,
 but CIRCLE there at (-6420, 1963), yaw 120 opens nothing (the car is not parked in Uptown yet).
+
+## P-72: area 9 card at full life (m7-pcplay72)
+
+`card-lake-earned-mb-clozer-area9` saved at life 40 of 80 (one kind-9 shot at 7705), so its Continue gave +40. m7-pcplay72 gives
+the leg its own file, `config/pc_play_seg_lake_earned_mb_clozer_area9.press` (the shared
+`config/pc_play_seg_lake_earned_life_clozer_area9.press` stays as it was for `card-lake-earned-life-clozer-area9-survey`):
+- The old presses to 7634, then DOWN for 12 passes at 7635 (pcplay71's climb, `build/pc/p71/a9c1`): the shot misses. The old
+  R2+SQUARE presses kill the kind-67 foe at about 7855, at (-807, 1062).
+- The kill drops four zenny shards here, not three: 10, 25, 25 and 25 (a sweep around the kill point). The old card holds 103
+  (28 + 75), so the route picks up the three 25s only: a livewalk walk from 7861 by (-300, 1380) to the shards at about
+  (-864, 1260), (-1217, 1256) and (-1195, 908) (zenny 53, 78, 103 at 7905, 7917, 7935), back north of the 10-zenny shard (it lies
+  near (-665, 975)), then to the door spot (256, 832) and CIRCLE at yaw 0.
+- Area 9 at 8271 (old 8257); the door's own walk-in follows, 14 passes later than the old one: the end check moves 8276 → 8290 and
+  the save 8279 → 8293. Same end place (-4352, -1153, -672) at the check, yaw 0, zenny 103, life 80.
+- Evidence: build/pc/p72/ev/area9/probe.log passes 1-8294: hits=0 hp@8293=80 zenny_raw@8293=103 area@8293=9
+- The state line at the save against the old one (`build/pc/p71/a9-base/probe.log`, pass 8279, against 8293): only life
+  (40 → 80) and `rand_calls` (10050 → 9534) differ; `recs`, `shots`, place, flags and every other field match.
+- The card against the old one (release runs `1jkfqblf`, old, and `xk25822d`, new): life (+0x1CC), play time (+0x2F to +0x37,
+  +0x102 to +0x108, +0x180/+0x181), the seal and the unwritten gaps of the image (+0x170 to +0x17F, +0x1B0 to +0x1BF, +0x1F0 to
+  +0x1FF; the image is built in the CD sector ring, `Save_image_build`) and the Continue/load counter +0x1D2. That counter goes
+  +1 over the leg on both cards (area 5 0x4E → 0x4F old, 0x50 → 0x51 new): the two runs' area 5 cards already differ there by 2,
+  with no route change above it (the open question at P-70's end), so the leg itself adds nothing.
+- The child `card-lake-earned-mb-clozer-key535` replays all 3,937 state lines identically (rand too) from either card.
