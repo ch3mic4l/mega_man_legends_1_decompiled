@@ -3170,3 +3170,35 @@ before the new file's presses (from about 18,100), so the new file is not compar
 
 **Release check.** All entries PASS 343/343 on e917a626c (farm; `build/pc/release-check/farm-69dh3es8/results.json`, local
 `run-uk9bgx37/results.json`).
+
+## P-S97 — lane6's street-3 to Main Gate legs on the forge-free chain; the fight on lane6's earned door card, not won (m7-segroute97-r1)
+
+**Review P2 (segroute96 r2).** The live3b bullet above now gives per-attempt damage from the retained record-life transitions
+(1,480 / 400 / 256 / 616 / 1,448 / 400 / 760 / 1,016; six of eight hit the train or the second car), and the census sum (8,128).
+
+**Lane6's legs replayed on the forge-free chain.** A scratch configuration of my ancestry plus lane6's street-3, key-room-3 and
+Junk Shop legs (lane6 tip bc4803473) passed 42/42 before the merge: street 3 cleared (flags 0x68 and 0x618 at pass 28820, life 36,
+3,180z), key room 3 at (3615, -512) at 30140. Two merges of master brought lane6's pcplay61-65 legs in (bc4803473, then 302968408 with
+`card-lake-earned-mb-maingate-door` and `seg_lake_earned_mb_maingate_arena`). `routelint --entry ID --fix` wrote
+`# Inherited forges: none` on their 12 press files; their evidence names the old Woods 0x604 forge as historical. Before the second
+merge, the same scratch method generated the door card on this chain: PASS 40/40 (run-huceol59).
+
+**The loadout by inputs.** On the door card (life 112 of 112, canteen 3/3, 2,980z, buster attack 2 from 0x509 + 0x50A), the START menu
+re-equips the owned Power Raiser (0x50D) in place of the Sniper Unit: Buster Parts, Equip, the first slot, RIGHT, CROSS. The buster
+attack becomes 3 (parts bytes 14 and 11) at pass 5540; the menu is closed at 5640. Lane6's turn + CIRCLE presses, 540 passes later,
+enter the arena (area 15) at 8790; the boss wakes at 9664 at life 112.
+
+**Phase 1 (kind 19, life 10,240).** On a scratch search card (life 112, attack 3, no canteen, the forged ending's area-2 save) the
+DODGE walker climbed (`routesearch climb`, evade.1 900, hold 4, r 1300) to a phase-1 win at about pass 20,800 at life 32. On the real
+door card the canteen heals (+48 at life 16), but the boss's 48-life hits (no damage cut on the earned loadout; the forged chain's cut 3
+made them 12) leave the best climb, at this commit, with the boss at 5,344 when the player falls.
+
+**Phase 2 (kind 22, life 16,384).** From the scratch card's phase-1 win (life 32), the hits are 96 to 192, so any hit kills. A sweep
+then a 10-round climb (hold 4, r 600, evade.6 1000, jy -700) brought the boss to 3,280 with the player alive at the 45,000 cap; the run
+falls at 45,670.
+
+**The levers.** The fight is a damage race the earned loadout loses by a margin: the damage cut (0x53A, 9,500z) would quarter every hit
+and the Machine Buster's dodging already holds for thousands of passes. The Blaster Unit (0x505, 3,400z) gives attack 4 with 0x50D; the
+door card has 2,980z, so 420z more by inputs (refractor sales or enemy drops before the Main Gate) buys it. More life (a second Life
+Gauge) or a spare canteen widens each phase. The next approach: earn 420z on the way, buy 0x505, and climb both phases again from the
+door card.
