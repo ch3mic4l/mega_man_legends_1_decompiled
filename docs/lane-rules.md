@@ -103,6 +103,9 @@ sheet's longer "Before the report" list instead (it contains these four).
   big function refills any limit (mainbig2 stalled this way on 2026-10-29).
 - Read earlier reports only where your brief says, and only their summary and the part it names.
 - To wait on a long job, use `run_in_background` and let it wake you. Never `until ! pgrep -f NAME`, since it matches itself.
+- **Stop only your own processes** (2026-11-17: a lane's `pkill -f "[r]elease_check.py"` killed another lane's release check): kill by a
+  pid you recorded when you started the run, or by a pattern that includes your own worktree path; run `pgrep -af PATTERN` first and
+  check each pid's cwd (`readlink /proc/PID/cwd`). Never `pkill`/`killall` a bare tool name.
 - **Farm first** (user 2026-11-01: local function-test suites slow the host). Never run `make pc-test-quick`, a full `make pc-test`,
   `make pc-san-test` or `tools/pc/functest_par.py` in the pane, nor `tools/ci_remote.sh`. Iterate with `build/pc/pc_functest --only NAME`,
   one function at a time, only your range's functions. A wider check mid-task is `make pc-test-farm 2>&1 | tail -n 3` with

@@ -1251,7 +1251,6 @@ milestones:
       y: -769
       z: 1408
     evidence: 'm7-pcplay66 PC replay: the route end before the save at 53683 (stage 6 area 0, life 80 after the City Hall heal)'
-
 - id: card-road-stage10
   milestone: 36
   start: card-cityhall-unforged-heal
@@ -8104,7 +8103,7 @@ milestones:
   evidence: docs/playthrough/4-maingate-ending.md P-S78 (m7-segroute78-r1), stage 8 to the Main Gate's arena by inputs on lane3's
     chain with the sale loadout (segroute76's shop, the Omni-Unit sold, life max 160, the canteen with the Extra Pack, 9,150
     zenny left), Main Gate areas 9 to 3, area 1's hunt and area 2 walked again live, to the start of phase 1
-    (m7-segroute88-r1 re-recorded it on the re-rooted chain, the three walks searched again; life 112 at phase 1's start, was 130);
+    (m7-segroute88-r1 re-recorded it on the re-rooted chain, the three walks searched again; life 112 at the start of phase 1, was 130);
     beside seg_ch9_chained_maingate (kept); no card, no override, no forge of its own. Its phase-1 legs (seg_ch9_chained_sale_phase1,
     _phase1b) are retired (m7-segroute90-r1), as they lost from life 112, and seg_ch9_chained_mb_ending reaches the title instead
   press_file: config/pc_play_seg_ch9_chained_sale_maingate.press
@@ -8945,13 +8944,15 @@ milestones:
 - id: card-earned-woods-license
   milestone: 36
   start: card-road-stage10
-  frames: 47518
+  frames: 55526
   cd_timing: cpu
-  evidence: docs/pc-playthrough-segroute75.md; Woods boss victory, license and Downtown by inputs; no forge.
+  evidence: 'docs/pc-playthrough-segroute75.md; Woods boss victory, license and Downtown by inputs; no forge. m7-pcplay70
+    (docs/playthrough/1-forest-cardon.md, P-70): Data''s heal at the support car before the save (Energy Charge, life 33 -> 80),
+    then the old presses shifted +8008 from the stage-5 door: same end place, life 80 of 80 (was 33).'
   press_file: config/pc_play_seg_woods_earned_license.press
   card:
     generate: true
-    at: 47516
+    at: 55524
     files: 1
     chain: copy
   checks:
@@ -8968,12 +8969,27 @@ milestones:
       chapter: 1
       pending_chapter: 1
     evidence: P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.
-  - pass: 47510
+  - pass: 52900
+    facts:
+      stage: 6
+      win: 25
+      area: 0
+      hp: 80
+      gmode: 3
+      msg: 0
+      x: 544
+      y: -769
+      z: 1408
+      yaw: 1024
+      chapter: 2
+      pending_chapter: 2
+    evidence: m7-pcplay70 replay from card-road-stage10; Data's Energy Charge done (life 80 at 47124), control back after Leave.
+  - pass: 55518
     facts:
       stage: 5
       win: 24
       area: 0
-      hp: 33
+      hp: 80
       msg: 0
       x: 6177
       y: -1
@@ -8981,8 +8997,8 @@ milestones:
       yaw: 2136
       chapter: 2
       pending_chapter: 2
-    evidence: P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.
-  input_sha256: 7781a78227dc8f27b917005d6f84b94383da171b193fa3d1e08d089cd3614abb
+    evidence: m7-pcplay70 replay from card-road-stage10 (the P-S75 end place, old pass 47510 + 8008); life 80 (was 33).
+  input_sha256: 95569f27e2015765ebe475c845b2a72e363980e31ae7cda852da1e2964b7e87a
 - id: card-earned-road-604-survey
   milestone: 36
   start: card-road-stage10
@@ -9391,13 +9407,31 @@ milestones:
   milestone: seg_lake_earned_machine_buster
   start: card-lake-earned-boat1-won-survey
   cd_timing: cpu
-  frames: 27700
+  frames: 28348
   evidence: docs/pc-playthrough.md (m7-pcplay56); Downtown chest 2's Blumebear Parts, Roll's Item Development and Change Weapon
-    by inputs from the earned boat1 card (pcplay54's recipe, chapter 5); ends at the Apple Market arrival; no forge
+    by inputs from the earned boat1 card (pcplay54's recipe, chapter 5); ends at the Apple Market arrival; no forge. m7-pcplay70
+    (docs/playthrough/2-lake.md, P-70) Data's Energy Charge at the same support-car visit before Leave, the rest shifted +648;
+    same end place, life 80 of 80 (was 56).
   press_file: config/pc_play_seg_lake_earned_machine_buster.press
-  input_sha256: 2513277ecf032163c273dfebd165a727a1aa23a88270c67dd65d2371e4fe7c41
+  input_sha256: 0f2cb542d9610baeaefb8bfabd080a2fac361a9c6e977524fdca8593e30b969b
   checks:
-  - pass: 27696
+  - pass: 26290
+    facts:
+      stage: 8
+      win: 27
+      area: 0
+      x: -6368
+      y: -1025
+      z: 2016
+      yaw: 2048
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 5
+      pending_chapter: 5
+      zenny_raw: 38
+    evidence: m7-pcplay70 replay from card-lake-earned-boat1-won-survey; Data's Energy Charge at the support car (life 80 at 25672), control back after Leave.
+  - pass: 28344
     facts:
       stage: 4
       area: 0
@@ -9406,7 +9440,7 @@ milestones:
       y: -1
       z: 3072
       yaw: 2048
-      hp: 56
+      hp: 80
       gmode: 3
       msg: 0
       chapter: 5
@@ -9426,7 +9460,7 @@ milestones:
       passes, shows 0x55B set by 17050 and clear by 21750, 0x4C2 set by 22850, wsel 11 -> 2 by 24300).
   card:
     generate: true
-    at: 27698
+    at: 28346
     files: 1
     chain: copy
 - id: card-lake-earned-pair-takeoff-survey
@@ -11296,14 +11330,15 @@ milestones:
   milestone: seg_lake_earned_mb_takeoff
   start: card-lake-earned-mb-boss-won
   cd_timing: cpu
-  frames: 40958
+  frames: 41610
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s takeoff with a jump at 10118 and a closed-loop walk through area 0
-    for max life 80; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    for max life 80; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge. m7-pcplay70 (docs/playthrough/3-clozer.md, P-70) Data''s Energy Charge at the Uptown support car before the Roll
+    talk, the rest shifted +652; same end place, life 80 of 80 (was 48)'
   press_file: config/pc_play_seg_lake_earned_mb_takeoff.press
-  input_sha256: efde55573c1e157891bab874992bcc0631a896ddd8bbeff02b0813fdf351b072
+  input_sha256: 6b89228fa2a4c78ca934e9d3e446f9bfd8fe2683a5e54a3042822c2cc1e9b6f3
   card:
     generate: true
-    at: 40956
+    at: 41608
     files: 1
     chain: copy
   checks:
@@ -11339,7 +11374,7 @@ milestones:
       part2: 0
       wsel: 11
     evidence: 'm7-pcplay57 PC replay: ruins area 0 crossed by the walk, life 48'
-  - pass: 40950
+  - pass: 41602
     facts:
       stage: 27
       win: 46
@@ -11348,7 +11383,7 @@ milestones:
       y: -1
       z: 192
       yaw: 2048
-      hp: 48
+      hp: 80
       gmode: 3
       msg: 0
       chapter: 7
@@ -16195,6 +16230,403 @@ milestones:
       canteen: 0
       canteen_max: 0
     evidence: 'm7-segroute99 PC replay: the Machine Buster door intro object, life 96 of 96, 320z, attack 5'
+- id: card-lake-earned-mb-maingate-omega-gauge
+  milestone: seg_lake_earned_mb_maingate_omega_gauge
+  start: card-lake-earned-mb-maingate-entry-blaster
+  cd_timing: cpu
+  frames: 18980
+  evidence: 'docs/pc-playthrough-segroute100.md (m7-segroute100): the Main Gate area-9 and area-8 foes HUNTed live for their Zenny (2,270z), back to the Junk Shop for the Life Gauge (1,000z) and an Energy Canteen (650z), and back to the Main Gate entry: life 112 of 112, canteen 3 of 3, 620z, attack 5'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_omega_gauge.press
+  input_sha256: 0787680d1e58c4152acefb7904216d7ea6420a7596018634374950bf4a5302f3
+  card:
+    generate: true
+    at: 18950
+    files: 1
+    chain: copy
+  checks:
+  - pass: 7900
+    facts:
+      stage: 26
+      win: 45
+      area: 8
+      x: 244
+      y: -1253
+      z: 12321
+      yaw: 1461
+      hp: 56
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 227
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 0
+      canteen_max: 0
+    evidence: 'm7-segroute100 PC replay: area 8 after its foe, 2,270z, life 56 of 96'
+  - pass: 15900
+    facts:
+      stage: 4
+      win: 23
+      area: 1
+      x: -64
+      y: -1
+      z: 416
+      yaw: 0
+      hp: 56
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 227
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 0
+    evidence: 'm7-segroute100 PC replay: the Junk Shop, 2,270z, no canteen'
+  - pass: 16740
+    facts:
+      stage: 4
+      win: 23
+      area: 0
+      x: -3657
+      y: -1
+      z: 4044
+      yaw: 3072
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 62
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-segroute100 PC replay: out of the Junk Shop to the Market after the Life Gauge and the Energy Canteen: life 112 of 112, canteen 3 of 3, 620z'
+  - pass: 18940
+    facts:
+      stage: 26
+      win: 45
+      area: 9
+      x: -768
+      y: -1345
+      z: 20992
+      yaw: 0
+      hp: 112
+      gmode: 1
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 62
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-segroute100 PC replay: the Main Gate entry (area 9), life 112 of 112, canteen 3 of 3'
+- id: card-lake-earned-mb-maingate-door-omega
+  milestone: seg_lake_earned_mb_maingate_door_omega
+  start: card-lake-earned-mb-maingate-omega-gauge
+  cd_timing: cpu
+  frames: 29896
+  evidence: 'docs/pc-playthrough-segroute100.md (m7-segroute100): segroute99s door presses unchanged from the omega-gauge card (its Continue loads the same entry): the Machine Buster door with life 112 of 112, canteen 3 of 3, 920z, attack 5'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_door_omega.press
+  input_sha256: 5d1267b2e04e5b875eb071849ab0e2084a17ab0337100708e1a1f3880ba046c7
+  card:
+    generate: true
+    at: 29866
+    files: 1
+    chain: copy
+  checks:
+  - pass: 19300
+    facts:
+      stage: 26
+      win: 45
+      area: 1
+      x: 0
+      y: -1
+      z: 2048
+      yaw: 2048
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 62
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-segroute100 PC replay: area 1 after the key shutters, life 112 of 112'
+  - pass: 23110
+    facts:
+      stage: 26
+      win: 45
+      area: 2
+      x: 5888
+      y: -1
+      z: -4480
+      yaw: 2048
+      hp: 88
+      gmode: 2
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 87
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-segroute100 PC replay: area 2 after the guard, life 88, 870z'
+  - pass: 29864
+    facts:
+      stage: 26
+      win: 45
+      area: 2
+      x: 477
+      y: -193
+      z: -817
+      yaw: 3052
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 92
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-segroute100 PC replay: the Machine Buster door intro object, life 112 of 112, canteen 3 of 3, 920z, attack 5'
+- id: seg_lake_earned_mb_maingate_omega_mb_won
+  milestone: seg_lake_earned_mb_maingate_omega_mb_won
+  start: card-lake-earned-mb-maingate-door-omega
+  cd_timing: cpu
+  frames: 49400
+  evidence: 'docs/pc-playthrough-segroute102.md (m7-segroute102): the Machine Buster won at attack 5 from the door-omega card by inputs: the door card''s Continue and decomp''s m7-segroute97 walk into the arena without its Buster Parts menu presses (Omega kept), phase 1 won at life 64 (two hits, 112 -> 64 at 9772 and 64 -> 16 at 19336, then the canteen 16 -> 64 at 19486), phase 2 won at life 56 (the record at 0 hit again until it leaves), the scenes to stage 27 area 1 and chapter 11; no card, no override, no forge of its own'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_omega_mb_won.press
+  input_sha256: 330e44d166bb227e27bfdd94d4466b17346b024aa71522264b4349aac7b63556
+  checks:
+  - pass: 9666
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: 0
+      y: -1
+      z: 0
+      yaw: 2048
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 92
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-segroute102 PC replay: the arena (area 15) at the start of phase 1: Power Raiser Omega kept (attack 5, part0 6), life 112 of 112, canteen 3 of 3'
+  - pass: 20192
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: 950
+      y: -1
+      z: -328
+      yaw: 1649
+      hp: 64
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 92
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute102 PC replay: phase 1 won (the kind-19 boss at 0 at 20190): life 64, the canteen used (19486)'
+  - pass: 22360
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: 0
+      y: -1
+      z: 0
+      yaw: 2048
+      hp: 64
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 92
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute102 PC replay: phase 2 under way (the kind-22 record at 16384 from 22354): life 64'
+  - pass: 40440
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: -687
+      y: -1
+      z: 212
+      yaw: 3095
+      hp: 56
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 92
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute102 PC replay: phase 2 won: the kind-22 record at 0 at 40300 and gone at 40436 after R2+SQUARE; life 56'
+  - pass: 49200
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -3648
+      y: -1
+      z: -135
+      yaw: 2048
+      hp: 56
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 92
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute102 PC replay: stage 27 area 1, chapter 11, life 56 (from 49012)'
 - id: seg_lake_earned_mb_maingate_arena
   milestone: seg_lake_earned_mb_maingate_arena
   start: card-lake-earned-mb-maingate-door
