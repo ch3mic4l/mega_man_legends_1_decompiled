@@ -474,7 +474,7 @@ def stored(tmp_path):
         con.close()
 
 
-def test_the_run_stores_each_valid_line_and_the_table_comes_from_the_database(fake, tmp_path):
+def test_the_run_stores_each_valid_line_and_the_table_comes_from_the_files(fake, tmp_path):
     f = fake()
     retro_file(tmp_path, "2026-11-16", LINE.format(1, 0, 0, 0, 2))
     retro_file(tmp_path, "2026-11-15", "CLASSES: docs=1")  # malformed: stores nothing
@@ -510,14 +510,45 @@ def test_a_second_run_replaces_the_day_and_a_bad_rewrite_keeps_the_stored_row(fa
     assert stored(tmp_path) == [("2026-11-16", 0, 5, 0, 0, 0)]  # "a report whose line is malformed stores nothing"
 
 
-def test_a_stored_day_whose_file_is_gone_still_shows_its_counts(fake, tmp_path):
+def _real_and_dry_tables(fake, tmp_path, capsys):
+    """(the real run's classes_7d value, the dry run's) for the files as they are now; the real run is the one that adds a task."""
+    import shlex
     f = fake()
+    assert go() == 0
+    real = sets_of(f.of("add")[0])["classes_7d"]
+    capsys.readouterr()
+    assert go("--dry-run") == 0
+    return real, sets_of(shlex.split(capsys.readouterr().out.split("\n", 1)[1]))["classes_7d"]
+
+
+def test_a_stored_day_whose_file_is_gone_is_no_retro_and_its_row_stays(fake, tmp_path, capsys):
+    fake()
     retro_file(tmp_path, "2026-11-16", LINE.format(1, 0, 0, 0, 0))
     go()
     (tmp_path / ".team" / "retro-2026-11-16.md").unlink()
-    f2 = fake()
+    real, dry = _real_and_dry_tables(fake, tmp_path, capsys)
+    assert real == dry and "| 2026-11-16 | no retro |" in real
+    assert stored(tmp_path) == [("2026-11-16", 1, 0, 0, 0, 0)]
+
+
+def test_a_stored_day_rewritten_malformed_is_no_classes_line_and_its_row_stays(fake, tmp_path, capsys):
+    fake()
+    retro_file(tmp_path, "2026-11-16", LINE.format(1, 0, 0, 0, 0))
     go()
-    assert table(f2)["2026-11-16"][:5] == ["1", "0", "0", "0", "0"]
+    retro_file(tmp_path, "2026-11-16", "CLASSES: docs=x")
+    real, dry = _real_and_dry_tables(fake, tmp_path, capsys)
+    assert real == dry and "| 2026-11-16 | no CLASSES line |" in real
+    assert stored(tmp_path) == [("2026-11-16", 1, 0, 0, 0, 0)]
+
+
+def test_a_stored_day_whose_line_was_removed_is_no_classes_line_and_its_row_stays(fake, tmp_path, capsys):
+    fake()
+    retro_file(tmp_path, "2026-11-16", LINE.format(1, 0, 0, 0, 0))
+    go()
+    retro_file(tmp_path, "2026-11-16", "the line is gone")
+    real, dry = _real_and_dry_tables(fake, tmp_path, capsys)
+    assert real == dry and "| 2026-11-16 | no CLASSES line |" in real
+    assert stored(tmp_path) == [("2026-11-16", 1, 0, 0, 0, 0)]
 
 
 def test_a_dry_run_stores_nothing_and_creates_no_database(fake, tmp_path):

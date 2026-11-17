@@ -9,10 +9,11 @@ what `flowreport.py` writes. Idempotent: a task `QUEUE-retro-DATE` in any state 
 
 --dry-run runs the flow report with its own --dry-run (nothing written or sent), prints the `servbot add` command and adds nothing.
 --now EPOCH replaces the clock (the window's end), --repo / --notify-agent are as in flowreport.py.
-The six days before the date: the CLASSES line of each earlier retro report is stored in ORCH/flow.db (insert or replace by date; a missing or
-malformed line stores nothing) and the table's rows go to the template as `classes_7d` (the seven-day recurrence rule). The `applied` rows of
+The six days before the date: the table `classes_7d` (the seven-day recurrence rule) is built from the retro report FILES of those days, in a real
+run and in a dry run alike; a real run also stores each valid CLASSES line in ORCH/flow.db (insert or replace by date; a missing or malformed
+line stores nothing, and a row stored earlier for a file that is gone or malformed now stays, unrendered, as history). The `applied` rows of
 the retro log (tools/orch/retro_log.py) of the 14 days before the date go to the template as `applied`, each with its metric's value before it
-was applied and now. --dry-run stores nothing and reads the report files for the table.
+was applied and now. --dry-run stores nothing.
 Exit 0 added, already there or dry run; 2 an error (one line on stderr). The flow report's exit 1 (new alert) is not an error.
 """
 import argparse
@@ -154,7 +155,7 @@ def six_days(d0):
     return [(d0 - timedelta(days=back)).isoformat() for back in range(1, 7)]
 
 
-def classes_7d(team_dir, d0, stored=None):
+def classes_7d(team_dir, d0):
     """A markdown table, one row per day of the six days before the date object D0 (newest first; D0 itself is never read): the date, the five
     counts of that day's `CLASSES:` line and the file; `no retro` for a day without a file, `no CLASSES line` for a file without a valid
     one. STORED is the database's {day: counts} (a day it holds shows its counts); None reads the report files instead (a dry run).
@@ -162,7 +163,7 @@ def classes_7d(team_dir, d0, stored=None):
     rows = ["   | day | " + " | ".join(CLASS_NAMES) + " | file |", "   |---|" + "---|" * (len(CLASS_NAMES) + 1)]
     for day in six_days(d0):
         path = Path(team_dir) / f"retro-{day}.md"
-        counts = stored.get(day) if stored is not None else (read_classes(path) if path.is_file() else None)
+        counts = read_classes(path) if path.is_file() else None
         if counts is not None:
             rows.append(f"   | {day} | " + " | ".join(str(c) for c in counts) + f" | `{path}` |")
         elif path.is_file():
@@ -221,9 +222,10 @@ def build_command(queue, date, report, flow_md, reviews, prev, classes="   (no e
 
 
 def classes_and_applied(team, day, dry_run):
-    """(the `classes_7d` value, the `applied` value). A dry run reads the retro reports and the database read-only and stores nothing. A real
-    run stores the CLASSES line of each of the six reports that has a valid one (insert or replace by date, one transaction, with the schema
-    upgrade a version-1 file needs) and builds the table from the database."""
+    """(the `classes_7d` value, the `applied` value). Both modes build the table from the retro report files, so they render the same text
+    for the same files. A dry run reads the database read-only and stores nothing. A real run also stores the CLASSES line of each of the six
+    reports that has a valid one (insert or replace by date, one transaction, with the schema upgrade a version-1 file needs); a row stored
+    for a day whose file is now missing or malformed stays in the table and is not rendered."""
     db = Path(team) / "orch" / flowstore.DB_NAME
     if dry_run:
         store = flowstore.FlowStore.open_ro(db)
@@ -241,8 +243,7 @@ def classes_and_applied(team, day, dry_run):
                 counts = read_classes(path) if path.is_file() else None
                 if counts is not None:
                     store.store_classes(d, counts)
-            stored = store.classes_rows(six_days(day))
-        return classes_7d(team, day, stored), applied_block(store, day)
+        return classes_7d(team, day), applied_block(store, day)
     finally:
         store.close()
 
