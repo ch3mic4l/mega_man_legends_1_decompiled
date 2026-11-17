@@ -4,7 +4,7 @@ The release chain from New Game to the title through lane3's Power Raiser Omega 
 every link of `config/release_milestones.yaml` from `new_game` to the title, in order, with what it leans on. Built 2026-11-17 by
 walking each entry's `start` back from the last leg, and by reading life and life_max (Player_work +0x6E / +0xB0, card image
 +0x1CC / +0x1CE, `tools/pc/story_card.py` `LIFE`, `LIFE_MAX`) out of each generated card of the release check's local run
-`run-qwmxm0q5` (m7-segroute105; m7-segroute106 reads the manifest checks instead, see "The links") (2026-11-17 02:25-02:57, `build/pc/cards/release-run-qwmxm0q5-*.mcd`) and, for the Machine Buster win's card, of
+`run-qwmxm0q5` (m7-segroute105; m7-segroute106fix reads the cards of the merged chain's run `run-1uzoqcxp` instead, see "The links") (2026-11-17 02:25-02:57, `build/pc/cards/release-run-qwmxm0q5-*.mcd`) and, for the Machine Buster win's card, of
 m7-segroute104's `build/pc/segroute104/mbwon.mcd`. Each card's life agrees with the entry's last `hp` check before its save, where it has one (`card-cityhall-unforged-heal` has none).
 
 How to read it:
@@ -19,12 +19,14 @@ How to read it:
 
 ## The links
 
-The chain on master as of m7-segroute106 (master merged into lane3 at `c7e82888a`, 2026-11-17 11:07). Life figures: each leg's
-last `hp` check at or before its card's save pass (the pass is in the column), which the release check asserts on every run; the
-release check of this task's final tip (results.json in its report) passes them all. life_max: 80 up to the Clozer air fights,
-96 from the city gauge on, 112 from the Omega gauge on (`hp_max` checks of those legs; the earlier ones read from card images in
-m7-segroute105). Most checks are 2 to 20 passes before the save; `card-lake-earned-mb-street3-out`'s is 290 passes before (30500 /
-30790), as in m7-segroute105, where its card image held the same 36.
+The chain on master as of m7-segroute106 (master merged into lane3 at `c7e82888a`, 2026-11-17 11:07). Life figures (corrected in
+m7-segroute106fix: m7-segroute106 cited the manifest's last `hp` check before each save, which shows life at the check's pass, not
+at the save): life and life_max read out of each card image (+0x1CC / +0x1CE, `tools/pc/story_card.py` `LIFE`, `LIFE_MAX`), the
+card written at the save pass in the "Card at" column, from a release check of the 40 chain entries only (local run `run-1uzoqcxp`,
+2026-11-17, revision `3ebd3198a`, PASS 40/40; its one uncommitted file was this doc, which no replay reads). All 39 cards agree
+with the table; the per-card `Evidence:` lines follow the table. The manifest's last `hp` check before each save is still named
+in the column (it asserts the same value at its own pass). The "no hit" and "heal" notes in the Owner column are the owning
+tasks' records; the cards show only the life at the save.
 
 | # | Entry (card it saves) | Start | Card at | Life at the save / life_max | Join below life_max | Forge / override | Owner |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -38,7 +40,7 @@ m7-segroute105). Most checks are 2 to 20 passes before the save; `card-lake-earn
 | 8 | `card-earned-cardon-chapter4-survey` | `card-earned-cardon-arrival-survey` | 32635 | 46 / 80 (check at 32632) | yes, +34 | none | lane3, earlier tasks (segroute52/65/67); outside this brief |
 | 9 | `card-lake-earned-takeoff-survey` | `card-earned-cardon-chapter4-survey` | 34003 | 48 / 80 (check at 34000) | yes, +32 | none | lane3, earlier tasks; 80 at the save in lane6 tip t47 (m7-pcplay71): pending t47 |
 | 10 | `card-lake-earned-boat1-won-survey` | `card-lake-earned-takeoff-survey` | 43811 | 80 / 80 (check at 43810) | no | none | lane3, earlier tasks (segroute71); outside this brief |
-| 11 | `card-lake-earned-machine-buster` | `card-lake-earned-boat1-won-survey` | 28346 | 80 / 80 (check at 28344) | no | none | farmhits (m7-pcplay68, no hit; was 56) |
+| 11 | `card-lake-earned-machine-buster` | `card-lake-earned-boat1-won-survey` | 28346 | 80 / 80 (check at 28344) | no | none | lane6 (m7-pcplay70: heal at the support car, was 56; farmhits' m7-pcplay68 no-hit version was not kept at merge) |
 | 12 | `card-lake-earned-mb-ruins` | `card-lake-earned-machine-buster` | 41698 | 80 / 80 (check at 41690) | no | none | farmhits (machine-buster..key3) |
 | 13 | `card-lake-earned-mb-key1` | `card-lake-earned-mb-ruins` | 12620 | 50 / 80 (check at 12616) | yes, +30 | none | farmhits (machine-buster..key3) |
 | 14 | `card-lake-earned-mb-key2` | `card-lake-earned-mb-key1` | 11536 | 80 / 80 (check at 11534) | no | none | farmhits (m7-pcplay68, no hit; was 32) |
@@ -69,6 +71,48 @@ m7-segroute105). Most checks are 2 to 20 passes before the save; `card-lake-earn
 | 39 | `card-lake-earned-mb-maingate-door-omega` | `card-lake-earned-mb-maingate-omega-gauge` | 29866 | 112 / 112 (check at 29864) | no | none | lane3 (m7-segroute105) |
 | 40 | `seg_lake_earned_mb_maingate_omega_through` | `card-lake-earned-mb-maingate-door-omega` | - | (no card: ends at the title, stage 1 at 72060; life 56 -> 112 by the game's own stage-27 load at 51330) | - | none | lane3 (m7-segroute105) |
 
+Card images (ignored, retained under `build/pc/cards/`; m7-segroute106fix):
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-attack.mcd` (saved at pass 90028): life 30 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-attack-unforged-win.mcd` (saved at pass 38201): life 11 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-cityhall-unforged-heal.mcd` (saved at pass 53683): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-road-stage10.mcd` (saved at pass 30352): life 32 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-earned-woods-license.mcd` (saved at pass 55524): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-earned-forest-604-survey.mcd` (saved at pass 6188): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-earned-cardon-arrival-survey.mcd` (saved at pass 25119): life 42 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-earned-cardon-chapter4-survey.mcd` (saved at pass 32635): life 46 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-takeoff-survey.mcd` (saved at pass 34003): life 48 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-boat1-won-survey.mcd` (saved at pass 43811): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-machine-buster.mcd` (saved at pass 28346): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-ruins.mcd` (saved at pass 41698): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-key1.mcd` (saved at pass 12620): life 50 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-key2.mcd` (saved at pass 11536): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-key2-home.mcd` (saved at pass 9400): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-key3.mcd` (saved at pass 11964): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-gate.mcd` (saved at pass 24114): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-boss-won.mcd` (saved at pass 15998): life 16 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-takeoff.mcd` (saved at pass 41608): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-area5.mcd` (saved at pass 26735): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-area9.mcd` (saved at pass 8279): life 40 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-key535.mcd` (saved at pass 7872): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-generator.mcd` (saved at pass 7332): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-active-flutter.mcd` (saved at pass 17233): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-key534.mcd` (saved at pass 9802): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-roof.mcd` (saved at pass 6476): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-boss.mcd` (saved at pass 11824): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-console-area4.mcd` (saved at pass 8360): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-console.mcd` (saved at pass 6534): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-air-first.mcd` (saved at pass 23374): life 80 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-city-gauge.mcd` (saved at pass 43529): life 96 of 96.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-uptown-win.mcd` (saved at pass 26900): life 48 of 96.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-subcity1.mcd` (saved at pass 13020): life 96 of 96.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-street2.mcd` (saved at pass 27690): life 96 of 96.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-street3.mcd` (saved at pass 19210): life 96 of 96.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-street3-out.mcd` (saved at pass 30790): life 36 of 96.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-maingate-entry-blaster.mcd` (saved at pass 14150): life 96 of 96.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-maingate-omega-gauge.mcd` (saved at pass 18950): life 112 of 112.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-maingate-door-omega.mcd` (saved at pass 29866): life 112 of 112.
+- Evidence: build/pc/segroute105/try2/probe.log passes 51330-72050: hp@51320=56 hp@51330=112 hits=0 (link 40: the refill load and no hit to the title)
+
 `seg_lake_earned_mb_maingate_omega_mb_won` (m7-segroute102) stays in the manifest as the win's own milestone, with no card since
 m7-segroute105; nothing Continues from it.
 
@@ -83,9 +127,12 @@ m7-segroute105; nothing Continues from it.
 | Non-input steps | the 42 saves at chosen passes | the 41 saves at chosen passes | the 39 saves at chosen passes | the 39 saves |
 
 What master changed since m7-segroute105's base: two links off the chain by one-run splices (m7-pcplay66: guidance-flutter and
-air-win), and nine joins retired: woods-license (+47), machine-buster (+24) and mb-takeoff (+32) by Data's heal at the support car
-(m7-pcplay70); machine-buster, key2 (+48) and key3 (+48) with no hit (farmhits m7-pcplay68); clozer-boss (+80) and console-area4
-(+72) with no hit (m7-pcplay67); and the two removed links' joins (guidance-flutter +32, air-win +29). Lane6's tip t47 (m7-pcplay71,
+air-win), and nine joins retired, each under the route the merged manifest keeps: woods-license (+47), machine-buster (+24) and mb-takeoff
+(+32) by Data's heal at the support car (m7-pcplay70; `config/release_milestones.yaml` `card-lake-earned-machine-buster` keeps its
+Energy Charge inputs); key2 (+48) and key3 (+48) with no hit (farmhits m7-pcplay68, merged by m7-pcplay68merge, which kept master's
+machine-buster); clozer-boss (+80) and console-area4 (+72) with no hit (m7-pcplay67); and the two removed links' joins
+(guidance-flutter +32, air-win +29). 3 + 2 + 2 + 2 = 9 (corrected in m7-segroute106fix: machine-buster was listed under both
+m7-pcplay70 and m7-pcplay68). Lane6's tip t47 (m7-pcplay71,
 not on master yet) also brings cardon-arrival (+38) and takeoff-survey (+32) to life 80 at the save: "pending t47" above.
 
 **`card-earned-woods-license` (m7-segroute106 item 2):** retired on master already, by lane6's m7-pcplay70 (`25c0ebf4d`: Data's
@@ -120,17 +167,33 @@ state line at pass 51340 against the old Continue's at pass 5100, with only thes
 mode `gmode`, byte 0): the old Continue is still loading at 5100 (gmode 1 step 0 at 5000, gmode 2 step 1 at 5090, gmode 3 step 0
 at 5100, step 1 at 5120, step 2 at 5140), while the through leg's refill load leaves step 2 from 51300 on. Every other field is
 equal: place (-3648, -135), yaw 2048, chapter 11 / pending 11, 920z, attack 5, part0 6, part1 11, wsel 8, canteen 0 of 3, life
-112 of 112 and all the flag columns. Later lines, aligned by the input shift (+46390): equal from 51530 / 5140 on except at the
-loads, where the through leg runs 20 to 30 passes ahead (stage 30 at 52900 / 6540+46390, stage 21 at 66970 / 20600+46390, the
-ending text at 70410, chapter 0 at 71970, the title at 72060 / 25700+46390), each time with the same settled state after the load;
-the walk to Roll ends at the same point, (-3408, 441); the last lines (72300 / 25800) are equal except pass, CD and `rand_calls`
+112 of 112 and all the flag columns. Later lines, aligned by the input shift (through pass = old pass + 46390; one sample every 10 passes): equal
+from 51530 / 5140 on except in these windows, where the through leg runs 10 to 30 passes (1 to 3 samples) ahead of the old one
+(through pass; values through / old; corrected in m7-segroute106fix, which lists the in-cutscene windows the first text left out):
+- **Loads:** stage 30 at 52900-52930 (stage 30 / 27, `win` 49 / 46) and its settle at 53000-53050 (gmode 3 / 1, step 2 / 1, area 3 / 0);
+  stage 21 at 66960-66990 (stage 21 / 30, gmode 1 / 3) and its settle at 67040-67060; the title at 72060-72130 (stage 1 with the
+  title's cleared flags, then gmode 3 / 1, step 2 / 0).
+- **Area changes inside the ending cutscenes** (no load; the same change, earlier): stage 30 at 53330-53350 (area 1 / 3, old
+  6940-6960), 54930-54950 (2 / 1), 55790-55810 (1 / 2), 56400-56420 (5 / 1), 56550-56570 (3 / 5); stage 21 at 67460-67480 (0 / 1),
+  68270-68290 (1 / 0), 68610-68620 (0 / 1), 69170-69190 (1 / 0).
+- **Ending text:** it opens at 70410-70430 (msg 1 / 0, txt 576200 / 0) and closes into chapter 0 at 71970-71990 (chapter and pending
+  chapter 0 / 11, msg 0 / 1, title 0 / 5).
+
+Every sample outside these windows is equal field for field (the settled samples: the same state after each load, area change and
+text); the walk to Roll ends at the same point, (-3408, 441); the last lines (72300 / 25800) are equal except pass, CD and `rand_calls`
 (the title: stage 1, life 80, chapter 0), with flag 0x3C8 set on the way, as the game sets it when the win is played on without a
 save. Evidence: ignored `build/pc/segroute105/try2/probe.log` (the through leg) against `build/pc/segroute104/full/probe.log`
 (the old ending leg), `S pass=` lines.
 
+Evidence: build/pc/segroute105/try2/probe.log passes 53330-53350: area=1 stage=30
+Evidence: build/pc/segroute104/full/probe.log passes 6940-6960: area=3 stage=30
+Evidence: build/pc/segroute105/try2/probe.log passes 70410-70430: msg=1 stage=21
+Evidence: build/pc/segroute104/full/probe.log passes 24020-24040: msg=0 stage=21
+
 Ruled (orchestrator 11-17 11:10): the state-identity rule is about a re-rooted card whose children replay identically; the through
-leg re-roots no card, so `step` 2 / 0 at 51340 (the old Continue's own load phase) and the 20-30 pass load-timing lead with equal
-settled states and an equal last line are accepted.
+leg re-roots no card, so `step` 2 / 0 at 51340 (the old Continue's own load phase) and a lead of 10 to 30 passes at the loads, at the area changes
+inside the ending cutscenes (stage 30 and stage 21) and at the ending text, with equal settled states between them and an equal last
+line, are accepted (wording corrected in m7-segroute106fix; the ruling is unchanged).
 
 ## The joins left (for the orchestrator)
 
