@@ -24,6 +24,9 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
    (SLOW_PIN: `farm` has no exclude option; since 2026-11-16 newfarm takes jobs first and crawls on them, j1351's build hit its 45 min
    limit there, m7-ftslow1), with the next attempt's key (`...-a2[@TASK]`) after the run folder's job outputs are deleted (the upload is
    kept); a second time limit fails the run like any failed build;
+5c. a job the farm reports `lost` (an infrastructure loss, e.g. `farm agent restarted - please resubmit`, exit 143: j1342/j1343 on
+   2026-11-16) is resubmitted ONCE, unchanged, with the next attempt's key after the run folder's job outputs are deleted (the farm
+   guide); 5b and 5c share job.retry's marking and one budget: a run gets at most one resubmit (attempt 2 is the last);
 6. on every exit path (PASS, FAIL, Ctrl-C/SIGTERM, deadline, a farm error) cancels only this run's own job and deletes the run folder
    and its lock; the intent to create it is recorded before the creation, so a lost or cancelled reply is reconciled under the same lock
    (waiting up to 120 s for a creation command still running there): an empty lock gets `closed` (a creation arriving later refuses),
@@ -92,6 +95,7 @@ GCC_SEP = "--pcb-gcc--"                          # judge()'s one read: the statu
 # too, so tools/ci_local.sh can run tools/pc/{cd,xa,data}_check.py --no-build on the fetched programs (pc_libgtetest is in `pc`)
 JOB_OUTPUTS = ("tree", "status", "status.tmp", "build.log", "gcc", "time.pc", "time.san", "out.tar.zst", "out.sha256")   # what job.sh writes
 SLOW_PIN = "big-box"                # a time-limit resubmit goes here (the fastest lab machine, 16 cores: a 16-cpu build fits nowhere else as well; m7-ftslow1)
+LOST_TRIES = 2                      # a resubmit (time limit or `lost`) happens once per run: attempt 2 is the last
 JOB_FILE = "job"                    # in the run folder: the farm job id, written after the submit (expire_stale() asks the farm about it)
 RETRY_FILE = "job.retry"            # in the run folder: a resubmit is pending (its key); written, and JOB_FILE removed, before the retry's
                                     # submit, removed only once its job id is in JOB_FILE (m7-ftslow1fix: the sweep never trusts the old id)
@@ -367,6 +371,18 @@ class Build:
             raise ff.FarmError(f"`farm status --json` gave unparsable output: {e}") from e
         return rec[0] if isinstance(rec, list) and rec else rec
 
+    def mark_resubmit(self, why):
+        """resubmit_slow() and resubmit_lost(): write RETRY_FILE (the next attempt's key) and remove JOB_FILE in one command, then delete the
+        job's outputs (the upload stays); a failure ends the run (FarmError), no resubmit. -> the next attempt's key."""
+        names = " ".join(JOB_OUTPUTS)
+        key = ff.tagged_key(self.prefix, self.attempt + 1, self.tag)
+        rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && printf '%s\\n' {ff.q(key)} > {RETRY_FILE} && rm -f -- {JOB_FILE}"
+                                     f" && [ -s {RETRY_FILE} ] && [ ! -e {JOB_FILE} ]"
+                                     f" && rm -rf -- {names} && for f in {names}; do [ ! -e \"$f\" ] || exit 1; done", timeout=300)
+        if rc != 0:
+            raise ff.FarmError(f"{why}; cannot mark the resubmit or clear its outputs (exit {rc}: {(err or out).strip()[:120]})")
+        return key
+
     def resubmit_slow(self):
         """After the wait: a job the farm ended by its time limit (a slow or crowded machine, not the build: newfarm since 2026-11-16) gets one
         more attempt pinned to SLOW_PIN. Its outputs in the run folder are deleted first (the upload stays) and the key moves to the next
@@ -378,16 +394,10 @@ class Build:
         if rec.get("state") != "failed" or "time limit" not in str(rec.get("reason") or ""):
             return False
         why = f"job {self.job} hit the farm's time limit ({self.a.time}) on {rec.get('node') or '?'} (reason {rec.get('reason')!r})"
-        if self.pin:
-            say(f"{why}: the second time (pinned to {self.pin}), no more resubmits")
+        if self.pin or self.attempt >= LOST_TRIES:
+            say(f"{why}: on attempt {self.attempt}{' (pinned to ' + self.pin + ')' if self.pin else ''}, no more resubmits")
             return False
-        names = " ".join(JOB_OUTPUTS)
-        key = ff.tagged_key(self.prefix, self.attempt + 1, self.tag)
-        rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && printf '%s\\n' {ff.q(key)} > {RETRY_FILE} && rm -f -- {JOB_FILE}"
-                                     f" && [ -s {RETRY_FILE} ] && [ ! -e {JOB_FILE} ]"
-                                     f" && rm -rf -- {names} && for f in {names}; do [ ! -e \"$f\" ] || exit 1; done", timeout=300)
-        if rc != 0:
-            raise ff.FarmError(f"{why}; cannot mark the resubmit or clear its outputs (exit {rc}: {(err or out).strip()[:120]})")
+        key = self.mark_resubmit(why)
         self.attempt += 1
         self.key = key
         self.pin = SLOW_PIN
@@ -417,6 +427,24 @@ class Build:
             if errors >= 10:
                 raise ff.FarmError(f"`farm wait` failed {errors} times in a row (last exit {rc})")
             time.sleep(0 if os.environ.get("PC_FARM_BUILD_FAST") else 5)
+
+    def resubmit_lost(self):
+        """After the wait: a job the farm reports `lost` (infrastructure, not the build: the farm guide says resubmit unchanged) gets one
+        more attempt. Its outputs in the run folder are deleted first (job.sh starts with `mkdir tree`; the upload stays) and the key moves
+        to the next attempt (`...-a2[@TASK]`: a new key, since the lost job keeps the first). -> True when it resubmits; a second loss
+        returns False and judge() fails the run."""
+        rec = self.status()
+        if rec.get("state") != "lost":
+            return False
+        why = f"job {self.job} lost on {rec.get('node') or '?'} (exit {rec.get('exit')}, reason {rec.get('reason')!r})"
+        if self.attempt >= LOST_TRIES:
+            say(f"{why}: lost again on attempt {self.attempt}, no more resubmits")
+            return False
+        key = self.mark_resubmit(why)
+        self.attempt += 1
+        self.key = key
+        say(f"{why}: resubmitting once (attempt {self.attempt}, key {self.key})")
+        return True
 
     def read(self, name, timeout=60):
         rc, out, err = self.rem.text(f"cat -- {ff.q(self.dir + '/' + name)}", timeout=timeout)
@@ -581,7 +609,7 @@ class Build:
                 if self.a.local_in_window:
                     self.wait_started(deadline_at)
                 self.wait(deadline_at)
-                if not self.resubmit_slow():
+                if not (self.resubmit_slow() or self.resubmit_lost()):
                     break
             st, rec = self.judge()
             fetched = self.fetch(zstd)

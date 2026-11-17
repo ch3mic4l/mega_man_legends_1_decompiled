@@ -24,5 +24,6 @@ farm_tests() {
   done
   return 1
 }
-# Python tests (user 2026-11-13): gate_pytest.sh runs locally beside the farm steps; GREEN needs it too
+# Python tests (user 2026-11-13): gate_pytest.sh runs beside the farm steps; GREEN needs it too. Its farm-safe files go to the farm
+# (user 2026-11-16, config/gate_pytest.tsv), the local-only ones run here
 { nice .venv/bin/python configure.py --version us && nice ninja -j16 && nice make check && nice make pc-check && nice make pc -j16 && { bash tools/orch/gate_pytest.sh $L & PYT=$!; true; } && farm_tests && nice make pc-san-test-farm && wait $PYT; } >> $L 2>&1 && echo "GATE60 GREEN $(git rev-parse --short HEAD)" >> $L || echo "GATE60 FAILED" >> $L

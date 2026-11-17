@@ -6,7 +6,7 @@ outside; functest_farm's shared probe retry, --farm-wait rules and test clock; t
 folder gone), the pins in the job, and removals that fail or leave the path (FakeFarm.rewrites: the lock after a PASS and in reconcile() is a
 cleanup error, exit 2; a stale-sweep removal is "cannot delete", never "deleted"), the stale-run sweep against a capped `farm ls -a` (a busy
 run past the cap kept, an unknown folder kept and said, free ones swept, an ls error keeps all), the job id file, and the gcc line (both
-compilers named; a major mismatch warns, never fails)."""
+compilers named; a major mismatch warns, never fails), and a `lost` job (resubmitted once with the next key; a second loss fails)."""
 import hashlib
 import importlib.util
 import io
@@ -60,6 +60,7 @@ class FakeFarm:
         self.gcc = "13.3.0"             # what job.sh's `gcc -dumpfullversion` leaves in the run folder (None: no gcc file)
         self.job_files = []             # the run folder's job file at each `farm wait` (record_job() ran before it)
         self.time_limit = 0             # the next N jobs end by the farm's time limit (on newfarm, or on their --node)
+        self.lose_jobs = 0              # the first N jobs submitted end `lost` (a farm agent restart: exit 143, "please resubmit")
 
     def record(self, jid):
         return self.jobs[jid]
@@ -77,6 +78,9 @@ class FakeFarm:
                 job = argv[argv.index("bash"):]           # bash job.sh REPO_ROOT FORCE JOBS
                 self.jobs[jid] = {"id": jid, "key": key, "cwd": cwd, "state": "queued", "exit": None, "node": "big-box", "reason": None,
                                   "argv": job, "polls": 0, "submitted": time.time()}
+                if len(self.jobs) <= self.lose_jobs:
+                    self.jobs[jid]["lose"] = True
+                    (Path(cwd) / "tree").mkdir(exist_ok=True)       # what a lost job.sh may have left: the next attempt's `mkdir tree` must work
                 self.run_job(cwd, job[3] == "1")
                 if "--node" in argv:
                     self.jobs[jid]["node"] = argv[argv.index("--node") + 1]
@@ -89,13 +93,15 @@ class FakeFarm:
             return 0, f"{jid}\n".encode(), ""
         if cmd == "status":
             j = self.jobs[argv[-1]]
-            if j["state"] in ("queued", "running", "done") and j["state"] != "cancelled":
+            if j.get("lose"):
+                j.update(state="lost", exit=143, reason="farm agent restarted - please resubmit")
+            elif j["state"] in ("queued", "running", "done") and j["state"] != "cancelled":
                 j["state"] = self.states[min(j["polls"], len(self.states) - 1)]
                 j["polls"] += 1
                 if j["state"] in ("done", "failed"):
                     j["exit"] = 0 if j.get("ok") else 1
                     j["state"] = "done" if j.get("ok") else "failed"
-            return 0, json.dumps({k: v for k, v in j.items() if k != "polls"}).encode(), ""
+            return 0, json.dumps({k: v for k, v in j.items() if k not in ("polls", "lose")}).encode(), ""
         if cmd == "wait":
             f = Path(cwd) / pfb.JOB_FILE
             self.job_files.append(f.read_text() if f.exists() else None)
@@ -117,7 +123,7 @@ class FakeFarm:
         return 2, b"", f"fake farm: unknown {argv}\n"
 
     def listable(self):
-        return [{k: v for k, v in j.items() if k != "polls"} for j in [*self.jobs.values(), *self.others]]
+        return [{k: v for k, v in j.items() if k not in ("polls", "lose")} for j in [*self.jobs.values(), *self.others]]
 
     def lookup(self, jid):
         """`farm status ID --json` of another job (the sweep's statuses() loop): its record, or null once the farm forgot it."""
@@ -763,7 +769,7 @@ def test_a_second_time_limit_fails_the_run(env, capsys):
     env["fake"].time_limit = 2
     assert env["main"]() == 1
     cap = capsys.readouterr()
-    assert "the second time (pinned to big-box), no more resubmits" in cap.err
+    assert "on attempt 2 (pinned to big-box), no more resubmits" in cap.err
     assert "pc-farm-build: FAIL" in cap.out and "on big-box" in cap.out
     assert len([c for c in env["fake"].calls if c[0] == "run"]) == 2
     assert run_dirs(env) == []
@@ -815,3 +821,38 @@ def test_a_killed_retry_with_an_unrecorded_id_is_never_swept(env, capsys, monkey
     assert f"deleted a stale run folder {d}" not in err
     assert f"stale run folder {d} kept: cannot tell" in err
     assert name in run_dirs(env)
+
+
+@needs_zstd
+def test_a_lost_job_is_resubmitted_once_with_the_next_key(env, capsys):
+    """2026-11-16: farm agent restarts ended jobs `lost` (exit 143, "please resubmit"); the build resubmits once, its outputs cleared, key a2."""
+    env["fake"].lose_jobs = 1
+    assert env["main"]() == 0
+    out, err = capsys.readouterr()
+    assert "pc-farm-build: PASS" in out and "job job0002 on big-box" in out
+    keys = [c[c.index("--key") + 1] for c in env["fake"].calls if c[0] == "run"]
+    assert len(keys) == 2 and keys[0].endswith("-a1") and keys[1].endswith("-a2") and keys[0][:-2] == keys[1][:-2]
+    assert "job job0001 lost on big-box (exit 143, reason 'farm agent restarted - please resubmit'): resubmitting once (attempt 2" in err
+    assert (env["tree"] / "build/pc/pc_selftest").exists() and run_dirs(env) == []
+
+
+@needs_zstd
+def test_a_second_loss_fails_the_build(env, capsys):
+    env["fake"].lose_jobs = 2
+    assert env["main"]() == 1
+    out, err = capsys.readouterr()
+    assert "pc-farm-build: FAIL" in out and "job job0002" in out and "job lost" in out
+    assert "lost again on attempt 2, no more resubmits" in err
+    assert len([c for c in env["fake"].calls if c[0] == "run"]) == 2 and len(env["fake"].jobs) == 2 and run_dirs(env) == []
+
+
+@needs_zstd
+def test_a_loss_and_a_time_limit_share_one_resubmit(env, capsys):
+    """master merge of m7-ftslow1 with the lost-job resubmit: a run gets one resubmit in all (attempt 2 is the last), whichever end caused it."""
+    env["fake"].lose_jobs = 1
+    env["fake"].time_limit = 2                          # the lost first job takes one; the retry ends by its time limit
+    assert env["main"]() == 1
+    out, err = capsys.readouterr()
+    assert "resubmitting once (attempt 2" in err and "on attempt 2, no more resubmits" in err
+    assert "pc-farm-build: FAIL" in out
+    assert len([c for c in env["fake"].calls if c[0] == "run"]) == 2 and run_dirs(env) == []

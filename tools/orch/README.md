@@ -13,7 +13,8 @@ Their state and logs stay in `.team/orch/` (gitignored): `pending-merges.txt`, `
 | `relblock.py` | Block merge of the milestone YAML: HEAD's entries minus the ones the lane retired, plus the lane's. |
 | `regmerge.py` | Resolve a conflicted function-test registry (`src/pc/functest/functest.h`, `main.c`, `wraps.c`). |
 | `gate.sh N` | The full gate on master (twice a day): build, `make check`, `make pc-check`, `make pc`, `gate_pytest.sh`, `make pc-test-farm` (local quick tier only in the local window), `make pc-san-test-farm`. Last line of `.team/orch/gateN.log`: `GATE60 GREEN <sha>` or `GATE60 FAILED`. **Gate lock** (m7-gatelock1, 2026-11-17): holds `.team/orch/gate.lock` exclusively (flock on fd 9) for its whole run, freed by the kernel on any exit, a crash too (children that outlive it hold it until they end); `N pid P started DATE` inside for humans. A second gate, or a gate under a running `mergetip.sh`, exits 4 and touches nothing (not even the log). `mergetip.sh` holds the lock shared while it merges and exits 3, touching nothing, while a gate runs; `orch_automerge.py` waits (no merge, `waiting for gate N` once on stdout); `orch_wake.py` wakes with `GATE N GREEN <sha>` / `GATE N FAILED` when the lock is free and the log ends. Probe: `tools/orch_gatelock.py`. `automerge.sh` (the old loop) does not look at the lock: stop it first. |
-| `gate_pytest.sh [LOG]` | The gate's Python tests (every `tests/test_*.py` but the orchestration-script suites), with timings. |
+| `gate_pytest.sh [LOG]` | The gate's Python tests (every `tests/test_*.py` but the orchestration-script suites), with timings. 2026-11-16 (user: "load up the farm with tests first", task m7-gatefarm1): the files of class `farm` in `config/gate_pytest.tsv` run on the compute farm (`gate_pytest_farm.py`, shards `farmNN`); the `local` ones (game data, `build/`, `bin/` or submodules) and unclassified new files run here as before; no farm verdict: here inside the local window, else the farm retried every 30 min (6 tries). A failing shard (2026-11-17, m7-loopfix1) keeps its log and runs once more where it ran: `FLAKY: SHARD IDS failed once, passed on retry` (gate passes, the flaky test stays named) or `FLAKY: SHARD IDS FAILED twice (...)` (gate fails, the retry's log kept too). |
+| `gate_pytest_farm.py --out DIR FILE...` | Uploads only a `git archive` of HEAD (tracked files: no game data), builds one venv in a setup job, runs the files in shards (`farm run --key`, `--where nfs`), resubmits a `lost` job once, fetches each shard's rc/log/junit and deletes its run folder on every exit path. Exit 0/1 a verdict, 2 none. |
 | `jevloop.py` | Keep the Jev player playing the PC build in `~/MML1-jev` (paid API: `--max-dollars`; run under `bash -ic`, the token is never printed). |
 
 Since 2026-11-15 the lists can live in Servbot instead: `servbot tip add --lane L --rev SHA --task T --test --title TEXT` records a lane tip, whose
@@ -80,3 +81,32 @@ means a new alert) and `mml-retro` (daily 08:00 local: `retro_queue.py`; `Persis
 `PATH` and `HERDR_*` variables of `servbot-watch.service`, in `/home/chris/MML1`. The user runs `tools/orch/install_flow_units.sh` (copies the files to
 `~/.config/systemd/user/`, reloads, enables both timers; `--uninstall` reverses it, `--dry-run` shows the steps). Look: `systemctl --user list-timers 'mml-*'`,
 `journalctl --user -u mml-retro.service -n 20`. Checked with `systemd-analyze --user verify` and `systemd-analyze calendar`.
+
+## Services (systemd user units, task m7-loopfix1)
+
+`systemd/mml-orch-wake.service` runs `tools/orch_wake.py` again and again through `wakeloop.py`: each event's text goes to
+`.team/orch/wake-latest.md`, and the `mml-orchestrator` pane is prompted with its first line, only while the pane is idle or done
+(never into a running turn; a pane that never becomes idle within 4 h is logged as undelivered and the loop goes on). The limit, as for
+`farmwake.py --wake`: **a pane waiting on its own background shell reports `working`**, so the orchestrator leaves no background shell
+running and no longer starts its own `orch_wake.py` (the service holds `.team/orch/wake.lock`; a hand-started one exits 4).
+`systemd/mml-orch-automerge.service` runs `tools/orch_automerge.py` the same way, with no prompt of its own: its
+`.team/orch/am-MMDD-HHMM.log` is what the wake service reports as `AUTOMERGE`, so the orchestrator is prompted once. Its last event
+is in `.team/orch/automerge-latest.md`. Both run in `~/MML1` (master). No sudo: these are user units, like `servbot-watch`.
+
+Install (after the merge, from `~/MML1`):
+
+    cp tools/orch/systemd/mml-orch-wake.service tools/orch/systemd/mml-orch-automerge.service ~/.config/systemd/user/
+    systemctl --user daemon-reload
+    systemctl --user enable --now mml-orch-wake.service mml-orch-automerge.service
+    systemctl --user status mml-orch-wake.service mml-orch-automerge.service --no-pager | head -20
+    journalctl --user -u mml-orch-wake.service -n 20 --no-pager      # the loop's lines: events, wakes, retries
+
+Undo:
+
+    systemctl --user disable --now mml-orch-wake.service mml-orch-automerge.service
+    rm ~/.config/systemd/user/mml-orch-wake.service ~/.config/systemd/user/mml-orch-automerge.service
+    systemctl --user daemon-reload
+
+After a change to a unit file: copy it again, `systemctl --user daemon-reload`, `systemctl --user restart UNIT`. After a change to
+`wakeloop.py`, `orch_wake.py` or `orch_automerge.py`: `systemctl --user restart UNIT` (a running loop keeps the old code until then).
+Tests: `tests/test_orch_wakeloop.py` (fake herdr).
