@@ -1830,7 +1830,11 @@ from `card-lake-earned-life-ruins-survey` on. A read-only GDB probe of segroute7
   byte-identical state logs, `rand_calls` included. Save images, word by word outside the seal: play time (+0x30..+0x37 glyphs,
   +0x104, +0x108, +0x180) and life (+0x1CC) on all three; key2's card also differs in five words at +0x16F8..+0x171B of the
   0xA00-byte block `D_800BC9B8` saved at +0x1280 (one bit column set where BASE's walk cleared it, one bit cleared where BASE's was
-  set), carried unchanged into key2-home and key3. Key2-home's state log is the same from either card. The rest of each
+  set). Measured per descendant (m7-pcplay68fix2 corrects the first note, which had all five carried into key3): key2-home has the
+  same five words; key3 has three, +0x1710 and +0x1714 XOR 0x10000000 and +0x1718 XOR 0x10010000 (the key3 leg left the words at
+  +0x16F8 and +0x1708 equal on both chains); its child gate (`card-lake-earned-mb-gate`, replayed from both key3 cards, `build/pc/p68fix2/`)
+  has the same three, and its other differing words are play time and seal words only (life the same, 80), its state log
+  byte-identical. Key2-home's state log is the same from either card. The rest of each
   128 KiB card is identical.
 - **m7-pcplay68fix2: the block is the map's visited-cell record, so the three cards are kept (user ruling 2026-11-17).** The ruling:
   those words may differ from BASE's only if `D_800BC9B8` is the area map's visited-cell record; if it could change play, the cards
