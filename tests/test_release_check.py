@@ -1989,6 +1989,20 @@ def test_pcplay56_machine_buster_from_earned_boat1_card_and_loaderless_forges_re
     assert not {'seg_cardon_springs_owned_card', 'seg_cardon_springs_active_card', 'card-clozer-chained-boss-join'} & set(by_id)
 
 
+def test_pcplay68_key2_and_key3_with_no_hit():
+    # m7-pcplay68: the earned chain's key2 and key3 legs walk Lake area 1 live past the charging kind-61 records (livewalk's dodge
+    # "rec"), then play segroute71's presses on: the same end places, key flags and money as pcplay57, at life 80 of 80, so the
+    # Continue of key2-home and gate adds no life
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    for n, press, at, flags, where in (('key2', 'config/pc_play_seg_lake_earned_mb_key2.press', 11536, (1, 1, 0), (-5290, -6416)),
+                                        ('key3', 'config/pc_play_seg_lake_earned_mb_key3.press', 11964, (1, 1, 1), (7344, -6392))):
+        e = by_id[f'card-lake-earned-mb-{n}']
+        assert e['press_file'] == press and e['card'] == dict(generate=True, at=at, files=1, chain='copy') and e['frames'] == at + 2
+        f = e['checks'][-1]['facts']
+        assert at - 6 <= e['checks'][-1]['pass'] < at and f['hp'] == 80 and (f['stage'], f['area'], f['x'], f['z']) == (20, 2) + where
+        assert (f['flag606'], f['flag607'], f['flag608'], f['zenny_raw'], f['wsel'], f['chapter']) == flags + (28, 11, 6)
+
 def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_gauge():
     # m7-pcplay57: from the Machine Buster card, the Junk Shop without the Life Gauge (max life 80), Roll's Change Weapon back to the
     # old special weapon at the Uptown car (wsel 11), the boat fight to the ruins, segroute71's legs (own files where max life 80 needed
@@ -1996,7 +2010,8 @@ def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_ga
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
     legs = ['ruins', 'key1', 'key2', 'key2-home', 'key3', 'gate', 'boss-won', 'takeoff', 'clozer-area5', 'clozer-area9', 'clozer-key535', 'clozer-generator', 'clozer-guidance-flutter', 'clozer-active-flutter', 'clozer-key534', 'clozer-roof', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-air-first', 'clozer-air-win']
-    own = {'ruins', 'takeoff', 'clozer-key535', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-active-flutter'}   # m7-pcplay67: clozer-boss
+    # m7-pcplay68: key2 and key3 have their own files (area 1 walked live past the charging records, no hit); m7-pcplay67: clozer-boss
+    own = {'ruins', 'key2', 'key3', 'takeoff', 'clozer-key535', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-active-flutter'}
     prev = 'card-lake-earned-machine-buster'
     for n in legs:
         e = by_id[f'card-lake-earned-mb-{n}']

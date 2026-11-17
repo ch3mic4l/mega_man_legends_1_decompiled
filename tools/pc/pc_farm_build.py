@@ -19,9 +19,17 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
    programs run), `ninja -j16` for build/pc (`pc` plus DISC_PROGRAMS, the disc checks' programs outside `pc`) and then
    build/pc-san (pc-san reuses build/pc's SDL3), records memory.peak and packs the top-level programs (build/pc/pc_*, build/pc-san/pc_*) and each tree's syms.ld into out.tar.zst with its sha256;
 5. waits (`farm wait ID` in 300 s steps), judges the job by `farm status --json` and job.sh's status file, fetches out.tar.zst,
-   checks its sha256 and unpacks it here. A job the farm reports `lost` (an infrastructure loss, e.g. `farm agent restarted - please
-   resubmit`, exit 143: j1342/j1343 on 2026-11-16) is resubmitted ONCE, unchanged, with the next attempt's key (`...-a2[@TASK]`) after
-   the run folder's job outputs are deleted (the upload is kept); a second loss fails the run like any failed build (the farm guide);
+   checks its sha256 and unpacks it here;
+5b. a job the farm ended by its time limit (`failed`, reason `time limit (...) reached`) is resubmitted ONCE, pinned with `--node big-box`
+   (SLOW_PIN: `farm` has no exclude option; since 2026-11-16 newfarm takes jobs first and crawls on them, j1351's build hit its 45 min
+   limit there, m7-ftslow1), with the next attempt's key (`...-a2[@TASK]`) after the run folder's job outputs are deleted (the upload is
+   kept); a second time limit fails the run like any failed build;
+5c. a job the farm reports `lost` (an infrastructure loss, e.g. `farm agent restarted - please resubmit`, exit 143: j1342/j1343 on
+   2026-11-16, or its node went offline: j1361 on newfarm) is resubmitted ONCE, pinned with `--node big-box` (m7-ftslow2), with the next
+   attempt's key after the run folder's job outputs are deleted (the farm guide);
+5d. a build that FAILED on a node of the slow/unstable set (functest_farm.SLOW_NODES: newfarm; j1365's gcc 13.3 `ninja build/pc-san`,
+   m7-ftslow2) is resubmitted ONCE the same way, pinned to big-box, after its first FAILED: block and log tail are printed; a second
+   failure is real; 5b, 5c and 5d share job.retry's marking and one budget: a run gets at most one resubmit (attempt 2 is the last);
 6. on every exit path (PASS, FAIL, Ctrl-C/SIGTERM, deadline, a farm error) cancels only this run's own job and deletes the run folder
    and its lock; the intent to create it is recorded before the creation, so a lost or cancelled reply is reconciled under the same lock
    (waiting up to 120 s for a creation command still running there): an empty lock gets `closed` (a creation arriving later refuses),
@@ -38,7 +46,8 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
    all. "deleted" is said only when that rm exits 0 and the path is gone, else "cannot delete" (kept for a later run; the sweep never
    changes the exit code).
 
-A failed farm build fails this command (exit 1) with the last 60 lines of the job's build.log on stderr.
+A failed farm build fails this command (exit 1) with the job's first ninja `FAILED:` block (the target, its command and its errors: 40
+lines, then only the error lines past them) and the last 60 lines of its build.log on stderr.
 
 The local window (`--local-in-window`, tools/local_window.py; the probe, the queued wait and the --farm-wait rules are functest_farm's
 shared code): inside the window, a confirmed farm outage (the ssh probe retried as in functest_farm: every try a timeout or a network
@@ -85,12 +94,18 @@ PIPS = ("ninja_syntax==1.7.2", "pyelftools==0.33", "PyYAML==6.0.3")    # require
 WORK = "build/pc-farm"                           # the pack and the fetched programs, inside the tree's gitignored build/
 FORCE_FAIL_FILE = "src/pc/selftest/selftest.c"
 LOG_TAIL = 60
+FAILED_BLOCK_MAX = 40                            # the first ninja `FAILED:` block's lines printed whole; past this only its error lines (m7-ftslow2)
+FAILED_END_RE = re.compile(r"^(?:\[\d+/\d+\] |ninja: build stopped|FAILED: |== )")    # what ends a FAILED: block: the next step, ninja's stop, job.sh
+ERROR_RE = re.compile(r"\berror\b|\bError\b|undefined reference|fatal", re.I)
 GCC_SEP = "--pcb-gcc--"                          # judge()'s one read: the status line, this, the job's gcc -dumpfullversion
 # the disc checks' programs outside build/pc's default target `pc` (configure_pc.py builds them only on demand); the farm builds them
 # too, so tools/ci_local.sh can run tools/pc/{cd,xa,data}_check.py --no-build on the fetched programs (pc_libgtetest is in `pc`)
 JOB_OUTPUTS = ("tree", "status", "status.tmp", "build.log", "gcc", "time.pc", "time.san", "out.tar.zst", "out.sha256")   # what job.sh writes
-LOST_TRIES = 2                      # a `lost` job is resubmitted once: attempt 2 is the last
+SLOW_PIN = "big-box"                # a time-limit, `lost` or slow-node build-failure resubmit goes here (the fastest lab machine, 16 cores: a 16-cpu build fits nowhere else as well; m7-ftslow1)
+LOST_TRIES = 2                      # a resubmit (time limit or `lost`) happens once per run: attempt 2 is the last
 JOB_FILE = "job"                    # in the run folder: the farm job id, written after the submit (expire_stale() asks the farm about it)
+RETRY_FILE = "job.retry"            # in the run folder: a resubmit is pending (its key); written, and JOB_FILE removed, before the retry's
+                                    # submit, removed only once its job id is in JOB_FILE (m7-ftslow1fix: the sweep never trusts the old id)
 OWNER = ".owner"                    # in the run folder: this invocation's nonce (cleanup deletes a folder of a lost mkdir reply only when it matches)
 DISC_PROGRAMS = ("build/pc/pc_cdcheck", "build/pc/pc_xacheck", "build/pc/pc_datacheck")
 
@@ -165,6 +180,25 @@ def gcc_line(farm, node):
         say(f"WARNING: gcc major differs: farm gcc {there} ({node or '?'}), here gcc {here}; the fetched programs may behave unlike a local build")
 
 
+def failed_block(log):
+    """The first ninja `FAILED:` block of a build log (the failing target, its command and its compiler output, up to the next step, ninja's
+    stop line or job.sh's `== FAILED`): at most FAILED_BLOCK_MAX lines, then only the error lines past them (20 at most); [] when there is none.
+    m7-ftslow2: j1365's log tail held only libchdr's sub-build, not the command that failed."""
+    lines = log.splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith("FAILED: "):
+            j = i + 1
+            while j < len(lines) and not FAILED_END_RE.match(lines[j]):
+                j += 1
+            block = lines[i:j]
+            shown = block[:FAILED_BLOCK_MAX]
+            extra = [x for x in block[FAILED_BLOCK_MAX:] if ERROR_RE.search(x)][:20]
+            if len(block) > FAILED_BLOCK_MAX:
+                shown.append(f"... ({len(block) - FAILED_BLOCK_MAX} more lines of the block; {len(extra)} error line(s) among them follow)")
+            return shown + extra
+    return []
+
+
 def find_zstd():
     """The zstd binary: PATH, else Homebrew's (this host has it only there)."""
     for p in (shutil.which("zstd"), "/home/linuxbrew/.linuxbrew/bin/zstd"):
@@ -234,6 +268,7 @@ class Build:
         self.prefix = ff.run_prefix(KEY_PREFIX, self.token, self.tag)
         self.attempt = 1
         self.key = ff.tagged_key(self.prefix, 1, self.tag)
+        self.pin = None                                 # --node of a time-limit resubmit (SLOW_PIN), None for the first attempt
         self.rev = self.git_rev()
         self.name = f"{RUN_PREFIX}{self.rev[:12]}-{self.token}"
         self.dir = f"{self.runs}/{self.name}"
@@ -257,27 +292,31 @@ class Build:
         """Delete .pcb- creation locks and staging folders older than 12 h (no job ever runs in them), and pcb- folders older than 12 h
         that no farm job uses (a run killed with SIGKILL leaves one). Which run folders are in use is ff.FarmView's verdict over the
         whole `farm ls -a` list plus `farm status` of each folder's recorded job id (its `job` file): a folder whose job may have fallen
-        past the list's cap is kept and said ("cannot tell"), never swept; a farm error keeps them all."""
+        past the list's cap is kept and said ("cannot tell"), never swept; a farm error keeps them all. A folder with RETRY_FILE (a
+        resubmit whose job id was never recorded) is judged by the list alone: no recorded id proves it free."""
         rc, out, err = self.rem.text(f"cd {ff.q(self.runs)} 2>/dev/null || exit 0; for d in {RUN_PREFIX}* .{RUN_PREFIX}*; do [ -e \"$d\" ] && "
                                      f"[ -n \"$(find \"$d\" -maxdepth 0 -mmin +{STALE_MIN})\" ] || continue; "
                                      f"o=$(stat -c %Y -- \"$d/{OWNER}\" 2>/dev/null); j=$(head -c 64 -- \"$d/{JOB_FILE}\" 2>/dev/null | tr -cd 0-9a-z); "
                                      f"s=$(head -n1 -- \"$d/status\" 2>/dev/null | cut -d' ' -f1 | tr -cd a-z); "
-                                     f"echo \"$d ${{o:--}} ${{j:--}} ${{s:--}}\"; done; true", timeout=60)
-        found = [f for f in (l.split() for l in (out.splitlines() if rc == 0 else [])) if len(f) == 4]
+                                     f"r=-; [ ! -e \"$d/{RETRY_FILE}\" ] || r=retry; "
+                                     f"echo \"$d ${{o:--}} ${{j:--}} ${{s:--}} $r\"; done; true", timeout=60)
+        found = [f for f in (l.split() for l in (out.splitlines() if rc == 0 else [])) if len(f) == 5]
         for n in (f[0] for f in found if AUX_RE.match(f[0])):
             self.sweep(f"{self.runs}/{n}", "stale creation leftover")
         runs = [f for f in found if RUN_RE.match(f[0])]
         if not runs:
             return
         try:
-            view = self.rem.view(self.runs, [j for _, _, j, _ in runs if j != "-"])
+            view = self.rem.view(self.runs, [j for _, _, j, _, r in runs if j != "-" and r == "-"])
         except ff.FarmError as e:
             say(f"cannot read the farm's jobs ({e}): {len(runs)} stale run folder(s) kept")
             return
-        for n, owner, job, word in runs:
+        for n, owner, job, word, retry in runs:
             d = f"{self.runs}/{n}"
-            v = view.verdict(d, created=float(owner) if owner.isdigit() else None, ids=[] if job == "-" else [job],
-                             ended=word in ("ok", "fail"), ids_complete=True)   # one keyed submit per folder: its job id is its only job
+            # its job id is its only job unless a resubmit is pending (RETRY_FILE): then the retry's id is unknown and only the list can tell
+            pending = retry != "-"
+            v = view.verdict(d, created=float(owner) if owner.isdigit() else None, ids=[] if job == "-" or pending else [job],
+                             ended=word in ("ok", "fail"), ids_complete=not pending)
             if v == "free":
                 self.sweep(d, "stale run folder")
             elif v == "unknown":
@@ -318,7 +357,8 @@ class Build:
 
     def submit(self):
         force = "1" if os.environ.get("PC_FARM_BUILD_FORCE_FAIL") == "1" else "0"
-        cmd = (f"run -d --key {ff.q(self.key)} -c {self.a.cpus} -m {self.a.mem} -t {self.a.time} --where nfs --no-venv -n mml-pcb"
+        pin = f" --node {ff.q(self.pin)}" if self.pin else ""
+        cmd = (f"run -d --key {ff.q(self.key)} -c {self.a.cpus} -m {self.a.mem} -t {self.a.time} --where nfs{pin} --no-venv -n mml-pcb"
                f" bash job.sh {ff.q(self.a.repo_root)} {force} {self.a.cpus}")
         self.submitting = True
         for k in range(4):
@@ -342,7 +382,8 @@ class Build:
     def record_job(self):
         """The job id into the run folder's JOB_FILE, so a later run's expire_stale() can ask the farm about this folder by id (a folder
         without one is kept while the farm cannot tell). Best effort: a failure is said, never fatal."""
-        rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && printf '%s\\n' {ff.q(self.job)} > {JOB_FILE}", timeout=60)
+        rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && printf '%s\\n' {ff.q(self.job)} > {JOB_FILE}.part && mv -f -- {JOB_FILE}.part {JOB_FILE}"
+                                     f" && rm -f -- {RETRY_FILE} && [ ! -e {RETRY_FILE} ]", timeout=60)
         if rc != 0:
             say(f"cannot record the job id in {self.dir}/{JOB_FILE} (exit {rc}: {(err or out).strip()[:120]}): a later sweep may keep the folder")
 
@@ -355,6 +396,39 @@ class Build:
         except ValueError as e:
             raise ff.FarmError(f"`farm status --json` gave unparsable output: {e}") from e
         return rec[0] if isinstance(rec, list) and rec else rec
+
+    def mark_resubmit(self, why):
+        """resubmit_slow() and resubmit_lost(): write RETRY_FILE (the next attempt's key) and remove JOB_FILE in one command, then delete the
+        job's outputs (the upload stays); a failure ends the run (FarmError), no resubmit. -> the next attempt's key."""
+        names = " ".join(JOB_OUTPUTS)
+        key = ff.tagged_key(self.prefix, self.attempt + 1, self.tag)
+        rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && printf '%s\\n' {ff.q(key)} > {RETRY_FILE} && rm -f -- {JOB_FILE}"
+                                     f" && [ -s {RETRY_FILE} ] && [ ! -e {JOB_FILE} ]"
+                                     f" && rm -rf -- {names} && for f in {names}; do [ ! -e \"$f\" ] || exit 1; done", timeout=300)
+        if rc != 0:
+            raise ff.FarmError(f"{why}; cannot mark the resubmit or clear its outputs (exit {rc}: {(err or out).strip()[:120]})")
+        return key
+
+    def resubmit_slow(self):
+        """After the wait: a job the farm ended by its time limit (a slow or crowded machine, not the build: newfarm since 2026-11-16) gets one
+        more attempt pinned to SLOW_PIN. Its outputs in the run folder are deleted first (the upload stays) and the key moves to the next
+        attempt. Before that submit can reach the farm, RETRY_FILE is written and the first job's id (JOB_FILE) removed in the same command
+        (a failure ends the run, no resubmit): a lost submit reply or a failed record_job() must never leave the ended first job as the
+        folder's only id, which a later sweep would call free while the retry still runs (m7-ftslow1 review). -> True when it resubmits;
+        a second time limit (or any other end) returns False and judge() fails the run."""
+        rec = self.status()
+        if rec.get("state") != "failed" or "time limit" not in str(rec.get("reason") or ""):
+            return False
+        why = f"job {self.job} hit the farm's time limit ({self.a.time}) on {rec.get('node') or '?'} (reason {rec.get('reason')!r})"
+        if self.pin or self.attempt >= LOST_TRIES:
+            say(f"{why}: on attempt {self.attempt}{' (pinned to ' + self.pin + ')' if self.pin else ''}, no more resubmits")
+            return False
+        key = self.mark_resubmit(why)
+        self.attempt += 1
+        self.key = key
+        self.pin = SLOW_PIN
+        say(f"{why}: resubmitting once with --node {self.pin} (attempt {self.attempt}, key {self.key})")
+        return True
 
     def wait_started(self, deadline_at):
         """--local-in-window: functest_farm's wait_queued on this job (PC_FARM_BUILD_TEST_FORCE_FULL / _TEST_CLOCK, TEST ONLY). Past the deadline
@@ -392,14 +466,36 @@ class Build:
         if self.attempt >= LOST_TRIES:
             say(f"{why}: lost again on attempt {self.attempt}, no more resubmits")
             return False
-        names = " ".join(JOB_OUTPUTS)
-        rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && rm -rf -- {names} && for f in {names}; do [ ! -e \"$f\" ] || exit 1; done",
-                                     timeout=300)
-        if rc != 0:
-            raise ff.FarmError(f"{why}; cannot clear its outputs for the resubmit (exit {rc}: {(err or out).strip()[:120]})")
+        key = self.mark_resubmit(why)
         self.attempt += 1
-        self.key = ff.tagged_key(self.prefix, self.attempt, self.tag)
-        say(f"{why}: resubmitting once (attempt {self.attempt}, key {self.key})")
+        self.key = key
+        self.pin = SLOW_PIN                             # m7-ftslow2: a loss is a node's (j1361: newfarm went offline), so the retry goes off it
+        say(f"{why}: resubmitting once with --node {self.pin} (attempt {self.attempt}, key {self.key})")
+        return True
+
+    def resubmit_unstable(self):
+        """After the wait: a build that FAILED on a node of the slow/unstable set (functest_farm.SLOW_NODES: newfarm, whose gcc 13.3 build/pc-san
+        failed in j1365 with no command in the log's tail, m7-ftslow2) gets one more attempt pinned to SLOW_PIN, after its first FAILED: block
+        and log tail are printed (the resubmit deletes the log). The same budget as resubmit_slow/_lost: attempt 2 is the last, and a second
+        failure (on SLOW_PIN) is real: judge() fails the run. -> True when it resubmits."""
+        rec = self.status()
+        node = rec.get("node")
+        if rec.get("state") not in ("done", "failed") or node not in ff.SLOW_NODES or "time limit" in str(rec.get("reason") or ""):
+            return False
+        st = self.read("status").split()
+        if rec.get("state") == "done" and rec.get("exit") in (0, None) and st and st[0] == "ok":
+            return False
+        what = " ".join(st[1:]) if st and st[0] == "fail" else f"job {rec.get('state')}, exit {rec.get('exit')}"
+        why = f"job {self.job} failed on {node} ({what}), a node of the slow/unstable set {', '.join(ff.SLOW_NODES)}"
+        if self.pin or self.attempt >= LOST_TRIES:
+            say(f"{why}: on attempt {self.attempt}, no more resubmits")
+            return False
+        self.show_failure(rec)
+        key = self.mark_resubmit(why)
+        self.attempt += 1
+        self.key = key
+        self.pin = SLOW_PIN
+        say(f"{why}: resubmitting once with --node {self.pin} (attempt {self.attempt}, key {self.key}); a second failure is real")
         return True
 
     def read(self, name, timeout=60):
@@ -415,12 +511,19 @@ class Build:
         st = status.split()
         gcc_line(gcc.strip(), rec.get("node"))
         if rec.get("state") != "done" or rec.get("exit") not in (0, None) or not st or st[0] != "ok":
-            tail = "\n".join(self.read("build.log", timeout=120).splitlines()[-LOG_TAIL:])
-            print(f"--- farm job {self.job} ({rec.get('node') or '?'}): state {rec.get('state')}, exit {rec.get('exit')}, "
-                  f"reason {rec.get('reason')!r}; last {LOG_TAIL} lines of build.log:\n{tail}\n---", file=sys.stderr, flush=True)
+            self.show_failure(rec)
             why = " ".join(st[1:]) if st and st[0] == "fail" else f"job {rec.get('state')}, exit {rec.get('exit')}"
             raise BuildFailed(f"{self.rev[:12]}: job {self.job} on {rec.get('node') or '?'}: {why}")
         return st, rec
+
+    def show_failure(self, rec):
+        """stderr: the job's first FAILED: block (failed_block) and the last LOG_TAIL lines of its build.log."""
+        log = self.read("build.log", timeout=120)
+        block = failed_block(log)
+        head = (f"first FAILED: block of build.log:\n" + "\n".join(block) + "\n---\n") if block else "no FAILED: block in build.log\n---\n"
+        tail = "\n".join(log.splitlines()[-LOG_TAIL:])
+        print(f"--- farm job {self.job} ({rec.get('node') or '?'}): state {rec.get('state')}, exit {rec.get('exit')}, reason {rec.get('reason')!r}; "
+              f"{head}last {LOG_TAIL} lines of build.log:\n{tail}\n---", file=sys.stderr, flush=True)
 
     def fetch(self, zstd):
         """out.tar.zst -> build/pc-farm/, its sha256 checked, unpacked into the tree (build/pc/pc_*, build/pc-san/pc_*, both syms.ld)."""
@@ -560,11 +663,12 @@ class Build:
             self.stage(pack, jobsh)
             pack.unlink()
             while True:
-                say(f"job {self.submit()} submitted (key {self.key}, -c {self.a.cpus} -m {self.a.mem} -t {self.a.time}); waiting")
+                say(f"job {self.submit()} submitted (key {self.key}, -c {self.a.cpus} -m {self.a.mem} -t {self.a.time}"
+                    f"{', --node ' + self.pin if self.pin else ''}); waiting")
                 if self.a.local_in_window:
                     self.wait_started(deadline_at)
                 self.wait(deadline_at)
-                if not self.resubmit_lost():
+                if not (self.resubmit_slow() or self.resubmit_lost() or self.resubmit_unstable()):
                     break
             st, rec = self.judge()
             fetched = self.fetch(zstd)

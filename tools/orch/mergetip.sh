@@ -1,11 +1,17 @@
 # Merge one tested lane tip into master (user 2026-11-11, change C): the lane tip passed its farm test (pc-check + pc-test-farm);
 # here make check + make pc-check on the merged tree, then commit. No push: the full gate (with pc-san) runs twice a day and pushes.
 # usage: bash tools/orch/mergetip.sh LANE SHA "what it contains"
+# exit 3: a gate holds .team/orch/gate.lock (nothing touched); 2: usage; 1: a conflict left open or a failed check
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 S=/tmp/claude-1000/-home-chris-MML1/c1498b7e-3557-4155-82d1-daaca5f1a4c7/scratchpad
 L=$PWD/.team/orch/mergetip.log
 LANE=$1; SHA=$2; MSG=$3
 [ -n "$MSG" ] || { echo "usage: mergetip.sh LANE SHA MSG"; exit 2; }
+# the gate lock (m7-gatelock1, 2026-11-17): held shared on fd 9 for the whole merge (a gate holds it exclusively and refuses to start
+# under it); while a gate runs here, refuse with exit 3 and touch nothing (no merge, no log line).
+GK=$PWD/.team/orch/gate.lock
+if [ -e "$GK" ]; then exec 9<"$GK"; else mkdir -p .team/orch && exec 9>>"$GK"; fi
+flock -n -s 9 || { echo "mergetip.sh: gate $(awk '{print $1; exit}' "$GK") is running (.team/orch/gate.lock); not merging $LANE $SHA"; exit 3; }
 TR="
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
