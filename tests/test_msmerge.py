@@ -164,3 +164,20 @@ def test_open_merge_in_a_git_tree_report_resolve_routelint(tmp_path, capsys):
     assert man.read_text() == git(tmp_path, "show", "master:" + ms.MANIFEST).stdout
     git(tmp_path, "checkout", "HEAD", "--", "config/r1.press")                   # r1 still names it: keep it for the lint
     assert rl.main(["--range", "HEAD"], root=tmp_path) == 0
+
+
+def test_entry_without_final_newline_followed_by_another_is_refused_unchanged(tmp_path):
+    # Review m7-msmerge1 r1 P2 #2: BASE a; ours adds a final b ending `frames: 2` with no newline; theirs adds c. Theirs' order
+    # puts b before c, which would need a newline added to ours' b: refuse, never change an entry's bytes.
+    base = doc(entry("a"))
+    ours = doc(entry("a"), "- id: b\n  frames: 2")
+    theirs = doc(entry("a"), entry("c"))
+    with pytest.raises(ms.MergeError, match="b \\(ours\\) ends without a newline but c must follow"):
+        ms.resolve(base, ours, theirs, order="theirs")
+    # the same blocks in an order that keeps b last concatenate unchanged
+    assert ms.resolve(base, ours, theirs, order="ours") == doc(entry("a"), entry("c"), "- id: b\n  frames: 2")
+
+
+def test_check_raw_refuses_changed_bytes():
+    with pytest.raises(ms.MergeError, match="bytes of: b"):
+        ms.check_raw(doc(entry("a"), "- id: b\n  frames: 2\n"), {ms.HEADER: HEAD, "a": entry("a"), "b": "- id: b\n  frames: 2"})

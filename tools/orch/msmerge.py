@@ -162,16 +162,25 @@ def resolve(base, ours, theirs, take=None, order="ours"):
             prev = next((j for j in reversed(second[:k]) if j in placed), None)
             seq.insert(0 if prev is None else seq.index(prev) + 1, i)
             placed.add(i)
-    blocks = [res[i] for i in seq]
-    for k in range(len(blocks) - 1):        # a side's last entry may lack the final newline
-        if not blocks[k].endswith("\n"):
-            blocks[k] += "\n"
     header = res.get(HEADER, "")
-    if blocks and header and not header.endswith("\n"):
-        header += "\n"
-    text = header + "".join(blocks)
+    pieces = ([(HEADER, header)] if header else []) + [(i, res[i]) for i in seq]
+    for (i, piece), (nxt, _) in zip(pieces, pieces[1:]):
+        if not piece.endswith("\n"):       # a side's last entry may lack the final newline: adding one would change its bytes
+            raise MergeError(f"{i} ({src.get(i, 'both')}) ends without a newline but {nxt} must follow it: "
+                             f"add the newline on that side first (resolve never changes an entry's bytes)")
+    text = "".join(p for _, p in pieces)
+    check_raw(text, dict(pieces))
     check(text, {i: src[i] for i in seq if i != HEADER}, {"ours": ours, "theirs": theirs})
     return text
+
+
+def check_raw(text, chosen):
+    """Each piece of the merged text, split again, is byte for byte the chosen side's block (header included)."""
+    header, blocks = split(text)
+    got = ({HEADER: header} if header else {}) | dict(blocks)
+    if list(got) != list(chosen) or any(got[i] != chosen[i] for i in chosen):
+        bad = [i for i in chosen if got.get(i) != chosen[i]] or ["(order)"]
+        raise MergeError(f"merged text changes the bytes of: {', '.join(bad)}")
 
 
 def check(text, chosen, sides):

@@ -33,7 +33,8 @@ checkout with the open merge (it reads `HEAD`, `MERGE_HEAD` and their merge base
 names (`@header` for the lines before the first entry); it writes nothing while one is undecided.
 There is no default for both-sided entries, on purpose: each one needs its own `--take`. Entries keep their text byte for
 byte, in the order of the side that is in `master` (`--order` overrides), the other side's additions after their nearest
-preceding entry. `report` also names press files one side added or deleted that the other side's entries still use: settle
+preceding entry; an entry that lacks its final newline but must be followed by another is refused (add the newline on that
+side first), never changed. `report` also names press files one side added or deleted that the other side's entries still use: settle
 those files by hand. Exit codes: `report` 0 no conflict, 1 conflicts; `resolve` 0 written, 1 undecided; 2 an error.
 
 Since 2026-11-15 the lists can live in Servbot instead: `servbot tip add --lane L --rev SHA --task T --test --title TEXT` records a lane tip, whose
