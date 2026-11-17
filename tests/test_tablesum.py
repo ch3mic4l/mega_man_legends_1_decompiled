@@ -82,6 +82,27 @@ def test_a_row_subset_pairs_a_count_column_with_a_byte_column_never_the_number_c
     assert tablesum.check(NUMBERED + "Rows (1, 2) are 10 functions, 20 B.\n") == []
 
 
+# review m7-retrolint3fix P2: with no column headed for functions, count_cols fell back to every other numeric column; the review's probe
+# (`# / function / tests / bytes`, two named functions with five tests each) passed `10 functions` (the tests' sum) in both claim forms and
+# refused the correct two-function subset. Only a function-count header or a census label counts; one-function rows give the row count.
+MIXED = "| # | function | tests | bytes |\n|---|---|---:|---:|\n| 1 | `func_80010000` | 5 | 8 |\n| 2 | `func_80010100` | 5 | 12 |\n\n"
+
+
+def test_a_mixed_unit_table_reads_functions_from_the_named_rows_not_another_count_column():
+    hits = tablesum.check(MIXED + "In total 10 functions, 20 B.\n")
+    assert [h[0] for h in hits] == [6] and "it has 2 rows, one function each" in hits[0][1]
+    assert tablesum.check(MIXED + "In total 2 functions, 20 B.\n") == []
+    hits = tablesum.check(MIXED + "Rows (1, 2) are 10 functions, 20 B.\n")
+    assert len(hits) == 1 and hits[0][0] == 6 and "2 / 20 B (one function per row)" in hits[0][1]
+    assert tablesum.check(MIXED + "Rows (1, 2) are 2 functions, 20 B.\n") == []
+
+
+def test_a_count_column_that_names_no_functions_is_not_checked():
+    tests_only = "| # | unit | tests | bytes |\n|---|---|---:|---:|\n| 1 | st00 | 5 | 8 |\n| 2 | st01 | 5 | 12 |\n\n"
+    assert tablesum.check(tests_only + "In total 7 functions, 20 B.\n") == []
+    assert tablesum.check(tests_only + "Rows (1, 2) are 7 functions, 20 B.\n") == []
+
+
 def test_a_row_count_stands_for_functions_only_when_each_row_names_one():
     named = "| function | bytes |\n|---|---:|\n| `func_80010000` | 8 |\n| `func_80010100` | 12 |\n\n"
     assert tablesum.check(named + "In total 2 functions, 20 B.\n") == []

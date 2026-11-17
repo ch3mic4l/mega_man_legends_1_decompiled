@@ -6,11 +6,13 @@ gives next to a table must be what the table's own rows sum to. Four forms are r
                 each of its numeric cells is the sum of that column over the data rows above it (since the previous total row, or since the
                 header), counted only when every one of those rows has a number there.
   total line    the first line after a table (or the line before its header) that says `total`, `in all` or `altogether` and gives
-                `N functions` and/or `M B`: N is the sum of a function-count column (a numeric column that is neither bytes nor the row
-                number `#`; when a header names functions, only those), or the data-row count when each row names one function; M one of
-                its byte columns' sums (a header with `byte` or `B`). Review m7-retrolint3 P2: never the `#` column.
+                `N functions` and/or `M B`: N is the sum of a function-count column (a header that names functions, or a census count
+                label `rows` / `match now`; never bytes, the row number `#` or another count such as `tests`), or the data-row count
+                when each row names one function; M one of its byte columns' sums (a header with `byte` or `B`). No such column and no
+                one-function rows: N is not checked (review m7-retrolint3fix P2: skip, never guess).
   row subset    `rows (5, 7, 8, 9)` / `rows 1-4` followed in the same sentence by `N functions, M B`: a function-count column and the byte column
-                right after it (by header, never `#`) of the nearest table above whose first column is `#` sum to N and M over exactly those rows (the m7-bytepair1 r1 review: the
+                right after it (by header, as for the total line) of the nearest table above whose first column is `#` sum to N and M over
+                exactly those rows, or, when each row names one function, N is the number of rows named and M a byte column's sum (the m7-bytepair1 r1 review: the
                 style/layout rollups beside docs/ruling-candidates.md's table no longer summed from its rows).
   section count (reports only, `summary=True`) a summary line `N <words>` whose words begin with a `##`/`###` heading's first words
                 (`19 of them were byte-identical as written` and `### Byte-identical as written`): N is the number of distinct functions
@@ -98,12 +100,16 @@ FUNC_COL = re.compile(r"\bfunc(?:tion)?s?\b|\bfns?\b", re.I)
 NAME_COL = re.compile(r"\bfunc(?:tion)?\b|\bname\b|\bsymbol\b", re.I)
 
 
+# the census tables' function-count labels (docs/ruling-candidates.md: `rows` = the functions of a form, `match now` = those matching today)
+CENSUS_COUNT = re.compile(r"^(?:rows|match now)$", re.I)
+
+
 def count_cols(header, sums):
-    """The numeric columns a function total may be read against (review m7-retrolint3 P2): never a byte column and never the row-number
-    column (`#`, `id`, ...); when a header names functions (`functions`, `fns`) only those."""
-    cand = [c for c in sums if c < len(header) and c not in byte_cols(header) and not ID_COL.match(header[c].strip().strip("*`"))]
-    named = [c for c in cand if FUNC_COL.search(header[c])]
-    return named or cand
+    """The numeric columns a function total may be read against: only a column whose header names functions (`functions`, `fns`) or is a
+    census count label (`rows`, `match now`); never a byte column or the row-number column (`#`, `id`, ...). Any other numeric column
+    (`tests`, `tries`, ...) counts something else: no check against it (review m7-retrolint3fix P2: skip, never guess)."""
+    return [c for c in sums if c < len(header) and c not in byte_cols(header) and not ID_COL.match(header[c].strip().strip("*`"))
+            and (FUNC_COL.search(header[c]) or CENSUS_COUNT.match(header[c].strip().strip("*`")))]
 
 
 def rows_are_functions(header, rows, sums):
@@ -199,12 +205,16 @@ def _subsets(lines, tabs):
                 continue
             sums = col_sums([byid[i] for i in ids], len(h))
             n, b = _int(p.group(1)), _int(p.group(2))
-            # a function-count column beside a byte column, by header (review m7-retrolint3 P2: never `#`, never two count columns)
+            # a function-count column beside a byte column, by header (review m7-retrolint3 P2: never `#`, never two count columns), or
+            # the selected row count and a byte column when each row names one function (review m7-retrolint3fix P2); else no check
             pairc = [c for c in count_cols(h, sums) if c + 1 in sums and c + 1 in byte_cols(h)]
-            if not any(sums[c] == n and sums[c + 1] == b for c in pairc):
-                pairs = ", ".join(f"{sums[c]:,} / {sums[c + 1]:,} B" for c in pairc)
+            pairs = [(sums[c], sums[c + 1]) for c in pairc]
+            if not pairc and rows_are_functions(h, [byid[i] for i in ids], sums):
+                pairs = [(len(ids), sums[c]) for c in sorted(sums) if c in byte_cols(h)]
+            if pairs and (n, b) not in pairs:
                 out.append((k + 1, f"rows {', '.join(ids)} of the table at line {s + 1} are said to be {n:,} functions, {b:,} B; "
-                            f"their adjacent columns sum to {pairs or 'nothing comparable'}"))
+                            f"their adjacent columns sum to {', '.join(f'{x:,} / {y:,} B' for x, y in pairs)}"
+                            + (" (one function per row)" if not pairc else "")))
     return out
 
 
