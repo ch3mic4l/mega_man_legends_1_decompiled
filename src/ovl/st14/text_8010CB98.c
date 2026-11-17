@@ -1931,6 +1931,8 @@ void func_801108A0(StgRec *arg0, StgFx *arg1);
  * result << 0x10): f08 = 3, f0D = 0. When (u8)f0C >= 0x96: f08 = 3, f0D = 0; else f0C +=
  * 1. Last: the halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z, and the byte at +0x76
  * = 0. */
+/* FUNCTIONAL: the body stores halfwords into the s32 fields f90/f94 through casts at +0x90/+0x92/+0x94 (UB-class cast stores over other fields, as st00 func_8010F674, re-tiered m7-fakematch3fix) and copies the positions through StgPos32/StgPos views over the u32 fields +0x2C..+0x43; re-tiered m7-fakematch4; equivalence test src/pc/functest/st14_func_8010FDB0.c. */
+#ifdef NON_MATCHING
 void func_8010FDB0(StgRec *rec) {
     s16 *yaw;
     /* unused frame slot shared with the sibling functions func_801061B4 (in this unit): the same 56 B frame, registers saved at sp+40/44/48, unused local area sp+16..39, sp+52..55 */
@@ -2015,6 +2017,9 @@ void func_8010FDB0(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x92) = rec->pos.y - 0x10; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010FDB0);
+#endif
 
 /* x, y, z = the halfwords at +0x1E, +0x22, +0x26 (zero-extended). f88 = 0x3D48000E, f8C =
  * 0x2C808080, pos = (x, y, z) and the halfwords at +0x90, +0x92, +0x94 = x, y, z. The bytes at

@@ -4677,6 +4677,8 @@ void Stg_integrate_clamped_velocity(StgRec *arg0);
  * func_801224C8; a nonzero (s16) result sets f08 to 3 and clears f0D; then f0C at 0x96 or more does the same, else f0C
  * moves up by 1. Last the
  * halfwords +0x90..+0x94 get the position (+0x92 less 0x10) and the byte +0x76 is cleared. */
+/* FUNCTIONAL: the body stores halfwords into the s32 fields f90/f94 through casts at +0x90/+0x92/+0x94 (UB-class cast stores over other fields, as st00 func_8010F674, re-tiered m7-fakematch3fix); the frame-sibling pad stays as written; re-tiered m7-fakematch4; equivalence test src/pc/functest/st05_func_80121D68.c. */
+#ifdef NON_MATCHING
 void func_80121D68(StgRec *rec) {
     u32 flags;
     StgFx *fx;
@@ -4755,6 +4757,9 @@ body:
     *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
     *(u8 *)((u8 *)rec + 0x76) = 0; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121D68);
+#endif
 
 /* Ends the object with an effect. The position and the halfwords +0x90..+0x94 are set from the high halfwords at +0x1E, +0x22 and +0x26,
  * f88 and f8C are 0x3D48000E and 0x2C808080, the shape bytes +0x96 and +0x97 come from D_80132158/5A (the mask 0x80 of f03 set) or
