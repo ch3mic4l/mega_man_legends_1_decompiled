@@ -10866,18 +10866,18 @@ milestones:
   milestone: seg_lake_earned_mb_key2
   start: card-lake-earned-mb-key1
   cd_timing: cpu
-  frames: 11792
-  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key2 inputs unchanged from the Machine Buster branch (max life 80,
-    wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
-  press_file: config/pc_play_seg_lake_earned_life_key2.press
-  input_sha256: c9d9a9e990394d7e129416837c448fed3b98894954e420556bd46f4e3b228dca
+  frames: 11484
+  evidence: 'docs/pc-playthrough.md (m7-pcplay68): segroute71''s key2 inputs on the Machine Buster branch (max life 80,
+    wsel 11), area 1 walked live past the charging kind-61 records (no hit, life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_key2.press
+  input_sha256: 3def1e7de6d8386e13ee993dbfd68b05fce9fe988deb494e31eb00127f948b05
   card:
     generate: true
-    at: 11790
+    at: 11482
     files: 1
     chain: copy
   checks:
-  - pass: 11788
+  - pass: 11480
     facts:
       stage: 20
       win: 39
@@ -10886,7 +10886,7 @@ milestones:
       y: -769
       z: -6416
       yaw: 1048
-      hp: 32
+      hp: 80
       gmode: 3
       msg: 0
       chapter: 6
@@ -10907,7 +10907,7 @@ milestones:
       part1: 11
       part2: 0
       wsel: 11
-    evidence: m7-pcplay57 PC replay of key2 from card-lake-earned-mb-key1
+    evidence: m7-pcplay68 PC replay of key2 from card-lake-earned-mb-key1, no hit (life 80), every other fact as in pcplay57
 - id: card-lake-earned-mb-key2-home
   milestone: seg_lake_earned_mb_key2_home
   start: card-lake-earned-mb-key2
@@ -10958,18 +10958,18 @@ milestones:
   milestone: seg_lake_earned_mb_key3
   start: card-lake-earned-mb-key2-home
   cd_timing: cpu
-  frames: 11902
-  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key3 inputs unchanged from the Machine Buster branch (max life 80,
-    wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
-  press_file: config/pc_play_seg_lake_earned_life_key3.press
-  input_sha256: 98dc27f96b4d1acb0bd6dfd235579f9d95748a4e07e5de1cd75cc610d295e917
+  frames: 11966
+  evidence: 'docs/pc-playthrough.md (m7-pcplay68): segroute71''s key3 inputs on the Machine Buster branch (max life 80,
+    wsel 11), area 1 walked live past the charging kind-61 records (no hit, life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_key3.press
+  input_sha256: a3e9c4854bc7ee2fbb2fa4e370eb1567573a86f910297065781b7865bfbc66f0
   card:
     generate: true
-    at: 11900
+    at: 11964
     files: 1
     chain: copy
   checks:
-  - pass: 11896
+  - pass: 11960
     facts:
       stage: 20
       win: 39
@@ -10978,7 +10978,7 @@ milestones:
       y: -769
       z: -6392
       yaw: 3048
-      hp: 32
+      hp: 80
       gmode: 3
       msg: 0
       chapter: 6
@@ -10999,7 +10999,7 @@ milestones:
       part1: 11
       part2: 0
       wsel: 11
-    evidence: m7-pcplay57 PC replay of key3 from card-lake-earned-mb-key2-home
+    evidence: m7-pcplay68 PC replay of key3 from card-lake-earned-mb-key2-home, no hit (life 80), every other fact as in pcplay57
 - id: card-lake-earned-mb-gate
   milestone: seg_lake_earned_mb_gate
   start: card-lake-earned-mb-key3
