@@ -11726,10 +11726,11 @@ milestones:
   start: card-lake-earned-mb-clozer-roof
   cd_timing: cpu
   frames: 11826
-  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-boss inputs unchanged from the Machine Buster branch (max life
-    80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
-  press_file: config/pc_play_seg_lake_earned_life_clozer_boss.press
-  input_sha256: e347861b6c799c41e7d56d5f767ebf79dd1e21c6c838d96be1c33817999a837d
+  evidence: 'docs/playthrough/3-clozer.md (m7-pcplay67): segroute73''s clozer-boss presses with five dodges put in before
+    the hits (routesearch climb): the boss won with no hit at life 80 of 80, then the walk to area 7''s door and segroute73''s area-8
+    presses to the right chest at the same place; inherited Woods 0x604 forge via card-earned-road-604-survey; no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_clozer_boss.press
+  input_sha256: edb1c63064e589ad3aad5cb449f37028383b1e57a375a872fd034e09284dc456
   card:
     generate: true
     at: 11824
@@ -11745,7 +11746,7 @@ milestones:
       y: -769
       z: 758
       yaw: 2968
-      hp: 0
+      hp: 80
       gmode: 3
       msg: 0
       chapter: 7
@@ -11774,24 +11775,24 @@ milestones:
       flag44: 0
       flag21: 0
       wsel: 8
-    evidence: m7-pcplay57 PC replay of clozer-boss from card-lake-earned-mb-clozer-roof
+    evidence: 'm7-pcplay67 PC replay of clozer-boss from card-lake-earned-mb-clozer-roof: life 80 of 80 (pcplay57: 0); every other fact as before'
 - id: card-lake-earned-mb-clozer-console-area4
-  press_count: 337
   milestone: seg_lake_earned_mb_clozer_console_area4
   start: card-lake-earned-mb-clozer-boss
   cd_timing: cpu
-  frames: 7874
-  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s console presses to the area-4 entry, a split card for max life 80;
-    inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
-  press_file: config/pc_play_seg_lake_earned_life_clozer_console.press
-  input_sha256: 7f894b7e59f96f5d851730bed179fd316b69e70f6d94dba514825c98c518ba7e
+  frames: 8362
+  evidence: 'docs/playthrough/3-clozer.md (m7-pcplay67): segroute73''s console presses to area 9, a side-step past the kind-0x43
+    body, then a livewalk walk by the old run''s points to the area-4 entry with no life lost (the old leg kept 8); a split card for
+    max life 80; inherited Woods 0x604 forge via card-earned-road-604-survey; no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_clozer_console_area4.press
+  input_sha256: 2474d880cbef40c36389f9a8f2aad9a58b79fedf4988cee565204f0454321fa7
   card:
     generate: true
-    at: 7872
+    at: 8360
     files: 1
     chain: copy
   checks:
-  - pass: 7871
+  - pass: 8358
     facts:
       stage: 19
       win: 38
@@ -11800,7 +11801,7 @@ milestones:
       y: -2
       z: 1408
       yaw: 0
-      hp: 8
+      hp: 80
       gmode: 3
       msg: 0
       chapter: 7
@@ -11829,7 +11830,7 @@ milestones:
       flag44: 0
       flag21: 0
       wsel: 8
-    evidence: 'm7-pcplay57 PC replay: area 4 entered, life 8 (a card split before area 3)'
+    evidence: 'm7-pcplay67 PC replay: area 4 entered at 8358, life 80 of 80 (pcplay57''s leg: 7871, life 8); every other fact as before'
 - id: card-lake-earned-mb-clozer-console
   milestone: seg_lake_earned_mb_clozer_console
   start: card-lake-earned-mb-clozer-console-area4
