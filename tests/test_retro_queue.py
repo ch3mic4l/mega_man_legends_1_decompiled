@@ -253,10 +253,44 @@ def test_huge_now_with_a_date_and_a_huge_window_are_no_crash(fake):
     assert rq.main(["--now", str(NOW), "--date", "2026-11-17", "--window-hours", "1e308"]) == 0 and len(f.of("add")) == 1
 
 
-def test_earliest_date_has_no_days_before_it_and_is_no_crash(fake):
+def test_earliest_usable_date_has_six_days_before_it(fake):
     f = fake()
-    assert rq.main(["--now", str(NOW), "--date", "0001-01-03"]) == 0
-    assert sets_of(f.of("add")[0])["classes_7d"].count("no retro") == 2
+    assert rq.main(["--now", str(NOW), "--date", "0001-01-07"]) == 0
+    assert sets_of(f.of("add")[0])["classes_7d"].count("no retro") == 6
+
+
+@pytest.mark.parametrize("args", [["--now", "1e12"], ["--now", "-1e12"], ["--now", "3e11"], ["--date", "0001-01-03"],
+                                  ["--date", "0001-01-06"], ["--date", "0000-01-07"], ["--date", "2026-13-01"], ["--date", "2026-02-30"],
+                                  ["--date", "2026-00-10"], ["--date", "2026-11-00"], ["--date", "12345-01-01"], ["--date", "2026-11-17 x"],
+                                  ["--date", "2026-11-17x"], ["--date", "2026-1-7"], ["--date", "\u0662026-11-17"], ["--date", ""]])
+def test_a_date_that_does_not_exist_is_exit_2_one_line_before_any_command(fake, capsys, args):
+    f = fake()
+    assert rq.main(["--now", str(NOW), *args] if args[0] == "--date" else args) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("retro_queue: error: --") and "Traceback" not in err and err.count("\n") == 1
+    assert not f.calls  # not even git: nothing ran before the exit
+
+
+def test_an_epoch_in_a_supported_early_year_gives_that_date_zero_padded(fake):
+    f = fake()
+    epoch = -61_000_000_000.0  # local year 36
+    assert rq.main(["--now", repr(epoch)]) == 0
+    day = rq.resolve_date(None, epoch)
+    assert day.year < 1000 and f.of("add")[0][-1] == f"retro-{day.isoformat()}"
+    assert re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", day.isoformat())
+
+
+def test_a_normal_date_is_unchanged(fake):
+    f = fake()
+    assert rq.main(["--now", str(NOW), "--date", "2026-11-17"]) == 0
+    assert f.of("add")[0][-1] == "retro-2026-11-17" and sets_of(f.of("add")[0])["date"] == "2026-11-17"
+    assert str(rq.resolve_date(None, NOW)) == rq.time.strftime("%Y-%m-%d", rq.time.localtime(NOW))
+
+
+def test_reviews_with_non_text_fields_are_skipped_not_a_crash():
+    bad = [dict(rev("a", NOW), note=5), dict(rev("b", NOW), report=7), dict(rev("c", NOW), of=9), dict(rev("d", NOW), of=None, report="/r/d.md")]
+    got = rq.changes_reviews(bad, NOW, 24)
+    assert got == [("/r/c.md", "9"), ("/r/d.md", "?")]
 
 
 # ---- the seven-day class table ----------------------------------------------------------------------------------------------------

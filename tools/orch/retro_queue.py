@@ -51,13 +51,27 @@ def main_checkout():
     raise RetroError("cannot find the main checkout (git worktree list failed)")
 
 
-def parse_date(s):
+DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def resolve_date(date_arg, now):
+    """THE ONE PLACE that decides the retro's date: a `datetime.date` from --date (exactly YYYY-MM-DD, a real calendar day) or, without
+    it, from the local year, month and day of the epoch NOW; a RetroError for anything else, and when the six days before it do not
+    exist (year 1). Every later step takes this object (or its isoformat) and cannot raise on it."""
     try:
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
-            raise ValueError(s)
-        return _date.fromisoformat(s).isoformat()
-    except ValueError:
-        raise argparse.ArgumentTypeError(f"not a date YYYY-MM-DD: {s!r}")
+        if date_arg is not None:
+            if not DATE_RE.fullmatch(date_arg):
+                raise ValueError(date_arg)
+            d = _date(int(date_arg[:4]), int(date_arg[5:7]), int(date_arg[8:]))
+        else:
+            t = time.localtime(now)  # OverflowError / OSError for an epoch the platform cannot convert
+            d = _date(t.tm_year, t.tm_mon, t.tm_mday)  # ValueError for a year beyond 9999 or below 1
+        d - timedelta(days=6)  # OverflowError: the table of the six earlier days needs them
+    except (OverflowError, OSError, ValueError):
+        what = f"--date {date_arg!r} is not a date YYYY-MM-DD with six days before it" if date_arg is not None \
+            else f"--now {now!r} is not a time with a usable local date"
+        raise RetroError(what)
+    return d
 
 
 def finite(s):
@@ -96,9 +110,10 @@ def changes_reviews(tasks, now, window_hours):
     rows = []
     for t in tasks:
         fin = t.get("finished")
+        note, report = t.get("note") or "", t.get("report")
         if (t.get("role") == "review" and t.get("state") == "done" and isinstance(fin, (int, float)) and since <= fin <= now
-                and (t.get("note") or "").strip().upper().startswith("VERDICT: CHANGES") and t.get("report")):
-            rows.append((fin, t["report"], t.get("of") or "?"))
+                and isinstance(note, str) and note.strip().upper().startswith("VERDICT: CHANGES") and isinstance(report, str) and report):
+            rows.append((fin, report, str(t.get("of") or "?")))
     return [(r, o) for _, r, o in sorted(rows)]
 
 
@@ -110,14 +125,6 @@ def previous_retro(team_dir, date):
         if m and m.group(1) < date and (best is None or m.group(1) > best[0]):
             best = (m.group(1), p)
     return str(best[1]) if best else None
-
-
-def today_of(now):
-    """The local date (YYYY-MM-DD) of the epoch NOW. A finite epoch the platform cannot turn into a date (1e300) is a RetroError."""
-    try:
-        return time.strftime("%Y-%m-%d", time.localtime(now))
-    except (OverflowError, OSError, ValueError):
-        raise RetroError(f"--now {now!r} is not a time that has a local date")
 
 
 def read_classes(path):
@@ -134,17 +141,13 @@ def read_classes(path):
     return found
 
 
-def classes_7d(team_dir, date):
-    """A markdown table, one row per day of the six days before DATE (newest first; DATE itself is never read): the date, the five
+def classes_7d(team_dir, d0):
+    """A markdown table, one row per day of the six days before the date object D0 (resolve_date proved they exist) (newest first; D0 itself is never read): the date, the five
     counts of the retro report's `CLASSES:` line and the file; `no retro` for a day without a file, `no CLASSES line` for a file
     without a valid one. Each date appears once. A malformed line is never an error."""
     rows = ["   | day | " + " | ".join(CLASS_NAMES) + " | file |", "   |---|" + "---|" * (len(CLASS_NAMES) + 1)]
-    d0 = _date.fromisoformat(date)
     for back in range(1, 7):
-        try:
-            day = (d0 - timedelta(days=back)).isoformat()
-        except OverflowError:  # before year 1: there is no such day
-            break
+        day = (d0 - timedelta(days=back)).isoformat()
         path = Path(team_dir) / f"retro-{day}.md"
         if not path.is_file():
             rows.append(f"   | {day} | no retro |" + " |" * 5)
@@ -184,7 +187,7 @@ def build_command(queue, date, report, flow_md, flow_json, reviews, prev, classe
 def parse_args(argv):
     ap = argparse.ArgumentParser(prog="retro_queue.py", description="Queue the daily flow retro (one Servbot task, idempotent).")
     ap.add_argument("--queue", default="mml")
-    ap.add_argument("--date", type=parse_date, help="the retro's date, YYYY-MM-DD (default: today, local time)")
+    ap.add_argument("--date", help="the retro's date, YYYY-MM-DD (default: today, local time)")
     ap.add_argument("--window-hours", type=positive, default=24.0)
     ap.add_argument("--repo", help="main checkout (default: the first entry of `git worktree list`)")
     ap.add_argument("--now", type=finite, help="epoch that replaces the clock (the window's end)")
@@ -201,7 +204,8 @@ def main(argv=None):
         return 2 if e.code else 0
     now = a.now if a.now is not None else time.time()
     try:
-        date = a.date or today_of(now)
+        day = resolve_date(a.date, now)  # before any command runs; nothing after it parses or recomputes a date string
+        date = day.isoformat()
         tid = f"{a.queue}-retro-{date}"
         repo = a.repo or main_checkout()
         tasks = servbot_json(a.queue, "ls", "--all")
@@ -213,7 +217,7 @@ def main(argv=None):
         reviews = changes_reviews(tasks, now, a.window_hours)
         prev = previous_retro(team, date)
         cmd = build_command(a.queue, date, str(team / f"retro-{date}.md"), str(team / "orch" / "flow-report.md"),
-                            str(team / "orch" / "flow-report.json"), reviews, prev, classes_7d(team, date))
+                            str(team / "orch" / "flow-report.json"), reviews, prev, classes_7d(team, day))
         if a.dry_run:
             print(f"retro_queue: dry run; {len(reviews)} changes-requested review(s) in the window, previous retro: {prev or 'none'}")
             print(shlex.join(cmd))
