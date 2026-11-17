@@ -132,4 +132,7 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
   result line). A `[D1]` line is a prompt: judge it against the brief.
 - MATCHING forms are judged by the rulings in `/home/chris/MML1/docs/lane-rules-functions.md` (moved out of "Coder rules" on 2026-11-15).
   A range that promotes or changes game functions: read that file first. Any other range: skip it.
+- **The time box is a note (user 2026-11-17, speedup item 7).** A coder who closes a few minutes inside the brief's time box is recorded in
+  the review (one line), not a finding by itself and never the reason for CHANGES REQUESTED. A required item left unfinished still is a
+  finding.
 - `nice -n 19`, at most 4 jobs, output through `| tail`. Reply in the pane with the review path and one line.
