@@ -22,7 +22,9 @@ sudo apt install libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev l
 
 The second line supplies a desktop X11 video backend and ALSA/PulseAudio backends for SDL3;
 SDL detects available backends during `make pc`. A running desktop display is needed for a window.
-`mame-tools` supplies `chdman` for CHD extraction. `configure.py` uses the cross preprocessor when
+`mame-tools` supplies `chdman` for CHD extraction. On Ubuntu 26.04 the `pkg-config` command is provided by
+`pkgconf`; a machine that already has `pkgconf` needs no separate `pkg-config` package. `python3-dev` is needed only if pip has to build a
+package from source; the 2026-11-17 rehearsal installed every pinned package from wheels without it. `configure.py` uses the cross preprocessor when
 installed, otherwise `cpp-12`; do not install the cross GCC package. GDB, FUSE and an emulator are
 not needed to build or play the native game. No build step installs system packages.
 
@@ -60,6 +62,9 @@ make pc
 ```
 
 The first build downloads dependencies and compiles SDL3 from source; this can take several minutes.
+For scale, the 2026-11-17 fresh-clone rehearsal (Ubuntu 26.04, local clone, warm network) took:
+`make setup` 51 s, `make tools` 25 s, `make extract` 6 s, `make` 17 s, `make check` 25 s, `make pc` 123 s,
+and the 600-frame headless run under a second.
 Extraction and `make check` also read/write large disc files. Leave the commands running until their
 exit status is known. Later builds reuse local outputs. If a download fails, fix connectivity and retry
 the same command; no source edits or changes to the pinned versions are required.
@@ -76,6 +81,15 @@ the BIN and describe one `MODE2/2352` track starting at `INDEX 01 00:00:00`. Run
 ```sh
 make -o disks/us/MML.bin extract
 ```
+
+These messages are expected and do not mean a step failed (check the exit status instead):
+- `make tools`: CMake "Deprecation Warning ... Compatibility with CMake < 3.10" from mkpsxiso's bundled code.
+- `make extract`: dumpsxiso's "There is still a gap of 15900 sectors at the end of file system" (the
+  `ZNULL.DAT` padding and pregap); the `verify: disc matches SLUS-00603` line that follows is the result.
+- `make`: assembler and old-compiler warnings (`missing .end`, `used $at`, `type mismatch with previous
+  external decl`, a linker `RWX permissions` note); they come with the matching build.
+- `make check`: `absrefs: note: ... lower the list` lines; the result is the `all 251 files byte-identical`
+  line (the count grows with the project) and the closing shift-census line.
 
 Keep the BIN/CUE together for later matching builds and `make check`. If your checkout predates the CHD
 reader, initialize its dependency with `git submodule update --init tools/libchdr` before rebuilding.
@@ -96,7 +110,8 @@ The examples below use the developer runner, which retains its existing headless
 .venv/bin/python tools/pc/game_run.py --chd disks/us/MEGAMAN_LEGENDS.chd --frames 0 -- --window
 ```
 
-The runner passes the expected executable identity from `config/disc.us.yaml`. Its default memory card
+A headless run ends with `pc-game: exited with status 0 (pc_game: frames 600 reached)` and exit status 0;
+it needs no display or sound device. The runner passes the expected executable identity from `config/disc.us.yaml`. Its default memory card
 is a scratch card; see [pc-card.md](pc-card.md) for persistent saves. Run logs go under `build/pc/`.
 The binary also accepts `build/pc/pc_game --chd PATH` or `--cue PATH`, with the other options in
 [commands.md](commands.md). Give one disc option. An explicit path is used as given, including when
