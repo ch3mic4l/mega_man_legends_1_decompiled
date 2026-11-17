@@ -3364,3 +3364,15 @@ loads: `win` 46 -> 20, `gmode` 3 -> 1, `step` 2 -> 0 at 4940; at 5100 `win` and 
 
 **Forges.** None. `tools/pc/forge_census.py --chain seg_lake_earned_mb_maingate_ending`: 39 entries, 0 forge, no override; the joins
 are the chain's saves (`chain: copy`), the new one `seg_lake_earned_mb_maingate_mb_won` at 54590 (56 -> 112 at the Continue).
+
+## P-S109 — the earned chain is the release chain (m7-segroute109-r1)
+
+With P-S108's ending leg, the chain `new_game` → … → `card-lake-earned-mb-maingate-door` → `seg_lake_earned_mb_maingate_mb_won` →
+`seg_lake_earned_mb_maingate_ending` reaches the title by inputs with no forge: `tools/pc/forge_census.py --chain
+seg_lake_earned_mb_maingate_ending --life-max 80` prints "39 entries; 0 forge", and no link has an override.
+`docs/playthrough/README.md` ("The chain that reaches the title") now names it as the release chain, with the full census table
+(9 joins below life_max and their owners) and the heal chain kept below it as historical, its 29 now-redundant entries listed
+(they stay in the manifest). The one join on this chapter's legs is the win's card (54590, life 56 of 112, the Continue gives
++56); its lever is one run from the door through the win to the title, as lane3's m7-segroute105 did on the Omega branch.
+`tests/test_release_check.py` (`test_segroute109_release_chain_new_game_to_the_title_has_no_forge`) walks the links and asserts
+0 forge keys on each and the title at the end.
