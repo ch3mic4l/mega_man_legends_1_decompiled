@@ -259,16 +259,57 @@ def test_body_check_flags_a_promotion_from_include_asm(tmp_path):
     assert r.returncode == 1 and "promoted from INCLUDE_ASM" in r.stdout, r.stdout
 
 
-def test_body_check_allows_a_later_consistent_rename_of_default_names_only(tmp_path):
+def _range(tmp_path):
+    return _check(tmp_path, "--range", "HEAD~1")
+
+
+def test_body_check_allows_a_later_consistent_rename_of_default_names_only_in_sym_commits(tmp_path):
     before = WRAP.format(body=FUNC_A, name="func_A")
     _promote(tmp_path, before, MARK + FUNC_A)
     src = tmp_path / "src/ovl/st05/text.c"
     src.write_text(MARK + FUNC_A.replace("var_s0", "count").replace("f4D", "level"))     # a [sym] naming pass
     _commit(tmp_path, "[sym] names")
-    assert _check(tmp_path).returncode == 0, _check(tmp_path).stdout
-    src.write_text(MARK + FUNC_A.replace("sel", "mode"))      # `sel` was no default name: a change, not a naming pass
-    r = _check(tmp_path)
+    assert _range(tmp_path).returncode == 0, _range(tmp_path).stdout
+    src.write_text(MARK + FUNC_A.replace("var_s0", "count").replace("f4D", "level").replace("sel", "mode"))
+    _commit(tmp_path, "[sym] more names")          # `sel` was no default name: a change, not a naming pass
+    r = _range(tmp_path)
     assert r.returncode == 1 and "body differs" in r.stdout, r.stdout
+    # the same default-name rename outside a [sym] commit is a change too
+    r = _promote(tmp_path / "b", before, MARK + FUNC_A)
+    src = tmp_path / "b/src/ovl/st05/text.c"
+    src.write_text(MARK + FUNC_A.replace("var_s0", "count"))
+    _commit(tmp_path / "b", "[st05] tidy")
+    r = _range(tmp_path / "b")
+    assert r.returncode == 1 and "body differs" in r.stdout and "count" in r.stdout, r.stdout
+
+
+CALLS = ("void func_80102222(void) {}\nvoid func_80103333(void) {}\n")
+FUNC_C = "void func_A(void) {\n    func_80102222();\n}\n"
+
+
+def test_body_check_flags_a_call_target_swapped_at_promotion(tmp_path):
+    # review #2: a one-to-one token substitution at the promotion is no rename: the promotion is compared exactly
+    r = _promote(tmp_path, CALLS + WRAP.format(body=FUNC_C, name="func_A"),
+                 CALLS + MARK + FUNC_C.replace("func_80102222", "func_80103333"))
+    assert r.returncode == 1 and "func_A: FAKEMATCH body differs" in r.stdout and "func_80102222" in r.stdout, r.stdout
+    # and in a later [sym] commit: a default name is no name a naming pass gives
+    _promote(tmp_path / "b", CALLS + WRAP.format(body=FUNC_C, name="func_A"), CALLS + MARK + FUNC_C)
+    (tmp_path / "b/src/ovl/st05/text.c").write_text(CALLS + MARK + FUNC_C.replace("func_80102222", "func_80103333"))
+    _commit(tmp_path / "b", "[sym] names")
+    r = _range(tmp_path / "b")
+    assert r.returncode == 1 and "body differs" in r.stdout, r.stdout
+
+
+def test_body_check_flags_a_rename_and_a_body_change_in_one_promotion(tmp_path):
+    # review #3: the predecessor is found by its place, not by body equality
+    body = "s32 func_80101234(void) {\n    return 1;\n}\n"
+    before = "void func_B(void) {}\n" + WRAP.format(body=body, name="func_80101234") + "void func_C(void) {}\n"
+    after = "void func_B(void) {}\n" + MARK + body.replace("func_80101234", "Stg_thing").replace("1", "2") + "void func_C(void) {}\n"
+    r = _promote(tmp_path, before, after, name="Stg_thing")
+    assert r.returncode == 1 and "Stg_thing: FAKEMATCH body differs" in r.stdout and "return 1" in r.stdout, r.stdout
+    # the same rename with the body unchanged is the promotion the rule asks for
+    r = _promote(tmp_path / "b", before, after.replace("return 2", "return 1"), name="Stg_thing")
+    assert r.returncode == 0, r.stdout + r.stderr
 
 
 def test_body_check_follows_a_renamed_function_and_a_moved_file(tmp_path):
@@ -277,22 +318,20 @@ def test_body_check_follows_a_renamed_function_and_a_moved_file(tmp_path):
     (tmp_path / "src/ovl/st05/text.c").unlink()
     (tmp_path / "src/ovl/st05/text_80101234.c").write_text(MARK + FUNC_A.replace("func_A", "Stg_thing"))
     _commit(tmp_path, "[sym] split and name")
-    assert _check(tmp_path).returncode == 0, _check(tmp_path).stdout
+    assert _range(tmp_path).returncode == 0, _range(tmp_path).stdout
     (tmp_path / "src/ovl/st05/text_80101234.c").write_text(MARK + FUNC_A.replace("func_A", "Stg_thing").replace("u8", "s16"))
-    r = _check(tmp_path)
-    assert r.returncode == 1 and "Stg_thing: FAKEMATCH body differs" in r.stdout and "named Stg_thing" not in r.stdout, r.stdout
+    _commit(tmp_path, "[st05] edit")
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "Stg_thing: FAKEMATCH body differs" in r.stdout, r.stdout
 
 
-def test_body_check_honours_an_acknowledged_exact_body(tmp_path):
-    after = MARK + FUNC_A.replace("u8 sel", "s32 sel")
-    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), after)
+def test_body_check_runs_in_range_mode_only(tmp_path):
+    # orchestrator 2026-11-17: no exemptions; hygiene mode skips the body check (one line says so) until the ruling
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A.replace("u8 sel", "s32 sel"))
     assert r.returncode == 1
-    toks = fakematch.pick_definition(fakematch.definitions(after), "func_A")[0]
-    (tmp_path / "config").mkdir()
-    (tmp_path / fakematch.ACK_PATH).write_text(f"# why\nsrc/ovl/st05/text.c func_A {fakematch.body_hash(toks)} accepted (test)\n")
-    assert _check(tmp_path).returncode == 0
-    (tmp_path / "src/ovl/st05/text.c").write_text(after.replace("+ 1", "+ 3"))     # any later change is checked again
-    assert _check(tmp_path).returncode == 1
+    h = _check(tmp_path)
+    assert h.returncode == 0 and "body check: range mode only until the FAKEMATCH body ruling" in h.stderr, h.stdout + h.stderr
+    assert not hasattr(fakematch, "ACK_PATH")
 
 
 @pytest.mark.parametrize("case, unit, func, shows", [
@@ -316,3 +355,23 @@ def test_tokens_drop_comments_and_keep_lines():
     toks = fakematch.tokens("/* a\n b */ s32 x; // c\n#define Y 1\nu8 z;\n")
     assert [t for _, t, _ in toks] == ["s32", "x", ";", "#define Y 1", "u8", "z", ";"]
     assert toks[-1][2] == 4
+
+
+def test_tokens_keep_literals_and_directive_literals():
+    # review #4: comment delimiters inside literals are literal text; a directive keeps its quoted whitespace
+    a = [t for _, t, _ in fakematch.tokens('char *f(void) {\n    return "http://a";\n}\n')]
+    b = [t for _, t, _ in fakematch.tokens('char *f(void) {\n    return "http://b";\n}\n')]
+    assert a != b and '"http://a"' in a
+    assert "'/'" in [t for _, t, _ in fakematch.tokens("c = '/'; e = 1; /* x */\n")]
+    assert '"/*"' in [t for _, t, _ in fakematch.tokens('d = "/*"; e = 1; /* x */\n')]
+    one = fakematch.tokens('#define S "a  b"\n')
+    two = fakematch.tokens('#define S "a b"\n')
+    assert one != two and one[0][1] == '#define S "a  b"'
+    assert fakematch.tokens("#  define  Y /* c */ 1 \\\n  + 2\nint z;\n") == [
+        ("pp", "#define Y 1 + 2", 1), ("id", "int", 3), ("id", "z", 3), ("op", ";", 3)]
+
+
+def test_body_check_flags_a_changed_string_literal(tmp_path):
+    body = 'char *func_A(void) {\n    return "http://a";\n}\n'
+    r = _promote(tmp_path, WRAP.format(body=body, name="func_A"), MARK + body.replace("http://a", "http://b"))
+    assert r.returncode == 1 and "http://a" in r.stdout, r.stdout
