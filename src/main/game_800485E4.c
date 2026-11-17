@@ -9022,11 +9022,6 @@ void func_8005C9B4(u8 *unused_row) {
 
 void func_8005D298(u8 *rec, s32 x, s32 y, u32 size);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-/* Matching: 27 differing lines (score 185) with the record typed (HudRec) and the block a u32 index: the only real difference is `move s5,zero`
- * (blk = 0), which the original puts in the delay slot of the switch's `gauge < 2` branch; a 30 min farm permuter run (score 80) only reached it by
- * setting blk in some paths alone (an unset local). */
 extern u8 D_80098020[], D_8008D7C8[], D_8009802C[]; /* per frame / per step index tables */
 typedef struct {
     u8 b00[8];
@@ -9039,14 +9034,13 @@ typedef struct {
 extern HudGaugeBlk D_8008D37C[];
 extern u8 D_8008D570[], D_8008D5E8[], D_8008D5FC[]; /* sprite records (PS1-layout, 0x14 bytes each; the gauge blocks are 5 of them, 100 bytes apart) */
 
-/* Draws the gauge for the object `obj` (PS1-layout: +8 the animation frame 0..11, +9 and +0xC/+0xD counters and states, +0xE set when the
- * position is at +0x14, +0x16, else (8, 0x88)): sets bit 0 of D_80098B18, steps the frame and, while +0xC is set, draws that frame's sprite
- * (D_8008D570 by D_80098020). State +0xD picks the gauge block s5 (1: block 4; 2 and 3 count +9 down through D_8008D7C8 / D_8009802C and then go
- * to state 1 / 0). The block's five sprites are drawn around the value D_800B5260 >> 4, then the fill of D_800B521E: one D_8008D5E8 per 16
- * units, stepping up by 5, and a D_8008D5FC for the rest. */
+/* Draws the HUD life gauge of `obj` (a HudRec) each frame: sets bit 0 of D_80098B18, steps the frame (+8) and draws its sprite while
+ * +0xC is set, picks the gauge block from the state +0xD (counting +9 down through D_8008D7C8 / D_8009802C), draws the block's
+ * sprites around D_800B5260 >> 4 and then the fill of D_800B521E (one D_8008D5E8 per 16 units, a D_8008D5FC for the rest).
+ * Called by func_8005C2B8 when its record's flag bit 1 is set. */
 void func_8005C9BC(u8 *obj) {
     HudRec *rec = (HudRec *)obj;
-    s32 x, y, blk, top, lo, units, rest, i;
+    s32 x, y, block, top, low_y, units, remainder, i;
 
     D_80098B18 |= 1;
     if (rec->own_pos != 0) {
@@ -9066,47 +9060,45 @@ void func_8005C9BC(u8 *obj) {
     if (rec->blink == 1) {
         rec->blink = 0;
     }
-    blk = 0;
     switch (rec->gauge) {
     case 0:
+    default:
+        block = 0;
         break;
     case 1:
-        blk = 4;
+        block = 4;
         break;
     case 2:
-        blk = D_8008D7C8[rec->steps];
+        block = D_8008D7C8[rec->steps];
         if (--rec->steps == 0) {
             rec->gauge = 1;
         }
         break;
     case 3:
-        blk = D_8009802C[rec->steps];
+        block = D_8009802C[rec->steps];
         if (--rec->steps == 0) {
             rec->gauge = 0;
         }
         break;
     }
     top = ((s16)D_800B5260[0] >> 4) * 5 - 10;
-    lo = (s16)(y - top);
-    func_8005D298((u8 *)&D_8008D37C[blk].spr[0], (s16)x, lo, 0);
-    func_8005D298((u8 *)&D_8008D37C[blk].spr[2], (s16)x, (s16)y, 0);
-    func_8005D298((u8 *)&D_8008D37C[blk].spr[1], (s16)x, lo, (u16)(D_8008D37C[blk].spr[1].size | ((u32)top << 8)));
-    func_8005D298((u8 *)&D_8008D37C[blk].spr[3], (s16)x, (s16)y, 0);
-    if ((s16)D_800B521E[0] > 0) {
-        units = (s16)D_800B521E[0] >> 4;
-        rest = (s16)D_800B521E[0] - units * 16;
+    low_y = (s16)(y - top); /* NEEDED: the asm sign-extends the difference (without the cast: 42 differing lines, 824 -> 816 B) */
+    func_8005D298((u8 *)&D_8008D37C[block].spr[0], (s16)x, low_y, 0);
+    func_8005D298((u8 *)&D_8008D37C[block].spr[2], (s16)x, (s16)y, 0);
+    func_8005D298((u8 *)&D_8008D37C[block].spr[1], (s16)x, low_y, (u16)(D_8008D37C[block].spr[1].size | ((u32)top << 8)));
+    func_8005D298((u8 *)&D_8008D37C[block].spr[3], (s16)x, (s16)y, 0);
+    if (D_800B521E[0] > 0) {
+        units = D_800B521E[0] >> 4;
+        remainder = D_800B521E[0] - units * 16;
         for (i = 0; (u32)i < (u32)units; i++) {
             func_8005D298(D_8008D5E8, (s16)x, (s16)(y - i * 5), 0);
         }
-        if (rest != 0) {
+        if (remainder != 0) {
             func_8005D298(D_8008D5FC, x, (s16)(y - units * 5), 0);
         }
     }
-    func_8005D298((u8 *)&D_8008D37C[blk].spr[4], x, (s16)(y - top), (((top + 0x10) << 8) | 0x10) & 0xFF10);
+    func_8005D298((u8 *)&D_8008D37C[block].spr[4], x, (s16)(y - top), (((top + 0x10) << 8) | 0x10) & 0xFF10);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C9BC);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005CCF4.c (pc_functest, through the production func_8005D298). Matching: 64 differing lines (address-resolved, docs/hard-m7-frc3.md) at 504 vs 520 bytes with the original 0x38 frame (m7-frc3: a 25 minute farm permuter run from 1480 reached 790 only with a narrow `short` copy of x, a refused form; docs/hard-m7-frc3.md); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
