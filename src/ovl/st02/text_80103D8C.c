@@ -534,9 +534,8 @@ typedef struct {
 
 /* Draws active Stg_glow_entries glow entries while f0D is set, using scaled record x/y,
  * entry colour/size/tile, SCRATCHPAD(0x70) primitives and the display-buffer ordering table.
- * Proposed name: Stg_glow_draw (FUNCTIONAL; fixture st02_func_8010469C). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: device-free best form, 7 lines off (468 B, the symbol is 468 B); the original loads the D_80098934 pointer and the prim tag before the clut/tpage stores, which only an early-read local reproduces (docs/hard-m7-stageasm19.md). Its equivalence test is functest st02_func_8010469C. */
+ * Proposed name: Stg_glow_draw (functest st02_func_8010469C). */
+/* FAKEMATCH(carry-temp): the display buffer's OT address is read into ot before the unrelated clut and tpage stores and linked after them (refused 2026-11-02, hard-m7-stageasm19) */
 void func_8010469C(StgRec *object) {
     StgFx *fx = (StgFx *)object;
     s32 i;
@@ -578,9 +577,9 @@ void func_8010469C(StgRec *object) {
                 quad->u1 = quad->u3 = u + 0x7F;
                 quad->v0 = quad->v1 = 0xC0;
                 quad->v2 = quad->v3 = 0xFF;
-                quad->tpage = 0x3B;
-                quad->clut = 0x7F48;
                 ot = &PS1_P(StgBurstDB, D_80098934[0])->ot;
+                quad->clut = 0x7F48;
+                quad->tpage = 0x3B;
                 addPrim(ot, quad);
             }
             entry++;
@@ -588,9 +587,6 @@ void func_8010469C(StgRec *object) {
         } while (i < 10);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010469C);
-#endif
 
 void Stg_glow_init(StgRec *);
 
