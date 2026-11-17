@@ -1219,7 +1219,7 @@ void func_80109FEC(StgRec *r) {
 void func_8010A020(StgRec *r) {
     StgSubTail *t;
     u8 *row = D_80125040[0];
-    u8 sel = D_80125030[rand() & 0xF];
+    s32 sel = D_80125030[rand() & 0xF];
 
     t = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout: the tail of the record from +0x348 */
     switch (sel) {

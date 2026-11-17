@@ -846,11 +846,12 @@ void func_80113930(StgRec *rec) {
         rec->f114 = 7;
         func_801139E4(rec, (St19Rec14 *)sub_rec, 0x1F);
         rec->f0D = 0;
-        rec->f0E = (u8) (rec->f0E + 1);
-        rec->state = (u8) (rec->state + 1);
+        /* NEEDED: rec->f0E cached in a local of its own type (for this store and the test below): 17 differing lines, 180 -> 176 B (formlint) */
+        rec->f0E = rec->f0E + 1;
+        rec->state = rec->state + 1;
     }
     if ((s8) rec->f0E != 0) {
-        rec->pos.z = (s16) (rec->pos.z - 8);
+        rec->pos.z = rec->pos.z - 8;
     }
 }
 
