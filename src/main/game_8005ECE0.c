@@ -1110,7 +1110,7 @@ s32 func_80060C70(u32 *state_word) {
 s32 func_80060DB8(u8 *snap) {
     u8 *player = D_800B51B0;
 
-    if (snap[0xB] != (s8)D_800B5320[0] || *(u16 *)(snap + 8) != PS1_GET_BYTE_PAIR_HALF(D_800B5600[0], D_800B5600[1]) /* one lhu over the first two list bytes */ || snap[0xA] != D_800B5600[2]) {
+    if (snap[0xB] != (s8)D_800B5320[0] || *(u16 *)(snap + 8) != PS1_GET_BYTE_PAIR_HALF(D_800B5600[0], D_800B5600[1]) /* one lhu over the first two list bytes */ || snap[0xA] != D_800B5600[2]) { /* PS1-layout */
         func_800423A0(player);
         func_800423C8(player);
         if (snap[0xB] != ((PL_WORK *)player)->f170) {

@@ -30,6 +30,7 @@
 s32 func_80060DB8(u8 *snap);
 
 #define PL_LEN 0x200
+#define PL ((PL_WORK *)D_800B51B0)
 #define HOST_ARG(x) ((long long)(intptr_t)(x)) /* the observers' form of a pointer argument (wraps.c FTG_ARG) */
 #define EV_MAX 8
 
@@ -62,7 +63,7 @@ static void log_ev(int fn, long long a, long long b) {
     evlog[evn].fn = fn;
     evlog[evn].a = a;
     evlog[evn].b = b;
-    evlog[evn].f110 = D_800B51B0[0x110];
+    evlog[evn].f110 = PL->f110;
     evn++;
 }
 
@@ -73,7 +74,7 @@ static void obs_pre(int fn, long long a[4]) {
 static void obs_post(int fn) {
     if (fn == FTO_423C8 && twist_on) {
         snap_buf[0xB] = twist_snapB;
-        D_800B51B0[0x170] = twist_f170;
+        PL->f170 = (s8)twist_f170;
     }
 }
 
@@ -111,7 +112,7 @@ static void model(Img *m, int variant) {
     s32 f170_before = (s8)m->pl[0x170];
 
     wantn = 0;
-    if ((s32)m->snap[0xB] == mode && (m->snap[8] | m->snap[9] << 8) == (m->list[0] | m->list[1] << 8) && m->snap[0xA] == m->list[2])
+    if ((s32)m->snap[0xB] == mode && (m->snap[8] | (u32)m->snap[9] << 8) == (m->list[0] | (u32)m->list[1] << 8) && m->snap[0xA] == m->list[2])
         return;
     want_ev(FTO_423A0, player, 0, m->pl[0x110]);
     m->pl[0x174] = 0;
@@ -159,7 +160,7 @@ static void fill(void) {
     u32 i;
 
     for (i = 0; i < PL_LEN; i++)
-        D_800B51B0[i] = (u8)rng();
+        ((u8 *)PL)[i] = (u8)rng(); /* PS1-layout: the whole record, every byte */
     for (i = 0; i < 16; i++)
         snap_buf[i] = (u8)rng();
     for (i = 0; i < 3; i++)
@@ -197,7 +198,7 @@ void functest_func_80060DB8(void) {
         D_800B5320[0] &= 0x7F; /* the signed-load quirk has its own cases below */
         shape(c % 5);
         if (c % 3 == 0)
-            snap_buf[0xB] = D_800B51B0[0x170]; /* +0xB equal to +0x170: no func_8002EE90 */
+            snap_buf[0xB] = (u8)PL->f170; /* +0xB equal to +0x170: no func_8002EE90 */
         twist_on = (c % 7 == 0);
         twist_snapB = (u8)rng();
         twist_f170 = (c % 2) ? twist_snapB : (u8)rng();
@@ -223,7 +224,7 @@ void functest_func_80060DB8(void) {
     fill();
     D_800B5320[0] = 0x10;
     shape(1);
-    D_800B51B0[0x170] = 0xA5;
+    PL->f170 = (s8)0xA5;
     snap_buf[0xB] = 0xA5;
     FT_CHECK(run_case(0) && wantn == 3);
 
@@ -232,7 +233,7 @@ void functest_func_80060DB8(void) {
     D_800B5320[0] &= 0x7F;
     shape(2);
     snap_buf[0xB] = 0x22;
-    D_800B51B0[0x170] = 0x22; /* before the calls: equal, no call */
+    PL->f170 = 0x22; /* before the calls: equal, no call */
     twist_on = 1;
     twist_snapB = 0x23; /* after: different, a call */
     twist_f170 = 0x24;
@@ -241,7 +242,7 @@ void functest_func_80060DB8(void) {
     D_800B5320[0] &= 0x7F;
     shape(2);
     snap_buf[0xB] = 0x22;
-    D_800B51B0[0x170] = 0x22;
+    PL->f170 = 0x22;
     FT_CHECK(!run_case(1));
     /* negative control 2: an unsigned D_800B5320 */
     fill();
