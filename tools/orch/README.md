@@ -62,3 +62,20 @@ An alert is **new** when it was not in force at the last run, or was last report
 holding is dropped from `flow-state.json` and is reported again if it returns. `--notify-agent NAME` sends the new ones (at most 6 lines and the
 report path) with one `herdr agent prompt`; without it nothing is sent. `--now EPOCH` replaces the clock, for tests and replays. Tests:
 `tests/test_flowreport.py` (synthetic data; no Servbot or git).
+
+## Daily retro
+
+`retro_queue.py` (task retro1, 2026-11-17) queues the daily retro: one Codex task `mml-retro-DATE` from `config/servbot-templates/retro.md`. It runs
+`tools/flowreport.py` first (fresh figures), then adds the task with the window's changes-requested review files, the flow report and its JSON, and the previous
+`.team/retro-*.md` (the newest dated before `--date`). `.venv/bin/python tools/orch/retro_queue.py --dry-run` prints the `servbot add` command and adds nothing.
+It is idempotent: a task `mml-retro-DATE` in any state ends the run with exit 0 and no change. Exit 2 is an error (one line). The reader writes
+`.team/retro-DATE.md`: one bottleneck, at most three proposals, each Tier A (the orchestrator applies it and logs it in `.team/orch/retro-log.md`) or Tier B (the
+user decides, in one digest a day). Who may change what: `docs/team.md`, "Flow report, daily retro, and who may change what". Tests: `tests/test_retro_queue.py`.
+
+## Timers
+
+`systemd/` holds two user timers: `mml-flowreport` (every 15 minutes: `tools/flowreport.py --notify-agent mml-orchestrator`, `SuccessExitStatus=1` because exit 1 only
+means a new alert) and `mml-retro` (daily 08:00 local: `retro_queue.py`; `Persistent=true`, so a missed 08:00 runs at the next start). Both are `Type=oneshot` with the
+`PATH` and `HERDR_*` variables of `servbot-watch.service`, in `/home/chris/MML1`. The user runs `tools/orch/install_flow_units.sh` (copies the files to
+`~/.config/systemd/user/`, reloads, enables both timers; `--uninstall` reverses it, `--dry-run` shows the steps). Look: `systemctl --user list-timers 'mml-*'`,
+`journalctl --user -u mml-retro.service -n 20`. Checked with `systemd-analyze --user verify` and `systemd-analyze calendar`.
