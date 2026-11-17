@@ -163,8 +163,7 @@ void func_8010A8CC(StgRec *rec) {
 
 /* Starts reaction animation D/E from the hit flag and saves the actor heading.
  * Enters state 1 with a one-frame tint hold and all three channels at 0x10. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(D7): the +0x348 reaction pointer is formed before func_800322A8 and used once after it (D7, refused 2026-11-02; R2 is for real members only, 2026-11-11) */
 void Stg_actor_reaction_begin(StgRec *actor) {
     u8 *tint;
     u8 *reaction;
@@ -188,9 +187,6 @@ void Stg_actor_reaction_begin(StgRec *actor) {
     tint[1] = 0x10; /* PS1-layout: record +0x65: a byte inside f64 */
     tint[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_actor_reaction_begin);
-#endif
 
 /* Calls func_8010944C(rec), sets f387 = 1 and the three bytes at +0x64..+0x66 to 0x10. */
 void func_8010AA80(StgRec *rec) {

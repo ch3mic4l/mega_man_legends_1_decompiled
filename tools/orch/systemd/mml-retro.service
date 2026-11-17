@@ -1,0 +1,11 @@
+[Unit]
+Description=MML1 daily retro (queues one Codex review-style task; idempotent per date)
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/chris/MML1
+Environment=PATH=/home/chris/.local/bin:/home/chris/.pyenv/shims:/home/chris/.pyenv/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
+Environment=HERDR_SOCKET_PATH=/home/chris/.config/herdr/herdr.sock
+Environment=HERDR_BIN_PATH=/home/chris/.local/bin/herdr
+Environment=HERDR_ENV=1
+ExecStart=/home/chris/MML1/.venv/bin/python /home/chris/MML1/tools/orch/retro_queue.py

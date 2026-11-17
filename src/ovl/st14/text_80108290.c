@@ -1076,6 +1076,8 @@ void func_80109F90(StgRec *h) {
  * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in padCB[0], then clears the counter and the
  * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 func_8010BED8, st0e func_80103710,
  * st14 func_8010A02C, st1d func_8010965C and func_8010E278. */
+/* FUNCTIONAL: the mode test reads f08..f0B as one word through a cast (a cast word read over byte fields, refused 2026-11-03; re-tiered m7-fakematch3); equivalence test src/pc/functest/st14_func_8010A02C.c. */
+#ifdef NON_MATCHING
 void func_8010A02C(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,s0,0x348)
                                                            * and reads f382 through it (lh a3,0x3A(a1)) on the last path, with no call between */
@@ -1096,6 +1098,9 @@ void func_8010A02C(StgRec *rec) {
     rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, tail->u38.h.f382)) & 0xFFF;
     func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010A02C);
+#endif
 
 extern u32 D_80115B84[];
 /* An object-loop step: runs the record's per-state handler D_80115B84[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
@@ -1747,8 +1752,7 @@ void func_8010B29C(StgRec *obj) {
 
 /* Chooses animation D/E from the hit flag, saves the heading and enters state 1.
  * Sets the reaction flag and starts all three tint channels at 0x10. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(D7): the +0x348 reaction pointer is formed before func_800322A8 and used once after it (D7, refused 2026-11-02; R2 is for real members only, 2026-11-11) */
 void Stg_actor_reaction_begin(StgRec *actor) {
     u8 *tint;
     u8 *reaction;
@@ -1772,9 +1776,6 @@ void Stg_actor_reaction_begin(StgRec *actor) {
     tint[1] = 0x10; /* PS1-layout */
     tint[2] = 0x10; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", Stg_actor_reaction_begin);
-#endif
 
 /* func_80109E1C(h); then byte +0x387 = 1 and bytes +0x64, +0x65, +0x66 = 0x10. */
 void func_8010B450(StgRec *h) {

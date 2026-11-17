@@ -294,6 +294,8 @@ extern u32 D_80098A58;
  * pointer, 80 lines, 1036 B; the multiply apart, 59 lines, 1076 B; the group declared first, 47; with the s8 kind, 11 (same size; state 3's
  * stores); state 3's three updates in the other five orders, 8 to 34; the next state in an s32 local, 11; in a byte or s16 local, MATCH.
  * Equivalence test (kept): src/pc/functest/st00_func_80106B10.c. */
+/* FUNCTIONAL: the player word +0xC is cleared by a cast word store over the u8 fields f0C..f0F (refused 2026-11-04, a UB-class cast store; re-tiered m7-fakematch3); the body also keeps the next carry temp; equivalence test src/pc/functest/st00_func_80106B10.c. */
+#ifdef NON_MATCHING
 void func_80106B10(StgRec *obj) {
     u8 *grp = (u8 *)obj + 0x308; /* PS1-layout: the group, flags at +0 and the effect word at +0x18 */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -412,6 +414,9 @@ void func_80106B10(StgRec *obj) {
     func_800341BC((u8 *)&obj->pos, 0x28, 0, 0x8000, obj->f01, grp + 0x18, 0x04000000, 0, 0x80); /* PS1-layout */
     *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80106B10);
+#endif
 
 typedef void StgU8Fn(u8 *);
 extern u32 D_8011C028[];

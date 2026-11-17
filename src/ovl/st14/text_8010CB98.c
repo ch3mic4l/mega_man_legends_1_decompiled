@@ -837,9 +837,8 @@ extern u32 D_80115C58[];
 
 /* Per-frame step of a stage object: runs the handler D_80115C58[f09], calls func_80032488 when the signed
  * byte f0D is 0, then calls func_8010E5DC with the record and the block at +0x500. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the early +500 pointer remains D7. The assembly-derived fixture
- * checks handler dispatch, the signed flag, callback mutations and all calls (962 checks). */
+/* Equivalence test (kept): src/pc/functest/st14_func_8010E03C.c (handler dispatch, the signed flag, callback mutations, all calls). */
+/* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and func_80032488 (D7, refused 2026-11-02 / 11-11) */
 void func_8010E03C(ObjHdr *object) {
     u8 *update_block = (u8 *)object + 0x500; /* PS1-layout */
 
@@ -849,9 +848,6 @@ void func_8010E03C(ObjHdr *object) {
     }
     func_8010E5DC(object, update_block);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E03C);
-#endif
 
 /* The device `sub = (...)rec + 0x500` (taken at entry and held across two calls for one use) is needed for the bytes: the plain form (address at its use) is 236 B against 252 B, so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
 #ifdef NON_MATCHING
