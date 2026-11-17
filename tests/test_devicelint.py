@@ -1796,6 +1796,23 @@ def test_d16_through_a_pointer_local_follows_block_scope_and_exclusive_branches(
     assert [h[0] for h in d16(body, "void f(WideRec *a, s32 x)")] == lines
 
 
+# review m7-retrolint3fix P2: the else test looked only right after the cast statement or its brace block, and the first textual
+# reassignment of the spelling ended the walk before scope or path were applied. The stated rule (devicelint.py, above TEMP_CAST): an access
+# is a site when its visible binding is the cast's, it is not exclusive with the cast under any enclosing if, and no reassignment of that same
+# binding that can reach it lies between; a reassignment that may or may not run ends what the walk knows (not flagged).
+@pytest.mark.parametrize("body,lines", [
+    # the review's probe 1: the cast is the then part of an inner if (with its own else), itself the then part of the outer if
+    ("    u32 *w = &a->word;\n    if (x) if (x > 1) w = (u32 *)&a->lo; else x++; else *w = 1;", []),
+    # the review's probe 2: an inner `w`'s assignment does not end the outer cast pointer's walk
+    ("    u32 *w = (u32 *)&a->lo;\n    if (x) {\n        u32 *w;\n        w = &a->word;\n    }\n    *w = 1;", [9]),
+    # a reassignment exclusive with the access does not end the walk; one that may run before it does (the stated rule)
+    ("    u32 *w = (u32 *)&a->lo;\n    if (x) w = &a->word; else *w = 1;", [5]),
+    ("    u32 *w = (u32 *)&a->lo;\n    if (x) w = &a->word;\n    *w = 1;", []),
+])
+def test_d16_through_a_pointer_local_resolves_nested_branches_and_reassignments_by_binding(body, lines):
+    assert [h[0] for h in d16(body, "void f(WideRec *a, s32 x)")] == lines
+
+
 def test_d16_through_a_pointer_local_still_reaches_past_its_if():
     hits = d16("    u32 *w = &a->word;\n    if (x) {\n        w = (u32 *)&a->lo;\n    }\n    *w = 1;", "void f(WideRec *a, s32 x)")
     assert len(hits) == 1                       # one path stores the cast pointer: still a site

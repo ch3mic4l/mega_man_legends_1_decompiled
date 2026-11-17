@@ -2280,21 +2280,39 @@ def _stmt_end(body, j, blocks):
     return len(body)
 
 
-def _cast_reaches(body, blocks, p, semi, u):
-    """False when the access at `u` sits in the else part of an if whose then part holds the cast statement `p..semi` (the two never run
-    on one path; review m7-retrolint3 P2). A then part is the cast statement itself (no braces) or a brace block around it."""
-    ends = [semi + 1] + [c + 1 for o, c in blocks if o < p < c and c < u]
-    for e in ends:
-        el = re.match(r"\s*else\b", body[e:])
-        if el and u < _stmt_end(body, e + el.end(), blocks):
-            return False
-    return True
+_IF = re.compile(r"(?<![\w.>])if\s*\(")
+
+
+def _exclusive(body, blocks, p, u):
+    """True when `p` lies in the then part of some if (however deeply nested, with or without braces) whose else part holds `u`: the two
+    never run on one path (review m7-retrolint3 P2, generalised in m7-retrolint3fix2 P2 to every enclosing then part, not only the
+    statement or brace block right around `p`)."""
+    for m in _IF.finditer(body, 0, p):
+        d, i = 0, m.end() - 1
+        while i < len(body):
+            d += {"(": 1, ")": -1}.get(body[i], 0)
+            if not d:
+                break
+            i += 1
+        then_end = _stmt_end(body, i + 1, blocks)
+        if not i < p < then_end:
+            continue
+        el = re.match(r"\s*else\b", body[then_end:])
+        if el and then_end + el.end() <= u < _stmt_end(body, then_end + el.end(), blocks):
+            return True
+    return False
 
 
 # m7-retrolint3 (retry33a Q1): the same wide cast kept in a pointer local and stored through it. `s32 *w = (s32 *)obj;` then `w[6] = 0x1000;`
 # is `*(s32 *)((u8 *)obj + 24) = 0x1000;`, and `u32 *w = (u32 *)&a->lo;` then `*w = 0;` is `*(u32 *)&a->lo = 0;`. The cast sits in a
 # declaration's initialiser (or a plain assignment to the local); each later store `*w`, `w[K]` or `*(w + K)` with a constant K is one site,
-# checked against the record like the direct form, until the local is assigned again (then the walk stops: what it points to is no longer known).
+# checked against the record like the direct form.
+# Which binding reaches an access (m7-retrolint3fix2, review P2: one stated rule, no dataflow): an access is a site when (1) the declaration C's
+# block scope makes visible at the access is the one the cast stored to, (2) the access is not in an else part exclusive with the cast (any
+# enclosing if), and (3) no assignment to that same binding (`w = ...`, `w += ...`, `w++`) lies textually between the cast and the access,
+# unless that assignment is itself exclusive with the access. When an assignment between them may or may not run (one branch of an if, a
+# loop), the access is NOT flagged: the walk treats any reaching reassignment as ending what it knows. Assignments to another binding of
+# the same name (an inner local) never end the walk. Loops, switch cases and gotos are not path-analysed beyond that.
 _WIDE_T = r"(u16|s16|uint16|sint16|short|u32|s32|uint32|sint32|int|long)"
 TEMP_CAST = re.compile(r"(?:\b" + _WIDE_T + r"\s*\*\s*(?:const\s+)?|(?<![\w.>*\]]))\s*([A-Za-z_]\w*)\s*=(?!=)\s*\(\s*(?:volatile\s+)?(?:const\s+)?"
                        + _WIDE_T + r"\s*\*\s*\)\s*")
@@ -2323,18 +2341,20 @@ def _d16_temp_sites(fn, body, reads):
                 continue
         stop = re.compile(r"(?<![\w*.>&])" + re.escape(name) + r"\s*(?:[-+*/%&|^]|<<|>>)?=(?!=)|(?<![\w.>])" + re.escape(name) + r"\s*(?:\+\+|--)"
                           r"|(?:\+\+|--)\s*" + re.escape(name) + r"\b")
-        nxt = stop.search(body, semi)
-        limit = nxt.start() if nxt else len(body)
         blocks = _brace_blocks(body)
         # the declaration the cast stores to: its own (`u32 *w = (u32 *)...`), or the one visible at the assignment (m7-retrolint3fix)
         target = _decl_visible(fn, body, name, m.end())
+        # the reassignments of that same binding after the cast (m7-retrolint3fix2: an inner local's assignment no longer ends the walk)
+        kills = [o.start() for o in stop.finditer(body, semi) if _decl_visible(fn, body, name, o.start()) == target]
         use = re.compile(r"(?<![\w&.>])(?:\*\s*" + re.escape(name) + r"\b(?!\s*\[)|" + re.escape(name) + r"\s*\[\s*" + _INT_LIT.pattern
                          + r"\s*\]|\*\s*\(\s*" + re.escape(name) + r"\s*\+\s*" + _INT_LIT.pattern + r"\s*\))")
-        for u in use.finditer(body, semi, limit):
+        for u in use.finditer(body, semi):
             if re.search(r"&\s*$", body[max(0, u.start() - 3):u.start()]):
                 continue                         # `&w[6]`: an address, no access
-            if _decl_visible(fn, body, name, u.start()) != target or not _cast_reaches(body, blocks, m.start(), semi, u.start()):
+            if _decl_visible(fn, body, name, u.start()) != target or _exclusive(body, blocks, m.start(), u.start()):
                 continue                         # another `w` in scope there, or an exclusive branch (review m7-retrolint3 P2)
+            if any(o < u.start() and not _exclusive(body, blocks, o, u.start()) for o in kills):
+                continue                         # this binding was assigned again on a path to here: no longer known (the rule above)
             k = u.group(1) or u.group(2)
             k = int(k, 16 if k[:2] in ("0x", "0X") else 8 if len(k) > 1 and k[0] == "0" else 10) if k else 0
             end = u.end()
