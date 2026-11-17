@@ -1437,7 +1437,8 @@ frame) and only the SELECT screen's map (`func_8005E144`) reads them; no enemy, 
 cards and their children are kept: the boss and console cards and, inheriting the same bytes, console-area4, air-first, city-gauge,
 uptown-win, subcity1, street2, street3, maingate-entry and maingate-door.
 **Open (orchestrator):** the Continue/load counter at +0x1D2 is one lower on every card from m7-pcplay69's forest re-root down
-(the forest card 37 → 36, and each of its 64 descendants in release run `_820nl7g` against `zjedh2qs`, e.g. the boss 85 → 84,
+(68 cards: the forest card 37 → 36 and its 67 card descendants by the `start` links of `config/release_milestones.yaml`, each
+exactly -1 in release run `_820nl7g` against `zjedh2qs`, and no other card differs there; e.g. the boss 85 → 84,
 the console 87 → 86, machine-buster 56 → 55, the junk shop 127 → 126). Cards left as they are; whether it may differ is not decided.
 
 **The boss** (`card-lake-earned-mb-clozer-boss`, `config/pc_play_seg_lake_earned_mb_clozer_boss.press`). segroute73's fight
