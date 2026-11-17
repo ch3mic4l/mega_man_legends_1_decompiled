@@ -358,6 +358,7 @@ void functest_st14_func_8010E03C(void);
 void functest_st0e_func_80100B38(void);
 void functest_st03_func_8010AA28(void);
 void functest_st03_func_8010AB8C(void);
+void functest_st05_func_8010CE38(void);
 void functest_st14_Stg_countdown_gate_step(void);
 void functest_st14_func_80105D28(void);
 void functest_st1a_func_80117B0C(void);
