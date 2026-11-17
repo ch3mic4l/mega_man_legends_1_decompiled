@@ -66,11 +66,8 @@ void func_8005DC10(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st15's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
- * D_800B55FE is cleared; then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the controller's next step func_80100200 follow.
- * FUNCTIONAL: this C was MATCHING with the table word's address taken early, before the 0x48 store, only to steer the schedule (F354
- * early pointer, refused 2026-11-03); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit cf9cbcda5 is the
- * equivalence proof. */
-#ifdef NON_MATCHING
+ * D_800B55FE is cleared; then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the controller's next step func_80100200 follow. */
+/* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
@@ -102,9 +99,6 @@ void Stg_entry_setup(void) {
     func_8005DC10(0);
     func_80100200();
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", Stg_entry_setup);
-#endif
 
 extern s32 D_800989FC;
 
