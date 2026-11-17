@@ -28,15 +28,16 @@ int main(int argc, char **argv) {
     PcUserPaths paths;
     PcUserConfig config;
     char err[512];
-    int i;
+    int i, created;
     if (pc_user_paths(&paths, err, sizeof(err)) != 0) {
         fprintf(stderr, "%s\n", err); return 2;
     }
     printf("config=%s\ndata=%s\ncard=%s\n", paths.config, paths.data, paths.card1);
     if (argc > 1 && strcmp(argv[1], "paths") == 0) return 0;
-    if (pc_user_config_load(paths.config, &config, err, sizeof(err)) != 0) {
+    if (pc_user_config_load(paths.config, &config, &created, err, sizeof(err)) != 0) {
         fprintf(stderr, "%s\n", err); return 2;
     }
+    printf("created=%d\n", created);
     printf("disc=%s\nscale=%d\nfullscreen=%d\nlatency=%d\n", config.disc, config.scale, config.fullscreen, config.audio_latency);
     for (i = 0; i < PC_USER_BUTTONS; i++) {
         printf("key.%s=%s\npad.%s=%s\n", pc_user_button_name(i), config.keyboard[i], pc_user_button_name(i), config.gamepad[i]);
@@ -86,10 +87,11 @@ def test_home_fallback_and_first_use(parser, player_env, xdg):
     assert got["config"] == player_env["HOME"] + "/.config/mml-pc/config.ini"
     assert got["card"] == player_env["HOME"] + "/.local/share/mml-pc/card1.mcd"
     assert got["scale"] == "2" and got["fullscreen"] == got["latency"] == "0" and not warnings
+    assert got["created"] == "1"
     template = Path(got["config"])
     before = template.read_bytes()
-    parsed(parser, player_env)
-    assert template.read_bytes() == before
+    again, _ = parsed(parser, player_env)
+    assert template.read_bytes() == before and again["created"] == "0"
     assert not Path(got["card"]).exists()  # card creation belongs to the validated game startup
 
 
@@ -252,7 +254,10 @@ def test_no_argument_first_run_names_config_and_disc_flags(player_env, tmp_path)
     path = Path(player_env["XDG_CONFIG_HOME"]) / "mml-pc/config.ini"
     assert p.returncode == 2 and str(path) in p.stderr and "--chd FILE" in p.stderr and "--cue FILE" in p.stderr
     assert len(p.stderr.splitlines()) == 1 and path.is_file()
+    assert f"created player settings {path}." in p.stderr and f" {ROOT}/docs/playing.md." in p.stderr
     assert not Path(player_env["XDG_DATA_HOME"]).exists()
+    p = run([PROGRAM], cwd=tmp_path, env=player_env)  # a later run without a disc says so; nothing is rewritten
+    assert p.returncode == 2 and len(p.stderr.splitlines()) == 1 and f"no disc is set in {path}." in p.stderr
 
 
 @pytest.fixture
