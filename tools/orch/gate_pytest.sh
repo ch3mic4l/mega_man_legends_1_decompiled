@@ -54,30 +54,37 @@ farm_complete() {  # farm_complete EXIT [DIR FILES OUT]: DIR (default $D/farm) h
   echo "runner exit $1, $nz failing shard(s) and its last line disagree"; return 1
 }
 farm_part() {
-  mkdir -p $D/farm
-  [ -s $D/farmfiles ] || return 0
+  # each try writes to a fresh folder $D/attN; $D/farm, the only folder the final coverage check reads, is made only by renaming the
+  # accepted try's folder or the published fallback lists into place (review m7-retrolint3fix2 P1: a rejected try's leftover complete
+  # rc-0 results counted when the coordinator could not clear them); a folder it cannot make, clear or publish = exit 1, no verdict
+  [ -s $D/farmfiles ] || { mkdir -p $D/farm; return 0; }
   tries=${GATE_PYTEST_TRIES:-6}
   for try in $(seq 1 $tries); do
-    rm -rf $D/farm; mkdir -p $D/farm
-    $FARM --out $D/farm --rev $REV --times $T $(cat $D/farmfiles) > $D/farm.out 2> $D/farm.err; r=$?
+    a=$D/att$try; mkdir $a || { echo "gate-pytest: farm try $try: cannot make its results folder: no verdict" >> $LOG; return 1; }
+    $FARM --out $a --rev $REV --times $T $(cat $D/farmfiles) > $D/farm.out 2> $D/farm.err; r=$?
     echo "gate-pytest: farm try $try: $(tail -n 1 $D/farm.out)" >> $LOG
     if [ $r -le 1 ]; then         # a verdict only when every shard's results are there (review m7-gatefarm1 P1: a crash exits 1 too)
-      bad=$(farm_complete $r) && return 0
+      if bad=$(farm_complete $r $a); then
+        mv -T $a $D/farm && return 0
+        echo "gate-pytest: farm try $try: cannot publish its accepted results: no verdict" >> $LOG; return 1
+      fi
       echo "gate-pytest: farm try $try: exit $r but incomplete results ($bad): no verdict" >> $LOG
     fi
     tail -n 5 $D/farm.err >> $LOG
-    rm -rf $D/farm; mkdir -p $D/farm
+    rm -rf $a 2>/dev/null || { echo "gate-pytest: farm try $try: cannot clear its rejected results: no verdict" >> $LOG; return 1; }
     if why=$(.venv/bin/python tools/local_window.py); then
       echo "gate-pytest: the farm gave no verdict, $why: the $(wc -l < $D/farmfiles) farm files run here" >> $LOG
-      shard $D/farmfiles 2 farml; mv $D/farml? $D/farm/; touch $D/farmlocal   # checked like the local shards below
-      for s in $D/farm/farml?; do runlocal $s & done; wait
+      { mkdir $D/fb && shard $D/farmfiles 2 farml && mv $D/farml? $D/fb/ && mv -T $D/fb $D/farm; } 2>/dev/null ||
+        { echo "gate-pytest: cannot publish the fallback shard lists: no verdict" >> $LOG; return 1; }
+      for s in $D/farm/farml?; do runlocal $s & done; wait   # checked like the local shards below
       return 0
     fi
     [ $try -lt $tries ] && { echo "gate-pytest: the farm gave no verdict, $why: retry the farm in $(( ${GATE_PYTEST_RETRY_SECS:-1800} / 60 )) min (try $try)" >> $LOG
       sleep ${GATE_PYTEST_RETRY_SECS:-1800}; }
   done
   echo "gate-pytest: the farm gave no verdict after $tries tries" >> $LOG
-  echo 2 > $D/farm/none.rc; echo "no farm verdict" > $D/farm/none.log; cp $D/farmfiles $D/farm/none
+  { mkdir $D/farm && echo 2 > $D/farm/none.rc && echo "no farm verdict" > $D/farm/none.log && cp $D/farmfiles $D/farm/none; } 2>/dev/null ||
+    { echo "gate-pytest: cannot record the no-verdict result: no verdict" >> $LOG; return 1; }
 }
 farm_part & FP=$!
 shard $D/localfiles 4 shard
@@ -107,7 +114,7 @@ rc=0
 if ! cat $D/shard[0-9] 2>/dev/null | sort | cmp -s - <(sort $D/localfiles); then
   rc=1; echo "gate-pytest: the local shards do not cover the $(wc -l < $D/localfiles) local files exactly once: no verdict" >> $LOG; fi
 # every farm-assigned file ends with a recorded verdict (review m7-retrolint3fix P1, one coverage check for every path): the shard
-# lists in $D/farm that left an exit code (farm results farmNN, the fallback farmlN, or `none` = no verdict, rc 2) cover the farm
+# lists in $D/farm (the accepted try's or the fallback's only; a rejected try's stay in $D/attN, review m7-retrolint3fix2 P1) that left an exit code (farm results farmNN, the fallback farmlN, or `none` = no verdict, rc 2) cover the farm
 # files exactly once; a file with none of them (the coordinator died between clearing the results and recording the fallback, a
 # dead farmlN runner, ...) fails the gate, and so does a coordinator that exited nonzero
 if [ "$FPRC" != 0 ]; then rc=1; echo "gate-pytest: the farm coordinator exited $FPRC: no verdict" >> $LOG; fi

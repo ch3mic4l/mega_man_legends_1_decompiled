@@ -289,6 +289,11 @@ out=$2; shift 6
 [ "$GP_FARM_RC" = 2 ] && { echo "gate_pytest_farm: error: farm unreachable" >&2; echo "gate-pytest-farm: no verdict (farm unreachable)"; exit 2; }
 # die: the coordinator (farm_part, this runner's parent) is killed before it records any result or fallback (review m7-retrolint3fix P1)
 [ "$GP_FARM_RC" = die ] && { kill -9 $PPID; exit 1; }
+# stale: no verdict (exit 2) but a complete set of rc-0 shards left, in a folder that cannot be written (it cannot be cleared either);
+# pubfail: no verdict, and a folder farml0 beside the results blocks the fallback shard lists (review m7-retrolint3fix2 P1)
+[ "$GP_FARM_RC" = stale ] && { printf '%s\n' "$@" > $out/farm00; echo "$# passed" > $out/farm00.log; echo 0 > $out/farm00.rc; chmod a-w $out
+  echo "gate_pytest_farm: cleanup: rm failed" >&2; echo "gate-pytest-farm: no verdict (cleanup)"; exit 2; }
+[ "$GP_FARM_RC" = pubfail ] && { mkdir -p "$(dirname $out)/farml0"; echo "gate-pytest-farm: no verdict (farm unreachable)"; exit 2; }
 [ "$GP_FARM_RC" = crash ] && { echo "FileNotFoundError: [Errno 2] No such file or directory: 'zstd'" >&2; exit 1; }
 [ "$GP_FARM_RC" = partial ] && { echo "$1" > $out/farm00; echo "1 passed" > $out/farm00.log; echo 0 > $out/farm00.rc; echo "gate-pytest-farm: PASS (fake)"; exit 0; }
 [ "$GP_FARM_RC" = norcpass ] && { printf '%s\n' "$@" > $out/farm00; echo "$# passed" > $out/farm00.log; echo "gate-pytest-farm: PASS (fake)"; exit 0; }
@@ -323,10 +328,14 @@ def shenv(tmp_path):
              GIT_COMMITTER_EMAIL="t@t")
     log = tmp_path / "gate.log"
 
+    (tmp_path / "tmp").mkdir()
+    e["TMPDIR"] = str(tmp_path / "tmp")   # the run's $D: a stale try's read-only folder is made writable again below
+
     def run(**kw):
         r = subprocess.run(["bash", str(t / "tools/orch/gate_pytest.sh"), str(log)], env={**e, **kw}, capture_output=True, text=True, timeout=120)
         ran = sorted(set((tmp_path / "ran").read_text().split())) if (tmp_path / "ran").exists() else []
         calls = len((tmp_path / "calls").read_text().split()) if (tmp_path / "calls").exists() else 0
+        subprocess.run(["chmod", "-R", "u+w", str(tmp_path / "tmp")])
         return r.returncode, log.read_text(), ran, calls
     return {"repo": t, "run": run}
 
@@ -444,6 +453,25 @@ def test_gate_pytest_sh_a_dead_farm_coordinator_fails_the_gate(shenv, now):
     assert rc == 1 and calls == 1 and ran == ["tests/test_c.py", "tests/test_pc_shutdown.py"]
     assert "gate-pytest: the farm coordinator exited 137: no verdict" in log
     assert "gate-pytest: the farm files' recorded verdicts do not cover the 2 farm files exactly once (0 recorded): no verdict" in log
+
+
+@pytest.mark.parametrize("now", ["2026-11-02T12:00", "2026-11-02T05:30"])
+def test_gate_pytest_sh_a_rejected_try_s_stale_complete_results_never_count(shenv, now):
+    # review m7-retrolint3fix2 P1: a no-verdict runner left complete rc-0 shards in a folder the coordinator could not clear (nor
+    # publish the fallback lists into); the coordinator returned 0 and the final coverage check counted the rejected try's shards
+    rc, log, ran, calls = shenv["run"](GP_FARM_RC="stale", LOCAL_WINDOW_NOW=now)
+    assert rc == 1 and calls == 1 and ran == ["tests/test_c.py", "tests/test_pc_shutdown.py"]
+    assert "gate-pytest: farm try 1: cannot clear its rejected results: no verdict" in log
+    assert "gate-pytest: the farm coordinator exited 1: no verdict" in log
+    assert "(0 recorded): no verdict" in log and "gate-pytest farm00" not in log
+
+
+def test_gate_pytest_sh_a_fallback_that_cannot_be_published_fails_the_coordinator(shenv):
+    # review m7-retrolint3fix2 P1: the fallback shard lists could not be written, and the coordinator still returned 0
+    rc, log, ran, calls = shenv["run"](GP_FARM_RC="pubfail", LOCAL_WINDOW_NOW="2026-11-02T05:30")
+    assert rc == 1 and calls == 1 and ran == ["tests/test_c.py", "tests/test_pc_shutdown.py"]
+    assert "gate-pytest: cannot publish the fallback shard lists: no verdict" in log
+    assert "gate-pytest: the farm coordinator exited 1: no verdict" in log
 
 
 def test_gate_pytest_sh_a_runner_crash_inside_the_window_runs_the_farm_files_here(shenv):
