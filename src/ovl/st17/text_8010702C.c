@@ -620,7 +620,7 @@ void func_8010837C(u8 *rec, void *cur);
  * 2: if D_800C4C51 == 3 and D_800C4C58 == 0x73: func_80108354(rec, t, 0); else if scene byte +9 == 4 and scene word +0x10 == 1: fAC = 2, func_8010832C(rec, t, 1), func_80108354(rec, t, 1), f08++.
  * 3: by D_800C4C58: 0x28, 0xA: func_80108354(rec, t, 3); 0x4B, 0x1E: func_80108354(rec, t, 1); 0x5A: func_8010832C(rec, t, 3).
  * Then func_8010837C(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(addr-across-call): the scene record's address is set before the switch and held across the calls to its f09 and f10 reads (refused 2026-11-09, st19 func_80113548) */
 void func_80108040(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgInit *t;
@@ -630,7 +630,7 @@ void func_80108040(ObjHdr *h) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    scene = (SceneRec *)D_800C4C48; /* FUNCTIONAL: the asm keeps this address in a saved register for f09 and f10 (refused 2026-11-09, st19 func_80113548) */
+    scene = (SceneRec *)D_800C4C48;
     obj->fAD = obj->fAC;
     t = (StgInit *)obj->f4E0;
     switch (obj->f08) {
@@ -695,9 +695,6 @@ void func_80108040(ObjHdr *h) {
     }
     func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108040);
-#endif
 
 extern u32 D_8011B7F4[];
 /* Resets the first script cursor of cursor: fE = fC = 0, fD = -1, f04 = D_8011B7F4[script_index]. */
