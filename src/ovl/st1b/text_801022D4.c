@@ -530,10 +530,8 @@ PS1_LAYOUT(StgChoiceTail, 0x1E);
 /* Chooses a state action from D_8010E5EC, updating the actor's animation and turn target.
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
  * A second random draw from the selected D_8010E5FC row sets the countdown.
- * The actor and table meanings are unknown, so their address names remain.
- * FUNCTIONAL: this C was MATCHING with the row address formed before rand() and used once after it (D7, refused 2026-11-07); index at the use: 26 differing lines, 372 vs 364 B.
- * Kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 93676260e is the equivalence proof. */
-#ifdef NON_MATCHING
+ * The actor and table meanings are unknown, so their address names remain. */
+/* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
 void func_801031BC(StgRec *rec) {
     StgChoiceTail *tail;
     /* device: row address held across rand() (D7), refused */
@@ -571,9 +569,6 @@ void func_801031BC(StgRec *rec) {
     }
     tail->countdown = countdowns[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801022D4", func_801031BC);
-#endif
 
 /* When f362 is 0 and f35C is 0 and f360 equals f366: f56 = f352, pos = the position at +0x354 and
  * the words at +0x1C, +0x20 and +0x24 are set to pos x, y and z shifted left by 16. Otherwise,

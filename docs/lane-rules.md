@@ -42,6 +42,28 @@ rulings, FUNCTIONAL tests, the naming pass, the time box, the lints before each 
   whether or not you read it.
 - A route, press-file, tooling, test or docs task (`tools/`, `tests/`, `config/`, `docs/`, `src/pc/`): do not read it.
 
+**FAKEMATCH (user 2026-11-16).** Tiers: ASM → FUNCTIONAL → FAKEMATCH → MATCHING. A FAKEMATCH is byte-identical plain C kept through a
+marked style device: a FUNCTIONAL body that **already builds byte-identical** through a refused device that is only style may leave its
+`#ifdef NON_MATCHING` / `INCLUDE_ASM` wrapper, with the body unchanged and `/* FAKEMATCH(<class>): <what the device is, and the date of
+the ruling that refused it> */` directly above the definition. It **keeps its registered functest** (an exception to the functest rule);
+no naming pass is needed. `make check` must be green (an "in place" near-match that is not byte-identical stays FUNCTIONAL).
+- Allowed classes (`tools/fakematch.py`): `D7` (a one-use pointer, or a pointer across calls), `countdown-row` (the countdown row
+  pointer), `frame-pad` (frame-sibling pads), `reload-block` (a `do { } while (0)` reload boundary), `carry-temp`, `parked-const`,
+  `F354` (the F354 early pointer), `addr-across-call` (an address across a call), `volatile` (a forcing `volatile`).
+- Never a FAKEMATCH, these stay FUNCTIONAL (a ruling calls them UB): cast word stores or reads over narrower fields (`D14`, `D16`,
+  `cast-read`) and the StgRec +0x15C union (`f15C-union`); a scalar extern for an array object (`scalar-extern`), an unset local
+  (`unset-local`), an array bound overrun (`bound-overrun`); extra arguments through an unprototyped declaration
+  (`unprototyped-args`), a parameter narrower than the callers pass (`narrow-param`).
+- Lints: devicelint accepts in the marked function only the rules of its classes (D17 flags an excluded or unknown class), formlint
+  still runs, and `tools/fakematch.py --check --range BASE` (also in `make hygiene` without the range) checks the markers and that each
+  FAKEMATCH function keeps its functest. `make progress` counts the tier apart and credits it in the %.
+
+**Unwritten pad (user 2026-11-16).** Allowed narrowly in MATCHING C: a local aggregate passed by address to a callee that copies it as
+a block, with one member never written, **only when no code ever reads that member's value** (the callee copies it, and nothing reads
+the copy's slot, in C or in the asm still `INCLUDE_ASM`). A comment at the site names the callee, the copy, and why the slot is never
+read. It is not the refused unset-local read: that refusal stands for any value that is used. First cases: st05 `func_80121770`,
+st08 `func_8010A418` (`probe[3]`; `func_8004920C` copies the 8 bytes to scratchpad 0xC0, and nothing reads 0xC6..0xC7 back).
+
 **Before the report (a task the function sheet does not cover).** `git diff --check BASE HEAD`, `make check`, `make pc-check` and
 `make hygiene`, plus what your brief's `Checks:` line names; each result goes in the report. A task under the function sheet runs that
 sheet's longer "Before the report" list instead (it contains these four).
@@ -128,5 +150,8 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
   headers, a route's end check, presses past the frames, the tested revision, release evidence's recorded revision, checks without a
   result line). A `[D1]` line is a prompt: judge it against the brief.
 - MATCHING forms are judged by the rulings in `/home/chris/MML1/docs/lane-rules-functions.md` (moved out of "Coder rules" on 2026-11-15).
+- A FAKEMATCH (user 2026-11-16, "Coder rules"): check that the marker names the real device, that its class is on the allowed list (no
+  excluded UB form anywhere in the body), that the body is the FUNCTIONAL one unchanged, and that the functest is kept
+  (`tools/fakematch.py --check --range BASE`). A wrong or missing class is a finding.
   A range that promotes or changes game functions: read that file first. Any other range: skip it.
 - `nice -n 19`, at most 4 jobs, output through `| tail`. Reply in the pane with the review path and one line.
