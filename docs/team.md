@@ -675,7 +675,8 @@ line in the pane with the report path. It never adds tasks; if it finds more wor
 Two timers keep the improvement loop running by itself (user 2026-11-17: "so I don't have to keep asking"; task retro1). Files in
 `tools/orch/systemd/`, installed by the user with `tools/orch/install_flow_units.sh` (never by an agent):
 - **`mml-flowreport.timer`**, every 15 minutes: `tools/flowreport.py --notify-agent mml-orchestrator` (figures and alerts: `tools/orch/README.md`,
-  "Flow report"). A new alert prompts the orchestrator once.
+  "Flow report"). A new alert prompts the orchestrator once. The figures live in the SQLite database `.team/orch/flow.db` (it replaced the old
+  json, alert-log and state files); the report's "7. Trend" section and `tools/flowreport.py --history KEY` show how a figure moved.
 - **`mml-retro.timer`**, daily 08:00 local: `tools/orch/retro_queue.py` adds one Codex task `mml-retro-DATE` from `config/servbot-templates/retro.md`
   (idempotent per date). The reader is a Codex reviewer pane, not the orchestrator: it reads the fresh flow figures, the day's changes-requested reviews and
   yesterday's retro, and writes `.team/retro-DATE.md` with one bottleneck and at most three proposals, each marked Tier A or B. Every finding carries

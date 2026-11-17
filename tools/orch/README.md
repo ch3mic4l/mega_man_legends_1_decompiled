@@ -23,15 +23,37 @@ status (waiting, held, failed, ready) is read off its test job and its tasks' re
 
 ## Flow report
 
-`tools/flowreport.py` (task flowreport1, 2026-11-17) measures how work flows through the team on a timer with no model: the figures the user
-once had to collect by hand from Servbot, git and these logs. It is read-only (no `git fetch`, no network) and writes four files here, each
-atomically: `flow-report.md` (the report, about 70 lines), `flow-report.json` (the same figures as numbers, plus the alerts), `flow-alerts.log`
-(new alerts, one line each with a local timestamp, the old lines kept and the whole file replaced) and `flow-state.json` (the alerts in force
-and when each was last reported). `flow-state.json` is written last: if any write fails the run exits 2 and the next run reports the same alerts
-again. A damaged state file (a timestamp that is not a finite number) only loses those entries; they are reported again.
+`tools/flowreport.py` (tasks flowreport1 and flowdb1, 2026-11-17) measures how work flows through the team on a timer with no model: the figures the user
+once had to collect by hand from Servbot, git and these logs. It is read-only (no `git fetch`, no network) and writes two files here: `flow-report.md` (the report,
+about 70 lines; atomic; agents read it, it never needs the database) and **`flow.db`**, one SQLite database (`tools/flowstore.py`, the only code that touches
+`sqlite3`; no new dependency; mode 0600; default journal mode, so a reader needs no write access; busy timeout 30 s; `PRAGMA user_version` 1, a version this code
+does not know is exit 2 and the file is never rewritten). `flow.db` replaced `flow-report.json`, `flow-alerts.log` and `flow-state.json`.
+
+| table | columns |
+|---|---|
+| `runs` | `id`, `time` (epoch), `window_hours`, `figures` (the run's figures as one JSON text) |
+| `metrics` | `run_id`, `time`, `key`, `value`: every numeric value of the figures under a dotted key (`lanes.LANE.tip.unmerged`, `reviews.last10.rate`, `latency.median`, `push_gate.hours_since_push`, `summary.unmerged_total`, ...); a list of lanes or tips is keyed by the lane or tip name (`latency.tips.TIPID.seconds`), never by position (`reviews.days.N.*`, N = days back, is the one list without names); a `.` in a name becomes `_`. Indexed by `(key, time)` |
+| `alert_episodes` | `id`, `key`, `subject`, `text`, `first_seen`, `last_reported`, `cleared` (empty while it holds; one open episode per key and subject). What `flow-state.json` held |
+| `alert_events` | `id`, `time`, `key`, `subject`, `kind` (`new`, `repeat` when reported again after `realert_hours`, `cleared`), `text`. What `flow-alerts.log` held |
+| `meta` | `key`, `value`: the day the history was last thinned |
+
+One transaction per run: the figures are computed, the report is rendered, then the run, its metrics and the alert changes are staged, `flow-report.md` is written
+atomically, and the transaction commits; only then are the new alert lines printed and `--notify-agent` is called. A failure before the commit (the database, the report
+write, a crash) rolls the transaction back: nothing of the run is in the database, the exit is 2 and the next run reports the same alerts again. A crash after the
+commit keeps the run; its alerts count as reported. Every `sqlite3.Error`, `OSError` and `ValueError` the storage class meets (a locked, unreadable, newer, damaged or
+partly missing database, a directory in its place) is one `flowreport: error: database ...` line and exit 2.
+**First run on the old files:** when the database is new and `flow-state.json` / `flow-alerts.log` exist, the same transaction imports the alerts in force (with their
+last-reported times, so nothing is reported twice) and the log's lines as `new` events (a line that does not parse is skipped and counted in one stderr note); after the
+commit the three old files are renamed to `NAME.imported` (never deleted). A malformed old file never stops the run. **History is thinned:** `history_full_days`
+(`config/flowreport.yaml`, default 30): runs older than that keep only the last run of each local day, with their metrics; at most once a day, inside the run's transaction;
+alert episodes and events are never thinned.
+**Reading it back** (read-only; exit 2 with one line when there is no database): `.venv/bin/python tools/flowreport.py --history KEY [--days N]` (`time value` lines,
+oldest first; an unknown key lists the nearest known keys), `--alerts [--days N]` (the events, in the old log's line form; `CLEARED` for a cleared alert), `--json` (the
+newest run's figures and the alerts in force; the old `--json PATH` option is gone). The report's section 7, Trend, shows six headline metrics at the end of each of
+the last 7 local days that has a run; the daily retro judges whether a figure moved from it and from `--history`.
 Run `.venv/bin/python tools/flowreport.py --dry-run` to see the report without writing. Exit 0 no new alert, 1 a new alert, 2 an error with a
-one-line message: a missing or failing `servbot` / `git`, an unreadable input, a malformed `config/flowreport.yaml` (an unknown key, a threshold or
-`realert_hours` that is not a finite number >= 0, `branches` that is not a lane -> branch map), a write failure.
+one-line message: a missing or failing `servbot` / `git`, an unreadable input, a malformed `config/flowreport.yaml` (an unknown key, a threshold,
+`realert_hours` or `history_full_days` that is not a finite number >= 0, `branches` that is not a lane -> branch map), a write or database failure.
 Exit 2 also covers an unexpected error, reported as `flowreport: internal error: TYPE: message`; a crash is never exit 1 (that would count as a new alert and as success for the service).
 
 | figure | what it is |
@@ -42,6 +64,7 @@ Exit 2 also covers an unexpected error, reported as `flowreport: internal error:
 | 4. Idle lanes | for a lane that started a coder task in the window, one line, the current state first (`a task is running`, or `nothing running for N` with the queued count), then the window's gaps between one coder task's finish and the next one's start (clipped to the window): their count, total and worst, labelled `(include paused time)` because a lane the user paused shows the pause as a gap; a lane with no task in the window is `inactive` and never alerted |
 | 5. Unprocessed events | tasks (not cancelled ones) and jobs that finished after `wake-state.json`'s `last_poll`: the count and the oldest, with its age; also the tips that are ready |
 | 6. Push and gate | commits `master` is ahead of `origin/master`, hours since the last push (`git reflog show origin/master`, the newest "update by push"), the newest `gateN.log` (highest N; last line `GATE60 GREEN <sha>` or `GATE60 FAILED`, none yet = running) and how many gates in a row failed (counted back to the first GREEN, with no cap; a log still running is skipped) |
+| 7. Trend | six headline metrics (`reviews.last10.rate`, `latency.median`, `summary.unmerged_total`, `summary.lanes_idle_now`, `push_gate.hours_since_push`, `push_gate.gates_failed_in_a_row`) at the end of each of the last 7 local days that has a run (the value of that day's last run; `--` for none), the run being made counting as today. Read from the database, so it is the one part of the report that needs `flow.db`; without one it shows today only |
 
 Alerts: each is one line `ALERT <key> <subject>: <text>`; thresholds are in `config/flowreport.yaml` (a missing key takes the default).
 
@@ -60,14 +83,14 @@ The duration and rate limits trip only when the value is strictly above the limi
 `gates_failed_in_a_row`) trip at the limit.
 
 An alert is **new** when it was not in force at the last run, or was last reported more than `realert_hours` (default 6) ago; an alert that stops
-holding is dropped from `flow-state.json` and is reported again if it returns. `--notify-agent NAME` sends the new ones (at most 6 lines and the
+holding is dropped from the episode table (cleared) and is reported again as a new episode if it returns. `--notify-agent NAME` sends the new ones (at most 6 lines and the
 report path) with one `herdr agent prompt`; without it nothing is sent. `--now EPOCH` replaces the clock, for tests and replays. Tests:
 `tests/test_flowreport.py` (synthetic data; no Servbot or git).
 
 ## Daily retro
 
 `retro_queue.py` (task retro1, 2026-11-17) queues the daily retro: one Codex task `mml-retro-DATE` from `config/servbot-templates/retro.md`. It runs
-`tools/flowreport.py` first (fresh figures), then adds the task with the window's changes-requested review files, the flow report and its JSON, and the previous
+`tools/flowreport.py` first (fresh figures), then adds the task with the window's changes-requested review files, the flow report, and the previous
 `.team/retro-*.md` (the newest dated before `--date`) and tabulates the `CLASSES:` line of each retro report of the six days before `--date` (`no retro` / `no CLASSES line` for a gap; a malformed line is not an error) for the seven-day recurrence rule. `.venv/bin/python tools/orch/retro_queue.py --dry-run` prints the `servbot add` command and adds nothing.
 It is idempotent: a task `mml-retro-DATE` in any state ends the run with exit 0 and no change. Exit 2 is an error (one line), including an unexpected one, reported as `retro_queue: internal error: TYPE: message`; a crash is never exit 1. The reader writes
 `.team/retro-DATE.md`: one bottleneck, at most three proposals, each Tier A (the orchestrator applies it and logs it in `.team/orch/retro-log.md`) or Tier B (the
