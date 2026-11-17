@@ -287,6 +287,8 @@ echo try >> "$GP_FARM_CALLS"; echo "$4" >> "$GP_FARM_CALLS.rev"
 [ -n "$GP_FARM_RC2" ] && [ "$(wc -l < "$GP_FARM_CALLS")" -ge 2 ] && GP_FARM_RC=$GP_FARM_RC2
 out=$2; shift 6
 [ "$GP_FARM_RC" = 2 ] && { echo "gate_pytest_farm: error: farm unreachable" >&2; echo "gate-pytest-farm: no verdict (farm unreachable)"; exit 2; }
+# die: the coordinator (farm_part, this runner's parent) is killed before it records any result or fallback (review m7-retrolint3fix P1)
+[ "$GP_FARM_RC" = die ] && { kill -9 $PPID; exit 1; }
 [ "$GP_FARM_RC" = crash ] && { echo "FileNotFoundError: [Errno 2] No such file or directory: 'zstd'" >&2; exit 1; }
 [ "$GP_FARM_RC" = partial ] && { echo "$1" > $out/farm00; echo "1 passed" > $out/farm00.log; echo 0 > $out/farm00.rc; echo "gate-pytest-farm: PASS (fake)"; exit 0; }
 [ "$GP_FARM_RC" = norcpass ] && { printf '%s\n' "$@" > $out/farm00; echo "$# passed" > $out/farm00.log; echo "gate-pytest-farm: PASS (fake)"; exit 0; }
@@ -432,6 +434,16 @@ def test_gate_pytest_sh_a_fallback_farm_shard_without_an_exit_code_fails_the_gat
     (shenv["repo"] / "tests/test_a.py").write_text("KILL\n")
     rc, log, ran, calls = shenv["run"](GP_FARM_RC="crash", LOCAL_WINDOW_NOW="2026-11-02T05:30")
     assert rc == 1 and re.search(r"gate-pytest farml[01]: no exit code \(its runner died\): no verdict", log)
+
+
+@pytest.mark.parametrize("now", ["2026-11-02T12:00", "2026-11-02T05:30"])
+def test_gate_pytest_sh_a_dead_farm_coordinator_fails_the_gate(shenv, now):
+    # review m7-retrolint3fix P1: the coordinator died after clearing the farm results and before recording a fallback; the farm files
+    # had neither a farm result nor a fallback .rc, and the gate passed on the local shards alone
+    rc, log, ran, calls = shenv["run"](GP_FARM_RC="die", LOCAL_WINDOW_NOW=now)
+    assert rc == 1 and calls == 1 and ran == ["tests/test_c.py", "tests/test_pc_shutdown.py"]
+    assert "gate-pytest: the farm coordinator exited 137: no verdict" in log
+    assert "gate-pytest: the farm files' recorded verdicts do not cover the 2 farm files exactly once (0 recorded): no verdict" in log
 
 
 def test_gate_pytest_sh_a_runner_crash_inside_the_window_runs_the_farm_files_here(shenv):

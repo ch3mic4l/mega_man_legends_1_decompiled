@@ -81,11 +81,12 @@ farm_part() {
 }
 farm_part & FP=$!
 shard $D/localfiles 4 shard
-pids="$FP"
+pids=
 for s in $D/shard?; do [ -f $s ] || continue; runlocal $s & pids="$pids $!"; done
 ( timeout 600 nice $PYTEST -q -p no:cacheprovider -k 'not san' tests/test_pc_shutdown.py > $D/shardS.log 2>&1; echo $? > $D/shardS.rc; echo tests/test_pc_shutdown.py > $D/shardS ) &
 pids="$pids $!"
 wait $pids
+wait $FP; FPRC=$?    # the farm coordinator on its own (review m7-retrolint3fix P1): its exit status counts
 retry() {  # retry SHARD: the shard's files run once more, where they ran (farmNN on the farm, the rest here); SHARD.retry.rc/.log
   local s=$1 n=${1##*/}
   case $n in
@@ -105,10 +106,15 @@ rc=0
 # an exit code; a shard whose runner died before writing one fails the gate instead of being skipped
 if ! cat $D/shard[0-9] 2>/dev/null | sort | cmp -s - <(sort $D/localfiles); then
   rc=1; echo "gate-pytest: the local shards do not cover the $(wc -l < $D/localfiles) local files exactly once: no verdict" >> $LOG; fi
-# the farm files run here as farmlN (no farm verdict, inside the window): the same exact-coverage and exit-code check (review
-# m7-retrolint3 P1: a dead farmlN runner was skipped and the gate passed with a farm-assigned file untested)
-if [ -e $D/farmlocal ] && ! cat $D/farm/farml[0-9] 2>/dev/null | sort | cmp -s - <(sort $D/farmfiles); then
-  rc=1; echo "gate-pytest: the farml shards do not cover the $(wc -l < $D/farmfiles) farm files exactly once: no verdict" >> $LOG; fi
+# every farm-assigned file ends with a recorded verdict (review m7-retrolint3fix P1, one coverage check for every path): the shard
+# lists in $D/farm that left an exit code (farm results farmNN, the fallback farmlN, or `none` = no verdict, rc 2) cover the farm
+# files exactly once; a file with none of them (the coordinator died between clearing the results and recording the fallback, a
+# dead farmlN runner, ...) fails the gate, and so does a coordinator that exited nonzero
+if [ "$FPRC" != 0 ]; then rc=1; echo "gate-pytest: the farm coordinator exited $FPRC: no verdict" >> $LOG; fi
+if [ -s $D/farmfiles ]; then
+  got=$(for s in $D/farm/*; do case ${s##*/} in *.*) continue;; esac; [ -f $s.rc ] && cat $s; done 2>/dev/null | tr -s ' \t' '\n\n' | grep -v '^$' | sort)
+  [ "$got" = "$(sort $D/farmfiles)" ] || { rc=1; echo "gate-pytest: the farm files' recorded verdicts do not cover the $(wc -l < $D/farmfiles) farm files exactly once ($(printf '%s' "$got" | grep -c .) recorded): no verdict" >> $LOG; }
+fi
 for s in $D/shard[0-9] $D/shardS $D/farm/farml[0-9]; do [ -e $s ] || [ ${s##*/} = shardS ] || continue; [ -f $s.rc ] || { rc=1; echo "gate-pytest ${s##*/}: no exit code (its runner died): no verdict" >> $LOG; }; done
 for s in $D/shard? $D/farm/*; do case ${s##*/} in *.*) continue;; esac; [ -f $s.rc ] || continue; r=$(cat $s.rc); echo "gate-pytest $(basename $s) ($(wc -w < $s) files): rc $r: $(tail -1 $s.log)" >> $LOG
   [ "$r" = 0 ] && continue
