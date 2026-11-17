@@ -7,7 +7,9 @@
  * player's), with func_80042238's full-word result against 1 and the player kind read after the call, func_80048EA4(rec + 0x38,
  * table, 0, 0xFFFF) stored at +0x2C, sound 0x176 and D_800C1CA4 = 1; its miss arm; the other stages' table by (s8)f0F, lh y into +0x2C and
  * the saved offsets D_800C1CAA (f05 nibble 2) or D_800C1CA6 / D_800C1CA8 by f0B; the tail (f40, f08, f0D) and the dispatcher's two calls
- * (the state table entry f09, then func_80051B68(rec, 5, -1, 0)). Every callee sees a snapshot of the record, the player and the flags. */
+ * (the state table entry f09, then func_80051B68(rec, 5, -1, 0), its second argument and its packed third and fourth checked apart).
+ * Every callee sees a snapshot of the record, the player and the flags; the double of func_80042238 overwrites the placed player
+ * fields (ei_disturb), so the success arm's second placement is observable. */
 #ifndef FT_ENTRYINIT_H
 #define FT_ENTRYINIT_H
 
@@ -65,12 +67,25 @@ static long long ei_observe(int kind, long long a, long long b) {
     FT_CHECK(memcmp(ps1ram + EI_FLAGS, e->fl, EI_FSIZE) == 0);
     return e->ret;
 }
+/* the double of func_80042238 overwrites every player field the standing arm's placement writes, so only a second placement
+ * after the call puts them back (the height call's snapshot and the final state see it); an early return keeps these values */
+static void ei_disturb(u8 *p) {
+    static const unsigned o16[] = {0x14, 0x16, 0x18, 0x56, 0x438, 0x43A, 0x43C, 0x442};
+    static const unsigned o32[] = {0x428, 0x42C, 0x430};
+    unsigned i;
+    for (i = 0; i < sizeof o16 / sizeof o16[0]; i++) ei_w16(p, o16[i], ~ei_u16(p, o16[i]));
+    for (i = 0; i < sizeof o32 / sizeof o32[0]; i++) { u32 w; memcpy(&w, p + o32[i], 4); ei_w32(p, o32[i], ~w ^ 0x5A5A); }
+}
 static long long ei_generic(int k, long long a, long long b, long long c) {
     long long r;
     if (k == FTG_F9C4) { FT_CHECK(c == 0); r = ei_observe(k, a, b); ps1ram[EI_BASE + EI_REC + 0xD] = ei_f0d_after; return r; }
-    if (k == FTG_42238) { FT_CHECK(b == 0 && c == 0); r = ei_observe(k, a, 0); ps1ram[EI_PLAYER + 8] = ei_kind_after; return r; }
+    if (k == FTG_42238) {
+        FT_CHECK(b == 0 && c == 0); r = ei_observe(k, a, 0);
+        ps1ram[EI_PLAYER + 8] = ei_kind_after; ei_disturb(ps1ram + EI_PLAYER); return r;
+    }
     FT_CHECK(k == FTG_51B68);
-    return ei_observe(k, a, b * 0x100000000LL + c);
+    FT_CHECK((unsigned long long)c == 0xFFFFFFFFull); /* the wrapper packs the third argument (-1) low and the fourth (0) high */
+    return ei_observe(k, a, b); /* the second argument on its own: 5 */
 }
 static void ei_rot(SVECTOR *r, MATRIX *m) { ei_observe(EI_ROT, (long long)(uintptr_t)r, (long long)(uintptr_t)m); }
 static s32 ei_height(u8 *pos, s32 *vec, s32 a2, u32 a3) {
@@ -120,7 +135,7 @@ static void ei_model(const EiCopy *c, u16 stage, long long ret42238, s32 height)
         } else if (ei_s16(r, 0x38) == ei_s16(p, 0x14) && ei_s16(r, 0x3C) == ei_s16(p, 0x18)) {
             ei_place(r, p);
             ei_event(FTG_42238, ei_host(EI_PLAYER), 0, ret42238);
-            p[8] = ei_kind_after;
+            p[8] = ei_kind_after; ei_disturb(p);
             if ((s32)ret42238 != 1 || p[8] == 3) return; /* no tail, no dispatcher */
             p[8] = 3; p[9] = 1; p[0xBD] |= 0x10;
             ei_place(r, p);
@@ -149,7 +164,7 @@ static void ei_model(const EiCopy *c, u16 stage, long long ret42238, s32 height)
     }
     ei_w32(r, 0x40, 0x2C808080u); r[8] = 1; r[0xD] = 0x78;
     ei_event(EI_STATE0 + r[9], rec, 0, 0);
-    ei_event(FTG_51B68, rec, 5LL * 0x100000000LL + 0xFFFFFFFFLL, 0);
+    ei_event(FTG_51B68, rec, 5, 0);
 }
 
 static void ei_run(const EiCopy *c) {
