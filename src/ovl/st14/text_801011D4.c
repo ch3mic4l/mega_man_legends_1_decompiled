@@ -574,7 +574,7 @@ void func_80101F2C(StgRec *obj) {
         func_8002F9C4((u8 *)obj, (u8 *)obj + 0xC); /* PS1-layout */
     }
     obj->f0B = obj->f0D;
-    if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
+    if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
         obj->f10 = (s32)PS1_A(D_801154C8);
         if ((obj->f05 & 0xF) != 0 || *(flag = D_800C1CA4) /* matching form: the address stays in a register for the store at the end of the success path */ != 0) {
             obj->f09 = 0;
@@ -825,7 +825,7 @@ void func_80102718(StgRec *obj) {
     s16 step; /* s16: the signed step is loaded as lbu + sll/sra 24 only through a halfword temp */
 
     /* PS1-layout: the object's y (f38.y) is read and written as the unsigned halfword at +0x3A, as in func_80106408 */
-    if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
+    if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
         if (obj->f0D != 0x30) {
             /* kept as written: cast `(s8)` removed changes 23 lines (448 -> 440 B) */
             *(u16 *)((u8 *)obj + 0x3A) += (s8)obj->f0E; /* PS1-layout */
@@ -887,7 +887,7 @@ void func_801028D8(StgRec *rec) {
     u32 *p2c = &rec->f2C;
     s32 d;
 
-    if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
+    if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
         rec->f38.y += (s8)rec->f0E; /* (s8) needed: the step is signed; without it 35 lines differ, 676 -> 668 B */
         *(s32 *)((u8 *)pl + 0x42C) = (*(u16 *)((u8 *)pl + 0x43A) = *(u16 *)((u8 *)pl + 0x43A) + (s8)rec->f0E) << 16; /* PS1-layout */
         if (*(s16 *)((u8 *)rec + 0x3A) >= (s32)*p2c) { /* PS1-layout */
