@@ -504,7 +504,7 @@ def test_a_kill_leg_after_a_hunt_dodge_or_steer_back_uses_the_targets_real_last_
     def seeded():
         w = lw.LiveWalker([leg, {"kill": [0, 0], "r": 40, "x": 9999, "z": 9999}])
         w.last_t[("f", 0, 67)] = (5, 5)
-        w.shotprev = {("s", 1): (600, 0)}                                           # the shot one sample earlier, 602 away
+        w.shotprev = {("s", "s", 1): (600, 0)}                                      # the shot one sample earlier, 602 away
         assert w(sline(100, z=50, recs=rec(0, 67, 640, 2000, 0), shots="s1:9:0:528:-200:0:0:0:1")).startswith(way(0, 1) + " ")
         assert w.target == ("f", 0, 67) and w.last_t[w.target] == (2000, 0)           # acquired on the dodge sample
         return w

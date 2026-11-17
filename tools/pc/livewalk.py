@@ -160,7 +160,7 @@ class LiveWalker(doorroute.Walker):
         self.kills = []          # (pass, key, leg) of each target that left the pool
         self.last_t = {}         # m7-segroute100: a HUNT target's last seen point, by its key
         self.kill_at = None      # m7-segroute100: the point of the last HUNT kill (a "kill" leg walks to it)
-        self.shotprev = {}       # a DODGE leg's shots on the previous step: (pool, index) -> (x, z)
+        self.shotprev = {}       # a DODGE leg's shots on the previous step: (src, pool, index) -> (x, z), src "s" a shot, "r" a record (m7-pcplay68)
 
     def __call__(self, s):
         r = None

@@ -5,6 +5,10 @@ Chapter 11 is short: stage 27 area 1 (scene `48`), Roll's question, the ending (
 (`docs/playthrough/4-maingate-ending.md`, "Stage 27 in chapter 11"). No save point is reachable in it: Roll's first choice starts the
 ending at once.
 
+**Retired (m7-segroute105):** the card below and the `seg_lake_earned_mb_maingate_omega_ending` leg are replaced by one leg,
+`seg_lake_earned_mb_maingate_omega_through`, from the door-omega card to the title with no card between (the game's own stage-27 load
+at 51330 sets life 56 -> 112); see `docs/playthrough/5-omega-route.md`. This page stays as the record of the earlier shape.
+
 ## The card
 
 `seg_lake_earned_mb_maingate_omega_mb_won` now saves a card at its own end (`card: generate, at 49390, chain: copy`): stage 27 area 1,
