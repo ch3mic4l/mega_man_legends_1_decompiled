@@ -101,10 +101,19 @@ both clear, life 56; at 51332, 51340 and 51400: both set, life 112). The old rou
 ending leg at 5390: 0x70 set), but never 0x3C8 (clear at 5390, 6500 and 20700). A flag difference is not allowed for a re-rooted card
 (state identity, user 2026-11-17), so the move was not committed; the one-run leg has no card to compare.
 
-**State identity of the one-run leg** (no card is re-rooted; for the record): at the stage-27 load its state line is the old
-Continue's (place (-3648, -135), yaw 2048, chapter 11 / pending 11, 920z, attack 5, part0 6, part1 11, wsel 8, canteen 0 of 3,
-life 112 of 112); the walk to Roll ends at the same point, (-3408, 441); the ending reaches the same title state (stage 1, life 80,
-chapter 0), with flag 0x3C8 set on the way, as the game sets it when the win is played on without a save.
+**State identity of the one-run leg** (no card is re-rooted; for the record; corrected in m7-segroute105fix). Every field of the
+state line at pass 51340 against the old Continue's at pass 5100, with only these differing: the CD counter (33 / 12),
+`rand_calls` (106918 / 0) and **`step` (2 / 0)**. `step` is `Game_work` byte 1 (`src/pc/game/jev_link.c`, the sub-step of the game
+mode `gmode`, byte 0): the old Continue is still loading at 5100 (gmode 1 step 0 at 5000, gmode 2 step 1 at 5090, gmode 3 step 0
+at 5100, step 1 at 5120, step 2 at 5140), while the through leg's refill load leaves step 2 from 51300 on. Every other field is
+equal: place (-3648, -135), yaw 2048, chapter 11 / pending 11, 920z, attack 5, part0 6, part1 11, wsel 8, canteen 0 of 3, life
+112 of 112 and all the flag columns. Later lines, aligned by the input shift (+46390): equal from 51530 / 5140 on except at the
+loads, where the through leg runs 20 to 30 passes ahead (stage 30 at 52900 / 6540+46390, stage 21 at 66970 / 20600+46390, the
+ending text at 70410, chapter 0 at 71970, the title at 72060 / 25700+46390), each time with the same settled state after the load;
+the walk to Roll ends at the same point, (-3408, 441); the last lines (72300 / 25800) are equal except pass, CD and `rand_calls`
+(the title: stage 1, life 80, chapter 0), with flag 0x3C8 set on the way, as the game sets it when the win is played on without a
+save. Evidence: ignored `build/pc/segroute105/try2/probe.log` (the through leg) against `build/pc/segroute104/full/probe.log`
+(the old ending leg), `S pass=` lines.
 
 ## Joins on other lanes' cards (for the orchestrator; not touched here)
 
