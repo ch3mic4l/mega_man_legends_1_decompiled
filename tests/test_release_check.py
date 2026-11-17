@@ -2059,12 +2059,16 @@ def test_pcplay58_life_gauge_uptown_win_and_subcity1_on_the_machine_buster_branc
     assert (gauge[-1]['x'], gauge[-1]['z'], gauge[-1]['yaw']) == (-6144, 8192, 3072)
     heal = by_id['card-lake-earned-mb-heal-terminal']['checks'][-1]['facts']
     assert (heal['stage'], heal['chapter'], heal['pending_chapter'], heal['hp'], heal['zenny_raw']) == (26, 8, 9, 96, 53)
-    lane3 = {'uptown-win': '9c32bf6ca7776d0335b8f58948de48547b7568a57655f9a12526b6a8647381e6',
-             'subcity1': '7caff01349f48784ba8c8a7ed082ee0a0db92dcff60ec738638edacf078f8e78'}
+    lane3 = {'subcity1': '7caff01349f48784ba8c8a7ed082ee0a0db92dcff60ec738638edacf078f8e78'}
     for n, digest in lane3.items():
         assert by_id[f'card-lake-earned-mb-{n}']['input_sha256'] == digest
-    win = by_id['card-lake-earned-mb-uptown-win']['checks'][-1]['facts']
-    assert (win['stage'], win['area'], win['x'], win['z'], win['hp'], win['chapter']) == (25, 3, 0, 0, 48, 9)
+    # m7-uptown2: the Uptown fight won with no hit and with stage window record 59 kept (E3 retired): lane3's inputs to pass 20400,
+    # then a live fight; the boss is gone at 29596; sub-city 1 replays identically from the new card
+    up = by_id['card-lake-earned-mb-uptown-win']
+    assert up['input_sha256'] == '81582ef6e9495954d766719dede1cc23a1073fbc1fba5b6a1bb87d9f7971fb25'
+    assert (up['frames'], up['card']['at'], up['checks'][-1]['pass']) == (32012, 31992, 31972)
+    win = up['checks'][-1]['facts']
+    assert (win['stage'], win['area'], win['x'], win['z'], win['hp'], win['chapter']) == (25, 3, 0, 0, 96, 9)
     sub = by_id['card-lake-earned-mb-subcity1']['checks'][-1]['facts']
     assert (sub['stage'], sub['area'], sub['x'], sub['z'], sub['hp'], sub['chapter']) == (29, 0, 512, 8960, 96, 9)
     # m7-pcplay59 (pcplay58 review): the purchase and every handoff after it assert max life 96 and the Life Gauge flag 0x523
