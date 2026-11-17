@@ -32,7 +32,8 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
 - {"act": "UNTIL", "empty": true, "n": N}: waits (nothing pressed) until both pools are empty, or `Q` after N steps (default 300).
 - {"act": "TURN", "yaw": Y, "tol": T}: L1 / R1 4-pass presses until the yaw is within T (default 40) of Y.
 - {"act": "ORBIT", "boss": [65], "far": F, "close": C, "side": 1, "fire": "SQUARE", "lob": {...}, "n": N} (m7-pcplay69): circles the
-  boss at a standoff distance and fires on the move, no R2, and steps across a thrown shot's path (see LiveWalker.orbit_leg).
+  boss at a standoff distance and fires on the move, no R2, and steps across a thrown shot's path; "lock": K (m7-pcplay70) makes
+  every K-th step an R2+fire press (see LiveWalker.orbit_leg).
 - {"act": "DODGE", "boss": [19], "jump": [5], "shot": [48], "r": R, "seq": [...], "lock": true, "n": N} (m7-segroute62): fights the
   boss record and runs across the line of its jump (boss sub-mode in "jump") or of an approaching shot (`shots=` items, pc_game
   --jev-recs), firing `seq` otherwise; ends when the boss record is gone (see LiveWalker.dodge_leg). M7-segroute64, timed by the
@@ -324,7 +325,8 @@ class LiveWalker(doorroute.Walker):
         when nearer than leg['close'] (default 900), with leg['fire'] (default SQUARE) on every other step. A step that moved the
         player less than leg['stuck'] units (default 12) twice running turns the circle the other way (a wall). leg['lob'] (see
         lob_threat) comes first: a thrown shot whose path passes the player is stepped across, away from its line, firing too.
-        Hold leg['hold'] (default 4); give the walk `--step` 4 so that presses do not overlap. Ends when no live boss record is left,
+        M7-pcplay70: leg['lock'] = K makes every K-th step with no lob in flight a stand-still R2 press with the fire button (R2 turns
+        the player to the boss, so that shot goes at it). Hold leg['hold'] (default 4); give the walk `--step` 4 so that presses do not overlap. Ends when no live boss record is left,
         or `Q` after leg['n'] steps (default 3000)."""
         boss = live_records(s, leg.get("boss"))
         if self.k > 0 and not boss:
@@ -360,9 +362,13 @@ class LiveWalker(doorroute.Walker):
                 ux, uz = ux + rx * leg.get("pull", 1.0), uz + rz * leg.get("pull", 1.0)
         else:
             return f"A {fire} {hold}"
+        self.orb_n = getattr(self, "orb_n", 0) + 1
+        if th is None and leg.get("lock") and self.orb_n % leg["lock"] == 0:
+            # m7-pcplay70: every leg['lock']-th step with no lob in flight, stand and press R2 with the fire button (R2 turns the
+            # player to the locked boss, so the shot goes at it; the strafes alone keep the old facing)
+            return f"A R2+{fire} {hold}" if fire else f"A R2 {hold}"
         n = math.hypot(ux, uz) or 1.0
         press = self.walk_press(s, ux / n, uz / n, hold)
-        self.orb_n = getattr(self, "orb_n", 0) + 1
         if fire and self.orb_n % 2 == 0:
             btn, _, h = press[2:].partition(" ")
             press = f"A {btn}+{fire} {h}" if btn != "-" else f"A {fire} {h}"
