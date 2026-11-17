@@ -8083,7 +8083,7 @@ milestones:
   evidence: docs/playthrough/4-maingate-ending.md P-S78 (m7-segroute78-r1), stage 8 to the Main Gate's arena by inputs on lane3's
     chain with the sale loadout (segroute76's shop, the Omni-Unit sold, life max 160, the canteen with the Extra Pack, 9,150
     zenny left), Main Gate areas 9 to 3, area 1's hunt and area 2 walked again live, to the start of phase 1
-    (m7-segroute88-r1 re-recorded it on the re-rooted chain, the three walks searched again; life 112 at phase 1's start, was 130);
+    (m7-segroute88-r1 re-recorded it on the re-rooted chain, the three walks searched again; life 112 at the start of phase 1, was 130);
     beside seg_ch9_chained_maingate (kept); no card, no override, no forge of its own. Its phase-1 legs (seg_ch9_chained_sale_phase1,
     _phase1b) are retired (m7-segroute90-r1), as they lost from life 112, and seg_ch9_chained_mb_ending reaches the title instead
   press_file: config/pc_play_seg_ch9_chained_sale_maingate.press
@@ -16251,6 +16251,165 @@ milestones:
       canteen: 3
       canteen_max: 3
     evidence: 'm7-segroute100 PC replay: the Machine Buster door intro object, life 112 of 112, canteen 3 of 3, 920z, attack 5'
+- id: seg_lake_earned_mb_maingate_omega_mb_won
+  milestone: seg_lake_earned_mb_maingate_omega_mb_won
+  start: card-lake-earned-mb-maingate-door-omega
+  cd_timing: cpu
+  frames: 49400
+  evidence: 'docs/pc-playthrough-segroute102.md (m7-segroute102): the Machine Buster won at attack 5 from the door-omega card by inputs: the door card''s Continue and decomp''s m7-segroute97 walk into the arena without its Buster Parts menu presses (Omega kept), phase 1 won at life 64 (one hit, the canteen), phase 2 won at life 56 (the record at 0 hit again until it leaves), the scenes to stage 27 area 1 and chapter 11; no card, no override, no forge of its own'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_omega_mb_won.press
+  input_sha256: 330e44d166bb227e27bfdd94d4466b17346b024aa71522264b4349aac7b63556
+  checks:
+  - pass: 9666
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: 0
+      y: -1
+      z: 0
+      yaw: 2048
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 92
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-segroute102 PC replay: the arena (area 15) at the start of phase 1: Power Raiser Omega kept (attack 5, part0 6), life 112 of 112, canteen 3 of 3'
+  - pass: 20192
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: 950
+      y: -1
+      z: -328
+      yaw: 1649
+      hp: 64
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 92
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute102 PC replay: phase 1 won (the kind-19 boss at 0 at 20190): life 64, the canteen used (19486)'
+  - pass: 22360
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: 0
+      y: -1
+      z: 0
+      yaw: 2048
+      hp: 64
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 92
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute102 PC replay: phase 2 under way (the kind-22 record at 16384 from 22354): life 64'
+  - pass: 40440
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: -687
+      y: -1
+      z: 212
+      yaw: 3095
+      hp: 56
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 92
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute102 PC replay: phase 2 won: the kind-22 record at 0 at 40300 and gone at 40436 after R2+SQUARE; life 56'
+  - pass: 49200
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -3648
+      y: -1
+      z: -135
+      yaw: 2048
+      hp: 56
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 92
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute102 PC replay: stage 27 area 1, chapter 11, life 56 (from 49012)'
 - id: seg_lake_earned_mb_maingate_arena
   milestone: seg_lake_earned_mb_maingate_arena
   start: card-lake-earned-mb-maingate-door
