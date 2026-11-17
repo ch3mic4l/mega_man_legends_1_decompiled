@@ -1077,7 +1077,8 @@ def git(root, *args):
 
 def functions_changed(root, base, head):
     """[(source path, function)] of the MATCHING functions of the C files changed between `base` and `head` (None: the
-    working tree) whose definition is new or differs from the one at `base`."""
+    working tree) whose definition is new or differs from the one at `base`, or whose `INCLUDE_ASM` at `base` is gone (a promotion
+    with the body unchanged)."""
     names = git(root, "diff", "--name-only", base, *( [head] if head else [] ), "--", "src").split()
     units = {u["source"]: u for u in diff.load_units(root) if u["source"]}
     found = []
@@ -1108,7 +1109,9 @@ def functions_changed(root, base, head):
                 continue
             if new_def is None:
                 continue
-            if old_def is None or before[old_def[0]:old_def[2] + 1] != now[new_def[0]:new_def[2] + 1]:
+            # a function whose INCLUDE_ASM went away is promoted even with its body unchanged (a FAKEMATCH, user 2026-11-16)
+            promoted = re.search(r"INCLUDE_ASM\([^;]*,\s*%s\s*\)" % re.escape(func), before) is not None
+            if old_def is None or promoted or before[old_def[0]:old_def[2] + 1] != now[new_def[0]:new_def[2] + 1]:
                 found.append((path, func))
     return found, units
 
