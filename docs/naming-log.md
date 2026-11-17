@@ -6620,3 +6620,15 @@ for the stage+area halfword. The stage byte's literal tests in main, the overlay
 the comments that quote them); `config/overlays.us.yaml` carries each stage unit's `name:`; each stage overlay's `text.c` starts with a
 header line. The names chosen for the shared save labels are listed in `docs/naming.md`, "Where names live". Ids, folders, files and
 symbols are unchanged.
+
+## m7-retry28b r1
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_80104FE4` | `ovl/st1b/text_801022D4.c` | none (step 0 of D_8010E6EC; what the record is, is not known) | `sub_words` -> `group` (the table's `St1bGroupFn` passes `&obj->f328`); the step-1 / step-2 siblings `func_80105078`, `func_801050E8` take `group` / `unused_group` the same way | none |
+
+## m7-retry29a r1
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_8005C9BC` | `main/game_800485E4.c` | none (the HUD life gauge draw; the HUD record kinds are not all read, so the `func_` name stays) | `blk` -> `block`, `lo` -> `low_y`, `rest` -> `remainder` | none |

@@ -18,6 +18,9 @@
 #include "actorhelpers.h"
 #include "ovl/st1b_decls.h"
 
+/* The handlers of D_8010E6EC (func_80104EF4 calls them): the record and its halfword at +0x328 (f328), which they store and read as pos.y. */
+typedef void St1bGroupFn(StgRec *, u16 *);
+
 void Cd_enqueue_2(s32, s32, s32);
 void func_80042314(u8 *);
 void Cd_enqueue_4_id(u32);
@@ -1476,7 +1479,7 @@ void func_80104EF4(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->fAD = obj->fAC;
-    PS1_FN(StgFn2, D_8010E6EC[obj->f08])(obj, (s32 *)((u8 *)obj + 0x328) /* PS1-layout */);
+    PS1_FN(St1bGroupFn, D_8010E6EC[obj->f08])(obj, &obj->f328);
     if (*(u8 *)&obj->fAC != obj->fAD) {
         func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
     } else {
@@ -1485,12 +1488,10 @@ void func_80104EF4(ObjHdr *h) {
     func_80051B68((u8 *)obj, 1, -1, 0);
 }
 
-/* Sets mask 0x42 of f00, calls func_8002F9C4(record, 0), sets the word f158 = 0x02000200 and the
- * word at +0x15C = 0x42100200, then f78, fAC, f0C, f48, f46, f44 and f09 = 0 and fAD = 0xFF.
- * Stores (u16)pos.y in the halfword sub_words points to and increments f08. */
-/* FUNCTIONAL: the original keeps sub_words (record + 0x328) in s1 across the call and stores pos.y through it as a halfword (a cast halfword store through an s32 *; refused for MATCHING 2026-11-04). */
-#ifdef NON_MATCHING
-void func_80104FE4(StgRec *obj, s32 *sub_words) {
+/* Step 0 of the D_8010E6EC table (func_80104EF4 calls it with &record->f328): sets mask 0x42 of f00, takes the stage-bank
+ * entry (func_8002F9C4), sets the scale words f158 / f15C (colour 0x4210), clears f78, fAC, f0C, the speeds f44..f48 and f09,
+ * sets fAD = 0xFF, saves pos.y in group (f328, read back by step 1, func_80105078) and steps f08. */
+void func_80104FE4(StgRec *obj, u16 *group) {
     obj->f00 |= 0x42;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
@@ -1502,27 +1503,24 @@ void func_80104FE4(StgRec *obj, s32 *sub_words) {
     obj->f48 = 0;
     obj->f46 = 0;
     obj->f44 = 0;
-    *(u16 *)sub_words = obj->pos.y;
+    *group = obj->pos.y;
     obj->f09 = 0;
     obj->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801022D4", func_80104FE4);
-#endif
 
-/* Increments f0C (a byte), sets f20 = rsin((s8)f0C << 6) * 0x140 + (the halfword sub points to <<
+/* Increments f0C (a byte), sets f20 = rsin((s8)f0C << 6) * 0x140 + (the halfword group points to <<
  * 16), then calls func_80030150(the three words at +0x1C, pos). */
-void func_80105078(StgRec *obj, s32 *sub) {
+void func_80105078(StgRec *obj, u16 *group) {
     u8 count;
 
     count = obj->f0C + 1;
     obj->f0C = count;
-    obj->f20 = (s32) ((u32)(rsin((s32)((u32)count << 0x18) >> 0x12) * 0x140) + ((u32)*(s16 *)sub << 0x10));
+    obj->f20 = (s32) ((u32)(rsin((s32)((u32)count << 0x18) >> 0x12) * 0x140) + ((u32)(s16)*group << 0x10));
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
 /* Calls func_80031824(record). */
-void func_801050E8(StgRec *obj, s32 *unused_sub) {
+void func_801050E8(StgRec *obj, u16 *unused_group) {
     func_80031824((u8 *)obj);
 }
 
