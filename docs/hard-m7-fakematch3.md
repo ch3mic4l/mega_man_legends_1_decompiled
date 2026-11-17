@@ -12,8 +12,8 @@ renamed by position (`tools/families.py`: same asm), and kills a hand mutant.
 | st10 | `func_801085DC` | 256 | FUNCTIONAL (functest kept) | the whole `StgPos` copy to +0x364 through a view (11-10, until the per-kind record types); its 8 FUNCTIONAL copies stay |
 | st0d | `func_80102068` | 256 | FAKEMATCH `D7` (functest kept) | the raw `+0x4E0` cursor held across two calls (as its st17 twin `func_80108A28`) |
 | st0e | `func_80100B38` | 116 | FAKEMATCH `D7` (new functest) | the raw `+0x500` pointer formed before the handler call; D7 R1 covers only a typed sub-area. Its twin st14 `func_8010E03C` is FAKEMATCH too (below) |
-| st00 | `func_8010F674` | 628 | FAKEMATCH `frame-pad` (new functest) | `pad[6]` cites `func_80102600`, not in this file (11-07) |
-| st00 | `func_8010F9F4` | 660 | FAKEMATCH `frame-pad` (new functest) | `pad[4]` cites siblings in other overlays (11-04 / 11-07) |
+| st00 | `func_8010F674` | 628 | FUNCTIONAL (new functest; fakematch3fix: was FAKEMATCH `frame-pad`) | `pad[6]` cites `func_80102600`, not in this file (11-07); the body also copies the positions through `StgPos32`/`StgPos` views over the u32 fields +0x2C..+0x43 and stores halfwords into the s32 fields `f90`/`f94` (UB-class, as st10 `func_801085DC`'s view) |
+| st00 | `func_8010F9F4` | 660 | FUNCTIONAL (new functest; fakematch3fix: was FAKEMATCH `frame-pad`) | `pad[4]` cites siblings in other overlays (11-04 / 11-07); the speed test reads the s16 fields `f44`/`f46` as one word (`*(s32 *)((u8 *)rec + 0x44)`, a UB-class cast read; review r1), plus the same views and halfword stores as `func_8010F674` |
 | st09 | `func_8010BED8` | 268 | FUNCTIONAL (new functest) | the f08..f0B mode word read through a cast (UB-class cast read), plus the D7 early `tail` |
 | st0e | `func_80103710` | 268 | FUNCTIONAL (new functest) | the same copy |
 | st14 | `func_8010A02C` | 268 | FUNCTIONAL (new functest) | the same copy |
@@ -36,7 +36,8 @@ covers, and st06 `func_8011D4AC` keeps its D12 refusal (rows above). st14 `func_
 - The other MATCHING copies of the 628 B and 660 B families keep frame-sibling comments that cite other overlays or other files:
   st05 `func_801220E8`, `func_80121D68`; st06 `func_8011D82C`; st09 `func_80112E7C`; st0a `func_80111FBC`, `func_80111C3C`; st0b
   `func_80110EDC`, `func_80110B5C`; st13 `func_80102600`; st14 `func_80110130`, `func_8010FDB0`. Each needs its sibling checked
-  (11-07: same file), then FAKEMATCH(frame-pad) with a copied functest.
+  (11-07: same file). They hold the same position views and halfword stores as st00's two (and the 660 B ones the +0x44 word read),
+  so a copy whose pad is refused goes FUNCTIONAL with a copied functest, never FAKEMATCH(frame-pad) (fakematch3fix r1).
 - st00 `func_80102600` (text_801010C4.c, MATCHING): devicelint `--tree` reports `[D16 cast-wide-store]` `*(u16 *)&rec->state`.
 </content>
 </invoke>
