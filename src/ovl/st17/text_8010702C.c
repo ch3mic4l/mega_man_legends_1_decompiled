@@ -625,7 +625,7 @@ void func_80108040(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgInit *t;
     SceneRec *scene;
-    u8 a;
+    u8 a; /* fAC's byte width: as u32 or s32 it is 1 differing line (formlint) */
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
