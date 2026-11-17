@@ -91,6 +91,11 @@ sheet's longer "Before the report" list instead (it contains these four).
   so in the report. `tools/local_window.py` checks the window (exit 0 inside, 1 outside); the `-farm` targets apply the rule themselves
   (`functest_farm.py --local-in-window`: a `pc-functest LOCAL:` line naming its reason).
 
+**Rule conflicts stop that part (user 2026-11-17, speedup item 5).** When a brief rule or a user ruling cannot be met (two rules contradict,
+or the work can be done only by breaking one), do not commit that part: leave it out, keep going with the rest, and ask it as a question in
+the report's summary (which rule, what blocks it, the choices you see). `STATUS:` stays honest: the part is named as not done, never committed
+"for now" against the rule.
+
 **Finishing a task: one farm test per lane tip (user 2026-11-10).** A task no longer runs its own farm test and no longer parks on one.
 Your lane's branch stacks its tasks, so the orchestrator runs one farm test (`pc-check,pc-test-farm`) on the lane's tip, which covers
 every task under it, while the reviews run. When every commit is in and the checks above have results:
