@@ -140,4 +140,3 @@ Levers, in order:
 2. **A phase-1 win with fewer hits.** The score pays 1,000 a life point at the kill; a climb from before 9892 (`--after 9666`)
    that dodges the first hit would leave 64 for phase 2.
 3. More phase-2 climbing from the best above (decomp's m7-segroute97 cl_p2b won phase 2 from life 32, ending at 24).
-
