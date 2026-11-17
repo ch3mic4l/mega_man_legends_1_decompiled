@@ -110,8 +110,8 @@ The examples below use the developer runner, which retains its existing headless
 .venv/bin/python tools/pc/game_run.py --chd disks/us/MEGAMAN_LEGENDS.chd --frames 0 -- --window
 ```
 
-A headless run ends with `pc-game: exited with status 0 (pc_game: frames 600 reached)` and exit status 0;
-it needs no display or sound device. The runner passes the expected executable identity from `config/disc.us.yaml`. Its default memory card
+The 600-frame command reports `pc-game: exited with status 0 (pc_game: frames 600 reached)` and exits 0;
+its last line names the log: `pc-game: output in build/pc/pc_game.log`. A headless run needs no display or sound device. The runner passes the expected executable identity from `config/disc.us.yaml`. Its default memory card
 is a scratch card; see [pc-card.md](pc-card.md) for persistent saves. Run logs go under `build/pc/`.
 The binary also accepts `build/pc/pc_game --chd PATH` or `--cue PATH`, with the other options in
 [commands.md](commands.md). Give one disc option. An explicit path is used as given, including when
