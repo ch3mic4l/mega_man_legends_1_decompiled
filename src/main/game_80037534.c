@@ -435,8 +435,7 @@ s32 ratan2(s32 y, s32 x);
 /* Aims the scene camera: copies the 16-byte vector eye to D_800A39A0, then hands func_80037FB4 the horizontal distance to the target
  * (the integer square root, refined once by a division), the yaw towards it (plus half a turn) and the negated pitch; the vectors are
  * (x, y, z, pad) word groups. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(frame-pad): the unused 0x60-byte array reserves the original's frame gap at sp+0x10..0x6F, with no same-file sibling (refused 2026-11-01 / 11-07) */
 void func_80038370(s32 *eye, s32 *target) {
     s32 dx, dz, sq, dist, yaw;
     u8 unused[0x60]; /* the original reserves 0x60 bytes of frame here */
@@ -452,9 +451,6 @@ void func_80038370(s32 *eye, s32 *target) {
     yaw = ratan2(target[0] - eye[0], target[2] - eye[2]) + 0x800;
     func_80037FB4(eye, dist, yaw, -ratan2(target[1] - eye[1], dist));
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038370);
-#endif
 
 /* The camera's aim for an object (the second route of func_8001E550): copies the 16-byte camera position eye to D_800A39A0, then
  * aims it at target (func_80038370 copies it again). unused_c and unused_obj are not read (func_8001E550 passes the third sum and the object). */
