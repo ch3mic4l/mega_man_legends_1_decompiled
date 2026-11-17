@@ -8,7 +8,7 @@ there hold UB-class forms); the rows below are what was left, with the D10-comme
 
 | unit | function | B | result | device / reason |
 |---|---|---:|---|---|
-| st0c | `Stg_entry_setup` | 464 | FAKEMATCH (m7-fakematch6), `F354` | the player pointer taken after the 0x48 store, read once at f44E; the never-used `entry` local dropped (no code: MATCH with and without it); `rect_off` reused for the entry's word after its last read (11-02 reuse ruling) |
+| st0c | `Stg_entry_setup` | 464 | FUNCTIONAL (back from FAKEMATCH, m7-fakematch6fix r1) | the F354 early pointer, plus the never-used `entry` local of the FUNCTIONAL body: kept unchanged as the rule asks, devicelint flags it D5 (unused-local), which the F354 marker does not accept and no FAKEMATCH class covers; open question: may a FAKEMATCH drop an unused local that emits no code? |
 | st17 | `func_80108040` | 748 | FAKEMATCH (m7-fakematch6), `addr-across-call` | the scene record's address held across the calls to its f09/f10 reads (refused 11-09, st19 `func_80113548`) |
 | st17 | `func_80109334` | 1000 | FAKEMATCH (m7-fakematch6), `addr-across-call` | as st17 `func_80108040` |
 | st06 | `func_80114988` | 352 | FAKEMATCH (m7-fakematch6), `frame-pad` | `pad[4]` between the SVECTOR and the VECTOR, no same-file sibling (11-07) |
