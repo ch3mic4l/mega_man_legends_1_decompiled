@@ -158,7 +158,7 @@ def six_days(d0):
 def classes_7d(team_dir, d0):
     """A markdown table, one row per day of the six days before the date object D0 (newest first; D0 itself is never read): the date, the five
     counts of that day's `CLASSES:` line and the file; `no retro` for a day without a file, `no CLASSES line` for a file without a valid
-    one. STORED is the database's {day: counts} (a day it holds shows its counts); None reads the report files instead (a dry run).
+    one. Both modes read the report files as they are now; the real run also stores each valid line as history (stored rows are never rendered).
     Each date appears once. A malformed line is never an error."""
     rows = ["   | day | " + " | ".join(CLASS_NAMES) + " | file |", "   |---|" + "---|" * (len(CLASS_NAMES) + 1)]
     for day in six_days(d0):
