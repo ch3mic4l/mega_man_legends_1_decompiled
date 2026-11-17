@@ -79,6 +79,23 @@ Both saves have flag0x52. The earned card lacks sub-city keys0x537/0x538/0x539 a
 
 ## Replay comparison and validation
 
-One Redux comparison per new file, CPU CD timing: victory replay SAME through pass1800 (450 compared lines); sub-city replay SAME through1784 (446 lines). No first difference was observed within these short windows; they do not validate the later combat or transfers on Redux. Full native PC replays and final all-entry release results are recorded in the task report. No game C or PC runtime changes.
+**Correction (m7-segroute99, segroute77 review P2).** The two comparisons first reported here did not compare either new route.
+Both windows (pass 1800 and pass 1784) end on the title screen, before the card's Continue (card 1 loads at about pass 4940 on
+these files): their last state lines read stage 1, cd 7, chapter 0. The sub-city run also failed: Redux hit its 90 s wall-clock
+limit, and the probe's last line was `FAIL MENU frame=5087 pc=0x80011cfc ra=0x80011eb8 reason=emulator paused (CPU exception?)`;
+the run ended `reason=run_ended`, not at its end pass. So the earlier "SAME through 1800 / 1784" lines covered boot and title only.
+
+Rerun (m7-segroute99, CPU CD timing, `jev_play.py replay --backend redux --timeout 1500 --compare` against a PC replay of the same
+card and file): `pc_play_seg_earned_ch9_subcity1.press` from `card-earned-ch9-uptown-win`'s card is **SAME to pass 6600** (1100 state
+lines). Redux loads the PC-written card (stage 25, chapter 9, HP 96 at pass 4938), walks to stage 18 and ends at the end pass with
+no pause, so the earlier pause was the 90 s limit stopping Redux on the title, not the card: no card-image compatibility problem.
+Evidence: `build/pc/segroute99/redux-subcity1-r2/`.
+`pc_play_seg_earned_ch9_uptown_win.press` from `card-lake-earned-life-clozer-city-heal-survey`'s card, to pass 26900
+(`--timeout 3000`): Redux loads the card and is **SAME to pass 7044**, then **DIFFERENT from 7050** (stage 18, cd 15): x PC 97
+vs Redux 85, z -980 vs -1012, `rand()` count equal (1,748); 3,310 of 4,483 state lines differ after it, and Redux ends at
+stage 18 (HP 96) where the PC reaches the win. This is the same first difference, pass, stage and figures as P-S90's
+`seg_ch9_clozer_subcity1` row (`docs/playthrough/4-maingate-ending.md`, "Redux"): this file inherits those presses. So the
+Uptown win is a PC result, not compared on Redux past pass 7044. Evidence: `build/pc/segroute99/redux-uptown-win-r2/`.
+No game C or PC runtime changes.
 
 The unchanged three-file heal-chain continuation (`seg_heal_street2_card` inputs) was replayed from the earned sub-city1 card through pass19300. It correctly loads stage29 at HP96, loses32 HP by6500, reaches HP22 at9000 and dies at9220 (HP-10). It does not earn key0x537 or a street2 card. Evidence: `build/pc/segroute77/street1-correct/{probe.log,pc_game.log}`. Continuing this requires a weaker-loadout combat route or input-earned upgrades; no endpoint forge was substituted.
