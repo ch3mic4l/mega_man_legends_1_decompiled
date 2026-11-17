@@ -4,7 +4,8 @@ Range base `686f9da9d` (lane4, no master merge after it). The list: the census's
 lines, fewest first, less the rows a hard doc lists as tried since 2026-11-16 (21), the never-touch list (10) and the `codegen1.tsv`
 rows (17): 128 workable rows (branchclash: no workable row in a section an open branch changes). Each row was first unwrapped
 as written and measured in the real build (`tools/diff.py --unit`). The census's `--nonmatching` counts include relocation-addend
-noise, and 20 rows were byte-identical as written. 31 functions became FAKEMATCH (the commits of the range). The rows below
+noise, and 19 rows were byte-identical as written. 31 functions became FAKEMATCH (the commits of the range): those 19 and 12
+with a new allowed form. Of the 21 rows tried with a new form, 12 succeeded and the 9 below missed. The rows below
 stay FUNCTIONAL.
 
 ## Misses (tried, no byte-identical form within the allowed classes)
