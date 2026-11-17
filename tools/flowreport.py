@@ -144,9 +144,20 @@ def main_checkout():
     raise CollectError("git worktree list printed no worktree")
 
 
+def _finite(v):
+    """A number that is not a bool and is finite as a float. A huge integer (JSON and YAML accept a 400-digit one) is not: it has
+    no float value, and math.isfinite raises OverflowError for it."""
+    if not isinstance(v, (int, float)) or isinstance(v, bool):
+        return False
+    try:
+        return math.isfinite(v)
+    except OverflowError:
+        return False
+
+
 def _number(v):
     """A finite, non-negative number that is not a bool (a YAML `true` is not a threshold)."""
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0
+    return _finite(v) and v >= 0
 
 
 def load_config(path):
@@ -571,7 +582,7 @@ def render_md(f, alerts, now):
 
 def load_state(path):
     """{"alerts": {key: last reported epoch}}. A missing or damaged file is an empty state; an entry whose key is not a string or
-    whose timestamp is not a finite number (a bool, a string, a list, NaN, infinity) is dropped, so it is reported again."""
+    whose timestamp is not a finite number (a bool, a string, a list, NaN, infinity, an integer too big for a float) is dropped, so it is reported again."""
     try:
         s = json.loads(Path(path).read_text())
     except (OSError, ValueError):
@@ -579,7 +590,7 @@ def load_state(path):
     if not isinstance(s, dict) or not isinstance(s.get("alerts"), dict):
         return {"alerts": {}}
     return {"alerts": {k: v for k, v in s["alerts"].items()
-                       if isinstance(k, str) and isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)}}
+                       if isinstance(k, str) and _finite(v)}}
 
 
 def new_alerts(alerts, state, now, realert_hours):

@@ -2,6 +2,7 @@
 three finding forms with and without class=, a missing review file, re-alerting, --dry-run, --notify-agent (faked), the exit codes.
 Synthetic data only: no Servbot, no git, no real clock (`now` is a constant)."""
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -12,6 +13,14 @@ sys.path.insert(0, str(ROOT / "tools"))
 import flowreport as fr  # noqa: E402
 
 NOW = 1_800_000_000.0
+
+
+@pytest.fixture(autouse=True)
+def no_real_commands(monkeypatch):
+    """No test may start a real servbot, git or herdr: a test that needs a command replaces _run or subprocess.run itself."""
+    def refuse(cmd, **kw):
+        raise AssertionError(f"a test started a real command: {cmd!r}")
+    monkeypatch.setattr(fr.subprocess, "run", refuse)
 H = 3600.0
 M = 60.0
 TH = dict(fr.DEFAULTS)
@@ -345,6 +354,19 @@ def test_load_state_drops_corrupt_entries(tmp_path):
     assert fr.load_state(tmp_path / "missing.json") == {"alerts": {}}
 
 
+def test_load_state_drops_an_integer_too_big_for_a_float(tmp_path):
+    p = tmp_path / "s.json"
+    p.write_text('{"alerts": {"a b": 1' + "0" * 400 + ', "c d": -1' + "0" * 400 + ', "e f": 5}}')
+    assert fr.load_state(p) == {"alerts": {"e f": 5}}
+
+
+def test_a_state_file_with_a_huge_integer_does_not_crash_main(env):
+    env["state"]["data"] = behind()
+    (env["orch"] / "flow-state.json").write_text('{"alerts": {"origin_behind_hours master": 1' + "0" * 400 + "}}")
+    assert fr.main(env["argv"]) == 1  # reported as new
+    assert json.loads((env["orch"] / "flow-state.json").read_text())["alerts"] == {"origin_behind_hours master": NOW}
+
+
 def test_a_future_report_stamp_does_not_suppress(tmp_path):
     a = [("origin_behind_hours", "master", "x")]
     assert fr.new_alerts(a, {"alerts": {"origin_behind_hours master": NOW + 99 * H}}, NOW, 6)[0] == a
@@ -510,7 +532,7 @@ BAD_CONFIGS = [
     "thresholds: {lane_idle_minutes: .nan}\n", "thresholds: {lane_idle_minutes: .inf}\n", "thresholds: {lane_idle_minutes: true}\n",
     "thresholds: {lane_idle_minutes: null}\n", "thresholds: {lane_idle_minutes: [5]}\n", "realert_hours: soon\n", "realert_hours: -2\n",
     "realert_hours: .nan\n", "realert_hours: null\n", "branches: farmhits\n", "branches: [a, b]\n", "branches: {lane1: 5}\n",
-    "branches: {lane1: ''}\n", "branches: {1: x}\n", "nonsense: 1\n", "- a\n- b\n", "just a string\n", "{ unclosed: [\n",
+    "branches: {lane1: ''}\n", "thresholds: {lane_idle_minutes: 1" + "0" * 400 + "}\n", "realert_hours: 1" + "0" * 400 + "\n", "branches: {1: x}\n", "nonsense: 1\n", "- a\n- b\n", "just a string\n", "{ unclosed: [\n",
 ]
 
 
@@ -533,28 +555,29 @@ def test_empty_and_partial_config_is_fine(tmp_path):
 
 
 def test_missing_executable_is_exit_2_not_a_traceback(tmp_path, monkeypatch, capsys):
-    """The real _run with a program that does not exist: servbot, then git."""
+    """The real _run with a program that does not exist: servbot, then git. Every other command is a synthetic success."""
     repo = tmp_path / "repo"
     (repo / "config").mkdir(parents=True)
     (repo / "config" / "servbot.yaml").write_text("panes: {}\n")
     (repo / ".team" / "orch").mkdir(parents=True)
-    real = fr.subprocess.run
 
-    def run_without(missing):
+    def fake_run(missing):
         def f(cmd, **kw):
             if cmd[0] == missing:
                 raise FileNotFoundError(2, "No such file or directory", cmd[0])
-            return real(cmd, **kw)
+            if cmd[0] == "servbot":
+                return subprocess.CompletedProcess(cmd, 0, "[]", "")
+            raise AssertionError(f"unexpected command {cmd!r}")
         return f
     for missing in ("servbot", "git"):
-        monkeypatch.setattr(fr.subprocess, "run", run_without(missing))
+        monkeypatch.setattr(fr.subprocess, "run", fake_run(missing))
         monkeypatch.setattr(fr, "main_checkout", lambda: str(repo))
         rc = fr.main(["--repo", str(repo), "--config", str(tmp_path / "none.yaml"), "--now", str(NOW)])
         err = capsys.readouterr().err
         assert rc == 2 and err.startswith(f"flowreport: error: cannot run {missing}") and len(err.strip().splitlines()) == 1
-    # no --repo: main_checkout itself needs git
+    # no --repo: main_checkout itself needs git (the real main_checkout, so undo the replacement above)
     monkeypatch.undo()
-    monkeypatch.setattr(fr.subprocess, "run", run_without("git"))
+    monkeypatch.setattr(fr.subprocess, "run", fake_run("git"))
     assert fr.main(["--now", str(NOW)]) == 2
     assert "cannot run git" in capsys.readouterr().err
 
