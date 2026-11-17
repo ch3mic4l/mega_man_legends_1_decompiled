@@ -322,3 +322,97 @@ def test_hunt_shots_hunts_shot_items_by_presence():
     assert w(st(7050, "-")) == "A - 4" and w.i == 1 and w.kills == [(7050, ("t", 3, 19), 0)]
     w = lw.LiveWalker([{"act": "HUNT", "kinds": [19], "aim": 0}])                 # without it a shot item is no target
     assert w(st(7044, crawler)) == "A - 4" and w.i == 1
+
+
+def test_check_route_refuses_a_live_hold_below_four():
+    # m7-pcplay69: src/pc/game/jev_link.c refuses a live hold under JEV_MIN_HOLD (4) with `bad reply`; walk refuses the route first
+    lw.check_route([{"act": "SEQ", "seq": ["CROSS 4"]}, {"act": "DODGE", "seq": ["R2 12"], "sseq": {"6": ["- 6"]},
+                                                          "heal": {"below": 20, "seq": ["START 4"]}}, {"x": 1, "z": 2}])
+    for bad, where in (({"act": "DODGE", "seq": ["R2 2"]}, r"seq\[0\] 'R2 2': hold 2"),
+                       ({"act": "DODGE", "sseq": {"6": ["R2+SQUARE 4", "R2 3"]}}, r"sseq\.6\[1\] 'R2 3': hold 3"),
+                       ({"act": "DODGE", "heal": {"below": 9, "seq": ["START 1"]}}, r"heal\.seq\[0\] 'START 1': hold 1"),
+                       ({"act": "SEQ", "seq": ["CROSS"]}, r"not \"BUTTONS HOLD\"")):
+        with pytest.raises(lw.LiveError, match=where):
+            lw.check_route([{"x": 0, "z": 0}, bad])
+    with pytest.raises(lw.LiveError, match="leg 1"):
+        lw.check_route([{"x": 0, "z": 0}, {"act": "DODGE", "seq": ["R2 2"]}])
+
+
+def test_walk_refuses_the_route_before_it_runs(tmp_path, capsys):
+    route = tmp_path / "r.json"
+    route.write_text('[{"act": "DODGE", "seq": ["R2 2"]}]')
+    rc = lw.main(["walk", str(route), str(tmp_path / "o"), "--card1", "x.mcd", "--preamble", "p.press", "--from-pass", "1", "--end-pass", "2"])
+    assert rc == 2 and "hold 2 is below 4" in capsys.readouterr().err
+    assert not (tmp_path / "o").exists()
+
+
+# ---- m7-pcplay69: the DODGE leg's "lob" and "near", the ORBIT leg -----------------------------------------------------------
+
+def lob(i, x, z, kind=2):
+    return f"s{i}:{kind}:0:{x}:-300:{z}:1:0:1"
+
+
+def test_lob_threat_needs_a_thrown_shot_whose_line_passes_the_player():
+    w = lw.LiveWalker([{"act": "DODGE", "boss": [19]}])
+    lb = {"shot": [2]}
+    assert w.lob_threat(dline(100, shots=lob(0, 0, 2000)), lb) is None               # first sight: no speed yet
+    assert w.lob_threat(dline(102, shots=lob(0, 0, 1820)), lb) == (0, -90, 0, 1820, ("s", 0))   # 90 a pass at the player
+    assert w.lob_threat(dline(104, shots=lob(0, 0, 1810)), lb) is None               # held (5 a pass): left alone
+    assert w.lob_threat(dline(106, shots=lob(0, 0, 1990)), lb) is None               # going away
+    w.lob_threat(dline(108, shots=lob(0, 2000, 2000)), lb)
+    assert w.lob_threat(dline(110, shots=lob(0, 2000, 1820)), lb) is None            # its line misses by 2000
+    w.lob_threat(dline(112, shots=lob(1, 0, 2000, kind=7)), lb)
+    assert w.lob_threat(dline(114, shots=lob(1, 0, 1820, kind=7)), lb) is None       # not a lob selector
+
+
+def test_dodge_lob_strafes_across_without_r2_and_fires_every_other_step():
+    w = lw.LiveWalker([{"act": "DODGE", "boss": [19], "lob": {"shot": [2], "fire": "SQUARE"}}])
+    assert w(dline(100, shots=lob(0, 0, 2000))) == "A R2+TRIANGLE 4"                 # no threat yet: the leg's own fire
+    r1 = w(dline(102, shots=lob(0, 0, 1820)))
+    r2 = w(dline(104, shots=lob(0, 0, 1640)))
+    assert {r1, r2} in ({"A LEFT 4", "A LEFT+SQUARE 4"}, {"A RIGHT 4", "A RIGHT+SQUARE 4"})   # dead on: one side kept
+    r3 = w(dline(106, x=-200 if "LEFT" in r1 else 200, shots=lob(0, 0, 1460)))       # crossed nothing: still that side
+    assert r3.split()[1].split("+")[0] == r1.split()[1].split("+")[0]
+    wl = lw.LiveWalker([{"act": "DODGE", "boss": [19], "lob": {"shot": [2], "lock": True}}])
+    wl(dline(100, shots=lob(0, 0, 2000)))
+    assert wl(dline(102, shots=lob(0, 0, 1820))).startswith("A R2+")
+
+
+def test_dodge_lob_side_is_given_up_when_its_shot_leaves_the_pool():
+    # pcplay69 review P2: s0 along -z with the player at x=100 takes one side; after s0 is gone, a new s0 with the player at x=-100
+    # takes the side away from its own line, not the old shot's
+    w = lw.LiveWalker([{"act": "DODGE", "boss": [19], "lob": {"shot": [2]}}])
+    lb = w.route[0]["lob"]
+    w.lob_threat(dline(100, x=100, shots=lob(0, 0, 2000)), lb)
+    s1 = dline(102, x=100, shots=lob(0, 0, 1820))
+    first = w.lob_side(s1, lb, w.lob_threat(s1, lb))
+    w.lob_threat(dline(104, x=100, shots="-"), lb)                                   # the shot is gone
+    assert w.lob_sides == {}
+    w.lob_threat(dline(106, x=-100, shots=lob(0, 0, 2000)), lb)
+    s2 = dline(108, x=-100, shots=lob(0, 0, 1820))
+    assert w.lob_side(s2, lb, w.lob_threat(s2, lb)) == -first
+    w.next_leg()                                                                     # a new leg: no lob or orbit state left
+    assert not any(hasattr(w, k) for k in ("lobprev", "lob_sides", "lob_n", "orb_side", "orb_n"))
+
+
+def test_dodge_near_walks_to_a_far_boss_and_fires_from_near():
+    w = lw.LiveWalker([{"act": "DODGE", "boss": [19], "near": 1500, "near_fire": "SQUARE"}])
+    far = [w(dline(100 + 2 * k, boss=(0, -1, 2300, 0))) for k in range(2)]
+    assert {far[0], far[1]} == {"A UP 4", "A UP+SQUARE 4"}                           # yaw 2048 faces +z: the boss is ahead
+    assert w(dline(110, boss=(0, -1, 1000, 0))) == "A R2+TRIANGLE 4"                  # near enough: the leg's fire
+
+
+def test_orbit_circles_pulls_in_turns_at_a_wall_and_ends_with_the_boss():
+    leg = {"act": "ORBIT", "boss": [19], "fire": "SQUARE"}
+    a, b = lw.LiveWalker([dict(leg)]), lw.LiveWalker([dict(leg, side=-1)])
+    ra = a(dline(100, boss=(0, -1, 1200, 0)))                                       # in the band: a sideways step
+    rb = b(dline(100, boss=(0, -1, 1200, 0)))
+    assert {ra, rb} == {"A LEFT 4", "A RIGHT 4"}
+    assert a(dline(102, x=60, boss=(0, -1, 1200, 0))).endswith("+SQUARE 4")         # fire on every other step
+    assert "UP" in a(dline(104, x=120, boss=(0, -1, 3000, 0)))                       # far: pulled in
+    assert "DOWN" in a(dline(106, x=180, boss=(0, -1, 600, 0)))                      # close: pushed out
+    w = lw.LiveWalker([dict(leg)])
+    first = w(dline(100, boss=(0, -1, 1200, 0)))
+    w(dline(102, boss=(0, -1, 1200, 0)))                                             # did not move: once
+    assert w(dline(104, boss=(0, -1, 1200, 0))).split()[1].split("+")[0] != first.split()[1]   # twice: the other way round
+    assert w(dline(106, boss=None)) == "A - 4" and w.i == 1                          # the boss is gone: the leg ends

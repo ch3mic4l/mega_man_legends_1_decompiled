@@ -4,7 +4,7 @@
 #   (routesearch sweep --random 128, then climb before its one hit: dodge r 484, hold 6, side 0, jump 400, fire 1976, back 800):
 #   killed at 20116 with no hit (pcplay65's leg took two), door 0 (0x8002); area 2 at 21174, life 112 of 112.
 # Nothing from the disc: button timings only. No damage cut, no override, no new forge.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

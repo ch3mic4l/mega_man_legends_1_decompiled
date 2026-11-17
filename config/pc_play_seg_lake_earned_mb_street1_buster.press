@@ -7,7 +7,7 @@
 # (110, -1, -4929), life 96/96, Active Buster energy 32 (sp_energy). The roof records (0x0E) and their parts stay.
 # Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
 # leg's own progress (the kills above) is inputs only.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

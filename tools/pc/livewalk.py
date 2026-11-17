@@ -31,6 +31,8 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
 - {"act": "SEQ", "seq": [...]}: the presses in turn, once.
 - {"act": "UNTIL", "empty": true, "n": N}: waits (nothing pressed) until both pools are empty, or `Q` after N steps (default 300).
 - {"act": "TURN", "yaw": Y, "tol": T}: L1 / R1 4-pass presses until the yaw is within T (default 40) of Y.
+- {"act": "ORBIT", "boss": [65], "far": F, "close": C, "side": 1, "fire": "SQUARE", "lob": {...}, "n": N} (m7-pcplay69): circles the
+  boss at a standoff distance and fires on the move, no R2, and steps across a thrown shot's path (see LiveWalker.orbit_leg).
 - {"act": "DODGE", "boss": [19], "jump": [5], "shot": [48], "r": R, "seq": [...], "lock": true, "n": N} (m7-segroute62): fights the
   boss record and runs across the line of its jump (boss sub-mode in "jump") or of an approaching shot (`shots=` items, pc_game
   --jev-recs), firing `seq` otherwise; ends when the boss record is gone (see LiveWalker.dodge_leg). M7-segroute64, timed by the
@@ -39,10 +41,16 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
   {"below": H, "seq": [...]}: once life is below H, plays those presses in turn, once (the START screen's Energy Canteen; the
   message taps are held off while they play), then fights on. M7-segroute82: "sseq" {sub: [...]} fires those presses instead of
   `seq` while the boss is in that sub-mode. M7-segroute86: "mark" {"shot": [kinds], "r": R}: a shot of those kinds within R,
-  moving or not, makes the player run straight away from it, before every other rule.
+  moving or not, makes the player run straight away from it, before every other rule. M7-pcplay69: "lob" {"shot": [kinds], "miss": M,
+  "t": T, "speed": V, "hold": H, "lock": true, "fire": "SQUARE"}: a shot of those kinds moving faster than V units a pass whose
+  straight path comes within M of the player inside T passes makes the player step across that path (R2 held too with "lock")
+  and press the fire button on every other step (LiveWalker.lob_threat); it comes before "mark". "near": D (m7-pcplay69): with no
+  threat, a boss farther than D is walked toward (the fire button "near_fire" on every other step) instead of firing from afar.
 
-A press is "BUTTONS HOLD" ("- 6": nothing for 6 passes, the step's own length). The walker's log (OUTDIR/walker.log) gives each state's
-player point, the lock target and the leg's target record.
+A press is "BUTTONS HOLD" ("- 6": nothing for 6 passes, the step's own length). A route's own presses (`seq`, `sseq`, `heal`'s
+`seq`) hold at least 4 passes (m7-pcplay69): the live probe refuses a shorter one (src/pc/game/jev_link.c JEV_MIN_HOLD, the Redux
+pad's rule) and ends the run with `bad reply`, so `walk` (and routesearch's spec check) refuses such a route before it starts.
+The walker's log (OUTDIR/walker.log) gives each state's player point, the lock target and the leg's target record.
 """
 import argparse
 import json
@@ -60,6 +68,36 @@ DEFAULT_FIRE = ["R2+TRIANGLE 12"]
 
 class LiveError(Exception):
     pass
+
+
+MIN_LIVE_HOLD = 4  # src/pc/game/jev_link.c JEV_MIN_HOLD: a live reply's hold below it is `bad reply` (the run ends there)
+
+
+def route_presses(route):
+    """(leg index, where, press) for every press a route plays itself: each leg's `seq`, its `sseq` lists and its `heal`'s `seq`."""
+    for i, leg in enumerate(route):
+        if not isinstance(leg, dict):
+            continue
+        lists = [("seq", leg.get("seq"))] + [(f"sseq.{k}", v) for k, v in (leg.get("sseq") or {}).items()]
+        if isinstance(leg.get("heal"), dict):
+            lists.append(("heal.seq", leg["heal"].get("seq")))
+        for where, presses in lists:
+            for n, press in enumerate(presses or ()):
+                yield i, f"{where}[{n}]", press
+
+
+def check_route(route):
+    """Raise LiveError naming the first press the live probe would refuse: not "BUTTONS HOLD", or a hold below MIN_LIVE_HOLD."""
+    if not isinstance(route, list):
+        raise LiveError("a route is a JSON list of legs")
+    for i, where, press in route_presses(route):
+        act = route[i].get("act", "walk")
+        parts = str(press).split()
+        if len(parts) != 2 or not parts[1].isdigit():
+            raise LiveError(f"leg {i} ({act}) {where} {press!r}: not \"BUTTONS HOLD\"")
+        if int(parts[1]) < MIN_LIVE_HOLD:
+            raise LiveError(f"leg {i} ({act}) {where} {press!r}: hold {parts[1]} is below {MIN_LIVE_HOLD} passes; the live probe "
+                            f"refuses it (`bad reply`, src/pc/game/jev_link.c JEV_MIN_HOLD): hold it {MIN_LIVE_HOLD} or more")
 
 
 def live_records(s, kinds=None, wake=True):
@@ -137,7 +175,10 @@ class LiveWalker(doorroute.Walker):
         self.fpos = None
         if self.i < len(self.route) and self.route[self.i].get("act") == "DODGE":
             self.shotprev = {}   # only after a fight: a walking leg's dodge keeps its shot history across legs
-        for k in ("dg_by", "dg_sub", "dg_since", "dg_jumped", "dg_threat", "dg_side", "dg_tjump"):
+        # m7-pcplay69fix (pcplay69 review P2): the lob and ORBIT state (lob sides and positions, step counts, the orbit's side and
+        # last point) is a fight's too, and starts clean with each leg
+        for k in ("dg_by", "dg_sub", "dg_since", "dg_jumped", "dg_threat", "dg_side", "dg_tjump",
+                  "lobprev", "lob_sides", "lob_n", "orb_side", "orb_last", "orb_stuck", "orb_n"):
             self.__dict__.pop(k, None)
         r = super().next_leg()
         self.here_phase()
@@ -178,6 +219,8 @@ class LiveWalker(doorroute.Walker):
             return "A - 6" if self.k <= leg.get("n", 300) else "Q the pools did not empty"
         if a == "DODGE":
             return self.dodge_leg(s, leg)
+        if a == "ORBIT":
+            return self.orbit_leg(s, leg)
         if a == "TURN":
             err = doorroute.yaw_wrap(leg["yaw"] - s["yaw"])
             if abs(err) <= leg.get("tol", 40):
@@ -273,6 +316,117 @@ class LiveWalker(doorroute.Walker):
         self.shotprev = now
         return threat
 
+    def orbit_leg(self, s, leg):
+        """An ORBIT leg (m7-pcplay69, the Uptown boss): circle the boss record (selectors leg['boss']) at a standoff distance and fire
+        on the move. No R2: with R2 held the d-pad does not walk (it turns, or with a lock holds the player still), while a plain d-pad
+        press strafes with the facing kept on the boss (the game's own lock, `lock=1`) and SQUARE fires toward it. Each step walks the
+        tangent of the circle (side leg['side'], default 1), pulled in when the boss is farther than leg['far'] (default 1600) and out
+        when nearer than leg['close'] (default 900), with leg['fire'] (default SQUARE) on every other step. A step that moved the
+        player less than leg['stuck'] units (default 12) twice running turns the circle the other way (a wall). leg['lob'] (see
+        lob_threat) comes first: a thrown shot whose path passes the player is stepped across, away from its line, firing too.
+        Hold leg['hold'] (default 4); give the walk `--step` 4 so that presses do not overlap. Ends when no live boss record is left,
+        or `Q` after leg['n'] steps (default 3000)."""
+        boss = live_records(s, leg.get("boss"))
+        if self.k > 0 and not boss:
+            return self.next_leg()
+        self.k += 1
+        if self.k > leg.get("n", 3000):
+            return "Q the orbit leg's boss is alive"
+        hold, fire = leg.get("hold", 4), leg.get("fire", "SQUARE")
+        last = getattr(self, "orb_last", None)
+        if last is not None and math.hypot(s["x"] - last[0], s["z"] - last[1]) < leg.get("stuck", 12):
+            self.orb_stuck = getattr(self, "orb_stuck", 0) + 1
+            if self.orb_stuck >= 2:
+                self.orb_side, self.orb_stuck = -getattr(self, "orb_side", leg.get("side", 1)), 0
+        else:
+            self.orb_stuck = 0
+        self.orb_last = (s["x"], s["z"])
+        side = getattr(self, "orb_side", leg.get("side", 1))
+        self.orb_side = side
+        lb = leg.get("lob")
+        th = self.lob_threat(s, lb) if lb else None
+        if th is not None:
+            n, sd = math.hypot(th[0], th[1]) or 1.0, self.lob_side(s, lb, th)
+            ux, uz = -th[1] / n * sd, th[0] / n * sd
+        elif boss:
+            b = nearest(boss, s["x"], s["z"])
+            rx, rz = s["x"] - b["x"], s["z"] - b["z"]
+            d = math.hypot(rx, rz) or 1.0
+            rx, rz = rx / d, rz / d
+            ux, uz = -rz * side, rx * side
+            if d > leg.get("far", 1600):
+                ux, uz = ux - rx * leg.get("pull", 1.0), uz - rz * leg.get("pull", 1.0)
+            elif d < leg.get("close", 900):
+                ux, uz = ux + rx * leg.get("pull", 1.0), uz + rz * leg.get("pull", 1.0)
+        else:
+            return f"A {fire} {hold}"
+        n = math.hypot(ux, uz) or 1.0
+        press = self.walk_press(s, ux / n, uz / n, hold)
+        self.orb_n = getattr(self, "orb_n", 0) + 1
+        if fire and self.orb_n % 2 == 0:
+            btn, _, h = press[2:].partition(" ")
+            press = f"A {btn}+{fire} {h}" if btn != "-" else f"A {fire} {h}"
+        return press
+
+    def lob_threat(self, s, lb):
+        """leg['lob'] (m7-pcplay69, the Uptown boss's kind-2 lobs: held by the boss, then thrown in a straight line at the player's point,
+        about 90 units a pass, 10 passes from the throw to the blast): of the shots of selectors lb['shot'] that moved faster than
+        lb['speed'] (default 20) units a pass since the previous state line (a lob still held or already landed is left alone), the one
+        whose straight path, at its own speed, comes nearest the player within lb['t'] passes (default 30) and nearer than lb['miss']
+        (default 400): (vx, vz, x, z, key) per pass, its point and its (pool, index), the soonest first; else None."""
+        prev, now, best = getattr(self, "lobprev", {}), {}, None
+        for r in s.get("shots", []):
+            if r["kind"] not in lb.get("shot", []):
+                continue
+            k = (r["pool"], r["index"])
+            now[k] = (s["pass"], r["x"], r["z"])
+            if k not in prev or s["pass"] <= prev[k][0]:
+                continue
+            dt = s["pass"] - prev[k][0]
+            vx, vz = (r["x"] - prev[k][1]) / dt, (r["z"] - prev[k][2]) / dt
+            sp2 = vx * vx + vz * vz
+            if sp2 < lb.get("speed", 20) ** 2:
+                continue
+            rx, rz = s["x"] - r["x"], s["z"] - r["z"]
+            t = (rx * vx + rz * vz) / sp2
+            if t < 0 or t > lb.get("t", 30):
+                continue
+            if math.hypot(rx - vx * t, rz - vz * t) < lb.get("miss", 400) and (best is None or t < best[0]):
+                best = (t, vx, vz, r["x"], r["z"], k)
+        self.lobprev = now
+        # m7-pcplay69fix (pcplay69 review P2): a shot that left the pool gives up its side, so a new shot in the same slot picks its own
+        sides = self.__dict__.get("lob_sides")
+        if sides:
+            for k in [k for k in sides if k not in now]:
+                del sides[k]
+        return best[1:] if best else None
+
+    def lob_side(self, s, lb, th):
+        """The side (1 left of the lob's line, -1 right, as across() counts them) to strafe from lob_threat's `th`: lb['side'] when
+        given, else the side the player is on when the lob is first seen as a threat, kept for that lob (its pool and index)."""
+        if lb.get("side"):
+            return lb["side"]
+        sides = self.__dict__.setdefault("lob_sides", {})
+        if th[4] not in sides:
+            sides[th[4]] = 1 if -th[1] * (s["x"] - th[2]) + th[0] * (s["z"] - th[3]) >= 0 else -1
+        return sides[th[4]]
+
+    def lob_press(self, s, lb, th):
+        """The strafe out of a lob_threat: across the lob's line, away from it (lb['side'] 1 / -1 forces a side), held lb['hold'] passes
+        (default 4); with lb['lock'] R2 is held too (default false: with R2 held the d-pad turns the facing instead of walking, the
+        Uptown run of m7-pcplay69 turned in place under a lob); with lb['fire'] (a button, e.g. "SQUARE") it is pressed with every
+        other strafe step. The side is chosen once per lob (its pool and index) and kept while it flies: a lob aimed dead at the
+        player would otherwise flip the side each step, as the player crosses its line, and the strafe would go nowhere."""
+        press = self.across(s, th[0], th[1], self.lob_side(s, lb, th), lb.get("hold", 4), at=(th[2], th[3]))
+        btn, _, hold = press[2:].partition(" ")
+        chord = [] if btn == "-" else [btn]
+        if lb.get("lock", False):
+            chord.insert(0, "R2")
+        self.lob_n = getattr(self, "lob_n", 0) + 1
+        if lb.get("fire") and self.lob_n % 2 == 0:
+            chord.append(lb["fire"])
+        return f"A {'+'.join(chord) or '-'} {hold}"
+
     def dodge_press(self, s, th, dg):
         """The step out of the threat `th` (shot_threat's tuple) for a leg's `dodge` dict: across its line, and with "jump": D (m7-segroute78)
         also CROSS (a jump) once the shot is within D (a corridor's wall leaves no room to step aside)."""
@@ -329,6 +483,13 @@ class LiveWalker(doorroute.Walker):
         by0, self.dg_by = getattr(self, "dg_by", None), (b["y"] if b else None)
         if b is not None and b["sub"] != getattr(self, "dg_sub", None):
             self.dg_sub, self.dg_since = b["sub"], s["pass"]       # the pass the boss entered this sub-mode
+        # m7-pcplay69: leg['lob'] (see lob_threat): a thrown shot whose straight path passes the player's point: strafe across it
+        lb = leg.get("lob")
+        if lb:
+            th = self.lob_threat(s, lb)
+            if th is not None:
+                self.si = 0
+                return self.lob_press(s, lb, th)
         # m7-segroute86: leg['mark'] {"shot": [kinds], "r": R}: a shot of those kinds within R of the player, moving or not (the
         # Main Gate's kind-50 missiles fall onto the player's spot), makes the player run away from them: from the sum of their
         # pushes (1/distance each; from the boss for one on the player's spot). Only shots above y mk['air'] (default 0; y points
@@ -402,6 +563,17 @@ class LiveWalker(doorroute.Walker):
                     n = math.hypot(threat[1], threat[2]) or 1.0
                     self.si = 0
                     return self.walk_press(s, threat[1] / n, threat[2] / n, leg.get("hold", 4))
+        if threat is None and b is not None and leg.get("near"):
+            d = math.hypot(b["x"] - s["x"], b["z"] - s["z"])
+            if d > leg["near"]:
+                # m7-pcplay69: leg['near'] D: walk toward a boss farther than D (out of the lock's reach), firing leg['near_fire']
+                self.si, self.dg_threat = 0, False
+                self.near_n = getattr(self, "near_n", 0) + 1
+                press = self.walk_press(s, (b["x"] - s["x"]) / d, (b["z"] - s["z"]) / d, leg.get("hold", 4))
+                if leg.get("near_fire") and self.near_n % 2 == 0 and not press.startswith("A - "):
+                    btn, _, hold = press[2:].partition(" ")
+                    press = f"A {btn}+{leg['near_fire']} {hold}"
+                return press
         if threat is not None:
             vx, vz = threat[1], threat[2]
             n = math.hypot(vx, vz) or 1.0
@@ -507,6 +679,7 @@ def cmd_walk(a):
     import jev_play  # noqa: E402
     import pressscript  # noqa: E402
     route = json.loads(Path(a.route).read_text())
+    check_route(route)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     pre = jev_play.load_script_file(a.preamble, min_hold=1)

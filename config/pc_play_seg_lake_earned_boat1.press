@@ -1,7 +1,7 @@
 # P-S67: earned takeoff survey card -> first Lake battle win and chapter-5 shore.
 # Input-earned Woods via card-earned-woods-license (P-S75); no forge.
 # Start card-lake-earned-takeoff-survey; no loadout, position or flag overrides.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

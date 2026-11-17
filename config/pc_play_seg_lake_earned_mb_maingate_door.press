@@ -5,7 +5,7 @@
 #   dodge r 800, hold 6, side -1, jump 150): no hit. The boss door: area 2's intro object at (479, -817), reached at 26352; the
 #   card saved there at 26356 with life 112 of 112, the canteen 3/3, so its Continue gives no life.
 # Nothing from the disc: button timings only. No damage cut, no override, no new forge.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
