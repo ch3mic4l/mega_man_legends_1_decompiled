@@ -51,9 +51,11 @@ def test_real_yaml_and_all_lane6_routes_agree():
     foreign = {'config/pc_play_death_continue.press', 'config/pc_play_town.press'} | {f'config/{q.name}' for q in (ROOT / 'config').glob('pc_play_seg_*.press')}
     unrepresented = {w[len('route '):-len(' has no milestone')] for w in warnings}
     # pc_play_woods_forge.press is live again: master's lane6 chain still inherits card-earned-road-604-survey (merge, m7-segroute99).
-    # pc_play_forest_entrance_s65.press went in m7-pcplay69 and its successor pc_play_forest_entrance_earned.press at the
-    # m7-pcplay70 master merge (lane3's P-S75 forest card, from card-earned-woods-license, replaced both): no retired file is left.
-    assert unrepresented - foreign == set()
+    # Retained input files for retired recipes are history, not a live milestone: pc_play_forest_entrance_s65.press (kept by
+    # master's merge of lane6 at 402f4e009; lane6's pc_play_forest_entrance_earned.press went in that merge, master's P-S75
+    # forest card from card-earned-woods-license replaced both).
+    retired = {'config/pc_play_forest_entrance_s65.press'}
+    assert unrepresented - foreign == retired
     # the card routes continue from cards their New Game routes make on this tree, not from forged or kept cards
     # (m7-pcplay13 review P1): each card entry runs a route's own press file and saves before that route's end
     by_id = {e['id']: e for e in doc['milestones']}
@@ -2012,7 +2014,8 @@ def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_ga
     by_id = {e['id']: e for e in doc['milestones']}
     legs = ['ruins', 'key1', 'key2', 'key2-home', 'key3', 'gate', 'boss-won', 'takeoff', 'clozer-area5', 'clozer-area9', 'clozer-key535', 'clozer-generator', 'clozer-guidance-flutter', 'clozer-active-flutter', 'clozer-key534', 'clozer-roof', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-air-first', 'clozer-air-win']
     # m7-pcplay68: key2 and key3 have their own files (area 1 walked live past the charging records, no hit); m7-pcplay67: clozer-boss
-    own = {'ruins', 'key2', 'key3', 'takeoff', 'clozer-key535', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-active-flutter'}
+    # m7-pcplay72: clozer-area9 has its own file (a dodge and a closed-loop walk over the three 25-zenny shards, life 80)
+    own = {'ruins', 'key2', 'key3', 'takeoff', 'clozer-area9', 'clozer-key535', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-active-flutter'}
     prev = 'card-lake-earned-machine-buster'
     for n in legs:
         e = by_id[f'card-lake-earned-mb-{n}']

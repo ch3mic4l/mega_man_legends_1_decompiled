@@ -11496,18 +11496,18 @@ milestones:
   milestone: seg_lake_earned_mb_clozer_area9
   start: card-lake-earned-mb-clozer-area5
   cd_timing: cpu
-  frames: 8280
-  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-area9 inputs unchanged from the Machine Buster branch (max life
+  frames: 8294
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57), m7-pcplay72 (docs/playthrough/3-clozer.md, P-72: a dodge at 7635 and a closed-loop walk over the three 25-zenny shards, life 80): segroute71''s clozer-area9 inputs from the Machine Buster branch (max life
     80, wsel 11); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
-  press_file: config/pc_play_seg_lake_earned_life_clozer_area9.press
-  input_sha256: bfe9e7d09d2f1cbe1ccdb0f2f2e18da92ed58c2f7bb0b4448f88e0666791896d
+  press_file: config/pc_play_seg_lake_earned_mb_clozer_area9.press
+  input_sha256: adfff6b6e1b4fd4ceec7d82dcb7ca2ffbd72478400d9f80f8a129a2f52990bc0
   card:
     generate: true
-    at: 8279
+    at: 8293
     files: 1
     chain: copy
   checks:
-  - pass: 8276
+  - pass: 8290
     facts:
       stage: 19
       win: 38
@@ -11516,7 +11516,7 @@ milestones:
       y: -1153
       z: -672
       yaw: 0
-      hp: 40
+      hp: 80
       gmode: 3
       msg: 0
       chapter: 7
