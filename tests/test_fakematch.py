@@ -181,3 +181,30 @@ def test_check_flags_a_d14_word_read_at_0x15c(tmp_path):
     _repo(tmp_path, ["st05_func_A"], MARK + "void func_A(StgRec *rec) {\n    rec->f40 = *(u32 *)((u8 *)rec + 0x15C);\n}\n")
     r = _check(tmp_path)
     assert r.returncode == 1 and "(D14:" in r.stdout and "a cast word read over the u16 pair" in r.stdout, r.stdout + r.stderr
+
+
+def test_check_range_reads_the_layouts_of_the_head_revision(tmp_path):
+    # fakematchlint1 r1 review P2: the record lives in a header; range mode must judge an old --head by that revision's header,
+    # whatever the working tree's header says now.
+    (tmp_path / "include").mkdir()
+    hdr = tmp_path / "include/rec.h"
+    narrow = "typedef struct StgRec {\n    s32 f40;\n    s16 f44;\n    s16 f46;\n    s32 f48;\n} StgRec;\n"
+    wide = "typedef struct StgRec {\n    s32 f40;\n    s32 f44;\n    s32 f48;\n} StgRec;\n"
+    hdr.write_text(narrow)
+    body = lambda b: '#include "rec.h"\n' + MARK + "void func_8010F9F4(StgRec *rec) {\n" + b + "}\n"
+    _, src = _repo(tmp_path, ["st05_func_8010F9F4"], body("    rec->f40 = *(s32 *)&rec->f44;\n"))   # a narrow-field cast read
+    bad = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, capture_output=True, text=True).stdout.strip()
+    hdr.write_text(wide)                                             # the working tree widens f44: the cast would look whole-field
+    r = _check(tmp_path, "--range", bad, "--head", bad)
+    assert r.returncode == 1 and "(cast-read:" in r.stdout, r.stdout + r.stderr
+    # a historical whole-field read (s32 f44 at that revision), judged against a working tree that narrows f44 again
+    src.write_text(body("    rec->f40 = *(s32 *)&rec->f44;\n"))
+    git(tmp_path, "add", ".")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "widen")
+    good = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, capture_output=True, text=True).stdout.strip()
+    hdr.write_text(narrow)
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "narrow again")
+    r = _check(tmp_path, "--range", bad, "--head", good)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert _check(tmp_path, "--range", bad, "--head", bad).returncode == 1   # still flagged at the old narrow revision
+    assert _check(tmp_path).returncode == 1                                   # hygiene mode: the working tree's narrow header

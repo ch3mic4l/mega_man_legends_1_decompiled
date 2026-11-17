@@ -17,7 +17,7 @@ findings of the named classes in it and still flags everything else; an excluded
 src/main, src/ovl, src/logo): a known class, no excluded class, a definition right below it, and a one-line text. It also checks
 that the marked function's body holds no excluded UB-class form (a cast word read or store over narrower fields: D14's +0x15C casts, D16's
 cast stores and the `cast-read` reads, found by tools/devicelint.py's own walk, `source_ub_sites`; the record layouts come from the working
-tree's include/). It also checks the functest rule: every marked function needs a row in `src/pc/functest/main.c`'s registry (`name`, `<unit>_name` or `main_name`);
+tree's include/, with --range from the --head revision's include/). It also checks the functest rule: every marked function needs a row in `src/pc/functest/main.c`'s registry (`name`, `<unit>_name` or `main_name`);
 without a range, the working tree's markers against the working tree's registry. With `--range BASE [--head HEAD]` (HEAD by
 default), every marked function of the HEAD tree against HEAD's registry (a row lost since BASE is named as lost). Stdlib only. Exit 0
 clean, 1 findings, 2 usage error.
@@ -27,6 +27,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 # class: (what it is, the devicelint rule ids a marker of this class accepts)
 ALLOWED = {
@@ -199,7 +200,17 @@ def main(argv=None):
         read = lambda p: open(p, encoding="utf-8", errors="replace").read()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import devicelint   # imported here: devicelint imports this module for the marker classes
-    inc = "include" if os.path.isdir("include") else None
+    tmp = None
+    if args.range:
+        # The layouts of the reviewed revision, not of the working tree: a later header edit must not change an old commit's verdict.
+        tmp = tempfile.TemporaryDirectory(prefix="fakematch-")
+        tar = subprocess.run(["git", "archive", head, "include"], capture_output=True)
+        if tar.returncode == 0:
+            subprocess.run(["tar", "-x", "-C", tmp.name], input=tar.stdout, check=True)
+        inc = os.path.join(tmp.name, "include")
+        inc = inc if os.path.isdir(inc) else None
+    else:
+        inc = "include" if os.path.isdir("include") else None
     for p in files:
         p = os.path.normpath(p)
         text = read(p)
@@ -219,6 +230,8 @@ def main(argv=None):
             else:
                 print(f"{p}: {func}: FAKEMATCH function has no functest registry row (it must keep its functest)")
             total += 1
+    if tmp is not None:
+        tmp.cleanup()
     print(f"fakematch --check: {total} finding(s)", file=sys.stderr)
     return 1 if total else 0
 
