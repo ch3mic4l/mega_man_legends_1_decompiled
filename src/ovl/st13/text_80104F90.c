@@ -1302,9 +1302,8 @@ void func_80107338(StgRec *rec) {}
  * 0x10, f09 to 2 and f0B to 0x80. */
 /* Checks scene flags for the record selection, plays its sound and sets its timer.
  * The scripted object is unidentified, so its offset name stays. */
-/* FUNCTIONAL: D7 R2 (user 2026-11-11 11:25) allows exactly one intervening call;
- * the saved member address crosses up to 3 calls before its use here. */
-#ifdef NON_MATCHING
+/* Equivalence test (kept): src/pc/functest/st13_func_80107340.c (the three flags, the sound only on a clear flag, the call order, the final stores). */
+/* FAKEMATCH(D7): the &rec->f2C pointer formed at entry is held across up to three calls (Sce_flag_test, func_8001A050, func_8001DA8C) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
 void func_80107340(StgRec *rec) {
     u32 flag_choice = rec->f05;
     u32 *timer = &rec->f2C; /* D7 R2 (2026-11-11): addiu s1,s0,0x2C before the flag/sound calls; real member, one later store. */
@@ -1329,9 +1328,6 @@ void func_80107340(StgRec *rec) {
     rec->f09 = 2;
     rec->f0B = 0x80;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107340);
-#endif
 
 /* While f0B is nonzero, decrements it and returns. Then sets the word at +0x2C to 0x1000 and f09 =
  * 0, and calls func_8001DCD0(0x605), (0x606) or (0x604) for f05 == 0, 1 or 2 (nothing for other
