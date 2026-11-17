@@ -3,7 +3,7 @@
 # the shop, with its Turbo Charger buy (cd:28+843..1223) dropped: this chain holds 3,180z, the charger costs 2,200 after the 1,650 below.
 # The shop by that file's menu presses: one Life Gauge (1,000z: life max 96 -> 112, life refilled) and the Energy Canteen (650z, 3/3),
 # then the shop's leave entry (cd:28+1273..1333); out to the Market (stage 4 area 0), 1,530z left. Buster; no damage cut; no new forge.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

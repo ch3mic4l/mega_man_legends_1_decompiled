@@ -1237,9 +1237,8 @@ void func_8010B6C8(StgRec *unused) {}
 
 /* Set the scene flag selected by f05, playing sound 0x11E if it was clear.
  * Collapse the vertical scale and start the f09/f0B transition. */
-/* FUNCTIONAL: D7 R2 (user 2026-11-11 11:25) allows exactly one intervening call;
- * the saved member address crosses up to 3 calls before its use here. */
-#ifdef NON_MATCHING
+/* Equivalence test (kept): src/pc/functest/st0e_func_8010B6D0.c (the three flags, the sound only on a clear flag, the call order, the final stores). */
+/* FAKEMATCH(D7): the &rec->f2C pointer formed at entry is held across up to three calls (Sce_flag_test, func_8001A050, func_8001DA8C) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
 void func_8010B6D0(StgRec *rec) {
     u32 *scale_word = &rec->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s1, s0, 0x2C at 0x8010B6F0 precedes Sce_flag_test. */
     u32 variant = rec->f05;
@@ -1264,9 +1263,6 @@ void func_8010B6D0(StgRec *rec) {
     rec->f09 = 2;
     rec->f0B = 0x80;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B6D0);
-#endif
 
 /* When f0B != 0: f0B-- and return. Otherwise f2C = 0x1000, f09 = 0, then func_8001DCD0 with 0x605, 0x606 or 0x604
  * for f05 = 0, 1 or 2. */

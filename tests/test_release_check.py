@@ -2006,8 +2006,8 @@ def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_ga
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
     legs = ['ruins', 'key1', 'key2', 'key2-home', 'key3', 'gate', 'boss-won', 'takeoff', 'clozer-area5', 'clozer-area9', 'clozer-key535', 'clozer-generator', 'clozer-guidance-flutter', 'clozer-active-flutter', 'clozer-key534', 'clozer-roof', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-air-first', 'clozer-air-win']
-    # m7-pcplay68: key2 and key3 have their own files (area 1 walked live past the charging records, no hit)
-    own = {'ruins', 'key2', 'key3', 'takeoff', 'clozer-key535', 'clozer-console-area4', 'clozer-console', 'clozer-active-flutter'}
+    # m7-pcplay68: key2 and key3 have their own files (area 1 walked live past the charging records, no hit); m7-pcplay67: clozer-boss
+    own = {'ruins', 'key2', 'key3', 'takeoff', 'clozer-key535', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-active-flutter'}
     prev = 'card-lake-earned-machine-buster'
     for n in legs:
         e = by_id[f'card-lake-earned-mb-{n}']
@@ -2036,9 +2036,15 @@ def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_ga
     assert [(c['facts']['stage'], c['facts']['hp']) for c in tk['checks']] == [(20, 48), (27, 48)]
     key = by_id['card-lake-earned-mb-clozer-key535']['checks'][-1]['facts']
     assert (key['area'], key['hp'], key['flag535']) == (8, 80, 1)
+    # m7-pcplay67: the boss won with no hit (own file, five dodges), the chest at the same place, life 80 (pcplay57: 0)
+    boss = by_id['card-lake-earned-mb-clozer-boss']
+    assert boss['press_file'] == 'config/pc_play_seg_lake_earned_mb_clozer_boss.press' and boss['card']['at'] == 11824
+    bf = boss['checks'][-1]['facts']
+    assert (bf['area'], bf['x'], bf['z'], bf['yaw'], bf['hp'], bf['flag53'], bf['flag536']) == (8, 3741, 758, 2968, 80, 1, 1)
     split = by_id['card-lake-earned-mb-clozer-console-area4']
-    assert split['press_file'] == by_id['card-lake-earned-life-clozer-console-survey']['press_file'] and split['press_count'] == 337
-    assert (split['checks'][-1]['facts']['area'], split['checks'][-1]['facts']['hp']) == (4, 8)
+    # m7-pcplay67: its own file (a side-step in area 9, then a walk), area 4 at life 80 with no hit (pcplay57's split: 337 presses, 8)
+    assert split['press_file'] == 'config/pc_play_seg_lake_earned_mb_clozer_console_area4.press' and 'press_count' not in split
+    assert (split['checks'][-1]['pass'], split['checks'][-1]['facts']['area'], split['checks'][-1]['facts']['hp']) == (8358, 4, 80)
     assert by_id['card-lake-earned-mb-clozer-active-flutter']['checks'][-1]['facts']['wsel'] == 8
     assert [c['facts']['hp'] for c in by_id['card-lake-earned-mb-clozer-active-flutter']['checks']] == [48, 80, 80]   # m7-pcplay66: the talk's refill
     # m7-pcplay58: card-lake-earned-mb-clozer-city-heal (life 80) is retired; the heal terminal starts from the Life Gauge leg

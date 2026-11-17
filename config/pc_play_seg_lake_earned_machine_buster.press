@@ -12,7 +12,7 @@
 # the kind-4 car shots) to the chest-2 spot, three replay taps, then pcplay56's presses from 12582 moved by -372; Downtown from 14816
 # walked live to the Uptown door, a 1-pass nudge and pcplay56's 18-press turn and CIRCLE; Uptown walked live to (-6382, 1941), 24 L1
 # and CIRCLE into Roll's scene (the snap to (-6368, 2016)), then pcplay56's presses from 20484 moved by -2798 (Apple Market at 24900).
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

@@ -494,9 +494,8 @@ void func_8010CA98(StgRec *obj) {
  * Proposed name Stg_steer_with_ground_limit. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s2 at entry (addiu s2, s1, 0x348) and keeps it across the four calls for its one
  * read (lhu 0x2(s2), the f2/cnt halfword: STG_GET_BYTE_PAIR_HALF, user 2026-11-10 question 31); tail is a real member's own type. */
-/* FUNCTIONAL: D7 R2 (user 2026-11-11 11:25) allows exactly one intervening call;
- * the saved member address crosses 4 calls before its use here. */
-#ifdef NON_MATCHING
+/* Equivalence test (kept): src/pc/functest/st05_func_8010CE38.c (the wall and rise tests, the restore copy, the 0x1FF test, the frame sound, the re-reads after each call). */
+/* FAKEMATCH(D7): the &rec->sub pointer formed at entry is held across four calls (func_80031BEC, func_8002FEA4, func_8004B414, func_80048E6C) to its one read (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
 void func_8010CE38(StgRec *rec) {
     s32 collision_flags;
     s32 result;
@@ -535,9 +534,6 @@ void func_8010CE38(StgRec *rec) {
         func_8001A050(0xD7, &rec->pos);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010CE38);
-#endif
 
 /* A four-state attack handler of the st05 boss (the twin of func_8010C8A0 with animation 0x21..0x23): state 0 sets animation 0x21, the step f44 = 0x12 / f46 = -0x40,
  * the group 7, the countdown sub.f4 = 4 and clears flag bit 3; state 1 counts sub.f4 down and moves the object (func_8002FEA4, func_8004B414) on its last two

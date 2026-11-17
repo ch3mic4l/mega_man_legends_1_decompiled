@@ -10,7 +10,7 @@
 # rand differently and segroute71's Lake boss inputs lose (m7-pcplay57, docs/pc-playthrough.md). A walk to segroute71's Lake door
 # spot (-6704, 2304), L1 to yaw 1036 (its 1028), CIRCLE at 24060 (its 34936), then its presses from 35210 on, each 10,876 passes earlier:
 # the boat fight is won (boat 634/2048) and the leg ends at the ruins' entrance, stage 20 area 0 (256, -29440), life 80.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

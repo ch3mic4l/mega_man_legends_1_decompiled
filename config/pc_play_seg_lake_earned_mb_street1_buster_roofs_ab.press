@@ -8,7 +8,7 @@
 # End at pass 18677, life 96/96, the Active Buster still 32. Roof C is left.
 # Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
 # leg's own progress (the kills above) is inputs only.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 pass:13394 RIGHT+DOWN,6
 pass:13400 RIGHT+DOWN,6
 pass:13406 RIGHT+DOWN,6

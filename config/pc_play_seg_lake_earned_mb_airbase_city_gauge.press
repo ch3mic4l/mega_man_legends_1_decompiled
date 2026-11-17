@@ -7,7 +7,7 @@
 #   Continue's reset rand count stops the player short of it otherwise): stage 25 area 3 (-6144, 8192), yaw 3072, life 96 of 96
 #   at 43044, the place m7-pcplay58's leg ends. Card at 43529 (as 22700 there).
 # Nothing from the disc: button timings only. No damage cut, no override, no new forge.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
