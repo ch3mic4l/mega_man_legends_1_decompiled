@@ -323,17 +323,49 @@ class FlowStore:
 # The old files (flow-state.json, flow-alerts.log): parsed for the one-time import; never an error
 # ---------------------------------------------------------------------------------------------------------------------------------
 
+def storable(text):
+    """True when `text` is a str that SQLite can store and a file can hold as UTF-8: no lone surrogate, no NUL."""
+    if not isinstance(text, str) or "\x00" in text:
+        return False
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def safe_text(text):
+    """Text that can always be stored and written. A character UTF-8 cannot encode (a lone surrogate, from a JSON `\\ud800`) becomes its
+    backslash escape (`\\ud800`, six ASCII characters); a NUL becomes the four characters `\\x00`. Any other text is returned unchanged."""
+    if storable(text):
+        return text
+    return text.encode("utf-8", "backslashreplace").decode("utf-8").replace("\x00", "\\x00")
+
+
+def safe_data(v):
+    """`v` (nested dicts, lists and tuples of plain data) with `safe_text` applied to every string, dict keys included."""
+    if isinstance(v, str):
+        return safe_text(v)
+    if isinstance(v, dict):
+        return {safe_text(k) if isinstance(k, str) else k: safe_data(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [safe_data(x) for x in v]
+    if isinstance(v, tuple):
+        return tuple(safe_data(x) for x in v)
+    return v
+
+
 LOG_RE = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) ALERT (\S+) (\S+): (.*)$")
 
 
 def parse_old_log(text):
-    """([(epoch, key, subject, text)], number of non-empty lines skipped). A line with a NUL, one that does not match the log's line form
+    """([(epoch, key, subject, text)], number of non-empty lines skipped). A line that cannot be stored (a NUL), one that does not match the log's line form
     and one whose stamp is no time is skipped."""
     events, skipped = [], 0
     for line in text.splitlines():
         if not line.strip():
             continue
-        m = LOG_RE.match(line) if "\x00" not in line else None
+        m = LOG_RE.match(line) if storable(line) else None
         ts = None
         if m:
             try:

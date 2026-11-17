@@ -126,7 +126,7 @@ def parse_findings(text):
 def _run(cmd, cwd=None):
     """Run a command, return (returncode, stdout, stderr). A program that cannot be started is a CollectError. Tests replace this."""
     try:
-        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")  # bytes that are no UTF-8: U+FFFD
     except (OSError, ValueError) as e:  # ValueError: an argument subprocess cannot pass (a NUL byte)
         raise CollectError(f"cannot run {cmd[0]}: {e}")
     return r.returncode, r.stdout, r.stderr
@@ -693,9 +693,10 @@ def _read_text(path):
 
 def read_old_files(orch):
     """What flow-state.json and flow-alerts.log held, for the one-time import: {"alerts": {"KEY SUBJECT": epoch}, "events": [...],
-    "skipped": log lines that did not parse}. A missing, unreadable, malformed or NUL-holding file is empty; an entry whose key is not a
-    string or whose timestamp is not a finite number is dropped (it is reported again). Never an error."""
-    alerts = {}
+    "skipped": log lines that did not parse, "skipped_alerts": state entries dropped}. A missing, unreadable, malformed or NUL-holding file
+    is empty; an entry whose key is not storable text (not a string, a NUL, a lone surrogate) or whose timestamp is not a finite number is
+    dropped and counted (it is reported again). Never an error."""
+    alerts, skipped_alerts = {}, 0
     text = _read_text(Path(orch) / "flow-state.json")
     if text is not None:
         try:
@@ -703,12 +704,16 @@ def read_old_files(orch):
         except ValueError:
             st = None
         if isinstance(st, dict) and isinstance(st.get("alerts"), dict):
-            alerts = {k: v for k, v in st["alerts"].items() if isinstance(k, str) and "\x00" not in k and _finite(v)}
+            for k, v in st["alerts"].items():
+                if flowstore.storable(k) and _finite(v):
+                    alerts[k] = v
+                else:  # not stored, not changed: a rewritten key would not match the alert in force
+                    skipped_alerts += 1
     events, skipped = [], 0
     text = _read_text(Path(orch) / "flow-alerts.log")
     if text is not None:
         events, skipped = flowstore.parse_old_log(text)
-    return {"alerts": alerts, "events": events, "skipped": skipped}
+    return {"alerts": alerts, "events": events, "skipped": skipped, "skipped_alerts": skipped_alerts}
 
 
 def retire_old_files(orch):
@@ -731,7 +736,7 @@ def atomic_write(path, text):
     path = Path(path)
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix="." + path.name + ".")
     try:
-        with os.fdopen(fd, "w") as fh:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(text)
         os.replace(tmp, path)
     except BaseException:
@@ -859,8 +864,9 @@ def _main(argv):
         cfg = args.config or str(Path(repo) / "config" / "flowreport.yaml")
         th, realert, branches, history_days = load_config(cfg)
         out_md = args.out or str(Path(orch) / "flow-report.md")
-        data = collect({"repo": repo, "orch_dir": orch, "queue": args.queue, "window_hours": args.window_hours}, now,
-                       {"branches": branches})
+        # Everything collected is made storable once, here: one odd character in a lane name, a task id or a review line must not stop the run
+        data = flowstore.safe_data(collect({"repo": repo, "orch_dir": orch, "queue": args.queue, "window_hours": args.window_hours}, now,
+                                           {"branches": branches}))
         figures, alerts = compute(data, now, th, args.window_hours)
         return write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days)
     except (CollectError, StoreError) as e:
@@ -902,8 +908,10 @@ def write_run(args, orch, db_path, out_md, figures, alerts, now, realert, histor
         # committed
         if imported:
             retire_old_files(orch)
-            if old["skipped"]:
-                print(f"flowreport: note: {old['skipped']} line(s) of flow-alerts.log did not parse and were skipped", file=sys.stderr)
+            parts = ([f"{old['skipped']} line(s) of flow-alerts.log did not parse"] if old["skipped"] else []) + \
+                    ([f"{old['skipped_alerts']} entry(ies) of flow-state.json could not be stored"] if old["skipped_alerts"] else [])
+            if parts:
+                print(f"flowreport: note: {' and '.join(parts)}; skipped", file=sys.stderr)
     finally:
         if store:
             store.close()

@@ -365,7 +365,7 @@ def test_read_old_files_drops_corrupt_entries(tmp_path):
     for text in ("", "not json", "[]", "{}", '{"alerts": []}', '{"alerts": "x"}', "null", '{"alerts": {"a b": 1}}\x00'):
         (tmp_path / "flow-state.json").write_text(text)
         assert fr.read_old_files(tmp_path)["alerts"] in ({}, {"a b": 1}) or text.endswith("\x00")
-    assert fr.read_old_files(tmp_path / "missing") == {"alerts": {}, "events": [], "skipped": 0}
+    assert fr.read_old_files(tmp_path / "missing") == {"alerts": {}, "events": [], "skipped": 0, "skipped_alerts": 0}
 
 
 def test_read_old_files_drops_an_integer_too_big_for_a_float(tmp_path):
@@ -1096,7 +1096,8 @@ def test_the_database_is_created_with_mode_0600_whatever_the_umask(env):
     assert (env["orch"] / "flow.db").stat().st_mode & 0o777 == 0o600
 
 
-def test_a_lone_surrogate_in_an_alert_text_is_a_store_error_not_a_crash(env, capsys):
+def test_what_is_left_after_the_single_pass_is_a_store_error(env, capsys):
+    """flowstore itself still refuses unencodable text with one StoreError (the pass in _main is what keeps it from getting there)."""
     store = fs.FlowStore.open_rw(env["orch"] / "flow.db")
     try:
         with pytest.raises(fs.StoreError):
@@ -1105,3 +1106,67 @@ def test_a_lone_surrogate_in_an_alert_text_is_a_store_error_not_a_crash(env, cap
         assert rows(env, "SELECT count(*) FROM sqlite_master") == [(0,)]
     finally:
         store.close()
+
+
+def test_safe_text_escapes_what_cannot_be_stored_and_leaves_the_rest():
+    assert fs.safe_text("bad \ud800 text") == "bad \\ud800 text"
+    assert fs.safe_text("a\x00b") == "a\\x00b"
+    assert fs.safe_text("plain é ✓") == "plain é ✓"
+    assert fs.safe_data({"k\ud800": ["v\udfff", ("t\x00", 1, None)], 3: 2.5}) == {"k\\ud800": ["v\\udfff", ("t\\x00", 1, None)], 3: 2.5}
+
+
+def test_a_lone_surrogate_in_a_lane_name_does_not_stop_the_run(env, capsys):
+    d = data(**open_tip(30))
+    d["tips"][0]["lane"] = "lane\ud800x\x00"
+    d["lanes"] = {"lane\ud800x\x00": "brA"}
+    d["tasks"] = [task("t\ud800", lane="lane\ud800x\x00", started=NOW - 3 * H, finished=NOW - 2 * H)]
+    env["state"]["data"] = d
+    assert fr.main(env["argv"]) == 1  # the lane's unmerged-hours alert is new
+    cap = capsys.readouterr()
+    assert cap.out.startswith("ALERT lane_unmerged_hours lane\\ud800x\\x00: ") and "error" not in cap.err
+    assert ("lane_unmerged_hours", "lane\\ud800x\\x00", "new") in rows(env, "SELECT key, subject, kind FROM alert_events")
+    assert "lane\\ud800x" in (env["orch"] / "flow-report.md").read_text()
+    assert any("lane\\ud800x" in k for (k,) in rows(env, "SELECT key FROM metrics"))
+    assert rows(env, "SELECT count(*) FROM runs") == [(1,)]
+
+
+def test_a_lone_surrogate_in_a_review_finding_line_does_not_stop_the_run(env, capsys):
+    d = behind()
+    d["tasks"] = [task("r1", role="review", state="done", finished=NOW - H, report="/x")]
+    d["reviews_text"] = {"r1": "# Review\n\n**P1 `a.py:1`:** bad \ud800 finding \x00 here\n\nSTATUS: CHANGES REQUESTED\n"}
+    env["state"]["data"] = d
+    assert fr.main(env["argv"]) == 1
+    assert "error" not in capsys.readouterr().err
+    assert rows(env, "SELECT count(*) FROM runs") == [(1,)]
+    assert "\ud800" not in (env["orch"] / "flow-report.md").read_text()
+
+
+def test_an_old_state_entry_with_a_lone_surrogate_is_skipped_and_counted_the_rest_imported(env, capsys):
+    env["state"]["data"] = behind()
+    (env["orch"] / "flow-state.json").write_text('{"alerts": {"bad\\ud800 subject": 1, "origin_behind_hours master": %s}}' % (NOW - H))
+    assert fr.main(env["argv"]) == 0  # the valid entry is in force: nothing new
+    cap = capsys.readouterr()
+    assert cap.out == "" and "1 entry(ies) of flow-state.json could not be stored" in cap.err and len(cap.err.splitlines()) == 1
+    assert rows(env, "SELECT key, subject, last_reported FROM alert_episodes") == [("origin_behind_hours", "master", NOW - H)]
+    assert rows(env, "SELECT count(*) FROM runs") == [(1,)] and (env["orch"] / "flow-report.md").exists()
+    assert tree(env) == ["flow-report.md", "flow-state.json.imported", "flow.db"]
+    assert fr.main(at(env, NOW + H)) == 0  # and the next run is as normal
+
+
+def test_an_old_state_with_only_a_bad_entry_still_delivers_new_alerts(env, capsys):
+    env["state"]["data"] = behind()
+    (env["orch"] / "flow-state.json").write_text('{"alerts": {"bad\\ud800 subject": 1}}')
+    assert fr.main(env["argv"]) == 1
+    cap = capsys.readouterr()
+    assert cap.out.startswith("ALERT origin_behind_hours master: ") and "1 entry(ies)" in cap.err
+
+
+def test_run_decodes_bytes_that_are_no_utf8(monkeypatch):
+    import subprocess as sp
+
+    def real(cmd, cwd=None, capture_output=True, **kw):  # the autouse fixture refuses run(); Popen with the same decoding options is the real thing
+        p = sp.Popen(cmd, cwd=cwd, stdout=sp.PIPE, stderr=sp.PIPE, **kw)
+        out, err = p.communicate()
+        return sp.CompletedProcess(cmd, p.returncode, out, err)
+    monkeypatch.setattr(fr.subprocess, "run", real)
+    assert fr._run(["printf", r"a\377b"]) == (0, "a\ufffdb", "")
