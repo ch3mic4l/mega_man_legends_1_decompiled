@@ -1,6 +1,6 @@
 # Chapter step: 7 -> 7.
 # m7-segroute73-r1; start card-lake-earned-life-clozer-console-survey.
-# Historical, before m7-segroute96 (now re-rooted on seg_forest_earned80_card, no forge): inherited Woods 0x604 forge via card-earned-road-604-survey; no new forge.
+# P-S75: input-earned Woods via card-earned-woods-license; no forge on this chain.
 # Normal Continue/save-copy chain; docs/pc-playthrough-segroute73.md.
 # Inherited forges: none
 cd:9+400 START,6

@@ -1,4 +1,4 @@
-"""tools/pc/routesearch.py: the shared route search (sweep, climb, beam, score, hits, cut), against a toy game in place of pc_game."""
+"""tools/pc/routesearch.py: the shared route search (sweep, climb, beam, score, hits, cut, splice), against a toy game in place of pc_game."""
 import json
 import random
 import sys
@@ -119,6 +119,22 @@ def test_cut_press_by_pass_and_by_the_game_log():
     out, kept, dropped, unknown = rs.cut_press(text, 200, log)
     assert (kept, dropped, unknown) == (2, 2, 0) and out.splitlines()[2:] == ["cd:9+400 START,6", "pass:100 UP,6"]
     assert rs.cut_press(text, 301, log)[1:] == (3, 1, 0)                         # the press that went down at 301 goes, 250 stays
+
+
+def test_splice_press_moves_the_child_onto_the_parents_run():
+    parent = "# parent head\ncd:9+400 START,6\npass:900 UP,6\npass:1000 LEFT,6\n"
+    plog = "pc_game: press 1 cd:9+400 START down at pass=40 cd=9\n"
+    child = "# child head\ncd:9+400 START,6\ncd:10+20 UP,6\ncd:12+10 RIGHT,4\npass:600 CROSS,2\ncd:13+5 DOWN,6\n"
+    clog = ("pc_game: press 1 cd:9+400 START down at pass=40 cd=9\npc_game: press 2 cd:10+20 UP down at pass=480 cd=10\n"
+            "pc_game: press 3 cd:12+10 RIGHT down at pass=510 cd=12\npc_game: press 5 cd:13+5 DOWN down at pass=700 cd=13\n")
+    out, kept, moved, dropped = rs.splice_press(parent, 1000, child, clog, 500, 12, 21, plog)
+    assert (kept, moved, dropped) == (2, 3, 2)
+    assert out.splitlines() == ["# parent head", "cd:9+400 START,6", "pass:900 UP,6", "pass:1010 RIGHT,4", "pass:1100 CROSS,2",
+                                "cd:22+5 DOWN,6"]
+    with pytest.raises(ValueError):                                              # a press with no down line cannot be placed
+        rs.splice_press(parent, 1000, "cd:12+10 RIGHT,4\n", "", 500, 12, 21)
+    assert rs.main(["splice", "/nonexistent", "1", "/nonexistent", "--child-log", "/x", "--ready", "1", "--child-cd", "1",
+                    "--parent-cd", "1", "-o", "/tmp/x"]) == 2
 
 
 def test_grid_draw_and_patch():
@@ -269,3 +285,13 @@ def test_score_hits_and_cut_commands(toy, capsys):
     assert capsys.readouterr().out == "cut at pass 100: kept 2, dropped 1, 1 cd: presses kept without a pc_game.log line\n"
     assert (tmp / "cut.press").read_text() == "cd:9+400 START,6\npass:50 UP,6\n"
     assert rs.main(["hits", str(tmp / "none.log")]) == 2 and rs.main(["sweep", str(tmp / "nospec.json"), str(tmp / "x"), "--pre", pre, "--from", "1", "--end", "2"]) == 2
+
+
+def test_livewalk_spec_refuses_a_hold_below_four(tmp_path, monkeypatch):
+    # m7-pcplay69: a DODGE `seq` press held under 4 passes made the live probe answer `bad reply` mid-run; the spec check refuses it
+    monkeypatch.setenv("ROUTESEARCH_SLOTS", str(tmp_path / "slots"))
+    spec = {"card1": "build/pc/cards/a.mcd", "route": [{"act": "DODGE", "seq": ["R2+TRIANGLE 4", "R2 2"]}], "score": "hp"}
+    with pytest.raises(rs.SpecError, match=r"leg 0 \(DODGE\) seq\[1\] 'R2 2': hold 2 is below 4"):
+        rs.Runner(spec, tmp_path / "o", 1)
+    spec["route"][0]["seq"][1] = "R2 4"
+    rs.Runner(spec, tmp_path / "o", 1)

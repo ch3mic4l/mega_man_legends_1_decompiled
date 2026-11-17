@@ -1,0 +1,1235 @@
+"""tools/flowreport.py, the zero-token flow report: the eight alerts at their thresholds, the changes-in-a-row count, an inactive lane, the
+three finding forms with and without class=, a missing review file, re-alerting, --dry-run, --notify-agent (faked), the exit codes.
+Synthetic data only: no Servbot, no git, no real clock (`now` is a constant)."""
+import hashlib
+import json
+import os
+import sqlite3
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import flowreport as fr  # noqa: E402
+import flowstore as fs  # noqa: E402
+
+NOW = 1_800_000_000.0
+
+
+@pytest.fixture(autouse=True)
+def no_real_commands(monkeypatch):
+    """No test may start a real servbot, git or herdr: a test that needs a command replaces _run or subprocess.run itself."""
+    def refuse(cmd, **kw):
+        raise AssertionError(f"a test started a real command: {cmd!r}")
+    monkeypatch.setattr(fr.subprocess, "run", refuse)
+H = 3600.0
+M = 60.0
+TH = dict(fr.DEFAULTS)
+
+
+def task(id, lane="laneA", role="code", state="done", started=None, finished=None, of=None, note=None, report=None, seq=[0]):
+    seq[0] += 1
+    return {"seq": seq[0], "id": id, "role": role, "state": state, "lane": lane, "started": started, "finished": finished, "of": of,
+            "note": note, "report": report, "worktree": "/w/MML1-" + str(lane)}
+
+
+def review(id, of, verdict, finished, lane_task_lane="laneA", report=None):
+    note = {"approve": "VERDICT: APPROVE", "changes": "VERDICT: CHANGES REQUESTED"}[verdict]
+    return task(id, lane=None, role="review", finished=finished, of=of, note=note, report=report), of
+
+
+def data(**kw):
+    d = {"tasks": [], "tips": [], "jobs": [], "lanes": {"laneA": "brA"}, "merges": [], "tip_commits": {}, "tip_merge_ts": {},
+         "ahead": 0, "last_push": NOW - H, "last_poll": NOW - M, "gates": [], "reviews_text": {}}
+    d.update(kw)
+    return d
+
+
+def keys(alerts):
+    return sorted(k for k, _, _ in alerts)
+
+
+def run(d, **th):
+    t = dict(TH)
+    t.update(th)
+    return fr.compute(d, NOW, t)
+
+
+# ---- the eight alerts: trips at the threshold, not below --------------------------------------------------------------------------
+
+def open_tip(commit_age_h, status="waiting"):
+    tip = {"id": "t1", "lane": "laneA", "state": "open", "status": status, "rev": "abcdef123456", "created": 1, "tasks": [], "fixes": [],
+           "reviews": [], "job": None}
+    return dict(tips=[tip], tip_commits={"t1": [NOW - commit_age_h * H, NOW - H]})
+
+
+def test_lane_unmerged_hours_threshold():
+    assert "lane_unmerged_hours" not in keys(run(data(**open_tip(11.9)))[1])
+    assert "lane_unmerged_hours" in keys(run(data(**open_tip(12.1)))[1])
+    assert "lane_unmerged_hours" not in keys(run(data(**open_tip(12)))[1])  # equal to the limit: strict >
+    # the oldest commit counts, not the newest; a configured threshold moves the line
+    assert "lane_unmerged_hours" in keys(run(data(**open_tip(5)), lane_unmerged_hours=4)[1])
+
+
+def chain(verdicts, lane="laneA"):
+    """Tasks and review tasks whose verdicts come in the given order (oldest first)."""
+    ts = []
+    for i, v in enumerate(verdicts):
+        ts.append(task(f"c{i}", lane=lane, finished=NOW - (100 - i) * H))
+        r, _ = review(f"c{i}-rev", f"c{i}", v, NOW - (100 - i) * H + 600)
+        ts.append(r)
+    return ts
+
+
+def test_changes_in_a_row_threshold_and_ends_at_approval():
+    f, a = run(data(tasks=chain(["changes", "changes"])))
+    assert f["lanes"]["laneA"]["changes_in_a_row"] == 2 and "lane_changes_in_a_row" not in keys(a)
+    f, a = run(data(tasks=chain(["changes", "changes", "changes"])))
+    assert f["lanes"]["laneA"]["changes_in_a_row"] == 3 and "lane_changes_in_a_row" in keys(a)
+    # an approval ends the run: older changes do not count, newer ones count from the approval
+    f, a = run(data(tasks=chain(["changes", "changes", "changes", "approve", "changes"])))
+    assert f["lanes"]["laneA"]["changes_in_a_row"] == 1 and "lane_changes_in_a_row" not in keys(a)
+    f, a = run(data(tasks=chain(["changes", "changes", "changes", "approve"])))
+    assert f["lanes"]["laneA"]["changes_in_a_row"] == 0
+
+
+def test_lane_idle_threshold():
+    def d(idle_min):
+        return data(tasks=[task("a", state="done", started=NOW - 3 * H, finished=NOW - idle_min * M)])
+    assert "lane_idle_minutes" not in keys(run(d(19))[1])
+    assert "lane_idle_minutes" in keys(run(d(21))[1])
+    assert "lane_idle_minutes" not in keys(run(d(20))[1])  # equal to the limit: strict >
+    # a running task means no idle alert
+    d2 = data(tasks=[task("a", state="done", started=NOW - 3 * H, finished=NOW - 90 * M), task("b", state="running", started=NOW - 80 * M)])
+    f, a = run(d2)
+    assert "lane_idle_minutes" not in keys(a) and f["idle"]["laneA"]["gaps"] == [10 * M]
+
+
+def test_inactive_lane_is_not_alerted():
+    # last coder task started 2 days ago: outside the 24 h window, whatever the gap since
+    f, a = run(data(tasks=[task("a", started=NOW - 50 * H, finished=NOW - 49 * H)]))
+    assert f["idle"]["laneA"] == {"active": False} and "lane_idle_minutes" not in keys(a)
+    assert "inactive" in fr.render_md(f, a, NOW)
+    # a lane with no tasks at all
+    f, a = run(data())
+    assert f["idle"]["laneA"]["active"] is False and not a
+
+
+def rate_tasks(n_changes, n=10):
+    ts = []
+    for i in range(n):
+        r, _ = review(f"r{i}", "x", "changes" if i < n_changes else "approve", NOW - (n - i) * H)
+        ts.append(r)
+    return ts
+
+
+def test_changes_rate_last10_threshold():
+    def rate(n_changes, n=10):
+        return run(data(tasks=rate_tasks(n_changes, n)))
+    f, a = rate(6)
+    assert f["reviews"]["last10"]["rate"] == 0.6 and "changes_rate_last10" not in keys(a)  # not above the limit
+    f, a = rate(7)
+    assert "changes_rate_last10" in keys(a)
+    # exactly at a configured limit does not trip, just above does
+    assert "changes_rate_last10" not in keys(run(data(tasks=rate_tasks(7)), changes_rate_last10=0.7)[1])
+    assert "changes_rate_last10" in keys(run(data(tasks=rate_tasks(7)), changes_rate_last10=0.69)[1])
+    # fewer than 10 reviews: no alert (the rate over the last 10 is not defined yet)
+    f, a = rate(4, n=4)
+    assert "changes_rate_last10" not in keys(a)
+
+
+def test_unprocessed_event_threshold():
+    def d(age_min):
+        return data(tasks=[task("a", finished=NOW - age_min * M)], last_poll=NOW - 3 * H)
+    f, a = run(d(29))
+    assert "unprocessed_event_minutes" not in keys(a) and f["events"]["oldest"]["id"] == "a"
+    assert "unprocessed_event_minutes" in keys(run(d(31))[1])
+    assert "unprocessed_event_minutes" not in keys(run(d(30))[1])  # equal to the limit: strict >
+    # finished before the last poll: processed
+    assert not run(data(tasks=[task("a", finished=NOW - 4 * H)], last_poll=NOW - 3 * H))[1]
+    # a job counts too, the oldest wins
+    f, a = run(data(tasks=[task("a", finished=NOW - 10 * M)], jobs=[{"id": "j1", "finished": NOW - 40 * M}], last_poll=NOW - 3 * H))
+    assert f["events"]["oldest"]["id"] == "j1" and f["events"]["count"] == 2
+    # no wake-state: the section is empty, never an alert
+    assert not run(data(tasks=[task("a", finished=NOW - 90 * M)], last_poll=None))[1]
+
+
+def test_tip_ready_threshold():
+    def d(age_min):
+        t = open_tip(1, status="ready")
+        t["tips"][0]["job"] = "j1"
+        t["tips"][0]["reviews"] = [{"review": "r1"}]
+        return data(tasks=[task("r1", role="review", finished=NOW - (age_min + 5) * M)], jobs=[{"id": "j1", "finished": NOW - age_min * M}], **t)
+    assert "tip_ready_minutes" not in keys(run(d(29))[1])
+    assert "tip_ready_minutes" in keys(run(d(31))[1])
+    assert "tip_ready_minutes" not in keys(run(d(30))[1])  # equal to the limit: strict >
+    # a tip that is not ready never alerts
+    t = open_tip(1, status="held")
+    assert "tip_ready_minutes" not in keys(run(data(**t))[1])
+
+
+def test_origin_behind_threshold():
+    assert "origin_behind_hours" not in keys(run(data(ahead=3, last_push=NOW - 7.9 * H))[1])
+    assert "origin_behind_hours" in keys(run(data(ahead=3, last_push=NOW - 8.1 * H))[1])
+    assert "origin_behind_hours" not in keys(run(data(ahead=3, last_push=NOW - 8 * H))[1])  # equal to the limit: strict >
+    # nothing ahead: no alert however old the push
+    assert "origin_behind_hours" not in keys(run(data(ahead=0, last_push=NOW - 99 * H))[1])
+
+
+def gates(results):
+    """Gates newest first from a list of 'GREEN'/'FAILED'/'' (a log with no final line yet)."""
+    out = []
+    for i, r in enumerate(results):
+        last = {"GREEN": "GATE60 GREEN abc", "FAILED": "GATE60 FAILED", "": "pc-san: PASS"}[r]
+        out.append({"n": 100 - i, "last": last, "mtime": NOW - (i + 1) * H})
+    return out
+
+
+def test_gates_failed_in_a_row_threshold():
+    f, a = run(data(gates=gates(["FAILED", "GREEN", "FAILED"])))
+    assert f["push_gate"]["gates_failed_in_a_row"] == 1 and "gates_failed_in_a_row" not in keys(a)
+    f, a = run(data(gates=gates(["FAILED", "FAILED", "GREEN"])))
+    assert f["push_gate"]["gates_failed_in_a_row"] == 2 and "gates_failed_in_a_row" in keys(a)
+    # a gate still running is skipped, not a break
+    f, a = run(data(gates=gates(["", "FAILED", "FAILED"])))
+    assert f["push_gate"]["gates_failed_in_a_row"] == 2
+    assert f["push_gate"]["gate"]["result"] == "running"
+    # no cap: thirteen failures in a row count as thirteen, and a configured limit above twelve can trip
+    f, a = run(data(gates=gates(["FAILED"] * 13 + ["GREEN"])), gates_failed_in_a_row=13)
+    assert f["push_gate"]["gates_failed_in_a_row"] == 13 and "gates_failed_in_a_row" in keys(a)
+    assert "gates_failed_in_a_row" not in keys(run(data(gates=gates(["FAILED"] * 13 + ["GREEN"])), gates_failed_in_a_row=14)[1])
+
+
+def test_lane_changes_threshold_is_inclusive():
+    # the two count limits trip AT the limit (>=), unlike the duration limits
+    assert "lane_changes_in_a_row" in keys(run(data(tasks=chain(["changes", "changes"])), lane_changes_in_a_row=2)[1])
+    assert "lane_changes_in_a_row" not in keys(run(data(tasks=chain(["changes"])), lane_changes_in_a_row=2)[1])
+    assert "gates_failed_in_a_row" in keys(run(data(gates=gates(["FAILED"])), gates_failed_in_a_row=1)[1])
+    assert "gates_failed_in_a_row" not in keys(run(data(gates=gates(["GREEN"])), gates_failed_in_a_row=1)[1])
+
+
+def test_collect_reads_every_gate_log_back_to_the_first_green(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    (repo / "config").mkdir(parents=True)
+    (repo / "config" / "servbot.yaml").write_text("panes:\n  a: {lane: laneA, branch: brA}\n")
+    orch = tmp_path / "orch"
+    orch.mkdir()
+    for n in range(3, 17):  # gate3..gate16 failed (14 in a row), gate2 green, gate1 failed (older than the green: not read)
+        (orch / f"gate{n}.log").write_text("x\nGATE60 FAILED\n")
+    (orch / "gate2.log").write_text("GATE60 GREEN abc\n")
+    (orch / "gate1.log").write_text("GATE60 FAILED\n")
+    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None: (0, "[]" if "servbot" in cmd[0] else "", ""))
+    d = fr.collect({"repo": str(repo), "orch_dir": str(orch), "queue": "q", "window_hours": 24}, NOW, {"branches": {}})
+    assert [g["n"] for g in d["gates"]] == list(range(16, 1, -1))
+    f, a = fr.compute(d, NOW, dict(TH, gates_failed_in_a_row=13))
+    assert f["push_gate"]["gates_failed_in_a_row"] == 14 and "gates_failed_in_a_row" in keys(a)
+
+
+def test_alert_line_format():
+    _, a = run(data(**open_tip(20)))
+    line = fr.alert_lines(a)[0]
+    assert line.startswith("ALERT lane_unmerged_hours laneA: ") and "20h" in line
+
+
+# ---- figures ----------------------------------------------------------------------------------------------------------------------
+
+def test_latency_median_and_worst():
+    def tip(i, merge_age_min, task_done_age_min):
+        return ({"id": f"t{i}", "lane": "laneA", "state": "merged", "tasks": [f"c{i}"], "fixes": []},
+                task(f"c{i}", finished=NOW - task_done_age_min * M), NOW - merge_age_min * M)
+    rows = [tip(1, 100, 130), tip(2, 50, 140), tip(3, 10, 70)]  # 30, 90, 60 minutes
+    d = data(tips=[r[0] for r in rows], tasks=[r[1] for r in rows], tip_merge_ts={r[0]["id"]: r[2] for r in rows})
+    f, _ = run(d)
+    assert f["latency"]["median"] == 60 * M and f["latency"]["worst"] == 90 * M
+    # a merge older than the window is left out
+    d["tip_merge_ts"]["t1"] = NOW - 30 * H
+    f, _ = run(d)
+    assert len(f["latency"]["tips"]) == 2
+
+
+def test_last_merge_matches_lane_or_branch_name():
+    d = data(merges=[{"sha": "x", "ts": NOW - 5 * H, "name": "brA"}, {"sha": "y", "ts": NOW - 9 * H, "name": "laneA"},
+                     {"sha": "z", "ts": NOW - 1 * H, "name": "other"}])
+    assert run(d)[0]["lanes"]["laneA"]["last_merge"] == NOW - 5 * H
+
+
+def test_resolve_branches():
+    tasks = [task("a", lane="laneB"), task("b", lane="laneC")]
+    tasks[0]["worktree"] = "/w/MML1-wtB"
+    got = fr.resolve_branches({"laneA": "x", "laneB": None, "laneC": None, "laneD": None}, {"laneC": "cfg"}, tasks, {"/w/MML1-wtB": "gitB"})
+    assert got == {"laneA": "x", "laneB": "gitB", "laneC": "cfg", "laneD": None}
+    assert fr.resolve_branches({"laneB": None}, {}, tasks, {})["laneB"] == "wtB"  # basename minus the MML1- prefix
+
+
+# ---- review findings --------------------------------------------------------------------------------------------------------------
+
+def test_finding_forms_parse():
+    text = """## Findings
+
+1. **[P2] Bracketed, bold** (`a.c:1`) class=docs
+   more words about it
+2. [P1] Bracketed, plain
+3. **P2 — dash form** class=lint
+4. **P3: colon form** (`b.c`) class=process
+
+5. A numbered item that mentions P2 later is not a finding.
+Next paragraph mentions class=code but belongs to no item.
+6. **[P0] Unknown tag** class=banana
+
+VERDICT: CHANGES REQUESTED
+"""
+    assert fr.parse_findings(text) == [("P2", "docs"), ("P1", "untagged"), ("P2", "lint"), ("P3", "process"), ("P0", "untagged")]
+    assert fr.parse_findings("no findings\n\nVERDICT: APPROVE\n") == []
+
+
+def test_findings_in_report_and_missing_file():
+    t1, _ = review("r1", "x", "changes", NOW - H)
+    t2, _ = review("r2", "x", "changes", NOW - 2 * H)
+    d = data(tasks=[t1, t2], reviews_text={"r1": "1. **[P2] a** class=code\n2. **P3 — b**\n", "r2": None})
+    f, _ = run(d)
+    assert f["reviews"]["findings_by_severity"] == {"P0": 0, "P1": 0, "P2": 1, "P3": 1}
+    assert f["reviews"]["findings_by_class"]["code"] == 1 and f["reviews"]["findings_by_class"]["untagged"] == 1
+    assert f["reviews"]["files_missing"] == 1  # counted, not an error
+    assert "missing: 1" in fr.render_md(f, [], NOW)
+
+
+def test_reviews_per_day_buckets():
+    ts = []
+    for i, (age_h, v) in enumerate([(2, "approve"), (30, "changes"), (31, "changes"), (60, "approve")]):
+        ts.append(review(f"r{i}", "x", v, NOW - age_h * H)[0])
+    f, _ = run(data(tasks=ts))
+    days = f["reviews"]["days"]
+    assert [(x["approve"], x["changes"]) for x in days] == [(1, 0), (0, 2), (1, 0)]
+    assert f["reviews"]["window_n"] == 1
+
+
+def test_parse_verdict():
+    assert fr.parse_verdict("VERDICT: APPROVE") == "approve"
+    assert fr.parse_verdict("VERDICT: CHANGES REQUESTED") == "changes"
+    assert fr.parse_verdict("dispatch: the /new did not give a fresh ready session") is None
+    assert fr.parse_verdict(None) is None
+
+
+def test_report_is_short():
+    f, a = run(data(**open_tip(30)))
+    assert len(fr.render_md(f, a, NOW).splitlines()) <= 70
+
+
+# ---- alert planning: new, re-alert, cleared and returned --------------------------------------------------------------------------
+
+def test_new_alerts_realert_and_clear():
+    a = [("origin_behind_hours", "master", "x")]
+    key = ("origin_behind_hours", "master")
+    new, kinds = fr.new_alerts(a, {}, NOW, 6)
+    assert new == a and kinds == {key: "new"}
+    # still in force one hour later: not new
+    new, kinds = fr.new_alerts(a, {key: NOW}, NOW + H, 6)
+    assert new == [] and kinds == {key: "hold"}
+    # exactly realert_hours later: not yet (strict >); just after: reported again
+    assert fr.new_alerts(a, {key: NOW}, NOW + 6 * H, 6)[0] == []
+    new, kinds = fr.new_alerts(a, {key: NOW}, NOW + 6 * H + 1, 6)
+    assert new == a and kinds == {key: "repeat"}
+    # cleared (nothing in force), then back: new again
+    assert fr.new_alerts([], {key: NOW}, NOW + 7 * H, 6) == ([], {})
+    assert fr.new_alerts(a, {}, NOW + 8 * H, 6)[0] == a
+
+
+def test_two_alerts_same_key_different_subject_are_separate():
+    a = [("lane_unmerged_hours", "l1", "x"), ("lane_unmerged_hours", "l2", "y")]
+    new, _ = fr.new_alerts(a, {("lane_unmerged_hours", "l1"): NOW}, NOW + H, 6)
+    assert new == a[1:]
+
+
+def test_a_future_report_stamp_does_not_suppress():
+    a = [("origin_behind_hours", "master", "x")]
+    assert fr.new_alerts(a, {("origin_behind_hours", "master"): NOW + 99 * H}, NOW, 6)[0] == a
+
+
+def test_the_same_alert_twice_in_one_run_is_one_episode():
+    monkey_alerts = [("origin_behind_hours", "master", "x"), ("origin_behind_hours", "master", "y")]
+    new, kinds = fr.new_alerts(monkey_alerts, {}, NOW, 6)
+    assert len(new) == 1 and kinds == {("origin_behind_hours", "master"): "new"}
+
+
+# ---- the old files: read for the one-time import, never an error -------------------------------------------------------------------
+
+def test_read_old_files_drops_corrupt_entries(tmp_path):
+    good = {"origin_behind_hours master": NOW, "x y": 5}
+    bad = {"a b": "broken", "c d": {"x": 1}, "e f": [1], "g h": None, "i j": True, "k l": float("nan"), "m n": float("inf"), "o\u0000p q": 1}
+    (tmp_path / "flow-state.json").write_text(json.dumps({"alerts": {**good, **bad}}))  # json.dumps writes NaN/Infinity, which json.loads accepts
+    assert fr.read_old_files(tmp_path)["alerts"] == good
+    for text in ("", "not json", "[]", "{}", '{"alerts": []}', '{"alerts": "x"}', "null", '{"alerts": {"a b": 1}}\x00'):
+        (tmp_path / "flow-state.json").write_text(text)
+        assert fr.read_old_files(tmp_path)["alerts"] in ({}, {"a b": 1}) or text.endswith("\x00")
+    assert fr.read_old_files(tmp_path / "missing") == {"alerts": {}, "events": [], "skipped": 0, "skipped_alerts": 0}
+
+
+def test_read_old_files_drops_an_integer_too_big_for_a_float(tmp_path):
+    (tmp_path / "flow-state.json").write_text('{"alerts": {"a b": 1' + "0" * 400 + ', "c d": -1' + "0" * 400 + ', "e f": 5}}')
+    assert fr.read_old_files(tmp_path)["alerts"] == {"e f": 5}
+
+
+def test_read_old_files_directories_and_binary_are_empty(tmp_path):
+    (tmp_path / "flow-state.json").mkdir()
+    (tmp_path / "flow-alerts.log").write_bytes(b"\xff\xfe\x00junk\n2026-11-17 08:00:00 ALERT a b: ok\n")
+    old = fr.read_old_files(tmp_path)
+    assert old["alerts"] == {} and len(old["events"]) == 1 and old["skipped"] == 1
+
+
+def test_flatten_metrics_keys_use_names_never_positions():
+    f, _ = run(data(**open_tip(30)))
+    f["latency"]["tips"] = [{"tip": "tip.7", "lane": "laneA", "seconds": 90.0}]
+    f["tips_ready"] = [{"id": "t9", "lane": "laneA", "since": 5.0}]
+    m = fr.flatten_metrics(f)
+    assert m["latency.tips.tip_7.seconds"] == 90.0 and m["tips_ready.t9.since"] == 5.0
+    assert m["lanes.laneA.tip.unmerged"] == 2 and "now" not in m and "summary.unmerged_total" in m
+    assert "reviews.days.0.approve" in m  # the days list has no names: by position, 0 = newest
+    assert not [k for k in m if k.startswith("lanes.0") or ".tips.0" in k or "tips_ready.0" in k]
+    assert all(isinstance(v, float) for v in m.values())
+    # a bool, a string and a non-finite number are not metrics
+    assert fr.flatten_metrics({"a": True, "b": "x", "c": float("nan"), "d": 1 + 10 ** 400, "e": [None, 2]}) == {"e.1": 2.0}
+
+
+def test_summary_counts_unmerged_and_idle_lanes():
+    d = data(tasks=[task("a", started=NOW - 5 * H, finished=NOW - 4 * H)], **open_tip(30))
+    f, _ = run(d)
+    assert f["summary"] == {"unmerged_total": 2, "lanes_active": 1, "lanes_idle_now": 1}
+
+
+# ---- main: files, dry run, notify, exit codes -------------------------------------------------------------------------------------
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    orch = tmp_path / "orch"
+    orch.mkdir()
+    state = {"data": data(ahead=0)}
+    monkeypatch.setattr(fr, "collect", lambda a, now, cfg: state["data"])
+    monkeypatch.setattr(fr, "main_checkout", lambda: str(tmp_path))
+    calls = []
+    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None: (calls.append(cmd), (0, "", ""))[1])
+    cfgp = tmp_path / "flowreport.yaml"
+    cfgp.write_text("thresholds:\n  origin_behind_hours: 8\nrealert_hours: 6\n")
+    argv = ["--repo", str(tmp_path), "--orch-dir", str(orch), "--config", str(cfgp), "--now", str(NOW)]
+    return {"orch": orch, "state": state, "calls": calls, "argv": argv}
+
+
+def behind():
+    return data(ahead=2, last_push=NOW - 9 * H)
+
+
+def rows(env, sql, *params):
+    con = sqlite3.connect(str(env["orch"] / "flow.db"))
+    try:
+        return con.execute(sql, params).fetchall()
+    finally:
+        con.close()
+
+
+def at(env, t):
+    return env["argv"][:-1] + [str(t)]
+
+
+def tree(env):
+    return sorted(p.name for p in env["orch"].iterdir())
+
+
+def test_exit_0_report_and_database_only(env, capsys):
+    assert fr.main(env["argv"]) == 0
+    assert tree(env) == ["flow-report.md", "flow.db"]  # no flow-report.json, flow-alerts.log, flow-state.json, no journal left
+    assert "no alerts" in (env["orch"] / "flow-report.md").read_text().splitlines()[0]
+    assert rows(env, "PRAGMA user_version") == [(2,)]
+    assert rows(env, "SELECT count(*) FROM runs") == [(1,)] and rows(env, "SELECT count(*) FROM metrics")[0][0] > 20
+    assert rows(env, "SELECT count(*) FROM alert_episodes") == [(0,)] and rows(env, "SELECT count(*) FROM alert_events") == [(0,)]
+    assert (env["orch"] / "flow.db").stat().st_mode & 0o777 == 0o600
+    assert json.loads(rows(env, "SELECT figures FROM runs")[0][0])["window_hours"] == 24
+
+
+def test_exit_1_new_alert_prints_records_an_episode_and_realerts_only_later(env, capsys):
+    env["state"]["data"] = behind()
+    assert fr.main(env["argv"]) == 1
+    out = capsys.readouterr().out
+    assert out.startswith("ALERT origin_behind_hours master: ")
+    assert rows(env, "SELECT key, subject, first_seen, last_reported, cleared FROM alert_episodes") == [
+        ("origin_behind_hours", "master", NOW, NOW, None)]
+    assert rows(env, "SELECT kind FROM alert_events") == [("new",)]
+    # a second run an hour later: still in force, not new, the last-reported time stays
+    assert fr.main(at(env, NOW + H)) == 0
+    assert capsys.readouterr().out == ""
+    assert rows(env, "SELECT last_reported FROM alert_episodes") == [(NOW,)] and rows(env, "SELECT count(*) FROM alert_events") == [(1,)]
+    # after realert_hours: reported again, same episode
+    assert fr.main(at(env, NOW + 7 * H)) == 1
+    assert rows(env, "SELECT kind FROM alert_events ORDER BY id") == [("new",), ("repeat",)]
+    assert rows(env, "SELECT count(*), max(last_reported) FROM alert_episodes") == [(1, NOW + 7 * H)]
+    # it stops holding: the episode is cleared and an event says so; back later: a new episode
+    env["state"]["data"] = data(ahead=0)
+    assert fr.main(at(env, NOW + 8 * H)) == 0
+    assert rows(env, "SELECT cleared FROM alert_episodes") == [(NOW + 8 * H,)]
+    assert rows(env, "SELECT kind FROM alert_events ORDER BY id")[-1] == ("cleared",)
+    env["state"]["data"] = behind()
+    assert fr.main(at(env, NOW + 9 * H)) == 1
+    assert rows(env, "SELECT count(*) FROM alert_episodes") == [(2,)] and rows(env, "SELECT count(*) FROM alert_episodes WHERE cleared IS NULL") == [(1,)]
+
+
+def test_metrics_are_stored_under_stable_keys_and_indexed(env):
+    env["state"]["data"] = data(**open_tip(30))
+    assert fr.main(env["argv"]) == 1  # the unmerged-hours alert
+    keys_ = {r[0] for r in rows(env, "SELECT key FROM metrics")}
+    assert {"lanes.laneA.tip.unmerged", "push_gate.hours_since_push", "summary.lanes_idle_now", "reviews.last10.rate"} - keys_ == {"reviews.last10.rate"}  # no review: rate None
+    assert rows(env, "SELECT value FROM metrics WHERE key = 'lanes.laneA.tip.unmerged'") == [(2.0,)]
+    idx = {r[0] for r in rows(env, "SELECT name FROM sqlite_master WHERE type = 'index'")}
+    assert "metrics_key_time" in idx
+    assert [r[2] for r in rows(env, "PRAGMA index_info(metrics_key_time)")] == ["key", "time"]
+
+
+def test_atomic_report_is_written_and_no_temp_file_is_left(env):
+    env["state"]["data"] = behind()
+    fr.main(env["argv"])
+    assert not [p for p in env["orch"].iterdir() if p.name.startswith(".")]
+
+
+def test_report_write_failure_exits_2_with_nothing_in_the_database_and_the_alert_comes_again(env, monkeypatch, capsys):
+    env["state"]["data"] = behind()
+    real = fr.atomic_write
+
+    def failing(path, text):
+        raise OSError("disk full")
+    monkeypatch.setattr(fr, "atomic_write", failing)
+    assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 2
+    cap = capsys.readouterr()
+    assert cap.err.startswith("flowreport: error: cannot write") and "disk full" in cap.err and len(cap.err.splitlines()) == 1
+    assert cap.out == ""  # nothing printed
+    assert rows(env, "SELECT count(*) FROM sqlite_master") == [(0,)]  # rolled back, whatever was staged: not even the schema
+    assert rows(env, "PRAGMA user_version") == [(0,)]  # the file is as new
+    assert env["calls"] == []  # and nobody was told
+    monkeypatch.setattr(fr, "atomic_write", real)
+    assert fr.main(at(env, NOW + H)) == 1  # the next run reports the same alert as new
+    assert capsys.readouterr().out.count("ALERT origin_behind_hours master") == 1
+
+
+def test_an_unexpected_exception_is_one_internal_error_line_and_exit_2(env, monkeypatch, capsys):
+    def boom(*a, **kw):
+        raise RuntimeError("two\nlines")
+    monkeypatch.setattr(fr, "compute", boom)
+    assert fr.main(env["argv"]) == 2
+    err = capsys.readouterr().err
+    assert err == "flowreport: internal error: RuntimeError: two lines\n" and "Traceback" not in err
+    assert list(env["orch"].iterdir()) == []
+
+
+def test_a_crash_between_the_report_write_and_the_commit_leaves_nothing_in_the_database(env, monkeypatch, capsys):
+    env["state"]["data"] = behind()
+    real = fr.atomic_write
+
+    def crash_after_write(path, text):
+        real(path, text)
+        raise RuntimeError("bug")
+    monkeypatch.setattr(fr, "atomic_write", crash_after_write)
+    assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 2
+    assert capsys.readouterr().err.startswith("flowreport: internal error: RuntimeError: bug")
+    assert (env["orch"] / "flow-report.md").exists()  # the report is written, the database is not
+    assert rows(env, "PRAGMA user_version") == [(0,)] and env["calls"] == []
+    assert not [p for p in env["orch"].iterdir() if p.name.startswith(".") or p.name.endswith("-journal")]
+    monkeypatch.setattr(fr, "atomic_write", real)
+    assert fr.main(at(env, NOW + H)) == 1  # reported again
+
+
+def test_a_failing_commit_is_exit_2_and_nothing_is_recorded(env, monkeypatch, capsys):
+    env["state"]["data"] = behind()
+
+    def fail(self):
+        raise sqlite3.OperationalError("disk I/O error")
+    real = fs.FlowStore._commit
+    monkeypatch.setattr(fs.FlowStore, "_commit", fs._guard(fail))
+    assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 2
+    cap = capsys.readouterr()
+    assert cap.err.startswith("flowreport: error: database ") and "disk I/O error" in cap.err and len(cap.err.splitlines()) == 1
+    assert cap.out == "" and env["calls"] == []
+    assert rows(env, "PRAGMA user_version") == [(0,)]
+    monkeypatch.setattr(fs.FlowStore, "_commit", real)
+    assert fr.main(at(env, NOW + H)) == 1
+
+
+def test_a_crash_after_the_commit_keeps_the_run_and_the_alert_is_not_reported_twice(env, monkeypatch, capsys):
+    env["state"]["data"] = behind()
+
+    def crash(*a, **kw):
+        raise RuntimeError("late bug")
+    real = fr.notify
+    monkeypatch.setattr(fr, "notify", crash)
+    assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 2
+    assert capsys.readouterr().err.startswith("flowreport: internal error: RuntimeError: late bug")
+    assert rows(env, "SELECT count(*) FROM runs") == [(1,)] and rows(env, "SELECT count(*) FROM alert_episodes") == [(1,)]
+    monkeypatch.setattr(fr, "notify", real)
+    assert fr.main(at(env, NOW + H)) == 0  # committed: not new again (the contract: after the commit the alert counts as reported)
+
+
+def test_keyboard_interrupt_is_not_swallowed(env, monkeypatch):
+    def stop(*a, **kw):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(fr, "compute", stop)
+    with pytest.raises(KeyboardInterrupt):
+        fr.main(env["argv"])
+
+
+def test_dry_run_writes_nothing_and_sends_nothing(env, capsys):
+    env["state"]["data"] = behind()
+    assert fr.main(env["argv"] + ["--dry-run", "--notify-agent", "fable"]) == 1  # no database: every alert is new
+    assert list(env["orch"].iterdir()) == []  # no database created
+    assert env["calls"] == []
+    assert "# Flow report" in capsys.readouterr().out
+
+
+def test_dry_run_reads_the_database_read_only_to_decide_what_is_new(env, capsys):
+    env["state"]["data"] = behind()
+    assert fr.main(env["argv"]) == 1
+    before = hashlib.sha256((env["orch"] / "flow.db").read_bytes()).hexdigest()
+    md = (env["orch"] / "flow-report.md").read_text()
+    capsys.readouterr()
+    assert fr.main(at(env, NOW + H) + ["--dry-run"]) == 0  # in force, not new
+    assert hashlib.sha256((env["orch"] / "flow.db").read_bytes()).hexdigest() == before
+    assert (env["orch"] / "flow-report.md").read_text() == md and tree(env) == ["flow-report.md", "flow.db"]
+    assert fr.main(at(env, NOW + 7 * H) + ["--dry-run"]) == 1  # past realert_hours: new again, still nothing written
+    assert hashlib.sha256((env["orch"] / "flow.db").read_bytes()).hexdigest() == before
+
+
+def test_dry_run_with_old_files_and_no_database_uses_the_old_state_and_renames_nothing(env, capsys):
+    env["state"]["data"] = behind()
+    (env["orch"] / "flow-state.json").write_text(json.dumps({"alerts": {"origin_behind_hours master": NOW - H}}))
+    assert fr.main(env["argv"] + ["--dry-run"]) == 0
+    assert tree(env) == ["flow-state.json"]
+
+
+def test_notify_called_once_with_new_alerts(env):
+    env["state"]["data"] = behind()
+    assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 1
+    assert len(env["calls"]) == 1
+    cmd = env["calls"][0]
+    assert cmd[:4] == ["herdr", "agent", "prompt", "fable"]
+    assert "ALERT origin_behind_hours master" in cmd[4] and str(env["orch"] / "flow-report.md") in cmd[4]
+    # not again while the alert is not new
+    assert fr.main(env["argv"][:-1] + [str(NOW + H), "--notify-agent", "fable"]) == 0
+    assert len(env["calls"]) == 1
+
+
+def test_notify_not_called_without_option_or_without_alerts(env):
+    env["state"]["data"] = behind()
+    fr.main(env["argv"])
+    assert env["calls"] == []
+    env["state"]["data"] = data()
+    assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 0
+    assert env["calls"] == []
+
+
+def test_notify_caps_at_six_lines():
+    calls = []
+    orig = fr._run
+    fr._run = lambda cmd, cwd=None: (calls.append(cmd), (0, "", ""))[1]
+    try:
+        fr.notify("fable", [f"ALERT k s{i}: t" for i in range(9)], "/x/flow-report.md")
+    finally:
+        fr._run = orig
+    text = calls[0][4]
+    assert text.count("ALERT k") == 6 and "+3 more" in text
+
+
+def test_notify_failure_is_only_a_warning(env, monkeypatch, capsys):
+    env["state"]["data"] = behind()
+    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None: (1, "", "no such agent"))
+    assert fr.main(env["argv"] + ["--notify-agent", "nobody"]) == 1  # exit code unchanged
+    assert "warning" in capsys.readouterr().err
+
+
+def test_exit_2_on_usage_and_collection_error(env, monkeypatch, capsys):
+    assert fr.main(["--no-such-option"]) == 2
+    good = env["state"]["data"]
+
+    def boom(a, now, cfg):
+        raise fr.CollectError("servbot ls failed")
+    monkeypatch.setattr(fr, "collect", boom)
+    assert fr.main(env["argv"]) == 2
+    assert "servbot ls failed" in capsys.readouterr().err
+    assert list(env["orch"].iterdir()) == []
+    # a broken config is an error of its own: collection works again, so only the config can make this exit 2
+    monkeypatch.setattr(fr, "collect", lambda a, now, cfg: good)
+    assert fr.main(env["argv"]) == 0
+    Path(env["argv"][5]).write_text("thresholds: {bogus_key: 1}\n")
+    assert fr.main(env["argv"]) == 2
+    assert "unknown threshold bogus_key" in capsys.readouterr().err
+
+
+BAD_CONFIGS = [
+    "thresholds: {lane_idle_minutes: broken}\n", "thresholds: broken\n", "thresholds: [1, 2]\n", "thresholds: {lane_idle_minutes: -1}\n",
+    "thresholds: {lane_idle_minutes: .nan}\n", "thresholds: {lane_idle_minutes: .inf}\n", "thresholds: {lane_idle_minutes: true}\n",
+    "thresholds: {lane_idle_minutes: null}\n", "thresholds: {lane_idle_minutes: [5]}\n", "realert_hours: soon\n", "realert_hours: -2\n",
+    "realert_hours: .nan\n", "realert_hours: null\n", "history_full_days: soon\n", "history_full_days: -1\n", "history_full_days: .nan\n",
+    "history_full_days: .inf\n", "history_full_days: true\n", "history_full_days: null\n", "history_full_days: [3]\n", "history_full_days: 1" + "0" * 400 + "\n", "branches: farmhits\n", "branches: [a, b]\n", "branches: {lane1: 5}\n",
+    "branches: {lane1: ''}\n", "thresholds: {lane_idle_minutes: 1" + "0" * 400 + "}\n", "realert_hours: 1" + "0" * 400 + "\n", "branches: {1: x}\n", "nonsense: 1\n", "- a\n- b\n", "just a string\n", "{ unclosed: [\n",
+]
+
+
+@pytest.mark.parametrize("text", BAD_CONFIGS)
+def test_malformed_config_is_a_one_line_exit_2(env, text, capsys):
+    Path(env["argv"][5]).write_text(text)
+    assert fr.main(env["argv"]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("flowreport: error: config ") and len(err.strip().splitlines()) == 1
+    assert list(env["orch"].iterdir()) == []
+
+
+def test_empty_and_partial_config_is_fine(tmp_path):
+    p = tmp_path / "c.yaml"
+    for text, want in (("", (fr.DEFAULTS, 6, {}, 30)), ("thresholds:\nrealert_hours: 0\nbranches:\nhistory_full_days: 0\n", (fr.DEFAULTS, 0, {}, 0))):
+        p.write_text(text)
+        assert fr.load_config(p) == want
+    p.write_text("thresholds: {changes_rate_last10: 0.5, lane_idle_minutes: 7}\n")
+    assert fr.load_config(p)[0]["changes_rate_last10"] == 0.5
+
+
+def test_missing_executable_is_exit_2_not_a_traceback(tmp_path, monkeypatch, capsys):
+    """The real _run with a program that does not exist: servbot, then git. Every other command is a synthetic success."""
+    repo = tmp_path / "repo"
+    (repo / "config").mkdir(parents=True)
+    (repo / "config" / "servbot.yaml").write_text("panes: {}\n")
+    (repo / ".team" / "orch").mkdir(parents=True)
+
+    def fake_run(missing):
+        def f(cmd, **kw):
+            if cmd[0] == missing:
+                raise FileNotFoundError(2, "No such file or directory", cmd[0])
+            if cmd[0] == "servbot":
+                return subprocess.CompletedProcess(cmd, 0, "[]", "")
+            raise AssertionError(f"unexpected command {cmd!r}")
+        return f
+    for missing in ("servbot", "git"):
+        monkeypatch.setattr(fr.subprocess, "run", fake_run(missing))
+        monkeypatch.setattr(fr, "main_checkout", lambda: str(repo))
+        rc = fr.main(["--repo", str(repo), "--config", str(tmp_path / "none.yaml"), "--now", str(NOW)])
+        err = capsys.readouterr().err
+        assert rc == 2 and err.startswith(f"flowreport: error: cannot run {missing}") and len(err.strip().splitlines()) == 1
+    # no --repo: main_checkout itself needs git (the real main_checkout, so undo the replacement above)
+    monkeypatch.undo()
+    monkeypatch.setattr(fr.subprocess, "run", fake_run("git"))
+    assert fr.main(["--now", str(NOW)]) == 2
+    assert "cannot run git" in capsys.readouterr().err
+
+
+def test_servbot_output_of_the_wrong_shape_is_exit_2(env, monkeypatch, capsys):
+    monkeypatch.undo()  # the real collect, with faked commands
+    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None: (0, '{"not": "a list"}', ""))
+    assert fr.main(env["argv"][:-2] + ["--now", str(NOW)]) == 2
+    assert "not a JSON list" in capsys.readouterr().err
+
+
+def test_idle_section_leads_with_the_current_state_and_labels_paused_time():
+    idle_run = data(tasks=[task("a", started=NOW - 5 * H, finished=NOW - 4 * H), task("b", state="running", started=NOW - 2 * H)])
+    idle_gap = data(tasks=[task("a", started=NOW - 5 * H, finished=NOW - 4 * H), task("b", started=NOW - 3 * H, finished=NOW - 2 * H)])
+    lines = [l for d in (idle_run, idle_gap) for l in fr.render_md(*run(d)[:1], [], NOW).splitlines() if l.startswith("- laneA")]
+    assert lines[0].startswith("- laneA: a task is running; window gaps (include paused time): 1, total 2h00m, worst 2h00m")
+    assert lines[1].startswith("- laneA: nothing running for 2h00m (0 queued); window gaps (include paused time): 1, total 1h00m")
+
+
+def test_help_is_exit_0(capsys):
+    assert fr.main(["--help"]) == 0
+
+
+def test_load_config_defaults_and_override(tmp_path):
+    th, realert, br, hist = fr.load_config(tmp_path / "missing.yaml")
+    assert th == fr.DEFAULTS and realert == 6 and br == {} and hist == 30
+    p = tmp_path / "c.yaml"
+    p.write_text("thresholds: {lane_idle_minutes: 5}\nrealert_hours: 2\nbranches: {lane1: farmhits}\nhistory_full_days: 9.5\n")
+    th, realert, br, hist = fr.load_config(p)
+    assert th["lane_idle_minutes"] == 5 and th["lane_unmerged_hours"] == 12 and realert == 2 and br == {"lane1": "farmhits"} and hist == 9.5
+
+
+def test_shipped_config_matches_defaults():
+    th, realert, br, hist = fr.load_config(ROOT / "config" / "flowreport.yaml")
+    assert th == fr.DEFAULTS and realert == 6 and br == {"lane1": "farmhits"} and hist == fr.DEFAULT_HISTORY_FULL_DAYS
+
+
+def test_atomic_write_leaves_no_temp(tmp_path):
+    fr.atomic_write(tmp_path / "x.md", "hello\n")
+    assert [p.name for p in tmp_path.iterdir()] == ["x.md"]
+
+
+# ---- the first run on the old files ------------------------------------------------------------------------------------------------
+
+def stamp(t):
+    return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t))
+
+
+def old_files(env, last=None):
+    (env["orch"] / "flow-state.json").write_text(json.dumps({"alerts": {"origin_behind_hours master": NOW - H if last is None else last}}))
+    (env["orch"] / "flow-alerts.log").write_text(f"{stamp(NOW - 5 * H)} ALERT origin_behind_hours master: old text\n"
+                                                 f"{stamp(NOW - H)} ALERT origin_behind_hours master: second\nnot a log line\n\x00 bad\n")
+    (env["orch"] / "flow-report.json").write_text("{}")
+
+
+def test_first_run_imports_the_old_files_in_one_transaction_and_renames_them(env, capsys):
+    env["state"]["data"] = behind()
+    old_files(env)
+    assert fr.main(env["argv"]) == 0  # in force in the old state: not reported twice
+    cap = capsys.readouterr()
+    assert cap.out == "" and "2 line(s) of flow-alerts.log did not parse" in cap.err and len(cap.err.splitlines()) == 1
+    assert rows(env, "SELECT time, kind, text FROM alert_events ORDER BY time") == [
+        (float(int(NOW - 5 * H)), "new", "old text"), (float(int(NOW - H)), "new", "second")]
+    assert rows(env, "SELECT count(*) FROM runs") == [(1,)]
+    assert rows(env, "SELECT last_reported FROM alert_episodes") == [(NOW - H,)]
+    assert tree(env) == ["flow-alerts.log.imported", "flow-report.json.imported", "flow-report.md", "flow-state.json.imported", "flow.db"]
+    # a second run imports nothing, even with new old-style files lying there
+    (env["orch"] / "flow-state.json").write_text('{"alerts": {"x y": 1}}')
+    assert fr.main(at(env, NOW + H)) == 0
+    assert (env["orch"] / "flow-state.json").exists() and rows(env, "SELECT count(*) FROM alert_events") == [(2,)]
+    assert rows(env, "SELECT count(*) FROM alert_episodes") == [(1,)]
+
+
+def test_first_run_clears_an_imported_alert_that_no_longer_holds(env):
+    env["state"]["data"] = data(ahead=0)
+    old_files(env)
+    assert fr.main(env["argv"]) == 0
+    assert rows(env, "SELECT cleared FROM alert_episodes") == [(NOW,)]
+    assert rows(env, "SELECT kind FROM alert_events ORDER BY id")[-1] == ("cleared",)
+
+
+def test_a_rename_that_exists_is_never_overwritten(env):
+    old_files(env)
+    (env["orch"] / "flow-state.json.imported").write_text("earlier")
+    assert fr.main(env["argv"]) == 0
+    assert (env["orch"] / "flow-state.json.imported").read_text() == "earlier" and (env["orch"] / "flow-state.json.imported.1").exists()
+
+
+@pytest.mark.parametrize("state_text, log_bytes", [
+    ('{"alerts": {"origin_behind_hours master": "x"}}\x00', b"\x00\x00\x00"),
+    ("\x00", b"2026-99-99 99:99:99 ALERT a b: c\n"),
+    ('{"alerts": {"a\\u0000b c": 1}}', b"\xff\xfe\n" * 5),
+    ("[1, 2", b"ALERT only\n"),
+])
+def test_malformed_old_files_never_stop_the_run(env, state_text, log_bytes, capsys):
+    env["state"]["data"] = behind()
+    (env["orch"] / "flow-state.json").write_text(state_text)
+    (env["orch"] / "flow-alerts.log").write_bytes(log_bytes)
+    assert fr.main(env["argv"]) == 1  # the damaged state loses its entries: the alert is new
+    assert rows(env, "SELECT count(*) FROM runs") == [(1,)]
+    assert (env["orch"] / "flow-state.json.imported").exists() and (env["orch"] / "flow-alerts.log.imported").exists()
+
+
+def test_old_files_that_are_directories_do_not_stop_the_run(env):
+    (env["orch"] / "flow-state.json").mkdir()
+    (env["orch"] / "flow-alerts.log").mkdir()
+    assert fr.main(env["argv"]) == 0
+    assert (env["orch"] / "flow-state.json.imported").is_dir()
+
+
+def test_a_failed_first_run_does_not_rename_the_old_files_and_imports_again(env, monkeypatch):
+    env["state"]["data"] = behind()
+    old_files(env)
+    real = fr.atomic_write
+    monkeypatch.setattr(fr, "atomic_write", lambda p, t: (_ for _ in ()).throw(OSError("full")))
+    assert fr.main(env["argv"]) == 2
+    assert {"flow-state.json", "flow-alerts.log", "flow-report.json"} <= set(tree(env)) and rows(env, "PRAGMA user_version") == [(0,)]
+    monkeypatch.setattr(fr, "atomic_write", real)
+    assert fr.main(env["argv"]) == 0  # imported now: nothing new
+    assert rows(env, "SELECT count(*) FROM alert_events") == [(2,)]
+
+
+# ---- history is thinned --------------------------------------------------------------------------------------------------------------
+
+def noon(offset_days=0):
+    base = time.mktime(time.strptime(time.strftime("%Y-%m-%d", time.localtime(NOW)) + " 12:00", "%Y-%m-%d %H:%M"))
+    return base + offset_days * 86400
+
+
+def test_history_older_than_the_limit_keeps_the_last_run_of_each_day_once_a_day(env):
+    env["state"]["data"] = behind()
+    for day in (-40, -39):
+        for h in (0, 1, 2):
+            assert fr.main(at(env, noon(day) + h * H)) in (0, 1)
+    assert rows(env, "SELECT count(*) FROM runs") == [(6,)]  # all inside their own 30 days when they ran
+    assert fr.main(at(env, noon(0))) in (0, 1)
+    runs = [r[0] for r in rows(env, "SELECT time FROM runs ORDER BY time")]
+    assert runs == [noon(-40) + 2 * H, noon(-39) + 2 * H, noon(0)]
+    assert rows(env, "SELECT count(*) FROM metrics WHERE time = ?", noon(-40)) == [(0,)]
+    assert rows(env, "SELECT count(*) FROM metrics WHERE time = ?", noon(-40) + 2 * H)[0][0] > 20  # the kept run keeps its metrics
+    # thinned once a day: an old run added now survives a second run the same day, and goes the next day
+    con = sqlite3.connect(str(env["orch"] / "flow.db"))
+    con.execute("INSERT INTO runs (time, window_hours, figures) VALUES (?, 24, '{}')", (noon(-40) + 3 * H,))
+    con.commit()
+    con.close()
+    fr.main(at(env, noon(0) + H))
+    assert rows(env, "SELECT count(*) FROM runs WHERE time = ?", noon(-40) + 3 * H) == [(1,)]
+    fr.main(at(env, noon(1)))
+    assert rows(env, "SELECT count(*) FROM runs WHERE time = ?", noon(-40) + 3 * H) == [(1,)]  # a day's last run is the newest: this one is it
+    assert rows(env, "SELECT count(*) FROM runs WHERE time = ?", noon(-40) + 2 * H) == [(0,)]
+
+
+def test_alert_episodes_and_events_are_never_thinned(env):
+    env["state"]["data"] = data(ahead=2, last_push=noon(-90) - 9 * H)
+    assert fr.main(at(env, noon(-90))) == 1
+    env["state"]["data"] = data(ahead=0)
+    assert fr.main(at(env, noon(0))) == 0
+    assert rows(env, "SELECT count(*) FROM alert_episodes") == [(1,)] and rows(env, "SELECT count(*) FROM alert_events") == [(2,)]
+    assert rows(env, "SELECT count(*) FROM runs") == [(2,)]  # the old run is the last of its day: kept; so is the new one
+
+
+# ---- reading it back -----------------------------------------------------------------------------------------------------------------
+
+def test_history_prints_time_value_lines_oldest_first(env, capsys):
+    for i in range(3):
+        env["state"]["data"] = data(ahead=0, last_push=NOW - H)
+        fr.main(at(env, NOW + i * H))
+    capsys.readouterr()
+    assert fr.main(["--orch-dir", str(env["orch"]), "--history", "push_gate.hours_since_push", "--now", str(NOW + 3 * H)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert [l.split(" ", 2)[2] for l in lines] == ["1", "2", "3"] and lines[0].startswith(stamp(NOW)[:10])
+    assert lines[0].split(" ")[0:2] == stamp(NOW).split(" ")
+    assert fr.main(["--orch-dir", str(env["orch"]), "--history", "push_gate.hours_since_push", "--days", "0.0001", "--now", str(NOW + 99 * H)]) == 0
+    assert capsys.readouterr().out == ""  # known key, nothing in the window
+    assert fr.main(["--orch-dir", str(env["orch"]), "--history", "push_gate.hours_since_pus"]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("flowreport: error: unknown metric key") and "push_gate.hours_since_push" in err and len(err.splitlines()) == 1
+    assert fr.main(["--orch-dir", str(env["orch"]), "--history", "zzzzzzzzzzzz"]) == 2
+    assert "no known key resembles it" in capsys.readouterr().err
+
+
+def test_alerts_prints_the_events_in_the_old_log_form(env, capsys):
+    env["state"]["data"] = behind()
+    fr.main(env["argv"])
+    env["state"]["data"] = data(ahead=0)
+    fr.main(at(env, NOW + H))
+    capsys.readouterr()
+    assert fr.main(["--orch-dir", str(env["orch"]), "--alerts"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].startswith(stamp(NOW) + " ALERT origin_behind_hours master: ") and lines[1].startswith(stamp(NOW + H) + " CLEARED origin_behind_hours master: ")
+    assert fr.main(["--orch-dir", str(env["orch"]), "--alerts", "--days", "1", "--now", str(NOW + 30 * H)]) == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_json_prints_the_newest_run_and_the_alerts_in_force(env, capsys):
+    env["state"]["data"] = behind()
+    fr.main(env["argv"])
+    fr.main(at(env, NOW + H))
+    capsys.readouterr()
+    assert fr.main(["--orch-dir", str(env["orch"]), "--json"]) == 0
+    doc = json.loads(capsys.readouterr().out)
+    assert doc["time"] == NOW + H and doc["figures"]["push_gate"]["ahead"] == 2 and doc["new_alerts"] == []
+    assert [(a["key"], a["subject"]) for a in doc["alerts"]] == [("origin_behind_hours", "master")]
+
+
+@pytest.mark.parametrize("flag", [["--history", "a.b"], ["--alerts"], ["--json"]])
+def test_reading_without_a_database_is_one_line_exit_2_and_creates_none(env, flag, capsys):
+    assert fr.main(["--orch-dir", str(env["orch"]), *flag]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("flowreport: error: database ") and len(err.splitlines()) == 1 and list(env["orch"].iterdir()) == []
+    (env["orch"] / "flow.db").write_bytes(b"")  # an empty file is no database either
+    assert fr.main(["--orch-dir", str(env["orch"]), *flag]) == 2 and (env["orch"] / "flow.db").stat().st_size == 0
+
+
+def test_reading_needs_no_write_access(env, capsys):
+    fr.main(env["argv"])
+    (env["orch"] / "flow.db").chmod(0o400)
+    env["orch"].chmod(0o500)
+    try:
+        assert fr.main(["--orch-dir", str(env["orch"]), "--json"]) == 0
+    finally:
+        env["orch"].chmod(0o700)
+        (env["orch"] / "flow.db").chmod(0o600)
+
+
+def test_the_old_json_path_option_is_gone_and_usage_errors_are_exit_2(env, capsys):
+    assert fr.main(env["argv"] + ["--json", "x.json"]) == 2
+    assert fr.main(env["argv"] + ["--days", "3"]) == 2
+    assert fr.main(["--orch-dir", str(env["orch"]), "--history", "k", "--days", "0"]) == 2
+    assert fr.main(["--orch-dir", str(env["orch"]), "--alerts", "--json"]) == 2
+    assert fr.main(["--orch-dir", str(env["orch"]), "--alerts", "--dry-run"]) == 2
+
+
+# ---- the report's Trend section ------------------------------------------------------------------------------------------------------
+
+def test_trend_section_lists_the_last_seven_days_with_a_run_in_under_12_lines(env):
+    for i in range(9):
+        env["state"]["data"] = data(ahead=0, last_push=noon(-8 + i) - (i + 1) * H, **open_tip(30))
+        fr.main(at(env, noon(-8 + i)))
+    md = (env["orch"] / "flow-report.md").read_text().splitlines()
+    i = next(n for n, l in enumerate(md) if l.startswith("## 7. Trend"))
+    sec = [l for l in md[i:] if l.strip()]
+    assert len(sec) <= 11 and sec[1].count("|") == 9  # 7 days + the metric column
+    hours = next(l for l in sec if "hours since the last push" in l)
+    assert hours.split("|")[2:9] == [f" {n}.0h " for n in range(3, 10)]
+    assert next(l for l in sec if "unmerged commits" in l).split("|")[2:9] == [" 2 "] * 7
+
+
+def test_trend_is_in_the_report_without_a_database_and_the_report_needs_none(env):
+    fr.main(env["argv"])
+    md = (env["orch"] / "flow-report.md").read_text()
+    assert "## 7. Trend" in md and "`reviews.last10.rate`" in md
+    f, a = run(data())
+    assert "7. Trend" not in fr.render_md(f, a, NOW)  # render_md is plain data: the trend is an argument
+
+
+# ---- the storage class is the boundary for what the database can do wrong ------------------------------------------------------------
+
+def one_line_error(capsys, prefix="flowreport: error: "):
+    err = capsys.readouterr().err
+    assert err.startswith(prefix) and len(err.splitlines()) == 1 and "Traceback" not in err, err
+    return err
+
+
+def test_orch_missing_is_one_line_exit_2(env, capsys, tmp_path):
+    argv = ["--repo", str(tmp_path), "--orch-dir", str(tmp_path / "nowhere"), "--config", env["argv"][5], "--now", str(NOW)]
+    assert fr.main(argv) == 2
+    one_line_error(capsys)
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can write anywhere")
+def test_orch_not_writable_is_one_line_exit_2(env, capsys):
+    env["orch"].chmod(0o500)
+    try:
+        assert fr.main(env["argv"]) == 2
+        one_line_error(capsys)
+        assert list(env["orch"].iterdir()) == []
+    finally:
+        env["orch"].chmod(0o700)
+
+
+def test_the_database_path_is_a_directory(env, capsys):
+    (env["orch"] / "flow.db").mkdir()
+    assert fr.main(env["argv"]) == 2
+    one_line_error(capsys)
+    for flag in (["--json"], ["--alerts"], ["--history", "k"]):
+        assert fr.main(["--orch-dir", str(env["orch"]), *flag]) == 2
+        one_line_error(capsys)
+    assert fr.main(env["argv"] + ["--dry-run"]) == 2
+    one_line_error(capsys)
+
+
+def test_a_file_that_is_not_a_database(env, capsys):
+    junk = b"this is not a database " * 40
+    (env["orch"] / "flow.db").write_bytes(junk)
+    for argv in (env["argv"], env["argv"] + ["--dry-run"], ["--orch-dir", str(env["orch"]), "--json"]):
+        assert fr.main(argv) == 2
+        assert "not a database" in one_line_error(capsys)
+    assert (env["orch"] / "flow.db").read_bytes() == junk and not (env["orch"] / "flow-report.md").exists()
+
+
+def test_a_database_with_a_newer_version_is_never_rewritten(env, capsys):
+    fr.main(env["argv"])
+    con = sqlite3.connect(str(env["orch"] / "flow.db"))
+    con.execute("PRAGMA user_version = 7")
+    con.close()
+    before = (env["orch"] / "flow.db").read_bytes()
+    md = (env["orch"] / "flow-report.md").read_text()
+    for argv in (at(env, NOW + H), at(env, NOW + H) + ["--dry-run"], ["--orch-dir", str(env["orch"]), "--alerts"]):
+        assert fr.main(argv) == 2
+        assert "schema version 7" in one_line_error(capsys)
+    assert (env["orch"] / "flow.db").read_bytes() == before and (env["orch"] / "flow-report.md").read_text() == md
+
+
+def test_a_schema_without_a_version_is_not_ours(env, capsys):
+    con = sqlite3.connect(str(env["orch"] / "flow.db"))
+    con.execute("CREATE TABLE other (x)")
+    con.commit()
+    con.close()
+    assert fr.main(env["argv"]) == 2
+    assert "not a flow database" in one_line_error(capsys)
+    assert rows(env, "SELECT name FROM sqlite_master") == [("other",)]
+
+
+@pytest.mark.parametrize("table", ["runs", "metrics", "alert_episodes", "alert_events", "meta", "retro_log", "retro_classes"])
+def test_a_table_missing_from_a_version_2_database(env, table, capsys):
+    fr.main(env["argv"])
+    con = sqlite3.connect(str(env["orch"] / "flow.db"))
+    con.execute(f"DROP TABLE {table}")
+    con.commit()
+    con.close()
+    for argv in (at(env, NOW + H), at(env, NOW + H) + ["--dry-run"], ["--orch-dir", str(env["orch"]), "--json"]):
+        assert fr.main(argv) == 2
+        assert f"table {table} is missing" in one_line_error(capsys)
+    assert rows(env, "PRAGMA user_version") == [(2,)]  # not repaired, not rewritten
+
+
+def test_a_table_with_the_wrong_columns_is_an_error_not_a_traceback(env, capsys):
+    fr.main(env["argv"])
+    con = sqlite3.connect(str(env["orch"] / "flow.db"))
+    con.execute("DROP TABLE metrics")
+    con.execute("CREATE TABLE metrics (x)")
+    con.commit()
+    con.close()
+    assert fr.main(at(env, NOW + H)) == 2
+    one_line_error(capsys)
+    assert rows(env, "SELECT count(*) FROM runs") == [(1,)]  # the run of the failed attempt was rolled back
+
+
+def test_a_locked_database_is_one_line_exit_2_after_the_busy_timeout(env, monkeypatch, capsys):
+    env["state"]["data"] = behind()
+    fr.main(env["argv"])
+    capsys.readouterr()
+    monkeypatch.setattr(fs, "BUSY_TIMEOUT", 0.05)  # the test hook: the real one is 30 s
+    other = sqlite3.connect(str(env["orch"] / "flow.db"), isolation_level=None)
+    try:
+        other.execute("BEGIN IMMEDIATE")  # a writer: readers still read, another writer is locked out
+        t0 = time.monotonic()
+        assert fr.main(at(env, NOW + H)) == 2
+        assert time.monotonic() - t0 < 5 and "locked" in one_line_error(capsys)
+        assert fr.main(at(env, NOW + H) + ["--dry-run"]) == 0  # a writer lock does not stop a reader
+        other.execute("ROLLBACK")
+        other.execute("BEGIN EXCLUSIVE")  # nobody may read
+        capsys.readouterr()
+        for argv in (at(env, NOW + H), at(env, NOW + H) + ["--dry-run"], ["--orch-dir", str(env["orch"]), "--alerts"]):
+            assert fr.main(argv) == 2
+            assert "locked" in one_line_error(capsys)
+    finally:
+        other.close()
+    assert rows(env, "SELECT count(*) FROM runs") == [(1,)]
+    monkeypatch.setattr(fs, "BUSY_TIMEOUT", 30.0)
+    assert fr.main(at(env, NOW + H)) == 0  # the lock is gone: the run works
+
+
+def test_the_database_is_created_with_mode_0600_whatever_the_umask(env):
+    old = os.umask(0)
+    try:
+        fr.main(env["argv"])
+    finally:
+        os.umask(old)
+    assert (env["orch"] / "flow.db").stat().st_mode & 0o777 == 0o600
+
+
+def test_what_is_left_after_the_single_pass_is_a_store_error(env, capsys):
+    """flowstore itself still refuses unencodable text with one StoreError (the pass in _main is what keeps it from getting there)."""
+    store = fs.FlowStore.open_rw(env["orch"] / "flow.db")
+    try:
+        with pytest.raises(fs.StoreError):
+            with store.transaction():
+                store.stage_run(NOW, 24, "{}", {}, [("k", "s", "bad \ud800 text")], lambda f: ([("k", "s", "t")], {("k", "s"): "new"}), 30)
+        assert rows(env, "SELECT count(*) FROM sqlite_master") == [(0,)]
+    finally:
+        store.close()
+
+
+def test_safe_text_escapes_what_cannot_be_stored_and_doubles_the_backslash():
+    assert fs.safe_text("bad \ud800 text") == "bad \\ud800 text"
+    assert fs.safe_text("a\x00b") == "a\\x00b"
+    assert fs.safe_text("plain é ✓") == "plain é ✓"
+    assert fs.safe_text("a\\b") == "a\\\\b"
+    assert fs.safe_text("\\ud800") == "\\\\ud800"  # the six literal characters differ from the lone surrogate's escape
+    assert fs.safe_data({"k\ud800": ["v\udfff", ("t\x00", 1, None)], 3: 2.5}) == {"k\\ud800": ["v\\udfff", ("t\\x00", 1, None)], 3: 2.5}
+
+
+def _unescape(text):
+    """The decoder of safe_text: after a backslash comes `\\`, `uXXXX` or `x00`; anything else is a bug in the escape."""
+    out, i = [], 0
+    while i < len(text):
+        if text[i] != "\\":
+            out.append(text[i])
+            i += 1
+        elif text[i + 1] == "\\":
+            out.append("\\")
+            i += 2
+        elif text[i + 1] == "u":
+            out.append(chr(int(text[i + 2:i + 6], 16)))
+            i += 6
+        else:
+            assert text[i + 1:i + 4] == "x00"
+            out.append("\x00")
+            i += 4
+    return "".join(out)
+
+
+AWKWARD = ["", "\\", "\\\\", "\\ud800", "\ud800", "\\\ud800", "\ud800\\", "\\x00", "\x00", "\\\x00", "\x00\\x00", "\\u", "\\u12", "\\x",
+           "\\x0", "\ud800\udc00", "\udc00\ud800", "a\\ud800b", "plain é ✓", "\U0001F600", "\\\\\\", "lane\ud800x\x00", "\udfff\\udfff"]
+
+
+def test_safe_text_is_injective_and_round_trips():
+    out = [fs.safe_text(t) for t in AWKWARD]
+    assert len(set(out)) == len(set(AWKWARD))  # no two different inputs give one output
+    for t, o in zip(AWKWARD, out):
+        assert fs.storable(o) and _unescape(o) == t
+        o.encode("utf-8")
+
+
+def test_safe_data_keeps_two_keys_that_only_the_old_escape_would_have_merged():
+    d = {"lane\ud800": 1, "lane\\ud800": 2, "lane\x00": 3, "lane\\x00": 4}
+    assert len(fs.safe_data(d)) == 4 and sorted(fs.safe_data(d).values()) == [1, 2, 3, 4]
+
+
+def _two_lanes(first, second, both):
+    """Open tips for the lane names given, each old enough for the unmerged-hours alert."""
+    d = data(**open_tip(30))
+    names = [first, second] if both else [first]
+    d["tips"] = [dict(open_tip(30)["tips"][0], id="t%d" % i, lane=n) for i, n in enumerate(names)]
+    d["tip_commits"] = {"t%d" % i: [NOW - 30 * H, NOW - H] for i in range(len(names))}
+    d["lanes"] = {n: "br%d" % i for i, n in enumerate(names)}
+    return d
+
+
+@pytest.mark.parametrize("odd, literal", [("lane\ud800", "lane\\ud800"), ("lane\x00", "lane\\x00")])
+def test_two_lanes_whose_names_differ_only_in_the_odd_character_keep_two_rows_and_two_alerts(env, capsys, odd, literal):
+    env["state"]["data"] = _two_lanes(odd, literal, both=False)
+    assert fr.main(env["argv"]) == 1
+    capsys.readouterr()
+    env["state"]["data"] = _two_lanes(odd, literal, both=True)
+    assert fr.main(env["argv"]) == 1  # the second lane's alert is new, not taken for the first lane's
+    cap = capsys.readouterr()
+    assert cap.out.count("ALERT lane_unmerged_hours ") == 1 and fs.safe_text(literal) in cap.out
+    news = rows(env, "SELECT subject FROM alert_events WHERE kind = 'new' ORDER BY subject")
+    assert sorted(s for (s,) in news) == sorted([fs.safe_text(odd), fs.safe_text(literal)])
+    assert rows(env, "SELECT count(*) FROM alert_episodes WHERE key = 'lane_unmerged_hours' AND cleared IS NULL") == [(2,)]
+
+
+def test_a_lone_surrogate_in_a_lane_name_does_not_stop_the_run(env, capsys):
+    d = data(**open_tip(30))
+    d["tips"][0]["lane"] = "lane\ud800x\x00"
+    d["lanes"] = {"lane\ud800x\x00": "brA"}
+    d["tasks"] = [task("t\ud800", lane="lane\ud800x\x00", started=NOW - 3 * H, finished=NOW - 2 * H)]
+    env["state"]["data"] = d
+    assert fr.main(env["argv"]) == 1  # the lane's unmerged-hours alert is new
+    cap = capsys.readouterr()
+    assert cap.out.startswith("ALERT lane_unmerged_hours lane\\ud800x\\x00: ") and "error" not in cap.err
+    assert ("lane_unmerged_hours", "lane\\ud800x\\x00", "new") in rows(env, "SELECT key, subject, kind FROM alert_events")
+    assert "lane\\ud800x" in (env["orch"] / "flow-report.md").read_text()
+    assert any("lane\\ud800x" in k for (k,) in rows(env, "SELECT key FROM metrics"))
+    assert rows(env, "SELECT count(*) FROM runs") == [(1,)]
+
+
+def test_a_lone_surrogate_in_a_review_finding_line_does_not_stop_the_run(env, capsys):
+    d = behind()
+    d["tasks"] = [task("r1", role="review", state="done", finished=NOW - H, report="/x")]
+    d["reviews_text"] = {"r1": "# Review\n\n**P1 `a.py:1`:** bad \ud800 finding \x00 here\n\nSTATUS: CHANGES REQUESTED\n"}
+    env["state"]["data"] = d
+    assert fr.main(env["argv"]) == 1
+    assert "error" not in capsys.readouterr().err
+    assert rows(env, "SELECT count(*) FROM runs") == [(1,)]
+    assert "\ud800" not in (env["orch"] / "flow-report.md").read_text()
+
+
+def test_an_old_state_entry_with_a_lone_surrogate_is_skipped_and_counted_the_rest_imported(env, capsys):
+    env["state"]["data"] = behind()
+    (env["orch"] / "flow-state.json").write_text('{"alerts": {"bad\\ud800 subject": 1, "origin_behind_hours master": %s}}' % (NOW - H))
+    assert fr.main(env["argv"]) == 0  # the valid entry is in force: nothing new
+    cap = capsys.readouterr()
+    assert cap.out == "" and "1 entry(ies) of flow-state.json could not be stored" in cap.err and len(cap.err.splitlines()) == 1
+    assert rows(env, "SELECT key, subject, last_reported FROM alert_episodes") == [("origin_behind_hours", "master", NOW - H)]
+    assert rows(env, "SELECT count(*) FROM runs") == [(1,)] and (env["orch"] / "flow-report.md").exists()
+    assert tree(env) == ["flow-report.md", "flow-state.json.imported", "flow.db"]
+    assert fr.main(at(env, NOW + H)) == 0  # and the next run is as normal
+
+
+def test_an_old_state_with_only_a_bad_entry_still_delivers_new_alerts(env, capsys):
+    env["state"]["data"] = behind()
+    (env["orch"] / "flow-state.json").write_text('{"alerts": {"bad\\ud800 subject": 1}}')
+    assert fr.main(env["argv"]) == 1
+    cap = capsys.readouterr()
+    assert cap.out.startswith("ALERT origin_behind_hours master: ") and "1 entry(ies)" in cap.err
+
+
+def test_run_decodes_bytes_that_are_no_utf8(monkeypatch):
+    import subprocess as sp
+
+    def real(cmd, cwd=None, capture_output=True, **kw):  # the autouse fixture refuses run(); Popen with the same decoding options is the real thing
+        p = sp.Popen(cmd, cwd=cwd, stdout=sp.PIPE, stderr=sp.PIPE, **kw)
+        out, err = p.communicate()
+        return sp.CompletedProcess(cmd, p.returncode, out, err)
+    monkeypatch.setattr(fr.subprocess, "run", real)
+    assert fr._run(["printf", r"a\377b"]) == (0, "a\ufffdb", "")

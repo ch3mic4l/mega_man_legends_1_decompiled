@@ -9,6 +9,7 @@
 # m7-pcplay9's rt1 legs from pass 87950, cut before pass 94120 (the first hit). End: pass 94100, stage 5 area 1 at (1016, -1, 7587), hp 30
 # (without presses the robots kill the player by 94418). The attack card: this file saved at pass 90028, stage 5 area 1 (release-check entry
 # card-attack).
+# Inherited forges: none
 pass:235 START,6
 pass:374 CROSS,4
 pass:395 CROSS,4

@@ -262,6 +262,8 @@ void func_8010CA38(StgRec *obj) {
  * frees the player (func_80042314) and goes back to state 1. After the switch the object's draw record is queued (func_800341BC) and the word at +0x320 cleared.
  * MATCHING since m7-stagerule1 (F268): the C of st00 func_80106B10 (identical asm), measured in place with tools/diff.py; no functest (the old
  * FUNCTIONAL body was proven by byte identity). */
+/* FUNCTIONAL: the player word +0xC is cleared by a cast word store over the u8 fields f0C..f0F (refused 2026-11-04, a UB-class cast store; re-tiered m7-fakematch3, as st00 func_80106B10); equivalence test src/pc/functest/st1a_func_8010CBD4.c. */
+#ifdef NON_MATCHING
 void func_8010CBD4(StgRec *rec) {
     u8 *grp = (u8 *)rec + 0x308; /* PS1-layout: the group, flags at +0 and the effect word at +0x18 */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -380,6 +382,9 @@ void func_8010CBD4(StgRec *rec) {
     func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, grp + 0x18, 0x04000000, 0, 0x80); /* PS1-layout */
     *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010CBD4);
+#endif
 
 /* Per frame: fAD = fAC and f15E = 0x4210. When f08 is nonzero mask 0x1 of the halfword f308 is
  * set if func_8003648C(rec + 0x328, rec) is nonzero, else cleared. Calls D_80131E18[f08](rec),

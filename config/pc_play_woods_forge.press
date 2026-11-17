@@ -4,6 +4,7 @@
 # saved at 5150 at the card's own spot, (-1928, -1537, 9171). The entry then FORGES scene flag 0x604 into the saved card: the woods
 # boss's defeat (st0a func_8010E254 state 3 sets 0x604 and nothing else; flag 0x10 follows from the stage's controller,
 # func_80114268 states 2..5). Disclosed forge: the boss's second phase is not routed (P22). Button timings only; no game data.
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

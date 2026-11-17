@@ -9,6 +9,8 @@ held about 190 one-off sweep / climb / beam / score / cut scripts under build/pc
   .venv/bin/python tools/pc/routesearch.py score SPEC.json DIR [DIR ...]
   .venv/bin/python tools/pc/routesearch.py hits  PROBE.log [--after P]
   .venv/bin/python tools/pc/routesearch.py cut   PRESS P [--game-log pc_game.log] -o OUT.press
+  .venv/bin/python tools/pc/routesearch.py splice PARENT.press SAVE CHILD.press --child-log pc_game.log --ready P --child-cd N
+                                                 --parent-cd N [--parent-log pc_game.log] -o OUT.press
   common: [--jobs 8] [--top 10] [--keep 10|all] [--seed N]
 
 A candidate is (a parent press file, a from-pass, an end-pass, a dict of parameters). Running one replays the parent to the from-pass and
@@ -42,7 +44,8 @@ parent's hp dropped (after --after), cuts the parent's presses `back` passes bef
 the best child the next parent; it stops when no child beats the parent, when the parent takes no more hits, or after --rounds. beam plays [start, stop) in --seg slices: every
 beam member gets k/width random draws of `params`, the --width best that live to the slice's end go on; when all die it redraws (3
 times), then steps back one slice. score ranks runs that already exist. hits prints the passes where hp dropped. cut drops the presses
-from pass P on (with --game-log, by the pass each press really went down at, which a `cd:N+K` press needs).
+from pass P on (with --game-log, by the pass each press really went down at, which a `cd:N+K` press needs). splice (m7-pcplay66) makes
+one run across a card: the parent's presses before its save, then the child leg's presses moved onto that run (see splice_press).
 
 Output is short on purpose: one line per round or slice, the --top best rows and the best candidate's paths; everything else goes to
 `OUT/summary.tsv` and `OUT/best.json`. After ranking, the big logs of all but the --keep best candidates are deleted (probe.log,
@@ -71,6 +74,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import jev_run  # noqa: E402
 import jobs  # noqa: E402
+import livewalk  # noqa: E402
 import pressscript  # noqa: E402
 
 BIG_LOGS = ("probe.log", "pc_game.log", "walker.log")
@@ -234,6 +238,37 @@ def cut_press(text, at, game_log=""):
     return pressscript.format_script(keep, header, min_hold=1), len(keep), dropped, unknown
 
 
+def splice_press(parent, save, child, child_log, ready, child_cd, parent_cd, parent_log=""):
+    """One press run across a card (m7-pcplay66): the parent's presses that go down before its save pass `save`, then the child's (a
+    leg that Continued from the card saved there) moved onto the parent's run -> (text, parent kept, child moved, child dropped).
+
+    `ready` is the child's first pass in control after its Continue (its state there is the parent's at `save`), `child_cd` the child's
+    CD request count at `ready` and `parent_cd` the parent's at `save`. A child press that went down before `ready` (the Continue menu,
+    presses during the fade-in) is dropped; a `pass:P` press becomes `pass:(P + save - ready)`; a `cd:N+K` press with N <= child_cd
+    becomes the `pass:` press where `child_log` (the child's pc_game.log) says it went down, moved the same; a later `cd:N+K` becomes
+    `cd:(N + parent_cd - child_cd)+K` (the same loads follow, numbered on from the parent's count). The header is the parent's."""
+    head_text, kept, _, _ = cut_press(parent, save, parent_log)
+    keep = pressscript.parse_script(head_text, min_hold=1)
+    header = [line[2:] if line.startswith("# ") else line[1:] for line in parent.splitlines() if line.startswith("#")]
+    down = {(m.group(1), m.group(2)): int(m.group(3)) for m in DOWN_RE.finditer(child_log)}
+    off, moved, dropped = save - ready, [], 0
+    for p in pressscript.parse_script(child, min_hold=1):
+        m, c = pressscript.PASS_RE.fullmatch(p["spec"]), pressscript.CD_RE.fullmatch(p["spec"])
+        when = int(m.group(1)) if m else down.get((p["spec"], p["button"]))
+        if c and int(c.group(1)) > child_cd:
+            if when is not None and when < ready:
+                raise ValueError(f"{p['spec']} {p['button']} went down at {when}, before ready {ready}, after CD request {child_cd}")
+            moved.append(dict(p, spec=f"cd:{int(c.group(1)) + parent_cd - child_cd}+{c.group(2)}"))
+            continue
+        if when is None:
+            raise ValueError(f"{p['spec']} {p['button']}: no down line in the child's pc_game.log")
+        if when < ready:
+            dropped += 1
+            continue
+        moved.append(dict(p, spec=f"pass:{when + off}"))
+    return pressscript.format_script(keep + moved, header, min_hold=1), kept, len(moved), dropped
+
+
 # ---------------------------------------------------------------- variants
 def parse_grid(items):
     """['evade.1=0,600', 'jy=-100,null'] -> every combination as a dict."""
@@ -357,6 +392,10 @@ class Runner:
             route = spec["route"]
             self.route = json.loads((ROOT / route).read_text()) if isinstance(route, str) else route
             self.cmd = None
+            try:
+                livewalk.check_route(self.route)
+            except livewalk.LiveError as e:
+                raise SpecError(f"the spec's route: {e}") from None
         elif isinstance(runner, dict) and isinstance(runner.get("cmd"), list):
             self.cmd = runner["cmd"]
         else:
@@ -667,8 +706,21 @@ def main(argv=None):
     p.add_argument("probe"), p.add_argument("--after", type=int, default=0)
     p = sub.add_parser("cut")
     p.add_argument("press"), p.add_argument("at", type=int), p.add_argument("--game-log"), p.add_argument("-o", "--out", required=True)
+    p = sub.add_parser("splice")
+    p.add_argument("parent"), p.add_argument("save", type=int), p.add_argument("child"), p.add_argument("--parent-log", default="")
+    p.add_argument("--child-log", required=True), p.add_argument("--ready", type=int, required=True)
+    p.add_argument("--child-cd", type=int, required=True), p.add_argument("--parent-cd", type=int, required=True)
+    p.add_argument("-o", "--out", required=True)
     a = ap.parse_args(argv)
     try:
+        if a.cmd == "splice":
+            plog = Path(a.parent_log).read_text(errors="replace") if a.parent_log else ""
+            text, kept, moved, dropped = splice_press(Path(a.parent).read_text(), a.save, Path(a.child).read_text(),
+                                                      Path(a.child_log).read_text(errors="replace"), a.ready, a.child_cd, a.parent_cd, plog)
+            Path(a.out).write_text(text)
+            print(f"splice at pass {a.save}: parent kept {kept}, child moved {moved} (by {a.save - a.ready} passes, "
+                  f"cd +{a.parent_cd - a.child_cd}), dropped {dropped} before ready {a.ready}")
+            return 0
         if a.cmd == "hits":
             states = read_states(a.probe)
             if not states:

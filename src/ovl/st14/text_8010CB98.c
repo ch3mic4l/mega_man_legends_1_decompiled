@@ -837,9 +837,8 @@ extern u32 D_80115C58[];
 
 /* Per-frame step of a stage object: runs the handler D_80115C58[f09], calls func_80032488 when the signed
  * byte f0D is 0, then calls func_8010E5DC with the record and the block at +0x500. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the early +500 pointer remains D7. The assembly-derived fixture
- * checks handler dispatch, the signed flag, callback mutations and all calls (962 checks). */
+/* Equivalence test (kept): src/pc/functest/st14_func_8010E03C.c (handler dispatch, the signed flag, callback mutations, all calls). */
+/* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and func_80032488 (D7, refused 2026-11-02 / 11-11) */
 void func_8010E03C(ObjHdr *object) {
     u8 *update_block = (u8 *)object + 0x500; /* PS1-layout */
 
@@ -849,9 +848,6 @@ void func_8010E03C(ObjHdr *object) {
     }
     func_8010E5DC(object, update_block);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E03C);
-#endif
 
 /* The device `sub = (...)rec + 0x500` (taken at entry and held across two calls for one use) is needed for the bytes: the plain form (address at its use) is 236 B against 252 B, so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
 #ifdef NON_MATCHING
@@ -1935,6 +1931,8 @@ void func_801108A0(StgRec *arg0, StgFx *arg1);
  * result << 0x10): f08 = 3, f0D = 0. When (u8)f0C >= 0x96: f08 = 3, f0D = 0; else f0C +=
  * 1. Last: the halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z, and the byte at +0x76
  * = 0. */
+/* FUNCTIONAL: the body stores halfwords into the s32 fields f90/f94 through casts at +0x90/+0x92/+0x94 (UB-class cast stores over other fields, as st00 func_8010F674, re-tiered m7-fakematch3fix) and copies the positions through StgPos32/StgPos views over the u32 fields +0x2C..+0x43; re-tiered m7-fakematch4; equivalence test src/pc/functest/st14_func_8010FDB0.c. */
+#ifdef NON_MATCHING
 void func_8010FDB0(StgRec *rec) {
     s16 *yaw;
     /* unused frame slot shared with the sibling functions func_801061B4 (in this unit): the same 56 B frame, registers saved at sp+40/44/48, unused local area sp+16..39, sp+52..55 */
@@ -2019,6 +2017,9 @@ void func_8010FDB0(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x92) = rec->pos.y - 0x10; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010FDB0);
+#endif
 
 /* x, y, z = the halfwords at +0x1E, +0x22, +0x26 (zero-extended). f88 = 0x3D48000E, f8C =
  * 0x2C808080, pos = (x, y, z) and the halfwords at +0x90, +0x92, +0x94 = x, y, z. The bytes at
@@ -2069,6 +2070,8 @@ extern s16 D_800B5206[];
  * positions, Stg_integrate_clamped_velocity steps, func_80110510 may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
  * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
  * The same function as st00's func_8010F9F4 (identical asm: tools/families.py). */
+/* FUNCTIONAL: the speed test reads the s16 fields f44/f46 as one word through an s32 cast at +0x44 (a UB-class cast read, refused 2026-11-03), and the body copies the positions through StgPos32/StgPos views over the u32 fields +0x2C..+0x43 and stores halfwords into the s32 fields f90/f94 (UB-class views and cast stores; as st00 func_8010F9F4, re-tiered m7-fakematch3fix); re-tiered m7-fakematch4; equivalence test src/pc/functest/st14_func_80110130.c. */
+#ifdef NON_MATCHING
 void func_80110130(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st03:func_80105694, st05:func_80108324, st05:func_80111F80 (in other stage overlays): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
     s32 unused_frame[4]; /* unused: the original's frame has these 16 bytes */
@@ -2149,6 +2152,9 @@ void func_80110130(StgRec *rec) {
         func_800318D8((u8 *)rec);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80110130);
+#endif
 
 /* f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, the byte at +0x76 = 0. func_80030150 on (+0x1C,
  * +0x14). The halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z. The fix words at

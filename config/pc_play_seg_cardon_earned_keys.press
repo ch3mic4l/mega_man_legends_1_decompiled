@@ -1,4 +1,4 @@
-# P-S65: earned HP80 loadout; historical (before m7-segroute96) inherited 0x604-only Woods forge (survey), now none (seg_forest_earned80_card).
+# Input-earned Woods via card-earned-woods-license (P-S75); no forge.
 # Start card-earned-cardon-arrival-survey. Normal Continue restores HP80.
 # cpu; min-hold 1; full end 32636, save 32635; chapter 3/4, HP46.
 # Three keys and console by inputs; no new card overrides.

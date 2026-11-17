@@ -5,6 +5,7 @@
 # Start: card-cityhall-unforged-heal. Save at30352; Continued pose (-2131,-1537,9695), yaw1280, HP80.
 # End30352 before save: stage10/area0 (-1903,-1537,9695), yaw1280, HP32, chapter1/1, flag7e1=0.
 # This file ends before the Woods intro; the phase-1 mine route supplies its adapted crossing.
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
