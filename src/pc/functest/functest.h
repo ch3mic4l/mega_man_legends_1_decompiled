@@ -128,6 +128,7 @@ void functest_Map_clear_near_bits(void);
 void functest_Map_cells_around_point(void);
 void functest_func_8005C8A4(void);
 void functest_func_80052528(void);
+void functest_func_80067D10(void);
 void functest_func_80067E6C(void);
 void functest_func_800664BC(void);
 void functest_func_80042238(void);
