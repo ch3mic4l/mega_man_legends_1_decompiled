@@ -33,7 +33,7 @@ any integer field of the state line (flags and a probe build's own fields too), 
 or before a pass (None pass: default; e.g. at('hp', foe_dead(19)), the life when the boss died); foe_min(kind) (lowest life of a record of that kind while
 the player lived, None when never seen; foe_min(kind, before) only before that pass), foe_dead(kind) (the pass it first reached 0 with the player alive, else None), foe_gone(kind)
 (the pass a seen kind first left the lists, else None); foe_dmg(kind, ...) (damage summed over every record of those kinds:
-highest life seen less the last life while the player lived; a record that left the lists counts its whole highest life); presses_after(button, pass); p(name, default); min max abs int float bool len
+highest life seen less the last life while the player lived; a record that left the lists counts its whole highest life); presses_after(button, pass); p(name, default); min max abs int float bool len next any all
 sum round. A failing expression scores the candidate None (ranked last, the error in summary.tsv).
 
 sweep runs every variant once and ranks them. climb is branch-before-each-hit hill climbing: each round takes the passes where the
@@ -74,7 +74,7 @@ import pressscript  # noqa: E402
 
 BIG_LOGS = ("probe.log", "pc_game.log", "walker.log")
 DOWN_RE = re.compile(r"pc_game: press \d+ (\S+) (\S+) down at pass=(\d+)")
-SAFE = {"min": min, "max": max, "abs": abs, "int": int, "float": float, "bool": bool, "len": len, "sum": sum, "round": round}
+SAFE = {"min": min, "max": max, "abs": abs, "int": int, "float": float, "bool": bool, "len": len, "sum": sum, "round": round, "next": next, "any": any, "all": all}
 
 
 class SpecError(Exception):
