@@ -8,6 +8,7 @@ flow-report.md, flow-report.json, flow-alerts.log, flow-state.json. No network. 
 collection error. Docs: tools/orch/README.md "Flow report"; thresholds: config/flowreport.yaml."""
 import argparse
 import json
+import math
 import os
 import re
 import statistics
@@ -106,8 +107,11 @@ def parse_findings(text):
 # ---------------------------------------------------------------------------------------------------------------------------------
 
 def _run(cmd, cwd=None):
-    """Run a command, return (returncode, stdout, stderr). Tests replace this."""
-    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    """Run a command, return (returncode, stdout, stderr). A program that cannot be started is a CollectError. Tests replace this."""
+    try:
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    except OSError as e:
+        raise CollectError(f"cannot run {cmd[0]}: {e}")
     return r.returncode, r.stdout, r.stderr
 
 
@@ -116,9 +120,12 @@ def _json_cmd(cmd, what, cwd=None):
     if rc != 0:
         raise CollectError(f"{what} failed ({rc}): {err.strip()[:200]}")
     try:
-        return json.loads(out)
+        res = json.loads(out)
     except ValueError as e:
         raise CollectError(f"{what}: not JSON ({e})")
+    if not isinstance(res, list) or not all(isinstance(x, dict) for x in res):
+        raise CollectError(f"{what}: not a JSON list of objects")
+    return res
 
 
 def _git(repo, *args):
@@ -137,25 +144,49 @@ def main_checkout():
     raise CollectError("git worktree list printed no worktree")
 
 
+def _number(v):
+    """A finite, non-negative number that is not a bool (a YAML `true` is not a threshold)."""
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0
+
+
 def load_config(path):
-    """(thresholds, realert_hours, branches). A missing file is the defaults; a broken one is an error."""
+    """(thresholds, realert_hours, branches). A missing file is the defaults; a broken one (unreadable, not YAML, a wrong shape, an
+    unknown key, a value that is not a finite number >= 0, `branches` not a lane -> branch map of strings) is a CollectError."""
     th = dict(DEFAULTS)
     realert = DEFAULT_REALERT_HOURS
     branches = {}
     p = Path(path)
     if p.exists():
         try:
-            doc = yaml.safe_load(p.read_text()) or {}
-        except (OSError, yaml.YAMLError) as e:
+            doc = yaml.safe_load(p.read_text())
+        except (OSError, ValueError, yaml.YAMLError) as e:
             raise CollectError(f"config {p}: {e}")
+        if doc is None:
+            doc = {}
         if not isinstance(doc, dict):
             raise CollectError(f"config {p}: not a mapping")
-        for k, v in (doc.get("thresholds") or {}).items():
-            if k not in DEFAULTS:
-                raise CollectError(f"config {p}: unknown threshold {k}")
-            th[k] = v
-        realert = doc.get("realert_hours", realert)
-        branches = doc.get("branches") or {}
+        for k in doc:
+            if k not in ("thresholds", "realert_hours", "branches"):
+                raise CollectError(f"config {p}: unknown key {k}")
+        t = doc.get("thresholds")
+        if t is not None:
+            if not isinstance(t, dict):
+                raise CollectError(f"config {p}: thresholds is not a mapping")
+            for k, v in t.items():
+                if k not in DEFAULTS:
+                    raise CollectError(f"config {p}: unknown threshold {k}")
+                if not _number(v):
+                    raise CollectError(f"config {p}: threshold {k} is not a finite number >= 0 ({v!r})")
+                th[k] = v
+        if "realert_hours" in doc:
+            realert = doc["realert_hours"]
+            if not _number(realert):
+                raise CollectError(f"config {p}: realert_hours is not a finite number >= 0 ({realert!r})")
+        b = doc.get("branches")
+        if b is not None:
+            if not isinstance(b, dict) or not all(isinstance(k, str) and isinstance(v, str) and v for k, v in b.items()):
+                raise CollectError(f"config {p}: branches is not a lane -> branch map of strings")
+            branches = b
     return th, realert, branches
 
 
@@ -164,8 +195,10 @@ def _servbot_panes(repo):
     p = Path(repo) / "config" / "servbot.yaml"
     try:
         doc = yaml.safe_load(p.read_text())
-    except (OSError, yaml.YAMLError) as e:
+    except (OSError, ValueError, yaml.YAMLError) as e:
         raise CollectError(f"{p}: {e}")
+    if not isinstance(doc, dict) or not isinstance(doc.get("panes") or {}, dict):
+        raise CollectError(f"{p}: no `panes:` mapping")
     lanes = {}
     for pane in (doc.get("panes") or {}).values():
         if isinstance(pane, dict) and pane.get("lane"):
@@ -260,13 +293,15 @@ def collect(a, now, th_cfg):
         m = re.fullmatch(r"gate(\d+)\.log", p.name)
         if m:
             nums.append((int(m.group(1)), p))
-    for n, p in sorted(nums, reverse=True)[:12]:
+    for n, p in sorted(nums, reverse=True):  # newest first, back to the first GREEN: the failed-in-a-row count has no other limit
         try:
             lines = [x for x in p.read_text(errors="replace").splitlines() if x.strip()]
             last = lines[-1] if lines else ""
             gates.append({"n": n, "last": last, "mtime": p.stat().st_mtime})
         except OSError:
             gates.append({"n": n, "last": "", "mtime": None})
+        if _gate_result(gates[-1]["last"]) == "GREEN":
+            break
 
     reviews_text = {}
     since = now - a["window_hours"] * 3600
@@ -503,7 +538,8 @@ def render_md(f, alerts, now):
             L.append(f"- {lane}: inactive (no coder task started in the window)")
             continue
         cur = "a task is running" if x["running"] else f"nothing running for {fmt_age(x['current_gap'])} ({x['queued']} queued)"
-        L.append(f"- {lane}: {len(x['gaps'])} gap(s), total {fmt_age(x['total_gap'])}, worst {fmt_age(x['worst_gap'])}; now: {cur}")
+        L.append(f"- {lane}: {cur}; window gaps (include paused time): {len(x['gaps'])}, total {fmt_age(x['total_gap'])}, "
+                 f"worst {fmt_age(x['worst_gap'])}")
     e = f["events"]
     L.append("")
     L.append("## 5. Unprocessed events")
@@ -534,22 +570,27 @@ def render_md(f, alerts, now):
 # ---------------------------------------------------------------------------------------------------------------------------------
 
 def load_state(path):
+    """{"alerts": {key: last reported epoch}}. A missing or damaged file is an empty state; an entry whose key is not a string or
+    whose timestamp is not a finite number (a bool, a string, a list, NaN, infinity) is dropped, so it is reported again."""
     try:
         s = json.loads(Path(path).read_text())
-        return s if isinstance(s, dict) and isinstance(s.get("alerts"), dict) else {"alerts": {}}
     except (OSError, ValueError):
         return {"alerts": {}}
+    if not isinstance(s, dict) or not isinstance(s.get("alerts"), dict):
+        return {"alerts": {}}
+    return {"alerts": {k: v for k, v in s["alerts"].items()
+                       if isinstance(k, str) and isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)}}
 
 
 def new_alerts(alerts, state, now, realert_hours):
-    """(new alerts, next state). New = not in force at the last run, or last reported more than realert_hours ago. An alert that no
-    longer holds is dropped from the state."""
+    """(new alerts, next state). New = not in force at the last run, or last reported more than realert_hours ago (a report stamp
+    in the future counts as not reported). An alert that no longer holds is dropped from the state."""
     prev = state.get("alerts", {})
     nxt, new = {}, []
     for k, s, t in alerts:
         key = f"{k} {s}"
         last = prev.get(key)
-        if last is None or now - float(last) > realert_hours * 3600:
+        if last is None or last > now or now - last > realert_hours * 3600:
             new.append((k, s, t))
             nxt[key] = now
         else:
@@ -582,7 +623,7 @@ def notify(agent, lines, md_path):
         rc, out, err = _run(["herdr", "agent", "prompt", agent, text])
         if rc != 0:
             print(f"flowreport: warning: herdr agent prompt {agent} failed ({rc}): {err.strip()[:200]}", file=sys.stderr)
-    except OSError as e:
+    except (OSError, CollectError) as e:
         print(f"flowreport: warning: herdr agent prompt {agent} failed: {e}", file=sys.stderr)
 
 
@@ -622,7 +663,7 @@ def main(argv=None):
                        {"branches": branches})
         figures, alerts = compute(data, now, th, args.window_hours)
     except CollectError as e:
-        print(f"flowreport: error: {e}", file=sys.stderr)
+        print("flowreport: error: " + " ".join(str(e).split()), file=sys.stderr)  # one line, whatever the exception text
         return 2
 
     md = render_md(figures, alerts, now)
@@ -633,20 +674,28 @@ def main(argv=None):
         print(md, end="")
         print(f"flowreport: dry run, nothing written or sent; {len(new)} new alert(s)")
         return 1 if new else 0
-    for line in new_lines:
-        print(line)
+    # Order matters: the report files, then the alert log, and the state last. The state says which alerts were reported, so it only
+    # advances once the log (the record of that report) is on disk; a failed write returns 2 and the next run reports the alerts again.
+    log_path = Path(orch) / "flow-alerts.log"
     try:
         atomic_write(out_md, md)
         atomic_write(out_json, json.dumps({"figures": figures, "alerts": [{"key": k, "subject": s, "text": t} for k, s, t in alerts],
                                            "new_alerts": [f"{k} {s}" for k, s, _ in new]}, indent=1, sort_keys=True, default=str) + "\n")
-        atomic_write(state_path, json.dumps(nxt, indent=1, sort_keys=True) + "\n")
         if new_lines:
             stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))
-            with open(Path(orch) / "flow-alerts.log", "a") as fh:
-                fh.write("".join(f"{stamp} {line}\n" for line in new_lines))
-    except OSError as e:
+            try:
+                old_log = log_path.read_text()
+            except FileNotFoundError:
+                old_log = ""
+            if old_log and not old_log.endswith("\n"):
+                old_log += "\n"
+            atomic_write(log_path, old_log + "".join(f"{stamp} {line}\n" for line in new_lines))
+        atomic_write(state_path, json.dumps(nxt, indent=1, sort_keys=True) + "\n")
+    except (OSError, ValueError) as e:
         print(f"flowreport: error: cannot write: {e}", file=sys.stderr)
         return 2
+    for line in new_lines:
+        print(line)
     if new and args.notify_agent:
         notify(args.notify_agent, new_lines, out_md)
     return 1 if new else 0

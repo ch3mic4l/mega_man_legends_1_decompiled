@@ -56,6 +56,7 @@ def open_tip(commit_age_h, status="waiting"):
 def test_lane_unmerged_hours_threshold():
     assert "lane_unmerged_hours" not in keys(run(data(**open_tip(11.9)))[1])
     assert "lane_unmerged_hours" in keys(run(data(**open_tip(12.1)))[1])
+    assert "lane_unmerged_hours" not in keys(run(data(**open_tip(12)))[1])  # equal to the limit: strict >
     # the oldest commit counts, not the newest; a configured threshold moves the line
     assert "lane_unmerged_hours" in keys(run(data(**open_tip(5)), lane_unmerged_hours=4)[1])
 
@@ -87,6 +88,7 @@ def test_lane_idle_threshold():
         return data(tasks=[task("a", state="done", started=NOW - 3 * H, finished=NOW - idle_min * M)])
     assert "lane_idle_minutes" not in keys(run(d(19))[1])
     assert "lane_idle_minutes" in keys(run(d(21))[1])
+    assert "lane_idle_minutes" not in keys(run(d(20))[1])  # equal to the limit: strict >
     # a running task means no idle alert
     d2 = data(tasks=[task("a", state="done", started=NOW - 3 * H, finished=NOW - 90 * M), task("b", state="running", started=NOW - 80 * M)])
     f, a = run(d2)
@@ -103,17 +105,24 @@ def test_inactive_lane_is_not_alerted():
     assert f["idle"]["laneA"]["active"] is False and not a
 
 
+def rate_tasks(n_changes, n=10):
+    ts = []
+    for i in range(n):
+        r, _ = review(f"r{i}", "x", "changes" if i < n_changes else "approve", NOW - (n - i) * H)
+        ts.append(r)
+    return ts
+
+
 def test_changes_rate_last10_threshold():
     def rate(n_changes, n=10):
-        ts = []
-        for i in range(n):
-            r, _ = review(f"r{i}", "x", "changes" if i < n_changes else "approve", NOW - (n - i) * H)
-            ts.append(r)
-        return run(data(tasks=ts))
+        return run(data(tasks=rate_tasks(n_changes, n)))
     f, a = rate(6)
     assert f["reviews"]["last10"]["rate"] == 0.6 and "changes_rate_last10" not in keys(a)  # not above the limit
     f, a = rate(7)
     assert "changes_rate_last10" in keys(a)
+    # exactly at a configured limit does not trip, just above does
+    assert "changes_rate_last10" not in keys(run(data(tasks=rate_tasks(7)), changes_rate_last10=0.7)[1])
+    assert "changes_rate_last10" in keys(run(data(tasks=rate_tasks(7)), changes_rate_last10=0.69)[1])
     # fewer than 10 reviews: no alert (the rate over the last 10 is not defined yet)
     f, a = rate(4, n=4)
     assert "changes_rate_last10" not in keys(a)
@@ -125,6 +134,7 @@ def test_unprocessed_event_threshold():
     f, a = run(d(29))
     assert "unprocessed_event_minutes" not in keys(a) and f["events"]["oldest"]["id"] == "a"
     assert "unprocessed_event_minutes" in keys(run(d(31))[1])
+    assert "unprocessed_event_minutes" not in keys(run(d(30))[1])  # equal to the limit: strict >
     # finished before the last poll: processed
     assert not run(data(tasks=[task("a", finished=NOW - 4 * H)], last_poll=NOW - 3 * H))[1]
     # a job counts too, the oldest wins
@@ -142,6 +152,7 @@ def test_tip_ready_threshold():
         return data(tasks=[task("r1", role="review", finished=NOW - (age_min + 5) * M)], jobs=[{"id": "j1", "finished": NOW - age_min * M}], **t)
     assert "tip_ready_minutes" not in keys(run(d(29))[1])
     assert "tip_ready_minutes" in keys(run(d(31))[1])
+    assert "tip_ready_minutes" not in keys(run(d(30))[1])  # equal to the limit: strict >
     # a tip that is not ready never alerts
     t = open_tip(1, status="held")
     assert "tip_ready_minutes" not in keys(run(data(**t))[1])
@@ -150,6 +161,7 @@ def test_tip_ready_threshold():
 def test_origin_behind_threshold():
     assert "origin_behind_hours" not in keys(run(data(ahead=3, last_push=NOW - 7.9 * H))[1])
     assert "origin_behind_hours" in keys(run(data(ahead=3, last_push=NOW - 8.1 * H))[1])
+    assert "origin_behind_hours" not in keys(run(data(ahead=3, last_push=NOW - 8 * H))[1])  # equal to the limit: strict >
     # nothing ahead: no alert however old the push
     assert "origin_behind_hours" not in keys(run(data(ahead=0, last_push=NOW - 99 * H))[1])
 
@@ -172,6 +184,35 @@ def test_gates_failed_in_a_row_threshold():
     f, a = run(data(gates=gates(["", "FAILED", "FAILED"])))
     assert f["push_gate"]["gates_failed_in_a_row"] == 2
     assert f["push_gate"]["gate"]["result"] == "running"
+    # no cap: thirteen failures in a row count as thirteen, and a configured limit above twelve can trip
+    f, a = run(data(gates=gates(["FAILED"] * 13 + ["GREEN"])), gates_failed_in_a_row=13)
+    assert f["push_gate"]["gates_failed_in_a_row"] == 13 and "gates_failed_in_a_row" in keys(a)
+    assert "gates_failed_in_a_row" not in keys(run(data(gates=gates(["FAILED"] * 13 + ["GREEN"])), gates_failed_in_a_row=14)[1])
+
+
+def test_lane_changes_threshold_is_inclusive():
+    # the two count limits trip AT the limit (>=), unlike the duration limits
+    assert "lane_changes_in_a_row" in keys(run(data(tasks=chain(["changes", "changes"])), lane_changes_in_a_row=2)[1])
+    assert "lane_changes_in_a_row" not in keys(run(data(tasks=chain(["changes"])), lane_changes_in_a_row=2)[1])
+    assert "gates_failed_in_a_row" in keys(run(data(gates=gates(["FAILED"])), gates_failed_in_a_row=1)[1])
+    assert "gates_failed_in_a_row" not in keys(run(data(gates=gates(["GREEN"])), gates_failed_in_a_row=1)[1])
+
+
+def test_collect_reads_every_gate_log_back_to_the_first_green(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    (repo / "config").mkdir(parents=True)
+    (repo / "config" / "servbot.yaml").write_text("panes:\n  a: {lane: laneA, branch: brA}\n")
+    orch = tmp_path / "orch"
+    orch.mkdir()
+    for n in range(3, 17):  # gate3..gate16 failed (14 in a row), gate2 green, gate1 failed (older than the green: not read)
+        (orch / f"gate{n}.log").write_text("x\nGATE60 FAILED\n")
+    (orch / "gate2.log").write_text("GATE60 GREEN abc\n")
+    (orch / "gate1.log").write_text("GATE60 FAILED\n")
+    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None: (0, "[]" if "servbot" in cmd[0] else "", ""))
+    d = fr.collect({"repo": str(repo), "orch_dir": str(orch), "queue": "q", "window_hours": 24}, NOW, {"branches": {}})
+    assert [g["n"] for g in d["gates"]] == list(range(16, 1, -1))
+    f, a = fr.compute(d, NOW, dict(TH, gates_failed_in_a_row=13))
+    assert f["push_gate"]["gates_failed_in_a_row"] == 14 and "gates_failed_in_a_row" in keys(a)
 
 
 def test_alert_line_format():
@@ -273,7 +314,9 @@ def test_new_alerts_realert_and_clear():
     # still in force one hour later: not new, the first report time is kept
     new, st2 = fr.new_alerts(a, st, NOW + H, 6)
     assert new == [] and st2["alerts"] == st["alerts"]
-    # more than realert_hours later: reported again
+    # exactly realert_hours later: not yet (strict >); just after: reported again
+    assert fr.new_alerts(a, st, NOW + 6 * H, 6)[0] == []
+    assert fr.new_alerts(a, st, NOW + 6 * H + 1, 6)[0] == a
     new, st3 = fr.new_alerts(a, st2, NOW + 6.1 * H, 6)
     assert new == a and st3["alerts"]["origin_behind_hours master"] == NOW + 6.1 * H
     # cleared (dropped from the state), then back an hour later: new
@@ -288,6 +331,31 @@ def test_two_alerts_same_key_different_subject_are_separate():
     _, st = fr.new_alerts(a[:1], {"alerts": {}}, NOW, 6)
     new, _ = fr.new_alerts(a, st, NOW + H, 6)
     assert new == a[1:]
+
+
+def test_load_state_drops_corrupt_entries(tmp_path):
+    p = tmp_path / "s.json"
+    good = {"origin_behind_hours master": NOW, "x y": 5}
+    bad = {"a b": "broken", "c d": {"x": 1}, "e f": [1], "g h": None, "i j": True, "k l": float("nan"), "m n": float("inf")}
+    p.write_text(json.dumps({"alerts": {**good, **bad}}))  # json.dumps writes NaN/Infinity, which json.loads accepts
+    assert fr.load_state(p) == {"alerts": good}
+    for text in ("", "not json", "[]", "{}", '{"alerts": []}', '{"alerts": "x"}', "null"):
+        p.write_text(text)
+        assert fr.load_state(p) == {"alerts": {}}
+    assert fr.load_state(tmp_path / "missing.json") == {"alerts": {}}
+
+
+def test_a_future_report_stamp_does_not_suppress(tmp_path):
+    a = [("origin_behind_hours", "master", "x")]
+    assert fr.new_alerts(a, {"alerts": {"origin_behind_hours master": NOW + 99 * H}}, NOW, 6)[0] == a
+
+
+def test_main_survives_a_corrupt_state_file(env, capsys):
+    env["state"]["data"] = behind()
+    (env["orch"] / "flow-state.json").write_text('{"alerts": {"origin_behind_hours master": "broken"}}')
+    assert fr.main(env["argv"] + ["--dry-run"]) == 1  # reported as new, no traceback
+    assert fr.main(env["argv"]) == 1
+    assert json.loads((env["orch"] / "flow-state.json").read_text())["alerts"] == {"origin_behind_hours master": NOW}
 
 
 # ---- main: files, dry run, notify, exit codes -------------------------------------------------------------------------------------
@@ -333,6 +401,42 @@ def test_exit_1_new_alert_logs_prints_and_realerts_only_later(env, capsys):
     # after realert_hours: reported again
     assert fr.main(env["argv"][:-1] + [str(NOW + 7 * H)]) == 1
     assert (env["orch"] / "flow-alerts.log").read_text().count("ALERT origin_behind_hours") == 2
+
+
+def test_alert_log_is_appended_atomically_and_keeps_old_lines(env):
+    env["state"]["data"] = behind()
+    (env["orch"] / "flow-alerts.log").write_text("old line without newline")
+    assert fr.main(env["argv"]) == 1
+    lines = (env["orch"] / "flow-alerts.log").read_text().splitlines()
+    assert lines[0] == "old line without newline" and "ALERT origin_behind_hours master" in lines[1]
+    assert not [p for p in env["orch"].iterdir() if p.name.startswith(".")]  # no temp file left
+
+
+def test_log_write_failure_exits_2_and_the_alert_is_reported_again(env, monkeypatch, capsys):
+    env["state"]["data"] = behind()
+    real = fr.atomic_write
+
+    def failing(path, text):
+        if Path(path).name == "flow-alerts.log":
+            raise OSError("disk full")
+        return real(path, text)
+    monkeypatch.setattr(fr, "atomic_write", failing)
+    assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 2
+    cap = capsys.readouterr()
+    assert "cannot write" in cap.err and "disk full" in cap.err
+    assert not (env["orch"] / "flow-state.json").exists()  # not advanced: nothing counts as reported
+    assert env["calls"] == []  # and nobody was told
+    # the next run, with the log writable, reports the same alert as new
+    monkeypatch.setattr(fr, "atomic_write", real)
+    assert fr.main(env["argv"][:-1] + [str(NOW + H)]) == 1
+    assert (env["orch"] / "flow-alerts.log").read_text().count("ALERT origin_behind_hours master") == 1
+
+
+def test_log_unreadable_exits_2_and_state_stays(env):
+    env["state"]["data"] = behind()
+    (env["orch"] / "flow-alerts.log").mkdir()  # reading it as a file fails
+    assert fr.main(env["argv"]) == 2
+    assert not (env["orch"] / "flow-state.json").exists()
 
 
 def test_dry_run_writes_nothing_and_sends_nothing(env, capsys):
@@ -385,6 +489,7 @@ def test_notify_failure_is_only_a_warning(env, monkeypatch, capsys):
 
 def test_exit_2_on_usage_and_collection_error(env, monkeypatch, capsys):
     assert fr.main(["--no-such-option"]) == 2
+    good = env["state"]["data"]
 
     def boom(a, now, cfg):
         raise fr.CollectError("servbot ls failed")
@@ -392,9 +497,81 @@ def test_exit_2_on_usage_and_collection_error(env, monkeypatch, capsys):
     assert fr.main(env["argv"]) == 2
     assert "servbot ls failed" in capsys.readouterr().err
     assert list(env["orch"].iterdir()) == []
-    # a broken config is a collection error too
+    # a broken config is an error of its own: collection works again, so only the config can make this exit 2
+    monkeypatch.setattr(fr, "collect", lambda a, now, cfg: good)
+    assert fr.main(env["argv"]) == 0
     Path(env["argv"][5]).write_text("thresholds: {bogus_key: 1}\n")
     assert fr.main(env["argv"]) == 2
+    assert "unknown threshold bogus_key" in capsys.readouterr().err
+
+
+BAD_CONFIGS = [
+    "thresholds: {lane_idle_minutes: broken}\n", "thresholds: broken\n", "thresholds: [1, 2]\n", "thresholds: {lane_idle_minutes: -1}\n",
+    "thresholds: {lane_idle_minutes: .nan}\n", "thresholds: {lane_idle_minutes: .inf}\n", "thresholds: {lane_idle_minutes: true}\n",
+    "thresholds: {lane_idle_minutes: null}\n", "thresholds: {lane_idle_minutes: [5]}\n", "realert_hours: soon\n", "realert_hours: -2\n",
+    "realert_hours: .nan\n", "realert_hours: null\n", "branches: farmhits\n", "branches: [a, b]\n", "branches: {lane1: 5}\n",
+    "branches: {lane1: ''}\n", "branches: {1: x}\n", "nonsense: 1\n", "- a\n- b\n", "just a string\n", "{ unclosed: [\n",
+]
+
+
+@pytest.mark.parametrize("text", BAD_CONFIGS)
+def test_malformed_config_is_a_one_line_exit_2(env, text, capsys):
+    Path(env["argv"][5]).write_text(text)
+    assert fr.main(env["argv"]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("flowreport: error: config ") and len(err.strip().splitlines()) == 1
+    assert list(env["orch"].iterdir()) == []
+
+
+def test_empty_and_partial_config_is_fine(tmp_path):
+    p = tmp_path / "c.yaml"
+    for text, want in (("", (fr.DEFAULTS, 6, {})), ("thresholds:\nrealert_hours: 0\nbranches:\n", (fr.DEFAULTS, 0, {}))):
+        p.write_text(text)
+        assert fr.load_config(p) == want
+    p.write_text("thresholds: {changes_rate_last10: 0.5, lane_idle_minutes: 7}\n")
+    assert fr.load_config(p)[0]["changes_rate_last10"] == 0.5
+
+
+def test_missing_executable_is_exit_2_not_a_traceback(tmp_path, monkeypatch, capsys):
+    """The real _run with a program that does not exist: servbot, then git."""
+    repo = tmp_path / "repo"
+    (repo / "config").mkdir(parents=True)
+    (repo / "config" / "servbot.yaml").write_text("panes: {}\n")
+    (repo / ".team" / "orch").mkdir(parents=True)
+    real = fr.subprocess.run
+
+    def run_without(missing):
+        def f(cmd, **kw):
+            if cmd[0] == missing:
+                raise FileNotFoundError(2, "No such file or directory", cmd[0])
+            return real(cmd, **kw)
+        return f
+    for missing in ("servbot", "git"):
+        monkeypatch.setattr(fr.subprocess, "run", run_without(missing))
+        monkeypatch.setattr(fr, "main_checkout", lambda: str(repo))
+        rc = fr.main(["--repo", str(repo), "--config", str(tmp_path / "none.yaml"), "--now", str(NOW)])
+        err = capsys.readouterr().err
+        assert rc == 2 and err.startswith(f"flowreport: error: cannot run {missing}") and len(err.strip().splitlines()) == 1
+    # no --repo: main_checkout itself needs git
+    monkeypatch.undo()
+    monkeypatch.setattr(fr.subprocess, "run", run_without("git"))
+    assert fr.main(["--now", str(NOW)]) == 2
+    assert "cannot run git" in capsys.readouterr().err
+
+
+def test_servbot_output_of_the_wrong_shape_is_exit_2(env, monkeypatch, capsys):
+    monkeypatch.undo()  # the real collect, with faked commands
+    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None: (0, '{"not": "a list"}', ""))
+    assert fr.main(env["argv"][:-2] + ["--now", str(NOW)]) == 2
+    assert "not a JSON list" in capsys.readouterr().err
+
+
+def test_idle_section_leads_with_the_current_state_and_labels_paused_time():
+    idle_run = data(tasks=[task("a", started=NOW - 5 * H, finished=NOW - 4 * H), task("b", state="running", started=NOW - 2 * H)])
+    idle_gap = data(tasks=[task("a", started=NOW - 5 * H, finished=NOW - 4 * H), task("b", started=NOW - 3 * H, finished=NOW - 2 * H)])
+    lines = [l for d in (idle_run, idle_gap) for l in fr.render_md(*run(d)[:1], [], NOW).splitlines() if l.startswith("- laneA")]
+    assert lines[0].startswith("- laneA: a task is running; window gaps (include paused time): 1, total 2h00m, worst 2h00m")
+    assert lines[1].startswith("- laneA: nothing running for 2h00m (0 queued); window gaps (include paused time): 1, total 1h00m")
 
 
 def test_help_is_exit_0(capsys):
