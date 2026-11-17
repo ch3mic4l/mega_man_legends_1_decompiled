@@ -9224,14 +9224,14 @@ milestones:
   milestone: seg_lake_earned_takeoff
   start: card-earned-cardon-chapter4-survey
   cd_timing: cpu
-  frames: 34004
+  frames: 33498
   evidence: docs/pc-playthrough-segroute67.md; earned Cardon and Roll prerequisites, input-earned Woods via card-earned-woods-license
     (P-S75); no new card override
   press_file: config/pc_play_seg_lake_earned_takeoff.press
-  input_sha256: 545eee74d6fd6afefe40ce82e833d13f382e659106930e5a2783dd51c05bf446
+  input_sha256: 6797212581fbf860908ffa29af7cbc9ffa0a7b0102b28254af4c43554a0db62a
   card:
     generate: true
-    at: 34003
+    at: 33497
     files: 1
     chain: copy
   checks:
@@ -9281,10 +9281,25 @@ milestones:
     evidence: P-S67 full earned-card PC replay; ordinary input continuation.
     pass: 23000
   - facts:
+      stage: 8
+      win: 27
+      area: 0
+      hp: 80
+      x: -7135
+      y: -1025
+      z: 2276
+      yaw: 1064
+      gmode: 3
+      msg: 0
+      chapter: 4
+      pending_chapter: 4
+    evidence: m7-pcplay71 livewalk walk of the Uptown road along z -150; no traffic-car hit, at the door spot.
+    pass: 32884
+  - facts:
       stage: 13
       win: 32
       area: 0
-      hp: 48
+      hp: 80
       x: -1664
       y: -129
       z: 1376
@@ -9295,8 +9310,8 @@ milestones:
       pending_chapter: 4
       flag53d: 1
       flag521: 1
-    evidence: P-S67 earned Roll SUPPORT and developed Jump Springs; no override.
-    pass: 34000
+    evidence: P-S67 earned Roll SUPPORT and developed Jump Springs; no override (m7-pcplay71 shifted it -506, life 80, no Uptown car hit).
+    pass: 33494
 - id: seg_lake_earned_boat1
   milestone: seg_lake_earned_boat1
   start: card-lake-earned-takeoff-survey
