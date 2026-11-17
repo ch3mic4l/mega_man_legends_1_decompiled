@@ -378,6 +378,23 @@ def test_dodge_lob_strafes_across_without_r2_and_fires_every_other_step():
     assert wl(dline(102, shots=lob(0, 0, 1820))).startswith("A R2+")
 
 
+def test_dodge_lob_side_is_given_up_when_its_shot_leaves_the_pool():
+    # pcplay69 review P2: s0 along -z with the player at x=100 takes one side; after s0 is gone, a new s0 with the player at x=-100
+    # takes the side away from its own line, not the old shot's
+    w = lw.LiveWalker([{"act": "DODGE", "boss": [19], "lob": {"shot": [2]}}])
+    lb = w.route[0]["lob"]
+    w.lob_threat(dline(100, x=100, shots=lob(0, 0, 2000)), lb)
+    s1 = dline(102, x=100, shots=lob(0, 0, 1820))
+    first = w.lob_side(s1, lb, w.lob_threat(s1, lb))
+    w.lob_threat(dline(104, x=100, shots="-"), lb)                                   # the shot is gone
+    assert w.lob_sides == {}
+    w.lob_threat(dline(106, x=-100, shots=lob(0, 0, 2000)), lb)
+    s2 = dline(108, x=-100, shots=lob(0, 0, 1820))
+    assert w.lob_side(s2, lb, w.lob_threat(s2, lb)) == -first
+    w.next_leg()                                                                     # a new leg: no lob or orbit state left
+    assert not any(hasattr(w, k) for k in ("lobprev", "lob_sides", "lob_n", "orb_side", "orb_n"))
+
+
 def test_dodge_near_walks_to_a_far_boss_and_fires_from_near():
     w = lw.LiveWalker([{"act": "DODGE", "boss": [19], "near": 1500, "near_fire": "SQUARE"}])
     far = [w(dline(100 + 2 * k, boss=(0, -1, 2300, 0))) for k in range(2)]

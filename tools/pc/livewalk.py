@@ -175,7 +175,10 @@ class LiveWalker(doorroute.Walker):
         self.fpos = None
         if self.i < len(self.route) and self.route[self.i].get("act") == "DODGE":
             self.shotprev = {}   # only after a fight: a walking leg's dodge keeps its shot history across legs
-        for k in ("dg_by", "dg_sub", "dg_since", "dg_jumped", "dg_threat", "dg_side", "dg_tjump"):
+        # m7-pcplay69fix (pcplay69 review P2): the lob and ORBIT state (lob sides and positions, step counts, the orbit's side and
+        # last point) is a fight's too, and starts clean with each leg
+        for k in ("dg_by", "dg_sub", "dg_since", "dg_jumped", "dg_threat", "dg_side", "dg_tjump",
+                  "lobprev", "lob_sides", "lob_n", "orb_side", "orb_last", "orb_stuck", "orb_n"):
             self.__dict__.pop(k, None)
         r = super().next_leg()
         self.here_phase()
@@ -391,6 +394,11 @@ class LiveWalker(doorroute.Walker):
             if math.hypot(rx - vx * t, rz - vz * t) < lb.get("miss", 400) and (best is None or t < best[0]):
                 best = (t, vx, vz, r["x"], r["z"], k)
         self.lobprev = now
+        # m7-pcplay69fix (pcplay69 review P2): a shot that left the pool gives up its side, so a new shot in the same slot picks its own
+        sides = self.__dict__.get("lob_sides")
+        if sides:
+            for k in [k for k in sides if k not in now]:
+                del sides[k]
         return best[1:] if best else None
 
     def lob_side(self, s, lb, th):
