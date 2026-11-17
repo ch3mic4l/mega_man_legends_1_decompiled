@@ -9011,7 +9011,7 @@ milestones:
       y: -1
       z: 24576
       yaw: 2136
-    evidence: m7-pcplay69 full PC replay from card-road-stage10; the P-S65 card's state but hp (80) and the rand count.
+    evidence: m7-pcplay69 full PC replay from card-road-stage10; the P-S65 card's state but hp (80 -> 33); saved bytes differ in life, the play time and the Continue/load counter +0x1D2 (37 -> 36); the rand count is not on a card.
     pass: 47114
   input_sha256: ce203c2bf280f30ddd61c3d6d6a48383be265d8e2cf50a3bbfb81ce49010b7ca
 - id: card-earned-cardon-arrival-survey

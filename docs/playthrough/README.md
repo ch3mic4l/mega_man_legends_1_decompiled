@@ -77,11 +77,11 @@ has two).
 
 Lane6's earned chain (m7-pcplay57 to m7-pcplay66) runs by inputs from New Game to `card-lake-earned-mb-maingate-door`, the card
 decomp's m7-segroute97 works the Machine Buster fight from. `tools/pc/forge_census.py --chain card-lake-earned-mb-maingate-door
---life-max 80` prints the full per-card table: forged keys, the join's save pass, and the life the Continue gives. It has 37 start
-links (40 before m7-pcplay66 ran three joins through). New Game first:
+--life-max 80` prints the full per-card table: forged keys, the join's save pass, and the life the Continue gives. It has 36 start
+links (37 before m7-pcplay69 took the road survey off the chain, 40 before m7-pcplay66 ran three joins through). New Game first:
 
 `new_game` → `card-attack` → `card-attack-unforged-win` → `card-cityhall-unforged-heal` → `card-road-stage10` →
-`card-earned-road-604-survey` → `card-earned-forest-604-survey` → `card-earned-cardon-arrival-survey` →
+`card-earned-forest-604-survey` → `card-earned-cardon-arrival-survey` →
 `card-earned-cardon-chapter4-survey` → `card-lake-earned-takeoff-survey` → `card-lake-earned-boat1-won-survey` →
 `card-lake-earned-machine-buster` → `card-lake-earned-mb-ruins` → `-key1` → `-key2` → `-key2-home` → `-key3` → `-gate` →
 `-boss-won` → `-takeoff` → `-clozer-area5` → `-clozer-area9` → `-clozer-key535` → `-clozer-generator` →
@@ -89,8 +89,8 @@ links (40 before m7-pcplay66 ran three joins through). New Game first:
 `-clozer-air-first` → `-city-gauge` → `-uptown-win` → `-subcity1` → `-street2` → `-street3` → `-maingate-entry` →
 `-maingate-door` (the `-` ids are `card-lake-earned-mb-...`).
 
-- **Forged keys:** one, `set_flags` 1540 (0x604) on `card-earned-road-604-survey`. None of the 37 has a `stage`, `entry`, `pos`,
-  `car`, `chapter`, `clear_flags`, `equipment` or `player_bytes` key.
+- **Forged keys:** none since m7-pcplay69 (E1). None of the 36 has a `set_flags`, `stage`, `entry`, `pos`, `car`, `chapter`,
+  `clear_flags`, `equipment` or `player_bytes` key.
 - **Join cards:** every link is one: a save at a pass the route picks, `chain: copy` from `card-attack-unforged-win` on, then a
   Continue by the next leg.
 - **What a Continue does:**
@@ -102,17 +102,17 @@ links (40 before m7-pcplay66 ran three joins through). New Game first:
 
 | # | Milestone id | What is forged | Chapter file | Owner | What retiring it needs |
 |---|---|---|---|---|---|
-| E1 | `card-earned-road-604-survey` | Flag 0x604, the woods boss's defeat (`set_flags` 1540). Every later card inherits it. | [1](1-forest-cardon.md) | decomp (m7-segroute96) | Decomp's segroute96 re-root, which is on `decomp` and not yet on master. It starts `card-earned-cardon-arrival-survey` from `seg_forest_earned80_card` (the woods boss won by inputs) and so takes 0x604 out of this chain. Merging it retires the row: nothing else on the chain forges. |
+| E1 | `card-earned-road-604-survey` | **Retired (m7-pcplay69): 0 forges.** The forest card now starts from `card-road-stage10` and earns flag 0x604 by inputs (the Woods boss won, `config/pc_play_forest_entrance_earned.press`, card at 47124); the forged survey is off the chain. The forest card is a join: life 33 of 80, so the Continue gives +47. Evidence texts that say "inherited Woods 0x604" are history. | [1](1-forest-cardon.md) | lane6 | Nothing for the forge. The forest join's +47: a heal before the save (Data at stage 6, (544, -769, 1408), heals to full; the walk passes within 100 units at 44760). |
 | E2 | `card-lake-earned-mb-maingate-door` | **Retired for life (m7-pcplay66).** The door is saved at 26356 at 112 of 112 (the area-1 guard and area 2 with no hit), so the Continue gives +0. It is still a join card: it is the fight's start. | [4](4-maingate-ending.md) | decomp (the fight) | Nothing for life. The save itself goes only if the fight runs on from `-maingate-entry` with no card at the door. |
 | E3 | `card-lake-earned-mb-uptown-win` | Join card: life 48 of 96 at 26880, saved at 26900, so the Continue gives +48. Sub-city 1 and streets 2 and 3 are walked on the refilled 96; street 3 costs 60. | [4](4-maingate-ending.md) | lane6 | The Uptown fight won with less lost. No heal lies between it and street 3: the "heal terminal" is chapter 8's story terminal, and the car is walled (pcplay58). Without the +48, street 3's 60 is fatal. m7-pcplay67 (not retired): the one hit is the kind-0x41 boss's lobbed kind-2 shot (48) at 20711. A RIGHT run of 48 passes at 20686 dodges it, and a press-edit climb (five rounds) moves the first later hit from 22197 to 23084. But the old presses then no longer reach the boss (its life stays 4176 from 21900 on), so no run wins. livewalk's DODGE leg with `mark` on the lobs dies by 21216. Lever: a live fighter that keeps the lock and fire on the boss while it runs from each lob's landing point. |
 | E4 | `card-lake-earned-mb-street3-out`, `-clozer-air-win`, `-clozer-guidance-flutter` | **Off the chain (m7-pcplay66).** Their child legs run on in one press run (`routesearch.py splice`), and the leg's own refill absorbs the life: the Junk Shop gauge (36 → 112), Roll's SUPPORT talk (51 → 80) and the Flutter talk (48 → 80). The entries stay in the manifest, unused by this chain. | [3](3-clozer.md), [4](4-maingate-ending.md) | — | Done. |
 | E5 | `card-lake-earned-mb-clozer-boss`, `-clozer-console-area4` | **Retired for life (m7-pcplay67).** The boss is won with no hit (five dodges put in by a routesearch climb; 0x53 at 9055) and saved at 11824 at 80 of 80, the right chest at the same place. The console leg sidesteps area 9's kind-0x43 body and walks the rest by livewalk: area 4 at 8358, card at 8360, 80 of 80. The Continues give +0. Both are still join cards. | [3](3-clozer.md) | lane6 Clozer | Nothing for life. |
 | E6 | `card-lake-earned-mb-boss-won`, `-key1`, `-key2`, `-key3`, `-takeoff`, `-clozer-area9`, `card-lake-earned-machine-buster`, `card-lake-earned-takeoff-survey`, `card-earned-cardon-arrival-survey`, `card-earned-cardon-chapter4-survey` | Join cards below life_max, with max 80. The Continue gives +64 (boss-won, life 16), +48 (key2, key3), +30 (key1), +32 (takeoff, takeoff-survey), +40 (area9), +24 (machine-buster), +38 (cardon arrival) and +34 (cardon chapter 4). Screened by a splice in pcplay66, the next leg holds no refill: key2, key3 and machine-buster carry the deficit to the same end place; area9 → key535 and key1 → key2 die; takeoff → area5 and takeoff-survey → boat1-won diverge. | [2](2-lake.md), [3](3-clozer.md) | lane6 Lake/Clozer | A pickup or a talk before the save, or less damage in the leg. A run-through only helps where the next leg refills life. |
 | E7 | `card-attack`, `card-attack-unforged-win`, `card-road-stage10` | Join cards on the uptown attack and the road: life 30 (checked at 68355, saved at 90028), 11 and 32. The Continue gives +50, +69 and +48 on the New Game max of 80. Run through (pcplay66), `card-attack-unforged-win`'s life 11 does not last to the City Hall heal: the leg's first hits kill (a game over at 42938). | [1](1-forest-cardon.md) | lane3 / lane6 (shared with the other chain) | As E6: life kept on the uptown attack. |
-| E8 | the other 21 cards (`card-cityhall-unforged-heal`, life 80 after the City Hall heal (its end check is new in pcplay66), `card-earned-road-604-survey`, `card-earned-forest-604-survey`, `card-lake-earned-boat1-won-survey`, `-ruins`, `-key2-home`, `-gate`, `-clozer-area5`, `-clozer-key535`, `-clozer-generator`, `-clozer-active-flutter`, `-clozer-key534`, `-clozer-roof`, `-clozer-console`, `-clozer-air-first`, `-city-gauge`, `-subcity1`, `-street2`, `-street3`, `-maingate-entry`, `-maingate-door`) | Join cards at full life: the Continue adds no life, and no key is written. | all | — | Nothing for life. The saves themselves go only by one press run across each. |
+| E8 | the other 19 cards (`card-cityhall-unforged-heal`, life 80 after the City Hall heal (its end check is new in pcplay66), `card-lake-earned-boat1-won-survey`, `-ruins`, `-key2-home`, `-gate`, `-clozer-area5`, `-clozer-key535`, `-clozer-generator`, `-clozer-active-flutter`, `-clozer-key534`, `-clozer-roof`, `-clozer-console`, `-clozer-air-first`, `-city-gauge`, `-subcity1`, `-street2`, `-street3`, `-maingate-entry`, `-maingate-door`) | Join cards at full life: the Continue adds no life, and no key is written. | all | — | Nothing for life. The saves themselves go only by one press run across each. |
 
-The rows cover one forge (E1, which decomp's re-root retires) and the join cards (E2, E3 and E5 to E8). Of the 37 links, 14 are
-below life_max (E3, E6 and E7) and 23 are at it (E8, which includes E2's door, and E5's two).
+The rows cover the retired forge (E1) and the join cards (E1's forest card, E2, E3 and E5 to E8). Of the 36 links, 15 are below
+life_max (E1's forest card, E3, E6 and E7) and 21 are at it (E8's 19, which include E2's door, and E5's two).
 Three joins are off the chain (E4). m7-pcplay67 retired E5's two joins for life.
 
 ## Stale press headers
