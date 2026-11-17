@@ -1778,6 +1778,29 @@ def test_d16_leaves_a_pointer_local_that_is_no_wide_store(body):
     assert d16(body, "void f(WideRec *a, s32 x)") == []
 
 
+# review m7-retrolint3 P2: the walk followed the pointer's spelling through the rest of the function. Each access now sees the declaration
+# C's block scope makes visible there, and a cast in one branch of an if does not reach its else part.
+@pytest.mark.parametrize("body,lines", [
+    # the review's probe 1: the block-local cast pointer has ended; the final store goes through the outer `w` to the real word
+    ("    u32 *w = &a->word;\n    if (x) {\n        u32 *w = (u32 *)&a->lo;\n        *w = 0;\n    }\n    *w = 1;", [7]),
+    # the review's probe 2: the cast assignment in the then part, the store in the exclusive else part
+    ("    u32 *w;\n    if (x) {\n        w = (u32 *)&a->lo;\n        *w = 0;\n    } else {\n        *w = 1;\n    }", [7]),
+    # the same without braces, and an else-if chain
+    ("    u32 *w = &a->word;\n    if (x) w = (u32 *)&a->lo; else *w = 1;", []),
+    ("    u32 *w;\n    if (x) {\n        w = (u32 *)&a->lo;\n        *w = 0;\n    } else if (x > 1) {\n        *w = 1;\n    } else {\n"
+     "        w[0] = 1;\n    }", [7]),
+    # an outer cast pointer shadowed by an inner local
+    ("    u32 *w = (u32 *)&a->lo;\n    *w = 0;\n    if (x) {\n        u32 *w = &a->word;\n        *w = 1;\n    }", [5]),
+])
+def test_d16_through_a_pointer_local_follows_block_scope_and_exclusive_branches(body, lines):
+    assert [h[0] for h in d16(body, "void f(WideRec *a, s32 x)")] == lines
+
+
+def test_d16_through_a_pointer_local_still_reaches_past_its_if():
+    hits = d16("    u32 *w = &a->word;\n    if (x) {\n        w = (u32 *)&a->lo;\n    }\n    *w = 1;", "void f(WideRec *a, s32 x)")
+    assert len(hits) == 1                       # one path stores the cast pointer: still a site
+
+
 # retry33a Q1's real example: st00 func_801129D4's FUNCTIONAL body writes the matrix words over StgRec's halfword fields through a
 # word view of the record (the fields as in include/, shortened to the ones the stores cover).
 RETRY33A_Q1 = """typedef struct { s16 x; s16 y; } PairS;
@@ -1823,6 +1846,13 @@ def test_cast_read_sees_a_bare_global_array(expr, hit):
 def test_cast_read_leaves_a_local_of_the_same_name_and_a_store():
     src = BARE + "void f(BareRec *r) {\n    u8 Game_stage[4];\n    r->a = *(u16 *)Game_stage;\n}\nvoid g(void) {\n    *(u16 *)Game_stage = 0;\n}\n"
     assert devicelint.source_ub_sites(src) == {}
+
+
+def test_cast_read_sees_the_global_after_a_block_local_of_the_same_name_has_ended():
+    # review m7-retrolint3 P2: any local named Game_stage anywhere in the function hid the global's cast read
+    src = BARE + ("void f(BareRec *r, s32 x) {\n    if (x) {\n        u8 Game_stage[4];\n        r->a = *(u16 *)Game_stage;\n    }\n"
+                  "    r->a = *(u16 *)Game_stage;\n}\n")
+    assert [(s[0], s[1]) for s in devicelint.source_ub_sites(src)["f"]] == [(10, "cast-read")]
 
 
 def test_cast_read_finds_bytepair2s_st13_site_as_it_was():

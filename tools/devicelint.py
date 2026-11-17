@@ -2201,8 +2201,8 @@ def _bare_global_read(fn, body, m, p, width):
     if not nm or STORE_AFTER.match(body, p + nm.end()) or re.match(r"\s*(?:\+\+|--)", body[p + nm.end():]):
         return None
     name = nm.group(1)
-    if name in fn_scope(fn):
-        return None
+    if name in fn.params or _decl_visible(fn, body, name, m.start()) is not None:
+        return None                              # a parameter, or a local declared in a block that holds this read (C block scope)
     tables = file_tables(fn.src)
     shape = tables[2].get(name)
     if not shape:
@@ -2217,6 +2217,78 @@ def _bare_global_read(fn, body, m, p, width):
     return D16Site(fn.src.line(fn.lo + m.start()), re.sub(r"\s+", " ", body[m.start():end]),
                    f"a {width}-byte read through a cast over the {size}-byte elements of the array `{name}` ({shape[0]}[])",
                    width, name, None, end, None, tables)
+
+
+def _brace_blocks(body):
+    """[(open, close)] of the brace pairs of `body` (the literal-blanked function text), innermost first for any position."""
+    out, st = [], []
+    for i, c in enumerate(body):
+        if c == "{":
+            st.append(i)
+        elif c == "}" and st:
+            out.append((st.pop(), i))
+    return sorted(out, key=lambda b: b[1] - b[0])
+
+
+def _block_of(blocks, pos, n):
+    return next(((o, c) for o, c in blocks if o < pos < c), (-1, n))
+
+
+def _decl_visible(fn, body, name, pos):
+    """The body offset of the declaration of the local `name` that C's block scope makes visible at `pos`, or None (a parameter or a
+    global). Review m7-retrolint3 P2: the D16 walks followed a spelling, not a declaration."""
+    blocks, best = _brace_blocks(body), None
+    for lc in fn.locals:
+        if lc.name != name:
+            continue
+        d = fn.stmts[lc.stmt_idx][0] - fn.lo
+        o, c = _block_of(blocks, d, len(body))
+        if d < pos and o < pos < c and (best is None or d > best):
+            best = d
+    return best
+
+
+def _stmt_end(body, j, blocks):
+    """The offset just past the statement that starts at or after `j` (a block, an if with its else chain, a loop, or up to its `;`)."""
+    m = re.compile(r"\s*").match(body, j)
+    j = m.end()
+    if body.startswith("{", j):
+        return next((c + 1 for o, c in blocks if o == j), len(body))
+    k = re.match(r"(if|while|for|switch)\b\s*\(", body[j:])
+    if k:
+        d, i = 0, j + k.end() - 1
+        while i < len(body):
+            d += {"(": 1, ")": -1}.get(body[i], 0)
+            if not d:
+                break
+            i += 1
+        e = _stmt_end(body, i + 1, blocks)
+        if k.group(1) == "if":
+            el = re.match(r"\s*else\b", body[e:])
+            if el:
+                e = _stmt_end(body, e + el.end(), blocks)
+        return e
+    d, i = 0, j
+    while i < len(body):
+        c = body[i]
+        d += {"(": 1, ")": -1}.get(c, 0)
+        if c == ";" and d <= 0:
+            return i + 1
+        if c == "}" and d <= 0:
+            return i
+        i += 1
+    return len(body)
+
+
+def _cast_reaches(body, blocks, p, semi, u):
+    """False when the access at `u` sits in the else part of an if whose then part holds the cast statement `p..semi` (the two never run
+    on one path; review m7-retrolint3 P2). A then part is the cast statement itself (no braces) or a brace block around it."""
+    ends = [semi + 1] + [c + 1 for o, c in blocks if o < p < c and c < u]
+    for e in ends:
+        el = re.match(r"\s*else\b", body[e:])
+        if el and u < _stmt_end(body, e + el.end(), blocks):
+            return False
+    return True
 
 
 # m7-retrolint3 (retry33a Q1): the same wide cast kept in a pointer local and stored through it. `s32 *w = (s32 *)obj;` then `w[6] = 0x1000;`
@@ -2253,11 +2325,16 @@ def _d16_temp_sites(fn, body, reads):
                           r"|(?:\+\+|--)\s*" + re.escape(name) + r"\b")
         nxt = stop.search(body, semi)
         limit = nxt.start() if nxt else len(body)
+        blocks = _brace_blocks(body)
+        # the declaration the cast stores to: its own (`u32 *w = (u32 *)...`), or the one visible at the assignment (m7-retrolint3fix)
+        target = _decl_visible(fn, body, name, m.end())
         use = re.compile(r"(?<![\w&.>])(?:\*\s*" + re.escape(name) + r"\b(?!\s*\[)|" + re.escape(name) + r"\s*\[\s*" + _INT_LIT.pattern
                          + r"\s*\]|\*\s*\(\s*" + re.escape(name) + r"\s*\+\s*" + _INT_LIT.pattern + r"\s*\))")
         for u in use.finditer(body, semi, limit):
             if re.search(r"&\s*$", body[max(0, u.start() - 3):u.start()]):
                 continue                         # `&w[6]`: an address, no access
+            if _decl_visible(fn, body, name, u.start()) != target or not _cast_reaches(body, blocks, m.start(), semi, u.start()):
+                continue                         # another `w` in scope there, or an exclusive branch (review m7-retrolint3 P2)
             k = u.group(1) or u.group(2)
             k = int(k, 16 if k[:2] in ("0x", "0X") else 8 if len(k) > 1 and k[0] == "0" else 10) if k else 0
             end = u.end()
