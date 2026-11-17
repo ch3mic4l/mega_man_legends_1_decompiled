@@ -38,7 +38,7 @@ def _run(cmd, cwd=None):
     """(returncode, stdout, stderr); a program that cannot be started is a RetroError. Tests replace this."""
     try:
         r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
-    except OSError as e:
+    except (OSError, ValueError) as e:  # ValueError: an argument subprocess cannot pass (a NUL byte, an encoding error)
         raise RetroError(f"cannot run {cmd[0]}: {e}")
     return r.returncode, r.stdout, r.stderr
 
@@ -198,6 +198,15 @@ def parse_args(argv):
 
 
 def main(argv=None):
+    """The boundary: whatever _main does not handle is one `internal error` line and exit 2, never Python's own exit 1 and traceback."""
+    try:
+        return _main(argv)
+    except Exception as e:  # not BaseException: KeyboardInterrupt and SystemExit keep their meaning
+        print(f"retro_queue: internal error: {type(e).__name__}: " + " ".join(str(e).split()), file=sys.stderr)
+        return 2
+
+
+def _main(argv):
     try:
         a = parse_args(sys.argv[1:] if argv is None else argv)
     except SystemExit as e:

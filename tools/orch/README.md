@@ -32,6 +32,7 @@ again. A damaged state file (a timestamp that is not a finite number) only loses
 Run `.venv/bin/python tools/flowreport.py --dry-run` to see the report without writing. Exit 0 no new alert, 1 a new alert, 2 an error with a
 one-line message: a missing or failing `servbot` / `git`, an unreadable input, a malformed `config/flowreport.yaml` (an unknown key, a threshold or
 `realert_hours` that is not a finite number >= 0, `branches` that is not a lane -> branch map), a write failure.
+Exit 2 also covers an unexpected error, reported as `flowreport: internal error: TYPE: message`; a crash is never exit 1 (that would count as a new alert and as success for the service).
 
 | figure | what it is |
 |---|---|
@@ -68,7 +69,7 @@ report path) with one `herdr agent prompt`; without it nothing is sent. `--now E
 `retro_queue.py` (task retro1, 2026-11-17) queues the daily retro: one Codex task `mml-retro-DATE` from `config/servbot-templates/retro.md`. It runs
 `tools/flowreport.py` first (fresh figures), then adds the task with the window's changes-requested review files, the flow report and its JSON, and the previous
 `.team/retro-*.md` (the newest dated before `--date`) and tabulates the `CLASSES:` line of each retro report of the six days before `--date` (`no retro` / `no CLASSES line` for a gap; a malformed line is not an error) for the seven-day recurrence rule. `.venv/bin/python tools/orch/retro_queue.py --dry-run` prints the `servbot add` command and adds nothing.
-It is idempotent: a task `mml-retro-DATE` in any state ends the run with exit 0 and no change. Exit 2 is an error (one line). The reader writes
+It is idempotent: a task `mml-retro-DATE` in any state ends the run with exit 0 and no change. Exit 2 is an error (one line), including an unexpected one, reported as `retro_queue: internal error: TYPE: message`; a crash is never exit 1. The reader writes
 `.team/retro-DATE.md`: one bottleneck, at most three proposals, each Tier A (the orchestrator applies it and logs it in `.team/orch/retro-log.md`) or Tier B (the
 user decides, in one digest a day). Who may change what: `docs/team.md`, "Flow report, daily retro, and who may change what". Tests: `tests/test_retro_queue.py`.
 

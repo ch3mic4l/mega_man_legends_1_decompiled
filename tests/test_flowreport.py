@@ -454,6 +454,42 @@ def test_log_write_failure_exits_2_and_the_alert_is_reported_again(env, monkeypa
     assert (env["orch"] / "flow-alerts.log").read_text().count("ALERT origin_behind_hours master") == 1
 
 
+def test_an_unexpected_exception_is_one_internal_error_line_and_exit_2(env, monkeypatch, capsys):
+    def boom(*a, **kw):
+        raise RuntimeError("two\nlines")
+    monkeypatch.setattr(fr, "compute", boom)
+    assert fr.main(env["argv"]) == 2
+    err = capsys.readouterr().err
+    assert err == "flowreport: internal error: RuntimeError: two lines\n" and "Traceback" not in err
+    assert list(env["orch"].iterdir()) == []
+
+
+def test_a_crash_between_the_writes_leaves_no_state_and_no_temp_file(env, monkeypatch, capsys):
+    """The state is written last: a crash while writing the log (not an OSError) leaves it unadvanced, so the alert is reported again."""
+    env["state"]["data"] = behind()
+    real = fr.atomic_write
+
+    def crashing(path, text):
+        if Path(path).name == "flow-alerts.log":
+            raise RuntimeError("bug")
+        return real(path, text)
+    monkeypatch.setattr(fr, "atomic_write", crashing)
+    assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 2
+    assert capsys.readouterr().err.startswith("flowreport: internal error: RuntimeError: bug")
+    assert not (env["orch"] / "flow-state.json").exists() and env["calls"] == []
+    assert not [p for p in env["orch"].iterdir() if p.name.startswith(".")]
+    monkeypatch.setattr(fr, "atomic_write", real)
+    assert fr.main(env["argv"][:-1] + [str(NOW + H)]) == 1  # reported again
+
+
+def test_keyboard_interrupt_is_not_swallowed(env, monkeypatch):
+    def stop(*a, **kw):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(fr, "compute", stop)
+    with pytest.raises(KeyboardInterrupt):
+        fr.main(env["argv"])
+
+
 def test_log_unreadable_exits_2_and_state_stays(env):
     env["state"]["data"] = behind()
     (env["orch"] / "flow-alerts.log").mkdir()  # reading it as a file fails

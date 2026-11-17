@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "orch"))
 import retro_queue as rq  # noqa: E402
 
+REAL_RUN = rq._run
 NOW = 1_800_000_000.0
 H = 3600.0
 
@@ -210,6 +211,45 @@ def test_missing_executable_is_exit_2_without_a_traceback(monkeypatch, capsys, t
     assert rq.main(["--repo", str(tmp_path), "--now", str(NOW)]) == 2
     err = capsys.readouterr().err
     assert err.startswith("retro_queue: error: cannot run servbot") and "Traceback" not in err and err.count("\n") == 1
+
+
+def test_a_nul_in_a_report_path_is_exit_2_without_a_traceback(fake, monkeypatch, capsys):
+    """A `report` with a NUL in servbot's JSON reaches `servbot add` as an argument, and subprocess.run raises ValueError for it."""
+    f = fake([rev("r1", NOW - H, report="/r/a\x00b.md")])
+    answer = f.__call__  # git, servbot ls and the flow report are answered by the fake; `servbot add` goes through the real _run
+    real_run = REAL_RUN
+
+    def nul_refusing(cmd, **kw):
+        if any("\0" in c for c in cmd):
+            raise ValueError("embedded null byte")
+        raise AssertionError(f"unexpected real command {cmd!r}")
+    monkeypatch.setattr(rq.subprocess, "run", nul_refusing)
+    monkeypatch.setattr(rq, "_run", lambda cmd, cwd=None: real_run(cmd, cwd) if cmd[:2] == ["servbot", "add"] else answer(cmd, cwd))
+    assert go() == 2
+    err = capsys.readouterr().err
+    assert err.startswith("retro_queue: error: cannot run servbot") and "embedded null byte" in err
+    assert "Traceback" not in err and err.count("\n") == 1
+
+
+def test_an_unexpected_exception_is_one_internal_error_line_and_exit_2(fake, monkeypatch, capsys):
+    fake()
+
+    def boom(*a, **kw):
+        raise RuntimeError("two\nlines")
+    monkeypatch.setattr(rq, "classes_7d", boom)
+    assert go() == 2
+    err = capsys.readouterr().err
+    assert err == "retro_queue: internal error: RuntimeError: two lines\n" and "Traceback" not in err
+
+
+def test_keyboard_interrupt_is_not_swallowed(fake, monkeypatch):
+    fake()
+
+    def stop(*a, **kw):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(rq, "classes_7d", stop)
+    with pytest.raises(KeyboardInterrupt):
+        go()
 
 
 @pytest.mark.parametrize("args", [["--date", "2026-13-01"], ["--date", "17-11-2026"], ["--date", "2026-11-17x"], ["--window-hours", "0"],
