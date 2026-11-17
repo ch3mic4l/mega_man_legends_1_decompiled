@@ -7,6 +7,9 @@
  * with a record, kind 5, +2 := 0x80, +3 := 0x41 and the record's position (+0x14, 8 bytes) at the effect record's +0x38; then, record or not, func_80031824 (real: the actor record is
  * slot 0 of the 0x3C0-byte pool: its pending bit, byte +0 := 0), func_80047228 (asm: a hook, wraps.h: the record, record + 0x180, the halfword +0x32E) and func_8001A050 (real: the
  * sound 0xA1 and the words at +0x180 into the queue). The counters +0x35C, +0x35E, +0x332 (nonzero ones count down) are also checked.
+ * The state-done branch (group flag 1, review of m7-fakematch4 r1, finding 1): with record byte +9 = 1 it takes +0xE, with +9 = 6 and the halfword +0x6E below 0x33 it takes 5
+ * (the paths that call nothing); then the halfword store of zero at +0xA (state and +0xB, STG_SET_BYTE_PAIR), bit 6 of +3 and group flag 1 cleared (asm: sh zero,10(s0);
+ * andi 0xbf; andi 0xfffe). State and +0xB are nonzero before it in every such case.
  * Expectation: by construction from the pre-image (the word is the PS1 address KSEG0 + offset of the first free record, 0 for none; the effect record's header as func_80031618 leaves it,
  * then the five fields), over ALL of ps1ram and the scratchpad (sf_diff). The four bytes after the word are nonzero in every case, so a store of 8 bytes shows. */
 #include "functest.h"
@@ -58,6 +61,8 @@ typedef struct {
     u8 f03, f09;
     u16 grp;      /* the group flags, +0x328 */
     u16 c34, c36, ca, c38; /* +0x35C, +0x35E, +0x332, +0x360 */
+    u8 st, f0B, f0E; /* +0xA, +0xB, +0xE */
+    s16 h6E;      /* +0x6E */
     s16 arg6;     /* +0x32E */
     u32 qslot;
 } Case;
@@ -85,6 +90,10 @@ static void build(SfImg *m, const Case *c) {
     sf_st32(m, BITS + 4, c->bits[1]);
     sf_st8(m, REC + 3, c->f03);
     sf_st8(m, REC + 9, c->f09);
+    sf_st8(m, REC + 0xA, c->st);
+    sf_st8(m, REC + 0xB, c->f0B);
+    sf_st8(m, REC + 0xE, c->f0E);
+    sf_st16(m, REC + 0x6E, (u16)c->h6E);
     sf_st16(m, REC + 0x328, c->grp);
     sf_st16(m, REC + 0x328 + 0x34, c->c34);
     sf_st16(m, REC + 0x328 + 0x36, c->c36);
@@ -131,6 +140,14 @@ static void expect(SfImg *w, const Case *c, int *had_fx) {
 
     *had_fx = 0;
     g &= 0xFFEF; /* bit 5 of +3 is set: func_8003648C is skipped and group flag 0x10 cleared */
+    if (g & 1) {
+        /* state done: only the two paths that call nothing are built (+9 = 1, or 6 with +0x6E < 0x33) */
+        sf_st8(w, REC + 9, c->f09 == 1 ? c->f0E : 5);
+        sf_st8(w, REC + 0xA, 0);
+        sf_st8(w, REC + 0xB, 0);
+        sf_st8(w, REC + 3, (u8)(c->f03 & 0xBF));
+        g &= 0xFFFE;
+    }
     sf_st16(w, REC + 0x328, g);
     if (c->c34 != 0) {
         sf_st16(w, REC + 0x328 + 0x34, (u16)(c->c34 - 1));
@@ -184,7 +201,7 @@ static void expect(SfImg *w, const Case *c, int *had_fx) {
     }
 }
 
-static unsigned c_ok, c_none, c_nobranch;
+static unsigned c_ok, c_none, c_nobranch, c_done;
 
 static void run(const Case *c, const char *what) {
     SfImg pre, want;
@@ -199,6 +216,10 @@ static void run(const Case *c, const char *what) {
     sf_to_ram(&pre);
     h_calls = n47 = 0;
     st00__func_80102600(ps1ram + REC);
+    if (c->grp & 1) {
+        c_done++;
+        FT_CHECK(ps1ram[REC + 0xA] == 0 && ps1ram[REC + 0xB] == 0); /* stated once more: both bytes of the clear */
+    }
     d = sf_diff(&want);
     if (d != 0) {
         fprintf(stderr, "st00 func_80102600: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
@@ -269,6 +290,27 @@ void functest_st00_func_80102600(void) {
     c.grp = 0x0C;
     c.c38 = 0;
     run(&c, "group flag 0x40 clear: nothing");
+    c.grp = 0x41;
+    c.f09 = 1;
+    c.f0E = 7;
+    c.st = 3;
+    c.f0B = 0x5A;
+    c.f03 = 0x60;
+    c.c38 = 0;
+    run(&c, "state done, +9 = 1: +9 := +0xE, state and +0xB cleared");
+    c.grp = 0x01;
+    c.f09 = 6;
+    c.h6E = 0x32;
+    c.st = 1;
+    c.f0B = 1;
+    run(&c, "state done, +9 = 6, +0x6E = 0x32: +9 := 5");
+    c.h6E = -0x100;
+    c.f0B = 0xFF;
+    c.st = 0xFF;
+    c.grp = 0x4D;
+    run(&c, "state done, +9 = 6, +0x6E negative, counters");
+    c.f03 = 0x20;
+    c.st = c.f0B = 0;
     for (i = 0; i < 400; i++) {
         c.bits[0] = sf_rng() % 3u == 0 ? 0xFFFFFFFFu : (sf_rng() % 2u ? sf_rng() : 0);
         c.bits[1] = sf_rng() % 3u == 0 ? 0xFFFFFFFFu : (sf_rng() % 2u ? sf_rng() : 0);
@@ -281,12 +323,25 @@ void functest_st00_func_80102600(void) {
         c.arg6 = (s16)sf_rng();
         c.qslot = sf_rng() % 24u;
         c.f03 = (u8)(sf_rng() | 0x20u);
+        c.st = (u8)(sf_rng() | 1u);
+        c.f0B = (u8)(sf_rng() | 1u);
+        c.f0E = (u8)sf_rng();
+        c.h6E = (s16)(sf_rng() % 2u ? (s32)(sf_rng() % 0x33u) - (s32)(sf_rng() % 2u) * 0x8000 : (s32)sf_rng());
+        if (sf_rng() % 2u) {
+            /* state done: +9 = 1, or 6 with +0x6E < 0x33 (the paths that call nothing) */
+            c.grp |= 1;
+            if (c.h6E < 0x33 && sf_rng() % 2u) {
+                c.f09 = 6;
+            } else {
+                c.f09 = 1;
+            }
+        }
         run(&c, "seeded");
     }
     if (getenv("FT_COUNTS") != NULL) {
-        fprintf(stderr, "st00 func_80102600: record %u none %u nobranch %u\n", c_ok, c_none, c_nobranch);
+        fprintf(stderr, "st00 func_80102600: record %u none %u nobranch %u done %u\n", c_ok, c_none, c_nobranch, c_done);
     }
-    FT_CHECK(c_ok > 30 && c_none > 10 && c_nobranch > 100);
+    FT_CHECK(c_ok > 30 && c_none > 10 && c_nobranch > 100 && c_done > 100);
     ft_hook_func_80047228 = NULL;
     pc_r4_install(NULL);
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
