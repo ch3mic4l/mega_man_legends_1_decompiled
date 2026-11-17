@@ -349,3 +349,13 @@ def test_dodge_heal_waits_for_a_canteen():
     w = lw.LiveWalker([{"act": "DODGE", "boss": [19], "heal": {"below": 40, "seq": ["START 6", "- 2", "DOWN 4", "CROSS 4"]}}])
     assert w(dict(dline(102, hp=36), canteen=0)) == "A R2+TRIANGLE 4"
     assert w(dict(dline(104, hp=36), canteen=3)) == "A START 6"
+
+
+def test_log_facts_fills_the_route_facts_of_the_live_line_from_the_probe_log(tmp_path):
+    # m7-segroute100: the live FIFO line has no `canteen`; the probe log's line of the same pass has it (written first)
+    log = tmp_path / "probe.log"
+    log.write_text(line(pas=100, hp=16) + " canteen=3 canteen_max=3\n" + line(pas=102, hp=16) + " canteen=0 canteen_max=3 hp_max=112\n")
+    s = lw.log_facts(log, state(pas=102, hp=16))
+    assert (s["canteen"], s["canteen_max"], s["hp_max"]) == (0, 3, 112)
+    assert "canteen" not in lw.log_facts(log, state(pas=104, hp=16))         # no line of that pass yet: unchanged
+    assert lw.log_facts(tmp_path / "none.log", state(pas=102))["pass"] == 102  # no log: unchanged

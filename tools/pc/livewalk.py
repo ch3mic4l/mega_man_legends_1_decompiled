@@ -523,6 +523,28 @@ def cd_moments(script_text, log_text):
 
 # ---- the commands ------------------------------------------------------------------------------------------------------------
 
+def log_facts(path, s, keys=("canteen", "canteen_max", "hp_max", "zenny_raw")):
+    """m7-segroute100: the state `s` plus the PC route facts (`keys`) of its pass's `S` line in the run's probe log. jev_link.c appends
+    them to the log line only (the live FIFO line keeps the shared fields) and writes and flushes that line before it sends the same
+    pass down the FIFO, so the log's tail holds it. `s` unchanged when the facts are there already or the line is not found."""
+    if all(k in s for k in keys):
+        return s
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 16384))
+            tail = f.read().decode("ascii", "replace").splitlines()
+    except OSError:
+        return s
+    want = f"S pass={s['pass']} "
+    for line in reversed(tail):
+        if line.startswith(want):
+            facts = dict(kv.split("=", 1) for kv in line.split()[1:] if "=" in kv)
+            add = {k: int(facts[k]) for k in keys if k not in s and k in facts and facts[k].lstrip("-").isdigit()}
+            return dict(s, **add) if add else s
+    return s
+
+
 def cmd_walk(a):
     import jev_pcrun  # noqa: E402  (the PC backend; imported here so the tests need no build)
     import jev_play  # noqa: E402
@@ -533,7 +555,8 @@ def cmd_walk(a):
     pre = jev_play.load_script_file(a.preamble, min_hold=1)
     with open(out / "walker.log", "w") as log:
         w = LiveWalker(route, fight=a.fight, log=log)
-        res = jev_pcrun.run_pc("live", pre, out, end_pass=a.end_pass, from_pass=a.from_pass, step=a.step, decide=w, timeout=a.timeout,
+        res = jev_pcrun.run_pc("live", pre, out, end_pass=a.end_pass, from_pass=a.from_pass, step=a.step,
+                               decide=lambda s, probe: w(log_facts(probe, s)), decide_log=True, timeout=a.timeout,
                                foe=True, card1=a.card1, cd_timing="cpu", recs=True)
     end = res.log["end"] or {}
     acts = [(p, b, h) for p, b, h in res.log["acts"] if b != "-"]
