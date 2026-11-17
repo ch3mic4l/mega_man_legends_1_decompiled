@@ -158,6 +158,13 @@ def test_livewalk_command_patches_the_route_and_names_the_card(tmp_path, monkeyp
     assert cmd[5:] == [str(tmp_path / "o/r1/P160_v00"), "--card1", "build/pc/cards/a.mcd", "--preamble", str(tmp_path / "p.press"), "--from-pass", "160",
                        "--end-pass", "700", "--step", "2", "--timeout", "2400", "--fight"]
     assert json.loads(route_file.read_text())[1] == {"act": "DODGE", "jy": -200}
+    # m7-uptown2: spec "wrec" goes to livewalk's --wrec (pc_game --jev-wrec), and its fields are names like any state field
+    run = rs.Runner(dict(spec, wrec="3:59"), tmp_path / "o", 99)
+    cmd = run.command({"label": "r1/P160_v01", "pre": str(tmp_path / "p.press"), "from": 160, "end": 700, "params": {}})
+    assert cmd[-2:] == ["--wrec", "3:59"]
+    states = [rs.jev_run.parse_state_line(f"S pass={p} hp=96 wr3_59=3 wd3_59={d}") for p, d in ((1, 20), (3, 20), (5, 0))]
+    assert rs.evaluate("min_of('wd3_59') != 0", rs.names(states)) == (False, None)
+    assert rs.evaluate("min_of('wd3_59') != 0", rs.names(states[:2])) == (True, None)
     for bad in ({"score": "hp"}, {"runner": "nope", "score": "hp"}, {"runner": {"cmd": ["x"]}}):
         with pytest.raises(rs.SpecError):
             rs.Runner(bad, tmp_path / "o", 1)

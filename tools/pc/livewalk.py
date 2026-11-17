@@ -692,7 +692,7 @@ def cmd_walk(a):
     with open(out / "walker.log", "w") as log:
         w = LiveWalker(route, fight=a.fight, log=log)
         res = jev_pcrun.run_pc("live", pre, out, end_pass=a.end_pass, from_pass=a.from_pass, step=a.step, decide=w, timeout=a.timeout,
-                               foe=True, card1=a.card1, cd_timing="cpu", recs=True)
+                               foe=True, card1=a.card1, cd_timing="cpu", recs=True, wrec=a.wrec)
     end = res.log["end"] or {}
     acts = [(p, b, h) for p, b, h in res.log["acts"] if b != "-"]
     presses = jev_play.presses_from_acts(pre, acts)
@@ -736,6 +736,7 @@ def main(argv=None):
     w.add_argument("--step", type=int, default=6)
     w.add_argument("--timeout", type=float, default=3000)
     w.add_argument("--fight", action="store_true", help="doorroute's hit burst (R2 + SQUARE after a hit) outside FIGHT / KITE legs")
+    w.add_argument("--wrec", help="pc_game --jev-wrec G:R[,G:R...]: stage window records on the state line (wrG_R the saved state, wdG_R the live d)")
     w.add_argument("--press-out")
     w.add_argument("--header", nargs="*", default=[])
     c = sub.add_parser("cdfy")

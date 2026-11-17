@@ -40,6 +40,8 @@
  * of the end line): the script has the resolution of a pass. The mask is the window's keyboard or gamepad, ORed with the scripted presses
  * (--press, --press-file) and with --jev-synth's feed. Closing the window ends the run (exit, the end line says `run ended`). */
 
+#define JEV_WREC_MAX 8 /* --jev-wrec: the most records named */
+
 typedef struct {
     const char *log;            /* --jev-log FILE (required) */
     const char *state_fifo;     /* --jev-live STATE_FIFO ACTION_FIFO: both or neither */
@@ -56,6 +58,8 @@ typedef struct {
     int foe_records;            /* --jev-foe-sel given: the foe is the nearest live pool record of foe_sel (jev_foe.h) */
     u32 foe_sel[8];             /* --jev-foe-sel: the selector set, bit k & 31 of word k >> 5 */
     int recs;                   /* --jev-recs: the lock target and every in-use pool record on each state line (jev_link.c, append_recs) */
+    u16 wrec[JEV_WREC_MAX];     /* --jev-wrec G:R[,G:R...] (m7-uptown2): stage window records whose 2-bit state ends the state line, group << 11 | record */
+    int wrec_n;
 } PcJevOptions;
 
 void pc_jev_options_init(PcJevOptions *o);

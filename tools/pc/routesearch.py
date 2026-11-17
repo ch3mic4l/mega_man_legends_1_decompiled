@@ -25,7 +25,9 @@ SPEC.json (what stays the same over a search):
            or {"cmd": [...]}: any program that takes a candidate, for a decider of your own. Each word is formatted with {params} (the
            parameters as JSON), {out}, {pre}, {from}, {end}, {label}, {py} (this Python) and {root}; it must write {out}/probe.log and
            {out}/script.txt (as livewalk.py and a jev_pcrun.run_pc live run do).
-  step (2), timeout (2400 s per candidate), fight (false): livewalk's options.
+  step (2), timeout (2400 s per candidate), fight (false), wrec (none): livewalk's options. wrec "G:R[,G:R...]" (m7-uptown2) puts stage
+           window records on the state line: wrG_R the saved 2-bit state, wdG_R the live d (-1 off the group; 0 = destroyed, its state
+           cleared at the next write), so a fight can keep one: alive "... and min_of('wd3_59') != 0".
   score    a Python expression over the names below; the highest wins. alive (default "hp > 0") and goal (optional) likewise.
   columns  expressions shown beside the score (default ["hp", "last_pass"]).
   params   for --random and beam: {"name": [choices] | {"int": [lo, hi]} | {"float": [lo, hi]} | constant}.
@@ -364,7 +366,8 @@ class Runner:
             route_file.write_text(json.dumps(patch_leg(self.route, self.spec.get("leg", -1), c["params"])))
             cmd = [sys.executable, str(HERE / "livewalk.py"), "walk", str(route_file), str(d), "--card1", str(self.spec["card1"]), "--preamble",
                    str(Path(c["pre"]).resolve()), "--from-pass", str(c["from"]), "--end-pass", str(c["end"]), "--step", str(self.spec.get("step", 2)),
-                   "--timeout", str(self.spec.get("timeout", 2400))] + (["--fight"] if self.spec.get("fight") else [])
+                   "--timeout", str(self.spec.get("timeout", 2400))] + (["--fight"] if self.spec.get("fight") else []) + \
+                (["--wrec", str(self.spec["wrec"])] if self.spec.get("wrec") else [])
         else:
             fill = {"params": json.dumps(c["params"]), "out": str(d), "pre": str(Path(c["pre"]).resolve()), "from": c["from"], "end": c["end"],
                     "label": c["label"], "py": sys.executable, "root": str(ROOT)}
