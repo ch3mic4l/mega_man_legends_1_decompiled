@@ -29,3 +29,6 @@ Moved from `CLAUDE.md` (2026-10-10). These come from exploration. M1 scripts mus
   height, bitmap pointer, origin x/z) points each ruin area's map into it (39 populated rows, indices 0..38, then the 0xFF sentinel at index 39; areas of stages 0x00, 0x09, 0x0E, 0x13, 0x14, 0x1A).
   Only `Map_clear_near_bits` writes it (each frame: clears the 3x3 cells around the player = visited); only `func_8005E144` (the
   SELECT screen's map) reads it, drawing the visited cells. Cosmetic: no enemy, pickup, door or event code reads it (m7-pcplay69fix).
+- Save image +0x180 (u32) = `Game_work` +0xC (`D_800C1B1C`), the play-time frame counter (`Save_image_build`, `SV(u32, 0x180) =
+  GW(u32, 0xC)`), which counts every frame up to 0xA4CB7F; with the title text (+0x2F..+0x37) and +0x104..+0x108 it is the play
+  time, so two saves of one route made at different passes differ there (m7-pcplay70).
