@@ -45,7 +45,7 @@ rulings, FUNCTIONAL tests, the naming pass, the time box, the lints before each 
 **Before the report (a task the function sheet does not cover).** `git diff --check BASE HEAD`, `make check`, `make pc-check` and
 `make hygiene`, plus what your brief's `Checks:` line names; each result goes in the report. A task under the function sheet runs that
 sheet's longer "Before the report" list instead (it contains these four).
-- **A range that adds or changes a release entry or a press file:** `.venv/bin/python tools/routelint.py --range BASE HEAD` until it
+- **A range that adds or changes a release entry or a press file:** `.venv/bin/python tools/routelint.py --range BASE HEAD --report REPORT` until it
   prints no finding (`--fix` writes the `# Inherited forges:` header lines; the end check and the frames bound are yours to fix).
 - **Every report, last:** `.venv/bin/python tools/reportlint.py REPORT --brief BRIEF`. It checks what reviews kept sending back: the
   `Tested:` sha is your HEAD, each cited release-check `results.json` records that revision and no uncommitted files (so commit first,
