@@ -1,5 +1,6 @@
 # The gate Python tests: where each runs (tools/orch/gate_pytest.sh; task m7-gatefarm1, 2026-11-16). farm = needs only the tracked files
-# and the venv (it passed with no failure and no extra skip in a game-free `git archive` copy, and on the farm 2026-11-17); local = reads game data, build/, bin/ or a
+# and the venv (it passed with no failure and no extra skip in a game-free `git archive` copy, and on the farm 2026-11-17; and no test
+# returns early when a build or game input is missing, which no skip count shows: audited 2026-11-17, tests/test_gate_pytest_farm.py checks it); local = reads game data, build/, bin/ or a
 # submodule. A test file not listed runs locally. seconds = the gate time when classified (.team/orch/pytest-times.tsv).
 file	class	reason	seconds
 tests/test_absrefs.py	farm	passes in a game-free git-archive copy, no skips	3.3
@@ -30,7 +31,7 @@ tests/test_disc.py	local	skips 1 of 49 tests without game data or build/ (here 0
 tests/test_doorroute.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_dupes.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_exeinfo.py	farm	passes in a game-free git-archive copy, no skips	0.2
-tests/test_expected.py	farm	passes in a game-free git-archive copy, no skips	17.8
+tests/test_expected.py	local	needs build/us (main.ld, build.ninja, objdiff.json, built objects) and expected/: 3 tests return early without them, so no skip shows (review m7-gatefarm1 P2)	17.8
 tests/test_extentlint.py	farm	passes in a game-free git-archive copy, no skips	1.8
 tests/test_extern_absolute.py	local	skips 1 of 4 tests without game data or build/ (here 0): maspsx submodule not checked out	0.4
 tests/test_extract_ovl.py	farm	passes in a game-free git-archive copy, no skips	0.3

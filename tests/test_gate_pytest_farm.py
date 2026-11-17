@@ -423,3 +423,19 @@ def test_an_uncaught_runner_exception_exits_2(env, capsys, monkeypatch):
     assert env["main"]() == 2
     out, err = capsys.readouterr()
     assert "gate-pytest-farm: no verdict (crashed: FileNotFoundError" in out and run_dirs(env) == []
+
+
+def test_no_farm_file_passes_silently_without_a_build_or_game_input():
+    # review m7-gatefarm1 P2: a test that returns early when build/, expected/, objdiff or game data is missing counts as passed in the
+    # farm's game-free archive, so the skip-count check cannot see the lost coverage; such a file must be class `local`
+    guard = re.compile(r"^\s*(if|elif) .*(ROOT|build|expected|extract|asm/|objdiff|OBJDIFF|disks|assets).*(exists\(|is_file\(|is_dir\(|isfile|isdir)")
+    rows = [l.split("\t") for l in (ROOT / "config/gate_pytest.tsv").read_text().splitlines() if l and not l.startswith(("#", "file\t"))]
+    bad = []
+    for f in (r[0] for r in rows if r[1] == "farm"):
+        lines = (ROOT / f).read_text().splitlines()
+        for i, l in enumerate(lines):
+            if guard.match(l):
+                nxt = " ".join(x.strip() for x in lines[i:i + 3])
+                if re.search(r"\b(return|continue|pass)\b", nxt) and "skip" not in nxt:
+                    bad.append(f"{f}:{i + 1}")
+    assert bad == []
