@@ -9022,11 +9022,6 @@ void func_8005C9B4(u8 *unused_row) {
 
 void func_8005D298(u8 *rec, s32 x, s32 y, u32 size);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-/* Matching: 27 differing lines (score 185) with the record typed (HudRec) and the block a u32 index: the only real difference is `move s5,zero`
- * (blk = 0), which the original puts in the delay slot of the switch's `gauge < 2` branch; a 30 min farm permuter run (score 80) only reached it by
- * setting blk in some paths alone (an unset local). */
 extern u8 D_80098020[], D_8008D7C8[], D_8009802C[]; /* per frame / per step index tables */
 typedef struct {
     u8 b00[8];
@@ -9066,9 +9061,10 @@ void func_8005C9BC(u8 *obj) {
     if (rec->blink == 1) {
         rec->blink = 0;
     }
-    blk = 0;
     switch (rec->gauge) {
     case 0:
+    default:
+        blk = 0;
         break;
     case 1:
         blk = 4;
@@ -9087,14 +9083,14 @@ void func_8005C9BC(u8 *obj) {
         break;
     }
     top = ((s16)D_800B5260[0] >> 4) * 5 - 10;
-    lo = (s16)(y - top);
+    lo = (s16)(y - top); /* NEEDED: the asm sign-extends the difference (without the cast: 42 differing lines, 824 -> 816 B) */
     func_8005D298((u8 *)&D_8008D37C[blk].spr[0], (s16)x, lo, 0);
     func_8005D298((u8 *)&D_8008D37C[blk].spr[2], (s16)x, (s16)y, 0);
     func_8005D298((u8 *)&D_8008D37C[blk].spr[1], (s16)x, lo, (u16)(D_8008D37C[blk].spr[1].size | ((u32)top << 8)));
     func_8005D298((u8 *)&D_8008D37C[blk].spr[3], (s16)x, (s16)y, 0);
-    if ((s16)D_800B521E[0] > 0) {
-        units = (s16)D_800B521E[0] >> 4;
-        rest = (s16)D_800B521E[0] - units * 16;
+    if (D_800B521E[0] > 0) {
+        units = D_800B521E[0] >> 4;
+        rest = D_800B521E[0] - units * 16;
         for (i = 0; (u32)i < (u32)units; i++) {
             func_8005D298(D_8008D5E8, (s16)x, (s16)(y - i * 5), 0);
         }
@@ -9104,9 +9100,6 @@ void func_8005C9BC(u8 *obj) {
     }
     func_8005D298((u8 *)&D_8008D37C[blk].spr[4], x, (s16)(y - top), (((top + 0x10) << 8) | 0x10) & 0xFF10);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C9BC);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005CCF4.c (pc_functest, through the production func_8005D298). Matching: 64 differing lines (address-resolved, docs/hard-m7-frc3.md) at 504 vs 520 bytes with the original 0x38 frame (m7-frc3: a 25 minute farm permuter run from 1480 reached 790 only with a narrow `short` copy of x, a refused form; docs/hard-m7-frc3.md); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
