@@ -2,7 +2,7 @@
 # Start card-earned-cardon-arrival-survey. Normal Continue restores HP80.
 # cpu; min-hold 1; full end 32636, save 32635; chapter 3/4, HP46.
 # Three keys and console by inputs; no new card overrides.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

@@ -2,6 +2,7 @@
 # Continue earned Cardon card; Roll SUPPORT, Jump Springs, Downtown shop.
 # Sell Turbo Charger beta, buy/equip Range Booster alpha, return to Lake.
 # Ordinary inputs only; no card override. Endpoint is takeoff, no boat victory.
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

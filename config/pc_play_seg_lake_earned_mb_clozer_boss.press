@@ -5,7 +5,7 @@
 #   Then a livewalk walk to area 7's door (CIRCLE, area 8 at 10020) and segroute73's area-8 presses unchanged from 10128 on:
 #   0x536 at 11672, (3741, -769, 758) yaw 2968, as before.
 # Nothing from the disc: button timings only. No damage cut, no override, no new forge.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

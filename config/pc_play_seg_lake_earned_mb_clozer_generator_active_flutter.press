@@ -6,7 +6,7 @@
 #   to the end; the leg's talk at (-64, 192) (gmode 5) refills life 48 -> 80 at 16831 (the Continue gave 80). Card at 17233 (as
 #   7498 there).
 # Nothing from the disc: button timings only. No damage cut, no override, no new forge.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

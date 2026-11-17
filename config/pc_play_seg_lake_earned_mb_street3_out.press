@@ -2,7 +2,7 @@
 # presses to 30100, then walks on): east-west along z ~-360 past the wall at x ~3553, north along x ~450 to street 3's north door
 # (512, 0, 5648), CIRCLE: stage 8 area 0 at (6784, 768) (decomp's m7-segroute38 destination) by 30500 (the state line at 30500). Walked by
 # build/pc/p62/walk.py's waypoint decider. Buster, no damage cut; the inherited Woods 0x604 forge as in the street-clear file; no new forge.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

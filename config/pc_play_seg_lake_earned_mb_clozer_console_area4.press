@@ -4,7 +4,7 @@
 #   walk from 6830 by the old run's points: area 9's door 0 by CIRCLE, area 5 by its points, its door by CIRCLE; area 4 at 8358,
 #   life 80 of 80 (the old leg reached it at 7871 with 8).
 # Nothing from the disc: button timings only. No damage cut, no override, no new forge.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
