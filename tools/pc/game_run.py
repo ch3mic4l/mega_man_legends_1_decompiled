@@ -248,6 +248,20 @@ def press_summary(output, presses, frame_bound):
     return line, False
 
 
+FNCOV_DEFAULT = "build/pc/fncov/default.json"
+
+
+def output_line(log, root=None):
+    """The closing `pc-game: output in LOG` line. The closure.py rung view is named only when its function-coverage JSON
+    (FNCOV_DEFAULT, made by a PCSX-Redux run: tools/pc/redux_fncov.py --json) exists: a fresh clone has none, and
+    closure.py --report fails without it."""
+    root = ROOT if root is None else root
+    rel = log.relative_to(root)
+    if (root / FNCOV_DEFAULT).is_file():
+        return f"pc-game: output in {rel}; `closure.py --report --log {rel}` for the rung view"
+    return f"pc-game: output in {rel}"
+
+
 def classify(returncode, output):
     """(ok, one-line message) for a finished run: `returncode` as subprocess reports it (negative: a signal), `output` its text.
     A stop is an abort whose output holds exactly one `pc_missing_*` line followed by nothing but that stub's own `thread:`/`from:` lines:
@@ -503,7 +517,7 @@ def main(argv=None):
     press_line, press_failed = (None, False) if setup_failed else press_summary(text, scripted, FRAMES_RE.search(text) is not None)
     if press_line:
         print(press_line)
-    print(f"pc-game: output in {log.relative_to(ROOT)}; `closure.py --report --log {log.relative_to(ROOT)}` for the rung view")
+    print(output_line(log))
     if setup_failed:
         return 2
     return 0 if ok and not press_failed else 1

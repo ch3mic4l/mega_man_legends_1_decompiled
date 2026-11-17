@@ -135,3 +135,15 @@ def test_runner_disc_selection(tmp_path):
     cue.unlink()
     with pytest.raises(game_run.SetupError):
         game_run.disc_args(game_run.DEFAULT_CUE, [], tmp_path)
+
+
+def test_runner_rung_view_hint_needs_fncov(tmp_path):
+    """A fresh clone has no Redux function-coverage JSON: the runner's last line must not send it to closure.py --report."""
+    sys.path.insert(0, str(ROOT / "tools/pc"))
+    import game_run
+    log = tmp_path / "build/pc/pc_game.log"
+    assert game_run.output_line(log, tmp_path) == "pc-game: output in build/pc/pc_game.log"
+    fncov = tmp_path / game_run.FNCOV_DEFAULT
+    fncov.parent.mkdir(parents=True)
+    fncov.write_text("{}")
+    assert "closure.py --report --log build/pc/pc_game.log" in game_run.output_line(log, tmp_path)
