@@ -49,9 +49,21 @@ Route notes:
 
 ## Phase 1
 
-From `card-lake-earned-mb-maingate-door-omega` (life 112 of 112, canteen 3 of 3, attack 5), with decomp's m7-segroute97 setup
+From `card-lake-earned-mb-maingate-door-omega` (life 112 of 112, canteen 3 of 3, attack 5 on the card), with decomp's m7-segroute97 setup
 (`door3.press`, the Continue and the walk into the arena, live from 9666; segroute94's DODGE route; segroute97's score) and the
-canteen heal on. **The canteen heals 48 and empties** (life 16 -> 64, canteen 3 -> 0), the same at heal.below 50 or 60 with 96
+canteen heal on.
+
+**The fights ran at attack 3, not 5 (correction, m7-segroute100fix).** The door card holds Power Raiser Ω (part0 6, part1 11:
+attack 5), but the reused fight script's opening presses (`pass:5320` START through `pass:5660` TRIANGLE: the Buster Parts menu,
+from segroute97's setup, which fitted decomp's card) swap part0 to 14 (Power Raiser β): `cont/probe.log` has attack 5 / part0 6 at
+4940 and attack 3 / part0 14 / part1 11 at 5540. Every searched fight below, phase 1 and phase 2 (159 of the 163 probe logs under
+`p1/` and `p2/`; the other four are the phase-2 card diagnostics of the last section, which reach the fight at no point), shows
+`buster_attack=3 part0=14 part1=11` and no other loadout, e.g. `p1/wonfull` at 9600 and at the kill (19164) and `p2/cl1/r5/P31302_v08`
+through phase 2. At attack 3 a shot takes 48 (kind 19: 9,328 -> 9,280 -> 9,232; kind 22: 9,136 -> 9,088 -> 9,040), so phase 1's
+10,240 is 214 shots and phase 2's 16,384 is 342 (at attack 5, 64 a shot (segroute99): 160 and 256). No fight with Ω equipped in the
+arena was played in this task.
+
+**The canteen heals 48 and empties** (life 16 -> 64, canteen 3 -> 0), the same at heal.below 50 or 60 with 96
 life (48 -> 96, canteen 3 -> 0): it is worth exactly one hit of 48. With the Life Gauge the player survives three hits
 (112 -> 64 -> 16, heal -> 64 -> 16) and dies on the fourth; without it, two.
 
@@ -131,12 +143,15 @@ test in `tests/test_livewalk.py`:
 ## Blocker and next lever
 
 Phase 2 is not won. **Blocker: life.** Phase 1 is won with three of the four hits the player can take (112 life, one canteen of 48),
-so phase 2 starts at life 16 with the canteen empty, and phase 2's 16,384 life is 256 shots of attack 5 with no hit of 16 or more
-(decomp's phase-2 win, below, took one of 8).
+so phase 2 starts at life 16 with the canteen empty, and phase 2's 16,384 life is 342 shots at the attack 3 the fights actually ran
+(48 a shot; the best climb left 7,984: 167 more shots) with no hit of 16 or more (decomp's phase-2 win, below, took one of 8).
 Levers, in order:
-1. **A refill.** The canteen is "Can be refilled at junk shop". The Main Gate's other kind-67 foes (areas 6, 5, 4, 3: eight more,
+1. **Keep Power Raiser Ω equipped.** Drop the Buster Parts menu presses (5320 to 5660) from the fight preamble, or fix them to leave
+   part0 at 6, and check `buster_attack=5 part0=6` in the arena before searching. A third fewer shots for both phases (phase 1 160,
+   phase 2 256; 7,984 is 125 shots, not 167), so less time under fire for the same life. Not yet played: segroute102 does the fight.
+2. **A refill.** The canteen is "Can be refilled at junk shop". The Main Gate's other kind-67 foes (areas 6, 5, 4, 3: eight more,
    segroute100 took only areas 9 and 8) drop Zenny; a refill or a second canteen before the door gives phase 2 a hit, and a
    second Life Gauge (3,000z) two.
-2. **A phase-1 win with fewer hits.** The score pays 1,000 a life point at the kill; a climb from before 9892 (`--after 9666`)
+3. **A phase-1 win with fewer hits.** The score pays 1,000 a life point at the kill; a climb from before 9892 (`--after 9666`)
    that dodges the first hit would leave 64 for phase 2.
-3. More phase-2 climbing from the best above (decomp's m7-segroute97 cl_p2b won phase 2 from life 32, ending at 24).
+4. More phase-2 climbing from the best above (decomp's m7-segroute97 cl_p2b won phase 2 from life 32, ending at 24).
