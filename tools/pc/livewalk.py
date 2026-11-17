@@ -41,8 +41,10 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
   `seq` while the boss is in that sub-mode. M7-segroute86: "mark" {"shot": [kinds], "r": R}: a shot of those kinds within R,
   moving or not, makes the player run straight away from it, before every other rule.
 
-A press is "BUTTONS HOLD" ("- 6": nothing for 6 passes, the step's own length). The walker's log (OUTDIR/walker.log) gives each state's
-player point, the lock target and the leg's target record.
+A press is "BUTTONS HOLD" ("- 6": nothing for 6 passes, the step's own length). A route's own presses (`seq`, `sseq`, `heal`'s
+`seq`) hold at least 4 passes (m7-pcplay69): the live probe refuses a shorter one (src/pc/game/jev_link.c JEV_MIN_HOLD, the Redux
+pad's rule) and ends the run with `bad reply`, so `walk` (and routesearch's spec check) refuses such a route before it starts.
+The walker's log (OUTDIR/walker.log) gives each state's player point, the lock target and the leg's target record.
 """
 import argparse
 import json
@@ -60,6 +62,36 @@ DEFAULT_FIRE = ["R2+TRIANGLE 12"]
 
 class LiveError(Exception):
     pass
+
+
+MIN_LIVE_HOLD = 4  # src/pc/game/jev_link.c JEV_MIN_HOLD: a live reply's hold below it is `bad reply` (the run ends there)
+
+
+def route_presses(route):
+    """(leg index, where, press) for every press a route plays itself: each leg's `seq`, its `sseq` lists and its `heal`'s `seq`."""
+    for i, leg in enumerate(route):
+        if not isinstance(leg, dict):
+            continue
+        lists = [("seq", leg.get("seq"))] + [(f"sseq.{k}", v) for k, v in (leg.get("sseq") or {}).items()]
+        if isinstance(leg.get("heal"), dict):
+            lists.append(("heal.seq", leg["heal"].get("seq")))
+        for where, presses in lists:
+            for n, press in enumerate(presses or ()):
+                yield i, f"{where}[{n}]", press
+
+
+def check_route(route):
+    """Raise LiveError naming the first press the live probe would refuse: not "BUTTONS HOLD", or a hold below MIN_LIVE_HOLD."""
+    if not isinstance(route, list):
+        raise LiveError("a route is a JSON list of legs")
+    for i, where, press in route_presses(route):
+        act = route[i].get("act", "walk")
+        parts = str(press).split()
+        if len(parts) != 2 or not parts[1].isdigit():
+            raise LiveError(f"leg {i} ({act}) {where} {press!r}: not \"BUTTONS HOLD\"")
+        if int(parts[1]) < MIN_LIVE_HOLD:
+            raise LiveError(f"leg {i} ({act}) {where} {press!r}: hold {parts[1]} is below {MIN_LIVE_HOLD} passes; the live probe "
+                            f"refuses it (`bad reply`, src/pc/game/jev_link.c JEV_MIN_HOLD): hold it {MIN_LIVE_HOLD} or more")
 
 
 def live_records(s, kinds=None, wake=True):
@@ -507,6 +539,7 @@ def cmd_walk(a):
     import jev_play  # noqa: E402
     import pressscript  # noqa: E402
     route = json.loads(Path(a.route).read_text())
+    check_route(route)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     pre = jev_play.load_script_file(a.preamble, min_hold=1)

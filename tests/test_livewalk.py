@@ -322,3 +322,25 @@ def test_hunt_shots_hunts_shot_items_by_presence():
     assert w(st(7050, "-")) == "A - 4" and w.i == 1 and w.kills == [(7050, ("t", 3, 19), 0)]
     w = lw.LiveWalker([{"act": "HUNT", "kinds": [19], "aim": 0}])                 # without it a shot item is no target
     assert w(st(7044, crawler)) == "A - 4" and w.i == 1
+
+
+def test_check_route_refuses_a_live_hold_below_four():
+    # m7-pcplay69: src/pc/game/jev_link.c refuses a live hold under JEV_MIN_HOLD (4) with `bad reply`; walk refuses the route first
+    lw.check_route([{"act": "SEQ", "seq": ["CROSS 4"]}, {"act": "DODGE", "seq": ["R2 12"], "sseq": {"6": ["- 6"]},
+                                                          "heal": {"below": 20, "seq": ["START 4"]}}, {"x": 1, "z": 2}])
+    for bad, where in (({"act": "DODGE", "seq": ["R2 2"]}, r"seq\[0\] 'R2 2': hold 2"),
+                       ({"act": "DODGE", "sseq": {"6": ["R2+SQUARE 4", "R2 3"]}}, r"sseq\.6\[1\] 'R2 3': hold 3"),
+                       ({"act": "DODGE", "heal": {"below": 9, "seq": ["START 1"]}}, r"heal\.seq\[0\] 'START 1': hold 1"),
+                       ({"act": "SEQ", "seq": ["CROSS"]}, r"not \"BUTTONS HOLD\"")):
+        with pytest.raises(lw.LiveError, match=where):
+            lw.check_route([{"x": 0, "z": 0}, bad])
+    with pytest.raises(lw.LiveError, match="leg 1"):
+        lw.check_route([{"x": 0, "z": 0}, {"act": "DODGE", "seq": ["R2 2"]}])
+
+
+def test_walk_refuses_the_route_before_it_runs(tmp_path, capsys):
+    route = tmp_path / "r.json"
+    route.write_text('[{"act": "DODGE", "seq": ["R2 2"]}]')
+    rc = lw.main(["walk", str(route), str(tmp_path / "o"), "--card1", "x.mcd", "--preamble", "p.press", "--from-pass", "1", "--end-pass", "2"])
+    assert rc == 2 and "hold 2 is below 4" in capsys.readouterr().err
+    assert not (tmp_path / "o").exists()
