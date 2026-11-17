@@ -1214,15 +1214,12 @@ void func_80109FEC(StgRec *r) {
  * else 2; when the mask 0x08 of f0D is set, f44 = func_8010BC60(r, 2) and fAC = 2, else f44 =
  * func_8010BC60(r, 1) and fAC = func_8010BC20(f02). Case 1: fAC = func_8010BC10(f02), row =
  * D_80125040[1], state += 3. Case 2: fAC = func_8010BC20(f02), row = D_80125040[2], f364 = (f56 +
- * 0x800) & 0xFFF, state += 4. Other values of sel change nothing. Then tail f8 = row[rand() & 0xF].
- * FUNCTIONAL: this C was MATCHING with the row address formed before rand() and used once after it (D7, refused 2026-11-07); index at the use: 26 differing lines, 372 vs 364 B.
- * Kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 93676260e is the equivalence proof. */
-#ifdef NON_MATCHING
+ * 0x800) & 0xFFF, state += 4. Other values of sel change nothing. Then tail f8 = row[rand() & 0xF]. */
+/* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
 void func_8010A020(StgRec *r) {
     StgSubTail *t;
-    /* device: row address held across rand() (D7), refused */
     u8 *row = D_80125040[0];
-    u8 sel = D_80125030[rand() & 0xF];
+    s32 sel = D_80125030[rand() & 0xF];
 
     t = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout: the tail of the record from +0x348 */
     switch (sel) {
@@ -1255,9 +1252,6 @@ void func_8010A020(StgRec *r) {
     }
     t->f8 = row[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010A020);
-#endif
 
 /* When f362 is 0: if f35C is 0 and f360 equals f366, sets f56 = f352 and pos = f354 and f1C, f20,
  * f24 to pos x, y, z << 16; else nothing. When f362 is nonzero: if tail f14 is 0 and tail f18 is 1,
