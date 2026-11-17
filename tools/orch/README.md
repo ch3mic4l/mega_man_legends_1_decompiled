@@ -20,3 +20,32 @@ Their state and logs stay in `.team/orch/` (gitignored): `pending-merges.txt`, `
 Since 2026-11-15 the lists can live in Servbot instead: `servbot tip add --lane L --rev SHA --task T --test --title TEXT` records a lane tip, whose
 status (waiting, held, failed, ready) is read off its test job and its tasks' reviews; `tools/orch_automerge.py` merges the ready ones with
 `mergetip.sh` (in place of `automerge.sh` and `pending-merges.txt`), and `tools/orch_wake.py` is the wait that reads them (in place of `held-tips.txt`).
+
+## Services (systemd user units, task m7-loopfix1)
+
+`systemd/mml-orch-wake.service` runs `tools/orch_wake.py` again and again through `wakeloop.py`: each event's text goes to
+`.team/orch/wake-latest.md`, and the `mml-orchestrator` pane is prompted with its first line, only while the pane is idle or done
+(never into a running turn; a pane that never becomes idle within 4 h is logged as undelivered and the loop goes on). The limit, as for
+`farmwake.py --wake`: **a pane waiting on its own background shell reports `working`**, so the orchestrator leaves no background shell
+running and no longer starts its own `orch_wake.py` (the service holds `.team/orch/wake.lock`; a hand-started one exits 4).
+`systemd/mml-orch-automerge.service` runs `tools/orch_automerge.py` the same way, with no prompt of its own: its
+`.team/orch/am-MMDD-HHMM.log` is what the wake service reports as `AUTOMERGE`, so the orchestrator is prompted once. Its last event
+is in `.team/orch/automerge-latest.md`. Both run in `~/MML1` (master). No sudo: these are user units, like `servbot-watch`.
+
+Install (after the merge, from `~/MML1`):
+
+    cp tools/orch/systemd/mml-orch-wake.service tools/orch/systemd/mml-orch-automerge.service ~/.config/systemd/user/
+    systemctl --user daemon-reload
+    systemctl --user enable --now mml-orch-wake.service mml-orch-automerge.service
+    systemctl --user status mml-orch-wake.service mml-orch-automerge.service --no-pager | head -20
+    journalctl --user -u mml-orch-wake.service -n 20 --no-pager      # the loop's lines: events, wakes, retries
+
+Undo:
+
+    systemctl --user disable --now mml-orch-wake.service mml-orch-automerge.service
+    rm ~/.config/systemd/user/mml-orch-wake.service ~/.config/systemd/user/mml-orch-automerge.service
+    systemctl --user daemon-reload
+
+After a change to a unit file: copy it again, `systemctl --user daemon-reload`, `systemctl --user restart UNIT`. After a change to
+`wakeloop.py`, `orch_wake.py` or `orch_automerge.py`: `systemctl --user restart UNIT` (a running loop keeps the old code until then).
+Tests: `tests/test_orch_wakeloop.py` (fake herdr).
