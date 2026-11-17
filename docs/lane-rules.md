@@ -58,6 +58,7 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
   still runs, and `tools/fakematch.py --check --range BASE` (also in `make hygiene` without the range) checks the markers, that each
   FAKEMATCH function keeps its functest, and that its body is the FUNCTIONAL body from git history, token for token (only the wrapper,
   the marker and comments changed; m7-retrolint1). `make progress` counts the tier apart and credits it in the %.
+- The body check runs in **range mode only** (`--check --range BASE`) until the user's FAKEMATCH body ruling (orchestrator 2026-11-17; `make hygiene` skips it, one line says so); no exemptions.
 
 **Unwritten pad (user 2026-11-16).** Allowed narrowly in MATCHING C: a local aggregate passed by address to a callee that copies it as
 a block, with one member never written, **only when no code ever reads that member's value** (the callee copies it, and nothing reads
