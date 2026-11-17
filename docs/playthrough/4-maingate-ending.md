@@ -3013,6 +3013,8 @@ validate this file's new legs.
 
 ## P-S96 — the last forge: an earned chain to chapter 9 with no forge; Uptown's life-8128 fight is the wall (m7-segroute96-r1)
 
+*Historical (m7-segroute96merge, 2026-11-17): `seg_forest_earned80_card` was dropped at the merge with master; master's `card-earned-forest-604-survey` (P-S75, from `card-earned-woods-license`) is the chain's root.*
+
 **The choice (measured first).** `card-forest-entrance`'s `equipment: uptown_nolife` forges parts 0x502, 0x505, 0x514, the third
 slot 0x526 and the damage cut 0x53A..0x53C. (a) Earning them at the Uptown attack is ruled out by the game's own rules
 (docs/pc-playthrough.md, the loadout-source table): 0x505 / 0x502 (3,400z / 9,600z) are offered only once the Refractor 0x528 is

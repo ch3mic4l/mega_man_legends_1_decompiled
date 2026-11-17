@@ -122,7 +122,7 @@ def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, synt
 
 def run_pc(mode, presses, out, *, end_pass=0, from_pass=0, step=6, decide=None, timeout=900.0, wait_s=120, program=None,
            on_log=None, on_stop=None, join_s=40.0, synth="", window=False, foe=False, foe_sel=None, cd_timing=None, card1=None,
-           recs=False, **_unused):
+           recs=False, decide_log=False, **_unused):
     """One `pc_game` run in `mode` ('replay' | 'live' | 'record': the pad recorder of src/pc/game/jev_link.c, fed by `synth`
     ("PASS|BUTTON[+BUTTON]|HOLD;...", headless) or by the keyboard of `window`). Same contract as jev_run.run_probe: a
     Result, SetupError for a setup problem, RunFailed for a run that did not end by itself (the program's output tail is in the message,
@@ -187,7 +187,10 @@ def run_pc(mode, presses, out, *, end_pass=0, from_pass=0, step=6, decide=None, 
                     sfd = os.open(sp, os.O_RDWR | os.O_NONBLOCK)
                     afd = os.open(ap, os.O_RDWR)
                     fds += [sfd, afd]
-                    service = jev_run.PipeService(sfd, afd, decide, stop)
+                    # m7-segroute100: decide_log calls decide(state, probe_log_path): the log line of a pass (with the PC route facts
+                    # the FIFO line leaves out) is written and flushed before that pass's FIFO line
+                    dec = (lambda s, _d=decide, _p=probe_log: _d(s, _p)) if decide_log else decide
+                    service = jev_run.PipeService(sfd, afd, dec, stop)
                     service.start()
                 t0 = time.monotonic()
                 terminating = False

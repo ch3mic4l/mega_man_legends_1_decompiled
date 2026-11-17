@@ -2762,7 +2762,7 @@ walked by pcplay62's waypoint decider (`build/pc/p62/walk.py`, local) on decomp'
   (512, 0, 5648), CIRCLE: **stage 8 area 0** at (6784, 768) by 30500 (decomp's m7-segroute38 destination). Life 36, 3,180z, buster,
   special energy 0.
 
-No new forge (in lane6's tree the Woods 0x604 forge was inherited, as its press files' `Inherited forges` headers said; since m7-segroute97, on decomp's re-root on `seg_forest_earned80_card`, there is no inherited forge and the headers say so) and no damage cut.
+No new forge (in lane6's tree the Woods 0x604 forge was inherited, as its press files' `Inherited forges` headers said; since m7-segroute97, on the forge-free root (now master's `card-earned-forest-604-survey`, P-S75), there is no inherited forge and the headers say so) and no damage cut.
 
 *Next:* from stage 8 area 0 the walk to the Main Gate entry; life 36 of 96 with no pickup so far, so a heal (canteen or item) or the
 9,500z damage cut (3,180z now) is the lever before the next fight.
@@ -2796,7 +2796,7 @@ does not fit after the two.
 - Not part of the routes: decomp's presses past the entry (CD request 42 on) lose all 112 life in areas 9 to 7 on this chain (life 0
   by 16500). The canteen is not used on them.
 
-No new forge (in lane6's tree the Woods 0x604 forge was inherited, as its press files' `Inherited forges` headers said; since m7-segroute97, on decomp's re-root on `seg_forest_earned80_card`, there is no inherited forge and the headers say so), and no damage cut. The state
+No new forge (in lane6's tree the Woods 0x604 forge was inherited, as its press files' `Inherited forges` headers said; since m7-segroute97, on the forge-free root (now master's `card-earned-forest-604-survey`, P-S75), there is no inherited forge and the headers say so), and no damage cut. The state
 line now carries `canteen` / `canteen_max` (Game_work +0x7C/+0x7D), and the release check takes them as facts.
 
 **Redux** (`~/MML1/bin/pcsx-redux`, `jev_play.py replay --backend redux --compare`, the same card and the
@@ -2847,7 +2847,7 @@ with `tools/pc/livewalk.py` on its routes, searched with `tools/pc/routesearch.p
   and area-2 cards' Continues give 112 too) and puts the player at (477, -817), yaw 3012. `seg_lake_earned_mb_maingate_arena`
   replays that: turn, CIRCLE, the arena at 8250 with life 112.
 
-No new forge (in lane6's tree the Woods 0x604 forge was inherited, as its press files' `Inherited forges` headers said; since m7-segroute97, on decomp's re-root on `seg_forest_earned80_card`, there is no inherited forge and the headers say so), no damage cut, no override.
+No new forge (in lane6's tree the Woods 0x604 forge was inherited, as its press files' `Inherited forges` headers said; since m7-segroute97, on the forge-free root (now master's `card-earned-forest-604-survey`, P-S75), there is no inherited forge and the headers say so), no damage cut, no override.
 
 **Redux** (`~/MML1/bin/pcsx-redux`, `jev_play.py replay --backend redux --compare`, step 25, the same entry card and
 `card-lake-earned-mb-maingate-area1`'s presses to 7330): past the title and the card's Continue, `cross-check: SAME to pass 7330

@@ -8,9 +8,8 @@
 # zenny_raw 53 by 20780), out of the menus, DOWN into the wall and DOWN+CIRCLE out (area 0 at (-4000, 4216), 21380). A closed-loop
 # walk from 21400 (pcplay40's out_route2: area 0 door 1, stage 5, stage 5 door 2): stage 25 area 3 (-6144, 8192), yaw 3072, life
 # 96/96 at 22216, the place segroute73's leg ends. Card at 22700. No forge on this leg.
-# Historical, before m7-segroute96 (now re-rooted on seg_forest_earned80_card, no forge): the Woods 0x604 forge stood in this card's ancestry (via card-lake-earned-machine-buster);
+# No forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry);
 # this leg's own progress is earned by inputs.
-# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

@@ -23,6 +23,10 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
   picks the next one until none is left. Records whose run bit is 0 (asleep, the picker of --jev-foe-sel skips them) count unless
   "wake" is false. Ends the run with `Q` after N steps (default 1500) unless "soft" is true (then it goes on to the next leg).
   M7-segroute90: "shots": true hunts the `shots=` items of those selectors instead (life is not read; killed = gone from the list).
+- {"kill": [DX, DZ], "r": R, ...}: a walking leg whose point is the last HUNT kill's point plus (DX, DZ), set when the leg starts
+  (m7-segroute100: walking over a killed foe's zenny drops); with no kill yet it keeps its own "x" / "z".
+- any leg's "yawoff": N (m7-segroute100): N is added to the yaw the leg steers from, for a room where the d-pad moves the player as
+  if it faced elsewhere (the Main Gate's area 8: 0x800, the camera in front of him).
 - {"act": "AIMAT", "at": [X, Z], "aim": E, "seq": [...], "once": true, "until": {"kinds": [14], "near": [X, Z], "r": R}, "n": N}
   turns to the point with 4-pass L1 / R1 presses to within E (default 20) and then plays `seq` once ("once") or in a cycle. With
   "until" the leg ends when the record of those selectors nearest that point (within R, default 400; chosen at the leg's start) is
@@ -32,14 +36,15 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
 - {"act": "UNTIL", "empty": true, "n": N}: waits (nothing pressed) until both pools are empty, or `Q` after N steps (default 300).
 - {"act": "TURN", "yaw": Y, "tol": T}: L1 / R1 4-pass presses until the yaw is within T (default 40) of Y.
 - {"act": "ORBIT", "boss": [65], "far": F, "close": C, "side": 1, "fire": "SQUARE", "lob": {...}, "n": N} (m7-pcplay69): circles the
-  boss at a standoff distance and fires on the move, no R2, and steps across a thrown shot's path (see LiveWalker.orbit_leg).
+  boss at a standoff distance and fires on the move, no R2, and steps across a thrown shot's path; "lock": K (m7-pcplay70) makes
+  every K-th step an R2+fire press (see LiveWalker.orbit_leg).
 - {"act": "DODGE", "boss": [19], "jump": [5], "shot": [48], "r": R, "seq": [...], "lock": true, "n": N} (m7-segroute62): fights the
   boss record and runs across the line of its jump (boss sub-mode in "jump") or of an approaching shot (`shots=` items, pc_game
   --jev-recs), firing `seq` otherwise; ends when the boss record is gone (see LiveWalker.dodge_leg). M7-segroute64, timed by the
   passes since the boss entered its sub-mode: "jumps" {sub: T} jumps once T passes in, "still" {sub: [[from, to], ...]} fires
   without dodging, "flee" {sub: [[from, to, R], ...]} runs straight away from the boss until R from it. M7-segroute68: "heal"
   {"below": H, "seq": [...]}: once life is below H, plays those presses in turn, once (the START screen's Energy Canteen; the
-  message taps are held off while they play), then fights on. M7-segroute82: "sseq" {sub: [...]} fires those presses instead of
+  message taps are held off while they play), then fights on; m7-segroute100: not while the state line says canteen 0. M7-segroute82: "sseq" {sub: [...]} fires those presses instead of
   `seq` while the boss is in that sub-mode. M7-segroute86: "mark" {"shot": [kinds], "r": R}: a shot of those kinds within R,
   moving or not, makes the player run straight away from it, before every other rule. M7-pcplay69: "lob" {"shot": [kinds], "miss": M,
   "t": T, "speed": V, "hold": H, "lock": true, "fire": "SQUARE"}: a shot of those kinds moving faster than V units a pass whose
@@ -149,11 +154,18 @@ class LiveWalker(doorroute.Walker):
         self.aimed = False       # an AIMAT leg finished turning
         self.dg_heal = None      # m7-segroute68: a DODGE leg's heal presses played so far (None: not started)
         self.kills = []          # (pass, key, leg) of each target that left the pool
+        self.last_t = {}         # m7-segroute100: a HUNT target's last seen point, by its key
+        self.kill_at = None      # m7-segroute100: the point of the last HUNT kill (a "kill" leg walks to it)
         self.shotprev = {}       # a DODGE leg's shots on the previous step: (pool, index) -> (x, z)
 
     def __call__(self, s):
         r = None
-        dg = self.route[self.i].get("dodge") if self.i < len(self.route) and self.route[self.i].get("act") != "HUNT" else None
+        off = self.route[self.i].get("yawoff") if self.i < len(self.route) else None
+        if off:
+            # m7-segroute100: a leg's "yawoff" is added to the yaw it steers from (the Main Gate's area 8, after its foe: the d-pad
+            # moved the player as if facing yaw + 0x800, the camera in front of him); the log shows the offset yaw
+            s = dict(s, yaw=(s["yaw"] + off) & 0xFFF)
+        dg =self.route[self.i].get("dodge") if self.i < len(self.route) and self.route[self.i].get("act") != "HUNT" else None
         if dg:
             # m7-segroute62: any leg with "dodge" ({"shot": [kinds], "r": R, "side": 0|1|-1, "hold": H}, as HUNT's) steps out of a shot
             # of those selectors coming at the player within R first, and goes on with the leg afterwards
@@ -181,6 +193,10 @@ class LiveWalker(doorroute.Walker):
                   "lobprev", "lob_sides", "lob_n", "orb_side", "orb_last", "orb_stuck", "orb_n"):
             self.__dict__.pop(k, None)
         r = super().next_leg()
+        if self.i < len(self.route) and "kill" in self.route[self.i] and self.kill_at is not None:
+            # m7-segroute100: a walking leg {"kill": [DX, DZ], "r": R} walks to the last HUNT kill's point plus (DX, DZ) (its drops)
+            leg = self.route[self.i]
+            leg["x"], leg["z"] = self.kill_at[0] + leg["kill"][0], self.kill_at[1] + leg["kill"][1]
         self.here_phase()
         return r
 
@@ -248,6 +264,9 @@ class LiveWalker(doorroute.Walker):
             find_t = find
             pick = lambda s: live_records(s, kinds, wake)
         if self.target is not None and find_t(s, self.target) is None:
+            last = self.last_t.get(self.target)
+            if last is not None:
+                self.kill_at = last
             self.kills.append((s["pass"], self.target, self.i))
             self.target, self.si = None, 0
             if not leg.get("all"):
@@ -280,6 +299,7 @@ class LiveWalker(doorroute.Walker):
                 self.si = 0
                 return self.walk_press(s, sx / sd, sz / sd, 4)
         r = find_t(s, self.target)
+        self.last_t[self.target] = (r["x"], r["z"])
         dx, dz = r["x"] - s["x"], r["z"] - s["z"]
         d = math.hypot(dx, dz) or 1.0
         if d > leg.get("fire", 1200):
@@ -324,7 +344,8 @@ class LiveWalker(doorroute.Walker):
         when nearer than leg['close'] (default 900), with leg['fire'] (default SQUARE) on every other step. A step that moved the
         player less than leg['stuck'] units (default 12) twice running turns the circle the other way (a wall). leg['lob'] (see
         lob_threat) comes first: a thrown shot whose path passes the player is stepped across, away from its line, firing too.
-        Hold leg['hold'] (default 4); give the walk `--step` 4 so that presses do not overlap. Ends when no live boss record is left,
+        M7-pcplay70: leg['lock'] = K makes every K-th step with no lob in flight a stand-still R2 press with the fire button (R2 turns
+        the player to the boss, so that shot goes at it). Hold leg['hold'] (default 4); give the walk `--step` 4 so that presses do not overlap. Ends when no live boss record is left,
         or `Q` after leg['n'] steps (default 3000)."""
         boss = live_records(s, leg.get("boss"))
         if self.k > 0 and not boss:
@@ -360,9 +381,13 @@ class LiveWalker(doorroute.Walker):
                 ux, uz = ux + rx * leg.get("pull", 1.0), uz + rz * leg.get("pull", 1.0)
         else:
             return f"A {fire} {hold}"
+        self.orb_n = getattr(self, "orb_n", 0) + 1
+        if th is None and leg.get("lock") and self.orb_n % leg["lock"] == 0:
+            # m7-pcplay70: every leg['lock']-th step with no lob in flight, stand and press R2 with the fire button (R2 turns the
+            # player to the locked boss, so the shot goes at it; the strafes alone keep the old facing)
+            return f"A R2+{fire} {hold}" if fire else f"A R2 {hold}"
         n = math.hypot(ux, uz) or 1.0
         press = self.walk_press(s, ux / n, uz / n, hold)
-        self.orb_n = getattr(self, "orb_n", 0) + 1
         if fire and self.orb_n % 2 == 0:
             btn, _, h = press[2:].partition(" ")
             press = f"A {btn}+{fire} {h}" if btn != "-" else f"A {fire} {h}"
@@ -475,7 +500,9 @@ class LiveWalker(doorroute.Walker):
         # m7-segroute68: leg['heal'] {"below": H, "seq": [...]}: once life is below H, play those presses in turn, once (the START
         # screen's Energy Canteen), then fight on
         hl = leg.get("heal")
-        if hl and self.dg_heal is None and s["hp"] < hl["below"]:
+        # m7-segroute100: not with an empty canteen (a state line's `canteen` 0): START then opens a menu the presses do not close,
+        # and the game stays paused (a walker started after the canteen was used, as a search's branch is)
+        if hl and self.dg_heal is None and s["hp"] < hl["below"] and s.get("canteen", 1) != 0:
             self.dg_heal = 0
             return self.heal_press(leg)
         threat = self.shot_threat(s, leg.get("shot", []), leg.get("r", 700))
@@ -674,6 +701,28 @@ def cd_moments(script_text, log_text):
 
 # ---- the commands ------------------------------------------------------------------------------------------------------------
 
+def log_facts(path, s, keys=("canteen", "canteen_max", "hp_max", "zenny_raw")):
+    """m7-segroute100: the state `s` plus the PC route facts (`keys`) of its pass's `S` line in the run's probe log. jev_link.c appends
+    them to the log line only (the live FIFO line keeps the shared fields) and writes and flushes that line before it sends the same
+    pass down the FIFO, so the log's tail holds it. `s` unchanged when the facts are there already or the line is not found."""
+    if all(k in s for k in keys):
+        return s
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 16384))
+            tail = f.read().decode("ascii", "replace").splitlines()
+    except OSError:
+        return s
+    want = f"S pass={s['pass']} "
+    for line in reversed(tail):
+        if line.startswith(want):
+            facts = dict(kv.split("=", 1) for kv in line.split()[1:] if "=" in kv)
+            add = {k: int(facts[k]) for k in keys if k not in s and k in facts and facts[k].lstrip("-").isdigit()}
+            return dict(s, **add) if add else s
+    return s
+
+
 def cmd_walk(a):
     import jev_pcrun  # noqa: E402  (the PC backend; imported here so the tests need no build)
     import jev_play  # noqa: E402
@@ -685,7 +734,8 @@ def cmd_walk(a):
     pre = jev_play.load_script_file(a.preamble, min_hold=1)
     with open(out / "walker.log", "w") as log:
         w = LiveWalker(route, fight=a.fight, log=log)
-        res = jev_pcrun.run_pc("live", pre, out, end_pass=a.end_pass, from_pass=a.from_pass, step=a.step, decide=w, timeout=a.timeout,
+        res = jev_pcrun.run_pc("live", pre, out, end_pass=a.end_pass, from_pass=a.from_pass, step=a.step,
+                               decide=lambda s, probe: w(log_facts(probe, s)), decide_log=True, timeout=a.timeout,
                                foe=True, card1=a.card1, cd_timing="cpu", recs=True)
     end = res.log["end"] or {}
     acts = [(p, b, h) for p, b, h in res.log["acts"] if b != "-"]

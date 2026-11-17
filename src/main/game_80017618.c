@@ -1879,30 +1879,27 @@ s32 func_8001A834(u8 *cmd, u8 *sreq) {
 
 s32 func_8001A834(u8 *cmd, u8 *arg0);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Best 20 differing lines, score 660, 288 vs 292 B (m7-cgen1b: tone index and loop steps in the asm's order); left: the VAB base added
- * last and an extra andi 0xff on the voice (docs/hard-m7-cgen1b.md). */
-/* Starts the voices of command sreq's table record (D_8008241C[halfword at +2]): the record names the sound bank slot (func_8001A1FC of its
- * first byte's low 6 bits), the tone block (bytes 1..2) and in byte 3 the voice (low 5 bits) and the number of further voices (bits 5-6);
- * each voice whose func_8001A834 check passes is started with func_8001A744 on the next 0x20-byte tone record of the bank. */
-void func_8001A968(u8 *sreq) {
+/* Sound_command_start_voices: the handler of queued sound commands of kind 2 (entry 2 of D_80082C64, run by the per-frame sound step).
+ * Reads the command's table record (D_8008241C[halfword at +2]): bank slot (func_8001A1FC of byte 0, mask 0x3F), tone block (bytes 1..2),
+ * first voice (byte 3, mask 0x1F) and further voices (mask 0x60). Each voice below 24 that func_8001A834 accepts is started by
+ * func_8001A744 on the next 0x20-byte tone record of the bank. */
+void Sound_command_start_voices(u8 *sreq) {
     u8 *cmd = D_8008241C + *(s16 *)(sreq + 2) * 4; /* PS1-layout */
     s32 slot = func_8001A1FC(cmd[0] & 0x3F);
     u8 *tone;
-    s32 voice;
-    s32 n;
-    u16 vab;
+    u16 voice; /* a halfword counter: the asm masks it with andi 0xffff at the 0x18 test */
+    s32 extra;
+    u16 vab; /* func_8001A744 takes the bank id as u16 (s32/u32 here: 1 differing line, formlint) */
 
     if (slot == -1) {
         return;
     }
     voice = cmd[3] & 0x1F;
-    n = (cmd[3] & 0x60) >> 5;
-    tone = PS1_P(u8, slot * 0x1820 + ((((cmd[2] >> 4) + (cmd[1] & 0x7F) * 0x10) << 5) + (VAB_AREA + 0x820)));
+    tone = (u8 *)MEMMAP_PTR(VAB_AREA + 0x820) + slot * 0x1820 + ((((cmd[2] >> 4) + (cmd[1] & 0x7F) * 0x10) << 5));
+    extra = (cmd[3] & 0x60) >> 5;
     vab = D_800C1CC8[slot].v;
-    for (; n >= 0; tone += 0x20, n--, voice++) {
-        if ((u16)voice >= 0x18) {
+    for (; extra >= 0; tone += 0x20, extra--, voice++) {
+        if (voice >= 0x18) {
             break;
         }
         if (func_8001A834(cmd, sreq) != 0) {
@@ -1910,9 +1907,6 @@ void func_8001A968(u8 *sreq) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A968);
-#endif
 
 void func_80070114(s32 voice);
 void _SsSndPlay_8007013c(s32 voice, s32 seq);

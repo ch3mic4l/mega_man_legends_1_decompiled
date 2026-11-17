@@ -245,3 +245,4 @@ StgFx_spray = 0x80045CE8; // type:func
 Island_map_marker_draw = 0x80062880; // type:func
 Island_map_marker_points = 0x8008DB34;
 Map_cells_around_point = 0x8004B1E0; // type:func
+Sound_command_start_voices = 0x8001A968; // type:func

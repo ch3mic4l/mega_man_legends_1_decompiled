@@ -5,7 +5,7 @@
 # moved 177 passes earlier on their cd:18 moments: this run enters area 3 at cd:18+713, the heal chain at cd:18+890. North up the
 # steps to (0, -97, 141), CIRCLE at the chest (message from 21210), CROSS closes it; flag 0x537 by 21300 (flag537), the key-count
 # message (msg 16) closes by itself and CD requests 19 and 20 follow as on the heal chain, so key1room_out's cd:20 moments hold.
-# Historical, before m7-segroute96 (now re-rooted on seg_forest_earned80_card, no forge): the Woods 0x604 forge stood in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
+# No forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); this
 # leg's own progress (the chest) is inputs only.
 # Inherited forges: none
 cd:18+718 UP,6
