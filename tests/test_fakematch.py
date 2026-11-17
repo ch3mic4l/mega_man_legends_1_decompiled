@@ -208,3 +208,111 @@ def test_check_range_reads_the_layouts_of_the_head_revision(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     assert _check(tmp_path, "--range", bad, "--head", bad).returncode == 1   # still flagged at the old narrow revision
     assert _check(tmp_path).returncode == 1                                   # hygiene mode: the working tree's narrow header
+
+
+# The body check (m7-retrolint1, retro 2026-11-17 proposal 1): the promoted body is the FUNCTIONAL body it replaced.
+FIX = ROOT / "tests" / "fixtures" / "fakematch"
+WRAP = '#ifdef NON_MATCHING\n/* FUNCTIONAL: a held pointer. */\n{body}#else\nINCLUDE_ASM("x", {name});\n#endif\n'
+FUNC_A = "void func_A(StgRec *rec) {\n    u8 sel = rec->f4C;\n    s32 var_s0, n;\n    var_s0 = sel + 1;\n    rec->f4D = var_s0;\n}\n"
+
+
+def _commit(tmp_path, msg):
+    git(tmp_path, "add", ".")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", msg)
+
+
+def _promote(tmp_path, before, after, unit="st05", name="func_A", path=None):
+    """A repo whose file holds `before` (committed), then `after` (committed): the result of --check --range HEAD~1."""
+    (tmp_path / "src/pc/functest").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "src/pc/functest/main.c").write_text(f'}} tests[] = {{\n    {{"{unit}_{name}", t}},\n')
+    src = tmp_path / (path or f"src/ovl/{unit}/text.c")
+    src.parent.mkdir(parents=True, exist_ok=True)
+    src.write_text(before)
+    if not (tmp_path / ".git").exists():
+        git(tmp_path, "init", "-q")
+    _commit(tmp_path, "functional")
+    src.write_text(after)
+    _commit(tmp_path, "promote")
+    return _check(tmp_path, "--range", "HEAD~1")
+
+
+def test_body_check_passes_a_promotion_that_only_drops_the_wrapper_and_rewords_comments(tmp_path):
+    after = MARK + FUNC_A.replace("u8 sel", "u8 sel /* the selector */")
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), after)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_body_check_flags_a_changed_declaration_type(tmp_path):
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A.replace("u8 sel", "s32 sel"))
+    assert r.returncode == 1 and "func_A: FAKEMATCH body differs" in r.stdout and "u8 sel" in r.stdout, r.stdout
+
+
+def test_body_check_flags_a_dropped_local_and_a_changed_statement(tmp_path):
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A.replace("s32 var_s0, n;", "s32 var_s0;"))
+    assert r.returncode == 1 and "body differs" in r.stdout, r.stdout
+    r = _promote(tmp_path / "b", WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A.replace("sel + 1", "sel + 2"))
+    assert r.returncode == 1 and "body differs" in r.stdout, r.stdout
+
+
+def test_body_check_flags_a_promotion_from_include_asm(tmp_path):
+    r = _promote(tmp_path, 'INCLUDE_ASM("x", func_A);\n', MARK + FUNC_A)
+    assert r.returncode == 1 and "promoted from INCLUDE_ASM" in r.stdout, r.stdout
+
+
+def test_body_check_allows_a_later_consistent_rename_of_default_names_only(tmp_path):
+    before = WRAP.format(body=FUNC_A, name="func_A")
+    _promote(tmp_path, before, MARK + FUNC_A)
+    src = tmp_path / "src/ovl/st05/text.c"
+    src.write_text(MARK + FUNC_A.replace("var_s0", "count").replace("f4D", "level"))     # a [sym] naming pass
+    _commit(tmp_path, "[sym] names")
+    assert _check(tmp_path).returncode == 0, _check(tmp_path).stdout
+    src.write_text(MARK + FUNC_A.replace("sel", "mode"))      # `sel` was no default name: a change, not a naming pass
+    r = _check(tmp_path)
+    assert r.returncode == 1 and "body differs" in r.stdout, r.stdout
+
+
+def test_body_check_follows_a_renamed_function_and_a_moved_file(tmp_path):
+    _promote(tmp_path, WRAP.format(body=FUNC_A.replace("func_A", "func_80101234"), name="func_80101234"),
+             MARK + FUNC_A.replace("func_A", "func_80101234"), name="Stg_thing")
+    (tmp_path / "src/ovl/st05/text.c").unlink()
+    (tmp_path / "src/ovl/st05/text_80101234.c").write_text(MARK + FUNC_A.replace("func_A", "Stg_thing"))
+    _commit(tmp_path, "[sym] split and name")
+    assert _check(tmp_path).returncode == 0, _check(tmp_path).stdout
+    (tmp_path / "src/ovl/st05/text_80101234.c").write_text(MARK + FUNC_A.replace("func_A", "Stg_thing").replace("u8", "s16"))
+    r = _check(tmp_path)
+    assert r.returncode == 1 and "Stg_thing: FAKEMATCH body differs" in r.stdout and "named Stg_thing" not in r.stdout, r.stdout
+
+
+def test_body_check_honours_an_acknowledged_exact_body(tmp_path):
+    after = MARK + FUNC_A.replace("u8 sel", "s32 sel")
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), after)
+    assert r.returncode == 1
+    toks = fakematch.pick_definition(fakematch.definitions(after), "func_A")[0]
+    (tmp_path / "config").mkdir()
+    (tmp_path / fakematch.ACK_PATH).write_text(f"# why\nsrc/ovl/st05/text.c func_A {fakematch.body_hash(toks)} accepted (test)\n")
+    assert _check(tmp_path).returncode == 0
+    (tmp_path / "src/ovl/st05/text.c").write_text(after.replace("+ 1", "+ 3"))     # any later change is checked again
+    assert _check(tmp_path).returncode == 1
+
+
+@pytest.mark.parametrize("case, unit, func, shows", [
+    ("fakematch1_st13", "st13", "func_80109BEC", "u8 sel"),            # m7-fakematch1 r1 review #2: `u8 sel` -> `s32 sel`
+    ("fakematch6_st0c", "st0c", "Stg_entry_setup", "s32 entry , rec"),  # m7-fakematch6 r1 review #1: `entry` dropped
+])
+def test_body_check_catches_the_reviews_real_cases(tmp_path, case, unit, func, shows):
+    functional = (FIX / f"{case}_functional.c").read_text()
+    promoted = (FIX / f"{case}_promoted.c").read_text()
+    r = _promote(tmp_path, functional, promoted, unit=unit, name=func)
+    assert r.returncode == 1 and f"{func}: FAKEMATCH body differs" in r.stdout and shows in r.stdout, r.stdout
+    # the promotion the rule asks for: the FUNCTIONAL definition as it was, the wrapper gone, the marker above it
+    marker = next(line for line in promoted.splitlines() if "FAKEMATCH(" in line)
+    body = functional.split("#ifdef NON_MATCHING\n", 1)[1].split("#else\n", 1)[0]
+    body = body[body.index("void "):]          # the FUNCTIONAL comment above it goes (comments may change)
+    r = _promote(tmp_path / "ok", functional, marker + "\n" + body, unit=unit, name=func)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_tokens_drop_comments_and_keep_lines():
+    toks = fakematch.tokens("/* a\n b */ s32 x; // c\n#define Y 1\nu8 z;\n")
+    assert [t for _, t, _ in toks] == ["s32", "x", ";", "#define Y 1", "u8", "z", ";"]
+    assert toks[-1][2] == 4

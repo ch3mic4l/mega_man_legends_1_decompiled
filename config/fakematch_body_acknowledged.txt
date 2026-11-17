@@ -1,0 +1,19 @@
+# FAKEMATCH bodies accepted although they are not the FUNCTIONAL body they replaced (tools/fakematch.py --check, the body check).
+# One line: path function body-hash reason. The hash is of this exact body (tokens, comments aside): any later change is checked again.
+# m7-retrolint1 (2026-11-17): the 13 rows below are m7-retry33a promotions: 11 whose brief (item 3) asked for a newly written form with
+# an allowed device, byte-identical, as FAKEMATCH (docs/lane-rules.md: "the body unchanged"), and 2 promoted as they were,
+# then changed for formlint; the r1 review passed all 13.
+# Whether they stand is an open question to the orchestrator (m7-retrolint1 report); remove a line once its function is settled.
+src/main/game_80017618.c func_8001A6DC eb519fb0d6960da8 m7-retry33a ab95814e4: new form written for the promotion (brief item 3)
+src/main/game_800426F8.c func_800433FC 240cafd1432c5928 m7-retry33a 99fcba484: new form written for the promotion (brief item 3)
+src/main/game_8006259C.c func_80062CF0 ef70cda0936266bb m7-retry33a 1bb1a4744: new form written for the promotion (brief item 3)
+src/ovl/shl_04/text.c func_800D8AE4 0d2d0a727f84fa6a m7-retry33a 318daacc1: new form written for the promotion (brief item 3)
+src/ovl/st02/text_80103D8C.c func_8010469C b55ba32cdb474f9b m7-retry33a 6944dd5a3: new form written for the promotion (brief item 3)
+src/ovl/st06/text_80107B94.c func_8010A020 0230e404d088f07d m7-retry33a ad179525c promoted it as it was; 5bf45fd25 then made `u8 sel` s32 for formlint (the m7-fakematch1 r1 #2 class)
+src/ovl/st09/text_8010A13C.c func_8010E248 f70900e660be63f4 m7-retry33a d5b87519a: new form written for the promotion (brief item 3); 68966cb7d then made `s16 y` s32 for formlint
+src/ovl/st11/text.c func_8010011C df3b48f12288b269 m7-retry33a ed00534e5: new form written for the promotion (brief item 3)
+src/ovl/st12/text_801018E8.c func_801019EC dc1e9927673055de m7-retry33a 8ba7b8bae: new form written for the promotion (brief item 3)
+src/ovl/st13/text.c func_80100CA0 ada571bd32bca1b7 m7-retry33a d9cd66a0d: new form written for the promotion (brief item 3)
+src/ovl/st19/text_80112D00.c func_80113930 6698b833794c9cad m7-retry33a 4c48c8e9e promoted it as it was; 5bf45fd25 then dropped three (u8) casts for formlint (the m7-fakematch1 r1 #2 class)
+src/ovl/st1a/text_8010C530.c func_8010E470 6d7a3e00ba1e28f9 m7-retry33a d5b87519a: new form written for the promotion (brief item 3)
+src/ovl/st1d/text.c func_80101DFC f0bd621d086ad918 m7-retry33a b537cec18: new form written for the promotion (brief item 3)
