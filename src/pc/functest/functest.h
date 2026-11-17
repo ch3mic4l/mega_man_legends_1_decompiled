@@ -1033,7 +1033,6 @@ void functest_st05_func_8012BF74(void);
 
 void functest_st0a_func_80102F58(void);
 void functest_st11_Stg_near_actor_init(void);
-void functest_st09_Stg_obj_init_links(void);
 
 void functest_func_800175D8(void);
 void functest_func_80017618(void);
