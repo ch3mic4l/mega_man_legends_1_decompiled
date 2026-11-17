@@ -4,6 +4,7 @@
 #include "jev_link.h"
 #include "jev_foe.h"
 #include "jev_shots.h"
+#include "jev_wrec.h"
 
 #include "gauge.h"
 #include "kernel.h"
@@ -307,19 +308,13 @@ void pc_jev_state_text(char *buf, size_t size) {
     for (i = 0; i < j.wrec_n; i++) {
         u32 g = j.wrec[i] >> 11, r = j.wrec[i] & 0x7FF;
         size_t used = strlen(buf);
-
-        const IdxRecord *idx = (const IdxRecord *)MEMMAP_PTR(STAGE_IDX);
         int d = -1;
-        u32 n;
 
         /* ` wd<G>_<R>=` the live halfword d (+6, low 12 bits) of the record in the stage index when this stage's group is G and the walk of
-         * func_8003B140 reaches it (no address word 0 before it), else -1: at 0 the next func_8003B140 clears the record's state (destroyed) */
+         * func_8003B140 reaches it (no address word 0 among records 1..R; slot 0 is the walk's sentinel), else -1 (record 0 too:
+         * jev_wrec.h): at 0 the next func_8003B140 clears the record's state (destroyed) */
         if (D_80089F04[(u8)Game_stage] == (s8)g) {
-            for (n = 0; n <= r && idx[n].node != 0; n++) {
-            }
-            if (n > r) {
-                d = idx[r].d & 0xFFF;
-            }
+            d = jev_wrec_live_d((const IdxRecord *)MEMMAP_PTR(STAGE_IDX), r);
         }
         snprintf(buf + used, size - used, " wr%u_%u=%u wd%u_%u=%d", (unsigned)g, (unsigned)r,
                  (unsigned)(((u32)D_800BD3B8[g * 0x80 + (r >> 4)] >> ((r & 15) * 2)) & 3), (unsigned)g, (unsigned)r, d);

@@ -817,7 +817,8 @@ int main(int argc, char **argv) {
                     if (*t < '0' || *t > '9' || end == t || g > 3 || *end != ':') {
                         return usage("--jev-wrec is not a list of GROUP:RECORD (group 0..3, record 0..0x7FF)");
                     }
-                    t = end + 1;
+                    t = end;
+                    t++;
                     r = strtoull(t, &end, 0);
                     if (*t < '0' || *t > '9' || end == t || r > 0x7FF || (*end != 0 && *end != ',') || jev.wrec_n == JEV_WREC_MAX) {
                         return usage("--jev-wrec is not a list of GROUP:RECORD (group 0..3, record 0..0x7FF, at most 8)");
