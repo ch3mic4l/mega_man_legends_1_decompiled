@@ -1813,6 +1813,13 @@ from `card-lake-earned-life-ruins-survey` on. A read-only GDB probe of segroute7
   facing 0 at (5549, -1606)): the Apple Market (stage 4 area 0, (-3584, 3072)) at 27502, the place segroute71's leg reaches at 18600
   before its Junk Shop. Card at 27698: life 56 of 80, 380z (`zenny_raw` 38, as on the start card: Roll's development is free),
   chapter 5, the Machine Buster armed, buster 1/1/0/0, parts 14/16. No forge.
+- **m7-pcplay68 (no hit, life 80):** pcplay56's three car hits (11600 and 15922 in Downtown, 19726 in Uptown) are walked round
+  (`livewalk.py`, the kind-4 car-shot dodge). Downtown live from 11546 to the chest-2 spot, three replay R1 taps for the facing,
+  pcplay56's presses from 12582 moved by -372; live again from 14816 to the Uptown door, a 1-pass nudge, the 18-press turn and
+  CIRCLE; Uptown live to (-6382, 1941), 24 L1 and CIRCLE into the SUPPORT scene (the player snaps to (-6368, 2016) facing 2048),
+  then pcplay56's presses from 20484 moved by -2798. A pause after the Uptown entry alone does not do: the old Uptown presses were
+  tuned after hit 3's knockback. Card at 24900: life 80, every other checked fact (place, 380z, wsel 2, parts, flags, chapter) and
+  the saved flag region the same as at 27698.
 
 **For the release chain.** The card does not join lane3's chain by itself: segroute71's Junk Shop sells the part for 320z of its
 1,980z, so from this card its purchases are 220z short (Life Gauge 500z, Power Raiser 860z, Range Booster 520z against 1,660z);
@@ -1873,9 +1880,9 @@ below). Life is the leg's end with max life 80; segroute71's life (max 96) in br
 |---|---|---|---|---|---|
 | mb-ruins (own file) | card-lake-earned-machine-buster | stage 20 area 0, ruins entrance | 80 | 280 | 11 |
 | mb-key1 | mb-ruins | area 1 | 50 (66) | 280 | 11 |
-| mb-key2 | mb-key1 | area 2 | 32 (48) | 280 | 11 |
+| mb-key2 | mb-key1 | area 2 | 80 (48; pcplay68, was 32) | 280 | 11 |
 | mb-key2-home | mb-key2 | area 1 | 80 | 280 | 11 |
-| mb-key3 | mb-key2-home | area 2 | 32 (48) | 280 | 11 |
+| mb-key3 | mb-key2-home | area 2 | 80 (48; pcplay68, was 32) | 280 | 11 |
 | mb-gate | mb-key3 | area 4 | 80 | 280 | 11 |
 | mb-boss-won | mb-gate | area 4, the Lake boss won | 16 (32) | 280 | 11 |
 | mb-takeoff (own file) | mb-boss-won | Clozer, stage 27 area 6 | 48 (16) | 280 | 11 |
