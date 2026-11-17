@@ -974,9 +974,7 @@ void functest_st17_func_8010F600(void);
 
 void functest_st05_func_80116668(void);
 
-void functest_st03_Stg_near_actor_init(void);
 
-void functest_st06_Stg_near_actor_init(void);
 
 
 
