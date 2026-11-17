@@ -272,6 +272,8 @@ FAKE_PYTEST = r"""#!/bin/bash
 # fake pytest: records its files, fails when one of them holds FAIL
 for a in "$@"; do case $a in tests/*) echo "$a" >> "$GP_RAN";; esac; done
 for a in "$@"; do case $a in tests/*) grep -q FAIL "$a" && { echo "FAILED $a::t"; echo "1 failed in 0.1s"; exit 1; };; esac; done
+# FLAKY in a file: it fails the first time only (a marker beside $GP_RAN remembers)
+for a in "$@"; do case $a in tests/*) grep -q FLAKY "$a" && [ ! -e "$GP_RAN.flaked" ] && { touch "$GP_RAN.flaked"; echo "FAILED $a::t_flaky"; echo "1 failed in 0.1s"; exit 1; };; esac; done
 echo "$# passed in 0.1s"
 """
 FAKE_FARM = r"""#!/bin/bash
@@ -284,8 +286,9 @@ out=$2; shift 6
 [ "$GP_FARM_RC" = partial ] && { echo "$1" > $out/farm00; echo "1 passed" > $out/farm00.log; echo 0 > $out/farm00.rc; echo "gate-pytest-farm: PASS (fake)"; exit 0; }
 [ "$GP_FARM_RC" = norc ] && { printf '%s\n' "$@" > $out/farm00; echo "1 failed" > $out/farm00.log; echo "gate-pytest-farm: FAIL (fake)"; exit 1; }
 printf '%s\n' "$@" > $out/farm00; echo "$# passed in 1.0s" > $out/farm00.log; echo 0 > $out/farm00.rc
-[ "$GP_FARM_RC" = 1 ] && { echo "1 failed in 1.0s" > $out/farm00.log; echo 1 > $out/farm00.rc; echo "gate-pytest-farm: FAIL (fake)"; exit 1; }
-echo "gate-pytest-farm: PASS (fake)"; exit $GP_FARM_RC
+[ "$GP_FARM_RC" = flaky ] && [ "$(wc -l < "$GP_FARM_CALLS")" = 1 ] && { printf 'FAILED tests/test_a.py::t_net\n1 failed in 1.0s\n' > $out/farm00.log; echo 1 > $out/farm00.rc; echo "gate-pytest-farm: FAIL (fake)"; exit 1; }
+[ "$GP_FARM_RC" = 1 ] && { printf 'FAILED tests/test_a.py::t_bad\n1 failed in 1.0s\n' > $out/farm00.log; echo 1 > $out/farm00.rc; echo "gate-pytest-farm: FAIL (fake)"; exit 1; }
+echo "gate-pytest-farm: PASS (fake)"; [ "$GP_FARM_RC" = flaky ] && exit 0; exit $GP_FARM_RC
 """
 
 
@@ -326,10 +329,29 @@ def test_gate_pytest_sh_farm_files_go_to_the_farm_the_rest_runs_here(shenv):
     assert "gate-pytest shard0 (1 files): rc 0:" in log and "gate-pytest shardS (1 files): rc 0:" in log
 
 
-def test_gate_pytest_sh_a_failing_farm_shard_fails_and_keeps_its_log(shenv):
+def test_gate_pytest_sh_a_failing_farm_shard_fails_twice_and_keeps_both_logs(shenv):
     rc, log, ran, calls = shenv["run"](GP_FARM_RC="1")
-    assert rc == 1 and "gate-pytest farm00 (2 files): rc 1: 1 failed in 1.0s" in log
-    assert [p.name.startswith("gate-pytest-farm00-") for p in (shenv["repo"] / ".team/orch").iterdir()] == [True]
+    assert rc == 1 and calls == 2 and "gate-pytest farm00 (2 files): rc 1: 1 failed in 1.0s" in log
+    assert "FLAKY: farm00 tests/test_a.py::t_bad FAILED twice (retry rc 1: gate-pytest-farm: FAIL (fake))" in log
+    kept = sorted(p.name for p in (shenv["repo"] / ".team/orch").iterdir())
+    assert len(kept) == 2 and all(k.startswith("gate-pytest-farm00-") for k in kept) and sum(k.endswith("-retry.log") for k in kept) == 1
+
+
+def test_gate_pytest_sh_a_flaky_farm_shard_passes_on_retry_and_is_named(shenv):
+    rc, log, ran, calls = shenv["run"](GP_FARM_RC="flaky")
+    assert rc == 0 and calls == 2 and "gate-pytest farm00 (2 files): rc 1:" in log
+    assert "FLAKY: farm00 tests/test_a.py::t_net failed once, passed on retry" in log
+    kept = [p.name for p in (shenv["repo"] / ".team/orch").iterdir()]
+    assert len(kept) == 1 and kept[0].startswith("gate-pytest-farm00-") and "FAILED tests/test_a.py::t_net" in (shenv["repo"] / ".team/orch" / kept[0]).read_text()
+
+
+def test_gate_pytest_sh_a_flaky_local_shard_passes_on_retry_and_a_broken_one_fails_twice(shenv):
+    (shenv["repo"] / "tests/test_c.py").write_text("FLAKY\n")
+    rc, log, ran, calls = shenv["run"]()
+    assert rc == 0 and "FLAKY: shard0 tests/test_c.py::t_flaky failed once, passed on retry" in log
+    (shenv["repo"] / "tests/test_c.py").write_text("FAIL\n")
+    rc, log, ran, calls = shenv["run"]()
+    assert rc == 1 and "FLAKY: shard0 tests/test_c.py::t FAILED twice (retry rc 1: 1 failed in 0.1s)" in log
 
 
 def test_gate_pytest_sh_no_verdict_inside_the_window_runs_the_farm_files_here(shenv):

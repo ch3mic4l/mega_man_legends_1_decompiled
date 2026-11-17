@@ -9,7 +9,9 @@
 # No farm verdict (exit 2: unreachable, setup failed, lost twice): inside the local window (tools/local_window.py) the farm files run here
 # (shards farmlN); outside it the farm is retried every 30 min, 6 tries in all, as gate.sh's farm_tests() does; still none = a failure.
 # Usage: gate_pytest.sh LOG; exit 0 when every shard passes. One line per shard: `gate-pytest <shard> (N files): rc R: <pytest's last
-# line>`. A failing shard's whole log is kept as .team/orch/gate-pytest-SHARD-DATE.log.
+# line>`. A failing shard's whole log is kept as .team/orch/gate-pytest-SHARD-DATE.log, and the shard runs once more where it ran (the
+# farm for farmNN, here for the rest; not `none`): `FLAKY: SHARD IDS failed once, passed on retry` (the gate passes, the flaky test stays
+# named in the log) or `FLAKY: SHARD IDS FAILED twice (...)` (the gate fails; the retry's log is kept as ...-retry.log). m7-loopfix1.
 # Test hooks: GATE_PYTEST_FARM (the farm command, default the runner), GATE_PYTEST_PYTEST (default `.venv/bin/python -m pytest`),
 # GATE_PYTEST_RETRY_SECS (default 1800), GATE_PYTEST_TRIES (default 6); tools/local_window.py reads $LOCAL_WINDOW_NOW.
 # A runner exit 0/1 counts only when farm_complete() accepts its results (else: no verdict).
@@ -76,8 +78,34 @@ for s in $D/shard?; do [ -f $s ] || continue; runlocal $s & pids="$pids $!"; don
 ( timeout 600 nice $PYTEST -q -p no:cacheprovider -k 'not san' tests/test_pc_shutdown.py > $D/shardS.log 2>&1; echo $? > $D/shardS.rc; echo tests/test_pc_shutdown.py > $D/shardS ) &
 pids="$pids $!"
 wait $pids
+retry() {  # retry SHARD: the shard's files run once more, where they ran (farmNN on the farm, the rest here); SHARD.retry.rc/.log
+  local s=$1 n=${1##*/}
+  case $n in
+    shardS) timeout 600 nice $PYTEST -q -p no:cacheprovider -k 'not san' tests/test_pc_shutdown.py > $s.retry.log 2>&1; echo $? > $s.retry.rc;;
+    farm[0-9]*) rm -rf $D/rt; mkdir -p $D/rt
+      $FARM --out $D/rt --rev HEAD --times $T $(cat $s) > $D/rt.out 2>> $D/rt.err; local r=$?
+      case "$r:$(tail -n 1 $D/rt.out)" in
+        "0:gate-pytest-farm: PASS"*) echo 0 > $s.retry.rc;;
+        "1:gate-pytest-farm: FAIL"*) echo 1 > $s.retry.rc;;
+        *) echo 2 > $s.retry.rc; echo "the farm gave no verdict on the retry (exit $r)" >> $s.retry.log;;
+      esac
+      cat $D/rt/farm*.log >> $s.retry.log 2>/dev/null; echo "$(tail -n 1 $D/rt.out)" >> $s.retry.log;;
+    *) timeout 2400 nice $PYTEST -q -p no:cacheprovider $(cat $s) > $s.retry.log 2>&1; echo $? > $s.retry.rc;;
+  esac
+}
 rc=0
 for s in $D/shard? $D/farm/*; do case ${s##*/} in *.*) continue;; esac; [ -f $s.rc ] || continue; r=$(cat $s.rc); echo "gate-pytest $(basename $s) ($(wc -w < $s) files): rc $r: $(tail -1 $s.log)" >> $LOG
-  [ "$r" = 0 ] || { rc=1; grep -E '^(FAILED|ERROR) ' $s.log | head -20 >> $LOG
-    mkdir -p .team/orch; cp $s.log ".team/orch/gate-pytest-$(basename $s)-$(date +%Y%m%d-%H%M%S).log"; }; done   # a failing shard's log is kept (m7-gateflake1)
+  [ "$r" = 0 ] && continue
+  grep -E '^(FAILED|ERROR) ' $s.log | head -20 >> $LOG
+  mkdir -p .team/orch; stamp=$(date +%Y%m%d-%H%M%S)
+  cp $s.log ".team/orch/gate-pytest-$(basename $s)-$stamp.log"     # the first failure's log is kept (m7-gateflake1)
+  [ "$(basename $s)" = none ] && { rc=1; continue; }                 # no farm verdict: nothing to retry
+  ids=$(grep -E '^(FAILED|ERROR) ' $s.log | awk '{print $2}' | head -20 | tr '\n' ' ' | sed 's/ $//'); ids=${ids:-(no test id in the log)}
+  retry $s       # a failing shard runs once more (m7-loopfix1, speedup item 9): a flaky test is named, not hidden
+  if [ "$(cat $s.retry.rc)" = 0 ]; then
+    echo "FLAKY: $(basename $s) $ids failed once, passed on retry" >> $LOG
+  else
+    rc=1; echo "FLAKY: $(basename $s) $ids FAILED twice (retry rc $(cat $s.retry.rc): $(tail -1 $s.retry.log))" >> $LOG
+    cp $s.retry.log ".team/orch/gate-pytest-$(basename $s)-$stamp-retry.log"
+  fi; done
 rm -rf $D; exit $rc
