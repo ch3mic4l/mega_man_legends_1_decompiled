@@ -2166,6 +2166,11 @@ def d16_sites(fn, reads=False):
                 else:
                     offset_form = _byte_offset_parts(inner)
         else:
+            if reads:                            # m7-retrolint3 (bytepair2 item 4): `*(u16 *)Game_stage`, a bare global array read
+                site = _bare_global_read(fn, body, m, p, width)
+                if site and (site.line, site.text) not in seen:
+                    seen.add((site.line, site.text))
+                    yield site
             continue
         if end <= 0 or (member is None and offset_form is None) or bool(STORE_AFTER.match(body, end)) == reads:
             continue
@@ -2186,6 +2191,32 @@ def d16_sites(fn, reads=False):
             seen.add((ln, text))
             yield D16Site(ln, text, msg, width, member, offset_form, end, scope, tables)
     yield from _d16_temp_sites(fn, body, reads)
+
+
+def _bare_global_read(fn, body, m, p, width):
+    """The cast read `*(T *)NAME` of a file-level or include/ array object NAME whose elements are narrower than T (`*(u16 *)Game_stage` over
+    `s8 Game_stage[]`: one halfword over the stage byte and the next object's area byte; bytepair2 item 4). A local of that name, a pointer
+    object, or a name followed by `[`, `.`, `->` or `(` is no bare array read and is left alone."""
+    nm = re.match(r"([A-Za-z_]\w*)\b(?!\s*(?:\[|\.|->|\())", body[p:])
+    if not nm or STORE_AFTER.match(body, p + nm.end()) or re.match(r"\s*(?:\+\+|--)", body[p + nm.end():]):
+        return None
+    name = nm.group(1)
+    if name in fn_scope(fn):
+        return None
+    tables = file_tables(fn.src)
+    shape = tables[2].get(name)
+    if not shape:
+        return None
+    shape = expand(shape, tables[1])
+    if shape is None or shape[1] or not shape[2] or not isinstance(shape[0], str):
+        return None                              # a pointer object, or no array: not one object's elements
+    size = PRIM_SIZE.get(shape[0])
+    if size is None or size >= width:
+        return None
+    end = p + nm.end()
+    return D16Site(fn.src.line(fn.lo + m.start()), re.sub(r"\s+", " ", body[m.start():end]),
+                   f"a {width}-byte read through a cast over the {size}-byte elements of the array `{name}` ({shape[0]}[])",
+                   width, name, None, end, None, tables)
 
 
 # m7-retrolint3 (retry33a Q1): the same wide cast kept in a pointer local and stored through it. `s32 *w = (s32 *)obj;` then `w[6] = 0x1000;`

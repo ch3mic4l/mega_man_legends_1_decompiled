@@ -1799,3 +1799,35 @@ def test_d16_flags_retry33a_q1_the_word_view_in_an_initialiser():
     hits = [h for h in lint(RETRY33A_Q1) if h[2] == "D16"]
     assert [(h[0], h[1]) for h in hits] == [(9, "func_801129D4")]
     assert "+0x18 covers the typed fields `z`, `w`" in hits[0][3] and "through the pointer `record_words`" in hits[0][3]
+
+
+# --- the bare global array cast read (m7-retrolint3, bytepair2 item 4): `*(u16 *)Game_stage` ----------------------------------------------
+
+BARE = "extern s8 Game_stage[];\nextern u32 Words[2];\nextern u8 *Ptr;\ntypedef struct { u8 a; } BareRec;\n"
+
+
+@pytest.mark.parametrize("expr,hit", [
+    ("*(u16 *)Game_stage == 0x0302", True),                         # bytepair2's form: one halfword over the stage and area bytes
+    ("*(u32 *)Game_stage != 0", True),
+    ("*(u32 *)Words == 1", False),                                  # elements as wide as the read
+    ("*(u16 *)Ptr == 1", False),                                    # a pointer object: what it points to is not known
+    ("*(u16 *)Game_stage[0] == 1", False),                          # an element, not the bare array
+    ("Game_stage[0] == 3", False),
+])
+def test_cast_read_sees_a_bare_global_array(expr, hit):
+    src = BARE + f"void f(BareRec *r) {{\n    if ({expr}) r->a = 1;\n}}\n"
+    sites = devicelint.source_ub_sites(src).get("f", [])
+    assert [s[1] for s in sites] == (["cast-read"] if hit else [])
+
+
+def test_cast_read_leaves_a_local_of_the_same_name_and_a_store():
+    src = BARE + "void f(BareRec *r) {\n    u8 Game_stage[4];\n    r->a = *(u16 *)Game_stage;\n}\nvoid g(void) {\n    *(u16 *)Game_stage = 0;\n}\n"
+    assert devicelint.source_ub_sites(src) == {}
+
+
+def test_cast_read_finds_bytepair2s_st13_site_as_it_was():
+    # st13 func_8010D408 before m7-retrolint3 (src/ovl/st13/text_80104F90.c:4523, shortened): the read bytepair2 could not see
+    src = ("extern s8 Game_stage[];\ntypedef struct { u8 f08; u32 f80; } StgRecB;\nvoid func_8010D408(StgRecB *rec) {\n"
+           "    if (((u32)rec->f80 <= 0x80000U) || (*(u16 *)Game_stage == 0x0A02)) {\n        rec->f08 = 1;\n    }\n}\n")
+    sites = devicelint.source_ub_sites(src)["func_8010D408"]
+    assert sites == [(4, "cast-read", "*(u16 *)Game_stage", "a 2-byte read through a cast over the 1-byte elements of the array `Game_stage` (s8[])")]
