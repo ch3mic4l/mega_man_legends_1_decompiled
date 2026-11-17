@@ -11368,7 +11368,7 @@ milestones:
   cd_timing: cpu
   frames: 41610
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s takeoff with a jump at 10118 and a closed-loop walk through area 0
-    for max life 80; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge. m7-pcplay70 (docs/playthrough/3-clozer.md, P-70) Data''s Energy Charge at the Uptown support car before the Roll
+    for max life 80; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge. m7-pcplay70 (docs/playthrough/3-clozer.md, P-70) Data''s Energy Charge at the Uptown support car before the Roll
     talk, the rest shifted +652; same end place, life 80 of 80 (was 48)'
   press_file: config/pc_play_seg_lake_earned_mb_takeoff.press
   input_sha256: 6b89228fa2a4c78ca934e9d3e446f9bfd8fe2683a5e54a3042822c2cc1e9b6f3
@@ -12533,7 +12533,7 @@ milestones:
   cd_timing: cpu
   frames: 25704
   evidence: 'docs/pc-playthrough.md (m7-pcplay58): mb-city-gauge with the Machine Buster selected at the support car by inputs (the cat moved
-    by shots, Talk to Roll, Change Weapon), the Life Gauge bought and the walk to stage 25 area 3; inherited Woods 0x604 forge via card-lake-earned-machine-buster;
+    by shots, Talk to Roll, Change Weapon), the Life Gauge bought and the walk to stage 25 area 3; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry);
     no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_city_gauge_machine.press
   input_sha256: fe9970b72d1560c5b62f2dc59455e91fdd8b0445cd43fc64aa37394f57508daf
@@ -12733,7 +12733,7 @@ milestones:
   cd_timing: cpu
   frames: 26920
   evidence: 'docs/pc-playthrough.md (m7-pcplay58): segroute77''s Uptown-win inputs (lane3 5c2409fe7) unchanged on the Machine Buster branch with
-    the Life Gauge: the terminal, Uptown, the life-8128 record won, flag 0x52; inherited Woods 0x604 forge via card-lake-earned-machine-buster;
+    the Life Gauge: the terminal, Uptown, the life-8128 record won, flag 0x52; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry);
     no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_uptown_win.press
   input_sha256: 9c32bf6ca7776d0335b8f58948de48547b7568a57655f9a12526b6a8647381e6
@@ -12804,8 +12804,7 @@ milestones:
   start: card-lake-earned-mb-uptown-win
   cd_timing: cpu
   frames: 13040
-  evidence: 'docs/pc-playthrough.md (m7-pcplay58): segroute77''s sub-city-1 inputs (lane3 5c2409fe7) unchanged on the Machine Buster branch; inherited
-    Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay58): segroute77''s sub-city-1 inputs (lane3 5c2409fe7) unchanged on the Machine Buster branch; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_subcity1.press
   input_sha256: 7caff01349f48784ba8c8a7ed082ee0a0db92dcff60ec738638edacf078f8e78
   card:
@@ -12848,7 +12847,7 @@ milestones:
   cd_timing: cpu
   frames: 13140
   evidence: 'docs/pc-playthrough.md (m7-pcplay59): sub-city 1''s street, the four 0x57 records killed by inputs (Active Buster, then
-    the buster) on the Machine Buster branch; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    the buster) on the Machine Buster branch; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_street1_foes.press
   input_sha256: 6c0292d9752cba4e6b7909ce580db9f282ccc7cfe89170fec718c0bf8e4c45b7
   checks:
@@ -12946,7 +12945,7 @@ milestones:
   cd_timing: cpu
   frames: 15400
   evidence: 'docs/pc-playthrough.md (m7-pcplay59): after the street''s four 0x57 records, roof A''s part and roof A (0x0E) killed by
-    inputs with the buster under R2''s lock-on; roofs B and C left; inherited Woods 0x604 forge via card-lake-earned-machine-buster;
+    inputs with the buster under R2''s lock-on; roofs B and C left; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry);
     no new forge'
   press_files:
   - config/pc_play_seg_lake_earned_mb_street1_foes.press
@@ -13025,7 +13024,7 @@ milestones:
   cd_timing: cpu
   frames: 16550
   evidence: 'docs/pc-playthrough.md (m7-pcplay59): after roof A, roof B''s part and roof B (0x0E) killed by inputs with the buster
-    under R2''s lock-on from raised ground; roof C left; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    under R2''s lock-on from raised ground; roof C left; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_files:
   - config/pc_play_seg_lake_earned_mb_street1_foes.press
   - config/pc_play_seg_lake_earned_mb_street1_roofa.press
@@ -13104,7 +13103,7 @@ milestones:
   cd_timing: cpu
   frames: 13420
   evidence: 'docs/pc-playthrough.md (m7-pcplay60): sub-city 1''s street, the four 0x57 records killed by inputs with the buster only on the Machine
-    Buster branch (life 96, the Active Buster''s 32 energy kept); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    Buster branch (life 96, the Active Buster''s 32 energy kept); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_street1_buster.press
   input_sha256: 914eb1b7426bae99eddf1b58b94a5a27a06ad618bf58e5cefdcf480f88ef730c
   checks:
@@ -13218,7 +13217,7 @@ milestones:
   cd_timing: cpu
   frames: 18700
   evidence: 'docs/pc-playthrough.md (m7-pcplay60): after the buster-only street, roofs A and B (0x0E) and their parts killed by inputs with the
-    buster under R2''s lock-on (life 96, the Active Buster still 32); roof C left; inherited Woods 0x604 forge via card-lake-earned-machine-buster;
+    buster under R2''s lock-on (life 96, the Active Buster still 32); roof C left; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry);
     no new forge'
   press_files:
   - config/pc_play_seg_lake_earned_mb_street1_buster.press
@@ -13335,8 +13334,7 @@ milestones:
   cd_timing: cpu
   frames: 20860
   evidence: 'docs/pc-playthrough.md (m7-pcplay60): roof C knocked off its slab and killed by inputs with the Active Buster''s 32 energy from 1,650
-    west, so both pools empty, the key-room door opens and the player walks through it to key room 1 (area 3); inherited Woods 0x604 forge via
-    card-lake-earned-machine-buster; no new forge'
+    west, so both pools empty, the key-room door opens and the player walks through it to key room 1 (area 3); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_files:
   - config/pc_play_seg_lake_earned_mb_street1_buster.press
   - config/pc_play_seg_lake_earned_mb_street1_buster_roofs_ab.press
@@ -13427,8 +13425,7 @@ milestones:
   cd_timing: cpu
   frames: 27700
   evidence: 'docs/pc-playthrough.md (m7-pcplay60): key room 1''s chest (flag 0x537) by inputs after roof C, then decomp''s m7-segroute58 walk
-    out to street 2 (config/pc_play_seg_heal_key1room_out.press, unchanged), saved live at street 2''s arrival (st1d area 1, entry 1); inherited
-    Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    out to street 2 (config/pc_play_seg_heal_key1room_out.press, unchanged), saved live at street 2''s arrival (st1d area 1, entry 1); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_files:
   - config/pc_play_seg_lake_earned_mb_street1_buster.press
   - config/pc_play_seg_lake_earned_mb_street1_buster_roofs_ab.press
@@ -14232,7 +14229,7 @@ milestones:
   start: card-lake-earned-mb-street3
   cd_timing: cpu
   frames: 27000
-  evidence: 'docs/pc-playthrough.md (m7-pcplay62): street 3''s train by inputs from the street-3 card''s Continue (buster, the Active Buster''s one load, no damage cut): pcplay61''s line to 21000 (both cars destroyed), then the engine alone: 640 -> 160 of 2560 (12 hits), life 36; not cleared; no card; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay62): street 3''s train by inputs from the street-3 card''s Continue (buster, the Active Buster''s one load, no damage cut): pcplay61''s line to 21000 (both cars destroyed), then the engine alone: 640 -> 160 of 2560 (12 hits), life 36; not cleared; no card; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_street3_engine.press
   input_sha256: 80bcc533538bf15db51fc67062733994c67db825f816aad2935124b685d5aa36
   checks:
@@ -14553,7 +14550,7 @@ milestones:
   start: card-lake-earned-mb-street3
   cd_timing: cpu
   frames: 25500
-  evidence: 'docs/pc-playthrough.md (m7-pcplay62): the same line to 24600, then the engine to life 0 (not destroyed: it moves on, one more hit needed), life 4; not cleared; no card; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay62): the same line to 24600, then the engine to life 0 (not destroyed: it moves on, one more hit needed), life 4; not cleared; no card; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_street3_engine0.press
   input_sha256: ba621cfd43ec6f0f4ac302ba494f6a55902658f7b460f58602e2e2e8e00949ff
   checks:
@@ -14848,7 +14845,7 @@ milestones:
   start: card-lake-earned-mb-street3
   cd_timing: cpu
   frames: 29020
-  evidence: 'docs/pc-playthrough.md (m7-pcplay63): street 3 cleared by inputs: pcplay62''s engine0 line to 24800, a one-press dodge of its 24918 hit, then the window walker destroys the engine and kills the last eight small records; flags 0x68/0x618 at 28820, life 36, 3,180z, buster (the Active Buster spent); saved live at 29000; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge; no damage cut'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay63): street 3 cleared by inputs: pcplay62''s engine0 line to 24800, a one-press dodge of its 24918 hit, then the window walker destroys the engine and kills the last eight small records; flags 0x68/0x618 at 28820, life 36, 3,180z, buster (the Active Buster spent); saved live at 29000; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge; no damage cut'
   press_file: config/pc_play_seg_lake_earned_mb_street3_clear.press
   input_sha256: 3583950ccae16306312c930221d750fc452a66d7434674106d04a9032ca56e59
   card:
