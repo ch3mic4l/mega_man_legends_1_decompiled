@@ -1429,8 +1429,16 @@ Zenny, inventory, weapon, flags and chapter; the next leg replays state for stat
 too: it is not on a card, the Continue starts it at 0 from either). Saved bytes compared (m7-pcplay69, old card from release run
 vi64f5nx, new from zjedh2qs, checksum words left out): the boss card differs in life (+0x1CC) and image +0x18D2..+0x18E1; the
 console card in life, the play time (+0x35..+0x37, +0x107..+0x108) and image +0x18A7, +0x18D2..+0x18E1 and +0x1918..+0x191A.
-The +0x18xx bytes are not identified (16-bit rows, likely the ruin map's explored cells); they lie outside the state rule's
-fields, and m7-pcplay69's report leaves to the orchestrator whether they may differ.
+The +0x18xx bytes are the map visit record (m7-pcplay69fix): image +0x1280..+0x1C7F is `D_800BC9B8`, the sub-ruin maps'
+visited-cell bitmaps (`docs/key-facts.md`). +0x18A7 lies in stage 19 area 5's map, +0x18D2..+0x18E1 in area 7's, +0x1918..+0x191A
+in area 9's: the new runs walked other cells there. Only `Map_clear_near_bits` writes the bits (the 3x3 cells around the player, each
+frame) and only the SELECT screen's map (`func_8005E144`) reads them; no enemy, pickup, door or event code does.
+**User ruling 2026-11-17:** bytes in that block may differ on a re-rooted card only if it is the map visit record. It is, so both
+cards and their children are kept: the boss and console cards and, inheriting the same bytes, console-area4, air-first, city-gauge,
+uptown-win, subcity1, street2, street3, maingate-entry and maingate-door.
+**Open (orchestrator):** the Continue/load counter at +0x1D2 is one lower on every card from m7-pcplay69's forest re-root down
+(the forest card 37 → 36, and each of its 64 descendants in release run `_820nl7g` against `zjedh2qs`, e.g. the boss 85 → 84,
+the console 87 → 86, machine-buster 56 → 55, the junk shop 127 → 126). Cards left as they are; whether it may differ is not decided.
 
 **The boss** (`card-lake-earned-mb-clozer-boss`, `config/pc_play_seg_lake_earned_mb_clozer_boss.press`). segroute73's fight
 took two hits (6771: a body's charge, 64; 6859: 16) and then lived at life 0; any change to its presses makes the bodies charge
