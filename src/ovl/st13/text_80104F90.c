@@ -488,7 +488,7 @@ void func_80105E98(StgRec *arg0);
 
 /* The same body as st14 func_80101F2C (the setup of a stage entry object; see there). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C builds byte-identical (at commit 372abf016) only through devices: the unused pad[4] that sizes the frame (frame-pad), D_800C1CA4's address held in `flag` across func_80042238, func_80048EA4 and func_8001A050 for the store at the end of the standing arm (addr-across-call), the raw `(u8 *)obj + 0x2C` pointer held across the calls (D7) and the narrow copy w2 of v for the halfword store (a narrow copy, refused 2026-11-01; no FAKEMATCH class). Kept as the PC body, the PS1 build is INCLUDE_ASM; functest st13_func_80105A5C (src/pc/functest/st13_func_80105A5C.c, model entryinit.h) is registered. */
+/* FUNCTIONAL: this C builds byte-identical (at commit 372abf016) only through devices: the unused pad[4] that sizes the frame (frame-pad), D_800C1CA4's address held in `flag` across func_80042238, func_80048EA4 and func_8001A050 for the store at the end of the standing arm (addr-across-call), the raw `(u8 *)obj + 0x2C` pointer held across the calls (D7) and the narrow copy w2 of v for the halfword store (a narrow copy, refused 2026-11-01; outside the 2026-11-16 style-device classes). Kept as the PC body, the PS1 build is INCLUDE_ASM; functest st13_func_80105A5C (src/pc/functest/st13_func_80105A5C.c, model entryinit.h) is registered. */
 void func_80105A5C(StgRec *obj) {
     PL_WORK *pl;
     u8 *p2c;
