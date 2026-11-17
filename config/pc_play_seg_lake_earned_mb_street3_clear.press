@@ -3,7 +3,7 @@
 # (build/pc/p62/live.py's decider, routesearch sweeps and beams) takes the engine to -40 (destroyed, ~26700-27000) and kills the last
 # eight small records (four 0x37, four kind 3) by 28800. Flags 0x68 and 0x618 set at 28820, life 36. Buster plus the Active Buster's
 # one load, no damage cut. Replayed on pc_game to 29020; the card is saved live at 29000.
-# Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
+# No forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); this
 # leg's own progress (the cars, the engine, the small records) is inputs only; no new forge.
 # Inherited forges: none
 cd:9+400 START,6

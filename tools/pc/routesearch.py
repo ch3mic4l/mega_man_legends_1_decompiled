@@ -29,11 +29,14 @@ SPEC.json (what stays the same over a search):
   score    a Python expression over the names below; the highest wins. alive (default "hp > 0") and goal (optional) likewise.
   columns  expressions shown beside the score (default ["hp", "last_pass"]).
   params   for --random and beam: {"name": [choices] | {"int": [lo, hi]} | {"float": [lo, hi]} | constant}.
-Names in an expression (from the candidate's state lines): hp, hp_min, last_pass, stage, area, hits (times hp dropped), died_at (pass or
+Names in an expression (from the candidate's state lines): hp, hp_min, last_pass, stage, area, hits (times hp dropped), hit_list (their passes), died_at (pass or
 None), done (livewalk said "route done"), rc, params; last(field, default), first_pass(field, value), min_of(field), max_of(field) for
-any integer field of the state line (flags and a probe build's own fields too); foe_min(kind) (lowest life of a record of that kind while
-the player lived, None when never seen), foe_dead(kind) (the pass it first reached 0 with the player alive, else None), foe_gone(kind)
-(the pass a seen kind first left the lists, else None); presses_after(button, pass); p(name, default); min max abs int float bool len
+any integer field of the state line (flags and a probe build's own fields too), at(field, pass, default) its value in the last line at
+or before a pass (None pass: default; e.g. at('hp', foe_dead(19)), the life when the boss died), first_below(field, value) the first pass
+where it is below the value (a branch that starts already low counts at its first line); foe_min(kind) (lowest life of a record of that kind while
+the player lived, None when never seen; foe_min(kind, before) only before that pass), foe_dead(kind) (the pass it first reached 0 with the player alive, else None), foe_gone(kind)
+(the pass a seen kind first left the lists, else None); foe_dmg(kind, ...) (damage summed over every record of those kinds:
+highest life seen less the last life while the player lived; a record that left the lists counts its whole highest life); presses_after(button, pass); p(name, default); min max abs int float bool len next any all
 sum round. A failing expression scores the candidate None (ranked last, the error in summary.tsv).
 
 sweep runs every variant once and ranks them. climb is branch-before-each-hit hill climbing: each round takes the passes where the
@@ -76,7 +79,7 @@ import pressscript  # noqa: E402
 
 BIG_LOGS = ("probe.log", "pc_game.log", "walker.log")
 DOWN_RE = re.compile(r"pc_game: press \d+ (\S+) (\S+) down at pass=(\d+)")
-SAFE = {"min": min, "max": max, "abs": abs, "int": int, "float": float, "bool": bool, "len": len, "sum": sum, "round": round}
+SAFE = {"min": min, "max": max, "abs": abs, "int": int, "float": float, "bool": bool, "len": len, "sum": sum, "round": round, "next": next, "any": any, "all": all}
 
 
 class SpecError(Exception):
@@ -126,6 +129,19 @@ def hit_passes(states, after=0, start=None):
     return out
 
 
+def at_pass(states, field, pas, default=None):
+    """m7-segroute101: a field's value in the last state line at or before pass `pas` (e.g. the life when the boss died); `default`
+    when `pas` is None or no line with the field comes that early."""
+    if pas is None:
+        return default
+    v = default
+    for s in states:
+        if s.get("pass", 0) > pas:
+            break
+        v = s.get(field, v)
+    return v
+
+
 def names(states, params=None, press_text="", done=False, rc=None, start=None):
     """The names an expression may use, for one candidate."""
     last_s = states[-1] if states else {}
@@ -141,8 +157,9 @@ def names(states, params=None, press_text="", done=False, rc=None, start=None):
                 return
             yield s
 
-    def foe_min(kind):
-        lives = [r["life"] for s in alive_states() for r in recs(s) if r["kind"] == kind]
+    def foe_min(kind, before=None):
+        # before (m7-segroute101): only the states before that pass (None: all), e.g. the boss's life when a hit came
+        lives = [r["life"] for s in alive_states() if before is None or s["pass"] < before for r in recs(s) if r["kind"] == kind]
         return min(lives) if lives else None
 
     def foe_dead(kind):
@@ -157,6 +174,20 @@ def names(states, params=None, press_text="", done=False, rc=None, start=None):
             seen = seen or here
         return None
 
+    def foe_dmg(*kinds):
+        # m7-segroute96: the damage summed over every record of those kinds (pool and index name a record): its highest life
+        # seen less its life in the last state the player lived; a record that left the lists counts all of its highest life.
+        top, now, last_keys = {}, {}, set()
+        for s in alive_states():
+            last_keys = set()
+            for r in recs(s):
+                if r["kind"] in kinds:
+                    k = (r.get("pool"), r.get("index"), r["kind"])
+                    top[k] = max(top.get(k, 0), r["life"])
+                    now[k] = r["life"]
+                    last_keys.add(k)
+        return sum(top[k] - (max(now[k], 0) if k in last_keys else 0) for k in top)
+
     def presses_after(button, after):
         n = 0
         for p in pressscript.parse_script(press_text, min_hold=1) if press_text else []:
@@ -166,10 +197,12 @@ def names(states, params=None, press_text="", done=False, rc=None, start=None):
 
     env = dict(SAFE)
     env.update(hp=hps[-1] if hps else 0, hp_min=min(hps) if hps else 0, last_pass=last_s.get("pass", 0), stage=last_s.get("stage"),
-               area=last_s.get("area"), hits=len(hit_passes(states, 0, start)), died_at=next((s["pass"] for s in states if s.get("hp", 1) <= 0), None),
-               done=done, rc=rc, params=params or {}, foe_min=foe_min, foe_dead=foe_dead, foe_gone=foe_gone, presses_after=presses_after,
+               area=last_s.get("area"), hits=len(hit_passes(states, 0, start)), hit_list=hit_passes(states, 0, start), died_at=next((s["pass"] for s in states if s.get("hp", 1) <= 0), None),
+               done=done, rc=rc, params=params or {}, foe_min=foe_min, foe_dead=foe_dead, foe_gone=foe_gone, foe_dmg=foe_dmg, presses_after=presses_after,
                last=lambda f, d=None: last_s.get(f, d), p=lambda n, d=None: (params or {}).get(n, d),
                first_pass=lambda f, v: next((s["pass"] for s in states if s.get(f) == v), None),
+               at=lambda f, pas, d=None: at_pass(states, f, pas, d),
+               first_below=lambda f, v: next((s["pass"] for s in states if f in s and s[f] < v), None),
                min_of=lambda f: min((s[f] for s in states if f in s), default=None),
                max_of=lambda f: max((s[f] for s in states if f in s), default=None))
     return env
@@ -294,17 +327,32 @@ def patch_leg(route, leg, params):
     return route
 
 
+MIN_HOLD = 4   # the game's JEV_MIN_HOLD (src/pc/game/jev_link.c): a shorter reply ends the run with "bad reply"
+
+
+def check_holds(params_list, where):
+    """m7-segroute98: a `hold` below MIN_HOLD (key `hold` or `*.hold`) makes the walker send `A RIGHT 3`, which the game refuses;
+    the run stops at once and, as it never took the next hit, was ranked alive and best. Refuse it before anything runs."""
+    for params in params_list:
+        for k, v in params.items():
+            vals = v if isinstance(v, list) else v.get("int", []) if isinstance(v, dict) else [v]
+            if k.split(".")[-1] == "hold" and any(isinstance(x, int) and not isinstance(x, bool) and x < MIN_HOLD for x in vals):
+                raise SpecError(f"{where}: {k}={v}: a hold below {MIN_HOLD} frames is refused by the game (JEV_MIN_HOLD)")
+    return params_list
+
+
 def variants_of(a, spec, rng):
     if a.grid:
-        return parse_grid(a.grid)
+        return check_holds(parse_grid(a.grid), "--grid")
     if a.variants:
         v = json.loads(Path(a.variants).read_text())
         if not isinstance(v, list) or not all(isinstance(x, dict) for x in v):
             raise SpecError(f"{a.variants}: not a JSON list of parameter dicts")
-        return v
+        return check_holds(v, a.variants)
     if a.random:
         if not isinstance(spec.get("params"), dict):
             raise SpecError("--random needs a `params` space in the spec")
+        check_holds([spec["params"]], "the spec's params")
         return [draw(rng, spec["params"]) for _ in range(a.random)]
     raise SpecError("give --grid KEY=V1,V2 (repeatable), --variants FILE or --random N")
 
@@ -567,6 +615,7 @@ def cmd_climb(a, spec, rng):
 def cmd_beam(a, spec, rng):
     if not isinstance(spec.get("params"), dict):
         raise SpecError("beam needs a `params` space in the spec")
+    check_holds([spec["params"]], "the spec's params")
     run = Runner(spec, a.out, a.jobs)
     out, t0 = Path(a.out), time.time()
     out.mkdir(parents=True, exist_ok=True)

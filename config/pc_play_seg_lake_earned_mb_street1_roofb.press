@@ -8,7 +8,7 @@
 #     800..1,700 away, among them eight directions at 900 and 1,200, with the part dead; 12 with it alive) the life stays 448.
 # Roof C is left (the lock reaches it from 1,600..2,400 in eight directions; no shot lands, jump shots neither), so the key-room
 # door stays shut. End at pass 16530.
-# Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
+# No forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); this
 # leg's own progress (the kills above) is inputs only.
 # Inherited forges: none
 pass:15380 RIGHT,6
