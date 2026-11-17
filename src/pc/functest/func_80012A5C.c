@@ -15,7 +15,7 @@
 #include "debugtext.h"
 #include <stdint.h>
 #include <string.h>
-void func_80012A5C(u32 addr, s32 mode);
+void func_80012A5C(u32 addr, u32 mode);
 extern u8 D_800979AC[];
 extern u8 D_800979BC[];
 #define NFLAW 9
