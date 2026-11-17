@@ -23,6 +23,8 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
   picks the next one until none is left. Records whose run bit is 0 (asleep, the picker of --jev-foe-sel skips them) count unless
   "wake" is false. Ends the run with `Q` after N steps (default 1500) unless "soft" is true (then it goes on to the next leg).
   M7-segroute90: "shots": true hunts the `shots=` items of those selectors instead (life is not read; killed = gone from the list).
+- {"kill": [DX, DZ], "r": R, ...}: a walking leg whose point is the last HUNT kill's point plus (DX, DZ), set when the leg starts
+  (m7-segroute100: walking over a killed foe's zenny drops); with no kill yet it keeps its own "x" / "z".
 - {"act": "AIMAT", "at": [X, Z], "aim": E, "seq": [...], "once": true, "until": {"kinds": [14], "near": [X, Z], "r": R}, "n": N}
   turns to the point with 4-pass L1 / R1 presses to within E (default 20) and then plays `seq` once ("once") or in a cycle. With
   "until" the leg ends when the record of those selectors nearest that point (within R, default 400; chosen at the leg's start) is
@@ -111,6 +113,8 @@ class LiveWalker(doorroute.Walker):
         self.aimed = False       # an AIMAT leg finished turning
         self.dg_heal = None      # m7-segroute68: a DODGE leg's heal presses played so far (None: not started)
         self.kills = []          # (pass, key, leg) of each target that left the pool
+        self.last_t = {}         # m7-segroute100: a HUNT target's last seen point, by its key
+        self.kill_at = None      # m7-segroute100: the point of the last HUNT kill (a "kill" leg walks to it)
         self.shotprev = {}       # a DODGE leg's shots on the previous step: (pool, index) -> (x, z)
 
     def __call__(self, s):
@@ -140,6 +144,10 @@ class LiveWalker(doorroute.Walker):
         for k in ("dg_by", "dg_sub", "dg_since", "dg_jumped", "dg_threat", "dg_side", "dg_tjump"):
             self.__dict__.pop(k, None)
         r = super().next_leg()
+        if self.i < len(self.route) and "kill" in self.route[self.i] and self.kill_at is not None:
+            # m7-segroute100: a walking leg {"kill": [DX, DZ], "r": R} walks to the last HUNT kill's point plus (DX, DZ) (its drops)
+            leg = self.route[self.i]
+            leg["x"], leg["z"] = self.kill_at[0] + leg["kill"][0], self.kill_at[1] + leg["kill"][1]
         self.here_phase()
         return r
 
@@ -205,6 +213,9 @@ class LiveWalker(doorroute.Walker):
             find_t = find
             pick = lambda s: live_records(s, kinds, wake)
         if self.target is not None and find_t(s, self.target) is None:
+            last = self.last_t.get(self.target)
+            if last is not None:
+                self.kill_at = last
             self.kills.append((s["pass"], self.target, self.i))
             self.target, self.si = None, 0
             if not leg.get("all"):
@@ -237,6 +248,7 @@ class LiveWalker(doorroute.Walker):
                 self.si = 0
                 return self.walk_press(s, sx / sd, sz / sd, 4)
         r = find_t(s, self.target)
+        self.last_t[self.target] = (r["x"], r["z"])
         dx, dz = r["x"] - s["x"], r["z"] - s["z"]
         d = math.hypot(dx, dz) or 1.0
         if d > leg.get("fire", 1200):

@@ -322,3 +322,17 @@ def test_hunt_shots_hunts_shot_items_by_presence():
     assert w(st(7050, "-")) == "A - 4" and w.i == 1 and w.kills == [(7050, ("t", 3, 19), 0)]
     w = lw.LiveWalker([{"act": "HUNT", "kinds": [19], "aim": 0}])                 # without it a shot item is no target
     assert w(st(7044, crawler)) == "A - 4" and w.i == 1
+
+
+
+def test_a_kill_leg_walks_to_the_last_hunt_kill_plus_its_offset():
+    # m7-segroute100: the "kill" leg's point is the last HUNT target's last seen point plus its offset (its zenny drops)
+    w = lw.LiveWalker([{"act": "HUNT", "kinds": [87], "fire": 2000, "aim": 0, "seq": ["R2+SQUARE 6"]},
+                       {"kill": [100, -50], "r": 40, "x": 9999, "z": 9999}])
+    assert w(state(recs=rec(3, 87, 40, -1434, -800))) == "A R2+SQUARE 6"
+    assert w(state(pas=7050, recs=rec(3, 87, 0, -1434, -800))) == "A - 4"         # life 0: killed (find() needs life > 0)
+    assert w.i == 1 and w.kills == [(7050, ("f", 3, 87), 0)] and w.kill_at == (-1434, -800)
+    assert (w.route[1]["x"], w.route[1]["z"]) == (-1334, -850)
+    assert w(state()) == "A UP+RIGHT 6"                                             # a walking press toward (-1334, -850)
+    w2 = lw.LiveWalker([{"kill": [0, 0], "r": 40, "x": 5, "z": 6}])                 # no kill yet: the leg keeps its own point
+    assert (w2.route[0]["x"], w2.route[0]["z"]) == (5, 6) and w2.kill_at is None
