@@ -93,6 +93,8 @@ GCC_SEP = "--pcb-gcc--"                          # judge()'s one read: the statu
 JOB_OUTPUTS = ("tree", "status", "status.tmp", "build.log", "gcc", "time.pc", "time.san", "out.tar.zst", "out.sha256")   # what job.sh writes
 SLOW_PIN = "big-box"                # a time-limit resubmit goes here (the fastest lab machine, 16 cores: a 16-cpu build fits nowhere else as well; m7-ftslow1)
 JOB_FILE = "job"                    # in the run folder: the farm job id, written after the submit (expire_stale() asks the farm about it)
+RETRY_FILE = "job.retry"            # in the run folder: a resubmit is pending (its key); written, and JOB_FILE removed, before the retry's
+                                    # submit, removed only once its job id is in JOB_FILE (m7-ftslow1fix: the sweep never trusts the old id)
 OWNER = ".owner"                    # in the run folder: this invocation's nonce (cleanup deletes a folder of a lost mkdir reply only when it matches)
 DISC_PROGRAMS = ("build/pc/pc_cdcheck", "build/pc/pc_xacheck", "build/pc/pc_datacheck")
 
@@ -260,27 +262,31 @@ class Build:
         """Delete .pcb- creation locks and staging folders older than 12 h (no job ever runs in them), and pcb- folders older than 12 h
         that no farm job uses (a run killed with SIGKILL leaves one). Which run folders are in use is ff.FarmView's verdict over the
         whole `farm ls -a` list plus `farm status` of each folder's recorded job id (its `job` file): a folder whose job may have fallen
-        past the list's cap is kept and said ("cannot tell"), never swept; a farm error keeps them all."""
+        past the list's cap is kept and said ("cannot tell"), never swept; a farm error keeps them all. A folder with RETRY_FILE (a
+        resubmit whose job id was never recorded) is judged by the list alone: no recorded id proves it free."""
         rc, out, err = self.rem.text(f"cd {ff.q(self.runs)} 2>/dev/null || exit 0; for d in {RUN_PREFIX}* .{RUN_PREFIX}*; do [ -e \"$d\" ] && "
                                      f"[ -n \"$(find \"$d\" -maxdepth 0 -mmin +{STALE_MIN})\" ] || continue; "
                                      f"o=$(stat -c %Y -- \"$d/{OWNER}\" 2>/dev/null); j=$(head -c 64 -- \"$d/{JOB_FILE}\" 2>/dev/null | tr -cd 0-9a-z); "
                                      f"s=$(head -n1 -- \"$d/status\" 2>/dev/null | cut -d' ' -f1 | tr -cd a-z); "
-                                     f"echo \"$d ${{o:--}} ${{j:--}} ${{s:--}}\"; done; true", timeout=60)
-        found = [f for f in (l.split() for l in (out.splitlines() if rc == 0 else [])) if len(f) == 4]
+                                     f"r=-; [ ! -e \"$d/{RETRY_FILE}\" ] || r=retry; "
+                                     f"echo \"$d ${{o:--}} ${{j:--}} ${{s:--}} $r\"; done; true", timeout=60)
+        found = [f for f in (l.split() for l in (out.splitlines() if rc == 0 else [])) if len(f) == 5]
         for n in (f[0] for f in found if AUX_RE.match(f[0])):
             self.sweep(f"{self.runs}/{n}", "stale creation leftover")
         runs = [f for f in found if RUN_RE.match(f[0])]
         if not runs:
             return
         try:
-            view = self.rem.view(self.runs, [j for _, _, j, _ in runs if j != "-"])
+            view = self.rem.view(self.runs, [j for _, _, j, _, r in runs if j != "-" and r == "-"])
         except ff.FarmError as e:
             say(f"cannot read the farm's jobs ({e}): {len(runs)} stale run folder(s) kept")
             return
-        for n, owner, job, word in runs:
+        for n, owner, job, word, retry in runs:
             d = f"{self.runs}/{n}"
-            v = view.verdict(d, created=float(owner) if owner.isdigit() else None, ids=[] if job == "-" else [job],
-                             ended=word in ("ok", "fail"), ids_complete=True)   # one keyed submit per folder: its job id is its only job
+            # its job id is its only job unless a resubmit is pending (RETRY_FILE): then the retry's id is unknown and only the list can tell
+            pending = retry != "-"
+            v = view.verdict(d, created=float(owner) if owner.isdigit() else None, ids=[] if job == "-" or pending else [job],
+                             ended=word in ("ok", "fail"), ids_complete=not pending)
             if v == "free":
                 self.sweep(d, "stale run folder")
             elif v == "unknown":
@@ -346,7 +352,8 @@ class Build:
     def record_job(self):
         """The job id into the run folder's JOB_FILE, so a later run's expire_stale() can ask the farm about this folder by id (a folder
         without one is kept while the farm cannot tell). Best effort: a failure is said, never fatal."""
-        rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && printf '%s\\n' {ff.q(self.job)} > {JOB_FILE}", timeout=60)
+        rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && printf '%s\\n' {ff.q(self.job)} > {JOB_FILE}.part && mv -f -- {JOB_FILE}.part {JOB_FILE}"
+                                     f" && rm -f -- {RETRY_FILE} && [ ! -e {RETRY_FILE} ]", timeout=60)
         if rc != 0:
             say(f"cannot record the job id in {self.dir}/{JOB_FILE} (exit {rc}: {(err or out).strip()[:120]}): a later sweep may keep the folder")
 
@@ -363,7 +370,10 @@ class Build:
     def resubmit_slow(self):
         """After the wait: a job the farm ended by its time limit (a slow or crowded machine, not the build: newfarm since 2026-11-16) gets one
         more attempt pinned to SLOW_PIN. Its outputs in the run folder are deleted first (the upload stays) and the key moves to the next
-        attempt. -> True when it resubmits; a second time limit (or any other end) returns False and judge() fails the run."""
+        attempt. Before that submit can reach the farm, RETRY_FILE is written and the first job's id (JOB_FILE) removed in the same command
+        (a failure ends the run, no resubmit): a lost submit reply or a failed record_job() must never leave the ended first job as the
+        folder's only id, which a later sweep would call free while the retry still runs (m7-ftslow1 review). -> True when it resubmits;
+        a second time limit (or any other end) returns False and judge() fails the run."""
         rec = self.status()
         if rec.get("state") != "failed" or "time limit" not in str(rec.get("reason") or ""):
             return False
@@ -372,12 +382,14 @@ class Build:
             say(f"{why}: the second time (pinned to {self.pin}), no more resubmits")
             return False
         names = " ".join(JOB_OUTPUTS)
-        rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && rm -rf -- {names} && for f in {names}; do [ ! -e \"$f\" ] || exit 1; done",
-                                     timeout=300)
+        key = ff.tagged_key(self.prefix, self.attempt + 1, self.tag)
+        rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && printf '%s\\n' {ff.q(key)} > {RETRY_FILE} && rm -f -- {JOB_FILE}"
+                                     f" && [ -s {RETRY_FILE} ] && [ ! -e {JOB_FILE} ]"
+                                     f" && rm -rf -- {names} && for f in {names}; do [ ! -e \"$f\" ] || exit 1; done", timeout=300)
         if rc != 0:
-            raise ff.FarmError(f"{why}; cannot clear its outputs for the resubmit (exit {rc}: {(err or out).strip()[:120]})")
+            raise ff.FarmError(f"{why}; cannot mark the resubmit or clear its outputs (exit {rc}: {(err or out).strip()[:120]})")
         self.attempt += 1
-        self.key = ff.tagged_key(self.prefix, self.attempt, self.tag)
+        self.key = key
         self.pin = SLOW_PIN
         say(f"{why}: resubmitting once with --node {self.pin} (attempt {self.attempt}, key {self.key})")
         return True

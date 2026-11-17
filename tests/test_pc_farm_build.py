@@ -767,3 +767,51 @@ def test_a_second_time_limit_fails_the_run(env, capsys):
     assert "pc-farm-build: FAIL" in cap.out and "on big-box" in cap.out
     assert len([c for c in env["fake"].calls if c[0] == "run"]) == 2
     assert run_dirs(env) == []
+
+
+class Killed(BaseException):
+    """SIGKILL of pc_farm_build: no except, no finally cleanup (Build.cleanup is stubbed while it is set)."""
+
+
+@needs_zstd
+def test_a_killed_retry_with_an_unrecorded_id_is_never_swept(env, capsys, monkeypatch):
+    """m7-ftslow1 review: the first job ended by its time limit, the retry's submit reached the farm but its reply was lost and the run
+    was killed. The folder must not still name the first, ended job, or a later sweep (the retry past the `farm ls -a` cap, the first job
+    still answering `farm status`) would call it free and delete it under the running retry."""
+    fake = env["fake"]
+    fake.time_limit = 1
+    real_farm, real_cleanup, seen = fake.farm, pfb.Build.cleanup, {}
+    killing = {"on": True}
+
+    def farm(cwd, argv):
+        if argv[0] == "run" and killing["on"] and len([c for c in fake.calls if c[0] == "run"]) == 1:
+            d = Path(cwd)                               # the retry's submit: the marker is down and the old id gone before it is sent
+            seen["at_submit"] = ((d / pfb.JOB_FILE).exists(), (d / pfb.RETRY_FILE).exists())
+            real_farm(cwd, argv)                        # the farm takes the job; the reply is lost and the run killed
+            raise Killed()
+        return real_farm(cwd, argv)
+    monkeypatch.setattr(fake, "farm", farm)
+    monkeypatch.setattr(pfb.Build, "cleanup", lambda self: [] if killing["on"] else real_cleanup(self))
+    with pytest.raises(Killed):
+        env["main"]()
+    killing["on"] = False
+    capsys.readouterr()
+    assert seen["at_submit"] == (False, True)
+    (name,) = [n for n in run_dirs(env) if n.startswith(pfb.RUN_PREFIX)]
+    d = env["runs"] / name
+    assert fake.jobs["job0001"]["state"] == "failed" and fake.jobs["job0002"]["cwd"] == str(d)
+    for f in pfb.JOB_OUTPUTS:                           # the retry still runs: job.sh has only said so
+        (d / f).unlink(missing_ok=True)
+    (d / "status").write_text("running\n")
+    long_ago = time.time() - 20 * 3600
+    fake.jobs["job0001"].update(submitted=long_ago - 60)    # the first job is still discoverable by `farm status`
+    fake.jobs["job0002"].update(state="running", submitted=long_ago)
+    os.utime(d / pfb.OWNER, (long_ago - 120, long_ago - 120))
+    old = time.time() - (pfb.STALE_MIN + 60) * 60
+    os.utime(d, (old, old))
+    fill_the_cap(env, monkeypatch)                      # the retry (and the first job) fall past the capped list
+    assert env["main"]() == 0
+    err = capsys.readouterr().err
+    assert f"deleted a stale run folder {d}" not in err
+    assert f"stale run folder {d} kept: cannot tell" in err
+    assert name in run_dirs(env)
