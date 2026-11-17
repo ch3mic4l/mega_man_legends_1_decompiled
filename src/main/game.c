@@ -550,6 +550,7 @@ void func_80012A5C(u32 addr, u32 mode) {
     case 2:
         for (i = 0; i < 16; i++) {
             u8 *b = PS1_P(u8, addr + i * 8);
+            /* PS1-layout: the row's bytes 0..7 */
             func_8001FE38((0x5000 + i * 0x1000) | 0x10, (const u8 *)"%08x %02x %02x %02x %02x %02x %02x %02x %02x", addr + i * 8, b[0],
                           b[1], b[2], b[3], b[4], b[5], b[6], b[7]);
         }
