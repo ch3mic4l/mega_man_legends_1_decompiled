@@ -4,7 +4,7 @@ The release chain is the chain of `config/release_milestones.yaml` entries that 
 Game to the title. Each entry's `start` names the card it Continues from. This page lists every forge, join card, position
 override and forced flag that chain still uses (m7-segroute64, 2026-11-14). It is built from the YAML's `card:` keys and the
 press files' headers, and gives facts only. The chapter files hold the routes: [1 Forest and Cardon](1-forest-cardon.md),
-[2 the Lake](2-lake.md), [3 Clozer](3-clozer.md), [4 Main Gate to the ending](4-maingate-ending.md).
+[2 the Lake](2-lake.md), [3 Clozer](3-clozer.md), [4 Main Gate to the ending](4-maingate-ending.md), and the census of the whole Omega route ([5](5-omega-route.md), m7-segroute105).
 
 How a card forges (`tools/pc/release_check.py`, `command()`; `src/pc/game/pc_main.c`):
 - A generated card is a save at an arbitrary pass (`card.at`).
