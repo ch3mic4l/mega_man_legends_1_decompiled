@@ -566,6 +566,7 @@ void func_8010469C(StgRec *object) {
                 quad->r0 = entry->r;
                 quad->g0 = entry->g;
                 quad->b0 = entry->b;
+                /* NEEDED: entry->size is read four times; caching it in a local changes 86 lines and the size, 468 -> 464 B (formlint). */
                 x = center_x - entry->size;
                 quad->x0 = quad->x2 = x;
                 quad->x1 = quad->x3 = x + entry->size * 2;
