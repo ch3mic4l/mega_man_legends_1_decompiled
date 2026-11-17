@@ -457,7 +457,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "Stg_near_actor_step",
                                   "func_8012B680",
                                   "func_8012B544", "func_80117490", "func_8010BD0C", "func_8010C37C", "func_8010A9EC", "func_8012B8FC", "func_8012B948", "func_8012B788", "func_8012BA14", "func_8010FD18", "func_8010FCD8"]), ("st03", ["func_8010B2CC", "func_8010A788", "func_8010C7E8", "func_8010D268", "func_8010DAE8", "func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4", "func_80111524", "func_80111A50", "func_80112324",
-                                  "Stg_near_actor_step", "func_8010A49C", "func_8010A45C", "func_8010A44C"]), ("st00", ["func_801074F0", "func_80106974", "func_801073A4", "func_801073F0"]),
+                                  "Stg_near_actor_step", "func_8010A49C", "func_8010A45C", "func_8010A44C"]), ("st00", ["Stg_integrate_clamped_velocity", "func_8010FDD4", "func_80110164", "func_801074F0", "func_80106974", "func_801073A4", "func_801073F0"]),
                         # st09_func_8010E248.c: transition handlers.
                         ("st09", ["func_8010AB1C", "func_8010E33C", "func_8010E360",
                                   "func_8011600C",
