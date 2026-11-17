@@ -1749,3 +1749,132 @@ def test_d17_an_excluded_marker_does_not_hide_a_cast_word_store():
 def test_d17_an_unknown_class_is_flagged():
     assert rules(marked("style", "    a->f00 = 1;")) == ["D17"]
     assert rules("/* FAKEMATCH(): no class */\n" + fn("    a->f00 = 1;")) == ["D17"]
+
+
+# --- D16 through a pointer local (m7-retrolint3, retry33a Q1): the cast in a declaration's initialiser or an assignment ----------------
+
+@pytest.mark.parametrize("body", [
+    "    u32 *w = (u32 *)&a->lo;\n    *w = 0;",                      # the cast in the initialiser, a store through the local
+    "    u32 *w;\n    w = (u32 *)&a->lo;\n    *w |= 1;",               # in an assignment; a compound store
+    "    s32 *w = (s32 *)a;\n    w[0] = 0x1000;",                      # the record pointer itself, indexed: +0 covers lo, hi
+    "    u32 *w = (u32 *)((u8 *)a + 0);\n    *(w + 0) = 1;",
+    "    u16 *h = (u16 *)&a->b0;\n    h[0] = 0;",                       # the halfword form over two bytes
+])
+def test_d16_flags_a_wide_store_through_a_pointer_local(body):
+    hits = d16(body)
+    assert len(hits) == 1 and "through the pointer" in hits[0][3]
+
+
+@pytest.mark.parametrize("body", [
+    "    s32 *w = (s32 *)a;\n    w[2] = 1;",                           # +8: the u32 field `word`, not wider
+    "    u32 *w = (u32 *)&a->lo;\n    x = *w;",                       # a read, not a store
+    "    u32 *w = (u32 *)&a->lo;\n    g(&w[0]);",                     # an address, no access
+    "    u32 *w = (u32 *)&a->lo;\n    w = (u32 *)&a->word;\n    *w = 1;",  # assigned again: the walk stops at the first pointer
+    "    u32 *w = (u32 *)&a->lo;\n    w++;\n    *w = 1;",              # moved: no longer known
+    "    u32 *w = (u32 *)&a->lo;\n    w[1] = 1;",                      # past a member's address: not one known field
+    "    u8 *w = (u8 *)&a->lo;\n    *w = 0;",                          # a byte pointer is never wider
+])
+def test_d16_leaves_a_pointer_local_that_is_no_wide_store(body):
+    assert d16(body, "void f(WideRec *a, s32 x)") == []
+
+
+# review m7-retrolint3 P2: the walk followed the pointer's spelling through the rest of the function. Each access now sees the declaration
+# C's block scope makes visible there, and a cast in one branch of an if does not reach its else part.
+@pytest.mark.parametrize("body,lines", [
+    # the review's probe 1: the block-local cast pointer has ended; the final store goes through the outer `w` to the real word
+    ("    u32 *w = &a->word;\n    if (x) {\n        u32 *w = (u32 *)&a->lo;\n        *w = 0;\n    }\n    *w = 1;", [7]),
+    # the review's probe 2: the cast assignment in the then part, the store in the exclusive else part
+    ("    u32 *w;\n    if (x) {\n        w = (u32 *)&a->lo;\n        *w = 0;\n    } else {\n        *w = 1;\n    }", [7]),
+    # the same without braces, and an else-if chain
+    ("    u32 *w = &a->word;\n    if (x) w = (u32 *)&a->lo; else *w = 1;", []),
+    ("    u32 *w;\n    if (x) {\n        w = (u32 *)&a->lo;\n        *w = 0;\n    } else if (x > 1) {\n        *w = 1;\n    } else {\n"
+     "        w[0] = 1;\n    }", [7]),
+    # an outer cast pointer shadowed by an inner local
+    ("    u32 *w = (u32 *)&a->lo;\n    *w = 0;\n    if (x) {\n        u32 *w = &a->word;\n        *w = 1;\n    }", [5]),
+])
+def test_d16_through_a_pointer_local_follows_block_scope_and_exclusive_branches(body, lines):
+    assert [h[0] for h in d16(body, "void f(WideRec *a, s32 x)")] == lines
+
+
+# review m7-retrolint3fix P2: the else test looked only right after the cast statement or its brace block, and the first textual
+# reassignment of the spelling ended the walk before scope or path were applied. The stated rule (devicelint.py, above TEMP_CAST): an access
+# is a site when its visible binding is the cast's, it is not exclusive with the cast under any enclosing if, and no reassignment of that same
+# binding that can reach it lies between; a reassignment that may or may not run ends what the walk knows (not flagged).
+@pytest.mark.parametrize("body,lines", [
+    # the review's probe 1: the cast is the then part of an inner if (with its own else), itself the then part of the outer if
+    ("    u32 *w = &a->word;\n    if (x) if (x > 1) w = (u32 *)&a->lo; else x++; else *w = 1;", []),
+    # the review's probe 2: an inner `w`'s assignment does not end the outer cast pointer's walk
+    ("    u32 *w = (u32 *)&a->lo;\n    if (x) {\n        u32 *w;\n        w = &a->word;\n    }\n    *w = 1;", [9]),
+    # a reassignment exclusive with the access does not end the walk; one that may run before it does (the stated rule)
+    ("    u32 *w = (u32 *)&a->lo;\n    if (x) w = &a->word; else *w = 1;", [5]),
+    ("    u32 *w = (u32 *)&a->lo;\n    if (x) w = &a->word;\n    *w = 1;", []),
+])
+def test_d16_through_a_pointer_local_resolves_nested_branches_and_reassignments_by_binding(body, lines):
+    assert [h[0] for h in d16(body, "void f(WideRec *a, s32 x)")] == lines
+
+
+def test_d16_through_a_pointer_local_still_reaches_past_its_if():
+    hits = d16("    u32 *w = &a->word;\n    if (x) {\n        w = (u32 *)&a->lo;\n    }\n    *w = 1;", "void f(WideRec *a, s32 x)")
+    assert len(hits) == 1                       # one path stores the cast pointer: still a site
+
+
+# retry33a Q1's real example: st00 func_801129D4's FUNCTIONAL body writes the matrix words over StgRec's halfword fields through a
+# word view of the record (the fields as in include/, shortened to the ones the stores cover).
+RETRY33A_Q1 = """typedef struct { s16 x; s16 y; } PairS;
+typedef struct { u8 f00; u8 f01; u8 f02; u8 f03; u32 f04; u8 f08; u8 f09; u8 f0A; u8 f0B; u16 f0C; u8 f0D; u8 f0E;
+                 u32 f10; u32 f14; s16 z; s16 w; u32 f1C; u32 f20; u32 f24; u32 f28; u32 f2C; u32 f30; u32 f34; } StgRecQ1;
+void func_801129D4(StgRecQ1 *obj) {
+    /* PS1-layout: the matrix words +0x18..+0x34 are written as whole words over the record's halfword fields */
+    s32 *record_words = (s32 *)obj;
+
+    obj->f0D = 100;
+    record_words[6] = 0x1000;
+    record_words[7] = 0;
+    obj->f08 += 1;
+}
+"""
+
+
+def test_d16_flags_retry33a_q1_the_word_view_in_an_initialiser():
+    hits = [h for h in lint(RETRY33A_Q1) if h[2] == "D16"]
+    assert [(h[0], h[1]) for h in hits] == [(9, "func_801129D4")]
+    assert "+0x18 covers the typed fields `z`, `w`" in hits[0][3] and "through the pointer `record_words`" in hits[0][3]
+
+
+# --- the bare global array cast read (m7-retrolint3, bytepair2 item 4): `*(u16 *)Game_stage` ----------------------------------------------
+
+BARE = "extern s8 Game_stage[];\nextern u32 Words[2];\nextern u8 *Ptr;\ntypedef struct { u8 a; } BareRec;\n"
+
+
+@pytest.mark.parametrize("expr,hit", [
+    ("*(u16 *)Game_stage == 0x0302", True),                         # bytepair2's form: one halfword over the stage and area bytes
+    ("*(u32 *)Game_stage != 0", True),
+    ("*(u32 *)Words == 1", False),                                  # elements as wide as the read
+    ("*(u16 *)Ptr == 1", False),                                    # a pointer object: what it points to is not known
+    ("*(u16 *)Game_stage[0] == 1", False),                          # an element, not the bare array
+    ("Game_stage[0] == 3", False),
+])
+def test_cast_read_sees_a_bare_global_array(expr, hit):
+    src = BARE + f"void f(BareRec *r) {{\n    if ({expr}) r->a = 1;\n}}\n"
+    sites = devicelint.source_ub_sites(src).get("f", [])
+    assert [s[1] for s in sites] == (["cast-read"] if hit else [])
+
+
+def test_cast_read_leaves_a_local_of_the_same_name_and_a_store():
+    src = BARE + "void f(BareRec *r) {\n    u8 Game_stage[4];\n    r->a = *(u16 *)Game_stage;\n}\nvoid g(void) {\n    *(u16 *)Game_stage = 0;\n}\n"
+    assert devicelint.source_ub_sites(src) == {}
+
+
+def test_cast_read_sees_the_global_after_a_block_local_of_the_same_name_has_ended():
+    # review m7-retrolint3 P2: any local named Game_stage anywhere in the function hid the global's cast read
+    src = BARE + ("void f(BareRec *r, s32 x) {\n    if (x) {\n        u8 Game_stage[4];\n        r->a = *(u16 *)Game_stage;\n    }\n"
+                  "    r->a = *(u16 *)Game_stage;\n}\n")
+    assert [(s[0], s[1]) for s in devicelint.source_ub_sites(src)["f"]] == [(10, "cast-read")]
+
+
+def test_cast_read_finds_bytepair2s_st13_site_as_it_was():
+    # st13 func_8010D408 before m7-retrolint3 (src/ovl/st13/text_80104F90.c:4523, shortened): the read bytepair2 could not see
+    src = ("extern s8 Game_stage[];\ntypedef struct { u8 f08; u32 f80; } StgRecB;\nvoid func_8010D408(StgRecB *rec) {\n"
+           "    if (((u32)rec->f80 <= 0x80000U) || (*(u16 *)Game_stage == 0x0A02)) {\n        rec->f08 = 1;\n    }\n}\n")
+    sites = devicelint.source_ub_sites(src)["func_8010D408"]
+    assert sites == [(4, "cast-read", "*(u16 *)Game_stage", "a 2-byte read through a cast over the 1-byte elements of the array `Game_stage` (s8[])")]

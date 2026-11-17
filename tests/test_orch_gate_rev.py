@@ -1,0 +1,213 @@
+"""tools/orch/gate.sh and tools/orch/mergetip.sh hold one revision for the whole run (m7-retrolint3, retro 2026-11-17 proposal 3: immutable
+revision inputs), and the gate/merge bring `expected/` up to date (gate128). The scripts run from a copy in a temporary git repo with stub
+build commands (python, ninja, make, gate_pytest.sh), so nothing here builds or touches this tree."""
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+STUB = """#!/bin/bash
+echo "{name} $*" >> "$CMDLOG"
+[ "{name}" = make ] && [ "$1" = check ] && [ -n "$MOVE_ON_CHECK" ] && git commit -q --allow-empty -m "landed under the run"
+[ "{name}" = make ] && [ "$1" = check ] && [ -n "$EDIT_ON_CHECK" ] && echo edited >> "$EDIT_ON_CHECK"
+[ "{name}" = make ] && [ "$1" = check ] && [ -n "$MOVE_BRANCH" ] && git update-ref refs/heads/$MOVE_BRANCH $(git commit-tree "$MOVE_BRANCH^{{tree}}" -p "$MOVE_BRANCH" -m moved)
+exit 0
+"""
+
+
+def sh(repo, *args):
+    return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=True, env={**os.environ, **GIT_ENV}).stdout.strip()
+
+
+@pytest.fixture
+def repo(tmp_path):
+    r = tmp_path / "repo"
+    (r / "tools/orch").mkdir(parents=True)
+    (r / ".venv/bin").mkdir(parents=True)
+    (r / ".team/orch").mkdir(parents=True)
+    for f in ("gate.sh", "mergetip.sh"):
+        shutil.copy(ROOT / "tools/orch" / f, r / "tools/orch" / f)
+    bins = tmp_path / "bin"
+    bins.mkdir()
+    for name, path in (("python", r / ".venv/bin/python"), ("ninja", bins / "ninja"), ("make", bins / "make"),
+                       ("gate_pytest", r / "tools/orch/gate_pytest.sh")):
+        path.write_text(STUB.format(name=name) if name != "gate_pytest" else '#!/bin/bash\necho "gate_pytest rev=$GATE_PYTEST_REV" >> "$CMDLOG"\n')
+        path.chmod(0o755)
+    (r / ".gitignore").write_text(".team/\n.venv/\n")
+    (r / "a.txt").write_text("a\n")
+    sh(r, "init", "-q", "-b", "master")
+    sh(r, "add", "-A")
+    sh(r, "commit", "-qm", "base")
+    env = {**os.environ, **GIT_ENV, "PATH": f"{bins}:{os.environ['PATH']}", "CMDLOG": str(tmp_path / "cmds")}
+
+    def run(*argv, **kw):
+        p = subprocess.run(["bash", str(r / "tools/orch" / argv[0]), *argv[1:]], cwd=r, capture_output=True, text=True, timeout=60,
+                           env={**env, **kw})
+        cmds = (tmp_path / "cmds").read_text().splitlines() if (tmp_path / "cmds").exists() else []
+        return p, cmds
+    return r, run
+
+
+def test_gate_green_names_the_revision_it_started_on_and_passes_it_to_the_pytest_part(repo):
+    r, run = repo
+    head = sh(r, "rev-parse", "HEAD")
+    p, cmds = run("gate.sh", "7")
+    log = (r / ".team/orch/gate7.log").read_text()
+    assert log.splitlines()[-1] == f"GATE60 GREEN {head[:len(log.split()[-1])]}"
+    assert f"gate_pytest rev={head}" in cmds
+
+
+def test_a_head_that_moves_during_the_gate_is_not_green(repo):
+    r, run = repo
+    head = sh(r, "rev-parse", "HEAD")
+    p, cmds = run("gate.sh", "8", MOVE_ON_CHECK="1")
+    log = (r / ".team/orch/gate8.log").read_text()
+    assert sh(r, "rev-parse", "HEAD") != head
+    assert "GATE: HEAD moved during the gate" in log and log.splitlines()[-1] == "GATE60 FAILED"
+
+
+def test_a_tracked_edit_present_at_the_start_is_not_green_and_nothing_builds(repo):
+    # review m7-retrolint3 P2: the local stages read the live tree; an uncommitted tracked edit changed what was tested while GREEN
+    # named the clean commit
+    r, run = repo
+    (r / "a.txt").write_text("uncommitted\n")
+    p, cmds = run("gate.sh", "9")
+    log = (r / ".team/orch/gate9.log").read_text()
+    assert "GATE: tracked files differ from" in log and "a.txt" in log and log.splitlines()[-1] == "GATE60 FAILED"
+    assert not any(c.startswith(("python", "ninja", "make")) for c in cmds)
+
+
+def test_a_git_diff_that_fails_is_not_a_clean_tree_and_nothing_builds(repo, tmp_path):
+    # review m7-retrolint3fix P2: tree_at_rev piped `git diff` into tr and tested only the (empty) output, so a git error (exit 128,
+    # no stdout) read as a clean tree; git's status is now checked first and the gate fails before any build starts
+    r, run = repo
+    real = shutil.which("git")
+    fake = tmp_path / "gitfail"
+    fake.mkdir()
+    (fake / "git").write_text(f'#!/bin/bash\n[ "$1" = diff ] && {{ echo "fatal: bad object" >&2; exit 128; }}\nexec {real} "$@"\n')
+    (fake / "git").chmod(0o755)
+    p, cmds = run("gate.sh", "12", PATH=f"{fake}:{tmp_path / 'bin'}:{os.environ['PATH']}")
+    log = (r / ".team/orch/gate12.log").read_text()
+    assert "failed: the tracked tree is unknown: not green" in log and log.splitlines()[-1] == "GATE60 FAILED"
+    assert not any(c.startswith(("python", "ninja", "make", "gate_pytest")) for c in cmds)
+
+
+def test_a_tracked_edit_made_during_the_gate_leaves_head_unchanged_and_is_not_green(repo):
+    r, run = repo
+    head = sh(r, "rev-parse", "HEAD")
+    p, cmds = run("gate.sh", "10", EDIT_ON_CHECK=str(r / "a.txt"))
+    log = (r / ".team/orch/gate10.log").read_text()
+    assert sh(r, "rev-parse", "HEAD") == head
+    assert "GATE: tracked files differ from" in log and log.splitlines()[-1] == "GATE60 FAILED"
+
+
+def test_the_users_own_edits_in_the_three_allowed_files_keep_the_gate_runnable(repo):
+    # master's ~/MML1 carries the user's uncommitted edits in these three; none is a gate input (printed as a note)
+    r, run = repo
+    (r / "config").mkdir()
+    (r / "config/servbot.yaml").write_text("a: 1\n")
+    sh(r, "add", "-A")
+    sh(r, "commit", "-qm", "servbot")
+    (r / "config/servbot.yaml").write_text("a: 2\n")
+    head = sh(r, "rev-parse", "HEAD")
+    p, cmds = run("gate.sh", "11")
+    log = (r / ".team/orch/gate11.log").read_text()
+    assert "GATE: note: uncommitted edits in allowed files (not gate inputs): config/servbot.yaml" in log
+    assert log.splitlines()[-1] == f"GATE60 GREEN {head[:len(log.split()[-1])]}"
+
+
+def test_mergetip_merges_the_commit_the_branch_named_when_it_started(repo):
+    r, run = repo
+    sh(r, "checkout", "-qb", "lane9")
+    (r / "b.txt").write_text("b\n")
+    sh(r, "add", "-A")
+    sh(r, "commit", "-qm", "lane work")
+    tip = sh(r, "rev-parse", "HEAD")
+    sh(r, "checkout", "-q", "master")
+    p, cmds = run("mergetip.sh", "lane9", "lane9", "the work", MOVE_BRANCH="lane9")    # the lane moves while the checks run
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert sh(r, "rev-parse", "lane9") != tip
+    assert sh(r, "rev-parse", "HEAD^2") == tip
+    assert sh(r, "log", "-1", "--format=%s") == f"Merge lane9 at {tip}: the work"
+
+
+def test_mergetip_refuses_a_name_that_is_no_commit(repo):
+    r, run = repo
+    p, cmds = run("mergetip.sh", "lane9", "no-such-branch", "x")
+    assert p.returncode == 2 and p.stdout.strip() == "mergetip.sh: no-such-branch names no commit"
+
+
+def test_mergetip_union_merges_claims_in_a_scratch_folder_of_its_own(repo):
+    # the conflict files went to a fixed scratchpad of an old orchestrator session; with that folder gone the union merge broke
+    r, run = repo
+    (r / "docs").mkdir()
+    (r / "docs/claims.md").write_text("| a | x | open |\n")
+    sh(r, "add", "-A")
+    sh(r, "commit", "-qm", "claims")
+    sh(r, "checkout", "-qb", "lane9")
+    (r / "docs/claims.md").write_text("| a | x | open |\n| lane9 | y | open |\n")
+    sh(r, "commit", "-qam", "lane row")
+    sh(r, "checkout", "-q", "master")
+    (r / "docs/claims.md").write_text("| a | x | open |\n| master | z | open |\n")
+    sh(r, "commit", "-qam", "master row")
+    p, cmds = run("mergetip.sh", "lane9", "lane9", "rows")
+    assert p.returncode == 0, p.stdout + p.stderr
+    text = (r / "docs/claims.md").read_text()
+    assert "| lane9 | y | open |" in text and "| master | z | open |" in text
+
+
+def _order(cmds, *heads):
+    idx = [next(i for i, c in enumerate(cmds) if c.startswith(h)) for h in heads]
+    return idx == sorted(idx)
+
+
+def test_a_merge_that_renames_a_symbol_re_splits_and_rebuilds_expected_before_the_checks(repo):
+    # gate128 (2026-11-17): func_8001A968 -> Sound_command_start_voices was merged, ~/MML1's expected/ kept the old name and 7 tests failed
+    r, run = repo
+    (r / "config").mkdir()
+    (r / "config/symbols.us.main.txt").write_text("func_8001A968 = 0x8001A968;\n")
+    sh(r, "add", "-A")
+    sh(r, "commit", "-qm", "symbols")
+    sh(r, "checkout", "-qb", "lane9")
+    (r / "config/symbols.us.main.txt").write_text("Sound_command_start_voices = 0x8001A968;\n")
+    sh(r, "commit", "-qam", "rename")
+    sh(r, "checkout", "-q", "master")
+    p, cmds = run("mergetip.sh", "lane9", "lane9", "rename")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert "python configure.py --version us --force-splat" in cmds and "ninja -j16 expected" in cmds
+    assert _order(cmds, "python configure.py", "ninja -j16 expected", "make check")
+
+
+def test_a_merge_without_symbol_changes_does_not_re_split(repo):
+    r, run = repo
+    sh(r, "checkout", "-qb", "lane9")
+    (r / "b.txt").write_text("b\n")
+    sh(r, "add", "-A")
+    sh(r, "commit", "-qm", "work")
+    sh(r, "checkout", "-q", "master")
+    p, cmds = run("mergetip.sh", "lane9", "lane9", "work")
+    assert "python configure.py --version us " in [c + " " for c in cmds] and "ninja -j16 expected" in cmds
+
+
+def test_the_gate_re_splits_when_the_symbol_files_changed_since_the_last_gate(repo, tmp_path):
+    r, run = repo
+    (r / "config").mkdir()
+    (r / "config/symbols.us.main.txt").write_text("func_8001A968 = 0x8001A968;\n")
+    sh(r, "add", "-A")
+    sh(r, "commit", "-qm", "symbols")
+    configure = lambda cmds: [c for c in cmds if c.startswith("python configure.py")]  # noqa: E731
+    _, cmds = run("gate.sh", "1")
+    assert configure(cmds) == ["python configure.py --version us --force-splat"]         # no record of the last gate: re-split
+    assert _order(cmds, "python configure.py", "ninja -j16 expected", "make check")
+    (tmp_path / "cmds").unlink()
+    _, cmds = run("gate.sh", "2")
+    assert configure(cmds) == ["python configure.py --version us"]                       # unchanged since gate 1
+    (r / "config/symbols.us.main.txt").write_text("Sound_command_start_voices = 0x8001A968;\n")
+    sh(r, "commit", "-qam", "rename merged")
+    (tmp_path / "cmds").unlink()
+    _, cmds = run("gate.sh", "3")
+    assert configure(cmds) == ["python configure.py --version us --force-splat"] and "ninja -j16 expected" in cmds
