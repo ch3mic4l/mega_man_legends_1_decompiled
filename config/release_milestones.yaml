@@ -15872,3 +15872,69 @@ milestones:
       canteen: 0
       canteen_max: 3
     evidence: 'm7-segroute98 PC replay (rp1) of c2 r7/P18094_v08: phase 1 won, the boss (kind 19) at 0 at 18760, life 16'
+- id: seg_lake_earned_mb_maingate_phase1_life64
+  milestone: seg_lake_earned_mb_maingate_phase1_life64
+  start: card-lake-earned-mb-maingate-door
+  cd_timing: cpu
+  frames: 18020
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S101 (m7-segroute101): seg_lake_earned_mb_maingate_phase1 with one hit fewer: from the door card, the START menu re-equips the owned Power Raiser (buster attack 2 -> 3), the arena, and phase 1 of the Machine Buster fight (kind 19, life 10,240) won by a livewalk DODGE leg: the boss at 0 at 17980, life 64 of 112, hits at 10088 and 12404, the canteen at 12554; buster (wsel 8), no damage cut, no card, no override, no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_phase1_life64.press
+  input_sha256: a76620962a6d445979f03158abbc7495fa1c5d09ca9997ce16cbe5044b55f343
+  checks:
+  - pass: 9666
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      y: -1
+      z: 0
+      hp: 112
+      gmode: 3
+      chapter: 10
+      zenny_raw: 298
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-segroute101 PC replay (rp64): the arena, the boss awake, life 112 of 112, attack 3 after the menu re-equip'
+  - pass: 14182
+    facts:
+      stage: 26
+      area: 15
+      x: 258
+      y: -1
+      z: -479
+      hp: 64
+      gmode: 3
+      chapter: 10
+      zenny_raw: 298
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute101 PC replay (rp64): life 64 after the canteen (16 -> 64 at 12554), canteen 0/3'
+  - pass: 17982
+    facts:
+      stage: 26
+      area: 15
+      x: 653
+      y: -1
+      z: 298
+      hp: 64
+      gmode: 3
+      chapter: 10
+      zenny_raw: 298
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute101 PC replay (rp64) of c5 r3/P17470_v21: phase 1 won, the boss (kind 19) at 0 at 17980, life 64'

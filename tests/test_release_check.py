@@ -181,6 +181,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_earned_mb_maingate_area1', 'seg_lake_earned_mb_maingate_area2', 'seg_lake_earned_mb_maingate_door',   # m7-pcplay65
         'seg_lake_earned_mb_maingate_arena',   # m7-pcplay65
         'seg_lake_earned_mb_maingate_phase1',   # m7-segroute98
+        'seg_lake_earned_mb_maingate_phase1_life64',   # m7-segroute101
         'seg_lake_earned_mb_city_gauge_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal',   # m7-pcplay57
@@ -1530,7 +1531,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 356  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346; m7-pcplay64: +2 = 348; merge of decomp segroute96 r1-r2: +3 (seg_forest_earned80_card, seg_ch9_earned_uptown, seg_ch9_mb_detour) = 351; m7-pcplay65 (merge of master): +4 = 355; m7-segroute98: +1 (seg_lake_earned_mb_maingate_phase1) = 356
+    assert len(doc["milestones"]) == 357  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346; m7-pcplay64: +2 = 348; merge of decomp segroute96 r1-r2: +3 (seg_forest_earned80_card, seg_ch9_earned_uptown, seg_ch9_mb_detour) = 351; m7-pcplay65 (merge of master): +4 = 355; m7-segroute98: +1 (seg_lake_earned_mb_maingate_phase1) = 356; m7-segroute101: +1 (seg_lake_earned_mb_maingate_phase1_life64) = 357
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1559,7 +1560,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 356  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346; m7-pcplay64: +2 = 348; merge of decomp segroute96 r1-r2: +3 (seg_forest_earned80_card, seg_ch9_earned_uptown, seg_ch9_mb_detour) = 351; m7-pcplay65 (merge of master): +4 = 355; m7-segroute98: +1 (seg_lake_earned_mb_maingate_phase1) = 356
+    assert len(doc["milestones"]) == 357  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346; m7-pcplay64: +2 = 348; merge of decomp segroute96 r1-r2: +3 (seg_forest_earned80_card, seg_ch9_earned_uptown, seg_ch9_mb_detour) = 351; m7-pcplay65 (merge of master): +4 = 355; m7-segroute98: +1 (seg_lake_earned_mb_maingate_phase1) = 356; m7-segroute101: +1 (seg_lake_earned_mb_maingate_phase1_life64) = 357
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -2169,6 +2170,15 @@ def test_segroute98_phase1_won_from_the_door_card():
         (9666, 15, 112, 3, 3), (14182, 15, 64, 3, 0), (18762, 15, 16, 3, 0)]
     assert 'no new forge' in e['evidence']
 
+
+def test_segroute101_phase1_won_at_life_64():
+    # m7-segroute101: segroute98's phase 1 with one hit fewer: the boss (kind 19) at 0 at 17980, life 64, so phase 2 starts at 64
+    doc, _ = rc.load()
+    e = {x['id']: x for x in doc['milestones']}['seg_lake_earned_mb_maingate_phase1_life64']
+    assert e['start'] == 'card-lake-earned-mb-maingate-door' and e['frames'] == 18020 and 'card' not in e and len(e['_presses']) == 4006
+    assert [(k['pass'], k['facts']['area'], k['facts']['hp'], k['facts']['buster_attack'], k['facts']['canteen']) for k in e['checks']] == [
+        (9666, 15, 112, 3, 3), (14182, 15, 64, 3, 0), (17982, 15, 64, 3, 0)]
+    assert 'no new forge' in e['evidence']
 
 def test_pcplay63_out_of_sub_city_1_by_inputs():
     # m7-pcplay63: the key-room-3 run walks on, north along x ~450 to street 3's north door and out to stage 8 area 0
