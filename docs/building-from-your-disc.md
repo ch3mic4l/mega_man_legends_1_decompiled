@@ -140,6 +140,7 @@ A release tag must pass all of the following at that exact revision:
   in a desktop window after `disc` is configured. New Game reaches the first ruin; input, sound,
   persistent save, Continue and clean window shutdown are checked. A dummy-driver run is recorded as headless evidence
   and does not replace the desktop check.
+  The headless evidence and the desktop steps are in [First-run check](#first-run-check) below.
 - Run [`make release-check`](commands.md) for the replayable milestones in
   [pc-playthrough.md](pc-playthrough.md#milestones): menus, New Game, tutorial/fights/doors,
   pause, reset/attract/second New Game, Kattelox/city routes, death and generated save/Continue.
@@ -155,6 +156,48 @@ though the compared saves are valid. See the playthrough log and its later updat
 evidence; its opening survey describes an earlier, shorter route. Sound/reverb acceptance also
 retains the limits recorded there and in [pc-port.md](pc-port.md). This checklist is a release gate,
 not a claim that the dry run completes those items. Release 1.0 keeps the original gameplay and menus.
+
+## First-run check
+
+**Headless evidence** (m7-freshrun1, `005bbcbf4`, dummy SDL drivers, an empty `HOME`, `XDG_CONFIG_HOME` and
+`XDG_DATA_HOME` in a scratch folder, the working directory outside the clone; the scratch folder was deleted afterwards):
+
+| Step | Command (from the scratch working directory) | Result |
+| --- | --- | --- |
+| First run | `pc_game` | exit 2, one line `pc_game: created player settings …/mml-pc/config.ini. Choose your own disc there …`; only `config.ini` is made |
+| Title | `pc_game` with `disc=` set; then `pc_game --play --trace-state` | window on the dummy driver; `stage=1 window=0x00000014` (the title) at pass 142; SIGINT exits 130, SIGTERM 143 |
+| First ruin | `pc_game --play --headless --frames 5000 --press-file config/pc_r5_bgm.press --trace-state` | exit 0, `stage=0 window=0x00000013` (first ruin, area 1); `card1.mcd` and its `.lock` made in `$XDG_DATA_HOME/mml-pc/` |
+| Save | the support-car card (below) copied to `card1.mcd`; `--frames 12500 --press-file config/pc_play_savepoint.press` | exit 0; `savesum_check.py`: DASH00, DASH01 ok |
+| Continue | a second process, `--frames 15000 --press-file config/pc_play_savepoint_load.press` | exit 0; stage 3 window 0x16 from file 2, saves file 3: 3 saves, 0 bad |
+| Sanitizer | the Continue run on `build/pc-san/pc_game` (a copy of the card) | exit 0, card byte-equal to the plain run's; one UBSan report inside libchdr (`libchdr_bitstream.c:55`, a left shift in the pinned third-party decoder), none in our code |
+
+No `.tmp` file is left; the empty `card1.mcd.lock` stays by design ([pc-card.md](pc-card.md)). A run with
+no arguments in a desktop session is a window, so the headless rows use `--play --headless` with the same
+player settings and card.
+
+**Desktop check** (the user, about 10 minutes, in a desktop session). It uses a scratch settings folder, so
+your own settings and card are not touched. Replace `/path/to/MML1` with the clone.
+
+1. Make the save-point card first (about 2 minutes, headless, from the clone):
+   `rm -f build/pc/cards/desk-sp.mcd; .venv/bin/python tools/pc/game_run.py --press-file config/pc_play_citygate.press --frames 26570 --save-at pass:26560 0 --save-card desk-sp.mcd --save-entry 1 --save-pos -3306,-1,1664,1024 --save-car 3,1 --timeout 900 -- --no-audio`
+   (its `presses: … never went down` line is expected: the route goes on past the save).
+2. `export T=$(mktemp -d) XDG_CONFIG_HOME=$T/config XDG_DATA_HOME=$T/data; cd /tmp; /path/to/MML1/build/pc/pc_game`:
+   see `pc_game: created player settings $T/config/mml-pc/config.ini. …`, exit 2, no window.
+3. Add `disc=/path/to/MML1/disks/us/MEGAMAN_LEGENDS.chd` under `[game]` in that file and run `pc_game` again:
+   a 640 × 480 window opens with the logos, then the title, with music. F11 goes fullscreen and back.
+4. Press Return, choose New Game with the arrow keys, press Z. The opening scene plays (Return skips it).
+   In the first ruin: the arrow keys walk, Q/W turn, Z advances Roll's messages, sound effects play. A
+   gamepad, if one is plugged in, moves Mega Man too.
+5. Press Escape: the window closes, the terminal shows `pc_game: window closed`, `echo $?` prints 0, and
+   `$T/data/mml-pc/card1.mcd` exists (131,072 bytes).
+6. `cp /path/to/MML1/build/pc/cards/desk-sp.mcd $T/data/mml-pc/card1.mcd` and run `pc_game`. At the title:
+   Return, Down to Continue, Z, then Z on Memory card 1, file 1 and the confirmations. Mega Man stands by
+   Roll's support car: press X (Circle) at the car, choose "Talk to Data", then "Save", Memory card 1,
+   file 2, "Yes". Press Escape.
+7. Run `pc_game` once more: Continue now lists files 1 and 2; load file 2 and see Mega Man by the car.
+   Press Escape; `echo $?` prints 0. Then `rm -rf "$T"`.
+
+Write down anything that differs (no sound, a key that does nothing, a window that does not close).
 
 ## Local equality checks
 
