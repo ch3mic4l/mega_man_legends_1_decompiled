@@ -9072,13 +9072,13 @@ milestones:
   milestone: seg_cardon_earned_arrival
   start: card-earned-forest-604-survey
   cd_timing: cpu
-  frames: 25120
-  evidence: docs/pc-playthrough-segroute65.md; earned HP80 loadout, input-earned Woods via card-earned-woods-license (P-S75); no forge; guards defeated and underground reached by inputs
+  frames: 34668
+  evidence: docs/pc-playthrough-segroute65.md; earned HP80 loadout, input-earned Woods via card-earned-woods-license (P-S75); no forge; guards defeated and underground reached by inputs; m7-pcplay71 adds Data's Energy Charge at the stage-12 support car before the save (life 80 of 80, special energy spent back to 12)
   press_file: config/pc_play_seg_cardon_earned_arrival.press
-  input_sha256: dbab6742ae0775519394f4ca41aede210917958c82be6dfdc9338411590de966
+  input_sha256: 7dca93c1f8015af546cef2f411f1644a49e830310d160b1348a9628bfd106506
   card:
     generate: true
-    at: 25119
+    at: 34667
     files: 1
     chain: copy
   checks:
@@ -9098,8 +9098,24 @@ milestones:
       chapter: 3
       pending_chapter: 3
       msg: 0
-  - pass: 25116
-    evidence: P-S65 PC full replay; settled underground handoff before ordinary copy save.
+  - pass: 30924
+    evidence: m7-pcplay71; Data's Energy Charge at the stage-12 support car (life 42 -> 80 at 25148), control back after Leave.
+    facts:
+      stage: 12
+      area: 0
+      win: 31
+      x: 3232
+      y: -1
+      z: 3424
+      yaw: 0
+      hp: 80
+      gmode: 3
+      mode: 11
+      chapter: 3
+      pending_chapter: 3
+      msg: 0
+  - pass: 34664
+    evidence: P-S65 PC full replay (m7-pcplay71 shifted it +9548, life 80, special energy 12); settled underground handoff before ordinary copy save.
     facts:
       stage: 14
       area: 0
@@ -9108,7 +9124,8 @@ milestones:
       y: -418
       z: 2816
       yaw: 2048
-      hp: 42
+      hp: 80
+      sp_energy: 12
       gmode: 3
       mode: 11
       chapter: 3

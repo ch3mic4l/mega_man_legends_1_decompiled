@@ -51,11 +51,9 @@ def test_real_yaml_and_all_lane6_routes_agree():
     foreign = {'config/pc_play_death_continue.press', 'config/pc_play_town.press'} | {f'config/{q.name}' for q in (ROOT / 'config').glob('pc_play_seg_*.press')}
     unrepresented = {w[len('route '):-len(' has no milestone')] for w in warnings}
     # pc_play_woods_forge.press is live again: master's lane6 chain still inherits card-earned-road-604-survey (merge, m7-segroute99).
-    # Retained input files for retired recipes are history, not a live milestone: pc_play_forest_entrance_s65.press (kept by
-    # master's merge of lane6 at 402f4e009; lane6's pc_play_forest_entrance_earned.press went in that merge, master's P-S75
-    # forest card from card-earned-woods-license replaced both).
-    retired = {'config/pc_play_forest_entrance_s65.press'}
-    assert unrepresented - foreign == retired
+    # pc_play_forest_entrance_s65.press went in m7-pcplay69 and its successor pc_play_forest_entrance_earned.press at the
+    # m7-pcplay70 master merge (lane3's P-S75 forest card, from card-earned-woods-license, replaced both): no retired file is left.
+    assert unrepresented - foreign == set()
     # the card routes continue from cards their New Game routes make on this tree, not from forged or kept cards
     # (m7-pcplay13 review P1): each card entry runs a route's own press file and saves before that route's end
     by_id = {e['id']: e for e in doc['milestones']}
@@ -1052,12 +1050,13 @@ def test_input_earned_woods_replaces_only_own_survey_and_preserves_history():
     assert by_id['card-cardon-chapter4']['start'] == historic['id']
     arrival = by_id['card-earned-cardon-arrival-survey']
     assert arrival['start'] == forest['id']
-    assert arrival['frames'] == 25120
-    assert arrival['card'] == {'generate': True, 'at': 25119, 'files': 1, 'chain': 'copy'}
+    assert arrival['frames'] == 34668  # m7-pcplay71: Data's heal before the save (+9548)
+    assert arrival['card'] == {'generate': True, 'at': 34667, 'files': 1, 'chain': 'copy'}
     assert arrival['press_file'] == 'config/pc_play_seg_cardon_earned_arrival.press'
     assert [(c['pass'], c['facts']['stage'], c['facts']['hp']) for c in arrival['checks']] == [
-        (21172, 12, 60), (25116, 14, 42)]
+        (21172, 12, 60), (30924, 12, 80), (34664, 14, 80)]
     end = arrival['checks'][-1]['facts']
+    assert end['sp_energy'] == 12  # the charge's special-energy refill spent back (state identity)
     assert (end['area'], end['x'], end['y'], end['z'], end['yaw']) == (0, -3179, -418, 2816, 2048)
     assert end['chapter'] == end['pending_chapter'] == 3
 
