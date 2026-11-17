@@ -15,6 +15,18 @@ L=$PWD/.team/orch/gate$N.log; : > $L
 # one revision (m7-retrolint3): the gate tests the HEAD it started on; GREEN names that commit, and a HEAD that moved during the run
 # (a commit landed under the gate) fails it, since the builds and the farm saw different trees
 REV=$(git rev-parse --verify -q HEAD); echo "GATE: revision $REV" >> $L
+# the tracked tree is that revision (review m7-retrolint3 P2): configure, the builds and the local pytest read the live checkout, so a
+# tracked file that differs from REV (an uncommitted edit at the start, or one made during the run) fails the gate, checked before the
+# first stage and again at the end. The smaller safe change of the two the review offered (no pinned worktree: the builds' generated
+# trees stay where they are). Allowed: the user's own uncommitted edits in master's ~/MML1 (servbot and team settings), which no gate
+# stage reads; they are named as a note.
+GATE_ALLOW="config/servbot.yaml config/team-profiles.yaml tools/team.sh"
+tree_at_rev() {
+  local d a; d=$(git diff --name-only "$REV" -- . $(for f in $GATE_ALLOW; do printf ' :(exclude)%s' $f; done) | tr '\n' ' ')
+  [ -z "$d" ] || { echo "GATE: tracked files differ from $REV: ${d% }: not green (commit or drop them)"; return 1; }
+  a=$(git diff --name-only "$REV" -- $GATE_ALLOW | tr '\n' ' ')
+  [ -z "$a" ] || echo "GATE: note: uncommitted edits in allowed files (not gate inputs): ${a% }"
+}
 same_head() { [ "$(git rev-parse --verify -q HEAD)" = "$REV" ] || { echo "GATE: HEAD moved during the gate ($REV -> $(git rev-parse --short HEAD)): not green"; return 1; }; }
 # farm first (user 2026-11-01): function tests run on the farm. Local only inside the local window (every day 23:00-24:00,
 # Mon-Fri 00:00-06:00, Sat-Sun 00:00-07:00) and only when the farm can't give a verdict; outside it, retry the farm.
@@ -35,4 +47,4 @@ farm_tests() {
 # rebuilds expected/ (its splat edge depends on those files) before the tests read it
 SPI=$(cat config/symbols.*.txt config/splat*.yaml 2>/dev/null | sha1sum | cut -c1-40); FS=
 [ "$(cat .team/orch/splat-inputs.sha 2>/dev/null)" = "$SPI" ] || FS=--force-splat
-{ nice .venv/bin/python configure.py --version us $FS && echo "$SPI" > .team/orch/splat-inputs.sha && nice ninja -j16 && nice ninja -j16 expected && nice make check && nice make pc-check && nice make pc -j16 && { GATE_PYTEST_REV=$REV bash tools/orch/gate_pytest.sh $L & PYT=$!; true; } && farm_tests && nice make pc-san-test-farm && wait $PYT && same_head; } >> $L 2>&1 && echo "GATE60 GREEN $(git rev-parse --short $REV)" >> $L || echo "GATE60 FAILED" >> $L
+{ tree_at_rev && nice .venv/bin/python configure.py --version us $FS && echo "$SPI" > .team/orch/splat-inputs.sha && nice ninja -j16 && nice ninja -j16 expected && nice make check && nice make pc-check && nice make pc -j16 && { GATE_PYTEST_REV=$REV bash tools/orch/gate_pytest.sh $L & PYT=$!; true; } && farm_tests && nice make pc-san-test-farm && wait $PYT && same_head && tree_at_rev; } >> $L 2>&1 && echo "GATE60 GREEN $(git rev-parse --short $REV)" >> $L || echo "GATE60 FAILED" >> $L

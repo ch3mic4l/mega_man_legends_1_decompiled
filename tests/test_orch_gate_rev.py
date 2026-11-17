@@ -13,6 +13,7 @@ GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAM
 STUB = """#!/bin/bash
 echo "{name} $*" >> "$CMDLOG"
 [ "{name}" = make ] && [ "$1" = check ] && [ -n "$MOVE_ON_CHECK" ] && git commit -q --allow-empty -m "landed under the run"
+[ "{name}" = make ] && [ "$1" = check ] && [ -n "$EDIT_ON_CHECK" ] && echo edited >> "$EDIT_ON_CHECK"
 [ "{name}" = make ] && [ "$1" = check ] && [ -n "$MOVE_BRANCH" ] && git update-ref refs/heads/$MOVE_BRANCH $(git commit-tree "$MOVE_BRANCH^{{tree}}" -p "$MOVE_BRANCH" -m moved)
 exit 0
 """
@@ -67,6 +68,41 @@ def test_a_head_that_moves_during_the_gate_is_not_green(repo):
     log = (r / ".team/orch/gate8.log").read_text()
     assert sh(r, "rev-parse", "HEAD") != head
     assert "GATE: HEAD moved during the gate" in log and log.splitlines()[-1] == "GATE60 FAILED"
+
+
+def test_a_tracked_edit_present_at_the_start_is_not_green_and_nothing_builds(repo):
+    # review m7-retrolint3 P2: the local stages read the live tree; an uncommitted tracked edit changed what was tested while GREEN
+    # named the clean commit
+    r, run = repo
+    (r / "a.txt").write_text("uncommitted\n")
+    p, cmds = run("gate.sh", "9")
+    log = (r / ".team/orch/gate9.log").read_text()
+    assert "GATE: tracked files differ from" in log and "a.txt" in log and log.splitlines()[-1] == "GATE60 FAILED"
+    assert not any(c.startswith(("python", "ninja", "make")) for c in cmds)
+
+
+def test_a_tracked_edit_made_during_the_gate_leaves_head_unchanged_and_is_not_green(repo):
+    r, run = repo
+    head = sh(r, "rev-parse", "HEAD")
+    p, cmds = run("gate.sh", "10", EDIT_ON_CHECK=str(r / "a.txt"))
+    log = (r / ".team/orch/gate10.log").read_text()
+    assert sh(r, "rev-parse", "HEAD") == head
+    assert "GATE: tracked files differ from" in log and log.splitlines()[-1] == "GATE60 FAILED"
+
+
+def test_the_users_own_edits_in_the_three_allowed_files_keep_the_gate_runnable(repo):
+    # master's ~/MML1 carries the user's uncommitted edits in these three; none is a gate input (printed as a note)
+    r, run = repo
+    (r / "config").mkdir()
+    (r / "config/servbot.yaml").write_text("a: 1\n")
+    sh(r, "add", "-A")
+    sh(r, "commit", "-qm", "servbot")
+    (r / "config/servbot.yaml").write_text("a: 2\n")
+    head = sh(r, "rev-parse", "HEAD")
+    p, cmds = run("gate.sh", "11")
+    log = (r / ".team/orch/gate11.log").read_text()
+    assert "GATE: note: uncommitted edits in allowed files (not gate inputs): config/servbot.yaml" in log
+    assert log.splitlines()[-1] == f"GATE60 GREEN {head[:len(log.split()[-1])]}"
 
 
 def test_mergetip_merges_the_commit_the_branch_named_when_it_started(repo):

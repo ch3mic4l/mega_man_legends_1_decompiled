@@ -403,9 +403,20 @@ def test_gate_pytest_sh_a_moving_branch_keeps_one_revision_for_the_try_and_the_r
     assert (tmp_path / "calls.rev").read_text().split() == [base, base]
 
 
-def test_gate_pytest_sh_the_revision_can_be_given(shenv, tmp_path):
+def test_gate_pytest_sh_a_given_branch_is_resolved_once_before_the_first_submit(shenv, tmp_path):
+    # review m7-retrolint3 P2: GATE_PYTEST_REV went to the farm as given, so a branch name was re-resolved per try; it is now one commit
+    repo = shenv["repo"]
+    subprocess.run(["git", "branch", "lane9"], cwd=repo, check=True)
+    subprocess.run(["git", "checkout", "-q", "lane9"], cwd=repo, check=True)
+    base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+    rc, log, ran, calls = shenv["run"](GATE_PYTEST_REV="lane9", GP_FARM_RC="flaky", GP_MOVE="1")   # lane9 moves during the first try
+    moved = subprocess.run(["git", "rev-parse", "lane9"], cwd=repo, capture_output=True, text=True).stdout.strip()
+    assert rc == 0 and moved != base and (tmp_path / "calls.rev").read_text().split() == [base, base]
+
+
+def test_gate_pytest_sh_a_given_revision_that_names_no_commit_fails_before_any_submit(shenv, tmp_path):
     rc, log, ran, calls = shenv["run"](GATE_PYTEST_REV="1" * 40)
-    assert rc == 0 and (tmp_path / "calls.rev").read_text().split() == ["1" * 40]
+    assert rc == 1 and calls == 0 and f"gate-pytest: GATE_PYTEST_REV={'1' * 40} names no commit" in log
 
 
 def test_gate_pytest_sh_a_local_shard_without_an_exit_code_fails_the_gate(shenv):

@@ -20,8 +20,10 @@ cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 LOG=${1:-/dev/stdout}; T=.team/orch/pytest-times.tsv; C=config/gate_pytest.tsv; D=$(mktemp -d)
 # one revision for the whole run (m7-retrolint3): HEAD resolved once, so the first farm try and every retry test the same commit even when
 # the branch moves during the run (GATE_PYTEST_REV: the caller's, e.g. gate.sh's start revision)
-REV=${GATE_PYTEST_REV:-$(git rev-parse --verify -q HEAD)}
-[ -n "$REV" ] || { echo "gate-pytest: no revision (git rev-parse HEAD failed)" >> $LOG; exit 1; }
+# a given name (a branch, a short sha) is resolved to one commit here, before the first submit, so a retry cannot re-resolve it at
+# another commit (review m7-retrolint3 P2); a name that is no commit fails at once
+REV=$(git rev-parse --verify -q "${GATE_PYTEST_REV:-HEAD}^{commit}")
+[ -n "$REV" ] || { echo "gate-pytest: GATE_PYTEST_REV=${GATE_PYTEST_REV:-HEAD} names no commit" >> $LOG; exit 1; }
 PYTEST=${GATE_PYTEST_PYTEST:-.venv/bin/python -m pytest}
 FARM=${GATE_PYTEST_FARM:-.venv/bin/python tools/orch/gate_pytest_farm.py}
 ls tests/test_*.py | grep -v 'tests/test_team_sh.py\|tests/test_session_cycle.py\|tests/test_pc_shutdown.py' > $D/all
