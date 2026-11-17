@@ -14,7 +14,8 @@ tree and commits). Then it says what happened and exits, so the orchestrator wak
   AUTOMERGE tip ID (LANE REV) is ready but has no title   a merge message needs one: `servbot tip edit ID --title TEXT`
 
 The line goes to stdout and, with the merge command's last lines, to `.team/orch/am-MMDD-HHMM.log`. It does nothing while
-`.git/MERGE_HEAD` exists (a merge is open). One instance at a time (`.team/orch/automerge.lock`; a second exits 4). --once looks once
+`.git/MERGE_HEAD` exists (a merge is open) or while a gate runs (`tools/orch/gate.sh` holds `.team/orch/gate.lock`; m7-gatelock1,
+2026-11-17): it keeps polling and says once on stdout `orch_automerge: waiting for gate N (...)`, not in an am log, so nobody wakes. One instance at a time (`.team/orch/automerge.lock`; a second exits 4). --once looks once
 (exit 3 when no tip is ready); --dry-run says what it would merge and merges nothing. Tests: tests/test_orch_automerge.py.
 """
 import argparse
@@ -26,6 +27,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+from orch_gatelock import gate_running
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -57,10 +60,19 @@ class Shell:
     def merge_open(self):
         return (self.root / ".git/MERGE_HEAD").exists()
 
+    def gate_running(self):
+        return gate_running(self.root)
 
-def step(sh, queue, merge_cmd, dry_run=False):
-    """One look -> (the event line, the lines for the log), or None when there is nothing to do."""
+
+def step(sh, queue, merge_cmd, dry_run=False, say=None):
+    """One look -> (the event line, the lines for the log), or None when there is nothing to do. A running gate is "not now", like an
+    open merge; `say(N)` hears of it."""
     if sh.merge_open():
+        return None
+    gate = sh.gate_running()
+    if gate is not None:
+        if say:
+            say(gate)
         return None
     tips = sh.ready_tips(queue)
     if not tips:
@@ -99,8 +111,15 @@ def main(argv=None):
             print("orch_automerge: another automerge is running (.team/orch/automerge.lock); not starting a second one")
             return 4
     sh = Shell()
+    told = set()
+
+    def say(gate):
+        if gate not in told:                                 # once per gate, on stdout only (an am log would wake the orchestrator)
+            told.add(gate)
+            print(f"orch_automerge: waiting for gate {gate} (.team/orch/gate.lock is held); no merge until it ends", flush=True)
+
     while True:
-        got = step(sh, a.queue, a.merge, a.dry_run)
+        got = step(sh, a.queue, a.merge, a.dry_run, say)
         if got:
             event, tail = got
             print(event)

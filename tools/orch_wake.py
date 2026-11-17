@@ -10,6 +10,9 @@ usage review, where 86% of the orchestrator's tokens went to wake turns and abou
 Wakes (exit 0, the event on stdout, the same first words as wake2.sh):
   MERGE OPEN     `.git/MERGE_HEAD` exists and no mergetip.sh runs (an automerge conflict left on master)
   AUTOMERGE      an automerge log newer than the last poll says AUTOMERGE (merged, merge FAILED, tip test FAILED)
+  GATE           a gate ended (m7-gatelock1, 2026-11-17): `.team/orch/gate.lock` is free and a `gateN.log` newer than the last poll
+                 ends in its verdict: `GATE N GREEN <sha>` or `GATE N FAILED` (with the log's last lines), or `GATE N ENDED without
+                 its last line` (the gate died); no separate gate watcher is needed
   FINISHED       a task left the queue's live set (done, failed, cancelled). A coder task comes with the head of its report and its
                  `Tested:`/`STATUS:` lines; a review comes with its verdict, its findings' titles and why it was not handled here.
   JOB FINISHED   a taskless job (a lane-tip farm test) ended and did not PASS, or passed for a tip no list knows
@@ -48,11 +51,15 @@ import tempfile
 import time
 from pathlib import Path
 
+from orch_gatelock import gate_running
+
 ROOT = Path(__file__).resolve().parents[1]
 STALL_POLLS = 15
 READY_POLLS = 5       # a ready tip nobody merges for this many polls wakes the orchestrator
 FINDING_RE = re.compile(r"^\s*(?:\d+\.|[-*])\s*(?:\*\*)?\s*[\[(]?(P[0-3])\b[\]),:]?\s*(?:[—–:-]\s*)?(.*)$")
 REF_RE = re.compile(r"`([\w./-]+:\d+(?:-\d+)?)`")
+GATE_LOG_RE = re.compile(r"gate(\d+)\.log")
+GATE_END_RE = re.compile(r"GATE\d*\s+(?:(GREEN)\s+(\S+)|(FAILED))\s*$")
 VERDICT_RE = re.compile(r"^VERDICT:\s*(APPROVE|CHANGES REQUESTED)\s*$")
 WAITING_RE = re.compile(r"still running|shell.*monitor|monitor.*running")
 
@@ -365,6 +372,9 @@ class Watcher:
         for f in self._am_logs():
             if os.path.getmtime(f) > self.am_since and "AUTOMERGE" in self._read(f):
                 return self._wake([f"AUTOMERGE {hm}"] + self._read(f).splitlines()[-2:])
+        ended = self.gate_ended(hm)
+        if ended:
+            return self._wake(ended)
         out = []
         live = self._live_tasks()
         if live is not None:
@@ -419,6 +429,21 @@ class Watcher:
             return self._wake([f"TIMEOUT {hm}: nothing woke you in {self.max_s} s"] + busy)
         self._save_state()
         return None
+
+    def gate_ended(self, hm):
+        """-> the lines of a gate that ended since the last poll (lock free, its log newer than the last poll), or []."""
+        if gate_running(self.root) is not None:
+            return []
+        logs = [f for f in self.orch.glob("gate*.log") if GATE_LOG_RE.fullmatch(f.name) and os.path.getmtime(f) > self.am_since]
+        for f in sorted(logs, key=os.path.getmtime):
+            n = GATE_LOG_RE.fullmatch(f.name).group(1)
+            lines = [x for x in self._read(f).splitlines() if x.strip()]
+            m = GATE_END_RE.fullmatch(lines[-1].strip()) if lines else None
+            if m and m.group(1):
+                return [f"GATE {n} GREEN {m.group(2)}", f"  {hm}, .team/orch/{f.name}"]
+            tail = [f"  {x[:200]}" for x in lines[-5:-1 if m else None]]
+            return [f"GATE {n} FAILED" if m else f"GATE {n} ENDED without its last line (the gate died?)", f"  {hm}, .team/orch/{f.name}:"] + tail
+        return []
 
     def _am_tail(self, newest=False):
         logs = self._am_logs()

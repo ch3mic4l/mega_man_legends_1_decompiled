@@ -1,5 +1,6 @@
 """tools/orch_automerge.py: one look at Servbot's ready lane tips: the oldest is merged with the merge command and closed, a failure is said,
 an untitled tip and an open merge are left alone."""
+import fcntl
 import sys
 from pathlib import Path
 
@@ -9,8 +10,8 @@ import orch_automerge as am  # noqa: E402
 
 
 class Fake:
-    def __init__(self, tips, rc=0, output="merged lane6 as abc1234\n", open_merge=False, mark=(True, "")):
-        self.tips, self.rc, self.output, self.open_merge, self.mark = tips, rc, output, open_merge, mark
+    def __init__(self, tips, rc=0, output="merged lane6 as abc1234\n", open_merge=False, mark=(True, ""), gate=None):
+        self.tips, self.rc, self.output, self.open_merge, self.mark, self.gate = tips, rc, output, open_merge, mark, gate
         self.ran, self.marked = [], []
 
     def ready_tips(self, queue):
@@ -29,6 +30,9 @@ class Fake:
 
     def merge_open(self):
         return self.open_merge
+
+    def gate_running(self):
+        return self.gate
 
 
 TIPS = [{"id": "t8", "lane": "decomp", "rev": "2" * 40, "title": "segroute96", "created": 20.0},
@@ -61,3 +65,39 @@ def test_nothing_ready_an_open_merge_an_untitled_tip_a_dry_run_and_a_servbot_err
     assert sh.ran == [] and sh.marked == []
     sh = Fake(TIPS, mark=(False, "servbot: tip t7 is merged"))
     assert am.step(sh, "mml", "m")[0].endswith("as abc1234; but `servbot tip merged t7` failed: servbot: tip t7 is merged")
+
+
+def test_a_running_gate_is_not_now_and_is_said_once_per_gate():
+    sh, heard = Fake(TIPS, gate="127"), []
+    assert am.step(sh, "mml", "m", say=heard.append) is None and am.step(sh, "mml", "m") is None
+    assert sh.ran == [] and sh.marked == [] and heard == ["127"]
+    sh.gate = None                                                               # the gate ended: the next look merges
+    assert am.step(sh, "mml", "m")[0] == f"AUTOMERGE merged lane6 {'1' * 40} (tip t7) as abc1234" and len(sh.ran) == 1
+
+
+class LockedShell(am.Shell):
+    """The real gate-lock probe over a temporary tree; Servbot and the merge command are fakes."""
+    ready_tips, merge, mark_merged, head = Fake.ready_tips, Fake.merge, Fake.mark_merged, Fake.head
+
+    def __init__(self, root):
+        super().__init__(root)
+        self.tips, self.rc, self.output, self.mark, self.ran, self.marked = TIPS, 0, "ok\n", (True, ""), [], []
+
+
+def test_the_real_gate_lock_held_means_no_merge_and_released_means_merge(tmp_path):
+    (tmp_path / ".team/orch").mkdir(parents=True)
+    sh = LockedShell(tmp_path)
+    assert sh.gate_running() is None                                             # no lock file yet
+    gate = open(tmp_path / ".team/orch/gate.lock", "w")
+    gate.write("127 pid 1 started 2026-11-17 03:30\n")
+    gate.flush()
+    fcntl.flock(gate, fcntl.LOCK_EX)                                             # as gate.sh holds it
+    heard = []
+    assert am.step(sh, "mml", "m", say=heard.append) is None and sh.ran == [] and heard == ["127"]
+    fcntl.flock(gate, fcntl.LOCK_UN)
+    gate.close()
+    assert am.step(sh, "mml", "m")[0].startswith("AUTOMERGE merged lane6") and len(sh.ran) == 1
+    shared = open(tmp_path / ".team/orch/gate.lock")
+    fcntl.flock(shared, fcntl.LOCK_SH)                                           # a mergetip.sh merge holds it shared: not a gate
+    assert sh.gate_running() is None
+    shared.close()

@@ -1,4 +1,5 @@
 """tools/orch_wake.py: the orchestrator's zero-token wait, which handles a passed lane-tip test and a P2/P3 review itself."""
+import fcntl
 import json
 import os
 import sys
@@ -380,3 +381,44 @@ def test_an_automerge_log_beside_the_state_files_is_seen(world):
     am.write_text("AUTOMERGE merged lane6 131961073 (tip t7) as abc1234\n")
     os.utime(am, (clock[0] + 5, clock[0] + 5))
     assert w.poll().splitlines()[1] == "AUTOMERGE merged lane6 131961073 (tip t7) as abc1234"
+
+
+def test_a_gate_that_ends_wakes_with_its_verdict_only_once_the_lock_is_free(world):
+    sh, w, root, clock, *_ = world
+    log, lockf = root / ".team/orch/gate127.log", root / ".team/orch/gate.lock"
+    gate = open(lockf, "w")
+    gate.write("127 pid 1 started\n")
+    gate.flush()
+    fcntl.flock(gate, fcntl.LOCK_EX)                                             # gate.sh runs
+    log.write_text("building\n")
+    os.utime(log, (clock[0] + 5, clock[0] + 5))
+    assert w.poll() is None                                                      # still running
+    log.write_text("building\nGATE60 GREEN 3a137ee\n")
+    os.utime(log, (clock[0] + 6, clock[0] + 6))
+    assert w.poll() is None                                                      # the verdict line is there, the lock not yet free
+    fcntl.flock(gate, fcntl.LOCK_UN)
+    gate.close()
+    assert w.poll().splitlines()[0] == "GATE 127 GREEN 3a137ee"
+
+
+@pytest.mark.parametrize("text, first, last", [
+    ("make: *** [check] Error 1\nGATE60 FAILED\n", "GATE 127 FAILED", "  make: *** [check] Error 1"),
+    ("building\nninja: build stopped\n", "GATE 127 ENDED without its last line (the gate died?)", "  ninja: build stopped"),
+])
+def test_a_failed_or_dead_gate_wakes_with_its_last_lines(world, text, first, last):
+    sh, w, root, clock, *_ = world
+    log = root / ".team/orch/gate127.log"
+    log.write_text(text)
+    os.utime(log, (clock[0] + 5, clock[0] + 5))
+    lines = w.poll().splitlines()
+    assert lines[0] == first and lines[-1] == last and "GATE60" not in w.poll()
+
+
+def test_an_old_gate_log_and_other_gate_files_wake_nobody(world):
+    sh, w, root, clock, *_ = world
+    old, other = root / ".team/orch/gate126.log", root / ".team/orch/gate.lock"
+    old.write_text("GATE60 GREEN 1bef1fb\n")
+    os.utime(old, (clock[0] - 10, clock[0] - 10))                                # before this run: reported by an earlier one
+    other.write_text("126 pid 1\n")
+    os.utime(other, (clock[0] + 5, clock[0] + 5))
+    assert w.poll() is None
