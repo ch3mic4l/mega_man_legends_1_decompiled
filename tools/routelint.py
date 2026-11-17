@@ -16,6 +16,14 @@ Reads `config/release_milestones.yaml` and the press files it names (`press_file
                           entries play gets all their forging ancestors. `--fix` writes the line (a header comment is not part of
                           `input_sha256`, which hashes the presses only). 2026-11-15: at least six reviews in five days asked for this
                           disclosure in words (pcplay51, 58, 59, 61; segroute88, 90).
+  [F2] forge prose        Prose in a press file's leading comment block, or in an entry's manifest `evidence`, that claims an inherited
+                          forge ("Inherited Woods 0x604 forge via ...", "the ... forge stays in this card's ancestry") while the
+                          computed ancestry (as [F1]) has none, or says none is inherited ("No forge inherited", "no inherited
+                          forge", "inherits no forge", "no forge on this chain") while it has one. A clause that retires the forge
+                          ("is history", "retired", "no longer", "before it") claims nothing. Read clause by clause (split at `.`
+                          and `;`), so "no new forge" beside an inherited one is no claim of none. 2026-11-17: ftslow2's review
+                          (key2/key3 headers kept "Inherited Woods 0x604 forge" over `# Inherited forges: none` after pcplay68's
+                          ancestry lost the forge).
   [E1] end checked        An entry's last check must be at or after its last `pass:` press (120 passes of slack): a route whose checks all sit in a prefix
                           passes whatever its later inputs do (pcplay12 review: six milestones checked only the state route-uptown covers).
   [B1] inside the frames  No `pass:N` press beyond the entry's `frames`: the run ends there and the press never fires (pcplay9 review).
@@ -24,6 +32,16 @@ Reads `config/release_milestones.yaml` and the press files it names (`press_file
                           descendant of it), or stops before its TIP (`--range` HEAD given and TIP not in it). A narrower range picks
                           fewer entries, so the lint passes over what the review reads (2026-11-17 review round, speedup item 6). A
                           report without a review range, or with a revision git cannot resolve, gets a `routelint: note:` line only.
+
+  [V1] evidence          An `Evidence: PATH [passes A-B]: CLAIM ...` line (tools/evidence.py) in a chosen entry's press header or
+                          manifest `evidence`, and, with --range, in each doc (`docs/**`) the range changed, must agree with the probe
+                          log it names (life, hits, loadout, counts). Prose is not read; only those explicit lines.
+  [R2] committed tip      With `--report`: the lint reads the checked-out tree, so that tree must be the committed tip it speaks of:
+                          a finding when the manifest, a linted press file or a scanned doc has uncommitted changes, or when `--range`'s
+                          HEAD is not the checked-out HEAD.
+With `--range`, a finding in a file (or a manifest entry) that only a merge brought into the range (no own first-parent commit
+touched it) ends with "(imported via merge SHA "subject": account for it in the report; its owner is the branch ...)", so the report can list each imported finding and
+its owner instead of fixing a file the brief may not let it edit (segroute99 review, 2026-11-17).
 
 Tests: tests/test_routelint.py. Coders run it with `--range BASE HEAD` before the report; reviewers take its output as findings.
 """
@@ -34,6 +52,9 @@ import sys
 from pathlib import Path
 
 import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import evidence  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "config/release_milestones.yaml"
@@ -68,15 +89,88 @@ def forge_line(forges):
     return "# Inherited forges: " + ("; ".join(f"{i} ({', '.join(f)})" for i, f in forges) or "none")
 
 
-def expected_lines(entries):
-    """{press file: the header line it must carry}: the forging ancestors of every entry that plays the file."""
+def file_forges(entries):
+    """{press file: [(ancestor id, forged fields)]}: the forging ancestors of every entry that plays the file."""
     by_id = {e["id"]: e for e in entries}
     per_file = {}
     for e in entries:
         for f in route_files(e):
             bucket = per_file.setdefault(f, [])
             bucket += [x for x in inherited(e, by_id) if x not in bucket]
-    return {f: forge_line(v) for f, v in per_file.items()}
+    return per_file
+
+
+def expected_lines(entries):
+    """{press file: the header line it must carry}."""
+    return {f: forge_line(v) for f, v in file_forges(entries).items()}
+
+
+NONE_RE = re.compile(r"\bno forges? inherited\b|\bno inherited forges?\b|\binherits? no forges?\b|\bno forges? on this chain\b|\bno forge in (?:its|the|this) ancestry\b", re.I)
+SOME_RE = re.compile(r"\binherit\w*\b.*\bforge\b|\bforge\b.*\binherit\w*\b|\bforge (?:stays|remains) in (?:this|the|its) (?:card's )?ancestry\b"
+                     r"|\bancestry still holds\b", re.I)
+RETIRED_RE = re.compile(r"\bhistory\b|\bretired?\b|\bno longer\b|\bbefore it\b|\bformer(?:ly)?\b|\bgone\b|\bwas\b|\bno inherited\b", re.I)
+
+
+def header_block(text):
+    """[(line number, text without the `#`)] of the file's leading comment block, the `# Inherited forges:` line left out."""
+    out = []
+    for i, line in enumerate(text.splitlines(), 1):
+        if not line.startswith("#"):
+            break
+        if not LINE_RE.match(line):
+            out.append((i, line.lstrip("#").strip()))
+    return out
+
+
+def forge_claims(parts):
+    """[(line number, "some"|"none", clause)] of the clauses in [(line, text)] that claim an inherited forge or none."""
+    words = [(n, w) for n, x in parts for w in x.split()]
+    out, clause = [], []
+
+    def at(c, pos):                     # the line of the word the match starts in
+        k = len(c[:pos].split()) - (0 if pos == 0 or c[pos - 1] == " " else 1)
+        return clause[min(max(k, 0), len(clause) - 1)][0]
+    for n, w in words + [(None, ".")]:
+        if n is not None:
+            clause.append((n, w))
+        if clause and (n is None or w.endswith((".", ";")) and not re.fullmatch(r"(?:e\.g|i\.e|cf|vs|no)\.", w, re.I)):
+            c = " ".join(x for _, x in clause)
+            if m := NONE_RE.search(c):
+                out.append((at(c, m.start()), "none", c))
+            elif (m := SOME_RE.search(c)) and not RETIRED_RE.search(c) and not re.search(r"\bforges?:\s*none\b", c, re.I):
+                out.append((at(c, m.start()), "some", c))
+            clause = []
+    return out
+
+
+def prose_findings(where, line_of, claims, forges):
+    """[F2] lines for the claims that disagree with the computed ancestry `forges`."""
+    out = []
+    for n, kind, c in claims:
+        if kind == "some" and not forges:
+            out.append(("F2", where, line_of(n), f'the prose says "{c[:110]}", the start chain has no forging ancestor '
+                        "(# Inherited forges: none): drop or update the sentence"))
+        elif kind == "none" and forges:
+            out.append(("F2", where, line_of(n), f'the prose says "{c[:110]}", the start chain forges: {forge_line(forges)[len("# Inherited forges: "):]}'
+                        ": correct the sentence"))
+    return out
+
+
+def manifest_line(entry_id, field, root):
+    """The manifest line number of `field:` inside entry `entry_id` (1 when not found)."""
+    try:
+        lines = (root / MANIFEST).read_text().splitlines()
+    except OSError:
+        return 1
+    start = next((i for i, x in enumerate(lines) if re.match(rf"^- id: ['\"]?{re.escape(entry_id)}['\"]?\s*$", x)), None)
+    if start is None:
+        return 1
+    for i in range(start + 1, len(lines)):
+        if lines[i].startswith("- "):
+            break
+        if lines[i].lstrip().startswith(field + ":"):
+            return i + 1
+    return start + 1
 
 
 def press_passes(text):
@@ -97,9 +191,12 @@ def fix_header(text, want):
     return "\n".join(lines[:n] + [want] + lines[n:])
 
 
-def lint(entries, chosen, root=ROOT, fix=False):
-    """-> [(rule, file, line, text)] for the entries whose ids are in `chosen`."""
-    want = expected_lines(entries)
+def lint(entries, chosen, root=ROOT, fix=False, docs=()):
+    """-> [(rule, file, line, text)] for the entries whose ids are in `chosen`, and [V1] over the `docs` (paths in the tree)."""
+    forges_of = file_forges(entries)
+    want = {f: forge_line(v) for f, v in forges_of.items()}
+    by_id = {e["id"]: e for e in entries}
+    logs = {}
     users = {}
     for e in entries:
         for f in route_files(e):
@@ -128,12 +225,21 @@ def lint(entries, chosen, root=ROOT, fix=False):
                 out.append(("F1", f, have[1][0], f'{len(have)} "# Inherited forges:" lines; keep one: "{want[f]}"'))
             else:
                 out.append(("F1", f, have[0][0], f'the header says "{have[0][1]}", the manifest\'s start chain says "{want[f]}" (--fix writes it)'))
+            head = header_block(text)
+            out += prose_findings(f, lambda n: n, forge_claims(head), forges_of[f])
+            out += [("V1", f, n, x) for n, x in evidence.check("\n".join(line for line in text.splitlines()[:max([n for n, _ in head] or [0])]), root, logs)]
             # [B1] against the longest entry that plays the file: a card entry may stop a shared file early on purpose
             passes, frames = press_passes(text), [u["frames"] for u in users[f] if isinstance(u.get("frames"), int)]
             if passes and frames and len(frames) == len(users[f]) and max(passes)[0] > max(frames):
                 top, line = max(passes)
                 out.append(("B1", f, line, f"press at pass {top} is beyond the frames of every entry that plays the file (the longest: {max(frames)}): "
                             "it never fires (raise that entry's frames or cut the press)"))
+        note = e.get("evidence")
+        if isinstance(note, str) and (claims := forge_claims([(1, note)])):
+            line = manifest_line(e["id"], "evidence", root)
+            out += [(r, f, n, f"entry {e['id']}: {x}") for r, f, n, x in prose_findings(MANIFEST, lambda n: line, claims, inherited(e, by_id))]
+        if isinstance(note, str):
+            out += [("V1", MANIFEST, manifest_line(e["id"], "evidence", root), f"entry {e['id']}: {x}") for _, x in evidence.check(note, root, logs)]
         if not route_files(e):
             continue
         frames = e.get("frames") if isinstance(e.get("frames"), int) else None
@@ -146,6 +252,12 @@ def lint(entries, chosen, root=ROOT, fix=False):
             top, line, f = max(played)
             out.append(("E1", f, line, f"entry {e['id']}: its last check is at pass {max(checks)}, its last press at pass {top}: nothing checks the "
                         f"route's end (add a check at pass {top} or later)"))
+    for d in docs:
+        try:
+            text = (root / d).read_text(errors="replace")
+        except OSError:
+            continue
+        out += [("V1", d, n, x) for n, x in evidence.check(text, root, logs)]
     return out
 
 
@@ -172,7 +284,7 @@ def report_range(text):
         if re.search(r"review range", line, re.I):
             m = RANGE_RE.search(line.replace("`", " "))
             if m:
-                return m.group(1), m.group(2)
+                return m.group(1), m.group(2).rstrip(".")      # a sentence's full stop is not part of the revision
     return None
 
 
@@ -201,6 +313,67 @@ def range_check(root, report, base, head):
     if lhead and not ancestor(rtip, lhead):
         found.append(("R1", report, line, f"--range stops at {head}, before the review range's tip {got[1]}: run `--range {base} {got[1]}`"))
     return found, []
+
+
+def range_docs(root, base, head):
+    """The docs (`docs/**`) the range changed that are still there: [V1] reads their evidence lines."""
+    names = git(root, "diff", "--name-only", base, *([head] if head else [])).split()
+    return [n for n in names if n.startswith("docs/") and (Path(root) / n).is_file()]
+
+
+def owners(root, base, head, entries):
+    """(files, entry ids) the range's own commits changed (first parent, no merge): anything else in a finding came in by a merge."""
+    rng = f"{base}..{head or 'HEAD'}"
+    files, ids = set(), set()
+    for c in git(root, "log", "--first-parent", "--no-merges", "--format=%H", rng).split():
+        names = git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", c).split()
+        files |= set(names)
+        if MANIFEST in names:
+            def load(r):
+                try:
+                    return {e["id"]: e for e in (yaml.safe_load(git(root, "show", f"{r}:{MANIFEST}")) or {}).get("milestones", [])}
+                except SystemExit:
+                    return {}
+            old, new = load(c + "^"), load(c)
+            ids |= {i for i in set(old) | set(new) if old.get(i) != new.get(i)}
+    return files, ids
+
+
+def merge_of(root, base, head, path):
+    """The first-parent merge of the range that brought `path` in (short sha), else None."""
+    out = git(root, "log", "--first-parent", "--merges", "--format=%h %s", f"{base}..{head or 'HEAD'}", "--", path).splitlines()
+    return out[-1] if out else None
+
+
+def tag_imported(found, root, base, head, own):
+    """Each finding outside the range's own work gets its merge and owner named."""
+    files, ids = own
+    out = []
+    for rule, f, n, text in found:
+        m = re.match(r"entry (\S+?):", text)
+        mine = (m.group(1) in ids) if (f == MANIFEST and m) else (f in files)
+        if not mine and rule not in ("R1", "R2"):
+            got = merge_of(root, base, head, f)
+            if got:
+                sha, _, subject = got.partition(" ")
+                text += f" (imported via merge {sha} \"{subject[:60]}\": account for it in the report; its owner is the branch that merge brought in)"
+        out.append((rule, f, n, text))
+    return out
+
+
+def tip_check(root, report, files, head):
+    """[R2]: the linted files are committed, and --range's HEAD is the checked-out HEAD."""
+    out = []
+    dirty = [x[3:] for x in git(root, "status", "--porcelain", "--", *sorted(files)).splitlines() if x.strip()] if files else []
+    if dirty:
+        out.append(("R2", report, 1, f"the lint read uncommitted changes ({', '.join(dirty[:4])}{', ...' if len(dirty) > 4 else ''}): "
+                    "commit, then lint the committed tip"))
+    if head:
+        h = subprocess.run(["git", "rev-parse", "--verify", "--quiet", head + "^{commit}"], cwd=root, capture_output=True, text=True).stdout.strip()
+        if h and h != git(root, "rev-parse", "HEAD").strip():
+            out.append(("R2", report, 1, f"--range stops at {head}, but the lint reads the checked-out tree at HEAD "
+                        f"{git(root, 'rev-parse', '--short', 'HEAD').strip()}: check out {head} or give HEAD"))
+    return out
 
 
 def main(argv=None, root=ROOT):
@@ -235,10 +408,16 @@ def main(argv=None, root=ROOT):
             return 2
     else:
         chosen = changed_ids(entries, root, a.range[0], a.range[1] if len(a.range) == 2 else None)
-    found = lint(entries, chosen, root, a.fix)
+    head = a.range[1] if a.range and len(a.range) == 2 else None
+    docs = range_docs(root, a.range[0], head) if a.range else []
+    found = lint(entries, chosen, root, a.fix, docs)
+    if a.range:
+        found = tag_imported(found, root, a.range[0], head, owners(root, a.range[0], head, entries))
     if a.report:
-        more, notes = range_check(root, a.report, a.range[0], a.range[1] if len(a.range) == 2 else None)
+        more, notes = range_check(root, a.report, a.range[0], head)
         found += more
+        linted = {MANIFEST, *docs, *(f for e in entries if e["id"] in chosen for f in route_files(e))}
+        found += tip_check(root, a.report, linted, head)
         for n in notes:
             print(f"routelint: note: {n}")
     for rule, f, line, text in found:

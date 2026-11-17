@@ -29,7 +29,7 @@
 s32 func_8001246C(void);
 void func_80020A40(void);
 void func_80012988(u32 *cursor);
-void func_80012A5C(u32 addr, s32 mode);
+void func_80012A5C(u32 addr, u32 mode);
 extern s32 (*ft_scene_vsync)(s32);
 extern u8 D_800979A4[];
 extern u8 D_800979AC[];

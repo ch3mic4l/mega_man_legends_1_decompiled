@@ -124,16 +124,15 @@ void func_801012CC(StgRec *rec) {
     /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
     u32 *w = (u32 *)((u8 *)rec + 0x14);
     u32 e = w[0]; /* the entry's address as stored (KSEG0 or KSEG1): w[1] gets the same form */
-    StgWatch *ent = PS1_P(StgWatch, e);
     u8 *s0, *s1;
 
-    if (ent->end != -1) {
+    if (PS1_P(StgWatch, e)->end != -1) {
         do {
-            if (ent->key != (s8)((u8 *)w)[8]) { /* PS1-layout */
-                u32 dx = (D_800B51C4[0] >> 9) - ent->x;
-                u32 dz = (D_800B51C8[0] >> 9) - ent->z;
+            if (PS1_P(StgWatch, e)->key != (s8)((u8 *)w)[8]) { /* PS1-layout */
+                u32 dx = (D_800B51C4[0] >> 9) - PS1_P(StgWatch, e)->x;
+                u32 dz = (D_800B51C8[0] >> 9) - PS1_P(StgWatch, e)->z;
 
-                if (dx < ent->w && dz < ent->h) {
+                if (dx < PS1_P(StgWatch, e)->w && dz < PS1_P(StgWatch, e)->h) {
                     if ((s8)((u8 *)w)[8] != -1 && (s1 = D_80116260, D_80116261 != 0xFF)) { /* PS1-layout */
                         s0 = s1 + 1;
                         do {
@@ -172,7 +171,7 @@ void func_801012CC(StgRec *rec) {
                                 if (STG_EDGE(D_800989CC, D_8011625C, s0[0]) != 0) {
                                 notify:
                                     s0 += 2;
-                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)s1[0] * 24 + 0x14));
+                                    func_8001DA8C(*(u32 *)(PS1_P(u8, PS1_P(StgWatch, e)->targets) + (s8)s1[0] * 24 + 0x14)); /* PS1-layout */
                                     break;
                                 }
                                 ((u8 *)o)[8] = 2; /* PS1-layout */
@@ -216,7 +215,7 @@ void func_801012CC(StgRec *rec) {
                         goto next;
                     }
                     if (STG_EDGE(cur, prev, s0[0]) != 0) {
-                        func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)s1[0] * 24 + 0x14));
+                        func_8001DA8C(*(u32 *)(PS1_P(u8, PS1_P(StgWatch, e)->targets) + (s8)s1[0] * 24 + 0x14)); /* PS1-layout */
                     }
                     s0 += 2;
                 next:
@@ -224,8 +223,7 @@ void func_801012CC(StgRec *rec) {
                 } while (s0[0] != 0xFF);
             }
             e += 0xC;
-            ent = PS1_P(StgWatch, e);
-        } while (ent->end != -1);
+        } while (PS1_P(StgWatch, e)->end != -1);
     }
     {
         u32 v0 = D_800987E8, v1 = D_80098B20[0], v2 = D_800987CC, v3 = D_800989CC;

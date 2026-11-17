@@ -1,6 +1,16 @@
 # usage: bash tools/orch/gate.sh N   the full gate on master (twice a day); log .team/orch/gateN.log, last line GATE60 GREEN <sha> or GATE60 FAILED
+# exit 4: another gate (or a mergetip.sh merge) holds .team/orch/gate.lock; nothing touched
 N=${1:?usage: gate.sh N}
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+# the gate lock (m7-gatelock1, 2026-11-17): held exclusively on fd 9 for the whole run, released by the kernel on any exit (a crash
+# too; children that outlive the script keep it until they end). mergetip.sh holds it shared, so a gate never starts under a merge,
+# and refuses to start under a gate. Taken before the log is truncated: a refused second gate touches nothing.
+mkdir -p .team/orch; GK=$PWD/.team/orch/gate.lock
+exec 9>>"$GK"
+if ! flock -n 9; then
+  echo "gate.sh: not starting gate $N: .team/orch/gate.lock is held (gate $(awk '{print $1; exit}' "$GK" 2>/dev/null) or a mergetip.sh merge is running)"; exit 4
+fi
+echo "$N pid $$ started $(date '+%F %T')" > "$GK"
 L=$PWD/.team/orch/gate$N.log; : > $L
 # farm first (user 2026-11-01): function tests run on the farm. Local only inside the local window (every day 23:00-24:00,
 # Mon-Fri 00:00-06:00, Sat-Sun 00:00-07:00) and only when the farm can't give a verdict; outside it, retry the farm.

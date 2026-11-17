@@ -6639,3 +6639,8 @@ symbols are unchanged.
 |---|---|---|---|---|
 | `func_80121770` | `ovl/st05/text_8011A194.c` | none (the ground-slope pitch tilt; the object kind is not known, so the `func_` name stays) | kept (`rec`, `step`, `probe`, `dir_bits`, `h_back`, `h_fwd`, `speed`); the s16 widths of `dir_bits` / `h_back` / `h_fwd` get their formlint figures; `probe[3]` gets the unwritten-pad comment | none |
 | `func_8010A418` | `ovl/st08/text_801077AC.c` | none (st08 copy of the above) | as st05 | none |
+## m7-retry31a r1
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_8001A968` | `main/game_80017618.c` | `Sound_command_start_voices` (entry 2 of the handler table `D_80082C64`, kind-2 sound commands) | `n` -> `extra` (the count of further voices); `sreq`, `cmd`, `slot`, `tone`, `voice`, `vab` kept | none renamed: `D_8008241C` (the command table), `D_800C1CC8` (bank slots) and `D_80082C64` have other users whose meaning is not settled |

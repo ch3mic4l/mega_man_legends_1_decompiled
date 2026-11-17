@@ -39,6 +39,9 @@
  *                               order 12, 14, 13: the three values are in registers before the first move (cc1 loads them together)
  *   gte_mtc2_sz3(z1, z2, z3)    the same for SZ1..SZ3 (data registers 17..19), in order
  *   gte_mtc2_sz4(z0, z1, z2, z3) the same for SZ0..SZ3 (data registers 16..19), in order
+ *   gte_swc2_sz4(p0, p1, p2, p3) SWC2 of SZ0..SZ3 (data registers 16..19) to four addresses in one statement, as the original's
+ *                               (main func_80023EA8, func_80024F30, func_80025900): the four addresses are in registers before the
+ *                               first store (four gte_swc2 form each address just before its own store)
  *   gte_ld_wait()               the two-instruction spacing between a LWC2 (or MTC2) and the command that reads that register
  *                               (psx-spx, "GTE Load Delay Slots"): two nops on the PS1, nothing on the PC and for m2c
  *   gte_cmd(imm25)              any COP2 command: imm25 = GTE_IMM(fake, op, sf, mx, v, cv, lm)
@@ -104,6 +107,9 @@
 #define gte_ldv0(ptr) __asm__ volatile("lwc2 $0, 0(%0)\n\tlwc2 $1, 4(%0)" : : "r"(ptr))
 #define gte_swc2_sxy3(p0, p1, p2) \
     __asm__ volatile("swc2 $12, 0(%0)\n\tswc2 $13, 0(%1)\n\tswc2 $14, 0(%2)" : : "r"(p0), "r"(p1), "r"(p2) : "memory")
+#define gte_swc2_sz4(p0, p1, p2, p3) \
+    __asm__ volatile("swc2 $16, 0(%0)\n\tswc2 $17, 0(%1)\n\tswc2 $18, 0(%2)\n\tswc2 $19, 0(%3)" \
+                     : : "r"(p0), "r"(p1), "r"(p2), "r"(p3) : "memory")
 #define gte_mtc2_sxy3(x0, x1, x2) \
     __asm__ volatile("mtc2 %0, $12\n\tmtc2 %2, $14\n\tmtc2 %1, $13" : : "r"(x0), "r"(x1), "r"(x2))
 #define gte_mtc2_sz3(z1, z2, z3) \
@@ -177,6 +183,7 @@ static inline void pc_gte_mtc2_4(u32 a, u32 b, u32 c, u32 d) {
 #define gte_swc2_mac(ptr) (gte_swc2(25, ptr, 0), gte_swc2(26, ptr, 4), gte_swc2(27, ptr, 8))
 #define gte_ldv0(ptr) (gte_lwc2(0, ptr, 0), gte_lwc2(1, ptr, 4))
 #define gte_swc2_sxy3(p0, p1, p2) (gte_swc2(12, p0, 0), gte_swc2(13, p1, 0), gte_swc2(14, p2, 0))
+#define gte_swc2_sz4(p0, p1, p2, p3) (gte_swc2(16, p0, 0), gte_swc2(17, p1, 0), gte_swc2(18, p2, 0), gte_swc2(19, p3, 0))
 
 #else /* M2CTX or PERMUTER */
 
@@ -233,6 +240,7 @@ void gte_mtc2_4_(u32 a, u32 b, u32 c, u32 d);
 #define gte_swc2_mac(ptr) (gte_swc2(25, ptr, 0), gte_swc2(26, ptr, 4), gte_swc2(27, ptr, 8))
 #define gte_ldv0(ptr) (gte_lwc2(0, ptr, 0), gte_lwc2(1, ptr, 4))
 #define gte_swc2_sxy3(p0, p1, p2) (gte_swc2(12, p0, 0), gte_swc2(13, p1, 0), gte_swc2(14, p2, 0))
+#define gte_swc2_sz4(p0, p1, p2, p3) (gte_swc2(16, p0, 0), gte_swc2(17, p1, 0), gte_swc2(18, p2, 0), gte_swc2(19, p3, 0))
 
 #endif
 
