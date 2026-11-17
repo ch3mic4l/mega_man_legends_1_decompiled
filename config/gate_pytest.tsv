@@ -38,14 +38,14 @@ tests/test_families.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_family_apply.py	farm	passes in a game-free git-archive copy, no skips	0.2
 tests/test_farm_node_setup.py	farm	passes in a game-free git-archive copy, no skips	0.7
 tests/test_fetch.py	farm	passes in a game-free git-archive copy, no skips	0.2
-tests/test_forge_census.py	farm	passes in a game-free git-archive copy, no skips	
+tests/test_forge_census.py	farm	passes in a game-free git-archive copy, no skips	-
 tests/test_formlint.py	local	skips 39 of 103 tests without game data or build/ (here 0): needs cc1 (make tools), the maspsx and asm-differ submodules, the venv, ninja and the mips	11.4
 tests/test_frametrace.py	local	host-dependent skips (libluajit); local to keep one result	3.7
 tests/test_functest_farm.py	farm	passes in a game-free git-archive copy, no skips	106.3
 tests/test_functest_par.py	farm	passes in a game-free git-archive copy, no skips	15.5
 tests/test_functest_select.py	farm	passes in a game-free git-archive copy, no skips	0.3
-tests/test_functriage.py	farm	passes in a game-free git-archive copy, no skips	
-tests/test_gate_pytest_farm.py	farm	new 2026-11-16 (fake farm only)	
+tests/test_functriage.py	farm	passes in a game-free git-archive copy, no skips	-
+tests/test_gate_pytest_farm.py	farm	new 2026-11-16; passed on the farm 2026-11-17	-
 tests/test_gen_overlay_windows.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_gen_ovl_yaml.py	local	skips 2 of 36 tests without game data or build/ (here 0): needs the extracted disc and payloads (make extract; make)	4.7
 tests/test_gen_syms.py	farm	passes in a game-free git-archive copy, no skips	0.4
@@ -56,14 +56,14 @@ tests/test_gte_identity.py	local	collection aborts without extract/ (configure.s
 tests/test_gtelib_check.py	local	skips 2 of 10 tests without game data or build/ (here 0): make pc first	0.4
 tests/test_inventory.py	farm	passes in a game-free git-archive copy, no skips	0.5
 tests/test_jev_play.py	local	needs the disc image (disks/)	40.6
-tests/test_lake_damage.py	farm	passes in a game-free git-archive copy, no skips	
+tests/test_lake_damage.py	farm	passes in a game-free git-archive copy, no skips	-
 tests/test_ld_rebase.py	local	skips 1 of 12 tests without game data or build/ (here 0): no splat output (run `make`)	0.3
 tests/test_libcard_check.py	local	skips 23 of 105 tests without game data or build/ (here 17): build/pc/pc_cardtest is not built (make pc-libcard builds it)	66.8
 tests/test_libcard_compare.py	farm	passes in a game-free git-archive copy, no skips	0.7
 tests/test_libsnd_bgm.py	farm	passes in a game-free git-archive copy, no skips	0.2
 tests/test_libsnd_check.py	local	skips 28 of 88 tests without game data or build/ (here 0): build/pc/pc_sndtest is missing or older than its sources (make pc, or ninja -f build/pc/bu	2.1
 tests/test_libsnd_live.py	farm	passes in a game-free git-archive copy, no skips	0.5
-tests/test_livewalk.py	farm	passes in a game-free git-archive copy, no skips	
+tests/test_livewalk.py	farm	passes in a game-free git-archive copy, no skips	-
 tests/test_loader_lua_retains_breakpoints.py	farm	passes in a game-free git-archive copy, no skips	0.2
 tests/test_loader_lua_runtime.py	local	host-dependent skips (libluajit, a C compiler)	0.2
 tests/test_local_window.py	farm	passes in a game-free git-archive copy, no skips	0.4
@@ -75,8 +75,8 @@ tests/test_mmlarc.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_native_sound_probe.py	farm	passes in a game-free git-archive copy, no skips	0.4
 tests/test_next.py	local	needs extract/ and asm/	45.2
 tests/test_nullslot.py	farm	passes in a game-free git-archive copy, no skips	0.3
-tests/test_orch_automerge.py	farm	passes in a game-free git-archive copy, no skips	
-tests/test_orch_wake.py	farm	passes in a game-free git-archive copy, no skips	
+tests/test_orch_automerge.py	farm	passes in a game-free git-archive copy, no skips	-
+tests/test_orch_wake.py	farm	passes in a game-free git-archive copy, no skips	-
 tests/test_ovl_link.py	farm	passes in a game-free git-archive copy, no skips	0.4
 tests/test_ovl_symbols.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_pc_card_host.py	local	skips 44 of 64 tests without game data or build/ (here 0): run `make pc-game` first	19.1
@@ -126,10 +126,10 @@ tests/test_redux_vram.py	farm	passes in a game-free git-archive copy, no skips	3
 tests/test_redux_vsync_rotate.py	local	host-dependent skips (libluajit)	0.2
 tests/test_release_check.py	local	skips 1 of 165 tests without game data or build/ (here 0): build pc_game first	38.1
 tests/test_rename.py	farm	passes in a game-free git-archive copy, no skips	30.5
-tests/test_reportlint.py	farm	passes in a game-free git-archive copy, no skips	
+tests/test_reportlint.py	farm	passes in a game-free git-archive copy, no skips	-
 tests/test_reverb_area.py	farm	passes in a game-free git-archive copy, no skips	1.5
-tests/test_routelint.py	farm	passes in a game-free git-archive copy, no skips	
-tests/test_routesearch.py	farm	passes in a game-free git-archive copy, no skips	
+tests/test_routelint.py	farm	passes in a game-free git-archive copy, no skips	-
+tests/test_routesearch.py	farm	passes in a game-free git-archive copy, no skips	-
 tests/test_san_test.py	farm	passes in a game-free git-archive copy, no skips	19.1
 tests/test_savesum_check.py	farm	passes in a game-free git-archive copy, no skips	6.1
 tests/test_seq_build.py	farm	passes in a game-free git-archive copy, no skips	0.2
