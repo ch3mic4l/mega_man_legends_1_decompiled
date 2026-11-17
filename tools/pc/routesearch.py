@@ -274,17 +274,32 @@ def patch_leg(route, leg, params):
     return route
 
 
+MIN_HOLD = 4   # the game's JEV_MIN_HOLD (src/pc/game/jev_link.c): a shorter reply ends the run with "bad reply"
+
+
+def check_holds(params_list, where):
+    """m7-segroute98: a `hold` below MIN_HOLD (key `hold` or `*.hold`) makes the walker send `A RIGHT 3`, which the game refuses;
+    the run stops at once and, as it never took the next hit, was ranked alive and best. Refuse it before anything runs."""
+    for params in params_list:
+        for k, v in params.items():
+            vals = v if isinstance(v, list) else v.get("int", []) if isinstance(v, dict) else [v]
+            if k.split(".")[-1] == "hold" and any(isinstance(x, int) and not isinstance(x, bool) and x < MIN_HOLD for x in vals):
+                raise SpecError(f"{where}: {k}={v}: a hold below {MIN_HOLD} frames is refused by the game (JEV_MIN_HOLD)")
+    return params_list
+
+
 def variants_of(a, spec, rng):
     if a.grid:
-        return parse_grid(a.grid)
+        return check_holds(parse_grid(a.grid), "--grid")
     if a.variants:
         v = json.loads(Path(a.variants).read_text())
         if not isinstance(v, list) or not all(isinstance(x, dict) for x in v):
             raise SpecError(f"{a.variants}: not a JSON list of parameter dicts")
-        return v
+        return check_holds(v, a.variants)
     if a.random:
         if not isinstance(spec.get("params"), dict):
             raise SpecError("--random needs a `params` space in the spec")
+        check_holds([spec["params"]], "the spec's params")
         return [draw(rng, spec["params"]) for _ in range(a.random)]
     raise SpecError("give --grid KEY=V1,V2 (repeatable), --variants FILE or --random N")
 
@@ -543,6 +558,7 @@ def cmd_climb(a, spec, rng):
 def cmd_beam(a, spec, rng):
     if not isinstance(spec.get("params"), dict):
         raise SpecError("beam needs a `params` space in the spec")
+    check_holds([spec["params"]], "the spec's params")
     run = Runner(spec, a.out, a.jobs)
     out, t0 = Path(a.out), time.time()
     out.mkdir(parents=True, exist_ok=True)

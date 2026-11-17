@@ -132,6 +132,16 @@ def test_grid_draw_and_patch():
     assert rs.patch_leg(walk, [0, 1], {"n": 5}) == [{"x": 1, "dodge": {"r": 500}, "n": 5}, {"act": "TURN", "n": 5}, walk[2]]
 
 
+def test_a_hold_below_the_games_minimum_is_refused():
+    assert rs.check_holds(rs.parse_grid(["hold=4,8", "dodge.hold=5"]), "--grid")
+    for bad in (["hold=3,4"], ["dodge.hold=2"]):
+        with pytest.raises(rs.SpecError):
+            rs.check_holds(rs.parse_grid(bad), "--grid")
+    with pytest.raises(rs.SpecError):
+        rs.check_holds([{"hold": {"int": [2, 8]}}], "params")
+    assert rs.check_holds([{"hold": [4, 6], "r": [1, 2]}], "params")
+
+
 def test_livewalk_command_patches_the_route_and_names_the_card(tmp_path, monkeypatch):
     monkeypatch.setenv("ROUTESEARCH_SLOTS", str(tmp_path / "slots"))
     spec = {"card1": "build/pc/cards/a.mcd", "route": [{"act": "SEQ", "seq": []}, {"act": "DODGE", "jy": -100}], "score": "hp", "step": 2, "fight": True}
