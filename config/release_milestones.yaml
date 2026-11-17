@@ -12698,8 +12698,8 @@ milestones:
   frames: 32012
   evidence: 'm7-uptown2: m7-pcplay58''s Uptown-win inputs to pass 20400 (segroute77''s, lane3 5c2409fe7), then a live fight found by
     routesearch beam with no life lost and stage window record 59 kept (pc_game --jev-wrec 3:59): the life-8128 record won at 29596 with
-    life 96, so the Continue gives +0 (E3 retired); sub-city 1 replays identically; flag 0x52; inherited Woods 0x604 forge via
-    card-lake-earned-machine-buster; no new forge'
+    life 96, so the Continue gives +0 (E3 retired); sub-city 1 replays identically; flag 0x52; no forge inherited (the Woods 0x604
+    forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_uptown_win.press
   input_sha256: 81582ef6e9495954d766719dede1cc23a1073fbc1fba5b6a1bb87d9f7971fb25
   card:

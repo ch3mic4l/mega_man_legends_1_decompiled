@@ -8,8 +8,8 @@
 # its saved state stays 3 as on the old card, and sub-city 1 replays identically. Flag 0x52, scene 0x42 skipped (cd:43+666 START).
 # End: stage 25 area 3 (0, -1, 0), yaw 0, life 96, chapter 9: the old end state except life (48 -> 96), pass and rand_calls.
 # Card at 31992.
-# Inherited forge (pcplay58 review): the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster);
-# this leg's own progress is earned by inputs.
+# No forge inherited (forge_census: 0 on the chain; the Woods 0x604 forge via card-lake-earned-machine-buster is history, no
+# longer in this ancestry); this leg's own progress is earned by inputs.
 # Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
