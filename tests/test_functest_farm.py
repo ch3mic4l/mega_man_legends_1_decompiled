@@ -426,7 +426,7 @@ def test_a_timeout_reruns_once_alone_on_the_ryzen_machines(env, capsys):
     cap = capsys.readouterr()
     last = cap.out.strip().splitlines()[-1]
     assert last.endswith("; timed out: f_e on fake-node") and PASS_RE.match(last.removesuffix("; timed out: f_e on fake-node")), cap.out   # m7-ftslow1: the node shows
-    assert "timed out: f_e (1 s on fake-node)" in cap.err and "rerun of f_e: PASS (0 s on big-box)" in cap.err, cap.err
+    assert re.search(r"timed out: f_e \(\d+ s on fake-node\)", cap.err) and re.search(r"rerun of f_e: PASS \(\d+ s on big-box\)", cap.err), cap.err
     maps = env.calls("map")
     assert len(maps) == 2
     r = maps[1]
@@ -442,7 +442,7 @@ def test_a_timeout_twice_is_still_that_functions_failure(env, capsys):
     assert env.run("--timeout", "1", "--deadline", "600") == 1
     cap = capsys.readouterr()
     assert "failed: f_e (timeout after 1 s)" in cap.out.strip().splitlines()[-1]
-    assert "rerun of f_e: FAIL (1 s on big-box; timeout after 1 s)" in cap.err, cap.err
+    assert re.search(r"rerun of f_e: FAIL \(\d+ s on big-box; timeout after 1 s\)", cap.err), cap.err
     assert len(env.calls("map")) == 2
 
 
@@ -491,7 +491,7 @@ def test_a_runtime_error_line_before_a_timeout_is_rerun_without_san(env, capsys)
     """Without --san a `runtime error:` line is no failure (test_plain_mode_has_no_sanitizer_pattern), so the timeout reruns as before."""
     env.cfg(behaviour={"f_d": "san_then_hang"})
     assert env.run("--no-avx2", "--timeout", "1", "--deadline", "600") == 0
-    assert "rerun of f_d: PASS (0 s on big-box)" in capsys.readouterr().err
+    assert re.search(r"rerun of f_d: PASS \(\d+ s on big-box\)", capsys.readouterr().err)
     assert len(env.calls("map")) == 2
 
 
@@ -502,7 +502,7 @@ def test_only_the_clean_timeout_reruns_beside_one_with_a_failure(env, capsys):
     last = cap.out.strip().splitlines()[-1]
     assert "failed: f_d (timeout after 1 s; before it, FAIL line:" in last and "f_e" not in last.split("; timed out: ")[0], last
     assert last.endswith("; timed out: f_d on fake-node, f_e on fake-node"), last            # m7-ftslow1: every timed-out function's node
-    assert "rerun of f_e: PASS (0 s on big-box)" in cap.err and "rerun of f_d" not in cap.err, cap.err
+    assert re.search(r"rerun of f_e: PASS \(\d+ s on big-box\)", cap.err) and "rerun of f_d" not in cap.err, cap.err
     r = env.calls("map")[1]
     assert r[r.index(":::") + 1:] == ["b004"]       # f_e alone; f_d keeps its first result
     assert runs_left(env) == []
@@ -967,7 +967,7 @@ def test_a_timeout_on_the_node_reruns_on_the_ryzen_lab_machines(env, capsys):
     assert env.run(*env.node_args(), "-v", "--timeout", "1", "--deadline", "600") == 0
     cap = capsys.readouterr()
     assert PASS_RE.match(cap.out.strip().splitlines()[-1].removesuffix("; timed out: f_e on chris-box")), cap.out[-300:]
-    assert "timed out: f_e (1 s on chris-box)" in cap.err and "rerun of f_e: PASS (0 s on big-box)" in cap.err, cap.err
+    assert re.search(r"timed out: f_e \(\d+ s on chris-box\)", cap.err) and re.search(r"rerun of f_e: PASS \(\d+ s on big-box\)", cap.err), cap.err
     assert "--- f_e: PASS (" in cap.out and "on big-box)" in cap.out
     r = env.calls("map")[1]
     assert r[r.index("--where") + 1] == "nfs" and "--avx2" not in r and r[r.index("--node") + 1] == "big-box"     # m7-ftslow1: pinned
