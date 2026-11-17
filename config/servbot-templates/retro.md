@@ -13,14 +13,17 @@ Read, in this order:
 **Check before citing.** Every figure and every claim about a review is read from its source in this session. A summary by the orchestrator or a coder is
 not a source. (On 2026-11-17 the orchestrator's own summary called six substantive findings "figure and lint mismatches" and left out an idle lane.)
 
-**Classify** each finding that has no `class=` tag as one of: `docs` (a doc or comment is wrong), `lint` (a lint or tool would have caught it), `rule` (work
-committed against a brief rule or a ruling of the user), `code` (a defect in the change), `process` (queueing, dispatch, waiting, handoff). Give the tally.
+**Classify** each finding that has no `class=` tag. One class per finding. `lint`: the finding is a line that one of the required lints printed, reported as it stands; it takes precedence over every other class. Otherwise the first of these that fits: `rule` (work committed against a brief rule or a ruling of the user), `code` (a defect in the change, tools and tests included), `docs` (a doc, comment or report says something wrong), `process` (queueing, dispatch, waiting, handoff). Give the day's tally.
+
+**Seven days.** The seven-day count of a class is today's tally plus the rows below, each the `CLASSES:` line of an earlier retro report (the six days before {{date}}):
+{{classes_7d}}
+These rows are the one earlier summary you may use: each was tallied from the original findings by this same procedure. Everything else is still read from its source. A `no retro` or `no CLASSES line` row counts for nothing; if fewer than seven days have a row (today's included), say on how many days the count rests.
 
 **Then:** name the one bottleneck that costs the most, with its figures. Then at most three proposals, most valuable first. Each has: the change in one or two
 sentences; **Tier A or B** (`docs/team.md`, "Flow report, daily retro, and who may change what": A = inside the existing rules, B = anything that changes a review rule,
 a ruling of the user, the merge gate, the golden rules, model or usage settings or what is pushed; no tier or unsure is B); the figure in `{{flow_json}}` it
-should move and which way; the evidence (`file:line`). A finding class seen three times in seven days gets a proposal for a lint or a rule line, not a reminder.
+should move and which way; the evidence (`file:line`). A finding class whose seven-day count is three or more gets a proposal for a lint or a rule line, not a reminder.
 For each proposal of the previous retro that `.team/orch/retro-log.md` marks applied: did its figure move? Say keep, revert or too early.
 
 **Report form** (under 80 lines): `## Bottleneck`, `## Proposals` (numbered, the fields above), `## Earlier proposals`, `## For the user` (the Tier B proposals as
-yes/no questions, each with the recommended answer first), then the last line `STATUS: DONE`.
+yes/no questions, each with the recommended answer first), then, directly above the last line, the tally as `CLASSES: docs=N lint=N rule=N code=N process=N` (today's findings by class: the tagged ones plus your classification of the untagged ones, the five names in this order, a number for each) and the last line `STATUS: DONE`.

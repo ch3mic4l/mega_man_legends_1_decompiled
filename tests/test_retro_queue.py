@@ -352,3 +352,17 @@ def test_the_table_is_in_the_dry_run_command(fake, capsys, tmp_path):
     out = capsys.readouterr().out
     assert "classes_7d=" in out and "2026-11-16" in out
     assert rq.CLASSES_RE.match(LINE.format(1, 2, 3, 4, 5)) and rq.CLASS_NAMES == ("docs", "lint", "rule", "code", "process")
+
+
+def test_every_class_rule_text_is_the_same_in_the_four_places():
+    key = "One class per finding. `lint`: the finding is a line that one of the required lints printed, reported as it stands; it takes precedence over every other class."
+    rest = "Otherwise the first of these that fits: `rule` (work committed against a brief rule or a ruling of the user), `code` (a defect in the change, tools and tests included), `docs` (a doc, comment or report says something wrong), `process` (queueing, dispatch, waiting, handoff)."
+    for rel in ("docs/lane-rules.md", "config/servbot-templates/retro.md", "config/servbot-templates/review.md", "config/servbot-templates/route-review.md"):
+        text = " ".join((ROOT / rel).read_text().split())
+        assert key in text and rest in text, rel
+
+
+def test_the_template_asks_for_the_line_the_table_reader_accepts_and_uses_the_table():
+    text = (ROOT / "config" / "servbot-templates" / "retro.md").read_text()
+    assert "{{classes_7d}}" in text and "CLASSES: docs=N lint=N rule=N code=N process=N" in text
+    assert "directly above the last line" in " ".join(text.split())

@@ -679,7 +679,8 @@ Two timers keep the improvement loop running by itself (user 2026-11-17: "so I d
 - **`mml-retro.timer`**, daily 08:00 local: `tools/orch/retro_queue.py` adds one Codex task `mml-retro-DATE` from `config/servbot-templates/retro.md`
   (idempotent per date). The reader is a Codex reviewer pane, not the orchestrator: it reads the fresh flow figures, the day's changes-requested reviews and
   yesterday's retro, and writes `.team/retro-DATE.md` with one bottleneck and at most three proposals, each marked Tier A or B. Every finding carries
-  a class (`docs`, `lint`, `rule`, `code`, `process`: `docs/lane-rules.md`, "Reviewer rules"); a class seen three times in seven days gets a lint or a rule line.
+  one class (`docs`, `lint`, `rule`, `code`, `process`; one per finding, `lint` first: `docs/lane-rules.md`, "Reviewer rules"); a class whose seven-day count is three or more gets a lint or a rule line.
+  The seven-day count is today's tally plus the `CLASSES: docs=N lint=N rule=N code=N process=N` line (directly above `STATUS: DONE`) of each retro report of the six days before; `retro_queue.py` lists those lines in the task.
 
 **Tier A: the orchestrator applies it, then reports it.** A change inside the existing rules: dispatch order, a fix task first, a new or stricter lint,
 a service or script repair, a brief wording that restates an existing rule. It goes through the normal task and review. The orchestrator adds one line

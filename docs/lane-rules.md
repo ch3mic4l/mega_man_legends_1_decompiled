@@ -112,9 +112,8 @@ Found more work? Say so in the report. The orchestrator queues it.
 
 Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the review tree (a scratch tree), the range, and what to check.
 - Report only actionable findings, most severe first. Each one has a `file:line`, the problem and a concrete fix.
-- Each finding's heading carries its severity and a class: `1. **[P2] class=rule ...`. The class is one of `docs` (a doc or comment is wrong), `lint` (a lint or
-  tool would have caught it), `rule` (work committed against a brief rule or a ruling of the user), `code` (a defect in the change), `process` (queueing, dispatch,
-  waiting, handoff). `tools/flowreport.py` counts the tag; the daily retro (`docs/team.md`) acts on a class seen three times in seven days.
+- Each finding's heading carries its severity and a class: `1. **[P2] class=rule ...`. The class is one of `docs`, `lint`, `rule`, `code`, `process`. One class per finding. `lint`: the finding is a line that one of the required lints printed, reported as it stands; it takes precedence over every other class. Otherwise the first of these that fits: `rule` (work committed against a brief rule or a ruling of the user), `code` (a defect in the change, tools and tests included), `docs` (a doc, comment or report says something wrong), `process` (queueing, dispatch, waiting, handoff).
+  `tools/flowreport.py` counts the tag; the daily retro (`docs/team.md`) acts on a class seen three times in seven days.
 - The review file the brief names is your only write. End it with `VERDICT: APPROVE` or `VERDICT: CHANGES REQUESTED`, then `REVIEW: DONE`.
 - Never edit other files, commit, or run destructive commands.
 
