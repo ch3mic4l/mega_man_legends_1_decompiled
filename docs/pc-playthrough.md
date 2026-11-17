@@ -2716,6 +2716,16 @@ P-S71: [Life96, Lake victory and Clozer](pc-playthrough-segroute71.md) records
 the input purchases, retained card legs, gate/refractor, boss victory and Clozer
 key535/generator49, raised Guidance Unit and return to Flutter.
 
+### P-S75: earned Woods ancestry and chapter-9 arrival
+
+[The earned chain](pc-playthrough-segroute75.md) replaces lane3's Woods
+`0x604` survey with an input-earned victory and license, replays the downstream
+cards and reaches the chapter-9 heal terminal and Uptown arrival. The Uptown
+fight is now won in P-S77; the sub-city fights and chapter10 Main Gate entry remain open.
+
+### P-S77: earned Uptown victory and sub-city arrival
+
+[The earned continuation](pc-playthrough-segroute77.md) wins Uptown with Active Buster and ordinary buster, saves at HP48, then Continues to sub-city1 at HP96. Both new cards copy their earned parents without a forge. The reference street1 combat dies with this weaker loadout; the remaining keys and final MainGate card are open. The linked table records every earned ancestor and the measured differences from decomp’s MainGate start.
 ### Street 3 cleared by inputs, life 36 (m7-pcplay63)
 
 Continues the pcplay62 section (above). One release entry with a card: `card-lake-earned-mb-street3-clear`
@@ -2846,3 +2856,43 @@ life 112. No first difference in this leg.
 **For the fight (decomp, m7-segroute97)**: from `card-lake-earned-mb-maingate-door`, the arena is reached with life 112 of max 112,
 the Energy Canteen 3/3 (48 life), the buster (wsel 8, buster_attack 2; no Machine Buster in slot 2, unlike the forged chain),
 special energy 32 (0 once in the arena), 2,980z. The forged chain entered phase 1 with life 160 of 160 and the Machine Buster.
+
+### The earned chain's joins: the door at full life and four joins run through (m7-pcplay66)
+
+`tools/pc/forge_census.py --chain card-lake-earned-mb-maingate-door --life-max 80` walks the earned chain from New Game to the
+Machine Buster's door: 40 start links, one forge (`card-earned-road-604-survey`'s `set_flags` 1540, decomp's m7-segroute96
+re-root), every link a join card. The census is in `docs/playthrough/README.md` ("Earned chain"). What was retired by inputs:
+
+- **The door at 112 of 112.** pcplay65 reached the door at life 80 (the area-1 guard, kind 0x57, hit twice), so the door
+  card's Continue gave +32. The guard's HUNT was searched again from pcplay65's pre-guard press file (`routesearch sweep
+  --random 128`, then `climb` from the last pass before its one hit; params dodge r, hold, side, jump, fire, back): dodge r 484,
+  hold 6, side 0, jump 400, fire 1976, back 800 kills it at 20116 with no hit, area 2 at 21174. Area 2's a2p6 route was swept
+  with one dodge for all its legs (leg `*`): r 800, hold 6, side -1, jump 150, no hit. The area-2 and door files are re-cut from
+  that run at the same places (area 2 card at 21346, the door at (479, -817) at 26352, card at 26356), both at 112 of 112; the
+  arena leg (`seg_lake_earned_mb_maingate_arena`) replays from the new card unchanged after its first check.
+- **Joins run through** (`tools/pc/routesearch.py splice`: the parent's presses to its save, the child's moved onto the same run
+  from the child's control pass, its Continue-menu presses dropped, cd presses re-based by the CD count). The child entry keeps
+  its id, milestone and end place and starts from the grandparent; the parent entry stays in the manifest off the chain.
+  - `card-lake-earned-mb-street3-out` (36 of 96, +60): `card-lake-earned-mb-maingate-entry` runs on from `-street3`; the Junk
+    Shop's gauge buy refills 36 -> 112 at the same pass. Stage 18 is walked live (a CIRCLE to (74, -385), facing 2268).
+  - `card-lake-earned-mb-clozer-air-win` (51 of 80, +29): `card-lake-earned-mb-city-gauge` runs on from `-clozer-air-first`;
+    Roll's SUPPORT talk refills 51 -> 80, the gauge 80 -> 96. Stage 5's door 2 is walked live (livewalk, CIRCLE facing 3072).
+  - `card-lake-earned-mb-clozer-guidance-flutter` (48 of 80, +32): `card-lake-earned-mb-clozer-active-flutter` runs on from
+    `-clozer-generator`; the leg's talk at (-64, 192) refills 48 -> 80 at 16831. No live walk needed.
+  Each new card was checked against the old one by replaying the next leg from both: the same states, the rand count included
+  (uptown-win to 26920, key534 to its end, the door leg to 26354).
+- **The Continue's other effects.** Besides life, a Continue refills the special weapon's energy (`sp_energy`: 0 after the
+  street-3 run, 32 after a Continue) and resets the rand count to 0. The rand reset is why a spliced run needs a live walk where
+  the old leg met a moving object or a door it entered from a fixed spot (stage 18, stage 5).
+- **Not retired, with the lever.** A join is worth running through only where the next leg holds a refill; otherwise the
+  deficit moves on into a fight. `-clozer-console-area4` (life 8) and `-key2` (32) carry their deficit through their next legs
+  (no refill; the console leg's Continue also respawns at (35, 64)). `-uptown-win` (48 of 96, +48): street 3 costs 60, and there
+  is no heal on the way (the "heal terminal" is chapter 8's story terminal; the car is walled, pcplay58). The lever is the Uptown
+  fight with less loss. `-clozer-boss` (won at life 0, +80): the boss with life left.
+  Screened the same way with no use: `-key3` and `card-lake-earned-machine-buster` carry their deficit to the same end place;
+  `-clozer-area9` → `-clozer-key535`, `-key1` → `-key2` and `card-attack-unforged-win` → `card-cityhall-unforged-heal` (life 11
+  before the City Hall heal) die; `-takeoff` → `-clozer-area5` and `card-lake-earned-takeoff-survey` → `-boat1-won-survey`
+  diverge with no refill before.
+- **routelint over the chain: 0 findings.** `--fix` wrote the missing "Inherited forges" header line in 34 press files (comments
+  only; no input hash changes), and the two entries with no end check got one from a replay: `card-attack` at 90026 (stage 5
+  area 1, life 30) and `card-cityhall-unforged-heal` at 53682 (stage 6 area 0, life 80).

@@ -1,7 +1,8 @@
 # Chapter step: 6 -> 6.
 # m7-segroute71-r1; start card-lake-earned-life-gate-survey.
-# Inherited Woods 0x604 forge via card-earned-road-604-survey; no new forge.
+# P-S75: input-earned Woods via card-earned-woods-license; no forge on this chain.
 # Normal Continue/save-copy chain; docs/pc-playthrough-segroute71.md.
+# Inherited forges: card-earned-road-604-survey (set_flags)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

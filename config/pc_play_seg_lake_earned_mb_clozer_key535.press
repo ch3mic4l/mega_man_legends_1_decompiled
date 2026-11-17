@@ -4,6 +4,7 @@
 # (tools/pc/doorroute.py, no fighting) from 5200 along segroute71's area-9 path north to (-6749, 5839) at 5596, untouched; L1 30 at
 # 5600 (yaw 2548) and CIRCLE at 5638: the door, area 8 at 5720 (-3840, -1344), segroute71's 6716; then its presses from 6716 on,
 # each 996 passes earlier: key 535 (flag 0x535) at (-6200, 781), life 80, 1,030z, card at 7872.
+# Inherited forges: card-earned-road-604-survey (set_flags)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

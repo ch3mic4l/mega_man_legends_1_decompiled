@@ -6,6 +6,7 @@
 # segroute77's. Card at 26900. No forge on this leg.
 # Inherited forge (pcplay58 review): the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster);
 # this leg's own progress is earned by inputs.
+# Inherited forges: card-earned-road-604-survey (set_flags)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
