@@ -107,3 +107,56 @@ def test_mergetip_union_merges_claims_in_a_scratch_folder_of_its_own(repo):
     assert p.returncode == 0, p.stdout + p.stderr
     text = (r / "docs/claims.md").read_text()
     assert "| lane9 | y | open |" in text and "| master | z | open |" in text
+
+
+def _order(cmds, *heads):
+    idx = [next(i for i, c in enumerate(cmds) if c.startswith(h)) for h in heads]
+    return idx == sorted(idx)
+
+
+def test_a_merge_that_renames_a_symbol_re_splits_and_rebuilds_expected_before_the_checks(repo):
+    # gate128 (2026-11-17): func_8001A968 -> Sound_command_start_voices was merged, ~/MML1's expected/ kept the old name and 7 tests failed
+    r, run = repo
+    (r / "config").mkdir()
+    (r / "config/symbols.us.main.txt").write_text("func_8001A968 = 0x8001A968;\n")
+    sh(r, "add", "-A")
+    sh(r, "commit", "-qm", "symbols")
+    sh(r, "checkout", "-qb", "lane9")
+    (r / "config/symbols.us.main.txt").write_text("Sound_command_start_voices = 0x8001A968;\n")
+    sh(r, "commit", "-qam", "rename")
+    sh(r, "checkout", "-q", "master")
+    p, cmds = run("mergetip.sh", "lane9", "lane9", "rename")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert "python configure.py --version us --force-splat" in cmds and "ninja -j16 expected" in cmds
+    assert _order(cmds, "python configure.py", "ninja -j16 expected", "make check")
+
+
+def test_a_merge_without_symbol_changes_does_not_re_split(repo):
+    r, run = repo
+    sh(r, "checkout", "-qb", "lane9")
+    (r / "b.txt").write_text("b\n")
+    sh(r, "add", "-A")
+    sh(r, "commit", "-qm", "work")
+    sh(r, "checkout", "-q", "master")
+    p, cmds = run("mergetip.sh", "lane9", "lane9", "work")
+    assert "python configure.py --version us " in [c + " " for c in cmds] and "ninja -j16 expected" in cmds
+
+
+def test_the_gate_re_splits_when_the_symbol_files_changed_since_the_last_gate(repo, tmp_path):
+    r, run = repo
+    (r / "config").mkdir()
+    (r / "config/symbols.us.main.txt").write_text("func_8001A968 = 0x8001A968;\n")
+    sh(r, "add", "-A")
+    sh(r, "commit", "-qm", "symbols")
+    configure = lambda cmds: [c for c in cmds if c.startswith("python configure.py")]  # noqa: E731
+    _, cmds = run("gate.sh", "1")
+    assert configure(cmds) == ["python configure.py --version us --force-splat"]         # no record of the last gate: re-split
+    assert _order(cmds, "python configure.py", "ninja -j16 expected", "make check")
+    (tmp_path / "cmds").unlink()
+    _, cmds = run("gate.sh", "2")
+    assert configure(cmds) == ["python configure.py --version us"]                       # unchanged since gate 1
+    (r / "config/symbols.us.main.txt").write_text("Sound_command_start_voices = 0x8001A968;\n")
+    sh(r, "commit", "-qam", "rename merged")
+    (tmp_path / "cmds").unlink()
+    _, cmds = run("gate.sh", "3")
+    assert configure(cmds) == ["python configure.py --version us --force-splat"] and "ninja -j16 expected" in cmds

@@ -62,7 +62,10 @@ if ! git diff --quiet $RB $SHA -- config/release_milestones.yaml && ! git diff -
     || { echo "MERGE CONFLICT in $LANE: config/release_milestones.yaml (relblock: both sides changed one entry; merge left open for the orchestrator)"; exit 1; }
   git add config/release_milestones.yaml; rel=1
 fi
-{ nice .venv/bin/python configure.py --version us && nice ninja -j16 && nice make check && nice make pc-check \
+# a merge that changes the symbol files or a splat yaml re-splits asm/ (--force-splat), and `ninja expected` brings expected/ up to date
+# (its splat edge depends on those files) (m7-retrolint3, gate128: a merged rename left expected/ naming the old symbol)
+FS=; git diff --cached --name-only HEAD | grep -qE '^config/(symbols\..*\.txt|splat.*\.yaml)$' && FS=--force-splat
+{ nice .venv/bin/python configure.py --version us $FS && nice ninja -j16 && nice ninja -j16 expected && nice make check && nice make pc-check \
   && { [ $rel = 0 ] || { nice ninja -f build/pc/build.ninja -j16 build/pc/pc_game && timeout 1500 nice .venv/bin/python -m pytest -q tests/test_release_check.py tests/test_pc_frame.py tests/test_story_card.py tests/test_jev_play.py tests/test_doorroute.py; }; }; } >> $L 2>&1 \
   || { echo "CHECK FAILED in $LANE (merge staged, not committed; see $L)"; exit 1; }
 # $note starts with a newline; one more makes the blank line that ends the subject.

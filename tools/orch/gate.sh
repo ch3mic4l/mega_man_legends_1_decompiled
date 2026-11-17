@@ -30,4 +30,9 @@ farm_tests() {
 }
 # Python tests (user 2026-11-13): gate_pytest.sh runs beside the farm steps; GREEN needs it too. Its farm-safe files go to the farm
 # (user 2026-11-16, config/gate_pytest.tsv), the local-only ones run here
-{ nice .venv/bin/python configure.py --version us && nice ninja -j16 && nice make check && nice make pc-check && nice make pc -j16 && { GATE_PYTEST_REV=$REV bash tools/orch/gate_pytest.sh $L & PYT=$!; true; } && farm_tests && nice make pc-san-test-farm && wait $PYT && same_head; } >> $L 2>&1 && echo "GATE60 GREEN $(git rev-parse --short $REV)" >> $L || echo "GATE60 FAILED" >> $L
+# generated trees (m7-retrolint3, gate128: expected/ predated a merged rename, progress.py read the old symbol): asm/ is re-split
+# (--force-splat) when the symbol files or splat yamls differ from the last gate's (.team/orch/splat-inputs.sha), and `ninja expected`
+# rebuilds expected/ (its splat edge depends on those files) before the tests read it
+SPI=$(cat config/symbols.*.txt config/splat*.yaml 2>/dev/null | sha1sum | cut -c1-40); FS=
+[ "$(cat .team/orch/splat-inputs.sha 2>/dev/null)" = "$SPI" ] || FS=--force-splat
+{ nice .venv/bin/python configure.py --version us $FS && echo "$SPI" > .team/orch/splat-inputs.sha && nice ninja -j16 && nice ninja -j16 expected && nice make check && nice make pc-check && nice make pc -j16 && { GATE_PYTEST_REV=$REV bash tools/orch/gate_pytest.sh $L & PYT=$!; true; } && farm_tests && nice make pc-san-test-farm && wait $PYT && same_head; } >> $L 2>&1 && echo "GATE60 GREEN $(git rev-parse --short $REV)" >> $L || echo "GATE60 FAILED" >> $L
