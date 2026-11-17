@@ -1074,7 +1074,7 @@ class Run:
         if slow:
             self.say("the farm's time limit ended: " + ", ".join(t for t in self.timed_out if t.startswith("job ")) + f" ({len(slow)} function(s) without a result)")
         if lost:
-            self.say("lost: " + ", ".join(lost_tags) + f" ({len(lost)} function(s) without a result; resubmitted once, pinned to {' / '.join(PIN_NODES)})")
+            self.say("lost: " + ", ".join(lost_tags) + f" ({len(lost)} function(s) without a result)")  # where they go again is the caller's message (gatefix130)
         return ((plan(again, self.est, self.a.min_job, self.a.max_jobs), mem) if again else None,
                 plan(slow, self.est, self.a.min_job, self.a.max_jobs) if slow else [],
                 plan(lost, self.est, self.a.min_job, self.a.max_jobs) if lost else [])
