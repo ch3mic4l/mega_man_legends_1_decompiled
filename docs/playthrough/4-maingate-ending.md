@@ -3234,19 +3234,23 @@ special weapon is never fired). Hits taken (a PC replay of the file, `rp1`): 112
 12554 (→ 64), → 16 at 14742; none after. The replay ends at 18800 at (680, -278), life 16, as the live run.
 
 **Phase 2 (kind 22, life 16,384) not won.** It is present from 20932 (the scratch fight's offset, 2,172 passes after the phase-1
-death). From life 16 any hit kills. A sweep from 20932 (16 variants) dies at once (best 14,656). Climb `cp2` (branch-before-each-hit,
+death). Phase 2 starts at life 16, the phase-1 endpoint; a 48-point hit kills from there, an 8-point one does not. A sweep from 20932 (16 variants) dies at once (best 14,656). Climb `cp2` (branch-before-each-hit,
 192 children a round, grid hold/r/jy/evade.6) from the best (hold 6, r 600, jy -700, evade.6 1400), eleven rounds: the boss
 14,656 → 12,256 → 10,624 → 7,744 → 7,168 → 5,680 → 5,200 → 4,480 → 3,472 → 2,272 (r10/P38886_v12: hold 4, r 600, jy -500, evade.6
-1000; dies at 42146). Round 11's "best" was a hold-3 run cut short (below). Climb `cp3` (holds 4..8 only) from r10: 2,224, life 8
+1000; life 8 at its branch 38886, fatal hit at 41310 (8 → 0), the run ends at 42146). The chain lost 8 life in
+round 4 (r4/P29208_v24: 16 → 8 at 29828); every later round branches at life 8. Round 11's "best" was a hold-3 run cut short (below). Climb `cp3` (holds 4..8 only) from r10: 2,224, life 8
 at its branch, dead 34 passes later, so no branch point of 40 or more fitted and the climb stopped. Climb `cp4` from r10 with
-branch points 40..2000 passes before the hit (384 children): **1,648** (r1/P40310_v14: hold 5, r 600, jy -700, evade.6 1000; hit at
-41286, dead by 42422). Stopped there at the end of the time box (about 3,500 search runs in phase 2).
+branch points 40..2000 passes before the hit (384 children): **1,648** (r1/P40310_v14: hold 5, r 600, jy -700, evade.6 1000; life 8
+at its branch 40310 and still 8 at boss life 1,648 at 41284, fatal hit at 41286 (8 → 0), the run ends at 42422). Stopped there at the end of the time box (about 3,500 search runs in phase 2).
 
-**Next.** Phase 2 needs about 1,650 more damage at life 16, where any hit kills. Levers, cheapest first: more `cp4` rounds (each
+**Next.** Phase 2 needs about 1,650 more damage from the best branch, which carries life 8 (phase 2 itself starts at 16); the
+next hit of 8 or more kills. Levers, cheapest first: more `cp4` rounds (each
 round gains 500..1,000; branch points far before the hit help when the player is already low); a phase-1 line that ends with more
 life (the canteen used later, or one hit fewer: phase 1 took three); attack 4 (lane3's Blaster Unit door card,
 `card-lake-earned-mb-maingate-door-blaster`, m7-segroute99), which shortens both phases by a quarter; a Life Gauge (3,000z at max
-112, 20z more than the door card's 2,980z) for one more phase-1 hit.
+112, 20z more than the door card's 2,980z): max life 112 → 128, +16, so the phase-1 budget with the one-use canteen (+48) is
+176 instead of 160. Three 48-point hits then leave 32 instead of 16 (a fourth still kills): the gauge buys margin in phase 2,
+not one more phase-1 hit.
 
 **Tool fix.** A `hold` of 3 in a grid made the walker reply `A RIGHT 3`, which the game refuses (`JEV_MIN_HOLD` 4: "bad reply"); the
 run stopped at once without its next hit and was ranked alive and best (cp2 round 11). `routesearch.py` now refuses a hold below 4
