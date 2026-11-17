@@ -459,7 +459,7 @@ def test_two_gates_pending_are_both_said_in_one_wake(world):
     assert w.poll() is None
 
 
-def test_merge_open_wakes_once_per_merge_head_then_hourly_and_again_for_a_new_one(world):
+def test_merge_open_wakes_once_per_merge_head_then_one_reminder_and_again_for_a_new_one(world):
     # m7-retrolint3 (the wake service, 2026-11-17 11:55, 11:56 and 12:06): one conflict woke the orchestrator on every poll
     sh, w, root, clock, *_ = world
     w.poll()                                                                     # the start-up reports (the open job, the tasks) out of the way
@@ -472,8 +472,12 @@ def test_merge_open_wakes_once_per_merge_head_then_hourly_and_again_for_a_new_on
     assert text.startswith("MERGE OPEN ") and "still open after 61 min: reminder" in text
     clock[0] += 60
     assert w.poll() is None
-    w2 = ow.Watcher(sh, root=root, now=lambda: clock[0])                         # a restart keeps what was said
+    clock[0] += 3600
+    assert w.poll() is None                                                      # review m7-retrolint3 P2: one reminder, no third wake
+    w2 = ow.Watcher(sh, root=root, now=lambda: clock[0])                         # a restart keeps what was said, the reminder too
     w2.poll()
+    assert w2.poll() is None
+    clock[0] += 3600
     assert w2.poll() is None
     (root / ".git/MERGE_HEAD").write_text("b" * 40 + "\n")                       # another merge's conflict
     text = w2.poll()
