@@ -7,7 +7,7 @@
 #   CIRCLE facing 2268; the Continue's reset rand count moves the player there otherwise), stage 26 area 9 at 39262, then the
 #   leg's cd-relative presses (cd 49 on). End: the Main Gate's entry (-768, 20960), life 112 of 112, the canteen 3/3, 1,530z.
 # Nothing from the disc: button timings only. No damage cut, no override, no new forge.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

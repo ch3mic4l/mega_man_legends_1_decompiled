@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -223,9 +224,44 @@ def listing(path):
     return sorted(p.name for p in path.iterdir()) if path.is_dir() else None
 
 
+# Every path component of every card name these tests pass (and the directories on the way to the cards), and the suffixes of a card and its
+# companions: the only names a card-host run could make in the repository root, build/ or build/pc. Other test files make and remove their own
+# scratch names there while the gate's pytest shards run in parallel (build/pc/ramhash-test-run, build/pc/tmpXXXXXXXX, build/us-pytest-fix, ...;
+# m7-gateflake1), so a whole listing of those directories is not stable; build/pc/cards/ is written by this file alone and is compared whole.
+CARD_RUN_NAMES = frozenset({"build", "pc", "cards", "x.mcd", "a", "b.mcd", "sub", "newdir", "review-outside", "y.mcd", "fresh", "card.mcd", "z.mcd",
+                            "mml-save-card-test.mcd", TEST_NAME})
+CARD_RUN_SUFFIXES = (".mcd", ".lock", ".tmp", ".gme")
+
+
+def card_run_names(path):
+    """the names in PATH a card-host run could have made (None when PATH is not a directory)"""
+    names = listing(path)
+    return None if names is None else [n for n in names if n in CARD_RUN_NAMES or n.endswith(CARD_RUN_SUFFIXES) or n.startswith("save-card-test")]
+
+
 def outside_state():
-    """what a refused run must leave as it was: the repository root, build/, build/pc and build/pc/cards (names), and /tmp's test names"""
-    return (listing(ROOT), listing(ROOT / "build"), listing(ROOT / "build" / "pc"), listing(CARDS), Path("/tmp/mml-save-card-test.mcd").exists())
+    """what a refused run must leave as it was: the names it could make in the repository root, build/ and build/pc, all of build/pc/cards, and /tmp's test name"""
+    return (card_run_names(ROOT), card_run_names(ROOT / "build"), card_run_names(ROOT / "build" / "pc"), listing(CARDS),
+            Path("/tmp/mml-save-card-test.mcd").exists())
+
+
+def test_outside_state_ignores_other_tests_scratch_names_and_sees_a_card_name():
+    """m7-gateflake1: another shard's scratch name in build/pc does not change the state; a card-like name there does"""
+    pc = ROOT / "build" / "pc"
+    if not pc.is_dir():
+        pytest.skip("build/pc first")
+    before = outside_state()
+    scratch = Path(tempfile.mkdtemp(prefix="gateflake-scratch-", dir=pc))
+    try:
+        assert outside_state() == before
+    finally:
+        scratch.rmdir()
+    fd, made = tempfile.mkstemp(prefix="gateflake-", suffix=".mcd", dir=pc)
+    os.close(fd)
+    try:
+        assert outside_state() != before
+    finally:
+        os.unlink(made)
 
 
 @pytest.fixture

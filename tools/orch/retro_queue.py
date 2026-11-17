@@ -9,7 +9,11 @@ what `flowreport.py` writes. Idempotent: a task `QUEUE-retro-DATE` in any state 
 
 --dry-run runs the flow report with its own --dry-run (nothing written or sent), prints the `servbot add` command and adds nothing.
 --now EPOCH replaces the clock (the window's end), --repo / --notify-agent are as in flowreport.py.
-The six days before the date: the CLASSES line of each earlier retro report goes to the template as `classes_7d` (the seven-day recurrence rule).
+The six days before the date: the table `classes_7d` (the seven-day recurrence rule) is built from the retro report FILES of those days, in a real
+run and in a dry run alike; a real run also stores each valid CLASSES line in ORCH/flow.db (insert or replace by date; a missing or malformed
+line stores nothing, and a row stored earlier for a file that is gone or malformed now stays, unrendered, as history). The `applied` rows of
+the retro log (tools/orch/retro_log.py) of the 14 days before the date go to the template as `applied`, each with its metric's value before it
+was applied and now. --dry-run stores nothing.
 Exit 0 added, already there or dry run; 2 an error (one line on stderr). The flow report's exit 1 (new alert) is not an error.
 """
 import argparse
@@ -24,6 +28,11 @@ from datetime import date as _date, timedelta
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOLS))
+import flowstore  # noqa: E402
+from flowstore import StoreError  # noqa: E402
+
+APPLIED_DAYS = 14
 RETRO_RE = re.compile(r"^retro-(\d{4}-\d{2}-\d{2})\.md$")
 CLASS_NAMES = ("docs", "lint", "rule", "code", "process")
 # The one machine-readable line above `STATUS: DONE` of a retro report: `CLASSES: docs=N lint=N rule=N code=N process=N` (the five, in this order).
@@ -141,23 +150,51 @@ def read_classes(path):
     return found
 
 
+def six_days(d0):
+    """The six dates before the date object D0 (resolve_date proved they exist), newest first, as YYYY-MM-DD."""
+    return [(d0 - timedelta(days=back)).isoformat() for back in range(1, 7)]
+
+
 def classes_7d(team_dir, d0):
-    """A markdown table, one row per day of the six days before the date object D0 (resolve_date proved they exist) (newest first; D0 itself is never read): the date, the five
-    counts of the retro report's `CLASSES:` line and the file; `no retro` for a day without a file, `no CLASSES line` for a file
-    without a valid one. Each date appears once. A malformed line is never an error."""
+    """A markdown table, one row per day of the six days before the date object D0 (newest first; D0 itself is never read): the date, the five
+    counts of that day's `CLASSES:` line and the file; `no retro` for a day without a file, `no CLASSES line` for a file without a valid
+    one. Both modes read the report files as they are now; the real run also stores each valid line as history (stored rows are never rendered).
+    Each date appears once. A malformed line is never an error."""
     rows = ["   | day | " + " | ".join(CLASS_NAMES) + " | file |", "   |---|" + "---|" * (len(CLASS_NAMES) + 1)]
-    for back in range(1, 7):
-        day = (d0 - timedelta(days=back)).isoformat()
+    for day in six_days(d0):
         path = Path(team_dir) / f"retro-{day}.md"
-        if not path.is_file():
-            rows.append(f"   | {day} | no retro |" + " |" * 5)
-            continue
-        counts = read_classes(path)
-        if counts is None:
+        counts = read_classes(path) if path.is_file() else None
+        if counts is not None:
+            rows.append(f"   | {day} | " + " | ".join(str(c) for c in counts) + f" | `{path}` |")
+        elif path.is_file():
             rows.append(f"   | {day} | no CLASSES line |" + " |" * 4 + f" `{path}` |")
         else:
-            rows.append(f"   | {day} | " + " | ".join(str(c) for c in counts) + f" | `{path}` |")
+            rows.append(f"   | {day} | no retro |" + " |" * 5)
     return "\n".join(rows)
+
+
+def one_line(text):
+    """TEXT on one line: a newline or carriage return becomes `\\n` or `\\r` (the stored text has its own backslashes doubled, so it is unambiguous)."""
+    return text.replace("\r", "\\r").replace("\n", "\\n")
+
+
+NOTHING_APPLIED = "   (nothing was applied in the last 14 days)"
+
+
+def applied_block(store, d0):
+    """The `applied` template value: one line for each `applied` row of the retro log whose retro date is one of the APPLIED_DAYS days before the
+    date object D0: retro date and proposal number, the text, the metric key and its value in the last run before the row was written and in
+    the newest run (`n/a` when that run has no such key or does not exist). STORE None or still version 1 (a dry run may meet one) holds no row."""
+    if store is None or store.version < 2:
+        return NOTHING_APPLIED
+    first = d0 - timedelta(days=APPLIED_DAYS) if d0 - _date.min >= timedelta(days=APPLIED_DAYS) else _date.min  # the earliest dates have fewer days before them
+    rows = store.applied_figures(first.isoformat(), d0.isoformat())
+    lines = []
+    for day, proposal, text, metric, before, now in rows:
+        figs = f"metric {metric}: before {flowstore.fmt_value(before) if before is not None else 'n/a'}, " \
+               f"now {flowstore.fmt_value(now) if now is not None else 'n/a'}" if metric else "no metric"
+        lines.append(f"   - {day} #{proposal}: {one_line(text)} | {figs}")
+    return "\n".join(lines) or NOTHING_APPLIED
 
 
 def run_flowreport(repo, queue, now_arg, window_hours, dry_run, notify):
@@ -173,15 +210,42 @@ def run_flowreport(repo, queue, now_arg, window_hours, dry_run, notify):
         raise RetroError(f"flowreport failed ({rc}): {' '.join(err.split())[:200]}")
 
 
-def build_command(queue, date, report, flow_md, flow_json, reviews, prev, classes="   (no earlier retro report is known)"):
+def build_command(queue, date, report, flow_md, reviews, prev, classes="   (no earlier retro report is known)", applied=NOTHING_APPLIED):
     lines = [f"   - `{r}` (review of {o})" for r, o in reviews] or ["   (none: no review asked for changes in the window)"]
-    sets = {"date": date, "flow_report": flow_md, "flow_json": flow_json, "reviews": "\n".join(lines), "classes_7d": classes}
+    sets = {"date": date, "flow_report": flow_md, "reviews": "\n".join(lines), "classes_7d": classes, "applied": applied}
     if prev:
         sets["prev_retro"] = prev
     cmd = ["servbot", "add", "--queue", queue, "--model", "codex", "--role", "code", "--template", "retro"]
     for k, v in sets.items():
         cmd += ["--set", f"{k}={v}"]
     return cmd + ["--report", report, f"retro-{date}"]
+
+
+def classes_and_applied(team, day, dry_run):
+    """(the `classes_7d` value, the `applied` value). Both modes build the table from the retro report files, so they render the same text
+    for the same files. A dry run reads the database read-only and stores nothing. A real run also stores the CLASSES line of each of the six
+    reports that has a valid one (insert or replace by date, one transaction, with the schema upgrade a version-1 file needs); a row stored
+    for a day whose file is now missing or malformed stays in the table and is not rendered."""
+    db = Path(team) / "orch" / flowstore.DB_NAME
+    if dry_run:
+        store = flowstore.FlowStore.open_ro(db)
+        try:
+            return classes_7d(team, day), applied_block(store, day)
+        finally:
+            if store:
+                store.close()
+    store = flowstore.FlowStore.open_existing_rw(db)
+    try:
+        with store.transaction():
+            store.ensure_schema()
+            for d in six_days(day):
+                path = Path(team) / f"retro-{d}.md"
+                counts = read_classes(path) if path.is_file() else None
+                if counts is not None:
+                    store.store_classes(d, counts)
+        return classes_7d(team, day), applied_block(store, day)
+    finally:
+        store.close()
 
 
 def parse_args(argv):
@@ -225,8 +289,9 @@ def _main(argv):
         run_flowreport(repo, a.queue, a.now, a.window_hours, a.dry_run, a.notify_agent)
         reviews = changes_reviews(tasks, now, a.window_hours)
         prev = previous_retro(team, date)
+        classes, applied = classes_and_applied(team, day, a.dry_run)
         cmd = build_command(a.queue, date, str(team / f"retro-{date}.md"), str(team / "orch" / "flow-report.md"),
-                            str(team / "orch" / "flow-report.json"), reviews, prev, classes_7d(team, day))
+                            reviews, prev, classes, applied)
         if a.dry_run:
             print(f"retro_queue: dry run; {len(reviews)} changes-requested review(s) in the window, previous retro: {prev or 'none'}")
             print(shlex.join(cmd))
@@ -234,7 +299,7 @@ def _main(argv):
         rc, out, err = _run(cmd)
         if rc != 0:
             raise RetroError(f"servbot add failed ({rc}): {' '.join(err.split())[:200]}")
-    except RetroError as e:
+    except (RetroError, StoreError) as e:
         print("retro_queue: error: " + " ".join(str(e).split()), file=sys.stderr)
         return 2
     print(f"retro_queue: added {tid} ({len(reviews)} changes-requested review(s), previous retro: {prev or 'none'})")

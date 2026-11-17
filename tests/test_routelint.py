@@ -106,3 +106,38 @@ def test_range_chooses_what_changed_and_the_exit_codes(tree, capsys):
     assert rl.main(["--entry", "leg1"], tree) == 0 and rl.main(["--entry", "nope"], tree) == 2
     (tree / rl.MANIFEST).write_text("milestones: 3\n")
     assert rl.main(["--all"], tree) == 2
+
+
+def test_report_range_reads_the_first_review_range_line():
+    assert rl.report_range("x\nReview range: `10fa3a934^..621a2ee45` (two commits)\nReview range a..b\n") == ("10fa3a934^", "621a2ee45")
+    assert rl.report_range("## Review range\nf3170446e..44b24e6b1\n") is None          # the heading line holds no range
+    assert rl.report_range("Requested review range: `761c6e58b..5732c88aa`.\n") == ("761c6e58b", "5732c88aa")
+    assert rl.report_range("nothing here\n") is None
+
+
+def test_r1_the_range_must_cover_the_reports_review_range(tree, capsys):
+    git(tree, "init", "-q")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "base")
+    for n in (1, 2):
+        (tree / "config/leg2.press").write_text(LEG2 + f"# edit {n}\n")
+        git(tree, "commit", "-qam", f"edit {n}")
+    rep = tree / "report.md"
+    rep.write_text("# report\n\nReview range: `HEAD~2..HEAD`.\nSTATUS: DONE\n")
+
+    def r1(*args):
+        rl.main(["--range", *args, "--report", str(rep)], tree)                       # the exit code also counts leg2's own [E1]
+        return [x for x in capsys.readouterr().out.splitlines() if "[R1]" in x or "note:" in x]
+    assert r1("HEAD~2", "HEAD") == []
+    assert r1("HEAD~2") == []                           # up to the working tree covers the tip
+    lines = r1("HEAD~1", "HEAD")                                                       # starts after the review's BASE
+    assert lines == [f"routelint: [R1] {rep}:3: --range starts at HEAD~1, after the review range's BASE HEAD~2: run `--range HEAD~2 HEAD`"]
+    lines = r1("HEAD~2", "HEAD~1")                                                     # stops before its tip
+    assert len(lines) == 1 and "--range stops at HEAD~1, before the review range's tip HEAD" in lines[0]
+    rep.write_text("# report\n## Review range\nno range\n")
+    lines = r1("HEAD~1")
+    assert len(lines) == 1 and "names no review range" in lines[0]
+    rep.write_text("Review range nope1..nope2\n")
+    lines = r1("HEAD~1")
+    assert len(lines) == 1 and "cannot resolve" in lines[0]
+    assert rl.main(["--all", "--report", str(rep)], tree) == 2

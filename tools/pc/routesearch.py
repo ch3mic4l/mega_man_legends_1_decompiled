@@ -71,6 +71,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import jev_run  # noqa: E402
 import jobs  # noqa: E402
+import livewalk  # noqa: E402
 import pressscript  # noqa: E402
 
 BIG_LOGS = ("probe.log", "pc_game.log", "walker.log")
@@ -343,6 +344,10 @@ class Runner:
             route = spec["route"]
             self.route = json.loads((ROOT / route).read_text()) if isinstance(route, str) else route
             self.cmd = None
+            try:
+                livewalk.check_route(self.route)
+            except livewalk.LiveError as e:
+                raise SpecError(f"the spec's route: {e}") from None
         elif isinstance(runner, dict) and isinstance(runner.get("cmd"), list):
             self.cmd = runner["cmd"]
         else:

@@ -2,6 +2,7 @@
 # m7-segroute73-r1; start card-lake-earned-life-clozer-air-win-survey.
 # P-S75: input-earned Woods via card-earned-woods-license; no forge on this chain.
 # Normal Continue/save-copy chain; docs/pc-playthrough-segroute73.md.
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

@@ -4,6 +4,7 @@
 # Intercept early projectiles, curved cannon lead and vertical aim; Buster only.
 # Chapter6 at41838,HP72/boat494; sub-gate entry44546. End45000 stage20/area0.
 # No equipment, position, flag, health or money override; docs/pc-playthrough-segroute69.md.
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

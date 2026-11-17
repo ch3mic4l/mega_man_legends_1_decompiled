@@ -5,7 +5,8 @@ Report path: `{{report}}` (your only write; last line `STATUS: DONE`).
 You are the reader the queue gave this retro to, fresh session. **Read-only:** no builds, no suites, no `servbot`, no herdr, no edits. The one file you write is `{{report}}`.
 
 Read, in this order:
-1. `{{flow_report}}` (the figures, as numbers in `{{flow_json}}`).
+1. `{{flow_report}}` (the figures; its "7. Trend" section shows how six headline figures moved over the last 7 days). A figure's past is read there, or with
+   `.venv/bin/python tools/flowreport.py --history KEY` (read-only; KEY is a metric key such as `reviews.last10.rate`; an unknown key lists the nearest ones).
 2. Each review below: its numbered findings only (the lines `1. **[P2] class=... `), not the whole file.
 {{reviews}}
 3. The previous retro: `{{prev_retro|none}}` (`none`: there is no earlier one, skip "Earlier proposals").
@@ -21,9 +22,11 @@ These rows are the one earlier summary you may use: each was tallied from the or
 
 **Then:** name the one bottleneck that costs the most, with its figures. Then at most three proposals, most valuable first. Each has: the change in one or two
 sentences; **Tier A or B** (`docs/team.md`, "Flow report, daily retro, and who may change what": A = inside the existing rules, B = anything that changes a review rule,
-a ruling of the user, the merge gate, the golden rules, model or usage settings or what is pushed; no tier or unsure is B); the figure in `{{flow_json}}` it
+a ruling of the user, the merge gate, the golden rules, model or usage settings or what is pushed; no tier or unsure is B); the metric key (as `--history` lists it) it
 should move and which way; the evidence (`file:line`). A finding class whose seven-day count is three or more gets a proposal for a lint or a rule line, not a reminder.
-For each proposal of the previous retro that `.team/orch/retro-log.md` marks applied: did its figure move? Say keep, revert or too early.
+**Applied proposals.** What the orchestrator applied from retros of the last 14 days (retro date and proposal number, what was done, the metric key, and the metric's value in the last run before it was applied and in the newest run; `n/a`: that run has no such key):
+{{applied}}
+For each line: did its figure move the way the proposal said? Judge keep, revert or too early from these figures and the Trend section, and say which in `## Earlier proposals`.
 
 **Report form** (under 80 lines): `## Bottleneck`, `## Proposals` (numbered, the fields above), `## Earlier proposals`, `## For the user` (the Tier B proposals as
 yes/no questions, each with the recommended answer first), then, directly above the last line, the tally as `CLASSES: docs=N lint=N rule=N code=N process=N` (today's findings by class: the tagged ones plus your classification of the untagged ones, the five names in this order, a number for each) and the last line `STATUS: DONE`.

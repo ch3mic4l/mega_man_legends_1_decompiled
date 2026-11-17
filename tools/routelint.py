@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Route lint: what reviews kept finding by reading in new route entries, checked from the release manifest instead.
 
-  .venv/bin/python tools/routelint.py --range BASE [HEAD] [--fix]     the entries whose manifest entry or press files the range changed (HEAD omitted: up to the working tree)
+  .venv/bin/python tools/routelint.py --range BASE [HEAD] [--fix] [--report FILE]
+                                                                     the entries whose manifest entry or press files the range changed (HEAD omitted: up to the working tree)
   .venv/bin/python tools/routelint.py --all [--fix]                  every entry that has press files (the backlog)
   .venv/bin/python tools/routelint.py --entry ID [--entry ID ...]    named entries
 
@@ -18,6 +19,11 @@ Reads `config/release_milestones.yaml` and the press files it names (`press_file
   [E1] end checked        An entry's last check must be at or after its last `pass:` press (120 passes of slack): a route whose checks all sit in a prefix
                           passes whatever its later inputs do (pcplay12 review: six milestones checked only the state route-uptown covers).
   [B1] inside the frames  No `pass:N` press beyond the entry's `frames`: the run ends there and the press never fires (pcplay9 review).
+  [R1] the whole range    With `--report FILE` (a coder's report): the report's review range (`BASE..TIP` on its first line that says
+                          "review range") must be inside `--range`: a finding when `--range` starts after the report's BASE (a
+                          descendant of it), or stops before its TIP (`--range` HEAD given and TIP not in it). A narrower range picks
+                          fewer entries, so the lint passes over what the review reads (2026-11-17 review round, speedup item 6). A
+                          report without a review range, or with a revision git cannot resolve, gets a `routelint: note:` line only.
 
 Tests: tests/test_routelint.py. Coders run it with `--range BASE HEAD` before the report; reviewers take its output as findings.
 """
@@ -157,6 +163,46 @@ def changed_ids(entries, root, base, head):
     return {e["id"] for e in entries if route_files(e) and (set(route_files(e)) & names or (old is not None and old.get(e["id"]) != e))}
 
 
+RANGE_RE = re.compile(r"([0-9A-Za-z_./^~-]+)\.\.([0-9A-Za-z_./^~-]+)")
+
+
+def report_range(text):
+    """The (BASE, TIP) of a report's first line that says "review range" and holds `A..B`, else None."""
+    for line in text.splitlines():
+        if re.search(r"review range", line, re.I):
+            m = RANGE_RE.search(line.replace("`", " "))
+            if m:
+                return m.group(1), m.group(2)
+    return None
+
+
+def range_check(root, report, base, head):
+    """-> ([(rule, file, line, text)], [notes]): [R1] when --range BASE [HEAD] is narrower than the report's review range."""
+    try:
+        got = report_range(Path(report).read_text(errors="replace"))
+    except OSError as e:
+        return [], [f"{report}: {e.strerror}"]
+    if not got:
+        return [], [f"{report} names no review range (`BASE..TIP` on a line that says \"review range\"); [R1] not checked"]
+
+    def rev(r):
+        p = subprocess.run(["git", "rev-parse", "--verify", "--quiet", r + "^{commit}"], cwd=root, capture_output=True, text=True)
+        return p.stdout.strip() if p.returncode == 0 else None
+
+    def ancestor(a, b):
+        return subprocess.run(["git", "merge-base", "--is-ancestor", a, b], cwd=root, capture_output=True).returncode == 0
+    rbase, rtip, lbase = rev(got[0]), rev(got[1]), rev(base)
+    lhead = rev(head) if head else None
+    if None in (rbase, rtip, lbase) or (head and not lhead):
+        return [], [f"git cannot resolve {got[0]}..{got[1]} (the report) or {base}{'..' + head if head else ''} (--range); [R1] not checked"]
+    found, line = [], next(i for i, x in enumerate(Path(report).read_text(errors="replace").splitlines(), 1) if re.search(r"review range", x, re.I))
+    if lbase != rbase and ancestor(rbase, lbase):
+        found.append(("R1", report, line, f"--range starts at {base}, after the review range's BASE {got[0]}: run `--range {got[0]} {head or got[1]}`"))
+    if lhead and not ancestor(rtip, lhead):
+        found.append(("R1", report, line, f"--range stops at {head}, before the review range's tip {got[1]}: run `--range {base} {got[1]}`"))
+    return found, []
+
+
 def main(argv=None, root=ROOT):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     g = ap.add_mutually_exclusive_group(required=True)
@@ -164,11 +210,14 @@ def main(argv=None, root=ROOT):
     g.add_argument("--all", action="store_true")
     g.add_argument("--entry", action="append", metavar="ID")
     ap.add_argument("--fix", action="store_true", help="write the [F1] header lines")
+    ap.add_argument("--report", metavar="FILE", help="with --range: [R1], the range must cover the report's review range")
     a = ap.parse_args(argv)
     root = Path(root)
     try:
         if a.range and len(a.range) > 2:
             raise ValueError("--range takes BASE and at most HEAD")
+        if a.report and not a.range:
+            raise ValueError("--report goes with --range")
         text = (root / MANIFEST).read_text()         # the checked-out tree is what is linted; --range only chooses the entries
         entries = (yaml.safe_load(text) or {}).get("milestones")
         if not isinstance(entries, list) or not all(isinstance(e, dict) and "id" in e for e in entries):
@@ -187,6 +236,11 @@ def main(argv=None, root=ROOT):
     else:
         chosen = changed_ids(entries, root, a.range[0], a.range[1] if len(a.range) == 2 else None)
     found = lint(entries, chosen, root, a.fix)
+    if a.report:
+        more, notes = range_check(root, a.report, a.range[0], a.range[1] if len(a.range) == 2 else None)
+        found += more
+        for n in notes:
+            print(f"routelint: note: {n}")
     for rule, f, line, text in found:
         print(f"routelint: [{rule}] {f}:{line}: {text}")
     n = sum(1 for e in entries if e["id"] in chosen)
