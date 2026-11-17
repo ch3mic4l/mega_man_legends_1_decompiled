@@ -415,6 +415,14 @@ def test_gate_pytest_sh_a_local_shard_without_an_exit_code_fails_the_gate(shenv)
     assert rc == 1 and "gate-pytest shard0: no exit code (its runner died): no verdict" in log
 
 
+def test_gate_pytest_sh_a_fallback_farm_shard_without_an_exit_code_fails_the_gate(shenv):
+    # review m7-retrolint3 P1: inside the window the farm's files run here as farmlN; a farmlN runner that died left no .rc and was
+    # skipped, so the gate passed with a farm-assigned file untested
+    (shenv["repo"] / "tests/test_a.py").write_text("KILL\n")
+    rc, log, ran, calls = shenv["run"](GP_FARM_RC="crash", LOCAL_WINDOW_NOW="2026-11-02T05:30")
+    assert rc == 1 and re.search(r"gate-pytest farml[01]: no exit code \(its runner died\): no verdict", log)
+
+
 def test_gate_pytest_sh_a_runner_crash_inside_the_window_runs_the_farm_files_here(shenv):
     rc, log, ran, calls = shenv["run"](GP_FARM_RC="crash", LOCAL_WINDOW_NOW="2026-11-02T05:30")
     assert rc == 0 and calls == 1 and "incomplete results (no shard results)" in log

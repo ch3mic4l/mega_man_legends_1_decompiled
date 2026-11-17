@@ -67,7 +67,7 @@ farm_part() {
     rm -rf $D/farm; mkdir -p $D/farm
     if why=$(.venv/bin/python tools/local_window.py); then
       echo "gate-pytest: the farm gave no verdict, $why: the $(wc -l < $D/farmfiles) farm files run here" >> $LOG
-      shard $D/farmfiles 2 farml; mv $D/farml? $D/farm/
+      shard $D/farmfiles 2 farml; mv $D/farml? $D/farm/; touch $D/farmlocal   # checked like the local shards below
       for s in $D/farm/farml?; do runlocal $s & done; wait
       return 0
     fi
@@ -103,7 +103,11 @@ rc=0
 # an exit code; a shard whose runner died before writing one fails the gate instead of being skipped
 if ! cat $D/shard[0-9] 2>/dev/null | sort | cmp -s - <(sort $D/localfiles); then
   rc=1; echo "gate-pytest: the local shards do not cover the $(wc -l < $D/localfiles) local files exactly once: no verdict" >> $LOG; fi
-for s in $D/shard[0-9] $D/shardS; do [ -e $s ] || [ ${s##*/} = shardS ] || continue; [ -f $s.rc ] || { rc=1; echo "gate-pytest ${s##*/}: no exit code (its runner died): no verdict" >> $LOG; }; done
+# the farm files run here as farmlN (no farm verdict, inside the window): the same exact-coverage and exit-code check (review
+# m7-retrolint3 P1: a dead farmlN runner was skipped and the gate passed with a farm-assigned file untested)
+if [ -e $D/farmlocal ] && ! cat $D/farm/farml[0-9] 2>/dev/null | sort | cmp -s - <(sort $D/farmfiles); then
+  rc=1; echo "gate-pytest: the farml shards do not cover the $(wc -l < $D/farmfiles) farm files exactly once: no verdict" >> $LOG; fi
+for s in $D/shard[0-9] $D/shardS $D/farm/farml[0-9]; do [ -e $s ] || [ ${s##*/} = shardS ] || continue; [ -f $s.rc ] || { rc=1; echo "gate-pytest ${s##*/}: no exit code (its runner died): no verdict" >> $LOG; }; done
 for s in $D/shard? $D/farm/*; do case ${s##*/} in *.*) continue;; esac; [ -f $s.rc ] || continue; r=$(cat $s.rc); echo "gate-pytest $(basename $s) ($(wc -w < $s) files): rc $r: $(tail -1 $s.log)" >> $LOG
   [ "$r" = 0 ] && continue
   grep -E '^(FAILED|ERROR) ' $s.log | head -20 >> $LOG
