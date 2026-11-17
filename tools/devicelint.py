@@ -2136,8 +2136,10 @@ def _field_macro_layout(target, widths, names):
     return None
 
 
-def d16_sites(fn):
-    """The stores D16 flags in one function, in text order: one walk for the rule and the classifier (`--classify`), so the two cannot disagree on the census."""
+def d16_sites(fn, reads=False):
+    """The stores D16 flags in one function, in text order: one walk for the rule and the classifier (`--classify`), so the two cannot disagree on the census.
+    With `reads`, the same walk yields the cast reads instead (a wide cast not followed by an assignment, over the same narrower fields): D16 itself does
+    not flag them, but they are the excluded `cast-read` class of a FAKEMATCH marker (`ub_sites`, tools/fakematch.py)."""
     body = fn.src.lit[fn.lo:fn.hi]
     if not WIDE_CAST.search(body):
         return
@@ -2163,24 +2165,27 @@ def d16_sites(fn):
                     offset_form = _byte_offset_parts(inner)
         else:
             continue
-        if end <= 0 or not STORE_AFTER.match(body, end) or (member is None and offset_form is None):
+        if end <= 0 or (member is None and offset_form is None) or bool(STORE_AFTER.match(body, end)) == reads:
             continue
+        if reads and re.match(r"\s*(?:\+\+|--)", body[end:]):
+            continue                             # an increment is a store
         if scope is None:
             scope, tables = fn_scope(fn), file_tables(fn.src)
             file_bodies(fn.src)
             tables = ({k: v for k, v in tables[0].items() if k not in fn.src._ambiguous}, tables[1], tables[2])
         ln = fn.src.line(fn.lo + m.start())
         text = re.sub(r"\s+", " ", body[m.start():end])
+        verb = "read" if reads else "store"
         if member is not None:
-            msg = _wide_member_store(member, width, scope, tables)
+            msg = _wide_member_store(member, width, scope, tables, verb)
         else:
-            msg = _wide_offset_store(offset_form, width, scope, tables, file_bodies(fn.src))
+            msg = _wide_offset_store(offset_form, width, scope, tables, file_bodies(fn.src), verb)
         if msg and (ln, text) not in seen:
             seen.add((ln, text))
             yield D16Site(ln, text, msg, width, member, offset_form, end, scope, tables)
 
 
-def _wide_member_store(member, width, scope, tables):
+def _wide_member_store(member, width, scope, tables, verb="store"):
     t = _unwrap(member)
     if "->" not in t and "." not in t:
         return None                              # a whole object or local, not a field
@@ -2194,10 +2199,10 @@ def _wide_member_store(member, width, scope, tables):
     size = 4 if shape[1] else PRIM_SIZE.get(shape[0])
     if size is None or size >= width:
         return None
-    return f"a {width}-byte store through a cast over the {size}-byte field `{names[-1]}`"
+    return f"a {width}-byte {verb} through a cast over the {size}-byte field `{names[-1]}`"
 
 
-def _wide_offset_store(parts, width, scope, tables, bodies):
+def _wide_offset_store(parts, width, scope, tables, bodies, verb="store"):
     base, off = parts
     name = _shape_of_base(base, scope, tables)
     if name is None or name not in bodies:
@@ -2208,7 +2213,39 @@ def _wide_offset_store(parts, width, scope, tables, bodies):
     covered = [f for f in layout[2] if f[0] < off + width and off < f[0] + f[1]]
     if len(covered) < 2 or not all(f[3] for f in covered) or off + width > max(f[0] + f[1] for f in layout[2]):
         return None
-    return f"a {width}-byte store through a cast at +{off:#x} covers the typed fields " + ", ".join(f"`{f[2]}`" for f in covered) + f" of {name}"
+    return f"a {width}-byte {verb} through a cast at +{off:#x} covers the typed fields " + ", ".join(f"`{f[2]}`" for f in covered) + f" of {name}"
+
+
+def ub_sites(fn):
+    """[(line, class, text, message)] of the UB-class forms in one function that a FAKEMATCH marker can never stand over (tools/fakematch.py
+    EXCLUDED): D14's cast word reads and stores at StgRec +0x15C, D16's cast stores over narrower fields, and the cast reads over narrower
+    fields (`cast-read`) that the same D16 walk finds with `reads`. One detector: the same parser as the rules, never a second one."""
+    body = fn.src.lit[fn.lo:fn.hi]
+    out = []
+    for start, end in cast_15c_sites(body):
+        kind = "store" if STORE_AFTER.match(body, end) else "read"
+        out.append((fn.src.line(fn.lo + start), "D14", re.sub(r"\s+", " ", body[start:end]),
+                    f"a cast word {kind} over the u16 pair f15C/f15E"))
+    for site in d16_sites(fn):
+        out.append((site.line, "D16", site.text, site.msg))
+    for site in d16_sites(fn, reads=True):
+        out.append((site.line, "cast-read", site.text, site.msg))
+    return sorted(set(out))
+
+
+def source_ub_sites(text, names=None, include_dir=None):
+    """{function: ub_sites(fn)} of the functions of a C file's text (only `names` when given) that hold a UB-class form."""
+    src = Src(text)
+    src.include_dir = include_dir
+    cbl = src.comment_lines()
+    out = {}
+    for name in src.funcs:
+        if names is not None and name not in names:
+            continue
+        sites = ub_sites(Fn(src, name, cbl))
+        if sites:
+            out[name] = sites
+    return out
 
 
 FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_d12, rule_d13, rule_d14, rule_d15, rule_d16]

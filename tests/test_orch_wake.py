@@ -1,4 +1,5 @@
-"""tools/orch_wake.py: the orchestrator's zero-token wait, which handles a passed lane-tip test and a P2/P3 review itself."""
+"""tools/orch_wake.py: the orchestrator's zero-token wait, which handles a passed lane-tip test and a tipped APPROVE itself;
+every CHANGES REQUESTED review wakes it (no folding into a follow-up, user 2026-11-17)."""
 import json
 import os
 import sys
@@ -75,32 +76,6 @@ def test_mark_job_pass_forms():
     assert ow.mark_job_pass(text, "j7") == (text, True)                          # already marked: unchanged
     assert ow.mark_job_pass("lane6 abc j7 x HELD: y\n", "j7") == ("lane6 abc j7 x HELD: y; j7 PASS\n", True)
     assert ow.mark_job_pass("lane6 abc j71 x HELD: y; j71 pending\n", "j7") == ("lane6 abc j71 x HELD: y; j71 pending\n", False)
-
-
-def test_hold_review_rewrites_only_the_lanes_waiting_line():
-    findings = ow.parse_review(REVIEW)[2]
-    text, hit = ow.hold_review(HELD, "lane6", "pcplay61", findings, "pcplay62", lambda job: "pending")
-    assert hit and text.splitlines()[0] == HELD.splitlines()[0]
-    assert text.splitlines()[1] == ("lane6 131961073 j1328 pcplay61 (street 3's train) HELD: pcplay61 review CHANGES REQUESTED (P2 Correct the weapon "
-                                    "claim in the new input file; P3 Carry the inherited-forge disclosure) fix in pcplay62; j1328 pending")
-    passed, _ = ow.mark_job_pass(HELD, "j1328")                                  # the test passed before the review ended
-    text, hit = ow.hold_review(passed, "lane6", "pcplay61", findings, "pcplay62", lambda job: pytest.fail("the line already says PASS"))
-    assert hit and text.splitlines()[1].endswith("fix in pcplay62; j1328 PASS")
-    assert ow.hold_review(HELD, "lane3", "pcplay61", findings, "pcplay62", lambda job: "PASS")[1] is False
-    assert ow.hold_review(HELD, "lane6", "pcplay60", findings, "pcplay62", lambda job: "PASS")[1] is False
-
-
-def test_fold_brief():
-    findings = ow.parse_review(REVIEW)[2]
-    text, how = ow.fold_brief(BRIEF, "pcplay61", "/x/.team/m7-pcplay61-r1-review.md", findings)
-    rows = text.split("\n")
-    assert how == "folded" and rows[3] == "0. Review findings, own commits." and rows[5] == "1. The engine."
-    assert rows[4].startswith("0b. **pcplay61 review (CHANGES REQUESTED), titles folded in by tools/orch_wake.py:** P2: Correct the weapon claim")
-    assert "(`config/pc_play_train.press:1`)" in rows[4] and rows[4].endswith("The full findings: `/x/.team/m7-pcplay61-r1-review.md`. Own commits.")
-    assert ow.fold_brief(text, "pcplay61", "/x/.team/m7-pcplay61-r1-review.md", findings) == (text, "already")
-    named = BRIEF.replace("0. Review findings, own commits.\n", "")
-    assert ow.fold_brief(named, "pcplay61", "/x/.team/m7-pcplay61-r1-review.md", findings) == (named, "named")
-    assert ow.fold_brief("# no word of it\n", "pcplay61", "/x/.team/m7-pcplay61-r1-review.md", findings)[1] is None
 
 
 def test_report_head(tmp_path):
@@ -212,35 +187,35 @@ def test_passed_test_of_a_pending_merge_is_left_to_automerge_and_an_unknown_one_
     assert "j9: PASS, but neither held-tips.txt nor pending-merges.txt names it" in w.poll()
 
 
-def test_p2_p3_review_is_folded_into_the_follow_up_without_a_wake(world):
+def test_p2_p3_review_wakes_with_its_findings_and_the_held_follow_up_and_writes_nothing(world):
     sh, w, root, clock, review, brief = world
     finish_review(sh, review)
-    assert w.poll() is None
-    assert "0b. **pcplay61 review (CHANGES REQUESTED)" in brief.read_text()
-    held = (root / ".team/orch/held-tips.txt").read_text().splitlines()
-    assert held[0] == HELD.splitlines()[0] and "HELD: pcplay61 review CHANGES REQUESTED (P2 Correct the weapon claim" in held[1]
-    assert held[1].endswith("fix in pcplay62; j1328 pending")
-    # the job passing later completes the line, still with no wake; the next real wake lists both
-    sh.jobs["j1328"].update(state="done", result="farmtest 131961073abcdef: PASS")
-    assert w.poll() is None
-    assert (root / ".team/orch/held-tips.txt").read_text().splitlines()[1].endswith("fix in pcplay62; j1328 PASS")
-    sh.tasks["mml-m7-pcplay62-r1"]["state"] = "done"
     text = w.poll()
-    assert text.startswith("FINISHED ") and "mml-m7-pcplay62-r1 (done, lane6)" in text
-    handled = text.split("Handled without waking since the last wake:\n")[1].splitlines()
-    assert len(handled) == 2 and "pcplay61 review CHANGES REQUESTED" in handled[0] and "j1328 PASS" in handled[1]
+    assert text.startswith("FINISHED ") and "mml-m7-pcplay61-r1-review (done): VERDICT CHANGES REQUESTED" in text
+    assert "  P2: Correct the weapon claim in the new input file." in text and "  P3: Carry the inherited-forge disclosure." in text
+    assert ("  Servbot holds mml-m7-pcplay62-r1 (queued --after this review): queue a fix round with its own review, then "
+            "`servbot after mml-m7-pcplay62-r1 --drop mml-m7-pcplay61-r1-review --add <the fix round's review>`") in text
+    assert "not handled here: CHANGES REQUESTED: a fix round is its own task with its own review" in text
+    assert brief.read_text() == BRIEF and (root / ".team/orch/held-tips.txt").read_text() == HELD
+    assert not (root / ".team/orch/wake-events.log").exists()
+    assert w.poll() is None                                                      # reported once only
+
+
+def test_changes_requested_with_no_follow_up_says_so(world):
+    sh, w, root, clock, review, brief = world
+    finish_review(sh, review)
+    sh.tasks.pop("mml-m7-pcplay62-r1")
+    text = w.poll()
+    assert "  no live task is queued --after this review" in text and "Servbot holds" not in text
 
 
 @pytest.mark.parametrize("change, why", [
     (lambda sh, review, brief, root: finish_review(sh, review, "No findings.\n\nVERDICT: APPROVE\nREVIEW: DONE\n"), "APPROVE is a merge decision"),
-    (lambda sh, review, brief, root: finish_review(sh, review, REVIEW.replace("**P2 —", "**P1 —")), "a P0/P1 finding"),
-    (lambda sh, review, brief, root: finish_review(sh, review, "It is wrong.\n\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE\n"), "no finding line parsed"),
+    (lambda sh, review, brief, root: finish_review(sh, review, REVIEW.replace("**P2 —", "**P1 —")), "CHANGES REQUESTED: a fix round is its own task"),
+    (lambda sh, review, brief, root: finish_review(sh, review, "It is wrong.\n\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE\n"), "CHANGES REQUESTED, and no finding line parsed"),
     (lambda sh, review, brief, root: finish_review(sh, review, REVIEW.replace("REVIEW: DONE\n", "")), "the review did not finish with a verdict"),
-    (lambda sh, review, brief, root: (finish_review(sh, review), sh.tasks.pop("mml-m7-pcplay62-r1")), "0 live coder tasks on lane lane6"),
-    (lambda sh, review, brief, root: (finish_review(sh, review), brief.write_text("# nothing about it\n")), "mml-m7-pcplay62-r1's brief neither names the review file"),
-    (lambda sh, review, brief, root: (finish_review(sh, review), (root / ".team/orch/held-tips.txt").write_text("")), "no open tip names mml-m7-pcplay61-r1, and held-tips.txt has no"),
-    (lambda sh, review, brief, root: (finish_review(sh, review), sh.jobs["j1328"].update(state="done", result="x: FAIL")),
-     "the lane-tip farm test of the held tip failed"),
+    (lambda sh, review, brief, root: (finish_review(sh, review), sh.tasks.pop("mml-m7-pcplay62-r1")), "CHANGES REQUESTED: a fix round is its own task"),
+    (lambda sh, review, brief, root: (finish_review(sh, review), (root / ".team/orch/held-tips.txt").write_text("")), "CHANGES REQUESTED: a fix round"),
 ])
 def test_every_other_review_wakes_with_its_digest_and_changes_nothing(world, change, why):
     sh, w, root, clock, review, brief = world
@@ -312,7 +287,7 @@ def test_dry_run_changes_no_file(world, capsys):
     w = ow.Watcher(sh, root=root, now=lambda: clock[0], dry_run=True)
     finish_review(sh, review)
     sh.jobs["j1328"].update(state="done", result="farmtest 1: PASS")
-    assert w.poll() is None
+    assert "VERDICT CHANGES REQUESTED" in w.poll()
     assert (root / ".team/orch/held-tips.txt").read_text() == HELD and brief.read_text() == BRIEF
     assert not (root / ".team/orch/wake-state.json").exists() and not (root / ".team/orch/wake-events.log").exists()
     assert "dry-run, would log:" in capsys.readouterr().out
@@ -339,13 +314,14 @@ def test_with_a_tip_a_passed_test_and_an_approve_need_no_wake_and_no_text_file(w
     assert (root / ".team/orch/held-tips.txt").read_text() == ""
 
 
-def test_with_a_tip_a_p2_review_is_folded_without_a_held_line_and_a_failed_test_wakes(world):
+def test_with_a_tip_a_p2_review_wakes_and_a_failed_test_wakes(world):
     sh, w, root, clock, review, brief = world
     (root / ".team/orch/held-tips.txt").write_text("")
     sh.tips = [a_tip(status="held", why="the review asked for changes")]
     finish_review(sh, review)
-    assert w.poll() is None and "0b. **pcplay61 review (CHANGES REQUESTED)" in brief.read_text()
-    assert (root / ".team/orch/held-tips.txt").read_text() == ""
+    text = w.poll()
+    assert "  tip: t7 lane6 131961073 held (the review asked for changes)" in text and "Servbot holds mml-m7-pcplay62-r1" in text
+    assert brief.read_text() == BRIEF and (root / ".team/orch/held-tips.txt").read_text() == ""
     sh.tips = [a_tip(status="failed", test="failed", why="test j1328 failed")]
     sh.jobs["j1328"].update(state="failed", result="farmtest 131961073abcdef exit 1: FAIL")
     text = w.poll()

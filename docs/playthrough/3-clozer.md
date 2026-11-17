@@ -1440,6 +1440,8 @@ uptown-win, subcity1, street2, street3, maingate-entry and maingate-door.
 (68 cards: the forest card 37 → 36 and its 67 card descendants by the `start` links of `config/release_milestones.yaml`, each
 exactly -1 in release run `_820nl7g` against `zjedh2qs`, and no other card differs there; e.g. the boss 85 → 84,
 the console 87 → 86, machine-buster 56 → 55, the junk shop 127 → 126). Cards left as they are; whether it may differ is not decided.
+Those figures were measured on m7-pcplay69's own forest route (from `card-road-stage10`), which master's merge of lane6 at
+402f4e009 dropped for master's P-S75 route (from `card-earned-woods-license`); on master's route they are not re-measured.
 
 **The boss** (`card-lake-earned-mb-clozer-boss`, `config/pc_play_seg_lake_earned_mb_clozer_boss.press`). segroute73's fight
 took two hits (6771: a body's charge, 64; 6859: 16) and then lived at life 0; any change to its presses makes the bodies charge

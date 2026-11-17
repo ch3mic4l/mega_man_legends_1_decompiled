@@ -12,6 +12,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "orch"))
 import retro_queue as rq  # noqa: E402
+sys.path.insert(0, str(ROOT / "tools"))
+import flowstore as fs  # noqa: E402
 
 REAL_RUN = rq._run
 NOW = 1_800_000_000.0
@@ -31,6 +33,19 @@ def rev(id, finished, verdict="VERDICT: CHANGES REQUESTED", state="done", role="
             "report": f"/r/{id}.md" if report == "auto" else report}
 
 
+def make_db(orch):
+    """ORCH/flow.db with the current schema when it is not there yet (what a real flow report run leaves)."""
+    orch.mkdir(parents=True, exist_ok=True)
+    if (orch / "flow.db").exists():
+        return
+    st = fs.FlowStore.open_rw(orch / "flow.db")
+    try:
+        with st.transaction():
+            st.ensure_schema()
+    finally:
+        st.close()
+
+
 class Fake:
     """Replaces rq._run: answers `servbot ls`, `servbot add`, `git worktree list` and the flow report; records every call."""
 
@@ -47,6 +62,8 @@ class Fake:
         if cmd[0] == "servbot" and cmd[1] == "add":
             return self.add_rc, "added\n", "refused: nope" if self.add_rc else ""
         if cmd[1].endswith("flowreport.py"):
+            if self.fr_rc in (0, 1) and "--dry-run" not in cmd:  # a real run of the flow report makes the database (version 2)
+                make_db(Path(self.repo) / ".team" / "orch")
             return self.fr_rc, "", "flowreport: error: boom" if self.fr_rc not in (0, 1) else ""
         raise AssertionError(f"unexpected command {cmd!r}")
 
@@ -84,7 +101,7 @@ def test_adds_one_task_with_the_exact_command(fake, tmp_path):
     assert add[-3:] == ["--report", f"{team}/retro-2026-11-17.md", "retro-2026-11-17"]
     s = sets_of(add)
     assert s["date"] == "2026-11-17"
-    assert s["flow_report"] == f"{team}/orch/flow-report.md" and s["flow_json"] == f"{team}/orch/flow-report.json"
+    assert s["flow_report"] == f"{team}/orch/flow-report.md" and "flow_json" not in s
     assert s["prev_retro"] == f"{team}/retro-2026-11-16.md"
     # oldest finished review first, one line each, the reviewed task named
     assert s["reviews"].splitlines() == ["   - `/r/b-review.md` (review of mml-b)", "   - `/r/a-review.md` (review of mml-a)"]
@@ -269,9 +286,9 @@ def test_help_is_exit_0(capsys):
 def test_every_placeholder_of_the_template_gets_a_value(fake):
     text = (ROOT / "config" / "servbot-templates" / "retro.md").read_text()
     needed = {m.group(1) for m in re.finditer(r"\{\{([A-Za-z0-9_]+)\}\}", text)}  # no `|default`: must be given
-    given = set(sets_of(rq.build_command("mml", "2026-11-17", "/r", "/a", "/b", [], "/p"))) | {"id", "report"}
+    given = set(sets_of(rq.build_command("mml", "2026-11-17", "/r", "/a", [], "/p"))) | {"id", "report"}
     assert needed <= given, needed - given
-    assert needed & {"date", "flow_report", "flow_json", "reviews", "report"} == {"date", "flow_report", "flow_json", "reviews", "report"}
+    assert needed & {"date", "flow_report", "reviews", "report"} == {"date", "flow_report", "reviews", "report"}
     assert "{{prev_retro|none}}" in text
 
 
@@ -440,3 +457,179 @@ def test_the_template_asks_for_the_line_the_table_reader_accepts_and_uses_the_ta
     text = (ROOT / "config" / "servbot-templates" / "retro.md").read_text()
     assert "{{classes_7d}}" in text and "CLASSES: docs=N lint=N rule=N code=N process=N" in text
     assert "directly above the last line" in " ".join(text.split())
+
+
+# ---- the class tally and the applied block live in the database (task flowdb2) -----------------------------------------------------------
+
+def orch_db(tmp_path):
+    return tmp_path / ".team" / "orch" / "flow.db"
+
+
+def stored(tmp_path):
+    import sqlite3
+    con = sqlite3.connect(str(orch_db(tmp_path)))
+    try:
+        return con.execute("SELECT day, docs, lint, rule, code, process FROM retro_classes ORDER BY day").fetchall()
+    finally:
+        con.close()
+
+
+def test_the_run_stores_each_valid_line_and_the_table_comes_from_the_files(fake, tmp_path):
+    f = fake()
+    retro_file(tmp_path, "2026-11-16", LINE.format(1, 0, 0, 0, 2))
+    retro_file(tmp_path, "2026-11-15", "CLASSES: docs=1")  # malformed: stores nothing
+    retro_file(tmp_path, "2026-11-14", "nothing here")
+    retro_file(tmp_path, "2026-11-13", LINE.format(0, 0, 1, 0, 0), LINE.format(0, 0, 3, 0, 0))  # the last valid line counts
+    assert go() == 0
+    assert stored(tmp_path) == [("2026-11-13", 0, 0, 3, 0, 0), ("2026-11-16", 1, 0, 0, 0, 2)]
+    t = table(f)
+    assert t["2026-11-16"][:5] == ["1", "0", "0", "0", "2"] and t["2026-11-15"][0] == "no CLASSES line" and t["2026-11-14"][0] == "no CLASSES line"
+    assert t["2026-11-12"][0] == "no retro" and t["2026-11-13"][:5] == ["0", "0", "3", "0", "0"]
+
+
+def test_the_rows_are_the_same_text_as_the_files_gave_before(fake, tmp_path, capsys):
+    f = fake()
+    retro_file(tmp_path, "2026-11-16", LINE.format(1, 0, 0, 0, 2))
+    retro_file(tmp_path, "2026-11-14", "nothing here")
+    assert go() == 0
+    real = sets_of(f.of("add")[0])["classes_7d"]
+    assert go("--dry-run") == 0  # the dry run reads the files and says the same
+    import shlex
+    assert sets_of(shlex.split(capsys.readouterr().out.split("\n", 1)[1]))["classes_7d"] == real
+
+
+def test_a_second_run_replaces_the_day_and_a_bad_rewrite_keeps_the_stored_row(fake, tmp_path):
+    fake()
+    retro_file(tmp_path, "2026-11-16", LINE.format(1, 0, 0, 0, 0))
+    go()
+    retro_file(tmp_path, "2026-11-16", LINE.format(0, 5, 0, 0, 0))
+    go()
+    assert stored(tmp_path) == [("2026-11-16", 0, 5, 0, 0, 0)]
+    retro_file(tmp_path, "2026-11-16", "CLASSES: docs=x")
+    go()
+    assert stored(tmp_path) == [("2026-11-16", 0, 5, 0, 0, 0)]  # "a report whose line is malformed stores nothing"
+
+
+def _real_and_dry_tables(fake, tmp_path, capsys):
+    """(the real run's classes_7d value, the dry run's) for the files as they are now; the real run is the one that adds a task."""
+    import shlex
+    f = fake()
+    assert go() == 0
+    real = sets_of(f.of("add")[0])["classes_7d"]
+    capsys.readouterr()
+    assert go("--dry-run") == 0
+    return real, sets_of(shlex.split(capsys.readouterr().out.split("\n", 1)[1]))["classes_7d"]
+
+
+def test_a_stored_day_whose_file_is_gone_is_no_retro_and_its_row_stays(fake, tmp_path, capsys):
+    fake()
+    retro_file(tmp_path, "2026-11-16", LINE.format(1, 0, 0, 0, 0))
+    go()
+    (tmp_path / ".team" / "retro-2026-11-16.md").unlink()
+    real, dry = _real_and_dry_tables(fake, tmp_path, capsys)
+    assert real == dry and "| 2026-11-16 | no retro |" in real
+    assert stored(tmp_path) == [("2026-11-16", 1, 0, 0, 0, 0)]
+
+
+def test_a_stored_day_rewritten_malformed_is_no_classes_line_and_its_row_stays(fake, tmp_path, capsys):
+    fake()
+    retro_file(tmp_path, "2026-11-16", LINE.format(1, 0, 0, 0, 0))
+    go()
+    retro_file(tmp_path, "2026-11-16", "CLASSES: docs=x")
+    real, dry = _real_and_dry_tables(fake, tmp_path, capsys)
+    assert real == dry and "| 2026-11-16 | no CLASSES line |" in real
+    assert stored(tmp_path) == [("2026-11-16", 1, 0, 0, 0, 0)]
+
+
+def test_a_stored_day_whose_line_was_removed_is_no_classes_line_and_its_row_stays(fake, tmp_path, capsys):
+    fake()
+    retro_file(tmp_path, "2026-11-16", LINE.format(1, 0, 0, 0, 0))
+    go()
+    retro_file(tmp_path, "2026-11-16", "the line is gone")
+    real, dry = _real_and_dry_tables(fake, tmp_path, capsys)
+    assert real == dry and "| 2026-11-16 | no CLASSES line |" in real
+    assert stored(tmp_path) == [("2026-11-16", 1, 0, 0, 0, 0)]
+
+
+def test_a_dry_run_stores_nothing_and_creates_no_database(fake, tmp_path):
+    fake()
+    retro_file(tmp_path, "2026-11-16", LINE.format(1, 0, 0, 0, 0))
+    assert go("--dry-run") == 0
+    assert not orch_db(tmp_path).exists()
+    make_db(orch_db(tmp_path).parent)
+    before = orch_db(tmp_path).read_bytes()
+    assert go("--dry-run") == 0
+    assert orch_db(tmp_path).read_bytes() == before and stored(tmp_path) == []
+
+
+def test_a_version_1_database_is_upgraded_by_the_real_run_and_only_read_by_the_dry_run(fake, tmp_path, capsys):
+    import sqlite3
+    orch = tmp_path / ".team" / "orch"
+    orch.mkdir(parents=True)
+    con = sqlite3.connect(str(orch / "flow.db"))
+    for stmt in fs.SCHEMA_V1:
+        con.execute(stmt)
+    con.execute("PRAGMA user_version = 1")
+    con.commit()
+    con.close()
+    f = fake()
+    retro_file(tmp_path, "2026-11-16", LINE.format(1, 0, 0, 0, 0))
+    before = (orch / "flow.db").read_bytes()
+    assert go("--dry-run") == 0
+    out = capsys.readouterr().out
+    assert (orch / "flow.db").read_bytes() == before and "applied=   (nothing was applied in the last 14 days)" in out.replace("'", "")
+    assert go() == 0
+    assert sqlite3.connect(str(orch / "flow.db")).execute("PRAGMA user_version").fetchone() == (2,) and stored(tmp_path) == [("2026-11-16", 1, 0, 0, 0, 0)]
+    assert sets_of(f.of("add")[0])["applied"] == "   (nothing was applied in the last 14 days)"
+
+
+def test_no_database_after_the_flow_report_is_exit_2_one_line(fake, tmp_path, capsys, monkeypatch):
+    fake()
+    monkeypatch.setattr(sys.modules[__name__], "make_db", lambda orch: None)
+    assert go() == 2
+    err = capsys.readouterr().err
+    assert err.startswith("retro_queue: error: ") and "does not exist or is empty" in err and len(err.splitlines()) == 1
+
+
+def test_a_database_that_is_a_directory_or_newer_is_exit_2_one_line(fake, tmp_path, capsys):
+    import sqlite3
+    f = fake()
+    orch_db(tmp_path).parent.mkdir(parents=True)
+    orch_db(tmp_path).mkdir()
+    assert go() == 2
+    err = capsys.readouterr().err
+    assert err.startswith("retro_queue: error: database ") and len(err.splitlines()) == 1 and not f.of("add")
+    orch_db(tmp_path).rmdir()
+    make_db(orch_db(tmp_path).parent)
+    con = sqlite3.connect(str(orch_db(tmp_path)))
+    con.execute("PRAGMA user_version = 5")
+    con.close()
+    assert go() == 2 and "schema version 5" in capsys.readouterr().err and not f.of("add")
+
+
+def test_the_add_command_carries_the_applied_block_with_its_lines_in_one_set(fake, tmp_path):
+    f = fake()
+    make_db(orch_db(tmp_path).parent)
+    st = fs.FlowStore.open_rw(orch_db(tmp_path))
+    with st.transaction():
+        st.con.execute("INSERT INTO runs (id, time, window_hours, figures) VALUES (1, ?, 24, '{}'), (2, ?, 24, '{}')", (NOW - 3 * 86400, NOW - 3600))
+        st.con.executemany("INSERT INTO metrics (run_id, time, key, value) VALUES (?, ?, 'reviews.last10.rate', ?)", [(1, NOW - 3 * 86400, 0.6), (2, NOW - 3600, 0.25)])
+        st.add_retro_row(NOW - 86400, "2026-11-16", "applied", 1, "A", "reviews.last10.rate", "t", "a\nb")
+        st.add_retro_row(NOW - 86400, "2026-11-16", "applied", 2, "", "", "", "second")
+        st.add_retro_row(NOW - 86400, "2026-11-16", "declined", 3, "B", "", "", "not this")
+    st.close()
+    assert go() == 0
+    cmd = f.of("add")[0]
+    assert sets_of(cmd)["applied"].splitlines() == [
+        "   - 2026-11-16 #1: a\\nb | metric reviews.last10.rate: before 0.6, now 0.25",
+        "   - 2026-11-16 #2: second | no metric"]
+    assert sum(1 for i, c in enumerate(cmd) if i and cmd[i - 1] == "--set" and c.startswith("applied=")) == 1
+
+
+def test_the_applied_value_survives_servbot_set_with_a_newline(tmp_path):
+    cmd = rq.build_command("mml", "2026-11-17", "/r", "/a", [], None, "   (c)", "   - x\n   - y")
+    assert "applied=   - x\n   - y" in cmd
+
+
+def test_applied_is_also_a_placeholder_the_command_always_fills():
+    assert "applied" in sets_of(rq.build_command("mml", "2026-11-17", "/r", "/a", [], "/p"))

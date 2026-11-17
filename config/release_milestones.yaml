@@ -9005,7 +9005,8 @@ milestones:
   start: card-road-stage10
   frames: 5150
   cd_timing: cpu
-  evidence: 'P-S65: FORGED survey beside the unchanged historical Woods card. Continue and copy-save the input-earned HP80
+  evidence: 'P-S65: FORGED survey beside the unchanged historical Woods card (off the earned chain since m7-pcplay69:
+    card-earned-forest-604-survey now starts from the input-earned card-earned-woods-license, P-S75). Continue and copy-save the input-earned HP80
     road loadout, then add only Woods defeat flag0x604. Woods phase two remains unrouted; no loadout, position, chapter or
     other flag override.'
   press_file: config/pc_play_woods_forge.press

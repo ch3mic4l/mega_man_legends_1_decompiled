@@ -1,0 +1,18 @@
+# MML1 orchestrator: the lane-tip automerge (tools/orch_automerge.py), run again and again (task m7-loopfix1). A systemd user unit: install and undo in tools/orch/README.md ("Services").
+[Unit]
+Description=MML1 orchestrator automerge loop (tools/orch/wakeloop.py)
+After=servbot-watch.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/chris/MML1
+Environment=PATH=/home/chris/.local/bin:/home/chris/.pyenv/shims:/home/chris/.pyenv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=HERDR_SOCKET_PATH=/home/chris/.config/herdr/herdr.sock
+Environment=HERDR_BIN_PATH=/home/chris/.local/bin/herdr
+Environment=HERDR_ENV=1
+ExecStart=/home/chris/MML1/.venv/bin/python tools/orch/wakeloop.py --name automerge -- /home/chris/MML1/.venv/bin/python tools/orch_automerge.py
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=default.target

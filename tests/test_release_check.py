@@ -51,9 +51,11 @@ def test_real_yaml_and_all_lane6_routes_agree():
     foreign = {'config/pc_play_death_continue.press', 'config/pc_play_town.press'} | {f'config/{q.name}' for q in (ROOT / 'config').glob('pc_play_seg_*.press')}
     unrepresented = {w[len('route '):-len(' has no milestone')] for w in warnings}
     # pc_play_woods_forge.press is live again: master's lane6 chain still inherits card-earned-road-604-survey (merge, m7-segroute99).
-    # pc_play_forest_entrance_s65.press went in m7-pcplay69 and its successor pc_play_forest_entrance_earned.press at the
-    # m7-pcplay70 master merge (lane3's P-S75 forest card, from card-earned-woods-license, replaced both): no retired file is left.
-    assert unrepresented - foreign == set()
+    # Retained input files for retired recipes are history, not a live milestone: pc_play_forest_entrance_s65.press (kept by
+    # master's merge of lane6 at 402f4e009; lane6's pc_play_forest_entrance_earned.press went in that merge, master's P-S75
+    # forest card from card-earned-woods-license replaced both).
+    retired = {'config/pc_play_forest_entrance_s65.press'}
+    assert unrepresented - foreign == retired
     # the card routes continue from cards their New Game routes make on this tree, not from forged or kept cards
     # (m7-pcplay13 review P1): each card entry runs a route's own press file and saves before that route's end
     by_id = {e['id']: e for e in doc['milestones']}
