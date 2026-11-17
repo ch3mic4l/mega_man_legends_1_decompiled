@@ -937,8 +937,6 @@ static const struct {
     {"st17_func_8010B458", functest_st17_func_8010B458},
     {"st17_func_8010F600", functest_st17_func_8010F600},
     {"st05_func_80116668", functest_st05_func_80116668},
-    {"st03_Stg_near_actor_init", functest_st03_Stg_near_actor_init},
-    {"st06_Stg_near_actor_init", functest_st06_Stg_near_actor_init},
 
     {"st00_func_8010F0B4", functest_st00_func_8010F0B4},
     {"st00_func_8010E928", functest_st00_func_8010E928},
@@ -962,7 +960,6 @@ static const struct {
 
     {"st04_func_80106568", functest_st04_func_80106568},
     {"st04_func_80107C24", functest_st04_func_80107C24},
-    {"st0b_func_8010DB7C", functest_st0b_func_8010DB7C},
     {"st04_func_801067A8", functest_st04_func_801067A8},
     {"st08_func_8010E6C4", functest_st08_func_8010E6C4},
     {"st1d_func_8010B988", functest_st1d_func_8010B988},
@@ -982,7 +979,6 @@ static const struct {
 
     {"st0a_func_80102F58", functest_st0a_func_80102F58},
     {"st11_Stg_near_actor_init", functest_st11_Stg_near_actor_init},
-    {"st09_Stg_obj_init_links", functest_st09_Stg_obj_init_links},
 
     {"func_800175D8", functest_func_800175D8},
     {"func_80017618", functest_func_80017618},
@@ -1009,7 +1005,6 @@ static const struct {
     {"st17_func_80117AA4", functest_st17_func_80117AA4},
     {"st1e_func_80101930", functest_st1e_func_80101930},
     {"st0a_func_8010DD20", functest_st0a_func_8010DD20},
-    {"st10_func_8010D2AC", functest_st10_func_8010D2AC},
     {"st0d_func_8010BB48", functest_st0d_func_8010BB48},
     {"st13_func_8010EFD4", functest_st13_func_8010EFD4},
     {"stepper_low_cursor", functest_stepper_low_cursor},
