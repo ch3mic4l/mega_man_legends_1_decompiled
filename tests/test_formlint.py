@@ -403,6 +403,22 @@ def test_functional_function_is_skipped_with_a_note(tmp_path, capsys):
 
 
 @needs_pipeline
+@pytest.mark.parametrize("cls", ["D16", "scalar-extern", "style"])
+def test_an_excluded_or_unknown_fakematch_marker_is_an_error(tmp_path, capsys, cls):
+    root = make_root(tmp_path, TYPES + f'/* FAKEMATCH({cls}): test (refused 2026-11-04) */\nvoid fn(s16 *p) {{ s16 h = *p; *p = h; }}\n')
+    rc, out, _ = run(root, capsys, "fn")
+    assert rc != 0 and "FAKEMATCH marker" in out and cls in out
+
+
+@needs_pipeline
+def test_an_allowed_fakematch_marker_is_linted_as_plain_c(tmp_path):
+    root = make_root(tmp_path, TYPES + '/* FAKEMATCH(D7): test (refused 2026-11-02) */\nvoid fn(s16 *p) { s16 h = *p; *p = h; }\n')
+    unit = formlint.unit_for(root, "fn", None)
+    job = formlint.prepare_job(root, unit, "fn")
+    assert job.fakematch == ["D7"] and not job.error and job.variants
+
+
+@needs_pipeline
 def test_json_output(syn_root, capsys):
     rc, out, _ = run(syn_root, capsys, "needed_u8", "--json")
     data = json.loads(out)

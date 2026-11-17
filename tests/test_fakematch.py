@@ -1,0 +1,85 @@
+"""tools/fakematch.py: the FAKEMATCH marker (user ruling 2026-11-16)."""
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import fakematch  # noqa: E402
+
+TOOL = ROOT / "tools" / "fakematch.py"
+MARK = "/* FAKEMATCH(D7): a pointer held across a call (refused 2026-11-02) */\n"
+
+
+def test_a_marker_names_the_definition_below_it():
+    text = "s32 x;\n" + MARK + "void f(StgRec *a)\n{\n}\nvoid g(void) {}\n"
+    assert fakematch.markers(text) == [(2, "f", ["D7"], "a pointer held across a call (refused 2026-11-02)")]
+    assert fakematch.marked(text) == {"f": ["D7"]}
+
+
+def test_several_classes_and_their_rules():
+    text = "/* FAKEMATCH(D7, reload-block): two devices (refused 2026-11-03) */\nvoid f(void) {}\n"
+    assert fakematch.marked(text) == {"f": ["D7", "reload-block"]}
+    assert fakematch.accepted_rules(["D7", "reload-block"]) == {"D7", "D1"}
+    assert fakematch.accepted_rules(["D14", "D16"]) == set()
+
+
+def test_a_marker_above_a_prototype_or_nothing_names_no_function():
+    assert fakematch.markers(MARK + "void f(void);\nvoid g(void) {}\n")[0][1] is None
+    assert fakematch.markers(MARK + "#ifdef NON_MATCHING\nvoid g(void) {}\n#endif\n")[0][1] is None
+
+
+@pytest.mark.parametrize("cls", sorted(fakematch.EXCLUDED))
+def test_an_excluded_class_is_a_problem(cls):
+    probs = fakematch.marker_problems(f"/* FAKEMATCH({cls}): x (refused 2026-11-04) */\nvoid f(void) {{}}\n")
+    assert len(probs) == 1 and "excluded" in probs[0][1]
+
+
+def test_unknown_class_missing_text_and_loose_comments_are_problems():
+    assert "unknown" in fakematch.marker_problems("/* FAKEMATCH(style): x */\nvoid f(void) {}\n")[0][1]
+    assert "no text" in fakematch.marker_problems("/* FAKEMATCH(D7): */\nvoid f(void) {}\n")[0][1]
+    assert "not directly above" in fakematch.marker_problems(MARK + "s32 x;\n")[0][1]
+    assert "marker form" in fakematch.marker_problems("void f(void) { /* FAKEMATCH D7 */ }\n")[0][1]
+    assert fakematch.marker_problems(MARK + "void f(void) {}\n") == []
+
+
+def test_registry_rows_by_unit():
+    names = fakematch.registry_names('} tests[] = {\n    {"st05_func_A", functest_st05_func_A},\n    {"main_B", t},\n    {"C", t},\n')
+    assert names == {"st05_func_A", "main_B", "C"}
+    assert fakematch.has_row(names, "src/ovl/st05/text.c", "func_A")
+    assert not fakematch.has_row(names, "src/ovl/st06/text.c", "func_A")
+    assert fakematch.has_row(names, "src/main/game.c", "B") and fakematch.has_row(names, "src/logo/logo.c", "C")
+
+
+def git(cwd, *args):
+    subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True)
+
+
+def test_check_range_needs_a_fakematch_function_to_keep_its_functest(tmp_path):
+    (tmp_path / "src/ovl/st05").mkdir(parents=True)
+    (tmp_path / "src/pc/functest").mkdir(parents=True)
+    reg = tmp_path / "src/pc/functest/main.c"
+    src = tmp_path / "src/ovl/st05/text.c"
+    reg.write_text('} tests[] = {\n    {"st05_func_A", functest_st05_func_A},\n    {"st05_func_B", functest_st05_func_B},\n')
+    src.write_text('#ifdef NON_MATCHING\nvoid func_A(void) {}\n#else\nINCLUDE_ASM("x", func_A);\n#endif\nvoid func_B(void) {}\n')
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "base", "--allow-empty")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
+    src.write_text(MARK + "void func_A(void) {}\nvoid func_B(void) {}\n")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "promote")
+    run = lambda: subprocess.run([sys.executable, str(TOOL), "--check", "--range", "HEAD~1", "src"], cwd=tmp_path,
+                                 capture_output=True, text=True)
+    r = run()
+    assert r.returncode == 0, r.stdout + r.stderr
+    reg.write_text('} tests[] = {\n    {"st05_func_B", functest_st05_func_B},\n')     # the promotion drops func_A's row
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "drop", "--amend")
+    r = run()
+    assert r.returncode == 1 and "func_A: FAKEMATCH function lost its functest" in r.stdout
+
+
+def test_the_tree_markers_are_valid():
+    r = subprocess.run([sys.executable, str(TOOL), "--check"], cwd=ROOT, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout
