@@ -146,4 +146,11 @@ def test_runner_rung_view_hint_needs_fncov(tmp_path):
     fncov = tmp_path / game_run.FNCOV_DEFAULT
     fncov.parent.mkdir(parents=True)
     fncov.write_text("{}")
-    assert "closure.py --report --log build/pc/pc_game.log" in game_run.output_line(log, tmp_path)
+    line = game_run.output_line(log, tmp_path)
+    assert "`.venv/bin/python tools/pc/closure.py --report --log build/pc/pc_game.log`" in line
+    # The printed command names the real script and the venv interpreter the guide's setup creates.
+    interp, script = game_run.CLOSURE_CMD.split()
+    assert interp == ".venv/bin/python" and (ROOT / script).is_file()
+    # A log path with a space is quoted, so the command still runs as printed.
+    spaced = tmp_path / "build/pc/my run.log"
+    assert "--log 'build/pc/my run.log'`" in game_run.output_line(spaced, tmp_path)

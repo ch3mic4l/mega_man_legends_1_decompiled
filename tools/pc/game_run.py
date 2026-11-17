@@ -86,6 +86,7 @@ import argparse
 import os
 import re
 import resource
+import shlex
 import signal
 import subprocess
 import sys
@@ -249,16 +250,17 @@ def press_summary(output, presses, frame_bound):
 
 
 FNCOV_DEFAULT = "build/pc/fncov/default.json"
+CLOSURE_CMD = ".venv/bin/python tools/pc/closure.py"  # runnable from the clone root (the guide puts neither on PATH)
 
 
 def output_line(log, root=None):
     """The closing `pc-game: output in LOG` line. The closure.py rung view is named only when its function-coverage JSON
     (FNCOV_DEFAULT, made by a PCSX-Redux run: tools/pc/redux_fncov.py --json) exists: a fresh clone has none, and
-    closure.py --report fails without it."""
+    closure.py --report fails without it. The named command runs from the clone root: CLOSURE_CMD, with the log path quoted."""
     root = ROOT if root is None else root
     rel = log.relative_to(root)
     if (root / FNCOV_DEFAULT).is_file():
-        return f"pc-game: output in {rel}; `closure.py --report --log {rel}` for the rung view"
+        return f"pc-game: output in {rel}; `{CLOSURE_CMD} --report --log {shlex.quote(str(rel))}` for the rung view"
     return f"pc-game: output in {rel}"
 
 
