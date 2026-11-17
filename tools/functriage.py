@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+"""The FUNCTIONAL census: every function whose PS1 build is INCLUDE_ASM under `#ifdef NON_MATCHING`, with its hard-doc history.
+
+    .venv/bin/python tools/functriage.py [--out TSV] [--families JSON] [--since DATE] [--skip FILE] [--only U:F,...]
+                                         [--measure [-j N]] [--root DIR]
+
+One row per FUNCTIONAL function (`unit file function asm_bytes`, from the `#else` arm's INCLUDE_ASM and the asm header), then:
+- `newest_row newest_date newest_fig`: the newest `docs/hard*.md` line naming the function (a line that names another unit just before
+  the name is skipped), the doc's creation date (git), and the first "N lines" / "score N" on that line.
+- `blocker_class class_src`: keywords of the newest row that has any (rows on or after `--since` first): `refused-form:<kind>`,
+  `codegen`, `setting`, `never-touch` (the `--skip` list: one `func` or `unit:func` per line, `#` comments) or `unclassified`.
+- `rows_since`: how many hard rows name it on or after `--since` (empty without it).
+- `family matching_sibling`: from `tools/families.py --json FILE` (`--families`; the tool takes about 25 s, so run it once and pass the
+  file), the family's size and its first member that is MATCHING C here.
+- With `--measure` (needs a built tree: `ninja`, `make expected`): `measured` is `tools/diff.py --nonmatching` on the FUNCTIONAL body
+  (`MATCH` or `N lines`) and `devices` the `tools/devicelint.py` rule ids of that body promoted alone (a scratch copy; the tree is not
+  touched). A MATCH with no device is the first thing to try; a MATCH whose devices a newer ruling allows is the second.
+The keyword classes are a first sort only: check every site before a promotion (m7-functriage2 found most class lifts did not hold).
+Summary counts go to stdout. Exit 0, or 2 on a usage error.
+"""
+import argparse
+import collections
+import concurrent.futures
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+UNIT_RE = re.compile(r'\b(st[0-9a-f]{2}|shl_[0-9a-f]{2}|sup|main|logo)\b')
+CLASSES = [
+    ('one-use-pointer(D7)', r'D7|one-use pointer|survives? (a|the|one|two|2) calls?|held across'),
+    ('carry-temp', r'carry'),
+    ('frame-sibling', r'frame|gap|sibling'),
+    ('F354-early-pointer', r'F354|early pointer|early-address|early address'),
+    ('word-over-halfwords', r'cast (word )?store|D14|D16|f15C|computed.pair|four-field|word store'),
+    ('do-while0', r'do \{ ?\} while|do-while'),
+    ('scalar-extern-array', r'scalar extern'),
+]
+CODEGEN = r'lines? off|differing|score|regalloc|register|scheduling|permuter|delay slot|codegen|ptrorder'
+SETTING = r'absolute_extern|D1 amendment|per-function setting|-fno-'
+
+
+def functional(root):
+    """(file, asm dir, function, line) for each INCLUDE_ASM in the #else arm of `#ifdef NON_MATCHING` (or the #if arm of #ifndef)."""
+    out = []
+    for p in sorted((root / 'src').rglob('*.c')):
+        rel = p.relative_to(root).as_posix()
+        if rel.startswith('src/pc/'):
+            continue
+        stack = []
+        for ln, line in enumerate(p.read_text(errors='replace').splitlines(), 1):
+            s = line.strip()
+            if s.startswith('#if'):
+                stack.append([s, False])
+            elif s.startswith('#else') and stack:
+                stack[-1][1] = True
+            elif s.startswith('#endif') and stack:
+                stack.pop()
+            m = re.match(r'INCLUDE_ASM\("([^"]+)",\s*(\w+)\)', s)
+            if m and stack:
+                head, in_else = stack[-1]
+                if (head.startswith('#ifdef NON_MATCHING') and in_else) or (head.startswith('#ifndef NON_MATCHING') and not in_else):
+                    out.append((rel, m.group(1), m.group(2), ln))
+    return out
+
+
+def unit_of(rel):
+    parts = rel.split('/')
+    return parts[2] if parts[1] == 'ovl' else parts[1]
+
+
+def objdiff_unit(rel):
+    """The tools/diff.py --unit name of a source file: `st09/text_8010A13C`, `main/game_800485E4`."""
+    return unit_of(rel) + '/' + Path(rel).stem
+
+
+def asm_size(root, asmdir, name):
+    try:
+        with open(root / asmdir / (name + '.s')) as f:
+            for line in f:
+                m = re.search(r'nonmatching\s+\w+,\s*0x([0-9A-Fa-f]+)', line)
+                if m:
+                    return int(m.group(1), 16)
+    except OSError:
+        pass
+    return 0
+
+
+def doc_dates(root):
+    """{docs/...md: creation date} from one git log (the first commit that added each file)."""
+    r = subprocess.run(['git', '-C', str(root), 'log', '--diff-filter=A', '--format=@%cI', '--name-only', '--', 'docs'],
+                       capture_output=True, text=True)
+    out, date = {}, ''
+    for line in r.stdout.splitlines() if r.returncode == 0 else []:
+        if line.startswith('@'):
+            date = line[1:17]
+        elif line.strip():
+            out[line.strip()] = date  # log is newest first: the last write is the oldest add
+    return out
+
+
+def hard_rows(root):
+    dates = doc_dates(root)
+    docs = sorted((root / 'docs').glob('hard*.md'))
+    return [(dates.get(d.relative_to(root).as_posix(), ''), d.relative_to(root).as_posix(),
+             d.read_text(errors='replace').splitlines()) for d in docs]
+
+
+NAME_RE = re.compile(r'\b[A-Za-z]\w*_\w*')
+
+
+def index_rows(docs):
+    """{name: [(date, doc, line number, line, start)]} for every identifier-like name on a hard-doc line."""
+    idx = collections.defaultdict(list)
+    for date, doc, lines in docs:
+        for i, line in enumerate(lines, 1):
+            for m in NAME_RE.finditer(line):
+                idx[m.group(0)].append((date, doc, i, line, m.start()))
+    return idx
+
+
+def rows_for(idx, unit, name):
+    """Hard-doc lines naming `name`, newest doc first; a line whose nearest unit before the name is another unit is skipped."""
+    res, seen = [], set()
+    for date, doc, i, line, start in idx.get(name, ()):
+        if (doc, i) in seen:
+            continue
+        before = UNIT_RE.findall(line[max(0, start - 40):start])
+        if before and before[-1] != unit:
+            continue
+        if not before:
+            units = set(UNIT_RE.findall(line))
+            if len(units) == 1 and unit not in units:
+                continue
+        seen.add((doc, i))
+        res.append((date, doc, i, line))
+    res.sort(key=lambda r: r[0], reverse=True)
+    return res
+
+
+def classify(text):
+    for kind, pat in CLASSES:
+        if re.search(pat, text, re.I):
+            return 'refused-form:' + kind
+    if re.search(SETTING, text):
+        return 'setting'
+    if re.search(CODEGEN, text, re.I):
+        return 'codegen'
+    return ''
+
+
+def figure(text):
+    m = re.search(r'(\d+) (?:differing |asm )?lines?', text)
+    s = re.search(r'score[ =:]*(\d+)', text, re.I)
+    return (m.group(1) if m else '') + ('/s' + s.group(1) if s else '')
+
+
+def strip_one(text, func):
+    """The file text with `func`'s `#ifdef NON_MATCHING` wrapper removed (its C kept, the INCLUDE_ASM arm dropped)."""
+    lines = text.split('\n')
+    out, i = [], 0
+    while i < len(lines):
+        if lines[i].startswith('#ifdef NON_MATCHING'):
+            j = i + 1
+            while j < len(lines) and not lines[j].startswith('#else'):
+                j += 1
+            k = j + 1
+            while k < len(lines) and not lines[k].startswith('#endif'):
+                k += 1
+            if k < len(lines) and any(re.search(r'INCLUDE_ASM\(.*,\s*%s\)' % re.escape(func), x) for x in lines[j:k]):
+                out += lines[i + 1:j]
+                i = k + 1
+                continue
+        out.append(lines[i])
+        i += 1
+    return '\n'.join(out)
+
+
+def measure(root, rel, name):
+    py = sys.executable
+    r = subprocess.run([py, 'tools/diff.py', '--nonmatching', '--unit', objdiff_unit(rel), name], cwd=root,
+                       capture_output=True, text=True, timeout=300)
+    last = (r.stdout + r.stderr).strip().splitlines()[-1:] or ['']
+    m = re.search(r'(\d+) differing lines?', last[0])
+    meas = 'MATCH' if last[0].endswith('MATCH') else (m.group(1) + ' lines' if m else 'error')
+    with tempfile.TemporaryDirectory() as td:
+        dst = Path(td) / unit_of(rel) / Path(rel).name
+        dst.parent.mkdir(parents=True)
+        dst.write_text(strip_one((root / rel).read_text(errors='replace'), name))
+        d = subprocess.run([py, 'tools/devicelint.py', '--tree', td], cwd=root, capture_output=True, text=True, timeout=300)
+    ids = sorted({m.group(1) for m in re.finditer(r': %s: \[(D\d+)' % re.escape(name), d.stdout)})
+    return meas, ' '.join(ids)
+
+
+def load_skip(path):
+    if not path:
+        return set()
+    out = set()
+    for line in Path(path).read_text().splitlines():
+        line = line.split('#')[0].strip()
+        if line:
+            out.add(line)
+    return out
+
+
+def families(path):
+    if not path:
+        return {}
+    data = json.loads(Path(path).read_text())
+    fams = data if isinstance(data, list) else data.get('families', [])
+    return {(m['unit'], m['name']): f for f in fams for m in f['members']}
+
+
+def census(root, since='', skip=(), fam_path='', only=None, do_measure=False, jobs=4):
+    fl = functional(root)
+    if only:
+        fl = [f for f in fl if (unit_of(f[0]) + ':' + f[2]) in only or f[2] in only]
+    fset = {(unit_of(p), n) for p, _, n, _ in fl} if not only else {(unit_of(p), n) for p, _, n, _ in functional(root)}
+    docs = index_rows(hard_rows(root))
+    famof = families(fam_path)
+    rows = []
+    for rel, asmdir, name, _ in fl:
+        unit = unit_of(rel)
+        rs = rows_for(docs, unit, name)
+        newest = rs[0] if rs else None
+        recent = [r for r in rs if since and r[0] >= since]
+        if name in skip or (unit + ':' + name) in skip:
+            cls, src = 'never-touch', ''
+        else:
+            cls, src = 'unclassified', ''
+            for pick in recent + [r for r in rs if r not in recent]:
+                c = classify(pick[3])
+                if c:
+                    cls, src = c, '%s:%d' % (pick[1], pick[2])
+                    break
+        fam, sib = '', ''
+        f = famof.get((unit, name))
+        if f:
+            fam = 'x%d' % len(f['members'])
+            for m in f['members']:
+                if (m['unit'], m['name']) not in fset and m['state'] in ('MAIN', 'MATCHING', 'FUNCTIONAL'):
+                    sib = '%s:%s' % (m['unit'], m['name'])
+                    break
+        rows.append(dict(unit=unit, file=rel, function=name, asm_bytes=asm_size(root, asmdir, name),
+                         newest_row=('%s:%d' % (newest[1], newest[2]) if newest else ''),
+                         newest_date=(newest[0] if newest else ''), newest_fig=(figure(newest[3]) if newest else ''),
+                         blocker_class=cls, class_src=src, rows_since=(str(len(recent)) if since else ''),
+                         family=fam, matching_sibling=sib))
+    if do_measure:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
+            res = list(ex.map(lambda r: measure(root, r['file'], r['function']), rows))
+        for r, (meas, dev) in zip(rows, res):
+            r['measured'], r['devices'] = meas, dev
+    return rows
+
+
+def write_tsv(rows, path):
+    cols = list(rows[0].keys()) if rows else ['unit', 'file', 'function']
+    with open(path, 'w') as f:
+        f.write('\t'.join(cols) + '\n')
+        for r in rows:
+            f.write('\t'.join(str(r[c]) for c in cols) + '\n')
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--root', default='.')
+    ap.add_argument('--out', help='TSV path (default: no file, summary only)')
+    ap.add_argument('--families', help='tools/families.py --json output')
+    ap.add_argument('--since', default='', help='YYYY-MM-DD: classify by the newest row on or after it; count rows since')
+    ap.add_argument('--skip', help='file of never-touch names (func or unit:func per line)')
+    ap.add_argument('--only', help='comma list of unit:func or func')
+    ap.add_argument('--measure', action='store_true', help='diff.py --nonmatching + devicelint per function (slow)')
+    ap.add_argument('-j', type=int, default=4)
+    a = ap.parse_args(argv)
+    root = Path(a.root)
+    if not (root / 'src').is_dir():
+        print('functriage: no src/ under %s' % root, file=sys.stderr)
+        return 2
+    only = set(a.only.split(',')) if a.only else None
+    rows = census(root, a.since, load_skip(a.skip), a.families, only, a.measure, a.j)
+    if a.out:
+        write_tsv(rows, a.out)
+    print('functriage: %d FUNCTIONAL function(s)' % len(rows))
+    for k, n in collections.Counter(r['blocker_class'] for r in rows).most_common():
+        print('  %-40s %d' % (k, n))
+    if a.measure:
+        c = collections.Counter('MATCH' if r['measured'] == 'MATCH' else 'other' for r in rows)
+        clean = sum(1 for r in rows if r['measured'] == 'MATCH' and not r['devices'])
+        print('functriage: measured %d MATCH as written (%d with no devicelint finding), %d not' % (c['MATCH'], clean, c['other']))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -1,0 +1,107 @@
+"""tools/functriage.py: the FUNCTIONAL census, on a throwaway tree."""
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import functriage  # noqa: E402
+
+SRC = """#include "common.h"
+
+void func_80100000(void) {
+}
+
+#ifdef NON_MATCHING
+void func_80100010(StgRec *rec) {
+    rec->f08++;
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st99/nonmatchings/text", func_80100010);
+#endif
+
+#ifdef NON_MATCHING
+void func_80100040(StgRec *rec) {
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st99/nonmatchings/text", func_80100040);
+#endif
+"""
+
+HARD_OLD = """| st99 | `func_80100010` | 12 lines | codegen, register choice |
+| st98 | `func_80100040` | 3 lines | another unit's copy |
+"""
+HARD_NEW = """| st99 | `func_80100010` | 17 lines, score 85 | the row pointer is held across a call (D7) |
+"""
+
+
+def make_tree(tmp_path):
+    (tmp_path / "src/ovl/st99").mkdir(parents=True)
+    (tmp_path / "src/ovl/st99/text.c").write_text(SRC)
+    asm = tmp_path / "asm/us/ovl/st99/nonmatchings/text"
+    asm.mkdir(parents=True)
+    (asm / "func_80100010.s").write_text("nonmatching func_80100010, 0x30\n")
+    (asm / "func_80100040.s").write_text("nonmatching func_80100040, 0x8\n")
+    (tmp_path / "docs").mkdir()
+    git = ["git", "-C", str(tmp_path)]
+    subprocess.run(git + ["init", "-q"], check=True)
+    for name, text, date in (("hard-m7-old.md", HARD_OLD, "2026-11-01T10:00:00"), ("hard-m7-new.md", HARD_NEW, "2026-11-12T10:00:00")):
+        (tmp_path / "docs" / name).write_text(text)
+        subprocess.run(git + ["add", "docs/" + name], check=True)
+        env = {"GIT_COMMITTER_DATE": date, "GIT_AUTHOR_DATE": date, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+               "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t", "PATH": "/usr/bin:/bin"}
+        subprocess.run(git + ["commit", "-q", "-m", name], check=True, env=env)
+    return tmp_path
+
+
+def test_lists_only_functional_functions(tmp_path):
+    root = make_tree(tmp_path)
+    names = [f[2] for f in functriage.functional(root)]
+    assert names == ["func_80100010", "func_80100040"]
+
+
+def test_row_fields(tmp_path):
+    root = make_tree(tmp_path)
+    rows = {r["function"]: r for r in functriage.census(root, since="2026-11-10")}
+    r = rows["func_80100010"]
+    assert r["unit"] == "st99" and r["asm_bytes"] == 0x30
+    assert r["newest_row"] == "docs/hard-m7-new.md:1" and r["newest_date"].startswith("2026-11-12")
+    assert r["newest_fig"] == "17/s85"
+    assert r["blocker_class"] == "refused-form:one-use-pointer(D7)"
+    assert r["rows_since"] == "1"
+    # the other unit's row is not this function's
+    e = rows["func_80100040"]
+    assert e["newest_row"] == "" and e["blocker_class"] == "unclassified"
+
+
+def test_skip_list_and_old_class(tmp_path):
+    root = make_tree(tmp_path)
+    rows = {r["function"]: r for r in functriage.census(root, skip={"st99:func_80100040"})}
+    assert rows["func_80100040"]["blocker_class"] == "never-touch"
+    assert rows["func_80100010"]["rows_since"] == ""
+
+
+def test_classify_and_figure():
+    assert functriage.classify("a cast word store at +0x15C (D14)") == "refused-form:word-over-halfwords"
+    assert functriage.classify("a do { } while (0) reload") == "refused-form:do-while0"
+    assert functriage.classify("measured -fno-gcse, D1 amendment") == "setting"
+    assert functriage.classify("3 differing lines") == "codegen"
+    assert functriage.classify("read only") == ""
+    assert functriage.figure("24 differing lines, score 960") == "24/s960"
+
+
+def test_strip_one_promotes_one_function():
+    out = functriage.strip_one(SRC, "func_80100010")
+    assert "INCLUDE_ASM(\"asm/us/ovl/st99/nonmatchings/text\", func_80100010)" not in out
+    assert "rec->f08++;" in out
+    assert "INCLUDE_ASM(\"asm/us/ovl/st99/nonmatchings/text\", func_80100040)" in out
+    assert out.count("#ifdef NON_MATCHING") == 1
+
+
+def test_main_writes_tsv(tmp_path, capsys):
+    root = make_tree(tmp_path)
+    out = tmp_path / "t.tsv"
+    assert functriage.main(["--root", str(root), "--out", str(out)]) == 0
+    lines = out.read_text().splitlines()
+    assert lines[0].startswith("unit\tfile\tfunction\tasm_bytes") and len(lines) == 3
+    assert "2 FUNCTIONAL" in capsys.readouterr().out
+    assert functriage.main(["--root", str(tmp_path / "nowhere")]) == 2
