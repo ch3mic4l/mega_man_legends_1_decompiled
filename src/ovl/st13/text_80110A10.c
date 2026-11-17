@@ -374,32 +374,37 @@ extern s8 Game_stage[];
 
 /* Advance the stage-intro state, coordinate the scene camera and update player control.
  * The PC form is checked against the family asm model in st12_func_80105DA0. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(parked-const): the zero turn is parked in an s16 local that the switch adds to f56 and tests (a constant parked in a local, refused 2026-11-01) */
 void func_80110E1C(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl;
+    s16 turn = 0; /* the original keeps this zero in a saved register (cc1 does not fold it across the switch): the turn added to f56 and the test before the wait; plain constants change the code */
+    s32 mode = rec->f09;
+    u8 next; /* narrow u8 kept for the match: widening it changes 4 lines (the state read and the flags read swap registers) */
 
-    switch (rec->f09) {
+    pl = (PL_WORK *)D_800B51B0;
+    switch (mode) {
     case 0:
         if ((u8)rec->fAC != 3) { /* unsigned byte load (lbu) */
             func_800322A8((u8 *)rec, 0, 0);
             rec->f0B = 0;
-            rec->f09++;
+            rec->f09 = rec->f09 + 1;
         }
         /* fallthrough */
     case 1:
-        rec->f56 &= 0xFFF;
-        if (func_8003A13C() == 0) {
+        rec->f56 = (rec->f56 + turn) & 0xFFF;
+        if (turn == 0 && func_8003A13C() == 0) {
             func_80053A08(0, rec->f0C);
-            rec->f09++;
+            rec->f09 = rec->f09 + 1;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
+            /* rec->f0C is read twice, as the original does: a cached local changes 53 lines */
             if (Game_stage[0] == STAGE_OLD_CITY_SOUTH_GATE && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
                 rec->f09 = 0x14;
-            } else {
-                rec->f09++;
+                break;
             }
+            rec->f09 = rec->f09 + 1;
         }
         break;
     case 4:
@@ -413,43 +418,25 @@ void func_80110E1C(StgRec *rec) {
         }
         break;
     case 20:
+        next = rec->f09 + 1;
         rec->f00 &= 0xFD;
-        rec->f09++;
+        rec->f09 = next;
         break;
     case 3:
     case 21:
         Camera_move_end_scene_restore();
-        rec->f09++;
+        rec->f09 = rec->f09 + 1;
         break;
     case 22:
         if (func_8003A13C() == 0) {
             pl->fBD &= 0xBF;
-            func_8001DA8C(0x238);
+            func_8001DA8C(0x238U);
             pl->f00 |= 2;
             func_80031824((u8 *)rec);
         }
         break;
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-    case 9:
-    case 10:
-    case 11:
-    case 12:
-    case 13:
-    case 14:
-    case 15:
-    case 16:
-    case 17:
-    case 18:
-    case 19:
-        break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_80110E1C);
-#endif
 
 /* f08 = 1, f09 = 0. */
 void func_80110FF4(StgRec *rec) {

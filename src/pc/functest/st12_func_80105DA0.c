@@ -341,12 +341,34 @@ void functest_st12_func_80105DA0(void) {
         FT_CHECK(run_case(name, "st03 func_8010F060", st03__func_8010F060, 0x9000u + i * 11u, i, NULL));
         FT_CHECK(run_case(name, "st10 func_80109074", st10__func_80109074, 0xB000u + i * 13u, i, NULL));
         FT_CHECK(run_case(name, "st1b func_80107DCC", st1b__func_80107DCC, 0xD000u + i * 17u, i, NULL));
-        FT_CHECK(run_case(name, "st13 func_80110E1C", st13__func_80110E1C, 0xF000u + i * 19u, i, NULL));
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
             fprintf(stderr, "st12 func_80105DA0: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
+    }
+    memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
+    memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
+    free(old_ram);
+}
+
+/* st13 func_80110E1C (FAKEMATCH, m7-retry33b) has its own registry row: the same cases as before, run on their own. */
+void functest_st13_func_80110E1C(void) {
+    u8 *old_ram = malloc(PS1_RAM_SIZE);
+    u8 old_scr[PS1_SCRATCH_SIZE];
+    unsigned i;
+    u32 k;
+
+    FT_CHECK(old_ram != NULL);
+    memcpy(old_ram, ps1ram, PS1_RAM_SIZE);
+    memcpy(old_scr, g_scratch, PS1_SCRATCH_SIZE);
+    for (k = 0; k < PS1_RAM_SIZE; k++)
+        pat_ram[k] = (u8)((k * 2654435761u) >> 24);
+    for (i = 0; i < 1600; i++) {
+        char name[32];
+
+        snprintf(name, sizeof name, "case %u", i);
+        FT_CHECK(run_case(name, "st13 func_80110E1C", st13__func_80110E1C, 0xF000u + i * 19u, i, NULL));
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
