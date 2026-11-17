@@ -98,6 +98,8 @@ s32 func_8010AA1C(StgRec *);
  * Ends with func_80051B68 and one func_800341BC call. What the object is is not known.
  * MATCHING since m7-stagerule1 (F268): the C of st00 func_80106B10 (identical asm), measured in place with tools/diff.py; no functest (the old
  * FUNCTIONAL body was proven by byte identity). */
+/* FUNCTIONAL: the player word +0xC is cleared by a cast word store over the u8 fields f0C..f0F (refused 2026-11-04, a UB-class cast store; re-tiered m7-fakematch3, as st00 func_80106B10); equivalence test src/pc/functest/st09_func_8010A13C.c. */
+#ifdef NON_MATCHING
 void func_8010A13C(StgRec *rec, s32 unused) {
     u8 *grp = (u8 *)rec + 0x308; /* PS1-layout: the group, flags at +0 and the effect word at +0x18 */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -216,6 +218,9 @@ void func_8010A13C(StgRec *rec, s32 unused) {
     func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, grp + 0x18, 0x04000000, 0, 0x80); /* PS1-layout */
     *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010A13C);
+#endif
 
 s32 func_8003648C(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];

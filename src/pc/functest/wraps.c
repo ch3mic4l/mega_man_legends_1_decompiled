@@ -2547,6 +2547,7 @@ FTG_D(FTG_ST09_B084, st09__func_8010B084, (u8 *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST09_9FA0, st09__func_80109FA0, (StgRec *a), (a), a, 0, 0)
 FTG_DR(FTG_ST09_AA1C, st09__func_8010AA1C, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_ST09_A9D0, st09__func_8010A9D0, (StgRec *a), (a), a, 0, 0) /* st09_func_8010A13C.c (m7-fakematch3) */
 
 int ft_st09_d6ec_wrap;
 void __real_st09__func_8010D838(StgRec *a);
@@ -2705,6 +2706,9 @@ void st1a__func_8010CA38(StgRec *a) { if (ft_stage_sixmode_wrap && ft_gen_hook) 
 
 s32 __real_st1a__func_8010D4B4(StgRec *a);
 s32 st1a__func_8010D4B4(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_D4B4, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__func_8010D4B4(a); }
+/* st1a_func_8010CBD4.c (m7-fakematch3) */
+s32 __real_st1a__func_8010D468(StgRec *a);
+s32 st1a__func_8010D468(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_D468, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__func_8010D468(a); }
 
 void __real_st0e__func_801012F0(StgRec *a);
 void st0e__func_801012F0(StgRec *a) { if (ft_stage_sixmode_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_12F0, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st0e__func_801012F0(a); }
