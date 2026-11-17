@@ -1,7 +1,7 @@
 # m7-segroute102: the Machine Buster's two phases won at attack 5 (Power Raiser Omega kept), from card-lake-earned-mb-maingate-door-omega,
 #   to stage 27 area 1, chapter 11. decomp's m7-segroute97 door3 setup without its Buster Parts menu presses (pass 5320-5660, which
-#   swapped Omega for beta); phase 1 by a beam over 400-pass slices kept at life 64 or more, finished by a sweep (one hit 64 -> 16 at
-#   19336, the canteen 16 -> 64 at 19486, the boss (kind 19) at 0 at 20190, life 64); phase 2 (kind 22, from 22354) by a climb (the
+#   swapped Omega for beta); phase 1 by a beam over 400-pass slices kept at life 64 or more, finished by a sweep (two hits: 112 -> 64 at 9772,
+#   64 -> 16 at 19336; the canteen 16 -> 64 at 19486, the boss (kind 19) at 0 at 20190, life 64); phase 2 (kind 22, from 22354) by a climb (the
 #   boss at 0 at 40300, life 56); R2+SQUARE from 40302 (the record at life 0 still fights until it is hit again; it leaves at 40436);
 #   the scenes to stage 27 area 1 at 49012 with no input. Livewalk DODGE legs played live, cut to presses; no damage cut, no override.
 # Inherited forges: none

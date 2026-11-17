@@ -16256,7 +16256,7 @@ milestones:
   start: card-lake-earned-mb-maingate-door-omega
   cd_timing: cpu
   frames: 49400
-  evidence: 'docs/pc-playthrough-segroute102.md (m7-segroute102): the Machine Buster won at attack 5 from the door-omega card by inputs: the door card''s Continue and decomp''s m7-segroute97 walk into the arena without its Buster Parts menu presses (Omega kept), phase 1 won at life 64 (one hit, the canteen), phase 2 won at life 56 (the record at 0 hit again until it leaves), the scenes to stage 27 area 1 and chapter 11; no card, no override, no forge of its own'
+  evidence: 'docs/pc-playthrough-segroute102.md (m7-segroute102): the Machine Buster won at attack 5 from the door-omega card by inputs: the door card''s Continue and decomp''s m7-segroute97 walk into the arena without its Buster Parts menu presses (Omega kept), phase 1 won at life 64 (two hits, 112 -> 64 at 9772 and 64 -> 16 at 19336, then the canteen 16 -> 64 at 19486), phase 2 won at life 56 (the record at 0 hit again until it leaves), the scenes to stage 27 area 1 and chapter 11; no card, no override, no forge of its own'
   press_file: config/pc_play_seg_lake_earned_mb_maingate_omega_mb_won.press
   input_sha256: 330e44d166bb227e27bfdd94d4466b17346b024aa71522264b4349aac7b63556
   checks:

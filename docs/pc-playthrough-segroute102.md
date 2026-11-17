@@ -10,7 +10,8 @@ presses, frames 49,400, from `card-lake-earned-mb-maingate-door-omega`; no card,
 | Pass | State |
 | --- | --- |
 | 9666 | the arena (stage 26 area 15), life 112 of 112, canteen 3 of 3, attack 5, part0 6 (Ω), part1 11 |
-| 19336 | phase 1's only hit: 64 -> 16 |
+| 9772 | phase 1's first hit: 112 -> 64 |
+| 19336 | phase 1's second hit: 64 -> 16 |
 | 19486 | the canteen: 16 -> 64, canteen 3 -> 0 |
 | 20190 | the phase-1 boss (kind 19) at 0, life 64 |
 | 22354 | phase 2: a kind-22 record with life 16,384 |
@@ -35,7 +36,7 @@ Searches with `tools/pc/routesearch.py` (the door-gauge card's state; segroute10
 | cl1, a 15-round climb from sw1 | r14 | 832 | dead at 17452 (all four hits: 112 -> 64 -> 16 -> canteen 64 -> 16 -> dead) |
 | cl2, wider backs from cl1 | r2 | 640 | dead |
 | **bm2, a beam (400-pass slices, k 24, width 4) alive only at life 64 or more and in play (`gmode` 3), no heal** | s18866/b0_02 | 1,088 at 19266 | life 64, canteen 3 |
-| **fin1, 40 random from bm2's best at 19266, heal on** | v004 | **0 at 20190** | **life 64** (one hit, then the canteen) |
+| **fin1, 40 random from bm2's best at 19266, heal on** | v004 | **0 at 20190** | **life 64** (two hits: 112 -> 64 at 9772 in bm2's prefix, then one more, 64 -> 16 at 19336; the canteen 16 -> 64 at 19486) |
 
 The climb can only branch before the hits of its own live segment, so a run that spent its life early stays that way; the beam, which
 rejects every branch below 64, keeps the life for the end. Five of fin1's 40 won phase 1 (three at life 64, two at 16).
