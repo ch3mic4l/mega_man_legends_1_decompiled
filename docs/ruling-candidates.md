@@ -15,18 +15,18 @@ from (C instead of asm), the tier and the % credit. It also changes what the C c
 
 | # | form a ruling refused | refused | rows | bytes | match now | bytes now | kind | the ruling it would take |
 |---|---|---|---:|---:|---:|---:|---|---|
-| 1 | cast word store over narrower fields (D16) | 11-04, 11-08, 11-10 | 82 | 52,736 | 28 | 15,504 | layout | a new FAKEMATCH class `D16` (today excluded as UB) |
-| 2 | FUNCTIONAL comment that names the scheduler (D10) over an allowed device | (lint) | 19 | 8,968 | 19 | 8,968 | style | "a FAKEMATCH replaces the FUNCTIONAL comment with its marker" |
+| 1 | cast word store over narrower fields (D16) | 11-04, 11-08, 11-10 | 83 | 53,168 | 29 | 15,936 | layout | a new FAKEMATCH class `D16` (today excluded as UB) |
+| 2 | cast read over narrower fields (`cast-read`): a word over halfwords/bytes, or a halfword over two bytes | 11-03 | 38 | 21,992 | 16 | 10,436 | layout | a FAKEMATCH class `cast-read` (today excluded as UB), or a read macro (group 2) |
 | 3 | record views: overlapping (D8), one-field, whole `StgPos` copy, `MATRIX` | 11-09, 11-10 | 15 | 7,824 | 15 | 7,824 | layout | a FAKEMATCH class `view`, or the per-kind record types (post-1.0) |
-| 4 | cast word read over halfwords/bytes (`cast-read`) | 11-03 | 34 | 17,236 | 12 | 5,680 | layout | a FAKEMATCH class `cast-read` (today excluded as UB) |
-| 5 | cast word store/read or union at StgRec +0x15C (D14, `f15C-union`) | 11-04, 11-07 | 17 | 7,004 | 12 | 5,060 | layout | a FAKEMATCH class `D14`; 8 of the 12 also need row 1 |
+| 4 | cast word store/read or union at StgRec +0x15C (D14, `f15C-union`) | 11-04, 11-07 | 17 | 7,004 | 12 | 5,060 | layout | a FAKEMATCH class `D14`; 8 of the 12 also need row 1 |
+| 5 | FUNCTIONAL comment that names the scheduler (D10) over an allowed device | (lint) | 14 | 3,780 | 14 | 3,780 | style | "a FAKEMATCH replaces the FUNCTIONAL comment with its marker" |
 | 6 | read of a never-written local (`unset-local`, PS1_RESIDUE) | 10-28, 11-01 | 7 | 4,784 | 2 | 976 | UB | none advisable (real UB) |
 | 7 | identical if/else arms (D12) | 11-02 | 3 | 792 | 3 | 792 | style | a FAKEMATCH class `identical-arms` |
 | 8 | in-loop scheduling temp (Frame R3) | 11-11 | 1 | 648 | 1 | 648 | style | a FAKEMATCH class `loop-temp` |
 | 9 | unused local that emits no code (D5, not a sibling pad) | 10-23 | 1 | 464 | 1 | 464 | style | swfix's question: drop it, or accept D5 under the marker |
 | 10 | index past an array bound (`bound-overrun`) | 10-28 | 1 | 380 | 1 | 380 | UB | none advisable |
 | 11 | cancelling statements `x++; x--;` (D2) | 10-23 | 1 | 304 | 1 | 304 | style | a FAKEMATCH class `cancel-pair` |
-| 12 | parameter narrower than the callers pass | 11-04 | 1 | 276 | 1 | 276 | meaning | none advisable |
+| 12 | word parameters copied into narrower locals (`s16`, `u8`) before a call | 11-04 | 1 | 276 | 1 | 276 | style | a narrow-local form: MATCHING or a FAKEMATCH class; needs a functest first |
 | 13 | local word/halfword union for a 16.16 value | 11-09 | 1 | 244 | 1 | 244 | layout | a FAKEMATCH class `local-union` |
 | 14 | record copied through a pair of locals | 11-02 | 1 | 76 | 1 | 76 | style | a FAKEMATCH class `pair-copy` |
 | Q1 | `func_80012A5C` rodata place (retry32a Q1) | none yet | 1 | 360 | 0 | 0 | tooling | split `D_80010000` (a) or wait for `func_8001246C` (b) |
@@ -36,17 +36,16 @@ from (C instead of asm), the tier and the % credit. It also changes what the C c
 | Q5 | extra arguments through an unprototyped declaration | 11-02 | 1 | 132 | 0 | 0 | UB | none (2 lines as written) |
 | | **all ruling-bound rows** | | 190 | 104,144 | 98 | 47,196 | | |
 | | already-allowed FAKEMATCH devices, body not byte-identical | | 176 | 104,768 | 0 | 0 | work | none needed: matching work |
-| | word-over-halfwords hard row, body not byte-identical | | 26 | 16,856 | 0 | 0 | work | rows 1/4/5 apply only once they match |
+| | word-over-halfwords hard row, body not byte-identical | | 26 | 16,856 | 0 | 0 | work | rows 1/2/4 apply only once they match |
 | | codegen, setting, unclassified | | 177 | 123,488 | 0 | 0 | work | no ruling helps |
 
 Kinds: **style** means the device changes no behaviour on any build; only how the C reads. **layout** means the C is right on the PS1
 and on today's PC build (little-endian, `-fno-strict-aliasing`, `PS1_LAYOUT` records). It still reaches fields through a type they
-do not have, which ISO C calls undefined and a big-endian host or another compiler could break. **meaning** means the C says
-something other than the original (a value is cut short). **UB** means the result depends on stack or memory contents the code
-never set.
+do not have, which ISO C calls undefined and a big-endian host or another compiler could break. **UB** means the result depends
+on stack or memory contents the code never set.
 
-The style-only rows (2, 7, 8, 9, 11, 14) are **26 functions, 11,252 B**. FAKEMATCH would fit them with no risk to the PC build.
-The layout rows (1, 3, 4, 5, 13) are **68 functions, 34,312 B** that match today. No layout row is recommended as MATCHING. As a
+The style-only rows (5, 7, 8, 9, 11, 12, 14) are **22 functions, 6,340 B**. FAKEMATCH would fit them with no risk to the PC build.
+The layout rows (1, 2, 3, 4, 13) are **73 functions, 39,500 B** that match today. No layout row is recommended as MATCHING. As a
 FAKEMATCH it would reverse the 11-16 exclusion list.
 
 ## The groups
@@ -54,20 +53,27 @@ FAKEMATCH it would reverse the 11-16 exclusion list.
 **1. Cast word store over narrower fields (D16).** `*(u32 *)((u8 *)rec + N) = v` writes two or more typed fields at once: two
 halfwords, a halfword and two bytes, or a `MATRIX`'s halfwords. The named pair macros (11-08, 11-10) cover the cases where the stored
 value splits into real fields. These rows are the leftovers: a word store over padding, over an `SVECTOR`, over `PL_WORK`'s u8
-fields, or of a pointer over two halfwords. Examples: shl_09 `func_800D8F50` (`MATRIX` padding), the 1,080 B family st00
+fields, or of a pointer over two halfwords. Examples: shl_09 `func_800D8F50` (`MATRIX` padding), st00 `func_801164A8` (432 B: `w = (u32 *)mat`, then `w[0..4]` over the
+`MATRIX` halfwords; it also carries the D10 comment of group 5), the 1,080 B family st00
 `func_80106B10` / st09 `func_8010A13C` / st1a `func_8010CBD4` (the player word +0xC). Co-blockers: 3 rows also hold a cast read
 (st05 `Stg_init_actor_companion`, `func_8010B438`, `func_8012BF74`), 1 holds D12 (shl_0a `func_800D8A88`), and st06
 `func_801141EC` has no functest. Risk: a layout assumption, not style. The store is what the PS1 did, and today's PC build does the
 same, but it writes fields through a type they do not have. Per the 11-10 ruling, the honest fix is the post-1.0 per-kind record
 types.
 
-**2. A FUNCTIONAL comment that names the scheduler (D10).** Each of these 19 bodies holds only a device that a FAKEMATCH class
-already allows. The device is D7 (an early pointer, e.g. st0b `func_801028E8`, st14 `func_801023E4`), `addr-across-call` (st17
-`func_80108040` / `func_80109334`) or `frame-pad` (st06 `func_80105D20`, `pad[4]`). The only finding left is D10. It fires on the
-FUNCTIONAL comment, which explains the device by "saved register" or "the scheduler". The FAKEMATCH rule says "body unchanged", and the
-marker does not accept D10, so m7-fakematch3 kept all of them. A ruling that the marker's one-line text replaces the old comment
-would unlock all 19, each still needing a site check (st0e `func_8010645C` and st17 `func_8010B458` have older word-over-halfwords /
-unclassified hard rows to recheck). All 19 have functests. Style only.
+**2. Cast read over narrower fields.** `*(u32 *)((u8 *)rec + 0x48)` reads s16 `f48`/`f4A` as one word: st0e `func_8010B9D0`
+and its st13/st14 copies (no functests), and the 268 B family (st09 `func_8010BED8`, st0e `func_80103710`, ...). The read twin of
+the pair macro (`PS1_GET_BYTE_PAIR_HALF`, 11-10) covers only a halfword over two bytes. A `PS1_GET_HALF_PAIR_WORD`-style macro on the
+same terms is a possible ruling. It would make these rows honest C (PC: `lo | hi << 16`) instead of FAKEMATCH. This is the one
+layout group where a named macro, like the 11-08/11-10 store macros, could give **MATCHING** without UB. Each site would need
+measuring first.
+
+Five rows here came from group 5 (the D10 comment), where the census first put them because devicelint's UB walk does not see a
+cast through a raw `u8 *` local or a cast of an array: st06 `func_80105D20` (2,296 B) reads `*(u32 *)&rec->f38` over the halfwords
+of the `StgPos` at 0x38, and the 820 B family st0e `func_8010A2A4` / st13 `func_80105F14` / st14 `func_801023E4` reads
+`*(u16 *)Game_stage` over two `s8` bytes (the stage and the area). The family's read is the case `PS1_GET_BYTE_PAIR_HALF` (11-10)
+already covers, so it needs no new class, but the body changes: it must be rewritten through the macro and measured again. All five
+also carry the D10 comment, so each needs group 5's ruling as well.
 
 **3. Record views.** These rows read or write a record through a struct that overlays another one at an offset:
 - the whole `StgPos` copy to +0x364: the 256 B family st10 `func_801085DC`, st03 `func_8010E5C8`, st05 `func_80116668` and two
@@ -79,17 +85,21 @@ unclassified hard rows to recheck). All 19 have functests. Style only.
 The 11-10 ruling sends these to the per-kind record types after 1.0. Risk: layout. The view works only while the two record types
 keep their offsets.
 
-**4. Cast word read over narrower fields.** `*(u32 *)((u8 *)rec + 0x48)` reads s16 `f48`/`f4A` as one word: st0e `func_8010B9D0`
-and its st13/st14 copies (no functests), and the 268 B family (st09 `func_8010BED8`, st0e `func_80103710`, ...). The read twin of
-the pair macro (`PS1_GET_BYTE_PAIR_HALF`, 11-10) covers only a halfword over two bytes. A `PS1_GET_HALF_PAIR_WORD`-style macro on the
-same terms is a possible ruling. It would make these rows honest C (PC: `lo | hi << 16`) instead of FAKEMATCH. This is the one
-layout group where a named macro, like the 11-08/11-10 store macros, could give **MATCHING** without UB. Each site would need
-measuring first.
-
-**5. StgRec +0x15C.** A cast word store at +0x15C over f15C/f15E, or the f15C union (11-04). `STG_SET_SCALEZ_COLOUR` (11-07)
+**4. StgRec +0x15C.** A cast word store at +0x15C over f15C/f15E, or the f15C union (11-04). `STG_SET_SCALEZ_COLOUR` (11-07)
 covers the scale/colour pair. These rows store or read something else there: st17 `func_80108668` and `func_80109A58` (+ the scene base
 across calls), and the `Stg_actor_variant_init` family x4 (408 B, also D16 at +0x350). 8 of the 12 matching rows also hold a D16 store,
 so this group alone unlocks 4 (1,672 B). Risk: layout, as row 1.
+
+**5. A FUNCTIONAL comment that names the scheduler (D10).** Each of these 14 bodies holds, besides the comment, only devices that
+a FAKEMATCH class already allows, and none of the excluded casts (each body was read for them, not only linted). The device is D7 (an early pointer, e.g. st0b `func_801028E8`, st14 `func_801023E4`), `addr-across-call` (st17
+`func_80108040` / `func_80109334`) or `frame-pad` (st06 `func_80114988`, `pad[4]`). The only finding left is D10. It fires on the
+FUNCTIONAL comment, which explains the device by "saved register" or "the scheduler". The FAKEMATCH rule says "body unchanged", and the
+marker does not accept D10, so m7-fakematch3 kept all of them. A ruling that the marker's one-line text replaces the old comment
+would unlock all 14, each still needing a site check: st06 `func_80114988`'s `pad[4]` has no sibling (stagesingle1 calls it a
+private pad) and it reads the halfwords at 0x44 as an `SVECTOR`; st0e `func_8010645C` reads `s16` at 0x2E, the upper half of the
+`u32` `f2C` (a narrower read, not an excluded form); st17 `func_8010B458` has an older unclassified hard row. All 14 have functests.
+Style only. The census first put 19 rows here; 5 moved out because they hold an excluded cast: st00 `func_801164A8` (group 1) and
+st06 `func_80105D20` plus the st0e/st13/st14 820 B family (group 2).
 
 **6. Unset locals.** st05 `func_80101420` and st0d `func_8010BB48` pass a stack word that is never written (`PS1_RESIDUE`) to a
 callee that reads it. The value depends on what an earlier call left there. This is real UB, and the PC build models it only through
@@ -103,7 +113,7 @@ have no functest). The arms keep a reload boundary. Style only: a FAKEMATCH cand
 
 **9. Unused local (swfix fakematch6fix question).** st0c `Stg_entry_setup` (464 B) matches with and without its never-used local
 `entry`. Its other devices are the allowed F354 pointer and a D10 comment. It is the only FUNCTIONAL row that holds D5 plus allowed
-devices alone. The three other D5 rows are sibling pads under `frame-pad` (group 2), and st02 `func_80105AB8` also writes a `MATRIX`
+devices alone. The three other D5 rows are sibling pads under `frame-pad` (group 5), and st02 `func_80105AB8` also writes a `MATRIX`
 by words (group 1). Either answer (drop the local, or accept D5 under the marker) unlocks 1 row. Style only.
 
 **10. Bound overrun.** support `func_801D9388` indexes `D_801DC212[0x44]` into the next object, `D_801DC29A`. Declaring the two as one
@@ -111,8 +121,17 @@ record would be the honest form (struct work, not a ruling). Real UB as written.
 
 **11. Cancelling pair (D2).** st05 `func_80110214` matches only with `countdown++; countdown--;` (12 lines without it). Style only.
 
-**12. Narrower parameter.** st06 `Stg_linked_slot_create` declares a parameter narrower than its callers pass, so the callee drops
-the high bits. If a caller ever passes a wider value, the C means something else. It has no functest. No ruling advised.
+**12. Narrowing locals.** st06 `Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)` takes word parameters,
+as its callers pass. The device is in the body: it copies them into locals `s16 index` and `u8 kind` before the `func_80031418`
+call, so the index is sign-extended from 16 bits before it indexes `D_8012BAAC` and shifts the mask `D_8012BAA0`, and the kind is
+cut to 8 bits before it lands in the `u8` field `f03`. The body builds byte-identical, so these conversions are the original's own
+instructions: the C does what the original does for every input, on the PS1 and on the PC build. With `s32 index` the body is 38
+lines off, with a wider `kind` 4. The 11-04 refusal stands as recorded (the comment: "narrow param vs word callers"); what it
+refuses is the form, a narrowing hidden in local copies where the original may have had narrow parameters, not a change of meaning.
+The one caller (`func_801197D0`) passes indices 3..6. Risk: none to behaviour, so the kind is style (the census first had it as
+"meaning", from a misreading of the form as a narrow prototype). It has no functest, which FAKEMATCH and the PC build's equivalence
+both need first. Decision to ask: are local copies that reproduce the original's own narrowing plain C (MATCHING), or a FAKEMATCH
+class `narrow-local`?
 
 **13. Local union.** shl_09 `Shl09_spawn_forward_effect` builds a 16.16 value through a word/halfword union (refused 11-09). GNU C
 defines union punning, so this is milder than the casts, but it is still a layout device. It has no functest.
@@ -141,4 +160,6 @@ defines union punning, so this is milder than the casts, but it is still a layou
   measured, not a sample.
 - "Match now" uses the FUNCTIONAL body as written. A group whose form a body no longer holds (an earlier attempt matched with it, and
   the committed body is a cleaner near-miss) counts 0 here, even when its hard row says it once matched.
-- Devicelint's UB walk misses casts through a raw `u8 *` local. Those rows were sorted by their hard rows.
+- Devicelint's UB walk misses casts through a raw `u8 *` local and casts of an array (`*(u16 *)Game_stage`). Those rows were sorted
+  by their hard rows, and every body in the style groups was read for the excluded casts (m7-rulingcensus1fix: 5 rows moved from
+  the D10 group to groups 1 and 2).
