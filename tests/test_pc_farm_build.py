@@ -61,6 +61,8 @@ class FakeFarm:
         self.job_files = []             # the run folder's job file at each `farm wait` (record_job() ran before it)
         self.time_limit = 0             # the next N jobs end by the farm's time limit (on newfarm, or on their --node)
         self.lose_jobs = 0              # the first N jobs submitted end `lost` (a farm agent restart: exit 143, "please resubmit")
+        self.fail_jobs = 0              # m7-ftslow2: the next N jobs fail `ninja build/pc-san` with a ninja log whose tail is a sub-build's
+        self.first_node = None          # m7-ftslow2: the machine an unpinned job runs on (None: big-box)
 
     def record(self, jid):
         return self.jobs[jid]
@@ -84,6 +86,8 @@ class FakeFarm:
                 self.run_job(cwd, job[3] == "1")
                 if "--node" in argv:
                     self.jobs[jid]["node"] = argv[argv.index("--node") + 1]
+                elif self.first_node:
+                    self.jobs[jid]["node"] = self.first_node
                 if self.time_limit:
                     self.time_limit -= 1
                     self.jobs[jid].update(state="failed", reason="time limit (45m0s) reached", node=self.jobs[jid]["node"] if "--node" in argv else "newfarm")
@@ -136,6 +140,16 @@ class FakeFarm:
         j = [j for j in self.jobs.values() if j["cwd"] == cwd][-1]
         if self.gcc:
             (d / "gcc").write_text(self.gcc + "\n")
+        if self.fail_jobs:
+            self.fail_jobs -= 1
+            log = ("[1/90] CC build/pc-san/obj/a.o\nFAILED: [code=1] build/pc-san/obj/src/pc/x.c.o\ngcc -c -fsanitize=address src/pc/x.c -o x.o\n"
+                   "src/pc/x.c:12:3: error: 'foo' undeclared (first use in this function)\ncompilation terminated.\n"
+                   + "".join(f"[{i}/90] libchdr sub-build line {i}\n" for i in range(2, 90))
+                   + "ninja: build stopped: subcommand failed.\n== FAILED: ninja build/pc-san\n")
+            (d / "build.log").write_text(log)
+            (d / "status").write_text("fail ninja build/pc-san\n")
+            j["ok"] = False
+            return
         if force_fail:
             log = "".join(f"compile line {i}\n" for i in range(100)) + 'selftest.c:1: error: #error "PC_FARM_BUILD_FORCE_FAIL=1"\n== FAILED: ninja build/pc\n'
             (d / "build.log").write_text(log)
@@ -832,7 +846,9 @@ def test_a_lost_job_is_resubmitted_once_with_the_next_key(env, capsys):
     assert "pc-farm-build: PASS" in out and "job job0002 on big-box" in out
     keys = [c[c.index("--key") + 1] for c in env["fake"].calls if c[0] == "run"]
     assert len(keys) == 2 and keys[0].endswith("-a1") and keys[1].endswith("-a2") and keys[0][:-2] == keys[1][:-2]
-    assert "job job0001 lost on big-box (exit 143, reason 'farm agent restarted - please resubmit'): resubmitting once (attempt 2" in err
+    assert "job job0001 lost on big-box (exit 143, reason 'farm agent restarted - please resubmit'): resubmitting once with --node big-box (attempt 2" in err
+    run = [c for c in env["fake"].calls if c[0] == "run"]
+    assert "--node" not in run[0] and run[1][run[1].index("--node") + 1] == "big-box"        # m7-ftslow2: the retry goes off the lost node
     assert (env["tree"] / "build/pc/pc_selftest").exists() and run_dirs(env) == []
 
 
@@ -853,6 +869,61 @@ def test_a_loss_and_a_time_limit_share_one_resubmit(env, capsys):
     env["fake"].time_limit = 2                          # the lost first job takes one; the retry ends by its time limit
     assert env["main"]() == 1
     out, err = capsys.readouterr()
-    assert "resubmitting once (attempt 2" in err and "on attempt 2, no more resubmits" in err
+    assert "resubmitting once with --node big-box (attempt 2" in err and "on attempt 2" in err and "no more resubmits" in err
     assert "pc-farm-build: FAIL" in out
     assert len([c for c in env["fake"].calls if c[0] == "run"]) == 2 and run_dirs(env) == []
+
+
+# ---- m7-ftslow2: a build failure on a slow/unstable node, and the first FAILED: block ------------------------------------------------
+
+@needs_zstd
+def test_a_lost_job_on_newfarm_is_resubmitted_pinned(env, capsys):
+    """j1361: newfarm went offline mid-build; the loss is the node's, so the one resubmit goes to big-box."""
+    env["fake"].lose_jobs, env["fake"].first_node = 1, "newfarm"
+    assert env["main"]() == 0
+    out, err = capsys.readouterr()
+    assert "job job0002 on big-box" in out and "job job0001 lost on newfarm" in err and "resubmitting once with --node big-box" in err, err
+
+
+@needs_zstd
+def test_a_build_failure_on_newfarm_is_retried_once_on_big_box(env, capsys):
+    """j1365: `ninja build/pc-san` failed on newfarm (gcc 13.3); the first FAILED: block is printed, then one retry pinned to big-box."""
+    env["fake"].fail_jobs, env["fake"].first_node = 1, "newfarm"
+    assert env["main"]() == 0
+    out, err = capsys.readouterr()
+    assert re.search(r"^pc-farm-build: PASS \(000000000000: job job0002 on big-box,", out, re.M), out
+    assert "job job0001 failed on newfarm (ninja build/pc-san), a node of the slow/unstable set newfarm: resubmitting once with --node big-box (attempt 2" in err, err
+    assert "first FAILED: block of build.log:\nFAILED: [code=1] build/pc-san/obj/src/pc/x.c.o" in err and "error: 'foo' undeclared" in err, err
+    run = [c for c in env["fake"].calls if c[0] == "run"]
+    assert len(run) == 2 and "--node" not in run[0] and run[1][run[1].index("--node") + 1] == "big-box"
+    assert run[1][run[1].index("--key") + 1].endswith("-a2") and run_dirs(env) == []
+
+
+@needs_zstd
+def test_a_second_build_failure_after_the_newfarm_retry_is_real(env, capsys):
+    env["fake"].fail_jobs, env["fake"].first_node = 2, "newfarm"
+    assert env["main"]() == 1
+    out, err = capsys.readouterr()
+    assert "pc-farm-build: FAIL (000000000000: job job0002 on big-box: ninja build/pc-san)" in out, out
+    assert err.count("first FAILED: block of build.log:") == 2                      # the first job's (before its resubmit) and the retry's
+    assert len([c for c in env["fake"].calls if c[0] == "run"]) == 2 and run_dirs(env) == []
+
+
+@needs_zstd
+def test_a_build_failure_on_a_ryzen_is_not_retried_and_prints_the_failed_block(env, capsys):
+    env["fake"].fail_jobs = 1
+    assert env["main"]() == 1
+    out, err = capsys.readouterr()
+    assert "pc-farm-build: FAIL (000000000000: job job0001 on big-box: ninja build/pc-san)" in out
+    assert "resubmitting" not in err and len([c for c in env["fake"].calls if c[0] == "run"]) == 1
+    block = err.split("first FAILED: block of build.log:\n", 1)[1].split("\n---\n", 1)[0].splitlines()
+    assert block == ["FAILED: [code=1] build/pc-san/obj/src/pc/x.c.o", "gcc -c -fsanitize=address src/pc/x.c -o x.o",
+                     "src/pc/x.c:12:3: error: 'foo' undeclared (first use in this function)", "compilation terminated."], block
+    assert "libchdr sub-build line 89" in err                                       # the tail is still printed after it
+
+
+def test_failed_block_caps_long_output_and_keeps_its_error_lines(monkeypatch):
+    monkeypatch.setattr(pfb, "FAILED_BLOCK_MAX", 3)
+    log = "[1/2] x\nFAILED: t.o\ncmd\nnote a\nnote b\nt.c:9: error: boom\nnote c\n[2/2] y\nFAILED: u.o\n"
+    assert pfb.failed_block(log) == ["FAILED: t.o", "cmd", "note a", "... (3 more lines of the block; 1 error line(s) among them follow)", "t.c:9: error: boom"]
+    assert pfb.failed_block("== FAILED: ninja build/pc\nno ninja block\n") == []
