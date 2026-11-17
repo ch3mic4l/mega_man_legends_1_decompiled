@@ -278,12 +278,15 @@ echo "$# passed in 0.1s"
 """
 FAKE_FARM = r"""#!/bin/bash
 # fake gate_pytest_farm.py: --out DIR --rev R --times T FILE...; $GP_FARM_RC: 0 pass, 1 one failing shard, 2 no verdict,
-# crash (a traceback, exit 1, no results), partial (exit 0 but only the first file's shard fetched), norc (exit 1, a shard without rc)
+# crash (a traceback, exit 1, no results), partial (exit 0 but only the first file's shard fetched), norc (exit 1, a shard without rc),
+# norcpass (exit 0 and PASS, a shard without rc); $GP_FARM_RC2, when set, is the mode from the second call on (the retry)
 echo try >> "$GP_FARM_CALLS"
+[ -n "$GP_FARM_RC2" ] && [ "$(wc -l < "$GP_FARM_CALLS")" -ge 2 ] && GP_FARM_RC=$GP_FARM_RC2
 out=$2; shift 6
 [ "$GP_FARM_RC" = 2 ] && { echo "gate_pytest_farm: error: farm unreachable" >&2; echo "gate-pytest-farm: no verdict (farm unreachable)"; exit 2; }
 [ "$GP_FARM_RC" = crash ] && { echo "FileNotFoundError: [Errno 2] No such file or directory: 'zstd'" >&2; exit 1; }
 [ "$GP_FARM_RC" = partial ] && { echo "$1" > $out/farm00; echo "1 passed" > $out/farm00.log; echo 0 > $out/farm00.rc; echo "gate-pytest-farm: PASS (fake)"; exit 0; }
+[ "$GP_FARM_RC" = norcpass ] && { printf '%s\n' "$@" > $out/farm00; echo "$# passed" > $out/farm00.log; echo "gate-pytest-farm: PASS (fake)"; exit 0; }
 [ "$GP_FARM_RC" = norc ] && { printf '%s\n' "$@" > $out/farm00; echo "1 failed" > $out/farm00.log; echo "gate-pytest-farm: FAIL (fake)"; exit 1; }
 printf '%s\n' "$@" > $out/farm00; echo "$# passed in 1.0s" > $out/farm00.log; echo 0 > $out/farm00.rc
 [ "$GP_FARM_RC" = flaky ] && [ "$(wc -l < "$GP_FARM_CALLS")" = 1 ] && { printf 'FAILED tests/test_a.py::t_net\n1 failed in 1.0s\n' > $out/farm00.log; echo 1 > $out/farm00.rc; echo "gate-pytest-farm: FAIL (fake)"; exit 1; }
@@ -343,6 +346,15 @@ def test_gate_pytest_sh_a_flaky_farm_shard_passes_on_retry_and_is_named(shenv):
     assert "FLAKY: farm00 tests/test_a.py::t_net failed once, passed on retry" in log
     kept = [p.name for p in (shenv["repo"] / ".team/orch").iterdir()]
     assert len(kept) == 1 and kept[0].startswith("gate-pytest-farm00-") and "FAILED tests/test_a.py::t_net" in (shenv["repo"] / ".team/orch" / kept[0]).read_text()
+
+
+@pytest.mark.parametrize("mode,why", [("partial", "the shard lists do not cover the farm files exactly once (1 of 2)"),
+                                      ("norcpass", "farm00: no exit code")])
+def test_gate_pytest_sh_an_incomplete_farm_retry_that_says_pass_keeps_the_gate_failing(shenv, mode, why):
+    # review m7-loopfix1 P2: a complete failing first attempt, then a retry that exits 0 with PASS but without every file's verdict
+    rc, log, ran, calls = shenv["run"](GP_FARM_RC="1", GP_FARM_RC2=mode)
+    assert rc == 1 and calls == 2 and "passed on retry" not in log
+    assert f"FLAKY: farm00 tests/test_a.py::t_bad FAILED twice (retry rc 2: the farm gave no verdict on the retry (exit 0, incomplete results: {why}))" in log
 
 
 def test_gate_pytest_sh_a_flaky_local_shard_passes_on_retry_and_a_broken_one_fails_twice(shenv):

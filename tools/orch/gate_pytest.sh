@@ -14,7 +14,7 @@
 # named in the log) or `FLAKY: SHARD IDS FAILED twice (...)` (the gate fails; the retry's log is kept as ...-retry.log). m7-loopfix1.
 # Test hooks: GATE_PYTEST_FARM (the farm command, default the runner), GATE_PYTEST_PYTEST (default `.venv/bin/python -m pytest`),
 # GATE_PYTEST_RETRY_SECS (default 1800), GATE_PYTEST_TRIES (default 6); tools/local_window.py reads $LOCAL_WINDOW_NOW.
-# A runner exit 0/1 counts only when farm_complete() accepts its results (else: no verdict).
+# A runner exit 0/1 counts only when farm_complete() accepts its results (else: no verdict); the retry's too (m7-loopfix1 P2).
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 LOG=${1:-/dev/stdout}; T=.team/orch/pytest-times.tsv; C=config/gate_pytest.tsv; D=$(mktemp -d)
 PYTEST=${GATE_PYTEST_PYTEST:-.venv/bin/python -m pytest}
@@ -29,17 +29,18 @@ shard() {  # shard LIST N PREFIX: LIST's files into N shards $D/PREFIX0..N-1, lo
 runlocal() {  # runlocal SHARDFILE: the shard's files here (SHARDFILE.log, SHARDFILE.rc)
   timeout 2400 nice $PYTEST -q -p no:cacheprovider $(cat $1) > $1.log 2>&1; echo $? > $1.rc
 }
-farm_complete() {  # farm_complete EXIT: $D/farm holds farmNN lists covering every farm file exactly once, each with a log and a numeric
-  # rc, and the runner's exit and stdout agree with those rcs (0 = all 0 and PASS, 1 = one not 0 and FAIL); else prints why, returns 1
-  local n=0 nz=0 s c lists=
-  for s in $D/farm/farm*; do [ -e $s ] || continue; case ${s##*/} in *.*) continue;; esac
+farm_complete() {  # farm_complete EXIT [DIR FILES OUT]: DIR (default $D/farm) holds farmNN lists covering every file of FILES (default
+  # $D/farmfiles) exactly once, each with a log and a numeric rc, and the runner's exit and OUT's last line (default $D/farm.out) agree
+  # with those rcs (0 = all 0 and PASS, 1 = one not 0 and FAIL); else prints why, returns 1. The retry checks $D/rt (review m7-loopfix1 P2)
+  local dir=${2:-$D/farm} files=${3:-$D/farmfiles} out=${4:-$D/farm.out} n=0 nz=0 s c lists=
+  for s in $dir/farm*; do [ -e $s ] || continue; case ${s##*/} in *.*) continue;; esac
     n=$((n+1)); lists="$lists $s"; [ -f $s.log ] || { echo "${s##*/}: no log"; return 1; }
     c=$(cat $s.rc 2>/dev/null); [[ $c =~ ^[0-9]+$ ]] || { echo "${s##*/}: no exit code"; return 1; }
     [ "$c" = 0 ] || nz=$((nz+1)); done
   [ $n -gt 0 ] || { echo "no shard results"; return 1; }
-  cat $lists | tr -s ' \t' '\n\n' | grep -v '^$' | sort > $D/farm.got
-  sort $D/farmfiles | cmp -s - $D/farm.got || { echo "the shard lists do not cover the farm files exactly once ($(wc -l < $D/farm.got) of $(wc -l < $D/farmfiles))"; return 1; }
-  case "$1:$nz:$(tail -n 1 $D/farm.out)" in
+  cat $lists | tr -s ' \t' '\n\n' | grep -v '^$' | sort > $dir.got
+  tr -s ' \t' '\n\n' < $files | grep -v '^$' | sort | cmp -s - $dir.got || { echo "the shard lists do not cover the farm files exactly once ($(wc -l < $dir.got) of $(tr -s ' \t' '\n\n' < $files | grep -vc '^$'))"; return 1; }
+  case "$1:$nz:$(tail -n 1 $out)" in
     0:0:"gate-pytest-farm: PASS"*) return 0;;
     1:[1-9]*:"gate-pytest-farm: FAIL"*) return 0;;
   esac
@@ -84,12 +85,11 @@ retry() {  # retry SHARD: the shard's files run once more, where they ran (farmN
     shardS) timeout 600 nice $PYTEST -q -p no:cacheprovider -k 'not san' tests/test_pc_shutdown.py > $s.retry.log 2>&1; echo $? > $s.retry.rc;;
     farm[0-9]*) rm -rf $D/rt; mkdir -p $D/rt
       $FARM --out $D/rt --rev HEAD --times $T $(cat $s) > $D/rt.out 2>> $D/rt.err; local r=$?
-      case "$r:$(tail -n 1 $D/rt.out)" in
-        "0:gate-pytest-farm: PASS"*) echo 0 > $s.retry.rc;;
-        "1:gate-pytest-farm: FAIL"*) echo 1 > $s.retry.rc;;
-        *) echo 2 > $s.retry.rc; echo "the farm gave no verdict on the retry (exit $r)" >> $s.retry.log;;
-      esac
-      cat $D/rt/farm*.log >> $s.retry.log 2>/dev/null; echo "$(tail -n 1 $D/rt.out)" >> $s.retry.log;;
+      local bad=                  # the retry's results count only when complete for the shard's files (review m7-loopfix1 P2)
+      if [ $r -le 1 ] && bad=$(farm_complete $r $D/rt $s $D/rt.out); then echo $r > $s.retry.rc
+      else echo 2 > $s.retry.rc; bad="the farm gave no verdict on the retry (exit $r${bad:+, incomplete results: $bad})"; fi
+      cat $D/rt/farm*.log >> $s.retry.log 2>/dev/null; echo "$(tail -n 1 $D/rt.out)" >> $s.retry.log
+      [ "$(cat $s.retry.rc)" = 2 ] && echo "$bad" >> $s.retry.log;;   # last: the FAILED-twice line quotes it
     *) timeout 2400 nice $PYTEST -q -p no:cacheprovider $(cat $s) > $s.retry.log 2>&1; echo $? > $s.retry.rc;;
   esac
 }
