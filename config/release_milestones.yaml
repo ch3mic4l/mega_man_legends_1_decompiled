@@ -15806,3 +15806,69 @@ milestones:
       canteen: 3
       canteen_max: 3
     evidence: 'm7-pcplay65 PC replay: the arena, area 15, life 112'
+- id: seg_lake_earned_mb_maingate_phase1
+  milestone: seg_lake_earned_mb_maingate_phase1
+  start: card-lake-earned-mb-maingate-door
+  cd_timing: cpu
+  frames: 18800
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S98 (m7-segroute98): from the door card, the START menu re-equips the owned Power Raiser (buster attack 2 -> 3), the arena, and phase 1 of the Machine Buster fight (kind 19, life 10,240) won by a livewalk DODGE leg: the boss at 0 at 18760, life 16 of 112, hits at 10088, 12404 and 14742, the canteen at 12554; buster (wsel 8), no damage cut, no card, no override, no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_phase1.press
+  input_sha256: aef250b961546d2aa100c3df7be79fc7bce28793e90e67c1ea09713fc6647eb4
+  checks:
+  - pass: 9666
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      y: -1
+      z: 0
+      hp: 112
+      gmode: 3
+      chapter: 10
+      zenny_raw: 298
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-segroute98 PC replay (rp1): the arena, the boss awake, life 112 of 112, attack 3 after the menu re-equip'
+  - pass: 14182
+    facts:
+      stage: 26
+      area: 15
+      x: 258
+      y: -1
+      z: -479
+      hp: 64
+      gmode: 3
+      chapter: 10
+      zenny_raw: 298
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute98 PC replay (rp1): life 64 after the canteen (16 -> 64 at 12554), canteen 0/3'
+  - pass: 18762
+    facts:
+      stage: 26
+      area: 15
+      x: 680
+      y: -1
+      z: -278
+      hp: 16
+      gmode: 3
+      chapter: 10
+      zenny_raw: 298
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute98 PC replay (rp1) of c2 r7/P18094_v08: phase 1 won, the boss (kind 19) at 0 at 18760, life 16'
