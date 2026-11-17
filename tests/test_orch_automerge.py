@@ -101,3 +101,50 @@ def test_the_real_gate_lock_held_means_no_merge_and_released_means_merge(tmp_pat
     fcntl.flock(shared, fcntl.LOCK_SH)                                           # a mergetip.sh merge holds it shared: not a gate
     assert sh.gate_running() is None
     shared.close()
+
+
+class RaceShell(Fake):
+    """The probe sees no gate; a gate takes the lock before the merge command runs, so mergetip.sh refuses with exit 3 once."""
+
+    def __init__(self):
+        super().__init__(TIPS)
+        self.refusals = 1
+
+    def merge(self, argv):
+        self.ran.append(argv)
+        if self.refusals:
+            self.refusals -= 1
+            self.gate = "128"                                                   # the gate is running now
+            return 3, "mergetip.sh: gate 128 is running (.team/orch/gate.lock); not merging lane6 " + "1" * 40 + "\n"
+        return 0, "merged lane6 as abc1234\n"
+
+
+def test_a_gate_that_wins_the_race_after_the_probe_is_not_now_and_the_next_poll_merges():
+    sh, heard = RaceShell(), []
+    assert am.step(sh, "mml", "m", say=heard.append) is None                     # no AUTOMERGE event, no am log, no failure
+    assert heard == ["128"] and sh.marked == [] and len(sh.ran) == 1
+    assert am.step(sh, "mml", "m", say=heard.append) is None and len(sh.ran) == 1  # the gate still runs: the probe holds the tip back
+    sh.gate = None                                                               # the gate ended: the tip, still ready, is retried
+    assert am.step(sh, "mml", "m", say=heard.append)[0] == f"AUTOMERGE merged lane6 {'1' * 40} (tip t7) as abc1234"
+    assert len(sh.ran) == 2 and sh.marked == [("t7", "abc1234")]
+
+
+def test_main_keeps_polling_after_a_gate_refusal(monkeypatch, tmp_path, capsys):
+    sh = RaceShell()
+    sh.gate = None
+    calls = []
+
+    def fake_merge(argv):
+        calls.append(argv)
+        if len(calls) == 1:
+            return 3, "mergetip.sh: gate 128 is running (.team/orch/gate.lock); not merging\n"
+        return 0, "ok\n"
+    sh.merge = fake_merge
+    monkeypatch.setattr(am, "ROOT", tmp_path)
+    monkeypatch.setattr(am, "Shell", lambda: sh)
+    monkeypatch.setattr(am.time, "sleep", lambda s: None)
+    assert am.main(["--poll", "1"]) == 0 and len(calls) == 2
+    out = capsys.readouterr().out
+    assert "waiting for gate 128" in out and "FAILED" not in out and "AUTOMERGE merged lane6" in out
+    logs = list((tmp_path / ".team/orch").glob("am-*.log"))
+    assert len(logs) == 1 and "FAILED" not in logs[0].read_text()
