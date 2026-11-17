@@ -141,7 +141,7 @@ void func_8010918C(StgRec *rec) {
                                 if (STG_EDGE(D_800989CC, D_80110CD4, s0[0]) != 0) {
                                 notify:
                                     s0 += 2;
-                                    func_8001DA8C(*(u32 *)(PS1_P(u8, PS1_P(StgWatch, e)->targets) + (s8)s1[0] * 24 + 0x14));
+                                    func_8001DA8C(*(u32 *)(PS1_P(u8, PS1_P(StgWatch, e)->targets) + (s8)s1[0] * 24 + 0x14)); /* PS1-layout */
                                     break;
                                 }
                                 ((u8 *)o)[8] = 2; /* PS1-layout */
@@ -185,7 +185,7 @@ void func_8010918C(StgRec *rec) {
                         goto next;
                     }
                     if (STG_EDGE(cur, prev, s0[0]) != 0) {
-                        func_8001DA8C(*(u32 *)(PS1_P(u8, PS1_P(StgWatch, e)->targets) + (s8)s1[0] * 24 + 0x14));
+                        func_8001DA8C(*(u32 *)(PS1_P(u8, PS1_P(StgWatch, e)->targets) + (s8)s1[0] * 24 + 0x14)); /* PS1-layout */
                     }
                     s0 += 2;
                 next:
