@@ -342,3 +342,10 @@ def test_a_legs_yawoff_turns_the_yaw_it_steers_from():
     # m7-segroute100: the Main Gate's area 8 moved the player as if he faced yaw + 0x800; "yawoff" steers from that yaw
     assert lw.LiveWalker([{"x": 0, "z": -1000, "r": 40}])(state(yaw=0)) == "A UP 6"             # yaw 0 faces -z
     assert lw.LiveWalker([{"x": 0, "z": -1000, "r": 40, "yawoff": 0x800}])(state(yaw=0)) == "A DOWN 6"
+
+
+def test_dodge_heal_waits_for_a_canteen():
+    # m7-segroute100: with an empty canteen (canteen=0 on the state line) the heal is not played: the START menu would stay open
+    w = lw.LiveWalker([{"act": "DODGE", "boss": [19], "heal": {"below": 40, "seq": ["START 6", "- 2", "DOWN 4", "CROSS 4"]}}])
+    assert w(dict(dline(102, hp=36), canteen=0)) == "A R2+TRIANGLE 4"
+    assert w(dict(dline(104, hp=36), canteen=3)) == "A START 6"

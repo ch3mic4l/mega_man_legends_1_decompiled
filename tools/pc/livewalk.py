@@ -41,7 +41,7 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
   passes since the boss entered its sub-mode: "jumps" {sub: T} jumps once T passes in, "still" {sub: [[from, to], ...]} fires
   without dodging, "flee" {sub: [[from, to, R], ...]} runs straight away from the boss until R from it. M7-segroute68: "heal"
   {"below": H, "seq": [...]}: once life is below H, plays those presses in turn, once (the START screen's Energy Canteen; the
-  message taps are held off while they play), then fights on. M7-segroute82: "sseq" {sub: [...]} fires those presses instead of
+  message taps are held off while they play), then fights on; m7-segroute100: not while the state line says canteen 0. M7-segroute82: "sseq" {sub: [...]} fires those presses instead of
   `seq` while the boss is in that sub-mode. M7-segroute86: "mark" {"shot": [kinds], "r": R}: a shot of those kinds within R,
   moving or not, makes the player run straight away from it, before every other rule.
 
@@ -340,7 +340,9 @@ class LiveWalker(doorroute.Walker):
         # m7-segroute68: leg['heal'] {"below": H, "seq": [...]}: once life is below H, play those presses in turn, once (the START
         # screen's Energy Canteen), then fight on
         hl = leg.get("heal")
-        if hl and self.dg_heal is None and s["hp"] < hl["below"]:
+        # m7-segroute100: not with an empty canteen (a state line's `canteen` 0): START then opens a menu the presses do not close,
+        # and the game stays paused (a walker started after the canteen was used, as a search's branch is)
+        if hl and self.dg_heal is None and s["hp"] < hl["below"] and s.get("canteen", 1) != 0:
             self.dg_heal = 0
             return self.heal_press(leg)
         threat = self.shot_threat(s, leg.get("shot", []), leg.get("r", 700))
