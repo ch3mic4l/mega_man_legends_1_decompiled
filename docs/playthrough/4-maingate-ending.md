@@ -3243,7 +3243,7 @@ at its branch, dead 34 passes later, so no branch point of 40 or more fitted and
 branch points 40..2000 passes before the hit (384 children): **1,648** (r1/P40310_v14: hold 5, r 600, jy -700, evade.6 1000; life 8
 at its branch 40310 and still 8 at boss life 1,648 at 41284, fatal hit at 41286 (8 → 0), the run ends at 42422). Stopped there at the end of the time box (about 3,500 search runs in phase 2).
 
-**Next.** Phase 2 needs about 1,650 more damage from the best branch, which carries life 8 (phase 2 itself starts at 16); the
+**Next.** (Done in P-S103, m7-segroute103: phase 2 won at life 56 from P-S101's life-64 phase-1 line, by a climb over `evade.1/2/3/4` and `jumps.4/6`.) Phase 2 needed about 1,650 more damage from the best branch, which carries life 8 (phase 2 itself starts at 16); the
 next hit of 8 or more kills. Levers, cheapest first: more `cp4` rounds (each
 round gains 500..1,000; branch points far before the hit help when the player is already low); a phase-1 line that ends with more
 life (the canteen used later, or one hit fewer: phase 1 took three); attack 4 (lane3's Blaster Unit door card,
@@ -3290,3 +3290,34 @@ shortens the fight by a quarter.
 `any`, `all` in an expression (tests in `tests/test_routesearch.py`).
 
 **Forges.** None (`# Inherited forges: none`; the same start as P-S98). The title's ancestry is unchanged (P-S98's list).
+
+## P-S103 — phase 2 won at life 56 on lane6's earned door card; the chain on to chapter 11 (m7-segroute103-r1)
+
+| Segment | Start | Verified end |
+| --- | --- | --- |
+| `config/pc_play_seg_lake_earned_mb_maingate_mb_won.press` (16,759 presses; release entry `seg_lake_earned_mb_maingate_mb_won`, no card) | `card-lake-earned-mb-maingate-door` | Pass 54580: stage 27 area 1 (from 54180), chapter 11, life 56 of 112, attack 3 |
+
+**The leg.** P-S101's file (`seg_lake_earned_mb_maingate_phase1_life64`, phase 1 won at 17980 with life 64, the canteen used) to its
+last press, then phase 2 (kind 22, life 16,384, the live record from 20158). One hit in phase 2: 64 → 56 at 34800. The boss reaches 0 at
+**45486 with life 56**; R2+SQUARE every 2 passes from 45488 to 45700 (lane3's finding in m7-segroute102: the record at 0 fights on until it
+is hit again), then the scenes with no input to stage 27 area 1 at 54180, chapter 11. Attack 3 throughout (the owned Power Raiser,
+re-equipped in the START menu at the arena).
+
+**The search.** Climb `cr1` (`routesearch.py climb`, branch before each hit, backs 40/100/200/400/800/1400, 32 random draws a round,
+seed 103; score `2 × (16,384 − boss life) − 400 × hits`, a kill 100,000 + 100 × life) from P-S101's best (cq1 r8/P35630_v05, boss
+4,288). It drew the keys the phase-2 leg set but never searched (`evade.1/2/3/4`, `jumps.4/6`) beside `hold`, `r`, `jy` and `evade.6`.
+Boss life by round: 4,000 → 3,088 → 2,704 → 2,320 → 1,360 → 928 → 352 → **0** (r8/P44388_v07; 1,344 runs, 162 min). Winning
+parameters: hold 4, r 1076, jy -408, evade.1 2780, evade.2 1795, evade.3 2851, evade.4 1585, evade.6 1098, jumps.4 21, jumps.6 47.
+P-S98's cp4 chain (boss 1,648 at life 8) was not continued: not needed.
+
+**Replays.** A PC replay of the file (`rw1`, step 10, to 55000) gives the run's figures above and ends at (-3648, -135), the place
+lane3's attack-5 win ends (`seg_lake_earned_mb_maingate_omega_mb_won`, m7-segroute102, from its own door-omega card). The search ran
+from segroute97's door card; the release check plays the entry from master's re-cut door card (m7-pcplay66), on which the life-64
+phase-1 entry passes with every fact (release check at the merge, 364/364).
+
+**Attack 4/5.** Master holds lane3's `card-lake-earned-mb-maingate-door-blaster` (m7-segroute99; attack 5, life 96 of 96, no canteen).
+At attack 5 phase 2 is 256 shots instead of 512 at attack 3, so a leg from it is about half as long in both phases. Lane3 won both
+phases at attack 5 in m7-segroute102 (not yet on master, from its door-omega card), so it was not repeated here.
+
+**Forges.** None: lane6's forge-free chain to the door card (`# Inherited forges: none`). The release entry has no children (the
+ending legs from chapter 11 are the next step); the title entries are unchanged.

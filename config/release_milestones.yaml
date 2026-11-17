@@ -16549,3 +16549,72 @@ milestones:
       canteen: 0
       canteen_max: 3
     evidence: 'm7-segroute101 PC replay (rp64) of c5 r3/P17470_v21: phase 1 won, the boss (kind 19) at 0 at 17980, life 64'
+- id: seg_lake_earned_mb_maingate_mb_won
+  milestone: seg_lake_earned_mb_maingate_mb_won
+  start: card-lake-earned-mb-maingate-door
+  cd_timing: cpu
+  frames: 54600
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S103 (m7-segroute103): seg_lake_earned_mb_maingate_phase1_life64''s presses (phase 1 won at life 64), then phase 2 of the Machine Buster won by inputs at attack 3: one hit (64 -> 56 at 34800), the boss (kind 22) at 0 at 45486 with life 56, shots until the record leaves, the scenes to stage 27 area 1, chapter 11 at 54180; no card, no override, no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_mb_won.press
+  input_sha256: 0b2cf310d96bc31d3305d74935c422258310e59568da731c4a979a9c86def383
+  checks:
+  - pass: 20160
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      y: -1
+      z: 0
+      hp: 64
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 298
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute103 PC replay (rw1): phase 2, the arena again, life 64 of 112, the canteen used, attack 3'
+  - pass: 45490
+    facts:
+      stage: 26
+      area: 15
+      x: -975
+      y: -1
+      z: 2329
+      hp: 56
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 298
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute103 PC replay (rw1): phase 2 won, the boss (kind 22) at 0 at 45486 (cr1 r8/P44388_v07), life 56 of 112'
+  - pass: 54580
+    facts:
+      stage: 27
+      area: 1
+      x: -3648
+      y: -1
+      z: -135
+      hp: 56
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 298
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute103 PC replay (rw1): stage 27 area 1 (from 54180), chapter 11, life 56'
