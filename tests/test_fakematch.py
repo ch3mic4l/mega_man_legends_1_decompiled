@@ -375,3 +375,69 @@ def test_body_check_flags_a_changed_string_literal(tmp_path):
     body = 'char *func_A(void) {\n    return "http://a";\n}\n'
     r = _promote(tmp_path, WRAP.format(body=body, name="func_A"), MARK + body.replace("http://a", "http://b"))
     assert r.returncode == 1 and "http://a" in r.stdout, r.stdout
+
+
+# m7-retrolint1fix2 (the m7-retrolint1fix r1 review's findings).
+def test_body_check_compares_the_promotion_at_its_commit(tmp_path):
+    # review #1: a changed promotion stays a finding after a later commit restores the FUNCTIONAL body
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A.replace("u8 sel", "s32 sel"))
+    assert r.returncode == 1
+    (tmp_path / "src/ovl/st05/text.c").write_text(MARK + FUNC_A)
+    _commit(tmp_path, "[st05] restore")
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "func_A: FAKEMATCH body differs from the FUNCTIONAL body" in r.stdout and "s32 sel" in r.stdout, r.stdout
+    # a later drift after a clean promotion is named as such
+    _promote(tmp_path / "b", WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A)
+    (tmp_path / "b/src/ovl/st05/text.c").write_text(MARK + FUNC_A.replace("sel + 1", "sel + 2"))
+    _commit(tmp_path / "b", "[st05] edit")
+    r = _range(tmp_path / "b")
+    assert r.returncode == 1 and "differs from the body promoted in" in r.stdout, r.stdout
+
+
+def test_body_check_catches_the_st13_case_restored_later(tmp_path):
+    # review #1's probe: st13 func_80109BEC promoted with `u8 sel` -> `s32 sel` (e43515519ef3), the type restored later
+    functional = (FIX / "fakematch1_st13_functional.c").read_text()
+    promoted = (FIX / "fakematch1_st13_promoted.c").read_text()
+    _promote(tmp_path, functional, promoted, unit="st13", name="func_80109BEC")
+    src = tmp_path / "src/ovl/st13/text.c"
+    restored = promoted.replace("s32 sel", "u8 sel", 1)
+    assert restored != promoted
+    src.write_text(restored)
+    _commit(tmp_path, "[st13] restore the type")
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "func_80109BEC: FAKEMATCH body differs" in r.stdout and "u8 sel" in r.stdout, r.stdout
+
+
+EXTERNS = "extern void func_80102222(void);\nextern void StageOther(void);\n"
+
+
+def test_body_check_flags_a_sym_call_moved_to_another_existing_symbol(tmp_path):
+    # review #2's probe: two distinct externs; a later [sym] commit changes only the call from one to the other
+    _promote(tmp_path, EXTERNS + WRAP.format(body=FUNC_C, name="func_A"), EXTERNS + MARK + FUNC_C)
+    src = tmp_path / "src/ovl/st05/text.c"
+    src.write_text(EXTERNS + MARK + FUNC_C.replace("func_80102222", "StageOther"))
+    _commit(tmp_path, "[sym] names")
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "body differs" in r.stdout and "func_80102222" in r.stdout, r.stdout
+    # the callee declared in a header (outside the unit) is the same case
+    _promote(tmp_path / "h", EXTERNS + WRAP.format(body=FUNC_C, name="func_A"), EXTERNS + MARK + FUNC_C)
+    (tmp_path / "h/include").mkdir()
+    (tmp_path / "h/include/stage.h").write_text("void Stage_run(void);\n")
+    _commit(tmp_path / "h", "[st05] header")
+    (tmp_path / "h/src/ovl/st05/text.c").write_text(EXTERNS + MARK + FUNC_C.replace("func_80102222", "Stage_run"))
+    _commit(tmp_path / "h", "[sym] names")
+    assert _range(tmp_path / "h").returncode == 1
+    # the rename the [sym] commit records (the old extern gone, the new one in) is a naming pass
+    _promote(tmp_path / "b", EXTERNS + WRAP.format(body=FUNC_C, name="func_A"), EXTERNS + MARK + FUNC_C)
+    (tmp_path / "b/src/ovl/st05/text.c").write_text((EXTERNS + MARK + FUNC_C).replace("func_80102222", "Stage_init"))
+    _commit(tmp_path / "b", "[sym] names")
+    r = _range(tmp_path / "b")
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_tokens_keep_a_splice_without_a_space(tmp_path):
+    # review #3: `#define M\` + `(x) 0` is a function-like macro, `#define M \` + `(x) 0` an object-like one
+    fn = fakematch.tokens("#define M\\\n(x) 0\nint z;\n")
+    obj = fakematch.tokens("#define M \\\n(x) 0\nint z;\n")
+    assert fn[0] == ("pp", "#define M(x) 0", 1) and obj[0] == ("pp", "#define M (x) 0", 1)
+    assert fn[1:] == obj[1:] == [("id", "int", 3), ("id", "z", 3), ("op", ";", 3)]

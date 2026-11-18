@@ -197,8 +197,8 @@ DEFAULT_NAME_RE = re.compile(rf"^(?:func_[0-9A-Fa-f]{{8}}|D_[0-9A-Fa-f]{{8}}\w*|
 
 def tokens(text):
     """[(kind, text, line)] of C text with its comments removed. A preprocessor line (`#` first on its line, with its
-    continuations and the comments inside it) is one `pp` token: its literals as written, every run of whitespace, comments and
-    continuations between its parts one space. Lines are the source lines."""
+    continuations and the comments inside it) is one `pp` token: its literals as written, every run of whitespace and comments
+    between its parts one space, a backslash-newline splice removed (it adds no space). Lines are the source lines."""
     out = []
     pos, line, bol = 0, 1, True
     pp = None           # (parts, line) of the directive being read
@@ -211,7 +211,9 @@ def tokens(text):
             if kind == "ws" and nl:
                 out.append(("pp", _pp_text(pp[0]), pp[1]))
                 pp = None
-            elif kind in ("ws", "com", "cont"):
+            elif kind == "cont":
+                pass            # a splice joins its lines and means nothing else (review #3: `M\` + `(x)` is `M(x)`)
+            elif kind in ("ws", "com"):
                 pp[0].append(" ")
             else:
                 pp[0].append(tok)
@@ -395,35 +397,76 @@ def file_graph(rev, path):
     return out
 
 
-def sym_renames(subject, old_def, new_def, old_text):
+@functools.lru_cache(maxsize=1024)
+def file_scope_names(text):
+    """The names a C file's text declares at file scope: identifiers at brace and paren depth 0 (definitions, externs, typedefs,
+    globals), the INCLUDE_ASM names and the `#define`d names."""
+    out, brace, par = set(), 0, 0
+    for kind, tok, _ in tokens(text or ""):
+        if kind == "pp":
+            m = re.match(r"#define\s+(\w+)", tok)
+            if m:
+                out.add(m.group(1))
+        elif tok in "{}":
+            brace = max(0, brace + (1 if tok == "{" else -1))
+        elif tok in "()":
+            par = max(0, par + (1 if tok == "(" else -1))
+        elif kind == "id" and brace == 0 and par == 0 and tok not in FIXED_IDS:
+            out.add(tok)
+    return out | {n for _, n in asm_names(text or "")}
+
+
+def declared_at(rev, path, text, name):
+    """`name` is a file-scope symbol at `rev`: in `path` (whose text is `text`) or in any other source file or header there."""
+    if name in file_scope_names(text):
+        return True
+    for h in git_lines("grep", "-l", "-w", "-e", name, rev, "--", *SOURCE_DIRS, "include"):
+        q = h.split(":", 1)[1]
+        if q != path and name in file_scope_names(git_show(rev, q)):
+            return True
+    return False
+
+
+def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_path, parent, commit):
     """The renames a later commit made in a marked function: {old: new} when the commit is a `[sym]` commit and the change is a
-    consistent one-to-one rename of default names into names that are no default names and no symbols of the file already (a
-    swap of one function for another is no rename: review #2); else {} (whatever else changed shows in the final comparison)."""
+    consistent one-to-one rename of default names into names that are no default names, each the rename that commit recorded
+    (review #2 of m7-retrolint1fix: the new name declared nowhere before it, and a file-scope old name declared nowhere after
+    it, so a call moved to another existing symbol is no rename); else {} (whatever else changed shows in the final
+    comparison)."""
     if old_def == new_def or not subject.startswith("[sym]"):
         return {}
     m = rename_map(old_def, new_def)
-    known = set(definitions(old_text or "")) | {n for _, n in asm_names(old_text or "")}
-    if m is None or any(DEFAULT_NAME_RE.match(v) or v in known for v in m.values()):
+    if m is None or any(DEFAULT_NAME_RE.match(v) for v in m.values()):
         return {}
+    for a, b in m.items():
+        if declared_at(parent, old_path, old_text, b):
+            return {}           # the new name stood for a symbol already: a swap, not a rename
+        if declared_at(parent, old_path, old_text, a) and declared_at(commit, new_path, new_text, a):
+            return {}           # a global whose old name is still declared: the call moved, the symbol was not renamed
     return m
 
 
-def promotion_finding(func, final, c, opath, old, old_def, renames, name):
-    """The finding for the promotion in commit `c` of `old` (opath at c's parent): the FUNCTIONAL definition, with the renames of
-    the later [sym] commits applied oldest first, must be the final definition token for token (the promotion itself is compared
-    exactly, review #2; only the function's own name, `old` -> `name`, may change in it)."""
+def promotion_finding(func, final, c, opath, old, old_def, renames, name, promoted):
+    """The findings for the promotion in commit `c` of `old` (opath at c's parent). The promotion itself is compared exactly, at
+    that commit (m7-retrolint1fix2, review #1): the marked definition as `c` committed it (`promoted`) must be the FUNCTIONAL
+    definition token for token, only the function's own name (`old` -> `name`) changing. The later commits are checked apart:
+    `promoted`, with the renames of the later [sym] commits applied oldest first, must be the final definition."""
     where = f"{opath} at {c[:12]}^" + (f", then named {old}" if old != func else "")
     if old_def is None:
         return [f"{func}: FAKEMATCH promoted from INCLUDE_ASM ({where}; promoted in {c[:12]}): a FAKEMATCH is a FUNCTIONAL body "
                 "that already builds byte-identical, unchanged"]
     want = [(k, name if (k == "id" and t == old) else t) for k, t in old_def]     # the promotion may name the function
+    if want != promoted:
+        i, was, now = first_difference(want, promoted)
+        return [f"{func}: FAKEMATCH body differs from the FUNCTIONAL body it replaced ({where}; promoted in {c[:12]}): `{was}` "
+                f"-> `{now}`; only the wrapper, the marker and comments may change"]
     for m in reversed(renames):
         want = [(k, m.get(t, t) if k == "id" else t) for k, t in want]
     if want == final:
         return []
     i, was, now = first_difference(want, final)
-    return [f"{func}: FAKEMATCH body differs from the FUNCTIONAL body it replaced ({where}; promoted in {c[:12]}): `{was}` -> "
-            f"`{now}`; only the wrapper, the marker and comments may change (and default names, in a later [sym] commit)"]
+    return [f"{func}: FAKEMATCH body differs from the body promoted in {c[:12]} ({where}): `{was}` -> `{now}`; after the "
+            "promotion only comments may change (and default names, in a [sym] commit)"]
 
 
 def body_findings(path, func, text, rev, hops=8):
@@ -458,8 +501,8 @@ def body_findings(path, func, text, rev, hops=8):
                 break           # not in this file before c: created here, or moved in from another file
             p, (old, old_def, old_marked), old_text = chosen
             if not old_marked:
-                return promotion_finding(func, final, c, path, old, old_def, renames, name)
-            renames.append(sym_renames(subject, old_def, d[0], old_text))
+                return promotion_finding(func, final, c, path, old, old_def, renames, name, d[0])
+            renames.append(sym_renames(subject, old_def, d[0], old_text, text_c, path, path, p, c))
             name, c = old, p
         if c is None:
             return []
@@ -482,8 +525,9 @@ def body_findings(path, func, text, rev, hops=8):
                     "holds it"]
         q, (old, old_def, old_marked) = found
         if not old_marked:
-            return promotion_finding(func, final, c, q, old, old_def, renames, name)
-        renames.append(sym_renames(graph[c][1], old_def, d[0], git_show(parent[0], q)))
+            return promotion_finding(func, final, c, q, old, old_def, renames, name, d[0])
+        renames.append(sym_renames(graph[c][1], old_def, d[0], git_show(parent[0], q), text_c, q, path,
+                                    parent[0], c))
         rev, path, name = parent[0], q, old
     return [f"{func}: FAKEMATCH lineage unresolved: more than {hops} file moves"]
 
