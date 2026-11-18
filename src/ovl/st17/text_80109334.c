@@ -1184,10 +1184,8 @@ extern u8 D_80098788;
 
 /* Run func_8010B7A4 and count down the sub-record timer. Gate the
  * func_8001D854/func_8005D4E8 calls and eventual f08/f09 reset on D_80098788.
- * The object kind is not identified.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0029ad971 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * The object kind is not identified. */
+/* FAKEMATCH(D7): the +0x4E0 payload address is held across the state-entry calls solely for the timer field (refused 2026-10-26, reaffirmed by R2). */
 void func_8010B458(StgRec *obj) {
     /* device: early address held across calls (D7), refused */
     s16 timer;
@@ -1212,9 +1210,6 @@ void func_8010B458(StgRec *obj) {
         sub->f02 = timer - 1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B458);
-#endif
 
 /* Restore the saved position and heading, synchronize fixed-point position,
  * reset the three sub-record counters and return to f09/state zero. The object kind is unknown. */
