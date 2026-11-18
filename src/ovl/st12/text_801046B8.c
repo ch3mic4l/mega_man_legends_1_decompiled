@@ -607,8 +607,8 @@ void func_80105460(StgRec *obj) {
      */
     u8 step;
 
-    distance = func_800302E4((u8 *)&obj->pos, (u8 *)obj + 0x364 /* PS1-layout */) >> 7;
-    *(s32 *)((u8 *)obj + 0x350) = distance; /* PS1-layout */
+    distance = func_800302E4((u8 *)&obj->pos, (u8 *)&((StgLeashRec *)obj)->home) >> 7;
+    ((StgLeashRec *)obj)->home_dist = distance;
     step = obj->f09;
     switch (step) {
     case 0:
@@ -619,8 +619,8 @@ void func_80105460(StgRec *obj) {
         }
         goto reset_state;
     case 1:
-        obj->f56 = ((u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)obj + 0x364), obj->f56, obj->f64)) & 0xFFF; /* PS1-layout */
-        if ((u32)*(s32 *)((u8 *)obj + 0x350) >= 2U) { /* PS1-layout */
+        obj->f56 = ((u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&((StgLeashRec *)obj)->home, obj->f56, obj->f64)) & 0xFFF;
+        if ((u32)((StgLeashRec *)obj)->home_dist >= 2U) {
             break;
         }
 reset_state:

@@ -851,8 +851,8 @@ void func_80115D04(StgRec *r, s32 spare) {
     s8 lim;
     u8 phase;
 
-    dist = func_800302E4((u8 *)&r->pos, (u8 *)r + 0x364 /* PS1-layout */) >> 7;
-    *(s32 *)((u8 *)r + 0x350) = dist; /* PS1-layout */
+    dist = func_800302E4((u8 *)&r->pos, (u8 *)&((StgLeashRec *)r)->home) >> 7;
+    ((StgLeashRec *)r)->home_dist = dist;
     phase = r->f09;
     switch (phase) {
     case 0:
@@ -863,8 +863,8 @@ void func_80115D04(StgRec *r, s32 spare) {
         }
         goto reset_state;
     case 1:
-        r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x364), r->f56, r->f64)) & 0xFFF; /* PS1-layout */
-        if ((u32)*(s32 *)((u8 *)r + 0x350) >= 2U) { /* PS1-layout */
+        r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((StgLeashRec *)r)->home, r->f56, r->f64)) & 0xFFF;
+        if ((u32)((StgLeashRec *)r)->home_dist >= 2U) {
             break;
         }
 reset_state:

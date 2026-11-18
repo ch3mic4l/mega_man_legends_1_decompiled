@@ -1636,8 +1636,8 @@ void func_80108A10(StgRec *rec) {
     /* matching form: u8 `state` (as u32 or s32: 7 differing lines, 224 -> 220 B) */
     u8 state;
 
-    d = func_800302E4((u8 *)&rec->pos, (u8 *)rec + 0x364 /* PS1-layout */) >> 7;
-    *(s32 *)((u8 *)rec + 0x350) = d; /* PS1-layout */
+    d = func_800302E4((u8 *)&rec->pos, (u8 *)&((StgLeashRec *)rec)->home) >> 7;
+    ((StgLeashRec *)rec)->home_dist = d;
     state = rec->f09;
     switch (state) {
     case 0:
@@ -1648,8 +1648,8 @@ void func_80108A10(StgRec *rec) {
         }
         goto reset_state;
     case 1:
-        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x364), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
-        if ((u32)*(s32 *)((u8 *)rec + 0x350) >= 2U) { /* PS1-layout */
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((StgLeashRec *)rec)->home, rec->f56, rec->f64)) & 0xFFF;
+        if ((u32)((StgLeashRec *)rec)->home_dist >= 2U) {
             break;
         }
 reset_state:
