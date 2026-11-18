@@ -675,6 +675,7 @@ void functest_st0a_func_801099DC(void);
 void functest_func_8005D528(void);
 
 void functest_st11_func_80101218(void);
+void functest_st0a_func_801029CC(void);
 
 void functest_st11_func_801022CC(void);
 void functest_st11_Stg_shot_init(void);
