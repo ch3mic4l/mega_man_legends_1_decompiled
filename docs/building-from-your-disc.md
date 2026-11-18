@@ -145,19 +145,23 @@ A release tag must pass all of the following at that exact revision:
   [pc-playthrough.md](pc-playthrough.md#milestones): menus, New Game, tutorial/fights/doors,
   pause, reset/attract/second New Game, Kattelox/city routes, death and generated save/Continue.
   Retain its timed per-entry results and logs at the release revision. Review any WARN for a
-  newly added route. Keep the documented picture, listening and desktop acceptance checks;
-  the stage 0..30 overlay-load sweep does not prove playable spawns or a full playthrough.
-  The [P3 stage census](pc-playthrough.md#p3-play-coverage-by-stage) records play in 24 gameplay
-  stages, including the museum route with its inherited equipment override, and seven scripted scenes.
+  newly added route. Keep the documented picture, listening and desktop acceptance checks.
+  The [P3 stage census](pc-playthrough.md#p3-play-coverage-by-stage) records live input in all 24
+  gameplay stages on unmodified routes, including the museum branch, and covers seven scripted scenes.
 
-Still open for 1.0: a full Linux playthrough beyond the measured city route (M10), Windows validation
-(M11), broader same-moment Redux pictures and the near-camera geometry cases (P4/P9), and remaining
-story-route/walker work (P12/P13).
-The CD-finish timing/`rand()` divergence remains an open timing-model issue (P16's explanation), even
-though the compared saves are valid. See the playthrough log and its later updates for current
-evidence; its opening survey describes an earlier, shorter route. Sound/reverb acceptance also
-retains the limits recorded there and in [pc-port.md](pc-port.md). This checklist is a release gate,
-not a claim that the dry run completes those items. Release 1.0 keeps the original gameplay and menus.
+The Linux PC [earned chain](playthrough/README.md#the-chain-that-reaches-the-title-the-release-chain-m7-segroute109)
+plays from New Game through the ending and back to the title in 38 links with zero forges or overrides.
+[P3](pc-playthrough.md#p3-play-coverage-by-stage) stage coverage and the investigated [P9 near-camera cases](pc-p9.md)
+are closed. The original [P12 story gate and P13 walker stall](pc-playthrough.md#problems-the-most-blocking-first) are resolved.
+
+**Still open for 1.0.** Lane4 `m7-reduxchain1` is measuring how much of the earned chain replays on Redux.
+Lane6 `m7-cdphase1` owns the CD-finish phase gap that affects the [P4 frame gate and P16 timing](pc-playthrough.md#problems-the-most-blocking-first).
+The [life joins](playthrough/README.md#10-release-status) still include row 2 (Uptown attack, lane3 `m7-segroute114`)
+and row 18 (Lake boss, lane6's splice awaits the user's ruling on the saved Continue/load counter at `+0x1D2`).
+M11 Windows 10/11 x64 validation is on hold until M10 is done. The user still needs to run the
+[desktop first-run check](#first-run-check) and [release listening checks](pc-port.md#listening-list-d9-s23).
+The four earlier listening samples passed the user's check, and the Redux reverb comparison remains open.
+Run the release checklist at the tag revision. Release 1.0 keeps the original gameplay and menus.
 
 ## First-run check
 
