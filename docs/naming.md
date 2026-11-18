@@ -547,6 +547,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x80126780` | `Stg_init_tile_pair_flag_56` | func | Tests scene flag 0x56 during initialization and uses `Map_cell_tile` and `func_8003AC9C` to update two tiles when set. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st1a 0x80126550` | `Stg_init_tile_pair_flag_5A` | func | Tests scene flag 0x5A during initialization and uses `Map_cell_tile` and `func_8003AC9C` to update two tiles when set. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st1a 0x801265F4` | `Stg_init_tile_pair_flag_5B` | func | Tests scene flag 0x5B during initialization and uses `Map_cell_tile` and `func_8003AC9C` to update two tiles when set. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st1a 0x80126698` | `Stg_init_tile_pair_flag_5C` | func | Tests scene flag 0x5C during initialization and uses `Map_cell_tile` and `func_8003AC9C` to update two tiles when set. [m7-names59 r1](naming-log.md#m7-names59-r1) |
 | `st08 0x80111A2C` | `Stg_five_tile_anim_init` | func | Initializes the five tile frame and tick slots advanced by `func_80111B08`. It is the first entry in state table `D_8011847C`. [m7-names56 r1](naming-log.md#m7-names56-r1) |
 | `st08 0x80111D60` | `Stg_two_tile_anim_init` | func | Initializes the tile frame and tick slots advanced by `Stg_tile_anim_step`. It is the first entry in state table `D_80118508`. [m7-names56 r1](naming-log.md#m7-names56-r1) |
 | `st1a 0x801130D0` | `Stg_text_advance_cursor` | func | m7-formfix1 r1. Advances the scrolling-text cursor once per frame. The markers 0x7E and 0x7F hold and restart it, respectively. |
