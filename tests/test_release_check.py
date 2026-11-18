@@ -202,6 +202,10 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_earned_mb_maingate_omega_mb_won',  # m7-segroute102
         'seg_lake_earned_mb_maingate_omega_through',  # m7-segroute105 (replaces m7-segroute104's ending leg)
         'seg_lake_earned_mb_maingate_arena',   # m7-pcplay65
+        'seg_lake_earned_mb_maingate_phase1',   # m7-segroute98
+        'seg_lake_earned_mb_maingate_phase1_life64',   # m7-segroute101
+        'seg_lake_earned_mb_maingate_mb_won',   # m7-segroute103
+        'seg_lake_earned_mb_maingate_ending',   # m7-segroute108
         'seg_lake_earned_mb_city_gauge_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal',   # m7-pcplay57
@@ -236,7 +240,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
         'card_earned_ch9_uptown_win', 'card_earned_ch9_subcity1',
         'seg_clozer_boss_console_card', 'seg_ch8_clozer_heal_card', 'seg_ch9_clozer_subcity1_card', 'seg_ch9_clozer_street2_card',
-        'seg_ch9_clozer_street3_card', 'seg_ch9_clozer_stage8_card', 'seg_ch9_clozer_mb_maingate_card', 'seg_ch9_clozer_mb_dodge_phase1', 'seg_ch9_clozer_mb_ending',
+        'seg_ch9_clozer_street3_card', 'seg_ch9_clozer_stage8_card', 'seg_ch9_clozer_mb_maingate_card', 'seg_ch9_clozer_mb_dodge_phase1', 'seg_ch9_clozer_mb_ending', 'seg_ch9_earned_uptown', 'seg_ch9_mb_detour',
         'seg_ch9_chained_subcity1_card', 'seg_ch9_chained_street2_card', 'seg_ch9_chained_street3_card', 'seg_ch9_chained_stage8_card', 'seg_ch9_chained_maingate', 'seg_ch9_chained_phase1', 'seg_ch9_chained_sale_maingate', 'seg_ch9_chained_mb_maingate_card', 'seg_ch9_chained_mb_phase1', 'seg_ch9_chained_mb_dodge_phase1', 'seg_ch9_chained_mb_ending',
         'seg_ch8_heal_terminal', 'seg_ch9_heal_uptown', 'seg_ch9_heal_uptown_win', 'seg_ch9_heal_subcity1', 'seg_ch9_heal_subcity1_card', 'seg_heal_street1_big', 'seg_heal_street1_roofs', 'seg_heal_street2_card', 'seg_heal_street3_card', 'seg_heal_stage8_card', 'seg_heal_stage8_ending',
         'seg_cardon_healthy_entry', 'seg_cardon_console_intro', 'seg_cardon_area1_entry', 'seg_cardon_area2_entry', 'seg_cardon_area2_health', 'seg_cardon_healthy_ramp', 'seg_cardon_switch1', 'seg_cardon_middle_gap', 'seg_cardon_north_stairs', 'seg_cardon_spring_set', 'seg_cardon_key1', 'seg_cardon_key2', 'seg_cardon_key3', 'seg_cardon_chained', 'seg_cardon_earned_arrival', 'seg_cardon_earned_keys',
@@ -1065,13 +1069,19 @@ def test_input_earned_woods_replaces_only_own_survey_and_preserves_history():
     assert historic['checks'][-1]['facts']['hp'] == 96
     assert by_id['card-cardon-chapter4']['start'] == historic['id']
     arrival = by_id['card-earned-cardon-arrival-survey']
-    assert arrival['start'] == forest['id']
-    assert arrival['frames'] == 25120
-    assert arrival['card'] == {'generate': True, 'at': 25119, 'files': 1, 'chain': 'copy'}
+    # m7-segroute96 re-rooted it onto seg_forest_earned80_card (P-S96, historical); it follows master's road
+    # (card-earned-forest-604-survey from the input-earned card-earned-woods-license, P-S75). The m7-segroute96merge
+    # merge dropped seg_forest_earned80_card, a second route to master's earned forest card.
+    assert arrival['start'] == 'card-earned-forest-604-survey'
+    assert 'seg_forest_earned80_card' not in by_id
+    assert by_id['card-earned-forest-604-survey']['start'] == 'card-earned-woods-license'
+    assert arrival['frames'] == 34668  # m7-pcplay71: Data's heal before the save (+9548)
+    assert arrival['card'] == {'generate': True, 'at': 34667, 'files': 1, 'chain': 'copy'}
     assert arrival['press_file'] == 'config/pc_play_seg_cardon_earned_arrival.press'
     assert [(c['pass'], c['facts']['stage'], c['facts']['hp']) for c in arrival['checks']] == [
-        (21172, 12, 60), (25116, 14, 42)]
+        (21172, 12, 60), (30924, 12, 80), (34664, 14, 80)]
     end = arrival['checks'][-1]['facts']
+    assert end['sp_energy'] == 12  # the charge's special-energy refill spent back (state identity)
     assert (end['area'], end['x'], end['y'], end['z'], end['yaw']) == (0, -3179, -418, 2816, 2048)
     assert end['chapter'] == end['pending_chapter'] == 3
 
@@ -1446,8 +1456,8 @@ def test_earned_lake_takeoff_preserves_recipe_and_checks_every_checkpoint():
     by_id = {e['id']: e for e in doc['milestones']}
     card = by_id['card-lake-earned-takeoff-survey']
     assert card['start'] == 'card-earned-cardon-chapter4-survey'
-    assert card['frames'] == 34004
-    assert card['card'] == {'generate': True, 'at': 34003, 'files': 1, 'chain': 'copy'}
+    assert card['frames'] == 33498  # m7-pcplay71: the Uptown road walked clear of the traffic cars (-506)
+    assert card['card'] == {'generate': True, 'at': 33497, 'files': 1, 'chain': 'copy'}
     assert card['press_file'] == 'config/pc_play_seg_lake_earned_takeoff.press'
     assert [(c['pass'], c['facts']) for c in card['checks']] == [
         (8000, dict(stage=14, win=33, area=0, hp=80, x=656, y=-481, z=2848, yaw=3052,
@@ -1456,7 +1466,9 @@ def test_earned_lake_takeoff_preserves_recipe_and_checks_every_checkpoint():
                      gmode=3, msg=0, chapter=4, pending_chapter=4)),
         (23000, dict(stage=12, win=31, area=0, hp=80, x=-6916, y=-1, z=8613, yaw=3296,
                      gmode=3, msg=0, chapter=4, pending_chapter=4)),
-        (34000, dict(stage=13, win=32, area=0, hp=48, x=-1664, y=-129, z=1376, yaw=3072,
+        (32884, dict(stage=8, win=27, area=0, hp=80, x=-7135, y=-1025, z=2276, yaw=1064,
+                     gmode=3, msg=0, chapter=4, pending_chapter=4)),
+        (33494, dict(stage=13, win=32, area=0, hp=80, x=-1664, y=-129, z=1376, yaw=3072,
                      gmode=3, msg=0, chapter=4, pending_chapter=4, flag53d=1, flag521=1))]
     recipe = by_id['seg_lake_takeoff_join_card']
     assert recipe['card']['pos'] == '-1280,-129,1280,0'
@@ -1486,7 +1498,7 @@ def test_earned_takeoff_requires_support_and_springs(field):
     card = next(e for e in doc['milestones'] if e['id'] == 'card-lake-earned-takeoff-survey')
     check = card['checks'][-1]
     facts = check['facts']
-    good = 'S pass=34000 ' + ' '.join(f'{k}={v}' for k, v in facts.items())
+    good = f"S pass={check['pass']} " + ' '.join(f'{k}={v}' for k, v in facts.items())
     assert rc.wrong_fact([check], good) is None
     for value in (0, None):
         changed = dict(facts)
@@ -1494,7 +1506,7 @@ def test_earned_takeoff_requires_support_and_springs(field):
             del changed[field]
         else:
             changed[field] = value
-        log = 'S pass=34000 ' + ' '.join(f'{k}={v}' for k, v in changed.items())
+        log = f"S pass={check['pass']} " + ' '.join(f'{k}={v}' for k, v in changed.items())
         assert field in rc.wrong_fact([check], log)
 
 
@@ -1549,7 +1561,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 363  # m7-segroute104: +1 leg (chapter 11 to the title); m7-segroute102: +1 leg (the Machine Buster won at attack 5); m7-segroute100: +2 legs (omega-gauge, door-omega); m7-segroute99: +2 Power Raiser Ω legs (entry, door); merge of lane3 segroute77/99 (5 lane3 entries: woods-license, ch9-uptown, heal-terminal, uptown-win, subcity1) onto 352; m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346; m7-pcplay64: +2 = 348; m7-pcplay65: +4 = 352
+    assert len(doc["milestones"]) == 369  # merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1578,7 +1590,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 363  # m7-segroute104: +1 leg (chapter 11 to the title); m7-segroute102: +1 leg (the Machine Buster won at attack 5); m7-segroute100: +2 legs (omega-gauge, door-omega); m7-segroute99: +2 Power Raiser Ω legs (entry, door); merge of lane3 segroute77/99 (5 lane3 entries: woods-license, ch9-uptown, heal-terminal, uptown-win, subcity1) onto 352; m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346; m7-pcplay64: +2 = 348; m7-pcplay65: +4 = 352
+    assert len(doc["milestones"]) == 369  # merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -2088,14 +2100,25 @@ def test_pcplay58_life_gauge_uptown_win_and_subcity1_on_the_machine_buster_branc
     assert (gauge[-1]['x'], gauge[-1]['z'], gauge[-1]['yaw']) == (-6144, 8192, 3072)
     heal = by_id['card-lake-earned-mb-heal-terminal']['checks'][-1]['facts']
     assert (heal['stage'], heal['chapter'], heal['pending_chapter'], heal['hp'], heal['zenny_raw']) == (26, 8, 9, 96, 53)
-    lane3 = {'uptown-win': '9c32bf6ca7776d0335b8f58948de48547b7568a57655f9a12526b6a8647381e6',
-             'subcity1': '7caff01349f48784ba8c8a7ed082ee0a0db92dcff60ec738638edacf078f8e78'}
+    lane3 = {'subcity1': '7caff01349f48784ba8c8a7ed082ee0a0db92dcff60ec738638edacf078f8e78'}
     for n, digest in lane3.items():
         assert by_id[f'card-lake-earned-mb-{n}']['input_sha256'] == digest
-    win = by_id['card-lake-earned-mb-uptown-win']['checks'][-1]['facts']
-    assert (win['stage'], win['area'], win['x'], win['z'], win['hp'], win['chapter']) == (25, 3, 0, 0, 48, 9)
+    # m7-uptown2: the Uptown fight won with no hit and with stage window record 59 kept (E3 retired): lane3's inputs to pass 20400,
+    # then a live fight; the boss is gone at 29596; sub-city 1 replays identically from the new card
+    up = by_id['card-lake-earned-mb-uptown-win']
+    assert up['input_sha256'] == '81582ef6e9495954d766719dede1cc23a1073fbc1fba5b6a1bb87d9f7971fb25'
+    assert (up['frames'], up['card']['at'], up['checks'][-1]['pass']) == (32012, 31992, 31972)
+    win = up['checks'][-1]['facts']
+    assert (win['stage'], win['area'], win['x'], win['z'], win['hp'], win['chapter']) == (25, 3, 0, 0, 96, 9)
     sub = by_id['card-lake-earned-mb-subcity1']['checks'][-1]['facts']
     assert (sub['stage'], sub['area'], sub['x'], sub['z'], sub['hp'], sub['chapter']) == (29, 0, 512, 8960, 96, 9)
+    # m7-uptown2fix (uptown2 review P2): the child's start is the 96/96 card (Continue +0) and it inherits no forge
+    ev = ' '.join(by_id['card-lake-earned-mb-subcity1']['evidence'].split())
+    assert 'saves at 96/96' in ev and 'the Continue adds 0' in ev and 'no forge inherited' in ev and 'inherited Woods' not in ev
+    head = [l for l in (rc.ROOT / 'config/pc_play_seg_lake_earned_mb_subcity1.press').read_text().splitlines() if l.startswith('#')]
+    prose = ' '.join(l.lstrip('# ') for l in head)
+    assert '96/96' in prose and 'the Continue adds 0' in prose and '48/96' not in prose
+    assert any(l.startswith('# No forge inherited') for l in head) and '# Inherited forges: none' in head
     # m7-pcplay59 (pcplay58 review): the purchase and every handoff after it assert max life 96 and the Life Gauge flag 0x523
     assert [(f['hp_max'], f['flag523']) for f in gauge] == [(80, 0), (80, 0), (80, 0), (96, 1), (96, 1), (96, 1)]
     for n in ('heal-terminal', 'uptown-win', 'subcity1'):
@@ -2254,6 +2277,39 @@ def test_pcplay65_door_card_to_the_arena():
         (5200, 2, 479, -817, 112), (6250, 14, 0, 0, 112), (8300, 15, 0, 2200, 112)]
 
 
+def test_segroute98_phase1_won_from_the_door_card():
+    # m7-segroute98: from the earned door card, the menu re-equip (attack 3), the arena and phase 1 (kind 19) won at life 16
+    doc, _ = rc.load()
+    e = {x['id']: x for x in doc['milestones']}['seg_lake_earned_mb_maingate_phase1']
+    assert e['start'] == 'card-lake-earned-mb-maingate-door' and e['frames'] == 18800 and 'card' not in e and len(e['_presses']) == 4399
+    assert [(k['pass'], k['facts']['area'], k['facts']['hp'], k['facts']['buster_attack'], k['facts']['canteen']) for k in e['checks']] == [
+        (9666, 15, 112, 3, 3), (14182, 15, 64, 3, 0), (18762, 15, 16, 3, 0)]
+    assert 'no new forge' in e['evidence']
+
+
+def test_segroute101_phase1_won_at_life_64():
+    # m7-segroute101: segroute98's phase 1 with one hit fewer: the boss (kind 19) at 0 at 17980, life 64, so phase 2 starts at 64
+    doc, _ = rc.load()
+    e = {x['id']: x for x in doc['milestones']}['seg_lake_earned_mb_maingate_phase1_life64']
+    assert e['start'] == 'card-lake-earned-mb-maingate-door' and e['frames'] == 18020 and 'card' not in e and len(e['_presses']) == 4006
+    assert [(k['pass'], k['facts']['area'], k['facts']['hp'], k['facts']['buster_attack'], k['facts']['canteen']) for k in e['checks']] == [
+        (9666, 15, 112, 3, 3), (14182, 15, 64, 3, 0), (17982, 15, 64, 3, 0)]
+    assert 'no new forge' in e['evidence']
+
+def test_segroute103_phase2_won_at_life_56():
+    # m7-segroute103: the life-64 phase-1 presses, then phase 2 won at attack 3 (kind 22 at 0 at 45486, life 56), on to stage 27, chapter 11
+    doc, _ = rc.load()
+    e = {x['id']: x for x in doc['milestones']}['seg_lake_earned_mb_maingate_mb_won']
+    p1 = {x['id']: x for x in doc['milestones']}['seg_lake_earned_mb_maingate_phase1_life64']
+    assert e['start'] == 'card-lake-earned-mb-maingate-door' and e['frames'] == 54600 and len(e['_presses']) == 16759
+    # m7-segroute108: the leg now saves the card the chapter-11 leg Continues from (at 54590, in stage 27 area 1)
+    assert e['card'] == {'generate': True, 'at': 54590, 'files': 1, 'chain': 'copy'}
+    assert e['_presses'][:len(p1['_presses']) - 1] == p1['_presses'][:-1]
+    assert [(k['pass'], k['facts']['stage'], k['facts']['area'], k['facts']['hp'], k['facts']['chapter'], k['facts']['buster_attack']) for k in e['checks']] == [
+        (20160, 26, 15, 64, 10, 3), (45490, 26, 15, 56, 10, 3), (54580, 27, 1, 56, 11, 3)]
+    assert 'no new forge' in e['evidence']
+
+
 def test_pcplay63_out_of_sub_city_1_by_inputs():
     # m7-pcplay63: the key-room-3 run walks on, north along x ~450 to street 3's north door and out to stage 8 area 0
     doc, _ = rc.load()
@@ -2350,6 +2406,32 @@ def test_segroute100_zenny_life_gauge_canteen_legs_to_the_machine_buster_door():
             assert key in rc.wrong_fact([check], line)
 
 
+def test_segroute108_chapter11_to_the_title_from_decomps_win():
+    # m7-segroute108: from decomp's Machine Buster win's card (saved at 54590, stage 27 area 1, life 56, attack 3), the Continue (life
+    # 112) and lane3's m7-segroute104 presses unchanged: Roll's question's first choice, the ending (stage 30), the epilogue (stage 21)
+    # and the title; no card, no forge
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    e = by_id['seg_lake_earned_mb_maingate_ending']
+    assert (e['start'], e['cd_timing'], e['frames'], e['press_file'], 'card' in e) == (
+        'seg_lake_earned_mb_maingate_mb_won', 'cpu', 25800, 'config/pc_play_seg_lake_earned_mb_maingate_ending.press', False)
+    # its presses were m7-segroute104's ending presses at shift 0 (that leg retired by lane3's m7-segroute105); input_sha256 pins them
+    assert e['input_sha256'] == '665d3d449cd03165f31d47ad8f5467defa1a5918048078a4eb5f0a7b43a89ee6'
+    assert [(c['pass'], c['facts']['stage'], c['facts']['area'], c['facts']['hp'], c['facts']['chapter'], c['facts']['zenny_raw'],
+             c['facts']['buster_attack']) for c in e['checks']] == [
+        (5100, 27, 1, 112, 11, 298, 3), (5420, 27, 1, 112, 11, 298, 3), (6640, 30, 0, 112, 11, 298, 3), (20680, 21, 1, 112, 11, 298, 3),
+        (25750, 1, 0, 80, 0, 0, 0)]
+    ids = [m['id'] for m in doc['milestones']]
+    assert ids.index('seg_lake_earned_mb_maingate_mb_won') < ids.index('seg_lake_earned_mb_maingate_ending')
+    for check in e['checks']:
+        for key in check['facts']:
+            changed = dict(check['facts'])
+            changed[key] += 1
+            line = 'S pass=' + str(check['pass']) + ' ' + ' '.join(f'{k}={v}' for k, v in changed.items())
+            assert key in rc.wrong_fact([check], line)
+
+
+
 def test_segroute105_machine_buster_to_the_title_in_one_run():
     # m7-segroute105: from the door-omega card, the Machine Buster win and chapter 11 to the title in one run, with no card between
     # (retires m7-segroute104's win card, saved at life 56 of 112, and its ending leg): the game loads stage 27 again at 51330 and sets
@@ -2402,3 +2484,29 @@ def test_segroute102_machine_buster_won_at_attack_5():
             changed[key] += 1
             line = 'S pass=' + str(check['pass']) + ' ' + ' '.join(f'{k}={v}' for k, v in changed.items())
             assert key in rc.wrong_fact([check], line)
+
+
+def test_segroute109_release_chain_new_game_to_the_title_has_no_forge():
+    # m7-segroute109: the earned chain is the release chain. Walk `start` from decomp's ending leg back to New Game: no link forges
+    # (no card key release_check applies as a --save-* override or a story_card edit), the walk is a chain (no cycle) of 39
+    # entries, and the last leg ends at the title (stage 1, chapter 0, no card)
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    forge = {'set_flags', 'clear_flags', 'stage', 'entry', 'pos', 'car', 'chapter', 'equipment', 'player_bytes'}
+    chain, cur = [], 'seg_lake_earned_mb_maingate_ending'
+    while cur != 'new_game':
+        assert cur in by_id and cur not in chain
+        chain.append(cur)
+        cur = by_id[cur].get('start', 'new_game')
+    assert len(chain) == 39
+    assert chain[-1] == 'card-attack' and chain[1] == 'seg_lake_earned_mb_maingate_mb_won'
+    for eid in chain:
+        e = by_id[eid]
+        assert not forge & set(e.get('card') or {}), eid
+        assert not forge & set(e), eid
+    end = by_id[chain[0]]
+    assert 'card' not in end
+    last = end['checks'][-1]['facts']
+    assert (last['stage'], last['chapter']) == (1, 0)
+    ids = [m['id'] for m in doc['milestones']]
+    assert all(ids.index(by_id[eid]['start']) < ids.index(eid) for eid in chain if by_id[eid].get('start', 'new_game') != 'new_game')

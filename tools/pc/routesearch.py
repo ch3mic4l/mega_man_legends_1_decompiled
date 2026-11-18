@@ -25,22 +25,27 @@ SPEC.json (what stays the same over a search):
            or {"cmd": [...]}: any program that takes a candidate, for a decider of your own. Each word is formatted with {params} (the
            parameters as JSON), {out}, {pre}, {from}, {end}, {label}, {py} (this Python) and {root}; it must write {out}/probe.log and
            {out}/script.txt (as livewalk.py and a jev_pcrun.run_pc live run do).
-  step (2), timeout (2400 s per candidate), fight (false): livewalk's options.
+  step (2), timeout (2400 s per candidate), fight (false), wrec (none): livewalk's options. wrec "G:R[,G:R...]" (m7-uptown2) puts stage
+           window records on the state line: wrG_R the saved 2-bit state, wdG_R the live d (-1 off the group; 0 = destroyed, its state
+           cleared at the next write), so a fight can keep one: alive "... and min_of('wd3_59') != 0".
   score    a Python expression over the names below; the highest wins. alive (default "hp > 0") and goal (optional) likewise.
   columns  expressions shown beside the score (default ["hp", "last_pass"]).
   params   for --random and beam: {"name": [choices] | {"int": [lo, hi]} | {"float": [lo, hi]} | constant}.
-Names in an expression (from the candidate's state lines): hp, hp_min, last_pass, stage, area, hits (times hp dropped), died_at (pass or
+Names in an expression (from the candidate's state lines): hp, hp_min, last_pass, stage, area, hits (times hp dropped), hit_list (their passes), died_at (pass or
 None), done (livewalk said "route done"), rc, params; last(field, default), first_pass(field, value), min_of(field), max_of(field) for
-any integer field of the state line (flags and a probe build's own fields too); foe_min(kind) (lowest life of a record of that kind while
-the player lived, None when never seen), foe_dead(kind) (the pass it first reached 0 with the player alive, else None), foe_gone(kind)
-(the pass a seen kind first left the lists, else None); presses_after(button, pass); p(name, default); min max abs int float bool len
+any integer field of the state line (flags and a probe build's own fields too), at(field, pass, default) its value in the last line at
+or before a pass (None pass: default; e.g. at('hp', foe_dead(19)), the life when the boss died), first_below(field, value) the first pass
+where it is below the value (a branch that starts already low counts at its first line); foe_min(kind) (lowest life of a record of that kind while
+the player lived, None when never seen; foe_min(kind, before) only before that pass), foe_dead(kind) (the pass it first reached 0 with the player alive, else None), foe_gone(kind)
+(the pass a seen kind first left the lists, else None); foe_dmg(kind, ...) (damage summed over every record of those kinds:
+highest life seen less the last life while the player lived; a record that left the lists counts its whole highest life); presses_after(button, pass); p(name, default); min max abs int float bool len next any all
 sum round. A failing expression scores the candidate None (ranked last, the error in summary.tsv).
 
 sweep runs every variant once and ranks them. climb is branch-before-each-hit hill climbing: each round takes the passes where the
 parent's hp dropped (after --after), cuts the parent's presses `back` passes before each hit, plays every variant from there, and makes
 the best child the next parent; it stops when no child beats the parent, when the parent takes no more hits, or after --rounds. beam plays [start, stop) in --seg slices: every
 beam member gets k/width random draws of `params`, the --width best that live to the slice's end go on; when all die it redraws (3
-times), then steps back one slice. score ranks runs that already exist. hits prints the passes where hp dropped. cut drops the presses
+times), then steps back one slice (m7-uptown2: n slices when that slice has failed n times). score ranks runs that already exist. hits prints the passes where hp dropped. cut drops the presses
 from pass P on (with --game-log, by the pass each press really went down at, which a `cd:N+K` press needs). splice (m7-pcplay66) makes
 one run across a card: the parent's presses before its save, then the child leg's presses moved onto that run (see splice_press).
 
@@ -76,7 +81,7 @@ import pressscript  # noqa: E402
 
 BIG_LOGS = ("probe.log", "pc_game.log", "walker.log")
 DOWN_RE = re.compile(r"pc_game: press \d+ (\S+) (\S+) down at pass=(\d+)")
-SAFE = {"min": min, "max": max, "abs": abs, "int": int, "float": float, "bool": bool, "len": len, "sum": sum, "round": round}
+SAFE = {"min": min, "max": max, "abs": abs, "int": int, "float": float, "bool": bool, "len": len, "sum": sum, "round": round, "next": next, "any": any, "all": all}
 
 
 class SpecError(Exception):
@@ -126,6 +131,19 @@ def hit_passes(states, after=0, start=None):
     return out
 
 
+def at_pass(states, field, pas, default=None):
+    """m7-segroute101: a field's value in the last state line at or before pass `pas` (e.g. the life when the boss died); `default`
+    when `pas` is None or no line with the field comes that early."""
+    if pas is None:
+        return default
+    v = default
+    for s in states:
+        if s.get("pass", 0) > pas:
+            break
+        v = s.get(field, v)
+    return v
+
+
 def names(states, params=None, press_text="", done=False, rc=None, start=None):
     """The names an expression may use, for one candidate."""
     last_s = states[-1] if states else {}
@@ -141,8 +159,9 @@ def names(states, params=None, press_text="", done=False, rc=None, start=None):
                 return
             yield s
 
-    def foe_min(kind):
-        lives = [r["life"] for s in alive_states() for r in recs(s) if r["kind"] == kind]
+    def foe_min(kind, before=None):
+        # before (m7-segroute101): only the states before that pass (None: all), e.g. the boss's life when a hit came
+        lives = [r["life"] for s in alive_states() if before is None or s["pass"] < before for r in recs(s) if r["kind"] == kind]
         return min(lives) if lives else None
 
     def foe_dead(kind):
@@ -157,6 +176,20 @@ def names(states, params=None, press_text="", done=False, rc=None, start=None):
             seen = seen or here
         return None
 
+    def foe_dmg(*kinds):
+        # m7-segroute96: the damage summed over every record of those kinds (pool and index name a record): its highest life
+        # seen less its life in the last state the player lived; a record that left the lists counts all of its highest life.
+        top, now, last_keys = {}, {}, set()
+        for s in alive_states():
+            last_keys = set()
+            for r in recs(s):
+                if r["kind"] in kinds:
+                    k = (r.get("pool"), r.get("index"), r["kind"])
+                    top[k] = max(top.get(k, 0), r["life"])
+                    now[k] = r["life"]
+                    last_keys.add(k)
+        return sum(top[k] - (max(now[k], 0) if k in last_keys else 0) for k in top)
+
     def presses_after(button, after):
         n = 0
         for p in pressscript.parse_script(press_text, min_hold=1) if press_text else []:
@@ -166,10 +199,12 @@ def names(states, params=None, press_text="", done=False, rc=None, start=None):
 
     env = dict(SAFE)
     env.update(hp=hps[-1] if hps else 0, hp_min=min(hps) if hps else 0, last_pass=last_s.get("pass", 0), stage=last_s.get("stage"),
-               area=last_s.get("area"), hits=len(hit_passes(states, 0, start)), died_at=next((s["pass"] for s in states if s.get("hp", 1) <= 0), None),
-               done=done, rc=rc, params=params or {}, foe_min=foe_min, foe_dead=foe_dead, foe_gone=foe_gone, presses_after=presses_after,
+               area=last_s.get("area"), hits=len(hit_passes(states, 0, start)), hit_list=hit_passes(states, 0, start), died_at=next((s["pass"] for s in states if s.get("hp", 1) <= 0), None),
+               done=done, rc=rc, params=params or {}, foe_min=foe_min, foe_dead=foe_dead, foe_gone=foe_gone, foe_dmg=foe_dmg, presses_after=presses_after,
                last=lambda f, d=None: last_s.get(f, d), p=lambda n, d=None: (params or {}).get(n, d),
                first_pass=lambda f, v: next((s["pass"] for s in states if s.get(f) == v), None),
+               at=lambda f, pas, d=None: at_pass(states, f, pas, d),
+               first_below=lambda f, v: next((s["pass"] for s in states if f in s and s[f] < v), None),
                min_of=lambda f: min((s[f] for s in states if f in s), default=None),
                max_of=lambda f: max((s[f] for s in states if f in s), default=None))
     return env
@@ -294,17 +329,32 @@ def patch_leg(route, leg, params):
     return route
 
 
+MIN_HOLD = 4   # the game's JEV_MIN_HOLD (src/pc/game/jev_link.c): a shorter reply ends the run with "bad reply"
+
+
+def check_holds(params_list, where):
+    """m7-segroute98: a `hold` below MIN_HOLD (key `hold` or `*.hold`) makes the walker send `A RIGHT 3`, which the game refuses;
+    the run stops at once and, as it never took the next hit, was ranked alive and best. Refuse it before anything runs."""
+    for params in params_list:
+        for k, v in params.items():
+            vals = v if isinstance(v, list) else v.get("int", []) if isinstance(v, dict) else [v]
+            if k.split(".")[-1] == "hold" and any(isinstance(x, int) and not isinstance(x, bool) and x < MIN_HOLD for x in vals):
+                raise SpecError(f"{where}: {k}={v}: a hold below {MIN_HOLD} frames is refused by the game (JEV_MIN_HOLD)")
+    return params_list
+
+
 def variants_of(a, spec, rng):
     if a.grid:
-        return parse_grid(a.grid)
+        return check_holds(parse_grid(a.grid), "--grid")
     if a.variants:
         v = json.loads(Path(a.variants).read_text())
         if not isinstance(v, list) or not all(isinstance(x, dict) for x in v):
             raise SpecError(f"{a.variants}: not a JSON list of parameter dicts")
-        return v
+        return check_holds(v, a.variants)
     if a.random:
         if not isinstance(spec.get("params"), dict):
             raise SpecError("--random needs a `params` space in the spec")
+        check_holds([spec["params"]], "the spec's params")
         return [draw(rng, spec["params"]) for _ in range(a.random)]
     raise SpecError("give --grid KEY=V1,V2 (repeatable), --variants FILE or --random N")
 
@@ -364,7 +414,8 @@ class Runner:
             route_file.write_text(json.dumps(patch_leg(self.route, self.spec.get("leg", -1), c["params"])))
             cmd = [sys.executable, str(HERE / "livewalk.py"), "walk", str(route_file), str(d), "--card1", str(self.spec["card1"]), "--preamble",
                    str(Path(c["pre"]).resolve()), "--from-pass", str(c["from"]), "--end-pass", str(c["end"]), "--step", str(self.spec.get("step", 2)),
-                   "--timeout", str(self.spec.get("timeout", 2400))] + (["--fight"] if self.spec.get("fight") else [])
+                   "--timeout", str(self.spec.get("timeout", 2400))] + (["--fight"] if self.spec.get("fight") else []) + \
+                (["--wrec", str(self.spec["wrec"])] if self.spec.get("wrec") else [])
         else:
             fill = {"params": json.dumps(c["params"]), "out": str(d), "pre": str(Path(c["pre"]).resolve()), "from": c["from"], "end": c["end"],
                     "label": c["label"], "py": sys.executable, "root": str(ROOT)}
@@ -567,11 +618,13 @@ def cmd_climb(a, spec, rng):
 def cmd_beam(a, spec, rng):
     if not isinstance(spec.get("params"), dict):
         raise SpecError("beam needs a `params` space in the spec")
+    check_holds([spec["params"]], "the spec's params")
     run = Runner(spec, a.out, a.jobs)
     out, t0 = Path(a.out), time.time()
     out.mkdir(parents=True, exist_ok=True)
     slack = max(12, 2 * spec.get("step", 2))
     beam, frm, stack, everything, backs, best = [{"label": "root", "press": a.pre, "score": 0}], a.start, [], [], 0, None
+    fails = {}   # m7-uptown2: slice start -> times no draw lived; a slice that fails again backs off one slice further each time
     while frm < a.stop:
         end, alive = min(frm + a.seg, a.stop), []
         for attempt in range(4):
@@ -589,7 +642,9 @@ def cmd_beam(a, spec, rng):
             if not stack or backs >= a.max_back:
                 print(line + "; no earlier slice to go back to, stopping" if not stack else line + f"; went back {backs} times, stopping")
                 break
-            beam, frm = stack.pop()
+            fails[frm] = fails.get(frm, 0) + 1
+            for _ in range(min(fails[frm], len(stack))):
+                beam, frm = stack.pop()
             backs += 1
             print(line + f" after 4 draws; back to the slice at {frm}")
             continue

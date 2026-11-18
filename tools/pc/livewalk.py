@@ -160,7 +160,7 @@ class LiveWalker(doorroute.Walker):
         self.kills = []          # (pass, key, leg) of each target that left the pool
         self.last_t = {}         # m7-segroute100: a HUNT target's last seen point, by its key
         self.kill_at = None      # m7-segroute100: the point of the last HUNT kill (a "kill" leg walks to it)
-        self.shotprev = {}       # a DODGE leg's shots on the previous step: (pool, index) -> (x, z)
+        self.shotprev = {}       # a DODGE leg's shots on the previous step: (src, pool, index) -> (x, z), src "s" a shot, "r" a record (m7-pcplay68)
 
     def __call__(self, s):
         r = None
@@ -274,7 +274,7 @@ class LiveWalker(doorroute.Walker):
             find_t = find
             pick = lambda s: live_records(s, kinds, wake)
         if self.target is not None and find_t(s, self.target) is None:
-            last = self.last_t.get(self.target)
+            last = self.last_t.pop(self.target, None)
             if last is not None:
                 self.kill_at = last
             self.kills.append((s["pass"], self.target, self.i))
@@ -287,6 +287,12 @@ class LiveWalker(doorroute.Walker):
             if not cand:
                 return self.next_leg()
             self.target = key_of(nearest(cand, px, pz))
+            self.last_t.pop(self.target, None)      # m7-segroute96mergefix: never a point left by an earlier hunt of this slot
+        # m7-segroute96mergefix: the target's point is recorded on every sample it is seen, before the dodge and steer-back returns
+        # below, so a "kill" leg after it walks to where it really died
+        cur = find_t(s, self.target)
+        if cur is not None:
+            self.last_t[self.target] = (cur["x"], cur["z"])
         self.k += 1
         if self.k > leg.get("n", 1500):
             return self.next_leg() if leg.get("soft") else f"Q hunt {self.target} not done"
@@ -309,7 +315,6 @@ class LiveWalker(doorroute.Walker):
                 self.si = 0
                 return self.walk_press(s, sx / sd, sz / sd, 4)
         r = find_t(s, self.target)
-        self.last_t[self.target] = (r["x"], r["z"])
         dx, dz = r["x"] - s["x"], r["z"] - s["z"]
         d = math.hypot(dx, dz) or 1.0
         if d > leg.get("fire", 1200):
@@ -748,7 +753,7 @@ def cmd_walk(a):
         w = LiveWalker(route, fight=a.fight, log=log)
         res = jev_pcrun.run_pc("live", pre, out, end_pass=a.end_pass, from_pass=a.from_pass, step=a.step,
                                decide=lambda s, probe: w(log_facts(probe, s)), decide_log=True, timeout=a.timeout,
-                               foe=True, card1=a.card1, cd_timing="cpu", recs=True)
+                               foe=True, card1=a.card1, cd_timing="cpu", recs=True, wrec=a.wrec)
     end = res.log["end"] or {}
     acts = [(p, b, h) for p, b, h in res.log["acts"] if b != "-"]
     presses = jev_play.presses_from_acts(pre, acts)
@@ -792,6 +797,7 @@ def main(argv=None):
     w.add_argument("--step", type=int, default=6)
     w.add_argument("--timeout", type=float, default=3000)
     w.add_argument("--fight", action="store_true", help="doorroute's hit burst (R2 + SQUARE after a hit) outside FIGHT / KITE legs")
+    w.add_argument("--wrec", help="pc_game --jev-wrec G:R[,G:R...]: stage window records on the state line (wrG_R the saved state, wdG_R the live d)")
     w.add_argument("--press-out")
     w.add_argument("--header", nargs="*", default=[])
     c = sub.add_parser("cdfy")

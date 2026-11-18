@@ -3436,19 +3436,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027678);
 #endif
 
 #ifdef NON_MATCHING
-/* Shared by the mesh drawing functions func_80027BE0 and func_80027D94 and their caller func_8002786C (FUNCTIONAL, below). */
+/* Shared by the mesh drawing functions func_80027BE0 and func_80027D94 and their caller func_8002786C (below). */
 extern s32 D_80098550; /* the ordering-table index bias (func_80027F78 sets it) */
 PS1_LAYOUT(SVECTOR, 8);
 
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_8002786C.c. The original is C over Psy-Q-style inline sequences (the matrix by gte_ctc2_rt, the
- * product one column at a time by gte_mtc2_ircol / gte_mfc2_ircol, the translation by gte_ctc2_tr). m7-lane6big14: 212 differing lines, score 19,767,
- * 832 B to 37 lines, score 471, 884 B as the original (the scratchpad matrices and the buffer word by their addresses at each use, the row tables as
- * [3][5] arrays, the row bytes signed). Every remaining line is the frame: the original's is 0x10 bytes larger, with 16 bytes below v that nothing
- * reads or writes. An unused `s32 pad[4]` declared before v makes it byte-identical (plain tools/diff.py: MATCH), but a local kept only to shape the
- * frame is not a matching form, so this stays FUNCTIONAL (docs/hard-m7-lane6.md). */
+/* Equivalence test: src/pc/functest/func_8002786C.c. The original is C over Psy-Q-style inline sequences (the matrix by gte_ctc2_rt, the product one
+ * column at a time by gte_mtc2_ircol / gte_mfc2_ircol, the translation by gte_ctc2_tr). The original's frame is 0x10 bytes larger, with 16 bytes below
+ * v that nothing reads or writes: the unused `pad[4]` declared before v gives them (docs/hard-m7-lane6.md, docs/hard-m7-frc4.md). */
 extern u32 D_800898EC[][5]; /* three rows of five primitive-buffer addresses */
 extern u8 D_80089928[][5]; /* three rows of five counts (then a pad byte) */
 extern u8 D_80089938[];    /* the part indices, consumed in order across the rows */
@@ -3464,8 +3460,10 @@ PS1_LAYOUT(MATRIX, 32);
 #define PAR ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0x08))) /* the parent's matrix */
 #define OUT ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0))) /* the part's matrix */
 #define CUR (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE8)))   /* the primitive-buffer address */
+/* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x10..0x1F; its sibling func_800534E0 is in another file (refused 2026-11-07) */
 void func_8002786C(u8 *pl, u32 *ot) {
     s32 row, k, i, n, j;
+    s32 pad[4]; /* never read or written: the frame bytes sp+0x10..0x1F */
     s32 v[3];
 
     /* PS1-layout: the signed flag bytes at 0x171 and 0x170 */
@@ -3512,9 +3510,6 @@ void func_8002786C(u8 *pl, u32 *ot) {
 #undef PAR
 #undef OUT
 #undef CUR
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002786C);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 49 differing lines, 416 / 436 B (the original walks the index word and the primitive as two cursors of one record stride, copies mesh to t1

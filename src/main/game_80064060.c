@@ -1662,8 +1662,7 @@ extern u16 D_80098124[], D_80098126[]; /* two names of one halfword table (the s
 extern u16 D_8008FA84[], D_8008FA88[], D_8008FA8A[], D_8008FA8E[], D_8008FA90[], D_8008FA94[], D_8008FA96[]; /* seven halfword results; incomplete arrays keep absolute addressing */
 
 /* Looks up seven halfword results in the table D_80098124 (and D_80098126) by the index bytes D_80098800..D_80098805 and the byte D_80098A04, and stores them in D_8008FA84, D_8008FA88, D_8008FA8A, D_8008FA8E, D_8008FA90, D_8008FA94 and D_8008FA96. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 0x30-byte frame, which holds nothing; no same-file sibling (refused 2026-11-01 / 11-07) */
 void func_80067D10(void) {
     u8 pad[8]; /* unused: the original's frame is 8 bytes larger */
 
@@ -1675,9 +1674,6 @@ void func_80067D10(void) {
     D_8008FA8A[0] = D_80098124[D_80098801[0]];
     D_8008FA88[0] = D_80098124[D_80098800[0]];
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067D10);
-#endif
 
 /* Sets the four words at 0x800BE428..0x800BE434 (0x3F00, 0x18, 0x80, 0): scene work, purpose unknown. MATCHING (m7-farmperm3, farm permuter base score 0): the words lie beyond the
  * gp window, so they are unsized `[]` externs, which keep the lui/sw addressing (docs/compiler.md, "Extern redeclaration"). */

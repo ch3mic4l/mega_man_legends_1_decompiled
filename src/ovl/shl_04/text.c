@@ -160,11 +160,11 @@ typedef struct {
 } Shl04Object;
 PS1_LAYOUT(Shl04Object, 0x3D0);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the assembly retains its larger stack frame. */
 /* Original-note local names: `rot` is now `rotation`. */
+/* FAKEMATCH(frame-pad): the unused pad[24] gives the original's frame, 0x18 bytes larger, between the two vectors; no same-file sibling (refused 2026-11-07, hard-m7-stageasm46 row 13) */
 void func_800D8AE4(u8 *record, SVECTOR *rotation) {
     VECTOR offset_world;
+    u8 pad[24]; /* unused: the original's frame is 0x18 bytes larger */
     SVECTOR offset;
     MATRIX rotation_matrix;
     MATRIX matrix;
@@ -187,6 +187,3 @@ void func_800D8AE4(u8 *record, SVECTOR *rotation) {
     target->outz = matrix.t[2];
     target->output = matrix;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_04/nonmatchings/text", func_800D8AE4);
-#endif

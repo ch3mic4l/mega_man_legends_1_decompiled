@@ -6057,38 +6057,53 @@ void func_801245DC(StgRec *r) {
 }
 
 s32 func_8004AE88(u16 *angle, s32 flags);
-extern s32 D_800B51D0;
 /* Steps the record's vertical offset and movement while turning f56.
  * f66 turns toward the player; func_8004B414 supplies collision flags.
  * Without a collision, the saved height approaches the floor probe; otherwise
  * func_8004AE88 updates f66. The object identity is unknown. */
-#ifdef NON_MATCHING
+/* The same function in st03 (func_801125F8), st0e (func_8010714C), st14 (func_801115E0), st1a (func_80120950) is in other files (refused as a frame sibling 2026-11-07). */
+/* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F (unused pad locals, refused 2026-11-03; no same-file frame sibling covers the gap, refused 2026-11-07) */
 void func_8012478C(StgRec *rec) {
     StgSubCC *sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
-    u16 floor_height_bits;
-    s16 height_delta;
+    u16 floor_height_bits; /* the floor height as a halfword: the asm compares and stores its low 16 bits */
+    s16 height_delta; /* the height difference narrowed to 16 bits, as the asm tests it */
     s32 collision_flags;
     s32 velocity_step;
+    s16 limit;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    SVECTOR here; /* written, never read: the original stores the position words' high halves at sp+0x18 */
+    s32 pad[4]; /* never read or written: the frame bytes sp+0x20..0x2F */
 
     if (func_801244B8((u8 *)rec) != 0) {
         rec->f09 = 0;
     }
     rec->fDC += 0x22;
     rec->f20 = (u32)(rec->fDE + rec->fE0) << 16;
-    velocity_step = ((s32)((u32)D_800B51D0 - rec->f20) >= 0) ? 5 : -5;
-    rec->f46 = (u16)rec->f46 + velocity_step;
+    velocity_step = 5;
+    if ((s32)((u32)pl->fix.y - rec->f20) < 0) {
+        velocity_step = -5;
+    }
+    rec->f46 = rec->f46 + velocity_step;
     if (rec->f46 >= 0 ? rec->f46 > 0xA0 : -rec->f46 > 0xA0) {
-        rec->f46 = (rec->f46 > 0) ? 0xA0 : -0xA0;
+        if (rec->f46 > 0) {
+            rec->f46 = 0xA0;
+        } else {
+            rec->f46 = -0xA0;
+        }
     }
     sub->f14 += rec->f46 >> 4;
-    if (sub->f16 < sub->f14) {
-        sub->f14 = sub->f16;
+    limit = sub->f16;
+    if (sub->f14 > limit) {
+        sub->f14 = limit;
         rec->f46 = 0;
     }
     rec->f20 = ((u32)(sub->f12 + sub->f14) << 16);
     rec->f20 += (u32)(rsin(sub->f10) * 0x190);
     rec->f56 = (rec->f56 + 0x14) & 0xFFF;
-    rec->f66 = (rec->f66 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f66, 0x20)) & 0xFFF;
+    here.vx = ((StgMove *)rec)->fix.x >> 16;
+    here.vy = ((StgMove *)rec)->fix.y >> 16;
+    here.vz = ((StgMove *)rec)->fix.z >> 16;
+    rec->f66 = (rec->f66 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f66, 0x20)) & 0xFFF;
     rec->f44 += 5;
     if (rec->f44 > 0xA0) {
         rec->f44 = 0xA0;
@@ -6097,8 +6112,8 @@ void func_8012478C(StgRec *rec) {
     collision_flags = func_8004B414((u8 *)rec);
     if (collision_flags == 0) {
         floor_height_bits = func_80048E6C((u8 *)rec);
-        height_delta = floor_height_bits - sub->f12;
         if ((s16)floor_height_bits != sub->f12) {
+            height_delta = floor_height_bits - sub->f12;
             if (height_delta >= 0 ? height_delta >= 0xB : -height_delta >= 0xB) {
                 if (height_delta >= 0) {
                     sub->f12 += 0xA;
@@ -6116,9 +6131,6 @@ void func_8012478C(StgRec *rec) {
         func_8004AE88((u16 *)&rec->f66, collision_flags);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012478C);
-#endif
 
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
  * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is

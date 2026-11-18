@@ -6,7 +6,7 @@
 # passes from the best four prefixes, scored by the damage to the 0x57+0x67 pools, probe --jev-foe-sel 0x57,0x67, plus life):
 # from pass 5000, the pools 16384 -> 0 by 16592, no hit taken. Then a walk by (512, -4500) to (512, -6864) and CIRCLE facing
 # the door (decomp's m7-segroute32 door spot): area 4 (key room 2) at (0, -1, 819) by 16972, life 96. Presses cut there.
-# Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
+# No forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); this
 # leg's own progress (the kills and the door above) is inputs only.
 # Inherited forges: none
 cd:9+400 START,6

@@ -7,7 +7,7 @@
 #   both pools empty, so st1d func_801118E0 opens the key-room door: walk east by (3043, 3) and (3527, 1876) to (4810, 2558),
 #     and through it to area 3 (key room 1), (0, -1, -819) at 20837.
 # End at pass 20837, life 96/96. The rest of this run's presses were cut at the door.
-# Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
+# No forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); this
 # leg's own progress (the kill and the door above) is inputs only.
 # Inherited forges: none
 pass:18677 DOWN,6
