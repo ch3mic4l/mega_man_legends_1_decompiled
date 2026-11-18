@@ -174,8 +174,16 @@ class LiveWalker(doorroute.Walker):
             # m7-segroute62: any leg with "dodge" ({"shot": [kinds], "r": R, "side": 0|1|-1, "hold": H}, as HUNT's) steps out of a shot
             # of those selectors coming at the player within R first, and goes on with the leg afterwards
             th = self.shot_threat(s, dg.get("shot", []), dg.get("r", 700), dg.get("rec", ()))
+            if th is not None and self.fight_jumped(s, self.route[self.i]):
+                # m7-segroute113fix (segroute113 review P1): this sample is the armed FIGHT / KITE leg's arrival (moved more than
+                # 1,500 units in one step); the leg's own step must see it, so no dodge consumes it
+                th = None
             if th is not None:
                 r = self.dodge_press(s, th, dg)
+                if self.route[self.i].get("act") in ("FIGHT", "KITE") and self.fpos is not None:
+                    # m7-segroute113: a dodge step skips the leg's own step, so keep its previous position current; else the
+                    # "moved more than 1,500 units in one step" arrival rule compares with a point from before the dodge
+                    self.fpos = (s["x"], s["z"])
         if r is None:
             r = self.decide(s)
         if self.rlog is not None:
@@ -183,6 +191,16 @@ class LiveWalker(doorroute.Walker):
             self.rlog.write(f"{s['pass']} i={self.i} ph={self.phase} x={s['x']} y={s['y']} z={s['z']} yaw={s['yaw']} hp={s['hp']} "
                             f"msg={s['msg']} st={s['stage']} ar={s.get('area')} lk={s.get('lk')} n={len(recs)} t={self.target} -> {r}\n")
         return r
+
+    def fight_jumped(self, s, leg):
+        """True when the sample is the FIGHT / KITE leg's "moved more than 1,500 units in one step" arrival, as fight_leg and kite_leg
+        (doorroute) test it: only in the act phase, after the leg's first step, and for a KITE leg with leg['await'] only once the
+        foe was seen."""
+        if leg.get("act") not in ("FIGHT", "KITE") or self.phase != "act" or self.k <= 0 or self.fpos is None:
+            return False
+        if leg.get("act") == "KITE" and leg.get("await") and not self.foe_seen:
+            return False
+        return abs(s["x"] - self.fpos[0]) + abs(s["z"] - self.fpos[1]) > 1500
 
     def next_leg(self):
         self.target, self.si, self.aimed, self.dg_heal = None, 0, False, None

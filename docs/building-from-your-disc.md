@@ -147,10 +147,12 @@ A release tag must pass all of the following at that exact revision:
   Retain its timed per-entry results and logs at the release revision. Review any WARN for a
   newly added route. Keep the documented picture, listening and desktop acceptance checks;
   the stage 0..30 overlay-load sweep does not prove playable spawns or a full playthrough.
+  The [P3 stage census](pc-playthrough.md#p3-play-coverage-by-stage) records play in 24 gameplay
+  stages, including the museum route with its inherited equipment override, and seven scripted scenes.
 
 Still open for 1.0: a full Linux playthrough beyond the measured city route (M10), Windows validation
-(M11), real play coverage for stages only tested by forged-card loads (P3), broader same-moment Redux
-pictures and the near-camera geometry cases (P4/P9), and remaining story-route/walker work (P12/P13).
+(M11), broader same-moment Redux pictures and the near-camera geometry cases (P4/P9), and remaining
+story-route/walker work (P12/P13).
 The CD-finish timing/`rand()` divergence remains an open timing-model issue (P16's explanation), even
 though the compared saves are valid. See the playthrough log and its later updates for current
 evidence; its opening survey describes an earlier, shorter route. Sound/reverb acceptance also

@@ -35,8 +35,9 @@ RETAINED = 'config/release_retained.yaml'
 # The manifest's scripts are played by pc_game only, whose --press-file takes a 1-pass hold (m7-pcplay7's hand-placed `UP,3` is in the
 # routes after flutter2); the Redux pad's 4-pass minimum is the cross-checks' rule, not this tool's (m7-pcplay12).
 MIN_HOLD = 1
-FACTS = set('chapter pending_chapter stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire rand_calls area step flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag1a title flag21 flag44 flag53 flag534 flag535 flag536 flag49 flag607 flag2a flag44b flag563 flag4c8 wsel flag604 flag521 jump flag53d boat_hp boat_max zenny_raw buster_attack buster_energy buster_range buster_rapid part0 part1 part2 flag50b flag50d flag50f hp_max flag523 flag537 flag538 flag539 sp_energy flag68 flag618 canteen canteen_max'.split())
+FACTS = set('chapter pending_chapter stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire rand_calls area step flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag1a title flag21 flag44 flag53 flag534 flag535 flag536 flag49 flag607 flag2a flag44b flag563 flag4c8 wsel flag604 flag521 jump flag53d boat_hp boat_max zenny_raw buster_attack buster_energy buster_range buster_rapid part0 part1 part2 flag50b flag50d flag50f hp_max flag523 flag537 flag538 flag539 sp_energy flag68 flag618 canteen canteen_max units5 units6 wrcut'.split())
 SAMPLE = re.compile(r'^S (.*)$', re.M)
+STAGE_VISIT = re.compile(r'^pc_game: stage visit pass=(\d+) stage=(-?\d+) win=(\d+) area=(\d+) play=([01]) input=([01])$', re.M)
 
 
 def load(path=ROOT / CONFIG, root=ROOT):
@@ -204,6 +205,21 @@ def wrong_fact(checks, text):
     return None
 
 
+def stage_visits(text):
+    """First installed, live and input passes per stage/area."""
+    visits = {}
+    for match in STAGE_VISIT.finditer(text):
+        p, stage, window, area, play, pressed = map(int, match.groups())
+        if not 0 <= stage <= 30 or window != 19 + stage:
+            continue
+        visit = visits.setdefault((stage, area), {'stage': stage, 'area': area, 'load': p})
+        if play:
+            visit.setdefault('live', p)
+        if play and pressed:
+            visit.setdefault('input', p)
+    return list(visits.values())
+
+
 def card_error(path, count):
     if not path.is_file():
         return 'card was not written'
@@ -264,6 +280,8 @@ def run_one(e, a, work, cards, guard):
     log = work / (e['id'] + '.log')
     env = {**os.environ, 'SDL_VIDEODRIVER': 'dummy', 'SDL_AUDIODRIVER': 'dummy', 'MML_PC_MISSING': 'abort'}
     why = None
+    traced = False
+    visits = []
     try:
         cmd = command(e, a, work, cards)
         with log.open('wb') as out:
@@ -281,6 +299,8 @@ def run_one(e, a, work, cards, guard):
         if timed_out or guard.signum is not None:
             raise ValueError('replay timed out' if timed_out else 'cancelled')
         text = log.read_text(errors='replace')
+        traced = bool(STAGE_VISIT.search(text))
+        visits = stage_visits(text)
         if proc.returncode:
             why = f'process exit {proc.returncode}: ' + next((s for s in reversed(text.splitlines()) if 'setup error' in s or 'pc_missing_' in s or 'ps1:' in s), 'see log')
         elif e.get('card', {}).get('generate'):
@@ -316,7 +336,8 @@ def run_one(e, a, work, cards, guard):
     except (OSError, ValueError, gr.SetupError) as exc:
         why = str(exc)
     return {'id': e['id'], 'pass': not why, 'detail': why or 'all facts', 'seconds': round(time.monotonic() - start, 3),
-            'cd_timing': e.get('cd_timing', a.cd_timing), 'log': str(log.relative_to(ROOT))}
+            'cd_timing': e.get('cd_timing', a.cd_timing), 'log': str(log.relative_to(ROOT)),
+            'stage_trace': traced, 'stage_visits': visits}
 
 
 def equipment_tables(exe=None):
