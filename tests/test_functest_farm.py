@@ -115,6 +115,8 @@ if cmd == "map":
     for arg in args:
         job = {{"id": jid(), "group": group, "key": key, "state": "queued", "active": True, "cwd": os.getcwd(), "argv": argv + [arg], "name": "%s[%s]" % (opts.get("-n"), arg),
                 "mem": opts.get("-m"), "node": "fake-node", "reason": None, "exit": None, "where": opts.get("--where")}}
+        if job["where"] == "local":
+            job["node"] = "chris-box"
         jobs.append(job)
         st["jobs"].append(job)
     for job in jobs:
@@ -144,7 +146,7 @@ if cmd == "map":
             pass                        # the farm is full: the job stays queued until it is cancelled
         else:
             env = dict(os.environ, FARM_NODE="fake-node", FARM_CPUS="1")
-            if opts.get("--avx2"):      # the Ryzen lab machines only
+            if opts.get("--avx2") and job["node"] == "fake-node":
                 job["node"] = env["FARM_NODE"] = "fake-ryzen"
             if cfg.get("queue_avx2") and attempt > 1 and not opts.get("--avx2") and not opts.get("--node"):
                 job["node"] = env["FARM_NODE"] = "dl360"   # the overflow resubmit: a non-AVX2 machine
@@ -153,7 +155,7 @@ if cmd == "map":
             if opts.get("--node"):      # pinned (m7-ftslow1: the retries go to big-box / white-box)
                 job["node"] = env["FARM_NODE"] = opts["--node"]
             run_cwd = os.getcwd()
-            on_node = job["where"] == "local" or (job["where"] == "any" and (cfg.get("node_all") or arg in cfg.get("node_batches", [])) and attempt == 1)
+            on_node = job["where"] == "local"
             if on_node:
                 # the node sees its own copy of the folder and data share at the same in-job paths: emulate that mapping (nfs prefix -> node prefix)
                 run_cwd = run_cwd.replace(cfg["nfs_runs"], cfg["node_runs"], 1)
@@ -214,7 +216,9 @@ elif cmd == "nodes":
     if cfg.get("nodes_rc"):
         print("farm: cannot read the nodes", file=sys.stderr)
         sys.exit(cfg["nodes_rc"])
-    print(cfg.get("nodes", NODES))
+    local_cpu = cfg.get("local_cpu", 22 if cfg.get("node_all") else len(cfg.get("node_batches", [])))
+    nodes = NODES + f"chris-box  AMD Ryzen 9 3900X  yes ro local chris first {{local_cpu}}/22 {{cfg.get('local_mem', '58G')}}/58G {{cfg.get('local_running', 0)}} job(s)\n"
+    print(cfg.get("retry_nodes", cfg.get("nodes", nodes)) if st["jobs"] else cfg.get("nodes", nodes))
 elif cmd == "cancel":
     target = a[-1]
     st["cancels"].append(target)
@@ -277,6 +281,10 @@ elif b == "hang_off_ryzen":      # a crowded Xeon runs it past its cap, a Ryzen 
     if os.environ.get("FARM_NODE") not in ("fake-ryzen", "big-box", "white-box"):
         time_out()
     print("pc-functest: PASS (%d checks, 1 function(s))" % (len(f) + 1))
+elif b == "hang_on_newfarm":
+    if os.environ.get("FARM_NODE") == "newfarm":
+        time_out()
+    print("pc-functest: PASS (1 checks, 1 function(s))")
 elif b in ("diag_then_hang", "faildiag_then_hang", "san_then_hang"):     # a real failure, then a timeout off the Ryzens, then a clean run there (m7-fttimeout1 r2)
     if os.environ.get("FARM_NODE") not in ("fake-ryzen", "big-box", "white-box"):
         if b == "diag_then_hang":
@@ -892,8 +900,8 @@ def test_a_batch_with_no_record_is_resubmitted_unpinned(env, capsys, monkeypatch
     # a batch the farm has no record of is not a node loss: resubmitted once as it was (no --node)
     real = ff.Run.job_records
     first = {"done": False}
-    def drop_b001(self):
-        recs = real(self)
+    def drop_b001(self, records=None):
+        recs = real(self, records)
         if not first["done"]:
             first["done"] = True
             recs.pop("b001", None)
@@ -1242,7 +1250,7 @@ def test_node_gets_the_run_folder_and_the_binary_and_its_results_are_read_from_i
     assert len(list((env.data / "functest").glob("pc_functest-plain-*"))) == 1
     assert node_runs_left(env) == [] and runs_left(env) == []                    # both run folders are gone
     maps = env.calls("map")
-    assert maps[0][maps[0].index("--where") + 1] == "any"
+    assert maps[0][maps[0].index("--where") + 1] == "local"
     assert "node@box" in (env.state / "hosts.log").read_text().split()
 
 
@@ -1267,6 +1275,35 @@ def test_node_and_lab_results_are_merged(env, capsys):
     assert PASS_RE.match(cap.out.strip().splitlines()[-1])
     assert "on chris-box)" in cap.out and "on fake-ryzen)" in cap.out               # some functions ran on each side (the lab side: AVX2 machines)
     assert node_runs_left(env) == [] and runs_left(env) == []
+
+
+@pytest.mark.parametrize("cpu,mem,running,share", [(2, "58G", 0, 2), (22, "512M", 0, 2), (22, "58G", 6, 2), (22, "58G", 0, 8)])
+def test_first_attempt_submits_only_the_available_local_share(env, capsys, cpu, mem, running, share):
+    env.cfg(names=[f"f_{i:02d}" for i in range(16)], local_cpu=cpu, local_mem=mem, local_running=running, concurrent_batch=True)
+    assert env.run(*env.node_args(), "--min-job", "0.001") == 0
+    local, lab = env.calls("map")
+    assert local[local.index("--where") + 1] == "local" and lab[lab.index("--where") + 1] == "nfs"
+    assert "--avx2" in local and "--avx2" in lab
+    assert local[local.index(":::") + 1:] == [f"b{i:03d}" for i in range(1, share + 1)]
+    assert lab[lab.index(":::") + 1:] == [f"b{i:03d}" for i in range(share + 1, 17)]
+    err = capsys.readouterr().err
+    assert f"functions by final batch node: chris-box ({share}), fake-ryzen ({16 - share})" in err
+    assert f"peak concurrent jobs by node: chris-box ({share}), fake-ryzen ({16 - share})" in err
+
+
+@pytest.mark.usefixtures("fake_timeout")
+def test_pinned_retry_prefers_free_chris_box_over_full_ryzens(env, capsys):
+    env.cfg(batch_node={"b005": "newfarm"}, behaviour={"f_e": "hang_on_newfarm"}, retry_nodes=(
+        "big-box    Ryzen 7950X3D yes ro nfs all first 0/16 12G/16G 16 job(s)\n"
+        "white-box  Ryzen 7600X3D yes ro nfs all after 3s 0/8 12G/16G 8 job(s)\n"
+        "chris-box  AMD Ryzen 9 3900X yes ro local chris first 22/22 58G/58G 0 job(s)\n"
+    ))
+    assert env.run(*env.node_args(), "--timeout", "1", "--deadline", "600") == 0
+    first, retry = env.calls("map")
+    assert first[first.index("--where") + 1] == "nfs"
+    assert retry[retry.index("--where") + 1] == "local"
+    assert retry[retry.index("--node") + 1] == "chris-box"
+    assert re.search(r"rerun of f_e: PASS .* on chris-box\)", capsys.readouterr().err)
 
 
 def interrupted_by_signal(self, group, jobs, deadline_at):
@@ -1338,6 +1375,7 @@ def test_where_nfs_never_touches_the_node(env, capsys):
     assert env.run("--where", "nfs", "--node-host", "node@box", "--node-config", str(env.node_cfg)) == 0
     assert "node@box" not in (env.state / "hosts.log").read_text().split()
     assert env.calls("map")[0][env.calls("map")[0].index("--where") + 1] == "nfs"
+    assert env.calls("nodes") == []
     assert not env.node_runs.exists() and not env.node_data.exists()
 
 
@@ -1771,6 +1809,7 @@ def test_a_time_limit_split_spreads_over_both_ryzens(env, capsys):
     assert env.run("--max-jobs", "3", "--min-job", "0.001", "--deadline", "600") == 0
     nodes = [m[m.index("--node") + 1] for m in env.calls("map")[1:]]
     assert sorted(nodes) == ["big-box", "white-box"], nodes
+    assert env.calls("nodes") == []
 
 
 def test_a_second_time_limit_is_an_error_naming_the_nodes(env, capsys):
