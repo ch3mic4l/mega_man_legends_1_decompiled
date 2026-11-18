@@ -30,6 +30,8 @@ void func_8010C698(StgRec *actor, s32 arg1) {
     s32 turn_8;
     u8 *sub = (u8 *)actor + 0x348; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u32 anim_frame;
+    s32 actor_y;
 
     switch (actor->f08) {
     case 0:
@@ -85,7 +87,8 @@ void func_8010C698(StgRec *actor, s32 arg1) {
         func_8010CCC8(actor);
         goto animate;
     case 4:
-        if (actor->fA4 == 0 || actor->fA4 == 8) {
+        anim_frame = actor->fA4;
+        if (anim_frame == 0 || anim_frame == 8) {
             func_8001A050(0x109, &actor->pos);
             func_800322A8((u8 *)actor, 4, 0);
             func_8010CDB0(actor, 1U);
@@ -125,9 +128,10 @@ void func_8010C698(StgRec *actor, s32 arg1) {
     case 6:
         actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         probe = (s16)func_80048E6C((u8 *)actor) - 0x258;
-        if (probe < (u32)actor->pos.y) {
+        actor_y = actor->pos.y;
+        if (probe < (u32)actor_y) {
             actor->f46 = -0x100;
-        } else if ((u32)actor->pos.y < probe) {
+        } else if ((u32)actor_y < probe) {
             actor->f46 = 0x40;
         } else {
             actor->f46 = 0;
@@ -211,7 +215,7 @@ void func_8010CAD8(StgRec *r, s32 param2) {
 void func_8010CC40(StgRec *r, s32 arg1) {
     s32 bits;
     s32 sv;
-    u16 ang;
+    u32 ang;
     StgSubTail *tail;
 
     ang = (u16)r->f362;
