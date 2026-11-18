@@ -10246,8 +10246,8 @@ void func_8005EBB4(s16 value) {
     D_800BBD96[0] = value;
 }
 
-/* Returns the halfword D_800BBD94. */
-s16 func_8005EBC4(void) {
+/* Returns the halfword D_800BBD94, sign-extended by lh. Its caller uses the full result directly. */
+s32 func_8005EBC4(void) {
     return D_800BBD94[0];
 }
 

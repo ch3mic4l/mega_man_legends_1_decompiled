@@ -3,8 +3,8 @@ temporary runs folder; `cd DIR && farm ...` goes to a small fake farm that "runs
 programs' out.tar.zst and its sha256). Covered: PASS (programs unpacked, folder gone), a failed build (exit 1, the log's tail, folder gone), the forced
 failure hook, a doubtful submit reply (the identical command again, the same key, one job), the local window (unreachable and forced full, inside and
 outside; functest_farm's shared probe retry, --farm-wait rules and test clock; the window re-checked after the cleanup), Ctrl-C (own job cancelled,
-folder gone), the pins in the job, and removals that fail or leave the path (FakeFarm.rewrites: the lock after a PASS and in reconcile() is a
-cleanup error, exit 2; a stale-sweep removal is "cannot delete", never "deleted"), the stale-run sweep against a capped `farm ls -a` (a busy
+folder gone), the pins in the job, and removals that fail or leave the path (FakeFarm.rewrites: a failed deletion after verification preserves PASS and is retried;
+a failed reconcile exits 2; a failed stale-sweep removal prints "cannot delete"), the stale-run sweep against a capped `farm ls -a` (a busy
 run past the cap kept, an unknown folder kept and said, free ones swept, an ls error keeps all), the job id file, and the gcc line (both
 compilers named; a major mismatch warns, never fails), and a `lost` job (resubmitted once with the next key; a second loss fails)."""
 import hashlib
@@ -20,6 +20,7 @@ import sys
 import tarfile
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -250,6 +251,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(pfb, "make_pack", pack)
     monkeypatch.setattr(pfb, "local_gcc", lambda: "13.3.0")
     monkeypatch.setenv("PC_FARM_BUILD_FAST", "1")
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
     for v in ("PC_FARM_BUILD_FORCE_FAIL", "PC_FARM_BUILD_TEST_FORCE_FULL", "PC_FARM_BUILD_TEST_CLOCK", "LOCAL_WINDOW_NOW"):
         monkeypatch.delenv(v, raising=False)
 
@@ -536,14 +538,129 @@ LOCK_RM = r"rm -f -- \S*\.pcb-[0-9a-f]{12}-[0-9a-f]{16}\.lock'?"
 
 @needs_zstd
 @pytest.mark.parametrize("rm", RM_FAILS)
-def test_a_lock_that_will_not_go_after_a_pass_is_a_cleanup_error(env, capsys, rm):
+def test_a_lock_that_will_not_go_preserves_pass(env, capsys, rm):
     env["fake"].rewrites = [(LOCK_RM, rm)]
-    assert env["main"]() == 2
+    assert env["main"]() == 0
     cap = capsys.readouterr()
-    assert "PASS" not in cap.out and "pc-farm-build: no verdict" in cap.out
-    assert re.search(r"lock \S+\.pcb-\S+\.lock still exists after rm -f", cap.err)
+    assert "pc-farm-build: PASS" in cap.out
+    assert re.search(r"warning: cleanup: lock \S+\.pcb-\S+\.lock still exists after rm -f", cap.err)
     assert [n for n in run_dirs(env) if n.endswith(".lock")] and not [n for n in run_dirs(env) if n.startswith("pcb-")]
 
+
+
+@needs_zstd
+@pytest.mark.parametrize("bad_transfer", [False, True])
+def test_slow_delete_is_recorded_and_retried_before_the_next_run(env, capsys, monkeypatch, bad_transfer):
+    run = FakeRemote.run
+    attempts = []
+    def remote(self, cmd, stdin_path=None, timeout=120):
+        if bad_transfer and cmd.startswith("cat -- ") and cmd.endswith("/out.tar.zst"):
+            return 0, b"corrupt output", ""
+        if "dir=$r lock=$l" in cmd:
+            attempts.append(cmd)
+            if len(attempts) == 1:
+                assert timeout == pfb.CLEANUP_TIMEOUT
+                return -1, b"", f"ssh timed out after {timeout} s"
+        return run(self, cmd, stdin_path, timeout)
+    monkeypatch.setattr(FakeRemote, "run", remote)
+    assert env["main"]() == (2 if bad_transfer else 0)
+    cap = capsys.readouterr()
+    assert ("pc-farm-build: PASS" in cap.out) == (not bad_transfer)
+    if not bad_transfer:
+        assert cap.err.count("warning: cleanup:") == 1
+    name, = [n for n in run_dirs(env) if pfb.RUN_RE.fullmatch(n)]
+    receipt, = (env["tree"].parent / "cache/mml-pc-farm-cleanup").glob(f"*/{name}")
+
+    bad_transfer = False
+    assert env["main"]() == 0
+    assert name in attempts[1] and name not in attempts[2]
+    assert "confirmed pending deletion" in capsys.readouterr().err
+    assert not receipt.exists()
+    assert run_dirs(env) == []
+
+
+@pytest.mark.parametrize("outcome", ["ok", "failed replay", "mismatch", "time limit", "out of memory", "cancel", "upload"])
+def test_release_removes_disc_on_every_exit(env, monkeypatch, capsys, outcome):
+    import release_farm as rf
+
+    base, fake = env["tree"], env["fake"]
+    cue = outcome == "failed replay"
+    disc = base / ("disc.cue" if cue else "disc.chd")
+    disc.write_bytes(b"synthetic disc")
+    image, exe = base / "disc.bin", base / "source.exe"
+    image.write_bytes(b"synthetic BIN")
+    exe.write_bytes(b"synthetic EXE")
+    expected_inputs = ("MML.cue", "MML.bin", "ROCK_NEO.EXE") if cue else ("MML.chd",)
+    monkeypatch.setattr(rf, "pb", pfb)
+    monkeypatch.setattr(rf.gr, "ROOT", base)
+    monkeypatch.setattr(rf.gr, "disc_args", lambda *args: ["--cue" if cue else "--chd", disc])
+    monkeypatch.setattr(rf.walk_farm, "cue_text", lambda source: ("synthetic CUE", image))
+    monkeypatch.setattr(rf, "rc_uses_equipment", lambda doc: cue)
+    monkeypatch.setattr(pfb, "find_zstd", lambda: "fake-zstd")
+    monkeypatch.setattr(ff, "RUNS_DIR", str(env["runs"]))
+    fake.cancel_on_wait = outcome == "cancel"
+    paths = []
+    post_commands = []
+
+    def job(cwd, force_fail):
+        path = Path(cwd)
+        assert all((path / name).is_file() for name in expected_inputs)
+        post_commands.append(fake.calls[-1][fake.calls[-1].index("--post") + 1])
+        record = next(j for j in fake.jobs.values() if j["cwd"] == cwd)
+        if outcome in ("time limit", "out of memory"):
+            record.update(state="failed", exit=137, reason=outcome)
+        elif outcome != "cancel":
+            passed = outcome != "failed replay"
+            if outcome != "mismatch":
+                # On a regular exit the farm executes --post before the client fetches results.
+                subprocess.run(["bash", "-c", post_commands[-1]], cwd=cwd, check=True)
+                assert not any((path / name).exists() for name in expected_inputs)
+            (path / "status").write_text(f"{int(not passed)}\n")
+            (path / "release.log").write_text("release-check: " + ("PASS" if passed else "FAIL") + "\n")
+            (path / "results.json").write_text(json.dumps({
+                "revision": "f" * 40 if outcome == "mismatch" else "0" * 40,
+                "results": [{"id": "test", "pass": passed}],
+            }))
+            record["ok"] = passed
+
+    remote_run = FakeRemote.run
+
+    def remote(self, cmd, stdin_path=None, timeout=120):
+        if outcome in ("ok", "failed replay", "time limit") and "dir=$r lock=$l" in cmd:
+            # Let the client unlink inputs, then simulate a timeout in recursive deletion.
+            rc, _, _ = remote_run(self, cmd.split("if rm -rf", 1)[0], stdin_path, timeout)
+            assert rc == 0
+            return -1, b"", "ssh timed out"
+        if stdin_path == (image if cue else disc):
+            result = remote_run(self, cmd, stdin_path, timeout)
+            (path,) = env["runs"].glob("pcb-*")
+            paths.append(path)
+            if outcome == "upload":
+                return -1, b"", "upload timed out"
+            return result
+        return remote_run(self, cmd, stdin_path, timeout)
+
+    monkeypatch.setattr(fake, "run_job", job)
+    monkeypatch.setattr(FakeRemote, "run", remote)
+    args = SimpleNamespace(cue=str(disc) if cue else None, chd=None if cue else str(disc), exe=exe,
+                           jobs=1, timeout=10, cd_timing="cpu")
+    expected = {"ok": 0, "failed replay": 1, "cancel": 130}.get(outcome, 2)
+    if outcome == "time limit":
+        with pytest.raises(ValueError, match="cleanup: .*ssh timed out"):
+            rf.run(args, {"milestones": [{"id": "test"}]})
+    else:
+        assert rf.run(args, {"milestones": [{"id": "test"}]}) == expected
+    path, = paths
+    assert not any((path / name).exists() for name in expected_inputs)
+    assert path.exists() == (outcome in ("ok", "failed replay", "time limit"))
+    output = capsys.readouterr()
+    assert ("release-check: PASS" in output.out) == (outcome == "ok")
+    if outcome in ("ok", "failed replay"):
+        assert output.err.count("warning: cleanup:") == 1
+        evidence, = base.glob("build/pc/release-check/farm-*/results.json")
+        assert json.loads(evidence.read_text())["results"][0]["pass"] == (outcome == "ok")
+    if outcome == "cancel":
+        assert next(iter(fake.jobs.values()))["state"] == "cancelled"
 
 @pytest.mark.parametrize("rm", RM_FAILS)
 @pytest.mark.parametrize("mode", ["lost", "cancel"])
@@ -563,13 +680,13 @@ def test_a_lock_that_will_not_go_in_reconcile_is_a_cleanup_error(env, capsys, rm
 def test_a_sweep_removal_that_fails_is_never_said_deleted(env, capsys, rm):
     env["runs"].mkdir()
     old = time.time() - (pfb.STALE_MIN + 60) * 60
-    aux = env["runs"] / ".pcb-111111111111-1111111111111111.lock"
+    aux = env["runs"] / ".pcb-222222222222-2222222222222222.lock"
     run = env["runs"] / "pcb-111111111111-1111111111111111"
     aux.write_text("closed\n")
     run.mkdir()
     for p in (aux, run):
         os.utime(p, (old, old))
-    env["fake"].rewrites = [(r"rm -rf -- \S*1111111111111111(\.lock)?'?", rm)]
+    env["fake"].rewrites = [(r"rm -rf -- \S*(1111111111111111|2222222222222222\.lock)'?", rm)]
     env["main"]()
     err = capsys.readouterr().err
     assert "deleted a stale" not in err
@@ -581,7 +698,7 @@ STALE_RUN = "pcb-333333333333-3333333333333333"
 
 
 def stale_run(env, owner_age_h=None, job=None, status=None):
-    """A run folder older than the sweep's 12 h (a SIGKILLed run's), with its .owner made owner_age_h hours ago, its `job` file and status."""
+    """A run folder older than the sweep threshold, with optional owner age, recorded job and status."""
     env["runs"].mkdir(exist_ok=True)
     d = env["runs"] / STALE_RUN
     d.mkdir()
@@ -610,13 +727,23 @@ def fill_the_cap(env, monkeypatch, cap=5, age_h=1):
 @needs_zstd
 def test_a_busy_run_past_the_ls_cap_is_never_swept(env, capsys, monkeypatch):
     d = stale_run(env, owner_age_h=20, job="lane9x1")
+    disc = d / "MML.chd"
+    disc.write_bytes(b"synthetic disc")
+    old = time.time() - (pfb.STALE_MIN + 60) * 60
+    os.utime(d, (old, old))
     fill_the_cap(env, monkeypatch)
-    env["fake"].others.append({"id": "lane9x1", "key": None, "cwd": str(d), "state": "running", "exit": None, "node": "n2",
+    env["fake"].others.append({"id": "lane9x1", "key": "mml-pcb-3333333333333333-a1", "cwd": str(d), "state": "running", "exit": None, "node": "n2",
                                "reason": None, "submitted": time.time() - 20 * 3600})     # older than every listed record: not in `ls -a`
     assert env["main"]() == 0
     err = capsys.readouterr().err
     assert ["status", "lane9x1", "--json"] in env["fake"].calls                       # asked for by id, past the cap
     assert "stale run folder" not in err and run_dirs(env) == [STALE_RUN]
+    assert disc.read_bytes() == b"synthetic disc"
+
+    env["fake"].others[-1].update(state="failed", exit=137, reason="time limit")
+    assert env["main"]() == 0
+    assert f"deleted a stale run folder {d}" in capsys.readouterr().err
+    assert not disc.exists() and run_dirs(env) == []
 
 
 @needs_zstd
@@ -759,8 +886,8 @@ def test_a_window_that_closed_during_the_cleanup_builds_nothing_here(env, capsys
     monkeypatch.setattr(pfb, "local_build", lambda root, reason: pytest.fail("built here after the window closed"))
     cleanup = pfb.Build.cleanup
 
-    def slow_cleanup(self):
-        problems = cleanup(self)
+    def slow_cleanup(self, verified=False):
+        problems = cleanup(self, verified)
         monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)     # the cleanup ran past the window's end
         return problems
 
@@ -821,7 +948,7 @@ def test_a_killed_retry_with_an_unrecorded_id_is_never_swept(env, capsys, monkey
             raise Killed()
         return real_farm(cwd, argv)
     monkeypatch.setattr(fake, "farm", farm)
-    monkeypatch.setattr(pfb.Build, "cleanup", lambda self: [] if killing["on"] else real_cleanup(self))
+    monkeypatch.setattr(pfb.Build, "cleanup", lambda self, verified=False: [] if killing["on"] else real_cleanup(self, verified))
     with pytest.raises(Killed):
         env["main"]()
     killing["on"] = False

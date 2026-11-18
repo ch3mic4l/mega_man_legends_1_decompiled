@@ -773,17 +773,17 @@ def test_farm_cleanup_on_failure_and_success(tmp_path, monkeypatch, failed_uploa
         job = 'abc123'
         cleaned = False
         def __init__(self, *args): pass
-        def check_reachable(self): pass
+        def prepare(self): pass
         def stage(self, *args): pass
-        def submit(self): return self.job
+        def submit(self, post=None): return self.job
         def wait(self, *args): pass
         def status(self): return {'state': 'done', 'exit': 0, 'node': 'test'}
         def read(self, name):
             return {'status': '0', 'release.log': 'release-check: PASS\n',
                     'results.json': json.dumps({'revision': self.rev, 'results': [{'id': 'first', 'pass': not contradictory}]})}.get(name, '')
-        def cleanup(self):
+        def finish(self, verified):
             Build.cleaned = True
-            return []
+            assert verified == (expected == 0)
     monkeypatch.setattr(rf.pb, 'Build', Build)
     monkeypatch.setattr(rf.pb, 'find_zstd', lambda: 'zstd')
     monkeypatch.setattr(rf.pb, 'make_pack', lambda root, p, z: p.write_bytes(b'pack'))
