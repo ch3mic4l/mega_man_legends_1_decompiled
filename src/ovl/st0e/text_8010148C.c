@@ -2246,7 +2246,7 @@ void func_80105798(StgRec *rec) {
     }
 }
 
-/* D_80110504 decrements; func_80031824(arg0). */
+/* D_80110504 decrements; func_80031824(record_bytes). */
 void func_801057C4(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     D_80110504--;
@@ -2994,13 +2994,13 @@ void func_80106E34(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Returns whether func_8003648C(arg0 + 0xCC, arg0) is non-zero. */
+/* Returns whether func_8003648C(record_bytes + 0xCC, record_bytes) is non-zero. */
 s32 func_80106E54(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(record_bytes + 0xCC, record_bytes) != 0;
 }
 
-/* Returns whether func_8003648C(arg0 + 0xCC, arg0) is zero. */
+/* Returns whether func_8003648C(record_bytes + 0xCC, record_bytes) is zero. */
 s32 func_80106E78(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(record_bytes + 0xCC, record_bytes) == 0;
@@ -3008,7 +3008,7 @@ s32 func_80106E78(u8 *record_bytes) {
 
 /* Init of a stage object: sets mask 0x06 of f00, f78 = D_80110480, a random heading f56 and phase fDC (rand() & 0xFFF), fB4 and fE4, calls
  * func_80036478 on the sub-record at +0xCC, and keeps the height func_80048E6C returns in fDE; pos.y is clamped to at most height - 0x82
- * (fE0 = 0x82), else fE0 = pos.y - height; then the sub-record's f16 = -0x82 and f08 += 1. arg1 is unused. Family F303: st03 func_80112348,
+ * (fE0 = 0x82), else fE0 = pos.y - height; then the sub-record's f16 = -0x82 and f08 += 1. The second parameter is unused. Family F303: st03 func_80112348,
  * st05 func_801244DC, st0e func_80106E9C, st14 func_80111330, st1a func_801206A0. */
 void func_80106E9C(StgRec *r, s32 unused) {
     StgSubCC *sub;
@@ -3363,7 +3363,7 @@ void func_801079BC(StgRec *rec) {
     rec->fD4 = 0;
 }
 
-/* func_80031824(arg0). */
+/* func_80031824(record_bytes). */
 void func_80107B94(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     func_80031824(record_bytes);
@@ -3873,7 +3873,7 @@ void func_80108C94(StgRec *rec) {
 
 extern u32 D_8011052C[];
 
-/* pos2 = pos; fix2 = fix; calls D_8011052C[f08](arg0). */
+/* pos2 = pos; fix2 = fix; calls D_8011052C[f08](rec). */
 void func_80108CB4(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     StgMove *m = (StgMove *)rec;
