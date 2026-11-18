@@ -149,14 +149,21 @@ means a new alert) and `mml-retro` (daily 08:00 local: `retro_queue.py`; `Persis
 
 ## Services (systemd user units, task m7-loopfix1)
 
-`systemd/mml-orch-wake.service` runs `tools/orch_wake.py` again and again through `wakeloop.py`: each event's text goes to
-`.team/orch/wake-latest.md`, and the `mml-orchestrator` pane is prompted with its first line, only while the pane is idle or done
+`systemd/mml-orch-wake.service` runs `tools/orch_wake.py` again and again through `wakeloop.py`. Each event's full text goes to
+`.team/orch/wake-unread.json` in arrival order and replaces `.team/orch/wake-latest.md`. The `mml-orchestrator` pane is prompted
+with the first line, unread count and reader command, only while the pane is idle or done
 (never into a running turn; a pane that never becomes idle within 4 h is logged as undelivered and the loop goes on). The limit, as for
 `farmwake.py --wake`: **a pane waiting on its own background shell reports `working`**, so the orchestrator leaves no background shell
 running and no longer starts its own `orch_wake.py` (the service holds `.team/orch/wake.lock`; a hand-started one exits 4).
 `systemd/mml-orch-automerge.service` runs `tools/orch_automerge.py` the same way, with no prompt of its own: its
 `.team/orch/am-MMDD-HHMM.log` is what the wake service reports as `AUTOMERGE`, so the orchestrator is prompted once. Its last event
 is in `.team/orch/automerge-latest.md`. Both run in `~/MML1` (master). No sudo: these are user units, like `servbot-watch`.
+
+On a wake prompt, run `tools/orch/wakeread.py` from the main checkout and act on every printed block, oldest first. It prints
+each event with its timestamp and clears the queue after flushing stdout. A shared `wake-unread.lock` serializes the writer
+and reader, with atomic file replacement for each queue update. At most 200 events are kept per watcher. When the oldest unread
+events are dropped to make room, the next read warns with the total dropped since the last drain. The no-pane automerge loop
+has its own queue, readable with `tools/orch/wakeread.py --name automerge`.
 
 Install (after the merge, from `~/MML1`):
 
@@ -174,4 +181,5 @@ Undo:
 
 After a change to a unit file: copy it again, `systemctl --user daemon-reload`, `systemctl --user restart UNIT`. After a change to
 `wakeloop.py`, `orch_wake.py` or `orch_automerge.py`: `systemctl --user restart UNIT` (a running loop keeps the old code until then).
-Tests: `tests/test_orch_wakeloop.py` (fake herdr).
+After the unread queue change merges, restart `mml-orch-wake.service` and use the reader for new wake prompts. Tests:
+`tests/test_orch_wakeloop.py` (fake watcher commands, fake herdr, queue cap and reader/writer race).
