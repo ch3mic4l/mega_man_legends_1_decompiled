@@ -248,7 +248,7 @@ void func_80017944(void) {
     s32 i = 0x2000;
     s32 bit = 0x8000;
     u16 *p = (u16 *)D_800B1168;
-    u16 v;
+    u16 v; /* NEEDED: u32 14 differing lines, 76 against 80 B; s32 14 lines (formlint) */
 
     do {
         v = *p;
