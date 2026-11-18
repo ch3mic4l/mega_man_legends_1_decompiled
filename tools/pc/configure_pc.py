@@ -229,9 +229,9 @@ FUNCTEST_DOUBLES = [
                     # func_8005382C (the text starter, FUNCTIONAL, test func_8005382C.c), called by Moji_draw_D6_text_request in its own unit (that test records the call: wraps.c, FTG_5382C) and by the SUPPORT
                     # overlay's step (support_Support_roll_talk_step.c, the same hook)
                     ("src/main/game_800485E4.c", "func_8005382C", "real"),
-                    # func_80060248, func_80060EC0, func_80061840 and func_800602A4 (MATCHING), called by func_80060618 in its own unit (that test records the calls: wraps.c, FTG_60248, FTG_60EC0, FTG_61840, FTG_602A4)
+                    # func_80060248, Start_choice_cycle, func_80061840 and func_800602A4 (MATCHING), called by func_80060618 in its own unit (that test records the calls: wraps.c, FTG_60248, FTG_60EC0, FTG_61840, FTG_602A4)
                     ("src/main/game_8005ECE0.c", "func_80060248", "real"),
-                    ("src/main/game_8005ECE0.c", "func_80060EC0", "real"),
+                    ("src/main/game_8005ECE0.c", "Start_choice_cycle", "real"),
                     ("src/main/game_8005ECE0.c", "func_80061840", "real"),
                     ("src/main/game_8005ECE0.c", "func_800602A4", "real"),
                     # Island_map_draw (MATCHING) and Island_map_marker_draw (MATCHING), the SELECT menu's two draws, called by Island_map_step in its own unit (that test records the calls: wraps.c, FTG_627D8, FTG_62880)
@@ -366,7 +366,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "func_8
                       "Model_draw_placed", "ScaleMatrix", "RotMatrixY",
                       # RotMatrixZ uses the shared hook in wraps.c; st02's ground wrapper forwards while inactive.
                       "RotMatrixZ", "func_8002CA10",
-                      # func_80060618's test (src/pc/functest/func_80060618.c): the START-DOWN step's callees except the text starter, the four routines of its own unit (func_80060248, func_80060EC0, func_80061840, func_800602A4: FUNCTEST_DOUBLES)
+                      # func_80060618's test (src/pc/functest/func_80060618.c): the START-DOWN step's callees except the text starter, the four routines of its own unit (func_80060248, Start_choice_cycle, func_80061840, func_800602A4: FUNCTEST_DOUBLES)
                       # and Sce_flag_test (FUNCTEST_FIXED_WRAPS, its own hook)
                       "func_80063F28", "Cd_enqueue_7_file", "Screen_fx_start", "func_8005C218",
                       # st00 func_80106B10's test (src/pc/functest/st00_func_80106B10.c): no asm routine of the overlay (func_80106974, func_801073A4 and func_801073F0 are C since m7-userpath51/57: FUNCTEST_OVL_DOUBLES entries) and four routines of main

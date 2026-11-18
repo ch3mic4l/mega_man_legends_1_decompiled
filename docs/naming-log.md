@@ -6683,3 +6683,5 @@ Naming pass over `main/game_8003BE40.c`, `game_80043F34.c` and `game_8005ECE0.c`
 | `func_800406A8`, `func_800423C8`, `func_800423DC`, `func_80042458` | `main/game_8003BE40.c` | none (mode starters / animation picks whose actions are not identified) | `arg0` -> `rec` | none |
 | `func_80042094` | `main/game_8003BE40.c` | `Actor_aim_turn_step` proposed (FUNCTIONAL) | kept | none |
 | `func_8003C4EC`, `func_80042314` | `main/game_8003BE40.c` | `Actor_frame_update`, `Actor_work_clear` proposed: not renamed, consumers in lane3's `game_8002D004.c` / `game_800485E4.c` | `arg0` -> `rec` in `func_80042314` | none |
+| `func_80060E64`, `func_80060EC0`, `func_80062490` | `main/game_8005ECE0.c` | `Start_cancel_check`, `Start_choice_cycle`, `Map_view_close_sounds` | kept (`state_word`, `pad`, `player`, `pl`, `bits`) | none (`D_800C0C2A` is the pad halfword inside Game_work, already described) |
+| `func_8004441C` | `main/game_80043F34.c` | `Stage_fade_step` proposed (FUNCTIONAL) | kept | none |

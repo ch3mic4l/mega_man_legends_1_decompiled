@@ -34,11 +34,11 @@ void func_80012ECC(void);
 void func_8003A918(u8 *item);
 
 /* The pause and map screens' helpers (src/main/game_8001F23C.c and src/main/game_800485E4.c, asm except func_8001F5E4): func_8001F5E4 and func_8005EBE4 take nothing, func_8005EC34 returns
- * the step to add to the screen's sub-state (a count, read whole), func_80062490 takes the player's record (D_800B51B0; a host pointer on the PC). */
+ * the step to add to the screen's sub-state (a count, read whole), Map_view_close_sounds takes the player's record (D_800B51B0; a host pointer on the PC). */
 void func_8001F5E4(void);
 void func_8005EBE4(void);
 s32 func_8005EC34(void);
-void func_80062490(u8 *player);
+void Map_view_close_sounds(u8 *player);
 
 /* The two per-frame helpers of the SELECT screen's func_80016528 (src/main/game_800485E4.c): the first runs when the screen opens, the second every frame after it */
 void Map_view_reset(void);

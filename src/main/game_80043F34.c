@@ -259,7 +259,7 @@ static inline u32 Stg_fx_color(s32 level) {
  * 0x80000000, `break 6`, which the 16-bit operands shifted by 7 cannot reach). FUNCTIONAL: test src/pc/functest/func_8004441C.c. m7-lane6big8 brought it from
  * 327 differing lines, 1,008 of 1,296 bytes, score 24,658 to 105 lines, 1,308 bytes, score 1,300 (tools/diff.py --nonmatching): the asm's case order (the
  * default first, the end block in kind 2), f44/f46 through one pointer, the limit and the level in one variable, the matrix and the colour word inline.
- * The residue is the register choice (the asm keeps the f44 pointer in a0 and the level in a2, the C the other way round) and kind 2's delay slot. */
+ * The residue is the register choice (the asm keeps the f44 pointer in a0 and the level in a2, the C the other way round) and kind 2's delay slot. Proposed name: Stage_fade_step. */
 void func_8004441C(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
     s16 *step = (s16 *)((u8 *)fx + 0x44); /* PS1-layout: f44, then f46 */

@@ -8,7 +8,7 @@
  *   - 1: Cd_is_busy() nonzero: leave. Else Cd_enqueue_7_file(0x16); the text 0x5C (player byte +0x170 nonzero) or 0x5D in slot 0 (func_8005382C(0, 0x801F2000, n)); the word D_80098A58 (read AFTER
  *     that call) with bit 26 clear: text 0x2F in slot 1, Screen_fx_start(0, 0x2001C) only when the player byte +0x172 (read after) is 0, (1, 0x20009), (2, 0x20017), (3, 0x20008), func_80061840(state, 0);
  *     then in every case func_800602A4(state, 1) and byte +1 (read AFTER it) + 1.
- *   - 2: the word D_80098A58 (read at the sub-step's entry): bit 30 clear: func_80060EC0(state). Set: its low byte picks: 0: func_8001A008(0x82, 1, 0), byte +1 + 1; 1: the player's signed byte +0x172
+ *   - 2: the word D_80098A58 (read at the sub-step's entry): bit 30 clear: Start_choice_cycle(state). Set: its low byte picks: 0: func_8001A008(0x82, 1, 0), byte +1 + 1; 1: the player's signed byte +0x172
  *     is 0: text 0x61; else the signed byte +0x44E at most 0: text 0x60; else the byte +0x44F zero: func_8005C218(slot + 0x80) (the sum, not narrowed), text 0x5E, byte +0x44F = 1 and byte +0x170 =
  *     byte +0x172 (read again, after the calls); else text 0x5F, +0x44F = 0, +0x170 = 0; then byte +1 + 3; 2: func_8001A008(0x83, 1, 0), Moji_work_stop_all(), func_80063F28(-1), Cd_enqueue_6(0x16), byte
  *     +1 + 4; any other low byte: nothing. In every case then func_800602A4(state, 1).
@@ -16,7 +16,7 @@
  *     Screen_fx_start(1, (byte +4 (read after the call) + 9) | 0x20000), then when the signed player byte +0x172 equals byte +5 Screen_fx_start(0, 0x2001C) else func_80063F28(0), then func_80061840(state,
  *     byte +5); zero (or +4 at least 0xD): byte +5 = 0, Screen_fx_start(1, 0x20016), func_80063F28(0), func_80061840(state, -1). Then D_80098B30 (read after) bit 18: func_80060248(state). Then D_80098A58
  *     (read after) bit 30: byte +4 equal to 0xD: func_8001A008(0x82, 1, 0), byte +1 + 2; else Sce_flag_test(byte +5 + 0x4C0): nonzero: func_8001A008(0x82, 1, 0), the text 0xE4 + byte +4 (read after the
- *     call) in slot 0, byte +1 + 1; zero: func_8001A008(0x83, 1, 0). Bit 30 clear: pad (read at entry) & 0x1008: func_8001A008(0x83, 1, 0), byte +1 + 2; else func_80060EC0(state). Then
+ *     call) in slot 0, byte +1 + 1; zero: func_8001A008(0x83, 1, 0). Bit 30 clear: pad (read at entry) & 0x1008: func_8001A008(0x83, 1, 0), byte +1 + 2; else Start_choice_cycle(state). Then
  *     func_800602A4(state, 1).
  *   - 4: D_80098A58 bit 27 clear: byte +1 = 3, byte +2 = 0. 5: the same with byte +1 = 1. Then func_800602A4(state, 1).
  *   - 6: Cd_is_busy() zero: the word at the state = 0.
@@ -31,7 +31,7 @@
  *   - func_80060248 (C, FTG_D: the hook replaces it in this test): the ten source bytes of the record (+0x12, +0x15, +0x1A, +0x1D, +0x22, +0x25, +0x2A, +0x2D, +0x32, +0x35); writes +6 and the ten bytes +0x10 .. +0x33;
  *   - func_800602A4 (C, FTG_D: the hook replaces it in this test): +5, +6 and the record's bytes in +0x10 .. +0x36 (the first branch reads the pairs below +0x35, the second +0x12 .. +0x36); it writes +0x12 .. +0x35 and +6; its callees
  *     func_80061A2C / func_80061C50 / func_80062118 draw;
- *   - func_80060EC0 (C, FTG_D: the hook replaces it in this test): the pad halfword D_800C0C2A and the record's byte +0 (writes +0 .. +3);
+ *   - Start_choice_cycle (C, FTG_D: the hook replaces it in this test): the pad halfword D_800C0C2A and the record's byte +0 (writes +0 .. +3);
  *   - func_80061840 (C, FTG_D: the hook replaces it in this test): Player_work + 8 * slot + 0x4F4 .. 0x4F8 and two static tables (D_8008DB08, D_8008D7E8), the slot argument; it writes record bytes +0x11 .. +0x36 and reads back only those;
  *   - func_80063F28, Cd_enqueue_6, Cd_enqueue_7_file, Cd_is_busy, func_8001A008, Sce_flag_test, func_8005382C, Moji_work_stop_all, Screen_fx_start: the screen-effect table, the CD queue, the sound queue,
  *     the message windows: state this caller never writes. func_8005C218: its argument only (it stores the byte D_80098830).
@@ -658,7 +658,7 @@ static const Row rows[] = {
     {"1: +0x172 is read after the second text (the double sets 7)", {BASE, STEP(1), .sc = {SC(3, P172, 1, 7)}}, {X(SW + 1, 1, 2), X(P172, 1, 7)},
      {E_BUSY, E_ENQ7, E_TXT(0, 0x5D), E_TXT(1, 0x2F), E_FX(1, 0x20009), E_FX(2, 0x20017), E_FX(3, 0x20008), E_1840(0), E_62A4}},
     {"1: byte +1 is read after func_800602A4 (a call writes 0x20 there)", {BASE, STEP(1), .sc = {SC(9, SW + 1, 1, 0x20)}}, {X(SW + 1, 1, 0x21)}, {S1_FULL(0x5D)}},
-    {"2: no answer: func_80060EC0, then the call", {BASE, STEP(2)}, {X(SW + 1, 1, 2)}, {E_EC0, E_62A4}},
+    {"2: no answer: Start_choice_cycle, then the call", {BASE, STEP(2)}, {X(SW + 1, 1, 2)}, {E_EC0, E_62A4}},
     {"2: bit 29 only: no answer", {BASE, STEP(2), .flags = 0x20000000u}, {X(SW + 1, 1, 2)}, {E_EC0, E_62A4}},
     {"2: low bits without bit 30: no answer", {BASE, STEP(2), .flags = 0x00000001u}, {X(SW + 1, 1, 2)}, {E_EC0, E_62A4}},
     {"2: answer 0: sound 0x82, +1 = 3", {BASE, STEP(2), .flags = F30}, {X(SW + 1, 1, 3)}, {E_A008(0x82), E_62A4}},
@@ -686,7 +686,7 @@ static const Row rows[] = {
      {X(SW + 1, 1, 5), X(P44F, 1, 0), X(P170, 1, 0)}, {E_TXT(0, 0x5F), E_62A4}},
     {"2: answer 1: +0x44E read after nothing (a text writes it, but it was read first)", {BASE, STEP(2), .flags = F30 | 1, .p172 = 4, .p44e = 0, .sc = {SC(0, P44E, 1, 5)}},
      {X(SW + 1, 1, 5), X(P44E, 1, 5)}, {E_TXT(0, 0x60), E_62A4}},
-    {"3: choice 0, the flag query answers 0: byte +5 = 0, effect 0x20016, stop 0, func_80061840(-1), then func_80060EC0",
+    {"3: choice 0, the flag query answers 0: byte +5 = 0, effect 0x20016, stop 0, func_80061840(-1), then Start_choice_cycle",
      {BASE, STEP(3)}, {X(SW + 4, 1, 0), X(SW + 5, 1, 0)}, {E_DA(0x4C0), E(FTG_SCRFX, 1, 0x20016, 0), E_63F28(0), E_1840(-1), E_EC0, E_62A4}},
     {"3: choice 0, the flag query answers 1, +0x172 = 0: effect 0x20009, 0x2001C, func_80061840(0)",
      {BASE, STEP(3), .q = {1, 0}}, {X(SW + 4, 1, 0), X(SW + 5, 1, 0)}, {E_DA(0x4C0), E_FX(1, 0x20009), E_FX(0, 0x2001C), E_1840(0), E_EC0, E_62A4}},
@@ -725,7 +725,7 @@ static const Row rows[] = {
      {X(SW + 4, 1, 0xD), X(SW + 5, 1, 0), X(SW + 1, 1, 5), X(A58, 4, F30)}, {E(FTG_SCRFX, 1, 0x20016, 0), E_63F28(0), E_1840(-1), E_A008(0x82), E_62A4}},
     {"3: no window, pad 8: sound 0x83, +1 = 5", {BASE, STEP(3), .pad = 8}, {X(SW + 1, 1, 5), X(SW + 4, 1, 0), X(SW + 5, 1, 0)}, {E_DA(0x4C0), E(FTG_SCRFX, 1, 0x20016, 0), E_63F28(0), E_1840(-1), E_A008(0x83), E_62A4}},
     {"3: no window, pad 0x1000: the same", {BASE, STEP(3), .pad = 0x1000}, {X(SW + 1, 1, 5), X(SW + 4, 1, 0), X(SW + 5, 1, 0)}, {E_DA(0x4C0), E(FTG_SCRFX, 1, 0x20016, 0), E_63F28(0), E_1840(-1), E_A008(0x83), E_62A4}},
-    {"3: no window, pad 0x0001: func_80060EC0", {BASE, STEP(3), .pad = 1}, {X(SW + 4, 1, 0), X(SW + 5, 1, 0)}, {E_DA(0x4C0), E(FTG_SCRFX, 1, 0x20016, 0), E_63F28(0), E_1840(-1), E_EC0, E_62A4}},
+    {"3: no window, pad 0x0001: Start_choice_cycle", {BASE, STEP(3), .pad = 1}, {X(SW + 4, 1, 0), X(SW + 5, 1, 0)}, {E_DA(0x4C0), E(FTG_SCRFX, 1, 0x20016, 0), E_63F28(0), E_1840(-1), E_EC0, E_62A4}},
     {"3: the pad is read at the entry (a call clears it): pad 8 still counts", {BASE, STEP(3), .pad = 8, .sc = {SC(0, PAD, 2, 0)}}, {X(SW + 1, 1, 5), X(PAD, 2, 0), X(SW + 4, 1, 0), X(SW + 5, 1, 0)},
      {E_DA(0x4C0), E(FTG_SCRFX, 1, 0x20016, 0), E_63F28(0), E_1840(-1), E_A008(0x83), E_62A4}},
     {"4: bit 27 clear: +1 = 3, +2 = 0", {BASE, STEP(4)}, {X(SW + 1, 1, 3), X(SW + 2, 1, 0)}, {E_62A4}},
@@ -899,7 +899,7 @@ static void transient_controls(void) {
         {"func_800602A4, state +0x20", {BASE, STEP(3)}, FTG_602A4, SW + 0x20, BAD_SNAP},
         {"func_800602A4, state +0x36 (read by its second branch)", {BASE, STEP(3)}, FTG_602A4, SW + 0x36, BAD_SNAP},
         {"func_800602A4, state +5", {BASE, STEP(4)}, FTG_602A4, SW + 5, BAD_SNAP},
-        {"func_80060EC0, the pad halfword", {BASE, STEP(2)}, FTG_60EC0, PAD, BAD_SNAP},
+        {"Start_choice_cycle, the pad halfword", {BASE, STEP(2)}, FTG_60EC0, PAD, BAD_SNAP},
         {"func_80061840, the player table byte it reads (slot 0: Player_work + 0x4F4)", {BASE, STEP(3), .b2d = 0, .q = {1, 0}}, FTG_61840, 0x000B51B0u + 0x4F4u, BAD_OUT},
         {"func_8005382C, a byte outside the windows", {BASE, STEP(1)}, FTG_5382C, 0x00120000u, BAD_OUT},
         {"Screen_fx_start, a byte outside the windows", {BASE, STEP(1)}, FTG_SCRFX, 0x00130001u, BAD_OUT},

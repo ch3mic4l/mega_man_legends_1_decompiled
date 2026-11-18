@@ -73,14 +73,14 @@ s32 func_8005ECE0(u32 *state_word) {
 
 extern u16 D_8008DB08[];
 extern u8 D_8008D7EC[];
-s32 func_80060E64(void);
+s32 Start_cancel_check(void);
 
 #define ST(i) (((u8 *)state_word)[i]) /* PS1-layout: the bytes of the state word's record (+1 the step, +4 the choice) */
 
 /* The START screen's third step (entry 2 of the step table D_8008DBB0; state word `state_word`, whose byte 1 is the sub-step and byte 4 the choice picked): a choice list shown with
  * the message window. Sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1), Cd_enqueue_6) and 1 opens the list message once the CD queue is idle; 2 waits for an answer
  * (D_80098A58 bit 30): the low byte of the pad word D_80098B30 is the choice, 0xFF (cancel) only sounds the error cue, anything else sounds the accept cue and goes on; with no answer
- * waiting it asks func_80060E64 (non-zero jumps to sub-step 7) or func_80060EC0. Sub-step 3 opens the message for the choice (0x40 to 0x43, anything else by its value; the 0x41 choice
+ * waiting it asks Start_cancel_check (non-zero jumps to sub-step 7) or Start_choice_cycle. Sub-step 3 opens the message for the choice (0x40 to 0x43, anything else by its value; the 0x41 choice
  * looks the player's slot up in the table row D_8008D7EC first), 4 waits for that message's answer and starts the action of the choice (func_8005D9C4, func_80037594, func_8005EBB4,
  * func_8005EBA4) when the answer is 0, 5 and 6 wait until the window closes (6 also plays the sound the choice stored at byte 0xC) and return to sub-step 2, 7 waits for the CD queue and
  * ends the screen by clearing the state word. Always returns 0. The screen is not identified (the choices are items of the START menu), so the name stays. */
@@ -114,10 +114,10 @@ s32 func_8005ED9C(u32 *state_word) {
             } else {
                 func_8001A008(0x83, 1, 0);
             }
-        } else if (func_80060E64() != 0) {
+        } else if (Start_cancel_check() != 0) {
             ST(1) += 5;
         } else {
-            func_80060EC0(state_word);
+            Start_choice_cycle(state_word);
         }
         break;
     case 3:
@@ -229,7 +229,7 @@ void func_8005FFBC(u32 *state_word);
 
 /* A step of the START screen (L2 then CROSS; a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1),
  * Cd_enqueue_6(0xCC)), 1 starts the file 0x16 once the CD queue is idle with message 0x19 and the screen effect 0x20002, 2 waits for an answer (D_80098A58 bit 30: the byte D_80098B2E is stored at
- * byte 4 and the step goes to 3; with no answer func_80060E64 non-zero clears the state word, else func_80060EC0 runs), 3 handles the choice in byte 4 (0 func_8005F3D0, 1 to 4 func_8005F608,
+ * byte 4 and the step goes to 3; with no answer Start_cancel_check non-zero clears the state word, else Start_choice_cycle runs), 3 handles the choice in byte 4 (0 func_8005F3D0, 1 to 4 func_8005F608,
  * 5 to 13 func_8005FAE4 with the code 0x45 (5), 0x46 (6 to 8) or 0x47 (9 to 11 and 13) in byte 5, 12 func_8005FBB4, 14 to 17 func_8005FFBC, any other choice nothing). Always returns 0. The
  * screen is not identified, so the name stays. */
 s32 func_8005F210(u32 *state_word) {
@@ -256,10 +256,10 @@ s32 func_8005F210(u32 *state_word) {
             ST(4) = D_80098B2E;
             goto choice;
         }
-        if (func_80060E64() != 0) {
+        if (Start_cancel_check() != 0) {
             *state_word = 0;
         } else {
-            func_80060EC0(state_word);
+            Start_choice_cycle(state_word);
         }
         break;
     case 3:
@@ -705,7 +705,7 @@ void func_8006147C(u32 *state_word);
 /* A message step of the START screen (a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1),
  * Cd_enqueue_6) and 1 opens message 0x1D, starts the screen effect 0x20007 and draws (func_800605DC) once the CD queue is idle. Sub-step 2 each frame: answer 2 in a window with
  * bits 30 and 27 (flags & 0x480000FF == 0x48000002) queues Cd_enqueue_6(0x16) and goes on; otherwise, while no window is open (bit 27 clear), the pad word D_80098B30 picks which
- * button bit counts (bit 16 set: 0x40000, else 0x80000) and when it is down func_80060248 runs; then it draws and runs func_80060EC0. Sub-step 3 waits for the CD queue and
+ * button bit counts (bit 16 set: 0x40000, else 0x80000) and when it is down func_80060248 runs; then it draws and runs Start_choice_cycle. Sub-step 3 waits for the CD queue and
  * ends the screen by clearing the state word. Always returns 0. The screen is not identified, so the name stays. */
 s32 func_800600CC(u32 *state_word) {
     u8 *state = (u8 *)state_word;
@@ -746,7 +746,7 @@ s32 func_800600CC(u32 *state_word) {
                 }
             }
             func_800605DC();
-            func_80060EC0(state_word);
+            Start_choice_cycle(state_word);
         }
         break;
     case 3:
@@ -845,7 +845,7 @@ void func_800605DC(void) {
  * (closes the windows, stops the screen effects, queues the CD read 0xCD); 1 waits for the CD, queues file 0x16, opens the first message (0x5C or 0x5D by player byte +0x170), and unless a window
  * is up (D_80098A58 bit 26) the second (0x2F), starts the four screen effects (0x2001C only when player byte +0x172 is 0, 0x20009, 0x20017, 0x20008) and draws (func_80061840); 2 reads the
  * window's answer (D_80098A58 bit 30, low byte): 0 and 2 sound and go on (2 also re-queues the CD read 0x16), 1 starts the message of the player's slot (0x61, 0x60, 0x5E or 0x5F, toggling
- * player bytes +0x44F and +0x170), no answer runs func_80060EC0; 3 is the choice list (D_80098B2D picks the entry, Sce_flag_test asks whether it exists, the effects 0x2000x / 0x2001C / 0x20016
+ * player bytes +0x44F and +0x170), no answer runs Start_choice_cycle; 3 is the choice list (D_80098B2D picks the entry, Sce_flag_test asks whether it exists, the effects 0x2000x / 0x2001C / 0x20016
  * are its cursor, D_80098B30 bit 18 runs func_80060248, an answer starts the entry's message 0xE4 + choice, the pad buttons 0x1008 leave); 4 and 5 wait for window bit 27 to clear and go back to
  * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. FUNCTIONAL: 24 differing lines of the asm (score 220, 1,252 B against 1,256: case 3's one func_80061840(state_word, list_pos) call after the f172 test, the asm's shared tail, puts pl in s1; the asm copies the choice byte into a second register, this C does not; m7-regperm2); typed player fields, no second player pointer; the form with 16 lines (score 135) wrapped case 1 in a one-iteration do-while, a scheduling device, and was dropped by m7-dwaudit; docs/hard-ptrorder.md,
  * "The START-DOWN step"); test src/pc/functest/func_80060618.c. The screen is not identified, so the name stays. */
@@ -926,7 +926,7 @@ s32 func_80060618(u32 *state_word) {
                 break;
             }
         } else {
-            func_80060EC0(state_word);
+            Start_choice_cycle(state_word);
         }
         func_800602A4(state_word, 1);
         break;
@@ -973,7 +973,7 @@ s32 func_80060618(u32 *state_word) {
             func_8001A008(0x83, 1, 0);
             ST(1) += 2;
         } else {
-            func_80060EC0(state_word);
+            Start_choice_cycle(state_word);
         }
         func_800602A4(state_word, 1);
         break;
@@ -1010,7 +1010,7 @@ extern u32 D_8008CB64[]; /* a data word read as the message text address; unsize
 /* A START screen step routine (state word `state_word`, whose byte 1 is the sub-step; reached from the START screen by the L1 route of the userpath44 sweep, the screen is not identified). Sub-step 0
  * prepares the screen (Moji_work_stop_all, func_80063F28(-1), Cd_enqueue_6(0xCC)); 1 queues the read of file 0x16 and opens a text from the data word D_8008CB64 once the CD queue is idle; 2 waits for
  * an answer (D_80098A58 bit 30) or button bit 3 of the pad halfword D_800C0C2A (which also sounds the cue 0x83), then closes the window, copies the row D_800C1B64 of the table D_8008A04C into the
- * player record's 16 halfwords at +0x124 (Actor_pad_masks_load) and queues Cd_enqueue_6(0x16), else lets func_80060EC0 poll; 3 waits for the CD queue and clears the state word, which ends the screen. Always returns 0. */
+ * player record's 16 halfwords at +0x124 (Actor_pad_masks_load) and queues Cd_enqueue_6(0x16), else lets Start_choice_cycle poll; 3 waits for the CD queue and clears the state word, which ends the screen. Always returns 0. */
 s32 func_80060B00(u32 *state_word) {
     switch ((s8)ST(1)) {
     case 0:
@@ -1036,7 +1036,7 @@ s32 func_80060B00(u32 *state_word) {
             Cd_enqueue_6(0x16);
             ST(1)++;
         } else {
-            func_80060EC0(state_word);
+            Start_choice_cycle(state_word);
         }
         break;
     case 3:
@@ -1127,7 +1127,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060DB8);
 
 /* A START-screen helper (the sub-step that waits for the answer calls it): when the pad halfword D_800C0C2A has bit 0x8 or 0x1000 it plays sound 0x83, closes the message windows, stops all screen
  * effects, queues CD command 0x16 and returns 1; else 0. */
-s32 func_80060E64(void) {
+s32 Start_cancel_check(void) {
     if (D_800C0C2A[0] & 0x1008) {
         func_8001A008(0x83, 1, 0);
         Moji_work_stop_all();
@@ -1140,7 +1140,7 @@ s32 func_80060E64(void) {
 
 /* A START-screen helper (the waiting sub-steps call it): when the pad halfword D_800C0C2A has bit 0x400 or 0x800 it plays sound 0x82, closes the message windows, stops all screen effects,
  * steps the choice (byte 0 of the state word, a signed byte) down for 0x400 (below 2 it becomes 6) or up for 0x800 (from 7 it becomes 2), and clears the sub-step (byte 1) and the halfword at +2. */
-void func_80060EC0(u32 *state_word) {
+void Start_choice_cycle(u32 *state_word) {
     u32 pad = D_800C0C2A[0];
 
     if (pad & 0xC00) {
@@ -1847,7 +1847,7 @@ void func_80062368(void) {
 /* The player's sound requests after the map view (SELECT) closes, called by func_80016528 (state 7) and func_80015FE8 (state 4): sound 0x8C when the word at +8
  * (masked 0xFFFF00) is 0x40300; and, when the bits 0xC0 of +0x174 are exactly 0x40 and +0x178 is 2, one sound at the player's position +0x3C8 by the player mode
  * +0x170: 4 -> 0x123, 7 -> 0x12B, 0xC -> 0x134, 0xD -> 0x136. */
-void func_80062490(u8 *player) {
+void Map_view_close_sounds(u8 *player) {
     PL_WORK *pl = (PL_WORK *)player;
     s32 bits;
 

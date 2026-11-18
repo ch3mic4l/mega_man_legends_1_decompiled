@@ -53,6 +53,10 @@ The SELECT screen of the play path (main state 7, `func_80016528`) shows the sta
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80060E64` | `Start_cancel_check` | func | m7-namesmain1 r1: behaviour: on the pad mask 0x1008 plays the cancel cue 0x83, closes the message windows and screen effects, queues CD command 0x16 and answers 1 (START-screen sub-steps that wait for an answer). |
+| `main 0x80060EC0` | `Start_choice_cycle` | func | m7-namesmain1 r1: behaviour: on the pad mask 0x400 / 0x800 plays the cue 0x82, closes the windows and steps the START screen's choice (byte 0 of the state word) down or up through 2..6, restarting the sub-step. |
+| `main 0x80062490` | `Map_view_close_sounds` | func | m7-namesmain1 r1: behaviour: the player's sound requests after the map view (SELECT) closes; called by func_80016528 (state 7) and func_80015FE8 (state 4). |
+| `main 0x8004441C` | `Stage_fade_step` (proposed) | func | m7-namesmain1 r1: FUNCTIONAL; the per-frame step of the stage fade-effect record (grey level from the counters f44 / f3E). |
 | `main 0x8003BE6C` | `Actor_stage_reset` | func | m7-namesmain1 r1: behaviour: resets an actor record for a new stage (row D_800C1B64 of the pad-mask table, defaults or the saved state). [log](naming-log.md#m7-namesmain1-r1) |
 | `main 0x8003BE40` | `Player_stage_reset` | func | m7-namesmain1 r1: behaviour: Actor_stage_reset on the player work D_800B51B0. |
 | `main 0x8003C2D8` | `Player_records_update` | func | m7-namesmain1 r1: behaviour: the per-frame update of the two player records (Player_work, 0x5F4 apart) that are live. |

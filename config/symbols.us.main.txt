@@ -269,3 +269,6 @@ Actor_aim_pitch_step = 0x80041F54; // type:func
 Actor_turn_accel = 0x80042154; // type:func
 Actor_action_flags_reset = 0x800423A0; // type:func
 Actor_pad_masks_load = 0x800425FC; // type:func
+Start_cancel_check = 0x80060E64; // type:func
+Start_choice_cycle = 0x80060EC0; // type:func
+Map_view_close_sounds = 0x80062490; // type:func
