@@ -853,8 +853,8 @@ void func_80112C84(StgRec *r) {
     r->f8C = 0x2C808080;
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
     *(s32 *)((u8 *)r + 0x34) = r->f1C - ((u32)r->f44 << 10); /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x38) = r->f20; /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x3C) = r->f24 - ((u32)r->f48 << 10); /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(r->f38.x, r->f38.y, r->f20);
+    STG_SET_HALF_PAIR_WORD(r->f38.z, r->f38.w, r->f24 - ((u32)r->f48 << 10));
     func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
     r->f78 = 0;
     if (r->f03 & 0x80) {
