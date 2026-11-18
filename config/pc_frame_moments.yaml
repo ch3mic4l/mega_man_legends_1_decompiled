@@ -1,8 +1,8 @@
 # The game moments `make pc-frame` compares (tools/pc/redux_frame.py reads this list, tools/pc/frame_run.py too; docs/pc-port.md, "Same-moment frames").
 # A moment is named by what the game does, never by a vblank number: `pass:P` the P-th arrival at the top of the game's frame loop (1-based,
 # counted from the entry of `main`), `cd:N+K` the K-th loop-top arrival after the N-th entry of Cd_request_finish (the N-th CD request that
-# completes). The CD anchor is the one used here: the two sides' pass numbers at one CD event differ by a constant (the PC's CD callbacks
-# arrive two passes later, 'Frame timing' in the doc), and the intro's animation follows the event, not the pass count.
+# completes). The intro's animation follows its CD event. Other scenes can agree at equal pass numbers, including Clozer well after
+# its last CD completion (docs/pc-p9.md, "Later earned-card frame comparisons").
 # name: lower-case letters, digits and '-' (file names under build/pc/frame/); what: one line.
 # Only moments whose frames are known to match, or whose difference is acknowledged with a reason (config/pc_frame_acknowledged.yaml), are
 # listed: the other cd:7+K frames of the intro differ by an airship pixel or two and, in text fades, by animation phase (the doc's table).
@@ -50,6 +50,39 @@ moments:
   - {name: maingate-entry-later, spec: "cd:12+181", card: maingate-entry, what: "the Main Gate entry 61 loop passes later"}
   - {name: maingate-door,       spec: "cd:12+120", card: maingate-door, what: "the Main Gate inner door and its guard"}
   - {name: maingate-door-later, spec: "cd:12+181", card: maingate-door, what: "the Main Gate inner door 61 loop passes later"}
+  - {name: clozer-area5-wall,   spec: "pass:5901", card: clozer-area5, what: "the player facing the Clozer area 5 wall after the nearby attack"}
+  - {name: clozer-generator,    spec: "pass:5700", card: clozer-generator, what: "the player in front of the Clozer generator"}
+  - {name: clozer-flight-near,  spec: "cd:12+240", card: clozer-flight, what: "the first air battle's cutscene camera on the Flutter among the clouds"}
+  - {name: clozer-flight-right, spec: "cd:12+275", card: clozer-flight, what: "the Flutter moving toward the right of the cutscene frame"}
+  - {name: clozer-flight-away,  spec: "cd:12+310", card: clozer-flight, what: "the cutscene pulls back as the Flutter flies farther off"}
+  - {name: uptown-gauge-entry,  spec: "cd:12+240", card: uptown, what: "the Uptown approach from Downtown after the Life Gauge purchase"}
+  - {name: uptown-gauge-walk,   spec: "cd:12+275", card: uptown, what: "the pedestrian crosses toward the right side of the Uptown street"}
+  - {name: uptown-gauge-edge,   spec: "cd:12+310", card: uptown, what: "the pedestrian near the right edge of the Uptown street"}
+  - {name: uptown-boss-flash,   spec: "pass:13440", card: uptown-boss, what: "the white flash as the Uptown boss scene loads"}
+  - {name: uptown-boss-fade,    spec: "pass:13998", card: uptown-boss, what: "the darkened boss scene with the player and robot still visible"}
+  - {name: subcity2-arrival,    spec: "cd:12+240", card: subcity-street2, what: "the player facing the buildings of the second Sub-City street"}
+  - {name: subcity2-skyline,    spec: "cd:12+275", card: subcity-street2, what: "the second street's dusty skyline and the stars above it"}
+  - {name: subcity2-stars,      spec: "cd:12+310", card: subcity-street2, what: "the star field changes behind the buildings"}
+  - {name: subcity2-buster-arm, spec: "cd:12+285", card: subcity-street2-shot, what: "the player raises the Buster on the second Sub-City street"}
+  - {name: subcity2-buster-shot, spec: "cd:12+291", card: subcity-street2-shot, what: "the Buster shot effect appears above the second street"}
+  - {name: subcity2-buster-rise, spec: "cd:12+302", card: subcity-street2-shot, what: "the shot effect rises against the dusty skyline"}
+  - {name: subcity3-robot,      spec: "cd:12+240", card: subcity-street3, what: "the robot lined up across the third Sub-City street"}
+  - {name: subcity3-stars,      spec: "cd:12+275", card: subcity-street3, what: "the star field changing above the robot and its life bar"}
+  - {name: subcity3-horizon,    spec: "cd:12+310", card: subcity-street3, what: "the third street's robot against the dark violet horizon"}
+  - {name: subcity3-buster-arm, spec: "cd:12+285", card: subcity-street3-shot, what: "the player raises the Buster on the third Sub-City street"}
+  - {name: subcity3-buster-shot, spec: "cd:12+291", card: subcity-street3-shot, what: "the pink Buster shot effect appears above the player"}
+  - {name: subcity3-buster-rise, spec: "cd:12+302", card: subcity-street3-shot, what: "the Buster shot effect rises farther above the player"}
+  - {name: maingate-space-debris, spec: "pass:6280", card: mb-arena, what: "the blue planet and drifting debris in the arena intro"}
+  - {name: maingate-space-pan,    spec: "pass:6330", card: mb-arena, what: "the intro camera pans past the planet and debris"}
+  - {name: maingate-town-cut,     spec: "pass:8230", card: mb-arena, what: "the overhead shot of the townspeople in the arena intro"}
+  - {name: maingate-speaker,      spec: "pass:8300", card: mb-arena, what: "the arena intro close-up of the lavender-haired speaker"}
+  - {name: maingate-speaker-tilt, spec: "pass:8340", card: mb-arena, what: "the speaker's head tilts during the close-up"}
+  - {name: maingate-arena-boss,   spec: "pass:8870", card: mb-arena, what: "the player face to face with the Machine Buster arena boss"}
+  - {name: maingate-arena-cut,    spec: "pass:9020", card: mb-arena, what: "the close-up at the cut into the arena fight"}
+  - {name: maingate-arena-shockwave, spec: "pass:9310", card: mb-arena, what: "the blue shockwave fills the arena as the player falls"}
+  - {name: maingate-arena-game-over, spec: "pass:9600", card: mb-arena, what: "Game Over after the arena route's inputs end"}
+  - {name: maingate-arena-game-over-held, spec: "pass:9700", card: mb-arena, what: "the Game Over screen holds 100 loop passes later"}
+  - {name: maingate-arena-game-over-later, spec: "pass:9730", card: mb-arena, what: "the stable Game Over screen 130 loop passes later"}
 press:
   - {spec: "cd:9+400", button: START}
   - {spec: "cd:9+700", button: START}
@@ -60,6 +93,14 @@ continue: &continue                 # Continue from card 1's first file (m7-p9pi
   - {spec: "cd:9+1100", button: CROSS}
   - {spec: "cd:9+1300", button: CROSS}
   - {spec: "cd:9+1500", button: CROSS}
+continue-with-buster: &continue-with-buster
+  - {spec: "cd:9+400",  button: START}
+  - {spec: "cd:9+700",  button: DOWN}
+  - {spec: "cd:9+800",  button: CROSS}
+  - {spec: "cd:9+1100", button: CROSS}
+  - {spec: "cd:9+1300", button: CROSS}
+  - {spec: "cd:9+1500", button: CROSS}
+  - {spec: "cd:12+280", button: SQUARE, hold: 12}
 cards:
   ruin-boss:
     what: "m7-p9pics1's boss card: New Game, a save at pass 8000 forged to stage 0 entry 3 at the area-3 boss door"
@@ -116,3 +157,45 @@ cards:
     what: "the earned Main Gate door save"
     release_card: card-lake-earned-mb-maingate-door-blaster
     press: *continue
+  clozer-area5:
+    what: "the earned Clozer area 5 save"
+    release_card: card-lake-earned-mb-clozer-area5
+    press: *continue
+  clozer-generator:
+    what: "the earned Clozer generator room save"
+    release_card: card-lake-earned-mb-clozer-generator
+    press: *continue
+  clozer-flight:
+    what: "the earned first air battle save after Clozer"
+    release_card: card-lake-earned-mb-clozer-air-first
+    press: *continue
+  uptown:
+    what: "the earned Uptown approach save after buying the Life Gauge"
+    release_card: card-lake-earned-mb-city-gauge
+    press: *continue
+  uptown-boss:
+    what: "the earned terminal save, with its committed route to the Uptown boss"
+    release_card: card-earned-ch9-heal-terminal
+    press: []
+    run_press_file: config/pc_play_seg_earned_ch9_uptown.press
+  subcity-street2:
+    what: "the earned Sub-City street 2 arrival after collecting the first key"
+    release_card: card-lake-earned-mb-street2
+    press: *continue
+  subcity-street2-shot:
+    what: "the same Sub-City street 2 save with one Buster shot after Continue"
+    release_card: card-lake-earned-mb-street2
+    press: *continue-with-buster
+  subcity-street3:
+    what: "the earned Sub-City street 3 arrival after collecting the second key"
+    release_card: card-lake-earned-mb-street3
+    press: *continue
+  subcity-street3-shot:
+    what: "the same Sub-City street 3 save with one Buster shot after Continue"
+    release_card: card-lake-earned-mb-street3
+    press: *continue-with-buster
+  mb-arena:
+    what: "the earned Machine Buster branch Main Gate door save, with its committed route into the arena"
+    release_card: card-lake-earned-mb-maingate-door
+    press: []
+    run_press_file: config/pc_play_seg_lake_earned_mb_maingate_arena.press

@@ -122,11 +122,32 @@ static void note_error(const char *what, const char *why) {
     j.nerrors++;
 }
 
+/* m7-segroute113: Game_work +0x66 / +0x67, the stage 5 / stage 6 unit counts (scene.h; each unit declares them itself) */
+extern u8 D_800C1B76[], D_800C1B77[];
+
+/* jev_wrcut_count's flag test: an observer only, so a stage index that is not (or no longer) loaded must not reach ps1_to_host's fatal
+ * range check */
+static int wrcut_flag_top(const IdxRecord *rec, void *ctx) {
+    u32 node = rec->node, flags;
+
+    (void)ctx;
+    if (node - PS1_KSEG0_BASE >= PS1_RAM_SIZE) {
+        return -1;
+    }
+    flags = (PS1_P(StgNode, node)->sub[0] & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE;
+    if (flags - PS1_KSEG0_BASE >= PS1_RAM_SIZE) {
+        return -1;
+    }
+    return (*PS1_P(u32, flags) & 0xF0000000) != 0;
+}
+
 /* Extra route facts belong to PC logs; shared state formatting and controller messages keep their existing contract. */
 static void append_route_facts(char *buf, size_t size) {
     const PL_WORK *pl = (const PL_WORK *)D_800B51B0;
     size_t used;
     int sp_energy = 0;
+    int wrcut = -1;
+    s8 group;
 
     if (size == 0) {
         return;
@@ -136,11 +157,23 @@ static void append_route_facts(char *buf, size_t size) {
     if (pl->f170 > 0 && pl->f170 < 16) {
         sp_energy = *(const s16 *)((const u8 *)pl + 0x4F4 + 8 * pl->f170 + 6);   /* PS1-layout */
     }
+    /* m7-segroute113: wrcut, how many records of the stage index the next func_8003B140 (the save) would clear in the stage's group of
+     * window records (D_800BD3B8, saved at image +0x480): jev_wrec.h's jev_wrcut_count, a record whose object's flag word has a bit in its
+     * top nibble and whose halfword d (+6) has none in 0xFFF (a piece worn down), counted only in the 16-record words the walk stores
+     * (m7-segroute113fix: not the last, partial one before the terminator). The states are cleared only when func_8003B140 runs (at the
+     * save, not during the fight), so a route that keeps every piece keeps wrcut at 0. -1 with no group; -2 when an address is outside
+     * RAM (an index not loaded); -3 while the stage is not running (Game_work +0, the state line's gmode, other than 3): during the stage
+     * load the index is in place before the objects it points at are set up, so their flag words are not yet the game's (the intact route
+     * read 31 from pass 4973 to 5112, gmode 1; the save runs only in gmode 3) */
+    group = D_80089F04[(u8)Game_stage];
+    if (group >= 0 && group < 4) {
+        wrcut = (u8)D_800C1B10[0] != 3 ? -3 : jev_wrcut_count((const IdxRecord *)MEMMAP_PTR(STAGE_IDX), wrcut_flag_top, NULL);
+    }
     snprintf(buf + used, size - used,
              " flag53d=%d flag521=%d boat_hp=%d boat_max=%u zenny_raw=%d"
              " buster_attack=%u buster_energy=%u buster_range=%u buster_rapid=%u"
              " part0=%u part1=%u part2=%u flag50b=%d flag50d=%d flag50f=%d hp_max=%d flag523=%d"
-             " flag537=%d flag538=%d flag539=%d sp_energy=%d flag68=%d flag618=%d canteen=%u canteen_max=%u",
+             " flag537=%d flag538=%d flag539=%d sp_energy=%d flag68=%d flag618=%d canteen=%u canteen_max=%u units5=%u units6=%u wrcut=%d",
              Sce_flag_test(0x53D) != 0, Sce_flag_test(0x521) != 0,
              (int)D_800C1B6C, (unsigned)D_800C1B6E, (int)D_800C1B2C[0],
              (unsigned)D_800B56AC[0], (unsigned)D_800B56AC[1], (unsigned)D_800B56AC[2], (unsigned)D_800B56AC[3],
@@ -150,7 +183,9 @@ static void append_route_facts(char *buf, size_t size) {
              Sce_flag_test(0x537) != 0, Sce_flag_test(0x538) != 0, Sce_flag_test(0x539) != 0,   /* m7-pcplay60: the three keys */
              sp_energy,
              Sce_flag_test(0x68) != 0, Sce_flag_test(0x618) != 0,   /* m7-pcplay63: sub-city 1's street 3 cleared (st1d func_801118E0) */
-             (unsigned)D_800C1B8C[0], (unsigned)D_800C1B8D[0]);   /* m7-pcplay64: the Energy Canteen's units and size (Game_work +0x7C/+0x7D) */
+             (unsigned)D_800C1B8C[0], (unsigned)D_800C1B8D[0],   /* m7-pcplay64: the Energy Canteen's units and size (Game_work +0x7C/+0x7D) */
+             (unsigned)D_800C1B76[0], (unsigned)D_800C1B77[0],   /* m7-segroute113: the stage 5 / 6 unit counts (Game_work +0x66/+0x67, saved) */
+             wrcut);
 }
 
 static void log_line(const char *line) {

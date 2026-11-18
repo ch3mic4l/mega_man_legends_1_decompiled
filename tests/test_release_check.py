@@ -773,17 +773,17 @@ def test_farm_cleanup_on_failure_and_success(tmp_path, monkeypatch, failed_uploa
         job = 'abc123'
         cleaned = False
         def __init__(self, *args): pass
-        def check_reachable(self): pass
+        def prepare(self): pass
         def stage(self, *args): pass
-        def submit(self): return self.job
+        def submit(self, post=None): return self.job
         def wait(self, *args): pass
         def status(self): return {'state': 'done', 'exit': 0, 'node': 'test'}
         def read(self, name):
             return {'status': '0', 'release.log': 'release-check: PASS\n',
                     'results.json': json.dumps({'revision': self.rev, 'results': [{'id': 'first', 'pass': not contradictory}]})}.get(name, '')
-        def cleanup(self):
+        def finish(self, verified):
             Build.cleaned = True
-            return []
+            assert verified == (expected == 0)
     monkeypatch.setattr(rf.pb, 'Build', Build)
     monkeypatch.setattr(rf.pb, 'find_zstd', lambda: 'zstd')
     monkeypatch.setattr(rf.pb, 'make_pack', lambda root, p, z: p.write_bytes(b'pack'))
@@ -1031,6 +1031,11 @@ def test_unforged_attack_win_card_copies_the_earned_route():
     assert card['card'] == {'generate': True, 'at': route['frames'] + 1, 'files': 1, 'chain': 'copy'}
     assert card['checks'] == route['checks']
     assert card['checks'][-1]['pass'] < card['card']['at'] < card['frames']
+    # m7-segroute112: robot 0's second cube left, robot 1 with one hit and its cube clear of the Zenny drops, the boss with three hits
+    assert route['frames'] == 38200 and card['card']['at'] == 38201
+    assert [(c['pass'], c['facts']['hp']) for c in route['checks']] == [(22600, 73), (31800, 80), (38200, 62)]
+    assert route['checks'][0]['facts']['x'] == [1194, 1226] and route['checks'][0]['facts']['z'] == [4722, 4754]
+    assert route['checks'][-1]['facts']['x'] == [-528, -496] and route['checks'][-1]['facts']['z'] == [6384, 6416]
     raid = by_id['route-cityhall_raid']
     assert raid['start'] == card['id']
     assert raid['checks'][-1]['facts']['pending_chapter'] == 1

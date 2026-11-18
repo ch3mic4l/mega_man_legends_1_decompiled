@@ -349,6 +349,13 @@ for the current release criteria.
    Each new `cards:` entry names its earned recipe in `config/release_milestones.yaml`. The card generator replays the committed
    inputs and save passes from New Game through the named save. Three Clozer saves still show a one-pass CD timing difference
    that changes the display buffer at both sampled moments (P9).
+   *m7-framecover2:* 61 moments, 61 match, from 19 card runs and the plain New Game boot. The Clozer area 5 wall at `pass:5901`
+   and generator at `pass:5700` agree more than 600 game loops after CD finish 12. Equal pass numbers align the display buffer.
+   The first air battle adds three frames of the camera pulling away from the Flutter. Earned Sub-City street saves cover the
+   animated skyline and Buster shots, and Uptown covers the street approach and the boss scene's transitions. The Machine
+   Buster route from the earned Main Gate door save adds the arena intro,
+   the boss encounter, the blue shockwave in combat and the Game Over screen. The gate compares display state and every RGB
+   pixel. P9 records the alternate Clozer samples and the pixel differences in the Uptown and Main Gate boss shots.
 5. **P5, solved by m7-p5wall1: the barrier in area 2 is the game's gate.** The "garbage texel" wall at z 14592 is drawn by
    the placed-model pool `D_800BF118` (32 slots of 0x50 B; `func_80029B94` -> `Model_draw_placed` -> `func_8002A6E8`, found with
    a gdb watchpoint on the packet words): additive (abr 1) quads from texture page (640, 256) 4 bpp with CLUT (0, 502), whose texels
@@ -908,12 +915,12 @@ ambush (gdb: (513, 5450) for home (-1000, 5200), (48, 4096) for home (1100, 5000
 cube: **hp 61 at the boss**. From hp 45 (16 + 16 legs) the best left it at 12 after the player's death; from hp 61, 32 legs: one win, {"near": 600, "far": 960, "turn": 250}
 (the same run at far 1010).
 
-**The route.** `config/pc_play_attack_unforged.press` (release-check `route-attack_unforged`, from `card-attack`, no forge): the robots
+**The route.** `config/pc_play_attack_unforged.press` (the m7-pcplay29 recording described in this sentence is historical: 1,673 presses, revision `65a8064a5`; its inputs unchanged to `d6fab7757`, the last revision before m7-segroute112) (release-check `route-attack_unforged`, from `card-attack`, no forge): the robots
 legs to 22257, the cubes, robot 1, its cube and the item (scene 6, boss at 31772, hp 61), then the mine leg: boss life 0 at 35912,
 0x660 and 0x59 at 35920, scene 7, the lock flags cleared and the attack controller at 0xFF by 38150 (gdb); end 38200 at (-512, -1, 6400),
-hp 11 (pcplay15's forged route: hp 31 at the same place). 1,673 presses; replayed to its end, release check PASS.
+hp 11 (pcplay15's forged route: hp 31 at the same place). 1,673 presses; replayed to its end, release check PASS. Re-recorded from 22262 by m7-segroute112 ([P-S112](playthrough/1-forest-cardon.md)): robot 0's second cube left, robot 1 down at 27782 after one hit, its cube walked clear of the Zenny drops, the boss won from hp 80 with three hits: end 38200 at the same place, hp 62, Zenny 45 (1,790 presses).
 
-**Same-card Redux comparison (m7-pcplay30, pcplay29 review fix).** `jev_play.py replay` of this file on the same `card-attack` card,
+**Same-card Redux comparison (m7-pcplay30, pcplay29 review fix).** (historical: the pre-m7-segroute112 recording, `config/pc_play_attack_unforged.press` at `65a8064a5`, 1,673 presses, ending at hp 11; the 1,790-press file of m7-segroute112, ending at hp 62, has no Redux comparison) `jev_play.py replay` of that file on the same `card-attack` card,
 every pass, PC (`build/pc/p30/jpc/`, 203 s) and Redux (`build/pc/p30/jrx/`, 1,316 s, `--compare`): **first difference at 9949**
 (z PC 8731 vs Redux 8766; equal to 9948), in the robots file's first robot leg, where P20's earlier comparisons already split (9,950,
 the CPU-time model). 28,253 of 38,200 lines differ. The PC run reaches the file's end (stage 5 area 1, (-512, -1, 6400), hp 11). The

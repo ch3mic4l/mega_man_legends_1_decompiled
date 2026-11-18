@@ -285,7 +285,7 @@ elif b in ("diag_then_hang", "faildiag_then_hang", "san_then_hang"):     # a rea
             print("pc-functest: FAIL (1 of 9 checks, 1 function(s))", flush=True)
         else:
             print("src/x.c:7:3: runtime error: shift exponent 32 is too large", file=sys.stderr, flush=True)
-        time.sleep(60)
+        time_out()
     print("pc-functest: PASS (%d checks, 1 function(s))" % (len(f) + 1))
 elif b == "slow":
     time.sleep(2)
@@ -627,6 +627,7 @@ def test_a_runtime_error_line_before_a_timeout_is_rerun_without_san(env, capsys)
     assert len(env.calls("map")) == 2
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_only_the_clean_timeout_reruns_beside_one_with_a_failure(env, capsys):
     env.cfg(behaviour={"f_d": "diag_then_hang", "f_e": "hang_off_ryzen"})
     assert env.run("--no-avx2", "--timeout", "1", "--max-jobs", "3", "--deadline", "600") == 1
@@ -646,6 +647,7 @@ def test_a_failure_that_is_not_a_timeout_is_not_rerun(env, capsys):
     assert len(env.calls("map")) == 1
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_no_rerun_when_the_deadline_has_no_room(env, capsys):
     env.cfg(behaviour={"f_e": "hang_off_ryzen"})
     assert env.run("--no-avx2", "--timeout", "1") == 1        # Env's --deadline 60: the rerun's -t (1 + 4 x est + 120) does not fit
@@ -1244,6 +1246,7 @@ def test_node_gets_the_run_folder_and_the_binary_and_its_results_are_read_from_i
     assert "node@box" in (env.state / "hosts.log").read_text().split()
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_a_timeout_on_the_node_reruns_on_the_ryzen_lab_machines(env, capsys):
     """The first result sits in the node's copy: it is cleared there, the rerun runs on the lab machines and its result is read from the container's copy."""
     env.cfg(node_all=True, behaviour={"f_e": "hang_off_ryzen"})
@@ -1788,6 +1791,7 @@ def test_a_pinned_node_that_is_offline_passes_its_jobs_to_the_other(env, capsys)
     assert ok[-1][ok[-1].index("--node") + 1] == "white-box"
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_a_timeout_rerun_is_pinned_with_where_local_kept(env, capsys):
     env.cfg(behaviour={"f_e": "hang_off_ryzen"}, node_all=True)
     env.run(*env.node_args("--where", "local"), "--timeout", "1", "--max-jobs", "3", "--deadline", "600")
