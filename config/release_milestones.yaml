@@ -17378,14 +17378,9 @@ milestones:
   start: card-lake-earned-mb-maingate-door
   cd_timing: cpu
   frames: 54600
-  evidence: 'docs/playthrough/4-maingate-ending.md P-S103 (m7-segroute103): seg_lake_earned_mb_maingate_phase1_life64''s presses (phase 1 won at life 64), then phase 2 of the Machine Buster won by inputs at attack 3: one hit (64 -> 56 at 34800), the boss (kind 22) at 0 at 45486 with life 56, shots until the record leaves, the scenes to stage 27 area 1, chapter 11 at 54180; saves an unmodified generated card at 54590 (card.generate, chain: copy), whose child is P-S108''s ending (seg_lake_earned_mb_maingate_ending, m7-segroute108); no override, no new forge'
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S103 (m7-segroute103): seg_lake_earned_mb_maingate_phase1_life64''s presses (phase 1 won at life 64), then phase 2 of the Machine Buster won by inputs at attack 3: one hit (64 -> 56 at 34800), the boss (kind 22) at 0 at 45486 with life 56, shots until the record leaves, the scenes to stage 27 area 1, chapter 11 at 54180; no card (m7-segroute108''s card at 54590 retired by m7-segroute110: seg_lake_earned_mb_maingate_through plays on with no card); no override, no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_maingate_mb_won.press
   input_sha256: 0b2cf310d96bc31d3305d74935c422258310e59568da731c4a979a9c86def383
-  card:
-    generate: true
-    at: 54590
-    files: 1
-    chain: copy
   checks:
   - pass: 20160
     facts:
@@ -17447,16 +17442,106 @@ milestones:
       canteen: 0
       canteen_max: 3
     evidence: 'm7-segroute103 PC replay (rw1): stage 27 area 1 (from 54180), chapter 11, life 56'
-- id: seg_lake_earned_mb_maingate_ending
-  milestone: seg_lake_earned_mb_maingate_ending
-  start: seg_lake_earned_mb_maingate_mb_won
+- id: seg_lake_earned_mb_maingate_through
+  milestone: seg_lake_earned_mb_maingate_through
+  start: card-lake-earned-mb-maingate-door
   cd_timing: cpu
-  frames: 25800
-  evidence: 'docs/playthrough/4-maingate-ending.md P-S108 (m7-segroute108): chapter 11 to the title by inputs from decomp''s Machine Buster win''s card (saved at 54590 in stage 27 area 1, life 56, attack 3): the Continue (life 112), lane3''s m7-segroute104 presses unchanged (decomp''s m7-segroute47 walk to Roll and her question''s first choice), the ending (stage 30) at 6540, the epilogue (stage 21) at 20600, the title at 25700; no override, no forge of its own'
-  press_file: config/pc_play_seg_lake_earned_mb_maingate_ending.press
-  input_sha256: 665d3d449cd03165f31d47ad8f5467defa1a5918048078a4eb5f0a7b43a89ee6
+  frames: 77400
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S110 (m7-segroute110): the Machine Buster won and chapter 11 to the title in one run from the door card, with no card between: m7-segroute103''s presses, the game''s own stage-27 load at 56490 (life 56 -> 112, no input), then m7-segroute108''s stage-27 presses moved by +51550 (Roll, the first choice, stage 30 at 58060, stage 21 at 72130, the title at 77220). Retires the Machine Buster win''s card (54590, life 56 of 112) and its Continue''s refill (+56), and the separate ending leg. No card, no override.'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_through.press
+  input_sha256: eb2893d51861e70f49fe136b988b012d29b4714855565942e9486a29e0fba3ac
   checks:
-  - pass: 5100
+  - pass: 20160
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      y: -1
+      z: 0
+      hp: 64
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 298
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute103 PC replay (rw1): phase 2, the arena again, life 64 of 112, the canteen used, attack 3'
+  - pass: 45490
+    facts:
+      stage: 26
+      area: 15
+      x: -975
+      y: -1
+      z: 2329
+      hp: 56
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 298
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute103 PC replay (rw1): phase 2 won, the boss (kind 22) at 0 at 45486 (cr1 r8/P44388_v07), life 56 of 112'
+  - pass: 54580
+    facts:
+      stage: 27
+      area: 1
+      x: -3648
+      y: -1
+      z: -135
+      hp: 56
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 298
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute103 PC replay (rw1): stage 27 area 1 (from 54180), chapter 11, life 56'
+  - pass: 56480
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -3648
+      y: -1
+      z: -135
+      yaw: 2048
+      hp: 56
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 298
+      buster_attack: 3
+      buster_energy: 0
+      buster_range: 0
+      part0: 14
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute110 PC replay (build/pc/segroute110/t1/probe.log): stage 27 area 1 after the win, chapter 11, life 56 of 112, just before the game loads stage 27 again'
+  - pass: 56500
     facts:
       stage: 27
       win: 46
@@ -17485,8 +17570,8 @@ milestones:
       sp_energy: 0
       canteen: 0
       canteen_max: 3
-    evidence: 'm7-segroute108 PC replay: the card''s Continue, stage 27 area 1 at the scene''s hand-over point, chapter 11, life 112 of 112 (the card holds 56), 2980z, attack 3'
-  - pass: 5420
+    evidence: 'm7-segroute110 PC replay: the game''s stage-27 load at 56490 set life 56 -> 112 with no input; place, chapter, 2980z, attack 3, canteen 0 of 3 unchanged'
+  - pass: 56970
     facts:
       stage: 27
       win: 46
@@ -17515,14 +17600,14 @@ milestones:
       sp_energy: 0
       canteen: 0
       canteen_max: 3
-    evidence: 'm7-segroute108 PC replay: in front of Roll, life 112, just before the talk (message at 5428)'
-  - pass: 6640
+    evidence: 'm7-segroute110 PC replay: in front of Roll, life 112, just before the talk (message at 56980)'
+  - pass: 58190
     facts:
       stage: 30
       win: 49
-      area: 0
+      area: 3
       x: 0
-      y: -1
+      y: 0
       z: 0
       yaw: 0
       hp: 112
@@ -17545,8 +17630,8 @@ milestones:
       sp_energy: 0
       canteen: 0
       canteen_max: 3
-    evidence: 'm7-segroute108 PC replay: stage 30 (the ending, from 6540) in play, chapter 11'
-  - pass: 20680
+    evidence: 'm7-segroute110 PC replay: stage 30 (the ending, from 58060) in play, chapter 11, life 112'
+  - pass: 72230
     facts:
       stage: 21
       win: 40
@@ -17575,8 +17660,8 @@ milestones:
       sp_energy: 0
       canteen: 0
       canteen_max: 3
-    evidence: 'm7-segroute108 PC replay: stage 21 (the epilogue, from 20600), chapter 11'
-  - pass: 25750
+    evidence: 'm7-segroute110 PC replay: stage 21 (the epilogue, from 72130), chapter 11, life 112'
+  - pass: 77300
     facts:
       stage: 1
       win: 20
@@ -17605,4 +17690,4 @@ milestones:
       sp_energy: 0
       canteen: 0
       canteen_max: 0
-    evidence: 'm7-segroute108 PC replay: the title (stage 1, from 25700; chapter 0, life 80 as the title sets it)'
+    evidence: 'm7-segroute110 PC replay: the title (stage 1, from 77220; chapter 0, life 80 as the title sets it)'

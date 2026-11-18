@@ -16,15 +16,15 @@ How a card forges (`tools/pc/release_check.py`, `command()`; `src/pc/game/pc_mai
 
 ## The chain that reaches the title (the release chain, m7-segroute109)
 
-Since m7-segroute109 (2026-11-17) the release chain is the **earned chain**: 39 start links from New Game to the title, every one
+Since m7-segroute109 (2026-11-17) the release chain is the **earned chain**: 38 start links from New Game to the title (39 until m7-segroute110 ran the win and the ending in one leg), every one
 played by inputs, with **no forge key and no override** on any link (`tools/pc/forge_census.py --chain
-seg_lake_earned_mb_maingate_ending --life-max 80`: "39 entries; 0 forge"; `tests/test_release_check.py`,
+seg_lake_earned_mb_maingate_through --life-max 80`: "38 entries; 0 forge"; `tests/test_release_check.py`,
 `test_segroute109_release_chain_new_game_to_the_title_has_no_forge`, walks the same links and asserts it). Lane6's earned chain
 to the Machine Buster's door (below, "Earned chain"), then decomp's fight and ending legs:
 
-`new_game` → `card-attack` → … (the earned chain below) → `card-lake-earned-mb-maingate-door` → `seg_lake_earned_mb_maingate_mb_won`
-(the Machine Buster won at attack 3, m7-segroute103; its card at 54590, m7-segroute108) → `seg_lake_earned_mb_maingate_ending`
-(chapter 11, the ending and the title at pass 25750; m7-segroute108, [4](4-maingate-ending.md) P-S108).
+`new_game` → `card-attack` → … (the earned chain below) → `card-lake-earned-mb-maingate-door` → `seg_lake_earned_mb_maingate_through`
+(the Machine Buster won at attack 3, m7-segroute103's presses, then chapter 11, the ending and the title at pass 77220 in the same run, with
+no card between; m7-segroute110, [4](4-maingate-ending.md) P-S110; it replaced m7-segroute108's win card and ending leg).
 
 Its one non-input step per link is the save itself (`generate: true` at a pass the route picks, `chain: copy` after
 `card-attack`). The Omega route ([5](5-omega-route.md), lane3's Power Raiser Ω branch, 40 links) shares links 1 to 35 and also
@@ -67,21 +67,20 @@ census read the shared cards' images and found them equal to those checks ([5](5
 | 29 | `card-lake-earned-mb-clozer-console` | `card-lake-earned-mb-clozer-console-area4` | 6534 | 80 / 80 (check at 6530) | no | none | - |
 | 30 | `card-lake-earned-mb-clozer-air-first` | `card-lake-earned-mb-clozer-console` | 23374 | 80 / 80 (check at 23372) | no | none | - |
 | 31 | `card-lake-earned-mb-city-gauge` | `card-lake-earned-mb-clozer-air-first` | 43529 | 96 / 96 (check at 43526) | no | none | - |
-| 32 | `card-lake-earned-mb-uptown-win` | `card-lake-earned-mb-city-gauge` | 26900 | 48 / 96 (check at 26880) | yes, +48 | none | swfix m7-uptown2 (E3) |
+| 32 | `card-lake-earned-mb-uptown-win` | `card-lake-earned-mb-city-gauge` | 31992 | 96 / 96 (check at 31972) | no (m7-uptown2, E3) | none | - |
 | 33 | `card-lake-earned-mb-subcity1` | `card-lake-earned-mb-uptown-win` | 13020 | 96 / 96 (check at 13000) | no | none | - |
 | 34 | `card-lake-earned-mb-street2` | `card-lake-earned-mb-subcity1` | 27690 | 96 / 96 (check at 27680) | no | none | - |
 | 35 | `card-lake-earned-mb-street3` | `card-lake-earned-mb-street2` | 19210 | 96 / 96 (check at 19200) | no | none | - |
 | 36 | `card-lake-earned-mb-maingate-entry` | `card-lake-earned-mb-street3` | 39592 | 112 / 112 (check at 39582) | no | none | - |
 | 37 | `card-lake-earned-mb-maingate-door` | `card-lake-earned-mb-maingate-entry` | 26356 | 112 / 112 (check at 26330) | no | none | - |
-| 38 | `seg_lake_earned_mb_maingate_mb_won` | `card-lake-earned-mb-maingate-door` | 54590 | 56 / 112 (check at 54580) | yes, +56 | none | decomp (m7-segroute108); not worked |
-| 39 | `seg_lake_earned_mb_maingate_ending` | `seg_lake_earned_mb_maingate_mb_won` | - | no card: the title at pass 25750 | - | none | - |
+| 38 | `seg_lake_earned_mb_maingate_through` | `card-lake-earned-mb-maingate-door` | - | no card: the title at pass 77220 (check at 77300); life 56 -> 112 by the game's own stage-27 load at 56490 | - | none | decomp (m7-segroute110) |
 
-Totals: 39 links (38 cards + the ending leg); **0 forges, 0 overrides**; **8 joins below life_max** (rows 1, 2, 8, 13, 18, 21,
-32, 38; row 4 retired by m7-segroute107), each a Continue that refills the difference. Owners: E7 (rows 1, 2) lane3's m7-segroute107 and lane6's m7-pcplay72;
-E6 (rows 8, 13, 18, 21) lane6's m7-pcplay72; E3 (row 32) swfix's m7-uptown2; row 38 decomp's own (no task yet). Row 38's lever:
-one run from the door through the win to the title with no card at 54590, as lane3's m7-segroute105 did on the Omega branch
-(`seg_lake_earned_mb_maingate_omega_through`: the game's own stage-27 load sets life 56 -> 112 with no input), so the refill
-would be the game's, not a Continue's.
+Totals: 38 links (37 cards + the through leg); **0 forges, 0 overrides**; **6 joins below life_max** (rows 1, 2, 8, 13, 18, 21),
+each a Continue that refills the difference. Retired: row 4 by m7-segroute107 (the road card saved at life 80), row 32 by m7-uptown2
+(the Uptown fight won with no hit), and m7-segroute108's win card (54590, life 56 of 112, +56) by m7-segroute110: one run from the
+door through the win to the title with no card, as lane3's m7-segroute105 did on the Omega branch, so the refill is the game's own
+stage-27 load, not a Continue's ([4](4-maingate-ending.md) P-S110). Owners: E7 (rows 1, 2) lane3's m7-segroute111; E6 (rows 8, 13,
+18, 21) lane6's m7-pcplay74.
 
 ### The heal chain (historical; no longer the release chain)
 
@@ -171,8 +170,8 @@ the m7-segroute96merge merge (2026-11-17) dropped that entry and its press file,
 ## Earned chain (New Game to the Machine Buster's door)
 
 Lane6's earned chain (m7-pcplay57 to m7-pcplay66) runs by inputs from New Game to `card-lake-earned-mb-maingate-door`, the card
-decomp's m7-segroute97 works the Machine Buster fight from. Since m7-segroute108 decomp's two legs carry it on to the title, and
-since m7-segroute109 that whole chain is the release chain (above, 39 links). `tools/pc/forge_census.py --chain card-lake-earned-mb-maingate-door
+decomp's m7-segroute97 works the Machine Buster fight from. Since m7-segroute108 decomp's legs carry it on to the title (one leg since m7-segroute110), and
+since m7-segroute109 that whole chain is the release chain (above, 38 links since m7-segroute110). `tools/pc/forge_census.py --chain card-lake-earned-mb-maingate-door
 --life-max 80` prints the full per-card table: forged keys, the join's save pass, and the life the Continue gives. It has 37 start
 links since the m7-pcplay70 master merge put lane3's `card-earned-woods-license` between the road and the forest card (36 after
 m7-pcplay69 took the road survey off the chain, 40 before m7-pcplay66 ran three joins through). New Game first:
