@@ -122,7 +122,10 @@ if cmd == "map":
         lost = cfg.get("lost", [])
         if arg in cfg.get("batch_node", {{}}) and not opts.get("--node") and attempt == 1:
             job["node"] = cfg["batch_node"][arg]        # m7-ftslow2: the first attempt's machine, per batch (default fake-node)
-        if arg in lost and (attempt == 1 or cfg.get("lost_always")):
+        start_error = cfg.get("start_error", {})
+        if arg in start_error:
+            job.update(state="done", active=False, exit=0, log=start_error[arg], node=opts.get("--node") or "newfarm")
+        elif arg in lost and (attempt == 1 or cfg.get("lost_always")):
             job.update(state="lost", active=False, reason="lost: node went offline")
         elif arg in cfg.get("oom", []) and attempt == 1:
             job.update(state="failed", active=False, reason="out of memory (limit %s)" % opts.get("-m"), exit=137)
@@ -163,6 +166,10 @@ if cmd == "map":
                 open(envsh, "w").write(text)
             r = subprocess.run(job["argv"], env=env, capture_output=True, cwd=run_cwd)
             job.update(state="done" if r.returncode == 0 else "failed", active=False, exit=r.returncode)
+    if cfg.get("concurrent_batch"):
+        # Model all the jobs in this group sharing a node and running concurrently.
+        for job in jobs:
+            job.update(started=10 * attempt, ended=10 * attempt + 5)
     print(group)
     for job in jobs:
         print(job["id"], job["argv"][-1])
@@ -181,6 +188,9 @@ elif cmd == "status":
     rec = [x for x in st["jobs"] if x["id"] == a[1]]
     save()
     print(json.dumps(rec[0] if rec else None))
+elif cmd == "logs":
+    print(next(x for x in st["jobs"] if x["id"] == a[1]).get("log", ""))
+    save()
 elif cmd == "wait":
     st["waits"] += 1
     targets = [x for x in a[1:] if not x.startswith("-") and not x.isdigit()]
@@ -562,7 +572,7 @@ def test_gate137_retries_all_34_sanitizer_timeouts_off_newfarm(env, capsys, repe
             if not pending:
                 waves.append(count)
                 count = 0
-    assert waves == [32, 2] and not pending
+    assert waves == [24, 10] and not pending
     assert runs_left(env) == []
 
 
@@ -644,7 +654,7 @@ def test_no_rerun_when_the_deadline_has_no_room(env, capsys):
 
 @pytest.mark.usefixtures("fake_timeout")
 def test_retry_waves_share_the_original_deadline(env, capsys, monkeypatch):
-    monkeypatch.setattr(ff, "RETRY_TIMEOUTS_WAVE", 4)
+    monkeypatch.setattr(ff, "MAX_ACTIVE_JOBS", 4)
     clock = Clock(monkeypatch)
     wait_all = ff.Run.wait_all
 
@@ -924,6 +934,43 @@ def test_other_failure_is_not_resubmitted(env, capsys):
     assert env.run("--max-jobs", "3") == 2
     assert len(env.calls("map")) == 1
     assert "exit code 3" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("message", ["Error: OCI runtime error: /usr/bin/crun: create keyring: Disk quota exceeded",
+                                     "ordinary output with no result"])
+def test_done_without_results_only_retries_container_start_failures(env, capsys, message):
+    env.cfg(start_error={"b001": message})
+    start_failed = message.startswith("Error")
+    assert env.run("--max-jobs", "3") == (0 if start_failed else 2)
+    cap = capsys.readouterr()
+    assert len(env.calls("logs")) == 1  # b001 has two functions, so inspect the job's log once
+    if start_failed:
+        assert "pc-functest FARM: PASS" in cap.out
+        assert "node start failure on newfarm" in cap.err
+        assert {m[m.index("--node") + 1] for m in env.calls("map")[1:]} == {"big-box", "white-box"}
+    else:
+        assert "no result and no retry" in cap.err
+        assert len(env.calls("map")) == 1
+
+
+def test_container_start_failure_excludes_its_ryzen_source_and_retries_once(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "PIN_NODES", ("newfarm", "big-box"))
+    error = "crun: create keyring: Disk quota exceeded"
+    env.cfg(start_error=dict.fromkeys(("b001", "b004", "b005"), error))
+    assert env.run("--max-jobs", "3") == 2
+    maps = env.calls("map")
+    assert len(maps) == 2 and maps[1][maps[1].index("--node") + 1] == "big-box"
+    assert "no result for" in capsys.readouterr().err
+
+
+def test_first_attempt_caps_jobs_and_reports_observed_peak_on_one_node(env, capsys):
+    env.cfg(names=[f"f_{i:02d}" for i in range(48)], concurrent_batch=True)
+    assert env.run("--max-jobs", "48") == 0
+    submit, = env.calls("map")
+    assert len(submit[submit.index(":::") + 1:]) == 24
+    cap = capsys.readouterr()
+    assert "48 function(s)" in cap.out
+    assert "peak concurrent jobs by node: fake-ryzen (24)" in cap.err
     assert runs_left(env) == []
 
 
