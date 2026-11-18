@@ -53,3 +53,38 @@ def test_recviews_sites():
     got = sorted(recviews.sites(body))
     assert got == sorted([("cast", "StgRec", 0x364, "StgPos"), ("fcast", "StgRec", 0x15C, "u32"),
                           ("raw", "StgRec", 0x388, "u8"), ("view", "StgRec", 0x348, "StgSub")])
+
+
+def test_recviews_kind_resolution():
+    """--kinds (m7-rectype1fix): a store or guard on f02 selects the site's kind; the first parameter takes the function's kinds
+    (dispatch tables, callers, fixtures, hard rows); any other base stays unresolved."""
+    body = ("void f(StgRec *owner, s32 i) {\n"
+            "    StgRec *slot;\n"
+            "    StgRec *peer;\n"
+            "    slot = alloc();\n"
+            "    slot->f02 = 0x20;\n"
+            "    *(u32 *)((u8 *)slot + 0x328) = 1; /* PS1-layout */\n"
+            "    *(u32 *)((u8 *)owner + 0x328) = 2; /* PS1-layout */\n"
+            "    if (peer->f02 == 0x23) {\n"
+            "        g((u8 *)peer + 0x364);\n"
+            "    }\n"
+            "    h((u8 *)other + 0x10);\n"
+            "}\n")
+    got = recviews.site_vars(body)
+    res = {(s[4], s[2]): (kinds, how) for s, kinds, how in recviews.resolve_sites(body, got, {0x23}, 'caller')}
+    assert res[("slot", 0x328)] == ({0x20}, "store")
+    assert res[("owner", 0x328)] == ({0x23}, "caller")
+    assert res[("peer", 0x364)] == ({0x23}, "guard")
+    assert res[("other", 0x10)] == (set(), "?")
+    assert recviews.kind_label({0x23, 0x20}) == "f02=0x20|0x23" and recviews.kind_label(set()) == "f02=?"
+    # without the function's kinds the parameter is unresolved
+    res = {(s[4], s[2]): how for s, _, how in recviews.resolve_sites(body, got, set(), '?')}
+    assert res[("owner", 0x328)] == "?"
+
+
+def test_recviews_caller_kinds_need_every_caller():
+    tables = {"disp_a": {5}, "disp_b": {6}}
+    callers = {"leaf": {"mid"}, "mid": {"disp_a", "disp_b"}, "half": {"disp_a", "setup"}, "loop": {"loop", "disp_a"}}
+    got = recviews.caller_kinds(tables, callers)
+    assert got["mid"] == {5, 6} and got["leaf"] == {5, 6}
+    assert "half" not in got and "loop" not in got
