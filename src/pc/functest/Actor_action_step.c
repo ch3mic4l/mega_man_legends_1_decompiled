@@ -205,17 +205,17 @@ static int hlog_n;
 static void hb(u8 *rec, u8 kind) {
     if (hlog_n < 64) {
         hlog[hlog_n].kind = kind;
-        hlog[hlog_n++].val = rec[9];
+        hlog[hlog_n++].val = rec[9]; /* PS1-layout */
     }
-    if (rec[0x5F0] & 1) {
-        rec[9] = (u8)(rec[0x5F1] % 21);
+    if (rec[0x5F0] & 1) { /* PS1-layout */
+        rec[9] = (u8)(rec[0x5F1] % 21); /* PS1-layout */
     }
-    rec[0x5F2] = rec[9];
+    rec[0x5F2] = rec[9]; /* PS1-layout */
 }
 static void ha(u8 *rec, u8 kind) {
     if (hlog_n < 64) {
         hlog[hlog_n].kind = kind;
-        hlog[hlog_n++].val = rec[9];
+        hlog[hlog_n++].val = rec[9]; /* PS1-layout */
     }
 }
 static const unsigned char before_asm_idx[9] = {0, 1, 2, 3, 4, 6, 11, 13, 14};
@@ -318,46 +318,46 @@ static void model(u8 *r, Stat *st) {
     u32 v0, v1, a0, a1, a2, a3, t;
     u32 w[4], pair[2];
 
-    memcpy(&pair[0], r + 0x14, 4); /* lwl/lwr of the 8 bytes: both halves are loaded before the stores */
-    memcpy(&pair[1], r + 0x18, 4);
-    memcpy(w, r + 0x1C, 16);
-    memcpy(r + 0x2C, pair, 8);
-    memcpy(r + 0x34, w, 16);
-    memcpy(&pair[0], r + 0x54, 4);
-    memcpy(&pair[1], r + 0x58, 4);
-    memcpy(r + 0x5C, pair, 8);
-    v1 = r[0xAC];
-    a1 = rd16u(r + 0x6E);
-    a2 = r[0x74];
-    v0 = r[0xBD];
-    a3 = r[0x76];
+    memcpy(&pair[0], r + 0x14, 4); /* PS1-layout */ /* lwl/lwr of the 8 bytes: both halves are loaded before the stores */
+    memcpy(&pair[1], r + 0x18, 4); /* PS1-layout */
+    memcpy(w, r + 0x1C, 16); /* PS1-layout */
+    memcpy(r + 0x2C, pair, 8); /* PS1-layout */
+    memcpy(r + 0x34, w, 16); /* PS1-layout */
+    memcpy(&pair[0], r + 0x54, 4); /* PS1-layout */
+    memcpy(&pair[1], r + 0x58, 4); /* PS1-layout */
+    memcpy(r + 0x5C, pair, 8); /* PS1-layout */
+    v1 = r[0xAC]; /* PS1-layout */
+    a1 = rd16u(r + 0x6E); /* PS1-layout */
+    a2 = r[0x74]; /* PS1-layout */
+    v0 = r[0xBD]; /* PS1-layout */
+    a3 = r[0x76]; /* PS1-layout */
     v0 &= 0xF7u;
-    r[0xAD] = (u8)v1;
+    r[0xAD] = (u8)v1; /* PS1-layout */
     wr16(r, 0xB2, a1);
-    r[0x75] = (u8)a2;
-    r[0x77] = (u8)a3;
-    r[0xBD] = (u8)v0; /* the delay slot of the call */
-    v0 = (u32)func_8004AF28((SVECTOR *)(r + 0x14));
+    r[0x75] = (u8)a2; /* PS1-layout */
+    r[0x77] = (u8)a3; /* PS1-layout */
+    r[0xBD] = (u8)v0; /* PS1-layout */ /* the delay slot of the call */
+    v0 = (u32)func_8004AF28((SVECTOR *)(r + 0x14)); /* PS1-layout */
     a0 = v0;
     if (a0 != 0) {
-        r[9] = 0xA;
-        r[0xA] = 0;
-        r[0xB] = (u8)a0;
+        r[9] = 0xA; /* PS1-layout */
+        r[0xA] = 0; /* PS1-layout */
+        r[0xB] = (u8)a0; /* PS1-layout */
         st->hit++;
     } else {
-        v1 = rd32(r + 8) & 0xFFFF00u;
+        v1 = rd32(r + 8) & 0xFFFF00u; /* PS1-layout */
         if (v1 == 0xA00u) {
-            r[0xA] = 1;
+            r[0xA] = 1; /* PS1-layout */
             st->phase1++;
         }
     }
-    v0 = (u32)(s32)(s8)r[0x449];
+    v0 = (u32)(s32)(s8)r[0x449]; /* PS1-layout */
     if (v0 == 0) {
-        v0 = (u32)(s32)(s8)r[0x110];
+        v0 = (u32)(s32)(s8)r[0x110]; /* PS1-layout */
         if (v0 == 0) {
-            v0 = r[6];
+            v0 = r[6]; /* PS1-layout */
             v0 |= 3;
-            r[6] = (u8)v0;
+            r[6] = (u8)v0; /* PS1-layout */
             st->calls |= CALL_4174C;
             st->cd_zero++;
             goto after_flag;
@@ -366,35 +366,35 @@ static void model(u8 *r, Stat *st) {
             st->cd_neg++;
             goto set_bits;
         }
-        v0 = r[0x111];
+        v0 = r[0x111]; /* PS1-layout */
         v1 = v0 - 1;
         v0 = v1 << 24;
-        r[0x111] = (u8)v1;
+        r[0x111] = (u8)v1; /* PS1-layout */
         if ((s32)v0 >= 0) {
             v0 = v1 & 2;
             if (v0 == 0) {
                 st->cd_set++;
                 goto set_bits;
             }
-            v0 = r[6];
+            v0 = r[6]; /* PS1-layout */
             v0 &= 0xFDu;
             st->cd_clr++;
-            r[6] = (u8)v0;
+            r[6] = (u8)v0; /* PS1-layout */
             goto after_flag;
         }
-        v0 = r[6];
-        r[0x71] = 0;
-        r[0x110] = 0;
+        v0 = r[6]; /* PS1-layout */
+        r[0x71] = 0; /* PS1-layout */
+        r[0x110] = 0; /* PS1-layout */
         st->cd_pos++;
         goto set_bits_loaded;
     }
 set_bits:
-    v0 = r[6];
+    v0 = r[6]; /* PS1-layout */
 set_bits_loaded:
     v0 |= 3;
-    r[6] = (u8)v0;
+    r[6] = (u8)v0; /* PS1-layout */
 after_flag:
-    v0 = (u32)(s32)(s8)r[0x174];
+    v0 = (u32)(s32)(s8)r[0x174]; /* PS1-layout */
     v1 = v0 & 0xC0u;
     wr32(r, 0x188, 0);
     if (v1 != 0) {
@@ -404,26 +404,26 @@ after_flag:
             st->calls |= CALL_42734;
         }
     }
-    v0 = (u32)(s32)(s8)r[0xBD];
+    v0 = (u32)(s32)(s8)r[0xBD]; /* PS1-layout */
     if ((v0 & 0x80u) == 0) {
-        v0 = r[9];
+        v0 = r[9]; /* PS1-layout */
         t = D_80089FF8[v0]; /* the table index is the byte, the entry a PS1 address */
         PS1_FN(RecFn, t)(r);
-        v0 = r[9];
+        v0 = r[9]; /* PS1-layout */
         t = D_80089FA4[v0];
         PS1_FN(RecFn, t)(r);
     } else {
         st->skipped++;
     }
     a0 = (u32)func_8004B414(r);
-    v1 = (u32)(s32)(s8)r[0x74];
+    v1 = (u32)(s32)(s8)r[0x74]; /* PS1-layout */
     if (v1 == 1 && (a0 & 0x2000u) != 0) {
-        v0 = r[9] - 7u;
+        v0 = r[9] - 7u; /* PS1-layout */
         if (v0 < 2u) {
-            v0 = r[0xA];
+            v0 = r[0xA]; /* PS1-layout */
             if (v0 < 4u) {
                 Actor_anim_request(r, 0x15, 0, 1);
-                r[0xA] = 4;
+                r[0xA] = 4; /* PS1-layout */
                 wr16(r, 0x46, 0);
                 wr16(r, 0x4E, 0);
                 st->snd++;
@@ -494,7 +494,7 @@ static void fmt_log(const Snap *s, char *out, size_t n) {
     int i;
     size_t o = 0;
 
-    out[0] = 0;
+    out[0] = 0; /* PS1-layout */
     for (i = 0; i < s->log_n && o + 8 < n; i++)
         o += (size_t)snprintf(out + o, n - o, "%s%c%u", i ? " " : "", s->log[i].kind, s->log[i].val);
 }
@@ -776,7 +776,7 @@ static void lit_scratch(const Fx *x, const u8 *r0, const u8 *sp0, u8 *w) {
         W(0xC0 + k) = r0[0x14 + k];
         W(0xC8 + k) = r0[0x14 + k];
     }
-    W(0xF6) = r0[0x74];
+    W(0xF6) = r0[0x74]; /* PS1-layout */
     W(0xFF) = 0;
     for (k = 0x100; k < 0x118; k++)
         W(k) = 0;
@@ -1145,7 +1145,7 @@ void functest_Actor_action_step(void) {
     text[n] = 0;
     if (!(WIFEXITED(status) && WEXITSTATUS(status) == 0))
         fprintf(stderr, "Actor_action_step: the child ended with status 0x%X; its stderr:\n%s\n", status, text);
-    for (p = strstr(text, "pc_missing_func:"); p != NULL; p = strstr(p + 1, "pc_missing_func:"))
+    for (p = strstr(text, "pc_missing_func:"); p != NULL; p = strstr(p + 1, "pc_missing_func:")) /* PS1-layout */
         stubs++;
     FT_CHECK(stubs == 2);
     FT_CHECK(strstr(text, "func_800426F8") != NULL && strstr(text, "func_80042734") != NULL);

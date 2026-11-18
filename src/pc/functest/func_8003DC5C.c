@@ -206,13 +206,13 @@ static void model(u8 *r, Stat *st) {
         }
         func_800423C8(r);
         Actor_anim_request(r, 0x14, 0, 1);
-        Actor_stick_step(r, (s16)(s32)(s8)r[0x112]);
+        Actor_stick_step(r, (s16)(s32)(s8)r[0x112]); /* PS1-layout */
         func_8001A008(0x92, 0, 0);
         return;
     case 1:
     case 2:
         stale = r[0xA];
-        Actor_stick_step(r, (s16)(s32)(s8)r[0x112]);
+        Actor_stick_step(r, (s16)(s32)(s8)r[0x112]); /* PS1-layout */
         v0 = rd16u(r + 0x138);
         v0 &= s1;
         if (v0 == 0) {
@@ -237,7 +237,7 @@ static void model(u8 *r, Stat *st) {
         st->c12_up++;
         return;
     case 3:
-        Actor_stick_step(r, (s16)(s32)(s8)r[0x112]);
+        Actor_stick_step(r, (s16)(s32)(s8)r[0x112]); /* PS1-layout */
         v0 = FL(F_P3_UNSIGNED) ? rd16u(r + 0x46) : (u32)rd16s(r + 0x46);
         v1 = v0;
         v0 = 0u - v0;
@@ -262,7 +262,7 @@ static void model(u8 *r, Stat *st) {
         r[0xA] = (u8)v0;
         /* fall through */
     default:
-        Actor_stick_step(r, (s16)(s32)(s8)r[0x112]);
+        Actor_stick_step(r, (s16)(s32)(s8)r[0x112]); /* PS1-layout */
         v0 = rd16u(r + 0x46);
         v0 += 0x30;
         wr16(r, 0x46, v0);

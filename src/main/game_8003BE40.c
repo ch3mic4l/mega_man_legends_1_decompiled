@@ -556,9 +556,9 @@ void func_8003CB20(u8 *rec) {
             func_800423C8(rec);
             Actor_anim_request(rec, 0, 0, 0);
         } else if (rec[0x174] & 0x40) {
-            Actor_anim_request(rec, 0x40, rec[0x100], 0);
+            Actor_anim_request(rec, 0x40, rec[0x100], 0); /* PS1-layout */
         } else {
-            Actor_anim_request(rec, 0x60, rec[0x100], 0);
+            Actor_anim_request(rec, 0x60, rec[0x100], 0); /* PS1-layout */
         }
     } else {
         rec[0x44D] = 0;
@@ -589,9 +589,9 @@ void func_8003CBF8(u8 *rec) {
         rec[0x174] = v;
         if ((v & 0xC0) || *(s8 *)(rec + 0x177) != 0) {
             if (v & 0x40) {
-                Actor_anim_request(rec, 0x40, rec[0x100], 0);
+                Actor_anim_request(rec, 0x40, rec[0x100], 0); /* PS1-layout */
             } else {
-                Actor_anim_request(rec, 0x60, rec[0x100], 0);
+                Actor_anim_request(rec, 0x60, rec[0x100], 0); /* PS1-layout */
             }
             return;
         }
@@ -607,7 +607,7 @@ void func_8003CBF8(u8 *rec) {
         if (*(s8 *)(rec + 0xA6) & 0x80) {
             func_8001A008(0x90, 0, 0);
         }
-        Actor_move_local(rec, *(s16 *)(rec + 0x44), 0, 0);
+        Actor_move_local(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
     }
 }
 
@@ -694,7 +694,7 @@ void Actor_action_turn_in_place(u8 *rec) {
         rec[0xA] += 2; /* PS1-layout */
         rec[0x174] |= 4; /* PS1-layout */
         Actor_anim_request(rec, anim, 0, 1);
-        Actor_turn_by_buttons(rec, *(s8 *)(rec + 0x112));
+        Actor_turn_by_buttons(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
         break;
     case 1:
         if (rec[0xA4] == 1) {
@@ -712,7 +712,7 @@ void Actor_action_turn_in_place(u8 *rec) {
                 Actor_anim_request(rec, 1, 9, 0);
             }
         }
-        Actor_turn_by_buttons(rec, *(s8 *)(rec + 0x112));
+        Actor_turn_by_buttons(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
         break;
     case 3:
         if (rec[0xA4] == 5) {
@@ -722,7 +722,7 @@ void Actor_action_turn_in_place(u8 *rec) {
         /* fall through */
     case 4:
         func_80042044(rec, 0x28, 0x28);
-        Actor_turn_by_buttons(rec, *(s8 *)(rec + 0x112));
+        Actor_turn_by_buttons(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
         if (*(s8 *)(rec + 0xA6) & 0x80) {
             func_8001A008(0x91, 0, 0);
         }
@@ -1100,7 +1100,7 @@ void func_8003D960(u8 *rec) {
     } else {
         *(s16 *)(rec + 0x48) = 0;
     }
-    Actor_move_local(rec, 0, 0, *(s16 *)(rec + 0x48));
+    Actor_move_local(rec, 0, 0, *(s16 *)(rec + 0x48)); /* PS1-layout */
     if (rec[0xA4] == 8) {
         func_8001A008(0x95, 0, 0);
     }
@@ -1151,7 +1151,7 @@ void func_8003DA34(u8 *rec) {
         }
         break;
     case 2:
-        Actor_stick_step(rec, *(s8 *)(rec + 0x112));
+        Actor_stick_step(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
         if (mask & *(u16 *)(rec + 0x138)) {
             h = (*(s16 *)(rec + 0x46) = *(u16 *)(rec + 0x46) + 0x30); /* PS1-layout */
             if (h >= 0) {
@@ -1163,7 +1163,7 @@ void func_8003DA34(u8 *rec) {
         }
         break;
     case 3:
-        Actor_stick_step(rec, *(s8 *)(rec + 0x112));
+        Actor_stick_step(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
         h = *(s16 *)(rec + 0x46);
         if (-h >= 0x241) {
             *(s16 *)(rec + 0x46) = h + 0x240;
@@ -1178,7 +1178,7 @@ void func_8003DA34(u8 *rec) {
         rec[0xA] = rec[0xA] + 1;
         /* fall through */
     case 5:
-        Actor_stick_step(rec, *(s8 *)(rec + 0x112));
+        Actor_stick_step(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
         *(s16 *)(rec + 0x46) = *(u16 *)(rec + 0x46) + 0x30;
         break;
     case 6:
@@ -1187,7 +1187,6 @@ void func_8003DA34(u8 *rec) {
     }
 }
 
-void Actor_stick_step(u8 *rec, s16 idx);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 /* Phase 6's two endings: start the facing's animation (not forced) and step the phase, or take the turn. */
@@ -1235,12 +1234,12 @@ void func_8003DC5C(u8 *rec) {
         }
         func_800423C8(rec);
         Actor_anim_request(rec, 0x14, 0, 1);
-        Actor_stick_step(rec, *(s8 *)(rec + 0x112));
+        Actor_stick_step(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
         func_8001A008(0x92, 0, 0);
         break;
     case 1:
     case 2:
-        Actor_stick_step(rec, *(s8 *)(rec + 0x112));
+        Actor_stick_step(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
         if (mask & *(u16 *)(rec + 0x138)) {
             h = *(u16 *)(rec + 0x46) + 0x30;
             *(s16 *)(rec + 0x46) = h;
@@ -1253,7 +1252,7 @@ void func_8003DC5C(u8 *rec) {
         }
         break;
     case 3:
-        Actor_stick_step(rec, *(s8 *)(rec + 0x112));
+        Actor_stick_step(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
         if (-*(s16 *)(rec + 0x46) >= 0x241) { /* PS1-layout */
             *(s16 *)(rec + 0x46) += 0x240; /* PS1-layout */
         } else {
@@ -1268,7 +1267,7 @@ void func_8003DC5C(u8 *rec) {
         rec[0xA] = rec[0xA] + 1;
         /* fall through */
     case 5:
-        Actor_stick_step(rec, *(s8 *)(rec + 0x112));
+        Actor_stick_step(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
         *(s16 *)(rec + 0x46) = *(u16 *)(rec + 0x46) + 0x30;
         break;
     case 6:
@@ -1377,8 +1376,8 @@ void Actor_stick_step(u8 *rec, s16 idx) {
             }
         }
     }
-    m0 = *(u16 *)(rec + (idx << 3) + 0x148);
-    m1 = *(u16 *)(rec + (idx << 3) + 0x14A);
+    m0 = *(u16 *)(rec + ((u32)(s32)idx << 3) + 0x148);
+    m1 = *(u16 *)(rec + ((u32)(s32)idx << 3) + 0x14A);
     v = mask & m0;
     if (v != 0) {
         if (v != m0) {
@@ -1400,7 +1399,7 @@ void Actor_stick_step(u8 *rec, s16 idx) {
         }
     }
     func_80042044(rec, 4, 0x20);
-    Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
+    Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48)); /* PS1-layout */
     if (*(s8 *)(rec + 0x74) == 0) {
         if (rec[9] == 7) {
             Actor_anim_request(rec, 0x13, 0, 1);
@@ -1593,7 +1592,7 @@ void func_8003E6B0(u8 *rec) {
         rec[0x169] = 1;
         rec[0x44A] = 0;
         Actor_action_flags_reset(rec);
-        Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
+        Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48)); /* PS1-layout */
         func_8001B2F0(0x16);
         func_8001A008(0x97, 0, 0);
         func_800395E8();
@@ -1612,7 +1611,7 @@ void func_8003E6B0(u8 *rec) {
             *(u16 *)(rec + 0x44) -= 0x40;
         }
         if (*(s16 *)(rec + 0x44) != 0) {
-            Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
+            Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48)); /* PS1-layout */
         } else {
             *(s16 *)(rec + 0x44) = 0;
             rec[0xA]++;
@@ -1641,7 +1640,7 @@ void func_8003E860(u8 *rec) {
     switch (rec[0xA]) {
     case 0:
     case 1:
-        Actor_anim_request(rec, 0x22, -(rec[0xA] != 0) & 6, 1);
+        Actor_anim_request(rec, 0x22, -(rec[0xA] != 0) & 6, 1); /* PS1-layout */
         *(s16 *)(rec + 0x44) = -0x200;
         Actor_action_flags_reset(rec);
         *(s16 *)(rec + 0x46) = -0x160;
@@ -1651,7 +1650,7 @@ void func_8003E860(u8 *rec) {
         rec[0x168] = 1;
         rec[0x169] = 1;
         rec[0x44A] = 0;
-        Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
+        Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48)); /* PS1-layout */
         func_8001B2F0(0x16);
         func_8001A008(0x98, 0, 0);
         func_800395E8();
@@ -1668,7 +1667,7 @@ void func_8003E860(u8 *rec) {
                 rec[0xA] += 2;
             }
             *(u16 *)(rec + 0x46) += 0x30;
-            Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
+            Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48)); /* PS1-layout */
         }
         break;
     case 3:
@@ -1706,7 +1705,7 @@ void func_8003E860(u8 *rec) {
             rec[0xA]++;
         } else {
             *(u16 *)(rec + 0x46) += 0x30;
-            Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
+            Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48)); /* PS1-layout */
         }
         break;
     case 5:
@@ -2750,9 +2749,9 @@ s32 func_80040630(u8 *rec, s32 use_edge) {
 
 /* Starts the actor's mode-7 action when a button of the mask +0x138 has just been pressed; returns whether it started. */
 s32 func_800406A8(u8 *rec) {
-    if (*(u16 *) (rec + 0x11E) & *(u16 *) (rec + 0x138)) {
-        rec[9] = 7;
-        *(s16 *) (rec + 0xA) = 0;
+    if (*(u16 *) (rec + 0x11E) & *(u16 *) (rec + 0x138)) { /* PS1-layout */
+        rec[9] = 7; /* PS1-layout */
+        *(s16 *) (rec + 0xA) = 0; /* PS1-layout */
         return 1;
     }
     return 0;
@@ -3073,7 +3072,7 @@ void func_80040E9C(u8 *rec, s16 sel) {
     rec[0x105] = 0;
     rec[0x100] = 0;
     if (!(rec[0x174] & 4) && rec[0xAC] == rec[0xAD]) {
-        Actor_anim_request(rec, rec[0x104], 0, 1);
+        Actor_anim_request(rec, rec[0x104], 0, 1); /* PS1-layout */
     }
 }
 
@@ -3658,12 +3657,12 @@ void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel) {
  * (returns 0). */
 /* PS1-layout */
 s32 func_80042044(u8 *rec, s32 turn_step, s32 turn_limit) {
-    u32 turn_mask = *(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A);
-    u32 held_turn = *(u16 *)(rec + 0x11C) & turn_mask;
+    u32 turn_mask = *(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A); /* PS1-layout */
+    u32 held_turn = *(u16 *)(rec + 0x11C) & turn_mask; /* PS1-layout */
     s32 result = 0;
 
     if (held_turn != 0 && held_turn != turn_mask) {
-        result = Actor_turn_accel(rec, turn_step, turn_limit, *(u16 *)(rec + 0x12A));
+        result = Actor_turn_accel(rec, turn_step, turn_limit, *(u16 *)(rec + 0x12A)); /* PS1-layout */
     } else {
         *(s16 *)(rec + 0xB4) = 0;
     }
@@ -3705,32 +3704,32 @@ s32 Actor_turn_accel(u8 *rec, s32 turn_step, s32 turn_limit, s32 grow_mask) {
     s32 result;
     s16 turn;
 
-    if (*(u16 *)(rec + 0x11C) & grow_mask) {
-        turn = *(s16 *)(rec + 0xB4);
+    if (*(u16 *)(rec + 0x11C) & grow_mask) { /* PS1-layout */
+        turn = *(s16 *)(rec + 0xB4); /* PS1-layout */
         result = 1;
         if (turn >= 0) {
             turn += turn_step;
-            *(s16 *)(rec + 0xB4) = turn;
+            *(s16 *)(rec + 0xB4) = turn; /* PS1-layout */
             if (turn_limit < turn) {
-                *(s16 *)(rec + 0xB4) = turn_limit;
+                *(s16 *)(rec + 0xB4) = turn_limit; /* PS1-layout */
             }
-            *(s16 *)(rec + 0xB6) = turn_step;
+            *(s16 *)(rec + 0xB6) = turn_step; /* PS1-layout */
         } else {
             goto clear;
         }
     } else {
-        turn = *(s16 *)(rec + 0xB4);
+        turn = *(s16 *)(rec + 0xB4); /* PS1-layout */
         result = 2;
         if (turn > 0) {
 clear:
             *(s16 *)(rec + 0xB4) = 0;
         } else {
             turn -= turn_step;
-            *(s16 *)(rec + 0xB4) = turn;
+            *(s16 *)(rec + 0xB4) = turn; /* PS1-layout */
             if (turn < -turn_limit) {
-                *(s16 *)(rec + 0xB4) = -turn_limit;
+                *(s16 *)(rec + 0xB4) = -turn_limit; /* PS1-layout */
             }
-            *(s16 *)(rec + 0xB6) = -turn_step;
+            *(s16 *)(rec + 0xB6) = -turn_step; /* PS1-layout */
         }
     }
     *(u16 *)(rec + 0x56) = (*(u16 *)(rec + 0x56) + *(u16 *)(rec + 0xB4)) & 0xFFF;
@@ -3790,44 +3789,44 @@ done:
 void func_80042314(u8 *rec) {
     func_8002D004((s32)PS1_A(rec), 0, 0);
     rec[0x449] = 0; /* PS1-layout */
-    rec[0x111] = 0;
-    rec[0x71] = 0;
-    rec[0x73] = 0;
-    *(s32 *)(rec + 0x188) = 0;
-    *(s32 *)(rec + 0x18C) = 0;
-    *(s32 *)(rec + 0x190) = 0;
-    *(s32 *)(rec + 0x194) = 0;
-    rec[0x168] = 0;
-    rec[0x169] = 0;
-    if (rec[0] & 1) {
-        rec[0] = 3;
-        rec[6] = 3;
-        if (rec[8] == 3) {
-            rec[9] = 3;
+    rec[0x111] = 0; /* PS1-layout */
+    rec[0x71] = 0; /* PS1-layout */
+    rec[0x73] = 0; /* PS1-layout */
+    *(s32 *)(rec + 0x188) = 0; /* PS1-layout */
+    *(s32 *)(rec + 0x18C) = 0; /* PS1-layout */
+    *(s32 *)(rec + 0x190) = 0; /* PS1-layout */
+    *(s32 *)(rec + 0x194) = 0; /* PS1-layout */
+    rec[0x168] = 0; /* PS1-layout */
+    rec[0x169] = 0; /* PS1-layout */
+    if (rec[0] & 1) { /* PS1-layout */
+        rec[0] = 3; /* PS1-layout */
+        rec[6] = 3; /* PS1-layout */
+        if (rec[8] == 3) { /* PS1-layout */
+            rec[9] = 3; /* PS1-layout */
             return;
         }
     }
-    rec[0xBD] = 8;
+    rec[0xBD] = 8; /* PS1-layout */
 }
 
 /* Resets the actor's action flags and saves its current animation and phase for later action checks. */
 void Actor_action_flags_reset(u8 *rec) {
-    rec[0x174] = 0;
-    rec[0x177] = 0;
-    rec[0x175] &= 0xFE;
-    rec[0x104] = rec[0xAC];
-    rec[0x100] = rec[0xA4];
+    rec[0x174] = 0; /* PS1-layout */
+    rec[0x177] = 0; /* PS1-layout */
+    rec[0x175] &= 0xFE; /* PS1-layout */
+    rec[0x104] = rec[0xAC]; /* PS1-layout */
+    rec[0x100] = rec[0xA4]; /* PS1-layout */
 }
 
 /* Sets bit 0 (mask 0x01) of the actor's byte +0x175, the flag Actor_action_flags_reset clears. */
 void func_800423C8(u8 *rec) {
-    rec[0x175] |= 1;
+    rec[0x175] |= 1; /* PS1-layout */
 }
 
 /* Maps the mode byte +9 and the signed byte +0x112 of an actor record to an animation number: modes 2 and 8 give 0x61 for 0, 0x63 for 1, 0x62 for 3;
  * everything else 0x60. (func_80042458 is the same table for 0x40..0x43.) */
 s32 func_800423DC(u8 *rec) {
-    switch (rec[9]) {
+    switch (rec[9]) { /* PS1-layout */
     case 0:
     case 1:
     case 3:
@@ -3840,7 +3839,7 @@ s32 func_800423DC(u8 *rec) {
         break;
     case 2:
     case 8:
-        switch ((s8) rec[0x112]) {
+        switch ((s8) rec[0x112]) { /* PS1-layout */
         case 0:
             return 0x61;
         case 1:
@@ -3855,7 +3854,7 @@ s32 func_800423DC(u8 *rec) {
 
 /* func_800423DC with 0x40..0x43 in place of 0x60..0x63. */
 s32 func_80042458(u8 *rec) {
-    switch (rec[9]) {
+    switch (rec[9]) { /* PS1-layout */
     case 0:
     case 1:
     case 3:
@@ -3868,7 +3867,7 @@ s32 func_80042458(u8 *rec) {
         break;
     case 2:
     case 8:
-        switch ((s8) rec[0x112]) {
+        switch ((s8) rec[0x112]) { /* PS1-layout */
         case 0:
             return 0x41;
         case 1:
@@ -3966,7 +3965,7 @@ void Actor_pad_masks_load(CornerRec *rec, s32 row) {
 
     i = 0;
     base = D_8008A04C;
-    p = (u16 *)((u8 *)base + (row << 5));
+    p = (u16 *)((u8 *)base + ((u32)row << 5));
     for (; i < 16; i++) {
         rec->src[i] = *p++;
     }

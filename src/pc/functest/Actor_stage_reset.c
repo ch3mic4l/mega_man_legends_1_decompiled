@@ -59,76 +59,76 @@ static void construct(u8 *img, int is_player, int bit80) {
     u32 i;
 
     if (bit80) {
-        r[0] = 0;
-        r[6] = 0;
+        r[0] = 0; /* PS1-layout */
+        r[6] = 0; /* PS1-layout */
     } else {
-        r[0] = 3;
-        r[6] = 3;
-        r[2] = 0;
-        r[3] = 0;
-        put16(r + 4, 0);
-        put32(r + 0xC, 0);
-        put32(r + 8, 0);
+        r[0] = 3; /* PS1-layout */
+        r[6] = 3; /* PS1-layout */
+        r[2] = 0; /* PS1-layout */
+        r[3] = 0; /* PS1-layout */
+        put16(r + 4, 0); /* PS1-layout */
+        put32(r + 0xC, 0); /* PS1-layout */
+        put32(r + 8, 0); /* PS1-layout */
     }
-    put32(r + 0x78, PS1_KSEG0_BASE + 0x97D90u);
-    r[0xBD] = 0;
-    r[0x75] = 0;
-    r[0x74] = 0;
-    r[0x77] = 0;
-    r[0x76] = 0;
-    put32(r + 0x184, 0);
-    r[0x110] = 0;
-    r[0x111] = 0;
-    r[0x449] = 0;
-    r[2] = is_player ? 0 : 1;
+    put32(r + 0x78, PS1_KSEG0_BASE + 0x97D90u); /* PS1-layout */
+    r[0xBD] = 0; /* PS1-layout */
+    r[0x75] = 0; /* PS1-layout */
+    r[0x74] = 0; /* PS1-layout */
+    r[0x77] = 0; /* PS1-layout */
+    r[0x76] = 0; /* PS1-layout */
+    put32(r + 0x184, 0); /* PS1-layout */
+    r[0x110] = 0; /* PS1-layout */
+    r[0x111] = 0; /* PS1-layout */
+    r[0x449] = 0; /* PS1-layout */
+    r[2] = is_player ? 0 : 1; /* PS1-layout */
     /* Actor_pad_masks_load: row ROW of D_8008A04C */
     for (i = 0; i < 16; i++) {
         src[i] = row_hw(ROW * 16 + i);
-        put16(r + 0x124 + 2 * i, src[i]);
+        put16(r + 0x124 + 2 * i, src[i]); /* PS1-layout */
     }
-    put16(r + 0x144, src[0] | src[1]);
-    put16(r + 0x146, src[0]);
-    put16(r + 0x148, src[4] | src[5]);
-    put16(r + 0x14A, src[5]);
-    put16(r + 0x14C, src[4] | src[5]);
-    put16(r + 0x14E, src[4]);
-    put16(r + 0x150, src[0] | src[1]);
-    put16(r + 0x152, src[0]);
-    put16(r + 0x154, src[0] | src[1]);
-    put16(r + 0x156, src[1]);
-    put16(r + 0x158, src[4] | src[5]);
-    put16(r + 0x15A, src[4]);
-    put16(r + 0x15C, src[4] | src[5]);
-    put16(r + 0x15E, src[5]);
-    put16(r + 0x160, src[0] | src[1]);
-    put16(r + 0x162, src[1]);
+    put16(r + 0x144, src[0] | src[1]); /* PS1-layout */
+    put16(r + 0x146, src[0]); /* PS1-layout */
+    put16(r + 0x148, src[4] | src[5]); /* PS1-layout */
+    put16(r + 0x14A, src[5]); /* PS1-layout */
+    put16(r + 0x14C, src[4] | src[5]); /* PS1-layout */
+    put16(r + 0x14E, src[4]); /* PS1-layout */
+    put16(r + 0x150, src[0] | src[1]); /* PS1-layout */
+    put16(r + 0x152, src[0]); /* PS1-layout */
+    put16(r + 0x154, src[0] | src[1]); /* PS1-layout */
+    put16(r + 0x156, src[1]); /* PS1-layout */
+    put16(r + 0x158, src[4] | src[5]); /* PS1-layout */
+    put16(r + 0x15A, src[4]); /* PS1-layout */
+    put16(r + 0x15C, src[4] | src[5]); /* PS1-layout */
+    put16(r + 0x15E, src[5]); /* PS1-layout */
+    put16(r + 0x160, src[0] | src[1]); /* PS1-layout */
+    put16(r + 0x162, src[1]); /* PS1-layout */
     /* the mode-0 defaults */
-    put16(r + 0xB0, 0x50);
-    put16(r + 0x6E, 0x50);
-    r[0x16A] = 0;
-    r[0x16B] = 0;
-    r[0x16C] = 0;
-    r[0x170] = 0;
-    r[0x172] = 0;
-    r[0x171] = 0;
-    r[0x173] = 1;
-    r[0x44C] = 0;
-    r[0x44E] = 0;
-    put32(r + 0x450, 0);
+    put16(r + 0xB0, 0x50); /* PS1-layout */
+    put16(r + 0x6E, 0x50); /* PS1-layout */
+    r[0x16A] = 0; /* PS1-layout */
+    r[0x16B] = 0; /* PS1-layout */
+    r[0x16C] = 0; /* PS1-layout */
+    r[0x170] = 0; /* PS1-layout */
+    r[0x172] = 0; /* PS1-layout */
+    r[0x171] = 0; /* PS1-layout */
+    r[0x173] = 1; /* PS1-layout */
+    r[0x44C] = 0; /* PS1-layout */
+    r[0x44E] = 0; /* PS1-layout */
+    put32(r + 0x450, 0); /* PS1-layout */
     /* func_800177CC(+0x454, +0x458): both ends; func_800177CC(+0x474, +0x4B0): both ends, the word at +0x4B4 stays */
-    put32(r + 0x454, 0);
-    put32(r + 0x458, 0);
+    put32(r + 0x454, 0); /* PS1-layout */
+    put32(r + 0x458, 0); /* PS1-layout */
     for (i = 0; i < 16; i++)
-        put32(r + 0x474 + 4 * i, 0);
+        put32(r + 0x474 + 4 * i, 0); /* PS1-layout */
     /* func_80037534: slots at +0x4F4 + 8*i */
     for (i = 0; i < 16; i++) {
-        u8 *s = r + 0x4F4 + 8 * i;
-        s[0] = 0;
-        s[1] = 0;
-        s[2] = 0;
-        s[3] = 0;
-        s[4] = 0;
-        put16(s + 6, arr_hw(i));
+        u8 *s = r + 0x4F4 + 8 * i; /* PS1-layout */
+        s[0] = 0; /* PS1-layout */
+        s[1] = 0; /* PS1-layout */
+        s[2] = 0; /* PS1-layout */
+        s[3] = 0; /* PS1-layout */
+        s[4] = 0; /* PS1-layout */
+        put16(s + 6, arr_hw(i)); /* PS1-layout */
     }
 }
 

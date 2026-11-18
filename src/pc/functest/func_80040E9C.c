@@ -81,7 +81,7 @@ tail:
         return;
     }
     st->called++;
-    Actor_anim_request(r, r[0x104], 0, 1);
+    Actor_anim_request(r, r[0x104], 0, 1); /* PS1-layout */
 }
 
 typedef struct {

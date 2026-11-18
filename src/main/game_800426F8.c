@@ -106,7 +106,7 @@ case3:
                     *(s16 *)(rec + 0x44) = 0;
                 }
             }
-            Actor_move_local(rec, *(s16 *)(rec + 0x44), 0, 0);
+            Actor_move_local(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
         } else {
             *(s16 *)(rec + 0x44) = 0;
         }
@@ -367,7 +367,7 @@ case3:
                     *(s16 *)(rec + 0x44) = 0;
                 }
             }
-            Actor_move_local(rec, *(s16 *)(rec + 0x44), 0, 0);
+            Actor_move_local(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
         } else {
             *(s16 *)(rec + 0x44) = 0;
         }

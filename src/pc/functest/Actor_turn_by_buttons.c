@@ -148,11 +148,11 @@ static void model(u8 *r, s16 idx, Stat *st) {
         off = (s32)(u16)idx;
     off = model_wrong == 3 ? off * 4 : off * 8;
     row = r + off;
-    a3 = (s32)rd16u(r + 0x11C);
+    a3 = (s32)rd16u(r + 0x11C); /* PS1-layout */
     if (model_wrong == 8)
         a3 &= 0xFF;
-    a0 = (s32)rd16u(row + 0x148);
-    a1 = (s32)rd16u(row + 0x14A);
+    a0 = (s32)rd16u(row + 0x148); /* PS1-layout */
+    a1 = (s32)rd16u(row + 0x14A); /* PS1-layout */
     if (model_wrong == 2)
         a1 = a0;
     v0 = a3 & 0xFFFF;
@@ -174,8 +174,8 @@ static void model(u8 *r, s16 idx, Stat *st) {
     if (v0 == 0)
         goto L_190;
     v3 = model_wrong == 7 ? -0x120 : -0x140;
-    v0 = (s32)rd16u(r + 0x128);
-    a0 = (s32)rd16u(r + 0x12A);
+    v0 = (s32)rd16u(r + 0x128); /* PS1-layout */
+    a0 = (s32)rd16u(r + 0x12A); /* PS1-layout */
     v0 |= a0;
     v0 = a3 & v0;
     wr16(r, 0x48, (u32)v3);
@@ -188,8 +188,8 @@ static void model(u8 *r, s16 idx, Stat *st) {
     goto L_1BC;
 L_190:
     st->selmiss++;
-    v0 = (s32)rd16u(r + 0x128);
-    a0 = (s32)rd16u(r + 0x12A);
+    v0 = (s32)rd16u(r + 0x128); /* PS1-layout */
+    a0 = (s32)rd16u(r + 0x12A); /* PS1-layout */
     v3 = 0x140;
     v0 |= a0;
     v0 = a3 & v0;
@@ -209,8 +209,8 @@ L_1BC:
         s32 a2 = model_wrong == 10 ? 1 : 0;
         s32 s44, s48;
 
-        s44 = rd16s(r + 0x44); /* the asm: lh a1,0x44 then lh a3,0x48, in this order */
-        s48 = rd16s(r + 0x48);
+        s44 = rd16s(r + 0x44); /* PS1-layout */ /* the asm: lh a1,0x44 then lh a3,0x48, in this order */
+        s48 = rd16s(r + 0x48); /* PS1-layout */
         Actor_move_local(r, (s16)s44, (s16)a2, (s16)s48);
     }
 }
@@ -529,7 +529,7 @@ static void run_case(void) {
     for (k = 0; k < 3; k++) {
         s32 p = (s32)rng() >> 3;
 
-        memcpy(r + 0x1C + 4 * k, &p, 4);
+        memcpy(r + 0x1C + 4 * k, &p, 4); /* PS1-layout */
     }
     gte_pattern();
     queue_pattern();
