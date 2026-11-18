@@ -14,7 +14,7 @@ import yaml
 import forge_census as fc
 from release_check import CONFIG, ROOT
 
-CHAIN = 'seg_lake_earned_mb_maingate_ending'
+CHAIN = 'seg_lake_earned_mb_maingate_through'
 # Title, post-ruin, attract/story, epilogue, Flutter flights and ending/credits.
 # The unused entries in 22 and 24 have no play area (docs/pc-playthrough.md, P3).
 SCENES = {1, 2, 7, 21, 22, 24, 30}
@@ -26,11 +26,13 @@ OTHER = ('Scene', 'Reached without recorded play', 'Relocated-card load', 'Sweep
 
 def census(entries, result, chain_tip=CHAIN):
     ids = [e['id'] for e in entries]
+    if chain_tip not in ids:
+        raise ValueError(f'chain tip {chain_tip} is not in the manifest')
     rows = result['results']
     if ids != [r['id'] for r in rows] or not all(r['pass'] and r.get('stage_trace') for r in rows):
         raise ValueError('need a passing stage trace for every entry in this manifest, in order')
     chain = fc.chain(entries, chain_tip)
-    if not chain or chain[0].get('start', 'new_game') != 'new_game' or any(fc.forged(e) for e in chain):
+    if chain[0].get('start', 'new_game') != 'new_game' or any(fc.forged(e) for e in chain):
         raise ValueError(f'{chain_tip} must be an unmodified chain from New Game')
     earned = {e['id'] for e in chain}
     ancestry = {'new_game': {}}

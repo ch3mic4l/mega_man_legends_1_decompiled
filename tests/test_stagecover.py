@@ -24,6 +24,34 @@ def test_stage_trace_ignores_queued_window_and_tracks_areas():
                       dict(stage=15, area=1, load=15, live=15, input=15)]
 
 
+def test_cli_defaults_to_current_manifest_chain_tip(tmp_path, capsys):
+    tip = 'seg_lake_earned_mb_maingate_through'
+    entries = yaml.safe_load((rc.ROOT / rc.CONFIG).read_text())['milestones']
+    evidence = tmp_path / 'results.json'
+    evidence.write_text(json.dumps({'results': [
+        {'id': entry['id'], 'stage_trace': True, 'pass': True,
+         'stage_visits': [dict(stage=27, area=1, load=4, input=5)] if entry['id'] == tip else []}
+        for entry in entries
+    ]}))
+
+    assert sc.main([str(evidence)]) == 0
+    assert f'| 27 | Earned chain | 5 / `{tip}` (area 1) | 1 |' in capsys.readouterr().out
+
+
+def test_cli_rejects_unknown_chain_tip(tmp_path, capsys):
+    manifest = tmp_path / 'manifest.yaml'
+    manifest.write_text('milestones: [{id: earned}]\n')
+    evidence = tmp_path / 'results.json'
+    evidence.write_text('''{"results": [{"id": "earned", "pass": true, "stage_trace": true, "stage_visits": []}]}''')
+
+    with pytest.raises(SystemExit) as exc:
+        sc.main([str(evidence), '--manifest', str(manifest), '--chain-tip', 'missing-tip'])
+    assert exc.value.code == 1
+    out, err = capsys.readouterr()
+    assert not out
+    assert err == 'stagecover: chain tip missing-tip is not in the manifest\n'
+
+
 def test_census_preserves_provenance_and_checks_table(tmp_path):
     entries = [
         dict(id='earned'),
