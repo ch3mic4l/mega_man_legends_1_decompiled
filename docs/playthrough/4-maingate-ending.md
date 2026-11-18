@@ -3321,10 +3321,15 @@ phase-1 entry passes with every fact (release check at the merge, 364/364).
 At attack 5 phase 2 is 256 shots instead of 512 at attack 3, so a leg from it is about half as long in both phases. Lane3 won both
 phases at attack 5 in m7-segroute102 (not yet on master, from its door-omega card), so it was not repeated here.
 
-**Forges.** None: lane6's forge-free chain to the door card (`# Inherited forges: none`). The release entry saves an unmodified generated card at
-54590 (added in m7-segroute108); its one child is P-S108's ending (`seg_lake_earned_mb_maingate_ending`). The title entries are unchanged.
+**Forges.** None: lane6's forge-free chain to the door card (`# Inherited forges: none`). From m7-segroute108 until m7-segroute110 the
+release entry saved an unmodified generated card at 54590, whose one child was P-S108's ending (`seg_lake_earned_mb_maingate_ending`).
+P-S110 retired both: the leg now saves no card, the ending entry and its press file are deleted, and the current route from the door
+card to the title is P-S110's `seg_lake_earned_mb_maingate_through`. The title entries are unchanged.
 
 ## P-S108 — chapter 11 to the title by inputs from decomp's Machine Buster win (m7-segroute108-r1)
+
+**Historical** (retired by m7-segroute110): the win card and `seg_lake_earned_mb_maingate_ending` are gone from the manifest, and the
+commands below no longer run. The current route and census: [P-S110](#p-s110--the-machine-buster-win-and-chapter-11-to-the-title-in-one-run-the-win-cards-join-retired-m7-segroute110-r1).
 
 | Segment | Start | Verified end |
 | --- | --- | --- |
@@ -3362,14 +3367,17 @@ leg's end (54580/54589): place (stage 27 area 1, (-3648, -135)), Zenny, weapon, 
 Continue; of the saved fields only life changes (56 -> 112 at 4940). Scene-load fields, not saved state, differ while the Continue
 loads: `win` 46 -> 20, `gmode` 3 -> 1, `step` 2 -> 0 at 4940; at 5100 `win` and `gmode` agree with 54589 again and `step` stays 0.
 
-**Forges.** None. `tools/pc/forge_census.py --chain seg_lake_earned_mb_maingate_ending`: 39 entries, 0 forge, no override; the joins
+**Forges.** None. The census at the time (`--chain` on the deleted ending entry): 39 entries, 0 forge, no override; the joins
 are the chain's saves (`chain: copy`), the new one `seg_lake_earned_mb_maingate_mb_won` at 54590 (56 -> 112 at the Continue).
 
 ## P-S109 — the earned chain is the release chain (m7-segroute109-r1)
 
+**Historical** (superseded by m7-segroute110): the chain below ended in the ending entry P-S110 deleted; the release chain is now 38
+links with 8 joins, census command and figures in [P-S110](#p-s110--the-machine-buster-win-and-chapter-11-to-the-title-in-one-run-the-win-cards-join-retired-m7-segroute110-r1).
+
 With P-S108's ending leg, the chain `new_game` → … → `card-lake-earned-mb-maingate-door` → `seg_lake_earned_mb_maingate_mb_won` →
-`seg_lake_earned_mb_maingate_ending` reaches the title by inputs with no forge: `tools/pc/forge_census.py --chain
-seg_lake_earned_mb_maingate_ending --life-max 80` prints "39 entries; 0 forge", and no link has an override.
+`seg_lake_earned_mb_maingate_ending` reached the title by inputs with no forge: the census on that chain (`--chain` on the ending entry, `--life-max 80`)
+printed "39 entries; 0 forge", and no link had an override.
 `docs/playthrough/README.md` ("The chain that reaches the title") now names it as the release chain, with the full census table
 (9 joins below life_max and their owners) and the heal chain kept below it as historical, its 29 now-redundant entries listed
 (they stay in the manifest). The one join on this chapter's legs is the win's card (54590, life 56 of 112, the Continue gives
@@ -3390,7 +3398,7 @@ chain's census, `README.md`).
 **After:** one leg from the door card to the title with no card between, as lane3's m7-segroute105 did on the Omega branch
 ([5](5-omega-route.md), "The join retired here"). Its first 16,759 presses and first three checks are P-S103's win leg, unchanged
 (that leg stays in the manifest, now without its card). The live run then idles in stage 27 area 1 (from 54180) until the game loads
-stage 27 again at 56490 (a CD read, `cd` 35 -> 37), which sets life 56 -> 112 with no input. P-S108's 18 stage-27 presses follow, moved by
+stage 27 again at 56490 (a CD read: the CD counter is 36 from pass 54330, 36 at 56480 and 37 at 56490), which sets life 56 -> 112 with no input. P-S108's 18 stage-27 presses follow, moved by
 +51550 so that they start 460 passes after that load, as they started 460 passes after the Continue (5400). Figures
 (`build/pc/segroute110/t1/probe.log`, one sample every 10 passes): Roll's message at 56980, her question at 57090, stage 30 at
 58060, stage 21 at 72130, the title (stage 1, life 80) at 77220. Life 112 from 56490 to the title, with no hit.
@@ -3401,12 +3409,13 @@ Evidence: build/pc/segroute110/t1/probe.log: hp@56480=56 hp@56490=112 stage@7722
 (`build/pc/segroute108/try1/probe.log`, P-S108's ending leg from the win card): every field equal except the CD counter (37 / 12),
 `rand_calls` (75480 / 0) and `step` (2 / 0: the old Continue is still loading at 5100, as on the Omega branch). Place (-3648, -135),
 yaw 2048, chapter 11 / pending 11, 2980z, attack 3, part0 14, part1 11, wsel 8, canteen 0 of 3, life 112 of 112 and all the flag
-columns are equal. Later lines, aligned by the shift (through pass = old pass + 51550): the loads run 10 to 30 passes ahead
-(stage 30 at 58060-58090 and its settle 58160-58210; stage 21 at 72120-72150 and 72200-72220; the title at 77220-77290), the ending's
-and epilogue's area switches and two text windows (75570-75590, 77130-77150) likewise. **One difference in play:** the facing after
+columns are equal. Later lines, aligned by the shift (through pass = old pass + 51550): the loads run 10 to 30 passes ahead. Paired
+samples, through / old (old pass + 51550): stage 30 at 58060 / 58090, in play (`gmode` 3) 58160 / 58190; stage 21 area 1 settled
+(`gmode` 3) at 72200 / 72230; the epilogue text appears at 75570 / 75600 and clears (the last text event) at 77130 / 77160; the title
+(stage 1) at 77220 / 77250, settled (`gmode` 3) at 77270 / 77300. The epilogue's area switches are 30 passes ahead likewise. **One difference in play:** the facing after
 the R1 turn in front of Roll, yaw 2260 here against 2332 in the old Continue (56980-58050 / 5430-6500). The old run's R1 (4 passes)
 spanned 9 vblanks against 8 here, a slow pass; holds of 5 and 6 passes give 2404 and 2476 (`build/pc/segroute110/t3`, `t2`), so
-no hold length gives 2332 and the reused presses were kept unchanged. The talk, the first choice and every later scene are the same.
+none of the measured holds (4, 5 and 6 passes) gives 2332, and the reused presses were kept unchanged. The talk, the first choice and every later scene are the same.
 Yaw is not saved anywhere on this leg (no card follows; the title resets the state).
 
 **Retired:** the win card (`card:` of `seg_lake_earned_mb_maingate_mb_won`), the entry `seg_lake_earned_mb_maingate_ending` and its
