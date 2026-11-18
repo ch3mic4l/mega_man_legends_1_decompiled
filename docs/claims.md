@@ -885,6 +885,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-rectype1 r1: per-kind record types: census (tools/recviews.py), design (docs/record-kinds.md; StgRec region macros, StgLeashRec), prototype: Stg_leash_obj_init x9 (st03/05/06/08/0a/0c/10/12/1b) FUNCTIONAL -> MATCHING, the leash state handler x9 retyped (MATCHING) | done; its promotion and retype reverted forward by m7-rectype1fix r1 (proposal pending the user's ruling); farm test: lane tip (orchestrator) |
 | lane4 | m7-rectype1fix r1: the rectype1 review's five findings: the leash spawn set-ups x9 back to FUNCTIONAL (functests restored) and the state handlers x9 back to their BASE form; StgLeashRec kept as a proposal; tools/recviews.py --kinds (per-kind breakdown); docs/record-kinds.md reach rechecked (5 rows, 1,380 B outright) | done; farm test: lane tip (orchestrator) |
 | lane3 | m7-segroute107 r1 (from 6b69dcd4c): E7 joins; `card-road-stage10` 32 -> 80 of 80 at the save (join +48 retired: Yass live-walked with no hit, the old save pose kept at 30476, all 8 children replay identically); `card-attack-unforged-win` (+69, best 43) and `card-attack` (+50, best 38) open; release check on the tip; farm test: lane tip (orchestrator) | in review |
+| lane4 | m7-retry34b r1 (queue mml-m7-retry34b-r2): B2 and B3 plus both lane4 follow-ups measured, 21 FUNCTIONAL functions and 10,416 target bytes, no promotions. Forms and linked misses in docs/hard-m7-retry34b.md | in review; farm test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
