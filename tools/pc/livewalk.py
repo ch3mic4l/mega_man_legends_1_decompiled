@@ -217,10 +217,10 @@ class LiveWalker(doorroute.Walker):
                     # m7-segroute113: a dodge step skips the leg's own step, so keep its previous position current; else the
                     # "moved more than 1,500 units in one step" arrival rule compares with a point from before the dodge
                     self.fpos = (s["x"], s["z"])
-        if r is None and src is not None and self.phase == "act" and not self.fight_jumped(s, self.route[self.i]):
-            r = self.keep_press(s, src, dict(kp, pts=keep_discs(s, kp)))
-            if r is not None and self.route[self.i].get("act") in ("FIGHT", "KITE") and self.fpos is not None:
-                self.fpos = (s["x"], s["z"])      # as a dodge step: the leg's own step is skipped
+        # m7-segroute114fix (segroute114 review P1): the proactive keep step is the FIGHT / KITE leg's own step (keep_step, called by
+        # doorroute's fight_leg / kite_leg after their arrival, end and step-budget checks, and after decide's message and menu
+        # handling); here only the source is tracked, on every sample
+        self.keep_now = (src, kp) if src is not None else None
         if r is None:
             r = self.decide(s)
         if self.rlog is not None:
@@ -249,7 +249,7 @@ class LiveWalker(doorroute.Walker):
         # m7-pcplay69fix (pcplay69 review P2): the lob and ORBIT state (lob sides and positions, step counts, the orbit's side and
         # last point) is a fight's too, and starts clean with each leg
         for k in ("dg_by", "dg_sub", "dg_since", "dg_jumped", "dg_threat", "dg_side", "dg_tjump",
-                  "lobprev", "lob_sides", "lob_n", "orb_side", "orb_last", "orb_stuck", "orb_n", "keep_src", "keep_seen"):
+                  "lobprev", "lob_sides", "lob_n", "orb_side", "orb_last", "orb_stuck", "orb_n", "keep_src", "keep_seen", "keep_now"):
             self.__dict__.pop(k, None)
         r = super().next_leg()
         if self.i < len(self.route) and "kill" in self.route[self.i] and self.kill_at is not None:
@@ -558,6 +558,14 @@ class LiveWalker(doorroute.Walker):
         if getattr(self, "keep_src", None) is None and s.get("foe", -1) >= 0 and "fx" in s:
             return (s["fx"], s["fz"])
         return getattr(self, "keep_src", None)
+
+    def keep_step(self, s, leg):
+        """doorroute's hook for a FIGHT / KITE leg's step once it goes on (m7-segroute114fix): the keep press of this sample's line of
+        fire (keep_press), or None for the leg's own step. A keep step counts as one of the leg's steps (leg['n'])."""
+        kn = getattr(self, "keep_now", None)
+        if kn is None or leg is not self.route[self.i]:
+            return None
+        return self.keep_press(s, kn[0], dict(kn[1], pts=keep_discs(s, kn[1])))
 
     def keep_press(self, s, src, kp):
         """With no shot to dodge (m7-segroute114): when the ray from `src` through the player comes within a keep disc, a step across

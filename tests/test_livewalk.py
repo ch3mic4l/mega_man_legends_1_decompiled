@@ -613,3 +613,40 @@ def test_keep_steps_the_line_of_fire_off_a_piece_and_picks_the_dodge_side():
     w = lw.LiveWalker([dict(walk, keep={"pts": [[-1000, 2000, 300]], "shot": [9]})])
     w(sline(100, shots="s0:9:0:0:-200:-500:0:0:1"))
     assert w(sline(102, shots="s0:9:0:0:-200:-430:0:0:1")).startswith(way(1, 0) + " ")
+
+
+def test_keep_runs_after_the_kite_legs_end_message_and_step_budget():
+    # m7-segroute114fix (segroute114 review P1): the keep step is the leg's own step, after its end, menu and step-budget checks
+    leg = {"x": 0, "z": 0, "r": 100000, "act": "KITE", "near": 500, "keep": {"pts": [[0, -3000, 500]], "hold": 4}}
+    foe = " foe=100 fx=0 fy=0 fz=0 fm=0"
+    shot = " shots=s0:1:0:0:-1:0:0:0:1"                        # a boss shot first seen at (0, 0): keep_src, kept from now on
+    nxt = {"x": 9000, "z": 9000, "r": 50}
+
+    def st(pas, tail, z=-1000, msg=0):
+        return jev_run.parse_state_line(line(pas=pas, z=z).replace("msg=0", f"msg={msg}") + tail)
+    # the first sample with the foe gone (after a sighting), the ray still crossing the piece: the leg ends, no keep step
+    for gone in (" foe=-1", " foe=0 fx=0 fy=0 fz=0 fm=0"):
+        w = lw.LiveWalker([dict(leg), dict(nxt)])
+        w(st(100, foe + shot))
+        assert w(st(102, foe + shot)).startswith(way(1, 0) + " ")          # keeping: steps across the line
+        w(st(104, gone + " shots=-"))
+        assert w.i == 1 and w.phase == "walk"
+    # a message pending: decide's tap, not a keep step
+    w = lw.LiveWalker([dict(leg)])
+    w(st(100, foe + shot))
+    r = w(st(102, foe + shot, msg=1))
+    assert r in ("A CROSS 4", "A - 4")
+    # a keep at a wall (the player never moves): every keep step counts against leg['n'], which still ends the leg
+    w = lw.LiveWalker([dict(leg, n=5), dict(nxt)])
+    w(st(100, foe + shot))
+    for p in range(102, 110, 2):                                         # the arrival sample was step 1: steps 2-5 keep
+        assert w(st(p, foe + shot)).startswith(way(1, 0) + " ") and w.i == 0
+    w(st(110, foe + shot))                                               # step 6 > n: the leg ends
+    assert w.i == 1
+    # a FIGHT leg too: its budget ends it
+    w = lw.LiveWalker([{"x": 0, "z": 0, "r": 100000, "act": "FIGHT", "n": 3, "keep": leg["keep"]}, dict(nxt)])
+    w(st(100, foe + shot))
+    for p in (102, 104):
+        assert w(st(p, foe + shot)).startswith(way(1, 0) + " ") and w.i == 0
+    w(st(106, foe + shot))
+    assert w.i == 1

@@ -450,6 +450,11 @@ class Walker:
         self.klast = (s["x"], s["z"])
         return side if self.kside > 0 else _flip(side)
 
+    def keep_step(self, s, leg):
+        """A FIGHT / KITE leg's step before its own, once the leg goes on (its arrival, end and step-budget checks passed): None here;
+        livewalk's LiveWalker steps the boss's line of fire off its "keep" discs (m7-segroute114fix)."""
+        return None
+
     def fight_leg(self, s, leg):
         """A FIGHT leg: the presses of leg['seq'] in turn ('BUTTONS HOLD' each, default R2+SQUARE+LEFT / R2+LEFT: locked on, circling
         the target while firing) for leg['n'] steps. It ends early, as an arrival, when the player is moved more than 1,500 units in one
@@ -464,6 +469,9 @@ class Walker:
         if self.k > leg.get("n", 600):
             self.fpos = None
             return self.next_leg()
+        r = self.keep_step(s, leg)
+        if r is not None:
+            return r
         return "A " + seq[(self.k - 1) % len(seq)]
 
     def kite_leg(self, s, leg):
@@ -492,6 +500,9 @@ class Walker:
         if self.k > leg.get("n", 3000) or (self.foe_seen and foe <= 0):
             self.fpos, self.foe_seen = None, False
             return self.next_leg()
+        r = self.keep_step(s, leg)
+        if r is not None:
+            return r
         if foe < 0:
             return "A - 4"
         dx, dz = s["x"] - s["fx"], s["z"] - s["fz"]
