@@ -6746,3 +6746,25 @@ Applied the local and parameter names deferred by m7-names54 r1 after clearing i
 | st1a | `func_80110CF4` | `temp_v1` → `choice_bits` |
 | st1a | `func_801120E4` | `temp_v1` → `fixed_y` |
 | st1a | `func_801130D0` → `Stg_text_advance_cursor` | `arg1` → `cursor` |
+
+## m7-names55 r1
+
+Naming pass over finished st06 and st05 functions. The st03 copy at `0x8010641C`
+attests `Stg_turn_relative_to_player` for the identical 236-byte st05 copy at
+`0x801090AC`. Both use the player and object positions to update the heading.
+The 168-byte st06 front-box copy waits for the st0b and st1a family files to clear.
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st06 | `func_80119C8C` | `sp10` → `slot_values` |
+| st06 | `func_8011D82C` | `sp10` → `unused_frame_words` |
+| st06 | `func_8011F688` | `sp10` → `scale_words` |
+| st06 | `func_80111264` | `sp10` → `rotated_offset` |
+| st05 | `func_801143D8`, `func_801144D4` | `arg0` → `rec`, `temp_s1` → `state_block`, `temp_v0` → `block_timer`, `temp_v0_2` → `record_timer`, `var_v0` → `updated_flags` |
+| st05 | `func_80116B70` | `arg0` → `rec`, `temp_a1` → `animation` |
+| st05 | `func_80124E88` | `arg0` → `rec`, `temp_v0` → `fixed_x`, `temp_v1` → `fixed_z`, `temp_v0_2` → `floor_y`, `temp_v0_3` → `fixed_y` |
+| st05 | `func_801017C4` | `arg0` → `rec`, `temp_v1` → `phase` |
+
+The st05 flags read in `func_80116B70` and record byte view passed by
+`func_80124E88` carry the layout tags requested by extentlint. The st06 slot
+comment uses the renamed array.

@@ -565,30 +565,30 @@ extern s32 D_800BC7D4;
    5: like 1 (f08 == 0xFF -> f04 = 6 and nothing else runs; otherwise func_8001DE84() -> f04 = 6, halfword at f06 = 0, and the rest runs either way), plus func_80102944 when the byte D_80137DBC is
       nonzero; D_80137DF8 selects D_800BC7D4: 0 -> 0, 1 -> D_8012EF00[scratchpad halfword at +2, & 3] << 16.
    6: func_80101C24. */
-void func_801017C4(StgRec *arg0) {
-    u32 temp_v1;
+void func_801017C4(StgRec *rec) {
+    u32 phase;
 
-    temp_v1 = arg0->f04;
-    switch (temp_v1) {
+    phase = rec->f04;
+    switch (phase) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_801019DC(arg0);
-            arg0->f04 += 1;
+            func_801019DC(rec);
+            rec->f04 += 1;
             return;
         }
         return;
     case 1:
-        if (arg0->f08 == 0xFF) {
-            arg0->f04 += 1;
-            arg0->f05 += 1;
+        if (rec->f08 == 0xFF) {
+            rec->f04 += 1;
+            rec->f05 += 1;
             return;
         }
         if (func_8001DE84() != 0) {
-            arg0->f04 = 6;
-            arg0->f05 = 0;
-            STG_SET_BYTE_PAIR(arg0->f06, arg0->f07, 0, 0);
+            rec->f04 = 6;
+            rec->f05 = 0;
+            STG_SET_BYTE_PAIR(rec->f06, rec->f07, 0, 0);
         }
-        func_80101BE4((StgHdlRec *)arg0);
+        func_80101BE4((StgHdlRec *)rec);
         func_8001EC0C();
         func_8001F070();
         return;
@@ -596,27 +596,27 @@ void func_801017C4(StgRec *arg0) {
         if (Cd_is_busy() != 0) {
             return;
         }
-        arg0->f04 += 1;
+        rec->f04 += 1;
         return;
     case 3:
         Cd_enqueue_4_id(0x20000000);
-        arg0->f04 += 1;
+        rec->f04 += 1;
         return;
     case 4:
         if (func_8001D878() != 0) {
-            func_8003187C(PS1_P(u8, arg0->f28));
-            func_80101A70(arg0);
-            arg0->f04 += 1;
+            func_8003187C(PS1_P(u8, rec->f28));
+            func_80101A70(rec);
+            rec->f04 += 1;
         case 5:
-            if (arg0->f08 == 0xFF) {
-                arg0->f04 += 1;
+            if (rec->f08 == 0xFF) {
+                rec->f04 += 1;
                 return;
             }
             if (func_8001DE84() != 0) {
-                arg0->f04 = 6;
-                STG_SET_BYTE_PAIR(arg0->f06, arg0->f07, 0, 0);
+                rec->f04 = 6;
+                STG_SET_BYTE_PAIR(rec->f06, rec->f07, 0, 0);
             }
-            func_80101BE4((StgHdlRec *)arg0);
+            func_80101BE4((StgHdlRec *)rec);
             func_8001EC0C();
             if (*(u8 *)&D_80137DBC != 0) {
                 func_80102944();
@@ -634,7 +634,7 @@ void func_801017C4(StgRec *arg0) {
         }
         break;
     case 6:
-        func_80101C24(arg0);
+        func_80101C24(rec);
         break;
     }
 }
