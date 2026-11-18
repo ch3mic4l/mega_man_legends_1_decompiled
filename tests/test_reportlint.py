@@ -281,3 +281,27 @@ def test_retry_pool_rejects_an_exclusion_if_the_brief_allows_none(tree):
     assert pool_findings(tree, brief_text=brief) == [
         "st03:DrawShadow: exclusion 'section-conflict' is not allowed by the brief",
     ]
+
+
+MALFORMED = {"null": b"null", "a list": b"[]", "empty results": None, "results not a list": None, "a row not an object": None,
+             "no revision": None, "dirty not a list": None, "empty file": b"", "not UTF-8": b"\xff\xfe{}", "not JSON": b"{results"}
+
+
+@pytest.mark.parametrize("kind", MALFORMED)
+def test_a_malformed_or_empty_release_run_is_a_finding_never_a_pass_or_a_crash(tree, kind):
+    # m7-retrolint4fix2 review, finding 1: `"results": []` with the tested sha passed, JSON null raised AttributeError
+    head = git(tree, "rev-parse", "HEAD")
+    good = {"results": [{"id": "a", "pass": True}], "revision": head, "dirty": None}             # null: a packed run
+    d = tree / "build/pc/release-check/run-abc"
+    d.mkdir(parents=True)
+    (d / "results.json").write_text(json.dumps(good))
+    rep = report(tree, head, checks="- release check 1/1: build/pc/release-check/run-abc/results.json\n")
+    assert rp.lint(rep, None, tree) == []                                                         # the baseline
+    shape = {"empty results": {**good, "results": []}, "results not a list": {**good, "results": {"a": 1}},
+             "a row not an object": {**good, "results": ["leg"]}, "no revision": {**good, "revision": None},
+             "dirty not a list": {**good, "dirty": "a.txt"}}
+    raw = MALFORMED[kind] if MALFORMED[kind] is not None else json.dumps(shape[kind]).encode()
+    (d / "results.json").write_bytes(raw)
+    f = rp.lint(rep, None, tree)
+    assert rules(f) == ["R1"], f
+    assert ("is malformed" if MALFORMED[kind] is None or kind in ("null", "a list") else "not readable UTF-8 JSON") in f[0][2]

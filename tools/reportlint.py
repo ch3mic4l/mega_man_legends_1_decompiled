@@ -11,7 +11,9 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         after it listed: what was tested is not what is handed in.
   [R1] release evidence Every `.../release-check/<run>/results.json` the report cites must exist, record the tested revision as its
                         `revision`, list no uncommitted files (`dirty`, written by tools/pc/release_check.py since 2026-11-15) and hold
-                        the count the report claims beside "release check". A report that claims a release check and cites no
+                        the count the report claims beside "release check". The file must have release_check.py's shape: a JSON
+                        object, a `revision` sha, a nonempty `results` list of objects; an empty run, JSON `null` or another shape
+                        is a named finding, never a pass or a crash (m7-retrolint4fix2 review, finding 1). A report that claims a release check and cites no
                         results.json is a finding too. (Ten reviews in five days: segroute28, 50, 59, 88, 90; pcplay38, 43, 46, 49, 58.)
   [C1] checks named     With --brief: every command in backticks on the brief's `Checks:` and `Also:` lines appears in the report
                         (segroute7, segroute82 and rul111b reviews: a required check with no result line).
@@ -83,6 +85,26 @@ def show_strict(tree, rev_path):
         return r.stdout.decode("utf-8"), None
     except UnicodeDecodeError as e:
         return None, f"not UTF-8: {e.reason} at byte {e.start}"
+
+
+def results_schema(res):
+    """None when a release check's results.json has the shape tools/pc/release_check.py writes, else what is wrong: an object with
+    a `revision` sha, a nonempty `results` list of objects (an empty run proves nothing) and a `dirty` list or null when present."""
+    if not isinstance(res, dict):
+        return f"a JSON {type(res).__name__}, not an object"
+    rev = res.get("revision")
+    if not isinstance(rev, str) or not re.fullmatch(r"[0-9a-f]{7,40}", rev):
+        return f"`revision` is {rev!r}, not a commit sha"
+    rows = res.get("results")
+    if not isinstance(rows, list):
+        return f"`results` is {type(rows).__name__}, not a list"
+    if not rows:
+        return "`results` is empty: no entry was run"
+    if not all(isinstance(r, dict) for r in rows):
+        return "a `results` row is not an object"
+    if res.get("dirty") is not None and not isinstance(res["dirty"], list):      # null: a packed run (release_check.py dirty())
+        return f"`dirty` is {type(res['dirty']).__name__}, not a list"
+    return None
 
 
 def find_tree(report):
@@ -166,11 +188,15 @@ def lint(report_path, brief_path=None, tree=None):
             break
         path = (Path(run).expanduser() if run.startswith(("/", "~")) else Path(tree) / run) / "results.json"
         try:
-            res = json.loads(path.read_text())
+            res = json.loads(path.read_bytes().decode("utf-8"))
         except (OSError, ValueError):
-            out.append(("R1", line, f"{run}/results.json is not there (or not JSON): the cited evidence must be kept"))
+            out.append(("R1", line, f"{run}/results.json is not there (or not readable UTF-8 JSON): the cited evidence must be kept"))
             continue
-        rev, n = res.get("revision") or "", len(res.get("results") or [])
+        bad = results_schema(res)
+        if bad:
+            out.append(("R1", line, f"{run}/results.json is malformed ({bad}): it proves no release run; cite a complete run"))
+            continue
+        rev, n = res["revision"], len(res["results"])
         if full and rev != full:
             between = (git(tree, "diff", "--name-only", rev, full) or "").splitlines() if rev else []
             out.append(("R1", line, f"{run}/results.json records revision {rev[:9] or '?'}, not the tested {full[:9]}"
@@ -181,7 +207,7 @@ def lint(report_path, brief_path=None, tree=None):
             out.append(("R1", line, f"{run}/results.json was made with uncommitted changes ({', '.join(d[:4])}{', ...' if len(d) > 4 else ''}): "
                         "it is evidence for no commit; commit, then run again"))
         for cl, a, b in claims:
-            if n and b != n and abs(cl - line) <= 3:
+            if b != n and abs(cl - line) <= 3:
                 out.append(("R1", cl, f"the report says {a}/{b}, {run}/results.json holds {n} results"))
     logs = {}
     if tree:

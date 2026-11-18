@@ -299,3 +299,32 @@ def test_every_input_slot_fails_on_a_bad_value(lane, tmp_path, monkeypatch, caps
         for f in (rep, brief, tmp_path / "t"):
             if f.exists():
                 f.chmod(0o755)
+
+
+@pytest.mark.parametrize("kind", ["missing", "empty", "unreadable", "undecodable", "null", "empty results"])
+def test_the_release_artifact_slot_fails_on_a_bad_value(lane, tmp_path, capsys, kind):
+    # m7-retrolint4fix2 review, finding 1: an empty release run passed [M3]; a results.json holding `null` crashed reportlint
+    tree, earlier, tip = lane
+    tip = commit(tree, "fix the prose", {"config/leg.press": CLEAN})
+    rel = results(tree, "run-ok", tip)
+    rep = report(tmp_path, earlier, tip, f"- release check 1/1: {rel}\n")
+    brief = tmp_path / "brief.md"
+    brief.write_text(BRIEF)
+    args = [str(rep), "--brief", str(brief), "--tree", str(tree)]
+    assert mp.main(args) == 0                                                                  # the clean baseline
+    capsys.readouterr()
+    f = tree / rel
+    if kind == "missing":
+        f.unlink()
+    elif kind == "unreadable":
+        f.chmod(0)
+    else:
+        f.write_bytes({"empty": b"", "undecodable": b"\xff\xfe", "null": b"null",
+                       "empty results": json.dumps({"results": [], "revision": tip, "dirty": []}).encode()}[kind])
+    try:
+        assert mp.main(args) == 1
+        out = capsys.readouterr().out
+        assert "mergepreflight: [M3] reportlint [R1]" in out and f"{rel[:-len('/results.json')]}/results.json" in out
+    finally:
+        if f.exists():
+            f.chmod(0o644)
