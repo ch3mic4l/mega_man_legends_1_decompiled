@@ -378,6 +378,24 @@ s32 func_80100FD4(TitleCtl *h) {
     return 0;
 }
 
+/* On-disc source record D_80122688 (0x1C bytes). */
+typedef struct {
+    u8 pad0;
+    u8 f01;
+    u8 f02;
+    u8 pad3;
+    u8 f04;
+    u8 pad5[3];
+    u32 f08;
+    StgPos pos;
+    u8 tail[8];
+} St06SpawnSource;
+PS1_LAYOUT(St06SpawnSource, 0x1C);
+STATIC_ASSERT(STG_OFF(St06SpawnSource, f08) == 0x8, st06_spawn_source_off_f08);
+STATIC_ASSERT(STG_OFF(St06SpawnSource, pos) == 0xC, st06_spawn_source_off_pos);
+extern St06SpawnSource D_80122688;
+void func_801011D8(St06SpawnSource *);
+
 /* When *D_800C1B62 >= 2, func_801011D8(&D_80122688). Always func_8001DA8C(0x1FF) and returns 0. */
 s32 func_80101084(TitleCtl *ctl) {
     if (D_800C1B62[0] >= 2) {
@@ -425,25 +443,23 @@ void func_801010E4(u8 *base) {
 }
 
 /* Like one pass of func_801010E4 on the source record arg0, without the slot store: d = func_80031418(); when not NULL, f00 = 1, f02 = src f01, f04 = src f02, f03 = src f04, the word at d+0x14 = the word at src+0xC, the word at d+0xC = the word at src+0x8, pos.z = the u16 z of the StgPos at src+0xC, rot.y = its w, fix.x/y/z = the StgPos x/y/z << 16. */
-void func_801011D8(s32 *arg0) {
-    StgRec *src;
+void func_801011D8(St06SpawnSource *arg0) {
     StgRec *d;
     StgMove *m;
     StgPos *p;
 
-    src = (StgRec *)arg0;
     d = (StgRec *)func_80031418();
     if (d != NULL) {
         m = (StgMove *)d;
-        p = (StgPos *)((u8 *)src + 0x0C); /* PS1-layout */
+        p = &arg0->pos;
         d->f00 = 1;
-        d->f02 = src->f01;
-        d->f04 = src->f02;
-        d->f03 = src->f04;
-        *(u32 *)&d->pos.x = *(u32 *)((u8 *)src + 0xC); /* PS1-layout: a word over f0C..f0F */
-        *(u32 *)((u8 *)d + 0xC) = *(u32 *)((u8 *)src + 0x8); /* PS1-layout: a word over f0C, f0D, f0E and f0F; a word over f08, f09, state and f0B */
-        d->pos.z = (u16)p->z;
-        m->rot.y = (u16)p->w;
+        d->f02 = arg0->f01;
+        d->f04 = arg0->f02;
+        d->f03 = arg0->f04;
+        __builtin_memcpy(&d->pos, &arg0->pos, 4);
+        __builtin_memcpy((u8 *)d + 0xC, &arg0->f08, 4); /* PS1-layout: f0C through f0F */
+        d->pos.z = p->z;
+        m->rot.y = p->w;
         m->fix.x = (s32)((u32)p->x << 16);
         m->fix.y = (s32)((u32)p->y << 16);
         m->fix.z = (s32)((u32)p->z << 16);
