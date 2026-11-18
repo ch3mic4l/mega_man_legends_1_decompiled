@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""The call map (m7-callmap1): when and from where each main C function runs over the release chain.
+
+The call-map build of pc_game (`tools/pc/configure_pc.py --callmap`, build/pc-callmap; hooks in src/pc/callmap/callmap.c) writes one
+table per leg, `<milestone id>.callmap.tsv`, when PC_CALLMAP_DIR is set. `release_check.py --farm --callmap` replays the manifest with
+that build and runs `merge` in the farm job; the merged table comes back as callmap.tsv beside results.json.
+
+  callmap.py merge --program PC_GAME | --nm NM.txt --config MANIFEST --legs DIR --out TABLE.tsv
+      names every entered function and every call site from the program's symbol table (`nm -n -l --defined-only`) and merges the
+      legs in manifest order: per function the total count, the legs it ran in, the first leg/pass with the game context at that call
+      (Game_stage, title-controller entry D_800C1B61[0], Game_work state/sub, Scene_work active byte), the last leg/pass and the
+      callers (the function holding each call site) with their counts.
+  callmap.py evidence --table TABLE.tsv SRC.c [SRC.c ...] [--all] [--tsv]
+      one evidence row per function the source files define (default: the `func_` ones only): the merged facts plus the nearest
+      named caller (the chain of the most frequent caller, followed up while the caller is itself unnamed) or `never called`.
+
+Exit 0, 2 on a setup error. Test: tests/test_callmap.py.
+"""
+import argparse
+import bisect
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+UNNAMED = re.compile(r'^(?:[a-z0-9]+__)?(?:func|D)_[0-9A-F]{8}$')
+CONTEXT = ('stage', 'area', 'gmode', 'step', 'scene')
+COLUMNS = ('name', 'file', 'count', 'legs', 'first_leg', 'first_pass', *CONTEXT, 'last_leg', 'last_pass', 'nlegs', 'callers')
+DEFN = re.compile(r'^(?!INCLUDE_|static\s+inline\b|typedef\b|#)[A-Za-z_][\w \t\*]*?[\s\*]([A-Za-z_]\w*)\s*\(([^;]*)$')
+
+
+class SetupError(Exception):
+    pass
+
+
+def parse_nm(text):
+    """(sorted addresses, [(name, file)]) of the text symbols in `nm -n -l --defined-only` output; file repo-relative or ''."""
+    addrs, syms = [], []
+    for line in text.splitlines():
+        head, _, where = line.partition('\t')
+        parts = head.split()
+        if len(parts) != 3 or parts[1] not in 'tTwW':
+            continue
+        path = where.rsplit(':', 1)[0]
+        cut = path.rfind('/src/')
+        rel = path[cut + 1:] if cut >= 0 else (path if path.startswith('src/') else '')
+        addrs.append(int(parts[0], 16))
+        syms.append((parts[2], rel))
+    order = sorted(range(len(addrs)), key=addrs.__getitem__)
+    return [addrs[i] for i in order], [syms[i] for i in order]
+
+
+def resolve(addrs, syms, addr):
+    i = bisect.bisect_right(addrs, addr) - 1
+    return syms[i] if i >= 0 else ('?', '')
+
+
+def read_leg(path):
+    """[{fn, count, first_pass, last_pass, stage.., site_over, sites: [(addr, count)]}] of one leg table."""
+    rows = []
+    lines = Path(path).read_text().splitlines()
+    if not lines or not lines[0].startswith('# callmap 1 '):
+        raise SetupError(f'{path}: not a callmap table')
+    header = lines[1].split('\t')
+    for line in lines[2:]:
+        r = dict(zip(header, line.split('\t')))
+        sites = [s.split(':') for s in r.get('sites', '').split(',') if s]
+        rows.append({'fn': int(r['fn'], 16), 'count': int(r['count']), 'first_pass': int(r['first_pass']),
+                     'last_pass': int(r['last_pass']), **{k: int(r[k]) for k in CONTEXT}, 'site_over': int(r['site_over']),
+                     'sites': [(int(a, 16), int(c)) for a, c in sites]})
+    return rows
+
+
+def merge(nm_text, legs):
+    """`legs`: [(leg id, rows)] in manifest order -> {name: merged row}."""
+    addrs, syms = parse_nm(nm_text)
+    out = {}
+    for leg, rows in legs:
+        for r in rows:
+            name, rel = resolve(addrs, syms, r['fn'])
+            m = out.get(name)
+            if m is None:
+                m = out[name] = {'name': name, 'file': rel, 'count': 0, 'legs': [], 'first_leg': leg, 'first_pass': r['first_pass'],
+                                 **{k: r[k] for k in CONTEXT}, 'callers': {}}
+            m['count'] += r['count']
+            if leg not in m['legs']:
+                m['legs'].append(leg)
+            m['last_leg'], m['last_pass'] = leg, r['last_pass']
+            for site, n in r['sites']:
+                caller = resolve(addrs, syms, site)[0]
+                m['callers'][caller] = m['callers'].get(caller, 0) + n
+            if r['site_over']:
+                m['callers']['?more'] = m['callers'].get('?more', 0) + r['site_over']
+    return out
+
+
+def write_table(table, out):
+    lines = ['\t'.join(COLUMNS)]
+    for m in sorted(table.values(), key=lambda m: m['name']):
+        callers = ';'.join(f'{c}:{n}' for c, n in sorted(m['callers'].items(), key=lambda kv: (-kv[1], kv[0])))
+        row = {**m, 'legs': ','.join(m['legs']), 'nlegs': len(m['legs']), 'callers': callers}
+        lines.append('\t'.join(str(row[c]) for c in COLUMNS))
+    Path(out).write_text('\n'.join(lines) + '\n')
+
+
+def read_table(path):
+    lines = Path(path).read_text().splitlines()
+    header = lines[0].split('\t')
+    if tuple(header) != COLUMNS:
+        raise SetupError(f'{path}: unexpected columns')
+    table = {}
+    for line in lines[1:]:
+        r = dict(zip(header, line.split('\t')))
+        r['callers'] = {c: int(n) for c, _, n in (x.rpartition(':') for x in r['callers'].split(';') if x)}
+        r['legs'] = r['legs'].split(',') if r['legs'] else []
+        table[r['name']] = r
+    return table
+
+
+def nearest_named(table, name, depth=8):
+    """The chain of most frequent callers from `name` up to the first named one: [caller, ...]; empty without callers."""
+    chain, seen = [], {name}
+    cur = name
+    for _ in range(depth):
+        row = table.get(cur)
+        if not row or not row['callers']:
+            break
+        callers = sorted(((n, c) for c, n in row['callers'].items() if c not in seen and c != '?more'), reverse=True)
+        if not callers:
+            break
+        cur = callers[0][1]
+        chain.append(cur)
+        seen.add(cur)
+        if not UNNAMED.match(cur):
+            break
+    return chain
+
+
+def defined(path):
+    """Names of the functions `path` defines in C (each once, file order)."""
+    names, lines = [], Path(path).read_text().splitlines()
+    for i, line in enumerate(lines):
+        m = DEFN.match(line)
+        if not m:
+            continue
+        rest = line[m.end(1):]
+        nxt = lines[i + 1].strip() if i + 1 < len(lines) else ''
+        if rest.rstrip().endswith('{') or nxt.startswith('{') or (not rest.rstrip().endswith(')') and not rest.rstrip().endswith(';')):
+            if m.group(1) not in names:
+                names.append(m.group(1))
+    return names
+
+
+def evidence(table, sources, all_names=False):
+    rows = []
+    for src in sources:
+        rel = Path(src).as_posix()
+        for name in defined(src):
+            if not all_names and not UNNAMED.match(name):
+                continue
+            r = table.get(name)
+            if r is None:
+                rows.append({'name': name, 'file': rel, 'called': 'never'})
+                continue
+            top = sorted(r['callers'].items(), key=lambda kv: (-kv[1], kv[0]))[:4]
+            rows.append({'name': name, 'file': rel, 'called': 'yes', 'count': r['count'], 'nlegs': len(r['legs']),
+                         'first': f"{r['first_leg']}@{r['first_pass']}",
+                         'context': ' '.join(f'{k}={r[k]}' for k in CONTEXT), 'last': f"{r['last_leg']}@{r['last_pass']}",
+                         'callers': ', '.join(f'{c}:{n}' for c, n in top), 'nearest': '<'.join(nearest_named(table, name)) or '-'})
+    return rows
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    mg = sub.add_parser('merge')
+    src = mg.add_mutually_exclusive_group(required=True)
+    src.add_argument('--program', type=Path)
+    src.add_argument('--nm', type=Path, help='saved `nm -n -l --defined-only` output of the program')
+    mg.add_argument('--config', type=Path, required=True, help='the replayed manifest (its milestone order)')
+    mg.add_argument('--legs', type=Path, required=True)
+    mg.add_argument('--out', type=Path, required=True)
+    ev = sub.add_parser('evidence')
+    ev.add_argument('--table', type=Path, required=True)
+    ev.add_argument('--all', action='store_true', help='every defined function, not only the func_ ones')
+    ev.add_argument('--tsv', action='store_true')
+    ev.add_argument('sources', nargs='+', type=Path)
+    a = ap.parse_args(argv)
+    try:
+        if a.cmd == 'merge':
+            import yaml
+            ids = [e['id'] for e in yaml.safe_load(a.config.read_text())['milestones']]
+            nm_text = a.nm.read_text() if a.nm else subprocess.run(['nm', '-n', '-l', '--defined-only', str(a.program)], check=True,
+                                                                    capture_output=True, text=True).stdout
+            found = {p.name[:-len('.callmap.tsv')]: p for p in a.legs.glob('*.callmap.tsv')}
+            stray = sorted(set(found) - set(ids))
+            if stray:
+                raise SetupError(f'leg tables without a manifest entry: {", ".join(stray)}')
+            table = merge(nm_text, [(i, read_leg(found[i])) for i in ids if i in found])
+            write_table(table, a.out)
+            missing = [i for i in ids if i not in found]
+            print(f'callmap: {len(table)} functions from {len(found)} of {len(ids)} legs -> {a.out}'
+                  + (f' (no table: {", ".join(missing)})' if missing else ''))
+            return 0
+        rows = evidence(read_table(a.table), a.sources, a.all)
+        keys = ('name', 'file', 'called', 'count', 'nlegs', 'first', 'context', 'last', 'callers', 'nearest')
+        for r in rows:
+            if a.tsv:
+                print('\t'.join(str(r.get(k, '')) for k in keys))
+            elif r['called'] == 'never':
+                print(f"{r['name']} ({r['file']}): never called")
+            else:
+                print(f"{r['name']}: {r['count']} calls in {r['nlegs']} legs; first {r['first']} {r['context']}; last {r['last']}; "
+                      f"callers {r['callers']}; nearest named {r['nearest']}")
+        called = sum(r['called'] == 'yes' for r in rows)
+        print(f'callmap: {called} of {len(rows)} functions called', file=sys.stderr)
+        return 0
+    except (OSError, ValueError, KeyError, SetupError, subprocess.CalledProcessError) as exc:
+        print(f'callmap: error: {exc}', file=sys.stderr)
+        return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -446,6 +446,8 @@ def main(argv=None):
     ap.add_argument('--exe', type=Path, default=story_card.MAIN_EXE,
                     help="the main executable an entry's card equipment reads its tables from (default the extracted ROCK_NEO.EXE)")
     ap.add_argument('--farm', action='store_true', help='one isolated farm job, including the minimal game build')
+    ap.add_argument('--callmap', action='store_true', help='with --farm: the call-map build of pc_game (configure_pc.py --callmap) '
+                    'replays the manifest and the farm job merges its per-leg tables into callmap.tsv beside results.json (tools/pc/callmap.py)')
     disc = ap.add_mutually_exclusive_group()
     disc.add_argument('--cue')
     disc.add_argument('--chd')
@@ -454,6 +456,8 @@ def main(argv=None):
         ap.error('--jobs must be 1..8, --timeout in (0,14400]')
     if a.farm and a.program != ROOT / 'build/pc/pc_game':
         ap.error('--farm builds its own pc_game; --program is local only')
+    if a.callmap and not a.farm:
+        ap.error('--callmap needs --farm (locally: build/pc-callmap/pc_game with PC_CALLMAP_DIR set, then tools/pc/callmap.py merge)')
     try:
         doc, warnings = load(a.config, ROOT)
         for warning in warnings:

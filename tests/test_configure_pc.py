@@ -153,9 +153,10 @@ def fake_flags(rel):
     return ["-Iinclude", "-DVERSION_PC", f"-DUNIT_{Path(rel).stem}"]
 
 
-def generate(tmp_path, files=TREE, build="build/pc", sanitize=False):
+def generate(tmp_path, files=TREE, build="build/pc", sanitize=False, callmap=False):
     out = io.StringIO()
-    outputs = configure_pc.generate(make_tree(tmp_path, files), build, fake_flags, "build/us/main.elf", out, sanitize=sanitize)
+    outputs = configure_pc.generate(make_tree(tmp_path, files), build, fake_flags, "build/us/main.elf", out, sanitize=sanitize,
+                                    callmap=callmap)
     return out.getvalue(), outputs
 
 
@@ -1070,3 +1071,16 @@ def test_the_real_wrap_lists_are_reachable():
     """The shipped lists against the shipped sources (what `make pc` checks at configure time)."""
     game, *_ = configure_pc.pc_sources(ROOT)
     assert configure_pc.check_wrap_reach(ROOT, game) == []
+
+
+def test_callmap_tree_only_instruments_main_and_links_the_hooks(tmp_path):
+    # m7-callmap1: src/pc/callmap/ is in no source list; --callmap adds it to pc_game and the hook flags to main's game objects alone
+    files = TREE + ["src/pc/callmap/callmap.c"]
+    assert not any("callmap" in rel for group in configure_pc.pc_sources(make_tree(tmp_path / "a", files)) for rel in group)
+    normal = edges(generate(tmp_path / "b", files)[0])
+    assert not any("callmap" in k or "-finstrument-functions" in v[2].get("cflags", "") for k, v in normal.items())
+    e = edges(generate(tmp_path / "c", files, build="build/pc-callmap", callmap=True)[0])
+    assert "-finstrument-functions" in e["build/pc-callmap/obj/src/main/game.o"][2]["cflags"]
+    assert "-finstrument-functions" not in e["build/pc-callmap/obj/src/ovl/st05/text.o"][2]["cflags"]
+    assert "-finstrument-functions" not in e["build/pc-callmap/obj/src/pc/callmap/callmap.o"][2]["cflags"]
+    assert "build/pc-callmap/obj/src/pc/callmap/callmap.o" in e["build/pc-callmap/pc_game"][2]["objs"]
