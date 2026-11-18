@@ -6,7 +6,7 @@
 #include "common.h"
 #include "runtime.h"
 #include <string.h>
-void func_8003A264(void);
+void Camera_reset_behind_player(void);
 #define CAM 0xA3950u
 #define PLAYER 0xB51B0u
 #define GLOBAL 0x98660u
@@ -35,13 +35,13 @@ static void run(u32 seed,u32 current,u32 goal) {
     wr(want+0x48,goal+(delta< -2048?4096:0));
     memcpy(ps1ram+CAM,cam,sizeof(cam));memcpy(ps1ram+PLAYER,pl,sizeof(pl));
     memcpy(ps1ram+GLOBAL,glob,sizeof(glob));memcpy(ps1ram+0x97D28,count,sizeof(count));
-    func_8003A264();
+    Camera_reset_behind_player();
     FT_CHECK(memcmp(ps1ram+CAM,want,sizeof(want))==0);
     FT_CHECK(memcmp(ps1ram+PLAYER,pw,sizeof(pw))==0);
     FT_CHECK(memcmp(ps1ram+GLOBAL,gw,sizeof(gw))==0);
     FT_CHECK(memcmp(ps1ram+0x97D28,cw,sizeof(cw))==0);
 }
-void functest_func_8003A264(void) {
+void functest_Camera_reset_behind_player(void) {
     static const int delta[]={0,1,2047,2048,2049,4095,-2047,-2048,-2049};
     unsigned cur,j;u32 seed=0x3A264u;
     for(cur=0;cur<4096;cur++)for(j=0;j<sizeof(delta)/sizeof(delta[0]);j++) {

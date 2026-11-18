@@ -189,3 +189,95 @@ def test_n1_a_summary_count_that_its_table_does_not_hold(tree):
     assert [f[0] for f in rp.lint(rep, tree=tree)] == ["N1"]
     rep.write_text(body.format(n=2, head=head))
     assert rp.lint(rep, tree=tree) == []
+
+
+POOL = """## Retry pool
+Allowed exclusions: section-conflict
+- main:DrawClip
+- st03:DrawMarker
+- st03:DrawShadow
+- st04:DrawMarker
+"""
+
+DISPOSITIONS = """## Retry dispositions
+| Function | Disposition | Exclusion |
+|---|---|---|
+| main:DrawClip | MATCHING | |
+| `st03:DrawMarker`, `st04:DrawMarker` | FUNCTIONAL | |
+| st03:DrawShadow | excluded | section-conflict |
+"""
+
+
+def pool_findings(tree, report_text=DISPOSITIONS, brief_text=POOL, status="DONE", with_brief=True):
+    path = tree / ".team/pool-report.md"
+    path.write_text(f"# Retry report\nTested: {git(tree, 'rev-parse', 'HEAD')}\n\n{report_text}\nSTATUS: {status}\n")
+    brief = tree / "brief.md"
+    brief.write_text(brief_text)
+    return [message for rule, _, message in rp.lint(path, brief if with_brief else None, tree) if rule == "P1"]
+
+
+def test_retry_pool_expands_a_family_row(tree):
+    assert pool_findings(tree) == []
+
+
+def test_retry_pool_accepts_prose_and_ignores_fenced_examples(tree):
+    brief = POOL.replace(
+        "- st03:DrawMarker",
+        "The stage copies share a disposition.\n"
+        "```markdown\n## Retry pool\n- st99:Example\n```\n"
+        "- st03:DrawMarker",
+    )
+    rows = DISPOSITIONS.replace(
+        "| Function", "The table covers both units.\n\n| Function",
+    )
+    rows += "Notes: st03:DrawShadow has a section conflict.\n~~~markdown\n## Retry dispositions\n~~~\n"
+    assert pool_findings(tree, rows, brief) == []
+
+
+def test_retry_pool_still_rejects_malformed_list_items(tree):
+    brief = POOL.replace("- st03:DrawMarker", "- misplaced prose")
+    assert pool_findings(tree, brief_text=brief) == [
+        "brief line 4: expected a unique '- unit:function' pool entry",
+    ]
+
+
+def test_retry_pool_exclusion_covers_only_the_named_function_in_an_overlay(tree):
+    rows = DISPOSITIONS.replace("`st03:DrawMarker`, ", "")
+    assert pool_findings(tree, rows) == ["st03:DrawMarker: missing disposition"]
+    rows = DISPOSITIONS.replace("section-conflict", "file-conflict")
+    assert pool_findings(tree, rows) == ["st03:DrawShadow: exclusion 'file-conflict' is not allowed by the brief"]
+
+
+@pytest.mark.parametrize("tier", ["MATCHING", "FAKEMATCH"])
+def test_retry_pool_rejects_an_off_list_promotion(tree, tier):
+    rows = DISPOSITIONS + f"| st05:DrawMarker | {tier} | |\n"
+    assert pool_findings(tree, rows) == ["st05:DrawMarker: promotion outside the declared pool"]
+
+
+def test_retry_pool_reports_a_missing_disposition(tree):
+    rows = DISPOSITIONS.replace("| main:DrawClip | MATCHING | |\n", "")
+    assert pool_findings(tree, rows) == ["main:DrawClip: missing disposition"]
+
+
+def test_retry_pool_rejects_duplicate_family_members(tree):
+    rows = DISPOSITIONS + "| st04:DrawMarker | FUNCTIONAL | |\n"
+    assert pool_findings(tree, rows) == ["st04:DrawMarker: duplicate disposition"]
+
+
+def test_retry_pool_rejects_a_file_as_a_disposition(tree):
+    rows = DISPOSITIONS.replace("st03:DrawShadow", "src/ovl/st03/draw.c")
+    assert any("use unit:function IDs" in finding for finding in pool_findings(tree, rows))
+
+
+def test_retry_pool_requires_both_sections_at_closure(tree):
+    assert pool_findings(tree, "") == ["missing Retry dispositions table for the pool declared in the brief"]
+    assert pool_findings(tree, with_brief=False) == ["Retry dispositions require --brief with a Retry pool section"]
+    assert pool_findings(tree, "", status="BLOCKED") == []
+    assert pool_findings(tree, "", brief_text="# Unscoped brief") == []
+
+
+def test_retry_pool_rejects_an_exclusion_if_the_brief_allows_none(tree):
+    brief = POOL.replace("section-conflict", "none")
+    assert pool_findings(tree, brief_text=brief) == [
+        "st03:DrawShadow: exclusion 'section-conflict' is not allowed by the brief",
+    ]

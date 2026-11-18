@@ -6660,3 +6660,9 @@ symbols are unchanged.
 |---|---|---|---|
 | `main 0x8005DE28` | `Map_stage_marker_draw` (was `func_8005DE28`) | func | Draws the map marker and its frame after the near-cell update. It reads the current stage's map origin and the player's position to calculate the cell offsets. |
 | `StageRow +0x08 / +0x0A` | `origin_x` / `origin_y` | fields | The marker and near-cell update subtract the signed halfwords from the corresponding player coordinates to get stage-relative map coordinates. |
+
+## m7-retrolint5fix r1
+
+Retry36d matched two camera starts in `game_80037534.c`. Name the home-position entry `Camera_start_player` and
+the current-setup entry `Camera_reset_behind_player`. Both already have comments and readable locals. The existing PC
+equivalence tests follow the names.
