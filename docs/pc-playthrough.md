@@ -341,6 +341,13 @@ entry still warns.
    Each new `cards:` entry names its earned recipe in `config/release_milestones.yaml`. The card generator replays the committed
    inputs and save passes from New Game through the named save. Three Clozer saves still show a one-pass CD timing difference
    that changes the display buffer at both sampled moments (P9).
+   *m7-framecover2:* 61 moments, 61 match, from 19 card runs and the plain New Game boot. The Clozer area 5 wall at `pass:5901`
+   and generator at `pass:5700` agree more than 600 game loops after CD finish 12. Equal pass numbers align the display buffer.
+   The first air battle adds three frames of the camera pulling away from the Flutter. Earned Sub-City street saves cover the
+   animated skyline and Buster shots, and Uptown covers the street approach and the boss scene's transitions. The Machine
+   Buster route from the earned Main Gate door save adds the arena intro,
+   the boss encounter, the blue shockwave in combat and the Game Over screen. The gate compares display state and every RGB
+   pixel. P9 records the alternate Clozer samples and the pixel differences in the Uptown and Main Gate boss shots.
 5. **P5, solved by m7-p5wall1: the barrier in area 2 is the game's gate.** The "garbage texel" wall at z 14592 is drawn by
    the placed-model pool `D_800BF118` (32 slots of 0x50 B; `func_80029B94` -> `Model_draw_placed` -> `func_8002A6E8`, found with
    a gdb watchpoint on the packet words): additive (abr 1) quads from texture page (640, 256) 4 bpp with CLUT (0, 502), whose texels
