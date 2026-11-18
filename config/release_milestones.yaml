@@ -11187,9 +11187,11 @@ milestones:
   start: card-lake-earned-mb-ruins
   cd_timing: cpu
   frames: 13002
-  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key1 inputs unchanged from the Machine Buster branch (max life 80,
-    wsel 11); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge; m7-pcplay76 plays it without a hit (life 80 at the save) to the same end place, s0/s3/s4 consumed as before
-    (docs/hard-m7-pcplay76.md)'
+  evidence: 'docs/hard-m7-pcplay76.md (m7-pcplay76): a new key1 press file, config/pc_play_seg_lake_earned_mb_key1.press (g3''s
+    presses to 11282, then livewalk routes), played without a hit (life 80 at the save at 13000) to the same end place, s0/s3/s4 consumed
+    as before; captured in build/pc/p76/cc/K1rep/probe.log. Baseline: m7-pcplay57''s replay of segroute71''s key1 inputs on the Machine
+    Buster branch (max life 80, wsel 11; docs/pc-playthrough.md), life 50 at its save. No forge inherited (the Woods 0x604 forge via
+    card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_key1.press
   input_sha256: e84ecae4a9e84ad9edaa41db8e775f17e676aa2f6825936f27b2fbf85026da75
   card:
@@ -11228,7 +11230,7 @@ milestones:
       part1: 11
       part2: 0
       wsel: 11
-    evidence: m7-pcplay57 PC replay of key1 from card-lake-earned-mb-ruins
+    evidence: 'm7-pcplay76 PC replay of the new key1 press file from card-lake-earned-mb-ruins (build/pc/p76/cc/K1rep/probe.log); baseline m7-pcplay57''s replay of segroute71''s key1 inputs'
 - id: card-lake-earned-mb-key2
   milestone: seg_lake_earned_mb_key2
   start: card-lake-earned-mb-key1
