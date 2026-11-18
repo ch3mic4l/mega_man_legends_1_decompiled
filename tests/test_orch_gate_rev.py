@@ -31,6 +31,7 @@ def repo(tmp_path):
     (r / ".team/orch").mkdir(parents=True)
     for f in ("gate.sh", "mergetip.sh"):
         shutil.copy(ROOT / "tools/orch" / f, r / "tools/orch" / f)
+    shutil.copy(ROOT / "tools/mml_temp.py", r / "tools/mml_temp.py")
     bins = tmp_path / "bin"
     bins.mkdir()
     for name, path in (("python", r / ".venv/bin/python"), ("ninja", bins / "ninja"), ("make", bins / "make"),
@@ -42,7 +43,8 @@ def repo(tmp_path):
     sh(r, "init", "-q", "-b", "master")
     sh(r, "add", "-A")
     sh(r, "commit", "-qm", "base")
-    env = {**os.environ, **GIT_ENV, "PATH": f"{bins}:{os.environ['PATH']}", "CMDLOG": str(tmp_path / "cmds")}
+    env = {**os.environ, **GIT_ENV, "PATH": f"{bins}:{os.environ['PATH']}", "CMDLOG": str(tmp_path / "cmds"),
+           "MML_TMPDIR": str(tmp_path / "temp")}
 
     def run(*argv, **kw):
         p = subprocess.run(["bash", str(r / "tools/orch" / argv[0]), *argv[1:]], cwd=r, capture_output=True, text=True, timeout=60,

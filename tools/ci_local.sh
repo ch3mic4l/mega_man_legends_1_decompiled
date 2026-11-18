@@ -256,7 +256,18 @@ mkdir -p -- "$LOGS"
 # on exit; a pin whose process is gone (pid, boot id and start time no longer match) is ignored. Without a pin, a prune keeps
 # every old tree while this run lives.
 PIN="$LOGS/ci_local.pin"
-trap 'rm -f -- "$PIN" "$PIN.tmp"' EXIT
+CI_TMP=
+cleanup_scratch() {
+  rm -f -- "$PIN" "$PIN.tmp"
+  if [[ -n "$CI_TMP" ]]; then
+    MML_TMPDIR="$TEMP_ROOT" python3 "$ROOT/tools/mml_temp.py" clean-ci "$CI_TMP"
+  fi
+}
+trap cleanup_scratch EXIT
+TEMP_ROOT="$(python3 "$ROOT/tools/mml_temp.py" prepare --warn ci_local.sh --sweep)" || die "cannot prepare temp storage"
+CI_TMP="$(mktemp -d "$TEMP_ROOT/mml-ci-XXXXXXXX")" || die "cannot create run scratch"
+exec {temp_fd}>"$CI_TMP/.lease" && flock -x "$temp_fd" || die "cannot lock run scratch"
+export MML_TMPDIR="$TEMP_ROOT" TMPDIR="$CI_TMP"
 pin_boot="" pin_stat="" pin_ok=0
 if read -r pin_boot </proc/sys/kernel/random/boot_id && read -r pin_stat <"/proc/$$/stat"; then
   read -ra pin_fields <<<"${pin_stat##*) }"   # after "pid (comm) ": field 3 onwards, so the start time (field 22) is index 19

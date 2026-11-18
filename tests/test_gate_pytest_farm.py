@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -273,6 +274,12 @@ FAKE_PYTEST = r"""#!/bin/bash
 for a in "$@"; do case $a in tests/*) grep -q KILL "$a" && kill -9 $(ps -o ppid= -p $PPID) $PPID;; esac; done
 for a in "$@"; do case $a in tests/*) echo "$a" >> "$GP_RAN";; esac; done
 for a in "$@"; do case $a in tests/*) grep -q FAIL "$a" && { echo "FAILED $a::t"; echo "1 failed in 0.1s"; exit 1; };; esac; done
+for ((i=1; i<$#; i++)); do
+  if [[ ${!i} = --basetemp ]]; then
+    next=$((i + 1))
+    printf '%s\n' "${!next}" >> "$GP_BASETEMPS"
+  fi
+done
 # FLAKY in a file: it fails the first time only (a marker beside $GP_RAN remembers)
 for a in "$@"; do case $a in tests/*) grep -q FLAKY "$a" && [ ! -e "$GP_RAN.flaked" ] && { touch "$GP_RAN.flaked"; echo "FAILED $a::t_flaky"; echo "1 failed in 0.1s"; exit 1; };; esac; done
 echo "$# passed in 0.1s"
@@ -291,16 +298,16 @@ out=$2; shift 6
 [ "$GP_FARM_RC" = die ] && { kill -9 $PPID; exit 1; }
 # stale: no verdict (exit 2) but a complete set of rc-0 shards left, in a folder that cannot be written (it cannot be cleared either);
 # pubfail: no verdict, and a folder farml0 beside the results blocks the fallback shard lists (review m7-retrolint3fix2 P1)
-[ "$GP_FARM_RC" = stale ] && { printf '%s\n' "$@" > $out/farm00; echo "$# passed" > $out/farm00.log; echo 0 > $out/farm00.rc; chmod a-w $out
+[ "$GP_FARM_RC" = stale ] && { printf '%s\n' "$@" > "$out/farm00"; echo "$# passed" > "$out/farm00.log"; echo 0 > "$out/farm00.rc"; chmod a-w "$out"
   echo "gate_pytest_farm: cleanup: rm failed" >&2; echo "gate-pytest-farm: no verdict (cleanup)"; exit 2; }
-[ "$GP_FARM_RC" = pubfail ] && { mkdir -p "$(dirname $out)/farml0"; echo "gate-pytest-farm: no verdict (farm unreachable)"; exit 2; }
+[ "$GP_FARM_RC" = pubfail ] && { mkdir -p "$(dirname "$out")/farml0"; echo "gate-pytest-farm: no verdict (farm unreachable)"; exit 2; }
 [ "$GP_FARM_RC" = crash ] && { echo "FileNotFoundError: [Errno 2] No such file or directory: 'zstd'" >&2; exit 1; }
-[ "$GP_FARM_RC" = partial ] && { echo "$1" > $out/farm00; echo "1 passed" > $out/farm00.log; echo 0 > $out/farm00.rc; echo "gate-pytest-farm: PASS (fake)"; exit 0; }
-[ "$GP_FARM_RC" = norcpass ] && { printf '%s\n' "$@" > $out/farm00; echo "$# passed" > $out/farm00.log; echo "gate-pytest-farm: PASS (fake)"; exit 0; }
-[ "$GP_FARM_RC" = norc ] && { printf '%s\n' "$@" > $out/farm00; echo "1 failed" > $out/farm00.log; echo "gate-pytest-farm: FAIL (fake)"; exit 1; }
-printf '%s\n' "$@" > $out/farm00; echo "$# passed in 1.0s" > $out/farm00.log; echo 0 > $out/farm00.rc
-[ "$GP_FARM_RC" = flaky ] && [ "$(wc -l < "$GP_FARM_CALLS")" = 1 ] && { printf 'FAILED tests/test_a.py::t_net\n1 failed in 1.0s\n' > $out/farm00.log; echo 1 > $out/farm00.rc; echo "gate-pytest-farm: FAIL (fake)"; exit 1; }
-[ "$GP_FARM_RC" = 1 ] && { printf 'FAILED tests/test_a.py::t_bad\n1 failed in 1.0s\n' > $out/farm00.log; echo 1 > $out/farm00.rc; echo "gate-pytest-farm: FAIL (fake)"; exit 1; }
+[ "$GP_FARM_RC" = partial ] && { echo "$1" > "$out/farm00"; echo "1 passed" > "$out/farm00.log"; echo 0 > "$out/farm00.rc"; echo "gate-pytest-farm: PASS (fake)"; exit 0; }
+[ "$GP_FARM_RC" = norcpass ] && { printf '%s\n' "$@" > "$out/farm00"; echo "$# passed" > "$out/farm00.log"; echo "gate-pytest-farm: PASS (fake)"; exit 0; }
+[ "$GP_FARM_RC" = norc ] && { printf '%s\n' "$@" > "$out/farm00"; echo "1 failed" > "$out/farm00.log"; echo "gate-pytest-farm: FAIL (fake)"; exit 1; }
+printf '%s\n' "$@" > "$out/farm00"; echo "$# passed in 1.0s" > "$out/farm00.log"; echo 0 > "$out/farm00.rc"
+[ "$GP_FARM_RC" = flaky ] && [ "$(wc -l < "$GP_FARM_CALLS")" = 1 ] && { printf 'FAILED tests/test_a.py::t_net\n1 failed in 1.0s\n' > "$out/farm00.log"; echo 1 > "$out/farm00.rc"; echo "gate-pytest-farm: FAIL (fake)"; exit 1; }
+[ "$GP_FARM_RC" = 1 ] && { printf 'FAILED tests/test_a.py::t_bad\n1 failed in 1.0s\n' > "$out/farm00.log"; echo 1 > "$out/farm00.rc"; echo "gate-pytest-farm: FAIL (fake)"; exit 1; }
 echo "gate-pytest-farm: PASS (fake)"; [ "$GP_FARM_RC" = flaky ] && exit 0; exit $GP_FARM_RC
 """
 
@@ -311,6 +318,7 @@ def shenv(tmp_path):
     for d in ("tools/orch", "tests", "config", ".team/orch"):
         (t / d).mkdir(parents=True)
     (t / "tools/orch/gate_pytest.sh").write_text((ROOT / "tools/orch/gate_pytest.sh").read_text())
+    shutil.copy(ROOT / "tools/mml_temp.py", t / "tools/mml_temp.py")
     (t / "tools/local_window.py").write_text((ROOT / "tools/local_window.py").read_text())
     (t / ".venv").symlink_to(ROOT / ".venv")
     for n in ("a", "b", "c", "pc_shutdown", "team_sh"):
@@ -328,16 +336,29 @@ def shenv(tmp_path):
              GIT_COMMITTER_EMAIL="t@t")
     log = tmp_path / "gate.log"
 
-    (tmp_path / "tmp").mkdir()
-    e["TMPDIR"] = str(tmp_path / "tmp")   # the run's $D: a stale try's read-only folder is made writable again below
+    scratch = tmp_path / "temp root"
+    e.update(MML_TMPDIR=str(scratch), GP_BASETEMPS=str(tmp_path / "basetemps"))
 
     def run(**kw):
         r = subprocess.run(["bash", str(t / "tools/orch/gate_pytest.sh"), str(log)], env={**e, **kw}, capture_output=True, text=True, timeout=120)
         ran = sorted(set((tmp_path / "ran").read_text().split())) if (tmp_path / "ran").exists() else []
         calls = len((tmp_path / "calls").read_text().split()) if (tmp_path / "calls").exists() else 0
-        subprocess.run(["chmod", "-R", "u+w", str(tmp_path / "tmp")])
         return r.returncode, log.read_text(), ran, calls
-    return {"repo": t, "run": run}
+    return {"repo": t, "run": run, "scratch": scratch, "basetemps": tmp_path / "basetemps"}
+
+
+def test_gate_pytest_sh_gives_each_local_shard_its_own_cleaned_basetemp(shenv):
+    rc, _, _, _ = shenv["run"]()
+    bases = list(map(Path, shenv["basetemps"].read_text().splitlines()))
+    assert rc == 0 and len(set(bases)) == len(bases) == 2
+    assert all(base.parent.parent == shenv["scratch"] for base in bases)
+    assert not list(shenv["scratch"].glob("mml-*"))
+
+
+def test_gate_pytest_sh_cleans_scratch_on_invalid_revision(shenv):
+    rc, log, _, _ = shenv["run"](GATE_PYTEST_REV="missing")
+    assert rc and "names no commit" in log
+    assert not list(shenv["scratch"].glob("mml-*"))
 
 
 def test_gate_pytest_sh_farm_files_go_to_the_farm_the_rest_runs_here(shenv):

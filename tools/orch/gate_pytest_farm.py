@@ -4,7 +4,7 @@
     .venv/bin/python tools/orch/gate_pytest_farm.py --out DIR [--rev REV] [--shards N] [--times TSV] FILE...
 
 What it uploads: ONLY a `git archive` of REV (the tracked files: no gitignored folder, so no extract/, asm/, expected/, build/, bin/, disc,
-cards or captures; the submodules are not in it either), plus job.sh and the shard lists. Which test files may go is the committed list
+cards or captures; the submodules are not in it either), plus job.sh, the temp helper and the shard lists. Which test files may go is the committed list
 config/gate_pytest.tsv (class `farm`; tools/orch/gate_pytest.sh passes them): a file that needs any game-derived input stays local.
 
 What it does, every farm command from inside /farm/home/chris:
@@ -15,7 +15,7 @@ What it does, every farm command from inside /farm/home/chris:
 3. a setup job (`farm run -d --key mml-gpt-<token>-setup-a1[@TASK] --where nfs --no-venv`) makes ONE venv in the run folder with uv: this
    host's Python major.minor and requirements.txt's pins (the farm's NFS path is the same on every node);
 4. then one job per shard (`...-farmNN-a1`): unpack the archive into the job's own /scratch (wiped when it ends), `git init` + one commit there (tools that ask
-   git for the tree's top), link the venv, `pytest -q -p no:cacheprovider -rs --junitxml` on the shard's files under `timeout`;
+   git for the tree's top), link the venv, run pytest with a private basetemp and the shard timeout;
 5. `farm wait` on every job (300 s steps; a doubtful submit reply is settled by the identical command, same key, then by the farm's
    records); a job the farm reports `lost` (an agent restart: exit 143, "please resubmit") is resubmitted ONCE with its next key
    (`-a2`), its outputs cleared; a second loss = no verdict;
@@ -49,6 +49,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/pc"))
 import functest_farm as ff          # noqa: E402  (Remote, probe, keys, FarmView: one copy of the farm machinery)
 
+import mml_temp
+
 KEY_PREFIX = "mml-gpt-"
 RUN_PREFIX = "gpt-"
 RUN_RE = re.compile(r"^gpt-[0-9a-f]{12}-[0-9a-f]{12}$")
@@ -81,16 +83,31 @@ if [ "$MODE" = setup ]; then
   st ok; echo "setup ok" >&3; exit 0
 fi
 TMO=$3
-TREE=$(mktemp -d /scratch/gpt-tree.XXXXXX 2>/dev/null || mktemp -d) && cd "$TREE" || fail "mkdir tree"   # the job's /scratch: NFS made unpack + git init ~2 min
+TEMP_ROOT=$("$D/.venv/bin/python" "$D/mml_temp.py" prepare) || fail "prepare temp root"
+TREE=$(mktemp -d /scratch/gpt-tree.XXXXXX 2>/dev/null || mktemp -d "$TEMP_ROOT/mml-farm-XXXXXXXX") || fail "mkdir tree"
+cleanup_tree() {
+  if [ -n "${pytest_pid:-}" ]; then
+    kill -TERM "$pytest_pid" 2>/dev/null
+    wait "$pytest_pid"
+  fi
+  cd "$D" && rm -rf -- "$TREE"
+}
+trap cleanup_tree EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+exec 4>"$TREE/.lease" && flock -x 4 || fail "lock tree"
+mkdir "$TREE/tree" && cd "$TREE/tree" || fail "mkdir checkout"   # the job's /scratch: NFS made unpack + git init ~2 min
 zstd -dc "$D/src.tar.zst" | tar --no-same-owner -xf - || fail "unpack"
 git init -q && git add -A && git -c user.name=gate -c user.email=gate@localhost commit -q -m tree || fail "git init"
 ln -s "$D/.venv" .venv || fail "venv link"
 t0=$(date +%s)
-timeout "$TMO" nice .venv/bin/python -m pytest -q -p no:cacheprovider -rs --junitxml="$W/junit.xml" $(cat "$D/shards/$S") > "$W/pytest.log" 2>&1
+.venv/bin/python "$D/mml_temp.py" run --sweep --timeout "$TMO" pytest nice .venv/bin/python -m pytest -q -p no:cacheprovider -rs --junitxml="$W/junit.xml" $(cat "$D/shards/$S") > "$W/pytest.log" 2>&1 &
+pytest_pid=$!
+wait "$pytest_pid"
 rc=$?
+pytest_pid=
 echo $rc > "$W/rc"
 peak=$(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)
-cd "$D" && rm -rf "$TREE"
 st ok "$rc" "$(( $(date +%s) - t0 ))" "$peak"
 echo "$S rc $rc: $(tail -n 1 "$W/pytest.log")" >&3
 """
@@ -383,45 +400,45 @@ class Run:
     def run(self, files, out):
         t0 = time.monotonic()
         deadline_at = t0 + self.a.deadline
-        work = Path(tempfile.mkdtemp(prefix="gpt-"))
         try:
-            ff.probe_farm(self.rem, say, fast(), local=False)
-            shards = {f"farm{i:02d}": s for i, s in enumerate(plan(files, load_times(self.a.times), self.a.shards))}
-            zstd = shutil.which("zstd") or "/home/linuxbrew/.linuxbrew/bin/zstd"
-            pack = work / "src.tar.zst"
-            with open(pack, "wb") as f:
-                ga = subprocess.Popen(["git", "archive", "--format=tar", self.rev], cwd=self.root, stdout=subprocess.PIPE)
-                z = subprocess.run([zstd, "-q", "-3", "-T4"], stdin=ga.stdout, stdout=f)
-                ga.stdout.close()
-                if ga.wait() or z.returncode:
-                    raise ff.FarmError(f"git archive | zstd failed (exit {ga.returncode}, {z.returncode})")
-            (work / "ctl").mkdir()
-            (work / "ctl/job.sh").write_text(JOB_SH)
-            (work / "ctl/shards").mkdir()
-            for n, s in shards.items():
-                (work / "ctl/shards" / n).write_text(" ".join(s) + "\n")
-            ctl = work / "ctl.tar"
-            subprocess.run(["tar", "-cf", str(ctl), "-C", str(work / "ctl"), "job.sh", "shards"], check=True)
-            say(f"{self.rev[:12]}: {len(files)} files in {len(shards)} shards; archive {pack.stat().st_size / 1e6:.1f} MB to {self.dir}")
-            self.expire_stale()
-            self.stage(pack, ctl)
-            pyver = f"{sys.version_info.major}.{sys.version_info.minor}"
-            st = self.run_jobs(["setup"], 4, "3G", "20m", lambda i: ["setup", pyver], deadline_at)["setup"]
-            if st.get("state") != "done" or self.read("w/setup/status").split()[:1] != ["ok"]:
-                tail = "\n".join(self.read("w/setup/job.log").splitlines()[-30:])
-                print(f"--- setup job {self.jobs['setup'][-1]}: state {st.get('state')}, reason {st.get('reason')!r}; job.log tail:\n{tail}\n---",
-                      file=sys.stderr, flush=True)
-                raise NoVerdict(f"the setup job (venv) failed: {st.get('state')} {st.get('reason') or ''}".strip())
-            tmo = int(self.a.shard_timeout)
-            recs = self.run_jobs(list(shards), self.a.cpus, self.a.mem, f"{tmo // 60 + 10}m", lambda i: ["shard", i, str(tmo)], deadline_at)
-            failed = self.fetch(shards, recs, Path(out))
-            ids = " ".join(j for i in ["setup", *shards] for j in self.jobs[i])
-            nodes = ",".join(sorted({r.get("node") or "?" for r in recs.values()}))
-            word = "FAIL" if failed else "PASS"
-            return (1 if failed else 0), (f"{word} ({self.rev[:12]}: {len(shards)} shards, {failed} failed, jobs {ids} on {nodes}, "
-                                          f"{time.monotonic() - t0:.0f} s wall)")
+            with mml_temp.scratch("farm") as work:
+                ff.probe_farm(self.rem, say, fast(), local=False)
+                shards = {f"farm{i:02d}": s for i, s in enumerate(plan(files, load_times(self.a.times), self.a.shards))}
+                zstd = shutil.which("zstd") or "/home/linuxbrew/.linuxbrew/bin/zstd"
+                pack = work / "src.tar.zst"
+                with open(pack, "wb") as f:
+                    ga = subprocess.Popen(["git", "archive", "--format=tar", self.rev], cwd=self.root, stdout=subprocess.PIPE)
+                    z = subprocess.run([zstd, "-q", "-3", "-T4"], stdin=ga.stdout, stdout=f)
+                    ga.stdout.close()
+                    if ga.wait() or z.returncode:
+                        raise ff.FarmError(f"git archive | zstd failed (exit {ga.returncode}, {z.returncode})")
+                (work / "ctl").mkdir()
+                (work / "ctl/job.sh").write_text(JOB_SH)
+                shutil.copyfile(mml_temp.__file__, work / "ctl/mml_temp.py")
+                (work / "ctl/shards").mkdir()
+                for n, s in shards.items():
+                    (work / "ctl/shards" / n).write_text(" ".join(s) + "\n")
+                ctl = work / "ctl.tar"
+                subprocess.run(["tar", "-cf", str(ctl), "-C", str(work / "ctl"), "job.sh", "mml_temp.py", "shards"], check=True)
+                say(f"{self.rev[:12]}: {len(files)} files in {len(shards)} shards; archive {pack.stat().st_size / 1e6:.1f} MB to {self.dir}")
+                self.expire_stale()
+                self.stage(pack, ctl)
+                pyver = f"{sys.version_info.major}.{sys.version_info.minor}"
+                st = self.run_jobs(["setup"], 4, "3G", "20m", lambda i: ["setup", pyver], deadline_at)["setup"]
+                if st.get("state") != "done" or self.read("w/setup/status").split()[:1] != ["ok"]:
+                    tail = "\n".join(self.read("w/setup/job.log").splitlines()[-30:])
+                    print(f"--- setup job {self.jobs['setup'][-1]}: state {st.get('state')}, reason {st.get('reason')!r}; job.log tail:\n{tail}\n---",
+                          file=sys.stderr, flush=True)
+                    raise NoVerdict(f"the setup job (venv) failed: {st.get('state')} {st.get('reason') or ''}".strip())
+                tmo = int(self.a.shard_timeout)
+                recs = self.run_jobs(list(shards), self.a.cpus, self.a.mem, f"{tmo // 60 + 10}m", lambda i: ["shard", i, str(tmo)], deadline_at)
+                failed = self.fetch(shards, recs, Path(out))
+                ids = " ".join(j for i in ["setup", *shards] for j in self.jobs[i])
+                nodes = ",".join(sorted({r.get("node") or "?" for r in recs.values()}))
+                word = "FAIL" if failed else "PASS"
+                return (1 if failed else 0), (f"{word} ({self.rev[:12]}: {len(shards)} shards, {failed} failed, jobs {ids} on {nodes}, "
+                                              f"{time.monotonic() - t0:.0f} s wall)")
         finally:
-            shutil.rmtree(work, ignore_errors=True)
             problems = self.cleanup()
             for p in problems:
                 say(p)

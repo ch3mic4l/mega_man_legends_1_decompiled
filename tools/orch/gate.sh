@@ -11,7 +11,24 @@ if ! flock -n 9; then
   echo "gate.sh: not starting gate $N: .team/orch/gate.lock is held (gate $(awk '{print $1; exit}' "$GK" 2>/dev/null) or a mergetip.sh merge is running)"; exit 4
 fi
 echo "$N pid $$ started $(date '+%F %T')" > "$GK"
-L=$PWD/.team/orch/gate$N.log; : > $L
+L=$PWD/.team/orch/gate$N.log; : > "$L"
+python3 tools/mml_temp.py prepare --warn gate.sh >/dev/null 2>>"$L"
+PYT=
+stop_pytest() {
+  if [[ -n "$PYT" ]]; then
+    kill -TERM "$PYT" 2>/dev/null
+    wait "$PYT"
+  fi
+}
+wait_pytest() {
+  local rc=0
+  wait "$PYT" || rc=$?
+  PYT=
+  return "$rc"
+}
+trap stop_pytest EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 # one revision (m7-retrolint3): the gate tests the HEAD it started on; GREEN names that commit, and a HEAD that moved during the run
 # (a commit landed under the gate) fails it, since the builds and the farm saw different trees
 REV=$(git rev-parse --verify -q HEAD); echo "GATE: revision $REV" >> $L
@@ -51,4 +68,4 @@ farm_tests() {
 # rebuilds expected/ (its splat edge depends on those files) before the tests read it
 SPI=$(cat config/symbols.*.txt config/splat*.yaml 2>/dev/null | sha1sum | cut -c1-40); FS=
 [ "$(cat .team/orch/splat-inputs.sha 2>/dev/null)" = "$SPI" ] || FS=--force-splat
-{ tree_at_rev && nice .venv/bin/python configure.py --version us $FS && echo "$SPI" > .team/orch/splat-inputs.sha && nice ninja -j16 && nice ninja -j16 expected && nice make check && nice make pc-check && nice make pc -j16 && { GATE_PYTEST_REV=$REV bash tools/orch/gate_pytest.sh $L & PYT=$!; true; } && farm_tests && nice make pc-san-test-farm && wait $PYT && same_head && tree_at_rev; } >> $L 2>&1 && echo "GATE60 GREEN $(git rev-parse --short $REV)" >> $L || echo "GATE60 FAILED" >> $L
+{ tree_at_rev && nice .venv/bin/python configure.py --version us $FS && echo "$SPI" > .team/orch/splat-inputs.sha && nice ninja -j16 && nice ninja -j16 expected && nice make check && nice make pc-check && nice make pc -j16 && { GATE_PYTEST_REV=$REV bash tools/orch/gate_pytest.sh "$L" & PYT=$!; true; } && farm_tests && nice make pc-san-test-farm && wait_pytest && same_head && tree_at_rev; } >> $L 2>&1 && echo "GATE60 GREEN $(git rev-parse --short $REV)" >> $L || echo "GATE60 FAILED" >> $L

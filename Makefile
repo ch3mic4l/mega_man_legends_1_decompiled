@@ -246,7 +246,7 @@ hygiene:
 	python3 tools/check_hygiene.py --all
 	python3 tools/claimslint.py
 	python3 tools/fakematch.py --check
-	@if [ -x $(PYTHON) ]; then $(PYTHON) -m pytest tests/test_ramhash_mask.py -q; else echo "make hygiene: no $(PYTHON), tests/test_ramhash_mask.py skipped"; fi
+	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/mml_temp.py run pytest $(PYTHON) -m pytest tests/test_ramhash_mask.py -q; else echo "make hygiene: no $(PYTHON), tests/test_ramhash_mask.py skipped"; fi
 
 # the PC side must compile and keep the portability rules (tools/pc/pc_check.py), and every function declaration of the game
 # units must agree with the function's real signature on x86-64 (tools/xdeclcheck.py --all --no-pc; the known sites, each
@@ -332,7 +332,7 @@ define PC_RUNTIME_TESTS
 	build/pc/pc_datatest
 	build/pc/pc_libgtetest
 	build/pc/pc_threadtest
-	build/pc/pc_sndtest
+	$(PYTHON) tools/mml_temp.py run pc build/pc/pc_sndtest
 	build/pc/pc_sputest
 	build/pc/pc_videotest
 endef

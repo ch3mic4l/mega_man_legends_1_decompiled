@@ -106,6 +106,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import functest_par as fp  # noqa: E402
 sys.path.insert(0, str(ROOT / "tools"))
+from mml_temp import scratch
 import local_window  # noqa: E402
 
 REMOTE = os.environ.get("FARM_REMOTE", "chris@chris")
@@ -768,9 +769,9 @@ class Run:
                 self.fn_batch[n] = f"b{first_index + i:03d}"
         self.nstaged = max(self.nstaged, first_index + len(batches) - 1)
         blob = make_tar(files)
-        tmp = Path(os.environ.get("TMPDIR", "/tmp")) / f"functest-farm-{self.token}.tar"
-        tmp.write_bytes(blob)
-        try:
+        with scratch("farm") as work:
+            tmp = work / "batches.tar"
+            tmp.write_bytes(blob)
             if not self.created:
                 self.created = True
                 rc, out, err = self.rem.text(f"mkdir -p {q(self.cwd + '/in')} {q(self.cwd + '/res')} && cd -- {q(self.cwd)} && pwd -P")
@@ -788,8 +789,6 @@ class Run:
                 rc, out, err = self.node.rem.text(f"cd {q(self.node_cwd)} && tar --no-same-owner -xf -", stdin_path=tmp)
                 if rc != 0:
                     raise FarmError(f"cannot stage the batches on {self.node.name} (exit {rc}): {err.strip()[:200]}")
-        finally:
-            tmp.unlink(missing_ok=True)
 
     def job_key(self, attempt):
         """The farm key of one attempt's `farm map`: always starts with `self.prefix` (the run's records are found by that prefix); ends in `@TASK` under a Servbot task."""

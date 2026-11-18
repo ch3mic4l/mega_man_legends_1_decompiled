@@ -34,12 +34,13 @@ import resource
 import signal
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(ROOT / "tools"))
+from mml_temp import scratch  # noqa: E402
 from jobs import PC_JOBS as JOBS_MAX  # noqa: E402
 import functest_select  # noqa: E402
 
@@ -117,8 +118,8 @@ class Supervisor:
         self.tmp = None
 
     def __enter__(self):
-        self._tmp = tempfile.TemporaryDirectory(prefix="functest-par-")
-        self.tmp = self._tmp.name
+        self._tmp = scratch("functest")
+        self.tmp = self._tmp.__enter__()
         self._old = {s: signal.signal(s, self._handler) for s in (signal.SIGINT, signal.SIGTERM)}
         return self
 
@@ -133,7 +134,7 @@ class Supervisor:
         finally:
             for s, h in self._old.items():
                 signal.signal(s, h)
-            self._tmp.cleanup()
+            self._tmp.__exit__(*exc)
         return False
 
 

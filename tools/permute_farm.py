@@ -62,6 +62,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
+from mml_temp import scratch
 import functest_farm as ff  # noqa: E402  (Remote, Signals, FarmError, Cancelled, make_tar, q: shared with the function tests)
 import permute as pm  # noqa: E402
 
@@ -230,7 +231,6 @@ class Run:
         self.node_cwd = self.node_tool = None
         self.job_tool = a.tool_dir          # the toolchain folder as the jobs see it: the container's own, or (a node run) the versioned copy this run verified
         self.created_node = False
-        self.tmp_tool = None
         self.hard_end = None                # time.monotonic() when this run's one budget (--deadline + --queue-wait, fixed at the start of execute) is spent; every attempt waits inside it
         self.refs = []                      # (remote, path) of the reference files this run wrote for the toolchain versions it uses (removed in cleanup)
 
@@ -316,16 +316,12 @@ class Run:
             rc, blob, err = rem.run(f"cd {ff.q(a.tool_dir)} && tar -cf - --exclude=./runs --exclude=./pkg --exclude=./ledger --exclude=__pycache__ .", timeout=600)
             if rc != 0 or not blob:
                 raise ff.FarmError(f"cannot read the toolchain folder {a.tool_dir} (exit {rc}): {err.strip()[:200]}")
-            tmp = Path(os.environ.get("TMPDIR", "/tmp")) / f"permute-farm-tool-{self.token}.tar"
-            self.tmp_tool = tmp
-            tmp.write_bytes(blob)
             new = f"{vtool}.new-{self.token}"
-            try:
+            with scratch("farm") as work:
+                tmp = work / "toolchain.tar"
+                tmp.write_bytes(blob)
                 # `mv -T` onto a folder that is there already fails: a run that finished the same copy first wins, and same() below judges it
                 rc, out, err = node.rem.text(f"rm -rf -- {ff.q(new)} && mkdir -p -- {ff.q(new)} && tar --no-same-owner -xf - -C {ff.q(new)} && {{ mv -T -- {ff.q(new)} {ff.q(vtool)} || [ -d {ff.q(vtool)} ]; }}; rc=$?; rm -rf -- {ff.q(new)}; exit $rc", stdin_path=tmp, timeout=600)
-            finally:
-                tmp.unlink(missing_ok=True)
-                self.tmp_tool = None
             if rc != 0:
                 raise ff.NodeError(f"cannot copy the toolchain to {node.name} (exit {rc}): {err.strip()[:200]}")
             if not same():
@@ -342,9 +338,9 @@ class Run:
         files["pkg/compile.sh"] = (farm_compile_sh(self.files["compile.sh"], self.job_tool), 0o755)
         files["pfjob.sh"] = (PFJOB.encode(), 0o755)
         blob = ff.make_tar(files)
-        tmp = Path(os.environ.get("TMPDIR", "/tmp")) / f"permute-farm-{self.token}.tar"
-        tmp.write_bytes(blob)
-        try:
+        with scratch("farm") as work:
+            tmp = work / "stage.tar"
+            tmp.write_bytes(blob)
             self.created = True            # before the mkdir: a lost reply still gets its removal
             rc, out, err = self.rem.text(f"mkdir -p {ff.q(self.cwd)} && cd -- {ff.q(self.cwd)} && pwd -P")
             if rc != 0 or out.strip() != self.cwd:
@@ -360,8 +356,6 @@ class Run:
                 rc, out, err = self.node.rem.text(f"cd {ff.q(self.node_cwd)} && tar --no-same-owner -xf -", stdin_path=tmp)
                 if rc != 0:
                     raise ff.FarmError(f"cannot stage the package on {self.node.name} (exit {rc}): {err.strip()[:200]}")
-        finally:
-            tmp.unlink(missing_ok=True)
 
     def job_key(self, attempt):
         return ff.tagged_key(self.prefix, attempt, self.tag)
@@ -514,8 +508,6 @@ class Run:
                     rc, out, err = self.node.rem.text(f"rm -rf -- {ff.q(self.node_cwd)}; test ! -e {ff.q(self.node_cwd)} && {{ rmdir -- {ff.q(self.node.runs_dir)} 2>/dev/null; true; }}", timeout=300)
                     if rc != 0:
                         problems.append(f"run folder {self.node_cwd} on {self.node.name} still exists (exit {rc})")
-            if self.tmp_tool:
-                self.tmp_tool.unlink(missing_ok=True)
             if not problems:                     # a job not confirmed cancelled may still use its versions: its references stay (and stop counting after REF_LIVE_MINS)
                 for rem, path in self.refs:
                     rem.text(f"rm -f -- {ff.q(path)}", timeout=60)

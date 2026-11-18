@@ -82,6 +82,8 @@ sheet's longer "Before the report" list instead (it contains these four).
   item named as not done in the summary, its best result and its lever; `STATUS: BLOCKED` only when the task cannot go on at all
   (a BLOCKED report fails the task and no review is dispatched). Settle each line it prints, or say in the report why it is wrong.
 
+Put task scratch in `~/.cache/mml-tmp/<task>` or the session scratchpad, remove it at task end, and never use bare `/tmp`.
+
 **Keep your context small.** Every turn re-reads the whole session, so a big context costs on every step after it.
 - Pipe build and tool output through `| tail -n 20` or `| grep`. Never page through logs.
 - Read files by line range (`sed -n A,Bp`, `Read` with offset and limit), not whole.
