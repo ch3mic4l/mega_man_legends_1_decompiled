@@ -32,7 +32,7 @@ it strays `f0D` units away. 9 overlays carry it (st03, st05, st06, st08, st0a, s
 | family | copies | bytes each | before | after |
 |---|---:|---:|---|---|
 | `Stg_leash_obj_init` (spawn set-up, state 0) | 9 | 256 | FUNCTIONAL: 5 through `*(StgPos *)((u8 *)rec + 0x364) = rec->pos` (refused 11-10), 4 with field stores that miss | **MATCHING**, `obj->home = obj->pos;` (functests dropped) |
-| the leash state handler (st10 `func_80108734`) | 9 | 224 | MATCHING through `PS1-layout` byte casts at 0x350 / 0x364 | MATCHING through `StgLeashRec` (27 casts gone) |
+| the leash state handler (st10 `func_80108734`) | 9 | 224 | MATCHING through `PS1-layout` byte casts at 0x350 / 0x364 | MATCHING through `StgLeashRec` (36 byte-offset sites gone: 35 casts and st05's pair-macro store over f350/f352) |
 
 ## The census (BASE `e12468f99`, 526 FUNCTIONAL functions)
 
