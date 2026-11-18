@@ -1,0 +1,39 @@
+# m7-retry34f r1 FUNCTIONAL retries
+
+Baseline `9344646e1dd90b59207ebc8991a0c22c8b280329` on `farmhits`. Each candidate was compiled with its configured US compiler and `-G` setting, using the baseline linked ELF for address resolution. The scratch comparisons below give differing lines / diff score and built / original size when unequal. The farm permuter scores relocatable objects on a separate scale.
+
+## Measured tries
+
+| Unit | Function, original size | As written | Forms measured and disposition |
+|---|---|---:|---|
+| st02/text | `func_8010348C`, 360 B | 40 / 3943, 356 B | Preincrement and scaling by the typed entry size give 40 / 3943. Explicit backward subtraction gives 42 / 3953. Scaling before the branch adds differences (44 / 3728 at 348 B). The two cursors and tick counters still differ in address formation and delay-slot scheduling. See cgen1d. The early address form remains refused. |
+| st0a/text | `Stg_entry_setup`, 360 B | 6 / 460 | Sharing the table selector gives 19 / 1060, and taking the spawn inputs earlier gives 42 / 1765 at 364 B. Independent scratch word orders give 6–8 lines. Sharing the byte table base ties 6 / 460, while a typed rectangle entry gives 44 / 2480. Indexing a shared scratch-word base gives 15 / 445. Copying the source word through `memcpy` adds a call and gives 27 / 1900 at 392 B. The three instructions for loading the extra table word still move ahead of the writes to scratchpad 0x4C and 0x48. The previously refused F354 early pointer is outside plain MATCHING. |
+| st1d/text | `func_80102864`, 400 B | 12 / 830 | Typed signed speed doubling gives 16 / 1310, and changing independent byte-store order in that form gives 22 / 1450. Swapping the tail’s two byte updates reduces the diff to 9 / 825 at 400 B. An unsigned multiply with a typed field read and earlier byte updates gives 11 / 695. The halfword and byte loads around the f430 clear still differ. The 11-02 carry-temp refusal applies to an unrelated store. The 11-09 exception requires a may-alias load. See retry9a and retry22c. |
+| main/game_800203A8 | `func_80024BAC`, 416 B | 20 / 813 | Naming the packed address and callback index gives 20 / 813. An end pointer based on the bitmap gives 43 / 1972 at 420 B. A separate inner record cursor gives 40 / 1789 at 424 B. The mask and group end get different saved registers, and the packed word takes a different register. See cgen1b. |
+| main/game_800203A8 | `func_800267AC`, 416 B | 20 / 813 | The D10 twin returns the same figures for all three model-walk forms. The packed pointer and callback index still follow the actual table and masks. The historical permuter candidate overwrote the bitmap cursor. See cgen1b and retry33b. |
+| st12/text_80105994 | `func_80106F28`, 424 B | 24 / 1208, 428 B | Reusing `facing` for the reread heading gives 18 / 1365. Keeping the computed turn value explicit gives 27 / 1425. Both build 428 B with the real signed narrow locals of Frame R1. The arrival store still fails to reuse the target's signed load. See frc2. |
+| st19/text_80107898 | `func_8010B64C`, 424 B | 24 / 1208, 428 B | Same F129 forms and figures as st12. The heading reread and arrival store still differ. See frc2. |
+| st1b/text_80109988 | `func_8010A380`, 424 B | 24 / 1208, 428 B | Same F129 forms and figures as st12, tested in its own overlay. The signed-angle frame already agrees. See frc2. |
+| main/game_800485E4 | `func_8004B414`, 440 B | 23 / 1630, 408 B | Defined unsigned fixed-point shifts from signed or unsigned scratch reads give 23 / 1630 at 408 B. A shared return gives 26 / 1830 at 408 B. Byte copies of the three halfwords give 32 / 4050 at 444 B. The target rereads the halfwords after storing and orders the negative arm's loads differently. The volatile forcing form is refused on an edited body. See retry11b. |
+| st19/text | `func_8010720C`, 440 B | 30 / 1153, 412 B | Direct narrow field accesses and a shared row index with an 8-byte copy both give 30 / 1153. A separate allocator path with an early return and the trial using a declared `s16 *` for the allocator path's countdown each give 32 / 1358. All build 412 B. The original uses the 0x2E8 base in s2 and computes the stride twice. D7 R2 covers a real member address across one call, which differs from the historical raw base across paths with multiple calls. See retry33b. |
+| st0a/text_80108794 | `func_8010B548`, 456 B | 34 / 285, 452 B | The D7 trio shares the same C shape, frame and diff. Reading the three typed fields and using the supported three-field store gives 57 / 2021 at 468 B. Copying four bytes into a real scalar and using the three-field store or copying the actual four bytes back gives 53 / 1024 at 452 B. A changed match would have to remove the raw address across calls and whole-word cast over the narrow fields. See frc5. |
+| st0c/text_80105868 | `func_801084C8`, 456 B | 34 / 285, 452 B | Same typed and byte-copy trials and figures as the st0a D7 row. The raw address across calls and D14/D16 word access prevent promotion of that form. See frc5. |
+| st10/text_8010558C | `func_801081EC`, 456 B | 34 / 285, 452 B | Same typed and byte-copy trials and figures as the st0a D7 row. The raw address across calls and D14/D16 word access prevent promotion of that form. See frc5. |
+
+## Farm permuter searches
+
+Each search used eight cores and a 1,500 s search cap. The st02 sequence update and main collision routine were outside the near-miss set. The sequence update still had 40 differing lines across both halves. The closest collision form was short by 32 B and the 444 B form increased the diff to 32 lines.
+
+| Function | Farm job | Start / best permuter score | Result |
+|---|---|---:|---|
+| `Stg_entry_setup` | `lvp1dtre` | 240 / 60 | 58,984 iterations. The best candidate takes the extra table address early (F354) and uses a wide temporary for the rectangle base. |
+| `func_80102864` | `lvpn47om` | 835 / 475 | 47,408 iterations. The best candidate reuses the signed completion marker for an unrelated flag byte. A separate typed flag read ties 9 / 825 at 400 B in the address-resolved comparison. |
+| `func_80024BAC` | `lvpljd6y` | 3580 / 3010 | 37,290 iterations. The best candidate uses `group_end` as the live bitmap cursor and misaddresses subsequent groups. |
+| `func_800267AC` | `lvpi4fak` | 3580 / 3010 | 36,726 iterations. The best candidate replaces the live bitmap cursor with `group_end`, changing the next group's bitmap access. |
+| `func_80106F28` | `lvpihg3u` | 1175 / 580 | 32,553 iterations. The best candidate widens and renarrows one heading read via a one-use temporary. A separate signed arrival heading measured 20 / 1188 at 428 B in the address-resolved comparison. |
+| `func_8010B64C` | `lvpgchk5` | 1175 / 580 | 28,990 iterations. The best candidate uses the same one-use widening and renarrowing of a signed heading read. |
+| `func_8010A380` | `lvpm144a` | 1175 / 580 | 35,440 iterations. The best candidate reproduces the other F129 searches' one-use heading widening and renarrowing. |
+| `func_8010720C` | `lvpgp7f8` | 970 / 385 | 69,040 iterations. The best candidate drops the row index's `& 7` and uses a pointer on paths where it was never initialized. |
+| `func_8010B548` | `lvpj6yoi` | 235 / 130 | 29,325 iterations. The best candidate chains the target store but retains the raw base and word casts. Chaining the target in the typed form measured 55 / 1916 at 472 B in the address-resolved comparison. |
+| `func_801084C8` | `lvpm40va` | 235 / 85 | 35,013 iterations. The best candidate chains the target store and wraps a call in `do { } while (0)`, a refused reload block. It retains the word casts. |
+| `func_801081EC` | `lvpn3aye` | 235 / 85 | 74,382 iterations. The best candidate adds a conditional with identical call arms (D12), chains the target stores, and retains the word casts. |

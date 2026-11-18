@@ -826,8 +826,10 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     from build_libchdr import ARCHIVES
     chdr_libs = [f"{chdr_dir}/{name}" for name in ARCHIVES]
     n.variable("chdr", " ".join(chdr_libs))
+    # CMake can leave all four archives untouched when an outer build input changes.
     n.rule("chdr", command=f"{PYTHON} tools/pc/build_libchdr.py --build {chdr_dir} "
-           f"{'--sanitize ' if sanitize else ''}-j $${{PC_JOBS:-{JOBS}}}", description="LIBCHDR (static, bundled codecs)")
+           f"{'--sanitize ' if sanitize else ''}-j $${{PC_JOBS:-{JOBS}}}",
+           description="LIBCHDR (static, bundled codecs)", restat=True)
     n.rule("cc", command="gcc $cflags -MMD -MF $out.d -c $in -o $out", depfile="$out.d", deps="gcc",
            description="CC $in")
     n.rule("ar", command="rm -f $out && ar rcs $out $in", description="AR $out")

@@ -666,6 +666,14 @@ def test_a_different_build_dir_moves_everything(tmp_path):
     assert "build/pc/" not in text
 
 
+@pytest.mark.parametrize("sanitize", [False, True])
+def test_chdr_rule_restates_unchanged_archives(tmp_path, sanitize):
+    build = "build/pc-san" if sanitize else "build/pc"
+    text, _ = generate(tmp_path, build=build, sanitize=sanitize)
+    rule = text.split("\nrule chdr\n", 1)[1].split("\nrule ", 1)[0]
+    assert "  restat = 1" in rule.splitlines()
+
+
 # --- the sanitizer tree (`--sanitize`, `make pc-san`) ------------------------------------------------------------------------
 
 def sanitize_text(tmp_path):
