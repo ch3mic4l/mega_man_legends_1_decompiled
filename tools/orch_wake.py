@@ -8,7 +8,8 @@ usage review, where 86% of the orchestrator's tokens went to wake turns and abou
 "Handled here"). It polls Servbot and Herdr every --poll seconds (60) and spends no model tokens while it waits.
 
 Wakes (exit 0, the event on stdout, the same first words as wake2.sh):
-  MERGE OPEN     `.git/MERGE_HEAD` exists and no mergetip.sh runs (an automerge conflict left on master)
+  MERGE OPEN     `.git/MERGE_HEAD` exists and no mergetip.sh runs (an automerge conflict left on master): once per MERGE_HEAD sha
+                 (kept in wake-state.json `merge_said`), then one reminder after an hour while the same sha stays open, never a third
   AUTOMERGE      an automerge log newer than the last poll says AUTOMERGE (merged, merge FAILED, tip test FAILED)
   GATE           a gate ended (m7-gatelock1, 2026-11-17): `.team/orch/gate.lock` is free and a `gateN.log` not yet reported
                  ends in its verdict: `GATE N GREEN <sha>` or `GATE N FAILED` (with the log's last lines), or `GATE N ENDED without
@@ -122,6 +123,8 @@ def report_head(path, lines=14, width=450):
     return [f"  report {path}"] + ["  | " + r for r in head + marks + last]
 
 
+MERGE_REMIND_S = 3600                    # MERGE OPEN: one reminder after an hour while the same MERGE_HEAD stays open (m7-retrolint3fix)
+
 class Shell:
     """The outside world (Servbot, Herdr, pgrep). The tests pass a fake with the same four methods."""
 
@@ -181,6 +184,8 @@ class Watcher:
         self.gates_since = st.get("gates_since", self.am_since)
         self.gates_reported = dict(st.get("gates_reported", {}))
         self.events_seen = st.get("events_seen", self._event_count())
+        # MERGE OPEN once per MERGE_HEAD sha (m7-retrolint3): the sha said, when, and whether its one reminder (after an hour) went out
+        self.merge_said = dict(st.get("merge_said", {}))
         # A set saved by the last run still holds what finished since; what is live now joins it, and the first poll reports the rest
         for cur, mine in ((self._live_tasks(), self.tasks), (self._open_jobs(), self.jobs)):
             if cur is not None:
@@ -201,7 +206,7 @@ class Watcher:
         if not self.dry:
             write_atomic(self.state_path, json.dumps({"tasks": sorted(self.tasks), "jobs": sorted(self.jobs), "last_poll": self.now(),
                                                       "events_seen": self.events_seen, "gates_since": self.gates_since,
-                                                      "gates_reported": self.gates_reported}))
+                                                      "gates_reported": self.gates_reported, "merge_said": self.merge_said}))
 
     def _event_count(self):
         try:
@@ -316,8 +321,19 @@ class Watcher:
     def poll(self):
         """-> the text to wake with, or None."""
         hm = time.strftime("%H:%M", time.localtime(self.now()))
-        if (self.root / ".git/MERGE_HEAD").exists() and not self.sh.merge_running():
-            return self._wake([f"MERGE OPEN {hm} (automerge conflict left on master)"] + self._am_tail(newest=True))
+        mh = self.root / ".git/MERGE_HEAD"
+        if mh.exists() and not self.sh.merge_running():
+            sha = self._read(mh).strip()
+            said = self.merge_said
+            # a new sha wakes; the same sha once more after an hour, and never again (review m7-retrolint3 P2: `reminded` is saved)
+            again = sha == said.get("sha")
+            if not again or (not said.get("reminded") and self.now() - said.get("at", 0) >= MERGE_REMIND_S):
+                self.merge_said = {"sha": sha, "at": self.now(), "first": said["first"] if again else self.now(), "reminded": again}
+                text = (f"MERGE OPEN {hm} (still open after {int((self.now() - said['first']) // 60)} min: reminder)" if again
+                        else f"MERGE OPEN {hm} (automerge conflict left on master)")
+                return self._wake([text] + self._am_tail(newest=True))
+        elif not mh.exists() and self.merge_said:
+            self.merge_said = {}                     # resolved or aborted: the next conflict wakes, even on the same tip
         for f in self._am_logs():
             if os.path.getmtime(f) > self.am_since and "AUTOMERGE" in self._read(f):
                 return self._wake([f"AUTOMERGE {hm}"] + self._read(f).splitlines()[-2:])

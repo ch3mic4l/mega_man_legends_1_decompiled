@@ -222,7 +222,7 @@ static int usage(const char *why) {
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
-                    "                           [--jev-foe] [--jev-foe-sel SEL[,SEL...]] [--jev-recs] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
+                    "                           [--jev-foe] [--jev-foe-sel SEL[,SEL...]] [--jev-recs] [--jev-wrec G:R[,G:R...]] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
                     "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-car STAGE,AREA ...] (with --save-at: where the saved support car is parked)\n"
@@ -638,7 +638,7 @@ int main(int argc, char **argv) {
     PcFrontendOptions fe_opts;
     PcUserPaths user_paths;
     PcUserConfig user_config;
-    int player = argc == 1, headless = 0;
+    int player = argc == 1, headless = 0, config_created = 0;
 
     CardOpt card[2] = {{NULL, 0, 0}, {NULL, 0, 0}};
 
@@ -807,6 +807,28 @@ int main(int argc, char **argv) {
                     }
                 } while (*end == ',');
                 jev.foe_records = 1;
+            } else if (strcmp(name, "wrec") == 0 && i + 1 < argc) {
+                /* m7-uptown2: stage window records on the state line, `G:R[,G:R...]` (group 0..3, record 0..0x7FF) */
+                const char *t = argv[++i];
+
+                do {
+                    unsigned long long g = strtoull(t, &end, 0), r;
+
+                    if (*t < '0' || *t > '9' || end == t || g > 3 || *end != ':') {
+                        return usage("--jev-wrec is not a list of GROUP:RECORD (group 0..3, record 0..0x7FF)");
+                    }
+                    t = end;
+                    t++;
+                    r = strtoull(t, &end, 0);
+                    if (*t < '0' || *t > '9' || end == t || r > 0x7FF || (*end != 0 && *end != ',') || jev.wrec_n == JEV_WREC_MAX) {
+                        return usage("--jev-wrec is not a list of GROUP:RECORD (group 0..3, record 0..0x7FF, at most 8)");
+                    }
+                    jev.wrec[jev.wrec_n++] = (u16)(g << 11 | r);
+                    t = end;
+                    if (*t == ',') {
+                        t++;
+                    }
+                } while (*end == ',');
             } else if (strcmp(name, "synth") == 0 && i + 1 < argc) {
                 jev.synth = argv[++i];
             } else if (strcmp(name, "live") == 0 && i + 2 < argc) {
@@ -1027,7 +1049,7 @@ int main(int argc, char **argv) {
     }
     if (player) {
         if (pc_user_paths(&user_paths, err, sizeof(err)) != 0 ||
-            pc_user_config_load(user_paths.config, &user_config, err, sizeof(err)) != 0) {
+            pc_user_config_load(user_paths.config, &user_config, &config_created, err, sizeof(err)) != 0) {
             return setup_error("player settings", err);
         }
         fe_opts.window = !headless;
@@ -1046,8 +1068,11 @@ int main(int argc, char **argv) {
         }
         if (!disc_option) {
             if (user_config.disc[0] == 0) {
-                fprintf(stderr, "pc_game: Choose your own disc with disc=/absolute/path/to/disc.chd (or disc.cue) in %s, "
-                                "or run pc_game --play --chd FILE or --play --cue FILE. See docs/playing.md.\n", user_paths.config);
+                /* one line: what was found (a new settings file, or one without a disc), where it is, what to set, the guide */
+                fprintf(stderr, "pc_game: %s %s. Choose your own disc there with disc=/absolute/path/to/disc.chd (or disc.cue), "
+                                "or run pc_game --play --chd FILE or --play --cue FILE. See %s.\n",
+                        config_created ? "created player settings" : "no disc is set in", user_paths.config,
+                        PC_REPO_ROOT "/docs/playing.md"); /* the root is an argument: a % in a clone's name is not a conversion */
                 return 2;
             }
             cue = user_config.disc;

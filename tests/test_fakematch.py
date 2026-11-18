@@ -208,3 +208,237 @@ def test_check_range_reads_the_layouts_of_the_head_revision(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     assert _check(tmp_path, "--range", bad, "--head", bad).returncode == 1   # still flagged at the old narrow revision
     assert _check(tmp_path).returncode == 1                                   # hygiene mode: the working tree's narrow header
+
+
+# The body check (m7-retrolint1, retro 2026-11-17 proposal 1): the promoted body is the FUNCTIONAL body it replaced.
+FIX = ROOT / "tests" / "fixtures" / "fakematch"
+WRAP = '#ifdef NON_MATCHING\n/* FUNCTIONAL: a held pointer. */\n{body}#else\nINCLUDE_ASM("x", {name});\n#endif\n'
+FUNC_A = "void func_A(StgRec *rec) {\n    u8 sel = rec->f4C;\n    s32 var_s0, n;\n    var_s0 = sel + 1;\n    rec->f4D = var_s0;\n}\n"
+
+
+def _commit(tmp_path, msg):
+    git(tmp_path, "add", ".")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", msg)
+
+
+def _promote(tmp_path, before, after, unit="st05", name="func_A", path=None):
+    """A repo whose file holds `before` (committed), then `after` (committed): the result of --check --range HEAD~1."""
+    (tmp_path / "src/pc/functest").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "src/pc/functest/main.c").write_text(f'}} tests[] = {{\n    {{"{unit}_{name}", t}},\n')
+    src = tmp_path / (path or f"src/ovl/{unit}/text.c")
+    src.parent.mkdir(parents=True, exist_ok=True)
+    src.write_text(before)
+    if not (tmp_path / ".git").exists():
+        git(tmp_path, "init", "-q")
+    _commit(tmp_path, "functional")
+    src.write_text(after)
+    _commit(tmp_path, "promote")
+    return _check(tmp_path, "--range", "HEAD~1")
+
+
+def test_body_check_passes_a_promotion_that_only_drops_the_wrapper_and_rewords_comments(tmp_path):
+    after = MARK + FUNC_A.replace("u8 sel", "u8 sel /* the selector */")
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), after)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_body_check_flags_a_changed_declaration_type(tmp_path):
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A.replace("u8 sel", "s32 sel"))
+    assert r.returncode == 1 and "func_A: FAKEMATCH body differs" in r.stdout and "u8 sel" in r.stdout, r.stdout
+
+
+def test_body_check_flags_a_dropped_local_and_a_changed_statement(tmp_path):
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A.replace("s32 var_s0, n;", "s32 var_s0;"))
+    assert r.returncode == 1 and "body differs" in r.stdout, r.stdout
+    r = _promote(tmp_path / "b", WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A.replace("sel + 1", "sel + 2"))
+    assert r.returncode == 1 and "body differs" in r.stdout, r.stdout
+
+
+def test_body_check_flags_a_promotion_from_include_asm(tmp_path):
+    r = _promote(tmp_path, 'INCLUDE_ASM("x", func_A);\n', MARK + FUNC_A)
+    assert r.returncode == 1 and "promoted from INCLUDE_ASM" in r.stdout, r.stdout
+
+
+def _range(tmp_path):
+    return _check(tmp_path, "--range", "HEAD~1")
+
+
+def test_body_check_allows_a_later_consistent_rename_of_default_names_only_in_sym_commits(tmp_path):
+    before = WRAP.format(body=FUNC_A, name="func_A")
+    _promote(tmp_path, before, MARK + FUNC_A)
+    src = tmp_path / "src/ovl/st05/text.c"
+    src.write_text(MARK + FUNC_A.replace("var_s0", "count").replace("f4D", "level"))     # a [sym] naming pass
+    _commit(tmp_path, "[sym] names")
+    assert _range(tmp_path).returncode == 0, _range(tmp_path).stdout
+    src.write_text(MARK + FUNC_A.replace("var_s0", "count").replace("f4D", "level").replace("sel", "mode"))
+    _commit(tmp_path, "[sym] more names")          # `sel` was no default name: a change, not a naming pass
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "body differs" in r.stdout, r.stdout
+    # the same default-name rename outside a [sym] commit is a change too
+    r = _promote(tmp_path / "b", before, MARK + FUNC_A)
+    src = tmp_path / "b/src/ovl/st05/text.c"
+    src.write_text(MARK + FUNC_A.replace("var_s0", "count"))
+    _commit(tmp_path / "b", "[st05] tidy")
+    r = _range(tmp_path / "b")
+    assert r.returncode == 1 and "body differs" in r.stdout and "count" in r.stdout, r.stdout
+
+
+CALLS = ("void func_80102222(void) {}\nvoid func_80103333(void) {}\n")
+FUNC_C = "void func_A(void) {\n    func_80102222();\n}\n"
+
+
+def test_body_check_flags_a_call_target_swapped_at_promotion(tmp_path):
+    # review #2: a one-to-one token substitution at the promotion is no rename: the promotion is compared exactly
+    r = _promote(tmp_path, CALLS + WRAP.format(body=FUNC_C, name="func_A"),
+                 CALLS + MARK + FUNC_C.replace("func_80102222", "func_80103333"))
+    assert r.returncode == 1 and "func_A: FAKEMATCH body differs" in r.stdout and "func_80102222" in r.stdout, r.stdout
+    # and in a later [sym] commit: a default name is no name a naming pass gives
+    _promote(tmp_path / "b", CALLS + WRAP.format(body=FUNC_C, name="func_A"), CALLS + MARK + FUNC_C)
+    (tmp_path / "b/src/ovl/st05/text.c").write_text(CALLS + MARK + FUNC_C.replace("func_80102222", "func_80103333"))
+    _commit(tmp_path / "b", "[sym] names")
+    r = _range(tmp_path / "b")
+    assert r.returncode == 1 and "body differs" in r.stdout, r.stdout
+
+
+def test_body_check_flags_a_rename_and_a_body_change_in_one_promotion(tmp_path):
+    # review #3: the predecessor is found by its place, not by body equality
+    body = "s32 func_80101234(void) {\n    return 1;\n}\n"
+    before = "void func_B(void) {}\n" + WRAP.format(body=body, name="func_80101234") + "void func_C(void) {}\n"
+    after = "void func_B(void) {}\n" + MARK + body.replace("func_80101234", "Stg_thing").replace("1", "2") + "void func_C(void) {}\n"
+    r = _promote(tmp_path, before, after, name="Stg_thing")
+    assert r.returncode == 1 and "Stg_thing: FAKEMATCH body differs" in r.stdout and "return 1" in r.stdout, r.stdout
+    # the same rename with the body unchanged is the promotion the rule asks for
+    r = _promote(tmp_path / "b", before, after.replace("return 2", "return 1"), name="Stg_thing")
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_body_check_follows_a_renamed_function_and_a_moved_file(tmp_path):
+    _promote(tmp_path, WRAP.format(body=FUNC_A.replace("func_A", "func_80101234"), name="func_80101234"),
+             MARK + FUNC_A.replace("func_A", "func_80101234"), name="Stg_thing")
+    (tmp_path / "src/ovl/st05/text.c").unlink()
+    (tmp_path / "src/ovl/st05/text_80101234.c").write_text(MARK + FUNC_A.replace("func_A", "Stg_thing"))
+    _commit(tmp_path, "[sym] split and name")
+    assert _range(tmp_path).returncode == 0, _range(tmp_path).stdout
+    (tmp_path / "src/ovl/st05/text_80101234.c").write_text(MARK + FUNC_A.replace("func_A", "Stg_thing").replace("u8", "s16"))
+    _commit(tmp_path, "[st05] edit")
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "Stg_thing: FAKEMATCH body differs" in r.stdout, r.stdout
+
+
+def test_body_check_runs_in_range_mode_only(tmp_path):
+    # orchestrator 2026-11-17: no exemptions; hygiene mode skips the body check (one line says so) until the ruling
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A.replace("u8 sel", "s32 sel"))
+    assert r.returncode == 1
+    h = _check(tmp_path)
+    assert h.returncode == 0 and "body check: range mode only until the FAKEMATCH body ruling" in h.stderr, h.stdout + h.stderr
+    assert not hasattr(fakematch, "ACK_PATH")
+
+
+@pytest.mark.parametrize("case, unit, func, shows", [
+    ("fakematch1_st13", "st13", "func_80109BEC", "u8 sel"),            # m7-fakematch1 r1 review #2: `u8 sel` -> `s32 sel`
+    ("fakematch6_st0c", "st0c", "Stg_entry_setup", "s32 entry , rec"),  # m7-fakematch6 r1 review #1: `entry` dropped
+])
+def test_body_check_catches_the_reviews_real_cases(tmp_path, case, unit, func, shows):
+    functional = (FIX / f"{case}_functional.c").read_text()
+    promoted = (FIX / f"{case}_promoted.c").read_text()
+    r = _promote(tmp_path, functional, promoted, unit=unit, name=func)
+    assert r.returncode == 1 and f"{func}: FAKEMATCH body differs" in r.stdout and shows in r.stdout, r.stdout
+    # the promotion the rule asks for: the FUNCTIONAL definition as it was, the wrapper gone, the marker above it
+    marker = next(line for line in promoted.splitlines() if "FAKEMATCH(" in line)
+    body = functional.split("#ifdef NON_MATCHING\n", 1)[1].split("#else\n", 1)[0]
+    body = body[body.index("void "):]          # the FUNCTIONAL comment above it goes (comments may change)
+    r = _promote(tmp_path / "ok", functional, marker + "\n" + body, unit=unit, name=func)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_tokens_drop_comments_and_keep_lines():
+    toks = fakematch.tokens("/* a\n b */ s32 x; // c\n#define Y 1\nu8 z;\n")
+    assert [t for _, t, _ in toks] == ["s32", "x", ";", "#define Y 1", "u8", "z", ";"]
+    assert toks[-1][2] == 4
+
+
+def test_tokens_keep_literals_and_directive_literals():
+    # review #4: comment delimiters inside literals are literal text; a directive keeps its quoted whitespace
+    a = [t for _, t, _ in fakematch.tokens('char *f(void) {\n    return "http://a";\n}\n')]
+    b = [t for _, t, _ in fakematch.tokens('char *f(void) {\n    return "http://b";\n}\n')]
+    assert a != b and '"http://a"' in a
+    assert "'/'" in [t for _, t, _ in fakematch.tokens("c = '/'; e = 1; /* x */\n")]
+    assert '"/*"' in [t for _, t, _ in fakematch.tokens('d = "/*"; e = 1; /* x */\n')]
+    one = fakematch.tokens('#define S "a  b"\n')
+    two = fakematch.tokens('#define S "a b"\n')
+    assert one != two and one[0][1] == '#define S "a  b"'
+    assert fakematch.tokens("#  define  Y /* c */ 1 \\\n  + 2\nint z;\n") == [
+        ("pp", "#define Y 1 + 2", 1), ("id", "int", 3), ("id", "z", 3), ("op", ";", 3)]
+
+
+def test_body_check_flags_a_changed_string_literal(tmp_path):
+    body = 'char *func_A(void) {\n    return "http://a";\n}\n'
+    r = _promote(tmp_path, WRAP.format(body=body, name="func_A"), MARK + body.replace("http://a", "http://b"))
+    assert r.returncode == 1 and "http://a" in r.stdout, r.stdout
+
+
+# m7-retrolint1fix2 (the m7-retrolint1fix r1 review's findings).
+def test_body_check_compares_the_promotion_at_its_commit(tmp_path):
+    # review #1: a changed promotion stays a finding after a later commit restores the FUNCTIONAL body
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A.replace("u8 sel", "s32 sel"))
+    assert r.returncode == 1
+    (tmp_path / "src/ovl/st05/text.c").write_text(MARK + FUNC_A)
+    _commit(tmp_path, "[st05] restore")
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "func_A: FAKEMATCH body differs from the FUNCTIONAL body" in r.stdout and "s32 sel" in r.stdout, r.stdout
+    # a later drift after a clean promotion is named as such
+    _promote(tmp_path / "b", WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A)
+    (tmp_path / "b/src/ovl/st05/text.c").write_text(MARK + FUNC_A.replace("sel + 1", "sel + 2"))
+    _commit(tmp_path / "b", "[st05] edit")
+    r = _range(tmp_path / "b")
+    assert r.returncode == 1 and "differs from the body promoted in" in r.stdout, r.stdout
+
+
+def test_body_check_catches_the_st13_case_restored_later(tmp_path):
+    # simulates a changed promotion with the st13 func_80109BEC fixtures (`u8 sel` -> `s32 sel` at promotion, restored later);
+    # the real e43515519 promoted `u8 sel` unchanged, 1cc0d5ab0 changed it later and 1cca7a5f8 restored it
+    functional = (FIX / "fakematch1_st13_functional.c").read_text()
+    promoted = (FIX / "fakematch1_st13_promoted.c").read_text()
+    _promote(tmp_path, functional, promoted, unit="st13", name="func_80109BEC")
+    src = tmp_path / "src/ovl/st13/text.c"
+    restored = promoted.replace("s32 sel", "u8 sel", 1)
+    assert restored != promoted
+    src.write_text(restored)
+    _commit(tmp_path, "[st13] restore the type")
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "func_80109BEC: FAKEMATCH body differs" in r.stdout and "u8 sel" in r.stdout, r.stdout
+
+
+EXTERNS = "extern void func_80102222(void);\nextern void StageOther(void);\n"
+
+
+def test_body_check_flags_a_sym_call_moved_to_another_existing_symbol(tmp_path):
+    # review #2's probe: two distinct externs; a later [sym] commit changes only the call from one to the other
+    _promote(tmp_path, EXTERNS + WRAP.format(body=FUNC_C, name="func_A"), EXTERNS + MARK + FUNC_C)
+    src = tmp_path / "src/ovl/st05/text.c"
+    src.write_text(EXTERNS + MARK + FUNC_C.replace("func_80102222", "StageOther"))
+    _commit(tmp_path, "[sym] names")
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "body differs" in r.stdout and "func_80102222" in r.stdout, r.stdout
+    # the callee declared in a header (outside the unit) is the same case
+    _promote(tmp_path / "h", EXTERNS + WRAP.format(body=FUNC_C, name="func_A"), EXTERNS + MARK + FUNC_C)
+    (tmp_path / "h/include").mkdir()
+    (tmp_path / "h/include/stage.h").write_text("void Stage_run(void);\n")
+    _commit(tmp_path / "h", "[st05] header")
+    (tmp_path / "h/src/ovl/st05/text.c").write_text(EXTERNS + MARK + FUNC_C.replace("func_80102222", "Stage_run"))
+    _commit(tmp_path / "h", "[sym] names")
+    assert _range(tmp_path / "h").returncode == 1
+    # the rename the [sym] commit records (the old extern gone, the new one in) is a naming pass
+    _promote(tmp_path / "b", EXTERNS + WRAP.format(body=FUNC_C, name="func_A"), EXTERNS + MARK + FUNC_C)
+    (tmp_path / "b/src/ovl/st05/text.c").write_text((EXTERNS + MARK + FUNC_C).replace("func_80102222", "Stage_init"))
+    _commit(tmp_path / "b", "[sym] names")
+    r = _range(tmp_path / "b")
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_tokens_keep_a_splice_without_a_space(tmp_path):
+    # review #3: `#define M\` + `(x) 0` is a function-like macro, `#define M \` + `(x) 0` an object-like one
+    fn = fakematch.tokens("#define M\\\n(x) 0\nint z;\n")
+    obj = fakematch.tokens("#define M \\\n(x) 0\nint z;\n")
+    assert fn[0] == ("pp", "#define M(x) 0", 1) and obj[0] == ("pp", "#define M (x) 0", 1)
+    assert fn[1:] == obj[1:] == [("id", "int", 3), ("id", "z", 3), ("op", ";", 3)]

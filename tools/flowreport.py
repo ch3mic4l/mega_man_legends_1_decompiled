@@ -89,21 +89,26 @@ def parse_verdict(note):
     return None
 
 
-# A finding is a numbered item that carries P0..P3: `1. **[P2] ...`, `1. [P2] ...`, `1. **P2 — ...`, `1. **P2: ...`.
-FINDING_RE = re.compile(r"^\s*\d+\.\s+\**\s*\[?\s*P([0-3])\b")
-ITEM_RE = re.compile(r"^\s*\d+\.\s")
+# A finding is a numbered or bulleted item that carries P0..P3 first: `1. **[P2] ...`, `1. [P2] ...`, `1. **P2 — ...`, `1. **P2: ...`,
+# and the legacy bullet forms `- [P2] ...`, `- **P2 — ...`, `- P2: ...` (m7-retrolint3: retry28b r1 and loopfix1 r1 wrote them and were
+# not counted). A bullet that does not start with the priority (`- E1's retained ...`) is no finding, but ends the item before it.
+FINDING_RE = re.compile(r"^\s*(?:\d+\.|[-*])\s+\**\s*\[?\s*P([0-3])\b")
+ITEM_RE = re.compile(r"^\s*(?:\d+\.|[-*])\s")
+# A re-review's status line for an earlier finding (`- **P2 fixed:** ...`, `1. **P3 fixed — ...`, `- **P2, closed.**`, `- **P1-1:** closed.`)
+# is no new finding (m7-retrolint3 sweep: 15 such lines in .team/*-review.md, 2 of them numbered and counted before).
+STATUS_RE = re.compile(r"^\s*(?:\d+\.|[-*])\s+\**\s*\[?\s*P[0-3](?:-\d+)?\b[\s,:*\]]{0,6}(?:fixed|resolved|closed|addressed)(?![\w-])", re.I)
 CLASS_RE = re.compile(r"\bclass=([A-Za-z]+)")
 
 
 def parse_findings(text):
     """[(severity 'P0'..'P3', class)] for one review file's text. The class is the item's `class=WORD` tag (docs, lint, rule, code,
-    process), else `untagged`; the item runs from its numbered line to the next numbered line or blank line."""
+    process), else `untagged`; the item runs from its numbered (or bulleted) line to the next numbered or bulleted line or blank line."""
     out = []
     lines = text.splitlines()
     i = 0
     while i < len(lines):
         m = FINDING_RE.match(lines[i])
-        if not m:
+        if not m or STATUS_RE.match(lines[i]):
             i += 1
             continue
         item = [lines[i]]

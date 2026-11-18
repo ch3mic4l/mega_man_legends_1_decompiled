@@ -12,8 +12,10 @@ Run the built program with no arguments, using its absolute path if you are outs
 /path/to/MML1/build/pc/pc_game
 ```
 
-The first run creates a commented config file and prints its path with instructions for choosing your
-disc. Set `disc` there, then run again. The game opens a window with keyboard/gamepad input and sound.
+The first run creates a commented config file and prints one line, `pc_game: created player settings PATH.`,
+with the `disc=` setting to add and this guide's absolute path; it exits with status 2 and opens no window.
+A later run while `disc` is still unset says `pc_game: no disc is set in PATH.` instead. Set `disc` there,
+then run again. The game opens a window with keyboard/gamepad input and sound.
 Close the window or press Escape to quit; F11 toggles desktop fullscreen.
 
 At the title, press Return (Start), then use the arrow keys to choose New Game and Z (Cross)

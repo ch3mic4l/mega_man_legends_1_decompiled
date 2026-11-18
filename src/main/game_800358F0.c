@@ -128,13 +128,12 @@ extern u8 D_8009F108[], D_800C3580[]; /* pools of 16 records of 0x3C0 and 4 of 0
 /* Actor_select_forward_target (proposed). Searches the two actor pools for the strongest forward candidate.
  * Applies flag, distance and turned-side gates with normalized XZ direction;
  * keeps the first candidate on a tie and writes no actor data. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: selects the strongest forward target in a turned half plane. Equivalence test: src/pc/functest/func_80035C90.c.
- * m7-frc4: written as the asm runs it (two pool loops, the heading re-read for each rsin/rcos, the winner's position copied to the stack
- * with pad 1): 226 -> 111 differing lines, 584 -> 980 of 988 B. The locals take the original's order, but its frame is 0xA8 against 0x78:
- * 0x28 bytes below origin and 8 between forward and side that no local explains and no same-file sibling covers; nearly every
- * remaining line is a stack offset (docs/hard-m7-frc4.md). */
+/* Equivalence test: src/pc/functest/func_80035C90.c. m7-frc4: written as the asm runs it (two pool loops, the heading re-read for each
+ * rsin/rcos, the winner's position copied to the stack with pad 1). The original's frame is 0xA8: 0x28 bytes below origin and 8 between
+ * forward and side that no local explains and no same-file sibling covers (docs/hard-m7-frc4.md); the two pad locals give them. The
+ * winner's position address is formed first and the record from the same index (m7-retry33b). */
 extern u8 D_8009F108[], D_800C3580[];
+/* FAKEMATCH(frame-pad): pad[10] and pad2 give the original 0xA8 frame (0x30 bytes no live local explains; no same-file sibling, refused 2026-11-01 / 11-07) */
 u8 *func_80035C90(u8 *actor, s32 turn, u32 limit, s32 min_dot) {
     typedef struct { u8 flags, pad01[0x13]; SVECTOR pos; u8 pad1C[0x64]; u32 distance; u8 tail[0x33C]; } Pick16;
     PS1_LAYOUT(Pick16, 0x3C0);
@@ -145,7 +144,10 @@ u8 *func_80035C90(u8 *actor, s32 turn, u32 limit, s32 min_dot) {
     s32 best_i = -1;
     u32 i;
     s32 dot;
-    SVECTOR origin, forward, side, direction, position, picked;
+    s32 pad[10]; /* never used: the original frame's 0x28 bytes below origin */
+    SVECTOR origin, forward;
+    SVECTOR pad2; /* never used: the original frame's 8 bytes between forward and side */
+    SVECTOR side, direction, position, picked;
     VECTOR delta;
 
     /* PS1-layout: actor position +0x14, heading halfwords +0x56/+0x116 */
@@ -174,10 +176,10 @@ u8 *func_80035C90(u8 *actor, s32 turn, u32 limit, s32 min_dot) {
         }
     }
     if (best_i >= 0) {
-        Pick16 *won = &((Pick16 *)D_8009F108)[best_i];
-        picked = won->pos;
+        SVECTOR *won_pos = &((Pick16 *)D_8009F108)[best_i].pos;
+        picked = *won_pos;
         picked.pad = 1;
-        best = (u8 *)won;
+        best = (u8 *)&((Pick16 *)D_8009F108)[best_i];
     }
     best_i = -1;
     for (i = 0; i < 4; i++) {
@@ -198,16 +200,13 @@ u8 *func_80035C90(u8 *actor, s32 turn, u32 limit, s32 min_dot) {
         }
     }
     if (best_i >= 0) {
-        Pick4 *won = &((Pick4 *)D_800C3580)[best_i];
-        picked = won->pos;
+        SVECTOR *won_pos = &((Pick4 *)D_800C3580)[best_i].pos;
+        picked = *won_pos;
         picked.pad = 1;
-        best = (u8 *)won;
+        best = (u8 *)&((Pick4 *)D_800C3580)[best_i];
     }
     return best;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80035C90);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 58 differing lines, 520 / 552 B (m7-frc4; was 78, 452 B): the original's frame is 0x10 against 8, with 8 bytes no local explains.

@@ -372,8 +372,6 @@ void functest_st03_func_801125F8(void) {
         FT_CHECK(run_case(name, "st03 func_801125F8", st03__func_801125F8, FTG_ST03_2324, 0x7000u + i * 7u, i, seen));
         FT_CHECK(run_case(name, "st05 func_8012478C", st05__func_8012478C, FTG_ST05_44B8, 0x9000u + i * 11u, i, NULL));
         FT_CHECK(run_case(name, "st0e func_8010714C", st0e__func_8010714C, FTG_ST0E_6E78, 0xB000u + i * 13u, i, NULL));
-        FT_CHECK(run_case(name, "st14 func_801115E0", st14__func_801115E0, FTG_ST14_130C, 0xD000u + i * 17u, i, NULL));
-        FT_CHECK(run_case(name, "st1a func_80120950", st1a__func_80120950, FTG_ST1A_067C, 0xF000u + i * 19u, i, NULL));
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
@@ -384,4 +382,36 @@ void functest_st03_func_801125F8(void) {
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
     free(old_ram);
+}
+
+/* The st14 and st1a copies (FAKEMATCH, each with its own registry row): the same cases as above, one copy per test. */
+static void run_copy(const char *fn, StepFn *step, int kind, u32 base, u32 mul) {
+    u8 *old_ram = malloc(PS1_RAM_SIZE);
+    u8 old_scr[PS1_SCRATCH_SIZE];
+    unsigned i;
+    u32 k;
+
+    FT_CHECK(old_ram != NULL);
+    memcpy(old_ram, ps1ram, PS1_RAM_SIZE);
+    memcpy(old_scr, g_scratch, PS1_SCRATCH_SIZE);
+    for (k = 0; k < PS1_RAM_SIZE; k++)
+        keep_ram[k] = (u8)((k * 2654435761u) >> 24);
+    for (i = 0; i < 1000; i++) {
+        char name[32];
+
+        snprintf(name, sizeof name, "case %u", i);
+        FT_CHECK(run_case(name, fn, step, kind, base + i * mul, i, NULL));
+    }
+    FT_CHECK(ft_hook_func_80031BEC == NULL && ft_hook_func_8002FFC4 == NULL && ft_gen_hook == NULL);
+    memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
+    memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
+    free(old_ram);
+}
+
+void functest_st14_func_801115E0(void) {
+    run_copy("st14 func_801115E0", st14__func_801115E0, FTG_ST14_130C, 0xD000u, 17u);
+}
+
+void functest_st1a_func_80120950(void) {
+    run_copy("st1a func_80120950", st1a__func_80120950, FTG_ST1A_067C, 0xF000u, 19u);
 }

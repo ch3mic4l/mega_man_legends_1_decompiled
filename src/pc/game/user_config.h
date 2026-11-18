@@ -19,7 +19,8 @@ const char *pc_user_button_name(int index);
 void pc_user_config_init(PcUserConfig *config);
 /* Bad entries warn once and use their default. No disc or SDL needed. Returns -1 on an I/O error. */
 int pc_user_config_parse(FILE *file, const char *path, PcUserConfig *config);
-/* Loads existing settings, or creates a commented template exclusively on first use. */
-int pc_user_config_load(const char *path, PcUserConfig *config, char *err, size_t size);
+/* Loads existing settings, or creates a commented template exclusively on first use; *created (when not NULL) is 1 if this call
+ * wrote the template, else 0. */
+int pc_user_config_load(const char *path, PcUserConfig *config, int *created, char *err, size_t size);
 
 #endif
