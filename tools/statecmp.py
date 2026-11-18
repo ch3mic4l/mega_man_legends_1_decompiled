@@ -13,23 +13,26 @@ run folder in front when it lies in one (`run-lhy7l96_/card-attack`). The record
                a pass the capture does not hold exactly is an error naming the samples on each side (segroute111 review: a trace
                sampled every two passes was cited for passes 87279 and 91353 it does not contain). Prints the field counts
                (key=value tokens, distinct keys, repeated keys: segroute113fix review, 73 tokens and 72 keys counted as "74
-               fields"), the shared key set, the keys only one side has (not compared), the equal and the differing fields, and
-               the state-identity verdict.
-  checkpoints  The same at each `--pass` in both captures: one table row per pass.
+               fields"), the shared keys (named), the keys only one side has, the equal and the differing fields, and the
+               state-identity verdict.
+  checkpoints  The same at each `--pass` in both captures: one table row per pass, with the shared and one-sided keys named.
   lines        Every pass both captures sampled, compared line by line; A and B are files or folders (folders pair their
                captures by name, a `.jev` before a `.log`, files with no state line skipped: the children of two re-rooted
-               cards). One table row per pair: lines on each side, common passes, lines equal raw, lines equal on the shared
-               keys, differing lines and the first difference (pass and fields). Keys only one side has are dropped and named,
-               so a schema change is not counted as a difference (segroute113fix review: 0 raw matches, the published counts
-               came from the shared keys).
+               cards). One table row per pair: lines on each side, common passes, lines equal raw (the line's text, byte for
+               byte but the line end), lines equal as tokens (the same key=value tokens in order: spacing and non-field words
+               ignored), lines equal on the shared keys, differing lines and the first difference (pass and fields). Keys
+               only one side has are left out of the shared-key count and named, so a schema change is not counted as a
+               difference (segroute113fix review: 0 raw matches, the published counts came from the shared keys). Two folders
+               with no capture in common, or a folder with none, exit 2.
 
 State identity (user 2026-11-17, docs/lane-rules.md "Route rules: state identity"): a re-rooted card may differ from the card it
-replaces only in life, the save pass and rand_calls: `--allow` defaults to `hp,pass,rand_calls`, and every other shared key must
-match. `--drop` removes keys from the comparison (named in the output). The verdict compares shared keys only; keys only one side
-has are listed apart so the report can say why.
+replaces only in life, the save pass and rand_calls: `--allow` defaults to `hp,pass,rand_calls`, and every other key must be on
+both sides and match. A key only one side has (outside the allowed set) fails the identity, named: a missing field is missing
+evidence, not a match (m7-retrolint4 review, finding 4). `--drop` removes keys from the comparison explicitly (named in the
+output as dropped), e.g. a field a newer probe added.
 
 Exit: 0 (state, checkpoints: every pass sampled and the identity holds; lines: always), 1 (a pass not sampled, or the identity
-fails), 2 (usage, a capture missing or holding no state line). Tests: tests/test_statecmp.py.
+fails), 2 (usage, a capture missing, unreadable or holding no state line). No input is ever a pass. Tests: tests/test_statecmp.py.
 """
 import argparse
 import sys
@@ -49,7 +52,7 @@ def parse(line):
 class Capture:
     def __init__(self, path):
         self.path = Path(path)
-        self.rows, self.end = {}, None
+        self.rows, self.text, self.end = {}, {}, None
         with open(self.path, errors="replace") as f:
             for line in f:
                 toks = parse(line)
@@ -61,6 +64,7 @@ class Capture:
                     p = dict(toks).get("pass", "")
                     if p.isdigit():
                         self.rows[int(p)] = toks
+                        self.text[int(p)] = line.rstrip("\r\n")
         if not self.rows and self.end is None:
             raise ValueError(f"{self.path}: no `S pass=N` or `end` state line")
         self.passes = sorted(self.rows)
@@ -116,20 +120,37 @@ def show(v):
 
 
 def compare(ta, tb, drop=(), allow=ALLOW):
-    """{'shared', 'only_a', 'only_b', 'equal', 'differ': [(k, va, vb)], 'bad': [k]} on the shared keys minus `drop`."""
+    """{'shared', 'only_a', 'only_b', 'equal', 'differ': [(k, va, vb)], 'bad': [k], 'missing': [k]} on the keys minus `drop`.
+    `bad`: shared keys that differ outside `allow`; `missing`: keys one side lacks outside `allow`."""
     fa, fb = fields(ta)[0], fields(tb)[0]
     drop = set(drop)
     shared = sorted((fa.keys() & fb.keys()) - drop, key=list(fa).index)
     differ = [(k, fa[k], fb[k]) for k in shared if fa[k] != fb[k]]
     return {"shared": shared, "only_a": [k for k in fa if k not in fb and k not in drop],
             "only_b": [k for k in fb if k not in fa and k not in drop], "dropped": sorted(drop & (fa.keys() | fb.keys())),
-            "equal": len(shared) - len(differ), "differ": differ, "bad": [k for k, _, _ in differ if k not in allow]}
+            "equal": len(shared) - len(differ), "differ": differ, "bad": [k for k, _, _ in differ if k not in allow],
+            "missing": [k for k in list(fa) + [k for k in fb if k not in fa] if (k in fa) != (k in fb) and k not in drop and k not in allow]}
+
+
+def failed(c):
+    return bool(c["bad"] or c["missing"])
 
 
 def verdict(c, allow):
+    why = []
     if c["bad"]:
-        return f"fails: {', '.join(c['bad'])} differ{'s' if len(c['bad']) == 1 else ''} outside the allowed set ({', '.join(allow)})"
+        why.append(f"{', '.join(c['bad'])} differ{'s' if len(c['bad']) == 1 else ''} outside the allowed set ({', '.join(allow)})")
+    if c["missing"]:
+        why.append(f"{', '.join(c['missing'])} on one side only (missing evidence: --drop names a field left out on purpose)")
+    if why:
+        return "fails: " + "; ".join(why)
     return f"holds (differences only in the allowed set: {', '.join(allow)})"
+
+
+def keyset(c):
+    """The shared and one-sided keys, named, and the explicit exclusions."""
+    return (f"shared ({len(c['shared'])}): {', '.join(c['shared']) or 'none'}; only in A: {', '.join(c['only_a']) or 'none'}; "
+            f"only in B: {', '.join(c['only_b']) or 'none'}" + (f"; dropped (--drop): {', '.join(c['dropped'])}" if c["dropped"] else ""))
 
 
 def cmd_state(a):
@@ -142,20 +163,19 @@ def cmd_state(a):
            f"- A: replay `{A.replay}` ({A.path}), {la}",
            f"- B: replay `{B.replay}` ({B.path}), {lb}",
            "- " + describe_fields("A", ta), "- " + describe_fields("B", tb),
-           f"- Shared keys compared: {len(c['shared'])}; only in A (not compared): {', '.join(c['only_a']) or 'none'}; "
-           f"only in B (not compared): {', '.join(c['only_b']) or 'none'}" + (f"; dropped: {', '.join(c['dropped'])}" if c["dropped"] else ""),
+           f"- Keys: {keyset(c)}",
            f"- Equal: {c['equal']} of {len(c['shared'])}; differ ({len(c['differ'])}): "
            + (", ".join(f"{k} {show(x)} -> {show(y)}" for k, x, y in c["differ"]) or "none"),
            f"- State identity: {verdict(c, a.allow)}"]
     print("\n".join(out))
-    return 1 if c["bad"] else 0
+    return 1 if failed(c) else 0
 
 
 def cmd_checkpoints(a):
     A, B = Capture(a.a), Capture(a.b)
     print(f"Checkpoints (tools/statecmp.py checkpoints): A = replay `{A.replay}` ({A.path}), B = replay `{B.replay}` ({B.path}); "
           f"allowed differences: {', '.join(a.allow)}" + (f"; dropped: {', '.join(a.drop)}" if a.drop else ""))
-    print("\n| pass | A | B | shared keys | differ | identity |\n|---|---|---|---|---|---|")
+    print("\n| pass | A | B | keys | differ | identity |\n|---|---|---|---|---|---|")
     rc, errors = 0, []
     for p in a.passes:
         cells, toks = [], []
@@ -172,8 +192,8 @@ def cmd_checkpoints(a):
             continue
         c = compare(toks[0], toks[1], a.drop, a.allow)
         diff = ", ".join(f"{k} {show(x)} -> {show(y)}" for k, x, y in c["differ"]) or "none"
-        print(f"| {p} | exact | exact | {len(c['shared'])} | {diff} | {'fails: ' + ', '.join(c['bad']) if c['bad'] else 'holds'} |")
-        rc |= 1 if c["bad"] else 0
+        print(f"| {p} | exact | exact | {keyset(c)} | {diff} | {verdict(c, a.allow).split(' (')[0] if not failed(c) else verdict(c, a.allow)} |")
+        rc |= 1 if failed(c) else 0
     for e in errors:
         print(f"statecmp: {e}")
     return rc
@@ -190,6 +210,9 @@ def pairs(a, b):
         raise ValueError("lines: give two files or two folders")
     if not pa.is_dir():
         return [(pa, pb)], [], []
+    for d in (pa, pb):
+        if not d.exists():
+            raise OSError(f"no such folder: {d}")
     def caps(d):                                     # by replay name; a `.jev` before a `.log` of the same name
         out = {}
         for f in sorted(d.iterdir(), key=lambda f: (f.stem, f.suffix != ".jev")):
@@ -197,19 +220,23 @@ def pairs(a, b):
                 out[f.stem] = f
         return out
     na, nb = caps(pa), caps(pb)
+    if not na.keys() & nb.keys():
+        raise ValueError(f"lines: no capture in both {pa} ({len(na)}) and {pb} ({len(nb)}): nothing to compare")
     return [(na[n], nb[n]) for n in sorted(na.keys() & nb.keys())], sorted(na.keys() - nb.keys()), sorted(nb.keys() - na.keys())
 
 
 def cmd_lines(a):
     both, only_a, only_b = pairs(a.a, a.b)
     print(f"Line comparison (tools/statecmp.py lines): A = {a.a}, B = {a.b}; every pass both sampled; "
-          f"raw = the whole line, shared = the keys both lines hold" + (f" minus {', '.join(a.drop)}" if a.drop else ""))
-    print("\n| replay | A lines | B lines | common passes | equal raw | equal on shared keys | differ | first difference | keys not compared |"
-          "\n|---|---|---|---|---|---|---|---|---|")
+          f"raw = the line's text, tokens = its key=value tokens in order, shared = the keys both lines hold"
+          + (f" minus {', '.join(a.drop)}" if a.drop else ""))
+    print("\n| replay | A lines | B lines | common passes | equal raw (text) | equal tokens | equal on shared keys | differ | first difference "
+          "| keys not compared |\n|---|---|---|---|---|---|---|---|---|---|")
     for fa, fb in both:
         A, B = Capture(fa), Capture(fb)
         common = sorted(A.rows.keys() & B.rows.keys())
-        raw = sum(1 for p in common if A.rows[p] == B.rows[p])
+        raw = sum(1 for p in common if A.text[p] == B.text[p])
+        tok = sum(1 for p in common if A.rows[p] == B.rows[p])
         first, nd, apart = "none", 0, set()
         for p in common:
             c = compare(A.rows[p], B.rows[p], a.drop, ())
@@ -218,7 +245,7 @@ def cmd_lines(a):
                 nd += 1
                 if first == "none":
                     first = f"{p}: " + ", ".join(k for k, _, _ in c["differ"][:6]) + (" ..." if len(c["differ"]) > 6 else "")
-        print(f"| {A.replay} | {len(A.rows):,} | {len(B.rows):,} | {len(common):,} | {raw:,} | {len(common) - nd:,} | {nd:,} | {first} | "
+        print(f"| {A.replay} | {len(A.rows):,} | {len(B.rows):,} | {len(common):,} | {raw:,} | {tok:,} | {len(common) - nd:,} | {nd:,} | {first} | "
               f"{', '.join(sorted(apart)) or 'none'} |")
     for n in only_a:
         print(f"statecmp: note: {n} only in A")

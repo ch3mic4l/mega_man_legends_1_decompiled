@@ -7,6 +7,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 import statecmp as sc  # noqa: E402
 
 
+KEYS7 = "shared (7): pass, stage, area, hp, zenny_raw, flag521, rand_calls; only in A: none; only in B: none"
+
+
 def line(kind, p, **kv):
     extra = kv.pop("extra", "")
     base = {"pass": p, "stage": 5, "area": 1, "hp": 80, "zenny_raw": 100, "flag521": 1, "rand_calls": 1000 + p}
@@ -35,7 +38,7 @@ def test_state_counts_tokens_keys_and_repeats_and_names_the_replay(tmp_path, cap
     assert "replay `run-abc/card-attack`" in out and "replay `rp62/probe`" in out
     assert "pass 15 (exact sample)" in out
     assert "A: 8 key=value tokens, 7 distinct keys (repeated: flag521 x2, same value)" in out
-    assert "Shared keys compared: 7" in out and "Equal: 6 of 7; differ (1): hp 80 -> 62" in out
+    assert f"Keys: {KEYS7}" in out and "Equal: 6 of 7; differ (1): hp 80 -> 62" in out
     assert "State identity: holds" in out
 
 
@@ -47,17 +50,20 @@ def test_state_identity_fails_outside_the_allowed_set_and_allow_widens_it(tmp_pa
     assert "differ (2): zenny_raw 100 -> 90, rand_calls 1003 -> 7" in out and "fails: zenny_raw differs" in out
     assert sc.main(["state", f"{a}@3", f"{b}@3", "--allow", "zenny_raw,rand_calls"]) == 0
     assert sc.main(["state", f"{a}@3", f"{b}@3", "--drop", "zenny_raw"]) == 0
-    assert "dropped: zenny_raw" in capsys.readouterr().out
+    assert "dropped (--drop): zenny_raw" in capsys.readouterr().out
 
 
-def test_state_defaults_to_the_end_lines_and_lists_one_sided_keys(tmp_path, capsys):
+def test_state_defaults_to_the_end_lines_and_a_one_sided_key_fails_unless_dropped(tmp_path, capsys):
     a = capture(tmp_path / "a.jev", (1, 5), end=6, extra="wrcut=0")
     b = capture(tmp_path / "b.jev", (1, 5), end=6)
     assert sc.main(["state", str(a), str(b)]) == 0
     out = capsys.readouterr().out
-    assert "end line (pass 6)" in out and "only in A (not compared): none" in out
-    assert sc.main(["state", f"{a}@5", f"{b}@5"]) == 0
-    assert "only in A (not compared): wrcut" in capsys.readouterr().out
+    assert "end line (pass 6)" in out and "only in A: none" in out
+    assert sc.main(["state", f"{a}@5", f"{b}@5"]) == 1                                   # a field B lacks is missing evidence
+    out = capsys.readouterr().out
+    assert "only in A: wrcut" in out and "State identity: fails: wrcut on one side only" in out
+    assert sc.main(["state", f"{a}@5", f"{b}@5", "--drop", "wrcut"]) == 0                 # an explicit exclusion, shown
+    assert "dropped (--drop): wrcut" in capsys.readouterr().out
 
 
 def test_a_pass_the_capture_does_not_hold_is_refused_with_its_neighbours(tmp_path, capsys):
@@ -69,7 +75,7 @@ def test_a_pass_the_capture_does_not_hold_is_refused_with_its_neighbours(tmp_pat
     assert "pass 111 is not sampled (nearest samples 110, 112; samples 100..120, end line at 121)" in err
     assert sc.main(["checkpoints", str(a), str(b), "--pass", "110", "--pass", "111"]) == 1
     out = capsys.readouterr().out
-    assert "| 110 | exact | exact | 7 | rand_calls 1110 -> 1110" not in out and "| 110 | exact | exact | 7 | none | holds |" in out
+    assert f"| 110 | exact | exact | {KEYS7} | none | holds |" in out
     assert "| 111 | not sampled | exact | - | - | - |" in out and "final1/probe.log: pass 111 is not sampled" in out
     assert sc.main(["checkpoints", str(a), str(b), "--pass", "110"]) == 0
 
@@ -79,7 +85,8 @@ def test_checkpoints_flag_an_identity_failure_per_pass(tmp_path, capsys):
     b = capture(tmp_path / "b.jev", (1, 9), f=lambda p: {"area": 2} if p > 5 else {"hp": 60})
     assert sc.main(["checkpoints", str(a), str(b), "--pass", "4", "--pass", "8"]) == 1
     out = capsys.readouterr().out
-    assert "| 4 | exact | exact | 7 | hp 80 -> 60 | holds |" in out and "| 8 | exact | exact | 7 | area 1 -> 2 | fails: area |" in out
+    assert f"| 4 | exact | exact | {KEYS7} | hp 80 -> 60 | holds |" in out
+    assert f"| 8 | exact | exact | {KEYS7} | area 1 -> 2 | fails: area differs outside the allowed set (hp, pass, rand_calls) |" in out
 
 
 def test_lines_pair_folders_by_replay_and_drop_one_sided_keys(tmp_path, capsys):
@@ -92,11 +99,11 @@ def test_lines_pair_folders_by_replay_and_drop_one_sided_keys(tmp_path, capsys):
     capture(tmp_path / "k80/only-a.jev", (1, 3))
     assert sc.main(["lines", str(tmp_path / "k80"), str(tmp_path / "knew")]) == 0
     out = capsys.readouterr().out
-    assert "| same | 50 | 50 | 50 | 0 | 50 | 0 | none | units5 (A only), wrcut (A only) |" in out
-    assert "| turns | 50 | 50 | 50 | 0 | 29 | 21 | 30: area | units5 (A only), wrcut (A only) |" in out
+    assert "| same | 50 | 50 | 50 | 0 | 0 | 50 | 0 | none | units5 (A only), wrcut (A only) |" in out
+    assert "| turns | 50 | 50 | 50 | 0 | 0 | 29 | 21 | 30: area | units5 (A only), wrcut (A only) |" in out
     assert "statecmp: note: only-a only in A" in out and "stdout" not in out
     assert sc.main(["lines", str(tmp_path / "k80/same.jev"), str(tmp_path / "knew/same.jev"), "--drop", "units5,wrcut"]) == 0
-    assert "| same | 50 | 50 | 50 | 0 | 50 | 0 | none | none |" in capsys.readouterr().out
+    assert "| same | 50 | 50 | 50 | 0 | 0 | 50 | 0 | none | none |" in capsys.readouterr().out
 
 
 def test_usage_errors_exit_2(tmp_path, capsys):
@@ -108,3 +115,53 @@ def test_usage_errors_exit_2(tmp_path, capsys):
     assert sc.main(["lines", str(tmp_path), str(a)]) == 2
     assert sc.main(["state", f"{a}@end", f"{a}@1"]) == 1                                   # no end line: refused like a missing pass
     assert "no `end` line" in capsys.readouterr().err
+
+
+def test_a_field_missing_on_one_side_fails_the_identity_in_both_modes(tmp_path, capsys):
+    # m7-retrolint4 review, finding 4: `S pass=3 stage=5 hp=80` against `S pass=3 hp=80` printed holds and exited 0
+    a, b = tmp_path / "a.log", tmp_path / "b.log"
+    a.write_text("S pass=3 stage=5 hp=80\n")
+    b.write_text("S pass=3 hp=80\n")
+    assert sc.main(["state", f"{a}@3", f"{b}@3"]) == 1
+    out = capsys.readouterr().out
+    assert "Keys: shared (2): pass, hp; only in A: stage; only in B: none" in out
+    assert "State identity: fails: stage on one side only" in out and "holds" not in out
+    assert sc.main(["checkpoints", str(a), str(b), "--pass", "3"]) == 1
+    out = capsys.readouterr().out
+    assert "| 3 | exact | exact | shared (2): pass, hp; only in A: stage; only in B: none | none | fails: stage on one side only" in out
+    assert sc.main(["state", f"{b}@3", f"{a}@3"]) == 1 and "only in B: stage" in capsys.readouterr().out
+    b.write_text("S pass=3 hp=80 stage=5 rand_calls=9\n")                                  # an allowed key may be one-sided
+    assert sc.main(["state", f"{a}@3", f"{b}@3"]) == 0
+
+
+def test_raw_equality_compares_the_text_and_tokens_are_counted_apart(tmp_path, capsys):
+    # m7-retrolint4 review, finding 6: one extra space between two fields counted as a raw match
+    for side, sep in (("a", " "), ("b", "  ")):
+        (tmp_path / side).mkdir()
+        (tmp_path / side / "r.jev").write_text(f"S pass=1 stage=5{sep}hp=80\nS pass=2 stage=5 hp=80\nS pass=3 stage=5 hp=80 note\n")
+    (tmp_path / "b/r.jev").write_text((tmp_path / "b/r.jev").read_text().replace("hp=80 note", "hp=80"))
+    assert sc.main(["lines", str(tmp_path / "a"), str(tmp_path / "b")]) == 0
+    out = capsys.readouterr().out
+    assert "| equal raw (text) | equal tokens |" in out
+    assert "| r | 3 | 3 | 3 | 1 | 3 | 3 | 0 | none | none |" in out                        # raw: pass 2 only; tokens: all three
+
+
+def test_missing_or_unreadable_inputs_never_pass(tmp_path, capsys):
+    a = capture(tmp_path / "a.jev", (1, 3))
+    locked = capture(tmp_path / "locked.jev", (1, 3))
+    locked.chmod(0)
+    try:
+        for argv in (["state", str(locked), str(a)], ["state", str(a), str(tmp_path / "gone.jev")],
+                     ["checkpoints", str(a), str(locked), "--pass", "1"], ["checkpoints", str(tmp_path / "gone.jev"), str(a), "--pass", "1"],
+                     ["lines", str(a), str(locked)], ["lines", str(tmp_path / "gone.jev"), str(a)],
+                     ["state", str(tmp_path), str(a)]):                                     # a folder where a capture belongs
+            assert sc.main(argv) == 2, argv
+    finally:
+        locked.chmod(0o644)
+    (tmp_path / "x").mkdir()
+    (tmp_path / "y").mkdir()
+    capture(tmp_path / "x/one.jev", (1, 3))
+    capture(tmp_path / "y/other.jev", (1, 3))
+    assert sc.main(["lines", str(tmp_path / "x"), str(tmp_path / "y")]) == 2                # no capture in common: nothing compared
+    assert sc.main(["lines", str(tmp_path / "x"), str(tmp_path / "nope")]) == 2
+    assert "holds" not in capsys.readouterr().out
