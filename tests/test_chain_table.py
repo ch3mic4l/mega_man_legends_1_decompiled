@@ -111,13 +111,32 @@ def test_write_recovers_a_merge_conflict_in_or_across_the_block(tmp_path, body):
     (conflict(GEN + 'prose B\n', OLD), 'text after the end marker'),
     (ct.END + '\n' + conflict(GEN, OLD), 'end marker.*before the first begin|marker outside'),
     ('<<<<<<< HEAD\n' + GEN, 'unterminated'),
+    # m7-chaintable1fix2 P2, the review's first probe: the block on one side, the old table and revised prose (no markers) on the other
+    (conflict(GEN, OLD + '\nRevised prose after the old table.\n'), 'in a side with no block marker.*Revised prose'),
+    # P2, the second probe: a block in a conflict, cleanly merged prose, then a second complete copy
+    (conflict(GEN, OLD) + '\nMerged prose between the copies.\n\n' + GEN, 'a second copy of the block'),
+    # P3: an orphan closing delimiter, and an orphan diff3 base delimiter, outside the block (a partial manual resolution)
+    ('>>>>>>> theirs\n' + GEN, "orphan conflict delimiter '>>>>>>>'"),
+    (GEN + '||||||| base\n', "orphan conflict delimiter '|||||||'"),
+    # P3: a hunk missing its separator, and one with a base after the separator
+    ('<<<<<<< HEAD\n' + GEN + '>>>>>>> lane\n', "bad conflict delimiter sequence.*'>>>>>>>' after '<<<<<<<'"),
+    ('<<<<<<< HEAD\n' + GEN + '=======\n' + OLD + '||||||| base\n' + OLD + '>>>>>>> lane\n',
+     "bad conflict delimiter sequence.*'\\|\\|\\|\\|\\|\\|\\|' after '======='"),
 ])
 def test_write_refuses_a_conflict_it_cannot_place(tmp_path, capsys, body, msg):
     text = 'head\n' + body + 'tail\n'
     readme, args = run(tmp_path, text)
+    assert ct.main(args + ['--check']) == 1                     # any delimiter is drift, never ok
     assert ct.main(args + ['--write']) == 2
     assert readme.read_text() == text                           # never a silent rewrite
     assert __import__('re').search(msg, capsys.readouterr().err)
+
+
+def test_check_rejects_an_orphan_closing_delimiter_above_a_correct_block(tmp_path, capsys):
+    """The review's P3 shape: a correct block with a leftover `>>>>>>> theirs` above it is drift, not ok."""
+    readme, args = run(tmp_path, 'head\n>>>>>>> theirs\n' + GEN + 'tail\n')
+    assert ct.main(args + ['--check']) == 1
+    assert 'ok' not in capsys.readouterr().out
 
 
 def test_check_rejects_a_conflict_outside_the_block(tmp_path):
