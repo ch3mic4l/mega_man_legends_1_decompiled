@@ -1537,7 +1537,6 @@ void Stg_row_prims_emit(u8 *obj) {
     } while ((u32)(count & 0xFF) < 6U);
 }
 
-#ifdef NON_MATCHING
 /* The ring rows: start time, radius, start angle and rise per entry. */
 typedef struct {
     s16 start;  /* 0x0 */
@@ -1547,6 +1546,7 @@ typedef struct {
 } StgRingRow;
 PS1_LAYOUT(StgRingRow, 8);
 extern StgRingRow D_801180A4[];
+#ifdef NON_MATCHING
 /* Reads the 24 ring rows, emits packets inside their open time windows,
  * and retires rows at the upper boundary while widening the effect. */
 void func_8010A924(StgRec *r, u16 unused_z, u8 unused_count) {
