@@ -517,7 +517,7 @@ extern u32 D_8008A258[]; /* per f08 of the record: PS1 code address of its handl
 
 /* Dispatcher of the effect record that func_80044C94 sets up: calls D_8008A258[state] (byte 8 of `rec`) with the record as a StgFx. Five entries,
  * the states in order: 0 func_80044C94 (set-up), 1 func_80044D5C, 2 func_80044E50, 3 func_80044F44 (three phases that each count byte 0xB down
- * and step the state), 4 func_80045038 (counts down once more, then ends and frees the record). */
+ * and step the state), 4 StgFx_countdown_free (counts down once more, then ends and frees the record). */
 void func_80044C58(u8 *rec) {
     PS1_FN(StgFxFn, D_8008A258[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
 }
@@ -633,7 +633,7 @@ void func_80044E50(StgFx *fx) {
 extern u8 D_80097DE7[]; /* f0B reload per f3, a byte every 4 */
 
 /* Phase 3 of the effect (state 3 of func_80044C58): as func_80044E50, but variant 0 moves f1E by -2 instead of -1. At the end of its countdown f0B is
- * reloaded from D_80097DE7[4 * f3], f08 goes up by 1 (to func_80045038, which ends the record) and f22 becomes 0x80. */
+ * reloaded from D_80097DE7[4 * f3], f08 goes up by 1 (to StgFx_countdown_free, which ends the record) and f22 becomes 0x80. */
 void func_80044F44(StgFx *fx) {
     switch (fx->f3) {
     case 0:
@@ -660,7 +660,7 @@ void func_80044F44(StgFx *fx) {
 }
 
 /* Counts the byte at +0xB down; at 0 the record is ended (kind byte cleared) and freed with func_80031988. */
-void func_80045038(StgFx *fx) {
+void StgFx_countdown_free(StgFx *fx) {
     if (--fx->f0B == 0) {
         fx->kind = 0;
         func_80031988((u8 *)fx);
@@ -907,7 +907,7 @@ void func_80045650(u8 *rec) {
 extern u32 D_8008A358[]; /* per record byte, PS1 code address of its handler */
 
 /* Dispatcher of another effect record: calls D_8008A358[state] (byte 8 of `rec`). Eight entries: 0 func_800456D8 and 1 func_80045750 (asm),
- * 2 func_80045918 and 3 func_8004594C (count byte 0xB down, then step the state by 2 or by 1), 4 func_80045980 (frees the record), 5 func_800459A0
+ * 2 StgFx_countdown_skip and 3 StgFx_countdown_next (count byte 0xB down, then step the state by 2 or by 1), 4 func_80045980 (frees the record), 5 func_800459A0
  * (sets two halfwords, steps the state), 6 func_800459C0 (asm), 7 func_80045A7C (starts effect 0xCF at the record's position and frees it). */
 void func_8004569C(u8 *rec) {
     PS1_FN(ObjFn, D_8008A358[rec[8]])(rec); /* PS1-layout: PS1-layout: byte 8 of the record */
@@ -979,7 +979,7 @@ void func_80045750(u8 *rec) {
 }
 
 /* Counts the byte at +0xB of the record down by one; when it reaches zero the byte at +8 goes up by 2 (PS1-layout). */
-void func_80045918(u8 *rec) {
+void StgFx_countdown_skip(u8 *rec) {
     u8 count;
 
     count = rec[0xB] - 1;
@@ -989,8 +989,8 @@ void func_80045918(u8 *rec) {
     }
 }
 
-/* Counts the byte at +0xB down by one; when it reaches zero the byte at +8 (the state) goes up by 1. Same as func_80045918 with a step of 1 instead of 2. */
-void func_8004594C(u8 *rec) {
+/* Counts the byte at +0xB down by one; when it reaches zero the byte at +8 (the state) goes up by 1. Same as StgFx_countdown_skip with a step of 1 instead of 2. */
+void StgFx_countdown_next(u8 *rec) {
     rec[0xB]--;
     if (rec[0xB] == 0) {
         rec[8]++;

@@ -543,7 +543,7 @@ void Actor_action_step(u8 *rec) {
 /* Starts the idle animation of an actor record (PS1-layout): the first time (+0xA clear) sets +0xA = 1, clears the halfwords +0x44 and +0x48, drops the low two bits of
  * +0x174 and starts animation 0 through func_800423C8 and Actor_anim_request (with the picks 0x40 / 0x60 and +0x100 when one of the bits 0xC0 of +0x174 or +0x177 is set);
  * afterwards clears +0x44D and +0xB4 and starts animation 0 only when neither +0x174 & 0xC0 nor +0x177 is set. */
-void func_8003CB20(u8 *rec) {
+void Actor_action_stand(u8 *rec) {
     u32 v;
 
     if (rec[0xA] == 0) {

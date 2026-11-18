@@ -6685,3 +6685,6 @@ Naming pass over `main/game_8003BE40.c`, `game_80043F34.c` and `game_8005ECE0.c`
 | `func_8003C4EC`, `func_80042314` | `main/game_8003BE40.c` | `Actor_frame_update`, `Actor_work_clear` proposed: not renamed, consumers in lane3's `game_8002D004.c` / `game_800485E4.c` | `arg0` -> `rec` in `func_80042314` | none |
 | `func_80060E64`, `func_80060EC0`, `func_80062490` | `main/game_8005ECE0.c` | `Start_cancel_check`, `Start_choice_cycle`, `Map_view_close_sounds` | kept (`state_word`, `pad`, `player`, `pl`, `bits`) | none (`D_800C0C2A` is the pad halfword inside Game_work, already described) |
 | `func_8004441C` | `main/game_80043F34.c` | `Stage_fade_step` proposed (FUNCTIONAL) | kept | none |
+| `func_8003CB20` | `main/game_8003BE40.c` | `Actor_action_stand` | kept (`v`: the masked +0x174) | none |
+| `func_80045038`, `func_80045918`, `func_8004594C` | `main/game_80043F34.c` | `StgFx_countdown_free`, `StgFx_countdown_skip`, `StgFx_countdown_next` | kept (`fx`, `rec`, `count`) | none |
+| `func_80061304` | `main/game_8005ECE0.c` | `Player_order_swap` | kept (`base`, `i`, `j`) | none |

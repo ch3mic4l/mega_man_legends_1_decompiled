@@ -1169,7 +1169,7 @@ typedef struct {
 } PlOrderRow;
 extern PlOrderRow D_8008FE67[]; /* rows of 8 bytes starting at 0x8008FE60; the symbol sits at the byte +7 of the first row, the key of func_80061224 */
 
-void func_80061304(u8 *base, s32 i, s32 j);
+void Player_order_swap(u8 *base, s32 i, s32 j);
 extern PlOrderRow D_8008FE64[], D_8008FE65[], D_8008FE66[]; /* with D_8008FE67: the bytes +4 to +7 of the 8-byte rows, the keys of func_80060F84, func_80061064, func_80061144 and func_80061224 */
 
 /* The sort of func_80061224 by the signed byte +4 of the rows (D_8008FE64, with the 8-byte stride; the argument is not used, its callers pass the record). */
@@ -1187,7 +1187,7 @@ void func_80060F84(u8 *unused) {
             if (next != 0) {
                 cur = pair[0x454];
                 if (cur == 0 || D_8008FE64[cur - 1].key < D_8008FE64[next - 1].key) {
-                    func_80061304(base, j, j + 1);
+                    Player_order_swap(base, j, j + 1);
                 }
             }
         }
@@ -1209,7 +1209,7 @@ void func_80061064(u8 *unused) {
             if (next != 0) {
                 cur = pair[0x454];
                 if (cur == 0 || D_8008FE65[cur - 1].key < D_8008FE65[next - 1].key) {
-                    func_80061304(base, j, j + 1);
+                    Player_order_swap(base, j, j + 1);
                 }
             }
         }
@@ -1231,7 +1231,7 @@ void func_80061144(u8 *unused) {
             if (next != 0) {
                 cur = pair[0x454];
                 if (cur == 0 || D_8008FE66[cur - 1].key < D_8008FE66[next - 1].key) {
-                    func_80061304(base, j, j + 1);
+                    Player_order_swap(base, j, j + 1);
                 }
             }
         }
@@ -1239,7 +1239,7 @@ void func_80061144(u8 *unused) {
 }
 
 /* Sorts the 32 list bytes at player record + 0x454 (D_800B51B0; the argument is not used, its callers pass the record) by a bubble sort of 31 passes: a byte moves up
- * (func_80061304 swaps it with its neighbour) when it is not 0 and the byte before it is 0 or has the smaller key, the key of an entry n being the signed byte +7 of row n - 1 of
+ * (Player_order_swap swaps it with its neighbour) when it is not 0 and the byte before it is 0 or has the smaller key, the key of an entry n being the signed byte +7 of row n - 1 of
  * the 8-byte rows at 0x8008FE60 (the symbol D_8008FE67 is that byte of row 0). So the list ends in descending key order, empty (0) slots last. func_80060F84, func_80061064 and func_80061144
  * sort the same list by the bytes +4, +5 and +6 of the rows. */
 void func_80061224(u8 *unused) {
@@ -1256,7 +1256,7 @@ void func_80061224(u8 *unused) {
             if (next != 0) {
                 cur = pair[0x454];
                 if (cur == 0 || D_8008FE67[cur - 1].key < D_8008FE67[next - 1].key) {
-                    func_80061304(base, j, j + 1);
+                    Player_order_swap(base, j, j + 1);
                 }
             }
         }
@@ -1264,7 +1264,7 @@ void func_80061224(u8 *unused) {
 }
 
 /* Swaps the bytes base[0x454 + i] and base[0x454 + j]. */
-void func_80061304(u8 *base, s32 i, s32 j) {
+void Player_order_swap(u8 *base, s32 i, s32 j) {
     u8 *elem_i = base + i;
     u8 *elem_j = base + j;
     u8 saved = elem_i[0x454];

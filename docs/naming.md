@@ -53,6 +53,11 @@ The SELECT screen of the play path (main state 7, `func_80016528`) shows the sta
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8003CB20` | `Actor_action_stand` | func | m7-namesmain1 r1: behaviour: the standing action of an actor record: on entry clears the speeds +0x44 / +0x48 and starts animation 0 (standing; the 0x40 / 0x60 picks when +0x174 & 0xC0 or +0x177 is set), afterwards clears the turn +0xB4. |
+| `main 0x80045038` | `StgFx_countdown_free` | func | m7-namesmain1 r1: behaviour: an effect-record state handler: counts +0xB down and at 0 clears the kind byte and frees the record (func_80031988). |
+| `main 0x80045918` | `StgFx_countdown_skip` | func | m7-namesmain1 r1: behaviour: an effect-record state handler: counts +0xB down and at 0 moves the state byte +8 on by 2. |
+| `main 0x8004594C` | `StgFx_countdown_next` | func | m7-namesmain1 r1: behaviour: an effect-record state handler: counts +0xB down and at 0 moves the state byte +8 on by 1. |
+| `main 0x80061304` | `Player_order_swap` | func | m7-namesmain1 r1: behaviour: swaps two bytes of the player record's order list at +0x454 (the bubble sort func_80061224 and its three key variants call it). |
 | `main 0x80060E64` | `Start_cancel_check` | func | m7-namesmain1 r1: behaviour: on the pad mask 0x1008 plays the cancel cue 0x83, closes the message windows and screen effects, queues CD command 0x16 and answers 1 (START-screen sub-steps that wait for an answer). |
 | `main 0x80060EC0` | `Start_choice_cycle` | func | m7-namesmain1 r1: behaviour: on the pad mask 0x400 / 0x800 plays the cue 0x82, closes the windows and steps the START screen's choice (byte 0 of the state word) down or up through 2..6, restarting the sub-step. |
 | `main 0x80062490` | `Map_view_close_sounds` | func | m7-namesmain1 r1: behaviour: the player's sound requests after the map view (SELECT) closes; called by func_80016528 (state 7) and func_80015FE8 (state 4). |
