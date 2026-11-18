@@ -1872,11 +1872,11 @@ void func_8010BC6C(StgRec *arg0);
  * f09 = 0. In f09 = 1 f56 is turned towards the point at 0x364 (func_80031BEC, step f64) first. func_8010BB90 runs last. */
 void func_8010BA90(StgRec *r) {
     s32 dist;
-    s32 lim;
-    u8 state; /* NEEDED (formlint): as u32 or s32, 7 differing lines, size 224 -> 220 B */
+    s8 lim;
+    u8 state;
 
-    dist = func_800302E4((u8 *)&r->pos, (u8 *)&((StgLeashRec *)r)->home) >> 7;
-    ((StgLeashRec *)r)->home_dist = dist;
+    dist = func_800302E4((u8 *)&r->pos, (u8 *)r + 0x364 /* PS1-layout */) >> 7;
+    *(s32 *)((u8 *)r + 0x350) = dist; /* PS1-layout */
     state = r->f09;
     switch (state) {
     case 0:
@@ -1887,8 +1887,8 @@ void func_8010BA90(StgRec *r) {
         }
         goto reset_state;
     case 1:
-        r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((StgLeashRec *)r)->home, r->f56, r->f64)) & 0xFFF;
-        if ((u32)((StgLeashRec *)r)->home_dist >= 2U) {
+        r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x364), r->f56, r->f64)) & 0xFFF; /* PS1-layout */
+        if ((u32)*(s32 *)((u8 *)r + 0x350) >= 2U) { /* PS1-layout */
             break;
         }
 reset_state:

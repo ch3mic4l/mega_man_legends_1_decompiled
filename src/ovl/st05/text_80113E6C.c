@@ -1726,8 +1726,8 @@ void func_801167C0(StgRec *obj) {
     /* NEEDED (formlint): local `step`: u8 -> s32: 7 differing lines, size 224 -> 220 B. */
     u8 step; /* codegen: the state byte copy; a 32-bit local gives 7 differing lines, 224 -> 220 B */
 
-    distance_steps = func_800302E4((u8 *)&obj->pos, (u8 *)&((StgLeashRec *)obj)->home) >> 7;
-    ((StgLeashRec *)obj)->home_dist = distance_steps;
+    distance_steps = func_800302E4((u8 *)&obj->pos, (u8 *)obj + 0x364 /* PS1-layout */) >> 7;
+    STG_SET_HALF_PAIR_WORD(obj->f350, obj->f352, distance_steps);
     step = obj->f09;
     switch (step) {
     case 0:
@@ -1738,8 +1738,8 @@ void func_801167C0(StgRec *obj) {
         }
         goto reset_state;
     case 1:
-        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&((StgLeashRec *)obj)->home, obj->f56, obj->f64)) & 0xFFF;
-        if ((u32)((StgLeashRec *)obj)->home_dist >= 2U) {
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)obj + 0x364), obj->f56, obj->f64)) & 0xFFF; /* PS1-layout */
+        if ((u32)*(s32 *)((u8 *)obj + 0x350) >= 2U) { /* PS1-layout */
             break;
         }
 reset_state:

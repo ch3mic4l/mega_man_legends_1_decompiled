@@ -435,8 +435,8 @@ void func_8010E720(StgRec *rec) {
     s32 f0d;
     u8 step; /* codegen: the state byte copy; a 32-bit local gives 7 differing lines, 224 -> 220 B */
 
-    d = func_800302E4((u8 *)&rec->pos, (u8 *)&((StgLeashRec *)rec)->home) >> 7;
-    ((StgLeashRec *)rec)->home_dist = d;
+    d = func_800302E4((u8 *)&rec->pos, (u8 *)rec + 0x364 /* PS1-layout */) >> 7;
+    *(s32 *)((u8 *)rec + 0x350) = d; /* PS1-layout */
     step = rec->f09;
     switch (step) {
     case 0:
@@ -447,8 +447,8 @@ void func_8010E720(StgRec *rec) {
         }
         goto reset_state;
     case 1:
-        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((StgLeashRec *)rec)->home, rec->f56, rec->f64)) & 0xFFF;
-        if ((u32)((StgLeashRec *)rec)->home_dist >= 2U) {
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x364), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
+        if ((u32)*(s32 *)((u8 *)rec + 0x350) >= 2U) { /* PS1-layout */
             break;
         }
 reset_state:
