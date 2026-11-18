@@ -93,15 +93,22 @@ typedef struct {
     u8 pad0C[4];
     s16 pos[4];
     St1dEffect eff18, eff20, eff28, eff30;
-    u8 pad38[0x14];
-    u16 f42C;
-    u8 pad4E[6];
+    u8 pad38[0xE];
+    s16 f426;       /* Turn rate used by func_80101904 and func_80102E10. */
+    s16 f428;       /* Angle used by func_80101904 and func_80102E10. */
+    u8 pad4A[2];
+    s16 f42C;
+    u8 pad4E[2];
+    s16 f430;       /* Frame timer tested by func_8010253C and func_801029F4. */
+    u16 f432;
     u16 f434;
-    u8 pad56[3];
+    u8 pad56[2];
+    u8 f58;
     u8 f59;
     u8 f5A;
     u8 f5B;
-    u8 pad5C[4];
+    u8 f5C;
+    u8 pad5D[3];
 } St1dFx3E0;
 PS1_LAYOUT(St1dFx3E0, 0x60);
 
@@ -404,6 +411,12 @@ STATIC_ASSERT(sizeof(StgRec) == 0x574, stgrec_partial_end);
 #ifndef VERSION_PC /* checked on the PS1 build: the fields are the same types on the PC build, which cannot take this form of offsetof as a constant */
 /* The offsets of the fields named for the swarm leftovers (m7-headers1, m7-headers2) and the ones after them; sizeof above checks the total. */
 STATIC_ASSERT(STG_OFF(StgRec, st1dFx) == 0x3E0, stgrec_off_st1dfx);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, f426) == 0x46, st1dfx_off_426);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, f428) == 0x48, st1dfx_off_428);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, f430) == 0x50, st1dfx_off_430);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, f432) == 0x52, st1dfx_off_432);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, f58) == 0x58, st1dfx_off_438);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, f5C) == 0x5C, st1dfx_off_43c);
 STATIC_ASSERT(STG_OFF(St1dFx3E0, f42C) == 0x4C, st1dfx_off_42c);
 STATIC_ASSERT(STG_OFF(St1dFx3E0, f434) == 0x54, st1dfx_off_434);
 STATIC_ASSERT(STG_OFF(St1dFx3E0, f59) == 0x59, st1dfx_off_439);
