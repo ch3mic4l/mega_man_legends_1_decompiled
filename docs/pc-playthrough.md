@@ -888,12 +888,12 @@ ambush (gdb: (513, 5450) for home (-1000, 5200), (48, 4096) for home (1100, 5000
 cube: **hp 61 at the boss**. From hp 45 (16 + 16 legs) the best left it at 12 after the player's death; from hp 61, 32 legs: one win, {"near": 600, "far": 960, "turn": 250}
 (the same run at far 1010).
 
-**The route.** `config/pc_play_attack_unforged.press` (release-check `route-attack_unforged`, from `card-attack`, no forge): the robots
+**The route.** `config/pc_play_attack_unforged.press` (the m7-pcplay29 recording described in this sentence is historical: 1,673 presses, revision `65a8064a5`; its inputs unchanged to `d6fab7757`, the last revision before m7-segroute112) (release-check `route-attack_unforged`, from `card-attack`, no forge): the robots
 legs to 22257, the cubes, robot 1, its cube and the item (scene 6, boss at 31772, hp 61), then the mine leg: boss life 0 at 35912,
 0x660 and 0x59 at 35920, scene 7, the lock flags cleared and the attack controller at 0xFF by 38150 (gdb); end 38200 at (-512, -1, 6400),
-hp 11 (pcplay15's forged route: hp 31 at the same place). 1,673 presses; replayed to its end, release check PASS.
+hp 11 (pcplay15's forged route: hp 31 at the same place). 1,673 presses; replayed to its end, release check PASS. Re-recorded from 22262 by m7-segroute112 ([P-S112](playthrough/1-forest-cardon.md)): robot 0's second cube left, robot 1 down at 27782 after one hit, its cube walked clear of the Zenny drops, the boss won from hp 80 with three hits: end 38200 at the same place, hp 62, Zenny 45 (1,790 presses).
 
-**Same-card Redux comparison (m7-pcplay30, pcplay29 review fix).** `jev_play.py replay` of this file on the same `card-attack` card,
+**Same-card Redux comparison (m7-pcplay30, pcplay29 review fix).** (historical: the pre-m7-segroute112 recording, `config/pc_play_attack_unforged.press` at `65a8064a5`, 1,673 presses, ending at hp 11; the 1,790-press file of m7-segroute112, ending at hp 62, has no Redux comparison) `jev_play.py replay` of that file on the same `card-attack` card,
 every pass, PC (`build/pc/p30/jpc/`, 203 s) and Redux (`build/pc/p30/jrx/`, 1,316 s, `--compare`): **first difference at 9949**
 (z PC 8731 vs Redux 8766; equal to 9948), in the robots file's first robot leg, where P20's earlier comparisons already split (9,950,
 the CPU-time model). 28,253 of 38,200 lines differ. The PC run reaches the file's end (stage 5 area 1, (-512, -1, 6400), hp 11). The

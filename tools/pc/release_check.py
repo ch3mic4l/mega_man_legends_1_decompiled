@@ -35,7 +35,7 @@ RETAINED = 'config/release_retained.yaml'
 # The manifest's scripts are played by pc_game only, whose --press-file takes a 1-pass hold (m7-pcplay7's hand-placed `UP,3` is in the
 # routes after flutter2); the Redux pad's 4-pass minimum is the cross-checks' rule, not this tool's (m7-pcplay12).
 MIN_HOLD = 1
-FACTS = set('chapter pending_chapter stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire rand_calls area step flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag1a title flag21 flag44 flag53 flag534 flag535 flag536 flag49 flag607 flag2a flag44b flag563 flag4c8 wsel flag604 flag521 jump flag53d boat_hp boat_max zenny_raw buster_attack buster_energy buster_range buster_rapid part0 part1 part2 flag50b flag50d flag50f hp_max flag523 flag537 flag538 flag539 sp_energy flag68 flag618 canteen canteen_max'.split())
+FACTS = set('chapter pending_chapter stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire rand_calls area step flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag1a title flag21 flag44 flag53 flag534 flag535 flag536 flag49 flag607 flag2a flag44b flag563 flag4c8 wsel flag604 flag521 jump flag53d boat_hp boat_max zenny_raw buster_attack buster_energy buster_range buster_rapid part0 part1 part2 flag50b flag50d flag50f hp_max flag523 flag537 flag538 flag539 sp_energy flag68 flag618 canteen canteen_max units5 units6 wrcut'.split())
 SAMPLE = re.compile(r'^S (.*)$', re.M)
 STAGE_VISIT = re.compile(r'^pc_game: stage visit pass=(\d+) stage=(-?\d+) win=(\d+) area=(\d+) play=([01]) input=([01])$', re.M)
 

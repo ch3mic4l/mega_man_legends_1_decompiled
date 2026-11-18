@@ -28,8 +28,8 @@ with the table; the per-card `Evidence:` lines follow the table. The manifest's 
 in the column (it asserts the same value at its own pass). The "no hit" and "heal" notes in the Owner column are the owning
 tasks' records; the cards show only the life at the save.
 
-**Current census (m7-segroute111fix, master merged at `baee058ac`):** `tools/pc/forge_census.py --chain
-seg_lake_earned_mb_maingate_omega_through --life-max 80` gives "40 entries; 0 forge" and **6 joins below life_max**: rows 2 (+69), 8
+**Current census (m7-segroute112fix, at `575604d77`; was m7-segroute111fix at `baee058ac`):** `tools/pc/forge_census.py --chain
+seg_lake_earned_mb_maingate_omega_through --life-max 80` gives "40 entries; 0 forge" and **6 joins below life_max**: rows 2 (+18, was +69: m7-segroute112 re-recorded `route-attack_unforged`, life 62 at the save), 8
 (+34), 13 (+30), 18 (+64), 21 (+40) and 36 (`-street3-out`, +60). Rows 7 and 9 are at full life now (saved at 34667 and 33497,
 m7-pcplay71), row 32 too (31992, 96 of 96, m7-uptown2), row 1 since m7-segroute111. The table below and the "Totals" and "The joins
 left" sections are the m7-segroute106 snapshot (historical) where they differ from this census.
@@ -37,7 +37,7 @@ left" sections are the m7-segroute106 snapshot (historical) where they differ fr
 | # | Entry (card it saves) | Start | Card at | Life at the save / life_max | Join below life_max | Forge / override | Owner |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `card-attack` | `new_game` | 87281 | 80 / 80 (check at 87279) | no (m7-segroute111) | none | lane6 (m7-pcplay14); lane3 m7-segroute111 (stage 9 live-walked) |
-| 2 | `card-attack-unforged-win` | `card-attack` | 38201 | 11 / 80 (check at 38200) | yes, +69 | none | lane3, earlier tasks (segroute52/65/67); outside this brief |
+| 2 | `card-attack-unforged-win` | `card-attack` | 38201 | 62 / 80 (check at 38200; 11 before m7-segroute112) | yes, +18 (was +69) | none | lane3, earlier tasks (segroute52/65/67); outside this brief |
 | 3 | `card-cityhall-unforged-heal` | `card-attack-unforged-win` | 53683 | 80 / 80 (check at 53682) | no | none | lane6 (merged with its Clozer work) |
 | 4 | `card-road-stage10` | `card-cityhall-unforged-heal` | 30476 | 80 / 80 (check at 30474) | no | none | lane3 (m7-segroute107: Yass live-walked with no hit, the old save pose kept; was 32 at 30352) |
 | 5 | `card-earned-woods-license` | `card-road-stage10` | 55524 | 80 / 80 (check at 55518) | no | none | lane6 (m7-pcplay70: heal at the support car, was 33) |
@@ -79,7 +79,7 @@ left" sections are the m7-segroute106 snapshot (historical) where they differ fr
 
 Card images (ignored, retained under `build/pc/cards/`; m7-segroute106fix):
 - Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-attack.mcd` (saved at pass 90028): life 30 of 80. Superseded by m7-segroute111: card `build/pc/cards/release-run-lhy7l96_-card-attack.mcd` (saved at pass 87281): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-attack-unforged-win.mcd` (saved at pass 38201): life 11 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-attack-unforged-win.mcd` (saved at pass 38201): life 11 of 80. Superseded by m7-segroute112: card `build/pc/cards/sr112-card-attack-unforged-win.mcd` (saved at pass 38201): life 62 of 80.
 - Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-cityhall-unforged-heal.mcd` (saved at pass 53683): life 80 of 80.
 - Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-road-stage10.mcd` (saved at pass 30352): life 32 of 80. Superseded by m7-segroute107: card `build/pc/cards/sr107-road-s30476.mcd` (saved at pass 30476): life 80 of 80.
 - Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-earned-woods-license.mcd` (saved at pass 55524): life 80 of 80.
@@ -211,7 +211,7 @@ None is on lane3's Omega branch (links 37 to 40 are all at life_max), so m7-segr
 
 | Card | Life / max | Deficit | Owner |
 | --- | --- | --- | --- |
-| `card-attack-unforged-win` | 11 / 80 | 69 | lane3 (m7-segroute107/111: open; best 43 at the save by a boss-fight wait, and a run across the save dies in the City Hall raid; 36 live boss KITE legs no better) |
+| `card-attack-unforged-win` | 62 / 80 | 18 (was 69) | lane3 (m7-segroute112: robot 0's second cube left, so robot 1 costs 5 (was 35) and its cube is walked clear of the Zenny drops: 80 at the boss; the boss with three hits, 80 -> 62, after a KITE sweep (45 legs, all dead from 80) and climbs with a one-press jump branch (1476 runs). Earlier: m7-segroute107 best 43 by a boss-fight wait, a run across the save dies in the City Hall raid; m7-segroute111 36 KITE legs from 61, best 11. Lever left: the boss's three hits at 32021, 32076, 32123) |
 | `card-lake-earned-mb-boss-won` | 16 / 80 | 64 | lane6 (E6) |
 | `card-lake-earned-mb-street3-out` | 36 / 96 | 60 | lane6 (m7-pcplay63) |
 | `card-lake-earned-mb-uptown-win` | 48 / 96 | 48 | swfix (Uptown, E3) |

@@ -1073,23 +1073,23 @@ milestones:
       stage: 5
       win: 24
       area: 1
-      hp: 80
+      hp: 73
       x:
-      - 1070
-      - 1102
+      - 1194
+      - 1226
       y:
       - -17
       - 15
       z:
-      - 4905
-      - 4937
-    evidence: 'robot 0''s wreck cubes taken (hp 49 -> 80 by 22502), on the way to robot 1''s ambush; m7-pcplay29 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+      - 4722
+      - 4754
+    evidence: 'robot 0''s first wreck cube taken (hp 49 -> 73 at 22472), its second left, on the way to robot 1''s ambush; m7-segroute112 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
     pass: 22600
   - facts:
       stage: 5
       win: 24
       area: 1
-      hp: 61
+      hp: 80
       x:
       - 1008
       - 1040
@@ -1099,13 +1099,13 @@ milestones:
       z:
       - 7120
       - 7152
-    evidence: 'the boss''s start after the item and scene 6 (robot 1 down at 29912, its cube at 30152), hp 61; m7-pcplay29 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    evidence: 'the boss''s start after the item and scene 6 (robot 1 down at 27782 with one hit, its cube at 27861 clear of the Zenny drops), hp 80; m7-segroute112 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
     pass: 31800
   - facts:
       stage: 5
       win: 24
       area: 1
-      hp: 11
+      hp: 62
       x:
       - -528
       - -496
@@ -1115,7 +1115,7 @@ milestones:
       z:
       - 6384
       - 6416
-    evidence: 'the boss down at 35912 by Splash Mine blasts (0x660 and 0x59 set, scene 7; the attack controller 0xFF by 38150, gdb); m7-pcplay29 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    evidence: 'the boss at life 0 by 33010 by Splash Mine blasts and three hits (80 -> 62; a climbed jump over its shot fan), scene 7, Zenny 45 and no mine energy left as before; m7-segroute112 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
     pass: 38200
 - id: card-attack-unforged-win
   milestone: 33
@@ -1130,25 +1130,23 @@ milestones:
       stage: 5
       win: 24
       area: 1
-      hp: 80
+      hp: 73
       x:
-      - 1070
-      - 1102
+      - 1194
+      - 1226
       y:
       - -17
       - 15
       z:
-      - 4905
-      - 4937
-    evidence: robot 0's wreck cubes taken (hp 49 -> 80 by 22502), on the way to robot
-      1's ambush; m7-pcplay29 replay on the lane6 tree (--cd-timing cpu, state line
-      at loop top)
+      - 4722
+      - 4754
+    evidence: 'robot 0''s first wreck cube taken (hp 49 -> 73 at 22472), its second left, on the way to robot 1''s ambush; m7-segroute112 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
     pass: 22600
   - facts:
       stage: 5
       win: 24
       area: 1
-      hp: 61
+      hp: 80
       x:
       - 1008
       - 1040
@@ -1158,15 +1156,13 @@ milestones:
       z:
       - 7120
       - 7152
-    evidence: the boss's start after the item and scene 6 (robot 1 down at 29912,
-      its cube at 30152), hp 61; m7-pcplay29 replay on the lane6 tree (--cd-timing
-      cpu, state line at loop top)
+    evidence: 'the boss''s start after the item and scene 6 (robot 1 down at 27782 with one hit, its cube at 27861 clear of the Zenny drops), hp 80; m7-segroute112 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
     pass: 31800
   - facts:
       stage: 5
       win: 24
       area: 1
-      hp: 11
+      hp: 62
       x:
       - -528
       - -496
@@ -1176,9 +1172,7 @@ milestones:
       z:
       - 6384
       - 6416
-    evidence: the boss down at 35912 by Splash Mine blasts (0x660 and 0x59 set, scene
-      7; the attack controller 0xFF by 38150, gdb); m7-pcplay29 replay on the lane6
-      tree (--cd-timing cpu, state line at loop top)
+    evidence: 'the boss at life 0 by 33010 by Splash Mine blasts and three hits (80 -> 62; a climbed jump over its shot fan), scene 7, Zenny 45 and no mine energy left as before; m7-segroute112 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
     pass: 38200
   card:
     generate: true
