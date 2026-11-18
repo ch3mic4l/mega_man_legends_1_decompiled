@@ -233,6 +233,11 @@ if a == ["--list"]:
     sys.exit(0)
 f = a[1]
 b = cfg.get("behaviour", {{}}).get(f, "pass")
+def time_out():
+    if os.environ.get("FAKE_FUNCTEST_TIMEOUT"):
+        sys.exit(124)
+    time.sleep(60)
+
 if cfg.get("echo_env"):
     with open(os.environ["FAKE_FARM"] + "/env.log", "a") as log:
         log.write("%s ASAN_OPTIONS=%s UBSAN_OPTIONS=%s\n" % (f, os.environ.get("ASAN_OPTIONS"), os.environ.get("UBSAN_OPTIONS")))
@@ -257,10 +262,10 @@ elif b == "two":
 elif b == "crash":
     os.kill(os.getpid(), signal.SIGSEGV)
 elif b == "hang":
-    time.sleep(60)
+    time_out()
 elif b == "hang_off_ryzen":      # a crowded Xeon runs it past its cap, a Ryzen in time (m7-fttimeout1)
     if os.environ.get("FARM_NODE") not in ("fake-ryzen", "big-box", "white-box"):
-        time.sleep(60)
+        time_out()
     print("pc-functest: PASS (%d checks, 1 function(s))" % (len(f) + 1))
 elif b in ("diag_then_hang", "faildiag_then_hang", "san_then_hang"):     # a real failure, then a timeout off the Ryzens, then a clean run there (m7-fttimeout1 r2)
     if os.environ.get("FARM_NODE") not in ("fake-ryzen", "big-box", "white-box"):
@@ -362,6 +367,39 @@ def env(tmp_path, monkeypatch):
     return Env(tmp_path, monkeypatch)
 
 
+@pytest.fixture
+def fake_timeout(env):
+    # Run the real ftjob.sh, but let the fake functest return GNU timeout's status
+    # for its configured functions. Healthy functions have no wall-clock cap here.
+    # Its paired date calls record the requested cap on a timeout and 200 ms on success.
+    scripts = {
+        "timeout": r'''#!/bin/sh
+cap=$3
+shift 3
+FAKE_FUNCTEST_TIMEOUT=1 "$@"
+rc=$?
+elapsed=200000000
+if [ "$rc" -eq 124 ]; then
+    elapsed=$((cap * 1000000000))
+fi
+printf '%s\n' "$elapsed" > .fake-functest-elapsed
+exit "$rc"
+''',
+        "date": '''#!/bin/sh
+if [ -f .fake-functest-elapsed ]; then
+    cat .fake-functest-elapsed
+    rm .fake-functest-elapsed
+else
+    echo 0
+fi
+''',
+    }
+    for name, script in scripts.items():
+        path = env.bin / name
+        path.write_text(script)
+        path.chmod(0o755)
+
+
 def runs_left(env):
     return sorted(p.name for p in env.runs.glob("*")) if env.runs.exists() else []
 
@@ -437,6 +475,7 @@ def test_timeout_is_a_failure_of_that_function(env, capsys):
     assert "failed: f_e (timeout after 1 s)" in line, line
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_a_timeout_reruns_once_alone_on_the_ryzen_machines(env, capsys):
     """m7-fttimeout1: st05_func_8010301C (64 s alone on a Ryzen) ran past 1800 s on a crowded Xeon; its rerun alone on the Ryzen machines is the verdict."""
     env.cfg(behaviour={"f_e": "hang_off_ryzen"})
@@ -451,10 +490,11 @@ def test_a_timeout_reruns_once_alone_on_the_ryzen_machines(env, capsys):
     assert "--avx2" not in r and r[r.index("--node") + 1] == "big-box"         # m7-ftslow1: pinned (newfarm has AVX2 too)
     assert r[r.index("--where") + 1] == "nfs" and r[r.index(":::") + 1:] == ["b004"]     # alone, after b001..b003
     assert r[r.index("--key") + 1].endswith("-a2")
-    assert json.loads((env.work / "functest-farm-times.json").read_text())["f_e"] < 1      # the rerun's seconds are the next estimate
+    assert json.loads((env.work / "functest-farm-times.json").read_text())["f_e"] == 0.2  # the rerun's seconds are the next estimate
     assert runs_left(env) == []
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_a_timeout_twice_is_still_that_functions_failure(env, capsys):
     env.cfg(behaviour={"f_e": "hang"})
     assert env.run("--timeout", "1", "--deadline", "600") == 1
@@ -467,6 +507,7 @@ def test_a_timeout_twice_is_still_that_functions_failure(env, capsys):
 SPREAD = {f"b{i:03d}": ("dl360", "aramis-farm")[i % 2] for i in range(1, 7)}      # one function per batch: f_d in b004, f_e in b005
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_more_timeouts_than_the_rerun_limit_are_not_rerun(env, capsys, monkeypatch):
     # m7-ftslow2: spread over several nodes, more than RETRY_TIMEOUTS_MAX timeouts are the code's, as before: no rerun, FAIL
     monkeypatch.setattr(ff, "RETRY_TIMEOUTS_MAX", 1)
