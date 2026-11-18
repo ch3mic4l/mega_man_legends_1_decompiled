@@ -258,6 +258,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_clozer_gen_flutter', 'seg_clozer_flutter_buster', 'seg_clozer_down_panel', 'seg_clozer_ledge_lift',   # m7-pcplay43
         'pcplay_chained_clozer_raised_walk', 'pcplay_chained_clozer_boss', 'pcplay_chained_clozer_boss_card',   # m7-pcplay48
         'museum-open',   # m7-pcplay51
+        'museum-open-earned',   # m7-stagecover3
         'jump-springs-earned',   # m7-pcplay52
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
@@ -1617,7 +1618,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 372  # m7-relcover2fix: + stage00-live-card = 372; m7-relcover2: 369 + town-arrival and death-continue-title = 371; before it: merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
+    assert len(doc["milestones"]) == 374  # m7-stagecover3 adds the unmodified Forest save and museum replay
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -2670,3 +2671,52 @@ def test_farm_copy_of_the_canonical_manifest_keeps_the_census(tmp_path):
     farm.write_text(text.replace('canonical: true', 'canonical: false'))
     with pytest.raises(ValueError, match='canonical: only true'):
         rc.load(farm, tmp_path)
+
+
+def test_museum_earned_replays_the_legacy_inputs_from_an_unmodified_save():
+    from forge_census import chain, forged
+
+    doc, _ = rc.load()
+    by_id = {entry['id']: entry for entry in doc['milestones']}
+    parent = by_id['card-forest-entrance-unforged']
+    route = by_id['museum-open-earned']
+    lineage = chain(doc['milestones'], route['id'])
+    assert len(lineage) == 6 and lineage[0]['start'] == 'new_game'
+    assert all(not forged(entry) for entry in lineage)
+    assert route['start'] == parent['id']
+    assert parent['card'] == {'generate': True, 'at': 50684, 'files': 1, 'chain': 'copy'}
+    assert len(parent['_presses']) == 5363
+    assert parent['_presses'] == by_id['card-forest-entrance']['_presses']
+    assert len(route['_presses']) == 2270
+    assert route['_presses'] == by_id['museum-open']['_presses']
+
+    facts = {check['pass']: check['facts'] for check in route['checks']}
+    keys = ('stage', 'area', 'hp', 'flag36', 'flag37', 'flag549', 'flag7e4')
+    assert {p: tuple(row.get(key) for key in keys) for p, row in facts.items()} == {
+        8000: (8, 0, 96, 0, 0, 0, 1),
+        9200: (8, 0, 96, 1, 0, 0, 1),
+        18000: (4, 3, 88, 0, 0, 1, None),
+        24800: (8, 0, 72, 0, 0, 1, 1),
+        27400: (8, 0, 72, 0, 1, 0, 0),
+        29500: (28, 0, 72, None, None, None, None),
+        31380: (28, 1, 72, None, 1, 0, None),
+    }
+    assert route['frames'] == max(facts)
+    assert facts[route['frames']]['hp_max'] == 96
+
+
+@pytest.mark.parametrize('entry_id', ['card-forest-entrance-unforged', 'museum-open-earned'])
+def test_museum_earned_rejects_wrong_or_missing_checkpoint_facts(entry_id):
+    doc, _ = rc.load()
+    milestone = next(entry for entry in doc['milestones'] if entry['id'] == entry_id)
+    for check in milestone['checks']:
+        prefix = f"S pass={check['pass']} "
+        facts = check['facts']
+        good = prefix + ' '.join(f'{key}={value}' for key, value in facts.items())
+        assert rc.wrong_fact([check], good) is None
+        for key, value in facts.items():
+            wrong = {**facts, key: value + 1}
+            missing = {k: v for k, v in facts.items() if k != key}
+            for sample in (wrong, missing):
+                log = prefix + ' '.join(f'{k}={v}' for k, v in sample.items())
+                assert f'{key}=' in rc.wrong_fact([check], log)
