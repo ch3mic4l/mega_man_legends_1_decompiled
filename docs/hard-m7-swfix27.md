@@ -58,7 +58,7 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
 ## The pool, measured (`tools/diff.py --nonmatching`, 2026-10-25)
 
 All 143 main FUNCTIONALs under 1,000 B were diffed. The closest by lines: `func_8005B5D8` 3 (permuter best 200, m7-swfix26),
-`func_800177CC` 4 and `func_800175FC` 4 / `func_800175D8` 6 (next to hand-written asm), `func_800317AC` 5, `func_8003B540` 6,
+`func_800177CC` 4 and `func_800175FC` 4 / `func_800175D8` 6 (next to hand-written asm), `func_800317AC` 5, `Stage_choice_set` 6,
 `func_8001E4C4` 6, `func_800123FC` 7, `func_8001782C` 8, `func_80031824` / `func_8003187C` 8, `func_8001B33C` 9, `func_8005A634` 10;
 all of them have entries in the m7-swfix18..26, farmperm4 or lane4 hard docs with no open lead, and `game_80031618.c`'s functions wait
 on that file's `-G` question.

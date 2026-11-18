@@ -1645,7 +1645,7 @@ void func_80108A10(StgRec *rec) {
     u8 state;
 
     d = func_800302E4((u8 *)&rec->pos, (u8 *)rec + 0x364 /* PS1-layout */) >> 7;
-    *(s32 *)((u8 *)rec + 0x350) = d; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(rec->f350, rec->f352, d);
     state = rec->f09;
     switch (state) {
     case 0:

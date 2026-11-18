@@ -19,7 +19,8 @@ parent) and `OUT/LABEL/cand.json` (parameters, score, the columns). OUT must be 
 
 SPEC.json (what stays the same over a search):
   runner   "livewalk" (default): `tools/pc/livewalk.py walk` on `route` (a list of legs, or a file of one) with the parameters patched
-           into leg `leg` (default -1, the last): key `evade.1` sets leg["evade"]["1"], a null value deletes the key. Needs `card1`.
+           into leg `leg` (default -1, the last): key `evade.1` sets leg["evade"]["1"], a null value deletes the key. `card1` is
+           the card to Continue from; leave it out for a preamble that starts at New Game (m7-segroute111).
            `leg` may also be a list of indices, or "*": every leg that already has the key's first part (m7-pcplay65: one
            "dodge.r" for all of a route's dodging legs).
            or {"cmd": [...]}: any program that takes a candidate, for a decider of your own. Each word is formatted with {params} (the
@@ -389,8 +390,8 @@ class Runner:
         self.live, self.lock, self.stop = set(), threading.Lock(), threading.Event()
         runner = spec.get("runner", "livewalk")
         if runner == "livewalk":
-            if not spec.get("card1") or "route" not in spec:
-                raise SpecError("the livewalk runner needs `card1` and `route` in the spec")
+            if "route" not in spec:
+                raise SpecError("the livewalk runner needs `route` in the spec (and `card1` unless the preamble starts at New Game)")
             route = spec["route"]
             self.route = json.loads((ROOT / route).read_text()) if isinstance(route, str) else route
             self.cmd = None
@@ -412,7 +413,7 @@ class Runner:
             route_file = self.out / (c["label"] + ".route.json")
             route_file.parent.mkdir(parents=True, exist_ok=True)
             route_file.write_text(json.dumps(patch_leg(self.route, self.spec.get("leg", -1), c["params"])))
-            cmd = [sys.executable, str(HERE / "livewalk.py"), "walk", str(route_file), str(d), "--card1", str(self.spec["card1"]), "--preamble",
+            cmd = [sys.executable, str(HERE / "livewalk.py"), "walk", str(route_file), str(d)] + (["--card1", str(self.spec["card1"])] if self.spec.get("card1") else []) + ["--preamble",
                    str(Path(c["pre"]).resolve()), "--from-pass", str(c["from"]), "--end-pass", str(c["end"]), "--step", str(self.spec.get("step", 2)),
                    "--timeout", str(self.spec.get("timeout", 2400))] + (["--fight"] if self.spec.get("fight") else []) + \
                 (["--wrec", str(self.spec["wrec"])] if self.spec.get("wrec") else [])

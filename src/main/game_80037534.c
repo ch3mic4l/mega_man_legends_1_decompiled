@@ -1833,7 +1833,7 @@ extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[],
 void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 func_8003B360(s32 rec);
-s32 func_8003B540(s32 stage, s32 rec, s32 state);
+s32 Stage_choice_set(s32 stage, s32 rec, s32 state);
 extern s8 Game_stage[], D_80089F04[];
 extern u8 D_80097D74[][7]; /* seven states for each of the four levels, used by func_8003BA58; the rows are seven bytes wide (`[level][i]`) because that is the form the permuter found at score 0 for the last loop */
 extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
@@ -2038,7 +2038,7 @@ s32 func_8003B2D4(s32 stage, s32 rec) {
     }
 }
 
-/* The choice recorded for the stage window record `rec` (a 2-bit field in the group's bitmap D_800BD3B8, set by func_8003B540): -1 for no record or no group in this stage, 0 when the record's
+/* The choice recorded for the stage window record `rec` (a 2-bit field in the group's bitmap D_800BD3B8, set by Stage_choice_set): -1 for no record or no group in this stage, 0 when the record's
  * object halfword has no id (its low 12 bits), else the choice 0..3. */
 s32 func_8003B360(s32 rec) {
     s32 grp;
@@ -2107,43 +2107,30 @@ s32 func_8003B420(s32 rec_no) {
     }
 }
 
-/* Increments one packed two-bit choice in the stage's group of D_800BD3B8.
- * D_80089F04 selects the group; negative records/groups return -1, and a full
- * choice returns 0. The tables' wider role is unknown; name remains proposed. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence test src/pc/functest/func_8003B4BC.c. The only match found
- * flips the word address add through PS1_A arithmetic, a device (m7-solsw2 review). */
-s32 func_8003B4BC(s32 stage, s32 record) {
+/* Increments one packed two-bit choice in the stage's group of D_800BD3B8 (the word written as func_8003B2D4 reads it).
+ * D_80089F04 selects the group; negative records/groups return -1, a full choice (3) returns 0, else 1.
+ * Called from no C; the tables' wider role is unknown. */
+s32 Stage_choice_increment(s32 stage, s32 record) {
     s32 group;
-    u32 *word, *row;
-    u32 shift, choice;
+    u8 *row;
+    u32 choice;
 
     if (record < 0) return -1;
     group = D_80089F04[stage];
     if (group < 0) return -1;
-    row = (u32 *)((u8 *)D_800BD3B8 + group * 512); /* PS1-layout */
-    word = &row[record >> 4];
-    shift = (record & 15) * 2;
-    choice = (*word >> shift) & 3;
+    row = (u8 *)D_800BD3B8 + ((u32)group << 9); /* PS1-layout: a group is 0x200 bytes */
+    choice = (*((u32 *)row + (record >> 4)) >> ((record & 15) * 2)) & 3;
     if (choice == 3) return 0;
     choice++;
-    *word = (*word & ~(3u << shift)) | (choice << shift);
+    *((u32 *)row + (record >> 4)) = (*((u32 *)row + (record >> 4)) & ~(3u << ((record & 15) * 2))) | (choice << ((record & 15) * 2));
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B4BC);
-#endif
 
-/* Sets a packed choice in D_800BD3B8, using the signed group from D_80089F04.
- * Negative records/groups return -1; state is shifted without masking, so
- * values above 3 also affect later pairs. The tables' wider role is unknown. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence test src/pc/functest/func_8003B540.c. Matches found only steer the
- * address add's operand order (negation or PS1_A arithmetic), devices (lane4h, m7-solsw2 reviews). */
-s32 func_8003B540(s32 stage, s32 record, s32 state) {
+/* Sets a packed choice in D_800BD3B8, using the signed group from D_80089F04 (held in the parameter `stage`, whose
+ * stage number is used up first). Negative records/groups return -1, else 1; state is shifted without masking, so
+ * values above 3 also affect later pairs. Called by func_8003B5B4 and func_8003B8B0 / func_8003BA58. */
+s32 Stage_choice_set(s32 stage, s32 record, s32 state) {
     u8 *row;
-    u32 *word;
-    s32 shift;
 
     if (record < 0) {
         return -1;
@@ -2153,11 +2140,6 @@ s32 func_8003B540(s32 stage, s32 record, s32 state) {
         return -1;
     }
     row = (u8 *)D_800BD3B8 + ((u32)stage << 9); /* PS1-layout: a group is 0x200 bytes */
-    word = (u32 *)row + (record >> 4);
-    shift = (record & 0xF) * 2;
-    *word = (*word & ~(3u << shift)) | ((u32)state << shift);
+    *((u32 *)row + (record >> 4)) = (*((u32 *)row + (record >> 4)) & ~(3u << ((record & 0xF) * 2))) | ((u32)state << ((record & 0xF) * 2));
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B540);
-#endif

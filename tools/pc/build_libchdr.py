@@ -9,6 +9,7 @@ import jobs
 ROOT = Path(__file__).resolve().parents[2]
 ARCHIVES = ("libchdr-static.a", "deps/lzma-25.01/libchdr-lzma.a",
             "deps/miniz-3.1.1/libminiz.a", "deps/zstd-1.5.7/libzstd.a")
+SAN_EXEMPT = "tools/pc/libchdr_san.cmake"   # the sanitizer tree's per-file exemption, included into libchdr's project()
 
 
 def main():
@@ -20,12 +21,15 @@ def main():
     source = ROOT / "tools/libchdr"
     if not (source / "CMakeLists.txt").is_file():
         parser.error("missing tools/libchdr: git submodule update --init tools/libchdr")
-    flags = "-fPIC" + (" -fsanitize=address,undefined -fno-omit-frame-pointer" if args.sanitize else "")
+    # the sanitizer tree: no recover (a UBSan report stops the program, as for our own code: configure_pc.SAN_LINK_FLAGS), and
+    # SAN_EXEMPT's one per-file exemption (docs/pc-port.md, "Sanitizers": a known upstream finding, exempted, not patched)
+    flags = "-fPIC" + (" -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer" if args.sanitize else "")
+    extra = [f"-DCMAKE_PROJECT_chdr_INCLUDE={ROOT / SAN_EXEMPT}"] if args.sanitize else []
     commands = [
         ["cmake", "-S", str(source), "-B", args.build, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
          "-DCMAKE_C_COMPILER=gcc", f"-DCMAKE_C_FLAGS={flags}", "-DBUILD_SHARED_LIBS=OFF",
          "-DWITH_SYSTEM_ZLIB=OFF", "-DWITH_SYSTEM_ZSTD=OFF", "-DCHDR_WANT_RAW_DATA_SECTOR=ON",
-         "-DCHDR_WANT_SUBCODE=ON", "-DCHDR_VERIFY_BLOCK_CRC=ON", "-DBUILD_FUZZER=OFF", "-DBUILD_LTO=OFF"],
+         "-DCHDR_WANT_SUBCODE=ON", "-DCHDR_VERIFY_BLOCK_CRC=ON", "-DBUILD_FUZZER=OFF", "-DBUILD_LTO=OFF", *extra],
         ["cmake", "--build", args.build, "--target", "chdr-static", "--parallel", str(min(max(args.j, 1), jobs.PC_JOBS))],
     ]
     for command in commands:

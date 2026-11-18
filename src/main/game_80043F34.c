@@ -1260,10 +1260,10 @@ void func_8004602C(u8 *rec) {
 
 void func_80046890(u8 *rec);
 void func_800469A4(u8 *rec);
-void func_80046A0C(u8 *rec);
+void Stage_effect_pickup_test(u8 *rec);
 
 /* The first step of a stage effect record (136 bytes): sets bit 1 of the flag byte, takes the stage-bank entry for the byte +3 (func_8002F9C4), counts the state byte +8 up,
- * starts the effect 0x9B at the record's own position (+0x38, a StgPos), then runs func_80046890 (byte +3 not 0) or func_800469A4 and func_80046A0C, and sets the byte +0xB to 0xFF. */
+ * starts the effect 0x9B at the record's own position (+0x38, a StgPos), then runs func_80046890 (byte +3 not 0) or func_800469A4 and Stage_effect_pickup_test, and sets the byte +0xB to 0xFF. */
 void func_800461A4(u8 *rec) {
     rec[0] |= 2;
     func_8002F9C4(rec, rec + 3);
@@ -1274,7 +1274,7 @@ void func_800461A4(u8 *rec) {
     } else {
         func_800469A4(rec);
     }
-    func_80046A0C(rec);
+    Stage_effect_pickup_test(rec);
     rec[0xB] = 0xFF;
 }
 
@@ -1283,7 +1283,7 @@ extern u8 D_8008A618[]; /* not $gp in the asm: size over 32 or unsized */
 /* The move step of a stage effect record (524 bytes; st00-SQUARE): the velocities (halfwords +0x32, +0x34, +0x36) are added to the speeds (+0x2C, +0x2E, +0x30), which are added to the position (+0x38, +0x3A, +0x3C);
  * func_80046890 (byte +3 not 0) or func_800469A4 runs, and func_8004B5CC moves the old position to the new one against the stage (the table D_8008A618, 0x30 bytes per kind and 0xC per entry). On a hit the position is the
  * answer of the collision; when the answer has bit 0x1000, or the countdown byte +0xB reaches 0, the vertical speed is halved, and below 2 the record restarts (countdown 0x96, matrix reset as func_800469A4, state byte +8 up);
- * func_8004AC8C turns the speed by the answer; func_80046A0C closes. */
+ * func_8004AC8C turns the speed by the answer; Stage_effect_pickup_test closes. */
 void func_8004622C(u8 *rec) {
     StgPos dst;
     StgPos src;
@@ -1326,7 +1326,7 @@ void func_8004622C(u8 *rec) {
         }
         func_8004AC8C((SVECTOR *)(rec + 0x2C), hit);
     }
-    func_80046A0C(rec);
+    Stage_effect_pickup_test(rec);
 }
 
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* game_800485E4.c, asm */
@@ -1334,7 +1334,7 @@ extern u8 D_8008A622[]; /* the halfword at +0xA of the table entry: not $gp in t
 
 /* A stage effect record's step with a falling height (400 bytes; st00-SQUARE): the countdown byte +0xB counts down and, at 0, the state byte +8 goes up and the countdown restarts at 0x1E + (rand() & 7); func_80048EA4 probes the
  * floor under the record's position (+0x38) from the height speed +0x2E, and when the height +0x3A is above the floor less the entry's halfword at +0xA and 1, the speed grows by +0x34 and is added to the height; then
- * func_8004B5CC moves the old position (copied before to the stack) to the new one against the stage, func_80046A0C closes and, for the kind 0, func_800469A4 turns the matrix. */
+ * func_8004B5CC moves the old position (copied before to the stack) to the new one against the stage, Stage_effect_pickup_test closes and, for the kind 0, func_800469A4 turns the matrix. */
 void func_80046438(u8 *rec) {
     StgPos old;
     s32 floor;
@@ -1358,7 +1358,7 @@ void func_80046438(u8 *rec) {
         *(s16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed; /* PS1-layout */
     }
     func_8004B5CC((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout */
-    func_80046A0C(rec);
+    Stage_effect_pickup_test(rec);
     if (rec[3] == 0) { /* PS1-layout */
         func_800469A4(rec);
     }
@@ -1391,7 +1391,7 @@ void func_800465C8(u8 *rec) {
         *(s16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed; /* PS1-layout */
     }
     func_8004B5CC((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout */
-    func_80046A0C(rec);
+    Stage_effect_pickup_test(rec);
     if (rec[3] == 0) { /* PS1-layout */
         func_800469A4(rec);
     }
@@ -1508,45 +1508,44 @@ extern u8 D_8008A680[];  /* the same table from its +8 (the first argument of fu
 extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp window: [] keeps lui addressing) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80046A0C); the boot-rung RAM compare (M7) is pending. Not matched: best 10 differing lines (score 470) after hand
- * forms and 30 minutes of the permuter (the placement of the `sll`/`addiu` pair of the limit, an extra register copy, the operand order of the last adds and the late formation of the table base differ). */
+/* FUNCTIONAL: the reach and amount loads cast byte arrays to halfword pointers (cast-read ruling).
+ * The assembly-derived fixture is src/pc/functest/func_80046A0C.c. */
 /* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of D_80097EEC for the kind f03 and the entry f0A, the player (D_800B51C4/C6/C8) is
  * inside the record's box (+0x38 StgPos) when, as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96.
  * Then the state byte f08 is 5 and the kind 0 takes the amount D_8008A678[row D_800C1B6B][f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of D_8008A680
  * with func_80043340. */
-void func_80046A0C(u8 *rec) {
+void Stage_effect_pickup_test(u8 *rec) {
     u8 *table = D_80097EEC;
     StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 */
-    u8 *kind_row = table + rec[3] * 8; /* PS1-layout: rows of 8 bytes, four halfwords (the reach per entry) */
-    s32 entry = rec[0xA] * 2;
+    u16 *kind_row = (u16 *)(table + rec[3] * 8); /* PS1-layout: rows of 8 bytes, four halfwords (the reach per entry) */
+    s32 entry = rec[0xA]; /* PS1-layout: the entry byte f0A */
     s32 dx = D_800B51C4[0] - pos->x;
-    u16 reach = *(u16 *)(entry + kind_row);
-    s32 twice = reach * 2;
-    u8 *base;
+    u32 reach = kind_row[entry];
+    u16 *amounts;
     u32 rise;
-    int row16; /* codegen: the row byte times 16 kept in a named local and assigned inside the call's argument (the one form that makes gcc compute the table base after it) */
 
-    if ((u32)(dx + reach + 0x32) > (u32)(twice + 0x64)) {
+    if ((u32)(dx + reach + 0x32) > (u32)(reach * 2 + 0x64)) {
         return;
     }
-    if ((u32)(twice + 0x64) < (u32)(D_800B51C8[0] - pos->z + reach + 0x32)) {
+    if ((u32)(reach * 2 + 0x64) < (u32)(D_800B51C8[0] - pos->z + reach + 0x32)) {
         return;
     }
     rise = (u32)(D_800B51C6[0] - pos->y + reach);
-    if (twice + 0x96 < rise) {
+    if (reach * 2 + 0x96 < rise) {
         return;
     }
     rec[8] = 5;
     if (rec[3] == 0) {
-        base = D_8008A678;
-        Game_zenny_add(*(u16 *)(entry + (base + D_800C1B6B[0] * 0x10)), 0, 0); /* PS1-layout: rows of 16 bytes, halfword entries */
+        amounts = (u16 *)(D_8008A678 + D_800C1B6B[0] * 0x10);
+        Game_zenny_add(amounts[entry], 0, 0); /* PS1-layout: rows of 16 bytes, halfword entries */
     } else {
-        base = D_8008A680;
-        func_80043340(*(u16 *)(entry + (base + (row16 = D_800C1B6B[0] * 0x10))), 0); /* PS1-layout: rows of 16 bytes, halfword entries */
+        amounts = (u16 *)(D_8008A680 + D_800C1B6B[0] * 0x10);
+        func_80043340(amounts[entry], 0); /* PS1-layout: rows of 16 bytes, halfword entries */
     }
 }
+
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046A0C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_effect_pickup_test);
 #endif
 
 extern u8 D_8008A5A8[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */

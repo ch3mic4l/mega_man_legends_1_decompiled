@@ -3,6 +3,7 @@
 # follows the attract demo. N = 30 is the title task's own load (CD request 0x14) on this script; the "PRESS START BUTTON" title holds
 # from about cd:30+20 for 900 passes, then the opening intro starts. Needs a card in slot 1 with a save in its first file (--card1).
 # Button timings only; no game data.
+# Inherited forges: none
 cd:7+31 START,6
 cd:9+30 CROSS,4
 cd:9+51 CROSS,4

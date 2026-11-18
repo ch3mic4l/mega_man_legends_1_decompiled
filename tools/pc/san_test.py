@@ -28,7 +28,8 @@ nonzero), every link with the same, SDL3 not instrumented (the normal tree's sta
   5. the game itself, `pc_game` through `tools/pc/game_run.py --program build/pc-san/pc_game` (scratch card, own process group, log
      build/pc-san/game/pc_game.log) on the scripted path (START at `cd:9+400`, CROSS at `cd:9+700`, at most 9,000 passes): it must end as the
      normal build does, at a `pc_missing_*` stop line or by returning (`game_run.py` exit 0, both presses down), with no sanitizer report in
-     its output or its log. Same disc condition as 4.
+     its output or its log. Same disc condition as 4. Then the same run with `--chd disks/us/MEGAMAN_LEGENDS.chd` (log
+     build/pc-san/game-chd/pc_game.log), so libchdr's decoder runs under the sanitizers too; it needs only the CHD (`--no-disc` skips it).
 
 Every output directory (gte, cdtest-work, xatest-work, padtest-work and the wrappers' cd, xa, data under the build directory) is checked
 and made fresh before anything runs: a symbolic link among its components or inside it, a hard-linked file, or a path outside build/
@@ -70,6 +71,7 @@ FUNCTEST_FARM_FACTOR = 16  # on the farm the whole run may take this many (4 h a
 FUNCTEST_CHILD_FACTOR = 2   # one sanitized function's own timeout, in per-program timeouts (functest_par's default, 1800 s, at the default --timeout)
 FUNCTEST_JOBS = JOBS_MAX   # sanitized pc_functest children at once: the PC_JOBS cap (16); a child peaks at 40-65 MB RSS (docs/pc-port.md, "Sanitizers"), so memory does not limit it, the CPU does (children run at nice 19)
 CUE = "disks/us/MML.cue"
+CHD = "disks/us/MEGAMAN_LEGENDS.chd"   # step 5's second run: the same path read from the CHD (libchdr's decoder under the sanitizers)
 DISC_XML = "extract/us/disc.xml"
 NORMAL_REPLAY = "build/pc/pc_gtetest"
 ASAN_DEFAULT = "detect_leaks=1:strict_string_checks=1:detect_stack_use_after_return=1"
@@ -414,7 +416,7 @@ GAME_PRESSES = ("--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS")
 GAME_FRAMES = "9000"
 
 
-def run_game(rep, build, env, timeout):
+def run_game(rep, build, env, timeout, chd=None):
     """The sanitized `pc_game` on the scripted path (docs/pc-port.md, "Sanitizers"): `game_run.py` runs it on the disc image with a scratch
     card; a stop at a `pc_missing_*` stub or a return with the frame bound is a pass (exit 0), a sanitizer report in the program's output
     or its log is not (a UBSan report stops the program, so it is also a nonzero exit; an ASan leak report at exit is only text).
@@ -422,11 +424,13 @@ def run_game(rep, build, env, timeout):
     only, and `game_run.py` stops the game's group itself within its SIGNAL_GRACE, inside `run()`'s 0.75 s."""
     rel = build.relative_to(ROOT).as_posix()
     rep.programs += 1
-    name = "pc_game (scripted path) via game_run.py"
-    log_rel = f"{rel}/game/pc_game.log"
+    name = "pc_game (scripted path) via game_run.py" + (" --chd" if chd else "")
+    sub = "game-chd" if chd else "game"     # `chd`: the same run with `--chd`, the disc read through libchdr
+    log_rel = f"{rel}/{sub}/pc_game.log"
     code, out, err, secs = run([PYTHON, str(ROOT / "tools" / "pc" / "game_run.py"), "--program", f"{rel}/pc_game", "--log", log_rel,
+                                *(["--chd", chd] if chd else []),
                                 *GAME_PRESSES, "--frames", GAME_FRAMES, "--timeout", str(int(timeout))], env, timeout + 30)
-    log = read_log(build / "game" / "pc_game.log")
+    log = read_log(build / sub / "pc_game.log")
     stop = next((l for l in out.splitlines() if l.startswith("pc-game: stopped at pc_missing_")
                  or l.startswith("pc-game: exited with status 0")), None)
     if code is None:
@@ -478,9 +482,10 @@ def main(argv=None):
         if count < 1:
             raise SetupError("--gte-count must be at least 1")
         wrappers_run = not args.no_disc and (ROOT / CUE).is_file() and (ROOT / DISC_XML).is_file()
+        chd_run = not args.no_disc and (ROOT / CHD).is_file()
         # every output directory is checked and made fresh before anything runs or is written
         w = build.relative_to(ROOT).as_posix()
-        for d in ["gte", "cdtest-work", "xatest-work", "padtest-work"] + ([o for _, _, o, _, _ in WRAPPERS] + ["game"] if wrappers_run else []):
+        for d in ["gte", "cdtest-work", "xatest-work", "padtest-work"] + ([o for _, _, o, _, _ in WRAPPERS] + ["game"] if wrappers_run else []) + (["game-chd"] if chd_run else []):
             prepare_dir(f"{w}/{d}")
         env = environment()
         rep = Report()
@@ -522,6 +527,11 @@ def main(argv=None):
         else:
             run_wrappers(rep, build, env, t)
             run_game(rep, build, env, t)
+        chd = "ran" if chd_run else ("skipped (--no-disc)" if args.no_disc else f"SKIPPED (no {CHD})")
+        if chd_run:
+            run_game(rep, build, env, t, chd=CHD)
+        elif not args.no_disc:
+            print(f"pc-san: the game run on the CHD is skipped: {chd}")
         secs = time.monotonic() - t0
     except SetupError as e:
         print(f"pc-san: setup error: {e}", file=sys.stderr)
@@ -530,7 +540,7 @@ def main(argv=None):
         print(f"pc-san: stopped by signal {e.signum}; the running program's process group was stopped", file=sys.stderr)
         return 128 + e.signum
     summary = (f"{rep.programs} programs, {rep.controls} negative controls, ASAN_OPTIONS={env['ASAN_OPTIONS']}, "
-               f"disc checks {disc}, {secs:.0f} s")
+               f"disc checks {disc}, CHD game run {chd}, {secs:.0f} s")
     if rep.failed:
         print(f"pc-san: FAIL ({len(rep.failed)} failed: {', '.join(rep.failed)}; {summary})")
         return 1

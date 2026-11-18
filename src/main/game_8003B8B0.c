@@ -17,14 +17,14 @@ extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[],
 void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 func_8003B360(s32 rec);
-s32 func_8003B540(s32 stage, s32 rec, s32 state);
+s32 Stage_choice_set(s32 stage, s32 rec, s32 state);
 s32 func_8003B420(s32 arg0);
 extern s8 Game_stage[], D_80089F04[];
 extern u8 D_80097D74[][7]; /* seven states for each of the four levels, used by func_8003BA58; the rows are seven bytes wide (`[level][i]`) because that is the form the permuter found at score 0 for the last loop */
 extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
 /* Arms the stage-window record `rec` (a word counter) for the scene flags `flag`..`flag + 6`: the counter's size against the limit gives a level (0 empty, 1 up to half the limit, 2 below the limit,
- * 3 the limit or more), and the walk over the records of D_8015C008 from 1 (it stops at the first record without an object address) hands func_8003B540 the level for each record whose object's word
+ * 3 the limit or more), and the walk over the records of D_8015C008 from 1 (it stops at the first record without an object address) hands Stage_choice_set the level for each record whose object's word
  * has the tag. The first such record asks func_8003B360 and the answer moves the level: 1 caps it at 2, 2 caps it at 3 (when it was 3 takes the limit off the counter and sets the scene flag
  * flag + 6), 3 ends everything, any other lowers a non-zero level to 1. After the walk sets the scene flag `flag` for the levels below 3, else clears it. */
 void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag) {
@@ -85,7 +85,7 @@ void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag) {
                 }
             done:;
             }
-            func_8003B540(stage, i, level);
+            Stage_choice_set(stage, i, level);
         }
     }
     if (level < 3) {
@@ -97,7 +97,7 @@ void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag) {
 
 /* The stage 6 twin of func_8003B8B0 for the record `rec` and the scene flags 0x243 (counter taken off) / 0x23D (set below level 3, else cleared): the same level from the counter against `limit`, the
  * same walk with the first tagged record asking func_8003B360, but the walk ends at the first record without an object address and then goes on, and a tagged record's object also names a slot (bits
- * 15..8 of its word) in a seven-entry list of records; the first record whose object's first word is 0x40400 asks. After the walk func_8003B540 gets each listed record with the level's seven states of
+ * 15..8 of its word) in a seven-entry list of records; the first record whose object's first word is 0x40400 asks. After the walk Stage_choice_set gets each listed record with the level's seven states of
  * D_80097D74. */
 void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage) {
     u32 tbl[7];
@@ -163,7 +163,7 @@ void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage) {
         }
     }
     for (i = 0; i < 7; i++) {
-        func_8003B540(6, tbl[i], D_80097D74[level][i]);
+        Stage_choice_set(6, tbl[i], D_80097D74[level][i]);
     }
     if (level < 3) {
         func_8001DA8C(0x23D);

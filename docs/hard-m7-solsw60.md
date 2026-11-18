@@ -77,7 +77,7 @@ The original control still differs only in the prologue's saved argument order.
 The full NON_MATCHING survey is 25 / 151; its extra relocation/layout differences
 are not a source improvement. No matching form; original body and fixture kept.
 
-### main `func_80046A0C` — about 3 focused minutes
+### main `Stage_effect_pickup_test` — about 3 focused minutes
 
 Prior: `hard-m7-swfix24.md`, `hard-m7-mainnineteenth1.md`,
 `hard-m7-mainold1.md`, and prior `hard-m7-solsw9.md`,
@@ -115,7 +115,7 @@ focused trial estimates above.
 | `StgFx_spray` | main/game_80043F34 | 25 / 151; 764 / 764 | Fresh miss above. |
 | `func_80045FE4` | main/game_80043F34 | 2 / 260; 36 / 36 | Untried: dead result copy and return-delay schedule; redundant-branch/width/temp forms already logged, mainbig4/mainrule1/retry3a, prior solsw27/44. |
 | `func_80046008` | main/game_80043F34 | 2 / 260; 36 / 36 | Untried: exact in-pool twin of preceding wrapper, same blocker. |
-| `func_80046A0C` | main/game_80043F34 | 22 / 810; 296 / 296 | Fresh miss above. |
+| `Stage_effect_pickup_test` | main/game_80043F34 | 22 / 810; 296 / 296 | Fresh miss above. |
 | `func_80046B34` | main/game_80043F34 | 65 / 1875; 1032 / 1028 | Untried: real spray/scale records, counters, decoded rows and consumed-row reuse already measured; maintwentyfirst1/mainbig5, prior solsw9/27/44. |
 | `func_80046F38` | main/game_80043F34 | 131 / 12525; 208 / 528 | Untried: unrolled stores, real sample-index array and typed replication cursors already tried; mainseventh1/hard-ptrorder, prior solsw9/27. No qualifying new frame evidence. |
 | `func_80063BC8` | main/game_80063BA8 | 5 / 125; 100 / 104 | Untried: independent absolute active-byte store remains different; exact negative subscript is UB, mainseventh1/retry11b, prior solsw4/21/48. |

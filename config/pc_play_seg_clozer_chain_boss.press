@@ -6,6 +6,7 @@
 # by 134966 (0x53 set), HP 77 -> 57; the kill's messages (CROSS); area 7 door 1 (CIRCLE facing 2048 at (270,3200)) to area 8's
 # raised walk (135914); east along it to (3741,736); CIRCLE facing 2968 opens the right chest: 0x536 set at 136484. End 136600:
 # stage 19 / area 8, (3741,-769,736), yaw 2968, HP 53, 0x534/0x535/0x536/0x53/0x49 set, 0x44/0x21 clear, chapter 7/7.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 pass:134414 R2+SQUARE,6
 pass:134420 R2+SQUARE,6
 pass:134426 R2+SQUARE,6

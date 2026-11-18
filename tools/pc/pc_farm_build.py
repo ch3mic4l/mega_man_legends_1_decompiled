@@ -27,9 +27,21 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
 5c. a job the farm reports `lost` (an infrastructure loss, e.g. `farm agent restarted - please resubmit`, exit 143: j1342/j1343 on
    2026-11-16, or its node went offline: j1361 on newfarm) is resubmitted ONCE, pinned with `--node big-box` (m7-ftslow2), with the next
    attempt's key after the run folder's job outputs are deleted (the farm guide);
+5a. core fallback (m7-farmfit1, user 2026-11-17): a first job of more than FALLBACK_CPUS cores still `queued` FALLBACK_WAIT seconds
+   after its submit (`--fallback-wait`; no machine had 16 free cores) is cancelled (`farm cancel --wait`; an exit other than 0, or a
+   record still active afterwards, is an error, never a resubmit; a job that started is left alone) and resubmitted ONCE at `-c 8`
+   (`ninja -j8`), the same memory, -t scaled by cpus/8 (45m -> 90m), under the next attempt's key (the command differs); the run folder's
+   `job.all` lists every job id it had (the cancelled one too). It does not use 5b-5d's one resubmit: a fallen-back job still gets that
+   (as attempt 3). The farm cannot cancel only a queued job (m7-farmfit1fix): the record after the cancel decides. Ended `done`/`failed`
+   = judged as it is; `cancelled` with a `started` time = the job began before the cancel took effect, a lost attempt: resubmitted once
+   on the original rule (the same -c and -t, the next attempt's key; not the fallback, and not 5b-5d's resubmit either); `cancelled`
+   without one = the fallback. No fallback when --deadline leaves less than FALLBACK_COST (a cancel and an 8-core build), no
+   replacement submit when less than FALLBACK_RUN_MIN remains after output cleanup; the polls never sleep past the deadline. The --local-in-window
+   wait's clock starts at the first submit and runs through the fallback. A confirmed start on any attempt rules out the local move;
 5d. a build that FAILED on a node of the slow/unstable set (functest_farm.SLOW_NODES: newfarm; j1365's gcc 13.3 `ninja build/pc-san`,
    m7-ftslow2) is resubmitted ONCE the same way, pinned to big-box, after its first FAILED: block and log tail are printed; a second
-   failure is real; 5b, 5c and 5d share job.retry's marking and one budget: a run gets at most one resubmit (attempt 2 is the last);
+   failure is real; 5b, 5c and 5d share job.retry's marking and one budget: a run gets at most one resubmit (attempt 2 is the last;
+   attempt 3 after 5a's fallback or its started-then-cancelled resubmit, which are not counted);
 6. on every exit path (PASS, FAIL, Ctrl-C/SIGTERM, deadline, a farm error) cancels only this run's own job and deletes the run folder
    and its lock; the intent to create it is recorded before the creation, so a lost or cancelled reply is reconciled under the same lock
    (waiting up to 120 s for a creation command still running there): an empty lock gets `closed` (a creation arriving later refuses),
@@ -60,7 +72,7 @@ gcc line (stderr, every farm run that reaches its verdict): `pc_farm_build: gcc 
 `gcc -dumpfullversion` major.minor, `?` when unknown; read in the same ssh hop as the status file), plus a WARNING naming both when the
 majors differ (never a failure: the fetched programs may behave unlike a local build, as ftcov1g's 14 fixtures did under 13.3 vs 15.2).
 
-Output (stdout): one line `pc-farm-build: PASS (<rev12>: job ID on NODE, N programs, build W s wall, peak M MB, fetched F MB)` or
+Output (stdout): one line `pc-farm-build: PASS (<rev12>: job ID on NODE, -c C[ after a fallback from -c 16 (job ID0 cancelled)], N programs, build W s wall, peak M MB, fetched F MB)` or
 `pc-farm-build: LOCAL (<reason>)` or `pc-farm-build: FAIL (...)`. Exit 0 PASS/LOCAL pass, 1 build failure, 2 farm or setup error
 (nothing was built here), 130 cancelled.
 
@@ -102,7 +114,15 @@ GCC_SEP = "--pcb-gcc--"                          # judge()'s one read: the statu
 # too, so tools/ci_local.sh can run tools/pc/{cd,xa,data}_check.py --no-build on the fetched programs (pc_libgtetest is in `pc`)
 JOB_OUTPUTS = ("tree", "status", "status.tmp", "build.log", "gcc", "time.pc", "time.san", "out.tar.zst", "out.sha256")   # what job.sh writes
 SLOW_PIN = "big-box"                # a time-limit, `lost` or slow-node build-failure resubmit goes here (the fastest lab machine, 16 cores: a 16-cpu build fits nowhere else as well; m7-ftslow1)
-LOST_TRIES = 2                      # a resubmit (time limit or `lost`) happens once per run: attempt 2 is the last
+LOST_TRIES = 2                      # a resubmit (time limit or `lost`) happens once per run: attempt 2 is the last (the core fallback's attempt not counted: 3 then)
+FALLBACK_WAIT = 300.0               # m7-farmfit1: a first job still queued this long falls back to FALLBACK_CPUS (a 16-core build takes 230-300 s on big-box,
+                                    # 580-650 s on dl360/aramis-farm: once it waited a build's length, 8 cores now beat 16 later)
+FALLBACK_CPUS = 8                   # the fallback's -c and ninja -j (white-box has 8 cores; a 16-core machine with 8 free takes it too)
+FALLBACK_POLL = 30.0                # seconds between two `farm status` looks before the fallback
+CANCEL_SECS = 100.0                 # what one `farm cancel --wait --timeout 60` call may take (its ssh timeout)
+FALLBACK_RUN_MIN = 650.0            # the least the replacement build needs (an 8-core build is no faster than the slowest 16-core one measured, 650 s)
+FALLBACK_COST = CANCEL_SECS + FALLBACK_RUN_MIN   # m7-farmfit1fix: no fallback when --deadline leaves less than this
+JOBS_FILE = "job.all"               # in the run folder: every job id this run submitted, one per line (the fallback's cancelled one too)
 JOB_FILE = "job"                    # in the run folder: the farm job id, written after the submit (expire_stale() asks the farm about it)
 RETRY_FILE = "job.retry"            # in the run folder: a resubmit is pending (its key); written, and JOB_FILE removed, before the retry's
                                     # submit, removed only once its job id is in JOB_FILE (m7-ftslow1fix: the sweep never trusts the old id)
@@ -276,6 +296,12 @@ class Build:
         self.staging = f"{self.runs}/.{self.name}.stage"   # made, given OWNER, then renamed to self.dir in one step
         self.creating = self.created = self.submitting = False
         self.job = None
+        self.cpus, self.time = a.cpus, a.time           # the job's -c / ninja -j and -t: FALLBACK_CPUS and a scaled -t after the core fallback
+        self.fell_back = None                           # the cancelled first job's id after the core fallback
+        self.restarted = None                           # m7-farmfit1fix: a first job that started before its fallback cancel took effect
+        self.first_submit_at = None                     # time.monotonic() of the first submit: the --local-in-window clock starts there
+        self.started = False                            # any confirmed start rules out a local move for the rest of the run
+        self.jobs = []                                  # every job id this run submitted (JOBS_FILE)
 
     def git_rev(self):
         r = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, capture_output=True, text=True)
@@ -358,8 +384,8 @@ class Build:
     def submit(self):
         force = "1" if os.environ.get("PC_FARM_BUILD_FORCE_FAIL") == "1" else "0"
         pin = f" --node {ff.q(self.pin)}" if self.pin else ""
-        cmd = (f"run -d --key {ff.q(self.key)} -c {self.a.cpus} -m {self.a.mem} -t {self.a.time} --where nfs{pin} --no-venv -n mml-pcb"
-               f" bash job.sh {ff.q(self.a.repo_root)} {force} {self.a.cpus}")
+        cmd = (f"run -d --key {ff.q(self.key)} -c {self.cpus} -m {self.a.mem} -t {self.time} --where nfs{pin} --no-venv -n mml-pcb"
+               f" bash job.sh {ff.q(self.a.repo_root)} {force} {self.cpus}")
         self.submitting = True
         for k in range(4):
             rc, out, err = self.rem.farm(self.dir, cmd, timeout=120)
@@ -381,8 +407,11 @@ class Build:
 
     def record_job(self):
         """The job id into the run folder's JOB_FILE, so a later run's expire_stale() can ask the farm about this folder by id (a folder
-        without one is kept while the farm cannot tell). Best effort: a failure is said, never fatal."""
+        without one is kept while the farm cannot tell), and appends it to JOBS_FILE. Best effort: a failure is said, never fatal."""
+        if self.job not in self.jobs:
+            self.jobs.append(self.job)
         rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && printf '%s\\n' {ff.q(self.job)} > {JOB_FILE}.part && mv -f -- {JOB_FILE}.part {JOB_FILE}"
+                                     f" && printf '%s\\n' {' '.join(ff.q(j) for j in self.jobs)} > {JOBS_FILE}.part && mv -f -- {JOBS_FILE}.part {JOBS_FILE}"
                                      f" && rm -f -- {RETRY_FILE} && [ ! -e {RETRY_FILE} ]", timeout=60)
         if rc != 0:
             say(f"cannot record the job id in {self.dir}/{JOB_FILE} (exit {rc}: {(err or out).strip()[:120]}): a later sweep may keep the folder")
@@ -395,7 +424,9 @@ class Build:
             rec = json.loads(out)
         except ValueError as e:
             raise ff.FarmError(f"`farm status --json` gave unparsable output: {e}") from e
-        return rec[0] if isinstance(rec, list) and rec else rec
+        rec = rec[0] if isinstance(rec, list) and rec else rec
+        self.started |= ff.job_started(rec)
+        return rec
 
     def mark_resubmit(self, why):
         """resubmit_slow() and resubmit_lost(): write RETRY_FILE (the next attempt's key) and remove JOB_FILE in one command, then delete the
@@ -419,8 +450,8 @@ class Build:
         rec = self.status()
         if rec.get("state") != "failed" or "time limit" not in str(rec.get("reason") or ""):
             return False
-        why = f"job {self.job} hit the farm's time limit ({self.a.time}) on {rec.get('node') or '?'} (reason {rec.get('reason')!r})"
-        if self.pin or self.attempt >= LOST_TRIES:
+        why = f"job {self.job} hit the farm's time limit ({self.time}) on {rec.get('node') or '?'} (reason {rec.get('reason')!r})"
+        if self.pin or self.retries() >= LOST_TRIES:
             say(f"{why}: on attempt {self.attempt}{' (pinned to ' + self.pin + ')' if self.pin else ''}, no more resubmits")
             return False
         key = self.mark_resubmit(why)
@@ -430,11 +461,77 @@ class Build:
         say(f"{why}: resubmitting once with --node {self.pin} (attempt {self.attempt}, key {self.key})")
         return True
 
+    def retries(self):
+        """The attempt number for the one-resubmit budget of 5b-5d: the core fallback's attempt, and the resubmit of a job its cancel caught
+        after the start, are not retries."""
+        return self.attempt - (1 if self.fell_back else 0) - (1 if self.restarted else 0)
+
+    def fallback(self, deadline_at):
+        """5a, the core fallback (m7-farmfit1): only for the first job and more than FALLBACK_CPUS cores. Looks at the job (`farm status`) every
+        FALLBACK_POLL s until --fallback-wait has passed since the submit; a job that left `queued` by then is never touched (-> False). Still
+        queued: `farm cancel --wait` (exit != 0, or a record still active afterwards: FarmError, no resubmit), and when the farm says `cancelled`
+        the job goes once more at FALLBACK_CPUS cores, -t scaled, the next attempt's key (mark_resubmit) -> True; a job that ended otherwise
+        before its cancel is judged as it is (-> False). A `cancelled` record with a `started` time (the job began between the last look and
+        the cancel, m7-farmfit1fix) is a lost attempt: resubmitted once at the same -c and -t, not the fallback -> True. Less than FALLBACK_COST
+        before the deadline: no fallback (-> False; wait() reports the deadline); less than FALLBACK_RUN_MIN after the cancel: FarmError."""
+        if self.fell_back or self.attempt != 1 or self.pin or self.cpus <= FALLBACK_CPUS:
+            return False
+        fast = bool(os.environ.get("PC_FARM_BUILD_FAST"))
+        until = time.monotonic() + self.a.fallback_wait
+        while True:
+            if self.status().get("state") != "queued":
+                return False
+            now = time.monotonic()
+            if deadline_at - now <= FALLBACK_COST:
+                say(f"core fallback: none (--deadline leaves {max(0.0, deadline_at - now):.0f} s, less than a cancel and an 8-core build, {FALLBACK_COST:g} s)")
+                return False
+            if now >= until:
+                break
+            time.sleep(0 if fast else max(0.0, min(FALLBACK_POLL, until - now, deadline_at - FALLBACK_COST - now)))
+            if self.rem.cancellable and self.rem.sig.num:
+                raise ff.Cancelled()
+        first = self.job
+        rc, out, err = self.rem.farm(self.dir, f"cancel --wait --timeout 60 {ff.q(first)}", timeout=100)
+        if rc != 0:
+            say(f"core fallback: the cancel of job {first} was not confirmed (exit {rc}); no resubmit")
+            raise ff.FarmError(f"core fallback: the cancel of job {first} (queued {self.a.fallback_wait:g} s at -c {self.cpus}) was not confirmed "
+                               f"(exit {rc}: {(err or out).strip()[:120]}); no resubmit")
+        rec = self.status()
+        if ff.job_active(rec):
+            raise ff.FarmError(f"core fallback: job {first} is still {rec.get('state')} after its cancel; no resubmit")
+        if rec.get("state") != "cancelled":
+            say(f"core fallback: job {first} ended {rec.get('state')} before its cancel: judged as it is")
+            return False
+        left = deadline_at - time.monotonic()
+        if left < FALLBACK_RUN_MIN:
+            raise ff.FarmError(f"deadline: the cancel of job {first} left {max(0.0, left):.0f} s, less than a build ({FALLBACK_RUN_MIN:g} s): no resubmit")
+        if rec.get("started"):
+            why = (f"job {first} started on {rec.get('node') or '?'} before its cancel took effect (cancelled after the start): a lost attempt, "
+                   f"not the fallback")
+            key = self.mark_resubmit(why)
+            self.attempt += 1
+            self.key = key
+            self.restarted = first
+            say(f"{why}; resubmitting once on the original rule at -c {self.cpus} -j {self.cpus}, -t {self.time} (attempt {self.attempt}, key {self.key})")
+            return True
+        why = f"job {first} still queued at -c {self.cpus} after {self.a.fallback_wait:g} s (cancelled)"
+        key = self.mark_resubmit(why)
+        self.attempt += 1
+        self.key = key
+        self.fell_back = first
+        old = self.cpus
+        self.cpus = FALLBACK_CPUS
+        self.time = scale_time(self.a.time, old, FALLBACK_CPUS)
+        say(f"{why}: resubmitting once at -c {self.cpus} -j {self.cpus}, -t {self.time} (attempt {self.attempt}, key {self.key})")
+        return True
+
     def wait_started(self, deadline_at):
         """--local-in-window: functest_farm's wait_queued on this job (PC_FARM_BUILD_TEST_FORCE_FULL / _TEST_CLOCK, TEST ONLY). Past the deadline
-        wait() reports it."""
-        ff.wait_queued(lambda: self.status().get("state") == "queued", self.a.farm_wait, deadline_at, say, "the job was", "PC_FARM_BUILD",
-                       bool(os.environ.get("PC_FARM_BUILD_FAST")))
+        wait() reports it. Its clock starts at the first submit (m7-farmfit1fix: the core fallback does not restart it)."""
+        if self.started:
+            return
+        ff.wait_queued(lambda: self.status().get("state") == "queued" and not self.started, self.a.farm_wait, deadline_at, say, "the job was", "PC_FARM_BUILD",
+                       bool(os.environ.get("PC_FARM_BUILD_FAST")), self.first_submit_at)
 
     def wait(self, deadline_at):
         errors = 0
@@ -463,7 +560,7 @@ class Build:
         if rec.get("state") != "lost":
             return False
         why = f"job {self.job} lost on {rec.get('node') or '?'} (exit {rec.get('exit')}, reason {rec.get('reason')!r})"
-        if self.attempt >= LOST_TRIES:
+        if self.retries() >= LOST_TRIES:
             say(f"{why}: lost again on attempt {self.attempt}, no more resubmits")
             return False
         key = self.mark_resubmit(why)
@@ -487,7 +584,7 @@ class Build:
             return False
         what = " ".join(st[1:]) if st and st[0] == "fail" else f"job {rec.get('state')}, exit {rec.get('exit')}"
         why = f"job {self.job} failed on {node} ({what}), a node of the slow/unstable set {', '.join(ff.SLOW_NODES)}"
-        if self.pin or self.attempt >= LOST_TRIES:
+        if self.pin or self.retries() >= LOST_TRIES:
             say(f"{why}: on attempt {self.attempt}, no more resubmits")
             return False
         self.show_failure(rec)
@@ -663,8 +760,17 @@ class Build:
             self.stage(pack, jobsh)
             pack.unlink()
             while True:
-                say(f"job {self.submit()} submitted (key {self.key}, -c {self.a.cpus} -m {self.a.mem} -t {self.a.time}"
+                left = deadline_at - time.monotonic()
+                if self.attempt > 1 and left < FALLBACK_RUN_MIN:
+                    raise ff.FarmError(f"deadline: before replacement submit, {max(0.0, left):.0f} s left, less than a build "
+                                       f"({FALLBACK_RUN_MIN:g} s): no resubmit")
+                jid = self.submit()
+                if self.first_submit_at is None:
+                    self.first_submit_at = time.monotonic()
+                say(f"job {jid} submitted (key {self.key}, -c {self.cpus} -m {self.a.mem} -t {self.time}"
                     f"{', --node ' + self.pin if self.pin else ''}); waiting")
+                if self.fallback(deadline_at):
+                    continue
                 if self.a.local_in_window:
                     self.wait_started(deadline_at)
                 self.wait(deadline_at)
@@ -674,13 +780,24 @@ class Build:
             fetched = self.fetch(zstd)
             nprog, wall, peak = st[1], st[2], int(st[3]) // (1 << 20)
             say(f"build/pc {st[4]}, build/pc-san {st[5]} (wall,user,sys s on the farm)")
-            return f"PASS ({self.rev[:12]}: job {self.job} on {rec.get('node') or '?'}, {nprog} programs, build {wall} s wall, peak {peak} MB, fetched {fetched / 1e6:.1f} MB)"
+            cores = f"-c {self.cpus}" + (f" after a fallback from -c {self.a.cpus} (job {self.fell_back} cancelled)" if self.fell_back else "")
+            if self.restarted:
+                cores += f" (job {self.restarted} cancelled after its start: resubmitted on the original rule)"
+            return f"PASS ({self.rev[:12]}: job {self.job} on {rec.get('node') or '?'}, {cores}, {nprog} programs, build {wall} s wall, peak {peak} MB, fetched {fetched / 1e6:.1f} MB)"
         finally:
             problems = self.cleanup()
             for p in problems:
                 say(p)
             if problems:
                 raise ff.FarmError("cleanup: " + "; ".join(problems))
+
+
+def scale_time(t, cpus, to):
+    """-t for `to` cores from -t `t` at `cpus` cores (the build's work is the same: time x cpus/to), in whole minutes when it divides."""
+    m = re.fullmatch(r"([1-9][0-9]*)([smh]?)", t)
+    secs = int(m.group(1)) * {"": 1, "s": 1, "m": 60, "h": 3600}[m.group(2)]
+    out = -(-secs * cpus // to)
+    return f"{out // 60}m" if out % 60 == 0 else f"{out}s"
 
 
 def local_build(root, reason):
@@ -698,12 +815,17 @@ def main(argv=None, root=ROOT):
     ap.add_argument("--cpus", type=int, default=16, help="-c of the job and ninja's -j (1..16, default 16)")
     ap.add_argument("--mem", default="4G", help="-m of the job (default 4G: measured peak 2.3 GB with -c 16, x1.5)")
     ap.add_argument("--time", default="45m", help="-t of the job (default 45m)")
+    ap.add_argument("--fallback-wait", type=float, default=FALLBACK_WAIT, metavar="S", help="seconds a first job of more than "
+                    f"{FALLBACK_CPUS} cores may stay queued before it is cancelled and resubmitted once at -c {FALLBACK_CPUS} (default %(default)g)")
     ap.add_argument("--deadline", type=float, default=4 * 3600, help="seconds from the submit until the run gives up (exit 2; default 4 h)")
     ap.add_argument("--local-in-window", action="store_true", help="inside the local window, build here when the farm is unreachable or the job queued for --farm-wait")
     ap.add_argument("--farm-wait", type=float, default=ff.FARM_WAIT, help="with --local-in-window: seconds queued before it builds here, at least the default (%(default)g)")
     ap.add_argument("--tag", default=None, help=argparse.SUPPRESS)       # tests: the Servbot task (default `servbot current`)
     a = ap.parse_args(argv)
     ff.check_farm_wait(ap, a, "PC_FARM_BUILD")
+    if a.fallback_wait < 0:
+        print("pc_farm_build: error: --fallback-wait must not be negative", file=sys.stderr)
+        return 2
     if not 1 <= a.cpus <= 16 or not ff.SIZE_RE.match(a.mem) or not re.fullmatch(r"[1-9][0-9]*[smh]?", a.time) or not os.path.isabs(a.repo_root):
         print("pc_farm_build: error: --cpus 1..16, --mem like 6G, --time like 45m and an absolute --repo-root", file=sys.stderr)
         return 2

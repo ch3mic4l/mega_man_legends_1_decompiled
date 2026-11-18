@@ -51,6 +51,9 @@ fixed forms. Check 3e rejects an s32/s16 pointer cast in a func_80030150 argumen
 each argument, so callers must pass real arrays (typically a motion/position view's `.values` member)."""
 import difflib, os, re, sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fieldmacros  # noqa: E402  (StgRec's field-list regions, m7-rectype1)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))     # the checkout this file lives in (tools/..); the worktree the tool runs in wins, see `_root`
 ROOT_OVERRIDE = None        # --range: a directory holding the include/ of commit B
 SIZE = {"u8": 1, "s8": 1, "char": 1, "u16": 2, "s16": 2, "short": 2, "u32": 4, "s32": 4, "int": 4, "uint8": 1, "sint8": 1, "uint16": 2, "sint16": 2,
@@ -95,6 +98,7 @@ def addr_taken(b, d):
 def parse_structs(text, sizes, by=None):
     """Field name -> size in bytes of every typedef'd struct in `text` (unions and nested braces are skipped); adds the struct's own size to `sizes` when known."""
     fields = {}
+    text = fieldmacros.expand(text)
     for m in STRUCT.finditer(text):
         body = re.sub(r"/\*.*?\*/", "", m.group(1), flags=re.S)
         if "{" in body or "union" in body:
@@ -343,7 +347,7 @@ def normalize(text):
 
 def struct_types(text):
     """struct typedef name -> {field: type name} (nested unions/structs are flattened; a field defined twice keeps the riskier type)."""
-    text = canon(strip_comments(text))                                  # comments first: `signed /* t */ int` is one type
+    text = canon(strip_comments(fieldmacros.expand(text)))              # field-list macros, then comments: `signed /* t */ int` is one type
     out = {}
     for m in re.finditer(r"typedef\s+struct(?:\s+\w+)?\s*\{", text):
         i, depth = m.end(), 1

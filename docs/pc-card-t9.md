@@ -824,7 +824,7 @@ Evidence tags as in T9p. **The reference save owns only the Normal Arm [M].** Th
 | 1 | `main:Moji_draw_price_number` | 48 B | MATCHING | none needed | `D_8008AAC4[0xC8, 0xD2, 0xD3]` (`MojiDrawFn`) | `func_80057BFC` renamed (naming pass) |
 | 2 | `main:Moji_cmd_C8_add_price_zenny` | 68 B | MATCHING | none needed | `D_8008A91C[0xC8]` (`MojiCmdFn`) | `func_80057B70` renamed |
 | 3 | `main:Moji_cmd_D2_pay_price_zenny` | 72 B | MATCHING | none needed | `D_8008A91C[0xD2]` | `func_80057BB4` renamed |
-| 4 | `main:Game_zenny_add` | 172 B | MATCHING (permuter 12 min) | none needed | `func_80043294`, called by `func_801DAB58` and `func_80046A0C` | renamed; declared `s32` in `gamehelpers.h` because the call sites of 2 and 3 match only with it (the asm leaves a scratch value in v0; `FTG_43294` became `FTG_R` to fit) |
+| 4 | `main:Game_zenny_add` | 172 B | MATCHING (permuter 12 min) | none needed | `func_80043294`, called by `func_801DAB58` and `Stage_effect_pickup_test` | renamed; declared `s32` in `gamehelpers.h` because the call sites of 2 and 3 match only with it (the asm leaves a scratch value in v0; `FTG_43294` became `FTG_R` to fit) |
 | 5 | `st05:func_80113100` | 428 B | MATCHING (the two compares of the turn result as `if (< 0) break; if (!= 0) break;`) | none needed | `D_80131398[7]` (`StgFn`) | keeps its name |
 | 6 | `st05:func_801132AC` | 564 B | MATCHING (the countdown's decrement in the `else` of the zero test) | none needed | `D_80131398[8]` (`StgFn`) | keeps its name |
 

@@ -25,8 +25,8 @@ is not a source-form gain. All sizes below are generated / original bytes.
 
 | Function | Initial differing lines / score | Generated / original B | Disposition |
 | --- | ---: | ---: | --- |
-| `func_8003B4BC` | 6 / 35 | 132 / 132 | miss |
-| `func_8003B540` | 10 / 60 | 116 / 116 | miss |
+| `Stage_choice_increment` | 6 / 35 | 132 / 132 | miss |
+| `Stage_choice_set` | 10 / 60 | 116 / 116 | miss |
 | `func_80113DB8` | 19 / 550 | 240 / 236 | miss |
 | `func_8010AC9C` | 38 / 3595 | 368 / 316 | screened, untried |
 | `func_8003AD14` | 50 / 277 | 1068 / 1068 | miss |
@@ -50,13 +50,13 @@ controls on a real row aggregate, not claimed as a new technique.
 
 ## Fresh misses
 
-- **`func_8003B4BC`:** plain control 1 / 10, 132 / 132. A real 128-word row
+- **`Stage_choice_increment`:** plain control 1 / 10, 132 / 132. A real 128-word row
   aggregate, an explicit saved record/word index and a packed-word snapshot each
   remain 1 / 10, 132 / 132. The address-add operand order is still reversed.
   No PS1_A/PS1_P round trip or cancelling negation was used.
   Prior: `hard-m7-mainretry3.md`, `hard-m7-lastasm2.md`,
   `.team/prior/hard-m7-solsw2.md` and `hard-m7-solsw15.md`.
-- **`func_8003B540`:** plain control 5 / 35, 116 / 116. Real row aggregate:
+- **`Stage_choice_set`:** plain control 5 / 35, 116 / 116. Real row aggregate:
   7 / 235, 116 / 116; two compound masked updates: 5 / 35, 116 / 116;
   packed-word snapshot/update: 20 / 245, 120 / 116. No match.
   Prior: `hard-m7-maineighteenth1.md`, `hard-m7-lastasm2.md`,
