@@ -1399,7 +1399,7 @@ void Actor_stick_step(u8 *rec, s16 idx) {
         }
     }
     func_80042044(rec, 4, 0x20);
-    Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48)); /* PS1-layout */
+    Actor_move_local(rec, *(s16 *)(rec + 0x44) /* PS1-layout */, *(s16 *)(rec + 0x46) /* PS1-layout */, *(s16 *)(rec + 0x48) /* PS1-layout */);
     if (*(s8 *)(rec + 0x74) == 0) {
         if (rec[9] == 7) {
             Actor_anim_request(rec, 0x13, 0, 1);
@@ -1592,7 +1592,7 @@ void func_8003E6B0(u8 *rec) {
         rec[0x169] = 1;
         rec[0x44A] = 0;
         Actor_action_flags_reset(rec);
-        Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48)); /* PS1-layout */
+        Actor_move_local(rec, *(s16 *)(rec + 0x44) /* PS1-layout */, *(s16 *)(rec + 0x46) /* PS1-layout */, *(s16 *)(rec + 0x48) /* PS1-layout */);
         func_8001B2F0(0x16);
         func_8001A008(0x97, 0, 0);
         func_800395E8();
@@ -1611,7 +1611,7 @@ void func_8003E6B0(u8 *rec) {
             *(u16 *)(rec + 0x44) -= 0x40;
         }
         if (*(s16 *)(rec + 0x44) != 0) {
-            Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48)); /* PS1-layout */
+            Actor_move_local(rec, *(s16 *)(rec + 0x44) /* PS1-layout */, *(s16 *)(rec + 0x46) /* PS1-layout */, *(s16 *)(rec + 0x48) /* PS1-layout */);
         } else {
             *(s16 *)(rec + 0x44) = 0;
             rec[0xA]++;
@@ -1650,7 +1650,7 @@ void func_8003E860(u8 *rec) {
         rec[0x168] = 1;
         rec[0x169] = 1;
         rec[0x44A] = 0;
-        Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48)); /* PS1-layout */
+        Actor_move_local(rec, *(s16 *)(rec + 0x44) /* PS1-layout */, *(s16 *)(rec + 0x46) /* PS1-layout */, *(s16 *)(rec + 0x48) /* PS1-layout */);
         func_8001B2F0(0x16);
         func_8001A008(0x98, 0, 0);
         func_800395E8();
@@ -1667,7 +1667,7 @@ void func_8003E860(u8 *rec) {
                 rec[0xA] += 2;
             }
             *(u16 *)(rec + 0x46) += 0x30;
-            Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48)); /* PS1-layout */
+            Actor_move_local(rec, *(s16 *)(rec + 0x44) /* PS1-layout */, *(s16 *)(rec + 0x46) /* PS1-layout */, *(s16 *)(rec + 0x48) /* PS1-layout */);
         }
         break;
     case 3:
@@ -1705,7 +1705,7 @@ void func_8003E860(u8 *rec) {
             rec[0xA]++;
         } else {
             *(u16 *)(rec + 0x46) += 0x30;
-            Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48)); /* PS1-layout */
+            Actor_move_local(rec, *(s16 *)(rec + 0x44) /* PS1-layout */, *(s16 *)(rec + 0x46) /* PS1-layout */, *(s16 *)(rec + 0x48) /* PS1-layout */);
         }
         break;
     case 5:

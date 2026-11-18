@@ -8,6 +8,7 @@
 #include "psyq/libgte.h"
 #include "mojislot.h"
 #include "debugtext.h"
+#include "cornerrec.h"
 #include "playerpos.h"
 #include "scene.h"
 #include "movecheck.h"
@@ -1005,7 +1006,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060618);
 #endif
 
 extern u32 D_8008CB64[]; /* a data word read as the message text address; unsized, so not gp-relative */
-void Actor_pad_masks_load(void *rec, s32 row);
 
 /* A START screen step routine (state word `state_word`, whose byte 1 is the sub-step; reached from the START screen by the L1 route of the userpath44 sweep, the screen is not identified). Sub-step 0
  * prepares the screen (Moji_work_stop_all, func_80063F28(-1), Cd_enqueue_6(0xCC)); 1 queues the read of file 0x16 and opens a text from the data word D_8008CB64 once the CD queue is idle; 2 waits for
@@ -1032,7 +1032,7 @@ s32 func_80060B00(u32 *state_word) {
                 func_8001A008(0x83, 1, 0);
             }
             Moji_work_stop_all();
-            Actor_pad_masks_load(D_800B51B0, D_800C1B64[0]);
+            Actor_pad_masks_load((CornerRec *)D_800B51B0, D_800C1B64[0]);
             Cd_enqueue_6(0x16);
             ST(1)++;
         } else {
