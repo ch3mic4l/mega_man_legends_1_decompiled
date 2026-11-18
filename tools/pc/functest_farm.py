@@ -9,7 +9,8 @@ The same verdict as `functest_par.py`, computed from per-function result files t
 
 Flow. `BINARY --list` runs here. The binary goes to the farm's data share once, content-addressed: `<data dir>/functest/pc_functest-<plain|san>-<sha256>`
 (game-derived, so the user's rule of 2026-10-23 applies: farm NFS only, kept across runs, `--gc N` keeps the newest N per kind). The functions are packed
-into jobs of roughly equal estimated time (`--min-job` seconds each at least, the long ones alone, at most `--max-jobs`) from the seconds of the last farm
+into jobs of roughly equal estimated time (`--min-job` seconds each at least, the long ones alone, at most `--max-jobs` and 24 concurrently per run)
+from the seconds of the last farm
 run (`functest-farm-times.json` beside the binary) or, the first time, the local `functest-times.json` times `--scale`. One `farm map -d --key
 mml-ft-<token>-a1` over the batches (one core each, `--mem`, `-t` from the estimate), from the run's own folder `<runs dir>/ft-<token>/` on the container
 (`chris@chris`: this machine only talks to it over ssh; the farm's jobs cannot reach the LAN). Each job runs `bash ftjob.sh bNNN`, which runs the functions
@@ -20,18 +21,20 @@ Waiting costs nothing: `farm wait GROUP --timeout 300` over ssh in a loop; a wai
 run's jobs are the ones whose cwd is the run folder and whose key starts with `mml-ft-<token>-` (`farm ls -a --json`, then `farm status ID` for a known job past its cap). Every submit carries a key; a doubtful
 reply (ssh lost, unparsable) is settled by sending the identical command again (the farm prints the existing group) and then by the records; `lost` jobs
 and `out of memory` jobs are resubmitted ONCE (key `-a2`; memory doubled, at most 6G; a `lost` job's functions go pinned to PIN_NODES like a time-limit
-job's below, since its node went offline: j1361 on newfarm, m7-ftslow2), anything else that leaves a function without a result is an error.
+job's below, since its node went offline: j1361 on newfarm, m7-ftslow2). A job recorded as done with exit 0 and missing results is retried once off its
+node when its farm log shows a container start failure (OCI/crun or keyring quota). Explicit `--where local` requires results from that node.
+Other missing results are errors. Cap outstanding jobs at 24 per run even if all land on one node (keyring quota failure on newfarm, limit unknown).
+Report the measured peak per node from the farm's start and end timestamps.
 A batch job the farm ended by its own time limit (`failed`, reason `time limit (...) reached`) is resubmitted ONCE too, its missing functions split into
 small jobs (`plan`) pinned with `--node` to the Ryzen lab machines PIN_NODES (big-box, white-box, spread between them; `--where` as the run's; a pinned node
 that is not online passes its jobs to the other); a second failure leaves those functions without a result, an error that names the jobs and nodes
 (m7-ftslow1: since 2026-11-16 newfarm, EPYC with AVX2, takes jobs first and crawls on them: j1347/j1348 lost batches to the 38 min limit there).
-A function that hit its time limit (exit 124) runs ONCE more, alone in its own job, pinned the same way (`--node` big-box or white-box, `--where nfs`;
-`--where local` keeps the node), with its own cap, and that second result is its verdict (a retry that leaves no result keeps the timeout). The
-first time is printed (`timed out: F (S s on NODE)`), and the summary line ends with `; timed out: ...`, naming the node of every timed-out job and function. Only up to RETRY_TIMEOUTS_MAX functions, and only while --deadline has room for the cap: more timeouts
-spread over several nodes are a real problem, not a crowded node; more that all ran on ONE node, or on nodes in SLOW_NODES (newfarm), are that node's
-problem and rerun the same way up to RETRY_TIMEOUTS_ONE_NODE_MAX (24; m7-ftslow2: j1362 lost 8 functions to the cap, all on newfarm), the output naming
-the node(s) (`--where local` keeps the old rule: its rerun stays on the node) (m7-fttimeout1, docs/functest-farm-timeouts.md: st05_func_8010301C runs 56-74 s on big-box and past 560 s on
-a crowded dl360, aramis-farm or chris-box; 14 farm runs from 11-03 to 11-10 lost it to the 1800 s cap).
+A function that hit its time limit (exit 124) can run once more, alone in its own job with its own cap. The second result is its verdict, including
+a second timeout. A retry that leaves no result keeps the first timeout. The first time is printed (`timed out: F (S s on NODE)`), and the summary
+ends with `; timed out: ...`, naming the node of every timed-out job and function. The usual limit is RETRY_TIMEOUTS_MAX functions. When all retryable
+timeouts came from one known node or from nodes in SLOW_NODES (newfarm), rerun them off those nodes with `--node` on the remaining Ryzen lab machines.
+There is no count limit in that case. Submit at most 24 one-core jobs at a time, and start a wave only while the original --deadline has room for
+its -t (m7-ftslow3: gate 137 saw 34 timeouts on newfarm). `--where local` keeps the usual limit and reruns on its original node.
 First attempts run on the AVX2 machines only (big-box, white-box and the node chris-box; the default again since 2026-11-10, user). Overflow on a deep
 queue (m7-farmfit1, user 2026-11-17): a first-attempt batch still `queued` OVERFLOW_WAIT seconds after the submit (`--overflow-wait`) is cancelled (`farm cancel
 --wait`, its id kept until the farm confirms `cancelled`; an unconfirmed cancel is an error, never a resubmit) and resubmitted ONCE without `--avx2` (dl360,
@@ -105,7 +108,7 @@ REMOTE = os.environ.get("FARM_REMOTE", "chris@chris")
 DATA_DIR = "/farm/data/chris/mml"
 RUNS_DIR = "/farm/home/chris/ftruns"   # NOT under .../mml: a job whose cwd is /farm/home/chris/mml (permjob.sh) landed on the node when its copy held an `mml/` folder (2026-10-24)
 KEY_PREFIX = "mml-ft-"
-MAX_JOBS = 48
+MAX_ACTIVE_JOBS = 24                # per run, even if all land on one node; leave headroom after newfarm's keyring quota failure
 MIN_JOB = 30.0                      # seconds of estimated work per job, at least (the farm guide: about 30 s: a job costs ~1 s to start)
 SCALE = 0.03                        # first run: the local (load-inflated) seconds times this (measured 2026-10-23: 0.0125 plain, 0.027 sanitized)
 MEM_PLAIN, MEM_SAN, MEM_CAP = "256M", "512M", "6G"      # peaks measured on big-box: 22 MB plain, 63 MB sanitized for the longest function
@@ -124,10 +127,9 @@ OVERFLOW_COST = CANCEL_SECS + OVERFLOW_RUN_MIN   # m7-farmfit1fix: no move when 
 PIN_NODES = ("big-box", "white-box")   # retries of timed-out jobs/functions go to these (`farm` has no exclude option, so `--node` is the only way off
                                     # newfarm, whose `--avx2` the old steering no longer kept out: m7-ftslow1, same batches ~1 min here vs >38 min there on 11-17)
 RETRY_TIMEOUTS_MAX = 4              # at most this many timed-out functions are rerun once (alone, Ryzen lab machines); more is not one crowded node...
-SLOW_NODES = ("newfarm",)           # ...unless they all ran on ONE node or on nodes of this set: then it is that node (m7-ftslow2: j1362 lost 8 functions
-                                    # to the 1800 s cap, all on newfarm, and the >4 rule reran none); newfarm also went offline mid-run (j1361)
-RETRY_TIMEOUTS_ONE_NODE_MAX = 24    # the cap for that case: 3x j1362's 8; 24 one-function jobs at -c 1 fit at once in the 32-core quota (big-box alone
-                                    # has 24 threads), so the rerun takes about one cap's time, not several; more than 24 is the code, not the node
+SLOW_NODES = ("newfarm",)           # m7-ftslow3: gate 137 saw all 34 sanitizer timeouts there
+NODE_START_ERROR = re.compile(r"OCI runtime error|\bcrun:|(?:keyring.*quota|quota.*keyring)", re.I)
+BATCH_ID = r"b[0-9]{3,}"
 CHECK_FAILED_RE = re.compile(r"^\S+:\d+: FAILED: .*$", re.M)       # one failed check, as src/pc/functest/main.c functest_check() prints it (stderr)
 FARM_WAIT = 7200.0                  # --local-in-window: all of the run's jobs still queued after this many seconds = the farm wait is over 2 h (user 2026-11-01)
 QUEUED_POLL = 15.0                  # seconds between two looks at the queued jobs
@@ -154,7 +156,7 @@ FTJOB = r'''#!/bin/bash
 # generated by tools/pc/functest_farm.py: runs one batch of pc_functest functions, one result per function (no game data in this file)
 set -u
 batch=${1:-}
-case $batch in b[0-9][0-9][0-9]) ;; *) echo "ftjob: bad batch '$batch'"; exit 2;; esac
+if [[ ! $batch =~ ^b[0-9]{3,}$ ]]; then echo "ftjob: bad batch '$batch'"; exit 2; fi
 . ./env.sh      # BIN TIMEOUT (a function's cap when its line has none) VMEM_KB and the sanitizer options
 [ -x "$BIN" ] || { echo "ftjob: no binary $BIN"; exit 2; }
 mkdir -p res
@@ -504,7 +506,7 @@ def load_estimates(names, farm_times, local_times, scale):
     return {n: max(est.get(n, fallback), 0.1) for n in names}
 
 
-def plan(names, est, min_job=MIN_JOB, max_jobs=MAX_JOBS):
+def plan(names, est, min_job=MIN_JOB, max_jobs=MAX_ACTIVE_JOBS):
     """Batches of roughly equal estimated time, longest first: as many bins as `min_job` seconds of work allows (1..max_jobs), the longest function
     first into the lightest bin (so a function longer than a bin's share is alone in it). Returns [[name, ...], ...] ordered by estimate, longest first."""
     total = sum(est[n] for n in names)
@@ -803,7 +805,7 @@ class Run:
             lines = out.strip().splitlines()
             jobs = {}
             for line in lines[1:]:
-                m = re.match(r"^([0-9a-z]{6,12})\s+(b\d{3})\s*$", line)
+                m = re.match(rf"^([0-9a-z]{{6,12}})\s+({BATCH_ID})\s*$", line)
                 if m:
                     jobs[m.group(2)] = m.group(1)
             if rc == 0 and lines and re.match(r"^[0-9a-z]{6,12}$", lines[0]) and set(jobs) == set(ids):
@@ -815,7 +817,7 @@ class Run:
             recs = self.rem.records(self.cwd, key)
             if len({r["id"] for r in recs}) != len(ids):
                 raise FarmError(f"submit of {len(ids)} jobs not confirmed (the farm's records show {len(recs)} for key {key})")
-            by = {re.sub(r".*\[(b\d{3})\]$", r"\1", r.get("name", "")): r["id"] for r in recs}
+            by = {re.sub(rf".*\[({BATCH_ID})\]$", r"\1", r.get("name", "")): r["id"] for r in recs}
             if set(by) != set(ids):
                 raise FarmError(f"the farm's records for key {key} do not name the batches")
             reply = (recs[0].get("group") or "", by)
@@ -823,12 +825,15 @@ class Run:
         self.job_ids.extend(reply[1].values())
         return reply
 
-    def submit_pinned(self, ids, mem, tsecs, where):
-        """A retry's jobs spread over PIN_NODES (`--node`, one `farm map` and attempt key per node), or with `--where local` on the node as before;
-        -> [(group, {batch id: job id}, node or None)]. A node the farm says is not online passes its jobs to the next; none online is an error."""
+    def submit_pinned(self, ids, mem, tsecs, where, exclude=()):
+        """Spread jobs over eligible PIN_NODES, or keep `--where local`. Return (group, jobs by batch id, node) tuples.
+        A node the farm says is offline passes its jobs to the other eligible nodes."""
         if where == "local":
             return [self.submit(ids, mem, tsecs, len(self.groups) + 1, where=where, avx2=False) + (None,)]
-        nodes, out = list(PIN_NODES), []
+        candidates = [nd for nd in PIN_NODES if nd not in exclude]
+        if not candidates:
+            raise FarmError(f"no retry nodes left after excluding {', '.join(exclude)}")
+        nodes, out = candidates.copy(), []
         while ids:
             share = {nd: ids[i::len(nodes)] for i, nd in enumerate(nodes)}
             ids = []
@@ -843,7 +848,7 @@ class Run:
                     nodes.remove(nd)
                     self.say(f"{nd} is not online: its {len(share[nd])} retry job(s) go to {', '.join(nodes) or 'no other machine'}")
                     if not nodes:
-                        raise FarmError(f"none of {', '.join(PIN_NODES)} is online for the retry: {e}") from e
+                        raise FarmError(f"none of {', '.join(candidates)} is online for the retry: {e}") from e
                     ids += share[nd]
         return out
 
@@ -888,7 +893,7 @@ class Run:
         on_node = read_results(blob)
         node_of = {}
         for r in self.rem.records(self.cwd, self.prefix, ids=self.job_ids):       # a resubmitted batch has several records under one name: the last one is where it ended
-            m = re.search(r"\[(b\d{3})\]$", r.get("name", ""))
+            m = re.search(rf"\[({BATCH_ID})\]$", r.get("name", ""))
             if m:
                 node_of[m.group(1)] = r.get("node")
         chosen = {}
@@ -968,7 +973,7 @@ class Run:
         self.setup_node()
         self.ensure_binary()
         self.expire_stale()
-        batches = plan(self.names, self.est, a.min_job, a.max_jobs)
+        batches = self.plan_batches(self.names)
         self.slow = 1 if a.avx2 else DL360_SLOWDOWN
         ids = [f"b{i + 1:03d}" for i in range(len(batches))]
         self.stage(batches, 1)
@@ -996,44 +1001,48 @@ class Run:
         results = self.fetch()
         missing = [n for n in self.names if judge(results.get(n), a.timeout, self.fail_on) is None]
         if missing:
-            retry, slow, lost = self.retry_batches(group, batches, ids, missing)
-            subs, first = [], self.nstaged + 1
+            retry, slow, lost, start_failures = self.retry_batches(batches, ids, missing)
             if retry:
                 rbatches, rmem = retry
+                first = self.nstaged + 1
                 rids = [f"b{first + i:03d}" for i in range(len(rbatches))]
                 self.stage(rbatches, first)
                 group2, jobs2 = self.submit(rids, rmem, max(job_seconds(b, self.est, a.timeout, self.slow, getattr(a, "caps", None)) for b in rbatches), len(self.groups) + 1)
-                subs.append((group2, jobs2, None))
                 njobs += len(rbatches)
-                first += len(rbatches)
                 self.say(f"resubmitted {len(rbatches)} job(s) once (group {group2}, {rmem})")
+                self.wait(group2, jobs2.values(), deadline_at)
+            slow_first = self.nstaged + 1
             if slow:
-                sids = [f"b{first + i:03d}" for i in range(len(slow))]
-                self.stage(slow, first)
-                pinned = self.submit_pinned(sids, a.mem, max(job_seconds(b, self.est, a.timeout, 1, getattr(a, "caps", None)) for b in slow), self.where)
-                subs += pinned
-                njobs += len(slow)
-                self.say(f"resubmitted the time-limit jobs' {sum(map(len, slow))} function(s) once as {len(slow)} job(s): "
-                         + ", ".join(f"{len(j)} on {nd or self.where} (group {g})" for g, j, nd in pinned))
+                njobs += self.retry_pinned_batches(slow, "the time-limit jobs'", self.where, (), deadline_at)
             if lost:
-                lfirst = first + len(slow)
-                lids = [f"b{lfirst + i:03d}" for i in range(len(lost))]
-                self.stage(lost, lfirst)
-                pinned = self.submit_pinned(lids, a.mem, max(job_seconds(b, self.est, a.timeout, 1, getattr(a, "caps", None)) for b in lost), self.where)
-                subs += pinned
-                njobs += len(lost)
-                self.say(f"resubmitted the lost jobs' {sum(map(len, lost))} function(s) once as {len(lost)} job(s): "
-                         + ", ".join(f"{len(j)} on {nd or self.where} (group {g})" for g, j, nd in pinned))
-            if subs:
-                self.wait_all(subs, deadline_at)
-                results = self.fetch()
+                njobs += self.retry_pinned_batches(lost, "the lost jobs'", self.where, (), deadline_at)
+            for node, names in sorted(start_failures.items()):
+                njobs += self.retry_pinned_batches(self.plan_batches(names), f"jobs after a node start failure on {node} for",
+                                                  "nfs", (node,), deadline_at)
+            results = self.fetch()
+            if slow:
                 missing = [n for n in self.names if judge(results.get(n), a.timeout, self.fail_on) is None]
-                if slow:
-                    self.time_limit_again(slow, first, missing)
+                self.time_limit_again(slow, slow_first, missing)
         results, extra = self.retry_timeouts(results, deadline_at)
         njobs += extra
-        self.report_nodes([r for r in self.rem.records(self.cwd, self.prefix, ids=self.job_ids) if r.get("id") not in self.cancelled])
+        self.report_nodes(self.rem.records(self.cwd, self.prefix, ids=self.job_ids))
         return self.finish(results, njobs, time.monotonic() - t0)
+
+    def plan_batches(self, names):
+        return plan(names, self.est, self.a.min_job, min(self.a.max_jobs, MAX_ACTIVE_JOBS))
+
+    def retry_pinned_batches(self, batches, label, where, exclude, deadline_at):
+        if time.monotonic() >= deadline_at:
+            raise FarmError(f"deadline: no time to rerun {label} missing functions")
+        first = self.nstaged + 1
+        ids = [f"b{first + i:03d}" for i in range(len(batches))]
+        self.stage(batches, first)
+        tsecs = max(job_seconds(b, self.est, self.a.timeout, 1, getattr(self.a, "caps", None)) for b in batches)
+        subs = self.submit_pinned(ids, self.a.mem, tsecs, where, exclude=exclude)
+        self.say(f"resubmitted {label} {sum(map(len, batches))} function(s) once as {len(batches)} job(s): "
+                 + ", ".join(f"{len(j)} on {nd or where} (group {g})" for g, j, nd in subs))
+        self.wait_all(subs, deadline_at)
+        return len(batches)
 
     def overflow(self, batches, ids, jobs, mem, deadline_at, until):
         """The deep-queue overflow (m7-farmfit1): look at the first attempt's jobs every OVERFLOW_POLL s until `until`; once none is queued, nothing
@@ -1158,7 +1167,7 @@ class Run:
         """{batch id: farm record} of this run's jobs."""
         recs = {}
         for r in self.rem.records(self.cwd, self.prefix, ids=self.job_ids):
-            m = re.search(r"\[(b\d{3})\]$", r.get("name", ""))
+            m = re.search(rf"\[({BATCH_ID})\]$", r.get("name", ""))
             if m:
                 recs[m.group(1)] = r
         return recs
@@ -1176,13 +1185,14 @@ class Run:
                     self.why_missing[n] = (f"retry job {r.get('id', '?')} on {r.get('node') or '?'} {r.get('state', 'not in the records')}"
                                            f"{': ' + reason[:60] if reason else ''}")
 
-    def retry_batches(self, group, batches, ids, missing):
-        """(again, slow, lost): the batches to resubmit once. `again`: (batches, memory) of the missing functions of jobs that died of `out of memory`
+    def retry_batches(self, batches, ids, missing):
+        """(again, slow, lost, start_failures): the work to resubmit once. `again`: (batches, memory) of functions from jobs that died of `out of memory`
         or that the farm has no record of, or None; `slow`: the missing functions of jobs the farm ended by its time limit, and `lost`: those of jobs
-        the farm reports `lost` (their node went offline, m7-ftslow2), each as small batches for submit_pinned ([] for none). Anything else missing
-        is an error here."""
+        the farm reports `lost` (their node went offline, m7-ftslow2), each as small batches for submit_pinned ([] for none).
+        `start_failures` maps each node with a logged container start failure to its missing functions. Any other missing result is an error."""
         recs = self.job_records()
         again, slow, lost, lost_tags, hopeless, mem = [], [], [], [], [], self.a.mem
+        start_failures, start_failed = {}, {}
         index = {n: ids[i] for i, b in enumerate(batches) for n in b}
         for n in missing:
             r = recs.get(index[n], {})
@@ -1203,6 +1213,15 @@ class Run:
                 if tag not in self.timed_out:
                     self.timed_out.append(tag)
             else:
+                batch = index[n]
+                node = r.get("node")
+                if self.where != "local" and node and r.get("state") == "done" and r.get("exit") == 0:
+                    if batch not in start_failed:
+                        rc, out, err = self.rem.farm(self.cwd, f"logs {q(r['id'])}")
+                        start_failed[batch] = rc == 0 and bool(NODE_START_ERROR.search(f"{out}\n{err}"))
+                    if start_failed[batch]:
+                        start_failures.setdefault(node, []).append(n)
+                        continue
                 hopeless.append(f"{n} (job {r.get('id', '?')} {r.get('state', 'not in the records')}: {reason[:80] or 'no result'})")
         if hopeless:
             raise FarmError("no result and no retry for: " + ", ".join(hopeless))
@@ -1210,17 +1229,14 @@ class Run:
             self.say("the farm's time limit ended: " + ", ".join(t for t in self.timed_out if t.startswith("job ")) + f" ({len(slow)} function(s) without a result)")
         if lost:
             self.say("lost: " + ", ".join(lost_tags) + f" ({len(lost)} function(s) without a result)")  # where they go again is the caller's message (gatefix130)
-        return ((plan(again, self.est, self.a.min_job, self.a.max_jobs), mem) if again else None,
-                plan(slow, self.est, self.a.min_job, self.a.max_jobs) if slow else [],
-                plan(lost, self.est, self.a.min_job, self.a.max_jobs) if lost else [])
+        return ((self.plan_batches(again), mem) if again else None,
+                self.plan_batches(slow) if slow else [],
+                self.plan_batches(lost) if lost else [], start_failures)
 
     def retry_timeouts(self, results, deadline_at):
-        """(results, jobs added): each function that hit its time limit (exit 124) runs once more, alone in its own job, pinned to PIN_NODES (`--node`,
-        `--where nfs`; `--where local` stays on the node), and that result replaces the first; a retry without a result keeps the timeout. Not done for more than
-        RETRY_TIMEOUTS_MAX functions (unless they all ran on one node, or on SLOW_NODES: then up to RETRY_TIMEOUTS_ONE_NODE_MAX, m7-ftslow2; not with
-        `--where local`, whose rerun stays on that node) or when --deadline has no room for the job's -t (m7-fttimeout1: a crowded dl360 ran a 64 s function past 1800 s).
-        A timed-out function whose output already holds a real failure (timeout_evidence: a `fail_on` match, a FAIL line) is never rerun: the evidence is
-        printed here, its result files stay, and it stays FAILED whatever a rerun would say (m7-fttimeout1 r2, review P1)."""
+        """Return (results, jobs added). Retry clean timeouts once, one function per job.
+        For timeouts concentrated on one known node or the slow set, retry off those nodes in quota-sized waves.
+        Each wave shares the original deadline. Keep the first result if the rerun produces none."""
         a = self.a
         first = {n: judge(e, a.timeout, self.fail_on) for n, e in results.items() if n in self.fn_batch and re.match(r"^rc=124 ", e.get("meta", ""))}
         timed = sorted(n for n, v in first.items() if v is not None)
@@ -1238,54 +1254,74 @@ class Run:
         if not timed:
             return results, 0
         where = "local" if self.where == "local" else "nfs"
+        nodes = sorted({str(first[n][6]) for n in timed})
+        concentrated = where == "nfs" and "?" not in nodes and (len(nodes) == 1 or all(nd in SLOW_NODES for nd in nodes))
         if len(timed) > RETRY_TIMEOUTS_MAX:
-            nodes = sorted({str(first[n][6]) for n in timed})
-            known = [nd for nd in nodes if nd != "?"]
-            one = where != "local" and len(known) == len(nodes) and (len(nodes) == 1 or all(nd in SLOW_NODES for nd in nodes))
-            if not one:
+            if not concentrated:
                 self.say(f"{len(timed)} functions timed out, more than {RETRY_TIMEOUTS_MAX}: none is rerun (on {len(nodes)} node(s): {', '.join(nodes)})")
                 return results, 0
-            if len(timed) > RETRY_TIMEOUTS_ONE_NODE_MAX:
-                self.say(f"{len(timed)} functions timed out, all on {', '.join(nodes)}, more than {RETRY_TIMEOUTS_ONE_NODE_MAX}: none is rerun")
-                return results, 0
-            self.say(f"{len(timed)} functions timed out, all on {', '.join(nodes)}: a node problem, not the code; each reruns once off it "
-                     f"(up to {RETRY_TIMEOUTS_ONE_NODE_MAX} for one node or the slow set {', '.join(SLOW_NODES)})")
-        batches = [[n] for n in timed]
-        tsecs = max(job_seconds(b, self.est, a.timeout, 1, getattr(a, "caps", None)) for b in batches)
-        if deadline_at - time.monotonic() < tsecs:
-            self.say(f"no rerun: --deadline leaves less than the rerun's -t {tsecs}s")
+            self.say(f"{len(timed)} functions timed out, all on {', '.join(nodes)}: rerunning off those nodes as the deadline allows")
+        rerun = []
+        for offset in range(0, len(timed), MAX_ACTIVE_JOBS):
+            wave = timed[offset:offset + MAX_ACTIVE_JOBS]
+            batches = [[n] for n in wave]
+            tsecs = max(job_seconds(b, self.est, a.timeout, 1, getattr(a, "caps", None)) for b in batches)
+            if deadline_at - time.monotonic() < tsecs:
+                self.say(f"no rerun: --deadline leaves less than the rerun's -t {tsecs}s ({len(timed) - offset} timeout(s) stand)")
+                break
+            self.retry_timeout_wave(batches, tsecs, where, nodes if concentrated else (), deadline_at)
+            rerun.extend(wave)
+        if not rerun:
             return results, 0
-        names = " ".join(q(f"res/{n}.{ext}") for n in timed for ext in ("out", "meta", "time"))
-        for rem, cwd, side in [(self.rem, self.cwd, "the container")] + ([(self.node.rem, self.node_cwd, self.node.name)] if self.node else []):
-            rc, out, err = rem.text(f"cd {q(cwd)} && rm -f -- {names}")       # ftjob.sh skips a function whose res/F.meta exists
-            if rc != 0:
-                raise FarmError(f"cannot clear the timed-out results on {side} (exit {rc}): {err.strip()[:200]}")
-        first_index = 1 + max(int(b[1:]) for b in self.fn_batch.values())
-        rids = [f"b{first_index + i:03d}" for i in range(len(batches))]
-        self.stage(batches, first_index)
-        subs = self.submit_pinned(rids, a.mem, tsecs, where)
-        self.say(f"rerunning {len(timed)} timed-out function(s) once, each alone (--where {where}, -t {tsecs}s: "
-                 + ", ".join(f"{len(j)} on {nd or where} (group {g})" for g, j, nd in subs) + ")")
-        self.wait_all(subs, deadline_at)
         again = self.fetch()
-        for n in timed:
+        for n in rerun:
             v = judge(again.get(n), a.timeout, self.fail_on)
             if v is None:
                 again[n] = results[n]
                 self.say(f"rerun of {n}: no result; its timeout stands")
             else:
                 self.say(f"rerun of {n}: {'PASS' if v[0] else 'FAIL'} ({v[4]:.0f} s on {v[6]}{'; ' + v[3] if v[3] else ''})")
-        for n, e in results.items():          # a function that is not rerun keeps its result (fetch reads each batch's side again: the same files)
+        for n, e in results.items():
             again.setdefault(n, e)
-        return again, len(batches)
+        return again, len(rerun)
+
+    def retry_timeout_wave(self, batches, tsecs, where, exclude, deadline_at):
+        names = " ".join(q(f"res/{n}.{ext}") for (n,) in batches for ext in ("out", "meta", "time"))
+        for rem, cwd, side in [(self.rem, self.cwd, "the container")] + ([(self.node.rem, self.node_cwd, self.node.name)] if self.node else []):
+            rc, out, err = rem.text(f"cd {q(cwd)} && rm -f -- {names}")       # ftjob.sh skips a function whose res/F.meta exists
+            if rc != 0:
+                raise FarmError(f"cannot clear the timed-out results on {side} (exit {rc}): {err.strip()[:200]}")
+        first_index = self.nstaged + 1
+        rids = [f"b{first_index + i:03d}" for i in range(len(batches))]
+        self.stage(batches, first_index)
+        subs = self.submit_pinned(rids, self.a.mem, tsecs, where, exclude=exclude)
+        self.say(f"rerunning {len(batches)} timed-out function(s) once, each alone (--where {where}, -t {tsecs}s: "
+                 + ", ".join(f"{len(j)} on {nd or where} (group {g})" for g, j, nd in subs) + ")")
+        self.wait_all(subs, deadline_at)
 
     def report_nodes(self, recs):
         count = {}
+        events = {}
         for r in recs:
-            if r.get("node"):
-                count[str(r["node"])] = count.get(str(r["node"]), 0) + 1
+            node = r.get("node")
+            if not node:
+                continue
+            if r.get("id") not in self.cancelled:
+                count[node] = count.get(node, 0) + 1
+            start, end = r.get("started"), r.get("ended")
+            if isinstance(start, (int, float)) and isinstance(end, (int, float)) and start < end:
+                events.setdefault(node, []).extend(((start, 1), (end, -1)))
         if count:
             self.say("jobs ran on: " + ", ".join(f"{n} ({c})" for n, c in sorted(count.items())))
+        if events:
+            peaks = {}
+            for node, times in events.items():
+                active = peak = 0
+                for _, change in sorted(times):
+                    active += change
+                    peak = max(peak, active)
+                peaks[node] = peak
+            self.say("peak concurrent jobs by node: " + ", ".join(f"{n} ({p})" for n, p in sorted(peaks.items())))
 
     def finish(self, results, njobs, wall):
         """(exit code, summary line) from the result files; prints the failing functions' output (all of them with -v)."""
@@ -1433,7 +1469,8 @@ def parse(argv):
     ap.add_argument("--cap-factor", type=float, default=CAP_FACTOR, help="with --cap-times: a function's timeout over its plain seconds (default %(default)s)")
     ap.add_argument("--deadline", type=float, default=DEADLINE, help="seconds the whole run may wait for the jobs; then they are cancelled, exit 2 (default %(default)s)")
     ap.add_argument("--min-job", type=float, default=MIN_JOB, help="estimated seconds of work per job, at least (default %(default)s)")
-    ap.add_argument("--max-jobs", type=int, default=MAX_JOBS, help="at most this many jobs (default %(default)s; the quota is 32 cores, one per job)")
+    ap.add_argument("--max-jobs", type=int, default=MAX_ACTIVE_JOBS,
+                    help=f"at most this many planned batches (default and effective ceiling {MAX_ACTIVE_JOBS})")
     ap.add_argument("--mem", default=None, help=f"memory cap per job (default {MEM_PLAIN}, {MEM_SAN} with --san; at most {MEM_CAP})")
     ap.add_argument("--mem-gb", type=float, default=fp.MEM_GB, help="address-space cap per function in GiB for the plain build, as functest_par.py (default %(default)s)")
     ap.add_argument("--scale", type=float, default=SCALE, help="first run: local seconds times this are the estimates (default %(default)s)")
