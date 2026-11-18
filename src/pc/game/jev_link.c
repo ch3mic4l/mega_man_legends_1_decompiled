@@ -189,7 +189,7 @@ static void append_route_facts(char *buf, size_t size) {
 }
 
 static void log_line(const char *line) {
-    char text[1536];
+    char text[4800];        /* m7-segroute114: room for --jev-recs' pieces= with the route facts (was 1536) */
 
     snprintf(text, sizeof(text), "%s", line);
     if (strncmp(line, "S ", 2) == 0 || strncmp(line, "end ", 4) == 0) {
@@ -210,6 +210,18 @@ static int pool_index(u32 addr, const u8 *pool, int records, int stride) {
         return (int)((addr - base) / (u32)stride);
     }
     return -1;
+}
+
+/* m7-segroute114, with --jev-recs: ` pieces=p<R>:<x>:<z>:<d>,...` every record of the stage index that the save's walk would clear once
+ * worn down (wrcut_flag_top 1: its object's flag word has a top-nibble bit), up to the walk's terminator: its index R, its halfwords +0 and
+ * +4 (signed; the record's world x and z, on a 256-unit grid: st05's group-0 record 79 at (-1024, 5632) and 82 at (-2560, 6144), where the
+ * uptown boss's missed kind-1 shots wear them; m7-segroute114) and its live d (+6, low 12 bits; 0 = worn down, cleared at the save).
+ * `pieces=-` with none, outside gmode 3 or with no window group (as wrcut's -3 / -1); a record whose flag word cannot be read ends the
+ * list. Whole items only: a full buffer drops the rest. jev_state_tail writes it (jev_wrec.h); this is its `ok`. */
+static int pieces_ok(void) {
+    s8 group = D_80089F04[(u8)Game_stage];
+
+    return group >= 0 && group < 4 && (u8)D_800C1B10[0] == 3;
 }
 
 static void append_recs(char *buf, size_t size) {
@@ -339,21 +351,11 @@ void pc_jev_state_text(char *buf, size_t size) {
         append_recs(buf, size);
     }
     /* --jev-wrec (m7-uptown2): ` wr<G>_<R>=<state>` per named stage window record, its 2-bit state in group G of D_800BD3B8 (0x200 bytes a
-     * group, 16 records a word; what func_8003B2D4 reads and Stage_choice_set writes; saved at image +0x480) */
-    for (i = 0; i < j.wrec_n; i++) {
-        u32 g = j.wrec[i] >> 11, r = j.wrec[i] & 0x7FF;
-        size_t used = strlen(buf);
-        int d = -1;
-
-        /* ` wd<G>_<R>=` the live halfword d (+6, low 12 bits) of the record in the stage index when this stage's group is G and the walk of
-         * func_8003B140 reaches it (no address word 0 among records 1..R; slot 0 is the walk's sentinel), else -1 (record 0 too:
-         * jev_wrec.h): at 0 the next func_8003B140 clears the record's state (destroyed) */
-        if (D_80089F04[(u8)Game_stage] == (s8)g) {
-            d = jev_wrec_live_d((const IdxRecord *)MEMMAP_PTR(STAGE_IDX), r);
-        }
-        snprintf(buf + used, size - used, " wr%u_%u=%u wd%u_%u=%d", (unsigned)g, (unsigned)r,
-                 (unsigned)(((u32)D_800BD3B8[g * 0x80 + (r >> 4)] >> ((r & 15) * 2)) & 3), (unsigned)g, (unsigned)r, d);
-    }
+     * group, 16 records a word; what func_8003B2D4 reads and Stage_choice_set writes; saved at image +0x480); then, with --jev-recs, the
+     * pieces as the line's last field, so a long list never crowds those fields out of the buffer (it writes only whole items;
+     * m7-segroute114fix). jev_wrec.h's jev_state_tail holds that order, and pc_selftest checks it (m7-segroute114fix2). */
+    jev_state_tail(buf, size, j.wrec, j.wrec_n, D_800BD3B8, D_80089F04[(u8)Game_stage], (const IdxRecord *)MEMMAP_PTR(STAGE_IDX), j.recs,
+                   j.recs ? pieces_ok() : 0, wrcut_flag_top, NULL);
 }
 
 /* the end line, the error lines, and the end of the process (exit status 0, or 1 with errors) */
