@@ -1122,13 +1122,13 @@ extern u8 D_80114118[16];
 extern u8 D_80114119[15];
 extern u8 D_8011411A[14];
 extern u8 D_8011411B[13];
-#define FADE ((St05Fade *)arg0)
+#define FADE ((St05Fade *)rec)
 /* While f0B is nonzero it decrements f0B and rebuilds the matrix at +0x18 (m1, m3 = 0; m0, m2,
  * m4 = 0x1000; low halfword of m2 = (f0B << 12) / 24), calls RotMatrixY(f0C << 10, matrix), then
  * adds the column bytes D_80114118, D_80114119, D_8011411A and D_8011411B (stride 4) to bytes 1,
  * 3, 5, 7 of each of the four 12-byte entries that f44 points to, and returns. When f0B is 0 it
  * does f08++. */
-void func_8010CED8(StgRec *arg0) {
+void func_8010CED8(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_8010D06C (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 i;
@@ -1145,7 +1145,7 @@ void func_8010CED8(StgRec *arg0) {
         FADE->m2 = 0x1000;
         FADE->m4 = 0x1000;
         *(s16 *)&FADE->m2 = (s32)((u32)FADE->f0B << 12) / 24;
-        RotMatrixY((s32)((u32)(s32)FADE->f0C << 10), (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        RotMatrixY((s32)((u32)(s32)FADE->f0C << 10), (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
         i = 0;
         k = 0;
         j = 0;
@@ -1178,7 +1178,7 @@ void func_8010D000(StgRec *r) {
 }
 
 /* While f0B is below 0x18: f0B++, the five matrix words at +0x18 are set to 0x1000, 0, 0x1000, 0, 0x1000, the halfword at +0x20 to (f0B << 12) / 24, and RotMatrixY(f0C << 10) rotates it. Then for the four 12-byte entries of the table at f44 the bytes +1, +3, +5 and +7 each drop by the matching byte of D_80114118/9/A/B (stride 4). When f0B has reached 0x18, f08 = 1. */
-void func_8010D06C(StgRec *arg0) {
+void func_8010D06C(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_8010CED8 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 i;
@@ -1195,7 +1195,7 @@ void func_8010D06C(StgRec *arg0) {
         FADE->m2 = 0x1000;
         FADE->m4 = 0x1000;
         *(s16 *)&FADE->m2 = (s32)((u32)FADE->f0B << 12) / 24;
-        RotMatrixY((s32)((u32)(s32)FADE->f0C << 10), (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        RotMatrixY((s32)((u32)(s32)FADE->f0C << 10), (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
         i = 0;
         k = 0;
         j = 0;
@@ -1263,11 +1263,11 @@ typedef struct {
     u32 f4C;      /* 0x4C */
 } St05Orb;
 PS1_LAYOUT(St05Orb, 0x50);
-#define ORB ((St05Orb *)arg0)
+#define ORB ((St05Orb *)rec)
 extern u8 D_80114144[];
 void func_80031A4C(u8 *arg0);
 /* Init: ORs mask 6 into f00, func_8002F9C4(rec, rec + 3), the eight words at +0x18 are 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 and RotMatrixY((f03 & 3) << 10) rotates them; f40 = 0x808080, f10 = the PS1 address of D_80114144, f48 = f4C = 0, f09 = f0A = f0C = 0, f0F = 0x28, f08++. In stage 0x105, with t = f0D * 4: Sce_flag_test(t + 0x681) frees the record (func_80031A4C); else Sce_flag_test(t + 0x682) ORs 2 into f0C, adds 4 to f03 and repeats func_8002F9C4(rec, rec + 3); else Sce_flag_test(t + 0x683) ORs 1 into f0C. */
-void func_8010D260(StgRec *arg0) {
+void func_8010D260(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_80108F00, func_8010E340, func_8010ED14 (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 t;
@@ -1784,10 +1784,10 @@ void func_8010E028(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80114160[obj->f08])(obj);
 }
 
-#define ORB ((St05Orb *)arg0)
+#define ORB ((St05Orb *)rec)
 extern u8 D_80114184[];
 /* Init: ORs mask 6 into f00; when f03 is 0, f44 = f3E and f3E = 0. func_8002F9C4(rec, rec + 3); the eight words at +0x18 are 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 and RotMatrixY(f0F << 6) rotates them; f40 = 0x808080, f10 = the PS1 address of D_80114184, f48 = f4C = 0, f08++. */
-void func_8010E064(StgRec *arg0) {
+void func_8010E064(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_8010EC30, func_80110C28 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 h;
@@ -1818,17 +1818,17 @@ void func_8010E064(StgRec *arg0) {
 extern u32 D_8011416C[];
 
 /* Calls the handler D_8011416C[f03](rec). When f03 is not 2: func_80051B68(rec, 7, 0, 0); copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x2D, calls func_800341BC(&local, 0x28, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
-void func_8010E114(StgRec *r) {
-    StgPos sp28;
+void func_8010E114(StgRec *rec) {
+    StgPos query_pos;
 
-    PS1_FN(StgFn, D_8011416C[r->f03])(r);
-    if (r->f03 != 2) { /* f03 read again: the handler may change it (one cached read: 22 differing lines, 208 -> 212 B) */
-        func_80051B68((u8 *)r, 7, 0, 0U);
+    PS1_FN(StgFn, D_8011416C[rec->f03])(rec);
+    if (rec->f03 != 2) { /* f03 read again: the handler may change it (one cached read: 22 differing lines, 208 -> 212 B) */
+        func_80051B68((u8 *)rec, 7, 0, 0U);
         /* PS1-layout: +0x48 */
-        sp28 = r->f38;
-        sp28.y -= 0x2D;
-        func_800341BC((u8 *)&sp28, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0x48, 0x04000000, 0, 0x80);
-        STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
+        query_pos = rec->f38;
+        query_pos.y -= 0x2D;
+        func_800341BC((u8 *)&query_pos, 0x28, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
+        STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
     }
 }
 
@@ -2800,7 +2800,7 @@ void func_80110084(ObjHdr *h) {
 extern s8 D_800B51B8;
 extern s8 D_800B55F8;
 /* D_800B51B8 = 3, D_800B51B9 = 1; D_800B55E8, D_800B55EA, D_800B55EC = x, y, z; D_800B55D8, D_800B55DC, D_800B55E0 = x, y, z << 16; D_800B55F0 = 0, D_800B55F2 = arg3, D_800B55F4 = 0, D_800B55F8 = 0; ORs mask 0x10 into D_800B526D. */
-void func_801100C0(s32 x, s32 y, s32 z, s32 arg3) {
+void func_801100C0(s32 x, s32 y, s32 z, s32 heading) {
     D_800B51B8 = 3;
     D_800B51B9 = 1;
     D_800B55E8 = x;
@@ -2810,7 +2810,7 @@ void func_801100C0(s32 x, s32 y, s32 z, s32 arg3) {
     D_800B55DC = (u32)y << 0x10;
     D_800B55E0 = (u32)z << 0x10;
     D_800B55F0 = 0;
-    D_800B55F2 = arg3;
+    D_800B55F2 = heading;
     D_800B55F4 = 0;
     D_800B55F8 = 0;
     D_800B526D |= 0x10;
