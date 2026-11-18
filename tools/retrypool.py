@@ -7,12 +7,26 @@ FUNCTION = re.compile(r"[a-z][a-z0-9_]*:[A-Za-z_][A-Za-z0-9_]*")
 REASON = re.compile(r"[a-z][a-z0-9-]*")
 RESULTS = {"matching", "fakematch", "functional", "excluded"}
 HEADING = re.compile(r"^#{1,6}\s+(.*)$")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 
 
 def section(lines, title):
-    """Return the heading line and numbered nonblank lines below it."""
-    headings = [(number, match[1].strip()) for number, line in enumerate(lines, 1)
-                if (match := HEADING.fullmatch(line))]
+    """Return the heading line and numbered lines below it, masking fenced blocks."""
+    visible = []
+    headings = []
+    fence = ""
+    for number, line in enumerate(lines, 1):
+        marker = FENCE.fullmatch(line)
+        if fence:
+            if marker and marker[1].startswith(fence) and not marker[2].strip():
+                fence = ""
+            line = ""
+        elif marker and (marker[1][0] == "~" or "`" not in marker[2]):
+            fence = marker[1]
+            line = ""
+        elif match := HEADING.fullmatch(line):
+            headings.append((number, match[1].strip()))
+        visible.append((number, line.strip()))
     matches = [index for index, (_, name) in enumerate(headings) if name == title]
     if not matches:
         return None, []
@@ -21,17 +35,21 @@ def section(lines, title):
     index = matches[0]
     number = headings[index][0]
     end = headings[index + 1][0] - 1 if index + 1 < len(headings) else len(lines)
-    return number, [(i + 1, lines[i].strip()) for i in range(number, end) if lines[i].strip()]
+    return number, visible[number:end]
 
 
 def dispositions(rows):
     """Parse the table, expanding comma-separated function IDs within each row."""
     header = ("function", "disposition", "exclusion")
+    start = next((i for i, (_, line) in enumerate(rows) if line.startswith("|")), len(rows))
+    rows = rows[start:]
     if (len(rows) < 2 or tuple(c.lower() for c in cells(rows[0][1])) != header
             or len(cells(rows[1][1])) != len(header)
             or any(not re.fullmatch(r":?-{3,}:?", cell) for cell in cells(rows[1][1]))):
         raise ValueError("expected a Markdown table with Function, Disposition and Exclusion columns")
     for number, row in rows[2:]:
+        if not row.startswith("|"):
+            break
         columns = cells(row)
         if len(columns) != len(header):
             raise ValueError(f"line {number}: expected Function, Disposition and Exclusion cells")
@@ -76,6 +94,8 @@ def check(report, brief):
             if allowed is not None or any(not REASON.fullmatch(reason) for reason in reasons):
                 return [(1, f"brief line {number}: give one Allowed exclusions list of reason codes or 'none'")]
             allowed = reasons
+            continue
+        if not re.match(r"^-(?:\s|$)", row):
             continue
         match = re.fullmatch(r"-\s+(`?)([^\s`]+)\1", row)
         name = match[2] if match else ""

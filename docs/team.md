@@ -623,6 +623,7 @@ report (the review's brief names the commit range).
    batch, farm-hit conversion, review, fix round; the brief is written under `.team/briefs/`). **A coder task must carry `--lane L`** (refused at `add`
    otherwise): the lane's pane in `config/servbot.yaml` gives the brief its `{{worktree}}` and `{{branch}}`; `mml-coder`'s worktree is per task (`worktree: task`),
    so its tasks also say `--worktree ~/MML1-farmhits --set branch=farmhits` (the dispatcher checks the pane's cwd against that binding).
+   For list-scoped retries, put `## Retry pool` before `Checks:` with one `- unit:function` line per eligible function and one `Allowed exclusions:` line (reason codes or `none`), as specified in [Coder rules](lane-rules.md#coder-rules).
 2. `servbot dispatch` picks, for each free pane of the matching tier (the `panes` of `config/servbot.yaml`), the next task (ready follow-ups first,
    then priority, then age; claim overlaps and unfinished deps block). A pane is free only when the queue says it holds no task *and* herdr shows
    it idle. The pane gets a fresh session (`/clear` for Claude; `/new` plus Enter on the worktree chooser for Codex, then the cwd and model line are

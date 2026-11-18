@@ -220,6 +220,27 @@ def test_retry_pool_expands_a_family_row(tree):
     assert pool_findings(tree) == []
 
 
+def test_retry_pool_accepts_prose_and_ignores_fenced_examples(tree):
+    brief = POOL.replace(
+        "- st03:DrawMarker",
+        "The stage copies share a disposition.\n"
+        "```markdown\n## Retry pool\n- st99:Example\n```\n"
+        "- st03:DrawMarker",
+    )
+    rows = DISPOSITIONS.replace(
+        "| Function", "The table covers both units.\n\n| Function",
+    )
+    rows += "Notes: st03:DrawShadow has a section conflict.\n~~~markdown\n## Retry dispositions\n~~~\n"
+    assert pool_findings(tree, rows, brief) == []
+
+
+def test_retry_pool_still_rejects_malformed_list_items(tree):
+    brief = POOL.replace("- st03:DrawMarker", "- misplaced prose")
+    assert pool_findings(tree, brief_text=brief) == [
+        "brief line 4: expected a unique '- unit:function' pool entry",
+    ]
+
+
 def test_retry_pool_exclusion_covers_only_the_named_function_in_an_overlay(tree):
     rows = DISPOSITIONS.replace("`st03:DrawMarker`, ", "")
     assert pool_findings(tree, rows) == ["st03:DrawMarker: missing disposition"]
