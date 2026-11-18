@@ -1254,23 +1254,29 @@ milestones:
 - id: card-road-stage10
   milestone: 36
   start: card-cityhall-unforged-heal
-  frames: 30353
+  frames: 30477
   cd_timing: cpu
-  evidence: 'P-S53: input-earned Junk Shop purchases and equipment, Data heal, adapted Yass and road. Ordinary copy; HP maximum80, parts14/16, levels1/1/0/0, 130z and mines24. Save before Woods trigger.'
+  evidence: 'P-S53: input-earned Junk Shop purchases and equipment, Data heal, adapted Yass and road. Ordinary copy; HP maximum80, parts14/16, levels1/1/0/0, 130z and mines24. Save before Woods trigger. m7-segroute107: Yass (stage 16) live-walked with no hit, the stage-10 hit jumped and the old save pose (-1903,-1537,9695) yaw 1280 reached at 30476 by taps: life 80 at the save (was 32).'
   press_file: config/pc_play_road_stage10_shop.press
-  input_sha256: 2fb15ca902a5ac7478f9468440c265e906f963b28ea572bc47df95dc1418aee4
+  input_sha256: 3e3c2ad671994d787596766d49567042a44b831949f0c4a4e7a1e842a162656d
   card:
     generate: true
-    at: 30352
+    at: 30476
     files: 1
     chain: copy
   checks:
   - pass: 25684
     facts: {stage: 6, area: 0, hp: 80, x: 544, y: -769, z: 1408, yaw: 1024, msg: 0, gmode: 3, chapter: 1, pending_chapter: 1}
     evidence: Data heals after purchases, equipment menu and return from the Junk Shop.
-  - pass: 30346
-    facts: {stage: 10, area: 0, hp: 32, x: -1874, y: -1537, z: 9655, yaw: 1280, msg: 0, gmode: 3, flag7e1: 0, chapter: 1, pending_chapter: 1}
-    evidence: Input-earned road save boundary; Measured fresh Continue pose (-2131,-1537,9695).
+  - pass: 28676
+    facts: {stage: 17, area: 0, hp: 80, x: 768, y: -513, z: 11136, yaw: 0, msg: 0, gmode: 3, chapter: 1, pending_chapter: 1}
+    evidence: 'm7-segroute107: stage 17 after the live Yass crossing, no hit (was 42).'
+  - pass: 29932
+    facts: {stage: 10, area: 0, hp: 80, x: 2944, y: -1537, z: 6400, yaw: 1024, msg: 0, gmode: 3, chapter: 1, pending_chapter: 1}
+    evidence: 'm7-segroute107: the road (stage 10) in control, life 80.'
+  - pass: 30474
+    facts: {stage: 10, area: 0, hp: 80, x: -1934, y: -1537, z: 9695, yaw: 1280, msg: 0, gmode: 3, flag7e1: 0, chapter: 1, pending_chapter: 1}
+    evidence: 'm7-segroute107: two passes before the save (30476, the old saved pose (-1903,-1537,9695) yaw 1280); the Woods trigger not set.'
 - id: route-woods_boss_gauge
   milestone: 36
   start: card-road-stage10

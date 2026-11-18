@@ -1380,6 +1380,28 @@ at life 33 of 80, so the forest card's Continue gave +47. m7-pcplay70 puts a det
 - The child, `card-earned-forest-604-survey`, replays all 3,093 state lines identically (rand too) from either card and ends at
   life 80 in both; its card differs only in play time, so every later card inherits only play-time differences.
 
+## P-S107: the road card at full life (m7-segroute107)
+
+`card-road-stage10` (`config/pc_play_road_stage10_shop.press`, from `card-cityhall-unforged-heal`) saved at 32 of 80: Data's heal at
+25684 (80), then Yass (stage 16) cost 38 in three hits and the road (stage 10) 10 in one. m7-segroute107 keeps the presses below 26700:
+- Yass by `tools/pc/livewalk.py` from 26710: the old path as walking legs with a dodge (r 700, side 1) of the kind-0x2D shots and the
+  kind-0x33 / 0x3B records, a 50-step WAIT at (8339, -682) while the two kind-0x33 records leave the path south of it, the door at
+  (8641, -4558) by CIRCLE at yaw 32: stage 17 at 28568 with no hit (a `routesearch.py sweep` of the wait: 5..230 steps, only 50 is
+  clean). Blind waits and jumps inserted into the old presses lose the path (72 variants, none reaches stage 17 with fewer hits).
+- The old stage-17 and stage-10 presses moved -14, with a CROSS,4 at 30204 that jumps the stage-10 hit (sweep v058).
+- The card holds the player's position (+0x1C0) and yaw (+0x1C8), and the Continue restores them (a child from a card saved at another
+  point diverges at its first state line). So 1-pass taps (three sweeps from 30290: a rest at the wall at (-1895, 9695), R1 6 + 4 + 1
+  passes for yaw 1152 -> 1280, then UP 1 and DOWN+RIGHT 1) bring the player through the old saved pose (-1903, -1537, 9695) yaw 1280
+  at 30476, with the Woods trigger (flag 0x7E1, set near x -2200) still clear. The card is saved there.
+- The new card differs from the old (`build/pc/cards/release-run-a2apv3kj-card-road-stage10.mcd`) only in life (+0x1CC, 32 -> 80),
+  play time (+0x37, +0x108, +0x180/+0x181) and the seal's random seed and sum words (`func_80065384`: +0x170, +0x1B0, +0x1F0, +0x370,
+  +0x1D30, +0x1EE0 blocks).
+- All eight children (`route-woods_boss_gauge`, `-mines`, `-after_boss`, `card-woods-boss-won`, `route-woods_exit_license`,
+  `card-forest-entrance`, `card-earned-woods-license`, `card-earned-road-604-survey`) replay every state line identically from either
+  card, rand_calls too (step 4; ignored `build/pc/sr107/kids/*-{old,new}/probe.log`).
+- Evidence: `build/pc/sr107/rs/swr3/v015/probe.log` (ignored): life 80 at 30474 and at 30476, `S pass=` lines; no hit after 26710
+  (`build/pc/sr107/rs/road1/probe.log`: `routesearch.py hits` prints 0 hits to 30400).
+
 ## P-71: Energy Charge before the cardon arrival save (m7-pcplay71)
 
 `card-earned-cardon-arrival-survey` (`config/pc_play_seg_cardon_earned_arrival.press`) saved at life 42 of 80, so its Continue

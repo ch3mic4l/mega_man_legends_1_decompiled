@@ -84,6 +84,17 @@ def test_real_yaml_and_all_lane6_routes_agree():
     road = by_id['card-road-stage10']
     assert road['start'] == 'card-cityhall-unforged-heal' and road['card']['generate'] and road['press_file'] == 'config/pc_play_road_stage10_shop.press'
     assert road['card']['at'] < road['frames'] and not set(road['card']) - {'generate', 'at', 'files', 'chain'} and road['card']['chain'] == 'copy'
+    # m7-segroute107: Yass live-walked with no hit and the stage-10 hit jumped, so the card saves at full life (80 of 80, was 32 at 30352)
+    # at 30476, frame budget 30477: stage 17 after the crossing, the road in control, the old save pose two passes before, Woods trigger clear
+    assert road['card']['at'] == 30476 and road['frames'] == 30477
+    by_pass = {c['pass']: c['facts'] for c in road['checks']}
+    assert all(f['hp'] == 80 for f in by_pass.values())
+    s17, s10 = by_pass[28676], by_pass[29932]
+    assert (s17['stage'], s17['x'], s17['y'], s17['z'], s17['yaw']) == (17, 768, -513, 11136, 0)
+    assert (s10['stage'], s10['x'], s10['y'], s10['z'], s10['yaw']) == (10, 2944, -1537, 6400, 1024)
+    pre = by_pass[30474]
+    assert (pre['stage'], pre['x'], pre['y'], pre['z'], pre['yaw'], pre['flag7e1']) == (10, -1934, -1537, 9695, 1280, 0)
+    assert max(by_pass) == road['card']['at'] - 2
     assert by_id['route-woods_boss_gauge']['start'] == 'card-road-stage10'   # P-S53: both phase-one routes use the earned shop card
     assert by_id['route-woods_boss_mines']['start'] == 'card-road-stage10'   # m7-pcplay22: the mine leg, the same card
     # m7-segroute55: lane6's heal chain reaches the title by inputs, so seg_ch8_card's forge (chapter 8, the maingate loadout) and
