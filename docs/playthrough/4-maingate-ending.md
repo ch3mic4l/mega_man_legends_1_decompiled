@@ -3010,3 +3010,369 @@ validate this file's new legs.
 
 **PC fixes.** None: no PC stop or wrong behaviour was seen. No tool changed (the climb scripts are scratch,
 `build/pc/segroute94/`).
+
+## P-S96 — the last forge: an earned chain to chapter 9 with no forge; Uptown's life-8128 fight is the wall (m7-segroute96-r1)
+
+*Historical (m7-segroute96merge, 2026-11-17): `seg_forest_earned80_card` was dropped at the merge with master; master's `card-earned-forest-604-survey` (P-S75, from `card-earned-woods-license`) is the chain's root.*
+
+**The choice (measured first).** `card-forest-entrance`'s `equipment: uptown_nolife` forges parts 0x502, 0x505, 0x514, the third
+slot 0x526 and the damage cut 0x53A..0x53C. (a) Earning them at the Uptown attack is ruled out by the game's own rules
+(docs/pc-playthrough.md, the loadout-source table): 0x505 / 0x502 (3,400z / 9,600z) are offered only once the Refractor 0x528 is
+owned (Cardon's reward, after the Forest card); 0x514 and 0x526 come from Roll's development of 0x570..0x573 (the Lake sub-gate,
+stages 16, 9 and 8); the cut costs 9,500z + 36,000z + 120,000z. (b) Re-rooting below the Forest card:
+- The forged chain on the unforged Forest card (scratch manifest, `card-forest-entrance` without `equipment`): `card-cardon-chapter4`
+  dies (stage 0 at 34876, as m7-pcplay47's subsets), so all 13 legs from Cardon to `seg_ch9_clozer_mb_ending` would need walking
+  again (`build/pc/release-check/run-4m0p04_8/results.json`, 5/18).
+- Lane3's `card-earned-forest-604-survey` is not forge-free (its parent `card-earned-road-604-survey` sets 0x604).
+- **Taken:** lane3's whole earned chain (`card-earned-cardon-arrival-survey` and its 34 dependants, Cardon to chapter 8, recorded
+  with the earned loadout) on an earned Forest card with no forge. Leg count: one new card, 35 legs unchanged, then the chapter-9
+  legs (sub-city 1, streets 2 and 3, stage 8, the Main Gate, both phases, the ending: 7) to walk again on the earned loadout.
+
+**The new root.** `seg_forest_earned80_card` (start `card-road-stage10`): `config/pc_play_forest_entrance_earned80.press`, m7-pcplay47's
+earned walk (the 0e07ad730 version of `pc_play_forest_entrance.press`, before m7-pcplay49 added the Downtown chest, the sale and the
+Life Gauge): the Woods boss won by inputs, City Hall, Downtown, the Market, the Forest entrance at (6144, -1, 24576), yaw 2136, HP 33
+of 80; saved at 47276 (`chain: copy`, no override). Flag 0x604 is clear there (the game clears it by the Forest; lane3's survey card
+had it forged set). `card-earned-cardon-arrival-survey` now starts from it. Every entry of lane3's chain passes all its facts unchanged
+(35/35, `build/pc/release-check/run-iks_9b5k/results.json`, scratch manifest of that ancestry), so **the chain from New Game to
+chapter 8 (`card-lake-earned-life-clozer-city-heal-survey`, stage 25 area 3, HP 96) has no forge**. `card-earned-road-604-survey`
+and `card-earned-forest-604-survey` stay as leaves (ids and checks unchanged).
+
+**Into chapter 9.** `seg_ch9_earned_uptown` (start the city-heal card, no card): the first 981 presses of
+`config/pc_play_seg_ch9_clozer_subcity1.press` (the forged chain's chapter-8 heal, the Main Gate visit, stage 9, Uptown, to the
+R2 + DOWN pitch presses at cd 41) replay on the earned card: chapter 9 at stage 9 (13441), Uptown area 0 and its life-8128 record
+(kind 65) at 19141, HP 96 of 96. The forged chain's later presses fail there (1,944 of 2,913 presses fire: dead at 19761).
+
+**The wall: the life-8128 record on the earned loadout.** Loadout at chapter 8: buster 2/1/2/0 (parts 0x509, 0x50A), the Active
+Buster armed (slot 8), life max 96, no damage cut, 850z.
+- Its hits are 48 (12 after cut 3 on the forged chain): HP 96 survives one.
+- Searched with `tools/pc/routesearch.py` (livewalk HUNT on kind 65 from 19160, after the file's pitch presses): 12 fixed variants
+  (fire distance 500 / 900 / 1400, buster, R2 + buster, the special, R2 + the special), 64 random ones (fire 250..2200, aim, back,
+  dodge radius and side, five fire sequences), then a climb (branches 40 / 120 / 300 passes before each of the first 3 hits, 6 draws
+  each): the best (`fire 2118, aim 80, back 314, dodge r 452, side 0`, buster and special alternated) takes the record to **7,516**
+  (612 of 8,128) and dies at 20720; the climb found no better child. Buster shots do 40, the Active Buster's 16 (in bursts).
+- Bench (scratch card only, never committed): parts 0x502 + 0x505 forged onto a copy of the city-heal card (attack 7, range 0
+  without 0x514) land nothing at 900..1900 (the shots expire short of the record); the forged chain's card (attack 7, range 2) lands
+  90 a shot with the same leg. Range matters as much as attack here.
+- For scale: the forged chain killed it in about 1,650 passes at 90 a shot with the cut; the earned rate is about 1 a pass.
+
+**The levers measured on the way.**
+- *The Machine Buster* (48 a shot every 4 passes at 2/2/0/2, Roll's development free): its part 0x55B (Downtown chest 2) is gone on
+  this chain: lane3's P-S71 sold it at the Junk Shop for 320z (chest flag 0x402 set, 0x55B clear on the city-heal card; read
+  from a scratch save). Keeping it means walking lane3's `life_ruins` shop leg again (then 1,660z cannot buy both 0x509 and 0x50A after
+  the gauge) and the legs below it.
+- *The detour itself works by inputs* (livewalk, scratch routes `build/pc/segroute96/mb/`): from the card's spot, Uptown area 3
+  door 0 ((-6336, 8192), facing 1024) to Downtown (7680, 3072); Downtown by (6500, 3072), (4500, 6000), (800, 7900), (-1473, 7195),
+  (-3073, 7135), (-3105, 6739) to chest 2 at (-3910, 6739) (pass 6556); back by (6500, 3072), (6000, 0) to the Market door
+  ((5632, -1632), facing 0); the Market's north door ((-3584, 8800), facing 2048) to stage 27 area 2 (6144, 24576); the area 2/1
+  seam walking west at z 14881 (arrival (1000, 7713)); area 1 by z 8225 ((319, 8225), (-961, 8225), (-1953, 7912), (-1569, 7368),
+  (-2144, 6920), (-2144, 5800), (-2336, 4624), (-2336, 2224), (-2624, 1544)) to the support car at (-3104, 1664), CIRCLE facing 1024:
+  SUPPORT opens at 14354. These are lane3's city-heal leg's own points reversed (its walk car → Market → Downtown → Uptown).
+- *Money:* 850z. The Life Gauge at 96 costs 1,000z, the canteen 650z, 0x505 3,400z, 0x502 9,600z, the first cut 9,500z.
+- *Other weapons:* the Powered Buster (256 a shot, 35 passes; part 0x559 in stage 9 area 7, not reached by any route yet), the
+  Splash Mine (owned, 64 a shot, 62 passes).
+
+**The Machine Buster branch is lever (1), and it is on master already.** Master's m7-pcplay56..60 (lane6) walked lane3's chain again
+from `card-lake-earned-boat1-won-survey` with the Blumebear Parts kept (`card-lake-earned-machine-buster`, then `card-lake-earned-mb-ruins`
+.. `card-lake-earned-mb-street3`: 35 entries): Uptown won (`mb-uptown-win`), sub-city 1, streets 1 and 2 and key rooms 1 and 2 by
+inputs, to street 3's arrival at life 96. Their headers name one inherited forge, `card-earned-road-604-survey`'s 0x604, which reaches
+them only through `card-earned-cardon-arrival-survey`'s old start. On this branch's re-root those 35 entries (master's manifest text and
+press files, unchanged, in a scratch manifest beside this branch's ancestry: 45 entries) **pass every fact**:
+`release-check: PASS (45/45 milestones)`, `build/pc/release-check/run-lhxhnd8o/results.json` (revision 28a2f24fa plus that scratch
+manifest; the copies are not committed, they are master's). So once this branch is merged, master's chain **from New Game to street 3
+of sub-city 1 (chapter 9) has no forge**: nothing to re-record, the re-root does it.
+
+**Street 3 on that loadout (the next wall).** The card at street 3's arrival (stage 29 area 2, (512, 5376), life 96 of 96, the Active
+Buster, buster 2/1/2/0, no damage cut) meets two cars (kind 0x48, life 768 each), the train (pool b, kind 20, life 2,560) and seven
+records (four kind 0x37 at 672, three kind 3 at 448): about 7,500 life in all. The forged chain's street-3-to-stage-8 file
+(`config/pc_play_seg_ch9_clozer_stage8.press`) dies on it (96 → 24 by 6381, a game over later; every hit 40 here). Searched:
+- segroute66's street-3 walker (`build/pc/segroute66/live3b.py`, the forged chain's own decider) live on that card, 8 fixed and 48
+  random parameter sets (danger 500..1,000, close 350..800, waypoint radius 600..1,500, back 500..1,800, the 0x37 fight on or off,
+  buster or special): every run dies or survives without a kill; the best (`r23`: danger 800, close 600, haim 60, wr 1,100,
+  hfar 900, back 1,400, z1 3,000) lives to 10,500 at life 16 with all seven records up (about 2,300 of their life taken).
+- `tools/pc/routesearch.py beam` (lane6's street-2 method; this task adds `foe_dmg(kind, ...)`, the damage summed over every record of
+  those kinds, to its score names): a HUNT leg redrawn every 300 passes (targets 0x37 + 3, the cars, the train or all; fire distance
+  400..2,200; aim; buster, special or both; a back step; three shot dodges), 24 draws a slice, the best 4 kept, scored
+  `foe_dmg(55, 3, 72, 20) + 30 * hp` (run b1, 792 candidates, passes 5,100..15,000), then a second run on the cars and the train
+  (b2, 672 candidates, `3 * foe_dmg(72) + 2 * foe_dmg(20) + foe_dmg(55, 3) + 12 * hp`, to 13,500). b1 stays alive at life 96 and
+  takes 300..1,000 from the records every slice, but **kills nothing**: at 15,000 the lists hold nine records (four kind 3), all
+  near full life, so they come back faster than 40 a shot takes them. b2 lands nothing on the cars or the train (score 1,152 = life
+  96 every slice). A third run focused one record (b3, from b1's best at 15,000, 600-pass slices, scored on the lowest kind-3
+  life plus a kill bonus): it kills one kind-3 record at 15,598 but at life 16 (80 lost), and by 18,000 two lines of 24 live at life 4
+  with no second kill. The wall is the weapon, not the route: street 3 needs the Machine Buster (or attack parts) selected.
+
+**Forges left.** On the title-reaching entry `seg_ch9_clozer_mb_ending`: one, `card-forest-entrance`'s `equipment: uptown_nolife`
+(unchanged). On the new earned chain to chapter 9 (`seg_ch9_earned_uptown`), and, after the merge, on master's Machine Buster branch
+to street 3 (`card-lake-earned-mb-street3`): none.
+
+**Next approach.** Street 3 to stage 8 on the earned Machine Buster card, then stage 8 to the Main Gate (the Life Gauge and the
+sale, as `seg_ch9_clozer_mb_maingate_card`), the Main Gate's areas and both phases, all without the damage cut (the forged chain's
+phase 2 was won at life 4 *with* cut 3). Levers: the Machine Buster selected at the support car before sub-city 1
+(`card-lake-earned-mb-heal-terminal-machine` exists on master; the Uptown win and streets 1-2 would need walking again with it), or
+refractor money for the cut (9,500z for the first) and attack parts.
+
+**Redux** (black box; `jev_play.py replay --backend redux --compare`, the new file's presses to pass 10000 from the
+`card-road-stage10` card, step 50; local capture `build/pc/segroute96/redux/`): `DIFFERENT, first at pass 5150 (same to pass 5100):
+x PC -2089 vs Redux -2088`, 63 of 200 lines differ; the same prefix as `card-forest-entrance`'s (row 37's presses, m7-pcplay47).
+
+**PC fixes.** None: no PC stop or wrong behaviour was seen. `tools/pc/routesearch.py` and its test are master's, unchanged.
+
+## P-S96 r2 — the Machine Buster selected by inputs in chapter 9; street 3 is still the wall on the earned loadout (m7-segroute96-r2)
+
+**Review P2 (the re-rooted chain's descendants).** Since r1, `card-earned-cardon-arrival-survey` roots on `seg_forest_earned80_card`.
+The descendants' check evidence in `config/release_milestones.yaml` now reads "no inherited forge since m7-segroute96 (re-rooted on
+seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey)" (or "... the 0x604-only survey forge").
+Their press headers keep the old lines, marked "Historical, before m7-segroute96". `routelint --fix` wrote `# Inherited forges: none`
+on 46 files. The three shared files (`key2room_out`, `subcity_street2`, `subcity_key2room`) name `seg_lake_takeoff_join_card`'s forge,
+because a forged chain also uses them. The 0x604 survey leaves keep their disclosures. `routelint --range`: 0 findings.
+
+**The Machine Buster before street 3 (new leg).** `seg_ch9_mb_detour` (`config/pc_play_seg_ch9_mb_detour.press`, after lane6's
+street-2 and key-room-2 files, from `card-lake-earned-mb-street2`):
+- It leaves the street-3 walk in st05 and goes on to the Downtown support car (stage 27 area 1, (-3168, 1655), yaw 1024).
+- Change Weapon puts the Machine Buster in the special slot (wsel 8 -> 2 at 22621).
+- It comes back by the decoded door lists (`build/pc/segroute20/st1b-doors.json`, `st09-doors.json`; local) to street 3's arrival
+  at 27001, at life 88 (8 lost in stage 9 area 0), with 303z and Machine Buster energy 128.
+- No card: the leg ends at no game save. No forge.
+
+**Street 3 on that state (not cleared).**
+- Plain hunts (`routesearch.py sweep`, HUNT on kinds 0x37/3 with R2+TRIANGLE or TRIANGLE, fire 250..700, with and without a dodge)
+  all die by about 28,600. The best does 432 damage and uses about 30 of the 128 energy.
+- A beam (`routesearch.py beam`, 400-pass slices, 16 draws, best 4, buster / Machine Buster / both, the cars, the train or the
+  records, scored on `foe_dmg(55, 3, 72, 20) + 30 * hp + 3 * sp_energy`) holds life 88 but lands nothing after 28,100. Its energy
+  falls from 128 to 48 by 28,900.
+- Segroute66's street-3 decider (`build/pc/segroute66/live3b.py`) with r1's best parameters (`r23`) and the Machine Buster on the
+  small records ran 8 sets (R2+TRIANGLE or TRIANGLE, back 730 / 1,400, danger 600 / 800). All die (life 88 -> 0 at passes
+  28,932..29,982; o4 also ends at 30,708 on a decider ZeroDivisionError). Corrected in segroute97 (review P2) from the record-life
+  transitions in the retained `build/pc/segroute96/r2/l3/o*/probe.log`: per attempt the damage dealt is 1,480 / 400 / 256 / 616 /
+  1,448 / 400 / 760 / 1,016. Six of the eight hit the train (`b0`, 2,560 -> 2,520 four times, -> 2,360 in o0 and o4) and the second
+  car (`f2`, 768 -> 728, -> 568 in o0 and o4); the rest goes to the 0x37 and kind-3 records. The best (o0) still leaves about 6,600
+  of the listed life below.
+- **The wall is the earned damage.** The listed set holds 8,128 life: two cars of 768, a train of 2,560, four 0x37 records of 672
+  and three kind-3 records of 448, and the cars add small records at every window. The earned buster is attack 2; the forged chain
+  had attack 7 (90 a shot). The Machine Buster does about 15 damage per energy point, and its 128 points (about 1,900 damage) refill
+  only at the support car. Street 3's north door is shut during the fight, so the car cannot be reached mid-fight.
+- Zenny for attack parts is far off. Six kind-3 kills in stage 9 area 0 on the car route pay 15z (303 -> 318), against the 3,400z
+  for 0x505.
+
+**Forges left.** None on the earned chain to street 3 (`seg_ch9_mb_detour`, `card-lake-earned-mb-street3`). On the
+title-reaching entry `seg_ch9_clozer_mb_ending`: one, `card-forest-entrance`'s `equipment: uptown_nolife`, unchanged.
+
+**Levers (next).**
+1. Attack parts or a damage cut earned before chapter 9: money from sales (the census in `docs/pc-playthrough.md` stops at the
+   Forest) or a part found in a stage.
+2. Machine Buster energy: if its development level raises the energy, develop it further at the car.
+3. Street 3 split around the car: not possible while the north door is shut.
+
+**Redux** (black box; `jev_play.py replay --backend redux --compare`, the leg's three files to pass 27400 from
+`card-lake-earned-mb-street2`, step 50; local capture `build/pc/segroute96/r2/redux/`): `DIFFERENT, first at pass 5200 (same to pass 5150): z PC 6304
+vs Redux 6272, yaw PC 3890 vs Redux 3886, rand_calls PC 820 vs Redux 819`, 446 of 548 lines differ. Redux is in stage 0 at 27400:
+its run leaves the route after the first difference. The first difference is in lane6's street-2 file (the inherited prefix), long
+before the new file's presses (from about 18,100), so the new file is not compared on its own.
+
+**PC fixes.** None.
+
+**Release check.** All entries PASS 343/343 on e917a626c (farm; `build/pc/release-check/farm-69dh3es8/results.json`, local
+`run-uk9bgx37/results.json`).
+
+## P-S97 — lane6's street-3 to Main Gate legs on the forge-free chain; the fight on lane6's earned door card, not won (m7-segroute97-r1)
+
+**Review P2 (segroute96 r2).** The live3b bullet above now gives per-attempt damage from the retained record-life transitions
+(1,480 / 400 / 256 / 616 / 1,448 / 400 / 760 / 1,016; six of eight hit the train or the second car), and the census sum (8,128).
+
+**Lane6's legs replayed on the forge-free chain.** A scratch configuration of my ancestry plus lane6's street-3, key-room-3 and
+Junk Shop legs (lane6 tip bc4803473) passed 42/42 before the merge: street 3 cleared (flags 0x68 and 0x618 at pass 28820, life 36,
+3,180z), key room 3 at (3615, -512) at 30140. Two merges of master brought lane6's pcplay61-65 legs in (bc4803473, then 302968408 with
+`card-lake-earned-mb-maingate-door` and `seg_lake_earned_mb_maingate_arena`). `routelint --entry ID --fix` wrote
+`# Inherited forges: none` on their 12 press files; their evidence names the old Woods 0x604 forge as historical. Before the second
+merge, the same scratch method generated the door card on this chain: PASS 40/40 (run-huceol59).
+
+**The loadout by inputs.** On the door card (life 112 of 112, canteen 3/3, 2,980z, buster attack 2 from 0x509 + 0x50A), the START menu
+re-equips the owned Power Raiser (0x50D) in place of the Sniper Unit: Buster Parts, Equip, the first slot, RIGHT, CROSS. The buster
+attack becomes 3 (parts bytes 14 and 11) at pass 5540; the menu is closed at 5640. Lane6's turn + CIRCLE presses, 540 passes later,
+enter the arena (area 15) at 8790; the boss wakes at 9664 at life 112.
+
+**Phase 1 (kind 19, life 10,240).** On a scratch search card (the forged ending's area-2 save with a transplanted loadout: life
+112 of 112, buster attack 3, but also the **Machine Buster selected (wsel 2) at special energy 128** and an empty canteen of max 4;
+`zenny_raw` 701) the DODGE walker climbed (`routesearch climb`, evade.1 900, hold 4, r 1300) to a phase-1 win at about pass 20,800 at
+life 32. On the real door card (the **Active Buster, wsel 8, special energy 31**, canteen max 3) the canteen heals (+48 at life 16),
+but the boss's 48-life hits (no damage cut on the earned loadout; the forged chain's cut 3 made them 12) leave the best climb
+(clr1 r5/P14182_v04: hold 4, r 900, evade.1 1600, heal.below 20) with the boss at 4,240 and the player alive at life 16 when the
+32,000-pass search cap ends the run (a cap, not a death).
+
+**Phase 2 (kind 22, life 16,384).** Searched only from the scratch card's phase-1 win (life 32); the hits are 96 to 192, so any hit
+kills. A sweep then a 10-round climb (hold 4, r 600, evade.6 1000, jy -700) brought the boss to 3,280 at the 45,000 cap; a further
+climb to 62,000 (cl_p2b) won it: the boss at 0 at pass 51,902, life 24 (correction, m7-segroute98: this section first said 3,280).
+
+**The scratch wins are search evidence only, not a controlled comparison.** The scratch card differs from the earned door card in
+more than attack and life: weapon selection, special energy, canteen capacity, zenny and the rand all differ. In none of the three
+captures does the special energy change (128, 128 and 31 from start to end), so no run fired the special weapon. The weapon slot is
+therefore not shown to matter to the damage race, but neither is it shown not to: a claim about the earned fight must use the earned
+card's own runs.
+
+**The levers.** The fight is a damage race the earned loadout loses by a margin: the damage cut (0x53A, 9,500z) would quarter every hit
+and the Machine Buster's dodging already holds for thousands of passes. The Blaster Unit (0x505, 3,400z) gives attack 4 with 0x50D; the
+door card has 2,980z, so 420z more by inputs (refractor sales or enemy drops before the Main Gate) buys it. More life (a second Life
+Gauge) or a spare canteen widens each phase. The next approach: earn 420z on the way, buy 0x505, and climb both phases again from the
+door card.
+
+## P-S98 — phase 1 won on lane6's earned door card; phase 2 climbed to 1,648, not won (m7-segroute98-r1)
+
+| Segment | Start | Verified end |
+| --- | --- | --- |
+| `config/pc_play_seg_lake_earned_mb_maingate_phase1.press` (4,399 presses; release entry `seg_lake_earned_mb_maingate_phase1`) | `card-lake-earned-mb-maingate-door` | Pass 18762: phase 1 won, the boss (kind 19) at 0 at 18760, life 16 of 112 |
+
+**The canteen is one heal, not three.** `canteen 3/3` is three units of 16 life used together: one use takes it from 3 to 0 and life
+from 16 to 64 (segroute97 swr/v005 at 11152; the winning line at 12554). The life budget for the whole fight is 112 + 48 = 160, against phase 1's 48-life hits (contact 64) and
+phase 2's 96..192.
+
+**Why segroute97's best "lived" to its cap.** clr1 r5/P14182_v04 (boss 4,240, life 16 at the 32,000 cap) did not survive: its
+DODGE leg's heal (`heal.below 20`) fired at 14830 on an empty canteen, the START menu's message stayed open (gmode 4, msg 14/15) and
+the walker tapped CROSS on it until the cap, with the game paused. Raising the cap to 60,000 (climb `c1`) changed nothing: every child
+froze the same way. Not a PC fault: the spec's heal had no canteen left to use.
+
+**Phase 1 won.** Climb `c2` from P14182_v04 with the heal removed (`heal: null`), `--backs 40,100,200,400`, grid hold 3/4/6, r
+600/900/1300, evade.1 900/1600: seven rounds (boss 4,240 → 0), each branching before the next hit. The winner, r7/P18094_v08 (hold 4,
+r 900, evade.1 900, no heal), brings the boss to 0 at 18760 at life 16, attack 3, the Active Buster (wsel 8, energy unchanged: the
+special weapon is never fired). Hits taken (a PC replay of the file, `rp1`): 112 → 64 at 10088, → 16 at 12404, the canteen at
+12554 (→ 64), → 16 at 14742; none after. The replay ends at 18800 at (680, -278), life 16, as the live run.
+
+**Phase 2 (kind 22, life 16,384) not won.** It is present from 20932 (the scratch fight's offset, 2,172 passes after the phase-1
+death). Phase 2 starts at life 16, the phase-1 endpoint; a 48-point hit kills from there, an 8-point one does not. A sweep from 20932 (16 variants) dies at once (best 14,656). Climb `cp2` (branch-before-each-hit,
+192 children a round, grid hold/r/jy/evade.6) from the best (hold 6, r 600, jy -700, evade.6 1400), eleven rounds: the boss
+14,656 → 12,256 → 10,624 → 7,744 → 7,168 → 5,680 → 5,200 → 4,480 → 3,472 → 2,272 (r10/P38886_v12: hold 4, r 600, jy -500, evade.6
+1000; life 8 at its branch 38886, fatal hit at 41310 (8 → 0), the run ends at 42146). The chain lost 8 life in
+round 4 (r4/P29208_v24: 16 → 8 at 29828); every later round branches at life 8. Round 11's "best" was a hold-3 run cut short (below). Climb `cp3` (holds 4..8 only) from r10: 2,224, life 8
+at its branch, dead 34 passes later, so no branch point of 40 or more fitted and the climb stopped. Climb `cp4` from r10 with
+branch points 40..2000 passes before the hit (384 children): **1,648** (r1/P40310_v14: hold 5, r 600, jy -700, evade.6 1000; life 8
+at its branch 40310 and still 8 at boss life 1,648 at 41284, fatal hit at 41286 (8 → 0), the run ends at 42422). Stopped there at the end of the time box (about 3,500 search runs in phase 2).
+
+**Next.** (Done in P-S103, m7-segroute103: phase 2 won at life 56 from P-S101's life-64 phase-1 line, by a climb over `evade.1/2/3/4` and `jumps.4/6`.) Phase 2 needed about 1,650 more damage from the best branch, which carries life 8 (phase 2 itself starts at 16); the
+next hit of 8 or more kills. Levers, cheapest first: more `cp4` rounds (each
+round gains 500..1,000; branch points far before the hit help when the player is already low); a phase-1 line that ends with more
+life (the canteen used later, or one hit fewer: phase 1 took three); attack 4 (lane3's Blaster Unit door card,
+`card-lake-earned-mb-maingate-door-blaster`, m7-segroute99), which shortens both phases by a quarter; a Life Gauge (3,000z at max
+112, 20z more than the door card's 2,980z): max life 112 → 128, +16, so the phase-1 budget with the one-use canteen (+48) is
+176 instead of 160. Three 48-point hits then leave 32 instead of 16 (a fourth still kills): the gauge buys margin in phase 2,
+not one more phase-1 hit.
+
+**Tool fix.** A `hold` of 3 in a grid made the walker reply `A RIGHT 3`, which the game refuses (`JEV_MIN_HOLD` 4: "bad reply"); the
+run stopped at once without its next hit and was ranked alive and best (cp2 round 11). `routesearch.py` now refuses a hold below 4
+before anything runs.
+
+**Forges.** None: the entry's ancestry is lane6's forge-free chain to the door card (`# Inherited forges: none`). The title's ancestry
+is unchanged (`seg_ch9_chained_mb_ending`: `card-clozer-chained-gen-boss-join`'s stage/entry/pos, `card-forest-entrance`'s
+equipment; `seg_ch9_clozer_mb_ending`: `card-forest-entrance`'s equipment).
+
+## P-S101 — phase 1 won at life 64; phase 2 from 64 climbed to 4,288, not won (m7-segroute101-r1)
+
+**The new leg.** `seg_lake_earned_mb_maingate_phase1_life64` (`config/pc_play_seg_lake_earned_mb_maingate_phase1_life64.press`,
+frames 18020; `seg_lake_earned_mb_maingate_phase1` is kept): segroute98's file with one hit fewer. Its presses are P-S98's to 14542;
+then routesearch climbs `c1`..`c5` (build/pc/segroute101) with a score that counts the boss damage done before life first drops
+below 40 (`first_below('hp', 40)`), and a kill with no such drop as 100,000 + 1,000 × the life at the kill (`at('hp', foe_dead(19))`).
+The climbs stalled at a hit near 16258 (boss 2,032 left): the boss's act 4 fires homing shots (kind 129) and the leg had no evade for
+act 4. With `evade.4` and `jumps.4` in a random draw (`c5`, seed 5, 48 draws, backs 40..800), three rounds won it: r3/P17470_v21
+(hold 4, r 1115, jy -454, evade.1 1431, evade.4 865, jumps.4 35, no heal) brings the boss to 0 at 17980 with life 64. A PC replay of
+the file (`rp64`, to 18020): 112 → 64 at 10088, → 16 at 12404, the canteen at 12554 (→ 64), no hit after; it ends at (653, 298),
+life 64, canteen 0/3, as the live run. Redux (black box) against a PC capture of the same file, 9600..15000 step 10:
+`cross-check: SAME to pass 15000 (541 state lines compared)`, past the first changed press (14542).
+
+**Phase 2 from life 64, not won.** Kind 22 (life 16,384) is the live record from 20158 (a stale life-0 record of kind 22 stands
+before it; a run from 20152 scored that as a kill). A sweep from 20160 (24 variants): best v002 (hold 4, r 600, jy -700, evade.6
+1000), boss 12,880, life 64 → 0 at 23358 in one hit. **A phase-2 hit takes 8 or kills**: in the kept phase-2 logs (90 of
+`cq1`, 10 of the sweep) the hits are 64 → 0 (70), 56 → 0 (24), 48 → 0 (6), 64 → 56 (10) and 56 → 48 (6). So life 64 buys a few
+8-point hits over life 16, not a 48-point margin. Climb `cq1` from v002 (192 children a round: hold 4/5/6, r 600/900, jy -500/-700, evade.6 1000/1400, backs
+40..2000): 12,880 → 11,152 → 8,800 → 7,264 → 6,304 → 6,112 → 5,968 → 5,392 → **4,288** (r8/P35630_v05: hold 4, r 900, jy -500,
+evade.6 1400; life 56 at its branch 35630, fatal hit at 37384 (56 → 0), the run ends at 38192); round 9 found nothing better.
+
+**Next.** Phase 2's walls are one-hit kills at any life seen here, so the lever is not life but dodging: the phase-1 lesson (an act
+the leg had no evade for) says to search `evade.2/3/4/1` and `jumps.4/6` (the phase-2 leg sets them, never searched) in a random
+climb from r8/P35630_v05, and to continue P-S98's cp4 chain (boss 1,648) the same way. Attack 4 (lane3's blaster door card) still
+shortens the fight by a quarter.
+
+**Tool.** `routesearch.py` names: `at(field, pass)`, `first_below(field, value)`, `hit_list`, `foe_min(kind, before)`, and `next`,
+`any`, `all` in an expression (tests in `tests/test_routesearch.py`).
+
+**Forges.** None (`# Inherited forges: none`; the same start as P-S98). The title's ancestry is unchanged (P-S98's list).
+
+## P-S103 — phase 2 won at life 56 on lane6's earned door card; the chain on to chapter 11 (m7-segroute103-r1)
+
+| Segment | Start | Verified end |
+| --- | --- | --- |
+| `config/pc_play_seg_lake_earned_mb_maingate_mb_won.press` (16,759 presses; release entry `seg_lake_earned_mb_maingate_mb_won`; an unmodified generated card at 54590, added in m7-segroute108) | `card-lake-earned-mb-maingate-door` | Pass 54580: stage 27 area 1 (from 54180), chapter 11, life 56 of 112, attack 3 |
+
+**The leg.** P-S101's file (`seg_lake_earned_mb_maingate_phase1_life64`, phase 1 won at 17980 with life 64, the canteen used) to its
+last press, then phase 2 (kind 22, life 16,384, the live record from 20158). One hit in phase 2: 64 → 56 at 34800. The boss reaches 0 at
+**45486 with life 56**; R2+SQUARE every 2 passes from 45488 to 45700 (lane3's finding in m7-segroute102: the record at 0 fights on until it
+is hit again), then the scenes with no input to stage 27 area 1 at 54180, chapter 11. Attack 3 throughout (the owned Power Raiser,
+re-equipped in the START menu at the arena).
+
+**The search.** Climb `cr1` (`routesearch.py climb`, branch before each hit, backs 40/100/200/400/800/1400, 32 random draws a round,
+seed 103; score `2 × (16,384 − boss life) − 400 × hits`, a kill 100,000 + 100 × life) from P-S101's best (cq1 r8/P35630_v05, boss
+4,288). It drew the keys the phase-2 leg set but never searched (`evade.1/2/3/4`, `jumps.4/6`) beside `hold`, `r`, `jy` and `evade.6`.
+Boss life by round: 4,000 → 3,088 → 2,704 → 2,320 → 1,360 → 928 → 352 → **0** (r8/P44388_v07; 1,344 runs, 162 min). Winning
+parameters: hold 4, r 1076, jy -408, evade.1 2780, evade.2 1795, evade.3 2851, evade.4 1585, evade.6 1098, jumps.4 21, jumps.6 47.
+P-S98's cp4 chain (boss 1,648 at life 8) was not continued: not needed.
+
+**Replays.** A PC replay of the file (`rw1`, step 10, to 55000) gives the run's figures above and ends at (-3648, -135), the place
+lane3's attack-5 win ends (`seg_lake_earned_mb_maingate_omega_mb_won`, m7-segroute102, from its own door-omega card). The search ran
+from segroute97's door card; the release check plays the entry from master's re-cut door card (m7-pcplay66), on which the life-64
+phase-1 entry passes with every fact (release check at the merge, 364/364).
+
+**Attack 4/5.** Master holds lane3's `card-lake-earned-mb-maingate-door-blaster` (m7-segroute99; attack 5, life 96 of 96, no canteen).
+At attack 5 phase 2 is 256 shots instead of 512 at attack 3, so a leg from it is about half as long in both phases. Lane3 won both
+phases at attack 5 in m7-segroute102 (not yet on master, from its door-omega card), so it was not repeated here.
+
+**Forges.** None: lane6's forge-free chain to the door card (`# Inherited forges: none`). The release entry saves an unmodified generated card at
+54590 (added in m7-segroute108); its one child is P-S108's ending (`seg_lake_earned_mb_maingate_ending`). The title entries are unchanged.
+
+## P-S108 — chapter 11 to the title by inputs from decomp's Machine Buster win (m7-segroute108-r1)
+
+| Segment | Start | Verified end |
+| --- | --- | --- |
+| `seg_lake_earned_mb_maingate_mb_won` (P-S103's leg, unchanged presses) now saves a card (`card: generate, at 54590, chain: copy`) | `card-lake-earned-mb-maingate-door` | Pass 54590: the card, stage 27 area 1, life 56 of 112 |
+| `config/pc_play_seg_lake_earned_mb_maingate_ending.press` (24 presses; release entry `seg_lake_earned_mb_maingate_ending`, no card) | `seg_lake_earned_mb_maingate_mb_won` | Pass 25750: the title (stage 1), chapter 0, life 80 (the title's own) |
+
+**The card.** P-S103's leg saves at its own end, in scene `48`'s hand-over in stage 27 area 1, as lane3's m7-segroute104 did from its
+attack-5 win (no save point is reachable in chapter 11: Roll's first choice starts the ending at once). It is the live state of that pass,
+saved by `pc_game --save-at` (no stage, entry or position override). State line at 54589 (`build/pc/segroute108/gen/probe.log`, the run's
+last line before the save; `build/pc/segroute108/gen/gen.log`: `saved BASLUS-00603-DASH00 on card 1 at pass=54590 ... stage=27 ...
+result 0`): stage 27 area 1, (-3648, -1, -135), yaw 2048, life 56 of 112, chapter 11 (pending 11), 2980z (`zenny_raw` 298), attack 3
+(part0 14, part1 11, part2 0), canteen 0 of 3, special-weapon energy 0. Place and life are those of the Ω branch's card (49390); Zenny,
+weapon and parts are this branch's own.
+
+**The leg.** lane3's `config/pc_play_seg_lake_earned_mb_maingate_omega_ending.press` (P-S104) replayed unchanged, **shift 0**: the
+Continue from this card gives the same timings (stage 27 at 4940, in play at 5100), so every press lands where it did (same
+`input_sha256`). The card's Continue (six title presses), then decomp's m7-segroute47 stage-27 presses from pass 5400 (UP+RIGHT, UP,
+UP+RIGHT, R1, CIRCLE, eleven CROSS, two CIRCLE; the last at 5562). No new presses were needed.
+
+| Pass | State (`build/pc/segroute108/try1/probe.log`, step 10, unless named) |
+| --- | --- |
+| 4940 | stage 27 area 1 (the Continue), life 112 of 112 (the card holds 56), chapter 11, 2980z, attack 3 |
+| 5100 | in play (`gmode` 3) at (-3648, -135) |
+| 5420 | in front of Roll at (-3408, 441) |
+| 5428 / 5538 | her message / her question (`build/pc/segroute108/roll/probe.log`, step 2); `sel` 0, the first choice |
+| 6540 | stage 30 (the ending), areas 3, 1, 2, 1, 5, 3 (6670 .. 10190) |
+| 20600 | stage 21 (the epilogue) |
+| 25610 | chapter 0 |
+| 25700 | the title (stage 1), life 80 (the title's own) |
+
+All 24 presses went down (`build/pc/segroute108/try1/pc_game.log`). Life is 112 from 4940 to 25610: no hit is taken in chapter 11.
+
+**State identity.** The new leg starts from a card saved on this branch (not a re-rooted card). Saved gameplay state against the win
+leg's end (54580/54589): place (stage 27 area 1, (-3648, -135)), Zenny, weapon, parts, canteen and chapter agree across the
+Continue; of the saved fields only life changes (56 -> 112 at 4940). Scene-load fields, not saved state, differ while the Continue
+loads: `win` 46 -> 20, `gmode` 3 -> 1, `step` 2 -> 0 at 4940; at 5100 `win` and `gmode` agree with 54589 again and `step` stays 0.
+
+**Forges.** None. `tools/pc/forge_census.py --chain seg_lake_earned_mb_maingate_ending`: 39 entries, 0 forge, no override; the joins
+are the chain's saves (`chain: copy`), the new one `seg_lake_earned_mb_maingate_mb_won` at 54590 (56 -> 112 at the Continue).
+
+## P-S109 — the earned chain is the release chain (m7-segroute109-r1)
+
+With P-S108's ending leg, the chain `new_game` → … → `card-lake-earned-mb-maingate-door` → `seg_lake_earned_mb_maingate_mb_won` →
+`seg_lake_earned_mb_maingate_ending` reaches the title by inputs with no forge: `tools/pc/forge_census.py --chain
+seg_lake_earned_mb_maingate_ending --life-max 80` prints "39 entries; 0 forge", and no link has an override.
+`docs/playthrough/README.md` ("The chain that reaches the title") now names it as the release chain, with the full census table
+(9 joins below life_max and their owners) and the heal chain kept below it as historical, its 29 now-redundant entries listed
+(they stay in the manifest). The one join on this chapter's legs is the win's card (54590, life 56 of 112, the Continue gives
++56); its lever is one run from the door through the win to the title, as lane3's m7-segroute105 did on the Omega branch.
+`tests/test_release_check.py` (`test_segroute109_release_chain_new_game_to_the_title_has_no_forge`) walks the links and asserts
+0 forge keys on each and the title at the end.

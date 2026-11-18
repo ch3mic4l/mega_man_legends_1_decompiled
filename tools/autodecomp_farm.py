@@ -577,9 +577,15 @@ class AdRun(ff.Run):
         missing = [k for k in keys if "meta" not in results.get(k, {}) or "out" not in results.get(k, {})]
         if missing:
             a.min_job = 1.0
-            retry = self.retry_batches(group, batches, ids, missing)
-            if retry:
-                rbatches, rmem = retry
+            # functest_farm's retry_batches gives (again, slow, lost) since m7-ftslow1/2: `again` is (batches, memory) or None, `slow` and
+            # `lost` are the time-limit and lost jobs' functions as batches, each planned under --max-jobs on its own. autodecomp has no pinned
+            # resubmit: their drafts are planned again together, so the one retry stays within --max-jobs, and go out once at `again`'s
+            # memory (a.mem when there is none), as one lost job did before (gate130).
+            again, slow, lost = self.retry_batches(group, batches, ids, missing)
+            rnames = [k for b in (again[0] if again else []) + list(slow) + list(lost) for k in b]
+            rbatches = ff.plan(rnames, self.est, a.min_job, a.max_jobs) if rnames else []
+            if rbatches:
+                rmem = again[1] if again else a.mem
                 rids = [f"b{len(batches) + i + 1:03d}" for i in range(len(rbatches))]
                 self.stage(rbatches, len(batches) + 1)
                 group2, jobs2 = self.submit(rids, rmem, tsecs, 2)

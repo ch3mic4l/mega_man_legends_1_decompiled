@@ -1360,6 +1360,9 @@ The new exterior and underground files each have a full PC replay and
 one bounded same-card Redux comparison. Clozer's raised entrance remains
 an open input gap; no Woods completion or Redux completion is claimed.
 
+Historical: m7-segroute96 (P-S96, [4](4-maingate-ending.md)) started that chain from decomp's `seg_forest_earned80_card`; the
+m7-segroute96merge merge dropped that card, and the chain starts from master's `card-earned-forest-604-survey` (P-S75, row E1).
+
 ## P-70: Data's heal before the woods-license save (m7-pcplay70)
 
 `card-earned-woods-license` (lane3's P-S75 leg, `config/pc_play_seg_woods_earned_license.press`, from `card-road-stage10`) saved
@@ -1376,3 +1379,37 @@ at life 33 of 80, so the forest card's Continue gave +47. m7-pcplay70 puts a det
   `src/main/game_80064060.c`: `SV(u32, 0x180) = GW(u32, 0xC)`), which counts every frame up to 0xA4CB7F.
 - The child, `card-earned-forest-604-survey`, replays all 3,093 state lines identically (rand too) from either card and ends at
   life 80 in both; its card differs only in play time, so every later card inherits only play-time differences.
+
+## P-71: Energy Charge before the cardon arrival save (m7-pcplay71)
+
+`card-earned-cardon-arrival-survey` (`config/pc_play_seg_cardon_earned_arrival.press`) saved at life 42 of 80, so its Continue
+gave +38. m7-pcplay71 puts a detour into the leg in stage 12, before the door to stage 14:
+- From 22500 a livewalk walk to the support car (the `shots=` kind-17 record) at (2965, 3740), TURN to yaw 2048, CIRCLE at 22998:
+  SUPPORT (gmode 5) two passes later. Without the TURN the yaw was about 400 off and SUPPORT never opened.
+- The woods-license leg's menu presses (Talk to Data, Energy Charge), shifted: life 80 at 25148, control back at 30924 (a new
+  check, (3232, -1, 3424), yaw 0).
+- Energy Charge also refills the special weapon's energy, a saved field. A walk back to (3096, 5199), yaw 2056, then 16
+  R2+TRIANGLE presses 60 passes apart (31310 on) spend it back to the old 12.
+- The old presses from 22752 follow, shifted +9548. Same end place, saved at 34667 at 80 of 80 (the old 25116 check is now 34664,
+  with `sp_energy: 12`).
+- State lines from 22752 to the save (2,368 aligned samples, old 22752-25119 against new 32300-34667, pass, life and rand_calls
+  set aside): all 2,368 differ in the `cd` counter, 4 higher on the new run (34 against 38 at the start, 37 against 41 at the save;
+  the detour's extra CD reads). `shots` differ in 227 (stage 12, old 22752-22978), x (3096 against 3100) and yaw (2050 against
+  2056) in 27 (stage 12, before the door's auto-walk). `recs` and every other field match. Evidence: ignored
+  `build/pc/p71/ca-base1/probe.log` (old) and `build/pc/p71/sp9548/probe.log` (new).
+- None of these is in the saved card: it differs from the old one only in life (+0x1CC, 42 → 80), play time and the save seal (the
+  rand-seeded words). The child `card-earned-cardon-chapter4-survey` replays all 32,636 state lines identically (rand too) from the
+  new card. The live-only differences stand by the orchestrator's ruling of 2026-11-17 (they may differ when the card differs only
+  in the allowed bytes and every child replays identically).
+
+## P-71: the chapter-4 survey card stays at life 46 (m7-pcplay71)
+
+`card-earned-cardon-chapter4-survey` (`config/pc_play_seg_cardon_earned_keys.press`) takes four hits in stage 14 (11045, 11149,
+14291, 27869) and one pickup (27729): life 46, Continue +34. Its leg never leaves stage 14, and its end place (656, -481, 2848),
+yaw 3052, is the spot where the chapter-4 talk is started with CIRCLE, not a door spawn. A detour works up to the heal:
+- From the area-0 spawn (30201): the stage-14 exit at (-3137, 2813), yaw 2132 (a CROSS jump onto the step at x -2840 first), the
+  exit prompt, stage 12, the chapter-3 car at (3231, 3790) (CIRCLE from (3070, 3526) at yaw 2390), and Energy Charge: life 80.
+  27 R2+TRIANGLE presses spend the special energy back to 5. The stage-12 door brings the player back to stage 14 at (-3179, 2816).
+- It fails at the talk spot. The old leg reaches x 656 by a diagonal walk from the area 1 → 0 door spawn. The way back from stage
+  12 comes from the west, and every walk or press stands on 687, 655 or 623 (a 32-unit grid one unit off). The area 0 → 1 door
+  did not open from area 0 (CIRCLE at (-768, 1856), yaw 0), so the old spawn cannot be reached again either.

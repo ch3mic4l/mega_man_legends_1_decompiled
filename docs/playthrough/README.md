@@ -1,10 +1,10 @@
 # The PC playthrough: forge census
 
 The release chain is the chain of `config/release_milestones.yaml` entries that `tools/pc/release_check.py` replays from New
-Game to the title. Each entry's `start` names the card it Continues from. This page lists every forge, join card, position
-override and forced flag that chain still uses (m7-segroute64, 2026-11-14). It is built from the YAML's `card:` keys and the
+Game to the title. Each entry's `start` names the card it Continues from. Since m7-segroute109 (2026-11-17) that is the earned chain, with no forge
+(below); this page also keeps the historical heal chain's forges, join cards, position overrides and forced flags (m7-segroute64, 2026-11-14). It is built from the YAML's `card:` keys and the
 press files' headers, and gives facts only. The chapter files hold the routes: [1 Forest and Cardon](1-forest-cardon.md),
-[2 the Lake](2-lake.md), [3 Clozer](3-clozer.md), [4 Main Gate to the ending](4-maingate-ending.md).
+[2 the Lake](2-lake.md), [3 Clozer](3-clozer.md), [4 Main Gate to the ending](4-maingate-ending.md), and the census of the whole Omega route ([5](5-omega-route.md), m7-segroute105).
 
 How a card forges (`tools/pc/release_check.py`, `command()`; `src/pc/game/pc_main.c`):
 - A generated card is a save at an arbitrary pass (`card.at`).
@@ -14,13 +14,97 @@ How a card forges (`tools/pc/release_check.py`, `command()`; `src/pc/game/pc_mai
   `tools/pc/story_card.py`. The presets are its `EQUIPMENT` table.
 - The next leg Continues from the card, and Continue sets life from life_max.
 
-## The chain that reaches the title
+## The chain that reaches the title (the release chain, m7-segroute109)
 
-The heal chain, start links in order:
+Since m7-segroute109 (2026-11-17) the release chain is the **earned chain**: 39 start links from New Game to the title, every one
+played by inputs, with **no forge key and no override** on any link (`tools/pc/forge_census.py --chain
+seg_lake_earned_mb_maingate_ending --life-max 80`: "39 entries; 0 forge"; `tests/test_release_check.py`,
+`test_segroute109_release_chain_new_game_to_the_title_has_no_forge`, walks the same links and asserts it). Lane6's earned chain
+to the Machine Buster's door (below, "Earned chain"), then decomp's fight and ending legs:
 
-`new_game` → `seg_lake_takeoff_join_card` → `seg_clozer_gen_boss_join_card` → `seg_ch8_heal_card` → `seg_ch9_heal_subcity1_card` →
+`new_game` → `card-attack` → … (the earned chain below) → `card-lake-earned-mb-maingate-door` → `seg_lake_earned_mb_maingate_mb_won`
+(the Machine Buster won at attack 3, m7-segroute103; its card at 54590, m7-segroute108) → `seg_lake_earned_mb_maingate_ending`
+(chapter 11, the ending and the title at pass 25750; m7-segroute108, [4](4-maingate-ending.md) P-S108).
+
+Its one non-input step per link is the save itself (`generate: true` at a pass the route picks, `chain: copy` after
+`card-attack`). The Omega route ([5](5-omega-route.md), lane3's Power Raiser Ω branch, 40 links) shares links 1 to 35 and also
+reaches the title with 0 forges.
+
+Life figures: the manifest's last `hp` check at or before each save (life_max 80 up to the city gauge, 96 from
+`card-lake-earned-mb-city-gauge`, 112 from the Junk Shop's second gauge in `card-lake-earned-mb-maingate-entry`'s leg). The Omega
+census read the shared cards' images and found them equal to those checks ([5](5-omega-route.md), "The links").
+
+| # | Entry | Start | Card at | Life at the save / life_max | Join below life_max | Forge / override | Owner of the join |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `card-attack` | `new_game` | 90028 | 30 / 80 (check at 90026) | yes, +50 | none | lane3 m7-segroute107 / lane6 m7-pcplay72 (E7) |
+| 2 | `card-attack-unforged-win` | `card-attack` | 38201 | 11 / 80 (check at 38200) | yes, +69 | none | lane3 m7-segroute107 / lane6 m7-pcplay72 (E7) |
+| 3 | `card-cityhall-unforged-heal` | `card-attack-unforged-win` | 53683 | 80 / 80 (check at 53682) | no | none | - |
+| 4 | `card-road-stage10` | `card-cityhall-unforged-heal` | 30352 | 32 / 80 (check at 30346) | yes, +48 | none | lane3 m7-segroute107 / lane6 m7-pcplay72 (E7) |
+| 5 | `card-earned-woods-license` | `card-road-stage10` | 55524 | 80 / 80 (check at 55518) | no | none | - |
+| 6 | `card-earned-forest-604-survey` | `card-earned-woods-license` | 6188 | 80 / 80 (check at 6184) | no | none | - |
+| 7 | `card-earned-cardon-arrival-survey` | `card-earned-forest-604-survey` | 34667 | 80 / 80 (check at 34664) | no | none | - |
+| 8 | `card-earned-cardon-chapter4-survey` | `card-earned-cardon-arrival-survey` | 32635 | 46 / 80 (check at 32632) | yes, +34 | none | lane6 m7-pcplay72 (E6) |
+| 9 | `card-lake-earned-takeoff-survey` | `card-earned-cardon-chapter4-survey` | 33497 | 80 / 80 (check at 33494) | no | none | - |
+| 10 | `card-lake-earned-boat1-won-survey` | `card-lake-earned-takeoff-survey` | 43811 | 80 / 80 (check at 43810) | no | none | - |
+| 11 | `card-lake-earned-machine-buster` | `card-lake-earned-boat1-won-survey` | 28346 | 80 / 80 (check at 28344) | no | none | - |
+| 12 | `card-lake-earned-mb-ruins` | `card-lake-earned-machine-buster` | 41698 | 80 / 80 (check at 41690) | no | none | - |
+| 13 | `card-lake-earned-mb-key1` | `card-lake-earned-mb-ruins` | 12620 | 50 / 80 (check at 12616) | yes, +30 | none | lane6 m7-pcplay72 (E6) |
+| 14 | `card-lake-earned-mb-key2` | `card-lake-earned-mb-key1` | 11536 | 80 / 80 (check at 11534) | no | none | - |
+| 15 | `card-lake-earned-mb-key2-home` | `card-lake-earned-mb-key2` | 9400 | 80 / 80 (check at 9396) | no | none | - |
+| 16 | `card-lake-earned-mb-key3` | `card-lake-earned-mb-key2-home` | 11964 | 80 / 80 (check at 11960) | no | none | - |
+| 17 | `card-lake-earned-mb-gate` | `card-lake-earned-mb-key3` | 24114 | 80 / 80 (check at 24112) | no | none | - |
+| 18 | `card-lake-earned-mb-boss-won` | `card-lake-earned-mb-gate` | 15998 | 16 / 80 (check at 15996) | yes, +64 | none | lane6 m7-pcplay72 (E6) |
+| 19 | `card-lake-earned-mb-takeoff` | `card-lake-earned-mb-boss-won` | 41608 | 80 / 80 (check at 41602) | no | none | - |
+| 20 | `card-lake-earned-mb-clozer-area5` | `card-lake-earned-mb-takeoff` | 26735 | 80 / 80 (check at 26732) | no | none | - |
+| 21 | `card-lake-earned-mb-clozer-area9` | `card-lake-earned-mb-clozer-area5` | 8279 | 40 / 80 (check at 8276) | yes, +40 | none | lane6 m7-pcplay72 (E6) |
+| 22 | `card-lake-earned-mb-clozer-key535` | `card-lake-earned-mb-clozer-area9` | 7872 | 80 / 80 (check at 7868) | no | none | - |
+| 23 | `card-lake-earned-mb-clozer-generator` | `card-lake-earned-mb-clozer-key535` | 7332 | 80 / 80 (check at 7328) | no | none | - |
+| 24 | `card-lake-earned-mb-clozer-active-flutter` | `card-lake-earned-mb-clozer-generator` | 17233 | 80 / 80 (check at 17230) | no | none | - |
+| 25 | `card-lake-earned-mb-clozer-key534` | `card-lake-earned-mb-clozer-active-flutter` | 9802 | 80 / 80 (check at 9800) | no | none | - |
+| 26 | `card-lake-earned-mb-clozer-roof` | `card-lake-earned-mb-clozer-key534` | 6476 | 80 / 80 (check at 6474) | no | none | - |
+| 27 | `card-lake-earned-mb-clozer-boss` | `card-lake-earned-mb-clozer-roof` | 11824 | 80 / 80 (check at 11820) | no | none | - |
+| 28 | `card-lake-earned-mb-clozer-console-area4` | `card-lake-earned-mb-clozer-boss` | 8360 | 80 / 80 (check at 8358) | no | none | - |
+| 29 | `card-lake-earned-mb-clozer-console` | `card-lake-earned-mb-clozer-console-area4` | 6534 | 80 / 80 (check at 6530) | no | none | - |
+| 30 | `card-lake-earned-mb-clozer-air-first` | `card-lake-earned-mb-clozer-console` | 23374 | 80 / 80 (check at 23372) | no | none | - |
+| 31 | `card-lake-earned-mb-city-gauge` | `card-lake-earned-mb-clozer-air-first` | 43529 | 96 / 96 (check at 43526) | no | none | - |
+| 32 | `card-lake-earned-mb-uptown-win` | `card-lake-earned-mb-city-gauge` | 26900 | 48 / 96 (check at 26880) | yes, +48 | none | swfix m7-uptown2 (E3) |
+| 33 | `card-lake-earned-mb-subcity1` | `card-lake-earned-mb-uptown-win` | 13020 | 96 / 96 (check at 13000) | no | none | - |
+| 34 | `card-lake-earned-mb-street2` | `card-lake-earned-mb-subcity1` | 27690 | 96 / 96 (check at 27680) | no | none | - |
+| 35 | `card-lake-earned-mb-street3` | `card-lake-earned-mb-street2` | 19210 | 96 / 96 (check at 19200) | no | none | - |
+| 36 | `card-lake-earned-mb-maingate-entry` | `card-lake-earned-mb-street3` | 39592 | 112 / 112 (check at 39582) | no | none | - |
+| 37 | `card-lake-earned-mb-maingate-door` | `card-lake-earned-mb-maingate-entry` | 26356 | 112 / 112 (check at 26330) | no | none | - |
+| 38 | `seg_lake_earned_mb_maingate_mb_won` | `card-lake-earned-mb-maingate-door` | 54590 | 56 / 112 (check at 54580) | yes, +56 | none | decomp (m7-segroute108); not worked |
+| 39 | `seg_lake_earned_mb_maingate_ending` | `seg_lake_earned_mb_maingate_mb_won` | - | no card: the title at pass 25750 | - | none | - |
+
+Totals: 39 links (38 cards + the ending leg); **0 forges, 0 overrides**; **9 joins below life_max** (rows 1, 2, 4, 8, 13, 18, 21,
+32, 38), each a Continue that refills the difference. Owners: E7 (rows 1, 2, 4) lane3's m7-segroute107 and lane6's m7-pcplay72;
+E6 (rows 8, 13, 18, 21) lane6's m7-pcplay72; E3 (row 32) swfix's m7-uptown2; row 38 decomp's own (no task yet). Row 38's lever:
+one run from the door through the win to the title with no card at 54590, as lane3's m7-segroute105 did on the Omega branch
+(`seg_lake_earned_mb_maingate_omega_through`: the game's own stage-27 load sets life 56 -> 112 with no input), so the refill
+would be the game's, not a Continue's.
+
+### The heal chain (historical; no longer the release chain)
+
+Until m7-segroute109 this page named the heal chain as the chain that reaches the title. Its entries stay in
+`config/release_milestones.yaml` and the release check still replays them; retiring them is a later decision. Its start links
+in order (corrected in m7-segroute109: the Clozer link is `seg_clozer_boss_card`; `seg_clozer_gen_boss_join_card`, rows 4 and 4a
+below, is no longer in the manifest):
+
+`new_game` → `seg_lake_takeoff_join_card` → `seg_clozer_boss_card` → `seg_ch8_heal_card` → `seg_ch9_heal_subcity1_card` →
 `seg_heal_street2_card` → `seg_heal_street3_card` → `seg_heal_stage8_card` → `seg_heal_stage8_ending` (the title, checked at pass
-76664).
+76664). `forge_census.py --chain seg_heal_stage8_ending` gives "8 entries; 1 forge: `seg_lake_takeoff_join_card`".
+
+**Redundant once the earned chain is the release chain:** every entry that descends from the forged `seg_lake_takeoff_join_card`,
+29 in all (itself included), none on the earned chain or the Omega route: `seg_lake_takeoff_join_card`, `seg_clozer_two_keys`,
+`seg_clozer_boss`, `seg_clozer_boss_card`, `seg_clozer_console_join_card`, `seg_clozer_console_keys`, `seg_clozer_generator`,
+`seg_clozer_gen_flutter`, `seg_clozer_flutter_buster`, `seg_clozer_down_panel`, `seg_clozer_ledge_lift`,
+`seg_clozer_gen_console_join_card`, `seg_clozer_way_back`, `seg_clozer_way_back_air_win`, `seg_clozer_flutter_return`,
+`seg_clozer_air_battle_win`, `seg_ch8_city_walk`, `seg_ch8_heal_card`, `seg_ch8_heal_terminal`, `seg_ch9_heal_uptown`,
+`seg_ch9_heal_uptown_win`, `seg_ch9_heal_subcity1`, `seg_ch9_heal_subcity1_card`, `seg_heal_street1_big`,
+`seg_heal_street1_roofs`, `seg_heal_street2_card`, `seg_heal_street3_card`, `seg_heal_stage8_card`, `seg_heal_stage8_ending`.
+Their press files would go with them only where no other entry names the file (not checked here).
+
+The heal chain's forge table as it stood (m7-segroute64; text unchanged):
 
 | # | Milestone id | What is forged | Chapter file | Owner | What retiring it needs |
 |---|---|---|---|---|---|
@@ -73,12 +157,24 @@ and phase 2 at life 4, then reaches chapter 11, the ending, the epilogue and the
 `card-forest-entrance`'s `equipment: uptown_nolife`, so the title is now reached with one forge (lane3's `seg_ch9_chained_mb_ending`
 has two).
 
+**Census row (m7-segroute96, rewritten at the m7-segroute96merge merge): an earned chain to chapter 9 with no forge; the title still needs one.**
+Master's road (`card-road-stage10` → `card-earned-woods-license` → `card-earned-forest-604-survey`, P-S75; row E1, 0 forges) carries
+lane3's earned chain (`card-earned-cardon-arrival-survey` and its dependants). The chain from New Game to chapter 8
+(`card-lake-earned-life-clozer-city-heal-survey`) and on to Uptown's life-8128 fight (`seg_ch9_earned_uptown`) has **no forge**. It does
+not reach the title: that fight is lost on the earned loadout (best: the record at 7,516, P-S96). Master's Machine Buster branch
+(lane6's `card-lake-earned-machine-buster` .. `card-lake-earned-mb-street3`, which wins Uptown) runs on it from New Game to street 3 of
+sub-city 1 with no forge. `seg_ch9_clozer_mb_ending` stays the road to the title with one forge, `card-forest-entrance`'s
+`equipment: uptown_nolife`.
+Historical: P-S96 re-rooted this chain on decomp's `seg_forest_earned80_card` (a second earned Forest card from `card-road-stage10`);
+the m7-segroute96merge merge (2026-11-17) dropped that entry and its press file, so master's route is the only root.
+
 ## Earned chain (New Game to the Machine Buster's door)
 
 Lane6's earned chain (m7-pcplay57 to m7-pcplay66) runs by inputs from New Game to `card-lake-earned-mb-maingate-door`, the card
-decomp's m7-segroute97 works the Machine Buster fight from. `tools/pc/forge_census.py --chain card-lake-earned-mb-maingate-door
+decomp's m7-segroute97 works the Machine Buster fight from. Since m7-segroute108 decomp's two legs carry it on to the title, and
+since m7-segroute109 that whole chain is the release chain (above, 39 links). `tools/pc/forge_census.py --chain card-lake-earned-mb-maingate-door
 --life-max 80` prints the full per-card table: forged keys, the join's save pass, and the life the Continue gives. It has 37 start
-links on master's route, which puts lane3's `card-earned-woods-license` between the road and the forest card (36 after
+links since the m7-pcplay70 master merge put lane3's `card-earned-woods-license` between the road and the forest card (36 after
 m7-pcplay69 took the road survey off the chain, 40 before m7-pcplay66 ran three joins through). New Game first:
 
 `new_game` → `card-attack` → `card-attack-unforged-win` → `card-cityhall-unforged-heal` → `card-road-stage10` →
@@ -104,17 +200,17 @@ m7-pcplay69 took the road survey off the chain, 40 before m7-pcplay66 ran three 
 | # | Milestone id | What is forged | Chapter file | Owner | What retiring it needs |
 |---|---|---|---|---|---|
 | E1 | `card-earned-road-604-survey` | **Retired (m7-pcplay69): 0 forges.** On master's route the forest card starts from lane3's `card-earned-woods-license` (P-S75, the Woods won by inputs; `config/pc_play_seg_forest_earned_entrance.press`, card at 6188); the forged survey is off the chain. lane6's m7-pcplay69 retired it by a second route (from `card-road-stage10`, card at 47124); master's merge of lane6 at 402f4e009 kept master's route and dropped that one (`config/pc_play_forest_entrance_earned.press`). **The +47 retired (m7-pcplay70):** the woods-license leg heals at Data's support car at stage 6 (544, -769, 1408) before the save, so woods-license and the forest card are both at 80 of 80 (E8). Evidence texts that say "inherited Woods 0x604" are history. | [1](1-forest-cardon.md) | lane3 / lane6 | Nothing. |
-| E2 | `card-lake-earned-mb-maingate-door` | **Retired for life (m7-pcplay66).** The door is saved at 26356 at 112 of 112 (the area-1 guard and area 2 with no hit), so the Continue gives +0. It is still a join card: it is the fight's start. | [4](4-maingate-ending.md) | decomp (the fight) | Nothing for life. The save itself goes only if the fight runs on from `-maingate-entry` with no card at the door. |
+| E2 | `card-lake-earned-mb-maingate-door` | **Retired for life (m7-pcplay66).** The door is saved at 26356 at 112 of 112 (the area-1 guard and area 2 with no hit), so the Continue gives +0. It is still a join card: it is the fight's start. | [4](4-maingate-ending.md) | decomp (the fight) | Nothing for life. The save itself goes only if the fight runs on from `-maingate-entry` with no card at the door. The fight from it is won by inputs at attack 3 (m7-segroute103, `seg_lake_earned_mb_maingate_mb_won`: phase 2 at life 56, on to chapter 11). |
 | E3 | `card-lake-earned-mb-uptown-win` | Join card: life 48 of 96 at 26880, saved at 26900, so the Continue gives +48. Sub-city 1 and streets 2 and 3 are walked on the refilled 96; street 3 costs 60. m7-pcplay70 tried both levers again (a live fighter after pcplay67's dodge, and ORBIT with an R2 shot every K steps): no win, every run dies (`docs/hard-m7-pcplay70.md`). | [4](4-maingate-ending.md) | lane6 | The Uptown fight won with less lost. No heal lies between it and street 3: the "heal terminal" is chapter 8's story terminal, and the car is walled (pcplay58). Without the +48, street 3's 60 is fatal. m7-pcplay67 (not retired): the one hit is the kind-0x41 boss's lobbed kind-2 shot (48) at 20711. A RIGHT run of 48 passes at 20686 dodges it, and a press-edit climb (five rounds) moves the first later hit from 22197 to 23084. But the old presses then no longer reach the boss (its life stays 4176 from 21900 on), so no run wins. livewalk's DODGE leg with `mark` on the lobs dies by 21216. Lever: a live fighter that keeps the lock and fire on the boss while it runs from each lob's landing point. |
 | E4 | `card-lake-earned-mb-street3-out`, `-clozer-air-win`, `-clozer-guidance-flutter` | **Off the chain (m7-pcplay66).** Their child legs run on in one press run (`routesearch.py splice`), and the leg's own refill absorbs the life: the Junk Shop gauge (36 → 112), Roll's SUPPORT talk (51 → 80) and the Flutter talk (48 → 80). The entries stay in the manifest, unused by this chain. | [3](3-clozer.md), [4](4-maingate-ending.md) | — | Done. |
 | E5 | `card-lake-earned-mb-clozer-boss`, `-clozer-console-area4` | **Retired for life (m7-pcplay67).** The boss is won with no hit (five dodges put in by a routesearch climb; 0x53 at 9055) and saved at 11824 at 80 of 80, the right chest at the same place. The console leg sidesteps area 9's kind-0x43 body and walks the rest by livewalk: area 4 at 8358, card at 8360, 80 of 80. The Continues give +0. Both are still join cards. | [3](3-clozer.md) | lane6 Clozer | Nothing for life. |
-| E6 | `card-lake-earned-mb-boss-won`, `-key1`, `-clozer-area9`, `card-lake-earned-takeoff-survey`, `card-earned-cardon-arrival-survey`, `card-earned-cardon-chapter4-survey` | Join cards below life_max, with max 80. The Continue gives +64 (boss-won, life 16), +30 (key1), +32 (takeoff-survey), +40 (area9), +38 (cardon arrival) and +34 (cardon chapter 4). Screened by a splice in pcplay66, the next leg holds no refill: area9 → key535 and key1 → key2 die; takeoff-survey → boat1-won diverges. **m7-pcplay70 retired machine-buster (+24) and takeoff (+32):** both legs visit the Uptown support car after their hits, and Data's Energy Charge in that visit, the rest shifted, keeps the end place (E8). takeoff-survey's Uptown walk passes the same spot in chapter 4, where the car is not there. **m7-pcplay68 (kept in the m7-pcplay68merge master merge) retired key2 and key3 (+48 each)** to E8. | [2](2-lake.md), [3](3-clozer.md) | lane6 Lake/Clozer | A pickup or a talk before the save, or less damage in the leg. A run-through only helps where the next leg refills life. |
+| E6 | `card-lake-earned-mb-boss-won`, `-key1`, `-clozer-area9`, `card-earned-cardon-chapter4-survey` | Join cards below life_max, with max 80. The Continue gives +64 (boss-won, life 16), +30 (key1), +40 (area9) and +34 (cardon chapter 4). Screened by a splice in pcplay66, the next leg holds no refill: area9 → key535 and key1 → key2 die; takeoff-survey → boat1-won diverges. **m7-pcplay70 retired machine-buster (+24) and takeoff (+32):** both legs visit the Uptown support car after their hits, and Data's Energy Charge in that visit, the rest shifted, keeps the end place (E8). takeoff-survey's Uptown walk passes the same spot in chapter 4, where the car is not there. **m7-pcplay71 retired cardon arrival (+38) and takeoff-survey (+32)** (E8): the arrival leg gets Data's Energy Charge at the stage-12 support car before the save, the special energy spent back to 12 and the old presses shifted +9548; the takeoff-survey leg walks the stage-8 road at z -150, clear of the four traffic cars, to the same door spot (presses shifted -506). Both children replay identically. Chapter 4 stays: the car heal works (46 → 80), but the way back cannot stand on the talk spot's x 656 (the walk grid gives 655 or 687); area9 and boss-won were not reached in the time box (`docs/hard-m7-pcplay71.md`). **m7-pcplay68 (kept in the m7-pcplay68merge master merge) retired key2 and key3 (+48 each)** to E8; key1 and the key cards' parents are farmhits'. | [1](1-forest-cardon.md), [2](2-lake.md), [3](3-clozer.md) | lane6 Lake/Clozer | A pickup or a talk before the save, or less damage in the leg. A run-through only helps where the next leg refills life. |
 | E7 | `card-attack`, `card-attack-unforged-win`, `card-road-stage10` | Join cards on the uptown attack and the road: life 30 (checked at 68355, saved at 90028), 11 and 32. The Continue gives +50, +69 and +48 on the New Game max of 80. Run through (pcplay66), `card-attack-unforged-win`'s life 11 does not last to the City Hall heal: the leg's first hits kill (a game over at 42938). | [1](1-forest-cardon.md) | lane3 / lane6 (shared with the other chain) | As E6: life kept on the uptown attack. |
-| E8 | the other 25 cards (`card-cityhall-unforged-heal`, life 80 after the City Hall heal (its end check is new in pcplay66), `card-earned-woods-license` and `card-earned-forest-604-survey` (m7-pcplay70, E1), `card-lake-earned-boat1-won-survey`, `card-lake-earned-machine-buster` (m7-pcplay70), `-ruins`, `-key2` and `-key3` (m7-pcplay68), `-key2-home`, `-gate`, `-takeoff` (m7-pcplay70), `-clozer-area5`, `-clozer-key535`, `-clozer-generator`, `-clozer-active-flutter`, `-clozer-key534`, `-clozer-roof`, `-clozer-console`, `-clozer-air-first`, `-city-gauge`, `-subcity1`, `-street2`, `-street3`, `-maingate-entry`, `-maingate-door`) | Join cards at full life: the Continue adds no life, and no key is written. **m7-pcplay68:** `-key2` (saved at 11536) and `-key3` (11964) walk Lake area 1 live past the charging kind-61 records with no hit (32 of 80 before). Replayed on master's pcplay70 chain in m7-pcplay68merge: against master's key2 and key3 (11790, 11900) the state lines at the last pass differ only in `hp` (32 to 80), `pass` and `rand_calls` (8828/8811, 7171/7170), and the children key2-home and gate give byte-identical state logs from either card (docs/pc-playthrough.md). key2 keeps segroute71's presses to 8342 because they set saved flag 0x61A. | all | — | Nothing for life. The saves themselves go only by one press run across each. |
+| E8 | the other 27 cards (`card-cityhall-unforged-heal`, life 80 after the City Hall heal (its end check is new in pcplay66), `card-earned-woods-license` and `card-earned-forest-604-survey` (m7-pcplay70, E1), `card-earned-cardon-arrival-survey` and `card-lake-earned-takeoff-survey` (m7-pcplay71), `card-lake-earned-boat1-won-survey`, `card-lake-earned-machine-buster` (m7-pcplay70), `-ruins`, `-key2` and `-key3` (m7-pcplay68), `-key2-home`, `-gate`, `-takeoff` (m7-pcplay70), `-clozer-area5`, `-clozer-key535`, `-clozer-generator`, `-clozer-active-flutter`, `-clozer-key534`, `-clozer-roof`, `-clozer-console`, `-clozer-air-first`, `-city-gauge`, `-subcity1`, `-street2`, `-street3`, `-maingate-entry`, `-maingate-door`) | Join cards at full life: the Continue adds no life, and no key is written. **m7-pcplay68:** `-key2` (saved at 11536) and `-key3` (11964) walk Lake area 1 live past the charging kind-61 records with no hit (32 of 80 before). Replayed on master's pcplay70 chain in m7-pcplay68merge: against master's key2 and key3 (11790, 11900) the state lines at the last pass differ only in `hp` (32 to 80), `pass` and `rand_calls` (8828/8811, 7171/7170), and the children key2-home and gate give byte-identical state logs from either card (docs/pc-playthrough.md). key2 keeps segroute71's presses to 8342 because they set saved flag 0x61A. | all | — | Nothing for life. The saves themselves go only by one press run across each. |
 
-The rows cover the retired forge (E1) and the join cards (E2, E3 and E5 to E8). Of the 37 links, 10 are below life_max (E3, E6's
-six and E7's three) and 27 are at it (E8's 25, which include E2's door, and E5's two). m7-pcplay70 brought the forest card, the
-Machine Buster card and the takeoff card to full life; m7-pcplay68 (kept in the merge) key2 and key3.
+The rows cover the retired forge (E1) and the join cards (E2, E3 and E5 to E8). Of the 37 links, 8 are below life_max (E3, E6's
+four and E7's three) and 29 are at it (E8's 27, which include E2's door, and E5's two). m7-pcplay70 brought the forest card, the
+Machine Buster card and the takeoff card to full life; m7-pcplay68 (kept in the merge) key2 and key3; m7-pcplay71 the cardon arrival and takeoff-survey cards.
 Three joins are off the chain (E4). m7-pcplay67 retired E5's two joins for life.
 
 ## Stale press headers
