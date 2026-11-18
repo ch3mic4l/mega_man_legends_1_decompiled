@@ -1672,11 +1672,11 @@ void func_80116578(ObjHdr *h) {
     }
 }
 
-/* Init: f54 = f56 = f58 = 0, f64 = 0x80, f00 |= 2, f66 = (rand() & 0xF) - 8, func_8002F9C4(rec, NULL), f158 = 0x01800180, the word at +0x15C = 0x180, f15E = 0x4210, f78 = 0, pos.y = func_80048E6C(rec) - 0x64
- * (f20 = pos.y << 16), the position copied to +0x364, f6E = fB0 = fB2 = 0, f44 = 0x10, f46 = f48 = 0, the halfword at +0x34C = (rand() & 0x7F) | 1, func_800322A8(rec, 0, 0), f08 = 1, f0B = 0. */
-#ifdef NON_MATCHING
-void func_80116668(StgRec *obj) {
-    s32 initial_y;
+/* Spawn set-up of a leash-kind object (StgLeashRec): clears the angles f54..f58, sets the scale (0x180) and colour, puts it 0x64
+ * above the ground (func_80048E6C), keeps that position as home, seeds the wander countdown sub.f4 with rand(), and enters state 1. */
+void func_80116668(StgRec *rec) {
+    StgLeashRec *obj = (StgLeashRec *)rec; /* the record is of the leash kind (its f02 picks this handler table) */
+    s32 ground_y;
 
     obj->f54 = 0;
     obj->f56 = 0;
@@ -1689,10 +1689,10 @@ void func_80116668(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x180, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
-    initial_y = func_80048E6C((u8 *)obj) - 0x64;
-    obj->pos.y = initial_y;
-    obj->f20 = (u32)(s32)initial_y << 0x10;
-    *(StgPos *)((u8 *)obj + 0x364) = obj->pos; /* PS1-layout: an unaligned word-pair copy over f364..f36A; field stores miss (scalez2e) */
+    ground_y = func_80048E6C((u8 *)obj) - 0x64;
+    obj->pos.y = ground_y;
+    obj->f20 = (u32)(s32)ground_y << 0x10;
+    obj->home = obj->pos;
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;
@@ -1704,9 +1704,6 @@ void func_80116668(StgRec *obj) {
     obj->f08 = 1;
     obj->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116668);
-#endif
 
 /* f56 = (f56 + f66) & 0xFFF; the halfword at +0x34C counts down and at 0 sets f08 = 3, f09 = 0. Then func_801168C0(rec). */
 void func_80116768(StgRec *obj) {

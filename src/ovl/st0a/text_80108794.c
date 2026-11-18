@@ -1822,46 +1822,38 @@ void func_8010B848(ObjHdr *h) {
 }
 
 s32 func_80048E6C(u8 *arg0);
-/* Setup of a record: f54, f56 and f58 = 0, f64 = 0x80, mask 0x02 set in f00, f66 = (rand() & 0xF) - 8, func_8002F9C4(rec, NULL), f158 = 0x01800180, the
- * word at 0x15C = 0x180, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec) - 0x64 (f20 gets it shifted left by 16) and pos is copied to 0x364. f6E, fB0,
- * fB2 = 0, f44 = 0x10, f46 and f48 = 0, the halfword at 0x34C = (rand() & 0x7F) | 1, then func_800322A8(rec, 0, 0), f08 = 1, f0B = 0. */
-/* FUNCTIONAL: the original copies pos to +0x364 with two lw/sw pairs; the field copies give lh/sh (cast struct copy over typed fields refused 2026-11-04). */
-#ifdef NON_MATCHING
-void func_8010B938(StgRec *r) {
-    s32 new_y;
+/* Spawn set-up of a leash-kind object (StgLeashRec): clears the angles f54..f58, sets the scale (0x180) and colour, puts it 0x64
+ * above the ground (func_80048E6C), keeps that position as home, seeds the wander countdown sub.f4 with rand(), and enters state 1. */
+void func_8010B938(StgRec *rec) {
+    StgLeashRec *obj = (StgLeashRec *)rec; /* the record is of the leash kind (its f02 picks this handler table) */
+    s32 ground_y;
 
-    r->f54 = 0;
-    r->f56 = 0;
-    r->f58 = 0;
-    r->f64 = 0x80;
-    r->f00 |= 2;
-    r->f66 = (rand() & 0xF) - 8;
-    func_8002F9C4((u8 *)r, NULL);
-    r->f158 = 0x01800180;
-    STG_SET_SCALEZ_COLOUR(r, 0x180, 0);
-    r->f15E = 0x4210;
-    r->f78 = 0;
-    new_y = func_80048E6C((u8 *)r) - 0x64;
-    r->pos.y = new_y;
-    r->f20 = (u32)(s32)new_y << 0x10;
-    r->f364 = r->pos.x;
-    r->f366 = r->pos.y;
-    r->f368 = r->pos.z;
-    STG_SET_BYTE_PAIR_HALF(r->f36A, r->f36B, r->pos.w);
-    r->f6E = 0;
-    r->fB0 = 0;
-    r->fB2 = 0;
-    r->f44 = 0x10;
-    r->f46 = 0;
-    r->f48 = 0;
-    r->sub.f4 = (rand() & 0x7F) | 1;
-    func_800322A8((u8 *)r, 0, 0);
-    r->f08 = 1;
-    r->f0B = 0;
+    obj->f54 = 0;
+    obj->f56 = 0;
+    obj->f58 = 0;
+    obj->f64 = 0x80;
+    obj->f00 |= 2;
+    obj->f66 = (rand() & 0xF) - 8;
+    func_8002F9C4((u8 *)obj, NULL);
+    obj->f158 = 0x01800180;
+    STG_SET_SCALEZ_COLOUR(obj, 0x180, 0);
+    obj->f15E = 0x4210;
+    obj->f78 = 0;
+    ground_y = func_80048E6C((u8 *)obj) - 0x64;
+    obj->pos.y = ground_y;
+    obj->f20 = (u32)(s32)ground_y << 0x10;
+    obj->home = obj->pos;
+    obj->f6E = 0;
+    obj->fB0 = 0;
+    obj->fB2 = 0;
+    obj->f44 = 0x10;
+    obj->f46 = 0;
+    obj->f48 = 0;
+    obj->sub.f4 = (rand() & 0x7F) | 1;
+    func_800322A8((u8 *)obj, 0, 0);
+    obj->f08 = 1;
+    obj->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B938);
-#endif
 
 /* State handler: f56 is advanced by f66 (mod 0x1000); sub.f4 counts down and at 0 f08 becomes 3 and f09 0. func_8010BB90 runs last. */
 void func_8010BA38(StgRec *r) {
