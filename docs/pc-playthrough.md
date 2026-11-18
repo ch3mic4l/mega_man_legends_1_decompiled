@@ -792,7 +792,7 @@ and hp 11, no mine energy left. Next: a raid route for this loadout (its foes' l
 (`route-attack_unforged`'s presses below 35908, then `route-cityhall_raid`'s from 12165 to 13990 shifted by 23,744: City Hall area 2
 at 37800, hp 11, max 80). What a player can own by then, from the code and gdb on this route (`build/pc/p30/`, not committed):
 - **Zenny 45** at 38190 (`D_800C1B2C`; card-attack's 20 plus robot 1856's 25 at 11296, the only `Game_zenny_add` call on the route,
-  `func_80046A0C`'s pickup). Prices from the user's `ROCK_NEO.EXE` (`D_8008FD3C`): buster parts 0x502 960, 0x505 340, cut 0x53A 950; the
+  `Stage_effect_pickup_test`'s pickup). Prices from the user's `ROCK_NEO.EXE` (`D_8008FD3C`): buster parts 0x502 960, 0x505 340, cut 0x53A 950; the
   life item at gauge 80 is entry 0x85 - (0xA0 - 80) / 16 = 0x80: **50 zenny** (maximum 96 and a full charge). Nothing is affordable;
   the shop that stocks the life item at chapter 0 is not located either (selling at a shop pays price >> 2, `game_800485E4.c:6573`).
 - **The support car** is not placed in chapter 0: Game_work +0x78..+0x7A = 0, 0xFF, 0xFF at 38190 (1, 6, 0 after the raid, pcplay18),

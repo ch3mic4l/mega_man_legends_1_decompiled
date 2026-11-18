@@ -61,7 +61,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   orchestrator to rule on). The table walk is also off (the asm indexes `D_800BFB20` by the byte offset, `lui` per access).
 
 Not tried, with the reason:
-- `func_80046A0C`: its committed form holds a codegen local assigned inside a call argument (a device under the rulings); the honest
+- `Stage_effect_pickup_test`: its committed form holds a codegen local assigned inside a call argument (a device under the rulings); the honest
   typed forms are 39 to 43 lines (m7-swfix24). No new lead.
 - `game_80031618.c`'s functions: the file's `-G` question is a decision gate, not this lane's.
 

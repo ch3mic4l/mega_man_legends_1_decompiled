@@ -26,7 +26,7 @@ or only matches with a device. None got a new run.
 | `func_80031D5C` | 566k iterations |
 | `func_80039E50` | 355k iterations, unchanged |
 | `func_80031DCC`, `func_80031EF0`, `func_80031E60` | farmperm4 runs logged (E60's output was invalid) |
-| `func_80046A0C` | two 30 minute runs |
+| `Stage_effect_pickup_test` | two 30 minute runs |
 | `func_80060618` | two 25 minute runs |
 | `func_8004B414` | permuter 200, the `volatile` device |
 | `func_800221E0` | the aspsx patch was declined, and it needs a pad |

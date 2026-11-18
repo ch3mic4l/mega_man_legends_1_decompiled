@@ -356,7 +356,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "func_8
                       "Camera_move_start_scene_hold", "Camera_move_start",
                       # st05 func_80111F80's test (src/pc/functest/st05_func_80111F80.c): the block test of main both mode-table steps call
                       "func_800364B0",
-                      # func_80046A0C's test (src/pc/functest/func_80046A0C.c): the second pick-up routine (Game_zenny_add is above)
+                      # the second pick-up routine (Game_zenny_add is above); its one test, Stage_effect_pickup_test's, was dropped when that matched (m7-retry34a); the wrap is kept
                       "func_80043340",
                       # Pool_free_below_entry_area's test (src/pc/functest/Pool_free_below_entry_area.c): the holders' reference clear and the five pool releases (ft_hook_pool; func_80031824 has its own hook, above)
                       "func_80052528", "func_8003187C", "func_80031930", "func_800318D8", "func_80031988", "func_80031A4C",

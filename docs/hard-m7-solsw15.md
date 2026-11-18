@@ -156,7 +156,7 @@ A zero here is not a promotion; the body must also satisfy the rulings.
 | `func_8004441C` | 115 | 1360 | 1308/1296 |
 | `func_80045FE4` | 2 | 260 | 36/36 |
 | `func_80046008` | 2 | 260 | 36/36 |
-| `func_80046A0C` | 22 | 810 | 296/296 |
+| `Stage_effect_pickup_test` | 22 | 810 | 296/296 |
 | `func_80046B34` | 65 | 1875 | 1032/1028 |
 | `func_80046F38` | 131 | 12525 | 208/528 |
 | `func_80104124` | 140 | 4466 | 888/912 |

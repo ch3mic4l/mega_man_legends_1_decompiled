@@ -83,7 +83,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_800545C8` | `game_800485E4.c` | 204 | 20 mainnineteenth1 | mainnineteenth1 | register numbering only | - | y | excluded: regalloc dead end |
 | `func_8001E968` | `game_8001DDE4.c` | 384 | 20 lines | hard | do-while device | - | n | excluded: do-while device |
 | `func_80058F18` | `game_800485E4.c` | 996 | 21 mainfifth1 | mainfifth1,mainretry3 | sll/sra operand placed in delay slot | - | y | excluded: scheduling, no ruling |
-| `func_80046A0C` | `game_80043F34.c` | 296 | 22 (mainold1) | mainold1,mainretry3,mainnineteenth1,mainnear1,farmhits26 | 2D table row pointers: honest forms farther, assigned-in-argument device | - | y | excluded: honest forms tried, device remains |
+| `Stage_effect_pickup_test` | `game_80043F34.c` | 296 | 22 (mainold1) | mainold1,mainretry3,mainnineteenth1,mainnear1,farmhits26 | 2D table row pointers: honest forms farther, assigned-in-argument device | - | y | excluded: honest forms tried, device remains |
 | `func_80024BAC` | `game_800203A8.c` | 416 | 22 (mainretry5) | mainretry5,mainretry3,farmhits26,mainuntried1 | relocations and loop registers | - | y | excluded: regalloc dead end |
 | `func_800267AC` | `game_800203A8.c` | 416 | 22 (mainretry3) | mainretry3,mainfourth1,lane6,farmhits26,mainuntried1 | s5/s6 swapped, packed word a0 vs v1 | - | y | excluded: regalloc dead end |
 | `func_80050400` | `game_800485E4.c` | 1032 | 22 mainbig5 | mainbig5 | baseline best, no form helps | - | n | excluded: regalloc dead end |
