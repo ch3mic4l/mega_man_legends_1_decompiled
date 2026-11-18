@@ -50,9 +50,10 @@ def declared(text):
 def read_log(path):
     """([(pass, {key: value})] of the S lines in pass order, {key: value} of the end line or None)."""
     rows, end = [], None
-    with open(path, errors="replace") as f:
-        for line in f:
-            if line.startswith("S ") or line.startswith("end "):
+    with open(path, "rb") as f:
+        for n, raw in enumerate(f, 1):
+            if raw.startswith(b"S ") or raw.startswith(b"end "):
+                line = raw.decode("utf-8")              # strict: a state line that does not decode is an error, never a guess
                 d = dict(kv.split("=", 1) for kv in line.split()[1:] if "=" in kv)
                 if line.startswith("end "):
                     end = d
@@ -124,9 +125,14 @@ def check(text, tree, cache=None):
                 cache[full] = read_log(full)
             except OSError:
                 cache[full] = None
+            except UnicodeDecodeError as e:
+                cache[full] = f"evidence {path} has a state line that is not UTF-8 ({e.reason} at byte {e.start}): its claims cannot be checked"
         log = cache[full]
         if log is None:
             out.append((line, f"evidence {path} is not there: keep the cited log (or name it by an absolute path in the tree that holds it)"))
+            continue
+        if isinstance(log, str):
+            out.append((line, log))
             continue
         rows, end = log
         gaps = uncovered(rows, end, win)                   # coverage first: never a silent intersection of window and samples

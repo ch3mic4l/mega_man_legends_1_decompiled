@@ -64,8 +64,25 @@ BOX_RE = re.compile(r"\*\*Time box:\*\*\s*(\d+(?:\.\d+)?)\s*h", re.I)
 
 
 def git(tree, *args):
-    r = subprocess.run(["git", *args], cwd=tree, capture_output=True, text=True)
-    return r.stdout.strip() if r.returncode == 0 else None
+    try:
+        r = subprocess.run(["git", *args], cwd=tree, capture_output=True)
+    except OSError:                                    # no such tree
+        return None
+    return r.stdout.decode("utf-8", errors="replace").strip() if r.returncode == 0 else None
+
+
+def show_strict(tree, rev_path):
+    """(text, None) of `git show REV:PATH`, or (None, reason) when it is missing or not UTF-8."""
+    try:
+        r = subprocess.run(["git", "show", rev_path], cwd=tree, capture_output=True)
+    except OSError as e:
+        return None, e.strerror or str(e)
+    if r.returncode:
+        return None, None
+    try:
+        return r.stdout.decode("utf-8"), None
+    except UnicodeDecodeError as e:
+        return None, f"not UTF-8: {e.reason} at byte {e.start}"
 
 
 def find_tree(report):
@@ -181,7 +198,9 @@ def lint(report_path, brief_path=None, tree=None):
             for f in (git(tree, "diff", "--name-only", rbase, rtip) or "").splitlines():
                 if not (f.startswith("docs/") or f.endswith(".press")):
                     continue
-                body_at = git(tree, "show", f"{head or rtip}:{f}")
+                body_at, bad = show_strict(tree, f"{head or rtip}:{f}")
+                if bad:
+                    out.append(("V1", rline, f"{f}: cannot read it at {(head or rtip)[:9]} ({bad}): its evidence claims are unchecked"))
                 if body_at:
                     out += [("V1", rline, f"{f}:{n}: {x}") for n, x in evidence.check(body_at, tree, logs)]
                     if f.endswith(".md"):

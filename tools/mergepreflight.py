@@ -15,44 +15,78 @@ per finding, `mergepreflight: [RULE] what`, then a summary; exit 0 clean, 1 find
                          would bring into INTO, not only the task's own `BASE..TIP`; then routelint over the report's review range
                          with `--report` (its [R1] whole-range and [R2] committed-tip rules). Each routelint finding is passed on
                          as `[M2] routelint [RULE] ...`, once (the same finding
-                         from both runs, with or without its "imported via" tail, is one). routelint reads the checked-out
-                         files, so an uncommitted or untracked change to any file the merge-range lint reads (the manifest, every
-                         entry's press files, the range's docs) is an M2 finding: the lint must see the committed tip
-                         (m7-retrolint4 review, finding 2). A routelint run that fails (exit 2, or exit 1 with no finding line),
-                         or that says a rule was "not checked", is an M2 finding too: no evidence is never a pass (finding 5).
-  [M3] release evidence  When the brief's checks (a `Checks:`/`Also:` line and the bullets or lines that continue it) ask for a
-                         release check, by phrase or by command (`release check`, `release-check`, `release_check`,
-                         `tools/pc/release_check.py`: RELEASE_RE, the one pattern), the report must cite a
-                         `release-check/<run>/results.json`; reportlint's [R1] (each cited run records the tested revision, no
+                         from both runs, with or without its "imported via" tail, is one). Both runs lint a scratch
+                         worktree checked out from TIP's git objects (`git worktree add --detach`, removed after), never the
+                         tree's working copy: the manifest, the press files and the range's docs are the commit's bytes, so no
+                         checkout edit, untracked file or assume-unchanged flag can mask a committed finding (m7-retrolint4fix
+                         review, finding 2). The evidence logs those files cite are build output and still resolve in the tree.
+                         A routelint run that fails (exit 2, exit 1 with no finding line, an exception), or that says a rule
+                         was "not checked", is an M2 finding too: no evidence is never a pass. routelint reports a press file or
+                         changed doc it cannot read or decode as a finding, never a silent skip (review finding 1).
+  [M3] release evidence  When the brief names a release check anywhere (a heading, a list, a code span, prose: RELEASE_PATTERNS,
+                         the one pattern table, phrase and command alike), the report must cite a
+                         `release-check/<run>/results.json` (review finding 3: a `## Checks` heading or a bold `**Checks:**`
+                         label escaped the old checks-paragraph matcher; fail closed: a brief that wants no release check does
+                         not name one); reportlint's [R1] (each cited run records the tested revision, no
                          uncommitted files, the claimed count), [T1] (`Tested:` is HEAD) and [T2] (the review range ends at HEAD)
                          are passed on as `[M3] reportlint [RULE] ...` (pcplay68merge review: release evidence of 160833c93 cited
                          for the tested 24148e406).
 
 Coders of a merge task run it before the report (docs/lane-rules.md, "Before the report"); the full reportlint and routelint runs
-still follow. A report, brief or tree that is missing or unreadable exits 2, never 0. Tests: tests/test_mergepreflight.py.
+still follow. A report, brief or tree that is missing, unreadable, empty or not UTF-8 exits 2, never 0, as does a tip that cannot
+be checked out. Tests: tests/test_mergepreflight.py.
 """
 import argparse
 import contextlib
 import io
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
-
-import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import reportlint  # noqa: E402
 import routelint  # noqa: E402
 
 TAG_RE = re.compile(r"^\s+\[([A-Z]\d+)\]", re.M)
-RELEASE_RE = re.compile(r"release[ _-]?check", re.I)          # the phrase and the command (release_check.py) alike
-CHECKS_RE = re.compile(r"^\s*(?:[-*]\s*)?\**(Checks|Also)\**\s*:", re.I)
+RELEASE_PATTERNS = (                                          # [M3]: any of these anywhere in the brief asks for a release check
+    ("the phrase", re.compile(r"release[ -]?check", re.I)),      # "release check", "release-check", "releasecheck"
+    ("the name", re.compile(r"release_check", re.I)),            # `release_check`, a results folder
+    ("the command", re.compile(r"tools/pc/release_check\.py")),
+)
+
+
+class InputError(Exception):
+    """An input that gives no verdict: exit 2."""
+
+
+def read_doc(path, what):
+    """A document's text, strictly decoded; missing, unreadable, empty or not UTF-8 is an InputError."""
+    try:
+        text = Path(path).read_bytes().decode("utf-8")
+    except OSError as e:
+        raise InputError(f"cannot read the {what} {path}: {e.strerror or e}")
+    except UnicodeDecodeError as e:
+        raise InputError(f"the {what} {path} is not UTF-8 ({e.reason} at byte {e.start})")
+    if not text.strip():
+        raise InputError(f"the {what} {path} is empty")
+    return text
 
 
 def git(tree, *args):
-    r = subprocess.run(["git", *args], cwd=tree, capture_output=True, text=True)
-    return r.stdout.strip() if r.returncode == 0 else None
+    """git's output, stripped, or None when git fails or the tree is not there; output that is not UTF-8 is an InputError."""
+    try:
+        r = subprocess.run(["git", *args], cwd=tree, capture_output=True)
+    except OSError:
+        return None
+    if r.returncode:
+        return None
+    try:
+        return r.stdout.decode("utf-8").strip()
+    except UnicodeDecodeError as e:
+        raise InputError(f"git {' '.join(args)} in {tree}: output not UTF-8 ({e.reason} at byte {e.start})")
 
 
 def rule_tags(source):
@@ -60,14 +94,33 @@ def rule_tags(source):
     return set(TAG_RE.findall(doc.group(1))) if doc else set()
 
 
-def run_routelint(tree, argv):
-    """-> ([finding lines], exit code) of this checkout's routelint on `tree`."""
+@contextlib.contextmanager
+def snapshot(tree, rev):
+    """A scratch worktree of `rev` checked out from git objects (its own index: no flag or edit of `tree` carries over)."""
+    d = Path(tempfile.mkdtemp(prefix="mergepreflight-"))
+    r = subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "worktree", "add", "-q", "--detach", str(d), rev],
+                       cwd=tree, capture_output=True, text=True)
+    try:
+        if r.returncode:
+            raise InputError(f"cannot check out {rev[:9]} from {tree}: {r.stderr.strip() or 'git worktree add failed'}")
+        yield d
+    finally:
+        subprocess.run(["git", "worktree", "remove", "--force", str(d)], cwd=tree, capture_output=True)
+        shutil.rmtree(d, ignore_errors=True)
+        subprocess.run(["git", "worktree", "prune"], cwd=tree, capture_output=True)
+
+
+def run_routelint(snap, argv, logs_root=None):
+    """-> ([finding lines], exit code, output) of this checkout's routelint on the snapshot `snap`."""
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
         try:
-            rc = routelint.main(argv, root=tree)
+            rc = routelint.main(argv, root=snap, logs_root=logs_root)
         except SystemExit as e:                       # routelint's git() exits on a git error
             print(f"routelint: {e.code}")
+            rc = 2
+        except Exception as e:                        # a crash is no verdict
+            print(f"routelint: {type(e).__name__}: {e}")
             rc = 2
     lines = buf.getvalue().splitlines()
     return [x[len("routelint: "):] for x in lines if x.startswith("routelint: [")], rc, lines
@@ -82,50 +135,17 @@ def lint_failed(what, found, rc, raw):
             if x.startswith("routelint: note:") and "not checked" in x]
 
 
-def check_lines(brief_text):
-    """The brief's check lists: each `Checks:`/`Also:` line and the paragraph that continues it (wrapped lines, bullets), up to a
-    blank line or a heading."""
-    out, inside = [], False
-    for line in brief_text.splitlines():
-        if CHECKS_RE.match(line):
-            inside = True
-        elif inside and (not line.strip() or line.lstrip().startswith("#")):
-            inside = False
-        if inside:
-            out.append(line)
-    return out
-
-
 def brief_wants_release(brief_text):
-    return any(RELEASE_RE.search(line) for line in check_lines(brief_text))
-
-
-def lint_inputs(tree, tip, mb):
-    """The files the merge-range routelint reads from disk: the manifest, every entry's press files (at the tip and on disk) and
-    the docs the range changed."""
-    files = {routelint.MANIFEST}
-    for rev in (f"{tip}:{routelint.MANIFEST}", None):
-        try:
-            text = git(tree, "show", rev) if rev else (Path(tree) / routelint.MANIFEST).read_text()
-            entries = (yaml.safe_load(text or "") or {}).get("milestones") or []
-        except (OSError, yaml.YAMLError):
-            continue
-        files |= {f for e in entries if isinstance(e, dict) for f in routelint.route_files(e)}
-    names = git(tree, "diff", "--name-only", mb, tip) or ""
-    return files | {n for n in names.split() if n.startswith("docs/")}
-
-
-def dirty_inputs(tree, tip, mb):
-    r = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all", "--", *sorted(lint_inputs(tree, tip, mb))],
-                       cwd=tree, capture_output=True, text=True)                   # unstripped: the status column leads
-    return None if r.returncode else sorted(x[3:] for x in r.stdout.splitlines() if x.strip())
+    """-> the name of the first RELEASE_PATTERNS entry the brief matches, else None."""
+    return next((name for name, pat in RELEASE_PATTERNS if pat.search(brief_text)), None)
 
 
 def preflight(report, brief=None, tree=None, into="master"):
     """-> ([(rule, text)], [notes])."""
-    found, notes = [], []
+    notes = []
     tip = git(tree, "rev-parse", "HEAD")
-    text = Path(report).read_text(errors="replace")
+    text = read_doc(report, "report")
+    brief_text = read_doc(brief, "brief") if brief else None
 
     own = rule_tags(Path(routelint.__file__).read_text())
     theirs = rule_tags(git(tree, "show", "HEAD:tools/routelint.py"))
@@ -134,26 +154,34 @@ def preflight(report, brief=None, tree=None, into="master"):
                      f"{routelint.__file__} has: the findings below come from the newer lint")
 
     mb = git(tree, "merge-base", into, tip)
-    seen = set()
+    found = []
+    rr = routelint.report_range(text)
+    with snapshot(tree, tip) as snap:
+        found += lint_ranges(snap, tree, report, tip, mb, rr, into, notes)
+    if brief_text is not None and (why := brief_wants_release(brief_text)) and not reportlint.RESULTS_RE.search(text):
+        found.append(("M3", f"the brief asks for a release check ({why}) and the report cites no `release-check/<run>/results.json`: "
+                            "cite the run of the tested tip"))
+    for rule, line, msg in reportlint.lint(report, brief, tree):
+        if rule in ("R1", "T1", "T2"):
+            found.append(("M3", f"reportlint [{rule}] {report}:{line}: {msg}"))
+    return found, notes
+
+
+def lint_ranges(snap, tree, report, tip, mb, rr, into, notes):
+    """[M2]: routelint over the merge range and over the report's review range, both on the snapshot of TIP."""
+    found, seen = [], set()
     if mb is None:
         found.append(("M2", f"no merge base of {into} and {tip[:9]} in {tree}: give --into REV"))
     else:
-        dirty = dirty_inputs(tree, tip, mb)
-        if dirty is None:
-            found.append(("M2", f"git status failed in {tree}: the lint inputs' state is unknown"))
-        elif dirty:
-            found.append(("M2", f"the merge-range lint reads uncommitted changes ({', '.join(dirty[:4])}{', ...' if len(dirty) > 4 else ''}),"
-                                f" not the tested commit {tip[:9]}: commit or discard them, then rerun"))
-        lines, rc, raw = run_routelint(tree, ["--range", mb, tip])
+        lines, rc, raw = run_routelint(snap, ["--range", mb, tip], tree)
         found += lint_failed(f"--range {mb[:9]} {tip[:9]}", lines, rc, raw)
         notes.append(f"[M2] merge range {mb[:9]}..{tip[:9]} (merge-base of {into} and HEAD): {raw[-1] if raw else 'no output'}")
         for x in lines:
             if (k := x.split(" (imported via ")[0]) not in seen:
                 seen.add(k)
                 found.append(("M2", f"routelint {x}"))
-    rr = routelint.report_range(text)
     if rr:
-        lines, rc, raw = run_routelint(tree, ["--range", rr[0], tip, "--report", str(report)])
+        lines, rc, raw = run_routelint(snap, ["--range", rr[0], tip, "--report", str(Path(report).resolve())], tree)
         found += lint_failed(f"--range {rr[0]} {tip[:9]} --report (the review range)", lines, rc, raw)
         notes.append(f"[M2] review range {rr[0]}..{rr[1]} with --report: {raw[-1] if raw else 'no output'}")
         for x in lines:
@@ -162,14 +190,7 @@ def preflight(report, brief=None, tree=None, into="master"):
                 found.append(("M2", f"routelint {x}"))
     else:
         found.append(("M2", f"{report} names no review range (`BASE..TIP` on a line that says \"review range\")"))
-
-    if brief and brief_wants_release(Path(brief).read_text(errors="replace")) and not reportlint.RESULTS_RE.search(text):
-        found.append(("M3", "the brief asks for a release check and the report cites no `release-check/<run>/results.json`: "
-                            "cite the run of the tested tip"))
-    for rule, line, msg in reportlint.lint(report, brief, tree):
-        if rule in ("R1", "T1", "T2"):
-            found.append(("M3", f"reportlint [{rule}] {report}:{line}: {msg}"))
-    return found, notes
+    return found
 
 
 def main(argv=None):
@@ -179,20 +200,22 @@ def main(argv=None):
     ap.add_argument("--tree", help="the worktree the report speaks of (default: the one the report lies in)")
     ap.add_argument("--into", default="master", help="the branch the merge goes into (default: master)")
     a = ap.parse_args(argv)
-    for p in (a.report, a.brief):
-        if p is None:
-            continue
-        try:
-            Path(p).read_text(errors="replace")
-        except OSError as e:
-            print(f"mergepreflight: cannot read {p}: {e.strerror or e}", file=sys.stderr)
-            return 2
+    try:
+        read_doc(a.report, "report")
+        if a.brief is not None:
+            read_doc(a.brief, "brief")
+    except InputError as e:
+        print(f"mergepreflight: {e}", file=sys.stderr)
+        return 2
     tree = Path(a.tree) if a.tree else reportlint.find_tree(a.report)
     if tree is None or git(tree, "rev-parse", "HEAD") is None:
         print(f"mergepreflight: no git tree for {a.report} (give --tree DIR)", file=sys.stderr)
         return 2
     try:
         found, notes = preflight(a.report, a.brief, tree, a.into)
+    except InputError as e:
+        print(f"mergepreflight: {e}", file=sys.stderr)
+        return 2
     except OSError as e:
         print(f"mergepreflight: cannot read {e.filename}: {e.strerror or e}", file=sys.stderr)
         return 2

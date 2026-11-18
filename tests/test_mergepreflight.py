@@ -120,23 +120,58 @@ def test_no_merge_base_and_no_review_range(lane, tmp_path, capsys):
     assert mp.main([str(rep), "--tree", str(tmp_path)]) == 2                           # not a git tree
 
 
-def test_an_uncommitted_fix_cannot_mask_a_committed_finding(lane, tmp_path, capsys):
-    # m7-retrolint4 review, finding 2: the stale header is committed before the task's base and corrected only in the working
-    # tree; the merge-range lint read the corrected file and passed
+def test_no_checkout_edit_can_mask_a_committed_finding(lane, tmp_path):
+    # m7-retrolint4 review, finding 2, and m7-retrolint4fix review, finding 2: the stale header is committed before the task's base
+    # and corrected only in the working tree (plainly, then behind an assume-unchanged flag that hides it from git status); the lint
+    # reads the tip's git objects, so the committed F2 stands either way
     tree, earlier, tip = lane
-    (tree / "config/leg.press").write_text(CLEAN)
     rep = report(tmp_path, earlier, tip, f"- release check 1/1: {results(tree, 'run-ok', tip)}\n")
-    found, _ = mp.preflight(rep, None, tree)
-    m2 = [t for r, t in found if r == "M2"]
-    assert any("merge-range lint reads uncommitted changes (config/leg.press)" in t and tip[:9] in t for t in m2)
+
+    def f2():
+        return [t for r, t in mp.preflight(rep, None, tree)[0] if r == "M2" and t.startswith("routelint [F2] config/leg.press:3:")]
+    assert len(f2()) == 1
+    (tree / "config/leg.press").write_text(CLEAN)                                          # a plain checkout edit
+    assert len(f2()) == 1
+    git(tree, "update-index", "--assume-unchanged", "config/leg.press")                     # hidden from git status
+    assert git(tree, "status", "--porcelain", "--", "config") == ""
+    assert len(f2()) == 1
     assert mp.main([str(rep), "--tree", str(tree)]) == 1
-    git(tree, "checkout", "--", "config/leg.press")
-    (tree / "config/other2.press").write_text(CLEAN)                                       # an untracked press file the manifest names
-    m = yaml.safe_load((tree / "config/release_milestones.yaml").read_text())
-    m["milestones"].append({"id": "new", "frames": 1, "press_file": "config/other2.press"})
+    m = yaml.safe_load((tree / "config/release_milestones.yaml").read_text())               # an uncommitted manifest edit drops the entry
+    m["milestones"] = [e for e in m["milestones"] if e["id"] != "leg"]
     (tree / "config/release_milestones.yaml").write_text(yaml.safe_dump(m, sort_keys=False))
-    m2 = [t for r, t in mp.preflight(rep, None, tree)[0] if r == "M2"]
-    assert any("uncommitted changes (config/other2.press, config/release_milestones.yaml)" in t for t in m2)
+    assert len(f2()) == 1
+    assert git(tree, "worktree", "list", "--porcelain").count("worktree ") == 1             # the snapshot is gone again
+
+
+def test_evidence_logs_resolve_in_the_tree_not_the_snapshot(lane, tmp_path):
+    # the committed doc is read from the tip; the log it cites is build output and is read from the worktree that made it
+    tree, earlier, tip = lane
+    (tree / "build").mkdir()
+    (tree / "build/probe.log").write_text("S pass=10 stage=5\nS pass=20 stage=5\nend pass=20 stage=5\n")
+    tip = commit(tree, "fix the prose, cite a log", {"config/leg.press": CLEAN, "docs/x.md": "Evidence: build/probe.log: stage=5\n"})
+    rep = report(tmp_path, earlier, tip)
+    assert mp.preflight(rep, None, tree)[0] == []
+    tip = commit(tree, "a wrong claim", {"docs/x.md": "Evidence: build/probe.log: stage=6\n"})
+    rep = report(tmp_path, earlier, tip)
+    assert [t.split(":")[0] for r, t in mp.preflight(rep, None, tree)[0]] == ["routelint [V1] docs/x.md"]
+
+
+def test_an_unreadable_changed_doc_is_a_finding(lane, tmp_path, monkeypatch, capsys):
+    # m7-retrolint4fix review, finding 1: a permission error on a changed doc with a V1 claim gave `0 findings`, exit 0
+    tree, earlier, tip = lane
+    tip = commit(tree, "fix the prose, a doc with a wrong claim", {"config/leg.press": CLEAN, "docs/x.md": "Evidence: build/none.log: stage=5\n"})
+    rep = report(tmp_path, earlier, tip)
+    real = Path.read_bytes
+
+    def deny(self):
+        if self.name == "x.md" and self.parent.name == "docs":
+            raise PermissionError(13, "Permission denied", str(self))
+        return real(self)
+    monkeypatch.setattr(Path, "read_bytes", deny)
+    found = [t for r, t in mp.preflight(rep, None, tree)[0] if r == "M2"]
+    assert any(t.startswith("routelint [V1] docs/x.md:1: cannot read the changed document (Permission denied)") for t in found)
+    assert mp.main([str(rep), "--tree", str(tree)]) == 1
+    assert "mergepreflight: 0 findings" not in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("brief", [
@@ -145,21 +180,28 @@ def test_an_uncommitted_fix_cannot_mask_a_committed_finding(lane, tmp_path, caps
     "Checks:\n- `make check`\n- the release check (all entries)\n",
     "Checks: `make check`,\n  `make pc-check` and a release-check run.\n",
     "Also: run tools/pc/release_check.py.\n",
+    "## Checks\n\n- `make check`\n- `tools/pc/release_check.py` on the tip\n",           # m7-retrolint4fix review, finding 3
+    "**Checks:**\n\n- `make check`\n- `tools/pc/release_check.py` on the tip\n",
+    "## Release check\nAll entries, on the committed tip.\n",
+    "## Report\nQuote `build/pc/release-check/<run>` in the summary.\n",
 ])
 def test_a_release_check_asked_by_command_or_in_a_list_needs_its_results(lane, tmp_path, brief):
     # m7-retrolint4 review, finding 3: the command spelling and a bullet under `Checks:` were not recognised
     tree, earlier, tip = lane
     tip = commit(tree, "fix the prose", {"config/leg.press": CLEAN})
     b = tmp_path / "brief.md"
-    b.write_text(f"# Task\n\n{brief}\n## Report\nrelease check words outside the checks do not count.\n")
+    b.write_text(f"# Task\n\n{brief}\n## Notes\nnothing else.\n")
     rep = report(tmp_path, earlier, tip)                                                    # no release reference at all
     found, _ = mp.preflight(rep, b, tree)
     assert [r for r, _ in found] == ["M3"] and "cites no `release-check/<run>/results.json`" in found[0][1]
 
 
-def test_release_words_outside_the_checks_ask_for_nothing():
-    assert not mp.brief_wants_release("Checks: `make check`.\n\nThe release check runs at the gate.\n")
-    assert not mp.brief_wants_release("Checks: `make check`.\n## release_check notes\n")
+def test_one_pattern_table_anywhere_in_the_brief():
+    # m7-retrolint4fix review, finding 3: no checks-paragraph matcher to escape; a brief that wants no release check names none
+    assert mp.brief_wants_release("Checks: `make check`.\n\nThe release check runs at the gate.\n") == "the phrase"
+    assert mp.brief_wants_release("# T\n## release_check notes\n") == "the name"
+    assert mp.brief_wants_release("# T\n\n```\npython3 tools/pc/release_check.py\n```\n") == "the name"
+    assert mp.brief_wants_release("# T\n\nChecks: `make check`, `make pc-check`.\n") is None
 
 
 def test_a_failed_review_range_lint_fails_the_preflight(lane, tmp_path, capsys):
@@ -189,8 +231,71 @@ def test_missing_or_unreadable_inputs_never_pass(lane, tmp_path, capsys):
             assert mp.main([str(rep), "--brief", str(brief), "--tree", str(tree)]) == 2, f
         finally:
             f.chmod(0o644)
-    (tree / "config/release_milestones.yaml").unlink()                                      # the manifest the lint reads is gone
+    git(tree, "rm", "-q", "config/release_milestones.yaml")                                  # the manifest the lint reads is gone
+    git(tree, "commit", "-qm", "drop the manifest")
+    rep = report(tmp_path, earlier, git(tree, "rev-parse", "HEAD"))
     found, _ = mp.preflight(rep, None, tree)
     assert any(r == "M2" and "failed (exit 2)" in t for r, t in found)
     assert mp.main([str(rep), "--tree", str(tree)]) == 1
     assert "mergepreflight: 0 findings" not in capsys.readouterr().out
+
+
+BAD = {"empty": b"", "undecodable": b"Checks: \xff\xfe review range\n"}
+COMMITTED = {"manifest": "config/release_milestones.yaml", "press": "config/leg.press", "doc": "docs/x.md"}
+SLOT_CASES = [(s, k) for s in ("report", "brief", "tree") for k in ("missing", "empty", "unreadable", "undecodable")
+              if not (s == "tree" and k == "undecodable")]                               # a folder has no bytes to decode
+SLOT_CASES += [(s, k) for s in ("manifest", "press") for k in ("missing", "empty", "unreadable", "undecodable")]
+SLOT_CASES += [("doc", k) for k in ("unreadable", "undecodable")]   # a doc gone from the tip is not an input; an empty one holds no claim
+
+
+@pytest.mark.parametrize("slot,kind", SLOT_CASES)
+def test_every_input_slot_fails_on_a_bad_value(lane, tmp_path, monkeypatch, capsys, slot, kind):
+    tree, earlier, tip = lane
+    tip = commit(tree, "fix the prose", {"config/leg.press": CLEAN})
+    rep = report(tmp_path, earlier, tip)
+    brief = tmp_path / "brief.md"
+    brief.write_text("Checks: `make check`.\n")
+    args = [str(rep), "--brief", str(brief), "--tree", str(tree)]
+    assert mp.main(args) == 0                                                                  # the clean baseline
+    capsys.readouterr()
+    if slot in ("report", "brief"):
+        f = rep if slot == "report" else brief
+        if kind == "missing":
+            f.unlink()
+        elif kind == "unreadable":
+            f.chmod(0)
+        else:
+            f.write_bytes(BAD[kind])
+    elif slot == "tree":
+        bad = tmp_path / "t"
+        if kind != "missing":
+            bad.mkdir()
+        if kind == "unreadable":
+            bad.chmod(0)
+        args[-1] = str(bad)
+    else:
+        path = COMMITTED[slot]
+        if kind == "missing":
+            git(tree, "rm", "-q", path)
+            git(tree, "commit", "-qm", f"drop {path}")
+        elif kind == "unreadable":                                                             # git keeps no mode 000: deny the read
+            if slot == "doc":
+                commit(tree, "a doc", {path: "a changed doc\n"})
+            real_b, real_t = Path.read_bytes, Path.read_text
+            deny = lambda self: str(self).endswith(path) and "mergepreflight-" in str(self)
+            monkeypatch.setattr(Path, "read_bytes", lambda self: (_ for _ in ()).throw(PermissionError(13, "Permission denied"))
+                                if deny(self) else real_b(self))
+            monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: (_ for _ in ()).throw(PermissionError(13, "Permission denied"))
+                                if deny(self) else real_t(self, *a, **k))
+        else:
+            (tree / path).write_bytes(BAD[kind])
+            git(tree, "add", path)
+            git(tree, "commit", "-qm", f"{kind} {path}")
+        rep = report(tmp_path, earlier, git(tree, "rev-parse", "HEAD"))
+    try:
+        assert mp.main(args) != 0
+        assert "mergepreflight: 0 findings" not in capsys.readouterr().out
+    finally:
+        for f in (rep, brief, tmp_path / "t"):
+            if f.exists():
+                f.chmod(0o755)
