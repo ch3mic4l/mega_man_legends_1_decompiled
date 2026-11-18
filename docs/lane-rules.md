@@ -73,6 +73,11 @@ sheet's longer "Before the report" list instead (it contains these four).
 - **List-scoped retries (including function-sheet tasks):** the brief writer puts a `## Retry pool` section before `Checks:`, with one `- unit:function` entry per eligible function and one `Allowed exclusions: reason-code, another-code` line (or `Allowed exclusions: none`). Put each function's result in the report's `Retry dispositions` table so the final `reportlint.py --brief` run checks scope and exclusions. See [Commands](commands.md).
 - **A range that adds or changes a release entry or a press file:** `.venv/bin/python tools/routelint.py --range BASE HEAD --report REPORT` until it
   prints no finding (`--fix` writes the `# Inherited forges:` header lines; the end check and the frames bound are yours to fix).
+  The release-chain table in `docs/playthrough/README.md` is generated: after a change to a chain link, run
+  `.venv/bin/python tools/pc/chain_table.py --write`. It never resolves a merge conflict: with any conflict delimiter in the README it
+  exits 2 (`--check` 1) and changes nothing. Resolve the README by taking either side whole for the block (`git checkout --ours --
+  docs/playthrough/README.md` or `--theirs`), put the other side's prose back by hand, then rerun `--write`. Owners of open and
+  unknown joins are in `config/release_chain_table.yaml`.
 - **Every report (function-sheet tasks too): one line of evidence per mandatory brief item** (a figure, a commit or a check line), and
   measured tries (a form written and measured) listed apart from triage and skips; a part a rule conflict blocks stays uncommitted and
   is asked in the summary ("Rule conflicts stop that part" below).
