@@ -118,7 +118,7 @@ void func_800155A4(void) {
 void func_8002E7A8(s32);
 void func_800664BC(void);
 void func_80065AA8(void);
-void func_8003BE40(s32);
+void Player_stage_reset(s32);
 void func_8001D8C0(s32);
 void func_8003B278(s32);
 void func_8005DBB4(s32);
@@ -129,7 +129,7 @@ void func_8006471C(void);
 /* Takes mode = mask 0x01 of the byte at +0x82; zeroes the words at +4 and +8, sets the halfwords at
  * +0x68, +0x6A and +0x6C to -1, clears the bytes at +0x81 and +0x83 and D_800C356C[0]; calls
  * func_8002E7A8(1), then func_800664BC() when mode is 0 or func_80065AA8() otherwise; calls
- * func_8003BE40, func_8001D8C0, func_8003B278, func_8005DBB4 and func_80067E6C with mode, then
+ * Player_stage_reset, func_8001D8C0, func_8003B278, func_8005DBB4 and func_80067E6C with mode, then
  * func_80063BA8 and func_80019FB4; sets state 1, step 0, clears the 16 words of tbl (+0x174), calls
  * func_8006471C and func_8001DA8C with 0x1FE, 0x38A and 0x3C7. */
 void func_80015634(GameRec *rec) {
@@ -151,7 +151,7 @@ void func_80015634(GameRec *rec) {
     } else {
         func_80065AA8();
     }
-    func_8003BE40(mode);
+    Player_stage_reset(mode);
     func_8001D8C0(mode);
     func_8003B278(mode);
     func_8005DBB4(mode);
@@ -396,7 +396,7 @@ void func_80017210(void);
 void func_800172F4(void);
 void func_80017528(void);
 void func_80051BE4(void);
-void func_8003C2D8(void);
+void Player_records_update(void);
 void func_80017154(void);
 void func_800173B4(void);
 void func_80038894(void);
@@ -441,7 +441,7 @@ void func_80015DB4(void) {
     func_800172F4();
     func_80017528();
     func_80051BE4();
-    func_8003C2D8();
+    Player_records_update();
     func_80017154();
     func_800173B4();
     func_80038894();

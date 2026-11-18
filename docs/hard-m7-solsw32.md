@@ -48,7 +48,7 @@ this form instead gives the last pool its complete native stride and a separate,
 
 ## Fresh priority misses
 
-### func_8003BE6C
+### Actor_stage_reset
 
 Isolated baseline: 4 differing lines / score 46, 528/528 B; NM: 5 / 51.
 Typed save-view initialization at declaration, actor-view assignment after the initial flag store,
@@ -137,7 +137,7 @@ Ruling examined: 11-01 typed array-walking cursor. About 1 active minute.
 
 | Function | Lines | Score | Bytes (C/expected) |
 |---|---:|---:|---:|
-| `func_8003BE6C` | 5 | 51 | 528/528 |
+| `Actor_stage_reset` | 5 | 51 | 528/528 |
 | `func_8003EEC0` | 6 | 225 | 712/712 |
 | `func_80040818` | 125 | 4169 | 760/724 |
 | `func_800414F0` | 39 | 1742 | 596/604 |

@@ -3,7 +3,7 @@
  * from func_8003F97C.s of the matching build's split (0x42C bytes). s1 = the halfword +0x11C (held), v1 = the signed byte +0x112 (d), a2 = the halfword +0x11E (edge), all three
  * loaded at entry, in this order:
  *
- *   - d = 0: mask = the halfwords +0x124 | +0x126 | +0x12C | +0x12E | +0x138 | +0x13A | +0x13C; held & mask zero: +9 = 0, the halfword +0xA = 0 and func_800423A0(rec) (stores in this
+ *   - d = 0: mask = the halfwords +0x124 | +0x126 | +0x12C | +0x12E | +0x138 | +0x13A | +0x13C; held & mask zero: +9 = 0, the halfword +0xA = 0 and Actor_action_flags_reset(rec) (stores in this
  *     order); else func_80040B68(rec, 1), then func_800406DC, func_8004030C(rec, 0), func_800404FC(rec, 0), the first to answer non-zero ends it; then held & (+0x124) zero: the
  *     default above; held & (+0x134) zero: end; else +9 = 1 and the halfword +0xA = 0;
  *   - d = 1 and d = 3: m = +0x12C | +0x12E; the same mask test, then (held & m) == m, then func_80041044(rec) non-zero: the default below. func_80040B68(rec, 1), func_800406DC (end
@@ -13,14 +13,14 @@
  *     non-zero); held & (+0x134) zero: held & (+0x126) non-zero ends it, else func_80040380, func_800403D4(rec, 0), func_80040468(rec, 0) (the last answer non-zero: end, else the default);
  *     held & (+0x134) non-zero: D_800C1B93 non-zero is the default, else x = held & (+0x126);
  *   - any other d: the default. The default: the unsigned byte +0xA below 5: the byte +0xA = 5. "x": x zero is the default; else the unsigned byte +0xA below 5: +9 = 5, the halfword +0xA = 0
- *     and func_800423A0(rec); in every case the end.
- * Every callee runs for real: func_80040B68 over the chain func_80040E00 / func_80040E9C / func_80041DDC / func_800423DC / func_80042458 and func_80037440 over the pool, func_80041044 over
- * the table D_80089A88, the starters on the record, func_800423A0.
+ *     and Actor_action_flags_reset(rec); in every case the end.
+ * Every callee runs for real: func_80040B68 over the chain func_80040E00 / func_80040E9C / Actor_anim_request / func_800423DC / func_80042458 and func_80037440 over the pool, func_80041044 over
+ * the table D_80089A88, the starters on the record, Actor_action_flags_reset.
  *
  * Expectations: (1) the literal rows `fixtures`: the complete image (the record's 0x900 bytes, the table window around D_80089A88, the pool, the counter bytes and the global bytes) = the initial
  * snapshot plus only the changes listed by hand (`out`, little-endian stores; unchanged bytes included). Every row is built from the asm's branches, not from the C. The record's base: the masks
  * +0x124 +0x126 +0x12C +0x12E +0x134 +0x138 +0x13A +0x13C are the bits 1 2 4 8 0x10 0x20 0x40 0x80, +0x174 = 0xC0 (func_80040B68 is blocked: it stores only +0x176 = 0) except where a row says
- * otherwise, +0x176 = 0x5C, +0x175 = 0x07, +0x177 = 9, +0xAC = 0x21, +0xA4 = 0x14 (func_800423A0 stores +0x174 = 0, +0x177 = 0, +0x175 = 0x06, +0x104 = 0x21, +0x100 = 0x14), +9 = 0x33,
+ * otherwise, +0x176 = 0x5C, +0x175 = 0x07, +0x177 = 9, +0xAC = 0x21, +0xA4 = 0x14 (Actor_action_flags_reset stores +0x174 = 0, +0x177 = 0, +0x175 = 0x06, +0x104 = 0x21, +0x100 = 0x14), +9 = 0x33,
  * +0xA = 2, +0x113 = 0x66; (2) `model()`, the asm instruction by instruction in its order (the loads and stores of the image in the asm's order, separate temporaries), calling the same real
  * callees; for every row model == literal == C. The collateral-store control (`fi_control`), the stray-store controls over the whole of `ps1ram` and the scratchpad and inside the windows, and the model-only
  * controls (`model_wrong` 1..N, each rejected by the actual row runner). Seeded random cases with the paths counted. The whole of `ps1ram` and the scratchpad is compared with the machine's original state
@@ -478,7 +478,7 @@ L_D00:
     goto L_D24;
 L_D24:
     wr16(r, 0xA, 0);
-    func_800423A0(r);
+    Actor_action_flags_reset(r);
     goto L_D90;
 L_D34:
     v0 = func_80040380(r);
@@ -551,12 +551,12 @@ typedef struct {
     St out[18];
 } Fx;
 
-/* the base record's expectations: func_80040B68 blocked (+0x174 = 0xC0) stores +0x176 = 0; func_800423A0 */
+/* the base record's expectations: func_80040B68 blocked (+0x174 = 0xC0) stores +0x176 = 0; Actor_action_flags_reset */
 #define Z68 B(0x176, 0)
 #define A3 B(0x174, 0), B(0x177, 0), B(0x175, 0x06), B(0x104, 0x21), B(0x100, 0x14)
 #define DF B(0xA, 5)
-#define SET0 B(9, 0), H(0xA, 0), A3 /* the arm-0 default: +9 = 0, +0xA = 0, func_800423A0 */
-#define ST5 B(9, 5), H(0xA, 0), A3 /* the "x" start: +9 = 5, +0xA = 0, func_800423A0 */
+#define SET0 B(9, 0), H(0xA, 0), A3 /* the arm-0 default: +9 = 0, +0xA = 0, Actor_action_flags_reset */
+#define ST5 B(9, 5), H(0xA, 0), A3 /* the "x" start: +9 = 5, +0xA = 0, Actor_action_flags_reset */
 #define T D0
 #define D0 .t170 = 5, .t171 = 5
 
@@ -564,7 +564,7 @@ typedef struct {
 #pragma GCC diagnostic ignored "-Woverride-init"
 static const Fx fixtures[] = {
     /* d = 0 */
-    {.name = "d0: held 0: the default arm 0 (+9 = 0, +0xA = 0, func_800423A0), no func_80040B68", D0, .d = 0, .held = 0, .out = {SET0}},
+    {.name = "d0: held 0: the default arm 0 (+9 = 0, +0xA = 0, Actor_action_flags_reset), no func_80040B68", D0, .d = 0, .held = 0, .out = {SET0}},
     {.name = "d0: held = +0x134 only (not in the mask): the default", D0, .d = 0, .held = 0x10, .out = {SET0}},
     {.name = "d0: held = a bit no mask has: the default", D0, .d = 0, .held = 0x0100, .out = {SET0}},
     {.name = "d0: edge = every mask bit, held 0: the default (the edge is not the held word)", D0, .d = 0, .held = 0, .edge = 0xFF, .out = {SET0}},
@@ -604,7 +604,7 @@ static const Fx fixtures[] = {
     {.name = "d1: held = +0x138: no starter, x = 0: the default", D0, .d = 1, .held = 0x20, .out = {Z68, DF}},
     {.name = "d1: held = +0x13A: no starter, x = 0: the default", D0, .d = 1, .held = 0x40, .out = {Z68, DF}},
     {.name = "d1: held = +0x13C: no starter, x = 0: the default", D0, .d = 1, .held = 0x80, .out = {Z68, DF}},
-    {.name = "d1: held = +0x12C | +0x134, D_800C1B93 0: x non-zero, +0xA = 2 < 5: +9 = 5, +0xA = 0, func_800423A0", D0, .d = 1, .held = 0x14, .out = {Z68, ST5}},
+    {.name = "d1: held = +0x12C | +0x134, D_800C1B93 0: x non-zero, +0xA = 2 < 5: +9 = 5, +0xA = 0, Actor_action_flags_reset", D0, .d = 1, .held = 0x14, .out = {Z68, ST5}},
     {.name = "d1: the same with D_800C1B93 = 1: the default", D0, .d = 1, .held = 0x14, .c1b93 = 1, .out = {Z68, DF}},
     {.name = "d1: the same with D_800C1B93 = 0x80: the default (byte non-zero)", D0, .d = 1, .held = 0x14, .c1b93 = 0x80, .out = {Z68, DF}},
     {.name = "d1: held = +0x124 | +0x134, D_800C1B93 0: x = 0: the default", D0, .d = 1, .held = 0x11, .out = {Z68, DF}},
@@ -632,7 +632,7 @@ static const Fx fixtures[] = {
     {.name = "d3: held = +0x12E: no starter (func_800403D4 wants +0x12C), x = held & +0x12E non-zero: the end", D0, .d = 3, .held = 0x08, .out = {Z68}},
     {.name = "d3: held = +0x138: x = 0: the default", D0, .d = 3, .held = 0x20, .out = {Z68, DF}},
     {.name = "d3: held = +0x13C: the default", D0, .d = 3, .held = 0x80, .out = {Z68, DF}},
-    {.name = "d3: held = +0x12E | +0x134, D_800C1B93 0: x = held & +0x12E: +9 = 5, +0xA = 0, func_800423A0", D0, .d = 3, .held = 0x18, .out = {Z68, ST5}},
+    {.name = "d3: held = +0x12E | +0x134, D_800C1B93 0: x = held & +0x12E: +9 = 5, +0xA = 0, Actor_action_flags_reset", D0, .d = 3, .held = 0x18, .out = {Z68, ST5}},
     {.name = "d3: the same with D_800C1B93 = 1: the default", D0, .d = 3, .held = 0x18, .c1b93 = 1, .out = {Z68, DF}},
     {.name = "d3: held = +0x12C | +0x134: x = held & +0x12E = 0: the default", D0, .d = 3, .held = 0x14, .out = {Z68, DF}},
     {.name = "d3: x start with +0xA = 5: nothing", D0, .d = 3, .held = 0x18, .in = {B(0xA, 5)}, .out = {B(0xA, 5), Z68}},
@@ -653,7 +653,7 @@ static const Fx fixtures[] = {
     {.name = "d2: held = +0x138: no starter: the default", D0, .d = 2, .held = 0x20, .out = {DF}},
     {.name = "d2: held = +0x13A: the default", D0, .d = 2, .held = 0x40, .out = {DF}},
     {.name = "d2: held = +0x13C: the default", D0, .d = 2, .held = 0x80, .out = {DF}},
-    {.name = "d2: held = +0x126 | +0x134, D_800C1B93 0: x = held & +0x126: +9 = 5, +0xA = 0, func_800423A0", D0, .d = 2, .held = 0x12, .out = {ST5}},
+    {.name = "d2: held = +0x126 | +0x134, D_800C1B93 0: x = held & +0x126: +9 = 5, +0xA = 0, Actor_action_flags_reset", D0, .d = 2, .held = 0x12, .out = {ST5}},
     {.name = "d2: the same with D_800C1B93 = 1: the default", D0, .d = 2, .held = 0x12, .c1b93 = 1, .out = {DF}},
     {.name = "d2: held = +0x124 | +0x134: x = 0: the default", D0, .d = 2, .held = 0x11, .out = {DF}},
     {.name = "d2: x start with +0xA = 5: nothing", D0, .d = 2, .held = 0x12, .in = {B(0xA, 5)}, .out = {B(0xA, 5)}},
@@ -709,7 +709,7 @@ static void fill_all(void) {
     P_C4C48[0] = 0;
 }
 
-/* the base record of the rows: the masks as single bits, func_80040B68 blocked, the fields func_800423A0 and the starters store into set to known values */
+/* the base record of the rows: the masks as single bits, func_80040B68 blocked, the fields Actor_action_flags_reset and the starters store into set to known values */
 static void base_setup(void) {
     u8 *r;
     u32 k;

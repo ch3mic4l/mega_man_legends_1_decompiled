@@ -41,7 +41,7 @@ Order: units with no MATCHING break first (flippable), then by breaks. `F` = FUN
 ## Notes per unit
 
 - **game_8002D004.c**: closer: `func_8002FA38` 679->674, `func_8002F420` 958->918, `func_8002E7A8` 15251->14451 (score); FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `func_8002DD1C`.
-- **game_8003BE40.c**: closer: `func_8003C88C` 3840->3830, `func_8003BE6C` 1246->1161 (score).
+- **game_8003BE40.c**: closer: `Actor_action_step` 3840->3830, `Actor_stage_reset` 1246->1161 (score).
 - **game_8003450C.c**: closer: `func_8003450C` 2893->2823 (score).
 - **game_80014AC0.c**: nothing to report (neutral).
 - **game_800358F0.c**: nothing to report (neutral).

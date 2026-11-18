@@ -43,7 +43,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `Stage_choice_set` | `game_80037534.c` | 116 | 5 (nearmiss1) | nearmiss1,maineighteenth1,lane4h | same negated-index operand-order device | - | y | excluded: device (negated index / uninit local) |
 | `func_80035508` | `game_8003545C.c` | 232 | 5 lines | mainnineteenth1,lane6,mainsmall1 | pad word sxy[2] no sibling shares | - | n | excluded: unused pad word |
 | `func_8001AA8C` | `game_80017618.c` | 460 | 5 (maintenth1) | mainretry3,maintenth1,mainbig4,mainasm2,lane4g | needs early pointer into saved register | - | y | excluded: early address-taken device |
-| `func_8003BE6C` | `game_8003BE40.c` | 528 | 5 (mainsecond1) | mainsecond1 | callee-saved store order in prologue; match needs dead new_var copy | - | y | excluded: device (dead copy steering regalloc, D5) |
+| `Actor_stage_reset` | `game_8003BE40.c` | 528 | 5 (mainsecond1) | mainsecond1 | callee-saved store order in prologue; match needs dead new_var copy | - | y | excluded: device (dead copy steering regalloc, D5) |
 | `func_800133D8` | `game.c` | 64 | 6 (hard) | hard | D1 -G0 only | - | y | excluded: D1 compiler setting |
 | `func_8002D4B8` | `game_8002D004.c` | 84 | 6 lines | compiler,mainsixteenth1,functd7 | array extern lui/addiu base sharing | - | y | excluded: D1 array extern addressing (scalar form UB) |
 | `func_80013578` | `game.c` | 100 | 6-8 (mainsixteenth1) | mainsixteenth1 | scheduler lifts constant; R1 swap tried | - | y | excluded: ruling form tried mainsixteenth1 |

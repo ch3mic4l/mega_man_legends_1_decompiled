@@ -7,7 +7,7 @@
  *   - selector 6 / 7: +0x174 = 0x45 / 0x41, +0x104 = func_80042458(rec), then the tail;
  *   - any other selector (8.., negative): the tail only;
  *   - the tail: the halfword +0x178 = 0, the bytes +0x105 and +0x100 = 0; then, when bit 2 of the byte +0x174 (as it now is) is clear and the bytes +0xAC and +0xAD are equal,
- *     func_80041DDC(rec, the byte +0x104, 0, 1) (force: +0xAD = 0xFF first and it stays so, the animation +0xAC = the byte, the phase +0xA4 = 0: by hand, 0xFF is neither 1 nor
+ *     Actor_anim_request(rec, the byte +0x104, 0, 1) (force: +0xAD = 0xFF first and it stays so, the animation +0xAC = the byte, the phase +0xA4 = 0: by hand, 0xFF is neither 1 nor
  *     0xC so no conversion applies).
  *
  * Two independent expectations: (1) the truth table `fixtures`: the complete literal image of the record's 0x180 bytes (the initial snapshot plus only the stores above,
@@ -20,7 +20,7 @@
 #include "actorhelpers.h"
 
 s32 func_80042458(u8 *rec);
-void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force);
+void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
 void func_80040E9C(u8 *rec, s16 sel);
 
 static int model_wrong;
@@ -81,7 +81,7 @@ tail:
         return;
     }
     st->called++;
-    func_80041DDC(r, r[0x104], 0, 1);
+    Actor_anim_request(r, r[0x104], 0, 1);
 }
 
 typedef struct {

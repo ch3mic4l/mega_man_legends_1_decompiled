@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_8004AF28` (src/main/game_800485E4.c): the collision probe of a point (stage rung of `build/pc/fncov/default.json`,
- * the callee of func_8003C88C). The callee chain is the production one, nothing is replaced: Map_cells_around_point, Map_tile_by_index, Map_cell_index, the box tests
+ * the callee of Actor_action_step). The callee chain is the production one, nothing is replaced: Map_cells_around_point, Map_tile_by_index, Map_cell_index, the box tests
  * through the table D_8008AA24 as the game has it (the indices 0 and 1 func_8004E304, 2 func_8004E490, 3 func_8004E750, all C; 4..7 the asm functions, not
  * registered: the scenes use only the types 0x00..0x3F, so a call to one would abort) and func_8004A060 (C). The asm is read from func_8004AF28.s of the matching
  * build's split. S is the scratchpad, R the record table at S+0x4C:

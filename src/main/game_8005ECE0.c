@@ -1005,12 +1005,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060618);
 #endif
 
 extern u32 D_8008CB64[]; /* a data word read as the message text address; unsized, so not gp-relative */
-void func_800425FC(void *rec, s32 row);
+void Actor_pad_masks_load(void *rec, s32 row);
 
 /* A START screen step routine (state word `state_word`, whose byte 1 is the sub-step; reached from the START screen by the L1 route of the userpath44 sweep, the screen is not identified). Sub-step 0
  * prepares the screen (Moji_work_stop_all, func_80063F28(-1), Cd_enqueue_6(0xCC)); 1 queues the read of file 0x16 and opens a text from the data word D_8008CB64 once the CD queue is idle; 2 waits for
  * an answer (D_80098A58 bit 30) or button bit 3 of the pad halfword D_800C0C2A (which also sounds the cue 0x83), then closes the window, copies the row D_800C1B64 of the table D_8008A04C into the
- * player record's 16 halfwords at +0x124 (func_800425FC) and queues Cd_enqueue_6(0x16), else lets func_80060EC0 poll; 3 waits for the CD queue and clears the state word, which ends the screen. Always returns 0. */
+ * player record's 16 halfwords at +0x124 (Actor_pad_masks_load) and queues Cd_enqueue_6(0x16), else lets func_80060EC0 poll; 3 waits for the CD queue and clears the state word, which ends the screen. Always returns 0. */
 s32 func_80060B00(u32 *state_word) {
     switch ((s8)ST(1)) {
     case 0:
@@ -1032,7 +1032,7 @@ s32 func_80060B00(u32 *state_word) {
                 func_8001A008(0x83, 1, 0);
             }
             Moji_work_stop_all();
-            func_800425FC(D_800B51B0, D_800C1B64[0]);
+            Actor_pad_masks_load(D_800B51B0, D_800C1B64[0]);
             Cd_enqueue_6(0x16);
             ST(1)++;
         } else {
@@ -1105,14 +1105,14 @@ s32 func_80060C70(u32 *state_word) {
 
 #ifdef NON_MATCHING /* FUNCTIONAL: m7-bytepair3 (2026-11-17): the halfword read of D_800B5600 bytes 0 and 1 builds byte-identical only as one lhu over two elements of one byte array, a cast read (D16) the pair-read macro's limits refuse (devicelint: `X` or `X[0]` of two adjacent byte objects); docs/hard-m7-bytepair3.md; equiv: src/pc/functest/func_80060DB8.c */
 /* A step of the START screen (D_800A38F8 holds the snapshot record `snap`): compares the snapshot's values (the halfword at +8 with D_800B5600, the byte +0xA with
- * D_800B5602, the signed byte +0xB with D_800B5320) with the world; if any differ it runs func_800423A0 and func_800423C8 on the player, asks for func_8002EE90(8, 0x80)
+ * D_800B5602, the signed byte +0xB with D_800B5320) with the world; if any differ it runs Actor_action_flags_reset and func_800423C8 on the player, asks for func_8002EE90(8, 0x80)
  * when the saved mode (+0xB) is not the player's current one (+0x170) and clears the player's +0x110. Always returns 1 (the step is done). */
 s32 func_80060DB8(u8 *snap) {
     u8 *player = D_800B51B0;
 
     /* PS1-layout: the snapshot bytes +8..+0xB; the halfword at +8 assembled little-endian from its two bytes */
     if (snap[0xB] != (s8)D_800B5320[0] || (u16)(snap[8] | (u32)snap[9] << 8) != PS1_GET_BYTE_PAIR_HALF(D_800B5600[0], D_800B5600[1]) /* one lhu over the first two list bytes */ || snap[0xA] != D_800B5600[2]) {
-        func_800423A0(player);
+        Actor_action_flags_reset(player);
         func_800423C8(player);
         if (snap[0xB] != ((PL_WORK *)player)->f170) {
             func_8002EE90(8, 0x80);

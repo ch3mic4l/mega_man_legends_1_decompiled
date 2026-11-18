@@ -71,7 +71,7 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 | `main/game_80063058` | `func_80063334` | 4 lines, score 275, 720/720 B | Unchanged FUNCTIONAL: new named-constant probes above do not match; earlier device forms remain refused. |
 | `main/game_80063BA8` | `func_80063BC8` | 5 lines, score 125, 100/104 B | Unchanged FUNCTIONAL: negative subscript D_800987B1[-1] before array object; excluded: UB OOB indexing. |
 | `main/game_800485E4` | `Contact_move_target` | 5 lines, score 25, 404/404 B | MATCHING, 404 B normal-link MATCH; single original sibling covers both full gaps. |
-| `main/game_8003BE40` | `func_8003BE6C` | 5 lines, score 51, 528/528 B | Unchanged FUNCTIONAL: callee-saved store order in prologue; match needs dead new_var copy; excluded: device (dead copy steering regalloc, D5). |
+| `main/game_8003BE40` | `Actor_stage_reset` | 5 lines, score 51, 528/528 B | Unchanged FUNCTIONAL: callee-saved store order in prologue; match needs dead new_var copy; excluded: device (dead copy steering regalloc, D5). |
 | `main/game_8003BE40` | `func_8003EEC0` | 6 lines, score 225, 712/712 B | Unchanged FUNCTIONAL: delay-slot fill and a1/a0 operand order at call; excluded: scheduling, no ruling covers it. |
 | `main/game_800485E4` | `func_8005B5D8` | 7 lines, score 325, 648/644 B | Unchanged FUNCTIONAL: display pointer loaded once for two reads; excluded: two reads of one field, no R9/R10 fit. |
 | `main/game_8002D004` | `func_8002D464` | 8 lines, score 245, 84/84 B | Unchanged FUNCTIONAL: never-false branch scheduling device; excluded: scheduling device, no branch-free form. |

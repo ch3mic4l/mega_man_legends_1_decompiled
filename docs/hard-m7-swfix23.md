@@ -9,11 +9,11 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 - `func_80023C08` (`game_800203A8.c`): the `switch` with the default (and `case 0:`) first, as the asm lays it out. cc1 then cross-jumps
   the default's second call into mode 1's, and mode 2's last call into mode 3's. Without `case 0:` the dispatch tree pivots on 2
   (19 lines); with the cases in value order the tails are not shared (35 lines).
-- `func_8003D6DC` (`game_8003BE40.c`): one `func_80041DDC` call per animation arm, so cc1 cross-jumps the shared tail (one `pick` local and
+- `func_8003D6DC` (`game_8003BE40.c`): one `Actor_anim_request` call per animation arm, so cc1 cross-jumps the shared tail (one `pick` local and
   one call: 25 lines, 216 against 248 B).
 - `Island_map_reset` (was `func_8006259C`) and `Island_map_step` (was `func_800625DC`, both `game_8006259C.c`): named in their `[sym]`
   commits, with the names proposed since m7-userpath49.
-- `func_8003C2D8` and `func_8003C07C` (`game_8003BE40.c`): the two player records written out, each field reached as
+- `Player_records_update` and `func_8003C07C` (`game_8003BE40.c`): the two player records written out, each field reached as
   `((PL_WORK *)D_800B51B0)[i]`, which cc1 addresses absolutely, as the asm does. Through one record pointer, unrolled: 4 lines.
 - `func_80048A40` (`game_800485E4.c`): the player's +8..+0xB cleared as one word (a PS1-layout view), and `D_800A395C` declared as an `[]`
   extern so its store is lui-addressed (the scalar is `$gp`-relative at -G32). Four PL_WORK byte stores: 112 against 92 B.
@@ -68,7 +68,7 @@ Improved, still FUNCTIONAL:
 
 - **Write the record access the way the original does.** Reach a table or global record as `T[i].field` or `T[k].field` (or through the
   symbol, `D_800C1B10.field`), not through a cached pointer or a byte view of the symbol plus an offset. cc1 then rebuilds the address at
-  each access, as the originals do: this matched Stage_copy_halfwords and func_8003C2D8/C07C, and closed most of 8005382C, 800179FC and
+  each access, as the originals do: this matched Stage_copy_halfwords and Player_records_update/C07C, and closed most of 8005382C, 800179FC and
   8002CB18. A pointer local is right when the asm keeps the address in a saved register (func_8001F3C8's `w`).
 - **Declare a pointer in the scope where it is used.** A loop-invariant pointer declared at the top changes what cc1 hoists out of the
   loops (func_800179FC). Try the narrowest scope before scheduling devices.

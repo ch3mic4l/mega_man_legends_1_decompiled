@@ -53,6 +53,26 @@ The SELECT screen of the play path (main state 7, `func_80016528`) shows the sta
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8003BE6C` | `Actor_stage_reset` | func | m7-namesmain1 r1: behaviour: resets an actor record for a new stage (row D_800C1B64 of the pad-mask table, defaults or the saved state). [log](naming-log.md#m7-namesmain1-r1) |
+| `main 0x8003BE40` | `Player_stage_reset` | func | m7-namesmain1 r1: behaviour: Actor_stage_reset on the player work D_800B51B0. |
+| `main 0x8003C2D8` | `Player_records_update` | func | m7-namesmain1 r1: behaviour: the per-frame update of the two player records (Player_work, 0x5F4 apart) that are live. |
+| `main 0x8003C88C` | `Actor_action_step` | func | m7-namesmain1 r1: behaviour: runs the action handlers D_80089FF8[+9] and D_80089FA4[+9] of an actor record each frame, around its collision update. |
+| `main 0x8003CD4C` | `Actor_action_turn_in_place` | func | m7-namesmain1 r1: behaviour: entry 2 of the action table D_80089FA4, the turn-in-place state machine. |
+| `main 0x8003D124` | `Actor_turn_by_buttons` | func | m7-namesmain1 r1: behaviour: sets the side speed +0x48 and the turn +0xB4 from the held buttons against a mask row, then moves the record. |
+| `main 0x8003E068` | `Actor_stick_step` | func | m7-namesmain1 r1: behaviour: one direction-pad (stick-word) step: forward / side speeds, turn, move, fall start when off the ground. |
+| `main 0x8003EE68` | `Actor_fall_start` | func | m7-namesmain1 r1: behaviour: puts the record into the fall (mode 7, phase 4, animation 0x12). |
+| `main 0x8003F7F0` | `Actor_action_choose_standing` | func | m7-namesmain1 r1: behaviour: the action chooser that runs while the record stands. |
+| `main 0x80041A44` | `Actor_hit_reaction_start` | func | m7-namesmain1 r1: behaviour: selects and starts the hit-reaction mode (called by the damage code). |
+| `main 0x80041AB0` | `Actor_state_save` | func | m7-namesmain1 r1: behaviour: copies the record's position, pose and mode fields to their saved copies. |
+| `main 0x80041DDC` | `Actor_anim_request` | func | m7-namesmain1 r1: behaviour: stores the wanted animation (fAC) and phase (fA4) unless it is already the one started (fAD); Actor_anim_select starts it. |
+| `main 0x80041E90` | `Actor_move_local` | func | m7-namesmain1 r1: behaviour: moves the record by an offset turned by its angle +0x56 less the turn offset +0x116 (func_8002FEA4). |
+| `main 0x80041F54` | `Actor_aim_pitch_step` | func | m7-namesmain1 r1: behaviour: steps the aim pitch +0x108 by one button with the speed +0x10C (the pitch func_8003EEC0 passes on). |
+| `main 0x80042154` | `Actor_turn_accel` | func | m7-namesmain1 r1: behaviour: grows or shrinks the turn +0xB4 by a step within a limit and adds it to the angle +0x56. |
+| `main 0x800423A0` | `Actor_action_flags_reset` | func | m7-namesmain1 r1: behaviour: clears the action flags +0x174/+0x177/bit 0 of +0x175 and saves the wanted animation and phase. |
+| `main 0x800425FC` | `Actor_pad_masks_load` | func | m7-namesmain1 r1: behaviour: loads a row of the pad-mask table D_8008A04C into the record's mask words (+0x124) and derives the combined masks. |
+| `main 0x80042094` | `Actor_aim_turn_step` (proposed) | func | m7-namesmain1 r1: FUNCTIONAL; the R2 (aim) turn step by the left / right button pairs. |
+| `main 0x8003C4EC` | `Actor_frame_update` (proposed) | func | m7-namesmain1 r1: the per-frame update of a player record (collision, fall, pose); not renamed: consumers in lane3's game_8002D004.c / game_800485E4.c. |
+| `main 0x80042314` | `Actor_work_clear` (proposed) | func | m7-namesmain1 r1: clears the record's work fields; not renamed: a consumer in lane3's game_800485E4.c. |
 | `0x8005DE28` | `Map_stage_marker_draw` | func | behaviour: uses the cursor and stage origin to draw the marker and frame. MATCHING. [m7-retry36b r1](naming-log.md#m7-retry36b-r1) |
 | `0x8005DF3C` | `Map_view_reset` | func | behaviour: clears the two pan halfwords; step 0 of main state 7 calls it |
 | `0x8005DF4C` | `Map_view_update` | func | behaviour: main state 7 step 1, every frame while `D_80098004` has bit 1: D-pad pans `Map_pan_x` / `Map_pan_y` by 2, clamps them to +-0x20, sets the scale `D_80098034` = 6, draws the map's rectangle (the map size in cells times 6, centred plus the pan) through `func_8005E144` and `func_8005EAA8`. MATCHING |

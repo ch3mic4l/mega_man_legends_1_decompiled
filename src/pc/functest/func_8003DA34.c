@@ -2,9 +2,9 @@
  * table is a formula of ours written to the symbol's address in `ps1ram`. */
 /* Equivalence test of the MATCHING `func_8003DA34` (src/main/game_8003BE40.c): one step of an actor record's scripted action by its phase byte +0xA. The asm is read from
  * func_8003DA34.s of the matching build's split (a jump table of seven entries behind an unsigned compare of the byte against 7; the halfword +0x11C is loaded into a saved
- * register at entry and kept; `E068` is func_8003E068, `41DDC` func_80041DDC):
+ * register at entry and kept; `E068` is Actor_stick_step, `41DDC` Actor_anim_request):
  *
- *   - phase 0: the byte +0x112 and the halfwords +0x116, +0xB4 = 0, the phase +1, then +0x48 = 0 when (+0x148 AND the mask) is zero; func_800423A0 (the byte +0x174 and +0x177 = 0,
+ *   - phase 0: the byte +0x112 and the halfwords +0x116, +0xB4 = 0, the phase +1, then +0x48 = 0 when (+0x148 AND the mask) is zero; Actor_action_flags_reset (the byte +0x174 and +0x177 = 0,
  *     +0x175 &= 0xFE, +0x104 = +0xAC, +0x100 = +0xA4: read before 41DDC changes them), 41DDC(rec, 0x10, 0, 1) (force: +0xAD = 0xFF, +0xAC = 0x10, +0xA4 = 0);
  *   - phase 1: only when the signed byte +0xA7 is -1: +0x74 = 1, the phase +1, +0xAD = +0xAC (before 41DDC), +0x46 = -0x320 when bit 0 of +0x16B is set else -0x1C0, func_800423C8
  *     (+0x175 |= 1), 41DDC(rec, 0x11, 0, 1), E068(rec, 0), sound request 0x92 (func_8001A008);
@@ -12,8 +12,8 @@
  *     41DDC(rec, 0x12, 0, 1) and the phase (loaded after the call: E068 may have set it) + 2; with it zero the phase + 1;
  *   - phase 3: E068, then h = the signed +0x46: when -h < 0x241 (the slti) 41DDC(rec, 0x12, 0, 1), +0x46 = 0, the phase (loaded after the call) + 2; else +0x46 = h + 0x240;
  *   - phase 4: 41DDC(rec, 0x12, 0, 1), the phase + 1, then phase 5's code; phase 5: E068, +0x46 += 0x30; phase 6 and 7..255: nothing.
- * func_8003E068 (the stick update and, with +0x74 zero, the fall: 41DDC(0x13 or 0x16), sound 0x93, +9 = 8, +0xA = 6) runs for real: its callees func_80042044/func_80042154 (the angle
- * +0x56 plus +0xB4) and func_80041E90 -> func_8002FEA4 -> Offset_rotate_y (RotMatrixY, ApplyMatrixLV of the libgte HLE) -> func_80030150 move the position +0x1C..+0x24 and refresh
+ * Actor_stick_step (the stick update and, with +0x74 zero, the fall: 41DDC(0x13 or 0x16), sound 0x93, +9 = 8, +0xA = 6) runs for real: its callees func_80042044/Actor_turn_accel (the angle
+ * +0x56 plus +0xB4) and Actor_move_local -> func_8002FEA4 -> Offset_rotate_y (RotMatrixY, ApplyMatrixLV of the libgte HLE) -> func_80030150 move the position +0x1C..+0x24 and refresh
  * +0x14..+0x18. The real libgte reads the quarter-wave table D_80092348, which is zero in the test's RAM: the test writes the formula 4096 * sin(2 pi i / 4096) there and restores it.
  *
  * Expectations: (1) the literal rows `fixtures`: the complete image (the record's 0x180 bytes, the first three queue slots and the slot at the sentinel, the queue's write pointer
@@ -37,8 +37,8 @@
 #endif
 
 void func_8003DA34(u8 *rec);
-void func_8003E068(u8 *rec, s16 idx);
-void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force);
+void Actor_stick_step(u8 *rec, s16 idx);
+void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's RAM until filled */
@@ -108,8 +108,8 @@ static void model(u8 *r, Stat *st) {
         } else {
             st->c0_keep++;
         }
-        func_800423A0(r);
-        func_80041DDC(r, 0x10, 0, 1);
+        Actor_action_flags_reset(r);
+        Actor_anim_request(r, 0x10, 0, 1);
         return;
     case 1:
         v1 = (u32)(s32)(s8)r[0xA7];
@@ -133,14 +133,14 @@ static void model(u8 *r, Stat *st) {
             st->c1_even++;
         }
         func_800423C8(r);
-        func_80041DDC(r, 0x11, 0, 1);
-        func_8003E068(r, 0);
+        Actor_anim_request(r, 0x11, 0, 1);
+        Actor_stick_step(r, 0);
         func_8001A008(0x92, 0, 0);
         return;
     case 2:
         a1 = model_wrong == 5 ? (s32)r[0x112] : (s32)(s8)r[0x112];
         st->e068 += (s8)r[0x74] == 0;
-        func_8003E068(r, (s16)a1);
+        Actor_stick_step(r, (s16)a1);
         v0 = rd16u(r + 0x138);
         v0 &= s1;
         if (v0 == 0) {
@@ -158,7 +158,7 @@ static void model(u8 *r, Stat *st) {
             st->c2_neg++;
             return;
         }
-        func_80041DDC(r, 0x12, 0, 1);
+        Actor_anim_request(r, 0x12, 0, 1);
         v0 = r[0xA];
         v0 += 2;
         r[0xA] = (u8)v0;
@@ -167,12 +167,12 @@ static void model(u8 *r, Stat *st) {
     case 3:
         a1 = model_wrong == 5 ? (s32)r[0x112] : (s32)(s8)r[0x112];
         st->e068 += (s8)r[0x74] == 0;
-        func_8003E068(r, (s16)a1);
+        Actor_stick_step(r, (s16)a1);
         v0 = (u32)(s32)(model_wrong == 10 ? (s32)rd16u(r + 0x46) : rd16s(r + 0x46));
         v1 = v0;
         v0 = 0u - v0;
         if ((s32)v0 < (model_wrong == 1 ? 0x240 : 0x241)) {
-            func_80041DDC(r, 0x12, 0, 1);
+            Actor_anim_request(r, 0x12, 0, 1);
             v0 = r[0xA];
             wr16(r, 0x46, 0);
             v0 += 2;
@@ -184,7 +184,7 @@ static void model(u8 *r, Stat *st) {
         st->c3_hi++;
         return;
     case 4:
-        func_80041DDC(r, 0x12, 0, 1);
+        Actor_anim_request(r, 0x12, 0, 1);
         v0 = r[0xA];
         v0 += model_wrong == 2 ? 0 : 1;
         r[0xA] = (u8)v0;
@@ -192,7 +192,7 @@ static void model(u8 *r, Stat *st) {
     default:
         a1 = (s32)(s8)r[0x112];
         st->e068 += (s8)r[0x74] == 0;
-        func_8003E068(r, (s16)a1);
+        Actor_stick_step(r, (s16)a1);
         v0 = rd16u(r + 0x46);
         v0 += 0x30;
         wr16(r, 0x46, v0);
@@ -446,32 +446,32 @@ static const Fx fixtures[] = {
      .in = {H(0x46, 0x0018), H(0x56, 0x0500), H(0x116, 0x0100)},
      .out = {H(0x46, 0x0048), H(0xB4, 0), W(0x20, 0x00038000), H(0x14, 1), H(0x16, 4), H(0x18, 2)},
      .lv = 2},
-    {.name = "phase 5, func_80042154 up: mask 0x10 AND (+0x128 | +0x12A = 0x30) = 0x10: +0xB4 8 -> 0xC, +0xB6 = 4, +0x56 0x3F4 -> 0x400",
+    {.name = "phase 5, Actor_turn_accel up: mask 0x10 AND (+0x128 | +0x12A = 0x30) = 0x10: +0xB4 8 -> 0xC, +0xB6 = 4, +0x56 0x3F4 -> 0x400",
      .state = 5, .mask = 0x0010,
      .in = {H(0x128, 0x0020), H(0x12A, 0x0010), H(0xB4, 8), H(0x56, 0x03F4), H(0x46, 0x0018)},
      .out = {H(0x46, 0x0048), H(0xB4, 0x000C), H(0xB6, 4), H(0x56, 0x0400), W(0x20, 0x00038000), H(0x14, 1), H(0x16, 4), H(0x18, 2)},
      .lv = 2},
-    {.name = "phase 5, func_80042154 down (mask AND +0x12A zero): +0xB4 -8 -> -12, +0xB6 = -4, +0x56 0x40C -> 0x400",
+    {.name = "phase 5, Actor_turn_accel down (mask AND +0x12A zero): +0xB4 -8 -> -12, +0xB6 = -4, +0x56 0x40C -> 0x400",
      .state = 5, .mask = 0x0010,
      .in = {H(0x128, 0x0010), H(0x12A, 0x0020), H(0xB4, 0xFFF8), H(0x56, 0x040C), H(0x46, 0x0018)},
      .out = {H(0x46, 0x0048), H(0xB4, 0xFFF4), H(0xB6, 0xFFFC), H(0x56, 0x0400), W(0x20, 0x00038000), H(0x14, 1), H(0x16, 4), H(0x18, 2)},
      .lv = 2},
-    {.name = "phase 5, func_80042154 up, clamped at +0x20: +0xB4 0x1E + 4 -> 0x20, +0x56 0x3E0 -> 0x400",
+    {.name = "phase 5, Actor_turn_accel up, clamped at +0x20: +0xB4 0x1E + 4 -> 0x20, +0x56 0x3E0 -> 0x400",
      .state = 5, .mask = 0x0010,
      .in = {H(0x128, 0x0020), H(0x12A, 0x0010), H(0xB4, 0x001E), H(0x56, 0x03E0), H(0x46, 0x0018)},
      .out = {H(0x46, 0x0048), H(0xB4, 0x0020), H(0xB6, 4), H(0x56, 0x0400), W(0x20, 0x00038000), H(0x14, 1), H(0x16, 4), H(0x18, 2)},
      .lv = 2},
-    {.name = "phase 5, func_80042154 up with +0xB4 negative: cleared, +0xB6 untouched",
+    {.name = "phase 5, Actor_turn_accel up with +0xB4 negative: cleared, +0xB6 untouched",
      .state = 5, .mask = 0x0010,
      .in = {H(0x128, 0x0020), H(0x12A, 0x0010), H(0xB4, 0xFFFE), H(0x56, 0x0400), H(0x46, 0x0018)},
      .out = {H(0x46, 0x0048), H(0xB4, 0), W(0x20, 0x00038000), H(0x14, 1), H(0x16, 4), H(0x18, 2)},
      .lv = 2},
-    {.name = "phase 5, func_80042154 down, clamped at -0x20: +0xB4 -0x20 -4 -> -0x20, +0x56 0x420 -> 0x400",
+    {.name = "phase 5, Actor_turn_accel down, clamped at -0x20: +0xB4 -0x20 -4 -> -0x20, +0x56 0x420 -> 0x400",
      .state = 5, .mask = 0x0010,
      .in = {H(0x128, 0x0010), H(0x12A, 0x0020), H(0xB4, 0xFFE0), H(0x56, 0x0420), H(0x46, 0x0018)},
      .out = {H(0x46, 0x0048), H(0xB4, 0xFFE0), H(0xB6, 0xFFFC), H(0x56, 0x0400), W(0x20, 0x00038000), H(0x14, 1), H(0x16, 4), H(0x18, 2)},
      .lv = 2},
-    {.name = "phase 5, func_80042154 down with +0xB4 positive: cleared, +0xB6 untouched",
+    {.name = "phase 5, Actor_turn_accel down with +0xB4 positive: cleared, +0xB6 untouched",
      .state = 5, .mask = 0x0010,
      .in = {H(0x128, 0x0010), H(0x12A, 0x0020), H(0xB4, 5), H(0x56, 0x0400), H(0x46, 0x0018)},
      .out = {H(0x46, 0x0048), H(0xB4, 0), W(0x20, 0x00038000), H(0x14, 1), H(0x16, 4), H(0x18, 2)},

@@ -144,7 +144,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `Stage_choice_increment` | `main/game_80037534` | 21 | 132 / 132 | `hard-m7-mainbig4.md:16` | eligible |
 | `Stage_choice_set` | `main/game_80037534` | 10 | 116 / 116 | `hard-m7-functd7.md:29` | excluded: device-bound: negated index (docs/hard-m7-functd7.md:29) |
 | `func_8003B5B4` | `main/game_8003B5B4` | 43 | 764 / 764 | `hard.md:731` | eligible |
-| `func_8003BE6C` | `main/game_8003BE40` | 5 | 528 / 528 | `hard-m7-mainsecond1.md:20` | eligible |
+| `Actor_stage_reset` | `main/game_8003BE40` | 5 | 528 / 528 | `hard-m7-mainsecond1.md:20` | eligible |
 | `func_8003EEC0` | `main/game_8003BE40` | 6 | 712 / 712 | `hard-m7-maintwentythird1.md:9` | eligible |
 | `func_80040818` | `main/game_8003BE40` | 125 | 760 / 724 | `hard.md:716` | eligible |
 | `Actor_seek_target` | `main/game_8003BE40` | 56 | 788 / 788 | `hard-m7-mainninth2.md:12` | excluded: device-bound: extra cursor / parked 3 for register assignment (docs/hard-m7-mainninth2.md:12) |
@@ -244,7 +244,7 @@ The measured inventory above is the immutable starting snapshot; end figures bel
 | `func_800177CC` | 4 | 2 | 24 / 20 | Inclusive do-loop with postincrement in the terminating comparison; extra loop-tail move/branch delay scheduling. Twin form also applied to `func_800177E0`. |
 | `func_800177E0` | 4 | 4 | 28 / 24 | Same inclusive do-loop; one instruction smaller, score 300 to 115. Constant setup and loop-tail scheduling remain. |
 | `func_800177F8` | 4 | 3 | 40 / 40 | Inclusive early-return scan, end comparison reversed. Constant/load registers and return delay slot remain. |
-| `func_8003BE6C` | 5 | 5 | 528 / 528 | Baseline typed actor retained. Nested controls give the same result; a named controls pointer is 54 lines / 540 B, save pointer scoped into the load branch 104 / 564 B. Prologue actor/mode save order remains. |
+| `Actor_stage_reset` | 5 | 5 | 528 / 528 | Baseline typed actor retained. Nested controls give the same result; a named controls pointer is 54 lines / 540 B, save pointer scoped into the load branch 104 / 564 B. Prologue actor/mode save order remains. |
 | `func_8001E4C4` | 6 | 6 | 140 / 140 | Baseline two-table walk retained. Natural for/while counters tie; indexed tables and postincrement byte loads are worse. Saved-register assignment differs. |
 | `func_8003EEC0` | 6 | 6 | 712 / 712 | Baseline retained. Full typed actor is 43 lines / 724 B, typed aim subrecord 63 / 728 B; positive short-circuit test ties. Call delay slot and relocation labels differ. |
 | `func_8001782C` | 8 | 7 | 52 / 52 | Reversed end comparison; register allocation remains. Complement spelling gives 7 lines but 44 B / score 625, so not retained. |
@@ -293,7 +293,7 @@ The unchanged baseline compiles and deliberately incompatible signatures fail wi
 | `func_800177CC` | j429 / wo85fypa | Completed 1,800 s, 190,322 iterations, 1,155 errors; best score 5 rejected: assigns `new_var = new_var2` before new_var2 is initialized and tests that indeterminate pointer. |
 | `func_800177E0` | j430 / wo8ai6nh | Completed 1,800 s, 185,563 iterations, 1,095 errors; best score 15 rejected: same uninitialized-pointer assignment and parked -1 local. |
 | `func_800177F8` | j431 / woeaw7t7 | Score zero after 8,449 iterations / 110 s. Rejected: parks -1 in a local and hoists `new_var2 = &*first` outside the loop, then reads that stale pointer after `first++`; not equivalent C. |
-| `func_8003BE6C` | j434 / wohfosqh | Completed 1,800 s, 113,602 iterations, 13,095 errors; score 10 uses an unnecessary argument-copy local, rejected. j432 failed before submission on the wrapper's missing MASPSX cpp flag; corrected wrapper preserves all configured flags. |
+| `Actor_stage_reset` | j434 / wohfosqh | Completed 1,800 s, 113,602 iterations, 13,095 errors; score 10 uses an unnecessary argument-copy local, rejected. j432 failed before submission on the wrapper's missing MASPSX cpp flag; corrected wrapper preserves all configured flags. |
 | `func_8001E4C4` | j435 / wohfakk2 | Completed 1,800 s, 142,563 iterations, 2,543 errors; score 20 adds a one-shot do-while around the counter/pointer increments. No natural matched form obtained; baseline retained. |
 | `func_8003EEC0` | j436 / wohg6w74 | Completed 1,800 s, 87,616 iterations, 1,544 errors; score 175 rejected: overwrites the live target address with func_80041044's result, then uses it in the distance call. |
 | `func_8001782C` | j433 / wogp5h0r | Completed 1,800 s, 152,041 iterations, 1,217 errors; score 55 rejected: replaces a with a & b before the complement, a redundant algebraic scheduling form. |
@@ -309,7 +309,7 @@ No compiler setting, real signature, or excluded function is changed.
 | 1 | `func_800177CC` | 4 | 28 / 20 |
 | 2 | `func_800177E0` | 4 | 32 / 24 |
 | 3 | `func_800177F8` | 4 | 40 / 40 |
-| 4 | `func_8003BE6C` | 5 | 528 / 528 |
+| 4 | `Actor_stage_reset` | 5 | 528 / 528 |
 | 5 | `func_8001E4C4` | 6 | 140 / 140 |
 | 6 | `func_8003EEC0` | 6 | 712 / 712 |
 | 7 | `func_8001782C` | 8 | 52 / 52 |

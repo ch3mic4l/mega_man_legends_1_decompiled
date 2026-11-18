@@ -1,10 +1,10 @@
-/* Equivalence test of `func_8003BE6C` (MATCHING since m7-solsw50) (src/main/game_8003BE40.c), mode 0 (arg1 == 0): resets an actor record from defaults.
- * The expectation comes from the original asm (func_8003BE6C.s of the matching build's split), the mode-0 path, call by call:
+/* Equivalence test of `Actor_stage_reset` (MATCHING since m7-solsw50) (src/main/game_8003BE40.c), mode 0 (arg1 == 0): resets an actor record from defaults.
+ * The expectation comes from the original asm (Actor_stage_reset.s of the matching build's split), the mode-0 path, call by call:
  *
  *   - `func_800177CC(rec+0x454, rec+0x458)` then `func_800177CC(rec+0x474, rec+0x4B0)`: the callee clears first..last INCLUDE-
  *     SIVE (its own test), so the asm clears the two words at 0x454/0x458 and the sixteen words 0x474..0x4B0, and the word at
  *     **0x4B4 is not touched** (the pre-fix C passed `+0x4B4`, one word too far: on the player's record that is 0x800B5664);
- *   - `func_800425FC(rec, D_800C1B64[0])` (the real C callee) copies the 16 halfwords of row `D_800C1B64[0]` of D_8008A04C to +0x124 and
+ *   - `Actor_pad_masks_load(rec, D_800C1B64[0])` (the real C callee) copies the 16 halfwords of row `D_800C1B64[0]` of D_8008A04C to +0x124 and
  *     derives the 16 at +0x144; `func_80037534(rec)` (the real C callee) clears bytes 0..4 of the sixteen slots at +0x4F4 + 8*i and sets
  *     their halfword at +6 from the i-th table's second halfword (index byte 0);
  *   - the other stores are the constants of the C, in the asm's order; the player's record (D_800B51B0) gets +2 = 0, every other +2 = 1;
@@ -24,7 +24,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8003BE6C(void *actor, s32 arg1);
+void Actor_stage_reset(void *actor, s32 arg1);
 
 #define PLAYER_OFF 0x000B51B0u
 #define OTHER_OFF 0x000E0000u
@@ -81,7 +81,7 @@ static void construct(u8 *img, int is_player, int bit80) {
     r[0x111] = 0;
     r[0x449] = 0;
     r[2] = is_player ? 0 : 1;
-    /* func_800425FC: row ROW of D_8008A04C */
+    /* Actor_pad_masks_load: row ROW of D_8008A04C */
     for (i = 0; i < 16; i++) {
         src[i] = row_hw(ROW * 16 + i);
         put16(r + 0x124 + 2 * i, src[i]);
@@ -156,13 +156,13 @@ static void run_case(u32 off, int bit80, const char *what) {
             put16(ps1ram + OFF_ARR + 16 * k + 2 * j, j == 1 ? arr_hw(k) : 0xBEEF);
     }
 
-    func_8003BE6C(ps1ram + off, 0);
+    Actor_stage_reset(ps1ram + off, 0);
 
     ok = memcmp(a, want, IMG) == 0;
     if (!ok)
         for (k = 0; k < IMG; k++)
             if (a[k] != want[k]) {
-                fprintf(stderr, "func_8003BE6C(%s): byte 0x%X of the record: got 0x%02X, want 0x%02X\n", what,
+                fprintf(stderr, "Actor_stage_reset(%s): byte 0x%X of the record: got 0x%02X, want 0x%02X\n", what,
                         (unsigned)k - GUARD, a[k], want[k]);
                 break;
             }
@@ -178,7 +178,7 @@ static void run_case(u32 off, int bit80, const char *what) {
     }
 }
 
-void functest_func_8003BE6C(void) {
+void functest_Actor_stage_reset(void) {
     run_case(PLAYER_OFF, 0, "player record, bit 0x80 clear");
     run_case(PLAYER_OFF, 1, "player record, bit 0x80 set");
     run_case(OTHER_OFF, 0, "other record, bit 0x80 clear");

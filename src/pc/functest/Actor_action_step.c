@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag bits and expected bytes derived by hand. */
-/* Equivalence test of `func_8003C88C` (MATCHING since m7-lane6gap1) (src/main/game_8003BE40.c): the per-frame step of an actor record (stage rung of
- * `build/pc/fncov/default.json`). The asm is read from func_8003C88C.s of the matching build's split. R is the record at a fixed address in `ps1ram`:
+/* Equivalence test of `Actor_action_step` (MATCHING since m7-lane6gap1) (src/main/game_8003BE40.c): the per-frame step of an actor record (stage rung of
+ * `build/pc/fncov/default.json`). The asm is read from Actor_action_step.s of the matching build's split. R is the record at a fixed address in `ps1ram`:
  *
  *   - R+0x2C..0x43 = R+0x14..0x2B (8 bytes, then 4 words) and R+0x5C..0x63 = R+0x54..0x5B; then loaded together: R+0xAC, halfword R+0x6E, R+0x74, R+0xBD,
  *     R+0x76 and stored R+0xAD, R+0xB2, R+0x75, R+0x77, R+0xBD (bit 3 cleared); func_8004AF28(R+0x14) (the collision probe, real);
@@ -9,7 +9,7 @@
  *     R+0x71 = 0, R+0x110 = 0, R+6 |= 3; else bit 1 of the new value set: R+6 &= 0xFD, clear: R+6 |= 3; R+0x110 negative: R+6 |= 3; R+0x449 nonzero: R+6 |= 3;
  *   - the word R+0x188 = 0, then R+0x174 (signed) & 0xC0: 0x80 func_80042734(R), another nonzero value func_800426F8(R) (both are stand-ins of the test: asm stubs until m7-userpath23 / m7-userpath29);
  *   - unless R+0xBD (signed) has bit 7: the word D_80089FF8[R+9] called with R, then (R+9 loaded again) D_80089FA4[R+9] called with R;
- *   - func_8004B414(R) (the position update, real); with R+0x74 (signed) = 1 and the result's bit 0x2000 and R+9 in 7..8 and R+0xA below 4: func_80041DDC(R, 0x15,
+ *   - func_8004B414(R) (the position update, real); with R+0x74 (signed) = 1 and the result's bit 0x2000 and R+9 in 7..8 and R+0xA below 4: Actor_anim_request(R, 0x15,
  *     0, 1), R+0xA = 4, halfwords R+0x46 and R+0x4E = 0; last func_80051BAC(R) (the list, real).
  *
  * The two handler tables, as the game has them (D_80089FF8 before, D_80089FA4 after the collision update, 21 entries each). Of the 42 words, the before table's entries 5, 7, 8
@@ -19,7 +19,7 @@
  *     func_800400B8 (entries 7 and 8) included; each asm handler's address is bound to a labelled stand-in (`st_N`, the table `st_addr`) that only logs "x<index>" (before
  *     table) or "y<index>" (after table), with no effect on the record: THE EFFECTS OF THE 30 ASM HANDLERS ARE NOT COVERED, only which entry the table read selected.
  *     The three helpers func_800400B8 calls (func_80040818, func_80040710, func_80040B68, and behind the last func_80040E00, func_80040E9C, func_800423DC, func_80042458,
- *     func_80037440, func_80041DDC) are production C, run for real: the PRODUCTION rows of action 7 and 8 pin their effects through func_800400B8 with complete literal
+ *     func_80037440, Actor_anim_request) are production C, run for real: the PRODUCTION rows of action 7 and 8 pin their effects through func_800400B8 with complete literal
  *     images (func_80040710's two answers 1 and its 0; func_80040B68's four accepts and refusals, the +0x174 / +0x178 / +0x104 stores of func_80040E9C behind them, the gate of
  *     func_80037440 through D_800899E0[0] and the zero row of D_80089A88; each helper's reach shown by a byte it alone changes), and the random cases of these two actions
  *     (a vector block for func_80040818 behind R+0x78, the fields func_80040B68 reads biased) compare the model and the C over the whole chain. NOT COVERED here: func_80040818's
@@ -61,10 +61,10 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-void func_8003C88C(u8 *rec);
+void Actor_action_step(u8 *rec);
 s32 func_8004AF28(SVECTOR *pos);
 s32 func_8004B414(u8 *rec);
-void func_80041DDC(void *, u8, s16, u8);
+void Actor_anim_request(void *, u8, s16, u8);
 void func_80051BAC(u8 *rec);
 s32 func_8004E304(s16 *box, s32 arg1);
 s32 func_8004E490(s16 *box, s32 arg1);
@@ -297,7 +297,7 @@ static void diag(const char *fmt, ...) {
     do {                                                                                                                                                       \
         if (!(cond)) {                                                                                                                                         \
             child_fail++;                                                                                                                                      \
-            diag("func_8003C88C: check failed: %s (line %d)\n", #cond, __LINE__);                                                                              \
+            diag("Actor_action_step: check failed: %s (line %d)\n", #cond, __LINE__);                                                                              \
         }                                                                                                                                                      \
     } while (0)
 
@@ -422,7 +422,7 @@ after_flag:
         if (v0 < 2u) {
             v0 = r[0xA];
             if (v0 < 4u) {
-                func_80041DDC(r, 0x15, 0, 1);
+                Actor_anim_request(r, 0x15, 0, 1);
                 r[0xA] = 4;
                 wr16(r, 0x46, 0);
                 wr16(r, 0x4E, 0);
@@ -605,7 +605,7 @@ static const Fx fixtures[] = {
     {.name = "R+0x449 negative: R+6 |= 3 and the countdown is not looked at", .scene = S_EMPTY, .init = {B1, {0x449, 1, 0x80}, {0x110, 1, 3}, {0x111, 1, 5}},
      .expect = {{6, 1, 3}, Z}, .log = "B0 A0", .calls = CALL_4174C | CALL_426F8 | CALL_42734},
     /* the sound: the floor raise of func_8004B414 (y -0x400 -> 0xFC81), mode R+0x74 = 1, action 7 or 8, phase below 4 */
-    {.name = "sound: R+9 = 7, R+0xA = 3, result 0x2006: func_80041DDC(0x15), phase 4, R+0x46 and R+0x4E cleared", .scene = S_FLOOR,
+    {.name = "sound: R+9 = 7, R+0xA = 3, result 0x2006: Actor_anim_request(0x15), phase 4, R+0x46 and R+0x4E cleared", .scene = S_FLOOR,
      .init = {B1, {0x16, 2, 0xFC00}, {0x74, 1, 1}, {9, 1, 7}, {0xA, 1, 3}, {0x46, 2, 0x1111}, {0x4E, 2, 0x2222}},
      .expect = {{6, 1, 3}, {0x16, 2, 0xFC81}, {0x20, 4, 0xFC810000u}, {0xAC, 1, 0x15}, {0xAD, 1, 0xFF}, {0xA, 1, 4}, {0x5F2, 1, 7}, {0x46, 2, 0}, {0x4E, 2, 0}}, .log = "D7 C7",
      .calls = CALL_4174C | CALL_426F8 | CALL_42734},
@@ -682,7 +682,7 @@ static const Fx fixtures[] = {
      .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 7 through func_80040B68, +0x174 = 0x40: nothing is tested, +0x176 cleared (and func_800426F8 runs in the step's first half)", .prod = 1, .scene = S_EMPTY,
      .init = {B1, {9, 1, 7}, {0x174, 1, 0x40}, {0x177, 1, 1}, {0x13A, 2, 0x10}, {0x11C, 2, 0x10}, {0x175, 1, 5}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION sound: action 7 through the production func_800400B8 (+0x46 negative: func_80040818 answers 0), then the floor raise starts func_80041DDC(0x15)", .prod = 1, .scene = S_FLOOR,
+    {.name = "PRODUCTION sound: action 7 through the production func_800400B8 (+0x46 negative: func_80040818 answers 0), then the floor raise starts Actor_anim_request(0x15)", .prod = 1, .scene = S_FLOOR,
      .init = {B1, {0x16, 2, 0xFC00}, {0x74, 1, 1}, {9, 1, 7}, {0xA, 1, 3}, {0x46, 2, 0x8000}, {0x4E, 2, 0x2222}},
      .expect = {{6, 1, 3}, {0x16, 2, 0xFC81}, {0x20, 4, 0xFC810000u}, {0xAC, 1, 0x15}, {0xAD, 1, 0xFF}, {0xA, 1, 4}, {0x46, 2, 0}, {0x4E, 2, 0}}, .log = "y7", .calls = CALL_DIRECT},
     {.name = "PRODUCTION sound: action 8", .prod = 1, .scene = S_FLOOR, .init = {B1, {0x16, 2, 0xFC00}, {0x74, 1, 1}, {9, 1, 8}, {0xA, 1, 0}, {0x46, 2, 0x8000}, {0x4E, 2, 0x2222}},
@@ -751,11 +751,11 @@ static void run_pair(const char *what, Snap *ms, Snap *cs, Stat *st, const Snap 
     model(ps1ram + REC, st);
     take(ms);
     put(start);
-    func_8003C88C(ps1ram + REC);
+    Actor_action_step(ps1ram + REC);
     take(cs);
     d = diff_snap(cs, ms);
     if (d != NULL)
-        diag("func_8003C88C %s: C differs from the model in the %s\n", what, d);
+        diag("Actor_action_step %s: C differs from the model in the %s\n", what, d);
     CHK(d == NULL);
     CHK(memcmp(ps1ram + TS_AREA, area_before, TS_AREA_LEN) == 0);
     seen_calls |= st->calls;
@@ -848,7 +848,7 @@ static void fx_run(const Fx *x) {
     apply_init(want, x->expect, 10);
     for (i = 0; i < (int)REC_LEN; i++)
         if (want[i] != cs.rec[i] || want[i] != ms.rec[i]) {
-            diag("func_8003C88C fixture \"%s\": record +0x%X: literal 0x%02X, model 0x%02X, C 0x%02X\n", x->name, i, want[i], ms.rec[i], cs.rec[i]);
+            diag("Actor_action_step fixture \"%s\": record +0x%X: literal 0x%02X, model 0x%02X, C 0x%02X\n", x->name, i, want[i], ms.rec[i], cs.rec[i]);
             fx_fail++;
             break;
         }
@@ -877,23 +877,23 @@ static void fx_run(const Fx *x) {
         fx_fail++;
     fmt_log(&cs, lg, sizeof(lg));
     if (strcmp(lg, x->log) != 0) {
-        diag("func_8003C88C fixture \"%s\": handler log \"%s\" want \"%s\"\n", x->name, lg, x->log);
+        diag("Actor_action_step fixture \"%s\": handler log \"%s\" want \"%s\"\n", x->name, lg, x->log);
         fx_fail++;
     }
     if (x->queued) {
         u32 want_ptr = PS1_KSEG0_BASE + QBUF + 4;
 
         if (cs.qptr != want_ptr || ms.qptr != want_ptr) {
-            diag("func_8003C88C fixture \"%s\": list pointer C 0x%08X model 0x%08X\n", x->name, cs.qptr, ms.qptr);
+            diag("Actor_action_step fixture \"%s\": list pointer C 0x%08X model 0x%08X\n", x->name, cs.qptr, ms.qptr);
             fx_fail++;
         }
     } else if (cs.qptr != PS1_KSEG0_BASE + QBUF || ms.qptr != PS1_KSEG0_BASE + QBUF) {
-        diag("func_8003C88C fixture \"%s\": the list pointer changed\n", x->name);
+        diag("Actor_action_step fixture \"%s\": the list pointer changed\n", x->name);
         fx_fail++;
     }
     /* the stub text names exactly what the rows so far reached */
     if (stub_mask() != (x->calls & CALL_STUBS) || st.calls & ~x->calls) {
-        diag("func_8003C88C fixture \"%s\": stubs reached 0x%X (model call set 0x%X) want 0x%X\n", x->name, stub_mask(), st.calls, x->calls);
+        diag("Actor_action_step fixture \"%s\": stubs reached 0x%X (model call set 0x%X) want 0x%X\n", x->name, stub_mask(), st.calls, x->calls);
         fx_fail++;
     }
     /* the collateral-store control: a row that matched everywhere; one stray store applied to both results (the record, the scratchpad window, the list buffer) keeps them
@@ -901,7 +901,7 @@ static void fx_run(const Fx *x) {
     if (fx_fail == before_fail) {
         if (!fi_control(want, cs.rec, ms.rec, REC_LEN) || !fi_control(want_sp, cs.sp, ms.sp, SP_LEN) || !fi_control(want_q, cs.qbuf, ms.qbuf, QLEN) ||
             !fi_control(want_cnt, cs.cnt, ms.cnt, CNT_LEN)) {
-            diag("func_8003C88C fixture \"%s\": a collateral-store control was not rejected\n", x->name);
+            diag("Actor_action_step fixture \"%s\": a collateral-store control was not rejected\n", x->name);
             fx_fail++;
         }
     }
@@ -1109,7 +1109,7 @@ static int body(void) {
     return child_fail;
 }
 
-void functest_func_8003C88C(void) {
+void functest_Actor_action_step(void) {
     FILE *tmp;
     pid_t pid;
     int status = -1;
@@ -1144,7 +1144,7 @@ void functest_func_8003C88C(void) {
     n = fread(text, 1, sizeof(text) - 1, tmp);
     text[n] = 0;
     if (!(WIFEXITED(status) && WEXITSTATUS(status) == 0))
-        fprintf(stderr, "func_8003C88C: the child ended with status 0x%X; its stderr:\n%s\n", status, text);
+        fprintf(stderr, "Actor_action_step: the child ended with status 0x%X; its stderr:\n%s\n", status, text);
     for (p = strstr(text, "pc_missing_func:"); p != NULL; p = strstr(p + 1, "pc_missing_func:"))
         stubs++;
     FT_CHECK(stubs == 2);

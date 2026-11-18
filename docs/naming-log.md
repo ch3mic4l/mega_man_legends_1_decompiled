@@ -6667,3 +6667,19 @@ symbols are unchanged.
 |---|---|---|---|---|
 | `func_800545C8` | `main/game_800485E4.c` | `Moji_cmd_87_wait_color` (opcode 0x87 of the command table, the `Moji_cmd_XX_what` scheme) | kept (`slot`) | none (`D_80098A58` has many users and no certain name) |
 | `func_8001456C` | `main/game_80014394.c` | `Title_menu_tabs_draw` | `t` -> `row`, `lit` -> `lit_row` (the palette rows); `tab`, `p`, `db` kept | none (`D_800C1B6B` and `D_80098934` keep their names) |
+
+## m7-namesmain1 r1
+
+Naming pass over `main/game_8003BE40.c`, `game_80043F34.c` and `game_8005ECE0.c` (the comments were already there; the names and the `arg0` locals were not).
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_8003BE6C` / `func_8003BE40` | `main/game_8003BE40.c` | `Actor_stage_reset` / `Player_stage_reset` | kept (`actor`, `restore_save`) | none |
+| `func_8003C2D8`, `func_8003C88C`, `func_8003CD4C`, `func_8003D124`, `func_8003E068`, `func_8003EE68`, `func_8003F7F0` | `main/game_8003BE40.c` | `Player_records_update`, `Actor_action_step`, `Actor_action_turn_in_place`, `Actor_turn_by_buttons`, `Actor_stick_step`, `Actor_fall_start`, `Actor_action_choose_standing` | kept | none (`D_80089FA4` / `D_80089FF8` keep their names: the action tables' entries are not all known) |
+| `func_80041A44`, `func_80041AB0`, `func_80041DDC`, `func_80041F54`, `func_800423A0`, `func_800425FC` | `main/game_8003BE40.c` | `Actor_hit_reaction_start`, `Actor_state_save`, `Actor_anim_request`, `Actor_aim_pitch_step`, `Actor_action_flags_reset`, `Actor_pad_masks_load` | `arg0` -> `rec` in `Actor_action_flags_reset` | none |
+| `func_80041E90` | `main/game_8003BE40.c` | `Actor_move_local` | `a1`/`a2`/`a3` -> `offset_x`/`offset_y`/`offset_z` | none |
+| `func_80042154` | `main/game_8003BE40.c` | `Actor_turn_accel` | `a1`/`a2`/`a3` -> `turn_step`/`turn_limit`/`grow_mask`, `b4` -> `turn`, `ret` -> `result` | none |
+| `func_80042044` | `main/game_8003BE40.c` | none (the turn step by the word pair +0x128/+0x12A; which buttons they hold is not known) | `a1`/`a2` -> `turn_step`/`turn_limit`, `v1` -> `turn_mask`, `v0` -> `held_turn`, `ret` -> `result` | none |
+| `func_800406A8`, `func_800423C8`, `func_800423DC`, `func_80042458` | `main/game_8003BE40.c` | none (mode starters / animation picks whose actions are not identified) | `arg0` -> `rec` | none |
+| `func_80042094` | `main/game_8003BE40.c` | `Actor_aim_turn_step` proposed (FUNCTIONAL) | kept | none |
+| `func_8003C4EC`, `func_80042314` | `main/game_8003BE40.c` | `Actor_frame_update`, `Actor_work_clear` proposed: not renamed, consumers in lane3's `game_8002D004.c` / `game_800485E4.c` | `arg0` -> `rec` in `func_80042314` | none |
