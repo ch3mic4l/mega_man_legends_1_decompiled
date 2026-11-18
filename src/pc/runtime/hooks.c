@@ -65,30 +65,6 @@ void pc_hook_cpu_clear_word(void) {
     pc_cpu_time_charge(PC_CPU_CLEAR_WORD_DECICYCLES);
 }
 
-void pc_hook_cpu_idx_record(void) {
-    pc_cpu_time_charge(PC_CPU_IDX_RECORD_DECICYCLES);
-}
-
-void pc_hook_cpu_idx_hed_step(void) {
-    pc_cpu_time_charge(PC_CPU_IDX_HED_STEP_DECICYCLES);
-}
-
-void pc_hook_cpu_light_item(void) {
-    pc_cpu_time_charge(PC_CPU_LIGHT_ITEM_DECICYCLES);
-}
-
-void pc_hook_cpu_light_skip(void) {
-    pc_cpu_time_charge(PC_CPU_LIGHT_SKIP_DECICYCLES);
-}
-
-void pc_hook_cpu_light_prim(void) {
-    pc_cpu_time_charge(PC_CPU_LIGHT_PRIM_DECICYCLES);
-}
-
-void pc_hook_cpu_mask_halfword(int set) {
-    pc_cpu_time_charge(set ? PC_CPU_MASK_SET_DECICYCLES : PC_CPU_MASK_ZERO_DECICYCLES);
-}
-
 /* After func_80012C80: the threads' pass, the quiet base plus a cost per RTPT run since the previous pass (m7-inphase2: on the three routes
  * measured every RTPT of a pass ran inside func_80012C80). A play pass long enough to cross the second vblank then makes the next loop top
  * skip its wait, as on the PS1 (docs/pc-port.md, "The CPU-time switch"). The count is read even while the model is off, so switching it

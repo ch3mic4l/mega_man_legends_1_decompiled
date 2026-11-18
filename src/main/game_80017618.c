@@ -252,7 +252,6 @@ void func_80017944(void) {
 
     do {
         v = *p;
-        PC_HOOK(cpu_mask_halfword, v != 0);
         if (v != 0) {
             if (v == bit) {
                 *p = 0;
