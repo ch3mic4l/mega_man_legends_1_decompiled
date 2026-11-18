@@ -1380,14 +1380,14 @@ def assert_ran_locally(env, capsys, why):
 def test_forced_wait_inside_the_window_runs_locally(env, capsys, monkeypatch):
     monkeypatch.setenv("FUNCTEST_FARM_TEST_FORCE_FULL", "1")
     monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
-    assert env.run("--local-in-window") == 0
+    assert env.run("--local-in-window", "--avx2") == 0
     assert_ran_locally(env, capsys, "window + farm wait 2.0h (forced: FUNCTEST_FARM_TEST_FORCE_FULL=1)")
 
 
 def test_forced_wait_outside_the_window_stays_on_the_farm(env, capsys, monkeypatch):
     monkeypatch.setenv("FUNCTEST_FARM_TEST_FORCE_FULL", "1")
     monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)
-    assert env.run("--local-in-window") == 0
+    assert env.run("--local-in-window", "--avx2") == 0
     cap = capsys.readouterr()
     assert PASS_RE.match(cap.out.strip().splitlines()[-1]) and "running locally" not in cap.err
     assert "outside the local window (Sun 21:00; next opens 23:00): staying on the farm" in cap.err
@@ -1466,7 +1466,7 @@ def test_quick_runs_locally_with_the_local_quick_label(env, capsys, monkeypatch)
     monkeypatch.setenv("FUNCTEST_FARM_TEST_FORCE_FULL", "1")
     monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
     (env.work / "functest-times.json").write_text(json.dumps({"f_a": 500.0}))
-    assert env.run("--quick", "--local-in-window") == 0
+    assert env.run("--quick", "--local-in-window", "--avx2") == 0
     line = last_line(capsys)
     assert re.match(r"^pc-functest LOCAL QUICK: PASS \(\d+ checks, 5 of 6 functions; 1 skipped, full run: make pc-test-farm; "
                     r"window \+ farm wait 2\.0h \(forced: FUNCTEST_FARM_TEST_FORCE_FULL=1\)\)$", line), line
@@ -1476,7 +1476,7 @@ def test_a_local_failure_fails(env, capsys, monkeypatch):
     monkeypatch.setenv("FUNCTEST_FARM_TEST_FORCE_FULL", "1")
     monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
     env.cfg(behaviour={"f_b": "fail"})
-    assert env.run("--local-in-window") == 1
+    assert env.run("--local-in-window", "--avx2") == 1
     assert last_line(capsys).startswith("pc-functest LOCAL: FAIL (")
 
 
@@ -1546,7 +1546,7 @@ def test_without_local_in_window_an_unreachable_farm_is_exit_2(env, capsys, monk
 def test_a_bad_window_clock_is_a_farm_error(env, capsys, monkeypatch):
     monkeypatch.setenv("LOCAL_WINDOW_NOW", "not-a-time")
     monkeypatch.setenv("FUNCTEST_FARM_TEST_FORCE_FULL", "1")
-    assert env.run("--local-in-window") == 2
+    assert env.run("--local-in-window", "--avx2") == 2
     assert "LOCAL_WINDOW_NOW:" in capsys.readouterr().err
 
 

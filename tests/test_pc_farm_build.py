@@ -385,7 +385,7 @@ def test_forced_full_outside_the_window_stays_on_the_farm(env, capsys, monkeypat
     monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)
     monkeypatch.setenv("PC_FARM_BUILD_TEST_FORCE_FULL", "1")
     monkeypatch.setattr(pfb, "local_build", lambda root, reason: pytest.fail("built here outside the window"))
-    assert env["main"]("--local-in-window") == 0
+    assert env["main"]("--local-in-window", "--cpus", "8") == 0
     cap = capsys.readouterr()
     assert "pc-farm-build: PASS" in cap.out
     assert cap.err.count("but outside the local window") == 1 and "staying on the farm" in cap.err
