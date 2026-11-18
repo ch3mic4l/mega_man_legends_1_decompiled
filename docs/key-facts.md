@@ -39,6 +39,14 @@ Moved from `CLAUDE.md` (2026-10-10). These come from exploration. M1 scripts mus
   replay: on resealed cards, restoring record 59's state alone recovered all 6,510 of sub-city 1's state lines among the tested changes (`sub-only9` loses 44 matches, `sub-fix9` restores all 6,510); the captures do not count reads of the other group-3 records; restoring records 20, 22, 36, 44 or 65 changed nothing there (m7-uptown2; pc_game `--jev-wrec`). Record 59 stands near (-1500, z 1200..1700),
   by the boss: its d is worn by the boss's own lobbed kind-2 shots (16 or 20 a landing), aimed by where the player stands; it is at 20 by
   pass 20424 on every route from m7-pcplay58's presses.
+- m7-segroute113: the window records' 2-bit states are cleared only when `func_8003B140` walks the stage index (callers not traced; observed: not
+  while a fight wears pieces down, `wr0_79` read 3 through pass 33400 after its d reached 0 at 32117, and the card saved at 38201 has it
+  cleared). On st05's uptown boss, a
+  no-hit win whose dodging let the boss's kind-1 shot stream wear group 0's records 79 and 82 to d 0 saved a card with those two states
+  cleared (image +0x493 0xFF -> 0x3F, +0x494 0xFF -> 0xCF) and image +0x1E2 (`Game_work` +0x66 = `D_800C1B76`, the stage 5 unit count,
+  `SV(u32, 0x1E0) = GW(u32, 0x64)`) 0 -> 2, though `units5` read 0 on every state line through pass 38300 (set at the save). Not cosmetic:
+  six of the card's seven children replay differently from pass 10187 (`route-cityhall_raid` ends in stage 0, not stage 6). The PC
+  state line's `wrcut` (m7-segroute113) counts the records that walk would clear (0 on a route that keeps every piece).
 - Save image +0x180 (u32) = `Game_work` +0xC (`D_800C1B1C`), the play-time frame counter (`Save_image_build`, `SV(u32, 0x180) =
   GW(u32, 0xC)`), which counts every frame up to 0xA4CB7F; with the title text (+0x2F..+0x37) and +0x104..+0x108 it is the play
   time, so two saves of one route made at different passes differ there (m7-pcplay70).

@@ -1461,6 +1461,34 @@ rest (scratch: ignored `build/pc/sr112/`):
 - On the discarded first preamble (robot 1's cube from (563, 5786), Zenny 155) the same search found a win at 80 (a RIGHT+CROSS at
   32437 over the fan, hp 80 at 38200): the life is in reach, but only with Zenny 110 above the card's (not committed).
 
+## P-S113: the attack win card's boss without a hit (m7-segroute113, not retired)
+
+`card-attack-unforged-win` stays at 62 of 80 (+18): a win with no hit exists, but only by letting the boss's shots wear down two stage
+pieces, which changes the card and its children. Scratch: ignored `build/pc/sr113/`; same presses below 31790 as P-S112.
+- **The boss's attacks** (pool `D_800C3580` record b0; its record point stays (1024, 8448) while the body moves, so KITE's
+  near/far distances are to that point; the shots' origins show the body): sub-mode 6 from 32000 lobs kind-1 shots from high
+  (y about -650; P-S112's 10 hit at 32021); sub-mode 9 fires aimed streams, one kind-1 shot every 4 passes at y about -100 (P-S112's
+  4 hits at 32076 and 32123); its 32 hits come when the body is on the player (32658 on one route, the mines landing beside him).
+- **Tool fix** (`2221990f4`): a KITE leg with a `dodge` ended mid-fight, because a dodge step skipped the leg's own step and its
+  "moved 1,500 units in one step" arrival rule compared with the point from before the dodge.
+- **A no-hit win at 80** (`j1/r1/P32648_v04`): livewalk from 31790, a KITE with a dodge of kind-1 shots (r 500, side -1, near 1000,
+  turn 150) for 230 steps (no fire), then the P-S112 KITE (near 800, far 900, turn 150), and one climbed LEFT+CROSS at 32648 (else a
+  32 hit at 32658). The boss at life 0 at 33080, end at (-512, 6400) from 33347, hp 80 at 38199; the state line at 38199 equals
+  P-S112's in every field but hp and rand_calls. **But** the dodging let the stream wear group 0's window records 79 (32105..32117)
+  and 82 (32129..32141) to d 0: the card saved at 38201 has their states cleared (+0x493, +0x494) and the stage 5 unit count
+  +0x1E2 at 2 (`docs/key-facts.md`). From that card six of the seven children replay differently from pass 10187 (yaw first;
+  `route-cityhall_raid` ends in stage 0 at (2822, -4833), not stage 6; `attack-unforged-win-continue` alone is equal). Not committed.
+- **The state line's `wrcut`** (`3a092a0cf`) counts the pieces the save's walk would clear: 0 on P-S112's route, 2 on the 80 win,
+  3 on a 72 and a 76 win from other dodge legs (the 72's card differs at +0x492, +0x495 and +0x497 as well). Searches then scored
+  `wrcut != 0` as a loss:
+  - dodge-then-KITE sweeps from 31790 (`w150/`, `w250/`, 264 runs with two named records; `rs1/`, 112 random dodge legs with
+    wrcut): best piece-safe wins 24 (7 hits), 40 (3 hits) and 46 (7 hits);
+  - re-branching the 80 route's dodge at 32060 / 32080 / 32095 (`r80_*/`, 162 runs): best piece-safe win 20;
+  - a climb from P-S112's route before its three hits with 32 one-press or short moves (`j4/`, 512 runs): nothing above 62;
+  - a climb from the 40 win (`rs1/v043`, hits 32168, 32798, 33052) before its first two hits (`j5/`, 216 runs): no child better.
+- Lever left: a dodge that steps across the stream without a piece behind the player (the pieces' points are not on the state
+  line; adding them would let a dodge choose its side), or the boss's sub-mode-9 windows timed with jumps instead of steps.
+
 ## P-71: Energy Charge before the cardon arrival save (m7-pcplay71)
 
 `card-earned-cardon-arrival-survey` (`config/pc_play_seg_cardon_earned_arrival.press`) saved at life 42 of 80, so its Continue
