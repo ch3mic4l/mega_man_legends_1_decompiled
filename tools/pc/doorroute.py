@@ -315,9 +315,6 @@ class Walker:
         if self.k > leg.get("n", 3000):
             self.rng = None
             return self.next_leg()
-        r = self.keep_step(s, leg)             # m7-segroute114fix3: after the step-budget check
-        if r is not None:
-            return r
         x, z = s["x"], s["z"]
         self.seen.add((x >> 9, z >> 9))
         # a bump is judged only after a walking step (prev is set by one), so the bump's own presses never count as one
@@ -386,8 +383,6 @@ class Walker:
         if act == "CIRCLE":
             err = yaw_wrap(leg["yaw"] - s["yaw"])
             if self.k < 30 and abs(err) > 120:
-                # m7-segroute114fix4 (segroute114fix3 review, finding 2): no keep step in the turn, which does not check the arrival; keep
-                # steps only in the wait below, after its arrival and timeout checks
                 self.k += 1
                 return f"A {'R1' if err > 0 else 'L1'} 4"
             self.k = max(self.k, 30) + 1
@@ -396,15 +391,13 @@ class Walker:
             if "arrive" not in leg:
                 if self.k >= 45:
                     return self.next_leg()
-                r = self.keep_step(s, leg)     # m7-segroute114fix3: after the wait's end check
-                return "A - 4" if r is None else r
+                return "A - 4"
             ax, az = leg["arrive"]
             if math.hypot(ax - s["x"], az - s["z"]) < 300:
                 self.arrived.append((self.i, s["pass"]))
                 return self.next_leg()
             if self.k < 120:
-                r = self.keep_step(s, leg)     # m7-segroute114fix3: after the arrival and timeout checks
-                return "A - 4" if r is None else r
+                return "A - 4"
             self.tries[self.i] = self.tries.get(self.i, 0) + 1
             if self.tries[self.i] >= 3:
                 return f"Q door {leg.get('door')} did not transfer"
@@ -428,7 +421,9 @@ class Walker:
             tx, tz = leg["to"]
             dx, dz = tx - s["x"], tz - s["z"]
             d = math.hypot(dx, dz)
-            return "A - 4" if d < 30 else "A " + steer(dx, dz, d, s["yaw"]) + " 6"
+            if d < 30:
+                return "A - 4"
+            return "A " + steer(dx, dz, d, s["yaw"]) + " 6"
         if act == "EXPLORE":
             return self.explore(s, leg)
         if act == "SHOOT":
@@ -438,17 +433,11 @@ class Walker:
                 # L1 / R1 turn 10 units a pass and a press holds 4 passes at least (JEV_MIN_HOLD): 40 units a step, so the aim
                 # ends within 20 units (a breakable pillar is narrow; the old CIRCLE bound of 120 shot past it)
                 self.k += 1
-                r = self.keep_step(s, leg)     # m7-segroute114fix3: in the aim's turn
-                return f"A {'R1' if err > 0 else 'L1'} 4" if r is None else r
+                return f"A {'R1' if err > 0 else 'L1'} 4"
             self.k = max(self.k, 150) + 1
             shot = self.k - 151
             if shot >= 2 * leg.get("n", 20):
                 return self.next_leg()
-            # m7-segroute114fix4 (segroute114fix3 review, finding 1): after the shot-count check; a keep step leaves k (the shot index: fire
-            # on even, release on odd) as it was (act_step), so the next own step is the same shot
-            r = self.keep_step(s, leg)
-            if r is not None:
-                return r
             return "A R2+SQUARE 4" if shot % 2 == 0 else "A R2 4"
         if act == "FIGHT":
             return self.fight_leg(s, leg)
@@ -459,7 +448,9 @@ class Walker:
             if self.k >= leg.get("n", 10):
                 return self.next_leg()
             r = self.keep_step(s, leg)     # m7-segroute114fix2: after the end check
-            return "A - 4" if r is None else r
+            if r is not None:
+                return r
+            return "A - 4"
         return self.next_leg()
 
     def strafe_side(self, s, side):
@@ -485,8 +476,8 @@ class Walker:
         """The act's step on this sample (m7-segroute114fix4): a keep press is inserted between the act's own steps, never one of
         them. The act runs its end checks first (an end on this sample is the same with keep or without); when it then returns a
         keep press (keep_step), every attribute it changed is put back except KEEP_OBSERVED and the keep_* state, so its counters,
-        press schedule (a SHOOT's shot index, a fire sequence's position), phase and step budget are as before the sample, and its
-        next own step is the one it would have taken here."""
+        phase and step budget are as before the sample, and its next own step is the one it would have taken here. Only the acts
+        of livewalk's KEEP_AT, whose presses no schedule picks, take keep steps (m7-segroute114fix5)."""
         snap = {k: copy.deepcopy(v) for k, v in self.__dict__.items() if k not in self.KEEP_SHARED and not k.startswith("keep_")}
         self.keep_taken = False
         i0, n0 = self.i, self.act_n
@@ -511,8 +502,9 @@ class Walker:
         return r
 
     def keep_hook(self, s, leg):
-        """None here; livewalk's LiveWalker steps the boss's line of fire off its "keep" discs (m7-segroute114fix, WAIT
-        m7-segroute114fix2, the other acts m7-segroute114fix3)."""
+        """None here; livewalk's LiveWalker steps the boss's line of fire off its "keep" discs (m7-segroute114fix). Only the acts
+        of livewalk's KEEP_AT call keep_step (THROUGH, WAIT here; UNTIL there; m7-segroute114fix5): no act with a timed or scheduled
+        press takes a keep step, and LiveWalker refuses "keep" on one (KEEP_REFUSED)."""
         return None
 
     def fight_leg(self, s, leg):
@@ -529,9 +521,6 @@ class Walker:
         if self.k > leg.get("n", 600):
             self.fpos = None
             return self.next_leg()
-        r = self.keep_step(s, leg)
-        if r is not None:
-            return r
         return "A " + seq[(self.k - 1) % len(seq)]
 
     def kite_leg(self, s, leg):
@@ -560,9 +549,6 @@ class Walker:
         if self.k > leg.get("n", 3000) or (self.foe_seen and foe <= 0):
             self.fpos, self.foe_seen = None, False
             return self.next_leg()
-        r = self.keep_step(s, leg)
-        if r is not None:
-            return r
         if foe < 0:
             return "A - 4"
         dx, dz = s["x"] - s["fx"], s["z"] - s["fz"]
