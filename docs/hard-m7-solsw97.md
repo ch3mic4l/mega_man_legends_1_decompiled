@@ -62,7 +62,7 @@ No promotion; unchanged production source and equivalence fixture retained.
 
 No promotion; unchanged production source and equivalence fixture retained.
 
-### func_80046A0C (about 2 focused minutes)
+### Stage_effect_pickup_test (about 2 focused minutes)
 
 10-26 real typed record views: use the actual PL_WORK position for x/z/y, alone or with the existing StgInitRec owner. Both fresh forms remove the old row16 assignment device and use word-sized reach. Native reward pointers are retained; no integer address round trip.
 
@@ -184,7 +184,7 @@ The eight functions above are fresh misses; all other rows are untried forms.
 | `StgFx_spray` | StgFx_spray (main/game_80043F34) (nonmatching): 25 differing lines (score 151) | 0.09 | Prologue save order; independent-store orders and scoped step forms already logged (retry11c, solsw60). |
 | `func_80045FE4` | func_80045FE4 (main/game_80043F34) (nonmatching): 2 differing lines (score 260) | 0.07 | Dead result/return delay slot; matching redundant branch remains refused (mainrule1, retry11c). |
 | `func_80046008` | func_80046008 (main/game_80043F34) (nonmatching): 2 differing lines (score 260) | 0.07 | Same in-pool 36-byte family and redundant-branch refusal as func_80045FE4 (retry11c). |
-| `func_80046A0C` | func_80046A0C (main/game_80043F34) (nonmatching): 22 differing lines (score 810) | 0.06 | Native table rows and local reuse already logged; old assignment device is not promoted (solsw60). |
+| `Stage_effect_pickup_test` | Stage_effect_pickup_test (main/game_80043F34) (nonmatching): 22 differing lines (score 810) | 0.06 | Native table rows and local reuse already logged; old assignment device is not promoted (solsw60). |
 | `func_80046B34` | func_80046B34 (main/game_80043F34) (nonmatching): 65 differing lines, size 1032 vs 1028 bytes (score 1875) | 0.06 | Real spray/scale records and consumed-row reuse already logged (solsw60). |
 | `func_80046F38` | func_80046F38 (main/game_80043F34) (nonmatching): 131 differing lines, size 208 vs 528 bytes (score 12525) | 0.06 | Unrolled stores/cursors already logged; independent-store ruling does not authorize moved reads or compiler changes (retry11c, solsw60). |
 

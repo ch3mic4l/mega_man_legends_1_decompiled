@@ -288,7 +288,7 @@ main, unsigned char) and vary one axis.
 - *D1 amendment, 2026-10-14 (seventh): `src/main/game_8005ECE0.c` (`func_8005ECE0`..`func_80062490`, 38 functions, 0x8005ECE0..0x8006259C) is compiled at `-G0`, the rest of main
   stays `-G32` (provisional).* Approved by the user (put to them after m7-userpath33/34), adopted in m7-userpath34 r2. Evidence, measured on the binary and the C:
   - `func_8005ECE0` (the START screen's second step) reads the message-window flags `D_80098A58` by `lui`/`lw` (14 lines of its asm differ at `-G32`, where a scalar `extern s32` is
-    `$gp`-relative), while the functions of the same file before it (`func_8005DE28`, 31 references, `func_8005E144`, 6) and `Island_map_reset` after it use `$gp` for the same kind
+    `$gp`-relative), while the functions of the same file before it (`Map_stage_marker_draw`, 31 references, `func_8005E144`, 6) and `Island_map_reset` after it use `$gp` for the same kind
     of global: the original file was compiled as two units, and the split falls in the middle of ours.
   - The boundaries: `func_8005E144` (0x8005E144, the last function before with a `$gp` reference) and `Island_map_reset` (1 reference, with `Island_map_step` 2 and `func_80062CF0` 5 after
     it) cannot join. The block is every function from `func_8005ECE0` to `func_80062490`: none of the 38 has a `$gp` reference (`objdump` of the expected object), so the cut costs them
@@ -327,13 +327,13 @@ main, unsigned char) and vary one axis.
   - `func_8003B5B4` (the stage 5 and 6 timers' set-up) reads the request bytes `D_800C1B74` / `D_800C1B75`, the stage tags `D_80089F64`.. and the record table `D_8015C008` by `lui`/`lw` per access
     (the TARGET at `-G32` differs in 86 lines, at `-G0` in 82: the cut alone does not make it match, the C does the rest); the functions of the same file up to `func_8003A744` (3 `$gp` references) are the
     `-G32` unit. The 19 functions from `func_8003A918` to the end of the file have no `$gp` reference (`objdump` of the expected object): they are neutral at either `-G`, and the one that was measured
-    (`func_8003B540`, 8 lines at `-G32`, 10 at `-G0`) fits `-G32` better, so the block is **the one function**, the smallest contiguous range; the others join it only when one of them needs `-G0`.
+    (`Stage_choice_set`, 8 lines at `-G32`, 10 at `-G0`) fits `-G32` better, so the block is **the one function**, the smallest contiguous range; the others join it only when one of them needs `-G0`.
   - The cut is three files: `game_80037534.c` (0x80037534..0x8003B5B4, `-G32`), `game_8003B5B4.c` (the block, `-G0`) and `game_8003B8B0.c` (0x8003B8B0..0x8003BE40, `-G32`; `func_8003B8B0` and `func_8003BA58`),
     named by their first function. `config/splat.us.main.yaml` has the code starts 0x2bdb4 and 0x2c0b0; the two jump tables of the file (`jtbl_80010B30`, `jtbl_80010B50`) belong to functions before the
     block, so no `.rodata` start is added (the main link keeps 17 `.rodata` inputs). The shift-census entry was split by `tools/absrefs.py --update` (bss 229 + 4 = the old 233). The test list
     `tests/test_expected.py`, `tests/test_compilers_config.py` follow (24 main C files).
   - Mechanism: `units.main.files: {src/main/game_8003B5B4.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". The functest of `func_8003B5B4` (dropped in m7-q34type1, when the function matched with the request bytes as u8 scalars) kept its four callees as recording doubles
-    (`FUNCTEST_DOUBLES`: `func_8003B360`, `func_8003B540` in `game_80037534.c`, `func_8003B8B0`, `func_8003BA58` in `game_8003B8B0.c`).
+    (`FUNCTEST_DOUBLES`: `func_8003B360`, `Stage_choice_set` in `game_80037534.c`, `func_8003B8B0`, `func_8003BA58` in `game_8003B8B0.c`).
 - *D1 amendment, 2026-10-19 (tenth): `src/main/game_8002037C.c` (`func_8002037C` alone, 44 B, 0x8002037C..0x800203A8) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user
   (2026-10-19, the second block of the T9zl sweep), adopted in m7-card-t9zn. Evidence, measured on the binary and the C:
   - Measured again on the current source, linked ELF resolved (`tools/diff.py FUNC -G N --nonmatching`, N = 0 and 32): `func_8002037C` 6 lines (relocation-name `i` lines only, the instructions are equal) and the same size at `-G0`,

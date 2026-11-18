@@ -47,12 +47,13 @@ A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalen
 
 ### The map view (m7-userpath31, 2026-10-13)
 The SELECT screen of the play path (main state 7, `func_80016528`) shows the stage map: step 0 centres the view, step 1 runs the per-frame step. The name rests on the code: the function is gated by bit 1 of
-`D_80098004` (the bit `func_8005DE28` draws "the stage marker on the map overlay" for), it takes the map's width and height in cells from the stage table row (`D_8008D19C` rows, +2 / +3, the same row
+`D_80098004` (the bit `Map_stage_marker_draw` draws the stage marker for), it takes the map's width and height in cells from the stage table row (`D_8008D19C` rows, +2 / +3, the same row
 `func_8005DCDC` uses to mark visited cells in a bitmap), and it pans by the D-pad within +-0x20 pixels. Two halfwords named with it; `D_80098004`, `D_80098034` (the scale, also read by `func_8005E144`) and
 `D_80098794` (the row index) have other users and keep their names.
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8005DE28` | `Map_stage_marker_draw` | func | behaviour: uses the cursor and stage origin to draw the marker and frame. MATCHING. [m7-retry36b r1](naming-log.md#m7-retry36b-r1) |
 | `0x8005DF3C` | `Map_view_reset` | func | behaviour: clears the two pan halfwords; step 0 of main state 7 calls it |
 | `0x8005DF4C` | `Map_view_update` | func | behaviour: main state 7 step 1, every frame while `D_80098004` has bit 1: D-pad pans `Map_pan_x` / `Map_pan_y` by 2, clamps them to +-0x20, sets the scale `D_80098034` = 6, draws the map's rectangle (the map size in cells times 6, centred plus the pan) through `func_8005E144` and `func_8005EAA8`. MATCHING |
 | `0x800986F8` | `Map_pan_x` | data | behaviour: halfword, only users are the two functions above |
@@ -2545,6 +2546,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st03 0x8010A788`, `0x8010C7E8`, `0x8010D268`, `0x8010DAE8` | kept (no honest name yet) | func | MATCHING (m7-macretry1 r1): the per-frame updates of four st03 record kinds (pos2/fix2/rot2 copies, rand() seed in sub.f2/sub.cnt, f09 handler from each one's table, animation restart). The kinds are not known; locals already readable (`anim`). |
 | `st0d 0x8010A670` | `func_8010A670` kept (no honest name yet) | func | MATCHING (m7-macretry1 r1): spawns a linked child record, then resets the record's matrix at +0x18 and turns it about Y by f0F. Local `child` already readable. Which object it is is not known. |
 | `st09 0x8010A68C`, `st1d 0x80113788`, `st09 0x8011661C`, `st13 0x8010405C`, `st09 0x8010BED8`, `st09 0x8010E94C`, `st05 0x801090AC`, `st11 0x80101218`, `st14 0x80111330` | kept (no honest name yet) | funcs | MATCHING (m7-rul111c r1, D7 R1/R2 and small Q5; the F789 pair st13 0x80100CA0 / st1a 0x80116874 went back to FUNCTIONAL in r2): per-frame steps, timed step handlers and init steps of stage objects whose kind the code does not show; comments and locals in [the log](naming-log.md#m7-rul111c-r1). |
+| `main 0x8003B4BC`, `main 0x8003B540` | `Stage_choice_increment`, `Stage_choice_set` | func | behaviour (m7-retry34a r1, MATCHING): the setters of the 2-bit stage choice in `D_800BD3B8` that `func_8003B2D4` reads (increment with a full-choice test; set unmasked); the names proposed in m7-solsw2 are applied now that both match. "Stage choice" is the working name of the comments, not a Capcom name; the getter keeps its `func_` name |
+| `main 0x80046A0C` | `Stage_effect_pickup_test` (was `func_80046A0C`) | func | behaviour (m7-retry34a r1, MATCHING): the pick-up test of a stage effect record (the closing step of its four movers): the player inside the record's box (reach `D_80097EEC[kind][entry]`) sets f08 = 5 and hands the row's amount to `Game_zenny_add` (kind 0) or `func_80043340`. "Stage effect" is the working name of the comments (as `Stage_effect_spray`, proposed), not a Capcom name |
 
 ## Per-task naming notes
 

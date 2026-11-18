@@ -1699,7 +1699,7 @@ def test_pc_game_logs_the_jev_state_line_every_step_passes_and_ends_at_the_end_p
             "area step title flag1a flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag21 flag44 flag53 flag534 flag535 flag536 flag49 flag607 flag2a "
             "flag44b flag563 flag4c8 wsel flag604 flag521 jump "  # flag607/flag2a: lane3 c9712d644; flag521/jump: lane6 aead78411
             "flag53d flag521 boat_hp boat_max zenny_raw buster_attack buster_energy buster_range buster_rapid "  # the route facts log_line appends (flag521 again)
-            "part0 part1 part2 flag50b flag50d flag50f hp_max flag523 flag537 flag538 flag539 sp_energy flag68 flag618 canteen canteen_max").split()  # hp_max/flag523: lane6 m7-pcplay59; keys, sp_energy: m7-pcplay60; flag68/618: m7-pcplay63; canteen: m7-pcplay64
+            "part0 part1 part2 flag50b flag50d flag50f hp_max flag523 flag537 flag538 flag539 sp_energy flag68 flag618 canteen canteen_max units5 units6 wrcut").split()  # hp_max/flag523: lane6 m7-pcplay59; keys, sp_energy: m7-pcplay60; flag68/618: m7-pcplay63; canteen: m7-pcplay64; units: m7-segroute113
     assert [w.split("=")[0] for w in states[0].split()[3:]] == keys, states[0]
     assert lines[-1].startswith("end pass=125 errors=0 midpass=0 reason=end_pass stage=") and "pc_game: jev: ended at pass 125" in out
     parsed = rf_jev_run().parse_probe_log("\n".join(lines) + "\n")                      # the Python reader takes the whole log
@@ -2217,6 +2217,60 @@ def test_frame_card_cli_makes_and_reports(card_root, capsys, monkeypatch):
     assert frame_card.main(["--moments", str(card_root.root / "moments.yaml"), "fly-card"]) == 0
     assert capsys.readouterr().out.split()[1:3] == ["fly-card", "cached"]
     assert frame_card.main(["--moments", str(card_root.root / "moments.yaml"), "nope"]) == 2
+
+
+def test_release_card_replays_parents_once_and_refreshes_after_input_changes(card_root, monkeypatch):
+    import release_check
+
+    root = card_root.root
+    manifest = root / release_check.CONFIG
+    manifest.write_text("""version: 1
+milestones:
+  - id: first
+    evidence: first save
+    frames: 90
+    press_file: config/a.press
+    card: {generate: true, at: 80, files: 1}
+  - id: second
+    start: first
+    evidence: second save
+    frames: 160
+    press_file: config/b.press
+    card: {generate: true, at: 150, files: 1, chain: copy}
+""")
+    moments = root / "moments.yaml"
+    moments.write_text(CARDS_YAML.replace('press_file: config/b.press, save_at: "pass:150"', "release_card: second"))
+    spec = rf.load_cards(moments, rf.load_moments(moments))["fly-card"]
+    assert spec["release_card"] == "second"
+    calls = []
+
+    def replay(entry, options, work, cards, guard):
+        name = entry["id"]
+        calls.append(name)
+        assert options.cd_timing == "cpu"
+        parent = cards[entry["start"]].read_bytes() if "start" in entry else b""
+        cards[name].write_bytes(parent + entry["_presses"][0]["spec"].encode())
+        (work / f"{name}.log").write_text("saved\n")
+        return {"pass": True}
+
+    monkeypatch.setattr(release_check, "run_one", replay)
+    path, sha, made = frame_card.ensure("fly-card", spec, card_root.program, root=root)
+    assert made and calls == ["first", "second"]
+    assert path.read_bytes() == b"cd:9+400pass:100"
+    assert frame_card.ensure("another-name", spec, card_root.program, root=root) == (path, sha, False)
+    assert calls == ["first", "second"]
+    (root / "config/a.press").write_text("cd:9+401 START\n")
+    new_path, new_sha, made = frame_card.ensure("fly-card", spec, card_root.program, root=root)
+    assert made and new_sha != sha and new_path.read_bytes() == b"cd:9+401pass:100"
+    assert calls == ["first", "second", "first", "second"]
+    assert list((root / game_run.CARD_DIR).iterdir()) == []
+
+    manifest.write_text(manifest.read_text().replace("at: 80", "at: 80, chapter: 4"))
+    with pytest.raises(rf.SetupError, match="first: expected an unmodified cpu save"):
+        frame_card.ensure("fly-card", spec, card_root.program, root=root)
+    moments.write_text(moments.read_text().replace("release_card: second", 'release_card: second, save_at: "pass:150"'))
+    with pytest.raises(rf.SetupError, match="release_card must name one milestone"):
+        rf.load_cards(moments)
 
 
 def test_build_json_records_cards_and_moment_cards():

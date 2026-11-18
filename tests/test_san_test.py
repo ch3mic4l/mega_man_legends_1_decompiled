@@ -619,3 +619,27 @@ def test_a_total_timeout_without_any_finished_failure_is_still_the_program_faili
     rep = san_test.Report()
     san_test.run_functest(rep, build, san_test.environment(), 2, 1)
     assert rep.failed == ["pc_functest"] and "timeout after 2 s" in capsys.readouterr().out
+
+
+# the CHD game run (m7-chdsan1): the same scripted path with --chd, its own log directory
+
+def test_the_chd_game_run_passes_chd_and_uses_its_own_log(tmp_path, monkeypatch, capsys):
+    build = fake_game(tmp_path, monkeypatch)
+    (build / "game-chd").mkdir()
+    (build / "game").rmdir()      # the CHD run must not read the CUE run's log
+    script = san_test.ROOT / "tools" / "pc" / "game_run.py"
+    script.write_text('import sys\nassert sys.argv[sys.argv.index("--chd") + 1] == "disks/us/MEGAMAN_LEGENDS.chd"\n' + script.read_text())
+    rep = san_test.Report()
+    san_test.run_game(rep, build, san_test.environment(), 60, chd=san_test.CHD)
+    assert rep.failed == []
+    assert "--chd" in capsys.readouterr().out
+
+
+def test_a_libchdr_runtime_error_in_the_chd_runs_log_fails(tmp_path, monkeypatch, capsys):
+    build = fake_game(tmp_path, monkeypatch, log_text="libchdr_bitstream.c:55:62: runtime error: left shift of 165 by 24 places\n")
+    (build / "game-chd").mkdir()
+    (build / "game").rmdir()
+    rep = san_test.Report()
+    san_test.run_game(rep, build, san_test.environment(), 60, chd=san_test.CHD)
+    assert len(rep.failed) == 1
+    assert "runtime error" in capsys.readouterr().out

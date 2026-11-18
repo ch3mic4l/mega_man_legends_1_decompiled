@@ -173,6 +173,9 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
   in the coder's tree. Each line they print is a finding as it stands; do not spend reading on what they check (forge disclosure in press
   headers, a route's end check, presses past the frames, the tested revision, release evidence's recorded revision, checks without a
   result line). A `[D1]` line is a prompt: judge it against the brief.
+- **Fix-round report lint.** Run `tools/reportlint.py REPORT --brief BRIEF` only on the fix round's report, with the fix round's brief.
+  The earlier report's review range, `Tested:` SHA and summary describe its own tip and are outside the fix-round findings.
+  If a factual error in the earlier report still matters, record the correction in the fix report.
 - MATCHING forms are judged by the rulings in `/home/chris/MML1/docs/lane-rules-functions.md` (moved out of "Coder rules" on 2026-11-15).
 - A FAKEMATCH (user 2026-11-16, "Coder rules"): check that the marker names the real device, that its class is on the allowed list (no
   excluded UB form anywhere in the body), that the body is the FUNCTIONAL one unchanged, and that the functest is kept

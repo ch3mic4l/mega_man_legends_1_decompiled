@@ -59,6 +59,7 @@
  * --trace-state prints a `pc_game: state ...` line at every top of the loop where Game_stage or the stage window's word changed (the run
  * to a menu), a `pc_game: main state S step N ...` line where the game record's state or sub byte (D_800C1B10[0], [1]) changed, and a
  * `pc_game: seq 0/0 playing V ...` line where sequence 0 of access 0 started or stopped playing (what SsIsEos(0, 0) answers; D9 S13).
+ * A `pc_game: stage visit ...` line records stage, window, area, live state and scripted play input when any of those fields changes.
  * --trace-sound prints the sound library's calls and the SPU's key events (D9 S13, the live side of tools/pc/libsnd_live.py): a
  * `pc_game: snd call vblank=V tick=T in=I FN A B C D` line at every recorded libsnd/libspu call (src/pc/runtime/snd.h, the arguments as
  * recorded), a `pc_game: snd key vblank=V tick=T in=I on|off mask=0x..` line at every SPU key on or off, and for each voice a key on
@@ -160,6 +161,7 @@
 #include "pad_script.h"
 #include "ramhash.h"
 #include "runtime.h"
+#include "scene.h"
 #include "snd.h"
 #include "sound_clock.h"
 #include "spu.h"
@@ -196,6 +198,7 @@ extern const Ps1OvlSet pc_r4_ovl;        /* build/pc/closure/r4_ovl.c: the overl
 extern u8 pc_main_bss_start[], pc_main_bss_end[];
 extern s8 Game_stage;                    /* main's data symbol, placed in ps1ram by syms.ld */
 extern s8 D_800C1B61[];                  /* the title-controller entry point, [0] */
+extern u8 D_800C4C48[];                  /* Scene_work, byte 0 is the active scene flag */
 
 static PcRamhash *ramhash;
 static PcFrontend *frontend;
@@ -456,6 +459,22 @@ static void print_state(const char *what, const PcPassEvent *ev) {
     fflush(stdout);
 }
 
+/* --trace-state: record the museum quest's initial flags and each change at the loop top. */
+static void trace_museum_flags(unsigned pass) {
+    static u32 last = 0xFFFFFFFFu;
+    int request = Sce_flag_test(0x36) != 0;
+    int painter = Sce_flag_test(0x37) != 0;
+    int lipstick = Sce_flag_test(0x549) != 0;
+    int locked = Sce_flag_test(0x7E4) != 0;
+    u32 flags = (u32)request | ((u32)painter << 1) | ((u32)lipstick << 2) | ((u32)locked << 3);
+
+    if (flags != last) {
+        printf("pc_game: museum flags pass=%u flag36=%d flag37=%d flag549=%d flag7e4=%d\n",
+               pass, request, painter, lipstick, locked);
+        last = flags;
+    }
+}
+
 /* --trace-sound: the library's calls and the SPU's key events, one line each (the doc comment at the top) */
 static void on_sound_call(PcSndFn fn, s32 a, s32 b, s32 c, s32 d) {
     printf("pc_game: snd call vblank=%u tick=%u in=%d %s %d %d %d %d\n", pc_clock_vblanks(), pc_snd_seq_now(), pc_snd_seq_in_tick(),
@@ -505,7 +524,9 @@ static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
 static void on_input_pass(const PcPassEvent *ev) {
     static s8 last_stage = 127;
     static u32 last_window = 0xFFFFFFFFu;
+    static int last_area = -1, last_play = -1, last_input = -1;
     int changed = 0;
+    u16 mask = 0;
 
     if (saves_done < nsaves && pc_moment_met(&saves[saves_done].moment, ev)) {
         save_now(ev);
@@ -519,7 +540,7 @@ static void on_input_pass(const PcPassEvent *ev) {
 
     pc_jev_top(ev);                      /* the Jev player's state line and reply: a press it asks for is fired by the step below */
     if (pc_pad_script_count() != 0) {
-        u16 mask = pc_pad_script_step(ev, &changed);
+        mask = pc_pad_script_step(ev, &changed);
         int n = pc_pad_script_event_count(), j;
 
         for (j = 0; j < n; j++) {
@@ -544,7 +565,22 @@ static void on_input_pass(const PcPassEvent *ev) {
         static int last_main = -1, last_step = -1, last_playing = -1;
         u32 window = *PS1_P(const u32, PS1_STAGE_WINDOW);
         int playing = pc_snd_seq_playing(0, 0);
+        int area = (u8)D_800C1B61[0];
+        const PL_WORK *pl = (const PL_WORK *)D_800B51B0;
+        int play = D_800C1B10[0] == 3 && D_800C4C48[0] == 0 &&
+                   (pl->f00 & pl->f06 & 1) && pl->life > 0;
+        int input = play && (mask & (PC_PAD_UP | PC_PAD_DOWN | PC_PAD_LEFT | PC_PAD_RIGHT |
+                                    PC_PAD_CROSS | PC_PAD_CIRCLE | PC_PAD_SQUARE | PC_PAD_TRIANGLE |
+                                    PC_PAD_L1 | PC_PAD_R1 | PC_PAD_L2 | PC_PAD_R2)) != 0;
 
+        if (Game_stage != last_stage || window != last_window ||
+            area != last_area || play != last_play || input != last_input) {
+            printf("pc_game: stage visit pass=%u stage=%d win=%u area=%d play=%d input=%d\n",
+                   ev->pass, (int)Game_stage, window, area, play, input);
+            last_area = area;
+            last_play = play;
+            last_input = input;
+        }
         if (Game_stage != last_stage || window != last_window) {
             last_stage = Game_stage;
             last_window = window;
@@ -565,6 +601,7 @@ static void on_input_pass(const PcPassEvent *ev) {
             snprintf(what, sizeof(what), "seq 0/0 playing %d", playing);
             print_state(what, ev);
         }
+        trace_museum_flags(ev->pass);
     }
 }
 

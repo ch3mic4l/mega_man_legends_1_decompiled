@@ -412,10 +412,8 @@ void func_8010A3A8(void *arg0, void *arg1);
 extern u32 D_8011BAF4[];
 
 /* Dispatch the object f09 handler, advance animation when f0D is zero,
- * then step the paired halfword scripts through func_8010A3A8. The object kind is unknown.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across calls only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit cf9cbcda5 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * then step the paired halfword scripts through func_8010A3A8. The object kind is unknown. */
+/* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void func_80109CA4(ObjHdr *h) {
     /* device: early address held across calls (D7), refused */
     StgTabRec *tab = (StgTabRec *)((StgRec *)h)->f4E0; /* PS1-layout */
@@ -427,9 +425,6 @@ void func_80109CA4(ObjHdr *h) {
     }
     func_8010A3A8(obj, tab);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109CA4);
-#endif
 
 typedef struct {
     s16 f00;

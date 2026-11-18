@@ -3,8 +3,8 @@ temporary runs folder; `cd DIR && farm ...` goes to a small fake farm that "runs
 programs' out.tar.zst and its sha256). Covered: PASS (programs unpacked, folder gone), a failed build (exit 1, the log's tail, folder gone), the forced
 failure hook, a doubtful submit reply (the identical command again, the same key, one job), the local window (unreachable and forced full, inside and
 outside; functest_farm's shared probe retry, --farm-wait rules and test clock; the window re-checked after the cleanup), Ctrl-C (own job cancelled,
-folder gone), the pins in the job, and removals that fail or leave the path (FakeFarm.rewrites: the lock after a PASS and in reconcile() is a
-cleanup error, exit 2; a stale-sweep removal is "cannot delete", never "deleted"), the stale-run sweep against a capped `farm ls -a` (a busy
+folder gone), the pins in the job, and removals that fail or leave the path (FakeFarm.rewrites: a failed deletion after verification preserves PASS and is retried;
+a failed reconcile exits 2; a failed stale-sweep removal prints "cannot delete"), the stale-run sweep against a capped `farm ls -a` (a busy
 run past the cap kept, an unknown folder kept and said, free ones swept, an ls error keeps all), the job id file, and the gcc line (both
 compilers named; a major mismatch warns, never fails), and a `lost` job (resubmitted once with the next key; a second loss fails)."""
 import hashlib
@@ -20,6 +20,7 @@ import sys
 import tarfile
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -63,6 +64,9 @@ class FakeFarm:
         self.lose_jobs = 0              # the first N jobs submitted end `lost` (a farm agent restart: exit 143, "please resubmit")
         self.fail_jobs = 0              # m7-ftslow2: the next N jobs fail `ninja build/pc-san` with a ninja log whose tail is a sub-build's
         self.first_node = None          # m7-ftslow2: the machine an unpinned job runs on (None: big-box)
+        self.queue_cores = ()           # m7-farmfit1: jobs of these -c values stay queued (no machine has that many free cores) until cancelled
+        self.cancel_rc = 0              # what `farm cancel --wait` exits with (124: not confirmed; the job stays as it is)
+        self.start_on_cancel = False    # m7-farmfit1fix: the job starts between the last look and the cancel (its record: cancelled, with `started`)
 
     def record(self, jid):
         return self.jobs[jid]
@@ -79,7 +83,7 @@ class FakeFarm:
                 jid = f"job{len(self.jobs) + 1:04d}"
                 job = argv[argv.index("bash"):]           # bash job.sh REPO_ROOT FORCE JOBS
                 self.jobs[jid] = {"id": jid, "key": key, "cwd": cwd, "state": "queued", "exit": None, "node": "big-box", "reason": None,
-                                  "argv": job, "polls": 0, "submitted": time.time()}
+                                  "argv": job, "polls": 0, "submitted": time.time(), "c": argv[argv.index("-c") + 1]}
                 if len(self.jobs) <= self.lose_jobs:
                     self.jobs[jid]["lose"] = True
                     (Path(cwd) / "tree").mkdir(exist_ok=True)       # what a lost job.sh may have left: the next attempt's `mkdir tree` must work
@@ -99,6 +103,8 @@ class FakeFarm:
             j = self.jobs[argv[-1]]
             if j.get("lose"):
                 j.update(state="lost", exit=143, reason="farm agent restarted - please resubmit")
+            elif j["c"] in self.queue_cores and j["state"] != "cancelled":
+                j["state"] = "queued"
             elif j["state"] in ("queued", "running", "done") and j["state"] != "cancelled":
                 j["state"] = self.states[min(j["polls"], len(self.states) - 1)]
                 j["polls"] += 1
@@ -122,7 +128,12 @@ class FakeFarm:
             return 0, json.dumps(recs).encode(), ""
         if cmd == "cancel":
             j = self.jobs[argv[-1]]
+            if self.cancel_rc:
+                return self.cancel_rc, b"", "farm: still active\n"
             j["state"] = "cancelled"
+            if self.start_on_cancel:
+                j.update(started=time.time(), exit=143, reason="cancelled by user")
+                self.queue_cores = ()           # the machine it started on had the cores after all
             return 0, b"", ""
         return 2, b"", f"fake farm: unknown {argv}\n"
 
@@ -240,6 +251,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(pfb, "make_pack", pack)
     monkeypatch.setattr(pfb, "local_gcc", lambda: "13.3.0")
     monkeypatch.setenv("PC_FARM_BUILD_FAST", "1")
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
     for v in ("PC_FARM_BUILD_FORCE_FAIL", "PC_FARM_BUILD_TEST_FORCE_FULL", "PC_FARM_BUILD_TEST_CLOCK", "LOCAL_WINDOW_NOW"):
         monkeypatch.delenv(v, raising=False)
 
@@ -257,7 +269,7 @@ def run_dirs(env):
 def test_pass_fetches_the_programs_and_deletes_the_folder(env, capsys):
     assert env["main"]() == 0
     out = capsys.readouterr().out
-    assert re.search(r"^pc-farm-build: PASS \(000000000000: job job0001 on big-box, 2 programs, build 300 s wall, peak 3072 MB, fetched", out, re.M)
+    assert re.search(r"^pc-farm-build: PASS \(000000000000: job job0001 on big-box, -c 16, 2 programs, build 300 s wall, peak 3072 MB, fetched", out, re.M)
     assert (env["tree"] / "build/pc/pc_selftest").read_text() == "#!/bin/sh\necho build/pc/pc_selftest\n"
     assert (env["tree"] / "build/pc-san/pc_selftest").stat().st_mode & 0o111
     assert run_dirs(env) == []
@@ -362,8 +374,8 @@ def test_forced_full_inside_the_window_cancels_the_job_and_builds_here(env, caps
     monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
     monkeypatch.setenv("PC_FARM_BUILD_TEST_FORCE_FULL", "1")
     monkeypatch.setattr(pfb, "local_build", lambda root, reason: 1)
-    env["fake"].states = ["queued"]
-    assert env["main"]("--local-in-window") == 1
+    env["fake"].states = ["queued"]                                  # -c 8: no core fallback (m7-farmfit1), the farm wait alone
+    assert env["main"]("--local-in-window", "--cpus", "8") == 1
     assert "pc-farm-build: LOCAL FAIL (window + farm wait 2.0h (forced: PC_FARM_BUILD_TEST_FORCE_FULL=1))" in capsys.readouterr().out
     assert env["fake"].jobs["job0001"]["state"] == "cancelled"
     assert ["cancel", "--wait", "--timeout", "60", "job0001"] in env["fake"].calls
@@ -375,7 +387,7 @@ def test_forced_full_outside_the_window_stays_on_the_farm(env, capsys, monkeypat
     monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)
     monkeypatch.setenv("PC_FARM_BUILD_TEST_FORCE_FULL", "1")
     monkeypatch.setattr(pfb, "local_build", lambda root, reason: pytest.fail("built here outside the window"))
-    assert env["main"]("--local-in-window") == 0
+    assert env["main"]("--local-in-window", "--cpus", "8") == 0
     cap = capsys.readouterr()
     assert "pc-farm-build: PASS" in cap.out
     assert cap.err.count("but outside the local window") == 1 and "staying on the farm" in cap.err
@@ -387,7 +399,7 @@ def test_ctrl_c_cancels_only_its_own_job_and_deletes_the_folder(env, capsys):
     other = {"id": "other001", "key": "nesgf-x-a1", "cwd": "/farm/home/chris/nesgf-r1", "state": "running", "exit": None}
     env["fake"].jobs["other001"] = other
     env["fake"].cancel_on_wait = True
-    assert env["main"]() == 130
+    assert env["main"]("--cpus", "8") == 130                         # -c 8: no core fallback look (its `farm status` would end the fake job)
     assert env["fake"].jobs["job0002"]["state"] == "cancelled"
     assert other["state"] == "running"
     assert [c for c in env["fake"].calls if c[0] == "cancel"] == [["cancel", "--wait", "--timeout", "60", "job0002"]]
@@ -526,14 +538,129 @@ LOCK_RM = r"rm -f -- \S*\.pcb-[0-9a-f]{12}-[0-9a-f]{16}\.lock'?"
 
 @needs_zstd
 @pytest.mark.parametrize("rm", RM_FAILS)
-def test_a_lock_that_will_not_go_after_a_pass_is_a_cleanup_error(env, capsys, rm):
+def test_a_lock_that_will_not_go_preserves_pass(env, capsys, rm):
     env["fake"].rewrites = [(LOCK_RM, rm)]
-    assert env["main"]() == 2
+    assert env["main"]() == 0
     cap = capsys.readouterr()
-    assert "PASS" not in cap.out and "pc-farm-build: no verdict" in cap.out
-    assert re.search(r"lock \S+\.pcb-\S+\.lock still exists after rm -f", cap.err)
+    assert "pc-farm-build: PASS" in cap.out
+    assert re.search(r"warning: cleanup: lock \S+\.pcb-\S+\.lock still exists after rm -f", cap.err)
     assert [n for n in run_dirs(env) if n.endswith(".lock")] and not [n for n in run_dirs(env) if n.startswith("pcb-")]
 
+
+
+@needs_zstd
+@pytest.mark.parametrize("bad_transfer", [False, True])
+def test_slow_delete_is_recorded_and_retried_before_the_next_run(env, capsys, monkeypatch, bad_transfer):
+    run = FakeRemote.run
+    attempts = []
+    def remote(self, cmd, stdin_path=None, timeout=120):
+        if bad_transfer and cmd.startswith("cat -- ") and cmd.endswith("/out.tar.zst"):
+            return 0, b"corrupt output", ""
+        if "dir=$r lock=$l" in cmd:
+            attempts.append(cmd)
+            if len(attempts) == 1:
+                assert timeout == pfb.CLEANUP_TIMEOUT
+                return -1, b"", f"ssh timed out after {timeout} s"
+        return run(self, cmd, stdin_path, timeout)
+    monkeypatch.setattr(FakeRemote, "run", remote)
+    assert env["main"]() == (2 if bad_transfer else 0)
+    cap = capsys.readouterr()
+    assert ("pc-farm-build: PASS" in cap.out) == (not bad_transfer)
+    if not bad_transfer:
+        assert cap.err.count("warning: cleanup:") == 1
+    name, = [n for n in run_dirs(env) if pfb.RUN_RE.fullmatch(n)]
+    receipt, = (env["tree"].parent / "cache/mml-pc-farm-cleanup").glob(f"*/{name}")
+
+    bad_transfer = False
+    assert env["main"]() == 0
+    assert name in attempts[1] and name not in attempts[2]
+    assert "confirmed pending deletion" in capsys.readouterr().err
+    assert not receipt.exists()
+    assert run_dirs(env) == []
+
+
+@pytest.mark.parametrize("outcome", ["ok", "failed replay", "mismatch", "time limit", "out of memory", "cancel", "upload"])
+def test_release_removes_disc_on_every_exit(env, monkeypatch, capsys, outcome):
+    import release_farm as rf
+
+    base, fake = env["tree"], env["fake"]
+    cue = outcome == "failed replay"
+    disc = base / ("disc.cue" if cue else "disc.chd")
+    disc.write_bytes(b"synthetic disc")
+    image, exe = base / "disc.bin", base / "source.exe"
+    image.write_bytes(b"synthetic BIN")
+    exe.write_bytes(b"synthetic EXE")
+    expected_inputs = ("MML.cue", "MML.bin", "ROCK_NEO.EXE") if cue else ("MML.chd",)
+    monkeypatch.setattr(rf, "pb", pfb)
+    monkeypatch.setattr(rf.gr, "ROOT", base)
+    monkeypatch.setattr(rf.gr, "disc_args", lambda *args: ["--cue" if cue else "--chd", disc])
+    monkeypatch.setattr(rf.walk_farm, "cue_text", lambda source: ("synthetic CUE", image))
+    monkeypatch.setattr(rf, "rc_uses_equipment", lambda doc: cue)
+    monkeypatch.setattr(pfb, "find_zstd", lambda: "fake-zstd")
+    monkeypatch.setattr(ff, "RUNS_DIR", str(env["runs"]))
+    fake.cancel_on_wait = outcome == "cancel"
+    paths = []
+    post_commands = []
+
+    def job(cwd, force_fail):
+        path = Path(cwd)
+        assert all((path / name).is_file() for name in expected_inputs)
+        post_commands.append(fake.calls[-1][fake.calls[-1].index("--post") + 1])
+        record = next(j for j in fake.jobs.values() if j["cwd"] == cwd)
+        if outcome in ("time limit", "out of memory"):
+            record.update(state="failed", exit=137, reason=outcome)
+        elif outcome != "cancel":
+            passed = outcome != "failed replay"
+            if outcome != "mismatch":
+                # On a regular exit the farm executes --post before the client fetches results.
+                subprocess.run(["bash", "-c", post_commands[-1]], cwd=cwd, check=True)
+                assert not any((path / name).exists() for name in expected_inputs)
+            (path / "status").write_text(f"{int(not passed)}\n")
+            (path / "release.log").write_text("release-check: " + ("PASS" if passed else "FAIL") + "\n")
+            (path / "results.json").write_text(json.dumps({
+                "revision": "f" * 40 if outcome == "mismatch" else "0" * 40,
+                "results": [{"id": "test", "pass": passed}],
+            }))
+            record["ok"] = passed
+
+    remote_run = FakeRemote.run
+
+    def remote(self, cmd, stdin_path=None, timeout=120):
+        if outcome in ("ok", "failed replay", "time limit") and "dir=$r lock=$l" in cmd:
+            # Let the client unlink inputs, then simulate a timeout in recursive deletion.
+            rc, _, _ = remote_run(self, cmd.split("if rm -rf", 1)[0], stdin_path, timeout)
+            assert rc == 0
+            return -1, b"", "ssh timed out"
+        if stdin_path == (image if cue else disc):
+            result = remote_run(self, cmd, stdin_path, timeout)
+            (path,) = env["runs"].glob("pcb-*")
+            paths.append(path)
+            if outcome == "upload":
+                return -1, b"", "upload timed out"
+            return result
+        return remote_run(self, cmd, stdin_path, timeout)
+
+    monkeypatch.setattr(fake, "run_job", job)
+    monkeypatch.setattr(FakeRemote, "run", remote)
+    args = SimpleNamespace(cue=str(disc) if cue else None, chd=None if cue else str(disc), exe=exe,
+                           jobs=1, timeout=10, cd_timing="cpu")
+    expected = {"ok": 0, "failed replay": 1, "cancel": 130}.get(outcome, 2)
+    if outcome == "time limit":
+        with pytest.raises(ValueError, match="cleanup: .*ssh timed out"):
+            rf.run(args, {"milestones": [{"id": "test"}]})
+    else:
+        assert rf.run(args, {"milestones": [{"id": "test"}]}) == expected
+    path, = paths
+    assert not any((path / name).exists() for name in expected_inputs)
+    assert path.exists() == (outcome in ("ok", "failed replay", "time limit"))
+    output = capsys.readouterr()
+    assert ("release-check: PASS" in output.out) == (outcome == "ok")
+    if outcome in ("ok", "failed replay"):
+        assert output.err.count("warning: cleanup:") == 1
+        evidence, = base.glob("build/pc/release-check/farm-*/results.json")
+        assert json.loads(evidence.read_text())["results"][0]["pass"] == (outcome == "ok")
+    if outcome == "cancel":
+        assert next(iter(fake.jobs.values()))["state"] == "cancelled"
 
 @pytest.mark.parametrize("rm", RM_FAILS)
 @pytest.mark.parametrize("mode", ["lost", "cancel"])
@@ -553,13 +680,13 @@ def test_a_lock_that_will_not_go_in_reconcile_is_a_cleanup_error(env, capsys, rm
 def test_a_sweep_removal_that_fails_is_never_said_deleted(env, capsys, rm):
     env["runs"].mkdir()
     old = time.time() - (pfb.STALE_MIN + 60) * 60
-    aux = env["runs"] / ".pcb-111111111111-1111111111111111.lock"
+    aux = env["runs"] / ".pcb-222222222222-2222222222222222.lock"
     run = env["runs"] / "pcb-111111111111-1111111111111111"
     aux.write_text("closed\n")
     run.mkdir()
     for p in (aux, run):
         os.utime(p, (old, old))
-    env["fake"].rewrites = [(r"rm -rf -- \S*1111111111111111(\.lock)?'?", rm)]
+    env["fake"].rewrites = [(r"rm -rf -- \S*(1111111111111111|2222222222222222\.lock)'?", rm)]
     env["main"]()
     err = capsys.readouterr().err
     assert "deleted a stale" not in err
@@ -571,7 +698,7 @@ STALE_RUN = "pcb-333333333333-3333333333333333"
 
 
 def stale_run(env, owner_age_h=None, job=None, status=None):
-    """A run folder older than the sweep's 12 h (a SIGKILLed run's), with its .owner made owner_age_h hours ago, its `job` file and status."""
+    """A run folder older than the sweep threshold, with optional owner age, recorded job and status."""
     env["runs"].mkdir(exist_ok=True)
     d = env["runs"] / STALE_RUN
     d.mkdir()
@@ -600,13 +727,23 @@ def fill_the_cap(env, monkeypatch, cap=5, age_h=1):
 @needs_zstd
 def test_a_busy_run_past_the_ls_cap_is_never_swept(env, capsys, monkeypatch):
     d = stale_run(env, owner_age_h=20, job="lane9x1")
+    disc = d / "MML.chd"
+    disc.write_bytes(b"synthetic disc")
+    old = time.time() - (pfb.STALE_MIN + 60) * 60
+    os.utime(d, (old, old))
     fill_the_cap(env, monkeypatch)
-    env["fake"].others.append({"id": "lane9x1", "key": None, "cwd": str(d), "state": "running", "exit": None, "node": "n2",
+    env["fake"].others.append({"id": "lane9x1", "key": "mml-pcb-3333333333333333-a1", "cwd": str(d), "state": "running", "exit": None, "node": "n2",
                                "reason": None, "submitted": time.time() - 20 * 3600})     # older than every listed record: not in `ls -a`
     assert env["main"]() == 0
     err = capsys.readouterr().err
     assert ["status", "lane9x1", "--json"] in env["fake"].calls                       # asked for by id, past the cap
     assert "stale run folder" not in err and run_dirs(env) == [STALE_RUN]
+    assert disc.read_bytes() == b"synthetic disc"
+
+    env["fake"].others[-1].update(state="failed", exit=137, reason="time limit")
+    assert env["main"]() == 0
+    assert f"deleted a stale run folder {d}" in capsys.readouterr().err
+    assert not disc.exists() and run_dirs(env) == []
 
 
 @needs_zstd
@@ -735,8 +872,8 @@ def test_the_test_clock_reaches_the_farm_wait_inside_the_window(env, capsys, mon
     monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
     monkeypatch.setenv("PC_FARM_BUILD_TEST_CLOCK", "3600")
     monkeypatch.setattr(pfb, "local_build", lambda root, reason: 0)
-    env["fake"].states = ["queued"]
-    assert env["main"]("--local-in-window") == 0
+    env["fake"].states = ["queued"]                                  # -c 8: no core fallback (m7-farmfit1), the farm wait alone
+    assert env["main"]("--local-in-window", "--cpus", "8") == 0
     assert "pc-farm-build: LOCAL PASS (window + farm wait 2.0h)" in capsys.readouterr().out
     assert sum(1 for c in env["fake"].calls if c[0] == "status") == 3     # looks at 0, 1 h and 2 h on the injected clock
     assert env["fake"].jobs["job0001"]["state"] == "cancelled" and run_dirs(env) == []
@@ -749,14 +886,14 @@ def test_a_window_that_closed_during_the_cleanup_builds_nothing_here(env, capsys
     monkeypatch.setattr(pfb, "local_build", lambda root, reason: pytest.fail("built here after the window closed"))
     cleanup = pfb.Build.cleanup
 
-    def slow_cleanup(self):
-        problems = cleanup(self)
+    def slow_cleanup(self, verified=False):
+        problems = cleanup(self, verified)
         monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)     # the cleanup ran past the window's end
         return problems
 
     monkeypatch.setattr(pfb.Build, "cleanup", slow_cleanup)
-    env["fake"].states = ["queued"]
-    assert env["main"]("--local-in-window") == 2
+    env["fake"].states = ["queued"]                                  # -c 8: no core fallback (m7-farmfit1), the farm wait alone
+    assert env["main"]("--local-in-window", "--cpus", "8") == 2
     cap = capsys.readouterr()
     assert "but the window closed before the local build (outside the local window" in cap.err and "no local build" in cap.err
     assert "pc-farm-build: no verdict (nothing was built here; retry the farm)" in cap.out
@@ -811,7 +948,7 @@ def test_a_killed_retry_with_an_unrecorded_id_is_never_swept(env, capsys, monkey
             raise Killed()
         return real_farm(cwd, argv)
     monkeypatch.setattr(fake, "farm", farm)
-    monkeypatch.setattr(pfb.Build, "cleanup", lambda self: [] if killing["on"] else real_cleanup(self))
+    monkeypatch.setattr(pfb.Build, "cleanup", lambda self, verified=False: [] if killing["on"] else real_cleanup(self, verified))
     with pytest.raises(Killed):
         env["main"]()
     killing["on"] = False
@@ -927,3 +1064,247 @@ def test_failed_block_caps_long_output_and_keeps_its_error_lines(monkeypatch):
     log = "[1/2] x\nFAILED: t.o\ncmd\nnote a\nnote b\nt.c:9: error: boom\nnote c\n[2/2] y\nFAILED: u.o\n"
     assert pfb.failed_block(log) == ["FAILED: t.o", "cmd", "note a", "... (3 more lines of the block; 1 error line(s) among them follow)", "t.c:9: error: boom"]
     assert pfb.failed_block("== FAILED: ninja build/pc\nno ninja block\n") == []
+
+
+# ---- m7-farmfit1: the core fallback ---------------------------------------------------------------------------------------------------
+
+def runs_of(env):
+    return [c for c in env["fake"].calls if c[0] == "run"]
+
+
+@needs_zstd
+def test_a_build_queued_past_the_fallback_wait_is_cancelled_and_resubmitted_once_at_8_cores(env, capsys, monkeypatch):
+    env["fake"].queue_cores = ("16",)
+    seen = {}
+    real = pfb.Build.record_job
+
+    def record(self):
+        real(self)
+        seen["all"] = (Path(self.dir) / pfb.JOBS_FILE).read_text().split()
+    monkeypatch.setattr(pfb.Build, "record_job", record)
+    assert env["main"]("--fallback-wait", "0") == 0
+    out = capsys.readouterr().out
+    assert re.search(r"^pc-farm-build: PASS \(000000000000: job job0002 on big-box, -c 8 after a fallback from -c 16 \(job job0001 cancelled\), 2 programs", out, re.M), out
+    run = runs_of(env)
+    assert len(run) == 2
+    assert [c for c in env["fake"].calls if c[0] == "cancel"] == [["cancel", "--wait", "--timeout", "60", "job0001"]]
+    first, second = run
+    assert first[first.index("-c") + 1] == "16" and second[second.index("-c") + 1] == "8" and second[-1] == "8"        # -c and ninja -j
+    assert second[second.index("-t") + 1] == "90m" and second[second.index("-m") + 1] == first[first.index("-m") + 1]
+    k1, k2 = first[first.index("--key") + 1], second[second.index("--key") + 1]
+    assert k1 != k2 and k1.endswith("-a1") and k2.endswith("-a2")
+    assert seen["all"] == ["job0001", "job0002"]                    # the run folder lists both ids
+    assert run_dirs(env) == []
+
+
+@needs_zstd
+def test_a_build_that_started_before_the_fallback_wait_is_untouched(env, capsys):
+    env["fake"].states = ["running", "done"]
+    assert env["main"]("--fallback-wait", "0") == 0
+    assert "-c 16, 2 programs" in capsys.readouterr().out
+    assert len(runs_of(env)) == 1 and not [c for c in env["fake"].calls if c[0] == "cancel"]
+
+
+@needs_zstd
+def test_an_unconfirmed_fallback_cancel_is_an_error_and_no_resubmit(env, capsys):
+    env["fake"].queue_cores = ("16",)
+    env["fake"].cancel_rc = 124
+    assert env["main"]("--fallback-wait", "0") == 2
+    cap = capsys.readouterr()
+    assert "was not confirmed" in cap.err and "no resubmit" in cap.err and "no verdict" in cap.out
+    assert len(runs_of(env)) == 1
+
+
+@needs_zstd
+def test_no_fallback_at_8_cores_or_fewer(env, capsys):
+    env["fake"].states = ["queued", "done"]
+    assert env["main"]("--cpus", "8", "--fallback-wait", "0") == 0
+    assert len(runs_of(env)) == 1
+
+
+@needs_zstd
+def test_a_fallen_back_build_keeps_the_pinned_time_limit_resubmit(env, capsys):
+    env["fake"].queue_cores = ("16",)
+    env["fake"].time_limit = 0
+
+    real = env["fake"].farm
+
+    def farm(cwd, argv):                # the -c 8 job hits the farm's time limit once: the existing big-box pin, the same -c 8
+        rc = real(cwd, argv)
+        if argv[0] == "run" and argv[argv.index("-c") + 1] == "8" and "--node" not in argv:
+            jid = rc[1].decode().strip()
+            env["fake"].jobs[jid].update(state="failed", reason="time limit (90m0s) reached", node="newfarm", c="time-limited")
+        return rc
+    env["fake"].farm = farm
+    assert env["main"]("--fallback-wait", "0") == 0
+    run = runs_of(env)
+    assert len(run) == 3 and run[2][run[2].index("--node") + 1] == pfb.SLOW_PIN and run[2][run[2].index("-c") + 1] == "8"
+    assert run[2][run[2].index("--key") + 1].endswith("-a3")
+    assert "hit the farm's time limit (90m)" in capsys.readouterr().err         # the effective -t of the fallen-back job (m7-farmfit1fix)
+
+
+def test_scale_time_and_the_constants():
+    assert pfb.scale_time("45m", 16, 8) == "90m" and pfb.scale_time("100s", 16, 8) == "200s" and pfb.scale_time("1h", 16, 8) == "120m"
+    assert pfb.FALLBACK_WAIT == 300.0 and pfb.FALLBACK_CPUS == 8
+
+
+# ---- m7-farmfit1fix: the start race, the local-window clock, the deadline ----------------------------------------------------------------
+
+class Clock:
+    """A fake time.monotonic(): `step` seconds per farm call, `cancel` more per `farm cancel`; sleeps advance it (and are recorded)."""
+
+    def __init__(self, monkeypatch, env, step=0.0, cancel=0.0):
+        self.t, self.sleeps, self.first_run = 1000.0, [], None
+        real = env["fake"].farm
+
+        def farm(cwd, argv):
+            self.t += step + (cancel if argv[0] == "cancel" else 0.0)
+            if argv[0] == "run" and self.first_run is None:
+                self.first_run = self.t
+            return real(cwd, argv)
+        env["fake"].farm = farm
+        clock = self
+
+        class FakeTime:                 # only the tools' own `time` (a global patch would also move subprocess's timeouts)
+            def __getattr__(self, name):
+                return getattr(time, name)
+
+            def monotonic(self):
+                return clock.t
+
+            def sleep(self, s):
+                clock.sleep(s)
+        monkeypatch.setattr(pfb, "time", FakeTime())
+        monkeypatch.setattr(ff, "time", FakeTime())
+
+    def sleep(self, s):
+        self.sleeps.append(s)
+        self.t += s
+
+
+@needs_zstd
+def test_a_job_that_starts_between_the_look_and_the_cancel_is_a_lost_attempt_not_the_fallback(env, capsys):
+    env["fake"].queue_cores = ("16",)
+    env["fake"].start_on_cancel = True
+    assert env["main"]("--fallback-wait", "0") == 0
+    cap = capsys.readouterr()
+    assert "job job0001 started on big-box before its cancel took effect (cancelled after the start): a lost attempt, not the fallback" in cap.err
+    assert re.search(r"^pc-farm-build: PASS \(000000000000: job job0002 on big-box, -c 16 \(job job0001 cancelled after its start: "
+                     r"resubmitted on the original rule\), 2 programs", cap.out, re.M), cap.out
+    first, second = runs_of(env)
+    assert second[second.index("-c") + 1] == "16" and second[-1] == "16" and second[second.index("-t") + 1] == "45m"   # the original rule
+    assert "--node" not in second and second[second.index("--key") + 1].endswith("-a2")
+    assert run_dirs(env) == []
+
+
+@needs_zstd
+def test_a_restarted_job_keeps_the_one_resubmit(env, capsys):
+    env["fake"].queue_cores = ("16",)
+    env["fake"].start_on_cancel = True
+    real = env["fake"].farm
+
+    def farm(cwd, argv):                # the resubmitted job hits the time limit once: the big-box pin still comes (attempt 3)
+        rc = real(cwd, argv)
+        if argv[0] == "run" and "-a2" in argv[argv.index("--key") + 1]:
+            env["fake"].jobs[rc[1].decode().strip()].update(state="failed", reason="time limit (45m0s) reached", node="newfarm", c="time-limited")
+        return rc
+    env["fake"].farm = farm
+    assert env["main"]("--fallback-wait", "0") == 0
+    run = runs_of(env)
+    assert len(run) == 3 and run[2][run[2].index("--node") + 1] == pfb.SLOW_PIN and run[2][run[2].index("--key") + 1].endswith("-a3")
+
+
+@needs_zstd
+def test_the_local_window_clock_starts_at_the_first_submit_through_the_fallback(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setattr(pfb, "local_build", lambda root, reason: 0)
+    env["fake"].queue_cores = ("16", "8")                            # all work queued: the 16-core job and its 8-core fallback
+    clock = Clock(monkeypatch, env, step=60.0)
+    seen = {}
+    real = ff.wait_queued
+
+    def wait_queued(*a, **k):
+        try:
+            return real(*a, **k)
+        except ff.FarmFull:
+            seen["full"] = clock.t
+            raise
+    monkeypatch.setattr(ff, "wait_queued", wait_queued)
+    assert env["main"]("--local-in-window") == 0
+    assert "pc-farm-build: LOCAL PASS (window + farm wait 2.0h)" in capsys.readouterr().out
+    assert len(runs_of(env)) == 2                                   # the fallback ran first
+    waited = seen["full"] - clock.first_run
+    assert ff.FARM_WAIT <= waited < ff.FARM_WAIT + 3 * 60, waited   # the same time as before farmfit1: the fallback's 300 s not added
+
+
+@needs_zstd
+def test_no_fallback_when_the_deadline_leaves_less_than_its_cost(env, capsys, monkeypatch):
+    monkeypatch.delenv("PC_FARM_BUILD_FAST")
+    env["fake"].queue_cores = ("16",)
+    clock = Clock(monkeypatch, env)
+    env["main"]("--fallback-wait", "3000", "--deadline", str(pfb.FALLBACK_COST + 50))
+    err = capsys.readouterr().err
+    assert "core fallback: none (--deadline leaves" in err
+    assert len(runs_of(env)) == 1
+    fb = [s for s in clock.sleeps if s > 0]
+    assert sum(fb) <= 50 + 1e-6, clock.sleeps                       # the polls stopped at the deadline less the move's cost, never past it
+
+
+@needs_zstd
+def test_a_cancel_that_crosses_the_deadline_submits_nothing(env, capsys, monkeypatch):
+    env["fake"].queue_cores = ("16",)
+    Clock(monkeypatch, env, cancel=pfb.FALLBACK_COST)
+    assert env["main"]("--fallback-wait", "0", "--deadline", str(pfb.FALLBACK_COST + 50)) == 2
+    cap = capsys.readouterr()
+    assert "deadline: the cancel of job job0001 left" in cap.err and "no resubmit" in cap.err and "no verdict" in cap.out
+    assert len(runs_of(env)) == 1
+
+
+@needs_zstd
+@pytest.mark.parametrize("start_race", [True, False], ids=["start-race", "time-limit"])
+def test_a_queued_replacement_stays_on_the_farm_after_a_start(env, capsys, monkeypatch, start_race):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setenv("PC_FARM_BUILD_TEST_CLOCK", str(ff.FARM_WAIT))
+    monkeypatch.setattr(pfb, "local_build", lambda root, reason: pytest.fail("built locally after a confirmed start"))
+    fake = env["fake"]
+    fake.queue_cores = ("16",) if start_race else ()
+    fake.start_on_cancel = start_race
+    fake.time_limit = 0 if start_race else 1
+    clock = Clock(monkeypatch, env)
+    farm = fake.farm
+
+    def farm_with_queued_replacement(cwd, argv):
+        reply = farm(cwd, argv)
+        if argv[0] == "run" and len(fake.jobs) == 2:
+            fake.queue_cores = ("16",)
+        if argv[0] == "wait" and argv[1] == "job0002":
+            assert fake.jobs["job0002"]["state"] == "queued"
+            clock.t = clock.first_run + ff.FARM_WAIT + 1
+            fake.queue_cores = ()
+        return reply
+
+    fake.farm = farm_with_queued_replacement
+    assert env["main"]("--local-in-window", "--fallback-wait", "0") == 0
+    assert len(runs_of(env)) == 2 and clock.t > clock.first_run + ff.FARM_WAIT
+    assert "pc-farm-build: PASS" in capsys.readouterr().out
+
+
+@needs_zstd
+def test_output_cleanup_can_exhaust_the_replacement_budget(env, capsys, monkeypatch):
+    env["fake"].queue_cores = ("16",)
+    clock = Clock(monkeypatch, env)
+    mark = pfb.Build.mark_resubmit
+
+    def slow_output_cleanup(build, why):
+        key = mark(build, why)
+        clock.t += pfb.FALLBACK_RUN_MIN
+        return key
+
+    monkeypatch.setattr(pfb.Build, "mark_resubmit", slow_output_cleanup)
+    assert env["main"]("--fallback-wait", "0", "--deadline", str(pfb.FALLBACK_COST + 50)) == 2
+    assert len(runs_of(env)) == 1 and run_dirs(env) == []
+    assert "before replacement submit, 150 s left" in capsys.readouterr().err
+
+
+def test_the_fallback_cost_constants():
+    assert pfb.FALLBACK_COST == pfb.CANCEL_SECS + pfb.FALLBACK_RUN_MIN and pfb.FALLBACK_RUN_MIN >= 650

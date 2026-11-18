@@ -13,6 +13,10 @@ another key (the program rebuilt, the press file or the entry edited) makes it a
 the same bytes (the card's SHA-256 is in NAME.json and in redux.json, which `frame_run.py` checks). No card is ever committed; the cards
 are game output under build/.
 
+`release_card: ID` instead uses the save and press files of a release milestone. Each dependency is replayed and checked by
+release_check under CPU CD timing. The generator requires unmodified saves throughout the chain. The per-leg cache under
+build/pc/frame/cards/release/ is keyed by the PC program, the parsed milestone (including presses) and the parent card's bytes.
+
 Without NAMEs every card of the list is made or reused. Prints one line per card: `frame-card: NAME made|cached <sha256> (<path>)`.
 Exit status: 0, 1 the generator failed (no save line, a stop, a crash), 2 setup error (no program, a malformed list, a missing press file).
 """
@@ -22,13 +26,18 @@ import json
 import os
 import re
 import sys
+import tempfile
 from pathlib import Path
+from types import SimpleNamespace
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import game_run  # noqa: E402
 import redux_frame as rf  # noqa: E402
+import release_check  # noqa: E402
 import smoke  # noqa: E402
 
 SetupError = rf.SetupError
@@ -87,7 +96,12 @@ def cached(name, spec, program, root=None):
     root = ROOT if root is None else root
     key, _ = card_key(spec, program, root)
     cache = Path(root) / CACHE
-    mcd, meta = cache / f"{name}.mcd", cache / f"{name}.json"
+    return cached_card(cache, name, key)
+
+
+def cached_card(cache, name, key):
+    mcd = rf.checked_destination(cache / f"{name}.mcd", "a card")
+    meta = rf.checked_destination(cache / f"{name}.json", "a card's key")
     try:
         doc = json.loads(meta.read_text())
         data = mcd.read_bytes()
@@ -98,11 +112,93 @@ def cached(name, spec, program, root=None):
     return mcd, doc["sha256"]
 
 
+def release_chain(name, root):
+    """The validated generated saves in dependency order, starting from New Game."""
+    try:
+        doc, _ = release_check.load(root / release_check.CONFIG, root)
+    except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as e:
+        raise SetupError(f"release card {name}: {e}") from e
+    entries = {e["id"]: e for e in doc["milestones"]}
+    chain = []
+    while name != "new_game":
+        entry = entries.get(name)
+        if entry is None:
+            raise SetupError(f"unknown release card: {name}")
+        card = entry.get("card") or {}
+        if (not card.get("generate") or set(card) - {"generate", "at", "files", "chain"}
+                or entry.get("cd_timing", "cpu") != "cpu"):
+            raise SetupError(f"release card {name}: expected an unmodified cpu save")
+        chain.append(entry)
+        name = entry.get("start", "new_game")
+    if not chain or not (chain[0].get("press_file") or chain[0].get("press_files")):
+        raise SetupError("a frame release card must use committed press files")
+    return list(reversed(chain))
+
+
+def replay_release(entry, options, cards, guard, cache, carddir, key):
+    name = entry["id"]
+    saved_log = rf.checked_destination(cache / f"{key}.log", "a release card replay log")
+    try:
+        cache.mkdir(parents=True, exist_ok=True)
+        carddir.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="release-", dir=cache) as work:
+            work = Path(work)
+            temp = carddir / f"pc-frame-{work.name}.mcd"
+            cards[name] = temp
+            try:
+                result = release_check.run_one(entry, options, work, cards, guard)
+                guard.check()
+                log = work / f"{name}.log"
+                if log.is_file():
+                    rf.publish_bytes(saved_log, log.read_bytes(), "a release card replay log")
+                if not result["pass"]:
+                    raise CardError(f"release card {name}: {result['detail']} (log {saved_log})")
+                return temp.read_bytes()
+            finally:
+                temp.unlink(missing_ok=True)
+                temp.with_suffix(".mcd.lock").unlink(missing_ok=True)
+    except OSError as e:
+        raise SetupError(f"release card {name}: {e}") from e
+
+
+def ensure_release(source, program, cue, root, timeout):
+    if not program.is_file():
+        raise SetupError(f"{program} not found: run `make pc-frame` first")
+    chain = release_chain(source, root)
+    cache = rf.under_build(root / CACHE / "release", "the release card cache")
+    carddir = rf.under_build(root / game_run.CARD_DIR, "the card generator directory")
+    options = SimpleNamespace(program=program, cue=cue, chd=None, cd_timing="cpu", timeout=timeout)
+    program_sha = sha256_file(program)
+    cards, parent_sha = {}, None
+    with smoke.terminate_guard() as guard:
+        for entry in chain:
+            name = entry["id"]
+            inputs = {"version": KEY_VERSION, "program_sha256": program_sha, "parent_sha256": parent_sha, "entry": entry}
+            key = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
+            hit = cached_card(cache, key, key)
+            made = hit is None
+            if made:
+                data = replay_release(entry, options, cards, guard, cache, carddir, key)
+                hit = publish_card(cache, key, data, key, inputs)
+            cards[name], parent_sha = hit
+    return cards[source], parent_sha, made
+
+
+def publish_card(cache, name, data, key, inputs):
+    mcd, meta = cache / f"{name}.mcd", cache / f"{name}.json"
+    sha = hashlib.sha256(data).hexdigest()
+    rf.publish_bytes(mcd, data, "a card")
+    rf.publish_bytes(meta, (json.dumps({"key": key, "sha256": sha, "inputs": inputs}, indent=1, sort_keys=True) + "\n").encode(), "a card's key")
+    return mcd, sha
+
+
 def ensure(name, spec, program, cue=None, root=None, timeout=TIMEOUT):
     """(path, sha256, made) of the card NAME: the cached one when its key holds (made False), else made now with pc_game's card generator
     (made True). A SetupError for a missing press file or program, a CardError when the generator gives no card."""
     root = ROOT if root is None else root
     program = Path(program)
+    if spec.get("release_card"):
+        return ensure_release(spec["release_card"], program, cue, Path(root), timeout)
     hit = cached(name, spec, program, root)
     if hit:
         return hit[0], hit[1], False
@@ -141,9 +237,7 @@ def ensure(name, spec, program, cue=None, root=None, timeout=TIMEOUT):
                 p.unlink(missing_ok=True)
             except OSError:
                 pass
-    sha = hashlib.sha256(data).hexdigest()
-    rf.publish_bytes(mcd, data, "a card")
-    rf.publish_bytes(meta, (json.dumps({"key": key, "sha256": sha, "inputs": inputs}, indent=1, sort_keys=True) + "\n").encode(), "a card's key")
+    mcd, sha = publish_card(cache, name, data, key, inputs)
     return mcd, sha, True
 
 

@@ -10,6 +10,7 @@
 # x >= 4608) at (4670,-349); walk north of the raised kind-0x43 (5000,-256) to (5789,-285); CIRCLE facing 3072 opens the chest
 # (5888,-769,-256). End 110700: stage 19 / area 5, (5790,-769,-149), HP 31, flags 0x534 and 0x458 set, 0x535 / 0x536 / 0x53 /
 # 0x44 clear, chapter 7/7. Jumps (Jump Springs): about 490 up, about 1,300 units forward to +192.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 pass:107022 L1,4
 pass:107028 L1,4
 pass:107034 L1,4

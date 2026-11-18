@@ -752,3 +752,66 @@ and under-charges the fight (three robots, shots, the player's push-out) by abou
 - Redux's interpreter timing is not the console's either, so B buys agreement
   with Redux, not with a PS1. Until a real-console measurement exists, an
   acknowledged deviation for this class is the cheaper choice.
+
+## Earned-card Clozer frame comparisons (m7-framecover1)
+
+The frame tools booted each earned release card on PC and Redux with the same
+six Continue presses and no input after Continue. The PC ran under
+`--cd-timing cpu`. The press phases agree. In all three rooms, CD finish 12
+falls on PC pass 5091 and Redux pass 5092. At the same CD-relative moment the
+display buffer index, address and VRAM Y therefore differ. The stage and
+window agree (19 and 0x26).
+
+| Earned save | Moment | PC / Redux pass | Why it stays out of `make pc-frame` |
+| --- | --- | --- | --- |
+| Clozer area 5 | `cd:12+120` | 5211 / 5212 | CD timing, opposite buffers. RGB agrees. |
+| Clozer area 5 | `cd:12+181` | 5272 / 5273 | CD timing, opposite buffers. Two pixels differ at (41,58)–(42,60), maximum channel delta 9. |
+| Clozer area 9 | `cd:12+120` | 5211 / 5212 | CD timing, opposite buffers. RGB agrees. |
+| Clozer area 9 | `cd:12+181` | 5272 / 5273 | CD timing, opposite buffers. One pixel differs at (178,186), maximum channel delta 57. |
+| Clozer generator room | `cd:12+120` | 5211 / 5212 | CD timing, opposite buffers. RGB agrees. |
+| Clozer generator room | `cd:12+181` | 5272 / 5273 | CD timing, opposite buffers. RGB agrees. |
+
+The two small pixel differences were measured with the buffer phase already
+different. In area 5, sampling the PC one pass later, at the Redux pass
+number, aligned the buffer but changed the picture by 5,150 and 1,177 pixels
+respectively. The equal pass samples are one loop apart relative to CD
+completion. The CD phase difference alone keeps these frames out of the gate.
+
+## Later earned-card frame comparisons (m7-framecover2)
+
+The frame cards replay their release recipes from New Game under
+`--cd-timing cpu`. Both sides Continue from the same bytes. Each Redux
+reference uses two boots whose state records and pictures agree.
+
+For Clozer, the last observed CD completion is number 12 at PC pass 5091
+and Redux pass 5092. The new trial offsets put over 600 loop passes between
+that completion and the pictures. Equal offsets still give opposite display
+buffers. Equal pass numbers align the buffer and put the two scenes one
+loop apart relative to CD completion. The area 5 wall at pass 5901
+(810/809 loops since the read) and the generator at pass 5700 (609/608)
+agree in both display state and RGB.
+
+| Earned save | Moment | PC / Redux pass | Why it stays out of `make pc-frame` |
+| --- | --- | --- | --- |
+| Clozer area 5 | `cd:12+609` | 5700 / 5701 | CD timing flips the buffer. Two pixels also differ at (36,61)–(37,62), max channel delta 8. |
+| Clozer area 5 | `cd:12+810` | 5901 / 5902 | CD timing flips the buffer. RGB agrees. |
+| Clozer area 5 | `pass:5700` | 5700 / 5700 | One loop of CD-relative phase separates the scenes. The attack area and HUD visibly differ, with 2,127 differing pixels at (16,61)–(185,239), max delta 223. |
+| Clozer generator | `cd:12+609` | 5700 / 5701 | CD timing flips the buffer. RGB agrees. |
+| Clozer generator | `cd:12+810` | 5901 / 5902 | CD timing flips the buffer. RGB agrees. |
+| Clozer generator | `pass:5901` | 5901 / 5901 | One loop of CD-relative phase separates the scenes. The player's pose differs, with 409 differing pixels at (131,119)–(188,232), max delta 239. |
+| Uptown boss approach | `pass:13740` | 13740 / 13740 | Rendered pixel split at equal CD phase (`cd:24+291`) and display state. Three pixels differ at (115,200), (116,201) and (208,216), max delta 41. |
+| Uptown boss approach | `pass:13930` | 13930 / 13930 | Rendered pixel split at equal CD phase (`cd:24+481`) and display state. The same three pixels differ, max delta 41. |
+| Machine Buster arena | `pass:9180` | 9180 / 9180 | Rendered pixel split at equal CD phase (`cd:15+59`) and display state. One pixel at (172,91) is RGB (66,66,74) on PC and (49,49,57) on Redux. Each color occurs at a neighboring pixel. |
+
+The Uptown boss's white flash and darkened scene match at passes 13440 and
+13998. Between the two excluded boss frames the Redux picture changes by
+5,417 pixels, while the PC-to-Redux differences stay on the same three
+coordinates. The specific drawing operation remains unresolved.
+The arena's cut at pass 9020 and its blue shockwave at pass 9310 match.
+
+Two trials ended during probe validation or setup, before pixel comparison.
+
+| Earned save and continuation | Moments | Probe result |
+| --- | --- | --- |
+| Clozer console, `config/pc_play_seg_lake_earned_life_clozer_air_first.press` | `pass:12700`, `12900`, `13100`, `13300`, `13500`, `13700`, `14300` | Redux captured the frames. The first boot failed press validation because the probe exits at pass 14300 and the committed continuation still schedules presses from `pass:18024` onward, starting at press 299. |
+| Machine Buster branch Main Gate door, `config/pc_play_seg_lake_earned_mb_maingate_through.press` | `pass:58190` | The frame runner's press parser rejects the two-loop `CROSS` at line 19, `pass:5400`. The continuation has 16,777 presses against the frame runner's 2,000-event cap. |

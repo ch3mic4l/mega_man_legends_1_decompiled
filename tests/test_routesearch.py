@@ -179,7 +179,11 @@ def test_livewalk_command_patches_the_route_and_names_the_card(tmp_path, monkeyp
     run = rs.Runner(dict(spec, wrec="3:59"), tmp_path / "o", 99)
     cmd = run.command({"label": "r1/P160_v01", "pre": str(tmp_path / "p.press"), "from": 160, "end": 700, "params": {}})
     assert cmd[-2:] == ["--wrec", "3:59"]
-    states = [rs.jev_run.parse_state_line(f"S pass={p} hp=96 wr3_59=3 wd3_59={d}") for p, d in ((1, 20), (3, 20), (5, 0))]
+    # m7-segroute111: no card1 is a walk from New Game (the preamble starts at pass 0): no --card1 word
+    run = rs.Runner({k: v for k, v in spec.items() if k != "card1"}, tmp_path / "o", 99)
+    cmd = run.command({"label": "r1/P160_v02", "pre": str(tmp_path / "p.press"), "from": 160, "end": 700, "params": {}})
+    assert "--card1" not in cmd and cmd[6:8] == ["--preamble", str(tmp_path / "p.press")]
+    states =[rs.jev_run.parse_state_line(f"S pass={p} hp=96 wr3_59=3 wd3_59={d}") for p, d in ((1, 20), (3, 20), (5, 0))]
     assert rs.evaluate("min_of('wd3_59') != 0", rs.names(states)) == (False, None)
     assert rs.evaluate("min_of('wd3_59') != 0", rs.names(states[:2])) == (True, None)
     for bad in ({"score": "hp"}, {"runner": "nope", "score": "hp"}, {"runner": {"cmd": ["x"]}}):

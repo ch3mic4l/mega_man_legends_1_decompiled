@@ -1,19 +1,23 @@
-# Resolve the append-at-the-end conflicts lanes cause in the release files (orchestrator, 2026-11-12), during an open merge.
+# Resolve common conflicts in the release files during an open merge.
 # usage: relmerge.py FILE   (config/release_milestones.yaml | docs/commands.md | tests/test_release_check.py)
-# Refuses (exit 1) anything but the plain pattern: new milestone ids appended, the commands row's entry count bumped, new ids in the test's id list.
+# The manifest uses a three-way merge by milestone ID. The commands count and test id lists have narrower rules.
 import re, subprocess, sys, yaml
+from pathlib import Path
+
+from yamlunion import MANIFEST, MergeError, resolve
+
 f = sys.argv[1]
 def show(stage): return subprocess.run(['git', 'show', f':{stage}:{f}'], capture_output=True, text=True, check=True).stdout
 base, ours, theirs = show(1), show(2), show(3)
 def count():
     return len(yaml.safe_load(open('config/release_milestones.yaml'))['milestones'])
-if f == 'config/release_milestones.yaml':
-    r = subprocess.run([sys.executable, str(__import__('pathlib').Path(__file__).with_name('yamlunion.py'))])
-    if r.returncode: sys.exit(1)
-    g = lambda t: {e['id']: e for e in yaml.safe_load(t)['milestones']}
-    m, t, h = g(open(f).read()), g(theirs), g(ours)
-    if not all(m[i] == t[i] for i in t if i not in h) or not all(m[i] == h[i] or m[i] == t.get(i) for i in h):
-        print('relmerge: merged entries differ from their side'); sys.exit(1)
+if f == MANIFEST:
+    try:
+        merged = resolve(base, ours, theirs)
+    except (MergeError, yaml.YAMLError) as error:
+        print(f"relmerge: {error}", file=sys.stderr)
+        sys.exit(1)
+    Path(f).write_text(merged)
 elif f == 'docs/commands.md':
     # theirs may change only the number in "(N entries"
     strip = lambda t: re.sub(r'(release_milestones.yaml` \()[0-9]+ entries', r'\1N entries', t)

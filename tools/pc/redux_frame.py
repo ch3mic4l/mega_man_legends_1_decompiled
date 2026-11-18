@@ -184,7 +184,7 @@ def load_presses(path=MOMENTS_FILE):
     return parse_presses(doc.get("press", []) if isinstance(doc, dict) else [], path)
 
 
-CARD_KEYS = {"what", "press_file", "save_at", "stage", "entry", "pos", "cd_timing", "press", "run_press_file"}
+CARD_KEYS = {"what", "press_file", "save_at", "stage", "entry", "pos", "cd_timing", "press", "run_press_file", "release_card"}
 POS_RE = re.compile(r"-?[0-9]{1,5}(,-?[0-9]{1,5}){3}$")
 
 
@@ -216,7 +216,8 @@ def load_cards(path=MOMENTS_FILE, moments=None):
     save (pc_game's --save-stage / --save-entry / --save-pos), optional `cd_timing` (off|cpu: the timing the press file was recorded with;
     default pc_game's), and `press` (the input after power-on with the card in slot 1, pressed on both sides: the Continue presses),
     optionally followed by the presses of `run_press_file` (m7-cardframe2: a committed press script, the route walked after the Continue;
-    its presses are appended to `press`, so both sides and redux.json see one list).
+    its presses are appended to `press`, so both sides and redux.json see one list). Alternatively, `release_card` names an earned
+    release milestone supplying the complete save recipe, including its dependencies.
     `moments` (load_moments) checks every `card:` names an entry here and every entry is used. A malformed section is a SetupError."""
     doc = _read_doc(path)
     raw = doc.get("cards", {}) if isinstance(doc, dict) else {}
@@ -229,14 +230,23 @@ def load_cards(path=MOMENTS_FILE, moments=None):
         where = f"{path}: card {name}"
         if not isinstance(name, str) or not NAME_RE.fullmatch(name):
             raise SetupError(f"{path}: the card name {name!r} is not lower-case letters, digits and '-'")
-        if not isinstance(e, dict) or set(e) - CARD_KEYS or not {"what", "press_file", "save_at", "press"} <= set(e):
-            raise SetupError(f"{where} needs what, press_file, save_at and press (and optionally stage, entry, pos, cd_timing, "
-                             "run_press_file)")
+        if not isinstance(e, dict) or set(e) - CARD_KEYS or not {"what", "press"} <= set(e):
+            raise SetupError(f"{where} needs what, press_file, save_at and press, or what, release_card and press")
+        if "release_card" not in e and not {"press_file", "save_at"} <= set(e):
+            raise SetupError(f"{where} needs what, press_file, save_at and press")
         if not isinstance(e["what"], str) or not e["what"].strip():
             raise SetupError(f"{where}: no description")
-        pf = repo_file(e["press_file"], where, "press_file")
         run = e.get("run_press_file")
         run_presses = load_run_presses(repo_file(run, where, "run_press_file"), where) if run is not None else []
+        presses = parse_presses(e["press"], path, f"card {name} press") + run_presses
+        if "release_card" in e:
+            source = e["release_card"]
+            if (not isinstance(source, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", source)
+                    or set(e) - {"what", "press", "run_press_file", "release_card"}):
+                raise SetupError(f"{where}: release_card must name one milestone and supplies the whole save recipe")
+            out[name] = {"what": e["what"].strip(), "release_card": source, "run_press_file": run, "press": presses}
+            continue
+        pf = repo_file(e["press_file"], where, "press_file")
         if not isinstance(e["save_at"], str) or not PASS_RE.fullmatch(e["save_at"]) or not valid_spec(e["save_at"]):
             raise SetupError(f"{where}: save_at {e['save_at']!r} is not pass:P (the generator's frame bound is P + a margin)")
         for key, hi in (("stage", 30), ("entry", 127)):
@@ -251,7 +261,7 @@ def load_cards(path=MOMENTS_FILE, moments=None):
             raise SetupError(f"{where}: cd_timing {e['cd_timing']!r} is not off or cpu")
         out[name] = {"what": e["what"].strip(), "press_file": pf, "save_at": e["save_at"], "stage": e.get("stage"),
                      "entry": e.get("entry"), "pos": pos, "cd_timing": e.get("cd_timing"), "run_press_file": run,
-                     "press": parse_presses(e["press"], path, f"card {name} press") + run_presses}
+                     "press": presses}
     if moments is not None:
         used = {m["card"] for m in moments if m.get("card")}
         missing = sorted(used - set(out))

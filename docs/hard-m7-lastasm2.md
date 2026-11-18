@@ -20,13 +20,13 @@ those files was already FUNCTIONAL, so the lane retried the FUNCTIONAL ones. Res
 
 ## Unchanged FUNCTIONAL (retried, no allowed form closer)
 
-- `func_8003B540` (`game_80037534.c`): 5 differing lines under every form tried; the target swaps the row and index registers.
+- `Stage_choice_set` (`game_80037534.c`): 5 differing lines under every form tried; the target swaps the row and index registers.
 - `func_80038370` (`game_80037534.c`): the target's frame has a gap that no sibling's frame covers (2026-11-02 ruling: a
   frame gap only via one sibling-shared slot), so the closer form stays out.
 - `func_80039B80` (`game_80037534.c`): only a parked constant (refused device) gives the target's register order.
 - `Camera_move_start_scene_hold` (`game_80037534.c`): the `li 0xff` constant's placement differs between
   target and cc1 (no allowed form reproduces it).
-- `func_8003B4BC` (`game_80037534.c`): only the negated-index form (a refused device) matches (report
+- `Stage_choice_increment` (`game_80037534.c`): only the negated-index form (a refused device) matches (report
   question: could it be allowed?).
 - `func_8003AD14`, `func_8003A744`, `func_80039E50`, `func_8003A264`, `func_80039630`, `func_80062118`, `func_80038894`
   (`game_80037534.c`) and `func_80060618` plus the bigger ones in `game_8005ECE0.c`: no closer allowed form in the time box.

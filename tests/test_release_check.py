@@ -46,16 +46,29 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert len(routes) == 22 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
     # every route entry checks its own end pass, not only a shared prefix (m7-pcplay12 review fix)
     assert all(any(c['pass'] == e['frames'] for c in e['checks']) for e in routes)
-    # Every lane6 press file has a milestone (P21's re-record, m7-pcplay14). Other lanes' files are excluded
-    # (death_continue: swfix; town: m7-cardframe2; seg_*: lane1).
-    foreign = {'config/pc_play_death_continue.press', 'config/pc_play_town.press'} | {f'config/{q.name}' for q in (ROOT / 'config').glob('pc_play_seg_*.press')}
+    # Every lane6 press file has a milestone (P21's re-record, m7-pcplay14). A new seg_* file of another lane may wait for its entry;
+    # death_continue (swfix) and town (m7-cardframe2) have entries since m7-relcover2 (death-continue-title, town-arrival).
+    foreign = {f'config/{q.name}' for q in (ROOT / 'config').glob('pc_play_seg_*.press')}
     unrepresented = {w[len('route '):-len(' has no milestone')] for w in warnings}
     # pc_play_woods_forge.press is live again: master's lane6 chain still inherits card-earned-road-604-survey (merge, m7-segroute99).
-    # Retained input files for retired recipes are history, not a live milestone: pc_play_forest_entrance_s65.press (kept by
-    # master's merge of lane6 at 402f4e009; lane6's pc_play_forest_entrance_earned.press went in that merge, master's P-S75
-    # forest card from card-earned-woods-license replaced both).
-    retired = {'config/pc_play_forest_entrance_s65.press'}
-    assert unrepresented - foreign == retired
+    # Retained input files for retired recipes are history, not a live milestone: since m7-relcover2 they are rows of
+    # config/release_retained.yaml (no warning), e.g. pc_play_forest_entrance_s65.press (kept by master's merge of lane6 at 402f4e009;
+    # lane6's pc_play_forest_entrance_earned.press went in that merge, master's P-S75 forest card from card-earned-woods-license
+    # replaced both).
+    assert unrepresented - foreign == set()
+    assert 'config/pc_play_forest_entrance_s65.press' in doc['_retained']
+    by_file = {}
+    for e in doc['milestones']:
+        for f in e.get('press_files', [e['press_file']] if e.get('press_file') else []):
+            by_file.setdefault(f['file'] if isinstance(f, dict) else f, []).append(e['id'])
+    assert by_file['config/pc_play_death_continue.press'] == ['death-continue-title']
+    assert by_file['config/pc_play_town.press'] == ['town-arrival']
+    # m7-relcover2fix (review finding 2): Continue after GAME OVER starts from a card the game saves with no override
+    live, stage00 = (next(e for e in doc['milestones'] if e['id'] == i) for i in ('stage00-live-card', 'stage00-card'))
+    assert next(e for e in doc['milestones'] if e['id'] == 'death-continue-title')['start'] == 'stage00-live-card'
+    assert live['start'] == 'new_game' and live['card'] == {'generate': True, 'at': 8000, 'files': 1}
+    assert live['presses'] == stage00['presses'] and stage00['card']['stage'] == 0
+    assert '# Inherited forges: none' in (ROOT / 'config/pc_play_death_continue.press').read_text().splitlines()
     # the card routes continue from cards their New Game routes make on this tree, not from forged or kept cards
     # (m7-pcplay13 review P1): each card entry runs a route's own press file and saves before that route's end
     by_id = {e['id']: e for e in doc['milestones']}
@@ -80,10 +93,32 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert by_id['route-cityhall_raid']['start'] == 'card-attack-unforged-win'
     assert by_id['route-car_heal_yass']['start'] == 'card-attack-unforged-win'   # P-S52: earned full raid, heal and grounded Yass transfer
     assert by_id['route-road_stage10']['start'] == 'card-attack-unforged-win'   # P-S52: earned Yass prefix and adapted road
+    # m7-segroute111: stage 9 (the husband's maze) live-walked with no hit, so the attack card saves at full life (80 of 80, was 30 at
+    # 90028) at 87281 (press 6291 of the file), every later press moved by -2747; route-attack is the same file to its end at 91353
+    att, route = by_id['card-attack'], by_id['route-attack']
+    assert att['press_file'] == route['press_file'] == 'config/pc_play_attack.press'
+    assert att['card'] == dict(generate=True, at=87281, files=1) and att['frames'] == 87281 and att['press_count'] == 6291
+    assert route['frames'] == 91353 and [c['pass'] for c in route['checks']] == [65608, 91353]
+    by_pass = {c['pass']: c['facts'] for c in att['checks']}
+    assert sorted(by_pass) == [65608, 87279] and all(f['hp'] == 80 for f in by_pass.values())
+    assert all(c['facts']['hp'] == 80 for c in route['checks'])
+    end = by_pass[87279]
+    assert (end['stage'], end['area'], end['x'], end['y'], end['z']) == (5, 1, 5634, -1, -1599)   # the old card's pose
     # m7-pcplay21: the woods boss legs' card, the road route Continued from that card and saved into a copy of it before the route's end
     road = by_id['card-road-stage10']
     assert road['start'] == 'card-cityhall-unforged-heal' and road['card']['generate'] and road['press_file'] == 'config/pc_play_road_stage10_shop.press'
     assert road['card']['at'] < road['frames'] and not set(road['card']) - {'generate', 'at', 'files', 'chain'} and road['card']['chain'] == 'copy'
+    # m7-segroute107: Yass live-walked with no hit and the stage-10 hit jumped, so the card saves at full life (80 of 80, was 32 at 30352)
+    # at 30476, frame budget 30477: stage 17 after the crossing, the road in control, the old save pose two passes before, Woods trigger clear
+    assert road['card']['at'] == 30476 and road['frames'] == 30477
+    by_pass = {c['pass']: c['facts'] for c in road['checks']}
+    assert all(f['hp'] == 80 for f in by_pass.values())
+    s17, s10 = by_pass[28676], by_pass[29932]
+    assert (s17['stage'], s17['x'], s17['y'], s17['z'], s17['yaw']) == (17, 768, -513, 11136, 0)
+    assert (s10['stage'], s10['x'], s10['y'], s10['z'], s10['yaw']) == (10, 2944, -1537, 6400, 1024)
+    pre = by_pass[30474]
+    assert (pre['stage'], pre['x'], pre['y'], pre['z'], pre['yaw'], pre['flag7e1']) == (10, -1934, -1537, 9695, 1280, 0)
+    assert max(by_pass) == road['card']['at'] - 2
     assert by_id['route-woods_boss_gauge']['start'] == 'card-road-stage10'   # P-S53: both phase-one routes use the earned shop card
     assert by_id['route-woods_boss_mines']['start'] == 'card-road-stage10'   # m7-pcplay22: the mine leg, the same card
     # m7-segroute55: lane6's heal chain reaches the title by inputs, so seg_ch8_card's forge (chapter 8, the maingate loadout) and
@@ -223,6 +258,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_clozer_gen_flutter', 'seg_clozer_flutter_buster', 'seg_clozer_down_panel', 'seg_clozer_ledge_lift',   # m7-pcplay43
         'pcplay_chained_clozer_raised_walk', 'pcplay_chained_clozer_boss', 'pcplay_chained_clozer_boss_card',   # m7-pcplay48
         'museum-open',   # m7-pcplay51
+        'museum-open-earned',   # m7-stagecover3
         'jump-springs-earned',   # m7-pcplay52
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
@@ -279,6 +315,38 @@ def test_real_yaml_and_all_lane6_routes_agree():
             if p['spec'].startswith('pass:'):
                 assert int(p['spec'][5:]) <= e['frames']
         assert e.get('checks') or e.get('windows') or e.get('card')
+
+
+def test_release_checklist_categories_are_checked_not_only_reached():
+    # m7-relcover1: docs/pc-playthrough.md "Release checklist coverage": the fights, reset, attract and death checks each
+    # entry carries (exact press file, frames and checks); a weakened check fails here before a release run could hide it
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+
+    def facts(name):
+        return {c['pass']: c['facts'] for c in by_id[name]['checks']}
+
+    ff = by_id['first-fights']
+    assert (ff['press_file'], ff['frames']) == ('config/pc_play_area2.press', 4400)
+    f = facts('first-fights')
+    assert f[1400]['zenny_raw'] == 0 and f[1700] == {'stage': 0, 'area': 1, 'hp': 80, 'zenny_raw': 20}
+    assert f[4400] == {'stage': 0, 'area': 2, 'hp': 80, 'zenny_raw': 20}
+    rs = by_id['reset-attract-second-game']
+    assert (rs['press_file'], rs['frames']) == ('config/pc_r5_bgm.press', 40000)
+    f = facts('reset-attract-second-game')
+    assert sorted(f) == [10800, 11500, 12110, 13000, 13500, 14725, 40000]
+    assert f[10800] == {'stage': 0, 'win': 19, 'area': 1, 'gmode': 3, 'hp': 80}
+    assert f[11500] == {'stage': 0, 'gmode': 4, 'hp': 0}
+    assert f[13000] == {'stage': 7, 'win': 26, 'area': 2} and f[13500] == {'stage': 7, 'win': 26, 'area': 4}
+    sd = by_id['route-sub9death']
+    assert (sd['press_file'], sd['frames'], sd['start']) == ('config/pc_play_sub9death.press', 99500, 'card-sub9west')
+    f = facts('route-sub9death')
+    assert sorted(f)[:2] == [93000, 94100]
+    assert f[93000] == {'stage': 9, 'win': 28, 'area': 1, 'gmode': 3, 'hp': 0}
+    assert f[94100] == {'stage': 9, 'gmode': 9, 'step': 6}
+    # death then the title (row 13) and the generated card's Continue (row 14) stay checked as before
+    assert facts('death-gameover-title')[3200] == {'gmode': 9, 'step': 6}
+    assert by_id['stage00-card']['card']['generate'] and by_id['stage00-continue']['windows'] == [19]
 
 
 def test_route_with_a_short_hold_loads(tmp_path):
@@ -705,17 +773,17 @@ def test_farm_cleanup_on_failure_and_success(tmp_path, monkeypatch, failed_uploa
         job = 'abc123'
         cleaned = False
         def __init__(self, *args): pass
-        def check_reachable(self): pass
+        def prepare(self): pass
         def stage(self, *args): pass
-        def submit(self): return self.job
+        def submit(self, post=None): return self.job
         def wait(self, *args): pass
         def status(self): return {'state': 'done', 'exit': 0, 'node': 'test'}
         def read(self, name):
             return {'status': '0', 'release.log': 'release-check: PASS\n',
                     'results.json': json.dumps({'revision': self.rev, 'results': [{'id': 'first', 'pass': not contradictory}]})}.get(name, '')
-        def cleanup(self):
+        def finish(self, verified):
             Build.cleaned = True
-            return []
+            assert verified == (expected == 0)
     monkeypatch.setattr(rf.pb, 'Build', Build)
     monkeypatch.setattr(rf.pb, 'find_zstd', lambda: 'zstd')
     monkeypatch.setattr(rf.pb, 'make_pack', lambda root, p, z: p.write_bytes(b'pack'))
@@ -963,6 +1031,11 @@ def test_unforged_attack_win_card_copies_the_earned_route():
     assert card['card'] == {'generate': True, 'at': route['frames'] + 1, 'files': 1, 'chain': 'copy'}
     assert card['checks'] == route['checks']
     assert card['checks'][-1]['pass'] < card['card']['at'] < card['frames']
+    # m7-segroute112: robot 0's second cube left, robot 1 with one hit and its cube clear of the Zenny drops, the boss with three hits
+    assert route['frames'] == 38200 and card['card']['at'] == 38201
+    assert [(c['pass'], c['facts']['hp']) for c in route['checks']] == [(22600, 73), (31800, 80), (38200, 62)]
+    assert route['checks'][0]['facts']['x'] == [1194, 1226] and route['checks'][0]['facts']['z'] == [4722, 4754]
+    assert route['checks'][-1]['facts']['x'] == [-528, -496] and route['checks'][-1]['facts']['z'] == [6384, 6416]
     raid = by_id['route-cityhall_raid']
     assert raid['start'] == card['id']
     assert raid['checks'][-1]['facts']['pending_chapter'] == 1
@@ -1077,10 +1150,13 @@ def test_input_earned_woods_replaces_only_own_survey_and_preserves_history():
     finish = by_id['card-earned-cardon-chapter4-survey']
     assert finish['start'] == arrival['id']
     assert finish['press_file'] == 'config/pc_play_seg_cardon_earned_keys.press'
-    assert finish['frames'] == 32636
-    assert finish['card'] == {'generate': True, 'at': 32635, 'files': 1, 'chain': 'copy'}
+    assert finish['frames'] == 30548  # m7-pcplay75: the last area-2 visit walked live, the rest moved by -2088
+    assert finish['card'] == {'generate': True, 'at': 30547, 'files': 1, 'chain': 'copy'}
+    assert finish['input_sha256'] == '5f5f5b5315bd707c7e20a07001415ab74aea34a74fa07fb2b35e148a9ae3af9b'
     assert [(c['pass'], c['facts']['area'], c['facts']['hp']) for c in finish['checks']] == [
-        (19012, 0, 40), (24216, 1, 40), (28900, 2, 46), (32632, 0, 46)]
+        (16200, 0, 80), (21630, 1, 80), (26420, 2, 80), (30544, 0, 80)]   # no hit: 40/40/46/46 before
+    assert [(c['facts']['x'], c['facts']['z'], c['facts']['yaw']) for c in finish['checks'][1:3]] == [
+        (-2367, -2879, 0), (-524, -9557, 1304)]
     assert all(c['facts']['flag609'] == 1 for c in finish['checks'])
     end = finish['checks'][-1]['facts']
     assert (end['x'], end['y'], end['z'], end['yaw']) == (656, -481, 2848, 3052)
@@ -1550,7 +1626,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 369  # merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
+    assert len(doc["milestones"]) == 374  # m7-stagecover3 adds the unmodified Forest save and museum replay
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1579,7 +1655,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 369  # merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
+    assert len(doc["milestones"]) == 374  # m7-stagecover3: + Forest save and museum replay = 374; m7-relcover2fix: + stage00-live-card = 372; m7-relcover2: 369 + town-arrival and death-continue-title = 371; before it: merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -2024,7 +2100,9 @@ def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_ga
     by_id = {e['id']: e for e in doc['milestones']}
     legs = ['ruins', 'key1', 'key2', 'key2-home', 'key3', 'gate', 'boss-won', 'takeoff', 'clozer-area5', 'clozer-area9', 'clozer-key535', 'clozer-generator', 'clozer-guidance-flutter', 'clozer-active-flutter', 'clozer-key534', 'clozer-roof', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-air-first', 'clozer-air-win']
     # m7-pcplay68: key2 and key3 have their own files (area 1 walked live past the charging records, no hit); m7-pcplay67: clozer-boss
-    own = {'ruins', 'key2', 'key3', 'takeoff', 'clozer-key535', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-active-flutter'}
+    # m7-pcplay72: clozer-area9 has its own file (a dodge and a closed-loop walk over the three 25-zenny shards, life 80)
+    # m7-pcplay76: key1 has its own file (no hit, life 80, the same end place and kills)
+    own = {'ruins', 'key1', 'key2', 'key3', 'takeoff', 'clozer-area9', 'clozer-key535', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-active-flutter'}
     prev = 'card-lake-earned-machine-buster'
     for n in legs:
         e = by_id[f'card-lake-earned-mb-{n}']
@@ -2047,10 +2125,19 @@ def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_ga
     assert [c['facts']['wsel'] for c in ruins['checks']] == [2, 11, 11]
     end = ruins['checks'][-1]['facts']
     assert (end['stage'], end['area'], end['hp'], end['boat_hp']) == (20, 0, 80, 634)
+    k1 = by_id['card-lake-earned-mb-key1']['checks'][-1]
+    assert (k1['pass'], k1['facts']['x'], k1['facts']['y'], k1['facts']['z'], k1['facts']['yaw'], k1['facts']['hp']) == (12996, -5831, -769, -15627, 1084, 80)
     won = by_id['card-lake-earned-mb-boss-won']['checks'][-1]['facts']
     assert (won['stage'], won['area'], won['hp'], won['wsel']) == (20, 4, 16, 11)
     tk = by_id['card-lake-earned-mb-takeoff']
     assert [(c['facts']['stage'], c['facts']['hp']) for c in tk['checks']] == [(20, 48), (27, 80)]   # m7-pcplay70: Data's Energy Charge
+    # m7-pcplay72: area 9 at full life (pcplay57: 40), its own file; the save at 8293, the end check at 8290
+    a9 = by_id['card-lake-earned-mb-clozer-area9']
+    assert (a9['press_file'], a9['input_sha256'], a9['frames'], a9['card']['at']) == (
+        'config/pc_play_seg_lake_earned_mb_clozer_area9.press', 'adfff6b6e1b4fd4ceec7d82dcb7ca2ffbd72478400d9f80f8a129a2f52990bc0', 8294, 8293)
+    assert [c['pass'] for c in a9['checks']] == [8290]
+    f9 = a9['checks'][-1]['facts']
+    assert (f9['stage'], f9['area'], f9['x'], f9['y'], f9['z'], f9['yaw'], f9['hp']) == (19, 9, -4352, -1153, -672, 0, 80)
     key = by_id['card-lake-earned-mb-clozer-key535']['checks'][-1]['facts']
     assert (key['area'], key['hp'], key['flag535']) == (8, 80, 1)
     # m7-pcplay67: the boss won with no hit (own file, five dodges), the chest at the same place, life 80 (pcplay57: 0)
@@ -2504,3 +2591,164 @@ def test_segroute109_release_chain_new_game_to_the_title_has_no_forge():
     assert (last['stage'], last['chapter']) == (1, 0)
     ids = [m['id'] for m in doc['milestones']]
     assert all(ids.index(by_id[eid]['start']) < ids.index(eid) for eid in chain if by_id[eid].get('start', 'new_game') != 'new_game')
+
+
+def retained_root(tmp_path, rows, entries=None):
+    manifest(tmp_path, entries)
+    for f in ('config/pc_play_old.press', 'config/pc_play_gone.press'):
+        (tmp_path / f).write_text('pass:2 START\n')
+    (tmp_path / 'config/release_retained.yaml').write_text(yaml.safe_dump(dict(version=1, retained=rows)))
+    return tmp_path / 'config/release_milestones.yaml'
+
+
+def old_row(**kw):
+    return {'file': 'config/pc_play_old.press', 'class': 'superseded', 'covered_by': 'first', 'last_used': '06cd42fd6',
+            'reason': 'a newer entry replays the leg', **kw}
+
+
+def test_retained_press_files_do_not_warn(tmp_path):
+    # m7-relcover2: a listed file (superseded or orphan, with a reason) gives no warning; an unlisted one still warns
+    rows = [old_row()]
+    doc, warnings = rc.load(retained_root(tmp_path, rows), tmp_path)
+    assert doc['_retained'] == ['config/pc_play_old.press']
+    assert warnings == ['route config/pc_play_gone.press has no milestone']
+    rows.append({'file': 'config/pc_play_gone.press', 'class': 'orphan', 'last_used': 'abcdef1', 'reason': 'nothing uses it'})
+    assert rc.load(retained_root(tmp_path, rows), tmp_path)[1] == []
+
+
+@pytest.mark.parametrize('row, why', [
+    (old_row(file='config/pc_play_missing.press'), 'does not exist'),
+    (old_row(reason=' '), 'a reason'),
+    (old_row(**{'class': 'dead'}), 'a reason'),
+    (old_row(covered_by='nosuch'), 'covering entry'),
+    ({k: v for k, v in old_row(**{'class': 'superseded'}).items() if k != 'covered_by'}, 'covering entry'),
+    (old_row(**{'class': 'orphan'}), 'covering entry'),
+    (old_row(last_used=6115), 'a commit'),
+])
+def test_retained_rows_are_checked(tmp_path, row, why):
+    with pytest.raises(ValueError, match=why):
+        rc.load(retained_root(tmp_path, [row]), tmp_path)
+
+
+def test_retained_file_an_entry_plays_is_rejected(tmp_path):
+    e = {**entry(), 'press_file': 'config/pc_play_old.press'}
+    e.pop('presses')
+    with pytest.raises(ValueError, match='replayed by a release entry'):
+        rc.load(retained_root(tmp_path, [old_row()], [e]), tmp_path)
+    with pytest.raises(ValueError, match='duplicate'):
+        rc.load(retained_root(tmp_path, [old_row(), old_row()]), tmp_path)
+
+
+def test_real_retained_list_names_real_commits():
+    rows = yaml.safe_load((ROOT / rc.RETAINED).read_text())['retained']
+    assert len(rows) == 34 and sum(r['class'] == 'orphan' for r in rows) == 1
+    for r in rows:
+        assert subprocess.run(['git', 'cat-file', '-e', r['last_used'] + '^{commit}'], cwd=ROOT).returncode == 0, r['file']
+    # m7-relcover2fix (review finding 3): the S65 forest row names the entry whose press file 453be203f replaced
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    s65 = next(r for r in rows if r['file'] == 'config/pc_play_forest_entrance_s65.press')
+    cover = by_id[s65['covered_by']]
+    assert (s65['covered_by'], s65['last_used'], cover['start']) == ('card-earned-forest-604-survey', '453be203f', 'card-earned-woods-license')
+    assert cover['press_file'] == 'config/pc_play_seg_forest_earned_entrance.press'
+
+
+def test_custom_manifest_skips_the_retained_census(tmp_path):
+    # m7-relcover2fix (review finding 1): RETAINED belongs to the canonical manifest; a --config with other entries (here one
+    # that replays a retained file on purpose, and one that lacks the retained row's covering entry) loads with no census
+    root = tmp_path / 'repo'
+    root.mkdir()
+    retained_root(root, [old_row()])
+    replay = {**entry(), 'id': 'diag', 'press_file': 'config/pc_play_old.press'}
+    replay.pop('presses')
+    for entries in ([replay], [{**entry(), 'id': 'other'}]):
+        custom = tmp_path / 'custom.yaml'
+        custom.write_text(yaml.safe_dump(dict(version=1, milestones=entries)))
+        doc, warnings = rc.load(custom, root)
+        assert (doc['_canonical'], doc['_retained'], warnings) == (False, [], [])
+        assert 'canonical' not in yaml.safe_load(rf.farm_config_text(doc))
+    # the canonical manifest keeps every cross-check
+    with pytest.raises(ValueError, match='replayed by a release entry'):
+        rc.load(retained_root(root, [old_row()], [replay]), root)
+    with pytest.raises(ValueError, match='covering entry'):
+        rc.load(retained_root(root, [old_row()], [{**entry(), 'id': 'other'}]), root)
+
+
+def test_farm_copy_of_the_canonical_manifest_keeps_the_census(tmp_path):
+    # m7-relcover2fix: the farm side loads release-config.yaml, not CONFIG; the serialized copy carries canonical: true
+    doc, _ = rc.load(retained_root(tmp_path, [old_row()]), tmp_path)
+    text = rf.farm_config_text(doc)
+    assert yaml.safe_load(text)['canonical'] is True
+    farm = tmp_path / 'release-config.yaml'
+    farm.write_text(text)
+    doc2, warnings = rc.load(farm, tmp_path)
+    assert doc2['_canonical'] and doc2['_retained'] == ['config/pc_play_old.press']
+    assert warnings == ['route config/pc_play_gone.press has no milestone']
+    (tmp_path / 'config/pc_play_old.press').unlink()
+    with pytest.raises(ValueError, match='does not exist'):
+        rc.load(farm, tmp_path)
+    farm.write_text(text.replace('canonical: true', 'canonical: false'))
+    with pytest.raises(ValueError, match='canonical: only true'):
+        rc.load(farm, tmp_path)
+
+
+def test_museum_earned_replays_the_legacy_inputs_from_an_unmodified_save():
+    from forge_census import chain, forged
+
+    doc, _ = rc.load()
+    by_id = {entry['id']: entry for entry in doc['milestones']}
+    parent = by_id['card-forest-entrance-unforged']
+    route = by_id['museum-open-earned']
+    lineage = chain(doc['milestones'], route['id'])
+    assert len(lineage) == 6 and lineage[0]['start'] == 'new_game'
+    assert all(not forged(entry) for entry in lineage)
+    assert route['start'] == parent['id']
+    assert parent['card'] == {'generate': True, 'at': 50684, 'files': 1, 'chain': 'copy'}
+    assert len(parent['_presses']) == 5363
+    assert parent['_presses'] == by_id['card-forest-entrance']['_presses']
+    assert len(route['_presses']) == 2270
+    assert route['_presses'] == by_id['museum-open']['_presses']
+
+    facts = {check['pass']: check['facts'] for check in route['checks']}
+    keys = ('stage', 'area', 'hp', 'flag36', 'flag37', 'flag549', 'flag7e4')
+    assert {p: tuple(row.get(key) for key in keys) for p, row in facts.items()} == {
+        8000: (8, 0, 96, 0, 0, 0, 1),
+        9200: (8, 0, 96, 1, 0, 0, 1),
+        18000: (4, 3, 88, 0, 0, 1, None),
+        24800: (8, 0, 72, 0, 0, 1, 1),
+        27400: (8, 0, 72, 0, 1, 0, 0),
+        29500: (28, 0, 72, None, None, None, None),
+        31380: (28, 1, 72, None, 1, 0, None),
+    }
+    assert route['frames'] == max(facts)
+    assert facts[route['frames']]['hp_max'] == 96
+
+
+@pytest.mark.parametrize('entry_id', ['card-forest-entrance-unforged', 'museum-open-earned'])
+def test_museum_earned_rejects_wrong_or_missing_checkpoint_facts(entry_id):
+    doc, _ = rc.load()
+    milestone = next(entry for entry in doc['milestones'] if entry['id'] == entry_id)
+    for check in milestone['checks']:
+        p = check['pass']
+        facts = check['facts']
+        state = {key: value for key, value in facts.items() if key not in rc.MUSEUM_FLAGS}
+        flags = {key: facts.get(key, 0) for key in rc.MUSEUM_FLAGS}
+
+        def state_log(row):
+            return f'S pass={p} ' + ' '.join(f'{key}={value}' for key, value in row.items())
+
+        def flag_log(at, row):
+            return f'pc_game: museum flags pass={at} ' + ' '.join(f'{key}={value}' for key, value in row.items())
+
+        good = state_log(state)
+        trace = flag_log(p, flags)
+        assert rc.wrong_fact([check], good, trace) is None
+        for key, value in state.items():
+            for row in ({**state, key: value + 1}, {k: v for k, v in state.items() if k != key}):
+                assert f'{key}=' in rc.wrong_fact([check], state_log(row), trace)
+        for key in facts.keys() & flags.keys():
+            wrong = flag_log(p - 1, {**flags, key: 1 - flags[key]})
+            future = flag_log(p + 1, flags)
+            assert f'{key}=' in rc.wrong_fact([check], good, wrong + '\n' + future)
+            assert rc.wrong_fact([check], good, wrong + '\n' + trace) is None
+            assert f'{key}=' in rc.wrong_fact([{'pass': p, 'facts': {key: flags[key]}}], good, future)

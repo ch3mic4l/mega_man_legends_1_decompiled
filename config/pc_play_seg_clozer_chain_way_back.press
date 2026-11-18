@@ -3,6 +3,7 @@
 # leg (aim 60, hold SQUARE, foe set 0x43) on area 9's hover guards, area 9 door 0; area 5's guards by a second aim KITE leg, area 5
 # door 1; area 4's lift with pcplay39's presses (+1536); area 3's four rammers (kind 0x37) by a strafing KITE leg (110 steps),
 # area 3 door 1; then pcplay39's presses (+1852) through areas 1 and 2 to the console: 0x44, scene 0x38, 0x21. Ends at 27178.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

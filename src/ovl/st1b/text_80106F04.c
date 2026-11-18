@@ -184,14 +184,14 @@ void func_80107434(StgRec *obj) {
  Reset: func_80107668(rec), f08 = 1, f09 = 0. Then func_8010758C(rec). */
 void func_8010748C(StgRec *obj) {
     s32 distance;
-    s8 threshold;
+    s32 threshold;
     /* NEEDED (formlint plain variants): local step: u8 -> u32: 7 differing lines, size 224 -> 220
      * B. local step: u8 -> s32: 7 differing lines, size 224 -> 220 B.
      */
     u8 step;
 
     distance = func_800302E4((u8 *)&obj->pos, (u8 *)obj + 0x364 /* PS1-layout */) >> 7;
-    *(s32 *)((u8 *)obj + 0x350) = distance; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(obj->f350, obj->f352, distance);
     step = obj->f09;
     switch (step) {
     case 0:
@@ -202,7 +202,7 @@ void func_8010748C(StgRec *obj) {
         }
         goto reset_state;
     case 1:
-        obj->f56 = ((u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)obj + 0x364), obj->f56, obj->f64)) & 0xFFF; /* PS1-layout */
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)obj + 0x364), obj->f56, obj->f64)) & 0xFFF; /* PS1-layout */
         if ((u32)*(s32 *)((u8 *)obj + 0x350) >= 2U) { /* PS1-layout */
             break;
         }
