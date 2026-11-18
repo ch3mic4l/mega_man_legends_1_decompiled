@@ -2590,7 +2590,6 @@ extern u32 D_80138088;
  * D_80131A70[1] and the animation D_80131A70[0] is started (func_800322A8). The word +0x520 gets the address of the last of
  * the 16 slots of D_8009F108 with the mask 1 in its first byte and 0x2A in its third. Then it clears f09 and the word +0x524,
  * stores the address of the record in D_80138088 and adds 1 to f08. */
-#ifdef NON_MATCHING
 void func_8011DE74(StgRec *obj) {
     s32 t;
     /* NEEDED (formlint): local `i`: s16 -> s32: 27 differing lines, size 352 -> 324 B. */
@@ -2623,9 +2622,6 @@ void func_8011DE74(StgRec *obj) {
     D_80138088 = PS1_A(obj);
     obj->f08 = obj->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011DE74);
-#endif
 
 extern s8 D_80131B00[];
 extern s8 D_80131B01[];
