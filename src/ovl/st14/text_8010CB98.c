@@ -1317,7 +1317,7 @@ void func_8010ED0C(StgRec *r) {
     u8 *sub;
     s32 a2;
     s32 i;
-    s16 t;
+    s16 t; /* NEEDED (formlint): local `t`: s16 -> s32: 13 differing lines, size 396 -> 392 B */
     u32 tick;
 
     sub = (u8 *)r + 0x4E0 /* PS1-layout */;
@@ -1532,6 +1532,7 @@ void func_8010F268(StgRec *rec) {
     if (rec->fA4 == 0x15) {
         func_8001A050(0x19C, &rec->pos);
         rec->f44 = (rec->f56C + 1) * 0x140;
+        /* NEEDED (formlint): rec->f02 is read twice below; one cached local of its own type: 13 differing lines, size 444 -> 440 B */
         *(u32 *)((u8 *)rec + 0x54C) /* PS1-layout */ = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xA] /* PS1-layout */ | 0x01000000;
         *(u32 *)((u8 *)rec + 0x550) /* PS1-layout */ = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xA] /* PS1-layout */ | 0x01000000;
     }
