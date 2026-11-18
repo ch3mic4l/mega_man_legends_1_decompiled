@@ -8,6 +8,7 @@
 # scene 6 (the player at (1024, -1, 7136)), and the area is set up again at 31765 with the controller in state 4, waiting for flag 0x660;
 # a new foe (life 4096) at (1024, 8448) from pass 31772. End: pass 31800, stage 5 area 1 at (1024, -1, 7136), hp 24 (its first hit lands
 # at ~31840). Button timings only; no game data.
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
