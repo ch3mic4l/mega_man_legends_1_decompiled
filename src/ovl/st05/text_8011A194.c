@@ -3757,8 +3757,8 @@ extern u32 D_80131C64[];
 extern u32 D_80131C80[];
 
 /* Clears the six halfwords at +0 to +0xA of the block and sets its words +0xC and +0x10 from D_80131C64[arg1] and D_80131C80[arg1]. */
-void func_801200DC(u8 *arg0, s32 arg1) {
-    StgTabRec *tab = (StgTabRec *)arg0;
+void func_801200DC(u8 *block, s32 table_index) {
+    StgTabRec *tab = (StgTabRec *)block;
 
     tab->f04 = 0;
     tab->f02 = 0;
@@ -3766,8 +3766,8 @@ void func_801200DC(u8 *arg0, s32 arg1) {
     tab->f0A = 0;
     tab->f08 = 0;
     tab->f06 = 0;
-    tab->f0C = D_80131C64[arg1];
-    tab->f10 = D_80131C80[arg1];
+    tab->f0C = D_80131C64[table_index];
+    tab->f10 = D_80131C80[table_index];
 }
 
 /* Steps two halfword tables of the block (StgTabRec). For the first, f00 is saved to f02 and the index f04 advances along the halfwords
@@ -6821,23 +6821,23 @@ void func_8012603C(StgRec *obj) {
 /* When the word fBC has the value 0x08000000 in the bits of the mask 0x08FFFFFF, it clears f44 and f4C of the record at the address fB8 and
  * sets its f08 to 4, sets f44 to 0x300, clears f4C, f4E and f50, adds 1 to f0B and plays sound 0x18A at the position. Ends with
  * func_801267B0(rec, 1). */
-void func_801260D0(StgRec *arg0) {
-    StgRec *c;
+void func_801260D0(StgRec *rec) {
+    StgRec *target;
 
-    if (arg0->fBC == 0 && (arg0->fBE & 0x08FF) == 0x0800) {
+    if (rec->fBC == 0 && (rec->fBE & 0x08FF) == 0x0800) {
         /* NEEDED: Caching the target address changes 8 lines (144 -> 140 B). */
-        c = PS1_P(StgRec, arg0->fB8);
-        c->f4C = 0;
-        c->f44 = 0;
-        PS1_P(StgRec, arg0->fB8)->f08 = 4;
-        arg0->f44 = 0x300;
-        arg0->f50 = 0;
-        arg0->f4E = 0;
-        arg0->f4C = 0;
-        arg0->f0B = arg0->f0B + 1;
-        func_8001A050(0x18A, &arg0->pos);
+        target = PS1_P(StgRec, rec->fB8);
+        target->f4C = 0;
+        target->f44 = 0;
+        PS1_P(StgRec, rec->fB8)->f08 = 4;
+        rec->f44 = 0x300;
+        rec->f50 = 0;
+        rec->f4E = 0;
+        rec->f4C = 0;
+        rec->f0B = rec->f0B + 1;
+        func_8001A050(0x18A, &rec->pos);
     }
-    func_801267B0(arg0, 1);
+    func_801267B0(rec, 1);
 }
 
 extern u8 D_80132354[];
@@ -6912,16 +6912,16 @@ void func_80042314(u8 *arg0);
 
 /* When func_8003A13C returns 0 it calls func_80042314 on the player, sets the mask 2 of the player's first byte, and sets f08 to 3 and f09,
  * state and f0B to 0. */
-void func_8012649C(StgRec *arg0) {
-    PL_WORK *temp_s1 = (PL_WORK *)D_800B51B0;
+void func_8012649C(StgRec *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (func_8003A13C() == 0) {
-        func_80042314((u8 *)temp_s1);
-        temp_s1->f00 |= 2;
-        arg0->f08 = 3;
-        arg0->f09 = 0;
-        arg0->state = 0;
-        arg0->f0B = 0;
+        func_80042314((u8 *)pl);
+        pl->f00 |= 2;
+        rec->f08 = 3;
+        rec->f09 = 0;
+        rec->state = 0;
+        rec->f0B = 0;
     }
 }
 
@@ -9303,9 +9303,9 @@ extern u32 D_80137754[];
 
 /* Calls the handler that D_80137754 holds at f08 with the record, then clears the word at f48. */
 void func_8012A920(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80137754[arg0->f08])(arg0);
-    STG_SET_HALF_PAIR(arg0->f48, arg0->f4A, 0, 0);
+    StgRec *rec = (StgRec *)h;
+    PS1_FN(StgFn, D_80137754[rec->f08])(rec);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
 }
 
 extern u8 D_80137760[];

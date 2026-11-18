@@ -894,23 +894,23 @@ extern u8 D_801311F4[];
  * other s: when f35E == (s16)f366, s = 0xFF and the arm is left; otherwise fAC = func_8010FCD8(f02), f64 = f352
  * when f35C != 0 else (f352 + 0x800) & 0xFFF, row = D_801311F4. Then f350 = row[rand() & 0xF] (row is
  * D_801311D4[0] unless set above), and when s != 0xFF: state = state + 1 + s. */
-void func_8010DA10(StgRec *arg0) {
+void func_8010DA10(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_801311D4[0];
-    u8 *idx = D_80131194 + ((u8)arg0->f0D & 0x30);
+    u8 *idx = D_80131194 + ((u8)rec->f0D & 0x30);
     /* NEEDED: Widening the selector to u32 or s32 changes 14 lines (356 -> 352 B). */
     u8 s;
 
     s = idx[rand() & 0xF];
     /* NEEDED: Reading the separate StgRec tail members changes 42 lines (356 -> 336 B). */
-    t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout: the st05 tail at +0x348 */
+    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout: the st05 tail at +0x348 */
     switch (s) {
     case 0:
-        arg0->fAC = func_8010FCD8(arg0->f02);
-        arg0->f44 = func_8010FD18(arg0, 1);
+        rec->fAC = func_8010FCD8(rec->f02);
+        rec->f44 = func_8010FD18(rec, 1);
         break;
     case 1:
-        arg0->fAC = func_8010FCC8(arg0->f02);
+        rec->fAC = func_8010FCC8(rec->f02);
         row = D_801311D4[1];
         break;
     default:
@@ -918,17 +918,17 @@ void func_8010DA10(StgRec *arg0) {
             s = 0xFF;
             break;
         }
-        arg0->fAC = func_8010FCD8(arg0->f02);
+        rec->fAC = func_8010FCD8(rec->f02);
         /* NEEDED: Caching the tail heading changes 19 lines (356 -> 340 B). */
-        arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         row = D_801311F4;
         break;
     }
     t->f8 = row[rand() & 0xF];
     if (s != 0xFF) {
-        s32 st = arg0->state + 1;
+        s32 st = rec->state + 1;
 
-        arg0->state = s + st;
+        rec->state = s + st;
     }
 }
 
@@ -1007,23 +1007,23 @@ s32 func_8010FCD8(u8);
 /* When fA7 < 0 and f02 != 0x49: fAC = func_8010FCC8(f02). Then f350 -= 1; when it reaches 0: f02 == 0x49 sets fAC
  * = 9 and state = 10, otherwise fAC = func_8010FCD8(f02) and state += 1; then in both cases f64 = f352 when f35C
  * != 0 else (f352 + 0x800) & 0xFFF, and f35E = f366. */
-void func_8010DDDC(StgRec *arg0) {
+void func_8010DDDC(StgRec *rec) {
     /* NEEDED: Reading the separate StgRec tail members changes 24 lines (232 -> 220 B). */
-    StgSubTail *t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout: the st05 tail at +0x348 */
+    StgSubTail *t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout: the st05 tail at +0x348 */
 
-    if (arg0->fA7 < 0 && arg0->f02 != 0x49) {
-        arg0->fAC = func_8010FCC8(arg0->f02);
+    if (rec->fA7 < 0 && rec->f02 != 0x49) {
+        rec->fAC = func_8010FCC8(rec->f02);
     }
     if (--t->f8 == 0) {
-        if (arg0->f02 == 0x49) {
-            arg0->fAC = 9;
-            arg0->state = 10;
+        if (rec->f02 == 0x49) {
+            rec->fAC = 9;
+            rec->state = 10;
         } else {
-            arg0->fAC = func_8010FCD8(arg0->f02);
-            arg0->state++;
+            rec->fAC = func_8010FCD8(rec->f02);
+            rec->state++;
         }
         /* NEEDED: Caching the tail heading changes 12 lines (232 -> 216 B). */
-        arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         t->f16 = t->f1E;
     }
 }
@@ -1820,14 +1820,14 @@ u32 func_8003A13C(void);
 void func_80063BC8(s32, s32, s32, s32);
 /* When func_8003A13C() == 0: func_80063BC8(&pos, 0xD, 0, (u8)f0C) and sub.cnt += 1. Then always f56 = (f56 +
  * (s16)func_80031BEC(&pos, player pos (Player_work +0x14), f56, sub.f6)) & 0xFFF. */
-void func_8010F710(StgRec *arg0) {
+void func_8010F710(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (func_8003A13C() == 0) {
-        func_80063BC8((s32)PS1_A(&arg0->pos), 0xD, 0, (u8)arg0->f0C);
-        arg0->sub.cnt++;
+        func_80063BC8((s32)PS1_A(&rec->pos), 0xD, 0, (u8)rec->f0C);
+        rec->sub.cnt++;
     }
-    arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->sub.f6)) & 0xFFF;
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->sub.f6)) & 0xFFF;
 }
 
 s32 Camera_move_end_scene_restore(void);
