@@ -839,6 +839,8 @@ milestones:
       area: 1
       gmode: 3
       hp: 0
+    # Row 31's timings in docs/pc-playthrough.md are historical (older attract transition); this check follows the live replay
+    # build/pc/release-check/run-2hte659j/route-sub9death.jev: state 9 step 6 at 94100, stage 0 at 94576, stage 9 on Continue at 95696.
     evidence: 'docs/pc-playthrough.md, Milestones row 31; m7-relcover1: the room''s hits
       take life 30 -> 14 (pass 92294) -> 0 (92906), -20 at 93695'
   - pass: 94100
@@ -846,6 +848,8 @@ milestones:
       stage: 9
       gmode: 9
       step: 6
+    # Row 31's timings in docs/pc-playthrough.md are historical (older attract transition); this check follows the live replay
+    # build/pc/release-check/run-2hte659j/route-sub9death.jev: state 9 step 6 at 94100, stage 0 at 94576, stage 9 on Continue at 95696.
     evidence: 'docs/pc-playthrough.md, Milestones row 31; m7-relcover1: GAME OVER, main
       state 9 from pass 93722, step 6 from 94086 to the Continue (main state 1 at 95696)'
   - facts:
