@@ -3193,7 +3193,8 @@ void func_8011E128(StgRec *rec) {
     VECTOR scale;
     MATRIX *mtx;
 
-    __builtin_memcpy(raw + 0xAC, &rec->pos, sizeof(rec->pos)); /* PS1-layout: pos copy at +0xAC..+0xB3 */
+    /* NEEDED: The StgPos copy at +0xAC waits on per-kind typing. Named field stores change 12 lines (256 B either way). */
+    *(Bytes8 *)(raw + 0xAC) = *(Bytes8 *)(raw + 0x14); /* PS1-layout: pos copy at +0xAC..+0xB3 */
     STG_SET_HALF_PAIR(rec->f54, rec->f56, 0, 0);
     STG_SET_HALF_PAIR(rec->f58, rec->f5A, 0, 0);
     STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
@@ -3206,6 +3207,7 @@ void func_8011E128(StgRec *rec) {
     rec->f00 |= 4;
     rec->f56 = ((u8)rec->f0C << 9) & 0xE00;
     func_8002F9C4(raw, NULL);
+    /* NEEDED: The matrix at +0x8C and rotation at +0x54 wait on lane4 typefields2's layout work. */
     mtx = (MATRIX *)(raw + 0x8C); /* PS1-layout: the address of the matrix at +0x8C, addressed from the stage record */
     rec->fBC = 0;
     rec->fC0 = 0;

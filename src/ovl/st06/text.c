@@ -456,8 +456,10 @@ void func_801011D8(St06SpawnSource *src_ptr) {
         d->f02 = src_ptr->f01;
         d->f04 = src_ptr->f02;
         d->f03 = src_ptr->f04;
-        __builtin_memcpy(&d->pos, &src_ptr->pos, 4);
-        __builtin_memcpy((u8 *)d + 0xC, &src_ptr->f08, 4); /* PS1-layout: f0C through f0F */
+        /* NEEDED: STG_SET_HALF_PAIR_WORD matches (0 lines, 188 B). Keep the inherited store for the formfix2 review. */
+        *(u32 *)&d->pos.x = *(u32 *)p; /* PS1-layout: pos.x and pos.y as one word */
+        /* NEEDED: Two STG_SET_BYTE_PAIR_HALF stores change 4 lines (188 -> 200 B). One computed store waits on per-kind typing. */
+        *(u32 *)((u8 *)d + 0xC) = src_ptr->f08; /* PS1-layout: f0C through f0F as one word */
         /* NEEDED: Caching the source Z coordinate changes 18 lines (188 -> 176 B). */
         d->pos.z = p->z;
         m->rot.y = p->w;
