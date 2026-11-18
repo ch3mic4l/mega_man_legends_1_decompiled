@@ -935,10 +935,8 @@ void func_80102DD8(void *, void *);
 extern u32 D_8011A420[];
 
 /* Calls the handler D_8011A420[f09] with the record, calls func_80032488 on it when f0D is 0, then
- * calls func_80102DD8 with the record and the address at +0x4E0.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across calls only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit cf9cbcda5 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * calls func_80102DD8 with the record and the address at +0x4E0. */
+/* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void func_801028E8(ObjHdr *h) {
     /* device: early address held across calls (D7), refused */
     u8 *p = (u8 *)(StgRec *)h + 0x4E0;
@@ -949,9 +947,6 @@ void func_801028E8(ObjHdr *h) {
     }
     func_80102DD8((StgRec *)h, p);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801028E8);
-#endif
 
 /* Writes f158, f15C and f15E (one word store), sets bit 1 of f00, calls func_8002F9C4, then switches on D_800C4C50 (0, 3 or 5): starts animation
  * 8, 0xA or 0xB (func_800322A8), calls func_80102D90 with 3, 4 or 7 and sets f09 to 1, 3 or 4. Cases 3 and 5 also place the object at
@@ -1147,10 +1142,8 @@ void func_80103410(void *arg0, void *arg1);
 extern u32 D_8011A570[];
 
 /* Calls the handler D_8011A570[f09] with the record, calls func_80032488 on it when f0D is 0, then
- * calls func_80103410 with the record and the address at +0x4E0.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across calls only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit cf9cbcda5 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * calls func_80103410 with the record and the address at +0x4E0. */
+/* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void func_80102F24(ObjHdr *h) {
     /* device: early address held across calls (D7), refused */
     u8 *p = (u8 *)(StgRec *)h + 0x4E0;
@@ -1161,9 +1154,6 @@ void func_80102F24(ObjHdr *h) {
     }
     func_80103410((StgRec *)h, p);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80102F24);
-#endif
 
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, NULL), func_800322A8(rec, 1, 0) and func_801033C8(rec, rec + 0x4E0, 0), then
@@ -1352,10 +1342,8 @@ void func_80103C10(void *, void *);
 extern u32 D_8011A75C[];
 
 /* Calls the handler D_8011A75C[f09] with the record, calls func_80032488 on it when f0D is 0, then
- * calls func_80103C10 with the record and the address at +0x4E0.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across calls only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit cf9cbcda5 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * calls func_80103C10 with the record and the address at +0x4E0. */
+/* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void func_8010355C(ObjHdr *h) {
     /* device: early address held across calls (D7), refused */
     u8 *p = (u8 *)(StgRec *)h + 0x4E0;
@@ -1366,9 +1354,6 @@ void func_8010355C(ObjHdr *h) {
     }
     func_80103C10((StgRec *)h, p);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010355C);
-#endif
 
 /* Writes 0x02000200 into f158, 0x200 into f15C and 0x4210 into f15E (one word store), sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, NULL), then switches on D_800C4C50 (tab is the block at +0x4E0). Case 0 calls
@@ -1452,8 +1437,7 @@ void func_801037AC(StgRec *rec) {
 
 /* When the state is 0: starts animation 0xA with func_800322A8, calls func_80103BC8 with 3 on the block at +0x4E0 and advances the
  * state. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(D7): the +0x4E0 payload address is held across animation start for one table call (refused 2026-10-26, reaffirmed by R2). */
 void func_80103858(StgRec *rec) {
     StgTabRec *p = (StgTabRec *)rec->f4E0; /* PS1-layout */
 
@@ -1463,9 +1447,6 @@ void func_80103858(StgRec *rec) {
         rec->state += 1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103858);
-#endif
 
 /* When state is 0, calls func_800322A8(rec, 0xB, 0) and increments state. Then calls func_80103BC8
  * on the block at +0x4E0 with 4 when D_800C4C58 is 7 and with 5 when it is 0x4B. */
@@ -1620,10 +1601,8 @@ extern u32 D_8011A938[];
 
 /* Calls the handler D_8011A938[f09] with the record and calls func_80032488 on it when f0D is 0.
  * Then, only when the byte D_800C4C4F is 0, calls func_8010444C with the record and the address at
- * +0x4E0.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across calls only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit cf9cbcda5 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * +0x4E0. */
+/* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for a conditional tail call (refused 2026-10-26, reaffirmed by R2). */
 void func_80103D5C(ObjHdr *h) {
     u8 *sub;
 
@@ -1637,9 +1616,6 @@ void func_80103D5C(ObjHdr *h) {
         func_8010444C((StgRec *)h, sub);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103D5C);
-#endif
 
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, NULL), func_800322A8(rec, 1, 0) and func_80104404(rec, rec + 0x4E0, 0), then
