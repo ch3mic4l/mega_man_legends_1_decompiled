@@ -33,7 +33,7 @@ tasks' records; the cards show only the life at the save.
 | 1 | `card-attack` | `new_game` | 90028 | 30 / 80 (check at 90026) | yes, +50 | none | lane6 (m7-pcplay14) |
 | 2 | `card-attack-unforged-win` | `card-attack` | 38201 | 11 / 80 (check at 38200) | yes, +69 | none | lane3, earlier tasks (segroute52/65/67); outside this brief |
 | 3 | `card-cityhall-unforged-heal` | `card-attack-unforged-win` | 53683 | 80 / 80 (check at 53682) | no | none | lane6 (merged with its Clozer work) |
-| 4 | `card-road-stage10` | `card-cityhall-unforged-heal` | 30352 | 32 / 80 (check at 30346) | yes, +48 | none | lane6 (merged with its Clozer work) |
+| 4 | `card-road-stage10` | `card-cityhall-unforged-heal` | 30476 | 80 / 80 (check at 30474) | no | none | lane3 (m7-segroute107: Yass live-walked with no hit, the old save pose kept; was 32 at 30352) |
 | 5 | `card-earned-woods-license` | `card-road-stage10` | 55524 | 80 / 80 (check at 55518) | no | none | lane6 (m7-pcplay70: heal at the support car, was 33) |
 | 6 | `card-earned-forest-604-survey` | `card-earned-woods-license` | 6188 | 80 / 80 (check at 6184) | no | none | lane3, earlier tasks (segroute52/65/67); outside this brief |
 | 7 | `card-earned-cardon-arrival-survey` | `card-earned-forest-604-survey` | 25119 | 42 / 80 (check at 25116) | yes, +38 | none | lane3, earlier tasks; 80 at the save in lane6 tip t47 (m7-pcplay71): pending t47 |
@@ -75,7 +75,7 @@ Card images (ignored, retained under `build/pc/cards/`; m7-segroute106fix):
 - Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-attack.mcd` (saved at pass 90028): life 30 of 80.
 - Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-attack-unforged-win.mcd` (saved at pass 38201): life 11 of 80.
 - Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-cityhall-unforged-heal.mcd` (saved at pass 53683): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-road-stage10.mcd` (saved at pass 30352): life 32 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-road-stage10.mcd` (saved at pass 30352): life 32 of 80. Superseded by m7-segroute107: card `build/pc/cards/sr107-road-s30476.mcd` (saved at pass 30476): life 80 of 80.
 - Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-earned-woods-license.mcd` (saved at pass 55524): life 80 of 80.
 - Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-earned-forest-604-survey.mcd` (saved at pass 6188): life 80 of 80.
 - Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-earned-cardon-arrival-survey.mcd` (saved at pass 25119): life 42 of 80.
@@ -121,6 +121,7 @@ m7-segroute105; nothing Continues from it.
 | | Before m7-segroute105 | After m7-segroute105 (its old base) | m7-segroute106 (master merged) | With lane6 tip t47 (pending) |
 | --- | --- | --- | --- | --- |
 | Links (legs New Game -> title) | 43 (42 cards + the ending leg) | 42 (41 cards + the through leg) | 40 (39 cards + the through leg) | 40 |
+| m7-segroute107 (road card at 80) | | | joins 11 -> 10 | 9 -> 8 |
 | Joins below life_max (Continue refills) | 21 | 20 | 11 | 9 |
 | Forges (card forge keys) | 0 | 0 | 0 | 0 |
 | Overrides (`stage`/`entry`/`pos`/`car`) | 0 | 0 | 0 | 0 |
@@ -203,11 +204,10 @@ None is on lane3's Omega branch (links 37 to 40 are all at life_max), so m7-segr
 
 | Card | Life / max | Deficit | Owner |
 | --- | --- | --- | --- |
-| `card-attack-unforged-win` | 11 / 80 | 69 | lane3, earlier tasks (segroute52); open, not in m7-segroute106's brief |
+| `card-attack-unforged-win` | 11 / 80 | 69 | lane3 (m7-segroute107: open; best 43 at the save by a boss-fight wait, and a run across the save dies in the City Hall raid) |
 | `card-lake-earned-mb-boss-won` | 16 / 80 | 64 | lane6 (E6) |
 | `card-lake-earned-mb-street3-out` | 36 / 96 | 60 | lane6 (m7-pcplay63) |
-| `card-attack` | 30 / 80 | 50 | lane6 (m7-pcplay14) |
-| `card-road-stage10` | 32 / 80 | 48 | lane6 |
+| `card-attack` | 30 / 80 | 50 | lane3 (m7-segroute107: open; best 38 at the save by one stage-9 hit dodged) |
 | `card-lake-earned-mb-uptown-win` | 48 / 96 | 48 | swfix (Uptown, E3) |
 | `card-lake-earned-mb-clozer-area9` | 40 / 80 | 40 | lane6 (E6) |
 | `card-earned-cardon-arrival-survey` | 42 / 80 | 38 | pending t47 (lane6 m7-pcplay71: 80) |
