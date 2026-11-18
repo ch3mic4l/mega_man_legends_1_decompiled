@@ -1384,7 +1384,6 @@ extern s16 D_80115E04[6];
 
 /* Updates the boss's six near-object slots from the current joint positions.
  * The last slot's radius is 0x48 when its draw parameter is zero, otherwise 0xC0. */
-#ifdef NON_MATCHING
 void func_8010EE98(StgRec *record) {
     St14Area4E0 *rec = (St14Area4E0 *)((u8 *)record + 0x4E0); /* PS1-layout */
     u32 i;
@@ -1410,9 +1409,6 @@ void func_8010EE98(StgRec *record) {
         i += 1;
     } while (i < 6U);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010EE98);
-#endif
 
 /* flags = the word at +0x4E0 = 0. When func_8004B414(rec) has any of mask 0xF00: flags |= 1. When
  * (s8)f74 == 0: h = func_80048E6C(rec); if h != pos2.y, then only when (s8)pad75[0] == 0: pos =

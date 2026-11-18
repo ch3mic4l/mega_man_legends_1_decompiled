@@ -2886,7 +2886,6 @@ FTG_V(FTG_ST14_F888_FORWARD, __real_st14__func_8010F888, (StgRec *a), (a), a, 0,
 
 /* st14_func_8010EB70.c: its damage, height and six-row update calls. */
 FTG_D(FTG_ST14_EFF8, st14__func_8010EFF8, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_ST14_EE98, st14__func_8010EE98, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST0D_283C, st0d__func_8010283C, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0D_2864, st0d__func_80102864, (void *a, StgInitB *b, s32 c), (a, b, c), a, b, c)
