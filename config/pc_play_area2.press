@@ -9,6 +9,7 @@
 # transfer door opened with CIRCLE. On the PC the player is in area 2 (z 6272, gmode 2 then 3) at pass 3895. Redux does not follow this
 # script past the first fight (the PC's one-pass CD-finish lag shifts rand(); docs/emulator.md, m7-jevdiv).
 # Button timings only; no game data.
+# Inherited forges: none
 pass:235 START,6
 pass:374 CROSS,4
 pass:395 CROSS,4
