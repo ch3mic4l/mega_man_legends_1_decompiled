@@ -890,7 +890,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     outputs.extend(sdl_stamp)
     chdr_inputs = [str(p.relative_to(root)) for p in sorted((Path(root) / "tools/libchdr").rglob("*"))
                    if p.is_file() and (p.suffix in (".c", ".h", ".txt", ".cmake") or p.name == ".git")]
-    n.build(chdr_libs, "chdr", ["tools/pc/build_libchdr.py", *chdr_inputs])
+    from build_libchdr import SAN_EXEMPT
+    n.build(chdr_libs, "chdr", ["tools/pc/build_libchdr.py", *([SAN_EXEMPT] if sanitize else []), *chdr_inputs])
     outputs.extend(chdr_libs)
     n.newline()
 
