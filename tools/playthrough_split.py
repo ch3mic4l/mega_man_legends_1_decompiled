@@ -8,7 +8,7 @@ at the right place. The segment sections move to docs/playthrough/<part>.md, in 
   split                    split the monolithic docs/pc-playthrough.md in place (once)
   merge BASE THEIRS        (after `git checkout --ours docs/pc-playthrough.md` in a conflicted merge) three-way merge the hub
                            into the working tree. Route segment sections only when THEIRS is monolithic.
-                           Exit 1 on conflicts and 2 on errors.
+                           Exit 10 on conflicts and 2 on handled errors.
   --check FILE             print where each segment heading of FILE would go, change nothing
 
 Each section goes to the part of the first rule its heading starts with; a heading no rule names (a new section) goes where
@@ -23,6 +23,7 @@ import tempfile
 HUB = 'docs/pc-playthrough.md'
 PART_DIR = 'docs/playthrough'
 MARKER = '<!-- playthrough-split: segment sections live in docs/playthrough/ (tools/playthrough_split.py) -->'
+MERGE_CONFLICT = 10  # tools/orch/mergetip.sh preserves the partial merge for this exit.
 
 PARTS = [
     ('1-forest-cardon.md', 'Chapters 2-4: the Forest and the Cardon ruins'),
@@ -151,7 +152,7 @@ def main():
                 raise ValueError('%s: git merge-file failed (exit %d)' % (rel, rc))
             print('%s: %s' % (rel, 'merged' if rc == 0 else '%d conflict(s)' % rc))
             conflicted |= rc != 0
-    return int(conflicted)
+    return MERGE_CONFLICT if conflicted else 0
 
 
 if __name__ == '__main__':

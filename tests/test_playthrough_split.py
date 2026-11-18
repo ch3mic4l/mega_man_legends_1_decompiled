@@ -81,7 +81,7 @@ def test_merge_keeps_new_hub_section(repo, split_history, conflict):
 
     result = split_cli(repo, "merge", base, theirs)
 
-    assert result.returncode == int(conflict), result.stdout + result.stderr
+    assert result.returncode == (10 if conflict else 0), result.stdout + result.stderr
     hub = (repo / HUB).read_text()
     # A trailing blank line may be shared with the base outside the conflict markers.
     section = NEW_SECTION.rstrip() + "\n"
@@ -103,11 +103,11 @@ def test_merge_keeps_new_hub_section(repo, split_history, conflict):
         assert NEW_SECTION not in part
 
 
-@pytest.mark.parametrize("invalid_lane", [False, True], ids=["conflict", "tool-error"])
-def test_mergetip_leaves_hub_conflict_in_working_tree(repo, invalid_lane):
+@pytest.mark.parametrize("outcome", ["conflict", "tool-error", "crash"])
+def test_mergetip_leaves_hub_conflict_in_working_tree(repo, outcome):
     base = commit_hub(repo, INTRO + SPLIT, "base")
     theirs_intro = INTRO.replace("Original progress note.", "Lane progress note.")
-    theirs = commit_hub(repo, theirs_intro + NEW_SECTION + ("" if invalid_lane else SPLIT), "lane")
+    theirs = commit_hub(repo, theirs_intro + NEW_SECTION + ("" if outcome == "tool-error" else SPLIT), "lane")
     git(repo, "checkout", "-q", "--detach", base)
     ours_intro = INTRO.replace("Original progress note.", "Master progress note.")
     commit_hub(repo, ours_intro + SPLIT, "master side")
@@ -115,7 +115,14 @@ def test_mergetip_leaves_hub_conflict_in_working_tree(repo, invalid_lane):
     (repo / "tools/orch").mkdir(parents=True)
     (repo / ".venv/bin").mkdir(parents=True)
     (repo / ".venv/bin/python").symlink_to(sys.executable)
-    shutil.copyfile(TOOL, repo / "tools/playthrough_split.py")
+    splitter = repo / "tools/playthrough_split.py"
+    shutil.copyfile(TOOL, splitter)
+    if outcome == "crash":
+        # Crash after the splitter has run merge-file and changed the hub.
+        splitter.write_text(splitter.read_text().replace(
+            "    return MERGE_CONFLICT if conflicted else 0",
+            "    raise RuntimeError('injected splitter crash')",
+        ))
     script = Path("tools/orch/mergetip.sh")
     shutil.copyfile(ROOT / script, repo / script)
 
@@ -128,7 +135,7 @@ def test_mergetip_leaves_hub_conflict_in_working_tree(repo, invalid_lane):
     assert "Master progress note." in hub
     assert "Lane progress note." in hub
     assert git(repo, "ls-files", "-u", str(HUB))
-    if invalid_lane:
+    if outcome != "conflict":
         assert "restored Git's original hub conflict" in result.stdout
         assert "<<<<<<< HEAD\n" in hub
     else:

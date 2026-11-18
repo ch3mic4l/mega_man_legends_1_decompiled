@@ -54,7 +54,7 @@ $f: release list appends merged (relmerge.py: both sides' entries by id, count, 
           if [ -z "$(git ls-files -u -- docs/playthrough)" ]; then
             git add docs/playthrough
           fi
-        elif [ "$?" -eq 1 ]; then
+        elif [ "$?" -eq 10 ]; then
           echo "MERGE CONFLICT in $LANE: $f (plain three-way result is in the working tree; merge left open for the orchestrator)"
           exit 1
         else
