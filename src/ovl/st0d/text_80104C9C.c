@@ -409,7 +409,8 @@ void func_801050E8(ObjHdr *h) {
     *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
 }
 
-void func_801053C4(ObjHdr *arg0) {}
+/* The D_8010BE2C callback accepts an object header and does no work. */
+void func_801053C4(ObjHdr *hdr) {}
 
 extern u32 D_8010E1E4[];
 
@@ -1804,7 +1805,7 @@ void func_80108040(void *, void *);
 void func_80107DDC(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     StgMove *m = (StgMove *)rec;
-    u8 temp_a1; /* NEEDED: s32 and u32 each differ by one instruction line. */
+    u8 anim; /* NEEDED: s32 and u32 each differ by one instruction line. */
 
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
@@ -1819,9 +1820,9 @@ void func_80107DDC(ObjHdr *h) {
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
-    temp_a1 = rec->fAC;
-    if (temp_a1 != rec->fAD) {
-        func_800322A8((u8 *)rec, temp_a1, 0);
+    anim = rec->fAC;
+    if (anim != rec->fAD) {
+        func_800322A8((u8 *)rec, anim, 0);
         return;
     }
     func_80032488(rec);
@@ -2348,21 +2349,24 @@ void func_80108A8C(StgRec *rec, s32 *sub) {
     }
 }
 
-void func_80108C48(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
-    u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
-    u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
-    u8 n;
+/* The D_8010E490 handler steps all six rows in the block supplied by the dispatcher.
+ * Calls func_80108D10 for the entries enabled by each row counter, advances the
+ * counters up to 0x40, and increments the word at offset 0x0C. */
+void func_80108C48(StgRec *rec, s32 *row_words) { /* the table's type; the bytes are read through byte views */
+    u8 row; /* matching: byte-sized row, col and entry_count (widening row/col changes 39 listing lines and the size, widening entry_count five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
+    u8 col; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
+    u8 entry_count;
 
-    for (i = 0; i < 6; i++) {
-        n = ((u8 *)arg1 + i)[4] >> 3; /* PS1-layout */
-        for (j = 0; j < n; j++) {
-            func_80108D10((StgRec *)arg1, i, j);
+    for (row = 0; row < 6; row++) {
+        entry_count = ((u8 *)row_words + row)[4] >> 3; /* PS1-layout */
+        for (col = 0; col < entry_count; col++) {
+            func_80108D10((StgRec *)row_words, row, col);
         }
-        if (((u8 *)arg1 + i)[4] < 0x40) { /* PS1-layout */
-            ((u8 *)arg1 + i)[4]++;
+        if (((u8 *)row_words + row)[4] < 0x40) { /* PS1-layout */
+            ((u8 *)row_words + row)[4]++;
         }
     }
-    arg1[3]++;
+    row_words[3]++;
 }
 
 extern u32 D_8010E4A0[];
