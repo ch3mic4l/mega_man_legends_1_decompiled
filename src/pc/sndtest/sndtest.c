@@ -1902,7 +1902,7 @@ static int make_scratch(char *dir, size_t size, const char *name) {
     const char *root = getenv("MML_TMPDIR");
     const char *suffix = "";
     size_t len;
-    char *p;
+    size_t i;
     int n;
 
     if (!root || !*root) {
@@ -1919,14 +1919,14 @@ static int make_scratch(char *dir, size_t size, const char *name) {
         return -1;
     }
     len = (size_t)n;
-    for (p = dir + 1; ; p++) {
-        char end = *p;
+    for (i = 1; ; i++) {
+        char end = dir[i];
         if (end == '/' || end == '\0') {
-            *p = '\0';
+            dir[i] = '\0';
             if (mkdir(dir, 0700) && errno != EEXIST) {
                 return -1;
             }
-            *p = end;
+            dir[i] = end;
             if (!end) {
                 break;
             }

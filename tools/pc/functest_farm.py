@@ -37,7 +37,7 @@ timeouts came from one known node or from nodes in SLOW_NODES (newfarm), rerun t
 There is no count limit in that case. Submit at most 24 one-core jobs at a time, and start a wave only while the original --deadline has room for
 its -t (m7-ftslow3: gate 137 saw 34 timeouts on newfarm). `--where local` keeps the usual limit and reruns on its original node.
 With `--where any`, read `farm nodes` just before submission. Send chris-box's share first with `--where local`, sized by free CPU and memory and
-capped at eight outstanding jobs per run, with the reported running jobs subtracted from its eight slots. Submit the rest with `--where nfs`,
+by the node cap of eight minus its reported running jobs at submit time. Simultaneous submissions can exceed the cap. Submit the rest with `--where nfs`,
 which also handles the whole first attempt if chris-box's capacity is unavailable. Explicit `--where local` uses an eight-batch ceiling.
 First attempts require AVX2 by default. Overflow on a deep queue (m7-farmfit1, user 2026-11-17): a lab batch still `queued`
 OVERFLOW_WAIT seconds after the submit (`--overflow-wait`) is cancelled (`farm cancel

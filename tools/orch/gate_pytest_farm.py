@@ -72,7 +72,7 @@ mkdir -p "$W" || exit 3
 exec 3>&1 >"$W/job.log" 2>&1
 st() { printf '%s\n' "$*" > "$W/status.tmp" && mv -f "$W/status.tmp" "$W/status"; }
 fail() { echo "== FAILED: $*"; st "fail $*"; tail -n 20 "$W/job.log" >&3; exit 1; }
-export UV_CACHE_DIR=$D/.uv UV_PYTHON_INSTALL_DIR=$D/.uvpy
+export UV_CACHE_DIR=$D/.uv UV_PYTHON_INSTALL_DIR=$D/.uvpy TMPDIR=/tmp
 echo "== $(hostname) $(date -Is) cpus=$(nproc) $MODE $S"
 if [ "$MODE" = setup ]; then
   zstd -dc "$D/src.tar.zst" | tar --no-same-owner -xf - -C "$W" requirements.txt || fail "unpack requirements.txt"
@@ -83,8 +83,8 @@ if [ "$MODE" = setup ]; then
   st ok; echo "setup ok" >&3; exit 0
 fi
 TMO=$3
-TEMP_ROOT=$("$D/.venv/bin/python" "$D/mml_temp.py" prepare) || fail "prepare temp root"
-TREE=$(mktemp -d /scratch/gpt-tree.XXXXXX 2>/dev/null || mktemp -d "$TEMP_ROOT/mml-farm-XXXXXXXX") || fail "mkdir tree"
+TREE=$(mktemp -d /scratch/gpt-tree.XXXXXX 2>/dev/null || mktemp -d /tmp/gpt-tree.XXXXXX) || fail "mkdir tree"
+export MML_TMPDIR="$TREE/tmp"
 cleanup_tree() {
   if [ -n "${pytest_pid:-}" ]; then
     kill -TERM "$pytest_pid" 2>/dev/null
@@ -101,7 +101,7 @@ zstd -dc "$D/src.tar.zst" | tar --no-same-owner -xf - || fail "unpack"
 git init -q && git add -A && git -c user.name=gate -c user.email=gate@localhost commit -q -m tree || fail "git init"
 ln -s "$D/.venv" .venv || fail "venv link"
 t0=$(date +%s)
-.venv/bin/python "$D/mml_temp.py" run --sweep --timeout "$TMO" pytest nice .venv/bin/python -m pytest -q -p no:cacheprovider -rs --junitxml="$W/junit.xml" $(cat "$D/shards/$S") > "$W/pytest.log" 2>&1 &
+.venv/bin/python "$D/mml_temp.py" run --timeout "$TMO" pytest nice .venv/bin/python -m pytest -q -p no:cacheprovider -rs --junitxml="$W/junit.xml" $(cat "$D/shards/$S") > "$W/pytest.log" 2>&1 &
 pytest_pid=$!
 wait "$pytest_pid"
 rc=$?

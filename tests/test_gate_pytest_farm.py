@@ -166,6 +166,49 @@ def keys(env):
 
 
 @needs_zstd
+def test_job_sh_keeps_pytest_scratch_out_of_home(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    job = tmp_path / "job"
+    python = job / ".venv/bin/python"
+    python.parent.mkdir(parents=True)
+    python.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n')
+    python.chmod(0o755)
+    (job / "shards").mkdir()
+    (job / "shards/farm00").write_text("test_probe.py\n")
+    (job / "job.sh").write_text(gpf.JOB_SH)
+    shutil.copyfile(ROOT / "tools/mml_temp.py", job / "mml_temp.py")
+    probe = tmp_path / "test_probe.py"
+    probe.write_text(
+        "import os\n"
+        "from pathlib import Path\n\n"
+        "def test_scratch(tmp_path):\n"
+        "    root = Path(os.environ['MML_TMPDIR'])\n"
+        "    assert root == Path.cwd().parent / 'tmp'\n"
+        "    assert tmp_path.is_relative_to(root)\n"
+    )
+    zstd = shutil.which("zstd") or "/home/linuxbrew/.linuxbrew/bin/zstd"
+    archive = subprocess.run(["tar", "-cf", "-", "-C", str(tmp_path), probe.name], capture_output=True, check=True)
+    subprocess.run([zstd, "-q", "-o", "src.tar.zst"], input=archive.stdout, cwd=job, check=True)
+
+    env = {
+        **os.environ,
+        "PATH": f"{Path(zstd).parent}:{os.environ['PATH']}",
+        "HOME": str(home),
+        "TMPDIR": str(home),
+        "MML_TMPDIR": str(home / "inherited"),
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+    }
+    result = subprocess.run(["bash", "job.sh", "shard", "farm00", "20"], cwd=job, env=env,
+                            capture_output=True, text=True, timeout=30)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not list(home.iterdir())
+    work = job / "w/farm00"
+    assert (work / "rc").read_text() == "0\n", (work / "pytest.log").read_text()
+
+
+@needs_zstd
 def test_pass_fetches_every_shard_and_deletes_the_folder(env, capsys):
     assert env["main"]() == 0
     out, err = capsys.readouterr()
