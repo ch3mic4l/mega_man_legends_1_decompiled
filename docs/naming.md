@@ -547,6 +547,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x8010573C` | `St05_step_flag_606` | func | Consumes scene flag 0x606 to advance the handler and update the first record in `D_80138038`. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st05 0x8010582C` | `St05_step_flag_607` | func | Consumes scene flag 0x607 to advance the handler and update the record at `D_8013803C`. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st05 0x80105944` | `St05_step_flag_608` | func | Consumes scene flag 0x608 to advance the handler, then uses its timer and later scene flags to update the record at `D_80138040`. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st05 0x80105AA8` | `St05_step_flag_609` | func | Consumes scene flag 0x609 and updates the record at `D_80138044` as the handler and its timer advance. [m7-names59 r1](naming-log.md#m7-names59-r1) |
 | `st05 0x8012B484` | `St05_spawn_kind_1F` | func | Allocates a record with `func_80031518` and initializes kind 0x1F, position, sub-kind, owner index and slot. [m7-names59 r1](naming-log.md#m7-names59-r1) |
 | `st05 0x8012AFA0` | `St05_finish_scene_from_flags` | func | Requires scene flags 0x671 and 0x672, then selects a scene from flags 0x575 and 0x576 and updates the completion flags. [m7-names59 r1](naming-log.md#m7-names59-r1) |
 | `st05 0x8012C1F4` | `St05_step_message_32` | func | Requests message 0x32 through `func_80053A08` after the player readiness check and waits for the message and sound before resetting the record. [m7-names59 r1](naming-log.md#m7-names59-r1) |
