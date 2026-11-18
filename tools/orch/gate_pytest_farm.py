@@ -19,7 +19,7 @@ What it does, every farm command from inside /farm/home/chris:
 5. `farm wait` on every job (300 s steps; a doubtful submit reply is settled by the identical command, same key, then by the farm's
    records); a job the farm reports `lost` (an agent restart: exit 143, "please resubmit") is resubmitted ONCE with its next key
    (`-a2`), its outputs cleared; a second loss = no verdict;
-6. fetches each shard's rc, pytest.log and junit.xml into --out as `farmNN` (its file list), `farmNN.rc`, `farmNN.log`, `farmNN.xml`
+6. fetches each shard's revision, rc, pytest.log and junit.xml into --out as `farmNN` (its file list), `farmNN.rev`, `farmNN.rc`, `farmNN.log`, `farmNN.xml`
    (gate_pytest.sh prints the `gate-pytest farmNN (...): rc N: ...` lines and keeps a failing shard's log); a shard job that ended
    without an rc (time limit, out of memory, exit) is a failing shard (rc 1) whose log says why;
 7. on every exit path (verdict, error, Ctrl-C/SIGTERM) cancels only this run's own jobs (each id it submitted asked for by `farm status`,
@@ -30,6 +30,7 @@ Output (stdout, one line): `gate-pytest-farm: PASS|FAIL (<rev12>: N shards, jobs
 Exit 0 every shard passed, 1 a shard failed (a verdict), 2 no verdict (farm unreachable or broken, setup failed, lost twice, cleanup
 error, a crash: the caller retries the farm or, inside the local window, runs the files here), 130 cancelled.
 Test hook: GATE_PYTEST_FARM_FAST=1 skips the pauses.
+With --plan-only, write just the planned farmNN lists into --out, without contacting the farm.
 """
 import argparse
 import json
@@ -59,7 +60,7 @@ TARGET = 90.0                       # seconds of (local, loaded) test time per s
 MAX_SHARDS = 16
 DEFAULT_SECS = 10.0                 # a file with no time in the times file
 LOST_TRIES = 2
-SHARD_OUTPUTS = ("status", "status.tmp", "rc", "pytest.log", "junit.xml", "job.log", "tree")
+SHARD_OUTPUTS = ("status", "status.tmp", "rev", "rc", "pytest.log", "junit.xml", "job.log", "tree")
 
 JOB_SH = r"""#!/bin/bash
 # gate_pytest_farm.py's farm job (generated; see tools/orch/gate_pytest_farm.py). `setup PYVER`: the run's venv; `shard NAME TIMEOUT`: one shard.
@@ -82,7 +83,10 @@ if [ "$MODE" = setup ]; then
 fi
 TMO=$3
 TREE=$(mktemp -d /scratch/gpt-tree.XXXXXX 2>/dev/null || mktemp -d) && cd "$TREE" || fail "mkdir tree"   # the job's /scratch: NFS made unpack + git init ~2 min
+# Read the commit embedded in the tar header. get-tar-commit-id closes the stream after the header.
+rev=$(git get-tar-commit-id < <(zstd -dc "$D/src.tar.zst" 2>/dev/null)) || fail "read archive revision"
 zstd -dc "$D/src.tar.zst" | tar --no-same-owner -xf - || fail "unpack"
+printf '%s\n' "$rev" > "$W/rev" || fail "record archive revision"
 git init -q && git add -A && git -c user.name=gate -c user.email=gate@localhost commit -q -m tree || fail "git init"
 ln -s "$D/.venv" .venv || fail "venv link"
 t0=$(date +%s)
@@ -134,6 +138,10 @@ def plan(files, times, shards=None, target=TARGET, max_shards=MAX_SHARDS):
         load[i] += est[f]
         out[i].append(f)
     return [sorted(s) for s in out if s]
+
+
+def shard_lists(args):
+    return {f"farm{i:02d}": files for i, files in enumerate(plan(args.files, load_times(args.times), args.shards))}
 
 
 class Run:
@@ -295,9 +303,9 @@ class Run:
         return recs
 
     def fetch(self, shards, recs, out):
-        """Each shard's rc, pytest.log and junit.xml -> out/farmNN.{rc,log,xml} (and out/farmNN, its file list)."""
+        """Fetch the shard verdicts with the revision each job read from its archive."""
         rc, blob, err = self.rem.run(f"cd -- {ff.q(self.dir)} && tar -cf - --ignore-failed-read "
-                                     + " ".join(f"w/{n}/{f}" for n in shards for f in ("rc", "pytest.log", "junit.xml", "status")) + " 2>/dev/null; true",
+                                     + " ".join(f"w/{n}/{f}" for n in shards for f in ("rev", "rc", "pytest.log", "junit.xml", "status")) + " 2>/dev/null; true",
                                      timeout=900)
         tmp = Path(tempfile.mkdtemp(prefix="gpt-fetch-", dir=out))
         try:
@@ -308,12 +316,17 @@ class Run:
                 src, r = tmp / "w" / n, recs[n]
                 log = (src / "pytest.log").read_text(errors="replace") if (src / "pytest.log").exists() else ""
                 code = (src / "rc").read_text().strip() if (src / "rc").exists() else ""
+                rev = (src / "rev").read_text().strip() if (src / "rev").exists() else ""
+                if (rev or code.isdigit()) and rev != self.rev:
+                    raise NoVerdict(f"{n}: archive revision {rev or '(missing)'} != {self.rev}")
                 if not code.isdigit():
                     jl = self.read(f"w/{n}/job.log")[-3000:]
                     log += (f"\n--- farm job {self.jobs[n][-1]} on {r.get('node') or '?'}: state {r.get('state')}, exit {r.get('exit')}, "
                             f"reason {r.get('reason')!r}; no pytest exit code; job.log tail:\n{jl}\n"
                             f"farm job {self.jobs[n][-1]} {r.get('state')}: {r.get('reason') or 'no rc'}\n")
                     code = "1"
+                    rev = self.rev  # runner-generated failure for this run's assigned job
+                (out / f"{n}.rev").write_text(rev + "\n")
                 (out / f"{n}.log").write_text(log)
                 (out / f"{n}.rc").write_text(code + "\n")
                 if (src / "junit.xml").exists():
@@ -380,13 +393,12 @@ class Run:
             self.rem.cancellable = True
         return problems
 
-    def run(self, files, out):
+    def run(self, shards, out):
         t0 = time.monotonic()
         deadline_at = t0 + self.a.deadline
         work = Path(tempfile.mkdtemp(prefix="gpt-"))
         try:
             ff.probe_farm(self.rem, say, fast(), local=False)
-            shards = {f"farm{i:02d}": s for i, s in enumerate(plan(files, load_times(self.a.times), self.a.shards))}
             zstd = shutil.which("zstd") or "/home/linuxbrew/.linuxbrew/bin/zstd"
             pack = work / "src.tar.zst"
             with open(pack, "wb") as f:
@@ -402,7 +414,7 @@ class Run:
                 (work / "ctl/shards" / n).write_text(" ".join(s) + "\n")
             ctl = work / "ctl.tar"
             subprocess.run(["tar", "-cf", str(ctl), "-C", str(work / "ctl"), "job.sh", "shards"], check=True)
-            say(f"{self.rev[:12]}: {len(files)} files in {len(shards)} shards; archive {pack.stat().st_size / 1e6:.1f} MB to {self.dir}")
+            say(f"{self.rev[:12]}: {len(self.a.files)} files in {len(shards)} shards; archive {pack.stat().st_size / 1e6:.1f} MB to {self.dir}")
             self.expire_stale()
             self.stage(pack, ctl)
             pyver = f"{sys.version_info.major}.{sys.version_info.minor}"
@@ -432,7 +444,8 @@ class Run:
 def main(argv=None, root=ROOT):
     ap = argparse.ArgumentParser(description="Run the gate's farm-safe pytest files on the compute farm.")
     ap.add_argument("files", nargs="+", help="the test files (repo-relative), all class `farm` in config/gate_pytest.tsv")
-    ap.add_argument("--out", required=True, help="local folder for farmNN, farmNN.rc, farmNN.log, farmNN.xml")
+    ap.add_argument("--out", required=True, help="local folder for farmNN, farmNN.rev, farmNN.rc, farmNN.log, farmNN.xml")
+    ap.add_argument("--plan-only", action="store_true", help="write only the shard lists to --out")
     ap.add_argument("--rev", default="HEAD", help="the commit whose `git archive` is uploaded (default HEAD)")
     ap.add_argument("--times", default=str(root / ".team/orch/pytest-times.tsv"), help="seconds<TAB>file per line (shard balance)")
     ap.add_argument("--shards", type=int, default=None, help=f"shard count (default total seconds / {TARGET:g}, at most {MAX_SHARDS})")
@@ -451,10 +464,15 @@ def main(argv=None, root=ROOT):
         return 2
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    shards = shard_lists(a)
+    if a.plan_only:
+        for name, files in shards.items():
+            (out / name).write_text("\n".join(files) + "\n")
+        return 0
     with ff.Signals() as sig:
         rem = ff.Remote(shlex.split(a.ssh), a.remote, sig, say)
         try:
-            rc, line = Run(a, rem, root).run(a.files, out)
+            rc, line = Run(a, rem, root).run(shards, out)
             print(f"gate-pytest-farm: {line}", flush=True)
             return rc
         except ff.Cancelled:
