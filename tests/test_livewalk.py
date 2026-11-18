@@ -523,3 +523,21 @@ def test_a_kill_leg_after_a_hunt_dodge_or_steer_back_uses_the_targets_real_last_
     assert w(sline(102, x=0, z=200, recs=rec(2, 61, 512, 70, -900))) == way(0, -1) + " 4"
     assert w(sline(104, x=0, z=100)) == "A - 4"
     assert w.kill_at == (70, -900) and (w.route[1]["x"], w.route[1]["z"]) == (80, -900)
+
+
+def test_kite_dodge_keeps_the_jump_rule_position_current():
+    # m7-segroute113: a KITE leg's dodge steps skip the leg's own step; the leg's "moved more than 1,500 units in one step" arrival
+    # rule must compare with the last dodge step's point, not the one before the dodge (st05's boss: the leg ended mid-fight)
+    leg = {"x": 0, "z": 0, "r": 100000, "act": "KITE", "near": 800, "far": 3000, "turn": 150, "hold": "TRIANGLE",
+           "dodge": {"shot": [1], "r": 2000, "side": 1}}
+    w = lw.LiveWalker([leg])
+    foe = lambda s: jev_run.parse_state_line(s.replace("foe=-1", "foe=4096 fx=0 fz=2000"))
+    st = lambda pas, x, shots="-": foe(line(pas=pas, x=x, z=0) + f" shots={shots}")
+    assert not w(st(100, 0)).startswith("Q")
+    assert not w(st(102, 0, "s0:1:0:0:-80:-500:1:0:1")).startswith("Q")      # first sight of the shot: the KITE step
+    for pas, x, sz in ((104, 0, -430), (106, 900, -300), (108, 1800, -200)):
+        assert w.fpos is not None
+        r = w(st(pas, x, f"s0:1:0:0:-80:{sz}:1:0:1"))
+        assert r.startswith("A ") and w.fpos == (x, 0)                     # a dodge step keeps the leg's position current
+    r = w(st(110, 1810))
+    assert w.i == 0 and not r.startswith("Q")                              # still the fight leg: no false arrival

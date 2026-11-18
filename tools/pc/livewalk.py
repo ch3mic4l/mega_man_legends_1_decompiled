@@ -176,6 +176,10 @@ class LiveWalker(doorroute.Walker):
             th = self.shot_threat(s, dg.get("shot", []), dg.get("r", 700), dg.get("rec", ()))
             if th is not None:
                 r = self.dodge_press(s, th, dg)
+                if self.route[self.i].get("act") in ("FIGHT", "KITE") and self.fpos is not None:
+                    # m7-segroute113: a dodge step skips the leg's own step, so keep its previous position current; else the
+                    # "moved more than 1,500 units in one step" arrival rule compares with a point from before the dodge
+                    self.fpos = (s["x"], s["z"])
         if r is None:
             r = self.decide(s)
         if self.rlog is not None:
