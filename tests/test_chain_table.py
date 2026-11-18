@@ -116,6 +116,8 @@ BEGIN_LINE = GEN.split('\n', 1)[0] + '\n'
     + '| 2 |\n' + conflict(ct.END + '\n', ct.END + '\n\n'),
     # a conflict wholly outside a correct block
     GEN + conflict('a\n', 'b\n'),
+    # m7-chaintable1fix3 review P3: a lone separator, no opener before it (separator recognition on its own)
+    GEN + '=======\n',
 ])
 def test_any_conflict_delimiter_is_refused(tmp_path, capsys, body):
     """m7-chaintable1fix3: no recovery. --write exits 2 and leaves the README byte-identical, --check exits 1; both print the recipe."""
@@ -145,6 +147,21 @@ def test_a_chain_that_does_not_reach_new_game_is_an_error(tmp_path):
         ct.block(cycle, 't', 80, {})
     _, args = run(tmp_path, f'{ct.BEGIN}\n{ct.END}\n', chain=missing, owners={})
     assert ct.main(args + ['--check']) == 2 and ct.main(args + ['--write']) == 2
+
+
+def test_a_readme_conflict_is_reported_before_broken_table_inputs(tmp_path, capsys):
+    """m7-chaintable1fix3 review P2: a lone opener in the README and a milestone whose parent is missing. The README scan runs
+    first in both modes: --check exits 1 and --write 2 with the recipe, not the chain error, and the README stays byte-identical."""
+    missing = [dict(id='t', start='missing', checks=[{'pass': 5, 'facts': {'stage': 1, 'chapter': 0}}])]
+    text = f'head\n<<<<<<< HEAD\n{ct.BEGIN}\n{ct.END}\ntail\n'
+    readme, args = run(tmp_path, text, chain=missing, owners={})
+    assert ct.main(args + ['--check']) == 1
+    cap = capsys.readouterr()
+    assert 'merge conflict delimiter at line 2' in cap.out and 'git checkout --ours' in cap.out and 'missing' not in cap.err
+    assert ct.main(args + ['--write']) == 2
+    cap = capsys.readouterr()
+    assert 'merge conflict delimiter at line 2' in cap.err and 'git checkout --ours' in cap.err and 'starts from' not in cap.err
+    assert readme.read_text() == text
 
 
 def test_forge_total_is_the_census_count():

@@ -205,18 +205,21 @@ def main(argv=None):
     ap.add_argument('--config', type=Path, default=CONFIG)
     a = ap.parse_args(argv)
     try:
+        if a.write or a.check:
+            # m7-chaintable1fix4: the README's conflict scan comes before the table inputs are loaded, so a broken input
+            # (a missing parent, a cycle) on the same merge cannot hide the README conflict and its recipe
+            text = a.readme.read_text()
+            at = has_conflict(text)
+            if at:
+                msg = f'{a.readme} holds a merge conflict delimiter at line {at}; ' + RECIPE.format(f=a.readme)
+                if a.check:
+                    print(f'chain_table: DRIFT: {msg}')
+                    return 1
+                raise SetupError(msg)
         new = block(*load(a.manifest, a.config))
         if not (a.write or a.check):
             sys.stdout.write(new)
             return 0
-        text = a.readme.read_text()
-        at = has_conflict(text)
-        if at:
-            msg = f'{a.readme} holds a merge conflict delimiter at line {at}; ' + RECIPE.format(f=a.readme)
-            if a.check:
-                print(f'chain_table: DRIFT: {msg}')
-                return 1
-            raise SetupError(msg)
         out, old = splice(text, new)
     except SetupError as e:
         print(f'chain_table: error: {e}', file=sys.stderr)
