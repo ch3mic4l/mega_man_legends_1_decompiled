@@ -651,7 +651,7 @@ def frame_problems(text, presses, until_pass):
         flog = redux_frame.parse_log(text)
     except ValueError as e:
         return [f"malformed frame-probe log: {e}"]
-    out = redux_frame.validate_log(flog, [{"name": "end of run", "spec": f"pass:{until_pass}"}], presses)
+    out = redux_frame.validate_log(flog, [{"name": "end of run", "spec": f"pass:{until_pass}"}], presses, require_all_presses=True)
     out += [f"the endpoint moment was taken at pass {m['pass']}, not at pass {until_pass}" for m in flog["moments"] if m["pass"] != until_pass]
     return out
 
@@ -754,6 +754,7 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
         env.pop("MML_SMOKE_MENU_DWELL", None)
         env.pop("MML_SMOKE_NO_INPUT", None)       # only redux_frame.py and --press play without the smoke's taps
         env.pop("MML_SMOKE_LIVE_ANY_WINDOW", None)  # only --live-any-window
+        env.pop("MML_FRAME_PRESS_FILE", None)  # the sound probe supplies its own inline input
         if presses:
             raw_dir = work / "raw"
             raw_dir.mkdir()

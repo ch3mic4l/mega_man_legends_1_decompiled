@@ -1,0 +1,31 @@
+# m7-segroute108: chapter 11 to the title, from decomp's Machine Buster win's card (seg_lake_earned_mb_maingate_mb_won, saved at 54590 in
+#   stage 27 area 1, chapter 11, life 56, attack 3; its Continue gives life 112). The Continue loads stage 27 area 1 at the scene's
+#   hand-over point (-3648, -135); lane3's m7-segroute104 presses unchanged (shift 0: the Continue's timings match): the six title presses,
+#   then decomp's m7-segroute47 stage-27 presses (walk to Roll, R1, CIRCLE, CROSS through the text, CIRCLE) from pass 5400: Roll's message
+#   at 5428, her question at 5538 (step-2 log), its first choice, stage 30 (the ending) at 6540, stage 21 (the epilogue) at 20600, the title
+#   (stage 1, life 80) at 25700, with no input after 5562; life 112 throughout before the title. No card, no override.
+# Inherited forges: none
+cd:9+400 START,6
+cd:9+700 DOWN,6
+cd:9+800 CROSS,6
+cd:9+1100 CROSS,6
+cd:9+1300 CROSS,6
+cd:9+1500 CROSS,6
+pass:5400 UP+RIGHT,6
+pass:5406 UP,6
+pass:5412 UP+RIGHT,6
+pass:5418 R1,4
+pass:5424 CIRCLE,4
+pass:5430 CROSS,4
+pass:5442 CROSS,4
+pass:5454 CROSS,4
+pass:5466 CROSS,4
+pass:5478 CROSS,4
+pass:5490 CROSS,4
+pass:5502 CROSS,4
+pass:5514 CROSS,4
+pass:5526 CROSS,4
+pass:5538 CROSS,4
+pass:5550 CROSS,4
+pass:5556 CIRCLE,4
+pass:5562 CIRCLE,4

@@ -112,7 +112,7 @@ def cached_card(cache, name, key):
     return mcd, doc["sha256"]
 
 
-def release_chain(name, root):
+def release_chain(name, root, save_at=None):
     """The validated generated saves in dependency order, starting from New Game."""
     try:
         doc, _ = release_check.load(root / release_check.CONFIG, root)
@@ -125,6 +125,16 @@ def release_chain(name, root):
         if entry is None:
             raise SetupError(f"unknown release card: {name}")
         card = entry.get("card") or {}
+        if not chain and save_at is not None:
+            at = int(save_at.split(":")[1])
+            if card or at > entry["frames"] or not (entry.get("press_file") or entry.get("press_files")):
+                raise SetupError(f"release card {name}: save_at requires an unsaved release route and a pass within its frame bound")
+            if any(check["pass"] >= at for check in entry.get("checks", ())):
+                raise SetupError(f"release card {name}: the generator exits at save; checkpoints must precede save_at")
+            card = {"generate": True, "at": at, "files": 1}
+            if entry.get("start", "new_game") != "new_game":
+                card["chain"] = "copy"
+            entry = dict(entry, card=card)
         if (not card.get("generate") or set(card) - {"generate", "at", "files", "chain"}
                 or entry.get("cd_timing", "cpu") != "cpu"):
             raise SetupError(f"release card {name}: expected an unmodified cpu save")
@@ -161,10 +171,10 @@ def replay_release(entry, options, cards, guard, cache, carddir, key):
         raise SetupError(f"release card {name}: {e}") from e
 
 
-def ensure_release(source, program, cue, root, timeout):
+def ensure_release(source, program, cue, root, timeout, save_at=None):
     if not program.is_file():
         raise SetupError(f"{program} not found: run `make pc-frame` first")
-    chain = release_chain(source, root)
+    chain = release_chain(source, root, save_at)
     cache = rf.under_build(root / CACHE / "release", "the release card cache")
     carddir = rf.under_build(root / game_run.CARD_DIR, "the card generator directory")
     options = SimpleNamespace(program=program, cue=cue, chd=None, cd_timing="cpu", timeout=timeout)
@@ -198,7 +208,7 @@ def ensure(name, spec, program, cue=None, root=None, timeout=TIMEOUT):
     root = ROOT if root is None else root
     program = Path(program)
     if spec.get("release_card"):
-        return ensure_release(spec["release_card"], program, cue, Path(root), timeout)
+        return ensure_release(spec["release_card"], program, cue, Path(root), timeout, spec.get("save_at"))
     hit = cached(name, spec, program, root)
     if hit:
         return hit[0], hit[1], False
