@@ -10,6 +10,15 @@ for this task: the FUNCTIONAL body promoted unchanged (only the wrapper, the mar
 |---|---|---|---|---|
 | st06 | `func_80108F6C` | `src/ovl/st06/text_80107B94.c` | the body reads the sub f2/cnt byte pair through `*(u16 *)((u8 *)s2 + 2)` (excluded class `cast-read`, `tools/fakematch.py --check`), and stores the state/f0B pair through the `StgStateHw` view | **FAKEMATCH candidate (ruling pending)**: the same body with `STG_GET_BYTE_PAIR_HALF(s2->f2, s2->cnt)` and `STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0)` (the form of its st11 twin `func_80101218`, FAKEMATCH(D7) in this range) builds byte-identical in place (measured, `make check` green, reverted). That is a changed body, so it waits for the user's FAKEMATCH body ruling |
 | st14 | `func_8010EE98` | `src/ovl/st14/text_8010CB98.c` | `*(StgPos *)(p + 0xC) = *(StgPos *)&record->f180[idx]`: an `SVECTOR` element read through a `StgPos` view (a type pun; the 2026-11-10 refusal of a whole `StgPos` copy through a view), not one of the FAKEMATCH style classes | no: the honest form needs the post-1.0 per-kind record types |
+| st05 | `func_8011DE74` | `src/ovl/st05/text_8011A194.c` | back to FUNCTIONAL (m7-retry34afix, review P2): byte-identical, but its +0x520 / +0x524 word stores are byte-offset casts into `pad502` (refused, `docs/hard-m7-scalez2e.md`), not the allowed `STG_SET_SCALEZ_COLOUR` at +0x15C; the functest `st05_func_8011DE74` is restored (16,200 checks) | only with an authorized typed layout at +0x520 / +0x524 (the two-word view of `docs/hard-m7-retry26a.md` was 12 lines off) |
+| st14 | `func_8010ED0C` | `src/ovl/st14/text_8010CB98.c` | back to FUNCTIONAL (m7-retry34afix, the same recheck): halfword stores at +0x56E / +0x572 (`sub + 0x8E` / `+ 0x92`) and word reads in `pad502` through byte-offset casts (excluded classes D14 / D16 / cast-read) | the same typed layout |
+| st14 | `func_8010EFF8` | `src/ovl/st14/text_8010CB98.c` | back to FUNCTIONAL (m7-retry34afix): word stores at +0x4E0 into the byte array `f4E0` through a cast pointer | the same typed layout |
+| st14 | `func_8010F268` | `src/ovl/st14/text_8010CB98.c` | back to FUNCTIONAL (m7-retry34afix): word stores at +0x54C / +0x550 into `pad502` through byte-offset casts, the st05 form | the same typed layout |
+
+Promotion totals after m7-retry34afix: B0 4 FAKEMATCH (1,296 B: st11 `func_80101218`, st0c `func_80103990`, st10 `func_80103010`,
+st19 `func_80113548`) plus st0a `func_801029CC` FAKEMATCH, listed apart: functriage3 marks it `needs-functest-D7` with no batch; it
+follows the brief's 1,684 B total and became eligible once its new functest was registered. B0c: none promoted (st05 and the three
+st14 bodies above are FUNCTIONAL again). B1: 3 MATCHING (`Stage_choice_increment`, `Stage_choice_set`, `Stage_effect_pickup_test`).
 
 ## B1 misses (measured in place; tries listed per row)
 
