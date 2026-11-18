@@ -121,22 +121,29 @@ def test_herdr_collects_only_idle_or_done_agents(monkeypatch):
 @pytest.mark.parametrize("minutes", [19, 20, 21])
 def test_review_changes_unhandled_threshold(minutes):
     r, _ = review("r", "code", "changes", NOW - minutes * M)
-    overdue = fr.unhandled_reviews([r], [], NOW, TH["review_changes_unhandled"])
+    overdue = fr.unhandled_reviews([r], [], NOW, TH["review_changes_unhandled"], TH["review_changes_max_age_hours"])
     _, alerts = run(data(tasks=[r], unhandled_reviews=overdue))
     assert alerts == ([("review_changes_unhandled", "r", "review of code asked for changes 21.0m ago and has no linked follow-up "
                        "(limit 20m)")] if minutes > 20 else [])
 
 
+@pytest.mark.parametrize("hours,max_age_hours,alerts", [(24, 24, True), (25, 24, False), (25, 26, True)])
+def test_review_changes_max_age(hours, max_age_hours, alerts):
+    r, _ = review("r", "code", "changes", NOW - hours * H)
+    overdue = fr.unhandled_reviews([r], [], NOW, TH["review_changes_unhandled"], max_age_hours)
+    assert overdue == ([r] if alerts else [])
+
+
 @pytest.mark.parametrize("link,handled", [
     ("review dep", True), ("target dep", True), ("earlier target dep", False), ("brief", True), ("brief path", True),
-    ("similar file", False), ("failed fix", False), ("done fix", True), ("later approval", True), ("tip fixes", True),
+    ("similar file", False), ("failed fix", False), ("done fix", True), ("later approval", True),
 ])
 def test_review_changes_handling(link, handled, tmp_path):
     r, _ = review("r", "code", "changes", NOW - H, report="/repo/.team/code-review.md")
     brief = tmp_path / "fix-task.md"
     brief.write_text("Read `/repo/.team/code-review.md.extra`." if link == "similar file" else "Fix the review.")
     followup = dict(task("fix", state="queued"), created=NOW - M, brief=str(brief))
-    tasks, tips = [r, followup], []
+    tasks = [r, followup]
     if link in ("review dep", "target dep", "earlier target dep", "failed fix", "done fix"):
         followup["deps"] = ["code"] if "target dep" in link else ["r"]
         if link == "earlier target dep":
@@ -149,9 +156,29 @@ def test_review_changes_handling(link, handled, tmp_path):
         followup["brief"] = str(tmp_path / "code-review.md")
     elif link == "later approval":
         tasks.append(review("approval", "code", "approve", NOW - M)[0])
-    elif link == "tip fixes":
-        tips.append({"state": "open", "created": NOW - M, "fixes": ["code"]})
-    assert fr.unhandled_reviews(tasks, tips, NOW, TH["review_changes_unhandled"]) == ([] if handled else [r])
+    assert fr.unhandled_reviews(tasks, [], NOW, TH["review_changes_unhandled"],
+                                TH["review_changes_max_age_hours"]) == ([] if handled else [r])
+
+
+@pytest.mark.parametrize("field", ["tasks", "fixes"])
+@pytest.mark.parametrize("state,hours,handled", [("open", 0.5, True), ("merged", 0.5, True),
+                                                ("superseded", 0.5, False), ("open", 2, False)])
+def test_review_changes_tip_links(field, state, hours, handled):
+    r, _ = review("r", "code", "changes", NOW - H)
+    tip = {"state": state, "created": NOW - hours * H, field: ["code"]}
+    assert fr.unhandled_reviews([r], [tip], NOW, TH["review_changes_unhandled"],
+                                TH["review_changes_max_age_hours"]) == ([] if handled else [r])
+
+
+@pytest.mark.parametrize("id,state,handled", [
+    ("code-r10", "cancelled", True), ("code-r10", "failed", True), ("code-r10", "queued", True),
+    ("code-r8", "done", False), ("codefix-r10", "done", False), ("code-r10-review", "done", False),
+])
+def test_review_changes_later_attempt(id, state, handled):
+    r, target = review("r", "code-r9", "changes", NOW - H)
+    tasks = [task(target), r, task(id, state=state)]
+    assert fr.unhandled_reviews(tasks, [], NOW, TH["review_changes_unhandled"],
+                                TH["review_changes_max_age_hours"]) == ([] if handled else [r])
 
 
 # ---- threshold alerts -----------------------------------------------------------------------------------------------------------
@@ -951,9 +978,11 @@ def test_load_config_defaults_and_override(tmp_path):
     th, realert, br, hist = fr.load_config(tmp_path / "missing.yaml")
     assert th == fr.DEFAULTS and realert == 6 and br == {} and hist == 30
     p = tmp_path / "c.yaml"
-    p.write_text("thresholds: {lane_idle_minutes: 5}\nrealert_hours: 2\nbranches: {lane1: farmhits}\nhistory_full_days: 9.5\n")
+    p.write_text("thresholds: {lane_idle_minutes: 5, review_changes_max_age_hours: 48}\n"
+                 "realert_hours: 2\nbranches: {lane1: farmhits}\nhistory_full_days: 9.5\n")
     th, realert, br, hist = fr.load_config(p)
     assert th["lane_idle_minutes"] == 5 and th["lane_unmerged_hours"] == 12 and realert == 2 and br == {"lane1": "farmhits"} and hist == 9.5
+    assert th["review_changes_max_age_hours"] == 48
 
 
 def test_shipped_config_matches_defaults():

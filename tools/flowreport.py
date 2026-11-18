@@ -33,6 +33,7 @@ DEFAULTS = {
     "lane_parked_minutes": 120,
     "task_pane_idle_minutes": 30,
     "review_changes_unhandled": 20,
+    "review_changes_max_age_hours": 24,
     "changes_rate_last10": 0.6,
     "unprocessed_event_minutes": 30,
     "tip_ready_minutes": 30,
@@ -318,8 +319,8 @@ def idle_panes():
             and type(a.get("state_change_seq")) is int]
 
 
-def unhandled_reviews(tasks, tips, now, limit):
-    """Latest recorded verdict per target, minus explicitly linked follow-ups."""
+def unhandled_reviews(tasks, tips, now, limit, max_age_hours):
+    """Recent latest verdicts per target, minus explicitly linked follow-ups."""
     latest = {}
     for t in tasks:
         if t.get("role") != "review" or t.get("state") != "done" or not t.get("of") or t.get("finished") is None:
@@ -330,12 +331,27 @@ def unhandled_reviews(tasks, tips, now, limit):
         if target not in latest or (t["finished"], t["seq"]) > (latest[target]["finished"], latest[target]["seq"]):
             latest[target] = t
     overdue = {target: r for target, r in latest.items()
-               if r["note"].strip() == "VERDICT: CHANGES REQUESTED" and (now - r["finished"]) / 60 > limit}
+               if r["note"].strip() == "VERDICT: CHANGES REQUESTED"
+               and (now - r["finished"]) / 60 > limit
+               and (now - r["finished"]) / 3600 <= max_age_hours}
     for tip in tips:
         if tip.get("state") not in ("open", "merged"):
             continue
-        for target in tip.get("fixes") or []:
+        for target in [*(tip.get("tasks") or []), *(tip.get("fixes") or [])]:
             if target in overdue and (tip.get("created") or 0) > overdue[target]["finished"]:
+                del overdue[target]
+    if not overdue:
+        return []
+
+    attempts = {}
+    for t in tasks:
+        if t.get("role") == "code" and (match := re.fullmatch(r"(.+)-r([0-9]+)", t["id"])):
+            stem, number = match.groups()
+            attempts[stem] = max(attempts.get(stem, 0), int(number))
+    for target in list(overdue):
+        if match := re.fullmatch(r"(.+)-r([0-9]+)", target):
+            stem, number = match.groups()
+            if attempts.get(stem, 0) > int(number):
                 del overdue[target]
     if not overdue:
         return []
@@ -450,7 +466,9 @@ def collect(a, now, th_cfg):
             except OSError:
                 reviews_text[t["id"]] = None
     panes = idle_panes()
-    changes = unhandled_reviews(tasks, tips, now, th_cfg.get("review_changes_unhandled", DEFAULTS["review_changes_unhandled"]))
+    changes = unhandled_reviews(tasks, tips, now,
+                                th_cfg.get("review_changes_unhandled", DEFAULTS["review_changes_unhandled"]),
+                                th_cfg.get("review_changes_max_age_hours", DEFAULTS["review_changes_max_age_hours"]))
     return {"tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
             "tip_merge_ts": tip_merge_ts, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
             "reviews_text": reviews_text, "parked_at": parked_at, "idle_panes": panes, "unhandled_reviews": changes}
@@ -1041,7 +1059,7 @@ def _main(argv):
         out_md = args.out or str(Path(orch) / "flow-report.md")
         # Everything collected is made storable once, here: one odd character in a lane name, a task id or a review line must not stop the run
         data = flowstore.safe_data(collect({"repo": repo, "orch_dir": orch, "queue": args.queue, "window_hours": args.window_hours}, now,
-                                           {"branches": branches, "review_changes_unhandled": th["review_changes_unhandled"]}))
+                                           {"branches": branches, **th}))
         previous_panes = previous_idle_panes(db_path, now) if data.get("idle_panes") else None
         figures, alerts = compute(data, now, th, args.window_hours, previous_panes)
         return write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days)
