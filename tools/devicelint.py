@@ -147,6 +147,9 @@ RULES = [
      "accepts its classes' own rules in that function (D7 for D7/countdown-row/addr-across-call, D5/D6 frame-pad, D1 reload-block, "
      "D15 carry-temp, D4 parked-const, D13 F354, D3 volatile) and nothing else",
      "the FAKEMATCH tier (user 2026-11-16): byte-identical C through a marked style device; never a form a ruling calls UB", None),
+    ("D18", "unruled-memory-call",
+     "a call to `__builtin_memcpy`, `memcpy` or `__builtin_memset` in MATCHING game C",
+     "m7-formfix2 r1: these forms need a ruling before use in MATCHING code", None),
 ]
 RULE = {r[0]: r for r in RULES}
 
@@ -2444,7 +2447,15 @@ def source_ub_sites(text, names=None, include_dir=None):
     return out
 
 
-FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_d12, rule_d13, rule_d14, rule_d15, rule_d16]
+UNRULED_MEMORY_CALL = re.compile(r"\b(__builtin_memcpy|memcpy|__builtin_memset)\s*\(")
+
+
+def rule_d18(fn, out):
+    for call in UNRULED_MEMORY_CALL.finditer(fn.src.lit, fn.lo, fn.hi):
+        out.append((fn.src.line(call.start()), fn.name, "D18", f"`{call[1]}` is an unruled form in MATCHING game C"))
+
+
+FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_d12, rule_d13, rule_d14, rule_d15, rule_d16, rule_d18]
 
 
 # --- the file-level half of D8 (overlapping extern views) ---------------------------------------------
