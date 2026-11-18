@@ -696,7 +696,7 @@ is idle, and the press script holds a direction, face button or shoulder button.
 The table measures stage-level input coverage. Route checks in the manifest measure
 individual moves, fights and objectives.
 
-**Earned chain** follows `start` links from `seg_lake_earned_mb_maingate_ending`
+**Earned chain** follows `start` links from `seg_lake_earned_mb_maingate_through`
 back to New Game. **Other unmodified** has a separate path from New Game.
 **Inherited forge** includes cards with ancestry that modifies story state, equipment
 or support-car state. **Relocated-card play** includes a `stage`, `entry` or `pos`
@@ -729,26 +729,26 @@ The other seven overlays are reached in scripted scenes.
 | 12 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 9398 / `card-lake-earned-takeoff-survey` (area 0)<br>9398 / `card-lake-earned-range-takeoff-survey` (area 0)<br>9232 / `jump-springs-earned` (area 0)<br>18806 / `seg_clozer_cardon_area1` (area 0) | 0, 2 / 0 / 0 / 0, 2 |
 | 13 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 8000 / `card-lake-earned-machine-buster` (area 0)<br>8000 / `card-lake-earned-boats-won-survey` (area 0)<br>33520 / `card-lake-chained-chapter7` (area 0)<br>5400 / `seg_clozer_boss` (area 0) | 0, 1 / 0, 1 / 0, 1 / 0, 1 |
 | 14 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5200 / `card-earned-cardon-chapter4-survey` (area 0)<br>8000 / `card-lake-earned-range-takeoff-survey` (area 0)<br>5081 / `jump-springs-earned` (area 0)<br>24000 / `seg_clozer_cardon_area1` (area 0) | 0, 1, 2 / 0 / 0, 1, 2 / 0, 1, 2 |
-| 15 | Earned chain / Other unmodified | 77400 / `card-attack` (area 2)<br>77400 / `card-sub9west` (area 2) | 2 / 2 |
+| 15 | Earned chain / Other unmodified | 74653 / `card-attack` (area 2)<br>74653 / `route-attack` (area 2) | 2 / 2 |
 | 16 | Earned chain / Other unmodified / Relocated-card play | 27213 / `card-road-stage10` (area 0)<br>54413 / `route-car_heal_yass` (area 0)<br>8706 / `seg_clozer_cardon_area1` (area 0) | 0 / 0 / 0 |
-| 17 | Earned chain / Other unmodified / Relocated-card play | 28689 / `card-road-stage10` (area 0)<br>56328 / `route-road_stage10` (area 0)<br>7000 / `seg_clozer_cardon_area1` (area 0) | 0 / 0 / 0 |
+| 17 | Earned chain / Other unmodified / Relocated-card play | 28675 / `card-road-stage10` (area 0)<br>56328 / `route-road_stage10` (area 0)<br>7000 / `seg_clozer_cardon_area1` (area 0) | 0 / 0 / 0 |
 | 18 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 6228 / `card-lake-earned-mb-subcity1` (area 0)<br>6228 / `card-earned-ch9-subcity1` (area 0)<br>6477 / `seg_ch9_clozer_subcity1_card` (area 0)<br>6476 / `seg_ch9_chained_subcity1_card` (area 0) | 0 / 0 / 0 / 0 |
 | 19 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5200 / `card-lake-earned-mb-clozer-active-flutter` (area 8)<br>5200 / `card-lake-earned-life-clozer-active-flutter-survey` (area 11)<br>5200 / `card-clozer-chained-gen-boss-join` (area 5)<br>5200 / `card-clozer-chained-console-join` (area 8) | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12 / 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12 / 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12 / 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12 |
 | 20 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 8000 / `card-lake-earned-mb-boss-won` (area 4)<br>8000 / `card-lake-earned-life-boss-won-survey` (area 4)<br>83643 / `card-lake-chained-chapter7` (area 0)<br>5100 / `seg_lake_pickup1` (area 1) | 0, 1, 2, 3, 4 / 0, 1, 2, 3, 4 / 0, 1, 2, 3, 4 / 0, 1, 2, 3, 4 |
-| 21 | Scene | 20607 / `seg_lake_earned_mb_maingate_ending` (area 0) | 0, 1 |
+| 21 | Scene | 66968 / `seg_lake_earned_mb_maingate_omega_through` (area 0) | 0, 1 |
 | 22 | Scene | 12399 / `card-clozer-chained-area0` (area 0) | 0, 1, 2 |
 | 23 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 11196 / `card-lake-earned-mb-city-gauge` (area 3)<br>11196 / `card-lake-earned-life-clozer-air-win-survey` (area 3)<br>18088 / `seg_ch8_clozer_heal_card` (area 3)<br>9280 / `seg_air_battle_win` (area 3) | 3 / 3 / 3 / 3 |
 | 24 | Scene | 36599 / `card-lake-earned-life-takeoff-survey` (area 0) | 0, 1, 2 |
 | 25 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5447 / `card-lake-earned-mb-subcity1` (area 3)<br>5447 / `card-earned-ch9-subcity1` (area 3)<br>5600 / `seg_ch9_clozer_subcity1_card` (area 3)<br>5599 / `seg_ch9_chained_subcity1_card` (area 3) | 0, 3 / 0, 3 / 0, 3 / 0, 3 |
 | 26 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5124 / `card-lake-earned-mb-maingate-door` (area 9)<br>5124 / `card-lake-earned-mb-maingate-area1` (area 9)<br>8044 / `seg_ch9_clozer_subcity1_card` (area 9)<br>5300 / `seg_maingate_front` (area 9) | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15 / 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15 / 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15 / 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15 |
-| 27 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5400 / `seg_lake_earned_mb_maingate_ending` (area 1)<br>6000 / `card-lake-earned-life-clozer-city-heal-survey` (area 8)<br>8000 / `card-clozer-chained-area0` (area 6)<br>7420 / `seg_ch9_chained_maingate` (area 2) | 1, 2, 6, 7, 8 / 1, 2, 6, 7, 8 / 1, 2, 6, 7, 8 / 1, 2, 6, 7, 8 |
+| 27 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 8000 / `card-lake-earned-mb-clozer-area5` (area 6)<br>6000 / `card-lake-earned-life-clozer-city-heal-survey` (area 8)<br>8000 / `card-clozer-chained-area0` (area 6)<br>7420 / `seg_ch9_chained_maingate` (area 2) | 1, 2, 6, 7, 8 / 1, 2, 6, 7, 8 / 1, 2, 6, 7, 8 / 1, 2, 6, 7, 8 |
 | 28 | Inherited forge | 30410 / `museum-open` (area 0) | 0, 1 |
 | 29 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5084 / `card-lake-earned-mb-street3` (area 1)<br>5084 / `seg_ch9_mb_detour` (area 1)<br>5081 / `seg_ch9_clozer_street2_card` (area 0)<br>5080 / `seg_ch9_chained_stage8_card` (area 2) | 0, 1, 2, 3, 4, 5 / 0, 1, 2, 4, 5 / 0, 1, 2, 3, 4, 5 / 0, 1, 2, 3, 4, 5 |
-| 30 | Scene | 6546 / `seg_lake_earned_mb_maingate_ending` (area 0) | 0, 1, 2, 3, 5 |
+| 30 | Scene | 52907 / `seg_lake_earned_mb_maingate_omega_through` (area 0) | 0, 1, 2, 3, 5 |
 <!-- stagecover: end -->
 
 The `card-attack` New Game replay crosses stage 15 area 2 on the City Hall route.
-The overlay loads at pass 77277 and takes its first play input at 77400. The
+The overlay loads at pass 74530 and takes its first play input at 74653. The
 manifest's endpoint checks land in stage 5 after the return.
 
 Stages 1, 2 and 7 are the title, post-ruin scene and attract/story controller.
