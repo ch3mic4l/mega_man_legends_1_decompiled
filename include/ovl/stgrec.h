@@ -138,247 +138,267 @@ typedef struct StgArea308 {
 } StgArea308;
 PS1_LAYOUT(StgArea308, 0x8);
 
-typedef struct StgRec {
-    u8 f00;         /* 0x00 */
-    u8 f01;         /* 0x01 */
-    u8 f02;         /* 0x02 */
-    u8 f03;         /* 0x03 */
-    u8 f04;         /* 0x04 */
-    u8 f05;         /* 0x05 */
-    u8 f06;         /* 0x06 */
-    u8 f07;         /* 0x07 */
-    u8 f08;         /* 0x08 */
-    u8 f09;         /* 0x09 */
-    u8 state;       /* 0x0A */
-    u8 f0B;         /* 0x0B */
-    s8 f0C;         /* 0x0C */
-    s8 f0D;         /* 0x0D */
-    u8 f0E;         /* 0x0E */
-    u8 f0F;         /* 0x0F */
-    s32 f10;        /* 0x10 */
-    StgPos pos;     /* 0x14 */
-    s32 f1C;        /* 0x1C */
-    u32 f20;        /* 0x20 */
-    u32 f24;        /* 0x24, address of an object (a StgRec) */
-    u32 f28;        /* 0x28, address of an object (a StgRec) */
-    u32 f2C;        /* 0x2C, address of an object (a StgRec) */
-    u32 f30;        /* 0x30, address of an object (a StgRec) */
-    u32 f34;        /* 0x34, address of an object (a StgRec) */
-    StgPos f38;     /* 0x38 */
-    u32 f40;        /* 0x40 */
-    s16 f44;        /* 0x44 */
-    s16 f46;        /* 0x46 */
-    s16 f48;        /* 0x48 */
-    s16 f4A;        /* 0x4A */
-    s16 f4C;        /* 0x4C */
-    s16 f4E;        /* 0x4E */
-    s16 f50;        /* 0x50 */
-    s16 f52;        /* 0x52, cleared with f50 as one word (st14 func_8010C70C); st1a reads the word at 0x50 as an address */
-    s16 f54;        /* 0x54 */
-    s16 f56;        /* 0x56 */
-    s16 f58;        /* 0x58 */
-    s16 f5A;        /* 0x5A */
-    s16 f5C;        /* 0x5C */
-    s16 f5E;        /* 0x5E */
-    s16 f60;        /* 0x60 */
-    s16 f62;        /* 0x62 */
-    s16 f64;        /* 0x64 */
-    s16 f66;        /* 0x66 */
-    u8 pad68[0x6];
-    s16 f6E;        /* 0x6E */
-    u8 f70;         /* 0x70 */
-    u8 f71;         /* 0x71 */
-    u8 f72;         /* 0x72 */
-    u8 f73;         /* 0x73 */
-    u8 f74;         /* 0x74 */
-    u8 f75;         /* 0x75 */
-    u8 f76;         /* 0x76 */
-    u8 f77;         /* 0x77 */
-    s32 f78;        /* 0x78 */
-    s16 f7C;        /* 0x7C */
-    u8 pad7E[0x2];
-    s32 f80;        /* 0x80 */
-    u8 pad84[0x4];
-    s32 f88;        /* 0x88 */
-    s32 f8C;        /* 0x8C */
-    s32 f90;        /* 0x90 */
-    s32 f94;        /* 0x94 */
-    u32 f98;        /* 0x98, address of another object record (PS1_P) */
-    u32 f9C;        /* 0x9C */
-    u32 fA0;        /* 0xA0 */
-    u8 fA4;         /* 0xA4 */
-    u8 fA5;         /* 0xA5 */
-    s8 fA6;         /* 0xA6 */
-    s8 fA7;         /* 0xA7 */
-    u32 fA8;        /* 0xA8 */
-    s8 fAC;         /* 0xAC */
-    u8 fAD;         /* 0xAD */
-    s16 fAE;        /* 0xAE */
-    s16 fB0;        /* 0xB0 */
-    s16 fB2;        /* 0xB2 */
-    s32 fB4;        /* 0xB4 */
-    u32 fB8;        /* 0xB8 */
-    s16 fBC;        /* 0xBC */
-    s16 fBE;        /* 0xBE */
-    s32 fC0;        /* 0xC0 */
-    s32 fC4;        /* 0xC4 */
-    u8 padC8[0x2];
-    u8 fCA;         /* 0xCA */
-    u8 padCB[0x1];
-    s32 fCC;        /* 0xCC */
-    s32 fD0;        /* 0xD0 */
-    s32 fD4;        /* 0xD4 */
-    u8 fD8;         /* 0xD8 */
-    u8 fD9;         /* 0xD9 */
-    u8 fDA;         /* 0xDA */
-    u8 fDB;         /* 0xDB, flag bits */
-    s16 fDC;        /* 0xDC */
-    s16 fDE;        /* 0xDE */
-    s16 fE0;        /* 0xE0 */
-    s16 fE2;        /* 0xE2 */
-    u32 fE4;        /* 0xE4 */
-    u32 fE8;        /* 0xE8 */
-    u32 fEC;        /* 0xEC */
-    u32 fF0;        /* 0xF0 */
-    s32 fF4;        /* 0xF4 */
-    s32 fF8;        /* 0xF8 */
-    u8 fFC;         /* 0xFC */
-    u8 padFD[0x2];
-    s8 fFF;         /* 0xFF, a flag byte set to 0 or -1 (st00 func_8010648C, st06 func_8010C698) */
-    u8 f100;        /* 0x100 */
-    u8 pad101[0x2];
-    s8 f103;        /* 0x103, the slot flags at 4n+3 (0x103..0x14F) are s8, mostly set to -1 */
-    u8 pad104[0x3];
-    s8 f107;        /* 0x107 */
-    u8 f108;        /* 0x108 */
-    u8 f109;        /* 0x109, the upper half of a halfword at 0x108 in some kinds (per-kind, left as casts) */
-    u8 f10A;        /* 0x10A, the low half of a halfword at 0x10A in some kinds (per-kind, left as casts) */
-    s8 f10B;        /* 0x10B */
-    u8 f10C;        /* 0x10C */
-    u8 pad10D[0x2];
-    s8 f10F;        /* 0x10F */
-    u8 f110;        /* 0x110 */
-    u8 pad111[0x2];
-    s8 f113;        /* 0x113 */
-    u8 f114;        /* 0x114 */
-    u8 pad115[0x2];
-    s8 f117;        /* 0x117 */
-    u8 f118;        /* 0x118 */
-    u8 pad119[0x2];
-    s8 f11B;        /* 0x11B */
-    u8 pad11C[0x3];
-    s8 f11F;        /* 0x11F */
-    u8 pad120[0x3];
-    s8 f123;        /* 0x123 */
-    u8 pad124[0x3];
-    s8 f127;        /* 0x127 */
-    u8 f128;        /* 0x128 */
-    u8 pad129[0x1A];
-    s8 f143;        /* 0x143 */
-    u8 pad144[0x3];
-    s8 f147;        /* 0x147 */
-    u8 pad148[0x3];
-    s8 f14B;        /* 0x14B */
-    u8 pad14C[0x3];
-    s8 f14F;        /* 0x14F */
-    u8 pad150[0x8];
-    u32 f158;       /* 0x158, the scale x and y halfwords (StgScale, the view of 0x158..0x15F, taken from the record base); every overlay stores them as one word */
-    u16 f15C;       /* 0x15C, the scale z (StgScale.z). The original often stores z and the colour (f15E) as one word: write
-                     * that with STG_SET_SCALEZ_COLOUR (below; ruling 2026-11-07); a hand-written cast word store is refused (D14) */
-    u16 f15E;       /* 0x15E, the colour (StgScale.colour, 0x4210 a mid grey) */
-    MATRIX f160;    /* 0x160, a rotation matrix (st06 passes it to ApplyMatrix; st1d clears it word by word) */
-    SVECTOR f180[11]; /* 0x180, 8-byte vectors (vx, vy, vz, pad); copied whole (lwl/lwr pairs) and read as halfwords; the pad halfword of [0..4] (0x186 + 8 * i) is a brightness (0x4210 or 0x7FFF), and func_8001A050 is handed the 16-byte pairs at 0x188 and 0x198 */
-    s16 f1D8;       /* 0x1D8 */
-    s16 f1DA;       /* 0x1DA */
-    u8 f1DC;        /* 0x1DC */
-    u8 f1DD;        /* 0x1DD */
-    u8 f1DE;        /* 0x1DE, st0a also stores a halfword over it and f1DF: *(u16 *)&r->f1DE */
-    u8 f1DF;        /* 0x1DF */
-    u8 pad1E0[0xE8]; /* st00: the wave of a bobbing object at 0x1E0..0x1E7 (StgWave: (StgWave *)r->pad1E0); st09: three MATRIXes at 0x208, 0x228, 0x248; st0d and st18: 8-byte entries from 0x210 (halfword at +6: 0x216, 0x21E, 0x226) */
-    StgSaved06 f2C8; /* 0x2C8, st06's saved-position record (st19 uses the bytes from 0x2C8 as its own sub-record: cast from (u8 *)r + 0x2C8) */
-    u8 pad2E0[0x28];
-    u16 f308;       /* 0x308 */
-    u16 f30A;       /* 0x30A */
-    s16 f30C;       /* 0x30C */
-    s16 f30E;       /* 0x30E */
-    s16 f310;       /* 0x310 */
-    s16 f312;       /* 0x312 */
-    s32 f314;       /* 0x314 */
-    s32 f318;       /* 0x318 */
-    u16 f31C;       /* 0x31C, a word over f31C and f31E in st05 and st19: *(u32 *)&r->f31C */
-    u16 f31E;       /* 0x31E */
-    SVECTOR f320;   /* 0x320, copied whole by st0a and st0c; f322 is its vy (lh) */
-    u16 f328;       /* 0x328, unsigned flags (lhu); st0c func_801084C8 and others read it as (s16)r->f328 (lh) and compare it with the signed (s16)r->f368. Its address is also handed on (a sub-record): pass (u8 *)r + 0x328 */
-    u16 f32A;       /* 0x32A */
-    u16 f32C;       /* 0x32C, unsigned: st06 flag bits (lhu); signed uses read it as (s16)r->f32C (lh), e.g. st11 func_801058E8 and func_80105F7C */
-    u16 f32E;       /* 0x32E */
-    s16 f330;       /* 0x330 */
-    s16 f332;       /* 0x332 */
-    s16 f334;       /* 0x334, st06 stores a word over f334 and f336: *(u32 *)&r->f334 */
-    s16 f336;       /* 0x336 */
-    s32 f338;       /* 0x338 */
-    u32 f33C;       /* 0x33C, address of an object (PS1_P) */
-    u32 f340;       /* 0x340, address of an object (PS1_P) */
-    u32 f344;       /* 0x344, address of an object (PS1_P) */
+/* The record's field list in regions (m7-rectype1, docs/record-kinds.md): StgRec below is the regions in order, the generic layout
+ * most kinds use. A per-kind record type (after StgRec) takes the same regions and replaces only the bytes its kind lays out
+ * otherwise, so both are flat structs with the same field names and offsets everywhere else. Each region ends where a kind
+ * type of this header starts its own fields; split a region further when a new kind needs it. */
+/* StgRec 0x000..0x34F, the head every kind of this header shares. */
+#define STG_REC_HEAD \
+    u8 f00;         /* 0x00 */ \
+    u8 f01;         /* 0x01 */ \
+    u8 f02;         /* 0x02 */ \
+    u8 f03;         /* 0x03 */ \
+    u8 f04;         /* 0x04 */ \
+    u8 f05;         /* 0x05 */ \
+    u8 f06;         /* 0x06 */ \
+    u8 f07;         /* 0x07 */ \
+    u8 f08;         /* 0x08 */ \
+    u8 f09;         /* 0x09 */ \
+    u8 state;       /* 0x0A */ \
+    u8 f0B;         /* 0x0B */ \
+    s8 f0C;         /* 0x0C */ \
+    s8 f0D;         /* 0x0D */ \
+    u8 f0E;         /* 0x0E */ \
+    u8 f0F;         /* 0x0F */ \
+    s32 f10;        /* 0x10 */ \
+    StgPos pos;     /* 0x14 */ \
+    s32 f1C;        /* 0x1C */ \
+    u32 f20;        /* 0x20 */ \
+    u32 f24;        /* 0x24, address of an object (a StgRec) */ \
+    u32 f28;        /* 0x28, address of an object (a StgRec) */ \
+    u32 f2C;        /* 0x2C, address of an object (a StgRec) */ \
+    u32 f30;        /* 0x30, address of an object (a StgRec) */ \
+    u32 f34;        /* 0x34, address of an object (a StgRec) */ \
+    StgPos f38;     /* 0x38 */ \
+    u32 f40;        /* 0x40 */ \
+    s16 f44;        /* 0x44 */ \
+    s16 f46;        /* 0x46 */ \
+    s16 f48;        /* 0x48 */ \
+    s16 f4A;        /* 0x4A */ \
+    s16 f4C;        /* 0x4C */ \
+    s16 f4E;        /* 0x4E */ \
+    s16 f50;        /* 0x50 */ \
+    s16 f52;        /* 0x52, cleared with f50 as one word (st14 func_8010C70C); st1a reads the word at 0x50 as an address */ \
+    s16 f54;        /* 0x54 */ \
+    s16 f56;        /* 0x56 */ \
+    s16 f58;        /* 0x58 */ \
+    s16 f5A;        /* 0x5A */ \
+    s16 f5C;        /* 0x5C */ \
+    s16 f5E;        /* 0x5E */ \
+    s16 f60;        /* 0x60 */ \
+    s16 f62;        /* 0x62 */ \
+    s16 f64;        /* 0x64 */ \
+    s16 f66;        /* 0x66 */ \
+    u8 pad68[0x6]; \
+    s16 f6E;        /* 0x6E */ \
+    u8 f70;         /* 0x70 */ \
+    u8 f71;         /* 0x71 */ \
+    u8 f72;         /* 0x72 */ \
+    u8 f73;         /* 0x73 */ \
+    u8 f74;         /* 0x74 */ \
+    u8 f75;         /* 0x75 */ \
+    u8 f76;         /* 0x76 */ \
+    u8 f77;         /* 0x77 */ \
+    s32 f78;        /* 0x78 */ \
+    s16 f7C;        /* 0x7C */ \
+    u8 pad7E[0x2]; \
+    s32 f80;        /* 0x80 */ \
+    u8 pad84[0x4]; \
+    s32 f88;        /* 0x88 */ \
+    s32 f8C;        /* 0x8C */ \
+    s32 f90;        /* 0x90 */ \
+    s32 f94;        /* 0x94 */ \
+    u32 f98;        /* 0x98, address of another object record (PS1_P) */ \
+    u32 f9C;        /* 0x9C */ \
+    u32 fA0;        /* 0xA0 */ \
+    u8 fA4;         /* 0xA4 */ \
+    u8 fA5;         /* 0xA5 */ \
+    s8 fA6;         /* 0xA6 */ \
+    s8 fA7;         /* 0xA7 */ \
+    u32 fA8;        /* 0xA8 */ \
+    s8 fAC;         /* 0xAC */ \
+    u8 fAD;         /* 0xAD */ \
+    s16 fAE;        /* 0xAE */ \
+    s16 fB0;        /* 0xB0 */ \
+    s16 fB2;        /* 0xB2 */ \
+    s32 fB4;        /* 0xB4 */ \
+    u32 fB8;        /* 0xB8 */ \
+    s16 fBC;        /* 0xBC */ \
+    s16 fBE;        /* 0xBE */ \
+    s32 fC0;        /* 0xC0 */ \
+    s32 fC4;        /* 0xC4 */ \
+    u8 padC8[0x2]; \
+    u8 fCA;         /* 0xCA */ \
+    u8 padCB[0x1]; \
+    s32 fCC;        /* 0xCC */ \
+    s32 fD0;        /* 0xD0 */ \
+    s32 fD4;        /* 0xD4 */ \
+    u8 fD8;         /* 0xD8 */ \
+    u8 fD9;         /* 0xD9 */ \
+    u8 fDA;         /* 0xDA */ \
+    u8 fDB;         /* 0xDB, flag bits */ \
+    s16 fDC;        /* 0xDC */ \
+    s16 fDE;        /* 0xDE */ \
+    s16 fE0;        /* 0xE0 */ \
+    s16 fE2;        /* 0xE2 */ \
+    u32 fE4;        /* 0xE4 */ \
+    u32 fE8;        /* 0xE8 */ \
+    u32 fEC;        /* 0xEC */ \
+    u32 fF0;        /* 0xF0 */ \
+    s32 fF4;        /* 0xF4 */ \
+    s32 fF8;        /* 0xF8 */ \
+    u8 fFC;         /* 0xFC */ \
+    u8 padFD[0x2]; \
+    s8 fFF;         /* 0xFF, a flag byte set to 0 or -1 (st00 func_8010648C, st06 func_8010C698) */ \
+    u8 f100;        /* 0x100 */ \
+    u8 pad101[0x2]; \
+    s8 f103;        /* 0x103, the slot flags at 4n+3 (0x103..0x14F) are s8, mostly set to -1 */ \
+    u8 pad104[0x3]; \
+    s8 f107;        /* 0x107 */ \
+    u8 f108;        /* 0x108 */ \
+    u8 f109;        /* 0x109, the upper half of a halfword at 0x108 in some kinds (per-kind, left as casts) */ \
+    u8 f10A;        /* 0x10A, the low half of a halfword at 0x10A in some kinds (per-kind, left as casts) */ \
+    s8 f10B;        /* 0x10B */ \
+    u8 f10C;        /* 0x10C */ \
+    u8 pad10D[0x2]; \
+    s8 f10F;        /* 0x10F */ \
+    u8 f110;        /* 0x110 */ \
+    u8 pad111[0x2]; \
+    s8 f113;        /* 0x113 */ \
+    u8 f114;        /* 0x114 */ \
+    u8 pad115[0x2]; \
+    s8 f117;        /* 0x117 */ \
+    u8 f118;        /* 0x118 */ \
+    u8 pad119[0x2]; \
+    s8 f11B;        /* 0x11B */ \
+    u8 pad11C[0x3]; \
+    s8 f11F;        /* 0x11F */ \
+    u8 pad120[0x3]; \
+    s8 f123;        /* 0x123 */ \
+    u8 pad124[0x3]; \
+    s8 f127;        /* 0x127 */ \
+    u8 f128;        /* 0x128 */ \
+    u8 pad129[0x1A]; \
+    s8 f143;        /* 0x143 */ \
+    u8 pad144[0x3]; \
+    s8 f147;        /* 0x147 */ \
+    u8 pad148[0x3]; \
+    s8 f14B;        /* 0x14B */ \
+    u8 pad14C[0x3]; \
+    s8 f14F;        /* 0x14F */ \
+    u8 pad150[0x8]; \
+    u32 f158;       /* 0x158, the scale x and y halfwords (StgScale, the view of 0x158..0x15F, taken from the record base); every overlay stores them as one word */ \
+    u16 f15C;       /* 0x15C, the scale z (StgScale.z). The original often stores z and the colour (f15E) as one word: write \
+                     * that with STG_SET_SCALEZ_COLOUR (below; ruling 2026-11-07); a hand-written cast word store is refused (D14) */ \
+    u16 f15E;       /* 0x15E, the colour (StgScale.colour, 0x4210 a mid grey) */ \
+    MATRIX f160;    /* 0x160, a rotation matrix (st06 passes it to ApplyMatrix; st1d clears it word by word) */ \
+    SVECTOR f180[11]; /* 0x180, 8-byte vectors (vx, vy, vz, pad); copied whole (lwl/lwr pairs) and read as halfwords; the pad halfword of [0..4] (0x186 + 8 * i) is a brightness (0x4210 or 0x7FFF), and func_8001A050 is handed the 16-byte pairs at 0x188 and 0x198 */ \
+    s16 f1D8;       /* 0x1D8 */ \
+    s16 f1DA;       /* 0x1DA */ \
+    u8 f1DC;        /* 0x1DC */ \
+    u8 f1DD;        /* 0x1DD */ \
+    u8 f1DE;        /* 0x1DE, st0a also stores a halfword over it and f1DF: *(u16 *)&r->f1DE */ \
+    u8 f1DF;        /* 0x1DF */ \
+    u8 pad1E0[0xE8]; /* st00: the wave of a bobbing object at 0x1E0..0x1E7 (StgWave: (StgWave *)r->pad1E0); st09: three MATRIXes at 0x208, 0x228, 0x248; st0d and st18: 8-byte entries from 0x210 (halfword at +6: 0x216, 0x21E, 0x226) */ \
+    StgSaved06 f2C8; /* 0x2C8, st06's saved-position record (st19 uses the bytes from 0x2C8 as its own sub-record: cast from (u8 *)r + 0x2C8) */ \
+    u8 pad2E0[0x28]; \
+    u16 f308;       /* 0x308 */ \
+    u16 f30A;       /* 0x30A */ \
+    s16 f30C;       /* 0x30C */ \
+    s16 f30E;       /* 0x30E */ \
+    s16 f310;       /* 0x310 */ \
+    s16 f312;       /* 0x312 */ \
+    s32 f314;       /* 0x314 */ \
+    s32 f318;       /* 0x318 */ \
+    u16 f31C;       /* 0x31C, a word over f31C and f31E in st05 and st19: *(u32 *)&r->f31C */ \
+    u16 f31E;       /* 0x31E */ \
+    SVECTOR f320;   /* 0x320, copied whole by st0a and st0c; f322 is its vy (lh) */ \
+    u16 f328;       /* 0x328, unsigned flags (lhu); st0c func_801084C8 and others read it as (s16)r->f328 (lh) and compare it with the signed (s16)r->f368. Its address is also handed on (a sub-record): pass (u8 *)r + 0x328 */ \
+    u16 f32A;       /* 0x32A */ \
+    u16 f32C;       /* 0x32C, unsigned: st06 flag bits (lhu); signed uses read it as (s16)r->f32C (lh), e.g. st11 func_801058E8 and func_80105F7C */ \
+    u16 f32E;       /* 0x32E */ \
+    s16 f330;       /* 0x330 */ \
+    s16 f332;       /* 0x332 */ \
+    s16 f334;       /* 0x334, st06 stores a word over f334 and f336: *(u32 *)&r->f334 */ \
+    s16 f336;       /* 0x336 */ \
+    s32 f338;       /* 0x338 */ \
+    u32 f33C;       /* 0x33C, address of an object (PS1_P) */ \
+    u32 f340;       /* 0x340, address of an object (PS1_P) */ \
+    u32 f344;       /* 0x344, address of an object (PS1_P) */ \
     StgSub sub;     /* 0x348 */
-    s16 f350;       /* 0x350 */
+/* StgRec 0x350..0x353 in the generic layout. */
+#define STG_REC_350_GENERIC \
+    s16 f350;       /* 0x350 */ \
     u16 f352;       /* 0x352 */
-    StgPos f354;    /* 0x354 */
-    s16 f35C;       /* 0x35C */
-    s16 f35E;       /* 0x35E */
-    s16 f360;       /* 0x360 */
+/* StgRec 0x354..0x363. */
+#define STG_REC_354 \
+    StgPos f354;    /* 0x354 */ \
+    s16 f35C;       /* 0x35C */ \
+    s16 f35E;       /* 0x35E */ \
+    s16 f360;       /* 0x360 */ \
     s16 f362;       /* 0x362 */
-    s16 f364;       /* 0x364 */
-    s16 f366;       /* 0x366 */
-    u16 f368;       /* 0x368, unsigned for masking (lhu); st11 func_80106E04 and st0c func_801084C8 read it as (s16)r->f368 (lh) and compare it with the signed halfword at 0x328 ((s16)r->f328) */
-    u8 f36A;        /* 0x36A, a flag byte in st0a/st0c/st10/st11 (masks 4, 8, 0x10); st04/st05 keep a rand() seed halfword in f36A and f36B, read with one lhu (STG_GET_BYTE_PAIR_HALF; user 2026-11-10, question 31) */
+/* StgRec 0x364..0x36B in the generic layout. */
+#define STG_REC_364_GENERIC \
+    s16 f364;       /* 0x364 */ \
+    s16 f366;       /* 0x366 */ \
+    u16 f368;       /* 0x368, unsigned for masking (lhu); st11 func_80106E04 and st0c func_801084C8 read it as (s16)r->f368 (lh) and compare it with the signed halfword at 0x328 ((s16)r->f328) */ \
+    u8 f36A;        /* 0x36A, a flag byte in st0a/st0c/st10/st11 (masks 4, 8, 0x10); st04/st05 keep a rand() seed halfword in f36A and f36B, read with one lhu (STG_GET_BYTE_PAIR_HALF; user 2026-11-10, question 31) */ \
     u8 f36B;        /* 0x36B, a counter byte in st0a/st0c/st10/st11 */
-    u16 f36C;       /* 0x36C */
-    u8 f36E;        /* 0x36E, a countdown byte in st0a/st0c/st10/st11; st00/st09/st14/st1a/st1d keep a heading halfword in f36E and f36F (STG_SET_BYTE_PAIR_HALF; user 2026-11-10) */
-    u8 f36F;        /* 0x36F */
-    u32 f370;       /* 0x370, one word (user 2026-11-10); st0a, st0c, st10 and st11 use its low byte as a signed counter (*(s8 *)&r->f370) */
-    u16 f374;       /* 0x374, a word over f374 and f376 in st19: *(u32 *)&r->f374 */
-    u16 f376;       /* 0x376 */
-    u16 f378;       /* 0x378, a word over f378 and f37A in st09 and st1a: *(u32 *)&r->f378 */
-    u16 f37A;       /* 0x37A */
-    s16 f37C;       /* 0x37C */
-    s16 f37E;       /* 0x37E */
-    s16 f380;       /* 0x380 */
-    s16 f382;       /* 0x382 */
-    /* 0x384..0x387: four bytes in most kinds (lbu/sb at 0x384, lb at 0x385 and 0x386); some kinds use 0x384 and 0x386 as
-     * halfwords (st04, st09/st14/st1a) and st09 func_80105870 / st00 func_8010648C store all four as one word. pad384 and
-     * pad386 are real bytes; they keep their pad names because the swfix branch stores them by name (rename on its merge). */
-    u8 pad384[0x1]; /* 0x384 */
-    s8 f385;        /* 0x385 */
-    s8 pad386[0x1]; /* 0x386, a signed countdown (lb) */
-    u8 f387;        /* 0x387 */
-    /* 0x388..0x38F: in some kinds the start of a 0x10-byte chase record (func_800364B0: three s16 position halfwords, the
-     * kind byte and the state byte); st09 keeps a height offset at 0x38C, st0b a countdown at 0x38C and a turret index at
-     * 0x38E, st19 two words at 0x388 and 0x38C (its own view). The chase record runs past f38F into pad390 and f395, which
-     * other kinds use, so it has no type of its own: callers pass (u8 *)r + 0x388 (PS1-layout), never &r->f388. */
-    s16 f388;       /* 0x388 */
-    s16 f38A;       /* 0x38A */
-    s16 f38C;       /* 0x38C */
-    u8 f38E;        /* 0x38E */
-    u8 f38F;        /* 0x38F */
-    u8 pad390[0x5];
-    u8 f395;        /* 0x395 */
-    u8 pad396[0x1C];
-    u16 f3B2;       /* 0x3B2 */
-    u8 f3B4;        /* 0x3B4 */
-    u8 pad3B5[0x2B];
-    St1dFx3E0 st1dFx; /* 0x3E0 */
-    u16 f440;       /* 0x440 */
-    u8 pad442[0x9E];
-    u8 f4E0[0x14];  /* 0x4E0, a sub-record the overlays view as StgTabRec (st06), a script cursor (st07) ...: cast its address */
-    u8 pad4F4[0xC];
-    s16 f500;       /* 0x500, a halfword counter (st0a func_8010BCC0: cleared, compared with 0x40, incremented) */
-    u8 pad502[0x66];
-    s16 f568;       /* 0x568 */
-    s16 f56A;       /* 0x56A */
-    u16 f56C;       /* 0x56C */
-    s16 f56E;       /* 0x56E */
+/* StgRec 0x36C..0x573, the rest. */
+#define STG_REC_36C \
+    u16 f36C;       /* 0x36C */ \
+    u8 f36E;        /* 0x36E, a countdown byte in st0a/st0c/st10/st11; st00/st09/st14/st1a/st1d keep a heading halfword in f36E and f36F (STG_SET_BYTE_PAIR_HALF; user 2026-11-10) */ \
+    u8 f36F;        /* 0x36F */ \
+    u32 f370;       /* 0x370, one word (user 2026-11-10); st0a, st0c, st10 and st11 use its low byte as a signed counter (*(s8 *)&r->f370) */ \
+    u16 f374;       /* 0x374, a word over f374 and f376 in st19: *(u32 *)&r->f374 */ \
+    u16 f376;       /* 0x376 */ \
+    u16 f378;       /* 0x378, a word over f378 and f37A in st09 and st1a: *(u32 *)&r->f378 */ \
+    u16 f37A;       /* 0x37A */ \
+    s16 f37C;       /* 0x37C */ \
+    s16 f37E;       /* 0x37E */ \
+    s16 f380;       /* 0x380 */ \
+    s16 f382;       /* 0x382 */ \
+    /* 0x384..0x387: four bytes in most kinds (lbu/sb at 0x384, lb at 0x385 and 0x386); some kinds use 0x384 and 0x386 as \
+     * halfwords (st04, st09/st14/st1a) and st09 func_80105870 / st00 func_8010648C store all four as one word. pad384 and \
+     * pad386 are real bytes; they keep their pad names because the swfix branch stores them by name (rename on its merge). */ \
+    u8 pad384[0x1]; /* 0x384 */ \
+    s8 f385;        /* 0x385 */ \
+    s8 pad386[0x1]; /* 0x386, a signed countdown (lb) */ \
+    u8 f387;        /* 0x387 */ \
+    /* 0x388..0x38F: in some kinds the start of a 0x10-byte chase record (func_800364B0: three s16 position halfwords, the \
+     * kind byte and the state byte); st09 keeps a height offset at 0x38C, st0b a countdown at 0x38C and a turret index at \
+     * 0x38E, st19 two words at 0x388 and 0x38C (its own view). The chase record runs past f38F into pad390 and f395, which \
+     * other kinds use, so it has no type of its own: callers pass (u8 *)r + 0x388 (PS1-layout), never &r->f388. */ \
+    s16 f388;       /* 0x388 */ \
+    s16 f38A;       /* 0x38A */ \
+    s16 f38C;       /* 0x38C */ \
+    u8 f38E;        /* 0x38E */ \
+    u8 f38F;        /* 0x38F */ \
+    u8 pad390[0x5]; \
+    u8 f395;        /* 0x395 */ \
+    u8 pad396[0x1C]; \
+    u16 f3B2;       /* 0x3B2 */ \
+    u8 f3B4;        /* 0x3B4 */ \
+    u8 pad3B5[0x2B]; \
+    St1dFx3E0 st1dFx; /* 0x3E0 */ \
+    u16 f440;       /* 0x440 */ \
+    u8 pad442[0x9E]; \
+    u8 f4E0[0x14];  /* 0x4E0, a sub-record the overlays view as StgTabRec (st06), a script cursor (st07) ...: cast its address */ \
+    u8 pad4F4[0xC]; \
+    s16 f500;       /* 0x500, a halfword counter (st0a func_8010BCC0: cleared, compared with 0x40, incremented) */ \
+    u8 pad502[0x66]; \
+    s16 f568;       /* 0x568 */ \
+    s16 f56A;       /* 0x56A */ \
+    u16 f56C;       /* 0x56C */ \
+    s16 f56E;       /* 0x56E */ \
     s16 f570;       /* 0x570 */
+
+typedef struct StgRec {
+    STG_REC_HEAD
+    STG_REC_350_GENERIC
+    STG_REC_354
+    STG_REC_364_GENERIC
+    STG_REC_36C
 } StgRec;
 STATIC_ASSERT(sizeof(StgRec) == 0x574, stgrec_partial_end);
 #ifndef VERSION_PC /* checked on the PS1 build: the fields are the same types on the PC build, which cannot take this form of offsetof as a constant */
@@ -584,6 +604,28 @@ STATIC_ASSERT(STG_OFF(StgRec, f56A) == 0x56A, stgrec_off_f56A);
 STATIC_ASSERT(STG_OFF(StgRec, f56C) == 0x56C, stgrec_off_f56C);
 STATIC_ASSERT(STG_OFF(StgRec, f56E) == 0x56E, stgrec_off_f56E);
 STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
+#endif
+
+/* Per-kind record types (m7-rectype1, docs/record-kinds.md). A stage object's kind byte f02 picks its handler table, and some
+ * kinds lay out the bytes after the head otherwise than the generic StgRec. A kind type is the same flat record, built from
+ * StgRec's regions, with that kind's own fields where it differs. A handler keeps the StgRec * of its table's call and takes
+ * the kind once at entry: `StgLeashRec *obj = (StgLeashRec *)rec;` (the record is of that kind; no byte-offset view). */
+
+/* The leash kind: a stage object that drifts near the ground (func_80108834 in st10) and turns back towards the home position
+ * it took at spawn once it strays f0D units away (st10 func_801085DC sets home, func_80108734 measures home_dist). The spawn
+ * copies pos to home as one 8-byte record (unaligned word pair). Copies in st03, st05, st06, st08, st0a, st0c, st10, st12, st1b. */
+typedef struct StgLeashRec {
+    STG_REC_HEAD
+    s32 home_dist;  /* 0x350, func_800302E4(&pos, &home) >> 7 */
+    STG_REC_354
+    StgPos home;    /* 0x364, pos at spawn */
+    STG_REC_36C
+} StgLeashRec;
+PS1_LAYOUT(StgLeashRec, 0x574);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(StgLeashRec, home_dist) == 0x350, stgleashrec_off_home_dist);
+STATIC_ASSERT(STG_OFF(StgLeashRec, home) == 0x364, stgleashrec_off_home);
+STATIC_ASSERT(STG_OFF(StgLeashRec, f36C) == STG_OFF(StgRec, f36C), stgleashrec_off_f36c);
 #endif
 
 /* STG_SET_SCALEZ_COLOUR(rec, z, colour): sets the scale z (f15C) and the colour (f15E) of a StgRec together. The
