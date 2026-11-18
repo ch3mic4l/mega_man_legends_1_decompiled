@@ -29,6 +29,11 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         committed at HEAD, must agree with the log it names (segroute102 review: "phase 1's only hit" where the log
                         has two; segroute100: attack 5 declared, the fight log holds attack 3). Prose is not read.
 
+  [N1] totals            A total next to a table is what the table's rows sum to (tools/tablesum.py: a bold `all`/`total` row, a total
+                        line beside a table, `rows (5, 7, 8) ... N functions, M B` against a `#` table, and a summary count against
+                        the function inventory under a heading with those words), in the report and in every doc the review range
+                        changed (m7-bytepair1 r1: rollups that no longer summed; m7-retry33a r1: 20 / 11 / 10 against tables of 19 / 12 / 9).
+
 Tests: tests/test_reportlint.py. The coder runs it last, before the STATUS line stays; reviewers take its output as findings.
 """
 import argparse
@@ -40,6 +45,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import evidence  # noqa: E402
+import tablesum  # noqa: E402
 from routelint import report_range  # noqa: E402
 
 STATUS_RE = re.compile(r"^STATUS: (DONE|BLOCKED)$")
@@ -106,7 +112,7 @@ def lint(report_path, brief_path=None, tree=None):
     """-> [(rule, line number, text)]."""
     text = Path(report_path).read_text(errors="replace")
     lines = text.splitlines()
-    out = []
+    out = [("N1", n, x) for n, x in tablesum.check(text, summary=True, summary_rows=summary_lines(lines))]
     body = [(i + 1, x) for i, x in enumerate(lines) if x.strip()]
     status = STATUS_RE.match(body[-1][1]) if body else None
     if not status:
@@ -174,6 +180,8 @@ def lint(report_path, brief_path=None, tree=None):
                 body_at = git(tree, "show", f"{head or rtip}:{f}")
                 if body_at:
                     out += [("V1", rline, f"{f}:{n}: {x}") for n, x in evidence.check(body_at, tree, logs)]
+                    if f.endswith(".md"):
+                        out += [("N1", rline, f"{f}:{n}: {x}") for n, x in tablesum.check(body_at)]
     if brief_path:
         brief = Path(brief_path).read_text(errors="replace")
         low = text.lower()

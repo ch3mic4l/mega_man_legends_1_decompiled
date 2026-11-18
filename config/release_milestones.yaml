@@ -12762,15 +12762,16 @@ milestones:
   milestone: seg_lake_earned_mb_uptown_win
   start: card-lake-earned-mb-city-gauge
   cd_timing: cpu
-  frames: 26920
-  evidence: 'docs/pc-playthrough.md (m7-pcplay58): segroute77''s Uptown-win inputs (lane3 5c2409fe7) unchanged on the Machine Buster branch with
-    the Life Gauge: the terminal, Uptown, the life-8128 record won, flag 0x52; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry);
-    no new forge'
+  frames: 32012
+  evidence: 'm7-uptown2: m7-pcplay58''s Uptown-win inputs to pass 20400 (segroute77''s, lane3 5c2409fe7), then a live fight found by
+    routesearch beam with no life lost and stage window record 59 kept (pc_game --jev-wrec 3:59): the life-8128 record won at 29596 with
+    life 96, so the Continue gives +0 (E3 retired); sub-city 1 replays identically; flag 0x52; no forge inherited (the Woods 0x604
+    forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_uptown_win.press
-  input_sha256: 9c32bf6ca7776d0335b8f58948de48547b7568a57655f9a12526b6a8647381e6
+  input_sha256: 81582ef6e9495954d766719dede1cc23a1073fbc1fba5b6a1bb87d9f7971fb25
   card:
     generate: true
-    at: 26900
+    at: 31992
     files: 1
     chain: copy
   checks:
@@ -12802,7 +12803,7 @@ milestones:
       hp_max: 96
       flag523: 1
     evidence: 'm7-pcplay58 PC replay: the heal terminal on the way, chapter 8 pending 9'
-  - pass: 26880
+  - pass: 31972
     facts:
       stage: 25
       win: 44
@@ -12811,7 +12812,7 @@ milestones:
       y: -1
       z: 0
       yaw: 0
-      hp: 48
+      hp: 96
       gmode: 3
       msg: 0
       chapter: 9
@@ -12829,13 +12830,15 @@ milestones:
       wsel: 8
       hp_max: 96
       flag523: 1
-    evidence: 'm7-pcplay58 PC replay: the Uptown fight won, stage 25 area 3, chapter 9, life 48 (segroute77: 48)'
+    evidence: 'm7-uptown2 PC replay: the Uptown fight won with no hit and record 59 kept, stage 25 area 3, chapter 9, life 96 (m7-pcplay58: 48 at 26880)'
 - id: card-lake-earned-mb-subcity1
   milestone: seg_lake_earned_mb_subcity1
   start: card-lake-earned-mb-uptown-win
   cd_timing: cpu
   frames: 13040
-  evidence: 'docs/pc-playthrough.md (m7-pcplay58): segroute77''s sub-city-1 inputs (lane3 5c2409fe7) unchanged on the Machine Buster branch; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay58): segroute77''s sub-city-1 inputs (lane3 5c2409fe7) unchanged on the Machine Buster branch; the parent
+    card saves at 96/96 since m7-uptown2, so the Continue adds 0; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster
+    is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_subcity1.press
   input_sha256: 7caff01349f48784ba8c8a7ed082ee0a0db92dcff60ec738638edacf078f8e78
   card:
@@ -17309,9 +17312,14 @@ milestones:
   start: card-lake-earned-mb-maingate-door
   cd_timing: cpu
   frames: 54600
-  evidence: 'docs/playthrough/4-maingate-ending.md P-S103 (m7-segroute103): seg_lake_earned_mb_maingate_phase1_life64''s presses (phase 1 won at life 64), then phase 2 of the Machine Buster won by inputs at attack 3: one hit (64 -> 56 at 34800), the boss (kind 22) at 0 at 45486 with life 56, shots until the record leaves, the scenes to stage 27 area 1, chapter 11 at 54180; no card, no override, no new forge'
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S103 (m7-segroute103): seg_lake_earned_mb_maingate_phase1_life64''s presses (phase 1 won at life 64), then phase 2 of the Machine Buster won by inputs at attack 3: one hit (64 -> 56 at 34800), the boss (kind 22) at 0 at 45486 with life 56, shots until the record leaves, the scenes to stage 27 area 1, chapter 11 at 54180; saves an unmodified generated card at 54590 (card.generate, chain: copy), whose child is P-S108''s ending (seg_lake_earned_mb_maingate_ending, m7-segroute108); no override, no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_maingate_mb_won.press
   input_sha256: 0b2cf310d96bc31d3305d74935c422258310e59568da731c4a979a9c86def383
+  card:
+    generate: true
+    at: 54590
+    files: 1
+    chain: copy
   checks:
   - pass: 20160
     facts:
@@ -17373,3 +17381,162 @@ milestones:
       canteen: 0
       canteen_max: 3
     evidence: 'm7-segroute103 PC replay (rw1): stage 27 area 1 (from 54180), chapter 11, life 56'
+- id: seg_lake_earned_mb_maingate_ending
+  milestone: seg_lake_earned_mb_maingate_ending
+  start: seg_lake_earned_mb_maingate_mb_won
+  cd_timing: cpu
+  frames: 25800
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S108 (m7-segroute108): chapter 11 to the title by inputs from decomp''s Machine Buster win''s card (saved at 54590 in stage 27 area 1, life 56, attack 3): the Continue (life 112), lane3''s m7-segroute104 presses unchanged (decomp''s m7-segroute47 walk to Roll and her question''s first choice), the ending (stage 30) at 6540, the epilogue (stage 21) at 20600, the title at 25700; no override, no forge of its own'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_ending.press
+  input_sha256: 665d3d449cd03165f31d47ad8f5467defa1a5918048078a4eb5f0a7b43a89ee6
+  checks:
+  - pass: 5100
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -3648
+      y: -1
+      z: -135
+      yaw: 2048
+      hp: 112
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 298
+      buster_attack: 3
+      buster_energy: 0
+      buster_range: 0
+      part0: 14
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute108 PC replay: the card''s Continue, stage 27 area 1 at the scene''s hand-over point, chapter 11, life 112 of 112 (the card holds 56), 2980z, attack 3'
+  - pass: 5420
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -3408
+      y: -1
+      z: 441
+      yaw: 2116
+      hp: 112
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 298
+      buster_attack: 3
+      buster_energy: 0
+      buster_range: 0
+      part0: 14
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute108 PC replay: in front of Roll, life 112, just before the talk (message at 5428)'
+  - pass: 6640
+    facts:
+      stage: 30
+      win: 49
+      area: 0
+      x: 0
+      y: -1
+      z: 0
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 298
+      buster_attack: 3
+      buster_energy: 0
+      buster_range: 0
+      part0: 14
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute108 PC replay: stage 30 (the ending, from 6540) in play, chapter 11'
+  - pass: 20680
+    facts:
+      stage: 21
+      win: 40
+      area: 1
+      x: 0
+      y: 0
+      z: 0
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 298
+      buster_attack: 3
+      buster_energy: 0
+      buster_range: 0
+      part0: 14
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute108 PC replay: stage 21 (the epilogue, from 20600), chapter 11'
+  - pass: 25750
+    facts:
+      stage: 1
+      win: 20
+      area: 0
+      x: 0
+      y: 0
+      z: 0
+      yaw: 0
+      hp: 80
+      gmode: 3
+      chapter: 0
+      pending_chapter: 0
+      zenny_raw: 0
+      buster_attack: 0
+      buster_energy: 0
+      buster_range: 0
+      part0: 0
+      part1: 0
+      part2: 0
+      wsel: 0
+      hp_max: 80
+      flag523: 0
+      flag537: 0
+      flag538: 0
+      flag539: 0
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 0
+    evidence: 'm7-segroute108 PC replay: the title (stage 1, from 25700; chapter 0, life 80 as the title sets it)'
