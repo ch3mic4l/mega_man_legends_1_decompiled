@@ -28,8 +28,8 @@ with the table; the per-card `Evidence:` lines follow the table. The manifest's 
 in the column (it asserts the same value at its own pass). The "no hit" and "heal" notes in the Owner column are the owning
 tasks' records; the cards show only the life at the save.
 
-**Current census (m7-segroute111fix, master merged at `baee058ac`):** `tools/pc/forge_census.py --chain
-seg_lake_earned_mb_maingate_omega_through --life-max 80` gives "40 entries; 0 forge" and **6 joins below life_max**: rows 2 (+69), 8
+**Current census (m7-segroute112fix, at `575604d77`; was m7-segroute111fix at `baee058ac`):** `tools/pc/forge_census.py --chain
+seg_lake_earned_mb_maingate_omega_through --life-max 80` gives "40 entries; 0 forge" and **6 joins below life_max**: rows 2 (+18, was +69: m7-segroute112 re-recorded `route-attack_unforged`, life 62 at the save), 8
 (+34), 13 (+30), 18 (+64), 21 (+40) and 36 (`-street3-out`, +60). Rows 7 and 9 are at full life now (saved at 34667 and 33497,
 m7-pcplay71), row 32 too (31992, 96 of 96, m7-uptown2), row 1 since m7-segroute111. The table below and the "Totals" and "The joins
 left" sections are the m7-segroute106 snapshot (historical) where they differ from this census.
