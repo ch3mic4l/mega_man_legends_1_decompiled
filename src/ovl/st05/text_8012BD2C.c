@@ -1039,7 +1039,7 @@ s32 func_8001A0A8(s32 idx);
 
 /* Switch on f0B: 0: when func_80042238(player) is nonzero, func_80053A08(0, 0x32) and f0B += 1; 1: when mask 0x08000000 of D_80098A58 is
  * clear and func_8001A0A8(0) is 0, calls func_8012B8FC(record). */
-void func_8012C1F4(StgRec *obj) {
+void St05_step_message_32(StgRec *obj) {
     switch (obj->f0B) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
@@ -1055,8 +1055,8 @@ void func_8012C1F4(StgRec *obj) {
     }
 }
 
-/* Same step as func_8012C1F4 with message 0x34: state 0 waits for func_80042238 and requests it, state 1 waits for the message window and sound slot 0, then func_8012B8FC resets the record. */
-void func_8012C29C(StgRec *obj) {
+/* Same step as St05_step_message_32 with message 0x34: state 0 waits for func_80042238 and requests it, state 1 waits for the message window and sound slot 0, then func_8012B8FC resets the record. */
+void St05_step_message_34(StgRec *obj) {
     switch (obj->f0B) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
@@ -1481,32 +1481,35 @@ void func_8012CFDC(StgRec *rec) {
 #undef FX
 
 /* The same function as st08's func_80111248 (identical asm: tools/families.py). */
-void func_8012D11C(StgRec *r) {
-    StgFx *effect = (StgFx *)r;
-    StgFx *fx;
+/* When f0F enables the source update, advances f09 and uses mask 0x07 of that
+ * counter to gate kind 3 allocation through func_80031618. Copies source fields
+ * into the new effect and varies its position, lifetime and size. */
+void func_8012D11C(StgRec *rec) {
+    StgFx *source = (StgFx *)rec;
+    StgFx *child;
 
-    if (effect->f0F == 1) {
-        if (!(effect->f09 & 7)) {
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                fx->kind = 3;
-                fx->f2 = effect->f2;
-                fx->f3 = effect->f3;
-                fx->f0C = effect->f0C; /* f0C copied before the f0D store: store order kept for the match */
-                fx->f0D = 1;
-                fx->f0E = 0x40 - (rand() & 0xF);
-                fx->f0F = effect->f0F;
-                fx->f1C = effect->f1C - (rand() & 0x7F);
-                fx->f20 = effect->f20 - (rand() & 0x7F);
-                fx->f1E = effect->f1E; /* f1E before f14/f18: store order kept for the match */
-                fx->f14 = 0x3D48004E;
-                fx->f18 = 0x2E404040;
-                fx->f22 = 0x20;
-                fx->f23 = 0;
-                fx->f24 = (rand() & 0x3F) + 0xDC;
+    if (source->f0F == 1) {
+        if (!(source->f09 & 7)) {
+            child = (StgFx *)func_80031618();
+            if (child != NULL) {
+                child->kind = 3;
+                child->f2 = source->f2;
+                child->f3 = source->f3;
+                child->f0C = source->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                child->f0D = 1;
+                child->f0E = 0x40 - (rand() & 0xF);
+                child->f0F = source->f0F;
+                child->f1C = source->f1C - (rand() & 0x7F);
+                child->f20 = source->f20 - (rand() & 0x7F);
+                child->f1E = source->f1E; /* f1E before f14/f18: store order kept for the match */
+                child->f14 = 0x3D48004E;
+                child->f18 = 0x2E404040;
+                child->f22 = 0x20;
+                child->f23 = 0;
+                child->f24 = (rand() & 0x3F) + 0xDC;
             }
         }
-        effect->f09 += rand() & 3;
+        source->f09 += rand() & 3;
     }
 }
 
@@ -1563,6 +1566,9 @@ void func_8012D2F4(StgRec *obj) {
 }
 
 /* The same function as st08's func_8011154C (identical asm: tools/families.py). */
+/* Steps a live effect by moving it with random offsets, increasing its size, adjusting
+ * its packed colour and counting down its signed lifetime. Calls func_80031988
+ * when its lifetime is nonpositive. */
 void func_8012D420(StgRec *obj) {
     if (*(s8 *)&((StgFx *)obj)->f0E > 0) {
         ((StgFx *)obj)->f1C = ((StgFx *)obj)->f1C - (rand() & 3);

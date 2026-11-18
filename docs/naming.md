@@ -547,6 +547,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x8012C1F4` | `St05_step_message_32` | func | Requests message 0x32 through `func_80053A08` after the player readiness check and waits for the message and sound before resetting the record. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st05 0x8012C29C` | `St05_step_message_34` | func | Requests message 0x34 through `func_80053A08` after the player readiness check and waits for the message and sound before resetting the record. [m7-names59 r1](naming-log.md#m7-names59-r1) |
 | `st1a 0x80126780` | `Stg_init_tile_pair_flag_56` | func | Tests scene flag 0x56 during initialization and uses `Map_cell_tile` and `func_8003AC9C` to update two tiles when set. [m7-names59 r1](naming-log.md#m7-names59-r1) |
 | `st1a 0x80126550` | `Stg_init_tile_pair_flag_5A` | func | Tests scene flag 0x5A during initialization and uses `Map_cell_tile` and `func_8003AC9C` to update two tiles when set. [m7-names59 r1](naming-log.md#m7-names59-r1) |
 | `st1a 0x801265F4` | `Stg_init_tile_pair_flag_5B` | func | Tests scene flag 0x5B during initialization and uses `Map_cell_tile` and `func_8003AC9C` to update two tiles when set. [m7-names59 r1](naming-log.md#m7-names59-r1) |
