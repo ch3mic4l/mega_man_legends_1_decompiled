@@ -997,7 +997,7 @@ extern u8 D_8011842D[];
 /* Init: func_8003AC24(0x40100) is stored at +0x20; a 0 result frees the record with func_800319F4 and returns. Otherwise clears bytes +0x14..+0x18, sets +0x19 = D_80118345 and +0x1A..+0x1D from the tables D_8011837F, D_801183B9, D_801183F3, D_8011842D indexed by twice bytes +0x15..+0x18, and advances f08. */
 void func_80111A2C(StgRec *h) {
     s32 node;
-    u8 temp_v1;
+    u32 temp_v1;
 
     node = func_8003AC24(0x40100);
     *(s32 *)((u8 *)h + 0x20) = node; /* PS1-layout: HED node word at +0x20 */
@@ -1076,7 +1076,7 @@ extern u8 D_8011856D[];
 /* Same shape as func_80111A2C: func_8003AC24(0x30100) is stored at +0x1C (0 frees the record). Clears bytes +0x14..+0x18, sets +0x16 = D_80118485 and +0x17..+0x1A from the tables D_801184BF, D_801184F9, D_80118533, D_8011856D indexed by twice bytes +0x15..+0x18, and advances f08. */
 void func_80111D60(StgRec *h) {
     s32 node;
-    u8 temp_v1;
+    u32 temp_v1;
 
     node = func_8003AC24(0x30100);
     *(s32 *)((u8 *)h + 0x1C) = node; /* PS1-layout: HED node word at +0x1C */
