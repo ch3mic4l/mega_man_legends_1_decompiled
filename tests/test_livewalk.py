@@ -572,3 +572,44 @@ def test_await_kite_unarmed_jump_still_dodges():
     assert not w.foe_seen and w.k > 0
     r = w(st(104, 5000, "s0:1:0:5000:-80:-500:1:0:1"))
     assert w.i == 0 and r.startswith("A ") and w.fpos == (5000, 0)        # a dodge; the leg's position kept current
+
+
+def test_parse_pieces():
+    # m7-segroute114: --jev-recs' pieces= (src/pc/game/jev_link.c append_pieces): index, x, z, live d of each piece the save would clear
+    s = jev_run.parse_state_line(line() + " shots=- pieces=p79:-1024:5632:75,p82:-2560:6144:0")
+    assert s["pieces"] == [{"rec": 79, "x": -1024, "z": 5632, "d": 75}, {"rec": 82, "x": -2560, "z": 6144, "d": 0}]
+    assert jev_run.parse_state_line(line() + " pieces=-")["pieces"] == [] and "pieces" not in state()
+    assert "p79" not in s                                       # the item is not read as a key of its own
+
+
+def test_keep_clear_and_discs():
+    # m7-segroute114: the ray from the source through the player, and on past it, against the discs
+    assert lw.keep_clear((0, 0), (0, 100), [[0, 1000, 300]]) == -300          # dead ahead, past the player: crossed
+    assert lw.keep_clear((0, 0), (0, 100), [[500, 1000, 300]]) == 200         # 500 to the side, radius 300
+    assert lw.keep_clear((0, 0), (0, 100), [[0, -1000, 300]]) == 700          # behind the source: measured from it
+    s = jev_run.parse_state_line(line() + " pieces=p79:-1024:5632:75,p82:-2560:6144:0")
+    assert lw.keep_discs(s, {"pts": [[1, 2, 3]], "pieces": {"off": 384, "r": 800}}) == [[1, 2, 3], [-640, 6016, 800]]   # 82 worn: none
+
+
+def test_keep_steps_the_line_of_fire_off_a_piece_and_picks_the_dodge_side():
+    # m7-segroute114: a KITE leg whose foe (0, 0) has the player at (0, -1000) and a piece beyond at (0, -3000): the ray from the foe
+    # through the player crosses it, so the player steps across (no shot yet: the source is the foe point)
+    leg = {"x": 0, "z": 0, "r": 100000, "act": "KITE", "near": 500, "keep": {"pts": [[0, -3000, 500]], "hold": 4}}
+    foe = " foe=100 fx=0 fy=0 fz=0 fm=0"
+    w = lw.LiveWalker([leg])
+    w(jev_run.parse_state_line(line(pas=100, z=-1000) + foe))                 # arrives: the act phase
+    r = w(jev_run.parse_state_line(line(pas=102, z=-1000) + foe))
+    assert r.startswith(way(1, 0) + " ") and r.endswith(" 4")
+    # the piece well off the ray: the leg's own step (locked on, firing)
+    w = lw.LiveWalker([dict(leg, keep={"pts": [[3000, -3000, 500]]})])
+    w(jev_run.parse_state_line(line(pas=100, z=-1000) + foe))
+    assert w(jev_run.parse_state_line(line(pas=102, z=-1000) + foe)) == "A R2 4"
+    # a dodge (shot kind 9 seen first at (0, -500), coming along +z at the player at (0, 0)): without keep it steps to -x (side 0:
+    # the player's side of the line), with a piece north-west the step goes to +x, which aims the next shots north-east
+    walk = {"x": 0, "z": -3000, "r": 50, "dodge": {"shot": [9], "r": 500}}
+    w = lw.LiveWalker([walk])
+    w(sline(100, shots="s0:9:0:0:-200:-500:0:0:1"))
+    assert w(sline(102, shots="s0:9:0:0:-200:-430:0:0:1")).startswith(way(-1, 0) + " ")
+    w = lw.LiveWalker([dict(walk, keep={"pts": [[-1000, 2000, 300]], "shot": [9]})])
+    w(sline(100, shots="s0:9:0:0:-200:-500:0:0:1"))
+    assert w(sline(102, shots="s0:9:0:0:-200:-430:0:0:1")).startswith(way(1, 0) + " ")

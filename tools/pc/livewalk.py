@@ -56,6 +56,13 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
   and press the fire button on every other step (LiveWalker.lob_threat); it comes before "mark". "near": D (m7-pcplay69): with no
   threat, a boss farther than D is walked toward (the fire button "near_fire" on every other step) instead of firing from afar.
 
+- any leg's "keep": {"pts": [[X, Z, R], ...], "pieces": {"off": O, "r": R}, "shot": [kinds], "hold": H, "step": D} (m7-segroute114,
+  the Uptown boss's stage pieces): the boss's line of fire is kept off those discs; with "pieces", also off a disc of radius R centred
+  O units up both axes from each piece of the state line's `pieces=` (pc_game --jev-recs) whose d is not yet 0. The source is the point where the newest shot of those kinds was first seen (the stream's
+  origin; the state line's foe point before any); the ray from it through the player is the line a missed shot flies on. A dodge picks the
+  side whose point after the step leaves that ray clearer of the discs (keep_clear); with no shot to dodge, a ray that comes within a
+  disc makes the player step across it, to the clearer side, held H passes (default 6), instead of the leg's own step.
+
 A press is "BUTTONS HOLD" ("- 6": nothing for 6 passes, the step's own length). A route's own presses (`seq`, `sseq`, `heal`'s
 `seq`) hold at least 4 passes (m7-pcplay69): the live probe refuses a shorter one (src/pc/game/jev_link.c JEV_MIN_HOLD, the Redux
 pad's rule) and ends the run with `bad reply`, so `walk` (and routesearch's spec check) refuses such a route before it starts.
@@ -127,6 +134,30 @@ def find(s, key):
     return None
 
 
+def keep_discs(s, kp):
+    """A "keep" dict's discs [[x, z, r], ...] (m7-segroute114): kp['pts'], and with kp['pieces'] {"off": O, "r": R} one disc per piece
+    of the state line's `pieces=` whose d is above 0, centred at (x + O, z + O)."""
+    out = [list(p) for p in kp.get("pts", [])]
+    pc = kp.get("pieces")
+    if pc:
+        out += [[p["x"] + pc.get("off", 0), p["z"] + pc.get("off", 0), pc.get("r", 500)] for p in s.get("pieces", []) if p["d"] > 0]
+    return out
+
+
+def keep_clear(src, p, pts):
+    """How far the ray from `src` through `p` (and on past it) stays outside the discs `pts` ([[x, z, r], ...]): the least
+    (distance from a disc's centre to the ray) - r over the discs, negative when the ray crosses one (m7-segroute114: a missed shot
+    flies on along it). A disc behind `src` is measured from `src`."""
+    vx, vz = p[0] - src[0], p[1] - src[1]
+    n = math.hypot(vx, vz) or 1.0
+    ux, uz = vx / n, vz / n
+    best = math.inf
+    for x, z, r in pts:
+        t = max(0.0, (x - src[0]) * ux + (z - src[1]) * uz)
+        best = min(best, math.hypot(src[0] + ux * t - x, src[1] + uz * t - z) - r)
+    return best
+
+
 def nearest(recs, x, z):
     return min(recs, key=lambda r: (r["x"] - x) ** 2 + (r["z"] - z) ** 2) if recs else None
 
@@ -169,6 +200,8 @@ class LiveWalker(doorroute.Walker):
             # m7-segroute100: a leg's "yawoff" is added to the yaw it steers from (the Main Gate's area 8, after its foe: the d-pad
             # moved the player as if facing yaw + 0x800, the camera in front of him); the log shows the offset yaw
             s = dict(s, yaw=(s["yaw"] + off) & 0xFFF)
+        kp = self.route[self.i].get("keep") if self.i < len(self.route) else None
+        src = self.keep_source(s, kp) if kp else None
         dg =self.route[self.i].get("dodge") if self.i < len(self.route) and self.route[self.i].get("act") != "HUNT" else None
         if dg:
             # m7-segroute62: any leg with "dodge" ({"shot": [kinds], "r": R, "side": 0|1|-1, "hold": H}, as HUNT's) steps out of a shot
@@ -179,11 +212,15 @@ class LiveWalker(doorroute.Walker):
                 # 1,500 units in one step); the leg's own step must see it, so no dodge consumes it
                 th = None
             if th is not None:
-                r = self.dodge_press(s, th, dg)
+                r = self.dodge_press(s, th, dg, kp and dict(kp, pts=keep_discs(s, kp)), src)
                 if self.route[self.i].get("act") in ("FIGHT", "KITE") and self.fpos is not None:
                     # m7-segroute113: a dodge step skips the leg's own step, so keep its previous position current; else the
                     # "moved more than 1,500 units in one step" arrival rule compares with a point from before the dodge
                     self.fpos = (s["x"], s["z"])
+        if r is None and src is not None and self.phase == "act" and not self.fight_jumped(s, self.route[self.i]):
+            r = self.keep_press(s, src, dict(kp, pts=keep_discs(s, kp)))
+            if r is not None and self.route[self.i].get("act") in ("FIGHT", "KITE") and self.fpos is not None:
+                self.fpos = (s["x"], s["z"])      # as a dodge step: the leg's own step is skipped
         if r is None:
             r = self.decide(s)
         if self.rlog is not None:
@@ -212,7 +249,7 @@ class LiveWalker(doorroute.Walker):
         # m7-pcplay69fix (pcplay69 review P2): the lob and ORBIT state (lob sides and positions, step counts, the orbit's side and
         # last point) is a fight's too, and starts clean with each leg
         for k in ("dg_by", "dg_sub", "dg_since", "dg_jumped", "dg_threat", "dg_side", "dg_tjump",
-                  "lobprev", "lob_sides", "lob_n", "orb_side", "orb_last", "orb_stuck", "orb_n"):
+                  "lobprev", "lob_sides", "lob_n", "orb_side", "orb_last", "orb_stuck", "orb_n", "keep_src", "keep_seen"):
             self.__dict__.pop(k, None)
         r = super().next_leg()
         if self.i < len(self.route) and "kill" in self.route[self.i] and self.kill_at is not None:
@@ -487,14 +524,53 @@ class LiveWalker(doorroute.Walker):
             chord.append(lb["fire"])
         return f"A {'+'.join(chord) or '-'} {hold}"
 
-    def dodge_press(self, s, th, dg):
+    def dodge_press(self, s, th, dg, kp=None, src=None):
         """The step out of the threat `th` (shot_threat's tuple) for a leg's `dodge` dict: across its line, and with "jump": D (m7-segroute78)
-        also CROSS (a jump) once the shot is within D (a corridor's wall leaves no room to step aside)."""
-        r = self.across(s, th[1], th[2], dg.get("side", 0), dg.get("hold", 6), at=(th[3], th[4]))
+        also CROSS (a jump) once the shot is within D (a corridor's wall leaves no room to step aside). With the leg's "keep" `kp`
+        (m7-segroute114) the side is the one whose point after the step leaves the line of fire clearer of the keep discs, when the
+        two differ."""
+        side = dg.get("side", 0)
+        if kp and src is not None:
+            n = math.hypot(th[1], th[2]) or 1.0
+            px, pz, d = -th[2] / n, th[1] / n, kp.get("step", 200)
+            a = keep_clear(src, (s["x"] + px * d, s["z"] + pz * d), kp["pts"])
+            b = keep_clear(src, (s["x"] - px * d, s["z"] - pz * d), kp["pts"])
+            if a != b:
+                side = 1 if a > b else -1
+        r = self.across(s, th[1], th[2], side, dg.get("hold", 6), at=(th[3], th[4]))
         if dg.get("jump") and th[0] <= dg["jump"] and r.startswith("A "):
             b, _, h = r[2:].partition(" ")
             r = f"A {b}+CROSS {h}" if b != "-" else f"A CROSS {h}"
         return r
+
+    def keep_source(self, s, kp):
+        """The line of fire's source for a leg's "keep" `kp` (m7-segroute114): the point where the newest shot of the kinds kp['shot']
+        (default [1]) was first seen, kept across samples (self.keep_src); before any, the state line's foe point (fx, fz) when a foe
+        is shown, else None."""
+        seen, now = self.__dict__.setdefault("keep_seen", set()), set()
+        for r in s.get("shots", []):
+            if r["kind"] in kp.get("shot", [1]):
+                k = (r["pool"], r["index"])
+                now.add(k)
+                if k not in seen:
+                    self.keep_src = (r["x"], r["z"])
+        self.keep_seen = now
+        if getattr(self, "keep_src", None) is None and s.get("foe", -1) >= 0 and "fx" in s:
+            return (s["fx"], s["fz"])
+        return getattr(self, "keep_src", None)
+
+    def keep_press(self, s, src, kp):
+        """With no shot to dodge (m7-segroute114): when the ray from `src` through the player comes within a keep disc, a step across
+        it to the side whose point after the step leaves the ray clearer (kp['hold'] passes, default 6); else None (the leg goes on)."""
+        here = keep_clear(src, (s["x"], s["z"]), kp["pts"])
+        if here >= 0:
+            return None
+        vx, vz = s["x"] - src[0], s["z"] - src[1]
+        n = math.hypot(vx, vz) or 1.0
+        px, pz, d = -vz / n, vx / n, kp.get("step", 200)
+        a = keep_clear(src, (s["x"] + px * d, s["z"] + pz * d), kp["pts"])
+        b = keep_clear(src, (s["x"] - px * d, s["z"] - pz * d), kp["pts"])
+        return self.walk_press(s, px * (1 if a >= b else -1), pz * (1 if a >= b else -1), kp.get("hold", 6))
 
     def across(self, s, vx, vz, side, hold, at=None):
         """A walking press across the line (vx, vz), to its left (side 1) or right (-1) as the world sees it; side 0 with `at` (a point
