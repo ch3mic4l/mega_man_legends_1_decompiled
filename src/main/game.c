@@ -1077,7 +1077,7 @@ void func_80013890(u8* rec) {
 
 extern u8 D_800C1B10[]; /* Game_work, read here by byte offset (PS1-layout); [] keeps lui addressing (outside the gp window) */
 extern u16 D_800C0C26[], D_800C0C2A[];
-void func_8001456C(s32 tab);
+void Title_menu_tabs_draw(s32 tab);
 #define GW_U8(o) (gw[o])
 #define GW_U16(o) (*(u16 *)(gw + (o)))
 
@@ -1110,16 +1110,16 @@ void Title_menu_step(u8 *obj) {
         GW_U8(0x50) = 0;
         GW_U8(0x51) = 0;
         Title_draw_backdrop();
-        func_8001456C((s8)obj[0xC]); /* PS1-layout */
+        Title_menu_tabs_draw((s8)obj[0xC]); /* PS1-layout */
         break;
     case 2:
         Title_draw_backdrop();
-        func_8001456C((s8)obj[0xC]); /* PS1-layout */
+        Title_menu_tabs_draw((s8)obj[0xC]); /* PS1-layout */
         func_80013F60(obj);
         break;
     case 3:
         Title_draw_backdrop();
-        func_8001456C((s8)obj[0xC]); /* PS1-layout */
+        Title_menu_tabs_draw((s8)obj[0xC]); /* PS1-layout */
         if ((D_800C0C2A[0] & 0x10) && (s8)obj[0xC] > 0) { /* PS1-layout */
             func_8001A008(0x81, 1, 0);
             obj[0xC]--; /* PS1-layout */
@@ -1197,7 +1197,7 @@ void Title_menu_step(u8 *obj) {
         break;
     case 5:
         Title_draw_backdrop();
-        func_8001456C((s8)obj[0xC]); /* PS1-layout */
+        Title_menu_tabs_draw((s8)obj[0xC]); /* PS1-layout */
         Moji_work_stop_all();
         D_800C1B92[0] = 0;
         func_80012F78(func_800155A4);
@@ -1208,7 +1208,7 @@ void Title_menu_step(u8 *obj) {
 #undef GW_U16
 
 /* The title's Continue object (kind 5; the object is the byte record `obj`: kind at +0, step at +1, hold timer u16 at +4, the cursor = the signed
- * byte at +0xC). Step 0 waits for the fade-in countdown D_80098A72 (meanwhile it runs Title_draw_backdrop and func_8001456C with the cursor), then
+ * byte at +0xC). Step 0 waits for the fade-in countdown D_80098A72 (meanwhile it runs Title_draw_backdrop and Title_menu_tabs_draw with the cursor), then
  * starts fade 1 (func_80017C30) and steps on; step 1 runs Moji_work_stop_all, sets the hold timer to 0x384 and steps on; step 2 clears the pad edge
  * and state words, opens the card screens (func_800665FC(0), the load screen's state machine), runs the shared update func_800137D4 and steps
  * on once the fade is done (func_80013F60); step 3 steps the card screens until they are done (the step byte moves by what func_800665FC
@@ -1221,7 +1221,7 @@ void func_80013CA0(u8 *obj) {
     case 0:
         if (D_80098A72[0] != 0) {
             Title_draw_backdrop();
-            func_8001456C((s8)obj[0xC]);
+            Title_menu_tabs_draw((s8)obj[0xC]);
             break;
         }
         func_80017C30(1);
@@ -1262,7 +1262,7 @@ void func_80013CA0(u8 *obj) {
 extern s32 D_80098A58[]; /* the debug/option flag word (bit 0x40000000 ends the wait of step 2) */
 extern u32 D_8008CB64[]; /* the text handed to func_8005382C */
 
-/* The object of a message screen: step 0 waits for the fade D_80098A72 to be 0 (the fade step and the cursor of func_8001456C run while it is not), then closes the message windows and starts
+/* The object of a message screen: step 0 waits for the fade D_80098A72 to be 0 (the fade step and the cursor of Title_menu_tabs_draw run while it is not), then closes the message windows and starts
  * the text D_8008CB64 in slot 0 (entry -1) with the hold timer (u16 at +4) at 0x384; step 2 ends the screen (step 0, object kind 4) when D_80098A58 bit 0x40000000 or a button bit 8 is set,
  * with the sound 0x83 on the button. The step is the byte at +1. */
 void func_80013E0C(u8 *obj) {
@@ -1270,7 +1270,7 @@ void func_80013E0C(u8 *obj) {
     case 0:
         if (D_80098A72[0] != 0) {
             Title_draw_backdrop();
-            func_8001456C((s8)obj[0xC]); /* PS1-layout */
+            Title_menu_tabs_draw((s8)obj[0xC]); /* PS1-layout */
             break;
         }
         func_80017C30(1);

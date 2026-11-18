@@ -5,7 +5,7 @@
 
 /* The rest of the original game unit after Title_draw_backdrop (0x80014394..0x80014AC0): -G0, D1 amendment 2026-10-28 (sixteenth, user), docs/compiler.md.
  * func_80014394 reads the display-buffer pointer D_80098934 by an absolute lui/lw before each of its two AddPrims, which only -G0 with a scalar extern
- * produces (at -G32 every device-free form is 27 lines off); func_8001456C is closer at -G0 as well (25 lines, score 1115, against 51 lines, score 2550, at -G32). */
+ * produces (at -G32 every device-free form is 27 lines off); Title_menu_tabs_draw is closer at -G0 as well (25 lines, score 1115, against 51 lines, score 2550, at -G32). */
 
 /* One display buffer (PS1-layout, 0x90 bytes, two of them in a row from 0x800C0C48; the same type as src/main/game.c's): the display
  * environment, the drawing environment and an eight-entry ordering table. */
@@ -83,10 +83,9 @@ extern s8 D_800C1B6B[];
 /* Draws the title menu's tab strip (tab = the highlighted tab, 0..3): three tabs (rows at y 0x94, 0xA4 and 0xB4, the clut x 0x20 for the
  * highlighted one and 0x10 for the others), a fourth tab only while D_800C1B28 is set (its picture and clut follow the signed byte
  * D_800C1B6B, 0..2; any other value leaves the packet unfilled but still links it) and a semi-transparent black plate behind them. The callers
- * pass a signed byte; the original compares the whole register, so the parameter is a word. MATCHING since m7-retry34c (the form found in
- * m7-solsw99 at 5 lines, with the highlighted palette row in its own local): the fourth tab links through the display buffer read in the
- * call, and the plate through the cursor's post-increment. */
-void func_8001456C(s32 tab) {
+ * pass a signed byte; the original compares the whole register, so the parameter is a word. The title screen objects in game.c call it
+ * every frame of their menu steps. */
+void Title_menu_tabs_draw(s32 tab) {
     POLY_FT4 *p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     POLY_F4 *f;
     GameDB *db;
@@ -98,14 +97,14 @@ void func_8001456C(s32 tab) {
     MENU_TAB_QUAD(p, tab == 2 ? 0x20 : 0x10, 0x78, 0xB4, 0xC8, 0xC4, 0, 0xD8, 0x50, 0xE8);
     p++;
     if (D_800C1B28[0] != 0) {
-        s32 t, lit;
+        s32 row, lit_row;
 
         setlen(p, 9);
         setcode(p, 0x2C);
         p->tpage = GetTPage(0, 0, 0x140, 0x100);
-        t = (D_800C1B6B[0] + 1) * 2;
-        lit = t + 1; /* the highlighted tab's palette row; NEEDED: inline `t + 1` keeps the old branch shape (25 lines, 1360 / 1364 B) */
-        p->clut = GetClut((tab == 3 ? lit : t + 2) * 0x10, 0x1F1);
+        row = (D_800C1B6B[0] + 1) * 2;
+        lit_row = row + 1; /* the highlighted tab's palette row; NEEDED: inline `row + 1` keeps the old branch shape (25 lines, 1360 / 1364 B) */
+        p->clut = GetClut((tab == 3 ? lit_row : row + 2) * 0x10, 0x1F1);
         setRGB0(p, 0x80, 0x80, 0x80);
         setSemiTrans(p, 0);
         switch (D_800C1B6B[0]) {

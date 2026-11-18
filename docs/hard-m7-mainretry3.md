@@ -27,7 +27,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_800133D8` | `main/game` | 9 | 52 / 64 | `hard.md:555` | excluded: D1: boot-rung file boundary / device-only scheduling form (docs/hard.md:559-570) |
 | `func_80013578` | `main/game` | 10 | 100 / 100 | `hard-m7-mainsixteenth1.md:8` | excluded: D1: boot-rung file boundary / device-only scheduling form (docs/hard.md:559-570) |
 | `func_800137D4` | `main/game` | 28 | 184 / 188 | `hard-m7-mainninth1.md:10` | eligible |
-| `func_8001456C` | `main/game_80014394` | 25 | 1360 / 1364 | `hard-m7-maintwelfth1.md:13` | excluded: over 1,000 B |
+| `Title_menu_tabs_draw` | `main/game_80014394` | 25 | 1360 / 1364 | `hard-m7-maintwelfth1.md:13` | excluded: over 1,000 B |
 | `func_80015DB4` | `main/game_800155A4` | 37 | 312 / 308 | `hard-m7-mainninth1.md:12` | eligible |
 | `func_80016E90` | `main/game_800155A4` | 74 | 328 / 324 | `hard-m7-mainleast1.md:14` | excluded: recent retry: hard-m7-mainleast1.md:14 |
 | `func_800175D8` | `main/game_800155A4` | 6 | 8 / 32 | `hard.md:203` | excluded: machine-state stack-switch stubs: native no-op; matching requires register-pinning devices (docs/hard.md:143-157,203-217) |
@@ -193,7 +193,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_800534E0` | `main/game_800485E4` | 0 | 464 / 464 | `hard-m7-devsweep1.md:54` | excluded: recorded device: docs/hard-m7-devsweep1.md:54 |
 | `func_8005382C` | `main/game_800485E4` | 22 | 476 / 476 | `hard-ptrorder.md:106` | excluded: recent retry: hard-m7-mainnear1.md:29 |
 | `func_80053B40` | `main/game_800485E4` | 110 | 1976 / 1980 | `hard-m7-mainfifteenth1.md:10` | excluded: over 1,000 B |
-| `func_800545C8` | `main/game_800485E4` | 20 | 204 / 204 | `hard-m7-mainnineteenth1.md:11` | excluded: recent retry: hard-m7-mainleast1.md:11 |
+| `Moji_cmd_87_wait_color` | `main/game_800485E4` | 20 | 204 / 204 | `hard-m7-mainnineteenth1.md:11` | excluded: recent retry: hard-m7-mainleast1.md:11 |
 | `Moji_cmd_A5_aim_camera` | `main/game_800485E4` | 24 | 528 / 528 | `hard-m7-devsweep2.md:316` | excluded: recorded device: docs/hard-m7-devsweep2.md:316 |
 | `Moji_cmd_B8_answer_list_build` | `main/game_800485E4` | 74 | 928 / 928 | `hard-m7-mainbig2.md:8` | eligible |
 | `func_80057A24` | `main/game_800485E4` | 11 | 120 / 112 | `hard-m7-mainbig4.md:15` | excluded: device-bound: parked constant / single-use pointer across call (docs/hard-m7-mainbig4.md:15) |

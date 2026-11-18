@@ -5133,11 +5133,10 @@ void Moji_draw_86_newline(MojiSlot *slot) {
     slot->draw = draw_pos + 1;
 }
 
-/* A MojiCmdFn (a timed wait that then switches the colour set): the first call sets flag 0x01000000 and reads the counter from the halfword at the parse
- * position + 1; every call sets flag 0x10000000; while the counter is positive it counts down; when it is not, flag 0x01000000 is cleared, the counter becomes
- * 5, the parse position steps by 3 (and is also the text start), the colour set takes the colour, +0x71..+0x73 are cleared and D_80098A58 |= 0x200000.
- * Always returns 0. */
-s32 func_800545C8(MojiSlot *slot) {
+/* Message script command 0x87 (MojiCmdFn, command table D_8008A91C): waits the halfword count after the opcode, one step per call (mask
+ * 0x10000000 set on the slot meanwhile); then resets the colour set to the colour, clears +0x71..+0x73, moves the script on by 3 and
+ * sets mask 0x200000 in D_80098A58. Always returns 0. */
+s32 Moji_cmd_87_wait_color(MojiSlot *slot) {
     if ((slot->flags & 0x1000000) == 0) {
         slot->flags |= 0x1000000;
         slot->cnt = Moji_read_u16(PS1_P(u8, slot->w6C + 1));

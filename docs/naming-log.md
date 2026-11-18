@@ -6660,3 +6660,10 @@ symbols are unchanged.
 |---|---|---|---|
 | `main 0x8005DE28` | `Map_stage_marker_draw` (was `func_8005DE28`) | func | Draws the map marker and its frame after the near-cell update. It reads the current stage's map origin and the player's position to calculate the cell offsets. |
 | `StageRow +0x08 / +0x0A` | `origin_x` / `origin_y` | fields | The marker and near-cell update subtract the signed halfwords from the corresponding player coordinates to get stage-relative map coordinates. |
+
+## m7-retry34c r1
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_800545C8` | `main/game_800485E4.c` | `Moji_cmd_87_wait_color` (opcode 0x87 of the command table, the `Moji_cmd_XX_what` scheme) | kept (`slot`) | none (`D_80098A58` has many users and no certain name) |
+| `func_8001456C` | `main/game_80014394.c` | `Title_menu_tabs_draw` | `t` -> `row`, `lit` -> `lit_row` (the palette rows); `tab`, `p`, `db` kept | none (`D_800C1B6B` and `D_80098934` keep their names) |

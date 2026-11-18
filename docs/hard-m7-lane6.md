@@ -89,7 +89,7 @@ commits in the last two days).
 |---|---|---|---|
 | `func_80067174` | | | MATCHING (`3a3a7bcd`, `2552035e`), named `Card_slot_save_load` (`50defb62`, `c9270383`) |
 | `func_80065E08` | 1,716 B | | MATCHING (`a3063148`), named `Save_image_check` (`fc513542`); `docs/pc-card.md` and `docs/claims.md` still use the old name |
-| `func_8001456C` | 1,364 B | score 26,490 -> 2,550 | FUNCTIONAL, improved, with a new functest (`c0609178`, `df313ad3`); the farm permuter job never started inside its 3,000 s deadline (the queue) and was cancelled |
+| `Title_menu_tabs_draw` | 1,364 B | score 26,490 -> 2,550 | FUNCTIONAL, improved, with a new functest (`c0609178`, `df313ad3`); the farm permuter job never started inside its 3,000 s deadline (the queue) and was cancelled |
 | `func_80065384` | 1,828 B | score 39,856 -> 210 | FUNCTIONAL, improved (`d48f17bf`): the six blocks written out; the farm permuter (20 min, 8 cores, 23,202 iterations) only tied |
 | `func_80050C2C` | 2,256 B | score 28,936 -> 1,065 | FUNCTIONAL, improved (`27a2e9cc`): register allocation left; the farm permuter (20 min, 8 cores, 38,329 iterations) got 180 against its base 235 only inside a `do { } while (0)`, not kept |
 | `func_8004A060` | 3,116 B | 456 -> 343 (2,600 -> 3,112 B; score 21,135 -> 2,170) | FUNCTIONAL, improved (`f363e7f8`): the four ramps written out (they shared one body); its functest now covers every shape |

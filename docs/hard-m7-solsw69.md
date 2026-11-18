@@ -122,7 +122,7 @@ probe. Shared setup and history-screening time is excluded from active minutes.
 | main/game_8002C794 `func_8002CBDC` | 7 / 433 / 984:968 | Untried; four initialized SVECTOR pads are required for defined GTE word reads. | `hard-m7-retry4a`; `hard-m7-mainninth2` |
 | st19/text `func_80106238` | 12 / 450 / 616:616 | Fresh miss; selector reuse and byte-expression forms above. | `hard-m7-stagesingle3`; `hard-m7-solsw38` |
 | st08/text_80102498 `func_80103ED0` | 38 / 704 / 540:552 | Untried; known exact family form holds a one-use wait-table address across opaque calls, explicitly refused. | `hard-m7-retry7c`; `hard-m7-solsw20` |
-| main/game_80014394 `func_8001456C` | 25 / 1115 / 1360:1364 | Untried; CLUT branch/default layout and packet scheduling; complete-link arms already tried. | `hard-m7-maintwelfth1`; prior `hard-m7-solsw51` |
+| main/game_80014394 `Title_menu_tabs_draw` | 25 / 1115 / 1360:1364 | Untried; CLUT branch/default layout and packet scheduling; complete-link arms already tried. | `hard-m7-maintwelfth1`; prior `hard-m7-solsw51` |
 | st19/text `func_8010720C` | 31 / 1158 / 412:440 | Untried; early one-use +0x2E8 address, repeated scaling and saved-register gap; typed tail/single-sibling gap already tried. | `hard-m7-stageasm22`; prior `hard-m7-solsw3` |
 | main/game_8002C794 `func_8002C8CC` | 47 / 1858 / 320:324 | Untried; queue/index/offset and alias scheduling; typed queue/cursor forms already tried. | `hard-m7-mainretry3`; `hard-m7-solsw20` |
 | main/game_8002C794 `func_8002C794` | 64 / 2170 / 304:312 | Untried; packed fields/count alias scheduling; typed queue forms already tried. | `hard-m7-mainretry3`; `hard-m7-solsw20` |

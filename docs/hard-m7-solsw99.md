@@ -118,7 +118,7 @@ resolved whole-unit NON_MATCHING lines / score / built:original bytes.
 | `func_8003B5B4` | 13 / 710 / 764:764 | Fresh resumed miss below: real multi-field Game_work views avoid the scalar alias; complete clean views still miss. The exact request-only diagnostic retains the old backward/raw accesses and is not eligible. `hard-m7-retry10a.md`, `hard-m7-solsw27.md`, `hard-m7-solsw65.md`. No D1 or game-variable memmap workaround. |
 | `func_8001DD88` | 15 / 1275 / 56:56 | Untried: absolute stream-byte access versus configured -G32 and required overlapping-stream order. `hard-m7-mainrule1.md`, `hard-m7-solsw64.md`. No compiler-setting change. |
 | `func_80035724` | 17 / 1000 / 432:452 | Fresh resumed miss below: real effect fields, complete arms and consumed parameters still miss; no qualifying same-offset frame witness established. Earlier typed coordinates, complete arms, widths and hit-slot placements: `hard-m7-retry12b.md`, `hard-m7-solsw53.md`, `hard-m7-solsw59.md`. |
-| `func_8001456C` | 25 / 1115 / 1360:1364 | Fresh resumed miss: best 5 / 35 / 1364:1364; the CLUT branch shape now matches, but palette-index registers still differ. Complete tab/plate-link arms were already measured. `hard-m7-maintwelfth1.md`, `hard-m7-solsw51.md`, `hard-m7-solsw69.md`. |
+| `Title_menu_tabs_draw` | 25 / 1115 / 1360:1364 | Fresh resumed miss: best 5 / 35 / 1364:1364; the CLUT branch shape now matches, but palette-index registers still differ. Complete tab/plate-link arms were already measured. `hard-m7-maintwelfth1.md`, `hard-m7-solsw51.md`, `hard-m7-solsw69.md`. |
 | `func_8001E968` | 26 / 143 / 384:384 | Fresh resumed miss below: isolated control and best stay 20 / 108 / 384:384. Real multi-field views, per-word aggregates, byte deserialization, consumed-value reuse and complete case bodies do not match. Earlier typed input, helpers, table-store order and direct returns: `hard-m7-retry12c.md`, `hard-m7-solsw10.md`, `hard-m7-solsw50.md`, `hard-m7-solsw68.md`. No empty reload boundary. |
 | `func_80063C30` | 31 / 823 / 704:704 | Fresh resumed miss below: isolated control and best 12 / 728 / 704:704. Consumed active/phase/player-flag values and byte deserialization do not fix the separate initial byte load. Earlier defined views: exact negative array index remains UB. `hard-m7-mainseventh1.md`, `hard-m7-retry11b.md`, `hard-m7-solsw60.md`. |
 | `func_8001E550` | 63 / 2503 / 364:368 | Untried: original fourth vector word is unwritten and consumed by callees. Keep the defined zero; `hard-m7-retry12c.md`, `hard-m7-solsw50.md`, `hard-m7-solsw68.md`. |
@@ -238,11 +238,11 @@ The earlier setup attempt raced build.ninja regeneration, causing an unknown
 expected target; make expected and a sequential rerun resolved that setup error.
 
 
-## Resumed miss: func_8001456C
+## Resumed miss: Title_menu_tabs_draw
 
 About 42 active minutes across 21:18..21:31 and 21:52..22:20 PST; the intervening
 bone proof, promotion and naming pass are excluded. No menu source change is
-retained. The existing assembly-derived func_8001456C fixture remains.
+retained. The existing assembly-derived Title_menu_tabs_draw fixture remains.
 
 The best full-width ordinary-C form is **5 lines / score 35 / 1364:1364 B**, up
 from the resolved 25 / 1115 / 1360:1364 control. It takes the plate packet through
@@ -658,7 +658,7 @@ view, helper, signature, field declaration or exception.
 
 ## Final bounded menu check and conversion closure
 
-The remaining three minutes of func_8001456C's 45-minute conversion allowance
+The remaining three minutes of Title_menu_tabs_draw's 45-minute conversion allowance
 were used for three explicit independent packet-store orders after the two-row
 menu promotion demonstrated that opening. All preserve the GetTPage/GetClut
 read and call order. The fourth packet's length/code fields and three colour

@@ -379,7 +379,7 @@ collision probe in `game_800485E4.c`, which the two lanes now share by function)
 
 m7-userpath14 (decomp lane, r1-r2): six functions of `game_800485E4.c` (the file is shared with lane 3 by function). FUNCTIONAL with their own
 tests: `main:func_80049C54` (1,036 bytes, the collision probe that stopped the play path; 4,642 checks), `Moji_sub_00_frame_unfold` (772 bytes; 138,764 checks, the
-selected mutation set of 75, 70 rejected, 5 argued equivalent), `Moji_cmd_A4_wait_frames` (65,712 checks, 28 of 28 mutants rejected) and `func_800545C8` (96,313
+selected mutation set of 75, 70 rejected, 5 argued equivalent), `Moji_cmd_A4_wait_frames` (65,712 checks, 28 of 28 mutants rejected) and `Moji_cmd_87_wait_color` (96,313
 checks, 37 of 37); `func_80053A08` and `Moji_cmd_8F_cd_load` matched. The play path now stops at `func_8005ACA8` (lane 3's, FUNCTIONAL on `lane3`, not yet
 merged); the user and scripted paths reach 40,000 passes.
 

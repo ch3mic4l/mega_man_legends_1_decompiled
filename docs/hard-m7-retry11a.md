@@ -44,7 +44,7 @@ These are fresh base-body NON_MATCHING compilations against the original objects
 | `main/game_8002D004` | `func_8002FA38` | 16 lines, score 435, 440/444 B | Unchanged FUNCTIONAL: prologue save order, dead alias pad local; excluded: scheduling device (alias pad). |
 | `main/game_800485E4` | `func_80049C54` | 17 lines, score 330, 1028/1036 B | Unchanged FUNCTIONAL: s4/v1 allocation differs; excluded: regalloc dead end. |
 | `ovl/st03/text_8010A5D0` | `func_8010AB8C` | 18 lines, score 839, 364/368 B | Unchanged FUNCTIONAL: current source and prior retry5a retain register/address scheduling differences; no newly allowed exact form. |
-| `main/game_800485E4` | `func_800545C8` | 20 lines, score 130, 204/204 B | Unchanged FUNCTIONAL: register numbering only; excluded: regalloc dead end. |
+| `main/game_800485E4` | `Moji_cmd_87_wait_color` | 20 lines, score 130, 204/204 B | Unchanged FUNCTIONAL: register numbering only; excluded: regalloc dead end. |
 | `ovl/st00/text_80106B10` | `func_80107060` | 21 lines, score 693, 344/352 B | Unchanged FUNCTIONAL: current source and prior retry5a retain register/address scheduling differences; no newly allowed exact form. |
 | `main/game_800485E4` | `func_8005382C` | 22 lines, score 118, 476/476 B | Unchanged FUNCTIONAL: new named-constant probes above do not match; earlier device forms remain refused. |
 | `main/game_800485E4` | `func_80050400` | 22 lines, score 685, 1016/1032 B | Unchanged FUNCTIONAL: baseline best, no form helps; excluded: regalloc dead end. |

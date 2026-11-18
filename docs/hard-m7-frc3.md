@@ -19,7 +19,7 @@ job IDs were lost across the reboot; their durable run-folder identifiers and
 
 | Function | Retained frame form | Search identifier | Search time / client elapsed | Base to best score | Disposition |
 |---|---|---|---|---|---|
-| main `func_800545C8` | Existing narrow counter test/store; no pad | `pf-15641c9408fa6554`, dl360; farm job ID unavailable | 1,500 s / unavailable | 120 to 105 | FUNCTIONAL; best adds redundant pointers and a parked mask, rejected |
+| main `Moji_cmd_87_wait_color` | Existing narrow counter test/store; no pad | `pf-15641c9408fa6554`, dl360; farm job ID unavailable | 1,500 s / unavailable | 120 to 105 | FUNCTIONAL; best adds redundant pointers and a parked mask, rejected |
 | main `func_8005CCF4` | `unused[2]`, sp+0x10..0x17, covered by same-file `func_80062118` | `pf-79b4b3d2d94c4c29`, big-box; farm job ID unavailable | 1,500 s / unavailable | 1,480 to 790 | FUNCTIONAL; best narrows the copy of x to `short`, rejected; only independent field-read order was retained before reboot |
 | main `func_80053B40` | `unused[2]`, sp+0x20..0x27, covered by same-file `func_8006147C` | `pf-89bea724a82059fd`, chris-box; farm job ID unavailable | 1,500 s / unavailable | 2,615 to 2,155 | FUNCTIONAL; best introduces a narrow hcells temporary across the width store, rejected |
 | main `func_80051F08` | Existing pad-free form; no sibling explanation found | `bur4517g`, chris-box; `pf-fe1d9276572008c1` | 1,500 s / 2,593.97 s | 1,160 to 690 | FUNCTIONAL; best parks 0x200 in a reused local, rejected |
@@ -44,7 +44,7 @@ in source comments, which are historical measurements of other contexts.
 
 | Function | Differing lines | Score | Built / expected bytes |
 |---|---:|---:|---:|
-| main `func_800545C8` | 20 | 130 | 204 / 204 |
+| main `Moji_cmd_87_wait_color` | 20 | 130 | 204 / 204 |
 | main `func_8005D39C` | 43 | 1,020 | 296 / 292 |
 | main `func_8005CCF4` | 64 | 1,348 | 504 / 520 |
 | main `func_80053B40` | 84 | 2,600 | 1,976 / 1,980 |

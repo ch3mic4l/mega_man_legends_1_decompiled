@@ -73,7 +73,7 @@ The original keeps the `-1` in `v0`, `a & b` in a register of its own (`a3`) and
 - With a third local `c` for `a & b`, every order of the three declarations and three statement orders (18 forms): 8 lines, scores 75 to
   280. None beats the committed form's 75.
 
-### `func_800545C8` (`game_800485E4.c`): 20 lines (scratch, score 130), register numbering only
+### `Moji_cmd_87_wait_color` (`game_800485E4.c`): 20 lines (scratch, score 130), register numbering only
 
 The flags word `| 0x10000000` lives in `a1` here and in `v1` in the original. Scratch scores:
 - `cnt >= 1`, `&= ~0x1000000`, or `cnt = cnt - 1`: the same (130).
