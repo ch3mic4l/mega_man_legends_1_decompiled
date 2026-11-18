@@ -716,7 +716,7 @@ void func_80101904(StgRec *h) {
     } else {
         h->st1dFx.f426 = -4;
     }
-    sub->f428 = (sub->f428 + (u16)sub->f426) & 0xFFF;
+    sub->f428 = (sub->f428 + sub->f426) & 0xFFF;
     sub->f42C = sub->f42C + 1;
     if (sub->f42C == 0x40) {
         if (*(s16 *)&rec[0x64] == 0) { /* PS1-layout */
@@ -1001,7 +1001,7 @@ void func_80102070(StgRec *r) {
             /* off is a local so that each pool access forms its own sym(reg) address, as in the original (no hoisted base) */
             s32 off = i * 0x3C0;
             if (*(s8 *)&D_8009F108[off] != 0) {
-                u8 t = D_8009F108[off + 2];
+                u32 t = D_8009F108[off + 2];
                 if (t == 0x37) {
                     c37++;
                 }
@@ -1247,11 +1247,9 @@ void func_801027AC(StgRec *h) {
 /* On the fA7 completion marker, checks a linked record and selects
  * animation 3, changes motion values and advances f0B. Sound 0x1C5 follows
  * mask 0x08 in each checked record; the actor identities are unknown. */
-#ifdef NON_MATCHING
 void func_80102864(StgRec *rec) {
-    u8 *record_bytes = (u8 *)rec;
     u8 *linked_record;
-    s8 completion_marker;
+    s32 completion_marker;
 
     if (rec->fA6 & 8) {
         func_8001A050(0x1C5, &rec->pos);
@@ -1259,8 +1257,8 @@ void func_80102864(StgRec *rec) {
     completion_marker = rec->fA7;
     if (completion_marker == -1) {
         rec->f0C = rec->f0C & 0xFE;
-        if ((s8)rec->f0E == record_bytes[0x43A] || rec->f0D == record_bytes[0x43A]) { /* PS1-layout */
-            linked_record = func_80036294(record_bytes[0x43A]); /* PS1-layout */
+        if ((s8)rec->f0E == rec->st1dFx.f5A || rec->f0D == rec->st1dFx.f5A) {
+            linked_record = func_80036294(rec->st1dFx.f5A);
             if (linked_record[0xA6] & 8) { /* PS1-layout */
                 func_8001A050(0x1C5, (StgPos *)(linked_record + 0x14)); /* PS1-layout */
             }
@@ -1268,12 +1266,12 @@ void func_80102864(StgRec *rec) {
                 rec->fAC = 3;
                 func_800322A8((u8 *)rec, 3, 0);
                 rec->st1dFx.f430 = 0;
-                *(u16 *)&rec->f44 = *(u16 *)&rec->f44 * 2; /* PS1-layout */
+                rec->f44 = (u16)rec->f44 * 2;
                 rec->st1dFx.f426 = (u16)rec->st1dFx.f426 * 2;
                 linked_record[0xE] = linked_record[0xE] & 0xBF; /* PS1-layout */
-                rec->f0B = rec->f0B + 1;
-                rec->f0C = rec->f0C | 0x80;
-                if ((s8)rec->f0E == record_bytes[0x43A]) { /* PS1-layout */
+                rec->f0B++;
+                rec->f0C |= 0x80;
+                if ((s8)rec->f0E == rec->st1dFx.f5A) {
                     linked_record = func_80036294(rec->f0D);
                     linked_record[0xE] = linked_record[0xE] & 0xFB; /* PS1-layout */
                 }
@@ -1282,16 +1280,13 @@ void func_80102864(StgRec *rec) {
             rec->fAC = 3;
             func_800322A8((u8 *)rec, 3, 0);
             rec->st1dFx.f430 = 0;
-            *(u16 *)&rec->f44 = *(u16 *)&rec->f44 * 2; /* PS1-layout */
-            rec->f0B = rec->f0B + 1;
-            rec->f0C = rec->f0C | 0x80;
+            rec->f44 = (u16)rec->f44 * 2;
             rec->st1dFx.f426 = (u16)rec->st1dFx.f426 * 2;
+            rec->f0B++;
+            rec->f0C |= 0x80;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102864);
-#endif
 
 /* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
  * D_80114AA8[byte +9] runs on the record. */
@@ -1303,7 +1298,7 @@ void func_801029F4(StgRec *h) {
         return;
     }
     PS1_FN(StgFn, D_80114AA8[h->f09])((StgRec *)(u8 *)h);
-    h->st1dFx.f430 = (s16)((u16)h->st1dFx.f430 + 1);
+    h->st1dFx.f430 = h->st1dFx.f430 + 1;
 }
 
 /* Only when the signed byte at +0xA7 == -1: fAC = 1, func_800322A8(h, 1, 0), f44 = 0xC, state
@@ -1319,7 +1314,7 @@ void func_80102A84(StgRec *h) {
         h->fAC = 1;
         func_800322A8(record_bytes, 1, 0);
         h->f44 = 0xC;
-        stored_value = (u16)h->st1dFx.f426;
+        stored_value = (u16)h->st1dFx.f426; /* The unsigned halfword load matches; a signed load differs by 1 instruction. */
         h->state = 0;
         h->f0B = 0;
         record_bytes[0x43B] = 0; /* PS1-layout: record +0x43B: the unnamed bytes at 0x43B (pad3B4) */
@@ -1443,7 +1438,7 @@ void func_80102E10(u8 *record_bytes) {
     s32 x_product;
     s32 z_product;
 
-    *(u16 *)&record_bytes[0x56] = (*(u16 *)&record_bytes[0x56] + (u16)rec->st1dFx.f426) & 0xFFF; /* PS1-layout: raw access through the byte parameter */
+    *(u16 *)&record_bytes[0x56] = (*(u16 *)&record_bytes[0x56] + rec->st1dFx.f426) & 0xFFF; /* PS1-layout: raw access through the byte parameter */
     x_product = *(s16 *)&record_bytes[0x42A] * rsin(rec->st1dFx.f428); /* PS1-layout: raw access through the byte parameter */
     *(s16 *)&record_bytes[0x14] = *(u16 *)&record_bytes[0x420] + (x_product >> 0xC); /* PS1-layout: raw access through the byte parameter */
     z_product = *(s16 *)&record_bytes[0x42A] * rcos(rec->st1dFx.f428); /* PS1-layout: raw access through the byte parameter */
