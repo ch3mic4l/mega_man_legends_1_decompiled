@@ -638,7 +638,7 @@ int main(int argc, char **argv) {
     PcFrontendOptions fe_opts;
     PcUserPaths user_paths;
     PcUserConfig user_config;
-    int player = argc == 1, headless = 0;
+    int player = argc == 1, headless = 0, config_created = 0;
 
     CardOpt card[2] = {{NULL, 0, 0}, {NULL, 0, 0}};
 
@@ -1049,7 +1049,7 @@ int main(int argc, char **argv) {
     }
     if (player) {
         if (pc_user_paths(&user_paths, err, sizeof(err)) != 0 ||
-            pc_user_config_load(user_paths.config, &user_config, err, sizeof(err)) != 0) {
+            pc_user_config_load(user_paths.config, &user_config, &config_created, err, sizeof(err)) != 0) {
             return setup_error("player settings", err);
         }
         fe_opts.window = !headless;
@@ -1068,8 +1068,11 @@ int main(int argc, char **argv) {
         }
         if (!disc_option) {
             if (user_config.disc[0] == 0) {
-                fprintf(stderr, "pc_game: Choose your own disc with disc=/absolute/path/to/disc.chd (or disc.cue) in %s, "
-                                "or run pc_game --play --chd FILE or --play --cue FILE. See docs/playing.md.\n", user_paths.config);
+                /* one line: what was found (a new settings file, or one without a disc), where it is, what to set, the guide */
+                fprintf(stderr, "pc_game: %s %s. Choose your own disc there with disc=/absolute/path/to/disc.chd (or disc.cue), "
+                                "or run pc_game --play --chd FILE or --play --cue FILE. See %s.\n",
+                        config_created ? "created player settings" : "no disc is set in", user_paths.config,
+                        PC_REPO_ROOT "/docs/playing.md"); /* the root is an argument: a % in a clone's name is not a conversion */
                 return 2;
             }
             cue = user_config.disc;
