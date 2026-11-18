@@ -6666,3 +6666,83 @@ symbols are unchanged.
 Retry36d matched two camera starts in `game_80037534.c`. Name the home-position entry `Camera_start_player` and
 the current-setup entry `Camera_reset_behind_player`. Both already have comments and readable locals. The existing PC
 equivalence tests follow the names.
+
+## m7-names54 r1
+
+Naming pass on st0e and st1a. The st0e movement handler `func_80105414` gained a short comment.
+The 272 B st0e `func_8010381C` takes the master family name `Stg_state_tint_step` from st13.
+It runs the handler indexed by `state` and updates the packed tint and its countdown for kind 2.
+The symbol address stays `0x8010381C`. Splat regenerates the pointer at `0x8011030C`.
+
+### Applied locals and parameters
+
+| Overlay | Function | Identifiers |
+|---|---|---|
+| st0e | `func_80105414` | `h` → `record_bytes` |
+| st0e | `func_801031F0` | `temp_s1` → `colour_bytes` |
+| st0e | `func_80104518` | `temp_v0` → `vertical_speed` |
+| st0e | `func_801048F8` | `temp_v0` → `effect` |
+| st0e | `func_80105344` | `temp_v0` → `remaining` |
+| st0e | `func_801055F8` | `temp_v0` → `effect` |
+| st0e | `func_801057C4` | `arg0` → `record_bytes` |
+| st0e | `func_801059A8` | `sp10` → `matrix_scale` |
+| st0e | `func_80106630` | `temp_v1` → `current_f54` |
+| st0e | `func_80106A08` | `temp_v0` → `turn_step` |
+| st0e | `func_80106E54` | `arg0` → `record_bytes` |
+| st0e | `func_80106E78` | `arg0` → `record_bytes` |
+| st0e | `func_80106E9C` | `arg1` → `unused` |
+| st0e | `func_8010753C` | `arg1` → `unused` |
+| st0e | `func_8010764C` | `arg1` → `unused` |
+| st0e | `func_801078A8` | `sp10` → `matrix_scale` |
+| st0e | `func_80107B94` | `arg0` → `record_bytes` |
+| st0e | `func_80108448` | `sp18` → `probe_pos` |
+| st0e | `func_80108540` | `temp_v0` → `next_angle` |
+| st0e | `func_80108694` | `sp28` → `matrix_scale` |
+| st0e | `func_80108980` | `temp_v0` → `remaining` |
+| st0e | `func_80108CB4` | `arg0` → `rec` |
+| st1a | `func_80110E20` | `temp_v0` → `turn_step` |
+
+### Deferred names
+
+- st0e `func_8010D944` shares the 148 B fade-step body with st0b `Stg_effect_fade_step`. Lane3 changes the st0b member’s file.
+- st1a `func_8010BEA8` shares the 168 B front-box test with st05 `Stg_player_in_front_box`. Lane3 changes the st0b member’s file.
+- st1a `func_80102438` / `func_80102470` and `func_801039DC` / `func_80103A14` share the selector shape with the named pair in `text_80105278.c`.
+  Each pair writes different cursor globals and reads different tables. The existing pair names do not identify the other pairs.
+- st1a `func_801130D0` remains a proposal for `Stg_text_advance_cursor`. It advances the scrolling-text cursor and updates the displayed byte.
+  Formlint found that widening the existing `c` local matches, which would require a body edit.
+
+The report lists the inherited form findings behind the remaining local-name proposals.
+
+## m7-formfix1 r1
+
+Applied the local and parameter names deferred by m7-names54 r1 after clearing its form findings.
+
+### st0e
+
+| Overlay | Function | Identifiers |
+|---|---|---|
+| st0e | `func_80101BAC` | `temp_v0` → `remaining` |
+| st0e | `func_80102064` | `arg0` → `rec`, `temp_v0` → `saved_x`, `temp_v1` → `saved_y_or_colour`, `temp_a1` → `saved_z`, `temp_a2` → `saved_word` |
+| st0e | `func_8010254C` | `arg0` → `rec`, `temp_s1` → `colour_bytes`, `temp_s2` → `actor_tail` |
+
+### st1a
+
+| Overlay | Function | Identifiers |
+|---|---|---|
+| st1a | `func_8010BE58` | `arg1` → `mode` |
+| st1a | `func_8010C254` | `arg1` → `words`, `var_a1` → `next_value` |
+| st1a | `func_8010C8A0` | `temp_v0` → `countdown`, `temp_v0_2` → `remaining`, `var_a0` → `next_mode` |
+| st1a | `func_8010D5B4` | `arg0` → `dst`, `arg1` → `angle`, `arg2` → `pz`, `arg3` → `py`, `arg4` → `px`, `var_a0` → `rot`, `var_s1` → `vx`, `var_s2` → `vz` |
+| st1a | `func_8010DC90` | `arg0` → `rec`, `temp_s0` → `actor_pos`, `temp_v0` → `heading_result` |
+| st1a | `func_8010E13C` | `var_a1` → `play_sound`, `temp_v0` → `remaining`, `temp_v1` → `anim_frame`, `temp_v2` → `previous_state`, `temp_v3` → `kind_byte` |
+| st1a | `func_8010E21C` | `var_a0` → `play_sound`, `var_s1` → `advance_state`, `temp_v0` → `remaining`, `temp_v1` → `anim_frame`, `temp_v2` → `previous_state`, `temp_v3` → `kind_byte`, `temp_s2` → `tail` |
+| st1a | `func_8010E390` | `temp_v0` → `remaining` |
+| st1a | `func_8010ED2C` | `temp_v0` → `turn_step` |
+| st1a | `func_8010EDBC` | `temp_v0` → `turn_step`, `temp_v0_2` → `signed_step`, `temp_v1` → `anim_frame` |
+| st1a | `func_8010EE8C` | `temp_v0` → `spawned` |
+| st1a | `func_8010EFFC` | `temp_v0` → `step_result` |
+| st1a | `func_8010F0D8` | `temp_v0` → `remaining` |
+| st1a | `func_8010F5C8` | `temp_v0` → `step_result` |
+| st1a | `func_80110CF4` | `temp_v1` → `choice_bits` |
+| st1a | `func_801120E4` | `temp_v1` → `fixed_y` |
+| st1a | `func_801130D0` → `Stg_text_advance_cursor` | `arg1` → `cursor` |

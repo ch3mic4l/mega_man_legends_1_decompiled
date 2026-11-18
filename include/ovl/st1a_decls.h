@@ -847,7 +847,7 @@ void func_8011277C(StgRec *arg0, StgRec *arg1, StgRec *arg2);
 void func_80112818(StgRec *, StgRec *, StgRec *);
 void func_801130A0(StgRec *, StgRec *, StgRec *);
 void func_801130A8(void *, StgRec *, s32);
-void func_801130D0(StgRec *arg0, StgTextCur *arg1);
+void Stg_text_advance_cursor(StgRec *rec, StgTextCur *cursor);
 void func_8011318C(ObjHdr *h);
 void func_80114478(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801144A0(void *arg0, StgInitB *arg1, s32 arg2);

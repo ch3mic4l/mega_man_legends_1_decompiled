@@ -1990,10 +1990,11 @@ s32 func_8010BE18(u8 kind) {
     return 1;
 }
 
-/* When (u8)arg1 is not 1: returns 0x40 for f02 == 0x2A, 0x140 for f02 == 5, else 0x180. When arg1
+/* When (u8)mode is not 1: returns 0x40 for f02 == 0x2A, 0x140 for f02 == 5, else 0x180. When mode
  * is 1: returns D_80131B14[f02] (s16). */
-s16 func_8010BE58(StgRec *rec, s32 arg1) {
-    if ((u8)arg1 != 1) {
+s16 func_8010BE58(StgRec *rec, s32 mode) {
+    /* Caching all three f02 reads gives 5 differing lines (80 B either way). */
+    if ((u8)mode != 1) {
         if (rec->f02 == 0x2A) {
             return 0x40;
         }
@@ -2109,23 +2110,24 @@ void func_8010C1C8(StgRec *rec, s16 *sub) {
     rec->f0B = 0;
 }
 
-/* When the halfword arg1[1] is 0: f114 = 7 and return. Otherwise, when f0E has none of mask 0x03,
- * f114 = 8 if it was 7, else 7. Then, for any nonzero arg1[1], f0E is incremented. */
-void func_8010C254(StgRec *rec, s16 *arg1) {
-    u8 var_a1;
+/* When the halfword words[1] is 0: f114 = 7 and return. Otherwise, when f0E has none of mask 0x03,
+ * f114 = 8 if it was 7, else 7. Then, for any nonzero words[1], f0E is incremented. */
+void func_8010C254(StgRec *rec, s16 *words) {
+    /* Widening the selector gives 6 differing lines (92 B either way). */
+    u8 next_value;
 
-    if (arg1[1] == 0) {
+    if (words[1] == 0) {
         rec->f114 = 7U;
         return;
     }
     if (!(rec->f0E & 3)) {
-        var_a1 = 7;
+        next_value = 7;
         if (rec->f114 == 7) {
-            var_a1 = 8;
+            next_value = 8;
         }
-        rec->f114 = var_a1;
+        rec->f114 = next_value;
     }
-    rec->f0E = (u8) (rec->f0E + 1);
+    rec->f0E = (rec->f0E + 1);
 }
 
 extern u32 D_80131DC8[];

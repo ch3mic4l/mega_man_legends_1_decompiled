@@ -912,6 +912,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-retry35b r1: 18 FUNCTIONAL bodies measured in the linked PS1 build (17,128 target bytes), declarations and helpers exposed, results in docs/hard-m7-retry35b.md | in review; farm test: lane tip (orchestrator) |
 | farmhits | m7-retry34a r1 + m7-retry34afix r1 + m7-retry34afix2 r1: functriage3's B0 (4 D7 bodies, 1,296 B, FAKEMATCH; st0a func_801029CC FAKEMATCH apart, after its new functest), B0c none (st14 ED0C/EFF8/F268 and st05 func_8011DE74 FUNCTIONAL again: cast stores into f4E0 / pad502; st06 func_80108F6C, st14 func_8010EE98 stay FUNCTIONAL), B1 (2 MATCHING, 248 B: Stage_choice_increment, Stage_choice_set; Stage_effect_pickup_test FUNCTIONAL again with func_80046A0C fixture), functriage.py by-name verdicts; `docs/hard-m7-retry34a.md`; farm test: lane tip (orchestrator) | in review |
 | farmhits | m7-retry36d r1 measured the 472 B family and 26 remaining codegen rows. Two MATCHING promotions (684 B) and one 36 B FAKEMATCH promotion (`func_80039B80`). See `docs/hard-m7-retry36d.md`. Farm test: lane tip (orchestrator) | in review |
+| farmhits | m7-retry37a r1 and m7-retry37afix r1: 20 measured FUNCTIONAL retries (7,912 B). The durable trial forms, scores and five near-misses are in `docs/hard-m7-retry37a.md`. Farm test: lane tip (orchestrator) | in review |
+| farmhits | m7-names54 r1 named locals and parameters in 23 st0e and st1a functions, commented one st0e handler, and applied the family name `Stg_state_tint_step`. See `docs/naming-log.md`. Farm test: lane tip (orchestrator) | in review |
+| farmhits | m7-formfix1 r1 cleared or annotated inherited findings in the 20 deferred st0e and st1a functions, applied the deferred names and named `Stg_text_advance_cursor`. See `docs/naming-log.md`. Farm test: lane tip (orchestrator) | in review |
 
 ## Coordination point: `game_80037534.c`
 
