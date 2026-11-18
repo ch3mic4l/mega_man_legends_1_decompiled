@@ -1,7 +1,8 @@
 """Single release-gate farm job. Reuse the build runner's ownership/key/reconcile/cleanup contract.
 
 Only the game target is built. The user's disc (and ROCK_NEO.EXE when an entry forges card equipment) is uploaded read-only into this
-invocation's owned folder and removed on every exit. No shared farm data, foreign jobs, or Servbot calls.
+invocation's owned folder. The farm post hook and the client's finally path unlink the inputs. A later build or release start
+sweeps stale runs left by a killed client.
 """
 from argparse import Namespace
 import json
@@ -87,8 +88,9 @@ def run(a, doc):
         base = gr.ROOT / 'build/pc/release-check'
         base.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(prefix='farm-', dir=base))
+        verified = False
         try:
-            b.check_reachable()
+            b.prepare()
             pack, job = work / 'src.tar.zst', work / 'job.sh'
             pb.make_pack(gr.ROOT, pack, zstd)
             job.write_text(script(a, disc_option, rc_uses_equipment(doc)).replace('set -uo pipefail', 'set -uo pipefail\nexport MML_RELEASE_REVISION=' + shlex.quote(b.rev)))
@@ -108,22 +110,26 @@ def run(a, doc):
                 upload(b, 'MML.bin', image)
             if rc_uses_equipment(doc):
                 upload(b, 'ROCK_NEO.EXE', getattr(a, 'exe', None) or gr.ROOT / 'extract/us/disc/ROCK_NEO.EXE')
-            print(f'release-check: farm job {b.submit()} (8 cores, one job; waiting)', flush=True)
+            post = shlex.join(['rm', '-f', '--', *pb.RELEASE_INPUTS])
+            print(f'release-check: farm job {b.submit(post=post)} (8 cores, one job; waiting)', flush=True)
             b.wait(time.monotonic() + opts.deadline)
             rec = b.status()
             output = b.read('release.log')
-            print(output, end='', flush=True)
             (work / 'release.log').write_text(output or b.read('build.log'))
             raw = b.read('results.json')
-            if raw:
-                (work / 'results.json').write_text(raw)
             status = b.read('status').strip()
-            if rec.get('state') != 'done' or status not in ('0', '1') or rec.get('exit') not in (int(status), None):
+            terminal = rec.get('state') == 'done' or (status == '1' and rec.get('state') == 'failed' and rec.get('exit') == 1)
+            if not terminal or ff.job_active(rec) or status not in ('0', '1') or rec.get('exit') not in (int(status), None):
                 raise ff.FarmError(f'job {b.job} {rec.get("state")}, exit {rec.get("exit")}; see {work.relative_to(gr.ROOT)}/release.log')
             data = json.loads(raw)
             expected = [e['id'] for e in doc['milestones']]
             if data.get('revision') != b.rev or [r['id'] for r in data['results']] != expected or (status == '0') != all(r['pass'] for r in data['results']):
                 raise ff.FarmError('farm result does not cover this manifest or contradicts its exit status')
+            tmp_results = work / 'results.json.part'
+            tmp_results.write_text(raw)
+            tmp_results.replace(work / 'results.json')
+            verified = True
+            print(output, end='', flush=True)
             print(f'release-check: farm evidence {work.relative_to(gr.ROOT)}/results.json (job {b.job}, {rec.get("node")})', flush=True)
             return int(status)
         except ff.Cancelled:
@@ -132,7 +138,7 @@ def run(a, doc):
             print(f'release-check: farm error: {exc}', flush=True)
             return 2
         finally:
-            problems = b.cleanup()
-            if problems:
-                # A cleanup failure must never turn into PASS.
-                raise ValueError('farm cleanup: ' + '; '.join(problems))
+            try:
+                b.finish(verified)
+            except ff.FarmError as exc:
+                raise ValueError(str(exc)) from exc

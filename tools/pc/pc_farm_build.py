@@ -47,11 +47,12 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
    (waiting up to 120 s for a creation command still running there): an empty lock gets `closed` (a creation arriving later refuses),
    the staging folder is deleted when the lock records this nonce and `made`, the run folder when its `.owner` holds the nonce; a
    creation still holding the lock, a staging folder made but not yet recorded (cut off between its mkdir and `made`) or a path that
-   will not go (the run folder, the stage or the lock: each removal counts only when its rm exits 0 and the path is gone afterwards) is
-   a cleanup error (exit != 0, never PASS) and is kept, never reported deleted; foreign paths are kept and said. Not covered: SIGKILL
-   of this command (its folder, lock or stage stays until a later run's sweep), and `mv -T` replacing an EMPTY foreign folder of the same
-   random 16-hex name created between the check and the rename. Each run first deletes pcb- folders older than 12 h that no farm job
-   uses, and `.pcb-*.lock`/`.stage` leftovers older than 12 h; "in use" is functest_farm's FarmView verdict over the whole `farm ls -a`
+   will not go is reported as a cleanup problem. After the programs are fetched and verified the verdict survives with one warning.
+   A deletion failure is recorded by run name and owner nonce in the local cache, scoped to this farm host and runs directory.
+   The next start retries these deletions first and expires their records once both paths are confirmed gone.
+   A cleanup failure before verification is an error. Foreign paths are kept and said. SIGKILL leaves cleanup to a later start.
+   Both the build and release clients check pcb- folders and creation leftovers older than six hours. "In use" is
+   functest_farm's FarmView verdict over the whole `farm ls -a`
    list (the newest 2001 records; plain `ls`, `--active` too, gives only ~200) plus `farm status` of the folder's recorded job id (its
    `job` file, written after the submit): a folder whose status file says ok/fail, or whose job the farm reports ended or forgot, or that
    the list must cover, is swept; one it cannot tell about (its job may be past the cap) is kept and said, and a farm error keeps them
@@ -90,6 +91,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -101,7 +103,9 @@ KEY_PREFIX = "mml-pcb-"
 RUN_PREFIX = "pcb-"
 RUN_RE = re.compile(r"^pcb-[0-9a-f]{12}-[0-9a-f]{16}$")
 AUX_RE = re.compile(r"^\.pcb-[0-9a-f]{12}-[0-9a-f]{16}\.(lock|stage)$")    # a run's creation lock and staging folder, beside its folder
-STALE_MIN = 720                                  # a pcb- folder older than 12 h that no active job uses is a dead run's (and so is an old .pcb- lock or stage)
+STALE_MIN = 360                                  # allow for the default 4 h wait and staging; check farm activity before deleting
+CLEANUP_TIMEOUT = 900                            # a loaded farm's removal took over 7 minutes (2026-11-18)
+RELEASE_INPUTS = ("MML.chd", "MML.cue", "MML.bin", "ROCK_NEO.EXE")
 PIPS = ("ninja_syntax==1.7.2", "pyelftools==0.33", "PyYAML==6.0.3")    # requirements.txt's pins (checked by tests)
 WORK = "build/pc-farm"                           # the pack and the fetched programs, inside the tree's gitignored build/
 FORCE_FAIL_FILE = "src/pc/selftest/selftest.c"
@@ -302,6 +306,9 @@ class Build:
         self.first_submit_at = None                     # time.monotonic() of the first submit: the --local-in-window clock starts there
         self.started = False                            # any confirmed start rules out a local move for the rest of the run
         self.jobs = []                                  # every job id this run submitted (JOBS_FILE)
+        cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+        endpoint = hashlib.sha256(f"{a.remote}\n{self.runs}".encode()).hexdigest()
+        self.pending = cache / "mml-pc-farm-cleanup" / endpoint
 
     def git_rev(self):
         r = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, capture_output=True, text=True)
@@ -314,14 +321,59 @@ class Build:
         """functest_farm's probe_farm: retried, and only a confirmed outage inside the window with --local-in-window builds here."""
         ff.probe_farm(self.rem, say, bool(os.environ.get("PC_FARM_BUILD_FAST")), self.a.local_in_window)
 
+    def prepare(self):
+        self.check_reachable()
+        self.retry_deletions()
+        self.expire_stale()
+
+    def retry_deletions(self):
+        """Retry directories whose jobs already stopped. Expire each receipt after confirming the paths are gone."""
+        try:
+            entries = sorted(self.pending.iterdir())
+        except FileNotFoundError:
+            return
+        except OSError as e:
+            say(f"warning: cannot read pending deletions: {e}")
+            return
+        for entry in entries:
+            if not RUN_RE.fullmatch(entry.name):
+                continue
+            try:
+                nonce = entry.read_text().strip()
+                if not re.fullmatch(r"[0-9a-f]{32}", nonce):
+                    raise ValueError("invalid owner nonce")
+                problems = self.remove_run(entry.name, nonce)
+                if problems:
+                    say(f"warning: pending deletion {entry.name}: " + "; ".join(problems))
+                    continue
+                entry.unlink(missing_ok=True)
+                say(f"confirmed pending deletion of {entry.name}")
+            except FileNotFoundError:
+                continue  # another client completed this receipt
+            except (OSError, ValueError) as e:
+                say(f"warning: pending deletion {entry.name}: {e}")
+
+    def record_deletion(self):
+        self.pending.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode="w", dir=self.pending, delete=False) as receipt:
+            temp = Path(receipt.name)
+            try:
+                receipt.write(self.nonce + "\n")
+                receipt.flush()
+                temp.replace(self.pending / self.name)
+            finally:
+                temp.unlink(missing_ok=True)
+
     def expire_stale(self):
-        """Delete .pcb- creation locks and staging folders older than 12 h (no job ever runs in them), and pcb- folders older than 12 h
+        """Delete old .pcb- creation locks and staging folders (no job ever runs in them), and old pcb- folders
         that no farm job uses (a run killed with SIGKILL leaves one). Which run folders are in use is ff.FarmView's verdict over the
         whole `farm ls -a` list plus `farm status` of each folder's recorded job id (its `job` file): a folder whose job may have fallen
         past the list's cap is kept and said ("cannot tell"), never swept; a farm error keeps them all. A folder with RETRY_FILE (a
         resubmit whose job id was never recorded) is judged by the list alone: no recorded id proves it free."""
         rc, out, err = self.rem.text(f"cd {ff.q(self.runs)} 2>/dev/null || exit 0; for d in {RUN_PREFIX}* .{RUN_PREFIX}*; do [ -e \"$d\" ] && "
-                                     f"[ -n \"$(find \"$d\" -maxdepth 0 -mmin +{STALE_MIN})\" ] || continue; "
+                                     f"[ ! -L \"$d\" ] && [ -n \"$(find \"$d\" -maxdepth 0 -mmin +{STALE_MIN})\" ] || continue; "
+                                     f"case \"$d\" in .pcb-*.lock|.pcb-*.stage) "
+                                     f"n=\"${{d#.}}\"; [ ! -e \"${{n%.*}}\" ] || continue;; esac; "
                                      f"o=$(stat -c %Y -- \"$d/{OWNER}\" 2>/dev/null); j=$(head -c 64 -- \"$d/{JOB_FILE}\" 2>/dev/null | tr -cd 0-9a-z); "
                                      f"s=$(head -n1 -- \"$d/status\" 2>/dev/null | cut -d' ' -f1 | tr -cd a-z); "
                                      f"r=-; [ ! -e \"$d/{RETRY_FILE}\" ] || r=retry; "
@@ -341,10 +393,27 @@ class Build:
             d = f"{self.runs}/{n}"
             # its job id is its only job unless a resubmit is pending (RETRY_FILE): then the retry's id is unknown and only the list can tell
             pending = retry != "-"
-            v = view.verdict(d, created=float(owner) if owner.isdigit() else None, ids=[] if job == "-" or pending else [job],
+            known = view.byid.get(job, view.found.get(job))
+            ids = [] if job == "-" or pending else [job]
+            # A foreign record can protect a folder in use, but cannot prove that our job ended.
+            if known is not None:
+                key = str(known.get("key") or "")
+                tag = key.partition("@")[2]
+                if tag and (not ff.TAG_RE.fullmatch(tag) or ff.tag_room(KEY_PREFIX, tag) < 4):
+                    tag = ""
+                prefix = ff.run_prefix(KEY_PREFIX, n.rsplit("-", 1)[1], tag)
+                if known.get("cwd") != d or not key.startswith(prefix):
+                    if known.get("cwd") == d and ff.job_active(known):
+                        continue
+                    ids = []
+            v = view.verdict(d, created=float(owner) if owner.isdigit() else None, ids=ids,
                              ended=word in ("ok", "fail"), ids_complete=not pending)
             if v == "free":
-                self.sweep(d, "stale run folder")
+                problems = self.remove_run(n)
+                if problems:
+                    say(f"cannot delete a stale run folder {d}: " + "; ".join(problems))
+                else:
+                    say(f"deleted a stale run folder {d}")
             elif v == "unknown":
                 say(f"stale run folder {d} kept: cannot tell whether a farm job still uses it (its job is past the `farm ls` cap)")
 
@@ -381,10 +450,11 @@ class Build:
             if rc != 0:
                 raise ff.FarmError(f"cannot upload {name} (exit {rc}): {(err or out).strip()[:200]}")
 
-    def submit(self):
+    def submit(self, post=None):
         force = "1" if os.environ.get("PC_FARM_BUILD_FORCE_FAIL") == "1" else "0"
         pin = f" --node {ff.q(self.pin)}" if self.pin else ""
-        cmd = (f"run -d --key {ff.q(self.key)} -c {self.cpus} -m {self.a.mem} -t {self.time} --where nfs{pin} --no-venv -n mml-pcb"
+        post_arg = f" --post {ff.q(post)}" if post else ""
+        cmd = (f"run -d --key {ff.q(self.key)} -c {self.cpus} -m {self.a.mem} -t {self.time} --where nfs{pin}{post_arg} --no-venv -n mml-pcb"
                f" bash job.sh {ff.q(self.a.repo_root)} {force} {self.cpus}")
         self.submitting = True
         for k in range(4):
@@ -607,7 +677,7 @@ class Build:
         status, _, gcc = (out if rc == 0 else "").partition(GCC_SEP)
         st = status.split()
         gcc_line(gcc.strip(), rec.get("node"))
-        if rec.get("state") != "done" or rec.get("exit") not in (0, None) or not st or st[0] != "ok":
+        if rec.get("state") != "done" or ff.job_active(rec) or rec.get("exit") not in (0, None) or not st or st[0] != "ok":
             self.show_failure(rec)
             why = " ".join(st[1:]) if st and st[0] == "fail" else f"job {rec.get('state')}, exit {rec.get('exit')}"
             raise BuildFailed(f"{self.rev[:12]}: job {self.job} on {rec.get('node') or '?'}: {why}")
@@ -641,19 +711,20 @@ class Build:
         dest.unlink()
         return len(blob)
 
-    def cleanup(self):
-        """Every exit path: cancel this run's own job (by its key), delete the run folder and its lock (remove_created(): both removals
-        checked), or reconcile() a creation whose reply was lost. -> problems (empty: all clean)."""
+    def cleanup(self, verified=False):
+        """Stop unfinished jobs, remove this run's folder and lock, or reconcile a lost creation reply."""
         self.rem.cancellable = False
         problems = []
         try:
-            if self.submitting:
+            # A verified result requires a terminal job. Earlier attempts ended before their replacements were submitted.
+            if self.submitting and not verified:
                 try:
-                    for r in self.rem.records(self.dir, self.prefix, active=True):
+                    records = lambda: self.rem.records(self.dir, self.prefix, ids=self.jobs)
+                    for r in filter(ff.job_active, records()):
                         rc, out, err = self.rem.farm(self.dir, f"cancel --wait --timeout 60 {ff.q(r['id'])}", timeout=100)
                         if rc != 0:
                             problems.append(f"job not confirmed cancelled: {r['id']} (exit {rc})")
-                    left = self.rem.records(self.dir, self.prefix, active=True)
+                    left = list(filter(ff.job_active, records()))
                     if left:
                         problems.append("jobs still active: " + " ".join(r["id"] for r in left))
                 except ff.FarmError as e:
@@ -662,31 +733,56 @@ class Build:
                 if problems:
                     problems.append(f"run folder kept: {self.dir}")
                 else:
-                    problems += self.remove_created()
+                    problems += self.remove_run(self.name, self.nonce)
+                    if problems:
+                        try:
+                            self.record_deletion()
+                        except OSError as e:
+                            problems.append(f"could not record pending deletion: {e}")
             elif self.creating:
                 problems += self.reconcile()
         finally:
             self.rem.cancellable = True
         return problems
 
-    def remove_created(self):
-        """cleanup() of a run folder this run made: delete it, then its lock; each removal counts only when its rm succeeded and the path
-        is gone afterwards (a lock that will not go is a cleanup problem like the folder). -> problems."""
-        d, lk = ff.q(self.dir), ff.q(self.lock)
+    def finish(self, verified):
+        problems = self.cleanup(verified)
+        if problems:
+            message = "cleanup: " + "; ".join(problems)
+            if not verified:
+                for problem in problems:
+                    say(problem)
+                raise ff.FarmError(message)
+            say("warning: " + message)
+
+    def remove_run(self, name, nonce=None):
+        """Unlink release inputs first so a slow recursive delete does not retain the disc."""
+        path, lock = f"{self.runs}/{name}", f"{self.runs}/.{name}.lock"
+        d, lk = ff.q(path), ff.q(lock)
+        inputs = " ".join(ff.q(f"{path}/{file}") for file in RELEASE_INPUTS)
         gone = "{ [ ! -e %s ] && [ ! -L %s ]; }"
-        script = (f"if rm -rf -- {d} && {gone % (d, d)}; then r=removed; else r=stuck; fi\n"
-                  f"if rm -f -- {lk} && {gone % (lk, lk)}; then l=removed; else l=stuck; fi\n"
-                  f"echo \"dir=$r lock=$l\"\n")
-        rc, out, err = self.rem.text(script, timeout=300)
-        m = re.fullmatch(r"dir=(removed|stuck) lock=(removed|stuck)", out.strip())
+        script = f"[ ! -L {d} ] && [ ! -L {lk} ] || exit 3\n"
+        if nonce:
+            script += (f"if [ -e {d}/{OWNER} ]; then [ \"$(cat -- {d}/{OWNER})\" = {nonce} ] || exit 3; fi\n"
+                       f"if [ -e {lk} ] || {{ [ -e {d} ] && [ ! -e {d}/{OWNER} ]; }}; then "
+                       f"[ \"$(head -n 1 -- {lk} 2>/dev/null)\" = {nonce} ] || exit 3; fi\n")
+        script += (f"rm -f -- {inputs}\n"
+                   f"if rm -rf -- {d} && {gone % (d, d)}; then r=removed; else r=stuck; fi\n"
+                   f"l=kept; if [ \"$r\" = removed ]; then "
+                   f"if rm -f -- {lk} && {gone % (lk, lk)}; then l=removed; else l=stuck; fi; fi\n"
+                   f"echo \"dir=$r lock=$l\"\n")
+        try:
+            rc, out, err = self.rem.text(script, timeout=CLEANUP_TIMEOUT)
+        except OSError as e:
+            return [f"cannot remove run folder {path}: {e}"]
+        m = re.fullmatch(r"dir=(removed|stuck) lock=(removed|stuck|kept)", out.strip())
         if rc != 0 or not m:
-            return [f"run folder {self.dir} and its lock not confirmed removed (exit {rc}: {(err or out).strip()[:120]})"]
-        problems = []
+            return [f"run folder {path} and its lock not confirmed removed (exit {rc}: {(err or out).strip()[:120]})"]
         if m.group(1) == "stuck":
-            problems.append(f"run folder {self.dir} still exists after rm -rf")
+            return [f"run folder {path} still exists after rm -rf"]
         if m.group(2) == "stuck":
-            problems.append(f"lock {self.lock} still exists after rm -f")
-        return problems
+            return [f"lock {lock} still exists after rm -f"]
+        return []
 
     LOCK_WAIT = 120                     # reconcile(): how long a still-running creation command may hold the lock (tests lower it)
 
@@ -750,13 +846,13 @@ class Build:
         deadline_at = time.monotonic() + self.a.deadline
         work = self.root / WORK
         work.mkdir(parents=True, exist_ok=True)
+        verified = False
         try:
-            self.check_reachable()
+            self.prepare()
             pack, jobsh = work / "src.tar.zst", work / "job.sh"
             nfiles, nbytes = make_pack(self.root, pack, zstd)
             jobsh.write_text(job_script())
             say(f"{self.rev[:12]}: packed {nfiles} files ({nbytes / 1e6:.1f} MB); uploading to {self.dir}")
-            self.expire_stale()
             self.stage(pack, jobsh)
             pack.unlink()
             while True:
@@ -778,6 +874,7 @@ class Build:
                     break
             st, rec = self.judge()
             fetched = self.fetch(zstd)
+            verified = True
             nprog, wall, peak = st[1], st[2], int(st[3]) // (1 << 20)
             say(f"build/pc {st[4]}, build/pc-san {st[5]} (wall,user,sys s on the farm)")
             cores = f"-c {self.cpus}" + (f" after a fallback from -c {self.a.cpus} (job {self.fell_back} cancelled)" if self.fell_back else "")
@@ -785,11 +882,7 @@ class Build:
                 cores += f" (job {self.restarted} cancelled after its start: resubmitted on the original rule)"
             return f"PASS ({self.rev[:12]}: job {self.job} on {rec.get('node') or '?'}, {cores}, {nprog} programs, build {wall} s wall, peak {peak} MB, fetched {fetched / 1e6:.1f} MB)"
         finally:
-            problems = self.cleanup()
-            for p in problems:
-                say(p)
-            if problems:
-                raise ff.FarmError("cleanup: " + "; ".join(problems))
+            self.finish(verified)
 
 
 def scale_time(t, cpus, to):
