@@ -79,3 +79,12 @@ exactly as the original does. The new card does (`Sce_flag` equal, `rand_calls` 
 - After s4's crash (e3a-e3f): the walker's own chest legs reached the chest late, or went back near f6, and f6 hit for 48. A
   fine target at (-5850, -15543) cannot be reached and stalled the walk. Opening the chest before the sync, as E1 does, put
   the chest at 11860, after f6 woke. Syncing first, then opening (e3g), works.
+
+## Release check after the re-root (m7-pcplay76fix)
+The state-identity rule needs a green release check at the tested tip. All entries on the farm (`make release-check
+RELEASE_ARGS='--farm'`, job m125mig8 on big-box) at 4de609ca65efd915d59b457cf092f4cccaf0fd81 (the re-rooted key1, this task's
+two doc fixes): **372/372 PASS**, `build/pc/release-check/farm-20ynrqm5/results.json` (no uncommitted files). It includes
+`card-lake-earned-mb-key1`, `-key2`, `-key2-home` and the chained endings through to the title (`seg_ch9_chained_mb_ending`,
+`seg_ch9_clozer_mb_ending`, `seg_heal_stage8_ending`). The commit that adds this section changes only this file; the task's
+report cites the run at its own tip. An earlier farm run at the same revision (job lzfl2qal on newfarm) failed in setup (exit 2;
+its logs went with its cleaned folder) and proves nothing either way.
