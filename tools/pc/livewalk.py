@@ -56,12 +56,16 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
   and press the fire button on every other step (LiveWalker.lob_threat); it comes before "mark". "near": D (m7-pcplay69): with no
   threat, a boss farther than D is walked toward (the fire button "near_fire" on every other step) instead of firing from afar.
 
-- any leg's "keep": {"pts": [[X, Z, R], ...], "pieces": {"off": O, "r": R}, "shot": [kinds], "hold": H, "step": D} (m7-segroute114,
+- a leg's "keep": {"pts": [[X, Z, R], ...], "pieces": {"off": O, "r": R}, "shot": [kinds], "hold": H, "step": D} (m7-segroute114,
   the Uptown boss's stage pieces): the boss's line of fire is kept off those discs; with "pieces", also off a disc of radius R centred
   O units up both axes from each piece of the state line's `pieces=` (pc_game --jev-recs) whose d is not yet 0. The source is the point where the newest shot of those kinds was first seen (the stream's
   origin; the state line's foe point before any); the ray from it through the player is the line a missed shot flies on. A dodge picks the
   side whose point after the step leaves that ray clearer of the discs (keep_clear); with no shot to dodge, a ray that comes within a
-  disc makes the player step across it, to the clearer side, held H passes (default 6), instead of the leg's own step.
+  disc makes the player step across it, to the clearer side, held H passes (default 6), instead of the leg's own step. The dodge
+  side holds in any leg with "dodge"; the step with no shot holds in the act phase only (m7-segroute114fix2): in a FIGHT, KITE or
+  WAIT leg after the leg's own arrival, end and step-budget checks, as one of its "n" steps; in a CIRCLE, THROUGH, EXPLORE, SHOOT,
+  HUNT, AIMAT, SEQ, UNTIL, DODGE, ORBIT or TURN leg (KEEP_BEFORE) before the act's own step, which waits for a later sample; both
+  after a pending message or menu is answered. A plain walking leg (no "act") takes no keep step.
 
 A press is "BUTTONS HOLD" ("- 6": nothing for 6 passes, the step's own length). A route's own presses (`seq`, `sseq`, `heal`'s
 `seq`) hold at least 4 passes (m7-pcplay69): the live probe refuses a shorter one (src/pc/game/jev_link.c JEV_MIN_HOLD, the Redux
@@ -132,6 +136,11 @@ def find(s, key):
         if (r["pool"], r["index"], r["kind"]) == key and r["life"] > 0:
             return r
     return None
+
+
+# the acts whose keep step (m7-segroute114) comes before their own step, in LiveWalker.act; FIGHT / KITE / WAIT call keep_step
+# themselves after their own checks (doorroute)
+KEEP_BEFORE = ("CIRCLE", "THROUGH", "EXPLORE", "SHOOT", "HUNT", "AIMAT", "SEQ", "UNTIL", "DODGE", "ORBIT", "TURN")
 
 
 def keep_discs(s, kp):
@@ -281,6 +290,12 @@ class LiveWalker(doorroute.Walker):
 
     def act(self, s, leg):
         a = leg.get("act")
+        if a in KEEP_BEFORE:
+            # m7-segroute114fix2 (segroute114fix review P2): these acts have no keep hook of their own: the keep step comes before the
+            # act's own step, which waits for the next sample (as before m7-segroute114fix), after decide's message and menu handling
+            r = self.keep_step(s, leg)
+            if r is not None:
+                return r
         if a == "HUNT":
             return self.hunt_leg(s, leg)
         if a == "AIMAT":
@@ -560,8 +575,9 @@ class LiveWalker(doorroute.Walker):
         return getattr(self, "keep_src", None)
 
     def keep_step(self, s, leg):
-        """doorroute's hook for a FIGHT / KITE leg's step once it goes on (m7-segroute114fix): the keep press of this sample's line of
-        fire (keep_press), or None for the leg's own step. A keep step counts as one of the leg's steps (leg['n'])."""
+        """doorroute's hook for a FIGHT / KITE / WAIT leg's step once it goes on (m7-segroute114fix; WAIT m7-segroute114fix2), also
+        called by act for the KEEP_BEFORE acts: the keep press of this sample's line of fire (keep_press), or None for the leg's own
+        step. In a FIGHT / KITE / WAIT leg a keep step counts as one of the leg's steps (leg['n'])."""
         kn = getattr(self, "keep_now", None)
         if kn is None or leg is not self.route[self.i]:
             return None

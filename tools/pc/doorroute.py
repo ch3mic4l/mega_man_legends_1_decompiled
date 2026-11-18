@@ -436,7 +436,10 @@ class Walker:
             return self.kite_leg(s, leg)
         if act == "WAIT":
             self.k += 1
-            return "A - 4" if self.k < leg.get("n", 10) else self.next_leg()
+            if self.k >= leg.get("n", 10):
+                return self.next_leg()
+            r = self.keep_step(s, leg)     # m7-segroute114fix2: after the end check, one of the leg's n steps
+            return "A - 4" if r is None else r
         return self.next_leg()
 
     def strafe_side(self, s, side):
@@ -451,8 +454,8 @@ class Walker:
         return side if self.kside > 0 else _flip(side)
 
     def keep_step(self, s, leg):
-        """A FIGHT / KITE leg's step before its own, once the leg goes on (its arrival, end and step-budget checks passed): None here;
-        livewalk's LiveWalker steps the boss's line of fire off its "keep" discs (m7-segroute114fix)."""
+        """A FIGHT / KITE / WAIT leg's step before its own, once the leg goes on (its arrival, end and step-budget checks passed): None
+        here; livewalk's LiveWalker steps the boss's line of fire off its "keep" discs (m7-segroute114fix, WAIT m7-segroute114fix2)."""
         return None
 
     def fight_leg(self, s, leg):

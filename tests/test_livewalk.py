@@ -650,3 +650,28 @@ def test_keep_runs_after_the_kite_legs_end_message_and_step_budget():
         assert w(st(p, foe + shot)).startswith(way(1, 0) + " ") and w.i == 0
     w(st(106, foe + shot))
     assert w.i == 1
+
+
+def test_keep_in_a_wait_leg_and_the_keep_before_acts():
+    # m7-segroute114fix2 (segroute114fix review P2): a WAIT leg with "keep" steps across the line of fire after its end check (each
+    # keep step one of its n steps); a SEQ leg (KEEP_BEFORE) takes the keep step before its own press, which waits for a later sample
+    kp = {"pts": [[0, -3000, 500]], "hold": 4}
+    foe = " foe=100 fx=0 fy=0 fz=0 fm=0"
+    nxt = {"x": 9000, "z": 9000, "r": 50}
+
+    def st(pas, tail=foe, z=-1000):
+        return jev_run.parse_state_line(line(pas=pas, z=z) + tail)
+    w = lw.LiveWalker([{"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 4, "keep": kp}, dict(nxt)])
+    assert w(st(100)).startswith(way(1, 0) + " ")                        # arrives: WAIT's step 1, the ray crosses the piece
+    for p in (102, 104):
+        assert w(st(p)).startswith(way(1, 0) + " ") and w.i == 0          # steps 2-3 keep
+    w(st(106))                                                           # step 4 = n: the leg ends
+    assert w.i == 1
+    # the piece off the ray: the WAIT leg's own idle press
+    w = lw.LiveWalker([{"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 4, "keep": {"pts": [[3000, -3000, 500]]}}])
+    assert w(st(100)) == "A - 4"
+    # a SEQ leg: the keep step first, the press still played once the ray is clear
+    w = lw.LiveWalker([{"x": 0, "z": 0, "r": 100000, "act": "SEQ", "seq": ["CROSS 4"], "keep": kp}, dict(nxt)])
+    assert w(st(100)).startswith(way(1, 0) + " ") and w.si == 0
+    w2 = lw.LiveWalker([{"x": 0, "z": 0, "r": 100000, "act": "SEQ", "seq": ["CROSS 4"], "keep": {"pts": [[3000, -3000, 500]]}}])
+    assert w2(st(100)) == "A CROSS 4"
