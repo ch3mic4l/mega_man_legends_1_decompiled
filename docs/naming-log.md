@@ -6644,3 +6644,9 @@ symbols are unchanged.
 | function | file | name | locals / parameters | globals / fields |
 |---|---|---|---|---|
 | `func_8001A968` | `main/game_80017618.c` | `Sound_command_start_voices` (entry 2 of the handler table `D_80082C64`, kind-2 sound commands) | `n` -> `extra` (the count of further voices); `sreq`, `cmd`, `slot`, `tone`, `voice`, `vab` kept | none renamed: `D_8008241C` (the command table), `D_800C1CC8` (bank slots) and `D_80082C64` have other users whose meaning is not settled |
+
+## m7-retry34a r1
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_8011DE74` | `ovl/st05/text_8011A194.c` | none (the set-up step of an st05 stage object whose kind is not known, so the `func_` name stays) | `t` -> `ground` (the func_80048E6C height), `i` -> `slot` (the D_8009F108 pool index, s16 as the asm narrows it); `obj` kept | none renamed (`D_8013807C`, `D_80138088`, `D_80131A70`, `D_80131B04` have no known role); comment shortened to 4 lines |
