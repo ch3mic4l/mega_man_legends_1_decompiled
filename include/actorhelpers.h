@@ -84,7 +84,7 @@ s32 func_80031268(void *from, void *to); /* the bearing (0x1000 = a turn) of the
 s32 func_8003129C(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8002D004.c) */
 void func_80039630(s32 arg0, s32 arg1); /* game_80037534.c, asm */
 void func_800394AC(void); /* the camera's turn-around (game_80037534.c) */
-void func_80039E50(void); /* the camera's start on the player (game_80037534.c) */
+void Camera_start_player(void); /* the camera's start on the player (game_80037534.c) */
 
 /* The actor-record handlers and helpers of game_8003BE40.c that its FUNCTIONAL functions call and that the pc_functest tests and doubles (src/pc/functest/wraps.c) consume: one declaration each,
  * included by the definer, the tests and the wrapping unit. func_80042094 and func_80041F54 are asm there; the others are C. */

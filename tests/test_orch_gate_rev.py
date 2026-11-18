@@ -98,6 +98,30 @@ def test_a_git_diff_that_fails_is_not_a_clean_tree_and_nothing_builds(repo, tmp_
     assert not any(c.startswith(("python", "ninja", "make", "gate_pytest")) for c in cmds)
 
 
+@pytest.mark.parametrize("stage", ["start", "end"])
+def test_a_failed_head_check_cannot_use_a_sha_from_stdout(repo, tmp_path, stage):
+    r, run = repo
+    bins = tmp_path / "bin"
+    git = bins / "git"
+    real = shutil.which("git")
+    git.write_text(f"""#!/bin/bash
+if [ "$*" = "rev-parse --verify -q HEAD" ] &&
+   {{ [ "$FAIL_STAGE" = start ] || [ -e "$CMDLOG" ]; }}; then
+  "{real}" "$@"
+  exit 128
+fi
+exec "{real}" "$@"
+""")
+    git.chmod(0o755)
+    _, cmds = run("gate.sh", "13", FAIL_STAGE=stage)
+    log = (r / ".team/orch/gate13.log").read_text()
+    assert log.splitlines()[-1] == "GATE60 FAILED"
+    if stage == "start":
+        assert "cannot resolve the tested revision" in log and cmds == []
+    else:
+        assert "cannot verify HEAD after the gate" in log and "make pc-san-test-farm" in cmds
+
+
 def test_a_tracked_edit_made_during_the_gate_leaves_head_unchanged_and_is_not_green(repo):
     r, run = repo
     head = sh(r, "rev-parse", "HEAD")

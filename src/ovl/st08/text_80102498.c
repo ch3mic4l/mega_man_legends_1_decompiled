@@ -121,7 +121,7 @@ extern s8 D_80118514;
 s32 func_80042238(u8 *);
 void func_801023A4(StgRec *arg0);
 void func_8001E6C0(s32, s32, s32);
-void func_80039E50(void);
+void Camera_start_player(void);
 void Camera_move_start(s32 *, s32, s32, s32);
 void func_80053AA4(s32);
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
@@ -134,7 +134,7 @@ u32 func_8003A13C(void);
  * count f10 down or wait for D_80098A58 mask 0x08000000 to clear, set the f24 record's f0D and
  * f0E and call func_80053A08; cases 4 and 10 reposition the f24 record and store constants into
  * the object at D_800BC730; cases 11 to 13 advance on position tests of the f24 record. After
- * the switch, when func_8001DE84() is nonzero and f04 == 1: calls func_80039E50() if f05 < 5,
+ * the switch, when func_8001DE84() is nonzero and f04 == 1: calls Camera_start_player() if f05 < 5,
  * calls func_80053AA4(0), sets D_80118514 = 1, f05 = 0 and f04++. */
 void func_80102498(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -182,7 +182,7 @@ void func_80102498(StgRec *r) {
         break;
     case 4:
         if (--r->f10 == 0) {
-            func_80039E50();
+            Camera_start_player();
             rec->f56 = 0xA78;
             rec->f0D = 6;
             rec->f0E = 1;
@@ -302,7 +302,7 @@ void func_80102498(StgRec *r) {
     }
     if (func_8001DE84() != 0 && r->f04 == 1) {
         if (r->f05 < 5) {
-            func_80039E50();
+            Camera_start_player();
         }
         func_80053AA4(0);
         D_80118514 = 1;

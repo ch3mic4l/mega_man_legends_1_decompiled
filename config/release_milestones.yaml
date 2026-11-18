@@ -9244,13 +9244,13 @@ milestones:
   milestone: seg_cardon_earned_keys
   start: card-earned-cardon-arrival-survey
   cd_timing: cpu
-  frames: 32636
-  evidence: docs/pc-playthrough-segroute65.md; earned loadout and input-earned Woods via card-earned-woods-license (P-S75); no forge; three keys and chapter-4 finish by inputs
+  frames: 30548
+  evidence: docs/pc-playthrough-segroute65.md; earned loadout and input-earned Woods via card-earned-woods-license (P-S75); no forge; three keys and chapter-4 finish by inputs; m7-pcplay75 walks the last area-2 visit live (no hit, the same kind-26 kill flags) to the area-1 door, the rest the original presses moved by -2088 (docs/hard-m7-pcplay75.md)
   press_file: config/pc_play_seg_cardon_earned_keys.press
-  input_sha256: d22097b7e20682ad0f092e5c6e3f53e870a0126d1173d73347ff9c2142ca31c8
+  input_sha256: 5f5f5b5315bd707c7e20a07001415ab74aea34a74fa07fb2b35e148a9ae3af9b
   card:
     generate: true
-    at: 32635
+    at: 30547
     files: 1
     chain: copy
   checks:
@@ -9264,7 +9264,7 @@ milestones:
       y: -1153
       z: 2175
       yaw: 2048
-      hp: 40
+      hp: 80
       gmode: 3
       mode: 11
       chapter: 3
@@ -9272,17 +9272,17 @@ milestones:
       msg: 0
       flag608: 0
       flag609: 1
-    pass: 19012
+    pass: 16200
   - evidence: P-S65 full PC replay; second key collected; message closed
     facts:
       stage: 14
       area: 1
       win: 33
-      x: -2327
+      x: -2367
       y: -1
-      z: -2943
+      z: -2879
       yaw: 0
-      hp: 40
+      hp: 80
       gmode: 3
       mode: 11
       chapter: 3
@@ -9290,18 +9290,18 @@ milestones:
       msg: 0
       flag608: 0
       flag609: 1
-    pass: 24216
+    pass: 21630
   - evidence: P-S65 full PC replay; three keys; passive inventory flags 0x52e/0x52f/0x530
       also verified
     facts:
       stage: 14
       area: 2
       win: 33
-      x: -553
+      x: -524
       y: -1
-      z: -9527
-      yaw: 1365
-      hp: 46
+      z: -9557
+      yaw: 1304
+      hp: 80
       gmode: 3
       mode: 11
       chapter: 3
@@ -9309,7 +9309,7 @@ milestones:
       msg: 0
       flag608: 0
       flag609: 1
-    pass: 28900
+    pass: 26420
   - evidence: P-S65 full PC replay; console complete; chapter-4 pending, original
       finish position
     facts:
@@ -9320,7 +9320,7 @@ milestones:
       y: -481
       z: 2848
       yaw: 3052
-      hp: 46
+      hp: 80
       gmode: 3
       mode: 11
       chapter: 3
@@ -9328,7 +9328,7 @@ milestones:
       msg: 0
       flag608: 1
       flag609: 1
-    pass: 32632
+    pass: 30544
 - id: card-lake-earned-takeoff-survey
   milestone: seg_lake_earned_takeoff
   start: card-earned-cardon-chapter4-survey
@@ -11224,22 +11224,24 @@ milestones:
       wsel: 11
     evidence: 'm7-pcplay57 PC replay: Lake boat fight won, ruins entrance, life 80'
 - id: card-lake-earned-mb-key1
-  press_count: 560
   milestone: seg_lake_earned_mb_key1
   start: card-lake-earned-mb-ruins
   cd_timing: cpu
-  frames: 12622
-  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key1 inputs unchanged from the Machine Buster branch (max life 80,
-    wsel 11); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
-  press_file: config/pc_play_seg_lake_earned_life_key1.press
-  input_sha256: 5dab3d34c87caa059eab6f427da82d4df813ad2749b12a72fff92853e3e650a4
+  frames: 13002
+  evidence: 'docs/hard-m7-pcplay76.md (m7-pcplay76): a new key1 press file, config/pc_play_seg_lake_earned_mb_key1.press (g3''s
+    presses to 11282, then livewalk routes), played without a hit (life 80 at the save at 13000) to the same end place, s0/s3/s4 consumed
+    as before; captured in build/pc/p76/cc/K1rep/probe.log. Baseline: m7-pcplay57''s replay of segroute71''s key1 inputs on the Machine
+    Buster branch (max life 80, wsel 11; docs/pc-playthrough.md), life 50 at its save. No forge inherited (the Woods 0x604 forge via
+    card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_key1.press
+  input_sha256: e84ecae4a9e84ad9edaa41db8e775f17e676aa2f6825936f27b2fbf85026da75
   card:
     generate: true
-    at: 12620
+    at: 13000
     files: 1
     chain: copy
   checks:
-  - pass: 12616
+  - pass: 12996
     facts:
       stage: 20
       win: 39
@@ -11248,9 +11250,9 @@ milestones:
       y: -769
       z: -15627
       yaw: 1084
-      hp: 50
+      hp: 80
       gmode: 3
-      msg: 1
+      msg: 0
       chapter: 6
       pending_chapter: 6
       flag606: 1
@@ -11269,7 +11271,7 @@ milestones:
       part1: 11
       part2: 0
       wsel: 11
-    evidence: m7-pcplay57 PC replay of key1 from card-lake-earned-mb-ruins
+    evidence: 'm7-pcplay76 PC replay of the new key1 press file from card-lake-earned-mb-ruins (build/pc/p76/cc/K1rep/probe.log); baseline m7-pcplay57''s replay of segroute71''s key1 inputs'
 - id: card-lake-earned-mb-key2
   milestone: seg_lake_earned_mb_key2
   start: card-lake-earned-mb-key1
@@ -11640,18 +11642,18 @@ milestones:
   milestone: seg_lake_earned_mb_clozer_area9
   start: card-lake-earned-mb-clozer-area5
   cd_timing: cpu
-  frames: 8280
-  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-area9 inputs unchanged from the Machine Buster branch (max life
+  frames: 8294
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57), m7-pcplay72 (docs/playthrough/3-clozer.md, P-72: a dodge at 7635 and a closed-loop walk over the three 25-zenny shards, life 80): segroute71''s clozer-area9 inputs from the Machine Buster branch (max life
     80, wsel 11); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
-  press_file: config/pc_play_seg_lake_earned_life_clozer_area9.press
-  input_sha256: bfe9e7d09d2f1cbe1ccdb0f2f2e18da92ed58c2f7bb0b4448f88e0666791896d
+  press_file: config/pc_play_seg_lake_earned_mb_clozer_area9.press
+  input_sha256: adfff6b6e1b4fd4ceec7d82dcb7ca2ffbd72478400d9f80f8a129a2f52990bc0
   card:
     generate: true
-    at: 8279
+    at: 8293
     files: 1
     chain: copy
   checks:
-  - pass: 8276
+  - pass: 8290
     facts:
       stage: 19
       win: 38
@@ -11660,7 +11662,7 @@ milestones:
       y: -1153
       z: -672
       yaw: 0
-      hp: 40
+      hp: 80
       gmode: 3
       msg: 0
       chapter: 7
