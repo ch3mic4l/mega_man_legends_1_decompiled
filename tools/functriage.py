@@ -9,7 +9,10 @@ One row per FUNCTIONAL function (`unit file function asm_bytes`, from the `#else
   the name is skipped), the doc's creation date (git), and the first "N lines" / "score N" on that line.
 - `blocker_class class_src`: keywords of the newest row that has any (rows on or after `--since` first): `refused-form:<kind>`,
   `codegen`, `setting`, `never-touch` (the `--skip` list: one `func` or `unit:func` per line, `#` comments) or `unclassified`.
-- `rows_since`: how many hard rows name it on or after `--since` (empty without it).
+- `rows_since retries_since`: the hard rows on or after `--since` (empty without it) that name it as their **subject**: no other function
+  name stands before it on the line (`FUNC_RE`: `func_XXXXXXXX` or a `type:func` name of `config/symbols.us.*.txt`), so a row about a
+  twin or a sibling that mentions it is not counted. A subject row of a function still FUNCTIONAL is a failed retry. `retries_since`
+  lists them newest first as `doc:line@MM-DD(figure)`. `newest_row` is the newest subject row too (any mention when it has none).
 - `family matching_sibling`: from `tools/families.py --json FILE` (`--families`; the tool takes about 25 s, so run it once and pass the
   file), the family's size and its first member that is MATCHING C here.
 - With `--measure` (needs a built tree: `ninja`, `make expected`): `measured` is `tools/diff.py --nonmatching` on the FUNCTIONAL body
@@ -121,8 +124,31 @@ def index_rows(docs):
     return idx
 
 
-def rows_for(idx, unit, name):
-    """Hard-doc lines naming `name`, newest doc first; a line whose nearest unit before the name is another unit is skipped."""
+FUNC_RE = re.compile(r'\bfunc_[0-9A-Fa-f]{8}\b')
+
+
+def func_names(root):
+    """Every `type:func` name in `config/symbols.us.*.txt` (the Capcom-style names; `func_XXXXXXXX` is matched by FUNC_RE)."""
+    out = set()
+    for p in sorted((root / 'config').glob('symbols.us.*.txt')):
+        for line in p.read_text(errors='replace').splitlines():
+            m = re.match(r'\s*(\w+)\s*=.*type:func', line)
+            if m:
+                out.add(m.group(1))
+    return out
+
+
+def is_subject(line, start, fnames):
+    """True when no function name starts before `start` on the line."""
+    for m in NAME_RE.finditer(line[:start]):
+        if FUNC_RE.fullmatch(m.group(0)) or m.group(0) in fnames:
+            return False
+    return True
+
+
+def rows_for(idx, unit, name, fnames=None):
+    """Hard-doc lines naming `name`, newest doc first; a line whose nearest unit before the name is another unit is skipped.
+    Each row is (date, doc, line number, line, subject): `subject` as `is_subject` (always True without `fnames`)."""
     res, seen = [], set()
     for date, doc, i, line, start in idx.get(name, ()):
         if (doc, i) in seen:
@@ -135,7 +161,7 @@ def rows_for(idx, unit, name):
             if len(units) == 1 and unit not in units:
                 continue
         seen.add((doc, i))
-        res.append((date, doc, i, line))
+        res.append((date, doc, i, line, fnames is None or is_subject(line, start, fnames)))
     res.sort(key=lambda r: r[0], reverse=True)
     return res
 
@@ -239,19 +265,21 @@ def census(root, since='', skip=(), fam_path='', only=None, do_measure=False, jo
         fl = [f for f in fl if (unit_of(f[0]) + ':' + f[2]) in only or f[2] in only]
     fset = {(unit_of(p), n) for p, _, n, _ in fl} if not only else {(unit_of(p), n) for p, _, n, _ in functional(root)}
     docs = index_rows(hard_rows(root))
+    fnames = func_names(root) | {n for _, _, n, _ in fl}
     famof = families(fam_path)
     mainc = plain_c(root) if famof else set()
     rows = []
     for rel, asmdir, name, _ in fl:
         unit = unit_of(rel)
-        rs = rows_for(docs, unit, name)
-        newest = rs[0] if rs else None
-        recent = [r for r in rs if since and r[0] >= since]
+        rs = rows_for(docs, unit, name, fnames)
+        subj = [r for r in rs if r[4]]
+        newest = subj[0] if subj else (rs[0] if rs else None)
+        recent = [r for r in subj if since and r[0] >= since]
         if name in skip or (unit + ':' + name) in skip:
             cls, src = 'never-touch', ''
         else:
             cls, src = 'unclassified', ''
-            for pick in recent + [r for r in rs if r not in recent]:
+            for pick in recent + [r for r in subj if r not in recent] + [r for r in rs if not r[4]]:
                 c = classify(pick[3])
                 if c:
                     cls, src = c, '%s:%d' % (pick[1], pick[2])
@@ -271,6 +299,7 @@ def census(root, since='', skip=(), fam_path='', only=None, do_measure=False, jo
                          newest_row=('%s:%d' % (newest[1], newest[2]) if newest else ''),
                          newest_date=(newest[0] if newest else ''), newest_fig=(figure(newest[3]) if newest else ''),
                          blocker_class=cls, class_src=src, rows_since=(str(len(recent)) if since else ''),
+                         retries_since=' '.join('%s:%d@%s(%s)' % (r[1], r[2], r[0][5:10], figure(r[3])) for r in recent),
                          family=fam, matching_sibling=sib))
     if do_measure:
         with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:

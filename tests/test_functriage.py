@@ -135,3 +135,21 @@ def test_main_sibling_needs_plain_c(tmp_path):
     rows = {r["function"]: r for r in functriage.census(root, fam_path=str(fp))}
     assert rows["func_80100010"]["family"] == "x2" and rows["func_80100010"]["matching_sibling"] == ""
     assert rows["func_80100040"]["matching_sibling"] == "main:func_80020100"
+
+
+def test_subject_rows_only(tmp_path):
+    """A row about another function that mentions this one (a twin) is no retry of it: rows_since, retries_since, newest_row."""
+    root = make_tree(tmp_path)
+    twin = "- st99 `func_80100099`: 4 lines, the twin of `func_80100010` (the same loop)\n"
+    (root / "docs/hard-m7-twin.md").write_text(twin)
+    git = ["git", "-C", str(root)]
+    env = {"GIT_COMMITTER_DATE": "2026-11-14T10:00:00", "GIT_AUTHOR_DATE": "2026-11-14T10:00:00", "GIT_AUTHOR_NAME": "t",
+           "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t", "PATH": "/usr/bin:/bin"}
+    subprocess.run(git + ["add", "docs/hard-m7-twin.md"], check=True)
+    subprocess.run(git + ["commit", "-q", "-m", "twin"], check=True, env=env)
+    r = {r["function"]: r for r in functriage.census(root, since="2026-11-10")}["func_80100010"]
+    assert r["newest_row"] == "docs/hard-m7-new.md:1"
+    assert r["rows_since"] == "1"
+    assert r["retries_since"] == "docs/hard-m7-new.md:1@11-12(17/s85)"
+    assert functriage.is_subject(twin, twin.index("func_80100010"), set()) is False
+    assert functriage.is_subject("| `Cd_x` | then `func_80100010`", 12, {"Cd_x"}) is False
