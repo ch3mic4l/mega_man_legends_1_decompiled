@@ -74,9 +74,9 @@ sheet's longer "Before the report" list instead (it contains these four).
   prints no finding (`--fix` writes the `# Inherited forges:` header lines; the end check and the frames bound are yours to fix).
   The release-chain table in `docs/playthrough/README.md` is generated: after a change to a chain link, and on a merge conflict in or
   across its block (a marker inside a conflict, or on both sides), run `.venv/bin/python tools/pc/chain_table.py --write` on the merged
-  tree, conflict markers and all: it keeps one marker pair and regenerates the block. When it exits 2 (text of your own beside a marker
-  inside a conflict), resolve that text by hand, keep the markers, and run it again. Owners of open and unknown joins are in
-  `config/release_chain_table.yaml`.
+  tree, conflict markers and all: it keeps one marker pair and regenerates the block. When it exits 2 (text that is no table line beside
+  a marker or in a markerless side of a conflict, a second block copy, a broken delimiter sequence), resolve that text by hand, keep the
+  markers, and run it again. Owners of open and unknown joins are in `config/release_chain_table.yaml`.
 - **Every report (function-sheet tasks too): one line of evidence per mandatory brief item** (a figure, a commit or a check line), and
   measured tries (a form written and measured) listed apart from triage and skips; a part a rule conflict blocks stays uncommitted and
   is asked in the summary ("Rule conflicts stop that part" below).
