@@ -122,7 +122,10 @@ if cmd == "map":
         lost = cfg.get("lost", [])
         if arg in cfg.get("batch_node", {{}}) and not opts.get("--node") and attempt == 1:
             job["node"] = cfg["batch_node"][arg]        # m7-ftslow2: the first attempt's machine, per batch (default fake-node)
-        if arg in lost and (attempt == 1 or cfg.get("lost_always")):
+        start_error = cfg.get("start_error", {})
+        if arg in start_error:
+            job.update(state="done", active=False, exit=0, log=start_error[arg], node=opts.get("--node") or "newfarm")
+        elif arg in lost and (attempt == 1 or cfg.get("lost_always")):
             job.update(state="lost", active=False, reason="lost: node went offline")
         elif arg in cfg.get("oom", []) and attempt == 1:
             job.update(state="failed", active=False, reason="out of memory (limit %s)" % opts.get("-m"), exit=137)
@@ -163,6 +166,10 @@ if cmd == "map":
                 open(envsh, "w").write(text)
             r = subprocess.run(job["argv"], env=env, capture_output=True, cwd=run_cwd)
             job.update(state="done" if r.returncode == 0 else "failed", active=False, exit=r.returncode)
+    if cfg.get("concurrent_batch"):
+        # Model all the jobs in this group sharing a node and running concurrently.
+        for job in jobs:
+            job.update(started=10 * attempt, ended=10 * attempt + 5)
     print(group)
     for job in jobs:
         print(job["id"], job["argv"][-1])
@@ -181,6 +188,9 @@ elif cmd == "status":
     rec = [x for x in st["jobs"] if x["id"] == a[1]]
     save()
     print(json.dumps(rec[0] if rec else None))
+elif cmd == "logs":
+    print(next(x for x in st["jobs"] if x["id"] == a[1]).get("log", ""))
+    save()
 elif cmd == "wait":
     st["waits"] += 1
     targets = [x for x in a[1:] if not x.startswith("-") and not x.isdigit()]
@@ -275,7 +285,7 @@ elif b in ("diag_then_hang", "faildiag_then_hang", "san_then_hang"):     # a rea
             print("pc-functest: FAIL (1 of 9 checks, 1 function(s))", flush=True)
         else:
             print("src/x.c:7:3: runtime error: shift exponent 32 is too large", file=sys.stderr, flush=True)
-        time.sleep(60)
+        time_out()
     print("pc-functest: PASS (%d checks, 1 function(s))" % (len(f) + 1))
 elif b == "slow":
     time.sleep(2)
@@ -504,58 +514,77 @@ def test_a_timeout_twice_is_still_that_functions_failure(env, capsys):
     assert len(env.calls("map")) == 2
 
 
-SPREAD = {f"b{i:03d}": ("dl360", "aramis-farm")[i % 2] for i in range(1, 7)}      # one function per batch: f_d in b004, f_e in b005
-
-
 @pytest.mark.usefixtures("fake_timeout")
-def test_more_timeouts_than_the_rerun_limit_are_not_rerun(env, capsys, monkeypatch):
-    # m7-ftslow2: spread over several nodes, more than RETRY_TIMEOUTS_MAX timeouts are the code's, as before: no rerun, FAIL
-    monkeypatch.setattr(ff, "RETRY_TIMEOUTS_MAX", 1)
-    env.cfg(behaviour={"f_d": "hang_off_ryzen", "f_e": "hang_off_ryzen"}, batch_node=SPREAD)
+def test_more_timeouts_than_the_rerun_limit_are_not_rerun(env, capsys):
+    spread = {f"b{i:03d}": ("big-box", "white-box")[i % 2] for i in range(1, 7)}
+    env.cfg(behaviour={f"f_{letter}": "hang" for letter in "abcdef"}, batch_node=spread)
     assert env.run("--no-avx2", "--timeout", "1", "--deadline", "600") == 1
     cap = capsys.readouterr()
-    assert "2 functions timed out, more than 1: none is rerun (on 2 node(s): aramis-farm, dl360)" in cap.err, cap.err
-    assert "failed: f_d (timeout after 1 s), f_e (timeout after 1 s)" in cap.out, cap
+    assert "6 functions timed out, more than 4: none is rerun (on 2 node(s): big-box, white-box)" in cap.err, cap.err
+    assert "failed: f_a (timeout after 1 s)" in cap.out, cap
     assert len(env.calls("map")) == 1
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_timeouts_all_on_one_node_rerun_past_the_spread_limit(env, capsys):
-    """m7-ftslow2: j1362 lost 8 functions to the 1800 s cap, all on newfarm, and the >4 rule reran none. All on one node is that node: each reruns
-    once, alone, pinned to the Ryzens, and their results are the verdict (PASS); the output names the node."""
-    hang = {n: "hang_off_ryzen" for n in ("f_a", "f_b", "f_c", "f_d", "f_e")}
-    env.cfg(behaviour=hang, batch_node={f"b{i:03d}": "newfarm" for i in range(1, 7)})
-    assert ff.RETRY_TIMEOUTS_MAX == 4 and ff.RETRY_TIMEOUTS_ONE_NODE_MAX == 24 and "newfarm" in ff.SLOW_NODES
-    assert env.run("--no-avx2", "--timeout", "1", "--deadline", "600") == 0
-    cap = capsys.readouterr()
-    last = cap.out.strip().splitlines()[-1]
-    assert PASS_RE.match(last.split("; timed out: ")[0]) and last.count(" on newfarm") == 5, last
-    assert "5 functions timed out, all on newfarm: a node problem, not the code; each reruns once off it" in cap.err, cap.err
-    assert len(re.findall(r"rerun of f_[a-e]: PASS \(\d+ s on (?:big-box|white-box)\)", cap.err)) == 5, cap.err
+    """A single source node is excluded even when it is a usual retry destination."""
+    hang = {n: "hang" for n in ("f_a", "f_b", "f_c", "f_d", "f_e")}
+    env.cfg(behaviour=hang, batch_node={f"b{i:03d}": "big-box" for i in range(1, 7)})
+    assert env.run("--no-avx2", "--timeout", "1", "--deadline", "600") == 1
+    assert "5 functions timed out, all on big-box: rerunning off those nodes" in capsys.readouterr().err
     reruns = env.calls("map")[1:]
-    assert reruns and all(m[m.index("--node") + 1] in ("big-box", "white-box") and "--avx2" not in m for m in reruns)
-    assert sum(len(m[m.index(":::") + 1:]) for m in reruns) == 5
+    assert len(reruns) == 1 and reruns[0][reruns[0].index("--node") + 1] == "white-box"
+    assert len(reruns[0][reruns[0].index(":::") + 1:]) == 5
     assert runs_left(env) == []
 
 
+@pytest.mark.usefixtures("fake_timeout")
+@pytest.mark.parametrize("repeat_timeout", [False, True], ids=["pass", "repeat-timeout"])
+def test_gate137_retries_all_34_sanitizer_timeouts_off_newfarm(env, capsys, repeat_timeout):
+    names = [f"f_{i:02d}" for i in range(34)]
+    behaviour = "hang" if repeat_timeout else "hang_off_ryzen"
+    env.cfg(names=names, behaviour=dict.fromkeys(names, behaviour), batch_node={"b001": "newfarm"},
+            offline=["white-box"] if repeat_timeout else [])
+    assert env.run("--no-avx2", "--max-jobs", "1", "--timeout", "1800", "--deadline", "14400", san=True) == int(repeat_timeout)
+    cap = capsys.readouterr()
+    last = cap.out.strip().splitlines()[-1]
+    verdict = "FAIL" if repeat_timeout else "PASS"
+    retry_nodes = "big-box" if repeat_timeout else "(?:big-box|white-box)"
+    assert last.startswith(f"pc-functest FARM: {verdict}") and last.count(" on newfarm") == 34, last
+    assert "34 functions timed out, all on newfarm: rerunning off those nodes" in cap.err
+    assert len(re.findall(rf"rerun of f_\d+: {verdict} \(\d+ s on {retry_nodes}\b", cap.err)) == 34, cap.err
+    state = env.st()
+    jobs = state["jobs"][1:]
+    assert {job["argv"][-1] for job in jobs} == {f"b{i:03d}" for i in range(2, 36)}
+    assert len(jobs) == 34
+    groups = {(job["key"], job["node"]): job["group"] for job in jobs}
+    pending, waves, count = set(), [], 0
+    for call in state["calls"]:
+        argv = call["argv"]
+        if argv[0] == "map" and "--node" in argv:
+            key, node = argv[argv.index("--key") + 1], argv[argv.index("--node") + 1]
+            group = groups.get((key, node))
+            if group:
+                pending.add(group)
+                count += len(argv[argv.index(":::") + 1:])
+        elif argv[0] == "wait" and argv[1] in pending:
+            pending.remove(argv[1])
+            if not pending:
+                waves.append(count)
+                count = 0
+    assert waves == [24, 10] and not pending
+    assert runs_left(env) == []
+
+
+@pytest.mark.usefixtures("fake_timeout")
 def test_timeouts_spread_over_slow_set_nodes_rerun(env, capsys, monkeypatch):
-    # nodes of the slow set count as one: newfarm and another slow machine
+    # Nodes of the slow set count as one: newfarm and another slow machine.
     monkeypatch.setattr(ff, "RETRY_TIMEOUTS_MAX", 1)
     monkeypatch.setattr(ff, "SLOW_NODES", ("newfarm", "slowbox"))
     env.cfg(behaviour={"f_d": "hang_off_ryzen", "f_e": "hang_off_ryzen"}, batch_node={"b004": "newfarm", "b005": "slowbox"})
     assert env.run("--no-avx2", "--timeout", "1", "--deadline", "600") == 0
     err = capsys.readouterr().err
-    assert "2 functions timed out, all on newfarm, slowbox: a node problem" in err and "rerun of f_e: PASS" in err, err
-
-
-def test_timeouts_on_one_node_over_the_higher_cap_are_not_rerun(env, capsys, monkeypatch):
-    monkeypatch.setattr(ff, "RETRY_TIMEOUTS_MAX", 1)
-    monkeypatch.setattr(ff, "RETRY_TIMEOUTS_ONE_NODE_MAX", 2)
-    env.cfg(behaviour={n: "hang_off_ryzen" for n in ("f_c", "f_d", "f_e")}, batch_node={f"b{i:03d}": "newfarm" for i in range(1, 7)})
-    assert env.run("--no-avx2", "--timeout", "1", "--deadline", "600") == 1
-    cap = capsys.readouterr()
-    assert "3 functions timed out, all on newfarm, more than 2: none is rerun" in cap.err, cap.err
-    assert "failed: f_c (timeout after 1 s), f_d (timeout after 1 s), f_e (timeout after 1 s)" in cap.out
-    assert len(env.calls("map")) == 1
+    assert "2 functions timed out, all on newfarm, slowbox: rerunning off those nodes" in err and "rerun of f_e: PASS" in err, err
 
 
 @pytest.mark.parametrize("behaviour,line", [
@@ -598,6 +627,7 @@ def test_a_runtime_error_line_before_a_timeout_is_rerun_without_san(env, capsys)
     assert len(env.calls("map")) == 2
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_only_the_clean_timeout_reruns_beside_one_with_a_failure(env, capsys):
     env.cfg(behaviour={"f_d": "diag_then_hang", "f_e": "hang_off_ryzen"})
     assert env.run("--no-avx2", "--timeout", "1", "--max-jobs", "3", "--deadline", "600") == 1
@@ -617,10 +647,30 @@ def test_a_failure_that_is_not_a_timeout_is_not_rerun(env, capsys):
     assert len(env.calls("map")) == 1
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_no_rerun_when_the_deadline_has_no_room(env, capsys):
     env.cfg(behaviour={"f_e": "hang_off_ryzen"})
     assert env.run("--no-avx2", "--timeout", "1") == 1        # Env's --deadline 60: the rerun's -t (1 + 4 x est + 120) does not fit
     assert "no rerun: --deadline leaves less than" in capsys.readouterr().err and len(env.calls("map")) == 1
+
+
+@pytest.mark.usefixtures("fake_timeout")
+def test_retry_waves_share_the_original_deadline(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "MAX_ACTIVE_JOBS", 4)
+    clock = Clock(monkeypatch)
+    wait_all = ff.Run.wait_all
+
+    def wait_then_advance(run, subs, deadline_at):
+        wait_all(run, subs, deadline_at)
+        clock.t += 500
+
+    monkeypatch.setattr(ff.Run, "wait_all", wait_then_advance)
+    env.cfg(behaviour={f"f_{letter}": "hang_off_ryzen" for letter in "abcde"}, batch_node={"b001": "newfarm"})
+    assert env.run("--no-avx2", "--max-jobs", "1", "--timeout", "1", "--deadline", "600") == 1
+    cap = capsys.readouterr()
+    assert "failed: f_e (timeout after 1 s)" in cap.out
+    assert "no rerun: --deadline leaves less than" in cap.err
+    assert cap.err.count("rerun of ") == 4
 
 
 def test_sanitizer_mode(env, capsys):
@@ -886,6 +936,43 @@ def test_other_failure_is_not_resubmitted(env, capsys):
     assert env.run("--max-jobs", "3") == 2
     assert len(env.calls("map")) == 1
     assert "exit code 3" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("message", ["Error: OCI runtime error: /usr/bin/crun: create keyring: Disk quota exceeded",
+                                     "ordinary output with no result"])
+def test_done_without_results_only_retries_container_start_failures(env, capsys, message):
+    env.cfg(start_error={"b001": message})
+    start_failed = message.startswith("Error")
+    assert env.run("--max-jobs", "3") == (0 if start_failed else 2)
+    cap = capsys.readouterr()
+    assert len(env.calls("logs")) == 1  # b001 has two functions, so inspect the job's log once
+    if start_failed:
+        assert "pc-functest FARM: PASS" in cap.out
+        assert "node start failure on newfarm" in cap.err
+        assert {m[m.index("--node") + 1] for m in env.calls("map")[1:]} == {"big-box", "white-box"}
+    else:
+        assert "no result and no retry" in cap.err
+        assert len(env.calls("map")) == 1
+
+
+def test_container_start_failure_excludes_its_ryzen_source_and_retries_once(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "PIN_NODES", ("newfarm", "big-box"))
+    error = "crun: create keyring: Disk quota exceeded"
+    env.cfg(start_error=dict.fromkeys(("b001", "b004", "b005"), error))
+    assert env.run("--max-jobs", "3") == 2
+    maps = env.calls("map")
+    assert len(maps) == 2 and maps[1][maps[1].index("--node") + 1] == "big-box"
+    assert "no result for" in capsys.readouterr().err
+
+
+def test_first_attempt_caps_jobs_and_reports_observed_peak_on_one_node(env, capsys):
+    env.cfg(names=[f"f_{i:02d}" for i in range(48)], concurrent_batch=True)
+    assert env.run("--max-jobs", "48") == 0
+    submit, = env.calls("map")
+    assert len(submit[submit.index(":::") + 1:]) == 24
+    cap = capsys.readouterr()
+    assert "48 function(s)" in cap.out
+    assert "peak concurrent jobs by node: fake-ryzen (24)" in cap.err
     assert runs_left(env) == []
 
 
@@ -1159,6 +1246,7 @@ def test_node_gets_the_run_folder_and_the_binary_and_its_results_are_read_from_i
     assert "node@box" in (env.state / "hosts.log").read_text().split()
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_a_timeout_on_the_node_reruns_on_the_ryzen_lab_machines(env, capsys):
     """The first result sits in the node's copy: it is cleared there, the rerun runs on the lab machines and its result is read from the container's copy."""
     env.cfg(node_all=True, behaviour={"f_e": "hang_off_ryzen"})
@@ -1703,6 +1791,7 @@ def test_a_pinned_node_that_is_offline_passes_its_jobs_to_the_other(env, capsys)
     assert ok[-1][ok[-1].index("--node") + 1] == "white-box"
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_a_timeout_rerun_is_pinned_with_where_local_kept(env, capsys):
     env.cfg(behaviour={"f_e": "hang_off_ryzen"}, node_all=True)
     env.run(*env.node_args("--where", "local"), "--timeout", "1", "--max-jobs", "3", "--deadline", "600")

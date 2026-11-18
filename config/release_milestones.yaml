@@ -1073,23 +1073,23 @@ milestones:
       stage: 5
       win: 24
       area: 1
-      hp: 80
+      hp: 73
       x:
-      - 1070
-      - 1102
+      - 1194
+      - 1226
       y:
       - -17
       - 15
       z:
-      - 4905
-      - 4937
-    evidence: 'robot 0''s wreck cubes taken (hp 49 -> 80 by 22502), on the way to robot 1''s ambush; m7-pcplay29 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+      - 4722
+      - 4754
+    evidence: 'robot 0''s first wreck cube taken (hp 49 -> 73 at 22472), its second left, on the way to robot 1''s ambush; m7-segroute112 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
     pass: 22600
   - facts:
       stage: 5
       win: 24
       area: 1
-      hp: 61
+      hp: 80
       x:
       - 1008
       - 1040
@@ -1099,13 +1099,13 @@ milestones:
       z:
       - 7120
       - 7152
-    evidence: 'the boss''s start after the item and scene 6 (robot 1 down at 29912, its cube at 30152), hp 61; m7-pcplay29 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    evidence: 'the boss''s start after the item and scene 6 (robot 1 down at 27782 with one hit, its cube at 27861 clear of the Zenny drops), hp 80; m7-segroute112 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
     pass: 31800
   - facts:
       stage: 5
       win: 24
       area: 1
-      hp: 11
+      hp: 62
       x:
       - -528
       - -496
@@ -1115,7 +1115,7 @@ milestones:
       z:
       - 6384
       - 6416
-    evidence: 'the boss down at 35912 by Splash Mine blasts (0x660 and 0x59 set, scene 7; the attack controller 0xFF by 38150, gdb); m7-pcplay29 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    evidence: 'the boss at life 0 by 33010 by Splash Mine blasts and three hits (80 -> 62; a climbed jump over its shot fan), scene 7, Zenny 45 and no mine energy left as before; m7-segroute112 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
     pass: 38200
 - id: card-attack-unforged-win
   milestone: 33
@@ -1130,25 +1130,23 @@ milestones:
       stage: 5
       win: 24
       area: 1
-      hp: 80
+      hp: 73
       x:
-      - 1070
-      - 1102
+      - 1194
+      - 1226
       y:
       - -17
       - 15
       z:
-      - 4905
-      - 4937
-    evidence: robot 0's wreck cubes taken (hp 49 -> 80 by 22502), on the way to robot
-      1's ambush; m7-pcplay29 replay on the lane6 tree (--cd-timing cpu, state line
-      at loop top)
+      - 4722
+      - 4754
+    evidence: 'robot 0''s first wreck cube taken (hp 49 -> 73 at 22472), its second left, on the way to robot 1''s ambush; m7-segroute112 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
     pass: 22600
   - facts:
       stage: 5
       win: 24
       area: 1
-      hp: 61
+      hp: 80
       x:
       - 1008
       - 1040
@@ -1158,15 +1156,13 @@ milestones:
       z:
       - 7120
       - 7152
-    evidence: the boss's start after the item and scene 6 (robot 1 down at 29912,
-      its cube at 30152), hp 61; m7-pcplay29 replay on the lane6 tree (--cd-timing
-      cpu, state line at loop top)
+    evidence: 'the boss''s start after the item and scene 6 (robot 1 down at 27782 with one hit, its cube at 27861 clear of the Zenny drops), hp 80; m7-segroute112 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
     pass: 31800
   - facts:
       stage: 5
       win: 24
       area: 1
-      hp: 11
+      hp: 62
       x:
       - -528
       - -496
@@ -1176,9 +1172,7 @@ milestones:
       z:
       - 6384
       - 6416
-    evidence: the boss down at 35912 by Splash Mine blasts (0x660 and 0x59 set, scene
-      7; the attack controller 0xFF by 38150, gdb); m7-pcplay29 replay on the lane6
-      tree (--cd-timing cpu, state line at loop top)
+    evidence: 'the boss at life 0 by 33010 by Splash Mine blasts and three hits (80 -> 62; a climbed jump over its shot fan), scene 7, Zenny 45 and no mine energy left as before; m7-segroute112 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
     pass: 38200
   card:
     generate: true
@@ -8938,6 +8932,53 @@ milestones:
       pending_chapter: 2
     evidence: 'the museum''s area 1 after its door 1 (stage 8 door 4 is locked unless flag 0x37 is set); m7-pcplay51 walker end on
       the lane6 tree (--cd-timing cpu)'
+- id: card-forest-entrance-unforged
+  milestone: museum-open-earned
+  start: card-road-stage10
+  cd_timing: cpu
+  frames: 50685
+  evidence: 'm7-stagecover3: the Forest entrance save from config/pc_play_forest_entrance.press before the legacy recipe applies its equipment preset. The Woods victory, license and Life Gauge purchase come from the inputs.'
+  press_file: config/pc_play_forest_entrance.press
+  input_sha256: 0a1a18c0b642f0a0d608fdc7eb1eaec03384ef6f65c69ffd9474943097c21352
+  card:
+    generate: true
+    at: 50684
+    files: 1
+    chain: copy
+  checks:
+  - pass: 50674
+    facts: {stage: 3, win: 22, area: 2, x: 6144, y: -1, z: 24576, yaw: 2136, hp: 96, hp_max: 96, flag523: 1, part0: 14, part1: 16, part2: 0, gmode: 3, msg: 0, chapter: 2, pending_chapter: 2, flag36: 0, flag37: 0, flag549: 0}
+    evidence: 'm7-stagecover3 CPU replay before the save at the Forest entrance, with the Life Gauge bought in the Market and the museum story untouched.'
+- id: museum-open-earned
+  milestone: museum-open-earned
+  start: card-forest-entrance-unforged
+  cd_timing: cpu
+  frames: 31380
+  evidence: 'm7-stagecover3 CPU replay: the chapter 2 Forest entrance Continue with its earned loadout, then the painter request, Lipstick, painter scene and both museum floors by inputs.'
+  press_file: config/pc_play_museum_open_earned.press
+  input_sha256: dd6d88bc59a14c81daf9763c47dc85d82676961f3e96f3b69939245acccb91be
+  checks:
+  - pass: 8000
+    facts: {stage: 8, area: 0, hp: 96, chapter: 2, flag36: 0, flag37: 0, flag549: 0, flag7e4: 1}
+    evidence: 'First stage 8 visit, before speaking to the painter. Door 4 is locked.'
+  - pass: 9200
+    facts: {stage: 8, area: 0, hp: 96, flag36: 1, flag37: 0, flag549: 0, flag7e4: 1}
+    evidence: 'The painter has asked for the Lipstick. Door 4 is still locked.'
+  - pass: 18000
+    facts: {stage: 4, area: 3, hp: 88, flag36: 0, flag37: 0, flag549: 1}
+    evidence: 'The clothes shop gave the Lipstick after the Yes input.'
+  - pass: 24800
+    facts: {stage: 8, area: 0, hp: 72, flag36: 0, flag37: 0, flag549: 1, flag7e4: 1}
+    evidence: 'Back at the painter with the item, while the door is still locked.'
+  - pass: 27400
+    facts: {stage: 8, area: 0, hp: 72, flag36: 0, flag37: 1, flag549: 0, flag7e4: 0}
+    evidence: 'The painter scene consumed the Lipstick and unlocked stage 8 door 4.'
+  - pass: 29500
+    facts: {stage: 28, area: 0, win: 47, hp: 72, gmode: 3}
+    evidence: 'In control on the museum ground floor after entering door 4.'
+  - pass: 31380
+    facts: {stage: 28, area: 1, win: 47, x: -128, y: -1, z: 128, yaw: 2048, hp: 72, hp_max: 96, gmode: 3, msg: 0, chapter: 2, pending_chapter: 2, flag37: 1, flag549: 0}
+    evidence: 'Final replay pass, in control on the museum curator floor after taking its door 1.'
 - id: jump-springs-earned
   milestone: jump-springs-earned
   start: card-cardon-chapter4

@@ -6653,3 +6653,10 @@ symbols are unchanged.
 | `func_8003B4BC` | `main/game_80037534.c` | `Stage_choice_increment` (proposed in m7-solsw2) | kept (`stage`, `record`, `group`, `row`, `choice`); `word` / `shift` dropped in the match | none |
 | `func_8003B540` | `main/game_80037534.c` | `Stage_choice_set` (proposed in m7-solsw2) | kept (`stage` holds the group after its first use: the comment says so; `record`, `state`, `row`); `word` / `shift` dropped in the match | none |
 | `func_80046A0C` | `main/game_80043F34.c` | `Stage_effect_pickup_test` | kept (`rec`, `table`, `pos`, `kind_row`, `entry`, `dx`, `reach`, `rise`); `twice` / `base` / `row16` dropped in the match, `amounts` (the row of the amount table) new | none (`D_80097EEC`, `D_8008A678`, `D_8008A680`, `D_800C1B6B` keep their names) |
+
+## m7-retry36b r1
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `main 0x8005DE28` | `Map_stage_marker_draw` (was `func_8005DE28`) | func | Draws the map marker and its frame after the near-cell update. It reads the current stage's map origin and the player's position to calculate the cell offsets. |
+| `StageRow +0x08 / +0x0A` | `origin_x` / `origin_y` | fields | The marker and near-cell update subtract the signed halfwords from the corresponding player coordinates to get stage-relative map coordinates. |
