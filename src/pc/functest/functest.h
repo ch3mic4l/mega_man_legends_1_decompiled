@@ -144,7 +144,6 @@ void functest_func_8001F5E4(void);
 void functest_func_8002E7A8(void);
 void functest_func_80033A28(void);
 void functest_func_8002FA38(void);
-void functest_func_8001456C(void);
 void functest_func_800329D4(void);
 void functest_Actor_pose_build(void);
 void functest_func_800514FC(void);
