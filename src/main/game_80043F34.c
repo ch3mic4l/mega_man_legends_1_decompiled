@@ -1515,9 +1515,9 @@ void func_80046A0C(u8 *rec) {
     u8 *table = D_80097EEC;
     StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 */
     u16 *kind_row = (u16 *)(table + rec[3] * 8); /* PS1-layout: rows of 8 bytes, four halfwords (the reach per entry) */
-    s32 entry = rec[0xA];
+    s32 entry = rec[0xA]; /* PS1-layout: the entry byte f0A */
     s32 dx = D_800B51C4[0] - pos->x;
-    u16 reach = kind_row[entry];
+    u32 reach = kind_row[entry];
     u16 *amounts;
     u32 rise;
 
