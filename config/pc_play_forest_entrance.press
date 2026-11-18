@@ -8,9 +8,10 @@
 # Yes (+128 money words, 1,280z), Cancel, Buy / Item / Life Gauge / Yes at 49112 (-50 words; max life 80 -> 96, full), Cancel twice;
 # lane3's shop exit presses (config/pc_play_road_stage10_shop.press 10742..10946 and 11468..11612, shifted), and a walk to the
 # Market's north gate, to the Forest (stage 3 area 2) at 50352. Then L1 34 + 4 + 6 passes turn the player to yaw 2136 at
-# (6144, -1, 24576), lane3's seg_forest_chapter2_card pose. Card: saved at pass 50684 (release-check card-forest-entrance, which then
-# forges the rest of the uptown loadout onto it, the life item now earned: the only forge left on this chain). Button timings only;
-# no game data.
+# (6144, -1, 24576), lane3's seg_forest_chapter2_card pose. At pass 50684, release-check keeps the save unmodified as
+# card-forest-entrance-unforged, the start of museum-open-earned. Only the legacy card-forest-entrance applies the post-save
+# uptown loadout forge. The Life Gauge is earned by inputs on both paths. Button timings only; no game data.
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

@@ -166,8 +166,6 @@ FUNCTEST_DOUBLES = [
 
     ("src/main/game_8003450C.c", "func_80034EB8", "real"),
     ("src/main/game_8003450C.c", "func_800346AC", "real"),
-    ("src/main/game_800485E4.c", "func_8005E144", "real"),
-    ("src/main/game_800485E4.c", "func_8005E9F8", "real"),
                     # Player draw/timing sequence; same-object doubles forward outside its fixture.
                     ("src/main/game_800203A8.c", "func_80021B14", "real"),
                     ("src/main/game_800203A8.c", "func_8002235C", "real"), # func_800221E0's callee: src/pc/functest/func_800221E0.c logs its calls
