@@ -286,6 +286,55 @@ VERDICT: CHANGES REQUESTED
     assert fr.parse_findings("no findings\n\nVERDICT: APPROVE\n") == []
 
 
+def test_legacy_bullet_findings_parse():
+    """m7-retrolint3: the bullet forms `- [P2]`, `- **P2 —`, `- P2:` count; a bullet that starts with no priority does not, and
+    ends the finding before it (its class= tag is not the finding's)."""
+    text = """- [P2] `tools/x.py:1`: bracketed bullet
+- **P2 — Bold dash bullet.** `a.sh:87`: words class=code
+* P3: star colon bullet
+- Verification bullet that mentions P2 and class=lint later
+- P1 plain bullet class=rule
+-P2 no space is no bullet
+- **P2 fixed:** a re-review's status line class=code
+- **P2, closed.** another
+- **P1-1:** closed. another
+1. **P3 fixed — numbered status line**
+- P2 resolved: plain
+- **P2 — Fixed-point coordinates overflow** (stageasm6 r1: a finding, no status line)
+"""
+    assert fr.parse_findings(text) == [("P2", "untagged"), ("P2", "code"), ("P3", "untagged"), ("P1", "rule"),
+                                     ("P2", "untagged")]
+
+
+# The two reviews the flow report missed on 2026-11-17 (retro proposal 3), their finding lines as written (shortened).
+RETRY28B_R1 = """# m7-retry28b r1 review
+
+Reviewed `/home/chris/MML1-swfix` range `e0c58e586..0a107e05f` against the retry28b task and current function rulings.
+
+- [P2] `tools/functriage.py:243`: `matching_sibling` accepts the families export's `MAIN` state as evidence of MATCHING C whenever the member is absent from the FUNCTIONAL census.
+
+No blocking finding in the game-C promotion: the dispatcher passes the real `u16` member.
+
+Review checks: extentlint 0 hits; xdeclcheck no findings; devicelint 0 findings.
+"""
+LOOPFIX1_R1 = """# m7-loopfix1 r1 review
+
+Reviewed `d2a8979b3..656799ef2` from the immutable git objects in `/home/chris/MML1-decomp`.
+
+- **P2 — Validate the farm retry's shard results before accepting PASS.** `tools/orch/gate_pytest.sh:87`: the new retry path accepts exit 0 plus a `gate-pytest-farm: PASS` line without checking the returned file lists.
+
+Verification: extentlint reported 0 hits, xdeclcheck printed no conflicts, devicelint reported 0 findings.
+
+VERDICT: CHANGES REQUESTED
+REVIEW: DONE
+"""
+
+
+@pytest.mark.parametrize("text", [RETRY28B_R1, LOOPFIX1_R1], ids=["retry28b-r1", "loopfix1-r1"])
+def test_the_two_missed_bullet_reviews_count_one_finding_each(text):
+    assert fr.parse_findings(text) == [("P2", "untagged")]
+
+
 def test_findings_in_report_and_missing_file():
     t1, _ = review("r1", "x", "changes", NOW - H)
     t2, _ = review("r2", "x", "changes", NOW - 2 * H)

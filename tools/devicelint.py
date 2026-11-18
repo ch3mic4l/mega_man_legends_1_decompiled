@@ -2142,6 +2142,8 @@ def d16_sites(fn, reads=False):
     not flag them, but they are the excluded `cast-read` class of a FAKEMATCH marker (`ub_sites`, tools/fakematch.py)."""
     body = fn.src.lit[fn.lo:fn.hi]
     if not WIDE_CAST.search(body):
+        if TEMP_CAST.search(body):
+            yield from _d16_temp_sites(fn, body, reads)
         return
     d14 = {s for s, _ in cast_15c_sites(body)}
     scope, tables, seen = None, None, set()
@@ -2164,6 +2166,11 @@ def d16_sites(fn, reads=False):
                 else:
                     offset_form = _byte_offset_parts(inner)
         else:
+            if reads:                            # m7-retrolint3 (bytepair2 item 4): `*(u16 *)Game_stage`, a bare global array read
+                site = _bare_global_read(fn, body, m, p, width)
+                if site and (site.line, site.text) not in seen:
+                    seen.add((site.line, site.text))
+                    yield site
             continue
         if end <= 0 or (member is None and offset_form is None) or bool(STORE_AFTER.match(body, end)) == reads:
             continue
@@ -2183,6 +2190,193 @@ def d16_sites(fn, reads=False):
         if msg and (ln, text) not in seen:
             seen.add((ln, text))
             yield D16Site(ln, text, msg, width, member, offset_form, end, scope, tables)
+    yield from _d16_temp_sites(fn, body, reads)
+
+
+def _bare_global_read(fn, body, m, p, width):
+    """The cast read `*(T *)NAME` of a file-level or include/ array object NAME whose elements are narrower than T (`*(u16 *)Game_stage` over
+    `s8 Game_stage[]`: one halfword over the stage byte and the next object's area byte; bytepair2 item 4). A local of that name, a pointer
+    object, or a name followed by `[`, `.`, `->` or `(` is no bare array read and is left alone."""
+    nm = re.match(r"([A-Za-z_]\w*)\b(?!\s*(?:\[|\.|->|\())", body[p:])
+    if not nm or STORE_AFTER.match(body, p + nm.end()) or re.match(r"\s*(?:\+\+|--)", body[p + nm.end():]):
+        return None
+    name = nm.group(1)
+    if name in fn.params or _decl_visible(fn, body, name, m.start()) is not None:
+        return None                              # a parameter, or a local declared in a block that holds this read (C block scope)
+    tables = file_tables(fn.src)
+    shape = tables[2].get(name)
+    if not shape:
+        return None
+    shape = expand(shape, tables[1])
+    if shape is None or shape[1] or not shape[2] or not isinstance(shape[0], str):
+        return None                              # a pointer object, or no array: not one object's elements
+    size = PRIM_SIZE.get(shape[0])
+    if size is None or size >= width:
+        return None
+    end = p + nm.end()
+    return D16Site(fn.src.line(fn.lo + m.start()), re.sub(r"\s+", " ", body[m.start():end]),
+                   f"a {width}-byte read through a cast over the {size}-byte elements of the array `{name}` ({shape[0]}[])",
+                   width, name, None, end, None, tables)
+
+
+def _brace_blocks(body):
+    """[(open, close)] of the brace pairs of `body` (the literal-blanked function text), innermost first for any position."""
+    out, st = [], []
+    for i, c in enumerate(body):
+        if c == "{":
+            st.append(i)
+        elif c == "}" and st:
+            out.append((st.pop(), i))
+    return sorted(out, key=lambda b: b[1] - b[0])
+
+
+def _block_of(blocks, pos, n):
+    return next(((o, c) for o, c in blocks if o < pos < c), (-1, n))
+
+
+def _decl_visible(fn, body, name, pos):
+    """The body offset of the declaration of the local `name` that C's block scope makes visible at `pos`, or None (a parameter or a
+    global). Review m7-retrolint3 P2: the D16 walks followed a spelling, not a declaration."""
+    blocks, best = _brace_blocks(body), None
+    for lc in fn.locals:
+        if lc.name != name:
+            continue
+        d = fn.stmts[lc.stmt_idx][0] - fn.lo
+        o, c = _block_of(blocks, d, len(body))
+        if d < pos and o < pos < c and (best is None or d > best):
+            best = d
+    return best
+
+
+def _stmt_end(body, j, blocks):
+    """The offset just past the statement that starts at or after `j` (a block, an if with its else chain, a loop, or up to its `;`)."""
+    m = re.compile(r"\s*").match(body, j)
+    j = m.end()
+    if body.startswith("{", j):
+        return next((c + 1 for o, c in blocks if o == j), len(body))
+    k = re.match(r"(if|while|for|switch)\b\s*\(", body[j:])
+    if k:
+        d, i = 0, j + k.end() - 1
+        while i < len(body):
+            d += {"(": 1, ")": -1}.get(body[i], 0)
+            if not d:
+                break
+            i += 1
+        e = _stmt_end(body, i + 1, blocks)
+        if k.group(1) == "if":
+            el = re.match(r"\s*else\b", body[e:])
+            if el:
+                e = _stmt_end(body, e + el.end(), blocks)
+        return e
+    d, i = 0, j
+    while i < len(body):
+        c = body[i]
+        d += {"(": 1, ")": -1}.get(c, 0)
+        if c == ";" and d <= 0:
+            return i + 1
+        if c == "}" and d <= 0:
+            return i
+        i += 1
+    return len(body)
+
+
+_IF = re.compile(r"(?<![\w.>])if\s*\(")
+
+
+def _exclusive(body, blocks, p, u):
+    """True when `p` lies in the then part of some if (however deeply nested, with or without braces) whose else part holds `u`: the two
+    never run on one path (review m7-retrolint3 P2, generalised in m7-retrolint3fix2 P2 to every enclosing then part, not only the
+    statement or brace block right around `p`)."""
+    for m in _IF.finditer(body, 0, p):
+        d, i = 0, m.end() - 1
+        while i < len(body):
+            d += {"(": 1, ")": -1}.get(body[i], 0)
+            if not d:
+                break
+            i += 1
+        then_end = _stmt_end(body, i + 1, blocks)
+        if not i < p < then_end:
+            continue
+        el = re.match(r"\s*else\b", body[then_end:])
+        if el and then_end + el.end() <= u < _stmt_end(body, then_end + el.end(), blocks):
+            return True
+    return False
+
+
+# m7-retrolint3 (retry33a Q1): the same wide cast kept in a pointer local and stored through it. `s32 *w = (s32 *)obj;` then `w[6] = 0x1000;`
+# is `*(s32 *)((u8 *)obj + 24) = 0x1000;`, and `u32 *w = (u32 *)&a->lo;` then `*w = 0;` is `*(u32 *)&a->lo = 0;`. The cast sits in a
+# declaration's initialiser (or a plain assignment to the local); each later store `*w`, `w[K]` or `*(w + K)` with a constant K is one site,
+# checked against the record like the direct form.
+# Which binding reaches an access (m7-retrolint3fix2, review P2: one stated rule, no dataflow): an access is a site when (1) the declaration C's
+# block scope makes visible at the access is the one the cast stored to, (2) the access is not in an else part exclusive with the cast (any
+# enclosing if), and (3) no assignment to that same binding (`w = ...`, `w += ...`, `w++`) lies textually between the cast and the access,
+# unless that assignment is itself exclusive with the access. When an assignment between them may or may not run (one branch of an if, a
+# loop), the access is NOT flagged: the walk treats any reaching reassignment as ending what it knows. Assignments to another binding of
+# the same name (an inner local) never end the walk. Loops, switch cases and gotos are not path-analysed beyond that.
+_WIDE_T = r"(u16|s16|uint16|sint16|short|u32|s32|uint32|sint32|int|long)"
+TEMP_CAST = re.compile(r"(?:\b" + _WIDE_T + r"\s*\*\s*(?:const\s+)?|(?<![\w.>*\]]))\s*([A-Za-z_]\w*)\s*=(?!=)\s*\(\s*(?:volatile\s+)?(?:const\s+)?"
+                       + _WIDE_T + r"\s*\*\s*\)\s*")
+
+
+def _d16_temp_sites(fn, body, reads):
+    scope = tables = None
+    for m in TEMP_CAST.finditer(body):
+        if m.group(1) and PRIM_SIZE[m.group(1)] != PRIM_SIZE[m.group(3)]:
+            continue                             # a declaration of another width: not this pointer
+        name, width, p = m.group(2), PRIM_SIZE[m.group(3)], m.end()
+        semi = body.find(";", p)
+        if semi < 0:
+            continue
+        expr = _unwrap(body[p:semi].strip())
+        member = base = None
+        if expr.startswith("&"):
+            member = expr[1:]
+        else:
+            parts = _byte_offset_parts(expr)
+            if parts is not None:
+                base, off0 = parts
+            elif re.fullmatch(r"[A-Za-z_]\w*(?:(?:->|\.)\w+)*", expr):
+                base, off0 = expr, 0             # the record pointer itself
+            else:
+                continue
+        stop = re.compile(r"(?<![\w*.>&])" + re.escape(name) + r"\s*(?:[-+*/%&|^]|<<|>>)?=(?!=)|(?<![\w.>])" + re.escape(name) + r"\s*(?:\+\+|--)"
+                          r"|(?:\+\+|--)\s*" + re.escape(name) + r"\b")
+        blocks = _brace_blocks(body)
+        # the declaration the cast stores to: its own (`u32 *w = (u32 *)...`), or the one visible at the assignment (m7-retrolint3fix)
+        target = _decl_visible(fn, body, name, m.end())
+        # the reassignments of that same binding after the cast (m7-retrolint3fix2: an inner local's assignment no longer ends the walk)
+        kills = [o.start() for o in stop.finditer(body, semi) if _decl_visible(fn, body, name, o.start()) == target]
+        use = re.compile(r"(?<![\w&.>])(?:\*\s*" + re.escape(name) + r"\b(?!\s*\[)|" + re.escape(name) + r"\s*\[\s*" + _INT_LIT.pattern
+                         + r"\s*\]|\*\s*\(\s*" + re.escape(name) + r"\s*\+\s*" + _INT_LIT.pattern + r"\s*\))")
+        for u in use.finditer(body, semi):
+            if re.search(r"&\s*$", body[max(0, u.start() - 3):u.start()]):
+                continue                         # `&w[6]`: an address, no access
+            if _decl_visible(fn, body, name, u.start()) != target or _exclusive(body, blocks, m.start(), u.start()):
+                continue                         # another `w` in scope there, or an exclusive branch (review m7-retrolint3 P2)
+            if any(o < u.start() and not _exclusive(body, blocks, o, u.start()) for o in kills):
+                continue                         # this binding was assigned again on a path to here: no longer known (the rule above)
+            k = u.group(1) or u.group(2)
+            k = int(k, 16 if k[:2] in ("0x", "0X") else 8 if len(k) > 1 and k[0] == "0" else 10) if k else 0
+            end = u.end()
+            if bool(STORE_AFTER.match(body, end)) == reads:
+                continue
+            if reads and re.match(r"\s*(?:\+\+|--)", body[end:]):
+                continue
+            if member is not None and k:
+                continue                         # past a member's address: not one known field
+            if scope is None:
+                scope, tables = fn_scope(fn), file_tables(fn.src)
+                file_bodies(fn.src)
+                tables = ({kk: v for kk, v in tables[0].items() if kk not in fn.src._ambiguous}, tables[1], tables[2])
+            verb = "read" if reads else "store"
+            if member is not None:
+                msg, offset_form = _wide_member_store(member, width, scope, tables, verb), None
+            else:
+                offset_form = (base, off0 + k * width)
+                msg = _wide_offset_store(offset_form, width, scope, tables, file_bodies(fn.src), verb)
+            if msg:
+                text = re.sub(r"\s+", " ", f"{body[u.start():end]} (through `{body[m.start():semi].strip()}`)")
+                yield D16Site(fn.src.line(fn.lo + u.start()), text, msg + f" (through the pointer `{name}`)", width, member, offset_form, end, scope, tables)
 
 
 def _wide_member_store(member, width, scope, tables, verb="store"):
