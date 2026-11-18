@@ -3297,7 +3297,7 @@ shortens the fight by a quarter.
 
 | Segment | Start | Verified end |
 | --- | --- | --- |
-| `config/pc_play_seg_lake_earned_mb_maingate_mb_won.press` (16,759 presses; release entry `seg_lake_earned_mb_maingate_mb_won`, no card) | `card-lake-earned-mb-maingate-door` | Pass 54580: stage 27 area 1 (from 54180), chapter 11, life 56 of 112, attack 3 |
+| `config/pc_play_seg_lake_earned_mb_maingate_mb_won.press` (16,759 presses; release entry `seg_lake_earned_mb_maingate_mb_won`; an unmodified generated card at 54590, added in m7-segroute108) | `card-lake-earned-mb-maingate-door` | Pass 54580: stage 27 area 1 (from 54180), chapter 11, life 56 of 112, attack 3 |
 
 **The leg.** P-S101's file (`seg_lake_earned_mb_maingate_phase1_life64`, phase 1 won at 17980 with life 64, the canteen used) to its
 last press, then phase 2 (kind 22, life 16,384, the live record from 20158). One hit in phase 2: 64 → 56 at 34800. The boss reaches 0 at
@@ -3321,5 +3321,58 @@ phase-1 entry passes with every fact (release check at the merge, 364/364).
 At attack 5 phase 2 is 256 shots instead of 512 at attack 3, so a leg from it is about half as long in both phases. Lane3 won both
 phases at attack 5 in m7-segroute102 (not yet on master, from its door-omega card), so it was not repeated here.
 
-**Forges.** None: lane6's forge-free chain to the door card (`# Inherited forges: none`). The release entry has no children (the
-ending legs from chapter 11 are the next step); the title entries are unchanged.
+**Forges.** None: lane6's forge-free chain to the door card (`# Inherited forges: none`). The release entry saves an unmodified generated card at
+54590 (added in m7-segroute108); its one child is P-S108's ending (`seg_lake_earned_mb_maingate_ending`). The title entries are unchanged.
+
+## P-S108 — chapter 11 to the title by inputs from decomp's Machine Buster win (m7-segroute108-r1)
+
+| Segment | Start | Verified end |
+| --- | --- | --- |
+| `seg_lake_earned_mb_maingate_mb_won` (P-S103's leg, unchanged presses) now saves a card (`card: generate, at 54590, chain: copy`) | `card-lake-earned-mb-maingate-door` | Pass 54590: the card, stage 27 area 1, life 56 of 112 |
+| `config/pc_play_seg_lake_earned_mb_maingate_ending.press` (24 presses; release entry `seg_lake_earned_mb_maingate_ending`, no card) | `seg_lake_earned_mb_maingate_mb_won` | Pass 25750: the title (stage 1), chapter 0, life 80 (the title's own) |
+
+**The card.** P-S103's leg saves at its own end, in scene `48`'s hand-over in stage 27 area 1, as lane3's m7-segroute104 did from its
+attack-5 win (no save point is reachable in chapter 11: Roll's first choice starts the ending at once). It is the live state of that pass,
+saved by `pc_game --save-at` (no stage, entry or position override). State line at 54589 (`build/pc/segroute108/gen/probe.log`, the run's
+last line before the save; `build/pc/segroute108/gen/gen.log`: `saved BASLUS-00603-DASH00 on card 1 at pass=54590 ... stage=27 ...
+result 0`): stage 27 area 1, (-3648, -1, -135), yaw 2048, life 56 of 112, chapter 11 (pending 11), 2980z (`zenny_raw` 298), attack 3
+(part0 14, part1 11, part2 0), canteen 0 of 3, special-weapon energy 0. Place and life are those of the Ω branch's card (49390); Zenny,
+weapon and parts are this branch's own.
+
+**The leg.** lane3's `config/pc_play_seg_lake_earned_mb_maingate_omega_ending.press` (P-S104) replayed unchanged, **shift 0**: the
+Continue from this card gives the same timings (stage 27 at 4940, in play at 5100), so every press lands where it did (same
+`input_sha256`). The card's Continue (six title presses), then decomp's m7-segroute47 stage-27 presses from pass 5400 (UP+RIGHT, UP,
+UP+RIGHT, R1, CIRCLE, eleven CROSS, two CIRCLE; the last at 5562). No new presses were needed.
+
+| Pass | State (`build/pc/segroute108/try1/probe.log`, step 10, unless named) |
+| --- | --- |
+| 4940 | stage 27 area 1 (the Continue), life 112 of 112 (the card holds 56), chapter 11, 2980z, attack 3 |
+| 5100 | in play (`gmode` 3) at (-3648, -135) |
+| 5420 | in front of Roll at (-3408, 441) |
+| 5428 / 5538 | her message / her question (`build/pc/segroute108/roll/probe.log`, step 2); `sel` 0, the first choice |
+| 6540 | stage 30 (the ending), areas 3, 1, 2, 1, 5, 3 (6670 .. 10190) |
+| 20600 | stage 21 (the epilogue) |
+| 25610 | chapter 0 |
+| 25700 | the title (stage 1), life 80 (the title's own) |
+
+All 24 presses went down (`build/pc/segroute108/try1/pc_game.log`). Life is 112 from 4940 to 25610: no hit is taken in chapter 11.
+
+**State identity.** The new leg starts from a card saved on this branch (not a re-rooted card). Saved gameplay state against the win
+leg's end (54580/54589): place (stage 27 area 1, (-3648, -135)), Zenny, weapon, parts, canteen and chapter agree across the
+Continue; of the saved fields only life changes (56 -> 112 at 4940). Scene-load fields, not saved state, differ while the Continue
+loads: `win` 46 -> 20, `gmode` 3 -> 1, `step` 2 -> 0 at 4940; at 5100 `win` and `gmode` agree with 54589 again and `step` stays 0.
+
+**Forges.** None. `tools/pc/forge_census.py --chain seg_lake_earned_mb_maingate_ending`: 39 entries, 0 forge, no override; the joins
+are the chain's saves (`chain: copy`), the new one `seg_lake_earned_mb_maingate_mb_won` at 54590 (56 -> 112 at the Continue).
+
+## P-S109 — the earned chain is the release chain (m7-segroute109-r1)
+
+With P-S108's ending leg, the chain `new_game` → … → `card-lake-earned-mb-maingate-door` → `seg_lake_earned_mb_maingate_mb_won` →
+`seg_lake_earned_mb_maingate_ending` reaches the title by inputs with no forge: `tools/pc/forge_census.py --chain
+seg_lake_earned_mb_maingate_ending --life-max 80` prints "39 entries; 0 forge", and no link has an override.
+`docs/playthrough/README.md` ("The chain that reaches the title") now names it as the release chain, with the full census table
+(9 joins below life_max and their owners) and the heal chain kept below it as historical, its 29 now-redundant entries listed
+(they stay in the manifest). The one join on this chapter's legs is the win's card (54590, life 56 of 112, the Continue gives
++56); its lever is one run from the door through the win to the title, as lane3's m7-segroute105 did on the Omega branch.
+`tests/test_release_check.py` (`test_segroute109_release_chain_new_game_to_the_title_has_no_forge`) walks the links and asserts
+0 forge keys on each and the title at the end.

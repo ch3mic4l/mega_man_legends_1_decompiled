@@ -194,6 +194,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_earned_mb_maingate_phase1',   # m7-segroute98
         'seg_lake_earned_mb_maingate_phase1_life64',   # m7-segroute101
         'seg_lake_earned_mb_maingate_mb_won',   # m7-segroute103
+        'seg_lake_earned_mb_maingate_ending',   # m7-segroute108
         'seg_lake_earned_mb_city_gauge_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal',   # m7-pcplay57
@@ -1089,8 +1090,10 @@ def test_input_earned_woods_replaces_only_own_survey_and_preserves_history():
     assert historic['checks'][-1]['facts']['hp'] == 96
     assert by_id['card-cardon-chapter4']['start'] == historic['id']
     arrival = by_id['card-earned-cardon-arrival-survey']
-    assert arrival['start'] == forest['id']
-    # m7-segroute96merge (decomp) dropped seg_forest_earned80_card, a second route to master's earned forest card.
+    # m7-segroute96 re-rooted it onto seg_forest_earned80_card (P-S96, historical); it follows master's road
+    # (card-earned-forest-604-survey from the input-earned card-earned-woods-license, P-S75). The m7-segroute96merge
+    # merge dropped seg_forest_earned80_card, a second route to master's earned forest card.
+    assert arrival['start'] == 'card-earned-forest-604-survey'
     assert 'seg_forest_earned80_card' not in by_id
     assert by_id['card-earned-forest-604-survey']['start'] == 'card-earned-woods-license'
     assert arrival['frames'] == 34668  # m7-pcplay71: Data's heal before the save (+9548)
@@ -1579,7 +1582,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 368  # merge of decomp t50: 363 on master + decomp's 5 (seg_ch9_earned_uptown, seg_ch9_mb_detour, ...; see m7-segroute96merge)
+    assert len(doc["milestones"]) == 369  # merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1608,7 +1611,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 368  # merge of decomp t50: 363 on master + decomp's 5 (seg_ch9_earned_uptown, seg_ch9_mb_detour, ...; see m7-segroute96merge)
+    assert len(doc["milestones"]) == 369  # merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -2319,7 +2322,9 @@ def test_segroute103_phase2_won_at_life_56():
     doc, _ = rc.load()
     e = {x['id']: x for x in doc['milestones']}['seg_lake_earned_mb_maingate_mb_won']
     p1 = {x['id']: x for x in doc['milestones']}['seg_lake_earned_mb_maingate_phase1_life64']
-    assert e['start'] == 'card-lake-earned-mb-maingate-door' and e['frames'] == 54600 and 'card' not in e and len(e['_presses']) == 16759
+    assert e['start'] == 'card-lake-earned-mb-maingate-door' and e['frames'] == 54600 and len(e['_presses']) == 16759
+    # m7-segroute108: the leg now saves the card the chapter-11 leg Continues from (at 54590, in stage 27 area 1)
+    assert e['card'] == {'generate': True, 'at': 54590, 'files': 1, 'chain': 'copy'}
     assert e['_presses'][:len(p1['_presses']) - 1] == p1['_presses'][:-1]
     assert [(k['pass'], k['facts']['stage'], k['facts']['area'], k['facts']['hp'], k['facts']['chapter'], k['facts']['buster_attack']) for k in e['checks']] == [
         (20160, 26, 15, 64, 10, 3), (45490, 26, 15, 56, 10, 3), (54580, 27, 1, 56, 11, 3)]
@@ -2422,6 +2427,32 @@ def test_segroute100_zenny_life_gauge_canteen_legs_to_the_machine_buster_door():
             assert key in rc.wrong_fact([check], line)
 
 
+def test_segroute108_chapter11_to_the_title_from_decomps_win():
+    # m7-segroute108: from decomp's Machine Buster win's card (saved at 54590, stage 27 area 1, life 56, attack 3), the Continue (life
+    # 112) and lane3's m7-segroute104 presses unchanged: Roll's question's first choice, the ending (stage 30), the epilogue (stage 21)
+    # and the title; no card, no forge
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    e = by_id['seg_lake_earned_mb_maingate_ending']
+    assert (e['start'], e['cd_timing'], e['frames'], e['press_file'], 'card' in e) == (
+        'seg_lake_earned_mb_maingate_mb_won', 'cpu', 25800, 'config/pc_play_seg_lake_earned_mb_maingate_ending.press', False)
+    # its presses were m7-segroute104's ending presses at shift 0 (that leg retired by lane3's m7-segroute105); input_sha256 pins them
+    assert e['input_sha256'] == '665d3d449cd03165f31d47ad8f5467defa1a5918048078a4eb5f0a7b43a89ee6'
+    assert [(c['pass'], c['facts']['stage'], c['facts']['area'], c['facts']['hp'], c['facts']['chapter'], c['facts']['zenny_raw'],
+             c['facts']['buster_attack']) for c in e['checks']] == [
+        (5100, 27, 1, 112, 11, 298, 3), (5420, 27, 1, 112, 11, 298, 3), (6640, 30, 0, 112, 11, 298, 3), (20680, 21, 1, 112, 11, 298, 3),
+        (25750, 1, 0, 80, 0, 0, 0)]
+    ids = [m['id'] for m in doc['milestones']]
+    assert ids.index('seg_lake_earned_mb_maingate_mb_won') < ids.index('seg_lake_earned_mb_maingate_ending')
+    for check in e['checks']:
+        for key in check['facts']:
+            changed = dict(check['facts'])
+            changed[key] += 1
+            line = 'S pass=' + str(check['pass']) + ' ' + ' '.join(f'{k}={v}' for k, v in changed.items())
+            assert key in rc.wrong_fact([check], line)
+
+
+
 def test_segroute105_machine_buster_to_the_title_in_one_run():
     # m7-segroute105: from the door-omega card, the Machine Buster win and chapter 11 to the title in one run, with no card between
     # (retires m7-segroute104's win card, saved at life 56 of 112, and its ending leg): the game loads stage 27 again at 51330 and sets
@@ -2474,3 +2505,29 @@ def test_segroute102_machine_buster_won_at_attack_5():
             changed[key] += 1
             line = 'S pass=' + str(check['pass']) + ' ' + ' '.join(f'{k}={v}' for k, v in changed.items())
             assert key in rc.wrong_fact([check], line)
+
+
+def test_segroute109_release_chain_new_game_to_the_title_has_no_forge():
+    # m7-segroute109: the earned chain is the release chain. Walk `start` from decomp's ending leg back to New Game: no link forges
+    # (no card key release_check applies as a --save-* override or a story_card edit), the walk is a chain (no cycle) of 39
+    # entries, and the last leg ends at the title (stage 1, chapter 0, no card)
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    forge = {'set_flags', 'clear_flags', 'stage', 'entry', 'pos', 'car', 'chapter', 'equipment', 'player_bytes'}
+    chain, cur = [], 'seg_lake_earned_mb_maingate_ending'
+    while cur != 'new_game':
+        assert cur in by_id and cur not in chain
+        chain.append(cur)
+        cur = by_id[cur].get('start', 'new_game')
+    assert len(chain) == 39
+    assert chain[-1] == 'card-attack' and chain[1] == 'seg_lake_earned_mb_maingate_mb_won'
+    for eid in chain:
+        e = by_id[eid]
+        assert not forge & set(e.get('card') or {}), eid
+        assert not forge & set(e), eid
+    end = by_id[chain[0]]
+    assert 'card' not in end
+    last = end['checks'][-1]['facts']
+    assert (last['stage'], last['chapter']) == (1, 0)
+    ids = [m['id'] for m in doc['milestones']]
+    assert all(ids.index(by_id[eid]['start']) < ids.index(eid) for eid in chain if by_id[eid].get('start', 'new_game') != 'new_game')
