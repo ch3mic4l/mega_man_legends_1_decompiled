@@ -260,6 +260,26 @@ def test_no_argument_first_run_names_config_and_disc_flags(player_env, tmp_path)
     assert p.returncode == 2 and len(p.stderr.splitlines()) == 1 and f"no disc is set in {path}." in p.stderr
 
 
+def test_first_run_line_compiles_with_a_percent_in_the_root(tmp_path):
+    """The guide path is an fprintf argument, not part of the format: a clone under `mml%s` still builds under -Werror."""
+    ninja = ROOT / "build/pc/build.ninja"
+    if not ninja.is_file():
+        pytest.skip("configure the PC build first")
+    cmd = subprocess.run(["ninja", "-f", str(ninja), "-t", "commands", "build/pc/obj/src/pc/game/pc_main.o"], cwd=ROOT,
+                         capture_output=True, text=True, check=True).stdout.splitlines()[-1]
+    words = shlex.split(cmd)
+    root = tmp_path / "mml%s%d%n"
+    words = [f'-DPC_REPO_ROOT="{root}"' if w.startswith("-DPC_REPO_ROOT=") else w for w in words]
+    i = words.index("-o")
+    del words[i:i + 2]
+    words = [w for w in words if w not in ("-MMD",)]
+    i = words.index("-MF")
+    del words[i:i + 2]
+    assert any(w == f'-DPC_REPO_ROOT="{root}"' for w in words)
+    p = subprocess.run([*words, "-fsyntax-only"], cwd=ROOT, capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr[-2000:]
+
+
 @pytest.fixture
 def disc():
     path = ROOT / "disks/us/MEGAMAN_LEGENDS.chd"
