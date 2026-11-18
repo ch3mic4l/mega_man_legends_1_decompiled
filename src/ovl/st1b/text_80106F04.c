@@ -191,7 +191,7 @@ void func_8010748C(StgRec *obj) {
     u8 step;
 
     distance = func_800302E4((u8 *)&obj->pos, (u8 *)obj + 0x364 /* PS1-layout */) >> 7;
-    *(s32 *)((u8 *)obj + 0x350) = distance; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(obj->f350, obj->f352, distance);
     step = obj->f09;
     switch (step) {
     case 0:

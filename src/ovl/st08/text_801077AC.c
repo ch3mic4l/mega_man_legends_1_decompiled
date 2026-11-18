@@ -477,7 +477,7 @@ void func_80107DC8(StgRec *r, u32 unused) {
     u8 sub;
 
     dist = func_800302E4((u8 *)&r->pos, (u8 *)r + 0x364 /* PS1-layout */) >> 7;
-    *(s32 *)((u8 *)r + 0x350) = dist; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(r->f350, r->f352, dist);
     sub = r->f09;
     switch (sub) {
     case 0:
