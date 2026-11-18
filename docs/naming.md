@@ -1369,13 +1369,13 @@ See [historical naming note 17](naming-log.md#historical-naming-note-17) in the 
 
 T9zy (m7-card-t9zy): `st03:func_8010263C` (MATCHING, 1,920 B) has a header comment and the local names `actor` (the one pointer local the original reloads per record: one local for all records, a local per record gets `v1` where the original has `a2`) and `look` (the target vector it hands to `Camera_move_start`: four words since the r3 review P1, the fourth set by `PS1_RESIDUE`); it keeps its `func_` name (the title controller's second scene handler; no honest name yet). `st03:func_8011006C` (MATCHING, 188 B, the stage object's per-frame step through the table `D_801171F0`) has its header comment and the parameter `obj`; `func_8011027C` (an empty table entry) is now `void (StgRec *)` for the table.
 
-T9zy (m7-card-t9zy, r3 review P3): the camera start on the player has a header comment and readable yaw locals. Retry36d matched it using the typed `CameraWork` record in `6468cc0b7`.
+T9zy (m7-card-t9zy, r3 review P3): `main:Camera_move_start` (was `func_80039FFC`; MATCHING, 320 B, starts a camera move: the target vector, distance, goal yaw and pitch word into the camera block D_800A3958, the yaw taking the short way round) has a header comment and the parameters `target`, `dist`, `yaw`, `pitch`. Its source form is the camera block as `CAMW`/`CAMB` offsets, which keeps each store a separate lui (the per-symbol array form got the address hoisted). The name rests on behaviour (table below), renamed with `tools/rename.py` (the four steps; the functest file `src/pc/functest/func_80039FFC.c` is now `Camera_move_start.c`).
 
 T9zy (m7-card-t9zy): `main:func_8002F884` (MATCHING, 164 B, the pool handler `func_8002F420` passes a record and an offset to) has a header comment (it adds the 2D offset `v` to the record's halfword pairs at +0x14/+0x18 and +0x2C/+0x30 and, shifted to 16.16, to the words at +0x1C/+0x24 and +0x34/+0x3C) and keeps the parameters `rec` and `v`; it keeps its `func_` name (no attested name, the record type is not yet known).
 
 See [historical naming note 18](naming-log.md#historical-naming-note-18) in the naming log.
 
-T9zy (m7-card-t9zy, r3 review P3): `main:func_80039E50` (FUNCTIONAL, with the functest `src/pc/functest/func_80039E50.c`) has a header comment (the camera's start on the player) and the locals `cur` (the camera's current yaw, masked to 0xFFF) and `yaw` (the goal yaw: the player's turn plus half a turn); the camera block is addressed through `CAMW` / `CAMB` offsets (PS1-layout, as in `Camera_move_start`). It keeps its `func_` name until it matches; the proposed name is `Camera_start_player` (row below).
+T9zy (m7-card-t9zy, r3 review P3): `main:Camera_start_player` (was `func_80039E50`, MATCHING since retry36d, `6468cc0b7`, with the functest `src/pc/functest/Camera_start_player.c`) has a header comment (the camera's start on the player) and the locals `cur` (the camera's current yaw, masked to 0xFFF) and `yaw` (the goal yaw: the player's turn plus half a turn). Retry36d matched it using the typed `CameraWork` record.
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
