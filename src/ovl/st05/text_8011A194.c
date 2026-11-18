@@ -2587,7 +2587,9 @@ extern u32 D_80138088;
 /* Set-up step of an st05 stage object (kind unknown): clears its motion fields, sets f56 = f0C * 0x10, scale and colour, f10
  * (D_80131B04) and the ground height (func_80048E6C), starts animation row 0 of D_80131A70 (func_800322A8), keeps in +0x520 the
  * last D_8009F108 pool slot with mask 0x01 and kind 0x2A, clears +0x524 and D_8013807C, stores itself in D_80138088 and steps f08.
- * Calls func_8002F9C4(obj, NULL) first. */
+ * Calls func_8002F9C4(obj, NULL) first.
+ * FUNCTIONAL: the word stores at +0x520/+0x524 are byte-offset casts into pad502 (refused 11-03/11-04, docs/hard-m7-scalez2e.md). */
+#ifdef NON_MATCHING
 void func_8011DE74(StgRec *obj) {
     s32 ground;
     /* NEEDED (formlint): local `slot`: s16 -> s32: 27 differing lines, size 352 -> 324 B. */
@@ -2620,6 +2622,9 @@ void func_8011DE74(StgRec *obj) {
     D_80138088 = PS1_A(obj);
     obj->f08 = obj->f08 + 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011DE74);
+#endif
 
 extern s8 D_80131B00[];
 extern s8 D_80131B01[];
