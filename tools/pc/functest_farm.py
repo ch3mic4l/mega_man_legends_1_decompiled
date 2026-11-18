@@ -36,9 +36,10 @@ ends with `; timed out: ...`, naming the node of every timed-out job and functio
 timeouts came from one known node or from nodes in SLOW_NODES (newfarm), rerun them off those nodes with `--node` on the remaining eligible Ryzens.
 There is no count limit in that case. Submit at most 24 one-core jobs at a time, and start a wave only while the original --deadline has room for
 its -t (m7-ftslow3: gate 137 saw 34 timeouts on newfarm). `--where local` keeps the usual limit and reruns on its original node.
-With `--where any`, read `farm nodes` just before submission. Send chris-box's share first with `--where local`, sized by free CPU and memory and
-by the node cap of eight minus its reported running jobs at submit time. Simultaneous submissions can exceed the cap. Submit the rest with `--where nfs`,
-which also handles the whole first attempt if chris-box's capacity is unavailable. Explicit `--where local` uses an eight-batch ceiling.
+With `--where any`, a host-wide flock serializes sizing and submitting chris-box's share, including pinned retries. Its eight-job node cap accounts
+for our active local jobs (queued, starting or running), and the farm's free CPU, memory and running count. Map names record placement before the
+scheduler assigns a node. Older queued jobs with unknown placement reserve a slot until assigned. Submit the remainder with `--where nfs`, also the
+fallback when the lock times out or capacity is unknown. Explicit `--where local` requires room for its whole group within the same cap.
 First attempts require AVX2 by default. Overflow on a deep queue (m7-farmfit1, user 2026-11-17): a lab batch still `queued`
 OVERFLOW_WAIT seconds after the submit (`--overflow-wait`) is cancelled (`farm cancel
 --wait`, its id kept until the farm confirms `cancelled`; an unconfirmed cancel is an error, never a resubmit) and resubmitted ONCE without `--avx2` (dl360,
@@ -85,6 +86,7 @@ Exit 0 PASS, 1 FAIL (a function failed), 2 setup or farm error (no binary, farm 
 deadline, cleanup that could not be confirmed (also after an interrupt); retry the farm: a local suite only inside the local window, docs/lane-rules.md "Farm first"), 130 cancelled with the cleanup confirmed.
 """
 import argparse
+import fcntl
 import hashlib
 import heapq
 import io
@@ -95,11 +97,13 @@ import re
 import secrets
 import shlex
 import signal
+import stat
 import statistics
 import subprocess
 import sys
 import tarfile
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -132,6 +136,8 @@ OVERFLOW_COST = CANCEL_SECS + OVERFLOW_RUN_MIN   # m7-farmfit1fix: no move when 
 PIN_NODES = ("big-box", "white-box")   # retries of timed-out jobs/functions go to these (`farm` has no exclude option, so `--node` is the only way off
                                     # newfarm, whose `--avx2` the old steering no longer kept out: m7-ftslow1, same batches ~1 min here vs >38 min there on 11-17)
 LOCAL_NODE_MAX_JOBS = 8              # chris-box has 12 physical cores; leave room for its cache-heavy tests (docs/functest-farm-timeouts.md)
+LOCAL_SUBMIT_LOCK = Path(f"/tmp/mml-functest-farm-{os.getuid()}.lock")  # shared by worktrees and CI scratch dirs on this host
+LOCAL_LOCK_WAIT = 5.0
 NODE_CAPACITY = re.compile(
     r"^(\S+)\s+.+?\s+(yes|no)\s+\S+\s+(local|nfs)\s+.*?\s+(\d+)/\d+\s+"
     r"(\d+(?:\.\d+)?)([BKMGT]?)(?:/\S+)?\s+(\d+)(?: job\(s\))?\s*$"
@@ -667,6 +673,26 @@ def tagged_key(prefix, attempt, tag=""):
     return f"{prefix}a{attempt}" + (f"@{tag}" if tag else "")
 
 
+def local_functest_job(record, node):
+    """Identify a functest run by its folder token and exact corresponding key namespace."""
+    key, _, tag = (record.get("key") or "").partition("@")
+    match = RUN_RE.fullmatch(Path(record.get("cwd") or "").name)
+    if not match:
+        return False
+    token = match[0].removeprefix("ft-")
+    try:
+        prefix = run_prefix(KEY_PREFIX, token, tag)
+    except FarmError:
+        return False
+    if not re.fullmatch(re.escape(prefix) + r"a[0-9]+", key):
+        return False
+    assigned = record.get("node")
+    if assigned:
+        return assigned == node
+    # The CLI omits --where and --node from queued records. Legacy mml-ft jobs may be local.
+    return not re.fullmatch(r"mml-ft-nfs\[" + BATCH_ID + r"\]", record.get("name") or "")
+
+
 class Run:
     run_prefix = "ft-"                  # the run folder's name, the key prefix and the job name: tools/pc/walk_farm.py runs the same machinery under its own names
     run_re = RUN_RE
@@ -796,6 +822,15 @@ class Run:
 
     # ---- submit / wait / collect --------------------------------------------------------------------------------------------------------
     def submit(self, ids, mem, tsecs, attempt, where=None, avx2=None, node=None):
+        """Submit a group outside an existing local placement lock."""
+        if (where or self.where) == "local" and self.key_prefix == KEY_PREFIX:
+            with self.local_submit_lock() as locked:
+                if not locked or self.node_slots(mem, queue_local=True).get(self.node.name, 0) < len(ids):
+                    raise FarmError(f"--where local: no room for {len(ids)} job(s) within the {LOCAL_NODE_MAX_JOBS}-job node cap")
+                return self.submit_map(ids, mem, tsecs, attempt, where, avx2, node)
+        return self.submit_map(ids, mem, tsecs, attempt, where, avx2, node)
+
+    def submit_map(self, ids, mem, tsecs, attempt, where=None, avx2=None, node=None):
         """`farm map -d --key` over the batch ids; returns (group id, {batch id: job id}). A doubtful reply is settled by sending the identical command again
         (same key: the farm answers with the existing group), then by the farm's records; never with a new key. `where`/`avx2` default to the run's; `node`
         pins the jobs (`--node`, no `--avx2`)."""
@@ -804,7 +839,8 @@ class Run:
         where = where or self.where
         avx2 = (self.a.avx2 if avx2 is None else avx2) and not node
         pin = f" --node {q(node)}" if node else ""
-        cmd = f"map -d --key {q(key)} -c 1 -m {mem} -t {int(tsecs)}s --where {where}{" --avx2" if avx2 else ""}{pin} -n {self.job_name} bash ftjob.sh ::: " + " ".join(ids)
+        name = f"{self.job_name}-{where}" if self.key_prefix == KEY_PREFIX else self.job_name
+        cmd = f"map -d --key {q(key)} -c 1 -m {mem} -t {int(tsecs)}s --where {where}{" --avx2" if avx2 else ""}{pin} -n {name} bash ftjob.sh ::: " + " ".join(ids)
         reply = None
         for k in range(4):
             rc, out, err = self.rem.farm(self.cwd, cmd, timeout=120)
@@ -839,38 +875,38 @@ class Run:
             return [self.submit(ids, mem, tsecs, len(self.groups) + 1, where=where, avx2=False) + (None,)]
         candidates = [nd for nd in PIN_NODES if nd not in exclude]
         slots = {}
-        local = self.node.name if where == "any" else None
-        if local:
-            capacity = self.node_slots(mem)
-            slots = {nd: capacity.get(nd, 0) for nd in candidates}
-            if local not in exclude and capacity.get(local, 0):
-                slots[local] = capacity[local]
-                candidates.append(local)
         if not candidates:
             raise FarmError(f"no retry nodes left after excluding {', '.join(exclude)}")
-        nodes, out = candidates.copy(), []
-        while ids:
-            share = {}
-            for batch in ids:
-                nd = max(nodes, key=lambda nd: slots.get(nd, 0))
-                if not slots.get(nd, 0):
-                    break
-                share.setdefault(nd, []).append(batch)
-                slots[nd] -= 1
-            used = sum(map(len, share.values()))
-            if used < len(ids):
-                lab_nodes = [nd for nd in nodes if nd != local]
-                if not lab_nodes:
-                    raise FarmError("no lab node or free local slot for the remaining retries")
-                for i, nd in enumerate(lab_nodes):
-                    share.setdefault(nd, []).extend(ids[used + i::len(lab_nodes)])
+        share, out = {}, []
+        if where == "any":
+            local = self.node.name
+            with self.local_submit_lock() as locked:
+                if locked:
+                    slots = self.node_slots(mem)
+                    eligible = candidates if local in exclude else candidates + [local]
+                    share, ids = self.assign_free_slots(ids, eligible, slots)
+                    local_ids = share.pop(local, [])
+                    if local_ids:
+                        try:
+                            out.append(self.submit_map(local_ids, mem, tsecs, len(self.groups) + 1, where="local", node=local) + (local,))
+                        except FarmError as e:
+                            if "not online" not in str(e):
+                                raise
+                            self.say(f"{local} is not online: reassigning its {len(local_ids)} retry job(s)")
+                            ids = local_ids + ids
+        nodes = candidates.copy()
+        while ids or share:
+            extra, ids = self.assign_free_slots(ids, nodes, slots)
+            for nd, assigned in extra.items():
+                share.setdefault(nd, []).extend(assigned)
+            for i, nd in enumerate(nodes):
+                share.setdefault(nd, []).extend(ids[i::len(nodes)])
             ids = []
             for nd, batch_ids in share.items():
                 if not batch_ids:
                     continue
                 try:
-                    placement = "local" if nd == local else "nfs"
-                    out.append(self.submit(batch_ids, mem, tsecs, len(self.groups) + 1, where=placement, node=nd) + (nd,))
+                    out.append(self.submit(batch_ids, mem, tsecs, len(self.groups) + 1, where="nfs", node=nd) + (nd,))
                 except FarmError as e:
                     if "not online" not in str(e):
                         raise
@@ -879,10 +915,55 @@ class Run:
                     if not nodes:
                         raise FarmError(f"none of {', '.join(candidates)} is online for the retry: {e}") from e
                     ids += batch_ids
+            share = {}
         return out
 
-    def node_slots(self, mem):
-        """One-core job slots from the farm's capacity snapshot, respecting the local-copy cap."""
+    @staticmethod
+    def assign_free_slots(ids, nodes, slots):
+        share = {}
+        for i, batch in enumerate(ids):
+            nd = max(nodes, key=lambda nd: slots.get(nd, 0))
+            if not slots.get(nd, 0):
+                return share, ids[i:]
+            share.setdefault(nd, []).append(batch)
+            slots[nd] -= 1
+        return share, []
+
+    @contextmanager
+    def local_submit_lock(self):
+        """Lease the host's local submit slot, with a bounded wait for competing runs."""
+        fd = None
+        try:
+            try:
+                fd = os.open(LOCAL_SUBMIT_LOCK, os.O_CREAT | os.O_NOFOLLOW | os.O_RDWR | os.O_NONBLOCK, 0o600)
+                info = os.fstat(fd)
+                if info.st_uid != os.getuid() or not stat.S_ISREG(info.st_mode):
+                    raise OSError("expected a regular file owned by this user")
+                deadline = time.monotonic() + LOCAL_LOCK_WAIT
+                while True:
+                    if self.sig.num:
+                        raise Cancelled()
+                    try:
+                        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        locked = True
+                        break
+                    except BlockingIOError:
+                        left = deadline - time.monotonic()
+                        if left <= 0:
+                            self.say("local submit lock timed out")
+                            locked = False
+                            break
+                        time.sleep(min(0.05, left))
+            except OSError as e:
+                self.say(f"cannot take local submit lock: {e}")
+                locked = False
+            yield locked
+        finally:
+            if fd is not None:
+                os.close(fd)
+
+    def node_slots(self, mem, queue_local=False):
+        """One-core job slots. Explicit local runs can queue within the same node cap."""
         rc, out, err = self.rem.farm(self.cwd, "nodes")
         if rc:
             self.say(f"cannot read farm capacity (exit {rc}: {(err or out).strip()[:120]}); using lab routing")
@@ -896,26 +977,41 @@ class Run:
             free_bytes = int(float(memory) * 1024 ** "BKMGT".index(unit or "B"))
             capacity = min(int(cpu), free_bytes // mem_bytes(mem))
             if node == self.node.name and mode == "local" and (avx2 == "yes" or not self.a.avx2):
-                slots[node] = min(capacity, max(0, LOCAL_NODE_MAX_JOBS - int(running)))
+                try:
+                    records = self.rem.ls_all(self.cwd, active=True)
+                except FarmError as e:
+                    self.say(f"cannot read active jobs ({e}); using lab routing")
+                    continue
+                bound = [r for r in records if local_functest_job(r, node)]
+                pending = sum(r.get("state") != "running" for r in bound)
+                # Keep both snapshots' bounds if a queued job started between the two reads.
+                in_use = max(len(bound), int(running) + pending)
+                headroom = max(0, LOCAL_NODE_MAX_JOBS - in_use)
+                slots[node] = headroom if queue_local else min(capacity, headroom)
             elif node in PIN_NODES and mode == "nfs":
                 slots[node] = capacity
         return slots
 
     def submit_first(self, ids, mem, tsecs):
-        placements = [(ids, self.where)]
-        if self.where == "any":
-            share = self.node_slots(mem).get(self.node.name, 0)
-            placements = [(ids[:share], "local"), (ids[share:], "nfs")]
         groups = []
         submitted_at = None
-        for batch_ids, where in placements:
-            if not batch_ids:
-                continue
-            group, jobs = self.submit(batch_ids, mem, tsecs, len(self.groups) + 1, where=where)
+
+        def submit_group(batch_ids, where, submit):
+            nonlocal submitted_at
+            group, jobs = submit(batch_ids, mem, tsecs, len(self.groups) + 1, where=where)
             if submitted_at is None:
                 submitted_at = time.monotonic()
             groups.append((group, jobs, where))
             self.say(f"{len(jobs)} job(s) submitted (group {group}, --where {where}), {mem} each, -t {tsecs}s; waiting")
+
+        if self.where == "any":
+            with self.local_submit_lock() as locked:
+                share = self.node_slots(mem).get(self.node.name, 0) if locked else 0
+                if share:
+                    submit_group(ids[:share], "local", self.submit_map)
+            ids = ids[share:]
+        if ids:
+            submit_group(ids, "nfs" if self.where == "any" else self.where, self.submit)
         return groups, submitted_at
 
     def wait_all(self, subs, deadline_at):

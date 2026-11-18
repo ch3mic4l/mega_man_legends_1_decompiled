@@ -5,6 +5,8 @@ cleanup on every path (success, failure, error, deadline, Ctrl-C, cancel that ca
 
 The fake ssh runs the command with `bash -c` on this machine, with the fake `farm` first in PATH; the fake `farm` keeps its jobs in a JSON file and runs a
 job's command (`bash ftjob.sh bNNN`, the real generated script) when it is submitted. The fake `pc_functest` takes its behaviour per function from a JSON file."""
+from concurrent.futures import ThreadPoolExecutor
+import fcntl
 import json
 import os
 import re
@@ -12,6 +14,7 @@ import signal
 import stat
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -66,11 +69,14 @@ sys.exit(p.returncode)
 '''
 
 FAKE_FARM = r'''#!{python}
-import json, os, subprocess, sys, time
+import fcntl, json, os, subprocess, sys, time
 state = os.environ["FAKE_FARM"]
 sp, cp = os.path.join(state, "state.json"), os.path.join(state, "cfg.json")
-st = json.load(open(sp)) if os.path.exists(sp) else {{"jobs": [], "calls": [], "next": 1, "waits": 0, "cancels": []}}
 cfg = json.load(open(cp))
+if cfg.get("serialize_fake"):
+    lock = open(os.path.join(state, "fake-controller.lock"), "a")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+st = json.load(open(sp)) if os.path.exists(sp) else {{"jobs": [], "calls": [], "next": 1, "waits": 0, "cancels": []}}
 def save():
     # write then rename: a test reading state.json while this runs must never see a half-written file (m7-pcplay55)
     with open(sp + ".tmp", "w") as f:
@@ -185,6 +191,11 @@ elif cmd == "ls":
     if "--active" in a:
         recs = [x for x in st["jobs"] if x["active"]]
     save()
+    if cfg.get("serialize_fake"):
+        # Match the public JSON: queued jobs have no assigned node or placement options.
+        recs = [dict(x, node=None) if x["state"] == "queued" else dict(x) for x in recs]
+        for record in recs:
+            record.pop("where", None)
     print(json.dumps(recs))
 elif cmd == "status":
     rec = [x for x in st["jobs"] if x["id"] == a[1]]
@@ -340,6 +351,7 @@ class Env:
         monkeypatch.setenv("PATH", f"{self.bin}{os.pathsep}{os.environ['PATH']}")
         monkeypatch.setenv("FAKE_FARM", str(self.state))
         monkeypatch.setenv("FUNCTEST_FARM_FAST", "1")
+        monkeypatch.setattr(ff, "LOCAL_SUBMIT_LOCK", tmp / "local-submit.lock")
         self.cfg(names=["f_a", "f_b", "f_c", "f_d", "f_e", "f_f"])
         self.node_runs = tmp / "node-runs"
         self.node_data = tmp / "node-data"
@@ -1289,6 +1301,104 @@ def test_first_attempt_submits_only_the_available_local_share(env, capsys, cpu, 
     err = capsys.readouterr().err
     assert f"functions by final batch node: chris-box ({share}), fake-ryzen ({16 - share})" in err
     assert f"peak concurrent jobs by node: chris-box ({share}), fake-ryzen ({16 - share})" in err
+
+
+def placement_run(env, tag=""):
+    a = ff.parse(env.args(*env.node_args()))
+    sig = ff.Signals()
+    remote = ff.Remote([str(env.bin / "ssh")], a.remote, sig, None)
+    run = ff.Run(a, remote, sig, [], env.binary, "sha", "plain", {}, None, {}, tag=tag)
+    Path(run.cwd).mkdir(parents=True)
+    run.setup_node()
+    return run
+
+
+def test_concurrent_submits_reserve_queued_local_jobs_across_runs(env, monkeypatch):
+    env.cfg(serialize_fake=True, local_cpu=22, queue=True)
+    first = placement_run(env, tag="mml-" + "x" * 40)
+    second = placement_run(env)
+    third = placement_run(env)
+    first_sized = threading.Event()
+    second_contending = threading.Event()
+    allow_submit = threading.Event()
+    submit_map = first.submit_map
+    flock = ff.fcntl.flock
+    second_thread = None
+
+    def pause_first_local_submit(ids, mem, tsecs, attempt, **kwargs):
+        if kwargs.get("where") == "local":
+            first_sized.set()
+            assert allow_submit.wait(5)
+        return submit_map(ids, mem, tsecs, attempt, **kwargs)
+
+    def observe_contention(fd, operation):
+        try:
+            return flock(fd, operation)
+        except BlockingIOError:
+            if threading.get_ident() == second_thread:
+                second_contending.set()
+            raise
+
+    def submit_second():
+        nonlocal second_thread
+        second_thread = threading.get_ident()
+        return second.submit_first(["b%03d" % i for i in range(1, 9)], "256M", 30)
+
+    monkeypatch.setattr(first, "submit_map", pause_first_local_submit)
+    monkeypatch.setattr(ff.fcntl, "flock", observe_contention)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        one = pool.submit(first.submit_first, ["b001", "b002", "b003"], "256M", 30)
+        try:
+            assert first_sized.wait(5)
+            two = pool.submit(submit_second)
+            assert second_contending.wait(5)
+        finally:
+            allow_submit.set()
+        assert [(len(j), w) for _, j, w in one.result()[0]] == [(3, "local")]
+        assert [(len(j), w) for _, j, w in two.result()[0]] == [(5, "local"), (3, "nfs")]
+    assert [(len(j), w) for _, j, w in third.submit_first(["b001"], "256M", 30)[0]] == [(1, "nfs")]
+    assert sum(j["where"] == "local" and j["state"] == "queued" for j in env.st()["jobs"]) == 8
+
+
+def test_node_cap_counts_active_jobs_by_placement_and_run_identity(env):
+    env.cfg(serialize_fake=True, local_cpu=22, local_running=2)
+    run = placement_run(env)
+    other = placement_run(env)
+
+    def record(i, state, name="mml-ft-local", node=None, key=None):
+        return dict(id=str(i), key=key or other.job_key(1), cwd=other.cwd, node=node,
+                    state=state, active=state != "done", name=f"{name}[b{i:03d}]")
+
+    jobs = [
+        record(1, "queued"),
+        record(2, "queued", "mml-ft"),  # a pre-placement-name job of unknown destination
+        record(3, "starting", node="chris-box"),
+        record(4, "running", node="chris-box"),  # already included in farm nodes' running count
+        record(5, "queued", "mml-ft-nfs"),
+        record(6, "running", node="big-box"),
+        record(7, "queued", key="other-" + other.job_key(1)),
+        record(8, "queued", key=run.job_key(1)),  # wrong cwd for the run token
+        record(9, "done", node="chris-box"),
+    ]
+    state = env.st()
+    state["jobs"] = jobs
+    (env.state / "state.json").write_text(json.dumps(state))
+    assert run.node_slots("256M")["chris-box"] == 3
+
+
+@pytest.mark.parametrize("pinned", [False, True])
+def test_local_submit_lock_timeout_uses_nfs(env, monkeypatch, capsys, pinned):
+    env.cfg(serialize_fake=True, local_cpu=22, queue=True)
+    run = placement_run(env)
+    monkeypatch.setattr(ff, "LOCAL_LOCK_WAIT", 0.05)
+    with ff.LOCAL_SUBMIT_LOCK.open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if pinned:
+            run.submit_pinned(["b001", "b002"], "256M", 30, "any")
+        else:
+            run.submit_first(["b001", "b002"], "256M", 30)
+    assert {m[m.index("--where") + 1] for m in env.calls("map")} == {"nfs"}
+    assert "local submit lock timed out" in capsys.readouterr().err
 
 
 @pytest.mark.usefixtures("fake_timeout")
