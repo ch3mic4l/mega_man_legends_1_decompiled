@@ -328,3 +328,19 @@ def test_the_release_artifact_slot_fails_on_a_bad_value(lane, tmp_path, capsys, 
     finally:
         if f.exists():
             f.chmod(0o644)
+
+
+@pytest.mark.parametrize("kind", ["missing", "undecodable", "contradicted"])
+def test_an_evidence_claim_in_the_report_alone_blocks_the_preflight(lane, tmp_path, capsys, kind):
+    # m7-retrolint4fix2 review, finding 2: `Evidence: missing.log: hp=80` in the report gave reportlint V1 and the preflight exit 0
+    tree, earlier, tip = lane
+    tip = commit(tree, "fix the prose", {"config/leg.press": CLEAN})
+    log = tree / "build/pc/x/probe.log"
+    log.parent.mkdir(parents=True)
+    log.write_bytes({"missing": b"", "undecodable": b"S pass=1 hp=\xff\n", "contradicted": b"S pass=1 hp=64\nend pass=9 hp=64\n"}[kind])
+    if kind == "missing":
+        log.unlink()
+    rep = report(tmp_path, earlier, tip, "Evidence: build/pc/x/probe.log: hp=80\n")
+    assert mp.main([str(rep), "--tree", str(tree)]) == 1
+    out = capsys.readouterr().out
+    assert "mergepreflight: [M3] reportlint [V1]" in out and "build/pc/x/probe.log" in out

@@ -28,9 +28,12 @@ per finding, `mergepreflight: [RULE] what`, then a summary; exit 0 clean, 1 find
                          `release-check/<run>/results.json` (review finding 3: a `## Checks` heading or a bold `**Checks:**`
                          label escaped the old checks-paragraph matcher; fail closed: a brief that wants no release check does
                          not name one); reportlint's [R1] (each cited run records the tested revision, no
-                         uncommitted files, the claimed count), [T1] (`Tested:` is HEAD) and [T2] (the review range ends at HEAD)
-                         are passed on as `[M3] reportlint [RULE] ...` (pcplay68merge review: release evidence of 160833c93 cited
-                         for the tested 24148e406).
+                         uncommitted files, the claimed count), [T1] (`Tested:` is HEAD), [T2] (the review range ends at HEAD)
+                         and [V1] (an `Evidence:` line in the report, or in a doc or press file the range changed, against its
+                         log: a missing, undecodable or malformed log, or a claim it contradicts; m7-retrolint4fix2 review,
+                         finding 2: routelint never reads the report's own evidence lines) are passed on as
+                         `[M3] reportlint [RULE] ...` (pcplay68merge review: release evidence of 160833c93 cited for the tested
+                         24148e406).
 
 Coders of a merge task run it before the report (docs/lane-rules.md, "Before the report"); the full reportlint and routelint runs
 still follow. A report, brief or tree that is missing, unreadable, empty or not UTF-8 exits 2, never 0, as does a tip that cannot
@@ -162,7 +165,7 @@ def preflight(report, brief=None, tree=None, into="master"):
         found.append(("M3", f"the brief asks for a release check ({why}) and the report cites no `release-check/<run>/results.json`: "
                             "cite the run of the tested tip"))
     for rule, line, msg in reportlint.lint(report, brief, tree):
-        if rule in ("R1", "T1", "T2"):
+        if rule in ("R1", "T1", "T2", "V1"):
             found.append(("M3", f"reportlint [{rule}] {report}:{line}: {msg}"))
     return found, notes
 
