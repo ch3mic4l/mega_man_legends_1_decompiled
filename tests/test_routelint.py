@@ -88,11 +88,11 @@ def test_range_chooses_what_changed_and_the_exit_codes(tree, capsys):
     git(tree, "init", "-q")
     git(tree, "add", "-A")
     git(tree, "commit", "-qm", "base")
-    assert rl.main(["--range", "HEAD"], tree) == 0 and capsys.readouterr().out == "routelint: 0 findings in 0 entries\n"
+    assert rl.main(["--range", "HEAD"], tree) == 0 and capsys.readouterr().out == "routelint: advisory: no finding is not proof; the reviewer and the gate decide\nroutelint: 0 findings in 0 entries\n"
     (tree / "config/leg1.press").write_text(LEG1 + "pass:395 UP,4\n")                           # a press file changes: both its entries are checked
     assert rl.main(["--range", "HEAD"], tree) == 1
     out = capsys.readouterr().out.splitlines()
-    assert out[0].startswith("routelint: [F1] config/leg1.press:1: the header lacks") and out[-1] == "routelint: 1 finding in 2 entries"
+    assert out[0].startswith("routelint: advisory:") and out[1].startswith("routelint: [F1] config/leg1.press:1: the header lacks") and out[-1] == "routelint: 1 finding in 2 entries"
     git(tree, "commit", "-qam", "press")
     new = ENTRIES + [{"id": "leg3", "start": "leg2", "frames": 50, "press_file": "config/plain.press", "checks": [{"pass": 50}]}]
     (tree / rl.MANIFEST).write_text(yaml.safe_dump({"version": 1, "milestones": new}))          # a manifest entry appears

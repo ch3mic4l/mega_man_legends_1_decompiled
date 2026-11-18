@@ -369,3 +369,10 @@ def test_the_snapshot_holds_only_the_tested_commits_bytes(lane, tmp_path, capsys
     rep = report(tmp_path, earlier, tip)
     found = [t for r, t in mp.preflight(rep, None, tree)[0]]
     assert [t.split(":")[0] for t in found] == ["routelint [V1] docs/x.md"] and "`stage=6`" in found[0]
+
+
+def test_the_first_output_line_is_the_advisory(lane, tmp_path, capsys):
+    tree, earlier, tip = lane
+    tip = commit(tree, "fix the prose", {"config/leg.press": CLEAN})
+    assert mp.main([str(report(tmp_path, earlier, tip)), "--tree", str(tree)]) == 0
+    assert capsys.readouterr().out.splitlines()[0] == "mergepreflight: advisory: no finding is not proof; the reviewer and the gate decide"

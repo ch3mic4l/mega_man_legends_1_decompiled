@@ -266,3 +266,9 @@ def test_an_empty_value_is_no_evidence(tmp_path, capsys, cmd):
     assert sc.main([cmd, *argv]) == 2 and f"{a}:1: a state field with an empty key" in capsys.readouterr().err
     a.write_text("S pass=x stage=5\n")                                   # and a sample without a numeric pass
     assert sc.main([cmd, *argv]) == 2 and f"{a}:1: an `S` sample with no numeric pass" in capsys.readouterr().err
+
+
+def test_the_first_output_line_is_the_advisory(tmp_path, capsys):
+    a, b = capture(tmp_path / "a.log", (1, 3), end=3), capture(tmp_path / "b.log", (1, 3), end=3)
+    assert sc.main(["state", str(a), str(b)]) == 0
+    assert capsys.readouterr().out.splitlines()[0] == "statecmp: advisory: no finding is not proof; the reviewer and the gate decide"

@@ -46,6 +46,8 @@ touched it) ends with "(imported via merge SHA "subject": account for it in the 
 its owner instead of fixing a file the brief may not let it edit (segroute99 review, 2026-11-17).
 
 Tests: tests/test_routelint.py. Coders run it with `--range BASE HEAD` before the report; reviewers take its output as findings.
+
+The first output line says: "advisory: no finding is not proof; the reviewer and the gate decide".
 """
 import argparse
 import re
@@ -57,6 +59,8 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import evidence  # noqa: E402
+
+ADVISORY = "advisory: no finding is not proof; the reviewer and the gate decide"     # the first output line (m7-retrolint4fix3 brief)
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "config/release_milestones.yaml"
@@ -409,7 +413,7 @@ def tip_check(root, report, files, head):
 
 
 def main(argv=None, root=ROOT, logs_root=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=ADVISORY)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--range", nargs="+", metavar=("BASE", "HEAD"))
     g.add_argument("--all", action="store_true")
@@ -417,6 +421,7 @@ def main(argv=None, root=ROOT, logs_root=None):
     ap.add_argument("--fix", action="store_true", help="write the [F1] header lines")
     ap.add_argument("--report", metavar="FILE", help="with --range: [R1], the range must cover the report's review range")
     a = ap.parse_args(argv)
+    print(f"routelint: {ADVISORY}")
     root = Path(root)
     try:
         if a.range and len(a.range) > 2:

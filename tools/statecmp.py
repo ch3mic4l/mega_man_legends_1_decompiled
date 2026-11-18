@@ -43,10 +43,14 @@ field with an empty key or value (`stage=`, `=3`), or an `S` line without a nume
 Exit: 0 (state, checkpoints: every pass sampled and the identity holds; lines: every pair compared), 1 (a pass not sampled, or the
 identity fails), 2 (usage; a capture missing, unreadable, undecodable or holding no state line; no comparable field or no common
 pass). No input is ever a pass. Tests: tests/test_statecmp.py.
+
+The first output line says: "advisory: no finding is not proof; the reviewer and the gate decide".
 """
 import argparse
 import sys
 from pathlib import Path
+
+ADVISORY = "advisory: no finding is not proof; the reviewer and the gate decide"     # the first output line (m7-retrolint4fix3 brief)
 
 ALLOW = ("hp", "pass", "rand_calls")
 RUN_PREFIXES = ("run-", "farm-")
@@ -311,7 +315,7 @@ def keys(s):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=ADVISORY)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("state", "checkpoints", "lines"):
         p = sub.add_parser(name)
@@ -323,6 +327,7 @@ def main(argv=None):
         if name == "checkpoints":
             p.add_argument("--pass", dest="passes", type=int, action="append", required=True)
     a = ap.parse_args(argv)
+    print(f"statecmp: {ADVISORY}")
     try:
         return {"state": cmd_state, "checkpoints": cmd_checkpoints, "lines": cmd_lines}[a.cmd](a)
     except KeyError as e:

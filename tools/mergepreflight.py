@@ -41,6 +41,8 @@ per finding, `mergepreflight: [RULE] what`, then a summary; exit 0 clean, 1 find
 Coders of a merge task run it before the report (docs/lane-rules.md, "Before the report"); the full reportlint and routelint runs
 still follow. A report, brief or tree that is missing, unreadable, empty or not UTF-8 exits 2, never 0, as does a tip that cannot
 be checked out. Tests: tests/test_mergepreflight.py.
+
+The first output line says: "advisory: no finding is not proof; the reviewer and the gate decide".
 """
 import argparse
 import contextlib
@@ -55,6 +57,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import reportlint  # noqa: E402
 import routelint  # noqa: E402
+
+ADVISORY = "advisory: no finding is not proof; the reviewer and the gate decide"     # the first output line (m7-retrolint4fix3 brief)
 
 TAG_RE = re.compile(r"^\s+\[([A-Z]\d+)\]", re.M)
 RELEASE_PATTERNS = (                                          # [M3]: any of these anywhere in the brief asks for a release check
@@ -249,12 +253,13 @@ def lint_ranges(snap, tree, report, tip, mb, rr, into, notes):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=ADVISORY)
     ap.add_argument("report")
     ap.add_argument("--brief")
     ap.add_argument("--tree", help="the worktree the report speaks of (default: the one the report lies in)")
     ap.add_argument("--into", default="master", help="the branch the merge goes into (default: master)")
     a = ap.parse_args(argv)
+    print(f"mergepreflight: {ADVISORY}")
     try:
         read_doc(a.report, "report")
         if a.brief is not None:

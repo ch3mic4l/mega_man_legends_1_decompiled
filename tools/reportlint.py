@@ -40,6 +40,8 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         with the report's Retry dispositions table (tools/retrypool.py).
 
 Tests: tests/test_reportlint.py. The coder runs it last, before the STATUS line stays; reviewers take its output as findings.
+
+The first output line says: "advisory: no finding is not proof; the reviewer and the gate decide".
 """
 import argparse
 import json
@@ -53,6 +55,8 @@ import evidence  # noqa: E402
 import retrypool  # noqa: E402
 import tablesum  # noqa: E402
 from routelint import report_range  # noqa: E402
+
+ADVISORY = "advisory: no finding is not proof; the reviewer and the gate decide"     # the first output line (m7-retrolint4fix3 brief)
 
 STATUS_RE = re.compile(r"^STATUS: (DONE|BLOCKED)$")
 TESTED_RE = re.compile(r"^Tested:\s*`?([0-9a-f]{7,40})`?\b")
@@ -282,11 +286,12 @@ def lint(report_path, brief_path=None, tree=None):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=ADVISORY)
     ap.add_argument("report")
     ap.add_argument("--brief")
     ap.add_argument("--tree", help="the worktree the report speaks of (default: the one the report lies in)")
     a = ap.parse_args(argv)
+    print(f"reportlint: {ADVISORY}")
     for p in (a.report, a.brief):
         if p and not Path(p).is_file():
             print(f"reportlint: no such file: {p}", file=sys.stderr)

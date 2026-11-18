@@ -63,7 +63,7 @@ def test_a_clean_report(tree, capsys):
     evidence(tree, "run-abc", head)
     p = report(tree, head)
     assert rp.lint(p, tree / "brief.md", tree) == []
-    assert rp.main([str(p), "--brief", str(tree / "brief.md")]) == 0 and capsys.readouterr().out == "reportlint: 0 findings\n"   # the tree is found from the report
+    assert rp.main([str(p), "--brief", str(tree / "brief.md")]) == 0 and capsys.readouterr().out == "reportlint: advisory: no finding is not proof; the reviewer and the gate decide\nreportlint: 0 findings\n"   # the tree is found from the report
     assert rp.lint(report(tree, head[:9]), tree / "brief.md", tree) == []          # a short sha that is HEAD
 
 
