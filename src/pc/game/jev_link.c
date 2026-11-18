@@ -189,7 +189,7 @@ static void append_route_facts(char *buf, size_t size) {
 }
 
 static void log_line(const char *line) {
-    char text[1536];
+    char text[4800];        /* m7-segroute114: room for --jev-recs' pieces= with the route facts (was 1536) */
 
     snprintf(text, sizeof(text), "%s", line);
     if (strncmp(line, "S ", 2) == 0 || strncmp(line, "end ", 4) == 0) {
@@ -210,6 +210,47 @@ static int pool_index(u32 addr, const u8 *pool, int records, int stride) {
         return (int)((addr - base) / (u32)stride);
     }
     return -1;
+}
+
+/* m7-segroute114, with --jev-recs: ` pieces=p<R>:<x>:<z>:<d>,...` every record of the stage index that the save's walk would clear once
+ * worn down (wrcut_flag_top 1: its object's flag word has a top-nibble bit), up to the walk's terminator: its index R, its halfwords +0 and
+ * +4 (signed; the record's world x and z, on a 256-unit grid: st05's group-0 record 79 at (-1024, 5632) and 82 at (-2560, 6144), where the
+ * uptown boss's missed kind-1 shots wear them; m7-segroute114) and its live d (+6, low 12 bits; 0 = worn down, cleared at the save).
+ * `pieces=-` with none, outside gmode 3 or with no window group (as wrcut's -3 / -1); a record whose flag word cannot be read ends the
+ * list. Whole items only: a full buffer drops the rest. */
+static void append_pieces(char *buf, size_t size) {
+    const IdxRecord *idx = (const IdxRecord *)MEMMAP_PTR(STAGE_IDX);
+    s8 group = D_80089F04[(u8)Game_stage];
+    size_t used = strlen(buf);
+    int any = 0;
+    u32 n;
+
+    snprintf(buf + used, size - used, " pieces=");
+    if (group >= 0 && group < 4 && (u8)D_800C1B10[0] == 3) {
+        for (n = 1; n < 0x800 && idx[n].node != 0; n++) {
+            char item[48];
+            int top = wrcut_flag_top(&idx[n], NULL);
+
+            if (top < 0) {
+                break;
+            }
+            if (top == 0) {
+                continue;
+            }
+            snprintf(item, sizeof(item), "%sp%u:%d:%d:%d", any ? "," : "", (unsigned)n, (int)(s16)idx[n].a, (int)(s16)idx[n].c,
+                     idx[n].d & 0xFFF);
+            used = strlen(buf);
+            if (used + strlen(item) + 1 >= size) {
+                break;
+            }
+            memcpy(buf + used, item, strlen(item) + 1);
+            any = 1;
+        }
+    }
+    if (!any) {
+        used = strlen(buf);
+        snprintf(buf + used, size - used, "-");
+    }
 }
 
 static void append_recs(char *buf, size_t size) {
@@ -241,6 +282,7 @@ static void append_recs(char *buf, size_t size) {
         used = strlen(buf);
         snprintf(buf + used, size - used, "-");
     }
+    append_pieces(buf, size);
 }
 
 void pc_jev_state_text(char *buf, size_t size) {
