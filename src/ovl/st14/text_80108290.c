@@ -2261,7 +2261,7 @@ void func_8010C068(StgRec *rec) {
 void func_8010C148(StgRec *rec) {
     s32 play;
     s32 advance;
-    u16 temp_v0;
+    u16 temp_v0; /* NEEDED: widening to u32 or s32 changes 1 line (312 -> 312 B). */
     u32 b_a4;
     u32 st;
     u32 temp_v3;
