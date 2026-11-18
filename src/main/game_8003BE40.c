@@ -1045,8 +1045,8 @@ void func_8003D7D4(u8 *rec) {
         }
         rec[0xA]++;
     case 1: {
-        u32 pad = *(u16 *)(rec + 0x11C);
-        s32 want = *(s16 *)(rec + 0x164);
+        u32 pad = *(u16 *)(rec + 0x11C); /* PS1-layout */
+        s32 want = *(s16 *)(rec + 0x164); /* PS1-layout */
 
         if (!(pad & want) || (pad & (*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E))) & ~want)) {
             *(s16 *)(rec + 0x164) = 0;
@@ -1078,7 +1078,7 @@ void func_8003D7D4(u8 *rec) {
  * The record is then moved by (0, 0, +0x48) turned by its angle (Actor_move_local), and sound 0x95 is requested while the animation byte +0xA4 is 8 (what the sound is for is not known). The name stays: which
  * action slot this is, and which axis the third component is, is not seen. */
 void func_8003D960(u8 *rec) {
-    u32 pad = *(u16 *)(rec + 0x11C);
+    u32 pad = *(u16 *)(rec + 0x11C); /* PS1-layout */
     u16 first; /* u16: as u32 or s32, 5 differing lines */
     u32 pair;
 
@@ -3602,7 +3602,7 @@ extern s8 D_800C1B65[]; /* a game_work byte: the mode selector of the pad words 
  * What D_800C1B65 selects (the pad layout of the two players?) is not known, so the name stays. */
 void func_80041EF4(u8 *rec, s32 accel_step, s32 speed_limit) {
     u16 first = *(u16 *)(rec + 0x124); /* PS1-layout */
-    u16 second = *(u16 *)(rec + 0x126); /* u16: as u32 or s32, 4 differing lines */
+    u16 second = *(u16 *)(rec + 0x126); /* PS1-layout */ /* u16: as u32 or s32, 4 differing lines */
 
     if (*(u16 *)(rec + 0x11C) & (first | second)) {
         Actor_aim_pitch_step(rec, accel_step, speed_limit, D_800C1B65[0] == 0 ? first : second);
