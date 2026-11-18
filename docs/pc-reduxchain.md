@@ -125,6 +125,59 @@ The timing could affect in-game state. The logs show zero input edges
 shifted through the loss on either leg and leave the upstream cause of
 the unequal damage open.
 
+## Pad timing before the first CD-count splits
+
+The follow-up replay used the same earned card and press file for each
+leg. It compared the shared PC and Redux state-line fields on every loop
+top from pass 1. The raw stage-window word `win` differed at passes
+1–141 (PC `0x00000000`, Redux `0x80010160`). These are the zero and
+LOGO residue values for an unloaded stage window. Both runs show window
+20 at pass 142 on each leg. [RAM comparison](../tools/pc/ramhash_compare.py)
+
+The first gameplay differences are below. The pass in the third column
+names the player update following that loop top. Values are PC / Redux.
+The completed-CD count, passes since the last completion, stage and
+scheduled press edges agree at each split. The `rand_calls` column
+counts entries to the port's `psyq_rand` and PS1 `rand` (`0x8007FE50`).
+
+| Leg | First differing gameplay fields at loop top | First different pad sample near the split | First unequal `rand_calls` | First unequal life pass / CD split pass |
+|---|---|---|---|---|
+| City Hall Heal | 8111, `x,z` (-1560,-5778) / (-1591,-5792) | 8110, DOWN release. Player reads RIGHT (`0x0020`) / RIGHT+DOWN (`0x0060`) in `func_8003C88C`. | 8487, 18067 / 18068 | 8957 / 10287 |
+| Main Gate Entry | 5743, `lock,fire` both 1 / 0. Position and yaw follow at 5744. | 5742, UP+R2+SQUARE press with L1 held. Player reads `0x8610` / `0x0400`. The PC starts walking on the next player update, one pass before Redux. | 5765, 3386 / 3385 | 5970 / 6767 |
+| Main Gate Through | 16255, `x,y,z` (49,-1,-411) / (51,-51,-407) | 16254, CROSS press with UP+LEFT held. Player reads `0x0090` / `0x4090`. Redux enters jump action 8 (`func_8003DC5C`) one pass earlier. | 16407, 58961 / 58962 | 17294 / 17558 |
+
+`Pads_update` (`0x80012298`) derives held and pressed buttons from the
+raw pad word via `Pad_update` (`0x800121AC`). The difference is present
+in the raw word before the per-player update `func_8003C88C`
+(`0x8003C88C`). The PC loop-top script stages the next mask for
+`pc_pad_vblank`. The Redux probe schedules the edge at loop top and
+applies the SIO override in its GPU vsync callback. On City Hall Heal and
+Main Gate Entry the PC refreshes the raw pad between loop top and the
+player update. Redux sees no GPU vsync between loop top and
+`Pads_update` on those passes. On Main Gate Through, Redux sees one
+GPU vsync before reading the pad, and the PC has zero pad vblanks before
+its player update. Attribution to a native PC clock defect would
+require a reference for controller delivery independent of the Redux
+replay callback.
+
+A control changed one PC input edge per leg. Extending DOWN by one pass
+reproduced the Redux position at 8111–8116. Delaying UP+R2+SQUARE by one
+pass reproduced the Redux lock and fire flags at 5743 and position at
+5744–5749. Advancing CROSS by one pass reproduced the Redux jump and
+position at 16255–16261. Each control leaves the other scheduled input
+edges in place. These controls cover the first divergent reactions.
+The subsequent fights and damage totals were outside their bounds.
+
+The captures are under `build/pc/reduxchain3-r1/` in lane4. Each leg
+has `pc.jev`, `redux.trace` and `result.json`. The paired
+`input/*.pc.input` and `input/*.redux.input` logs contain the pad
+observations. The single-edge PC control command uses the retained
+`build/pc/reduxchain-r1/` press files and starting cards.
+
+```sh
+.venv/bin/python build/pc/reduxchain3-r1/input/control.py
+```
+
 ## The remaining 28 leg comparisons
 
 Job `j1432` ran the 28 previously unattempted legs shortest first at revision
@@ -167,6 +220,16 @@ columns include both stage and area.
 | `card-lake-earned-mb-uptown-win` | 31992 | 25/3 (0,-1,0) 96/96 53 | 18/0 (7040,-1,-4664) 96/96 53 | 8/25 | 7869 (16+1 / 15+1395) | 7872 (16+4 / 15+1398) |
 | `card-lake-earned-takeoff-survey` | 33497 | 13/0 (-1664,-129,1376) 80/80 38 | 5/0 (-6106,-1,9183) 80/80 38 | 6/16 | 31987 (32+1 / 31+2377) | 32019 (32+33 / 31+2409) |
 | `card-earned-cardon-arrival-survey` | 34667 | 14/0 (-3179,-418,2816) 80/80 13 | 7/4 (0,0,0) 0/0 0 | 14/16 | 18961 (19+1 / 18+110) | 22561 (34+834 / 34+491) |
+
+Redux also reached game over on `card-lake-earned-mb-clozer-area9`.
+At the bound, PC and Redux both show stage 19. Main state is 3 / 9
+and life is 80 / -40 on PC / Redux. All 552 down edges agree.
+
+Four legs have moved or missing down edges, with unequal PC / Redux
+press-down counts. They are `mb-street2` (894 moved or missing,
+3785 / 3059 down edges), `mb-street3` (247, 2253 / 2078),
+`mb-subcity1` (692, 1042 / 350) and `mb-uptown-win` (607,
+5630 / 5023). The other 24 have zero moved or missing down edges.
 
 ## Partial leg
 
