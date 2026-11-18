@@ -9202,13 +9202,13 @@ milestones:
   milestone: seg_cardon_earned_keys
   start: card-earned-cardon-arrival-survey
   cd_timing: cpu
-  frames: 32636
-  evidence: docs/pc-playthrough-segroute65.md; earned loadout and input-earned Woods via card-earned-woods-license (P-S75); no forge; three keys and chapter-4 finish by inputs
+  frames: 30548
+  evidence: docs/pc-playthrough-segroute65.md; earned loadout and input-earned Woods via card-earned-woods-license (P-S75); no forge; three keys and chapter-4 finish by inputs; m7-pcplay75 walks the last area-2 visit live (no hit, the same kind-26 kill flags) to the area-1 door, the rest the original presses moved by -2088 (docs/hard-m7-pcplay75.md)
   press_file: config/pc_play_seg_cardon_earned_keys.press
-  input_sha256: d22097b7e20682ad0f092e5c6e3f53e870a0126d1173d73347ff9c2142ca31c8
+  input_sha256: 5f5f5b5315bd707c7e20a07001415ab74aea34a74fa07fb2b35e148a9ae3af9b
   card:
     generate: true
-    at: 32635
+    at: 30547
     files: 1
     chain: copy
   checks:
@@ -9222,7 +9222,7 @@ milestones:
       y: -1153
       z: 2175
       yaw: 2048
-      hp: 40
+      hp: 80
       gmode: 3
       mode: 11
       chapter: 3
@@ -9230,17 +9230,17 @@ milestones:
       msg: 0
       flag608: 0
       flag609: 1
-    pass: 19012
+    pass: 16200
   - evidence: P-S65 full PC replay; second key collected; message closed
     facts:
       stage: 14
       area: 1
       win: 33
-      x: -2327
+      x: -2367
       y: -1
-      z: -2943
+      z: -2879
       yaw: 0
-      hp: 40
+      hp: 80
       gmode: 3
       mode: 11
       chapter: 3
@@ -9248,18 +9248,18 @@ milestones:
       msg: 0
       flag608: 0
       flag609: 1
-    pass: 24216
+    pass: 21630
   - evidence: P-S65 full PC replay; three keys; passive inventory flags 0x52e/0x52f/0x530
       also verified
     facts:
       stage: 14
       area: 2
       win: 33
-      x: -553
+      x: -524
       y: -1
-      z: -9527
-      yaw: 1365
-      hp: 46
+      z: -9557
+      yaw: 1304
+      hp: 80
       gmode: 3
       mode: 11
       chapter: 3
@@ -9267,7 +9267,7 @@ milestones:
       msg: 0
       flag608: 0
       flag609: 1
-    pass: 28900
+    pass: 26420
   - evidence: P-S65 full PC replay; console complete; chapter-4 pending, original
       finish position
     facts:
@@ -9278,7 +9278,7 @@ milestones:
       y: -481
       z: 2848
       yaw: 3052
-      hp: 46
+      hp: 80
       gmode: 3
       mode: 11
       chapter: 3
@@ -9286,7 +9286,7 @@ milestones:
       msg: 0
       flag608: 1
       flag609: 1
-    pass: 32632
+    pass: 30544
 - id: card-lake-earned-takeoff-survey
   milestone: seg_lake_earned_takeoff
   start: card-earned-cardon-chapter4-survey

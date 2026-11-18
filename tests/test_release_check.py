@@ -1120,10 +1120,13 @@ def test_input_earned_woods_replaces_only_own_survey_and_preserves_history():
     finish = by_id['card-earned-cardon-chapter4-survey']
     assert finish['start'] == arrival['id']
     assert finish['press_file'] == 'config/pc_play_seg_cardon_earned_keys.press'
-    assert finish['frames'] == 32636
-    assert finish['card'] == {'generate': True, 'at': 32635, 'files': 1, 'chain': 'copy'}
+    assert finish['frames'] == 30548  # m7-pcplay75: the last area-2 visit walked live, the rest moved by -2088
+    assert finish['card'] == {'generate': True, 'at': 30547, 'files': 1, 'chain': 'copy'}
+    assert finish['input_sha256'] == '5f5f5b5315bd707c7e20a07001415ab74aea34a74fa07fb2b35e148a9ae3af9b'
     assert [(c['pass'], c['facts']['area'], c['facts']['hp']) for c in finish['checks']] == [
-        (19012, 0, 40), (24216, 1, 40), (28900, 2, 46), (32632, 0, 46)]
+        (16200, 0, 80), (21630, 1, 80), (26420, 2, 80), (30544, 0, 80)]   # no hit: 40/40/46/46 before
+    assert [(c['facts']['x'], c['facts']['z'], c['facts']['yaw']) for c in finish['checks'][1:3]] == [
+        (-2367, -2879, 0), (-524, -9557, 1304)]
     assert all(c['facts']['flag609'] == 1 for c in finish['checks'])
     end = finish['checks'][-1]['facts']
     assert (end['x'], end['y'], end['z'], end['yaw']) == (656, -481, 2848, 3052)
