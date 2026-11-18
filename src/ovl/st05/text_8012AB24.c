@@ -634,7 +634,6 @@ typedef void StgFnT(StgRec *, StgTabRec *);
 extern u32 D_80131B9C[];
 void func_80120434(StgRec *);
 void func_80120348(StgRec *);
-void func_801200DC();
 extern u8 D_80131BBC[];
 void func_8011F988(StgRec *arg0, void *arg1);
 void func_8011FEC8(StgRec *arg0, void *arg1);
