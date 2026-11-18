@@ -1193,11 +1193,10 @@ void func_80039A60(void) {
 
 extern s8 D_800A395A[], D_800A395B[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 64e9d7836 is the equivalence proof (no functest). */
+/* FAKEMATCH(parked-const): the local one parks the constant 1 to preserve the target register allocation (refused 2026-11-04). */
 s32 func_80039B80(void) {
     s32 v;
-    s32 one; /* permuter: the constant steers the register choice */
+    s32 one;
 
     one = 1;
     if (D_800A3960[0] != 0) {
@@ -1208,9 +1207,6 @@ s32 func_80039B80(void) {
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039B80);
-#endif
 
 /* Stores the two camera-block bytes D_800A395A and D_800A395B. */
 void func_80039BA4(s8 val_5A, s8 val_5B) {
