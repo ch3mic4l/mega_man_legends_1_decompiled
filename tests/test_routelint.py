@@ -267,3 +267,21 @@ def test_a_changed_doc_or_press_file_with_a_space_or_non_ascii_name_is_linted(tr
     git(tree, "commit", "-qm", "drop the doc")
     rl.main(["--range", "HEAD~2", "HEAD"], tree)
     assert doc not in capsys.readouterr().out
+
+
+def test_a_doc_or_press_file_outside_the_tree_is_never_read(tree, capsys):
+    # m7-retrolint4fix2 review, finding 4: a tracked symlink (or an absolute press name) supplied bytes that change apart from the commit
+    outside = tree.parent / f"{tree.name}-outside.md"
+    outside.write_text("no claim here\n")
+    git(tree, "init", "-q")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "base")
+    (tree / "docs").mkdir()
+    (tree / "docs/link.md").symlink_to(outside)
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "a doc link")
+    assert rl.main(["--range", "HEAD~1", "HEAD"], tree) == 1
+    assert "[V1] docs/link.md:1: cannot read the changed document (docs/link.md resolves outside the tree" in capsys.readouterr().out
+    entries = [{**ENTRIES[-1], "press_file": str(outside)}]
+    found = rl.lint(entries, {"plain"}, tree)
+    assert found[0][0] == "F1" and "resolves outside the tree" in found[0][3]

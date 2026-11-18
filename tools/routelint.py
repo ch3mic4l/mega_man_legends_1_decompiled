@@ -35,7 +35,9 @@ Reads `config/release_milestones.yaml` and the press files it names (`press_file
 
   [V1] evidence          An `Evidence: PATH [passes A-B]: CLAIM ...` line (tools/evidence.py) in a chosen entry's press header or
                           manifest `evidence`, and, with --range, in each doc (`docs/**`) the range changed, must agree with the probe
-                          log it names (life, hits, loadout, counts). Prose is not read; only those explicit lines.
+                          log it names (life, hits, loadout, counts). Prose is not read; only those explicit lines. A press
+                          file or doc that resolves outside the tree (an absolute or `..` name, a symlink to elsewhere) is a
+                          finding, never read (m7-retrolint4fix2 review, finding 4).
   [R2] committed tip      With `--report`: the lint reads the checked-out tree, so that tree must be the committed tip it speaks of:
                           a finding when the manifest, a linted press file or a scanned doc has uncommitted changes, or when `--range`'s
                           HEAD is not the checked-out HEAD.
@@ -213,7 +215,7 @@ def lint(entries, chosen, root=ROOT, fix=False, docs=(), logs_root=None):
             if f in texts:
                 continue
             try:
-                texts[f] = text = (root / f).read_bytes().decode("utf-8")
+                texts[f] = text = inside(root, f).read_bytes().decode("utf-8")
             except (OSError, UnicodeDecodeError) as err:
                 texts[f] = ""
                 out.append(("F1", f, 1, f"entry {e['id']}: cannot read its press file ({unreadable(err)})"))
@@ -258,12 +260,21 @@ def lint(entries, chosen, root=ROOT, fix=False, docs=(), logs_root=None):
                         f"route's end (add a check at pass {top} or later)"))
     for d in docs:
         try:
-            text = (root / d).read_bytes().decode("utf-8")
+            text = inside(root, d).read_bytes().decode("utf-8")
         except (OSError, UnicodeDecodeError) as err:
             out.append(("V1", d, 1, f"cannot read the changed document ({unreadable(err)}): its evidence claims are unchecked"))
             continue
         out += [("V1", d, n, x) for n, x in evidence.check(text, logs_root, logs)]
     return out
+
+
+def inside(root, f):
+    """root / f, or an OSError when it resolves outside root (an absolute or `..` name, a symlink to elsewhere): the lint reads the
+    tree's bytes only, never a file that can change apart from the commit (m7-retrolint4fix2 review, finding 4)."""
+    full = Path(root) / f
+    if not full.resolve().is_relative_to(Path(root).resolve()):
+        raise OSError(f"{f} resolves outside the tree, to {full.resolve()}")
+    return full
 
 
 def unreadable(err):

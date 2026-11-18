@@ -16,10 +16,12 @@ per finding, `mergepreflight: [RULE] what`, then a summary; exit 0 clean, 1 find
                          with `--report` (its [R1] whole-range and [R2] committed-tip rules). Each routelint finding is passed on
                          as `[M2] routelint [RULE] ...`, once (the same finding
                          from both runs, with or without its "imported via" tail, is one). Both runs lint a scratch
-                         worktree checked out from TIP's git objects (`git worktree add --detach`, removed after), never the
-                         tree's working copy: the manifest, the press files and the range's docs are the commit's bytes, so no
-                         checkout edit, untracked file or assume-unchanged flag can mask a committed finding (m7-retrolint4fix
-                         review, finding 2). The evidence logs those files cite are build output and still resolve in the tree.
+                         worktree holding only TIP's bytes (`git worktree add --no-checkout`, `git read-tree`, then each regular
+                         blob written from `git cat-file --batch`; removed after), never the tree's working copy: the manifest,
+                         the press files and the range's docs are the commit's exact bytes, so no checkout edit, untracked file,
+                         assume-unchanged flag or checkout filter can mask a committed finding (m7-retrolint4fix review,
+                         finding 2). A symlink or submodule entry is not materialized: a lint that reads one finds it missing
+                         (a finding; fail closed), never a target outside the snapshot (m7-retrolint4fix2 review, finding 4). The evidence logs those files cite are build output and still resolve in the tree.
                          A routelint run that fails (exit 2, exit 1 with no finding line, an exception), or that says a rule
                          was "not checked", is an M2 finding too: no evidence is never a pass. routelint reports a press file or
                          changed doc it cannot read or decode as a finding, never a silent skip (review finding 1).
@@ -98,15 +100,61 @@ def rule_tags(source):
     return set(TAG_RE.findall(doc.group(1))) if doc else set()
 
 
+REGULAR = ("100644", "100755")
+
+
+def materialize(tree, rev, d):
+    """Write each regular blob of `rev` into the empty folder `d` as its exact bytes (`git cat-file --batch`: no checkout, so no
+    smudge, eol or other filter runs). A symlink (120000) or a submodule (160000) is not written, so a lint that reads one finds it
+    missing (a finding), never a target outside the snapshot. -> {path: mode} of the entries left out."""
+    r = subprocess.run(["git", "ls-tree", "-r", "-z", "--full-tree", rev], cwd=tree, capture_output=True)
+    if r.returncode:
+        raise InputError(f"cannot list {rev[:9]} in {tree}: {r.stderr.decode(errors='replace').strip()}")
+    blobs, skipped = [], {}
+    for rec in r.stdout.split(b"\0"):
+        if not rec:
+            continue
+        meta, _, path = rec.partition(b"\t")
+        mode, kind, sha = meta.decode().split()
+        if mode in REGULAR and kind == "blob":
+            blobs.append((sha, path))
+        else:
+            skipped[path.decode("utf-8", errors="replace")] = mode
+    r = subprocess.run(["git", "cat-file", "--batch"], cwd=tree, capture_output=True,
+                       input=b"".join(sha.encode() + b"\n" for sha, _ in blobs))
+    if r.returncode:
+        raise InputError(f"cannot read {rev[:9]}'s blobs in {tree}: {r.stderr.decode(errors='replace').strip()}")
+    out, at, root = r.stdout, 0, d.resolve()
+    for sha, path in blobs:
+        nl = out.index(b"\n", at)
+        got_sha, kind, size = out[at:nl].decode().split()
+        if got_sha != sha or kind != "blob":
+            raise InputError(f"git cat-file gave {got_sha} {kind} for {sha} ({path!r})")
+        body, at = out[nl + 1:nl + 1 + int(size)], nl + 2 + int(size)
+        dest = d / path.decode("utf-8", errors="surrogateescape")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if not dest.parent.resolve().is_relative_to(root):
+            raise InputError(f"{rev[:9]}: {path!r} would be written outside the snapshot")
+        dest.write_bytes(body)
+    return skipped
+
+
 @contextlib.contextmanager
 def snapshot(tree, rev):
-    """A scratch worktree of `rev` checked out from git objects (its own index: no flag or edit of `tree` carries over)."""
+    """A scratch worktree of `rev` holding only that commit's bytes: `git worktree add --no-checkout` (git metadata for routelint's
+    git calls), `git read-tree` (its own index: no flag or edit of `tree` carries over), then materialize(): the regular blobs'
+    exact bytes, no checkout filter, no symlink (m7-retrolint4fix2 review, finding 4)."""
     d = Path(tempfile.mkdtemp(prefix="mergepreflight-"))
-    r = subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "worktree", "add", "-q", "--detach", str(d), rev],
+    r = subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "worktree", "add", "-q", "--detach", "--no-checkout", str(d), rev],
                        cwd=tree, capture_output=True, text=True)
     try:
         if r.returncode:
             raise InputError(f"cannot check out {rev[:9]} from {tree}: {r.stderr.strip() or 'git worktree add failed'}")
+        r = subprocess.run(["git", "read-tree", rev], cwd=d, capture_output=True, text=True)
+        if r.returncode:
+            raise InputError(f"cannot read {rev[:9]}'s tree into the snapshot: {r.stderr.strip()}")
+        materialize(tree, rev, d)
+        subprocess.run(["git", "update-index", "-q", "--refresh"], cwd=d, capture_output=True)
         yield d
     finally:
         subprocess.run(["git", "worktree", "remove", "--force", str(d)], cwd=tree, capture_output=True)

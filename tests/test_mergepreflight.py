@@ -344,3 +344,28 @@ def test_an_evidence_claim_in_the_report_alone_blocks_the_preflight(lane, tmp_pa
     assert mp.main([str(rep), "--tree", str(tree)]) == 1
     out = capsys.readouterr().out
     assert "mergepreflight: [M3] reportlint [V1]" in out and "build/pc/x/probe.log" in out
+
+
+def test_the_snapshot_holds_only_the_tested_commits_bytes(lane, tmp_path, capsys):
+    # m7-retrolint4fix2 review, finding 4: a tracked doc symlink to an absolute path supplied bytes from outside the snapshot, and a
+    # checkout filter could rewrite a tracked blob before the lint read it
+    tree, earlier, tip = lane
+    (tree / "build").mkdir()
+    (tree / "build/probe.log").write_text("S pass=10 stage=5\nS pass=20 stage=5\nend pass=20 stage=5\n")
+    outside = tmp_path / "outside.md"
+    outside.write_text("Evidence: build/probe.log: stage=5\n")                       # true today; it can change apart from TIP
+    (tree / "docs").mkdir(exist_ok=True)
+    (tree / "docs/link.md").symlink_to(outside)
+    tip = commit(tree, "fix the prose, link a doc", {"config/leg.press": CLEAN})
+    rep = report(tmp_path, earlier, tip)
+    found = [t for r, t in mp.preflight(rep, None, tree)[0]]
+    assert found[0].startswith("routelint [V1] docs/link.md:1: cannot read the changed document (No such file")   # not materialized
+    assert len(found) == 2 and found[1].startswith("routelint [R2]") and "uncommitted changes (docs/link.md)" in found[1]
+    # a smudge filter that turns the committed false claim true at checkout: the snapshot reads the blob, not the filter's output
+    git(tree, "rm", "-q", "docs/link.md")
+    git(tree, "config", "filter.fix.smudge", "sed s/stage=6/stage=5/")
+    git(tree, "config", "filter.fix.clean", "cat")
+    tip = commit(tree, "a false claim behind a filter", {".gitattributes": "docs/*.md filter=fix\n", "docs/x.md": "Evidence: build/probe.log: stage=6\n"})
+    rep = report(tmp_path, earlier, tip)
+    found = [t for r, t in mp.preflight(rep, None, tree)[0]]
+    assert [t.split(":")[0] for t in found] == ["routelint [V1] docs/x.md"] and "`stage=6`" in found[0]
