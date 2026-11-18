@@ -620,6 +620,8 @@ const SVECTOR D_801000CC = {0, 0, 0, 0};
 void func_80106218(StgRec *rec);
 void Stg_init_bobbing_object(StgRec *rec);
 /* The same function as st00's func_80104474 (identical asm: tools/families.py). */
+/* Calls Stg_init_bobbing_object on entry and func_80106218 on subsequent
+ * updates, using f08 to select the call. */
 void func_8010602C(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         func_80106218((StgRec *)h);
