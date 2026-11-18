@@ -2,6 +2,8 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import statecmp as sc  # noqa: E402
@@ -165,3 +167,87 @@ def test_missing_or_unreadable_inputs_never_pass(tmp_path, capsys):
     assert sc.main(["lines", str(tmp_path / "x"), str(tmp_path / "y")]) == 2                # no capture in common: nothing compared
     assert sc.main(["lines", str(tmp_path / "x"), str(tmp_path / "nope")]) == 2
     assert "holds" not in capsys.readouterr().out
+
+
+def test_endpoints_without_fields_are_no_evidence(tmp_path, capsys):
+    # m7-retrolint4fix review, finding 4: `end complete` on both sides printed "State identity: holds" and exited 0
+    a, b = tmp_path / "a.log", tmp_path / "b.log"
+    for f in (a, b):
+        f.write_text("S pass=1 stage=5 hp=80\nend complete\n")
+    assert sc.main(["state", str(a), str(b)]) == 2
+    assert "A's state line has no field" in capsys.readouterr().err
+    for f in (a, b):                                                    # only allowed keys shared: still nothing proven
+        f.write_text("end pass=9 hp=80 rand_calls=3\n")
+    assert sc.main(["state", str(a), str(b)]) == 2
+    assert "no shared key outside the allowed set" in capsys.readouterr().err
+    assert sc.main(["state", f"{a}@end", f"{b}@end", "--drop", "stage"]) == 2
+    a.write_text("S pass=1 stage=5 hp=80\n")
+    b.write_text("S pass=1 stage=5 hp=80\n")
+    assert sc.main(["checkpoints", str(a), str(b), "--pass", "1", "--drop", "stage,hp,pass"]) == 2
+    assert sc.main(["checkpoints", str(a), str(b), "--pass", "1"]) == 0                  # the baseline holds
+
+
+def test_lines_with_disjoint_passes_compare_nothing_and_fail(tmp_path, capsys):
+    # m7-retrolint4fix review, finding 4: same-name captures sampled at disjoint passes exited 0 after comparing zero rows
+    capture(tmp_path / "a/r.jev", (1, 9), step=2)
+    capture(tmp_path / "b/r.jev", (2, 10), step=2)
+    assert sc.main(["lines", str(tmp_path / "a"), str(tmp_path / "b")]) == 2
+    err = capsys.readouterr().err
+    assert "r: no pass sampled by both (A 1..9, B 2..10)" in err and "nothing compared" in err
+    assert sc.main(["lines", str(tmp_path / "a/r.jev"), str(tmp_path / "b/r.jev")]) == 2
+    capture(tmp_path / "b/r.jev", (1, 9), step=2)
+    assert sc.main(["lines", str(tmp_path / "a"), str(tmp_path / "b")]) == 0
+    assert sc.main(["lines", str(tmp_path / "a"), str(tmp_path / "b"), "--drop", "pass,stage,area,hp,zenny_raw,flag521,rand_calls"]) == 2
+
+
+def test_undecodable_state_lines_are_errors_and_raw_equality_is_bytes(tmp_path, capsys):
+    # m7-retrolint4fix review, finding 5: lines with distinct invalid bytes 0xff and 0xfe were each one raw match after replacement
+    for side, bad in (("a", b"\xff"), ("b", b"\xfe")):
+        (tmp_path / side).mkdir()
+        (tmp_path / side / "r.jev").write_bytes(b"S pass=1 stage=5 hp=80 tag=" + bad + b"\n")
+    assert sc.main(["lines", str(tmp_path / "a"), str(tmp_path / "b")]) == 2
+    assert "r.jev:1: a state line is not UTF-8" in capsys.readouterr().err
+    (tmp_path / "a/r.jev").write_bytes(b"pc_game: \xff noise outside the state lines\nS pass=1 stage=5 hp=80\r\n")
+    (tmp_path / "b/r.jev").write_bytes(b"S pass=1 stage=5 hp=80\n")
+    assert sc.main(["lines", str(tmp_path / "a"), str(tmp_path / "b")]) == 0               # the line end is not part of the line
+    assert "| r | 1 | 1 | 1 | 1 | 1 | 1 | 0 | none | none |" in capsys.readouterr().out
+
+
+def _bad(path, kind):
+    """Turn `path` into a missing, empty, unreadable or undecodable input."""
+    if kind == "missing":
+        path.unlink()
+    elif kind == "empty":
+        path.write_text("")
+    elif kind == "unreadable":
+        path.chmod(0)
+    else:
+        path.write_bytes(path.read_bytes().replace(b"stage=5", b"stage=\xff", 1))
+
+
+SLOTS = [  # (command, which side is bad, folders?)
+    ("state", 0, False), ("state", 1, False), ("checkpoints", 0, False), ("checkpoints", 1, False),
+    ("lines", 0, False), ("lines", 1, False), ("lines", 0, True), ("lines", 1, True),
+]
+
+
+@pytest.mark.parametrize("kind", ["missing", "empty", "unreadable", "undecodable"])
+@pytest.mark.parametrize("cmd,side,folders", SLOTS)
+def test_every_input_slot_fails_on_a_bad_value(tmp_path, capsys, cmd, side, folders, kind):
+    files = [capture(tmp_path / s / "r.jev", (1, 5), end=5) for s in ("a", "b")]
+    args = [str(f.parent) if folders else str(f) for f in files]
+    extra = ["--pass", "3"] if cmd == "checkpoints" else []
+    assert sc.main([cmd, *args, *extra]) == 0                                               # the clean baseline
+    _bad(files[side], kind)
+    try:
+        assert sc.main([cmd, *args, *extra]) != 0
+    finally:
+        if files[side].exists():
+            files[side].chmod(0o644)
+    if folders and kind != "undecodable":                                                   # the folder itself: missing or unreadable
+        d = files[side].parent
+        d.chmod(0)
+        try:
+            assert sc.main([cmd, *args, *extra]) != 0
+        finally:
+            d.chmod(0o755)

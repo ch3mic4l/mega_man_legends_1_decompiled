@@ -20,10 +20,12 @@ run folder in front when it lies in one (`run-lhy7l96_/card-attack`). The record
                captures by name, a `.jev` before a `.log`, files with no state line skipped: the children of two re-rooted
                cards). One table row per pair: lines on each side, common passes, lines equal raw (the line's text, byte for
                byte but the line end), lines equal as tokens (the same key=value tokens in order: spacing and non-field words
-               ignored), lines equal on the shared keys, differing lines and the first difference (pass and fields). Keys
+               ignored), lines equal on the shared keys, differing lines and the first difference (pass and fields). Raw
+               equality compares the line's bytes, not a decoded copy (m7-retrolint4fix review, finding 5). Keys
                only one side has are left out of the shared-key count and named, so a schema change is not counted as a
                difference (segroute113fix review: 0 raw matches, the published counts came from the shared keys). Two folders
-               with no capture in common, or a folder with none, exit 2.
+               with no capture in common, or a folder with none, exit 2; so does a pair with no pass in common (finding 4:
+               two captures sampled at disjoint passes compared zero rows and exited 0).
 
 State identity (user 2026-11-17, docs/lane-rules.md "Route rules: state identity"): a re-rooted card may differ from the card it
 replaces only in life, the save pass and rand_calls: `--allow` defaults to `hp,pass,rand_calls`, and every other key must be on
@@ -31,8 +33,14 @@ both sides and match. A key only one side has (outside the allowed set) fails th
 evidence, not a match (m7-retrolint4 review, finding 4). `--drop` removes keys from the comparison explicitly (named in the
 output as dropped), e.g. a field a newer probe added.
 
-Exit: 0 (state, checkpoints: every pass sampled and the identity holds; lines: always), 1 (a pass not sampled, or the identity
-fails), 2 (usage, a capture missing, unreadable or holding no state line). No input is ever a pass. Tests: tests/test_statecmp.py.
+No verdict without evidence (m7-retrolint4fix review, finding 4): a compared state line must hold at least one field outside
+--drop on each side, and a state/checkpoints identity that would hold needs at least one shared key outside --allow (two `end
+complete` lines, or two lines sharing only hp/pass/rand_calls, prove nothing; a failing identity is reported as it is); lines needs a shared key on every compared pass. Each state line (`S `, `end `) is
+decoded strictly as UTF-8: an undecodable one is an error naming the file and line, never a replaced guess (finding 5).
+
+Exit: 0 (state, checkpoints: every pass sampled and the identity holds; lines: every pair compared), 1 (a pass not sampled, or the
+identity fails), 2 (usage; a capture missing, unreadable, undecodable or holding no state line; no comparable field or no common
+pass). No input is ever a pass. Tests: tests/test_statecmp.py.
 """
 import argparse
 import sys
@@ -40,6 +48,10 @@ from pathlib import Path
 
 ALLOW = ("hp", "pass", "rand_calls")
 RUN_PREFIXES = ("run-", "farm-")
+
+
+class NoEvidence(ValueError):
+    """A comparison with nothing to compare: exit 2."""
 
 
 def parse(line):
@@ -52,19 +64,23 @@ def parse(line):
 class Capture:
     def __init__(self, path):
         self.path = Path(path)
-        self.rows, self.text, self.end = {}, {}, None
-        with open(self.path, errors="replace") as f:
-            for line in f:
-                toks = parse(line)
-                if toks is None:
+        self.rows, self.raw, self.end = {}, {}, None
+        with open(self.path, "rb") as f:
+            for n, raw in enumerate(f, 1):
+                if not (raw.startswith(b"S ") or raw.startswith(b"end ")):
                     continue
+                try:
+                    line = raw.decode("utf-8")
+                except UnicodeDecodeError as e:
+                    raise ValueError(f"{self.path}:{n}: a state line is not UTF-8 ({e.reason} at byte {e.start})")
+                toks = parse(line)
                 if line.startswith("end "):
                     self.end = toks
                 else:
                     p = dict(toks).get("pass", "")
                     if p.isdigit():
                         self.rows[int(p)] = toks
-                        self.text[int(p)] = line.rstrip("\r\n")
+                        self.raw[int(p)] = raw.rstrip(b"\r\n")       # raw equality: the bytes, never a decoded copy
         if not self.rows and self.end is None:
             raise ValueError(f"{self.path}: no `S pass=N` or `end` state line")
         self.passes = sorted(self.rows)
@@ -132,6 +148,17 @@ def compare(ta, tb, drop=(), allow=ALLOW):
             "missing": [k for k in list(fa) + [k for k in fb if k not in fa] if (k in fa) != (k in fb) and k not in drop and k not in allow]}
 
 
+def need_evidence(c, ta, tb, where, allow=()):
+    """NoEvidence when a side has no field outside --drop, or the sides share none outside `allow`."""
+    for side, toks in (("A", ta), ("B", tb)):
+        if not set(fields(toks)[0]) - set(c["dropped"]):
+            raise NoEvidence(f"{where}: {side}'s state line has no field" + (" outside --drop" if c["dropped"] else "")
+                             + ": nothing to compare")
+    if not set(c["shared"]) - set(allow):
+        raise NoEvidence(f"{where}: no shared key" + (f" outside the allowed set ({', '.join(allow)})" if allow else "")
+                         + f" (shared: {', '.join(c['shared']) or 'none'}): the comparison holds no evidence")
+
+
 def failed(c):
     return bool(c["bad"] or c["missing"])
 
@@ -159,6 +186,8 @@ def cmd_state(a):
     la, ta = A.at(wa)
     lb, tb = B.at(wb)
     c = compare(ta, tb, a.drop, a.allow)
+    if not failed(c):                                # a fail stands on its own; a pass needs evidence
+        need_evidence(c, ta, tb, f"state {la} / {lb}", a.allow)
     out = [f"State comparison (tools/statecmp.py state; the record marker is not a field):",
            f"- A: replay `{A.replay}` ({A.path}), {la}",
            f"- B: replay `{B.replay}` ({B.path}), {lb}",
@@ -191,6 +220,8 @@ def cmd_checkpoints(a):
             rc = 1
             continue
         c = compare(toks[0], toks[1], a.drop, a.allow)
+        if not failed(c):
+            need_evidence(c, toks[0], toks[1], f"checkpoints pass {p}", a.allow)
         diff = ", ".join(f"{k} {show(x)} -> {show(y)}" for k, x, y in c["differ"]) or "none"
         print(f"| {p} | exact | exact | {keyset(c)} | {diff} | {verdict(c, a.allow).split(' (')[0] if not failed(c) else verdict(c, a.allow)} |")
         rc |= 1 if failed(c) else 0
@@ -200,8 +231,8 @@ def cmd_checkpoints(a):
 
 
 def holds_state(path):
-    with open(path, errors="replace") as f:
-        return any(parse(line) is not None for line in f)
+    with open(path, "rb") as f:
+        return any(line.startswith((b"S ", b"end ")) for line in f)
 
 
 def pairs(a, b):
@@ -232,14 +263,19 @@ def cmd_lines(a):
           + (f" minus {', '.join(a.drop)}" if a.drop else ""))
     print("\n| replay | A lines | B lines | common passes | equal raw (text) | equal tokens | equal on shared keys | differ | first difference "
           "| keys not compared |\n|---|---|---|---|---|---|---|---|---|---|")
+    empty = []
     for fa, fb in both:
         A, B = Capture(fa), Capture(fb)
         common = sorted(A.rows.keys() & B.rows.keys())
-        raw = sum(1 for p in common if A.text[p] == B.text[p])
+        if not common:
+            span = lambda c: f"{c.passes[0]}..{c.passes[-1]}" if c.passes else "no `S` line"
+            empty.append(f"{A.replay}: no pass sampled by both (A {span(A)}, B {span(B)})")
+        raw = sum(1 for p in common if A.raw[p] == B.raw[p])
         tok = sum(1 for p in common if A.rows[p] == B.rows[p])
         first, nd, apart = "none", 0, set()
         for p in common:
             c = compare(A.rows[p], B.rows[p], a.drop, ())
+            need_evidence(c, A.rows[p], B.rows[p], f"lines {A.replay} pass {p}")
             apart |= {f"{k} (A only)" for k in c["only_a"]} | {f"{k} (B only)" for k in c["only_b"]}
             if c["differ"]:
                 nd += 1
@@ -251,6 +287,8 @@ def cmd_lines(a):
         print(f"statecmp: note: {n} only in A")
     for n in only_b:
         print(f"statecmp: note: {n} only in B")
+    if empty:
+        raise NoEvidence("; ".join(empty) + ": nothing compared")
     return 0
 
 
