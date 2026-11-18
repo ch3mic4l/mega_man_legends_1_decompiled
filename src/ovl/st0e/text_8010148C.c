@@ -283,7 +283,7 @@ void func_80101B3C(StgRec *rec) {
  * Ends with func_80101E04(arg0). */
 void func_80101BAC(StgRec *r) {
     /* Widening the state temporary gives 9 differing lines (220 to 212 B). */
-    u8 temp_v0;
+    u8 remaining;
     u16 *flags = (u16 *)((u8 *)r + 0x308); /* PS1-layout */
 
     switch (r->f09) {
@@ -304,9 +304,9 @@ void func_80101BAC(StgRec *r) {
     case 2:
     case 4:
     case 6:
-        temp_v0 = r->state - 1;
-        r->state = temp_v0;
-        if (temp_v0 == 0) {
+        remaining = r->state - 1;
+        r->state = remaining;
+        if (remaining == 0) {
             r->f09++;
         }
         break;
@@ -451,29 +451,29 @@ s32 func_80101F4C(StgRec *rec) {
     return spawned != NULL;
 }
 
-/* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; f15E = 0x4200; calls D_801102E0[f08](arg0, f24, f28). */
+/* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; f15E = 0x4200; calls D_801102E0[f08](rec, f24, f28). */
 void func_80102064(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 temp_v0;
-    s32 temp_v1;
-    s32 temp_a1;
-    s32 temp_a2;
+    StgRec *rec = (StgRec *)h;
+    s32 saved_x;
+    s32 saved_y_or_colour;
+    s32 saved_z;
+    s32 saved_word;
     u32 idx;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    temp_v0 = arg0->f1C;
-    temp_v1 = (s32)arg0->f20;
-    temp_a1 = (s32)arg0->f24;
-    temp_a2 = (s32)arg0->f28;
-    arg0->f34 = temp_v0;
-    ((StgMove *)arg0)->fix2.y = temp_v1;
-    ((StgMove *)arg0)->fix2.z = temp_a1;
-    arg0->f40 = temp_a2;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    idx = arg0->f08;
-    temp_v1 = 0x4200;
-    arg0->f15E = temp_v1;
-    PS1_FN(StgFn3, D_801102E0[idx])(arg0, temp_a1, temp_a2);
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    saved_x = rec->f1C;
+    saved_y_or_colour = (s32)rec->f20;
+    saved_z = (s32)rec->f24;
+    saved_word = (s32)rec->f28;
+    rec->f34 = saved_x;
+    ((StgMove *)rec)->fix2.y = saved_y_or_colour;
+    ((StgMove *)rec)->fix2.z = saved_z;
+    rec->f40 = saved_word;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    idx = rec->f08;
+    saved_y_or_colour = 0x4200;
+    rec->f15E = saved_y_or_colour;
+    PS1_FN(StgFn3, D_801102E0[idx])(rec, saved_z, saved_word);
 }
 
 /* Declared without a prototype: func_80102104 passes only the record, as the asm does (a1/a2 are left as they are), and func_801021D4
@@ -619,44 +619,44 @@ void func_80102518(StgRec *h, s32 unused1, s32 unused2) {
 }
 
 /* Per-frame handler: the position at 0x2C = pos; fix2 = fix; rot2 = rot; f15E = 0x4210; f1DA = rand(). When f03 is 2 and f08 is non-zero: f00 |= 2.
- * Calls D_801102F8[f08](arg0). When f03 is 2: for non-zero f08, the byte at 0x67 selects func_8001A050(0x190, &pos) (when it is non-zero and the byte at 0x64 is 0, then it is set to 0) or func_8001A050(0x191, &pos) (when it is 0 and the byte at 0x64 is above 0, then it is set to 1);
+ * Calls D_801102F8[f08](rec). When f03 is 2: for non-zero f08, the byte at 0x67 selects func_8001A050(0x190, &pos) (when it is non-zero and the byte at 0x64 is 0, then it is set to 0) or func_8001A050(0x191, &pos) (when it is 0 and the byte at 0x64 is above 0, then it is set to 1);
  * and when f15E has mask 0x8000 and the byte at 0x66 is 0: f00 &= 0xFD. Then, when the word at 0x350 has any bit of PSX_TAG_ADDR_MASK: f15E = 0x7FFF. The word at 0x350 = 0 at the end. */
 void func_8010254C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s8 *temp_s1;
-    StgTail348 *temp_s2;
+    StgRec *rec = (StgRec *)h;
+    s8 *colour_bytes;
+    StgTail348 *actor_tail;
 
-    *(StgPos *)((u8 *)arg0 + 0x2C) = ((StgMove *)arg0)->pos; /* PS1-layout */
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->f15E = 0x4210;
-    temp_s2 = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout: tail view at +0x348, word at tail +8 */
-    arg0->f1DA = rand();
-    temp_s1 = (s8 *)arg0 + 0x64; /* PS1-layout: byte view at +0x64 */
+    *(StgPos *)((u8 *)rec + 0x2C) = ((StgMove *)rec)->pos; /* PS1-layout */
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    rec->f15E = 0x4210;
+    actor_tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: tail view at +0x348, word at tail +8 */
+    rec->f1DA = rand();
+    colour_bytes = (s8 *)rec + 0x64; /* PS1-layout: byte view at +0x64 */
     /* Caching all three f08 reads gives 27 differing lines (472 to 464 B). Reload after dispatch. */
-    if (arg0->f03 == 2 && arg0->f08 != 0) {
-        arg0->f00 |= 2;
+    if (rec->f03 == 2 && rec->f08 != 0) {
+        rec->f00 |= 2;
     }
-    PS1_FN(StgFn, D_801102F8[arg0->f08])(arg0);
-    if (arg0->f03 == 2) {
-        if (arg0->f08 != 0) {
-            if (temp_s1[3] != 0 && temp_s1[0] == 0) { /* PS1-layout: record +0x67: a byte inside f66; record +0x64: the byte at the start of f64 */
-                func_8001A050(0x190, &((StgMove *)arg0)->pos);
-                temp_s1[3] = 0; /* PS1-layout: record +0x67: a byte inside f66 */
+    PS1_FN(StgFn, D_801102F8[rec->f08])(rec);
+    if (rec->f03 == 2) {
+        if (rec->f08 != 0) {
+            if (colour_bytes[3] != 0 && colour_bytes[0] == 0) { /* PS1-layout: record +0x67: a byte inside f66; record +0x64: the byte at the start of f64 */
+                func_8001A050(0x190, &((StgMove *)rec)->pos);
+                colour_bytes[3] = 0; /* PS1-layout: record +0x67: a byte inside f66 */
             }
-            if (temp_s1[3] == 0 && temp_s1[0] > 0) { /* PS1-layout: record +0x67: a byte inside f66; record +0x64: the byte at the start of f64 */
-                func_8001A050(0x191, &((StgMove *)arg0)->pos);
-                temp_s1[3] = 1; /* PS1-layout: record +0x67: a byte inside f66 */
+            if (colour_bytes[3] == 0 && colour_bytes[0] > 0) { /* PS1-layout: record +0x67: a byte inside f66; record +0x64: the byte at the start of f64 */
+                func_8001A050(0x191, &((StgMove *)rec)->pos);
+                colour_bytes[3] = 1; /* PS1-layout: record +0x67: a byte inside f66 */
             }
-            if (((s16)arg0->f15E & 0x8000) && (temp_s1[2] == 0)) { /* PS1-layout: record +0x66: the byte at the start of f66 */
-                arg0->f00 &= 0xFD;
+            if (((s16)rec->f15E & 0x8000) && (colour_bytes[2] == 0)) { /* PS1-layout: record +0x66: the byte at the start of f66 */
+                rec->f00 &= 0xFD;
             }
         }
-        if (arg0->f03 == 2 && (*(u32 *)((u8 *)temp_s2 + 8) & PSX_TAG_ADDR_MASK)) { /* PS1-layout: record +0x350: a word over f350 and f352 */
-            arg0->f15E = 0x7FFF;
+        if (rec->f03 == 2 && (*(u32 *)((u8 *)actor_tail + 8) & PSX_TAG_ADDR_MASK)) { /* PS1-layout: record +0x350: a word over f350 and f352 */
+            rec->f15E = 0x7FFF;
         }
     }
-    STG_SET_HALF_PAIR(temp_s2->f8, temp_s2->fA, 0, 0);
+    STG_SET_HALF_PAIR(actor_tail->f8, actor_tail->fA, 0, 0);
 }
 
 extern u32 D_80098844;

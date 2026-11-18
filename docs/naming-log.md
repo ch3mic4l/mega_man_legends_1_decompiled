@@ -6712,3 +6712,15 @@ The symbol address stays `0x8010381C`. Splat regenerates the pointer at `0x80110
   Formlint found that widening the existing `c` local matches, which would require a body edit.
 
 The report lists the inherited form findings behind the remaining local-name proposals.
+
+## m7-formfix1 r1
+
+Applied the local and parameter names deferred by m7-names54 r1 after clearing its form findings.
+
+### st0e
+
+| Overlay | Function | Identifiers |
+|---|---|---|
+| st0e | `func_80101BAC` | `temp_v0` → `remaining` |
+| st0e | `func_80102064` | `arg0` → `rec`, `temp_v0` → `saved_x`, `temp_v1` → `saved_y_or_colour`, `temp_a1` → `saved_z`, `temp_a2` → `saved_word` |
+| st0e | `func_8010254C` | `arg0` → `rec`, `temp_s1` → `colour_bytes`, `temp_s2` → `actor_tail` |
