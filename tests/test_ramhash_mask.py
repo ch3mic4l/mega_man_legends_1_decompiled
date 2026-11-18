@@ -795,6 +795,8 @@ def test_the_cli_of_the_generator_and_of_the_comparer_say_exit_2_for_a_wrong_typ
 
 
 def test_the_generator_cli_refuses_an_out_file_it_may_not_write_with_one_setup_error_line(tmp_path, capsys, monkeypatch):
+    import redux_otmap
+    monkeypatch.setattr(redux_otmap, "BUILD", tmp_path / "build")      # keep the boundary independent of pytest's basetemp
     f = tmp_path / "ex.yaml"
     f.write_text("version: 1\nranges: []\nwords:\n  - {lo: 0x80001000, hi: 0x80001003, reason: r, class: kernel}\n")
     base = ["--excluded", str(f), "--elf", str(tmp_path / "x.elf"), "--objects", str(tmp_path / "x")]
@@ -803,8 +805,6 @@ def test_the_generator_cli_refuses_an_out_file_it_may_not_write_with_one_setup_e
         err = capsys.readouterr().err
         assert err.count("\n") == 1 and err.startswith("ramhash_mask: setup error:") and "--out" in err
     # a publication failure (the target is a directory) is the same one line and exit 2, no traceback
-    import redux_otmap
-    monkeypatch.setattr(redux_otmap, "BUILD", tmp_path / "build")      # the check under build/ is redux_otmap's
     (tmp_path / "build").mkdir()
     (tmp_path / "build" / "dir").mkdir()
     assert rm.main([*base, "--out", str(tmp_path / "build" / "dir")]) == 2
