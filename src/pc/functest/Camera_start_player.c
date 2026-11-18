@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80039E50` (src/main/game_80037534.c, 348 bytes): the camera's start on the player. The asm is func_80039E50.s of the matching build's split; no argument:
+/* Equivalence test of `Camera_start_player` (src/main/game_80037534.c, 348 bytes): the camera's start on the player. The asm is Camera_start_player.s of the matching build's split; no argument:
  *
  *   - D_800A3959 = 2, the byte D_800A3962 = 0x40; the 16 bytes D_800A39A0..AF go to D_800A39C0; D_80097D2C = D_800A3994 = 0x200; D_800A39B4 = 0x96; D_800A399C = 0x30; D_800A3961 = 0xFC;
  *   - a = D_800A3968 & 0xFFF; D_800A397C = the word D_800A3964; D_800A3984 = the word D_800A396C; D_800B55FD = 0; D_800A3980 = a;
@@ -125,7 +125,7 @@ static void run_both(Stat *st) {
     model(st);
     fm_save(&im_m);
     fm_load(&im_entry);
-    func_80039E50();
+    Camera_start_player();
     fm_save(&im_c);
     fm_load(&im_entry);
 }
@@ -234,7 +234,7 @@ static int row_run(const Row *r, unsigned idx) {
     ok = !fm_cmp(r->name, "the C", &im_want, &im_c) && !fm_cmp(r->name, "the model", &im_want, &im_m);
     if (!ok) {
         fx_fail++;
-        fprintf(stderr, "func_80039E50: row %u (%s) failed\n", idx + 1, r->name);
+        fprintf(stderr, "Camera_start_player: row %u (%s) failed\n", idx + 1, r->name);
     }
     FT_CHECK(ok);
     count_far();
@@ -265,7 +265,7 @@ static void run_case(void) {
     run_both(&st);
     ok = fm_equal(&im_c, &im_m);
     if (!ok) {
-        fprintf(stderr, "func_80039E50: random case %u: the C and the model differ\n", n_cases);
+        fprintf(stderr, "Camera_start_player: random case %u: the C and the model differ\n", n_cases);
         (void)fm_cmp("random case", "the C", &im_m, &im_c);
         n_bad++;
     }
@@ -282,7 +282,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_func_80039E50(void) {
+void functest_Camera_start_player(void) {
     static FmImg saved;
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
@@ -304,10 +304,10 @@ void functest_func_80039E50(void) {
     FT_CHECK(n_far > 700 && n_far_ok == n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_80039E50: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Camera_start_player: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_80039E50: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, n_cases, n_far);
+    printf("Camera_start_player: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

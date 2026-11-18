@@ -1300,14 +1300,14 @@ void func_80039DE8(void) {
     D_800C4C48[0] = (u8)D_80098670;
 }
 
-void func_80039E50(void);
+void Camera_start_player(void);
 
-/* Restores the scene bytes D_800C4C49 and D_800C4C48 that Camera_move_start_scene_hold saved in D_80098674 and D_80098670, then starts the camera on the player (func_80039E50).
- * Declared with a result like its callers' declarations (the result is not used and the function sets none: v0 is whatever func_80039E50 left). */
+/* Restores the scene bytes D_800C4C49 and D_800C4C48 that Camera_move_start_scene_hold saved in D_80098674 and D_80098670, then starts the camera on the player (Camera_start_player).
+ * Declared with a result like its callers' declarations (the result is not used and the function sets none: v0 is whatever Camera_start_player left). */
 s32 Camera_move_end_scene_restore(void) {
     D_800C4C49[0] = D_80098674;
     D_800C4C48[0] = D_80098670;
-    func_80039E50();
+    Camera_start_player();
 }
 
 #ifndef CAMW
@@ -1317,7 +1317,7 @@ s32 Camera_move_end_scene_restore(void) {
 
 /* Starts the camera on the player using its home position. Lowers the target by 0x96
  * and points opposite the player's heading, taking the shorter turn. */
-void func_80039E50(void) {
+void Camera_start_player(void) {
     CameraWork *camera = &D_800A3958;
     s32 cur, yaw;
 
@@ -1505,12 +1505,12 @@ s32 Camera_yaw_distance(s32 yaw) {
     return near;
 }
 
-/* Camera_reset_behind_player (proposed). Copies the current camera setup and resets its pivot to the player, with Y minus 150.
+/* Camera_reset_behind_player. Copies the current camera setup and resets its pivot to the player, with Y minus 150.
  * Aims yaw opposite the player heading using the strict shorter arc;
  * exact half-turn ties keep the yaw values. */
 /* Starts the camera on the player from the current camera setup. Lowers the target
  * by 0x96 and points opposite the player's heading, preserving exact half-turn ties. */
-void func_8003A264(void) {
+void Camera_reset_behind_player(void) {
     CameraWork *camera = &D_800A3958;
     s32 current, goal;
     camera->mode = 2;

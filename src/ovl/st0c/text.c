@@ -32,7 +32,7 @@ void func_8001F158(void);
 void func_8001E6C0(s32, s32, s32);
 u8 *func_80031418(void);
 void func_80039820(void);
-void func_8003A264(void);
+void Camera_reset_behind_player(void);
 extern u8 D_800A395C;
 extern u16 D_800C0F96;
 extern u32 D_800BC7F0;
@@ -257,7 +257,7 @@ void func_80100168(StgRec *rec) {
         func_80042314(D_800B51B0); /* the address is formed again here, not taken from pl: passing pl adds a move and shrinks nothing (the original reloads it) */
         func_8002EE90(8, 2);
         D_800A395C = 1;
-        func_8003A264();
+        Camera_reset_behind_player();
         rec->f00 = 0;
         break;
     }

@@ -364,7 +364,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16, s32, s32);
 void func_8003697C(void);
 void func_80039820(void);
-void func_8003A264();
+void Camera_reset_behind_player();
 void func_80042314(u8 *);
 s32 func_8010EB40(void);
 void func_8003187C(u8 *);
@@ -390,7 +390,7 @@ extern u32 D_80098A58;
  * func_80031824(f30 object); then func_8003697C(), Cd_enqueue_2(0, 1, 0), D_800B51B8 = 3, D_800B51B9 = 1, stores to the D_800B55xx
  * block (halfwords E8/EA/EC = -0xD00, -1, 0x1A00, words D8/DC/E0 = 0xF3000000, 0xFFFF0000, 0x1A000000, halfwords F0/F2/F4 = 0, 0x400,
  * 0, byte F8 = 0), mask 0x10 into D_800B526D, f05 += 1. State 1: func_80042314(D_800B51B0), D_800A395C = 1, func_80039820() when
- * state has mask 0x01 else func_8003A264(), func_8010EB40(), func_8003187C(f24 object), func_80053A08(0, 0xA), f05 += 1. State 2: when
+ * state has mask 0x01 else Camera_reset_behind_player(), func_8010EB40(), func_8003187C(f24 object), func_80053A08(0, 0xA), f05 += 1. State 2: when
  * mask 0x08000000 of D_80098A58 is clear, f05 += 1. State 3: when D_80098788 is 0, func_8001A008(0xC, 0, 0), D_800AD146 = 0x73, f00 = 0. */
 void func_80100B98(StgRec *r) {
     s32 sel;
@@ -428,7 +428,7 @@ void func_80100B98(StgRec *r) {
         if (r->state & 1) {
             func_80039820();
         } else {
-            func_8003A264();
+            Camera_reset_behind_player();
         }
         func_8010EB40();
         func_8003187C(PS1_P(u8, r->f24));
@@ -694,7 +694,7 @@ void func_80053AA4(s32);
 
 /* Steps on f05. Case 0 calls func_8002EE90(0x156, 0x80), func_8003697C and Cd_enqueue_2(0, 1, 0), and when D_80098A58 has mask 0x08000000
  * set calls func_80053AA4(0) and func_80063F28(-1); case 1 calls func_80042314 on the player, sets D_800A395C = 1 and calls func_80039820 when state mask 1 is set,
- * else func_8003A264; both then add 1 to f05. Case 2 clears f00 once D_80098788 is 0. */
+ * else Camera_reset_behind_player; both then add 1 to f05. Case 2 clears f00 once D_80098788 is 0. */
 void func_801014B0(StgRec *r) {
     switch (r->f05) {
     case 0:
@@ -712,7 +712,7 @@ void func_801014B0(StgRec *r) {
         if (r->state & 1) {
             func_80039820();
         } else {
-            func_8003A264();
+            Camera_reset_behind_player();
         }
 advance:
         r->f05++;

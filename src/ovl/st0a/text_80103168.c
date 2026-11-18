@@ -75,7 +75,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16, s32, s32);
 void func_8003697C(void);
 void func_80039820(void);
-void func_8003A264();
+void Camera_reset_behind_player();
 void func_80042314(u8 *);
 s32 func_8010EB40(void);
 void func_8003187C(u8 *);
