@@ -1798,8 +1798,8 @@ void func_80109028(StgRec *obj) {
 
 /* Steps f56 from the player/object positions in states 0 and 1; state 0 also
  * sets animation 1 and clears record f350. A zero low-halfword step sets sub
- * flag mask 0x01. The stage object's identity is unknown, so its name stays. */
-void func_801090AC(StgRec *record) {
+ * flag mask 0x01. */
+void Stg_turn_relative_to_player(StgRec *record) {
     StgSub *sub = &record->sub; /* D7 R2 (2026-11-11): a real member of its own type, set here and used once (flags) after func_80031BEC; the asm forms this address at the top (addiu s1, s0, 0x348) */
     s32 turn_step;
 

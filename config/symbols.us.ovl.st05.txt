@@ -25,3 +25,4 @@ Stg_anim_palette_step = 0x8012D61C; // type:func
 Stg_cell_select_next = 0x801218A4; // type:func
 Stg_stage_slots_create = 0x80129ACC; // type:func
 Stg_integrate_clamped_velocity = 0x80122764; // type:func
+Stg_turn_relative_to_player = 0x801090AC; // type:func
