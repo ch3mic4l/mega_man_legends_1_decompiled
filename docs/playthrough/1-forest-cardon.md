@@ -1412,7 +1412,8 @@ on the way back). m7-segroute111 keeps the presses below 43571:
   Zenny 30, not the card's 20); a HUNT of the kind-3 snake inside the husband's area (fire 500, dodge side 1); the talk by CIRCLE facing
   yaw 0 from the fence at (22809, 7506) (st09 `func_801080B8` starts it only when no other in-use record lies in its area, so the
   snake must go first); a 385-step WAIT for the scene; the old climb presses; the way back as walking legs with no hit, and the exit
-  by CIRCLE at yaw 1941: stage 9 left at 46447 (was 49190) at life 80, Zenny 20.
+  by CIRCLE at yaw 1941: the door interaction at 46447 (was 49190) at life 80, Zenny 20 (pc_game.log logs the
+  stage-9 line at 46449; the stage change follows the door).
 - The old presses from 49827 follow, moved by -2747. Uptown's foes move with the timing: -2743 + k for k in -6..6 gives no hit only
   for k -6, -4, -3, 2 and 5 (the others take 16..40 or end in stage 4); k -4 is taken. The card is saved at 87281 (was 90028) in the
   same place, stage 5 area 1 at (5634, -1, -1599) yaw 2048, life 80 (checks at 65608 and 87279). `route-attack` (the same file to
@@ -1426,7 +1427,9 @@ on the way back). m7-segroute111 keeps the presses below 43571:
 - `card-attack-unforged-win` (life 11) stays a join: robot 1 costs 35 and the boss 50 (61 -> 11); 36 live KITE legs on the boss from
   31790 (near 400, 600, 800; far 900, 960, 1020, 1100; turn 150, 250, 350; Splash Mine) end at best at 11, most die (ignored
   `build/pc/sr111/boss2/`).
-- Evidence: `build/pc/sr111/final1/probe.log` (ignored): life 80 at 65608, 87279, 87280 and 91353, `S pass=` lines.
+- Evidence (ignored, `S pass=` lines): `/home/chris/MML1-lane3/build/pc/release-check/run-lhy7l96_/card-attack.jev`: life 80 at
+  87279 (the check before the save); `/home/chris/MML1-lane3/build/pc/release-check/run-lhy7l96_/route-attack.jev`: life 80 at 91353
+  (the end); `build/pc/sr111/final1/probe.log` samples every two passes: life 80 at 65608, 87280 and 91352.
 
 ## P-71: Energy Charge before the cardon arrival save (m7-pcplay71)
 

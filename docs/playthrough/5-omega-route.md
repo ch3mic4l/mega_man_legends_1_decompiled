@@ -28,6 +28,12 @@ with the table; the per-card `Evidence:` lines follow the table. The manifest's 
 in the column (it asserts the same value at its own pass). The "no hit" and "heal" notes in the Owner column are the owning
 tasks' records; the cards show only the life at the save.
 
+**Current census (m7-segroute111fix, master merged at `baee058ac`):** `tools/pc/forge_census.py --chain
+seg_lake_earned_mb_maingate_omega_through --life-max 80` gives "40 entries; 0 forge" and **6 joins below life_max**: rows 2 (+69), 8
+(+34), 13 (+30), 18 (+64), 21 (+40) and 36 (`-street3-out`, +60). Rows 7 and 9 are at full life now (saved at 34667 and 33497,
+m7-pcplay71), row 32 too (31992, 96 of 96, m7-uptown2), row 1 since m7-segroute111. The table below and the "Totals" and "The joins
+left" sections are the m7-segroute106 snapshot (historical) where they differ from this census.
+
 | # | Entry (card it saves) | Start | Card at | Life at the save / life_max | Join below life_max | Forge / override | Owner |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `card-attack` | `new_game` | 87281 | 80 / 80 (check at 87279) | no (m7-segroute111) | none | lane6 (m7-pcplay14); lane3 m7-segroute111 (stage 9 live-walked) |
@@ -36,9 +42,9 @@ tasks' records; the cards show only the life at the save.
 | 4 | `card-road-stage10` | `card-cityhall-unforged-heal` | 30476 | 80 / 80 (check at 30474) | no | none | lane3 (m7-segroute107: Yass live-walked with no hit, the old save pose kept; was 32 at 30352) |
 | 5 | `card-earned-woods-license` | `card-road-stage10` | 55524 | 80 / 80 (check at 55518) | no | none | lane6 (m7-pcplay70: heal at the support car, was 33) |
 | 6 | `card-earned-forest-604-survey` | `card-earned-woods-license` | 6188 | 80 / 80 (check at 6184) | no | none | lane3, earlier tasks (segroute52/65/67); outside this brief |
-| 7 | `card-earned-cardon-arrival-survey` | `card-earned-forest-604-survey` | 25119 | 42 / 80 (check at 25116) | yes, +38 | none | lane3, earlier tasks; 80 at the save in lane6 tip t47 (m7-pcplay71): pending t47 |
+| 7 | `card-earned-cardon-arrival-survey` | `card-earned-forest-604-survey` | 25119 (historical; now 34667) | 42 / 80 (check at 25116; now 80 / 80, check at 34664) | yes, +38 (historical; now no) | none | lane3, earlier tasks; 80 at the save in lane6 tip t47 (m7-pcplay71): pending t47 |
 | 8 | `card-earned-cardon-chapter4-survey` | `card-earned-cardon-arrival-survey` | 32635 | 46 / 80 (check at 32632) | yes, +34 | none | lane3, earlier tasks (segroute52/65/67); outside this brief |
-| 9 | `card-lake-earned-takeoff-survey` | `card-earned-cardon-chapter4-survey` | 34003 | 48 / 80 (check at 34000) | yes, +32 | none | lane3, earlier tasks; 80 at the save in lane6 tip t47 (m7-pcplay71): pending t47 |
+| 9 | `card-lake-earned-takeoff-survey` | `card-earned-cardon-chapter4-survey` | 34003 (historical; now 33497) | 48 / 80 (check at 34000; now 80 / 80, check at 33494) | yes, +32 (historical; now no) | none | lane3, earlier tasks; 80 at the save in lane6 tip t47 (m7-pcplay71): pending t47 |
 | 10 | `card-lake-earned-boat1-won-survey` | `card-lake-earned-takeoff-survey` | 43811 | 80 / 80 (check at 43810) | no | none | lane3, earlier tasks (segroute71); outside this brief |
 | 11 | `card-lake-earned-machine-buster` | `card-lake-earned-boat1-won-survey` | 28346 | 80 / 80 (check at 28344) | no | none | lane6 (m7-pcplay70: heal at the support car, was 56; farmhits' m7-pcplay68 no-hit version was not kept at merge) |
 | 12 | `card-lake-earned-mb-ruins` | `card-lake-earned-machine-buster` | 41698 | 80 / 80 (check at 41690) | no | none | farmhits (machine-buster..key3) |
@@ -61,7 +67,7 @@ tasks' records; the cards show only the life at the save.
 | 29 | `card-lake-earned-mb-clozer-console` | `card-lake-earned-mb-clozer-console-area4` | 6534 | 80 / 80 (check at 6530) | no | none | lane6 (m7-pcplay55-64, E6) |
 | 30 | `card-lake-earned-mb-clozer-air-first` | `card-lake-earned-mb-clozer-console` | 23374 | 80 / 80 (check at 23372) | no | none | lane6 (m7-pcplay55-64, E6) |
 | 31 | `card-lake-earned-mb-city-gauge` | `card-lake-earned-mb-clozer-air-first` | 43529 | 96 / 96 (check at 43526) | no | none | lane6 (m7-pcplay66: re-rooted on the air-first card, air-win off the chain) |
-| 32 | `card-lake-earned-mb-uptown-win` | `card-lake-earned-mb-city-gauge` | 26900 | 48 / 96 (check at 26880) | yes, +48 | none | swfix (Uptown, E3 / sub-city 1) |
+| 32 | `card-lake-earned-mb-uptown-win` | `card-lake-earned-mb-city-gauge` | 26900 (historical; now 31992) | 48 / 96 (check at 26880; now 96 / 96, check at 31972) | yes, +48 (historical; now no, m7-uptown2) | none | swfix (Uptown, E3 / sub-city 1) |
 | 33 | `card-lake-earned-mb-subcity1` | `card-lake-earned-mb-uptown-win` | 13020 | 96 / 96 (check at 13000) | no | none | swfix (Uptown, E3 / sub-city 1) |
 | 34 | `card-lake-earned-mb-street2` | `card-lake-earned-mb-subcity1` | 27690 | 96 / 96 (check at 27680) | no | none | lane6 (m7-pcplay55-64, E6) |
 | 35 | `card-lake-earned-mb-street3` | `card-lake-earned-mb-street2` | 19210 | 96 / 96 (check at 19200) | no | none | lane6 (m7-pcplay55-64, E6) |
@@ -122,7 +128,7 @@ m7-segroute105; nothing Continues from it.
 | --- | --- | --- | --- | --- |
 | Links (legs New Game -> title) | 43 (42 cards + the ending leg) | 42 (41 cards + the through leg) | 40 (39 cards + the through leg) | 40 |
 | m7-segroute107 (road card at 80) | | | joins 11 -> 10 | 9 -> 8 |
-| Joins below life_max (Continue refills) | 21 | 20 | 11 | 9 |
+| Joins below life_max (Continue refills) | 21 | 20 | 11 | 9 (current census: 6, rows 2, 8, 13, 18, 21, 36) |
 | Forges (card forge keys) | 0 | 0 | 0 | 0 |
 | Overrides (`stage`/`entry`/`pos`/`car`) | 0 | 0 | 0 | 0 |
 | Non-input steps | the 42 saves at chosen passes | the 41 saves at chosen passes | the 39 saves at chosen passes | the 39 saves |
@@ -198,7 +204,8 @@ line, are accepted (wording corrected in m7-segroute106fix; the ruling is unchan
 
 ## The joins left (for the orchestrator)
 
-Biggest deficit first, on master's chain (m7-segroute106). Levers as in the README's rows 4a and 5: a heal or pickup before the
+Historical (m7-segroute106); the current six are in the census above "The links" table (uptown-win, cardon-arrival and
+takeoff-survey are at full life now). Biggest deficit first, on master's chain (m7-segroute106). Levers as in the README's rows 4a and 5: a heal or pickup before the
 save, less damage (a routesearch climb), or one press run across the save where the game itself refills or nothing needs the life.
 None is on lane3's Omega branch (links 37 to 40 are all at life_max), so m7-segroute106's item 3 had nothing to splice.
 
