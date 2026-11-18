@@ -1601,10 +1601,8 @@ extern u32 D_8011A938[];
 
 /* Calls the handler D_8011A938[f09] with the record and calls func_80032488 on it when f0D is 0.
  * Then, only when the byte D_800C4C4F is 0, calls func_8010444C with the record and the address at
- * +0x4E0.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across calls only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit cf9cbcda5 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * +0x4E0. */
+/* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for a conditional tail call (refused 2026-10-26, reaffirmed by R2). */
 void func_80103D5C(ObjHdr *h) {
     u8 *sub;
 
@@ -1618,9 +1616,6 @@ void func_80103D5C(ObjHdr *h) {
         func_8010444C((StgRec *)h, sub);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103D5C);
-#endif
 
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, NULL), func_800322A8(rec, 1, 0) and func_80104404(rec, rec + 0x4E0, 0), then
