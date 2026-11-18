@@ -1513,10 +1513,11 @@ Scratch: ignored `build/pc/sr114/`; the same card-attack card and presses below 
   during the stream (m7-segroute114fix, every sample): `sr113/rpw/probe.log`'s 30 samples 32101..32159 (step 2) span **x -376..232,
   z 8020..9044** (`32101:-156,8020` ... `32113:-376,8404` ... `32133:-256,9044` ... `32153:232,8756` ... `32159:136,8756`); the coarse
   `sr114/pc1` samples 32101, 32121, 32141 span x -276..-116, z 8020..8852 (32161: 136, 8756). The player stood west of the origin, so
-  the lines ran west, from a little south of west (z 8020) to west-north-west (z 9044). **Qualified:** a straight line from any corner
-  of the origin box through any of the 30 samples passes within 40 units of 98 but no nearer than 2,115 units to 79 and 1,254 to 82
+  the lines ran west, from a little south of west (z 8020) to west-north-west (z 9044). **Qualified** (m7-segroute114fix2: minima over the sampled
+  route and interval): of the 120 straight lines from the origin box's four corners through the 30 samples, one passes within 40
+  units of 98 (39.75, from (1130, 8265) through pass 32101); the nearest any comes to 79 is about 2,115 units and to 82 about 1,254
   (the disc distance of `keep_clear`, centres only). So the stream's timing matches the wear of all three (above), but the
-  straight-line model explains only 98: 79 and 82 were worn by shots that did not fly straight on from the first sight through the
+  straight-line model explains at most 98: 79 and 82 were worn by shots that did not fly straight on from the first sight through the
   player, or the IDX a/c reading as world x/z is off for them (inferred, not measured). P-S112's route stood at
   x 876..1516, z 7379..7866 (32040..32200, `sr112/rp62`), south-south-east of the origin, and its pieces stayed whole.
 - **livewalk `keep`** (`ab0a3a19d`): a leg's `keep` treats the line from the newest shot's first point through the player as the line
@@ -1534,9 +1535,15 @@ Scratch: ignored `build/pc/sr114/`; the same card-attack card and presses below 
     33600): hits 32069, 32081, 32093, 32107, 32109 (sub-mode 9's stream, 4 each), hp 60, the boss gone, wrcut 0 at 33600.
   - Climb `j3/` (980) before those five hits, with steps and timed jumps (CROSS / direction+CROSS 8, 20 or 40 passes ahead of each
     hit): round 1 best 14, round 2 best 36. Every branch that dodged the stream lost more life later.
+  - Climb `j4/` (468 in two rounds: 180 branches at 32057 from a parent scored -664 with 5 hits, then 288 at 32071; a one-press
+    leg, then the dodge+keep leg): round 1 best 20 (`r1/P32057_v15`), round 2 best **44, wrcut 0** (`r2/P32071_v15`: CROSS 8 at
+    32071, keep pieces off 384, r 900, step 400, hold 4; hits 32075 and 32381; its last pass 32981, stage 5 area 1, life 44;
+    m7-segroute114fix2, from the segroute114fix review).
 - Not committed: 60 < 62, so no card, press file or release entry changed and no child was re-rooted.
-- Lever left: the stream hits at 32069..32109, with the player west of the origin (x -376..232 against 850..1130). A step that keeps the line south (between
-  79's and 84's bearings) or north of the origin, and does not end the fight's later positioning, has not been found.
+- Lever left: the five-hit 60 route's stream hits at 32069..32109, with the player south of the origin (m7-segroute114fix2:
+  `rp60/probe.log`'s 21 samples in that window span x 622..1048, z 7591..7731, against the origin's 850..1130, 8190..8265; the
+  80 route's x -376..232 above is a different route and window). A step that keeps the line south (between 79's and 84's bearings)
+  or north of the origin, and does not end the fight's later positioning, has not been found.
 
 ## P-71: Energy Charge before the cardon arrival save (m7-pcplay71)
 
