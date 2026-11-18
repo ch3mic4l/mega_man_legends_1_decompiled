@@ -1988,11 +1988,14 @@ void func_80109510(StgRec *obj) {
 }
 
 /* The same function as st03's func_80106950 (identical asm: tools/families.py). */
+/* Updates the actor and its linked record as the movement and animation advance.
+ * Drives the actor with func_8002FEA4 and uses the collision result from func_8004B414
+ * to adjust velocity and advance the state. */
 void func_801095E0(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 hit;
-    s32 n;
-    s32 t;
+    s32 velocity_step;
+    s32 countdown;
 
     switch (obj->state) {
     case 0:
@@ -2026,11 +2029,11 @@ void func_801095E0(StgRec *obj) {
             obj->state = 2;
             obj->fAC = 0x22;
     case 2:
-            t = (u16)sub->f4 - 1;
-            n = 4 - t;
-            sub->f4 = t;
-            obj->f46 = n * 8;
-            func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)n << 0x13) >> 0xC, 0);
+            countdown = (u16)sub->f4 - 1;
+            velocity_step = 4 - countdown;
+            sub->f4 = countdown;
+            obj->f46 = velocity_step * 8;
+            func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)velocity_step << 0x13) >> 0xC, 0);
             hit = func_8004B414((u8 *)obj);
             if (hit != 0) {
                 if (hit & 0xF00) {
@@ -2353,9 +2356,12 @@ void func_80109E84(StgRec *obj) {
 }
 
 /* The same function as st03's func_801072F4 (identical asm: tools/families.py). */
+/* Allocates a linked record with func_80031518 and keeps its position relative to the actor
+ * as the actor turns toward the player. Sets the linked record's heading from the actor
+ * and advances the actor's own position and animation. */
 void func_80109F84(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    s32 t;
+    s32 countdown;
 
     switch (obj->state) {
     case 0:
@@ -2380,9 +2386,9 @@ void func_80109F84(StgRec *obj) {
         obj->f00 |= 2;
         /* fall through */
     case 1:
-        t = (u16)sub->f4 - 1;
-        sub->f4 = t;
-        if ((s16)t >= 0) {
+        countdown = (u16)sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown >= 0) {
             obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x40)) & 0xFFF;
             obj->pos.y -= 4;
             obj->f20 = (u32)(s32)obj->pos.y << 16;
@@ -2403,17 +2409,17 @@ void func_80109F84(StgRec *obj) {
         obj->state = 2;
         /* fall through */
     case 2:
-        t = (u16)sub->f4 - 1;
-        sub->f4 = t;
-        if ((s16)t < 0) {
+        countdown = (u16)sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown < 0) {
             obj->state = 3;
             obj->fAC = 0x11;
             sub->f4 = 8;
             /* fall through */
     case 3:
-            t = (u16)sub->f4 - 1;
-            sub->f4 = t;
-            if ((s16)t < 0) {
+            countdown = (u16)sub->f4 - 1;
+            sub->f4 = countdown;
+            if ((s16)countdown < 0) {
                 obj->f09 = 0xF;
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
                 obj->f0D = 1;
