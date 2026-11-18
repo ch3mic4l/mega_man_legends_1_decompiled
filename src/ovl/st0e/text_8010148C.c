@@ -1165,7 +1165,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80103710);
  * once that reaches 0x10, clears the top bit, pins it at 0x10 and raises the other two by four (until the +0x64 one is 0x10); while f387 is non-zero it
  * counts it down and resets the tint to the bare top bit with the three channels cleared. What f15E colours is not read.
  * The same function as st13's Stg_state_tint_step (identical asm: tools/families.py). */
-void func_8010381C(StgRec *obj) {
+void Stg_state_tint_step(StgRec *obj) {
     u8 *ramp;
     s8 hold; /* s32: 10 differing lines, 272 -> 268 B */
     s32 tint;

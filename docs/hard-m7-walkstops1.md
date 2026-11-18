@@ -11,7 +11,7 @@ is not on master yet, so there is no devicelint result. No stop was covered by a
 | 3 | 4 | `st1a:Stg_actor_init` | 300 B | FUNCTIONAL + functest (`st1a_Stg_actor_init.c`); 8 lines short (the `+0x358..` words land late); family with st09 `func_8010D5C0`, st14 `func_8010B714` |
 | 4 | 2 | `st1a:func_80116874` | 316 B | FUNCTIONAL + functest (`st1a_func_80116874.c`); 16 lines short: the target forms `rec + 0x4E0` (`s1`) only after `func_801169B0`, in the delay slot of the branch on `f0C` |
 | 5 | 2 | `st1a:func_80100DFC` | 456 B | FUNCTIONAL + functest (`st1a_func_80100DFC.c`); 1 line short (score 10, `addu at,v1,at` against `addu at,at,v1`), many index forms and 110,000 permuter iterations did not move it |
-| 6 | 1 | `st0e:func_8010381C` | 272 B | **ASM, logged hard** (below) |
+| 6 | 1 | `st0e:Stg_state_tint_step` | 272 B | **ASM, logged hard** (below) |
 | 7 | 1 | `st12:func_80105DA0` | 472 B | **FUNCTIONAL + functest** (`st12_func_80105DA0.c`, which also runs st03 `func_8010F060`, the same asm); r1 had it MATCHING with st10 `func_80109074`'s form (the always-0 `s16 turn` local and a state read ordered ahead of the player address), which the review ruled scheduling devices (r2). Plain form: 440 B against 472 B, 50 differing lines (the target keeps a register that is always 0 in `s2` across the calls, adds it to `f56` and tests it). Farm permuter 15 min x 8 cores: 121,985 iterations, best score 520, nothing at 0. Back to `INCLUDE_ASM`, so the walk's stop is covered only in the PC build (the C under `NON_MATCHING`) |
 | 8 | 1 | `st05:func_80120AA4` | 656 B | **ASM, logged hard** (below) |
 
@@ -21,7 +21,7 @@ model-only controls that must differ on at least three cases; the C was mutated 
 
 ## Hard
 
-- **`st0e:func_8010381C`** (272 B, stage 14, 1 seed). The handler runs `D_80110348[state]`, then for `f03 == 2` ramps a 5-5-5 colour (`b` first, then `r`/`g` by 4 at the cap) into the halfword `f15E`
+- **`st0e:Stg_state_tint_step`** (272 B, stage 14, 1 seed). The handler runs `D_80110348[state]`, then for `f03 == 2` ramps a 5-5-5 colour (`b` first, then `r`/`g` by 4 at the cap) into the halfword `f15E`
   (`| ~0x7FFF`, masked back at the cap) or counts `f387` down and clears the colour. Best plain form: **17 differing lines**, the target loads the three colour bytes early and
   hoists the halfword store, and the constant `-0x8000` folds to `0x8000` in a `u16` field. A typed local view with separate `u8` members (no second pointer, which costs a saved register)
   got the register set right. Farm permuter 15 min x 8 cores: 127,000 iterations, best score 235, nothing at 0. The attempt is in the lane's scratchpad only; the tree has `INCLUDE_ASM`.
