@@ -397,6 +397,7 @@ void func_80100B98(StgRec *r) {
     u32 st;
 
     st = r->f05;
+    /* NEEDED: stripping the byte mask changes 23 asm lines and shrinks this function from 568 to 564 B. */
     sel = st & 0xFF;
     switch (sel) {
     case 0:
