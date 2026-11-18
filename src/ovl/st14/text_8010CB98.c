@@ -1310,8 +1310,10 @@ s32 func_80053A08(s32, s32);
  * (u16)fB2 + a, func_8001A050(0xA0, &pos), f15E = 0x7FFF, and then: when f6E <= 0, f6E = 0 and the
  * halfword at sub + 0x8E = -1; otherwise, when the halfword at sub + 0x92 == 0 and fB0 / 4 * 3 >=
  * f6E, func_80053A08(0, 0xF) and that halfword = 1, and when fB2 >= 0x10 * byte +9 of the record
- * whose address is the word at D_8009884C + f02 * 4, the halfword at sub + 0x8E = 1. */
-/* FAKEMATCH(D7, carry-temp): the raw +0x4E0 sub-area address is formed at the top and held across the calls (D7, refused 2026-11-02 / 11-11), and the scratchpad tick is read into a local ahead of the f56E store (carry temp across a store, refused 2026-11-02; Carry Q2 2026-11-11 may cover it, not measured) */
+ * whose address is the word at D_8009884C + f02 * 4, the halfword at sub + 0x8E = 1.
+ * FUNCTIONAL: byte-identical C, but the fake-match tier may not keep cast stores over narrower fields (D14/D16/cast-read): its halfword stores at +0x56E/+0x572 (sub + 0x8E/0x92) and word reads in pad502 through byte-offset casts. The
+ * early raw +0x4E0 address is the D7 device as well. PS1 build is INCLUDE_ASM (m7-retry34afix, review of m7-retry34a). */
+#ifdef NON_MATCHING
 void func_8010ED0C(StgRec *r) {
     /* device: early address held across calls (D7), refused */
     u8 *sub;
@@ -1361,6 +1363,9 @@ void func_8010ED0C(StgRec *r) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010ED0C);
+#endif
 
 extern s8 D_80115DFC[6];
 extern s16 D_80115E04[6];
@@ -1407,8 +1412,10 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010EE98);
 /* flags = the word at +0x4E0 = 0. When func_8004B414(rec) has any of mask 0xF00: flags |= 1. When
  * (s8)f74 == 0: h = func_80048E6C(rec); if h != pos2.y, then only when (s8)pad75[0] == 0: pos =
  * pos2, fix = fix2, flags |= 4; if h == pos2.y: pos.y = h and fix2.y = h << 16. Then, still inside
- * the f74 test, flags |= 2. */
-/* FAKEMATCH(D7): the raw +0x4E0 flags word address is formed at the top and held across func_8004B414 and func_80048E6C (D7, refused 2026-11-02; R1/R2 2026-11-11 cover only a typed real member) */
+ * the f74 test, flags |= 2.
+ * FUNCTIONAL: byte-identical C, but the fake-match tier may not keep cast stores over narrower fields (D14/D16/cast-read): its word stores at +0x4E0 into the byte array f4E0 through a cast pointer. The
+ * early raw +0x4E0 address is the D7 device as well. PS1 build is INCLUDE_ASM (m7-retry34afix, review of m7-retry34a). */
+#ifdef NON_MATCHING
 void func_8010EFF8(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
     u32 *flags = (u32 *)((u8 *)rec + 0x4E0); /* PS1-layout */
@@ -1433,6 +1440,9 @@ void func_8010EFF8(StgRec *rec) {
         *flags |= 2;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010EFF8);
+#endif
 
 /* Calls func_8010F888(rec). */
 void func_8010F0F0(StgRec *rec) {
@@ -1512,8 +1522,10 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010F110);
  * &pos). With sub = rec + 0x4E0, when fA4 == 0x28 or any of the 6 words at sub + 0x3C + i * 8
  * has mask 0x02000000: f44 = 0 and the words at sub + 0x6C and sub + 0x70 = 0. When f44 != 0:
  * f56 = (f56 + func_80031BEC(&pos, the player pos, f56, 0x30)) & 0xFFF, then func_8002FEA4(rec,
- * f44, f46, f48). */
-/* FAKEMATCH(D7, addr-across-call): the raw +0x4E0 sub-area address is formed at the top and held across the calls (D7, refused 2026-11-02), and the Player_work address is set at the top and held across the calls to its one use (refused 2026-11-09) */
+ * f44, f46, f48).
+ * FUNCTIONAL: byte-identical C, but the fake-match tier may not keep cast stores over narrower fields (D14/D16/cast-read): its word stores at +0x54C/+0x550 into pad502 through byte-offset casts (the st05 func_8011DE74 form). The
+ * early raw +0x4E0 address is the D7 device as well. PS1 build is INCLUDE_ASM (m7-retry34afix, review of m7-retry34a). */
+#ifdef NON_MATCHING
 void func_8010F268(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
     PL_WORK *pl;
@@ -1554,6 +1566,9 @@ void func_8010F268(StgRec *rec) {
         func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010F268);
+#endif
 
 /* When func_8010F934(rec) == 0: f56 = (f56 + 8) & 0xFFF. When fA4 == 0xD: func_8001A050(0x199,
  * &pos) and the word at +0x560 = byte +0xB of the record whose address is the word at D_8009884C +
