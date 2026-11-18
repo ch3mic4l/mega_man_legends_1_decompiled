@@ -60,6 +60,7 @@ to "home": [x, z] (within "hr", default 150) when pushed off and no foe is in re
 m7-pcplay13: with "rapid": true the ambush fires on every step (R2 + SQUARE held 4 passes), not every other one.
 """
 import argparse
+import copy
 import json
 import math
 import random
@@ -209,6 +210,7 @@ class Walker:
         self.foe_seen = False    # a KITE leg saw its foe's life bar
         self.klast, self.kstill, self.kside = None, 0, 1    # a KITE leg's run: last position, steps without a move, circle side
         self.fprev = None        # a KITE leg's foe point on the previous step (leg['rush']: a foe that stands still)
+        self.act_n = 0           # m7-segroute114fix4: the samples this leg's act phase saw before this one, keep steps included
 
     def __call__(self, s):
         r = self.decide(s)
@@ -277,7 +279,7 @@ class Walker:
             if d < leg.get("r", 90):
                 self.plan = []
                 self.phase, self.k = "act", 0
-                return self.act(s, leg)
+                return self.act_step(s, leg)
             if leg.get("fine") and d < leg["fine"]:
                 # m7-pcplay35: inside "fine" units of the point, 4-pass presses (the live minimum; a 6-pass one runs ~180 units past a 30-unit
                 # radius) and no wall-contact rule (a short press gains too little to count as a move)
@@ -302,7 +304,7 @@ class Walker:
                 if self.best[2] >= 8:
                     return self.stuck(s, None, dx / d, dz / d)
             return self.walk_press(s, dx / d, dz / d)
-        return self.act(s, leg)
+        return self.act_step(s, leg)
 
     def explore(self, s, leg):
         """Random d-pad legs (3..15 steps; turns 4..30) for leg['n'] steps from leg['seed']; at a bump: CIRCLE, a jump, a shot."""
@@ -313,9 +315,8 @@ class Walker:
         if self.k > leg.get("n", 3000):
             self.rng = None
             return self.next_leg()
-        r = self.keep_step(s, leg)             # m7-segroute114fix3: after the step-budget check, one of its n steps
+        r = self.keep_step(s, leg)             # m7-segroute114fix3: after the step-budget check
         if r is not None:
-            self.prev = None                   # no bump is judged after a keep step
             return r
         x, z = s["x"], s["z"]
         self.seen.add((x >> 9, z >> 9))
@@ -376,7 +377,7 @@ class Walker:
 
     def next_leg(self):
         self.i += 1
-        self.phase, self.k, self.stuck_n = "walk", 0, 0
+        self.phase, self.k, self.stuck_n, self.act_n = "walk", 0, 0, 0
         self.plan, self.dside = [], 0
         return "A - 4"
 
@@ -385,24 +386,24 @@ class Walker:
         if act == "CIRCLE":
             err = yaw_wrap(leg["yaw"] - s["yaw"])
             if self.k < 30 and abs(err) > 120:
+                # m7-segroute114fix4 (segroute114fix3 review, finding 2): no keep step in the turn, which does not check the arrival; keep
+                # steps only in the wait below, after its arrival and timeout checks
                 self.k += 1
-                # m7-segroute114fix3: a keep step (livewalk) is one of the turn's 30 steps; never one of the CIRCLE presses below
-                r = self.keep_step(s, leg)
-                return f"A {'R1' if err > 0 else 'L1'} 4" if r is None else r
+                return f"A {'R1' if err > 0 else 'L1'} 4"
             self.k = max(self.k, 30) + 1
             if self.k <= 33:
                 return "A CIRCLE 4"
             if "arrive" not in leg:
                 if self.k >= 45:
                     return self.next_leg()
-                r = self.keep_step(s, leg)     # m7-segroute114fix3: after the wait's end check, one of its steps
+                r = self.keep_step(s, leg)     # m7-segroute114fix3: after the wait's end check
                 return "A - 4" if r is None else r
             ax, az = leg["arrive"]
             if math.hypot(ax - s["x"], az - s["z"]) < 300:
                 self.arrived.append((self.i, s["pass"]))
                 return self.next_leg()
             if self.k < 120:
-                r = self.keep_step(s, leg)     # m7-segroute114fix3: after the arrival check, one of the wait's steps
+                r = self.keep_step(s, leg)     # m7-segroute114fix3: after the arrival and timeout checks
                 return "A - 4" if r is None else r
             self.tries[self.i] = self.tries.get(self.i, 0) + 1
             if self.tries[self.i] >= 3:
@@ -421,7 +422,7 @@ class Walker:
             self.k += 1
             if self.k > leg.get("n", 100):
                 return f"Q door {leg.get('door')} did not transfer"
-            r = self.keep_step(s, leg)         # m7-segroute114fix3: after the arrival and step-budget checks, one of its n steps
+            r = self.keep_step(s, leg)         # m7-segroute114fix3: after the arrival and step-budget checks
             if r is not None:
                 return r
             tx, tz = leg["to"]
@@ -437,13 +438,15 @@ class Walker:
                 # L1 / R1 turn 10 units a pass and a press holds 4 passes at least (JEV_MIN_HOLD): 40 units a step, so the aim
                 # ends within 20 units (a breakable pillar is narrow; the old CIRCLE bound of 120 shot past it)
                 self.k += 1
-                r = self.keep_step(s, leg)     # m7-segroute114fix3: one of the aim's 150 steps
+                r = self.keep_step(s, leg)     # m7-segroute114fix3: in the aim's turn
                 return f"A {'R1' if err > 0 else 'L1'} 4" if r is None else r
             self.k = max(self.k, 150) + 1
             shot = self.k - 151
             if shot >= 2 * leg.get("n", 20):
                 return self.next_leg()
-            r = self.keep_step(s, leg)         # m7-segroute114fix3: after the end check, one of its 2n steps
+            # m7-segroute114fix4 (segroute114fix3 review, finding 1): after the shot-count check; a keep step leaves k (the shot index: fire
+            # on even, release on odd) as it was (act_step), so the next own step is the same shot
+            r = self.keep_step(s, leg)
             if r is not None:
                 return r
             return "A R2+SQUARE 4" if shot % 2 == 0 else "A R2 4"
@@ -455,7 +458,7 @@ class Walker:
             self.k += 1
             if self.k >= leg.get("n", 10):
                 return self.next_leg()
-            r = self.keep_step(s, leg)     # m7-segroute114fix2: after the end check, one of the leg's n steps
+            r = self.keep_step(s, leg)     # m7-segroute114fix2: after the end check
             return "A - 4" if r is None else r
         return self.next_leg()
 
@@ -470,10 +473,46 @@ class Walker:
         self.klast = (s["x"], s["z"])
         return side if self.kside > 0 else _flip(side)
 
+    # m7-segroute114fix4: what a keep step leaves as the act's step set it (act_step): the samples' observations (the player's and
+    # the foe's last points, a HUNT / AIMAT target, the boss's sub-mode and height, the shots' previous points), and the keep
+    # press's own wall-contact direction. An own step's move tests (EXPLORE's prev, ORBIT's orb_last / orb_stuck, KITE's klast /
+    # kstill) are put back: they then compare with the point before the keep step, as with no keep step in between
+    KEEP_OBSERVED = ("cmd", "fpos", "foe_seen", "target", "last_t", "dg_by", "dg_sub", "dg_since", "dg_jumped", "dg_across",
+                     "shotprev", "lobprev")
+    KEEP_SHARED = ("route", "log", "rlog")
+
+    def act_step(self, s, leg):
+        """The act's step on this sample (m7-segroute114fix4): a keep press is inserted between the act's own steps, never one of
+        them. The act runs its end checks first (an end on this sample is the same with keep or without); when it then returns a
+        keep press (keep_step), every attribute it changed is put back except KEEP_OBSERVED and the keep_* state, so its counters,
+        press schedule (a SHOOT's shot index, a fire sequence's position), phase and step budget are as before the sample, and its
+        next own step is the one it would have taken here."""
+        snap = {k: copy.deepcopy(v) for k, v in self.__dict__.items() if k not in self.KEEP_SHARED and not k.startswith("keep_")}
+        self.keep_taken = False
+        i0, n0 = self.i, self.act_n
+        r = self.act(s, leg)
+        if self.keep_taken:
+            seen = {k: self.__dict__[k] for k in self.KEEP_OBSERVED if k in self.__dict__}
+            for k in [k for k in self.__dict__ if k not in snap and k not in self.KEEP_SHARED and not k.startswith("keep_")]:
+                del self.__dict__[k]
+            self.__dict__.update(snap)
+            self.__dict__.update(seen)
+        # a "not the leg's first sample" guard (an arrival by a jump, a foe or boss gone after a sighting) reads act_n, not k: k
+        # counts own steps only
+        self.act_n = n0 + 1 if self.i == i0 and self.phase == "act" else 0
+        return r
+
     def keep_step(self, s, leg):
-        """An act's step before its own, once the leg goes on (its arrival, end and step-budget checks passed; m7-segroute114fix3: every
-        act that has a step of its own calls it there): None here; livewalk's LiveWalker steps the boss's line of fire off its "keep"
-        discs (m7-segroute114fix, WAIT m7-segroute114fix2, the other acts m7-segroute114fix3)."""
+        """An act's keep step, called once the leg goes on (after its arrival, end and step-budget checks; KEEP_AT in livewalk):
+        keep_hook's press, recorded so that act_step puts the act's own state back, or None for the act's own step."""
+        r = self.keep_hook(s, leg)
+        if r is not None:
+            self.keep_taken = True
+        return r
+
+    def keep_hook(self, s, leg):
+        """None here; livewalk's LiveWalker steps the boss's line of fire off its "keep" discs (m7-segroute114fix, WAIT
+        m7-segroute114fix2, the other acts m7-segroute114fix3)."""
         return None
 
     def fight_leg(self, s, leg):
@@ -481,7 +520,7 @@ class Walker:
         the target while firing) for leg['n'] steps. It ends early, as an arrival, when the player is moved more than 1,500 units in one
         step (the game put the player elsewhere: an area change after the fight)."""
         seq = leg.get("seq", ["R2+SQUARE+LEFT 6", "R2+LEFT 6"])
-        if self.k > 0 and self.fpos is not None and abs(s["x"] - self.fpos[0]) + abs(s["z"] - self.fpos[1]) > 1500:
+        if self.act_n > 0 and self.fpos is not None and abs(s["x"] - self.fpos[0]) + abs(s["z"] - self.fpos[1]) > 1500:
             self.arrived.append((self.i, s["pass"]))
             self.fpos = None
             return self.next_leg()
@@ -508,7 +547,7 @@ class Walker:
         # leg['await'] (m7-pcplay11): the scene before the fight moves the player (st05 area 1: twice, 7164 and 7344 from the card):
         # the jump rule counts only once the foe was seen on an earlier step
         armed = self.foe_seen or not leg.get("await")
-        if (armed and self.k > 0 and self.fpos is not None
+        if (armed and self.act_n > 0 and self.fpos is not None
                 and abs(s["x"] - self.fpos[0]) + abs(s["z"] - self.fpos[1]) > 1500):
             self.arrived.append((self.i, s["pass"]))
             self.fpos = None

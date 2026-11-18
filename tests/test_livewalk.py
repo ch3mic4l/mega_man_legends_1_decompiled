@@ -636,20 +636,22 @@ def test_keep_runs_after_the_kite_legs_end_message_and_step_budget():
     w(st(100, foe + shot))
     r = w(st(102, foe + shot, msg=1))
     assert r in ("A CROSS 4", "A - 4")
-    # a keep at a wall (the player never moves): every keep step counts against leg['n'], which still ends the leg
-    w = lw.LiveWalker([dict(leg, n=5), dict(nxt)])
-    w(st(100, foe + shot))
-    for p in range(102, 110, 2):                                         # the arrival sample was step 1: steps 2-5 keep
-        assert w(st(p, foe + shot)).startswith(way(1, 0) + " ") and w.i == 0
-    w(st(110, foe + shot))                                               # step 6 > n: the leg ends
-    assert w.i == 1
-    # a FIGHT leg too: its budget ends it
-    w = lw.LiveWalker([{"x": 0, "z": 0, "r": 100000, "act": "FIGHT", "n": 3, "keep": leg["keep"]}, dict(nxt)])
-    w(st(100, foe + shot))
-    for p in (102, 104):
-        assert w(st(p, foe + shot)).startswith(way(1, 0) + " ") and w.i == 0
-    w(st(106, foe + shot))
-    assert w.i == 1
+    # a keep at a wall (the player never moves): keep steps are inserted, none counts against leg['n'] (m7-segroute114fix4);
+    # after "max" keep steps in a row the leg takes its own step, so its n own steps still end it
+    def run(w):
+        got = []
+        for p in range(100, 200, 2):
+            got.append(w(st(p, foe + shot)))
+            if w.i == 1:
+                return got
+        raise AssertionError(got)
+    kp2 = dict(leg["keep"], max=2)
+    for lg, own in ((dict(leg, n=3, keep=kp2), "A R2+SQUARE 4"),
+                    ({"x": 0, "z": 0, "r": 100000, "act": "FIGHT", "n": 3, "keep": kp2}, "A R2+SQUARE+LEFT 6")):
+        got = run(lw.LiveWalker([lg, dict(nxt)]))
+        k = way(1, 0) + " "
+        assert [g[:len(k)] == k for g in got[:-1]] == [True, True, False] * 3       # K K own, three times; then the end
+        assert got[2] == own
 
 
 def test_keep_in_a_wait_leg_and_the_keep_before_acts():
@@ -661,12 +663,11 @@ def test_keep_in_a_wait_leg_and_the_keep_before_acts():
 
     def st(pas, tail=foe, z=-1000):
         return jev_run.parse_state_line(line(pas=pas, z=z) + tail)
-    w = lw.LiveWalker([{"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 4, "keep": kp}, dict(nxt)])
-    assert w(st(100)).startswith(way(1, 0) + " ")                        # arrives: WAIT's step 1, the ray crosses the piece
-    for p in (102, 104):
-        assert w(st(p)).startswith(way(1, 0) + " ") and w.i == 0          # steps 2-3 keep
-    w(st(106))                                                           # step 4 = n: the leg ends
-    assert w.i == 1
+    # m7-segroute114fix4: keep steps are inserted (k stays); two in a row ("max": 2), then the leg's own idle step; n 3 ends it
+    w = lw.LiveWalker([{"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 3, "keep": dict(kp, max=2)}, dict(nxt)])
+    got = [w(st(100 + 2 * j)) for j in range(7)]
+    assert [g.startswith(way(1, 0) + " ") for g in got[:6]] == [True, True, False] * 2 and got[2] == "A - 4"
+    assert w.i == 1                                                      # the 7th sample: k 3 = n, the leg ends
     # the piece off the ray: the WAIT leg's own idle press
     w = lw.LiveWalker([{"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 4, "keep": {"pts": [[3000, -3000, 500]]}}])
     assert w(st(100)) == "A - 4"
@@ -688,11 +689,12 @@ def test_keep_never_blocks_a_dodge_legs_end():
     assert w(dline(100, z=-1000, yaw=0)) == "A R2+TRIANGLE 4" and w.k == 1
     w(dline(102, z=-1000, yaw=0, boss=None, shots=shot))
     assert w.i == 1                                                      # the boss gone: the leg ended
-    # the boss alive: the keep step is one of the leg's n steps, and the budget still ends it
-    w = lw.LiveWalker([dict(leg, n=2), dict(nxt)])
+    # the boss alive: a keep step is inserted (k stays, m7-segroute114fix4); after "max" 1 the leg's own fire press; n still ends it
+    w = lw.LiveWalker([dict(leg, n=2, keep=dict(kp, max=1)), dict(nxt)])
     w(dline(100, z=-1000, yaw=0))
-    assert w(dline(102, z=-1000, yaw=0, shots=shot)).startswith(way(1, 0) + " ") and w.k == 2
-    assert w(dline(104, z=-1000, yaw=0, shots=shot)) == "Q the dodge leg's boss is alive"
+    assert w(dline(102, z=-1000, yaw=0, shots=shot)).startswith(way(1, 0) + " ") and w.k == 1
+    assert w(dline(104, z=-1000, yaw=0, shots=shot)) == "A R2+TRIANGLE 4" and w.k == 2
+    assert w(dline(106, z=-1000, yaw=0, shots=shot)) == "Q the dodge leg's boss is alive"
     # an area change (moved more than 1,500 units) still ends it, the ray crossing the disc or not
     w = lw.LiveWalker([dict(leg, n=9), dict(nxt)])
     w(dline(100, z=-1000, yaw=0, shots=shot))
@@ -746,24 +748,29 @@ def test_keep_runs_after_each_acts_end_checks(act, leg, ends, goes_on):
 def test_keep_in_hunt_until_orbit_and_circle_legs():
     # m7-segroute114fix3: HUNT and UNTIL with a live record take the keep step (after their checks); their budgets still end them
     foe = rec(0, 67, 640, 5000, 5000)
-    w = lw.LiveWalker([{"act": "HUNT", "kinds": [67], "n": 1, "keep": KP, "soft": True}, dict(NXT)])
-    assert w(_keep_case(recs=foe)).startswith(way(1, 0) + " ") and w.i == 0
-    w(_keep_case(pas=102, recs=foe))
+    # (m7-segroute114fix4: a keep step counts against no budget; "max" 1: one keep step, then the leg's own step)
+    kp1 = dict(KP, max=1)
+    w = lw.LiveWalker([{"act": "HUNT", "kinds": [67], "n": 1, "keep": kp1, "soft": True}, dict(NXT)])
+    assert w(_keep_case(recs=foe)).startswith(way(1, 0) + " ") and w.i == 0 and w.k == 0
+    assert not w(_keep_case(pas=102, recs=foe)).startswith(way(1, 0) + " ") and w.k == 1
+    w(_keep_case(pas=104, recs=foe))
     assert w.i == 1                                                      # k 2 > n: the soft hunt ends
-    w = lw.LiveWalker([{"act": "UNTIL", "n": 1, "keep": KP}])
+    w = lw.LiveWalker([{"act": "UNTIL", "n": 1, "keep": kp1}])
     assert w(_keep_case(recs=foe)).startswith(way(1, 0) + " ")
-    assert w(_keep_case(pas=102, recs=foe)) == "Q the pools did not empty"
+    assert w(_keep_case(pas=102, recs=foe)) == "A - 6"
+    assert w(_keep_case(pas=104, recs=foe)) == "Q the pools did not empty"
     # ORBIT: the keep step while its boss lives; the boss gone ends the leg
     boss = rec(0, 19, 640, 0, 0, pool="b")
     w = lw.LiveWalker([{"act": "ORBIT", "boss": [19], "keep": KP}, dict(NXT)])
     assert w(_keep_case(recs=boss)).startswith(way(1, 0) + " ")
     w(_keep_case(pas=102))
     assert w.i == 1
-    # CIRCLE (no "arrive"): the three CIRCLE presses are never keep steps; the wait's steps are, and k 45 still ends the leg
-    w = lw.LiveWalker([{"act": "CIRCLE", "x": 0, "z": -1000, "r": 100000, "yaw": 0, "keep": KP}, dict(NXT)])
-    got = [w(_keep_case(pas=100 + 2 * j)) for j in range(15)]
+    # CIRCLE (no "arrive"): the three CIRCLE presses are never keep steps; the wait's steps take them in between (two in a row,
+    # then one own wait step, m7-segroute114fix4), and its 11 own steps (k 34..44) still end it at k 45
+    w = lw.LiveWalker([{"act": "CIRCLE", "x": 0, "z": -1000, "r": 100000, "yaw": 0, "keep": dict(KP, max=2)}, dict(NXT)])
+    got = [w(_keep_case(pas=100 + 2 * j)) for j in range(37)]
     assert got[:3] == ["A CIRCLE 4"] * 3
-    assert all(g.startswith(way(1, 0) + " ") for g in got[3:14]) and w.i == 1
+    assert [g.startswith(way(1, 0) + " ") for g in got[3:36]] == [True, True, False] * 11 and w.i == 1
 
 
 def test_hunt_dodge_side_follows_keep():
