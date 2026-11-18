@@ -6825,6 +6825,7 @@ void func_801260D0(StgRec *arg0) {
     StgRec *c;
 
     if (arg0->fBC == 0 && (arg0->fBE & 0x08FF) == 0x0800) {
+        /* NEEDED: Caching the target address changes 8 lines (144 -> 140 B). */
         c = PS1_P(StgRec, arg0->fB8);
         c->f4C = 0;
         c->f44 = 0;

@@ -898,9 +898,11 @@ void func_8010DA10(StgRec *arg0) {
     StgSubTail *t;
     u8 *row = D_801311D4[0];
     u8 *idx = D_80131194 + ((u8)arg0->f0D & 0x30);
+    /* NEEDED: Widening the selector to u32 or s32 changes 14 lines (356 -> 352 B). */
     u8 s;
 
     s = idx[rand() & 0xF];
+    /* NEEDED: Reading the separate StgRec tail members changes 42 lines (356 -> 336 B). */
     t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout: the st05 tail at +0x348 */
     switch (s) {
     case 0:
@@ -917,6 +919,7 @@ void func_8010DA10(StgRec *arg0) {
             break;
         }
         arg0->fAC = func_8010FCD8(arg0->f02);
+        /* NEEDED: Caching the tail heading changes 19 lines (356 -> 340 B). */
         arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         row = D_801311F4;
         break;
@@ -1005,6 +1008,7 @@ s32 func_8010FCD8(u8);
  * = 9 and state = 10, otherwise fAC = func_8010FCD8(f02) and state += 1; then in both cases f64 = f352 when f35C
  * != 0 else (f352 + 0x800) & 0xFFF, and f35E = f366. */
 void func_8010DDDC(StgRec *arg0) {
+    /* NEEDED: Reading the separate StgRec tail members changes 24 lines (232 -> 220 B). */
     StgSubTail *t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout: the st05 tail at +0x348 */
 
     if (arg0->fA7 < 0 && arg0->f02 != 0x49) {
@@ -1018,6 +1022,7 @@ void func_8010DDDC(StgRec *arg0) {
             arg0->fAC = func_8010FCD8(arg0->f02);
             arg0->state++;
         }
+        /* NEEDED: Caching the tail heading changes 12 lines (232 -> 216 B). */
         arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         t->f16 = t->f1E;
     }

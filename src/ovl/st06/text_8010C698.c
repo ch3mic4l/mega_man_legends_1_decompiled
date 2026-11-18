@@ -45,6 +45,7 @@ void func_8010C698(StgRec *actor, s32 arg1) {
         actor->f54 = (actor->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
         actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         actor->f58 = (actor->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
+        /* NEEDED: Removing the byte mask changes 40 lines (1088 -> 1084 B). */
         if (func_8010CF7C(actor, &probe) & 0xFF) {
             return;
         }
@@ -72,9 +73,11 @@ void func_8010C698(StgRec *actor, s32 arg1) {
         actor->f09 = actor->f09 + 1;
         break;
     case 3:
+        /* NEEDED: Dropping the signed halfword cast changes 40 lines (1088 -> 1080 B). */
         turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64);
         probe = turn;
         actor->f56 = (actor->f56 + turn) & 0xFFF;
+        /* NEEDED: Removing the byte mask changes 38 lines (1088 -> 1084 B). */
         if (func_8010CF7C(actor, &probe) & 0xFF) {
             return;
         }
@@ -99,6 +102,7 @@ void func_8010C698(StgRec *actor, s32 arg1) {
         } else {
             func_80032488(actor);
         }
+        /* NEEDED: Removing the byte mask changes 36 lines (1088 -> 1084 B). */
         if (func_8010CF7C(actor, &probe) & 0xFF) {
             return;
         }
@@ -118,6 +122,7 @@ void func_8010C698(StgRec *actor, s32 arg1) {
         } else {
             func_80032488(actor);
         }
+        /* NEEDED: Removing the byte mask changes 34 lines (1088 -> 1084 B). */
         if (func_8010CF7C(actor, &probe) & 0xFF) {
             return;
         }
@@ -127,6 +132,7 @@ void func_8010C698(StgRec *actor, s32 arg1) {
         break;
     case 6:
         actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        /* NEEDED: Dropping the signed halfword cast changes 33 lines (1088 -> 1080 B). */
         probe = (s16)func_80048E6C((u8 *)actor) - 0x258;
         actor_y = actor->pos.y;
         if (probe < (u32)actor_y) {
@@ -136,6 +142,7 @@ void func_8010C698(StgRec *actor, s32 arg1) {
         } else {
             actor->f46 = 0;
         }
+        /* NEEDED: Removing the byte mask changes 30 lines (1088 -> 1084 B). */
         if (func_8010CF7C(actor, &probe) & 0xFF) {
             return;
         }
@@ -218,6 +225,7 @@ void func_8010CC40(StgRec *r, s32 arg1) {
     u32 ang;
     StgSubTail *tail;
 
+    /* NEEDED: Dropping the unsigned halfword cast changes 1 line (136 -> 136 B). */
     ang = (u16)r->f362;
     tail = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout: the sub-record at +0x348, viewed as StgSubTail */
     if (arg1 == 0) {
@@ -228,10 +236,12 @@ void func_8010CC40(StgRec *r, s32 arg1) {
             ang = 0x10;
         }
         if (bits & 2) {
+            /* NEEDED: Dropping the signed halfword cast changes 4 lines (136 -> 132 B). */
             sv = (s16)ang;
             ang = -sv;
         }
     }
+    /* NEEDED: Using the three StgRec tail members directly changes 8 lines (136 -> 136 B). */
     tail->f18 = 0;
     *(s16 *)((u8 *)tail + 0x1A) = ang; /* PS1-layout: the unnamed bytes at +0x1A of StgSubTail (pad1A) */
     *(s16 *)((u8 *)tail + 0x1C) = 0; /* PS1-layout: the unnamed bytes at +0x1C of StgSubTail (pad1A) */

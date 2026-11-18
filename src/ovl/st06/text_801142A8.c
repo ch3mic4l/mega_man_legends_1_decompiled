@@ -1286,6 +1286,7 @@ void func_80116AD4(void *arg0, void *arg1) {
     StgTabRec *t = (StgTabRec *)arg1;
     u32 val;
 
+    /* NEEDED: Caching the first sequence address changes 5 lines (332 -> 332 B). */
     if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) == 0x7FFF) {
             t->f04 = 0;
@@ -1300,6 +1301,7 @@ void func_80116AD4(void *arg0, void *arg1) {
     }
     t->f02 = t->f00;
 
+    /* NEEDED: Caching the second sequence address changes 10 lines (332 -> 332 B). */
     if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) == 0x7FFF) {
             t->f0A = 0;

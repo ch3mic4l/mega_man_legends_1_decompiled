@@ -458,6 +458,7 @@ void func_801011D8(St06SpawnSource *arg0) {
         d->f03 = arg0->f04;
         __builtin_memcpy(&d->pos, &arg0->pos, 4);
         __builtin_memcpy((u8 *)d + 0xC, &arg0->f08, 4); /* PS1-layout: f0C through f0F */
+        /* NEEDED: Caching the source Z coordinate changes 18 lines (188 -> 176 B). */
         d->pos.z = p->z;
         m->rot.y = p->w;
         m->fix.x = (s32)((u32)p->x << 16);

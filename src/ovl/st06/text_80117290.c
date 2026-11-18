@@ -1225,6 +1225,8 @@ void func_80119AF8(StgRec *r) {
         r->f09 += 1;
         return;
     }
+    /* NEEDED: Assembling the countdown from two halfwords changes 6 lines (128 -> 136 B).
+     * A byte copy changes 8 lines (128 -> 132 B). The 2026-11-10 ruling retains word reads pending per-kind typing. */
     temp_v0 = *(s32 *)&r->pos - 1;
     STG_SET_HALF_PAIR_WORD(r->pos.x, r->pos.y, temp_v0);
     if (temp_v0 == 0) {
@@ -2370,6 +2372,7 @@ void func_8011C5E0(StgRec *rec, u32 dispatch_arg) {
 void func_8011C618(StgRec *r, u32 arg1) {
     func_8011CBE4((u8 *)r);
     if (((u32)func_8011C890((u8 *)r) << 0x10) == 0) {
+        /* NEEDED: Caching f44 changes 24 lines (124 -> 144 B). */
         func_8002FEA4((u8 *)r, r->f44, 0, 0);
         return;
     }
@@ -3898,11 +3901,13 @@ void func_8011FABC(StgRec *r) {
    (0x1000 - it when >= 0x800), +0xE8 = +0xE6 / 2. */
 void func_8011FB34(StgRec *r) {
     s32 temp_v0_3;
+    /* NEEDED: Widening the current heading to s32 changes 12 lines (352 -> 352 B). */
     s16 temp_v1;
     s32 temp_v1_2;
     s32 temp_v0;
     s32 var_v1;
     u8 *temp_s1;
+    /* NEEDED: Widening the next waypoint index to u32 or s32 changes 6 lines (352 -> 348 B). */
     u8 temp_v0_2;
 
     temp_v1 = r->f44;
@@ -3912,6 +3917,8 @@ void func_8011FB34(StgRec *r) {
     func_8002FEA4((u8 *)r, (s32) r->f44, 0, 0);
     func_80120368((StgMove *) r);
     temp_s1 = (u8 *)r + 0x14 /* PS1-layout */;
+    /* NEEDED: Assembling both distance reads from halfwords changes 10 lines (352 -> 372 B).
+     * Byte copies change 25 lines (352 -> 360 B). The 2026-11-10 ruling retains word reads pending per-kind typing. */
     STG_SET_HALF_PAIR_WORD(r->fE0, r->fE2, *(s32 *)((u8 *)r + 0xDC)); /* PS1-layout: distance word over fDC and fDE */
     temp_v0 = func_800302E4(temp_s1, D_8012B884 + *((u8 *)r + 0xEC) * 8 /* PS1-layout */);
     STG_SET_HALF_PAIR_WORD(r->fDC, r->fDE, temp_v0);
