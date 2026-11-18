@@ -9,7 +9,7 @@ boss-won lever works but is held on a saved field, the same question that holds 
   `card-lake-earned-mb-gate` (`routesearch.py splice`, save 15998, ready 5110: +10888). takeoff then refills at the Uptown support
   car (Data's Energy Charge, m7-pcplay70), so life 16 lasts if nothing on the way hits.
 - The plain splice dies: takeoff's one hit before the car (32, ruins area 0, its pass 11290, kind-3 records) kills at 22178.
-- Evidence: build/pc/p73/sp1/probe.log passes 1-52600: hits=0 hp@22178=0 (the hit counter misses a fall to 0; life 16 at 22006, 0 at 22178)
+- Evidence: build/pc/p73/sp1/probe.log passes 1-52600: hits=4 hp@22006=16 hp@22178=0 (two boss hits, the fall to 0 at 22178, then below 0)
 - Dodges inserted before it (`routesearch.py sweep`, 66 candidates, cuts 20/60/120 passes back) live, but the open-loop presses
   after them miss the takeoff spot (`build/pc/p73/sp1c`).
 - **What works:** from 22028 (takeoff's 11140) a closed-loop walk (`livewalk.py`) through area 0 with `"dodge": {"rec": [3]}`
@@ -33,10 +33,10 @@ boss-won lever works but is held on a saved field, the same question that holds 
 - A fight with fewer hits (no splice, no counter change): the boss (kind 23, 2048) cycles sub-mode 1 (about 100 passes), 2
   (the rush, 60) or 6 (the jump, 70); hit 1 lands in the s2 at 12916-12976, hit 2 in the s6 at 14498-14568. A live DODGE fighter
   from 12890 (boss at 1528; four variants of flee for s2 and s6 and a jump in s6) takes the 12956 hit in all four and dies by 14456.
-- Evidence: build/pc/p73/bf/v3/probe.log passes 12890-14456: hits=3 hp@14456=0
+- Evidence: build/pc/p73/bf/v3/probe.log passes 12890-14456: hits=4 hp@14456=0
 - Eight more from 12650 and 12810 (sub-mode 1, before the rush; flee 1200 to 1500, a jump 5 passes into s2): all die by 13908,
   two or three hits each; the rush catches the player wherever it runs or jumps.
-- Evidence: build/pc/p73/bf/w4-12810/probe.log passes 12810-13908: hits=3 hp@13908=0
+- Evidence: build/pc/p73/bf/w4-12810/probe.log passes 12810-13908: hits=4 hp@13908=0
 
 ## `card-earned-cardon-chapter4-survey` (+34, life 46): fewer hits throw off the leg
 - The hits in stage 14: 11044 (16) and 11150 (16), kind-0x55 records (life 672); 14290 (8), kind-0x62; 27870 (10), a kind-0x81
