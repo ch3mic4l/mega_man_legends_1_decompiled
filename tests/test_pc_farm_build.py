@@ -680,13 +680,13 @@ def test_a_lock_that_will_not_go_in_reconcile_is_a_cleanup_error(env, capsys, rm
 def test_a_sweep_removal_that_fails_is_never_said_deleted(env, capsys, rm):
     env["runs"].mkdir()
     old = time.time() - (pfb.STALE_MIN + 60) * 60
-    aux = env["runs"] / ".pcb-111111111111-1111111111111111.lock"
+    aux = env["runs"] / ".pcb-222222222222-2222222222222222.lock"
     run = env["runs"] / "pcb-111111111111-1111111111111111"
     aux.write_text("closed\n")
     run.mkdir()
     for p in (aux, run):
         os.utime(p, (old, old))
-    env["fake"].rewrites = [(r"rm -rf -- \S*1111111111111111(\.lock)?'?", rm)]
+    env["fake"].rewrites = [(r"rm -rf -- \S*(1111111111111111|2222222222222222\.lock)'?", rm)]
     env["main"]()
     err = capsys.readouterr().err
     assert "deleted a stale" not in err
@@ -698,7 +698,7 @@ STALE_RUN = "pcb-333333333333-3333333333333333"
 
 
 def stale_run(env, owner_age_h=None, job=None, status=None):
-    """A run folder older than the sweep's 12 h (a SIGKILLed run's), with its .owner made owner_age_h hours ago, its `job` file and status."""
+    """A run folder older than the sweep threshold, with optional owner age, recorded job and status."""
     env["runs"].mkdir(exist_ok=True)
     d = env["runs"] / STALE_RUN
     d.mkdir()
