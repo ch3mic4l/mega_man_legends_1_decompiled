@@ -164,8 +164,11 @@ void func_8010C784(StgRec *rec, StgRec *scene, s16 *sub) {
  * between 0xB (set when fFC was not 0xB) and 1, and f0E is decremented and f0F incremented; if
  * f0E is not above 0, f0D = (rand() & 0xF) + 0xF. */
 void func_8010C8A0(StgRec *rec) {
+    /* Widening the first counter gives 10 differing lines (204 to 200 B). */
     s8 temp_v0;
+    /* Widening the decremented counter gives 13 differing lines (204 to 192 B). */
     s8 temp_v0_2;
+    /* Widening the toggle value gives 6 differing lines (204 B either way). */
     u8 var_a0;
 
     temp_v0 = rec->f0D;
@@ -173,7 +176,7 @@ void func_8010C8A0(StgRec *rec) {
         temp_v0_2 = temp_v0 - 1;
         rec->f0D = temp_v0_2;
         if (temp_v0_2 == 0) {
-            rec->f0E = (u8)((rand() & 0x1F) + 0x1E);
+            rec->f0E = ((rand() & 0x1F) + 0x1E);
         }
     } else {
         if ((s8)rec->f0E > 0) {
@@ -184,11 +187,11 @@ void func_8010C8A0(StgRec *rec) {
                 }
                 rec->fFC = var_a0;
             }
-            rec->f0E = (u8)(rec->f0E - 1);
-            rec->f0F = (u8)(rec->f0F + 1);
+            rec->f0E = (rec->f0E - 1);
+            rec->f0F = (rec->f0F + 1);
             return;
         }
-        rec->f0D = (s8)((rand() & 0xF) + 0xF);
+        rec->f0D = ((rand() & 0xF) + 0xF);
     }
 }
 
@@ -848,9 +851,9 @@ void func_8010DC90(void *arg) {
     func_8001A050(0x197, temp_s0);
     temp_v0 = func_80031F84(temp_s0, (u8 *)arg0 + 0x370 /* PS1-layout */, arg0->f56, 0);
     if (temp_v0 & 0xFFFF0000) {
-        arg0->f56 = (s16) ((temp_v0 + 0x800) & 0xFFF);
+        arg0->f56 = ((temp_v0 + 0x800) & 0xFFF);
     } else {
-        arg0->f56 = (s16) temp_v0;
+        arg0->f56 = temp_v0;
     }
     arg0->f44 = 0x80;
     arg0->f46 = -0x280;
@@ -1002,12 +1005,13 @@ void func_8010E100(StgRec *obj) {
  * = 0, the word at +0x378 = byte 0xA of the type record | 0x01000000, and steps the state byte. */
 void func_8010E13C(StgRec *rec) {
     s32 var_a1;
+    /* Widening the countdown gives 1 differing line (224 B either way). */
     u16 temp_v0;
-    u8 temp_v1;
-    u8 temp_v2;
-    u8 temp_v3;
+    u32 temp_v1;
+    u32 temp_v2;
+    u32 temp_v3;
 
-    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF);
+    rec->f56 = (((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF);
     temp_v1 = rec->fA4;
     var_a1 = temp_v1 == 0;
     if (temp_v1 == 4) {
@@ -1025,10 +1029,24 @@ void func_8010E13C(StgRec *rec) {
         rec->f4E = 0;
         temp_v2 = rec->state;
         temp_v3 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA];
-        rec->state = (u8)(temp_v2 + 1);
-        *(u32 *)((u8 *)rec + 0x378) = temp_v3 | 0x01000000; /* PS1-layout */
+        rec->state = (temp_v2 + 1);
+        STG_SET_HALF_PAIR_WORD(rec->f378, rec->f37A, temp_v3 | 0x01000000);
     }
 }
+
+/* The fields of the +0x348 tail used by the hit handler. */
+typedef struct {
+    u8 pad0[0x30];
+    u16 f378;
+    u16 f37A;
+    u8 pad34[4];
+    s16 f380;
+    s16 f382;
+} StgHitTail;
+PS1_LAYOUT(StgHitTail, 0x3C);
+STATIC_ASSERT(STG_OFF(StgHitTail, f378) == 0x30, st1a_hit_tail_f378);
+STATIC_ASSERT(STG_OFF(StgHitTail, f37A) == 0x32, st1a_hit_tail_f37a);
+STATIC_ASSERT(STG_OFF(StgHitTail, f380) == 0x38, st1a_hit_tail_f380);
 
 /* Hit test: the end flag is set when the word at +0x35C has mask 0x1 (with mask 0x80 of f06 it
  * also calls func_800398F8(0x1E, 0x3E8, 0x1388, &pos)), when the same word has mask 0x4, or when
@@ -1038,14 +1056,15 @@ void func_8010E13C(StgRec *rec) {
 void func_8010E21C(StgRec *rec) {
     s32 var_a0;
     s32 var_s1;
+    /* Widening the countdown gives 1 differing line (312 B either way). */
     u16 temp_v0;
-    u8 temp_v1;
-    u8 temp_v2;
-    u8 temp_v3;
-    StgTail348 *temp_s2;
+    u32 temp_v1;
+    u32 temp_v2;
+    u32 temp_v3;
+    StgHitTail *temp_s2;
 
     var_s1 = 0;
-    temp_s2 = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the sub-record at +0x348, viewed as StgTail348 */
+    temp_s2 = (StgHitTail *)((u8 *)rec + 0x348); /* PS1-layout: the sub-record at +0x348, viewed as StgHitTail */
     if (*(u32 *)((u8 *)rec + 0x35C) & 1) { /* PS1-layout: a word over 0x35C and 0x35E */
         var_s1 = 1;
         if (rec->f06 & 0x80) {
@@ -1060,21 +1079,21 @@ void func_8010E21C(StgRec *rec) {
     if (var_a0 != 0) {
         func_8001A050(0x196, (StgPos *)&rec->pos);
     }
-    if (*(u32 *)((u8 *)temp_s2 + 0x14) & 4) { /* PS1-layout: a word over the padC bytes of the tail */
+    if (*(u32 *)((u8 *)temp_s2 + 0x14) & 4) { /* PS1-layout: a word over 0x35C and 0x35E */
         var_s1 = 1;
     }
-    temp_v0 = temp_s2->u38.h.f380 - 1;
-    temp_s2->u38.h.f380 = temp_v0;
+    temp_v0 = temp_s2->f380 - 1;
+    temp_s2->f380 = temp_v0;
     if (!(temp_v0 & 0xFFFF)) {
         var_s1 = 1;
     }
     if (var_s1 != 0) {
         rec->fAC = 0;
         temp_v3 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB];
-        temp_s2->u38.h.f380 = 0x30;
-        *(u32 *)((u8 *)temp_s2 + 0x30) = temp_v3 | 0x01000000; /* PS1-layout: a word over the padC bytes of the tail */
+        temp_s2->f380 = 0x30;
+        STG_SET_HALF_PAIR_WORD(temp_s2->f378, temp_s2->f37A, temp_v3 | 0x01000000);
         temp_v2 = rec->state;
-        rec->state = (u8)(temp_v2 + 1);
+        rec->state = (temp_v2 + 1);
         return;
     }
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);

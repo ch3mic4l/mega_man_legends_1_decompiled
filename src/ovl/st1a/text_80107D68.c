@@ -2112,6 +2112,7 @@ void func_8010C1C8(StgRec *rec, s16 *sub) {
 /* When the halfword arg1[1] is 0: f114 = 7 and return. Otherwise, when f0E has none of mask 0x03,
  * f114 = 8 if it was 7, else 7. Then, for any nonzero arg1[1], f0E is incremented. */
 void func_8010C254(StgRec *rec, s16 *arg1) {
+    /* Widening the selector gives 6 differing lines (92 B either way). */
     u8 var_a1;
 
     if (arg1[1] == 0) {
@@ -2125,7 +2126,7 @@ void func_8010C254(StgRec *rec, s16 *arg1) {
         }
         rec->f114 = var_a1;
     }
-    rec->f0E = (u8) (rec->f0E + 1);
+    rec->f0E = (rec->f0E + 1);
 }
 
 extern u32 D_80131DC8[];
