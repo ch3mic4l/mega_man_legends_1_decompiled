@@ -118,3 +118,79 @@ def test_no_merge_base_and_no_review_range(lane, tmp_path, capsys):
     assert "no merge base of no-such-branch" in found[0][1] and "names no review range" in found[1][1]
     assert mp.main([str(tmp_path / "gone.md")]) == 2
     assert mp.main([str(rep), "--tree", str(tmp_path)]) == 2                           # not a git tree
+
+
+def test_an_uncommitted_fix_cannot_mask_a_committed_finding(lane, tmp_path, capsys):
+    # m7-retrolint4 review, finding 2: the stale header is committed before the task's base and corrected only in the working
+    # tree; the merge-range lint read the corrected file and passed
+    tree, earlier, tip = lane
+    (tree / "config/leg.press").write_text(CLEAN)
+    rep = report(tmp_path, earlier, tip, f"- release check 1/1: {results(tree, 'run-ok', tip)}\n")
+    found, _ = mp.preflight(rep, None, tree)
+    m2 = [t for r, t in found if r == "M2"]
+    assert any("merge-range lint reads uncommitted changes (config/leg.press)" in t and tip[:9] in t for t in m2)
+    assert mp.main([str(rep), "--tree", str(tree)]) == 1
+    git(tree, "checkout", "--", "config/leg.press")
+    (tree / "config/other2.press").write_text(CLEAN)                                       # an untracked press file the manifest names
+    m = yaml.safe_load((tree / "config/release_milestones.yaml").read_text())
+    m["milestones"].append({"id": "new", "frames": 1, "press_file": "config/other2.press"})
+    (tree / "config/release_milestones.yaml").write_text(yaml.safe_dump(m, sort_keys=False))
+    m2 = [t for r, t in mp.preflight(rep, None, tree)[0] if r == "M2"]
+    assert any("uncommitted changes (config/other2.press, config/release_milestones.yaml)" in t for t in m2)
+
+
+@pytest.mark.parametrize("brief", [
+    "Checks: `make check`, `tools/pc/release_check.py` on the tip.\n",
+    "Checks: `make check`, `release_check` (all entries).\n",
+    "Checks:\n- `make check`\n- the release check (all entries)\n",
+    "Checks: `make check`,\n  `make pc-check` and a release-check run.\n",
+    "Also: run tools/pc/release_check.py.\n",
+])
+def test_a_release_check_asked_by_command_or_in_a_list_needs_its_results(lane, tmp_path, brief):
+    # m7-retrolint4 review, finding 3: the command spelling and a bullet under `Checks:` were not recognised
+    tree, earlier, tip = lane
+    tip = commit(tree, "fix the prose", {"config/leg.press": CLEAN})
+    b = tmp_path / "brief.md"
+    b.write_text(f"# Task\n\n{brief}\n## Report\nrelease check words outside the checks do not count.\n")
+    rep = report(tmp_path, earlier, tip)                                                    # no release reference at all
+    found, _ = mp.preflight(rep, b, tree)
+    assert [r for r, _ in found] == ["M3"] and "cites no `release-check/<run>/results.json`" in found[0][1]
+
+
+def test_release_words_outside_the_checks_ask_for_nothing():
+    assert not mp.brief_wants_release("Checks: `make check`.\n\nThe release check runs at the gate.\n")
+    assert not mp.brief_wants_release("Checks: `make check`.\n## release_check notes\n")
+
+
+def test_a_failed_review_range_lint_fails_the_preflight(lane, tmp_path, capsys):
+    # m7-retrolint4 review, finding 5: a report range `missing-ref..TIP` returned no finding though routelint failed
+    tree, earlier, tip = lane
+    tip = commit(tree, "fix the prose", {"config/leg.press": CLEAN})
+    rep = report(tmp_path, "missing-ref", tip)
+    found, _ = mp.preflight(rep, None, tree)
+    assert any(r == "M2" and t.startswith("routelint --range missing-ref") and "failed (exit 2)" in t for r, t in found)
+    assert mp.main([str(rep), "--tree", str(tree)]) == 1
+    assert "mergepreflight: 0 findings" not in capsys.readouterr().out
+
+
+def test_missing_or_unreadable_inputs_never_pass(lane, tmp_path, capsys):
+    tree, earlier, tip = lane
+    tip = commit(tree, "fix the prose", {"config/leg.press": CLEAN})
+    rep = report(tmp_path, earlier, tip)
+    brief = tmp_path / "brief.md"
+    brief.write_text("Checks: `make check`.\n")
+    assert mp.main([str(rep), "--brief", str(brief), "--tree", str(tree)]) == 0               # the clean baseline
+    capsys.readouterr()
+    assert mp.main([str(rep), "--brief", str(tmp_path / "gone.md"), "--tree", str(tree)]) == 2
+    assert mp.main([str(rep), "--brief", str(tmp_path), "--tree", str(tree)]) == 2             # a folder is not a brief
+    for f in (rep, brief):
+        f.chmod(0)
+        try:
+            assert mp.main([str(rep), "--brief", str(brief), "--tree", str(tree)]) == 2, f
+        finally:
+            f.chmod(0o644)
+    (tree / "config/release_milestones.yaml").unlink()                                      # the manifest the lint reads is gone
+    found, _ = mp.preflight(rep, None, tree)
+    assert any(r == "M2" and "failed (exit 2)" in t for r, t in found)
+    assert mp.main([str(rep), "--tree", str(tree)]) == 1
+    assert "mergepreflight: 0 findings" not in capsys.readouterr().out

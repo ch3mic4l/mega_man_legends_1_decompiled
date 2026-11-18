@@ -15,15 +15,21 @@ per finding, `mergepreflight: [RULE] what`, then a summary; exit 0 clean, 1 find
                          would bring into INTO, not only the task's own `BASE..TIP`; then routelint over the report's review range
                          with `--report` (its [R1] whole-range and [R2] committed-tip rules). Each routelint finding is passed on
                          as `[M2] routelint [RULE] ...`, once (the same finding
-                         from both runs, with or without its "imported via" tail, is one).
-  [M3] release evidence  When the brief's `Checks:`/`Also:` lines ask for a release check, the report must cite a
+                         from both runs, with or without its "imported via" tail, is one). routelint reads the checked-out
+                         files, so an uncommitted or untracked change to any file the merge-range lint reads (the manifest, every
+                         entry's press files, the range's docs) is an M2 finding: the lint must see the committed tip
+                         (m7-retrolint4 review, finding 2). A routelint run that fails (exit 2, or exit 1 with no finding line),
+                         or that says a rule was "not checked", is an M2 finding too: no evidence is never a pass (finding 5).
+  [M3] release evidence  When the brief's checks (a `Checks:`/`Also:` line and the bullets or lines that continue it) ask for a
+                         release check, by phrase or by command (`release check`, `release-check`, `release_check`,
+                         `tools/pc/release_check.py`: RELEASE_RE, the one pattern), the report must cite a
                          `release-check/<run>/results.json`; reportlint's [R1] (each cited run records the tested revision, no
                          uncommitted files, the claimed count), [T1] (`Tested:` is HEAD) and [T2] (the review range ends at HEAD)
                          are passed on as `[M3] reportlint [RULE] ...` (pcplay68merge review: release evidence of 160833c93 cited
                          for the tested 24148e406).
 
 Coders of a merge task run it before the report (docs/lane-rules.md, "Before the report"); the full reportlint and routelint runs
-still follow. Tests: tests/test_mergepreflight.py.
+still follow. A report, brief or tree that is missing or unreadable exits 2, never 0. Tests: tests/test_mergepreflight.py.
 """
 import argparse
 import contextlib
@@ -33,12 +39,15 @@ import subprocess
 import sys
 from pathlib import Path
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import reportlint  # noqa: E402
 import routelint  # noqa: E402
 
 TAG_RE = re.compile(r"^\s+\[([A-Z]\d+)\]", re.M)
-RELEASE_RE = re.compile(r"release[ -]check", re.I)
+RELEASE_RE = re.compile(r"release[ _-]?check", re.I)          # the phrase and the command (release_check.py) alike
+CHECKS_RE = re.compile(r"^\s*(?:[-*]\s*)?\**(Checks|Also)\**\s*:", re.I)
 
 
 def git(tree, *args):
@@ -64,8 +73,52 @@ def run_routelint(tree, argv):
     return [x[len("routelint: "):] for x in lines if x.startswith("routelint: [")], rc, lines
 
 
+def lint_failed(what, found, rc, raw):
+    """An M2 finding when a routelint run gave no verdict: exit 2, exit 1 without a finding, or a rule it did not check."""
+    tail = " / ".join(raw[-2:]) or "no output"
+    if rc not in (0, 1) or (rc == 1 and not found):
+        return [("M2", f"routelint {what} failed (exit {rc}): {tail}")]
+    return [("M2", f"routelint {what}: {x[len('routelint: note: '):]}") for x in raw
+            if x.startswith("routelint: note:") and "not checked" in x]
+
+
+def check_lines(brief_text):
+    """The brief's check lists: each `Checks:`/`Also:` line and the paragraph that continues it (wrapped lines, bullets), up to a
+    blank line or a heading."""
+    out, inside = [], False
+    for line in brief_text.splitlines():
+        if CHECKS_RE.match(line):
+            inside = True
+        elif inside and (not line.strip() or line.lstrip().startswith("#")):
+            inside = False
+        if inside:
+            out.append(line)
+    return out
+
+
 def brief_wants_release(brief_text):
-    return any(RELEASE_RE.search(line) for line in brief_text.splitlines() if re.match(r"(Checks|Also):", line))
+    return any(RELEASE_RE.search(line) for line in check_lines(brief_text))
+
+
+def lint_inputs(tree, tip, mb):
+    """The files the merge-range routelint reads from disk: the manifest, every entry's press files (at the tip and on disk) and
+    the docs the range changed."""
+    files = {routelint.MANIFEST}
+    for rev in (f"{tip}:{routelint.MANIFEST}", None):
+        try:
+            text = git(tree, "show", rev) if rev else (Path(tree) / routelint.MANIFEST).read_text()
+            entries = (yaml.safe_load(text or "") or {}).get("milestones") or []
+        except (OSError, yaml.YAMLError):
+            continue
+        files |= {f for e in entries if isinstance(e, dict) for f in routelint.route_files(e)}
+    names = git(tree, "diff", "--name-only", mb, tip) or ""
+    return files | {n for n in names.split() if n.startswith("docs/")}
+
+
+def dirty_inputs(tree, tip, mb):
+    r = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all", "--", *sorted(lint_inputs(tree, tip, mb))],
+                       cwd=tree, capture_output=True, text=True)                   # unstripped: the status column leads
+    return None if r.returncode else sorted(x[3:] for x in r.stdout.splitlines() if x.strip())
 
 
 def preflight(report, brief=None, tree=None, into="master"):
@@ -85,9 +138,14 @@ def preflight(report, brief=None, tree=None, into="master"):
     if mb is None:
         found.append(("M2", f"no merge base of {into} and {tip[:9]} in {tree}: give --into REV"))
     else:
+        dirty = dirty_inputs(tree, tip, mb)
+        if dirty is None:
+            found.append(("M2", f"git status failed in {tree}: the lint inputs' state is unknown"))
+        elif dirty:
+            found.append(("M2", f"the merge-range lint reads uncommitted changes ({', '.join(dirty[:4])}{', ...' if len(dirty) > 4 else ''}),"
+                                f" not the tested commit {tip[:9]}: commit or discard them, then rerun"))
         lines, rc, raw = run_routelint(tree, ["--range", mb, tip])
-        if rc == 2:
-            found.append(("M2", f"routelint --range {mb[:9]} {tip[:9]} failed: {' / '.join(raw[-2:])}"))
+        found += lint_failed(f"--range {mb[:9]} {tip[:9]}", lines, rc, raw)
         notes.append(f"[M2] merge range {mb[:9]}..{tip[:9]} (merge-base of {into} and HEAD): {raw[-1] if raw else 'no output'}")
         for x in lines:
             if (k := x.split(" (imported via ")[0]) not in seen:
@@ -96,6 +154,7 @@ def preflight(report, brief=None, tree=None, into="master"):
     rr = routelint.report_range(text)
     if rr:
         lines, rc, raw = run_routelint(tree, ["--range", rr[0], tip, "--report", str(report)])
+        found += lint_failed(f"--range {rr[0]} {tip[:9]} --report (the review range)", lines, rc, raw)
         notes.append(f"[M2] review range {rr[0]}..{rr[1]} with --report: {raw[-1] if raw else 'no output'}")
         for x in lines:
             if (k := x.split(" (imported via ")[0]) not in seen:
@@ -121,14 +180,22 @@ def main(argv=None):
     ap.add_argument("--into", default="master", help="the branch the merge goes into (default: master)")
     a = ap.parse_args(argv)
     for p in (a.report, a.brief):
-        if p and not Path(p).is_file():
-            print(f"mergepreflight: no such file: {p}", file=sys.stderr)
+        if p is None:
+            continue
+        try:
+            Path(p).read_text(errors="replace")
+        except OSError as e:
+            print(f"mergepreflight: cannot read {p}: {e.strerror or e}", file=sys.stderr)
             return 2
     tree = Path(a.tree) if a.tree else reportlint.find_tree(a.report)
     if tree is None or git(tree, "rev-parse", "HEAD") is None:
         print(f"mergepreflight: no git tree for {a.report} (give --tree DIR)", file=sys.stderr)
         return 2
-    found, notes = preflight(a.report, a.brief, tree, a.into)
+    try:
+        found, notes = preflight(a.report, a.brief, tree, a.into)
+    except OSError as e:
+        print(f"mergepreflight: cannot read {e.filename}: {e.strerror or e}", file=sys.stderr)
+        return 2
     for n in notes:
         print(f"mergepreflight: note: {n}")
     for rule, msg in found:
