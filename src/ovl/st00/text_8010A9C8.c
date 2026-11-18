@@ -2981,7 +2981,7 @@ void func_80036470(u8 *block);
 extern u8 D_8011C880[];
 void func_8011032C(StgRec *obj);
 /* The same function as st09's func_80114400 (identical asm: tools/families.py). */
-/* Initializes the actor record, using f0C to obtain the record linked from fF0.
+/* Initializes the actor record and stores in fF0 the record func_80036294 returns for f0C.
  * Sets the starting state, scale and colour and calls func_8011032C. */
 void func_80110244(StgRec *rec) {
     rec->fF0 = PS1_A(func_80036294(rec->f0C));

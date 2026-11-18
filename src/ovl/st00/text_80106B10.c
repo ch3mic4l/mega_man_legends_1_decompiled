@@ -572,7 +572,7 @@ void func_80107230(u8 *h) {
 }
 
 /* The same function as st09's func_8010A938 (identical asm: tools/families.py). */
-/* Tries to allocate and initialize a kind 5 effect using the linked position.
+/* Tries to allocate and initialize a kind 5 effect using the position at 0x310.
  * On success calls func_80047148 and releases the actor through func_80031824. */
 void func_8010730C(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
