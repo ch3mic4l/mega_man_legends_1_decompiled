@@ -905,6 +905,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits | m7-retry34d r1 measured FUNCTIONAL retries and six B1 permuter searches. m7-retry34dfix r1 measured the six rows previously skipped under the retired file rule. Two linked F354 candidates in st01 and st02 remain pending. See `docs/hard-m7-retry34d.md`. Farm test: lane tip (orchestrator) | in review |
 | lane4 | m7-retry35b r1: 18 FUNCTIONAL bodies measured in the linked PS1 build (17,128 target bytes), declarations and helpers exposed, results in docs/hard-m7-retry35b.md | in review; farm test: lane tip (orchestrator) |
 | farmhits | m7-retry34a r1 + m7-retry34afix r1 + m7-retry34afix2 r1: functriage3's B0 (4 D7 bodies, 1,296 B, FAKEMATCH; st0a func_801029CC FAKEMATCH apart, after its new functest), B0c none (st14 ED0C/EFF8/F268 and st05 func_8011DE74 FUNCTIONAL again: cast stores into f4E0 / pad502; st06 func_80108F6C, st14 func_8010EE98 stay FUNCTIONAL), B1 (2 MATCHING, 248 B: Stage_choice_increment, Stage_choice_set; Stage_effect_pickup_test FUNCTIONAL again with func_80046A0C fixture), functriage.py by-name verdicts; `docs/hard-m7-retry34a.md`; farm test: lane tip (orchestrator) | in review |
+| lane6 | m7-retry37b r1 retried 17 "allowed device, not byte-identical" rows (ranks 21-70; lane1 m7-retry37a has the 20 smallest). 1 MATCHING (main `func_80047EC8`, 928 B), 16 remain FUNCTIONAL; 3 farm permuter runs. See `docs/hard-m7-retry37b.md`. farm test: lane tip (orchestrator) | in review |
 
 ## Coordination point: `game_80037534.c`
 
