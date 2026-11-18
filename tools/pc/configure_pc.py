@@ -204,8 +204,8 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800485E4.c", "func_8004BDC8", "real"),
                     # func_8003A918 (the lit item), called by func_8003A744 in its own unit (its test records the calls: wraps.c, FTG_3A918)
                     ("src/main/game_80037534.c", "func_8003A918", "real"),
-                    # the four callees of func_8003B5B4 (game_8003B5B4.c, its own -G0 unit since the eighth D1 amendment: MATCHING since m7-q34type1, its functest dropped; one hook, NULL now, ft_hook_func_8003B5B4); func_8003B360 and func_8003B540 (FUNCTIONAL) stay in game_80037534.c, func_8003B8B0 and func_8003BA58 (C, MATCHING) moved to game_8003B8B0.c
-                    ("src/main/game_80037534.c", "func_8003B360", "real"), ("src/main/game_80037534.c", "func_8003B540", "real"), ("src/main/game_8003B8B0.c", "func_8003B8B0", "real"), ("src/main/game_8003B8B0.c", "func_8003BA58", "real"),
+                    # the four callees of func_8003B5B4 (game_8003B5B4.c, its own -G0 unit since the eighth D1 amendment: MATCHING since m7-q34type1, its functest dropped; one hook, NULL now, ft_hook_func_8003B5B4); func_8003B360 and Stage_choice_set (FUNCTIONAL) stay in game_80037534.c, func_8003B8B0 and func_8003BA58 (C, MATCHING) moved to game_8003B8B0.c
+                    ("src/main/game_80037534.c", "func_8003B360", "real"), ("src/main/game_80037534.c", "Stage_choice_set", "real"), ("src/main/game_8003B8B0.c", "func_8003B8B0", "real"), ("src/main/game_8003B8B0.c", "func_8003BA58", "real"),
                     # the four callees of func_8003DC5C that live in its own translation unit (its test observes every call: wraps.c, ft_obs_pre/ft_obs_post)
                     ("src/main/game_8003BE40.c", "func_800423A0", "real"), ("src/main/game_8003BE40.c", "func_800423C8", "real"),
                     ("src/main/game_8003BE40.c", "func_80041DDC", "real"), ("src/main/game_8003BE40.c", "func_8003E068", "real"),
@@ -356,7 +356,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "func_8
                       "Camera_move_start_scene_hold", "Camera_move_start",
                       # st05 func_80111F80's test (src/pc/functest/st05_func_80111F80.c): the block test of main both mode-table steps call
                       "func_800364B0",
-                      # func_80046A0C's test (src/pc/functest/func_80046A0C.c): the second pick-up routine (Game_zenny_add is above)
+                      # the second pick-up routine (Game_zenny_add is above), doubled for the Stage_effect_pickup_test fixture
                       "func_80043340",
                       # Pool_free_below_entry_area's test (src/pc/functest/Pool_free_below_entry_area.c): the holders' reference clear and the five pool releases (ft_hook_pool; func_80031824 has its own hook, above)
                       "func_80052528", "func_8003187C", "func_80031930", "func_800318D8", "func_80031988", "func_80031A4C",
@@ -890,7 +890,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     outputs.extend(sdl_stamp)
     chdr_inputs = [str(p.relative_to(root)) for p in sorted((Path(root) / "tools/libchdr").rglob("*"))
                    if p.is_file() and (p.suffix in (".c", ".h", ".txt", ".cmake") or p.name == ".git")]
-    n.build(chdr_libs, "chdr", ["tools/pc/build_libchdr.py", *chdr_inputs])
+    from build_libchdr import SAN_EXEMPT
+    n.build(chdr_libs, "chdr", ["tools/pc/build_libchdr.py", *([SAN_EXEMPT] if sanitize else []), *chdr_inputs])
     outputs.extend(chdr_libs)
     n.newline()
 

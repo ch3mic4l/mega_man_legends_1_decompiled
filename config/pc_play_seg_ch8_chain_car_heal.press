@@ -23,6 +23,7 @@
 # "Nothing" (DOWN x3, CROSS), "Leave" (DOWN, DOWN, CROSS), Roll's goodbye (CROSS 38100): state 3 at 38183. Then pcplay37's city
 # legs (lane decomp's segroute20 c1 from area 1, c2) by a doorroute.Walker run: area 2 (38768), stage 4 (40928), stage 5 (41768),
 # stage 25 / area 3 (42860). End 43466: stage 25 / area 3, (-6144,-1,8192), yaw 3072, HP 80, chapter 8.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 pass:51579 LEFT,6
 pass:51591 L1,4
 pass:51597 L1,4

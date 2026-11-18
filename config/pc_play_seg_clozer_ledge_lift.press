@@ -7,6 +7,7 @@
 # lift (f05 0x12, 0x49 set) rides down (133944..) and posts entry 0x13; CROSS at 134400 closes it at 134410: area 7's floor at
 # (256,-38,-2335), HP 77, 0x53 clear. The boss is not fought here: Active Buster KITE legs (pulse) died with the bodies at life
 # ~1300 of 1728.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 pass:132190 UP,6
 pass:132196 UP+LEFT,4
 pass:132202 UP+LEFT,4

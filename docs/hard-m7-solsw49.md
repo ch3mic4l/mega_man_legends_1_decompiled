@@ -29,11 +29,11 @@ An exact FUNCTIONAL body containing a refused device is still not a promotion.
 | Unit / function | Lines / score | Bytes | Disposition |
 | --- | ---: | ---: | --- |
 | st06 `func_80114988` | MATCH | 352/352 | untried; unsupported private frame gap |
-| main `func_8003B4BC` | 6 / 35 | 132/132 | miss; plain control 1 / 10 |
+| main `Stage_choice_increment` | 6 / 35 | 132/132 | miss; plain control 1 / 10 |
 | st0a `func_80101F80` | 7 / 285 | 640/644 | untried; dependent shadow copy/update |
 | st1a `func_80122DEC` | 8 / 40 | 436/436 | miss |
 | st1a `func_80122FA0` | 8 / 40 | 436/436 | untried; unchanged twin, no matching form to port |
-| main `func_8003B540` | 10 / 60 | 116/116 | miss; plain control 5 / 35 |
+| main `Stage_choice_set` | 10 / 60 | 116/116 | miss; plain control 5 / 35 |
 | st06 `func_80115F34` | 11 / 634 | 108/116 | untried; early single-use sub-record address |
 | st1a `func_80122268` | 13 / 205 | 480/480 | untried; union-of-siblings frame proof refused |
 | shl_05 `func_800D8928` | 15 / 270 | 608/616 | untried; flags self-store device |
@@ -61,7 +61,7 @@ by void-return cleanup is 13 / 270, 432/436 B. A shared release label is
 completion test. Four product-result register choices remain in the control;
 no candidate matches, and no form was ported to the twin.
 
-### main: func_8003B4BC and func_8003B540
+### main: Stage_choice_increment and Stage_choice_set
 
 Prior: `hard-m7-lane4b.md`, `hard-m7-lane4g.md`, `hard-m7-lane4h.md`,
 `hard-m7-mainrule1.md`, and the solsw2 review rejecting the PS1_A/PS1_P address

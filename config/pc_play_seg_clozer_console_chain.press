@@ -7,6 +7,7 @@
 # messages answered with CROSS to 102272 (st13 0x4C set; func_801006DC then unlocks area 2's door, func_80100664 area 1's
 # door 2). Passive PC read at the end pass 102400: 0x4C set; 0x21/0x44/0x53/0x534..0x536 clear; chapter 7/7. End 102400:
 # stage 19 / area 2, (256,-97,191), HP 34.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 pass:97400 DOWN,6
 pass:97406 DOWN,6
 pass:97412 DOWN,6

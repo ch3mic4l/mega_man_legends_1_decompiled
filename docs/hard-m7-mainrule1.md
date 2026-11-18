@@ -21,7 +21,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_800433FC` | `game_800426F8.c` | 244 | 0 (mainfix1) | devsweep2,mainfix1,mainretry2,mainsmall1 | matches only with s32 pad[6] unused frame pad, no sibling | - | n | excluded: device (unused pad, D5) |
 | `func_80038370` | `game_80037534.c` | 308 | 0 with u8 unused[0x60] (mainsecond1) | mainsecond1 | zero lines only with unused 0x60 frame pad, no sibling | - | n | excluded: device (unused pad, D5) |
 | `func_80037CD8` | `game_80037534.c` | 648 | 0-8 (devsweep2) | devsweep2,mainretry3,mainfix1,mainnear1 | unused u8 pad[8] frame device plus 12*rec parked local | Q4 (pad[8] siblings func_800545C8, func_8005A634) | n | in (Q4): r2 best honest 34 lines; 0 only with `roff = rec * 12` set per iteration (ruling question); stays FUNCTIONAL |
-| `func_8003B4BC` | `game_80037534.c` | 132 | 1 (nearmiss1) | nearmiss1,mainfifteenth1,lane4g | operand order of address addu; only negated-index device matches | - | y | excluded: device (negated index) |
+| `Stage_choice_increment` | `game_80037534.c` | 132 | 1 (nearmiss1) | nearmiss1,mainfifteenth1,lane4g | operand order of address addu; only negated-index device matches | - | y | excluded: device (negated index) |
 | `func_8003EEC0` | `game_8003BE40.c` | 712 | 1 (maintwentythird1) | nearmiss1,maintwentythird1,farmhits26,mainmid1 | delay-slot fill and a1/a0 operand order at call | - | y | excluded: scheduling, no ruling covers it |
 | `StgFx_spray` | `game_80043F34.c` | 764 | 1 score 171 (mainbig2) | mainbig2 | prologue save order only | - | y | excluded: regalloc/prologue, permuter best 30 |
 | `func_800177CC` | `game_80017618.c` | 20 | 2 (mainretry3) | mainretry3 | cc1 post-inc copy | - | y | excluded: cc1 codegen, no ruling |
@@ -40,7 +40,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_80063334` | `game_80063058.c` | 720 | 4 lines | statefam1 | constant 2 parked (i = 2) after loops, not before a loop | - | y | excluded: parked constant outside R7 |
 | `Camera_move_start_scene_hold` | `game_80037534.c` | 80 | 5 (devsweep1) | devsweep1,mainsecond1 | parked 0xFF constant int local plus address register sharing | - | n | excluded: parked constant outside R7 (no loop) |
 | `func_8002D464` | `game_8002D004.c` | 84 | 5 lines | lane4b,maineighteenth1,mainretry3 | never-false branch scheduling device | - | n | excluded: scheduling device, no branch-free form |
-| `func_8003B540` | `game_80037534.c` | 116 | 5 (nearmiss1) | nearmiss1,maineighteenth1,lane4h | same negated-index operand-order device | - | y | excluded: device (negated index / uninit local) |
+| `Stage_choice_set` | `game_80037534.c` | 116 | 5 (nearmiss1) | nearmiss1,maineighteenth1,lane4h | same negated-index operand-order device | - | y | excluded: device (negated index / uninit local) |
 | `func_80035508` | `game_8003545C.c` | 232 | 5 lines | mainnineteenth1,lane6,mainsmall1 | pad word sxy[2] no sibling shares | - | n | excluded: unused pad word |
 | `func_8001AA8C` | `game_80017618.c` | 460 | 5 (maintenth1) | mainretry3,maintenth1,mainbig4,mainasm2,lane4g | needs early pointer into saved register | - | y | excluded: early address-taken device |
 | `func_8003BE6C` | `game_8003BE40.c` | 528 | 5 (mainsecond1) | mainsecond1 | callee-saved store order in prologue; match needs dead new_var copy | - | y | excluded: device (dead copy steering regalloc, D5) |
@@ -83,7 +83,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_800545C8` | `game_800485E4.c` | 204 | 20 mainnineteenth1 | mainnineteenth1 | register numbering only | - | y | excluded: regalloc dead end |
 | `func_8001E968` | `game_8001DDE4.c` | 384 | 20 lines | hard | do-while device | - | n | excluded: do-while device |
 | `func_80058F18` | `game_800485E4.c` | 996 | 21 mainfifth1 | mainfifth1,mainretry3 | sll/sra operand placed in delay slot | - | y | excluded: scheduling, no ruling |
-| `func_80046A0C` | `game_80043F34.c` | 296 | 22 (mainold1) | mainold1,mainretry3,mainnineteenth1,mainnear1,farmhits26 | 2D table row pointers: honest forms farther, assigned-in-argument device | - | y | excluded: honest forms tried, device remains |
+| `Stage_effect_pickup_test` | `game_80043F34.c` | 296 | 22 (mainold1) | mainold1,mainretry3,mainnineteenth1,mainnear1,farmhits26 | 2D table row pointers: honest forms farther, assigned-in-argument device | - | y | excluded: honest forms tried, device remains |
 | `func_80024BAC` | `game_800203A8.c` | 416 | 22 (mainretry5) | mainretry5,mainretry3,farmhits26,mainuntried1 | relocations and loop registers | - | y | excluded: regalloc dead end |
 | `func_800267AC` | `game_800203A8.c` | 416 | 22 (mainretry3) | mainretry3,mainfourth1,lane6,farmhits26,mainuntried1 | s5/s6 swapped, packed word a0 vs v1 | - | y | excluded: regalloc dead end |
 | `func_80050400` | `game_800485E4.c` | 1032 | 22 mainbig5 | mainbig5 | baseline best, no form helps | - | n | excluded: regalloc dead end |

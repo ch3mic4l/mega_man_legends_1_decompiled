@@ -3419,6 +3419,7 @@ none of the measured holds (4, 5 and 6 passes) gives 2332, and the reused presse
 Yaw is not saved anywhere on this leg (no card follows; the title resets the state).
 
 **Retired:** the win card (`card:` of `seg_lake_earned_mb_maingate_mb_won`), the entry `seg_lake_earned_mb_maingate_ending` and its
-press file. The release chain is 38 links with 8 joins below life_max (`tools/pc/forge_census.py --chain
+press file. The release chain is 38 links with 8 joins below life_max when m7-segroute110 wrote this (5 since m7-uptown2 and
+m7-segroute111: [README](README.md) "Totals"; `tools/pc/forge_census.py --chain
 seg_lake_earned_mb_maingate_through --life-max 80`: "38 entries; 0 forge"). Tests: `tests/test_release_check.py`
 (`test_segroute110_machine_buster_to_the_title_in_one_run`; `test_segroute109_...` walks the 38 links).

@@ -720,16 +720,16 @@ milestones:
 - id: route-attack
   milestone: 33
   start: new_game
-  frames: 94100
+  frames: 91353
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 33; the route''s end (config/pc_play_attack.press header, re-recorded after 5785c71dd, P21)'
+  evidence: 'docs/pc-playthrough.md, Milestones row 33; the route''s end (config/pc_play_attack.press header, re-recorded after 5785c71dd, P21; m7-segroute111: stage 9 live-walked with no hit, every press after it moved by -2747)'
   press_file: config/pc_play_attack.press
   checks:
   - facts:
       stage: 5
       win: 24
       area: 0
-      hp: 30
+      hp: 80
       x:
       - 5638
       - 5670
@@ -739,13 +739,13 @@ milestones:
       z:
       - -1424
       - -1392
-    evidence: 'uptown''s end, the prefix of this route; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
-    pass: 68355
+    evidence: 'uptown''s end, the prefix of this route; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top); m7-segroute111: at 65608 (was 68355), life 80 (was 30)'
+    pass: 65608
   - facts:
       stage: 5
       win: 24
       area: 1
-      hp: 30
+      hp: 80
       x:
       - 1000
       - 1032
@@ -755,8 +755,8 @@ milestones:
       z:
       - 7571
       - 7603
-    evidence: 'the route''s end (the press file''s m7-pcplay14 header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
-    pass: 94100
+    evidence: 'the route''s end (the press file''s m7-pcplay14 header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top); m7-segroute111: at 91353 (was 94100), life 80 (was 30)'
+    pass: 91353
 - id: card-sub9west
   milestone: 30
   start: new_game
@@ -788,21 +788,21 @@ milestones:
 - id: card-attack
   milestone: 33
   start: new_game
-  frames: 90028
+  frames: 87281
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 33; card 1 of the attack card routes: config/pc_play_attack.press saved at pass 90028, stage 5 area 1 (m7-pcplay14, P21; replaces p9att.mcd)'
+  evidence: 'docs/pc-playthrough.md, Milestones row 33; card 1 of the attack card routes: config/pc_play_attack.press saved at pass 87281, stage 5 area 1 (m7-pcplay14, P21; replaces p9att.mcd; m7-segroute111: was 90028 at life 30, now life 80 of 80 with stage 9 live-walked, no join)'
   press_file: config/pc_play_attack.press
-  press_count: 6197
+  press_count: 6291
   card:
     generate: true
-    at: 90028
+    at: 87281
     files: 1
   checks:
   - facts:
       stage: 5
       win: 24
       area: 0
-      hp: 30
+      hp: 80
       x:
       - 5638
       - 5670
@@ -812,18 +812,18 @@ milestones:
       z:
       - -1424
       - -1392
-    evidence: 'uptown''s end, the prefix of this route; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
-    pass: 68355
-  - pass: 90026
+    evidence: 'uptown''s end, the prefix of this route; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top); m7-segroute111: at 65608 (was 68355), life 80 (was 30)'
+    pass: 65608
+  - pass: 87279
     facts:
       stage: 5
       win: 24
       area: 1
-      hp: 30
+      hp: 80
       x: 5634
       y: -1
       z: -1599
-    evidence: 'm7-pcplay66 PC replay: the route end before the save at 90028 (stage 5 area 1, life 30)'
+    evidence: 'm7-pcplay66 PC replay: the route end before the save (stage 5 area 1); m7-segroute111: at 87279 before the save at 87281, life 80 (was 30 at 90026)'
 - id: route-sub9death
   milestone: 31
   start: card-sub9west
@@ -6314,7 +6314,7 @@ milestones:
   milestone: seg_clozer_boss_card
   start: seg_lake_takeoff_join_card
   frames: 136610
-  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay44: the chain''s own card (no forge) saved at seg_clozer_boss''s end: the
+  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay44: an ordinary save at seg_clozer_boss''s end that inherits the seg_lake_takeoff_join_card overrides and adds none: the
     walked chain with all three keys and the boss won by inputs; its Continue resumes at the right chest (3741,-769,736), HP 80'
   press_files:
   - config/pc_play_seg_lake_connected.press
@@ -6365,7 +6365,7 @@ milestones:
   start: seg_clozer_boss_card
   frames: 8310
   evidence: 'docs/pc-playthrough.md, m7-pcplay44: DISCLOSED JOIN CARD: seg_clozer_boss_card (the boss won by inputs on the walked
-    chain, no forge) Continued and saved at 8300 with only the position forged (area 2 in front of the console), as before on the
+    chain, inheriting the seg_lake_takeoff_join_card overrides) Continued and saved at 8300 with only the position forged (area 2 in front of the console), as before on the
     retired boss join cards; flags, items and loadout are the chain''s own'
   press_file: config/release_inputs/continue_card1.press
   input_sha256: 9bc1256696b7b70b216a7cdffba80671dbe1d55fd4b4328ce0b06dae74e74ebc
@@ -6711,7 +6711,7 @@ milestones:
   start: seg_clozer_boss_card
   frames: 8310
   evidence: 'docs/playthrough/3-clozer.md, m7-pcplay45: DISCLOSED JOIN CARD, kept by id and end place: seg_clozer_boss_card''s Continue
-    (the walked chain, no forge) saved at 8300 with only the position forged (area 2 in front of the console), as seg_clozer_console_join_card;
+    (the walked chain, inheriting the seg_lake_takeoff_join_card overrides) saved at 8300 with only the position forged (area 2 in front of the console), as seg_clozer_console_join_card;
     m7-pcplay38''s card from seg_clozer_gen_boss_join_card (retired); no entry starts from it any more'
   press_file: config/release_inputs/continue_card1.press
   input_sha256: 9bc1256696b7b70b216a7cdffba80671dbe1d55fd4b4328ce0b06dae74e74ebc
@@ -6743,7 +6743,7 @@ milestones:
   milestone: seg_clozer_way_back
   start: seg_clozer_boss_card
   frames: 27178
-  evidence: 'docs/pc-playthrough.md, m7-pcplay44: from the boss card (the boss won by inputs on the walked chain, no forge) back to
+  evidence: 'docs/pc-playthrough.md, m7-pcplay44: from the boss card (the boss won by inputs on the walked chain, which inherits the seg_lake_takeoff_join_card overrides) back to
     the console by inputs: area 9''s hover guards (kind 0x43) and area 5''s guards killed by aimed buster KITE legs, area 4''s lift
     (0x49), area 3''s four rammers (kind 0x37) by a strafing KITE leg, area 1, the console''s keys (0x44, scene 0x38, 0x21) with HP
     43 (pcplay39 from the retired boss join card: HP 16); replaces seg_clozer_gen_console_join_card''s forged position up to the
@@ -6864,7 +6864,7 @@ milestones:
   milestone: seg_clozer_flutter_return
   start: seg_clozer_boss_card
   frames: 33953
-  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay45: on the walked chain from seg_clozer_boss_card (no forge): the way back to the
+  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay45: on the walked chain from seg_clozer_boss_card (inherits the seg_lake_takeoff_join_card overrides): the way back to the
     console (27178), then m7-pcplay38''s return to the landed Flutter moved by +18178, the Shining Laser chosen at Roll''s and Data''s
     Energy Charge, and Roll''s flight to the air battle (stage 23 at 33700)'
   press_files:
@@ -6983,7 +6983,7 @@ milestones:
   milestone: seg_ch8_city_walk
   start: seg_clozer_boss_card
   frames: 58129
-  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay45: chapter 8 on the walked chain from seg_clozer_boss_card (no forge): m7-pcplay37/39''s
+  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay45: chapter 8 on the walked chain from seg_clozer_boss_card (inherits the seg_lake_takeoff_join_card overrides): m7-pcplay37/39''s
     city walk moved by +4098 after seg_clozer_way_back_air_win''s new end, out of the Flutter, the city, stages 4 and 5 to stage 25
     / area 3'
   press_files:
@@ -7038,7 +7038,7 @@ milestones:
   milestone: seg_ch8_heal_card
   start: seg_clozer_boss_card
   frames: 68922
-  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay45: chapter 8 on the walked chain from seg_clozer_boss_card (no forge): m7-pcplay38/40''s
+  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay45: chapter 8 on the walked chain from seg_clozer_boss_card (inherits the seg_lake_takeoff_join_card overrides): m7-pcplay38/40''s
     support car Energy Charge, the Life Gauge and the city walk moved by +4098, to stage 25 / area 3; the card saved at 68912'
   press_files:
   - config/pc_play_seg_clozer_chain_way_back.press
@@ -7348,7 +7348,8 @@ milestones:
   milestone: seg_ch8_heal_terminal
   start: seg_ch8_heal_card
   frames: 13150
-  evidence: docs/pc-playthrough.md, m7-segroute54-r1 chapter 8 from lane6's heal card through st12's door 1 and the Main Gate to the terminal (0x56) and through the shutter, no forge;
+  evidence: docs/pc-playthrough.md, m7-segroute54-r1 chapter 8 played by inputs from lane6's heal card through st12's door 1 and the Main Gate to the terminal (0x56) and through the shutter.
+    The heal card inherits seg_lake_takeoff_join_card's overrides (stage, entry, position, car, chapter, flags and equipment; config/pc_play_seg_ch9_heal_subcity1.press header). The terminal leg adds no new override.
     m7-segroute59-r1 st19's walk to door 2 and area 5's door 0 walked again, no life lost (HP 96)
   press_file: config/pc_play_seg_ch9_heal_subcity1.press
   input_sha256: 5f8ebab1972ce91342efec80c5be037071134d2fa6dd11904e001c35214b87fd
@@ -17691,3 +17692,113 @@ milestones:
       canteen: 0
       canteen_max: 0
     evidence: 'm7-segroute110 PC replay: the title (stage 1, from 77220; chapter 0, life 80 as the title sets it)'
+- id: town-arrival
+  milestone: 11
+  start: new_game
+  frames: 26500
+  cd_timing: 'off'
+  evidence: 'docs/pc-p9.md, "The town card"; config/pc_play_town.press header (its end state under --cd-timing off); the route
+    behind config/pc_frame_moments.yaml''s town and town-scene2 cards (tools/pc/frame_card.py); m7-relcover2 PC replay'
+  press_file: config/pc_play_town.press
+  checks:
+  - pass: 15600
+    facts:
+      stage: 0
+      win: 19
+      area: 4
+      hp: 80
+      gmode: 3
+    evidence: 'm7-relcover2 PC replay (--cd-timing off): the first ruin''s area 4 (the island top, from 15000), hp 80, in control'
+  - pass: 22500
+    facts:
+      stage: 3
+      win: 22
+      area: 1
+      hp: 80
+    evidence: 'm7-relcover2 PC replay: Kattelox Island''s town, stage 3 area 1 (from 22400, after the flight in stage 2)'
+  - pass: 26500
+    facts:
+      stage: 3
+      win: 22
+      area: 1
+      x:
+      - -4591
+      - -4559
+      y:
+      - -17
+      - 15
+      z:
+      - 1407
+      - 1439
+      yaw: 1255
+      hp: 80
+      gmode: 3
+      chapter: 0
+    evidence: 'config/pc_play_town.press header: pass 26500, stage 3 area 1, (-4575, -1, 1423), yaw 1255, hp 80, in control;
+      the same in the m7-relcover2 PC replay'
+- id: stage00-live-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: 'm7-relcover2fix: stage00-card''s New Game save at 8000 without its --save-stage 0 override (the live Game_stage
+    is already 0 at the save, life 80): a card the game itself saves, the start of death-continue-title'
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'stage00-card''s check at 7999 (docs/pc-playthrough.md, Milestones row 15); the same in the m7-relcover2fix
+      PC replay'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+- id: death-continue-title
+  milestone: 13
+  start: stage00-live-card
+  frames: 8000
+  evidence: 'docs/pc-playthrough.md, "Continue after GAME OVER" (m7-gotitle1: the card in slot 1 needs a save in its first
+    file; stage00-live-card''s is the live stage 0 New Game save, no override; m7-relcover2fix re-rooted it from the forged
+    stage00-card); m7-relcover2 PC replay (--cd-timing cpu), the same facts in the m7-relcover2fix replay'
+  press_file: config/pc_play_death_continue.press
+  checks:
+  - pass: 2800
+    facts:
+      stage: 0
+      gmode: 9
+      step: 6
+    evidence: 'm7-relcover2 PC replay: the death in the first fight (from 2450, main state 9), GAME OVER step 6 from 2800'
+  - pass: 4600
+    facts:
+      stage: 7
+      win: 26
+    evidence: 'm7-relcover2 PC replay: the attract demo (stage 7, from 3850)'
+  - pass: 6500
+    facts:
+      stage: 0
+      win: 26
+      title: 5
+    evidence: 'm7-relcover2 PC replay: the title task''s menu after the attract (title 4 at 5900, START at 5889, title 5 from
+      6300); presses 64-69 (cd:30+400 .. cd:30+1500) choose Continue, card 1, its first file'
+  - pass: 8000
+    facts:
+      stage: 0
+      win: 19
+      area: 1
+      x:
+      - 2806
+      - 2838
+      y:
+      - -17
+      - 15
+      z:
+      - -4849
+      - -4817
+      hp: 80
+      gmode: 3
+    evidence: 'm7-relcover2 PC replay: the card''s stage 0 Continued (area 1 at 7050, in control from 7200), hp 80 at
+      (2822, -1, -4833)'

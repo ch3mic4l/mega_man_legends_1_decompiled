@@ -22,7 +22,9 @@ import walk_farm
 def farm_config_text(doc):
     """The validated manifest for the farm job, private parser data (`_` keys) removed. YAML, not JSON: a generated card's
     `player_bytes` has integer keys, which JSON would turn into strings that the farm side's `load` rejects (m7-pcplay19)."""
-    return yaml.safe_dump({**doc, 'milestones': [{k: v for k, v in e.items() if not k.startswith('_')} for e in doc['milestones']]},
+    # m7-relcover2fix: the canonical manifest's copy says so, so the farm side keeps the press-file census (release_check.load)
+    canonical = {'canonical': True} if doc.get('_canonical') else {}
+    return yaml.safe_dump({**{k: v for k, v in doc.items() if not k.startswith('_') and k != 'canonical'}, **canonical, 'milestones': [{k: v for k, v in e.items() if not k.startswith('_')} for e in doc['milestones']]},
                           sort_keys=False)
 
 

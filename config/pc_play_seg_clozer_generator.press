@@ -5,6 +5,7 @@
 # 0x11 (flag 0x4A; "Activate" / "Don't activate"), then hand-timed CROSS presses every 60 passes: the cursor's first entry,
 # "Activate", runs entry 0x12, which sets 0x49 (by 114006). End 114506: area 8, (-33,-1,817), HP 31, 0x49 set.
 # m7-pcplay43: every press moved by -294 passes with seg_clozer_two_keys's shorter turn (pcplay38's numbers in the text above are +294).
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 pass:112536 DOWN,6
 pass:112542 DOWN,6
 pass:112548 DOWN,6

@@ -13,6 +13,7 @@
 # - a forward jump onto area 1's lift slab (UP+CROSS 8 from (-256,-1,864)), CIRCLE: the lift (0x49) rises to -770; then pcplay38's
 #   presses (+112818) to area 1 door 0, area 0 (124386), its lift and "Yes" to area 12 (124818), door 2: area 11, the landed Flutter
 #   (125088); then to (-25,192) facing 2048. End 125200: HP 31, 0x44B and 0x563 set. No forge after the inherited start card.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 pass:114516 RIGHT+DOWN,6
 pass:114522 RIGHT+DOWN,6
 pass:114528 RIGHT+DOWN,6
