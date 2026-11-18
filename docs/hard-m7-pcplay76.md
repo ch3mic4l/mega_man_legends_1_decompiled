@@ -31,18 +31,21 @@ seg_lake_earned_mb_maingate_through --life-max 80`) gives "38 entries; 0 forge."
 
 | What is compared | E1 (x -5841, s0 alive) against the committed card | K1, the new card (exact end place) against the committed card |
 |---|---|---|
-| Saved image (`build/pc/p75/classify.py`) | life 0x32 → 0x50; play time; seals; map visit +0x16ED, +0x16FD; `Sce_flag` 0x618 1 → 0 | 119 bytes: life 0x32 → 0x50; play time (+0x31..+0x37, +0x105..+0x108, +0x180/+0x181); seals; map visit +0x16ED FF → C7, +0x16FD E3 → F8; `Sce_flag` equal |
+| Saved image (`build/pc/p75/classify.py`) | life 0x32 → 0x50; play time; seals; saved x low byte +0x1C0 0x39 → 0x2F (-5831 → -5841); map visit +0x16ED, +0x16FD; `Sce_flag` 0x618 1 → 0 | 119 bytes: life 0x32 → 0x50; play time (+0x31..+0x37, +0x105..+0x108, +0x180/+0x181); seals; map visit +0x16ED FF → C7, +0x16FD E3 → F8; `Sce_flag` equal |
 | key2 from it: state lines (5769 to pass 11537) | 3300 differ | 0 differ |
 | key2: first difference | 4939 (the Continue's first line): x -5831 → -5841 (the saved place), flag618 1 → 0 | none |
-| key2: place | x differs 1568 lines (4939-8073), z 17 lines (8041-8073, by 2); the same from 8075, after a wall stop at (-5121, -15839) | equal |
+| key2: place | x differs 1568 lines (4939-8073), z 17 lines (8041-8073, by 2); x, y, z and yaw the same from 8075, after a wall stop at (-5121, -15839) | equal |
+| key2: after the wall stop (8075-11537) | 1732 state lines still differ (and the end line): flag618 and rand_calls on all of them, shot records (`shots`) on 1730, item/enemy records (`recs`, f7's place) on 1031, `lk` on 43 | equal |
 | key2: rand_calls | +2 from 5115 (the room load spawns one more kind-26 item, s0, since 0x618 is clear) | equal |
 | key2: Zenny, life, loadout, chapter, every flag field | equal (28, 80), except flag618 | equal |
 | key2: end | (-5290, -769, -6416) yaw 1048, area 2, life 80, rand_calls 8825 against 8823 | equal, rand_calls 8823 |
 | key2's card (`classify.py`) | not made | play time, seals, map visit +0x16FD; life and `Sce_flag` equal |
 | key2-home from key2's card (4701 lines to 9401) | not run | 0 differ |
 
-What it says: ending 10 units off the end place costs nothing lasting. key2's own walk stops at a wall at 8075, and every state
-line after that matches. Only the saved flag of a kill is a lasting difference, so a re-rooted key1 must consume s0, s3 and s4
+What it says: ending 10 units off the end place costs no lasting position: key2's own walk stops at a wall at 8075, and from
+there the player's place and yaw match on every line. The state lines do not all match: flag618, rand_calls and the shot and
+record state still differ to the end (pass 11537: rand_calls 8825 against 8823), all following from the uncrashed s0. So the
+saved flag of a kill is the lasting difference, so a re-rooted key1 must consume s0, s3 and s4
 exactly as the original does. The new card does (`Sce_flag` equal, `rand_calls` equal in key2).
 
 ## Item 2: the exact end place (committed)
