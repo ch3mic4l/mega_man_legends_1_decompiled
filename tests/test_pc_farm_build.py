@@ -65,6 +65,7 @@ class FakeFarm:
         self.first_node = None          # m7-ftslow2: the machine an unpinned job runs on (None: big-box)
         self.queue_cores = ()           # m7-farmfit1: jobs of these -c values stay queued (no machine has that many free cores) until cancelled
         self.cancel_rc = 0              # what `farm cancel --wait` exits with (124: not confirmed; the job stays as it is)
+        self.start_on_cancel = False    # m7-farmfit1fix: the job starts between the last look and the cancel (its record: cancelled, with `started`)
 
     def record(self, jid):
         return self.jobs[jid]
@@ -129,6 +130,9 @@ class FakeFarm:
             if self.cancel_rc:
                 return self.cancel_rc, b"", "farm: still active\n"
             j["state"] = "cancelled"
+            if self.start_on_cancel:
+                j.update(started=time.time(), exit=143, reason="cancelled by user")
+                self.queue_cores = ()           # the machine it started on had the cores after all
             return 0, b"", ""
         return 2, b"", f"fake farm: unknown {argv}\n"
 
@@ -1009,8 +1013,125 @@ def test_a_fallen_back_build_keeps_the_pinned_time_limit_resubmit(env, capsys):
     run = runs_of(env)
     assert len(run) == 3 and run[2][run[2].index("--node") + 1] == pfb.SLOW_PIN and run[2][run[2].index("-c") + 1] == "8"
     assert run[2][run[2].index("--key") + 1].endswith("-a3")
+    assert "hit the farm's time limit (90m)" in capsys.readouterr().err         # the effective -t of the fallen-back job (m7-farmfit1fix)
 
 
 def test_scale_time_and_the_constants():
     assert pfb.scale_time("45m", 16, 8) == "90m" and pfb.scale_time("100s", 16, 8) == "200s" and pfb.scale_time("1h", 16, 8) == "120m"
     assert pfb.FALLBACK_WAIT == 300.0 and pfb.FALLBACK_CPUS == 8
+
+
+# ---- m7-farmfit1fix: the start race, the local-window clock, the deadline ----------------------------------------------------------------
+
+class Clock:
+    """A fake time.monotonic(): `step` seconds per farm call, `cancel` more per `farm cancel`; sleeps advance it (and are recorded)."""
+
+    def __init__(self, monkeypatch, env, step=0.0, cancel=0.0):
+        self.t, self.sleeps, self.first_run = 1000.0, [], None
+        real = env["fake"].farm
+
+        def farm(cwd, argv):
+            self.t += step + (cancel if argv[0] == "cancel" else 0.0)
+            if argv[0] == "run" and self.first_run is None:
+                self.first_run = self.t
+            return real(cwd, argv)
+        env["fake"].farm = farm
+        clock = self
+
+        class FakeTime:                 # only the tools' own `time` (a global patch would also move subprocess's timeouts)
+            def __getattr__(self, name):
+                return getattr(time, name)
+
+            def monotonic(self):
+                return clock.t
+
+            def sleep(self, s):
+                clock.sleep(s)
+        monkeypatch.setattr(pfb, "time", FakeTime())
+        monkeypatch.setattr(ff, "time", FakeTime())
+
+    def sleep(self, s):
+        self.sleeps.append(s)
+        self.t += s
+
+
+@needs_zstd
+def test_a_job_that_starts_between_the_look_and_the_cancel_is_a_lost_attempt_not_the_fallback(env, capsys):
+    env["fake"].queue_cores = ("16",)
+    env["fake"].start_on_cancel = True
+    assert env["main"]("--fallback-wait", "0") == 0
+    cap = capsys.readouterr()
+    assert "job job0001 started on big-box before its cancel took effect (cancelled after the start): a lost attempt, not the fallback" in cap.err
+    assert re.search(r"^pc-farm-build: PASS \(000000000000: job job0002 on big-box, -c 16 \(job job0001 cancelled after its start: "
+                     r"resubmitted on the original rule\), 2 programs", cap.out, re.M), cap.out
+    first, second = runs_of(env)
+    assert second[second.index("-c") + 1] == "16" and second[-1] == "16" and second[second.index("-t") + 1] == "45m"   # the original rule
+    assert "--node" not in second and second[second.index("--key") + 1].endswith("-a2")
+    assert run_dirs(env) == []
+
+
+@needs_zstd
+def test_a_restarted_job_keeps_the_one_resubmit(env, capsys):
+    env["fake"].queue_cores = ("16",)
+    env["fake"].start_on_cancel = True
+    real = env["fake"].farm
+
+    def farm(cwd, argv):                # the resubmitted job hits the time limit once: the big-box pin still comes (attempt 3)
+        rc = real(cwd, argv)
+        if argv[0] == "run" and "-a2" in argv[argv.index("--key") + 1]:
+            env["fake"].jobs[rc[1].decode().strip()].update(state="failed", reason="time limit (45m0s) reached", node="newfarm", c="time-limited")
+        return rc
+    env["fake"].farm = farm
+    assert env["main"]("--fallback-wait", "0") == 0
+    run = runs_of(env)
+    assert len(run) == 3 and run[2][run[2].index("--node") + 1] == pfb.SLOW_PIN and run[2][run[2].index("--key") + 1].endswith("-a3")
+
+
+@needs_zstd
+def test_the_local_window_clock_starts_at_the_first_submit_through_the_fallback(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setattr(pfb, "local_build", lambda root, reason: 0)
+    env["fake"].queue_cores = ("16", "8")                            # all work queued: the 16-core job and its 8-core fallback
+    clock = Clock(monkeypatch, env, step=60.0)
+    seen = {}
+    real = ff.wait_queued
+
+    def wait_queued(*a, **k):
+        try:
+            return real(*a, **k)
+        except ff.FarmFull:
+            seen["full"] = clock.t
+            raise
+    monkeypatch.setattr(ff, "wait_queued", wait_queued)
+    assert env["main"]("--local-in-window") == 0
+    assert "pc-farm-build: LOCAL PASS (window + farm wait 2.0h)" in capsys.readouterr().out
+    assert len(runs_of(env)) == 2                                   # the fallback ran first
+    waited = seen["full"] - clock.first_run
+    assert ff.FARM_WAIT <= waited < ff.FARM_WAIT + 3 * 60, waited   # the same time as before farmfit1: the fallback's 300 s not added
+
+
+@needs_zstd
+def test_no_fallback_when_the_deadline_leaves_less_than_its_cost(env, capsys, monkeypatch):
+    monkeypatch.delenv("PC_FARM_BUILD_FAST")
+    env["fake"].queue_cores = ("16",)
+    clock = Clock(monkeypatch, env)
+    env["main"]("--fallback-wait", "3000", "--deadline", str(pfb.FALLBACK_COST + 50))
+    err = capsys.readouterr().err
+    assert "core fallback: none (--deadline leaves" in err
+    assert len(runs_of(env)) == 1
+    fb = [s for s in clock.sleeps if s > 0]
+    assert sum(fb) <= 50 + 1e-6, clock.sleeps                       # the polls stopped at the deadline less the move's cost, never past it
+
+
+@needs_zstd
+def test_a_cancel_that_crosses_the_deadline_submits_nothing(env, capsys, monkeypatch):
+    env["fake"].queue_cores = ("16",)
+    Clock(monkeypatch, env, cancel=pfb.FALLBACK_COST)
+    assert env["main"]("--fallback-wait", "0", "--deadline", str(pfb.FALLBACK_COST + 50)) == 2
+    cap = capsys.readouterr()
+    assert "deadline: the cancel of job job0001 left" in cap.err and "no resubmit" in cap.err and "no verdict" in cap.out
+    assert len(runs_of(env)) == 1
+
+
+def test_the_fallback_cost_constants():
+    assert pfb.FALLBACK_COST == pfb.CANCEL_SECS + pfb.FALLBACK_RUN_MIN and pfb.FALLBACK_RUN_MIN >= 650
