@@ -1487,7 +1487,7 @@ void Stage_pickup_tumble(u8 *rec) {
 /* The turn matrix of a stage effect record (104 bytes), what Stage_pickup_start runs when the byte +3 is zero (the other arm is Stage_pickup_tumble): the 3x3 matrix at +0x18 is the scale matrix (the halfword +0x3E on the diagonal, zero elsewhere),
  * rotated about Y by the halfword +0xC, which then grows by 0x100. */
 void Stage_pickup_spin(u8 *rec) {
-    u16 scale = *(u16 *)(rec + 0x3E); /* PS1-layout: the record's own f3E */
+    u32 scale = *(u16 *)(rec + 0x3E); /* PS1-layout: the record's own f3E */
 
     *(u16 *)(rec + 0x26) = 0;
     *(u16 *)(rec + 0x24) = 0;
