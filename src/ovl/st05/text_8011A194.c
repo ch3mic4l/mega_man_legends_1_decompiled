@@ -2584,17 +2584,16 @@ extern u8 D_80131B04[];
 extern s16 D_8013807C;
 extern u32 D_80138088;
 
-/* Sets the stage object up. Clears f54, f58, f78 and f0D, sets the mask 2 in f00, sets the heading f56 to f0C * 0x10, clears
- * D_8013807C, calls func_8002F9C4(rec, NULL), sets f158, the word +0x15C and f15E to 0x02000200, 0x200 and 0x4210, and f10 to
- * the PS1 address of D_80131B04. The position y is the answer of func_80048E6C(rec) (f20 is it shifted up by 16). f0E is
- * D_80131A70[1] and the animation D_80131A70[0] is started (func_800322A8). The word +0x520 gets the address of the last of
- * the 16 slots of D_8009F108 with the mask 1 in its first byte and 0x2A in its third. Then it clears f09 and the word +0x524,
- * stores the address of the record in D_80138088 and adds 1 to f08. */
+/* Set-up step of an st05 stage object (kind unknown): clears its motion fields, sets f56 = f0C * 0x10, scale and colour, f10
+ * (D_80131B04) and the ground height (func_80048E6C), starts animation row 0 of D_80131A70 (func_800322A8), keeps in +0x520 the
+ * last D_8009F108 pool slot with mask 0x01 and kind 0x2A, clears +0x524 and D_8013807C, stores itself in D_80138088 and steps f08.
+ * Calls func_8002F9C4(obj, NULL) first.
+ * FUNCTIONAL: the word stores at +0x520/+0x524 are byte-offset casts into pad502 (refused 11-03/11-04, docs/hard-m7-scalez2e.md). */
 #ifdef NON_MATCHING
 void func_8011DE74(StgRec *obj) {
-    s32 t;
-    /* NEEDED (formlint): local `i`: s16 -> s32: 27 differing lines, size 352 -> 324 B. */
-    s16 i; /* a signed halfword, as in the original: an s32 pool index changes the loop code; asm: `sll v0,a0,16; sra v0,v0,16` narrows the counter (a0/v0) that an addiu steps */
+    s32 ground;
+    /* NEEDED (formlint): local `slot`: s16 -> s32: 27 differing lines, size 352 -> 324 B. */
+    s16 slot; /* a signed halfword, as in the original: an s32 pool index changes the loop code; asm: `sll v0,a0,16; sra v0,v0,16` narrows the counter (a0/v0) that an addiu steps */
 
     obj->f54 = 0;
     obj->f58 = 0;
@@ -2607,15 +2606,15 @@ void func_8011DE74(StgRec *obj) {
     obj->f15E = 0x4210;
     obj->f78 = 0;
     obj->f10 = (s32)PS1_A(D_80131B04);
-    t = func_80048E6C((u8 *)obj);
-    obj->pos.y = t;
-    obj->f20 = (u32)t << 0x10;
+    ground = func_80048E6C((u8 *)obj);
+    obj->pos.y = ground;
+    obj->f20 = (u32)ground << 0x10;
     obj->f0D = 0;
     obj->f0E = D_80131A70[1];
     func_800322A8((u8 *)obj, D_80131A70[obj->f0D * 2], 0);
-    for (i = 0; i < 0x10; i++) {
-        if ((D_8009F108[i].f0 & 1) && D_8009F108[i].f2 == 0x2A) {
-            *(u32 *)((u8 *)obj + 0x520) = PS1_A(&D_8009F108[i]); /* PS1-layout */
+    for (slot = 0; slot < 0x10; slot++) {
+        if ((D_8009F108[slot].f0 & 1) && D_8009F108[slot].f2 == 0x2A) {
+            *(u32 *)((u8 *)obj + 0x520) = PS1_A(&D_8009F108[slot]); /* PS1-layout */
         }
     }
     obj->f09 = 0;

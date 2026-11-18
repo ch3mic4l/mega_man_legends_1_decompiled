@@ -40,7 +40,7 @@ Scores come from `tools/diff.py --nonmatching` (0 = byte-identical).
 ## Skipped (another lane changes the file)
 
 The `decomp` branch changes `actor_anim.c`, `game_8002D004.c` and `game_800426F8.c` against master, so
-`func_800545C8`, `func_8002DDA0` (Pool B) and `func_80046A0C` were not touched.
+`func_800545C8`, `func_8002DDA0` (Pool B) and `Stage_effect_pickup_test` were not touched.
 
 ## Left at the time box
 

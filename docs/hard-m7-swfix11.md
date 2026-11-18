@@ -20,7 +20,7 @@ What made the matches:
   through `a1` and a `move` appears (10 differing lines). The word table `D_8008A6C8` is read as `*(u32 *)((u8 *)D_8008A6C8 + i)` (byte index; the byte tables are separate symbols).
 - **`func_80045BC8`**: the comparisons are written with the *player-side sum on the left*: `(u32)(dx + reach + 0x32) <= (u32)(reach * 2 + 0x64)`. The mirrored `(u32)(reach * 2 + 0x64) >= (u32)(...)` gives the same
   instructions in another order (37 differing lines, 40 after dropping the `twice` local), and `reach` has to be an `s32` (a `u16` local adds an `andi`). `reach * 2` is written at each use, not kept in a local.
-  This is probably the missing piece of the FUNCTIONAL `func_80046A0C` (same test, `game_80043F34.c`, best 10 differing lines): not tried here (the cap was 12), worth one go.
+  This is probably the missing piece of the FUNCTIONAL `Stage_effect_pickup_test` (same test, `game_80043F34.c`, best 10 differing lines): not tried here (the cap was 12), worth one go.
 - **`func_80045AB4`** is `func_80046890`'s body (same matrix copy, `rand()` turn, `ScaleMatrix`) and matched with that function's text, including its `int ystep` local. **`func_800459C0`** is the twin of `func_8004678C`
   (an `s32` angle local, as formlint wants).
 - **`func_800130D0`** (`PCopen`/`PCread`/`PCclose` development loader): matched at the first try; the incoming `a0` is the file name (`char *name`), so there is no move before the call, and the thread slot is re-read from

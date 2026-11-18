@@ -95,7 +95,7 @@ In particular:
   a new sibling justification. func_8003AD14's locals stop before the whole gap is covered.
 - `func_800177CC`/`func_800177E0` retain the extra postincrement copy; the two 36-byte animation wrappers
   need redundant branch devices; `func_80039B80`'s parked 1 has no original held-register counterpart.
-- `func_8003B4BC`/`func_8003B540` retain their honest forms after the solsw2 address-rewrite rejection.
+- `Stage_choice_increment`/`Stage_choice_set` retain their honest forms after the solsw2 address-rewrite rejection.
 - `func_80106238` retains the byte selector: its exact signed-halfword form is explicitly refused.
 - `func_8010720C` retains the known early single-use pointer/frame and repeated-product blockers;
   the previously measured multi-field work view was not repeated.
@@ -145,8 +145,8 @@ A zero here is not a promotion; the body must also satisfy the rulings.
 | `func_8003A264` | 28 | 590 | 336/336 |
 | `func_8003A918` | 122 | 8694 | 808/780 |
 | `func_8003AD14` | 50 | 277 | 1068/1068 |
-| `func_8003B4BC` | 6 | 35 | 132/132 |
-| `func_8003B540` | 10 | 60 | 116/116 |
+| `Stage_choice_increment` | 6 | 35 | 132/132 |
+| `Stage_choice_set` | 10 | 60 | 116/116 |
 | `func_8003BE6C` | 5 | 51 | 528/528 |
 | `func_8003EEC0` | 6 | 225 | 712/712 |
 | `func_80040818` | 125 | 4169 | 760/724 |
@@ -156,7 +156,7 @@ A zero here is not a promotion; the body must also satisfy the rulings.
 | `func_8004441C` | 115 | 1360 | 1308/1296 |
 | `func_80045FE4` | 2 | 260 | 36/36 |
 | `func_80046008` | 2 | 260 | 36/36 |
-| `func_80046A0C` | 22 | 810 | 296/296 |
+| `Stage_effect_pickup_test` | 22 | 810 | 296/296 |
 | `func_80046B34` | 65 | 1875 | 1032/1028 |
 | `func_80046F38` | 131 | 12525 | 208/528 |
 | `func_80104124` | 140 | 4466 | 888/912 |

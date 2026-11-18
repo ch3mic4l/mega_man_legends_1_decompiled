@@ -277,6 +277,14 @@ compile `-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-
 detection is on (`ASAN_OPTIONS=detect_leaks=1:strict_string_checks=1:detect_stack_use_after_return=1`, `UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1`,
 set by `san_test.py`; an existing value wins). Choices, each measured:
 
+- **libchdr is instrumented without recover, one shift check off in one file** (m7-chdsan1): `tools/pc/build_libchdr.py --sanitize` builds the
+  pinned `tools/libchdr` with `-fsanitize=address,undefined -fno-sanitize-recover=undefined`, like our own objects (whose flags above come from
+  `configure_pc.SAN_FLAGS` on every game and `src/pc` object). A known upstream finding is exempted, not patched: `libchdr_bitstream.c:55`,
+  `bitstream->buffer |= bitstream->read[bitstream->doffset] << (24 - bitstream->bits);` shifts a `uint8_t`, which C promotes to `int`, left by 24
+  when `bits` is 0, so any byte from 0x80 up does not fit in an `int` (UBSan `shift-base`: "left shift of 165 by 24 places cannot be represented
+  in type 'int'"; gcc computes the intended `uint32_t` bits). The submodule stays unedited (pinned upstream, `docs/legal.md`), so
+  `tools/pc/libchdr_san.cmake`, included into libchdr's `project()` (`CMAKE_PROJECT_chdr_INCLUDE`), sets `-fno-sanitize=shift-base` on that one
+  source file; every other check stays on in it and in the rest of libchdr. Step 5's CHD run proves no other report fires on the path.
 - **SDL3 is not instrumented and not rebuilt**: the sanitizer tree links `build/pc/sdl3/install` (its ninja file carries the same SDL3 edge
   pointing there, so `make pc-san` builds it when `make pc` has not).
 - **`-fno-common` for the runtime and the test programs** (the game objects keep `-fcommon`, the PS1 compilers' model): ASan does not
@@ -326,7 +334,9 @@ set by `san_test.py`; an existing value wins). Choices, each measured:
    down, and neither its output nor the log may hold sanitizer text (a leak report at exit is only text, so the log is scanned as for the wrappers). Needs the
    disc image like step 4 and is skipped with it. ~6 s, deterministic (the virtual clock; no wall-clock input), so it stays in `make pc-san-test`. The user path
    (`--press cd:9+400 START --press cd:9+700 START --press pass:4400 START --frames 12000`) was run by hand and reaches the same stop; it is not repeated in the
-   test (same code up to the stage load, 3 s more).
+   test (same code up to the stage load, 3 s more). **Then the same run on the CHD** (m7-chdsan1: `--chd disks/us/MEGAMAN_LEGENDS.chd`, log
+   `build/pc-san/game-chd/pc_game.log`, same pass rules), so libchdr's decoder runs under the sanitizers; it needs only the CHD, the last line says
+   `CHD game run ran` or `SKIPPED (no ...)`.
 
 **Run discipline.** Before anything runs, every output directory (`gte`, `cdtest-work`, `xatest-work`, `padtest-work`, and `cd`, `xa`, `data` for the wrappers) under
 the build directory is checked and emptied: a symbolic link among its components or inside it, a file with another hard link, or a path outside `build/` is a
