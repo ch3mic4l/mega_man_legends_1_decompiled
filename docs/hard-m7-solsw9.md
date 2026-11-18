@@ -58,7 +58,7 @@ duplicated arms, gives the retained 10 lines / score 505 / 100 B. Neither change
 the scheduler's early constant/function-address materialization into the target's
 order. Restored the original body and fixture. Time: 3 minutes.
 
-## func_80046A0C — unchanged FUNCTIONAL; new best plain form
+## Stage_effect_pickup_test — unchanged FUNCTIONAL; new best plain form
 
 Initial: 22 lines, score 810, 296 / 296 B. Earlier notes in
 `hard-m7-mainold1.md`, `hard-m7-swfix24.md` and `hard-m7-mainnineteenth1.md`
@@ -93,7 +93,7 @@ FUNCTIONAL body and fixture were restored. Time: 8 minutes.
 This is the measured three-line miss, not production code or a MATCHING claim.
 
 ```c
-void func_80046A0C(u8 *rec) {
+void Stage_effect_pickup_test(u8 *rec) {
     u32 table = PS1_A(D_80097EEC);
     StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout */
     u32 kind_row = table + rec[3] * 8;

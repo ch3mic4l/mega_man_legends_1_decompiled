@@ -41,6 +41,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fieldmacros  # noqa: E402  (a header's field-list macros: StgRec's regions, m7-rectype1)
 import fakematch  # noqa: E402  (the FAKEMATCH marker classes, user ruling 2026-11-16)
 
 NEAR = 2                    # a justifying comment within this many lines of the site counts
@@ -162,7 +163,8 @@ FORMLINT_SITE = re.compile(r"\b(?:s8|u8|s16|u16|char|short|sint8|uint8|sint16|ui
 
 
 def read_text(path):
-    return open(path, "rb").read().decode("latin-1")
+    text = open(path, "rb").read().decode("latin-1")
+    return fieldmacros.expand(text) if path.endswith(".h") else text   # a header's field-list macros (StgRec's regions)
 
 
 def git_out(*args):

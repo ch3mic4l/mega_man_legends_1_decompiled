@@ -26,7 +26,7 @@ Main list (21 entries; 2 MATCHING, 19 skipped). Figures are bytes of C vs origin
 | Function | Figure | Why it stays |
 |---|---|---|
 | `func_8002D4B8` | | `[]` extern count: `lui` address form, not a pointer shape |
-| `func_8003B540` | | negated-index operand order |
+| `Stage_choice_set` | | negated-index operand order |
 | `func_8005D8C4` | | branch layout, needs an empty `do {} while (0)` |
 | `func_80031734` | | `D_800989CC` `lui` vs `$gp`, pool base register: D1 `-G` wall |
 | `func_8001B33C` | | prologue store scheduling |

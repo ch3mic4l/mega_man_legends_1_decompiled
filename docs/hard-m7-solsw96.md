@@ -130,7 +130,7 @@ formation still misses. No constant-without-loop form was retained.
 | resume-read-only-phase-view | 7 / 235 | 80 / 80 |
 | resume-unsigned-save-before-replace | 7 / 235 | 80 / 80 |
 
-### func_8003B4BC
+### Stage_choice_increment
 
 Prior lane4b/g/h, mainfifteenth1, mainrule1 and solsw2/37/49/66.
 Reused consumed group/record/stage values for the shift or decoded choice.
@@ -165,7 +165,7 @@ empty wrapper or unassigned value was introduced.
 | resume-complete-wrap-arms | 8 / 105 | 112 / 112 |
 | resume-complete-backward-arms | 22 / 1100 | 104 / 112 |
 
-### func_8003B540
+### Stage_choice_set
 
 Same packed-choice history and boundary as B4BC. Reused consumed
 record or stage values for the shift. Neither improves the 5-line/score-35,
@@ -441,10 +441,10 @@ They are not isolated-trial gains; a zero containing devices is not promotion.
 | `func_80039B80` | 4 / 20 | 36 / 36 | unchanged FUNCTIONAL; fresh miss |
 | `func_800175FC` | 4 / 400 | 8 / 24 | unchanged FUNCTIONAL; excluded, untried |
 | `Camera_move_start_scene_hold` | 6 / 30 | 80 / 80 | unchanged FUNCTIONAL; fresh miss |
-| `func_8003B4BC` | 6 / 35 | 132 / 132 | unchanged FUNCTIONAL; fresh miss |
+| `Stage_choice_increment` | 6 / 35 | 132 / 132 | unchanged FUNCTIONAL; fresh miss |
 | `func_800175D8` | 6 / 600 | 8 / 32 | unchanged FUNCTIONAL; excluded, untried |
 | `func_80031D5C` | 9 / 110 | 112 / 112 | unchanged FUNCTIONAL; fresh miss |
-| `func_8003B540` | 10 / 60 | 116 / 116 | unchanged FUNCTIONAL; fresh miss |
+| `Stage_choice_set` | 10 / 60 | 116 / 116 | unchanged FUNCTIONAL; fresh miss |
 | `func_80031F84` | 12 / 60 | 308 / 308 | unchanged FUNCTIONAL; fresh miss |
 | `func_80015DB4` | 18 / 300 | 308 / 308 | unchanged FUNCTIONAL; fresh miss |
 | `func_80039E50` | 25 / 505 | 348 / 348 | unchanged FUNCTIONAL; fresh miss |

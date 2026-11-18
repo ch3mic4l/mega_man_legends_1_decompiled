@@ -104,8 +104,8 @@ expected-object generation and history lookup (about six minutes in total).
 | st1a func_8011BDD8 | 114 / 4665 | 632 / 680 | Untried: allocator can change age/table/source; narrowing delta or hoisting reads is invalid. Coordinate/width/shade/loop forms already logged in hard-m7-swfixst1b, stageasm42/52 and prior solsw48. |
 | st1a func_8011C080 | 36 / 445 | 480 / 480 | Fresh filtering/read-only misses above. |
 | main func_8003AD14 | 50 / 277 | 1068 / 1068 | Untried: prior solsw37/49 already measured constants, stage/group snapshots, legal row cursors and loop/declaration forms; register/spill differences remain. |
-| main func_8003B4BC | 6 / 35 | 132 / 132 | Untried: word-address operand order; PS1_A/PS1_P round trip and negated-index matches were refused. Prior solsw2/37/49; row/snapshot/positive-guard forms already tried. |
-| main func_8003B540 | 10 / 60 | 116 / 116 | Untried: same address-order issue; compound updates, real rows, snapshots and positive guards already logged in prior solsw37/49. No unmasked-state semantics change. |
+| main Stage_choice_increment | 6 / 35 | 132 / 132 | Untried: word-address operand order; PS1_A/PS1_P round trip and negated-index matches were refused. Prior solsw2/37/49; row/snapshot/positive-guard forms already tried. |
+| main Stage_choice_set | 10 / 60 | 116 / 116 | Untried: same address-order issue; compound updates, real rows, snapshots and positive guards already logged in prior solsw37/49. No unmasked-state semantics change. |
 | shl_05 func_800D8928 | 15 / 270 | 608 / 616 | Untried: original flags self-store remains D2. hard-m7-devsweep1 and prior solsw14/37/49. |
 | shl_05 func_800D935C | 38 / 1605 | 220 / 244 | Untried: position self-stores remain D2; the self-store-free body is short. hard-m7-stagefam4 and prior solsw14/22/49. |
 | st06 func_80112C9C | 0 / 0 | 284 / 284 | Untried: overlapping word +0x15C and halfword +0x15E stores are dependent; independent-store permission does not legalize the historical form. hard-m7-devsweep2 and prior solsw48. |

@@ -1687,19 +1687,19 @@ s32 func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3) {
 /* func_8003B5B4's four callees (wraps.h, FTT_*), C in game_80037534.c and game_8003B8B0.c (FUNCTEST_DOUBLES): the hook when a test sets one, else the production function */
 FtTimerHook *ft_hook_func_8003B5B4;
 s32 __real_func_8003B360(s32 rec);
-s32 __real_func_8003B540(s32 stage, s32 rec, s32 state);
+s32 __real_Stage_choice_set(s32 stage, s32 rec, s32 state);
 void __real_func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void __real_func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
 
 s32 func_8003B360(s32 rec) {
     return ft_hook_func_8003B5B4 != NULL ? (s32)ft_hook_func_8003B5B4(FTT_B360, rec, 0, 0, 0, 0) : __real_func_8003B360(rec);
 }
-s32 func_8003B540(s32 stage, s32 rec, s32 state) {
+s32 Stage_choice_set(s32 stage, s32 rec, s32 state) {
     if (ft_hook_func_8003B5B4 != NULL) {
         ft_hook_func_8003B5B4(FTT_B540, stage, rec, state, 0, 0);
         return 1;
     }
-    return __real_func_8003B540(stage, rec, state);
+    return __real_Stage_choice_set(stage, rec, state);
 }
 void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag) {
     if (ft_hook_func_8003B5B4 != NULL) {

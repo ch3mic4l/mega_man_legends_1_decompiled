@@ -15,6 +15,7 @@
 # (-3584,2977), door 1 (CIRCLE facing 0; from z 3041 it does not open: 161 from the door's point is too far) to stage 5 (32400);
 # east to (7776,3072), a shot, door 2 (CIRCLE facing 3072) to stage 25 / area 3 (33492). End 34000: stage 25 / area 3,
 # (-6144,-1,8192), yaw 3072, HP 0, chapter 8. Beyond: with HP 0 the first hit kills (lane decomp's leg c3 died there).
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 pass:51579 LEFT,6
 pass:51591 L1,4
 pass:51597 L1,4

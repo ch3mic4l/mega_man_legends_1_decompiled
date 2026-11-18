@@ -8,6 +8,7 @@
 # Under --cd-timing cpu (pc_game's default) the CD-relative moments hold through CD finish 34 (pass ~3100, presses 1-380), then the
 # first ruin's area-1 fights go another way (actor positions differ by pass 3200) and press 381 (cd:35+4) is never reached: a fight
 # needs a re-recorded route (lane6's m7-pcplay9), not moved moments. Button timings only; no game data.
+# Inherited forges: none
 cd:7+31 START,6
 cd:9+30 CROSS,4
 cd:9+51 CROSS,4

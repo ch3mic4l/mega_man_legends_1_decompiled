@@ -25,6 +25,6 @@ Promoted in r1: `func_8002DDA0` (8bdb7d69a), `func_8002FA38` (2599fa641), `func_
 |---|---|---|
 | `func_8002EA50` (1,088 B) | 2,245 | Over 1,000 B, already the subject of lane6big7 and maintwentyfirst1. No new ruling opens its residue. |
 | `func_80039B80` | 20 | Matches only with the constant `1` parked in a local (devicelint D4). 11-04 refused a const local without a loop, and the plain form differs. |
-| `func_8003B4BC` (132 B) | 35 | Matches only with the negated index `(u32 *)row - -(rec >> 4)` or PS1_A arithmetic, which orders the address `addu` operands. Both are devices (lane4g/4h, solsw2, nearmiss1). The honest spellings are listed in `hard-m7-lane4g.md`. |
-| `func_8003B540` (116 B) | 60 | The same device as its twin `func_8003B4BC`. The farm permuter (farmhits26) found nothing better than 15. |
+| `Stage_choice_increment` (132 B) | 35 | Matches only with the negated index `(u32 *)row - -(rec >> 4)` or PS1_A arithmetic, which orders the address `addu` operands. Both are devices (lane4g/4h, solsw2, nearmiss1). The honest spellings are listed in `hard-m7-lane4g.md`. |
+| `Stage_choice_set` (116 B) | 60 | The same device as its twin `Stage_choice_increment`. The farm permuter (farmhits26) found nothing better than 15. |
 | `func_80038370` | 10 | The 0x60-byte frame gap. No same-file sibling covers it, and 11-04 refused a cross-file sibling and an unused array (D5). |

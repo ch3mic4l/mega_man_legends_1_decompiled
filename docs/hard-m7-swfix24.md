@@ -57,7 +57,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   reads it through the asm-label view `D_800987D8_view`, declared only inside the earlier `NON_MATCHING` block, so the body can't be built
   in place as it is). Left: the asm keeps `n` in s2 and `n * 12` in s1 across the probe call; here they are swapped. The queue records as
   `D_800ACE00[n].f0 / .f2 / ...`: 28 lines (score 1,023); the byte offset `off` dropped: 40; `off` as `u32` or declared first: 24.
-- `func_80046A0C` (`game_80043F34.c`, 296 B): 10 lines in place (score 610) in its committed form, which holds a `row16` codegen local
+- `Stage_effect_pickup_test` (`game_80043F34.c`, 296 B): 10 lines in place (score 610) in its committed form, which holds a `row16` codegen local
   assigned inside the call argument. The three tables as typed 2-D externs (`u16 D_80097EEC[][4]`, `u16 D_8008A678[][8]`, ...): 39 lines,
   312 against 296 B; the same through casts: 43.
 - `func_80035724` (`game_8003545C.c`, 452 B): 17 lines in place (score 1,000), 432 against 452 B. cc1 cross-jumps the two `side` arms'
@@ -78,7 +78,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 
 Not tried, with the reason:
 - `func_80039A60` (`game_80037534.c`): its jump table sits at 4 mod 8 of the file's `.rodata` (docs/rodata.md), so it can't match yet.
-- `func_8001B33C`, `func_80012BC4`, `func_8005A634`, `func_800545C8`, `func_8005B5D8`, `func_8001E4C4`, `func_8003B540`,
+- `func_8001B33C`, `func_80012BC4`, `func_8005A634`, `func_800545C8`, `func_8005B5D8`, `func_8001E4C4`, `Stage_choice_set`,
   `func_8001782C`, `func_80025874`: worked through in m7-swfix18..23 and farmperm3 / 4 (their hard docs); no new lead.
 - `game_80031618.c`'s functions: the file's `-G` question is a decision gate, not this lane's.
 

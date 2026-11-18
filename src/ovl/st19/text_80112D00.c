@@ -697,10 +697,8 @@ void func_801134E4(StgRec *r) {
     }
 }
 
-/* If state == 0: func_800322A8(rec, 7, 0); func_801139E4(rec, rec + 0x4E0, 0x12); f0D = 0; state++. Then func_801139E4(rec, rec + 0x4E0, 0x13) when D_800C4C58 == 5, and (..., 0x12) when it == 0x3C.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
+/* If state == 0: func_800322A8(rec, 7, 0); func_801139E4(rec, rec + 0x4E0, 0x12); f0D = 0; state++. Then func_801139E4(rec, rec + 0x4E0, 0x13) when D_800C4C58 == 5, and (..., 0x12) when it == 0x3C. */
+/* FAKEMATCH(D7, addr-across-call): the raw +0x4E0 address is formed at the top and held across the calls (D7, refused 2026-11-02), and the D_800C4C58 address is held in a pointer local for two reads across a call (refused 2026-11-09) */
 void func_80113548(StgRec *r) {
     /* device: early address held across calls (D7), refused */
     u8 *sub;
@@ -721,9 +719,6 @@ void func_80113548(StgRec *r) {
         func_801139E4(r, (St19Rec14 *)sub, 0x12);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113548);
-#endif
 
 /* Stage-object handler (handler-table caller not visible in C): on the first
  * frame (state 0) sets the animation via func_800322A8 and sub-record 0x4E0 to

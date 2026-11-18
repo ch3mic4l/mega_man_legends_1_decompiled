@@ -9,6 +9,7 @@
 # (0x604 at 0x860); the area-6 record sends the Flutter to stage 22: area 0 at 94706, 1, 0, 2, then stage 19 (st13, the
 # Clozer sub-gate) area 11 (the landed Flutter) at 95846; area 11 door 0 to area 12 (192,-352) at 96654; area 12 door 0
 # (48,-600, angle 0) to st13 area 0 (-256,-1,-876) at 96966. End 97400: stage 19 / area 0, chapter 7/7, HP 34.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 pass:87700 DOWN,6
 pass:87706 DOWN+LEFT,6
 pass:87718 LEFT,6
