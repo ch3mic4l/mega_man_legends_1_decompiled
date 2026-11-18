@@ -1431,6 +1431,36 @@ on the way back). m7-segroute111 keeps the presses below 43571:
   87279 (the check before the save); `/home/chris/MML1-lane3/build/pc/release-check/run-lhy7l96_/route-attack.jev`: life 80 at 91353
   (the end); `build/pc/sr111/final1/probe.log` samples every two passes: life 80 at 65608, 87280 and 91352.
 
+## P-S112: the attack win card at 62 (m7-segroute112)
+
+`card-attack-unforged-win` (`config/pc_play_attack_unforged.press`, from `card-attack`) saved at 11 of 80: robot 1 cost 35 (80 -> 45,
+its cube +16: 61 at the boss) and the boss 50. m7-segroute112 keeps the presses below 22262 (robot 0 down, hp 49) and re-records the
+rest (scratch: ignored `build/pc/sr112/`):
+- **Robot 0's second cube** at (1538, 4400) cannot be kept for after robot 1: it is gone by the time robot 1 is down (a walk over it
+  then gives nothing). Leaving it out moves robot 1's ambush (doorroute KITE `ambush`, `rapid`, home (1100, 5000), unchanged): robot 1
+  is down at 27782 after one hit (73 -> 68 at 25561), its wreck at (513, 6086), the item (`shots=` kind 13) at (513, 6186).
+- **Robot 1's drop** is the life cube and several Zenny crystals around the wreck (none of them in `recs=` or `shots=`). Walks over
+  the cube from other points took 25 to 110 Zenny (a card with Zenny 155 would differ from the old one in Zenny). A livewalk sweep
+  of one waypoint from 27800 (x 300..800, z 5700..6100, with 1, 60 or 150 idle steps first; 90 runs, `cs1/`, `cs60/`, `cs150/`) found
+  (400, 5900) with no wait: hp 80 at 27861, Zenny 45, then the item. After 150 idle steps the cube is gone too.
+- **The boss** (pool `D_800C3580` record b0, kind 0, life 4096) from 31790 at hp 80. Its 32-hit is a fan of kind-1 shots from
+  sub-mode 9. A KITE sweep with the Splash Mine (near 300..1000, far 900..1020, turn 150..350; 45 legs, `bs3/`) all die; climbs
+  (`routesearch.py climb`, each branch a one-press SEQ (a jump: CROSS, LEFT/RIGHT/DOWN+CROSS, or nothing) then the KITE with near
+  600..1000, far 900, turn 150..350; `cj2/`, `cj3/`, `cj4/`: 616, 620 and 240 runs) reach a win at 62: RIGHT+CROSS at 32080, LEFT+CROSS at 32108, CROSS at
+  32111, three hits (32021 -10, 32076 -4, 32123 -4), the boss at life 0 by 33010 with all 24 energy used, scene 7.
+- End as before: pass 38200, stage 5 area 1 at (-512, -1, 6400), Zenny 45, mine energy 0; the card at 38201 with life 62. Checks:
+  22600 (hp 73, (1210, 4738)), 31800 (hp 80, (1024, 7136)), 38200 (hp 62).
+- The card (`build/pc/cards/sr112-card-attack-unforged-win.mcd`) differs from the old one
+  (`build/pc/cards/release-run-lhy7l96_-card-attack-unforged-win.mcd`) in life (+0x1CC, 11 -> 62) and the seal's seed and sum words
+  (+0x170, +0x1B0, +0x1F0, +0x370, +0x1D30, +0x1EE0 blocks) only; play time and the map visit record are equal.
+- All seven children (`route-cityhall_raid`, `route-car_heal_yass`, `route-road_stage10`, `card-cityhall-unforged-heal`,
+  `attack-unforged-win-continue`, `cityhall-unforged-seven`, `cityhall-unforged-heal`) replay every state line identically from
+  either card, rand_calls too (step 1; 5,203 to 59,073 lines each, 0 differ; ignored `build/pc/sr112/kold/*.jev` against
+  `build/pc/sr112/knew/*.jev`): the Continue sets life from life_max. End place, Zenny, inventory, weapon and its energy, flags and
+  chapter are equal.
+- On the discarded first preamble (robot 1's cube from (563, 5786), Zenny 155) the same search found a win at 80 (a RIGHT+CROSS at
+  32437 over the fan, hp 80 at 38200): the life is in reach, but only with Zenny 110 above the card's (not committed).
+
 ## P-71: Energy Charge before the cardon arrival save (m7-pcplay71)
 
 `card-earned-cardon-arrival-survey` (`config/pc_play_seg_cardon_earned_arrival.press`) saved at life 42 of 80, so its Continue
