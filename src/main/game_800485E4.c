@@ -9702,8 +9702,8 @@ typedef struct {
     u8 width;  /* its map's width and height */
     u8 height;
     s32 word;
-    s16 f08;
-    s16 f0A;
+    s16 origin_x; /* Map_stage_marker_draw reads the origin to locate the player on the map. */
+    s16 origin_y;
 } StageRow;
 PS1_LAYOUT(StageRow, 12);
 extern StageRow D_8008D19C[];
@@ -9740,15 +9740,15 @@ typedef struct {
 } RectU16;
 
 void Map_clear_near_bits(void);
-void func_8005DE28(void);
+void Map_stage_marker_draw(void);
 
-/* Runs Map_clear_near_bits and then func_8005DE28. */
+/* Runs Map_clear_near_bits and then Map_stage_marker_draw. */
 void func_8005DCB4(void) {
     Map_clear_near_bits();
-    func_8005DE28();
+    Map_stage_marker_draw();
 }
 
-extern s16 D_8008D1A4[], D_8008D1A6[]; /* the stage table's two halfwords at +8 and +10 of a row (StageRow f08, f0A) */
+extern s16 D_8008D1A4[], D_8008D1A6[]; /* the stage table's two halfwords at +8 and +10 of a row (StageRow origin_x, origin_y) */
 extern s8 D_80098038[], D_80098044[]; /* two 9-entry signed offset lists (extent known from the copy; [] keeps lui addressing) */
 
 extern u8 D_8008D19E[], D_8008D19F[]; /* the stage table row's width and height (+2, +3 of D_8008D19C's row) */
@@ -9800,7 +9800,7 @@ void func_8005E9F8(RectU16 *arg0);
 /* Draws the stage marker on the map overlay while D_80098004 has bit 1 set and D_800C1B69 is 0: the cursor position D_80098014/D_80098018
  * (reset to (8, 0x60) while D_8009801C is 0), the player's offset from the current stage's table entry in units of 0x200, and a
  * 0x36-square frame behind it (func_8005E9F8). */
-void func_8005DE28(void) {
+void Map_stage_marker_draw(void) {
     RectU16 pos, size, delta, frame;
     s32 row;
     s32 origin_x, origin_y;
@@ -9816,8 +9816,8 @@ void func_8005DE28(void) {
         D_80098018 = 0x60;
     }
     row = D_80098794;
-    origin_x = D_8008D19C[row].f08;
-    origin_y = D_8008D19C[row].f0A;
+    origin_x = D_8008D19C[row].origin_x;
+    origin_y = D_8008D19C[row].origin_y;
     D_80098034 = 6;
     delta.x = ((s32)((u32)D_800B51C4[0] - (u32)origin_x) >> 9) - 5;
     delta.y = ((s32)((u32)D_800B51C8[0] - (u32)origin_y) >> 9) - 5;
@@ -9843,7 +9843,7 @@ void Map_view_reset(void) {
     Map_pan_y = 0;
 }
 
-/* The map view of the SELECT screen, one frame (func_80016528 step 1; the map: the gate is bit 1 of D_80098004, the bit func_8005DE28 draws the stage marker for): the D-pad (D_800C0C26 bits 0x10 up, 0x40 down,
+/* The map view of the SELECT screen, one frame (func_80016528 step 1; the map: the gate is bit 1 of D_80098004, the bit Map_stage_marker_draw draws the stage marker for): the D-pad (D_800C0C26 bits 0x10 up, 0x40 down,
  * 0x80 left, 0x20 right) pans the view offsets Map_pan_x / Map_pan_y by 2 a frame, each clamped to +-0x20; the scale D_80098034 is set to 6, and the map's size in cells (the stage table row D_80098794 at
  * +2 / +3) times the scale, centred in the 320 x 240 screen plus the pan, is the rectangle func_8005E144 draws (clip: the whole screen, Map_backdrop_draw). */
 void Map_view_update(void) {

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, coordinates and the expected words of the literal rows (computed from
  * the asm's description by a separate transcription, no bytes read from the disc or the EXE); the 20 tile texture words are the constants of the asm's case blocks. */
-/* Equivalence test of the FUNCTIONAL `func_8005E144` (src/main/game_800485E4.c): the map overlay's drawing, called by func_8005DE28 with the cursor position, the
+/* Equivalence test of the FUNCTIONAL `func_8005E144` (src/main/game_800485E4.c): the map overlay's drawing, called by Map_stage_marker_draw with the cursor position, the
  * window size, the first cell and the frame (title and stage rungs, a leaf apart from rsin, rcos and SetDrawArea, which run for real: libgte's table lookup with the
  * table D_80092348 filled by the test, libgpu's draw-area packet). The expectation comes from the original asm of func_8005E144 (func_8005E144.s of the matching
  * build's split, 2,228 bytes), read instruction by instruction:
