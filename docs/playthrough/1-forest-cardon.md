@@ -1473,12 +1473,19 @@ pieces, which changes the card and its children. Scratch: ignored `build/pc/sr11
   "moved 1,500 units in one step" arrival rule compared with the point from before the dodge.
 - **A no-hit win at 80** (`j1/r1/P32648_v04`): livewalk from 31790, a KITE with a dodge of kind-1 shots (r 500, side -1, near 1000,
   turn 150) for 230 steps (no fire), then the P-S112 KITE (near 800, far 900, turn 150), and one climbed LEFT+CROSS at 32648 (else a
-  32 hit at 32658). The boss at life 0 at 33080, end at (-512, 6400) from 33347, hp 80 at 38199; the state line at 38199 equals
-  P-S112's in every field but hp and rand_calls. **But** the dodging let the stream wear group 0's window records 79 (32105..32117)
-  and 82 (32129..32141) to d 0: the card saved at 38201 has their states cleared (+0x493, +0x494) and the stage 5 unit count
-  +0x1E2 at 2 (`docs/key-facts.md`). From that card six of the seven children replay differently from pass 10187 (yaw first;
-  `route-cityhall_raid` ends in stage 0 at (2822, -4833), not stage 6; `attack-unforged-win-continue` alone is equal). Not committed.
-- **The state line's `wrcut`** (`3a092a0cf`) counts the pieces the save's walk would clear: 0 on P-S112's route, 2 on the 80 win,
+  32 hit at 32658). The boss at life 0 at 33080, end at (-512, 6400) from 33347, hp 80 at 38199. Endpoint comparison: the whole
+  replay `rp80/` against P-S112's `build/pc/sr112/rp62` (both captured before `units5` / `units6` / `wrcut` existed, so one schema,
+  74 fields): at 38199 they differ in hp (62 -> 80) and rand_calls (222689 -> 222521) only. **But** on this route (the no-hit route
+  this search found; the search did not show that every no-hit route must) the dodging let the stream wear group 0's window records
+  79 (32105..32117) and 82 (32129..32141) to d 0: the card saved at 38201 has their states cleared (+0x493, +0x494) and the stage 5
+  unit count +0x1E2 at 2 (`docs/key-facts.md`). Children comparison: `build/pc/sr113/k80/*.jev` (step 1, from the 80 card) against
+  P-S112's `build/pc/sr112/knew/*.jev`; only `k80` has the three new fields, so they differ on every line raw, and the comparison
+  drops them and compares every other field, rand_calls included: `attack-unforged-win-continue` matches on all 5,201 lines, the
+  other six first diverge in yaw at pass 10187 (`route-cityhall_raid` ends in stage 0 at (2822, -4833), not stage 6). Not committed.
+- **The state line's `wrcut`** (`3a092a0cf`; contract narrowed by m7-segroute113fix, `7de432aad`) counts the pieces the save's walk
+  would clear and store: only whole 16-record words before the index's terminator (func_8003B140 never stores the last, partial
+  word), and only in gmode 3 (`-3` otherwise: during the stage load the index is in place before its objects are, which read 31 on
+  the intact route from 4973 to 5112; `-1` no group, `-2` an index outside RAM): 0 on P-S112's route, 2 on the 80 win,
   3 on a 72 and a 76 win from other dodge legs (the 72's card differs at +0x492, +0x495 and +0x497 as well). Searches then scored
   `wrcut != 0` as a loss:
   - dodge-then-KITE sweeps from 31790 (`w150/`, `w250/`, 264 runs with two named records; `rs1/`, 112 random dodge legs with
