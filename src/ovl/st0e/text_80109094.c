@@ -472,14 +472,16 @@ void func_8010A228(StgRec *arg0);
  * sets f38.y and f0E = 8, or moves the player to f38 and starts func_8001A050(0x176). Other stages pick f10 from
  * f0F, then adjust f38.y and f05 from D_800C1CAA, D_800C1CA6 or D_800C1CA8. Always ends with f08 = 1, f40 =
  * 0x2C808080, f0D = 0x78, func_8010A228(rec). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C builds byte-identical (at commit 372abf016) only through devices: the unused pad[4] that sizes the frame (frame-pad), D_800C1CA4's address held in `flag` across func_80042238, func_80048EA4 and func_8001A050 for the store at the end of the standing arm (addr-across-call), the raw `(u8 *)rec + 0x2C` pointer held across the calls (D7) and the narrow copy w2 of v for the halfword store (a narrow copy, refused 2026-11-01; outside the 2026-11-16 style-device classes). Kept as the PC body, the PS1 build is INCLUDE_ASM; functest st0e_func_80109DEC (src/pc/functest/st0e_func_80109DEC.c, model entryinit.h) is registered. */
 void func_80109DEC(StgRec *rec) {
     PL_WORK *pl;
     u8 *p2c;
     s16 w; /* narrow copy of D_800C1CAA: loaded once and stored from the same register */
     s32 v;
     s16 w2; /* matching form: narrow copy of v for the halfword store, which keeps the load sign-extended and the store from a second register */
-    /* unused frame slot shared with the sibling functions st13:func_80105A5C, st14:func_80101F2C (in other stage overlays): the same 72 B frame, registers saved at sp+48/52/56/60/64/68, unused local area sp+16..47 */
-    s32 pad[4]; /* matching form: unused, gives the original's 0x48-byte frame */
+    /* unused: sizes the original's 72 B frame (unused local area sp+16..47); no same-file sibling covers it, so it is the frame-pad device (refused 2026-11-01 / 11-07; the copies in other overlays are not frame evidence, 11-04) */
+    s32 pad[4];
     s16 x; /* the compared x, stored back as it is; matching form: a halfword, widening it changes 17 listing lines, the register choices and the frame (0x48 to 0x40) */
     s32 ux; /* the second copy reloads x as an unsigned halfword: the (u16) casts keep that load (also for y and z) */
     s16 *flag;
@@ -510,7 +512,7 @@ void func_80109DEC(StgRec *rec) {
         func_8002F9C4((u8 *)rec, (u8 *)rec + 0xC); /* PS1-layout */
     }
     rec->f0B = rec->f0D;
-    if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
+    if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
         rec->f10 = (s32)PS1_A(D_801105EC);
         if ((rec->f05 & 0xF) != 0 || *(flag = D_800C1CA4) /* matching form: the address stays in a register for the store at the end of the success path */ != 0) {
             rec->f09 = 0;
@@ -614,6 +616,9 @@ void func_80109DEC(StgRec *rec) {
     rec->f0D = 0x78;
     func_8010A228(rec);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_80109DEC);
+#endif
 
 /* Calls D_80110630[f09](rec) as a StgFn, then func_80051B68(rec, 5, -1, 0). */
 void func_8010A228(StgRec *rec) {
@@ -636,7 +641,7 @@ void func_8010A284(StgRec *rec) {
  * puts the player in mode 3 with its position saved at +0x428..+0x442); otherwise it clears bit 6 of the player's +0xBD and goes back to state 0.
  * The same function as st13's func_80105F14 (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof; functest st0e_func_8010A2A4 (src/pc/functest/st0e_func_8010A2A4.c) is registered. */
 void func_8010A2A4(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *p2c = (u8 *)obj + 0x2C; /* PS1-layout: the halfword at +0x32 */
@@ -755,7 +760,7 @@ void func_8010A5D8(StgRec *obj) {
     s16 step; /* s16: the signed step is loaded as lbu + sll/sra 24 only through a halfword temp */
 
     /* PS1-layout: the object's y (f38.y) is read and written as the unsigned halfword at +0x3A, as in func_80106408 */
-    if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
+    if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
         if (obj->f0D != 0x30) {
             /* kept as written: cast `(s8)` removed changes 23 lines (448 -> 440 B) */
             *(u16 *)((u8 *)obj + 0x3A) += (s8)obj->f0E; /* PS1-layout */
@@ -813,9 +818,9 @@ void func_8010A798(StgRec *rec) {
     u32 *p2c = &rec->f2C;
     s32 d;
 
-    if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
+    if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
         rec->f38.y += (s8)rec->f0E; /* (s8) needed: the step is signed; without it 35 lines differ, 676 -> 668 B */
-        *(s32 *)((u8 *)pl + 0x42C) = (*(u16 *)((u8 *)pl + 0x43A) = *(u16 *)((u8 *)pl + 0x43A) + (s8)rec->f0E) << 16; /* PS1-layout */
+        *(s32 *)((u8 *)pl + 0x42C) = (u32)(*(u16 *)((u8 *)pl + 0x43A) = *(u16 *)((u8 *)pl + 0x43A) + (s8)rec->f0E) << 16; /* PS1-layout */
         if (*(s16 *)((u8 *)rec + 0x3A) >= (s32)*p2c) { /* PS1-layout */
             func_80042314((u8 *)pl);
             pl->fBD &= 0xBF;
@@ -827,7 +832,7 @@ void func_8010A798(StgRec *rec) {
     } else if (!(rec->f05 & 0xF0)) {
         /* (s8) needed: without it 35 lines differ, 676 -> 668 B */
         *(s16 *)((u8 *)rec + 0x3A) += (s8)rec->f0E; /* PS1-layout */
-        D_800B55DC = (D_800B55EA += (s8)rec->f0E) << 16;
+        D_800B55DC = (u32)(D_800B55EA += (s8)rec->f0E) << 16;
         if (*(s16 *)((u8 *)rec + 0x3A) >= (s32)*p2c) { /* PS1-layout */
             func_80042314((u8 *)pl);
             rec->f09 = 0;
@@ -845,7 +850,7 @@ void func_8010A798(StgRec *rec) {
         if (D_800B5206[0] == 0x7FF) {
             /* (s8) needed: without it 22 lines differ, 676 -> 668 B */
             *(s16 *)((u8 *)rec + 0x3A) += (s8)rec->f0E; /* PS1-layout */
-            D_800B55DC = (D_800B55EA += (s8)rec->f0E) << 16;
+            D_800B55DC = (u32)(D_800B55EA += (s8)rec->f0E) << 16;
         }
         d = *(s16 *)((u8 *)rec + 0x3A) - (s32)rec->f2C; /* PS1-layout */
         if ((d < 0 ? -d : d) >= 0x460) {

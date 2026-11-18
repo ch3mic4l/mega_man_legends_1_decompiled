@@ -177,3 +177,15 @@ def test_t2_and_v1_over_the_whole_review_range(tree):
     git(tree, "commit", "-qam", "[docs] two hits")
     found = [f for f in rp.lint(p, None, tree) if f[0] in ("V1", "T2")]
     assert [r for r, _, _ in found] == ["T2"] and f"the review range ends at {head}" in found[0][2]
+
+
+def test_n1_a_summary_count_that_its_table_does_not_hold(tree):
+    """m7-retrolint3: tools/tablesum.py runs as [N1] over the report (tests/test_tablesum.py has the forms)."""
+    head = git(tree, "rev-parse", "HEAD")
+    rep = tree / ".team" / "r.md"
+    body = ("# r\n\n## Summary\n\n- 3 functions promoted.\n\n## Units\n\n| unit | functions |\n|---|---|\n| st00 | 1 |\n| st01 | 1 |\n"
+            "| **total** | **{n}** |\n\nTested: {head} (make check)\n\nSTATUS: DONE\n")
+    rep.write_text(body.format(n=3, head=head))
+    assert [f[0] for f in rp.lint(rep, tree=tree)] == ["N1"]
+    rep.write_text(body.format(n=2, head=head))
+    assert rp.lint(rep, tree=tree) == []

@@ -269,7 +269,8 @@ def test_plan_balances_longest_first():
 # --- tools/orch/gate_pytest.sh: the split by config/gate_pytest.tsv, the farm verdict, the local-window fallback and the retries ----------
 
 FAKE_PYTEST = r"""#!/bin/bash
-# fake pytest: records its files, fails when one of them holds FAIL
+# fake pytest: records its files, fails when one of them holds FAIL; KILL in a file: its runner (the shard's subshell) dies, no rc written
+for a in "$@"; do case $a in tests/*) grep -q KILL "$a" && kill -9 $(ps -o ppid= -p $PPID) $PPID;; esac; done
 for a in "$@"; do case $a in tests/*) echo "$a" >> "$GP_RAN";; esac; done
 for a in "$@"; do case $a in tests/*) grep -q FAIL "$a" && { echo "FAILED $a::t"; echo "1 failed in 0.1s"; exit 1; };; esac; done
 # FLAKY in a file: it fails the first time only (a marker beside $GP_RAN remembers)
@@ -280,10 +281,19 @@ FAKE_FARM = r"""#!/bin/bash
 # fake gate_pytest_farm.py: --out DIR --rev R --times T FILE...; $GP_FARM_RC: 0 pass, 1 one failing shard, 2 no verdict,
 # crash (a traceback, exit 1, no results), partial (exit 0 but only the first file's shard fetched), norc (exit 1, a shard without rc),
 # norcpass (exit 0 and PASS, a shard without rc); $GP_FARM_RC2, when set, is the mode from the second call on (the retry)
-echo try >> "$GP_FARM_CALLS"
+echo try >> "$GP_FARM_CALLS"; echo "$4" >> "$GP_FARM_CALLS.rev"
+# GP_MOVE: the branch moves while the first try runs (a commit lands on HEAD)
+[ -n "$GP_MOVE" ] && git commit -q --allow-empty -m moved
 [ -n "$GP_FARM_RC2" ] && [ "$(wc -l < "$GP_FARM_CALLS")" -ge 2 ] && GP_FARM_RC=$GP_FARM_RC2
 out=$2; shift 6
 [ "$GP_FARM_RC" = 2 ] && { echo "gate_pytest_farm: error: farm unreachable" >&2; echo "gate-pytest-farm: no verdict (farm unreachable)"; exit 2; }
+# die: the coordinator (farm_part, this runner's parent) is killed before it records any result or fallback (review m7-retrolint3fix P1)
+[ "$GP_FARM_RC" = die ] && { kill -9 $PPID; exit 1; }
+# stale: no verdict (exit 2) but a complete set of rc-0 shards left, in a folder that cannot be written (it cannot be cleared either);
+# pubfail: no verdict, and a folder farml0 beside the results blocks the fallback shard lists (review m7-retrolint3fix2 P1)
+[ "$GP_FARM_RC" = stale ] && { printf '%s\n' "$@" > $out/farm00; echo "$# passed" > $out/farm00.log; echo 0 > $out/farm00.rc; chmod a-w $out
+  echo "gate_pytest_farm: cleanup: rm failed" >&2; echo "gate-pytest-farm: no verdict (cleanup)"; exit 2; }
+[ "$GP_FARM_RC" = pubfail ] && { mkdir -p "$(dirname $out)/farml0"; echo "gate-pytest-farm: no verdict (farm unreachable)"; exit 2; }
 [ "$GP_FARM_RC" = crash ] && { echo "FileNotFoundError: [Errno 2] No such file or directory: 'zstd'" >&2; exit 1; }
 [ "$GP_FARM_RC" = partial ] && { echo "$1" > $out/farm00; echo "1 passed" > $out/farm00.log; echo 0 > $out/farm00.rc; echo "gate-pytest-farm: PASS (fake)"; exit 0; }
 [ "$GP_FARM_RC" = norcpass ] && { printf '%s\n' "$@" > $out/farm00; echo "$# passed" > $out/farm00.log; echo "gate-pytest-farm: PASS (fake)"; exit 0; }
@@ -307,19 +317,25 @@ def shenv(tmp_path):
         (t / f"tests/test_{n}.py").write_text("ok\n")
     (t / "config/gate_pytest.tsv").write_text("file\tclass\treason\ntests/test_a.py\tfarm\tx\ntests/test_b.py\tfarm\tx\ntests/test_c.py\tlocal\textract/\n")
     subprocess.run(["git", "init", "-q"], cwd=t, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "base"], cwd=t, check=True)
     for name, body in (("pytest", FAKE_PYTEST), ("farm", FAKE_FARM)):
         p = tmp_path / name
         p.write_text(body)
         p.chmod(0o755)
     e = dict(os.environ, GATE_PYTEST_PYTEST=str(tmp_path / "pytest"), GATE_PYTEST_FARM=str(tmp_path / "farm"), GATE_PYTEST_RETRY_SECS="0",
              GATE_PYTEST_TRIES="2", GP_RAN=str(tmp_path / "ran"), GP_FARM_CALLS=str(tmp_path / "calls"), GP_FARM_RC="0",
-             LOCAL_WINDOW_NOW="2026-11-02T12:00")
+             LOCAL_WINDOW_NOW="2026-11-02T12:00", GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
+             GIT_COMMITTER_EMAIL="t@t")
     log = tmp_path / "gate.log"
+
+    (tmp_path / "tmp").mkdir()
+    e["TMPDIR"] = str(tmp_path / "tmp")   # the run's $D: a stale try's read-only folder is made writable again below
 
     def run(**kw):
         r = subprocess.run(["bash", str(t / "tools/orch/gate_pytest.sh"), str(log)], env={**e, **kw}, capture_output=True, text=True, timeout=120)
         ran = sorted(set((tmp_path / "ran").read_text().split())) if (tmp_path / "ran").exists() else []
         calls = len((tmp_path / "calls").read_text().split()) if (tmp_path / "calls").exists() else 0
+        subprocess.run(["chmod", "-R", "u+w", str(tmp_path / "tmp")])
         return r.returncode, log.read_text(), ran, calls
     return {"repo": t, "run": run}
 
@@ -387,6 +403,75 @@ def test_gate_pytest_sh_a_runner_crash_or_partial_results_is_no_verdict(shenv, m
     assert rc == 1 and calls == 2 and "incomplete results" in log
     assert "the farm gave no verdict after 2 tries" in log and "gate-pytest none (2 files): rc 2: no farm verdict" in log
     assert "tests/test_a.py" not in ran and "tests/test_b.py" not in ran
+
+
+def test_gate_pytest_sh_a_moving_branch_keeps_one_revision_for_the_try_and_the_retry(shenv, tmp_path):
+    # m7-retrolint3 (immutable revision input): HEAD was resolved per call, so a retry after a commit landed tested another revision
+    base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=shenv["repo"], capture_output=True, text=True).stdout.strip()
+    rc, log, ran, calls = shenv["run"](GP_FARM_RC="flaky", GP_MOVE="1")
+    moved = subprocess.run(["git", "rev-parse", "HEAD"], cwd=shenv["repo"], capture_output=True, text=True).stdout.strip()
+    assert rc == 0 and calls == 2 and moved != base
+    assert (tmp_path / "calls.rev").read_text().split() == [base, base]
+
+
+def test_gate_pytest_sh_a_given_branch_is_resolved_once_before_the_first_submit(shenv, tmp_path):
+    # review m7-retrolint3 P2: GATE_PYTEST_REV went to the farm as given, so a branch name was re-resolved per try; it is now one commit
+    repo = shenv["repo"]
+    subprocess.run(["git", "branch", "lane9"], cwd=repo, check=True)
+    subprocess.run(["git", "checkout", "-q", "lane9"], cwd=repo, check=True)
+    base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+    rc, log, ran, calls = shenv["run"](GATE_PYTEST_REV="lane9", GP_FARM_RC="flaky", GP_MOVE="1")   # lane9 moves during the first try
+    moved = subprocess.run(["git", "rev-parse", "lane9"], cwd=repo, capture_output=True, text=True).stdout.strip()
+    assert rc == 0 and moved != base and (tmp_path / "calls.rev").read_text().split() == [base, base]
+
+
+def test_gate_pytest_sh_a_given_revision_that_names_no_commit_fails_before_any_submit(shenv, tmp_path):
+    rc, log, ran, calls = shenv["run"](GATE_PYTEST_REV="1" * 40)
+    assert rc == 1 and calls == 0 and f"gate-pytest: GATE_PYTEST_REV={'1' * 40} names no commit" in log
+
+
+def test_gate_pytest_sh_a_local_shard_without_an_exit_code_fails_the_gate(shenv):
+    # m7-retrolint3 (every shard accounted for): a local shard whose runner died left no .rc and was skipped, so the gate passed
+    (shenv["repo"] / "tests/test_c.py").write_text("KILL\n")
+    rc, log, ran, calls = shenv["run"]()
+    assert rc == 1 and "gate-pytest shard0: no exit code (its runner died): no verdict" in log
+
+
+def test_gate_pytest_sh_a_fallback_farm_shard_without_an_exit_code_fails_the_gate(shenv):
+    # review m7-retrolint3 P1: inside the window the farm's files run here as farmlN; a farmlN runner that died left no .rc and was
+    # skipped, so the gate passed with a farm-assigned file untested
+    (shenv["repo"] / "tests/test_a.py").write_text("KILL\n")
+    rc, log, ran, calls = shenv["run"](GP_FARM_RC="crash", LOCAL_WINDOW_NOW="2026-11-02T05:30")
+    assert rc == 1 and re.search(r"gate-pytest farml[01]: no exit code \(its runner died\): no verdict", log)
+
+
+@pytest.mark.parametrize("now", ["2026-11-02T12:00", "2026-11-02T05:30"])
+def test_gate_pytest_sh_a_dead_farm_coordinator_fails_the_gate(shenv, now):
+    # review m7-retrolint3fix P1: the coordinator died after clearing the farm results and before recording a fallback; the farm files
+    # had neither a farm result nor a fallback .rc, and the gate passed on the local shards alone
+    rc, log, ran, calls = shenv["run"](GP_FARM_RC="die", LOCAL_WINDOW_NOW=now)
+    assert rc == 1 and calls == 1 and ran == ["tests/test_c.py", "tests/test_pc_shutdown.py"]
+    assert "gate-pytest: the farm coordinator exited 137: no verdict" in log
+    assert "gate-pytest: the farm files' recorded verdicts do not cover the 2 farm files exactly once (0 recorded): no verdict" in log
+
+
+@pytest.mark.parametrize("now", ["2026-11-02T12:00", "2026-11-02T05:30"])
+def test_gate_pytest_sh_a_rejected_try_s_stale_complete_results_never_count(shenv, now):
+    # review m7-retrolint3fix2 P1: a no-verdict runner left complete rc-0 shards in a folder the coordinator could not clear (nor
+    # publish the fallback lists into); the coordinator returned 0 and the final coverage check counted the rejected try's shards
+    rc, log, ran, calls = shenv["run"](GP_FARM_RC="stale", LOCAL_WINDOW_NOW=now)
+    assert rc == 1 and calls == 1 and ran == ["tests/test_c.py", "tests/test_pc_shutdown.py"]
+    assert "gate-pytest: farm try 1: cannot clear its rejected results: no verdict" in log
+    assert "gate-pytest: the farm coordinator exited 1: no verdict" in log
+    assert "(0 recorded): no verdict" in log and "gate-pytest farm00" not in log
+
+
+def test_gate_pytest_sh_a_fallback_that_cannot_be_published_fails_the_coordinator(shenv):
+    # review m7-retrolint3fix2 P1: the fallback shard lists could not be written, and the coordinator still returned 0
+    rc, log, ran, calls = shenv["run"](GP_FARM_RC="pubfail", LOCAL_WINDOW_NOW="2026-11-02T05:30")
+    assert rc == 1 and calls == 1 and ran == ["tests/test_c.py", "tests/test_pc_shutdown.py"]
+    assert "gate-pytest: cannot publish the fallback shard lists: no verdict" in log
+    assert "gate-pytest: the farm coordinator exited 1: no verdict" in log
 
 
 def test_gate_pytest_sh_a_runner_crash_inside_the_window_runs_the_farm_files_here(shenv):

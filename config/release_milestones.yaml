@@ -12762,15 +12762,16 @@ milestones:
   milestone: seg_lake_earned_mb_uptown_win
   start: card-lake-earned-mb-city-gauge
   cd_timing: cpu
-  frames: 26920
-  evidence: 'docs/pc-playthrough.md (m7-pcplay58): segroute77''s Uptown-win inputs (lane3 5c2409fe7) unchanged on the Machine Buster branch with
-    the Life Gauge: the terminal, Uptown, the life-8128 record won, flag 0x52; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry);
-    no new forge'
+  frames: 32012
+  evidence: 'm7-uptown2: m7-pcplay58''s Uptown-win inputs to pass 20400 (segroute77''s, lane3 5c2409fe7), then a live fight found by
+    routesearch beam with no life lost and stage window record 59 kept (pc_game --jev-wrec 3:59): the life-8128 record won at 29596 with
+    life 96, so the Continue gives +0 (E3 retired); sub-city 1 replays identically; flag 0x52; no forge inherited (the Woods 0x604
+    forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_uptown_win.press
-  input_sha256: 9c32bf6ca7776d0335b8f58948de48547b7568a57655f9a12526b6a8647381e6
+  input_sha256: 81582ef6e9495954d766719dede1cc23a1073fbc1fba5b6a1bb87d9f7971fb25
   card:
     generate: true
-    at: 26900
+    at: 31992
     files: 1
     chain: copy
   checks:
@@ -12802,7 +12803,7 @@ milestones:
       hp_max: 96
       flag523: 1
     evidence: 'm7-pcplay58 PC replay: the heal terminal on the way, chapter 8 pending 9'
-  - pass: 26880
+  - pass: 31972
     facts:
       stage: 25
       win: 44
@@ -12811,7 +12812,7 @@ milestones:
       y: -1
       z: 0
       yaw: 0
-      hp: 48
+      hp: 96
       gmode: 3
       msg: 0
       chapter: 9
@@ -12829,13 +12830,15 @@ milestones:
       wsel: 8
       hp_max: 96
       flag523: 1
-    evidence: 'm7-pcplay58 PC replay: the Uptown fight won, stage 25 area 3, chapter 9, life 48 (segroute77: 48)'
+    evidence: 'm7-uptown2 PC replay: the Uptown fight won with no hit and record 59 kept, stage 25 area 3, chapter 9, life 96 (m7-pcplay58: 48 at 26880)'
 - id: card-lake-earned-mb-subcity1
   milestone: seg_lake_earned_mb_subcity1
   start: card-lake-earned-mb-uptown-win
   cd_timing: cpu
   frames: 13040
-  evidence: 'docs/pc-playthrough.md (m7-pcplay58): segroute77''s sub-city-1 inputs (lane3 5c2409fe7) unchanged on the Machine Buster branch; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay58): segroute77''s sub-city-1 inputs (lane3 5c2409fe7) unchanged on the Machine Buster branch; the parent
+    card saves at 96/96 since m7-uptown2, so the Continue adds 0; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster
+    is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_subcity1.press
   input_sha256: 7caff01349f48784ba8c8a7ed082ee0a0db92dcff60ec738638edacf078f8e78
   card:

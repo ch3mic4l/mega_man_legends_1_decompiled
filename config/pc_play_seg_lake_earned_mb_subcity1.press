@@ -1,5 +1,5 @@
 # m7-pcplay58: Uptown to sub-city 1 on the Machine Buster branch. Start: card-lake-earned-mb-uptown-win (stage 25 area 3, life
-# 48/96; Continue refills 96). segroute77's inputs (lane3 config/pc_play_seg_earned_ch9_subcity1.press at 5c2409fe7, read-only,
+# 96/96 since m7-uptown2: the parent saves at 96/96 and the Continue adds 0). segroute77's inputs (lane3 config/pc_play_seg_earned_ch9_subcity1.press at 5c2409fe7, read-only,
 # 1,042 presses, adapted there from decomp's segroute64 sub-city-1 suffix) unchanged: via stage 18, the Main Gate front, stage 9
 # area 3 and stage 25 to stage 29 area 0, sub-city 1's street (512, -1, 8960), yaw 0, life 96, chapter 9. Card at 13020. No forge
 # on this leg.

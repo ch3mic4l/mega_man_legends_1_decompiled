@@ -175,6 +175,13 @@ def test_livewalk_command_patches_the_route_and_names_the_card(tmp_path, monkeyp
     assert cmd[5:] == [str(tmp_path / "o/r1/P160_v00"), "--card1", "build/pc/cards/a.mcd", "--preamble", str(tmp_path / "p.press"), "--from-pass", "160",
                        "--end-pass", "700", "--step", "2", "--timeout", "2400", "--fight"]
     assert json.loads(route_file.read_text())[1] == {"act": "DODGE", "jy": -200}
+    # m7-uptown2: spec "wrec" goes to livewalk's --wrec (pc_game --jev-wrec), and its fields are names like any state field
+    run = rs.Runner(dict(spec, wrec="3:59"), tmp_path / "o", 99)
+    cmd = run.command({"label": "r1/P160_v01", "pre": str(tmp_path / "p.press"), "from": 160, "end": 700, "params": {}})
+    assert cmd[-2:] == ["--wrec", "3:59"]
+    states = [rs.jev_run.parse_state_line(f"S pass={p} hp=96 wr3_59=3 wd3_59={d}") for p, d in ((1, 20), (3, 20), (5, 0))]
+    assert rs.evaluate("min_of('wd3_59') != 0", rs.names(states)) == (False, None)
+    assert rs.evaluate("min_of('wd3_59') != 0", rs.names(states[:2])) == (True, None)
     for bad in ({"score": "hp"}, {"runner": "nope", "score": "hp"}, {"runner": {"cmd": ["x"]}}):
         with pytest.raises(rs.SpecError):
             rs.Runner(bad, tmp_path / "o", 1)
@@ -270,6 +277,16 @@ def test_beam_with_nothing_alive_says_so(toy, capsys):
     rc = rs.main(["beam", write(params={"dodge": [0], "dmg": 100}), str(tmp / "b"), "--pre", pre, "--start", "100", "--stop", "700", "--seg", "200", "--k", "2"])
     out = capsys.readouterr().out.splitlines()
     assert rc == 1 and out[0] == "100-300: 0/2 alive; no earlier slice to go back to, stopping" and out[1] == "routesearch beam: nothing lived through the first slice"
+
+
+def test_beam_backs_off_further_when_a_slice_fails_again(toy, capsys):
+    # m7-uptown2: a lineage that always lives through 300-500 and always dies in 500-700 is left: the second failure at 500 backs off
+    # two slices, to 100, not back to 300 forever
+    tmp, write, pre = toy
+    rc = rs.main(["beam", write(params={"dodge": [1], "dmg": 100}, alive="last_pass <= 500"), str(tmp / "b"), "--pre", pre, "--start", "100",
+                  "--stop", "700", "--seg", "200", "--k", "1", "--width", "1", "--max-back", "2", "--jobs", "1"])
+    backs = [x.split("; ")[1] for x in capsys.readouterr().out.splitlines() if x.startswith("500-700")]
+    assert rc == 0 and backs == ["back to the slice at 300", "back to the slice at 100", "went back 2 times, stopping"]
 
 
 def test_score_hits_and_cut_commands(toy, capsys):

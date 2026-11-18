@@ -17,12 +17,24 @@ findings of the named classes in it and still flags everything else; an excluded
 src/main, src/ovl, src/logo): a known class, no excluded class, a definition right below it, and a one-line text. It also checks
 that the marked function's body holds no excluded UB-class form (a cast word read or store over narrower fields: D14's +0x15C casts, D16's
 cast stores and the `cast-read` reads, found by tools/devicelint.py's own walk, `source_ub_sites`; the record layouts come from the working
-tree's include/, with --range from the --head revision's include/). It also checks the functest rule: every marked function needs a row in `src/pc/functest/main.c`'s registry (`name`, `<unit>_name` or `main_name`);
+tree's include/, with --range from the --head revision's include/). It checks the body (m7-retrolint1, fixed by m7-retrolint1fix), in range mode only
+(orchestrator 2026-11-17, until the user's FAKEMATCH body ruling; the no-range run prints one line saying so; no exemptions):
+the marked definition must be the FUNCTIONAL one the promotion replaced (normally the `#ifdef NON_MATCHING` one), token for token
+with comments removed (a lexer that keeps string/character literals and directive literals as written). The history of the file is
+walked back commit by commit (git's simplified history, so a lane's own commits) to the promotion; in each parent the function is
+found by name, else by its place among the file's definitions (a rename in the same commit as a body change is still seen), and a
+move to another file is followed. The promotion is compared exactly: only the wrapper, the marker, comments and the function's own
+name may change. A later `[sym]` commit's consistent one-to-one rename of default names (`func_`/`D_`/`var_`/`temp_`/`spNN`/
+`argN`/`unkNN`/`fNN`) into names that are neither default names nor symbols the file already has is applied to the FUNCTIONAL body
+before the comparison; nothing else is. A changed declaration or statement, a promotion straight from INCLUDE_ASM and a lineage
+that cannot be traced through a parent are findings. It also checks the functest rule: every marked function needs a row in `src/pc/functest/main.c`'s registry (`name`, `<unit>_name` or `main_name`);
 without a range, the working tree's markers against the working tree's registry. With `--range BASE [--head HEAD]` (HEAD by
 default), every marked function of the HEAD tree against HEAD's registry (a row lost since BASE is named as lost). Stdlib only. Exit 0
 clean, 1 findings, 2 usage error.
 """
 import argparse
+import difflib
+import functools
 import os
 import re
 import subprocess
@@ -141,6 +153,7 @@ def has_row(names, path, func):
     return func in names or (u is not None and f"{u}_{func}" in names) or (u is None and f"main_{func}" in names)
 
 
+@functools.lru_cache(maxsize=4096)
 def git_show(rev, path):
     r = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, text=True)
     return r.stdout if r.returncode == 0 else None
@@ -155,6 +168,368 @@ def c_files(paths):
             for n in sorted(names):
                 if n.endswith(".c"):
                     yield os.path.join(dp, n)
+
+
+# --- The body check (m7-retrolint1, retro 2026-11-17 proposal 1): a FAKEMATCH body is the FUNCTIONAL body it replaced.
+# The promotion may remove the `#ifdef NON_MATCHING` / `INCLUDE_ASM` wrapper, add the marker and change comments; nothing else.
+# Cases: m7-fakematch1 r1 review #2 (st13 func_80109BEC, `u8 sel` -> `s32 sel`), m7-fakematch6 r1 review #1 (st0c func_801028DC
+# family, `s32 entry, rec;` -> `s32 rec;`).
+# One lexer for comments, literals and directives together (m7-retrolint1fix, review #4): a comment delimiter inside a string or
+# character literal is literal text, and a directive keeps its literals as written (only the whitespace outside them is folded).
+LEX_RE = re.compile(r"""
+    (?P<ws>\s+)
+  | (?P<com>/\*.*?(?:\*/|\Z)|//[^\n]*)
+  | (?P<str>"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')
+  | (?P<id>[A-Za-z_]\w*)
+  | (?P<num>\.?\d(?:[\w.]|[eEpP][+-])*)
+  | (?P<cont>\\\n)
+  | (?P<op>->|\+\+|--|<<=|>>=|<<|>>|<=|>=|==|!=|&&|\|\||[-+*/%&|^]=|\.\.\.|.)
+""", re.S | re.X)
+# Identifiers a rename never touches: C keywords and the base types (a `u8` -> `s32` change is a declaration change, not a name).
+FIXED_IDS = set("""auto break case char const continue default do double else enum extern float for goto if inline int long register
+    return short signed sizeof static struct switch typedef union unsigned void volatile while
+    s8 s16 s32 s64 u8 u16 u32 u64 sint8 sint16 sint32 uint8 uint16 uint32 NULL""".split())
+# Decompiler and default names, which the naming pass (a `[sym]` commit) may replace: a consistent rename of these is no finding.
+HEX = r"(?=[0-9A-F]*\d)[0-9A-F]+"
+DEFAULT_NAME_RE = re.compile(rf"^(?:func_[0-9A-Fa-f]{{8}}|D_[0-9A-Fa-f]{{8}}\w*|jtbl_\w+|(?:var|temp|phi|saved_reg)_\w+|sp{HEX}(?:_\w+)?"
+                             rf"|arg\d+|(?:unk|f|pad|field_){HEX})$")
+
+
+def tokens(text):
+    """[(kind, text, line)] of C text with its comments removed. A preprocessor line (`#` first on its line, with its
+    continuations and the comments inside it) is one `pp` token: its literals as written, every run of whitespace and comments
+    between its parts one space, a backslash-newline splice removed (it adds no space). Lines are the source lines."""
+    out = []
+    pos, line, bol = 0, 1, True
+    pp = None           # (parts, line) of the directive being read
+    while pos < len(text):
+        m = LEX_RE.match(text, pos)
+        kind, tok = m.lastgroup, m.group(0)
+        pos = m.end()
+        nl = tok.count("\n")
+        if pp is not None:
+            if kind == "ws" and nl:
+                out.append(("pp", _pp_text(pp[0]), pp[1]))
+                pp = None
+            elif kind == "cont":
+                pass            # a splice joins its lines and means nothing else (review #3: `M\` + `(x)` is `M(x)`)
+            elif kind in ("ws", "com"):
+                pp[0].append(" ")
+            else:
+                pp[0].append(tok)
+        elif kind == "op" and tok == "#" and bol:
+            pp = (["#"], line)
+        elif kind not in ("ws", "com", "cont"):
+            out.append((kind, tok, line))
+        line += nl
+        if kind == "ws":
+            bol = bol or bool(nl)
+        elif kind != "com":
+            bol = False
+    if pp is not None:
+        out.append(("pp", _pp_text(pp[0]), pp[1]))
+    return out
+
+
+def _pp_text(parts):
+    """A directive's text: the parts as written, each run of separators one space, `# define` read as `#define`."""
+    out = []
+    for p in parts:
+        if p != " " or (out and out[-1] != " "):
+            out.append(p)
+    text = "".join(out).strip()
+    return "#" + text[1:].lstrip()
+
+
+@functools.lru_cache(maxsize=512)
+def definitions(text):
+    """{name: [(header+body tokens, line, under_non_matching)]} of the function definitions of a C file's text. A definition is
+    `name ( ... ) {` at brace depth 0; its header runs back to the previous `;`, `}` or preprocessor line. under_non_matching:
+    one enclosing condition names NON_MATCHING (the FUNCTIONAL wrapper)."""
+    toks = tokens(text)
+    out = {}
+    depth = 0
+    stack = []          # enclosing #if texts
+    i = 0
+    n = len(toks)
+    while i < n:
+        kind, tok, line = toks[i]
+        if kind == "pp":
+            d = tok[1:].strip().split(None, 1)
+            word = d[0] if d else ""
+            if word in ("if", "ifdef", "ifndef"):
+                stack.append(tok)
+            elif word == "endif" and stack:
+                stack.pop()
+            i += 1
+            continue
+        if tok == "{":
+            depth += 1
+        elif tok == "}":
+            depth = max(0, depth - 1)
+        elif depth == 0 and kind == "id" and i + 1 < n and toks[i + 1][1] == "(" and tok not in FIXED_IDS:
+            j, par = i + 1, 0
+            while j < n:
+                if toks[j][1] == "(":
+                    par += 1
+                elif toks[j][1] == ")":
+                    par -= 1
+                    if par == 0:
+                        break
+                j += 1
+            if j + 1 < n and toks[j + 1][1] == "{":
+                k, b = j + 1, 0
+                while k < n:
+                    if toks[k][0] != "pp" and toks[k][1] == "{":
+                        b += 1
+                    elif toks[k][0] != "pp" and toks[k][1] == "}":
+                        b -= 1
+                        if b == 0:
+                            break
+                    k += 1
+                h = i
+                while h > 0 and toks[h - 1][0] != "pp" and toks[h - 1][1] not in (";", "}"):
+                    h -= 1
+                body = [(kd, t) for kd, t, _ in toks[h:k + 1]]
+                out.setdefault(tok, []).append((body, toks[h][2], any("NON_MATCHING" in s for s in stack)))
+                i = k + 1
+                continue
+        i += 1
+    return out
+
+
+def pick_definition(defs, name):
+    """The definition of `name` to compare: the one under a NON_MATCHING condition when there are several."""
+    cands = defs.get(name) or []
+    for c in cands:
+        if c[2]:
+            return c
+    return cands[0] if cands else None
+
+
+def rename_map(old, new):
+    """{old id: new id} when the two token lists differ only by a consistent one-to-one rename of default names (the naming pass),
+    else None. Equal lists give {}."""
+    if len(old) != len(new):
+        return None
+    fwd, back = {}, {}
+    for (ko, to), (kn, tn) in zip(old, new):
+        if to == tn:
+            if fwd.get(to, to) != to or back.get(tn, tn) != tn:
+                return None
+            fwd[to] = back[tn] = to
+            continue
+        if ko != "id" or kn != "id" or to in FIXED_IDS or tn in FIXED_IDS or not DEFAULT_NAME_RE.match(to):
+            return None
+        if fwd.setdefault(to, tn) != tn or back.setdefault(tn, to) != to:
+            return None
+    return {a: b for a, b in fwd.items() if a != b}
+
+
+def first_difference(old, new):
+    """(index, old snippet, new snippet) of the first token where two token lists part."""
+    i = 0
+    while i < min(len(old), len(new)) and old[i] == new[i]:
+        i += 1
+    snip = lambda t: " ".join(x for _, x in t[max(0, i - 3):i + 4]) or "(end)"
+    return i, snip(old), snip(new)
+
+
+def git_lines(*args):
+    r = subprocess.run(["git", *args], capture_output=True, text=True)
+    return r.stdout.splitlines() if r.returncode == 0 else []
+
+
+def holds_asm(text, name):
+    """The file's text keeps `name` as assembly (an INCLUDE_ASM line naming it)."""
+    return re.search(rf"^[ \t]*INCLUDE_ASM\([^\n]*\b{re.escape(name)}\b", text, re.M) is not None
+
+
+def asm_names(text):
+    """[(line, name)] of the INCLUDE_ASM lines of a file's text."""
+    return [(text.count("\n", 0, m.start()) + 1, m.group(1))
+            for m in re.finditer(r"^[ \t]*INCLUDE_ASM\([^\n]*?,\s*(\w+)\s*\)", text, re.M)]
+
+
+def entries(text):
+    """The function names of a file's text in source order (definitions and INCLUDE_ASM lines, each name once)."""
+    seen, out = set(), []
+    items = [(d[1], name) for name, lst in definitions(text).items() for d in lst] + asm_names(text)
+    for _, name in sorted(items):
+        if name not in seen:
+            seen.add(name)
+            out.append(name)
+    return out
+
+
+def predecessor(name, new_text, old_text):
+    """(old name, old definition tokens or None when it is INCLUDE_ASM only, marked) of the function `name` of new_text in an
+    older version of the file, or None. Found by name, else by its place (m7-retrolint1fix, review #3): the definitions of the two
+    versions aligned in source order, a name of the new version that stands where a name of the old one stood (and that old name
+    gone) is that function renamed. This is independent of the bodies, so a rename and a body change in one commit are seen."""
+    if old_text is None:
+        return None
+    defs = definitions(old_text)
+    old = name if (name in defs or holds_asm(old_text, name)) else None
+    if old is None:
+        new_seq, old_seq = entries(new_text), entries(old_text)
+        sm = difflib.SequenceMatcher(None, old_seq, new_seq, autojunk=False)
+        for op, i1, i2, j1, j2 in sm.get_opcodes():
+            if op == "replace" and i2 - i1 == j2 - j1 and name in new_seq[j1:j2]:
+                cand = old_seq[i1 + new_seq[j1:j2].index(name)]
+                if cand not in new_seq:
+                    old = cand
+        if old is None:
+            return None
+    d = pick_definition(defs, old)
+    return (old, d[0] if d else None, old in marked(old_text))
+
+
+@functools.lru_cache(maxsize=256)
+def file_graph(rev, path):
+    """{commit: ([parent, ...], subject)} of the commits that changed `path` up to `rev`, newest first (git's simplified history:
+    a merge that took the file from one side is followed down that side; parents are rewritten to the earlier changes)."""
+    out = {}
+    for ln in git_lines("log", "--parents", "--format=%H%x00%P%x00%s", rev, "--", path):
+        if ln.count("\x00") == 2:
+            h, ps, subj = ln.split("\x00")
+            out[h] = (ps.split(), subj)
+    return out
+
+
+@functools.lru_cache(maxsize=1024)
+def file_scope_names(text):
+    """The names a C file's text declares at file scope: identifiers at brace and paren depth 0 (definitions, externs, typedefs,
+    globals), the INCLUDE_ASM names and the `#define`d names."""
+    out, brace, par = set(), 0, 0
+    for kind, tok, _ in tokens(text or ""):
+        if kind == "pp":
+            m = re.match(r"#define\s+(\w+)", tok)
+            if m:
+                out.add(m.group(1))
+        elif tok in "{}":
+            brace = max(0, brace + (1 if tok == "{" else -1))
+        elif tok in "()":
+            par = max(0, par + (1 if tok == "(" else -1))
+        elif kind == "id" and brace == 0 and par == 0 and tok not in FIXED_IDS:
+            out.add(tok)
+    return out | {n for _, n in asm_names(text or "")}
+
+
+def declared_at(rev, path, text, name):
+    """`name` is a file-scope symbol at `rev`: in `path` (whose text is `text`) or in any other source file or header there."""
+    if name in file_scope_names(text):
+        return True
+    for h in git_lines("grep", "-l", "-w", "-e", name, rev, "--", *SOURCE_DIRS, "include"):
+        q = h.split(":", 1)[1]
+        if q != path and name in file_scope_names(git_show(rev, q)):
+            return True
+    return False
+
+
+def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_path, parent, commit):
+    """The renames a later commit made in a marked function: {old: new} when the commit is a `[sym]` commit and the change is a
+    consistent one-to-one rename of default names into names that are no default names, each the rename that commit recorded
+    (review #2 of m7-retrolint1fix: the new name declared nowhere before it, and a file-scope old name declared nowhere after
+    it, so a call moved to another existing symbol is no rename); else {} (whatever else changed shows in the final
+    comparison)."""
+    if old_def == new_def or not subject.startswith("[sym]"):
+        return {}
+    m = rename_map(old_def, new_def)
+    if m is None or any(DEFAULT_NAME_RE.match(v) for v in m.values()):
+        return {}
+    for a, b in m.items():
+        if declared_at(parent, old_path, old_text, b):
+            return {}           # the new name stood for a symbol already: a swap, not a rename
+        if declared_at(parent, old_path, old_text, a) and declared_at(commit, new_path, new_text, a):
+            return {}           # a global whose old name is still declared: the call moved, the symbol was not renamed
+    return m
+
+
+def promotion_finding(func, final, c, opath, old, old_def, renames, name, promoted):
+    """The findings for the promotion in commit `c` of `old` (opath at c's parent). The promotion itself is compared exactly, at
+    that commit (m7-retrolint1fix2, review #1): the marked definition as `c` committed it (`promoted`) must be the FUNCTIONAL
+    definition token for token, only the function's own name (`old` -> `name`) changing. The later commits are checked apart:
+    `promoted`, with the renames of the later [sym] commits applied oldest first, must be the final definition."""
+    where = f"{opath} at {c[:12]}^" + (f", then named {old}" if old != func else "")
+    if old_def is None:
+        return [f"{func}: FAKEMATCH promoted from INCLUDE_ASM ({where}; promoted in {c[:12]}): a FAKEMATCH is a FUNCTIONAL body "
+                "that already builds byte-identical, unchanged"]
+    want = [(k, name if (k == "id" and t == old) else t) for k, t in old_def]     # the promotion may name the function
+    if want != promoted:
+        i, was, now = first_difference(want, promoted)
+        return [f"{func}: FAKEMATCH body differs from the FUNCTIONAL body it replaced ({where}; promoted in {c[:12]}): `{was}` "
+                f"-> `{now}`; only the wrapper, the marker and comments may change"]
+    for m in reversed(renames):
+        want = [(k, m.get(t, t) if k == "id" else t) for k, t in want]
+    if want == final:
+        return []
+    i, was, now = first_difference(want, final)
+    return [f"{func}: FAKEMATCH body differs from the body promoted in {c[:12]} ({where}): `{was}` -> `{now}`; after the "
+            "promotion only comments may change (and default names, in a [sym] commit)"]
+
+
+def body_findings(path, func, text, rev, hops=8):
+    """[message] for a marked function whose definition is not the FUNCTIONAL one it replaced. Walks the history of `path` back
+    from `rev` commit by commit down to the promotion, finding the function in each parent by name or by its place (predecessor),
+    and keeping the renames of [sym] commits (sym_renames); a function that moved files (a unit split) is followed to the file of
+    the commit's parent that held it. `text` is `path` at `rev`."""
+    cur = pick_definition(definitions(text), func)
+    if cur is None:
+        return []
+    final, name, renames = cur[0], func, []
+    for _ in range(hops):
+        graph = file_graph(rev, path)
+        c = next(iter(graph), None)
+        while c is not None:
+            parents, subject = graph[c]
+            text_c = git_show(c, path)
+            d = pick_definition(definitions(text_c or ""), name)
+            if d is None:
+                return [f"{func}: FAKEMATCH lineage unresolved: {name} not in {path} at {c[:12]}"]
+            chosen = None
+            for p in parents:
+                old_text = git_show(p, path)
+                pred = predecessor(name, text_c, old_text)
+                if pred is None:
+                    continue
+                if pred[0] == name and pred[1] == d[0] and pred[2]:
+                    chosen = (p, pred, old_text)
+                    break
+                chosen = chosen or (p, pred, old_text)
+            if chosen is None:
+                break           # not in this file before c: created here, or moved in from another file
+            p, (old, old_def, old_marked), old_text = chosen
+            if not old_marked:
+                return promotion_finding(func, final, c, path, old, old_def, renames, name, d[0])
+            renames.append(sym_renames(subject, old_def, d[0], old_text, text_c, path, path, p, c))
+            name, c = old, p
+        if c is None:
+            return []
+        # c brought the function into `path`: find it in c's parent (git's rename/copy source of the file, then any file that names it)
+        parent = git_lines("rev-parse", "--verify", "-q", f"{c}^")
+        if not parent:
+            return []           # a history that starts marked (the root commit): no earlier version to compare with
+        cands = [ln.split("\t")[1] for ln in git_lines("diff", "--name-status", "-M", "-C", parent[0], c, "--", *SOURCE_DIRS)
+                 if ln[:1] in "RC" and ln.split("\t")[-1] == path]
+        cands += [h.split(":", 1)[1] for h in git_lines("grep", "-l", "-w", "-e", name, parent[0], "--", *SOURCE_DIRS)]
+        found = None
+        for q in cands:
+            if q.endswith(".c") and q != path:
+                pred = predecessor(name, text_c, git_show(parent[0], q))
+                if pred is not None:
+                    found = (q, pred)
+                    break
+        if found is None:
+            return [f"{func}: FAKEMATCH lineage unresolved: {name} appears in {path} at {c[:12]} and no file of its parent "
+                    "holds it"]
+        q, (old, old_def, old_marked) = found
+        if not old_marked:
+            return promotion_finding(func, final, c, q, old, old_def, renames, name, d[0])
+        renames.append(sym_renames(graph[c][1], old_def, d[0], git_show(parent[0], q), text_c, q, path,
+                                    parent[0], c))
+        rev, path, name = parent[0], q, old
+    return [f"{func}: FAKEMATCH lineage unresolved: more than {hops} file moves"]
 
 
 def main(argv=None):
@@ -198,6 +573,8 @@ def main(argv=None):
         new = registry_names(open(reg, encoding="utf-8").read()) if os.path.isfile(reg) else set()
         files = list(c_files(paths))
         read = lambda p: open(p, encoding="utf-8", errors="replace").read()
+    if not args.range:
+        print("body check: range mode only until the FAKEMATCH body ruling; docs/fakematch-census.md", file=sys.stderr)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import devicelint   # imported here: devicelint imports this module for the marker classes
     tmp = None
@@ -222,6 +599,11 @@ def main(argv=None):
                     print(f"{p}:{line}: {func}: FAKEMATCH function holds an excluded UB-class form ({cls}: {EXCLUDED[cls]}): "
                           f"`{site}`: {msg}; it stays FUNCTIONAL")
                     total += 1
+        for func in sorted(funcs) if args.range else ():
+            # The promoted body is the FUNCTIONAL body it replaced (the history of HEAD; range mode only, orchestrator 2026-11-17).
+            for msg in body_findings(p, func, text, head):
+                print(f"{p}: {msg}")
+                total += 1
         for func in funcs:
             if has_row(new, p, func):
                 continue
