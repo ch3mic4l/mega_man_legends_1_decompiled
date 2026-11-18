@@ -901,7 +901,7 @@ void func_8010DA10(StgRec *arg0) {
     u8 s;
 
     s = idx[rand() & 0xF];
-    t = (StgSubTail *)&arg0->sub;
+    t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout: the st05 tail at +0x348 */
     switch (s) {
     case 0:
         arg0->fAC = func_8010FCD8(arg0->f02);
@@ -1005,7 +1005,7 @@ s32 func_8010FCD8(u8);
  * = 9 and state = 10, otherwise fAC = func_8010FCD8(f02) and state += 1; then in both cases f64 = f352 when f35C
  * != 0 else (f352 + 0x800) & 0xFFF, and f35E = f366. */
 void func_8010DDDC(StgRec *arg0) {
-    StgSubTail *t = (StgSubTail *)&arg0->sub;
+    StgSubTail *t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout: the st05 tail at +0x348 */
 
     if (arg0->fA7 < 0 && arg0->f02 != 0x49) {
         arg0->fAC = func_8010FCC8(arg0->f02);
@@ -1816,13 +1816,13 @@ void func_80063BC8(s32, s32, s32, s32);
 /* When func_8003A13C() == 0: func_80063BC8(&pos, 0xD, 0, (u8)f0C) and sub.cnt += 1. Then always f56 = (f56 +
  * (s16)func_80031BEC(&pos, player pos (Player_work +0x14), f56, sub.f6)) & 0xFFF. */
 void func_8010F710(StgRec *arg0) {
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (func_8003A13C() == 0) {
         func_80063BC8((s32)PS1_A(&arg0->pos), 0xD, 0, (u8)arg0->f0C);
         arg0->sub.cnt++;
     }
-    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, arg0->sub.f6)) & 0xFFF;
+    arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->sub.f6)) & 0xFFF;
 }
 
 s32 Camera_move_end_scene_restore(void);
