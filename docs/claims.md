@@ -913,7 +913,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits | m7-names56 r1 named st14 and st08 locals and parameters and the st08 tile animation initializers. See `docs/naming-log.md`. Farm test: lane tip (orchestrator) | in review |
 | farmhits | m7-names57 r1 documented six st0d handlers, named st0d locals and st09 frame arrays, and cleared inherited form findings in two handlers. See `docs/naming-log.md`. Farm test: lane tip (orchestrator) | in review |
 | farmhits (lane1) | m7-names58 r1 documented 50 st00 and four st13 routines, named three callbacks and seven local or parameter identifiers, and cleared inherited form or extent findings in four st13 handlers. See `docs/naming-log.md`. Farm test: lane tip (orchestrator) | in review |
-| farmhits (lane1) | m7-names59 r1 corrected two st00 comments, named four st1a tile-pair initializers and eight st05 routines, and added five st05 behavior comments and eight local or parameter names. See `docs/naming-log.md`. Farm test: lane tip (orchestrator) | in review |
+| farmhits (lane1) | m7-names59 r1 corrected two st00 comments, named four st1a tile-pair initializers and seven st05 routines, and added five st05 behavior comments and eight local or parameter names. See `docs/naming-log.md`. Farm test: lane tip (orchestrator) | in review |
 
 ## Coordination point: `game_80037534.c`
 

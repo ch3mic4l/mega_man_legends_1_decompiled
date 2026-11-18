@@ -837,7 +837,7 @@ extern u32 D_80137754[];
 void func_8012A920(ObjHdr *h);
 void func_8012AA30(StgRec *arg0);
 void func_80037738(s32 a, s32 b);
-s32 St05_finish_scene_from_flags(void);
+s32 func_8012AFA0(void);
 u8 *func_80031618(void);
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 extern s16 D_80137820[]; /* 8-byte entries */
@@ -850,7 +850,7 @@ extern u8 D_80137840[], D_80137842[], D_80137844[];
  * f38 position and a table entry (D_80137840/42/44, indexed by f0E and f03) as 16.16 values into
  * the object at D_800BC730; case 4 gets a record from func_80031618() and, when it is non-NULL, fills it as an effect;
  * the later cases wait on D_800987B0[0], player fA7 < 0 or D_80098A58 mask 0x08000000 and call
- * func_80063BC8, St05_finish_scene_from_flags and Sce_flag_test(0x671 / 0x672) checks. Cases 7 and 15 call
+ * func_80063BC8, func_8012AFA0 and Sce_flag_test(0x671 / 0x672) checks. Cases 7 and 15 call
  * func_80042314(player), set mask 0x02 in the player's f00, then func_80031A4C(rec) and
  * func_8001DCD0(0x670), but only once func_8003A13C() == 0; cases 8, 9 and 16 to 20 do nothing. */
 void func_8012AB24(StgRec *record) {
@@ -912,7 +912,7 @@ void func_8012AB24(StgRec *record) {
                 func_80037738(Map_cell_tile(D_80137820 + (s8)record->f0E * 4) | 0xF0000, 0x2710);
                 func_8001DA8C(0x672);
             }
-            St05_finish_scene_from_flags();
+            func_8012AFA0();
             *(u32 *)((u8 *)record + 0x44) /* PS1-layout */ = PS1_A(fx);
             record->f00 &= 0xFD;
             record->f09++;
@@ -973,7 +973,7 @@ void func_8012AB24(StgRec *record) {
             } else if (record->f03 == 2) {
                 func_8001DA8C(0x672);
             }
-            St05_finish_scene_from_flags();
+            func_8012AFA0();
             record->f09 = record->f09 + 1;
         }
         break;
@@ -1004,7 +1004,7 @@ extern s8 D_800C1B88;
 /* End of a scene step of this stage: once both scene flags 0x671 and 0x672 are set it picks a scene (func_8001E3F0 and func_8001E390: with the flags 0x575 and 0x576 both set scene 8
  * and 0x2E5, else scene 4 (one of them set) or 5 (neither) with flag 0x205 and 0x2E6), clears the flags 0x7E0 and 0x236, sets 0x206 and the byte D_800C1B88, and returns 1;
  * returns 0 while a flag of the pair is still clear. What the scene numbers mean on screen was not seen. */
-s32 St05_finish_scene_from_flags(void) {
+s32 func_8012AFA0(void) {
     if (Sce_flag_test(0x671) == 0) {
         return 0;
     }

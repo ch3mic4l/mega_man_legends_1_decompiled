@@ -6867,8 +6867,8 @@ name `Stg_anim_start` is already in use in st00.
 The names58 follow-up identifies the position at 0x310 in st00
 `func_8010730C` and the record stored in fF0 in `func_80110244`.
 Four st1a tile-pair initializers now carry the scene flag numbers they test.
-The st05 names cover two message steps, four flag-driven steps, scene
-completion and kind 0x1F allocation. See the address and evidence rows in
+The st05 names cover two message steps, four flag-driven steps and kind 0x1F
+allocation. See the address and evidence rows in
 `docs/naming.md`.
 
 | Overlay | Function | Local and parameter names |
@@ -6882,4 +6882,5 @@ completion and kind 0x1F allocation. See the address and evidence rows in
 The four st05 routines in the table and `func_8012D420` also gained
 behavior descriptions. The st1a `Stg_player_in_front_box` name waits for
 overlapping family files to clear. The st05 `Math_distance_3s16` proposal
-shares its name with an existing main symbol.
+shares its name with an existing main symbol. The st05 scene-completion
+name stays proposed pending the caller's D16 store.

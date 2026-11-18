@@ -28,7 +28,6 @@ Stg_integrate_clamped_velocity = 0x80122764; // type:func
 Stg_turn_relative_to_player = 0x801090AC; // type:func
 St05_step_message_32 = 0x8012C1F4; // type:func
 St05_step_message_34 = 0x8012C29C; // type:func
-St05_finish_scene_from_flags = 0x8012AFA0; // type:func
 St05_spawn_kind_1F = 0x8012B484; // type:func
 St05_step_flag_606 = 0x8010573C; // type:func
 St05_step_flag_607 = 0x8010582C; // type:func
