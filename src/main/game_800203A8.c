@@ -3695,7 +3695,7 @@ extern s32 D_80098550, D_80098554;
 extern s16 D_800BBCF8[]; /* the 64-entry sine table (game.c) */
 extern u8 D_800C4C48[], D_800C0DC0[];
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buffers) */
-s16 func_8005EBC4(void);
+s32 func_8005EBC4(void);
 
 /* Projects the record's vertex (halfwords +0x3A8, +0x3AA, +0x3AC) with the rotation and translation words at scratchpad 0x08..0x24 (RTPS), takes z =
  * SZ3 / 4, sets the colour word at scratchpad 0xE4 (0x24808080; unless the byte D_800C4C48 is set, the two getters func_8005EBC4 / func_8005EBD4 may
