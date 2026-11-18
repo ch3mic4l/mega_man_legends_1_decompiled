@@ -1315,50 +1315,45 @@ s32 Camera_move_end_scene_restore(void) {
 #define CAMB(off) (*((u8 *)&D_800A3958 + (off)))
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80039E50.c (pc_functest); not matched (docs/hard-m7-card-t9zy.md): 8 differing lines of 87 (the load of D_800A3964 comes ahead of the
- * 0x200 stores, which moves their register). */
-/* Proposed name: Camera_start_player (FUNCTIONAL, renamed when it matches). Starts the camera on the player (PS1-layout offsets of the camera block): the position vector (+0x48) is copied to +0x68, +1 = 2, +0xA = 0x40, D_80097D2C and +0x3C = 0x200, +0x44 = 0x30,
- * +9 = -4, D_800B55FD = 0, +0x24 = +0xC, +0x28 = +0x10 masked to 0xFFF, +0x2C = +0x14; the target (+0x88) is the player's position with the height lowered by 0x96 (+0x8C), and
- * the goal yaw (+0x40) is the player's turn plus half a turn (masked), moved by a full turn when it is more than half a turn from +0x28 (the short way round, as in Camera_move_start). */
+/* Starts the camera on the player using its home position. Lowers the target by 0x96
+ * and points opposite the player's heading, taking the shorter turn. */
 void func_80039E50(void) {
+    CameraWork *camera = &D_800A3958;
     s32 cur, yaw;
 
-    CAMB(1) = 2;
-    CAMB(0xA) = 0x40;
-    *(Vec16 *)&CAMW(0x68) = *(Vec16 *)&CAMW(0x48);
+    camera->mode = 2;
+    camera->ticks = 0x40;
+    camera->position = camera->home;
+    /* Set the camera defaults before copying its tuning values. */
     D_80097D2C = 0x200;
-    CAMW(0x3C) = 0x200;
-    CAMW(0x24) = CAMW(0xC);
-    CAMW(0x5C) = 0x96;
-    CAMW(0x44) = 0x30;
-    *(s8 *)&CAMB(9) = -4;
-    cur = CAMW(0x10) & 0xFFF;
-    CAMW(0x88) = D_800B51C4[0];
+    camera->height = 0x96;
+    camera->distance = 0x200;
+    camera->f44 = 0x30;
+    camera->transition = -4;
+    camera->f24 = camera->followDistance;
+    cur = camera->heading & 0xFFF;
+    camera->target.w[0] = D_800B51C4[0];
     D_800B55FD[0] = 0;
-    CAMW(0x28) = cur;
-    CAMW(0x2C) = CAMW(0x14);
-    CAMW(0x8C) = D_800B51C6[0] - 0x96;
-    CAMW(0x90) = D_800B51C8[0];
+    camera->yaw = cur;
+    camera->f2C = camera->cameraDistance;
+    camera->target.w[1] = D_800B51C6[0] - 0x96;
+    camera->target.w[2] = D_800B51C8[0];
     yaw = (D_800B5206[0] + 0x800) & 0xFFF;
-    CAMW(0x40) = yaw;
+    camera->goal = yaw;
     if (yaw < cur) {
         s32 d = cur - yaw;
         s32 lo = cur - 0x1000;
         if (yaw - lo < d) {
-            CAMW(0x40) = yaw + 0x1000;
+            camera->goal = yaw + 0x1000;
         }
     } else {
         s32 d = yaw - cur;
         s32 hi = yaw - 0x1000;
         if (cur - hi < d) {
-            CAMW(0x28) = cur + 0x1000;
+            camera->yaw = cur + 0x1000;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039E50);
-#endif
 
 void Camera_move_start(s32 *target, s32 dist, s32 yaw, s32 pitch);
 
