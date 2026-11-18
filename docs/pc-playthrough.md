@@ -348,6 +348,10 @@ entry still warns.
    Buster route from the earned Main Gate door save adds the arena intro,
    the boss encounter, the blue shockwave in combat and the Game Over screen. The gate compares display state and every RGB
    pixel. P9 records the alternate Clozer samples and the pixel differences in the Uptown and Main Gate boss shots.
+   *m7-framecover3:* 74 moments, 74 match, from 21 card runs and the plain New Game boot. The earned Clozer Console save
+   adds the Flutter lifting beside the tower, turning and climbing, then the encounter in the air. An unmodified chapter 11
+   save at `pass:54590` after the earned Machine Buster win adds the ending camera and rolling credits. Both sides replay the
+   same inputs from each save. P9 records the individual passes and the route divergence on the uninterrupted ending trial.
 5. **P5, solved by m7-p5wall1: the barrier in area 2 is the game's gate.** The "garbage texel" wall at z 14592 is drawn by
    the placed-model pool `D_800BF118` (32 slots of 0x50 B; `func_80029B94` -> `Model_draw_placed` -> `func_8002A6E8`, found with
    a gdb watchpoint on the packet words): additive (abr 1) quads from texture page (640, 256) 4 bpp with CLUT (0, 502), whose texels

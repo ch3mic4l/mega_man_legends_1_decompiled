@@ -143,6 +143,8 @@ every task under it, while the reviews run. When every commit is in and the chec
   the report without `STATUS:`, `servbot job launch --kind command --type farmtest --arg rev=$(git rev-parse HEAD) --arg
   steps=pc-check,pc-test-farm --task ID`, `servbot park ID --job jN`, and on RESUMED add the summary lines and `STATUS: DONE`. Codex lanes
   run that `servbot job launch` outside the sandbox (inside it `~/.cache` is read-only and the job dies at once).
+- When recording an existing farm job with `servbot job add --kind farm`, use the exact run folder printed by the submit as the job's cwd. `servbot watch` reads
+  `farm ls --json` in that folder. Stagecover2's j1396 recorded the parent folder and stayed parked for an hour after the farm job failed.
 - A task RESUMED from a farm test it started before this rule follows the resume note at the end of its brief.
 
 **The report.** Start it with a summary of at most 5 lines: what landed, what did not, any questions for the orchestrator. Then the details:
