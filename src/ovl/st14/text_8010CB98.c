@@ -1172,6 +1172,45 @@ s32 func_80048E6C(u8 *);
 extern u32 D_8009884C;
 extern u8 D_80115DBC[];
 
+/* The boss work area begins at StgRec +0x4E0. Each near-object slot
+ * occupies two words, and the draw parameters form a separate word table. */
+typedef struct {
+    u32 status;
+    u32 auxiliary;
+} St14NearSlot;
+PS1_LAYOUT(St14NearSlot, 8);
+
+typedef struct {
+    u32 flags;
+    StgPos target_pos;
+    SVECTOR positions[6];
+    St14NearSlot near[6];
+    u32 draw[6];
+    s32 distance;
+    u16 timer;
+    u16 count;
+    u16 threshold_hits;
+    s16 hit_result;
+    s16 hit_locked;
+    s16 warning_played;
+    u32 gate;
+} St14Area4E0;
+PS1_LAYOUT(St14Area4E0, 0x98);
+STATIC_ASSERT(STG_OFF(St14NearSlot, auxiliary) == 4, near_slot_auxiliary);
+STATIC_ASSERT(STG_OFF(St14Area4E0, flags) == 0x00, area4e0_flags);
+STATIC_ASSERT(STG_OFF(St14Area4E0, target_pos) == 0x04, area4e0_target_pos);
+STATIC_ASSERT(STG_OFF(St14Area4E0, positions) == 0x0C, area4e0_positions);
+STATIC_ASSERT(STG_OFF(St14Area4E0, near) == 0x3C, area4e0_near);
+STATIC_ASSERT(STG_OFF(St14Area4E0, draw) == 0x6C, area4e0_draw);
+STATIC_ASSERT(STG_OFF(St14Area4E0, distance) == 0x84, area4e0_distance);
+STATIC_ASSERT(STG_OFF(St14Area4E0, timer) == 0x88, area4e0_timer);
+STATIC_ASSERT(STG_OFF(St14Area4E0, count) == 0x8A, area4e0_count);
+STATIC_ASSERT(STG_OFF(St14Area4E0, threshold_hits) == 0x8C, area4e0_threshold_hits);
+STATIC_ASSERT(STG_OFF(St14Area4E0, hit_result) == 0x8E, area4e0_hit_result);
+STATIC_ASSERT(STG_OFF(St14Area4E0, hit_locked) == 0x90, area4e0_hit_locked);
+STATIC_ASSERT(STG_OFF(St14Area4E0, warning_played) == 0x92, area4e0_warning_played);
+STATIC_ASSERT(STG_OFF(St14Area4E0, gate) == 0x94, area4e0_gate);
+
 /* Initialiser. Sets the halfwords at +0x158, +0x15A and f15C to 0x200, f15E = 0x4210, f54 = 0, f56
  * = 0x800, f58 = 0, f44, f46, f48, f4C, f4E and f50 zero, mask 0x02 set in f00; h =
  * func_80048E6C(rec), f20 = h, pos.y = h >> 16; func_8002F9C4(rec, 0); func_8005D4D4(); f78 = the
@@ -1182,11 +1221,10 @@ extern u8 D_80115DBC[];
  * halfword at +0x8A = 0, f06 = -1. Finally func_800322A8(rec, 0, 0), f08 = 1, f09 = 0, state = 0,
  * f0B = 0. */
 void func_8010EA18(StgRec *rec) {
-    StgTabRec *t;
+    St14Area4E0 *t;
     s32 h;
     s32 v;
     u32 i;
-    u8 *p;
 
     *(u16 *)&rec->f158 = 0x200;
     *(u16 *)((u8 *)rec + 0x15A) = 0x200; /* PS1-layout */
@@ -1206,31 +1244,29 @@ void func_8010EA18(StgRec *rec) {
     rec->f20 = h;
     rec->pos.y = h >> 0x10;
     func_8002F9C4((u8 *)rec, 0);
-    t = (StgTabRec *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    t = (St14Area4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
     func_8005D4D4();
     i = 0; /* set before the f78 store: the original's counter register is loaded here */
     rec->f78 = (s32)PS1_A(D_80115DBC);
     v = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8]; /* PS1-layout: entry of the table, byte +8 */
-    p = (u8 *)t;
     rec->fB2 = 0;
     rec->f74 = 0;
-    *(u32 *)t = 0; /* PS1-layout */
+    t->flags = 0;
     rec->f570 = 0;
-    *(s16 *)((u8 *)rec + 0x572) = 0; /* PS1-layout */
+    t->warning_played = 0;
     rec->fB0 = (u32)v << 4;
     rec->f6E = (u32)v << 4;
     do {
-        *(u32 *)((u8 *)t + 0x3C + i * 8) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)t + 0x40 + i * 8) = 0; /* PS1-layout */
-        *(u32 *)(p + 0x6C) = 0; /* PS1-layout */
-        p += 4;
+        t->near[i].status = 0;
+        t->near[i].auxiliary = 0;
+        t->draw[i] = 0;
         i += 1;
     } while (i < 6);
-    *(s16 *)((u8 *)t + 0x88) = 0x72; /* PS1-layout */
-    t->f04 = -0x100;
-    t->f08 = -0x1700;
-    *(s16 *)((u8 *)t + 0x8A) = 0; /* PS1-layout */
-    t->f06 = -1;
+    t->timer = 0x72;
+    t->target_pos.x = -0x100;
+    t->target_pos.z = -0x1700;
+    t->count = 0;
+    t->target_pos.y = -1;
     func_800322A8((u8 *)rec, 0, 0);
     rec->f08 = 1;
     rec->f09 = 0;
@@ -1245,22 +1281,6 @@ void func_8010EE98(StgRec *);
 void func_8010EFF8(StgRec *);
 extern u32 D_80115DC8[];
 extern u32 D_80115DE4[];
-
-/* The area at +0x4E0 of this boss record as its per-frame code uses it (PS1-layout). */
-typedef struct {
-    u8 pad0[4];
-    StgPos target_pos;   /* 0x04, the position handed to func_800302E4 */
-    u8 pad0C[0x78];
-    s32 distance;        /* 0x84, func_800302E4's result */
-    u16 timer;           /* 0x88 */
-    u16 count;           /* 0x8A */
-    u16 threshold_hits;  /* 0x8C, how many of D_80115DE4's six thresholds f80 reached this frame */
-    u8 pad8E[6];
-    u32 gate;            /* 0x94 */
-} St14Area4E0;
-PS1_LAYOUT(St14Area4E0, 0x98);
-STATIC_ASSERT(STG_OFF(St14Area4E0, distance) == 0x84, area4e0_distance);
-STATIC_ASSERT(STG_OFF(St14Area4E0, threshold_hits) == 0x8C, area4e0_threshold_hits);
 
 /* Per frame. Copies pos, fix and rot to their previous-frame slots, counts how many of D_80115DE4's six
  * thresholds f80 reached and stores the distance from pos to the target, then runs the state handler
@@ -1310,53 +1330,49 @@ s32 func_80053A08(s32, s32);
  * (u16)fB2 + a, func_8001A050(0xA0, &pos), f15E = 0x7FFF, and then: when f6E <= 0, f6E = 0 and the
  * halfword at sub + 0x8E = -1; otherwise, when the halfword at sub + 0x92 == 0 and fB0 / 4 * 3 >=
  * f6E, func_80053A08(0, 0xF) and that halfword = 1, and when fB2 >= 0x10 * byte +9 of the record
- * whose address is the word at D_8009884C + f02 * 4, the halfword at sub + 0x8E = 1.
- * FUNCTIONAL: byte-identical C, but the fake-match tier may not keep cast stores over narrower fields (D14/D16/cast-read): its halfword stores at +0x56E/+0x572 (sub + 0x8E/0x92) and word reads in pad502 through byte-offset casts. The
- * early raw +0x4E0 address is the D7 device as well. PS1 build is INCLUDE_ASM (m7-retry34afix, review of m7-retry34a). */
+ * whose address is the word at D_8009884C + f02 * 4, the halfword at sub + 0x8E = 1 */
 #ifdef NON_MATCHING
 void func_8010ED0C(StgRec *r) {
-    /* device: early address held across calls (D7), refused */
-    u8 *sub;
+    St14Area4E0 *sub = (St14Area4E0 *)((u8 *)r + 0x4E0); /* PS1-layout */
     s32 a2;
     s32 i;
     s16 t; /* NEEDED (formlint): local `t`: s16 -> s32: 13 differing lines, size 396 -> 392 B */
     u32 tick;
 
-    sub = (u8 *)r + 0x4E0 /* PS1-layout */;
     tick = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3; /* read into a local first so the store below fills the branch delay slot, as in the original */
     r->f56E = 0;
     if (!tick) {
         t = r->fB2;
         if (t != 0) {
-            r->fB2 = (s16)(t - 1);
+            r->fB2 = t - 1;
         }
     }
     a2 = 0;
     for (i = 1; i < 6; i++) {
-        a2 |= *(u32 *)(sub + i * 8 + 0x3C) /* PS1-layout */ & ((1u << 24) - 1);
+        a2 |= sub->near[i].status & ((1u << 24) - 1);
     }
     if (a2 != 0) {
-        func_8001A050(0xA3, (StgPos *)((u8 *)r + 0x14) /* PS1-layout */);
+        func_8001A050(0xA3, &r->pos);
     } else {
-        a2 = *(u32 *)(sub + 0x3C) & ((1u << 24) - 1); /* PS1-layout */
+        a2 = sub->near[0].status & ((1u << 24) - 1);
         if (a2 != 0) {
-            if (*(s16 *)(sub + 0x90) != 0) { /* PS1-layout */
-                func_8001A050(0xA3, (StgPos *)((u8 *)r + 0x14) /* PS1-layout */);
+            if (sub->hit_locked != 0) {
+                func_8001A050(0xA3, &r->pos);
             } else {
-                r->f6E = (s16)(r->f6E - a2);
-                r->fB2 = (s16)((u16)r->fB2 + a2);
-                func_8001A050(0xA0, (StgPos *)((u8 *)r + 0x14) /* PS1-layout */);
+                r->f6E = r->f6E - a2;
+                r->fB2 = r->fB2 + a2;
+                func_8001A050(0xA0, &r->pos);
                 r->f15E = 0x7FFF;
                 if (r->f6E <= 0) {
                     r->f6E = 0;
-                    *(s16 *)(sub + 0x8E) = -1; /* PS1-layout */
+                    sub->hit_result = -1;
                 } else {
-                    if (*(s16 *)(sub + 0x92) == 0 && r->fB0 / 4 * 3 >= r->f6E) { /* PS1-layout */
+                    if (sub->warning_played == 0 && r->fB0 / 4 * 3 >= r->f6E) {
                         func_80053A08(0, 0xF);
-                        *(s16 *)(sub + 0x92) = 1; /* PS1-layout */
+                        sub->warning_played = 1;
                     }
                     if (r->fB2 >= PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9] /* PS1-layout */ * 0x10) {
-                        *(s16 *)(sub + 0x8E) = 1; /* PS1-layout */
+                        sub->hit_result = 1;
                     }
                 }
             }
@@ -1370,37 +1386,30 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010ED0C);
 extern s8 D_80115DFC[6];
 extern s16 D_80115E04[6];
 
-/* sub = rec + 0x4E0. D_80115E04[5] = 0x48 when the word at +0x560 is 0, else 0xC0. For each of 6
- * entries i: the word at sub + 0x3C + i * 8 = 0; the StgPos at sub + 0xC + i * 8 =
- * f180[D_80115DFC[i]]; func_800341BC(that StgPos, D_80115E04[i], 0, 0x8000, f01, sub + 0x3C + i *
- * 8, (the word at sub + 0x6C + i * 4) | 0x04080000, 0, 0 for i == 0 and 0x80 otherwise).
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
+/* Updates the boss's six near-object slots from the current joint positions.
+ * The last slot's radius is 0x48 when its draw parameter is zero, otherwise 0xC0. */
 #ifdef NON_MATCHING
 void func_8010EE98(StgRec *record) {
-    /* device: early address held across calls (D7), refused */
-    u8 *rec = (u8 *)record + 0x4E0; /* PS1-layout: the six 8-byte entries from +0x4E0 (positions at +0xC, near-object records at +0x3C), the words at +0x6C */
-    u8 *p;
+    St14Area4E0 *rec = (St14Area4E0 *)((u8 *)record + 0x4E0); /* PS1-layout */
     u32 i;
     s32 idx;
 
-    if (*(u32 *)((u8 *)record + 0x560) /* PS1-layout */ == 0) {
+    if (((St14Area4E0 *)((u8 *)record + 0x4E0))->draw[5] /* PS1-layout */ == 0) {
         D_80115E04[5] = 0x48;
     } else {
         D_80115E04[5] = 0xC0;
     }
     i = 0;
     do {
-        p = rec + i * 8;
-        *(u32 *)(p + 0x3C) /* PS1-layout */ = 0;
+        rec->near[i].status = 0;
         idx = D_80115DFC[i];
-        *(StgPos *)(p + 0xC) /* PS1-layout */ = *(StgPos *)&record->f180[idx];
-        /* PS1-layout: rec + 0xC (position), rec + 0x3C (near-object record) and the word table at rec + 0x6C, as in the declaration of rec */
+        /* The boss joint table includes indices 12 and 13 beyond the common f180 array.
+         * Copy the vector bytes from the enclosing record's joint region. */
+        memcpy(&rec->positions[i], (u8 *)record + STG_OFF(StgRec, f180) + idx * sizeof(SVECTOR), sizeof(rec->positions[i]));
         if (i == 0) { /* entry 0 is its own arm (offsets folded, last argument 0), kept for the match */
-            func_800341BC(rec + 0xC, D_80115E04[0], 0, 0x8000, record->f01, rec + 0x3C, *(u32 *)(rec + 0x6C) | 0x04080000, 0, 0);
+            func_800341BC((u8 *)&rec->positions[0], D_80115E04[0], 0, 0x8000, record->f01, (u8 *)&rec->near[0], rec->draw[0] | 0x04080000, 0, 0);
         } else {
-            /* PS1-layout: entry i's position (rec + 0xC + i * 8), near-object record (rec + 0x3C + i * 8) and word (rec + 0x6C + i * 4) */
-            func_800341BC(rec + (i * 8 + 0xC), D_80115E04[i], 0, 0x8000, record->f01, rec + (i * 8 + 0x3C), ((u32 *)(rec + 0x6C))[i] | 0x04080000, 0, 0x80);
+            func_800341BC((u8 *)&rec->positions[i], D_80115E04[i], 0, 0x8000, record->f01, (u8 *)&rec->near[i], rec->draw[i] | 0x04080000, 0, 0x80);
         }
         i += 1;
     } while (i < 6U);
@@ -1413,12 +1422,11 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010EE98);
  * (s8)f74 == 0: h = func_80048E6C(rec); if h != pos2.y, then only when (s8)pad75[0] == 0: pos =
  * pos2, fix = fix2, flags |= 4; if h == pos2.y: pos.y = h and fix2.y = h << 16. Then, still inside
  * the f74 test, flags |= 2.
- * FUNCTIONAL: byte-identical C, but the fake-match tier may not keep cast stores over narrower fields (D14/D16/cast-read): its word stores at +0x4E0 into the byte array f4E0 through a cast pointer. The
- * early raw +0x4E0 address is the D7 device as well. PS1 build is INCLUDE_ASM (m7-retry34afix, review of m7-retry34a). */
+ * FUNCTIONAL: the flags address is held across calls for a single field (D7). */
 #ifdef NON_MATCHING
 void func_8010EFF8(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    u32 *flags = (u32 *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    u32 *flags = &((St14Area4E0 *)((u8 *)rec + 0x4E0))->flags; /* PS1-layout */
     s32 h;
 
     *flags = 0;
@@ -1462,13 +1470,11 @@ void func_8010F900(StgRec *arg0);
  * func_8010F8B8(rec) and return if f6E != 0, else the halfword = 0x72; when m != 0 it is
  * decremented. When fA4 is 0xC or 0x2A: func_800398F8(0x1E, 0x64, 0xFA0, &pos) and
  * func_8001A050(0x198, &pos). Last, func_8002FEA4(rec, f44, f46, f48).
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
+ * FUNCTIONAL: the player address is held across calls for one use (D7). */
 #ifdef NON_MATCHING
 void func_8010F110(StgRec *rec) {
-    /* device: early address held across calls (D7), refused */
-    u8 *sub = (u8 *)rec + 0x4E0; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    St14Area4E0 *sub = (St14Area4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* device: early address for one use (D7). */
     u16 n;
     u16 m;
     u8 k;
@@ -1476,7 +1482,7 @@ void func_8010F110(StgRec *rec) {
 
     if (func_8010F934(rec) == 0) {
         rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x10)) & 0xFFF;
-        if (*(u32 *)((u8 *)rec + 0x564) >= 0x600) { /* PS1-layout */
+        if ((u32)sub->distance >= 0x600) {
             func_8010F900(rec);
             return;
         }
@@ -1489,15 +1495,15 @@ void func_8010F110(StgRec *rec) {
         } else {
             rec->f56A = n - 1;
         }
-        m = *(u16 *)(sub + 0x88); /* PS1-layout */
+        m = sub->timer;
         if (m == 0) {
             if (rec->f6E != 0) {
                 func_8010F8B8(rec);
                 return;
             }
-            *(u16 *)(sub + 0x88) = 0x72; /* PS1-layout */
+            sub->timer = 0x72;
         } else {
-            *(u16 *)(sub + 0x88) = m - 1; /* PS1-layout */
+            sub->timer = m - 1;
         }
         k = rec->fA4; /* the two-value test as a flag: the original computes (k == 0xC), then overrides it for 0x2A */
         hit = k == 0xC;
@@ -1523,17 +1529,16 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010F110);
  * has mask 0x02000000: f44 = 0 and the words at sub + 0x6C and sub + 0x70 = 0. When f44 != 0:
  * f56 = (f56 + func_80031BEC(&pos, the player pos, f56, 0x30)) & 0xFFF, then func_8002FEA4(rec,
  * f44, f46, f48).
- * FUNCTIONAL: byte-identical C, but the fake-match tier may not keep cast stores over narrower fields (D14/D16/cast-read): its word stores at +0x54C/+0x550 into pad502 through byte-offset casts (the st05 func_8011DE74 form). The
- * early raw +0x4E0 address is the D7 device as well. PS1 build is INCLUDE_ASM (m7-retry34afix, review of m7-retry34a). */
+ * FUNCTIONAL: the player address is held across calls for one use (D7). */
 #ifdef NON_MATCHING
 void func_8010F268(StgRec *rec) {
-    /* device: early address held across calls (D7), refused */
     PL_WORK *pl;
-    u8 *sub = (u8 *)rec + 0x4E0; /* PS1-layout */
+    St14Area4E0 *sub = (St14Area4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
     s32 i;
     s32 hit;
 
-    pl = (PL_WORK *)D_800B51B0; /* assigned here, not at the declaration: moves the lui after the first load (matching form) */
+    /* device: the early player address reaches a single later use (D7). */
+    pl = (PL_WORK *)D_800B51B0;
     if (rec->fA7 != 0) {
         func_8010F888(rec);
         return;
@@ -1545,8 +1550,8 @@ void func_8010F268(StgRec *rec) {
         func_8001A050(0x19C, &rec->pos);
         rec->f44 = (rec->f56C + 1) * 0x140;
         /* NEEDED (formlint): rec->f02 is read twice below; one cached local of its own type: 13 differing lines, size 444 -> 440 B */
-        *(u32 *)((u8 *)rec + 0x54C) /* PS1-layout */ = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xA] /* PS1-layout */ | 0x01000000;
-        *(u32 *)((u8 *)rec + 0x550) /* PS1-layout */ = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xA] /* PS1-layout */ | 0x01000000;
+        sub->draw[0] = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xA] /* PS1-layout */ | 0x01000000;
+        sub->draw[1] = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xA] /* PS1-layout */ | 0x01000000;
     }
     if (rec->fA4 == 0x20) {
         func_8001A050(0x19D, &rec->pos);
@@ -1554,12 +1559,12 @@ void func_8010F268(StgRec *rec) {
     }
     hit = 0;
     for (i = 0; i < 6; i++) {
-        hit |= *(u32 *)(sub + 0x3C + i * 8) /* PS1-layout */ & 0x02000000;
+        hit |= sub->near[i].status & 0x02000000;
     }
     if (rec->fA4 == 0x28 || hit != 0) {
         rec->f44 = 0;
-        *(u32 *)(sub + 0x6C) /* PS1-layout */ = 0;
-        *(u32 *)(sub + 0x70) /* PS1-layout */ = 0;
+        sub->draw[0] = 0;
+        sub->draw[1] = 0;
     }
     if (rec->f44 != 0) {
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x30)) & 0xFFF;
@@ -1578,10 +1583,10 @@ void func_8010F424(StgRec *rec) {
         rec->f56 = (rec->f56 + 8) & 0xFFF;
         if (rec->fA4 == 0xD) {
             func_8001A050(0x199, &rec->pos);
-            *(u32 *)((u8 *)rec + 0x560) /* PS1-layout */ = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xB] /* PS1-layout */ | 0x01000000;
+            ((St14Area4E0 *)((u8 *)rec + 0x4E0))->draw[5] /* PS1-layout */ = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xB] /* PS1-layout */ | 0x01000000;
         }
         if (rec->fA7 != 0) {
-            *(u32 *)((u8 *)rec + 0x560) /* PS1-layout */ = 0;
+            ((St14Area4E0 *)((u8 *)rec + 0x4E0))->draw[5] /* PS1-layout */ = 0;
             func_8010F888(rec);
         }
     }
@@ -1696,9 +1701,6 @@ void func_8010F6C8(StgRec *rec) {
 extern s16 D_80115E20[];
 extern u16 D_80115E28[];
 
-STATIC_ASSERT(STG_OFF(St14Area4E0, timer) == 0x88, area4e0_timer);
-STATIC_ASSERT(STG_OFF(St14Area4E0, count) == 0x8A, area4e0_count);
-STATIC_ASSERT(STG_OFF(St14Area4E0, gate) == 0x94, area4e0_gate);
 /* Steps a table-driven effect countdown, then enters the next state when the
  * external gate is clear and fA7 is set. D_80115E20 supplies the signed effect
  * argument; D_80115E28 supplies unsigned timer reloads. Their wider role is unknown. */
@@ -1773,7 +1775,7 @@ void func_8010F900(StgRec *rec) {
  * is > 0 (s16): fAC = 5, f09 = 4; else fAC = 4, f09 = 5; state = 0; returns 1. */
 s32 func_8010F934(StgRec *rec) {
     /* PS1-layout: sub is the record at +0x4E0; +0x6C is a word array of 6, +0x8E and +0x90 halfwords */
-    u8 *sub = (u8 *)rec + 0x4E0;
+    St14Area4E0 *sub = (St14Area4E0 *)((u8 *)rec + 0x4E0);
     u32 i;
 
     if (rec->f56E == 0) {
@@ -1781,10 +1783,10 @@ s32 func_8010F934(StgRec *rec) {
     }
     rec->fB2 = 0;
     for (i = 0; i < 6; i++) {
-        *(s32 *)(sub + 0x6C + i * 4) = 0; /* PS1-layout */
+        sub->draw[i] = 0;
     }
-    *(s16 *)(sub + 0x90) = 1; /* PS1-layout */
-    if (*(s16 *)(sub + 0x8E) > 0) { /* PS1-layout */
+    sub->hit_locked = 1;
+    if (sub->hit_result > 0) {
         rec->fAC = 5;
         rec->f09 = 4;
     } else {
