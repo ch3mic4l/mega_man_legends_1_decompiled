@@ -31,7 +31,8 @@ per finding, `mergepreflight: [RULE] what`, then a summary; exit 0 clean, 1 find
                          uncommitted files, the claimed count), [T1] (`Tested:` is HEAD), [T2] (the review range ends at HEAD)
                          and [V1] (an `Evidence:` line in the report, or in a doc or press file the range changed, against its
                          log: a missing, undecodable or malformed log, or a claim it contradicts; m7-retrolint4fix2 review,
-                         finding 2: routelint never reads the report's own evidence lines) are passed on as
+                         finding 2: routelint never reads the report's own evidence lines; a doc claim [M2] already passed on is
+                         not repeated) are passed on as
                          `[M3] reportlint [RULE] ...` (pcplay68merge review: release evidence of 160833c93 cited for the tested
                          24148e406).
 
@@ -164,7 +165,10 @@ def preflight(report, brief=None, tree=None, into="master"):
     if brief_text is not None and (why := brief_wants_release(brief_text)) and not reportlint.RESULTS_RE.search(text):
         found.append(("M3", f"the brief asks for a release check ({why}) and the report cites no `release-check/<run>/results.json`: "
                             "cite the run of the tested tip"))
+    routed = {t[len("routelint [V1] "):].split(" (imported via ")[0] for r, t in found if t.startswith("routelint [V1] ")}
     for rule, line, msg in reportlint.lint(report, brief, tree):
+        if rule == "V1" and msg in routed:
+            continue                                  # the same doc or press claim [M2] passed on from the snapshot: once
         if rule in ("R1", "T1", "T2", "V1"):
             found.append(("M3", f"reportlint [{rule}] {report}:{line}: {msg}"))
     return found, notes
