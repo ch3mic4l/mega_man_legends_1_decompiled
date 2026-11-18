@@ -1017,6 +1017,11 @@ def test_unforged_attack_win_card_copies_the_earned_route():
     assert card['card'] == {'generate': True, 'at': route['frames'] + 1, 'files': 1, 'chain': 'copy'}
     assert card['checks'] == route['checks']
     assert card['checks'][-1]['pass'] < card['card']['at'] < card['frames']
+    # m7-segroute112: robot 0's second cube left, robot 1 with one hit and its cube clear of the Zenny drops, the boss with three hits
+    assert route['frames'] == 38200 and card['card']['at'] == 38201
+    assert [(c['pass'], c['facts']['hp']) for c in route['checks']] == [(22600, 73), (31800, 80), (38200, 62)]
+    assert route['checks'][0]['facts']['x'] == [1194, 1226] and route['checks'][0]['facts']['z'] == [4722, 4754]
+    assert route['checks'][-1]['facts']['x'] == [-528, -496] and route['checks'][-1]['facts']['z'] == [6384, 6416]
     raid = by_id['route-cityhall_raid']
     assert raid['start'] == card['id']
     assert raid['checks'][-1]['facts']['pending_chapter'] == 1
