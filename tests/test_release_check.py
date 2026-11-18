@@ -280,6 +280,38 @@ def test_real_yaml_and_all_lane6_routes_agree():
         assert e.get('checks') or e.get('windows') or e.get('card')
 
 
+def test_release_checklist_categories_are_checked_not_only_reached():
+    # m7-relcover1: docs/pc-playthrough.md "Release checklist coverage": the fights, reset, attract and death checks each
+    # entry carries (exact press file, frames and checks); a weakened check fails here before a release run could hide it
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+
+    def facts(name):
+        return {c['pass']: c['facts'] for c in by_id[name]['checks']}
+
+    ff = by_id['first-fights']
+    assert (ff['press_file'], ff['frames']) == ('config/pc_play_area2.press', 4400)
+    f = facts('first-fights')
+    assert f[1400]['zenny_raw'] == 0 and f[1700] == {'stage': 0, 'area': 1, 'hp': 80, 'zenny_raw': 20}
+    assert f[4400] == {'stage': 0, 'area': 2, 'hp': 80, 'zenny_raw': 20}
+    rs = by_id['reset-attract-second-game']
+    assert (rs['press_file'], rs['frames']) == ('config/pc_r5_bgm.press', 40000)
+    f = facts('reset-attract-second-game')
+    assert sorted(f) == [10800, 11500, 12110, 13000, 13500, 14725, 40000]
+    assert f[10800] == {'stage': 0, 'win': 19, 'area': 1, 'gmode': 3, 'hp': 80}
+    assert f[11500] == {'stage': 0, 'gmode': 4, 'hp': 0}
+    assert f[13000] == {'stage': 7, 'win': 26, 'area': 2} and f[13500] == {'stage': 7, 'win': 26, 'area': 4}
+    sd = by_id['route-sub9death']
+    assert (sd['press_file'], sd['frames'], sd['start']) == ('config/pc_play_sub9death.press', 99500, 'card-sub9west')
+    f = facts('route-sub9death')
+    assert sorted(f)[:2] == [93000, 94100]
+    assert f[93000] == {'stage': 9, 'win': 28, 'area': 1, 'gmode': 3, 'hp': 0}
+    assert f[94100] == {'stage': 9, 'gmode': 9, 'step': 6}
+    # death then the title (row 13) and the generated card's Continue (row 14) stay checked as before
+    assert facts('death-gameover-title')[3200] == {'gmode': 9, 'step': 6}
+    assert by_id['stage00-card']['card']['generate'] and by_id['stage00-continue']['windows'] == [19]
+
+
 def test_route_with_a_short_hold_loads(tmp_path):
     # pc_game takes a 1-pass hold; the routes after flutter2 carry m7-pcplay7's `UP,3` (m7-pcplay12)
     e = entry()

@@ -140,10 +140,40 @@ milestones:
   evidence: docs/pc-playthrough.md, Milestones row 6
   press_file: config/pc_r5_bgm.press
   checks:
+  - pass: 10800
+    facts:
+      stage: 0
+      win: 19
+      area: 1
+      gmode: 3
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 6; m7-relcover1: in the first ruin
+      before the SELECT+START chord (pass 11000)'
+  - pass: 11500
+    facts:
+      stage: 0
+      gmode: 4
+      hp: 0
+    evidence: 'docs/pc-playthrough.md, Milestones row 6; m7-relcover1: the chord held
+      past the reset count: life reads 0 from pass 11155 under the pause state, until
+      the attract loads (pass 12093)'
   - pass: 12110
     facts:
       stage: 7
       win: 26
+    evidence: docs/pc-playthrough.md, Milestones row 6
+  - pass: 13000
+    facts:
+      stage: 7
+      win: 26
+      area: 2
+    evidence: 'docs/pc-playthrough.md, Milestones row 6; m7-relcover1: the attract moves
+      on through its areas (0 at 12190, 1 at 12825, 2 at 12915, 3 at 13065, 4 at 13245)'
+  - pass: 13500
+    facts:
+      stage: 7
+      win: 26
+      area: 4
     evidence: docs/pc-playthrough.md, Milestones row 6
   - pass: 14725
     facts:
@@ -177,7 +207,16 @@ milestones:
     facts:
       hp: 80
       fire: 1
+      zenny_raw: 0
     evidence: docs/pc-playthrough.md, Milestones row 7
+  - pass: 1700
+    facts:
+      stage: 0
+      area: 1
+      hp: 80
+      zenny_raw: 20
+    evidence: 'docs/pc-playthrough.md, Milestones row 7; m7-relcover1: the first fight''s
+      kills drop zenny (zenny_raw 0 -> 5 at pass 1470, 15 at 1576, 20 at 1670)'
   - pass: 3466
     facts:
       lock: 1
@@ -189,6 +228,7 @@ milestones:
       stage: 0
       area: 2
       hp: 80
+      zenny_raw: 20
     evidence: 'docs/pc-playthrough.md, Milestones row 7; m7-pcplay10 cpu re-cite: area
       2 at hp 80 (was 70 under off)'
 - id: two-local-doors
@@ -792,6 +832,22 @@ milestones:
   evidence: 'docs/pc-playthrough.md, Milestones row 31; the card route''s end (config/pc_play_sub9death.press header, replayed after 5785c71dd from card-sub9west, P18/P21)'
   press_file: config/pc_play_sub9death.press
   checks:
+  - pass: 93000
+    facts:
+      stage: 9
+      win: 28
+      area: 1
+      gmode: 3
+      hp: 0
+    evidence: 'docs/pc-playthrough.md, Milestones row 31; m7-relcover1: the room''s hits
+      take life 30 -> 14 (pass 92294) -> 0 (92906), -20 at 93695'
+  - pass: 94100
+    facts:
+      stage: 9
+      gmode: 9
+      step: 6
+    evidence: 'docs/pc-playthrough.md, Milestones row 31; m7-relcover1: GAME OVER, main
+      state 9 from pass 93722, step 6 from 94086 to the Continue (main state 1 at 95696)'
   - facts:
       stage: 9
       win: 28
