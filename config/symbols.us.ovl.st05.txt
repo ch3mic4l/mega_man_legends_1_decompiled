@@ -29,3 +29,4 @@ Stg_turn_relative_to_player = 0x801090AC; // type:func
 St05_step_message_32 = 0x8012C1F4; // type:func
 St05_step_message_34 = 0x8012C29C; // type:func
 St05_finish_scene_from_flags = 0x8012AFA0; // type:func
+St05_spawn_kind_1F = 0x8012B484; // type:func

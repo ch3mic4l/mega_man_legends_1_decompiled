@@ -547,6 +547,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x8012B484` | `St05_spawn_kind_1F` | func | Allocates a record with `func_80031518` and initializes kind 0x1F, position, sub-kind, owner index and slot. [m7-names59 r1](naming-log.md#m7-names59-r1) |
 | `st05 0x8012AFA0` | `St05_finish_scene_from_flags` | func | Requires scene flags 0x671 and 0x672, then selects a scene from flags 0x575 and 0x576 and updates the completion flags. [m7-names59 r1](naming-log.md#m7-names59-r1) |
 | `st05 0x8012C1F4` | `St05_step_message_32` | func | Requests message 0x32 through `func_80053A08` after the player readiness check and waits for the message and sound before resetting the record. [m7-names59 r1](naming-log.md#m7-names59-r1) |
 | `st05 0x8012C29C` | `St05_step_message_34` | func | Requests message 0x34 through `func_80053A08` after the player readiness check and waits for the message and sound before resetting the record. [m7-names59 r1](naming-log.md#m7-names59-r1) |
