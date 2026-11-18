@@ -1795,7 +1795,7 @@ void func_80108910(StgRec *arg0);
 /* d = func_800302E4(&pos, position at 0x364) >> 7, stored in the word at 0x350. Switch on f09: case 0 sets f09 = 1 when d >= f0D (both compared unsigned) and f0D is not 0, otherwise resets; case 1 does f56 = (f56 + func_80031BEC(&pos, position at 0x364, f56, f64)) & 0xFFF and resets when d is (unsigned) below 2. A reset is func_80108910(obj), f08 = 1, f09 = 0. func_80108834(obj) runs last. */
 void func_80108734(StgRec *obj) {
     s32 distance;
-    s8 threshold;
+    s32 threshold;
     /* NEEDED (formlint plain variants): local step: u8 -> u32: 7 differing lines, size 224 -> 220
      * B. local step: u8 -> s32: 7 differing lines, size 224 -> 220 B.
      */
@@ -1813,7 +1813,7 @@ void func_80108734(StgRec *obj) {
         }
         goto reset_state;
     case 1:
-        obj->f56 = ((u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&((StgLeashRec *)obj)->home, obj->f56, obj->f64)) & 0xFFF;
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&((StgLeashRec *)obj)->home, obj->f56, obj->f64)) & 0xFFF;
         if ((u32)((StgLeashRec *)obj)->home_dist >= 2U) {
             break;
         }
