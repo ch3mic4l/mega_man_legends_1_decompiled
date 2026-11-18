@@ -18,16 +18,21 @@ boss-won lever works but is held on a saved field, the same question that holds 
   the child's `cd:N` (N >= 20) become `cd:N+14`, not `+17` (the Continue's loads are not in the one run), and a cut with the dead
   run's game log had dropped 29 later `cd:` presses (restored).
 - Evidence: build/pc/p73/aw/f51/probe.log passes 22000-53080: hits=0 hp@47866=16 hp@47868=80 hp@53076=80
-- The end state line at 53076 equals takeoff's at 41606 (build/pc/p73/to/probe.log) but for `pass`, `cd` and `rand_calls`
-  (`recs` too is equal). The mid check (takeoff's 13762, now 25232): x 253 (was 268), yaw 4068 (4064), life 16 (48).
-- The child `card-lake-earned-mb-clozer-area5` replays with 0 differing state lines (13,368) from the old and the new takeoff
-  card (`build/pc/p73/cc`).
-- **Held:** the new takeoff card's save image (build/pc/p73/newto, against release run `xk25822d`'s; 130 bytes differ) has no
-  `Sce_flag` difference; it differs in the play time and seal words (may differ), the map visit record +0x16AD..+0x16C2 (may
-  differ), and the Continue/load counter **+0x1D2: 0x4D → 0x4C**. The counter counts stage loads, a Continue being one (on
-  `xk25822d`'s cards each Continue-only leg adds 1: ruins 0x40 to gate 0x45, boss-won 0x46; takeoff adds 7, its Continue and six
-  stage loads). A splice always drops one; a detour adds loads in pairs, so the count cannot be matched. Not in the brief's
-  may-differ set: not committed. The press file and manifest patch are kept in `build/pc/p73/held/` (input_sha256
+- The end state line at 53076 equals takeoff's at 41606 (build/pc/p73/to/probe.log) but for `pass`, `cd` (43 → 57) and
+  `rand_calls` (144560 → 156447); `recs` too is equal. The mid check (takeoff's 13762, now 25232) differs in more: `cd` 18 → 32,
+  `rand_calls` 36205 → 48111, x 253 (was 268), yaw 4068 (4064), life 16 (48), and `recs` (the live kind-3 records' positions and modes).
+- **Rebuilt on the clean gate card (m7-pcplay73fix):** the first build's parent (`build/pc/p73/newto/parent.mcd`) was the gate card of
+  release run `xk25822d`, the dirty chapter 4 heal trial (gate/takeoff +0x1D2 0x45/0x4D). The same press file (input_sha256 unchanged)
+  replays from the clean run `1jkfqblf`'s gate card (committed ancestry; gate/takeoff 0x43/0x4B) with both checks passing
+  (`build/pc/p73/clean/to`); its state lines at 25232 and 53072 equal the first build's. Against `1jkfqblf`'s takeoff card the save image
+  differs in 129 bytes: the play time and seal words, the map visit record +0x16AD..+0x16C2 (may differ), no `Sce_flag` byte, and
+  **+0x1D2 0x4B → 0x4A**. The child `card-lake-earned-mb-clozer-area5` from the new card replays identically to `1jkfqblf`'s (its jev
+  file byte-identical, 6,489 log lines equal; `build/pc/p73/clean/a5`); its own card differs from `1jkfqblf`'s in the same kinds of
+  field, +0x1D2 0x4E → 0x4D.
+- **Held:** +0x1D2 is the Continue/load counter: it counts stage loads, a Continue being one (on `1jkfqblf`'s cards gate 0x43,
+  boss-won 0x44, takeoff 0x4B: the takeoff leg adds 7, its Continue and six stage loads). A splice always drops one; a detour adds loads
+  in pairs, so the count cannot be matched. Not in the may-differ set (life, save pass, `rand_calls`): not committed. The press file and
+  manifest patch are kept in `build/pc/p73/held/` (`NOTE.md` names the valid parent; input_sha256
   3df24f2bc34836479868b7b20c0f44c1ac50f2d6706604808f4f273d93791e00, frames 53080, card at 53078). Every descendant card would
   carry the -1, as on the 68 cards of m7-pcplay69's forest re-root (`docs/playthrough/3-clozer.md`, "Open (orchestrator)").
 - A fight with fewer hits (no splice, no counter change): the boss (kind 23, 2048) cycles sub-mode 1 (about 100 passes), 2
@@ -40,16 +45,19 @@ boss-won lever works but is held on a saved field, the same question that holds 
 
 ## `card-earned-cardon-chapter4-survey` (+34, life 46): fewer hits throw off the leg
 - The hits in stage 14: 11044 (16) and 11150 (16), kind-0x55 records (life 672); 14290 (8), kind-0x62; 27870 (10), a kind-0x81
-  record; a pickup +16 at 27728. Retiring the join this way needs 27870's hit and two of the first three avoided.
+  record; a pickup +16 at 27728. Retiring the join this way needs 34 HP of the four hits' 50 avoided (life 46 of 80): both
+  16s and one more hit (40 or 42), or one 16 with the 8 and the 10 (34). Avoiding the first three gives 40, so the last hit
+  (27870) is optional.
 - Evidence: build/pc/p73/c4/probe.log passes 1-32636: hits=4 hp@32630=46
 - A branch-before-each-hit climb (`build/pc/p73/c4c`, round 1: 22 moves at 20, 60 and 120 passes before each hit, 136 candidates
-  run before it was stopped for its size): every candidate with fewer hits ends away from the talk spot (656, 2848); the 23 that
-  end on it keep all four hits (their press fell where it changed nothing). The 20,000 passes of open-loop presses after a branch
-  go astray. A heal-free retirement needs the leg's walk redone closed-loop.
+  run before it was stopped for its size): of those 136, every candidate with fewer hits ends away from the talk spot (656, 2848);
+  the 23 that end on it keep all four hits (their press fell where it changed nothing). The 20,000 passes of open-loop presses after
+  a branch go astray. This rules out only the tested candidates; a heal-free retirement likely needs the leg's walk redone closed-loop.
 - The heal trial (m7-pcplay72) stays held: its two extra stage loads (14 → 12 → 14) put +0x1D2 at +2, and eleven `Sce_flag` bits
   differ.
 
 ## The question (for the user)
-May a re-rooted card's Continue/load counter +0x1D2 differ (the splice: -1 on the takeoff card and every card below it) when
-every other field matches or is allowed and the children replay identically? If yes, boss-won's +64 goes in as held (the patch
-is ready); chapter 4 still has its eleven `Sce_flag` bits.
+May a re-rooted card's Continue/load counter +0x1D2 differ when every other field matches or is allowed and the children replay
+identically? The splice, rebuilt on the clean gate card (`1jkfqblf`, 0x43): the takeoff card 0x4B → 0x4A, area5's 0x4E → 0x4D, -1 on
+every card below; the other differences are play time, seals and the map visit record, and area5 replays identically. If yes,
+boss-won's +64 lands from the held patch (`build/pc/p73/held/`); chapter 4 still has its eleven `Sce_flag` bits.
