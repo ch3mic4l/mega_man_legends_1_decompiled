@@ -1221,7 +1221,7 @@ void func_80013CA0(u8 *obj) {
     case 0:
         if (D_80098A72[0] != 0) {
             Title_draw_backdrop();
-            Title_menu_tabs_draw((s8)obj[0xC]);
+            Title_menu_tabs_draw((s8)obj[0xC]); /* PS1-layout */
             break;
         }
         func_80017C30(1);
