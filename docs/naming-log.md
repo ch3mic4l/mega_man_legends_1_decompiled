@@ -6724,3 +6724,25 @@ Applied the local and parameter names deferred by m7-names54 r1 after clearing i
 | st0e | `func_80101BAC` | `temp_v0` → `remaining` |
 | st0e | `func_80102064` | `arg0` → `rec`, `temp_v0` → `saved_x`, `temp_v1` → `saved_y_or_colour`, `temp_a1` → `saved_z`, `temp_a2` → `saved_word` |
 | st0e | `func_8010254C` | `arg0` → `rec`, `temp_s1` → `colour_bytes`, `temp_s2` → `actor_tail` |
+
+### st1a
+
+| Overlay | Function | Identifiers |
+|---|---|---|
+| st1a | `func_8010BE58` | `arg1` → `mode` |
+| st1a | `func_8010C254` | `arg1` → `words`, `var_a1` → `next_value` |
+| st1a | `func_8010C8A0` | `temp_v0` → `countdown`, `temp_v0_2` → `remaining`, `var_a0` → `next_mode` |
+| st1a | `func_8010D5B4` | `arg0` → `dst`, `arg1` → `angle`, `arg2` → `pz`, `arg3` → `py`, `arg4` → `px`, `var_a0` → `rot`, `var_s1` → `vx`, `var_s2` → `vz` |
+| st1a | `func_8010DC90` | `arg0` → `rec`, `temp_s0` → `actor_pos`, `temp_v0` → `heading_result` |
+| st1a | `func_8010E13C` | `var_a1` → `play_sound`, `temp_v0` → `remaining`, `temp_v1` → `anim_frame`, `temp_v2` → `previous_state`, `temp_v3` → `kind_byte` |
+| st1a | `func_8010E21C` | `var_a0` → `play_sound`, `var_s1` → `advance_state`, `temp_v0` → `remaining`, `temp_v1` → `anim_frame`, `temp_v2` → `previous_state`, `temp_v3` → `kind_byte`, `temp_s2` → `tail` |
+| st1a | `func_8010E390` | `temp_v0` → `remaining` |
+| st1a | `func_8010ED2C` | `temp_v0` → `turn_step` |
+| st1a | `func_8010EDBC` | `temp_v0` → `turn_step`, `temp_v0_2` → `signed_step`, `temp_v1` → `anim_frame` |
+| st1a | `func_8010EE8C` | `temp_v0` → `spawned` |
+| st1a | `func_8010EFFC` | `temp_v0` → `step_result` |
+| st1a | `func_8010F0D8` | `temp_v0` → `remaining` |
+| st1a | `func_8010F5C8` | `temp_v0` → `step_result` |
+| st1a | `func_80110CF4` | `temp_v1` → `choice_bits` |
+| st1a | `func_801120E4` | `temp_v1` → `fixed_y` |
+| st1a | `func_801130D0` → `Stg_text_advance_cursor` | `arg1` → `cursor` |
