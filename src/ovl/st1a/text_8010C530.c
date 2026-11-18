@@ -1450,9 +1450,10 @@ void func_8010ECF0(StgRec *obj) {
 /* When fA7 is negative: takes func_80031BEC(pos, D_800B51C4, f56, 0x400) as an s16 and, when its
  * absolute value is 0x69 or more, sets fAC = 0x10; then increments f09 either way. */
 void func_8010ED2C(StgRec *rec) {
-    s16 temp_v0;
+    s32 temp_v0;
 
     if (rec->fA7 < 0) {
+        /* Removing the signed-halfword conversion gives 3 differing lines (144 to 136 B). */
         temp_v0 = (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x400);
         if (temp_v0 >= 0) {
             if (temp_v0 >= 0x69) {
@@ -1462,7 +1463,7 @@ void func_8010ED2C(StgRec *rec) {
 block_5:
             rec->fAC = 0x10;
         }
-        rec->f09 = (u8)(rec->f09 + 1);
+        rec->f09 = (rec->f09 + 1);
     }
 }
 
@@ -1472,14 +1473,15 @@ block_5:
 void func_8010EDBC(StgRec *rec) {
     s32 temp_v0;
     s32 temp_v0_2;
-    u8 temp_v1;
+    u32 temp_v1;
 
     temp_v0 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x34);
-    rec->f56 = (s16) (((u16) rec->f56 + temp_v0) & 0xFFF);
+    rec->f56 = (((u16) rec->f56 + temp_v0) & 0xFFF);
     temp_v1 = rec->fA4;
     if ((temp_v1 == 5) || (temp_v1 == 0x14)) {
         func_8001A050(0x1B6, &rec->pos);
     }
+    /* Removing the signed-halfword conversion gives 9 differing lines (208 to 196 B). */
     temp_v0_2 = (s16) temp_v0;
     if (temp_v0_2 >= 0) {
         if (temp_v0_2 < 0x34) {
@@ -1488,7 +1490,7 @@ void func_8010EDBC(StgRec *rec) {
     } else if (-temp_v0_2 < 0x34) {
 block_7:
         rec->fAC = 3;
-        rec->f09 = (u8) (rec->f09 + 1);
+        rec->f09 = (rec->f09 + 1);
     }
 }
 
@@ -1511,12 +1513,13 @@ void func_8010EE8C(StgRec *rec) {
             m->fix.x = (s32)((u32)m->pos.x << 0x10);
             m->fix.y = (s32)((u32)m->pos.y << 0x10);
             m->fix.z = (s32)((u32)m->pos.z << 0x10);
+            /* Caching both f56 reads gives 41 differing lines (260 B either way). */
             func_8002FFC4((s16 *)&m->pos, (s32 *)&m->fix, rec->f56 & 0xFFF, 0x800, 0x140, 0);
-            *(u16 *)(temp_v0 + 0x64) = (u16)rec->f56; /* PS1-layout */
+            *(u16 *)(temp_v0 + 0x64) = rec->f56; /* PS1-layout */
         }
         rec->f350 = 0xF;
         rec->fAC = 4;
-        rec->f09 = (u8)(rec->f09 + 1);
+        rec->f09 = (rec->f09 + 1);
     }
 }
 
@@ -1550,7 +1553,7 @@ void func_8010EFB8(StgRec *obj) {
  * func_8010FB10(rec) (an s8) is negative it sets f08 = 5, f09 = 0 and returns. In every other
  * case it calls D_80131ED0[f09](rec). */
 void func_8010EFFC(StgRec *rec) {
-    s8 temp_v0;
+    s32 temp_v0;
 
     temp_v0 = func_8010FC90(rec);
     if (temp_v0 != 0) {
@@ -1562,7 +1565,7 @@ void func_8010EFFC(StgRec *rec) {
             rec->sub.flags = rec->sub.flags & 0xFFFD;
             return;
         }
-    } else if ((s8)func_8010FB10(rec) < 0) {
+    } else if ((s8)func_8010FB10(rec) < 0) { /* Removing the signed-byte conversion gives 7 differing lines (168 to 164 B). */
         rec->f08 = 5;
         rec->f09 = 0;
         return;
@@ -1589,6 +1592,7 @@ void func_8010F0A4(StgRec *rec) {
 /* When fA7 is negative: decrements sub.f4 and, when it reaches 0, sets fAC = 0 and increments
  * f09. */
 void func_8010F0D8(StgRec *rec) {
+    /* Widening the countdown gives 1 differing line (68 B either way). */
     s16 temp_v0;
 
     if (rec->fA7 < 0) {
@@ -1596,7 +1600,7 @@ void func_8010F0D8(StgRec *rec) {
         rec->sub.f4 = temp_v0;
         if (((u32)temp_v0 << 0x10) == 0) {
             rec->fAC = 0;
-            rec->f09 = (u8) (rec->f09 + 1);
+            rec->f09 = (rec->f09 + 1);
         }
     }
 }
