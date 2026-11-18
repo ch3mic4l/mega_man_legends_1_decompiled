@@ -547,6 +547,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st08 0x80111A2C` | `Stg_five_tile_anim_init` | func | Initializes the five tile frame and tick slots advanced by `func_80111B08`. It is the first entry in state table `D_8011847C`. [m7-names56 r1](naming-log.md#m7-names56-r1) |
+| `st08 0x80111D60` | `Stg_two_tile_anim_init` | func | Initializes the tile frame and tick slots advanced by `Stg_tile_anim_step`. It is the first entry in state table `D_80118508`. [m7-names56 r1](naming-log.md#m7-names56-r1) |
 | `st1a 0x801130D0` | `Stg_text_advance_cursor` | func | m7-formfix1 r1. Advances the scrolling-text cursor once per frame. The markers 0x7E and 0x7F hold and restart it, respectively. |
 | `st0e 0x8010381C` | `Stg_state_tint_step` | func | m7-names54 r1. Runs the stage record’s state handler and advances the packed tint or counts down its hold. The 272 B body shares the master family name from st13. |
 | `st08 0x80108040` | `Stg_init_animated_object` | func | m7-remh0b r1: Initializes the animated object from the first table entry and stores its continuation table. |
