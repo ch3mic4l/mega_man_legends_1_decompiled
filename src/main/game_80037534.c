@@ -1505,11 +1505,9 @@ s32 Camera_yaw_distance(s32 yaw) {
     return near;
 }
 
-/* Camera_reset_behind_player. Copies the current camera setup and resets its pivot to the player, with Y minus 150.
- * Aims yaw opposite the player heading using the strict shorter arc;
- * exact half-turn ties keep the yaw values. */
-/* Starts the camera on the player from the current camera setup. Lowers the target
- * by 0x96 and points opposite the player's heading, preserving exact half-turn ties. */
+/* Copies the current camera setup and resets its target to the player's position
+ * lowered by 0x96. Aims opposite the player's heading along the shorter arc,
+ * keeping the yaw values on exact half-turn ties. */
 void Camera_reset_behind_player(void) {
     CameraWork *camera = &D_800A3958;
     s32 current, goal;
