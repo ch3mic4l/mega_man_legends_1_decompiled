@@ -1150,10 +1150,13 @@ def test_input_earned_woods_replaces_only_own_survey_and_preserves_history():
     finish = by_id['card-earned-cardon-chapter4-survey']
     assert finish['start'] == arrival['id']
     assert finish['press_file'] == 'config/pc_play_seg_cardon_earned_keys.press'
-    assert finish['frames'] == 32636
-    assert finish['card'] == {'generate': True, 'at': 32635, 'files': 1, 'chain': 'copy'}
+    assert finish['frames'] == 30548  # m7-pcplay75: the last area-2 visit walked live, the rest moved by -2088
+    assert finish['card'] == {'generate': True, 'at': 30547, 'files': 1, 'chain': 'copy'}
+    assert finish['input_sha256'] == '5f5f5b5315bd707c7e20a07001415ab74aea34a74fa07fb2b35e148a9ae3af9b'
     assert [(c['pass'], c['facts']['area'], c['facts']['hp']) for c in finish['checks']] == [
-        (19012, 0, 40), (24216, 1, 40), (28900, 2, 46), (32632, 0, 46)]
+        (16200, 0, 80), (21630, 1, 80), (26420, 2, 80), (30544, 0, 80)]   # no hit: 40/40/46/46 before
+    assert [(c['facts']['x'], c['facts']['z'], c['facts']['yaw']) for c in finish['checks'][1:3]] == [
+        (-2367, -2879, 0), (-524, -9557, 1304)]
     assert all(c['facts']['flag609'] == 1 for c in finish['checks'])
     end = finish['checks'][-1]['facts']
     assert (end['x'], end['y'], end['z'], end['yaw']) == (656, -481, 2848, 3052)
@@ -2097,7 +2100,9 @@ def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_ga
     by_id = {e['id']: e for e in doc['milestones']}
     legs = ['ruins', 'key1', 'key2', 'key2-home', 'key3', 'gate', 'boss-won', 'takeoff', 'clozer-area5', 'clozer-area9', 'clozer-key535', 'clozer-generator', 'clozer-guidance-flutter', 'clozer-active-flutter', 'clozer-key534', 'clozer-roof', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-air-first', 'clozer-air-win']
     # m7-pcplay68: key2 and key3 have their own files (area 1 walked live past the charging records, no hit); m7-pcplay67: clozer-boss
-    own = {'ruins', 'key2', 'key3', 'takeoff', 'clozer-key535', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-active-flutter'}
+    # m7-pcplay72: clozer-area9 has its own file (a dodge and a closed-loop walk over the three 25-zenny shards, life 80)
+    # m7-pcplay76: key1 has its own file (no hit, life 80, the same end place and kills)
+    own = {'ruins', 'key1', 'key2', 'key3', 'takeoff', 'clozer-area9', 'clozer-key535', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-active-flutter'}
     prev = 'card-lake-earned-machine-buster'
     for n in legs:
         e = by_id[f'card-lake-earned-mb-{n}']
@@ -2120,10 +2125,19 @@ def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_ga
     assert [c['facts']['wsel'] for c in ruins['checks']] == [2, 11, 11]
     end = ruins['checks'][-1]['facts']
     assert (end['stage'], end['area'], end['hp'], end['boat_hp']) == (20, 0, 80, 634)
+    k1 = by_id['card-lake-earned-mb-key1']['checks'][-1]
+    assert (k1['pass'], k1['facts']['x'], k1['facts']['y'], k1['facts']['z'], k1['facts']['yaw'], k1['facts']['hp']) == (12996, -5831, -769, -15627, 1084, 80)
     won = by_id['card-lake-earned-mb-boss-won']['checks'][-1]['facts']
     assert (won['stage'], won['area'], won['hp'], won['wsel']) == (20, 4, 16, 11)
     tk = by_id['card-lake-earned-mb-takeoff']
     assert [(c['facts']['stage'], c['facts']['hp']) for c in tk['checks']] == [(20, 48), (27, 80)]   # m7-pcplay70: Data's Energy Charge
+    # m7-pcplay72: area 9 at full life (pcplay57: 40), its own file; the save at 8293, the end check at 8290
+    a9 = by_id['card-lake-earned-mb-clozer-area9']
+    assert (a9['press_file'], a9['input_sha256'], a9['frames'], a9['card']['at']) == (
+        'config/pc_play_seg_lake_earned_mb_clozer_area9.press', 'adfff6b6e1b4fd4ceec7d82dcb7ca2ffbd72478400d9f80f8a129a2f52990bc0', 8294, 8293)
+    assert [c['pass'] for c in a9['checks']] == [8290]
+    f9 = a9['checks'][-1]['facts']
+    assert (f9['stage'], f9['area'], f9['x'], f9['y'], f9['z'], f9['yaw'], f9['hp']) == (19, 9, -4352, -1153, -672, 0, 80)
     key = by_id['card-lake-earned-mb-clozer-key535']['checks'][-1]['facts']
     assert (key['area'], key['hp'], key['flag535']) == (8, 80, 1)
     # m7-pcplay67: the boss won with no hit (own file, five dodges), the chest at the same place, life 80 (pcplay57: 0)
