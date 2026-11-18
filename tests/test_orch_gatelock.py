@@ -22,6 +22,8 @@ def repo(tmp_path):
         shutil.copy(ROOT / "tools/orch" / f, tmp_path / "tools/orch" / f)
     shutil.copy(ROOT / "tools/mml_temp.py", tmp_path / "tools")
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run(["git", "-c", "user.name=gate", "-c", "user.email=gate@localhost",
+                    "commit", "-q", "--allow-empty", "-m", "base"], cwd=tmp_path, check=True)
     (tmp_path / ".team/orch").mkdir(parents=True)
     return tmp_path
 
