@@ -20,6 +20,21 @@ The plain one was demoted on 2026-11-04 (f9d6305fc) only for its cast word store
 `STG_SET_SCALEZ_COLOUR` macro (user 2026-11-07), and nothing else in it is a device (devicelint 0, formlint one NEEDED already
 commented), so the body went back to MATCHING unchanged.
 
+## Full linked check of the measured bodies (m7-matchsweep1fix r1)
+
+The `tools/diff.py --nonmatching` figures above compile one scratch object. To prove the bodies in the linked build, each FUNCTIONAL
+body was switched on in place (its `#ifdef NON_MATCHING` made `#if 1`, uncommitted, at 219ebb09e / d43c85ca6, which have the same
+game C) and the whole `make check` was run; the configuration was then dropped (`git checkout -- src`). One configuration held all of
+them: no two bodies needed separate builds.
+
+| Configuration | Bodies linked (29, in 19 files) | `make check` |
+|---|---|---|
+| A | main `func_8002DD1C`, `func_80037CD8`; st05 `func_80116668`, `func_80117380`, `func_8011ADB4`, `func_8012B948` (with its `#ifdef NON_MATCHING` declaration block for `D_800C1BA0` switched on as well); st06 `Stg_linked_slot_create`; st08 `func_80107C70`; st09 `func_80112E7C`, `func_801131FC`; st0c `Stg_entry_setup`; st0d `func_80109944`, `func_8010BB48`; st0e `func_80103710`, `func_80106380`, `func_8010645C`; st13 `func_80105A5C`, `func_80105F14`, `func_80107640`, `func_801102D4`; st14 `Stg_actor_variant_init`, `func_8010A02C`; st17 `func_80109A58`, `func_80109D18`, `func_8010B458`, `func_8010F600`; st19 `func_801039B8`; st1d `func_80100720`; support `func_801D9388` | green, rc=0: `make check: all 251 files byte-identical (EXEs, payloads, archives)`, `verify: build/us/MML.bin matches SLUS-00603 (BIN and track 1 SHA-1)`, shift census 4,523 sites all acknowledged |
+| (committed tip) | st1d `func_8010ADCC` (MATCHING) and main `func_80035508` (FAKEMATCH) are C in the committed build | green (the r1 report's `make check`) |
+
+Exception: st0e `Stg_actor_variant_init` (408 B) was not linked: it is the skipped body (another branch changed its lines), so it has
+only its `--nonmatching` figure. Every other body of the 32 passed the full check; none leaves the byte-identical list.
+
 ## Refused forms (stay FUNCTIONAL)
 
 "UB class" means a form the FAKEMATCH ruling (user 2026-11-16) excludes from FAKEMATCH, so it can never leave FUNCTIONAL as it is.
@@ -40,10 +55,10 @@ commented), so the body went back to MATCHING unchanged.
 | st0e `func_80106380` | 220 | cast halfword store over f108/f109 (D16); raw +0xCC pointer across a call (D7) | 11-08, UB class | macro rewrite, then FAKEMATCH(D7) |
 | st0e `func_80103710` | 268 | the mode test reads f08..f0B as one word through a cast (cast-read) | 11-03, UB class | nothing open |
 | st14 `func_8010A02C` | 268 | the same cast word read (F301 family) | 11-03, UB class | nothing open |
-| st09 `func_80112E7C` | 628 | halfword stores into the `s32` fields f90/f94 through casts (D16) | 11-08, UB class | nothing open |
+| st09 `func_80112E7C` | 628 | halfword stores at +0x90/+0x92/+0x94 that write parts of the two declared `s32` fields f90/f94 through narrower casts (a partial-field cast store, not D16, which is a store wider than its field) | demoted for exactly this form: `docs/hard-m7-fakematch4.md` row st05 `func_80121D68` ("as st00 `func_8010F674`"), which st09's row copies; UB class | nothing open |
 | st17 `func_8010F600` | 292 | a word store over m[2][2] and the MATRIX padding (and four D16 stores in the identity matrix) | 11-10 (MATRIX padding refused) | nothing open |
 | st0d `func_8010BB48` | 264 | the `StgPos` read as two words through `(u32 *)&p` (cast-read) carried across a store (D15) | 11-02 / 11-08, UB class | nothing open |
-| st05 `func_8012B948` | 204 | extern into the middle of a Row16 element (D8), or an index past `Rec16[15]` (bound-overrun) | 10-28 / 11-01, UB class | nothing open |
+| st05 `func_8012B948` | 204 | the measured body has three refused forms: the extern `D_800C1BA0` into the middle of a Row16 element of `D_800C1B98` (D8); `unused[2]`, a frame pad justified by st03 `func_80110148`, a sibling in another overlay; and the halfword fields +0x48/+0x4A read as one word through `*(u32 *)((u8 *)rec + 0x48)` (cast-read). (The alternative form `D_800C1B94[index * 3].zero` indexes past `Rec16[15]`: bound-overrun; it belongs to that form, not to the measured body.) | 10-28 (D8); 11-07 frame-sibling ruling (a sibling in the same source file only); 11-03 cast-read, UB class (11-16) | nothing open |
 | st06 `Stg_linked_slot_create` | 276 | narrow local copies of word parameters before func_80031418 | 11-01 (narrow copy) / 11-04 (narrow param) | nothing open |
 | support `func_801D9388` | 380 | `D_801DC29A` stored as `D_801DC212[0x44]` (a 2-byte object indexed past its extent: bound-overrun); also carry temp `selection` and the parked `scale` (both FAKEMATCH classes) | 11-01 / 11-04 (earlyload1 names this function) | nothing open |
 | st09 `func_801131FC` | 660 | an if/else whose two arms are the same statements (D12) | 11-02 | nothing open |
