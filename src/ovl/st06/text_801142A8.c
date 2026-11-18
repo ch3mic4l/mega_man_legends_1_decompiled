@@ -853,8 +853,8 @@ void func_80115CAC(StgRec *r, s32 spare) {
  * Reset: func_80115EE0(r), f08 = 1, f09 = 0. Ends with func_80115E04(r). */
 void func_80115D04(StgRec *r, s32 spare) {
     s32 dist;
-    s8 lim;
-    u8 phase;
+    s32 lim;
+    u8 phase; /* NEEDED (formlint): as u32 or s32, 7 differing lines, size 224 -> 220 B */
 
     dist = func_800302E4((u8 *)&r->pos, (u8 *)r + 0x364 /* PS1-layout */) >> 7;
     STG_SET_HALF_PAIR_WORD(r->f350, r->f352, dist);
@@ -868,7 +868,7 @@ void func_80115D04(StgRec *r, s32 spare) {
         }
         goto reset_state;
     case 1:
-        r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x364), r->f56, r->f64)) & 0xFFF; /* PS1-layout */
+        r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x364), r->f56, r->f64)) & 0xFFF; /* PS1-layout */
         if ((u32)*(s32 *)((u8 *)r + 0x350) >= 2U) { /* PS1-layout */
             break;
         }
