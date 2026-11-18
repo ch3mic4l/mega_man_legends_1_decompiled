@@ -6660,3 +6660,12 @@ symbols are unchanged.
 |---|---|---|---|
 | `main 0x8005DE28` | `Map_stage_marker_draw` (was `func_8005DE28`) | func | Draws the map marker and its frame after the near-cell update. It reads the current stage's map origin and the player's position to calculate the cell offsets. |
 | `StageRow +0x08 / +0x0A` | `origin_x` / `origin_y` | fields | The marker and near-cell update subtract the signed halfwords from the corresponding player coordinates to get stage-relative map coordinates. |
+
+## m7-matchsweep1 r1
+
+One function promoted to MATCHING by m7-matchsweep1 got its naming pass ("The naming pass" in `docs/naming.md`). It is not renamed: the
+stage object's kind is not known.
+
+| Function | Unit | Name | Locals and parameters | Globals / fields |
+|---|---|---|---|---|
+| `func_8010ADCC` | `ovl/st1d/text_8010A570.c` | none (the set-up step of an st1d stage object of unknown kind) | `obj` -> `joint_src` (the record func_80036294 returns, whose matrix rows the object copies), `src` -> `row`, `v` -> `hp` (the hit points stored to f6E / fB0 / fB2) | none |
