@@ -3128,7 +3128,6 @@ void func_80122DA4(StgRec *rec) {
     }
 }
 
-#ifdef NON_MATCHING
 /* The record func_80122DEC steps: a step counter and its end (0x0A, 0x0B), a start colour at 0x14 and an end colour at 0x2C, four halfwords each (PS1-layout: offsets in the comments). */
 typedef struct {
     u8 pad00[0x0A];
@@ -3143,7 +3142,7 @@ PS1_LAYOUT(StgFade, 0x34);
 
 void func_80036A88(s32 r, s32 g, s32 b, s32 near);
 
-
+#ifdef NON_MATCHING
 /* Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
 void func_80122DEC(StgRec *rec) {
     StgFade *fade = (StgFade *)rec; /* PS1-layout: the fade view of the record */

@@ -1034,8 +1034,8 @@ void Stg_row_prims_emit(u8 *obj) {
     } while ((u32)(count & 0xFF) < 6U);
 }
 
-#ifdef NON_MATCHING
 extern s16 D_80116420[][4];
+#ifdef NON_MATCHING
 /* Emit packets for the active rows of the expanding ring. */
 void func_80110AC4(StgRec *r, u16 unused_z, u8 unused_count) {
     s32 i;

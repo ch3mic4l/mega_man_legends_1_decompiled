@@ -794,14 +794,15 @@ void func_8002E3D0(ModelHead *blk) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002E3D0);
 #endif
 
+extern u8 D_800BFB20[], D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BBA90[];
+extern u32 D_800989F0[], D_800987E8[], D_80098B20[], D_800987CC[], D_800987EC[], D_800989CC[]; /* [] externs: the original reads them by lui/lw (this file has no $gp access) */
+extern s32 D_80098838[]; /* the 64-record pool's two in-use words */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002E7A8.c (pc_functest); the boot-rung RAM compare (M7) is pending. Remains FUNCTIONAL after the mainretry5 inline pool reset retry. Empties the actor pools (the player pool only when with_players is nonzero) and numbers their slots:
  * each slot's byte at +1 holds the pool's kind in the high bits and its index in the low ones. Their allocation counters and pending bits
  * are cleared too. */
-extern u8 D_800BFB20[], D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BBA90[];
-extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, D_80098818, D_80098A4C;
-extern u32 D_800989F0[], D_800987E8[], D_80098B20[], D_800987CC[], D_8009883C, D_800987EC[], D_800989CC[]; /* [] externs: the original reads them by lui/lw (this file has no $gp access) */
-extern s32 D_800988C8[], D_80098838[];
+extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, D_80098818, D_80098A4C, D_8009883C;
+extern s32 D_800988C8[];
 
 /* Each row is one complete pool slot; byte +1 is its kind/index. */
 typedef struct { u8 state, slot; u8 rest[0x10A]; } PoolSlot10C;
@@ -878,13 +879,13 @@ void func_8002E7A8(s32 with_players) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002E7A8);
 #endif
 
+extern u32 D_8009888C[]; /* bit 31 - n: the player n has been placed */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_8002EA50.c). m7-lane6big7 brought func_8002EA50 from 230 differing
  * lines, score 19,489, 712 B to 92 lines, score 5,700, 964 B against 1,088 (tools/diff.py --nonmatching): the helpers inline (the asm has their bodies at each
  * use), each kind with its own fill (cc1 cross-jumps the identical ones, as in the asm), the selector and the player index read as the bytes +2 and +3.
  * m7-maintwentyfirst1: the 16.16 words as chained stores (one shift, two stores) and the player's record addressed from its +0x58 (D_800B51B0 + 0x5F4, less
  * a record for player 0), 68 lines, score 2,245, 1,096 B. Residue: register choice around that base and the pool kinds' shared tail. */
-extern u32 D_8009888C[]; /* bit 31 - n: the player n has been placed */
 extern u8 D_800C1B88[]; /* a byte, and the word it starts (PS1-layout) */
 extern s8 Game_stage[]; /* read here as a halfword */
 u8 *func_80031418(void);
@@ -1200,10 +1201,6 @@ void func_8002F3A8(u8 *rec, s32 flags) {
         rec[6] |= 2;
     }
 }
-
-extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[]; /* the pools, as bytes */
-extern u32 D_800987E8[], D_80098B20[], D_800989F0[], D_800987CC[], D_800987EC[], D_800989CC[]; /* each pool's in-use bits (bit 31 - n: slot n) */
-extern s32 D_80098838[]; /* the 64-record pool's two in-use words */
 
 void func_8002F884(u8 *rec, s16 *v);
 void func_8002F928(u8 *rec, s16 *v);

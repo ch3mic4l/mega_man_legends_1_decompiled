@@ -738,14 +738,14 @@ typedef struct {
 } ShadeDB;
 PS1_LAYOUT(ShadeDB, 0x7C); /* the view's extent (up to the entry used) */
 
+typedef struct {
+    s16 x, y;
+} Pt16;
 #ifdef NON_MATCHING
 /* FUNCTIONAL; equivalence test: src/pc/functest/func_80018534.c. Matching stopped at 8 differing lines (docs/hard-m7-lane4h.md: the masks
  * 0xFFFFFF / 0xFF000000 are hoisted before the four index pointers); this C is the honest form of docs/hard-m7-maineleventh1.md's defined
  * candidate and docs/hard-m7-solsw55.md's record reading: the points through their real base, the quads as [set][i]; the corner table has no symbol of its own (the asm addresses it as
  * D_80082197 - 3), so it is read as the bytes after D_8008214C's 18 points. */
-typedef struct {
-    s16 x, y;
-} Pt16;
 extern Pt16 D_80099190[]; /* the 18 points func_80019760 rotates and scales */
 extern POLY_FT4 D_80098E70[][10]; /* two sets of ten textured quads, one per display buffer */
 extern u32 D_80097A60[][2]; /* per picture, two colour words (r, g, b, code): the first every fourth step, the second otherwise */
@@ -1160,12 +1160,6 @@ void Load_screen_quads_init(void) {
     }
 }
 
-#ifndef NON_MATCHING
-typedef struct {
-    s16 x, y;
-} Pt16;
-#endif
-
 extern Pt16 D_8008214C[], D_80099190[]; /* the 18 source points and the rotated copies */
 
 /* Rotates the 18 points of D_8008214C around the centre (cx, cy) by `angle` (4096 per turn) and scales them by `scale` (16.16 fixed point), writing the results to D_80099190. */
@@ -1466,6 +1460,8 @@ typedef struct {
 } SndSlot;
 PS1_LAYOUT(SndSlot, 8);
 extern SndSlot D_800C1CC8[5];
+extern u8 D_80098788; /* gp-relative */
+extern s16 D_800AD14E[]; /* CD volume */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
@@ -1476,11 +1472,11 @@ extern SndSlot D_800C1CC8[5];
  * and mutant checks in src/pc/functest/func_80019DE0.c. */
 extern u8 D_800C1010[]; /* the sequence-player table buffer */
 extern u16 D_800AD146; /* as declared below */
-extern s16 D_800AD144[], D_800AD148[], D_800AD14A[], D_800AD14C[], D_800AD14E[], D_800AD152[];
+extern s16 D_800AD144[], D_800AD148[], D_800AD14A[], D_800AD14C[], D_800AD152[];
 extern s16 D_800AD150;
 extern u8 D_800AD158[], D_800AD159[], D_800AD15A[];
 extern u32 D_800AD160[];
-extern u8 D_80098840, D_80098788; /* gp-relative scalars */
+extern u8 D_80098840; /* gp-relative */
 extern u32 D_80098A50;            /* the address of the player's actor record */
 extern s8 D_80098AFA[]; /* as declared below */
 extern u8 D_80098AD0[]; /* with D_80098AFA, two fields of four 8-byte sound slots, 8 bytes apart (indexed by i * 8) */
@@ -3390,8 +3386,6 @@ void Cd_wait_idle(void) {
 s32 Cd_is_busy(void) {
     return CD_TAIL() != Cd_request_queue;
 }
-
-extern u8 D_80098788;
 
 /* Sets D_80098788 to `value` unless it is already nonzero. */
 void func_8001D854(u8 value) {
