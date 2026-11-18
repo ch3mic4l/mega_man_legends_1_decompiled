@@ -25,7 +25,7 @@ seg_lake_earned_mb_maingate_through --life-max 80`) gives "38 entries; 0 forge."
   HUNT with `R2+SQUARE`; the default `R2+TRIANGLE` spends sp). Then the wall sync: DOWN to z -16351, UP to -15647, and a
   face slide at yaw 2128 to -15627. The end is the nearest wall pose, (-5841, -769, -15627) yaw 1084, at 12472 with life 80.
   Card `build/pc/p76/E1-key1.mcd`, saved at 12480.
-- Evidence: build/pc/p76/E1rep/probe.log passes 10600-12478: hits=0 hp@12478=80 zenny_raw@12478=28
+- Evidence: build/pc/p76/E1rep/probe.log passes 11000-12478: hits=0 hp@12478=80 zenny_raw@12478=28
 - s0 is left alive in E1, so its saved flag 0x618 is clear. That is a route difference, not an end-place one; the table
   separates the two.
 
