@@ -6836,3 +6836,28 @@ recording their unused slots.
 The two inherited form repairs use existing record-wide loads and
 `STG_SET_HALF_PAIR_WORD` stores. The st0d front-box and row-step names and
 the st09 tint-step name wait for their family files to clear.
+
+
+## m7-names58 r1
+
+Added behavior summaries for 50 st00 routines and four st13 routines. The
+st00 transition passes the event-selected mode to the transition handler.
+The st00 box turn uses the master family's `Stg_turn_to_box_midpoint` name. The st13
+area callback requests text when both event tests allow it and sets the
+one-shot flag. The symbol evidence is in `docs/naming.md`.
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st00 | `func_80117B88` | `spd` → `angular_step` |
+| st13 | `func_80109524`, `func_801098F0`, `func_8010AE80`, `func_8010B224` | `arg0` → `rec` |
+| st13 | `func_8010D408` | The `func_800322A8` declaration uses `anim_id` and `entry_idx` |
+
+The four st13 parameter renames cleared inherited extent or form findings
+using the existing record-wide tail view, `PL_WORK.pos`, a word-sized box
+test result, and the signed result of `func_80031BEC`. The other measured
+forms have NEEDED notes in `text_80104F90.c`.
+
+The st13 `Stg_player_in_front_box`, `Stg_anim_start` and
+`Stg_anim_palette_step` candidates wait for their family files to clear.
+The st00 `func_801193D4` family also has overlapping files, and its master
+name `Stg_anim_start` is already in use in st00.
