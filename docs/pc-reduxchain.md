@@ -55,7 +55,7 @@ checkpoint differences. `pc.log` and `run1.log` hold the input event evidence.
 
 ## What split first
 
-- **Five Redux legs went through game over.** City Hall Heal entered game
+- **Five of the initial nine Redux legs went through game over.** City Hall Heal entered game
   over at 11265 and reached title stage 1 at 15276. It visited stage 0 at
   28061 and ended back at the title (1/0, chapter 0 versus PC chapter 1).
   Woods License entered game over at 11203 and reached stage 0 at 11663,
@@ -70,6 +70,8 @@ checkpoint differences. `pc.log` and `run1.log` hold the input event evidence.
   80 and parts 0/0 versus PC chapter 10, max life 112 and parts 14/11).
   It reached stage 0 at 20703 in window 26, with no stage 1 in the trace,
   and ended at 0/1 with 12/80 life and 15 raw Zenny.
+  Clozer Area 9 also reached game over in the
+  [remaining 28 comparisons](#the-remaining-28-leg-comparisons).
 - **Two CD-count leads accompanied a load that only PC completed by the
   bound.** City Gauge split on CD at 43011, then PC entered stage 25 at 43043.
   Ruins split on CD at 14093, then PC entered stage 5 at 14096. Redux
@@ -92,7 +94,7 @@ checkpoint differences. `pc.log` and `run1.log` hold the input event evidence.
   and the endpoint at 43811 has zero differences across 23 fields. That is
   an endpoint match with CD drift during the leg.
 
-## First gameplay divergences in the five losses
+## First gameplay divergences in the five initial losses
 
 The original captures listed above supply `comparison.json`, `pc.log`,
 the per-pass PC `.jev` and the replay `.press`. In lane4,
@@ -124,6 +126,10 @@ differences. Woods License also entered play one pass later while idle.
 The timing could affect in-game state. The logs show zero input edges
 shifted through the loss on either leg and leave the upstream cause of
 the unequal damage open.
+
+The later Clozer Area 9 comparison also shows Redux in game over at the
+bound, with equal stage numbers throughout and all down edges logged on
+the same passes.
 
 ## Pad timing before the first CD-count splits
 
@@ -221,15 +227,23 @@ columns include both stage and area.
 | `card-lake-earned-takeoff-survey` | 33497 | 13/0 (-1664,-129,1376) 80/80 38 | 5/0 (-6106,-1,9183) 80/80 38 | 6/16 | 31987 (32+1 / 31+2377) | 32019 (32+33 / 31+2409) |
 | `card-earned-cardon-arrival-survey` | 34667 | 14/0 (-3179,-418,2816) 80/80 13 | 7/4 (0,0,0) 0/0 0 | 14/16 | 18961 (19+1 / 18+110) | 22561 (34+834 / 34+491) |
 
-Redux also reached game over on `card-lake-earned-mb-clozer-area9`.
-At the bound, PC and Redux both show stage 19. Main state is 3 / 9
-and life is 80 / -40 on PC / Redux. All 552 down edges agree.
-
-Four legs have moved or missing down edges, with unequal PC / Redux
-press-down counts. They are `mb-street2` (894 moved or missing,
-3785 / 3059 down edges), `mb-street3` (247, 2253 / 2078),
-`mb-subcity1` (692, 1042 / 350) and `mb-uptown-win` (607,
-5630 / 5023). The other 24 have zero moved or missing down edges.
+- **Clozer Area 9 ended in game over on Redux.** At pass 8293 on
+  `card-lake-earned-mb-clozer-area9`, main state was 3 / 9 and life
+  was 80 / -40 (PC / Redux). Stage numbers agreed throughout the leg,
+  and both runners logged all 552 down edges on the same passes.
+- **Four legs moved or missed scheduled down edges.** The moved or missing
+  totals and PC / Redux down-edge counts were `mb-street2` (894,
+  3785 / 3059), `mb-street3` (247, 2253 / 2078), `mb-subcity1`
+  (692, 1042 / 350) and `mb-uptown-win` (607, 5630 / 5023). The
+  other 24 logged every down edge on the same pass on both runners.
+  Each of the four legs' first moved or missing edge was CD-relative
+  and occurred after its first CD-count split. On `mb-street3`,
+  Redux logged that edge at 5880, before the stage split at 7023.
+  On the other three legs the first moved or missing edge came after
+  the stage split. These counts track the logged schedule.
+  The [pad timing follow-up](#pad-timing-before-the-first-cd-count-splits)
+  measured one-pass differences in when the player sampled a scheduled
+  edge on three of the initial legs.
 
 ## Partial leg
 
