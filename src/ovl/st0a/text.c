@@ -364,7 +364,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16, s32, s32);
 void func_8003697C(void);
 void func_80039820(void);
-void Camera_reset_behind_player();
+void Camera_reset_behind_player(void);
 void func_80042314(u8 *);
 s32 func_8010EB40(void);
 void func_8003187C(u8 *);
@@ -394,7 +394,7 @@ extern u32 D_80098A58;
  * mask 0x08000000 of D_80098A58 is clear, f05 += 1. State 3: when D_80098788 is 0, func_8001A008(0xC, 0, 0), D_800AD146 = 0x73, f00 = 0. */
 void func_80100B98(StgRec *r) {
     s32 sel;
-    u8 st;
+    u32 st;
 
     st = r->f05;
     sel = st & 0xFF;
@@ -420,7 +420,7 @@ void func_80100B98(StgRec *r) {
         D_800B55F4 = 0;
         D_800B55F8 = 0;
         D_800B526D |= 0x10;
-        r->f05 = (u8)(r->f05 + 1);
+        r->f05 = r->f05 + 1;
         break;
     case 1:
         func_80042314(D_800B51B0);
@@ -433,11 +433,11 @@ void func_80100B98(StgRec *r) {
         func_8010EB40();
         func_8003187C(PS1_P(u8, r->f24));
         func_80053A08(0, 0xA);
-        r->f05 = (u8)(r->f05 + 1);
+        r->f05 = r->f05 + 1;
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            r->f05 = (u8)(st + 1);
+            r->f05 = st + 1;
         }
         break;
     case 3:
