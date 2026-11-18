@@ -20,6 +20,8 @@ def repo(tmp_path):
     for f in ("gate.sh", "mergetip.sh"):
         shutil.copy(ROOT / "tools/orch" / f, tmp_path / "tools/orch" / f)
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    # one commit, so the gate resolves its tested revision (3281bd70c) and fails at its first build step as the tests expect
+    subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "t"], check=True)
     (tmp_path / ".team/orch").mkdir(parents=True)
     return tmp_path
 

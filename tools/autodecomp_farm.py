@@ -581,8 +581,10 @@ class AdRun(ff.Run):
             # `lost` are the time-limit and lost jobs' functions as batches, each planned under --max-jobs on its own. autodecomp has no pinned
             # resubmit: their drafts are planned again together, so the one retry stays within --max-jobs, and go out once at `again`'s
             # memory (a.mem when there is none), as one lost job did before (gate130).
-            again, slow, lost = self.retry_batches(group, batches, ids, missing)
-            rnames = [k for b in (again[0] if again else []) + list(slow) + list(lost) for k in b]
+            # (again, slow, lost, start_failures) since m7-ftnode1: start_failures maps a node whose container failed to start to the
+            # functions it left without a result; they are resubmitted with the rest (gate 140: the old 3-value call broke on it)
+            again, slow, lost, start_failures = self.retry_batches(batches, ids, missing)
+            rnames = [k for b in (again[0] if again else []) + list(slow) + list(lost) for k in b] + [k for fns in start_failures.values() for k in fns]
             rbatches = ff.plan(rnames, self.est, a.min_job, a.max_jobs) if rnames else []
             if rbatches:
                 rmem = again[1] if again else a.mem
