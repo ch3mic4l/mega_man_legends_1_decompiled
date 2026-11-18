@@ -47,8 +47,9 @@ Moved from `CLAUDE.md` (2026-10-10). These come from exploration. M1 scripts mus
   `SV(u32, 0x1E0) = GW(u32, 0x64)`) 0 -> 2, though `units5` read 0 on every state line through pass 38300 (set at the save). Not cosmetic:
   six of the card's seven children replay differently from pass 10187 (`route-cityhall_raid` ends in stage 0, not stage 6). The PC
   state line's `wrcut` (m7-segroute113; m7-segroute113fix) counts the records that walk would clear and store: whole 16-record words
-  before the terminator only (the walk returns at the terminator without storing the current word), and only in gmode 3 (`-3`
-  during the stage load, when the index points at objects not yet set up); 0 on a route that keeps every piece.
+  before the terminator only (the walk returns at the terminator without storing the current word), and only in gmode 3 (`-1` for a stage
+  without a valid group, checked first; `-3` for a stage with one outside gmode 3, e.g. during the stage load, when the index points
+  at objects not yet set up); 0 on a route that keeps every piece.
 - Save image +0x180 (u32) = `Game_work` +0xC (`D_800C1B1C`), the play-time frame counter (`Save_image_build`, `SV(u32, 0x180) =
   GW(u32, 0xC)`), which counts every frame up to 0xA4CB7F; with the title text (+0x2F..+0x37) and +0x104..+0x108 it is the play
   time, so two saves of one route made at different passes differ there (m7-pcplay70).
