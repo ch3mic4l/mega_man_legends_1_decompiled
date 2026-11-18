@@ -36,8 +36,8 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
    = judged as it is; `cancelled` with a `started` time = the job began before the cancel took effect, a lost attempt: resubmitted once
    on the original rule (the same -c and -t, the next attempt's key; not the fallback, and not 5b-5d's resubmit either); `cancelled`
    without one = the fallback. No fallback when --deadline leaves less than FALLBACK_COST (a cancel and an 8-core build), no
-   replacement submit when the cancel left less than FALLBACK_RUN_MIN; the polls never sleep past the deadline. The --local-in-window
-   wait's clock starts at the first submit and runs through the fallback;
+   replacement submit when less than FALLBACK_RUN_MIN remains after output cleanup; the polls never sleep past the deadline. The --local-in-window
+   wait's clock starts at the first submit and runs through the fallback. A confirmed start on any attempt rules out the local move;
 5d. a build that FAILED on a node of the slow/unstable set (functest_farm.SLOW_NODES: newfarm; j1365's gcc 13.3 `ninja build/pc-san`,
    m7-ftslow2) is resubmitted ONCE the same way, pinned to big-box, after its first FAILED: block and log tail are printed; a second
    failure is real; 5b, 5c and 5d share job.retry's marking and one budget: a run gets at most one resubmit (attempt 2 is the last;
@@ -300,6 +300,7 @@ class Build:
         self.fell_back = None                           # the cancelled first job's id after the core fallback
         self.restarted = None                           # m7-farmfit1fix: a first job that started before its fallback cancel took effect
         self.first_submit_at = None                     # time.monotonic() of the first submit: the --local-in-window clock starts there
+        self.started = False                            # any confirmed start rules out a local move for the rest of the run
         self.jobs = []                                  # every job id this run submitted (JOBS_FILE)
 
     def git_rev(self):
@@ -423,7 +424,9 @@ class Build:
             rec = json.loads(out)
         except ValueError as e:
             raise ff.FarmError(f"`farm status --json` gave unparsable output: {e}") from e
-        return rec[0] if isinstance(rec, list) and rec else rec
+        rec = rec[0] if isinstance(rec, list) and rec else rec
+        self.started |= ff.job_started(rec)
+        return rec
 
     def mark_resubmit(self, why):
         """resubmit_slow() and resubmit_lost(): write RETRY_FILE (the next attempt's key) and remove JOB_FILE in one command, then delete the
@@ -525,7 +528,9 @@ class Build:
     def wait_started(self, deadline_at):
         """--local-in-window: functest_farm's wait_queued on this job (PC_FARM_BUILD_TEST_FORCE_FULL / _TEST_CLOCK, TEST ONLY). Past the deadline
         wait() reports it. Its clock starts at the first submit (m7-farmfit1fix: the core fallback does not restart it)."""
-        ff.wait_queued(lambda: self.status().get("state") == "queued", self.a.farm_wait, deadline_at, say, "the job was", "PC_FARM_BUILD",
+        if self.started:
+            return
+        ff.wait_queued(lambda: self.status().get("state") == "queued" and not self.started, self.a.farm_wait, deadline_at, say, "the job was", "PC_FARM_BUILD",
                        bool(os.environ.get("PC_FARM_BUILD_FAST")), self.first_submit_at)
 
     def wait(self, deadline_at):
@@ -755,6 +760,10 @@ class Build:
             self.stage(pack, jobsh)
             pack.unlink()
             while True:
+                left = deadline_at - time.monotonic()
+                if self.attempt > 1 and left < FALLBACK_RUN_MIN:
+                    raise ff.FarmError(f"deadline: before replacement submit, {max(0.0, left):.0f} s left, less than a build "
+                                       f"({FALLBACK_RUN_MIN:g} s): no resubmit")
                 jid = self.submit()
                 if self.first_submit_at is None:
                     self.first_submit_at = time.monotonic()

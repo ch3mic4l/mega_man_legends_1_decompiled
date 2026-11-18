@@ -38,8 +38,9 @@ queue (m7-farmfit1, user 2026-11-17): a first-attempt batch still `queued` OVERF
 aramis-farm may take it), as a new batch id with the next attempt's key and -t scaled by DL360_SLOWDOWN; a batch that started (or ended) is never moved.
 The farm has no queued-only cancel, so a batch can start between the last look and its cancel (m7-farmfit1fix): its record after the cancel decides. Ended
 `done`/`failed` = kept as it is; `cancelled` with a `started` time = a lost attempt, resubmitted once on the original rule (`--avx2`, -t unscaled), never
-counted as overflowed; `cancelled` without one = the move. No move, and no replacement submit, when --deadline leaves less than OVERFLOW_COST (a cancel
-plus one typical batch); the polls never sleep past the deadline. The --local-in-window clock starts at the first submit and runs through a move. The
+counted as overflowed; `cancelled` without one = the move. Each move requires OVERFLOW_COST (a cancel plus one typical batch) before its cancel,
+and each replacement submit requires OVERFLOW_RUN_MIN after staging. The polls never sleep past the deadline. The --local-in-window clock starts
+at the first submit and runs through a move, with local fallback available only before any confirmed start. The
 summary line says `K overflowed` and, for K > 0, the machines they ran on. `--avx2` = AVX2 only, no overflow; `--no-avx2` = any machine from the start
 (the tier delay; -t scaled), no overflow step.
 
@@ -445,6 +446,10 @@ def job_active(r):
     return bool(r.get("active")) or r.get("state") in FARM_ACTIVE
 
 
+def job_started(r):
+    return bool(r.get("started")) or r.get("state") in ("running", "done", "failed")
+
+
 class FarmView:
     """What the farm knows, for the stale-folder sweeps of pc_farm_build and permute_farm (the `farm ls` cap: a busy run must never be
     swept because its job fell off the list). `listed` = `farm ls -a --json`, `found` = {id: record or None} for known ids not listed."""
@@ -682,6 +687,7 @@ class Run:
         self.nstaged = 0                # the highest batch number staged so far (the next batch id is b{nstaged + 1:03d})
         self.overflowed = {}            # cancelled first-attempt job id -> the job id of its overflow resubmit (no --avx2)
         self.cancelled = set()          # every first-attempt job id the overflow cancelled (moved, or started before the cancel took effect)
+        self.started = False            # any confirmed start rules out a local move for the rest of the run
         self.restarted = {}             # m7-farmfit1fix: a job that started before its cancel took effect -> its resubmit on the original rule
         self.overflow_nodes = {}        # machine -> overflow jobs that ran there (the summary line)
         self.created = False            # the run folder may exist: set BEFORE the remote mkdir, so a lost reply still gets its removal
@@ -1036,12 +1042,13 @@ class Run:
         batch ids (`ids` and `self.fn_batch` follow them, so the retry pass and fetch() read the overflow job), -t scaled by DL360_SLOWDOWN.
         A batch that ended before its cancel is left alone. The farm cannot cancel only a queued job (m7-farmfit1fix): a batch whose cancelled
         record has a `started` time began before the cancel took effect, a lost attempt, and goes once more on the original rule (`--avx2`, -t
-        unscaled), never counted as overflowed. Less than OVERFLOW_COST left before the deadline: no move (-> []); less than OVERFLOW_RUN_MIN left
-        after the cancels: no replacement (FarmError deadline; the cleanup cancels the rest). -> [(group, job ids)] of the resubmits."""
+        unscaled), never counted as overflowed. Before each cancel, OVERFLOW_COST must still fit. Before each submit, OVERFLOW_RUN_MIN must
+        still fit (FarmError deadline; the cleanup cancels the rest). -> [(group, job ids)] of the resubmits."""
         fast = bool(os.environ.get("FUNCTEST_FARM_FAST"))
         index = {b: i for i, b in enumerate(ids)}
         while True:
             recs = {r.get("id"): r for r in self.rem.records(self.cwd, self.prefix, ids=list(jobs.values()))}
+            self.started |= any(job_started(r) for r in recs.values())
             queued = [b for b in jobs if recs.get(jobs[b], {}).get("state") == "queued"]
             now = time.monotonic()
             if not queued:
@@ -1054,18 +1061,28 @@ class Run:
             time.sleep(0 if fast else max(0.0, min(OVERFLOW_POLL, until - now, deadline_at - OVERFLOW_COST - now)))
             if self.rem.cancellable and self.sig.num:
                 raise Cancelled()
-        moved, restarted = [], []
+        attempted = []
         for b in queued:
+            left = deadline_at - time.monotonic()
+            if left < OVERFLOW_COST:
+                self.say(f"overflow: leaving remaining batches in their original group (--deadline leaves {max(0.0, left):.0f} s, "
+                         f"less than a cancel and a batch, {OVERFLOW_COST:g} s)")
+                break
             rc, out, err = self.rem.farm(self.cwd, f"cancel --wait --timeout 60 {q(jobs[b])}", timeout=100)
             if rc != 0:
                 raise FarmError(f"overflow: the cancel of batch {b} (job {jobs[b]}) was not confirmed (exit {rc}: {(err or out).strip()[:120]}); "
                                 f"no resubmit")
-        after = {r.get("id"): r for r in self.rem.records(self.cwd, self.prefix, ids=[jobs[b] for b in queued])}
-        for b in queued:
+            attempted.append(b)
+        if not attempted:
+            return []
+        moved, restarted = [], []
+        after = {r.get("id"): r for r in self.rem.records(self.cwd, self.prefix, ids=[jobs[b] for b in attempted])}
+        for b in attempted:
             r = after.get(jobs[b])
             if r is None or job_active(r):
                 raise FarmError(f"overflow: batch {b} (job {jobs[b]}) is not confirmed ended after its cancel "
                                 f"({(r or {}).get('state', 'not in the records')}); no resubmit")
+            self.started |= job_started(r)
             if r.get("state") == "cancelled" and r.get("started"):
                 restarted.append(b)
                 self.cancelled.add(jobs[b])
@@ -1089,6 +1106,10 @@ class Run:
             oids = [f"b{first + i:03d}" for i in range(len(which))]
             self.stage(obatches, first)
             tsecs = max(job_seconds(x, self.est, self.a.timeout, slow, getattr(self.a, "caps", None)) for x in obatches)
+            left = deadline_at - time.monotonic()
+            if left < OVERFLOW_RUN_MIN:
+                raise FarmError(f"deadline: before replacement submit, {max(0.0, left):.0f} s left, less than one batch "
+                                f"({OVERFLOW_RUN_MIN:g} s): no resubmit of {', '.join(which)}")
             group, ojobs = self.submit(oids, mem, tsecs, len(self.groups) + 1, avx2=avx2)
             for b, nb in zip(which, oids):
                 (self.overflowed if which is moved else self.restarted)[jobs[b]] = ojobs[nb]
@@ -1109,7 +1130,10 @@ class Run:
     def wait_started(self, njobs, deadline_at, since=None):
         """--local-in-window, after the submit: wait_queued on this run's jobs (FUNCTEST_FARM_TEST_FORCE_FULL / _TEST_CLOCK, TEST ONLY), its clock
         from `since` (the first submit)."""
-        wait_queued(lambda: all(r.get("state") == "queued" for r in self.rem.records(self.cwd, self.prefix, ids=self.job_ids) if r.get("id") not in self.cancelled),
+        if self.started:
+            return
+        wait_queued(lambda: all(r.get("state") == "queued" and not r.get("started")
+                                for r in self.rem.records(self.cwd, self.prefix, ids=self.job_ids) if r.get("id") not in self.cancelled),
                     self.a.farm_wait, deadline_at,
                     self.say, f"all {njobs} job(s)", "FUNCTEST_FARM", bool(os.environ.get("FUNCTEST_FARM_FAST")), since)
 

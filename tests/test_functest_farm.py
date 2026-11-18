@@ -214,7 +214,8 @@ elif cmd == "cancel":
     for x in st["jobs"]:
         if x["id"] == target:
             x.update(state="cancelled", active=False)
-            if cfg.get("start_on_cancel"):      # m7-farmfit1fix: it started between the last look and the cancel
+            started = cfg.get("start_on_cancel")
+            if started is True or x["argv"][-1] in (started or []):
                 x.update(started=time.time(), exit=143, reason="cancelled by user")
     save()
 else:
@@ -1749,6 +1750,82 @@ def test_an_overflow_cancel_that_crosses_the_deadline_submits_nothing(env, capsy
     err = capsys.readouterr().err
     assert "deadline: the cancels left" in err and "no resubmit of b002" in err
     assert len(maps(env)) == 1
+
+
+def test_replacements_stay_on_the_farm_after_a_start_race(env, capsys, monkeypatch):
+    env.cfg(queue=True, start_on_cancel=True)
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setenv("FUNCTEST_FARM_TEST_CLOCK", str(ff.FARM_WAIT))
+    clock = Clock(monkeypatch)
+    wait = ff.Run.wait
+
+    def wait_past_deadline(run, group, jobs, deadline_at):
+        assert any(job["state"] == "queued" for job in env.st()["jobs"] if job["group"] != group)
+        clock.t = deadline_at + 1
+        return wait(run, group, jobs, deadline_at)
+
+    monkeypatch.setattr(ff.Run, "wait", wait_past_deadline)
+    assert env.run("--local-in-window", "--overflow-wait", "0", "--deadline", "14400") == 2
+    cap = capsys.readouterr()
+    assert "deadline: the jobs had not ended" in cap.err and "running locally" not in cap.err
+    assert len(maps(env)) == 2 and "LOCAL" not in cap.out
+
+
+def test_a_slow_cancel_leaves_untouched_batches_in_their_group(env, capsys, monkeypatch):
+    env.cfg(queue_avx2=["b001", "b002", "b003"])
+    Clock(monkeypatch, cancel=90)
+    wait = ff.Run.wait
+
+    def start_untouched_batches(run, group, jobs, deadline_at):
+        state = env.st()
+        originals = [job for job in state["jobs"] if job["group"] == group]
+        queued = [job for job in originals if job["state"] == "queued"]
+        if group == state["jobs"][0]["group"]:
+            assert [job["argv"][-1] for job in queued] == ["b002", "b003"]
+            for job in queued:
+                job.update(state="running", deferred=True)
+            (env.state / "state.json").write_text(json.dumps(state))
+        return wait(run, group, jobs, deadline_at)
+
+    monkeypatch.setattr(ff.Run, "wait", start_untouched_batches)
+    assert env.run("--overflow-wait", "0", "--deadline", "300") == 0
+    assert len(maps(env)) == 2 and len(env.st()["cancels"]) == 1
+    assert "1 overflowed" in last_line(capsys)
+
+
+def test_overflow_staging_can_exhaust_the_replacement_budget(env, capsys, monkeypatch):
+    env.cfg(queue_avx2=["b002"])
+    clock = Clock(monkeypatch)
+    stage = ff.Run.stage
+
+    def slow_stage(run, batches, first_index):
+        stage(run, batches, first_index)
+        if first_index > 1:
+            clock.t += ff.OVERFLOW_RUN_MIN
+
+    monkeypatch.setattr(ff.Run, "stage", slow_stage)
+    assert env.run("--overflow-wait", "0", "--deadline", str(ff.OVERFLOW_COST + 50)) == 2
+    assert len(maps(env)) == 1
+    assert "before replacement submit, 150 s left" in capsys.readouterr().err
+
+
+def test_first_submit_can_exhaust_the_next_overflow_groups_budget(env, capsys, monkeypatch):
+    env.cfg(queue_avx2=["b001", "b002"], start_on_cancel=["b001"])
+    clock = Clock(monkeypatch)
+    farm = ff.Remote.farm
+
+    def slow_first_replacement(remote, cwd, args, **kwargs):
+        reply = farm(remote, cwd, args, **kwargs)
+        if args.startswith("map") and "-a2" in args:
+            clock.t += ff.OVERFLOW_RUN_MIN
+        return reply
+
+    monkeypatch.setattr(ff.Remote, "farm", slow_first_replacement)
+    assert env.run("--overflow-wait", "0", "--deadline", str(ff.OVERFLOW_COST + 50)) == 2
+    first, restart = maps(env)
+    assert "--avx2" in first and "--avx2" in restart
+    err = capsys.readouterr().err
+    assert "before replacement submit, 150 s left" in err and "no resubmit of b002" in err
 
 
 def test_the_overflow_cost_constants():

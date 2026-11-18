@@ -1133,5 +1133,51 @@ def test_a_cancel_that_crosses_the_deadline_submits_nothing(env, capsys, monkeyp
     assert len(runs_of(env)) == 1
 
 
+@needs_zstd
+@pytest.mark.parametrize("start_race", [True, False], ids=["start-race", "time-limit"])
+def test_a_queued_replacement_stays_on_the_farm_after_a_start(env, capsys, monkeypatch, start_race):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setenv("PC_FARM_BUILD_TEST_CLOCK", str(ff.FARM_WAIT))
+    monkeypatch.setattr(pfb, "local_build", lambda root, reason: pytest.fail("built locally after a confirmed start"))
+    fake = env["fake"]
+    fake.queue_cores = ("16",) if start_race else ()
+    fake.start_on_cancel = start_race
+    fake.time_limit = 0 if start_race else 1
+    clock = Clock(monkeypatch, env)
+    farm = fake.farm
+
+    def farm_with_queued_replacement(cwd, argv):
+        reply = farm(cwd, argv)
+        if argv[0] == "run" and len(fake.jobs) == 2:
+            fake.queue_cores = ("16",)
+        if argv[0] == "wait" and argv[1] == "job0002":
+            assert fake.jobs["job0002"]["state"] == "queued"
+            clock.t = clock.first_run + ff.FARM_WAIT + 1
+            fake.queue_cores = ()
+        return reply
+
+    fake.farm = farm_with_queued_replacement
+    assert env["main"]("--local-in-window", "--fallback-wait", "0") == 0
+    assert len(runs_of(env)) == 2 and clock.t > clock.first_run + ff.FARM_WAIT
+    assert "pc-farm-build: PASS" in capsys.readouterr().out
+
+
+@needs_zstd
+def test_output_cleanup_can_exhaust_the_replacement_budget(env, capsys, monkeypatch):
+    env["fake"].queue_cores = ("16",)
+    clock = Clock(monkeypatch, env)
+    mark = pfb.Build.mark_resubmit
+
+    def slow_output_cleanup(build, why):
+        key = mark(build, why)
+        clock.t += pfb.FALLBACK_RUN_MIN
+        return key
+
+    monkeypatch.setattr(pfb.Build, "mark_resubmit", slow_output_cleanup)
+    assert env["main"]("--fallback-wait", "0", "--deadline", str(pfb.FALLBACK_COST + 50)) == 2
+    assert len(runs_of(env)) == 1 and run_dirs(env) == []
+    assert "before replacement submit, 150 s left" in capsys.readouterr().err
+
+
 def test_the_fallback_cost_constants():
     assert pfb.FALLBACK_COST == pfb.CANCEL_SECS + pfb.FALLBACK_RUN_MIN and pfb.FALLBACK_RUN_MIN >= 650
