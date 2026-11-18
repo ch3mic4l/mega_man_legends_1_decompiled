@@ -1508,21 +1508,21 @@ s32 Camera_yaw_distance(s32 yaw) {
 /* Camera_reset_behind_player (proposed). Copies the current camera setup and resets its pivot to the player, with Y minus 150.
  * Aims yaw opposite the player heading using the strict shorter arc;
  * exact half-turn ties keep the yaw values. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 24 differing lines, 336 / 336 B; only the D_80098688 load is scheduled above li 0x200 (f24 stored early).
- * Equivalence test: src/pc/functest/func_8003A264.c. */
+/* Starts the camera on the player from the current camera setup. Lowers the target
+ * by 0x96 and points opposite the player's heading, preserving exact half-turn ties. */
 void func_8003A264(void) {
     CameraWork *camera = &D_800A3958;
     s32 current, goal;
     camera->mode = 2;
     camera->ticks = 0x40;
-    camera->position = *(Vec16 *)D_80098678;
+    memcpy(&camera->position, D_80098678, sizeof(camera->position));
+    /* Set the camera defaults before copying its tuning values. */
     D_80097D2C = 0x200;
-    camera->distance = 0x200;
-    camera->f24 = D_80098688;
     camera->height = 0x96;
+    camera->distance = 0x200;
     camera->f44 = 0x30;
     camera->transition = -4;
+    camera->f24 = D_80098688;
     current = D_8009868C & 0xFFF;
     camera->target.w[0] = D_800B51C4[0];
     D_800B55FD[0] = 0;
@@ -1540,9 +1540,6 @@ void func_8003A264(void) {
             camera->yaw = current + 0x1000;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A264);
-#endif
 
 extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfword (set below), +4 a stored address; outside the gp window: [] */
 extern u8 D_8013A004[];               /* 0x200 entries of 8 bytes: +4 a word naming an object (0 ends the search) */
