@@ -6,9 +6,9 @@ version: 1
 retained:
 - file: config/pc_play_forest_entrance_s65.press
   class: superseded
-  covered_by: card-forest-entrance
+  covered_by: card-earned-forest-604-survey
   last_used: '453be203f'
-  reason: 'P-S65''s forest card route from the forged card-woods-boss-604 (retired); master''s P-S75 forest card from card-earned-woods-license plays config/pc_play_forest_entrance.press instead'
+  reason: 'P-S65''s forest card route on card-earned-forest-604-survey; 453be203f replaced it on the same id, which now starts at card-earned-woods-license and plays config/pc_play_seg_forest_earned_entrance.press'
 - file: config/pc_play_seg_ch8_car_heal.press
   class: superseded
   covered_by: seg_ch8_heal_card
@@ -48,7 +48,7 @@ retained:
   class: superseded
   covered_by: seg_clozer_boss
   last_used: 'fd1c29e9f'
-  reason: 'the boss from the retired DISCLOSED boss join card; the same id now plays the walked chain (config/pc_play_seg_clozer_chain_boss.press, m7-pcplay44)'
+  reason: 'the boss leg on the retired DISCLOSED boss join card, last replayed inside seg_clozer_gen_console_join_card, seg_clozer_way_back_air_win, seg_ch8_city_walk and seg_ch8_heal_card; seg_clozer_boss wins the boss on the walked chain (config/pc_play_seg_clozer_chain_boss.press, m7-pcplay44)'
 - file: config/pc_play_seg_clozer_door1.press
   class: superseded
   covered_by: seg_clozer_boss
@@ -62,7 +62,7 @@ retained:
   class: superseded
   covered_by: seg_clozer_way_back
   last_used: 'fd1c29e9f'
-  reason: 'the way back from the retired boss join card; the same id now plays config/pc_play_seg_clozer_chain_way_back.press'
+  reason: 'the way back from the retired boss join card, last replayed inside seg_clozer_way_back_air_win, seg_ch8_city_walk and seg_ch8_heal_card; seg_clozer_way_back plays config/pc_play_seg_clozer_chain_way_back.press'
 - file: config/pc_play_seg_clozer_way_back_air.press
   class: superseded
   covered_by: seg_clozer_way_back_air_win

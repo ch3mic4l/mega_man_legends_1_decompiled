@@ -63,6 +63,12 @@ def test_real_yaml_and_all_lane6_routes_agree():
             by_file.setdefault(f['file'] if isinstance(f, dict) else f, []).append(e['id'])
     assert by_file['config/pc_play_death_continue.press'] == ['death-continue-title']
     assert by_file['config/pc_play_town.press'] == ['town-arrival']
+    # m7-relcover2fix (review finding 2): Continue after GAME OVER starts from a card the game saves with no override
+    live, stage00 = (next(e for e in doc['milestones'] if e['id'] == i) for i in ('stage00-live-card', 'stage00-card'))
+    assert next(e for e in doc['milestones'] if e['id'] == 'death-continue-title')['start'] == 'stage00-live-card'
+    assert live['start'] == 'new_game' and live['card'] == {'generate': True, 'at': 8000, 'files': 1}
+    assert live['presses'] == stage00['presses'] and stage00['card']['stage'] == 0
+    assert '# Inherited forges: none' in (ROOT / 'config/pc_play_death_continue.press').read_text().splitlines()
     # the card routes continue from cards their New Game routes make on this tree, not from forged or kept cards
     # (m7-pcplay13 review P1): each card entry runs a route's own press file and saves before that route's end
     by_id = {e['id']: e for e in doc['milestones']}
@@ -1589,7 +1595,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 371  # m7-relcover2: 369 + town-arrival and death-continue-title = 371; before it: merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
+    assert len(doc["milestones"]) == 372  # m7-relcover2fix: + stage00-live-card = 372; m7-relcover2: 369 + town-arrival and death-continue-title = 371; before it: merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1618,7 +1624,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 371  # m7-relcover2: 369 + town-arrival and death-continue-title = 371; before it: merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
+    assert len(doc["milestones"]) == 372  # m7-relcover2fix: + stage00-live-card = 372; m7-relcover2: 369 + town-arrival and death-continue-title = 371; before it: merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -2591,3 +2597,49 @@ def test_real_retained_list_names_real_commits():
     assert len(rows) == 34 and sum(r['class'] == 'orphan' for r in rows) == 1
     for r in rows:
         assert subprocess.run(['git', 'cat-file', '-e', r['last_used'] + '^{commit}'], cwd=ROOT).returncode == 0, r['file']
+    # m7-relcover2fix (review finding 3): the S65 forest row names the entry whose press file 453be203f replaced
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    s65 = next(r for r in rows if r['file'] == 'config/pc_play_forest_entrance_s65.press')
+    cover = by_id[s65['covered_by']]
+    assert (s65['covered_by'], s65['last_used'], cover['start']) == ('card-earned-forest-604-survey', '453be203f', 'card-earned-woods-license')
+    assert cover['press_file'] == 'config/pc_play_seg_forest_earned_entrance.press'
+
+
+def test_custom_manifest_skips_the_retained_census(tmp_path):
+    # m7-relcover2fix (review finding 1): RETAINED belongs to the canonical manifest; a --config with other entries (here one
+    # that replays a retained file on purpose, and one that lacks the retained row's covering entry) loads with no census
+    root = tmp_path / 'repo'
+    root.mkdir()
+    retained_root(root, [old_row()])
+    replay = {**entry(), 'id': 'diag', 'press_file': 'config/pc_play_old.press'}
+    replay.pop('presses')
+    for entries in ([replay], [{**entry(), 'id': 'other'}]):
+        custom = tmp_path / 'custom.yaml'
+        custom.write_text(yaml.safe_dump(dict(version=1, milestones=entries)))
+        doc, warnings = rc.load(custom, root)
+        assert (doc['_canonical'], doc['_retained'], warnings) == (False, [], [])
+        assert 'canonical' not in yaml.safe_load(rf.farm_config_text(doc))
+    # the canonical manifest keeps every cross-check
+    with pytest.raises(ValueError, match='replayed by a release entry'):
+        rc.load(retained_root(root, [old_row()], [replay]), root)
+    with pytest.raises(ValueError, match='covering entry'):
+        rc.load(retained_root(root, [old_row()], [{**entry(), 'id': 'other'}]), root)
+
+
+def test_farm_copy_of_the_canonical_manifest_keeps_the_census(tmp_path):
+    # m7-relcover2fix: the farm side loads release-config.yaml, not CONFIG; the serialized copy carries canonical: true
+    doc, _ = rc.load(retained_root(tmp_path, [old_row()]), tmp_path)
+    text = rf.farm_config_text(doc)
+    assert yaml.safe_load(text)['canonical'] is True
+    farm = tmp_path / 'release-config.yaml'
+    farm.write_text(text)
+    doc2, warnings = rc.load(farm, tmp_path)
+    assert doc2['_canonical'] and doc2['_retained'] == ['config/pc_play_old.press']
+    assert warnings == ['route config/pc_play_gone.press has no milestone']
+    (tmp_path / 'config/pc_play_old.press').unlink()
+    with pytest.raises(ValueError, match='does not exist'):
+        rc.load(farm, tmp_path)
+    farm.write_text(text.replace('canonical: true', 'canonical: false'))
+    with pytest.raises(ValueError, match='canonical: only true'):
+        rc.load(farm, tmp_path)

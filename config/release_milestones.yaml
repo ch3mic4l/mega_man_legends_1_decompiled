@@ -17646,12 +17646,34 @@ milestones:
       chapter: 0
     evidence: 'config/pc_play_town.press header: pass 26500, stage 3 area 1, (-4575, -1, 1423), yaw 1255, hp 80, in control;
       the same in the m7-relcover2 PC replay'
+- id: stage00-live-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: 'm7-relcover2fix: stage00-card''s New Game save at 8000 without its --save-stage 0 override (the live Game_stage
+    is already 0 at the save, life 80): a card the game itself saves, the start of death-continue-title'
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'stage00-card''s check at 7999 (docs/pc-playthrough.md, Milestones row 15); the same in the m7-relcover2fix
+      PC replay'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
 - id: death-continue-title
   milestone: 13
-  start: stage00-card
+  start: stage00-live-card
   frames: 8000
   evidence: 'docs/pc-playthrough.md, "Continue after GAME OVER" (m7-gotitle1: the card in slot 1 needs a save in its first
-    file; stage00-card''s is stage 0); m7-relcover2 PC replay (--cd-timing cpu)'
+    file; stage00-live-card''s is the live stage 0 New Game save, no override; m7-relcover2fix re-rooted it from the forged
+    stage00-card); m7-relcover2 PC replay (--cd-timing cpu), the same facts in the m7-relcover2fix replay'
   press_file: config/pc_play_death_continue.press
   checks:
   - pass: 2800
