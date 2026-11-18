@@ -985,7 +985,7 @@ void StgFx_countdown_skip(u8 *rec) {
     count = rec[0xB] - 1;
     rec[0xB] = count;
     if (!(count & 0xFF)) {
-        rec[8] = rec[8] + 2;
+        rec[8] = rec[8] + 2; /* PS1-layout */
     }
 }
 
