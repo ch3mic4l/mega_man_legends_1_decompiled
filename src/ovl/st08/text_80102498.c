@@ -2798,7 +2798,7 @@ void func_80032488(void *);
  * state++. */
 void func_801076BC(ObjHdr *arg0) {
     u32 param;
-    u8 cur;
+    u8 cur; /* NEEDED: widening to u32 or s32 changes 1 line. */
 
     s32 fx;
     s32 fy;
