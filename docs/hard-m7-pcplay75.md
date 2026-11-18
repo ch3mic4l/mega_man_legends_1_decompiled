@@ -9,9 +9,13 @@ Every run uses `--cd-timing cpu`; the scratch files are in `build/pc/p75/` (giti
 ## `card-earned-cardon-chapter4-survey`: retired (46 → 80)
 - The new press file is three parts, all from the clean arrival card
   `build/pc/cards/release-run-1jkfqblf-card-earned-cardon-arrival-survey.mcd`:
-  1. pcplay74's live first area-1 visit and the key-2 wall re-sync (`build/pc/p74/S4.press`, offsets -2812 and -2586). Its sampled
-     poses match the original from orig 14728 through 23892 (at -2812) and from orig 24570 through 27068 (at -2586, new 21984
-     through 24482), as pcplay74fix measured them.
+  1. pcplay74's live first area-1 visit and the key-2 wall re-sync (`build/pc/p74/S4.press`, offsets -2812 and -2586).
+     pcplay74fix's windows, orig 14728-23892 at -2812 and orig 24570-27068 at -2586, belong to two different pcplay74 captures:
+     the first matches in `p74/S3f_16/probe.log` (4583 compared, 0 differ), the second in `p74/S4f/probe.log` (1250 compared,
+     0 differ). In the committed replay (`p75/C6f/probe.log` against `p73/c4/probe.log`) the contiguous matching windows are
+     **orig 14728-23642 at -2812** (4458 poses; 125 differ from 23644 through 23892, the last at 23892: (x, z, yaw)
+     (-5097, -33, 2048) original, (-4955, -61, 2176) new) and **orig 24570-27062 at -2586** (new 21984-24476; 1247 poses;
+     27064, 27066 and 27068 differ).
   2. A live walk of area 2's last visit from new 24992 (`build/pc/p75/c4q_F1.json`; preamble `c4pre24992.press`), with these steps:
      - West along z -8862 to the msg-1 spot (-7714, -8525). The examine there is a question, answered 0 (a SEQ leg with
        `"sel": 0`; the walker otherwise picks choice 1 and the f1 item never moves).
@@ -71,8 +75,12 @@ Every run uses `--cd-timing cpu`; the scratch files are in `build/pc/p75/` (giti
     the player walks through it to the z -15839 wall, so there is no re-sync there.
   - (-5548, -15584) is only a jump landing, free in all four directions.
   - Walls found near the end: x -2015, x -5841 (the chest face at z -15584), z -15839, x -6060 and z about -14968.
-  - Walking moves 32 units a pass along an axis and (32, 20) on a diagonal. Neither reaches z -15627 from the z -15839 wall
-    (202 units), and the end x lies 10 units from the -5841 face, an offset the knockback gives and walking does not.
+  - Walking moves 32 units a pass along an axis and (32, 20) on a diagonal. From the z -15839 wall to z -15627 is 212 units,
+    which a mix of the two can span arithmetically (six axis steps of 32 plus one diagonal 20), so the step sizes alone do not
+    exclude a landing; the end x also lies 10 units from the -5841 face. What was run and failed to land on the full end pose
+    (-5831, -769, -15627), yaw 1084: k1d (8 x LEFT 6, then DOWN and DOWN+LEFT taps), k1e_DOWN/UP/RIGHT (single-axis taps of
+    4), k1f_d (UP+RIGHT/UP+LEFT/UP taps of 4-6), k1f_t (L1/R1 turns of 4-8) and k1g1-k1g4 (DOWN runs at 11198: g1 at
+    (-1893, -15071) with hp 80 at 11250, g2 hit to 60 by 11218, g4 hit to 70 by 11220; `k1g*.out`). A mixed axis/diagonal approach from the z -15839 wall was not tried; it stays open.
 - Evidence: build/pc/p75/k1g3/probe.log passes 11198-11282: hits=0 hp@11282=80
 - A heal before the save, inventory equal: not found.
   - A kind-26 kill drops +8 (seen at 11268). Before the hits it is wasted at the cap, and after the last knockback the player
