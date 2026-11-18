@@ -712,11 +712,10 @@ non-relocated load and all such scene areas. Passes are relative to the named en
 Slash-separated areas correspond to coverage types in the same order. Areas in
 scene rows are the entry bytes observed while the scene overlay was installed.
 
-Unmodified release routes play all 24 gameplay stages. The ending chain plays
-23 of them. The `museum-open-earned` branch continues from the chapter 2 Forest
-entrance save with its input-earned Life Gauge, trades the Lipstick to the painter
-and plays both areas of the museum (stage 28). The other seven overlays are
-reached in scripted scenes.
+The release entries play all 24 gameplay stages. The unmodified ending chain
+plays 23 of them. The remaining stage, the museum (28), is opened and walked
+through in `museum-open`, which inherits the start card's equipment override.
+The other seven overlays are reached in scripted scenes.
 
 <!-- stagecover: start -->
 | Stage | Coverage | First pass / entry by coverage type | Areas |
@@ -724,8 +723,8 @@ reached in scripted scenes.
 | 0 | Earned chain / Other unmodified | 742 / `card-attack` (area 1)<br>738 / `death-continue-title` (area 1) | 1, 2, 3 / 1, 2, 3 |
 | 1 | Scene | 142 / `area2-barrier` (area 0) | 0 |
 | 2 | Scene | 17629 / `boss-kattelox` (area 0) | 0, 1, 2, 3 |
-| 3 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5096 / `card-earned-cardon-arrival-survey` (area 2)<br>5096 / `museum-open-earned` (area 2)<br>5096 / `card-cardon-chapter4` (area 2)<br>5083 / `seg_cardon_area1_entry` (area 2) | 0, 1, 2 / 0, 1, 2 / 0, 1, 2 / 0, 1, 2 |
-| 4 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5096 / `card-lake-earned-mb-ruins` (area 0)<br>5516 / `museum-open-earned` (area 0)<br>5516 / `museum-open` (area 0)<br>8267 / `seg_ch9_chained_maingate` (area 0) | 0, 1, 4 / 0, 1, 3, 4 / 0, 1, 3 / 0, 1 |
+| 3 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5096 / `card-earned-cardon-arrival-survey` (area 2)<br>23332 / `card-lake-earned-range-takeoff-survey` (area 0)<br>5096 / `card-cardon-chapter4` (area 2)<br>5083 / `seg_cardon_area1_entry` (area 2) | 0, 1, 2 / 0, 1, 2 / 0, 1, 2 / 0, 1, 2 |
+| 4 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5096 / `card-lake-earned-mb-ruins` (area 0)<br>8268 / `card-lake-earned-mb-junkshop` (area 0)<br>5516 / `museum-open` (area 0)<br>8267 / `seg_ch9_chained_maingate` (area 0) | 0, 1, 4 / 0, 1, 4 / 0, 1, 3 / 0, 1 |
 | 5 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5160 / `card-earned-forest-604-survey` (area 0)<br>5200 / `cityhall-unforged-heal` (area 1)<br>5502 / `seg_ch9_clozer_mb_dodge_phase1` (area 0)<br>5501 / `seg_ch9_chained_maingate` (area 0) | 0, 1 / 0, 1 / 0 / 0 |
 | 6 | Earned chain / Other unmodified / Relocated-card play | 5200 / `card-road-stage10` (area 0)<br>7930 / `cityhall-unforged-heal` (area 2)<br>11200 / `seg_clozer_cardon_area1` (area 0) | 0, 1, 2, 4 / 0, 1, 2, 4 / 0 |
 | 7 | Scene | 3828 / `death-continue-title` (area 0) | 0, 1, 2, 3, 4, 5, 6, 7 |
@@ -749,7 +748,7 @@ reached in scripted scenes.
 | 25 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5447 / `card-lake-earned-mb-subcity1` (area 3)<br>5447 / `card-earned-ch9-subcity1` (area 3)<br>5600 / `seg_ch9_clozer_subcity1_card` (area 3)<br>5599 / `seg_ch9_chained_subcity1_card` (area 3) | 0, 3 / 0, 3 / 0, 3 / 0, 3 |
 | 26 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5124 / `card-lake-earned-mb-maingate-door` (area 9)<br>5124 / `card-lake-earned-mb-maingate-area1` (area 9)<br>8044 / `seg_ch9_clozer_subcity1_card` (area 9)<br>5300 / `seg_maingate_front` (area 9) | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15 / 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15 / 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15 / 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15 |
 | 27 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 8000 / `card-lake-earned-mb-clozer-area5` (area 6)<br>6000 / `card-lake-earned-life-clozer-city-heal-survey` (area 8)<br>8000 / `card-clozer-chained-area0` (area 6)<br>7420 / `seg_ch9_chained_maingate` (area 2) | 1, 2, 6, 7, 8 / 1, 2, 6, 7, 8 / 1, 2, 6, 7, 8 / 1, 2, 6, 7, 8 |
-| 28 | Other unmodified / Inherited forge | 30410 / `museum-open-earned` (area 0)<br>30410 / `museum-open` (area 0) | 0, 1 / 0, 1 |
+| 28 | Inherited forge | 30410 / `museum-open` (area 0) | 0, 1 |
 | 29 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5084 / `card-lake-earned-mb-street3` (area 1)<br>5084 / `seg_ch9_mb_detour` (area 1)<br>5081 / `seg_ch9_clozer_street2_card` (area 0)<br>5080 / `seg_ch9_chained_stage8_card` (area 2) | 0, 1, 2, 3, 4, 5 / 0, 1, 2, 4, 5 / 0, 1, 2, 3, 4, 5 / 0, 1, 2, 3, 4, 5 |
 | 30 | Scene | 52907 / `seg_lake_earned_mb_maingate_omega_through` (area 0) | 0, 1, 2, 3, 5 |
 <!-- stagecover: end -->
