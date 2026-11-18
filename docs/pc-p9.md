@@ -776,3 +776,52 @@ different. In area 5, sampling the PC one pass later, at the Redux pass
 number, aligned the buffer but changed the picture by 5,150 and 1,177 pixels
 respectively. The equal pass samples are one loop apart relative to CD
 completion. The CD phase difference alone keeps these frames out of the gate.
+
+## Clozer's CD finish 12: the stage set-up's CPU time (m7-cdphase1)
+
+**Where the lead starts.** Per-pass traces of the Clozer area 5 card after the six Continue presses (PC: `tools/pc/frametrace_pc.py`
+on the default `cpu` timing, `build/pc/cdphase1/pc-c5.trace`; Redux: `redux_frame.run_once` with the card and the pass trace,
+`build/pc/cdphase1/r-c5/redux.trace`, `-interpreter`, SCPH-7001; game output under `build/`, not committed). The pass of each
+`Cd_request_finish`, PC / Redux: finishes 1-11 on the same passes (14, 42, 131, 174, 185, 194, 202, 3328, 3417, 4975, 5078); **finish 12 PC
+5091, Redux 5092**. The area 9 and generator cards give the PC the same 12 passes (`pc-area9-base.trace`, `pc-gen-base.trace`; Redux's
+5092 there is m7-framecover1's). Apple Market (`card-lake-earned-machine-buster`) has all 12 finishes on Redux's passes on both sides
+(finish 12 in 5089; `pc-amb.trace`, `r-amb/redux.trace`).
+
+**The first CD event a pass apart.** Request 12 is a chunk read: `CdControlB` ReadN (6) in pass 5080 on both sides, then 19 ring sectors
+on both (the first 2 sector periods after the command, the second 30 periods later: the drive model's reposition stall, the same on
+Redux), Pause (`CdControl` 9) when the last is in. Sectors per pass from 5087 on, PC / Redux: 4/2, 5/5, 5/5, 4/5, 0/1: Redux's stream runs
+about two sectors (120 ticks) later, its Pause falls in pass 5091 instead of 5090, and the finish a pass later. The difference is where
+ReadN falls in its vblank: **PC 3 ticks after the vblank** (model tick 1,617,453, the boundary 1,617,450), **Redux 91.7 ticks after**
+(345,258 cycles after the vblank of frame 12287; cycle counter read at a vblank listener and at the exec breakpoints, a scratch probe edit,
+reverted). Latency to the first sector and the sector period agree (PC 122 ticks, Redux 462,554 cycles = 122.9).
+
+**Cause: CPU time of the stage set-up, not the vblank.** The pass before (5079, the first after finish 11) takes **16 vblanks on Redux**
+(frames 12271-12287) and 2 on the PC. Its wake to the closing `DrawSync(0)` is 8,204,092 cycles (2,180 ticks); the next pass then
+starts without a wait, part-way into a vblank, and issues ReadN there. Sampling Redux's PC at each vblank and exec breakpoints with the
+cycle counter place the time in `Stage_main_step`'s set-up branch (it runs when the stage's sound bank changes):
+| segment | Clozer area 5 (cycles) | Apple Market | operations (the PC's counts, equal to Redux's) |
+|---|---|---|---|
+| `Stage_idx_hed_init`'s IDX x HED search | 1,431,973 | 102,526 | 2,048 IDX records; 37,270 / 1,638 HED compares |
+| `func_8003A538` lighting, `func_8003A918` per item | 6,572,930 | 4,372,295 | 2,302 / 1,628 calls; 11,996 / 7,956 lit and 5,456 / 4,306 skipped primitives |
+| `func_80017944`'s mask loop and the pass's end | 187,922 | 219,422 | 4,026 / 2,440 zero and 4,166 / 5,752 nonzero halfwords |
+The PC charges none of it (`src/pc/runtime/cpu_time.h` charges only the loader's copies, the clears, the threads' base and RTPT and the
+library calls). A scratch 149.978-tick vblank (inphase1's figure; `pc-c5-vb.trace`, reverted) leaves finish 12 at 5091: this is not the
+accepted vblank deviation. Apple Market's set-up is shorter (8 vblanks, ReadN 61.9 ticks into its vblank) and its finish 12 lands on the
+same pass either way.
+
+**The fix measured, then reverted.** Commit f2b7659f5 (reverted by a6e5d26ce) charged the set-up at `PC_HOOK` sites: per IDX record
+21.0 cycles, per HED compare 37.2, per `func_8003A918` call 110, per skipped primitive 24, per lit primitive 515 (`OuterProduct0`,
+`VectorNormal`, `NormalColorCol`), per zero / nonzero halfword of the mask loop 12.6 / 32.5 (fitted on the two cards; each segment's
+total within 3 ticks of Redux's: Clozer 2,173 model ticks against 2,177.2, Apple Market 1,249 against 1,247.5; a `pc_cdtest` check
+held both). PS1 code unchanged (`make check` green). With it, PC traces (`pc-<card>-fix.trace`): Clozer area 5, area 9 and generator all
+have finish 12 in **5092** (Redux's pass), finishes 1-11 unchanged; area 5's ReadN 79 ticks into its vblank (Redux 91.7); Apple Market
+unchanged (finish 12 in 5089, ReadN 56 ticks in, Redux 61.9).
+**Not committed:** as the default it breaks the release chain. Release check at e8ceffa9c (the fix's tip), all entries on the farm:
+**189/372 PASS** (`build/pc/release-check/farm-r4ppa9oy/results.json`, revision e8ceffa9c4c22d82878ba0c27928298a3685f1a9). Nine entries
+fail on their own: `card-road-stage10` (pass 25684: stage 5, expected 6) and eight Clozer routes from `seg_lake_takeoff_join_card`
+(`seg_clozer_two_keys`, `_generator`, `_gen_flutter`, `_boss_card`, `_boss`, `_flutter_buster`, `_down_panel`, `_ledge_lift`), each 2,921
+presses short of its press list; the other 174 fail on a failed dependency. The routes were recorded under the PC's old timing: every
+stage load now ends later in its pass phase, so a press script timed by pass leaves its path.
+**Size if chosen:** the code is small (S: about 85 lines, the reverted commit); landing it as the default needs the routes re-rooted from
+`card-road-stage10` and from the Clozer routes' common start (L: 183 entries depend on them). An opt-in switch beside `--cd-timing` (S)
+would keep the release chain but the gate's card moments run on the default.
