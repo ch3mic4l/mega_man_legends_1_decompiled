@@ -547,6 +547,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st08 0x80111A2C` | `Stg_five_tile_anim_init` | func | Initializes the five tile frame and tick slots advanced by `func_80111B08`. It is the first entry in state table `D_8011847C`. [m7-names56 r1](naming-log.md#m7-names56-r1) |
+| `st08 0x80111D60` | `Stg_two_tile_anim_init` | func | Initializes the tile frame and tick slots advanced by `Stg_tile_anim_step`. It is the first entry in state table `D_80118508`. [m7-names56 r1](naming-log.md#m7-names56-r1) |
 | `st1a 0x801130D0` | `Stg_text_advance_cursor` | func | m7-formfix1 r1. Advances the scrolling-text cursor once per frame. The markers 0x7E and 0x7F hold and restart it, respectively. |
 | `st0e 0x8010381C` | `Stg_state_tint_step` | func | m7-names54 r1. Runs the stage record’s state handler and advances the packed tint or counts down its hold. The 272 B body shares the master family name from st13. |
 | `st08 0x80108040` | `Stg_init_animated_object` | func | m7-remh0b r1: Initializes the animated object from the first table entry and stores its continuation table. |
@@ -640,7 +642,7 @@ What happens elsewhere (measured on the loader rename):
 | `st1e 0x8010033C` | `Stg_request_entry` | func | behaviour (m7-solsw91): stage 0x1E + entry request; `stgreq_ids.h`, six pool callers; `rename.py`. |
 | `st1e 0x80101078` | `Stg_start_scene_script` | func | behaviour (m7-solsw91): state 3 of `func_80101158`; starts D_8010496C, spawns 12 actors + kind-6 effect; `rename.py`. |
 | `main 0x8003BE6C` | `Actor_reset_stage` (proposed; `func_8003BE6C` retained) | func | behaviour: reset an actor for a stage, copying its D_8008A04C row (func_800425FC) and restoring defaults or Cd_sector_ring save fields. MATCHING, m7-solsw50 r1; a complete rename reaches PC fixtures outside this worker's source pool. |
-| `st05 0x801090AC` | `func_801090AC` (retained) | func | m7-solsw30 r1: turn step using player/object positions; stage object and sub flag identities remain unknown. FUNCTIONAL (review r1: D7); readable record, sub and turn_step locals. |
+| `st05 0x801090AC` | `Stg_turn_relative_to_player` | func | behaviour: updates the heading from the player and object positions through `func_80031BEC`. Same 236 B body as the named st03 copy at `0x8010641C`. MATCHING (D7 R2). [m7-names55 r1](naming-log.md#m7-names55-r1) |
 | `main 0x80013578` | `Title_toggle_stage` (proposed; `func_80013578` retained) | func | m7-solsw20 r1: title task kind 0 toggles task byte 3, selects stage 1 or 7, clears the sub-index, writes the transition byte and restarts the main task; MATCHING. A complete rename reaches PC fixtures outside this worker's source pool. |
 | `st1d 0x8010D27C` | `func_8010D27C` (retained) | func, FUNCTIONAL | Initializes actor type, descriptor life, hit flags, motion and animation; actor kind uncertain. Readable `actor_bytes`, `tail`, `type_life` locals retained in the restored FUNCTIONAL body; private tail view removed after D7 review (m7-solsw16 r1). |
 | `st0e 0x80102724`, `st1d 0x80108670` | `Stg_actor_variant_init` (retained) | func, FUNCTIONAL | Initializes actor life, descriptor flags, motion and animation. Short comment and readable `actor`, `block`, `type_life`, `type_flags` locals retained in the restored FUNCTIONAL bodies; +0x384 remains uncertain and the private tail view is removed (m7-solsw16 r1). |

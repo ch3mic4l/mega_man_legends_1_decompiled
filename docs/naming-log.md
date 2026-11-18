@@ -6746,3 +6746,93 @@ Applied the local and parameter names deferred by m7-names54 r1 after clearing i
 | st1a | `func_80110CF4` | `temp_v1` → `choice_bits` |
 | st1a | `func_801120E4` | `temp_v1` → `fixed_y` |
 | st1a | `func_801130D0` → `Stg_text_advance_cursor` | `arg1` → `cursor` |
+
+## m7-names55 r1
+
+Naming pass over finished st06 and st05 functions. The st03 copy at `0x8010641C`
+attests `Stg_turn_relative_to_player` for the identical 236-byte st05 copy at
+`0x801090AC`. Both use the player and object positions to update the heading.
+The 168-byte st06 front-box copy waits for the st0b and st1a family files to clear.
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st06 | `func_80119C8C` | `sp10` → `slot_values` |
+| st06 | `func_8011D82C` | `sp10` → `unused_frame_words` |
+| st06 | `func_8011F688` | `sp10` → `scale_words` |
+| st06 | `func_80111264` | `sp10` → `rotated_offset` |
+| st05 | `func_801143D8`, `func_801144D4` | `arg0` → `rec`, `temp_s1` → `state_block`, `temp_v0` → `block_timer`, `temp_v0_2` → `record_timer`, `var_v0` → `updated_flags` |
+| st05 | `func_80116B70` | `arg0` → `rec`, `temp_a1` → `animation` |
+| st05 | `func_80124E88` | `arg0` → `rec`, `temp_v0` → `fixed_x`, `temp_v1` → `fixed_z`, `temp_v0_2` → `floor_y`, `temp_v0_3` → `fixed_y` |
+| st05 | `func_801017C4` | `arg0` → `rec`, `temp_v1` → `phase` |
+
+The st05 flags read in `func_80116B70` and record byte view passed by
+`func_80124E88` carry the layout tags requested by extentlint. The st06 slot
+comment uses the renamed array.
+
+## m7-formfix2 r1
+
+Local and parameter names from the deferred st06 and st05 naming pass.
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st06 | `func_80119AF8` | `temp_v0` → `count` |
+| st06 | `func_8011BFB0` | `sp10` → `rotation`, `sp18` → `scl`, `temp_s0` → `d_z`, `temp_s1` → `mtx`, `temp_s2` → `d_x` |
+| st06 | `func_8011C618` | `arg1` → `extra` |
+| st06 | `func_8011E128` | `h` → `rec`, `arg0` → `raw`, `sp10` → `scale`, `temp_s1` → `mtx` |
+| st06 | `func_8011FB34` | `temp_s1` → `pos_ptr`, `temp_v0` → `waypoint_dist`, `temp_v0_2` → `new_idx`, `temp_v0_3` → `ang12`, `temp_v1` → `cur_f44`, `temp_v1_2` → `adiff`, `var_v1` → `delta` |
+| st06 | `func_801011D8` | `arg0` → `src_ptr` |
+| st06 | `func_8010C698` | `arg1` → `param` |
+| st06 | `func_8010CC40` | `arg1` → `turn_flags` |
+| st06 | `func_8010D2E8` | `arg1` → `spare` |
+| st06 | `func_80116AD4` | `arg0` → `owner_rec`, `arg1` → `tab_ptr` |
+| st05 | `func_801260D0` | `arg0` → `rec`, `c` → `target` |
+| st05 | `func_8010DA10` | `arg0` → `rec` |
+| st05 | `func_8010DDDC` | `arg0` → `rec` |
+| st05 | `func_8010F710` | `arg0` → `rec` |
+| st05 | `func_801200DC` | `arg0` → `block`, `arg1` → `table_index` |
+| st05 | `func_8012A920` | `arg0` → `rec` |
+| st05 | `func_8012649C` | `arg0` → `rec`, `temp_s1` → `pl` |
+
+## m7-names56 r1
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st14 | `func_80109B0C` | `h` → `record_bytes`, `temp_s1` → `colour_bytes` |
+| st14 | `func_8010C148` | `temp_v0` → `remaining`, `st` → `state` |
+| st14 | `func_8010D8FC` | `temp_v0` → `slot` |
+| st14 | `func_80111E10` | `h` → `rec`, `arg0` → `record_bytes` |
+| st08 | `func_80100724` | `arg0` → `stage`, `arg1` → `entry`, `arg2..arg4` → `x, y, z` |
+| st08 | `func_80101478`, `func_8010159C` | `arg0..arg3` → `x, y, z, heading` |
+| st08 | `func_80107364` | `r` → `rec`, `temp_v0` → `lowered_y`, `temp_v1` → `next_step` |
+| st08 | `func_801076BC` | `arg0` → `obj`, `cur` → `state` |
+| st08 | `func_8010CED8`, `func_8010D06C`, `func_8010D260`, `func_8010E064` | `arg0` → `rec` |
+| st08 | `func_8010E114` | `r` → `rec`, `sp28` → `query_pos` |
+| st08 | `func_801100C0` | `arg3` → `heading` |
+| st08 | `Stg_five_tile_anim_init`, `Stg_two_tile_anim_init` | `temp_v1` → `frame_ticks` |
+
+The two tile initializers are entry zero of st08 state tables `D_8011847C` and
+`D_80118508`. They set up the frame and tick slots used by `func_80111B08`
+and `Stg_tile_anim_step`, respectively. The st08 symbol map carries both names
+at their original addresses for C and the generated data table references.
+
+The st14 `Stg_state_tint_step` candidate (`func_8010A138`) waits on the st0e
+and st1d family-file overlaps. The st08 `Stg_player_in_front_box` candidate
+(`func_801054FC`) waits on the st05 and st1a family-file overlaps.
+
+## m7-names57 r1
+
+Added summaries for the st0d row-step handler and five empty callbacks in
+three dispatch tables. The five st09 frame arrays already had comments
+recording their unused slots.
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st0d | `func_801053C4` | `arg0` → `hdr` |
+| st0d | `func_80107DDC` | `temp_a1` → `anim` |
+| st0d | `func_80108C48` | `arg0` → `rec`, `arg1` → `row_words`, `i` → `row`, `j` → `col`, `n` → `entry_count` |
+| st0d | `func_8010A7D4` | `arg0` → `rec`, `temp_s2` → `linked_rec`, `temp_s0` → `linked_matrix_bytes`, `temp_s0_2` → `matrix_bytes`, `temp_a0` → `height`, `temp_v1` → `reset_height` |
+| st09 | `func_80112C84`, `func_80112E7C`, `func_801130F0`, `func_801131FC`, `func_80113490` | `sp10` → `unused_frame_words` |
+
+The two inherited form repairs use existing record-wide loads and
+`STG_SET_HALF_PAIR_WORD` stores. The st0d front-box and row-step names and
+the st09 tint-step name wait for their family files to clear.

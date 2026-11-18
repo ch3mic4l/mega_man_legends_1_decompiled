@@ -634,7 +634,7 @@ s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
  * f04 is set ORs 1 into it. */
 void func_80111264(StgRec *r) {
     StgGrp328 *grp;
-    s32 sp10[4];
+    s32 rotated_offset[4];
     s16 vals[3];
     s32 hit;
     s16 yaw; /* narrow, and the -0x10 / +0x10 is applied in its own step: widening it changes 2 lines; one expression folds the constant after the f0D term */
@@ -658,7 +658,7 @@ void func_80111264(StgRec *r) {
         vals[0] = 2;
         vals[1] = 9;
         vals[2] = 4;
-        hit = func_80030418((u8 *)r, D_800B51B0, vals, sp10);
+        hit = func_80030418((u8 *)r, D_800B51B0, vals, rotated_offset);
         if (hit & 1) {
             yaw = r->f56 - 0x10;
             yaw = yaw - ((s32)((u32)(u8)r->f0D << 24) >> 22); /* f0D read here and in the other arm: caching it in a local changes 19 lines and shrinks the function from 520 to 512 bytes */

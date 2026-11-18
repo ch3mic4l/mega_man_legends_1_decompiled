@@ -862,11 +862,11 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* When f80 <= 0x80000 (unsigned) or the halfword Game_stage == STAGE_AREA(STAGE_SUB_CITY, 2): f08 = 1, f09 = 5, state
  * = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40; otherwise func_80032488(rec). Then,
  * in both cases, when f03 == 2: the halfword f15E = -0x8000 and bytes +0x64 to +0x66 = 0. */
-void func_80109B0C(u8 *h) {
-    StgRec *rec = (StgRec *)h; /* PS1-layout: D_80115B34 is called with u8 *, as func_80109AEC takes it */
-    u8 *temp_s1;
+void func_80109B0C(u8 *record_bytes) {
+    StgRec *rec = (StgRec *)record_bytes; /* PS1-layout: D_80115B34 is called with u8 *, as func_80109AEC takes it */
+    u8 *colour_bytes;
 
-    temp_s1 = (u8 *)rec + 0x64; /* PS1-layout */
+    colour_bytes = (u8 *)rec + 0x64; /* PS1-layout */
     if (((u32)rec->f80 <= 0x80000U) || (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_SUB_CITY, 2))) {
         rec->f08 = 1;
         rec->f09 = 5;
@@ -879,9 +879,9 @@ void func_80109B0C(u8 *h) {
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
-        temp_s1[2] = 0;
-        temp_s1[1] = 0;
-        temp_s1[0] = 0;
+        colour_bytes[2] = 0; /* PS1-layout */
+        colour_bytes[1] = 0; /* PS1-layout */
+        colour_bytes[0] = 0; /* PS1-layout */
     }
 }
 
@@ -2261,10 +2261,10 @@ void func_8010C068(StgRec *rec) {
 void func_8010C148(StgRec *rec) {
     s32 play;
     s32 advance;
-    u16 temp_v0;
-    u8 b_a4;
-    u8 st;
-    u8 temp_v3;
+    u16 remaining; /* NEEDED: widening to u32 or s32 changes 1 line (312 -> 312 B). */
+    u32 b_a4;
+    u32 state;
+    u32 temp_v3;
     u8 *temp_s2;
 
     advance = 0;
@@ -2286,9 +2286,9 @@ void func_8010C148(StgRec *rec) {
     if (*(u32 *)(temp_s2 + 0x14) & 4) { /* PS1-layout */
         advance = 1;
     }
-    temp_v0 = *(s16 *)(temp_s2 + 0x38) - 1;
-    *(s16 *)(temp_s2 + 0x38) = temp_v0;
-    if (!(temp_v0 & 0xFFFF)) {
+    remaining = *(s16 *)(temp_s2 + 0x38) - 1; /* PS1-layout */
+    *(s16 *)(temp_s2 + 0x38) = remaining; /* PS1-layout */
+    if (!(remaining & 0xFFFF)) {
         advance = 1;
     }
     if (advance != 0) {
@@ -2296,8 +2296,8 @@ void func_8010C148(StgRec *rec) {
         temp_v3 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB];
         *(s16 *)(temp_s2 + 0x38) = 0x30;
         *(u32 *)(temp_s2 + 0x30) = temp_v3 | 0x01000000;
-        st = *((u8 *)rec + 0xA); /* PS1-layout */
-        *((u8 *)rec + 0xA) = (u8)(st + 1); /* PS1-layout */
+        state = *((u8 *)rec + 0xA); /* PS1-layout */
+        *((u8 *)rec + 0xA) = state + 1; /* PS1-layout */
         return;
     }
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);

@@ -409,7 +409,8 @@ void func_801050E8(ObjHdr *h) {
     *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
 }
 
-void func_801053C4(ObjHdr *arg0) {}
+/* The D_8010BE2C callback accepts an object header and does no work. */
+void func_801053C4(ObjHdr *hdr) {}
 
 extern u32 D_8010E1E4[];
 
@@ -1804,7 +1805,7 @@ void func_80108040(void *, void *);
 void func_80107DDC(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     StgMove *m = (StgMove *)rec;
-    u8 temp_a1;
+    u8 anim; /* NEEDED: s32 and u32 each differ by one instruction line. */
 
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
@@ -1819,9 +1820,9 @@ void func_80107DDC(ObjHdr *h) {
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
-    temp_a1 = rec->fAC;
-    if (temp_a1 != rec->fAD) {
-        func_800322A8((u8 *)rec, temp_a1, 0);
+    anim = rec->fAC;
+    if (anim != rec->fAD) {
+        func_800322A8((u8 *)rec, anim, 0);
         return;
     }
     func_80032488(rec);
@@ -2348,21 +2349,24 @@ void func_80108A8C(StgRec *rec, s32 *sub) {
     }
 }
 
-void func_80108C48(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
-    u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
-    u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
-    u8 n;
+/* The D_8010E490 handler steps all six rows in the block supplied by the dispatcher.
+ * Calls func_80108D10 for the entries enabled by each row counter, advances the
+ * counters up to 0x40, and increments the word at offset 0x0C. */
+void func_80108C48(StgRec *rec, s32 *row_words) { /* the table's type; the bytes are read through byte views */
+    u8 row; /* matching: byte-sized row, col and entry_count (widening row/col changes 39 listing lines and the size, widening entry_count five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
+    u8 col; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
+    u8 entry_count;
 
-    for (i = 0; i < 6; i++) {
-        n = ((u8 *)arg1 + i)[4] >> 3; /* PS1-layout */
-        for (j = 0; j < n; j++) {
-            func_80108D10((StgRec *)arg1, i, j);
+    for (row = 0; row < 6; row++) {
+        entry_count = ((u8 *)row_words + row)[4] >> 3; /* PS1-layout */
+        for (col = 0; col < entry_count; col++) {
+            func_80108D10((StgRec *)row_words, row, col);
         }
-        if (((u8 *)arg1 + i)[4] < 0x40) { /* PS1-layout */
-            ((u8 *)arg1 + i)[4]++;
+        if (((u8 *)row_words + row)[4] < 0x40) { /* PS1-layout */
+            ((u8 *)row_words + row)[4]++;
         }
     }
-    arg1[3]++;
+    row_words[3]++;
 }
 
 extern u32 D_8010E4A0[];
@@ -3223,66 +3227,69 @@ void func_8010AA54(StgRec *);
  * 0, an identity matrix with RotMatrixX(0), RotMatrixY(f0B << 6), RotMatrixZ(0)), calls
  * func_80031A4C(rec) and returns. Otherwise it writes an identity matrix at rec + 0x18 with
  * RotMatrixZ(D_8011247C[obj->f0B & 7]) and RotMatrixY((s8)f0F << 6), and obj->f0B++. */
-void func_8010A7D4(StgRec *arg0) {
-    StgRec *temp_s2;
-    u8 *temp_s0;
-    u8 *temp_s0_2;
-    u16 temp_a0;
-    s32 temp_v1;
+/* NEEDED: composing the f44 address from halfwords and testing the f0D/f0E bytes
+ * separately changes 14 lines (504 to 516 B). The existing St05Orb word view
+ * changes 20 lines (504 B). */
+void func_8010A7D4(StgRec *rec) {
+    StgRec *linked_rec;
+    u8 *linked_matrix_bytes;
+    u8 *matrix_bytes;
+    u16 height; /* NEEDED: s32 or u32 differs by 15 lines (504 to 496 B). */
+    s32 reset_height;
 
-    temp_s2 = PS1_P(StgRec, *(u32 *)&arg0->f44);
-    switch (arg0->f09) {
+    linked_rec = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x44) /* PS1-layout */);
+    switch (rec->f09) {
     case 0:
-        *(s32 *)&arg0->f4C = 0x200000;
-        arg0->f09 = 1;
-        *(s32 *)&arg0->f48 = (s32)((u32)arg0->f38.y << 0x10);
+        STG_SET_HALF_PAIR_WORD(rec->f4C, rec->f4E, 0x200000);
+        rec->f09 = 1;
+        STG_SET_HALF_PAIR_WORD(rec->f48, rec->f4A, (u32)rec->f38.y << 0x10);
         /* fallthrough */
     case 1:
-        if ((*(u32 *)&temp_s2->f0C & 0xFFFF00) == 0x100100) {
-            func_8010AA54(temp_s2);
+        if ((*(u32 *)((u8 *)linked_rec + 0xC) /* PS1-layout */ & 0xFFFF00) == 0x100100) {
+            func_8010AA54(linked_rec);
         }
-        arg0->f09 = (u8)(arg0->f09 + 1);
+        rec->f09 = rec->f09 + 1;
         /* fallthrough */
     case 2:
-        temp_v1 = (s16)((u16)temp_s2->f38.y - 0x50);
-        *(s32 *)&arg0->f48 = *(s32 *)&arg0->f48 - *(s32 *)&arg0->f4C;
-        temp_a0 = arg0->f4A;
-        arg0->f38.y = (s16)temp_a0;
-        *(s32 *)&arg0->f4C = *(s32 *)&arg0->f4C + 0xFFFC0000;
-        if (temp_v1 < (s16)temp_a0) {
-            temp_s2->f03 = 0;
-            temp_s2->f08 = 1;
-            temp_s2->f09 = 0;
-            *(s32 *)&temp_s2->f48 = 0;
-            *(s32 *)&temp_s2->f4C = 0;
-            func_8002F9C4((u8 *)temp_s2, (u8 *)temp_s2 + 3);
-            temp_s0 = (u8 *)temp_s2 + 0x18; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)temp_s2 + 0x18) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)temp_s2 + 0x1C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)temp_s2 + 0x20) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)temp_s2 + 0x24) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)temp_s2 + 0x28) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)temp_s2 + 0x2C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)temp_s2 + 0x30) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)temp_s2 + 0x34) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            RotMatrixX(0, (MATRIX *)temp_s0); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            RotMatrixY((u32)temp_s2->f0B << 6, (MATRIX *)temp_s0); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            RotMatrixZ(0, (MATRIX *)temp_s0); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            func_80031A4C((u8 *)arg0);
+        reset_height = (s16)((u16)linked_rec->f38.y - 0x50);
+        STG_SET_HALF_PAIR_WORD(rec->f48, rec->f4A, *(u32 *)((u8 *)rec + 0x48) /* PS1-layout */ - *(u32 *)((u8 *)rec + 0x4C) /* PS1-layout */);
+        height = rec->f4A;
+        rec->f38.y = height;
+        STG_SET_HALF_PAIR_WORD(rec->f4C, rec->f4E, *(u32 *)((u8 *)rec + 0x4C) /* PS1-layout */ + 0xFFFC0000);
+        if (reset_height < (s16)height) {
+            linked_rec->f03 = 0;
+            linked_rec->f08 = 1;
+            linked_rec->f09 = 0;
+            STG_SET_HALF_PAIR_WORD(linked_rec->f48, linked_rec->f4A, 0);
+            STG_SET_HALF_PAIR_WORD(linked_rec->f4C, linked_rec->f4E, 0);
+            func_8002F9C4((u8 *)linked_rec, &linked_rec->f03);
+            linked_matrix_bytes = (u8 *)linked_rec + 0x18; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            STG_SET_HALF_PAIR_WORD(linked_rec->pos.z, linked_rec->pos.w, 0x1000);
+            *(u32 *)((u8 *)linked_rec + 0x1C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            *(u32 *)((u8 *)linked_rec + 0x20) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            *(u32 *)((u8 *)linked_rec + 0x24) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            *(u32 *)((u8 *)linked_rec + 0x28) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            *(u32 *)((u8 *)linked_rec + 0x2C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            *(u32 *)((u8 *)linked_rec + 0x30) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            *(u32 *)((u8 *)linked_rec + 0x34) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            RotMatrixX(0, (MATRIX *)linked_matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            RotMatrixY((u32)linked_rec->f0B << 6, (MATRIX *)linked_matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            RotMatrixZ(0, (MATRIX *)linked_matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            func_80031A4C((u8 *)rec);
             return;
         }
-        *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        temp_s0_2 = (u8 *)arg0 + 0x18; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        RotMatrixZ(D_8011247C[temp_s2->f0B & 7], (MATRIX *)temp_s0_2); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        RotMatrixY((s32)((u32)(s8)arg0->f0F << 6), (MATRIX *)temp_s0_2); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        temp_s2->f0B = (u8)(temp_s2->f0B + 1);
+        STG_SET_HALF_PAIR_WORD(rec->pos.z, rec->pos.w, 0x1000);
+        *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        *(u32 *)((u8 *)rec + 0x2C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        *(u32 *)((u8 *)rec + 0x30) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        *(u32 *)((u8 *)rec + 0x34) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        matrix_bytes = (u8 *)rec + 0x18; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        RotMatrixZ(D_8011247C[linked_rec->f0B & 7], (MATRIX *)matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        RotMatrixY((s32)((u32)(s8)rec->f0F << 6), (MATRIX *)matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        linked_rec->f0B = linked_rec->f0B + 1;
         return;
     }
 }

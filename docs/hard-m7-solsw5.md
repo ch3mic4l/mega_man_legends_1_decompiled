@@ -95,7 +95,7 @@ The census matches both overlay and symbol, avoiding same-address names in unrel
 | 280 | `st06:func_8010C0F4` | `st06:func_8010DD70`, `st06:func_8010E234`, `st06:func_80112F34` |
 | 836 | `st09:func_80114A18` | `st00:func_8011085C` |
 | 436 | `st1a:func_80122DEC`, `st1a:func_80122FA0` | none |
-| 236 | `st05:func_801090AC` | `st03:Stg_turn_relative_to_player` |
+| 236 | `st05:Stg_turn_relative_to_player` | `st03:Stg_turn_relative_to_player` |
 | 236 | `st19:func_80113048` | `st19:func_80114CC0` |
 
 ## Questions

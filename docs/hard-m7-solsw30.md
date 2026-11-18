@@ -33,7 +33,7 @@ Result in explicit by-name scratch mode: **60 lines, score 1624, 2312/2296 B**.
 The 2026-11-03 early-load ruling covers loads, not an address kept across calls. No actual
 scene-handler sibling covering the whole frame gap was established. Original source restored.
 
-### st05 func_801090AC (restored FUNCTIONAL after review r1)
+### st05 Stg_turn_relative_to_player (restored FUNCTIONAL after review r1)
 
 MATCH only with the f350 store re-spelled through `StgTail348`; asm stores f350 via $s0, $s1 serves
 flags only; D7 unchanged; restored FUNCTIONAL. The r1 form (`e88d70f42`, naming `e140de43b`) moved

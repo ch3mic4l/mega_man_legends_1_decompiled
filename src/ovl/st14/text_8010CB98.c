@@ -568,16 +568,16 @@ u8 *func_80031518(void);
  * +0x14 = the StgPos at record +0x188, the halfwords at +0x64 and +0x66 = (u16) rot.x and rot.y.
  * Always, after that: func_8001A050(0x193, &pos). */
 void func_8010D8FC(StgRec *rec) {
-    u8 *temp_v0;
+    u8 *slot;
 
-    temp_v0 = func_80031518();
-    if (temp_v0 != NULL) {
-        temp_v0[0] = 5;
-        temp_v0[2] = 0x28;
-        temp_v0[3] = 0;
-        *(StgPos *)&temp_v0[0x14] = *(StgPos *)((u8 *)rec + 0x188) /* PS1-layout */;
-        *(u16 *)&temp_v0[0x64] = (u16)((StgMove *)rec)->rot.x; /* PS1-layout */
-        *(u16 *)&temp_v0[0x66] = (u16)((StgMove *)rec)->rot.y; /* PS1-layout */
+    slot = func_80031518();
+    if (slot != NULL) {
+        slot[0] = 5; /* PS1-layout */
+        slot[2] = 0x28; /* PS1-layout */
+        slot[3] = 0; /* PS1-layout */
+        *(StgPos *)&slot[0x14] = *(StgPos *)((u8 *)rec + 0x188) /* PS1-layout */;
+        *(u16 *)&slot[0x64] = ((StgMove *)rec)->rot.x; /* PS1-layout */
+        *(u16 *)&slot[0x66] = ((StgMove *)rec)->rot.y; /* PS1-layout */
     }
     func_8001A050(0x193, &((StgMove *)rec)->pos);
 }
@@ -2936,17 +2936,17 @@ extern u32 D_800B5334;
 
 /* When D_800B5334 equals the address of rec and Sce_flag_test(0x635) is 0: func_8001DA8C(0x635),
  * the byte at +9 = 0, the byte at +8 += 1. Always, last: func_80051B68(rec, 1, -1, 0). */
-void func_80111E10(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
+void func_80111E10(StgRec *rec) {
+    u8 *record_bytes = (u8 *)rec;
 
-    if (D_800B5334 == PS1_A(arg0)) {
+    if (D_800B5334 == PS1_A(record_bytes)) {
         if (Sce_flag_test(0x635) == 0) {
             func_8001DA8C(0x635);
-            arg0[9] = 0;
-            arg0[8] = (arg0[8] + 1); /* PS1-layout */
+            record_bytes[9] = 0; /* PS1-layout */
+            record_bytes[8] = (record_bytes[8] + 1); /* PS1-layout */
         }
     }
-    func_80051B68(arg0, 1, -1, 0);
+    func_80051B68(record_bytes, 1, -1, 0);
 }
 
 s32 Camera_move_end_scene_restore(void);
