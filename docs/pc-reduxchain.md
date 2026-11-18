@@ -245,6 +245,84 @@ columns include both stage and area.
   measured one-pass differences in when the player sampled a scheduled
   edge on three of the initial legs.
 
+## Pad, CD and gameplay order on the 13 differing endpoints
+
+The 13 legs here are the differing endpoints in the 28 additional
+comparisons. Each replay used the original earned starting card and
+press file, CPU CD timing on PC and unlimited host pacing on Redux.
+The PC state lines and each runner's scheduled press log reproduced the
+original captures. Redux also reproduced every original loop top and
+the original endpoint and checkpoint state lines.
+
+At each loop top we compared completed-CD count and the shared gameplay
+fields, including player action and action step from the pad probe. A
+second replay with the earlier study's state probe also compared main
+step (`step`), stun, lock and fire through the first gameplay split.
+The startup window values 0 and `0x80010160` are the unloaded-slot
+values described above. We compared the raw port 1 pad word at the
+entry to `Pads_update` on Redux and at the entry to its inlined body
+on PC. Player-entry observations show which held and pressed bits
+reached the player step. Pass numbers use the global loop count.
+CD and gameplay observations come from the loop top. Pad sampling happens later
+in that pass. A pad dash means the raw words agreed through the last pad
+update before the stopping loop top.
+
+The table gives PC / Redux values. Pad values are raw active-low words.
+
+| Leg | End pass | First pad sample split | First CD-count split | First gameplay split | First difference class |
+|---|---:|---|---|---|---|
+| `card-lake-earned-mb-clozer-area9` | 8293 | — | 5092, 12 / 11 | 5093, `gmode` 3 / 2, `step` 0 / 1 | CD count first |
+| `card-lake-earned-mb-key1` | 13000 | 8018, `0x7fef` / `0x3fef` | 5111, 12 / 11 | 5112, `gmode` 3 / 2, `step` 0 / 1 | CD count first |
+| `card-lake-earned-mb-subcity1` | 13020 | 6797, `0xffef` / `0xff9f` | 7616, 16 / 15 | 6798, `action_step` 2 / 4, `x` 97 / 77, `z` -1012 / -948 | Pad edge first |
+| `card-lake-earned-mb-boss-won` | 15998 | — | 5108, 12 / 11 | 5109, `gmode` 3 / 2, `step` 0 / 1 | CD count first |
+| `card-lake-earned-mb-street3` | 19210 | 5114, `0xff6f` / `0xffef` | 5629, 12 / 13 | 5115, `x` 532 / 512 | Pad edge first |
+| `card-lake-earned-mb-gate` | 24114 | 9206, `0xbfef` / `0x3fef` | 5111, 12 / 11 | 5112, `gmode` 3 / 2, `step` 0 / 1 | CD count first |
+| `card-lake-earned-mb-street2` | 27690 | 5618, `0xbfff` / `0xff7f` | 5752, 13 / 14 | 5619, `action` 9 / 11, `action_step` 0 / 2, `x` 606 / 598, `z` 8934 / 8933, `stun` 0 / 1 | Pad edge first |
+| `card-lake-earned-machine-buster` | 28346 | 10110, `0xffff` / `0xfbff` | 5071, 12 / 11 | 5072, `gmode` 3 / 2, `mode` 0 / 11, `sp_energy` 0 / 24, `step` 0 / 1 | CD count first |
+| `card-road-stage10` | 30476 | 6986, `0xffff` / `0xffef` | 14845, 33 / 32 | 6987, `action` 0 / 2, `action_step` 1 / 4, `z` 4096 / 4128 | Pad edge first |
+| `card-earned-cardon-chapter4-survey` | 30547 | 7992, `0xffcf` / `0xbfcf` | 14905, 30 / 29 | 10897, `z` -3384 / -3364 | Pad edge first |
+| `card-lake-earned-mb-uptown-win` | 31992 | 7044, `0xff9f` / `0xffdf` | 7869, 16 / 15 | 7045, `action_step` 2 / 4, `x` 197 / 185, `z` -1140 / -1172 | Pad edge first |
+| `card-lake-earned-takeoff-survey` | 33497 | 22928, `0xffff` / `0xfbff` | 31987, 32 / 31 | 22929, `action` 0 / 4, `yaw` 3776 / 3756 | Pad edge first |
+| `card-earned-cardon-arrival-survey` | 34667 | 6710, `0xffff` / `0xffbf` | 18961, 19 / 18 | 6711, `action_step` 6 / 4 | Pad edge first |
+
+**Counts.** 8 pad edge first, 5 CD count first, 0 same pass, 0 other.
+
+PC sampled the new mask one pass before Redux in all eight pad-first
+legs. In each case both runners logged the script edge on the same pass,
+and Redux caught up at the next pad read. Seven of the eight had one PC
+pad vblank and zero Redux GPU vsyncs between loop top and `Pads_update`,
+the phase seen on City Hall Heal and Main Gate Entry. Takeoff Survey's
+L1 release at pass 22928 had one on both sides. PC read raw `0xffff`
+while Redux still read `0xfbff`. The GPU-vsync count alone leaves the
+ordering of the Redux override and the controller read unresolved.
+
+Seven pad-first legs changed measured gameplay at the next loop top.
+In Chapter 4 Survey, the first CROSS release split the sampled pad at
+7992 and gameplay stayed aligned. The first position difference at
+10897 follows a later RIGHT release at 10896, which also had pre-pad
+counts of one / zero. The five CD-first legs had a gameplay split on
+the next loop top before any differing pad sample. These comparisons
+identify the order of the measured changes on each leg. The prior
+single-edge controls cover the three pilot legs above.
+
+A PC-side replay option could stage the union of scripted buttons as
+usual and commit it to the raw pad word at the measured Redux sample
+boundary. When Redux still sees the old mask, keep it through that
+`Pads_update` and apply the pending mask before the next sample. When
+Redux already sees the edge, make the new mask visible before the
+current sample. A replay trace or a verified controller-delivery phase
+would supply that boundary. Takeoff Survey shows why counting GPU
+vsyncs alone is insufficient, and the earlier Main Gate Through result
+shows why the option has to support either direction of offset.
+
+The paired observations and validation logs are under
+`build/pc/padphase1-r1/` in lane4. `measurements.json` records the sample
+windows and first splits. `pad-callsite/pc.input` and `redux.trace`
+hold the raw pad observations for each leg, and `pilot-state/` holds the
+state-probe prefixes. Takeoff Survey's state sampling spans two runs
+with identical pad, loop-top and scheduled-edge traces. The PC and
+Redux captures pair 310,837 pad updates across the 13 legs.
+
 ## Partial leg
 
 Job `j1417` ran in descending endpoint-pass order. The tenth leg,
