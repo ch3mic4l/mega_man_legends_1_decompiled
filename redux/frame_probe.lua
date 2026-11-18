@@ -19,9 +19,8 @@
 -- set at the top, read at the next vblank). Presses may overlap: like the PC's pad core (the masks are ORed) the probe holds the UNION
 -- of the buttons of the presses that are down, so a button one press releases stays down while another press still holds it (P.want at
 -- the tops, P.applied what the pad has been given; the vsync makes the pad match P.want). MML_FRAME_PRESS = ";"-separated
--- `MOMENT|BUTTON[+BUTTON...]|HOLD` (hold in tops, >= MIN_HOLD = 4: the smoke's pad use is never shorter than four frames and a pass
--- takes at least one vsync, so a shorter hold would be a tap the pad was never shown to read; the PC alone may use shorter holds). A
--- press never fires if its moment is passed over; the log lists each as `press <k> <spec> <buttons> down pass=.. cd=.. since=..
+-- `MOMENT|BUTTON[+BUTTON...]|HOLD` (positive hold in loop tops). MML_FRAME_PRESS_FILE can carry the same text for long routes.
+-- A short hold must span a vsync before its release. A press never fires if its moment is passed over; the log lists each as `press <k> <spec> <buttons> down pass=.. cd=.. since=..
 -- frame=.. stage=.. window=..` and `up`.
 --
 -- Pass trace (optional, MML_FRAME_TRACE = a file; diagnostic, `tools/pc/redux_frametrace.py`): one line per event, for the buffer-phase
@@ -69,8 +68,15 @@ local TRACE_PATH = os.getenv("MML_FRAME_TRACE")
 local TRACE_FILE, TRACE_BUF = nil, {}
 local WINDOW_ADDR = 0x80100000
 local DUMP_EVERY = 300
-local MIN_HOLD = 4              -- passes; redux_frame.py's MIN_REDUX_HOLD
+local SHORT_HOLD = 4           -- below the four-pass minimum of inline moments-file presses
 local PRESS_TEXT = os.getenv("MML_FRAME_PRESS")
+local PRESS_FILE = os.getenv("MML_FRAME_PRESS_FILE")
+if PRESS_FILE then
+    assert(not PRESS_TEXT, "MML_FRAME_PRESS and MML_FRAME_PRESS_FILE are both set")
+    local file = assert(io.open(PRESS_FILE, "rb"))
+    PRESS_TEXT = assert(file:read("*a"))
+    file:close()
+end
 
 MML_FRAME = { handles = {}, vsync = nil, moments = {}, taken = {}, ntaken = 0, errors = {}, nerrors = 0, got_main = false,
                pass = 0, cd = 0, since = 0, want_end = false, ended = false }
@@ -144,20 +150,33 @@ for spec in string.gmatch(MOMENTS_TEXT, "[^,]+") do
 end
 assert(#P.moments > 0, "MML_FRAME_MOMENTS is empty")
 
--- scripted presses: { spec, after_cd, pass, cd, since, buttons = {names}, hold, fired, released, release_pass }
-P.presses, P.press_log, P.want, P.applied = {}, {}, {}, {}
+-- Index downs by their trigger and schedule ups at the down pass + hold. Keep script order at a shared top.
+P.press_log, P.want, P.applied = {}, {}, {}
+local pass_down, cd_down, pass_up, button_counts = {}, {}, {}, {}
+local function schedule(index, key, press)
+    local list = index[key]
+    if not list then
+        list = {}
+        index[key] = list
+    end
+    list[#list + 1] = press
+end
+local press_count = 0
 if PRESS_TEXT and PRESS_TEXT ~= "" then
     for item in string.gmatch(PRESS_TEXT, "[^;]+") do
         local spec, buttons, hold = string.match(item, "^([^|]+)|([^|]+)|(%d+)$")
         assert(spec, "MML_FRAME_PRESS: not MOMENT|BUTTON[+BUTTON...]|HOLD: " .. item)
-        local pr = { spec = spec, buttons_text = buttons, hold = tonumber(hold), buttons = {}, fired = false, released = false }
-        assert(pr.hold >= MIN_HOLD, "MML_FRAME_PRESS: hold < " .. MIN_HOLD .. " passes (the pad needs four frames): " .. item)
+        press_count = press_count + 1
+        local pr = { k = press_count, spec = spec, buttons_text = buttons, hold = tonumber(hold), buttons = {} }
+        assert(pr.hold > 0, "MML_FRAME_PRESS: hold must be positive: " .. item)
         local p = string.match(spec, "^pass:(%d+)$")
         local n, k = string.match(spec, "^cd:(%d+)%+(%d+)$")
         if p and tonumber(p) >= 1 then
-            pr.after_cd, pr.pass = false, tonumber(p)
+            schedule(pass_down, tonumber(p), pr)
         elseif n and tonumber(n) >= 1 and tonumber(k) >= 1 then
-            pr.after_cd, pr.cd, pr.since = true, tonumber(n), tonumber(k)
+            local cd = tonumber(n)
+            if not cd_down[cd] then cd_down[cd] = {} end
+            schedule(cd_down[cd], tonumber(k), pr)
         else
             error("MML_FRAME_PRESS: not pass:P or cd:N+K: " .. spec)
         end
@@ -166,7 +185,6 @@ if PRESS_TEXT and PRESS_TEXT ~= "" then
             assert(b ~= nil, "MML_FRAME_PRESS: not a pad button: " .. name)
             pr.buttons[#pr.buttons + 1] = b
         end
-        P.presses[#P.presses + 1] = pr
     end
 end
 
@@ -236,24 +254,31 @@ end
 -- the scripted presses at this top: the buttons wanted down are the union of the presses that have fired and not yet been released; the pad
 -- calls themselves wait for the next vsync (apply_wanted)
 local function press_tops()
-    for k, pr in ipairs(P.presses) do
-        if not pr.fired then
-            if pr.after_cd and (P.cd == pr.cd and P.since == pr.since) or (not pr.after_cd and P.pass == pr.pass) then
-                pr.fired, pr.release_pass = true, P.pass + pr.hold
-                press_line(k, pr, "down")
-            end
-        elseif not pr.released and P.pass >= pr.release_pass then
-            pr.released = true
-            press_line(k, pr, "up")
+    local cd = cd_down[P.cd]
+    local abs, rel, ups = pass_down[P.pass], cd and cd[P.since], pass_up[P.pass]
+    if not (abs or rel or ups) then return end
+
+    local events = {}
+    for _, list in pairs({ abs = abs, rel = rel, ups = ups }) do
+        for _, pr in ipairs(list) do events[#events + 1] = pr end
+    end
+    table.sort(events, function(a, b) return a.k < b.k end)
+    for _, pr in ipairs(events) do
+        local down = not pr.down_frame
+        if down then
+            pr.down_frame = SMOKE.frame
+            schedule(pass_up, P.pass + pr.hold, pr)
+        elseif pr.hold < SHORT_HOLD and pr.down_frame == SMOKE.frame then
+            note_error("press " .. pr.k .. " (" .. pr.spec .. ") expired before a vsync")
+        end
+        press_line(pr.k, pr, down and "down" or "up")
+        for _, b in ipairs(pr.buttons) do
+            local count = (button_counts[b] or 0) + (down and 1 or -1)
+            button_counts[b] = count
+            P.want[b] = count > 0 or nil
         end
     end
-    local want = {}
-    for _, pr in ipairs(P.presses) do
-        if pr.fired and not pr.released then
-            for _, b in ipairs(pr.buttons) do want[b] = true end
-        end
-    end
-    P.want = want
+    pass_up[P.pass] = nil
 end
 
 -- the vsync: the pad is made to hold exactly P.want (a button is set when wanted and not applied, cleared when applied and not wanted)

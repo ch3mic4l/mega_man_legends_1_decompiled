@@ -281,9 +281,12 @@ class Fake:
         self.vals = list(vals)
         self.result, self.returncode, self.timed_out, self.exception = result, returncode, timed_out, exception
         self.calls = []
+        self.press_files = []
 
     def __call__(self, cmd, cwd, env, timeout, log=None, **kw):
         self.calls.append((cmd, env, timeout))
+        if "MML_FRAME_PRESS_FILE" in env:
+            self.press_files.append(Path(env["MML_FRAME_PRESS_FILE"]).read_text())
         text = self.logs[min(len(self.calls), len(self.logs)) - 1]
         if text is not None:
             Path(env["MML_FRAME_LOG"]).write_text(text)
@@ -717,6 +720,7 @@ class PcWorld:
                         "moments": recs}
         self.write_ref()
         self.press_text = ""
+        self.press_files = []
         self.rgb_pc = rgb_pc or {m["name"]: picture(1) for m in self.moments}
         self.reached = {m["name"] for m in self.moments}
         self.ended = (True, "pc-game: exited with status 0 (pc_game: dumps done)")
@@ -725,6 +729,8 @@ class PcWorld:
 
         def fake_run(program, timeout, log, extra):
             self.calls.append((program, timeout, list(extra)))
+            if "--press-file" in extra:
+                self.press_files.append(Path(extra[extra.index("--press-file") + 1]).read_text())
             text = ""
             for m in self.moments:
                 if m["name"] in self.reached and m["spec"] in extra:          # a run is given only its own group's moments
@@ -1184,11 +1190,11 @@ def test_a_malformed_press_is_a_setup_error(tmp_path, entry, why):
     assert why in str(e.value)
 
 
-def test_the_shortest_hold_for_the_redux_comparison_is_four_passes(tmp_path):
+def test_the_shortest_inline_hold_is_four_passes(tmp_path):
     assert rf.MIN_REDUX_HOLD == 4
     assert rf.load_presses(press_yaml(tmp_path, ['spec: "pass:5", button: START, hold: 4'])) == [
         {"spec": "pass:5", "button": "START", "hold": 4}]
-    with pytest.raises(rf.SetupError, match="at least four frames"):
+    with pytest.raises(rf.SetupError, match="four-pass minimum"):
         rf.load_presses(press_yaml(tmp_path, ['spec: "pass:5", button: START, hold: 3']))
 
 
@@ -1215,7 +1221,7 @@ def test_the_probe_log_carries_the_press_lines():
 
 
 @pytest.mark.parametrize("extra, what", [
-    ("", "never went down"),
+    (pline(k=2, spec="pass:3819"), "never went down"),
     (pline() + pline(), "went down twice"),
     (pline(what="up"), "came up before it went down"),
     (pline(buttons="CROSS"), "expected cd:9+400 START"),
@@ -1224,6 +1230,24 @@ def test_the_probe_log_carries_the_press_lines():
 def test_validate_log_checks_the_presses(extra, what):
     problems = rf.validate_log(rf.parse_log(synth_log(extra=extra)), MOMS, PRESS)
     assert any(what in pr for pr in problems), problems
+
+
+def test_future_presses_stay_in_the_script_but_are_not_required_in_a_capture_log():
+    log = rf.parse_log(synth_log())
+    def press(spec):
+        return {"spec": spec, "button": "CROSS", "hold": 2}
+
+    assert rf.validate_log(log, MOMS, [press("pass:208"), press("cd:7+6"), press("cd:8+1")]) == []
+    problems = rf.validate_log(log, MOMS, [press("pass:207"), press("cd:7+5"), press("cd:6+900")])
+    assert len(problems) == 3 and all("never went down" in p for p in problems)
+
+
+def test_a_reference_keeps_future_press_ordinals(pcw, capsys):
+    presses = [{"spec": "pass:9000", "button": "CROSS", "hold": 4}, *PC_PRESS]
+    press_world(pcw, [{**event, "k": 2} for event in REF_EVENTS], presses)
+    pcw.press_text = pc_press(k=2) + pc_press(k=2, what="up", p=206, since=5)
+    rc, out, err = pcw.main(capsys)
+    assert rc == 0, (out, err)
 
 
 def test_a_log_with_a_press_nobody_asked_for_is_refused():
@@ -1272,7 +1296,9 @@ def test_the_result_file_records_the_presses():
     assert rf.build_json(MOMS, log["moments"], rgbs, "abc1234", "e" * 40, 2, PRESS, EVENTS)["press_events"] == EVENTS
 
 
-def test_the_presses_reach_redux_through_the_environment(world, capsys, tmp_path):
+def test_the_presses_reach_redux_through_a_file(world, capsys, tmp_path, monkeypatch):
+    monkeypatch.setenv("MML_FRAME_PRESS", "inherited")
+    monkeypatch.setenv("MML_FRAME_PRESS_FILE", "inherited")
     mfile = tmp_path / "pm.yaml"
     mfile.write_text("press:\n  - {spec: \"cd:9+400\", button: START}\nmoments:\n"
                      + "".join(f"  - {{name: {m['name']}, spec: \"{m['spec']}\", what: x}}\n" for m in MOMS))
@@ -1282,7 +1308,8 @@ def test_the_presses_reach_redux_through_the_environment(world, capsys, tmp_path
     fake = Fake(logs=[synth_log(extra=pline())])
     rc, out, err = run_main(world, capsys, fake)
     assert rc == 0 and err == "", (out, err)
-    assert all(env["MML_FRAME_PRESS"] == "cd:9+400|START|6" and env["MML_SMOKE_NO_INPUT"] == "1" for _, env, _ in fake.calls)
+    assert fake.press_files == ["cd:9+400|START|6"] * 2
+    assert all("MML_FRAME_PRESS" not in env and env["MML_SMOKE_NO_INPUT"] == "1" for _, env, _ in fake.calls)
     doc = json.loads((world["build"] / "pc" / "frame" / "redux.json").read_text())
     assert doc["presses"] == [{"spec": "cd:9+400", "button": "START", "hold": 6}]
     assert [(e["k"], e["what"]) for e in doc["press_events"]] == [(1, "down")]
@@ -1291,7 +1318,7 @@ def test_the_presses_reach_redux_through_the_environment(world, capsys, tmp_path
     plain = moments_yaml(tmp_path, [(m["name"], m["spec"], m["what"]) for m in MOMS], "plain.yaml")
     rc, out, err = run_main(dict(world, args=world["args"][:world["args"].index("--moments") + 1] + [str(plain)]
                                  + world["args"][world["args"].index("--moments") + 2:]), capsys, fake2)
-    assert rc == 0 and all("MML_FRAME_PRESS" not in env for _, env, _ in fake2.calls)
+    assert rc == 0 and all({"MML_FRAME_PRESS", "MML_FRAME_PRESS_FILE"}.isdisjoint(env) for _, env, _ in fake2.calls)
 
 
 def test_a_missed_press_fails_the_run(world, capsys, tmp_path):
@@ -1300,7 +1327,8 @@ def test_a_missed_press_fails_the_run(world, capsys, tmp_path):
                      + "".join(f"  - {{name: {m['name']}, spec: \"{m['spec']}\", what: x}}\n" for m in MOMS))
     args = list(world["args"])
     args[args.index("--moments") + 1] = str(mfile)
-    rc, out, err = run_main(dict(world, args=args), capsys, Fake())
+    due = synth_log().replace("cd=7 since=5", "cd=9 since=400")
+    rc, out, err = run_main(dict(world, args=args), capsys, Fake(logs=[due]))
     assert rc == 1 and "never went down" in err
 
 
@@ -1337,7 +1365,9 @@ def test_frame_run_hands_the_presses_to_pc_game_and_checks_the_reference(pcw, ca
     rc, out, err = pcw.main(capsys)
     assert rc == 0, (out, err)
     extra = pcw.calls[0][2]
-    assert extra[extra.index("--press"):extra.index("--press") + 3] == ["--press", "cd:7+1", "START,8"]
+    assert "--press" not in extra
+    assert pcw.press_files == ["cd:7+1 START,8\n"]
+    assert not Path(extra[extra.index("--press-file") + 1]).exists()
 
 
 def test_the_pc_events_equal_the_observed_ones_by_cd_coordinates_not_pass_numbers(pcw, capsys):
@@ -2136,7 +2166,16 @@ def test_a_malformed_card_is_a_setup_error(card_root, edit, why):
         rf.load_cards(p, rf.load_moments(p))
 
 
-def test_a_run_press_file_follows_the_card_presses(card_root):
+def test_the_committed_ending_continuation_fits_and_preserves_its_short_hold():
+    root = Path(__file__).resolve().parents[1]
+    script = root / "config/pc_play_seg_lake_earned_mb_maingate_through.press"
+    presses = rf.load_run_presses(script, "ending")
+    assert len(presses) == 16777
+    assert {"spec": "pass:5400", "button": "CROSS", "hold": 2} in presses
+    assert len(rf.press_env(presses)) > 128 * 1024
+
+
+def test_a_run_press_file_follows_the_card_presses(card_root, monkeypatch):
     """m7-cardframe2: a card's run_press_file (a committed press script) is appended to its `press:` list, past the 32-entry bound."""
     route = "".join(f"cd:11+{400 + 6 * i} UP\n" for i in range(40)) + "cd:11+1770 L1+CROSS,4  # the last press\n"
     (card_root.root / "config" / "walk.press").write_text("# a walk\n" + route)
@@ -2144,6 +2183,10 @@ def test_a_run_press_file_follows_the_card_presses(card_root):
     p.write_text(CARDS_YAML.replace("press: *continue}\n", "press: *continue, run_press_file: config/walk.press}\n"))
     fly = rf.load_cards(p, rf.load_moments(p))["fly-card"]
     assert fly["run_press_file"] == "config/walk.press" and len(fly["press"]) == 2 + 41
+    with monkeypatch.context() as m:
+        m.setattr(rf.pressscript, "MAX_PRESSES", 42)
+        with pytest.raises(rf.SetupError, match="more than 42 presses"):
+            rf.load_cards(p)
     assert [x["button"] for x in fly["press"][:3]] == ["START", "DOWN", "UP"]
     assert fly["press"][-1] == {"spec": "cd:11+1770", "button": "L1+CROSS", "hold": 4}
     assert rf.load_cards(card_root.root / "moments.yaml")["fly-card"]["run_press_file"] is None
@@ -2151,9 +2194,8 @@ def test_a_run_press_file_follows_the_card_presses(card_root):
 
 @pytest.mark.parametrize("script, why", [
     (None, "the press file config/walk.press does not exist"),
-    ("cd:11+400 UP,2\n", "run_press_file config/walk.press: line 1: the hold must be"),
+    ("cd:11+400 UP,0\n", "run_press_file config/walk.press: line 1: the hold must be"),
     ("cd:11+400 JUMP\n", "run_press_file config/walk.press: line 1: not a pad button"),
-    ("cd:11+400 UP\n" * 2001, "more than 2000 presses"),
 ])
 def test_a_bad_run_press_file_is_a_setup_error(card_root, script, why):
     if script is not None:
@@ -2269,8 +2311,19 @@ milestones:
     with pytest.raises(rf.SetupError, match="first: expected an unmodified cpu save"):
         frame_card.ensure("fly-card", spec, card_root.program, root=root)
     moments.write_text(moments.read_text().replace("release_card: second", 'release_card: second, save_at: "pass:150"'))
-    with pytest.raises(rf.SetupError, match="release_card must name one milestone"):
-        rf.load_cards(moments)
+    with pytest.raises(rf.SetupError, match="save_at requires an unsaved release route"):
+        frame_card.ensure("fly-card", rf.load_cards(moments)["fly-card"], card_root.program, root=root)
+
+    manifest.write_text(manifest.read_text().replace(", chapter: 4", "").replace(
+        "    card: {generate: true, at: 150, files: 1, chain: copy}\n",
+        "    checks: [{pass: 140, facts: {stage: 0}, evidence: confirmed stage on replay}]\n"))
+    frame_only = rf.load_cards(moments)["fly-card"]
+    chain = frame_card.release_chain(frame_only["release_card"], root, frame_only["save_at"])
+    assert chain[-1]["card"] == {"generate": True, "at": 150, "files": 1, "chain": "copy"}
+    assert frame_card.ensure("fly-card", frame_only, card_root.program, root=root)[0].read_bytes() == new_path.read_bytes()
+    assert "at: 150" not in manifest.read_text()
+    with pytest.raises(rf.SetupError, match="checkpoints must precede"):
+        frame_card.release_chain("second", root, "pass:140")
 
 
 def test_build_json_records_cards_and_moment_cards():
