@@ -2129,13 +2129,8 @@ s32 func_8003B4BC(s32 stage, s32 record) {
 /* Sets a packed choice in D_800BD3B8, using the signed group from D_80089F04.
  * Negative records/groups return -1; state is shifted without masking, so
  * values above 3 also affect later pairs. The tables' wider role is unknown. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence test src/pc/functest/func_8003B540.c. Matches found only steer the
- * address add's operand order (negation or PS1_A arithmetic), devices (lane4h, m7-solsw2 reviews). */
 s32 func_8003B540(s32 stage, s32 record, s32 state) {
     u8 *row;
-    u32 *word;
-    s32 shift;
 
     if (record < 0) {
         return -1;
@@ -2145,11 +2140,6 @@ s32 func_8003B540(s32 stage, s32 record, s32 state) {
         return -1;
     }
     row = (u8 *)D_800BD3B8 + ((u32)stage << 9); /* PS1-layout: a group is 0x200 bytes */
-    word = (u32 *)row + (record >> 4);
-    shift = (record & 0xF) * 2;
-    *word = (*word & ~(3u << shift)) | ((u32)state << shift);
+    *((u32 *)row + (record >> 4)) = (*((u32 *)row + (record >> 4)) & ~(3u << ((record & 0xF) * 2))) | ((u32)state << ((record & 0xF) * 2));
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B540);
-#endif
