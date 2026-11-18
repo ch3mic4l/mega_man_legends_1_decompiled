@@ -508,6 +508,9 @@ s32 func_80042238(u8 *);
 extern s16 D_80098A72;
 void func_80042314(u8 *);
 /* The same function as st08's func_8010912C (identical asm: tools/families.py). */
+/* Runs a timed sequence that changes the player state and copies the
+ * player's position into the actor. Steps the actor's movement, then calls
+ * func_80042314 for the player and sets event flag 0x239. */
 void func_80111230(StgRec *rec) {
     PL_WORK *pl;
     StgTail348 *sub;
