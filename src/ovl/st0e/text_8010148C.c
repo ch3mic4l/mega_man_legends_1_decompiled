@@ -282,6 +282,7 @@ void func_80101B3C(StgRec *rec) {
  * 7: f08 = 1, f09 = 0, state = 0x1E.
  * Ends with func_80101E04(arg0). */
 void func_80101BAC(StgRec *r) {
+    /* Widening the state temporary gives 9 differing lines (220 to 212 B). */
     u8 temp_v0;
     u16 *flags = (u16 *)((u8 *)r + 0x308); /* PS1-layout */
 
@@ -294,6 +295,7 @@ void func_80101BAC(StgRec *r) {
     case 1:
     case 3:
     case 5:
+        /* Removing the return-value mask gives 10 differing lines (220 to 216 B). */
         if (func_80101F4C(r) & 0xFF) {
             r->state = 4;
             r->f09++;
@@ -456,7 +458,7 @@ void func_80102064(ObjHdr *h) {
     s32 temp_v1;
     s32 temp_a1;
     s32 temp_a2;
-    u8 idx;
+    u32 idx;
 
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     temp_v0 = arg0->f1C;
@@ -622,15 +624,16 @@ void func_80102518(StgRec *h, s32 unused1, s32 unused2) {
 void func_8010254C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     s8 *temp_s1;
-    u8 *temp_s2;
+    StgTail348 *temp_s2;
 
     *(StgPos *)((u8 *)arg0 + 0x2C) = ((StgMove *)arg0)->pos; /* PS1-layout */
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     arg0->f15E = 0x4210;
-    temp_s2 = (u8 *)arg0 + 0x348; /* PS1-layout: tail view at +0x348, word at tail +8 */
-    arg0->f1DA = (u16)rand();
+    temp_s2 = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout: tail view at +0x348, word at tail +8 */
+    arg0->f1DA = rand();
     temp_s1 = (s8 *)arg0 + 0x64; /* PS1-layout: byte view at +0x64 */
+    /* Caching all three f08 reads gives 27 differing lines (472 to 464 B). Reload after dispatch. */
     if (arg0->f03 == 2 && arg0->f08 != 0) {
         arg0->f00 |= 2;
     }
@@ -649,11 +652,11 @@ void func_8010254C(ObjHdr *h) {
                 arg0->f00 &= 0xFD;
             }
         }
-        if (arg0->f03 == 2 && (*(u32 *)(temp_s2 + 8) & PSX_TAG_ADDR_MASK)) { /* PS1-layout: record +0x350: a word over f350 and f352 */
+        if (arg0->f03 == 2 && (*(u32 *)((u8 *)temp_s2 + 8) & PSX_TAG_ADDR_MASK)) { /* PS1-layout: record +0x350: a word over f350 and f352 */
             arg0->f15E = 0x7FFF;
         }
     }
-    *(u32 *)(temp_s2 + 8) = 0; /* PS1-layout: record +0x350: a word over f350 and f352 */
+    STG_SET_HALF_PAIR(temp_s2->f8, temp_s2->fA, 0, 0);
 }
 
 extern u32 D_80098844;
