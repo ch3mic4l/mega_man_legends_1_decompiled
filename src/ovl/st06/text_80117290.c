@@ -1281,9 +1281,9 @@ void Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_linked_slot_create);
 #endif
 
-/* f0F = 0. For i = 0..2 with bit i of D_8012BAA0 set, o = the record at D_8012BAAC[i]: when o f32C has mask 0x400, total and cnt += 1, f0F |= 1 << i, sp10[i] = 0; else any = 1 and sp10[i] = o f80. Absent entries give sp10[i] = 0. When cnt < 2: for i = 3..6 with bit i set, total += 1 when the halfword at the record's +8 is not 4. When total < 4: if total is 3, k = the index of the largest of sp10[0..2] and f0F |= 1 << k; otherwise k = the index of the smallest and f0F = (1 << k) ^ 7. Then func_8005D4D4() when any is set, else func_8005D4E8(). Returns D_8012BAA4 >= 0x12. */
+/* f0F = 0. For i = 0..2 with bit i of D_8012BAA0 set, o = the record at D_8012BAAC[i]: when o f32C has mask 0x400, total and cnt += 1, f0F |= 1 << i, slot_values[i] = 0; else any = 1 and slot_values[i] = o f80. Absent entries give slot_values[i] = 0. When cnt < 2: for i = 3..6 with bit i set, total += 1 when the halfword at the record's +8 is not 4. When total < 4: if total is 3, k = the index of the largest of slot_values[0..2] and f0F |= 1 << k; otherwise k = the index of the smallest and f0F = (1 << k) ^ 7. Then func_8005D4D4() when any is set, else func_8005D4E8(). Returns D_8012BAA4 >= 0x12. */
 s32 func_80119C8C(StgRec *r) {
-    u32 sp10[3];
+    u32 slot_values[3];
     s16 any; /* a halfword flag: the plain s32 makes cc1 copy it to v0 before the final test */
     s16 cnt;
     s16 total;
@@ -1304,13 +1304,13 @@ s32 func_80119C8C(StgRec *r) {
                 total++;
                 cnt++;
                 r->f0F |= 1 << k;
-                sp10[k] = 0;
+                slot_values[k] = 0;
             } else {
                 any = 1;
-                sp10[k] = o->f80;
+                slot_values[k] = o->f80;
             }
         } else {
-            sp10[k] = 0;
+            slot_values[k] = 0;
         }
         i++;
     } while (i < 3);
@@ -1325,14 +1325,14 @@ s32 func_80119C8C(StgRec *r) {
         }
         if (total < 4) {
             if (total == 3) {
-                k = sp10[0] <= sp10[1];
-                if (sp10[k] < sp10[2]) {
+                k = slot_values[0] <= slot_values[1];
+                if (slot_values[k] < slot_values[2]) {
                     k = 2;
                 }
                 r->f0F |= 1 << k;
             } else {
-                k = sp10[0] >= sp10[1];
-                if (sp10[k] > sp10[2]) {
+                k = slot_values[0] >= slot_values[1];
+                if (slot_values[k] > slot_values[2]) {
                     k = 2;
                 }
                 r->f0F = (1 << k) ^ 7;
@@ -2943,7 +2943,7 @@ void func_8011D720(StgRec *r) {
 #ifdef NON_MATCHING
 void func_8011D82C(StgRec *r) {
     /* unused frame slot shared with the sibling functions st03:func_80105694, st05:func_80108324, st05:func_80111F80 (in other stage overlays): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
-    s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
+    s32 unused_frame_words[4]; /* unused: the original's frame has these 16 bytes */
     StgFx *fx;
     s16 m;
 
@@ -3765,7 +3765,7 @@ void func_8011F540(StgRec *r) {
    +0xEC = 1, +0xEA = 0x140; RotMatrixYXZ from the SVECTOR at +0x54 into the MATRIX at +0x8C, ScaleMatrix by (0x200,0x200,0x200);
    f6E = 0x400, f78 = D_8012B8F8, f10 = D_8012B904, f08 = 1, f09 = 0, fB4 = 0x808080, +0xEE = 0xF, +0xEF..+0xF2 = 0; then func_8011F7A0. */
 void func_8011F688(StgRec *r) {
-    s32 sp10[3];
+    s32 scale_words[3];
 
     *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
     r->f54 = 0;
@@ -3781,10 +3781,10 @@ void func_8011F688(StgRec *r) {
     *(u8 *)((u8 *)r + 0xEC) = 1; /* PS1-layout */
     *(s16 *)((u8 *)r + 0xEA) = 0x140; /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54 /* PS1-layout: the SVECTOR at +0x54 passed to RotMatrixYXZ */), (MATRIX *)((u8 *)r + 0x8C /* PS1-layout: the MATRIX at +0x8C passed to RotMatrixYXZ */));
-    sp10[0] = 0x200;
-    sp10[1] = 0x200;
-    sp10[2] = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)r + 0x8C), (VECTOR *)sp10); /* PS1-layout */
+    scale_words[0] = 0x200;
+    scale_words[1] = 0x200;
+    scale_words[2] = 0x200;
+    ScaleMatrix((MATRIX *)((u8 *)r + 0x8C), (VECTOR *)scale_words); /* PS1-layout */
     r->f6E = 0x400;
     r->f78 = (s32)PS1_A(D_8012B8F8);
     r->f10 = (s32)PS1_A(D_8012B904);
