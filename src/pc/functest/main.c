@@ -336,6 +336,7 @@ static const struct {
     {"Moji_cmd_CE_name_entry", functest_Moji_cmd_CE_name_entry},
     {"Moji_cmd_E9_number_entry", functest_Moji_cmd_E9_number_entry},
     {"func_8005A634", functest_func_8005A634},
+    {"func_80046A0C", functest_func_80046A0C},
     {"Model_draw_jointed", functest_Model_draw_jointed},
     {"func_8002DEEC", functest_func_8002DEEC},
     {"func_8002DE5C", functest_func_8002DE5C},

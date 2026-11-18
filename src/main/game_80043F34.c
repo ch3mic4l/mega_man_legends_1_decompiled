@@ -1507,6 +1507,9 @@ extern u8 D_8008A678[];  /* 16 bytes a row (the row D_800C1B6B), halfwords index
 extern u8 D_8008A680[];  /* the same table from its +8 (the first argument of func_80043340, other kinds) */
 extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp window: [] keeps lui addressing) */
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the reach and amount loads cast byte arrays to halfword pointers (cast-read ruling).
+ * The assembly-derived fixture is src/pc/functest/func_80046A0C.c. */
 /* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of D_80097EEC for the kind f03 and the entry f0A, the player (D_800B51C4/C6/C8) is
  * inside the record's box (+0x38 StgPos) when, as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96.
  * Then the state byte f08 is 5 and the kind 0 takes the amount D_8008A678[row D_800C1B6B][f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of D_8008A680
@@ -1540,6 +1543,10 @@ void Stage_effect_pickup_test(u8 *rec) {
         func_80043340(amounts[entry], 0); /* PS1-layout: rows of 16 bytes, halfword entries */
     }
 }
+
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_effect_pickup_test);
+#endif
 
 extern u8 D_8008A5A8[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
 extern u16 D_80097EFA[]; /* angle step per count (4096 / count) */
