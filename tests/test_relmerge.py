@@ -122,3 +122,29 @@ def test_places_new_ids_relative_to_surviving_neighbours(open_merge, resolve):
     result = resolve()
     assert result.returncode == 0, (result.stdout, result.stderr)
     assert path.read_text() == manifest(first, middle, ANCHOR, OURS, THEIRS)
+
+
+@pytest.mark.parametrize(("left", "right", "expected"), [
+    ("base", "theirs", "theirs"),
+    ("ours", "base", "ours"),
+    ("same", "same", "same"),
+    ("ours", "theirs", None),
+], ids=["theirs-only", "ours-only", "identical", "divergent"])
+def test_merges_entry_comments(open_merge, resolve, left, right, expected):
+    def with_comment(comment, *items):
+        return manifest((TARGET, 10), ANCHOR, *items).replace(
+            f"- id: {TARGET}", f"# {comment}\n- id: {TARGET}", 1,
+        )
+
+    path = open_merge(
+        with_comment("base"), with_comment(left, OURS), with_comment(right, THEIRS),
+    )
+    before = path.read_bytes()
+    result = resolve()
+    if expected is None:
+        assert result.returncode == 1, (result.stdout, result.stderr)
+        assert f"conflicting changes to milestone {TARGET}" in result.stderr
+        assert path.read_bytes() == before
+    else:
+        assert result.returncode == 0, (result.stdout, result.stderr)
+        assert path.read_text() == with_comment(expected, OURS, THEIRS)

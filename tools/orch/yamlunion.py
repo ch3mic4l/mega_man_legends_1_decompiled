@@ -35,14 +35,15 @@ def merge_entries(base, ours, theirs):
 
 
 def resolve(base, ours, theirs):
-    """Splice the chosen blocks and check their parsed values before writing."""
+    """Splice the chosen blocks and check parsed values and tied blocks."""
     base_entries, our_entries, their_entries = map(entries, (base, ours, theirs))
     expected = merge_entries(base_entries, our_entries, their_entries)
+    _, base_blocks = split(base)
     header, our_blocks = split(ours)
     their_header, their_blocks = split(theirs)
     if header != their_header:
         raise MergeError("manifest headers differ")
-    our_blocks, their_blocks = dict(our_blocks), dict(their_blocks)
+    base_blocks, our_blocks, their_blocks = map(dict, (base_blocks, our_blocks, their_blocks))
 
     order = [entry_id for entry_id in our_blocks if entry_id in expected]
     # Insert theirs-only additions before their next surviving neighbour, or at the end.
@@ -55,15 +56,36 @@ def resolve(base, ours, theirs):
             order.insert(index, entry_id)
         next_id = entry_id
 
-    blocks = [
-        our_blocks[entry_id] if our_entries.get(entry_id) == expected[entry_id]
-        else their_blocks[entry_id]
-        for entry_id in order
-    ]
-    merged = header + "".join(block if block.endswith("\n") else block + "\n" for block in blocks)
+    blocks = []
+    tied_blocks = {}
+    for entry_id in order:
+        left, right = our_entries.get(entry_id), their_entries.get(entry_id)
+        if left == right:
+            before = base_blocks.get(entry_id)
+            our_block, their_block = our_blocks[entry_id], their_blocks[entry_id]
+            if our_block == their_block or their_block == before:
+                block = our_block
+            elif our_block == before:
+                block = their_block
+            else:
+                raise MergeError(f"conflicting changes to milestone {entry_id}")
+        else:
+            block = our_blocks[entry_id] if left == expected[entry_id] else their_blocks[entry_id]
+        if not block.endswith("\n"):
+            block += "\n"
+        blocks.append(block)
+        if left == right:
+            tied_blocks[entry_id] = block
+
+    merged = header + "".join(blocks)
     actual = entries(merged)
     if actual != expected or list(actual) != order:
         raise MergeError("merged entries differ from the three-way result")
+    _, actual_blocks = split(merged)
+    actual_blocks = dict(actual_blocks)
+    for entry_id, block in tied_blocks.items():
+        if actual_blocks.get(entry_id) != block:
+            raise MergeError(f"merged block text differs for milestone {entry_id}")
     return merged
 
 
