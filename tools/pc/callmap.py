@@ -193,14 +193,13 @@ def main(argv=None):
             nm_text = a.nm.read_text() if a.nm else subprocess.run(['nm', '-n', '-l', '--defined-only', str(a.program)], check=True,
                                                                     capture_output=True, text=True).stdout
             found = {p.name[:-len('.callmap.tsv')]: p for p in a.legs.glob('*.callmap.tsv')}
+            # a table of no entry (release_check's `pc_game --help` probe has no press file: `run`) is left out and named
             stray = sorted(set(found) - set(ids))
-            if stray:
-                raise SetupError(f'leg tables without a manifest entry: {", ".join(stray)}')
             table = merge(nm_text, [(i, read_leg(found[i])) for i in ids if i in found])
             write_table(table, a.out)
             missing = [i for i in ids if i not in found]
             print(f'callmap: {len(table)} functions from {len(found)} of {len(ids)} legs -> {a.out}'
-                  + (f' (no table: {", ".join(missing)})' if missing else ''))
+                  + (f' (no table: {", ".join(missing)})' if missing else '') + (f' (left out, no entry: {", ".join(stray)})' if stray else ''))
             return 0
         rows = evidence(read_table(a.table), a.sources, a.all)
         keys = ('name', 'file', 'called', 'count', 'nlegs', 'first', 'context', 'last', 'callers', 'nearest')

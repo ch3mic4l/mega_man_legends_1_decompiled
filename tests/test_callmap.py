@@ -90,8 +90,17 @@ def test_named_caller_stops_chain(tmp_path):
     assert callmap.nearest_named(table, 'func_80040100') == ['func_80040000', 'Moji_draw']
 
 
-def test_stray_leg_is_an_error(tmp_path):
+def test_stray_leg_is_left_out(tmp_path, capsys):
     legs, _ = fixture(tmp_path)
     (tmp_path / 'm.yaml').write_text('milestones:\n- id: a\n')
+    assert callmap.main(['merge', '--nm', str(tmp_path / 'nm.txt'), '--config', str(tmp_path / 'm.yaml'),
+                         '--legs', str(legs), '--out', str(tmp_path / 't.tsv')]) == 0
+    assert 'left out, no entry: b' in capsys.readouterr().out
+    assert callmap.read_table(tmp_path / 't.tsv')['func_80040000']['count'] == '3'
+
+
+def test_not_a_table_is_an_error(tmp_path):
+    legs, _ = fixture(tmp_path)
+    (legs / 'a.callmap.tsv').write_text('junk\n')
     assert callmap.main(['merge', '--nm', str(tmp_path / 'nm.txt'), '--config', str(tmp_path / 'm.yaml'),
                          '--legs', str(legs), '--out', str(tmp_path / 't.tsv')]) == 2
