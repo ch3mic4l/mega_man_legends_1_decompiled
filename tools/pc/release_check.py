@@ -135,6 +135,16 @@ def load(path=ROOT / CONFIG, root=ROOT):
             for k, v in c['facts'].items():
                 if k not in FACTS or not (type(v) is int or isinstance(v, list) and len(v) == 2 and all(type(x) is int for x in v) and v[0] <= v[1]):
                     raise ValueError(f'{name}: invalid fact {k}={v!r}')
+    # m7-relcover2fix: the press-file census (a warning per unplayed file, RETAINED's cross-checks) belongs to the canonical
+    # release manifest only: CONFIG itself, or its serialized farm copy (release_farm.farm_config_text writes `canonical: true`).
+    # Another --config (one entry, or a diagnostic that replays a retained file on purpose) loads and runs without it.
+    if 'canonical' in doc and doc['canonical'] is not True:
+        raise ValueError('canonical: only true (the serialized form of the release manifest) is allowed')
+    canonical = doc.get('canonical') is True or Path(path).resolve() == (Path(root) / CONFIG).resolve()
+    doc['_canonical'] = canonical
+    if not canonical:
+        doc['_retained'] = []
+        return doc, []
     retained = load_retained(root, routes, seen)
     doc['_retained'] = sorted(retained)
     warnings = [f'route {p.relative_to(root).as_posix()} has no milestone' for p in sorted((root / 'config').glob('pc_play_*.press'))
