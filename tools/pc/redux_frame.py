@@ -462,13 +462,14 @@ def parse_log(text):
     return out
 
 
-def press_event_problems(events, presses, reached, reached_cd=None, *, require_all_presses=False):
+def press_event_problems(events, presses, reached, reached_cd=None, *, require_all_presses=False, cd_tops=None):
     """[problem, ...] for the observed press events (the parsed `press` lines of a probe log, or the `press_events` of a redux.json: k,
     what, pass, cd, since, and for a log line also spec and buttons) against the asked `presses` ([{spec, button, hold}]); the one check
     the log validation and the reference consumer share. Structure: every record is of a press in the list (and, where it names them, of
     its spec and buttons); every press due by `reached` (the last observed pass) or `reached_cd` (the last CD/offset) went down
     exactly once. A release follows its down and comes once, at the down pass + hold. Releases due by `reached` must appear.
-    `require_all_presses` also requires downs for later triggers (for runs that promise the full input)."""
+    `require_all_presses` also requires downs for later triggers (for runs that promise the full input).
+    When supplied, `cd_tops` maps each observed CD/offset to its top, so a trigger skipped by a CD finish is allowed."""
     out, downs, ups = [], {}, {}
     for r in events:
         k = r["k"]
@@ -489,6 +490,8 @@ def press_event_problems(events, presses, reached, reached_cd=None, *, require_a
             else:
                 n, kk = map(int, CD_RE.fullmatch(want["spec"]).groups())
                 ok = r["cd"] == n and r["since"] == kk
+                if cd_tops is not None:
+                    ok = ok and cd_tops.get((n, kk)) == r["pass"]
             if not ok:
                 out.append(f"press {k} went down at pass {r['pass']} (cd {r['cd']}+{r['since']}), not at its moment {want['spec']}")
         elif k not in downs:
@@ -503,8 +506,12 @@ def press_event_problems(events, presses, reached, reached_cd=None, *, require_a
             if not require_all_presses:
                 if m and int(m.group(1)) > reached:
                     continue
-                if not m and reached_cd is not None and tuple(map(int, CD_RE.fullmatch(want["spec"]).groups())) > reached_cd:
-                    continue
+                if not m:
+                    phase = tuple(map(int, CD_RE.fullmatch(want["spec"]).groups()))
+                    if cd_tops is not None and phase not in cd_tops:
+                        continue
+                    if cd_tops is None and reached_cd is not None and phase > reached_cd:
+                        continue
             out.append(f"press {k} ({want['spec']} {want['button']}) never went down")
     for k, u in ups.items():
         d = downs[k]
@@ -700,10 +707,12 @@ def probe_syms(symbols, exe):
     return out
 
 
-def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace=5.0, presses=(), trace=None, card=None, tag=""):
+def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace=5.0, presses=(), trace=None, card=None, tag="",
+             *, route_samples=None, route_unlimited=False):
     """One boot with the probe. `card`: the bytes of the card put in slot 1 (a fresh copy in the run's scratch directory, which Redux may
     write; the smoke's LIVE then accepts any window word: a card's run leaves the stage, MML_SMOKE_LIVE_ANY_WINDOW). `tag`: the run log is
-    <out>/run<tag><index>.log. Returns (ok, message, log text, [raw bytes per moment or None], the BIOS Redux says it loaded); the probe's raw log is kept as
+    <out>/run<tag><index>.log. With `route_samples`, trace one pass bound and sample state without taking pictures.
+    Returns (ok, message, log text, [raw bytes per moment or None], the BIOS Redux says it loaded); the probe's raw log is kept as
     <out>/run<index>.log whatever happens (state words only). `trace`: a file under build/ that gets the probe's pass trace (MML_FRAME_TRACE,
     tools/pc/redux_frametrace.py), kept for a failed run too."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
@@ -729,7 +738,7 @@ def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace
         smoke.write_syms(elf, smoke_syms, ranges=smoke.SMOKE_RANGES)
         probe_syms_path = work / "frame_syms.lua"
         psyms = probe_syms(symbols, exe)
-        if trace:
+        if trace and route_samples is None:
             by_name = {n: a for n, a, _, _ in symbols}
             for name in TRACE_SYMBOLS:
                 if name not in by_name:
@@ -744,6 +753,14 @@ def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace
                    MML_SMOKE_PROBE=str(PROBE), MML_FRAME_LOG=str(probe_log), MML_FRAME_SYMS=str(probe_syms_path),
                    MML_FRAME_OUT=str(raw_dir), MML_FRAME_MOMENTS=",".join(m["spec"] for m in moments))
         trace_log = work / "trace.log"
+        env.pop("MML_FRAME_ROUTE", None)
+        env.pop("MML_FRAME_ROUTE_SAMPLES", None)
+        env.pop("MML_FRAME_ROUTE_UNLIMITED", None)
+        if route_samples is not None:
+            env["MML_FRAME_ROUTE"] = str(PROBE.with_name("route_state.lua"))
+            env["MML_FRAME_ROUTE_SAMPLES"] = ",".join(map(str, route_samples))
+            if route_unlimited:
+                env["MML_FRAME_ROUTE_UNLIMITED"] = "1"
         if trace:
             env["MML_FRAME_TRACE"] = str(trace_log)
         else:

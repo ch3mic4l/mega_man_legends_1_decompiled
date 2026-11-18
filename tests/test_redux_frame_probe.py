@@ -59,6 +59,15 @@ PCSX = {
 }
 MML_SMOKE = { frame = 0, finish = function() end,
               vsync_listener = function(cb) listeners["GPU::Vsync"] = cb end }
+MML_SMOKE.finish = function() MML_SMOKE.on_finish() end
+mem[0xAA000] = 0xff
+ffi.cast("int16_t*", mem)[(0xB51B0 + 0x14) / 2] = -42
+ffi.cast("int16_t*", mem)[(0xB51B0 + 0x6E) / 2] = -4
+ffi.cast("int32_t*", mem)[(0xC1B10 + 0x1C) / 4] = 98765
+mem[0xC1B10 + 0x51] = 6
+mem[0xC1B10 + 0x52] = 4
+mem[0xC1B10 + 0x53] = 5
+mem[0xBE378 + math.floor(0x521 / 8)] = 0x40
 local ok, err = pcall(dofile, os.getenv("MML_TEST_PROBE"))
 if not ok then io.write("LOAD-ERROR ", tostring(err), "\n") return end
 bps[0x80011C90]()
@@ -77,7 +86,7 @@ for i, e in ipairs(MML_FRAME.errors) do io.write("probe-error ", e, "\n") end
 """
 
 
-def run_probe(tmp_path, steps, presses, moments="pass:999999", *, from_file=False):
+def run_probe(tmp_path, steps, presses, moments="pass:999999", *, from_file=False, route=False):
     (tmp_path / "syms.lua").write_text(SYMS)
     (tmp_path / "out").mkdir(exist_ok=True)
     (tmp_path / "driver.lua").write_text(DRIVER)
@@ -86,6 +95,9 @@ def run_probe(tmp_path, steps, presses, moments="pass:999999", *, from_file=Fals
                MML_TEST_PROBE=str(PROBE), MML_TEST_STEPS=steps)
     for key in ("MML_FRAME_PRESS", "MML_FRAME_PRESS_FILE"):
         env.pop(key, None)
+    if route:
+        env.update(MML_FRAME_ROUTE=str(PROBE.with_name("route_state.lua")), MML_FRAME_ROUTE_SAMPLES="1,3",
+                   MML_FRAME_TRACE=str(tmp_path / "route.trace"))
     if from_file:
         script = tmp_path / "frame.press"
         script.write_text(presses)
@@ -133,6 +145,23 @@ def press_events(lines):
 
 def tv(n):
     return "TV" * n                       # one loop top per vsync, the fastest a pass can run
+
+
+def test_route_observes_signed_state_and_stops_at_the_requested_top(tmp_path):
+    lines = run_probe(tmp_path, "TVCTVTCVTV", "cd:1+1|START|1", "pass:3", route=True)
+    assert press_events(lines) == [(1, "down", 2), (1, "up", 3)]
+    assert not any(line.startswith(("LOAD-ERROR", "probe-error")) for line in lines)
+    trace = (tmp_path / "route.trace").read_text().splitlines()
+    assert [line for line in trace if line.startswith("T ")] == [
+        "T 1 cd=0 since=0 stage=-1 win=0", "T 2 cd=1 since=1 stage=-1 win=0", "T 3 cd=1 since=2 stage=-1 win=0",
+    ]
+    states = [dict(kv.split("=") for kv in line.split()[1:]) for line in trace if line.startswith("S ")]
+    assert [state["pass"] for state in states] == ["1", "3"]
+    assert {key: states[1][key] for key in ("area", "chapter", "pending_chapter", "x", "hp", "zenny_raw", "flag521")} == {
+        "area": "6", "chapter": "4", "pending_chapter": "5", "x": "-42", "hp": "-4", "zenny_raw": "98765", "flag521": "1",
+    }
+    assert trace[-1] == "E lines=6 tops=3 cds=1 pass=3"
+    assert list((tmp_path / "out").iterdir()) == []
 
 
 def test_one_press_is_set_at_the_vsync_after_its_top_and_cleared_hold_tops_later(tmp_path):

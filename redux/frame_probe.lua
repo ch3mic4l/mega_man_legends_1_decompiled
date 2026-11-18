@@ -65,6 +65,8 @@ local CD_FINISH = assert(SYMS.Cd_request_finish, "MML_FRAME_SYMS has no Cd_reque
 local FRAME_BUF = assert(SYMS.Frame_buf, "MML_FRAME_SYMS has no Frame_buf")
 
 local TRACE_PATH = os.getenv("MML_FRAME_TRACE")
+local ROUTE_PATH = os.getenv("MML_FRAME_ROUTE")
+local route_state = ROUTE_PATH and dofile(ROUTE_PATH)
 local TRACE_FILE, TRACE_BUF = nil, {}
 local WINDOW_ADDR = 0x80100000
 local DUMP_EVERY = 300
@@ -149,6 +151,9 @@ for spec in string.gmatch(MOMENTS_TEXT, "[^,]+") do
     P.moments[#P.moments + 1] = m
 end
 assert(#P.moments > 0, "MML_FRAME_MOMENTS is empty")
+if route_state then
+    assert(TRACE_FILE and #P.moments == 1 and P.moments[1].pass, "route observation needs a trace and one end pass")
+end
 
 -- Index downs by their trigger and schedule ups at the down pass + hold. Keep script order at a shared top.
 P.press_log, P.want, P.applied = {}, {}, {}
@@ -304,8 +309,15 @@ end
 -- the loop top: update the counters first, then take every moment this arrival is (an arrival can be several)
 local function on_top()
     if R.GPR.n.gp ~= MAIN_GP or not P.got_main then return end
+    if route_state and P.want_end then return end
     P.pass = P.pass + 1
     P.since = P.since + 1
+    if route_state then
+        route_state(P, trace, GAME_STAGE)
+        press_tops()
+        P.want_end = P.pass == P.moments[1].pass
+        return
+    end
     if TRACE_FILE then
         local gs = mem[bit.band(GAME_STAGE, 0x1FFFFF)]
         if gs >= 128 then gs = gs - 256 end
@@ -330,7 +342,7 @@ local function on_main()
 end
 
 local function on_finish_request()
-    if R.GPR.n.gp ~= MAIN_GP or not P.got_main then return end
+    if R.GPR.n.gp ~= MAIN_GP or not P.got_main or (route_state and P.want_end) then return end
     P.cd = P.cd + 1
     P.since = 0
     trace(string.format("C frame=%d", SMOKE.frame))
@@ -356,9 +368,11 @@ local function make(f)
     end
 end
 
-local BREAKPOINTS = { { MAIN_ENTRY, on_main, "Exec" }, { LOOP_TOP, on_top, "Exec" }, { CD_FINISH, on_finish_request, "Exec" },
-                      { 0x1F801814, on_gp1, "Write" } }
-if TRACE_FILE then
+local BREAKPOINTS = { { MAIN_ENTRY, on_main, "Exec" }, { LOOP_TOP, on_top, "Exec" }, { CD_FINISH, on_finish_request, "Exec" } }
+if not route_state then
+    BREAKPOINTS[#BREAKPOINTS + 1] = { 0x1F801814, on_gp1, "Write" }
+end
+if TRACE_FILE and not route_state then
     for _, name in ipairs({ "Cd_state", "D_80098828", "D_80098A98", "D_80098AB8" }) do
         assert(SYMS[name], "MML_FRAME_SYMS has no " .. name .. " (MML_FRAME_TRACE is on)")
     end
