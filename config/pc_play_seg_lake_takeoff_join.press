@@ -10,6 +10,7 @@
 # moved from read 41 to 160 (the same stage-11 load; offset +119 for the later reads), the first press at pass 78010,
 # and one extra UP,6 before the stage-13 side door (this run walks 26 units short of the door there).
 # End 87700: stage 27 / area 6, window 46, (-64,-1,192), yaw 2048, HP 34, chapter 7/7 (lane3's takeoff endpoint).
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 cd:160+4966 L1,37
 cd:160+5186 UP,6
 cd:160+5192 UP,6
