@@ -2262,9 +2262,9 @@ void func_8010C148(StgRec *rec) {
     s32 play;
     s32 advance;
     u16 temp_v0;
-    u8 b_a4;
-    u8 st;
-    u8 temp_v3;
+    u32 b_a4;
+    u32 st;
+    u32 temp_v3;
     u8 *temp_s2;
 
     advance = 0;
@@ -2297,7 +2297,7 @@ void func_8010C148(StgRec *rec) {
         *(s16 *)(temp_s2 + 0x38) = 0x30;
         *(u32 *)(temp_s2 + 0x30) = temp_v3 | 0x01000000;
         st = *((u8 *)rec + 0xA); /* PS1-layout */
-        *((u8 *)rec + 0xA) = (u8)(st + 1); /* PS1-layout */
+        *((u8 *)rec + 0xA) = st + 1; /* PS1-layout */
         return;
     }
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
