@@ -2520,6 +2520,7 @@ void func_80109524(StgRec *arg0) {
     StgSubTail *t;
     u8 *row = D_801182F4[0];
     u8 *idx = D_801182B4 + ((u8)arg0->f0D & 0x30);
+    /* NEEDED (formlint): widening s to either word type changes 14 lines (356 to 352 B). */
     u8 s;
 
     s = idx[rand() & 0xF];
@@ -2539,6 +2540,7 @@ void func_80109524(StgRec *arg0) {
             break;
         }
         arg0->fAC = func_8010B7EC(arg0->f02);
+        /* NEEDED (formlint): caching fA changes 19 lines (356 to 340 B). */
         arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         row = D_80118314;
         break;
@@ -2638,6 +2640,7 @@ void func_801098F0(StgRec *arg0) {
             arg0->fAC = func_8010B7EC(arg0->f02);
             arg0->state++;
         }
+        /* NEEDED (formlint): caching fA changes 12 lines (232 to 216 B). */
         arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         t->f16 = t->f1E;
     }
@@ -3348,11 +3351,15 @@ void func_8010AE80(StgRec *arg0) {
     sub = &arg0->sub;
     if (r) {
         arg0->fAC = func_8010B7DC(arg0->f02);
+        /* NEEDED (formlint): dropping either cast on this line changes 6 or 7 lines (340 to 336 or 332 B). */
+        /* Dropping the cast in the final arm changes 9 lines (340 to 332 B). */
         sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3)
                                                                       : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3);
         sub->cnt++;
+        /* NEEDED (formlint): dropping the cast changes 1 line. */
         k = (u8)arg0->f0C;
     } else {
+        /* NEEDED (formlint): dropping the cast changes 5 lines (340 to 336 B). */
         s32 g = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x20) > 0;
 
         sub->f6 = g;
