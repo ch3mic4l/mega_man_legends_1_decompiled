@@ -3376,3 +3376,40 @@ seg_lake_earned_mb_maingate_ending --life-max 80` prints "39 entries; 0 forge", 
 +56); its lever is one run from the door through the win to the title, as lane3's m7-segroute105 did on the Omega branch.
 `tests/test_release_check.py` (`test_segroute109_release_chain_new_game_to_the_title_has_no_forge`) walks the links and asserts
 0 forge keys on each and the title at the end.
+
+## P-S110 — the Machine Buster win and chapter 11 to the title in one run; the win card's join retired (m7-segroute110-r1)
+
+| Segment | Start | Verified end |
+| --- | --- | --- |
+| `config/pc_play_seg_lake_earned_mb_maingate_through.press` (16,777 presses; release entry `seg_lake_earned_mb_maingate_through`, frames 77400, no card) | `card-lake-earned-mb-maingate-door` | Pass 77300: the title (stage 1 from 77220, chapter 0, life 80 as the title sets it) |
+
+**Before:** `seg_lake_earned_mb_maingate_mb_won` saved a card at 54590 (stage 27 area 1, chapter 11, life 56 of 112, P-S108);
+`seg_lake_earned_mb_maingate_ending` Continued from it, and the Continue set life 56 -> 112 (a join of +56, row 38 of the release
+chain's census, `README.md`).
+
+**After:** one leg from the door card to the title with no card between, as lane3's m7-segroute105 did on the Omega branch
+([5](5-omega-route.md), "The join retired here"). Its first 16,759 presses and first three checks are P-S103's win leg, unchanged
+(that leg stays in the manifest, now without its card). The live run then idles in stage 27 area 1 (from 54180) until the game loads
+stage 27 again at 56490 (a CD read, `cd` 35 -> 37), which sets life 56 -> 112 with no input. P-S108's 18 stage-27 presses follow, moved by
++51550 so that they start 460 passes after that load, as they started 460 passes after the Continue (5400). Figures
+(`build/pc/segroute110/t1/probe.log`, one sample every 10 passes): Roll's message at 56980, her question at 57090, stage 30 at
+58060, stage 21 at 72130, the title (stage 1, life 80) at 77220. Life 112 from 56490 to the title, with no hit.
+Evidence: build/pc/segroute110/t1/probe.log passes 56490-77210: hp=112 hits=0 buster_attack=3 hp_max=112
+Evidence: build/pc/segroute110/t1/probe.log: hp@56480=56 hp@56490=112 stage@77220=1
+
+**State identity** (no card is re-rooted; for the record). The state line at pass 56500 against the old Continue's at pass 5100
+(`build/pc/segroute108/try1/probe.log`, P-S108's ending leg from the win card): every field equal except the CD counter (37 / 12),
+`rand_calls` (75480 / 0) and `step` (2 / 0: the old Continue is still loading at 5100, as on the Omega branch). Place (-3648, -135),
+yaw 2048, chapter 11 / pending 11, 2980z, attack 3, part0 14, part1 11, wsel 8, canteen 0 of 3, life 112 of 112 and all the flag
+columns are equal. Later lines, aligned by the shift (through pass = old pass + 51550): the loads run 10 to 30 passes ahead
+(stage 30 at 58060-58090 and its settle 58160-58210; stage 21 at 72120-72150 and 72200-72220; the title at 77220-77290), the ending's
+and epilogue's area switches and two text windows (75570-75590, 77130-77150) likewise. **One difference in play:** the facing after
+the R1 turn in front of Roll, yaw 2260 here against 2332 in the old Continue (56980-58050 / 5430-6500). The old run's R1 (4 passes)
+spanned 9 vblanks against 8 here, a slow pass; holds of 5 and 6 passes give 2404 and 2476 (`build/pc/segroute110/t3`, `t2`), so
+no hold length gives 2332 and the reused presses were kept unchanged. The talk, the first choice and every later scene are the same.
+Yaw is not saved anywhere on this leg (no card follows; the title resets the state).
+
+**Retired:** the win card (`card:` of `seg_lake_earned_mb_maingate_mb_won`), the entry `seg_lake_earned_mb_maingate_ending` and its
+press file. The release chain is 38 links with 8 joins below life_max (`tools/pc/forge_census.py --chain
+seg_lake_earned_mb_maingate_through --life-max 80`: "38 entries; 0 forge"). Tests: `tests/test_release_check.py`
+(`test_segroute110_machine_buster_to_the_title_in_one_run`; `test_segroute109_...` walks the 38 links).
