@@ -1014,6 +1014,7 @@ static const struct {
     {"func_800175D8", functest_func_800175D8},
     {"func_80017618", functest_func_80017618},
     {"Cd_enqueue_4_id", functest_Cd_enqueue_4_id},
+    {"func_80060DB8", functest_func_80060DB8},
     {"func_8001E550", functest_func_8001E550},
     {"func_800221E0", functest_func_800221E0},
     {"st17_func_80100BD0", functest_st17_func_80100BD0},
