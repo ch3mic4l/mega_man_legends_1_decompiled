@@ -76,9 +76,9 @@ census read the shared cards' images and found them equal to those checks ([5](5
 | 37 | `card-lake-earned-mb-maingate-door` | `card-lake-earned-mb-maingate-entry` | 26356 | 112 / 112 (check at 26330) | no | none | - |
 | 38 | `seg_lake_earned_mb_maingate_through` | `card-lake-earned-mb-maingate-door` | - | no card: ends at the title (stage 1, chapter 0 at the last check, pass 77300) | - | none | - |
 
-Totals: 38 links (37 cards + 1 card-less leg); **0 forges, 0 overrides**; **7 joins below life_max** (rows 1, 2, 4, 8, 13, 18,
-21), each a Continue that refills the difference. Owners: lane3 m7-segroute111 (E7) (rows 1, 2, 4); lane6 m7-pcplay73 (E6) (rows
-8, 13, 18, 21).
+Totals: 38 links (37 cards + 1 card-less leg); **0 forges (0 of them overrides)**; **7 joins below life_max** (rows 1, 2, 4, 8,
+13, 18, 21), each a Continue that refills the difference. Owners: lane3 m7-segroute111 (E7) (rows 1, 2, 4); lane6 m7-pcplay73
+(E6) (rows 8, 13, 18, 21).
 <!-- chain-table:end -->
 
 The table and its totals are generated (m7-chaintable1): `.venv/bin/python tools/pc/chain_table.py --write` from the manifest;

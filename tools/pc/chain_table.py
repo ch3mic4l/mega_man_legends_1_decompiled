@@ -8,14 +8,24 @@ start, the pass its card is saved at, the life at the save over life_max (the la
 card is a join below life_max (+N, what the next leg's Continue refills), its forges / overrides, and the owner of an open join.
 
 Only the owners are hand-kept (`owners:` in `config/release_chain_table.yaml`); an owner on an entry that is not an open join
-(stale), or an open join with no owner, is an error (exit 2). With generated content, a merge conflict in the block is resolved
-by running `--write` on the merged tree.
+(stale), or an open join with no owner, is an error (exit 2). A card whose life at the save is not checked (no `hp` check at or
+before `card.at`, or no life_max) is an "unknown" join: counted apart in the totals, and it needs an owner too. A chain that does not
+reach New Game (a missing parent, a cycle) is an error. The forge total is `forge_census.py --chain`'s (every entry whose card forges
+any key); the overrides (`stage`/`entry`/`pos`/`car`) are a subset of it.
+
+Merges: with generated content, a merge conflict in or across the block is resolved by running `--write` on the merged tree. It
+takes the span from the first begin marker to the last end marker, on any side of any conflict, and writes the generated block once
+in its place: the conflicts and duplicate markers in the span go, and the lines a conflict side held there are printed as dropped. A
+conflict side with text before its begin marker or after its end marker, a marker outside the span, or an unterminated conflict, is
+an error (exit 2), and the README is left as it was. Conflicts wholly outside the span are left for you. `--check` fails (exit 1) on
+any unresolved conflict in the README.
 
   .venv/bin/python tools/pc/chain_table.py --write   # rewrite the block
   .venv/bin/python tools/pc/chain_table.py --check   # exit 1 when the block differs from the generated one (prints a diff)
   .venv/bin/python tools/pc/chain_table.py           # print the generated block
 
-Exit 0 ok, 1 drift (`--check`), 2 setup error (markers, tip, owners).
+Exit 0 ok, 1 drift or an unresolved conflict (`--check`), 2 setup error (markers, tip, owners, a broken chain, a conflict
+`--write` cannot place).
 """
 import argparse
 import difflib
@@ -41,15 +51,32 @@ class SetupError(Exception):
     pass
 
 
+def check_chain(entries, tip):
+    """SetupError unless `tip`'s start links reach New Game (the census walk stops silently at a missing parent or a cycle)."""
+    by = {e['id']: e for e in entries}
+    seen, cur = [], tip
+    while cur != 'new_game':
+        if cur not in by:
+            raise SetupError(f'the chain from {tip!r} does not reach New Game: {seen[-1]!r} starts from {cur!r}, which is not '
+                             'in the manifest')
+        if cur in seen:
+            raise SetupError(f'the chain from {tip!r} does not reach New Game: a cycle at {cur!r} ('
+                             + ' -> '.join(seen[seen.index(cur):] + [cur]) + ')')
+        seen.append(cur)
+        cur = by[cur].get('start', 'new_game')
+
+
 def rows(entries, tip, life_max):
     """[dict] per link, New Game's child first."""
+    check_chain(entries, tip)
     by = {e['id']: e for e in entries}
     out = []
     for d, i, forge, join, (p, hp, mx) in fc.chain_rows(entries, tip, life_max):
         e = by[i]
         r = dict(n=d, id=i, start=e.get('start', 'new_game'), forge=forge, card=join is not None,
                  at=join[0] if join else None, check=p, hp=hp, max=mx)
-        r['refill'] = (mx - hp) if (r['card'] and hp is not None and mx is not None and mx > hp) else 0
+        r['unknown'] = r['card'] and (hp is None or mx is None)
+        r['refill'] = (mx - hp) if (r['card'] and not r['unknown'] and mx > hp) else 0
         if not r['card']:
             checks = sorted(e.get('checks') or [], key=lambda c: c.get('pass', 0))
             last = checks[-1] if checks else None
@@ -67,7 +94,7 @@ def life_cell(r):
             return f'no card: ends at the title (stage 1, chapter 0 at the last check, pass {p})'
         return f'no card: last check at pass {p} (stage {f.get("stage", "?")})'
     if r['hp'] is None:
-        return 'not checked'
+        return 'unknown: no hp check at or before the save'
     mx = '?' if r['max'] is None else r['max']
     return f'{r["hp"]} / {mx} (check at {r["check"]})'
 
@@ -80,9 +107,12 @@ def block(entries, tip, life_max, owners):
     rs = rows(entries, tip, life_max)
     ids = {r['id'] for r in rs}
     joins = [r for r in rs if r['refill']]
-    jids = {r['id'] for r in joins}
-    bad = [f'{i}: owner given but not an open join' + ('' if i in ids else ' (not on the chain)') for i in owners if i not in jids]
+    unknown = [r for r in rs if r['unknown']]
+    jids = {r['id'] for r in joins + unknown}
+    bad = [f'{i}: owner given but not an open join or an unknown one' + ('' if i in ids else ' (not on the chain)')
+           for i in owners if i not in jids]
     bad += [f'{r["id"]}: open join (+{r["refill"]}) with no owner' for r in joins if r['id'] not in owners]
+    bad += [f'{r["id"]}: unknown join (life at the save not checked) with no owner' for r in unknown if r['id'] not in owners]
     if bad:
         raise SetupError('; '.join(bad))
     lines = [BEGIN,
@@ -90,23 +120,28 @@ def block(entries, tip, life_max, owners):
              '| --- | --- | --- | --- | --- | --- | --- | --- |']
     for r in rs:
         at = '-' if r['at'] is None else str(r['at'])
-        join = '-' if not r['card'] else (f'yes, +{r["refill"]}' if r['refill'] else 'no')
+        join = '-' if not r['card'] else ('unknown' if r['unknown'] else f'yes, +{r["refill"]}' if r['refill'] else 'no')
         lines.append(f'| {r["n"]} | `{r["id"]}` | `{r["start"]}` | {at} | {life_cell(r)} | {join} | {forge_cell(r)} | '
                      f'{owners.get(r["id"], "-")} |')
     cards = sum(r['card'] for r in rs)
     legs = len(rs) - cards
-    nforge = sum(1 for r in rs if any(k not in OVERRIDE for k in r['forge']))
+    nforge = sum(1 for r in rs if r['forge'])
     nover = sum(1 for r in rs if any(k in OVERRIDE for k in r['forge']))
     by_owner = {}
-    for r in joins:
-        by_owner.setdefault(owners[r['id']], []).append(str(r['n']))
+    for r in rs:
+        if r['id'] in jids:
+            by_owner.setdefault(owners[r['id']], []).append(str(r['n']))
     total = (f'Totals: {len(rs)} links ({cards} cards' + (f' + {legs} card-less leg' + ('s' if legs != 1 else '') if legs else '')
-             + f'); **{nforge} forges, {nover} overrides**; **{len(joins)} joins below life_max**')
+             + f'); **{nforge} forge' + ('s' if nforge != 1 else '') + f' ({nover} of them overrides)**; '
+             + f'**{len(joins)} joins below life_max**')
     if joins:
-        total += ' (rows ' + ', '.join(str(r['n']) for r in joins) + '), each a Continue that refills the difference. Owners: '
-        total += '; '.join(f'{o} (rows {", ".join(ns)})' for o, ns in by_owner.items()) + '.'
-    else:
-        total += '.'
+        total += ' (rows ' + ', '.join(str(r['n']) for r in joins) + '), each a Continue that refills the difference'
+    if unknown:
+        total += (f'; **{len(unknown)} unknown join' + ('s' if len(unknown) != 1 else '') + '** (rows '
+                  + ', '.join(str(r['n']) for r in unknown) + '), a card whose life at the save is not checked')
+    if by_owner:
+        total += '. Owners: ' + '; '.join(f'{o} (rows {", ".join(ns)})' for o, ns in by_owner.items())
+    total += '.'
     lines += [''] + textwrap.wrap(total, 128, break_on_hyphens=False) + [END]
     return '\n'.join(lines) + '\n'
 
@@ -122,14 +157,108 @@ def load(manifest=MANIFEST, config=CONFIG):
     return entries, tip, cfg.get('life_max'), cfg.get('owners') or {}
 
 
+def is_begin(line):
+    return line.startswith('<!-- chain-table:begin')
+
+
+def is_end(line):
+    return line.strip() == END
+
+
+def conflicts(lines):
+    """[(seg, line no)]: the text as segments, ('plain', line) or ('hunk', [side lines], raw lines), with each segment's first line
+    number (1-based). A git conflict: `<<<<<<<`, an optional diff3 `|||||||` base, `=======`, `>>>>>>>`."""
+    segs, i = [], 0
+    while i < len(lines):
+        if not lines[i].startswith('<<<<<<<'):
+            segs.append((('plain', lines[i]), i + 1))
+            i += 1
+            continue
+        start, sides, cur, i = i, [], [], i + 1
+        while True:
+            if i >= len(lines):
+                raise SetupError(f'an unterminated merge conflict at line {start + 1}')
+            l = lines[i]
+            if l.startswith('|||||||') or l.rstrip('\n') == '=======':
+                sides.append(cur)
+                cur = []
+            elif l.startswith('>>>>>>>'):
+                sides.append(cur)
+                break
+            elif l.startswith('<<<<<<<'):
+                raise SetupError(f'a nested merge conflict at line {i + 1}')
+            else:
+                cur.append(l)
+            i += 1
+        i += 1
+        segs.append((('hunk', sides, lines[start:i]), start + 1))
+    return segs
+
+
+def has_conflict(text):
+    return any(s[0] == 'hunk' for s, _ in conflicts(text.splitlines(keepends=True)))
+
+
 def splice(text, new):
-    """text with the marker block replaced by `new` (which carries both markers)."""
-    b = [i for i, l in enumerate(text.splitlines()) if l.startswith('<!-- chain-table:begin')]
-    e = [i for i, l in enumerate(text.splitlines()) if l.strip() == END]
-    if len(b) != 1 or len(e) != 1 or e[0] < b[0]:
-        raise SetupError(f'want one begin and one end marker in order, got {len(b)} and {len(e)}')
+    """(text with the marker block replaced by `new` (which carries both markers), the old block or None, [notes]). The old block is
+    None when merge conflicts in or across the block were resolved (see the docstring)."""
     lines = text.splitlines(keepends=True)
-    return ''.join(lines[:b[0]]) + new + ''.join(lines[e[0] + 1:]), ''.join(lines[b[0]:e[0] + 1])
+    segs = conflicts(lines)
+    if not any(s[0] == 'hunk' for s, _ in segs):
+        b = [i for i, l in enumerate(lines) if is_begin(l)]
+        e = [i for i, l in enumerate(lines) if is_end(l)]
+        if len(b) != 1 or len(e) != 1 or e[0] < b[0]:
+            raise SetupError(f'want one begin and one end marker in order, got {len(b)} and {len(e)}')
+        return ''.join(lines[:b[0]]) + new + ''.join(lines[e[0] + 1:]), ''.join(lines[b[0]:e[0] + 1]), []
+
+    def marks(seg, test):
+        return any(test(l) for l in ([seg[1]] if seg[0] == 'plain' else [l for side in seg[1] for l in side]))
+    bs = [k for k, (s, _) in enumerate(segs) if marks(s, is_begin)]
+    es = [k for k, (s, _) in enumerate(segs) if marks(s, is_end)]
+    if not bs or not es:
+        raise SetupError(f'want a begin and an end marker, got {len(bs)} and {len(es)} (counting conflict sides)')
+    sb, se = bs[0], es[-1]
+    if se < sb:
+        raise SetupError(f'the last end marker (line {segs[se][1]}) is before the first begin marker (line {segs[sb][1]})')
+    outside = [segs[k][1] for k in bs + es if k < sb or k > se]
+    if outside:
+        raise SetupError(f'a marker outside the block span (line {outside[0]}); cannot place it')
+    plain = [segs[k][1] for k in range(sb, se + 1) if segs[k][0][0] == 'plain']
+    nb = sum(1 for k in plain if is_begin(lines[k - 1]))
+    ne = sum(1 for k in plain if is_end(lines[k - 1]))
+    if nb > 1 or ne > 1:
+        raise SetupError(f'{nb} begin and {ne} end markers outside conflicts; want at most one of each')
+    pre = post = False
+    notes = []
+    for k in range(sb, se + 1):
+        seg, at = segs[k]
+        if seg[0] == 'plain':
+            continue
+        for n, side in enumerate(seg[1]):
+            keep = side
+            if k == sb and any(is_begin(l) for l in side):
+                first = next(j for j, l in enumerate(side) if is_begin(l))
+                if any(l.strip() for l in side[:first]):
+                    raise SetupError(f'the conflict at line {at}: a side holds text before the begin marker; cannot place it '
+                                     '(resolve that text by hand, keep the markers, then --write)')
+                pre = pre or bool(side[:first])
+                keep = side[first:]
+            if k == se and any(is_end(l) for l in keep):
+                last = max(j for j, l in enumerate(keep) if is_end(l))
+                if any(l.strip() for l in keep[last + 1:]):
+                    raise SetupError(f'the conflict at line {at}: a side holds text after the end marker; cannot place it '
+                                     '(resolve that text by hand, keep the markers, then --write)')
+                post = post or bool(keep[last + 1:])
+                keep = keep[:last + 1]
+            dropped = [l for l in keep if l.strip() and not is_begin(l) and not is_end(l)]
+            if dropped:
+                notes.append(f'the conflict at line {at}, side {n + 1}: dropped {len(dropped)} line(s), first: '
+                             f'{dropped[0].rstrip()[:100]}')
+    head = ''.join(s[1] if s[0] == 'plain' else ''.join(s[2]) for s, _ in segs[:sb])
+    tail = ''.join(s[1] if s[0] == 'plain' else ''.join(s[2]) for s, _ in segs[se + 1:])
+    if any(s[0] == 'hunk' for s, _ in segs[:sb] + segs[se + 1:]):
+        notes.append('conflicts outside the block are left as they are')
+    return head + ('\n' if pre else '') + new + ('\n' if post else '') + tail, None, notes
 
 
 def main(argv=None):
@@ -147,10 +276,16 @@ def main(argv=None):
             sys.stdout.write(new)
             return 0
         text = a.readme.read_text()
-        out, old = splice(text, new)
+        if a.check and has_conflict(text):
+            print(f'chain_table: DRIFT: {a.readme} holds an unresolved merge conflict; resolve it (in the block: '
+                  '.venv/bin/python tools/pc/chain_table.py --write)')
+            return 1
+        out, old, notes = splice(text, new)
     except SetupError as e:
         print(f'chain_table: error: {e}', file=sys.stderr)
         return 2
+    for n in notes:
+        print(f'chain_table: {n}')
     if a.check:
         if old == new:
             print('chain_table: ok: the release-chain table matches the manifest')
