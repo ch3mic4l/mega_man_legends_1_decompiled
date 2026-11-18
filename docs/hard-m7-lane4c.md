@@ -4,7 +4,7 @@ Plain `INCLUDE_ASM` functions of main tried in `tools/next.py --segment main` or
 
 | Function | Unit | Result | What was tried |
 |---|---|---|---|
-| `func_8003B4BC` | `game_8003BE40.c` | 1 line off (the order of two `addu`) | natural form, operand/term reorders, locals; permuter 129k iterations, nothing below a score of 10 |
+| `Stage_choice_increment` | `game_8003BE40.c` | 1 line off (the order of two `addu`) | natural form, operand/term reorders, locals; permuter 129k iterations, nothing below a score of 10 |
 | `func_8001F580` | `game_8001F23C.c` | 6 lines off (`s1`/`s2` swapped) | variants a-f of the loop and pointer locals; the permuter reached 0 only with a `do { } while (0)` device, which the rulings forbid |
 | `func_80012988` | `game.c` | not matched | register order; see the unit |
 | `func_80031E60` | `game_8002D004.c` | 28 lines off | whole-body register allocation differs |

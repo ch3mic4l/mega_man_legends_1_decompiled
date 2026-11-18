@@ -62,7 +62,7 @@ row is **unchanged FUNCTIONAL**; no rejected candidate is the committed form.
 | main/game_80043F34 | `func_80045FE4` | 2 / 260 | 36 / 36 | Dead-result copy/return scheduling; known match uses refused redundant branch. |
 | main/game_80043F34 | `func_80046008` | 2 / 260 | 36 / 36 | Same 36 B family and refused branch boundary. |
 | main/game_80043F34 | `StgFx_spray` | 25 / 151 | 764 / 764 | New independent final-store orders do not improve prologue residue. |
-| main/game_80043F34 | `func_80046A0C` | 22 / 810 | 296 / 296 | Honest table-row forms already tried; assignment-in-argument device remains refused. |
+| main/game_80043F34 | `Stage_effect_pickup_test` | 22 / 810 | 296 / 296 | Honest table-row forms already tried; assignment-in-argument device remains refused. |
 | main/game_80043F34 | `func_800441CC` | 65 / 2925 | 572 / 592 | Kind branches, direct-symbol addressing and tails; newer rulings do not open a form. |
 | main/game_80043F34 | `func_80046B34` | 65 / 1875 | 1032 / 1028 | Product/register allocation; earlier typed scale/narrow-counter forms skipped. |
 | main/game_80043F34 | `func_8004441C` | 115 / 1360 | 1308 / 1296 | Field-pointer register selection and delay slots; no newly permitted form. |

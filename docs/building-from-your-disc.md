@@ -185,6 +185,8 @@ separate from the first-ruin replay.
 run on a copy of the card): exit 0, the card byte-equal to the plain run's; one UBSan report inside libchdr
 (`libchdr_bitstream.c:55`, a left shift in the pinned third-party decoder), none in our code. The final-tip
 result is separate: `make pc-san-test-farm` at `f2dd971a4` (after the change) PASS (23 programs, disc checks ran).
+That libchdr report is now exempted in that one file and every other UBSan report there stops the run (m7-chdsan1;
+[pc-port.md](pc-port.md), "Sanitizers"); `make pc-san-test` runs the sanitized game on the CHD too.
 
 No `.tmp` file is left; the empty `card1.mcd.lock` stays by design ([pc-card.md](pc-card.md)). A run with
 no arguments in a desktop session is a window, so the headless rows use `--play --headless` with the same

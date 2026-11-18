@@ -2219,6 +2219,60 @@ def test_frame_card_cli_makes_and_reports(card_root, capsys, monkeypatch):
     assert frame_card.main(["--moments", str(card_root.root / "moments.yaml"), "nope"]) == 2
 
 
+def test_release_card_replays_parents_once_and_refreshes_after_input_changes(card_root, monkeypatch):
+    import release_check
+
+    root = card_root.root
+    manifest = root / release_check.CONFIG
+    manifest.write_text("""version: 1
+milestones:
+  - id: first
+    evidence: first save
+    frames: 90
+    press_file: config/a.press
+    card: {generate: true, at: 80, files: 1}
+  - id: second
+    start: first
+    evidence: second save
+    frames: 160
+    press_file: config/b.press
+    card: {generate: true, at: 150, files: 1, chain: copy}
+""")
+    moments = root / "moments.yaml"
+    moments.write_text(CARDS_YAML.replace('press_file: config/b.press, save_at: "pass:150"', "release_card: second"))
+    spec = rf.load_cards(moments, rf.load_moments(moments))["fly-card"]
+    assert spec["release_card"] == "second"
+    calls = []
+
+    def replay(entry, options, work, cards, guard):
+        name = entry["id"]
+        calls.append(name)
+        assert options.cd_timing == "cpu"
+        parent = cards[entry["start"]].read_bytes() if "start" in entry else b""
+        cards[name].write_bytes(parent + entry["_presses"][0]["spec"].encode())
+        (work / f"{name}.log").write_text("saved\n")
+        return {"pass": True}
+
+    monkeypatch.setattr(release_check, "run_one", replay)
+    path, sha, made = frame_card.ensure("fly-card", spec, card_root.program, root=root)
+    assert made and calls == ["first", "second"]
+    assert path.read_bytes() == b"cd:9+400pass:100"
+    assert frame_card.ensure("another-name", spec, card_root.program, root=root) == (path, sha, False)
+    assert calls == ["first", "second"]
+    (root / "config/a.press").write_text("cd:9+401 START\n")
+    new_path, new_sha, made = frame_card.ensure("fly-card", spec, card_root.program, root=root)
+    assert made and new_sha != sha and new_path.read_bytes() == b"cd:9+401pass:100"
+    assert calls == ["first", "second", "first", "second"]
+    assert list((root / game_run.CARD_DIR).iterdir()) == []
+
+    manifest.write_text(manifest.read_text().replace("at: 80", "at: 80, chapter: 4"))
+    with pytest.raises(rf.SetupError, match="first: expected an unmodified cpu save"):
+        frame_card.ensure("fly-card", spec, card_root.program, root=root)
+    moments.write_text(moments.read_text().replace("release_card: second", 'release_card: second, save_at: "pass:150"'))
+    with pytest.raises(rf.SetupError, match="release_card must name one milestone"):
+        rf.load_cards(moments)
+
+
 def test_build_json_records_cards_and_moment_cards():
     moments = [{"name": "a", "spec": "cd:7+3", "what": "x"}, {"name": "b", "spec": "cd:11+4", "what": "y", "card": "c"}]
     rec = {"pass": 5, "cd": 7, "since": 3, "frame": 1, "stage": 1, "window": 0x14, "buf": 0, "counter": 4, "db": 0x800c0c48, "off": 0,

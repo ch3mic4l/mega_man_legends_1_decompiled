@@ -21,9 +21,9 @@ The four leaders with a hard note from earlier rounds (`func_8001DD88`, `func_80
   pointer in `t0` and the 0xFFFFFF mask in `a0`, mine puts the pointer in `a0`. Forms tried: `off = j * 8 + 4` as a separate local (size 148 -> 152 B, the biggest gain), the entry pointer in two steps, the
   count in a reused local `w = hdr & 0xFF` (from the permuter, 320 -> 125), both entry words in locals (worse), the byte shift as `e[1] >> 24` through a local (the plain form loads the byte with `lbu`). 10 minutes of permuter (3,700
   iterations, nothing under 125).
-- **`func_8003B4BC`** (`game_80037534.c`, `s32 (s32 stage, s32 rec)`, raises the 2-bit choice by one, saturating at 3: returns 1 / 0 / -1): best **1 differing line, score 10**: `addu a2,v0,v1` (the word offset first) where mine has
+- **`Stage_choice_increment`** (`game_80037534.c`, `s32 (s32 stage, s32 rec)`, raises the 2-bit choice by one, saturating at 3: returns 1 / 0 / -1): best **1 differing line, score 10**: `addu a2,v0,v1` (the word offset first) where mine has
   `addu a2,v1,v0`. The group index in a `grp` local (not the reused parameter) and `v++` before the store got it from 6 lines to 1. `word = &((u32 *)row)[rec >> 4]`, `(u32 *)(row + ((rec >> 4) << 2))`, the offset written first,
-  and the whole address in one expression all keep or worsen it (a separate `idx` local: 13 lines). `func_8003B540` (its twin, FUNCTIONAL) has the same operand-order problem; the permuter was not run on this one (cap reached).
+  and the whole address in one expression all keep or worsen it (a separate `idx` local: 13 lines). `Stage_choice_set` (its twin, FUNCTIONAL) has the same operand-order problem; the permuter was not run on this one (cap reached).
 
 ## r2 (2026-10-23): `func_8002D464`, `func_8002D4B8` back to FUNCTIONAL (review P2, the dead test)
 

@@ -304,7 +304,7 @@ void pc_jev_state_text(char *buf, size_t size) {
         append_recs(buf, size);
     }
     /* --jev-wrec (m7-uptown2): ` wr<G>_<R>=<state>` per named stage window record, its 2-bit state in group G of D_800BD3B8 (0x200 bytes a
-     * group, 16 records a word; what func_8003B2D4 reads and func_8003B540 writes; saved at image +0x480) */
+     * group, 16 records a word; what func_8003B2D4 reads and Stage_choice_set writes; saved at image +0x480) */
     for (i = 0; i < j.wrec_n; i++) {
         u32 g = j.wrec[i] >> 11, r = j.wrec[i] & 0x7FF;
         size_t used = strlen(buf);

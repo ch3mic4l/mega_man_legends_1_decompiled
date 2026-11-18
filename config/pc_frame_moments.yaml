@@ -19,6 +19,8 @@
 # `island-top` is made under cpu too (m7-cardframe4): config/pc_play_kattelox.press is m7-pcplay9's cpu recording (area 4 from pass 14755
 # to the takeoff at 17621 under cpu, so the save at 15600 is still on the island top). `town` stays "off": its route was recorded under off
 # and stalls under cpu (it never gets its 35th Cd_request_finish; docs/pc-p9.md, "Cards under cpu"). It moves when the route is re-recorded.
+# A `release_card:` names an earned card in config/release_milestones.yaml. Its committed press files and save_at pass
+# come from the release recipe. frame_card.py replays its dependencies from New Game under cpu.
 moments:
   - {name: intro-start,       spec: "cd:7+3",   what: "the story scene's first frames, before the first text line"}
   - {name: intro-airship,     spec: "cd:7+300", what: "the first story text lines over the sea, the airship at the right edge"}
@@ -38,6 +40,16 @@ moments:
   - {name: flight-cockpit,    spec: "cd:15+3587", card: island-top, what: "the flight scene, the cockpit wall dark red and brown over half of the picture (P9 br-21550; m7-gpunear1)"}
   - {name: tree-green,        spec: "cd:11+1774", card: town, what: "Kattelox's town, the camera behind the player at a tree: the large green quad (P9 talk-27760; m7-p9pics1, m7-cardframe2)"}
   - {name: scene2-flutter,    spec: "cd:24+19", card: town-scene2, what: "Kattelox's town, scene 2: the police scene, then CIRCLE at the Flutter actor, the green background (P9 v-s4-28400, pass 7134; m7-p9pics1, m7-inphase6)"}
+  - {name: cardon-ch4-savepoint,       spec: "cd:11+120", card: cardon-keys, what: "Cardon underground at the chapter 4 save point"}
+  - {name: cardon-ch4-savepoint-later, spec: "cd:11+181", card: cardon-keys, what: "the same Cardon room 61 loop passes later"}
+  - {name: apple-market-machine-buster,       spec: "cd:12+120", card: lake-machine-buster, what: "Apple Market after the Machine Buster is earned"}
+  - {name: apple-market-machine-buster-later, spec: "cd:12+181", card: lake-machine-buster, what: "Apple Market 61 loop passes later"}
+  - {name: subcity1-arrival,       spec: "cd:12+120", card: subcity1, what: "the darkened Sub-city 1 arrival"}
+  - {name: subcity1-arrival-later, spec: "cd:12+181", card: subcity1, what: "the same Sub-city 1 scene 61 loop passes later"}
+  - {name: maingate-entry,       spec: "cd:12+120", card: maingate-entry, what: "inside the Main Gate at the entry save"}
+  - {name: maingate-entry-later, spec: "cd:12+181", card: maingate-entry, what: "the Main Gate entry 61 loop passes later"}
+  - {name: maingate-door,       spec: "cd:12+120", card: maingate-door, what: "the Main Gate inner door and its guard"}
+  - {name: maingate-door-later, spec: "cd:12+181", card: maingate-door, what: "the Main Gate inner door 61 loop passes later"}
 press:
   - {spec: "cd:9+400", button: START}
   - {spec: "cd:9+700", button: START}
@@ -84,3 +96,23 @@ cards:
     cd_timing: "off"
     press: *continue
     run_press_file: config/pc_frame_scene2.press
+  cardon-keys:
+    what: "the earned chapter 4 Cardon underground save"
+    release_card: card-earned-cardon-chapter4-survey
+    press: *continue
+  lake-machine-buster:
+    what: "the earned Machine Buster save from Apple Market"
+    release_card: card-lake-earned-machine-buster
+    press: *continue
+  subcity1:
+    what: "the earned Sub-city 1 arrival save"
+    release_card: card-lake-earned-mb-subcity1
+    press: *continue
+  maingate-entry:
+    what: "the earned Main Gate entry save"
+    release_card: card-lake-earned-mb-maingate-entry-blaster
+    press: *continue
+  maingate-door:
+    what: "the earned Main Gate door save"
+    release_card: card-lake-earned-mb-maingate-door-blaster
+    press: *continue

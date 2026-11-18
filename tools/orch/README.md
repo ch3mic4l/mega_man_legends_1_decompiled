@@ -86,7 +86,7 @@ Exit 2 also covers an unexpected error, reported as `flowreport: internal error:
 | 1. Lanes | per coder lane (the `lane:` panes of `config/servbot.yaml`): age of its last merge into `master` (a first-parent `Merge <lane or branch> at ...`; lane1's merges read `farmhits`), its open tip (status, revision), that revision's commits not yet in `master` and the age of the oldest, and how many reviews in a row asked for changes (ended by an approval) |
 | 2. Reviews | approve / changes counts and the changes rate for the last 10 finished reviews, for the window and per day for the last 3 days; findings by severity (`P0`..`P3`) and by `class=` tag (`untagged` without one) read from the window's review files; a missing file is counted, never an error |
 | 3. Latency | for each tip merged in the window, from the finish of its last coder task (its `tasks` and `fixes`) to the merge commit; median and worst |
-| 4. Idle lanes | for a lane that started a coder task in the window, one line, the current state first (`a task is running`, or `nothing running for N` with the queued count), then the window's gaps between one coder task's finish and the next one's start (clipped to the window): their count, total and worst, labelled `(include paused time)` because a lane the user paused shows the pause as a gap; a lane with no task in the window is `inactive` and never alerted |
+| 4. Idle lanes | One line for each lane with a coder task started in the window or currently parked. It shows the current state first (`a task is running`, `a task is parked on its jobs`, or `nothing running for N` with the queued and ready count), then the count, total and worst of the window's gaps between one coder task's finish and the next one's start. These gaps are clipped to the window and labeled `(include paused time)` because a lane the user paused shows the pause as a gap. Other lanes are `inactive`. |
 | 5. Unprocessed events | tasks (not cancelled ones) and jobs that finished after `wake-state.json`'s `last_poll`: the count and the oldest, with its age; also the tips that are ready |
 | 6. Push and gate | commits `master` is ahead of `origin/master`, hours since the last push (`git reflog show origin/master`, the newest "update by push"), the newest `gateN.log` (highest N; last line `GATE60 GREEN <sha>` or `GATE60 FAILED`, none yet = running) and how many gates in a row failed (counted back to the first GREEN, with no cap; a log still running is skipped) |
 | 7. Trend | six headline metrics (`reviews.last10.rate`, `latency.median`, `summary.unmerged_total`, `summary.lanes_idle_now`, `push_gate.hours_since_push`, `push_gate.gates_failed_in_a_row`) at the end of each of the last 7 local days that has a run (the value of that day's last run; `--` for none), the run being made counting as today. Read from the database, so it is the one part of the report that needs `flow.db`; without one it shows today only |
@@ -97,7 +97,8 @@ Alerts: each is one line `ALERT <key> <subject>: <text>`; thresholds are in `con
 |---|---|---|
 | `lane_unmerged_hours` | 12 | an open tip's oldest unmerged commit is older |
 | `lane_changes_in_a_row` | 3 | that many reviews in a row asked for changes on one lane |
-| `lane_idle_minutes` | 20 | an active lane has had no running coder task for longer |
+| `lane_idle_minutes` | 20 | an active lane has been without a running or parked coder task for longer |
+| `lane_parked_minutes` | 120 | a coder task has been parked on open jobs for longer |
 | `changes_rate_last10` | 0.6 | the rate over the last 10 reviews is above it (needs 10 reviews) |
 | `unprocessed_event_minutes` | 30 | the oldest unprocessed event is older |
 | `tip_ready_minutes` | 30 | a tip has been `ready` and unmerged for longer (since its test job or newest review finished, whichever is later) |
@@ -106,6 +107,9 @@ Alerts: each is one line `ALERT <key> <subject>: <text>`; thresholds are in `con
 
 The duration and rate limits trip only when the value is strictly above the limit (equal does not trip); the two count limits (`lane_changes_in_a_row`,
 `gates_failed_in_a_row`) trip at the limit.
+
+The parked alert names the task, lane and open job IDs. It measures from the current attempt's `task-park` entry in Servbot's `events.log`, beside
+the database (`SERVBOT_DB` or `~/.local/share/servbot/servbot.db`). If that entry is unavailable, it estimates the wait from the oldest open job.
 
 An alert is **new** when it was not in force at the last run, or was last reported more than `realert_hours` (default 6) ago; an alert that stops
 holding is dropped from the episode table (cleared) and is reported again as a new episode if it returns. `--notify-agent NAME` sends the new ones (at most 6 lines and the

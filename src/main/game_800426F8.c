@@ -416,7 +416,7 @@ s32 Game_zenny_add(s32 amount, s32 mode, s32 which) {
 
 extern s32 D_800C1B5C[]; /* inside Game_work (+0x4C) */
 
-/* Adds `amount` (the amount of a picked-up item, func_80046A0C; also negative) to the halfword +0x6E of the player record `mode` (0 or 1, Player_work + mode * 0x5F4) and caps it at the
+/* Adds `amount` (the amount of a picked-up item, Stage_effect_pickup_test; also negative) to the halfword +0x6E of the player record `mode` (0 or 1, Player_work + mode * 0x5F4) and caps it at the
  * halfword +0xB0 (PL_WORK fB0, signed). A negative amount for the first record also adds its magnitude to the Game_work word D_800C1B5C, a running total of what was taken off. The gauge is
  * probably the life but that is not confirmed, so the name stays. */
 void func_80043340(s32 amount, s32 mode) {

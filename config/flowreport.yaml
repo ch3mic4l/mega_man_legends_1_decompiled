@@ -4,7 +4,8 @@
 thresholds:
   lane_unmerged_hours: 12        # an open tip's oldest unmerged commit is older than this (hours)
   lane_changes_in_a_row: 3       # this many reviews in a row asked for changes on one lane
-  lane_idle_minutes: 20          # an active lane has had no running coder task for longer than this (minutes)
+  lane_idle_minutes: 20          # an active lane has been without a running or parked coder task for longer than this (minutes)
+  lane_parked_minutes: 120       # a coder task has been parked on open jobs for longer than this (minutes)
   changes_rate_last10: 0.6       # the changes-requested rate over the last 10 finished reviews is above this
   unprocessed_event_minutes: 30  # the oldest task or job that finished after wake-state last_poll is older than this (minutes)
   tip_ready_minutes: 30          # a tip has been `ready` (tested, approved) and unmerged for longer than this (minutes)

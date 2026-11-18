@@ -37,7 +37,7 @@ The remaining substantive difference is the s5/s7 argument save/copy order in th
 Ordinary declaration order and equivalent structured control flow need no new ruling. No exact result.
 Approximately 2 focused minutes; unchanged FUNCTIONAL, original spray fixture retained.
 
-### func_80046A0C
+### Stage_effect_pickup_test
 
 Prior: hard-m7-swfix24, hard-m7-mainnineteenth1, hard-m7-mainold1, hard-m7-mainrule1,
 prior solsw9/solsw15. The prior PS1_A/PS1_P address rewrite is not a new trial here:
@@ -141,7 +141,7 @@ not promotions. Every row retains the source revision 6b31b34032b59a3e7bab76ccc7
 | `src/ovl/st11/text.c: func_8010011C` | 6 differing lines (score 460) | untried; F354 early table-address form explicitly refused 11-03 (stagerule1, prior solsw22) |
 | `src/ovl/st11/text.c: func_801007CC` | 7 differing lines, size 640 vs 644 bytes (score 285) | miss; real local snapshot probes above |
 | `src/ovl/st1a/text_80113460.c: func_80116874` | 21 differing lines, size 304 vs 316 bytes (score 1234) | miss; real chase/result view above, best 1 / 10 |
-| `src/main/game_80043F34.c: func_80046A0C` | 22 differing lines (score 810) | miss; native table indexing probes above |
+| `src/main/game_80043F34.c: Stage_effect_pickup_test` | 22 differing lines (score 810) | miss; native table indexing probes above |
 | `src/ovl/st1e/text.c: func_80100D84` | 23 differing lines, size 204 vs 220 bytes (score 512) | untried; original writes an unused local vector; neither 11-03 mask ruling nor a frame gap justifies those writes (stageasm21/retry10b, prior solsw17) |
 | `src/main/game_80043F34.c: StgFx_spray` | 25 differing lines (score 151) | miss; real declaration/success-arm probes above |
 | `src/ovl/st05/text_8012B314.c: func_8012B788` | 60 differing lines, size 368 vs 372 bytes (score 1810) | untried; shared hit gate already retained; index/counter/control-flow variants exhausted (stagesingle1 r6/retry4a, prior solsw22) |
