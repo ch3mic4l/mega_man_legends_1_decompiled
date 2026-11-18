@@ -62,10 +62,9 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
   origin; the state line's foe point before any); the ray from it through the player is the line a missed shot flies on. A dodge picks the
   side whose point after the step leaves that ray clearer of the discs (keep_clear); with no shot to dodge, a ray that comes within a
   disc makes the player step across it, to the clearer side, held H passes (default 6), instead of the leg's own step. The dodge
-  side holds in any leg with "dodge"; the step with no shot holds in the act phase only (m7-segroute114fix2): in a FIGHT, KITE or
-  WAIT leg after the leg's own arrival, end and step-budget checks, as one of its "n" steps; in a CIRCLE, THROUGH, EXPLORE, SHOOT,
-  HUNT, AIMAT, SEQ, UNTIL, DODGE, ORBIT or TURN leg (KEEP_BEFORE) before the act's own step, which waits for a later sample; both
-  after a pending message or menu is answered. A plain walking leg (no "act") takes no keep step.
+  side holds in any leg with "dodge", HUNT's own too (m7-segroute114fix3). The step with no shot holds in the act phase only, after a
+  pending message or menu is answered and after the act's own arrival, end and step-budget checks and its threat handling, never
+  before them (m7-segroute114fix3; the table KEEP_AT says where in each act). A plain walking leg (no "act") takes no keep step.
 
 A press is "BUTTONS HOLD" ("- 6": nothing for 6 passes, the step's own length). A route's own presses (`seq`, `sseq`, `heal`'s
 `seq`) hold at least 4 passes (m7-pcplay69): the live probe refuses a shorter one (src/pc/game/jev_link.c JEV_MIN_HOLD, the Redux
@@ -138,9 +137,27 @@ def find(s, key):
     return None
 
 
-# the acts whose keep step (m7-segroute114) comes before their own step, in LiveWalker.act; FIGHT / KITE / WAIT call keep_step
-# themselves after their own checks (doorroute)
-KEEP_BEFORE = ("CIRCLE", "THROUGH", "EXPLORE", "SHOOT", "HUNT", "AIMAT", "SEQ", "UNTIL", "DODGE", "ORBIT", "TURN")
+# where each act takes its keep step (m7-segroute114; m7-segroute114fix3: always after the act's own end checks): every act calls
+# keep_step itself, in doorroute (CIRCLE, THROUGH, EXPLORE, SHOOT, FIGHT, KITE, WAIT) or here. A keep step counts as one of the
+# act's steps (its step budget) except in SEQ, which has none
+KEEP_AT = {
+    "CIRCLE": "the turn's steps (after its k += 1) and the wait after the presses (after the arrival / k >= 45 check); never one "
+              "of the three CIRCLE presses or the retry",
+    "THROUGH": "after the arrival and step-budget checks, in place of the steer step",
+    "EXPLORE": "after the step-budget check, before the bump test (which then skips that sample)",
+    "SHOOT": "the aim's turn steps and the shots, after the shot-count end check",
+    "FIGHT": "after the arrival and step-budget checks",
+    "KITE": "after the arrival, foe-gone and step-budget checks",
+    "WAIT": "after the step-budget check",
+    "HUNT": "after the target-gone, no-target and step-budget checks and its dodge, before the spot, walk, aim and fire steps",
+    "AIMAT": "after the until (record gone) and step-budget checks, before the aim and the presses",
+    "SEQ": "after the end-of-sequence check, before each press (no budget: the press waits)",
+    "UNTIL": "after the pools-empty and step-budget checks",
+    "DODGE": "after the arrival, boss-gone and step-budget checks, the heal start and every threat (lob, mark, timed jump, flee, "
+             "still window, the boss's jump, evade / windows, a shot): before the near walk and the fire presses",
+    "ORBIT": "after the boss-gone and step-budget checks and a lob threat, before the orbit step",
+    "TURN": "after the facing-reached and step-budget checks",
+}
 
 
 def keep_discs(s, kp):
@@ -290,12 +307,8 @@ class LiveWalker(doorroute.Walker):
 
     def act(self, s, leg):
         a = leg.get("act")
-        if a in KEEP_BEFORE:
-            # m7-segroute114fix2 (segroute114fix review P2): these acts have no keep hook of their own: the keep step comes before the
-            # act's own step, which waits for the next sample (as before m7-segroute114fix), after decide's message and menu handling
-            r = self.keep_step(s, leg)
-            if r is not None:
-                return r
+        # m7-segroute114fix3 (segroute114fix2 review P2): no keep step here, before the act's checks: each act takes it after them
+        # (KEEP_AT)
         if a == "HUNT":
             return self.hunt_leg(s, leg)
         if a == "AIMAT":
@@ -306,7 +319,10 @@ class LiveWalker(doorroute.Walker):
             self.k += 1
             if not s.get("recs"):
                 return self.next_leg()
-            return "A - 6" if self.k <= leg.get("n", 300) else "Q the pools did not empty"
+            if self.k > leg.get("n", 300):
+                return "Q the pools did not empty"
+            r = self.keep_step(s, leg)
+            return "A - 6" if r is None else r
         if a == "DODGE":
             return self.dodge_leg(s, leg)
         if a == "ORBIT":
@@ -318,6 +334,9 @@ class LiveWalker(doorroute.Walker):
             self.k += 1
             if self.k > leg.get("n", 200):
                 return "Q the turn did not end"
+            r = self.keep_step(s, leg)
+            if r is not None:
+                return r
             # m7-pcplay68: "hold" H (default 4) and "settle" W (default 0): H-pass presses, each followed by W passes of nothing, so
             # short taps can land a facing exactly (the turn lags its press by about 4 passes and speeds up while held)
             if leg.get("settle") and self.k % 2 == 0:
@@ -329,6 +348,9 @@ class LiveWalker(doorroute.Walker):
         seq = leg["seq"]
         if self.si >= len(seq):
             return self.next_leg()
+        r = self.keep_step(s, leg)
+        if r is not None:
+            return r
         self.si += 1
         return "A " + seq[self.si - 1]
 
@@ -374,7 +396,14 @@ class LiveWalker(doorroute.Walker):
             th = self.shot_threat(s, dg.get("shot", []), dg.get("r", 700), dg.get("rec", ()))
             if th is not None:
                 self.si = 0
-                return self.dodge_press(s, th, dg)
+                # m7-segroute114fix3 (segroute114fix2 review P3): with the leg's "keep", the side that leaves the line of fire
+                # clearer of its discs, as in any other leg with "dodge"
+                kn = getattr(self, "keep_now", None)
+                return self.dodge_press(s, th, dg, kn and dict(kn[1], pts=keep_discs(s, kn[1])), kn and kn[0])
+        r = self.keep_step(s, leg)
+        if r is not None:
+            self.si = 0
+            return r
         sp = leg.get("spot")
         if sp:
             # m7-segroute62: {"x": X, "z": Z, "r": R}: the hunt fires from within R of this spot (area 3's turrets are hit only from the
@@ -453,6 +482,10 @@ class LiveWalker(doorroute.Walker):
         self.orb_side = side
         lb = leg.get("lob")
         th = self.lob_threat(s, lb) if lb else None
+        if th is None:
+            r = self.keep_step(s, leg)
+            if r is not None:
+                return r
         if th is not None:
             n, sd = math.hypot(th[0], th[1]) or 1.0, self.lob_side(s, lb, th)
             ux, uz = -th[1] / n * sd, th[0] / n * sd
@@ -575,9 +608,8 @@ class LiveWalker(doorroute.Walker):
         return getattr(self, "keep_src", None)
 
     def keep_step(self, s, leg):
-        """doorroute's hook for a FIGHT / KITE / WAIT leg's step once it goes on (m7-segroute114fix; WAIT m7-segroute114fix2), also
-        called by act for the KEEP_BEFORE acts: the keep press of this sample's line of fire (keep_press), or None for the leg's own
-        step. In a FIGHT / KITE / WAIT leg a keep step counts as one of the leg's steps (leg['n'])."""
+        """doorroute's hook for an act's step once it goes on (m7-segroute114fix; WAIT m7-segroute114fix2; every act
+        m7-segroute114fix3, KEEP_AT): the keep press of this sample's line of fire (keep_press), or None for the leg's own step."""
         kn = getattr(self, "keep_now", None)
         if kn is None or leg is not self.route[self.i]:
             return None
@@ -725,6 +757,13 @@ class LiveWalker(doorroute.Walker):
                     n = math.hypot(threat[1], threat[2]) or 1.0
                     self.si = 0
                     return self.walk_press(s, threat[1] / n, threat[2] / n, leg.get("hold", 4))
+        if threat is None:
+            # m7-segroute114fix3 (segroute114fix2 review P1): after the arrival, boss-gone and step-budget checks and every threat
+            # above; before the near walk and the fire presses
+            r = self.keep_step(s, leg)
+            if r is not None:
+                self.si, self.dg_threat = 0, False
+                return r
         if threat is None and b is not None and leg.get("near"):
             d = math.hypot(b["x"] - s["x"], b["z"] - s["z"])
             if d > leg["near"]:
@@ -785,6 +824,9 @@ class LiveWalker(doorroute.Walker):
         self.k += 1
         if self.k > leg.get("n", 400):
             return f"Q aim leg {self.i} not done" if until is not None else self.next_leg()
+        r = self.keep_step(s, leg)
+        if r is not None:
+            return r
         tx, tz = leg["at"]
         if not self.aimed:
             err = aim_err(s, tx, tz)

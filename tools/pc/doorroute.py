@@ -313,6 +313,10 @@ class Walker:
         if self.k > leg.get("n", 3000):
             self.rng = None
             return self.next_leg()
+        r = self.keep_step(s, leg)             # m7-segroute114fix3: after the step-budget check, one of its n steps
+        if r is not None:
+            self.prev = None                   # no bump is judged after a keep step
+            return r
         x, z = s["x"], s["z"]
         self.seen.add((x >> 9, z >> 9))
         # a bump is judged only after a walking step (prev is set by one), so the bump's own presses never count as one
@@ -382,18 +386,24 @@ class Walker:
             err = yaw_wrap(leg["yaw"] - s["yaw"])
             if self.k < 30 and abs(err) > 120:
                 self.k += 1
-                return f"A {'R1' if err > 0 else 'L1'} 4"
+                # m7-segroute114fix3: a keep step (livewalk) is one of the turn's 30 steps; never one of the CIRCLE presses below
+                r = self.keep_step(s, leg)
+                return f"A {'R1' if err > 0 else 'L1'} 4" if r is None else r
             self.k = max(self.k, 30) + 1
             if self.k <= 33:
                 return "A CIRCLE 4"
             if "arrive" not in leg:
-                return "A - 4" if self.k < 45 else self.next_leg()
+                if self.k >= 45:
+                    return self.next_leg()
+                r = self.keep_step(s, leg)     # m7-segroute114fix3: after the wait's end check, one of its steps
+                return "A - 4" if r is None else r
             ax, az = leg["arrive"]
             if math.hypot(ax - s["x"], az - s["z"]) < 300:
                 self.arrived.append((self.i, s["pass"]))
                 return self.next_leg()
             if self.k < 120:
-                return "A - 4"
+                r = self.keep_step(s, leg)     # m7-segroute114fix3: after the arrival check, one of the wait's steps
+                return "A - 4" if r is None else r
             self.tries[self.i] = self.tries.get(self.i, 0) + 1
             if self.tries[self.i] >= 3:
                 return f"Q door {leg.get('door')} did not transfer"
@@ -411,6 +421,9 @@ class Walker:
             self.k += 1
             if self.k > leg.get("n", 100):
                 return f"Q door {leg.get('door')} did not transfer"
+            r = self.keep_step(s, leg)         # m7-segroute114fix3: after the arrival and step-budget checks, one of its n steps
+            if r is not None:
+                return r
             tx, tz = leg["to"]
             dx, dz = tx - s["x"], tz - s["z"]
             d = math.hypot(dx, dz)
@@ -424,11 +437,15 @@ class Walker:
                 # L1 / R1 turn 10 units a pass and a press holds 4 passes at least (JEV_MIN_HOLD): 40 units a step, so the aim
                 # ends within 20 units (a breakable pillar is narrow; the old CIRCLE bound of 120 shot past it)
                 self.k += 1
-                return f"A {'R1' if err > 0 else 'L1'} 4"
+                r = self.keep_step(s, leg)     # m7-segroute114fix3: one of the aim's 150 steps
+                return f"A {'R1' if err > 0 else 'L1'} 4" if r is None else r
             self.k = max(self.k, 150) + 1
             shot = self.k - 151
             if shot >= 2 * leg.get("n", 20):
                 return self.next_leg()
+            r = self.keep_step(s, leg)         # m7-segroute114fix3: after the end check, one of its 2n steps
+            if r is not None:
+                return r
             return "A R2+SQUARE 4" if shot % 2 == 0 else "A R2 4"
         if act == "FIGHT":
             return self.fight_leg(s, leg)
@@ -454,8 +471,9 @@ class Walker:
         return side if self.kside > 0 else _flip(side)
 
     def keep_step(self, s, leg):
-        """A FIGHT / KITE / WAIT leg's step before its own, once the leg goes on (its arrival, end and step-budget checks passed): None
-        here; livewalk's LiveWalker steps the boss's line of fire off its "keep" discs (m7-segroute114fix, WAIT m7-segroute114fix2)."""
+        """An act's step before its own, once the leg goes on (its arrival, end and step-budget checks passed; m7-segroute114fix3: every
+        act that has a step of its own calls it there): None here; livewalk's LiveWalker steps the boss's line of fire off its "keep"
+        discs (m7-segroute114fix, WAIT m7-segroute114fix2, the other acts m7-segroute114fix3)."""
         return None
 
     def fight_leg(self, s, leg):
