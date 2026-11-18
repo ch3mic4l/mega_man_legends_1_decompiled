@@ -203,3 +203,50 @@ def test_table_result_columns_give_the_figure(tmp_path):
     hdr = ["Function", "Lines / score", "Bytes"]
     assert functriage.figure("| `func_80100040` | 12 / 340 | 20/24 |", hdr) == "12 / 340"
     assert functriage.figure("| `func_80100040` | 17 lines, score 85 | x |", hdr) == "17/s85"
+
+
+class FakeRun:
+    """Stands in for subprocess.run in --inplace: records each command and the C file as the build saw it."""
+
+    def __init__(self, path, diff_line, build_rc=0):
+        self.path, self.diff_line, self.build_rc, self.calls, self.seen = path, diff_line, build_rc, [], []
+
+    def __call__(self, cmd, **kw):
+        self.calls.append(cmd)
+        if "ninja" in cmd and "-k" in cmd:
+            self.seen.append(self.path.read_text())
+            return subprocess.CompletedProcess(cmd, self.build_rc, "", "")
+        if "ninja" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        return subprocess.CompletedProcess(cmd, 0, self.diff_line + "\n", "")
+
+
+def test_inplace_unwraps_measures_and_restores(tmp_path):
+    root = make_tree(tmp_path)
+    path = root / "src/ovl/st99/text.c"
+    run = FakeRun(path, "diff: func_80100010 (st99/text): 3 differing lines (score 40)")
+    assert functriage.measure_inplace(root, "src/ovl/st99/text.c", "func_80100010", run) == "3 lines"
+    assert "func_80100010);" not in run.seen[0] and "func_80100040);" in run.seen[0]
+    assert run.calls[1][-1] == "func_80100010" and "--nonmatching" not in run.calls[1]
+    assert path.read_text() == SRC
+    run = FakeRun(path, "diff: func_80100010 (st99/text): MATCH", build_rc=1)
+    assert functriage.measure_inplace(root, "src/ovl/st99/text.c", "func_80100010", run) == "MATCH (build failed)"
+    assert path.read_text() == SRC
+
+
+def test_inplace_restores_on_error_and_rebuilds_once(tmp_path):
+    root = make_tree(tmp_path)
+    path = root / "src/ovl/st99/text.c"
+
+    def boom(cmd, **kw):
+        raise subprocess.TimeoutExpired(cmd, 1)
+    try:
+        functriage.measure_inplace(root, "src/ovl/st99/text.c", "func_80100010", boom)
+    except subprocess.TimeoutExpired:
+        pass
+    assert path.read_text() == SRC
+    run = FakeRun(path, "diff: x: MATCH")
+    rows = functriage.census(root, do_inplace=True, run=run)
+    assert sorted(r["inplace"] for r in rows) == ["MATCH", "MATCH"]
+    assert [c for c in run.calls if "ninja" in c and "-k" not in c] == [["nice", "ninja", "-j16"]]
+    assert path.read_text() == SRC

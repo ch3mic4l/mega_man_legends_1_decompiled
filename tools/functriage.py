@@ -2,7 +2,7 @@
 """The FUNCTIONAL census: every function whose PS1 build is INCLUDE_ASM under `#ifdef NON_MATCHING`, with its hard-doc history.
 
     .venv/bin/python tools/functriage.py [--out TSV] [--families JSON] [--since DATE] [--skip FILE] [--only U:F,...]
-                                         [--measure [-j N]] [--root DIR]
+                                         [--measure [-j N]] [--inplace] [--root DIR]
 
 One row per FUNCTIONAL function (`unit file function asm_bytes`, from the `#else` arm's INCLUDE_ASM and the asm header), then:
 - `newest_row newest_date newest_fig`: the newest `docs/hard*.md` line naming the function (a line that names another unit just before
@@ -23,6 +23,9 @@ One row per FUNCTIONAL function (`unit file function asm_bytes`, from the `#else
 - With `--measure` (needs a built tree: `ninja`, `make expected`): `measured` is `tools/diff.py --nonmatching` on the FUNCTIONAL body
   (`MATCH` or `N lines`) and `devices` the `tools/devicelint.py` rule ids of that body promoted alone (a scratch copy; the tree is not
   touched). A MATCH with no device is the first thing to try; a MATCH whose devices a newer ruling allows is the second.
+- With `--inplace` (needs a built tree): `inplace` is the body measured in the linked build (`measure_inplace`): the wrapper
+  removed in the real file, `ninja -k 0`, `tools/diff.py`, the file restored; one row at a time (about 3-10 s each), one
+  `ninja` at the end. The scratch `--measure` figure can differ from it (relocations, jump targets: m7-functriage3).
 The keyword classes are a first sort only: check every site before a promotion (m7-functriage2 found most class lifts did not hold).
 Summary counts go to stdout. Exit 0, or 2 on a usage error.
 """
@@ -284,6 +287,27 @@ def measure(root, rel, name):
     return meas, ' '.join(ids)
 
 
+def measure_inplace(root, rel, name, run=subprocess.run):
+    """`inplace`: the FUNCTIONAL body as the PS1 build would compile it, in the linked build: the file with this one wrapper
+    removed (`strip_one`), `ninja -k 0`, then `tools/diff.py` (no `--nonmatching`), so relocations, jump targets and the
+    neighbours' layout are the real ones. `MATCH`, `N lines` or `error`; ` (build failed)` is added when ninja failed (a compiler
+    error leaves no fresh object, so the figure is the old one's; a link error leaves the object). The file is restored on
+    every path (the caller rebuilds once at the end). One function at a time: it edits the shared tree."""
+    path = Path(root) / rel
+    orig = path.read_text(errors='replace')
+    try:
+        path.write_text(strip_one(orig, name))
+        b = run(['nice', 'ninja', '-k', '0', '-j16'], cwd=root, capture_output=True, text=True, timeout=1800)
+        r = run([sys.executable, 'tools/diff.py', '--unit', objdiff_unit(rel), name], cwd=root,
+                capture_output=True, text=True, timeout=300)
+    finally:
+        path.write_text(orig)
+    last = (r.stdout + r.stderr).strip().splitlines()[-1:] or ['']
+    m = re.search(r'(\d+) differing lines?', last[0])
+    meas = 'MATCH' if last[0].endswith('MATCH') else (m.group(1) + ' lines' if m else 'error')
+    return meas + (' (build failed)' if b.returncode != 0 else '')
+
+
 def load_skip(path):
     if not path:
         return set()
@@ -323,7 +347,7 @@ def families(path):
     return {(m['unit'], m['name']): f for f in fams for m in f['members']}
 
 
-def census(root, since='', skip=(), fam_path='', only=None, do_measure=False, jobs=4):
+def census(root, since='', skip=(), fam_path='', only=None, do_measure=False, jobs=4, do_inplace=False, run=subprocess.run):
     fl = functional(root)
     if only:
         fl = [f for f in fl if (unit_of(f[0]) + ':' + f[2]) in only or f[2] in only]
@@ -370,6 +394,12 @@ def census(root, since='', skip=(), fam_path='', only=None, do_measure=False, jo
             res = list(ex.map(lambda r: measure(root, r['file'], r['function']), rows))
         for r, (meas, dev) in zip(rows, res):
             r['measured'], r['devices'] = meas, dev
+    if do_inplace:
+        try:
+            for r in rows:
+                r['inplace'] = measure_inplace(root, r['file'], r['function'], run)
+        finally:
+            run(['nice', 'ninja', '-j16'], cwd=root, capture_output=True, text=True, timeout=1800)
     return rows
 
 
@@ -390,6 +420,7 @@ def main(argv=None):
     ap.add_argument('--skip', help='file of never-touch names (func or unit:func per line)')
     ap.add_argument('--only', help='comma list of unit:func or func')
     ap.add_argument('--measure', action='store_true', help='diff.py --nonmatching + devicelint per function (slow)')
+    ap.add_argument('--inplace', action='store_true', help='measure each body in the linked build (edits and restores each file; slow, sequential)')
     ap.add_argument('-j', type=int, default=4)
     a = ap.parse_args(argv)
     root = Path(a.root)
@@ -397,7 +428,7 @@ def main(argv=None):
         print('functriage: no src/ under %s' % root, file=sys.stderr)
         return 2
     only = set(a.only.split(',')) if a.only else None
-    rows = census(root, a.since, load_skip(a.skip), a.families, only, a.measure, a.j)
+    rows = census(root, a.since, load_skip(a.skip), a.families, only, a.measure, a.j, a.inplace)
     if a.out:
         write_tsv(rows, a.out)
     print('functriage: %d FUNCTIONAL function(s)' % len(rows))
@@ -407,6 +438,9 @@ def main(argv=None):
         c = collections.Counter('MATCH' if r['measured'] == 'MATCH' else 'other' for r in rows)
         clean = sum(1 for r in rows if r['measured'] == 'MATCH' and not r['devices'])
         print('functriage: measured %d MATCH as written (%d with no devicelint finding), %d not' % (c['MATCH'], clean, c['other']))
+    if a.inplace:
+        c = collections.Counter('MATCH' if r['inplace'] == 'MATCH' else 'other' for r in rows)
+        print('functriage: in place %d MATCH, %d not' % (c['MATCH'], c['other']))
     return 0
 
 
