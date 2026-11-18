@@ -6792,3 +6792,29 @@ Local and parameter names from the deferred st06 and st05 naming pass.
 | st05 | `func_801200DC` | `arg0` → `block`, `arg1` → `table_index` |
 | st05 | `func_8012A920` | `arg0` → `rec` |
 | st05 | `func_8012649C` | `arg0` → `rec`, `temp_s1` → `pl` |
+
+## m7-names56 r1
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st14 | `func_80109B0C` | `h` → `record_bytes`, `temp_s1` → `colour_bytes` |
+| st14 | `func_8010C148` | `temp_v0` → `remaining`, `st` → `state` |
+| st14 | `func_8010D8FC` | `temp_v0` → `slot` |
+| st14 | `func_80111E10` | `h` → `rec`, `arg0` → `record_bytes` |
+| st08 | `func_80100724` | `arg0` → `stage`, `arg1` → `entry`, `arg2..arg4` → `x, y, z` |
+| st08 | `func_80101478`, `func_8010159C` | `arg0..arg3` → `x, y, z, heading` |
+| st08 | `func_80107364` | `r` → `rec`, `temp_v0` → `lowered_y`, `temp_v1` → `next_step` |
+| st08 | `func_801076BC` | `arg0` → `obj`, `cur` → `state` |
+| st08 | `func_8010CED8`, `func_8010D06C`, `func_8010D260`, `func_8010E064` | `arg0` → `rec` |
+| st08 | `func_8010E114` | `r` → `rec`, `sp28` → `query_pos` |
+| st08 | `func_801100C0` | `arg3` → `heading` |
+| st08 | `Stg_five_tile_anim_init`, `Stg_two_tile_anim_init` | `temp_v1` → `frame_ticks` |
+
+The two tile initializers are entry zero of st08 state tables `D_8011847C` and
+`D_80118508`. They set up the frame and tick slots used by `func_80111B08`
+and `Stg_tile_anim_step`, respectively. The st08 symbol map carries both names
+at their original addresses for C and the generated data table references.
+
+The st14 `Stg_state_tint_step` candidate (`func_8010A138`) waits on the st0e
+and st1d family-file overlaps. The st08 `Stg_player_in_front_box` candidate
+(`func_801054FC`) waits on the st05 and st1a family-file overlaps.

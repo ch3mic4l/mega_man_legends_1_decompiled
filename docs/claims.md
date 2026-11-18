@@ -910,6 +910,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits | m7-names54 r1 named locals and parameters in 23 st0e and st1a functions, commented one st0e handler, and applied the family name `Stg_state_tint_step`. See `docs/naming-log.md`. Farm test: lane tip (orchestrator) | in review |
 | farmhits | m7-formfix1 r1 cleared or annotated inherited findings in the 20 deferred st0e and st1a functions, applied the deferred names and named `Stg_text_advance_cursor`. See `docs/naming-log.md`. Farm test: lane tip (orchestrator) | in review |
 | farmhits | m7-names55 r1 named locals and parameters in nine st06 and st05 functions and applied the st05 family name `Stg_turn_relative_to_player`. See `docs/naming-log.md`. Farm test: lane tip (orchestrator) | in review |
+| farmhits | m7-names56 r1 named st14 and st08 locals and parameters and the st08 tile animation initializers. See `docs/naming-log.md`. Farm test: lane tip (orchestrator) | in review |
 
 ## Coordination point: `game_80037534.c`
 
