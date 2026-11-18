@@ -72,11 +72,11 @@ st08 `func_8010A418` (`probe[3]`; `func_8004920C` copies the 8 bytes to scratchp
 sheet's longer "Before the report" list instead (it contains these four).
 - **A range that adds or changes a release entry or a press file:** `.venv/bin/python tools/routelint.py --range BASE HEAD --report REPORT` until it
   prints no finding (`--fix` writes the `# Inherited forges:` header lines; the end check and the frames bound are yours to fix).
-  The release-chain table in `docs/playthrough/README.md` is generated: after a change to a chain link, and on a merge conflict in or
-  across its block (a marker inside a conflict, or on both sides), run `.venv/bin/python tools/pc/chain_table.py --write` on the merged
-  tree, conflict markers and all: it keeps one marker pair and regenerates the block. When it exits 2 (text that is no table line beside
-  a marker or in a markerless side of a conflict, a second block copy, a broken delimiter sequence), resolve that text by hand, keep the
-  markers, and run it again. Owners of open and unknown joins are in `config/release_chain_table.yaml`.
+  The release-chain table in `docs/playthrough/README.md` is generated: after a change to a chain link, run
+  `.venv/bin/python tools/pc/chain_table.py --write`. It never resolves a merge conflict: with any conflict delimiter in the README it
+  exits 2 (`--check` 1) and changes nothing. Resolve the README by taking either side whole for the block (`git checkout --ours --
+  docs/playthrough/README.md` or `--theirs`), put the other side's prose back by hand, then rerun `--write`. Owners of open and
+  unknown joins are in `config/release_chain_table.yaml`.
 - **Every report (function-sheet tasks too): one line of evidence per mandatory brief item** (a figure, a commit or a check line), and
   measured tries (a form written and measured) listed apart from triage and skips; a part a rule conflict blocks stays uncommitted and
   is asked in the summary ("Rule conflicts stop that part" below).
