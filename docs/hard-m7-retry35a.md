@@ -20,3 +20,12 @@ Base after the master merge: `fb396d5def8343139a85f8664a6f3c9dffa7adde`. Each ba
 | main `func_80052B04` | 1620 / 1620, 63, 1046 | Cleared twelve consecutive scratchpad halfwords in a bounded loop: 1556 / 1620, 102, 3981. | The loop changes the contact-clear sequence's codegen. Keep the typed box/part data and real scratchpad bounds. Prior: `hard-m7-solsw1.md`. |
 | st08 `func_801018CC` | 1720 / 1720, 140, 6696 | Used an early break in the first-motion branch (case 2): 1720 / 1720, 140, 6696. | The differing base registers point to shared `Game_work` and `Player_work` layouts. Establishing those layouts is outside the lane scope. Prior: `hard-m7-cgen1h.md`. |
 | main `func_80053B40` | 1976 / 1980, 68, 2515 | Combined the active-window flags into one OR mask: 1976 / 1980, 68, 2515. | Register allocation and store scheduling still differ. The earlier permuter improvement depended on a narrow temporary that the ruling refuses. Prior: `hard-m7-retry33b.md`. |
+
+## Farm permuter follow-up (m7-retry35afix r1)
+
+Each search ran for 1800 seconds on 8 cores. Both reached the time limit and returned a best candidate. These are permuter scores. Both functions remain FUNCTIONAL.
+
+| Function | Servbot job | Farm job | Best permuter score |
+| --- | --- | --- | --- |
+| st08 `func_80109DF4` | `j1408` | `m13lr2mp` | 15 |
+| main `func_80060618` | `j1410` | `m28a0h6o` | 110 |
