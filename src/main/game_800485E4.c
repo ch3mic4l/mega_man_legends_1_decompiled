@@ -4841,16 +4841,16 @@ void func_80053AA4(s32 slot) {
 }
 
 extern u16 D_800C0C26[]; /* inside Game_work; [] keeps lui addressing (outside the gp window) */
-#ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_80053B40.c (m7-lane6big5 brought it to 1,976 of 1,980 bytes, the scheduling around the two clip rectangles apart;
- * docs/hard-m7-lane6.md). The message windows, once a frame: for each active record, run the text script (a byte below
- * 0x84 is a glyph, the rest index the handler table) up to the next glyph pause, then draw the glyphs of that stretch as SPRTs inside a
- * clip rectangle. */
 typedef struct {
     u8 pad0[0x70];
     u32 ot[4]; /* 0x70..0x7C: ordering-table entries 0..3 of the display buffer, one per layer */
 } MojiDB;
 PS1_LAYOUT(MojiDB, 0x80); /* the view's extent (up to the last entry used), not the size of the display buffer */
+#ifdef NON_MATCHING
+/* FUNCTIONAL; equivalence test: src/pc/functest/func_80053B40.c (m7-lane6big5 brought it to 1,976 of 1,980 bytes, the scheduling around the two clip rectangles apart;
+ * docs/hard-m7-lane6.md). The message windows, once a frame: for each active record, run the text script (a byte below
+ * 0x84 is a glyph, the rest index the handler table) up to the next glyph pause, then draw the glyphs of that stretch as SPRTs inside a
+ * clip rectangle. */
 /* The three handler tables hold code addresses (C1, PS1_FN); the code indexes the first two by the opcode itself, from a base
  * 0x84 entries before the table's first handler. */
 extern u32 D_8008A91C[], D_8008AAC4[], D_8008AAE4[];

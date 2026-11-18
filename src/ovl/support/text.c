@@ -1006,10 +1006,6 @@ STATIC_ASSERT(STG_OFF(POLY_FT4, x3) == FT4_x3 && STG_OFF(POLY_FT4, y3) == FT4_y3
 #define SUP_POOL ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
 #define SUP_HEAD ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)))
 
-/* Updates the weapon menu records and draws its cursor, gauges and panels each frame.
- * Reads selection, scroll and panel position; updates record matrices and draws enabled models.
- * Primitive loads, stores and links retain their order because pool and state memory may overlap. */
-#ifdef NON_MATCHING
 /* The draw below follows the original's loads and stores one by one, in its order: the pool pointer is a free word, so a primitive can lie over the state block, a table or the ordering table,
  * and a load that moves across a store into the primitive reads something else (the test's overlap rows aim the pool there). PS1_ORDER keeps the host compiler from moving any access across another. */
 static inline void sup_order(void) {
@@ -1050,6 +1046,10 @@ static inline void sup_link(POLY_FT4 *p, u32 tagw, u32 *ot) {
 /* the address of ot[2] of the display buffer: the byte address plus the offset, no member access through the (unchecked, possibly odd) buffer pointer */
 #define SUP_OT(db) ((u32 *)(PS1_P(u8, db) + STG_OFF(SupDB, ot[2]))) /* PS1-layout */
 
+#ifdef NON_MATCHING
+/* Updates the weapon menu records and draws its cursor, gauges and panels each frame.
+ * Reads selection, scroll and panel position; updates record matrices and draws enabled models.
+ * Primitive loads, stores and links retain their order because pool and state memory may overlap. */
 /* FUNCTIONAL: independent assembly fixture; 574 lines differ (2864/2920 B), including frame and register allocation. */
 void func_801D9C74(void) {
     s32 selected = SUPSCR->sel;
