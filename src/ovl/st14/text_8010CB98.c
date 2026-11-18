@@ -1276,15 +1276,15 @@ void func_8010EA18(StgRec *rec) {
 
 s32 func_800302E4(u8 *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8010ED0C(StgRec *);
-void func_8010EE98(StgRec *);
+void St14_boss_apply_hits(StgRec *);
+void St14_boss_update_near_slots(StgRec *);
 void func_8010EFF8(StgRec *);
 extern u32 D_80115DC8[];
 extern u32 D_80115DE4[];
 
 /* Per frame. Copies pos, fix and rot to their previous-frame slots, counts how many of D_80115DE4's six
  * thresholds f80 reached and stores the distance from pos to the target, then runs the state handler
- * D_80115DC8[f09]. Unless f08 == 2: changes or steps the animation, runs func_8010EFF8 and func_8010EE98,
+ * D_80115DC8[f09]. Unless f08 == 2: changes or steps the animation, runs func_8010EFF8 and St14_boss_update_near_slots,
  * and when mask 0x02 of f00 is set calls func_8002C8CC(rec, 0x138, 0x200, 0). */
 void func_8010EB70(StgRec *rec) {
     St14Area4E0 *body = (St14Area4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
@@ -1297,7 +1297,7 @@ void func_8010EB70(StgRec *rec) {
     rec->f15E = 0x4210;
     rec->fAD = rec->fAC;
     rec->f75 = rec->f74;
-    func_8010ED0C(rec);
+    St14_boss_apply_hits(rec);
     body->threshold_hits = 0;
     for (i = 0; i < 6; i++) {
         if ((u32)rec->f80 >= D_80115DE4[i]) {
@@ -1314,7 +1314,7 @@ void func_8010EB70(StgRec *rec) {
             func_80032488(rec);
         }
         func_8010EFF8(rec);
-        func_8010EE98(rec);
+        St14_boss_update_near_slots(rec);
         if (rec->f00 & 2) {
             func_8002C8CC((u8 *)rec, 0x138, 0x200, 0);
         }
@@ -1331,47 +1331,47 @@ s32 func_80053A08(s32, s32);
  * halfword at sub + 0x8E = -1; otherwise, when the halfword at sub + 0x92 == 0 and fB0 / 4 * 3 >=
  * f6E, func_80053A08(0, 0xF) and that halfword = 1, and when fB2 >= 0x10 * byte +9 of the record
  * whose address is the word at D_8009884C + f02 * 4, the halfword at sub + 0x8E = 1 */
-void func_8010ED0C(StgRec *r) {
-    St14Area4E0 *sub = (St14Area4E0 *)((u8 *)r + 0x4E0); /* PS1-layout */
-    s32 a2;
+void St14_boss_apply_hits(StgRec *boss) {
+    St14Area4E0 *work = (St14Area4E0 *)((u8 *)boss + 0x4E0); /* PS1-layout */
+    s32 damage;
     s32 i;
-    s16 t; /* NEEDED (formlint): local `t`: s16 -> s32: 13 differing lines, size 396 -> 392 B */
-    u32 tick;
+    s16 recent_damage; /* NEEDED (formlint): local `recent_damage`: s16 -> s32: 13 differing lines, size 396 -> 392 B */
+    u32 damage_tick;
 
-    tick = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3; /* read into a local first so the store below fills the branch delay slot, as in the original */
-    r->f56E = 0;
-    if (!tick) {
-        t = r->fB2;
-        if (t != 0) {
-            r->fB2 = t - 1;
+    damage_tick = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3; /* read into a local first so the store below fills the branch delay slot, as in the original */
+    boss->f56E = 0;
+    if (!damage_tick) {
+        recent_damage = boss->fB2;
+        if (recent_damage != 0) {
+            boss->fB2 = recent_damage - 1;
         }
     }
-    a2 = 0;
+    damage = 0;
     for (i = 1; i < 6; i++) {
-        a2 |= sub->near[i].status & ((1u << 24) - 1);
+        damage |= work->near[i].status & ((1u << 24) - 1);
     }
-    if (a2 != 0) {
-        func_8001A050(0xA3, &r->pos);
+    if (damage != 0) {
+        func_8001A050(0xA3, &boss->pos);
     } else {
-        a2 = sub->near[0].status & ((1u << 24) - 1);
-        if (a2 != 0) {
-            if (sub->hit_locked != 0) {
-                func_8001A050(0xA3, &r->pos);
+        damage = work->near[0].status & ((1u << 24) - 1);
+        if (damage != 0) {
+            if (work->hit_locked != 0) {
+                func_8001A050(0xA3, &boss->pos);
             } else {
-                r->f6E = r->f6E - a2;
-                r->fB2 = r->fB2 + a2;
-                func_8001A050(0xA0, &r->pos);
-                r->f15E = 0x7FFF;
-                if (r->f6E <= 0) {
-                    r->f6E = 0;
-                    sub->hit_result = -1;
+                boss->f6E = boss->f6E - damage;
+                boss->fB2 = boss->fB2 + damage;
+                func_8001A050(0xA0, &boss->pos);
+                boss->f15E = 0x7FFF;
+                if (boss->f6E <= 0) {
+                    boss->f6E = 0;
+                    work->hit_result = -1;
                 } else {
-                    if (sub->warning_played == 0 && r->fB0 / 4 * 3 >= r->f6E) {
+                    if (work->warning_played == 0 && boss->fB0 / 4 * 3 >= boss->f6E) {
                         func_80053A08(0, 0xF);
-                        sub->warning_played = 1;
+                        work->warning_played = 1;
                     }
-                    if (r->fB2 >= PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9] /* PS1-layout */ * 0x10) {
-                        sub->hit_result = 1;
+                    if (boss->fB2 >= PS1_P(u8, *PS1_P(u32, D_8009884C + boss->f02 * 4))[9] /* PS1-layout */ * 0x10) {
+                        work->hit_result = 1;
                     }
                 }
             }
@@ -1384,27 +1384,27 @@ extern s16 D_80115E04[6];
 
 /* Updates the boss's six near-object slots from the current joint positions.
  * The last slot's radius is 0x48 when its draw parameter is zero, otherwise 0xC0. */
-void func_8010EE98(StgRec *record) {
-    St14Area4E0 *rec = (St14Area4E0 *)((u8 *)record + 0x4E0); /* PS1-layout */
+void St14_boss_update_near_slots(StgRec *boss) {
+    St14Area4E0 *work = (St14Area4E0 *)((u8 *)boss + 0x4E0); /* PS1-layout */
     u32 i;
-    s32 idx;
+    s32 joint_index;
 
-    if (((St14Area4E0 *)((u8 *)record + 0x4E0))->draw[5] /* PS1-layout */ == 0) {
+    if (((St14Area4E0 *)((u8 *)boss + 0x4E0))->draw[5] /* PS1-layout */ == 0) {
         D_80115E04[5] = 0x48;
     } else {
         D_80115E04[5] = 0xC0;
     }
     i = 0;
     do {
-        rec->near[i].status = 0;
-        idx = D_80115DFC[i];
+        work->near[i].status = 0;
+        joint_index = D_80115DFC[i];
         /* The boss joint table includes indices 12 and 13 beyond the common f180 array.
-         * Copy the vector bytes from the enclosing record's joint region. */
-        memcpy(&rec->positions[i], (u8 *)record + STG_OFF(StgRec, f180) + idx * sizeof(SVECTOR), sizeof(rec->positions[i]));
+         * Copy the vector bytes from the enclosing boss's joint region. */
+        memcpy(&work->positions[i], (u8 *)boss + STG_OFF(StgRec, f180) + joint_index * sizeof(SVECTOR), sizeof(work->positions[i]));
         if (i == 0) { /* entry 0 is its own arm (offsets folded, last argument 0), kept for the match */
-            func_800341BC((u8 *)&rec->positions[0], D_80115E04[0], 0, 0x8000, record->f01, (u8 *)&rec->near[0], rec->draw[0] | 0x04080000, 0, 0);
+            func_800341BC((u8 *)&work->positions[0], D_80115E04[0], 0, 0x8000, boss->f01, (u8 *)&work->near[0], work->draw[0] | 0x04080000, 0, 0);
         } else {
-            func_800341BC((u8 *)&rec->positions[i], D_80115E04[i], 0, 0x8000, record->f01, (u8 *)&rec->near[i], rec->draw[i] | 0x04080000, 0, 0x80);
+            func_800341BC((u8 *)&work->positions[i], D_80115E04[i], 0, 0x8000, boss->f01, (u8 *)&work->near[i], work->draw[i] | 0x04080000, 0, 0x80);
         }
         i += 1;
     } while (i < 6U);

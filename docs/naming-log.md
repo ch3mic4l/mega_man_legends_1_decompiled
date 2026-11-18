@@ -6660,3 +6660,10 @@ symbols are unchanged.
 |---|---|---|---|
 | `main 0x8005DE28` | `Map_stage_marker_draw` (was `func_8005DE28`) | func | Draws the map marker and its frame after the near-cell update. It reads the current stage's map origin and the player's position to calculate the cell offsets. |
 | `StageRow +0x08 / +0x0A` | `origin_x` / `origin_y` | fields | The marker and near-cell update subtract the signed halfwords from the corresponding player coordinates to get stage-relative map coordinates. |
+
+## m7-typefields2 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st14 0x8010ED0C` | `St14_boss_apply_hits` | func | Behaviour from the st14 boss's per-frame step `func_8010EB70`: reads the six near-slot status words, applies damage from slot zero when unlocked, and updates the hit result and sound cues. MATCHING. |
+| `st14 0x8010EE98` | `St14_boss_update_near_slots` | func | Behaviour from the same frame step: copies six joint vectors and registers the corresponding near-object slots with `func_800341BC`. MATCHING. |
