@@ -55,8 +55,11 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
   (`unset-local`), an array bound overrun (`bound-overrun`); extra arguments through an unprototyped declaration
   (`unprototyped-args`), a parameter narrower than the callers pass (`narrow-param`).
 - Lints: devicelint accepts in the marked function only the rules of its classes (D17 flags an excluded or unknown class), formlint
-  still runs, and `tools/fakematch.py --check --range BASE` (also in `make hygiene` without the range) checks the markers and that each
-  FAKEMATCH function keeps its functest. `make progress` counts the tier apart and credits it in the %.
+  still runs, and `tools/fakematch.py --check` checks the markers and that each FAKEMATCH function keeps its functest in both modes
+  (`--check --range BASE`, and `make hygiene` without the range). The historical body comparison (the body is the FUNCTIONAL body
+  from git history, token for token: only the wrapper, the marker and comments changed; m7-retrolint1) runs in **range mode only**
+  until the user's FAKEMATCH body ruling (orchestrator 2026-11-17; `make hygiene` skips it, one line says so); no exemptions.
+  `make progress` counts the tier apart and credits it in the %.
 
 **Unwritten pad (user 2026-11-16).** Allowed narrowly in MATCHING C: a local aggregate passed by address to a callee that copies it as
 a block, with one member never written, **only when no code ever reads that member's value** (the callee copies it, and nothing reads
@@ -69,6 +72,9 @@ st08 `func_8010A418` (`probe[3]`; `func_8004920C` copies the 8 bytes to scratchp
 sheet's longer "Before the report" list instead (it contains these four).
 - **A range that adds or changes a release entry or a press file:** `.venv/bin/python tools/routelint.py --range BASE HEAD --report REPORT` until it
   prints no finding (`--fix` writes the `# Inherited forges:` header lines; the end check and the frames bound are yours to fix).
+- **Every report (function-sheet tasks too): one line of evidence per mandatory brief item** (a figure, a commit or a check line), and
+  measured tries (a form written and measured) listed apart from triage and skips; a part a rule conflict blocks stays uncommitted and
+  is asked in the summary ("Rule conflicts stop that part" below).
 - **Every report, last:** `.venv/bin/python tools/reportlint.py REPORT --brief BRIEF`. It checks what reviews kept sending back: the
   `Tested:` sha is your HEAD, each cited release-check `results.json` records that revision and no uncommitted files (so commit first,
   then run the release check), every check the brief names has a line, and `STATUS: DONE` does not stand over a summary that hides
