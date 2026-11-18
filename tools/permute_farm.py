@@ -16,8 +16,7 @@ the container, `<runs dir>/pf-<token>/` (default /farm/home/chris/ftruns), made 
 `.team/swarm-next/permfarm3.sh cluster-setup` / `permfarm.sh cluster-setup`); this tool compares the hashes of maspsx and the permuter with this tree's first and
 refuses (exit 2) when they differ. Nothing is stored on the container's own disk. The package holds game code (target.o), so it lives only on the farm NFS.
 
-One job: `farm run -d --key mml-pm-<token>-a1 -c CORES -m MEM -t ... --where WHERE` from the run folder, the permuter with `-j CORES --stop-on-zero` under `timeout --time`. No `--avx2` (nothing in the
-toolchain needs it: static i386 compilers, Python packages that dispatch at run time; `--avx2` restores the Ryzen-only rule). `--where any` (the default) also lets the farm use the node chris-box,
+One job: `farm run -d --key mml-pm-<token>-a1 -c CORES -m MEM -t ... --where WHERE` from the run folder, the permuter with `-j CORES --stop-on-zero` under `timeout --time`. `--avx2` is opt-in. The toolchain supports older CPUs through static i386 compilers and Python packages that dispatch at runtime. `--where any` (the default) also lets the farm use the node chris-box,
 which has its own copy of the farm folder: the run folder is put in both copies and the toolchain folder is copied once to the node's copy (again only when its files differ), as `functest_farm.py`
 stages its runs; the answer is read from the side where the job ran. `--where nfs` = the lab machines only, `--where local` = the node only.
 Waiting costs nothing (`farm wait ID --timeout 300` over ssh in a loop; a timeout is never a resubmit). A job that is `lost` or died of `out of memory` is
@@ -364,7 +363,7 @@ class Run:
         a = self.a
         key = self.job_key(attempt)
         secs = self.seconds
-        cmd = (f"run -d --key {ff.q(key)} -c {a.cores} -m {mem} -t {secs + 300}s --where {self.where}{' --avx2' if a.avx2 else ''}{f' --node {ff.q(a.machine)}' if a.machine else ''} -n mml-pm -e PF_TOOL={ff.q(self.job_tool)} bash pfjob.sh {secs}")
+        cmd = (f"run -d --key {ff.q(key)} -c {a.cores} -m {mem} -t {secs + 300}s --where {self.where}{' --avx2' if a.avx2 else ''} -n mml-pm -e PF_TOOL={ff.q(self.job_tool)} bash pfjob.sh {secs}")
         self.submitting = True
         for k in range(4):
             rc, out, err = self.rem.farm(self.cwd, cmd, timeout=120)
@@ -891,8 +890,7 @@ def parse(argv):
     ap.add_argument("--mem", default="1G", help="memory cap of the job (default %(default)s, at most 6G)")
     ap.add_argument("--out", help="put the answer here instead of the prepared permuter folder")
     ap.add_argument("--version", default="us")
-    ap.add_argument("--avx2", action="store_true", help="only the machines with AVX2 (the farm's --avx2: no dl360, no aramis-farm); nothing in the permuter's toolchain needs it (default: any machine)")
-    ap.add_argument("--machine", default=None, help="force one machine of the farm (`farm nodes`, e.g. dl360; for measurements; `farm run --node`)")
+    ap.add_argument("--avx2", action="store_true", help="require AVX2 support (optional for the permuter toolchain)")
     ap.add_argument("--where", choices=ff.WHERE, default="any", help="which copy of the files the job uses: any = the lab machines and the node chris-box (default; the run folder is put in both copies, the "
                     "toolchain is copied once to the node's), nfs = the lab machines only, local = the node only (default %(default)s)")
     ap.add_argument("--node-host", default=ff.NODE_HOST, help="user@host of the farm node, reached from this machine (default $FARM_NODE_HOST or %(default)s)")
@@ -910,8 +908,6 @@ def parse(argv):
     a = ap.parse_args(argv)
     if not ff.HOST_RE.match(a.remote):
         ap.error(f"--remote {a.remote[:40]!r}: expected user@host")
-    if a.machine is not None and not ff.NAME_RE.match(a.machine.replace("-", "_")):
-        ap.error("--machine: a machine name of `farm nodes`")
     if not ff.HOST_RE.match(a.node_host):
         ap.error(f"--node-host {a.node_host[:40]!r}: expected user@host")
     if a.collect or a.collect_all:

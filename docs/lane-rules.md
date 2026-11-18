@@ -125,6 +125,8 @@ Put task scratch in `~/.cache/mml-tmp/<task>` or the session scratchpad, remove 
   so in the report. `tools/local_window.py` checks the window (exit 0 inside, 1 outside); the `-farm` targets apply the rule themselves
   (`functest_farm.py --local-in-window`: a `pc-functest LOCAL:` line naming its reason).
 
+- Never target a farm host. The farm places jobs.
+
 **Rule conflicts stop that part (user 2026-11-17, speedup item 5).** When a brief rule or a user ruling cannot be met (two rules contradict,
 or the work can be done only by breaking one), do not commit that part: leave it out, keep going with the rest, and ask it as a question in
 the report's summary (which rule, what blocks it, the choices you see). `STATUS:` stays honest: the part is named as not done, never committed

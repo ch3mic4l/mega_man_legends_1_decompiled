@@ -567,7 +567,7 @@ class AdRun(ff.Run):
         batches = ff.plan(keys, est, max(1.0, EST_SECS * len(keys) / a.max_jobs), a.max_jobs)
         ids = [f"b{i + 1:03d}" for i in range(len(batches))]
         self.stage(batches, 1)
-        tsecs = ff.job_seconds(max(batches, key=len), est, 180, 1 if a.avx2 else ff.DL360_SLOWDOWN) * 2
+        tsecs = ff.job_seconds(max(batches, key=len), est, 180, 1 if a.avx2 else ff.MIXED_CPU_SLOWDOWN) * 2
         group, jobs = self.submit(ids, a.mem, tsecs, 1)
         njobs = len(batches)
         self.say(f"{len(batches)} job(s) submitted (group {group}), {a.mem} each, -t {tsecs}s; waiting")
@@ -576,13 +576,11 @@ class AdRun(ff.Run):
         missing = [k for k in keys if "meta" not in results.get(k, {}) or "out" not in results.get(k, {})]
         if missing:
             a.min_job = 1.0
-            # functest_farm's retry_batches gives (again, slow, lost) since m7-ftslow1/2: `again` is (batches, memory) or None, `slow` and
-            # `lost` are the time-limit and lost jobs' functions as batches, each planned under --max-jobs on its own. autodecomp has no pinned
-            # resubmit: their drafts are planned again together, so the one retry stays within --max-jobs, and go out once at `again`'s
-            # memory (a.mem when there is none), as one lost job did before (gate130).
-            again, slow, lost = self.retry_batches(group, batches, ids, missing)
-            rnames = [k for b in (again[0] if again else []) + list(slow) + list(lost) for k in b]
-            rbatches = ff.plan(rnames, self.est, a.min_job, a.max_jobs) if rnames else []
+            again, slow, lost, start_failures = self.retry_batches(batches, ids, missing)
+            # Plan all missing drafts together so the retry fits --max-jobs.
+            failed_batches = (again[0] if again else []) + slow + lost
+            rnames = [k for batch in failed_batches for k in batch] + start_failures
+            rbatches = ff.plan(rnames, self.est, a.min_job, a.max_jobs)
             if rbatches:
                 rmem = again[1] if again else a.mem
                 rids = [f"b{len(batches) + i + 1:03d}" for i in range(len(rbatches))]
@@ -666,7 +664,6 @@ def parse(argv):
     ap.add_argument("--node-runs-dir", default=None)
     ap.add_argument("--node-data-dir", default=None)
     ap.add_argument("--node-tool-dir", default=None)
-    ap.add_argument("--machine", default=None)
     ap.add_argument("--version", default="us")
     a = ap.parse_args(argv)
     a.min_job = 1.0
