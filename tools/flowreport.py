@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from datetime import datetime
 from pathlib import Path
 
 import yaml
@@ -29,6 +30,7 @@ DEFAULTS = {
     "lane_unmerged_hours": 12,
     "lane_changes_in_a_row": 3,
     "lane_idle_minutes": 20,
+    "lane_parked_minutes": 120,
     "changes_rate_last10": 0.6,
     "unprocessed_event_minutes": 30,
     "tip_ready_minutes": 30,
@@ -270,6 +272,33 @@ def resolve_branches(lanes, branches_cfg, tasks, wt_branches):
     return res
 
 
+def park_times(path, queue, tasks):
+    """Return the latest park time for each currently parked coder task, if recorded."""
+    started = {t["id"]: t.get("started") for t in tasks if t.get("role") == "code" and t.get("state") == "parked"}
+    times = {}
+    if not started:
+        return times
+    try:
+        with path.open(errors="replace") as events:
+            for line in events:
+                fields = line.split(maxsplit=4)
+                if len(fields) < 5 or fields[1:3] != ["task-park", f"queue={queue}"]:
+                    continue
+                task_id = fields[3].removeprefix("id=")
+                if task_id not in started:
+                    continue
+                try:
+                    ts = datetime.fromisoformat(fields[0]).timestamp()
+                except ValueError:
+                    continue
+                # Event timestamps are rounded down to seconds. Ignore an earlier attempt's park.
+                if started[task_id] is None or ts >= math.floor(started[task_id]):
+                    times[task_id] = ts
+    except OSError:
+        pass  # Without the log, compute() can still use the open jobs' creation times.
+    return times
+
+
 def collect(a, now, th_cfg):
     """Read every input once. Returns the plain-data dict `compute()` takes. Raises CollectError on a required input."""
     repo, orch = a["repo"], Path(a["orch_dir"])
@@ -281,6 +310,8 @@ def collect(a, now, th_cfg):
     tasks = _json_cmd(["servbot", "ls", "--all", "--json", *q], "servbot ls")
     tips = _json_cmd(["servbot", "tip", "ls", "--all", "--json", *q], "servbot tip ls")
     jobs = _json_cmd(["servbot", "job", "ls", "--all", "--json", *q], "servbot job ls")
+    db_path = Path(os.environ.get("SERVBOT_DB") or Path.home() / ".local/share/servbot/servbot.db")
+    parked_at = park_times(db_path.resolve().with_name("events.log"), a["queue"], tasks)
     lanes = resolve_branches(_servbot_panes(repo), th_cfg["branches"], tasks, _worktree_branches(repo))
 
     merges = []
@@ -350,7 +381,7 @@ def collect(a, now, th_cfg):
                 reviews_text[t["id"]] = None
     return {"tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
             "tip_merge_ts": tip_merge_ts, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
-            "reviews_text": reviews_text}
+            "reviews_text": reviews_text, "parked_at": parked_at}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------
@@ -455,10 +486,17 @@ def compute(d, now, th, window_hours=24):
 
     # ---- 4. idle lanes ------------------------------------------------------------------------------------------------------
     idle = {}
+    open_jobs = {}
+    for job in d["jobs"]:
+        if job.get("state") == "open" and job.get("task") in by_id:
+            open_jobs.setdefault(job["task"], []).append(job)
+    parked_at = d.get("parked_at", {})
     for lane in d["lanes"]:
-        ran = sorted((t for t in tasks if t.get("lane") == lane and t.get("role") == "code" and t.get("started") is not None
-                      and t.get("state") != "cancelled"), key=lambda t: t["started"])
-        if not any(t["started"] >= win0 for t in ran):
+        lane_tasks = [t for t in tasks if t.get("lane") == lane and t.get("role") == "code"]
+        ran = sorted((t for t in lane_tasks if t.get("started") is not None and t.get("state") != "cancelled"),
+                     key=lambda t: t["started"])
+        parked = [t for t in lane_tasks if t.get("state") == "parked"]
+        if not parked and not any(t["started"] >= win0 for t in ran):
             idle[lane] = {"active": False}
             continue
         gaps = []
@@ -467,13 +505,27 @@ def compute(d, now, th, window_hours=24):
                 gaps.append(b_["started"] - max(a_["finished"], win0))  # clipped to the window
         running = any(t.get("state") == "running" for t in ran)
         fins = [t["finished"] for t in ran if t.get("finished") is not None]
-        current = None if running or not fins else now - max(fins)
-        queued = sum(1 for t in tasks if t.get("lane") == lane and t.get("role") == "code" and t.get("state") in ("queued", "ready", "parked"))
+        current = None if running or parked or not fins else now - max(fins)
+        queued = sum(1 for t in lane_tasks if t.get("state") in ("queued", "ready"))
         idle[lane] = {"active": True, "gaps": gaps, "total_gap": sum(gaps), "worst_gap": max(gaps) if gaps else None, "running": running,
-                      "current_gap": current, "queued": queued}
+                      "parked": bool(parked), "current_gap": current, "queued": queued}
         if current is not None and current / 60 > th["lane_idle_minutes"]:
             alert("lane_idle_minutes", lane, f"no coder task running for {fmt_age(current)} (limit {th['lane_idle_minutes']}m, "
                   f"{queued} queued)")
+        for t in parked:
+            waiting = open_jobs.get(t["id"], [])
+            if not waiting:
+                continue
+            since = parked_at.get(t["id"])
+            estimate = since is None
+            if estimate:
+                since = min(j["created"] for j in waiting)
+            age = now - since
+            if age / 60 > th["lane_parked_minutes"]:
+                job_ids = ", ".join(j["id"] for j in waiting)
+                approx = "about " if estimate else ""
+                alert("lane_parked_minutes", t["id"], f"{lane}: parked on jobs {job_ids} for {approx}{fmt_age(age)} "
+                      f"(limit {th['lane_parked_minutes']}m)")
 
     # ---- 5. unprocessed events ----------------------------------------------------------------------------------------------
     ev = {"last_poll": d["last_poll"], "oldest": None, "count": 0}
@@ -577,7 +629,14 @@ def render_md(f, alerts, now, trend=None):
         if not x["active"]:
             L.append(f"- {lane}: inactive (no coder task started in the window)")
             continue
-        cur = "a task is running" if x["running"] else f"nothing running for {fmt_age(x['current_gap'])} ({x['queued']} queued)"
+        if x["parked"]:
+            cur = "a task is parked on its jobs"
+            if x["running"]:
+                cur = f"a task is running and {cur}"
+        elif x["running"]:
+            cur = "a task is running"
+        else:
+            cur = f"nothing running for {fmt_age(x['current_gap'])} ({x['queued']} queued)"
         L.append(f"- {lane}: {cur}; window gaps (include paused time): {len(x['gaps'])}, total {fmt_age(x['total_gap'])}, "
                  f"worst {fmt_age(x['worst_gap'])}")
     e = f["events"]

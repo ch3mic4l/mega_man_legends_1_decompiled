@@ -126,6 +126,7 @@ tests/test_redux_rand.py	local	skips 1 of 70 tests without game data or build/ (
 tests/test_redux_spu_tap.py	farm	passes in a game-free git-archive copy, no skips	0.5
 tests/test_redux_vram.py	farm	passes in a game-free git-archive copy, no skips	31.1
 tests/test_redux_vsync_rotate.py	local	host-dependent skips (libluajit)	0.2
+tests/test_relmerge.py	farm	passes in a game-free git-archive copy, no skips	-
 tests/test_release_check.py	local	skips 1 of 165 tests without game data or build/ (here 0): build pc_game first	38.1
 tests/test_rename.py	farm	passes in a game-free git-archive copy, no skips	30.5
 tests/test_reportlint.py	farm	passes in a game-free git-archive copy, no skips	-
