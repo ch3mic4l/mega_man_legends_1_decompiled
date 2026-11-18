@@ -680,16 +680,16 @@ milestones:
 - id: route-attack
   milestone: 33
   start: new_game
-  frames: 94100
+  frames: 91353
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 33; the route''s end (config/pc_play_attack.press header, re-recorded after 5785c71dd, P21)'
+  evidence: 'docs/pc-playthrough.md, Milestones row 33; the route''s end (config/pc_play_attack.press header, re-recorded after 5785c71dd, P21; m7-segroute111: stage 9 live-walked with no hit, every press after it moved by -2747)'
   press_file: config/pc_play_attack.press
   checks:
   - facts:
       stage: 5
       win: 24
       area: 0
-      hp: 30
+      hp: 80
       x:
       - 5638
       - 5670
@@ -699,13 +699,13 @@ milestones:
       z:
       - -1424
       - -1392
-    evidence: 'uptown''s end, the prefix of this route; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
-    pass: 68355
+    evidence: 'uptown''s end, the prefix of this route; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top); m7-segroute111: at 65608 (was 68355), life 80 (was 30)'
+    pass: 65608
   - facts:
       stage: 5
       win: 24
       area: 1
-      hp: 30
+      hp: 80
       x:
       - 1000
       - 1032
@@ -715,8 +715,8 @@ milestones:
       z:
       - 7571
       - 7603
-    evidence: 'the route''s end (the press file''s m7-pcplay14 header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
-    pass: 94100
+    evidence: 'the route''s end (the press file''s m7-pcplay14 header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top); m7-segroute111: at 91353 (was 94100), life 80 (was 30)'
+    pass: 91353
 - id: card-sub9west
   milestone: 30
   start: new_game
@@ -748,21 +748,21 @@ milestones:
 - id: card-attack
   milestone: 33
   start: new_game
-  frames: 90028
+  frames: 87281
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 33; card 1 of the attack card routes: config/pc_play_attack.press saved at pass 90028, stage 5 area 1 (m7-pcplay14, P21; replaces p9att.mcd)'
+  evidence: 'docs/pc-playthrough.md, Milestones row 33; card 1 of the attack card routes: config/pc_play_attack.press saved at pass 87281, stage 5 area 1 (m7-pcplay14, P21; replaces p9att.mcd; m7-segroute111: was 90028 at life 30, now life 80 of 80 with stage 9 live-walked, no join)'
   press_file: config/pc_play_attack.press
-  press_count: 6197
+  press_count: 6291
   card:
     generate: true
-    at: 90028
+    at: 87281
     files: 1
   checks:
   - facts:
       stage: 5
       win: 24
       area: 0
-      hp: 30
+      hp: 80
       x:
       - 5638
       - 5670
@@ -772,18 +772,18 @@ milestones:
       z:
       - -1424
       - -1392
-    evidence: 'uptown''s end, the prefix of this route; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
-    pass: 68355
-  - pass: 90026
+    evidence: 'uptown''s end, the prefix of this route; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top); m7-segroute111: at 65608 (was 68355), life 80 (was 30)'
+    pass: 65608
+  - pass: 87279
     facts:
       stage: 5
       win: 24
       area: 1
-      hp: 30
+      hp: 80
       x: 5634
       y: -1
       z: -1599
-    evidence: 'm7-pcplay66 PC replay: the route end before the save at 90028 (stage 5 area 1, life 30)'
+    evidence: 'm7-pcplay66 PC replay: the route end before the save (stage 5 area 1); m7-segroute111: at 87279 before the save at 87281, life 80 (was 30 at 90026)'
 - id: route-sub9death
   milestone: 31
   start: card-sub9west
