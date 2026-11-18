@@ -97,6 +97,87 @@ def test_strip_one_promotes_one_function():
     assert out.count("#ifdef NON_MATCHING") == 1
 
 
+NESTED = """#include "common.h"
+
+#ifdef NON_MATCHING
+void func_80100010(StgRec *rec) {
+#ifdef VERSION_PC
+    PC_HOOK(stage_entry_register, rec);
+#else
+    func_8002F9C4(rec, 0, 0);
+#endif
+    rec->f08++;
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st99/nonmatchings/text", func_80100010);
+#endif
+
+#ifndef NON_MATCHING
+INCLUDE_ASM("asm/us/ovl/st99/nonmatchings/text", func_80100040);
+#else
+void func_80100040(StgRec *rec) {
+#if 1
+    rec->f09 = 0;
+#endif
+}
+#endif
+"""
+
+
+def test_strip_one_nested_conditional():
+    """The st02 func_80103704 case: the wrapper's #else is found at its own depth, not the nested VERSION_PC one's."""
+    out = functriage.strip_one(NESTED, "func_80100010")
+    assert "func_80100010);" not in out and not functriage.wrapper_left(out, "func_80100010")
+    assert "PC_HOOK(stage_entry_register, rec);" in out and "func_8002F9C4(rec, 0, 0);" in out and "rec->f08++;" in out
+    assert out.count("#ifdef VERSION_PC") == 1 and out.count("#ifdef NON_MATCHING") == 0
+    assert out.count("#endif") == NESTED.count("#endif") - 1
+    out = functriage.strip_one(NESTED, "func_80100040")          # the #ifndef form, with a nested #if in the C arm
+    assert not functriage.wrapper_left(out, "func_80100040") and "rec->f09 = 0;" in out and "#if 1" in out
+    assert "#ifndef NON_MATCHING" not in out and "func_80100010);" in out
+
+
+def test_inplace_wrapper_left_is_an_error_before_building(tmp_path):
+    root = make_tree(tmp_path)
+    path = root / "src/ovl/st99/text.c"
+    odd = SRC.replace("#else\nINCLUDE_ASM(\"asm/us/ovl/st99/nonmatchings/text\", func_80100010);",
+                      "#elif 0\n#else\nINCLUDE_ASM(\"asm/us/ovl/st99/nonmatchings/text\", func_80100010);")
+    path.write_text(odd)
+    run = FakeRun(path, "diff: func_80100010 (st99/text): MATCH")
+    assert functriage.measure_inplace(root, "src/ovl/st99/text.c", "func_80100010", run) == "error (wrapper not removed)"
+    assert run.calls == [] and path.read_text() == odd
+
+
+def test_inplace_by_name_is_not_a_linked_match(tmp_path):
+    root = make_tree(tmp_path)
+    path = root / "src/ovl/st99/text.c"
+    note = "diff: note: build/us/st99.elf is unreadable: symbols are compared by name, not by address"
+    run = FakeRun(path, "diff: func_80100010 (st99/text) (by name): MATCH", diff_err=note + "\n")
+    got = functriage.measure_inplace(root, "src/ovl/st99/text.c", "func_80100010", run)
+    assert got.startswith("by-name MATCH (") and "unreadable" in got and got != "MATCH"
+    run = FakeRun(path, "diff: func_80100010 (st99/text) (by name): 4 differing lines (score 50)")
+    assert functriage.measure_inplace(root, "src/ovl/st99/text.c", "func_80100010", run).startswith("4 lines by name (")
+    assert functriage.verdict("diff: func_80100010 (st99/text): MATCH") == "MATCH"
+
+
+def test_inplace_failed_restoration_build_is_reported(tmp_path, monkeypatch, capsys):
+    root = make_tree(tmp_path)
+    path = root / "src/ovl/st99/text.c"
+    run = FakeRun(path, "diff: x: MATCH", restore_rc=1)
+    try:
+        functriage.census(root, do_inplace=True, run=run)
+        raise AssertionError("no RestoreBuildFailed")
+    except functriage.RestoreBuildFailed as e:
+        assert sorted(r["inplace"] for r in e.rows) == ["MATCH", "MATCH"]       # the measurements themselves succeeded
+        assert "exited 1" in str(e) and "undefined reference" in str(e)
+    assert path.read_text() == SRC
+    real = functriage.census
+    monkeypatch.setattr(functriage, "census", lambda *a, **k: real(*a, **dict(k, run=run)))
+    out = tmp_path / "t.tsv"
+    assert functriage.main(["--root", str(root), "--inplace", "--out", str(out)]) == 1
+    err = capsys.readouterr().err
+    assert "FAIL: restoration build" in err and "undefined reference" in err and out.exists()
+
+
 def test_main_writes_tsv(tmp_path, capsys):
     root = make_tree(tmp_path)
     out = tmp_path / "t.tsv"
@@ -208,8 +289,9 @@ def test_table_result_columns_give_the_figure(tmp_path):
 class FakeRun:
     """Stands in for subprocess.run in --inplace: records each command and the C file as the build saw it."""
 
-    def __init__(self, path, diff_line, build_rc=0):
+    def __init__(self, path, diff_line, build_rc=0, restore_rc=0, diff_err=""):
         self.path, self.diff_line, self.build_rc, self.calls, self.seen = path, diff_line, build_rc, [], []
+        self.restore_rc, self.diff_err = restore_rc, diff_err
 
     def __call__(self, cmd, **kw):
         self.calls.append(cmd)
@@ -217,8 +299,8 @@ class FakeRun:
             self.seen.append(self.path.read_text())
             return subprocess.CompletedProcess(cmd, self.build_rc, "", "")
         if "ninja" in cmd:
-            return subprocess.CompletedProcess(cmd, 0, "", "")
-        return subprocess.CompletedProcess(cmd, 0, self.diff_line + "\n", "")
+            return subprocess.CompletedProcess(cmd, self.restore_rc, "", "FAILED: build/us/st99.elf\nld: undefined reference" if self.restore_rc else "")
+        return subprocess.CompletedProcess(cmd, 0, self.diff_line + "\n", self.diff_err)
 
 
 def test_inplace_unwraps_measures_and_restores(tmp_path):

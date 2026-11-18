@@ -26,8 +26,11 @@ One row per FUNCTIONAL function (`unit file function asm_bytes`, from the `#else
 - With `--inplace` (needs a built tree): `inplace` is the body measured in the linked build (`measure_inplace`): the wrapper
   removed in the real file, `ninja -k 0`, `tools/diff.py`, the file restored; one row at a time (about 3-10 s each), one
   `ninja` at the end. The scratch `--measure` figure can differ from it (relocations, jump targets: m7-functriage3).
+  `error (wrapper not removed)`: no wrapper of the function could be removed (nothing built). A by-name diff is its own verdict,
+  `by-name MATCH (<reason>)`, never counted as a linked MATCH.
 The keyword classes are a first sort only: check every site before a promotion (m7-functriage2 found most class lifts did not hold).
-Summary counts go to stdout. Exit 0, or 2 on a usage error.
+Summary counts go to stdout. Exit 0, 1 when the final `--inplace` restoration build fails (diagnostic on stderr, the TSV still
+written), or 2 on a usage error.
 """
 import argparse
 import collections
@@ -251,24 +254,59 @@ def figure(text, header=None):
 
 
 def strip_one(text, func):
-    """The file text with `func`'s `#ifdef NON_MATCHING` wrapper removed (its C kept, the INCLUDE_ASM arm dropped)."""
+    """The file text with `func`'s NON_MATCHING wrapper removed (its C kept, the INCLUDE_ASM arm dropped). Both forms the census
+    accepts: `#ifdef NON_MATCHING` (C, `#else`, INCLUDE_ASM) and `#ifndef NON_MATCHING` (INCLUDE_ASM, `#else`, C). The wrapper's
+    own `#else` / `#endif` are found at its directive depth, so a nested `#ifdef VERSION_PC ... #else ... #endif` inside the C
+    arm stays whole (st02 `func_80103704`). A wrapper with an `#elif` of its own is not handled. Unchanged text when no wrapper of
+    `func` is found (`wrapper_left` tells the caller)."""
     lines = text.split('\n')
-    out, i = [], 0
-    while i < len(lines):
-        if lines[i].startswith('#ifdef NON_MATCHING'):
-            j = i + 1
-            while j < len(lines) and not lines[j].startswith('#else'):
-                j += 1
-            k = j + 1
-            while k < len(lines) and not lines[k].startswith('#endif'):
-                k += 1
-            if k < len(lines) and any(re.search(r'INCLUDE_ASM\(.*,\s*%s\)' % re.escape(func), x) for x in lines[j:k]):
-                out += lines[i + 1:j]
-                i = k + 1
-                continue
-        out.append(lines[i])
-        i += 1
-    return '\n'.join(out)
+    pat = re.compile(r'INCLUDE_ASM\(.*,\s*%s\)' % re.escape(func))
+    for i, line in enumerate(lines):
+        s = line.strip()
+        if not (s.startswith('#ifdef NON_MATCHING') or s.startswith('#ifndef NON_MATCHING')):
+            continue
+        depth, j, k, elif_ = 0, None, None, False
+        for n in range(i + 1, len(lines)):
+            t = lines[n].strip()
+            if t.startswith('#if'):
+                depth += 1
+            elif t.startswith('#endif'):
+                if depth == 0:
+                    k = n
+                    break
+                depth -= 1
+            elif depth == 0 and t.startswith('#elif'):
+                elif_ = True
+            elif depth == 0 and t.startswith('#else') and j is None:
+                j = n
+        if k is None or elif_:
+            continue
+        first = lines[i + 1:(j if j is not None else k)]
+        second = lines[j + 1:k] if j is not None else []
+        asm, c = (second, first) if s.startswith('#ifdef') else (first, second)
+        if any(pat.search(x) for x in asm):
+            return '\n'.join(lines[:i] + c + lines[k + 1:])
+    return text
+
+
+def wrapper_left(text, func):
+    """True when `func`'s INCLUDE_ASM is still in the text (strip_one found no wrapper it could remove)."""
+    return re.search(r'INCLUDE_ASM\(.*,\s*%s\)' % re.escape(func), text) is not None
+
+
+def verdict(out):
+    """The figure of a tools/diff.py run from its output: `MATCH`, `N lines` or `error`. A by-name comparison (no usable linked
+    ELF, or the original symbols missing: tools/diff.py says `(by name)`) is not a linked-build result: it reads
+    `by-name MATCH (<reason>)` or `N lines by name (<reason>)`, the reason being diff.py's note (or a fixed text)."""
+    lines = out.strip().splitlines()
+    last = lines[-1] if lines else ''
+    m = re.search(r'(\d+) differing lines?', last)
+    meas = 'MATCH' if last.endswith('MATCH') else (m.group(1) + ' lines' if m else 'error')
+    if meas != 'error' and re.search(r'\bby name\)', last):
+        notes = [x.strip() for x in lines[:-1] if 'by name' in x or 'note:' in x]
+        why = (notes[0] if notes else 'no usable linked ELF or original symbols').replace('\t', ' ')[:160]
+        meas = ('by-name MATCH' if meas == 'MATCH' else meas + ' by name') + ' (%s)' % why
+    return meas
 
 
 def measure(root, rel, name):
@@ -295,17 +333,17 @@ def measure_inplace(root, rel, name, run=subprocess.run):
     every path (the caller rebuilds once at the end). One function at a time: it edits the shared tree."""
     path = Path(root) / rel
     orig = path.read_text(errors='replace')
+    stripped = strip_one(orig, name)
+    if wrapper_left(stripped, name):
+        return 'error (wrapper not removed)'                  # nothing built: the PS1 build would still be the INCLUDE_ASM
     try:
-        path.write_text(strip_one(orig, name))
+        path.write_text(stripped)
         b = run(['nice', 'ninja', '-k', '0', '-j16'], cwd=root, capture_output=True, text=True, timeout=1800)
         r = run([sys.executable, 'tools/diff.py', '--unit', objdiff_unit(rel), name], cwd=root,
                 capture_output=True, text=True, timeout=300)
     finally:
         path.write_text(orig)
-    last = (r.stdout + r.stderr).strip().splitlines()[-1:] or ['']
-    m = re.search(r'(\d+) differing lines?', last[0])
-    meas = 'MATCH' if last[0].endswith('MATCH') else (m.group(1) + ' lines' if m else 'error')
-    return meas + (' (build failed)' if b.returncode != 0 else '')
+    return verdict(r.stderr + '\n' + r.stdout) + (' (build failed)' if b.returncode != 0 else '')
 
 
 def load_skip(path):
@@ -395,12 +433,27 @@ def census(root, since='', skip=(), fam_path='', only=None, do_measure=False, jo
         for r, (meas, dev) in zip(rows, res):
             r['measured'], r['devices'] = meas, dev
     if do_inplace:
+        failed = ''
         try:
             for r in rows:
                 r['inplace'] = measure_inplace(root, r['file'], r['function'], run)
         finally:
-            run(['nice', 'ninja', '-j16'], cwd=root, capture_output=True, text=True, timeout=1800)
+            rb = run(['nice', 'ninja', '-j16'], cwd=root, capture_output=True, text=True, timeout=1800)
+            if rb.returncode != 0:
+                tail = ((rb.stdout or '') + (rb.stderr or '')).strip().splitlines()[-5:]
+                failed = 'restoration build (nice ninja -j16) exited %d: %s' % (rb.returncode, ' | '.join(tail))
+                print('functriage: ' + failed, file=sys.stderr)
+        if failed:
+            raise RestoreBuildFailed(rows, failed)
     return rows
+
+
+class RestoreBuildFailed(Exception):
+    """The final rebuild after --inplace failed: the sources are restored, but the build may hold probe objects or no valid link."""
+
+    def __init__(self, rows, message):
+        super().__init__(message)
+        self.rows = rows
 
 
 def write_tsv(rows, path):
@@ -428,7 +481,11 @@ def main(argv=None):
         print('functriage: no src/ under %s' % root, file=sys.stderr)
         return 2
     only = set(a.only.split(',')) if a.only else None
-    rows = census(root, a.since, load_skip(a.skip), a.families, only, a.measure, a.j, a.inplace)
+    restore_failed = ''
+    try:
+        rows = census(root, a.since, load_skip(a.skip), a.families, only, a.measure, a.j, a.inplace)
+    except RestoreBuildFailed as e:
+        rows, restore_failed = e.rows, str(e)
     if a.out:
         write_tsv(rows, a.out)
     print('functriage: %d FUNCTIONAL function(s)' % len(rows))
@@ -440,7 +497,11 @@ def main(argv=None):
         print('functriage: measured %d MATCH as written (%d with no devicelint finding), %d not' % (c['MATCH'], clean, c['other']))
     if a.inplace:
         c = collections.Counter('MATCH' if r['inplace'] == 'MATCH' else 'other' for r in rows)
-        print('functriage: in place %d MATCH, %d not' % (c['MATCH'], c['other']))
+        byname = sum(1 for r in rows if r['inplace'].startswith('by-name'))
+        print('functriage: in place %d MATCH, %d not (%d of them by name only)' % (c['MATCH'], c['other'], byname))
+    if restore_failed:
+        print('functriage: FAIL: %s; run `nice ninja -j16` (or make) before using the build' % restore_failed, file=sys.stderr)
+        return 1
     return 0
 
 
