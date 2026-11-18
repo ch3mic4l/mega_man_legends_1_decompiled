@@ -15,10 +15,10 @@ for this task: the FUNCTIONAL body promoted unchanged (only the wrapper, the mar
 | st14 | `func_8010EFF8` | `src/ovl/st14/text_8010CB98.c` | back to FUNCTIONAL (m7-retry34afix): word stores at +0x4E0 into the byte array `f4E0` through a cast pointer | the same typed layout |
 | st14 | `func_8010F268` | `src/ovl/st14/text_8010CB98.c` | back to FUNCTIONAL (m7-retry34afix): word stores at +0x54C / +0x550 into `pad502` through byte-offset casts, the st05 form | the same typed layout |
 
-Promotion totals after m7-retry34afix: B0 4 FAKEMATCH (1,296 B: st11 `func_80101218`, st0c `func_80103990`, st10 `func_80103010`,
+Promotion totals after m7-retry34afix2: B0 4 FAKEMATCH (1,296 B: st11 `func_80101218`, st0c `func_80103990`, st10 `func_80103010`,
 st19 `func_80113548`) plus st0a `func_801029CC` FAKEMATCH, listed apart: functriage3 marks it `needs-functest-D7` with no batch; it
 follows the brief's 1,684 B total and became eligible once its new functest was registered. B0c: none promoted (st05 and the three
-st14 bodies above are FUNCTIONAL again). B1: 3 MATCHING (`Stage_choice_increment`, `Stage_choice_set`, `Stage_effect_pickup_test`).
+st14 bodies above are FUNCTIONAL again). B1: 2 MATCHING (248 B: `Stage_choice_increment`, `Stage_choice_set`).
 
 ## B1 misses (measured in place; tries listed per row)
 
@@ -31,9 +31,12 @@ st14 bodies above are FUNCTIONAL again). B1: 3 MATCHING (`Stage_choice_increment
 
 ## B1 results
 
-`Stage_effect_pickup_test` (was `func_80046A0C`, `main/game_80043F34.c`) is MATCHING: 10 lines (610) in place as written; halfword indexing
-(`u16 *kind_row`, `entry = rec[0xA]`, `kind_row[entry]`) and `reach * 2` at each use left 4 lines (320), the arm 1 table base formed
-too early; the farm permuter (job `ljcvq2bi`, 191 s, score 0) pointed to a row pointer local per arm, written plainly as
-`amounts = (u16 *)(D_8008A678 + D_800C1B6B[0] * 0x10); Game_zenny_add(amounts[entry], 0, 0);`. The `row16` device is gone and the functest dropped.
+`Stage_effect_pickup_test` (was `func_80046A0C`, `main/game_80043F34.c`, 296 B) is FUNCTIONAL again after m7-retry34afix review P2.
+The earlier retry went from 10 lines (610) to 4 (320) with indexed halfword loads and `reach * 2`, then reached score 0 with one row
+pointer per arm (permuter job `ljcvq2bi`, 191 s). The retained C reads halfwords through casts over the declared byte arrays
+`D_80097EEC`, `D_8008A678` and `D_8008A680`. The cast-read ruling requires the PS1 assembly and the restored
+`src/pc/functest/func_80046A0C.c` fixture. A future retry needs verified halfword declarations and fresh byte-identity evidence.
+
 `Stage_choice_increment` / `Stage_choice_set` (were `func_8003B4BC` / `func_8003B540`, 1 and 5 lines) are MATCHING with the word read
-written as `*((u32 *)row + (record >> 4))` at each use, no word / shift locals.
+written as `*((u32 *)row + (record >> 4))` at each use. Both address whole words in the declared `s32 D_800BD3B8[]` through its
+corresponding unsigned type `u32`. The stage-to-group table `D_80089F04` is read at its declared signed byte width.
