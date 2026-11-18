@@ -13,19 +13,16 @@ before `card.at`, or no life_max) is an "unknown" join: counted apart in the tot
 reach New Game (a missing parent, a cycle) is an error. The forge total is `forge_census.py --chain`'s (every entry whose card forges
 any key); the overrides (`stage`/`entry`/`pos`/`car`) are a subset of it.
 
-Merges: with generated content, a merge conflict in or across the block is resolved by running `--write` on the merged tree. It
-takes the span from the first begin marker to the last end marker, on any side of any conflict, and writes the generated block once
-in its place: the conflicts and duplicate markers in the span go, and the lines a conflict side held there are printed as dropped. A
-conflict side with text before its begin marker or after its end marker, a marker outside the span, or an unterminated conflict, is
-an error (exit 2), and the README is left as it was. Conflicts wholly outside the span are left for you. `--check` fails (exit 1) on
-any unresolved conflict in the README.
+Merges: the tool never resolves a merge conflict (m7-chaintable1fix3). When the README holds any git conflict delimiter line
+(`<<<<<<<`, `|||||||`, `=======`, `>>>>>>>` at a line start), `--write` exits 2 and changes nothing, and `--check` exits 1; both
+print the recipe (RECIPE below): take one side whole for the generated block, keep the other side's prose by hand, then `--write`.
 
   .venv/bin/python tools/pc/chain_table.py --write   # rewrite the block
   .venv/bin/python tools/pc/chain_table.py --check   # exit 1 when the block differs from the generated one (prints a diff)
   .venv/bin/python tools/pc/chain_table.py           # print the generated block
 
-Exit 0 ok, 1 drift or an unresolved conflict (`--check`), 2 setup error (markers, tip, owners, a broken chain, a conflict
-`--write` cannot place).
+Exit 0 ok, 1 drift or a conflict delimiter (`--check`), 2 setup error (markers, tip, owners, a broken chain) or a conflict
+delimiter (`--write`).
 """
 import argparse
 import difflib
@@ -178,139 +175,24 @@ def delim(line):
     return None
 
 
-def conflicts(lines):
-    """[(seg, line no)]: the text as segments, ('plain', line) or ('hunk', [side lines], raw lines), with each segment's first line
-    number (1-based). A git conflict is exactly `<<<<<<<`, ours, an optional diff3 `|||||||` and base, `=======`, theirs, `>>>>>>>`;
-    any other delimiter sequence, and a closing, base or separator delimiter outside a conflict, is an error (m7-chaintable1fix2)."""
-    segs, i = [], 0
-    while i < len(lines):
-        d = delim(lines[i])
-        if d is None:
-            segs.append((('plain', lines[i]), i + 1))
-            i += 1
-            continue
-        if d != OPEN:
-            raise SetupError(f'an orphan conflict delimiter {d!r} at line {i + 1} (no `<<<<<<<` opens it)')
-        start, sides, cur, state, i = i, [], [], OPEN, i + 1
-        while True:
-            if i >= len(lines):
-                raise SetupError(f'an unterminated merge conflict at line {start + 1}')
-            l, d = lines[i], delim(lines[i])
-            if d == OPEN:
-                raise SetupError(f'a nested merge conflict at line {i + 1}')
-            if d is not None:
-                want = {OPEN: (BASE, SEP), BASE: (SEP,), SEP: (CLOSE,)}[state]
-                if d not in want:
-                    raise SetupError(f'a bad conflict delimiter sequence at line {i + 1}: {d!r} after {state!r} '
-                                     f'(the conflict opened at line {start + 1})')
-                sides.append(cur)
-                cur, state = [], d
-                if d == CLOSE:
-                    break
-            else:
-                cur.append(l)
-            i += 1
-        i += 1
-        segs.append((('hunk', sides, lines[start:i]), start + 1))
-    return segs
-
-
 def has_conflict(text):
-    """Any conflict delimiter, well formed or not (the drift check never accepts one)."""
-    return any(delim(l) for l in text.splitlines(keepends=True))
+    """The 1-based number of the first conflict delimiter line, well formed or not, or 0."""
+    return next((i + 1 for i, l in enumerate(text.splitlines(keepends=True)) if delim(l)), 0)
 
 
-def legacy_lines(lines):
-    """[bool]: whether each line belongs to a legacy (hand-kept) table: a table row, a blank line, or a `Totals:` paragraph (from its
-    first line to the next blank line)."""
-    out, totals = [], False
-    for l in lines:
-        s = l.strip()
-        totals = (totals or s.startswith('Totals:')) and bool(s)
-        out.append(not s or s.startswith('|') or totals)
-    return out
+RECIPE = ('resolve the README conflict first: take either side whole for the generated block (e.g. `git checkout --ours -- {f}` '
+          'or `--theirs`), put the other side\'s prose back by hand, then run .venv/bin/python tools/pc/chain_table.py --write')
 
 
 def splice(text, new):
-    """(text with the marker block replaced by `new` (which carries both markers), the old block or None, [notes]). The old block is
-    None when merge conflicts in or across the block were resolved: the span from the first segment holding a begin marker to the
-    last holding an end marker is replaced, only when each version of it (ours, theirs, and a diff3 base) holds at most one begin
-    and one end marker in order, and every line it would drop is inside that version's block, blank, or a legacy table line (no
-    marker in that version at all, or the table before a begin / after an end). Anything else is an error: the README is left
-    as it is (m7-chaintable1fix2)."""
+    """(text with the marker block replaced by `new` (which carries both markers), the old block). A text with a conflict
+    delimiter never reaches here (main refuses it)."""
     lines = text.splitlines(keepends=True)
-    segs = conflicts(lines)
-    if not any(s[0] == 'hunk' for s, _ in segs):
-        b = [i for i, l in enumerate(lines) if is_begin(l)]
-        e = [i for i, l in enumerate(lines) if is_end(l)]
-        if len(b) != 1 or len(e) != 1 or e[0] < b[0]:
-            raise SetupError(f'want one begin and one end marker in order, got {len(b)} and {len(e)}')
-        return ''.join(lines[:b[0]]) + new + ''.join(lines[e[0] + 1:]), ''.join(lines[b[0]:e[0] + 1]), []
-
-    def marks(seg, test):
-        return any(test(l) for l in ([seg[1]] if seg[0] == 'plain' else [l for side in seg[1] for l in side]))
-    bs = [k for k, (s, _) in enumerate(segs) if marks(s, is_begin)]
-    es = [k for k, (s, _) in enumerate(segs) if marks(s, is_end)]
-    if not bs or not es:
-        raise SetupError(f'want a begin and an end marker, got {len(bs)} and {len(es)} (counting conflict sides)')
-    sb, se = bs[0], es[-1]
-    if se < sb:
-        raise SetupError(f'the last end marker (line {segs[se][1]}) is before the first begin marker (line {segs[sb][1]})')
-    outside = [segs[k][1] for k in bs + es if k < sb or k > se]
-    if outside:
-        raise SetupError(f'a marker outside the block span (line {outside[0]}); cannot place it')
-    hunks = [segs[k][0] for k in range(sb, se + 1) if segs[k][0][0] == 'hunk']
-    names = ['ours', 'theirs'] + (['base'] if all(len(h[1]) == 3 for h in hunks) else [])
-    pick = {'ours': 0, 'theirs': -1, 'base': 1}
-    pre = post = False
-    for v in names:
-        # the span as this version reads it: (line, the line number of its segment, from a conflict side)
-        span = []
-        for k in range(sb, se + 1):
-            seg, at = segs[k]
-            span += [(seg[1], at, False)] if seg[0] == 'plain' else [(l, at, True) for l in seg[1][pick[v]]]
-        nb = [j for j, (l, _, _) in enumerate(span) if is_begin(l)]
-        ne = [j for j, (l, _, _) in enumerate(span) if is_end(l)]
-        if len(nb) > 1 or len(ne) > 1:
-            raise SetupError(f'the {v} version holds {len(nb)} begin and {len(ne)} end markers (a second copy of the block?); '
-                             'want at most one of each (resolve by hand, keep one block, then --write)')
-        b = nb[0] if nb else len(span)              # no begin: nothing in this version is inside a block
-        e = ne[0] if ne else -1
-        if nb and ne and e < b:
-            raise SetupError(f'the {v} version has its end marker (line {span[e][1]}) before its begin marker')
-        if nb and not ne:
-            e = len(span) - 1                       # the block runs to the span's end (an end marker in another version)
-        if ne and not nb:
-            b = 0
-        # legacy table lines are judged apart before and after the block (a Totals paragraph never runs on from inside it)
-        if b > e:                                   # no marker in this version: all of it must be a legacy table
-            legacy = legacy_lines([l for l, _, _ in span])
-        else:
-            legacy = (legacy_lines([l for l, _, _ in span[:b]]) + [True] * (e + 1 - b)
-                      + legacy_lines([l for l, _, _ in span[e + 1:]]))
-        for j, (l, at, side) in enumerate(span):
-            if b <= j <= e or legacy[j]:
-                continue
-            where = ('before the begin marker' if nb and j < b else 'after the end marker' if ne and j > e
-                     else 'in a side with no block marker')
-            raise SetupError(f'the conflict span at line {at} ({v}): text {where} that is no table line, first: '
-                             f'{l.rstrip()[:100]!r}; cannot place it (resolve that text by hand, keep the markers, then --write)')
-        pre = pre or (bool(nb) and any(not span[j][0].strip() for j in range(b)))
-        post = post or (bool(ne) and any(not span[j][0].strip() for j in range(e + 1, len(span))))
-    notes = []
-    for k in range(sb, se + 1):
-        seg, at = segs[k]
-        if seg[0] == 'hunk':
-            for n, side in enumerate(seg[1]):
-                dropped = [l for l in side if l.strip() and not is_begin(l) and not is_end(l)]
-                if dropped:
-                    notes.append(f'the conflict at line {at}, side {n + 1}: dropped {len(dropped)} table line(s), first: '
-                                 f'{dropped[0].rstrip()[:100]}')
-    head = ''.join(s[1] if s[0] == 'plain' else ''.join(s[2]) for s, _ in segs[:sb])
-    tail = ''.join(s[1] if s[0] == 'plain' else ''.join(s[2]) for s, _ in segs[se + 1:])
-    if any(s[0] == 'hunk' for s, _ in segs[:sb] + segs[se + 1:]):
-        notes.append('conflicts outside the block are left as they are')
-    return head + ('\n' if pre else '') + new + ('\n' if post else '') + tail, None, notes
+    b = [i for i, l in enumerate(lines) if is_begin(l)]
+    e = [i for i, l in enumerate(lines) if is_end(l)]
+    if len(b) != 1 or len(e) != 1 or e[0] < b[0]:
+        raise SetupError(f'want one begin and one end marker in order, got {len(b)} and {len(e)}')
+    return ''.join(lines[:b[0]]) + new + ''.join(lines[e[0] + 1:]), ''.join(lines[b[0]:e[0] + 1])
 
 
 def main(argv=None):
@@ -328,16 +210,17 @@ def main(argv=None):
             sys.stdout.write(new)
             return 0
         text = a.readme.read_text()
-        if a.check and has_conflict(text):
-            print(f'chain_table: DRIFT: {a.readme} holds an unresolved merge conflict; resolve it (in the block: '
-                  '.venv/bin/python tools/pc/chain_table.py --write)')
-            return 1
-        out, old, notes = splice(text, new)
+        at = has_conflict(text)
+        if at:
+            msg = f'{a.readme} holds a merge conflict delimiter at line {at}; ' + RECIPE.format(f=a.readme)
+            if a.check:
+                print(f'chain_table: DRIFT: {msg}')
+                return 1
+            raise SetupError(msg)
+        out, old = splice(text, new)
     except SetupError as e:
         print(f'chain_table: error: {e}', file=sys.stderr)
         return 2
-    for n in notes:
-        print(f'chain_table: {n}')
     if a.check:
         if old == new:
             print('chain_table: ok: the release-chain table matches the manifest')

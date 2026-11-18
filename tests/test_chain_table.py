@@ -83,67 +83,57 @@ def conflict(ours, theirs, base=None):
     return '<<<<<<< HEAD\n' + ours + (f'||||||| base\n{base}' if base is not None else '') + '=======\n' + theirs + '>>>>>>> lane\n'
 
 
+BEGIN_LINE = GEN.split('\n', 1)[0] + '\n'
+
+
 @pytest.mark.parametrize('body', [
-    # the review's probe: the generated block on one side, the old hand table on the other
+    # m7-chaintable1 review: the generated block on one side, the old hand table on the other; diff3 with a base
     conflict(GEN, OLD),
-    # diff3 style, with the base
     conflict(GEN, OLD, base=OLD.replace('hand-edited', 'base')),
-    # the begin marker auto-merged, the end marker inside a conflict (a conflict that crosses a marker)
-    GEN.split('\n', 1)[0] + '\n' + conflict(GEN.split('\n', 1)[1], OLD),
-    # both sides carry the markers (duplicates), and a second conflict inside the block
+    # the begin marker auto-merged, the end marker inside a conflict; duplicate markers with a second conflict in the block
+    BEGIN_LINE + conflict(GEN.split('\n', 1)[1], OLD),
     GEN.replace('| 2 |', conflict('| 2 | ours |\n', '| 2 | theirs |\n') + '| 2 |', 1).replace(ct.END + '\n', '')
     + conflict(ct.END + '\n', ct.END + '\n\n'),
+    # text beside a marker, a marker before the span, an unterminated conflict
+    conflict('prose A\n' + GEN, OLD),
+    conflict(GEN + 'prose B\n', OLD),
+    ct.END + '\n' + conflict(GEN, OLD),
+    '<<<<<<< HEAD\n' + GEN,
+    # m7-chaintable1fix review: a markerless side with revised prose; a second complete copy after merged prose
+    conflict(GEN, OLD + '\nRevised prose after the old table.\n'),
+    conflict(GEN, OLD) + '\nMerged prose between the copies.\n\n' + GEN,
+    # orphan delimiters, a hunk without its separator, a base after the separator
+    '>>>>>>> theirs\n' + GEN,
+    GEN + '||||||| base\n',
+    '<<<<<<< HEAD\n' + GEN + '>>>>>>> lane\n',
+    '<<<<<<< HEAD\n' + GEN + '=======\n' + OLD + '||||||| base\n' + OLD + '>>>>>>> lane\n',
+    # m7-chaintable1fix2 review P2 #1: ours the whole block, theirs a begin marker, a row, then revised prose (no end marker)
+    conflict(GEN, BEGIN_LINE + '| 1 | theirs row |\nRevised prose beside the half block.\n'),
+    # P2 #2: revised prose straight after the legacy Totals line (no blank line between)
+    conflict(GEN, OLD + 'Revised prose straight after the totals.\n'),
+    # P2 #3: a diff3 hunk with the begin marker on both sides and prose in its base, then a two-way hunk with the end marker
+    conflict(BEGIN_LINE + '| 1 | ours |\n', BEGIN_LINE + '| 1 | theirs |\n', base='Base prose kept only in the base.\n')
+    + '| 2 |\n' + conflict(ct.END + '\n', ct.END + '\n\n'),
+    # a conflict wholly outside a correct block
+    GEN + conflict('a\n', 'b\n'),
 ])
-def test_write_recovers_a_merge_conflict_in_or_across_the_block(tmp_path, body):
-    readme, args = run(tmp_path, 'head\n\n' + body + '\ntail\n')
-    assert ct.main(args + ['--check']) == 1                     # an unresolved conflict is never ok
-    assert ct.main(args + ['--write']) == 0
-    out = readme.read_text()
-    assert ct.main(args + ['--check']) == 0
-    assert out.count(ct.BEGIN) == 1 and out.count(ct.END) == 1
-    assert not any(l.startswith(('<<<<<<<', '=======', '>>>>>>>', '|||||||')) for l in out.splitlines())
-    assert out.startswith('head\n\n' + ct.BEGIN) and out.rstrip().endswith('tail')
-    assert 'hand-edited' not in out and 'ours' not in out and 'theirs' not in out
-
-
-@pytest.mark.parametrize('body, msg', [
-    (conflict('prose A\n' + GEN, OLD), 'text before the begin marker'),
-    (conflict(GEN + 'prose B\n', OLD), 'text after the end marker'),
-    (ct.END + '\n' + conflict(GEN, OLD), 'end marker.*before the first begin|marker outside'),
-    ('<<<<<<< HEAD\n' + GEN, 'unterminated'),
-    # m7-chaintable1fix2 P2, the review's first probe: the block on one side, the old table and revised prose (no markers) on the other
-    (conflict(GEN, OLD + '\nRevised prose after the old table.\n'), 'in a side with no block marker.*Revised prose'),
-    # P2, the second probe: a block in a conflict, cleanly merged prose, then a second complete copy
-    (conflict(GEN, OLD) + '\nMerged prose between the copies.\n\n' + GEN, 'a second copy of the block'),
-    # P3: an orphan closing delimiter, and an orphan diff3 base delimiter, outside the block (a partial manual resolution)
-    ('>>>>>>> theirs\n' + GEN, "orphan conflict delimiter '>>>>>>>'"),
-    (GEN + '||||||| base\n', "orphan conflict delimiter '|||||||'"),
-    # P3: a hunk missing its separator, and one with a base after the separator
-    ('<<<<<<< HEAD\n' + GEN + '>>>>>>> lane\n', "bad conflict delimiter sequence.*'>>>>>>>' after '<<<<<<<'"),
-    ('<<<<<<< HEAD\n' + GEN + '=======\n' + OLD + '||||||| base\n' + OLD + '>>>>>>> lane\n',
-     "bad conflict delimiter sequence.*'\\|\\|\\|\\|\\|\\|\\|' after '======='"),
-])
-def test_write_refuses_a_conflict_it_cannot_place(tmp_path, capsys, body, msg):
-    text = 'head\n' + body + 'tail\n'
+def test_any_conflict_delimiter_is_refused(tmp_path, capsys, body):
+    """m7-chaintable1fix3: no recovery. --write exits 2 and leaves the README byte-identical, --check exits 1; both print the recipe."""
+    text = 'head\n\n' + body + '\ntail\n'
     readme, args = run(tmp_path, text)
-    assert ct.main(args + ['--check']) == 1                     # any delimiter is drift, never ok
+    assert ct.main(args + ['--check']) == 1
+    out = capsys.readouterr().out
+    assert 'DRIFT' in out and 'git checkout --ours' in out and ' ok' not in out
     assert ct.main(args + ['--write']) == 2
-    assert readme.read_text() == text                           # never a silent rewrite
-    assert __import__('re').search(msg, capsys.readouterr().err)
+    err = capsys.readouterr().err
+    assert 'merge conflict delimiter at line' in err and 'git checkout --ours' in err and '--write' in err
+    assert readme.read_text() == text
 
 
-def test_check_rejects_an_orphan_closing_delimiter_above_a_correct_block(tmp_path, capsys):
-    """The review's P3 shape: a correct block with a leftover `>>>>>>> theirs` above it is drift, not ok."""
-    readme, args = run(tmp_path, 'head\n>>>>>>> theirs\n' + GEN + 'tail\n')
-    assert ct.main(args + ['--check']) == 1
-    assert 'ok' not in capsys.readouterr().out
-
-
-def test_check_rejects_a_conflict_outside_the_block(tmp_path):
-    readme, args = run(tmp_path, 'head\n' + GEN + conflict('a\n', 'b\n') + 'tail\n')
-    assert ct.main(args + ['--check']) == 1
-    assert ct.main(args + ['--write']) == 0
-    assert '<<<<<<< HEAD' in readme.read_text()                 # left for the user
+def test_a_delimiter_lookalike_is_no_conflict(tmp_path):
+    """Only lines git writes count: an `=======` with trailing text or a longer run of `<` is plain text."""
+    readme, args = run(tmp_path, 'head\n======= not a delimiter\n<<<<<<<< eight\n' + GEN + 'tail\n')
+    assert ct.main(args + ['--check']) == 0 and ct.main(args + ['--write']) == 0
 
 
 def test_a_chain_that_does_not_reach_new_game_is_an_error(tmp_path):
