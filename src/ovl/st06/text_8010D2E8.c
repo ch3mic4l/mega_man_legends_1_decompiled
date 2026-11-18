@@ -28,7 +28,7 @@
 void func_8010D2E8(StgRec *r, s32 arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 n;
-    u8 nx; /* the advanced step, stored once at the shared tail (a plain r->f08++ in each arm is not cross-jumped like the original) */
+    u32 nx; /* the advanced step, stored once at the shared tail (a plain r->f08++ in each arm is not cross-jumped like the original) */
     u8 *scene = D_800C4C48;
 
     if (scene[0] == 0) {
@@ -158,8 +158,8 @@ store:
         r->f02 = 0x14;
         r->f04 = 2;
         r->f03 = 0x80;
-        *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: word store; named byte stores for these four bytes change 8 listing lines and grow the function by 12 bytes */
-        *(u32 *)((u8 *)r + 0x8) = 0; /* PS1-layout: word store; the same holds for these four bytes (each group was tried separately) */
+        STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
+        STG_SET_BYTE_QUAD(r->f08, r->f09, r->state, r->f0B, 0, 0, 0, 0);
         break;
     }
 }
