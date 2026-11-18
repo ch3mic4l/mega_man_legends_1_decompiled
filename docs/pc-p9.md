@@ -752,3 +752,27 @@ and under-charges the fight (three robots, shots, the player's push-out) by abou
 - Redux's interpreter timing is not the console's either, so B buys agreement
   with Redux, not with a PS1. Until a real-console measurement exists, an
   acknowledged deviation for this class is the cheaper choice.
+
+## Earned-card Clozer frame comparisons (m7-framecover1)
+
+The frame tools booted each earned release card on PC and Redux with the same
+six Continue presses and no input after Continue. The PC ran under
+`--cd-timing cpu`. The press phases agree. In all three rooms, CD finish 12
+falls on PC pass 5091 and Redux pass 5092. At the same CD-relative moment the
+display buffer index, address and VRAM Y therefore differ. The stage and
+window agree (19 and 0x26).
+
+| Earned save | Moment | PC / Redux pass | Why it stays out of `make pc-frame` |
+| --- | --- | --- | --- |
+| Clozer area 5 | `cd:12+120` | 5211 / 5212 | CD timing, opposite buffers. RGB agrees. |
+| Clozer area 5 | `cd:12+181` | 5272 / 5273 | CD timing, opposite buffers. Two pixels differ at (41,58)–(42,60), maximum channel delta 9. |
+| Clozer area 9 | `cd:12+120` | 5211 / 5212 | CD timing, opposite buffers. RGB agrees. |
+| Clozer area 9 | `cd:12+181` | 5272 / 5273 | CD timing, opposite buffers. One pixel differs at (178,186), maximum channel delta 57. |
+| Clozer generator room | `cd:12+120` | 5211 / 5212 | CD timing, opposite buffers. RGB agrees. |
+| Clozer generator room | `cd:12+181` | 5272 / 5273 | CD timing, opposite buffers. RGB agrees. |
+
+The two small pixel differences were measured with the buffer phase already
+different. In area 5, sampling the PC one pass later, at the Redux pass
+number, aligned the buffer but changed the picture by 5,150 and 1,177 pixels
+respectively. The equal pass samples are one loop apart relative to CD
+completion. The CD phase difference alone keeps these frames out of the gate.

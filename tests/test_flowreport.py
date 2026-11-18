@@ -59,7 +59,7 @@ def run(d, **th):
     return fr.compute(d, NOW, t)
 
 
-# ---- the eight alerts: trips at the threshold, not below --------------------------------------------------------------------------
+# ---- threshold alerts -----------------------------------------------------------------------------------------------------------
 
 def open_tip(commit_age_h, status="waiting"):
     tip = {"id": "t1", "lane": "laneA", "state": "open", "status": status, "rev": "abcdef123456", "created": 1, "tasks": [], "fixes": [],
@@ -107,6 +107,59 @@ def test_lane_idle_threshold():
     d2 = data(tasks=[task("a", state="done", started=NOW - 3 * H, finished=NOW - 90 * M), task("b", state="running", started=NOW - 80 * M)])
     f, a = run(d2)
     assert "lane_idle_minutes" not in keys(a) and f["idle"]["laneA"]["gaps"] == [10 * M]
+    assert f["idle"]["laneA"]["running"] and f["idle"]["laneA"]["current_gap"] is None
+
+
+def test_parked_lane_is_busy_and_excluded_from_queued_count():
+    d = data(tasks=[task("a", started=NOW - 3 * H, finished=NOW - H),
+                    task("b", state="parked", started=NOW - 40 * M),
+                    task("c", state="queued"), task("d", state="ready")])
+    f, a = run(d)
+    assert not a
+    assert f["idle"]["laneA"]["current_gap"] is None
+    assert f["idle"]["laneA"]["queued"] == 2
+    assert f["summary"]["lanes_idle_now"] == 0
+    assert "- laneA: a task is parked on its jobs" in fr.render_md(f, a, NOW)
+
+
+def test_parked_alert_uses_park_time_and_lists_open_jobs():
+    d = data(tasks=[task("a", state="parked", started=NOW - 26 * H)],
+             jobs=[{"id": "j1", "task": "a", "state": "open", "created": NOW - 3 * H},
+                   {"id": "j2", "task": "a", "state": "done", "created": NOW - 3 * H, "finished": NOW - H},
+                   {"id": "j3", "task": "a", "state": "open", "created": NOW - 2 * H}],
+             parked_at={"a": NOW - 2 * H})
+    assert not run(d)[1]  # Equal to the default limit, even though the first job is older.
+    f, a = run(d, lane_parked_minutes=119)
+    assert a == [("lane_parked_minutes", "a", "laneA: parked on jobs j1, j3 for 2h00m (limit 119m)")]
+    assert f["idle"]["laneA"]["active"] and f["idle"]["laneA"]["current_gap"] is None
+    d["parked_at"]["a"] -= M
+    assert keys(run(d)[1]) == ["lane_parked_minutes"]
+    d["parked_at"].clear()
+    assert run(d)[1] == [("lane_parked_minutes", "a", "laneA: parked on jobs j1, j3 for about 3h00m (limit 120m)")]
+
+
+def test_park_times_reads_current_attempt_for_the_queue(tmp_path):
+    path = tmp_path / "events.log"
+    path.write_text(
+        "2026-11-17T20:50:00-08:00 task-park queue=mml id=a jobs=j1 lane=laneA\n"
+        "2026-11-17T20:51:00-08:00 task-park queue=mml id=a jobs=j2 lane=laneA\n"
+        "2026-11-17T20:52:00-08:00 task-park queue=other id=a jobs=j3 lane=laneA\n"
+        "2026-11-17T20:51:00-08:00 task-park queue=mml id=b jobs=j4 lane=laneA\n"
+        "2026-11-17T20:50:00-08:00 task-park queue=mml id=c jobs=j5 lane=laneA\n"
+    )
+    started = 1794977459.5  # 20:50:59.5 PST
+    tasks = [task("a", state="parked", started=started), task("b", state="running", started=started),
+             task("c", state="parked", started=started)]
+    assert fr.park_times(path, "mml", tasks) == {"a": started + 0.5}
+    assert fr.park_times(tmp_path / "missing", "mml", tasks) == {}
+
+
+def test_queued_only_lane_still_alerts_after_last_task():
+    d = data(tasks=[task("a", started=NOW - 3 * H, finished=NOW - H), task("b", state="queued")])
+    f, a = run(d)
+    assert f["idle"]["laneA"]["queued"] == 1
+    assert f["idle"]["laneA"]["current_gap"] == H
+    assert keys(a) == ["lane_idle_minutes"]
 
 
 def test_inactive_lane_is_not_alerted():
