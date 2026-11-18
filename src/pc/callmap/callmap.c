@@ -54,7 +54,7 @@ static void cm_write(void) {
     FILE *f;
     u32 i, k;
 
-    if (dir == NULL || dir[0] == '\0') {
+    if (dir == NULL || *dir == '\0') {
         return;
     }
     snprintf(path, sizeof(path), "%s/%s.callmap.tsv", dir, cm_leg[0] != '\0' ? cm_leg : "run");
@@ -93,7 +93,11 @@ static void cm_init(int argc, char **argv) {
             const char *base = strrchr(argv[i + 1], '/');
             size_t len;
 
-            base = base ? base + 1 : argv[i + 1];
+            if (base != NULL) {
+                base++;
+            } else {
+                base = argv[i + 1];
+            }
             snprintf(cm_leg, sizeof(cm_leg), "%s", base);
             len = strlen(cm_leg);
             if (len > 6 && strcmp(cm_leg + len - 6, ".press") == 0) {

@@ -198,7 +198,7 @@ def main(argv=None):
             table = merge(nm_text, [(i, read_leg(found[i])) for i in ids if i in found])
             write_table(table, a.out)
             missing = [i for i in ids if i not in found]
-            print(f'callmap: {len(table)} functions from {len(found)} of {len(ids)} legs -> {a.out}'
+            print(f'callmap: {len(table)} functions from {len(found) - len(stray)} of {len(ids)} legs -> {a.out}'
                   + (f' (no table: {", ".join(missing)})' if missing else '') + (f' (left out, no entry: {", ".join(stray)})' if stray else ''))
             return 0
         rows = evidence(read_table(a.table), a.sources, a.all)
