@@ -1570,12 +1570,14 @@ void Stage_idx_hed_init(void) {
     s32 i, j;
 
     for (i = 0; i < 0x800; i++) {
+        PC_HOOK(cpu_idx_record);
         if (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i].node == 0) {
             continue;
         }
         for (j = 0; j < 0x200; j++) {
             u32 node = ((HedRecord *)MEMMAP_PTR(STAGE_HED))[j].node;
 
+            PC_HOOK(cpu_idx_hed_step);
             if (node == 0) {
                 break;
             }
@@ -1738,14 +1740,17 @@ void func_8003A918(u8 *item) {
     in.g = 0x80;
     in.b = 0x80;
     in.cd = 0;
+    PC_HOOK(cpu_light_item);
     for (; cnt != 0; cnt--, prim++) {
         u32 flags = prim->flags;
         u32 a, b, c;
         s32 m, s;
 
         if ((flags & 0x05000000) == 0x04000000) {
+            PC_HOOK(cpu_light_skip);
             continue;
         }
+        PC_HOOK(cpu_light_prim);
         a = prim->a;
         b = prim->b;
         c = prim->c;
