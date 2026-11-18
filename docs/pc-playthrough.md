@@ -304,7 +304,7 @@ death in stage 9 were weak; after it all are covered (pinned in `tests/test_rele
    position and New Game's entry, so most stages show the player falling through a void. Cards made in each stage by real
    play (after P1), or a `--save-entry` per stage that names that stage's own spawn, would make each stage's first area
    playable from a card.
-4. **P4: no same-moment Redux pictures past the first fight (size M).** A closed-loop script made on the PC diverges on Redux
+4. **P4: broader same-moment Redux pictures along the play path (size M).** A closed-loop script made on the PC diverges on Redux
    (the CD-finish lag of `docs/pc-port.md`, "Boot-rung RAM comparison", Timing). Either remove the lag, or make the moments on
    Redux first (a route recorded on Redux, as the user's was) and add them to `config/pc_frame_moments.yaml`. *m7-p5wall1:* area 2's
    black left half (`a2-1.png`) is explained from the code (P5). *m7-pcplay4:* a card at the pose (`--save-stage`,
@@ -326,6 +326,12 @@ death in stage 9 were weak; after it all are covered (pinned in `tests/test_rele
    stayed out: under `cpu` the PC's player jumped one pass after Redux's at pass 6020 (input phase; `docs/pc-p9.md`).
    *m7-inphase6:* `VSync(1)` charges its Redux-measured 65 cycles; scene 2's card `town-scene2` (the `town` bytes) walks
    `config/pc_frame_scene2.press`: `scene2-flutter` (`cd:24+19`) MATCH, 18 moments, 18 match.
+   *m7-framecover1:* 28 moments, 28 match, from nine cards and the plain New Game boot. Five earned saves add ten pictures after
+   Continue under `cpu`. The Cardon chapter 4 underground save point uses `cd:11+120` and `cd:11+181`. Apple Market with the
+   Machine Buster earned, the Sub-city 1 arrival, the Main Gate entry and its inner door each use `cd:12+120` and `cd:12+181`.
+   Each new `cards:` entry names its earned recipe in `config/release_milestones.yaml`. The card generator replays the committed
+   inputs and save passes from New Game through the named save. Three Clozer saves still show a one-pass CD timing difference
+   that changes the display buffer at both sampled moments (P9).
 5. **P5, solved by m7-p5wall1: the barrier in area 2 is the game's gate.** The "garbage texel" wall at z 14592 is drawn by
    the placed-model pool `D_800BF118` (32 slots of 0x50 B; `func_80029B94` -> `Model_draw_placed` -> `func_8002A6E8`, found with
    a gdb watchpoint on the packet words): additive (abr 1) quads from texture page (640, 256) 4 bpp with CLUT (0, 502), whose texels
