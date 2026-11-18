@@ -6818,3 +6818,21 @@ at their original addresses for C and the generated data table references.
 The st14 `Stg_state_tint_step` candidate (`func_8010A138`) waits on the st0e
 and st1d family-file overlaps. The st08 `Stg_player_in_front_box` candidate
 (`func_801054FC`) waits on the st05 and st1a family-file overlaps.
+
+## m7-names57 r1
+
+Added summaries for the st0d row-step handler and five empty callbacks in
+three dispatch tables. The five st09 frame arrays already had comments
+recording their unused slots.
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st0d | `func_801053C4` | `arg0` → `hdr` |
+| st0d | `func_80107DDC` | `temp_a1` → `anim` |
+| st0d | `func_80108C48` | `arg0` → `rec`, `arg1` → `row_words`, `i` → `row`, `j` → `col`, `n` → `entry_count` |
+| st0d | `func_8010A7D4` | `arg0` → `rec`, `temp_s2` → `linked_rec`, `temp_s0` → `linked_matrix_bytes`, `temp_s0_2` → `matrix_bytes`, `temp_a0` → `height`, `temp_v1` → `reset_height` |
+| st09 | `func_80112C84`, `func_80112E7C`, `func_801130F0`, `func_801131FC`, `func_80113490` | `sp10` → `unused_frame_words` |
+
+The two inherited form repairs use existing record-wide loads and
+`STG_SET_HALF_PAIR_WORD` stores. The st0d front-box and row-step names and
+the st09 tint-step name wait for their family files to clear.
