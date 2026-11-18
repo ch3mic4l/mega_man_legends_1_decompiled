@@ -8,8 +8,8 @@ pools D_8009F108 and D_800C3580; src/pc/game/jev_link.h), and the legs below rea
 used come out as an ordinary press file (`--press-out`), and `cdfy` rewrites its pass moments as `cd:N+K` moments from a replay, so the
 release check replays the route deterministically with no walker.
 
-  livewalk.py walk ROUTE.json OUTDIR --card1 MCD --preamble PRESS --from-pass P --end-pass E [--press-out FILE] [--header LINE ...]
-  livewalk.py cdfy SCRIPT OUT --card1 MCD --end-pass E [--from-pass P]
+  livewalk.py walk ROUTE.json OUTDIR [--card1 MCD] --preamble PRESS --from-pass P --end-pass E [--press-out FILE] [--header LINE ...]
+  livewalk.py cdfy SCRIPT OUT [--card1 MCD] --end-pass E [--from-pass P]
 
 Nothing from the disc is kept: the route (JSON) holds points, selectors and button names; the press file holds button timings.
 
@@ -790,7 +790,8 @@ def main(argv=None):
     w = sub.add_parser("walk")
     w.add_argument("route")
     w.add_argument("out")
-    w.add_argument("--card1", type=Path, required=True, help="start from this card (Continue in the preamble), writes only in scratch")
+    w.add_argument("--card1", type=Path, default=None,
+                   help="start from this card (Continue in the preamble), writes only in scratch; none: the preamble starts at New Game")
     w.add_argument("--preamble", required=True)
     w.add_argument("--from-pass", type=int, required=True)
     w.add_argument("--end-pass", type=int, required=True)
@@ -803,7 +804,7 @@ def main(argv=None):
     c = sub.add_parser("cdfy")
     c.add_argument("script")
     c.add_argument("out")
-    c.add_argument("--card1", type=Path, required=True)
+    c.add_argument("--card1", type=Path, default=None)
     c.add_argument("--end-pass", type=int, required=True)
     c.add_argument("--from-pass", type=int, default=0)
     c.add_argument("--step", type=int, default=60)
