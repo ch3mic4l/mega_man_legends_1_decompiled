@@ -6,8 +6,9 @@ reproduce and the story order, so the release manifest's "docs/pc-playthrough.md
 at the right place. The segment sections move to docs/playthrough/<part>.md, in story order.
 
   split                    split the monolithic docs/pc-playthrough.md in place (once)
-  merge BASE THEIRS        (after `git checkout --ours docs/pc-playthrough.md` in a conflicted merge) a branch still carries the monolithic file: split BASE's and THEIRS's versions the same way and
-                           three-way merge each output file into the working tree (git merge-file); exit 1 on conflicts
+  merge BASE THEIRS        (after `git checkout --ours docs/pc-playthrough.md` in a conflicted merge) three-way merge the hub
+                           into the working tree. Route segment sections only when THEIRS is monolithic.
+                           Exit 1 on conflicts and 2 on errors.
   --check FILE             print where each segment heading of FILE would go, change nothing
 
 Each section goes to the part of the first rule its heading starts with; a heading no rule names (a new section) goes where
@@ -50,12 +51,13 @@ def split_text(text):
     """Return (hub_text, {part: text}) for a monolithic file."""
     lines = text.splitlines(keepends=True)
     if any(MARKER in ln for ln in lines):
-        raise SystemExit('playthrough_split: this version is already split')
-    try:
-        seg = next(i for i, ln in enumerate(lines) if ln.rstrip('\n') == '## Segments')
-    except StopIteration:
-        raise SystemExit('playthrough_split: no "## Segments" heading')
-    first = next(i for i in range(seg + 1, len(lines)) if is_heading(lines[i]))
+        raise ValueError('this version is already split')
+    seg = next((i for i, ln in enumerate(lines) if ln.rstrip('\n') == '## Segments'), None)
+    if seg is None:
+        raise ValueError('no "## Segments" heading')
+    first = next((i for i in range(seg + 1, len(lines)) if is_heading(lines[i])), None)
+    if first is None:
+        raise ValueError('no segment sections after "## Segments"')
     intro = lines[seg + 1:first]
     # a fenced block holds "# ..." comment lines, never headings of ours; track fences so a "## " inside one is not a cut
     body = {name: [] for name, _ in PARTS}
@@ -69,7 +71,7 @@ def split_text(text):
                     cur = part
                     break
         if cur is None:
-            raise SystemExit('playthrough_split: first segment heading matches no rule: ' + ln.strip())
+            raise ValueError('first segment heading matches no rule: ' + ln.strip())
         body[cur].append(ln)
     index = ['## Segments\n', '\n', MARKER + '\n'] + intro
     if index[-1].strip():
@@ -123,11 +125,19 @@ def main():
     if len(a.args) != 2:
         ap.error('merge takes BASE THEIRS')
     base, theirs = a.args
-    bhub, bparts = split_text(git_show(base, HUB))
-    thub, tparts = split_text(git_show(theirs, HUB))
-    bad = []
+    btext, ttext = git_show(base, HUB), git_show(theirs, HUB)
+    if MARKER in ttext:
+        # Git already merges the tracked segment files. Keep the entire split hub as a single merge input.
+        bhub = btext if MARKER in btext else split_text(btext)[0]
+        files = [(HUB, bhub, ttext)]
+    else:
+        bhub, bparts = split_text(btext)
+        thub, tparts = split_text(ttext)
+        files = [(HUB, bhub, thub)]
+        files.extend((os.path.join(PART_DIR, name), bparts[name], tparts[name]) for name in bparts)
+    conflicted = False
     with tempfile.TemporaryDirectory() as tmp:
-        for rel, btext, ttext in [(HUB, bhub, thub)] + [(os.path.join(PART_DIR, n), bparts[n], tparts[n]) for n in bparts]:
+        for rel, btext, ttext in files:
             if btext == ttext:
                 continue
             bf, tf = os.path.join(tmp, 'base'), os.path.join(tmp, 'theirs')
@@ -137,11 +147,16 @@ def main():
             if not os.path.exists(ours):
                 open(ours, 'w').write(btext)
             rc = subprocess.run(['git', 'merge-file', '-L', 'ours', '-L', 'base', '-L', 'theirs', ours, bf, tf]).returncode
+            if not 0 <= rc <= 127:
+                raise ValueError('%s: git merge-file failed (exit %d)' % (rel, rc))
             print('%s: %s' % (rel, 'merged' if rc == 0 else '%d conflict(s)' % rc))
-            if rc:
-                bad.append(rel)
-    return 1 if bad else 0
+            conflicted |= rc != 0
+    return int(conflicted)
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+        print('playthrough_split: %s' % exc, file=sys.stderr)
+        sys.exit(2)

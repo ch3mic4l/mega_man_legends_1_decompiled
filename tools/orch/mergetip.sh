@@ -45,12 +45,25 @@ $f: registry merged (lines either side removed are dropped, lines either side ad
         note="$note
 $f: release list appends merged (relmerge.py: both sides' entries by id, count, test ids)." ;;
       docs/pc-playthrough.md)
-        # the lane still carries the monolithic file (split 2026-11-13): split its version the same way and merge each part
-        git checkout --ours $f && .venv/bin/python tools/playthrough_split.py merge $(git merge-base HEAD $SHA) $SHA >> $L 2>&1 \
-          || { echo "MERGE CONFLICT in $LANE: $f (playthrough_split merge left conflicts; merge left open for the orchestrator)"; exit 1; }
-        git add $f docs/playthrough
+        # Keep Git's original result available in case playthrough_split cannot finish.
+        cp "$f" "$S/mt.playthrough" && PB=$(git merge-base HEAD "$SHA") && git checkout --ours "$f" \
+          || { echo "MERGE CONFLICT in $LANE: $f (could not prepare the playthrough merge)"; exit 1; }
+        if .venv/bin/python tools/playthrough_split.py merge "$PB" "$SHA" >> "$L" 2>&1; then
+          git add "$f"
+          # Git may already have a separate conflict in a tracked segment file.
+          if [ -z "$(git ls-files -u -- docs/playthrough)" ]; then
+            git add docs/playthrough
+          fi
+        elif [ "$?" -eq 1 ]; then
+          echo "MERGE CONFLICT in $LANE: $f (plain three-way result is in the working tree; merge left open for the orchestrator)"
+          exit 1
+        else
+          cp "$S/mt.playthrough" "$f" || exit 1
+          echo "MERGE CONFLICT in $LANE: $f (playthrough_split failed; restored Git's original hub conflict; see $L)"
+          exit 1
+        fi
         note="$note
-$f: the lane's monolithic edits split into docs/playthrough/ (tools/playthrough_split.py merge)." ;;
+$f: hub merged three ways; monolithic segment edits, if any, routed into docs/playthrough/ (tools/playthrough_split.py merge)." ;;
       *) echo "MERGE CONFLICT in $LANE: $f (merge left open for the orchestrator)"; exit 1 ;;
     esac
   done
