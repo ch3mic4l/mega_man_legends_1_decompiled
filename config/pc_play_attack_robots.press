@@ -3,7 +3,7 @@
 # saved at pass 95298). config/pc_play_attack_robot1.press (the 1856 robot down at 11232), then tools/pc/doorroute.py walk --card1 --foe-sel
 # 0x1C: 25 idle steps, a walk to (2900, 3100), {"act": "KITE", "ambush": true, "rapid": true, "fire": 2000, "home": [2900, 3100]}: robot 0
 # (768) down at pass 22254 (hp 49); from there a walk to (-1000, 5200) and the same leg at that home: robot 1 (896) down at 27498, hp 24.
-# m7-pcplay14: replayed unchanged after 5785c71dd from the new attack card (config/pc_play_attack.press saved at pass 90028, release-check
+# m7-pcplay14: replayed unchanged after 5785c71dd from the new attack card (config/pc_play_attack.press saved at pass 87281 (90028 before m7-segroute111), release-check
 # entry card-attack; it replaces p9att.mcd): robot 0 down by pass 22251 (hp 49), robot 1 by 27501 (hp 24), as before; end pass 29000 at (-966,
 # -1, 5087), hp 24.
 cd:9+400 START,6

@@ -1,5 +1,5 @@
 # m7-pcplay29 (docs/pc-playthrough.md, row 33, P18/P22): the uptown attack won from the unforged attack card, a press script for pc_game
-# --press-file with --card1 NAME --card1-scratch (card 1: config/pc_play_attack.press saved at pass 90028, release-check entry card-attack;
+# --press-file with --card1 NAME --card1-scratch (card 1: config/pc_play_attack.press saved at pass 87281 (90028 before m7-segroute111), release-check entry card-attack;
 # no flag and no equipment forged: New Game buster, 30 zenny, the Splash Mine earned on the route with 24 energy). Below pass 22257 the
 # presses are config/pc_play_attack_robots.press's (robot 1856 down at 11232 and its wreck's cube, robot 0 down at 22251, hp 49). Then
 # tools/pc/doorroute.py walk --card1 --foe-sel 0x1C from 22262: 30 idle steps (robot 0's wreck blast), (1538, 3700) and (1538, 4400) over

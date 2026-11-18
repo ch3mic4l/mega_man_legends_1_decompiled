@@ -5,7 +5,7 @@
 # robots (pool D_8009F108, selector 0x1C, life 768 / 896 / 1856) stand in row 6 from pass 9198; the walker closes in on the nearest and
 # fires (24 a shot); the 1856 one parks (sub-mode 9) at (2458, -1, 8647) and is shot down from (2235, 8752): fn 3 -> 2 at pass 11232,
 # hp 37. The other two drive a loop (sub-modes 1 / 3) and are not beaten (P18). Button timings only; no game data.
-# m7-pcplay14: replayed unchanged after 5785c71dd from the new attack card (config/pc_play_attack.press saved at pass 90028, release-check
+# m7-pcplay14: replayed unchanged after 5785c71dd from the new attack card (config/pc_play_attack.press saved at pass 87281 (90028 before m7-segroute111), release-check
 # entry card-attack; it replaces p9att.mcd): the 1856 robot down (fn 3 -> 2) by pass 11251, hp 37, as before; end pass 11400 at (2272, -1,
 # 8446), hp 53.
 cd:9+400 START,6
