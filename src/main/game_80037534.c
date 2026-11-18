@@ -357,10 +357,10 @@ void func_80037F60(void) {
 extern SVECTOR D_800A3A10[]; /* the camera angles, passed to RotMatrixYXZ */
 extern s32 D_800A39F0[], D_800A3A00[]; /* two 16-byte blocks; the first receives the negated offset after the copy to the second */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 106 differing lines, 908 / 880 B. Independent whole-RAM fixture: src/pc/functest/func_80037FB4.c; see docs/hard-m7-mainretry4.md. */
 extern s32 D_80098678[]; /* the camera target block (16 bytes; unsized: addressed absolutely in the original) */
 extern s32 D_80098688, D_8009868C, D_80098690;
+#ifdef NON_MATCHING
+/* FUNCTIONAL: 106 differing lines, 908 / 880 B. Independent whole-RAM fixture: src/pc/functest/func_80037FB4.c; see docs/hard-m7-mainretry4.md. */
 void RotMatrixYXZ(SVECTOR *r, MATRIX *m);
 MATRIX *TransposeMatrix(MATRIX *m0, MATRIX *m1);
 s32 rsin(s32 a);
@@ -509,17 +509,17 @@ PS1_LAYOUT(CameraWork, 0xE4);
  * D_8009A598; only those 0xE4 are used). The byte-offset users below are PS1-layout and address the block through &D_800A3958. */
 extern CameraWork D_800A3958, D_8009A478;
 
+extern s32 D_80098668, D_8009866C, D_80098694;
+extern s32 D_80097D28, D_80097D2C, D_80097D48;
+void func_80039A38(s32 rec);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 /* m7-mainfix1: 86 differing lines, 628/588 B; independent assembly model
  * and mutant checks in src/pc/functest/func_80038648.c. */
-extern s32 D_80098668, D_8009866C, D_80098670, D_80098674, D_8009867C, D_80098680, D_80098688, D_8009868C, D_80098690, D_80098694,
-    D_80098698;
-extern s32 D_80097D28, D_80097D2C, D_80097D30, D_80097D34, D_80097D38, D_80097D3C, D_80097D40, D_80097D44, D_80097D48, D_80097D4C, D_80097D50,
-    D_80097D54;
+extern s32 D_80098670, D_80098674, D_8009867C, D_80098680, D_80098698;
+extern s32 D_80097D30, D_80097D34, D_80097D38, D_80097D3C, D_80097D40, D_80097D44, D_80097D4C, D_80097D50, D_80097D54;
 extern s32 D_8009A598[]; /* the word table (0x40 bytes) cleared below ends here */
 extern u8 D_80097D58[];
-void func_80039A38(s32 rec);
 void Camera_distances_reset(void);
 
 #define CAMW(off) (*(s32 *)((u8 *)&D_800A3958 + (off))) /* PS1-layout */
