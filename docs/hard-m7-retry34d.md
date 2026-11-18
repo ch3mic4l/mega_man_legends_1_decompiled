@@ -34,19 +34,21 @@ pointer ruled out of MATCHING on 2026-11-03. Both edited bodies matched with
 st02 command after linking the overlays normally. The original sources
 and linked overlays were restored.
 
-## Open-branch skips
+## Review follow-up
 
-Before each file, checked `git diff --name-only master...BRANCH` for
-`decomp`, `lane3`, `lane4`, `lane6` and `swfix`.
+The original brief mistakenly skipped whole files changed on open branches.
+The section rule permits those files and checks for game-code conflicts
+after each function commit. The six retries below use baseline
+`09f1c7d401cb9daa4c941b1fe790565616d7b1f0`.
 
-| Function | File | Open branch |
-|---|---|---|
-| `func_80057A24` | src/main/game_800485E4.c | decomp |
-| `Stg_actor_reaction_begin` (D10) | src/ovl/st13/text_80104F90.c | decomp |
-| `func_8005D6E8` | src/main/game_800485E4.c | decomp |
-| `func_80037440` | src/main/game_800358F0.c | decomp |
-| `func_8005AB78` | src/main/game_800485E4.c | decomp |
-| `func_8005B85C` | src/main/game_800485E4.c | decomp |
+| Function | Unit and original size | As written | Forms measured and disposition |
+|---|---|---|---|
+| `func_80057A24` | main/game_800485E4, 112 B | 11 / 520, 120 B | Reading the scene flag before saving the cursor gives 4 / 170 at 116 B. Naming the selector or table value ties it. Farm job `lrcvwtfg` (8 cores, 1200 s budget) went from 170 to 0 in 14 iterations by changing the declaration of `func_8001DA8C` from `void` to `char`. That conflicts with the shared callee's signature. Stays FUNCTIONAL. |
+| `Stg_actor_reaction_begin` (D10) | st13/text_80104F90, 180 B | 8 / 338, 168 B | Direct signed fields and a byte representation of the tint give 13 / 573 at 168 B. Taking the declared timer's address and forming the tint byte address after the call gives 12 / 373 at 168 B. Forming both addresses early gives 2 / 10 at 180 B. Farm job `lrhhk6fu` (8 cores, 1200 s) held at 10 after 75,165 iterations. The target saves the base at +0x348 and writes at +0x3F from there. The declared +0x348 member ends before the timer, so a view spanning both would fall outside D7 R2. Stays FUNCTIONAL. |
+| `func_8005D6E8` | main/game_800485E4, 216 B | 48 / 4530, 124 B | Typed row cursor 48 / 4875 at 132 B, indexed search with a shared found path 45 / 4290 at 128 B, byte clear through the row representation 47 / 4750 at 120 B, and member clears 52 / 5935 at 208 B. The target uses a separate +0x20 relocation for the object word, eight word clears across mixed fields, and an unused 8 B frame. The typed row and byte clear avoid a cross-object view, cast word stores and frame forcing. Stays FUNCTIONAL. |
+| `func_80037440` | main/game_800358F0, 244 B | 38 / 2515, 240 B | Mapped signed indices with `memset` give 46 / 2315 at 276 B, and explicit byte clears give 54 / 4025 at 352 B. Both preserve the negative offsets exercised by the fixture. Neither emits the four distinct GP-relative word stores into the byte counters. A word view of the counter array or an unproved split of its storage would change the declared layout. Stays FUNCTIONAL. |
+| `func_8005AB78` | main/game_800485E4, 304 B | 46 / 1515, 300 B | Direct slot access and the unsigned-byte switch tie the baseline. Separate state guards give 51 / 2265 at 296 B. The target rereads the state and cursor and interleaves the global flag update with the corner loads and stores. The repeated field reads give no distinct use under D7. Stays FUNCTIONAL. |
+| `func_8005B85C` | main/game_800485E4, 304 B | 24 / 2130, 296 B | Shared return with defined cursor wrap and the early flags load both tie the baseline with `PS1_ORDER` intact. Removing the barriers also ties on PS1, where they are no-ops. On PC the fixture exercises overlap with the global flag, so its ordering still matters. Separate state guards give 31 / 2995 at 288 B. The PS1 compiler combines state and cursor reads and changes the order of the global write and corner stores. Stays FUNCTIONAL. |
 
 ## B1 near-misses
 
