@@ -141,8 +141,8 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_8003A744` | `main/game_80037534` | 34 | 464 / 468 | `hard-ptrorder.md:753` | eligible |
 | `func_8003A918` | `main/game_80037534` | 136 | 724 / 780 | `hard-m7-mainuntried2.md:17` | eligible |
 | `func_8003AD14` | `main/game_80037534` | 49 | 1068 / 1068 | `hard-m7-lane6.md:203` | excluded: over 1,000 B |
-| `func_8003B4BC` | `main/game_80037534` | 21 | 132 / 132 | `hard-m7-mainbig4.md:16` | eligible |
-| `func_8003B540` | `main/game_80037534` | 10 | 116 / 116 | `hard-m7-functd7.md:29` | excluded: device-bound: negated index (docs/hard-m7-functd7.md:29) |
+| `Stage_choice_increment` | `main/game_80037534` | 21 | 132 / 132 | `hard-m7-mainbig4.md:16` | eligible |
+| `Stage_choice_set` | `main/game_80037534` | 10 | 116 / 116 | `hard-m7-functd7.md:29` | excluded: device-bound: negated index (docs/hard-m7-functd7.md:29) |
 | `func_8003B5B4` | `main/game_8003B5B4` | 43 | 764 / 764 | `hard.md:731` | eligible |
 | `func_8003BE6C` | `main/game_8003BE40` | 5 | 528 / 528 | `hard-m7-mainsecond1.md:20` | eligible |
 | `func_8003EEC0` | `main/game_8003BE40` | 6 | 712 / 712 | `hard-m7-maintwentythird1.md:9` | eligible |
@@ -250,7 +250,7 @@ The measured inventory above is the immutable starting snapshot; end figures bel
 | `func_8001782C` | 8 | 7 | 52 / 52 | Reversed end comparison; register allocation remains. Complement spelling gives 7 lines but 44 B / score 625, so not retained. |
 | `func_80020A4C` | 10 | 10 | 356 / 360 | Baseline retained. Real typed scratchpad window is 49 / 352 B; initializing pad before GTE call 11 / 356 B. Stack pad store and first bound load timing remain. |
 | `func_8002CB18` | 18 | 18 | 196 / 196 | Baseline retained. Typed record cursor gives 41 / 160 B, typed tail 36 / 164 B; unsigned packed loads tie. Independent queue/callback fixture committed first, 2,066,697 checks; angle-shift and store-order mutants killed. |
-| `func_8003B4BC` | 21 | 6 | 132 / 132 | Typed 128-word row and explicit choice increment. Only address-add operand order plus relocation labels differ. Existing fixture passes 98,562 checks. Twin `func_8003B540` already uses the row form; its cancelling-index form remains excluded. |
+| `Stage_choice_increment` | 21 | 6 | 132 / 132 | Typed 128-word row and explicit choice increment. Only address-add operand order plus relocation labels differ. Existing fixture passes 98,562 checks. Twin `Stage_choice_set` already uses the row form; its cancelling-index form remains excluded. |
 | `func_800267AC` | 22 | 22 | 416 / 416 | Baseline retained. Typed 12-byte records tie; typed scratch vector 34 / 416 B, named model LODs 33 / 420 B, nested depth branches 34 / 408 B. Saved mask/group registers and prologue scheduling differ. Independent GTE/callback fixture committed first; 411,103 checks, both threshold-equality and bitmap-clear mutants killed. |
 | `func_8001AA8C` | 25 | 13 | 460 / 460 | Natural separate play calls and priority store before mode. Existing fixture passes 14,155,786 checks. Remaining sound-state base addressing and call scheduling; no early one-use pointer introduced. |
 | `func_80058F18` | 25 | 25 | 988 / 996 | Baseline retained. Typed choice record 63 / 920 B, counter-before-choice stores 51 / 944 B, s32 old index 51 / 964 B; nested active condition ties. Narrow old-index shifts, branch-delay stores and held-mask scheduling remain. |
@@ -297,7 +297,7 @@ The unchanged baseline compiles and deliberately incompatible signatures fail wi
 | `func_8001E4C4` | j435 / wohfakk2 | Completed 1,800 s, 142,563 iterations, 2,543 errors; score 20 adds a one-shot do-while around the counter/pointer increments. No natural matched form obtained; baseline retained. |
 | `func_8003EEC0` | j436 / wohg6w74 | Completed 1,800 s, 87,616 iterations, 1,544 errors; score 175 rejected: overwrites the live target address with func_80041044's result, then uses it in the distance call. |
 | `func_8001782C` | j433 / wogp5h0r | Completed 1,800 s, 152,041 iterations, 1,217 errors; score 55 rejected: replaces a with a & b before the complement, a redundant algebraic scheduling form. |
-| `func_8003B4BC` | j438 / woz3rvga | Completed 1,800 s, 68,537 iterations, 2,244 errors; no output candidate scored better than the protected starting form. Retained natural row form is 6 lines / 132 B. |
+| `Stage_choice_increment` | j438 / woz3rvga | Completed 1,800 s, 68,537 iterations, 2,244 errors; no output candidate scored better than the protected starting form. Retained natural row form is 6 lines / 132 B. |
 | `Island_map_marker_draw` (submitted as `func_80062880`) | j439 / wqwx7dux | Completed 1,800 s, 178,369 iterations, 7,523 errors; best candidate score 20 introduces a one-use char condition before the ternary. Not adopted: the independently found natural if/else clamp already gives a device-free score-zero match. |
 
 No compiler setting, real signature, or excluded function is changed.
@@ -315,7 +315,7 @@ No compiler setting, real signature, or excluded function is changed.
 | 7 | `func_8001782C` | 8 | 52 / 52 |
 | 8 | `func_80020A4C` | 10 | 356 / 360 |
 | 9 | `func_8002CB18` | 18 | 196 / 196 |
-| 10 | `func_8003B4BC` | 21 | 132 / 132 |
+| 10 | `Stage_choice_increment` | 21 | 132 / 132 |
 | 11 | `func_800267AC` | 22 | 416 / 416 |
 | 12 | `func_8001AA8C` | 25 | 436 / 460 |
 | 13 | `func_80058F18` | 25 | 988 / 996 |

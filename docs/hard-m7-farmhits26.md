@@ -21,7 +21,7 @@ or only matches with a device. None got a new run.
 | `func_8002DD1C` | 270k iterations; only a device form scores 0 |
 | `func_8005A634` | the hit needs `do {} while (0)` |
 | `func_8005B5D8` | 141k iterations |
-| `func_8003B540` | 18 min run, best 15 |
+| `Stage_choice_set` | 18 min run, best 15 |
 | `func_80031F84` | the hit reads a never-assigned local (UB) |
 | `func_80031D5C` | 566k iterations |
 | `func_80039E50` | 355k iterations, unchanged |

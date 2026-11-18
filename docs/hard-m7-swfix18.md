@@ -69,7 +69,7 @@ Measured in place, the `#ifdef` dropped and the C unchanged (`tools/diff.py FUNC
 |---|---|---|
 | `func_80067E18` | `game_80064060.c` | **MATCH** (not converted: the 12-function cap and coder3's card file this round; the next round's first) |
 | `func_8005DC10` | `game_800485E4.c` | 2 lines (score 60); **MATCHING since this task** (one temporary for the zero test and the row offset, from a 20-minute permuter run; four hand forms first, 2 lines each, and three loop shapes 2 or 3 lines) |
-| `func_8003B540` | `game_80037534.c` | 5 lines (35) |
+| `Stage_choice_set` | `game_80037534.c` | 5 lines (35) |
 | `func_8001FB24` | `game_8001F23C.c` | 6 lines (30) |
 | `func_8001E4C4` | `game_8001DDE4.c` | 6 lines (38) |
 | `func_800323FC` | `actor_anim.c` | 7 lines (45) |

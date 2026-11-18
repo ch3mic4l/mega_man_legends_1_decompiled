@@ -35,7 +35,7 @@ Figures are `tools/diff.py FUNC --nonmatching`.
 - `func_80062CF0` (`game_8006259C.c`): the print loop as `for` and as `do`/`while`, the `D_800987D4[0] = 0` store folded
   into the call by a comma expression, the row read as `*D_8008DBF4[i]` and as `D_8008DBF4[i][0]`. All stay at the
   5-line baseline.
-- `func_8003B4BC`, `func_8003B540`: the remaining lines are cc1's operand order in `addu a2,v1,v0` (row first; the target
+- `Stage_choice_increment`, `Stage_choice_set`: the remaining lines are cc1's operand order in `addu a2,v1,v0` (row first; the target
   adds the index first). This is not the maspsx literal-address case, so the `MEMMAP_PTR` clue does not apply. The logged
   forms (docs/hard-ptrorder.md, hard-m7-lane4h.md) were not repeated.
 - `func_80038370` (frame gap without a covering sibling), `Camera_move_start_scene_hold` (the `0xff` constant's
