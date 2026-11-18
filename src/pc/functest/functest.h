@@ -1043,7 +1043,6 @@ void functest_st08_func_8010E6C4(void);
 
 void functest_st1d_func_8010B988(void);
 
-void functest_st1d_func_8010ADCC(void);
 void functest_st1d_func_8010CDE4(void);
 
 

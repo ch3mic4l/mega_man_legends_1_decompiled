@@ -302,7 +302,6 @@ void func_8010AD08(ObjHdr *h) {
  * func_80036294(f0D), copies the matrix at obj + (f03 << 5) + 0x208 into f160 and passes it to
  * Actor_joint_pose_build. Then f15E = 0x4210, f78 = 0, f6E = fB0 = fB2 = byte [8] of the
  * D_80098844[f02] record << 6, the byte at +0x73 = its byte [0xA], and f0E |= 2. */
-#ifdef NON_MATCHING
 void func_8010ADCC(u8 *h) {
     StgRec *rec = (StgRec *)h;
     u8 *obj;
@@ -332,9 +331,6 @@ void func_8010ADCC(u8 *h) {
     *((u8 *)rec + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA]; /* PS1-layout: a byte inside f70 */
     rec->f0E |= 2; /* after the f73 store in the source: earlier, cc1 reloads D_80098844 */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010ADCC);
-#endif
 
 extern u32 D_80114D5C[];
 
