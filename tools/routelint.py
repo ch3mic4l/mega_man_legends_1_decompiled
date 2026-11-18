@@ -283,11 +283,17 @@ def git(root, *args):
         raise SystemExit(f"routelint: git {' '.join(args)}: output not UTF-8 ({e.reason} at byte {e.start})")
 
 
+def names(root, *args):
+    """The paths a `git diff`/`diff-tree` lists, NUL-delimited (`-z`): a name with a space, a quote or non-ASCII bytes is one
+    unquoted path, never split or left in Git's C quoting (m7-retrolint4fix2 review, finding 3)."""
+    return [n for n in git(root, *args[:1], "-z", *args[1:]).split("\0") if n]
+
+
 def changed_ids(entries, root, base, head):
     """The ids whose manifest entry or press files differ between BASE and HEAD (None: the working tree)."""
-    names = set(git(root, "diff", "--name-only", base, *([head] if head else [])).split())
-    old = {e["id"]: e for e in (yaml.safe_load(git(root, "show", f"{base}:{MANIFEST}")) or {}).get("milestones", [])} if MANIFEST in names else None
-    return {e["id"] for e in entries if route_files(e) and (set(route_files(e)) & names or (old is not None and old.get(e["id"]) != e))}
+    names_ = set(names(root, "diff", "--name-only", base, *([head] if head else [])))
+    old = {e["id"]: e for e in (yaml.safe_load(git(root, "show", f"{base}:{MANIFEST}")) or {}).get("milestones", [])} if MANIFEST in names_ else None
+    return {e["id"] for e in entries if route_files(e) and (set(route_files(e)) & names_ or (old is not None and old.get(e["id"]) != e))}
 
 
 RANGE_RE = re.compile(r"([0-9A-Za-z_./^~-]+)\.\.([0-9A-Za-z_./^~-]+)")
@@ -331,9 +337,9 @@ def range_check(root, report, base, head):
 
 
 def range_docs(root, base, head):
-    """The docs (`docs/**`) the range changed that are still there: [V1] reads their evidence lines."""
-    names = git(root, "diff", "--name-only", base, *([head] if head else [])).split()
-    return [n for n in names if n.startswith("docs/") and (Path(root) / n).is_file()]
+    """The docs (`docs/**`) the range changed and did not delete (`--diff-filter=d`: the revision tree decides, not the disk): [V1]
+    reads their evidence lines, and one it cannot read is a finding, never dropped."""
+    return [n for n in names(root, "diff", "--name-only", "--diff-filter=d", base, *([head] if head else [])) if n.startswith("docs/")]
 
 
 def owners(root, base, head, entries):
@@ -341,9 +347,9 @@ def owners(root, base, head, entries):
     rng = f"{base}..{head or 'HEAD'}"
     files, ids = set(), set()
     for c in git(root, "log", "--first-parent", "--no-merges", "--format=%H", rng).split():
-        names = git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", c).split()
-        files |= set(names)
-        if MANIFEST in names:
+        changed = names(root, "diff-tree", "--no-commit-id", "--name-only", "-r", c)
+        files |= set(changed)
+        if MANIFEST in changed:
             def load(r):
                 try:
                     return {e["id"]: e for e in (yaml.safe_load(git(root, "show", f"{r}:{MANIFEST}")) or {}).get("milestones", [])}

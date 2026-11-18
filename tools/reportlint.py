@@ -74,13 +74,14 @@ def git(tree, *args):
 
 
 def show_strict(tree, rev_path):
-    """(text, None) of `git show REV:PATH`, or (None, reason) when it is missing or not UTF-8."""
+    """(text, None) of `git show REV:PATH`, or (None, reason) when git cannot show it or it is not UTF-8 (the caller lists only
+    paths the revision holds, so a failed lookup is a read failure, never a deletion)."""
     try:
         r = subprocess.run(["git", "show", rev_path], cwd=tree, capture_output=True)
     except OSError as e:
         return None, e.strerror or str(e)
     if r.returncode:
-        return None, None
+        return None, r.stderr.decode("utf-8", errors="replace").strip() or "git show failed"
     try:
         return r.stdout.decode("utf-8"), None
     except UnicodeDecodeError as e:
@@ -105,6 +106,26 @@ def results_schema(res):
     if res.get("dirty") is not None and not isinstance(res["dirty"], list):      # null: a packed run (release_check.py dirty())
         return f"`dirty` is {type(res['dirty']).__name__}, not a list"
     return None
+
+
+def changed_names(tree, base, tip, at):
+    """([paths], None) the range BASE..TIP changed that the revision AT still holds, NUL-delimited (`-z`: a name with a space or
+    non-ASCII bytes is one unquoted path; m7-retrolint4fix2 review, finding 3), or ([], reason). A path AT does not hold was
+    deleted: it is left out by the revision tree, never by a failed read."""
+    out = []
+    for args in (["diff", "-z", "--name-only", base, tip], ["ls-tree", "-r", "-z", "--name-only", "--full-tree", at]):
+        try:
+            r = subprocess.run(["git", *args], cwd=tree, capture_output=True)
+        except OSError as e:
+            return [], e.strerror or str(e)
+        if r.returncode:
+            return [], r.stderr.decode("utf-8", errors="replace").strip() or f"git {args[0]} failed"
+        try:
+            out.append([n for n in r.stdout.decode("utf-8").split("\0") if n])
+        except UnicodeDecodeError as e:
+            return [], f"a path is not UTF-8 ({e.reason} at byte {e.start})"
+    held = set(out[1])
+    return [n for n in out[0] if n in held], None
 
 
 def find_tree(report):
@@ -221,10 +242,14 @@ def lint(report_path, brief_path=None, tree=None):
             out.append(("T2", rline, f"the review range ends at {rng[1]} ({rtip[:9]}), the tree's HEAD is {head[:9]}: name the tip handed in, "
                         "and run the lints over that whole range"))
         if rbase and rtip:
-            for f in (git(tree, "diff", "--name-only", rbase, rtip) or "").splitlines():
+            at = head or rtip
+            changed, why = changed_names(tree, rbase, rtip, at)
+            if why:
+                out.append(("V1", rline, f"cannot list the files {rng[0]}..{rng[1]} changed ({why}): their evidence claims are unchecked"))
+            for f in changed:
                 if not (f.startswith("docs/") or f.endswith(".press")):
                     continue
-                body_at, bad = show_strict(tree, f"{head or rtip}:{f}")
+                body_at, bad = show_strict(tree, f"{at}:{f}")
                 if bad:
                     out.append(("V1", rline, f"{f}: cannot read it at {(head or rtip)[:9]} ({bad}): its evidence claims are unchecked"))
                 if body_at:
