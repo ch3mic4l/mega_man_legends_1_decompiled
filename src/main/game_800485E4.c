@@ -9797,16 +9797,13 @@ extern s8 D_800C1B69[]; /* Game_work byte (outside the gp window: [] keeps lui a
 void func_8005E144(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d);
 void func_8005E9F8(RectU16 *arg0);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: direct asm-derived fixture src/pc/functest/func_8005DE28.c checks
- * gates, signed cell deltas, call order and callee-visible rectangles. Grouping
- * the four live rectangles reduced 45 to 41 differing lines, 276/276 B
- * (m7-mainfix1). Remaining differences are load/store and register scheduling. */
 /* Draws the stage marker on the map overlay while D_80098004 has bit 1 set and D_800C1B69 is 0: the cursor position D_80098014/D_80098018
  * (reset to (8, 0x60) while D_8009801C is 0), the player's offset from the current stage's table entry in units of 0x200, and a
  * 0x36-square frame behind it (func_8005E9F8). */
 void func_8005DE28(void) {
-    struct { RectU16 pos, size, delta, frame; } draw;
+    RectU16 pos, size, delta, frame;
+    s32 row;
+    s32 origin_x, origin_y;
 
     if (D_800C1B69[0] != 0) {
         return;
@@ -9818,23 +9815,23 @@ void func_8005DE28(void) {
         D_80098014 = 8;
         D_80098018 = 0x60;
     }
-    draw.delta.x = ((D_800B51C4[0] - D_8008D1A4[D_80098794 * 6]) >> 9) - 5;
-    draw.delta.y = ((D_800B51C8[0] - D_8008D1A6[D_80098794 * 6]) >> 9) - 5;
+    row = D_80098794;
+    origin_x = D_8008D19C[row].f08;
+    origin_y = D_8008D19C[row].f0A;
     D_80098034 = 6;
-    draw.size.x = 0xB;
-    draw.size.y = 0xB;
-    draw.frame.w = 0x36;
-    draw.frame.h = 0x36;
-    draw.pos.x = D_80098014;
-    draw.pos.y = D_80098018;
-    draw.frame.x = D_80098014 + 6;
-    draw.frame.y = D_80098018 - 0x3C;
-    func_8005E144(&draw.pos, &draw.size, &draw.delta, &draw.frame);
-    func_8005E9F8(&draw.frame);
+    delta.x = ((D_800B51C4[0] - origin_x) >> 9) - 5;
+    delta.y = ((D_800B51C8[0] - origin_y) >> 9) - 5;
+    pos.x = D_80098014;
+    pos.y = D_80098018;
+    size.x = 0xB;
+    size.y = 0xB;
+    frame.x = (u32)D_80098014 + 6;
+    frame.y = (u32)D_80098018 - 0x3C;
+    frame.w = 0x36;
+    frame.h = 0x36;
+    func_8005E144(&pos, &size, &delta, &frame);
+    func_8005E9F8(&frame);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DE28);
-#endif
 
 extern s16 Map_pan_x; /* the map view's pan, in pixels, kept within +-0x20 (Map_view_update: the D-pad moves it by 2 a frame) */
 extern s16 Map_pan_y;
