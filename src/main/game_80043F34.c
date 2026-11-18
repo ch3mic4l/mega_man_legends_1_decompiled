@@ -980,12 +980,12 @@ void func_80045750(u8 *rec) {
 
 /* Counts the byte at +0xB of the record down by one; when it reaches zero the byte at +8 goes up by 2 (PS1-layout). */
 void StgFx_countdown_skip(u8 *rec) {
-    u8 count;
+    u32 count;
 
     count = rec[0xB] - 1;
     rec[0xB] = count;
     if (!(count & 0xFF)) {
-        rec[8] = (u8)(rec[8] + 2);
+        rec[8] = rec[8] + 2;
     }
 }
 

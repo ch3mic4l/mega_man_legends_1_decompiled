@@ -1267,7 +1267,7 @@ void func_80061224(u8 *unused) {
 void Player_order_swap(u8 *base, s32 i, s32 j) {
     u8 *elem_i = base + i;
     u8 *elem_j = base + j;
-    u8 saved = elem_i[0x454];
+    u32 saved = elem_i[0x454];
 
     elem_i[0x454] = elem_j[0x454];
     elem_j[0x454] = saved;
