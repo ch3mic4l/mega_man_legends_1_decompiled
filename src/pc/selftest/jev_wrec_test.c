@@ -60,9 +60,10 @@ static void check_wrcut(void) {
     CHECK(jev_wrcut_count(idx, flag_top, NULL) == 1);
 }
 
-/* m7-segroute114fix (segroute114 review P2): the state line's tail as jev_link.c writes it with --jev-recs and --jev-wrec: the wrec
- * fields, then the pieces, in a 4096-byte buffer whose recs / shots already filled most of it. The wrec fields come out whole, the
- * pieces list holds whole items only, and ` pieces=` is left out when even ` pieces=-` would not fit. */
+/* m7-segroute114fix (segroute114 review P2): the state line's tail as jev_link.c writes it with --jev-recs and --jev-wrec, through
+ * the same jev_state_tail (m7-segroute114fix2: swapping its two calls fails these checks): the wrec fields, then the pieces, in a
+ * 4096-byte buffer whose recs / shots already filled most of it. The wrec fields come out whole, the pieces list holds whole items
+ * only, and ` pieces=` is left out when even ` pieces=-` would not fit. */
 static int piece_top(const IdxRecord *rec, void *ctx) {
     (void)ctx;
     return rec->node == 0xDEAD ? -1 : (int)(rec->node & 1);
@@ -92,8 +93,7 @@ static int pieces_whole(const char *list) {   /* "-" or p<R>:<x>:<z>:<d> items j
 static void tail_at(char *buf, size_t size, size_t fill, const u16 *wrec, int n, const s32 *states) {
     memset(buf, 'x', fill);
     buf[fill] = '\0';
-    jev_wrec_text(buf, size, wrec, n, states, 0, idx);
-    jev_pieces_text(buf, size, idx, 1, piece_top, NULL);
+    jev_state_tail(buf, size, wrec, n, states, 0, idx, 1, 1, piece_top, NULL);   /* the production tail (jev_link.c), its order */
 }
 
 static void check_tail(void) {

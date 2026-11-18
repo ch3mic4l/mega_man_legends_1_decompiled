@@ -217,12 +217,11 @@ static int pool_index(u32 addr, const u8 *pool, int records, int stride) {
  * +4 (signed; the record's world x and z, on a 256-unit grid: st05's group-0 record 79 at (-1024, 5632) and 82 at (-2560, 6144), where the
  * uptown boss's missed kind-1 shots wear them; m7-segroute114) and its live d (+6, low 12 bits; 0 = worn down, cleared at the save).
  * `pieces=-` with none, outside gmode 3 or with no window group (as wrcut's -3 / -1); a record whose flag word cannot be read ends the
- * list. Whole items only: a full buffer drops the rest. */
-static void append_pieces(char *buf, size_t size) {
+ * list. Whole items only: a full buffer drops the rest. jev_state_tail writes it (jev_wrec.h); this is its `ok`. */
+static int pieces_ok(void) {
     s8 group = D_80089F04[(u8)Game_stage];
 
-    jev_pieces_text(buf, size, (const IdxRecord *)MEMMAP_PTR(STAGE_IDX), group >= 0 && group < 4 && (u8)D_800C1B10[0] == 3,
-                    wrcut_flag_top, NULL);
+    return group >= 0 && group < 4 && (u8)D_800C1B10[0] == 3;
 }
 
 static void append_recs(char *buf, size_t size) {
@@ -352,13 +351,11 @@ void pc_jev_state_text(char *buf, size_t size) {
         append_recs(buf, size);
     }
     /* --jev-wrec (m7-uptown2): ` wr<G>_<R>=<state>` per named stage window record, its 2-bit state in group G of D_800BD3B8 (0x200 bytes a
-     * group, 16 records a word; what func_8003B2D4 reads and Stage_choice_set writes; saved at image +0x480) */
-    jev_wrec_text(buf, size, j.wrec, j.wrec_n, D_800BD3B8, D_80089F04[(u8)Game_stage], (const IdxRecord *)MEMMAP_PTR(STAGE_IDX));
-    /* m7-segroute114fix (segroute114 review P2): the pieces after --jev-wrec's fields, the line's last field, so a long list never
-     * crowds those fields out of the buffer (it writes only whole items) */
-    if (j.recs) {
-        append_pieces(buf, size);
-    }
+     * group, 16 records a word; what func_8003B2D4 reads and Stage_choice_set writes; saved at image +0x480); then, with --jev-recs, the
+     * pieces as the line's last field, so a long list never crowds those fields out of the buffer (it writes only whole items;
+     * m7-segroute114fix). jev_wrec.h's jev_state_tail holds that order, and pc_selftest checks it (m7-segroute114fix2). */
+    jev_state_tail(buf, size, j.wrec, j.wrec_n, D_800BD3B8, D_80089F04[(u8)Game_stage], (const IdxRecord *)MEMMAP_PTR(STAGE_IDX), j.recs,
+                   j.recs ? pieces_ok() : 0, wrcut_flag_top, NULL);
 }
 
 /* the end line, the error lines, and the end of the process (exit status 0, or 1 with errors) */

@@ -125,4 +125,15 @@ static inline void jev_pieces_text(char *buf, size_t size, const IdxRecord *idx,
     }
 }
 
+/* the state line's tail (m7-segroute114fix2, segroute114fix review P2): --jev-wrec's `n` fields, then, with --jev-recs (`pieces`), the
+ * pieces as its last field. The one place that order lives: jev_link.c's pc_jev_state_text writes the tail through it and pc_selftest's
+ * check_tail drives it at every fill to the buffer's end, so a swapped order fails the selftest. */
+static inline void jev_state_tail(char *buf, size_t size, const u16 *wrec, int n, const s32 *states, int group, const IdxRecord *idx,
+                                  int pieces, int pieces_ok, JevWrcutFlagTop flag_top, void *ctx) {
+    jev_wrec_text(buf, size, wrec, n, states, group, idx);
+    if (pieces) {
+        jev_pieces_text(buf, size, idx, pieces_ok, flag_top, ctx);
+    }
+}
+
 #endif
