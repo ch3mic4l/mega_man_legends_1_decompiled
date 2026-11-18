@@ -1402,6 +1402,32 @@ at life 33 of 80, so the forest card's Continue gave +47. m7-pcplay70 puts a det
 - Evidence: `build/pc/sr107/rs/swr3/v015/probe.log` (ignored): life 80 at 30474 and at 30476, `S pass=` lines; no hit after 26710
   (`build/pc/sr107/rs/road1/probe.log`: `routesearch.py hits` prints 0 hits to 30400).
 
+## P-S111: the attack card at full life (m7-segroute111)
+
+`card-attack` (`config/pc_play_attack.press`, from New Game) saved at 30 of 80: stage 9 (the husband's maze, entered at 41770) cost
+50 in four hits, at 43726 and 43818 (a kind-3 snake's bite and a kind-6 shot at the slope's top) and at 47690 and 47910 (the snakes
+on the way back). m7-segroute111 keeps the presses below 43571:
+- Stage 9 by `tools/pc/livewalk.py walk` from 43571 (no card: the preamble from New Game; `--card1` is optional since this task):
+  the ramp to (22831, 8371); a HUNT of the kind-0x19 snakes the husband waits on, within 1600 (a wider hunt walks over a kill's drop:
+  Zenny 30, not the card's 20); a HUNT of the kind-3 snake inside the husband's area (fire 500, dodge side 1); the talk by CIRCLE facing
+  yaw 0 from the fence at (22809, 7506) (st09 `func_801080B8` starts it only when no other in-use record lies in its area, so the
+  snake must go first); a 385-step WAIT for the scene; the old climb presses; the way back as walking legs with no hit, and the exit
+  by CIRCLE at yaw 1941: stage 9 left at 46447 (was 49190) at life 80, Zenny 20.
+- The old presses from 49827 follow, moved by -2747. Uptown's foes move with the timing: -2743 + k for k in -6..6 gives no hit only
+  for k -6, -4, -3, 2 and 5 (the others take 16..40 or end in stage 4); k -4 is taken. The card is saved at 87281 (was 90028) in the
+  same place, stage 5 area 1 at (5634, -1, -1599) yaw 2048, life 80 (checks at 65608 and 87279). `route-attack` (the same file to
+  its end) ends at 91353 (was 94100) at (1016, -1, 7587), life 80.
+- The new card differs from the old (`build/pc/cards/release-run-a2apv3kj-card-attack.mcd`) in life (+0x1CC, 30 -> 80), play time
+  (+0x31..+0x37, +0x105..+0x108), the seal's seed and sum words (+0x170, +0x1B0, +0x1F0, +0x370, +0x1D30, +0x1EE0 blocks) and the map
+  visit record (+0x1331..+0x134C, inside `D_800BC9B8`'s image +0x1280..+0x1C7F: the live walk visits other cells of stage 9's
+  maps; the user's ruling of 2026-11-17 keeps such a card). Place, Zenny, inventory, weapon, flags and chapter are equal.
+- All six children (`route-attack_card`, `-robot1`, `-robots`, `-item`, `-unforged`, `card-attack-unforged-win`) replay every state
+  line identically from either card, rand_calls too (step 1; ignored `build/pc/sr111/kold/*.jev` against `build/pc/sr111/knew/*.jev`).
+- `card-attack-unforged-win` (life 11) stays a join: robot 1 costs 35 and the boss 50 (61 -> 11); 36 live KITE legs on the boss from
+  31790 (near 400, 600, 800; far 900, 960, 1020, 1100; turn 150, 250, 350; Splash Mine) end at best at 11, most die (ignored
+  `build/pc/sr111/boss2/`).
+- Evidence: `build/pc/sr111/final1/probe.log` (ignored): life 80 at 65608, 87279, 87280 and 91353, `S pass=` lines.
+
 ## P-71: Energy Charge before the cardon arrival save (m7-pcplay71)
 
 `card-earned-cardon-arrival-survey` (`config/pc_play_seg_cardon_earned_arrival.press`) saved at life 42 of 80, so its Continue

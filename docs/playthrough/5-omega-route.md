@@ -30,7 +30,7 @@ tasks' records; the cards show only the life at the save.
 
 | # | Entry (card it saves) | Start | Card at | Life at the save / life_max | Join below life_max | Forge / override | Owner |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `card-attack` | `new_game` | 90028 | 30 / 80 (check at 90026) | yes, +50 | none | lane6 (m7-pcplay14) |
+| 1 | `card-attack` | `new_game` | 87281 | 80 / 80 (check at 87279) | no (m7-segroute111) | none | lane6 (m7-pcplay14); lane3 m7-segroute111 (stage 9 live-walked) |
 | 2 | `card-attack-unforged-win` | `card-attack` | 38201 | 11 / 80 (check at 38200) | yes, +69 | none | lane3, earlier tasks (segroute52/65/67); outside this brief |
 | 3 | `card-cityhall-unforged-heal` | `card-attack-unforged-win` | 53683 | 80 / 80 (check at 53682) | no | none | lane6 (merged with its Clozer work) |
 | 4 | `card-road-stage10` | `card-cityhall-unforged-heal` | 30476 | 80 / 80 (check at 30474) | no | none | lane3 (m7-segroute107: Yass live-walked with no hit, the old save pose kept; was 32 at 30352) |
@@ -72,7 +72,7 @@ tasks' records; the cards show only the life at the save.
 | 40 | `seg_lake_earned_mb_maingate_omega_through` | `card-lake-earned-mb-maingate-door-omega` | - | (no card: ends at the title, stage 1 at 72060; life 56 -> 112 by the game's own stage-27 load at 51330) | - | none | lane3 (m7-segroute105) |
 
 Card images (ignored, retained under `build/pc/cards/`; m7-segroute106fix):
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-attack.mcd` (saved at pass 90028): life 30 of 80.
+- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-attack.mcd` (saved at pass 90028): life 30 of 80. Superseded by m7-segroute111: card `build/pc/cards/release-run-lhy7l96_-card-attack.mcd` (saved at pass 87281): life 80 of 80.
 - Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-attack-unforged-win.mcd` (saved at pass 38201): life 11 of 80.
 - Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-cityhall-unforged-heal.mcd` (saved at pass 53683): life 80 of 80.
 - Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-road-stage10.mcd` (saved at pass 30352): life 32 of 80. Superseded by m7-segroute107: card `build/pc/cards/sr107-road-s30476.mcd` (saved at pass 30476): life 80 of 80.
@@ -204,10 +204,9 @@ None is on lane3's Omega branch (links 37 to 40 are all at life_max), so m7-segr
 
 | Card | Life / max | Deficit | Owner |
 | --- | --- | --- | --- |
-| `card-attack-unforged-win` | 11 / 80 | 69 | lane3 (m7-segroute107: open; best 43 at the save by a boss-fight wait, and a run across the save dies in the City Hall raid) |
+| `card-attack-unforged-win` | 11 / 80 | 69 | lane3 (m7-segroute107/111: open; best 43 at the save by a boss-fight wait, and a run across the save dies in the City Hall raid; 36 live boss KITE legs no better) |
 | `card-lake-earned-mb-boss-won` | 16 / 80 | 64 | lane6 (E6) |
 | `card-lake-earned-mb-street3-out` | 36 / 96 | 60 | lane6 (m7-pcplay63) |
-| `card-attack` | 30 / 80 | 50 | lane3 (m7-segroute107: open; best 38 at the save by one stage-9 hit dodged) |
 | `card-lake-earned-mb-uptown-win` | 48 / 96 | 48 | swfix (Uptown, E3) |
 | `card-lake-earned-mb-clozer-area9` | 40 / 80 | 40 | lane6 (E6) |
 | `card-earned-cardon-arrival-survey` | 42 / 80 | 38 | pending t47 (lane6 m7-pcplay71: 80) |
