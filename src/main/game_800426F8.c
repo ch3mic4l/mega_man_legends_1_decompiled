@@ -301,7 +301,8 @@ void func_80042DF8(u8 *rec) {
 void func_80042F78(u8 *rec) {
     s32 phase = *(s8 *)(rec + 0x178);
     s32 idx = *(s8 *)(rec + 0x171);
-    u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */ /* u16: as u32 or s32, 1 differing line */
+    /* PS1-layout */
+    u16 held = *(u16 *)(rec + 0x11C); /* u16: as u32 or s32, 1 differing line */
     s32 r;
     u8 *slots;
 

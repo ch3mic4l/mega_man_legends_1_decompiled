@@ -3602,7 +3602,8 @@ extern s8 D_800C1B65[]; /* a game_work byte: the mode selector of the pad words 
  * What D_800C1B65 selects (the pad layout of the two players?) is not known, so the name stays. */
 void func_80041EF4(u8 *rec, s32 accel_step, s32 speed_limit) {
     u16 first = *(u16 *)(rec + 0x124); /* PS1-layout */
-    u16 second = *(u16 *)(rec + 0x126); /* PS1-layout */ /* u16: as u32 or s32, 4 differing lines */
+    /* PS1-layout */
+    u16 second = *(u16 *)(rec + 0x126); /* u16: as u32 or s32, 4 differing lines */
 
     if (*(u16 *)(rec + 0x11C) & (first | second)) {
         Actor_aim_pitch_step(rec, accel_step, speed_limit, D_800C1B65[0] == 0 ? first : second);
