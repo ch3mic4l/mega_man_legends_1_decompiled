@@ -29,6 +29,7 @@
 
 extern s32 D_80098824[];
 
+extern u32 D_80098934[];
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
  * matched (docs/hard-m7-lane6.md): 138 differing lines at 1,040 B against 1,104, score 4,065 (m7-lane6big3; 207 lines, score 8,590 before), most of
@@ -48,7 +49,6 @@ extern s8 D_80097C40, D_80098340, D_80098344;
 extern u8 D_80098348, D_8009834C;
 extern u8 D_80089888[]; /* colours of the cycling palette (5) */
 extern u16 D_80097C44[]; /* clut per colour */
-extern u32 D_80098934[];
 typedef struct {
     u8 pad0[0x70];
     u32 ot0; /* 0x70: the first ordering-table entry of the display buffer */
@@ -727,7 +727,6 @@ void func_8002196C(s32 x, s32 y, s32 tile) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002196C);
 #endif
 
-#ifdef NON_MATCHING
 /* FUNCTIONAL: the independent Tile_faces functest compares RAM, scratchpad, GTE and callback order. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
@@ -932,6 +931,7 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
 #undef SW
 #undef SPAD
 
+#ifdef NON_MATCHING
 /* Draws the tile at src at pos with Tile_faces, without the subdivision variant (func_8002235C is the one with it). */
 void func_80021B14(u8 *src, SVECTOR *pos, u32 flags) {
     Tile_faces(src, pos, flags, 0);
@@ -3435,9 +3435,9 @@ void func_80027678(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027678);
 #endif
 
+extern s32 D_80098550; /* the ordering-table index bias (func_80027F78 sets it) */
 #ifdef NON_MATCHING
 /* Shared by the mesh drawing functions func_80027BE0 and func_80027D94 and their caller func_8002786C (below). */
-extern s32 D_80098550; /* the ordering-table index bias (func_80027F78 sets it) */
 PS1_LAYOUT(SVECTOR, 8);
 
 #endif
@@ -3511,10 +3511,6 @@ void func_8002786C(u8 *pl, u32 *ot) {
 #undef OUT
 #undef CUR
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 49 differing lines, 416 / 436 B (the original walks the index word and the primitive as two cursors of one record stride, copies mesh to t1
- * in the prologue, recomputes &t[1] in the loop and loads the bias again after the tag store; register allocation follows); equivalence test:
- * src/pc/functest/func_80027BE0.c. */
 /* the three vertices of an index word into the GTE and RTPT */
 #define MESH_RTPT3(vt, w) \
     do { \
@@ -3531,6 +3527,10 @@ void func_8002786C(u8 *pl, u32 *ot) {
         gte_rtpt(); \
     } while (0)
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: 49 differing lines, 416 / 436 B (the original walks the index word and the primitive as two cursors of one record stride, copies mesh to t1
+ * in the prologue, recomputes &t[1] in the loop and loads the bias again after the tag store; register allocation follows); equivalence test:
+ * src/pc/functest/func_80027BE0.c. */
 /* the same with the index word's bytes masked in place (m2: the mask of byte 2) */
 #define MESH_RTPT3M(vt, w, m2) \
     do { \
@@ -4983,6 +4983,9 @@ void func_8002B2C8(StgModelRec *rec, s32 flags) {
 }
 #undef SPAD
 
+#define stg_shade(c, rs, gs, bs) \
+    (((((c) & 0xFF) * (rs) >> 7) & 0xFF) | (((((c) & 0xFF00) * (gs)) >> 7) & 0xFF00) | (((((c) & 0xFF0000) * (bs)) >> 7) & 0xFF0000))
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002B644.c); the build keeps the asm. A handwritten function (GTE), the family of func_8002A6E8 (the same head: counts, two record
  * lists, +0xC word, vertex table), called by func_8002B2C8 with the list pointer, the colour table (w30) and the shade word (w2C). */
@@ -4992,9 +4995,6 @@ void func_8002B2C8(StgModelRec *rec, s32 flags) {
  * by a byte of w2C (bits 0..7, 8..15, 16..23) and shifted right by 7; the code byte of the first colour word is the top byte of w2C | 0x34, and of the quads the top byte of the last triangle's third
  * colour (0 when a triangle was drawn, as the colour has no top byte) or else of w2C, | 0x3C. The halfwords of the record go to +0xC (with the high half of the head's +0xC word, bits 5 and 6 cleared,
  * and the fog word at scratchpad 0xE0), +0x18 (with that word's low half in the top), +0x24 and, for a quad, +0x30. */
-#define stg_shade(c, rs, gs, bs) \
-    (((((c) & 0xFF) * (rs) >> 7) & 0xFF) | (((((c) & 0xFF00) * (gs)) >> 7) & 0xFF00) | (((((c) & 0xFF0000) * (bs)) >> 7) & 0xFF0000))
-
 void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
     u8 *head = PS1_P(u8, list);
     u32 *ctab = PS1_P(u32, w30);
