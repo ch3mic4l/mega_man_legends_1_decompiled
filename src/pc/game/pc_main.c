@@ -161,6 +161,7 @@
 #include "pad_script.h"
 #include "ramhash.h"
 #include "runtime.h"
+#include "scene.h"
 #include "snd.h"
 #include "sound_clock.h"
 #include "spu.h"
@@ -458,6 +459,22 @@ static void print_state(const char *what, const PcPassEvent *ev) {
     fflush(stdout);
 }
 
+/* --trace-state: record the museum quest's initial flags and each change at the loop top. */
+static void trace_museum_flags(unsigned pass) {
+    static int last = -1;
+    int request = Sce_flag_test(0x36) != 0;
+    int painter = Sce_flag_test(0x37) != 0;
+    int lipstick = Sce_flag_test(0x549) != 0;
+    int locked = Sce_flag_test(0x7E4) != 0;
+    int flags = request | (painter << 1) | (lipstick << 2) | (locked << 3);
+
+    if (flags != last) {
+        printf("pc_game: museum flags pass=%u flag36=%d flag37=%d flag549=%d flag7e4=%d\n",
+               pass, request, painter, lipstick, locked);
+        last = flags;
+    }
+}
+
 /* --trace-sound: the library's calls and the SPU's key events, one line each (the doc comment at the top) */
 static void on_sound_call(PcSndFn fn, s32 a, s32 b, s32 c, s32 d) {
     printf("pc_game: snd call vblank=%u tick=%u in=%d %s %d %d %d %d\n", pc_clock_vblanks(), pc_snd_seq_now(), pc_snd_seq_in_tick(),
@@ -584,6 +601,7 @@ static void on_input_pass(const PcPassEvent *ev) {
             snprintf(what, sizeof(what), "seq 0/0 playing %d", playing);
             print_state(what, ev);
         }
+        trace_museum_flags(ev->pass);
     }
 }
 

@@ -11,6 +11,7 @@
 # (6144, -1, 24576), lane3's seg_forest_chapter2_card pose. Card: saved at pass 50684 (release-check card-forest-entrance, which then
 # forges the rest of the uptown loadout onto it, the life item now earned: the only forge left on this chain). Button timings only;
 # no game data.
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
