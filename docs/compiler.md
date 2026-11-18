@@ -288,7 +288,7 @@ main, unsigned char) and vary one axis.
 - *D1 amendment, 2026-10-14 (seventh): `src/main/game_8005ECE0.c` (`func_8005ECE0`..`func_80062490`, 38 functions, 0x8005ECE0..0x8006259C) is compiled at `-G0`, the rest of main
   stays `-G32` (provisional).* Approved by the user (put to them after m7-userpath33/34), adopted in m7-userpath34 r2. Evidence, measured on the binary and the C:
   - `func_8005ECE0` (the START screen's second step) reads the message-window flags `D_80098A58` by `lui`/`lw` (14 lines of its asm differ at `-G32`, where a scalar `extern s32` is
-    `$gp`-relative), while the functions of the same file before it (`func_8005DE28`, 31 references, `func_8005E144`, 6) and `Island_map_reset` after it use `$gp` for the same kind
+    `$gp`-relative), while the functions of the same file before it (`Map_stage_marker_draw`, 31 references, `func_8005E144`, 6) and `Island_map_reset` after it use `$gp` for the same kind
     of global: the original file was compiled as two units, and the split falls in the middle of ours.
   - The boundaries: `func_8005E144` (0x8005E144, the last function before with a `$gp` reference) and `Island_map_reset` (1 reference, with `Island_map_step` 2 and `func_80062CF0` 5 after
     it) cannot join. The block is every function from `func_8005ECE0` to `func_80062490`: none of the 38 has a `$gp` reference (`objdump` of the expected object), so the cut costs them
