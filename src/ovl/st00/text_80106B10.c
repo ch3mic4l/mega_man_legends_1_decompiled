@@ -421,8 +421,9 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80106B10);
 typedef void StgU8Fn(u8 *);
 extern u32 D_8011C028[];
 /* The same function as st09's func_8010A574 (identical asm: tools/families.py). */
-/* Dispatches the actor through D_8011C028 after updating f308 from the
- * probe. Advances animation if f08 is unchanged and clears the linked status. */
+/* Updates f308 from the probe when active and dispatches the actor through
+ * D_8011C028. Advances animation if fAC matches the saved selection, then
+ * clears the status word at 0x320. */
 void func_80106F48(StgRec *rec) {
     u8 *sub;
     s32 flags;
@@ -868,8 +869,9 @@ s32 func_8010A448(StgRec *);
 extern u32 D_8011C068[];
 void func_8005D6E8(u8 *);
 /* The same function as st09's func_80110018 (identical asm: tools/families.py). */
-/* Dispatches the actor through D_8011C068. Uses the linked flags, health
- * and countdown to update the actor state and request sounds. */
+/* Dispatches the actor through D_8011C068, updates its substate from linked
+ * flags and health, and ticks the countdown. On the opening-ruin defeat
+ * path, sets event flag 0x606 and removes the actor's HUD row. */
 void func_80107B48(StgRec *rec) {
     u16 *fl = (u16 *)rec->f4E0;
     s32 fv;
