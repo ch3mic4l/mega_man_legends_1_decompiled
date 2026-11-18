@@ -3227,6 +3227,9 @@ void func_8010AA54(StgRec *);
  * 0, an identity matrix with RotMatrixX(0), RotMatrixY(f0B << 6), RotMatrixZ(0)), calls
  * func_80031A4C(rec) and returns. Otherwise it writes an identity matrix at rec + 0x18 with
  * RotMatrixZ(D_8011247C[obj->f0B & 7]) and RotMatrixY((s8)f0F << 6), and obj->f0B++. */
+/* NEEDED: composing the f44 address from halfwords and testing the f0D/f0E bytes
+ * separately changes 14 lines (504 to 516 B). The existing St05Orb word view
+ * changes 20 lines (504 B). Widening temp_a0 to s32 or u32 changes 15 lines (504 to 496 B). */
 void func_8010A7D4(StgRec *arg0) {
     StgRec *temp_s2;
     u8 *temp_s0;
