@@ -10,7 +10,8 @@ files whose `-DNON_MATCHING` body builds with 0 differing lines. Every one was r
 | Kind | Functions | Bytes | Done |
 |---|---|---|---|
 | plain (no device) | 1 | 324 | st1d `func_8010ADCC` MATCHING (functest retired), naming pass |
-| allowed device only (FAKEMATCH class), functest registered | 3 | 700 | main `func_80035508` FAKEMATCH(frame-pad), st0e `func_8010645C` FAKEMATCH(D7), st17 `func_8010B458` FAKEMATCH(D7); functests kept |
+| allowed device only (FAKEMATCH class), functest registered | 1 | 232 | main `func_80035508` FAKEMATCH(frame-pad), functest kept |
+| allowed device only, but formlint finds a plainer form | 2 | 468 | st0e `func_8010645C` (D7) and st17 `func_8010B458` (D7): promoted, then reverted to FUNCTIONAL (**question 2**) |
 | allowed device only, no functest | 1 | 628 | st13 `func_80107640` stays FUNCTIONAL: a FAKEMATCH needs a registered functest (found work below) |
 | refused form | 26 | 10,556 | table below; no code change |
 | skipped (another branch changed it) | 1 | 408 | st0e `Stg_actor_variant_init` (farmhits / lane1 changed its lines) |
@@ -59,6 +60,14 @@ commented), so the body went back to MATCHING unchanged.
    read. m7-devsweep2 r2 kept the reuse as a device, but the 11-02 mainrule1 ruling allows reusing a local for a second value when
    the first is fully used before the reassignment (here the reassignment `rect_off = STAGE_RECT_WORD(rect_off)` is the last read of the
    offset). If the reuse is allowed, it can go FAKEMATCH(frame-pad, D7) with its functest `st0c_Stg_entry_setup`, unchanged. Not done here.
+2. st0e `func_8010645C` (268 B; the raw +0xCC block pointer, whose +0x20 is fEC, held across func_8004B414 and func_80048E6C) and
+   st17 `func_8010B458` (200 B; the f4E0 `StgTabRec` view held across func_8001D854 and func_8005D4E8) carry only class D7, build
+   byte-identical and have registered functests. Promoted as FAKEMATCH(D7) (181c9f02c, 43a1b7ccf), then `tools/formlint.py --range`
+   printed PLAIN MATCHES in both (`func_8010645C`: `saved_f54` u16 -> u32, a removable `(s16)`; `func_8010B458`: a removable `(u8)`).
+   Applying them edits the body, which the FAKEMATCH rule forbids; m7-retry36a met the same conflict on `func_8010B458` and its fix
+   (cbf58b12a, review accepted) put it back to FUNCTIONAL, while m7-fakematch4 kept such casts in its FAKEMATCH bodies. Both promotions are
+   reverted (git revert) to follow the later precedent. Choices: (a) FAKEMATCH with the formlint findings left (fakematch4's reading);
+   (b) apply the plain forms to the FUNCTIONAL body first (still byte-identical), then promote; (c) leave them FUNCTIONAL.
 
 ## Found work
 
