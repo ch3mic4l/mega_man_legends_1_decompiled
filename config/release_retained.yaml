@@ -23,7 +23,7 @@ retained:
   class: superseded
   covered_by: seg_ch8_heal_terminal
   last_used: '06cd42fd6'
-  reason: 'chapter 8 to the terminal from seg_ch8_card''s maingate forge (retired with its 18 legs); the heal chain reaches it with no forge'
+  reason: 'chapter 8 to the terminal from seg_ch8_card''s maingate forge (retired with its 18 legs); seg_ch8_heal_terminal reaches it by inputs from the heal card, which inherits seg_lake_takeoff_join_card''s overrides (stage, entry, position, car, chapter, flags and equipment); the terminal leg adds no new override'
 - file: config/pc_play_seg_ch9_subcity1.press
   class: superseded
   covered_by: seg_ch9_heal_subcity1
