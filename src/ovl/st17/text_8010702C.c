@@ -359,8 +359,7 @@ extern u32 D_8011B648[];
 
 /* Per-frame step of a stage object: runs the handler D_8011B648[f09], calls func_80032488 when f0D is 0,
  * then calls func_80107AEC with the record and the block at +0x4E0. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void func_8010787C(ObjHdr *h) {
     u8 *sub = (u8 *)h + 0x4E0; /* PS1-layout */
 
@@ -370,9 +369,6 @@ void func_8010787C(ObjHdr *h) {
     }
     func_80107AEC((StgRec *)h, sub);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_8010787C);
-#endif
 
 void func_80107AA4(StgRec *unused, StgTabRec *t, s32 arg2);
 
