@@ -1804,7 +1804,7 @@ void func_80108040(void *, void *);
 void func_80107DDC(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     StgMove *m = (StgMove *)rec;
-    u8 temp_a1;
+    u8 temp_a1; /* NEEDED: s32 and u32 each differ by one instruction line. */
 
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
