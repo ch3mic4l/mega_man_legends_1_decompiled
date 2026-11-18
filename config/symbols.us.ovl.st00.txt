@@ -5,3 +5,4 @@ Stg_init_bobbing_object = 0x8010606C; // type:func
 Stg_entry_setup = 0x8010038C; // type:func
 Stg_integrate_clamped_velocity = 0x80110070; // type:func
 Stg_kind_actor_init = 0x80104A08; // type:func
+Stg_turn_to_box_midpoint = 0x80108D48; // type:func

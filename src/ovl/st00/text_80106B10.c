@@ -421,6 +421,8 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80106B10);
 typedef void StgU8Fn(u8 *);
 extern u32 D_8011C028[];
 /* The same function as st09's func_8010A574 (identical asm: tools/families.py). */
+/* Dispatches the actor through D_8011C028 after updating f308 from the
+ * probe. Advances animation if f08 is unchanged and clears the linked status. */
 void func_80106F48(StgRec *rec) {
     u8 *sub;
     s32 flags;
@@ -503,6 +505,8 @@ void func_80107060(u8 *obj) {
 
 void func_80107488(StgRec *);
 /* The same function as st09's func_8010A7EC (identical asm: tools/families.py). */
+/* Ticks the linked countdown and advances the actor state when it expires.
+ * Calls func_80107488 to process damage. */
 void func_801071C0(u8 *obj) {
     StgRec *rec = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
     /* u8 kept: widening `step` to s32/u32 gives 5 differing lines (112 -> 104 B) (formlint) */
@@ -527,6 +531,8 @@ void func_801071C0(u8 *obj) {
 
 s32 func_801075D0(StgRec *);
 /* The same function as st09's func_8010A85C (identical asm: tools/families.py). */
+/* Waits for mask 0x01 of f308 before running the timed animation sequence.
+ * Calls func_80107488 to process damage. */
 void func_80107230(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     u16 *pad;
@@ -565,6 +571,8 @@ void func_80107230(u8 *h) {
 }
 
 /* The same function as st09's func_8010A938 (identical asm: tools/families.py). */
+/* Tries to allocate and initialize a kind 5 effect using the linked position.
+ * On success calls func_80047148 and releases the actor through func_80031824. */
 void func_8010730C(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     StgFx *fx = (StgFx *)func_80031618();
@@ -619,6 +627,8 @@ s32 func_801073F0(u8 *obj) {
 }
 
 /* The same function as st09's func_8010AAB4 (identical asm: tools/families.py). */
+/* Reads the packed hit word and updates the actor's health and colour.
+ * Sets the defeat state when the hit depletes its health. */
 void func_80107488(StgRec *rec) {
     u32 amt;
     u32 w;
@@ -720,6 +730,8 @@ extern u32 D_8011C054[];
 void func_80033A28(u8 *arg0);
 void func_8003346C(u8 *arg0);
 /* The same function as st09's func_8010FBB8 (identical asm: tools/families.py). */
+/* Dispatches the actor through D_8011C054 and updates animation from the
+ * state change. Calls the collision helper and clears the linked status. */
 void func_801076E8(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     StgMove *m = (StgMove *)rec;
@@ -856,6 +868,8 @@ s32 func_8010A448(StgRec *);
 extern u32 D_8011C068[];
 void func_8005D6E8(u8 *);
 /* The same function as st09's func_80110018 (identical asm: tools/families.py). */
+/* Dispatches the actor through D_8011C068. Uses the linked flags, health
+ * and countdown to update the actor state and request sounds. */
 void func_80107B48(StgRec *rec) {
     u16 *fl = (u16 *)rec->f4E0;
     s32 fv;
@@ -925,6 +939,8 @@ typedef struct {
 } StgFlagTab;
 PS1_LAYOUT(StgFlagTab, 0x40);
 /* The same function as st09's func_801101D4 (identical asm: tools/families.py). */
+/* Dispatches the actor through D_8011C068 and updates its state from the
+ * linked flags and countdown. Uses func_800341BC to update contact. */
 void func_80107D04(StgRec *rec) {
     StgFlagTab *t = (StgFlagTab *)((u8 *)rec + 0x4E0); /* PS1-layout: sub-record behind the record */
 
@@ -974,6 +990,8 @@ void func_80107D04(StgRec *rec) {
 }
 
 /* The same function as st09's func_801103D0 (identical asm: tools/families.py). */
+/* Releases the actor through func_8003187C and the two linked records
+ * through func_800318D8. */
 void func_80107F00(StgRec *rec) {
     func_8003187C((u8 *)rec);
     func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x514))); /* PS1-layout */
@@ -981,6 +999,8 @@ void func_80107F00(StgRec *rec) {
 }
 
 /* The same function as st09's func_80110410 (identical asm: tools/families.py). */
+/* Sets fAC and updates mask 0x01 of the linked flags when the actor's
+ * flags and linked status allow it. */
 void func_80107F40(StgRec *rec) {
     StgTabLink *t = (StgTabLink *)((u8 *)rec + 0x4E0); /* PS1-layout: the sub-record and the words after it */
 
@@ -1276,6 +1296,8 @@ extern u8 D_8011C0C8[];
 extern u8 D_8011C0F8[];
 extern s16 D_8011C154[3];
 /* The same function as st09's func_80110CA0 (identical asm: tools/families.py). */
+/* Advances the actor's table-driven movement and turns, sampling ground
+ * height through func_80048E6C. Uses fA6 to trigger sounds and effects. */
 void func_801087D0(StgRec *rec) {
     StgSeqTab *t;
     StgSeqEnt *e;
@@ -1416,7 +1438,9 @@ void func_80108C18(StgRec *rec) {
 extern u16 D_8011C0F0[4];
 extern u16 D_8011C0CC[4];
 /* The same function as st09's Stg_turn_to_box_midpoint (identical asm: tools/families.py). */
-void func_80108D48(StgRec *rec) {
+/* Chooses a box midpoint using player position and actor facing.
+ * Steps the actor's yaw and sets mask 0x01 of the linked flags on completion. */
+void Stg_turn_to_box_midpoint(StgRec *rec) {
     u16 *fl = (u16 *)((u8 *)rec + 0x4E0); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the switch, as the original does */
     SVECTOR goal;
@@ -1494,6 +1518,8 @@ void func_80108F80(StgRec *rec) {
 }
 
 /* The same function as st09's func_80111508 (identical asm: tools/families.py). */
+/* Moves the actor during its countdown and samples the ground height.
+ * Restores the previous position when the height change exceeds the limit. */
 void func_80109038(StgRec *rec) {
     u16 *fl = (u16 *)((u8 *)rec + 0x4E0); /* PS1-layout */
     s32 v;
@@ -1668,6 +1694,8 @@ void func_80109180(StgRec *actor) {
 
 extern s16 D_8011C168[3];
 /* The same function as st09's func_80111B08 (identical asm: tools/families.py). */
+/* Runs the timed animation sequence and updates the linked records.
+ * Requests sounds and tries to allocate effects during the sequence. */
 void func_80109638(StgRec *rec) {
     StgSeq4E0 *t;
     StgFx *fx;
@@ -1749,6 +1777,8 @@ void func_80109638(StgRec *rec) {
 
 extern s16 D_8011C170[3];
 /* The same function as st09's func_80111DC0 (identical asm: tools/families.py). */
+/* Runs the timed animation sequence, updating the linked records and
+ * requesting sounds and effects. Selects the next substate at the end. */
 void func_801098F0(StgRec *rec) {
     StgSeq4E0 *t;
     StgFx *fx;
@@ -2041,6 +2071,8 @@ extern s16 D_8011C146;
 extern s16 D_8011C148;
 extern s16 D_8011C14A;
 /* The same function as st09's func_801127A4 (identical asm: tools/families.py). */
+/* Tests the player against two boxes and selects the actor's facing and
+ * the corresponding sequence record. */
 void func_8010A2D4(StgRec *rec) {
     PL_WORK *pl;
     u32 st = rec->state; /* read before the player pointer is formed (matching: the plain switch (rec->state) loads it after) */
@@ -2177,6 +2209,8 @@ void func_80110018(StgRec *arg0);
 #define HIT_TAB_BYTE9(rec) (PS1_P(u8, *PS1_P(u32, D_8009884C + (rec)->f02 * 4))[(rec)->f03 * 0x10 + 9]) /* PS1-layout: byte +9 of the 16-byte entry (f03) of the table (f02) */
 s32 func_80042208(void);
 /* The same function as st09's func_80112918 (identical asm: tools/families.py). */
+/* Reads the hit word and updates health, colour and reaction flags.
+ * Requests a hit sound and updates the linked flags. */
 s32 func_8010A448(StgRec *rec) {
     StgSeq4E0 *t = (StgSeq4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout: sub-record behind the record */
     u32 w;
