@@ -9819,8 +9819,8 @@ void Map_stage_marker_draw(void) {
     origin_x = D_8008D19C[row].origin_x;
     origin_y = D_8008D19C[row].origin_y;
     D_80098034 = 6;
-    delta.x = ((s32)((u32)D_800B51C4[0] - (u32)origin_x) >> 9) - 5;
-    delta.y = ((s32)((u32)D_800B51C8[0] - (u32)origin_y) >> 9) - 5;
+    delta.x = ((D_800B51C4[0] - origin_x) >> 9) - 5;
+    delta.y = ((D_800B51C8[0] - origin_y) >> 9) - 5;
     pos.x = D_80098014;
     pos.y = D_80098018;
     size.x = 0xB;
