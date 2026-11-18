@@ -65,7 +65,7 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
   works (m7-segroute114fix5): the step with no shot only in THROUGH, WAIT and UNTIL legs (KEEP_AT), whose presses no schedule picks;
   the dodge side in a plain walking leg with "dodge" (no "act": it takes no keep step) and in those acts. Every other act (CIRCLE,
   EXPLORE, SHOOT, FIGHT, KITE, HUNT, AIMAT, SEQ, DODGE, ORBIT, TURN) times or sequences its presses, so a keep step between them
-  could move a shot, a release or a response; the route is refused at load (LiveError, KEEP_REFUSED says why for each). The step
+  could move a shot, a release or a response; the route is refused at load by every loader (LiveWalker, doorroute's Walker, check_route: doorroute.check_keep, m7-segroute114fix6; KEEP_REFUSED says why for each). The step
   holds in the act phase only, after a pending message or menu is answered and after the act's own arrival, end and step-budget
   checks (KEEP_AT says where). A keep step is inserted between the act's own steps, never one of them (m7-segroute114fix4, doorroute's act_step): it changes
   none of the act's counters, press schedule, phase or step budget, so the act's own presses and its end are those it has
@@ -111,7 +111,8 @@ def route_presses(route):
 
 
 def check_route(route):
-    """Raise LiveError naming the first press the live probe would refuse: not "BUTTONS HOLD", or a hold below MIN_LIVE_HOLD."""
+    """Raise LiveError naming the first press the live probe would refuse: not "BUTTONS HOLD", or a hold below MIN_LIVE_HOLD; or a
+    refused act's "keep" (check_keep, m7-segroute114fix6)."""
     if not isinstance(route, list):
         raise LiveError("a route is a JSON list of legs")
     for i, where, press in route_presses(route):
@@ -122,6 +123,7 @@ def check_route(route):
         if int(parts[1]) < MIN_LIVE_HOLD:
             raise LiveError(f"leg {i} ({act}) {where} {press!r}: hold {parts[1]} is below {MIN_LIVE_HOLD} passes; the live probe "
                             f"refuses it (`bad reply`, src/pc/game/jev_link.c JEV_MIN_HOLD): hold it {MIN_LIVE_HOLD} or more")
+    check_keep(route)      # m7-segroute114fix6: routesearch's load refuses a refused act's "keep" too
 
 
 def live_records(s, kinds=None, wake=True):
@@ -142,44 +144,15 @@ def find(s, key):
     return None
 
 
-# m7-segroute114fix5 (orchestrator 2026-11-18, after five review rounds each found a keep step breaking a timed act): the proactive keep
-# step runs only in acts whose presses no schedule picks (no elapsed passes, shot index, press-sequence position, heal or response
-# sequence, post-press release or settle): its job is steering a walking leg's line of fire off the discs, and combat and timed acts
-# do without it. KEEP_AT: the acts that take it, where, and why it is safe there; KEEP_REFUSED: every other act and its schedule.
-# A leg of a refused act with "keep" is refused when the route is loaded (LiveWalker); a plain walking leg (no "act") takes no keep
-# step, its "keep" only picks a "dodge" step's side. A keep step is inserted between the act's own steps (doorroute's act_step puts
-# the act's state back), so it counts against no step budget. tests/test_keep_invariant.py derives both sets from the code.
-KEEP_AT = {
-    "THROUGH": "after the arrival and step-budget checks, in place of the steer step: the steer press is chosen from the player's "
-               "point on each sample (toward leg['to']), no counter but the step budget",
-    "WAIT": "after the step-budget check: its own step presses nothing; it ends on its own step count only",
-    "UNTIL": "after the pools-empty and step-budget checks: its own step presses nothing; it ends when the pools empty",
-}
-KEEP_REFUSED = {
-    "CIRCLE": "its presses follow its step count: the turn, three CIRCLE presses at k 31..33, the wait to k 45 or 120, the retry",
-    "EXPLORE": "its random runs count down (left) and a bump queues a jump, a shot and its release",
-    "SHOOT": "fire and release alternate on the shot index",
-    "FIGHT": "its fire sequence follows its step count",
-    "KITE": "fire and release alternate, and its strafe side flips on still steps",
-    "HUNT": "its aim and fire sequence (si), a spot walk-back and its dodge restart the sequence",
-    "AIMAT": "its press sequence (si), once or repeated",
-    "SEQ": "its press sequence (si)",
-    "DODGE": "its responses are timed by elapsed passes (windows, the still window, timed jumps), its heal sequence and its "
-             "pass-scheduled shots",
-    "ORBIT": "its fire and lock presses follow its orbit step count",
-    "TURN": "with 'settle' its presses alternate with settle waits on its step count; held turns speed up, so a press between "
-            "them changes where the turn lands",
-}
+# The keep allow-list and its load-time check live in doorroute (m7-segroute114fix6: one check for every route loader, doorroute's
+# Walker and LiveWalker, and check_route); LiveWalker's refusal raises LiveError.
+KEEP_AT = doorroute.KEEP_AT
+KEEP_REFUSED = doorroute.KEEP_REFUSED
 
 
 def check_keep(route):
-    """Refuse a route whose leg sets "keep" on an act outside KEEP_AT (m7-segroute114fix5), at load time."""
-    for n, leg in enumerate(route):
-        a = leg.get("act")
-        if "keep" in leg and a is not None and a not in KEEP_AT:
-            why = KEEP_REFUSED.get(a, "not an act that takes a keep step")
-            raise LiveError(f"leg {n}: act {a} refuses \"keep\" ({why}); keep runs only in {', '.join(sorted(KEEP_AT))} "
-                            "and a plain walking leg's dodge side")
+    """doorroute.check_keep raising LiveError (m7-segroute114fix6)."""
+    doorroute.check_keep(route, LiveError)
 
 
 def keep_discs(s, kp):
@@ -222,6 +195,8 @@ def aim_err(s, tx, tz):
 class LiveWalker(doorroute.Walker):
     """doorroute.Walker plus the record legs above."""
 
+    KEEP_ERROR = LiveError
+
     def __init__(self, route, fight=False, log=None):
         # an act leg with no point acts at once (doorroute's convention: a point 0, 0 and radius 100000)
         # m7-segroute86: a DODGE leg's "r" is its shot radius, not a walk radius, so a DODGE leg with no point acts at once wherever
@@ -229,8 +204,7 @@ class LiveWalker(doorroute.Walker):
         # middle for a while, ignoring the boss)
         route = [dict(leg, x=leg.get("x", 0), z=leg.get("z", 0), r=leg.get("r", 10 ** 9), _here=leg.get("act") == "DODGE")
                  if "act" in leg and "x" not in leg else leg for leg in route]
-        check_keep(route)
-        super().__init__(route, fight=fight, log=None)
+        super().__init__(route, fight=fight, log=None)     # refuses "keep" on a refused act (check_keep, KEEP_ERROR)
         self.here_phase()
         self.rlog = log
         self.target = None       # the leg's record key (pool, index, kind)

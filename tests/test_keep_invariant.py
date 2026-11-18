@@ -239,8 +239,41 @@ def test_a_refused_act_raises_on_keep(act):
     lw.LiveWalker([dict(NXT), {k: v for k, v in leg.items() if k != "keep"}])     # the same leg without keep loads
 
 
+def test_one_keep_check_for_every_loader():
+    # m7-segroute114fix6 (segroute114fix5 review P1): doorroute's Walker, LiveWalker and check_route share doorroute.check_keep
+    assert lw.KEEP_AT is doorroute.KEEP_AT and lw.KEEP_REFUSED is doorroute.KEEP_REFUSED
+    assert doorroute.Walker.KEEP_ERROR is doorroute.RouteError and lw.LiveWalker.KEEP_ERROR is lw.LiveError
+
+
+@pytest.mark.parametrize("act", sorted(lw.KEEP_REFUSED) + ["FOO"])
+def test_every_loader_refuses_keep(act, tmp_path, capsys):
+    # the fix5 review's probe: the same SHOOT (here: each refused act's) leg with "keep" in each entry point that loads legs
+    leg = dict(LEG, act=act, yaw=0, at=[0, 0], seq=["CROSS 4"], boss=[19], kinds=[67], keep=dict(CROSS))
+    route = [dict(NXT), leg]
+    want = f"act {act} refuses \"keep\""
+    with pytest.raises(doorroute.RouteError, match=want):
+        doorroute.Walker(route)
+    with pytest.raises(doorroute.RouteError, match=want):
+        doorroute.check_keep(route)
+    with pytest.raises(lw.LiveError, match=want):
+        lw.LiveWalker(route)
+    with pytest.raises(lw.LiveError, match=want):
+        lw.check_route(route)                                          # routesearch's route check
+    rp = tmp_path / "route.json"
+    rp.write_text(__import__("json").dumps(route))
+    for mod, tool in ((doorroute, "doorroute"), (lw, "livewalk")):     # `doorroute.py walk` and `livewalk.py walk`
+        out = tmp_path / f"out-{tool}"
+        rc = mod.main(["walk", str(rp), str(out), "--preamble", str(tmp_path / "none.txt"), "--from-pass", "0", "--end-pass", "1"])
+        assert rc == 2 and want in capsys.readouterr().err and not out.exists()
+    ok = [dict(NXT), {k: v for k, v in leg.items() if k != "keep"}]   # the same leg without keep loads in each
+    doorroute.Walker(ok)
+    lw.LiveWalker(ok)
+    lw.check_route(ok)
+
+
 def test_a_walking_leg_and_the_allowed_acts_accept_keep():
     lw.LiveWalker([dict(NXT, keep=dict(CROSS), dodge={"shot": [9]})] + [dict(LEG, act=a, keep=dict(CROSS)) for a in lw.KEEP_AT])
+    doorroute.Walker([dict(NXT, keep=dict(CROSS))] + [dict(LEG, act=a, keep=dict(CROSS)) for a in lw.KEEP_AT])
 
 
 def _returns(act):

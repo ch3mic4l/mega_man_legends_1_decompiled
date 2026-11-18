@@ -184,10 +184,57 @@ def yaw_to(dx, dz):
     return round(math.atan2(-dx, -dz) * 4096 / (2 * math.pi)) & 0xFFF
 
 
+# m7-segroute114fix5 (orchestrator 2026-11-18, after five review rounds each found a keep step breaking a timed act): the proactive keep
+# step runs only in acts whose presses no schedule picks (no elapsed passes, shot index, press-sequence position, heal or response
+# sequence, post-press release or settle): its job is steering a walking leg's line of fire off the discs, and combat and timed acts
+# do without it. KEEP_AT: the acts that take it, where, and why it is safe there; KEEP_REFUSED: every other act and its schedule.
+# A leg of a refused act with "keep" is refused when the route is loaded (every loader: Walker, LiveWalker, livewalk's
+# check_route; m7-segroute114fix6); a plain walking leg (no "act") takes no keep
+# step, its "keep" only picks a "dodge" step's side. A keep step is inserted between the act's own steps (doorroute's act_step puts
+# the act's state back), so it counts against no step budget. tests/test_keep_invariant.py derives both sets from the code.
+KEEP_AT = {
+    "THROUGH": "after the arrival and step-budget checks, in place of the steer step: the steer press is chosen from the player's "
+               "point on each sample (toward leg['to']), no counter but the step budget",
+    "WAIT": "after the step-budget check: its own step presses nothing; it ends on its own step count only",
+    "UNTIL": "after the pools-empty and step-budget checks: its own step presses nothing; it ends when the pools empty",
+}
+KEEP_REFUSED = {
+    "CIRCLE": "its presses follow its step count: the turn, three CIRCLE presses at k 31..33, the wait to k 45 or 120, the retry",
+    "EXPLORE": "its random runs count down (left) and a bump queues a jump, a shot and its release",
+    "SHOOT": "fire and release alternate on the shot index",
+    "FIGHT": "its fire sequence follows its step count",
+    "KITE": "fire and release alternate, and its strafe side flips on still steps",
+    "HUNT": "its aim and fire sequence (si), a spot walk-back and its dodge restart the sequence",
+    "AIMAT": "its press sequence (si), once or repeated",
+    "SEQ": "its press sequence (si)",
+    "DODGE": "its responses are timed by elapsed passes (windows, the still window, timed jumps), its heal sequence and its "
+             "pass-scheduled shots",
+    "ORBIT": "its fire and lock presses follow its orbit step count",
+    "TURN": "with 'settle' its presses alternate with settle waits on its step count; held turns speed up, so a press between "
+            "them changes where the turn lands",
+}
+
+
+def check_keep(route, err=RouteError):
+    """Refuse (raise `err`) a route whose leg sets "keep" on an act outside KEEP_AT (m7-segroute114fix5), at load time; the one
+    check of every route loader (m7-segroute114fix6)."""
+    for n, leg in enumerate(route):
+        if not isinstance(leg, dict):
+            continue
+        a = leg.get("act")
+        if "keep" in leg and a is not None and a not in KEEP_AT:
+            why = KEEP_REFUSED.get(a, "not an act that takes a keep step")
+            raise err(f"leg {n}: act {a} refuses \"keep\" ({why}); keep runs only in {', '.join(sorted(KEEP_AT))} "
+                            "and a plain walking leg's dodge side")
+
+
 class Walker:
     """One decision per state line (jev_pcrun live mode): returns 'A BUTTONS HOLD' or 'Q why'."""
 
+    KEEP_ERROR = RouteError     # what check_keep raises (LiveWalker: LiveError)
+
     def __init__(self, route, fight=True, log=None):
+        check_keep(route, self.KEEP_ERROR)     # m7-segroute114fix6: every loader refuses a refused act's "keep" at load
         self.route, self.fight_on, self.log = route, fight, log
         self.i, self.phase, self.k = 0, "walk", 0
         self.last, self.still, self.hp, self.fight = None, 0, None, 0
@@ -504,7 +551,7 @@ class Walker:
     def keep_hook(self, s, leg):
         """None here; livewalk's LiveWalker steps the boss's line of fire off its "keep" discs (m7-segroute114fix). Only the acts
         of livewalk's KEEP_AT call keep_step (THROUGH, WAIT here; UNTIL there; m7-segroute114fix5): no act with a timed or scheduled
-        press takes a keep step, and LiveWalker refuses "keep" on one (KEEP_REFUSED)."""
+        press takes a keep step, and every loader refuses "keep" on one (check_keep, KEEP_REFUSED)."""
         return None
 
     def fight_leg(self, s, leg):
@@ -697,6 +744,7 @@ def cmd_walk(a):
     import jev_play  # noqa: E402
     import pressscript  # noqa: E402
     route = json.loads(Path(a.route).read_text())
+    check_keep(route)      # m7-segroute114fix6: refused at load, before the out folder or the run (Walker checks again)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     pre = jev_play.load_script_file(a.preamble, min_hold=1)   # walk drives pc_game only, which takes a 1-pass hold (m7-pcplay8)
