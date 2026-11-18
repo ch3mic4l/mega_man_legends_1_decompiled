@@ -547,6 +547,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st0e 0x8010381C` | `Stg_state_tint_step` | func | m7-names54 r1. Runs the stage record’s state handler and advances the packed tint or counts down its hold. The 272 B body shares the master family name from st13. |
 | `st08 0x80108040` | `Stg_init_animated_object` | func | m7-remh0b r1: Initializes the animated object from the first table entry and stores its continuation table. |
 | `st03 0x8010B6D0` | `Stg_init_fixed_position_object` | func | m7-remh0b r1: Initializes the stage object at a fixed position and facing, then starts animation zero. |
 | `st08 0x80106254` | `Stg_init_inward_slide` | func | m7-remh0b r1: Initializes a mover from a random side facing inward and allocates its helper. |
