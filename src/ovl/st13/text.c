@@ -1968,6 +1968,8 @@ void func_80103AFC(StgRec *rec) {
  * The same function as st09's func_80116104 (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the MATCHING form kept a pointer to the +0xD4 field in a saved register across the call (D7, devicelint); this device-free form is the PC body, the PS1 build is INCLUDE_ASM. Tested by src/pc/functest/st13_func_80103B44.c. */
+/* On a hit outside reaction mode 6, computes facing from the hit record,
+ * sets movement and reaction fields, and starts the reaction step. */
 void func_80103B44(StgRec *rec) {
     s32 facing;
 
