@@ -932,7 +932,7 @@ void func_800456D8(u8 *rec) {
 
 extern u8 D_8008A310[]; /* not $gp in the asm: size over 32 or unsized */
 
-/* The move step of a stage effect record (the twin of func_8004622C, handler 1 of the dispatcher above): the velocities (+0x32, +0x34, +0x36) are added to the speeds (+0x2C, +0x2E, +0x30), which are added to the
+/* The move step of a stage effect record (the twin of Stage_pickup_move, handler 1 of the dispatcher above): the velocities (+0x32, +0x34, +0x36) are added to the speeds (+0x2C, +0x2E, +0x30), which are added to the
  * position (+0x38, +0x3A, +0x3C); func_80045AB4 runs, and func_8004B5CC moves the old position to the new one against the stage (the table D_8008A310, 0xC bytes per entry of the kind in +0xA). On a hit the
  * position is the answer of the collision; when the answer has bit 0x1000 the height speed is halved and, below 2, the record restarts (countdown 1, matrix reset, state byte +8 up); func_8004AC8C turns the speed by the answer;
  * func_80045BC8 closes. */
@@ -1002,7 +1002,7 @@ void func_80045980(u8 *rec) {
     func_80031988(rec);
 }
 
-/* Sets the record's halfwords at +0x2E = -0x28 and +0x34 = 5 and moves to the next state (byte +8 up by 1). func_8004676C does the same. */
+/* Sets the record's halfwords at +0x2E = -0x28 and +0x34 = 5 and moves to the next state (byte +8 up by 1). Stage_pickup_take_hop does the same. */
 void func_800459A0(u8 *rec) {
     *(s16 *)(rec + 0x2E) = -0x28;
     *(s16 *)(rec + 0x34) = 5;
@@ -1042,7 +1042,7 @@ void func_80045A7C(u8 *rec) {
     func_80031988(rec);
 }
 
-/* The turn matrix of an effect record, the same as func_80046890 (which has the same body) for the record this state handler belongs to: the matrix at +0x18 is copied to the stack, a random turn is added to the halfwords
+/* The turn matrix of an effect record, the same as Stage_pickup_tumble (which has the same body) for the record this state handler belongs to: the matrix at +0x18 is copied to the stack, a random turn is added to the halfwords
  * +0xE (0x80 + rand() & 0x7F) and +0xC (0x40 + rand() & 0x3F) of the record, RotMatrix builds the rotation (x = +0xE, y = +0xC, z = 0) in the copy, ScaleMatrix scales it by the halfword +0x3E on all three axes,
  * and the copy goes back. */
 void func_80045AB4(u8 *rec) {
@@ -1053,7 +1053,7 @@ void func_80045AB4(u8 *rec) {
     s32 scale_v;
     s32 turn_x;
     u8 *angle_x;
-    int ystep; /* codegen: the constant 0x40 in an int local, as in func_80046890 */
+    int ystep; /* codegen: the constant 0x40 in an int local, as in Stage_pickup_tumble */
 
     mat = *(MATRIX *)(rec + 0x18); /* PS1-layout: the matrix at +0x18 */
     r = rand();
@@ -1226,7 +1226,7 @@ u32 *func_8002D464(void);
 /* Dispatcher of one more kind of stage effect record (one of the 11 dispatchers listed at func_80043F34): calls the handler of the record's state (byte 8, D_8008A6A8, eight entries), after func_80046F38 when
  * D_800986D0 differs from the scratchpad halfword at +2. Then, for a record with byte +3 set and flag 2, in the states 0..4, steps the animation frame (byte +9, 0..3) and puts one textured
  * quad (code 0x2C) into the packet func_8002D464 returns: the record's position words +0x38 / +0x3C, the four texture words from the frame tables D_80097EC0.. and the word of the type (+0xA). */
-void func_8004602C(u8 *rec) {
+void Stage_pickup_update(u8 *rec) {
     u16 uv0, uv1, uv2, uv3;
     s32 frame;
     u32 *packet;
@@ -1258,21 +1258,21 @@ void func_8004602C(u8 *rec) {
     }
 }
 
-void func_80046890(u8 *rec);
-void func_800469A4(u8 *rec);
+void Stage_pickup_tumble(u8 *rec);
+void Stage_pickup_spin(u8 *rec);
 void Stage_effect_pickup_test(u8 *rec);
 
 /* The first step of a stage effect record (136 bytes): sets bit 1 of the flag byte, takes the stage-bank entry for the byte +3 (func_8002F9C4), counts the state byte +8 up,
- * starts the effect 0x9B at the record's own position (+0x38, a StgPos), then runs func_80046890 (byte +3 not 0) or func_800469A4 and Stage_effect_pickup_test, and sets the byte +0xB to 0xFF. */
-void func_800461A4(u8 *rec) {
+ * starts the effect 0x9B at the record's own position (+0x38, a StgPos), then runs Stage_pickup_tumble (byte +3 not 0) or Stage_pickup_spin and Stage_effect_pickup_test, and sets the byte +0xB to 0xFF. */
+void Stage_pickup_start(u8 *rec) {
     rec[0] |= 2;
     func_8002F9C4(rec, rec + 3);
     rec[8]++;
     func_8001A050(0x9B, (StgPos *)(rec + 0x38)); /* PS1-layout: the record's own f38 (StgPos) */
     if (rec[3] != 0) {
-        func_80046890(rec);
+        Stage_pickup_tumble(rec);
     } else {
-        func_800469A4(rec);
+        Stage_pickup_spin(rec);
     }
     Stage_effect_pickup_test(rec);
     rec[0xB] = 0xFF;
@@ -1281,10 +1281,10 @@ void func_800461A4(u8 *rec) {
 extern u8 D_8008A618[]; /* not $gp in the asm: size over 32 or unsized */
 
 /* The move step of a stage effect record (524 bytes; st00-SQUARE): the velocities (halfwords +0x32, +0x34, +0x36) are added to the speeds (+0x2C, +0x2E, +0x30), which are added to the position (+0x38, +0x3A, +0x3C);
- * func_80046890 (byte +3 not 0) or func_800469A4 runs, and func_8004B5CC moves the old position to the new one against the stage (the table D_8008A618, 0x30 bytes per kind and 0xC per entry). On a hit the position is the
- * answer of the collision; when the answer has bit 0x1000, or the countdown byte +0xB reaches 0, the vertical speed is halved, and below 2 the record restarts (countdown 0x96, matrix reset as func_800469A4, state byte +8 up);
+ * Stage_pickup_tumble (byte +3 not 0) or Stage_pickup_spin runs, and func_8004B5CC moves the old position to the new one against the stage (the table D_8008A618, 0x30 bytes per kind and 0xC per entry). On a hit the position is the
+ * answer of the collision; when the answer has bit 0x1000, or the countdown byte +0xB reaches 0, the vertical speed is halved, and below 2 the record restarts (countdown 0x96, matrix reset as Stage_pickup_spin, state byte +8 up);
  * func_8004AC8C turns the speed by the answer; Stage_effect_pickup_test closes. */
-void func_8004622C(u8 *rec) {
+void Stage_pickup_move(u8 *rec) {
     StgPos dst;
     StgPos src;
     s32 hit;
@@ -1296,9 +1296,9 @@ void func_8004622C(u8 *rec) {
     *(u16 *)(rec + 0x3C) += (*(u16 *)(rec + 0x30) += *(u16 *)(rec + 0x36));
     dst = *(StgPos *)(rec + 0x38);
     if (rec[3] != 0) {
-        func_80046890(rec);
+        Stage_pickup_tumble(rec);
     } else {
-        func_800469A4(rec);
+        Stage_pickup_spin(rec);
     }
     hit = func_8004B5CC(&dst, &src, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout: D_8008A618 is rows of 0x30 bytes per kind, 0xC per entry */
     if (hit != 0) {
@@ -1334,8 +1334,8 @@ extern u8 D_8008A622[]; /* the halfword at +0xA of the table entry: not $gp in t
 
 /* A stage effect record's step with a falling height (400 bytes; st00-SQUARE): the countdown byte +0xB counts down and, at 0, the state byte +8 goes up and the countdown restarts at 0x1E + (rand() & 7); func_80048EA4 probes the
  * floor under the record's position (+0x38) from the height speed +0x2E, and when the height +0x3A is above the floor less the entry's halfword at +0xA and 1, the speed grows by +0x34 and is added to the height; then
- * func_8004B5CC moves the old position (copied before to the stack) to the new one against the stage, Stage_effect_pickup_test closes and, for the kind 0, func_800469A4 turns the matrix. */
-void func_80046438(u8 *rec) {
+ * func_8004B5CC moves the old position (copied before to the stack) to the new one against the stage, Stage_effect_pickup_test closes and, for the kind 0, Stage_pickup_spin turns the matrix. */
+void Stage_pickup_wait(u8 *rec) {
     StgPos old;
     s32 floor;
     s32 lim;
@@ -1360,13 +1360,13 @@ void func_80046438(u8 *rec) {
     func_8004B5CC((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout */
     Stage_effect_pickup_test(rec);
     if (rec[3] == 0) { /* PS1-layout */
-        func_800469A4(rec);
+        Stage_pickup_spin(rec);
     }
 }
 
-/* The twin of func_80046438 (388 bytes; st00-SQUARE): the countdown byte +0xB counts down with bit 1 of the flag byte flipped each step (the record blinks) and, at 0, the state byte +8 goes up (no restart, no rand());
+/* The twin of Stage_pickup_wait (388 bytes; st00-SQUARE): the countdown byte +0xB counts down with bit 1 of the flag byte flipped each step (the record blinks) and, at 0, the state byte +8 goes up (no restart, no rand());
  * the fall, the collision move and the closing calls are the same. */
-void func_800465C8(u8 *rec) {
+void Stage_pickup_blink(u8 *rec) {
     StgPos old;
     s32 floor;
     s32 lim;
@@ -1374,7 +1374,7 @@ void func_800465C8(u8 *rec) {
     s32 speed;
     u8 count; /* a byte: the asm wraps it at 8 bits (formlint: a wider local differs in 12 lines) */
 
-    /* PS1-layout: the same record bytes and halfwords as func_80046438, and the flag byte +0 */
+    /* PS1-layout: the same record bytes and halfwords as Stage_pickup_wait, and the flag byte +0 */
     count = rec[0xB] - 1;
     rec[0] ^= 2;
     rec[0xB] = count;
@@ -1393,17 +1393,17 @@ void func_800465C8(u8 *rec) {
     func_8004B5CC((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout */
     Stage_effect_pickup_test(rec);
     if (rec[3] == 0) { /* PS1-layout */
-        func_800469A4(rec);
+        Stage_pickup_spin(rec);
     }
 }
 
 /* Handler that frees its record (func_80031988). */
-void func_8004674C(u8 *rec) {
+void Stage_pickup_free(u8 *rec) {
     func_80031988(rec);
 }
 
 /* Sets the record's halfwords at +0x2E = -0x28 and +0x34 = 5 and moves to the next state (byte +8 up by 1). func_800459A0 does the same. */
-void func_8004676C(u8 *rec) {
+void Stage_pickup_take_hop(u8 *rec) {
     *(s16 *)(rec + 0x2E) = -0x28;
     *(s16 *)(rec + 0x34) = 5;
     rec[8]++;
@@ -1411,11 +1411,11 @@ void func_8004676C(u8 *rec) {
 
 extern u16 D_80097EE0[]; /* per type: the halfword +0x3E */
 
-/* The rising phase of a hopping effect record (the state after func_8004676C, which set the vertical speed +0x2E = -0x28 and the gravity +0x34 = 5): the
+/* The rising phase of a hopping effect record (the state after Stage_pickup_take_hop, which set the vertical speed +0x2E = -0x28 and the gravity +0x34 = 5): the
  * record's matrix at +0x18 is rebuilt each frame, scaled by the size halfword +0x3E (half of it on two axes, all of it on the third) and turned 0x180 about
  * Y; the height +0x3A moves by the speed, the speed grows by the gravity, the size shrinks by D_80097EE0[type] / 8 (type = byte +0xA); once the speed is
  * no longer negative (the top of the arc) the state byte +8 goes up. Which effect it is is not known. Reached by the variant START-SQUP-HOLD. */
-void func_8004678C(u8 *rec) {
+void Stage_pickup_take_rise(u8 *rec) {
     s32 half_size;
     s16 vspeed;
 
@@ -1441,7 +1441,7 @@ void func_8004678C(u8 *rec) {
 }
 
 /* Starts the effect 0x9D (0x9E when the byte at +3 is not 0) at the record's own position (+0x38, a StgPos) with func_8001A050, then frees the record (func_80031988). */
-void func_80046848(u8 *rec) {
+void Stage_pickup_take_end(u8 *rec) {
     s16 id = 0x9D;
 
     if (rec[3] != 0) {
@@ -1451,10 +1451,10 @@ void func_80046848(u8 *rec) {
     func_80031988(rec);
 }
 
-/* The turn matrix of a stage effect record, the arm of func_800461A4 / func_8004622C for the byte +3 not 0 (the other arm is func_800469A4): the matrix at +0x18 is copied to the stack, a random turn is added to the halfwords
+/* The turn matrix of a stage effect record, the arm of Stage_pickup_start / Stage_pickup_move for the byte +3 not 0 (the other arm is Stage_pickup_spin): the matrix at +0x18 is copied to the stack, a random turn is added to the halfwords
  * +0xE (0x80 + rand() & 0x7F) and +0xC (0x40 + rand() & 0x3F) of the record, RotMatrix builds the rotation (x = +0xE, y = +0xC, z = 0) in the copy, ScaleMatrix scales it by the halfword +0x3E on all three axes,
  * and the copy goes back. */
-void func_80046890(u8 *rec) {
+void Stage_pickup_tumble(u8 *rec) {
     SVECTOR rot;
     MATRIX mat;
     VECTOR scale;
@@ -1484,9 +1484,9 @@ void func_80046890(u8 *rec) {
     *(MATRIX *)(rec + 0x18) = mat; /* PS1-layout: the matrix at +0x18 */
 }
 
-/* The turn matrix of a stage effect record (104 bytes), what func_800461A4 runs when the byte +3 is zero (the other arm is func_80046890): the 3x3 matrix at +0x18 is the scale matrix (the halfword +0x3E on the diagonal, zero elsewhere),
+/* The turn matrix of a stage effect record (104 bytes), what Stage_pickup_start runs when the byte +3 is zero (the other arm is Stage_pickup_tumble): the 3x3 matrix at +0x18 is the scale matrix (the halfword +0x3E on the diagonal, zero elsewhere),
  * rotated about Y by the halfword +0xC, which then grows by 0x100. */
-void func_800469A4(u8 *rec) {
+void Stage_pickup_spin(u8 *rec) {
     u16 scale = *(u16 *)(rec + 0x3E); /* PS1-layout: the record's own f3E */
 
     *(u16 *)(rec + 0x26) = 0;
@@ -1559,7 +1559,7 @@ void func_80031988(u8 *rec);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_80046B34.c). Not matched (docs/hard-m7-maintwentyfirst1.md): 67
  * differing lines at 1,032 B against 1,028, score 1,880 (m7-maintwentyfirst1; 99 lines before), register allocation (a2/a3 against t0) and the spill slots, the
- * type-row pointers now computed just before each loop as in the asm. Proposed name: Stage_effect_spray (the effects it makes were not identified). */
+ * type-row pointers now computed just before each loop as in the asm. The records are the pick-up drops (m7-callmap1). */
 /* Sprays effect records around `pos` (8 bytes, copied to +0x38 of each record). spec: byte 0 = count of the first spray (above 0x10 it is 0x10), byte 1 = row of
  * D_8008A5A8, byte 2 = count of the second spray (likewise clamped), byte 3 = its row. Each spray walks the circle in steps of D_80097EFA[count] from rand() & 0xFFF
  * (the second from the first's end angle + 0x800, masked) and takes a record from func_80031618 (none left: that step is skipped, the angle still moves); the first
@@ -1567,7 +1567,7 @@ void func_80031988(u8 *rec);
  * the second's kind 0x19, flags 1, entry D_8009A710, colour 0x02202020. Both: byte +2 0x87, +9 0, a rand() result thrown away, then one rand() r picks the type
  * row[r & 0xF]: 5 or more frees the record again (func_80031988), else +0xA = type, +0x44 = the entry address, +0xC = r & 0xFFF, +0xE = r >> 4, +0x3E from D_80097EE0,
  * the velocity (+0x2C from rcos, +0x30 from rsin of the angle, times D_80097F1C[type] + (r & 3), shifted down 12), +0x2E = D_80097F24[type] + (r & 3), +0x34 = 5,
- * +0x32 and +0x36 cleared. */
+ * +0x32 and +0x36 cleared. Proposed name Stage_pickup_spray (m7-callmap1 call map, docs/naming-log.md). */
 void func_80046B34(void *pos, u32 spec) {
     u32 count;
     u32 step;
@@ -1713,7 +1713,7 @@ extern u32 D_8009892C[];
 void func_80046B34(void *pos, u32 arg1);
 
 /* The first-row twin of func_80047228: the class of the record's animation set (byte +1, func_8002FE74: 0x20, 0x40, 0x60 or 0xE0) picks one of four tables of row lists, entry (byte +2)
- * of the table is a list of rows, and the first word of its first row goes with `pos` to func_80046B34. Another class does nothing. What the rows are was not read (the name stays). */
+ * of the table is a list of rows, and the first word of its first row goes with `pos` to func_80046B34. Another class does nothing. What the rows are was not read (the name stays). Proposed name Stage_pickup_drop_first (m7-callmap1 call map, docs/naming-log.md). */
 void func_80047148(void *rec, void *pos) {
     u8 *bytes = rec;
     u32 tab;
@@ -1746,7 +1746,7 @@ void func_80047148(void *rec, void *pos) {
 
 
 /* The class of the record's animation set (byte +1, func_8002FE74: 0x20, 0x40, 0x60 or 0xE0) picks one of four tables of row lists; entry (byte +2) of the table is a list of 16-byte rows, whose
- * first word of row `row_index` goes with `pos` to func_80046B34. Another class does nothing. What the rows are was not read (the name stays). */
+ * first word of row `row_index` goes with `pos` to func_80046B34. Another class does nothing. What the rows are was not read (the name stays). Proposed name Stage_pickup_drop_row (m7-callmap1 call map, docs/naming-log.md). */
 void func_80047228(void *rec, void *pos, s32 row_index) {
     u8 *bytes = rec;
     u32 tab;

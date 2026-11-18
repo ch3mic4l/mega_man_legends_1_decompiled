@@ -1020,7 +1020,7 @@ void func_8003D6DC(u8 *rec) {
     func_80042044(rec, turn_step, turn_limit);
 }
 
-/* A turn action of an actor record (like func_8003D960 an action run by Actor_action_step; the play path reaches it with R2, LEFT, CIRCLE), PS1-layout. Phase 0 (byte +0xA) picks the turn by the signed byte
+/* A turn action of an actor record (like Actor_action_side_step an action run by Actor_action_step; the play path reaches it with R2, LEFT, CIRCLE), PS1-layout. Phase 0 (byte +0xA) picks the turn by the signed byte
  * +0x112: 1 gives the step -0x80 and the wanted button word +0x12C, 2 gives +0x100 and +0x126, 3 gives +0x80 and +0x12E (any other value leaves the step and the word as they were) and goes on to phase 1.
  * Phase 1 clears the word +0x164 unless the pad word +0x11C holds a button of it and none of the other direction words (+0x124, +0x126, +0x12C, +0x12E), adds the step +0x10E to the angle +0x56 and to the
  * counter +0x116 (both masked to 12 bits) and, when the counter is back at 0, ends the turn: clears +0x112 and +0x9, sets the phase halfword +0xA to 0x100 when the word +0x164 is still set, else 0, and calls
@@ -1077,7 +1077,7 @@ void func_8003D7D4(u8 *rec) {
  * +0x130 / +0x132 does not move (+0x48 = 0); otherwise holding a button of the first word +0x130 sets +0x48 = +0x20 and starts animation 0xF, else +0x48 = -0x20 and animation 0xE.
  * The record is then moved by (0, 0, +0x48) turned by its angle (Actor_move_local), and sound 0x95 is requested while the animation byte +0xA4 is 8 (what the sound is for is not known). The name stays: which
  * action slot this is, and which axis the third component is, is not seen. */
-void func_8003D960(u8 *rec) {
+void Actor_action_side_step(u8 *rec) {
     u32 pad = *(u16 *)(rec + 0x11C); /* PS1-layout */
     u16 first; /* u16: as u32 or s32, 5 differing lines */
     u32 pair;

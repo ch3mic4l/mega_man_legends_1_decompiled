@@ -6688,3 +6688,18 @@ Naming pass over `main/game_8003BE40.c`, `game_80043F34.c` and `game_8005ECE0.c`
 | `func_8003CB20` | `main/game_8003BE40.c` | `Actor_action_stand` | kept (`v`: the masked +0x174) | none |
 | `func_80045038`, `func_80045918`, `func_8004594C` | `main/game_80043F34.c` | `StgFx_countdown_free`, `StgFx_countdown_skip`, `StgFx_countdown_next` | kept (`fx`, `rec`, `count`) | none |
 | `func_80061304` | `main/game_8005ECE0.c` | `Player_order_swap` | kept (`base`, `i`, `j`) | none |
+
+## m7-callmap1 r1
+
+Names from the call map: `pc_game` built with function-entry hooks (`configure_pc.py --callmap`) replayed the whole release manifest
+(374/374 PASS) and `tools/pc/callmap.py evidence` gave, per function, its calls, legs, first leg and pass with the game context, and its
+callers. Of the 172 `func_` functions left in the three files 121 run on the chain and 51 never do (listed in the task report).
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_8003D960` | `main/game_8003BE40.c` | `Actor_action_side_step` | kept | none |
+| `func_8004602C`, `func_800461A4`, `func_8004622C`, `func_80046438`, `func_800465C8`, `func_8004674C`, `func_8004676C`, `func_8004678C`, `func_80046848`, `func_80046890`, `func_800469A4` | `main/game_80043F34.c` | `Stage_pickup_update`, `_start`, `_move`, `_wait`, `_blink`, `_free`, `_take_hop`, `_take_rise`, `_take_end`, `_tumble`, `_spin` (the pick-up drop records: Stage_effect_pickup_test pays them with Game_zenny_add) | kept | none |
+| `func_80046B34`, `func_80047148`, `func_80047228` | `main/game_80043F34.c` | `Stage_pickup_spray` (FUNCTIONAL; replaces the `Stage_effect_spray` proposal), `Stage_pickup_drop_first`, `Stage_pickup_drop_row` proposed: the two drop helpers are called from about 40 overlay files of other lanes (st00/st09/st1a/st1d enemy code in the call map) | kept | none |
+| `func_800600CC`, `func_800605DC`, `func_800602A4` | `main/game_8005ECE0.c` | `Start_buster_screen_step`, `Start_buster_bars_draw`, `Start_buster_bars_blend` | kept | none |
+| `func_80061320`, `func_8006147C`, `func_80062368` | `main/game_8005ECE0.c` | `Buster_levels_rebuild`, `Start_buster_bars_sum`, `Menu_backdrop_draw` proposed: named in lane3's `game_800485E4.c` / `game.c` (callers or comments); `Menu_backdrop_draw` runs from the START screen and from func_80013CA0 (first at Game_work state 9, the death route) | kept | none |
+| `func_80061A2C`, `func_80061E0C`, `func_80062028` | `main/game_8005ECE0.c` | `Start_bar_draw`, `Start_status_strip_draw`, `Start_strip_digits_draw` proposed (FUNCTIONAL): each only runs under the START screen (Game_work state 4) | kept | none |
