@@ -1045,8 +1045,8 @@ void func_8003D7D4(u8 *rec) {
         }
         rec[0xA]++;
     case 1: {
-        u16 pad = *(u16 *)(rec + 0x11C);
-        s16 want = *(s16 *)(rec + 0x164);
+        u32 pad = *(u16 *)(rec + 0x11C);
+        s32 want = *(s16 *)(rec + 0x164);
 
         if (!(pad & want) || (pad & (*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E))) & ~want)) {
             *(s16 *)(rec + 0x164) = 0;
@@ -1078,8 +1078,8 @@ void func_8003D7D4(u8 *rec) {
  * The record is then moved by (0, 0, +0x48) turned by its angle (Actor_move_local), and sound 0x95 is requested while the animation byte +0xA4 is 8 (what the sound is for is not known). The name stays: which
  * action slot this is, and which axis the third component is, is not seen. */
 void func_8003D960(u8 *rec) {
-    u16 pad = *(u16 *)(rec + 0x11C);
-    u16 first;
+    u32 pad = *(u16 *)(rec + 0x11C);
+    u16 first; /* u16: as u32 or s32, 5 differing lines */
     u32 pair;
 
     if (rec[0xA] == 0) {
@@ -1352,10 +1352,10 @@ typedef struct {
  * position by (+0x44, +0x46, +0x48); with +0x74 zero (off the ground) the fall starts: animation 0x13 (+9 = 7) or 0x16, sound 0x93, +9 = 8, +0xA = 6. The record is accessed at raw byte offsets. */
 /* PS1-layout */
 void Actor_stick_step(u8 *rec, s16 idx) {
-    u16 mask;
+    u16 mask; /* u16: as u32 or s32, 22 differing lines, 444 -> 436 B */
     u32 m0, m1;
     u32 v;
-    s16 h;
+    s16 h; /* s16: as s32, 15 differing lines, 444 -> 412 B */
 
     m0 = ((StickMask *)(rec + 0x144))[idx].m0;
     m1 = ((StickMask *)(rec + 0x144))[idx].m1;
@@ -3493,7 +3493,7 @@ void Actor_state_save(u8 *rec) {
  * func_800423C8, sets the word +8 to 1 and +0xBD to 8. func_80051BAC ends every path. */
 void func_80041B8C(ActRec *act) {
     u8 *rec = (u8 *)act;
-    u8 saved;
+    u32 saved;
 
     switch (rec[9]) {
     case 0:
@@ -3555,17 +3555,17 @@ void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force) {
     ActAnim *r = rec;
     s32 t0;
     s32 t1;
-    u8 c;
+    u32 c;
 
     if (force) {
         r->fAD = 0xFF;
         goto sel;
     }
-    if (anim != r->fAD) {
+    if (anim != r->fAD) { /* fAD read three times: cached in a local, 10 differing lines, 180 -> 168 B */
 sel:
         if (anim != 1) {
             if (anim == 0xC && r->fAD == 1) {
-                t0 = r->fA4 * 2;
+                t0 = r->fA4 * 2; /* fA4 read twice: cached in a local, 14 differing lines, 180 -> 160 B */
                 t1 = t0 + 4;
                 phase = t1;
                 if (t1 >= 0x20) {
@@ -3602,7 +3602,7 @@ extern s8 D_800C1B65[]; /* a game_work byte: the mode selector of the pad words 
  * What D_800C1B65 selects (the pad layout of the two players?) is not known, so the name stays. */
 void func_80041EF4(u8 *rec, s32 accel_step, s32 speed_limit) {
     u16 first = *(u16 *)(rec + 0x124); /* PS1-layout */
-    u16 second = *(u16 *)(rec + 0x126);
+    u16 second = *(u16 *)(rec + 0x126); /* u16: as u32 or s32, 4 differing lines */
 
     if (*(u16 *)(rec + 0x11C) & (first | second)) {
         Actor_aim_pitch_step(rec, accel_step, speed_limit, D_800C1B65[0] == 0 ? first : second);
@@ -3616,7 +3616,7 @@ void func_80041EF4(u8 *rec, s32 accel_step, s32 speed_limit) {
  * speed_limit; without a hit it is set to 0 when positive, else it falls by accel_step down to -speed_limit. The pitch then changes by the speed and is clamped to +-0x200. */
 void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel) {
     s16 speed;
-    s16 pitch;
+    s16 pitch; /* s16: as s32, 10 differing lines */
 
     if (*(u16 *)(rec + 0x11C) & sel) {
         speed = *(s16 *)(rec + 0x10C);
@@ -3702,7 +3702,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042094);
 /* PS1-layout */
 s32 Actor_turn_accel(u8 *rec, s32 turn_step, s32 turn_limit, s32 grow_mask) {
     s32 result;
-    s16 turn;
+    s16 turn; /* s16: as s32, 19 differing lines, 180 -> 160 B */
 
     if (*(u16 *)(rec + 0x11C) & grow_mask) { /* PS1-layout */
         turn = *(s16 *)(rec + 0xB4); /* PS1-layout */

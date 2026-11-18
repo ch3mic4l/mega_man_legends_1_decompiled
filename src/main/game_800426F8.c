@@ -65,7 +65,7 @@ void func_80042770(u8 *rec) {
     case 2:
         rec[0x174] &= 0xCF;
         if (D_80089A87[row * 12] != 0 && *(s16 *)((slots = rec + 0x4FA) + row * 8) > 0) {
-            u8 cur = rec[0x100];
+            u32 cur = rec[0x100];
 
             if (cur != D_80089A85[row * 12] + func_80037664(rec, row)) {
                 break;
@@ -301,7 +301,7 @@ void func_80042DF8(u8 *rec) {
 void func_80042F78(u8 *rec) {
     s32 phase = *(s8 *)(rec + 0x178);
     s32 idx = *(s8 *)(rec + 0x171);
-    u16 held = *(u16 *)(rec + 0x11C);
+    u16 held = *(u16 *)(rec + 0x11C); /* u16: as u32 or s32, 1 differing line */
     s32 r;
     u8 *slots;
 
@@ -325,7 +325,7 @@ void func_80042F78(u8 *rec) {
     case 2:
         rec[0x174] &= 0xCF;
         if (D_80089A87[idx * 12] != 0 && *(s16 *)((slots = rec + 0x4FA) + idx * 8) > 0 /* the assignment only steers the register choice */) {
-            u8 cur = rec[0x100];
+            u32 cur = rec[0x100];
 
             if (cur != D_80089A85[idx * 12] + func_80037664(rec, idx)) {
                 break;
