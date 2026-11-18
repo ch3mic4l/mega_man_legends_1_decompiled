@@ -89,8 +89,9 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert road['card']['at'] == 30476 and road['frames'] == 30477
     by_pass = {c['pass']: c['facts'] for c in road['checks']}
     assert all(f['hp'] == 80 for f in by_pass.values())
-    assert by_pass[28676]['stage'] == 17 and (by_pass[28676]['x'], by_pass[28676]['z']) == (768, 11136)
-    assert by_pass[29932]['stage'] == 10 and (by_pass[29932]['x'], by_pass[29932]['z']) == (2944, 6400)
+    s17, s10 = by_pass[28676], by_pass[29932]
+    assert (s17['stage'], s17['x'], s17['y'], s17['z'], s17['yaw']) == (17, 768, -513, 11136, 0)
+    assert (s10['stage'], s10['x'], s10['y'], s10['z'], s10['yaw']) == (10, 2944, -1537, 6400, 1024)
     pre = by_pass[30474]
     assert (pre['stage'], pre['x'], pre['y'], pre['z'], pre['yaw'], pre['flag7e1']) == (10, -1934, -1537, 9695, 1280, 0)
     assert max(by_pass) == road['card']['at'] - 2
