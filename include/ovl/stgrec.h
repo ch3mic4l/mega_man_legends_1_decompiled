@@ -606,10 +606,11 @@ STATIC_ASSERT(STG_OFF(StgRec, f56E) == 0x56E, stgrec_off_f56E);
 STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
 #endif
 
-/* Per-kind record types (m7-rectype1, docs/record-kinds.md). A stage object's kind byte f02 picks its handler table, and some
- * kinds lay out the bytes after the head otherwise than the generic StgRec. A kind type is the same flat record, built from
- * StgRec's regions, with that kind's own fields where it differs. A handler keeps the StgRec * of its table's call and takes
- * the kind once at entry: `StgLeashRec *obj = (StgLeashRec *)rec;` (the record is of that kind; no byte-offset view). */
+/* PROPOSAL, pending the user's ruling (m7-rectype1fix; docs/record-kinds.md): per-kind record types. Nothing uses them.
+ * A stage object's kind byte f02 picks its handler table, and some kinds lay out the bytes after the head otherwise than the
+ * generic StgRec. A kind type is the same flat record, built from StgRec's regions, with that kind's own fields where it
+ * differs. The proposed access, `StgLeashRec *obj = (StgLeashRec *)rec;` at a handler's entry, is unruled: the rectype1 review
+ * reads it as an overlapping view, so no function may use it until the user rules. */
 
 /* The leash kind: a stage object that drifts near the ground (func_80108834 in st10) and turns back towards the home position
  * it took at spawn once it strays f0D units away (st10 func_801085DC sets home, func_80108734 measures home_dist). The spawn
