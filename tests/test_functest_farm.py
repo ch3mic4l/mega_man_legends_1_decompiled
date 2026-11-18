@@ -126,10 +126,15 @@ if cmd == "map":
             job.update(state="lost", active=False, reason="lost: node went offline")
         elif arg in cfg.get("oom", []) and attempt == 1:
             job.update(state="failed", active=False, reason="out of memory (limit %s)" % opts.get("-m"), exit=137)
-        elif (arg in cfg.get("time_limit", []) and attempt == 1) or (opts.get("--node") and cfg.get("time_limit_pinned")):
+        elif ((arg in cfg.get("time_limit", []) and attempt == 1) or (opts.get("--node") and cfg.get("time_limit_pinned"))
+              or (cfg.get("time_limit_overflow") and attempt > 1 and not opts.get("--avx2") and not opts.get("--node"))):
             job.update(state="failed", active=False, reason="time limit (38m0s) reached", node=opts.get("--node") or "newfarm")
         elif arg in cfg.get("broken", []):
             job.update(state="failed", active=False, reason="exit code 3", exit=3)
+        elif arg in cfg.get("queue_avx2", []) and opts.get("--avx2"):
+            pass                        # m7-farmfit1: the AVX2 machines are full: this batch stays queued until it is cancelled
+        elif arg in cfg.get("start_late", []) and attempt == 1:
+            job.update(state="running", deferred=True)      # it started: it runs (and ends) at the next `farm wait`
         elif cfg.get("hold"):
             job.update(state="running")
         elif cfg.get("queue"):
@@ -138,6 +143,8 @@ if cmd == "map":
             env = dict(os.environ, FARM_NODE="fake-node", FARM_CPUS="1")
             if opts.get("--avx2"):      # the Ryzen lab machines only
                 job["node"] = env["FARM_NODE"] = "fake-ryzen"
+            if cfg.get("queue_avx2") and attempt > 1 and not opts.get("--avx2") and not opts.get("--node"):
+                job["node"] = env["FARM_NODE"] = "dl360"   # the overflow resubmit: a non-AVX2 machine
             if job["node"] != "fake-node":                  # batch_node
                 env["FARM_NODE"] = job["node"]
             if opts.get("--node"):      # pinned (m7-ftslow1: the retries go to big-box / white-box)
@@ -178,6 +185,10 @@ elif cmd == "wait":
     st["waits"] += 1
     targets = [x for x in a[1:] if not x.startswith("-") and not x.isdigit()]
     jobs = [x for x in st["jobs"] if x["group"] in targets or x["id"] in targets]
+    for x in jobs:
+        if x.pop("deferred", False) and x["state"] == "running":
+            r = subprocess.run(x["argv"], env=dict(os.environ, FARM_NODE="fake-ryzen", FARM_CPUS="1"), capture_output=True, cwd=x["cwd"])
+            x.update(state="done" if r.returncode == 0 else "failed", active=False, exit=r.returncode, node="fake-ryzen")
     if cfg.get("wait_124", 0) >= st["waits"]:
         save()
         time.sleep(0.05)
@@ -357,7 +368,7 @@ def last_line(capsys):
     return out[-1] if out else ""
 
 
-PASS_RE = re.compile(r"^pc-functest FARM: PASS \((\d+) checks, (\d+) function\(s\); (\d+) job\(s\), (\d+) s wall, peak (\d+) MB\)$")
+PASS_RE = re.compile(r"^pc-functest FARM: PASS \((\d+) checks, (\d+) function\(s\); (\d+) job\(s\), (?:\d+ overflowed(?: \([^)]*\))?, )?(\d+) s wall, peak (\d+) MB\)$")
 
 
 def test_pass_and_cleanup(env, capsys):
@@ -603,6 +614,69 @@ def test_job_time_limit_is_scaled_for_dl360_only_with_no_avx2(env, capsys):
     assert int(t[0].rstrip("s")) > int(t[1].rstrip("s"))
     assert ff.job_seconds(["a"], {"a": 10.0}, 1800, ff.DL360_SLOWDOWN) == 1800 + 4 * ff.DL360_SLOWDOWN * 10 + 120
     assert ff.job_seconds(["a"], {"a": 10.0}, 1800) == 1800 + 40 + 120
+
+
+def maps(env):
+    return [c for c in env.calls("map")]
+
+
+def test_a_batch_queued_past_the_overflow_wait_is_cancelled_and_resubmitted_once_without_avx2(env, capsys):
+    env.cfg(queue_avx2=["b002"])
+    assert env.run("--overflow-wait", "0") == 0
+    line = last_line(capsys)
+    assert PASS_RE.match(line) and "1 overflowed (dl360 1)" in line, line
+    m = maps(env)
+    assert len(m) == 2 and "--avx2" in m[0] and "--avx2" not in m[1] and "--node" not in m[1]
+    assert m[1][m[1].index(":::") + 1:] == ["b%03d" % (len(m[0][m[0].index(":::") + 1:]) + 1)]       # a new batch id, after the first attempt's
+    k0, k1 = m[0][m[0].index("--key") + 1], m[1][m[1].index("--key") + 1]
+    assert k0.endswith("-a1") and k1.endswith("-a2")
+    st = env.st()
+    b2 = [j for j in st["jobs"] if j["name"].endswith("[b002]")]
+    assert st["cancels"] == [b2[0]["id"]] and b2[0]["state"] == "cancelled"       # exactly one cancel: the queued batch's
+    t0, t1 = int(m[0][m[0].index("-t") + 1].rstrip("s")), int(m[1][m[1].index("-t") + 1].rstrip("s"))
+    assert t1 > t0                                                  # DL360_SLOWDOWN in the overflow's -t
+    assert runs_left(env) == []
+
+
+def test_a_batch_that_started_before_the_overflow_wait_is_untouched(env, capsys):
+    env.cfg(start_late=["b001", "b002"])
+    assert env.run("--overflow-wait", "0") == 0
+    line = last_line(capsys)
+    assert PASS_RE.match(line) and "0 overflowed" in line, line
+    assert len(maps(env)) == 1 and env.st()["cancels"] == []
+
+
+def test_an_unconfirmed_overflow_cancel_is_an_error_and_no_resubmit(env, capsys):
+    env.cfg(queue_avx2=["b001"], cancel_fail=True)
+    assert env.run("--overflow-wait", "0", "--deadline", "5") == 2
+    err = capsys.readouterr().err
+    assert "was not confirmed" in err and "no resubmit" in err
+    assert len(maps(env)) == 1
+
+
+def test_explicit_avx2_never_overflows_and_no_avx2_overflows_from_the_start(env, capsys):
+    env.cfg(queue_avx2=["b001"])
+    assert env.run("--avx2", "--overflow-wait", "0", "--deadline", "1") == 2      # stays queued: no overflow step, the deadline ends it
+    assert len(maps(env)) == 1 and "overflow" not in capsys.readouterr().err
+    assert env.run("--no-avx2", "--overflow-wait", "0") == 0
+    line = last_line(capsys)
+    assert "overflowed" not in line and PASS_RE.match(line)
+    assert "--avx2" not in maps(env)[-1] and len(maps(env)) == 2
+
+
+def test_the_time_limit_retry_of_an_overflowed_batch_stays_pinned(env, capsys):
+    env.cfg(queue_avx2=["b001"], time_limit_overflow=True)          # the overflow job (dl360) hits the farm's time limit
+    assert env.run("--overflow-wait", "0") == 0
+    m = maps(env)
+    assert len(m) >= 3 and "--avx2" not in m[1] and "--node" not in m[1]
+    pinned = m[2:]
+    assert pinned and all("--avx2" not in c and c[c.index("--node") + 1] in ff.PIN_NODES for c in pinned)     # the time-limit retry: pinned, as before
+    t = int(pinned[0][pinned[0].index("-t") + 1].rstrip("s"))
+    assert t < int(m[1][m[1].index("-t") + 1].rstrip("s"))             # its -t unscaled (the Ryzen machines), the overflow's scaled
+
+
+def test_overflow_wait_is_three_typical_batches():
+    assert ff.OVERFLOW_WAIT == 540.0 and ff.OVERFLOW_WAIT >= 3 * 172
 
 
 def test_default_deadline_is_for_a_hung_farm_not_a_busy_one():
@@ -1221,7 +1295,7 @@ def quick_select(monkeypatch, changed=(), why=""):
 
 
 QUICK_RE = re.compile(r"^pc-functest FARM QUICK: PASS \((\d+) checks, (\d+) of 6 functions; (\d+) skipped, full run: make pc-test-farm; "
-                      r"(\d+) job\(s\), \d+ s wall, peak \d+ MB\)$")
+                      r"(\d+) job\(s\), (?:\d+ overflowed(?: \([^)]*\))?, )?\d+ s wall, peak \d+ MB\)$")
 
 
 def test_quick_runs_the_selection_and_says_the_skipped_count_on_the_last_line(env, capsys, monkeypatch):
@@ -1320,7 +1394,7 @@ def test_queued_jobs_inside_the_window_are_cancelled_and_run_locally(env, capsys
     monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
     monkeypatch.setenv("FUNCTEST_FARM_TEST_CLOCK", "1800")          # the injected clock: 30 min per look, the real --farm-wait (2 h)
     env.cfg(queue=True)
-    assert env.run("--local-in-window") == 0
+    assert env.run("--local-in-window", "--avx2") == 0
     assert_ran_locally(env, capsys, "window + farm wait 2.0h")
     jobs = env.st()["jobs"]
     assert jobs and all(x["state"] == "cancelled" for x in jobs)
@@ -1331,7 +1405,7 @@ def test_the_wait_before_a_local_run_is_the_full_farm_wait(env, capsys, monkeypa
     monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
     monkeypatch.setenv("FUNCTEST_FARM_TEST_CLOCK", "900")           # 15 min per look: 8 looks see the jobs queued, only then the local run
     env.cfg(queue=True)
-    assert env.run("--local-in-window") == 0
+    assert env.run("--local-in-window", "--avx2") == 0
     assert_ran_locally(env, capsys, "window + farm wait 2.0h")
     looks = [c for c in env.calls("ls") if c[1:] == ["-a", "--json"]]
     assert len(looks) >= 9, looks                                     # 8 looks up to 2 h, then the 2 h look
@@ -1355,7 +1429,7 @@ def test_the_window_closing_during_the_cleanup_means_no_local_run(env, capsys, m
         monkeypatch.setenv("LOCAL_WINDOW_NOW", "2026-11-02T06:00:30")
         return problems
     monkeypatch.setattr(ff.Run, "cleanup", slow_cleanup)
-    assert env.run("--local-in-window") == 2
+    assert env.run("--local-in-window", "--avx2") == 2
     cap = capsys.readouterr()
     assert "window + farm wait 2.0h, but the window closed before the local run (outside the local window" in cap.err, cap.err
     assert "running locally" not in cap.err and "pc-functest" not in cap.out
@@ -1369,7 +1443,7 @@ def test_queued_jobs_outside_the_window_wait_on_until_the_deadline(env, capsys, 
     # four 30-min looks (each a farm call) did not fit in 1 s, and the run ended on its deadline before the line (m7-pcplay55)
     monkeypatch.setenv("FUNCTEST_FARM_TEST_CLOCK", "7200")
     env.cfg(queue=True)
-    assert env.run("--local-in-window", "--deadline", "8") == 2
+    assert env.run("--local-in-window", "--avx2", "--deadline", "8") == 2
     cap = capsys.readouterr()
     assert "staying on the farm" in cap.err and "deadline" in cap.err and "running locally" not in cap.err and "pc-functest" not in cap.out
     assert "no local run, retry the farm later" in cap.err
