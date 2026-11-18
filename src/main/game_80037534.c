@@ -1193,7 +1193,7 @@ void func_80039A60(void) {
 
 extern s8 D_800A395A[], D_800A395B[];
 
-/* FAKEMATCH(parked-const): the local one parks the constant 1 to preserve the target register allocation (refused 2026-11-04). */
+/* FAKEMATCH(parked-const): the local one supplies the always-true guard on the enabled return path (refused 2026-11-04). */
 s32 func_80039B80(void) {
     s32 v;
     s32 one;
