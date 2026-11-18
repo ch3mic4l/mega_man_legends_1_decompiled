@@ -443,7 +443,7 @@ void func_801010E4(u8 *base) {
 }
 
 /* Like one pass of func_801010E4 on the source record arg0, without the slot store: d = func_80031418(); when not NULL, f00 = 1, f02 = src f01, f04 = src f02, f03 = src f04, the word at d+0x14 = the word at src+0xC, the word at d+0xC = the word at src+0x8, pos.z = the u16 z of the StgPos at src+0xC, rot.y = its w, fix.x/y/z = the StgPos x/y/z << 16. */
-void func_801011D8(St06SpawnSource *arg0) {
+void func_801011D8(St06SpawnSource *src_ptr) {
     StgRec *d;
     StgMove *m;
     StgPos *p;
@@ -451,13 +451,13 @@ void func_801011D8(St06SpawnSource *arg0) {
     d = (StgRec *)func_80031418();
     if (d != NULL) {
         m = (StgMove *)d;
-        p = &arg0->pos;
+        p = &src_ptr->pos;
         d->f00 = 1;
-        d->f02 = arg0->f01;
-        d->f04 = arg0->f02;
-        d->f03 = arg0->f04;
-        __builtin_memcpy(&d->pos, &arg0->pos, 4);
-        __builtin_memcpy((u8 *)d + 0xC, &arg0->f08, 4); /* PS1-layout: f0C through f0F */
+        d->f02 = src_ptr->f01;
+        d->f04 = src_ptr->f02;
+        d->f03 = src_ptr->f04;
+        __builtin_memcpy(&d->pos, &src_ptr->pos, 4);
+        __builtin_memcpy((u8 *)d + 0xC, &src_ptr->f08, 4); /* PS1-layout: f0C through f0F */
         /* NEEDED: Caching the source Z coordinate changes 18 lines (188 -> 176 B). */
         d->pos.z = p->z;
         m->rot.y = p->w;

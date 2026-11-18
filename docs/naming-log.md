@@ -6768,3 +6768,27 @@ The 168-byte st06 front-box copy waits for the st0b and st1a family files to cle
 The st05 flags read in `func_80116B70` and record byte view passed by
 `func_80124E88` carry the layout tags requested by extentlint. The st06 slot
 comment uses the renamed array.
+
+## m7-formfix2 r1
+
+Local and parameter names from the deferred st06 and st05 naming pass.
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st06 | `func_80119AF8` | `temp_v0` → `count` |
+| st06 | `func_8011BFB0` | `sp10` → `rotation`, `sp18` → `scl`, `temp_s0` → `d_z`, `temp_s1` → `mtx`, `temp_s2` → `d_x` |
+| st06 | `func_8011C618` | `arg1` → `extra` |
+| st06 | `func_8011E128` | `h` → `rec`, `arg0` → `raw`, `sp10` → `scale`, `temp_s1` → `mtx` |
+| st06 | `func_8011FB34` | `temp_s1` → `pos_ptr`, `temp_v0` → `waypoint_dist`, `temp_v0_2` → `new_idx`, `temp_v0_3` → `ang12`, `temp_v1` → `cur_f44`, `temp_v1_2` → `adiff`, `var_v1` → `delta` |
+| st06 | `func_801011D8` | `arg0` → `src_ptr` |
+| st06 | `func_8010C698` | `arg1` → `param` |
+| st06 | `func_8010CC40` | `arg1` → `turn_flags` |
+| st06 | `func_8010D2E8` | `arg1` → `spare` |
+| st06 | `func_80116AD4` | `arg0` → `owner_rec`, `arg1` → `tab_ptr` |
+| st05 | `func_801260D0` | `arg0` → `rec`, `c` → `target` |
+| st05 | `func_8010DA10` | `arg0` → `rec` |
+| st05 | `func_8010DDDC` | `arg0` → `rec` |
+| st05 | `func_8010F710` | `arg0` → `rec` |
+| st05 | `func_801200DC` | `arg0` → `block`, `arg1` → `table_index` |
+| st05 | `func_8012A920` | `arg0` → `rec` |
+| st05 | `func_8012649C` | `arg0` → `rec`, `temp_s1` → `pl` |

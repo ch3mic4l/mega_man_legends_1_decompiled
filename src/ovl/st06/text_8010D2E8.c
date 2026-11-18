@@ -25,7 +25,7 @@
  * the player's f00, advance. 11: once it is clear, with t = the scene word +0x1C: t >= 0x103 advances, calls
  * func_8001F158 and sets mask 0x02 of the player's f00; t < 0x100 stores 0x100 there. 14: advance when scene byte 9 == 6.
  * 27: f02 = 0x14, f04 = 2, f03 = 0x80 and zeroes the words at +0x8 and +0xC. */
-void func_8010D2E8(StgRec *r, s32 arg1) {
+void func_8010D2E8(StgRec *r, s32 spare) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 n;
     u32 nx; /* the advanced step, stored once at the shared tail (a plain r->f08++ in each arm is not cross-jumped like the original) */

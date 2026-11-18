@@ -1282,8 +1282,8 @@ void func_80116A8C(void *spare, StgTabRec *tab_rec, s32 tab_idx) {
 }
 
 /* Steps the two sequences of the StgTabRec arg1 (arg0 is the StgRec owning it). Each sequence is a u16 list reached through f0C (cursor f04, current value f00, last value f02) and f10 (cursor f0A, value f06, last value f08). Per list: unless the next entry is 0x3FFF, advance the cursor, wrapping it to 0 when the next entry is 0x7FFF; load the entry at the cursor; when it differs from the last value, func_8002D320(arg0->f88, 0x110010 (0x130012 for the f10 list), func_8002D404(value, 0x2A, 0x40, 6)); then save the value as the last one. */
-void func_80116AD4(void *arg0, void *arg1) {
-    StgTabRec *t = (StgTabRec *)arg1;
+void func_80116AD4(void *owner_rec, void *tab_ptr) {
+    StgTabRec *t = (StgTabRec *)tab_ptr;
     u32 val;
 
     /* NEEDED: Caching the first sequence address changes 5 lines (332 -> 332 B). */
@@ -1297,7 +1297,7 @@ void func_80116AD4(void *arg0, void *arg1) {
     val = *(u16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2);
     t->f00 = val;
     if ((s16)val != t->f02) {
-        func_8002D320(((StgRec *)arg0)->f88, 0x110010, func_8002D404((s16)val, 0x2A, 0x40, 6));
+        func_8002D320(((StgRec *)owner_rec)->f88, 0x110010, func_8002D404((s16)val, 0x2A, 0x40, 6));
     }
     t->f02 = t->f00;
 
@@ -1312,7 +1312,7 @@ void func_80116AD4(void *arg0, void *arg1) {
     val = *(u16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2);
     t->f06 = val;
     if ((s16)val != t->f08) {
-        func_8002D320(((StgRec *)arg0)->f88, 0x130012, func_8002D404((s16)val, 0x2A, 0x40, 6));
+        func_8002D320(((StgRec *)owner_rec)->f88, 0x130012, func_8002D404((s16)val, 0x2A, 0x40, 6));
     }
     t->f08 = t->f06;
 }
