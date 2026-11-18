@@ -301,7 +301,8 @@ def test_every_input_slot_fails_on_a_bad_value(lane, tmp_path, monkeypatch, caps
                 f.chmod(0o755)
 
 
-@pytest.mark.parametrize("kind", ["missing", "empty", "unreadable", "undecodable", "null", "empty results"])
+@pytest.mark.parametrize("kind", ["missing", "empty", "unreadable", "undecodable", "null", "empty results", "no result",
+                                  "dirty null"])
 def test_the_release_artifact_slot_fails_on_a_bad_value(lane, tmp_path, capsys, kind):
     # m7-retrolint4fix2 review, finding 1: an empty release run passed [M3]; a results.json holding `null` crashed reportlint
     tree, earlier, tip = lane
@@ -320,7 +321,10 @@ def test_the_release_artifact_slot_fails_on_a_bad_value(lane, tmp_path, capsys, 
         f.chmod(0)
     else:
         f.write_bytes({"empty": b"", "undecodable": b"\xff\xfe", "null": b"null",
-                       "empty results": json.dumps({"results": [], "revision": tip, "dirty": []}).encode()}[kind])
+                       "empty results": json.dumps({"results": [], "revision": tip, "dirty": []}).encode(),
+                       "no result": json.dumps({"results": [{}], "revision": tip, "dirty": []}).encode(),     # fix3 review, finding 1
+                       "dirty null": json.dumps({"results": [{"id": "leg", "pass": True}], "revision": tip, "dirty": [None]}).encode(),
+                       }[kind])
     try:
         assert mp.main(args) == 1
         out = capsys.readouterr().out

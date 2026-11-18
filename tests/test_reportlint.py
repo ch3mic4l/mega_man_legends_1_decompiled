@@ -307,6 +307,48 @@ def test_a_malformed_or_empty_release_run_is_a_finding_never_a_pass_or_a_crash(t
     assert ("is malformed" if MALFORMED[kind] is None or kind in ("null", "a list") else "not readable UTF-8 JSON") in f[0][2]
 
 
+# m7-retrolint4fix3 review, finding 1: `"results": [{}]` passed and `"dirty": [null]` raised TypeError. The accepted shape
+# (tools/reportlint.py RESULTS_FIELDS, ROW_FIELDS): each required field missing / wrong type / empty is a named R1, never a crash.
+ROW = {"id": "a", "pass": True}
+SHAPE_CASES = {
+    "revision missing": ({"results": [ROW], "dirty": None}, "`revision` is missing"),
+    "revision wrong type": ({"revision": 5}, "`revision` is 5"),
+    "revision empty": ({"revision": ""}, "`revision` is ''"),
+    "results missing": ({"results": None}, "`results` is missing"),
+    "results wrong type": ({"results": {"a": 1}}, "`results` is {'a': 1}"),
+    "results empty": ({"results": []}, "`results` is []"),
+    "row not an object": ({"results": ["leg"]}, "`results[0]` is a JSON str"),
+    "row with no result": ({"results": [{}]}, "`results[0]`: `id` is missing"),
+    "id wrong type": ({"results": [{"id": 3, "pass": True}]}, "`results[0]`: `id` is 3"),
+    "id empty": ({"results": [{"id": " ", "pass": True}]}, "`results[0]`: `id` is ' '"),
+    "pass missing": ({"results": [ROW, {"id": "b"}]}, "`results[1]`: `pass` is missing"),
+    "pass wrong type": ({"results": [{"id": "a", "pass": "yes"}]}, "`results[0]`: `pass` is 'yes'"),
+    "pass null": ({"results": [{"id": "a", "pass": None}]}, "`results[0]`: `pass` is None"),
+    "dirty wrong type": ({"dirty": "a.txt"}, "`dirty` is 'a.txt'"),
+    "dirty holds null": ({"dirty": [None]}, "`dirty` is [None]"),
+    "dirty holds an empty path": ({"dirty": [""]}, "`dirty` is ['']"),
+}
+
+
+@pytest.mark.parametrize("kind", SHAPE_CASES)
+def test_the_release_artifact_schema_table(tree, kind):
+    head = git(tree, "rev-parse", "HEAD")
+    good = {"results": [ROW], "revision": head, "dirty": []}
+    change, want = SHAPE_CASES[kind]
+    res = {**good, **change}
+    if kind == "revision missing":
+        del res["revision"]
+    if kind == "results missing":
+        del res["results"]
+    assert rp.results_schema(good) is None and rp.results_schema({**good, "dirty": None}) is None
+    assert want in (rp.results_schema(res) or ""), rp.results_schema(res)
+    d = tree / "build/pc/release-check/run-abc"
+    d.mkdir(parents=True)
+    (d / "results.json").write_text(json.dumps(res))
+    f = rp.lint(report(tree, head, checks="- release check 1/1: build/pc/release-check/run-abc/results.json\n"), None, tree)
+    assert rules(f) == ["R1"] and "is malformed" in f[0][2] and want in f[0][2], f
+
+
 @pytest.mark.parametrize("doc", ["docs/Route Notes.md", "docs/rôute.md"])
 def test_v1_reads_a_changed_doc_with_a_space_or_non_ascii_name(tree, doc):
     # m7-retrolint4fix2 review, finding 3: `git diff --name-only` split on lines kept Git's quoting of a non-ASCII name, and the

@@ -92,23 +92,60 @@ def show_strict(tree, rev_path):
         return None, f"not UTF-8: {e.reason} at byte {e.start}"
 
 
+def _sha(v):
+    return isinstance(v, str) and re.fullmatch(r"[0-9a-f]{7,40}", v) is not None
+
+
+def _rows(v):
+    return isinstance(v, list) and len(v) > 0
+
+
+def _id(v):
+    return isinstance(v, str) and v.strip() != ""
+
+
+def _dirty(v):
+    return v is None or (isinstance(v, list) and all(isinstance(x, str) and x for x in v))
+
+
+# The accepted shape of a release check's results.json, written once (tools/pc/release_check.py writes it; m7-retrolint4fix3 review,
+# finding 1): (field, required, test, what it must be). A run row must name its milestone and say whether it passed: `[{}]` is no
+# result. Optional fields are checked only when present; `dirty` null is a packed run (release_check.py dirty()).
+RESULTS_FIELDS = (
+    ("revision", True, _sha, "a commit sha"),
+    ("results", True, _rows, "a nonempty list (an empty run proves nothing)"),
+    ("dirty", False, _dirty, "null or a list of path strings"),
+)
+ROW_FIELDS = (
+    ("id", True, _id, "a nonempty milestone id"),
+    ("pass", True, lambda v: isinstance(v, bool), "true or false"),
+)
+
+
+def _fields(obj, table, where):
+    for name, required, ok, what in table:
+        if name not in obj:
+            if required:
+                return f"{where}`{name}` is missing: it must be {what}"
+        elif not ok(obj[name]):
+            return f"{where}`{name}` is {obj[name]!r:.60}, not {what}"
+    return None
+
+
 def results_schema(res):
-    """None when a release check's results.json has the shape tools/pc/release_check.py writes, else what is wrong: an object with
-    a `revision` sha, a nonempty `results` list of objects (an empty run proves nothing) and a `dirty` list or null when present."""
+    """None when a release check's results.json has the shape RESULTS_FIELDS and ROW_FIELDS accept, else what is wrong (never an
+    exception: every field is type-checked before a caller formats it)."""
     if not isinstance(res, dict):
         return f"a JSON {type(res).__name__}, not an object"
-    rev = res.get("revision")
-    if not isinstance(rev, str) or not re.fullmatch(r"[0-9a-f]{7,40}", rev):
-        return f"`revision` is {rev!r}, not a commit sha"
-    rows = res.get("results")
-    if not isinstance(rows, list):
-        return f"`results` is {type(rows).__name__}, not a list"
-    if not rows:
-        return "`results` is empty: no entry was run"
-    if not all(isinstance(r, dict) for r in rows):
-        return "a `results` row is not an object"
-    if res.get("dirty") is not None and not isinstance(res["dirty"], list):      # null: a packed run (release_check.py dirty())
-        return f"`dirty` is {type(res['dirty']).__name__}, not a list"
+    bad = _fields(res, RESULTS_FIELDS, "")
+    if bad:
+        return bad
+    for i, row in enumerate(res["results"]):
+        if not isinstance(row, dict):
+            return f"`results[{i}]` is a JSON {type(row).__name__}, not an object"
+        bad = _fields(row, ROW_FIELDS, f"`results[{i}]`: ")
+        if bad:
+            return bad
     return None
 
 
