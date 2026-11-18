@@ -649,6 +649,8 @@ typedef struct {
 extern Bytes3 D_80100308;
 extern Bytes3 D_8010030C;
 /* The same function as st09's func_80116C14 (identical asm: tools/families.py). */
+/* Sets mask 0x02 of kind and initializes the sprite and state from f3.
+ * Some variants use f0C to select colour or table entries. */
 void func_80118B1C(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     Bytes3 tab_f24;
@@ -730,6 +732,8 @@ void func_80118B1C(StgRec *h) {
 }
 
 /* The same function as st09's func_80116EA4 (identical asm: tools/families.py). */
+/* Ticks the effect countdown and adjusts colour and f24 while active.
+ * Releases the effect through func_80031988 when the countdown expires. */
 void func_80118DAC(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
@@ -741,6 +745,8 @@ void func_80118DAC(StgRec *rec) {
 }
 
 /* The same function as st09's func_80116F08 (identical asm: tools/families.py). */
+/* Initializes the effect colour and colour step from f0C. Updates
+ * colour as f24 grows, then clears f24 and advances f09 at the limit. */
 void func_80118E10(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
     s16 old_f24; /* matching: old_f24 stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
@@ -791,6 +797,8 @@ void func_80118EF4(StgRec *rec) { /* a D_8011CE60 handler, called through StgFn;
 }
 
 /* The same function as st09's func_80117040 (identical asm: tools/families.py). */
+/* Adjusts the effect's colour and f24 and ticks f09. Releases the
+ * effect through func_80031988 when f09 has reached zero. */
 void func_80118F48(StgRec *rec) {
     if (rec->f09 == 0) {
         func_80031988((u8 *)rec);
