@@ -9,9 +9,11 @@ Derived from the code (the two files' syntax trees), not listed by hand:
   the step count other than against the step budget (self.k compared with anything but leg n, or computed with), a counter of its own
   (self.X += 1, an attribute modulo), or a queued press sequence (self.queue). Asserted: (a) and (b) are disjoint, (a) is KEEP_AT,
   (b) is KEEP_REFUSED, and each refused act raises at load;
-- each allowed act's press branches and exits: its return statements (one press per return, no conditional expression in one). The
-  cases below must run every one of them, and every keep_step call site must return a keep press in a case, so a new press branch or
-  exit fails test_every_branch_and_keep_site_is_covered even when it shares a keep call.
+- each allowed act's press branches and exits: its return statements (one press per return, no conditional expression in one) and
+  every if / elif / else arm, in its own code and in the module-level helpers it calls (m7-segroute114fix6: steer()'s UP / DOWN /
+  LEFT / RIGHT). The cases below must run every one of them in the act's own steps (lines run inside a keep step do not count), and
+  every keep_step call site must return a keep press in a case, so a new press branch or exit fails
+  test_every_branch_and_keep_site_is_covered even when it shares a keep call; removing a steering case fails it too.
 
 Each case drives one allowed act with a sample stream indexed by the act's own steps: the sample for own step j is offered until the
 walker returns an own press for it, so a keep step is a detour that comes back to the same situation. Each case runs twice, with a
@@ -39,7 +41,8 @@ CLEAR = {"pts": [[3000, -3000, 500]], "hold": 4, "max": 2}    # off every such r
 NXT = {"x": 9000, "z": 9000, "r": 50}
 LIMIT = 3000
 HITS = set()                                                   # (file name, line) of each keep_step call that returned a press
-LINES = set()                                                  # (file name, line) run in the walker files
+LINES = set()                                                  # (file name, line) run in the walker files by an act's own step
+IN_KEEP = 0                                                    # > 0 inside keep_step: its keep press's lines (steer...) are not the act's
 
 
 def sample(pas, x=0, z=-1000, yaw=0, recs="-", shots=SRC, foe=None, msg=0, ask=0):
@@ -54,7 +57,12 @@ class Probe(lw.LiveWalker):
     """LiveWalker that records which keep_step call site returned a press on the last call."""
 
     def keep_step(self, s, leg):
-        r = super().keep_step(s, leg)
+        global IN_KEEP
+        IN_KEEP += 1
+        try:
+            r = super().keep_step(s, leg)
+        finally:
+            IN_KEEP -= 1
         if r is not None:
             f = sys._getframe(1)
             HITS.add((Path(f.f_code.co_filename).name, f.f_lineno))
@@ -84,6 +92,14 @@ CASES = [
     ("through-arrive-first", "THROUGH", {"act": "THROUGH", "to": [0, -5000], "arrive": [0, -1500], "n": 50}, lambda j: {"z": -1450},
      False),
     ("through-budget", "THROUGH", {"act": "THROUGH", "to": [0, -5000], "arrive": [0, -9000], "n": 10}, CONST, True),
+    # m7-segroute114fix6: THROUGH's steering presses (steer()'s arms), each with the crossing disc and the clear one (run): the leg's
+    # "to" is down -z from the player, so yaw 2048 (facing +z) steers DOWN, 1024 (facing -x) LEFT, 3072 (facing +x) RIGHT
+    ("through-steer-down", "THROUGH", {"act": "THROUGH", "to": [0, -5000], "arrive": [0, -9000], "n": 6}, lambda j: {"yaw": 2048},
+     True),
+    ("through-steer-left", "THROUGH", {"act": "THROUGH", "to": [0, -5000], "arrive": [0, -9000], "n": 6}, lambda j: {"yaw": 1024},
+     True),
+    ("through-steer-right", "THROUGH", {"act": "THROUGH", "to": [0, -5000], "arrive": [0, -9000], "n": 6}, lambda j: {"yaw": 3072},
+     True),
     ("through-at-to", "THROUGH", {"act": "THROUGH", "to": [0, -1010], "arrive": [0, -9000], "n": 6}, CONST, True),
     ("wait", "WAIT", {"act": "WAIT", "n": 6}, CONST, True),
     ("wait-first", "WAIT", {"act": "WAIT", "n": 1}, CONST, False),
@@ -96,7 +112,7 @@ CASES = [
 
 def _trace(frame, event, arg):
     name = Path(frame.f_code.co_filename).name
-    if name not in ("doorroute.py", "livewalk.py"):
+    if name not in ("doorroute.py", "livewalk.py") or IN_KEEP:
         return None
 
     def line(fr, ev, a):
@@ -146,10 +162,15 @@ def _self_attr(n, name=None):
 
 
 def _code():
-    """(methods: name -> [(file, FunctionDef)], branches: act -> [(file, stmt)]) of the two walker classes."""
-    methods, branches = {}, {}
+    """(methods: name -> [(file, FunctionDef)], branches: act -> [(file, stmt)], helpers: (file, name) -> [(file, FunctionDef)]) of
+    the two walker classes and the two files' module-level functions (m7-segroute114fix6: steer() and the other helpers an act
+    calls are part of its branch inventory)."""
+    methods, branches, helpers = {}, {}, {}
     for f, cls in FILES:
         tree = ast.parse((PC / f).read_text())
+        for n in tree.body:
+            if isinstance(n, ast.FunctionDef):
+                helpers[(f, n.name)] = [(f, n)]
         c = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == cls)
         for n in c.body:
             if isinstance(n, ast.FunctionDef):
@@ -159,20 +180,36 @@ def _code():
             if (isinstance(n, ast.If) and isinstance(n.test, ast.Compare) and isinstance(n.test.left, ast.Name)
                     and n.test.left.id in ("act", "a") and isinstance(n.test.comparators[0], ast.Constant)):
                 branches[n.test.comparators[0].value] = [(f, s) for s in n.body]
-    return methods, branches
+    return methods, branches, helpers
+
+
+def _helper(f, func):
+    """The module-level function a call names: steer(...) in file f, or doorroute.steer(...) from livewalk."""
+    if isinstance(func, ast.Name):
+        return (f, func.id)
+    if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id in ("doorroute", "dr"):
+        return ("doorroute.py", func.attr)
+    return None
 
 
 def reach(act):
-    """Every AST node an act's dispatcher branch runs: its own statements and the walker methods they call (not STOP)."""
-    methods, branches = _code()
+    """Every AST node an act's dispatcher branch runs: its own statements, the walker methods they call (not STOP) and the
+    module-level functions they call (steer, facing, ...; m7-segroute114fix6), followed transitively."""
+    methods, branches, helpers = _code()
     out, todo, seen = [], list(branches[act]), set()
     while todo:
         f, node = todo.pop()
         for n in ast.walk(node):
             out.append((f, n))
-            if isinstance(n, ast.Call) and _self_attr(n.func) and n.func.attr not in STOP and n.func.attr not in seen:
+            if not isinstance(n, ast.Call):
+                continue
+            if _self_attr(n.func) and n.func.attr not in STOP and n.func.attr not in seen:
                 seen.add(n.func.attr)
                 todo += methods.get(n.func.attr, [])
+            h = _helper(f, n.func)
+            if h in helpers and h not in seen:
+                seen.add(h)
+                todo += helpers[h]
     return out
 
 
@@ -286,23 +323,69 @@ def _returns(act):
     return out
 
 
-def test_every_branch_and_keep_site_is_covered():
+def _arms(act):
+    """The allowed act's branch arms (m7-segroute114fix6): (file, line) of the first statement of each if / elif / else arm in the
+    code it reaches, helpers included: steer()'s UP / DOWN / LEFT / RIGHT appends are arms, so each steering press is a branch."""
+    out = set()
+    for f, n in reach(act):
+        if isinstance(n, ast.If):
+            out.add((f, n.body[0].lineno))
+            if n.orelse:
+                out.add((f, n.orelse[0].lineno))
+    return out
+
+
+def uncovered(cases):
+    """What the cases leave unrun, each case run with the crossing disc and the clear one: the allowed acts' returns and branch arms
+    (helpers included), and the keep_step call sites that never returned a keep press. Empty when the cases cover them all."""
     HITS.clear()
     LINES.clear()
     old = sys.gettrace()
     sys.settrace(_trace)
     try:
-        for case in CASES:
+        for case in cases:
             run(case, True)
             run(case, False)
     finally:
         sys.settrace(old)
+    missing = []
     for act in lw.KEEP_AT:
         rets = _returns(act)
-        assert len(rets) >= 3 and rets <= LINES, (act, sorted(rets - LINES))
+        assert len(rets) >= 3, act
+        missing += [(act, "return", f, ln) for f, ln in sorted(rets - LINES)]
+        missing += [(act, "arm", f, ln) for f, ln in sorted(_arms(act) - LINES)]
     sites = {(f, n.lineno) for a in lw.KEEP_AT for f, n in reach(a)
              if isinstance(n, ast.Call) and _self_attr(n.func, "keep_step")}
-    assert len(sites) == len(lw.KEEP_AT) and sites <= HITS, sorted(sites - HITS)
+    assert len(sites) == len(lw.KEEP_AT)
+    missing += [("-", "keep site", f, ln) for f, ln in sorted(sites - HITS)]
+    return missing
+
+
+def test_every_branch_and_keep_site_is_covered():
+    assert uncovered(CASES) == []
+
+
+def _steer_arms():
+    """steer()'s arms: line -> the d-pad button it appends."""
+    fn = next(n for n in ast.parse((PC / "doorroute.py").read_text()).body if isinstance(n, ast.FunctionDef) and n.name == "steer")
+    return {s.lineno: s.value.args[0].value for n in ast.walk(fn) if isinstance(n, ast.If) for s in n.body + n.orelse[:1]
+            if isinstance(s, ast.Expr) and isinstance(s.value, ast.Call) and s.value.func.attr == "append"}
+
+
+def test_the_gate_inventory_holds_the_steering_branches():
+    # m7-segroute114fix5 review, finding 2: the THROUGH gate followed only self methods, so steer()'s DOWN and RIGHT went unrun
+    arms = _steer_arms()
+    assert sorted(arms.values()) == ["DOWN", "LEFT", "RIGHT", "UP"]
+    assert {("doorroute.py", ln) for ln in arms} <= _arms("THROUGH")
+
+
+@pytest.mark.parametrize("name", [c[0] for c in CASES if c[0].startswith("through-steer-")])
+def test_the_gate_fails_without_a_steering_case(name):
+    # each steering case is the only one that presses its button: removed, the gate names that steer() arm as unrun
+    btn = name.rsplit("-", 1)[1].upper()
+    line = next(ln for ln, b in _steer_arms().items() if b == btn)
+    missing = uncovered([c for c in CASES if c[0] != name])
+    assert ("THROUGH", "arm", "doorroute.py", line) in missing, missing
 
 
 # ---- the earlier reviews' probes: each act refuses keep now ----------------------------------------------------------------------
