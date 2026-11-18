@@ -2804,7 +2804,7 @@ void func_801076BC(ObjHdr *arg0) {
     s32 fy;
     s32 fz;
 
-    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14);
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     fx = ((StgMove *)arg0)->fix.x;
     fy = ((StgMove *)arg0)->fix.y;
     fz = ((StgMove *)arg0)->fix.z;
@@ -2813,7 +2813,7 @@ void func_801076BC(ObjHdr *arg0) {
     ((StgMove *)arg0)->fix2.y = fy;
     ((StgMove *)arg0)->fix2.z = fz;
     ((StgRec *)arg0)->f40 = param;
-    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54);
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     PS1_FN(StgFnPA, D_80113AF8[((StgRec *)arg0)->f08])((StgRec *)arg0, param);
     if (((StgRec *)arg0)->f00 & 2) {
         func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
@@ -2823,5 +2823,5 @@ void func_801076BC(ObjHdr *arg0) {
         func_80032488(arg0);
         return;
     }
-    ((StgRec *)arg0)->state = (u8)(cur + 1);
+    ((StgRec *)arg0)->state = cur + 1;
 }
