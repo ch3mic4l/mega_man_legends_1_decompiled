@@ -12,4 +12,3 @@ Stg_timed_retreat_step = 0x8010A350; // type:func
 Stg_shot_init = 0x801131C4; // type:func
 Stg_row_table_alloc = 0x80108478; // type:func
 Stg_integrate_clamped_velocity = 0x80112638; // type:func
-Stg_leash_obj_init = 0x8010B938; // type:func

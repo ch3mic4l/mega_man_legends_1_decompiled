@@ -131,7 +131,7 @@ void func_80107244(ObjHdr *h) {
 
 /* Spawn set-up of a leash-kind object (StgLeashRec): clears the angles f54..f58, sets the scale (0x180) and colour, puts it 0x64
  * above the ground (func_80048E6C), keeps that position as home, seeds the wander countdown sub.f4 with rand(), and enters state 1. */
-void Stg_leash_obj_init(StgRec *rec) {
+void func_80107334(StgRec *rec) {
     StgLeashRec *obj = (StgLeashRec *)rec; /* the record is of the leash kind (its f02 picks this handler table) */
     s32 ground_y;
 

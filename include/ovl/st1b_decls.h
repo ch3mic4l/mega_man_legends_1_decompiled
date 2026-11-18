@@ -441,7 +441,7 @@ void func_80106DBC(ObjHdr *h);
 void func_80106E14(ObjHdr *h);
 void func_8010706C(StgRec *arg0);
 void func_80107244(ObjHdr *h);
-void Stg_leash_obj_init(StgRec *arg0);
+void func_80107334(StgRec *arg0);
 void func_80107434(StgRec *arg0);
 void func_8010748C(StgRec *arg0);
 void func_8010756C(StgRec *arg0);

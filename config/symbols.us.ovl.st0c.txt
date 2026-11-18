@@ -11,4 +11,3 @@ Stg_timed_retreat_step = 0x801072D0; // type:func
 Stg_step_angle_away = 0x80108690; // type:func
 Stg_step_angle_toward = 0x801086E8; // type:func
 Stg_shot_init = 0x8010A5E0; // type:func
-Stg_leash_obj_init = 0x801088B8; // type:func
