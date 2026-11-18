@@ -111,7 +111,7 @@ Card images (ignored, retained under `build/pc/cards/`; m7-segroute106fix):
 - Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-maingate-entry-blaster.mcd` (saved at pass 14150): life 96 of 96.
 - Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-maingate-omega-gauge.mcd` (saved at pass 18950): life 112 of 112.
 - Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-maingate-door-omega.mcd` (saved at pass 29866): life 112 of 112.
-- Evidence: build/pc/segroute105/try2/probe.log passes 51330-72050: hp@51320=56 hp@51330=112 hits=0 (link 40: the refill load and no hit to the title)
+- Evidence: /home/chris/MML1-lane3/build/pc/segroute105/try2/probe.log passes 51330-72050: hp@51320=56 hp@51330=112 hits=0 (link 40: the refill load and no hit to the title)
 
 `seg_lake_earned_mb_maingate_omega_mb_won` (m7-segroute102) stays in the manifest as the win's own milestone, with no card since
 m7-segroute105; nothing Continues from it.
@@ -186,10 +186,10 @@ text); the walk to Roll ends at the same point, (-3408, 441); the last lines (72
 save. Evidence: ignored `build/pc/segroute105/try2/probe.log` (the through leg) against `build/pc/segroute104/full/probe.log`
 (the old ending leg), `S pass=` lines.
 
-Evidence: build/pc/segroute105/try2/probe.log passes 53330-53350: area=1 stage=30
-Evidence: build/pc/segroute104/full/probe.log passes 6940-6960: area=3 stage=30
-Evidence: build/pc/segroute105/try2/probe.log passes 70410-70430: msg=1 stage=21
-Evidence: build/pc/segroute104/full/probe.log passes 24020-24040: msg=0 stage=21
+Evidence: /home/chris/MML1-lane3/build/pc/segroute105/try2/probe.log passes 53330-53350: area=1 stage=30
+Evidence: /home/chris/MML1-lane3/build/pc/segroute104/full/probe.log passes 6940-6960: area=3 stage=30
+Evidence: /home/chris/MML1-lane3/build/pc/segroute105/try2/probe.log passes 70410-70430: msg=1 stage=21
+Evidence: /home/chris/MML1-lane3/build/pc/segroute104/full/probe.log passes 24020-24040: msg=0 stage=21
 
 Ruled (orchestrator 11-17 11:10): the state-identity rule is about a re-rooted card whose children replay identically; the through
 leg re-roots no card, so `step` 2 / 0 at 51340 (the old Continue's own load phase) and a lead of 10 to 30 passes at the loads, at the area changes
