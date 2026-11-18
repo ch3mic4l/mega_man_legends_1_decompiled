@@ -138,11 +138,12 @@ int pc_user_config_parse(FILE *file, const char *path, PcUserConfig *config) {
     return ferror(file) ? -1 : 0;
 }
 
-int pc_user_config_load(const char *path, PcUserConfig *config, char *err, size_t size) {
+int pc_user_config_load(const char *path, PcUserConfig *config, int *created, char *err, size_t size) {
     FILE *file;
     int result;
 
     pc_user_config_init(config);
+    if (created != NULL) *created = 0;
     file = fopen(path, "rb");
     if (file == NULL && errno == ENOENT) {
         if (pc_user_ensure_parent(path, err, size) != 0) {
@@ -158,6 +159,7 @@ int pc_user_config_load(const char *path, PcUserConfig *config, char *err, size_
                 snprintf(err, size, "cannot write config %s", path);
                 return -1;
             }
+            if (created != NULL) *created = 1;
             return 0;
         }
         if (errno == EEXIST) {

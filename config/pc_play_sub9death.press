@@ -11,6 +11,7 @@
 # m7-pcplay8's w4 from pass 91526 cut before pass 93730 (main state 9 at 93722), then the same six Continue presses at cd:305; card 1 =
 # config/pc_play_sub9west.press saved at pass 91524 (release-check entry card-sub9west). Stage 9 area 1 again at pass 95851, hp 80. End: pass
 # 99500 at (-4129, -1153, 4880), hp 44.
+# Inherited forges: none
 pass:235 START,6
 pass:374 CROSS,4
 pass:395 CROSS,4
