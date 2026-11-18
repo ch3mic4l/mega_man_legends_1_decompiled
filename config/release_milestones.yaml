@@ -11183,22 +11183,22 @@ milestones:
       wsel: 11
     evidence: 'm7-pcplay57 PC replay: Lake boat fight won, ruins entrance, life 80'
 - id: card-lake-earned-mb-key1
-  press_count: 560
   milestone: seg_lake_earned_mb_key1
   start: card-lake-earned-mb-ruins
   cd_timing: cpu
-  frames: 12622
+  frames: 13002
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key1 inputs unchanged from the Machine Buster branch (max life 80,
-    wsel 11); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
-  press_file: config/pc_play_seg_lake_earned_life_key1.press
-  input_sha256: 5dab3d34c87caa059eab6f427da82d4df813ad2749b12a72fff92853e3e650a4
+    wsel 11); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge; m7-pcplay76 plays it without a hit (life 80 at the save) to the same end place, s0/s3/s4 consumed as before
+    (docs/hard-m7-pcplay76.md)'
+  press_file: config/pc_play_seg_lake_earned_mb_key1.press
+  input_sha256: e84ecae4a9e84ad9edaa41db8e775f17e676aa2f6825936f27b2fbf85026da75
   card:
     generate: true
-    at: 12620
+    at: 13000
     files: 1
     chain: copy
   checks:
-  - pass: 12616
+  - pass: 12996
     facts:
       stage: 20
       win: 39
@@ -11207,9 +11207,9 @@ milestones:
       y: -769
       z: -15627
       yaw: 1084
-      hp: 50
+      hp: 80
       gmode: 3
-      msg: 1
+      msg: 0
       chapter: 6
       pending_chapter: 6
       flag606: 1
