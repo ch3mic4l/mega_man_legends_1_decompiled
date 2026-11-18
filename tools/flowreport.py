@@ -31,6 +31,8 @@ DEFAULTS = {
     "lane_changes_in_a_row": 3,
     "lane_idle_minutes": 20,
     "lane_parked_minutes": 120,
+    "task_pane_idle_minutes": 30,
+    "review_changes_unhandled": 20,
     "changes_rate_last10": 0.6,
     "unprocessed_event_minutes": 30,
     "tip_ready_minutes": 30,
@@ -129,11 +131,12 @@ def parse_findings(text):
 # Collection (the only part that touches subprocess, git, the files and the clock-free filesystem)
 # ---------------------------------------------------------------------------------------------------------------------------------
 
-def _run(cmd, cwd=None):
+def _run(cmd, cwd=None, timeout=None):
     """Run a command, return (returncode, stdout, stderr). A program that cannot be started is a CollectError. Tests replace this."""
     try:
-        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")  # bytes that are no UTF-8: U+FFFD
-    except (OSError, ValueError) as e:  # ValueError: an argument subprocess cannot pass (a NUL byte)
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=timeout)  # bytes that are no UTF-8: U+FFFD
+    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
         raise CollectError(f"cannot run {cmd[0]}: {e}")
     return r.returncode, r.stdout, r.stderr
 
@@ -299,6 +302,73 @@ def park_times(path, queue, tasks):
     return times
 
 
+def idle_panes():
+    """Read Herdr once. None means the check is unavailable, an empty list means no idle agents."""
+    try:
+        rc, out, _ = _run(["herdr", "agent", "list"], timeout=5)
+        if rc:
+            return None
+        agents = json.loads(out)["result"]["agents"]
+    except (CollectError, ValueError, KeyError, TypeError):
+        return None
+    if not isinstance(agents, list) or not all(isinstance(a, dict) for a in agents):
+        return None
+    return [a for a in agents if a.get("agent_status") in ("idle", "done")
+            and isinstance(a.get("pane_id"), str) and isinstance(a.get("terminal_id"), str)
+            and type(a.get("state_change_seq")) is int]
+
+
+def unhandled_reviews(tasks, tips, now, limit):
+    """Latest recorded verdict per target, minus explicitly linked follow-ups."""
+    latest = {}
+    for t in tasks:
+        if t.get("role") != "review" or t.get("state") != "done" or not t.get("of") or t.get("finished") is None:
+            continue
+        if (t.get("note") or "").strip() not in ("VERDICT: CHANGES REQUESTED", "VERDICT: APPROVE"):
+            continue
+        target = t["of"]
+        if target not in latest or (t["finished"], t["seq"]) > (latest[target]["finished"], latest[target]["seq"]):
+            latest[target] = t
+    overdue = {target: r for target, r in latest.items()
+               if r["note"].strip() == "VERDICT: CHANGES REQUESTED" and (now - r["finished"]) / 60 > limit}
+    for tip in tips:
+        if tip.get("state") not in ("open", "merged"):
+            continue
+        for target in tip.get("fixes") or []:
+            if target in overdue and (tip.get("created") or 0) > overdue[target]["finished"]:
+                del overdue[target]
+    if not overdue:
+        return []
+
+    oldest = min(r["finished"] for r in overdue.values())
+    for t in tasks:
+        if t.get("role") != "code" or t.get("state") not in ("queued", "ready", "running", "parked", "done"):
+            continue
+        deps = set(t.get("deps") or [])
+        created = t.get("created") or 0
+        # A review dependency identifies the follow-up even if queued before the verdict.
+        for target, r in list(overdue.items()):
+            if r["id"] in deps or (created > r["finished"] and target in deps):
+                del overdue[target]
+        if not overdue:
+            break
+        if created <= oldest or not t.get("brief"):
+            continue
+        brief = Path(t["brief"])
+        # The brief's filename or a literal reference within it may identify the review.
+        references = {brief.name}
+        try:
+            text = _read_text(brief) if brief.is_file() else None
+        except OSError:
+            text = None
+        if text:
+            references.update(token.rsplit("/", 1)[-1].rstrip(".") for token in re.findall(r"[\w./-]+", text))
+        for target, r in list(overdue.items()):
+            if created > r["finished"] and r.get("report") and Path(r["report"]).name in references:
+                del overdue[target]
+    return list(overdue.values())
+
+
 def collect(a, now, th_cfg):
     """Read every input once. Returns the plain-data dict `compute()` takes. Raises CollectError on a required input."""
     repo, orch = a["repo"], Path(a["orch_dir"])
@@ -379,9 +449,11 @@ def collect(a, now, th_cfg):
                 reviews_text[t["id"]] = Path(t["report"]).read_text(errors="replace")
             except OSError:
                 reviews_text[t["id"]] = None
+    panes = idle_panes()
+    changes = unhandled_reviews(tasks, tips, now, th_cfg.get("review_changes_unhandled", DEFAULTS["review_changes_unhandled"]))
     return {"tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
             "tip_merge_ts": tip_merge_ts, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
-            "reviews_text": reviews_text, "parked_at": parked_at}
+            "reviews_text": reviews_text, "parked_at": parked_at, "idle_panes": panes, "unhandled_reviews": changes}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------
@@ -396,7 +468,7 @@ def _gate_result(last):
     return "running"
 
 
-def compute(d, now, th, window_hours=24):
+def compute(d, now, th, window_hours=24, previous_panes=None):
     """Figures and alert lines from the plain data `d`. Returns (figures dict, [(key, subject, text)])."""
     win0 = now - window_hours * 3600
     tasks = d["tasks"]
@@ -490,6 +562,33 @@ def compute(d, now, th, window_hours=24):
     for job in d["jobs"]:
         if job.get("state") == "open" and job.get("task") in by_id:
             open_jobs.setdefault(job["task"], []).append(job)
+    task_panes = None
+    if d.get("idle_panes") is not None:
+        task_panes = {}
+        by_pane = {a["pane_id"]: a for a in d["idle_panes"]}
+        by_name = {a["name"]: a for a in d["idle_panes"] if isinstance(a.get("name"), str)}
+        for t in tasks:
+            if t.get("state") != "running":
+                continue
+            pane_id = t.get("pane_id")
+            a = by_pane.get(pane_id) if pane_id else by_name.get(t.get("pane"))
+            if a is None:
+                continue
+            ident = t["id"]
+            session = a.get("agent_session")
+            identity = [a["pane_id"], a["terminal_id"], a["state_change_seq"], t.get("started"),
+                        session.get("value") if isinstance(session, dict) else None]
+            prior = (previous_panes or {}).get(ident, {})
+            since = prior["since"] if prior.get("identity") == identity else now
+            task_panes[ident] = {"identity": identity, "since": since}
+            minutes = (now - since) / 60
+            if minutes > th["task_pane_idle_minutes"] and ident not in open_jobs:
+                pane = t.get("pane") or a["pane_id"]
+                alert("task_pane_idle_minutes", ident, f"pane {pane} ({a['agent_status']}) idle for {minutes:.1f}m "
+                      f"(limit {th['task_pane_idle_minutes']}m)")
+    for r in d.get("unhandled_reviews", []):
+        alert("review_changes_unhandled", r["id"], f"review of {r['of']} asked for changes {(now - r['finished']) / 60:.1f}m ago "
+              f"and has no linked follow-up (limit {th['review_changes_unhandled']}m)")
     parked_at = d.get("parked_at", {})
     for lane in d["lanes"]:
         lane_tasks = [t for t in tasks if t.get("lane") == lane and t.get("role") == "code"]
@@ -580,7 +679,7 @@ def compute(d, now, th, window_hours=24):
                "lanes_active": sum(1 for x in idle.values() if x["active"]),
                "lanes_idle_now": sum(1 for x in idle.values() if x["active"] and x["current_gap"] is not None)}
     figures = {"now": now, "window_hours": window_hours, "lanes": lanes, "reviews": reviews, "latency": latency, "idle": idle,
-               "events": ev, "tips_ready": tips_ready, "push_gate": push, "summary": summary}
+               "events": ev, "tips_ready": tips_ready, "push_gate": push, "summary": summary, "task_panes": task_panes}
     return figures, alerts
 
 
@@ -625,6 +724,8 @@ def render_md(f, alerts, now, trend=None):
         L.append(f"  - {x['tip']} {x['lane']}: {fmt_age(x['seconds'])}")
     L.append("")
     L.append("## 4. Idle lanes")
+    if f.get("task_panes") is None:
+        L.append("- Herdr unavailable: running-task pane idle check skipped.")
     for lane, x in f["idle"].items():
         if not x["active"]:
             L.append(f"- {lane}: inactive (no coder task started in the window)")
@@ -696,7 +797,7 @@ def flatten_metrics(figures):
             out[prefix] = float(v)
 
     for k, v in figures.items():
-        if k != "now":
+        if k not in ("now", "task_panes"):
             walk(seg(k), v)
     return out
 
@@ -904,6 +1005,20 @@ def read_back(args, db_path, now):
         store.close()
 
 
+def previous_idle_panes(db_path, now):
+    """Read the last recorded pane observations without creating a database."""
+    store = flowstore.FlowStore.open_ro(db_path)
+    if store is None:
+        return None
+    try:
+        latest = store.latest_run()
+        if latest and latest[0] <= now:
+            return json.loads(latest[2]).get("task_panes")
+    finally:
+        store.close()
+    return None
+
+
 def _main(argv):
     try:
         args = parse_args(sys.argv[1:] if argv is None else argv)
@@ -926,8 +1041,9 @@ def _main(argv):
         out_md = args.out or str(Path(orch) / "flow-report.md")
         # Everything collected is made storable once, here: one odd character in a lane name, a task id or a review line must not stop the run
         data = flowstore.safe_data(collect({"repo": repo, "orch_dir": orch, "queue": args.queue, "window_hours": args.window_hours}, now,
-                                           {"branches": branches}))
-        figures, alerts = compute(data, now, th, args.window_hours)
+                                           {"branches": branches, "review_changes_unhandled": th["review_changes_unhandled"]}))
+        previous_panes = previous_idle_panes(db_path, now) if data.get("idle_panes") else None
+        figures, alerts = compute(data, now, th, args.window_hours, previous_panes)
         return write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days)
     except (CollectError, StoreError) as e:
         print("flowreport: error: " + " ".join(str(e).split()), file=sys.stderr)  # one line, whatever the exception text

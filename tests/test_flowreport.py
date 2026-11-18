@@ -1,4 +1,4 @@
-"""tools/flowreport.py, the zero-token flow report: the eight alerts at their thresholds, the changes-in-a-row count, an inactive lane, the
+"""tools/flowreport.py, the zero-token flow report: alerts at their thresholds, the changes-in-a-row count, an inactive lane, the
 three finding forms with and without class=, a missing review file, re-alerting, --dry-run, --notify-agent (faked), the exit codes.
 Synthetic data only: no Servbot, no git, no real clock (`now` is a constant)."""
 import hashlib
@@ -57,6 +57,101 @@ def run(d, **th):
     t = dict(TH)
     t.update(th)
     return fr.compute(d, NOW, t)
+
+
+def running_pane():
+    running = dict(task("stuck", state="running", started=NOW - 2 * H), pane="coder", pane_id="w1:p2")
+    pane = {"name": "coder", "pane_id": "w1:p2", "terminal_id": "term_1", "state_change_seq": 45, "agent_status": "idle"}
+    return running, pane
+
+
+@pytest.mark.parametrize("minutes,alerts", [(29, False), (30, False), (31, True)])
+def test_running_pane_idle_threshold(minutes, alerts):
+    running, pane = running_pane()
+    d = data(tasks=[running], idle_panes=[pane])
+    first, a = fr.compute(d, NOW - minutes * M, TH)
+    assert a == []
+    pane["agent_status"] = "done"
+    _, a = fr.compute(d, NOW, TH, previous_panes=first["task_panes"])
+    assert a == ([("task_pane_idle_minutes", "stuck", "pane coder (done) idle for 31.0m (limit 30m)")] if alerts else [])
+
+
+@pytest.mark.parametrize("changed", ["open job", "pane", "sequence", "terminal", "session", "attempt", "unavailable", "working"])
+def test_running_pane_idle_alert_requires_same_idle_pane_and_no_open_job(changed):
+    running, pane = running_pane()
+    d = data(tasks=[running], idle_panes=[pane])
+    first, _ = fr.compute(d, NOW - H, TH)
+    if changed == "open job":
+        d["jobs"] = [{"id": "j1", "task": "stuck", "state": "open"}]
+    elif changed in ("unavailable", "working"):
+        d["idle_panes"] = None if changed == "unavailable" else []
+    elif changed == "attempt":
+        running["started"] = NOW - 40 * M
+    else:
+        field, value = {"pane": ("pane_id", "w1:p9"), "sequence": ("state_change_seq", 46),
+                        "terminal": ("terminal_id", "term_2"), "session": ("agent_session", {"value": "new"})}[changed]
+        pane[field] = value
+    f, a = fr.compute(d, NOW, TH, previous_panes=first["task_panes"])
+    assert a == []
+    if changed == "unavailable":
+        assert "Herdr unavailable" in fr.render_md(f, a, NOW)
+
+
+@pytest.mark.parametrize("failure", ["missing", "timeout", "nonzero", "malformed"])
+def test_herdr_unavailable_skips_collection(failure, monkeypatch):
+    def fake(cmd, **kw):
+        assert cmd == ["herdr", "agent", "list"] and kw["timeout"] == 5
+        if failure == "missing":
+            raise FileNotFoundError("herdr")
+        if failure == "timeout":
+            raise subprocess.TimeoutExpired(cmd, 5)
+        return subprocess.CompletedProcess(cmd, 1 if failure == "nonzero" else 0, "", "")
+    monkeypatch.setattr(fr.subprocess, "run", fake)
+    assert fr.idle_panes() is None
+
+
+def test_herdr_collects_only_idle_or_done_agents(monkeypatch):
+    _, pane = running_pane()
+    agents = [pane, dict(pane, pane_id="w1:p3", agent_status="done"), dict(pane, agent_status="working"),
+              dict(pane, state_change_seq=None)]
+    monkeypatch.setattr(fr, "_run", lambda cmd, **kw: (0, json.dumps({"result": {"agents": agents}}), ""))
+    assert fr.idle_panes() == agents[:2]
+
+
+@pytest.mark.parametrize("minutes", [19, 20, 21])
+def test_review_changes_unhandled_threshold(minutes):
+    r, _ = review("r", "code", "changes", NOW - minutes * M)
+    overdue = fr.unhandled_reviews([r], [], NOW, TH["review_changes_unhandled"])
+    _, alerts = run(data(tasks=[r], unhandled_reviews=overdue))
+    assert alerts == ([("review_changes_unhandled", "r", "review of code asked for changes 21.0m ago and has no linked follow-up "
+                       "(limit 20m)")] if minutes > 20 else [])
+
+
+@pytest.mark.parametrize("link,handled", [
+    ("review dep", True), ("target dep", True), ("earlier target dep", False), ("brief", True), ("brief path", True),
+    ("similar file", False), ("failed fix", False), ("done fix", True), ("later approval", True), ("tip fixes", True),
+])
+def test_review_changes_handling(link, handled, tmp_path):
+    r, _ = review("r", "code", "changes", NOW - H, report="/repo/.team/code-review.md")
+    brief = tmp_path / "fix-task.md"
+    brief.write_text("Read `/repo/.team/code-review.md.extra`." if link == "similar file" else "Fix the review.")
+    followup = dict(task("fix", state="queued"), created=NOW - M, brief=str(brief))
+    tasks, tips = [r, followup], []
+    if link in ("review dep", "target dep", "earlier target dep", "failed fix", "done fix"):
+        followup["deps"] = ["code"] if "target dep" in link else ["r"]
+        if link == "earlier target dep":
+            followup["created"] = NOW - 2 * H
+        if link in ("failed fix", "done fix"):
+            followup["state"] = link.split()[0]
+    elif link == "brief":
+        brief.write_text("Read `/repo/.team/code-review.md`.")
+    elif link == "brief path":
+        followup["brief"] = str(tmp_path / "code-review.md")
+    elif link == "later approval":
+        tasks.append(review("approval", "code", "approve", NOW - M)[0])
+    elif link == "tip fixes":
+        tips.append({"state": "open", "created": NOW - M, "fixes": ["code"]})
+    assert fr.unhandled_reviews(tasks, tips, NOW, TH["review_changes_unhandled"]) == ([] if handled else [r])
 
 
 # ---- threshold alerts -----------------------------------------------------------------------------------------------------------
@@ -275,7 +370,7 @@ def test_collect_reads_every_gate_log_back_to_the_first_green(tmp_path, monkeypa
         (orch / f"gate{n}.log").write_text("x\nGATE60 FAILED\n")
     (orch / "gate2.log").write_text("GATE60 GREEN abc\n")
     (orch / "gate1.log").write_text("GATE60 FAILED\n")
-    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None: (0, "[]" if "servbot" in cmd[0] else "", ""))
+    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None, **kw: (0, "[]" if "servbot" in cmd[0] else "", ""))
     d = fr.collect({"repo": str(repo), "orch_dir": str(orch), "queue": "q", "window_hours": 24}, NOW, {"branches": {}})
     assert [g["n"] for g in d["gates"]] == list(range(16, 1, -1))
     f, a = fr.compute(d, NOW, dict(TH, gates_failed_in_a_row=13))
@@ -537,6 +632,20 @@ def at(env, t):
 
 def tree(env):
     return sorted(p.name for p in env["orch"].iterdir())
+
+
+def test_pane_idle_time_is_carried_across_runs_but_resets_when_herdr_is_unavailable(env, capsys):
+    running, pane = running_pane()
+    d = data(tasks=[running], idle_panes=[pane])
+    env["state"]["data"] = d
+    assert fr.main(at(env, NOW - 31 * M)) == 0
+    assert fr.main(at(env, NOW)) == 1
+    assert "ALERT task_pane_idle_minutes stuck: pane coder (idle) idle for 31.0m" in capsys.readouterr().out
+    d["idle_panes"] = None
+    assert fr.main(at(env, NOW + M)) == 0
+    assert "Herdr unavailable" in (env["orch"] / "flow-report.md").read_text()
+    d["idle_panes"] = [pane]
+    assert fr.main(at(env, NOW + H)) == 0
 
 
 def test_exit_0_report_and_database_only(env, capsys):
@@ -1329,9 +1438,9 @@ def test_an_old_state_with_only_a_bad_entry_still_delivers_new_alerts(env, capsy
 def test_run_decodes_bytes_that_are_no_utf8(monkeypatch):
     import subprocess as sp
 
-    def real(cmd, cwd=None, capture_output=True, **kw):  # the autouse fixture refuses run(); Popen with the same decoding options is the real thing
+    def real(cmd, cwd=None, capture_output=True, timeout=None, **kw):  # Popen with the same decoding options is the real thing
         p = sp.Popen(cmd, cwd=cwd, stdout=sp.PIPE, stderr=sp.PIPE, **kw)
-        out, err = p.communicate()
+        out, err = p.communicate(timeout=timeout)
         return sp.CompletedProcess(cmd, p.returncode, out, err)
     monkeypatch.setattr(fr.subprocess, "run", real)
     assert fr._run(["printf", r"a\377b"]) == (0, "a\ufffdb", "")
