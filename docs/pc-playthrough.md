@@ -276,6 +276,9 @@ entry still warns.
 
 ## Problems, the most blocking first
 
+The numbered entries retain the original investigations. See the [1.0 status table](playthrough/README.md#10-release-status)
+for the current release criteria.
+
 1. **P1, solved by m7-pcplay3 as far as the city (stage 4) (was: no route past area 2 of the first ruin, then the story gate on Kattelox).** *pcplay2:* option 2 is done (`tools/pc/doorroute.py`) and stops at
    the barrier of P5; option 3 (the user's recording) would show whether the game opens it and how. Everything after area 2 is unmeasured. Without a route
    to the stage change, the rest of the game (Kattelox, the other ruins, the save points, the bosses) can't be surveyed. Jev
@@ -309,11 +312,16 @@ entry still warns.
 2. **P2, fixed by m7-pcplay2: headless GAME OVER needs a sound sink (size S).** `--no-audio` runs (every Jev and sweep run) hang in main state 9 after
    a death. A null sink that ticks the sound clock (the follow-up named in `docs/pc-port.md`, "Game-over jingle") makes deaths
    and their continues testable without a 1 GB WAV.
-3. **P3: the forged-stage sweep proves loading only (size M).** A card made with `--save-stage N` keeps stage 0's start
-   position and New Game's entry, so most stages show the player falling through a void. Cards made in each stage by real
-   play (after P1), or a `--save-entry` per stage that names that stage's own spawn, would make each stage's first area
-   playable from a card. See [P3 play coverage by stage](#p3-play-coverage-by-stage) for the release replay census.
-4. **P4: broader same-moment Redux pictures along the play path (size M).** A closed-loop script made on the PC diverges on Redux
+3. **P3, closed for stage coverage by m7-stagecover3 (`7ba4aa381`): unmodified release routes cover all 31 overlays.**
+   The [stage census](#p3-play-coverage-by-stage) records live input in 24 gameplay stages (23 on the ending chain, plus stage 28 in
+   [`museum-open-earned`](../config/pc_play_museum_open_earned.press)) and seven scripted scenes. The earlier forged-stage sweep
+   measured overlay loading.
+4. **P4, open for CD-sensitive moments and the release-tag frame run; the gate already covers sampled playthrough scenes.**
+   The [merged gate](../config/pc_frame_moments.yaml) records 28 matches (m7-framecover1, `402ef39aa`). Lane4 recorded 61 matches at
+   `d900db855` and 74 at `8936e8bc9` (m7-framecover2/3), including takeoff and ending shots. The added ending shots start from an
+   earned chapter-11 save. The uninterrupted Main Gate trial split during the fight at pass 17558, before the ending. Lane4
+   m7-reduxchain1 is measuring replay by leg and lane6 m7-cdphase1 owns the Clozer CD-finish phase gap.
+   *Original investigation:* A closed-loop script made on the PC diverges on Redux
    (the CD-finish lag of `docs/pc-port.md`, "Boot-rung RAM comparison", Timing). Either remove the lag, or make the moments on
    Redux first (a route recorded on Redux, as the user's was) and add them to `config/pc_frame_moments.yaml`. *m7-p5wall1:* area 2's
    black left half (`a2-1.png`) is explained from the code (P5). *m7-pcplay4:* a card at the pose (`--save-stage`,
@@ -341,6 +349,13 @@ entry still warns.
    Each new `cards:` entry names its earned recipe in `config/release_milestones.yaml`. The card generator replays the committed
    inputs and save passes from New Game through the named save. Three Clozer saves still show a one-pass CD timing difference
    that changes the display buffer at both sampled moments (P9).
+   *m7-framecover2:* 61 moments, 61 match, from 19 card runs and the plain New Game boot. The Clozer area 5 wall at `pass:5901`
+   and generator at `pass:5700` agree more than 600 game loops after CD finish 12. Equal pass numbers align the display buffer.
+   The first air battle adds three frames of the camera pulling away from the Flutter. Earned Sub-City street saves cover the
+   animated skyline and Buster shots, and Uptown covers the street approach and the boss scene's transitions. The Machine
+   Buster route from the earned Main Gate door save adds the arena intro,
+   the boss encounter, the blue shockwave in combat and the Game Over screen. The gate compares display state and every RGB
+   pixel. P9 records the alternate Clozer samples and the pixel differences in the Uptown and Main Gate boss shots.
 5. **P5, solved by m7-p5wall1: the barrier in area 2 is the game's gate.** The "garbage texel" wall at z 14592 is drawn by
    the placed-model pool `D_800BF118` (32 slots of 0x50 B; `func_80029B94` -> `Model_draw_placed` -> `func_8002A6E8`, found with
    a gdb watchpoint on the packet words): additive (abr 1) quads from texture page (640, 256) 4 bpp with CLUT (0, 502), whose texels
@@ -471,7 +486,10 @@ entry still warns.
    `func_80116380` (a stage 5 object's damage counter).
    *Was:* door 1 (512, -768, 2800) barred: "Sorry--no unauthorized entry allowed!" (row 25).
 
-16. **P16, closed by m7-pcrand1: `rand()` is one call apart from Redux at the game's saves: the known CD-lag family, not a new bug.** (Numbered P14 by m7-pcsave1; renamed, lane6's P14 is stage 9's maze.) m7-pcsave1: the same card and presses (cd:N+K moments) give saves whose seal seeds are the same generator sequence one call apart, in either direction (first save PC call 7925, Redux 7926; second, from a Continue, PC 5816, Redux 5815). *Method:* both save runs with a per-pass trace (Redux: `redux/frame_probe.lua`'s pass trace plus an exec breakpoint on main's `rand` wrapper with `$ra`; the PC: `tools/pc/frametrace_gdb.py` plus a breakpoint on `psyq_rand`, and `--jev-log --jev-step 1` for `rand_calls`; scratch copies, nothing kept), compared at equal (cd, since). *First divergence:* the counts agree at every pass of the stage walk (7,924 calls in run 1, 5,814 in run 2; m7-pcsave1's 4148 / 4149 at cd:11+1000 was the two RAM dumps' sampling points: both have made 4,148 at that loop top) and part at the SUPPORT screen's request: run 1 at cd:11+1913 (Redux 7925, PC 7924: Redux makes one more call), run 2 at cd:11+1402 (PC 5815, Redux 5814: the PC makes one more). The extra call is st03 `func_801104C0`'s per-frame `fBE = rand()` (Redux `$ra` 0x8011053C), one more stage frame on one side; the seal's 12 draws come next on both. *Why:* main state 5 (`Support_screen_state`) step 1 runs the stage frame (`func_80015DB4`) until `D_80098810` is set, and the kind-7 request's `Load_screen_begin_step` sets it in the first pass whose display-buffer byte (scratchpad 0) is nonzero. Both sides issue the request (`CdControl` 0x16) in the same cd:N+K pass, but the buffer phase there is opposite: the PC's pass number is 3 ahead (Redux 6997 / PC 7000 at cd:11+1911), an odd offset, and the loop flips the buffer every pass (`docs/pc-port.md`, "Same-moment frames" item 7). Run 1 (request at cd:11+1912): the PC's pass flips to buffer 1 and starts the loading screen at once, Redux's flips to 0 and starts it a pass later; run 2 (request at cd:11+1401, the other parity) is the other way round. *Where the odd offset comes from:* the `Cd_request_finish` passes, Redux / PC: 14/14, 42/43, 131/132, 174/175, 185/186, 194/195, 202/204, 3328/3330, 3417/3419 (m7-cdlag2's numbers for finishes 1-9: +1 from 2, the byte loops; +2 from 7, the Seek bit), then 10 5008/5010 (+2, inherited) and **11 5086/5089 (+3)**, the same in run 2 (5058/5060, 5136/5139). Finish 11 is the Continue's stage load, a `func_8001BB4C` chunk load (ReadN, the 10-slot ring): Redux takes six sectors in pass 5084 (the end sector inside that pass, as at m7-cdlag1's finish 14), the PC five, the last one a pass later (ReadN to finish: 77 passes on Redux, 78 on the PC): m7-cdlag1's class (a), the loader's CPU time that no `src/pc/` code charges (`docs/emulator.md`, the m7-cdlag1 and m7-cdlag2 paragraphs). Not fixed here: the fix is that open timing-model decision (the byte charge needs a `PC_HOOK` in `func_8001BB4C`'s PC body). *Play:* in these runs nothing that plays reads the shifted draws (the extra draw is the next call before the seal), the save and the loaded state are otherwise equal, and both seals are valid; but from then on every draw is one call apart, and the same family already turned a knockback the other way (m7-jevdiv, `docs/emulator.md`: `Player_hit_react`'s `rand() & 0x100`, yaw 3704 on Redux, 3960 on the PC), so any AI or drop that reads `rand` later can differ from Redux.
+16. **P16, save divergence explained by m7-pcrand1; CD-finish phase remains open (lane6 m7-cdphase1).**
+   The [Clozer comparisons](pc-p9.md#earned-card-clozer-frame-comparisons-m7-framecover1) show CD finish 12 one pass apart
+   (PC 5091, Redux 5092 under `cpu`). At the earlier game saves, the shifted `rand()` call was traced to the same timing family.
+   (Numbered P14 by m7-pcsave1; renamed, lane6's P14 is stage 9's maze.) m7-pcsave1: the same card and presses (cd:N+K moments) give saves whose seal seeds are the same generator sequence one call apart, in either direction (first save PC call 7925, Redux 7926; second, from a Continue, PC 5816, Redux 5815). *Method:* both save runs with a per-pass trace (Redux: `redux/frame_probe.lua`'s pass trace plus an exec breakpoint on main's `rand` wrapper with `$ra`; the PC: `tools/pc/frametrace_gdb.py` plus a breakpoint on `psyq_rand`, and `--jev-log --jev-step 1` for `rand_calls`; scratch copies, nothing kept), compared at equal (cd, since). *First divergence:* the counts agree at every pass of the stage walk (7,924 calls in run 1, 5,814 in run 2; m7-pcsave1's 4148 / 4149 at cd:11+1000 was the two RAM dumps' sampling points: both have made 4,148 at that loop top) and part at the SUPPORT screen's request: run 1 at cd:11+1913 (Redux 7925, PC 7924: Redux makes one more call), run 2 at cd:11+1402 (PC 5815, Redux 5814: the PC makes one more). The extra call is st03 `func_801104C0`'s per-frame `fBE = rand()` (Redux `$ra` 0x8011053C), one more stage frame on one side; the seal's 12 draws come next on both. *Why:* main state 5 (`Support_screen_state`) step 1 runs the stage frame (`func_80015DB4`) until `D_80098810` is set, and the kind-7 request's `Load_screen_begin_step` sets it in the first pass whose display-buffer byte (scratchpad 0) is nonzero. Both sides issue the request (`CdControl` 0x16) in the same cd:N+K pass, but the buffer phase there is opposite: the PC's pass number is 3 ahead (Redux 6997 / PC 7000 at cd:11+1911), an odd offset, and the loop flips the buffer every pass (`docs/pc-port.md`, "Same-moment frames" item 7). Run 1 (request at cd:11+1912): the PC's pass flips to buffer 1 and starts the loading screen at once, Redux's flips to 0 and starts it a pass later; run 2 (request at cd:11+1401, the other parity) is the other way round. *Where the odd offset comes from:* the `Cd_request_finish` passes, Redux / PC: 14/14, 42/43, 131/132, 174/175, 185/186, 194/195, 202/204, 3328/3330, 3417/3419 (m7-cdlag2's numbers for finishes 1-9: +1 from 2, the byte loops; +2 from 7, the Seek bit), then 10 5008/5010 (+2, inherited) and **11 5086/5089 (+3)**, the same in run 2 (5058/5060, 5136/5139). Finish 11 is the Continue's stage load, a `func_8001BB4C` chunk load (ReadN, the 10-slot ring): Redux takes six sectors in pass 5084 (the end sector inside that pass, as at m7-cdlag1's finish 14), the PC five, the last one a pass later (ReadN to finish: 77 passes on Redux, 78 on the PC): m7-cdlag1's class (a), the loader's CPU time that no `src/pc/` code charges (`docs/emulator.md`, the m7-cdlag1 and m7-cdlag2 paragraphs). Not fixed here: the fix is that open timing-model decision (the byte charge needs a `PC_HOOK` in `func_8001BB4C`'s PC body). *Play:* in these runs nothing that plays reads the shifted draws (the extra draw is the next call before the seal), the save and the loaded state are otherwise equal, and both seals are valid; but from then on every draw is one call apart, and the same family already turned a knockback the other way (m7-jevdiv, `docs/emulator.md`: `Player_hit_react`'s `rand() & 0x100`, yaw 3704 on Redux, 3960 on the PC), so any AI or drop that reads `rand` later can differ from Redux.
 
 17. **P17, resolved by m7-pcplay9 (m7-pcplay8; numbered P16 there, renamed at the m7-pcplay9 merge: master's P16 is m7-pcrand1's): the way on after Roll's card.** The route reaches stage 9 area 1's corridor and west room (row 30)
    and nothing further on the story. That part of area 1 has three exits: area 0's transfer door 1 and the local doors 6 and 7 (all
@@ -494,8 +512,11 @@ entry still warns.
    *Resolved (m7-pcplay9):* candidate (b). The two records are door bytes: `D_8010AABB` is the destination area of st04 area 0 door 1 (the
    north gate) and `D_8011D67B` that of st09 area 2 door 0; with flag 6 set and 0x2C clear both send the player to stage 5 area 1, where the
    attack starts (row 33). The west room and stage 12's door are not the way on.
-18. **P18, open (m7-pcplay9; m7-pcplay10 progress): the uptown attack's mission (size M).** From the card at full life the walker's fight (R2 lock-on and SQUARE,
-   one WAIT leg) takes a blue Servbot tank's hits from 80 to 30 by pass 9850, then no enemy is in view and no hit comes to pass 17000, at
+18. **P18, closed for the PC route by m7-pcplay29 (`21481b253`); the attack-win life join and Redux replay remain open.**
+   The [unforged attack route](#the-uptown-attack-from-the-unforged-card-p18-p22-m7-pcplay29) wins the mission. The release chain
+   saves the victory at `card-attack-unforged-win` and continues through City Hall. Lane3 m7-segroute114 owns the life join (row 2).
+   The same-card Redux comparison at `06bcdb30c` diverged in the first robot fight.
+   *Original investigation:* From the card at full life the walker's fight (R2 lock-on and SQUARE, one WAIT leg) takes a blue Servbot tank's hits from 80 to 30 by pass 9850, then no enemy is in view and no hit comes to pass 17000, at
    (568, -1, 5175); the mission's end is not reached. The New Game route arrives with hp 14: the re-recorded husband walk takes more hits
    (hp 30 there; 72 under the earlier timing), and nothing on the way restores life. *Proposed task (M):* m7-pcplay10: the mission's robots
    (st05 area 1's spawn list and controller, gdb), legs to each from the card (SHOOT / FIGHT), then a New Game route that keeps more life.
@@ -629,10 +650,15 @@ entry still warns.
    two cards come from New Game routes (`card-sub9west`, `card-attack`), each of the 14 `route-*` entries checks its end, and
    the test now asserts that no lane6 press file is without a milestone and that each card route's card is made by its route.
 
-22. **P22 (m7-pcplay16), historical forged-loadout measurements; the Woods join remains open (size L).**
+22. **P22, closed for the earned Woods story route; the forged-loadout measurements below are historical.**
+   The [Woods boss route](playthrough/woods-north-strip.md) earns flag 0x604 (m7-pcplay46, `09f1f307b`). On the release chain,
+   `card-earned-woods-license` and its child `card-earned-forest-604-survey` run the victory, license and Forest arrival by
+   inputs ([manifest](../config/release_milestones.yaml), [earned chain](playthrough/README.md#the-chain-that-reaches-the-title-the-release-chain-m7-segroute109)).
+   The manifest cites the former `card-woods-boss-604` route as historical evidence.
    *m7-pcplay46 update:* the Woods boss's second phase is won by inputs from the earned road card (boss life 0 at 35140, flag
    0x604 at 35152; `route-woods_after_boss`, `card-woods-boss-won`, `docs/playthrough/woods-north-strip.md`), and rows 36-37's legs
-   run on that chain. `card-woods-boss-604` stays only under row 38's `card-forest-entrance` and lane3's chain on it (maximum HP 96).
+   ran on that chain. At the time, the remaining consumers of `card-woods-boss-604` were row 38's `card-forest-entrance`
+   and lane3's chain on it (maximum HP 96).
    *P-S52 update:* City Hall, the support heal, Yass and the road scene now start from the earned attack-win copy (rows34–36).
    The pass numbers and original input filenames in the P22 measurements below describe the earlier forged route.
    Its complete input body is retained as `config/pc_play_road_stage10_recipe.press`; the current raid/car/road files were replaced.
@@ -712,10 +738,11 @@ non-relocated load and all such scene areas. Passes are relative to the named en
 Slash-separated areas correspond to coverage types in the same order. Areas in
 scene rows are the entry bytes observed while the scene overlay was installed.
 
-The release entries play all 24 gameplay stages. The unmodified ending chain
-plays 23 of them. The remaining stage, the museum (28), is opened and walked
-through in `museum-open`, which inherits the start card's equipment override.
-The other seven overlays are reached in scripted scenes.
+Unmodified release routes play all 24 gameplay stages. The ending chain plays
+23 of them. The `museum-open-earned` branch continues from the chapter 2 Forest
+entrance save with its input-earned Life Gauge, trades the Lipstick to the painter
+and plays both areas of the museum (stage 28). The other seven overlays are
+reached in scripted scenes.
 
 <!-- stagecover: start -->
 | Stage | Coverage | First pass / entry by coverage type | Areas |
@@ -723,8 +750,8 @@ The other seven overlays are reached in scripted scenes.
 | 0 | Earned chain / Other unmodified | 742 / `card-attack` (area 1)<br>738 / `death-continue-title` (area 1) | 1, 2, 3 / 1, 2, 3 |
 | 1 | Scene | 142 / `area2-barrier` (area 0) | 0 |
 | 2 | Scene | 17629 / `boss-kattelox` (area 0) | 0, 1, 2, 3 |
-| 3 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5096 / `card-earned-cardon-arrival-survey` (area 2)<br>23332 / `card-lake-earned-range-takeoff-survey` (area 0)<br>5096 / `card-cardon-chapter4` (area 2)<br>5083 / `seg_cardon_area1_entry` (area 2) | 0, 1, 2 / 0, 1, 2 / 0, 1, 2 / 0, 1, 2 |
-| 4 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5096 / `card-lake-earned-mb-ruins` (area 0)<br>8268 / `card-lake-earned-mb-junkshop` (area 0)<br>5516 / `museum-open` (area 0)<br>8267 / `seg_ch9_chained_maingate` (area 0) | 0, 1, 4 / 0, 1, 4 / 0, 1, 3 / 0, 1 |
+| 3 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5096 / `card-earned-cardon-arrival-survey` (area 2)<br>5096 / `museum-open-earned` (area 2)<br>5096 / `card-cardon-chapter4` (area 2)<br>5083 / `seg_cardon_area1_entry` (area 2) | 0, 1, 2 / 0, 1, 2 / 0, 1, 2 / 0, 1, 2 |
+| 4 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5096 / `card-lake-earned-mb-ruins` (area 0)<br>5516 / `museum-open-earned` (area 0)<br>5516 / `museum-open` (area 0)<br>8267 / `seg_ch9_chained_maingate` (area 0) | 0, 1, 4 / 0, 1, 3, 4 / 0, 1, 3 / 0, 1 |
 | 5 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5160 / `card-earned-forest-604-survey` (area 0)<br>5200 / `cityhall-unforged-heal` (area 1)<br>5502 / `seg_ch9_clozer_mb_dodge_phase1` (area 0)<br>5501 / `seg_ch9_chained_maingate` (area 0) | 0, 1 / 0, 1 / 0 / 0 |
 | 6 | Earned chain / Other unmodified / Relocated-card play | 5200 / `card-road-stage10` (area 0)<br>7930 / `cityhall-unforged-heal` (area 2)<br>11200 / `seg_clozer_cardon_area1` (area 0) | 0, 1, 2, 4 / 0, 1, 2, 4 / 0 |
 | 7 | Scene | 3828 / `death-continue-title` (area 0) | 0, 1, 2, 3, 4, 5, 6, 7 |
@@ -748,7 +775,7 @@ The other seven overlays are reached in scripted scenes.
 | 25 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5447 / `card-lake-earned-mb-subcity1` (area 3)<br>5447 / `card-earned-ch9-subcity1` (area 3)<br>5600 / `seg_ch9_clozer_subcity1_card` (area 3)<br>5599 / `seg_ch9_chained_subcity1_card` (area 3) | 0, 3 / 0, 3 / 0, 3 / 0, 3 |
 | 26 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5124 / `card-lake-earned-mb-maingate-door` (area 9)<br>5124 / `card-lake-earned-mb-maingate-area1` (area 9)<br>8044 / `seg_ch9_clozer_subcity1_card` (area 9)<br>5300 / `seg_maingate_front` (area 9) | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15 / 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15 / 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15 / 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15 |
 | 27 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 8000 / `card-lake-earned-mb-clozer-area5` (area 6)<br>6000 / `card-lake-earned-life-clozer-city-heal-survey` (area 8)<br>8000 / `card-clozer-chained-area0` (area 6)<br>7420 / `seg_ch9_chained_maingate` (area 2) | 1, 2, 6, 7, 8 / 1, 2, 6, 7, 8 / 1, 2, 6, 7, 8 / 1, 2, 6, 7, 8 |
-| 28 | Inherited forge | 30410 / `museum-open` (area 0) | 0, 1 |
+| 28 | Other unmodified / Inherited forge | 30410 / `museum-open-earned` (area 0)<br>30410 / `museum-open` (area 0) | 0, 1 / 0, 1 |
 | 29 | Earned chain / Other unmodified / Inherited forge / Relocated-card play | 5084 / `card-lake-earned-mb-street3` (area 1)<br>5084 / `seg_ch9_mb_detour` (area 1)<br>5081 / `seg_ch9_clozer_street2_card` (area 0)<br>5080 / `seg_ch9_chained_stage8_card` (area 2) | 0, 1, 2, 3, 4, 5 / 0, 1, 2, 4, 5 / 0, 1, 2, 3, 4, 5 / 0, 1, 2, 3, 4, 5 |
 | 30 | Scene | 52907 / `seg_lake_earned_mb_maingate_omega_through` (area 0) | 0, 1, 2, 3, 5 |
 <!-- stagecover: end -->

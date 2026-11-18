@@ -6,6 +6,17 @@ Game to the title. Each entry's `start` names the card it Continues from. Since 
 press files' headers, and gives facts only. The chapter files hold the routes: [1 Forest and Cardon](1-forest-cardon.md),
 [2 the Lake](2-lake.md), [3 Clozer](3-clozer.md), [4 Main Gate to the ending](4-maingate-ending.md), and the census of the whole Omega route ([5](5-omega-route.md), m7-segroute105).
 
+## 1.0 release status
+
+| Criterion | Status | Evidence |
+| --- | --- | --- |
+| M10 Linux route from New Game through the ending to the title | Routed on PC in 38 links, zero forges or overrides | [Earned chain](#the-chain-that-reaches-the-title-the-release-chain-m7-segroute109), through leg `seg_lake_earned_mb_maingate_through` |
+| P3 stage coverage | Closed. All 24 gameplay stages take live input on unmodified routes and seven overlays are covered by scripted scenes | [Stage census](../pc-playthrough.md#p3-play-coverage-by-stage), including `museum-open-earned` (`7ba4aa381`) |
+| Continue life joins | Open. This tree still has rows 2, 8, 13, 18 and 21. Lane6's `803873be1` leaves rows 2 and 18. Lane3 `m7-segroute114` owns row 2. Row 18 awaits the user's `+0x1D2` ruling | [Chain rows](#the-chain-that-reaches-the-title-the-release-chain-m7-segroute109) and [load-counter evidence](3-clozer.md#p-67-the-clozer-boss-and-the-consoles-area-4-split-with-no-hit-m7-pcplay67) |
+| P4/P9 pictures and PC/Redux replay | P9 near-camera cases closed. The merged gate has 28 matched moments, and lane4 recorded 61 then 74 at `d900db855` and `8936e8bc9`. Chain replay and CD phase are open (lane4 `m7-reduxchain1`, lane6 `m7-cdphase1`) | [Frame manifest](../../config/pc_frame_moments.yaml), [picture and phase comparisons](../pc-p9.md) |
+| Linux first run, listening and tag checks | Open at the release revision. Headless first-run evidence and four user-approved listening samples are recorded. Desktop first run and release listening still need the user, with Redux reverb open | [First-run evidence and desktop steps](../building-from-your-disc.md#first-run-check), [listening list](../pc-port.md#listening-list-d9-s23), [tag checklist](../building-from-your-disc.md#release-checklist) |
+| M11 Windows 10/11 x64 | On hold until M10 is done | [M10, M11 and Release 1.0](../PLAN.md#part-3-incremental-execution) |
+
 How a card forges (`tools/pc/release_check.py`, `command()`; `src/pc/game/pc_main.c`):
 - A generated card is a save at an arbitrary pass (`card.at`).
 - Any `stage`, `entry`, `pos` or `car` key is passed to pc_game as `--save-*` and written over the live value just before the
