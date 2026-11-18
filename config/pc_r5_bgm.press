@@ -3,6 +3,7 @@
 # Every moment is a CD-request anchor (cd:N+K), the same game event on both sides.
 #
 # The title menu: cursor moves, a confirm and a cancel (no CD read while the menu or the Options screen is up).
+# Inherited forges: none
 cd:9+400 START          # the title: the menu comes up (NEW GAME / CONTINUE / OPTION)
 cd:9+480 DOWN,4         # cursor to CONTINUE
 cd:9+540 DOWN,4         # cursor to OPTION

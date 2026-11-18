@@ -1449,7 +1449,7 @@ void func_8010913C(StgRec *rec) {
     void func_800322A8(u8 *rec, s32 animation_index, s32 frame_index);
 
     channels = (u8 *)rec + 0x64; /* PS1-layout */
-    if (((u32)rec->f80 <= 0x80000U) || (*(u16 *)Game_stage == STAGE_AREA(STAGE_SUB_CITY, 2))) {
+    if (((u32)rec->f80 <= 0x80000U) || (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_SUB_CITY, 2))) {
         rec->f08 = 1;
         rec->f09 = 5;
         rec->state = 0;

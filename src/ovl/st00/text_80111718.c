@@ -875,13 +875,13 @@ void func_801124B0(StgRec *rec) {
     s32 *w = (s32 *)rec;
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, &rec->f03);
-    w[6] = 0x1000;
+    PS1_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
     w[7] = 0;
     w[8] = 0x1000;
     w[9] = 0;
     w[10] = 0x1000;
     RotMatrixY((s32)((u32)(s32)rec->f0C << 10), (MATRIX *)&w[6]);
-    w[17] = Map_cell_tile((s16 *)&rec->f38);
+    PS1_SET_HALF_PAIR_WORD(rec->f44, rec->f46, Map_cell_tile((s16 *)&rec->f38));
     rec->f08 += 1;
     w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node;
     w[12] = func_8003AC24(*PS1_KUSEG_P(s32, w[11] & PSX_TAG_ADDR_MASK) & ~0x1000);
@@ -958,7 +958,7 @@ void func_801126DC(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 
-    record_words[6] = 0x1000;
+    PS1_SET_HALF_PAIR(door->pos.z, door->pos.w, 0x1000, 0);
     record_words[8] = 0x1000;
     record_words[10] = 0x1000;
     record_words[7] = 0;
@@ -986,7 +986,7 @@ void func_801127A0(StgRec *door) {
     if (Sce_flag_test(0x7B0) != 0) {
         if (Sce_flag_test(0x7B1) == 0) {
             door->f0B = 0x10;
-            record_words[6] = 0x1000;
+            PS1_SET_HALF_PAIR(door->pos.z, door->pos.w, 0x1000, 0);
             record_words[8] = 0x1000;
             record_words[10] = 0x1000;
             record_words[7] = 0;
@@ -1004,7 +1004,7 @@ void func_801127A0(StgRec *door) {
         }
     } else if (record_words[17] != Map_cell_tile((s16 *)D_800B51C4)) {
         door->f0B = 0x10;
-        record_words[6] = 0x1000;
+        PS1_SET_HALF_PAIR(door->pos.z, door->pos.w, 0x1000, 0);
         record_words[8] = 0x1000;
         record_words[10] = 0x1000;
         record_words[7] = 0;
@@ -1029,7 +1029,7 @@ void func_801128CC(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 of the record */
     s32 *record_words = (s32 *)door;
 
-    record_words[6] = 0x1000;
+    PS1_SET_HALF_PAIR(door->pos.z, door->pos.w, 0x1000, 0);
     record_words[8] = 0x1000;
     record_words[10] = 0x1000;
     record_words[7] = 0;
@@ -1158,7 +1158,7 @@ void func_80112BDC(StgRec *rec) {
         func_8002F9C4((u8 *)rec, 0);
     }
     w = (s32 *)rec;
-    w[6] = 0x1000;
+    PS1_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
     w[7] = 0;
     w[8] = 0x1000;
     w[9] = 0;
@@ -1188,7 +1188,7 @@ void func_80112C9C(StgRec *rec) {
     s32 *w;
     PS1_FN(StgFn, D_8011CA08[rec->state])(rec);
     w = (s32 *)rec;
-    w[6] = 0x1000;
+    PS1_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
     w[7] = 0;
     w[8] = 0x1000;
     w[9] = 0;
@@ -1230,7 +1230,7 @@ void func_80112D14(StgRec *rec) {
      * handlers beside this one that build the same matrix write 0 there (func_80112C9C) or leave the old words (func_80112E80), and no
      * rotation call on the record (RotMatrix, RotMatrixY, ScaleMatrix) touches them. So the PC gives them a defined value. */
     PC_HOOK(matrix_trans_zero, &mul);
-    w[6] = ((s32 *)&mul)[0];
+    PS1_SET_HALF_PAIR_WORD(rec->pos.z, rec->pos.w, ((s32 *)&mul)[0]);
     w[7] = ((s32 *)&mul)[1];
     w[8] = ((s32 *)&mul)[2];
     w[9] = ((s32 *)&mul)[3];
@@ -1371,7 +1371,7 @@ void func_80113130(StgRec *obj) {
 void func_8011316C(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record */
     s32 *w = (s32 *)rec;
-    w[6] = 0x1000;
+    PS1_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
     w[7] = 0;
     w[8] = 0x1000;
     w[9] = 0;
@@ -1385,7 +1385,7 @@ void func_8011316C(StgRec *rec) {
 void func_80113194(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record */
     s32 *w = (s32 *)rec;
-    w[6] = 0x1000;
+    PS1_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
     w[7] = 0;
     w[8] = 0x1000;
     w[9] = 0;
@@ -1614,7 +1614,7 @@ void func_801137A4(StgRec *rec) {
     if (rec->f0C != 0) {
         /* PS1-layout: the identity matrix words at 0x18..0x34 and the colour word at 0x40 of the record */
         s32 *w = (s32 *)rec;
-        w[6] = 0x1000;
+        PS1_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
         w[7] = 0;
         w[8] = 0x1000;
         w[9] = 0;
@@ -2732,7 +2732,7 @@ void func_80115A88(StgRec *rec) {
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, &rec->f03);
     w = (s32 *)rec;
-    w[6] = 0x1000;
+    PS1_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
     w[7] = 0;
     w[8] = 0x1000;
     w[9] = 0;
@@ -2744,7 +2744,7 @@ void func_80115A88(StgRec *rec) {
         rec->f08 = 1;
         *(s16 *)&w[8] = 0;
         v = Map_cell_tile((s16 *)&rec->f38);
-        w[17] = v;
+        PS1_SET_HALF_PAIR_WORD(rec->f44, rec->f46, v);
         w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[v].node;
         w[12] = func_8003AC24(0x40500);
     }
