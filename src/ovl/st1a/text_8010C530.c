@@ -2614,12 +2614,12 @@ void func_80110D8C(StgRec *obj) {
  * and returns. Otherwise, if the low halfword of the func_80031BEC result is 0, it clears f09,
  * state and f1D8. */
 void func_80110E20(StgRec *r) {
-    s32 temp_v0;
+    s32 turn_step;
     u8 *flags;
 
     flags = &r->f3B4;
-    temp_v0 = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)D_800B51C4, r->f56 & 0xFFF, 0x20);
-    r->f56 = ((r->f56 + temp_v0) & 0xFFF);
+    turn_step = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)D_800B51C4, r->f56 & 0xFFF, 0x20);
+    r->f56 = ((r->f56 + turn_step) & 0xFFF);
     if (*flags & 0x10) {
         r->f09 = 2;
         r->f0B = 0;
@@ -2627,7 +2627,7 @@ void func_80110E20(StgRec *r) {
         *flags = *flags | 0x20;
         return;
     }
-    if (((u32)temp_v0 << 0x10) == 0) {
+    if (((u32)turn_step << 0x10) == 0) {
         r->f09 = 0;
         r->state = 0;
         r->f1D8 = 0;
