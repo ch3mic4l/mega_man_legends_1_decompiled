@@ -251,3 +251,18 @@ def test_every_input_slot_fails_on_a_bad_value(tmp_path, capsys, cmd, side, fold
             assert sc.main([cmd, *args, *extra]) != 0
         finally:
             d.chmod(0o755)
+
+
+@pytest.mark.parametrize("cmd", ["state", "checkpoints", "lines"])
+def test_an_empty_value_is_no_evidence(tmp_path, capsys, cmd):
+    # m7-retrolint4fix2 review, finding 6: two `end pass=1 stage=` endpoints printed "State identity: holds" and exited 0
+    a, b = tmp_path / "a.log", tmp_path / "b.log"
+    a.write_text("S pass=1 stage=5 hp=80\nend pass=1 stage=\n")
+    b.write_text("S pass=1 stage=9 hp=80\nend pass=1 stage=\n")
+    argv = {"state": [str(a), str(b)], "checkpoints": [str(a), str(b), "--pass", "1"], "lines": [str(a), str(b)]}[cmd]
+    assert sc.main([cmd, *argv]) == 2
+    assert f"{a}:2: a state field with an empty key or value (stage=)" in capsys.readouterr().err
+    a.write_text("S pass=1 =5 hp=80\n")                                  # an empty key too
+    assert sc.main([cmd, *argv]) == 2 and f"{a}:1: a state field with an empty key" in capsys.readouterr().err
+    a.write_text("S pass=x stage=5\n")                                   # and a sample without a numeric pass
+    assert sc.main([cmd, *argv]) == 2 and f"{a}:1: an `S` sample with no numeric pass" in capsys.readouterr().err

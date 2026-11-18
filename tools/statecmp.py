@@ -36,7 +36,9 @@ output as dropped), e.g. a field a newer probe added.
 No verdict without evidence (m7-retrolint4fix review, finding 4): a compared state line must hold at least one field outside
 --drop on each side, and a state/checkpoints identity that would hold needs at least one shared key outside --allow (two `end
 complete` lines, or two lines sharing only hp/pass/rand_calls, prove nothing; a failing identity is reported as it is); lines needs a shared key on every compared pass. Each state line (`S `, `end `) is
-decoded strictly as UTF-8: an undecodable one is an error naming the file and line, never a replaced guess (finding 5).
+decoded strictly as UTF-8: an undecodable one is an error naming the file and line, never a replaced guess (finding 5). A state
+field with an empty key or value (`stage=`, `=3`), or an `S` line without a numeric pass, is an error naming the capture and line
+(exit 2): an empty value is no evidence, so it can neither match nor stand as a shared key (m7-retrolint4fix2 review, finding 6).
 
 Exit: 0 (state, checkpoints: every pass sampled and the identity holds; lines: every pair compared), 1 (a pass not sampled, or the
 identity fails), 2 (usage; a capture missing, unreadable, undecodable or holding no state line; no comparable field or no common
@@ -74,13 +76,18 @@ class Capture:
                 except UnicodeDecodeError as e:
                     raise ValueError(f"{self.path}:{n}: a state line is not UTF-8 ({e.reason} at byte {e.start})")
                 toks = parse(line)
+                empty = [f"{k}={v}" for k, v in toks if not k or not v]
+                if empty:
+                    raise ValueError(f"{self.path}:{n}: a state field with an empty key or value ({', '.join(empty[:3])}): "
+                                     "an empty field is no evidence")
                 if line.startswith("end "):
                     self.end = toks
                 else:
                     p = dict(toks).get("pass", "")
-                    if p.isdigit():
-                        self.rows[int(p)] = toks
-                        self.raw[int(p)] = raw.rstrip(b"\r\n")       # raw equality: the bytes, never a decoded copy
+                    if not p.isdigit():
+                        raise ValueError(f"{self.path}:{n}: an `S` sample with no numeric pass")
+                    self.rows[int(p)] = toks
+                    self.raw[int(p)] = raw.rstrip(b"\r\n")           # raw equality: the bytes, never a decoded copy
         if not self.rows and self.end is None:
             raise ValueError(f"{self.path}: no `S pass=N` or `end` state line")
         self.passes = sorted(self.rows)
