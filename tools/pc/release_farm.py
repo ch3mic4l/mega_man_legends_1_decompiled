@@ -22,7 +22,7 @@ import walk_farm
 def farm_config_text(doc):
     """The validated manifest for the farm job, private parser data (`_` keys) removed. YAML, not JSON: a generated card's
     `player_bytes` has integer keys, which JSON would turn into strings that the farm side's `load` rejects (m7-pcplay19)."""
-    return yaml.safe_dump({**doc, 'milestones': [{k: v for k, v in e.items() if not k.startswith('_')} for e in doc['milestones']]},
+    return yaml.safe_dump({**{k: v for k, v in doc.items() if not k.startswith('_')}, 'milestones': [{k: v for k, v in e.items() if not k.startswith('_')} for e in doc['milestones']]},
                           sort_keys=False)
 
 

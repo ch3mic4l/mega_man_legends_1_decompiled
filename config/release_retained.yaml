@@ -1,0 +1,175 @@
+# Press files that no release entry replays, kept as history (m7-relcover2). tools/pc/release_check.py does not warn for a
+# file listed here; it rejects a listed file that is missing, that an entry plays, or a row without a reason. superseded: a
+# newer entry (covered_by) replays the same leg; orphan: nothing uses it. last_used: the commit that last replayed it (its
+# entry's retirement), or its own last commit when no entry ever played it. Deleting any of them is the user's decision.
+version: 1
+retained:
+- file: config/pc_play_forest_entrance_s65.press
+  class: superseded
+  covered_by: card-forest-entrance
+  last_used: '453be203f'
+  reason: 'P-S65''s forest card route from the forged card-woods-boss-604 (retired); master''s P-S75 forest card from card-earned-woods-license plays config/pc_play_forest_entrance.press instead'
+- file: config/pc_play_seg_ch8_car_heal.press
+  class: superseded
+  covered_by: seg_ch8_heal_card
+  last_used: 'fd1c29e9f'
+  reason: 'the support car heal on the boss join card (retired); the same id now plays config/pc_play_seg_ch8_chain_car_heal.press on the walked chain'
+- file: config/pc_play_seg_ch8_city_walk.press
+  class: superseded
+  covered_by: seg_ch8_city_walk
+  last_used: 'fd1c29e9f'
+  reason: 'the chapter-8 city walk on the boss join card (retired); the same id now plays config/pc_play_seg_ch8_chain_city_walk.press'
+- file: config/pc_play_seg_ch8_terminal.press
+  class: superseded
+  covered_by: seg_ch8_heal_terminal
+  last_used: '06cd42fd6'
+  reason: 'chapter 8 to the terminal from seg_ch8_card''s maingate forge (retired with its 18 legs); the heal chain reaches it with no forge'
+- file: config/pc_play_seg_ch9_subcity1.press
+  class: superseded
+  covered_by: seg_ch9_heal_subcity1
+  last_used: '06cd42fd6'
+  reason: 'sub-city 1 on seg_ch8_card''s forged chain (retired); the heal chain reaches it'
+- file: config/pc_play_seg_ch9_uptown.press
+  class: superseded
+  covered_by: seg_ch9_heal_uptown
+  last_used: '06cd42fd6'
+  reason: 'Uptown''s chapter-9 step on seg_ch8_card''s forged chain (retired); the heal chain reaches it'
+- file: config/pc_play_seg_ch9_uptown_win.press
+  class: superseded
+  covered_by: seg_ch9_heal_uptown_win
+  last_used: '06cd42fd6'
+  reason: 'st19 area 0''s fight on seg_ch8_card''s forged chain (retired); the heal chain wins it'
+- file: config/pc_play_seg_clozer_air_battle_win.press
+  class: superseded
+  covered_by: seg_clozer_air_battle_win
+  last_used: 'fd1c29e9f'
+  reason: 'the air battle from the retired gen boss join card; the same id now plays config/pc_play_seg_clozer_chain_air_win.press'
+- file: config/pc_play_seg_clozer_boss.press
+  class: superseded
+  covered_by: seg_clozer_boss
+  last_used: 'fd1c29e9f'
+  reason: 'the boss from the retired DISCLOSED boss join card; the same id now plays the walked chain (config/pc_play_seg_clozer_chain_boss.press, m7-pcplay44)'
+- file: config/pc_play_seg_clozer_door1.press
+  class: superseded
+  covered_by: seg_clozer_boss
+  last_used: 'e88374769'
+  reason: 'm7-segroute17''s FORGED SURVEY of Clozer''s door 1 (never an entry); the walked Clozer chain passes it by inputs'
+- file: config/pc_play_seg_clozer_return_forest.press
+  class: orphan
+  last_used: 'e88374769'
+  reason: 'm7-segroute17''s chapter-6 forest return attempt (launch NOT reached, never an entry); only docs/playthrough/3-clozer.md''s history row names it'
+- file: config/pc_play_seg_clozer_way_back.press
+  class: superseded
+  covered_by: seg_clozer_way_back
+  last_used: 'fd1c29e9f'
+  reason: 'the way back from the retired boss join card; the same id now plays config/pc_play_seg_clozer_chain_way_back.press'
+- file: config/pc_play_seg_clozer_way_back_air.press
+  class: superseded
+  covered_by: seg_clozer_way_back_air_win
+  last_used: 'fd1c29e9f'
+  reason: 'the Flutter return and air battle from the retired boss join card; the same id now plays config/pc_play_seg_clozer_chain_air_win.press'
+- file: config/pc_play_seg_lake_earned_mb_city_gauge.press
+  class: superseded
+  covered_by: card-lake-earned-mb-city-gauge
+  last_used: 'a5789678f'
+  reason: 'm7-pcplay58''s Life Gauge leg; m7-pcplay66 re-rooted the card in one press run (config/pc_play_seg_lake_earned_mb_airbase_city_gauge.press, the same end place)'
+- file: config/pc_play_seg_maingate_ending.press
+  class: superseded
+  covered_by: seg_heal_stage8_ending
+  last_used: '688061575'
+  reason: 'the ending from a forged chapter-11 card (retired by m7-segroute47); the heal chain plays the ending to the title by inputs'
+- file: config/pc_play_seg_maingate_front3.press
+  class: superseded
+  covered_by: seg_heal_stage8_ending
+  last_used: '2c0f56534'
+  reason: 'm7-segroute15''s Main Gate area 3 to the arena from a forged build/ card (never an entry; P-S4.4''s Redux split is history); the heal chain''s stage 8 leg crosses it by inputs'
+- file: config/pc_play_seg_maingate_to_ending.press
+  class: superseded
+  covered_by: seg_heal_stage8_ending
+  last_used: '688061575'
+  reason: 'the phase-2 win to the title from a forged chapter-10 card (retired by m7-segroute47); the heal chain wins it by inputs'
+- file: config/pc_play_seg_st13_a9.press
+  class: superseded
+  covered_by: seg_clozer_boss
+  last_used: 'e88374769'
+  reason: 'm7-segroute17''s FORGED SURVEY of Clozer''s area 9 (never an entry); the walked Clozer chain'
+- file: config/pc_play_seg_st13_boss_right_key.press
+  class: superseded
+  covered_by: seg_clozer_boss
+  last_used: 'e88374769'
+  reason: 'm7-segroute17''s FORGED SURVEY of an isolated boss position (never an entry); the walked chain wins the boss and the right key'
+- file: config/pc_play_seg_st13_console.press
+  class: superseded
+  covered_by: seg_clozer_boss
+  last_used: 'e88374769'
+  reason: 'm7-segroute17''s FORGED SURVEY of Clozer''s console (never an entry); the walked Clozer chain'
+- file: config/pc_play_seg_st13_left_key.press
+  class: superseded
+  covered_by: seg_clozer_boss
+  last_used: 'e88374769'
+  reason: 'm7-segroute17''s FORGED SURVEY of the left key (never an entry); the walked chain earns 0x535 (config/pc_play_seg_clozer_two_keys.press)'
+- file: config/pc_play_seg_stage8_arena.press
+  class: superseded
+  covered_by: seg_heal_stage8_ending
+  last_used: '06cd42fd6'
+  reason: 'stage 8 to the arena on seg_ch8_card''s forged chain (retired); the heal chain'
+- file: config/pc_play_seg_stage8_ending.press
+  class: superseded
+  covered_by: seg_heal_stage8_ending
+  last_used: '06cd42fd6'
+  reason: 'stage 8 to the title on seg_ch8_card''s forged chain (retired); config/pc_play_seg_heal_stage8_ending.press on the heal chain'
+- file: config/pc_play_seg_stage8_maingate.press
+  class: superseded
+  covered_by: seg_heal_stage8_ending
+  last_used: '06cd42fd6'
+  reason: 'stage 8 into the Main Gate on seg_ch8_card''s forged chain (retired); the heal chain'
+- file: config/pc_play_seg_stage8_ruins.press
+  class: superseded
+  covered_by: seg_heal_stage8_ending
+  last_used: '06cd42fd6'
+  reason: 'stage 8 to the ruins on seg_ch8_card''s forged chain (retired); the heal chain'
+- file: config/pc_play_seg_subcity_key1.press
+  class: superseded
+  covered_by: seg_heal_street2_card
+  last_used: '17fe97024'
+  reason: 'm7-segroute18''s key 1 from a forged build/ card (never an entry); the heal chain''s key room 1 (config/pc_play_seg_heal_key1room.press)'
+- file: config/pc_play_seg_subcity_key1room.press
+  class: superseded
+  covered_by: seg_heal_street2_card
+  last_used: '06cd42fd6'
+  reason: 'key room 1 on seg_ch8_card''s forged chain (retired); config/pc_play_seg_heal_key1room.press'
+- file: config/pc_play_seg_subcity_key2.press
+  class: superseded
+  covered_by: seg_heal_street3_card
+  last_used: '17fe97024'
+  reason: 'm7-segroute18''s key 2 from a forged build/ card (never an entry); config/pc_play_seg_subcity_key2room.press on the heal chain'
+- file: config/pc_play_seg_subcity_key3.press
+  class: superseded
+  covered_by: seg_heal_stage8_card
+  last_used: '17fe97024'
+  reason: 'm7-segroute18''s key 3 from a forged build/ card (never an entry); the heal chain''s key room 3 (config/pc_play_seg_heal_key3room_out.press)'
+- file: config/pc_play_seg_subcity_key3room.press
+  class: superseded
+  covered_by: seg_heal_stage8_card
+  last_used: '06cd42fd6'
+  reason: 'key room 3 on seg_ch8_card''s forged chain (retired); config/pc_play_seg_heal_key3room_out.press'
+- file: config/pc_play_seg_subcity_roofs1.press
+  class: superseded
+  covered_by: seg_heal_street1_roofs
+  last_used: '06cd42fd6'
+  reason: 'sub-city 1''s roofs on seg_ch8_card''s forged chain (retired); config/pc_play_seg_heal_roofs1.press'
+- file: config/pc_play_seg_subcity_street1.press
+  class: superseded
+  covered_by: seg_heal_street1_big
+  last_used: '06cd42fd6'
+  reason: 'sub-city 1''s street on seg_ch8_card''s forged chain (retired); config/pc_play_seg_heal_street1.press'
+- file: config/pc_play_seg_subcity_street3.press
+  class: superseded
+  covered_by: seg_heal_stage8_card
+  last_used: '06cd42fd6'
+  reason: 'street 3 on seg_ch8_card''s forged chain (retired); config/pc_play_seg_heal_street3.press'
+- file: config/pc_play_seg_subcity_street3_out.press
+  class: superseded
+  covered_by: seg_heal_stage8_card
+  last_used: '06cd42fd6'
+  reason: 'out of street 3 on seg_ch8_card''s forged chain (retired); config/pc_play_seg_heal_key3room_out.press'

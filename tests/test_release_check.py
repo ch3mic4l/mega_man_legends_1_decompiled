@@ -46,16 +46,23 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert len(routes) == 22 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
     # every route entry checks its own end pass, not only a shared prefix (m7-pcplay12 review fix)
     assert all(any(c['pass'] == e['frames'] for c in e['checks']) for e in routes)
-    # Every lane6 press file has a milestone (P21's re-record, m7-pcplay14). Other lanes' files are excluded
-    # (death_continue: swfix; town: m7-cardframe2; seg_*: lane1).
-    foreign = {'config/pc_play_death_continue.press', 'config/pc_play_town.press'} | {f'config/{q.name}' for q in (ROOT / 'config').glob('pc_play_seg_*.press')}
+    # Every lane6 press file has a milestone (P21's re-record, m7-pcplay14). A new seg_* file of another lane may wait for its entry;
+    # death_continue (swfix) and town (m7-cardframe2) have entries since m7-relcover2 (death-continue-title, town-arrival).
+    foreign = {f'config/{q.name}' for q in (ROOT / 'config').glob('pc_play_seg_*.press')}
     unrepresented = {w[len('route '):-len(' has no milestone')] for w in warnings}
     # pc_play_woods_forge.press is live again: master's lane6 chain still inherits card-earned-road-604-survey (merge, m7-segroute99).
-    # Retained input files for retired recipes are history, not a live milestone: pc_play_forest_entrance_s65.press (kept by
-    # master's merge of lane6 at 402f4e009; lane6's pc_play_forest_entrance_earned.press went in that merge, master's P-S75
-    # forest card from card-earned-woods-license replaced both).
-    retired = {'config/pc_play_forest_entrance_s65.press'}
-    assert unrepresented - foreign == retired
+    # Retained input files for retired recipes are history, not a live milestone: since m7-relcover2 they are rows of
+    # config/release_retained.yaml (no warning), e.g. pc_play_forest_entrance_s65.press (kept by master's merge of lane6 at 402f4e009;
+    # lane6's pc_play_forest_entrance_earned.press went in that merge, master's P-S75 forest card from card-earned-woods-license
+    # replaced both).
+    assert unrepresented - foreign == set()
+    assert 'config/pc_play_forest_entrance_s65.press' in doc['_retained']
+    by_file = {}
+    for e in doc['milestones']:
+        for f in e.get('press_files', [e['press_file']] if e.get('press_file') else []):
+            by_file.setdefault(f['file'] if isinstance(f, dict) else f, []).append(e['id'])
+    assert by_file['config/pc_play_death_continue.press'] == ['death-continue-title']
+    assert by_file['config/pc_play_town.press'] == ['town-arrival']
     # the card routes continue from cards their New Game routes make on this tree, not from forged or kept cards
     # (m7-pcplay13 review P1): each card entry runs a route's own press file and saves before that route's end
     by_id = {e['id']: e for e in doc['milestones']}
@@ -1582,7 +1589,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 369  # merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
+    assert len(doc["milestones"]) == 371  # m7-relcover2: 369 + town-arrival and death-continue-title = 371; before it: merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1611,7 +1618,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 369  # merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
+    assert len(doc["milestones"]) == 371  # m7-relcover2: 369 + town-arrival and death-continue-title = 371; before it: merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -2531,3 +2538,56 @@ def test_segroute109_release_chain_new_game_to_the_title_has_no_forge():
     assert (last['stage'], last['chapter']) == (1, 0)
     ids = [m['id'] for m in doc['milestones']]
     assert all(ids.index(by_id[eid]['start']) < ids.index(eid) for eid in chain if by_id[eid].get('start', 'new_game') != 'new_game')
+
+
+def retained_root(tmp_path, rows, entries=None):
+    manifest(tmp_path, entries)
+    for f in ('config/pc_play_old.press', 'config/pc_play_gone.press'):
+        (tmp_path / f).write_text('pass:2 START\n')
+    (tmp_path / 'config/release_retained.yaml').write_text(yaml.safe_dump(dict(version=1, retained=rows)))
+    return tmp_path / 'config/release_milestones.yaml'
+
+
+def old_row(**kw):
+    return {'file': 'config/pc_play_old.press', 'class': 'superseded', 'covered_by': 'first', 'last_used': '06cd42fd6',
+            'reason': 'a newer entry replays the leg', **kw}
+
+
+def test_retained_press_files_do_not_warn(tmp_path):
+    # m7-relcover2: a listed file (superseded or orphan, with a reason) gives no warning; an unlisted one still warns
+    rows = [old_row()]
+    doc, warnings = rc.load(retained_root(tmp_path, rows), tmp_path)
+    assert doc['_retained'] == ['config/pc_play_old.press']
+    assert warnings == ['route config/pc_play_gone.press has no milestone']
+    rows.append({'file': 'config/pc_play_gone.press', 'class': 'orphan', 'last_used': 'abcdef1', 'reason': 'nothing uses it'})
+    assert rc.load(retained_root(tmp_path, rows), tmp_path)[1] == []
+
+
+@pytest.mark.parametrize('row, why', [
+    (old_row(file='config/pc_play_missing.press'), 'does not exist'),
+    (old_row(reason=' '), 'a reason'),
+    (old_row(**{'class': 'dead'}), 'a reason'),
+    (old_row(covered_by='nosuch'), 'covering entry'),
+    ({k: v for k, v in old_row(**{'class': 'superseded'}).items() if k != 'covered_by'}, 'covering entry'),
+    (old_row(**{'class': 'orphan'}), 'covering entry'),
+    (old_row(last_used=6115), 'a commit'),
+])
+def test_retained_rows_are_checked(tmp_path, row, why):
+    with pytest.raises(ValueError, match=why):
+        rc.load(retained_root(tmp_path, [row]), tmp_path)
+
+
+def test_retained_file_an_entry_plays_is_rejected(tmp_path):
+    e = {**entry(), 'press_file': 'config/pc_play_old.press'}
+    e.pop('presses')
+    with pytest.raises(ValueError, match='replayed by a release entry'):
+        rc.load(retained_root(tmp_path, [old_row()], [e]), tmp_path)
+    with pytest.raises(ValueError, match='duplicate'):
+        rc.load(retained_root(tmp_path, [old_row(), old_row()]), tmp_path)
+
+
+def test_real_retained_list_names_real_commits():
+    rows = yaml.safe_load((ROOT / rc.RETAINED).read_text())['retained']
+    assert len(rows) == 34 and sum(r['class'] == 'orphan' for r in rows) == 1
+    for r in rows:
+        assert subprocess.run(['git', 'cat-file', '-e', r['last_used'] + '^{commit}'], cwd=ROOT).returncode == 0, r['file']

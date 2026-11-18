@@ -17600,3 +17600,93 @@ milestones:
       canteen: 0
       canteen_max: 0
     evidence: 'm7-segroute108 PC replay: the title (stage 1, from 25700; chapter 0, life 80 as the title sets it)'
+# m7-relcover2: two press files a tool or a doc still plays, given entries of their own (the other press files no entry replays
+# are listed with their reasons in config/release_retained.yaml).
+- id: town-arrival
+  milestone: 11
+  start: new_game
+  frames: 26500
+  cd_timing: 'off'
+  evidence: 'docs/pc-p9.md, "The town card"; config/pc_play_town.press header (its end state under --cd-timing off); the route
+    behind config/pc_frame_moments.yaml''s town and town-scene2 cards (tools/pc/frame_card.py); m7-relcover2 PC replay'
+  press_file: config/pc_play_town.press
+  checks:
+  - pass: 15600
+    facts:
+      stage: 0
+      win: 19
+      area: 4
+      hp: 80
+      gmode: 3
+    evidence: 'm7-relcover2 PC replay (--cd-timing off): the first ruin''s area 4 (the island top, from 15000), hp 80, in control'
+  - pass: 22500
+    facts:
+      stage: 3
+      win: 22
+      area: 1
+      hp: 80
+    evidence: 'm7-relcover2 PC replay: Kattelox Island''s town, stage 3 area 1 (from 22400, after the flight in stage 2)'
+  - pass: 26500
+    facts:
+      stage: 3
+      win: 22
+      area: 1
+      x:
+      - -4591
+      - -4559
+      y:
+      - -17
+      - 15
+      z:
+      - 1407
+      - 1439
+      yaw: 1255
+      hp: 80
+      gmode: 3
+      chapter: 0
+    evidence: 'config/pc_play_town.press header: pass 26500, stage 3 area 1, (-4575, -1, 1423), yaw 1255, hp 80, in control;
+      the same in the m7-relcover2 PC replay'
+- id: death-continue-title
+  milestone: 13
+  start: stage00-card
+  frames: 8000
+  evidence: 'docs/pc-playthrough.md, "Continue after GAME OVER" (m7-gotitle1: the card in slot 1 needs a save in its first
+    file; stage00-card''s is stage 0); m7-relcover2 PC replay (--cd-timing cpu)'
+  press_file: config/pc_play_death_continue.press
+  checks:
+  - pass: 2800
+    facts:
+      stage: 0
+      gmode: 9
+      step: 6
+    evidence: 'm7-relcover2 PC replay: the death in the first fight (from 2450, main state 9), GAME OVER step 6 from 2800'
+  - pass: 4600
+    facts:
+      stage: 7
+      win: 26
+    evidence: 'm7-relcover2 PC replay: the attract demo (stage 7, from 3850)'
+  - pass: 6500
+    facts:
+      stage: 0
+      win: 26
+      title: 5
+    evidence: 'm7-relcover2 PC replay: the title task''s menu after the attract (title 4 at 5900, START at 5889, title 5 from
+      6300); presses 64-69 (cd:30+400 .. cd:30+1500) choose Continue, card 1, its first file'
+  - pass: 8000
+    facts:
+      stage: 0
+      win: 19
+      area: 1
+      x:
+      - 2806
+      - 2838
+      y:
+      - -17
+      - 15
+      z:
+      - -4849
+      - -4817
+      hp: 80
+      gmode: 3
+    evidence: 'm7-relcover2 PC replay: the card''s stage 0 Continued (area 1 at 7050, in control from 7200), hp 80 at
+      (2822, -1, -4833)'
