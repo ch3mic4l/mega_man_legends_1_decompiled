@@ -5,6 +5,7 @@
 
 #include "../game/jev_wrec.h"
 
+#include <stdio.h>
 #include <string.h>
 
 static SelftestCheckFn chk;
@@ -59,6 +60,102 @@ static void check_wrcut(void) {
     CHECK(jev_wrcut_count(idx, flag_top, NULL) == 1);
 }
 
+/* m7-segroute114fix (segroute114 review P2): the state line's tail as jev_link.c writes it with --jev-recs and --jev-wrec: the wrec
+ * fields, then the pieces, in a 4096-byte buffer whose recs / shots already filled most of it. The wrec fields come out whole, the
+ * pieces list holds whole items only, and ` pieces=` is left out when even ` pieces=-` would not fit. */
+static int piece_top(const IdxRecord *rec, void *ctx) {
+    (void)ctx;
+    return rec->node == 0xDEAD ? -1 : (int)(rec->node & 1);
+}
+
+static int pieces_whole(const char *list) {   /* "-" or p<R>:<x>:<z>:<d> items joined by ',' */
+    unsigned r;
+    int x, z, d, len;
+
+    if (strcmp(list, "-") == 0) {
+        return 1;
+    }
+    for (;;) {
+        if (sscanf(list, "p%u:%d:%d:%d%n", &r, &x, &z, &d, &len) != 4 || d < 0 || d > 0xFFF) {
+            return 0;
+        }
+        list += len;
+        if (*list == '\0') {
+            return 1;
+        }
+        if (*list++ != ',') {
+            return 0;
+        }
+    }
+}
+
+static void tail_at(char *buf, size_t size, size_t fill, const u16 *wrec, int n, const s32 *states) {
+    memset(buf, 'x', fill);
+    buf[fill] = '\0';
+    jev_wrec_text(buf, size, wrec, n, states, 0, idx);
+    jev_pieces_text(buf, size, idx, 1, piece_top, NULL);
+}
+
+static void check_tail(void) {
+    static char buf[4096];
+    static s32 states[4 * 0x80];
+    static const u16 wrec[2] = {(0 << 11) | 79, (0 << 11) | 82};
+    static const char want[] = " wr0_79=2 wd0_79=15 wr0_82=0 wd0_82=0";
+    const char *p;
+    size_t fill;
+    u32 n;
+
+    memset(idx, 0, sizeof(idx));
+    for (n = 1; n < 0x400; n++) {     /* 1,023 pieces, each about 20 characters: far more than the buffer holds */
+        idx[n].node = 0x1001 + 2 * n;
+        idx[n].a = (u16)(s16)-1024;
+        idx[n].c = 5632;
+        idx[n].d = 0x8000 | (n & 0xFF);
+    }
+    idx[79].d = 15;
+    idx[82].d = 0;
+    states[79 >> 4] = 2 << ((79 & 15) * 2);
+    /* the whole tail at every fill from 3,900 to the buffer's end: the wrec fields whole (or, when they no longer fit, the line is the
+     * filler and the fields as snprintf cuts them, never cut by pieces), the pieces whole items or left out */
+    for (fill = 3900; fill < sizeof(buf); fill++) {
+        tail_at(buf, sizeof(buf), fill, wrec, 2, states);
+        CHECK(strlen(buf) < sizeof(buf));
+        if (fill + sizeof(want) <= sizeof(buf)) {
+            CHECK(strncmp(buf + fill, want, sizeof(want) - 1) == 0);
+            p = buf + fill + sizeof(want) - 1;
+            if (*p != '\0') {
+                CHECK(strncmp(p, " pieces=", 8) == 0 && pieces_whole(p + 8));
+            } else {
+                CHECK(fill + sizeof(want) - 1 + 10 > sizeof(buf));   /* left out only when " pieces=-" and the NUL do not fit */
+            }
+        }
+    }
+    /* the boundary: exactly room for " pieces=-": written, with no item (the first item needs more) */
+    fill = sizeof(buf) - (sizeof(want) - 1) - 10;
+    tail_at(buf, sizeof(buf), fill, wrec, 2, states);
+    CHECK(strcmp(buf + fill, " wr0_79=2 wd0_79=15 wr0_82=0 wd0_82=0 pieces=-") == 0);
+    /* one byte less: left out, the wrec fields still whole */
+    tail_at(buf, sizeof(buf), fill + 1, wrec, 2, states);
+    CHECK(strcmp(buf + fill + 1, want) == 0);
+    /* room for the first item only */
+    fill = sizeof(buf) - (sizeof(want) - 1) - 1 - strlen(" pieces=p1:-1024:5632:1");
+    tail_at(buf, sizeof(buf), fill, wrec, 2, states);
+    CHECK(strcmp(buf + fill + sizeof(want) - 1, " pieces=p1:-1024:5632:1") == 0);
+    /* a short line: the whole list, the wrec fields ahead of it */
+    tail_at(buf, sizeof(buf), 0, wrec, 2, states);
+    CHECK(strncmp(buf, want, sizeof(want) - 1) == 0 && strncmp(buf + sizeof(want) - 1, " pieces=p1:", 11) == 0);
+    /* not ok (outside gmode 3 / no group): pieces=- */
+    buf[0] = '\0';
+    jev_pieces_text(buf, sizeof(buf), idx, 0, piece_top, NULL);
+    CHECK(strcmp(buf, " pieces=-") == 0);
+    /* an unreadable flag word ends the list; a record with no top-nibble bit is skipped */
+    idx[3].node = 0xDEAD;
+    idx[2].node = 0x1000;
+    buf[0] = '\0';
+    jev_pieces_text(buf, sizeof(buf), idx, 1, piece_top, NULL);
+    CHECK(strcmp(buf, " pieces=p1:-1024:5632:1") == 0);
+}
+
 void selftest_jev_wrec(SelftestCheckFn check) {
     chk = check;
     memset(idx, 0, sizeof(idx));
@@ -84,4 +181,5 @@ void selftest_jev_wrec(SelftestCheckFn check) {
     CHECK(jev_wrec_live_d(idx, 1) == -1 && jev_wrec_live_d(idx, 3) == -1);
     CHECK(jev_wrec_live_d(idx, 0x800) == -1);
     check_wrcut();
+    check_tail();
 }

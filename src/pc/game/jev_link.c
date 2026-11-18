@@ -219,38 +219,10 @@ static int pool_index(u32 addr, const u8 *pool, int records, int stride) {
  * `pieces=-` with none, outside gmode 3 or with no window group (as wrcut's -3 / -1); a record whose flag word cannot be read ends the
  * list. Whole items only: a full buffer drops the rest. */
 static void append_pieces(char *buf, size_t size) {
-    const IdxRecord *idx = (const IdxRecord *)MEMMAP_PTR(STAGE_IDX);
     s8 group = D_80089F04[(u8)Game_stage];
-    size_t used = strlen(buf);
-    int any = 0;
-    u32 n;
 
-    snprintf(buf + used, size - used, " pieces=");
-    if (group >= 0 && group < 4 && (u8)D_800C1B10[0] == 3) {
-        for (n = 1; n < 0x800 && idx[n].node != 0; n++) {
-            char item[48];
-            int top = wrcut_flag_top(&idx[n], NULL);
-
-            if (top < 0) {
-                break;
-            }
-            if (top == 0) {
-                continue;
-            }
-            snprintf(item, sizeof(item), "%sp%u:%d:%d:%d", any ? "," : "", (unsigned)n, (int)(s16)idx[n].a, (int)(s16)idx[n].c,
-                     idx[n].d & 0xFFF);
-            used = strlen(buf);
-            if (used + strlen(item) + 1 >= size) {
-                break;
-            }
-            memcpy(buf + used, item, strlen(item) + 1);
-            any = 1;
-        }
-    }
-    if (!any) {
-        used = strlen(buf);
-        snprintf(buf + used, size - used, "-");
-    }
+    jev_pieces_text(buf, size, (const IdxRecord *)MEMMAP_PTR(STAGE_IDX), group >= 0 && group < 4 && (u8)D_800C1B10[0] == 3,
+                    wrcut_flag_top, NULL);
 }
 
 static void append_recs(char *buf, size_t size) {
@@ -282,7 +254,6 @@ static void append_recs(char *buf, size_t size) {
         used = strlen(buf);
         snprintf(buf + used, size - used, "-");
     }
-    append_pieces(buf, size);
 }
 
 void pc_jev_state_text(char *buf, size_t size) {
@@ -382,19 +353,11 @@ void pc_jev_state_text(char *buf, size_t size) {
     }
     /* --jev-wrec (m7-uptown2): ` wr<G>_<R>=<state>` per named stage window record, its 2-bit state in group G of D_800BD3B8 (0x200 bytes a
      * group, 16 records a word; what func_8003B2D4 reads and Stage_choice_set writes; saved at image +0x480) */
-    for (i = 0; i < j.wrec_n; i++) {
-        u32 g = j.wrec[i] >> 11, r = j.wrec[i] & 0x7FF;
-        size_t used = strlen(buf);
-        int d = -1;
-
-        /* ` wd<G>_<R>=` the live halfword d (+6, low 12 bits) of the record in the stage index when this stage's group is G and the walk of
-         * func_8003B140 reaches it (no address word 0 among records 1..R; slot 0 is the walk's sentinel), else -1 (record 0 too:
-         * jev_wrec.h): at 0 the next func_8003B140 clears the record's state (destroyed) */
-        if (D_80089F04[(u8)Game_stage] == (s8)g) {
-            d = jev_wrec_live_d((const IdxRecord *)MEMMAP_PTR(STAGE_IDX), r);
-        }
-        snprintf(buf + used, size - used, " wr%u_%u=%u wd%u_%u=%d", (unsigned)g, (unsigned)r,
-                 (unsigned)(((u32)D_800BD3B8[g * 0x80 + (r >> 4)] >> ((r & 15) * 2)) & 3), (unsigned)g, (unsigned)r, d);
+    jev_wrec_text(buf, size, j.wrec, j.wrec_n, D_800BD3B8, D_80089F04[(u8)Game_stage], (const IdxRecord *)MEMMAP_PTR(STAGE_IDX));
+    /* m7-segroute114fix (segroute114 review P2): the pieces after --jev-wrec's fields, the line's last field, so a long list never
+     * crowds those fields out of the buffer (it writes only whole items) */
+    if (j.recs) {
+        append_pieces(buf, size);
     }
 }
 
