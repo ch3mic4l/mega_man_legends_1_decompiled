@@ -612,7 +612,7 @@ STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
  * the kind once at entry: `StgLeashRec *obj = (StgLeashRec *)rec;` (the record is of that kind; no byte-offset view). */
 
 /* The leash kind: a stage object that drifts near the ground (func_80108834 in st10) and turns back towards the home position
- * it took at spawn once it strays f0D units away (st10 func_801085DC sets home, func_80108734 measures home_dist). The spawn
+ * it took at spawn once it strays f0D units away (st10 Stg_leash_obj_init sets home, func_80108734 measures home_dist). The spawn
  * copies pos to home as one 8-byte record (unaligned word pair). Copies in st03, st05, st06, st08, st0a, st0c, st10, st12, st1b. */
 typedef struct StgLeashRec {
     STG_REC_HEAD

@@ -6644,3 +6644,9 @@ symbols are unchanged.
 | function | file | name | locals / parameters | globals / fields |
 |---|---|---|---|---|
 | `func_8001A968` | `main/game_80017618.c` | `Sound_command_start_voices` (entry 2 of the handler table `D_80082C64`, kind-2 sound commands) | `n` -> `extra` (the count of further voices); `sreq`, `cmd`, `slot`, `tone`, `voice`, `vab` kept | none renamed: `D_8008241C` (the command table), `D_800C1CC8` (bank slots) and `D_80082C64` have other users whose meaning is not settled |
+
+## m7-rectype1 r1
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_8010E5C8` (st03), `func_80116668` (st05), `func_80115BAC` (st06), `func_80107C70` (st08), `func_8010B938` (st0a), `func_801088B8` (st0c), `func_801085DC` (st10), `func_80105308` (st12), `func_80107334` (st1b) | the files of `docs/naming.md`'s row | `Stg_leash_obj_init` (the leash kind's spawn set-up; its state table's entry 0, e.g. st10 `D_801146E8[0]`) | `rec` (the table's `StgRec *`), `obj` (the same record as `StgLeashRec *`), `ground_y` (was `pos_y` / `py` / `newy`); st06's `spare` and st08's `unused` kept | new type `StgLeashRec` with `home_dist` (0x350) and `home` (0x364); the generic `StgRec` fields keep their offset names |
