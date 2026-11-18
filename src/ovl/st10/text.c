@@ -543,7 +543,7 @@ void func_80101178(StgHdlRec *obj) {
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001DE84(void);
 void func_80039820(void);
-void func_8003A264(void);
+void Camera_reset_behind_player(void);
 void func_80053AA4(s32);
 
 /* Switch on f04. 0: once func_80042238(player) is nonzero, func_801010C8, func_8001EC0C, f04 += 1.
@@ -551,7 +551,7 @@ void func_80053AA4(s32);
  * nonzero; falls through to 2. 2: func_80101178, func_80101068(player), func_8001EC0C,
  * func_8001F070; if f04 is still 2 it becomes 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
  * D_800A395C = 1, func_80039820, func_800318D8 on the object at f24, f04 += 1. 11:
- * func_80042314(player), D_800A395C = 1, sets mask 0x02 of the player f00, func_8003A264, then the
+ * func_80042314(player), D_800A395C = 1, sets mask 0x02 of the player f00, Camera_reset_behind_player, then the
  * record's own f00 = 0. */
 void func_801011B8(StgRec *r) {
     switch (r->f04) {
@@ -591,7 +591,7 @@ void func_801011B8(StgRec *r) {
         func_80042314(D_800B51B0);
         D_800A395C = 1;
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
-        func_8003A264();
+        Camera_reset_behind_player();
         r->f00 = 0;
         break;
     }

@@ -3,7 +3,7 @@
 
     .venv/bin/python tools/pc/redux_frame.py [--moments config/pc_frame_moments.yaml] [--only NAME ...] [--runs 2]
                                              [--cue build/us/MML.cue] [--elf build/us/main.elf] [--exe build/us/ROCK_NEO.EXE]
-                                             [--timeout 600] [--out build/pc/frame] [--redux PATH] [--log FILE]
+                                             [--timeout SECONDS] [--out build/pc/frame] [--redux PATH] [--log FILE]
                                              [--program build/pc/pc_game] [--current]
 
 Boots the disc in PCSX-Redux (redux/boot_smoke.lua with MML_SMOKE_NO_INPUT=1: headless, `-interpreter -softgpu`, no pad input of the
@@ -93,10 +93,10 @@ ADDIU_S1_S1 = 0x26310000          # addiu $s1, $s1, imm: the instruction before 
 
 BUTTONS = ("SELECT", "START", "UP", "RIGHT", "DOWN", "LEFT", "L1", "L2", "R1", "R2", "TRIANGLE", "CIRCLE", "CROSS", "SQUARE")
 DEFAULT_HOLD = 6                  # passes, pc_game --press's default (src/pc/runtime/pad_script.h)
-MIN_REDUX_HOLD = 4                # passes; the Redux comparison's shortest hold (redux/frame_probe.lua MIN_HOLD): a pass takes at least one
-                                  # vsync and the smoke's pad use is never shorter than four frames. pc_game --press alone accepts 1.
+MIN_REDUX_HOLD = pressscript.MIN_REDUX_HOLD  # conservative minimum for inline YAML
+MIN_TIMEOUT = 600.0
+SECONDS_PER_PASS = 0.12           # budget for long absolute-pass captures at about eight loop tops per second
 MAX_PRESSES = 32
-MAX_RUN_PRESSES = 2000            # a card's run_press_file (m7-cardframe2): the probe checks every press at every loop top
 MAX_HOLD = 1000000
 
 NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,39}$")
@@ -167,7 +167,7 @@ def parse_presses(raw, path, where="press"):
             raise SetupError(f"{path}: {where} {i}: {button!r} is not button names ({' '.join(BUTTONS)}) joined by '+'")
         if not isinstance(hold, int) or isinstance(hold, bool) or not MIN_REDUX_HOLD <= hold <= MAX_HOLD:
             raise SetupError(f"{path}: {where} {i}: the hold must be a count of passes in {MIN_REDUX_HOLD}..{MAX_HOLD} "
-                             f"(the Redux pad needs at least four frames; shorter holds are for pc_game --press by hand)")
+                             "(inline presses use a four-pass minimum)")
         names = set(button.split("+"))
         out.append({"spec": spec, "button": "+".join(b for b in BUTTONS if b in names), "hold": hold})
     return out
@@ -198,13 +198,11 @@ def repo_file(value, where, key):
 
 
 def load_run_presses(value, where):
-    """[{spec, button, hold}] of a card's run_press_file (a press script, tools/pc/pressscript.py), at most MAX_RUN_PRESSES."""
+    """[{spec, button, hold}] of a card's run_press_file (a press script, tools/pc/pressscript.py)."""
     try:
-        presses = pressscript.parse_script((ROOT / value).read_text())
+        presses = pressscript.parse_script((ROOT / value).read_text(), min_hold=1)
     except (OSError, UnicodeDecodeError, pressscript.ScriptError) as e:
         raise SetupError(f"{where}: run_press_file {value}: {e}") from e
-    if len(presses) > MAX_RUN_PRESSES:
-        raise SetupError(f"{where}: run_press_file {value}: more than {MAX_RUN_PRESSES} presses")
     return presses
 
 
@@ -217,7 +215,8 @@ def load_cards(path=MOMENTS_FILE, moments=None):
     default pc_game's), and `press` (the input after power-on with the card in slot 1, pressed on both sides: the Continue presses),
     optionally followed by the presses of `run_press_file` (m7-cardframe2: a committed press script, the route walked after the Continue;
     its presses are appended to `press`, so both sides and redux.json see one list). Alternatively, `release_card` names an earned
-    release milestone supplying the complete save recipe, including its dependencies.
+    release milestone supplying the save recipe and its dependencies. On a source that has no save, `save_at` adds an unmodified
+    save to the milestone replay for this frame card only.
     `moments` (load_moments) checks every `card:` names an entry here and every entry is used. A malformed section is a SetupError."""
     doc = _read_doc(path)
     raw = doc.get("cards", {}) if isinstance(doc, dict) else {}
@@ -239,16 +238,19 @@ def load_cards(path=MOMENTS_FILE, moments=None):
         run = e.get("run_press_file")
         run_presses = load_run_presses(repo_file(run, where, "run_press_file"), where) if run is not None else []
         presses = parse_presses(e["press"], path, f"card {name} press") + run_presses
+        if len(presses) > pressscript.MAX_PRESSES:
+            raise SetupError(f"{where}: more than {pressscript.MAX_PRESSES} presses in one run")
+        if "save_at" in e and (not isinstance(e["save_at"], str) or not PASS_RE.fullmatch(e["save_at"]) or not valid_spec(e["save_at"])):
+            raise SetupError(f"{where}: save_at {e['save_at']!r} is not pass:P")
         if "release_card" in e:
             source = e["release_card"]
             if (not isinstance(source, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", source)
-                    or set(e) - {"what", "press", "run_press_file", "release_card"}):
-                raise SetupError(f"{where}: release_card must name one milestone and supplies the whole save recipe")
-            out[name] = {"what": e["what"].strip(), "release_card": source, "run_press_file": run, "press": presses}
+                    or set(e) - {"what", "press", "run_press_file", "release_card", "save_at"}):
+                raise SetupError(f"{where}: release_card must name one milestone with no state overrides")
+            out[name] = {"what": e["what"].strip(), "release_card": source, "save_at": e.get("save_at"),
+                         "run_press_file": run, "press": presses}
             continue
         pf = repo_file(e["press_file"], where, "press_file")
-        if not isinstance(e["save_at"], str) or not PASS_RE.fullmatch(e["save_at"]) or not valid_spec(e["save_at"]):
-            raise SetupError(f"{where}: save_at {e['save_at']!r} is not pass:P (the generator's frame bound is P + a margin)")
         for key, hi in (("stage", 30), ("entry", 127)):
             v = e.get(key)
             if v is not None and (not isinstance(v, int) or isinstance(v, bool) or not 0 <= v <= hi):
@@ -460,14 +462,14 @@ def parse_log(text):
     return out
 
 
-def press_event_problems(events, presses, reached):
+def press_event_problems(events, presses, reached, reached_cd=None, *, require_all_presses=False, cd_tops=None):
     """[problem, ...] for the observed press events (the parsed `press` lines of a probe log, or the `press_events` of a redux.json: k,
     what, pass, cd, since, and for a log line also spec and buttons) against the asked `presses` ([{spec, button, hold}]); the one check
     the log validation and the reference consumer share. Structure: every record is of a press in the list (and, where it names them, of
-    its spec and buttons); every press went down exactly once (so a list asked for and an empty observation is a problem for each
-    press); a release follows its own down and comes once. Timing: a down record's own counters satisfy its spec (`pass:P` at pass P,
-    `cd:N+K` at cd N since K), the release is at the down pass + hold, and a press whose release was due at or before `reached` (the
-    last pass the run is known to have reached) was released."""
+    its spec and buttons); every press due by `reached` (the last observed pass) or `reached_cd` (the last CD/offset) went down
+    exactly once. A release follows its down and comes once, at the down pass + hold. Releases due by `reached` must appear.
+    `require_all_presses` also requires downs for later triggers (for runs that promise the full input).
+    When supplied, `cd_tops` maps each observed CD/offset to its top, so a trigger skipped by a CD finish is allowed."""
     out, downs, ups = [], {}, {}
     for r in events:
         k = r["k"]
@@ -488,6 +490,8 @@ def press_event_problems(events, presses, reached):
             else:
                 n, kk = map(int, CD_RE.fullmatch(want["spec"]).groups())
                 ok = r["cd"] == n and r["since"] == kk
+                if cd_tops is not None:
+                    ok = ok and cd_tops.get((n, kk)) == r["pass"]
             if not ok:
                 out.append(f"press {k} went down at pass {r['pass']} (cd {r['cd']}+{r['since']}), not at its moment {want['spec']}")
         elif k not in downs:
@@ -498,7 +502,17 @@ def press_event_problems(events, presses, reached):
             ups[k] = r
     for k, want in enumerate(presses, 1):
         if k not in downs:
-            out.append(f"press {k} ({want['spec']} {want['button']}) never went down: its moment was not reached")
+            m = PASS_RE.fullmatch(want["spec"])
+            if not require_all_presses:
+                if m and int(m.group(1)) > reached:
+                    continue
+                if not m:
+                    phase = tuple(map(int, CD_RE.fullmatch(want["spec"]).groups()))
+                    if cd_tops is not None and phase not in cd_tops:
+                        continue
+                    if cd_tops is None and reached_cd is not None and phase > reached_cd:
+                        continue
+            out.append(f"press {k} ({want['spec']} {want['button']}) never went down")
     for k, u in ups.items():
         d = downs[k]
         if u["pass"] != d["pass"] + presses[k - 1]["hold"]:
@@ -516,11 +530,12 @@ def reached_pass(log):
     return max([r["pass"] for r in log["moments"]] + [r["pass"] for r in log["presses"]], default=0)
 
 
-def validate_log(log, moments, presses=()):
+def validate_log(log, moments, presses=(), *, require_all_presses=False):
     """[problem, ...]: why a parsed log cannot be a finished, clean measurement of `moments` with the scripted `presses` (empty = fine):
-    every press must have gone down (once) at its own spec with its own buttons, no press that was not asked for, and a release only
-    after its press, in time (`press_event_problems`)."""
-    out = press_event_problems(log["presses"], presses, reached_pass(log))
+    presses due by the observed endpoint must have fired, and all logged events must agree with the script (`press_event_problems`)."""
+    records = log["moments"] + log["presses"]
+    reached_cd = max(((r["cd"], r["since"]) for r in records), default=None)
+    out = press_event_problems(log["presses"], presses, reached_pass(log), reached_cd, require_all_presses=require_all_presses)
     end = log["end"]
     if end is None:
         out.append("no `end` line: the probe's final dump was never written (cut-off run, or the log could not be written)")
@@ -692,10 +707,12 @@ def probe_syms(symbols, exe):
     return out
 
 
-def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace=5.0, presses=(), trace=None, card=None, tag=""):
+def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace=5.0, presses=(), trace=None, card=None, tag="",
+             *, route_samples=None, route_unlimited=False):
     """One boot with the probe. `card`: the bytes of the card put in slot 1 (a fresh copy in the run's scratch directory, which Redux may
     write; the smoke's LIVE then accepts any window word: a card's run leaves the stage, MML_SMOKE_LIVE_ANY_WINDOW). `tag`: the run log is
-    <out>/run<tag><index>.log. Returns (ok, message, log text, [raw bytes per moment or None], the BIOS Redux says it loaded); the probe's raw log is kept as
+    <out>/run<tag><index>.log. With `route_samples`, trace one pass bound and sample state without taking pictures.
+    Returns (ok, message, log text, [raw bytes per moment or None], the BIOS Redux says it loaded); the probe's raw log is kept as
     <out>/run<index>.log whatever happens (state words only). `trace`: a file under build/ that gets the probe's pass trace (MML_FRAME_TRACE,
     tools/pc/redux_frametrace.py), kept for a failed run too."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
@@ -721,7 +738,7 @@ def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace
         smoke.write_syms(elf, smoke_syms, ranges=smoke.SMOKE_RANGES)
         probe_syms_path = work / "frame_syms.lua"
         psyms = probe_syms(symbols, exe)
-        if trace:
+        if trace and route_samples is None:
             by_name = {n: a for n, a, _, _ in symbols}
             for name in TRACE_SYMBOLS:
                 if name not in by_name:
@@ -736,14 +753,24 @@ def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace
                    MML_SMOKE_PROBE=str(PROBE), MML_FRAME_LOG=str(probe_log), MML_FRAME_SYMS=str(probe_syms_path),
                    MML_FRAME_OUT=str(raw_dir), MML_FRAME_MOMENTS=",".join(m["spec"] for m in moments))
         trace_log = work / "trace.log"
+        env.pop("MML_FRAME_ROUTE", None)
+        env.pop("MML_FRAME_ROUTE_SAMPLES", None)
+        env.pop("MML_FRAME_ROUTE_UNLIMITED", None)
+        if route_samples is not None:
+            env["MML_FRAME_ROUTE"] = str(PROBE.with_name("route_state.lua"))
+            env["MML_FRAME_ROUTE_SAMPLES"] = ",".join(map(str, route_samples))
+            if route_unlimited:
+                env["MML_FRAME_ROUTE_UNLIMITED"] = "1"
         if trace:
             env["MML_FRAME_TRACE"] = str(trace_log)
         else:
             env.pop("MML_FRAME_TRACE", None)
+        env.pop("MML_FRAME_PRESS", None)
+        env.pop("MML_FRAME_PRESS_FILE", None)
         if presses:
-            env["MML_FRAME_PRESS"] = press_env(presses)
-        else:
-            env.pop("MML_FRAME_PRESS", None)
+            press_file = work / "frame.press"
+            press_file.write_text(press_env(presses))
+            env["MML_FRAME_PRESS_FILE"] = str(press_file)
         if card is not None:
             (work / "mc1.mcd").write_bytes(card)
             env["MML_SMOKE_LIVE_ANY_WINDOW"] = "1"
@@ -831,7 +858,7 @@ def main(argv=None):
     ap.add_argument("--elf", default=str(ROOT / "build/us/main.elf"))
     ap.add_argument("--exe", default=str(ROOT / "build/us/ROCK_NEO.EXE"), help="the EXE the loop-top check reads")
     ap.add_argument("--runs", type=int, default=MIN_RUNS, help=f"boots, which must agree byte for byte (default and minimum {MIN_RUNS})")
-    ap.add_argument("--timeout", type=float, default=600.0, help="wall-clock seconds per run")
+    ap.add_argument("--timeout", type=float, help="wall-clock seconds per run (default: at least 600, scaled to long pass anchors)")
     ap.add_argument("--out", default=str(DEFAULT_OUT), help="redux.json, the pictures and the run logs (default build/pc/frame; under build/)")
     ap.add_argument("--redux", default=str(REDUX))
     ap.add_argument("--log", metavar="FILE", help="also write Redux's stdout here")
@@ -894,9 +921,13 @@ def main(argv=None):
                 pr = presses if card is None else cards[card]["press"]
                 tag = group_tag(card)
                 label = "" if card is None else f" (card {card})"
+                timeout = args.timeout
+                if timeout is None:
+                    passes = (int(m["spec"][5:]) for m in ms if m["spec"].startswith("pass:"))
+                    timeout = max(MIN_TIMEOUT, SECONDS_PER_PASS * max(passes, default=0))
                 runs = []
                 for k in range(1, args.runs + 1):
-                    ok, msg, text, raws, bios = run_once(k, ms, args.cue, args.elf, args.exe, args.timeout, out, args.redux, args.log,
+                    ok, msg, text, raws, bios = run_once(k, ms, args.cue, args.elf, args.exe, timeout, out, args.redux, args.log,
                                                          args.grace, pr, card=card_data[card][0] if card else None, tag=tag)
                     guard.check()
                     print(f"== run {k}{label}: {msg}")

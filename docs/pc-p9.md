@@ -776,3 +776,103 @@ different. In area 5, sampling the PC one pass later, at the Redux pass
 number, aligned the buffer but changed the picture by 5,150 and 1,177 pixels
 respectively. The equal pass samples are one loop apart relative to CD
 completion. The CD phase difference alone keeps these frames out of the gate.
+
+## Later earned-card frame comparisons (m7-framecover2)
+
+The frame cards replay their release recipes from New Game under
+`--cd-timing cpu`. Both sides Continue from the same bytes. Each Redux
+reference uses two boots whose state records and pictures agree.
+
+For Clozer, the last observed CD completion is number 12 at PC pass 5091
+and Redux pass 5092. The new trial offsets put over 600 loop passes between
+that completion and the pictures. Equal offsets still give opposite display
+buffers. Equal pass numbers align the buffer and put the two scenes one
+loop apart relative to CD completion. The area 5 wall at pass 5901
+(810/809 loops since the read) and the generator at pass 5700 (609/608)
+agree in both display state and RGB.
+
+| Earned save | Moment | PC / Redux pass | Why it stays out of `make pc-frame` |
+| --- | --- | --- | --- |
+| Clozer area 5 | `cd:12+609` | 5700 / 5701 | CD timing flips the buffer. Two pixels also differ at (36,61)–(37,62), max channel delta 8. |
+| Clozer area 5 | `cd:12+810` | 5901 / 5902 | CD timing flips the buffer. RGB agrees. |
+| Clozer area 5 | `pass:5700` | 5700 / 5700 | One loop of CD-relative phase separates the scenes. The attack area and HUD visibly differ, with 2,127 differing pixels at (16,61)–(185,239), max delta 223. |
+| Clozer generator | `cd:12+609` | 5700 / 5701 | CD timing flips the buffer. RGB agrees. |
+| Clozer generator | `cd:12+810` | 5901 / 5902 | CD timing flips the buffer. RGB agrees. |
+| Clozer generator | `pass:5901` | 5901 / 5901 | One loop of CD-relative phase separates the scenes. The player's pose differs, with 409 differing pixels at (131,119)–(188,232), max delta 239. |
+| Uptown boss approach | `pass:13740` | 13740 / 13740 | Rendered pixel split at equal CD phase (`cd:24+291`) and display state. Three pixels differ at (115,200), (116,201) and (208,216), max delta 41. |
+| Uptown boss approach | `pass:13930` | 13930 / 13930 | Rendered pixel split at equal CD phase (`cd:24+481`) and display state. The same three pixels differ, max delta 41. |
+| Machine Buster arena | `pass:9180` | 9180 / 9180 | Rendered pixel split at equal CD phase (`cd:15+59`) and display state. One pixel at (172,91) is RGB (66,66,74) on PC and (49,49,57) on Redux. Each color occurs at a neighboring pixel. |
+
+The Uptown boss's white flash and darkened scene match at passes 13440 and
+13998. Between the two excluded boss frames the Redux picture changes by
+5,417 pixels, while the PC-to-Redux differences stay on the same three
+coordinates. The specific drawing operation remains unresolved.
+The arena's cut at pass 9020 and its blue shockwave at pass 9310 match.
+
+Two trials ended during probe validation or setup, before pixel comparison.
+
+| Earned save and continuation | Moments | Probe result |
+| --- | --- | --- |
+| Clozer console, `config/pc_play_seg_lake_earned_life_clozer_air_first.press` | `pass:12700`, `12900`, `13100`, `13300`, `13500`, `13700`, `14300` | Redux captured the frames. The first boot failed press validation because the probe exits at pass 14300 and the committed continuation still schedules presses from `pass:18024` onward, starting at press 299. |
+| Machine Buster branch Main Gate door, `config/pc_play_seg_lake_earned_mb_maingate_through.press` | `pass:58190` | The frame runner's press parser rejects the two-loop `CROSS` at line 19, `pass:5400`. The continuation has 16,777 presses against the frame runner's 2,000-event cap. |
+
+## Clozer takeoff and ending frames (m7-framecover3)
+
+Both sides booted with the same card bytes and replayed the same inputs. The
+PC used `cpu` CD timing. Redux took each card group twice. The two boots agreed
+on all pixels and compared display state. The gate compares full RGB and
+display state at the listed loop passes.
+
+The Clozer Console card (`card-lake-earned-mb-clozer-console`) walks the
+unchanged `config/pc_play_seg_lake_earned_life_clozer_air_first.press`. The
+capture stops at pass 14300 after 298 of the script's 1,097 presses. Press 299
+is due at pass 18024. Presses that are due still need exactly one down and a
+release at the script's hold length when that release falls within the run.
+
+The ending uses a frame-only save at pass 54590 of the earned
+`seg_lake_earned_mb_maingate_mb_won` route. It saves the stage-27 chapter-11
+state after the route's final checkpoint with no override. Both sides Continue
+from that save and replay the 24 presses from P-S108, restored byte for byte
+as `config/pc_frame_ending.press`. This is the Continue that refills life from
+56 to 112. P-S110's uninterrupted release route still plays through without
+that refill. See [Machine Buster and the ending](playthrough/4-maingate-ending.md)
+for the two recipes.
+
+| Card group | Pass | Picture | Result |
+|---|---|---|---|
+| `clozer-takeoff-flight` | `pass:12700` | the transition into the takeoff scene | MATCH |
+| `clozer-takeoff-flight` | `pass:12900` | Roll in the cockpit just before takeoff | MATCH |
+| `clozer-takeoff-flight` | `pass:13100` | the Flutter lifting beside the Clozer tower | MATCH |
+| `clozer-takeoff-flight` | `pass:13300` | the Flutter turning away from the Clozer tower | MATCH |
+| `clozer-takeoff-flight` | `pass:13500` | the Flutter climbing with its engines lit | MATCH |
+| `clozer-takeoff-flight` | `pass:13700` | the transition into the first air battle | MATCH |
+| `clozer-takeoff-flight` | `pass:14300` | the Flutter and the enemy airship in flight | MATCH |
+| `ending-from-win` | `pass:6780` | the ending camera following the Flutter | MATCH |
+| `ending-from-win` | `pass:6781` | the ending camera a game loop later | MATCH |
+| `ending-from-win` | `pass:7400` | the later Flutter flyby in the ending | MATCH |
+| `ending-from-win` | `pass:13700` | the first sampled column of rolling ending credits | MATCH |
+| `ending-from-win` | `pass:18000` | a later column of rolling ending credits | MATCH |
+| `ending-from-win` | `pass:25770` | the opening ocean pan after the ending returns to the intro | MATCH |
+
+The takeoff and turn captures differ by 44,075 RGB pixels from each other.
+The two consecutive ending camera captures differ by 5,767 pixels from
+each other. Each capture matches its counterpart exactly.
+
+### Uninterrupted ending trial
+
+Both runners accepted all 16,777 presses from
+`config/pc_play_seg_lake_earned_mb_maingate_through.press` on the earned
+Main Gate door card. The input log has 33,554 down and up events with equal
+scripted coordinates. The two-loop CROSS at pass 5400 went up at pass 5402,
+with four VSyncs in between in each run, and both sides logged
+`cd:13+78` to `cd:13+80`. The first CD-count split observed at a press event was
+pass 17558 during the fight. PC was at `cd:23+4870` and Redux had completed
+another request (`cd:24+1`). By pass 20162 PC was still in stage 26 and Redux
+was in stage 7. The later picture differences follow this route-state split.
+
+| Main Gate door card pass | PC picture phase | Redux phase | Result |
+|---|---|---|---|
+| `pass:54500` | Chapter 11 scene, stage 27 at `cd:36+180` | Stage 0 at `cd:52+26358` | DIFF, fight route divergence |
+| `pass:58500` | Ending camera, stage 30 at `cd:41+347` | Stage 0 at `cd:52+30358` | DIFF, fight route divergence |
+| `pass:70000` | Credits, stage 30 at `cd:43+7387` | Stage 0 at `cd:52+41858` | DIFF, fight route divergence |
+| `pass:77300` | Opening after the return to the title, stage 1 at `cd:52+31` | Stage 0 at `cd:52+49158` | DIFF, fight route divergence |

@@ -364,7 +364,7 @@ void func_80102EB8(StgRec *r) {
 
 /* Cd_enqueue_2(0, 1, 0), func_8003697C(), D_800A395C = 1. With mask 0x01 of state (+0x0A) set: sets mask 0x02 of Player_work f00,
  * puts the record at f24 (+0x24) at position (0x200, -0x4B0, 0x800) with f56 = 0 and its 16.16 copies, and calls
- * func_80039820(); without it calls func_8003A264(). Then func_80042314(Player_work), clears flag 0x621, calls func_801188E4
+ * func_80039820(); without it calls Camera_reset_behind_player(). Then func_80042314(Player_work), clears flag 0x621, calls func_801188E4
  * and func_8003187C on the f24 record and sets r->f00 = 0. */
 void func_80102F5C(StgRec *r) {
     StgRec *obj;
@@ -384,7 +384,7 @@ void func_80102F5C(StgRec *r) {
         obj->f24 = (s32)((u32)obj->pos.z << 0x10);
         func_80039820();
     } else {
-        func_8003A264();
+        Camera_reset_behind_player();
     }
     func_80042314(D_800B51B0);
     func_8001DCD0(0x621U);

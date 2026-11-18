@@ -1475,3 +1475,39 @@ state lines identically; its card differs only in play time.
 
 The same trick does not reach `card-lake-earned-takeoff-survey` (+32): its walk passes the car's spot in Uptown in chapter 4,
 but CIRCLE there at (-6420, 1963), yaw 120 opens nothing (the car is not parked in Uptown yet).
+
+## P-72: area 9 card at full life (m7-pcplay72)
+
+`card-lake-earned-mb-clozer-area9` saved at life 40 of 80 (one kind-9 shot at 7705), so its Continue gave +40. m7-pcplay72 gives
+the leg its own file, `config/pc_play_seg_lake_earned_mb_clozer_area9.press` (the shared
+`config/pc_play_seg_lake_earned_life_clozer_area9.press` stays as it was for `card-lake-earned-life-clozer-area9-survey`):
+- The old presses to 7634, then DOWN for 12 passes at 7635 (pcplay71's climb, `build/pc/p71/a9c1`): the shot misses. The old
+  R2+SQUARE presses kill the kind-67 foe at about 7855, at (-807, 1062).
+- The kill drops four zenny shards here, not three: 10, 25, 25 and 25 (a sweep around the kill point). The old card holds 103
+  (28 + 75), so the route picks up the three 25s only: a livewalk walk from 7861 by (-300, 1380) to the shards at about
+  (-864, 1260), (-1217, 1256) and (-1195, 908) (zenny 53, 78, 103 at 7905, 7917, 7935), back north of the 10-zenny shard (it lies
+  near (-665, 975)), then to the door spot (256, 832) and CIRCLE at yaw 0.
+- Area 9 at 8271 (old 8257); the door's own walk-in follows, 14 passes later than the old one: the end check moves 8276 → 8290 and
+  the save 8279 → 8293. Same end place (-4352, -1153, -672) at the check, yaw 0, zenny 103, life 80.
+- Evidence: build/pc/p72/ev/area9/probe.log passes 1-8294: hits=0 hp@8293=80 zenny_raw@8293=103 area@8293=9
+- The state line at the save against the old one (`build/pc/p71/a9-base/probe.log`, pass 8279, against 8293): only life
+  (40 → 80) and `rand_calls` (10050 → 9534) differ; `recs`, `shots`, place, flags and every other field match.
+- **Same-parent comparison (m7-pcplay72fix, the review's P2).** The card pair above came from two different area 5 parents:
+  `xk25822d` ran the held chapter-4 heal trial, so its area 5 card already differs from `1jkfqblf`'s (load counter +0x1D2 0x4E
+  against 0x50, map visit bytes +0x1600 and +0x1610 in stage 14 area 0's map, play time and seal). m7-pcplay72fix ran the old
+  (c4064c2b8) and the new area 9 entries, through the release check's own `command`/`run_one`, from **one** area 5 card
+  (`1jkfqblf`'s, sha256 c4cbb019…, made at c4064c2b8, whose 20 ancestor entries equal HEAD's), then key535 from each output
+  (`build/pc/p72fix/ctl.py`; all four passed their facts). Every differing byte of the two area 9 save images
+  (`build/pc/p72fix/a9-diff.txt`, 112 bytes): life +0x1CC (0x28 → 0x50), the play-time counter +0x180, 109 seal bytes (the seed
+  and result words of `savesum_check.BLOCKS`: +0x170..+0x17F, +0x1B0..+0x1BF, +0x1F0..+0x1FF, +0x370..+0x37F, +0x1D30..+0x1D3F,
+  +0x1EE0..+0x1EFF) and one map visit byte, **+0x18A8** (0x1F → 0x7F: masks 0x20 and 0x40 go from clear to set; `Map_clear_near_bits` clears a cell's bit when it is visited, so
+  these are two cells, in row 14 of stage 19 area 5's map, stage-table row 24 of `D_8008D19C`, that the old route visited and the
+  new one does not; m7-pcplay72fix2 corrected the direction). No `Sce_flag` bit, no load counter, no other field differs.
+  The milestone check rows (passes 8276 and 8290, both at z −672, 74 fields) differ only in `pass`, `hp` (40 → 80) and
+  `rand_calls` (10038 → 9522); the terminal `end` records (passes 8278 and 8292, z −768) differ the same way (`rand_calls`
+  10062 → 9546). So by the state-identity rule and the 2026-11-17 map-visit ruling the re-root stands.
+- key535, area 9's only direct child (the `start` links), replays identically from both outputs, so no child's play depends on
+  those two map cells: its release log (1,013 lines) and
+  probe file are byte-identical, and a per-pass replay gives 7,874 state lines with 0 differing (`build/pc/p72fix/k535s-old`,
+  `-new`). Its two cards differ only in play time, seal and the inherited +0x18A8.
+- The earlier cross-run figure: key535 replayed all 3,937 state lines identically (rand too) from either card.

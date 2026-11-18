@@ -57,7 +57,17 @@ PCSX = {
     CONSTS = { PAD = { BUTTON = BUTTON } },
     GPU = { takeScreenShot = function() error("no moment is taken in these scenarios") end },
 }
-MML_SMOKE = { frame = 0, finish = function() end }
+MML_SMOKE = { frame = 0, finish = function() end,
+              vsync_listener = function(cb) listeners["GPU::Vsync"] = cb end }
+MML_SMOKE.finish = function() MML_SMOKE.on_finish() end
+mem[0xAA000] = 0xff
+ffi.cast("int16_t*", mem)[(0xB51B0 + 0x14) / 2] = -42
+ffi.cast("int16_t*", mem)[(0xB51B0 + 0x6E) / 2] = -4
+ffi.cast("int32_t*", mem)[(0xC1B10 + 0x1C) / 4] = 98765
+mem[0xC1B10 + 0x51] = 6
+mem[0xC1B10 + 0x52] = 4
+mem[0xC1B10 + 0x53] = 5
+mem[0xBE378 + math.floor(0x521 / 8)] = 0x40
 local ok, err = pcall(dofile, os.getenv("MML_TEST_PROBE"))
 if not ok then io.write("LOAD-ERROR ", tostring(err), "\n") return end
 bps[0x80011C90]()
@@ -76,13 +86,24 @@ for i, e in ipairs(MML_FRAME.errors) do io.write("probe-error ", e, "\n") end
 """
 
 
-def run_probe(tmp_path, steps, presses, moments="pass:999999"):
+def run_probe(tmp_path, steps, presses, moments="pass:999999", *, from_file=False, route=False):
     (tmp_path / "syms.lua").write_text(SYMS)
     (tmp_path / "out").mkdir(exist_ok=True)
     (tmp_path / "driver.lua").write_text(DRIVER)
     env = dict(os.environ, MML_FRAME_LOG=str(tmp_path / "frame.log"), MML_FRAME_OUT=str(tmp_path / "out"),
-               MML_FRAME_SYMS=str(tmp_path / "syms.lua"), MML_FRAME_MOMENTS=moments, MML_FRAME_PRESS=presses,
+               MML_FRAME_SYMS=str(tmp_path / "syms.lua"), MML_FRAME_MOMENTS=moments,
                MML_TEST_PROBE=str(PROBE), MML_TEST_STEPS=steps)
+    for key in ("MML_FRAME_PRESS", "MML_FRAME_PRESS_FILE"):
+        env.pop(key, None)
+    if route:
+        env.update(MML_FRAME_ROUTE=str(PROBE.with_name("route_state.lua")), MML_FRAME_ROUTE_SAMPLES="1,3",
+                   MML_FRAME_TRACE=str(tmp_path / "route.trace"))
+    if from_file:
+        script = tmp_path / "frame.press"
+        script.write_text(presses)
+        env["MML_FRAME_PRESS_FILE"] = str(script)
+    else:
+        env["MML_FRAME_PRESS"] = presses
     child = (
         "import ctypes, sys\n"
         f"L = ctypes.CDLL({LIB!r})\n"
@@ -124,6 +145,23 @@ def press_events(lines):
 
 def tv(n):
     return "TV" * n                       # one loop top per vsync, the fastest a pass can run
+
+
+def test_route_observes_signed_state_and_stops_at_the_requested_top(tmp_path):
+    lines = run_probe(tmp_path, "TVCTVTCVTV", "cd:1+1|START|1", "pass:3", route=True)
+    assert press_events(lines) == [(1, "down", 2), (1, "up", 3)]
+    assert not any(line.startswith(("LOAD-ERROR", "probe-error")) for line in lines)
+    trace = (tmp_path / "route.trace").read_text().splitlines()
+    assert [line for line in trace if line.startswith("T ")] == [
+        "T 1 cd=0 since=0 stage=-1 win=0", "T 2 cd=1 since=1 stage=-1 win=0", "T 3 cd=1 since=2 stage=-1 win=0",
+    ]
+    states = [dict(kv.split("=") for kv in line.split()[1:]) for line in trace if line.startswith("S ")]
+    assert [state["pass"] for state in states] == ["1", "3"]
+    assert {key: states[1][key] for key in ("area", "chapter", "pending_chapter", "x", "hp", "zenny_raw", "flag521")} == {
+        "area": "6", "chapter": "4", "pending_chapter": "5", "x": "-42", "hp": "-4", "zenny_raw": "98765", "flag521": "1",
+    }
+    assert trace[-1] == "E lines=6 tops=3 cds=1 pass=3"
+    assert list((tmp_path / "out").iterdir()) == []
 
 
 def test_one_press_is_set_at_the_vsync_after_its_top_and_cleared_hold_tops_later(tmp_path):
@@ -172,9 +210,25 @@ def test_a_minimum_hold_is_a_four_frame_pad_use_at_the_fastest_pass_rate(tmp_pat
 
 
 @pytest.mark.parametrize("hold", [1, 2, 3])
-def test_a_hold_under_four_passes_is_refused_when_the_probe_loads(tmp_path, hold):
-    lines = run_probe(tmp_path, "", f"pass:5|START|{hold}")
-    assert len(lines) == 1 and lines[0].startswith("LOAD-ERROR") and "hold < 4" in lines[0]
+def test_a_short_hold_spanning_a_vsync_is_applied_at_its_original_length(tmp_path, hold):
+    lines = run_probe(tmp_path, "TV" * 10, f"pass:5|START|{hold}")
+    assert press_events(lines) == [(1, "down", 5), (1, "up", 5 + hold)]
+    assert pad_ops(lines) == [(5, "set", "START"), (5 + hold, "clear", "START")]
+    assert not any(line.startswith("probe-error") for line in lines)
+
+
+def test_a_short_hold_without_an_intervening_vsync_fails_the_probe(tmp_path):
+    lines = run_probe(tmp_path, "TV" * 4 + "TTTV", "pass:5|START|2")
+    assert any(line.startswith("probe-error") and "expired before a vsync" in line for line in lines)
+
+
+def test_a_long_press_file_preserves_ordinals_and_same_top_order(tmp_path):
+    presses = ["pass:9000|CROSS|6"] * 9000 + ["cd:1+1|START|1", "pass:2|CROSS|2", "pass:3|START|2"]
+    lines = run_probe(tmp_path, "TVCTVTVTVTV", ";".join(presses), from_file=True)
+    assert press_events(lines) == [(9001, "down", 2), (9002, "down", 2),
+                                   (9001, "up", 3), (9003, "down", 3),
+                                   (9002, "up", 4), (9003, "up", 5)]
+    assert not any(line.startswith("probe-error") for line in lines)
 
 
 def test_a_cd_relative_press_counts_from_the_cd_event(tmp_path):
