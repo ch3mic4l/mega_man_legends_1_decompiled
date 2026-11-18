@@ -6,13 +6,18 @@
 
 One row per FUNCTIONAL function (`unit file function asm_bytes`, from the `#else` arm's INCLUDE_ASM and the asm header), then:
 - `newest_row newest_date newest_fig`: the newest `docs/hard*.md` line naming the function (a line that names another unit just before
-  the name is skipped), the doc's creation date (git), and the first "N lines" / "score N" on that line.
+  the name is skipped), the doc's creation date (git), and its figure: "N lines" / "score N" as `N/sN`; a table row takes the first
+  labelled result column (before, baseline, figure, lines, result, ...), normalised so, or its cell text (`2 (105), 24/20 B`).
 - `blocker_class class_src`: keywords of the newest row that has any (rows on or after `--since` first): `refused-form:<kind>`,
   `codegen`, `setting`, `never-touch` (the `--skip` list: one `func` or `unit:func` per line, `#` comments) or `unclassified`.
-- `rows_since retries_since`: the hard rows on or after `--since` (empty without it) that name it as their **subject**: no other function
-  name stands before it on the line (`FUNC_RE`: `func_XXXXXXXX` or a `type:func` name of `config/symbols.us.*.txt`), so a row about a
-  twin or a sibling that mentions it is not counted. A subject row of a function still FUNCTIONAL is a failed retry. `retries_since`
-  lists them newest first as `doc:line@MM-DD(figure)`. `newest_row` is the newest subject row too (any mention when it has none).
+- `rows_since retries_since`: the hard rows on or after `--since` (empty without it) that name it as their **subject** (`is_subject`):
+  in a table row, the subject cell (the `function` column, else the first cell naming a function; every function there is a
+  subject, so one row for two functions counts for both); in prose, no other function name (`FUNC_RE`: `func_XXXXXXXX` or a
+  `type:func` name of `config/symbols.us.*.txt`) stands before it. A row about a twin or a sibling that mentions it is not counted,
+  nor one that takes it off the list ("not counted", "off this list", "left ... alone", "skipped", "not tried"). A subject row of a
+  function still FUNCTIONAL is a failed retry. `retries_since` lists them newest first as `doc:line@MM-DD(figure)`, joined by ` | `
+  (a figure may hold spaces). `newest_row` is the newest subject row too (any mention when it has none).
+  Known limit: keyword heuristics over free text, not a hard-doc parser; a hint for planning, not a gate.
 - `family matching_sibling`: from `tools/families.py --json FILE` (`--families`; the tool takes about 25 s, so run it once and pass the
   file), the family's size and its first member that is MATCHING C here.
 - With `--measure` (needs a built tree: `ninja`, `make expected`): `measured` is `tools/diff.py --nonmatching` on the FUNCTIONAL body
@@ -112,15 +117,31 @@ def hard_rows(root):
 
 
 NAME_RE = re.compile(r'\b[A-Za-z]\w*_\w*')
+SEP_RE = re.compile(r'^\|[\s:|-]*-{3,}[\s:|-]*$')
+
+
+def cells(line):
+    """The cells of a Markdown table row (`| a | b |` -> ['a', 'b']), or None for a line that is no table row."""
+    s = line.strip()
+    if not s.startswith('|'):
+        return None
+    return [c.strip() for c in s.strip('|').split('|')]
 
 
 def index_rows(docs):
-    """{name: [(date, doc, line number, line, start)]} for every identifier-like name on a hard-doc line."""
+    """{name: [(date, doc, line number, line, start, header)]} for every identifier-like name on a hard-doc line. `header` is the
+    cell list of the table header above a table row (the line before its `|---|` separator), else None."""
     idx = collections.defaultdict(list)
     for date, doc, lines in docs:
+        header = None
         for i, line in enumerate(lines, 1):
+            if not line.strip().startswith('|'):
+                header = None
+            elif SEP_RE.match(line.strip()) and i >= 2:
+                header = cells(lines[i - 2])
+                continue
             for m in NAME_RE.finditer(line):
-                idx[m.group(0)].append((date, doc, i, line, m.start()))
+                idx[m.group(0)].append((date, doc, i, line, m.start(), header))
     return idx
 
 
@@ -138,19 +159,51 @@ def func_names(root):
     return out
 
 
-def is_subject(line, start, fnames):
-    """True when no function name starts before `start` on the line."""
-    for m in NAME_RE.finditer(line[:start]):
-        if FUNC_RE.fullmatch(m.group(0)) or m.group(0) in fnames:
+OFF_RE = re.compile(r'not counted|off (?:this|the|its) list|left out|skipped|left \S+(?: \S+){0,3} alone|not worked|not (?:re)?tried', re.I)
+OFF_CELL_RE = re.compile(r'not counted|off (?:this|the|its) list|not worked|not (?:re)?tried|(?:^|[.;:(]\s*)(?:skipped|left out)\b', re.I)
+
+
+def is_func(name, fnames):
+    return bool(FUNC_RE.fullmatch(name)) or name in fnames
+
+
+def is_subject(line, start, fnames, header=None):
+    """True when the row at `start` is about this function, not a twin, a sibling or a skip.
+    A table row: the name stands in the subject cell (the `function` column of `header`, else the first cell that names a
+    function), and every function there is a subject (one row for several). Prose: no function name starts before it.
+    A row that takes it off the list is no subject either: in prose the sentence around the name (`OFF_RE`: "not counted", "off
+    this list", "left ... alone", "skipped"), in a table its subject cell (`OFF_RE`) or any cell (`OFF_CELL_RE`: "not tried",
+    "not retried", a clause that starts "skipped", ...)."""
+    row = cells(line)
+    if row is not None:
+        col = line.strip()[:start - (len(line) - len(line.lstrip()))].count('|') - 1
+        if col < 0 or col >= len(row):
             return False
-    return True
+        subj = None
+        if header:
+            for k, h in enumerate(header):
+                if re.match(r'(?:function|func)\b', h.replace('`', ''), re.I):
+                    subj = k
+                    break
+        if subj is None:
+            for k, c in enumerate(row):
+                if any(is_func(m.group(0), fnames) for m in NAME_RE.finditer(c)):
+                    subj = k
+                    break
+        return col == subj and not OFF_RE.search(row[col]) and not any(OFF_CELL_RE.search(c) for c in row)
+    for m in NAME_RE.finditer(line[:start]):
+        if is_func(m.group(0), fnames):
+            return False
+    a = max(line.rfind('. ', 0, start), line.rfind('; ', 0, start))
+    b = [x for x in (line.find('. ', start), line.find('; ', start)) if x >= 0]
+    return not OFF_RE.search(line[a + 1:min(b) if b else len(line)])
 
 
 def rows_for(idx, unit, name, fnames=None):
     """Hard-doc lines naming `name`, newest doc first; a line whose nearest unit before the name is another unit is skipped.
-    Each row is (date, doc, line number, line, subject): `subject` as `is_subject` (always True without `fnames`)."""
+    Each row is (date, doc, line number, line, subject, header): `subject` as `is_subject` (always True without `fnames`)."""
     res, seen = [], set()
-    for date, doc, i, line, start in idx.get(name, ()):
+    for date, doc, i, line, start, header in idx.get(name, ()):
         if (doc, i) in seen:
             continue
         before = UNIT_RE.findall(line[max(0, start - 40):start])
@@ -161,7 +214,7 @@ def rows_for(idx, unit, name, fnames=None):
             if len(units) == 1 and unit not in units:
                 continue
         seen.add((doc, i))
-        res.append((date, doc, i, line, fnames is None or is_subject(line, start, fnames)))
+        res.append((date, doc, i, line, fnames is None or is_subject(line, start, fnames, header), header))
     res.sort(key=lambda r: r[0], reverse=True)
     return res
 
@@ -177,7 +230,18 @@ def classify(text):
     return ''
 
 
-def figure(text):
+FIG_COL_RE = re.compile(r'(?:before|baseline|figures?|lines|lines off|differing lines|result|measured)\b', re.I)
+
+
+def figure(text, header=None):
+    """The figure of a hard row: "N lines" and "score N" as `N/sN`. A table row under a header takes the first labelled
+    result column (`FIG_COL_RE`: before, baseline, figure, lines, result, ...): that cell normalised the same way, or, when it
+    holds neither form (`2 (105), 24/20 B`), the cell text itself (backticks dropped, spaces collapsed)."""
+    row = cells(text) if header else None
+    if row:
+        for k, h in enumerate(header):
+            if k < len(row) and FIG_COL_RE.match(h.replace('`', '')) and row[k]:
+                return figure(row[k]) or ' '.join(row[k].replace('`', '').split())
     m = re.search(r'(\d+) (?:differing |asm )?lines?', text)
     s = re.search(r'score[ =:]*(\d+)', text, re.I)
     return (m.group(1) if m else '') + ('/s' + s.group(1) if s else '')
@@ -297,9 +361,9 @@ def census(root, since='', skip=(), fam_path='', only=None, do_measure=False, jo
                     break
         rows.append(dict(unit=unit, file=rel, function=name, asm_bytes=asm_size(root, asmdir, name),
                          newest_row=('%s:%d' % (newest[1], newest[2]) if newest else ''),
-                         newest_date=(newest[0] if newest else ''), newest_fig=(figure(newest[3]) if newest else ''),
+                         newest_date=(newest[0] if newest else ''), newest_fig=(figure(newest[3], newest[5]) if newest else ''),
                          blocker_class=cls, class_src=src, rows_since=(str(len(recent)) if since else ''),
-                         retries_since=' '.join('%s:%d@%s(%s)' % (r[1], r[2], r[0][5:10], figure(r[3])) for r in recent),
+                         retries_since=' | '.join('%s:%d@%s(%s)' % (r[1], r[2], r[0][5:10], figure(r[3], r[5])) for r in recent),
                          family=fam, matching_sibling=sib))
     if do_measure:
         with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:

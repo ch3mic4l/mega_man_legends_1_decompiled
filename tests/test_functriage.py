@@ -153,3 +153,53 @@ def test_subject_rows_only(tmp_path):
     assert r["retries_since"] == "docs/hard-m7-new.md:1@11-12(17/s85)"
     assert functriage.is_subject(twin, twin.index("func_80100010"), set()) is False
     assert functriage.is_subject("| `Cd_x` | then `func_80100010`", 12, {"Cd_x"}) is False
+
+
+def _commit_doc(root, name, text, date="2026-11-14T10:00:00"):
+    (root / "docs" / name).write_text(text)
+    git = ["git", "-C", str(root)]
+    env = {"GIT_COMMITTER_DATE": date, "GIT_AUTHOR_DATE": date, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t", "PATH": "/usr/bin:/bin"}
+    subprocess.run(git + ["add", "docs/" + name], check=True)
+    subprocess.run(git + ["commit", "-q", "-m", name], check=True, env=env)
+
+
+def test_several_subjects_in_one_row(tmp_path):
+    """docs/hard-m7-cgen1c.md:18's form: one table row names two functions in its subject cell; each gets the retry."""
+    root = make_tree(tmp_path)
+    row = ("| Function | Before | After | Forms tried |\n|---|---|---|---|\n"
+           "| st99 `func_80100040` (`text.c`), st99 `func_80100010` (`text.c`) | 100 lines, score 4221 each | unchanged |"
+           " a typed view |\n")
+    _commit_doc(root, "hard-m7-pair.md", row)
+    rows = {r["function"]: r for r in functriage.census(root, since="2026-11-10")}
+    for f in ("func_80100010", "func_80100040"):
+        assert "docs/hard-m7-pair.md:3@11-14(100/s4221)" in rows[f]["retries_since"], rows[f]
+    assert rows["func_80100040"]["rows_since"] == "1"
+
+
+def test_off_list_mention_is_no_retry(tmp_path):
+    """docs/hard-m7-retry33c.md:7 and :39's form: a sentence (or a table cell) that takes the function off the list is no retry."""
+    root = make_tree(tmp_path)
+    _commit_doc(root, "hard-m7-off.md",
+                "Measured below. `func_80100040` is not counted: m7-retry33a already asks about it, so it is off this list.\n"
+                "Off this list: st99 `func_80100040` (byte-identical through a word view).\n"
+                "r1 left st99 `func_80100040` alone because lane4 changes its file.\n")
+    r = {r["function"]: r for r in functriage.census(root, since="2026-11-10")}["func_80100040"]
+    assert r["rows_since"] == "0" and r["retries_since"] == ""
+    assert functriage.is_subject("| `func_80100040` | skipped: off this list |", 3, set(), None) is False
+    assert functriage.is_subject("| `func_80100040` | the skipped flag copies | 3 lines |", 3, set(), None) is True
+    assert functriage.is_subject("| `func_80100040` (skipped) | 3 |", 3, set(), None) is False
+
+
+def test_table_result_columns_give_the_figure(tmp_path):
+    """docs/hard-m7-retry29a.md:30's form: the figure is the labelled `before` cell, kept as text when it is no "N lines"."""
+    root = make_tree(tmp_path)
+    _commit_doc(root, "hard-m7-tab.md",
+                "| function | unit | before | after | form tried | why it misses |\n|---|---|---|---|---|---|\n"
+                "| `func_80100040` | st99/text | 2 (105), 24/20 B | 2 (105) | `for (;;)` with break | the delay slot |\n")
+    r = {r["function"]: r for r in functriage.census(root, since="2026-11-10")}["func_80100040"]
+    assert r["retries_since"] == "docs/hard-m7-tab.md:3@11-14(2 (105), 24/20 B)"
+    assert r["newest_fig"] == "2 (105), 24/20 B"
+    hdr = ["Function", "Lines / score", "Bytes"]
+    assert functriage.figure("| `func_80100040` | 12 / 340 | 20/24 |", hdr) == "12 / 340"
+    assert functriage.figure("| `func_80100040` | 17 lines, score 85 | x |", hdr) == "17/s85"
