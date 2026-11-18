@@ -93,6 +93,17 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert by_id['route-cityhall_raid']['start'] == 'card-attack-unforged-win'
     assert by_id['route-car_heal_yass']['start'] == 'card-attack-unforged-win'   # P-S52: earned full raid, heal and grounded Yass transfer
     assert by_id['route-road_stage10']['start'] == 'card-attack-unforged-win'   # P-S52: earned Yass prefix and adapted road
+    # m7-segroute111: stage 9 (the husband's maze) live-walked with no hit, so the attack card saves at full life (80 of 80, was 30 at
+    # 90028) at 87281 (press 6291 of the file), every later press moved by -2747; route-attack is the same file to its end at 91353
+    att, route = by_id['card-attack'], by_id['route-attack']
+    assert att['press_file'] == route['press_file'] == 'config/pc_play_attack.press'
+    assert att['card'] == dict(generate=True, at=87281, files=1) and att['frames'] == 87281 and att['press_count'] == 6291
+    assert route['frames'] == 91353 and [c['pass'] for c in route['checks']] == [65608, 91353]
+    by_pass = {c['pass']: c['facts'] for c in att['checks']}
+    assert sorted(by_pass) == [65608, 87279] and all(f['hp'] == 80 for f in by_pass.values())
+    assert all(c['facts']['hp'] == 80 for c in route['checks'])
+    end = by_pass[87279]
+    assert (end['stage'], end['area'], end['x'], end['y'], end['z']) == (5, 1, 5634, -1, -1599)   # the old card's pose
     # m7-pcplay21: the woods boss legs' card, the road route Continued from that card and saved into a copy of it before the route's end
     road = by_id['card-road-stage10']
     assert road['start'] == 'card-cityhall-unforged-heal' and road['card']['generate'] and road['press_file'] == 'config/pc_play_road_stage10_shop.press'
