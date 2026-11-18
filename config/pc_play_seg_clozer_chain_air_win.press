@@ -5,6 +5,7 @@
 # field at 32411); CIRCLE, Roll's question again, DOWN, DOWN, CROSS: the flight (stage 22 at 32628, stage 23 at 33702). Then the
 # air battle by pcplay39's laser legs driven live (doorroute FIGHT R2+TRIANGLE / CROSS, a KITE aim-160 buster leg on the large ship,
 # FIGHT legs on the last phase): stage 27 / area 8, chapter 8, HP 44.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 pass:27178 DOWN,6
 pass:27184 DOWN,6
 pass:27190 DOWN,6

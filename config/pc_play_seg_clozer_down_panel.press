@@ -7,6 +7,7 @@
 # 80; to (712,-1,-1632), UP 4 (to z -1504), R1 held 37 (face 0). R2 held 400 from 131700 (lock-on to the flyers, D_800C3580 kind
 # 0x04); TRIANGLE at 132088 and 132100: the homing shot breaks tile 278 (gdb: the cell 0x8015CD0E is 0 at 132160; 132084..132092
 # hit, 131720..132080 miss; the flyer passes over the player at 132100..132108). End 132150: area 6 (594,-1,-1421), HP 80.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 pass:127614 DOWN,6
 pass:127620 DOWN+LEFT,6
 pass:127632 LEFT,6

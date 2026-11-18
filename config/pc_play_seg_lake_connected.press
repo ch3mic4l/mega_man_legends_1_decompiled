@@ -25,6 +25,7 @@
 # New same-card Redux prefix first differs at 10393, same through 10392;
 # P-S1.3 / swfix m7-inphase5 and m7-cardframe3 play-phase measurements.
 # Redux result is DIFFERENT; no full-route RAM, picture or audio identity claimed.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

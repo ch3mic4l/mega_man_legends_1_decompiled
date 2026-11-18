@@ -8,6 +8,7 @@
 # CIRCLE at 106380 (local door 0, 0x7B1, tile-104 door object); UP through the door, x -3900 by 106476; area 3 door 4
 # (-5376,3840) facing 2048 to area 5's raised west arrival at 107016. End 107022: stage 19 / area 5, (-4864,-770,-1408), yaw 2048,
 # HP 34, chapter 7/7.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 pass:102400 DOWN,6
 pass:102406 DOWN,6
 pass:102412 DOWN,6
