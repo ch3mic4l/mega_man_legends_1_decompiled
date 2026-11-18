@@ -1331,7 +1331,6 @@ s32 func_80053A08(s32, s32);
  * halfword at sub + 0x8E = -1; otherwise, when the halfword at sub + 0x92 == 0 and fB0 / 4 * 3 >=
  * f6E, func_80053A08(0, 0xF) and that halfword = 1, and when fB2 >= 0x10 * byte +9 of the record
  * whose address is the word at D_8009884C + f02 * 4, the halfword at sub + 0x8E = 1 */
-#ifdef NON_MATCHING
 void func_8010ED0C(StgRec *r) {
     St14Area4E0 *sub = (St14Area4E0 *)((u8 *)r + 0x4E0); /* PS1-layout */
     s32 a2;
@@ -1379,9 +1378,6 @@ void func_8010ED0C(StgRec *r) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010ED0C);
-#endif
 
 extern s8 D_80115DFC[6];
 extern s16 D_80115E04[6];
