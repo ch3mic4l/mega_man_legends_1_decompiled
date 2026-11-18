@@ -608,7 +608,9 @@ void *func_8010D5B4(void *arg0, s32 arg1, s16 arg2, s16 arg3, s32 arg4) {
     StgPos in;
     StgPos out;
     s32 mtx[8];
+    /* Widening the z component gives 13 differing lines (224 B either way). */
     s16 var_s2;
+    /* Widening the x component gives 6 differing lines (224 to 220 B). */
     s16 var_s1;
     s32 var_a0;
 
@@ -1115,6 +1117,7 @@ void func_8010E354(StgRec *obj) {
  * & 0xFFF and func_8002FEA4(rec, f44, f46, f48). */
 void func_8010E390(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    /* Widening the countdown gives 8 differing lines (160 to 156 B). */
     u16 temp_v0;
 
     if (*(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ & 5) {

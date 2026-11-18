@@ -1993,6 +1993,7 @@ s32 func_8010BE18(u8 kind) {
 /* When (u8)arg1 is not 1: returns 0x40 for f02 == 0x2A, 0x140 for f02 == 5, else 0x180. When arg1
  * is 1: returns D_80131B14[f02] (s16). */
 s16 func_8010BE58(StgRec *rec, s32 arg1) {
+    /* Caching all three f02 reads gives 5 differing lines (80 B either way). */
     if ((u8)arg1 != 1) {
         if (rec->f02 == 0x2A) {
             return 0x40;
