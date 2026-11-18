@@ -383,38 +383,42 @@ void func_8010E4D8(ObjHdr *h) {
     }
 }
 
-/* Spawn set-up of a leash-kind object (StgLeashRec): clears the angles f54..f58, sets the scale (0x180) and colour, puts it 0x64
- * above the ground (func_80048E6C), keeps that position as home, seeds the wander countdown sub.f4 with rand(), and enters state 1. */
+/* Set-up: f54, f56, f58 = 0, f64 = 0x80, f00 |= 2, f66 = (rand() & 0xF) - 8, func_8002F9C4(rec, NULL), f158 = 0x01800180, the word at f15C = 0x180,
+ * f15E = 0x4210, f78 = 0; pos.y = func_80048E6C(rec) - 0x64 with f20 = pos.y << 16; the position is copied to +0x364; f6E, fB0, fB2 = 0; f44 = 0x10; f46, f48 = 0;
+ * the halfword at +0x34C = (rand() & 0x7F) | 1; func_800322A8(rec, 0, 0); f08 = 1; f0B = 0. */
+#ifdef NON_MATCHING
 void func_8010E5C8(StgRec *rec) {
-    StgLeashRec *obj = (StgLeashRec *)rec; /* the record is of the leash kind (its f02 picks this handler table) */
-    s32 ground_y;
+    s32 py;
 
-    obj->f54 = 0;
-    obj->f56 = 0;
-    obj->f58 = 0;
-    obj->f64 = 0x80;
-    obj->f00 |= 2;
-    obj->f66 = (rand() & 0xF) - 8;
-    func_8002F9C4((u8 *)obj, NULL);
-    obj->f158 = 0x01800180;
-    STG_SET_SCALEZ_COLOUR(obj, 0x180, 0);
-    obj->f15E = 0x4210;
-    obj->f78 = 0;
-    ground_y = func_80048E6C((u8 *)obj) - 0x64;
-    obj->pos.y = ground_y;
-    obj->f20 = (u32)(s32)ground_y << 0x10;
-    obj->home = obj->pos;
-    obj->f6E = 0;
-    obj->fB0 = 0;
-    obj->fB2 = 0;
-    obj->f44 = 0x10;
-    obj->f46 = 0;
-    obj->f48 = 0;
-    obj->sub.f4 = (rand() & 0x7F) | 1;
-    func_800322A8((u8 *)obj, 0, 0);
-    obj->f08 = 1;
-    obj->f0B = 0;
+    rec->f54 = 0;
+    rec->f56 = 0;
+    rec->f58 = 0;
+    rec->f64 = 0x80;
+    rec->f00 |= 2;
+    rec->f66 = (rand() & 0xF) - 8;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f158 = 0x01800180;
+    STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
+    rec->f15E = 0x4210;
+    rec->f78 = 0;
+    py = func_80048E6C((u8 *)rec) - 0x64;
+    rec->pos.y = py;
+    rec->f20 = (u32)(s32)py << 0x10;
+    *(StgPos *)((u8 *)rec + 0x364) = rec->pos; /* PS1-layout */
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    rec->f44 = 0x10;
+    rec->f46 = 0;
+    rec->f48 = 0;
+    *(s16 *)((u8 *)rec + 0x34C) = (rand() & 0x7F) | 1; /* PS1-layout */
+    func_800322A8((u8 *)rec, 0, 0);
+    rec->f08 = 1;
+    rec->f0B = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010E198", func_8010E5C8);
+#endif
 
 /* f56 = (f56 + f66) & 0xFFF. Decrements sub.f4; when it reaches 0: f08 = 3 and f09 = 0. Then calls func_8010E820(rec). */
 void func_8010E6C8(StgRec *rec) {
