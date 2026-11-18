@@ -159,42 +159,60 @@ not a claim that the dry run completes those items. Release 1.0 keeps the origin
 
 ## First-run check
 
-**Headless evidence** (m7-freshrun1, `005bbcbf4`, dummy SDL drivers, an empty `HOME`, `XDG_CONFIG_HOME` and
-`XDG_DATA_HOME` in a scratch folder, the working directory outside the clone; the scratch folder was deleted afterwards):
+**Headless evidence** (m7-freshrun1fix, binary `f6835924e`, dummy SDL drivers (`SDL_VIDEO_DRIVER=dummy
+SDL_AUDIO_DRIVER=dummy`), an empty `HOME`, `XDG_CONFIG_HOME` and `XDG_DATA_HOME` in a scratch folder, the working
+directory an empty folder outside the clone; the scratch folder was deleted afterwards). `R` is the clone's absolute
+path; every path given to the game is absolute, nothing is linked into the working directory:
 
 | Step | Command (from the scratch working directory) | Result |
 | --- | --- | --- |
-| First run | `pc_game` | exit 2, one line `pc_game: created player settings …/mml-pc/config.ini. Choose your own disc there …`; only `config.ini` is made |
-| Title | `pc_game` with `disc=` set; then `pc_game --play --trace-state` | window on the dummy driver; `stage=1 window=0x00000014` (the title) at pass 142; SIGINT exits 130, SIGTERM 143 |
-| First ruin | `pc_game --play --headless --frames 5000 --press-file config/pc_r5_bgm.press --trace-state` | exit 0, `stage=0 window=0x00000013` (first ruin, area 1); `card1.mcd` and its `.lock` made in `$XDG_DATA_HOME/mml-pc/` |
-| Save | the support-car card (below) copied to `card1.mcd`; `--frames 12500 --press-file config/pc_play_savepoint.press` | exit 0; `savesum_check.py`: DASH00, DASH01 ok |
-| Continue | a second process, `--frames 15000 --press-file config/pc_play_savepoint_load.press` | exit 0; stage 3 window 0x16 from file 2, saves file 3: 3 saves, 0 bad |
-| Sanitizer | the Continue run on `build/pc-san/pc_game` (a copy of the card) | exit 0, card byte-equal to the plain run's; one UBSan report inside libchdr (`libchdr_bitstream.c:55`, a left shift in the pinned third-party decoder), none in our code |
+| First run | `"$R/build/pc/pc_game"` | exit 2, one line `pc_game: created player settings …/mml-pc/config.ini. Choose your own disc there …`; only `config.ini` is made |
+| Title | `"$R/build/pc/pc_game" --play --trace-state` with `disc=$R/disks/us/MEGAMAN_LEGENDS.chd` set | window on the dummy driver; `stage=1 window=0x00000014` (the title) at pass 142; SIGINT exits 130, SIGTERM 143 |
+| First ruin | `"$R/build/pc/pc_game" --play --headless --frames 5000 --press-file "$R/config/pc_r5_bgm.press" --trace-state` | exit 0, `stage=0 window=0x00000013` (first ruin, area 1); `card1.mcd` and its `.lock` made in `$XDG_DATA_HOME/mml-pc/` |
+| Save | the support-car card (below) copied to `$XDG_DATA_HOME/mml-pc/card1.mcd`; `"$R/build/pc/pc_game" --play --headless --frames 12500 --press-file "$R/config/pc_play_savepoint.press"` | exit 0; `savesum_check.py`: DASH00, DASH01 ok |
+| Continue | a second process, `"$R/build/pc/pc_game" --play --headless --frames 15000 --press-file "$R/config/pc_play_savepoint_load.press" --trace-state` | exit 0; stage 3 window 0x16 from file 2, saves file 3: 3 saves, 0 bad |
+
+The support-car card is not a save the first-ruin run made: it is generated in its own run (desktop step 1
+below), which plays `config/pc_play_citygate.press` and writes the fixture save at pass 26560 with four
+overrides: the save's entry (`--save-entry 1`), the player's position and angle (`--save-pos -3306,-1,1664,1024`),
+and the support car's placement (`--save-car 3,1`: the car parked at stage 3, area 1, where a route card made
+this early has none). The in-game Save and the Continue after it both start from that generated card, in runs
+separate from the first-ruin replay.
+
+**Sanitizer.** A pre-change run (m7-freshrun1: `build/pc-san/pc_game` built before `005bbcbf4`, the Continue
+run on a copy of the card): exit 0, the card byte-equal to the plain run's; one UBSan report inside libchdr
+(`libchdr_bitstream.c:55`, a left shift in the pinned third-party decoder), none in our code. The final-tip
+result is separate: `make pc-san-test-farm` at `f2dd971a4` (after the change) PASS (23 programs, disc checks ran).
 
 No `.tmp` file is left; the empty `card1.mcd.lock` stays by design ([pc-card.md](pc-card.md)). A run with
 no arguments in a desktop session is a window, so the headless rows use `--play --headless` with the same
 player settings and card.
 
 **Desktop check** (the user, about 10 minutes, in a desktop session). It uses a scratch settings folder, so
-your own settings and card are not touched. Replace `/path/to/MML1` with the clone.
+your own settings and card are not touched. First set `R` to the clone's absolute path: `R=/path/to/MML1`.
 
-1. Make the save-point card first (about 2 minutes, headless, from the clone):
-   `rm -f build/pc/cards/desk-sp.mcd; .venv/bin/python tools/pc/game_run.py --press-file config/pc_play_citygate.press --frames 26570 --save-at pass:26560 0 --save-card desk-sp.mcd --save-entry 1 --save-pos -3306,-1,1664,1024 --save-car 3,1 --timeout 900 -- --no-audio`
+1. Make the save-point card first (about 2 minutes, headless, in the clone; the four `--save-…` overrides
+   above):
+   `cd "$R" && rm -f build/pc/cards/desk-sp.mcd && .venv/bin/python tools/pc/game_run.py --press-file config/pc_play_citygate.press --frames 26570 --save-at pass:26560 0 --save-card desk-sp.mcd --save-entry 1 --save-pos -3306,-1,1664,1024 --save-car 3,1 --timeout 900 -- --no-audio`
    (its `presses: … never went down` line is expected: the route goes on past the save).
-2. `export T=$(mktemp -d) XDG_CONFIG_HOME=$T/config XDG_DATA_HOME=$T/data; cd /tmp; /path/to/MML1/build/pc/pc_game`:
-   see `pc_game: created player settings $T/config/mml-pc/config.ini. …`, exit 2, no window.
-3. Add `disc=/path/to/MML1/disks/us/MEGAMAN_LEGENDS.chd` under `[game]` in that file and run `pc_game` again:
+2. Make the scratch folder, then point the settings at it (two commands: `T` is set before it is used):
+   `T=$(mktemp -d) && export XDG_CONFIG_HOME="$T/config" XDG_DATA_HOME="$T/data"`
+   then `cd /tmp && "$R/build/pc/pc_game"; echo $?`:
+   see `pc_game: created player settings <T>/config/mml-pc/config.ini. …`, `2`, no window.
+   (If `mktemp` fails, nothing is exported: stop there.)
+3. Add `disc=` and the absolute disc path (`$R/disks/us/MEGAMAN_LEGENDS.chd` written out) under `[game]` in
+   `"$T/config/mml-pc/config.ini"` and run `"$R/build/pc/pc_game"` again:
    a 640 × 480 window opens with the logos, then the title, with music. F11 goes fullscreen and back.
 4. Press Return, choose New Game with the arrow keys, press Z. The opening scene plays (Return skips it).
    In the first ruin: the arrow keys walk, Q/W turn, Z advances Roll's messages, sound effects play. A
    gamepad, if one is plugged in, moves Mega Man too.
 5. Press Escape: the window closes, the terminal shows `pc_game: window closed`, `echo $?` prints 0, and
-   `$T/data/mml-pc/card1.mcd` exists (131,072 bytes).
-6. `cp /path/to/MML1/build/pc/cards/desk-sp.mcd $T/data/mml-pc/card1.mcd` and run `pc_game`. At the title:
+   `"$T/data/mml-pc/card1.mcd"` exists (131,072 bytes).
+6. `cp "$R/build/pc/cards/desk-sp.mcd" "$T/data/mml-pc/card1.mcd"` and run `"$R/build/pc/pc_game"`. At the title:
    Return, Down to Continue, Z, then Z on Memory card 1, file 1 and the confirmations. Mega Man stands by
    Roll's support car: press X (Circle) at the car, choose "Talk to Data", then "Save", Memory card 1,
    file 2, "Yes". Press Escape.
-7. Run `pc_game` once more: Continue now lists files 1 and 2; load file 2 and see Mega Man by the car.
+7. Run `"$R/build/pc/pc_game"` once more: Continue now lists files 1 and 2; load file 2 and see Mega Man by the car.
    Press Escape; `echo $?` prints 0. Then `rm -rf "$T"`.
 
 Write down anything that differs (no sound, a key that does nothing, a window that does not close).
