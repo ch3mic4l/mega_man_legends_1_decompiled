@@ -1507,9 +1507,6 @@ extern u8 D_8008A678[];  /* 16 bytes a row (the row D_800C1B6B), halfwords index
 extern u8 D_8008A680[];  /* the same table from its +8 (the first argument of func_80043340, other kinds) */
 extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp window: [] keeps lui addressing) */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80046A0C); the boot-rung RAM compare (M7) is pending. Not matched: best 10 differing lines (score 470) after hand
- * forms and 30 minutes of the permuter (the placement of the `sll`/`addiu` pair of the limit, an extra register copy, the operand order of the last adds and the late formation of the table base differ). */
 /* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of D_80097EEC for the kind f03 and the entry f0A, the player (D_800B51C4/C6/C8) is
  * inside the record's box (+0x38 StgPos) when, as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96.
  * Then the state byte f08 is 5 and the kind 0 takes the amount D_8008A678[row D_800C1B6B][f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of D_8008A680
@@ -1517,37 +1514,32 @@ extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp wind
 void func_80046A0C(u8 *rec) {
     u8 *table = D_80097EEC;
     StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 */
-    u8 *kind_row = table + rec[3] * 8; /* PS1-layout: rows of 8 bytes, four halfwords (the reach per entry) */
-    s32 entry = rec[0xA] * 2;
+    u16 *kind_row = (u16 *)(table + rec[3] * 8); /* PS1-layout: rows of 8 bytes, four halfwords (the reach per entry) */
+    s32 entry = rec[0xA];
     s32 dx = D_800B51C4[0] - pos->x;
-    u16 reach = *(u16 *)(entry + kind_row);
-    s32 twice = reach * 2;
-    u8 *base;
+    u16 reach = kind_row[entry];
+    u16 *amounts;
     u32 rise;
-    int row16; /* codegen: the row byte times 16 kept in a named local and assigned inside the call's argument (the one form that makes gcc compute the table base after it) */
 
-    if ((u32)(dx + reach + 0x32) > (u32)(twice + 0x64)) {
+    if ((u32)(dx + reach + 0x32) > (u32)(reach * 2 + 0x64)) {
         return;
     }
-    if ((u32)(twice + 0x64) < (u32)(D_800B51C8[0] - pos->z + reach + 0x32)) {
+    if ((u32)(reach * 2 + 0x64) < (u32)(D_800B51C8[0] - pos->z + reach + 0x32)) {
         return;
     }
     rise = (u32)(D_800B51C6[0] - pos->y + reach);
-    if (twice + 0x96 < rise) {
+    if (reach * 2 + 0x96 < rise) {
         return;
     }
     rec[8] = 5;
     if (rec[3] == 0) {
-        base = D_8008A678;
-        Game_zenny_add(*(u16 *)(entry + (base + D_800C1B6B[0] * 0x10)), 0, 0); /* PS1-layout: rows of 16 bytes, halfword entries */
+        amounts = (u16 *)(D_8008A678 + D_800C1B6B[0] * 0x10);
+        Game_zenny_add(amounts[entry], 0, 0); /* PS1-layout: rows of 16 bytes, halfword entries */
     } else {
-        base = D_8008A680;
-        func_80043340(*(u16 *)(entry + (base + (row16 = D_800C1B6B[0] * 0x10))), 0); /* PS1-layout: rows of 16 bytes, halfword entries */
+        amounts = (u16 *)(D_8008A680 + D_800C1B6B[0] * 0x10);
+        func_80043340(amounts[entry], 0); /* PS1-layout: rows of 16 bytes, halfword entries */
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046A0C);
-#endif
 
 extern u8 D_8008A5A8[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
 extern u16 D_80097EFA[]; /* angle step per count (4096 / count) */
