@@ -29,6 +29,16 @@ Moved from `CLAUDE.md` (2026-10-10). These come from exploration. M1 scripts mus
   height, bitmap pointer, origin x/z) points each ruin area's map into it (39 populated rows, indices 0..38, then the 0xFF sentinel at index 39; areas of stages 0x00, 0x09, 0x0E, 0x13, 0x14, 0x1A).
   Only `Map_clear_near_bits` writes it (each frame: clears the 3x3 cells around the player = visited); only `func_8005E144` (the
   SELECT screen's map) reads it, drawing the visited cells. Cosmetic: no enemy, pickup, door or event code reads it (m7-pcplay69fix).
+- Save image +0x380..+0x47F is the `Sce_flag` copy (`D_800B6130`, restored by `func_8001D8C0` mode 1) and +0x480..+0x127F the stage
+  window records' 2-bit states `D_800BD3B8` (copy `D_800B6230`, restored by `func_8003B278`: `func_800176DC` count 0x70, units of 0x20
+  bytes; read per record by `func_8003B360`). Not cosmetic: two Uptown fights that leave bytes +0x605..+0x610 of it in other
+  states make the next leg's replay differ for a while (m7-uptown1). The records are the stage's destructible pieces: record n's live
+  halfword d (stage index `0x8015C000` + n * 12 + 6, low 12 bits) is its strength, worn by shots; `func_8003B140` (callers not traced; one
+  write each in the two Uptown fights) writes state 3 for a piece whose flag word's top nibble is 0 and clears the state of one whose d reached 0. Of the
+  Uptown fight's changed group-3 records, record 59 (byte +0x60E bits 6-7; d 80 at the fight's start) is the one that matters to sub-city 1's
+  replay: on resealed cards, restoring record 59's state alone recovered all 6,510 of sub-city 1's state lines among the tested changes (`sub-only9` loses 44 matches, `sub-fix9` restores all 6,510); the captures do not count reads of the other group-3 records; restoring records 20, 22, 36, 44 or 65 changed nothing there (m7-uptown2; pc_game `--jev-wrec`). Record 59 stands near (-1500, z 1200..1700),
+  by the boss: its d is worn by the boss's own lobbed kind-2 shots (16 or 20 a landing), aimed by where the player stands; it is at 20 by
+  pass 20424 on every route from m7-pcplay58's presses.
 - Save image +0x180 (u32) = `Game_work` +0xC (`D_800C1B1C`), the play-time frame counter (`Save_image_build`, `SV(u32, 0x180) =
   GW(u32, 0xC)`), which counts every frame up to 0xA4CB7F; with the title text (+0x2F..+0x37) and +0x104..+0x108 it is the play
   time, so two saves of one route made at different passes differ there (m7-pcplay70).

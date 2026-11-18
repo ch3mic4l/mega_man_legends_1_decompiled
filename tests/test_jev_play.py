@@ -3721,7 +3721,9 @@ def test_card1_is_the_same_card_image_on_both_backends_and_a_headless_pc_run_get
     work.mkdir()
     x = jev_pcrun.program_args(work, [], "replay", end_pass=9, from_pass=0, step=6, wait_s=1, card1=card)
     assert x[x.index("--card1") + 1] == str(card.resolve()) and "--card1-scratch" in x and x.count("--card1") == 1
-    assert "--no-audio" in x
+    assert "--no-audio" in x and "--jev-wrec" not in x
+    r = jev_pcrun.program_args(work, [], "replay", end_pass=9, from_pass=0, step=6, wait_s=1, card1=card, wrec="3:59,3:20")
+    assert r[r.index("--jev-wrec") + 1] == "3:59,3:20"  # m7-uptown2: the stage window records on the state line
     d = jev_pcrun.program_args(work, [], "replay", end_pass=9, from_pass=0, step=6, wait_s=1)
     assert d[d.index("--card1") + 1].endswith("build/pc/cards/jev_play.mcd") and "--no-audio" in d
     w = jev_pcrun.program_args(work, [], "record", end_pass=0, from_pass=0, step=30, wait_s=1, window=True)
