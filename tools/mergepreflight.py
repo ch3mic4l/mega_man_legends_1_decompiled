@@ -109,7 +109,8 @@ REGULAR = ("100644", "100755")
 
 def materialize(tree, rev, d):
     """Write each regular blob of `rev` into the empty folder `d` as its exact bytes (`git cat-file --batch`: no checkout, so no
-    smudge, eol or other filter runs). A symlink (120000) or a submodule (160000) is not written, so a lint that reads one finds it
+    smudge, eol or other filter runs), with its committed mode (`100755` sets the executable bit, so `git status` sees no
+    mode change). A symlink (120000) or a submodule (160000) is not written, so a lint that reads one finds it
     missing (a finding), never a target outside the snapshot. -> {path: mode} of the entries left out."""
     r = subprocess.run(["git", "ls-tree", "-r", "-z", "--full-tree", rev], cwd=tree, capture_output=True)
     if r.returncode:
@@ -121,15 +122,15 @@ def materialize(tree, rev, d):
         meta, _, path = rec.partition(b"\t")
         mode, kind, sha = meta.decode().split()
         if mode in REGULAR and kind == "blob":
-            blobs.append((sha, path))
+            blobs.append((sha, path, mode))
         else:
             skipped[path.decode("utf-8", errors="replace")] = mode
     r = subprocess.run(["git", "cat-file", "--batch"], cwd=tree, capture_output=True,
-                       input=b"".join(sha.encode() + b"\n" for sha, _ in blobs))
+                       input=b"".join(sha.encode() + b"\n" for sha, _, _ in blobs))
     if r.returncode:
         raise InputError(f"cannot read {rev[:9]}'s blobs in {tree}: {r.stderr.decode(errors='replace').strip()}")
     out, at, root = r.stdout, 0, d.resolve()
-    for sha, path in blobs:
+    for sha, path, mode in blobs:
         nl = out.index(b"\n", at)
         got_sha, kind, size = out[at:nl].decode().split()
         if got_sha != sha or kind != "blob":
@@ -140,6 +141,8 @@ def materialize(tree, rev, d):
         if not dest.parent.resolve().is_relative_to(root):
             raise InputError(f"{rev[:9]}: {path!r} would be written outside the snapshot")
         dest.write_bytes(body)
+        if mode == "100755":                   # the committed mode: the index read-tree loaded says 100755 (fix3 review, finding 2)
+            dest.chmod(dest.stat().st_mode | 0o111)
     return skipped
 
 

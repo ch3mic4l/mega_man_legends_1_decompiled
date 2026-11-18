@@ -375,6 +375,23 @@ def test_the_snapshot_holds_only_the_tested_commits_bytes(lane, tmp_path, capsys
     assert [t.split(":")[0] for t in found] == ["routelint [V1] docs/x.md"] and "`stage=6`" in found[0]
 
 
+def test_an_executable_changed_doc_is_no_false_dirty_tree(lane, tmp_path, capsys):
+    # m7-retrolint4fix3 review, finding 2: the snapshot wrote a 100755 blob without its executable bit, so with core.fileMode=true
+    # routelint's [R2] saw the changed executable doc as uncommitted
+    tree, earlier, tip = lane
+    git(tree, "config", "core.fileMode", "true")
+    (tree / "docs").mkdir(exist_ok=True)
+    (tree / "docs/run.md").write_text("a doc someone marked executable\n")
+    (tree / "docs/run.md").chmod(0o755)
+    tip = commit(tree, "fix the prose, an executable doc", {"config/leg.press": CLEAN})
+    assert git(tree, "ls-files", "-s", "docs/run.md").startswith("100755 ")
+    rep = report(tmp_path, earlier, tip)
+    assert mp.preflight(rep, None, tree)[0] == []
+    with mp.snapshot(tree, tip) as d:
+        assert (Path(d) / "docs/run.md").stat().st_mode & 0o111 and not (Path(d) / "docs/x.md").stat().st_mode & 0o111
+        assert git(Path(d), "status", "--porcelain") == ""
+
+
 def test_the_first_output_line_is_the_advisory(lane, tmp_path, capsys):
     tree, earlier, tip = lane
     tip = commit(tree, "fix the prose", {"config/leg.press": CLEAN})
