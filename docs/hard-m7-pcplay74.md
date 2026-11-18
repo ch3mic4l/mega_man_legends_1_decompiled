@@ -23,12 +23,12 @@ with `--cd-timing cpu`; the scratch files are in `build/pc/p74/` (gitignored).
   `build/pc/p74/S3_16.press` replays pose-identical (stage, area, x, z, yaw) to the original from the area-2 arrival through orig
   23894 (new 21082): 0 hits, Zenny 38, sp 5.
 - Evidence: build/pc/p74/S3f_16/probe.log passes 10890-21080: hits=0 hp@21080=80 zenny_raw@21080=38 sp_energy@21080=5
-- The blocker: area 1, fourth visit (orig 22910, new 20098). A kind-62 record spawned by the kind-30 spawner s4 (-4267, -385,
+- The first blocker: area 1, fourth visit (orig 22910, new 20098). A kind-62 record spawned by the kind-30 spawner s4 (-4267, -385,
   -322) next to the key-2 spot comes down on the player during the key-2 message (msg 16, which auto-walks him north to the corner
   (-5097, -33), yaw 2048) and pushes him to (-5238, -61), yaw 1920; the open-loop rest goes astray from there. In the original no
   kind-62 record exists in that visit at all; the visible spawner state (s3, s4, s5) is the same in both runs at the visit's
   start and at the stand (-5088, -1093), so the difference is internal (timer or rand_calls, after the changed first visit).
-- Tried, none passes the message on the exact pose:
+- Tried (the first four don't get past the message on the exact pose; the wall re-sync after it does):
   - Delays at the visit's standing gap (the inputs after new 20435 shifted by K = ±40..160): negative K goes astray on the walk
     at x -9472 (orig 23300); positive K is still pushed at orig 23894 (the record tracks the player).
   - Buster bursts (R2+SQUARE, 6 or 12) at the stand: no lock at that range, and the shots fly straight on, wide of it.
@@ -39,14 +39,31 @@ with `--cd-timing cpu`; the scratch files are in `build/pc/p74/` (gitignored).
   - Four such hunts in a row (waits 60 or 120 passes): s4 keeps spawning while the player stands there (two and three kills), and
     a periodic hit (about every 270 passes) starts: three hits, life 56.
   - Evidence: build/pc/p74/v8_60/probe.log passes 20830-22000: hits=3 hp@22000=56 zenny_raw@22000=38
-  - A re-sync after the message (walk back to (-5097, -33), yaw 2048): the walker overshoots on that platform (to x -5013, or
-    off its south edge near z -450 down to y -1); not a wall stop, so it isn't reached exactly.
+  - A re-sync after the message works (`build/pc/p74/v11_13.json`, from 21210 on the run above): HUNT kills the second record
+    (21258), a walk to (-5000, -120) and a TURN to 2048, UP into the wall (z -33 is a wall stop), a LEFT 4 tap (exactly -160
+    in x: 64 + 64 + 32), an UP+LEFT 4 tap (-78 or -79), then 13 UP 4 presses, which slide x by +1 about every 4 passes along
+    the wall: (-5097, -385, -33) exactly. Yaw is 2054, not 2048 (an L1 / R1 4 turns 40); the next presses are camera-relative.
+  - Evidence: build/pc/p74/v11_13/probe.log passes 21210-21416: hits=0 hp@21416=80 x@21416=-5097 z@21416=-33 yaw@21416=2054
+  - The original's inputs after 24000 spliced on at 21418 (`build/pc/p74/S4.press`, delta -2586): the first walk differs by a
+    few units, but the area-2 arrival (orig 24570) and every pose after it are identical through orig 27068 (new 24482), 0 hits.
+    There the original is knocked +x by a kind-26 item (stun 1, no damage, (-1475, -9102) to (-872, -9058)) and walks back; in
+    mine the kind-26 items are elsewhere (their paths follow rand), nothing knocks him, and the same UP+CROSS presses jump him
+    the other way. Three hits follow (life 52 at new 30050).
+  - Evidence: build/pc/p74/S4f/probe.log passes 21000-24484: hits=0 hp@24484=80 zenny_raw@24484=38
+  - Evidence: build/pc/p74/S4f/probe.log passes 21000-30050: hits=3 hp@30050=52
+  - The rest of that area-2 visit in the original: west along z -9100 with jumps to the msg-1 spot (-7714, -8545) (27522 to
+    27568), the +16 pickup at 27728, back east to the key-3 corner (-553, -9527) at 28000, where it fires R2+SQUARE with
+    jump-shots (R2+CROSS+SQUARE) until the moving kind-26 items are gone; the key-3 message (msg 16) comes at 28774 and the
+    area-1 arrival (29398) is a door pose. Walking from the split straight to the corner and copying that fire pattern takes a
+    20-point hit on the way and brings no message in 1,000 passes.
+  - Evidence: build/pc/p74/a3/probe.log passes 24476-25530: hits=1 hp@25530=60
   - In the first visit the original also destroys the kind-28 nest s0 (-2816, -3096) (life 1 → -31 at 12124, one locked buster
     shot rising from (-3064, -3018)); mine leaves it. Plain and jump shots from there pass below or beside it (shot y -267 at
     best, the nest at -360 and up), so its kill could not be copied; it comes back on the next visit in both runs anyway.
-- Left: the fourth visit live from its arrival with s4 dealt with (its spawn rule read from the code, not guessed), a re-sync
-  at the corner (-5097, -33), yaw 2048, when the message ends (orig 24000), and then the 27870 hazard in area 2's next visit, re-synced
-  at the key-3 corner (-553, -9527). The children (takeoff-survey and on) would then be re-rooted and checked.
+- Left: with the fourth visit solved as above, area 2's last visit from orig 27068 is a live walk through the moving kind-26
+  items: west with the original's jumps to the msg-1 spot, back to the key-3 corner, the fight there until the key-3 message,
+  and a re-sync at the area-1 arrival door (orig 29398). Then the 27870 hit is gone with it, and the card and its children
+  (takeoff-survey and on) would be re-rooted and checked.
 
 ## `card-lake-earned-mb-key1` (+30, life 50)
 - Not attempted in this time box (chapter 4 took it). pcplay72's notes stand (`docs/hard-m7-pcplay72.md`): the last hit's
