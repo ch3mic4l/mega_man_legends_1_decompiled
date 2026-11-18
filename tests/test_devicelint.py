@@ -1213,7 +1213,7 @@ def test_range_ignores_the_pc_layer_and_unchanged_files(repo):
     assert r.returncode == 0
 
 
-@pytest.mark.parametrize("call", ["__builtin_memcpy", "memcpy", "__builtin_memset"])
+@pytest.mark.parametrize("call", ["__builtin_memcpy", "__builtin_memset"])
 def test_d18_flags_unruled_memory_calls_in_game_code(repo, call):
     old = fn("    a->f00 = 1;")
     new = fn(f"    {call} /* copy or fill */\n        (a, 0, 4);")
@@ -1227,6 +1227,11 @@ def test_d18_flags_unruled_memory_calls_in_game_code(repo, call):
     assert code == 1
     assert f"src/main/a.c:2: f: [D18 unruled-memory-call] `{call}`" in out
     assert "1 finding(s)" in err
+
+
+def test_d18_allows_libc_memcpy():
+    text = '#include "psyq/libc.h"\n' + fn("    memcpy(a, b, 4);")
+    assert "D18" not in rules(text)
 
 
 def test_d18_ignores_comments_literals_and_other_names():
