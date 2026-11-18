@@ -461,12 +461,12 @@ static void print_state(const char *what, const PcPassEvent *ev) {
 
 /* --trace-state: record the museum quest's initial flags and each change at the loop top. */
 static void trace_museum_flags(unsigned pass) {
-    static int last = -1;
+    static u32 last = 0xFFFFFFFFu;
     int request = Sce_flag_test(0x36) != 0;
     int painter = Sce_flag_test(0x37) != 0;
     int lipstick = Sce_flag_test(0x549) != 0;
     int locked = Sce_flag_test(0x7E4) != 0;
-    int flags = request | (painter << 1) | (lipstick << 2) | (locked << 3);
+    u32 flags = (u32)request | ((u32)painter << 1) | ((u32)lipstick << 2) | ((u32)locked << 3);
 
     if (flags != last) {
         printf("pc_game: museum flags pass=%u flag36=%d flag37=%d flag549=%d flag7e4=%d\n",
