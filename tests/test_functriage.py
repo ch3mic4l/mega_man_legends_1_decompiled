@@ -1,7 +1,10 @@
 """tools/functriage.py: the FUNCTIONAL census, on a throwaway tree."""
+import csv
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import functriage  # noqa: E402
@@ -147,16 +150,30 @@ def test_inplace_wrapper_left_is_an_error_before_building(tmp_path):
     assert run.calls == [] and path.read_text() == odd
 
 
-def test_inplace_by_name_is_not_a_linked_match(tmp_path):
+@pytest.mark.parametrize(("result", "figure"), [
+    ("MATCH", "MATCH"),
+    ("4 differing lines (score 50)", "4 lines"),
+    ("no differing line, size 44 vs 48 bytes (score 0)", "no differing line, size 44 vs 48 bytes"),
+])
+def test_inplace_by_name_verdict_and_summary(tmp_path, monkeypatch, capsys, result, figure):
     root = make_tree(tmp_path)
     path = root / "src/ovl/st99/text.c"
     note = "diff: note: build/us/st99.elf is unreadable: symbols are compared by name, not by address"
-    run = FakeRun(path, "diff: func_80100010 (st99/text) (by name): MATCH", diff_err=note + "\n")
-    got = functriage.measure_inplace(root, "src/ovl/st99/text.c", "func_80100010", run)
-    assert got.startswith("by-name MATCH (") and "unreadable" in got and got != "MATCH"
-    run = FakeRun(path, "diff: func_80100010 (st99/text) (by name): 4 differing lines (score 50)")
-    assert functriage.measure_inplace(root, "src/ovl/st99/text.c", "func_80100010", run).startswith("4 lines by name (")
+    run = FakeRun(path, f"diff: func_80100010 (st99/text) (by name): {result}", diff_err=note + "\n")
+    real = functriage.census
+    monkeypatch.setattr(functriage, "census", lambda *a, **k: real(*a, **k, run=run))
+    out = tmp_path / "fallback.tsv"
+    assert functriage.main(["--root", str(root), "--inplace", "--only", "func_80100010", "--out", str(out)]) == 0
+    with out.open() as tsv:
+        rows = list(csv.DictReader(tsv, delimiter="\t"))
+    assert [row["inplace"] for row in rows] == [f"by-name {figure} ({note})"]
+    assert "in place 0 MATCH, 1 not (1 of them by name only)" in capsys.readouterr().out
+
+
+def test_linked_match_and_missing_fallback_note():
     assert functriage.verdict("diff: func_80100010 (st99/text): MATCH") == "MATCH"
+    fallback = "diff: func_80100010 (st99/text) (nonmatching, by name): MATCH"
+    assert functriage.verdict(fallback) == "by-name MATCH (no usable linked ELF or original symbols)"
 
 
 def test_inplace_failed_restoration_build_is_reported(tmp_path, monkeypatch, capsys):

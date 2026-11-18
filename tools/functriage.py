@@ -21,13 +21,14 @@ One row per FUNCTIONAL function (`unit file function asm_bytes`, from the `#else
 - `family matching_sibling`: from `tools/families.py --json FILE` (`--families`; the tool takes about 25 s, so run it once and pass the
   file), the family's size and its first member that is MATCHING C here.
 - With `--measure` (needs a built tree: `ninja`, `make expected`): `measured` is `tools/diff.py --nonmatching` on the FUNCTIONAL body
-  (`MATCH` or `N lines`) and `devices` the `tools/devicelint.py` rule ids of that body promoted alone (a scratch copy; the tree is not
+  (see verdict formats below) and `devices` the `tools/devicelint.py` rule ids of that body promoted alone (a scratch copy; the tree is not
   touched). A MATCH with no device is the first thing to try; a MATCH whose devices a newer ruling allows is the second.
 - With `--inplace` (needs a built tree): `inplace` is the body measured in the linked build (`measure_inplace`): the wrapper
   removed in the real file, `ninja -k 0`, `tools/diff.py`, the file restored; one row at a time (about 3-10 s each), one
   `ninja` at the end. The scratch `--measure` figure can differ from it (relocations, jump targets: m7-functriage3).
-  `error (wrapper not removed)`: no wrapper of the function could be removed (nothing built). A by-name diff is its own verdict,
-  `by-name MATCH (<reason>)`, never counted as a linked MATCH.
+  `error (wrapper not removed)`: no wrapper of the function could be removed (nothing built).
+- Diff verdicts include `MATCH`, `N lines` and `no differing line, size …`. A fallback prefixes the verdict with `by-name `,
+  appends the reason, and counts in the summary as by name only.
 The keyword classes are a first sort only: check every site before a promotion (m7-functriage2 found most class lifts did not hold).
 Summary counts go to stdout. Exit 0, 1 when the final `--inplace` restoration build fails (diagnostic on stderr, the TSV still
 written), or 2 on a usage error.
@@ -295,17 +296,23 @@ def wrapper_left(text, func):
 
 
 def verdict(out):
-    """The figure of a tools/diff.py run from its output: `MATCH`, `N lines` or `error`. A by-name comparison (no usable linked
-    ELF, or the original symbols missing: tools/diff.py says `(by name)`) is not a linked-build result: it reads
-    `by-name MATCH (<reason>)` or `N lines by name (<reason>)`, the reason being diff.py's note (or a fixed text)."""
+    """Read the final diff.py verdict, retaining the fallback tag and diagnostic for a by-name comparison."""
     lines = out.strip().splitlines()
     last = lines[-1] if lines else ''
-    m = re.search(r'(\d+) differing lines?', last)
-    meas = 'MATCH' if last.endswith('MATCH') else (m.group(1) + ' lines' if m else 'error')
-    if meas != 'error' and re.search(r'\bby name\)', last):
-        notes = [x.strip() for x in lines[:-1] if 'by name' in x or 'note:' in x]
-        why = (notes[0] if notes else 'no usable linked ELF or original symbols').replace('\t', ' ')[:160]
-        meas = ('by-name MATCH' if meas == 'MATCH' else meas + ' by name') + ' (%s)' % why
+    header, _, result = last.rpartition(': ')
+    count = re.match(r'(\d+) differing lines?', result)
+    if result == 'MATCH':
+        meas = 'MATCH'
+    elif count:
+        meas = count.group(1) + ' lines'
+    elif result.startswith('no differing line'):
+        meas = result.split(' (score ', 1)[0]
+    else:
+        meas = 'error'
+    if header.endswith('by name)'):
+        why = next((x.strip() for x in lines[:-1] if x.startswith('diff: note:') and 'by name' in x),
+                   'no usable linked ELF or original symbols')
+        meas = 'by-name %s (%s)' % (meas, why.replace('\t', ' '))
     return meas
 
 
@@ -313,9 +320,7 @@ def measure(root, rel, name):
     py = sys.executable
     r = subprocess.run([py, 'tools/diff.py', '--nonmatching', '--unit', objdiff_unit(rel), name], cwd=root,
                        capture_output=True, text=True, timeout=300)
-    last = (r.stdout + r.stderr).strip().splitlines()[-1:] or ['']
-    m = re.search(r'(\d+) differing lines?', last[0])
-    meas = 'MATCH' if last[0].endswith('MATCH') else (m.group(1) + ' lines' if m else 'error')
+    meas = verdict(r.stderr + '\n' + r.stdout)
     with tempfile.TemporaryDirectory() as td:
         dst = Path(td) / unit_of(rel) / Path(rel).name
         dst.parent.mkdir(parents=True)
@@ -328,7 +333,7 @@ def measure(root, rel, name):
 def measure_inplace(root, rel, name, run=subprocess.run):
     """`inplace`: the FUNCTIONAL body as the PS1 build would compile it, in the linked build: the file with this one wrapper
     removed (`strip_one`), `ninja -k 0`, then `tools/diff.py` (no `--nonmatching`), so relocations, jump targets and the
-    neighbours' layout are the real ones. `MATCH`, `N lines` or `error`; ` (build failed)` is added when ninja failed (a compiler
+    neighbours' layout are the real ones. See verdict(); ` (build failed)` is added when ninja failed (a compiler
     error leaves no fresh object, so the figure is the old one's; a link error leaves the object). The file is restored on
     every path (the caller rebuilds once at the end). One function at a time: it edits the shared tree."""
     path = Path(root) / rel
@@ -494,10 +499,12 @@ def main(argv=None):
     if a.measure:
         c = collections.Counter('MATCH' if r['measured'] == 'MATCH' else 'other' for r in rows)
         clean = sum(1 for r in rows if r['measured'] == 'MATCH' and not r['devices'])
-        print('functriage: measured %d MATCH as written (%d with no devicelint finding), %d not' % (c['MATCH'], clean, c['other']))
+        byname = sum(1 for r in rows if r['measured'].startswith('by-name '))
+        print('functriage: measured %d MATCH as written (%d with no devicelint finding), %d not (%d of them by name only)'
+              % (c['MATCH'], clean, c['other'], byname))
     if a.inplace:
         c = collections.Counter('MATCH' if r['inplace'] == 'MATCH' else 'other' for r in rows)
-        byname = sum(1 for r in rows if r['inplace'].startswith('by-name'))
+        byname = sum(1 for r in rows if r['inplace'].startswith('by-name '))
         print('functriage: in place %d MATCH, %d not (%d of them by name only)' % (c['MATCH'], c['other'], byname))
     if restore_failed:
         print('functriage: FAIL: %s; run `nice ninja -j16` (or make) before using the build' % restore_failed, file=sys.stderr)
