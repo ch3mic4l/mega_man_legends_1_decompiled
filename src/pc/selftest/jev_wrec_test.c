@@ -12,6 +12,53 @@ static SelftestCheckFn chk;
 
 static IdxRecord idx[0x800];
 
+/* m7-segroute113fix: jev_wrcut_count's flag test on the synthetic index: a record's flag word has a top-nibble bit when its node is odd
+ * (bit 0 of the address word stands for it here), and node 0xDEAD is unreadable */
+static int flag_top(const IdxRecord *rec, void *ctx) {
+    (void)ctx;
+    return rec->node == 0xDEAD ? -1 : (int)(rec->node & 1);
+}
+
+static void wrcut_index(u32 terminator) {
+    u32 n;
+
+    memset(idx, 0, sizeof(idx));
+    idx[0].node = 0;                 /* the sentinel: never a terminator, never counted */
+    for (n = 1; n < terminator; n++) {
+        idx[n].node = 0x1000 + 2 * n;   /* even: an empty top nibble */
+        idx[n].d = 0x0001;
+    }
+}
+
+static void check_wrcut(void) {
+    wrcut_index(18);
+    idx[17].node |= 1;               /* record 17 qualifies (flag top nibble, d 0) ... */
+    idx[17].d = 0xF000;
+    CHECK(jev_wrcut_count(idx, flag_top, NULL) == 0);   /* ... but the terminator at 18 ends the walk inside word 1: never stored */
+    wrcut_index(31);
+    idx[17].node |= 1;
+    idx[17].d = 0xF000;
+    CHECK(jev_wrcut_count(idx, flag_top, NULL) == 0);   /* terminator at 31, word 1's last slot: still not stored */
+    wrcut_index(32);
+    idx[17].node |= 1;
+    idx[17].d = 0xF000;
+    CHECK(jev_wrcut_count(idx, flag_top, NULL) == 1);   /* terminator at 32: records 16..31 walked, word 1 stored */
+    wrcut_index(18);
+    idx[5].node |= 1;                /* word 0 (records 1..15) complete: counted */
+    idx[5].d = 0;
+    idx[16].node |= 1;               /* qualifies in the partial word: not counted */
+    idx[16].d = 0;
+    idx[7].node |= 1;                /* a top-nibble bit but d non-zero in 0xFFF: kept, not cleared */
+    idx[7].d = 0x0800;
+    CHECK(jev_wrcut_count(idx, flag_top, NULL) == 1);
+    idx[3].node = 0xDEAD;            /* an unreadable flag word */
+    CHECK(jev_wrcut_count(idx, flag_top, NULL) == -2);
+    wrcut_index(0x800);              /* no terminator: every word stored */
+    idx[0x7FF].node |= 1;
+    idx[0x7FF].d = 0;
+    CHECK(jev_wrcut_count(idx, flag_top, NULL) == 1);
+}
+
 void selftest_jev_wrec(SelftestCheckFn check) {
     chk = check;
     memset(idx, 0, sizeof(idx));
@@ -36,4 +83,5 @@ void selftest_jev_wrec(SelftestCheckFn check) {
     idx[1].node = 0;                 /* a terminator at slot 1 hides every record after it */
     CHECK(jev_wrec_live_d(idx, 1) == -1 && jev_wrec_live_d(idx, 3) == -1);
     CHECK(jev_wrec_live_d(idx, 0x800) == -1);
+    check_wrcut();
 }
