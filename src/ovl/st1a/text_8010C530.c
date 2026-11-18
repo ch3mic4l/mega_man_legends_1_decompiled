@@ -1786,7 +1786,7 @@ void Stg_push_step(StgRec *obj) {
  * func_8010FC90 equal to 0 with func_8010FB10 (an s8) negative sets f08 = 5, f09 = 0 and
  * returns. Every other path ends by calling D_80131EEC[f09](rec). */
 void func_8010F5C8(StgRec *rec) {
-    s8 temp_v0;
+    s32 temp_v0;
 
     if (rec->f03 != 0) {
         if (*(u32 *)((u8 *)rec + 0x368) /* PS1-layout */ & 0x38000000) {
@@ -1806,7 +1806,7 @@ void func_8010F5C8(StgRec *rec) {
                 rec->sub.flags = rec->sub.flags & 0xFFFD;
                 return;
             }
-        } else if ((s8)func_8010FB10(rec) < 0) {
+        } else if ((s8)func_8010FB10(rec) < 0) { /* Removing the signed-byte conversion gives 8 differing lines (260 to 256 B). */
             rec->f08 = 5;
             rec->f09 = 0;
             return;
@@ -2577,7 +2577,7 @@ void func_80110C64(StgRec *obj) {
  * else it sets fAC = fAD = 3 and f0B = 2 (the following (f3B2 & 7) < 0xA test is always true, so
  * the fAC = 6, f0B = 3 arm never runs). Each arm then calls func_800322A8(rec, fAC, 0). */
 void func_80110CF4(StgRec *rec) {
-    u16 temp_v1;
+    u32 temp_v1;
 
     if (rec->f0B == 0) {
         temp_v1 = rec->f3B2;
@@ -3237,7 +3237,7 @@ void func_801120E4(StgRec *rec) {
 
     temp_v1 = 0xFED50000 - (s32)((u32)rsin((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x7C) << 6) << 6);
     rec->f20 = temp_v1;
-    rec->pos.y = (s16) (temp_v1 >> 0x10);
+    rec->pos.y = (temp_v1 >> 0x10);
 }
 
 void func_801124D0(StgRec *arg0, StgRec *arg1);
@@ -3662,8 +3662,9 @@ void func_801130A8(void *unused, StgRec *cursor, s32 index) {
 
 /* A scrolling-text cursor: the address of a byte string at +4, the byte last read at +8 and last used at +9, the index into the string at +0xA. */
 void func_801130D0(StgRec *rec, StgTextCur *arg1) {
+    /* Widening the signed cursor index gives 12 differing lines (188 B either way). */
     s8 idx = arg1->idx;
-    s8 c = PS1_P(s8, arg1->str)[idx + 1];
+    s32 c = PS1_P(s8, arg1->str)[idx + 1];
 
     if (c != 0x7E) {
         if (c == 0x7F) {
