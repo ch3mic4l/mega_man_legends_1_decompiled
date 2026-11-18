@@ -20,8 +20,10 @@ with `--cd-timing cpu`; the scratch files are in `build/pc/p74/` (gitignored).
   11742 (the original's 14554, delta -2812); the original's inputs after 14488 follow, shifted by -2812, with three more mines
   between 11830 and 11870 (sp 8 → 5, as in the original; TRIANGLE only, since R2 turns the player) turned away from the path by
   R1 / L1 (yaw back to exactly 0).
-  `build/pc/p74/S3_16.press` replays pose-identical (stage, area, x, z, yaw) to the original from the area-2 arrival through orig
-  23894 (new 21082): 0 hits, Zenny 38, sp 5.
+  `build/pc/p74/S3_16.press` (capture `S3f_16`, offset -2812) matches the original's sampled poses (stage, area, x, z, yaw)
+  contiguously from orig 14728 through orig 23892 only (corrected in m7-pcplay74fix, review finding 3): 64 sampled poses between
+  orig 14554 and 23894 differ, among them the area-2 arrival (Z -6272 in the original, -6208 in the candidate) and orig 23894
+  (original (-5097, -33) yaw 2048, candidate (-5129, -39) yaw 1920). The no-hit result stands: 0 hits, Zenny 38, sp 5.
 - Evidence: build/pc/p74/S3f_16/probe.log passes 10890-21080: hits=0 hp@21080=80 zenny_raw@21080=38 sp_energy@21080=5
 - The first blocker: area 1, fourth visit (orig 22910, new 20098). A kind-62 record spawned by the kind-30 spawner s4 (-4267, -385,
   -322) next to the key-2 spot comes down on the player during the key-2 message (msg 16, which auto-walks him north to the corner
@@ -45,7 +47,7 @@ with `--cd-timing cpu`; the scratch files are in `build/pc/p74/` (gitignored).
     the wall: (-5097, -385, -33) exactly. Yaw is 2054, not 2048 (an L1 / R1 4 turns 40); the next presses are camera-relative.
   - Evidence: build/pc/p74/v11_13/probe.log passes 21210-21416: hits=0 hp@21416=80 x@21416=-5097 z@21416=-33 yaw@21416=2054
   - The original's inputs after 24000 spliced on at 21418 (`build/pc/p74/S4.press`, delta -2586): the first walk differs by a
-    few units, but the area-2 arrival (orig 24570) and every pose after it are identical through orig 27068 (new 24482), 0 hits.
+    few units, but the sampled poses match from the area-2 arrival (orig 24570) through orig 27068 (new 24482), 0 hits.
     There the original is knocked +x by a kind-26 item (stun 1, no damage, (-1475, -9102) to (-872, -9058)) and walks back; in
     mine the kind-26 items are elsewhere (their paths follow rand), nothing knocks him, and the same UP+CROSS presses jump him
     the other way. Three hits follow (life 52 at new 30050).
