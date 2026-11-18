@@ -1266,6 +1266,8 @@ void func_80102864(StgRec *rec) {
                 rec->fAC = 3;
                 func_800322A8((u8 *)rec, 3, 0);
                 rec->st1dFx.f430 = 0;
+                /* The unsigned halfword loads (lhu) match. Removing either cast gives
+                 * one differing instruction in the 400-byte function. */
                 rec->f44 = (u16)rec->f44 * 2;
                 rec->st1dFx.f426 = (u16)rec->st1dFx.f426 * 2;
                 linked_record[0xE] = linked_record[0xE] & 0xBF; /* PS1-layout */
@@ -1280,6 +1282,8 @@ void func_80102864(StgRec *rec) {
             rec->fAC = 3;
             func_800322A8((u8 *)rec, 3, 0);
             rec->st1dFx.f430 = 0;
+            /* The unsigned halfword loads (lhu) match. Removing either cast gives
+             * one differing instruction in the 400-byte function. */
             rec->f44 = (u16)rec->f44 * 2;
             rec->st1dFx.f426 = (u16)rec->st1dFx.f426 * 2;
             rec->f0B++;
