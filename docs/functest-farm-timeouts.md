@@ -65,6 +65,12 @@ timed-out functions are still rerun. Without `--san` a `runtime error:` line is 
 Tests: a failed check, then a timeout, then a clean Ryzen run (normal mode, both a failed-check line and a `pc-functest: FAIL` line), the same
 with a UBSan report in sanitizer mode, the plain-mode `runtime error:` case that still reruns, and a clean timeout rerun beside one that is kept.
 
+**Overflow on a deep queue (m7-farmfit1, user 2026-11-17).** The first attempt stays on the AVX2 machines, but a batch still queued 540 s
+(`OVERFLOW_WAIT`, 3x a typical batch) after the submit is cancelled and resubmitted once without `--avx2`, its `-t` scaled by
+`DL360_SLOWDOWN` (3) for dl360's 2-3x slower functions. This is no fixed split onto the slow machines (the rejected design that caused the
+timeouts above): only a batch that found no AVX2 core in 9 minutes moves, a started one never, and every retry (time limit, lost,
+timed-out function) still goes pinned to big-box/white-box.
+
 ## Not done (proposals)
 - The test itself could reach the same verdicts with far less traffic: compare each flawed model's image against the C's only where the
   models write (the C's whole image is already compared once against the unflawed model, which catches a stray byte). The brief forbids
