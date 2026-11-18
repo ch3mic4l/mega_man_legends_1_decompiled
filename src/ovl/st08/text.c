@@ -779,7 +779,7 @@ void func_80101604(StgRec *rec) {
 }
 
 u8 *func_80031518(void);
-void func_80101478();
+void func_80101478(s32, s32, s32, s32);
 
 /* Spawns objects: two from func_80031418() (f0 = 1, f2 = 8, f3 = loop index 0 and 1), one from func_80031518() (f0 = 1, f2 = 0x21) and one from func_80031734() (f0 = 1, f2 = 0x1F, f3 = 1), each only when the call returns non-NULL. Ends with func_80101478(0, -1, -0xE0, 0x800). */
 void func_80101798(void) {
