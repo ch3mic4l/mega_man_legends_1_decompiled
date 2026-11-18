@@ -4,6 +4,7 @@
 # Development (0x563 cleared at 125730: the part is used up; 0x4C8 set at 125880, 0 Zenny), Special Weapons, Change Weapon, slot 8;
 # Roll's menu, Leave. Then Talk to Data (DOWN, CROSS at 126930), Energy Charge (CROSS 126990: HP 31 -> 80 by 127000), the last
 # entry of Data's menu (UP, CROSS 127090), the SUPPORT screen's Leave (UP, CROSS 127190): the field at 127272, HP 80.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 pass:125200 CIRCLE,4
 pass:125220 CROSS,4
 pass:125232 CROSS,4

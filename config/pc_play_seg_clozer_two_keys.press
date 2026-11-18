@@ -11,6 +11,7 @@
 # m7-pcplay43: area 9 door 1's turn re-recorded: R1 held 35 passes from 111774 (yaw 128 -> 2036; held, the turn accelerates to 72 a
 # pass) instead of 48 R1 taps and 7 L1 taps, then CIRCLE at 111816. Standing there for 280 passes let a hit take 10 HP at 112062; now
 # area 8 is reached at 111898 with HP 31 and every later press is 294 passes earlier. Same end place.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 pass:110700 DOWN+LEFT,6
 pass:110706 DOWN+LEFT,6
 pass:110712 LEFT,6

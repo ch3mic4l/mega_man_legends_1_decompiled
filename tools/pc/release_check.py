@@ -30,6 +30,8 @@ import savesum_check
 import story_card
 
 CONFIG = 'config/release_milestones.yaml'
+# press files no entry replays, kept as history with a reason each (m7-relcover2): no warning for them
+RETAINED = 'config/release_retained.yaml'
 # The manifest's scripts are played by pc_game only, whose --press-file takes a 1-pass hold (m7-pcplay7's hand-placed `UP,3` is in the
 # routes after flutter2); the Redux pad's 4-pass minimum is the cross-checks' rule, not this tool's (m7-pcplay12).
 MIN_HOLD = 1
@@ -133,10 +135,49 @@ def load(path=ROOT / CONFIG, root=ROOT):
             for k, v in c['facts'].items():
                 if k not in FACTS or not (type(v) is int or isinstance(v, list) and len(v) == 2 and all(type(x) is int for x in v) and v[0] <= v[1]):
                     raise ValueError(f'{name}: invalid fact {k}={v!r}')
+    # m7-relcover2fix: the press-file census (a warning per unplayed file, RETAINED's cross-checks) belongs to the canonical
+    # release manifest only: CONFIG itself, or its serialized farm copy (release_farm.farm_config_text writes `canonical: true`).
+    # Another --config (one entry, or a diagnostic that replays a retained file on purpose) loads and runs without it.
+    if 'canonical' in doc and doc['canonical'] is not True:
+        raise ValueError('canonical: only true (the serialized form of the release manifest) is allowed')
+    canonical = doc.get('canonical') is True or Path(path).resolve() == (Path(root) / CONFIG).resolve()
+    doc['_canonical'] = canonical
+    if not canonical:
+        doc['_retained'] = []
+        return doc, []
+    retained = load_retained(root, routes, seen)
+    doc['_retained'] = sorted(retained)
     warnings = [f'route {p.relative_to(root).as_posix()} has no milestone' for p in sorted((root / 'config').glob('pc_play_*.press'))
-                if p.relative_to(root).as_posix() not in routes]
+                if p.relative_to(root).as_posix() not in routes | retained]
     return doc, warnings
 
+
+
+def load_retained(root, routes, ids):
+    """The files of RETAINED: each an existing press file no entry plays, with a class, its last use and a reason."""
+    path = Path(root) / RETAINED
+    if not path.is_file():
+        return set()
+    doc = yaml.safe_load(path.read_text())
+    if not isinstance(doc, dict) or doc.get('version') != 1 or not isinstance(doc.get('retained'), list):
+        raise ValueError(f'{RETAINED}: expected version: 1 and a retained list')
+    files = set()
+    for row in doc['retained']:
+        f = row.get('file') if isinstance(row, dict) else None
+        if not isinstance(f, str) or not re.fullmatch(r'config/pc_play_[a-zA-Z0-9_-]+\.press', f) or f in files:
+            raise ValueError(f'{RETAINED}: invalid or duplicate file {f!r}')
+        if not (Path(root) / f).is_file():
+            raise ValueError(f'{RETAINED}: {f} does not exist; remove its row')
+        if f in routes:
+            raise ValueError(f'{RETAINED}: {f} is replayed by a release entry; remove its row')
+        if row.get('class') not in ('superseded', 'orphan') or not isinstance(row.get('reason'), str) or not row['reason'].strip():
+            raise ValueError(f'{RETAINED}: {f} needs class superseded or orphan and a reason')
+        if (row['class'] == 'superseded') != ('covered_by' in row) or 'covered_by' in row and row['covered_by'] not in ids:
+            raise ValueError(f'{RETAINED}: {f}: a superseded file names its covering entry (covered_by), an orphan none')
+        if not isinstance(row.get('last_used'), str) or not re.fullmatch(r'[0-9a-f]{7,40}', row['last_used']):
+            raise ValueError(f'{RETAINED}: {f} needs last_used, a commit')
+        files.add(f)
+    return files
 
 def samples(text):
     out = {}
@@ -390,6 +431,8 @@ def main(argv=None):
         doc, warnings = load(a.config, ROOT)
         for warning in warnings:
             print(f'release-check: WARN {warning}', flush=True)
+        if doc['_retained']:
+            print(f"release-check: NOTE {len(doc['_retained'])} press file(s) without an entry are kept as history ({RETAINED})", flush=True)
         if a.farm:
             import release_farm
             return release_farm.run(a, doc)
