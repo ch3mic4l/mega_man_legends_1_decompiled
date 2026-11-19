@@ -6716,3 +6716,9 @@ callers. Of the 172 `func_` functions left in the three files 121 run on the cha
 | Address | Unit | Name | Locals / parameters | Note |
 |---|---|---|---|---|
 | `main 0x80062490` | `main/game_8005ECE0.c` | `Player_resume_sounds` (back from `func_80062490`) | kept | the blocker is gone: the +8 test is `pl->f09 == 3 && pl->f0A == 4` (two typed byte fields; cc1 folds them into the asm's one `lw 8` / mask 0xFFFF00, MATCH), so no cast word read is left for extentlint to flag on the rename |
+
+## m7-callmap1fix2 r1
+- `Stage_pickup_spin` (`main 0x800469A4`): its callers over all calls in the retained merged call map (`farm-bmzek1mi`, tested
+  `4863bb8296602fefc1b3968f98af3374c3dbf603`) are Stage_pickup_wait 533,561, Stage_pickup_move 144,648, Stage_pickup_blink 117,646 and
+  Stage_pickup_start 3,826. Stage_pickup_start is the caller of the measured first invocation (tutorial-question pass 1417, first-call
+  ancestry); Stage_pickup_wait was only the first member of the old chain joined from aggregate counts. `docs/naming.md`'s row lists all four.
