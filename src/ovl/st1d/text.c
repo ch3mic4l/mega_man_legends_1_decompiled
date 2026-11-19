@@ -1142,7 +1142,7 @@ spawn_done:
 /* FAKEMATCH(D7, edited body): early subrecord pointer used once for the shared timer reset, reachable via either call or with no call (ruling 2026-11-02; R2 scope 2026-11-11). */
 void func_8010253C(StgRec *rec) {
     u8 *rec_b = (u8 *)rec;
-    s16 timer; /* Keep the signed halfword local. Widening it changes the comparison and increment code. */
+    s16 timer; /* Widening the signed timer changes 13 assembly lines and shrinks the function from 216 to 212 B. */
     u8 *target_obj;
     s32 target;
     St1dFx3E0 *sub_rec = &rec->st1dFx;

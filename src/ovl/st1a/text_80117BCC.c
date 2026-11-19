@@ -226,8 +226,8 @@ void func_80118234(void *record, void *unused) {
     PS1_FN(StgFnSub, D_80132C18[r->f08])(record, &r->f4E0);
 }
 
-/* Initializes the actor and owner states (4 and 7), starts animation 0x16,
- * then advances the actor phase after all callees have returned. */
+/* Initializes the actor, sets the owner's states to 4 and 7, and starts animation 0x16.
+ * Advances the actor's f08 phase after the calls. */
 /* FAKEMATCH(F1, edited body): single-statement boundary around the first owner call (ruling 2026-11-18). */
 void func_80118270(void *record, void *owner) {
     StgRec *rec = (StgRec *)record;

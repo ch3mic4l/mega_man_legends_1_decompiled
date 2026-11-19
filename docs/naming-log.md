@@ -7086,3 +7086,14 @@ callers. Of the 172 `func_` functions left in the three files 121 run on the cha
   `4863bb8296602fefc1b3968f98af3374c3dbf603`) are Stage_pickup_wait 533,561, Stage_pickup_move 144,648, Stage_pickup_blink 117,646 and
   Stage_pickup_start 3,826. Stage_pickup_start is the caller of the measured first invocation (tutorial-question pass 1417, first-call
   ancestry); Stage_pickup_wait was only the first member of the old chain joined from aggregate counts. `docs/naming.md`'s row lists all four.
+
+## m7-retry40b r1
+
+| Address | Name | Evidence |
+|---|---|---|
+| `st1a 0x80118270` | `St1a_init_actor_owner_states` (proposed) | Initializes the actor, sets the owner states to 4 and 7, starts animation 0x16 and advances the actor's phase. |
+| `st19 0x80113460` | `func_80113460` retained | Starts animation 6 on entry, then applies selector 0xF to the actor's 0x4E0 block in stages 0xA and 0x1E. The actor kind is unknown. |
+| `st02 0x80100694` | `Stg_scene_link_flags_init` (proposed) | Preserves the existing source proposal for the zero-phase initializer and effect start. |
+| `st1d 0x8010253C` | `Stg_link_wait_step` (proposed) | Counts the signed timer to 60, handles the selected link or starts animation 7, then resets the timer and advances state. |
+| `st19 0x80111458` | `func_80111458` retained | Handles f10 phases 0, 0xA and 0x32, including a scratchpad-indexed table update and a saved-position change. The actor kind is unknown. |
+| `st08 0x8010F6C4` | `Stg_route_limit_speed` (proposed) | An actor ahead on the same axis cell can reduce the target speed or stop it. The st05 and st06 copies share the equivalence fixture. |
