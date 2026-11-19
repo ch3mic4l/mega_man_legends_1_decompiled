@@ -552,36 +552,36 @@ void func_8010FC58(StgRec *r) {
 extern s32 rsin(s32);
 u32 *func_8002D464(void);
 void func_8010FCD4(StgRec *rec) {
-    u8 i;
-    for (i = 0; i < 16; i++) {
-        u8 *p = (u8 *)rec + 0x28 + i * 2; /* PS1-layout: the counter bytes at +0x28, 2 apart */
+    u8 spark_index;
+    for (spark_index = 0; spark_index < 16; spark_index++) {
+        u8 *spark_counter = (u8 *)rec + 0x28 + spark_index * 2; /* PS1-layout: the counter bytes at +0x28, 2 apart */
         u32 *pkt;
-        s32 c, r;
-        s16 v[4];
-        u32 b;
-        if (*p < 0x80) {
-            *p = *p + 1;
+        s32 shade, radius;
+        s16 vertex_words[4];
+        u32 counter_value;
+        if (*spark_counter < 0x80) {
+            *spark_counter = *spark_counter + 1;
         } else {
-            *p = 0;
+            *spark_counter = 0;
         }
-        c = 0x40 - ((*p >> 3) << 2);
-        r = ((rsin((rec->f0E & 0x7F) << 5) * 0x3C) >> 12) + 0x50;
-        b = *p;
-        v[0] = rec->f1C + ((rsin(b << 3) * (u16)r) >> 12);
-        v[2] = *(u16 *)&rec->f20; /* PS1-layout: the low halfword */
-        v[1] = *(u16 *)((u8 *)rec + 0x1E) - (*p << 2); /* PS1-layout */
+        shade = 0x40 - ((*spark_counter >> 3) << 2);
+        radius = ((rsin((rec->f0E & 0x7F) << 5) * 0x3C) >> 12) + 0x50;
+        counter_value = *spark_counter;
+        vertex_words[0] = rec->f1C + ((rsin(counter_value << 3) * (u16)radius) >> 12);
+        vertex_words[2] = *(u16 *)&rec->f20; /* PS1-layout: the low halfword */
+        vertex_words[1] = *(u16 *)((u8 *)rec + 0x1E) - (*spark_counter << 2); /* PS1-layout */
         pkt = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-        c &= 0xFF;
+        shade &= 0xFF;
         pkt[3] = 0x3D480040;
-        pkt[1] = ((u32)c << 16) | ((u32)c << 8) | 0x2E000000 | c;
+        pkt[1] = ((u32)shade << 16) | ((u32)shade << 8) | 0x2E000000 | shade;
         pkt[5] = 0x2E005F;
         pkt[7] = 0x1F40;
         pkt[9] = 0x1F5F;
-        pkt[6] = (u16)((b >> 1) + 0x14);
+        pkt[6] = (u16)((counter_value >> 1) + 0x14);
         pkt[8] = 0;
-        PS1_RESIDUE(v[3]); /* the word copy below takes v[3] too; the original leaves it as stack residue */
-        pkt[2] = *(u32 *)&v[0]; /* PS1-layout */
-        pkt[4] = *(u32 *)&v[2]; /* PS1-layout */
+        PS1_RESIDUE(vertex_words[3]); /* the word copy below takes vertex_words[3] too; the original leaves it as stack residue */
+        pkt[2] = *(u32 *)&vertex_words[0]; /* PS1-layout */
+        pkt[4] = *(u32 *)&vertex_words[2]; /* PS1-layout */
     }
 }
 #else
