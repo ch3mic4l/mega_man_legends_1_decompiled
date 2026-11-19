@@ -1666,7 +1666,7 @@ void func_80046B34(void *pos, u32 spec) {
         *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (r & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x32) = 0;
         *(u16 *)(rec + 0x36) = 0;
-        *(u16 *)(rec + 0x34) = 5;
+        *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
         *(u32 *)(rec + 0x40) = 0x02202020;
     }
 }
