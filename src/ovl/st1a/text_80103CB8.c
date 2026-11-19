@@ -19,17 +19,17 @@ extern s16 D_800B55EA;
 #include "plwork.h"
 #include "ovl/st1a_decls.h"
 
-#ifdef NON_MATCHING
 /* Steps the staged transition through music, owner release and disc readiness.
  * Spawns one of fourteen owner points every fourth frame after age 200.
- * Copies the point through a local: the asm loads both words before either store,
- * and a direct struct copy is UB when the points partly overlap (m7-earlyload1). */
+ * The point copy is one whole StgPos assignment: the effect is a 0x48-byte record
+ * of the pool at D_800A3B40 (func_80031618) and the owner f24 a 0x5A4-byte record
+ * of the pool at D_800C3580 (func_8003187C releases it in case 2), two distinct
+ * arrays, so the source and destination never overlap (m7-ubmisc1). */
 void func_80103CB8(StgRec *record) {
     u16 frame;
     u8 slot;
     StgFx *effect;
     u32 source_address;
-    StgPos point;
 
     switch (record->f06) {
     case 1:
@@ -59,8 +59,8 @@ void func_80103CB8(StgRec *record) {
                     effect->f0D = 3;
                     effect->f0C = 0;
                     effect->f0E = 0;
-                    point = *PS1_P(StgPos, source_address + 0x180 + slot * 8);
-                    effect->f38 = point;
+                    /* PS1-layout: the owner's fourteen 8-byte points at +0x180 */
+                    effect->f38 = *PS1_P(StgPos, source_address + 0x180 + slot * 8);
                 }
             }
         }
@@ -91,9 +91,6 @@ void func_80103CB8(StgRec *record) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103CB8);
-#endif
 
 /* Proposed Stage_intro_effect_step: initializes the saved player pose and
  * three linked effects, then advances the stage intro state. Frame events
