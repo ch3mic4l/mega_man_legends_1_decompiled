@@ -704,30 +704,32 @@ extern s16 D_800BBC02;
 
 /* Proposed: Stg_scene_effect_step. Frame zero resets linked actors and effect
  * controls; each tick lowers D_800BBC02 and conditionally spawns an effect. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 10 lines, 332 / 332 B; the three rec word clears schedule 3 slots late.
- * Initializes the linked record, clears mask 0x02 on four others, and changes the
- * scene controls on frame zero; every frame lowers D_800BBC02 and conditionally
- * spawns an effect from the scratchpad flags. Its fixture models the assembly. */
+/* FAKEMATCH(F1, parked-const, edited body): schedule the record clear and scene field load with one-statement loops and hold the effect state in a local (2026-11-18 ruling). */
 void func_80100F88(StgHdlRec *scene) {
     StgRec *rec;
+    s32 effect_state;
     s16 *effect_offset;
 
     if (((StgRec *)scene)->f10 == 0) {
         func_801002C8(0);
         rec = PS1_P(StgRec, ((StgRec *)scene)->f30);
+        effect_state = 3;
         rec->f09 = 1;
         rec->f1C = 0;
         rec->f20 = 0;
-        rec->f24 = 0;
+        do {
+            rec->f24 = 0;
+        } while (0);
         rec->state = 0;
-        D_800BBBE0 = 3;
+        D_800BBBE0 = effect_state;
         D_800BBAC8 = 0;
         D_800BBA90 = 0;
         D_800BBBE8 = 0;
         D_800BBBE4 = 0;
         D_800BBC02 = -0x200;
-        rec = PS1_P(StgRec, *(u32 *)((u8 *)scene + 0x24)); /* PS1-layout */
+        do {
+            rec = PS1_P(StgRec, ((StgRec *)scene)->f24);
+        } while (0);
         *(s8 *)rec &= ~2;
         rec = PS1_P(StgRec, ((StgRec *)scene)->f28);
         *(s8 *)rec &= ~2;
@@ -744,10 +746,6 @@ void func_80100F88(StgHdlRec *scene) {
         func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
-
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100F88);
-#endif
 
 /* When f10 == 0: the record at f30 gets f1C = f20 = f24 = 0, f09 = 3 and state = 0; D_800BBC02 = -0x80.
  * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
