@@ -188,9 +188,12 @@ def test_cut_short_leg_fails(tmp_path, capsys):
 
 
 # The hooks themselves (m7-callmap1fix2, review finding 2): src/pc/callmap/callmap.c and the coroutine runtime, linked with a driver that
-# calls the entry/exit hooks by hand. A coroutine enters two functions and is destroyed mid-frame; the next coroutine (same record address)
-# enters a third function, whose first-call ancestry must be its call site alone (an empty shadow stack). Then 200 coroutines, each
-# destroyed mid-frame, must never run the 64-slot pool dry.
+# calls the entry/exit hooks by hand. A coroutine enters two functions, destroys itself and switches out (the deferred reap the game
+# uses); the next coroutine, given the same record address, enters a third function, whose first-call ancestry must be its call site
+# alone (an empty shadow stack). Then 200 coroutines, each destroyed mid-frame, must never run the 64-slot pool dry.
+# m7-callmap1fix3 (review P2): the reuse is made, not hoped for. The link wraps calloc and free (-Wl,--wrap): while `arm` is set (around
+# each pc_coro_new) calloc hands out one aligned static record slot, and free of that slot gives it back, so every coroutine record
+# lives at the same address. The old address is kept as a uintptr_t taken while the record was live, never a freed pointer.
 DRIVER = r"""
 #include "common.h"
 #include "coro.h"
@@ -198,6 +201,7 @@ DRIVER = r"""
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 s8 Game_stage;
 s8 D_800C1B61[4];
@@ -207,30 +211,66 @@ u32 pc_hooks_frames_completed(void) { return 7; }
 void ps1_fatal(const char *fmt, ...) { va_list ap; va_start(ap, fmt); vfprintf(stderr, fmt, ap); va_end(ap); exit(3); }
 void __cyg_profile_func_enter(void *fn, void *site);
 
+/* the allocator seam: one record slot, handed out only while armed */
+void *__real_calloc(size_t n, size_t size);
+void __real_free(void *p);
+static _Alignas(64) unsigned char slot[16384];
+static int arm, slot_busy, slot_frees;
+void *__wrap_calloc(size_t n, size_t size) {
+    if (!arm) {
+        return __real_calloc(n, size);
+    }
+    if (slot_busy || n == 0 || size > sizeof(slot) / n) {
+        fprintf(stderr, "seam: slot busy or record too big (%zu x %zu)\n", n, size);
+        exit(4);
+    }
+    slot_busy = 1;
+    memset(slot, 0, n * size);
+    return slot;
+}
+void __wrap_free(void *p) {
+    if (p == (void *)slot) {
+        slot_busy = 0;
+        slot_frees++;
+        return;
+    }
+    __real_free(p);
+}
+static PcCoro *new_coro(void (*entry)(void)) {
+    PcCoro *c;
+
+    arm = 1;
+    c = pc_coro_new(entry, 0);
+    arm = 0;
+    return c;
+}
+
 static PcCoro *a, *b;
 static void enter(uintptr_t fn, uintptr_t site) { __cyg_profile_func_enter((void *)fn, (void *)site); }
-static void body_a(void) { enter(0x1000, 0x9000); enter(0x2000, 0x1010); pc_coro_switch(a, pc_coro_main()); }
+/* a destroys itself two frames deep, then switches out: main, switched to, reaps it */
+static void body_a(void) { enter(0x1000, 0x9000); enter(0x2000, 0x1010); pc_coro_destroy(a); pc_coro_switch(a, pc_coro_main()); }
 static void body_b(void) { enter(0x3000, 0x9100); pc_coro_switch(b, pc_coro_main()); }
 static void body_n(void) { enter(0x5000, 0x9300); enter(0x6000, 0x5010); pc_coro_switch(pc_coro_current(), pc_coro_main()); }
 
 int main(void) {
-    PcCoro *old;
+    uintptr_t old;
     int i;
 
     enter(0x4000, 0x9200);              /* the main coroutine's own frame stays */
-    a = pc_coro_new(body_a, 0);
-    pc_coro_switch(pc_coro_main(), a);  /* a stops two frames deep */
-    old = a;
-    pc_coro_destroy(a);
-    b = pc_coro_new(body_b, 0);
-    printf("reused=%d\n", b == old);
+    a = new_coro(body_a);
+    old = (uintptr_t)a;                 /* taken while a is live */
+    pc_coro_switch(pc_coro_main(), a);  /* a stops two frames deep, doomed; the switch back reaps it */
+    printf("reaped=%d\n", !slot_busy && slot_frees == 1);
+    b = new_coro(body_b);
+    printf("reused=%d\n", (uintptr_t)b == old);
     pc_coro_switch(pc_coro_main(), b);
-    pc_coro_destroy(b);
+    pc_coro_destroy(b);                 /* direct destruction */
     for (i = 0; i < 200; i++) {
-        PcCoro *c = pc_coro_new(body_n, 0);
+        PcCoro *c = new_coro(body_n);
         pc_coro_switch(pc_coro_main(), c);
         pc_coro_destroy(c);
     }
+    printf("frees=%d\n", slot_frees);
     return 0;
 }
 """
@@ -249,12 +289,14 @@ def test_hook_stack_released_with_its_coroutine(tmp_path):
     exe = tmp_path / 'hooktest'
     flags = [f for f in configure_pc.PC_FLAGS if f != '-fcommon'] + configure_pc.OWN_WARN
     subprocess.run(['gcc', *flags, *(f'-I{root / i[2:]}' for i in configure_pc.RUNTIME_INCLUDES), str(tmp_path / 'driver.c'),
-                    str(root / 'src/pc/callmap/callmap.c'), str(root / 'src/pc/runtime/coro.c'), '-o', str(exe), *configure_pc.LINK_FLAGS, '-lpthread'],
+                    str(root / 'src/pc/callmap/callmap.c'), str(root / 'src/pc/runtime/coro.c'), '-o', str(exe), *configure_pc.LINK_FLAGS, '-Wl,--wrap=calloc,--wrap=free', '-lpthread'],
                    check=False, capture_output=True, text=True)
     assert exe.exists(), 'build failed'
     run = subprocess.run([str(exe), '--press-file', 'x/leg9.press'], env={'PC_CALLMAP_DIR': str(tmp_path)}, capture_output=True, text=True)
     assert run.returncode == 0, run.stderr
-    assert 'reused=1' in run.stdout          # the record address came back: the case the review names
+    assert 'reaped=1' in run.stdout          # a's record went through the deferred reap before b was made
+    assert 'reused=1' in run.stdout          # the seam gave b a's record address: the case the review names
+    assert 'frees=202' in run.stdout         # every record freed back into the one slot
     lines = (tmp_path / 'leg9.callmap.tsv').read_text().splitlines()
     rows = {r['fn']: r for r in (dict(zip(callmap.LEG_COLUMNS, line.split('\t'))) for line in lines[2:])}
     assert rows['2000']['ancestry'] == '1010,1000:9000'   # a's second frame saw its first
