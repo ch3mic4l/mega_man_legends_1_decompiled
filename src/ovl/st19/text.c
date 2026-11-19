@@ -2973,7 +2973,7 @@ STATIC_ASSERT(STG_OFF(St19MuzzlePiece, fix) == 0x1C, st19_muzzle_piece_fix_off);
  * actor's points and the player position; spawns a moving piece and an effect,
  * then advances the shot selector. If allocation fails, the effect still reads
  * the original low-RAM position through effect_origin. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D12, edited body): identical arms copy the player coordinates and aim the piece for either muzzle side (F2 ruling, 2026-11-18). */
 void St19_fire_muzzle(StgRec *actor) {
     St19MuzzleWork *muzzle = &((St19MuzzleRec *)actor)->muzzle;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -3050,10 +3050,6 @@ void St19_fire_muzzle(StgRec *actor) {
         muzzle->side = -1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_fire_muzzle);
-#endif
-
 
 typedef struct {
     u8 pad00[0x0C];
