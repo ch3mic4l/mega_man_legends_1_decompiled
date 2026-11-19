@@ -7123,3 +7123,9 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 | `st1d 0x8010253C` | `Stg_link_wait_step` (proposed) | Counts the signed timer to 60, handles the selected link or starts animation 7, then resets the timer and advances state. |
 | `st19 0x80111458` | `func_80111458` retained | Handles f10 phases 0, 0xA and 0x32, including a scratchpad-indexed table update and a saved-position change. The actor kind is unknown. |
 | `st08 0x8010F6C4` | `Stg_route_limit_speed` (proposed) | An actor ahead on the same axis cell can reduce the target speed or stop it. The st05 and st06 copies share the equivalence fixture. |
+## m7-matchsweep4fix2 r1
+- `StgShooter308.f80_init` -> `prev_f80` (StgRec 0x348): `func_8010AC9C` stores f80 there at init, and `func_8010B548` compares f80 with
+  it and stores the current f80 back before it returns (`src/ovl/st0a/text_80108794.c`, the `sub + 0x40` store), so the word holds the
+  previous update's f80. No layout or offset change.
+- `StgProbeRec.probe` (+0xC4): its reader is `func_80030418` (record and player +0xC4/+0xC6/+0xC8), not the probe `func_80030628`,
+  which reads +0x14/+0x16/+0x18 and writes its turned offset through its fourth argument.
