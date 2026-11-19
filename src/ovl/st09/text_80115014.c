@@ -636,15 +636,14 @@ s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 /* Hit reaction: when f09 is not 6 and the hit bits (fF8 & 0x38000000) are set: clears the halfword at 0x108, sets f56 from func_80031F84 (a result
  * with high bits set is adjusted by +0x800 and masked to 0xFFF), sets f44 = 0x80, f46 = -0x300, f4E = 0x80, the halfword at 0xD4 = 8 and f74 = 1,
  * calls func_8002FEA4 with f44/f46/f48, then sets f09 = 6, the state to 0 and adds f4E to f46. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(D7, edited body): the motion member address is held across func_80031F84 for the hit countdown store (2026-11-08). */
 void func_80116104(StgRec *rec) {
     s32 facing;
-    u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
+    StgTurnMotionCC *motion = &((StgTurnMotionRec *)rec)->motion;
 
     if ((rec->f09 != 6) && (rec->fF8 & 0x38000000)) {
-        *(u16 *)((u8 *)rec + 0x108) = 0; /* PS1-layout */
-        facing = func_80031F84(&rec->pos, (u8 *)rec + 0x100 /* PS1-layout: the bearing record the callee reads */, rec->f56, 0);
+        ((StgTurnMotionRec *)rec)->motion.proximity_flags = 0;
+        facing = func_80031F84(&rec->pos, (u8 *)&((StgTurnMotionRec *)rec)->motion.hit_bearing, rec->f56, 0);
         if (facing & 0xFFFF0000) {
             rec->f56 = (facing + 0x800) & 0xFFF;
         } else {
@@ -653,7 +652,7 @@ void func_80116104(StgRec *rec) {
         rec->f44 = 0x80; /* store order kept for the match: f44 first loads the 0x80 register before the -0x300 one */
         rec->f46 = -0x300;
         rec->f4E = 0x80;
-        *(s16 *)(sub + 8) = 8; /* PS1-layout */
+        motion->hit_countdown = 8;
         rec->f74 = 1;
         func_8002FEA4((u8 *)rec, (s32) rec->f44, (s32) rec->f46, (s32) rec->f48);
         rec->f09 = 6;
@@ -661,9 +660,6 @@ void func_80116104(StgRec *rec) {
         rec->f46 = (u16) rec->f46 + (u16) rec->f4E;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_80116104);
-#endif
 
 /* Ground check: clears f54 (restored on exit) and the flag word at +0xEC, setting its bit 0 when func_8004B414 returns a bit in 0xF00. If f74 is 0,
  * compares the ground height from func_80048E6C with the halfword at +0x2E: equal snaps pos.y and the word at +0x38 to it; unequal with the byte at

@@ -775,6 +775,42 @@ STATIC_ASSERT(STG_OFF(StgVariantRec, descriptor_flags) == 0xC8, stgvariant_off_f
 STATIC_ASSERT(STG_OFF(StgVariantRec, hit) == 0x348, stgvariant_off_hit);
 STATIC_ASSERT(STG_OFF(StgVariantHit, damage) == 8, stgvariant_hit_off_damage);
 
+/* Kind 0x13 in st09 and st0e. The hit timer and target heading are independent halfwords. */
+typedef struct {
+    u8 phase;
+    u8 turn_direction;
+    u16 wander_timer;
+    u16 pause_timer;
+    u16 approach_timer;
+    u16 hit_countdown;
+    s16 target_heading;
+    u8 chase[0x10]; /* chase record passed to func_8003648C */
+    s32 chase_result;
+    u32 ground_flags;
+    StgPos hit_position;
+    u32 hit;
+    u32 fFC;
+    SVECTOR hit_bearing;
+    u16 proximity_flags;
+    s16 turn_step;
+} StgTurnMotionCC;
+
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    StgTurnMotionCC motion;
+} StgTurnMotionRec;
+
+PS1_LAYOUT(StgTurnMotionRec, 0x10C);
+STATIC_ASSERT(STG_OFF(StgTurnMotionRec, motion) == 0xCC, turn_motion_off_motion);
+STATIC_ASSERT(STG_OFF(StgTurnMotionRec, motion.hit_countdown) == 0xD4, turn_motion_off_hit_countdown);
+STATIC_ASSERT(STG_OFF(StgTurnMotionRec, motion.target_heading) == 0xD6, turn_motion_off_target_heading);
+STATIC_ASSERT(STG_OFF(StgTurnMotionRec, motion.ground_flags) == 0xEC, turn_motion_off_ground_flags);
+STATIC_ASSERT(STG_OFF(StgTurnMotionRec, motion.hit_bearing) == 0x100, turn_motion_off_hit_bearing);
+STATIC_ASSERT(STG_OFF(StgTurnMotionRec, motion.proximity_flags) == 0x108, turn_motion_off_proximity_flags);
+
 /* The shooter's 0x308..0x36F as one region (the handlers keep its address in a register and reach the burst bytes from it):
  * the generic fields to 0x347, the shooter's own probe vectors at 0x348..0x363 (the kind's state table D_801161BC in st0a:
  * the init func_8010AC9C stores the word at 0x348 and the halfwords at 0x34C/0x34E/0x350; func_8010B548 reads and refreshes the word; no
