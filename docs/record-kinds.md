@@ -60,15 +60,24 @@ the generic array whole), `STG_REC_2C8` and `STG_REC_308`, and `STG_REC_36C_PREF
 `STG_REC_370`; the old names are their compositions (byte-identical).
 
 - `StgProbeRec` (0x350): `SVECTOR probe` at +0xC4, the position the walking and shooting kinds of st0a/st0c/st10/st11 copy from
-  `f180[0..2]` before `func_80030628` (which writes its hit result word there afterwards).
+  `f180[0..2]` (one eight-byte SVECTOR copy) before they call `func_80030628`. That probe reads the +0xC4 positions of the record and
+  of the player, writes the turned offset through its fourth argument and returns the test bits; it writes nothing at +0xC4. The
+  walker (st0a `func_8010A6C0`) also hands its +0xC4 position to `func_80030418` after the `f180[0]` copy (m7-matchsweep4fix r1).
 - `StgShooterRec` (0x370): the probe plus `StgShooter308 shooter` at +0x308, the shooter's 0x308..0x36F as one region struct
-  (the generic `STG_REC_308`, `350_GENERIC`, `354`, `364_GENERIC`, then `cooldown` 0x36C, `burst` 0x36D, `countdown` 0x36E).
+  (the generic `STG_REC_308_HEAD` to 0x347; the kind's own `s32 f80_init` at 0x348, `SVECTOR probe_shift` at 0x34C and
+  `VECTOR probe_offset` at 0x354..0x363, `func_80030628`'s third and fourth arguments; then `364_GENERIC`, `cooldown` 0x36C,
+  `burst` 0x36D, `countdown` 0x36E). Evidence for 0x348..0x363 (m7-matchsweep4fix r1; st0a state tables `D_801161BC` and
+  `D_801161C8`): the init `func_8010AC9C` stores f80 at 0x348 (`sw`) and 2, 9, 4 at 0x34C/0x34E/0x350 (`sh`); `func_8010B548`
+  reads the word at 0x348; no handler of the kind reads 0x352..0x363. The generic `StgSub sub` / `f350` / `f354` views stay in
+  `StgRec`; the kind type has only the vectors.
   The handlers keep the region's address in a register and reach the burst bytes from it: `StgShooter308 *sh =
   &((StgShooterRec *)r)->shooter;` (a real member's typed pointer, several fields). This is the countdown form the orchestrator asked
   for (2026-11-19: a typed region struct, named fields, generic arrays unchanged). It is a member of the kind type, not of `StgRec`:
   cc1 2.6..2.8 has no anonymous struct members, and a named member in `StgRec` would rename about 4,900 accesses to f308..f36F
   in 123 files.
-- `St0dVertexRec` (st0d, in its unit; 0x350): `SVECTOR vtx[41]` over 0x180..0x2C7 (st0d `func_80102B14`).
+- `St0dVertexRec` (st0d, in its unit; 0x350): `SVECTOR vtx[20]` over 0x180..0x21F (st0d `func_80102B14` sets slots 0..19) and
+  `pad220[0xA8]`, opaque in this kind: no handler of the kind (`D_8010D5E0`: `func_80102B14`, `func_80102C00`, `func_80102F88`)
+  reads 0x220..0x2C7 (m7-matchsweep4fix r1; was `vtx[41]`).
 
 Moved by m7-matchsweep4: st0a `func_8010B0A8`, st0c `func_80108028`, st10 `func_80107D4C`, st11 `func_80106964` (716 B each) and
 st0d `func_80102B14` (236 B) FUNCTIONAL -> MATCHING; the 12 MATCHING `+0xC4` probe copies of `func_8010A6C0` / `func_8010AF04` and
