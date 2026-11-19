@@ -6227,14 +6227,17 @@ void func_80110070(StgRec *rec) {
 
 /* When f03 == 0 or sub.f4 != 0: pos.x and pos.z advance by (rsin and rcos of f56 + 0x800) * 6 >>
  * 12, and a nonzero sub.f4 is decremented. Then func_8001A050(0x1B6, &pos) when the byte fA4 is 5
- * or 0x14; and when fA7 < 0 and sub.f4 is 0: fAC = 7, f09 += 1. */
-/* FAKEMATCH(D12, D7): identical arms form the real sub-record address before the calls for the countdown reload (D12, refused 2026-11-02, admitted 2026-11-18; D7 R2 scope 2026-11-11). */
+ * or 0x14; and when fA7 < 0 and sub.f4 is 0: fAC = 7, f09 += 1.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_801102D4(StgRec *r) {
     StgSub *sub;
     s16 t;
     u8 k;
 
     /* The two arms are identical on purpose: the branch keeps the later sub->f4 reload from being folded into r->sub.f4. */
+    /* device: identical if/else arms (D12), refused 2026-11-02 */
     if (r->pos.z) {
         sub = &r->sub;
     } else {
@@ -6257,6 +6260,9 @@ void func_801102D4(StgRec *r) {
         r->f09++;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_801102D4);
+#endif
 
 /* When fA7 < 0: f08 = 2, f09 = 0, mask 0x02 cleared in sub.flags. */
 void func_801103DC(StgRec *r) {

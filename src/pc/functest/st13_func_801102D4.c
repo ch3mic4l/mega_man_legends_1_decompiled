@@ -26,7 +26,8 @@ static void sound(s16 id,void *pos){
  * 0x14 += (rsin((s16)h56 + 0x800) * 6) >> 12, then halfword 0x18 += the same with rcos, then a
  * nonzero 0x34C is decremented. Sound 0x1B6 at r + 0x14 when byte 0xA4 is 5 or 0x14. When the
  * signed byte 0xA7 is negative and 0x34C is 0: byte 0xAC = 7, byte 0x09 += 1. The real rsin/rcos run on a filled sine table. */
-static void test_copy(void (*copy)(StgRec *)){
+void functest_st13_func_801102D4(void){
+    static void (*const copies[])(StgRec *)={st09__func_8010F780,st13__func_801102D4,st1a__func_8010F9A8};
     static const u8 f03s[]={0,1,0x80};
     static const s16 subs[]={0,1,2,-1,0x7fff,-0x8000};
     static const s16 headings[]={0,0x800,-0x800,0x400,0x123,-0x7ff3,0x7fff};
@@ -35,13 +36,13 @@ static void test_copy(void (*copy)(StgRec *)){
     static const u16 xs[]={0,0xffff,0x8000,0x1234};
     u8 *saved=malloc(PS1_RAM_SIZE),*r=ps1ram+REC,want[sizeof(StgRec)];
     FtSound *old_sound=ft_hook_func_8001A050;
-    unsigned a,b,h,k,m,x;
+    unsigned c,a,b,h,k,m,x;
     int i;
     FT_CHECK(saved!=NULL);if(!saved)return;
     memcpy(saved,ps1ram,PS1_RAM_SIZE);ft_hook_func_8001A050=sound;
     for(i=0;i<=1024;i++)D_80092348[i]=(s16)lround(4096.0*sin((double)i*2.0*M_PI/4096.0));
     FT_CHECK(rsin(0x400)==4096&&rcos(0x923)!=0);
-    for(a=0;a<3;a++)for(b=0;b<6;b++)for(h=0;h<7;h++)for(k=0;k<9;k++)for(m=0;m<4;m++)for(x=0;x<4;x++){
+    for(c=0;c<3;c++)for(a=0;a<3;a++)for(b=0;b<6;b++)for(h=0;h<7;h++)for(k=0;k<9;k++)for(m=0;m<4;m++)for(x=0;x<4;x++){
         s16 sub;int move,snd;
         memset(r,0x5a+(int)(x*7),sizeof want);
         r[0x03]=f03s[a];put16(r,0x34c,(u16)subs[b]);put16(r,0x56,(u16)headings[h]); /* PS1-layout */
@@ -59,21 +60,9 @@ static void test_copy(void (*copy)(StgRec *)){
         snd=want[0xa4]==5||want[0xa4]==0x14;
         if((s8)want[0xa7]<0&&(s16)get16(want,0x34c)==0){want[0xac]=7;want[0x09]=(u8)(want[0x09]+1);}
         sounds=0;
-        copy((StgRec *)r);
+        copies[c]((StgRec *)r);
         FT_CHECK(sounds==(unsigned)snd);
         FT_CHECK(memcmp(r,want,sizeof want)==0);
     }
     ft_hook_func_8001A050=old_sound;memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);
-}
-
-void functest_st09_func_8010F780(void) {
-    test_copy(st09__func_8010F780);
-}
-
-void functest_st13_func_801102D4(void) {
-    test_copy(st13__func_801102D4);
-}
-
-void functest_st1a_func_8010F9A8(void) {
-    test_copy(st1a__func_8010F9A8);
 }

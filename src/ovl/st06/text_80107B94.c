@@ -695,30 +695,14 @@ void func_80108BF8(StgRec *rec) {
     rec->f15E = 0x190C;
 }
 
-/* The steering actor's live and saved motion in kind 0's 0x3C0-byte slots.
- * Scratchpad +0x58 selects D_80121BD8[0][1], then D_80124958[1] and St06_shadow_handlers[4]. */
-typedef struct {
-    STG_REC_HEAD_PREFIX
-    u8 f0F;
-    s32 f10;
-    StgPos pos;
-    StgPos32 fix;
-    StgPos pos2;
-    StgPos32 fix2;
-} St06ShadowActorRec;
-PS1_LAYOUT(St06ShadowActorRec, 0x44);
-STATIC_ASSERT(STG_OFF(St06ShadowActorRec, pos) == 0x14, st06_shadow_actor_pos);
-STATIC_ASSERT(STG_OFF(St06ShadowActorRec, fix) == 0x1C, st06_shadow_actor_fix);
-STATIC_ASSERT(STG_OFF(St06ShadowActorRec, pos2) == 0x2C, st06_shadow_actor_pos2);
-STATIC_ASSERT(STG_OFF(St06ShadowActorRec, fix2) == 0x34, st06_shadow_actor_fix2);
-
 /* Steering step: on state 0 sets state 1, speed f44 = 0xC0, turn limit f66 = 0x18 and animation fAC = 9, then falls into the state 1 body
  * (any other state returns). Each call sets f56 to (f56 + func_80031BEC(player pos, own pos, f56, 0x18)) & 0xFFF, moves by f44 with
  * func_8002FEA4, reads the hit mask (func_8004B414) and the ground height (func_80048E6C), which it stores in pos.y and in f20 (shifted
  * left 16). If any of the hit mask bits 0xF00 is set, or pos.y differs from the saved pos2.y by more than 0x10, it copies the saved pos2
  * and fix2 back over pos and fix and adds 0x800 to f56. When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and
  * clears the state and f0B. */
-/* FAKEMATCH(D7, edited body): hold the sub-record pointer across the steering and collision calls (R2 scope 2026-11-11). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108F6C(StgRec *rec) {
     StgSub *s2 = &rec->sub;
     s32 hit;
@@ -748,24 +732,27 @@ steer: /* shared tail of the first-call setup and state 1 */
     rec->pos.y = d;
     rec->f20 = (u32)(s32)d << 16;
     if ((hit & 0xF00) == 0) {
-        if ((s32)(rec->pos.y - ((St06ShadowActorRec *)rec)->pos2.y) >= 0) {
-            if ((s32)(rec->pos.y - ((St06ShadowActorRec *)rec)->pos2.y) >= 0x11) {
+        if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0) {
+            if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0x11) {
                 goto turn;
             }
-        } else if ((s32)(((St06ShadowActorRec *)rec)->pos2.y - rec->pos.y) >= 0x11) {
+        } else if ((s32)(((StgMove *)rec)->pos2.y - rec->pos.y) >= 0x11) {
             goto turn;
         }
     } else {
 turn: /* shared: snap back to the saved position and half-turn */
-        ((St06ShadowActorRec *)rec)->pos = ((St06ShadowActorRec *)rec)->pos2;
-        ((St06ShadowActorRec *)rec)->fix = ((St06ShadowActorRec *)rec)->fix2;
+        ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+        ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         rec->f56 = (rec->f56 + 0x800) & 0xFFF;
     }
-    if ((STG_GET_BYTE_PAIR_HALF(s2->f2, s2->cnt) & 0x1FF) == 0) {
+    if ((*(u16 *)((u8 *)s2 + 2) /* PS1-layout */ & 0x1FF) == 0) {
         rec->f09 = 1;
-        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+        ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: halfword store over state and f0B */
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80108F6C);
+#endif
 
 extern u8 D_80124998[];
 
