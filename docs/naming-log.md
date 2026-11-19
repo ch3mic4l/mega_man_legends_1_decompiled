@@ -7097,3 +7097,9 @@ callers. Of the 172 `func_` functions left in the three files 121 run on the cha
 | `st1d 0x8010253C` | `Stg_link_wait_step` (proposed) | Counts the signed timer to 60, handles the selected link or starts animation 7, then resets the timer and advances state. |
 | `st19 0x80111458` | `func_80111458` retained | Handles f10 phases 0, 0xA and 0x32, including a scratchpad-indexed table update and a saved-position change. The actor kind is unknown. |
 | `st08 0x8010F6C4` | `Stg_route_limit_speed` (proposed) | An actor ahead on the same axis cell can reduce the target speed or stop it. The st05 and st06 copies share the equivalence fixture. |
+
+### m7-retry45o
+
+| Symbol | Name | Evidence |
+|---|---|---|
+| st16 `func_80100A7C` | `Stg_switch_linked_records` (proposed) | At step zero, sets the f24 record to phase 2, clears mask 0x02 on the f28 and f2C records, then clears mask 0x01 on the player. Local names describe those roles and keep the registered fixture name. |

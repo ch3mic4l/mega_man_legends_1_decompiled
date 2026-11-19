@@ -438,27 +438,27 @@ void func_80100A74(StgStepHdl *unused) {}
 /* Gate on f10 == 0: the records at f24/f28/f2C: f24 gets f09 = 2, state 0 and flags 3, f28/f2C lose flag 2; then the player's flag 1 is cleared.
  * Native fixture: src/pc/functest/st16_func_80100A7C.c. */
 /* FAKEMATCH(D7, edited body): holds the player address across func_80100970 for one use (ruling 2026-11-03). */
-void func_80100A7C(StgStepHdl *h) {
-    StgRec *rec = (StgRec *)h;
-    StgRec *a;
-    StgRec *second;
-    u8 t;
+void func_80100A7C(StgStepHdl *step) {
+    StgRec *rec = (StgRec *)step;
+    StgRec *linked;
+    StgRec *linked28;
+    u8 flags;
     s32 lock_clear = ~2; /* The original holds -3 across both flag clears (2026-11-03). */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     if (rec->f10 == 0) {
         func_80100970(2);
-        a = PS1_P(StgRec, rec->f24);
-        t = a->f00;
-        a->f09 = 2;
-        a->state = 0;
-        t |= 3;
-        a->f00 = t;
-        second = PS1_P(StgRec, rec->f28);
-        second->f00 &= lock_clear;
-        a = PS1_P(StgRec, rec->f2C);
-        a->f00 &= lock_clear;
-        pl->f00 &= 0xFE;
+        linked = PS1_P(StgRec, rec->f24);
+        flags = linked->f00;
+        linked->f09 = 2;
+        linked->state = 0;
+        flags |= 3;
+        linked->f00 = flags;
+        linked28 = PS1_P(StgRec, rec->f28);
+        linked28->f00 &= lock_clear;
+        linked = PS1_P(StgRec, rec->f2C);
+        linked->f00 &= lock_clear;
+        player->f00 &= 0xFE;
     }
 }
 
