@@ -595,9 +595,9 @@ s32 func_80049448(u8 *rec) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard.md, m7-userpath55; docs/hard-m7-retry41m.md); equivalence test: src/pc/functest/func_80049470.c. m7-retry41mfix: the point
- * copied straight to scratchpad 0xC0 as func_800497CC does (no stack copy): 74 differing lines (diff.py --nonmatching), 736 / 764 B, score 2,638
- * (was 106, 768 B, 3,627); left: best and k swap s3/s4, the part loop's cursor and the mask's xori. */
+/* FUNCTIONAL: not matched (docs/hard.md, m7-userpath55; docs/hard-m7-retry41m.md); equivalence test: src/pc/functest/func_80049470.c. m7-retry41mfix2: the point
+ * goes through a local snapshot, since the caller may pass scratchpad 0xBC and a direct struct copy to 0xC0 would overlap (undefined in C):
+ * 106 differing lines (diff.py --nonmatching), 768 / 764 B, score 3,627 (the direct copy measured 74; two Bytes4 word copies 112 / 4,184). */
 
 /* The ceiling probe, the upward sibling of func_80048EA4 (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
 /* mainretry4: FUNCTIONAL, 109 differing lines, 768 bytes; see docs/hard-m7-mainretry4.md. */
@@ -614,8 +614,10 @@ s32 func_80049470(SVECTOR *pos, s32 *vec, u32 cls) {
     u16 org[3]; /* the cell record's position */
     s32 best = -0x7FFF;
     s32 k, mask;
+    Bytes8 point;
 
-    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)pos;
+    point = *(Bytes8 *)pos; /* snapshot first: the caller may pass scratchpad 0xBC, which overlaps 0xC0 by four bytes */
+    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
     k = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     func_8004B3C0((Vec3i *)vec);
     mask = ((func_8002FE74(cls) == 0) << 15) ^ 0x8000;
