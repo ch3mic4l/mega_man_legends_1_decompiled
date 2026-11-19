@@ -1929,7 +1929,6 @@ void func_801108A0(StgRec *arg0, StgFx *arg1);
  * result << 0x10): f08 = 3, f0D = 0. When (u8)f0C >= 0x96: f08 = 3, f0D = 0; else f0C +=
  * 1. Last: the halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z, and the byte at +0x76
  * = 0. */
-#ifdef NON_MATCHING
 /* FAKEMATCH(frame-pad, D7, edited body): unused local sizes the original frame (2026-11-07), and the player yaw address is held across rsin for rcos (2026-10-26). */
 void func_8010FDB0(StgRec *rec) {
     s16 *yaw;
@@ -2014,9 +2013,6 @@ void func_8010FDB0(StgRec *rec) {
     ((StgEffectMotionRec *)rec)->effect_y = rec->pos.y - 0x10;
     ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010FDB0);
-#endif
 
 /* x, y, z = the halfwords at +0x1E, +0x22, +0x26 (zero-extended). f88 = 0x3D48000E, f8C =
  * 0x2C808080, pos = (x, y, z) and the halfwords at +0x90, +0x92, +0x94 = x, y, z. The bytes at

@@ -2615,7 +2615,6 @@ void func_80110164(StgRec *, StgFx *);
  * clear, a set +0x7C ends the record: effect func_80110164, byte +0 = 0 and func_800318D8. Otherwise +0x34 takes the fixed position +0x1C and +0x2C the
  * 16-bit one, the shape bytes +0x96/+0x97 come from the frame tables as in func_8010F47C, Stg_integrate_clamped_velocity steps, func_8010FDD4 and the counter +0xC (0x96
  * steps, then state 3) may end the motion, and +0x90..+0x94 get the position (+0x92 less 0x10). */
-#ifdef NON_MATCHING
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_8010F674(StgRec *rec) {
     s32 pad[6]; /* unused: the original's frame has these 24 bytes */
@@ -2682,9 +2681,6 @@ hit:
     ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
     rec->f76 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F674);
-#endif
 
 /* The same function as st05's func_80121FDC (identical asm: tools/families.py). */
 /* Copies the integer position into the sprite fields and picks a texture pair

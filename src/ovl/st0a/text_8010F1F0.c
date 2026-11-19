@@ -1497,7 +1497,6 @@ void func_80111C3C(StgRec *obj);
  * 16-bit one, the shape bytes +0x96/+0x97 come from the frame tables as in func_8010F47C, Stg_integrate_clamped_velocity steps, func_8011239C and the counter +0xC (0x96
  * steps, then state 3) may end the motion, and +0x90..+0x94 get the position (+0x92 less 0x10).
  * The same function as st00's func_8010F674 (identical asm: tools/families.py). */
-#ifdef NON_MATCHING
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_80111C3C(StgRec *r) {
     s32 pad[6]; /* unused: the original's frame has these 24 bytes */
@@ -1564,9 +1563,6 @@ hit:
     ((StgEffectMotionRec *)r)->effect_z = r->pos.z;
     r->f76 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111C3C);
-#endif
 #undef FX
 
 /* Copies the halfwords at +0x1E/+0x22/+0x26 to pos and to the view's f90/f92/f94; sets f88 = 0x3D48000E, view f8C =

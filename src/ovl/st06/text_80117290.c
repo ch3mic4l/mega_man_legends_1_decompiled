@@ -2821,7 +2821,6 @@ void func_8011D2B4(StgRec *r) {
  * is cleared and the record is released (func_800318D8). Otherwise it saves the fixed-point position and position (fix2, pos2), picks the two bytes at +0x96 and +0x97 from a table
  * (D_8012B690/92, or D_8012B6A8/AA with f03 bit 7), runs Stg_integrate_clamped_velocity and func_80030150 on both copies, and ends the object by f08 = 3 when func_8011DC0C reports a hit
  * or the counter f0C (a frame count) reaches 0x96; the last stores copy the position to +0x90..+0x94 with y lowered by 0x10. */
-#ifdef NON_MATCHING
 /* FAKEMATCH(frame-pad, D12, edited body): unused local sizes the original frame (2026-11-07), and both contact-test arms jump to kill (2026-11-02). */
 void func_8011D4AC(StgRec *rec) {
     u32 contact = rec->f9C;
@@ -2891,9 +2890,6 @@ kill:
     rec->f76 = 0;
     ((StgEffectMotionRec *)rec)->effect_z = ((StgMove *)rec)->pos.z;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011D4AC);
-#endif
 
 /* pos and the halfwords at +0x90/+0x92/+0x94 = the halfwords at +0x1E, +0x22, +0x26; f88 = 0x3D48000E, f8C = 0x2C808080. The bytes at +0x96/+0x97 come from D_8012B6A8/D_8012B6AA (when f03 has mask 0x80) or D_8012B690/D_8012B692, indexed by f0F * 2; the halfword at +0x98 = 0x20. A record from func_80031618() (when non-NULL) goes to func_8011DF9C(r, it). Then f00 = 0, func_800318D8(r). */
 void func_8011D720(StgRec *r) {
