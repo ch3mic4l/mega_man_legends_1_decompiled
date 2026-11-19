@@ -1789,6 +1789,8 @@ typedef struct {
  * +0x32C and +0x32E), fills the halfword at +6 of the first five eight-byte entries from +0x180 with 0x4210 and the words at +0x20 of the three entries
  * of the sub-record at +0x2C8 with 0, and starts animation 0 (func_800322A8). */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: the st19 sub-record at +0x2C8 is a raw (u8 *) view held across func_800322A8 (D7; it needs a typed st19 sub-record first) and
+ * sub.f4's high byte is cleared through a narrow cast; the cast word stores are the pair macros (m7-matchsweep2). */
 void func_801039B8(u8 *obj) {
     StgRec *rec = (StgRec *)obj;
     u8 i; /* unsigned byte counter (D9): the asm zero-extends it (`andi v0,a0,0xFF` for the entry offset and before `sltiu v0,v0,5`); an int counter drops the andi and is 36 B short (352 vs 388 B, 24 differing lines) */
@@ -1800,9 +1802,9 @@ void func_801039B8(u8 *obj) {
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
-    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     func_80036478((u8 *)rec + 0x300, 0, -0x60); /* PS1-layout */
     rec->f330 = 0;
     rec->f332 = 0;
@@ -1813,8 +1815,8 @@ void func_801039B8(u8 *obj) {
     rec->f32E = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
     rec->sub.cnt = 0;
     *(u8 *)&rec->sub.f4 = 0; /* PS1-layout: the high byte of the halfword */
-    *(u32 *)((u8 *)rec + 0x2C8) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x2CC) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f2C8.pos.x, rec->f2C8.pos.y, 0, 0);
+    STG_SET_HALF_PAIR(rec->f2C8.pos.z, rec->f2C8.pos.w, 0, 0);
     rec->f08 = 1;
     rec->f15E = 0;
     for (i = 0; i < 5; i++) {
