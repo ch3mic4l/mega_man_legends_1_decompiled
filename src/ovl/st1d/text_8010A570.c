@@ -1391,32 +1391,32 @@ void func_8010CDE4(u8 *header) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CDE4);
 #endif
 
-/* Checks the primary linked record for nonnegative f6E, then steps
- * animation when allowed and places two other live records at actor points.
- * Otherwise selects f08 = 2; the actor identities are unknown. */
-void func_8010CF78(u8 *hdr) {
-    StgRec *main_slot = (StgRec *)func_80036294(((StgRec *)hdr)->f0C);
+/* Keeps the objects a record names in step with it. Looks up the owner (id f0C, func_80036294); when it is live (f6E >= 0) it steps the
+ * record's animation (func_80032488) unless the owner's f0C has mask 0x01, then moves the live objects with ids f0D and f0E to the
+ * record's points f180[1] and f180[2]. A dead owner sets f08 = 2 (the release state). State 1 of the step table D_80114E2C. */
+void func_8010CF78(u8 *rec_bytes) {
+    StgRec *owner = (StgRec *)func_80036294(((StgRec *)rec_bytes)->f0C);
     StgRec *links[2]; /* frame R2 (user 2026-11-11): the asm stores both func_80036294 results to sp+0x10 and sp+0x14 (`sw v0,0x10(sp)`,
                        * `sw v0,0x14(sp)`) and nothing reads them back, so the original kept the two links in a memory array (0x20 frame) */
 
-    if (main_slot->f6E >= 0) {
-        if (!(main_slot->f0C & 1)) {
-            func_80032488(hdr);
+    if (owner->f6E >= 0) {
+        if (!(owner->f0C & 1)) {
+            func_80032488(rec_bytes);
         }
-        if (((StgRec *)hdr)->f0D > 0) {
-            links[0] = (StgRec *)func_80036294(((StgRec *)hdr)->f0D);
+        if (((StgRec *)rec_bytes)->f0D > 0) {
+            links[0] = (StgRec *)func_80036294(((StgRec *)rec_bytes)->f0D);
             if (links[0]->f6E >= 0) {
-                links[0]->pos = *(StgPos *)&((StgRec *)hdr)->f180[1];
+                links[0]->pos = *(StgPos *)&((StgRec *)rec_bytes)->f180[1];
             }
         }
-        if ((s8)((StgRec *)hdr)->f0E > 0) {
-            links[1] = (StgRec *)func_80036294((s8)((StgRec *)hdr)->f0E);
+        if ((s8)((StgRec *)rec_bytes)->f0E > 0) {
+            links[1] = (StgRec *)func_80036294((s8)((StgRec *)rec_bytes)->f0E);
             if (links[1]->f6E >= 0) {
-                links[1]->pos = *(StgPos *)&((StgRec *)hdr)->f180[2];
+                links[1]->pos = *(StgPos *)&((StgRec *)rec_bytes)->f180[2];
             }
         }
     } else {
-        ((StgRec *)hdr)->f08 = 2;
+        ((StgRec *)rec_bytes)->f08 = 2;
     }
 }
 

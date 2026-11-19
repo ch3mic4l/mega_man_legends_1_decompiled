@@ -7134,3 +7134,8 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 - st17 `func_8010B7A4` (MATCHING): parameter `record_bytes`, locals `cursor` (the 0x4E0 block), `point` (the random effect point),
   `pos` (the picked point, lowered). The function keeps its `func_` name: ten st17 files declare it and its role (a per-frame step of
   the cursor effect group) has no attested name. New types `St17CursorRec` and `St17PointPick` (rows in `docs/naming.md`).
+
+## m7-framesib2 r1
+- st1d `func_8010CF78` (MATCHING, frame R2): parameter `rec_bytes` (the table's `u8 *` argument), locals `owner` (the object id f0C
+  names) and `links[2]` (the objects ids f0D and f0E name). The function keeps its `func_` name: it is state 1 of the step table
+  `D_80114E2C` (state 0 `func_8010CDE4`, state 2 the release `func_8010D084`) and the objects' identities are unknown.
