@@ -1560,9 +1560,10 @@ extern u32 D_8009A710[]; /* the entry of the second spray */
 void func_80031988(u8 *rec);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_80046B34.c). Not matched (docs/hard-m7-maintwentyfirst1.md): 67
- * differing lines at 1,032 B against 1,028, score 1,880 (m7-maintwentyfirst1; 99 lines before), register allocation (a2/a3 against t0) and the spill slots, the
- * type-row pointers now computed just before each loop as in the asm. The records are the pick-up drops (m7-callmap1). */
+/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_80046B34.c). Not matched (docs/hard-m7-retry41m.md): 32
+ * differing lines (diff.py --nonmatching) at 1,024 B against 1,028, score 1,320 (m7-retry41mfix; 54 before): the first spray's three +0x3E copies as one
+ * chained assignment (the asm loads +0x3E once) and the second spray's colour stored after +0x34; left: count_a's extra move into s7 and the loop-entry test
+ * placed before the type-row pointer (the asm tests first). The type-row pointers are computed just before each loop as in the asm. The records are the pick-up drops (m7-callmap1). */
 /* Sprays effect records around `pos` (8 bytes, copied to +0x38 of each record). spec: byte 0 = count of the first spray (above 0x10 it is 0x10), byte 1 = row of
  * D_8008A5A8, byte 2 = count of the second spray (likewise clamped), byte 3 = its row. Each spray walks the circle in steps of D_80097EFA[count] from rand() & 0xFFF
  * (the second from the first's end angle + 0x800, masked) and takes a record from func_80031618 (none left: that step is skipped, the angle still moves); the first
@@ -1629,9 +1630,7 @@ void func_80046B34(void *pos, u32 spec) {
         *(u16 *)(rec + 0x1E) = 0;
         *(u16 *)(rec + 0x1C) = 0;
         *(u16 *)(rec + 0x1A) = 0;
-        *(u16 *)(rec + 0x28) = *(u16 *)(rec + 0x3E);
-        *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x3E);
-        *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x3E);
+        *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x28) = *(u16 *)(rec + 0x3E);
     }
     count = count_b;
     if (count > 0x10) {
@@ -1667,8 +1666,8 @@ void func_80046B34(void *pos, u32 spec) {
         *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (r & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x32) = 0;
         *(u16 *)(rec + 0x36) = 0;
-        *(u32 *)(rec + 0x40) = 0x02202020;
         *(u16 *)(rec + 0x34) = 5;
+        *(u32 *)(rec + 0x40) = 0x02202020;
     }
 }
 #else
