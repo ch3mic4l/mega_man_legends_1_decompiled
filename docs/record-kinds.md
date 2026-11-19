@@ -1,25 +1,18 @@
-# Per-kind record types (m7-rectype1, lane4, 2026-11-17; a proposal since m7-rectype1fix)
+# Per-kind record types (m7-rectype1, lane4, 2026-11-17; form 2 approved 2026-11-18)
 
 The 2026-11-10 ruling left a group of FUNCTIONAL functions "until the post-1.0 per-kind record types": a record's bytes reached
 through a type the generic record does not give them there (the whole `StgPos` copy to +0x364, word views, sub-record views).
 This page is the design, the first type, and how far it reaches. The census tool is `tools/recviews.py`.
 
-## Status: a proposal, pending the user's ruling
+## Access ruling (user, 2026-11-18 19:45)
 
-The access form is unruled, so nothing uses it: m7-rectype1fix reverted its uses forward (the 9 leash spawn set-ups back to
-FUNCTIONAL with their functests, the 9 leash state handlers back to their `PS1-layout` byte casts). `StgLeashRec` stays declared in
-`include/ovl/stgrec.h`, marked as this proposal; the region macros stay (byte-identical).
+Form 2 is allowed in MATCHING C. A handler keeps the dispatcher's `StgRec *rec` signature and casts
+at the kind-specific access, for example `((StgLeashRec *)rec)->home` or
+`&((St14BossRec *)rec)->work`. The selected kind must have the declared layout and enough storage
+for the fields used. The shared declarations and offset assertions document the layout.
 
-**For the user to rule (at most 8 lines):**
-1. A kind handler keeps its table's `StgRec *rec` and takes the kind type once at entry: `StgLeashRec *obj = (StgLeashRec *)rec;`.
-2. Where `rec` is still passed on to calls as `StgRec *`, a cast per tail access: `((StgLeashRec *)rec)->home`.
-3. The leash types share the 0x574-byte flat layout built from the same field-list regions (`PS1_LAYOUT` + `STG_OFF` asserts).
-4. Measured: 18 functions (the 9 leash spawn set-ups, 256 B each, and the 9 state handlers, 224 B each) build byte-identical with
-   it; 2,304 B (the 9 spawn set-ups) would go FUNCTIONAL -> MATCHING, and 36 byte-offset sites in the handlers would go.
-5. The review's objection (m7-rectype1 r1, P2-1), quoted below. Choices: allow forms 1-2; or require a real shared representation
-   (a union member per kind, reached directly) and remeasure; or keep the kinds FUNCTIONAL until after 1.0.
-6. The st14 boss is a second candidate for form 2. Four functions (1,212 B) matched with it, and its 0x578-byte extent
-   describes the view through the word at +0x574. The allocation or slot extent for that kind still needs evidence.
+The original proposal also measured a handler-wide cast into a local kind pointer (form 1).
+The m7-rectype1fix reverts preceded the ruling. The review recorded this objection:
 
 > At `src/ovl/st05/text_80113E6C.c:1678` and `:1730`, the init and state handlers cast the incoming `StgRec *` to a distinct flat
 > struct. The state handler uses both struct types on the same slot, and the dispatcher at `:1664` passes a `StgRec *`. The new
@@ -39,10 +32,9 @@ FUNCTIONAL with their functests, the 9 leash state handlers back to their `PS1-l
   `StgLeashRec` = `STG_REC_HEAD`, `s32 home_dist` (0x350), `STG_REC_354`, `StgPos home` (0x364), `STG_REC_36C`.
   `PS1_LAYOUT(StgLeashRec, 0x574)` plus `STG_OFF` asserts, so the PC build keeps the PS1 layout (C3). No union, no view at an
   offset, no cast word access: every field is read and written at its own type.
-- **A handler keeps its table's `StgRec *`** (the call type; tablecheck stays clean) and takes the kind at entry (the proposed
-  forms, unruled):
-  - every access through the kind: `StgLeashRec *obj = (StgLeashRec *)rec;` (the spawn set-up, st10 `func_801085DC`);
-  - the `StgRec *` still passed to calls: a cast per tail access, `((StgLeashRec *)r)->home`. Measured: a second pointer
+- **A handler keeps its table's `StgRec *`** (the call type; tablecheck stays clean) and uses the kind at the field access (form 2, approved). The trials compared two forms:
+  - form 1, every access through the kind: `StgLeashRec *obj = (StgLeashRec *)rec;` (the spawn set-up, st10 `func_801085DC`);
+  - form 2, the `StgRec *` still passed to calls: a cast per tail access, `((StgLeashRec *)r)->home`. Measured: a second pointer
     local takes its own saved register (st10 `func_80108734`: 15 lines, 236 B against 224 B); the per-access cast matches.
 - **A new kind** splits a region where its layout starts to differ (a new `STG_REC_*` macro; `StgRec` stays the regions in
   order, `make check` proves it), then declares its type next to `StgLeashRec`. Name a kind for what its handlers do.
@@ -128,7 +120,7 @@ narrow copies of its word parameters across `func_80031418`, refused 11-04) is a
 | no kind site (head pairs, `PL_WORK`, `MATRIX`, other records) | 64 | 43,216 |
 | no blocking site the census sees (a form it misses, e.g. st00 `func_8010648C`'s one-field word at +0x384) | 4 | 1,036 |
 
-So the design, if the user allows it, reaches **5 rows (1,380 B) outright**: 4 leash spawn set-ups (st03, st05, st06, st08; the
+The census estimated the design would reach **5 rows (1,380 B) outright**: 4 leash spawn set-ups (st03, st05, st06, st08; the
 other 5 copies sit in other rows through stale classes or the field-store form, and all 9 were measured byte-identical) and st09
 `func_80105870` (+0x35C words, the +0x36C sub-record pass). **8 rows (2,312 B)** with a head-pair read macro beside it, **13 (8,088 B)**
 with the scene record typed as well, and at most **31 rows (15,760 B)** once the other devices of A*, B and C are lifted. Moved out
