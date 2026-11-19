@@ -6730,3 +6730,6 @@ callers. Of the 172 `func_` functions left in the three files 121 run on the cha
 - The two `docs/naming.md` rows could not be added: the file is 49 bytes under the 512 KiB hygiene cap (`tools/check_hygiene.py`), so
   they stand here until the orchestrator splits it: `main 0x80097EEC` `Pickup_reach` (was `D_80097EEC`, data, `u16 []` reach, four per kind
   f03 and entry f0A) and `main 0x8008A678` `Pickup_amounts` (was `D_8008A678`, data, `u16 []`, eight per mode byte D_800C1B6B).
+- m7-retry41mfix r1: Stage_effect_pickup_test is FUNCTIONAL again (its indexes reach past the linked `Pickup_amounts` / `Pickup_reach`
+  objects: the m7-retry41m r1 review, finding 1). The names `Pickup_reach` and `Pickup_amounts` stay: they name the tables the function
+  reads, whatever its tier.
