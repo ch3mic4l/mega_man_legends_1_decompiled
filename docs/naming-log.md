@@ -7171,4 +7171,3 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 ## m7-censusnear4 r1
 
 - st1c `func_80102E3C` names its parameter `actor` and local `motion`. It is state 0 of `D_80104478`. State 2 releases the actor to the 0x3C0-byte pool. The kind's identity is unresolved, so the function keeps its machine name.
-- st1a `func_80116874` names its parameter `actor` and locals `motion` and `work`. The kind-0x11 handler copies motion and updates the pursuit work before mode dispatch. It keeps its machine name.

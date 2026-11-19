@@ -1760,29 +1760,29 @@ STATIC_ASSERT(STG_OFF(Stg1aActorTail, ground_flags) == 0x14, st1a_actor_off_grou
  * Kind 0x11 is initialized with f09 = 0. Its handlers and the pre-dispatch hit check keep f09 in 0..6,
  * within the seven entries of D_80132AEC. The same function as st13 func_80100CA0 (identical asm, F789). */
 /* FAKEMATCH(D7, edited body): the typed pursuit work address is held across func_801169B0. The original forms it after that call (D7, refused 2026-11-02, R2 scope 2026-11-11). */
-void func_80116874(StgRec *actor) {
-    St1aActorMotion *motion = &((St1aActorMotionRec *)actor)->motion;
-    Stg1aActorTail *work;
+void func_80116874(StgRec *rec) {
+    St1aActorMotion *m = &((St1aActorMotionRec *)rec)->motion;
+    Stg1aActorTail *sub;
 
-    motion->pos2 = motion->pos;
-    motion->fix2 = motion->fix;
-    motion->rot2 = motion->rot;
-    work = &((St1aActorRec *)actor)->work;
-    actor->f15E = 0x4210;
-    actor->fAD = actor->fAC;
-    actor->f75 = actor->f74;
-    func_801169B0(actor);
-    if (actor->f0C == 0) {
-        work->f10 = 1;
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    sub = &((St1aActorRec *)rec)->work;
+    rec->f15E = 0x4210;
+    rec->fAD = rec->fAC;
+    rec->f75 = rec->f74;
+    func_801169B0(rec);
+    if (rec->f0C == 0) {
+        sub->f10 = 1;
     } else {
-        work->f10 = func_8003648C(work->pursuit, (u8 *)actor);
+        sub->f10 = func_8003648C(sub->pursuit, (u8 *)rec);
     }
-    PS1_FN(StgFn, D_80132AEC[actor->f09])(actor);
-    if (actor->f08 != 2) {
-        func_80116C10(actor);
-        func_80116B78(actor);
-        if (actor->f00 & 2) {
-            func_8002C8CC((u8 *)actor, 0x118, 0x200, 0);
+    PS1_FN(StgFn, D_80132AEC[rec->f09])(rec);
+    if (rec->f08 != 2) {
+        func_80116C10(rec);
+        func_80116B78(rec);
+        if (rec->f00 & 2) {
+            func_8002C8CC((u8 *)rec, 0x118, 0x200, 0);
         }
     }
 }
