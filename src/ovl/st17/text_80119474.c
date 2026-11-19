@@ -444,7 +444,7 @@ void func_80119A78(void) {
     TILE *tile;
     DR_MODE *dm;
     StgDB *db;
-    u16 flags;
+    u32 flags;
     u8 *base;
 
     tile = PS1_P(TILE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
