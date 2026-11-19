@@ -29,7 +29,7 @@ void functest_st0a_func_8010B548(void);
 void functest_st0c_Stg_entry_setup(void);
 void functest_st00_Stg_entry_setup(void);
 void functest_func_800137D4(void);
-void functest_func_80015DB4(void);
+void functest_Game_step_frame(void);
 void functest_func_800238B4(void);
 void functest_func_80051BE4(void);
 void functest_func_80027678(void);
