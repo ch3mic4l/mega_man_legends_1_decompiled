@@ -1089,22 +1089,22 @@ extern u8 D_800C356E;
 extern u8 D_800C356F;
 
 /* Copies entry `idx` (four halfwords) of the table at D_80100468 to D_800C3560/3562/3564/356A and sets
- * D_800C356C = -1, D_800C356E = 0x19, D_800C356F = `flag`; clears D_800C356D, sets D_800C3570/3571 to 0xFF.
+ * D_800C356C = -1, D_800C356E = 0x19, D_800C356F = the entry index `entry`; clears D_800C356D, sets D_800C3570/3571 to 0xFF.
  * Called by the f10 state handlers (func_80111458 and siblings). The stage request layout is in game_800485E4.c. */
-void St19_load_stage_request(s32 idx, s32 flag) {
+void St19_load_stage_request(s32 idx, s32 entry) {
     Stg3560Tab tab = D_80100468;
-    s16 *entry = tab.e[idx].v;
+    s16 *row = tab.e[idx].v;
 
     D_800C356C = -1;
     D_800C356E = 0x19;
-    D_800C356F = flag;
+    D_800C356F = entry;
     D_800C356D[0] = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
-    D_800C3560[0] = entry[0];
-    D_800C3562[0] = entry[1];
-    D_800C3564[0] = entry[2];
-    D_800C356A[0] = entry[3];
+    D_800C3560[0] = row[0];
+    D_800C3562[0] = row[1];
+    D_800C3564[0] = row[2];
+    D_800C356A[0] = row[3];
 }
 
 extern u32 D_80118FCC[26];
