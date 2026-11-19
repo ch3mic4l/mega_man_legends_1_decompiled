@@ -30,7 +30,7 @@ class World:
         self.tmp = tmp
         self.repo = tmp / "repo"
         (self.repo / "tools").mkdir(parents=True)
-        for f in ("ci_prune.sh", "servbot_farmtest.sh", "ci_local.sh"):
+        for f in ("ci_prune.sh", "servbot_farmtest.sh", "ci_local.sh", "mml_temp.py"):
             shutil.copy(ROOT / "tools" / f, self.repo / "tools" / f)
         (self.repo / ".gitignore").write_text("disks/\n")
         run(["git", "init", "-q", str(self.repo)], check=True)
