@@ -55,3 +55,36 @@ All eight are FUNCTIONAL. Figures give differing lines, score, and built/expecte
 | `main:func_80051BE4` | 139 / 12654 / 704/804 | The F1 probes leave the case 4–7 store and reload order unresolved. |
 | `main:func_8003A918` | 122 / 8694 / 808/780 | Stack layout and register allocation across normal rescaling and the color call. |
 | `main:StgFx_spray` | 24 / 146 / 764/764 | Argument-save order in the prologue, with relocation and label differences in the scratch diff. |
+
+## Named-store retries
+
+m7-ubalt1-r1 retained all 26 rows as FUNCTIONAL. See the [linked trials and layout reasons](hard-m7-ubalt1.md).
+
+| Function | PS1 bytes | Census trail | Retry |
+| --- | ---: | --- | --- |
+| `st0e:func_80100BAC` | 252 | `hard-m7-retry23c.md:10` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st14:func_8010E0B0` | 252 | `hard-m7-retry28b.md:35` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st1a:func_80110090` | 356 | `hard-m7-retry26b.md:6` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st09:Stg_actor_variant_init` | 408 | `hard-m7-union1.md:65` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st0e:Stg_actor_variant_init` | 408 | `hard-m7-union1.md:66` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st13:Stg_actor_variant_init` | 408 | `hard-m7-union1.md:67` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st1a:func_8010FDE0` | 504 | `hard-m7-union1.md:68` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st17:func_80108668` | 508 | `hard-m7-ptrpass3.md:26` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st1d:func_80107AF0` | 968 | `hard-m7-typefields2.md:61` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st05:Stg_init_animation_block` | 152 | `hard-m7-scalez2e.md:27` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st00:func_8010648C` | 248 | `hard-m7-union1.md:73` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st09:func_8010DB84` | 248 | `hard-m7-solsw128.md:63` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st13:func_8010103C` | 248 | `hard-m7-retry28b.md:81` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st14:func_8010BCD8` | 248 | `hard-m7-solsw128.md:57` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st1a:func_8010DDAC` | 248 | `hard-m7-retry28b.md:40` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st09:func_80105870` | 356 | `hard-m7-union1.md:78` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st1d:func_8010B988` | 356 | `hard-m7-typefields2.md:65` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st00:Stg_entry_setup` | 524 | `hard-m7-heldmatch1.md:17` | [Layout triage](hard-m7-ubalt1.md#layout-triage) |
+| `shl_05:Shl05_initialize_shot` | 616 | `hard-m7-union1.md:72` | [Layout triage](hard-m7-ubalt1.md#layout-triage) |
+| `st19:func_8010556C` | 684 | `hard-m7-remb3.md:80` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st0b:func_801045F8` | 772 | `hard-m7-union1.md:79` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st09:func_80107334` | 968 | `hard-m7-typefields2.md:11` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st1d:func_80113238` | 1080 | `hard-m7-union1.md:84` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st00:func_80106B10` | 1080 | `hard-m7-fakematch3.md:21` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st09:func_8010A13C` | 1080 | `hard-m7-fakematch3.md:22` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st1a:func_8010CBD4` | 1080 | `hard-m7-fakematch3.md:23` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
