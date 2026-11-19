@@ -2616,8 +2616,7 @@ void func_80106338(StgRec *rec) {
 /* Only when f09 is not 6 and fF8 has any of the bits 0x38000000: clears the halfword at +0x108, sets f56 from func_80031F84(&pos, rec + 0x100,
  * f56, 0) (plus 0x800, masked with 0xFFF, if the result has bits in 0xFFFF0000), sets f44 = 0x80, f46 = -0x300, f4E = 0x80, the halfword at
  * +0xD4 to 8 and f74 to 1, calls func_8002FEA4 with f44, f46 and f48, sets f09 to 6 and the state to 0, and adds f4E to f46. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(D7): the raw +0xCC block pointer is formed at entry and used once after func_80031F84, for the halfword at +0xD4 (D7, refused 2026-10-26 / 11-02; R1/R2 cover typed real members only) */
 void func_80106380(StgRec *rec) {
     s32 facing;
     u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
@@ -2641,9 +2640,6 @@ void func_80106380(StgRec *rec) {
         rec->f46 = (u16) rec->f46 + (u16) rec->f4E;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106380);
-#endif
 
 /* Sets f54 to 0 for the duration (restored at the end) and clears fEC; sets bit 0 of fEC if func_8004B414(rec) & 0xF00. While the byte f74 is 0,
  * compares func_80048E6C(rec) with the halfword at +0x2E: if they differ and the byte at +0x75 is 0, restores pos and fix from pos2 and fix2 and
