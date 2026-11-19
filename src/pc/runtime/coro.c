@@ -45,6 +45,7 @@ static PcCoro *live;            /* the list head */
 static PcCoro *switching_from;  /* set around a swap: the coroutine that called pc_coro_switch */
 static PcCoro *reap_pending;    /* a doomed coroutine that has just been left for good: freed by whoever runs next */
 static int atexit_registered;
+static PcCoroFreeHook free_hook; /* told about each coroutine just before its record is freed (pc_coro_set_free_hook) */
 
 /* ---- sanitizer annotations: no-ops without ASan ---- */
 
@@ -123,6 +124,7 @@ static void san_finish(void *fake) {
 
 static void free_stack(PcCoro *c);
 static void unlink_coro(PcCoro *c);
+static void release(PcCoro *c);
 
 /* Frees the doomed coroutine the last switch left, if any. Runs on the stack of whoever was switched to (never on the doomed one):
  * after the swap in pc_coro_switch, and at the start of a coroutine's first run. */
@@ -131,9 +133,7 @@ static void reap(void) {
 
     if (c != NULL) {
         reap_pending = NULL;
-        unlink_coro(c);
-        free_stack(c);
-        free(c);
+        release(c);
     }
 }
 
@@ -163,6 +163,20 @@ static void pc_be_swap(PcCoro *from, PcCoro *to) {
 
 /* ---- bookkeeping ---- */
 
+/* the one place a coroutine record goes away: off the live list, its stack unmapped, the free hook told, the record freed */
+static void release(PcCoro *c) {
+    unlink_coro(c);
+    free_stack(c);
+    if (free_hook != NULL) {
+        free_hook(c);
+    }
+    free(c);
+}
+
+void pc_coro_set_free_hook(PcCoroFreeHook hook) {
+    free_hook = hook;
+}
+
 static void free_stack(PcCoro *c) {
     san_retire(c);
     san_clean(c->stack, c->stack_size);
@@ -189,9 +203,7 @@ void pc_coro_release_all(void) {
         PcCoro *next = c->next;
 
         if (c != current) {
-            unlink_coro(c);
-            free_stack(c);
-            free(c);
+            release(c);
         }
         c = next;
     }
@@ -289,9 +301,7 @@ void pc_coro_destroy(PcCoro *c) {
     if (c->doomed) {
         ps1_fatal("pc_coro_destroy: the coroutine is already destroyed");
     }
-    unlink_coro(c);
-    free_stack(c);
-    free(c);
+    release(c);
 }
 
 const u8 *pc_coro_stack_low(const PcCoro *c) {

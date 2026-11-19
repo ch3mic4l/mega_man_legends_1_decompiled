@@ -186,3 +186,82 @@ def test_cut_short_leg_fails(tmp_path, capsys):
     (legs / 'a.callmap.tsv').write_text(LEG_A)
     assert merge(tmp_path, legs, out) == 0
 
+
+# The hooks themselves (m7-callmap1fix2, review finding 2): src/pc/callmap/callmap.c and the coroutine runtime, linked with a driver that
+# calls the entry/exit hooks by hand. A coroutine enters two functions and is destroyed mid-frame; the next coroutine (same record address)
+# enters a third function, whose first-call ancestry must be its call site alone (an empty shadow stack). Then 200 coroutines, each
+# destroyed mid-frame, must never run the 64-slot pool dry.
+DRIVER = r"""
+#include "common.h"
+#include "coro.h"
+#include <stdarg.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+s8 Game_stage;
+s8 D_800C1B61[4];
+u8 D_800C1B10[4];
+u8 D_800C4C48[4];
+u32 pc_hooks_frames_completed(void) { return 7; }
+void ps1_fatal(const char *fmt, ...) { va_list ap; va_start(ap, fmt); vfprintf(stderr, fmt, ap); va_end(ap); exit(3); }
+void __cyg_profile_func_enter(void *fn, void *site);
+
+static PcCoro *a, *b;
+static void enter(uintptr_t fn, uintptr_t site) { __cyg_profile_func_enter((void *)fn, (void *)site); }
+static void body_a(void) { enter(0x1000, 0x9000); enter(0x2000, 0x1010); pc_coro_switch(a, pc_coro_main()); }
+static void body_b(void) { enter(0x3000, 0x9100); pc_coro_switch(b, pc_coro_main()); }
+static void body_n(void) { enter(0x5000, 0x9300); enter(0x6000, 0x5010); pc_coro_switch(pc_coro_current(), pc_coro_main()); }
+
+int main(void) {
+    PcCoro *old;
+    int i;
+
+    enter(0x4000, 0x9200);              /* the main coroutine's own frame stays */
+    a = pc_coro_new(body_a, 0);
+    pc_coro_switch(pc_coro_main(), a);  /* a stops two frames deep */
+    old = a;
+    pc_coro_destroy(a);
+    b = pc_coro_new(body_b, 0);
+    printf("reused=%d\n", b == old);
+    pc_coro_switch(pc_coro_main(), b);
+    pc_coro_destroy(b);
+    for (i = 0; i < 200; i++) {
+        PcCoro *c = pc_coro_new(body_n, 0);
+        pc_coro_switch(pc_coro_main(), c);
+        pc_coro_destroy(c);
+    }
+    return 0;
+}
+"""
+
+
+def test_hook_stack_released_with_its_coroutine(tmp_path):
+    import shutil
+    import subprocess
+    if shutil.which('gcc') is None:
+        import pytest
+        pytest.skip('no host gcc')
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root / 'tools/pc'))
+    import configure_pc
+    (tmp_path / 'driver.c').write_text(DRIVER)
+    exe = tmp_path / 'hooktest'
+    flags = [f for f in configure_pc.PC_FLAGS if f != '-fcommon'] + configure_pc.OWN_WARN
+    subprocess.run(['gcc', *flags, *(f'-I{root / i[2:]}' for i in configure_pc.RUNTIME_INCLUDES), str(tmp_path / 'driver.c'),
+                    str(root / 'src/pc/callmap/callmap.c'), str(root / 'src/pc/runtime/coro.c'), '-o', str(exe), *configure_pc.LINK_FLAGS, '-lpthread'],
+                   check=False, capture_output=True, text=True)
+    assert exe.exists(), 'build failed'
+    run = subprocess.run([str(exe), '--press-file', 'x/leg9.press'], env={'PC_CALLMAP_DIR': str(tmp_path)}, capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr
+    assert 'reused=1' in run.stdout          # the record address came back: the case the review names
+    lines = (tmp_path / 'leg9.callmap.tsv').read_text().splitlines()
+    rows = {r['fn']: r for r in (dict(zip(callmap.LEG_COLUMNS, line.split('\t'))) for line in lines[2:])}
+    assert rows['2000']['ancestry'] == '1010,1000:9000'   # a's second frame saw its first
+    assert rows['3000']['ancestry'] == '9100'             # b starts empty: no frame of the destroyed a below it
+    assert rows['5000']['ancestry'] == '9300'
+    assert rows['6000']['count'] == '200' and rows['6000']['ancestry'] == '5010,5000:9300'
+    head = dict(f.split('=', 1) for f in lines[0].split()[3:])
+    assert head['functions'] == '6' and head['no_stack'] == '0'
+    assert head['stacks'] == '2'             # at most the main coroutine and one other live at once
+    assert head['stacks_freed'] == '202'

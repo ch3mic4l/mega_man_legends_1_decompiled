@@ -63,8 +63,29 @@ typedef struct {
 } CmStack;
 
 static CmStack cm_stacks[CM_STACKS];
-static u32 cm_nstacks;
-static uint64_t cm_no_stack, cm_unwind_miss;
+static u32 cm_nstacks, cm_stacks_peak;
+static uint64_t cm_no_stack, cm_unwind_miss, cm_stacks_freed;
+
+/* m7-callmap1fix2: the coroutine runtime's free hook. A coroutine destroyed mid-frame (the game closes a running thread before it
+ * switches out) leaves hooked frames on its stack; the slot goes with the coroutine, so a new coroutine at the same address starts
+ * empty and the pool holds the live coroutines only. The last slot moves into the freed one (the slots' order means nothing). */
+static void cm_coro_freed(const PcCoro *c) __attribute__((no_instrument_function));
+static void cm_coro_freed(const PcCoro *c) {
+    u32 i;
+
+    for (i = 0; i < cm_nstacks; i++) {
+        if (cm_stacks[i].owner == c) {
+            cm_nstacks--;
+            if (i != cm_nstacks) {
+                cm_stacks[i] = cm_stacks[cm_nstacks];
+            }
+            cm_stacks[cm_nstacks].owner = NULL;
+            cm_stacks[cm_nstacks].depth = 0;
+            cm_stacks_freed++;
+            return;
+        }
+    }
+}
 
 /* the shadow stack of the running coroutine, or NULL when every slot is taken */
 static CmStack *cm_stack(void) __attribute__((no_instrument_function));
@@ -82,7 +103,12 @@ static CmStack *cm_stack(void) {
         return NULL;
     }
     cm_stacks[cm_nstacks].owner = self;
-    return &cm_stacks[cm_nstacks++];
+    cm_stacks[cm_nstacks].depth = 0;
+    cm_nstacks++;
+    if (cm_nstacks > cm_stacks_peak) {
+        cm_stacks_peak = cm_nstacks;
+    }
+    return &cm_stacks[cm_nstacks - 1];
 }
 
 static void cm_write(void) __attribute__((no_instrument_function));
@@ -91,6 +117,7 @@ static void cm_write(void) {
     char path[1024];
     FILE *f;
     u32 i, k;
+    int bad;
 
     if (dir == NULL || *dir == '\0') {
         return;
@@ -101,10 +128,12 @@ static void cm_write(void) {
         fprintf(stderr, "pc_game: callmap: cannot write %s\n", path);
         return;
     }
-    fprintf(f, "# callmap 2 leg=%s functions=%u table_full=%u other_thread=%llu passes=%u stacks=%u no_stack=%llu unwind_miss=%llu\n",
+    /* stacks: the most shadow stacks live at once; stacks_freed: those released with their coroutine (m7-callmap1fix2) */
+    fprintf(f, "# callmap 2 leg=%s functions=%u table_full=%u other_thread=%llu passes=%u stacks=%u no_stack=%llu unwind_miss=%llu"
+            " stacks_freed=%llu\n",
             cm_leg[0] != '\0' ? cm_leg : "run", (unsigned)cm_used, (unsigned)cm_full, (unsigned long long)cm_other_thread,
-            (unsigned)pc_hooks_frames_completed(), (unsigned)cm_nstacks, (unsigned long long)cm_no_stack,
-            (unsigned long long)cm_unwind_miss);
+            (unsigned)pc_hooks_frames_completed(), (unsigned)cm_stacks_peak, (unsigned long long)cm_no_stack,
+            (unsigned long long)cm_unwind_miss, (unsigned long long)cm_stacks_freed);
     fprintf(f, "fn\tcount\tfirst_pass\tlast_pass\tstage\tarea\tgmode\tstep\tscene\tsmode\tsite_over\tsites\tancestry\n");
     for (i = 0; i < CM_SLOTS; i++) {
         const CmEntry *e = &cm_table[i];
@@ -129,7 +158,12 @@ static void cm_write(void) {
         }
         fputc('\n', f);
     }
-    fclose(f);
+    /* a failed write (a full disk, an I/O error) leaves no table: the merge then names the leg as missing, never a short table */
+    bad = ferror(f);
+    if (fclose(f) != 0 || bad) {
+        fprintf(stderr, "pc_game: callmap: write of %s failed; table removed\n", path);
+        remove(path);
+    }
 }
 
 /* the leg's name: the --press-file argument's base name without `.press` (release_check.py names it after the milestone id) */
@@ -155,6 +189,7 @@ static void cm_init(int argc, char **argv) {
         }
     }
     atexit(cm_write);
+    pc_coro_set_free_hook(cm_coro_freed);
 }
 
 void __cyg_profile_func_enter(void *this_fn, void *call_site) __attribute__((no_instrument_function));
