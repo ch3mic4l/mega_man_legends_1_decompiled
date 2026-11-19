@@ -383,12 +383,9 @@ void func_8010E4D8(ObjHdr *h) {
     }
 }
 
-/* Set-up: f54, f56, f58 = 0, f64 = 0x80, f00 |= 2, f66 = (rand() & 0xF) - 8, func_8002F9C4(rec, NULL), f158 = 0x01800180, the word at f15C = 0x180,
- * f15E = 0x4210, f78 = 0; pos.y = func_80048E6C(rec) - 0x64 with f20 = pos.y << 16; the position is copied to +0x364; f6E, fB0, fB2 = 0; f44 = 0x10; f46, f48 = 0;
- * the halfword at +0x34C = (rand() & 0x7F) | 1; func_800322A8(rec, 0, 0); f08 = 1; f0B = 0. */
-#ifdef NON_MATCHING
-void func_8010E5C8(StgRec *rec) {
-    s32 py;
+/* Starts the leash object at its ground-relative height and saves that position as home. */
+void Stg_leash_obj_init(StgRec *rec) {
+    s32 ground_y;
 
     rec->f54 = 0;
     rec->f56 = 0;
@@ -401,24 +398,21 @@ void func_8010E5C8(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
-    py = func_80048E6C((u8 *)rec) - 0x64;
-    rec->pos.y = py;
-    rec->f20 = (u32)(s32)py << 0x10;
-    *(StgPos *)((u8 *)rec + 0x364) = rec->pos; /* PS1-layout */
+    ground_y = func_80048E6C((u8 *)rec) - 0x64;
+    rec->pos.y = ground_y;
+    rec->f20 = (u32)(s32)ground_y << 0x10;
+    ((StgLeashRec *)rec)->home = rec->pos;
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
     rec->f44 = 0x10;
     rec->f46 = 0;
     rec->f48 = 0;
-    *(s16 *)((u8 *)rec + 0x34C) = (rand() & 0x7F) | 1; /* PS1-layout */
+    rec->sub.f4 = (rand() & 0x7F) | 1;
     func_800322A8((u8 *)rec, 0, 0);
     rec->f08 = 1;
     rec->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010E198", func_8010E5C8);
-#endif
 
 /* f56 = (f56 + f66) & 0xFFF. Decrements sub.f4; when it reaches 0: f08 = 3 and f09 = 0. Then calls func_8010E820(rec). */
 void func_8010E6C8(StgRec *rec) {

@@ -799,43 +799,36 @@ void func_80115ABC(ObjHdr *obj) {
     ((StgRec *)obj)->f0B = (u8)(started + 1);
 }
 
-/* Initialiser; spare is unused. Clears f54, f56 and f58, sets f64 = 0x80, ORs 2 into f00, f66 = (rand() & 0xF) - 8, calls func_8002F9C4(r, 0),
- * f158 = 0x01800180, the word at +0x15C = 0x180, f15E = 0x4210, f78 = 0, pos.y = func_80048E6C(r) - 0x64 (also shifted left 16 into f20),
- * copies pos to +0x364, clears f6E, fB0 and fB2, sets f44 = 0x10, f46 = 0, f48 = 0, the s16 at +0x34C = (rand() & 0x7F) | 1, calls
- * func_800322A8(r, 0, 0), sets f08 = 1 and f0B = 0. */
-#ifdef NON_MATCHING
-void func_80115BAC(StgRec *r, s32 spare) {
-    s16 new_y;
+/* Starts the leash object at its ground-relative height and saves that position as home. */
+void Stg_leash_obj_init(StgRec *rec, s32 spare) {
+    s32 ground_y;
 
-    r->f54 = 0;
-    r->f56 = 0;
-    r->f58 = 0;
-    r->f64 = 0x80;
-    r->f00 |= 2;
-    r->f66 = (s16) ((rand() & 0xF) - 8);
-    func_8002F9C4((u8 *)r, NULL);
-    r->f158 = 0x01800180;
-    STG_SET_SCALEZ_COLOUR(r, 0x180, 0);
-    r->f15E = 0x4210;
-    r->f78 = 0;
-    new_y = func_80048E6C((u8 *)r) - 0x64;
-    r->pos.y = new_y;
-    r->f20 = (u32)(s32)new_y << 0x10;
-    *(StgPos *)((u8 *)r + 0x364) = r->pos; /* PS1-layout */
-    r->f6E = 0;
-    r->fB0 = 0;
-    r->fB2 = 0;
-    r->f44 = 0x10;
-    r->f46 = 0;
-    r->f48 = 0;
-    *(s16 *)((u8 *)r + 0x34C) = (s16) ((rand() & 0x7F) | 1); /* PS1-layout */
-    func_800322A8((u8 *)r, 0, 0);
-    r->f08 = 1;
-    r->f0B = 0;
+    rec->f54 = 0;
+    rec->f56 = 0;
+    rec->f58 = 0;
+    rec->f64 = 0x80;
+    rec->f00 |= 2;
+    rec->f66 = (rand() & 0xF) - 8;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f158 = 0x01800180;
+    STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
+    rec->f15E = 0x4210;
+    rec->f78 = 0;
+    ground_y = func_80048E6C((u8 *)rec) - 0x64;
+    rec->pos.y = ground_y;
+    rec->f20 = (u32)(s32)ground_y << 0x10;
+    ((StgLeashRec *)rec)->home = rec->pos;
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    rec->f44 = 0x10;
+    rec->f46 = 0;
+    rec->f48 = 0;
+    rec->sub.f4 = (rand() & 0x7F) | 1;
+    func_800322A8((u8 *)rec, 0, 0);
+    rec->f08 = 1;
+    rec->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115BAC);
-#endif
 
 /* spare is unused. f56 = (f56 + f66) & 0xFFF; decrements sub.f4 and, at 0, sets f08 = 3 and f09 = 0; then calls func_80115E04(r). */
 void func_80115CAC(StgRec *r, s32 spare) {

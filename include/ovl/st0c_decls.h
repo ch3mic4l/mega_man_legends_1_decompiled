@@ -340,7 +340,7 @@ void func_80107D58(StgRec *arg0);
 void func_80107E64(StgRec *arg0);
 void func_80108740(StgRec *arg0, s16 arg1, s16 arg2);
 void func_801087C8(ObjHdr *arg0);
-void func_801088B8(StgRec *arg0);
+void Stg_leash_obj_init(StgRec *arg0);
 void func_801089B8(StgRec *arg0);
 void func_80108A10(StgRec *arg0);
 void func_80108AF0(StgRec *arg0);

@@ -7,7 +7,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st10__func_801085DC(StgRec *);
+void st10__Stg_leash_obj_init(StgRec *);
 #define BASE 0x140000u
 #define SIZE 0x400u
 static u8 expected[SIZE];
@@ -54,7 +54,7 @@ void functest_st10_func_801085DC(void) {
         memcpy(ps1ram + BASE, expected, SIZE);
         put16(0x54, 0); put16(0x56, 0); put16(0x58, 0); put16(0x64, 0x80); expected[0] |= 2;
         randoms[0] = (s32)(0x5A6B0000u | r); randoms[1] = (s32)(0xE4790000u | (255 - r)); height = heights[h]; step = 0;
-        st10__func_801085DC((StgRec *)(ps1ram + BASE));
+        st10__Stg_leash_obj_init((StgRec *)(ps1ram + BASE));
         FT_CHECK(step == 5 && memcmp(ps1ram + BASE, expected, SIZE) == 0);
     }
     ft_gen_hook = old; memcpy(ps1ram + BASE, saved, SIZE);

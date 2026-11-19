@@ -149,8 +149,8 @@ PS1_LAYOUT(StgArea308, 0x8);
  * most kinds use. A per-kind record type (after StgRec) takes the same regions and replaces only the bytes its kind lays out
  * otherwise, so both are flat structs with the same field names and offsets everywhere else. Each region ends where a kind
  * type of this header starts its own fields; split a region further when a new kind needs it. */
-/* StgRec 0x000..0x34F, the head every kind of this header shares. */
-#define STG_REC_HEAD \
+/* StgRec 0x000..0x00E, before the kind-specific signed byte at 0x0F. */
+#define STG_REC_HEAD_PREFIX \
     u8 f00;         /* 0x00 */ \
     u8 f01;         /* 0x01 */ \
     u8 f02;         /* 0x02 */ \
@@ -165,8 +165,10 @@ PS1_LAYOUT(StgArea308, 0x8);
     u8 f0B;         /* 0x0B */ \
     s8 f0C;         /* 0x0C */ \
     s8 f0D;         /* 0x0D */ \
-    u8 f0E;         /* 0x0E */ \
-    u8 f0F;         /* 0x0F */ \
+    u8 f0E;         /* 0x0E */
+
+/* StgRec 0x010..0x34F. */
+#define STG_REC_HEAD_TAIL \
     s32 f10;        /* 0x10 */ \
     StgPos pos;     /* 0x14 */ \
     s32 f1C;        /* 0x1C */ \
@@ -333,6 +335,11 @@ PS1_LAYOUT(StgArea308, 0x8);
     u32 f340;       /* 0x340, address of an object (PS1_P) */ \
     u32 f344;       /* 0x344, address of an object (PS1_P) */ \
     StgSub sub;     /* 0x348 */
+#define STG_REC_HEAD \
+    STG_REC_HEAD_PREFIX \
+    u8 f0F;         /* 0x0F */ \
+    STG_REC_HEAD_TAIL
+
 /* StgRec 0x350..0x353 in the generic layout. */
 #define STG_REC_350_GENERIC \
     s16 f350;       /* 0x350 */ \
@@ -351,8 +358,8 @@ PS1_LAYOUT(StgArea308, 0x8);
     u16 f368;       /* 0x368, unsigned for masking (lhu); st11 func_80106E04 and st0c func_801084C8 read it as (s16)r->f368 (lh) and compare it with the signed halfword at 0x328 ((s16)r->f328) */ \
     u8 f36A;        /* 0x36A, a flag byte in st0a/st0c/st10/st11 (masks 4, 8, 0x10); st04/st05 keep a rand() seed halfword in f36A and f36B, read with one lhu (STG_GET_BYTE_PAIR_HALF; user 2026-11-10, question 31) */ \
     u8 f36B;        /* 0x36B, a counter byte in st0a/st0c/st10/st11 */
-/* StgRec 0x36C..0x573, the rest. */
-#define STG_REC_36C \
+/* StgRec 0x36C..0x4DF, before the per-kind tail. */
+#define STG_REC_36C_PREFIX \
     u16 f36C;       /* 0x36C */ \
     u8 f36E;        /* 0x36E, a countdown byte in st0a/st0c/st10/st11; st00/st09/st14/st1a/st1d keep a heading halfword in f36E and f36F (STG_SET_BYTE_PAIR_HALF; user 2026-11-10) */ \
     u8 f36F;        /* 0x36F */ \
@@ -389,7 +396,10 @@ PS1_LAYOUT(StgArea308, 0x8);
     u8 pad3B5[0x2B]; \
     St1dFx3E0 st1dFx; /* 0x3E0 */ \
     u16 f440;       /* 0x440 */ \
-    u8 pad442[0x9E]; \
+    u8 pad442[0x9E];
+
+#define STG_REC_36C \
+    STG_REC_36C_PREFIX \
     u8 f4E0[0x14];  /* 0x4E0, a sub-record the overlays view as StgTabRec (st06), a script cursor (st07) ...: cast its address */ \
     u8 pad4F4[0xC]; \
     s16 f500;       /* 0x500, a halfword counter (st0a func_8010BCC0: cleared, compared with 0x40, incremented) */ \
@@ -619,27 +629,23 @@ STATIC_ASSERT(STG_OFF(StgRec, f56E) == 0x56E, stgrec_off_f56E);
 STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
 #endif
 
-/* PROPOSAL, pending the user's ruling (m7-rectype1fix; docs/record-kinds.md): per-kind record types. Nothing uses them.
- * A stage object's kind byte f02 picks its handler table, and some kinds lay out the bytes after the head otherwise than the
- * generic StgRec. A kind type is the same flat record, built from StgRec's regions, with that kind's own fields where it
- * differs. The proposed access, `StgLeashRec *obj = (StgLeashRec *)rec;` at a handler's entry, is unruled: the rectype1 review
- * reads it as an overlapping view, so no function may use it until the user rules. */
+/* A stage object's kind byte f02 selects its handler table. Use a per-kind record cast
+ * at the kind-specific member expression (docs/record-kinds.md). */
 
 /* The leash kind: a stage object that drifts near the ground (func_80108834 in st10) and turns back towards the home position
- * it took at spawn once it strays f0D units away (st10 func_801085DC sets home, func_80108734 measures home_dist). The spawn
- * copies pos to home as one 8-byte record (unaligned word pair). Copies in st03, st05, st06, st08, st0a, st0c, st10, st12, st1b. */
+ * it took at spawn once it strays f0D units away (st10 Stg_leash_obj_init sets home, func_80108734 measures home_dist). The spawn
+ * copies pos to home as one 8-byte record (unaligned word pair). The kind's table entry 0x4E
+ * is reached through the scratchpad +0x58 dispatcher, which walks 0x3C0-byte slots. */
 typedef struct StgLeashRec {
     STG_REC_HEAD
     s32 home_dist;  /* 0x350, func_800302E4(&pos, &home) >> 7 */
     STG_REC_354
     StgPos home;    /* 0x364, pos at spawn */
-    STG_REC_36C
 } StgLeashRec;
-PS1_LAYOUT(StgLeashRec, 0x574);
+PS1_LAYOUT(StgLeashRec, 0x36C);
 #ifndef VERSION_PC
 STATIC_ASSERT(STG_OFF(StgLeashRec, home_dist) == 0x350, stgleashrec_off_home_dist);
 STATIC_ASSERT(STG_OFF(StgLeashRec, home) == 0x364, stgleashrec_off_home);
-STATIC_ASSERT(STG_OFF(StgLeashRec, f36C) == STG_OFF(StgRec, f36C), stgleashrec_off_f36c);
 #endif
 
 /* STG_SET_SCALEZ_COLOUR(rec, z, colour): sets the scale z (f15C) and the colour (f15E) of a StgRec together. The
