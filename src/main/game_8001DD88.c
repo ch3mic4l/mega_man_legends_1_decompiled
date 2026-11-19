@@ -27,25 +27,21 @@ extern u32 D_80098B60;
 
 /* Reads a signed halfword at the saved stream address D_80098B60, advances it
  * by two, and updates the shared byte pair D_80098198 / D_80098199.
- * Retains byte-store order for overlapping streams; the caller path is unknown.
- * FUNCTIONAL; equivalence test: src/pc/functest/func_8001DD88.c. */
-#ifdef NON_MATCHING
+ * Retains byte-store order for overlapping streams. */
+/* FAKEMATCH(carry-temp, F1, edited body): hold the high byte across the stream update (2026-11-02) and wrap its store to keep it before the pair load (2026-11-18). */
 s16 func_8001DD88(void) {
     u8 *stream = PS1_P(u8, D_80098B60);
-    u8 high;
+    u32 high;
 
     /* PS1-layout: stream bytes +0/+1, then advance the address by 2. */
     D_80098198[0] = stream[0];
     PS1_ORDER(); /* A translated stream may alias the shared low byte. */
     high = stream[1];
     D_80098B60 = PS1_A(stream + 2);
-    D_80098199 = high;
+    do { D_80098199 = high; } while (0);
     PS1_ORDER(); /* The high-byte symbol aliases D_80098198[1]. */
-    return (s16)(D_80098198[0] | (D_80098198[1] * 256));
+    return PS1_GET_BYTE_PAIR_HALF(D_80098198[0], D_80098199);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DD88", func_8001DD88);
-#endif
 
 /* Stores the two bytes at `src` as the pair (D_80098198, D_80098199) and returns the pair as a halfword. */
 s16 func_8001DDC0(u8 *src) {

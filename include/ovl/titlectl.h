@@ -4,7 +4,8 @@
 #include "ps1ptr.h"
 
 /* The title controller record at D_800989F8 (PS1-layout, partial): the state byte, the counters, a pointer to the sprite
- * object (a StgRec) and the pointer to the two-entry callback record. */
+ * object (a StgRec) and the pointer to the two-entry callback record.
+ * The layout also describes the st15 and st1e scene record at D_800C4C48, whose child slots at +0x24..+0x50 are filled by func_8001E968. */
 typedef struct {
     u8 f00;          /* 0x00 */
     u8 pad1[3];
