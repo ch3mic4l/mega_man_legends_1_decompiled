@@ -77,7 +77,7 @@ void func_80100030(void) {
  * scratchpad 0x40..0x47 (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to
  * 0x4C, a word of the entry's table to 0x50. Then the spawn list (func_8002EA50) and the block and record the entry's tables name
  * (func_800371A0) are started and func_8005DC10(0) runs. */
-/* FAKEMATCH(F354, edited body): form the entry word address before the scratchpad 0x48 store (2026-11-03 ruling). */
+/* FAKEMATCH(F354, edited body): form the entry word address before the scratchpad 0x48 store (refused for MATCHING 2026-11-03). */
 void Stg_entry_setup(void) {
     u32 *entry_word;
     s32 off;
