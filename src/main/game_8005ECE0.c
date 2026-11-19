@@ -1845,15 +1845,16 @@ void func_80062368(void) {
 }
 
 /* The player's sound requests on the return to play (main state 3, step 1), made by each screen that hands back to it: func_80015FE8 (state 4, from START),
- * func_80016528 (state 7, the map view) and func_8001663C (state 8, the SELECT menu). Sound 0x8C when the word at +8
- * (masked 0xFFFF00) is 0x40300; and, when the bits 0xC0 of +0x174 are exactly 0x40 and +0x178 is 2, one sound at the player's position +0x3C8 by the player mode
- * +0x170: 4 -> 0x123, 7 -> 0x12B, 0xC -> 0x134, 0xD -> 0x136. Proposed name `Player_resume_sounds`; the rename waits for the word read at +8 to get a defined
- * form (extentlint flags `*(u32 *)&pl->kind` on a renamed function; m7-namesmain1fix r1). */
+ * func_80016528 (state 7, the map view) and func_8001663C (state 8, the SELECT menu). Sound 0x8C when +9 is 3 and
+ * +0xA is 4; and, when the bits 0xC0 of +0x174 are exactly 0x40 and +0x178 is 2, one sound at the player's position +0x3C8 by the player mode
+ * +0x170: 4 -> 0x123, 7 -> 0x12B, 0xC -> 0x134, 0xD -> 0x136. Proposed name `Player_resume_sounds` (the rename
+ * follows in its own commit). */
 void func_80062490(u8 *player) {
     PL_WORK *pl = (PL_WORK *)player;
     s32 bits;
 
-    if ((*(u32 *)&pl->kind & 0xFFFF00) == 0x40300) { /* PS1-layout: the word at +8 */
+    /* cc1 folds the two adjacent byte tests into the asm's one word read at +8 (lw, mask 0xFFFF00 == 0x40300) */
+    if (pl->f09 == 3 && pl->f0A == 4) {
         func_8001A008(0x8C, 0, 0);
     }
     bits = pl->f174 & 0xC0;
