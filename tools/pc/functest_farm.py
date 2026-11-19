@@ -94,16 +94,17 @@ MAX_ACTIVE_JOBS = 24                # per run, even if all land on one node; lea
 MIN_JOB = 30.0                      # seconds of estimated work per job, at least (the farm guide: about 30 s: a job costs ~1 s to start)
 SCALE = 0.03                        # first run: the local (load-inflated) seconds times this (measured 2026-10-23: 0.0125 plain, 0.027 sanitized)
 MEM_PLAIN, MEM_SAN, MEM_CAP = "256M", "512M", "6G"      # peaks measured on big-box: 22 MB plain, 63 MB sanitized for the longest function
-TIMEOUT = 1800.0
+TIMEOUT = 3600.0                    # a function's farm cap (m7-fttimeout4, user 2026-11-19: 1800 -> 3600; newfarm under load ran func_80038894 sanitized
+                                    # for over 3600 s that big-box ran in 33-74 s; local functest_par keeps its own 1800)
 LEGACY_TIMES_CAP = 1800             # historical default; bare numbers carry no outcome or cap
 CAP_FACTOR = 8.0                    # --cap-times: a function's cap = this times its plain farm seconds, at least --timeout (measured 2026-11-07: sanitized/plain up to
                                     # 4.4x on the same farm, 1117 s plain -> over 1800 s sanitized; 8 leaves room for a plain run on a Ryzen machine and a sanitized one on dl360)
 RERUN_CAP_FACTOR = 2               # a clean timeout's rerun: this times the function's own cap (m7-fttimeout2: gates 146/147/149 timed out five sanitized
                                     # functions at 1800 s under farm load that gate 148 passed under it on a quieter farm; the same cap again only times out again,
-                                    # and 2x leaves -t (3600 + RERUN_MARGIN) inside a 4 h --deadline after a first wave of up to ~2.5 h)
+                                    # m7-fttimeout4: at the 3600 s cap 2x is 7200 s, -t 7500 s, inside an 8 h --deadline after a first wave of up to ~5 h)
 RERUN_MARGIN = 300                  # a rerun job's -t = its raised cap + this (timeout -k 10, the job's start and the result write; bounded: no estimate term,
                                     # since a timed-out function's estimate is unknown and its own cap already bounds it)
-DEADLINE = 14400.0                  # 4 h: a deadline is for a hung farm, not a busy one (user 2026-10-24: longer runs are fine); a crowded farm with dl360 doing a share has taken 1900 s
+DEADLINE = 28800.0                  # 8 h (m7-fttimeout4, user 2026-11-19; was 4 h): a deadline is for a hung farm, not a busy one (user 2026-10-24: longer runs are fine); a crowded farm with dl360 doing a share has taken 1900 s
 MIXED_CPU_SLOWDOWN = 3              # Allow up to 3x estimated work time when the farm can use older CPUs.
 WAIT_SECS = 300
 NODE_START_ERROR = re.compile(r"OCI runtime error|\bcrun:|(?:keyring.*quota|quota.*keyring)", re.I)

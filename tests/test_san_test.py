@@ -555,6 +555,12 @@ def test_functest_farm_mode_runs_the_farm_script_and_judges_its_summary_line(san
     assert rep.failed == [] and rep.programs == 1 and "pc-functest FARM: PASS (15 checks" in out
     assert calls[0][1].endswith("functest_farm.py") and "--san" in calls[0] and "functest_par.py" not in " ".join(calls[0])
     assert calls[0][calls[0].index("--cap-times") + 1] == "build/pc/functest-farm-times.json"    # caps from the plain run's times
+    # m7-fttimeout4: on the farm a function's cap is 4x the per-program timeout (3600 s at the default 900), the whole run 32x (8 h), the farm's own
+    # --deadline 0.9 of that; the local run keeps 2x and 4x
+    assert calls[0][calls[0].index("--timeout") + 1] == str(30 * 4)
+    assert calls[0][calls[0].index("--deadline") + 1] == str(int(30 * 32 * 0.9))
+    assert san_test.TIMEOUT * san_test.FUNCTEST_FARM_CHILD_FACTOR == 3600 and san_test.TIMEOUT * san_test.FUNCTEST_FARM_FACTOR == 8 * 3600
+    assert san_test.TIMEOUT * san_test.FUNCTEST_CHILD_FACTOR == 1800 and san_test.FUNCTEST_FACTOR == 4
     # a local run's PASS line is not a farm PASS
     monkeypatch.setattr(san_test, "run", lambda argv, env, timeout: (0, "pc-functest: PASS (15 checks, 3 function(s))\n", "", 1.0))
     rep = san_test.Report()

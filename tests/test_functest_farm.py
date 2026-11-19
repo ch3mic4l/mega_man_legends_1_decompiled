@@ -768,6 +768,17 @@ def test_default_deadline_is_for_a_hung_farm_not_a_busy_one():
     assert ff.DEADLINE >= 4 * 3600
 
 
+def test_farm_caps_fit_a_loaded_newfarm():
+    """m7-fttimeout4 (user 2026-11-19): a function's farm cap 3600 s, its timeout rerun 2x = 7200 s (-t 7500 s), the whole run 8 h; the rerun of a
+    first-wave timeout still fits after a first wave of up to ~5 h. Gate 150's `no rerun ... -t 23522s` was the pre-fttimeout2 -t (cap + 4x an
+    estimate poisoned by a timeout's seconds + 120); the -t is now the raised cap + RERUN_MARGIN alone."""
+    assert ff.TIMEOUT == 3600 and ff.DEADLINE == 8 * 3600
+    caps = ff.rerun_caps({"f": int(ff.TIMEOUT)}, ff.DEADLINE - 5 * 3600)
+    assert caps == {"f": 7200} and ff.rerun_seconds(caps) == {"f": 7200 + ff.RERUN_MARGIN}
+    assert ff.rerun_caps({"f": 3600}, 3600 + ff.RERUN_MARGIN) == {}                  # no room to raise: no rerun, never a shorter one
+    assert ff.caps_for(["f"], {}, ff.TIMEOUT, ff.CAP_FACTOR, ff.DEADLINE) == {"f": 3600}
+
+
 def test_run_folders_are_not_under_the_toolchain_folder():
     assert ff.RUNS_DIR == "/farm/home/chris/ftruns"
     assert not (ff.RUNS_DIR + "/").startswith("/farm/home/chris/mml/")       # a job in /farm/home/chris/mml (permjob.sh) must not find an mml/ folder on the node

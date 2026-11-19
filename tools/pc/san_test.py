@@ -68,8 +68,9 @@ PYTHON = str(ROOT / ".venv" / "bin" / "python")
 DEFAULT_DIR = "build/pc-san"
 TIMEOUT = 900
 FUNCTEST_FACTOR = 4  # the whole parallel pc_functest run may take this many times the per-program timeout (it took 1038 s as one serial process, 145 functions, 23.6 million checks)
-FUNCTEST_FARM_FACTOR = 16  # on the farm the whole run may take this many (4 h at the default): a busy farm or a queue must not fail it (user 2026-10-24: longer runs are fine)
+FUNCTEST_FARM_FACTOR = 32  # on the farm the whole run may take this many (8 h at the default; 4 h before m7-fttimeout4, user 2026-11-19): a busy farm or a queue must not fail it (user 2026-10-24: longer runs are fine)
 FUNCTEST_CHILD_FACTOR = 2   # one sanitized function's own timeout, in per-program timeouts (functest_par's default, 1800 s, at the default --timeout)
+FUNCTEST_FARM_CHILD_FACTOR = 4  # the same on the farm: 3600 s at the default (m7-fttimeout4, user 2026-11-19: a loaded newfarm node ran func_80038894 over 3600 s)
 FUNCTEST_JOBS = JOBS_MAX   # sanitized pc_functest children at once: the PC_JOBS cap (16); a child peaks at 40-65 MB RSS (docs/pc-port.md, "Sanitizers"), so memory does not limit it, the CPU does (children run at nice 19)
 CUE = "disks/us/MML.cue"
 CHD = "disks/us/MEGAMAN_LEGENDS.chd"   # step 5's second run: the same path read from the CHD (libchdr's decoder under the sanitizers)
@@ -291,7 +292,7 @@ def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=Fal
             "--fail-on", SANITIZER_REPORT.pattern]
     if farm:        # the same verdict rules, computed from the result files of jobs on the compute farm (tools/pc/functest_farm.py: --san sets the options and pattern above)
         argv = [PYTHON, str(ROOT / "tools" / "pc" / "functest_farm.py"), "--san", "--binary", f"{rel}/pc_functest",
-                "--timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)), "--cap-times", "build/pc/functest-farm-times.json", "--deadline", str(int(timeout * FUNCTEST_FARM_FACTOR * 0.9))]
+                "--timeout", str(int(timeout * FUNCTEST_FARM_CHILD_FACTOR)), "--cap-times", "build/pc/functest-farm-times.json", "--deadline", str(int(timeout * FUNCTEST_FARM_FACTOR * 0.9))]
         if local_in_window:     # inside the local window, with the farm unreachable or its wait over 2 h, the same functions here (the line says LOCAL)
             argv.append("--local-in-window")
     total = timeout * (FUNCTEST_FARM_FACTOR if farm else FUNCTEST_FACTOR)
@@ -457,7 +458,7 @@ def main(argv=None):
     ap.add_argument("--build-dir", default=DEFAULT_DIR, help="the sanitizer tree (default %(default)s)")
     ap.add_argument("--gte-count", type=int, default=None, help="vectors of the GTE replay stream (default: all, 60,000)")
     ap.add_argument("--no-disc", action="store_true", help="skip the check programs on the disc image")
-    ap.add_argument("--timeout", type=float, default=TIMEOUT, help="wall-clock seconds per program (default %(default)s; pc_functest: each function twice that, the whole run four times)")
+    ap.add_argument("--timeout", type=float, default=TIMEOUT, help="wall-clock seconds per program (default %(default)s; pc_functest: each function twice that, the whole run four times; with --functest-farm each function four times that, the whole run 32 times)")
     ap.add_argument("--functest-farm", action="store_true", help="run pc_functest's functions on the compute farm (tools/pc/functest_farm.py) instead of here; everything else runs here")
     ap.add_argument("--functest-local-in-window", action="store_true", help="with --functest-farm: functest_farm.py --local-in-window (inside the local window only, "
                     "an unreachable farm or a farm wait over 2 h runs the functions here; the line says LOCAL)")
