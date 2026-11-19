@@ -141,11 +141,11 @@ def test_static_helper_called_by_a_tested_function_through_another_helper():
 
 
 def test_static_helper_without_a_tested_caller():
-    units = [unit("st17", [rec("st17", "func_80100BD0", "{ St17_part(); }"),
+    units = [unit("st17", [rec("st17", "St17_init_row_table", "{ St17_part(); }"),
                            rec("st17", "St17_part", "{ }", helper=True, static=True),
                            rec("st17", "St17_dead", "{ }", helper=True, static=True)])]
     got = classes(uf.classify(units, set(), {}))
-    assert got[("st17", "St17_part")] == ("untested", "called by func_80100BD0 (untested)")
+    assert got[("st17", "St17_part")] == ("untested", "called by St17_init_row_table (untested)")
     assert got[("st17", "St17_dead")] == ("untested", "not called")
 
 

@@ -121,7 +121,7 @@ NON_MATCHING body matches bytes; it is not a promotion.
 | st0b/text_80101270 | func_801058E4 | 27 / 630; 1252 / 1252 | Miss: new forms above. |
 | st09/text_801059D4 | func_801088B0 | 6 / 130; 476 / 476 | Untried: scalar extern for real D_80098844 array is explicitly refused; prior stagerule1 exhausted independent zero-store orders. |
 | st09/text_801059D4 | func_80109C94 | MATCH; 576 / 576 | Untried: &origin held from the prologue for one later call remains D7. Retain the asm's required rodata definition as well. |
-| main/game_80014394 | func_8001456C | 25 / 1115; 1360 / 1364 | Untried: maintwelfth1 and prior solsw4/22 already cover CLUT branch sense, signed arithmetic and independent packet stores; no new allowed form selected. |
+| main/game_80014394 | Title_menu_tabs_draw | 25 / 1115; 1360 / 1364 | Untried: maintwelfth1 and prior solsw4/22 already cover CLUT branch sense, signed arithmetic and independent packet stores; no new allowed form selected. |
 
 ## Families and scope
 

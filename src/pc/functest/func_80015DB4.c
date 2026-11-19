@@ -21,7 +21,7 @@ void __real_func_80017210(void);
 void __real_func_800172F4(void);
 void __real_func_80017528(void);
 void __real_func_80051BE4(void);
-void __real_func_8003C2D8(void);
+void __real_Player_records_update(void);
 void __real_func_80017154(void);
 void __real_func_800173B4(void);
 void __real_func_80038894(void);
@@ -94,8 +94,8 @@ void func_80017528(void) {
 void __wrap_func_80051BE4(void) {
     if (!ft_game_frame_call(11)) __real_func_80051BE4();
 }
-void __wrap_func_8003C2D8(void) {
-    if (!ft_game_frame_call(12)) __real_func_8003C2D8();
+void __wrap_Player_records_update(void) {
+    if (!ft_game_frame_call(12)) __real_Player_records_update();
 }
 void func_80017154(void) {
     if (!ft_game_frame_call(13)) __real_func_80017154();

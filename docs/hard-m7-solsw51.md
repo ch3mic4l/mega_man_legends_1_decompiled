@@ -33,7 +33,7 @@ promotion: both zeroes retain refused D7 pointers. Size is generated / expected 
 | st1d | `func_8010E278` | 5 / 25 | 268 / 268 | Untried: early +0x348 pointer serves only f382. `hard-m7-solsw16`, `hard-m7-solsw32`. |
 | st08 | `func_80103ED0` | 38 / 704 | 540 / 552 | Untried: wait-table address survives opaque calls for one read; duplicated address assignment does not remove D7/F354. `hard-m7-retry7c`, `hard-m7-solsw20`. |
 | st08 | `func_80105F1C` | 4 / 310 | 416 / 420 | Fresh complete bounce and sound branches using the genuine StgSubHit plus its typed pass; miss. `hard-m7-solsw3`, `hard-m7-solsw20`. |
-| main | `func_8001456C` | 25 / 1115 | 1360 / 1364 | Fresh complete tab-link and plate-link branch duplication; miss. `hard-m7-maintwelfth1`, `hard-m7-mainbig5`. |
+| main | `Title_menu_tabs_draw` | 25 / 1115 | 1360 / 1364 | Fresh complete tab-link and plate-link branch duplication; miss. `hard-m7-maintwelfth1`, `hard-m7-mainbig5`. |
 | shl_06 | `func_800D8854` | 50 / 2836 | 544 / 536 | Untried: original 0x60 frame versus defined scalar 0x28 frame; no single meaningful original sibling establishes the whole unused slot. `.team/prior/hard-m7-solsw14`, `hard-m7-leftover1`. |
 | st0e | `func_80100BAC` | 0 / 0 | 252 / 252 | Untried: early +0x500 address survives calls for one typed argument pass. `hard-m7-solsw11`, `.team/prior/hard-m7-solsw21`. |
 
@@ -120,7 +120,7 @@ neutral value local for f56 and, after its consumption, f16 gives 26 / 1115, 312
 (11-02 disjoint-local-reuse rule). The best new draft still differs in height,
 offset and count registers and count-address/load placement. All restored.
 
-### main `func_8001456C`
+### main `Title_menu_tabs_draw`
 
 Duplicate the complete fourth-tab link in each switch arm, including the default
 that links the unfilled packet. Then duplicate the plate's link in its two arms.

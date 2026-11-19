@@ -425,17 +425,14 @@ void func_80047DD8(u8 *rec) {
 /* Effect_draw_radial_lines (proposed). Updates eight radial arms after the effect gate accepts the record.
  * Reads player attachments and heading, draws randomized line segments
  * through the primitive allocator, and emits sound 0x8D. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 23 differing lines (score 136), 928 / 928 B; eight radial arms. Left: the spill slots of the arm pointer and
- * amplitude are swapped (docs/hard-m7-cgen1g.md).
- * Equivalence test: src/pc/functest/func_80047EC8.c. */
 u32 *func_8002D4B8(void);
 extern s16 D_800B55B0[], D_800B55B2[], D_800B55B4[], D_800B55C8[], D_800B55CA[], D_800B55CC[];
 typedef struct { u16 angle[8], counter[8]; } RadialArmState;
 PS1_LAYOUT(RadialArmState, 0x20);
 void func_80047EC8(u8 *rec) {
-    u8 arm; /* NEEDED: the asm masks the arm and segment indices to 8 bits at each loop test. */
-    u8 segment;
+    u8 arm; /* NEEDED: the asm masks both indices with `andi 0xff` (arm in s5, segment) at each loop test and index. */
+    u8 segment; /* the same `andi 0xff` before each `slti`/index. */
+    u16 step; /* function scope: the asm spills it to sp+0x20 (`sh`/`lhu`), below the arm pointer's sp+0x28. */
     RadialArmState *arms = (RadialArmState *)(rec + 0x28); /* PS1-layout: angle/counter state. */
     if ((u8)func_800482A8(rec)) return;
     /* PS1-layout: base position at +1C, selected from the player attachment. */
@@ -454,16 +451,19 @@ void func_80047EC8(u8 *rec) {
         u8 last = 0;
         u16 radius = 5; /* The asm masks radius to 16 bits before every trig product. */
         s32 phase = 0;
-        u16 step = (rand() & 7) | 16;
-        u16 amplitude = (rand() & 63) + 40;
+        u16 amplitude;
+        step = (rand() & 7) | 16;
+        amplitude = (rand() & 63) + 40;
         arms->counter[arm]++;
         if ((s16)arms->counter[arm] >= 8) arms->counter[arm] = 0;
         /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
+        /* The asm calls rand() before it loads rot.y: written inline (either operand order) it builds 924-932 B (185/205).
+         * NEEDED (& 255): the asm's `andi 0xff` of rand(); without it 924 B (6 lines) / 1 line. */
         if (rec[3]) {
             s32 jitter = rand() & 255;
             arms->angle[arm] = (((PL_WORK *)D_800B51B0)->rot.y + 0x80 + jitter) & 0xFFF;
         } else {
-            s32 jitter = rand() & 255;
+            s32 jitter = rand() & 255; /* NEEDED (& 255): the same `andi 0xff`; without it 1 line. */
             arms->angle[arm] = (((PL_WORK *)D_800B51B0)->rot.y - 0x100 + jitter) & 0xFFF;
         }
         for (segment = 0; segment < (s16)arms->counter[arm] * 2; segment++) {
@@ -471,11 +471,13 @@ void func_80047EC8(u8 *rec) {
             /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
             start.vx = *(u16 *)(rec + 0x1C) + (rsin(arms->angle[arm]) * radius >> 12);
             start.vz = *(u16 *)(rec + 0x20) + (rcos(arms->angle[arm]) * radius >> 12);
+            /* NEEDED ((u16) wraps on vy): the asm truncates before the store; without them 6 lines / 932 B. */
             start.vy = (u16)(*(u16 *)(rec + 0x1E) - ((rsin(phase) * amplitude >> 12) - 16));
             radius += step;
             phase = (segment + 1) * 64;
             end.vx = *(u16 *)(rec + 0x1C) + (rsin(arms->angle[arm]) * radius >> 12);
             end.vz = *(u16 *)(rec + 0x20) + (rcos(arms->angle[arm]) * radius >> 12);
+            /* NEEDED ((u16)): as start.vy; without it 10 lines / 932 B. */
             end.vy = (u16)(*(u16 *)(rec + 0x1E) - ((rsin(phase) * amplitude >> 12) - 16));
             if (rand() & 1) {
                 u32 *packet = func_8002D4B8();
@@ -491,9 +493,6 @@ void func_80047EC8(u8 *rec) {
     }
     func_8001A008(0x8D, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047EC8);
-#endif
 
 /* Handler that ends its record: calls func_8001A008(0x8F, 0, 0), clears the record's first byte and frees it with func_80031988. */
 void func_80048268(u8 *rec) {

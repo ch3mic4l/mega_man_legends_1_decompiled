@@ -49,7 +49,7 @@ through a comma expression also gives 4 / 170 / 116 B. The remaining
 form is retained. Prior parked constants, one-use pointers across calls,
 empty wrappers and false prototypes were not retried.
 
-## Miss: func_800545C8
+## Miss: Moji_cmd_87_wait_color
 
 Initial full NON_MATCHING measurement: 20 lines, score 130, 204 / 204 B.
 New constant-mask probes name the wait-start flag, the draw-active flag,
@@ -77,7 +77,7 @@ byte-for-byte unchanged FUNCTIONAL bodies.
 | `func_80057A24` | 11 / 520 | 120 / 112 | miss; selector snapshot above; original body retained |
 | `func_8005A634` | 14 / 75 | 548 / 548 | untried; prior: needs do{}while(0)/new_var wrapper; excluded: device: do-while(0) wrapper. |
 | `func_80049C54` | 17 / 330 | 1028 / 1036 | untried; prior: s4/v1 allocation differs; excluded: regalloc dead end. |
-| `func_800545C8` | 20 / 130 | 204 / 204 | miss; named-mask probes above; original body retained |
+| `Moji_cmd_87_wait_color` | 20 / 130 | 204 / 204 | miss; named-mask probes above; original body retained |
 | `func_8005382C` | 22 / 118 | 476 / 476 | untried; prior: new named-constant probes above do not match; earlier device forms remain refused. |
 | `func_80050400` | 22 / 685 | 1016 / 1032 | untried; prior: baseline best, no form helps; excluded: regalloc dead end. |
 | `Moji_cmd_A5_aim_camera` | 24 / 120 | 528 / 528 | untried; prior: stack-residue word needed (PS1_RESIDUE); excluded: UB: stack residue. |

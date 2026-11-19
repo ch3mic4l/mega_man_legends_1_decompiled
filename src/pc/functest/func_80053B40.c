@@ -109,7 +109,7 @@ _Static_assert(offsetof(MojiSlot, draw) == F_DRAW && offsetof(MojiSlot, lineh) =
 _Static_assert(offsetof(MojiSlot, layer) == F_LAYER && offsetof(MojiSlot, color) == F_COLOR && offsetof(MojiSlot, speed) == F_SPEED, "MojiSlot");
 _Static_assert(offsetof(MojiSlot, w48) == F_W48 && offsetof(MojiSlot, w6C) == F_W6C && offsetof(MojiSlot, b71) == F_B71 && offsetof(MojiSlot, b73) == F_B73, "MojiSlot");
 _Static_assert(offsetof(MojiSlot, shade) == F_SHADE && offsetof(MojiSlot, endIdx) == F_END && offsetof(MojiSlot, wcells) == F_WC && offsetof(MojiSlot, hcells) == F_HC, "MojiSlot");
-_Static_assert(offsetof(MojiSlot, hB8) == F_B8 && offsetof(MojiSlot, hBA) == F_BA && offsetof(MojiSlot, hBE) == F_BE && sizeof(MojiSlot) == RSZ, "MojiSlot");
+_Static_assert(offsetof(MojiSlot, pad.h.hB8) == F_B8 && offsetof(MojiSlot, pad.h.hBA) == F_BA && offsetof(MojiSlot, hBE) == F_BE && sizeof(MojiSlot) == RSZ, "MojiSlot");
 
 /* ---------- the case ---------- */
 typedef struct {

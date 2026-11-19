@@ -118,7 +118,7 @@ void func_800155A4(void) {
 void func_8002E7A8(s32);
 void func_800664BC(void);
 void func_80065AA8(void);
-void func_8003BE40(s32);
+void Player_stage_reset(s32);
 void func_8001D8C0(s32);
 void func_8003B278(s32);
 void func_8005DBB4(s32);
@@ -129,7 +129,7 @@ void func_8006471C(void);
 /* Takes mode = mask 0x01 of the byte at +0x82; zeroes the words at +4 and +8, sets the halfwords at
  * +0x68, +0x6A and +0x6C to -1, clears the bytes at +0x81 and +0x83 and D_800C356C[0]; calls
  * func_8002E7A8(1), then func_800664BC() when mode is 0 or func_80065AA8() otherwise; calls
- * func_8003BE40, func_8001D8C0, func_8003B278, func_8005DBB4 and func_80067E6C with mode, then
+ * Player_stage_reset, func_8001D8C0, func_8003B278, func_8005DBB4 and func_80067E6C with mode, then
  * func_80063BA8 and func_80019FB4; sets state 1, step 0, clears the 16 words of tbl (+0x174), calls
  * func_8006471C and func_8001DA8C with 0x1FE, 0x38A and 0x3C7. */
 void func_80015634(GameRec *rec) {
@@ -151,7 +151,7 @@ void func_80015634(GameRec *rec) {
     } else {
         func_80065AA8();
     }
-    func_8003BE40(mode);
+    Player_stage_reset(mode);
     func_8001D8C0(mode);
     func_8003B278(mode);
     func_8005DBB4(mode);
@@ -396,7 +396,7 @@ void func_80017210(void);
 void func_800172F4(void);
 void func_80017528(void);
 void func_80051BE4(void);
-void func_8003C2D8(void);
+void Player_records_update(void);
 void func_80017154(void);
 void func_800173B4(void);
 void func_80038894(void);
@@ -441,7 +441,7 @@ void func_80015DB4(void) {
     func_800172F4();
     func_80017528();
     func_80051BE4();
-    func_8003C2D8();
+    Player_records_update();
     func_80017154();
     func_800173B4();
     func_80038894();
@@ -493,7 +493,7 @@ extern s32 D_80098864; /* the scene number (game.c); a scalar in this -G0 file *
 /* Main state 4 (D_80082114[4]; the play path's START press in the first corridor reaches it): a five-step handler on the state record, step in the signed byte +1. 0 waits for the
  * scratchpad byte 0 (the display buffer in use) to be non-zero, sets D_80098810 and the scene word D_80098864 to 1, runs Moji_work_stop_all and func_80063EF0, keys off the voices 0x10, 0x16 and 0x17 (func_8001B2F0),
  * starts the fade 0 and steps on; 1 clears D_80098810, runs func_8005EBE4, queues Cd_enqueue_2(0, 1, 0) and steps on; 2 adds func_8005EC34's answer to the step; 3 sets D_80098810 to 1,
- * clears D_80098864, runs func_8001F5E4 and steps on; 4 waits for the CD, clears D_80098810, runs func_80062490 on the player, clears bit 0x40 of the player's flag byte +0xBD, restarts the
+ * clears D_80098864, runs func_8001F5E4 and steps on; 4 waits for the CD, clears D_80098810, runs Player_resume_sounds on the player, clears bit 0x40 of the player's flag byte +0xBD, restarts the
  * fade (Moji_work_stop_all, func_80063F28(-1)) and returns to state 3, step 1. What the screen shows is not known, so the name stays. MATCHING at -G0 (the globals are reached by lui/sw). */
 void func_80015FE8(GameRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -530,7 +530,7 @@ void func_80015FE8(GameRec *rec) {
     case 4:
         if (Cd_is_busy() == 0) {
             D_80098810 = 0;
-            func_80062490((u8 *)pl);
+            Player_resume_sounds((u8 *)pl);
             pl->fBD &= 0xBF;
             Moji_work_stop_all();
             func_80063F28(-1);
@@ -689,7 +689,7 @@ void func_800164B4(GameRec *rec) {
 
 /* Main state 7 (D_80082114[7]; the play path's SELECT press in the first corridor reaches it): a two-step handler on the state record, step in the signed byte +1, the sibling of func_80015FE8.
  * 0 runs Map_view_reset, sets bit 0x40 of the player's flag byte +0xBD, runs Moji_work_stop_all and func_80063EF0, starts the fade 0, keys off the voices 0x10, 0x16 and 0x17 (func_8001B2F0) and steps on; 1 runs Map_view_update and, when
- * the pad word D_800C0C2A has bit 0 or bit 12, runs func_80062490 on the player, clears bit 0x40 of the flag byte, restarts the fade (Moji_work_stop_all, func_80063F28(-1)) and returns to state 3,
+ * the pad word D_800C0C2A has bit 0 or bit 12, runs Player_resume_sounds on the player, clears bit 0x40 of the flag byte, restarts the fade (Moji_work_stop_all, func_80063F28(-1)) and returns to state 3,
  * step 1. What the screen shows is not known (the two pad bits close it), so the name stays. */
 void func_80016528(GameRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -709,7 +709,7 @@ void func_80016528(GameRec *rec) {
     case 1:
         Map_view_update();
         if ((D_800C0C2A & 1) || (D_800C0C2A & 0x1000)) {
-            func_80062490((u8 *)pl);
+            Player_resume_sounds((u8 *)pl);
             pl->fBD &= 0xBF;
             Moji_work_stop_all();
             func_80063F28(-1);
@@ -760,7 +760,7 @@ void func_8001663C(GameRec *rec) {
         break;
     case 4:
         if (Cd_is_busy() == 0) {
-            func_80062490((u8 *)pl);
+            Player_resume_sounds((u8 *)pl);
             rec->state = 3;
             rec->sub = 1;
         }

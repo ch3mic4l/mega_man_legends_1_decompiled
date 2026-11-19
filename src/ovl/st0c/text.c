@@ -32,7 +32,7 @@ void func_8001F158(void);
 void func_8001E6C0(s32, s32, s32);
 u8 *func_80031418(void);
 void func_80039820(void);
-void func_8003A264(void);
+void Camera_reset_behind_player(void);
 extern u8 D_800A395C;
 extern u16 D_800C0F96;
 extern u32 D_800BC7F0;
@@ -257,7 +257,7 @@ void func_80100168(StgRec *rec) {
         func_80042314(D_800B51B0); /* the address is formed again here, not taken from pl: passing pl adds a move and shrinks nothing (the original reloads it) */
         func_8002EE90(8, 2);
         D_800A395C = 1;
-        func_8003A264();
+        Camera_reset_behind_player();
         rec->f00 = 0;
         break;
     }
@@ -364,10 +364,9 @@ extern s8 D_800B55FE[];
 /* Draw set-up of the title entry D_800C1B61 selects (st0c's copy of the family in the st0b..st1e overlays): the list func_80022FD4 gets from D_8010C3A4, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50. In scene D_800C1B62 = 0 D_800B55FE becomes 1 when
  * flag 0x1A is set, else 0; in any other scene D_8010C47E becomes 3 (below scene 7) or 0x1B and the player's byte f44E 1. Then the spawn list (func_8002EA50), the block and record
- * (func_800371A0), func_8005DC10(0) and the controller's next step func_80100DE8. The player pointer is taken after the 0x48 store (matching form: it then stays out of a saved register). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the reused rectangle offset/word is a scheduling device. The PS1
- * build retains assembly. Test: src/pc/functest/st0c_Stg_entry_setup.c. */
+ * (func_800371A0), func_8005DC10(0) and the controller's next step func_80100DE8. The player pointer is formed after the 0x48 store, before the scene branch (v1),
+ * and used only in the nonzero-scene arm, which never calls Sce_flag_test (device class D7, see the marker below). */
+/* FAKEMATCH(frame-pad, D7): `entry` is an unused local (frame-pad, refused 2026-11-02), and the player pointer pl is formed early, after the 0x48 store and before the scene branch, for its one use in the nonzero-scene arm (D7, refused 2026-10-26 / 11-02) */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -386,6 +385,8 @@ void Stg_entry_setup(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    /* NEEDED: rect_off's last read as an offset is on this line, so its reuse for the entry word is the allowed dead-variable reuse (user
+     * 2026-10-24, mainrule1 2026-11-02); a separate `word` local measures MATCH too (tools/diff.py --nonmatching), so it is the form kept, not a device */
     rect_off = STAGE_RECT_WORD(rect_off);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
     pl = (PL_WORK *)D_800B51B0;
@@ -411,9 +412,6 @@ void Stg_entry_setup(void) {
     func_8005DC10(0);
     func_80100DE8();
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", Stg_entry_setup);
-#endif
 
 /* func_8001DEE4(), then func_8001E4C4(D_8010CB98, &D_8010CBA0[D_800C1B62[0]]), then D_800989FC =
  * 0. */
@@ -995,16 +993,16 @@ void func_80101D04(u8 *hdr) {
 
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-#ifdef NON_MATCHING
 s32 func_80102A60(StgRec *arg0);
-extern u32 D_8010CE80[];
+extern u32 St0c_shadow_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
  * from a shadow position lowered by 0x28. The two effect words are callee state. */
+/* FAKEMATCH(D12, edited body): duplicate shadow-position updates selected by f01 (F2, 2026-11-18 ruling). */
 void func_80101E90(u8 *object) {
     StgRec *actor = (StgRec *)object;
     StgEffectStepTail *tail = (StgEffectStepTail *)((u8 *)actor + 0x348); /* PS1-layout */
-    actor->fAD = (u8)actor->fAC;
+    actor->fAD = actor->fAC;
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
@@ -1012,13 +1010,14 @@ void func_80101E90(u8 *object) {
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
         func_80102A60(actor);
-    PS1_FN(StgFn, D_8010CE80[actor->f09])(actor);
+    PS1_FN(StgFn, St0c_shadow_handlers[actor->f09])(actor);
     if (tail->control.flags & 1) {
+        /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
         switch (actor->f09) {
         case 0: case 1: case 2: case 4:
             actor->f09 = 4;
         }
-        ((StgStateHw *)actor)->state_f0B = 0;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         tail->control.flags &= 0xfffe;
     }
     if ((u16)tail->timer == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
@@ -1034,14 +1033,17 @@ void func_80101E90(u8 *object) {
     if (actor->f00 & 2)
         func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
     if ((actor->f00 & 1) && (tail->control.flags & 2)) {
-        tail->shadow = actor->pos;
-        tail->shadow.y = (u16)tail->shadow.y - 0x28;
+        /* Keep the position read in each F2 arm. Hoisting it changes 21 lines and grows 644 B to 676 B. */
+        if (actor->f01) {
+            tail->shadow = actor->pos;
+            tail->shadow.y = (u16)tail->shadow.y - 0x28;
+        } else {
+            tail->shadow = actor->pos;
+            tail->shadow.y = (u16)tail->shadow.y - 0x28;
+        }
         func_800341BC((u8 *)&tail->shadow, 0x28, 0, 0x8000, actor->f01, (u8 *)tail->effect_words, 0x04000000, 0x800000, 0x80);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80101E90);
-#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80102114(u8 *rec) {

@@ -364,7 +364,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16, s32, s32);
 void func_8003697C(void);
 void func_80039820(void);
-void func_8003A264();
+void Camera_reset_behind_player(void);
 void func_80042314(u8 *);
 s32 func_8010EB40(void);
 void func_8003187C(u8 *);
@@ -390,13 +390,14 @@ extern u32 D_80098A58;
  * func_80031824(f30 object); then func_8003697C(), Cd_enqueue_2(0, 1, 0), D_800B51B8 = 3, D_800B51B9 = 1, stores to the D_800B55xx
  * block (halfwords E8/EA/EC = -0xD00, -1, 0x1A00, words D8/DC/E0 = 0xF3000000, 0xFFFF0000, 0x1A000000, halfwords F0/F2/F4 = 0, 0x400,
  * 0, byte F8 = 0), mask 0x10 into D_800B526D, f05 += 1. State 1: func_80042314(D_800B51B0), D_800A395C = 1, func_80039820() when
- * state has mask 0x01 else func_8003A264(), func_8010EB40(), func_8003187C(f24 object), func_80053A08(0, 0xA), f05 += 1. State 2: when
+ * state has mask 0x01 else Camera_reset_behind_player(), func_8010EB40(), func_8003187C(f24 object), func_80053A08(0, 0xA), f05 += 1. State 2: when
  * mask 0x08000000 of D_80098A58 is clear, f05 += 1. State 3: when D_80098788 is 0, func_8001A008(0xC, 0, 0), D_800AD146 = 0x73, f00 = 0. */
 void func_80100B98(StgRec *r) {
     s32 sel;
-    u8 st;
+    u32 st;
 
     st = r->f05;
+    /* NEEDED: stripping the byte mask changes 23 asm lines and shrinks this function from 568 to 564 B. */
     sel = st & 0xFF;
     switch (sel) {
     case 0:
@@ -420,7 +421,7 @@ void func_80100B98(StgRec *r) {
         D_800B55F4 = 0;
         D_800B55F8 = 0;
         D_800B526D |= 0x10;
-        r->f05 = (u8)(r->f05 + 1);
+        r->f05 = r->f05 + 1;
         break;
     case 1:
         func_80042314(D_800B51B0);
@@ -428,16 +429,16 @@ void func_80100B98(StgRec *r) {
         if (r->state & 1) {
             func_80039820();
         } else {
-            func_8003A264();
+            Camera_reset_behind_player();
         }
         func_8010EB40();
         func_8003187C(PS1_P(u8, r->f24));
         func_80053A08(0, 0xA);
-        r->f05 = (u8)(r->f05 + 1);
+        r->f05 = r->f05 + 1;
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            r->f05 = (u8)(st + 1);
+            r->f05 = st + 1;
         }
         break;
     case 3:
@@ -694,7 +695,7 @@ void func_80053AA4(s32);
 
 /* Steps on f05. Case 0 calls func_8002EE90(0x156, 0x80), func_8003697C and Cd_enqueue_2(0, 1, 0), and when D_80098A58 has mask 0x08000000
  * set calls func_80053AA4(0) and func_80063F28(-1); case 1 calls func_80042314 on the player, sets D_800A395C = 1 and calls func_80039820 when state mask 1 is set,
- * else func_8003A264; both then add 1 to f05. Case 2 clears f00 once D_80098788 is 0. */
+ * else Camera_reset_behind_player; both then add 1 to f05. Case 2 clears f00 once D_80098788 is 0. */
 void func_801014B0(StgRec *r) {
     switch (r->f05) {
     case 0:
@@ -712,7 +713,7 @@ void func_801014B0(StgRec *r) {
         if (r->state & 1) {
             func_80039820();
         } else {
-            func_8003A264();
+            Camera_reset_behind_player();
         }
 advance:
         r->f05++;
@@ -1089,10 +1090,10 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_80115914[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
-void func_80101F80(u8 *obj);
+void Stg_actor_shadow_step(u8 *obj);
 /* Step 0 of the thrown object (mode table D_801158F4 on f08, run by func_80101DA8): sets mask 0x02 of f00, scale 0x200 and
  * colour 0x4210, clears the motion words and sub-record +0x348 (flags 0x10E), countdown f37E = 0x12C, f6E/fB0/fB2 from the type
- * entry's byte 0x18; f03 (0..2) picks f09 and animation 0 (1 also clears flag mask 0x100); then func_80101F80. Same function as
+ * entry's byte 0x18; f03 (0..2) picks f09 and animation 0 (1 also clears flag mask 0x100); then Stg_actor_shadow_step. Same function as
  * st05 func_8010A860; name kept until the family is named. */
 void func_80101DF4(u8 *h) {
     StgRec *obj = (StgRec *)h;
@@ -1146,21 +1147,21 @@ void func_80101DF4(u8 *h) {
         func_800322A8((u8 *)obj, 0, 0);
         break;
     }
-    func_80101F80((u8 *)obj);
+    Stg_actor_shadow_step((u8 *)obj);
 }
 
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-#ifdef NON_MATCHING
 s32 func_80102B50(StgRec *arg0);
-extern u32 D_80115900[];
+extern u32 St0a_shadow_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
  * from a shadow position lowered by 0x28. The two effect words are callee state. */
-void func_80101F80(u8 *object) {
+/* FAKEMATCH(D12, edited body): duplicate shadow-position updates selected by f01 (F2, 2026-11-18 ruling). */
+void Stg_actor_shadow_step(u8 *object) {
     StgRec *actor = (StgRec *)object;
     StgEffectStepTail *tail = (StgEffectStepTail *)((u8 *)actor + 0x348); /* PS1-layout */
-    actor->fAD = (u8)actor->fAC;
+    actor->fAD = actor->fAC;
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
@@ -1168,13 +1169,14 @@ void func_80101F80(u8 *object) {
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
         func_80102B50(actor);
-    PS1_FN(StgFn, D_80115900[actor->f09])(actor);
+    PS1_FN(StgFn, St0a_shadow_handlers[actor->f09])(actor);
     if (tail->control.flags & 1) {
+        /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
         switch (actor->f09) {
         case 0: case 1: case 2: case 4:
             actor->f09 = 4;
         }
-        ((StgStateHw *)actor)->state_f0B = 0;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         tail->control.flags &= 0xfffe;
     }
     if ((u16)tail->timer == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
@@ -1190,14 +1192,17 @@ void func_80101F80(u8 *object) {
     if (actor->f00 & 2)
         func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
     if ((actor->f00 & 1) && (tail->control.flags & 2)) {
-        tail->shadow = actor->pos;
-        tail->shadow.y = (u16)tail->shadow.y - 0x28;
+        /* Keep the position read in each F2 arm. Hoisting it changes 21 lines and grows 644 B to 676 B. */
+        if (actor->f01) {
+            tail->shadow = actor->pos;
+            tail->shadow.y = (u16)tail->shadow.y - 0x28;
+        } else {
+            tail->shadow = actor->pos;
+            tail->shadow.y = (u16)tail->shadow.y - 0x28;
+        }
         func_800341BC((u8 *)&tail->shadow, 0x28, 0, 0x8000, actor->f01, (u8 *)tail->effect_words, 0x04000000, 0x800000, 0x80);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80101F80);
-#endif
 
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */

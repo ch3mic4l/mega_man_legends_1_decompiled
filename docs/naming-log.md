@@ -6661,6 +6661,357 @@ symbols are unchanged.
 | `main 0x8005DE28` | `Map_stage_marker_draw` (was `func_8005DE28`) | func | Draws the map marker and its frame after the near-cell update. It reads the current stage's map origin and the player's position to calculate the cell offsets. |
 | `StageRow +0x08 / +0x0A` | `origin_x` / `origin_y` | fields | The marker and near-cell update subtract the signed halfwords from the corresponding player coordinates to get stage-relative map coordinates. |
 
+## m7-retrolint5fix r1
+
+Retry36d matched two camera starts in `game_80037534.c`. Name the home-position entry `Camera_start_player` and
+the current-setup entry `Camera_reset_behind_player`. Both already have comments and readable locals. The existing PC
+equivalence tests follow the names.
+
+## m7-names54 r1
+
+Naming pass on st0e and st1a. The st0e movement handler `func_80105414` gained a short comment.
+The 272 B st0e `func_8010381C` takes the master family name `Stg_state_tint_step` from st13.
+It runs the handler indexed by `state` and updates the packed tint and its countdown for kind 2.
+The symbol address stays `0x8010381C`. Splat regenerates the pointer at `0x8011030C`.
+
+### Applied locals and parameters
+
+| Overlay | Function | Identifiers |
+|---|---|---|
+| st0e | `func_80105414` | `h` → `record_bytes` |
+| st0e | `func_801031F0` | `temp_s1` → `colour_bytes` |
+| st0e | `func_80104518` | `temp_v0` → `vertical_speed` |
+| st0e | `func_801048F8` | `temp_v0` → `effect` |
+| st0e | `func_80105344` | `temp_v0` → `remaining` |
+| st0e | `func_801055F8` | `temp_v0` → `effect` |
+| st0e | `func_801057C4` | `arg0` → `record_bytes` |
+| st0e | `func_801059A8` | `sp10` → `matrix_scale` |
+| st0e | `func_80106630` | `temp_v1` → `current_f54` |
+| st0e | `func_80106A08` | `temp_v0` → `turn_step` |
+| st0e | `func_80106E54` | `arg0` → `record_bytes` |
+| st0e | `func_80106E78` | `arg0` → `record_bytes` |
+| st0e | `func_80106E9C` | `arg1` → `unused` |
+| st0e | `func_8010753C` | `arg1` → `unused` |
+| st0e | `func_8010764C` | `arg1` → `unused` |
+| st0e | `func_801078A8` | `sp10` → `matrix_scale` |
+| st0e | `func_80107B94` | `arg0` → `record_bytes` |
+| st0e | `func_80108448` | `sp18` → `probe_pos` |
+| st0e | `func_80108540` | `temp_v0` → `next_angle` |
+| st0e | `func_80108694` | `sp28` → `matrix_scale` |
+| st0e | `func_80108980` | `temp_v0` → `remaining` |
+| st0e | `func_80108CB4` | `arg0` → `rec` |
+| st1a | `func_80110E20` | `temp_v0` → `turn_step` |
+
+### Deferred names
+
+- st0e `func_8010D944` shares the 148 B fade-step body with st0b `Stg_effect_fade_step`. Lane3 changes the st0b member’s file.
+- st1a `func_8010BEA8` shares the 168 B front-box test with st05 `Stg_player_in_front_box`. Lane3 changes the st0b member’s file.
+- st1a `func_80102438` / `func_80102470` and `func_801039DC` / `func_80103A14` share the selector shape with the named pair in `text_80105278.c`.
+  Each pair writes different cursor globals and reads different tables. The existing pair names do not identify the other pairs.
+- st1a `func_801130D0` remains a proposal for `Stg_text_advance_cursor`. It advances the scrolling-text cursor and updates the displayed byte.
+  Formlint found that widening the existing `c` local matches, which would require a body edit.
+
+The report lists the inherited form findings behind the remaining local-name proposals.
+
+## m7-formfix1 r1
+
+Applied the local and parameter names deferred by m7-names54 r1 after clearing its form findings.
+
+### st0e
+
+| Overlay | Function | Identifiers |
+|---|---|---|
+| st0e | `func_80101BAC` | `temp_v0` → `remaining` |
+| st0e | `func_80102064` | `arg0` → `rec`, `temp_v0` → `saved_x`, `temp_v1` → `saved_y_or_colour`, `temp_a1` → `saved_z`, `temp_a2` → `saved_word` |
+| st0e | `func_8010254C` | `arg0` → `rec`, `temp_s1` → `colour_bytes`, `temp_s2` → `actor_tail` |
+
+### st1a
+
+| Overlay | Function | Identifiers |
+|---|---|---|
+| st1a | `func_8010BE58` | `arg1` → `mode` |
+| st1a | `func_8010C254` | `arg1` → `words`, `var_a1` → `next_value` |
+| st1a | `func_8010C8A0` | `temp_v0` → `countdown`, `temp_v0_2` → `remaining`, `var_a0` → `next_mode` |
+| st1a | `func_8010D5B4` | `arg0` → `dst`, `arg1` → `angle`, `arg2` → `pz`, `arg3` → `py`, `arg4` → `px`, `var_a0` → `rot`, `var_s1` → `vx`, `var_s2` → `vz` |
+| st1a | `func_8010DC90` | `arg0` → `rec`, `temp_s0` → `actor_pos`, `temp_v0` → `heading_result` |
+| st1a | `func_8010E13C` | `var_a1` → `play_sound`, `temp_v0` → `remaining`, `temp_v1` → `anim_frame`, `temp_v2` → `previous_state`, `temp_v3` → `kind_byte` |
+| st1a | `func_8010E21C` | `var_a0` → `play_sound`, `var_s1` → `advance_state`, `temp_v0` → `remaining`, `temp_v1` → `anim_frame`, `temp_v2` → `previous_state`, `temp_v3` → `kind_byte`, `temp_s2` → `tail` |
+| st1a | `func_8010E390` | `temp_v0` → `remaining` |
+| st1a | `func_8010ED2C` | `temp_v0` → `turn_step` |
+| st1a | `func_8010EDBC` | `temp_v0` → `turn_step`, `temp_v0_2` → `signed_step`, `temp_v1` → `anim_frame` |
+| st1a | `func_8010EE8C` | `temp_v0` → `spawned` |
+| st1a | `func_8010EFFC` | `temp_v0` → `step_result` |
+| st1a | `func_8010F0D8` | `temp_v0` → `remaining` |
+| st1a | `func_8010F5C8` | `temp_v0` → `step_result` |
+| st1a | `func_80110CF4` | `temp_v1` → `choice_bits` |
+| st1a | `func_801120E4` | `temp_v1` → `fixed_y` |
+| st1a | `func_801130D0` → `Stg_text_advance_cursor` | `arg1` → `cursor` |
+
+## m7-names55 r1
+
+Naming pass over finished st06 and st05 functions. The st03 copy at `0x8010641C`
+attests `Stg_turn_relative_to_player` for the identical 236-byte st05 copy at
+`0x801090AC`. Both use the player and object positions to update the heading.
+The 168-byte st06 front-box copy waits for the st0b and st1a family files to clear.
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st06 | `func_80119C8C` | `sp10` → `slot_values` |
+| st06 | `func_8011D82C` | `sp10` → `unused_frame_words` |
+| st06 | `func_8011F688` | `sp10` → `scale_words` |
+| st06 | `func_80111264` | `sp10` → `rotated_offset` |
+| st05 | `func_801143D8`, `func_801144D4` | `arg0` → `rec`, `temp_s1` → `state_block`, `temp_v0` → `block_timer`, `temp_v0_2` → `record_timer`, `var_v0` → `updated_flags` |
+| st05 | `func_80116B70` | `arg0` → `rec`, `temp_a1` → `animation` |
+| st05 | `func_80124E88` | `arg0` → `rec`, `temp_v0` → `fixed_x`, `temp_v1` → `fixed_z`, `temp_v0_2` → `floor_y`, `temp_v0_3` → `fixed_y` |
+| st05 | `func_801017C4` | `arg0` → `rec`, `temp_v1` → `phase` |
+
+The st05 flags read in `func_80116B70` and record byte view passed by
+`func_80124E88` carry the layout tags requested by extentlint. The st06 slot
+comment uses the renamed array.
+
+## m7-formfix2 r1
+
+Local and parameter names from the deferred st06 and st05 naming pass.
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st06 | `func_80119AF8` | `temp_v0` → `count` |
+| st06 | `func_8011BFB0` | `sp10` → `rotation`, `sp18` → `scl`, `temp_s0` → `d_z`, `temp_s1` → `mtx`, `temp_s2` → `d_x` |
+| st06 | `func_8011C618` | `arg1` → `extra` |
+| st06 | `func_8011E128` | `h` → `rec`, `arg0` → `raw`, `sp10` → `scale`, `temp_s1` → `mtx` |
+| st06 | `func_8011FB34` | `temp_s1` → `pos_ptr`, `temp_v0` → `waypoint_dist`, `temp_v0_2` → `new_idx`, `temp_v0_3` → `ang12`, `temp_v1` → `cur_f44`, `temp_v1_2` → `adiff`, `var_v1` → `delta` |
+| st06 | `func_801011D8` | `arg0` → `src_ptr` |
+| st06 | `func_8010C698` | `arg1` → `param` |
+| st06 | `func_8010CC40` | `arg1` → `turn_flags` |
+| st06 | `func_8010D2E8` | `arg1` → `spare` |
+| st06 | `func_80116AD4` | `arg0` → `owner_rec`, `arg1` → `tab_ptr` |
+| st05 | `func_801260D0` | `arg0` → `rec`, `c` → `target` |
+| st05 | `func_8010DA10` | `arg0` → `rec` |
+| st05 | `func_8010DDDC` | `arg0` → `rec` |
+| st05 | `func_8010F710` | `arg0` → `rec` |
+| st05 | `func_801200DC` | `arg0` → `block`, `arg1` → `table_index` |
+| st05 | `func_8012A920` | `arg0` → `rec` |
+| st05 | `func_8012649C` | `arg0` → `rec`, `temp_s1` → `pl` |
+
+## m7-names56 r1
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st14 | `func_80109B0C` | `h` → `record_bytes`, `temp_s1` → `colour_bytes` |
+| st14 | `func_8010C148` | `temp_v0` → `remaining`, `st` → `state` |
+| st14 | `func_8010D8FC` | `temp_v0` → `slot` |
+| st14 | `func_80111E10` | `h` → `rec`, `arg0` → `record_bytes` |
+| st08 | `func_80100724` | `arg0` → `stage`, `arg1` → `entry`, `arg2..arg4` → `x, y, z` |
+| st08 | `func_80101478`, `func_8010159C` | `arg0..arg3` → `x, y, z, heading` |
+| st08 | `func_80107364` | `r` → `rec`, `temp_v0` → `lowered_y`, `temp_v1` → `next_step` |
+| st08 | `func_801076BC` | `arg0` → `obj`, `cur` → `state` |
+| st08 | `func_8010CED8`, `func_8010D06C`, `func_8010D260`, `func_8010E064` | `arg0` → `rec` |
+| st08 | `func_8010E114` | `r` → `rec`, `sp28` → `query_pos` |
+| st08 | `func_801100C0` | `arg3` → `heading` |
+| st08 | `Stg_five_tile_anim_init`, `Stg_two_tile_anim_init` | `temp_v1` → `frame_ticks` |
+
+The two tile initializers are entry zero of st08 state tables `D_8011847C` and
+`D_80118508`. They set up the frame and tick slots used by `func_80111B08`
+and `Stg_tile_anim_step`, respectively. The st08 symbol map carries both names
+at their original addresses for C and the generated data table references.
+
+The st14 `Stg_state_tint_step` candidate (`func_8010A138`) waits on the st0e
+and st1d family-file overlaps. The st08 `Stg_player_in_front_box` candidate
+(`func_801054FC`) waits on the st05 and st1a family-file overlaps.
+
+## m7-names57 r1
+
+Added summaries for the st0d row-step handler and five empty callbacks in
+three dispatch tables. The five st09 frame arrays already had comments
+recording their unused slots.
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st0d | `func_801053C4` | `arg0` → `hdr` |
+| st0d | `func_80107DDC` | `temp_a1` → `anim` |
+| st0d | `func_80108C48` | `arg0` → `rec`, `arg1` → `row_words`, `i` → `row`, `j` → `col`, `n` → `entry_count` |
+| st0d | `func_8010A7D4` | `arg0` → `rec`, `temp_s2` → `linked_rec`, `temp_s0` → `linked_matrix_bytes`, `temp_s0_2` → `matrix_bytes`, `temp_a0` → `height`, `temp_v1` → `reset_height` |
+| st09 | `func_80112C84`, `func_80112E7C`, `func_801130F0`, `func_801131FC`, `func_80113490` | `sp10` → `unused_frame_words` |
+
+The two inherited form repairs use existing record-wide loads and
+`STG_SET_HALF_PAIR_WORD` stores. The st0d front-box and row-step names and
+the st09 tint-step name wait for their family files to clear.
+
+
+## m7-names58 r1
+
+Added behavior summaries for 50 st00 routines and four st13 routines. The
+st00 transition passes the event-selected mode to the transition handler.
+The st00 box turn uses the master family's `Stg_turn_to_box_midpoint` name. The st13
+area callback requests text when both event tests allow it and sets the
+one-shot flag. The symbol evidence is in `docs/naming.md`.
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st00 | `func_80117B88` | `spd` → `angular_step` |
+| st13 | `func_80109524`, `func_801098F0`, `func_8010AE80`, `func_8010B224` | `arg0` → `rec` |
+| st13 | `func_8010D408` | The `func_800322A8` declaration uses `anim_id` and `entry_idx` |
+
+The four st13 parameter renames cleared inherited extent or form findings
+using the existing record-wide tail view, `PL_WORK.pos`, a word-sized box
+test result, and the signed result of `func_80031BEC`. The other measured
+forms have NEEDED notes in `text_80104F90.c`.
+
+The st13 `Stg_player_in_front_box`, `Stg_anim_start` and
+`Stg_anim_palette_step` candidates wait for their family files to clear.
+The st00 `func_801193D4` family also has overlapping files, and its master
+name `Stg_anim_start` is already in use in st00.
+
+## m7-names59 r1
+
+The names58 follow-up identifies the position at 0x310 in st00
+`func_8010730C` and the record stored in fF0 in `func_80110244`.
+Four st1a tile-pair initializers now carry the scene flag numbers they test.
+The st05 names cover two message steps, four flag-driven steps and kind 0x1F
+allocation. See the address and evidence rows in
+`docs/naming.md`.
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st1a | `Stg_init_tile_pair_flag_56` | Declaration label `arg0` → `fx` |
+| st05 | `func_801095E0` | `t` → `countdown`, `n` → `velocity_step` |
+| st05 | `func_80109F84` | `t` → `countdown` |
+| st05 | `func_801171D0` | `pos` → `actor_pos`, `ppos` → `player_pos` |
+| st05 | `func_8012D11C` | `r` → `rec`, `effect` → `source`, `fx` → `child` |
+
+The four st05 routines in the table and `func_8012D420` also gained
+behavior descriptions. The st1a `Stg_player_in_front_box` name waits for
+overlapping family files to clear. The st05 `Math_distance_3s16` proposal
+shares its name with an existing main symbol. The st05 scene-completion
+name stays proposed pending the caller's D16 store.
+
+## m7-names60 r1
+
+Named the st19 table-model initializer and timed spark handler. In st17,
+named the scratchpad table installer, title-record
+copy, stage-entry request helpers `St17_request_entry` and
+`St17_request_entry_2arg`, and screen tint. The address and
+evidence rows are in `docs/naming.md`. The comment survey found an
+existing description for each eligible C definition.
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st19 | `func_8010FCD4` | Spark index, counter pointer and value, shade, radius and vertex words |
+| st19 | `St19_init_table_model` | Record, scale axes, rotation, entry and matrix |
+| st19 | `func_80104B80` | Record in the declaration and definition, part index, damage and pool object |
+| st19 | `St19_step_timed_sparks` | Record |
+| st17 | `St17_copy_title_record_entry` | Selection and entry parameters in the declaration, `record_offset`, `selection_offset` and first halfword |
+| st17 | `St17_draw_screen_tint` | Draw mode, display buffer, primitive base and timing flags |
+
+Two inherited plain forms matched in the linked build. The spark counter's
+`u8` destination supplies its own narrowing, and the tint flags local can
+be word-sized while the scratchpad load stays a halfword. Both measurements
+preceded the symbol renames.
+
+The st19 `Stg_player_in_front_box` copy and the st17 sequence-pair and
+shot-effect copies wait for the other lanes' family files. The st19
+`St19_sparks_step_draw` proposal is for the FUNCTIONAL body at 0x8010FCD4.
+
+The st19 part-damage symbol proposal waits for the two D16 stores in
+its caller `func_80104D38`. The part-damage locals are named.
+## m7-matchsweep1 r1
+
+One function promoted to MATCHING by m7-matchsweep1 got its naming pass ("The naming pass" in `docs/naming.md`). It is not renamed: the
+stage object's kind is not known.
+
+| Function | Unit | Name | Locals and parameters | Globals / fields |
+|---|---|---|---|---|
+| `func_8010ADCC` | `ovl/st1d/text_8010A570.c` | none (the set-up step of an st1d stage object of unknown kind) | `obj` -> `joint_src` (the record func_80036294 returns, whose matrix rows the object copies), `src` -> `row`, `v` -> `hp` (the hit points stored to f6E / fB0 / fB2) | none |
+
+## m7-names61 r1
+
+| Overlay | Address | Name |
+| --- | --- | --- |
+| st05 | 0x8012AFA0 | `St05_finish_scene_from_flags` |
+| st17 | 0x80100BD0 | `St17_init_row_table` |
+| st19 | 0x80104B80 | `St19_step_part_damage` |
+| st19 | 0x80111B1C | `St19_load_stage_request` |
+| st19 | 0x80114E60 | `St19_setup_stage_entry` |
+
+The st05 scene-hold comment now identifies the first `f180` vector and its
+vertical offset. The st05 scene-completion caller and the st19 part-damage
+caller use the existing half-pair macro at three stores. Both callers
+matched in the linked PS1 build before the names were applied. The st17
+row-table and st19 stage-entry fixtures follow their symbols. The st19
+stage-request name also follows the linker double used by the caller's
+fixture.
+
+Formfix1 and formfix2 had already resolved identifier deferrals in 37
+functions. The remaining st14 `func_8010C148` locals still encounter the D16 store
+across `f378` and `f37A`. Its recorded half-pair macro trial differed by
+9 lines. Family names with overlapping lane files, the st05 distance name
+that collides with a main symbol, and the FUNCTIONAL st19 spark proposal
+remain deferred. The disposition table is in the lane report.
+
+## m7-names62 r1
+
+| Overlay | Address | Kind | Name |
+|---|---|---|---|
+| st1e | 0x801000AC | Function | `Stg_install_object_tables` |
+| st1e | 0x80101158 | Function | `Stg_step_scene_controller` |
+| st1e | 0x80101930 | Function | `Stg_spawn_radial_effect_38` |
+| st1e | 0x801019C0 | Function | `Stg_step_radial_effect` |
+| st1c | 0x8010001C | Function | `Stg_install_object_tables` |
+| st1c | 0x80100360 | Function | `St1c_scene_flag_score_band` |
+| st1c | 0x80102DF8 | Function | `St1c_first_set_flag_index_54B` |
+| st1c | 0x80103C8C | Global | `St1c_scene_flag_weights` |
+| st16 | 0x8010009C | Function | `Stg_install_object_tables` |
+| st16 | 0x801022C0 | Function | `StgFx_step_radial_fall` |
+| st16 | 0x8010244C | Function | `StgFx_init_particle_emitter` |
+| st16 | 0x80102730 | Function | `StgFx_init_attached_sprite` |
+| st16 | 0x80102788 | Function | `StgFx_step_attached_sprite` |
+| st16 | 0x8010291C | Function | `StgFx_step_growing_fade` |
+| st16 | 0x801029F8 | Function | `StgFx_spawn_sprite_pair` |
+| st15 | 0x80100CC8 | Function | `St15_apply_vertex_pair_0F_10` |
+| st15 | 0x80100D24 | Function | `St15_apply_vertex_pair_11_12` |
+| st15 | 0x80100EA8 | Function | `St15_trigger_vertex_scripts_0F_12` |
+| st15 | 0x801011FC | Function | `St15_apply_vertex_pair_10_11` |
+| st15 | 0x80101258 | Function | `St15_apply_vertex_pair_12_13` |
+| st15 | 0x801013DC | Function | `St15_trigger_vertex_scripts_10_13` |
+| st15 | 0x80108504 | Global | `St15_vertex_schedule_0F_10` |
+| st15 | 0x80108508 | Global | `St15_vertex_schedule_11_12` |
+| st15 | 0x8010851C | Global | `St15_vertex_schedule_10_11` |
+| st15 | 0x80108520 | Global | `St15_vertex_schedule_12_13` |
+| st18 | 0x80100004 | Function | `Stg_install_object_tables` |
+| st18 | 0x801007C0 | Function | `Stg_apply_slot5_vertex_pair_10` |
+| st18 | 0x8010081C | Function | `Stg_apply_slot5_vertex_pair_12` |
+| st18 | 0x801009A0 | Function | `Stg_trigger_slot5_vertex_scripts` |
+| st18 | 0x80100AE8 | Function | `Stg_init_vertex_schedule_and_brightness` |
+| st18 | 0x80100B74 | Function | `Stg_start_animation_10` |
+| st18 | 0x80100BC0 | Function | `Stg_start_animation_11` |
+| st18 | 0x80100C0C | Function | `Stg_start_animation_12` |
+| st18 | 0x80100C58 | Function | `Stg_start_animation_13` |
+| st18 | 0x80100CA4 | Function | `Stg_start_animation_14` |
+| st18 | 0x80100DCC | Function | `Stg_start_animation_17` |
+| st18 | 0x80100E18 | Function | `Stg_start_animation_18` |
+| st18 | 0x80100E64 | Function | `Stg_start_animation_19` |
+| st18 | 0x80100EB0 | Function | `Stg_start_animation_1A` |
+| st18 | 0x8010131C | Function | `Stg_apply_slot6_vertex_pair_10` |
+| st18 | 0x80101378 | Function | `Stg_apply_slot6_vertex_pair_12` |
+| st18 | 0x801014FC | Function | `Stg_trigger_slot6_vertex_scripts` |
+| st18 | 0x80101750 | Function | `Stg_start_animation_3` |
+| st18 | 0x8010179C | Function | `Stg_start_animation_4` |
+| st18 | 0x801017E8 | Function | `Stg_start_animation_5` |
+| st18 | 0x80101834 | Function | `Stg_start_animation_6` |
+| st18 | 0x80101880 | Function | `Stg_start_animation_7` |
+| st18 | 0x801018CC | Function | `Stg_start_animation_8` |
+| st18 | 0x80101918 | Function | `Stg_step_scheduled_animation` |
+
+All 394 C definitions already had behavior comments. The pass updated existing
+identifier references and clarified locals or parameters in st1c, st16, st15
+and st18. st15's file-local `SceneEnt` fields are now `scene_key`, `counter_key`
+and `script_index`. The six-byte layout and all four schedule reads are
+unchanged. The st1e radial-spawn fixture moved with its symbol.
+
+The st1c and st16 copies of the same table installer use
+`Stg_install_object_tables`. st1e's `Stg_anim_start` and `Stg_anim_palette_step`
+proposals wait for overlapping family files on other lanes. The report records
+the other deferred names and the existing lint findings that blocked them.
 ## m7-typefields2 r1
 
 | Address | Name | Kind | Source |
@@ -6674,3 +7025,87 @@ symbols are unchanged.
 |---|---|---|---|
 | Leash state 0 (nine overlay addresses in [the naming index](naming.md)) | `Stg_leash_obj_init` | `rec` and `ground_y` kept | Kind-specific `home`; the shared state table names stay at their offsets. |
 | st0b `func_8010AE94` | `St0b_init_oscillating_actor` | `rec` and `state_data` kept | `yaw_step` names the kind's signed byte at +0x0F. |
+## m7-retry34c r1
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_800545C8` | `main/game_800485E4.c` | `Moji_cmd_87_wait_color` (opcode 0x87 of the command table, the `Moji_cmd_XX_what` scheme) | kept (`slot`) | none (`D_80098A58` has many users and no certain name) |
+| `func_8001456C` | `main/game_80014394.c` | `Title_menu_tabs_draw` | `t` -> `row`, `lit` -> `lit_row` (the palette rows); `tab`, `p`, `db` kept | none (`D_800C1B6B` and `D_80098934` keep their names) |
+
+## m7-namesmain1 r1
+
+Naming pass over `main/game_8003BE40.c`, `game_80043F34.c` and `game_8005ECE0.c` (the comments were already there; the names and the `arg0` locals were not).
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_8003BE6C` / `func_8003BE40` | `main/game_8003BE40.c` | `Actor_stage_reset` / `Player_stage_reset` | kept (`actor`, `restore_save`) | none |
+| `func_8003C2D8`, `func_8003C88C`, `func_8003CD4C`, `func_8003D124`, `func_8003E068`, `func_8003EE68`, `func_8003F7F0` | `main/game_8003BE40.c` | `Player_records_update`, `Actor_action_step`, `Actor_action_turn_in_place`, `Actor_turn_by_buttons`, `Actor_stick_step`, `Actor_fall_start`, `Actor_action_choose_standing` | kept | none (`D_80089FA4` / `D_80089FF8` keep their names: the action tables' entries are not all known) |
+| `func_80041A44`, `func_80041AB0`, `func_80041DDC`, `func_80041F54`, `func_800423A0`, `func_800425FC` | `main/game_8003BE40.c` | `Actor_hit_reaction_start`, `Actor_state_save`, `Actor_anim_request`, `Actor_aim_pitch_step`, `Actor_action_flags_reset`, `Actor_pad_masks_load` | `arg0` -> `rec` in `Actor_action_flags_reset` | none |
+| `func_80041E90` | `main/game_8003BE40.c` | `Actor_move_local` | `a1`/`a2`/`a3` -> `forward`/`up`/`side` (m7-namesmain1fix r1: the names of Offset_rotate_y, which func_8002FEA4 passes them to in order and which puts `side` on local X and `-forward` on local Z) | none |
+| `func_80042154` | `main/game_8003BE40.c` | `Actor_turn_accel` | `a1`/`a2`/`a3` -> `turn_step`/`turn_limit`/`grow_mask`, `b4` -> `turn`, `ret` -> `result` | none |
+| `func_80042044` | `main/game_8003BE40.c` | none (the turn step by the word pair +0x128/+0x12A; which buttons they hold is not known) | `a1`/`a2` -> `turn_step`/`turn_limit`, `v1` -> `turn_mask`, `v0` -> `held_turn`, `ret` -> `result` | none |
+| `func_800406A8`, `func_800423C8`, `func_800423DC`, `func_80042458` | `main/game_8003BE40.c` | none (mode starters / animation picks whose actions are not identified) | `arg0` -> `rec` | none |
+| `func_80042094` | `main/game_8003BE40.c` | `Actor_aim_turn_step` proposed (FUNCTIONAL) | kept | none |
+| `func_8003C4EC`, `func_80042314` | `main/game_8003BE40.c` | `Actor_frame_update`, `Actor_work_clear` proposed: not renamed, consumers in lane3's `game_8002D004.c` / `game_800485E4.c` | `arg0` -> `rec` in `func_80042314` | none |
+| `func_80060E64`, `func_80060EC0`, `func_80062490` | `main/game_8005ECE0.c` | `Start_cancel_check`, `Start_choice_cycle`, `Map_view_close_sounds` (this round's name; later outcome: back to `func_80062490` in m7-namesmain1fix, `Player_resume_sounds` since m7-namesmain1fix2) | kept (`state_word`, `pad`, `player`, `pl`, `bits`) | none (`D_800C0C2A` is the pad halfword inside Game_work, already described) |
+| `func_8004441C` | `main/game_80043F34.c` | `Stage_fade_step` proposed (FUNCTIONAL) | kept | none |
+| `func_8003CB20` | `main/game_8003BE40.c` | `Actor_action_stand` | kept (`v`: the masked +0x174) | none |
+| `func_80045038`, `func_80045918`, `func_8004594C` | `main/game_80043F34.c` | `StgFx_countdown_free`, `StgFx_countdown_skip`, `StgFx_countdown_next` | kept (`fx`, `rec`, `count`) | none |
+| `func_80061304` | `main/game_8005ECE0.c` | `Player_order_swap` | kept (`base`, `i`, `j`) | none |
+
+## m7-callmap1 r1
+
+Names from the call map: `pc_game` built with function-entry hooks (`configure_pc.py --callmap`) replayed the whole release manifest
+(374/374 PASS) and `tools/pc/callmap.py evidence` gave, per function, its calls, legs, first leg and pass with the game context, and its
+callers. Of the 172 `func_` functions left in the three files 121 run on the chain and 51 never do (listed in the task report).
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_8003D960` | `main/game_8003BE40.c` | `Actor_action_side_step` | kept | none |
+| `func_8004602C`, `func_800461A4`, `func_8004622C`, `func_80046438`, `func_800465C8`, `func_8004674C`, `func_8004676C`, `func_8004678C`, `func_80046848`, `func_80046890`, `func_800469A4` | `main/game_80043F34.c` | `Stage_pickup_update`, `_start`, `_move`, `_wait`, `_blink`, `_free`, `_take_hop`, `_take_rise`, `_take_end`, `_tumble`, `_spin` (the pick-up drop records: Stage_effect_pickup_test pays them with Game_zenny_add) | kept | none |
+| `func_80046B34`, `func_80047148`, `func_80047228` | `main/game_80043F34.c` | `Stage_pickup_spray` (FUNCTIONAL; replaces the `Stage_effect_spray` proposal), `Stage_pickup_drop_first`, `Stage_pickup_drop_row` proposed: the two drop helpers are called from about 40 overlay files of other lanes (st00/st09/st1a/st1d enemy code in the call map) | kept | none |
+| `func_800600CC`, `func_800605DC`, `func_800602A4` | `main/game_8005ECE0.c` | `Start_buster_screen_step`, `Start_buster_bars_draw`, `Start_buster_bars_blend` | kept | none |
+| `func_80061320`, `func_8006147C`, `func_80062368` | `main/game_8005ECE0.c` | `Buster_levels_rebuild`, `Start_buster_bars_sum`, `Menu_backdrop_draw` proposed: named in lane3's `game_800485E4.c` / `game.c` (callers or comments); `Menu_backdrop_draw` runs from the START screen and from func_80013CA0 (first at Game_work state 9, the death route); m7-callmap1fix: also from func_80013E0C (644 calls), the caller of its own first call (`menu-options-cancel`, state 3) | kept | none |
+| `func_80061A2C`, `func_80061E0C`, `func_80062028` | `main/game_8005ECE0.c` | `Start_bar_draw`, `Start_status_strip_draw`, `Start_strip_digits_draw` proposed (FUNCTIONAL): each only runs under the START screen (Game_work state 4) | kept | none |
+
+## m7-namesmain1fix r1
+
+| Address | Unit | Name | Locals / parameters | Note |
+|---|---|---|---|---|
+| `main 0x80062490` | `main/game_8005ECE0.c` | back to `func_80062490` (was `Map_view_close_sounds`); proposed `Player_resume_sounds` | kept | all three callers return to play (state 3, step 1): func_80015FE8 (state 4), func_80016528 (state 7), func_8001663C (state 8); the old name covered only the map view. Body back to BASE's form (`*(u32 *)&pl->kind`); with a new name extentlint flags that inherited cast word read, so the rename is deferred (review finding 1) |
+| `main 0x80041E90` | `main/game_8003BE40.c` | `Actor_move_local` | `offset_x`/`offset_y`/`offset_z` -> `forward`/`up`/`side` | Offset_rotate_y's names (func_8002FEA4 passes the three on in order) |
+
+## m7-namesmain1fix2 r1
+
+| Address | Unit | Name | Locals / parameters | Note |
+|---|---|---|---|---|
+| `main 0x80062490` | `main/game_8005ECE0.c` | `Player_resume_sounds` (back from `func_80062490`) | kept | the blocker is gone: the +8 test is `pl->f09 == 3 && pl->f0A == 4` (two typed byte fields; cc1 folds them into the asm's one `lw 8` / mask 0xFFFF00, MATCH), so no cast word read is left for extentlint to flag on the rename; the final name of the three callers' return-to-play sound requests (states 4, 7, 8). m7-namesmain1fix3: the cue 0x8C condition has its own functest, `src/pc/functest/Player_resume_sounds.c` |
+
+## m7-callmap1fix2 r1
+- `Stage_pickup_spin` (`main 0x800469A4`): its callers over all calls in the retained merged call map (`farm-bmzek1mi`, tested
+  `4863bb8296602fefc1b3968f98af3374c3dbf603`) are Stage_pickup_wait 533,561, Stage_pickup_move 144,648, Stage_pickup_blink 117,646 and
+  Stage_pickup_start 3,826. Stage_pickup_start is the caller of the measured first invocation (tutorial-question pass 1417, first-call
+  ancestry); Stage_pickup_wait was only the first member of the old chain joined from aggregate counts. `docs/naming.md`'s row lists all four.
+
+## m7-names64 r1
+
+st03, st10 and st1b share `Stg_intro_step` for the stage-intro handler.
+The st12 copy is a proposal because the FAKEMATCH history check sees the
+unrelated st1a routine at `func_80105DA0` under the same default name.
+The existing function comments describe the state transitions and camera and
+player restore. The `rec`, `pl` and `turn` names already describe their roles.
+
+st0a, st06 and st10 share `Stg_actor_shadow_step`. The st0c and st11 copies
+are proposals because the history check sees their default names on unrelated
+functions in st0b and st19. The existing comments describe transform saves,
+state dispatch, animation, timers, collision and the shadow draw.
+
+st0b's `Stg_actor_setup_model_animation` is a proposal because st03 uses
+`func_80104364` for another function. The proposed local name `table_rec`
+describes the sub-record passed to `func_80104404`. The history checker
+does not recognize `p` as a default name eligible for renaming.
+
+The five shadow handlers dispatch through an overlay data table indexed by
+the actor state at f09. Each table holds five handler addresses. The
+data names carry the overlay ID because the PC linker maps those symbols
+by unprefixed name and the table addresses differ.

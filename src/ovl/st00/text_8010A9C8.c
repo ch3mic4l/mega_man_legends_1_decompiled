@@ -137,7 +137,7 @@ s32 func_8001DE84(void);
 void func_8001DCD0(u32);
 void func_80100324(void);
 void Stg_entry_setup(void);
-void func_80100598(void);
+void St00_start_transition_from_event(void);
 /* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
  * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
 void func_80100614(u8 r, u8 g, u8 b, u16 t);
@@ -750,6 +750,8 @@ void func_8010B6C8(StgRec *obj) {
 }
 
 /* The same function as st13's func_80112A54 (identical asm: tools/families.py). */
+/* Advances the actor's animation state with the lift timer and remaining
+ * health. Updates the lift flags when the sequence ends. */
 void func_8010B8CC(StgRec *rec) {
     StgLiftSub *sub;
 
@@ -788,6 +790,8 @@ void func_8010B8CC(StgRec *rec) {
 }
 
 /* The same function as st13's func_80112B64 (identical asm: tools/families.py). */
+/* Runs the actor's vertical movement and landing sequence. Reads ground
+ * height and collision results, and updates position, animation and lift flags. */
 void func_8010B9DC(StgRec *rec) {
     StgLiftSub *sub;
     s32 y; /* a word local: with s16 the compare reloads the halfword zero-extended and sign-extends it again */
@@ -1854,6 +1858,8 @@ void func_8010DBF0(StgRec *obj) {
 }
 
 /* The same function as st00's func_80104764 (identical asm: tools/families.py). */
+/* Calls func_80030150 to copy the integer parts of the fixed-point position
+ * into the record's halfword position. */
 void func_8010DC84(StgRec *rec) {
     /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
@@ -1953,6 +1959,8 @@ void func_8010DFB0(StgRec *obj) {
 }
 
 /* The same function as st00's func_8010CEB8 (identical asm: tools/families.py). */
+/* Starts animation 0x16 through func_800322A8 on entry and advances the
+ * record's state. */
 void func_8010E004(StgRec *rec) {
     if (rec->state == 0) {
         rec->fAC = 0x16;
@@ -2004,6 +2012,8 @@ void func_8010E198(StgRec *obj) {
 }
 
 /* The same function as st00's func_80104764 (identical asm: tools/families.py). */
+/* Calls func_80030150 to copy the integer parts of the fixed-point position
+ * into the record's halfword position. */
 void func_8010E1E4(StgRec *rec) {
     /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
@@ -2033,6 +2043,7 @@ void func_8010E29C(StgRec *obj) {
 }
 
 /* The same function as st00's func_8010CB7C (identical asm: tools/families.py). */
+/* Ticks the record's f0C countdown and advances its state when it reaches zero. */
 void func_8010E2E8(StgRec *rec) {
     if (--rec->f0C == 0) {
         rec->state++;
@@ -2238,6 +2249,7 @@ void func_8010E928(StgRec *obj) {
 void func_8010E9BC(StgRec *rec) {}
 
 /* The same function as func_8010EDD4 (identical asm: tools/families.py). */
+/* Starts animation 0x10 through func_800322A8 and advances the record's state. */
 void func_8010E9C4(StgRec *rec) {
     func_800322A8((u8 *)rec, 0x10, 0);
     rec->state++;
@@ -2352,6 +2364,7 @@ void func_8010ED88(StgRec *rec) {
 }
 
 /* The same function as func_8010E9C4 (identical asm: tools/families.py). */
+/* Starts animation 0x10 through func_800322A8 and advances the record's state. */
 void func_8010EDD4(StgRec *rec) {
     func_800322A8((u8 *)rec, 0x10, 0);
     rec->state++;
@@ -2422,6 +2435,7 @@ void func_8010F004(StgRec *obj) {
 void func_8010F004(StgRec *obj);
 void func_8010ECF0(StgRec *obj);
 /* The same function as st00's func_80104474 (identical asm: tools/families.py). */
+/* Dispatches this object's record to func_8010ECF0 or func_8010F004 using f08. */
 void func_8010F074(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         func_8010F004((StgRec *)h);
@@ -2500,6 +2514,7 @@ void func_8010F2AC(StgRec *obj) {
 void func_8010F2AC(StgRec *obj);
 void func_8010F0B4(StgRec *obj);
 /* The same function as st00's func_80104474 (identical asm: tools/families.py). */
+/* Dispatches this object's record to func_8010F0B4 or func_8010F2AC using f08. */
 void func_8010F314(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         func_8010F2AC((StgRec *)h);
@@ -2673,6 +2688,9 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F674);
 #endif
 
 /* The same function as st05's func_80121FDC (identical asm: tools/families.py). */
+/* Copies the integer position into the sprite fields and picks a texture pair
+ * using f03 and f0F. Tries to allocate and initialize an effect, then releases
+ * the actor through func_800318D8. */
 void func_8010F8E8(StgRec *rec) {
     s32 x;
     s32 y;
@@ -2802,6 +2820,9 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F9F4);
 #endif
 
 /* The same function as st05's func_8012237C (identical asm: tools/families.py). */
+/* Initializes the sprite fields using the actor's fixed-point position and
+ * a texture pair selected by f03 and f0F. Saves the current position and
+ * enables mask 0x02 of f00. */
 void func_8010FC88(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, func_80121B70 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
@@ -2960,6 +2981,8 @@ void func_80036470(u8 *block);
 extern u8 D_8011C880[];
 void func_8011032C(StgRec *obj);
 /* The same function as st09's func_80114400 (identical asm: tools/families.py). */
+/* Initializes the actor record and stores in fF0 the record func_80036294 returns for f0C.
+ * Sets the starting state, scale and colour and calls func_8011032C. */
 void func_80110244(StgRec *rec) {
     rec->fF0 = PS1_A(func_80036294(rec->f0C));
     if (!(rec->f0E & 1)) {
@@ -3176,6 +3199,9 @@ void func_8011085C(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8011085C);
 #endif
 /* The same function as st09's func_80114D5C (identical asm: tools/families.py). */
+/* Updates the actor's vertical position and countdown using the linked record's
+ * heading on entry. On timeout or contact, tries to spawn a kind 7 effect
+ * and updates the actor and tail flags. */
 void func_80110BA0(StgRec *rec) {
     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
     s32 t;
@@ -3230,6 +3256,8 @@ typedef struct {
 } Stg114Scale;
 PS1_LAYOUT(Stg114Scale, 0x48);
 /* The same function as st09's func_80114EE0 (identical asm: tools/families.py). */
+/* Applies a timed vertical scale to the actor's matrix through ScaleMatrix.
+ * Restores the unit Y scale and sets mask 0x01 of the tail flags at the end. */
 void func_80110D24(StgRec *rec) {
     Stg114Scale *p = (Stg114Scale *)((u8 *)rec + 0xBC); /* PS1-layout */
 
@@ -3286,6 +3314,9 @@ PS1_LAYOUT(StgBlkBC, 0x38);
 void func_800398E0(s32 arg0);
 s32 func_80031E60(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 /* The same function as st09's func_80115014 (identical asm: tools/families.py). */
+/* Moves the actor relative to the player and its parent's indexed position.
+ * Uses the movement and collision helpers, updates the state and flags,
+ * and requests sounds and kind 9 effects during the sequence. */
 void func_80110E58(StgRec *rec) {
     StgBlkBC *blk = (StgBlkBC *)((u8 *)rec + 0xBC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -3467,6 +3498,9 @@ move_step:
 }
 
 /* The same function as st09's func_801157F0 (identical asm: tools/families.py). */
+/* Reads the actor's hit word and applies damage when its flags allow it.
+ * Updates health, colour and the defeat state, and selects a hit sound.
+ * Returns 1. */
 s32 func_80111634(StgRec *rec) {
     s32 v = rec->fD0;
     s32 dmg = v & 0x00FFFFFF;

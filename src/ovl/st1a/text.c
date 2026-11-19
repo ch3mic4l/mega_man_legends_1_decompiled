@@ -48,7 +48,7 @@ extern u32 D_8012CF28[];
  * the spawn list (func_8002EA50, with the place D_800C356D), the block and record (func_800371A0), func_8005DC10 with the entry's word and
  * the controller's next step (func_8010097C). Entry-specific: the player's f44E is 1, except in entries 2, 0xB and 0xF when both bytes of
  * the scene record (D_800C4C48, +1) are non-zero: then it is -1, f170 is cleared, f171 is 1 and the player's animation flags are reset
- * and set again (func_800423A0, func_800423C8). */
+ * and set again (Actor_action_flags_reset, func_800423C8). */
 void Stg_entry_setup(void) {
     s32 rect_off;
     s32 x, y, w, h;
@@ -80,7 +80,7 @@ void Stg_entry_setup(void) {
             *(s8 *)&pl->f44E = -1; /* as a u8 store the constant folds to 0xFF (li 0xff); the original loads -1 */
             pl->f170 = 0;
             pl->f171 = 1;
-            func_800423A0((u8 *)pl);
+            Actor_action_flags_reset((u8 *)pl);
             func_800423C8((u8 *)pl);
             break;
         }

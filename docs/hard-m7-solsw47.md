@@ -75,7 +75,7 @@ Each screened row took under one focused minute, excluding shared setup/history 
 | `st09/text_80115014:func_8011661C` | func_8011661C (st09/text_80115014) (nonmatching): MATCH | untried; unchanged FUNCTIONAL | Two +0xD6 reads still count as one distinct field (11-02, hard-m7-solsw32.md). |
 | `st03/text_801048E0:func_8010641C` | func_8010641C (st03/text_801048E0) (nonmatching): 39 differing lines, size 276 vs 236 bytes (score 2545) | untried; unchanged FUNCTIONAL | The f350-as-second-field overlapping-tail form was explicitly rejected by solsw30 review; defined position copies remain (hard-m7-solsw30.md, hard-m7-retry7c.md). |
 | `st03/text_801048E0:func_80108EC0` | func_80108EC0 (st03/text_801048E0) (nonmatching): 42 differing lines, size 540 vs 552 bytes (score 739) | untried; unchanged FUNCTIONAL | Explicit 11-03 retry7c ruling: arm duplication does not permit the one-use wait-table address held across opaque calls. |
-| `st10/text_80108C68:func_80109074` | func_80109074 (st10/text_80108C68) (nonmatching): 50 differing lines, size 440 vs 472 bytes (score 1073) | untried; unchanged FUNCTIONAL | Always-zero arithmetic turn local remains a refused device; hard-m7-walkstops1.md / hard-m7-devsweep2.md / hard-m7-solsw13.md. |
+| `st10/text_80108C68:Stg_intro_step` | Stg_intro_step (st10/text_80108C68) (nonmatching): 50 differing lines, size 440 vs 472 bytes (score 1073) | untried; unchanged FUNCTIONAL | Always-zero arithmetic turn local remains a refused device; hard-m7-walkstops1.md / hard-m7-devsweep2.md / hard-m7-solsw13.md. |
 | `st10/text_80108C68:func_8010A584` | func_8010A584 (st10/text_80108C68) (nonmatching): 12 differing lines (score 70) | miss; unchanged FUNCTIONAL | Real four-pair array view leaves register mismatch; details above. |
 | `shl_04/text:func_800D8AE4` | func_800D8AE4 (shl_04/text) (nonmatching): 37 differing lines (score 793) | untried; unchanged FUNCTIONAL | No one original sibling covers the entire sp+0x20..0x37 gap; hard-m7-leftover1.md / hard-m7-stageasm54.md. |
 | `st06/text_80106618:func_801067CC` | func_801067CC (st06/text_80106618) (nonmatching): 5 differing lines, size 180 vs 176 bytes (score 230) | untried; unchanged FUNCTIONAL | Prior natural index/pointer/do/while/typed-result and goto forms already miss. Exact prior forms need an empty block or a false return type for void func_8001E6C0; hard-m7-stagesingle1.md / hard-m7-stageasm41.md / prior solsw19. |
@@ -88,7 +88,7 @@ Each screened row took under one focused minute, excluding shared setup/history 
 | --- | --- | --- |
 | 552 | `st03:func_80108EC0` | `st04:func_80103498`, `st05:func_8010E73C`, `st06:func_8010A684`, `st08:func_80103ED0`, `st0a:func_80105D54`, `st0b:func_801085DC`, `st0c:func_80103FF4`, `st0d:func_80106708`, `st0f:func_801022B0`, `st10:func_80103674`, `st11:func_80102930`, `st12:func_80102E44`, `st13:func_8010A250`, `st19:func_801021B0`, `st1a:func_8010A87C`, `st1b:func_80103820`, `st1c:func_80101724` |
 | 352 | `st0e:func_801019DC` | `st00:func_80107060`, `st09:func_8010A68C`, `st13:func_8010C0DC`, `st14:func_801087E0`, `st1a:func_8010D124`, `st1d:func_80113788` |
-| 472 | `st10:func_80109074` | `st03:func_8010F060`, `st08:func_80108D18`, `st12:func_80105DA0`, `st13:func_80110E1C`, `st1b:func_80107DCC` |
+| 472 | `st10:Stg_intro_step` | `st03:Stg_intro_step`, `st08:func_80108D18`, `st12:func_80105DA0`, `st13:func_80110E1C`, `st1b:Stg_intro_step` |
 | 180 | `st0e:Stg_actor_reaction_begin` | `st09:Stg_actor_reaction_begin`, `st13:Stg_actor_reaction_begin`, `st14:Stg_actor_reaction_begin`, `st1d:Stg_actor_reaction_begin`, `st1d:Stg_actor_reaction_begin_alt` |
 | 408 | `st0e:Stg_actor_variant_init` | `st09:Stg_actor_variant_init`, `st13:Stg_actor_variant_init`, `st14:Stg_actor_variant_init`, `st1d:Stg_actor_variant_init` |
 | 268 | `st0e:func_80103710` | `st09:func_8010BED8`, `st14:func_8010A02C`, `st1d:func_8010965C`, `st1d:func_8010E278` |
@@ -97,7 +97,7 @@ Each screened row took under one focused minute, excluding shared setup/history 
 | 268 | `st09:func_801161E0`, `st0e:func_8010645C` | `st13:func_80103C20` |
 | 220 | `st09:func_80116104`, `st0e:func_80106380` | `st13:func_80103B44` |
 | 168 | `st09:func_8011661C`, `st0e:func_80106898` | `st13:func_8010405C` |
-| 236 | `st03:Stg_turn_relative_to_player` | `st05:func_801090AC` |
+| 236 | `st03:Stg_turn_relative_to_player` | `st05:Stg_turn_relative_to_player` |
 
 No new ruling question. No function received a naming pass because none was promoted.
 The task's measure-first approvals for main func_80018534 and func_8001246C are outside this pool and were not exercised.

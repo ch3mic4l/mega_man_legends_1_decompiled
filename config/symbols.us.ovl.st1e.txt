@@ -7,3 +7,7 @@ Stg_finish_sprite_scroll = 0x801031D8; // type:func
 Stg_draw_scroll_sprite = 0x8010320C; // type:func
 Stg_scroll_sprite_data = 0x80105330;
 Stg_reset_linked_records = 0x80100D84; // type:func
+Stg_install_object_tables = 0x801000AC; // type:func
+Stg_step_scene_controller = 0x80101158; // type:func
+Stg_spawn_radial_effect_38 = 0x80101930; // type:func
+Stg_step_radial_effect = 0x801019C0; // type:func

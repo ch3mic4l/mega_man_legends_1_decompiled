@@ -15,7 +15,13 @@ the whole log). Claims are separated by spaces, commas or semicolons:
   hits=N       N drops of `hp` in the window (a drop to 0 with `hp_max` 0 is a load, not a hit)
   heals=N      N rises of `hp` from a live value (above 0) in the window
 
-A claim the log contradicts, a log that is not there, or a pass the log does not reach is a finding.
+A claim the log contradicts, a log that is not there, or a pass the log does not reach is a finding. Fail closed on what cannot
+be read (m7-retrolint4fix2 review, finding 5): an explicit `Evidence:` line with a token outside this grammar (`hp@END=80`, a word
+of prose outside parentheses: `(...)` is a comment), or with no claim at all, is a finding naming the token; an `S` sample whose `pass` is missing or not a number, or an
+`end` line whose `pass` is not a number, makes the log unreadable (a finding naming the log and line), never a silently dropped row. A header
+that starts the grammar (`Evidence:` and a `.log` path) and does not parse is a malformed header (a finding naming what is wrong:
+`passes 10–20` with an en dash, no `:` before the claims), never skipped (m7-retrolint4fix3 review, finding 3); `Evidence:` before
+a folder, a card or prose, or a log named with only a `(...)` remark, is not a log claim and is not read.
 
 Window coverage (checked before any claim, retrolint2 review P2): the log covers passes FIRST..LAST, FIRST its first `S` sample and
 LAST the later of its last sample and its `end` line. Sampling-boundary policy: the log's step is the smallest gap between two
@@ -30,34 +36,70 @@ import re
 from pathlib import Path
 
 LINE_RE = re.compile(r"^[\s#>*_`-]*Evidence:[*_`]*\s*`?(?P<path>[^\s`]+\.log)`?(?:\s+passes\s+(?P<a>\d+)\s*(?:-|\.\.)\s*(?P<b>\d+))?\s*:\s*(?P<claims>.*)$")
+# An explicit evidence header: `Evidence:` and a `.log` path, the start of the grammar. A line that starts so and fails LINE_RE is a
+# malformed header (a finding), never skipped (m7-retrolint4fix3 review, finding 3: `passes 10–20` with an en dash, a missing `:`).
+# `Evidence:` before a folder, a card or prose (`Evidence: build/pc/x/ (local)`) is not a log claim and stays unread.
+HEAD_RE = re.compile(r"^[\s#>*_`-]*Evidence:[*_`]*\s*`?(?P<path>[^\s`]+\.log)(?![\w.])")
 CLAIM_RE = re.compile(r"^(?P<key>[A-Za-z_][\w]*)(?:@(?P<at>\d+|end))?=(?P<val>-?\w+)$")
 
 
+def malformed(text):
+    """[(line number, finding text)] of the text's evidence headers (HEAD_RE) that LINE_RE does not read, naming what is wrong."""
+    out = []
+    for i, line in enumerate(text.splitlines(), 1):
+        h = HEAD_RE.match(line)
+        if not h or LINE_RE.match(line):
+            continue
+        rest = line[h.end():].lstrip("` ")
+        if not re.sub(r"\([^()]*\)|[\s.,;*_`]", "", rest):
+            continue                                        # a log named with only a `(...)` remark: a pointer, no figure
+        if re.match(r"passes\b", rest) and not re.match(r"passes\s+\d+\s*(?:-|\.\.)\s*\d+\s*:", rest):
+            why = "its window is not `passes A-B` or `passes A..B` (digits, an ASCII hyphen or `..`) followed by `:`"
+        elif ":" not in rest:
+            why = "no `:` separates the log from its claims"
+        else:
+            why = "only `passes A-B` may stand between the log and the `:` before its claims"
+        out.append((i, f"evidence {h.group('path')}: malformed header ({why}): write `Evidence: PATH [passes A-B]: CLAIM ...`, "
+                       "or drop `Evidence:` if the line is prose"))
+    return out
+
+
 def declared(text):
-    """[(line number, path, (A, B) or None, [claim tokens])] of the text's evidence lines that declare at least one figure."""
+    """[(line number, path, (A, B) or None, [claim tokens])] of the text's explicit evidence lines (malformed tokens kept: check()
+    reports them)."""
     out = []
     for i, line in enumerate(text.splitlines(), 1):
         m = LINE_RE.match(line)
         if not m:
             continue
-        toks = [t.strip("`*.") for t in re.split(r"[\s,;]+", m.group("claims")) if t.strip("`*.")]
-        if any(CLAIM_RE.match(t) for t in toks):
-            win = (int(m.group("a")), int(m.group("b"))) if m.group("a") else None
-            out.append((i, m.group("path"), win, toks))
+        claims = re.sub(r"\([^()]*\)", " ", m.group("claims"))      # a parenthesised remark is a comment, not a claim
+        toks = [t.strip("`*.") for t in re.split(r"[\s,;]+", claims) if t.strip("`*.")]
+        win = (int(m.group("a")), int(m.group("b"))) if m.group("a") else None
+        out.append((i, m.group("path"), win, toks))
     return out
 
 
+class MalformedLog(ValueError):
+    """A state line the log cannot be read by: the log gives no evidence."""
+
+
 def read_log(path):
-    """([(pass, {key: value})] of the S lines in pass order, {key: value} of the end line or None)."""
+    """([(pass, {key: value})] of the S lines in pass order, {key: value} of the end line or None). An `S` line without a numeric
+    pass, or an `end` line with a non-numeric one, raises MalformedLog naming the line."""
     rows, end = [], None
-    with open(path, errors="replace") as f:
-        for line in f:
-            if line.startswith("S ") or line.startswith("end "):
+    with open(path, "rb") as f:
+        for n, raw in enumerate(f, 1):
+            if raw.startswith(b"S ") or raw.startswith(b"end "):
+                line = raw.decode("utf-8")              # strict: a state line that does not decode is an error, never a guess
                 d = dict(kv.split("=", 1) for kv in line.split()[1:] if "=" in kv)
                 if line.startswith("end "):
+                    if "pass" in d and not d["pass"].isdigit():
+                        raise MalformedLog(f"{path}:{n}: the end line's pass is not a number (pass={d['pass']})")
                     end = d
                 elif d.get("pass", "").isdigit():
                     rows.append((int(d["pass"]), d))
+                else:
+                    raise MalformedLog(f"{path}:{n}: an `S` sample with no numeric pass ({line.strip()[:60]})")
     rows.sort(key=lambda r: r[0])
     return rows, end
 
@@ -116,17 +158,32 @@ def resolve(path, tree):
 def check(text, tree, cache=None):
     """-> [(line number, finding text)] for the text's evidence lines, against the logs they name."""
     cache = {} if cache is None else cache
-    out = []
+    out = malformed(text)
     for line, path, win, toks in declared(text):
+        bad = [t for t in toks if not CLAIM_RE.match(t)]
+        for t in bad:
+            out.append((line, f"evidence {path}: `{t}` is not a claim (KEY=V, KEY@P=V, KEY@end=V, hits=N, heals=N): "
+                              "write it in the grammar, or leave figures out of the Evidence line"))
+        if not toks:
+            out.append((line, f"evidence {path} declares no claim: give one (KEY=V, ...) or drop the line"))
+        if len(bad) == len(toks):
+            continue                                        # nothing left to check against the log
         full = resolve(path, tree)
         if full not in cache:
             try:
                 cache[full] = read_log(full)
             except OSError:
                 cache[full] = None
+            except UnicodeDecodeError as e:
+                cache[full] = f"evidence {path} has a state line that is not UTF-8 ({e.reason} at byte {e.start}): its claims cannot be checked"
+            except MalformedLog as e:
+                cache[full] = f"evidence {path} is malformed ({e}): its claims cannot be checked"
         log = cache[full]
         if log is None:
             out.append((line, f"evidence {path} is not there: keep the cited log (or name it by an absolute path in the tree that holds it)"))
+            continue
+        if isinstance(log, str):
+            out.append((line, log))
             continue
         rows, end = log
         gaps = uncovered(rows, end, win)                   # coverage first: never a silent intersection of window and samples

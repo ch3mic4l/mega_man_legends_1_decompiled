@@ -13,3 +13,5 @@ Stg_shot_init = 0x801131C4; // type:func
 Stg_row_table_alloc = 0x80108478; // type:func
 Stg_integrate_clamped_velocity = 0x80112638; // type:func
 Stg_leash_obj_init = 0x8010B938; // type:func
+Stg_actor_shadow_step = 0x80101F80; // type:func
+St0a_shadow_handlers = 0x80115900;

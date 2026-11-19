@@ -73,6 +73,26 @@ def parse_state_line(line):
     if m:
         # m7-segroute62: every in-use record of the two 0x10C pools (the arena boss's shots; src/pc/game/jev_link.c)
         out["shots"] = parse_recs(m.group(1))
+    m = PIECES_RE.search(line)
+    if m:
+        # m7-segroute114: the stage pieces the save would clear once worn down (src/pc/game/jev_link.c, append_pieces)
+        out["pieces"] = parse_pieces(m.group(1))
+    return out
+
+
+PIECES_RE = re.compile(r" pieces=(\S+)")
+
+
+def parse_pieces(text):
+    """The items of a `pieces=` value: [{rec, x, z, d}] ('-': none)."""
+    if text == "-":
+        return []
+    out = []
+    for item in text.split(","):
+        m = re.fullmatch(r"p(\d+):(-?\d+):(-?\d+):(\d+)", item)
+        if not m:
+            raise ValueError(f"bad pieces item {item!r}")
+        out.append(dict(zip(("rec", "x", "z", "d"), (int(v) for v in m.groups()))))
     return out
 
 

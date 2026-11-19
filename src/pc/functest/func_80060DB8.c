@@ -5,7 +5,7 @@
  *   2. the snapshot test, in order, each a branch to the reset: lbu snap+0xB != lb D_800B5320 (the mode byte, which is the player's
  *      +0x170: 0x800B51B0 + 0x170; sign-extended, the snapshot byte not); lhu snap+8 != lhu D_800B5600 (one halfword over the first two list bytes); lbu snap+0xA != lbu D_800B5602. All three
  *      equal: return 1, nothing written;
- *   3. the reset: func_800423A0(player), func_800423C8(player); then snap+0xB and player+0x170 are loaded again (lbu / lb, after the
+ *   3. the reset: Actor_action_flags_reset(player), func_800423C8(player); then snap+0xB and player+0x170 are loaded again (lbu / lb, after the
  *      calls) and when they differ func_8002EE90(8, 0x80); then the byte player+0x110 = 0; return 1.
  *
  * The two player callees run for real (wraps.c's observer around them: ft_obs_pre / ft_obs_post, FUNCTEST_DOUBLES); func_8002EE90 is

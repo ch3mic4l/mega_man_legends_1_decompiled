@@ -75,7 +75,7 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | `main/game_8002D004` | `func_8002FA38` | 16 / 435; 440/444 B | untried | Save order/dead alias local; no original-slot argument for a register alias. `hard-m7-retry11b.md` |
 | `st1a/text_8012B97C` | `func_8012C1C0` | 17 / 405; 104/104 B | untried | Cell/corner widths, locals and neutral reuse already tried; load/register order remains. `hard-m7-retry2a.md` |
 | `st1a/text_80113460` | `func_80116874` | 21 / 1234; 304/316 B | untried | One sub-record pass plus word store; callee type disagrees with a new typed pass; foreign callee stays unchanged. `hard-m7-stagerule1.md` |
-| `main/game_80014394` | `func_8001456C` | 25 / 1115; 1360/1364 B | untried | Independent packet stores already tried; CLUT branch/default layout remains. `hard-m7-retry4a.md` |
+| `main/game_80014394` | `Title_menu_tabs_draw` | 25 / 1115; 1360/1364 B | untried | Independent packet stores already tried; CLUT branch/default layout remains. `hard-m7-retry4a.md` |
 | `st11/text_801041A4` | `func_80106558` | 27 / 2745; 352/316 B | untried | Flag-word initialization and call scheduling; broad/named clears already logged. `hard-m7-retry7b.md` |
 | `main/game_8005ECE0` | `func_80060618` | 29 / 358; 1256/1256 B | untried | Register swap and old do/while device; no new permitted form identified. `hard-m7-retry11b.md` |
 | `main/game_80063BA8` | `func_80063C30` | 31 / 823; 704/704 B | untried | Active-byte absolute load/base sharing; old negative subscript remains UB. `hard-m7-retry11b.md` |

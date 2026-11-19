@@ -12,9 +12,9 @@
 void func_80102C50(StgRec *);
 void func_8010299C(StgRec *);
 
-void func_8010291C(StgFx *);
+void StgFx_step_growing_fade(StgFx *);
 
-void func_801022C0(StgRec *);
+void StgFx_step_radial_fall(StgRec *);
 
 void func_80031824(u8 *arg0);
 
@@ -28,10 +28,9 @@ extern s8 D_800B5320;
 /* Stores the addresses of D_801033D0, D_80103470, D_8010348C, D_80103490, D_801034AC and
  * D_801034C0, in that order, in the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and
  * +0x6C; then D_800B5320 = 0 (byte). */
-/* Proposed Stg_install_object_tables: installs the six object-table addresses in scratchpad 0x58..0x6C
- * and clears D_800B5320. Other overlay copies defer the family rename.
- */
-void func_8010009C(void) {
+/* Installs the six object-table addresses in scratchpad 0x58..0x6C
+ * and clears D_800B5320. */
+void Stg_install_object_tables(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_801033D0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80103470);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8010348C);

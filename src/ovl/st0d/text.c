@@ -598,6 +598,7 @@ void func_80101034(StgRec *rec) {
     }
 }
 
+/* The first callback in D_8010CEEC leaves the stage record untouched. */
 void func_80101110(StgRec *rec) {}
 
 
@@ -628,8 +629,10 @@ void func_80101118(StgRec *rec) {
     }
 }
 
+/* This D_8010CEEC callback takes the stage record and does no work. */
 void func_801011BC(StgRec *rec) {}
 
+/* This D_8010CEEC callback takes the stage record and does no work. */
 void func_801011C4(StgRec *rec) {}
 
 extern u8 D_8010C874;
@@ -1034,6 +1037,7 @@ void func_80101A60(StgRec *rec) {
     }
 }
 
+/* The first callback in D_8010D258 leaves the stage record untouched. */
 void func_80101BE0(StgRec *rec) {}
 
 extern s32 D_8010CF74;

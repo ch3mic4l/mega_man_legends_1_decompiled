@@ -21,7 +21,7 @@ void func_8010CC40(StgRec *arg0, s32 arg1);
 /* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
  * is not read. The actor is unidentified, so it keeps its address name. */
-void func_8010C698(StgRec *actor, s32 arg1) {
+void func_8010C698(StgRec *actor, s32 param) {
     u32 probe;
     s32 turn;
     s32 ground_y;
@@ -30,6 +30,8 @@ void func_8010C698(StgRec *actor, s32 arg1) {
     s32 turn_8;
     u8 *sub = (u8 *)actor + 0x348; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u32 anim_frame;
+    s32 actor_y;
 
     switch (actor->f08) {
     case 0:
@@ -43,6 +45,7 @@ void func_8010C698(StgRec *actor, s32 arg1) {
         actor->f54 = (actor->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
         actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         actor->f58 = (actor->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
+        /* NEEDED: Removing the byte mask changes 40 lines (1088 -> 1084 B). */
         if (func_8010CF7C(actor, &probe) & 0xFF) {
             return;
         }
@@ -70,9 +73,11 @@ void func_8010C698(StgRec *actor, s32 arg1) {
         actor->f09 = actor->f09 + 1;
         break;
     case 3:
+        /* NEEDED: Dropping the signed halfword cast changes 40 lines (1088 -> 1080 B). */
         turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64);
         probe = turn;
         actor->f56 = (actor->f56 + turn) & 0xFFF;
+        /* NEEDED: Removing the byte mask changes 38 lines (1088 -> 1084 B). */
         if (func_8010CF7C(actor, &probe) & 0xFF) {
             return;
         }
@@ -85,7 +90,8 @@ void func_8010C698(StgRec *actor, s32 arg1) {
         func_8010CCC8(actor);
         goto animate;
     case 4:
-        if (actor->fA4 == 0 || actor->fA4 == 8) {
+        anim_frame = actor->fA4;
+        if (anim_frame == 0 || anim_frame == 8) {
             func_8001A050(0x109, &actor->pos);
             func_800322A8((u8 *)actor, 4, 0);
             func_8010CDB0(actor, 1U);
@@ -96,6 +102,7 @@ void func_8010C698(StgRec *actor, s32 arg1) {
         } else {
             func_80032488(actor);
         }
+        /* NEEDED: Removing the byte mask changes 36 lines (1088 -> 1084 B). */
         if (func_8010CF7C(actor, &probe) & 0xFF) {
             return;
         }
@@ -115,6 +122,7 @@ void func_8010C698(StgRec *actor, s32 arg1) {
         } else {
             func_80032488(actor);
         }
+        /* NEEDED: Removing the byte mask changes 34 lines (1088 -> 1084 B). */
         if (func_8010CF7C(actor, &probe) & 0xFF) {
             return;
         }
@@ -124,14 +132,17 @@ void func_8010C698(StgRec *actor, s32 arg1) {
         break;
     case 6:
         actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        /* NEEDED: Dropping the signed halfword cast changes 33 lines (1088 -> 1080 B). */
         probe = (s16)func_80048E6C((u8 *)actor) - 0x258;
-        if (probe < (u32)actor->pos.y) {
+        actor_y = actor->pos.y;
+        if (probe < (u32)actor_y) {
             actor->f46 = -0x100;
-        } else if ((u32)actor->pos.y < probe) {
+        } else if ((u32)actor_y < probe) {
             actor->f46 = 0x40;
         } else {
             actor->f46 = 0;
         }
+        /* NEEDED: Removing the byte mask changes 30 lines (1088 -> 1084 B). */
         if (func_8010CF7C(actor, &probe) & 0xFF) {
             return;
         }
@@ -208,26 +219,29 @@ void func_8010CAD8(StgRec *r, s32 param2) {
 /* Sets the sub-record at +0x348 (StgSubTail): f18 = 0, the halfword at +0x1A = a turn value and the halfword at +0x1C = 0.
  * The turn value is ((rand() * halfword at scratchpad 0x2) & 0xF) - 8, times 4, when arg1 is 0; otherwise 0x10 if mask 0x1000 of
  * arg1 is set, and negated if mask 0x2000 is set; with neither mask it keeps the halfword at +0x362. */
-void func_8010CC40(StgRec *r, s32 arg1) {
+void func_8010CC40(StgRec *r, s32 turn_flags) {
     s32 bits;
     s32 sv;
-    u16 ang;
+    u32 ang;
     StgSubTail *tail;
 
+    /* NEEDED: Dropping the unsigned halfword cast changes 1 line (136 -> 136 B). */
     ang = (u16)r->f362;
     tail = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout: the sub-record at +0x348, viewed as StgSubTail */
-    if (arg1 == 0) {
+    if (turn_flags == 0) {
         ang = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
-        bits = arg1 >> 0xC;
+        bits = turn_flags >> 0xC;
         if (bits & 1) {
             ang = 0x10;
         }
         if (bits & 2) {
+            /* NEEDED: Dropping the signed halfword cast changes 4 lines (136 -> 132 B). */
             sv = (s16)ang;
             ang = -sv;
         }
     }
+    /* NEEDED: Using the three StgRec tail members directly changes 8 lines (136 -> 136 B). */
     tail->f18 = 0;
     *(s16 *)((u8 *)tail + 0x1A) = ang; /* PS1-layout: the unnamed bytes at +0x1A of StgSubTail (pad1A) */
     *(s16 *)((u8 *)tail + 0x1C) = 0; /* PS1-layout: the unnamed bytes at +0x1C of StgSubTail (pad1A) */

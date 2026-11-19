@@ -121,7 +121,7 @@ extern s8 D_80118514;
 s32 func_80042238(u8 *);
 void func_801023A4(StgRec *arg0);
 void func_8001E6C0(s32, s32, s32);
-void func_80039E50(void);
+void Camera_start_player(void);
 void Camera_move_start(s32 *, s32, s32, s32);
 void func_80053AA4(s32);
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
@@ -134,7 +134,7 @@ u32 func_8003A13C(void);
  * count f10 down or wait for D_80098A58 mask 0x08000000 to clear, set the f24 record's f0D and
  * f0E and call func_80053A08; cases 4 and 10 reposition the f24 record and store constants into
  * the object at D_800BC730; cases 11 to 13 advance on position tests of the f24 record. After
- * the switch, when func_8001DE84() is nonzero and f04 == 1: calls func_80039E50() if f05 < 5,
+ * the switch, when func_8001DE84() is nonzero and f04 == 1: calls Camera_start_player() if f05 < 5,
  * calls func_80053AA4(0), sets D_80118514 = 1, f05 = 0 and f04++. */
 void func_80102498(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -182,7 +182,7 @@ void func_80102498(StgRec *r) {
         break;
     case 4:
         if (--r->f10 == 0) {
-            func_80039E50();
+            Camera_start_player();
             rec->f56 = 0xA78;
             rec->f0D = 6;
             rec->f0E = 1;
@@ -302,7 +302,7 @@ void func_80102498(StgRec *r) {
     }
     if (func_8001DE84() != 0 && r->f04 == 1) {
         if (r->f05 < 5) {
-            func_80039E50();
+            Camera_start_player();
         }
         func_80053AA4(0);
         D_80118514 = 1;
@@ -2681,22 +2681,22 @@ void func_801072C8(StgRec *r) {
 /* Calls func_8010683C, func_800322A8(rec, 3, rand() & 3), func_80107028(rec, 1) and
  * func_80107008(rec, 0). Then f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++ and
  * func_8001A050(0x109, &pos). */
-void func_80107364(StgRec *r) {
-    u16 temp_v0;
-    u8 temp_v1; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
+void func_80107364(StgRec *rec) {
+    u16 lowered_y;
+    u8 next_step; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
 
-    func_8010683C(r);
-    func_800322A8((u8 *) r, 3, rand() & 3);
-    func_80107028((u8 *) r, 1U);
-    func_80107008((u8 *) r, 0U);
-    temp_v1 = r->f08 + 1;
-    r->f46 = -0x10;
-    r->f74 = 1;
-    temp_v0 = r->pos.y - 0x50;
-    r->pos.y = temp_v0;
-    r->f20 = (u32) temp_v0 << 0x10;
-    r->f08 = temp_v1;
-    func_8001A050(0x109, &r->pos);
+    func_8010683C(rec);
+    func_800322A8((u8 *) rec, 3, rand() & 3);
+    func_80107028((u8 *) rec, 1U);
+    func_80107008((u8 *) rec, 0U);
+    next_step = rec->f08 + 1;
+    rec->f46 = -0x10;
+    rec->f74 = 1;
+    lowered_y = rec->pos.y - 0x50;
+    rec->pos.y = lowered_y;
+    rec->f20 = (u32) lowered_y << 0x10;
+    rec->f08 = next_step;
+    func_8001A050(0x109, &rec->pos);
 }
 
 /* Per frame: calls func_80031824(rec) when pos.y, compared as unsigned, is below
@@ -2796,32 +2796,32 @@ void func_80032488(void *);
  * to +0x5C. Calls D_80113AF8[f08](rec, f28), then when mask 0x02 of f00 is set
  * func_8002C8CC(rec, 0x30, 0x200, 0). Then when state is nonzero calls func_80032488(rec); else
  * state++. */
-void func_801076BC(ObjHdr *arg0) {
+void func_801076BC(ObjHdr *obj) {
     u32 param;
-    u8 cur;
+    u8 state; /* NEEDED: widening to u32 or s32 changes 1 line. */
 
     s32 fx;
     s32 fy;
     s32 fz;
 
-    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14);
-    fx = ((StgMove *)arg0)->fix.x;
-    fy = ((StgMove *)arg0)->fix.y;
-    fz = ((StgMove *)arg0)->fix.z;
-    param = ((StgRec *)arg0)->f28;
-    ((StgMove *)arg0)->fix2.x = fx;
-    ((StgMove *)arg0)->fix2.y = fy;
-    ((StgMove *)arg0)->fix2.z = fz;
-    ((StgRec *)arg0)->f40 = param;
-    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54);
-    PS1_FN(StgFnPA, D_80113AF8[((StgRec *)arg0)->f08])((StgRec *)arg0, param);
-    if (((StgRec *)arg0)->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    fx = ((StgMove *)obj)->fix.x;
+    fy = ((StgMove *)obj)->fix.y;
+    fz = ((StgMove *)obj)->fix.z;
+    param = ((StgRec *)obj)->f28;
+    ((StgMove *)obj)->fix2.x = fx;
+    ((StgMove *)obj)->fix2.y = fy;
+    ((StgMove *)obj)->fix2.z = fz;
+    ((StgRec *)obj)->f40 = param;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    PS1_FN(StgFnPA, D_80113AF8[((StgRec *)obj)->f08])((StgRec *)obj, param);
+    if (((StgRec *)obj)->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
-    cur = ((StgRec *)arg0)->state;
-    if (cur != 0) {
-        func_80032488(arg0);
+    state = ((StgRec *)obj)->state;
+    if (state != 0) {
+        func_80032488(obj);
         return;
     }
-    ((StgRec *)arg0)->state = (u8)(cur + 1);
+    ((StgRec *)obj)->state = state + 1;
 }

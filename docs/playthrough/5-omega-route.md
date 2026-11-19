@@ -10,7 +10,7 @@ m7-segroute104's `build/pc/segroute104/mbwon.mcd`. Each card's life agrees with 
 How to read it:
 - Every card here is `generate: true` (a save by `pc_game --save-at` at a pass the route picks, not at a save point), and every
   later card is `chain: copy`. That is the one non-input step each link has: the save itself.
-- Continue sets life from life_max (`func_8003BE6C`), so a card saved below life_max is a **join** that refills the difference.
+- Continue sets life from life_max (`Actor_stage_reset`), so a card saved below life_max is a **join** that refills the difference.
 - No card in the chain has a forge key (`stage`, `entry`, `pos`, `car`, `chapter`, `set_flags`, `clear_flags`, `equipment`,
   `player_bytes`) or any override; that is what `tools/pc/release_check.py` would apply.
 - Press-file headers: the Uptown to street-3 legs' headers still name inherited forges ("the Woods 0x604 forge", and

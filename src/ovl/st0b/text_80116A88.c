@@ -915,17 +915,17 @@ void func_8011754C(StgRec *rec) {
     }
 }
 
-void func_800423A0(u8 *);
+void Actor_action_flags_reset(u8 *);
 extern s8 D_800B5325;
 extern s8 D_800B55F9;
 extern s8 D_800C1B11;
 
-/* 0: func_800423A0(D_800B51B0), D_800B55F9 = 1, D_800B5325 = 0, func_8001D854(0x10); when mask 0x8000000 of D_80098A58 is set, func_80053AA4(0) and Cd_enqueue_2(0, 1, 0);
+/* 0: Actor_action_flags_reset(D_800B51B0), D_800B55F9 = 1, D_800B5325 = 0, func_8001D854(0x10); when mask 0x8000000 of D_80098A58 is set, func_80053AA4(0) and Cd_enqueue_2(0, 1, 0);
  * func_80053A08(0, 0x12), state++. 1: when that mask is clear: func_8001A008(0x101, 0, 0), D_800C1B10 = 10, D_800C1B11 = 0, f08 = 2, f09 = 0, state = 0. */
 void func_80117830(StgRec *h) {
     switch (h->state) {
     case 0:
-        func_800423A0(D_800B51B0);
+        Actor_action_flags_reset(D_800B51B0);
         D_800B55F9 = 1;
         D_800B5325 = 0;
         func_8001D854(0x10);

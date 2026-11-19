@@ -147,7 +147,7 @@ A zero here is not a promotion; the body must also satisfy the rulings.
 | `func_8003AD14` | 50 | 277 | 1068/1068 |
 | `Stage_choice_increment` | 6 | 35 | 132/132 |
 | `Stage_choice_set` | 10 | 60 | 116/116 |
-| `func_8003BE6C` | 5 | 51 | 528/528 |
+| `Actor_stage_reset` | 5 | 51 | 528/528 |
 | `func_8003EEC0` | 6 | 225 | 712/712 |
 | `func_80040818` | 125 | 4169 | 760/724 |
 | `func_800414F0` | 39 | 1742 | 596/604 |

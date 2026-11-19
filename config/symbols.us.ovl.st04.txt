@@ -4,3 +4,4 @@ Stg_entry_setup = 0x80100268; // type:func
 Stg_near_actor_step = 0x80102358; // type:func
 Stg_near_actor_init = 0x80102198; // type:func
 Stg_pick_weighted_branch = 0x801076F0; // type:func
+St04_init_kind_13 = 0x801067A8; // type:func
