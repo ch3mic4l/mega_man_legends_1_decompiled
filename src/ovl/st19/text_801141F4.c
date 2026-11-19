@@ -451,18 +451,17 @@ void func_80114690(void *arg0, StgInitB *arg1, s32 arg2);
  * the word at +0x10 of D_800C4C48 with fixed values and calls func_80114668 / func_80114690 on the
  * sub-record with fixed indices. Finally func_801146B8 and an increment of the first halfword of
  * the sub-record. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is held in a saved register across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
 void func_801141F4(ObjHdr *h) {
-    u8 *scene;
-    StgTabRec *sub;
+    SceneRec *scene;
+    StgInit *sub;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
-    sub = (StgTabRec *)((u8 *)h + 0x4E0); /* PS1-layout */
-    scene = D_800C4C48; /* set here, after the byte copy and before the f08 test: as an initialiser the address is formed earlier */
-    /* PS1-layout: every (scene + 0x10) read below is the scene word D_800C4C58 (+0x10 of the scene record) */
+    sub = (StgInit *)((StgRec *)h)->f4E0;
+    scene = (SceneRec *)D_800C4C48;
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, NULL);
         ((StgRec *)h)->f158 = 0x02000200;
@@ -471,104 +470,101 @@ void func_801141F4(ObjHdr *h) {
         ((StgRec *)h)->f78 = 0;
         ((StgRec *)h)->fAC = 0;
         ((StgRec *)h)->fAD = 0xFF;
-        *(u16 *)((u8 *)h + 0x4E2) = 0; /* PS1-layout */
-        *(u16 *)((u8 *)h + 0x4E0) = 0; /* PS1-layout */
-        func_80114668(h, (StgInitA *)sub, 0);
-        func_80114690(h, (StgInitB *)sub, 0);
+        sub->f02 = 0;
+        sub->f00 = 0;
+        func_80114668(h, sub, 0);
+        func_80114690(h, sub, 0);
         ((StgRec *)h)->f08 += 1;
     }
     func_801141B8((StgRec *)h);
     switch (D_800C4C50) {
     case 0:
-        if (*(s32 *)(scene + 0x10) == 1) { /* PS1-layout */
-            func_80114690(h, (StgInitB *)sub, 0);
-            func_80114668(h, (StgInitA *)sub, 0);
+        if (scene->f10 == 1) {
+            func_80114690(h, sub, 0);
+            func_80114668(h, sub, 0);
         }
         break;
     case 7:
-        if (*(s32 *)(scene + 0x10) == 1) {
-            func_80114668(h, (StgInitA *)sub, 1);
+        if (scene->f10 == 1) {
+            func_80114668(h, sub, 1);
         }
-        if (*(s32 *)(scene + 0x10) == 0x14) {
-            func_80114690(h, (StgInitB *)sub, 1);
-            func_80114668(h, (StgInitA *)sub, 2);
+        if (scene->f10 == 0x14) {
+            func_80114690(h, sub, 1);
+            func_80114668(h, sub, 2);
         }
         break;
     case 9:
-        if (*(s32 *)(scene + 0x10) == 1) {
-            func_80114668(h, (StgInitA *)sub, 3);
+        if (scene->f10 == 1) {
+            func_80114668(h, sub, 3);
         }
-        if (*(s32 *)(scene + 0x10) == 0x18) {
-            func_80114668(h, (StgInitA *)sub, 4);
+        if (scene->f10 == 0x18) {
+            func_80114668(h, sub, 4);
         }
-        if (*(s32 *)(scene + 0x10) == 0x20) {
-            func_80114668(h, (StgInitA *)sub, 0xC);
+        if (scene->f10 == 0x20) {
+            func_80114668(h, sub, 0xC);
         }
         break;
     case 11:
-        if (*(s32 *)(scene + 0x10) == 1) {
-            func_80114690(h, (StgInitB *)sub, 3);
-            func_80114668(h, (StgInitA *)sub, 5);
+        if (scene->f10 == 1) {
+            func_80114690(h, sub, 3);
+            func_80114668(h, sub, 5);
         }
-        if (*(s32 *)(scene + 0x10) == 0x14) {
-            func_80114668(h, (StgInitA *)sub, 5);
+        if (scene->f10 == 0x14) {
+            func_80114668(h, sub, 5);
         }
-        if (*(s32 *)(scene + 0x10) == 0x32) {
-            func_80114668(h, (StgInitA *)sub, 5);
+        if (scene->f10 == 0x32) {
+            func_80114668(h, sub, 5);
         }
         break;
     case 12:
-        if (*(s32 *)(scene + 0x10) == 1) {
-            func_80114668(h, (StgInitA *)sub, 5);
-            func_80114690(h, (StgInitB *)sub, 3);
+        if (scene->f10 == 1) {
+            func_80114668(h, sub, 5);
+            func_80114690(h, sub, 3);
         }
-        if (*(s32 *)(scene + 0x10) == 0x32) {
-            func_80114668(h, (StgInitA *)sub, 5);
+        if (scene->f10 == 0x32) {
+            func_80114668(h, sub, 5);
         }
-        if (*(s32 *)(scene + 0x10) == 0x8C) {
-            func_80114668(h, (StgInitA *)sub, 7);
+        if (scene->f10 == 0x8C) {
+            func_80114668(h, sub, 7);
         }
         break;
     case 14:
-        if (*(s32 *)(scene + 0x10) == 1) {
-            func_80114668(h, (StgInitA *)sub, 8);
-            func_80114690(h, (StgInitB *)sub, 4);
+        if (scene->f10 == 1) {
+            func_80114668(h, sub, 8);
+            func_80114690(h, sub, 4);
         }
-        if (*(s32 *)(scene + 0x10) == 0xA) {
-            func_80114668(h, (StgInitA *)sub, 9);
-            func_80114690(h, (StgInitB *)sub, 5);
+        if (scene->f10 == 0xA) {
+            func_80114668(h, sub, 9);
+            func_80114690(h, sub, 5);
         }
         break;
     case 16:
-        if (*(s32 *)(scene + 0x10) == 0xA) {
-            func_80114668(h, (StgInitA *)sub, 0xA);
-            func_80114690(h, (StgInitB *)sub, 2);
+        if (scene->f10 == 0xA) {
+            func_80114668(h, sub, 0xA);
+            func_80114690(h, sub, 2);
         }
-        if (*(s32 *)(scene + 0x10) == 0x29) {
-            func_80114668(h, (StgInitA *)sub, 0xA);
-            func_80114690(h, (StgInitB *)sub, 2);
+        if (scene->f10 == 0x29) {
+            func_80114668(h, sub, 0xA);
+            func_80114690(h, sub, 2);
         }
-        if (*(s32 *)(scene + 0x10) == 0x32) {
-            func_80114668(h, (StgInitA *)sub, 0xA);
+        if (scene->f10 == 0x32) {
+            func_80114668(h, sub, 0xA);
         }
-        if (*(s32 *)(scene + 0x10) == 0x46) {
-            func_80114668(h, (StgInitA *)sub, 0xA);
-            func_80114690(h, (StgInitB *)sub, 7);
+        if (scene->f10 == 0x46) {
+            func_80114668(h, sub, 0xA);
+            func_80114690(h, sub, 7);
         }
         break;
     case 17:
-        if (*(s32 *)(scene + 0x10) == 1) {
-            func_80114668(h, (StgInitA *)sub, 0xB);
-            func_80114690(h, (StgInitB *)sub, 6);
+        if (scene->f10 == 1) {
+            func_80114668(h, sub, 0xB);
+            func_80114690(h, sub, 6);
         }
         break;
     }
     func_801146B8((u8 *)h, sub);
-    *(u16 *)sub += 1; /* PS1-layout: the first halfword of the record at 0x4E0 */
+    sub->f00 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_801141F4);
-#endif
 
 extern u32 D_80119CCC[];
 /* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from D_80119CCC[idx]. */
@@ -1184,7 +1180,7 @@ void func_80115888(StgRec *obj) {
     PS1_FN(StgFn, D_8011A3A8[obj->f09])(obj);
 }
 
-void func_80116088(u8 *, StgTabRec *);
+void func_80116088(u8 *, void *);
 void func_80116038(void *arg0, StgInitB *arg1, s32 arg2);
 void func_80116060(void *arg0, StgInitA *arg1, s32 arg2);
 
@@ -1194,18 +1190,17 @@ void func_80116060(void *arg0, StgInitA *arg1, s32 arg2);
  * each case compares the word at +0x10 of D_800C4C48 with fixed values and calls func_80116060 /
  * func_80116038 on the sub-record with fixed indices. Finally func_80116088 and an increment of
  * the first halfword of the sub-record. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is held in a saved register across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
 void func_801158C4(ObjHdr *h) {
-    u8 *scene;
-    StgTabRec *sub;
+    SceneRec *scene;
+    StgInit *sub;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
-    sub = (StgTabRec *)((u8 *)h + 0x4E0); /* PS1-layout */
-    scene = D_800C4C48; /* set here, after the byte copy and before the f08 test: as an initialiser the address is formed earlier */
-    /* PS1-layout: every (scene + 0x10) read below is the scene word D_800C4C58 (+0x10 of the scene record) */
+    sub = (StgInit *)((StgRec *)h)->f4E0;
+    scene = (SceneRec *)D_800C4C48;
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, NULL);
         ((StgRec *)h)->f158 = 0x02000200;
@@ -1214,186 +1209,183 @@ void func_801158C4(ObjHdr *h) {
         ((StgRec *)h)->f78 = 0;
         ((StgRec *)h)->fAC = 0;
         ((StgRec *)h)->fAD = 0xFF;
-        *(u16 *)((u8 *)h + 0x4E2) = 0; /* PS1-layout */
-        *(u16 *)((u8 *)h + 0x4E0) = 0; /* PS1-layout */
-        func_80116060(h, (StgInitA *)sub, 0);
-        func_80116038(h, (StgInitB *)sub, 0x1B);
+        sub->f02 = 0;
+        sub->f00 = 0;
+        func_80116060(h, sub, 0);
+        func_80116038(h, sub, 0x1B);
         ((StgRec *)h)->f08 += 1;
     }
     func_80115888((StgRec *)h);
     switch (D_800C4C50) {
     case 0:
-        if (*(s32 *)(scene + 0x10) == 1) {
-            func_80116060(h, (StgInitA *)sub, 0);
+        if (scene->f10 == 1) {
+            func_80116060(h, sub, 0);
         }
-        if (*(s32 *)(scene + 0x10) == 0x32) {
-            func_80116038(h, (StgInitB *)sub, 0);
+        if (scene->f10 == 0x32) {
+            func_80116038(h, sub, 0);
         }
-        if (*(s32 *)(scene + 0x10) == 0x46) {
-            func_80116038(h, (StgInitB *)sub, 0);
+        if (scene->f10 == 0x46) {
+            func_80116038(h, sub, 0);
         }
-        if (*(s32 *)(scene + 0x10) == 0x5A) {
-            func_80116038(h, (StgInitB *)sub, 0);
+        if (scene->f10 == 0x5A) {
+            func_80116038(h, sub, 0);
         }
-        if (*(s32 *)(scene + 0x10) == 0x6E) {
-            func_80116038(h, (StgInitB *)sub, 0);
+        if (scene->f10 == 0x6E) {
+            func_80116038(h, sub, 0);
         }
-        if (*(s32 *)(scene + 0x10) == 0x82) {
-            func_80116038(h, (StgInitB *)sub, 0);
+        if (scene->f10 == 0x82) {
+            func_80116038(h, sub, 0);
         }
-        if (*(s32 *)(scene + 0x10) == 0x96) {
-            func_80116038(h, (StgInitB *)sub, 0);
+        if (scene->f10 == 0x96) {
+            func_80116038(h, sub, 0);
         }
-        if (*(s32 *)(scene + 0x10) == 0xD2) {
-            func_80116038(h, (StgInitB *)sub, 0);
+        if (scene->f10 == 0xD2) {
+            func_80116038(h, sub, 0);
         }
-        if (*(s32 *)(scene + 0x10) == 0xE6) {
-            func_80116038(h, (StgInitB *)sub, 0);
+        if (scene->f10 == 0xE6) {
+            func_80116038(h, sub, 0);
         }
-        if (*(s32 *)(scene + 0x10) == 0xFA) {
-            func_80116038(h, (StgInitB *)sub, 0);
+        if (scene->f10 == 0xFA) {
+            func_80116038(h, sub, 0);
         }
         break;
     case 1:
-        if (*(s32 *)(scene + 0x10) == 1) {
-            func_80116038(h, (StgInitB *)sub, 0);
+        if (scene->f10 == 1) {
+            func_80116038(h, sub, 0);
         }
-        if (*(s32 *)(scene + 0x10) == 0xA) {
-            func_80116038(h, (StgInitB *)sub, 0);
+        if (scene->f10 == 0xA) {
+            func_80116038(h, sub, 0);
         }
-        if (*(s32 *)(scene + 0x10) == 0x1E) {
-            func_80116038(h, (StgInitB *)sub, 1);
-            func_80116060(h, (StgInitA *)sub, 2);
+        if (scene->f10 == 0x1E) {
+            func_80116038(h, sub, 1);
+            func_80116060(h, sub, 2);
         }
         break;
     case 3:
-        if (*(s32 *)(scene + 0x10) == 1) {
-            func_80116060(h, (StgInitA *)sub, 3);
-            func_80116038(h, (StgInitB *)sub, 2);
+        if (scene->f10 == 1) {
+            func_80116060(h, sub, 3);
+            func_80116038(h, sub, 2);
         }
         break;
     case 4:
-        if (*(s32 *)(scene + 0x10) == 1) {
-            func_80116038(h, (StgInitB *)sub, 2);
-            func_80116060(h, (StgInitA *)sub, 3);
+        if (scene->f10 == 1) {
+            func_80116038(h, sub, 2);
+            func_80116060(h, sub, 3);
         }
-        if (*(s32 *)(scene + 0x10) == 0xA) {
-            func_80116038(h, (StgInitB *)sub, 3);
+        if (scene->f10 == 0xA) {
+            func_80116038(h, sub, 3);
         }
-        if (*(s32 *)(scene + 0x10) == 0x14) {
-            func_80116038(h, (StgInitB *)sub, 4);
-            func_80116060(h, (StgInitA *)sub, 4);
+        if (scene->f10 == 0x14) {
+            func_80116038(h, sub, 4);
+            func_80116060(h, sub, 4);
         }
         break;
     case 6:
-        if (*(s32 *)(scene + 0x10) == 1) {
-            func_80116060(h, (StgInitA *)sub, 5);
+        if (scene->f10 == 1) {
+            func_80116060(h, sub, 5);
         }
-        if (*(s32 *)(scene + 0x10) == 0x14) {
-            func_80116038(h, (StgInitB *)sub, 6);
+        if (scene->f10 == 0x14) {
+            func_80116038(h, sub, 6);
         }
-        if (*(s32 *)(scene + 0x10) == 0x3C) {
-            func_80116038(h, (StgInitB *)sub, 0x11);
+        if (scene->f10 == 0x3C) {
+            func_80116038(h, sub, 0x11);
         }
-        if (*(s32 *)(scene + 0x10) == 0x5A) {
-            func_80116038(h, (StgInitB *)sub, 0x11);
+        if (scene->f10 == 0x5A) {
+            func_80116038(h, sub, 0x11);
         }
-        if (*(s32 *)(scene + 0x10) == 0xC8) {
-            func_80116038(h, (StgInitB *)sub, 0x12);
+        if (scene->f10 == 0xC8) {
+            func_80116038(h, sub, 0x12);
         }
-        if (*(s32 *)(scene + 0x10) == 0x118) {
-            func_80116038(h, (StgInitB *)sub, 0x12);
+        if (scene->f10 == 0x118) {
+            func_80116038(h, sub, 0x12);
         }
-        if (*(s32 *)(scene + 0x10) == 0x145) {
-            func_80116038(h, (StgInitB *)sub, 0x13);
+        if (scene->f10 == 0x145) {
+            func_80116038(h, sub, 0x13);
         }
-        if (*(s32 *)(scene + 0x10) == 0x186) {
-            func_80116038(h, (StgInitB *)sub, 0x14);
+        if (scene->f10 == 0x186) {
+            func_80116038(h, sub, 0x14);
         }
         break;
     case 7:
-        if (*(s32 *)(scene + 0x10) == 1) {
-            func_80116060(h, (StgInitA *)sub, 3);
+        if (scene->f10 == 1) {
+            func_80116060(h, sub, 3);
         }
-        if (*(s32 *)(scene + 0x10) == 5) {
-            func_80116038(h, (StgInitB *)sub, 2);
+        if (scene->f10 == 5) {
+            func_80116038(h, sub, 2);
         }
         break;
     case 8:
-        if (*(s32 *)(scene + 0x10) == 1) {
-            func_80116060(h, (StgInitA *)sub, 6);
+        if (scene->f10 == 1) {
+            func_80116060(h, sub, 6);
         }
-        if (*(s32 *)(scene + 0x10) == 5) {
-            func_80116038(h, (StgInitB *)sub, 7);
+        if (scene->f10 == 5) {
+            func_80116038(h, sub, 7);
         }
-        if (*(s32 *)(scene + 0x10) == 0x14) {
-            func_80116038(h, (StgInitB *)sub, 8);
+        if (scene->f10 == 0x14) {
+            func_80116038(h, sub, 8);
         }
-        if (*(s32 *)(scene + 0x10) == 0x46) {
-            func_80116038(h, (StgInitB *)sub, 0x15);
+        if (scene->f10 == 0x46) {
+            func_80116038(h, sub, 0x15);
         }
-        if (*(s32 *)(scene + 0x10) == 0xAA) {
-            func_80116038(h, (StgInitB *)sub, 0x16);
+        if (scene->f10 == 0xAA) {
+            func_80116038(h, sub, 0x16);
         }
-        if (*(s32 *)(scene + 0x10) == 0xFA) {
-            func_80116038(h, (StgInitB *)sub, 0x17);
+        if (scene->f10 == 0xFA) {
+            func_80116038(h, sub, 0x17);
         }
-        if (*(s32 *)(scene + 0x10) == 0x12C) {
-            func_80116038(h, (StgInitB *)sub, 0x17);
+        if (scene->f10 == 0x12C) {
+            func_80116038(h, sub, 0x17);
         }
-        if (*(s32 *)(scene + 0x10) == 0x17C) {
-            func_80116038(h, (StgInitB *)sub, 0x18);
+        if (scene->f10 == 0x17C) {
+            func_80116038(h, sub, 0x18);
         }
         break;
     case 9:
-        if (*(s32 *)(scene + 0x10) == 1) {
-            func_80116038(h, (StgInitB *)sub, 9);
-            func_80116060(h, (StgInitA *)sub, 7);
+        if (scene->f10 == 1) {
+            func_80116038(h, sub, 9);
+            func_80116060(h, sub, 7);
         }
-        if (*(s32 *)(scene + 0x10) == 0xA) {
-            func_80116038(h, (StgInitB *)sub, 0xA);
+        if (scene->f10 == 0xA) {
+            func_80116038(h, sub, 0xA);
         }
-        if (*(s32 *)(scene + 0x10) == 0x20) {
-            func_80116038(h, (StgInitB *)sub, 0xC);
-            func_80116060(h, (StgInitA *)sub, 8);
+        if (scene->f10 == 0x20) {
+            func_80116038(h, sub, 0xC);
+            func_80116060(h, sub, 8);
         }
-        if (*(s32 *)(scene + 0x10) == 0x32) {
-            func_80116038(h, (StgInitB *)sub, 0xD);
-            func_80116060(h, (StgInitA *)sub, 9);
+        if (scene->f10 == 0x32) {
+            func_80116038(h, sub, 0xD);
+            func_80116060(h, sub, 9);
         }
         break;
     case 15:
-        if (*(s32 *)(scene + 0x10) == 1) {
-            func_80116038(h, (StgInitB *)sub, 0xC);
-            func_80116060(h, (StgInitA *)sub, 7);
+        if (scene->f10 == 1) {
+            func_80116038(h, sub, 0xC);
+            func_80116060(h, sub, 7);
         }
-        if (*(s32 *)(scene + 0x10) == 0x28) {
-            func_80116038(h, (StgInitB *)sub, 0xE);
-            func_80116060(h, (StgInitA *)sub, 0xA);
+        if (scene->f10 == 0x28) {
+            func_80116038(h, sub, 0xE);
+            func_80116060(h, sub, 0xA);
         }
-        if (*(s32 *)(scene + 0x10) == 0x46) {
-            func_80116038(h, (StgInitB *)sub, 0xE);
+        if (scene->f10 == 0x46) {
+            func_80116038(h, sub, 0xE);
         }
-        if (*(s32 *)(scene + 0x10) == 0x6E) {
-            func_80116038(h, (StgInitB *)sub, 0x1A);
+        if (scene->f10 == 0x6E) {
+            func_80116038(h, sub, 0x1A);
         }
         break;
     case 17:
-        if (*(s32 *)(scene + 0x10) == 1) {
-            func_80116038(h, (StgInitB *)sub, 0xF);
-            func_80116060(h, (StgInitA *)sub, 0xB);
+        if (scene->f10 == 1) {
+            func_80116038(h, sub, 0xF);
+            func_80116060(h, sub, 0xB);
         }
-        if (*(s32 *)(scene + 0x10) == 0xE6) {
-            func_80116038(h, (StgInitB *)sub, 5);
+        if (scene->f10 == 0xE6) {
+            func_80116038(h, sub, 5);
         }
         break;
     }
     func_80116088((u8 *)h, sub);
-    *(u16 *)sub += 1; /* PS1-layout: the first halfword of the record at 0x4E0 */
+    sub->f00 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_801158C4);
-#endif
 
 extern u32 D_8011A308[];
 /* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from D_8011A308[idx]. */
@@ -1415,7 +1407,7 @@ void func_80116060(void *rec, StgInitA *ini, s32 idx) {
 
 /* The same function as st17's func_801091EC (identical asm: tools/families.py).
  * The same function as st0a's func_8010FA88 (identical asm: tools/families.py). */
-void func_80116088(u8 *h, StgTabRec *cur) {
+void func_80116088(u8 *h, void *cur) {
     StgRec *r = (StgRec *)h;
     StgScriptCur *sc = (StgScriptCur *)cur;
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
