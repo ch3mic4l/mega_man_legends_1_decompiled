@@ -5356,7 +5356,7 @@ void Moji_draw_96_choice_cursor(MojiSlot *slot) {
                 slot->b71 = PS1_P(u8, slot->draw)[2] >> 4;
                 slot->hBC = 0;
             } else {
-                held = *(u32 *)((u8 *)slot + 0xB8); /* PS1-layout: +0xB8 word */
+                held = slot->pad.w;
                 if ((held & 0x100010) == 0x10) {
                     if (slot->hBC >= 13) {
                         slot->b71 = PS1_P(u8, slot->draw)[2] >> 4;
@@ -5896,7 +5896,7 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
             slot->b71 = PS1_P(u8, slot->draw)[2] >> 4;
             slot->hBC = 0;
         } else {
-            held = *(u32 *)((u8 *)slot + 0xB8); /* PS1-layout: +0xB8 word */
+            held = slot->pad.w;
             if ((held & 0x100010) == 0x10) {
                 if (slot->hBC >= 13) {
                     slot->b71 = PS1_P(u8, slot->draw)[2] >> 4;
@@ -6269,7 +6269,7 @@ void func_80056820(MojiSlot *slot) {
                         D_8009899C--;
                     }
                 } else {
-                    held = *(u32 *)((u8 *)slot + 0xB8); /* PS1-layout: +0xB8 word */
+                    held = slot->pad.w;
                     if ((held & 0x100010) == 0x10) {
                         if (slot->hBC >= 13) {
                             slot->b71 = PS1_P(u8, slot->draw)[2] >> 4;
@@ -7231,7 +7231,7 @@ void Moji_draw_D7_choice_cursor(MojiSlot *slot) {
                     slot->b71 = PS1_P(u8, slot->draw)[1];
                     slot->hBC = 0;
                 } else {
-                    held = *(u32 *)((u8 *)slot + 0xB8); /* PS1-layout: +0xB8 word */
+                    held = slot->pad.w;
                     if ((held & 0x100010) == 0x10) {
                         if (slot->hBC >= 13) {
                             slot->b71 = PS1_P(u8, slot->draw)[1];
@@ -7455,7 +7455,7 @@ void func_80058F18(MojiSlot *slot) {
                 slot->hBC = 0;
                 goto up;
             }
-            held = *(u32 *)((u8 *)slot + 0xB8); /* PS1-layout: +0xB8 word */
+            held = slot->pad.w;
             if ((held & 0x100010) == 0x10) {
                 if (slot->hBC >= 13) {
                     slot->b71 = PS1_P(u8, slot->draw)[1];
@@ -7665,7 +7665,7 @@ s32 func_80059728(MojiSlot *slot) {
     D_80098B30 = pad_low;
     D_80098B30 = pad_low | (D_800B5604[D_8009899C + D_800BB8B9[0]] << 8) | 0x10000;
     if (slot->cnt <= 0) {
-        if (*(u32 *)((u8 *)slot + 0xB8) & 0x10080000) { /* PS1-layout: hB8 and hBA */
+        if (slot->pad.w & 0x10080000) {
             func_8001A008(0x83, 1, 0);
             slot->flags &= 0xFEFFFFFF;
             slot->b79 = slot->b71;
@@ -7719,7 +7719,7 @@ s32 func_800598C8(MojiSlot *slot) {
     if (slot->cnt <= 0) {
         func_80063F28(0);
         func_80063F28(1);
-        if (*(u32 *)((u8 *)slot + 0xB8) & 0x10080000) { /* PS1-layout: hB8 and hBA */
+        if (slot->pad.w & 0x10080000) {
             func_8001A008(0x83, 1, 0);
             goto answered;
         }
@@ -8031,7 +8031,7 @@ s32 func_8005A634(MojiSlot *slot) {
     if (slot->cnt <= 0) {
         func_80063F28(0);
         func_80063F28(1);
-        if (*(u32 *)((u8 *)slot + 0xB8) & 0x10080000) { /* PS1-layout: hB8 and hBA */
+        if (slot->pad.w & 0x10080000) {
             func_8001A008(0x83, 1, 0);
             slot->b79 = slot->b71;
             slot->flags &= 0xFEFFFFFF;
