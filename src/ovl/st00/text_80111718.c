@@ -1069,13 +1069,10 @@ void func_80112994(ObjHdr *h) {
 extern u16 D_8011C940[], D_8011C942[], D_8011C944[];
 
 /* The init of the scaling object (func_80112994 state 0): flags |= 6, the entry lookup of the record (func_8002F9C4 with the key at +3), its point from the table
- * D_8011C940 (three halfwords per key), scale kind 100 (f0D, in percent), colour word 0x2C808080 at +0x40, the matrix words +0x18..+0x28 a plain scale of 0x1000 and
- * the words +0x2C..+0x34 cleared, f08 + 1. */
+ * D_8011C940 (three halfwords per key), scale kind 100 (f0D, in percent), colour word 0x2C808080 at +0x40, pos.z = 0x1000 with pos.w = 0 (one word store on the
+ * PS1, PS1_SET_HALF_PAIR), f20 and f28 = 0x1000, f1C, f24 and f2C..f34 cleared, f08 + 1. */
 #ifdef NON_MATCHING
 void func_801129D4(StgRec *obj) {
-    /* PS1-layout: the matrix words +0x18..+0x34 are written as whole words over the record's halfword fields */
-    s32 *record_words = (s32 *)obj;
-
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, &obj->f03);
     obj->f38.x = D_8011C940[obj->f03 * 3];
@@ -1083,14 +1080,14 @@ void func_801129D4(StgRec *obj) {
     obj->f38.z = D_8011C944[obj->f03 * 3];
     obj->f0D = 100;
     obj->f40 = 0x2C808080;
-    record_words[6] = 0x1000;
-    record_words[7] = 0;
-    record_words[8] = 0x1000;
-    record_words[9] = 0;
-    record_words[10] = 0x1000;
-    record_words[11] = 0;
-    record_words[12] = 0;
-    record_words[13] = 0;
+    PS1_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0); /* one word store on the PS1 */
+    obj->f1C = 0;
+    obj->f20 = 0x1000;
+    obj->f24 = 0;
+    obj->f28 = 0x1000;
+    obj->f2C = 0;
+    obj->f30 = 0;
+    obj->f34 = 0;
     obj->f08 += 1;
 }
 #else
