@@ -7109,3 +7109,7 @@ The five shadow handlers dispatch through an overlay data table indexed by
 the actor state at f09. Each table holds five handler addresses. The
 data names carry the overlay ID because the PC linker maps those symbols
 by unprefixed name and the table addresses differ.
+
+## m7-retry43o r1
+
+The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 siblings. The setup callers pass a sample span of 0x100, and the helper adjusts the actor's pitch using two ground samples and the speed correction from f4C. The actor kind is unresolved. Renamed parameter `step` to `sample_span`.
