@@ -256,7 +256,9 @@ void func_8001E460(s32 slot, s32 set, s32 set_both) {
 
 /* Applies the eight pairs of bytes (a, b) of two tables to func_8001E460 (a, b & 1, (b >> 1) & 1) for b != 0xFF, up to the first zero byte of the
  * first table. Equivalence test: src/pc/functest/func_8001E4C4.c (kept). */
-/* FAKEMATCH(F1, edited body): the counter and first-table steps each in a one-statement do { } while (0) (refused 2026-11-03; F1 class 2026-11-18) */
+#ifdef NON_MATCHING
+/* FUNCTIONAL (m7-retry44m): taken back from its marked promotion, to be promoted again with the formlint form (the body check
+ * permits only comment changes after a promotion). */
 void func_8001E4C4(u8 *tab_a, u8 *tab_b) {
     s32 i = 0;
 
@@ -280,6 +282,9 @@ void func_8001E4C4(u8 *tab_a, u8 *tab_b) {
         } while (0);
     } while (i < 8);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E4C4);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */

@@ -8023,7 +8023,9 @@ s32 func_8005A598(MojiSlot *slot) {
  * entry of D_800B5604 with the marked one, calls func_80061320, keeps +0x79 = +0x71 and unmarks. With no button, by the list position x = D_8009899C and the limit y = D_800989D4 (both bytes): x not 0 and
  * below y starts the screen effect 0x20018 in slot 0 and 0x20019 in slot 1; x not 0 and not below y only the first; x = 0 and y above 0 starts 0x20019 in slot 0.
  * Equivalence test: src/pc/functest/func_8005A634.c (kept). */
-/* FAKEMATCH(F1, edited body): the mark store D_80098851 = +0x71 + D_8009899C sits in a one-statement do { } while (0) block (refused 2026-11-03; F1 class 2026-11-18) */
+#ifdef NON_MATCHING
+/* FUNCTIONAL (m7-retry44m): taken back from its marked promotion, to be promoted again with the formlint form (the body check
+ * permits only comment changes after a promotion). */
 s32 func_8005A634(MojiSlot *slot) {
     u8 *entry;
     u8 *list;
@@ -8091,6 +8093,9 @@ s32 func_8005A634(MojiSlot *slot) {
     slot->cnt--;
     return 0;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A634);
+#endif
 
 /* A text-script command: steps the glyph column by 12 and the draw position by 1. */
 void Moji_draw_ED_advance12(MojiSlot *slot) {
