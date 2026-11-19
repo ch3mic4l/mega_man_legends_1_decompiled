@@ -1351,36 +1351,36 @@ u8 *func_80031618(void);
  * reloaded from D_8011BD48[rand & 7] and up to three records are made with func_80031618 (kind 5, f3 = 2, f0D = 2) with a position taken
  * from the point table by D_8011BD50[rand & 0xF], otherwise f04 is decremented. Then sets the position (f1C/f1E/f20) of the four records
  * whose addresses are held at +0x504.. from the point D_8011BCC8[i].point, with y lowered by D_8011BCC8[i].drop. */
-void func_8010B7A4(u8 *a0) {
-    St17CursorRec *rec = (St17CursorRec *)a0;
-    StgCursorFx *c = &rec->cursor;
-    StgPos pos;
+void func_8010B7A4(u8 *record_bytes) {
+    St17CursorRec *rec = (St17CursorRec *)record_bytes;
+    StgCursorFx *cursor = &rec->cursor;
+    StgPos pos; /* the picked point, lowered */
     u32 i;
 
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
-    if (c->f04 == 0) {
+    if (cursor->f04 == 0) {
         /* the table byte is sign-extended into the halfword: without the (s8) it is zero-extended, which shrinks the function from 452 to 444 bytes */
-        c->f04 = (s8)D_8011BD48[rand() & 7];
+        cursor->f04 = (s8)D_8011BD48[rand() & 7];
         for (i = 0; i < 3; i++) {
-            u32 idx = D_8011BD50[rand() & 0xF];
+            u32 point = D_8011BD50[rand() & 0xF];
             StgFx *fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
                 fx->f3 = 2;
-                fx->f38 = rec->points[idx];
+                fx->f38 = rec->points[point];
                 fx->f0D = 2;
             }
         }
     } else {
-        c->f04 = c->f04 - 1;
+        cursor->f04 = cursor->f04 - 1;
     }
     for (i = 0; i < 4; i++) {
         pos = rec->points[D_8011BCC8[i].point];
         pos.y = pos.y - D_8011BCC8[i].drop; /* NEEDED: the asm stores pos.y to the stack copy and reloads it for f1E; a local for the lowered y: 8 differing lines, 448 B (formlint) */
-        PS1_P(StgFx, c->fx[i])->f1C = pos.x;
-        PS1_P(StgFx, c->fx[i])->f1E = pos.y;
-        PS1_P(StgFx, c->fx[i])->f20 = pos.z;
+        PS1_P(StgFx, cursor->fx[i])->f1C = pos.x;
+        PS1_P(StgFx, cursor->fx[i])->f1E = pos.y;
+        PS1_P(StgFx, cursor->fx[i])->f20 = pos.z;
     }
 }
 
