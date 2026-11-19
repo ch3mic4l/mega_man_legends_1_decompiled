@@ -3524,10 +3524,9 @@ void func_8011164C(StgRec *, StgFx *);
  * Stg_integrate_clamped_velocity(rec); func_80030150 on (fix2, pos2) and (fix, pos); when func_801112BC(rec) is
  * nonzero, f08 = 3 and f0D = 0; when (u8)f0C >= 0x96 likewise f08 = 3, f0D = 0, else f0C++; the
  * halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z; byte +0x76 = 0. */
-/* FUNCTIONAL: the body stores halfwords into the s32 fields f90/f94 through casts at +0x90/+0x92/+0x94 (UB-class cast stores over other fields, as st00 func_8010F674, re-tiered m7-fakematch3fix); the frame-sibling pad stays as written; re-tiered m7-fakematch4; equivalence test src/pc/functest/st0b_func_80110B5C.c. */
 #ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad, D7, edited body): unused local sizes the original frame (2026-11-07), and the player yaw address is held across rsin for rcos (2026-10-26). */
 void func_80110B5C(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions st00:func_80102600, st00:func_8010F674, st05:func_80121D68 (in other stage overlays): the same 56 B frame, registers saved at sp+40/44/48, unused local area sp+16..39, sp+52..55 */
     s32 pad[6]; /* unused: the original frame is 0x18 bytes larger than the locals need */
     u32 flags = rec->f9C;
     s16 *yaw;
@@ -3573,11 +3572,11 @@ spawn_fx_and_free:
     rec->f8C = 0x2C808080;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 36 lines (628 -> 636 B) */
-        *(u8 *)((u8 *)rec + 0x96) = D_8011B740[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *(u8 *)((u8 *)rec + 0x97) = D_8011B742[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = D_8011B740[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = D_8011B742[(s8)rec->f0F * 2];
     } else {
-        *(u8 *)((u8 *)rec + 0x96) = D_8011B728[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *(u8 *)((u8 *)rec + 0x97) = D_8011B72A[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = D_8011B728[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = D_8011B72A[(s8)rec->f0F * 2];
     }
     Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
@@ -3592,10 +3591,10 @@ spawn_fx_and_free:
     } else {
         rec->f0C = rec->f0C + 1;
     }
-    *(u16 *)((u8 *)rec + 0x90) = ((StgMove *)rec)->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x92) = ((StgMove *)rec)->pos.y - 0x10; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x94) = ((StgMove *)rec)->pos.z; /* PS1-layout */
-    *(u8 *)((u8 *)rec + 0x76) = 0; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_x = ((StgMove *)rec)->pos.x;
+    ((StgEffectMotionRec *)rec)->effect_y = ((StgMove *)rec)->pos.y - 0x10;
+    ((StgEffectMotionRec *)rec)->effect_z = ((StgMove *)rec)->pos.z;
+    rec->f76 = 0;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110B5C);

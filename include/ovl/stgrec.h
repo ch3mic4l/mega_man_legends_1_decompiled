@@ -167,8 +167,8 @@ PS1_LAYOUT(StgArea308, 0x8);
     s8 f0D;         /* 0x0D */ \
     u8 f0E;         /* 0x0E */
 
-/* StgRec 0x010..0x0C3. */
-#define STG_REC_010 \
+/* StgRec 0x010..0x047. */
+#define STG_REC_010_A \
     s32 f10;        /* 0x10 */ \
     StgPos pos;     /* 0x14 */ \
     s32 f1C;        /* 0x1C */ \
@@ -181,10 +181,17 @@ PS1_LAYOUT(StgArea308, 0x8);
     StgPos f38;     /* 0x38 */ \
     u32 f40;        /* 0x40 */ \
     s16 f44;        /* 0x44 */ \
-    s16 f46;        /* 0x46 */ \
+    s16 f46;        /* 0x46 */
+/* StgRec 0x048..0x04B in the generic layout. */
+#define STG_REC_048_GENERIC \
     s16 f48;        /* 0x48 */ \
-    s16 f4A;        /* 0x4A */ \
+    s16 f4A;        /* 0x4A */
+/* StgRec 0x04C..0x0C3. */
+#define STG_REC_04C \
     s16 f4C;        /* 0x4C */ \
+    STG_REC_04E_TO_090 \
+    STG_REC_090_GENERIC
+#define STG_REC_04E_TO_090 \
     s16 f4E;        /* 0x4E */ \
     s16 f50;        /* 0x50 */ \
     s16 f52;        /* 0x52, cleared with f50 as one word (st14 func_8010C70C); st1a reads the word at 0x50 as an address */ \
@@ -214,7 +221,8 @@ PS1_LAYOUT(StgArea308, 0x8);
     s32 f80;        /* 0x80 */ \
     u8 pad84[0x4]; \
     s32 f88;        /* 0x88 */ \
-    s32 f8C;        /* 0x8C */ \
+    s32 f8C;        /* 0x8C */
+#define STG_REC_090_GENERIC \
     s32 f90;        /* 0x90 */ \
     s32 f94;        /* 0x94 */ \
     u32 f98;        /* 0x98, address of another object record (PS1_P) */ \
@@ -235,6 +243,12 @@ PS1_LAYOUT(StgArea308, 0x8);
     s16 fBC;        /* 0xBC */ \
     s16 fBE;        /* 0xBE */ \
     s32 fC0;        /* 0xC0 */
+/* StgRec 0x010..0x0C3. */
+#define STG_REC_010 \
+    STG_REC_010_A \
+    STG_REC_048_GENERIC \
+    STG_REC_04C
+
 /* StgRec 0x0C4..0x0CB in the generic layout. */
 #define STG_REC_0C4_GENERIC \
     s32 fC4;        /* 0xC4 */ \
@@ -690,6 +704,27 @@ typedef struct StgProbeRec {
     STG_REC_308
 } StgProbeRec;
 PS1_LAYOUT(StgProbeRec, 0x350);
+
+/* Sprite coordinates and shape bytes of kind 6 in the scratchpad +0x60 pool. */
+typedef struct StgEffectMotionRec {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010_A
+    STG_REC_048_GENERIC
+    s16 f4C;
+    STG_REC_04E_TO_090
+    s16 effect_x;
+    s16 effect_y;
+    s16 effect_z;
+    u8 shape_u;
+    u8 shape_v;
+} StgEffectMotionRec;
+PS1_LAYOUT(StgEffectMotionRec, 0x98);
+STATIC_ASSERT(STG_OFF(StgEffectMotionRec, effect_x) == 0x90, effect_motion_x);
+STATIC_ASSERT(STG_OFF(StgEffectMotionRec, effect_y) == 0x92, effect_motion_y);
+STATIC_ASSERT(STG_OFF(StgEffectMotionRec, effect_z) == 0x94, effect_motion_z);
+STATIC_ASSERT(STG_OFF(StgEffectMotionRec, shape_u) == 0x96, effect_motion_u);
+STATIC_ASSERT(STG_OFF(StgEffectMotionRec, shape_v) == 0x97, effect_motion_v);
 
 /* The shooter's 0x308..0x36F as one region (the handlers keep its address in a register and reach the burst bytes from it):
  * the generic fields to 0x347, the shooter's own probe vectors at 0x348..0x363 (the kind's state table D_801161BC in st0a:
