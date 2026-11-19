@@ -3644,7 +3644,6 @@ extern s16 D_800B5206[];
  * positions, Stg_integrate_clamped_velocity steps, func_801112BC may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
  * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
  * The same function as st00's func_8010F9F4 (identical asm: tools/families.py). */
-#ifdef NON_MATCHING
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_80110EDC(StgRec *rec) {
     s32 frame_pad[4]; /* unused: the original's frame has these 16 bytes */
@@ -3725,9 +3724,6 @@ void func_80110EDC(StgRec *rec) {
         func_800318D8((u8 *)rec);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110EDC);
-#endif
 /* f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, byte +0x76 = 0; func_80030150(fix, pos); the
  * halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z; fix2 = fix, pos2 = pos; bytes
  * +0x96, +0x97 from D_8011B740/D_8011B742 (f03 mask 0x80 set) or D_8011B728/D_8011B72A at

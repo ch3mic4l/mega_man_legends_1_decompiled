@@ -1312,7 +1312,6 @@ void func_801024F4(StgRec *rec) {
  * Reads player yaw and shape tables; updates motion, colour and position copies.
  * Calls movement and collision helpers, then allocates a hit effect and releases
  * the record on a hit or timeout. The actor's game identity is unknown. */
-#ifdef NON_MATCHING
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_80102600(StgRec *rec) {
     s32 shared_frame_slot[4]; /* unused: the original's frame has these 16 bytes */
@@ -1394,9 +1393,6 @@ void func_80102600(StgRec *rec) {
         func_800318D8((u8 *)rec);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102600);
-#endif
 
 /* Sets f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0 and pad75[1] = 0, calls func_80030150(&fix, &pos); the
  * halfwords at +0x90/+0x92/+0x94 = pos.x, pos.y - 0x10, pos.z; fix2 = fix, pos2 = pos. The bytes at +0x96/+0x97

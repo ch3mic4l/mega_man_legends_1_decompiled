@@ -1614,7 +1614,6 @@ void func_80111EB0(StgRec *r) {
  * positions, Stg_integrate_clamped_velocity steps, func_8011239C may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
  * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
  * The same function as st00's func_8010F9F4 (identical asm: tools/families.py). */
-#ifdef NON_MATCHING
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_80111FBC(StgRec *r) {
     s32 pad[4]; /* unused: the original's frame has these 16 bytes */
@@ -1695,9 +1694,6 @@ void func_80111FBC(StgRec *r) {
         func_800318D8((u8 *)r);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111FBC);
-#endif
 
 typedef struct {
     u32 w[4];
