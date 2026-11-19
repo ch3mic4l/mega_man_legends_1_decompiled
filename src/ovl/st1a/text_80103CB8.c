@@ -24,7 +24,11 @@ extern s16 D_800B55EA;
  * The point copy is one whole StgPos assignment: the effect is a 0x48-byte record
  * of the pool at D_800A3B40 (func_80031618) and the owner f24 a 0x5A4-byte record
  * of the pool at D_800C3580 (func_8003187C releases it in case 2), two distinct
- * arrays, so the source and destination never overlap (m7-ubmisc1). */
+ * arrays, so the source and destination never overlap (m7-ubmisc1).
+ * FUNCTIONAL (m7-ubmisc1fix): f24 is the scene's actor slot 0 (D_800C4C6C[0], set
+ * only by func_8001E968 for a spawned slot-0 actor); a zero f24 when this runs is
+ * not ruled out, and PS1_P rejects the low-RAM point it would read. */
+#ifdef NON_MATCHING
 void func_80103CB8(StgRec *record) {
     u16 frame;
     /* NEEDED (formlint): local `slot`: u8 -> u32 or s32: 6 differing lines. */
@@ -92,6 +96,9 @@ void func_80103CB8(StgRec *record) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103CB8);
+#endif
 
 /* Proposed Stage_intro_effect_step: initializes the saved player pose and
  * three linked effects, then advances the stage intro state. Frame events
