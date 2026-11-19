@@ -38,7 +38,7 @@ def evidence_problems(log_text, trace_path, moments, presses):
         log = rf.parse_log(log_text)
     except ValueError as e:
         return [f"the probe log does not parse: {e}"]
-    out = rf.validate_log(log, moments, presses)
+    out = rf.validate_log(log, moments, presses, require_all_presses=True)
     try:
         text = Path(trace_path).read_text(errors="replace")
     except OSError as e:

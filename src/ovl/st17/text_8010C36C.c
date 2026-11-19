@@ -4634,11 +4634,11 @@ void func_80114EC4(StgRec *h) {
 }
 
 void func_8001B2F0(s16 arg0);
-void func_800423A0(u8 *);
+void Actor_action_flags_reset(u8 *);
 extern s8 D_800C1B10;
 extern s8 D_800C1B11;
 
-/* Switch on f09. Case 0: calls func_800423A0 on the player, sets the player's f449 = 1 and its byte
+/* Switch on f09. Case 0: calls Actor_action_flags_reset on the player, sets the player's f449 = 1 and its byte
  * +0x175 = 0, calls func_8001D854(0x10); when D_80098A58 has the mask 0x08000000 also calls
  * func_80053AA4(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 0x10) and f09++. Case 1: when
  * D_80098A58 lacks the mask 0x08000000: calls func_8001A008(0x182, 0, 0) and func_8001B2F0(0x10),
@@ -4648,7 +4648,7 @@ void func_80114F00(StgRec *obj) {
 
     switch (obj->f09) {
     case 0:
-        func_800423A0((u8 *)pl);
+        Actor_action_flags_reset((u8 *)pl);
         pl->f449 = 1;
         *((u8 *)pl + 0x175) = 0; /* PS1-layout */
         func_8001D854(0x10);

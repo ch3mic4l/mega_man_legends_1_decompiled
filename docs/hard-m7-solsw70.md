@@ -113,7 +113,7 @@ The current `tools/families.py --json` inventory reports four pool families:
 - 388 B: pool-listed st0c func_801028DC, protected by the explicit family exclusion;
   others st05 func_8010B438, st06 func_80108F6C, st0a func_801029CC,
   st10 func_80101F5C, st11 func_80101218.
-- 236 B: owned st03 Stg_turn_relative_to_player; other st05 func_801090AC (explicitly excluded).
+- 236 B: owned st03 Stg_turn_relative_to_player; other st05 Stg_turn_relative_to_player (explicitly excluded).
 
 No new form matched, so none was ported. All foreign members remain untouched.
 The task's func_80018534 and func_8001246C measure-first compiler approvals are

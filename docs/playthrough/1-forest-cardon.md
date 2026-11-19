@@ -1497,6 +1497,54 @@ pieces, which changes the card and its children. Scratch: ignored `build/pc/sr11
 - Lever left: a dodge that steps across the stream without a piece behind the player (the pieces' points are not on the state
   line; adding them would let a dodge choose its side), or the boss's sub-mode-9 windows timed with jumps instead of steps.
 
+
+## P-S114: the attack win card's boss with every piece kept (m7-segroute114, not retired)
+
+`card-attack-unforged-win` stays at 62 of 80 (+18, save at 38201): the best win found that keeps every stage piece (`wrcut` 0) is 60.
+Scratch: ignored `build/pc/sr114/`; the same card-attack card and presses below 31790 as P-S113 (`build/pc/sr113/pre31790.press`).
+- **The pieces on the state line** (`95b94f331`): with `--jev-recs`, ` pieces=p<record>:x:z:d` lists each record the save would clear
+  once worn down. In st05 area 1 there are 31 in group 0, read at pass 32161 of the 80 route (`build/pc/sr114/pc1/probe.log`, the
+  step-20 trace: `S pass=32161 ... x=136 ... z=8756 ... pieces=...,p79:-1024:5632:0,...,p82:-2560:6144:0,...,p98:-3072:7424:35,...`,
+  31 items; m7-segroute114fix: it was cited as 32160): none north of z 7424; west 79 (-1024, 5632), 82 (-2560, 6144), 98
+  (-3072, 7424), 81, 90, 70, 71; east 94 (3584, 6912), 84, 73, 86, 95; more far to the south. On that line 79 and 82 read d 0 and 98
+  reads 35. The same trace dates the wear: d 75 for all three at 5141, 79 at 0 by 32121, 82 by 32141, 98 at 35 by 32161.
+- **Where the shots go**: sub-mode 9's stream starts at about (850..1130, 8190..8265) (first sight of each kind-1 shot,
+  `sr113/w150/v107`). The model: a shot that misses flies on along the line from there through the player. The 80 route's position
+  during the stream (m7-segroute114fix, every sample): `sr113/rpw/probe.log`'s 30 samples 32101..32159 (step 2) span **x -376..232,
+  z 8020..9044** (`32101:-156,8020` ... `32113:-376,8404` ... `32133:-256,9044` ... `32153:232,8756` ... `32159:136,8756`); the coarse
+  `sr114/pc1` samples 32101, 32121, 32141 span x -276..-116, z 8020..8852 (32161: 136, 8756). The player stood west of the origin, so
+  the lines ran west, from a little south of west (z 8020) to west-north-west (z 9044). **Qualified** (m7-segroute114fix2: minima over the sampled
+  route and interval): of the 120 straight lines from the origin box's four corners through the 30 samples, one passes within 40
+  units of 98 (39.75, from (1130, 8265) through pass 32101); the nearest any comes to 79 is about 2,115 units and to 82 about 1,254
+  (the disc distance of `keep_clear`, centres only). So the stream's timing matches the wear of all three (above), but the
+  straight-line model explains at most 98: 79 and 82 were worn by shots that did not fly straight on from the first sight through the
+  player, or the IDX a/c reading as world x/z is off for them (inferred, not measured). P-S112's route stood at
+  x 876..1516, z 7379..7866 (32040..32200, `sr112/rp62`), south-south-east of the origin, and its pieces stayed whole.
+- **livewalk `keep`** (`ab0a3a19d`): a leg's `keep` treats the line from the newest shot's first point through the player as the line
+  of fire and keeps it off discs (`pts`, or one disc per not yet worn piece of `pieces=`: centre + `off` on both axes, radius `r`). It
+  picks the dodge's side and, with no shot to dodge, steps across.
+- Measured (score: life on a win, -200 when the last `wrcut` is not 0; livewalk from 31790 unless a parent is named):
+  - `k1/` (32 random, keep for the whole fight): all died.
+  - Climb from P-S112's route with random dodge+keep legs (`c1/`, round 1, 96 runs; stopped in round 2): best -190.
+  - `h1/` (19): segroute113's `h150b/v032` dodge KITE plus keep. The control without keep gives 48 with wrcut 2, as in P-S113. With
+    keep (pieces off 384, r 700, step 400, hold 4) it gives **20 with wrcut 0** (3 hits).
+  - `r80k_32060/32080/32095` (54): the 80 route re-branched with the keep leg. Best intact win 40 (10 hits).
+  - Climb `j1/` (594) from the `h1` 20 (a one-press leg, then the dodge+keep leg for n steps, then the P-S112 KITE): 24, then **52**
+    (`r2/P32304_v06`, one 28 hit at 33204).
+  - Climb `j2/` (140) at that hit: **60, wrcut 0** (`r1/P33180_v12`: RIGHT 12 at 33180). Replayed whole (`rp60/`, step 2, to
+    33600): hits 32069, 32081, 32093, 32107, 32109 (sub-mode 9's stream, 4 each), hp 60, the boss gone, wrcut 0 at 33600.
+  - Climb `j3/` (980) before those five hits, with steps and timed jumps (CROSS / direction+CROSS 8, 20 or 40 passes ahead of each
+    hit): round 1 best 14, round 2 best 36. Every branch that dodged the stream lost more life later.
+  - Climb `j4/` (468 in two rounds: 180 branches at 32057 from a parent scored -664 with 5 hits, then 288 at 32071; a one-press
+    leg, then the dodge+keep leg): round 1 best 20 (`r1/P32057_v15`), round 2 best **44, wrcut 0** (`r2/P32071_v15`: CROSS 8 at
+    32071, keep pieces off 384, r 900, step 400, hold 4; hits 32075 and 32381; its last pass 32981, stage 5 area 1, life 44;
+    m7-segroute114fix2, from the segroute114fix review).
+- Not committed: 60 < 62, so no card, press file or release entry changed and no child was re-rooted.
+- Lever left: the five-hit 60 route's stream hits at 32069..32109, with the player south of the origin (m7-segroute114fix2:
+  `rp60/probe.log`'s 21 samples in that window span x 622..1048, z 7591..7731, against the origin's 850..1130, 8190..8265; the
+  80 route's x -376..232 above is a different route and window). A step that keeps the line south (between 79's and 84's bearings)
+  or north of the origin, and does not end the fight's later positioning, has not been found.
+
 ## P-71: Energy Charge before the cardon arrival save (m7-pcplay71)
 
 `card-earned-cardon-arrival-survey` (`config/pc_play_seg_cardon_earned_arrival.press`) saved at life 42 of 80, so its Continue

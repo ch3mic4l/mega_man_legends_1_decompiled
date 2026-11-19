@@ -84,7 +84,7 @@ Removed the per-iteration invariant product; tried real goto/do loops,
 branch-local invariant offsets, a real destructive-path exit and reuse of the
 fully consumed packed-cell parameter. The retained old zero is refused because
 of its invariant recomputation. Correction to the first checkpoint: original
-func_800545C8 ALONE has a 0x20 frame with only s0/ra at +0x18/+0x1C and no
+Moji_cmd_87_wait_color ALONE has a 0x20 frame with only s0/ra at +0x18/+0x1C and no
 formed stack address, covering the complete +0x10..+0x17 slot. It is already
 named in mainrule1 Q4. This does not excuse the separate recomputation device.
 Best fresh score 350 (29 lines, 640/648 B); no match.

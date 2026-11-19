@@ -177,7 +177,7 @@ s32 func_80063334(DbgMenuRec *menu) {
 extern u32 D_8008DD14[][4]; /* extent: two rows, as D_8008DCD4 */
 extern u8 D_8008DD18[][16]; /* extent: two rows, as D_8008DCD8 */
 
-/* Sub-record 2 of the cursor step above (hold value 3; state 3 reloads the corner record through func_800425FC). */
+/* Sub-record 2 of the cursor step above (hold value 3; state 3 reloads the corner record through Actor_pad_masks_load). */
 s32 func_80063604(DbgMenuRec *rec) {
     s32 i;
     s8 sel; /* the field's type; s32 gives 33 differing lines, 724 -> 720 B */
@@ -232,7 +232,7 @@ s32 func_80063604(DbgMenuRec *rec) {
         return 0;
     case 3:
         if ((u16)sub->prev != D_800C1B64[0]) {
-            func_800425FC((CornerRec *)D_800B51B0, (u16)sub->prev);
+            Actor_pad_masks_load((CornerRec *)D_800B51B0, (u16)sub->prev);
             D_800C1B64[0] = sub->prev;
         }
         return 0;

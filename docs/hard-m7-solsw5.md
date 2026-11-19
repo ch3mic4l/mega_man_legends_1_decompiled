@@ -40,7 +40,7 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/ovl/st06/text_80107B94.c` | `func_8010C0F4` | 2 | unchanged; untried | `a945233aa` | 0 | Overlapping stores are outside independent-store ruling |
 | `src/ovl/st06/text_80107B94.c` | `func_80108F6C` | 3 | unchanged; untried | `a945233aa` | 0 | D7: one distinct sub-record field |
 | `src/ovl/st09/text_80111650.c` | `func_80114A18` | 3 | unchanged; untried | `a945233aa` | 0 | Real position views already tried; no oversized-view promotion |
-| `src/main/game_8003BE40.c` | `func_8003BE6C` | 5 | unchanged; untried | `a945233aa` | 0 | D5: historical zero needs dead copy |
+| `src/main/game_8003BE40.c` | `Actor_stage_reset` | 5 | unchanged; untried | `a945233aa` | 0 | D5: historical zero needs dead copy |
 | `src/main/game_8006259C.c` | `func_80062CF0` | 5 | unchanged; untried | `a945233aa` | 0 | Carry-load across unrelated store remains refused |
 | `src/main/game_8003BE40.c` | `func_8003EEC0` | 6 | unchanged; miss | `a945233aa` | 1 | 11-02 named const local: aim_mode probe did not match |
 | `src/ovl/st0b/text_80101270.c` | `func_801048FC` | 6 | unchanged; miss | `a945233aa` | 1 | 11-01 named brightness constant: probe did not match |
@@ -95,7 +95,7 @@ The census matches both overlay and symbol, avoiding same-address names in unrel
 | 280 | `st06:func_8010C0F4` | `st06:func_8010DD70`, `st06:func_8010E234`, `st06:func_80112F34` |
 | 836 | `st09:func_80114A18` | `st00:func_8011085C` |
 | 436 | `st1a:func_80122DEC`, `st1a:func_80122FA0` | none |
-| 236 | `st05:func_801090AC` | `st03:Stg_turn_relative_to_player` |
+| 236 | `st05:Stg_turn_relative_to_player` | `st03:Stg_turn_relative_to_player` |
 | 236 | `st19:func_80113048` | `st19:func_80114CC0` |
 
 ## Questions

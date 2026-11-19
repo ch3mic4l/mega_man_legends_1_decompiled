@@ -34,6 +34,9 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         the function inventory under a heading with those words), in the report and in every doc the review range
                         changed (m7-bytepair1 r1: rollups that no longer summed; m7-retry33a r1: 20 / 11 / 10 against tables of 19 / 12 / 9).
 
+  [P1] retry pool        With a Retry pool section in the brief, reconcile its explicit function IDs and allowed exclusion reasons
+                        with the report's Retry dispositions table (tools/retrypool.py).
+
 Tests: tests/test_reportlint.py. The coder runs it last, before the STATUS line stays; reviewers take its output as findings.
 """
 import argparse
@@ -45,6 +48,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import evidence  # noqa: E402
+import retrypool  # noqa: E402
 import tablesum  # noqa: E402
 from routelint import report_range  # noqa: E402
 
@@ -182,8 +186,9 @@ def lint(report_path, brief_path=None, tree=None):
                     out += [("V1", rline, f"{f}:{n}: {x}") for n, x in evidence.check(body_at, tree, logs)]
                     if f.endswith(".md"):
                         out += [("N1", rline, f"{f}:{n}: {x}") for n, x in tablesum.check(body_at)]
+    brief = Path(brief_path).read_text(errors="replace") if brief_path else ""
+    out += [("P1", n, message) for n, message in retrypool.check(text, brief)]
     if brief_path:
-        brief = Path(brief_path).read_text(errors="replace")
         low = text.lower()
         for cmd, words in brief_checks(brief):
             if not all(w.lower() in low for w in words):

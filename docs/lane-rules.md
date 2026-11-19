@@ -70,8 +70,14 @@ st08 `func_8010A418` (`probe[3]`; `func_8004920C` copies the 8 bytes to scratchp
 **Before the report (a task the function sheet does not cover).** `git diff --check BASE HEAD`, `make check`, `make pc-check` and
 `make hygiene`, plus what your brief's `Checks:` line names; each result goes in the report. A task under the function sheet runs that
 sheet's longer "Before the report" list instead (it contains these four).
+- **List-scoped retries (including function-sheet tasks):** the brief writer puts a `## Retry pool` section before `Checks:`, with one `- unit:function` entry per eligible function and one `Allowed exclusions: reason-code, another-code` line (or `Allowed exclusions: none`). Put each function's result in the report's `Retry dispositions` table so the final `reportlint.py --brief` run checks scope and exclusions. See [Commands](commands.md).
 - **A range that adds or changes a release entry or a press file:** `.venv/bin/python tools/routelint.py --range BASE HEAD --report REPORT` until it
   prints no finding (`--fix` writes the `# Inherited forges:` header lines; the end check and the frames bound are yours to fix).
+  The release-chain table in `docs/playthrough/README.md` is generated: after a change to a chain link, run
+  `.venv/bin/python tools/pc/chain_table.py --write`. It never resolves a merge conflict: with any conflict delimiter in the README it
+  exits 2 (`--check` 1) and changes nothing. Resolve the README by taking either side whole for the block (`git checkout --ours --
+  docs/playthrough/README.md` or `--theirs`), put the other side's prose back by hand, then rerun `--write`. Owners of open and
+  unknown joins are in `config/release_chain_table.yaml`.
 - **Every report (function-sheet tasks too): one line of evidence per mandatory brief item** (a figure, a commit or a check line), and
   measured tries (a form written and measured) listed apart from triage and skips; a part a rule conflict blocks stays uncommitted and
   is asked in the summary ("Rule conflicts stop that part" below).
@@ -81,6 +87,8 @@ sheet's longer "Before the report" list instead (it contains these four).
   an item not done. An item still open after the full time box (a fight lost, a route not reached) stays `STATUS: DONE`, with the
   item named as not done in the summary, its best result and its lever; `STATUS: BLOCKED` only when the task cannot go on at all
   (a BLOCKED report fails the task and no review is dispatched). Settle each line it prints, or say in the report why it is wrong.
+
+Put task scratch in `~/.cache/mml-tmp/<task>` (home disk), never bare `/tmp` and never the session scratchpad (it sits on the `/tmp` tmpfs, whose inode cap fills; user 2026-11-18). Big pytest, capture or trace runs point `--basetemp` / `TMPDIR` there too. Delete all of it when the task is done, and say so in the report.
 
 **Keep your context small.** Every turn re-reads the whole session, so a big context costs on every step after it.
 - Pipe build and tool output through `| tail -n 20` or `| grep`. Never page through logs.
@@ -105,7 +113,7 @@ sheet's longer "Before the report" list instead (it contains these four).
   scratch pile.
 - **Big functions** (user 2026-10-29): never print a whole asm file, a whole function or a whole `tools/decompile.py` or
   `tools/diff.py` output. Find the lines with `grep -n`, then read at most 120 lines at a time, one block after another. Keep notes on
-  what each block does in a scratchpad file instead of keeping the listing in context. A raised autocompact limit does not help: a whole
+  what each block does in a file under `~/.cache/mml-tmp/<task>` instead of keeping the listing in context. A raised autocompact limit does not help: a whole
   big function refills any limit (mainbig2 stalled this way on 2026-10-29).
 - Read earlier reports only where your brief says, and only their summary and the part it names.
 - To wait on a long job, use `run_in_background` and let it wake you. Never `until ! pgrep -f NAME`, since it matches itself.
@@ -121,6 +129,8 @@ sheet's longer "Before the report" list instead (it contains these four).
   only when the farm can't give a verdict (a `functest_farm:` error and no `pc-functest FARM:` line) or its wait is over 2 hours; say
   so in the report. `tools/local_window.py` checks the window (exit 0 inside, 1 outside); the `-farm` targets apply the rule themselves
   (`functest_farm.py --local-in-window`: a `pc-functest LOCAL:` line naming its reason).
+
+- Never target a farm host. The farm places jobs.
 
 **Rule conflicts stop that part (user 2026-11-17, speedup item 5).** When a brief rule or a user ruling cannot be met (two rules contradict,
 or the work can be done only by breaking one), do not commit that part: leave it out, keep going with the rest, and ask it as a question in
@@ -143,6 +153,8 @@ every task under it, while the reviews run. When every commit is in and the chec
   the report without `STATUS:`, `servbot job launch --kind command --type farmtest --arg rev=$(git rev-parse HEAD) --arg
   steps=pc-check,pc-test-farm --task ID`, `servbot park ID --job jN`, and on RESUMED add the summary lines and `STATUS: DONE`. Codex lanes
   run that `servbot job launch` outside the sandbox (inside it `~/.cache` is read-only and the job dies at once).
+- When recording an existing farm job with `servbot job add --kind farm`, use the exact run folder printed by the submit as the job's cwd. `servbot watch` reads
+  `farm ls --json` in that folder. Stagecover2's j1396 recorded the parent folder and stayed parked for an hour after the farm job failed.
 - A task RESUMED from a farm test it started before this rule follows the resume note at the end of its brief.
 
 **The report.** Start it with a summary of at most 5 lines: what landed, what did not, any questions for the orchestrator. Then the details:

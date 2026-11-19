@@ -84,7 +84,7 @@ units:
       src/main/nearobj_table.c: {g: 0}
       # Nearobj_mask_clear reaches the near-object mask D_80098798 by lui/lw per access, and the functions around it (func_8003545C..func_800358E8) have no $gp reference; func_80034EB8 and func_800358F0, its neighbours, do: D1 amendment 2026-10-12 (sixth), docs/compiler.md.
       src/main/game_8003545C.c: {g: 0}
-      # func_8005ECE0..func_80062490 reach D_80098A58 (and the globals around it) by lui/lw per access, while func_8005E144 before and Island_map_reset after use $gp: D1 amendment 2026-10-14 (seventh), docs/compiler.md.
+      # func_8005ECE0..Player_resume_sounds reach D_80098A58 (and the globals around it) by lui/lw per access, while func_8005E144 before and Island_map_reset after use $gp: D1 amendment 2026-10-14 (seventh), docs/compiler.md.
       src/main/game_8005ECE0.c: {g: 0}
       # func_8003B5B4 reads D_800C1B74/5, D_80089F64.. and D_8015C008 by lui/lw per access, while the functions around it (Stage_choice_set before, func_8003B8B0 after) are neutral and func_8003A744 and earlier use $gp: D1 amendment 2026-10-18 (eighth), docs/compiler.md.
       src/main/game_8003B5B4.c: {g: 0}
@@ -100,7 +100,7 @@ units:
       src/main/game_80013FB8.c: {g: 0}
       # The four cursor-menu steps of the debug menu (func_80063058, func_80063334, func_80063604, func_800638D8) reach their scalar externs by lui per access: D1 amendment 2026-10-28 (fifteenth, user), docs/compiler.md.
       src/main/game_80063058.c: {g: 0}
-      # func_80014394 (the two-quad overlay) reads the display-buffer pointer D_80098934 by an absolute lui/lw before each of its two AddPrims, which at -G32 cc1 only reaches through $gp (scalar) or a saved register ([] extern); func_8001456C next to it is closer at -G0 too: D1 amendment 2026-10-28 (sixteenth, user), docs/compiler.md.
+      # func_80014394 (the two-quad overlay) reads the display-buffer pointer D_80098934 by an absolute lui/lw before each of its two AddPrims, which at -G32 cc1 only reaches through $gp (scalar) or a saved register ([] extern); Title_menu_tabs_draw next to it is closer at -G0 too: D1 amendment 2026-10-28 (sixteenth, user), docs/compiler.md.
       src/main/game_80014394.c: {g: 0}
       # func_800131FC (the task thread's state loop) clears its two-byte record D_80098B1C by lui/sb, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of game.c unchanged): D1 amendment 2026-11-04 (twenty-first, user approval 2026-11-03), docs/compiler.md.
       # func_800123FC (the VSync callback) adds 1 to the interrupt counter Frame_vsync_count (extern volatile s32) by lui/%lo: added to the same list (D1 amendment 2026-11-11, twenty-fourth, user approval 2026-11-11 small Q1), docs/compiler.md.

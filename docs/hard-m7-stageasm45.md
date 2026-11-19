@@ -21,7 +21,7 @@ All 58 FUNCTIONAL functions were measured with `tools/diff.py FUNC --unit UNIT -
 | st02 `func_8010469C` | 7 | 468 / 468 | FUNCTIONAL | excluded: early OT read / store scheduling (`hard-m7-stageasm19.md`, `hard-m7-sw29.md`) |
 | st02 `func_80105AB8` | 0 | 368 / 368 | FUNCTIONAL | excluded: isolated unused frame local (`hard-m7-devsweep2.md:108`) |
 | st03 `func_80100BF8` | 68 | 700 / 724 | FUNCTIONAL | eligible; existing independent functest |
-| st03 `func_8010641C` | 39 | 276 / 236 | FUNCTIONAL | excluded: active family `st05:func_801090AC` |
+| st03 `func_8010641C` | 39 | 276 / 236 | FUNCTIONAL | excluded: active family `st05:Stg_turn_relative_to_player` |
 | st03 `func_8010885C` | 23 | 352 / 364 | FUNCTIONAL | excluded: active family `st04:func_80102E34`, `st05:func_8010E0D8`, `st08:func_8010386C`, `st0a:func_801056F0`, `st0b:func_80107F78`, `st0c:func_80103990`, `st0d:func_801060A4`, `st10:func_80103010`, `st11:func_801022CC`, `st13:func_80109BEC` |
 | st03 `func_80108EC0` | 43 | 532 / 552 | MATCHING (stagerule1 F18; was FUNCTIONAL) | excluded: active family `st04:func_80103498`, `st05:func_8010E73C`, `st08:func_80103ED0`, `st0a:func_80105D54`, `st0b:func_801085DC`, `st0c:func_80103FF4`, `st0d:func_80106708`, `st10:func_80103674`, `st11:func_80102930`, `st13:func_8010A250` |
 | st03 `func_8010AA28` | 32 | 352 / 356 | FUNCTIONAL | excluded: single-use pointer held across a call D7 (`hard-m7-devsweep2.md:219`) |

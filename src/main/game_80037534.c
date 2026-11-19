@@ -1193,11 +1193,10 @@ void func_80039A60(void) {
 
 extern s8 D_800A395A[], D_800A395B[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 64e9d7836 is the equivalence proof (no functest). */
+/* FAKEMATCH(parked-const): the local one supplies the always-true guard on the enabled return path (refused 2026-11-04). */
 s32 func_80039B80(void) {
     s32 v;
-    s32 one; /* permuter: the constant steers the register choice */
+    s32 one;
 
     one = 1;
     if (D_800A3960[0] != 0) {
@@ -1208,9 +1207,6 @@ s32 func_80039B80(void) {
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039B80);
-#endif
 
 /* Stores the two camera-block bytes D_800A395A and D_800A395B. */
 void func_80039BA4(s8 val_5A, s8 val_5B) {
@@ -1304,14 +1300,14 @@ void func_80039DE8(void) {
     D_800C4C48[0] = (u8)D_80098670;
 }
 
-void func_80039E50(void);
+void Camera_start_player(void);
 
-/* Restores the scene bytes D_800C4C49 and D_800C4C48 that Camera_move_start_scene_hold saved in D_80098674 and D_80098670, then starts the camera on the player (func_80039E50).
- * Declared with a result like its callers' declarations (the result is not used and the function sets none: v0 is whatever func_80039E50 left). */
+/* Restores the scene bytes D_800C4C49 and D_800C4C48 that Camera_move_start_scene_hold saved in D_80098674 and D_80098670, then starts the camera on the player (Camera_start_player).
+ * Declared with a result like its callers' declarations (the result is not used and the function sets none: v0 is whatever Camera_start_player left). */
 s32 Camera_move_end_scene_restore(void) {
     D_800C4C49[0] = D_80098674;
     D_800C4C48[0] = D_80098670;
-    func_80039E50();
+    Camera_start_player();
 }
 
 #ifndef CAMW
@@ -1319,50 +1315,45 @@ s32 Camera_move_end_scene_restore(void) {
 #define CAMB(off) (*((u8 *)&D_800A3958 + (off)))
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80039E50.c (pc_functest); not matched (docs/hard-m7-card-t9zy.md): 8 differing lines of 87 (the load of D_800A3964 comes ahead of the
- * 0x200 stores, which moves their register). */
-/* Proposed name: Camera_start_player (FUNCTIONAL, renamed when it matches). Starts the camera on the player (PS1-layout offsets of the camera block): the position vector (+0x48) is copied to +0x68, +1 = 2, +0xA = 0x40, D_80097D2C and +0x3C = 0x200, +0x44 = 0x30,
- * +9 = -4, D_800B55FD = 0, +0x24 = +0xC, +0x28 = +0x10 masked to 0xFFF, +0x2C = +0x14; the target (+0x88) is the player's position with the height lowered by 0x96 (+0x8C), and
- * the goal yaw (+0x40) is the player's turn plus half a turn (masked), moved by a full turn when it is more than half a turn from +0x28 (the short way round, as in Camera_move_start). */
-void func_80039E50(void) {
+/* Starts the camera on the player using its home position. Lowers the target by 0x96
+ * and points opposite the player's heading, taking the shorter turn. */
+void Camera_start_player(void) {
+    CameraWork *camera = &D_800A3958;
     s32 cur, yaw;
 
-    CAMB(1) = 2;
-    CAMB(0xA) = 0x40;
-    *(Vec16 *)&CAMW(0x68) = *(Vec16 *)&CAMW(0x48);
+    camera->mode = 2;
+    camera->ticks = 0x40;
+    camera->position = camera->home;
+    /* Set the camera defaults before copying its tuning values. */
     D_80097D2C = 0x200;
-    CAMW(0x3C) = 0x200;
-    CAMW(0x24) = CAMW(0xC);
-    CAMW(0x5C) = 0x96;
-    CAMW(0x44) = 0x30;
-    *(s8 *)&CAMB(9) = -4;
-    cur = CAMW(0x10) & 0xFFF;
-    CAMW(0x88) = D_800B51C4[0];
+    camera->height = 0x96;
+    camera->distance = 0x200;
+    camera->f44 = 0x30;
+    camera->transition = -4;
+    camera->f24 = camera->followDistance;
+    cur = camera->heading & 0xFFF;
+    camera->target.w[0] = D_800B51C4[0];
     D_800B55FD[0] = 0;
-    CAMW(0x28) = cur;
-    CAMW(0x2C) = CAMW(0x14);
-    CAMW(0x8C) = D_800B51C6[0] - 0x96;
-    CAMW(0x90) = D_800B51C8[0];
+    camera->yaw = cur;
+    camera->f2C = camera->cameraDistance;
+    camera->target.w[1] = D_800B51C6[0] - 0x96;
+    camera->target.w[2] = D_800B51C8[0];
     yaw = (D_800B5206[0] + 0x800) & 0xFFF;
-    CAMW(0x40) = yaw;
+    camera->goal = yaw;
     if (yaw < cur) {
         s32 d = cur - yaw;
         s32 lo = cur - 0x1000;
         if (yaw - lo < d) {
-            CAMW(0x40) = yaw + 0x1000;
+            camera->goal = yaw + 0x1000;
         }
     } else {
         s32 d = yaw - cur;
         s32 hi = yaw - 0x1000;
         if (cur - hi < d) {
-            CAMW(0x28) = cur + 0x1000;
+            camera->yaw = cur + 0x1000;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039E50);
-#endif
 
 void Camera_move_start(s32 *target, s32 dist, s32 yaw, s32 pitch);
 
@@ -1514,24 +1505,22 @@ s32 Camera_yaw_distance(s32 yaw) {
     return near;
 }
 
-/* Camera_reset_behind_player (proposed). Copies the current camera setup and resets its pivot to the player, with Y minus 150.
- * Aims yaw opposite the player heading using the strict shorter arc;
- * exact half-turn ties keep the yaw values. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 24 differing lines, 336 / 336 B; only the D_80098688 load is scheduled above li 0x200 (f24 stored early).
- * Equivalence test: src/pc/functest/func_8003A264.c. */
-void func_8003A264(void) {
+/* Copies the current camera setup and resets its target to the player's position
+ * lowered by 0x96. Aims opposite the player's heading along the shorter arc,
+ * keeping the yaw values on exact half-turn ties. */
+void Camera_reset_behind_player(void) {
     CameraWork *camera = &D_800A3958;
     s32 current, goal;
     camera->mode = 2;
     camera->ticks = 0x40;
-    camera->position = *(Vec16 *)D_80098678;
+    memcpy(&camera->position, D_80098678, sizeof(camera->position));
+    /* Set the camera defaults before copying its tuning values. */
     D_80097D2C = 0x200;
-    camera->distance = 0x200;
-    camera->f24 = D_80098688;
     camera->height = 0x96;
+    camera->distance = 0x200;
     camera->f44 = 0x30;
     camera->transition = -4;
+    camera->f24 = D_80098688;
     current = D_8009868C & 0xFFF;
     camera->target.w[0] = D_800B51C4[0];
     D_800B55FD[0] = 0;
@@ -1549,9 +1538,6 @@ void func_8003A264(void) {
             camera->yaw = current + 0x1000;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A264);
-#endif
 
 extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfword (set below), +4 a stored address; outside the gp window: [] */
 extern u8 D_8013A004[];               /* 0x200 entries of 8 bytes: +4 a word naming an object (0 ends the search) */

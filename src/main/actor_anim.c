@@ -187,7 +187,7 @@ void func_8003234C(u8 *rec, u8 unused) {
     s32 scratch;
     u32 next;
     u8 *word_ptr;
-    /* unused frame slot shared with the sibling functions func_80032488, Moji_cmd_84_wait_stop, func_800545C8 (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
+    /* unused frame slot shared with the sibling functions func_80032488, Moji_cmd_84_wait_stop, Moji_cmd_87_wait_color (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     u8 pad[8];
 
     delay = rec[0xA5] - 1;
@@ -298,7 +298,7 @@ void func_80032488(void *arg) {
     s32 flag;
     u32 next_entry;
     u8 *pose_word;
-    /* unused frame slot shared with the sibling functions func_8003234C, Moji_cmd_84_wait_stop, func_800545C8 (in this unit): the same 32 B frame, registers saved at sp+24/28 */
+    /* unused frame slot shared with the sibling functions func_8003234C, Moji_cmd_84_wait_stop, Moji_cmd_87_wait_color (in this unit): the same 32 B frame, registers saved at sp+24/28 */
     u8 pad[8];
 
     /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */

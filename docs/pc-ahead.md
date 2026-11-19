@@ -40,12 +40,12 @@ The generation preamble is New Game (`cd:9+400 START`, `cd:9+700 CROSS`); Contin
 ## Equipment fields (m7-segroute6)
 
 The saved equipment, read from the code that writes and reads it: `Save_image_build` packs the Player_work bytes into the
-image, `func_8003BE6C` (`src/main/game_8003BE40.c:95`) unpacks them on a load, and `func_8001DA8C` sets the item flags. Names are
+image, `Actor_stage_reset` (`src/main/game_8003BE40.c:95`) unpacks them on a load, and `func_8001DA8C` sets the item flags. Names are
 proposals (Capcom style, `docs/naming.md`); `include/plwork.h` is not renamed here. A field whose effect is not traced stays unnamed.
 
 | Image | Player_work | Proposed name | Meaning | Evidence |
 | --- | --- | --- | --- | --- |
-| +0x1CE | +0xB0 | `life_max` | The life gauge maximum. New Game sets 0x50; a load sets both life (+0x6E) and the maximum from this byte pair, so a load starts at full life. Shop item 0x23 adds 0x10 and refills; the HUD draws one cell per 16 | `func_8003BE6C`; `func_800572C8` (`game_800485E4.c:6568`); `func_8005C9BC` |
+| +0x1CE | +0xB0 | `life_max` | The life gauge maximum. New Game sets 0x50; a load sets both life (+0x6E) and the maximum from this byte pair, so a load starts at full life. Shop item 0x23 adds 0x10 and refills; the HUD draws one cell per 16 | `Actor_stage_reset`; `func_800572C8` (`game_800485E4.c:6568`); `func_8005C9BC` |
 | +0x1D4 | +0x16A | (unnamed) | START-screen setting 1 (owned with flag 0x520). In a hit, the action becomes 0xC (knock-down) once the hit counter +0x73 passes `(s8 +0x16A + 1) * 16` | `func_8005F608` (`game_8005ECE0.c:372`), `D_8008DAF4`; `Player_hit_react` (`game_8003BE40.c:3347`) |
 | +0x1D5 | +0x16B | `jump_on` (bit 0 only; bit 1 unnamed) | Bit 0 enables Jump Springs (owned with 0x521): initial jump velocity −0x320 instead of −0x1C0. Bit 1 belongs to setting 2 / flag 0x522; its complete effect remains untraced | `func_8005F608`, `D_8008DAF4`; `func_8003DA34`, `func_8003DC5C` |
 | +0x1D6 | +0x16C | `damage_cut` | Setting 4, owned with flag 0x53A: 0 is off, on is the number of flags 0x53A..0x53C set (`func_8001DA8C` recounts while it is on). Each hit loses `damage * n >> 2`, at least 1 left | `func_8005F608`; `Player_hit_react` (line 3367) |
@@ -53,7 +53,7 @@ proposals (Capcom style, `docs/naming.md`); `include/plwork.h` is not renamed he
 | +0x1DA | +0x172 | `special_slot` | The chosen special weapon, slot 2..13 (the START screen's weapon list); the load refreshes that slot's row (`func_80037594`) | `func_80060618` (`game_8005ECE0.c:852`) |
 | +0x1DE | +0x44E | `special_allowed` | Signed; above 0 allows the special weapon. Each stage's entry set-up writes it (st1a `Stg_entry_setup`: 1, or -1 in three scene entries) | `src/ovl/st1a/text.c:51` |
 | +0x1DF | +0x44F | `special_armed` | START-screen choice 1 toggles it (armed: +0x170 = +0x172) | `func_80060618` step 2 |
-| +0x1D9, +0x1DB | +0x171, +0x173 | (unnamed) | +0x171 is copied from +0x173 at each stage step; New Game sets +0x173 to 1 | `game_8001F23C.c:163`, `func_8003BE6C` |
+| +0x1D9, +0x1DB | +0x171, +0x173 | (unnamed) | +0x171 is copied from +0x173 at each stage step; New Game sets +0x173 to 1 | `game_8001F23C.c:163`, `Actor_stage_reset` |
 | +0x208..0x20B | +0x450..0x453 | `buster_part[3]` | The equipped buster parts, each part flag − 0x4FF (0 empty): two slots, three with flag 0x526. The fourth byte is saved with them but not summed | `func_80061320` (`game_8005ECE0.c:1273`) |
 | +0x20C | +0x454 | (`f454`, existing) | The owned parts list, part flag − 0x4FF in the first free byte | `func_8001DA8C`, `func_8001DCD0` |
 | +0x22C + 8k | +0x4F4 + 8k | `slot[k]` | 16 eight-byte slots: four levels (bytes 0..3) index halfwords 0..3 of the rows of `D_80089EAC[k]`; the s16 at +6 is the slot's energy, filled to halfword 1 (`func_80037534`); shl_0d counts it down unless it is 0x7FFF | `func_80037534`..`func_80037664` (`game_80037534.c`); shl_0d `text.c:112` |
@@ -78,7 +78,7 @@ The jump handlers `func_8003DA34` and `func_8003DC5C` (`src/main/game_8003BE40.c
 `-0x320` when `+0x16B & 1`, otherwise `-0x1C0`. Holding the jump mask at `+0x138` retains the slow `+0x30`
 deceleration. START-screen choice 3 in `func_8005F608` toggles bit 0 only when ownership `0x521` is set;
 choice 2 / `0x522` controls bit 1 and is not the Jump Springs ownership flag. `Save_image_build` and
-`func_8003BE6C` pack/load the selector at image `+0x1D5`.
+`Actor_stage_reset` pack/load the selector at image `+0x1D5`.
 
 Roll's development grant is present in the user's `CDDATA/DAT/SUPPORT.BIN` (also SUPPORT2), decoded locally with
 `tools/mmlarc.py.walk_archive`: chunk `0x4A000`, path `..\MESS\STFF_FD.MSG`, load address `0x801E4000`, size

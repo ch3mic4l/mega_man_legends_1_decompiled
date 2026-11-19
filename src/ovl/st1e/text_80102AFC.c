@@ -30,7 +30,7 @@ void func_8002F9C4(u8 *, u8 *);
 void func_80031824(u8 *arg0);
 extern s8 D_800B5320;
 extern u32 D_80103DC8[], D_80103F3C[], D_80103F58[], D_8010403C[], D_801040C8[], D_801040E4[];
-void func_801000AC(void);
+void Stg_install_object_tables(void);
 extern u32 D_800989FC;
 void func_8010028C(void);
 extern s8 D_800C1B62[];

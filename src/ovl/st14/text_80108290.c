@@ -863,11 +863,11 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* When f80 <= 0x80000 (unsigned) or the halfword Game_stage == STAGE_AREA(STAGE_SUB_CITY, 2): f08 = 1, f09 = 5, state
  * = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40; otherwise func_80032488(rec). Then,
  * in both cases, when f03 == 2: the halfword f15E = -0x8000 and bytes +0x64 to +0x66 = 0. */
-void func_80109B0C(u8 *h) {
-    StgRec *rec = (StgRec *)h; /* PS1-layout: D_80115B34 is called with u8 *, as func_80109AEC takes it */
-    u8 *temp_s1;
+void func_80109B0C(u8 *record_bytes) {
+    StgRec *rec = (StgRec *)record_bytes; /* PS1-layout: D_80115B34 is called with u8 *, as func_80109AEC takes it */
+    u8 *colour_bytes;
 
-    temp_s1 = (u8 *)rec + 0x64; /* PS1-layout */
+    colour_bytes = (u8 *)rec + 0x64; /* PS1-layout */
     if (((u32)rec->f80 <= 0x80000U) || (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_SUB_CITY, 2))) {
         rec->f08 = 1;
         rec->f09 = 5;
@@ -880,9 +880,9 @@ void func_80109B0C(u8 *h) {
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
-        temp_s1[2] = 0;
-        temp_s1[1] = 0;
-        temp_s1[0] = 0;
+        colour_bytes[2] = 0; /* PS1-layout */
+        colour_bytes[1] = 0; /* PS1-layout */
+        colour_bytes[0] = 0; /* PS1-layout */
     }
 }
 
@@ -1912,7 +1912,7 @@ void Stg_actor_init(StgRec *actor) {
     type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB] | 0x01000000;
     actor->f37C = 0x100;
     actor->f37E = 0x40;
-    *(u32 *)((u8 *)actor + 0x378) /* PS1-layout: the word over f378 and f37A */ = type_flags;
+    STG_SET_HALF_PAIR_WORD(actor->f378, actor->f37A, type_flags);
     func_800322A8((u8 *)actor, 0, 0);
     actor->f08 = 1;
     actor->f09 = 0;
@@ -2071,6 +2071,7 @@ void func_8010BBBC(void *arg) {
 }
 
 
+/* NEEDED: composing f378 and f37A from two halfword reads changes 8 linked lines (136 to 148 B). */
 /* The word at +0x368 = 0; the StgPos at +0x360 = pos; the halfword at +0x362 -= 0x50;
  * func_800341BC(+0x360, 0x50, 0, 0x8000, f01, +0x368, the word f378 | 0x04080000, 0x800000,
  * 0). */
@@ -2253,6 +2254,8 @@ void func_8010C068(StgRec *rec) {
 }
 
 #include "distbyte.h"
+/* NEEDED: direct f380 accesses change 3 linked lines (312 B). Using STG_SET_HALF_PAIR_WORD
+ * for the word at +0x378 changes 9 linked lines (312 to 304 B). */
 /* advance = 0. When mask 0x01 of the word at +0x35C is set: advance = 1, and when mask 0x80 of
  * f06 is set, func_800398F8(0x1E, 0x3E8, 0x1388, the position at +0x14). func_8001A050(0x196,
  * &pos) when byte +0xA4 is 0 or 4. advance = 1 when mask 0x04 of the word at +0x35C is set, and
@@ -2262,10 +2265,10 @@ void func_8010C068(StgRec *rec) {
 void func_8010C148(StgRec *rec) {
     s32 play;
     s32 advance;
-    u16 temp_v0;
-    u8 b_a4;
-    u8 st;
-    u8 temp_v3;
+    u16 remaining; /* NEEDED: widening to u32 or s32 changes 1 line (312 -> 312 B). */
+    u32 b_a4;
+    u32 state;
+    u32 temp_v3;
     u8 *temp_s2;
 
     advance = 0;
@@ -2287,9 +2290,9 @@ void func_8010C148(StgRec *rec) {
     if (*(u32 *)(temp_s2 + 0x14) & 4) { /* PS1-layout */
         advance = 1;
     }
-    temp_v0 = *(s16 *)(temp_s2 + 0x38) - 1;
-    *(s16 *)(temp_s2 + 0x38) = temp_v0;
-    if (!(temp_v0 & 0xFFFF)) {
+    remaining = *(s16 *)(temp_s2 + 0x38) - 1; /* PS1-layout */
+    *(s16 *)(temp_s2 + 0x38) = remaining; /* PS1-layout */
+    if (!(remaining & 0xFFFF)) {
         advance = 1;
     }
     if (advance != 0) {
@@ -2297,8 +2300,8 @@ void func_8010C148(StgRec *rec) {
         temp_v3 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB];
         *(s16 *)(temp_s2 + 0x38) = 0x30;
         *(u32 *)(temp_s2 + 0x30) = temp_v3 | 0x01000000;
-        st = *((u8 *)rec + 0xA); /* PS1-layout */
-        *((u8 *)rec + 0xA) = (u8)(st + 1); /* PS1-layout */
+        state = *((u8 *)rec + 0xA); /* PS1-layout */
+        *((u8 *)rec + 0xA) = state + 1; /* PS1-layout */
         return;
     }
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);

@@ -1213,6 +1213,33 @@ def test_range_ignores_the_pc_layer_and_unchanged_files(repo):
     assert r.returncode == 0
 
 
+@pytest.mark.parametrize("call", ["__builtin_memcpy", "__builtin_memset"])
+def test_d18_flags_unruled_memory_calls_in_game_code(repo, call):
+    old = fn("    a->f00 = 1;")
+    new = fn(f"    {call} /* copy or fill */\n        (a, 0, 4);")
+    base = commit(repo, "src/main/a.c", old, "base")
+    pc = commit(repo, "src/pc/t.c", new, "port")
+    functional = commit(repo, "src/main/a.c", f"#ifdef NON_MATCHING\n{new}#endif\n{old}", "functional")
+    matching = commit(repo, "src/main/a.c", new, "matching")
+    assert run("--range", base, pc, cwd=repo)[0] == 0
+    assert run("--range", pc, functional, cwd=repo)[0] == 0
+    code, out, err = run("--range", functional, matching, cwd=repo)
+    assert code == 1
+    assert f"src/main/a.c:2: f: [D18 unruled-memory-call] `{call}`" in out
+    assert "1 finding(s)" in err
+
+
+def test_d18_allows_libc_memcpy():
+    text = '#include "psyq/libc.h"\n' + fn("    memcpy(a, b, 4);")
+    assert "D18" not in rules(text)
+
+
+def test_d18_ignores_comments_literals_and_other_names():
+    text = fn('    report("memcpy(a, b, 4)"); /* __builtin_memcpy(a, b, 4); */\n'
+              '    pc_memcpy(a, b, 4); // __builtin_memset(a, 0, 4);')
+    assert "D18" not in rules(text)
+
+
 def test_range_with_a_bad_commit_is_2(repo):
     a = commit(repo, "src/main/a.c", fn("    a->f00 = 1;"), "base")
     r = subprocess.run([sys.executable, str(TOOL), "--range", a, "deadbeef"], capture_output=True, text=True, cwd=repo)

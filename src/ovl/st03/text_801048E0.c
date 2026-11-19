@@ -350,14 +350,14 @@ void func_80104FB4(StgHdlRec *scene) {
     }
 }
 
-void func_8003A264(void);
+void Camera_reset_behind_player(void);
 
 /* Step of the title controller of the st03 screen (a switch on the state byte f04): state 0 waits for func_80042238, runs
  * func_80104F1C and func_8001EC0C and goes on; state 1 goes on when the callback's first byte is 0xFF and jumps to state 10
  * when func_8001DE84 reports an input, and falls into state 2, which runs func_80104FB4, func_80104EBC for the player,
  * func_8001EC0C and func_8001F070 and moves to state 11 if the state is still 2; state 10 starts the leave (func_80053AA4,
  * Cd_enqueue_2, func_80039820, func_80031824 for the object at f28, f08 = 8 on the one at f24, func_8001DA8C with 0x52A);
- * state 11 hands the player back (func_80042314), runs func_8003A264 and clears f00. */
+ * state 11 hands the player back (func_80042314), runs Camera_reset_behind_player and clears f00. */
 void func_80104FF4(StgHdlRec *ctl) {
     u32 link; /* one local holds each linked object's address in turn (f28, then f24); two reads straight into the calls give 3 differing lines */
     /* the state byte f04, the flag byte f00 and the links f24/f28 are StgRec fields of the same record: cast at each use */
@@ -401,7 +401,7 @@ void func_80104FF4(StgHdlRec *ctl) {
     case 11:
         func_80042314(D_800B51B0);
         D_800A395C = 1;
-        func_8003A264();
+        Camera_reset_behind_player();
         ((StgRec *)ctl)->f00 = 0;
         break;
     }

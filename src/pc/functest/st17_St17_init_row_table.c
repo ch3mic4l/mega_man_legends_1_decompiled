@@ -2,14 +2,14 @@
  * the two x adjustments, allocator, then a reloaded byte increment. */
 #include "st17_ftcov1o.h"
 #include "ovl/stgrec.h"
-void st17__func_80100BD0(StgRec *, u8 *);
+void st17__St17_init_row_table(StgRec *, u8 *);
 #define BLOCK 0x1D1000u
 static u8 expected_block[0x70];
 static long long hook(int k,long long a,long long b,long long c) {
     if(k==FTG_ST17_ROW) FT_CHECK(memcmp(ps1ram+BLOCK,expected_block,sizeof expected_block)==0);
     return o_hook(k,a,b,c);
 }
-void functest_st17_func_80100BD0(void) {
+void functest_st17_St17_init_row_table(void) {
     for(int mode=0;mode<4;mode++) {
         o_begin(mode==3?0xFF:0,mode&1);
         o_sh(o_expected,0x14,mode&2?0x8001:0x7FFF);
@@ -32,7 +32,7 @@ void functest_st17_func_80100BD0(void) {
         o_sh(expected_block,0xC,o_h(expected_block,0xC)-0x100);
         o_sh(expected_block,0x14,o_h(expected_block,0x14)+0x100);
         o_call(FTG_ST17_ROW,0,o_ptr(ps1ram+BLOCK+0xC)); o_expected[8]++;
-        st17__func_80100BD0((StgRec *)o_rec(),ps1ram+BLOCK);
+        st17__St17_init_row_table((StgRec *)o_rec(),ps1ram+BLOCK);
         o_finish(); FT_CHECK(memcmp(ps1ram+BLOCK,expected_block,sizeof expected_block)==0);
         for(unsigned i=0;i<16;i++) {
             FT_CHECK(ps1ram[BLOCK-16+i]==0xA6);

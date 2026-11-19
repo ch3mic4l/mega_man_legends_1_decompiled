@@ -34,7 +34,7 @@ extern u8 D_801037E4[];
 
 /* Stores the addresses of D_80103650, D_80103790, D_801037A4, D_801037A8, D_801037E0 and
  * D_801037E4 into the scratchpad words at 0x58 to 0x6C and sets D_800B5320 to 0. */
-void func_8010001C(void) {
+void Stg_install_object_tables(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80103650);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80103790);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_801037A4);
@@ -101,73 +101,73 @@ void func_801001E0(void) {
 
 void func_8001DF10(void *);
 void func_8001E20C(s32);
-s32 func_80100360(void);
+s32 St1c_scene_flag_score_band(void);
 extern u8 D_80103C3C[];
 
-/* idx = func_80100360() & 0xFF. When f04 is 0: calls func_8001DF10(D_80103C3C + idx * 8), calls
+/* score_band = St1c_scene_flag_score_band() & 0xFF. When f04 is 0: calls func_8001DF10(D_80103C3C + score_band * 8), calls
  * func_8001E20C(0) when D_800C1B62[0] is below 8, and increments f04. */
-void func_80100234(StgRec *r) {
-    s32 idx = func_80100360() & 0xFF;
+void func_80100234(StgRec *rec) {
+    s32 score_band = St1c_scene_flag_score_band() & 0xFF;
 
-    if (r->f04 == 0) {
-        func_8001DF10(D_80103C3C + idx * 8);
+    if (rec->f04 == 0) {
+        func_8001DF10(D_80103C3C + score_band * 8);
         if (D_800C1B62[0] < 8) {
             func_8001E20C(0);
         }
-        r->f04 = r->f04 + 1;
+        rec->f04 = rec->f04 + 1;
     }
 }
 
 u8 *func_80031734(void);
 extern u8 D_80103C5C[];
 
-/* idx = func_80100360() & 0xFF. When f04 is 0: calls func_8001DF10(D_80103C5C + idx * 8), then
- * for i = 0 to 7 when Sce_flag_test(i + 0x38) is nonzero it gets func_80031734() and, when
- * non-NULL, sets its byte 2 to 0x22, byte 0xC to i and ORs 1 into byte 0; finally sets f04 to
+/* score_band = St1c_scene_flag_score_band() & 0xFF. When f04 is 0: calls func_8001DF10(D_80103C5C + score_band * 8), then
+ * for flag_index = 0 to 7 when Sce_flag_test(flag_index + 0x38) is nonzero it gets func_80031734() and, when
+ * non-NULL, sets its byte 2 to 0x22, byte 0xC to flag_index and ORs 1 into byte 0; finally sets f04 to
  * 0xFF. */
-void func_801002B0(StgRec *r) {
+void func_801002B0(StgRec *rec) {
     /* `& 0xFF` kept: without it 2 differing lines (176 -> 172 B) (formlint) */
-    s32 idx = func_80100360() & 0xFF;
-    s32 i;
+    s32 score_band = St1c_scene_flag_score_band() & 0xFF;
+    s32 flag_index;
 
-    if (r->f04 == 0) {
-        func_8001DF10(D_80103C5C + idx * 8);
-        i = 0;
+    if (rec->f04 == 0) {
+        func_8001DF10(D_80103C5C + score_band * 8);
+        flag_index = 0;
         do {
-            if (Sce_flag_test(i + 0x38) != 0) {
+            if (Sce_flag_test(flag_index + 0x38) != 0) {
                 u8 *o = func_80031734();
                 if (o != NULL) {
                     o[2] = 0x22;   /* PS1-layout */
-                    o[0xC] = i;    /* PS1-layout */
+                    o[0xC] = flag_index;    /* PS1-layout */
                     o[0] = o[0] | 1;
                 }
             }
-            i += 1;
-        } while (i < 8);
-        r->f04 = 0xFF;
+            flag_index += 1;
+        } while (flag_index < 8);
+        rec->f04 = 0xFF;
     }
 }
 
-extern u8 D_80103C8C[];
+extern u8 St1c_scene_flag_weights[];
 
-/* Sums D_80103C8C[i] over i = 0x38 to 0x3F for which Sce_flag_test(i) is nonzero. Returns 3 when
+/* Sums St1c_scene_flag_weights[flag] over flags 0x38 to 0x3F for which Sce_flag_test(flag) is nonzero. Returns 3 when
  * the sum is 0x2E or more, 2 when it is 0x19 or more (below 0x2E), otherwise 1 when it is 0xA or
  * more, else 0. */
-s32 func_80100360(void) {
-    s32 sum = 0;
-    s32 i = 0x38;
+s32 St1c_scene_flag_score_band(void) {
+    s32 total_weight = 0;
+    s32 flag = 0x38;
 
     do {
-        if (Sce_flag_test(i) != 0) {
-            sum += D_80103C8C[i];
+        if (Sce_flag_test(flag) != 0) {
+            total_weight += St1c_scene_flag_weights[flag];
         }
-        i++;
-    } while (i < 0x40);
-    if (sum >= 0x2E) {
+        flag++;
+    } while (flag < 0x40);
+    if (total_weight >= 0x2E) {
         return 3;
     }
-    if (sum < 0x19) {
-        return sum >= 0xA;
+    if (total_weight < 0x19) {
+        return total_weight >= 0xA;
     }
     return 2;
 }
@@ -1544,15 +1544,15 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
 }
 
 
-/* Test Sce_flag_test(i + 0x54B) for i from 0 to 7 and return the first i that is set, or 0xFF if
+/* Tests eight flags starting at 0x54B through Sce_flag_test. Returns the first set flag's index, or 0xFF if
  * none is. */
-s32 func_80102DF8(void) {
-    s32 i;
+s32 St1c_first_set_flag_index_54B(void) {
+    s32 flag_index;
 
-    for (i = 0; i < 8; i++) {
-        if (Sce_flag_test(i + 0x54B) != 0) {
+    for (flag_index = 0; flag_index < 8; flag_index++) {
+        if (Sce_flag_test(flag_index + 0x54B) != 0) {
             /* `& 0xFF` kept: without it 1 differing line (formlint) */
-            return i & 0xFF;
+            return flag_index & 0xFF;
         }
     }
     return 0xFF;
@@ -1680,10 +1680,10 @@ void func_8001E3F0(s32);
 
 /* Per-frame state machine on state. 0 starts a camera move with Camera_move_start_scene_hold
  * from pos with 0x92 subtracted from y, clears mask 0x02 of the player's f00 and advances. 1, once
- * func_8003A13C() is 0, goes to state 3 with f0C = 1 when func_80102DF8() finds nothing, else
+ * func_8003A13C() is 0, goes to state 3 with f0C = 1 when St1c_first_set_flag_index_54B() finds nothing, else
  * calls func_800322A8 with 0xB, sets f0C = 0x1E and advances. 2 and 3 count f0C down, call
  * func_800322A8 (0xC, then 8) at 0, and 3 also calls func_80063BC8 with an index from
- * func_80102DF8(). 4 waits for D_800987B0[0] to be 0, calls Camera_move_end_scene_restore, may
+ * St1c_first_set_flag_index_54B(). 4 waits for D_800987B0[0] to be 0, calls Camera_move_end_scene_restore, may
  * call func_8001DA8C, func_8001DCD0 and func_8001E3F0 for a found flag, sets mask 0x02 of the
  * player's f00 and advances. 5, once func_8003A13C() is 0, clears mask 0x40 of the player's fBD,
  * calls func_800322A8(r, 0, 0) and func_8001DA8C(0x40), sets f09 and state to 0 and skips the
@@ -1706,7 +1706,7 @@ void func_80103178(StgRec *r) {
         break;
     case 1:
         if (func_8003A13C() == 0) {
-            if ((func_80102DF8() & 0xFF) == 0xFF) { /* the mask is needed: without it 14 lines differ, 648 -> 644 B (formlint) */
+            if ((St1c_first_set_flag_index_54B() & 0xFF) == 0xFF) { /* the mask is needed: without it 14 lines differ, 648 -> 644 B (formlint) */
                 r->f0C = 1;
                 r->state = 3;
             } else {
@@ -1726,7 +1726,7 @@ void func_80103178(StgRec *r) {
     case 3:
         if (--r->f0C == 0) {
             func_800322A8((u8 *)r, 8, 0);
-            idx = func_80102DF8() & 0xFF; /* the mask is needed: without it 1 line differs (formlint) */
+            idx = St1c_first_set_flag_index_54B() & 0xFF; /* the mask is needed: without it 1 line differs (formlint) */
             if (idx == 0xFF) {
                 func_80063BC8((s32)PS1_A(&r->pos), 1, 0, 2);
             } else {
@@ -1738,7 +1738,7 @@ void func_80103178(StgRec *r) {
     case 4:
         if (D_800987B0[0] == 0) {
             Camera_move_end_scene_restore();
-            idx = func_80102DF8() & 0xFF;
+            idx = St1c_first_set_flag_index_54B() & 0xFF;
             if (idx != 0xFF && *(u8 *)&D_80098A58 == 0) { /* low byte of the message-window flags (lbu) */
                 func_8001DA8C(idx + 0x38);
                 func_8001DCD0(idx + 0x54B);

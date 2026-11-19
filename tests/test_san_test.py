@@ -511,6 +511,8 @@ def san_root(tmp_path, monkeypatch):
     pc.mkdir(parents=True)
     for f in ("functest_par.py", "functest_select.py", "jobs.py"):
         shutil.copy(ROOT / "tools" / "pc" / f, pc / f)
+    shutil.copy(ROOT / "tools/mml_temp.py", pc.parent)
+    monkeypatch.setenv("MML_TMPDIR", str(tmp_path / "scratch"))
     build = tmp_path / "build" / "pc-san"
     build.mkdir(parents=True)
     exe = build / "pc_functest"

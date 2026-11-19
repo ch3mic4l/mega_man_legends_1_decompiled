@@ -834,7 +834,7 @@ s32 func_801135DC(StgRec *arg0);
  * The same function as st00's func_8010F47C (identical asm: tools/families.py). */
 void func_80112C84(StgRec *r) {
     /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
-    s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
+    s32 unused_frame_words[4]; /* unused: the original's frame has these 16 bytes */
 
     r->f0B = 0;
     r->state = 0;
@@ -853,8 +853,8 @@ void func_80112C84(StgRec *r) {
     r->f8C = 0x2C808080;
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
     *(s32 *)((u8 *)r + 0x34) = r->f1C - ((u32)r->f44 << 10); /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x38) = r->f20; /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x3C) = r->f24 - ((u32)r->f48 << 10); /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(r->f38.x, r->f38.y, r->f20);
+    STG_SET_HALF_PAIR_WORD(r->f38.z, r->f38.w, r->f24 - ((u32)r->f48 << 10));
     func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
     r->f78 = 0;
     if (r->f03 & 0x80) {
@@ -888,7 +888,7 @@ extern u16 D_8011E278[], D_8011E27A[], D_8011E290[], D_8011E292[];
 #ifdef NON_MATCHING
 void func_80112E7C(StgRec *r) {
     /* unused frame slot shared with the sibling functions func_801012B4, func_801037E4 (in this unit): the same 56 B frame, registers saved at sp+40/44/48, unused local area sp+16..39, sp+52..55 */
-    s32 sp10[6]; /* unused: the original's frame has these 24 bytes */
+    s32 unused_frame_words[6]; /* unused: the original's frame has these 24 bytes */
     u32 f = r->f9C;
     StgFx *fx;
     s16 *yaw; /* the player's heading, held in a pointer: the field read twice directly changes the code */
@@ -961,7 +961,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80112E7C);
 /* Removal step: copies the halfwords at +0x1E/+0x22/+0x26 into pos and the +0x90/+0x92/+0x94 halfwords, f88 = 0x3D48000E, f8C = 0x2C808080, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, asks func_80031618 for an effect record (func_8011396C only when it gets one), then in any case f00 = 0 and frees the record with func_800318D8. */
 void func_801130F0(StgRec *r) {
     /* unused frame slot shared with the sibling functions func_8010BFE4, func_8010EA34, func_80112C84 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
-    s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
+    s32 unused_frame_words[4]; /* unused: the original's frame has these 16 bytes */
     u32 x, y, z;
     u8 *fx;
 
@@ -999,7 +999,7 @@ void func_801130F0(StgRec *r) {
 #ifdef NON_MATCHING
 void func_801131FC(StgRec *r) {
     /* unused frame slot shared with the sibling functions st00:func_8010F9F4, st03:func_80105694, st05:func_80108324 (in other stage overlays): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
-    s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
+    s32 unused_frame_words[4]; /* unused: the original's frame has these 16 bytes */
     u32 f = r->f9C;
     StgFx *fx;
     s32 c;
@@ -1084,7 +1084,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_801131FC);
 /* Setup step: f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, byte +0x76 = 0, func_80030150 on the fix/pos pair, the position stored to +0x90/+0x92/+0x94 (y - 0x10), pos and fix copied to pos2/fix2, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or the D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, f00 |= 2. */
 void func_80113490(StgRec *r) {
     /* unused frame slot shared with the sibling functions func_8010BFE4, func_8010EA34, func_80112C84 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
-    s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
+    s32 unused_frame_words[4]; /* unused: the original's frame has these 16 bytes */
 
     r->f88 = 0x3D48000E;
     r->f8C = 0x2C808080;

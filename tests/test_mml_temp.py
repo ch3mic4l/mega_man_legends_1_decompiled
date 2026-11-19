@@ -1,0 +1,158 @@
+"""Managed temp directories, with only fake roots and subprocesses."""
+
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+from types import SimpleNamespace
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import mml_temp
+
+
+@pytest.fixture
+def temp_env(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("TMPDIR", str(tmp_path / "legacy"))
+    monkeypatch.delenv("MML_TMPDIR", raising=False)
+    return home
+
+
+def test_temp_root_default_and_override(temp_env, monkeypatch):
+    default = temp_env / ".cache/mml-tmp"
+    assert mml_temp.temp_root() == default
+    assert not default.exists()
+    with mml_temp.scratch("pc") as work:
+        assert work.parent == default
+    override = temp_env / "custom root" / "nested"
+    monkeypatch.setenv("MML_TMPDIR", str(override))
+    with mml_temp.scratch("pc") as work:
+        assert work.parent == override
+    assert list(override.iterdir()) == []
+
+
+def test_scratch_removed_on_failure_even_with_read_only_subdir(temp_env):
+    with pytest.raises(ValueError, match="test failed"):
+        with mml_temp.scratch("farm") as work:
+            readonly = work / "readonly"
+            readonly.mkdir()
+            (readonly / "data").touch()
+            readonly.chmod(0o500)
+            raise ValueError("test failed")
+    assert not work.exists()
+
+
+def test_sweep_uses_only_old_unlocked_managed_dirs(temp_env):
+    root = mml_temp.temp_root()
+    root.mkdir(parents=True)
+    outside = temp_env / "outside"
+    outside.mkdir()
+    (outside / "keep").touch()
+    (root / "mml-gate-12345678").symlink_to(outside, target_is_directory=True)
+
+    now = time.time()
+    old = now - mml_temp.STALE_SECONDS - 1
+
+    def make(name, stamp):
+        path = root / name
+        path.mkdir()
+        (path / ".lease").touch()
+        (path / "external-link").symlink_to(outside, target_is_directory=True)
+        os.utime(path, (stamp, stamp))
+        return path
+
+    stale = make("mml-gate-abcdefgh", old)
+    active = make("mml-ci-abcdefgh", old)
+    recent = make("mml-farm-abcdefgh", old + 2)
+    unrelated = make("lane-scratch", old)
+    lookalike = root / "mml-ci-12345678"
+    lookalike.mkdir()
+    os.utime(lookalike, (old, old))
+    with mml_temp.lock(active / ".lease"):
+        mml_temp.sweep(root, now)
+        assert active.exists()
+    mml_temp.sweep(root, now)
+    assert not stale.exists() and not active.exists()
+    assert recent.exists() and unrelated.exists() and lookalike.exists()
+    assert (root / "mml-gate-12345678").is_symlink() and (outside / "keep").is_file()
+
+
+def test_warn_reports_both_filesystems_in_one_line(tmp_path, monkeypatch, capsys):
+    system = tmp_path / "system"
+    system.mkdir()
+    root = tmp_path / "root"
+    root.mkdir()
+
+    def usage(path):
+        return SimpleNamespace(f_favail=9 if path == system else 10, f_files=100,
+                               f_bavail=100 if path == system else 0, f_blocks=100)
+
+    monkeypatch.setattr(mml_temp.os, "statvfs", usage)
+    mml_temp.warn_if_low(root, "gate.sh", system)
+    lines = capsys.readouterr().err.splitlines()
+    assert len(lines) == 1 and lines[0].startswith("gate.sh: warning:")
+    assert f"{system} inodes 9.0% free" in lines[0] and f"{root} space 0.0% free" in lines[0]
+    assert f"{root} inodes" not in lines[0]
+
+
+def command(kind, *args):
+    return [sys.executable, str(ROOT / "tools/mml_temp.py"), "run", kind, *args]
+
+
+def test_pytest_basetemp_cleanup_and_failed_run_limit(temp_env):
+    script = """
+import os, sys
+from pathlib import Path
+assert sys.argv[2] == "--basetemp"
+base = Path(sys.argv[3])
+assert base.parent == Path(os.environ["TMPDIR"])
+base.mkdir()
+(base / "counter").write_text(sys.argv[1])
+sys.exit(bool(int(sys.argv[1])))
+"""
+    root = mml_temp.temp_root()
+    for i in range(5):
+        process = subprocess.run(command("pytest", sys.executable, "-c", script, str(i)), capture_output=True, text=True)
+        assert process.returncode == bool(i), process.stderr
+    failed = [path for path in root.glob("mml-pytest-*") if (path / mml_temp.FAILED_MARKER).is_file()]
+    assert len(failed) == mml_temp.FAILED_PYTEST_RUNS
+    assert sorted((p / "pytest/counter").read_text() for p in failed) == ["2", "3", "4"]
+
+
+def test_command_start_failure_removes_its_scratch(temp_env):
+    process = subprocess.run(command("pc", str(temp_env / "missing-program")), capture_output=True, text=True)
+    assert process.returncode == 2 and "missing-program" in process.stderr
+    assert not list(mml_temp.temp_root().iterdir())
+
+
+def test_sigterm_stops_child_before_removing_its_scratch(temp_env):
+    script = """
+import os, signal, time
+from pathlib import Path
+work = Path(os.environ["TMPDIR"])
+def stop(*args):
+    (work / "stopped").touch()
+    print("stopped", flush=True)
+    raise SystemExit(0)
+signal.signal(signal.SIGTERM, stop)
+print(work, flush=True)
+time.sleep(15)
+"""
+    with subprocess.Popen(command("pc", sys.executable, "-c", script),
+                          stdout=subprocess.PIPE, text=True) as process:
+        try:
+            work = Path(process.stdout.readline().strip())
+            assert work.is_dir()
+            process.send_signal(signal.SIGTERM)
+            assert process.communicate(timeout=7)[0].strip() == "stopped"
+            assert process.returncode == 143 and not work.exists()
+        finally:
+            if process.poll() is None:
+                process.kill()

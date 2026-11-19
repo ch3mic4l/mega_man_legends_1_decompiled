@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are stage ids, record offsets and call arguments derived by hand from the asm. */
-/* Equivalence test of the MATCHING (formerly FUNCTIONAL) `func_80114E60` of the st19 overlay (src/ovl/st19/text_801141F4.c; the C symbol of the PC build is st19__func_80114E60): the per-stage-id
+/* Equivalence test of the MATCHING (formerly FUNCTIONAL) `St19_setup_stage_entry` of the st19 overlay (src/ovl/st19/text_801141F4.c; the C symbol of the PC build is st19__St19_setup_stage_entry): the per-stage-id
  * dispatch that starts a sound slot and/or a sub-record setup.
- * The asm (func_80114E60.s of the matching build's split, 0x164 bytes) writes no memory. It compares the word D_800C4C58 (a whole signed word) with the stage ids below and calls,
+ * The asm (St19_setup_stage_entry.s of the matching build's split, 0x164 bytes) writes no memory. It compares the word D_800C4C58 (a whole signed word) with the stage ids below and calls,
  * with rec = the argument and sub = rec + 0x4E0 (both passed as pointers):
  *   0xBA:  func_800322A8(rec, 2, 0); func_80114FC4(rec, sub, 4)     0xEB:  func_80114FC4(rec, sub, 5)
  *   0x104: func_800322A8(rec, 3, 0); func_80114FC4(rec, sub, 6)     0x17C: func_80114FC4(rec, sub, 7)
@@ -29,7 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st19__func_80114E60(StgRec *arg0);
+void st19__St19_setup_stage_entry(StgRec *arg0);
 
 #define REC 0x001F0000u /* the record */
 #define SUB (REC + 0x4E0u)
@@ -153,19 +153,19 @@ static int run_case(const char *what, u32 seed, u32 id, unsigned seen[NFLAW + 1]
 
     clog.n = 0;
     ft_gen_hook = gen;
-    st19__func_80114E60((StgRec *)(ps1ram + REC));
+    st19__St19_setup_stage_entry((StgRec *)(ps1ram + REC));
     ft_gen_hook = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
-        fprintf(stderr, "st19 func_80114E60 (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
+        fprintf(stderr, "st19 St19_setup_stage_entry (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
-        fprintf(stderr, "st19 func_80114E60 (%s): a store to RAM\n", what);
+        fprintf(stderr, "st19 St19_setup_stage_entry (%s): a store to RAM\n", what);
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st19 func_80114E60 (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st19 St19_setup_stage_entry (%s): a scratchpad store\n", what);
         ok = 0;
     }
     /* by construction: an id outside the eight gives no call, an id inside one or two */
@@ -173,11 +173,11 @@ static int run_case(const char *what, u32 seed, u32 id, unsigned seen[NFLAW + 1]
         if (rows[j].id == id)
             isrow = 1;
     if (!isrow && clog.n != 0) {
-        fprintf(stderr, "st19 func_80114E60 (%s): by construction: id 0x%X gave %d calls\n", what, id, clog.n);
+        fprintf(stderr, "st19 St19_setup_stage_entry (%s): by construction: id 0x%X gave %d calls\n", what, id, clog.n);
         ok = 0;
     }
     if (isrow && (clog.n < 1 || clog.n > 2 || (clog.c[0].kind != FTG_22A8 && clog.c[0].kind != FTG_ST19_4FC4) || clog.c[0].v[0] != (long long)REC)) {
-        fprintf(stderr, "st19 func_80114E60 (%s): by construction: id 0x%X gave %d calls\n", what, id, clog.n);
+        fprintf(stderr, "st19 St19_setup_stage_entry (%s): by construction: id 0x%X gave %d calls\n", what, id, clog.n);
         ok = 0;
     }
 
@@ -199,7 +199,7 @@ static u32 rnd_next(u32 *s) {
     return *s >> 8;
 }
 
-void functest_st19_func_80114E60(void) {
+void functest_st19_St19_setup_stage_entry(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, j, f, seen[NFLAW + 1] = {0};
@@ -244,7 +244,7 @@ void functest_st19_func_80114E60(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st19 func_80114E60: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st19 St19_setup_stage_entry: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

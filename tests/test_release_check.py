@@ -754,6 +754,25 @@ def test_farm_script_builds_only_game_and_one_runner():
     assert '--cd-timing cpu' in rf.script(a, '--cue')
 
 
+def test_farm_script_callmap_builds_the_callmap_tree_and_merges():
+    # m7-callmap1: the call-map tree replays the manifest, each leg's table goes to legs/, the merge writes callmap.tsv in the run folder
+    a = args(ROOT / 'build/pc/pc_game')
+    text = rf.script(a, '--chd', callmap=True)
+    assert 'configure_pc.py --repo-root "$PWD" --callmap' in text
+    assert 'ninja -f build/pc-callmap/build.ninja -j8 build/pc-callmap/pc_game' in text and 'build/pc/pc_game' not in text
+    assert 'PC_CALLMAP_DIR=$PWD/build/pc-callmap/legs .venv/bin/python tools/pc/release_check.py' in text
+    assert '--program build/pc-callmap/pc_game' in text and 'callmap.py merge' in text and '"$D/callmap.tsv"' in text
+    assert subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
+    assert 'callmap' not in rf.script(a, '--chd')
+
+
+def test_callmap_needs_farm(capsys):
+    import pytest
+    with pytest.raises(SystemExit):
+        rc.main(['--callmap'])
+    assert '--callmap needs --farm' in capsys.readouterr().err
+
+
 def test_local_build_caps_nested_builds_even_with_larger_inherited_limit(monkeypatch):
     calls = []
     monkeypatch.setenv('PC_JOBS', '16')

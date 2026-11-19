@@ -1,10 +1,17 @@
 """tools/orch/wakeloop.py: the loop the systemd user units run (task m7-loopfix1), against a fake herdr and fake watcher commands."""
+from concurrent.futures import ThreadPoolExecutor
+import fcntl
+import io
 import os
+import re
 import subprocess
 import sys
+from threading import Event
 from pathlib import Path
 
 import pytest
+
+from tools.orch import wakeread
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -45,7 +52,8 @@ def run_copy(env, *args, **kw):
     """wakeloop's ROOT is two levels above it: a copy in the temp repo writes there."""
     t = env["root"] / "tools/orch"
     t.mkdir(parents=True, exist_ok=True)
-    (t / "wakeloop.py").write_text((ROOT / "tools/orch/wakeloop.py").read_text())
+    for name in ("wakeloop.py", "wakeread.py"):
+        (t / name).write_text((ROOT / "tools/orch" / name).read_text())
     r = subprocess.run([sys.executable, str(env["root"] / "tools/orch/wakeloop.py"), "--poll", "0", "--pause", "0", "--busy-wait", "0",
                         "--took", "1", *args], cwd=env["root"], capture_output=True, text=True, timeout=60,
                        env={**os.environ, "WAKELOOP_HERDR": str(env["tmp"] / "herdr"), "FH_DIR": str(env["tmp"]),
@@ -54,19 +62,25 @@ def run_copy(env, *args, **kw):
     return r, (p.read_text().splitlines() if p.exists() else [])
 
 
+def read_queue(env, *args):
+    result = subprocess.run([sys.executable, "tools/orch/wakeread.py", *args], cwd=env["root"],
+                            check=True, capture_output=True, text=True, timeout=10)
+    return result.stdout
+
+
 def test_an_event_writes_the_latest_file_and_prompts_the_idle_pane(env):
     c = env["cmd"]('echo "FINISHED 12:00"; echo "  mml-m7-x-r1 (done, lane4)"; exit 0\n')
     r, prompts = run_copy(env, "--name", "wake", "--pane", "mml-orchestrator", "--runs", "1", "--", c)
     assert r.returncode == 0
     assert (env["root"] / ".team/orch/wake-latest.md").read_text() == "FINISHED 12:00\n  mml-m7-x-r1 (done, lane4)\n"
-    assert prompts == ["wakeloop wake: FINISHED 12:00 (full text: .team/orch/wake-latest.md)"]
+    assert prompts == ["wakeloop wake: FINISHED 12:00 (1 unread: tools/orch/wakeread.py)"]
     assert "event: FINISHED 12:00" in r.stdout and "woke mml-orchestrator (prompt 1)" in r.stdout
 
 
 def test_a_busy_pane_is_waited_for_and_never_prompted_mid_turn(env):
     c = env["cmd"]('echo "JOB FINISHED 12:00"\n')
     r, prompts = run_copy(env, "--name", "wake", "--pane", "p", "--runs", "1", "--", c, FH_STATES="working,working,blocked,idle")
-    assert prompts == ["wakeloop wake: JOB FINISHED 12:00 (full text: .team/orch/wake-latest.md)"]
+    assert prompts == ["wakeloop wake: JOB FINISHED 12:00 (1 unread: tools/orch/wakeread.py)"]
     assert int((env["tmp"] / "n").read_text()) == 4                 # three busy looks before the idle one
 
 
@@ -90,9 +104,90 @@ def test_no_pane_writes_the_file_only_and_nothing_or_a_lock_or_an_error_is_retri
     r, prompts = run_copy(env, "--name", "automerge", "--runs", "4", "--", c)
     assert prompts == [] and (env["root"] / "count").read_text().strip() == "4"
     assert (env["root"] / ".team/orch/automerge-latest.md").read_text() == "AUTOMERGE merged lane4 abc (tip t1) as def\n"
+    assert read_queue(env) == ""
+    assert read_queue(env, "--name", "automerge").endswith("\n\nAUTOMERGE merged lane4 abc (tip t1) as def\n\n")
     out = r.stdout
     assert "exit 4 (another instance holds the lock); retry in 0 s" in out and "exit 1: boom; retry in 0 s" in out
     assert "event: AUTOMERGE merged lane4" in out
+
+
+def test_pending_events_are_reported_and_drained_in_order(env):
+    c = env["cmd"]('n=$(cat count 2>/dev/null || echo 0); echo $((n+1)) > count\n'
+                   'printf "FINISHED %s\\n\\n## detail for %s" "$n" "$n"\n')
+    result, prompts = run_copy(env, "--name", "wake", "--runs", "2", "--", c)
+    assert result.returncode == 0 and prompts == []
+    result, prompts = run_copy(env, "--name", "wake", "--pane", "p", "--runs", "1", "--", c)
+    assert result.returncode == 0
+    assert prompts == ["wakeloop wake: FINISHED 2 (3 unread: tools/orch/wakeread.py)"]
+    assert (env["root"] / ".team/orch/wake-latest.md").read_text() == "FINISHED 2\n\n## detail for 2\n"
+    blocks = re.split(r"^## \d{4}-\d\d-\d\dT\S+\n\n", read_queue(env), flags=re.MULTILINE)
+    assert blocks == ["", *(f"FINISHED {n}\n\n## detail for {n}\n\n" for n in range(3))]
+    assert read_queue(env) == ""
+
+
+def test_cap_keeps_newest_events_and_reports_dropped_total(env):
+    orch = env["root"] / ".team/orch"
+    for n in range(wakeread.MAX_UNREAD + 3):
+        wakeread.append_event(orch, "wake", f"event {n}\n")
+    assert wakeread.unread_count(orch, "wake") == wakeread.MAX_UNREAD
+    output = io.StringIO()
+    wakeread.drain(orch, "wake", output)
+    assert output.getvalue().startswith(f"WARNING: dropped 3 oldest unread event(s) at the {wakeread.MAX_UNREAD}-event cap.\n")
+    assert re.findall(r"^event (\d+)$", output.getvalue(), flags=re.MULTILINE) == [
+        str(n) for n in range(3, wakeread.MAX_UNREAD + 3)
+    ]
+    wakeread.append_event(orch, "wake", "fresh\n")
+    fresh = io.StringIO()
+    wakeread.drain(orch, "wake", fresh)
+    assert fresh.getvalue().startswith("## ") and fresh.getvalue().endswith("\n\nfresh\n\n")
+
+
+def test_writer_cannot_append_between_reader_output_and_clear(tmp_path, monkeypatch):
+    orch = tmp_path / "orch"
+    wakeread.append_event(orch, "wake", "first\n")
+    flushing = Event()
+    writer_waiting = Event()
+    real_flock = fcntl.flock
+
+    class PausedOutput(io.StringIO):
+        def flush(self):
+            flushing.set()
+            assert writer_waiting.wait(5)
+            super().flush()
+
+    def probe_flock(lock, operation):
+        if flushing.is_set():
+            with pytest.raises(BlockingIOError):
+                real_flock(lock, operation | fcntl.LOCK_NB)
+            writer_waiting.set()
+        return real_flock(lock, operation)
+
+    output = PausedOutput()
+    with monkeypatch.context() as mp, ThreadPoolExecutor(max_workers=2) as pool:
+        mp.setattr(fcntl, "flock", probe_flock)
+        reader = pool.submit(wakeread.drain, orch, "wake", output)
+        assert flushing.wait(5)
+        writer = pool.submit(wakeread.append_event, orch, "wake", "second\n")
+        reader.result(timeout=5)
+        writer.result(timeout=5)
+    assert output.getvalue().endswith("\n\nfirst\n\n")
+    next_output = io.StringIO()
+    wakeread.drain(orch, "wake", next_output)
+    assert next_output.getvalue().endswith("\n\nsecond\n\n")
+
+
+def test_failed_output_leaves_events_unread(tmp_path):
+    wakeread.append_event(tmp_path, "wake", "retained\n")
+
+    class FailedOutput(io.StringIO):
+        def flush(self):
+            raise BrokenPipeError
+
+    with pytest.raises(BrokenPipeError):
+        wakeread.drain(tmp_path, "wake", FailedOutput())
+    output = io.StringIO()
+    wakeread.drain(tmp_path, "wake", output)
+    assert output.getvalue().endswith("\n\nretained\n\n")
 
 
 def test_the_units_run_the_loop_on_the_two_watchers():

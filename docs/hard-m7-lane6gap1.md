@@ -52,7 +52,7 @@ and "best" is the best form found by hand or by the permuter. The best forms are
 | `func_8004FF14` | 724 B | 6106 | 70 by hand and permuter | only the order of two multiplies: the asm computes dx*dz before dx*dx; cc1 schedules dx*dx first whatever the source order (8 orderings tried) |
 | `func_800501E8` | 536 B | 3622 | 260 by hand, 95 permuter | case 0's three loads are scheduled in a different order, and three registers rotate (`a0`/`a1`/`v0` against the asm's `a1`/`v1`/`a0`) |
 | `func_8001B89C` | 688 B | 4394 | 1265 by hand (`volatile` request pointer, an unsigned `switch`), 720 permuter | the loader's known `-O2` effect (`docs/compiler.md`, "-fno-expensive-optimizations, observed and not adopted"): cc1 keeps `D_80098A98`'s address in `s0` across the three `Cd_control_b_retry` calls where the asm rebuilds it each time. Without `volatile` cc1 also merges the two file-table lookups (1865). Under the flag (probe only) this form gives 795; `docs/hard.md` has 162 with another form. Not a new D1 question: the user decided on the flag on 2026-09-30 |
-| `func_8003C88C` | 660 B | FUNCTIONAL | **MATCH** (fcdd6233) | the position copies are `SVECTOR` then `VECTOR` struct assignments (the asm's `lwl`/`lwr` then aligned word moves), and the byte pair +9/+0xA is one masked word test |
+| `Actor_action_step` | 660 B | FUNCTIONAL | **MATCH** (fcdd6233) | the position copies are `SVECTOR` then `VECTOR` struct assignments (the asm's `lwl`/`lwr` then aligned word moves), and the byte pair +9/+0xA is one masked word test |
 | `func_80040818` | 724 B | 4169 | 4169 (three hand variants: 4294, 5724, 5489) | an extra saved register (`s3`: frame 0x40 against 0x38) and the arms' scheduling (the scratchpad load, the stores of d, the merged ±1 tail) |
 | `func_80033F04` | 696 B | 3563 (780 B) | 3563; 40 lines with one single-member struct per scalar, permuter 180 (`docs/hard-ptrorder.md`, not redone) | an extern effect: the asm reaches every field of the scratch globals (`D_8009857C` matrix, `D_800985FC`..`D_8009864C` vectors) `gp_rel`, at its own address; with the real `MATRIX`/`VECTOR` types each field is `sym+offset`, which the maspsx patch keeps absolute (`lui`/`%lo`, 21 extra instructions; `docs/compiler.md`, "`sym+offset`", an assumption no ASPSX fixture covers). Separate scalars match the addressing but split objects the code also passes whole (`ApplyMatrix(&D_8009857C, ...)`) |
 | `func_800371A0` | 672 B | FUNCTIONAL (11050, 328 B) | **MATCH** (af7ff86b) | the three 0x28-byte record copies go through a byte-aligned struct: cc1 then emits the asm's run-time alignment test (an `lwl`/`lwr` loop beside an aligned word loop); a word-aligned struct gives only the aligned loop |
@@ -67,7 +67,7 @@ and "best" is the best form found by hand or by the permuter. The best forms are
 - the normal path first: the early-return condition is written as the `if`, and the rest follows it.
 
 Outside the family: a table of fixed-size rows as an array of a struct of that size (`func_80040B68`), and record copies as struct
-assignments of the record's own alignment (`func_8003C88C`, `func_800371A0`).
+assignments of the record's own alignment (`Actor_action_step`, `func_800371A0`).
 
 **Common cause.** The near misses (below 500) are register allocation and instruction order inside one basic block; no source shape
 tried moves them, and nothing points at a compiler setting. The exception is `func_8001B89C`, whose residue is the argument-CSE effect

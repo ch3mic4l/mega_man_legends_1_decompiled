@@ -532,21 +532,24 @@ extern s32 D_80137F68[4];
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+/* Starts the scene hold only for the actor identified by D_800B5334. Uses the player and
+ * actor positions to record a turn amount and sets player fields before handing the actor's
+ * first f180 vector, raised by 0x20 (y - 0x20), to Camera_move_start_scene_hold. */
 s32 func_801171D0(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    SVECTOR *pos;
-    SVECTOR *ppos;
+    SVECTOR *actor_pos;
+    SVECTOR *player_pos;
 
     if (D_800B5334 == PS1_A(obj)) {
-        pos = (SVECTOR *)&obj->pos;
-        ppos = (SVECTOR *)&pl->pos;
+        actor_pos = (SVECTOR *)&obj->pos;
+        player_pos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
         /* NEEDED (formlint): cast `(s16)` removed: 5 differing lines, size 304 -> 300 B. */
         /* NEEDED (formlint): cast `(s16)` removed: 9 differing lines, size 304 -> 296 B. */
-        obj->f64 = ((s16)func_80031BEC(pos, ppos, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, obj->f56, 0x800) >> 3)
+        obj->f64 = ((s16)func_80031BEC(actor_pos, player_pos, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(actor_pos, player_pos, obj->f56, 0x800) >> 3)
                                                                      /* NEEDED (formlint): cast `(s16)` removed: 11 differing lines,
                                                                       * size 304 -> 296 B. */
-                                                                     : ((s16)func_80031BEC(pos, ppos, obj->f56, 0x800) >> 3);
+                                                                     : ((s16)func_80031BEC(actor_pos, player_pos, obj->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;

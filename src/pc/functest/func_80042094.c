@@ -3,11 +3,11 @@
  * a0 = rec, a1, a2 = the step and its limit, a3 = force:
  *
  *   - held = the halfword +0x11C, right = the halfword +0x12A | the halfword +0x12E, left = the halfword +0x128 | the halfword +0x12C (all zero-extended; the OR is a 32-bit word);
- *   - when (held & right) == 0 differs from (held & left) == 0 (exactly one of the two meets the buttons): result = func_80042154(rec, a1, a2, right), then with force != 0
- *     func_80041DDC(rec, 0xD, 0, 0); return result;
- *   - else: with force != 0 func_80041DDC(rec, 0, 0, 0); the halfword +0xB4 = 0 (after the call); return 0.
- * func_80041DDC and func_80042154 are C in the same unit: pc_functest's wrappers (wraps.c, FUNCTEST_DOUBLES) log the calls here (ft_obs_pre; ft_skip_func_80041DDC, so nothing else runs)
- * and, for func_80042154, a hook that logs the four arguments and returns a scripted value (ft_hook_func_80042154). Both log the record's 0x200 bytes at the call (so the order of the
+ *   - when (held & right) == 0 differs from (held & left) == 0 (exactly one of the two meets the buttons): result = Actor_turn_accel(rec, a1, a2, right), then with force != 0
+ *     Actor_anim_request(rec, 0xD, 0, 0); return result;
+ *   - else: with force != 0 Actor_anim_request(rec, 0, 0, 0); the halfword +0xB4 = 0 (after the call); return 0.
+ * Actor_anim_request and Actor_turn_accel are C in the same unit: pc_functest's wrappers (wraps.c, FUNCTEST_DOUBLES) log the calls here (ft_obs_pre; ft_skip_Actor_anim_request, so nothing else runs)
+ * and, for Actor_turn_accel, a hook that logs the four arguments and returns a scripted value (ft_hook_Actor_turn_accel). Both log the record's 0x200 bytes at the call (so the order of the
  * +0xB4 store and the calls is observed).
  *
  * Expectations: (1) literal rows (entry fields, the calls, the fields that change; hand-derived): the complete image (whole RAM and scratchpad) equals the entry image plus exactly those
@@ -29,7 +29,7 @@
 #define WIN 0x200u
 #define MAXEV 3
 
-enum { K_STEP = 1, K_ANIM }; /* func_80042154, func_80041DDC */
+enum { K_STEP = 1, K_ANIM }; /* Actor_turn_accel, Actor_anim_request */
 
 typedef struct {
     int n;
@@ -39,7 +39,7 @@ typedef struct {
     long long result;
 } Log;
 static Log lg;
-static s32 scripted; /* what the func_80042154 hook returns */
+static s32 scripted; /* what the Actor_turn_accel hook returns */
 
 static s32 r16(u32 off) {
     return rd16s(ps1ram + REC + off);
@@ -195,7 +195,7 @@ typedef struct {
 
 #define NOP {0, 0}
 static const Row rows[] = {
-    /* the right turn meets the buttons: func_80042154 with the OR of +0x12A and +0x12E, +0xB4 untouched */
+    /* the right turn meets the buttons: Actor_turn_accel with the OR of +0x12A and +0x12E, +0xB4 untouched */
     {"right 12A, no force", 4, 0x48, 0, 2, {{0x11C, 0x10}, {0x12A, 0x10}, {0xB4, 0x33}, NOP, NOP, NOP}, 1, {{K_STEP, 4, 0x48, 0x10}, {0, 0, 0, 0}}, {NOP}},
     {"right 12E, force", 4, 0x48, 5, 1, {{0x11C, 0x20}, {0x12E, 0x20}, {0xB4, 0x33}, NOP, NOP, NOP}, 2, {{K_STEP, 4, 0x48, 0x20}, {K_ANIM, 0xD, 0, 0}}, {NOP}},
     {"right both words", -3, 0x7FFFFFFF, TMIN, 2, {{0x11C, 0x8001}, {0x12A, 0x8000}, {0x12E, 0x0001}, NOP, NOP, NOP}, 2, {{K_STEP, -3, 0x7FFFFFFF, 0x8001}, {K_ANIM, 0xD, 0, 0}}, {NOP}},
@@ -331,8 +331,8 @@ void functest_func_80042094(void) {
     fm_save(&im_base);
     ft_obs_pre = obs_pre;
     ft_obs_post = obs_post;
-    ft_skip_func_80041DDC = 1;
-    ft_hook_func_80042154 = hook_step;
+    ft_skip_Actor_anim_request = 1;
+    ft_hook_Actor_turn_accel = hook_step;
     for (i = 0; i < nrows; i++)
         row_run(&rows[i], i);
     FT_CHECK(fx_fail == 0);
@@ -357,7 +357,7 @@ void functest_func_80042094(void) {
     printf("\n");
     ft_obs_pre = NULL;
     ft_obs_post = NULL;
-    ft_skip_func_80041DDC = 0;
-    ft_hook_func_80042154 = NULL;
+    ft_skip_Actor_anim_request = 0;
+    ft_hook_Actor_turn_accel = NULL;
     fm_load(&saved);
 }

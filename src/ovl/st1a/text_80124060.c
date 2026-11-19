@@ -1271,7 +1271,7 @@ void func_80126514(StgRec *h) {
 /* The word at +0x44 = 0. When Sce_flag_test(0x5A) != 0: func_8003AC9C(Map_cell_tile(D_8013361C),
  * 0x10060200) and the same with D_8013361C + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
  * func_8012742C(rec), f0C = 0, f0D = 0, f0F = 1, func_8012748C(rec). */
-void func_80126550(StgFx *h) {
+void Stg_init_tile_pair_flag_5A(StgFx *h) {
     STG_SET_HALF_PAIR(((StgRec *)h)->f44, ((StgRec *)h)->f46, 0, 0);
     if (Sce_flag_test(0x5AU) != 0) {
         func_8003AC9C(Map_cell_tile((s16 *)D_8013361C), 0x10060200);
@@ -1289,7 +1289,7 @@ void func_80126550(StgFx *h) {
 /* The word at +0x44 = 0. When Sce_flag_test(0x5B) != 0: func_8003AC9C(Map_cell_tile(D_80133624),
  * 0x10060200) and the same with D_80133624 + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
  * func_8012742C(rec), f0C = 0, f0D = 0, f0F = 1, func_8012748C(rec). */
-void func_801265F4(StgFx *h) {
+void Stg_init_tile_pair_flag_5B(StgFx *h) {
     STG_SET_HALF_PAIR(((StgRec *)h)->f44, ((StgRec *)h)->f46, 0, 0);
     if (Sce_flag_test(0x5BU) != 0) {
         func_8003AC9C(Map_cell_tile((s16 *)D_80133624), 0x10060200);
@@ -1307,7 +1307,7 @@ void func_801265F4(StgFx *h) {
 /* The word at +0x44 = 0. When Sce_flag_test(0x5C) != 0: func_8003AC9C(Map_cell_tile(D_8013362C),
  * 0x10060200) and the same with D_8013362C + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
  * func_8012742C(rec), f0C = 0, f0D = 0, f0F = 1, func_8012748C(rec). */
-void func_80126698(StgFx *h) {
+void Stg_init_tile_pair_flag_5C(StgFx *h) {
     STG_SET_HALF_PAIR(((StgRec *)h)->f44, ((StgRec *)h)->f46, 0, 0);
     if (Sce_flag_test(0x5CU) != 0) {
         func_8003AC9C(Map_cell_tile((s16 *)D_8013362C), 0x10060200);
@@ -1335,7 +1335,7 @@ void func_8012673C(StgFx *h) {
 /* The word at +0x44 = 0. When Sce_flag_test(0x56) != 0: func_8003AC9C(Map_cell_tile(D_8013363C),
  * 0x10060100) and, with D_8013363C + 0x28, 0x10060102; f08 = 2; return. Otherwise: f02 = 0x2F,
  * func_8012742C(rec), f02 = 0x36, f0C = 0, f0D = 0, f0F = 1, func_8012748C(rec). */
-void func_80126780(StgFx *fx) {
+void Stg_init_tile_pair_flag_56(StgFx *fx) {
     STG_SET_HALF_PAIR(((StgRec *)fx)->f44, ((StgRec *)fx)->f46, 0, 0);
     if (Sce_flag_test(0x56U) != 0) {
         func_8003AC9C(Map_cell_tile((s16 *)D_8013363C), 0x10060100);
