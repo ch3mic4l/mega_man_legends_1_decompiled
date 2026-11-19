@@ -83,6 +83,9 @@ sheet's longer "Before the report" list instead (it contains these four).
   exits 2 (`--check` 1) and changes nothing. Resolve the README by taking either side whole for the block (`git checkout --ours --
   docs/playthrough/README.md` or `--theirs`), put the other side's prose back by hand, then rerun `--write`. Owners of open and
   unknown joins are in `config/release_chain_table.yaml`.
+- **A merge task (or any task whose report states a state comparison):** run `.venv/bin/python tools/mergepreflight.py REPORT --brief BRIEF`
+  (0 findings, or each finding accounted for in the report) and quote `tools/statecmp.py` output for every state-identity, field-count
+  or checkpoint figure instead of counting by hand ([Commands](commands.md)).
 - **Every report (function-sheet tasks too): one line of evidence per mandatory brief item** (a figure, a commit or a check line), and
   measured tries (a form written and measured) listed apart from triage and skips; a part a rule conflict blocks stays uncommitted and
   is asked in the summary ("Rule conflicts stop that part" below).
