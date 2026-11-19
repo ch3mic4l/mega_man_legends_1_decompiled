@@ -93,7 +93,7 @@ extern s8 D_800C356D[];
 extern u8 D_800C3570;
 void func_80012E98();
 s32 func_800665FC(s32);
-void func_80015DB4(void);
+void Game_step_frame(void);
 void func_8001B314(void);
 void func_80016D0C(u8 *arg0);
 extern u16 D_800C0C2A;
@@ -271,12 +271,12 @@ void Game_play_state(GameRec *rec) {
             func_80017C30(spawn->b18);
             rec->sub += 1;
         }
-        func_80015DB4();
+        Game_step_frame();
         D_800A3A00 = D_800A39F0;
         func_80019D18();
         break;
     case 1:
-        func_80015DB4();
+        Game_step_frame();
         func_80016D0C((u8 *)rec);
         break;
     case 2:
@@ -321,7 +321,7 @@ void Game_play_state(GameRec *rec) {
                 }
             }
         }
-        func_80015DB4();
+        Game_step_frame();
         /* the request byte is read for each test, as the asm loads it (one local for the three reads: 35 differing lines, 1,224 B against 1,220) */
         if ((s8)rec->b81 != 0) {
             if ((s8)rec->b81 == 1) {
@@ -334,7 +334,7 @@ void Game_play_state(GameRec *rec) {
         }
         break;
     case 3:
-        func_80015DB4();
+        Game_step_frame();
         func_80019C20();
         if (spawn->b19 == 0xFF) {
             rec->sub += 2;
@@ -351,11 +351,11 @@ void Game_play_state(GameRec *rec) {
         func_80017C30(spawn->b19);
         break;
     case 4:
-        func_80015DB4();
+        Game_step_frame();
         func_80016D38((u8 *)rec);
         break;
     case 5:
-        func_80015DB4();
+        Game_step_frame();
         spawn->clear14++;
         rec->sub += 1;
         break;
@@ -373,11 +373,11 @@ void Game_play_state(GameRec *rec) {
             func_80063F28(-1);
             func_80063BA8();
         } else {
-            func_80015DB4();
+            Game_step_frame();
         }
         break;
     case 7:
-        func_80015DB4();
+        Game_step_frame();
         rec->state = 9;
         rec->sub = 0;
         break;
@@ -419,12 +419,12 @@ typedef struct {
 } GameDB;
 PS1_LAYOUT(GameDB, 0x90);
 
-/* The per-frame update of the main game state: the fixed sequence of the actor, camera, sound and effect steps, bracketed by the stack switch
- * pair func_800175D8 / func_800175FC (the middle two being the pool steps), then links the big ordering table of the current buffer (the one
- * scratchpad byte 0 selects) behind slot 4 of the buffer's small table, as func_800137D4 does for the title scene. */
-void func_80015DB4(void) {
-    u8 bank;
-    GameDB *db;
+/* Runs the stage's actor, camera, sound and effect updates for one frame.
+ * Scratchpad byte 0 selects the big ordering table to link behind slot 4
+ * of the current display buffer's small table. */
+void Game_step_frame(void) {
+    u8 buffer_index;
+    GameDB *display;
 
     func_800175D8();
     func_800679B8();
@@ -450,10 +450,10 @@ void func_80015DB4(void) {
     func_80027678();
     func_800175FC();
     func_80028DE0();
-    bank = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-    db = PS1_P(GameDB, D_80098934[0]);
-    addPrims(&db->ot[4], (D_800A4D40 + bank * 0x1000 + 0x1000) - 1,
-             D_800A4D40 + bank * 0x1000);
+    buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    display = PS1_P(GameDB, D_80098934[0]);
+    addPrims(&display->ot[4], (D_800A4D40 + buffer_index * 0x1000 + 0x1000) - 1,
+             D_800A4D40 + buffer_index * 0x1000);
 }
 
 /* Copies the spawn record's x, y, z to the player's pos and pos2, and s16(x, y, z) * 65536 to its
@@ -560,11 +560,11 @@ void Support_screen_state(GameRec *rec) {
             func_8001D854(0x10);
             rec->sub = (u8)rec->sub + 1;
         }
-        func_80015DB4();
+        Game_step_frame();
         break;
     case 1:
         if (D_80098810 == 0) {
-            func_80015DB4();
+            Game_step_frame();
             break;
         }
         rec->sub = (u8)rec->sub + 1;
@@ -667,7 +667,7 @@ void func_80016434(s32 mode) {
 }
 
 /* By the step byte: step 0 adds func_800665FC(1)'s result to the step; step 1 sets state 3, step 2.
- * Then, for every step, calls func_80015DB4(). */
+ * Then, for every step, calls Game_step_frame(). */
 void func_800164B4(GameRec *rec) {
     switch (rec->sub) {
     case 0:
@@ -678,7 +678,7 @@ void func_800164B4(GameRec *rec) {
         rec->sub = 2;
         break;
     }
-    func_80015DB4();
+    Game_step_frame();
 }
 
 /* Main state 7 (D_80082114[7]; the play path's SELECT press in the first corridor reaches it): a two-step handler on the state record, step in the signed byte +1, the sibling of func_80015FE8.
@@ -773,14 +773,14 @@ void func_80016798(GameRec *game) {
     switch (*(s8 *)(rec + 1)) {
     case 0:
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 4;
-        func_80015DB4();
+        Game_step_frame();
         Cd_enqueue_7_file(0x19);
         func_80017C30(0xB);
         *(u16 *)(rec + 8) = 0x78;
         rec[1]++;
         break;
     case 1:
-        func_80015DB4();
+        Game_step_frame();
         func_80016E90();
         *(u16 *)(rec + 8) -= 2;
         if (*(s16 *)(rec + 8) < 0) {
@@ -841,14 +841,14 @@ void func_800169AC(GameRec *game) {
     switch (*(s8 *)(rec + 1)) {
     case 0:
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 4;
-        func_80015DB4();
+        Game_step_frame();
         Cd_enqueue_7_file(0x19);
         func_80017C30(0xF);
         *(u16 *)(rec + 8) = 0x78; /* PS1-layout */
         rec[1]++; /* PS1-layout */
         break;
     case 1:
-        func_80015DB4();
+        Game_step_frame();
         func_80016E90();
         *(u16 *)(rec + 8) -= 2; /* PS1-layout */
         if (*(s16 *)(rec + 8) < 0) { /* PS1-layout */
@@ -1037,7 +1037,7 @@ extern u16 D_800C1B18; /* Game_work + 8: half the gap between the bars (0 = shut
  * The two quads are taken from the primitive buffer at the cursor word of the scratchpad (offset 0x70, a PS1 address), 0x28 bytes
  * apart whatever their size; the cursor is moved on past both. Each is linked into entry 1 (offset 0x74) of the display buffer
  * named by D_80098934, ahead of what that entry held. Called each frame from step 1 of func_80016798's record handler (the step
- * that also counts its timer +8 down by 2), after func_80015DB4.
+ * that also counts its timer +8 down by 2), after Game_step_frame.
  *
  * FUNCTIONAL: equivalence checked by the pc_functest (src/pc/functest/func_80016E90.c) against the asm. Not matched: 52 differing
  * lines after the time box, all scheduling (the compiler reads D_80098934 early into a spare register where the original loads

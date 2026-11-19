@@ -7109,3 +7109,11 @@ The five shadow handlers dispatch through an overlay data table indexed by
 the actor state at f09. Each table holds five handler addresses. The
 data names carry the overlay ID because the PC linker maps those symbols
 by unprefixed name and the table addresses differ.
+
+## m7-cgen2a r1
+
+`Game_step_frame` runs the stage update during gameplay and when the SUPPORT
+screen waits for the loading transition. The two ordering-table globals are
+shared with other units and overlays. Their symbol names stay as proposals
+`Frame_ordering_tables` for `D_800A4D40` and `Frame_display_buffer_address`
+for `D_80098934`.
