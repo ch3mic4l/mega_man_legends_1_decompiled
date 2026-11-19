@@ -1630,7 +1630,7 @@ void func_80046B34(void *pos, u32 spec) {
         *(u16 *)(rec + 0x1E) = 0;
         *(u16 *)(rec + 0x1C) = 0;
         *(u16 *)(rec + 0x1A) = 0;
-        *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x28) = *(u16 *)(rec + 0x3E);
+        *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x28) = *(u16 *)(rec + 0x3E); /* PS1-layout: one +0x3E load stored to +0x28, +0x20, +0x18 */
     }
     count = count_b;
     if (count > 0x10) {
