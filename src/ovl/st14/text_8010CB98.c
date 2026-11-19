@@ -1345,9 +1345,8 @@ s32 func_80053A08(s32, s32);
  * hit_result = -1; otherwise, when the halfword at sub + 0x92 == 0 and fB0 / 4 * 3 >=
  * f6E, func_80053A08(0, 0xF) and that halfword = 1, and when fB2 >= 0x10 * byte +9 of the record
  * whose address is the word at D_8009884C + f02 * 4, hit_result = 1 */
-#ifdef NON_MATCHING
 void St14_boss_apply_hits(StgRec *boss) {
-    St14Area4E0 *work = (St14Area4E0 *)((u8 *)boss + 0x4E0); /* PS1-layout */
+    St14Area4E0 *work = &((St14BossRec *)boss)->work;
     s32 damage;
     s32 i;
     s16 recent_damage;
@@ -1393,9 +1392,6 @@ void St14_boss_apply_hits(StgRec *boss) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", St14_boss_apply_hits);
-#endif
 
 extern s8 D_80115DFC[6];
 extern s16 D_80115E04[6];
