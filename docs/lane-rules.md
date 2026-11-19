@@ -164,6 +164,11 @@ every task under it, while the reviews run. When every commit is in and the chec
 - When recording an existing farm job with `servbot job add --kind farm`, use the exact run folder printed by the submit as the job's cwd. `servbot watch` reads
   `farm ls --json` in that folder. Stagecover2's j1396 recorded the parent folder and stayed parked for an hour after the farm job failed.
 - A task RESUMED from a farm test it started before this rule follows the resume note at the end of its brief.
+- **Waiting on your own `make pc-san-test-farm` (or any local command that submits farm jobs):** park on the local command, never on its
+  farm group. `functest_farm.py` removes its run folder at the end and reruns timeouts in new groups, so a farm-kind job on its group
+  never closes (censusready1's j1514 and partstore1's j1522 stayed parked for 2 h after PASS, 2026-11-19). Recipe:
+  `( nice make pc-san-test-farm > LOG 2>&1; echo $? > EXIT ) < /dev/null &` then
+  `servbot job add --kind local --pid $! --exit-file EXIT --out-file LOG --task ID` and `servbot park ID --job jN`.
 
 **The report.** Start it with a summary of at most 5 lines: what landed, what did not, any questions for the orchestrator. Then the details:
 commits, figures, check results. End with `STATUS: DONE` or `STATUS: BLOCKED` (the reason on the line above), then reply one line in the pane.
