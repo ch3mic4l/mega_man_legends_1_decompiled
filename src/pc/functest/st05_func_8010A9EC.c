@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag masks and halfword values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010A9EC` of the st05 overlay (src/ovl/st05/text_801060D4.c; the C symbol of the PC build is st05__func_8010A9EC; m7-card-t9zj): the per-frame step of the
- * object that func_8010A860 sets up (entry 1 of the mode table D_80130AAC), the twin of func_80107E08's object. The asm (func_8010A9EC.s of the matching build's split), with O the record and
+/* Equivalence test of the FAKEMATCH `St05_actor_shadow_step` of the st05 overlay (src/ovl/st05/text_801060D4.c; the C symbol of the PC build is st05__St05_actor_shadow_step; m7-card-t9zj): the per-frame step of the
+ * object that func_8010A860 sets up (entry 1 of the mode table D_80130AAC), the twin of func_80107E08's object. The asm (St05_actor_shadow_step.s of the matching build's split), with O the record and
  * S = O + 0x348 its sub-record, in this order:
  *   - O+0xAD = O+0xAC; 8 bytes O+0x14 -> O+0x2C; 16 bytes O+0x1C -> O+0x34; 8 bytes O+0x54 -> O+0x5C; the halfword O+0x15E = 0x4210 (the delay slot of the jal) and r = rand(): the halfword O+0x34A = r;
  *   - when the halfword S+0 & 0x104 == 0x104: func_8010B5BC(O);
@@ -38,11 +38,11 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__func_8010A9EC(StgRec *obj);
+void st05__St05_actor_shadow_step(StgRec *obj);
 
 /* the target has the production type (ovl/st05obj.h) and the dispatch type of the mode table D_80130AAC */
-_Static_assert(FT_SAME_TYPE(st05__func_8010A9EC, func_8010A9EC), "st05__func_8010A9EC vs func_8010A9EC");
-_Static_assert(FT_SAME_TYPE(st05__func_8010A9EC, StgFn), "st05__func_8010A9EC vs StgFn");
+_Static_assert(FT_SAME_TYPE(st05__St05_actor_shadow_step, St05_actor_shadow_step), "st05__St05_actor_shadow_step vs St05_actor_shadow_step");
+_Static_assert(FT_SAME_TYPE(st05__St05_actor_shadow_step, StgFn), "st05__St05_actor_shadow_step vs StgFn");
 
 #define TAB 0x00130AB8u /* D_80130AB8: the mode handlers (five in the game, 256 here) */
 #define NTAB 256u
@@ -238,7 +238,7 @@ static void h_c(StgRec *r) {
     handler(2, r);
 }
 
-/* the handlers' type as func_8010A9EC calls them (StgFn); the typed constants make the compiler check it, the R4 table keeps the generic storage cast */
+/* the handlers' type as St05_actor_shadow_step calls them (StgFn); the typed constants make the compiler check it, the R4 table keeps the generic storage cast */
 static StgFn *const h_a_fn = h_a;
 static StgFn *const h_b_fn = h_b;
 static StgFn *const h_c_fn = h_c;
@@ -259,7 +259,7 @@ static void uninstall(void) {
     pc_r4_install(NULL);
 }
 
-/* func_8010A9EC.s: the asm in its order */
+/* St05_actor_shadow_step.s: the asm in its order */
 static void model(u32 c) {
     u32 s = c + SUB, v0, v1, a1, w;
     u8 t8[0x10];
@@ -432,7 +432,7 @@ static void report_diff(const char *what, const char *which, const u8 *a, const 
 
     for (i = 0; i < PS1_RAM_SIZE; i++) {
         if (a[i] != b[i]) {
-            fprintf(stderr, "func_8010A9EC: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
+            fprintf(stderr, "St05_actor_shadow_step: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
             return;
         }
     }
@@ -493,7 +493,7 @@ static void run_c(const Case *cs) {
     memset(&c_log, 0, sizeof(c_log));
     memset(nth_of, 0, sizeof(nth_of));
     install();
-    st05__func_8010A9EC((StgRec *)(ps1ram + cs->rec));
+    st05__St05_actor_shadow_step((StgRec *)(ps1ram + cs->rec));
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
@@ -554,7 +554,7 @@ static void check_case(const Case *cs, int with_flaws, const Lit *lit) {
             }
         }
         if (!ok) {
-            fprintf(stderr, "func_8010A9EC: literal row \"%s\": the call list differs\n", cs->name);
+            fprintf(stderr, "St05_actor_shadow_step: literal row \"%s\": the call list differs\n", cs->name);
             dump_log("C", &c_log);
         }
         FT_CHECK(ok);
@@ -582,7 +582,7 @@ static void check_case(const Case *cs, int with_flaws, const Lit *lit) {
             int eq = logs_equal(&c_log, &m_log) && memcmp(c_ram, m_ram, PS1_RAM_SIZE) == 0 && memcmp(c_scr, m_scr, PS1_SCRATCH_SIZE) == 0;
 
             if (!eq) {
-                fprintf(stderr, "func_8010A9EC: %s (f09 %u, rec 0x%X): the C and the asm model differ\n", cs->name, cs->f09, cs->rec);
+                fprintf(stderr, "St05_actor_shadow_step: %s (f09 %u, rec 0x%X): the C and the asm model differ\n", cs->name, cs->f09, cs->rec);
                 dump_log("C", &c_log);
                 dump_log("model", &m_log);
                 report_diff(cs->name, "model vs C", m_ram, c_ram);
@@ -810,7 +810,7 @@ static void sweep(u32 n) {
     }
 }
 
-void functest_st05_func_8010A9EC(void) {
+void functest_st05_St05_actor_shadow_step(void) {
     u32 i;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
@@ -823,14 +823,14 @@ void functest_st05_func_8010A9EC(void) {
     }
     sweep(6000);
     FT_CHECK(ft_gen_hook == NULL && ft_hook_func_800341BC == NULL && ft_hook_func_80031824 == NULL);
-    printf("func_8010A9EC: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
+    printf("St05_actor_shadow_step: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
     for (i = F_NO_AD; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);
     }
     printf("\n");
     for (i = F_NO_AD; i < F_NFLAW; i++) {
         if (rejected[i] == 0) {
-            fprintf(stderr, "func_8010A9EC: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "St05_actor_shadow_step: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }

@@ -89,7 +89,7 @@ Rerun (m7-segroute99, CPU CD timing, `jev_play.py replay --backend redux --timeo
 card and file): `pc_play_seg_earned_ch9_subcity1.press` from `card-earned-ch9-uptown-win`'s card is **SAME to pass 6600** (1100 state
 lines). Redux loads the PC-written card (stage 25, chapter 9, HP 96 at pass 4938), walks to stage 18 and ends at the end pass with
 no pause, so the earlier pause was the 90 s limit stopping Redux on the title, not the card: no card-image compatibility problem.
-Evidence: `build/pc/segroute99/redux-subcity1-r2/`.
+Note: `build/pc/segroute99/redux-subcity1-r2/`.
 `pc_play_seg_earned_ch9_uptown_win.press` from `card-lake-earned-life-clozer-city-heal-survey`'s card, to pass 26900
 (`--timeout 3000`): Redux loads the card and is **SAME to pass 7044**, then **DIFFERENT from 7050** (stage 18, cd 15): x PC 97
 vs Redux 85, z -980 vs -1012, `rand()` count equal (1,748); 3,310 of 4,483 state lines differ after it, and Redux ends at

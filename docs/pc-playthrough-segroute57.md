@@ -219,7 +219,7 @@ loosening HP assertions would admit a failed route. An input-earned
 heal or avoided damage is still required before this continuation can
 replace the old loadout ancestry. This test does not distinguish how
 much of the loss depends on equipment versus the smaller initial HP.
-Evidence: `ancestry/cardon-unchanged/probe.log` and `cardon-result.json`.
+Note: `ancestry/cardon-unchanged/probe.log` and `cardon-result.json`.
 
 The original manifest and all downstream IDs remain unchanged until
 this health/combat difference is routed and validated.
