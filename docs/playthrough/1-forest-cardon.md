@@ -1545,6 +1545,39 @@ Scratch: ignored `build/pc/sr114/`; the same card-attack card and presses below 
   80 route's x -376..232 above is a different route and window). A step that keeps the line south (between 79's and 84's bearings)
   or north of the origin, and does not end the fight's later positioning, has not been found.
 
+## P-S117: the attack win card at 80, the boss with no hit (m7-segroute117)
+
+`card-attack-unforged-win` (`config/pc_play_attack_unforged.press`, from `card-attack`) saved at 62 of 80 (P-S112: three hits,
+32021 -10, 32076 -4, 32123 -4). m7-segroute117 saves it at **80 of 80** (+0, was +18), same save pass 38201. Scratch: ignored
+`build/pc/sr117/` (deleted at the task's end, with the figures below kept here).
+- **The parent.** Every earlier climb (P-S112 `cj2`..`cj4`, P-S113 `j4`; about 2,000 runs) kept a child only when it beat 62.
+  Of P-S113 `j4`'s 512 children six branched before 32021 and took neither of the first two hits; all six died later, so none was
+  climbed. Their summary rows give the branch's live hits only (from the branch pass). Re-run (`sr117/sa`, `sb`, `sc`, one run
+  each, the same pre press and parameters): `j4/r1/P31996_v01` (CROSS 8 at 31996, KITE near 800, far 900, turn 250) reproduces its
+  hits 32180, 32360, 32682, 33056 and the boss at 0 (`foe` -1), the player at -4 at 33578; `P32011_v03` (LEFT+CROSS) 9 hits and
+  `P32011_v05` (RIGHT+CROSS) 5 hits, both dead.
+- **The climb** (`routesearch.py climb`, local, 14 jobs; parent `sr117/sa/v000`, `--after 32130 --backs 10,30,70`, 48
+  variants: 24 one- or two-press SEQs (CROSS and direction+CROSS jumps, 12/24-pass steps, waits, L1/R1, R2+TRIANGLE, a step
+  then a jump) times turn 150/250, then the KITE near 800, far 900; score: life on a win with `wrcut` 0 and the boss at 0, else
+  -1000 + last pass / 100 - boss life / 50): round 1, 528 executions at 11 branch points (479 distinct press scripts), 14 wins:
+  **80** (`r1/P32150_v35`: RIGHT 8, RIGHT+CROSS 8 at 32150, turn 250; no hit, the boss at 0 by 32924, `wrcut` 0), 76, 48 x3, 44,
+  40 x3, ...; round 2 stopped (the 80 parent takes no hit after 32150).
+- **The route.** The presses below 31996 are P-S112's (its three climbed jumps at 32080, 32108 and 32111 come after and are gone),
+  then the two climbed branches. Replayed whole from `card-attack` (`sr117/full80`, step 1 from 20000, `--cd-timing cpu`):
+  hits after 20000 only robot 1's 25561 (73 -> 68, as before); checks 22600 (hp 73, (1210, 4738)), 31800 (hp 80, (1024, 7136)),
+  38200 (hp 80, (-512, -1, 6400), yaw 2368). Against P-S112's route replayed the same way (`sr117/full62`), `tools/statecmp.py
+  state` at 38200: 76 of 79 keys equal; hp 62 -> 80, rand_calls 222689 -> 223473, and `pieces` (live wear d only: 79, 82 and 94
+  at 35, 95 at 55, 29 at 256 against 236 before; none at 0, so `wrcut` 0 and nothing for the save to store). Zenny, `sp_energy`,
+  flags, chapter and place are equal.
+- The closed-loop DODGE leg of m7-segroute115fix was not tried: this boss's record point stays at (1024, 8448) while its body
+  moves (P-S113), so DODGE's line from the boss is not the threat, and its shot dodge is the kind-1 dodge P-S113/P-S114 searched.
+- **The card** (release check `build/pc/release-check/run-758nv4it/`, at `8796b3532`: `build/pc/cards/release-run-758nv4it-card-attack-unforged-win.mcd`)
+  differs from P-S112's (`build/pc/cards/sr112-card-attack-unforged-win.mcd`) in 113 bytes: life (+0x1CC, 62 -> 80) and the seal's
+  seed and sum words (the 16-byte blocks at +0x170, +0x1B0, +0x1F0, +0x370, +0x1D30, +0x1EE0, +0x1EF0); the piece states
+  (+0x492..+0x497) and the stage 5 unit count (+0x1E2) are equal. Its `card-attack` is byte-identical to the one before.
+- **Release check** of the changed chain (10 entries: `card-attack`, `route-attack_unforged`, `card-attack-unforged-win` and the
+  seven entries that start from it): 10/10 PASS, every child's facts as before (the Continue sets life from life_max).
+
 ## P-71: Energy Charge before the cardon arrival save (m7-pcplay71)
 
 `card-earned-cardon-arrival-survey` (`config/pc_play_seg_cardon_earned_arrival.press`) saved at life 42 of 80, so its Continue
