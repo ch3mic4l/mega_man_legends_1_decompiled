@@ -438,7 +438,7 @@ void func_80100A74(StgStepHdl *unused) {}
 /* Gate on f10 == 0: the records at f24/f28/f2C: f24 gets f09 = 2, state 0 and flags 3, f28/f2C lose flag 2; then the player's flag 1 is cleared.
  * Native fixture: src/pc/functest/st16_func_80100A7C.c. */
 /* Proposed name: Stg_switch_linked_records. */
-/* FAKEMATCH(D7, edited body): holds the player address across func_80100970 for one use (ruling 2026-11-03). */
+#ifdef NON_MATCHING
 void func_80100A7C(StgStepHdl *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *a;
@@ -462,6 +462,9 @@ void func_80100A7C(StgStepHdl *h) {
         pl->f00 &= 0xFE;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100A7C);
+#endif
 
 s32 Sce_flag_test(u32 n);
 
