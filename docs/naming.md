@@ -547,6 +547,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st19 0x80104B80` | `St19_step_part_damage` | func | Applies damage to two tracked parts and spawns or moves their markers after their hit points fall below zero. [m7-names61 r1](naming-log.md#m7-names61-r1) |
 | `st17 0x8010052C` | `St17_install_scratchpad_tables` | func | Installs six stage table addresses in scratchpad 0x58 through 0x6C and clears `D_800B5320`. [m7-names60 r1](naming-log.md#m7-names60-r1) |
 | `st17 0x80117A40` | `St17_request_entry_2arg` | func | Requests stage 0x17 with the supplied entry mode and resets the associated fields in the stage request record identified in `include/stgreq_ids.h`. Its first argument is unused. [m7-names60 r1](naming-log.md#m7-names60-r1) |
 | `st17 0x80117BEC` | `St17_copy_title_record_entry` | func | Reads a descriptor from `D_801219C8` and copies its halfwords into the selected title record in `D_800BBA94`. [m7-names60 r1](naming-log.md#m7-names60-r1) |
