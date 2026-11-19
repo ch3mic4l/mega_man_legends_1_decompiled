@@ -41,7 +41,7 @@ extern u8 D_8011ABB4[];
 
 /* Install six stage table addresses in scratchpad 0x58..0x6C and clear D_800B5320.
  * The tables retain their address names because their contents are not identified. */
-void func_8010052C(void) {
+void St17_install_scratchpad_tables(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&D_8011A82C);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&D_8011A9CC);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&D_8011AA18);

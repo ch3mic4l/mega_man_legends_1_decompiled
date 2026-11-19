@@ -8,3 +8,4 @@ Stg_entry_setup = 0x8010059C; // type:func
 Stg_shot_init = 0x801128C4; // type:func
 Stg_row_table_alloc = 0x80101B58; // type:func
 St17_apply_first_hit = 0x8010A7E4; // type:func
+St17_install_scratchpad_tables = 0x8010052C; // type:func

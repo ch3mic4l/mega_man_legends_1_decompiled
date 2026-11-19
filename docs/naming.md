@@ -547,6 +547,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st17 0x8010052C` | `St17_install_scratchpad_tables` | func | Installs six stage table addresses in scratchpad 0x58 through 0x6C and clears `D_800B5320`. [m7-names60 r1](naming-log.md#m7-names60-r1) |
 | `st19 0x80104B80` | `St19_step_part_damage` | func | Reads each part’s damage from the timer rows, reduces its hit points, and spawns or moves its marker once its hit points are negative. [m7-names60 r1](naming-log.md#m7-names60-r1) |
 | `st19 0x8010FC58` | `St19_step_timed_sparks` | func | Advances the spark record counter on scratchpad mask 0x01, calls the spark drawing routine, and calls `func_80031988` at the table-selected time. [m7-names60 r1](naming-log.md#m7-names60-r1) |
 | `st19 0x8010FEC4` | `St19_init_table_model` | func | Selects a model table entry from `D_801183C0`, builds the record matrix with `RotMatrixYXZ` and `ScaleMatrix`, and copies the entry position. [m7-names60 r1](naming-log.md#m7-names60-r1) |
