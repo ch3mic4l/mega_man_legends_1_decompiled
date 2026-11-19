@@ -2353,8 +2353,8 @@ void func_8010C35C(StgRec *rec) {
 }
 
 void func_8010C490(StgRec *arg0);
-#ifdef NON_MATCHING
 /* Applies the landing impulse, then advances the actor. */
+/* FAKEMATCH(F1, edited body): the single-statement loop keeps the state load after the acceleration store (2026-11-18). */
 void func_8010C39C(StgRec *rec) {
     func_8010C490(rec);
     if ((s8)rec->f74 == 0) {
@@ -2366,13 +2366,12 @@ void func_8010C39C(StgRec *rec) {
             rec->f46 = -0xa0;
         }
         rec->f4E = 0x20;
-        rec->state++;
+        do {
+            rec->state++;
+        } while (0);
     }
     func_8010C4B4(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C39C);
-#endif
 
 /* func_8010C490(rec). When the signed byte f74 == 0: if f09 == 6, fAC = 4, f09 = 7, state = 0
  * and return; otherwise func_8010C550(rec) and return. When f74 != 0: func_8010C4B4(rec). */

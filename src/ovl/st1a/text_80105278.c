@@ -747,9 +747,10 @@ void func_801066A0(StgRec *record) {
     StgMove *child;
 
     switch (record->f10) {
-    case 0:
-        *PS1_P(u8, record->f28) &= ~2;
-        *PS1_P(u8, record->f2C) &= ~2;
+    case 0: {
+        s32 hide_mask = ~2; /* the asm holds ~2 in a1 for both masked stores (the non-const mask local, user 2026-11-03); the literal form: 36 lines, score 680 */
+        *PS1_P(u8, record->f28) &= hide_mask;
+        *PS1_P(u8, record->f2C) &= hide_mask;
         player->kind = 3;
         player->f09 = 1;
         player->savedPos.z = 0x640;
@@ -779,6 +780,7 @@ void func_801066A0(StgRec *record) {
         child->pad0[0] |= 2;
         func_80106F38(2);
         break;
+    }
     case 0xB4:
     case 0x46:
         Stg_sequence_pair_select_first(0x13);

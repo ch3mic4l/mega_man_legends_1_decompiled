@@ -7140,3 +7140,7 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 ## m7-framesib3 r1
 
 - st05 `func_8010A9EC` → `St05_actor_shadow_step`. Entry 1 of `D_80130AAC` saves the actor’s previous transform, dispatches its mode, and queues a shadow when enabled.
+## m7-matchsweep5 r1
+- st17 `func_8010B7A4` (MATCHING): parameter `record_bytes`, locals `cursor` (the 0x4E0 block), `point` (the random effect point),
+  `pos` (the picked point, lowered). The function keeps its `func_` name: ten st17 files declare it and its role (a per-frame step of
+  the cursor effect group) has no attested name. New types `St17CursorRec` and `St17PointPick` (rows in `docs/naming.md`).
