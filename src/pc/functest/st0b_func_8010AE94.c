@@ -12,7 +12,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st0b__func_8010AE94(StgRec *, StgTabRec *);
+void st0b__St0b_init_oscillating_actor(StgRec *, StgTabRec *);
 #define REC 0x140000u
 #define TAB 0x141000u
 static u8 expected[sizeof(StgRec)];
@@ -43,7 +43,7 @@ void functest_st0b_func_8010AE94(void) {
         memcpy(ps1ram + REC, expected, sizeof(expected)); memcpy(ps1ram + TAB, tab, sizeof(tab));
         expected[0] |= 2;
         calls = 0;
-        st0b__func_8010AE94((StgRec *)(ps1ram + REC), (StgTabRec *)(ps1ram + TAB));
+        st0b__St0b_init_oscillating_actor((StgRec *)(ps1ram + REC), (StgTabRec *)(ps1ram + TAB));
         FT_CHECK(calls == 1);
         memcpy(expected + 0x158, &w158, 4);
         put16(expected + 0x15C, 0x100); put16(expected + 0x15E, 0x4210);

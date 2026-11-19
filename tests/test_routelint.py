@@ -88,11 +88,11 @@ def test_range_chooses_what_changed_and_the_exit_codes(tree, capsys):
     git(tree, "init", "-q")
     git(tree, "add", "-A")
     git(tree, "commit", "-qm", "base")
-    assert rl.main(["--range", "HEAD"], tree) == 0 and capsys.readouterr().out == "routelint: 0 findings in 0 entries\n"
+    assert rl.main(["--range", "HEAD"], tree) == 0 and capsys.readouterr().out == "routelint: advisory: no finding is not proof; the reviewer and the gate decide\nroutelint: 0 findings in 0 entries\n"
     (tree / "config/leg1.press").write_text(LEG1 + "pass:395 UP,4\n")                           # a press file changes: both its entries are checked
     assert rl.main(["--range", "HEAD"], tree) == 1
     out = capsys.readouterr().out.splitlines()
-    assert out[0].startswith("routelint: [F1] config/leg1.press:1: the header lacks") and out[-1] == "routelint: 1 finding in 2 entries"
+    assert out[0].startswith("routelint: advisory:") and out[1].startswith("routelint: [F1] config/leg1.press:1: the header lacks") and out[-1] == "routelint: 1 finding in 2 entries"
     git(tree, "commit", "-qam", "press")
     new = ENTRIES + [{"id": "leg3", "start": "leg2", "frames": 50, "press_file": "config/plain.press", "checks": [{"pass": 50}]}]
     (tree / rl.MANIFEST).write_text(yaml.safe_dump({"version": 1, "milestones": new}))          # a manifest entry appears
@@ -240,3 +240,48 @@ def test_imported_findings_name_their_merge_and_r2_the_committed_tip(tree, capsy
     rl.main(["--range", "main~1", "HEAD~1", "--report", str(rep)], tree)
     r2 = [x for x in capsys.readouterr().out.splitlines() if "[R2]" in x]
     assert len(r2) == 2 and "uncommitted changes (config/leg1.press)" in r2[0] and "--range stops at HEAD~1" in r2[1]
+
+
+@pytest.mark.parametrize("doc", ["docs/Route Notes.md", "docs/rôute \"x\".md"])
+def test_a_changed_doc_or_press_file_with_a_space_or_non_ascii_name_is_linted(tree, capsys, doc):
+    # m7-retrolint4fix2 review, finding 3: the name list was split on whitespace (and left in Git's C quoting), so the file dropped out
+    (tree / "build").mkdir()
+    (tree / "build/probe.log").write_text("S pass=10 stage=5\nS pass=20 stage=5\nend pass=20 stage=5\n")
+    entries = ENTRIES + [{"id": "spaced", "frames": 300, "press_file": "config/my leg.press", "checks": [{"pass": 300, "facts": {}}]}]
+    (tree / rl.MANIFEST).write_text(yaml.safe_dump({"version": 1, "milestones": entries}))
+    (tree / "config/my leg.press").write_text("# Inherited forges: none\n" + PLAIN)
+    git(tree, "init", "-q")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "base")
+    (tree / doc).parent.mkdir(exist_ok=True)
+    (tree / doc).write_text("Evidence: build/probe.log: stage=6\n")
+    (tree / "config/my leg.press").write_text("# Evidence: build/probe.log: stage=7\n# Inherited forges: none\n" + PLAIN)
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "a false claim in each")
+    assert rl.main(["--range", "HEAD~1", "HEAD"], tree) == 1
+    out = capsys.readouterr().out
+    assert f"[V1] {doc}:1: `stage=6`: build/probe.log has stage=5" in out
+    assert "[V1] config/my leg.press:1: `stage=7`: build/probe.log has stage=5" in out
+    assert "finding" in out and "in 1 entry" in out                                    # the spaced press file's entry was chosen
+    git(tree, "rm", "-q", doc)                                                          # a deletion is no finding: the tree decides
+    git(tree, "commit", "-qm", "drop the doc")
+    rl.main(["--range", "HEAD~2", "HEAD"], tree)
+    assert doc not in capsys.readouterr().out
+
+
+def test_a_doc_or_press_file_outside_the_tree_is_never_read(tree, capsys):
+    # m7-retrolint4fix2 review, finding 4: a tracked symlink (or an absolute press name) supplied bytes that change apart from the commit
+    outside = tree.parent / f"{tree.name}-outside.md"
+    outside.write_text("no claim here\n")
+    git(tree, "init", "-q")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "base")
+    (tree / "docs").mkdir()
+    (tree / "docs/link.md").symlink_to(outside)
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "a doc link")
+    assert rl.main(["--range", "HEAD~1", "HEAD"], tree) == 1
+    assert "[V1] docs/link.md:1: cannot read the changed document (docs/link.md resolves outside the tree" in capsys.readouterr().out
+    entries = [{**ENTRIES[-1], "press_file": str(outside)}]
+    found = rl.lint(entries, {"plain"}, tree)
+    assert found[0][0] == "F1" and "resolves outside the tree" in found[0][3]

@@ -1122,13 +1122,13 @@ FTG_D(FTG_ST08_B774, st08__func_8010B774, (StgMove * a), (a), a, 0, 0)
 /* st19's func_8010B7F4 and func_8010BD20 (C, called by func_8010B64C in its own translation unit: FUNCTEST_OVL_DOUBLES; st19_func_8010B64C.c) */
 FTG_D(FTG_ST19_B7F4, st19__func_8010B7F4, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST19_BD20, st19__func_8010BD20, (StgMove * a), (a), a, 0, 0)
-/* st19's func_80114FC4 and func_80111C08 (C, called by func_80114E60 and func_80111458 in their own translation unit: FUNCTEST_OVL_DOUBLES; st19_func_80114E60.c, st19_func_80111458.c) */
+/* st19's func_80114FC4 and func_80111C08 (C, called by St19_setup_stage_entry and func_80111458 in their own translation unit: FUNCTEST_OVL_DOUBLES; st19_St19_setup_stage_entry.c, st19_func_80111458.c) */
 FTG_D(FTG_ST19_4FC4, st19__func_80114FC4, (u8 * a, St19Ent * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_1C08, st19__func_80111C08, (s32 a), (a), a, 0, 0)
 /* st19's func_80111C6C (C, called by func_80111458 in its own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST19_1C6C, st19__func_80111C6C, (u8 * a), (a), a, 0, 0)
-/* st19's func_80111B1C (C, called inside its overlay by the f10 state handlers) */
-FTG_D(FTG_ST19_1B1C, st19__func_80111B1C, (s32 a, s32 b), (a, b), a, b, 0)
+/* st19's St19_load_stage_request (C, called inside its overlay by the f10 state handlers) */
+FTG_D(FTG_ST19_1B1C, st19__St19_load_stage_request, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_DR(FTG_ST03_2324, st03__func_80112324, (u8 * a), (a), a, 0, 0)
 FTG_DR(FTG_ST05_44B8, st05__func_801244B8, (u8 * a), (a), a, 0, 0)
 FTG_DR(FTG_ST0E_6E78, st0e__func_80106E78, (u8 * a), (a), a, 0, 0)
@@ -1997,7 +1997,7 @@ void __wrap_func_8001F070(void) {
     }
 }
 
-/* st12 func_80105DA0 and st03 func_8010F060 (src/pc/functest/st12_func_80105DA0.c): the camera restore of main, a recording hook of its own (not the generic one: other tests run it for real while ft_gen_hook is set);
+/* st12 func_80105DA0 and st03 Stg_intro_step (src/pc/functest/st12_func_80105DA0.c): the camera restore of main, a recording hook of its own (not the generic one: other tests run it for real while ft_gen_hook is set);
  * NULL outside that test. The caller ignores the result. */
 FtVoidHook *ft_hook_camera_end_restore;
 s32 __real_Camera_move_end_scene_restore(void);
@@ -2885,9 +2885,9 @@ FTG_D(FTG_ST14_F8B8, st14__func_8010F8B8, (StgRec *a), (a), a, 0, 0)
 FTG_V(FTG_ST14_F888_FORWARD, __real_st14__func_8010F888, (StgRec *a), (a), a, 0, 0)
 
 /* st14_func_8010EB70.c: its damage, height and six-row update calls. */
-FTG_D(FTG_ST14_ED0C, st14__func_8010ED0C, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST14_ED0C, st14__St14_boss_apply_hits, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST14_EE98, st14__St14_boss_update_near_slots, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST14_EFF8, st14__func_8010EFF8, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_ST14_EE98, st14__func_8010EE98, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST0D_283C, st0d__func_8010283C, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0D_2864, st0d__func_80102864, (void *a, StgInitB *b, s32 c), (a, b, c), a, b, c)
@@ -2939,7 +2939,7 @@ FTG_D(FTG_ST03_NEAR_STEP, st03__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST06_NEAR_STEP, st06__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST06_8520, st06__func_80108520, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST06_8520, st06__Stg_actor_shadow_step, (StgRec *a), (a), a, 0, 0)
 
 /* Wave-C initializer fixtures: other generic-hook tests execute these steps for real. */
 FtGenHook *ft_hook_solsw118;
@@ -2967,10 +2967,8 @@ FTG_D(FTG_ST05_B680, st05__func_8012B680, (StgRec * a), (a), a, 0, 0)
 
 FTG_D(FTG_ST05_B544, st05__func_8012B544, (StgRec * a), (a), a, 0, 0)
 
-/* st1d_func_8010ADCC: joint-pose call boundary. */
+/* The shared gate of the st1b and st09 boundaries below (its st1d joint-pose wrapper retired with st1d_func_8010ADCC, m7-matchsweep1). */
 int ft_solsw122_wrap;
-void __real_Actor_joint_pose_build(u8 *, MATRIX *);
-void __wrap_Actor_joint_pose_build(u8 *a, MATRIX *b) { if (ft_solsw122_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW122_JOINT, FTG_ARG(a), FTG_ARG(b), 0); else __real_Actor_joint_pose_build(a, b); }
 
 /* st1b_Stg_near_actor_init: same-overlay tail step. */
 void __real_st1b__Stg_near_actor_step(StgRec *);
@@ -2980,9 +2978,9 @@ void st1b__Stg_near_actor_step(StgRec *a) { if (ft_solsw122_wrap && ft_gen_hook)
 s32 __real_st09__func_80112918(StgRec *);
 s32 st09__func_80112918(StgRec *a) { return ft_solsw122_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_SOLSW122_2918, FTG_ARG(a), 0, 0) : __real_st09__func_80112918(a); }
 
-FTG_D(FTG_ST0A_80101F80, st0a__func_80101F80, (u8 *a), (a), a, 0, 0)
+FTG_D(FTG_ST0A_80101F80, st0a__Stg_actor_shadow_step, (u8 *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST10_80101510, st10__func_80101510, (u8 *a), (a), a, 0, 0)
+FTG_D(FTG_ST10_80101510, st10__Stg_actor_shadow_step, (u8 *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST11_801007CC, st11__func_801007CC, (u8 *a), (a), a, 0, 0)
 

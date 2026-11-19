@@ -163,6 +163,7 @@ def local_repo(tmp_path):
     repo = tmp_path / "lrepo"
     (repo / "tools").mkdir(parents=True)
     shutil.copy(ROOT / "tools/ci_local.sh", repo / "tools/ci_local.sh")
+    shutil.copy(ROOT / "tools/mml_temp.py", repo / "tools/mml_temp.py")
     (repo / ".gitignore").write_text("disks/\n")
     run(["git", "init", "-q", str(repo)], check=True)
     run(GIT + ["-C", str(repo), "add", "-A"], check=True)
@@ -172,9 +173,11 @@ def local_repo(tmp_path):
     bindir = tmp_path / "stubbin"
     bindir.mkdir()
     make = bindir / "make"
-    make.write_text('#!/usr/bin/env bash\necho "$*" >>"$MAKE_LOG"\n')
+    make.write_text('#!/usr/bin/env bash\necho "$*" >>"$MAKE_LOG"\nprintf "%s\\n" "$TMPDIR" >>"$MAKE_LOG.tmpdirs"\n'
+                    'touch "$TMPDIR/stub-make" || exit 2\n[ -z "$FAIL_STEP" ] || [ "$1" != "$FAIL_STEP" ]\n')
     os.chmod(make, 0o755)
-    env = dict(os.environ, PATH=f"{bindir}:{os.environ['PATH']}", MAKE_LOG=str(tmp_path / "make.log"), XDG_CACHE_HOME=str(tmp_path / "cache"))
+    env = dict(os.environ, PATH=f"{bindir}:{os.environ['PATH']}", MAKE_LOG=str(tmp_path / "make.log"), XDG_CACHE_HOME=str(tmp_path / "cache"),
+               MML_TMPDIR=str(tmp_path / "temp root"))
     return repo, env, tmp_path
 
 
@@ -183,6 +186,19 @@ def ci_local(local_repo, *args):
     r = run([str(repo / "tools/ci_local.sh"), "--dir", str(tmp / "wt"), *args], cwd=repo, env=env)
     targets = (tmp / "make.log").read_text().split("\n") if (tmp / "make.log").exists() else []
     return r, [t for t in targets if t]
+
+
+@pytest.mark.parametrize("fail_step", ["", "extract"])
+def test_ci_local_steps_use_and_clean_their_managed_tmpdir(local_repo, fail_step):
+    _, env, tmp = local_repo
+    env["FAIL_STEP"] = fail_step
+    result, _ = ci_local(local_repo)
+    assert result.returncode == bool(fail_step)
+    used = {Path(line) for line in (tmp / "make.log.tmpdirs").read_text().splitlines()}
+    assert len(used) == 1
+    path, = used
+    assert path.parent == Path(env["MML_TMPDIR"]) and not path.exists()
+    assert (tmp / "wt").exists() == bool(fail_step)
 
 
 BASE = ["setup", "tools", "extract", "check", "hygiene"]   # the bare `make` (build) logs an empty line, which the helper drops

@@ -1798,8 +1798,7 @@ void func_8002F9EC(u8 *rec, u8 *key);
 
 /* When the state is 0: writes constants into f158, f15C and f15E (one word store), sets bit 1 of f00, calls func_8002F9EC, starts animation 0,
  * calls func_80104404 with 0 on the block at +0x4E0 and advances f0D and the state. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(D7, edited body): the +0x4E0 sub-record address is saved across model and animation setup for the table call (2026-11-18 ruling). */
 void func_80104364(StgRec *rec) {
     StgTabRec *p = (StgTabRec *)rec->f4E0; /* PS1-layout */
 
@@ -1810,13 +1809,10 @@ void func_80104364(StgRec *rec) {
         func_8002F9EC((u8 *)rec, 0);
         func_800322A8((u8 *)rec, 0, 0);
         func_80104404(rec, p, 0);
-        rec->f0D = (u8) (rec->f0D + 1);
-        rec->state = (u8) (rec->state + 1);
+        rec->f0D = rec->f0D + 1;
+        rec->state = rec->state + 1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80104364);
-#endif
 
 extern s32 D_8011AA90[];
 extern s32 D_8011AAC0[];

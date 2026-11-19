@@ -86,7 +86,7 @@ Exit 2 also covers an unexpected error, reported as `flowreport: internal error:
 | 1. Lanes | per coder lane (the `lane:` panes of `config/servbot.yaml`): age of its last merge into `master` (a first-parent `Merge <lane or branch> at ...`; lane1's merges read `farmhits`), its open tip (status, revision), that revision's commits not yet in `master` and the age of the oldest, and how many reviews in a row asked for changes (ended by an approval) |
 | 2. Reviews | approve / changes counts and the changes rate for the last 10 finished reviews, for the window and per day for the last 3 days; findings by severity (`P0`..`P3`) and by `class=` tag (`untagged` without one) read from the window's review files; a missing file is counted, never an error |
 | 3. Latency | for each tip merged in the window, from the finish of its last coder task (its `tasks` and `fixes`) to the merge commit; median and worst |
-| 4. Idle lanes | One line for each lane with a coder task started in the window or currently parked. It shows the current state first (`a task is running`, `a task is parked on its jobs`, or `nothing running for N` with the queued and ready count), then the count, total and worst of the window's gaps between one coder task's finish and the next one's start. These gaps are clipped to the window and labeled `(include paused time)` because a lane the user paused shows the pause as a gap. Other lanes are `inactive`. |
+| 4. Idle lanes | One line for each lane with a coder task started in the window or currently parked. It shows the current state first (`a task is running`, `a task is parked on its jobs`, or `nothing running for N` with the queued and ready count), then the count, total and worst of the window's gaps between one coder task's finish and the next one's start. These gaps are clipped to the window and labeled `(include paused time)` because a lane the user paused shows the pause as a gap. Other lanes are `inactive`. When Herdr cannot be read, this section shows `Herdr unavailable: running-task pane idle check skipped.` |
 | 5. Unprocessed events | tasks (not cancelled ones) and jobs that finished after `wake-state.json`'s `last_poll`: the count and the oldest, with its age; also the tips that are ready |
 | 6. Push and gate | commits `master` is ahead of `origin/master`, hours since the last push (`git reflog show origin/master`, the newest "update by push"), the newest `gateN.log` (highest N; last line `GATE60 GREEN <sha>` or `GATE60 FAILED`, none yet = running) and how many gates in a row failed (counted back to the first GREEN, with no cap; a log still running is skipped) |
 | 7. Trend | six headline metrics (`reviews.last10.rate`, `latency.median`, `summary.unmerged_total`, `summary.lanes_idle_now`, `push_gate.hours_since_push`, `push_gate.gates_failed_in_a_row`) at the end of each of the last 7 local days that has a run (the value of that day's last run; `--` for none), the run being made counting as today. Read from the database, so it is the one part of the report that needs `flow.db`; without one it shows today only |
@@ -99,6 +99,8 @@ Alerts: each is one line `ALERT <key> <subject>: <text>`; thresholds are in `con
 | `lane_changes_in_a_row` | 3 | that many reviews in a row asked for changes on one lane |
 | `lane_idle_minutes` | 20 | an active lane has been without a running or parked coder task for longer |
 | `lane_parked_minutes` | 120 | a coder task has been parked on open jobs for longer |
+| `task_pane_idle_minutes` | 30 | a running task's pane has stayed idle or done for longer, with no open job at alert time. The clock starts at the first observation of the same running attempt, pane, terminal, session and `state_change_seq`. Skipped when Herdr is unavailable |
+| `review_changes_unhandled` | 20 | the latest verdict for a target asked for changes more than this many minutes ago and has no linked follow-up. Only verdicts at most `review_changes_max_age_hours` old (default 24 hours) are eligible |
 | `changes_rate_last10` | 0.6 | the rate over the last 10 reviews is above it (needs 10 reviews) |
 | `unprocessed_event_minutes` | 30 | the oldest unprocessed event is older |
 | `tip_ready_minutes` | 30 | a tip has been `ready` and unmerged for longer (since its test job or newest review finished, whichever is later) |
@@ -110,6 +112,11 @@ The duration and rate limits trip only when the value is strictly above the limi
 
 The parked alert names the task, lane and open job IDs. It measures from the current attempt's `task-park` entry in Servbot's `events.log`, beside
 the database (`SERVBOT_DB` or `~/.local/share/servbot/servbot.db`). If that entry is unavailable, it estimates the wait from the oldest open job.
+
+A review counts as handled if an open or merged tip created after the verdict lists the target under `tasks` or `fixes`, or if a coder task
+with the same ID stem has a higher `-rN` attempt number in any state. A queued, ready, running, parked or done coder task also handles it if
+it depends on the review, or if it was created after the verdict and depends on the target or names the review report in its brief path or text.
+Follow-ups without one of these links are invisible to the check.
 
 An alert is **new** when it was not in force at the last run, or was last reported more than `realert_hours` (default 6) ago; an alert that stops
 holding is dropped from the episode table (cleared) and is reported again as a new episode if it returns. `--notify-agent NAME` sends the new ones (at most 6 lines and the
@@ -142,14 +149,21 @@ means a new alert) and `mml-retro` (daily 08:00 local: `retro_queue.py`; `Persis
 
 ## Services (systemd user units, task m7-loopfix1)
 
-`systemd/mml-orch-wake.service` runs `tools/orch_wake.py` again and again through `wakeloop.py`: each event's text goes to
-`.team/orch/wake-latest.md`, and the `mml-orchestrator` pane is prompted with its first line, only while the pane is idle or done
+`systemd/mml-orch-wake.service` runs `tools/orch_wake.py` again and again through `wakeloop.py`. Each event's full text goes to
+`.team/orch/wake-unread.json` in arrival order and replaces `.team/orch/wake-latest.md`. The `mml-orchestrator` pane is prompted
+with the first line, unread count and reader command, only while the pane is idle or done
 (never into a running turn; a pane that never becomes idle within 4 h is logged as undelivered and the loop goes on). The limit, as for
 `farmwake.py --wake`: **a pane waiting on its own background shell reports `working`**, so the orchestrator leaves no background shell
 running and no longer starts its own `orch_wake.py` (the service holds `.team/orch/wake.lock`; a hand-started one exits 4).
 `systemd/mml-orch-automerge.service` runs `tools/orch_automerge.py` the same way, with no prompt of its own: its
 `.team/orch/am-MMDD-HHMM.log` is what the wake service reports as `AUTOMERGE`, so the orchestrator is prompted once. Its last event
 is in `.team/orch/automerge-latest.md`. Both run in `~/MML1` (master). No sudo: these are user units, like `servbot-watch`.
+
+On a wake prompt, run `tools/orch/wakeread.py` from the main checkout and act on every printed block, oldest first. It prints
+each event with its timestamp and clears the queue after flushing stdout. A shared `wake-unread.lock` serializes the writer
+and reader, with atomic file replacement for each queue update. At most 200 events are kept per watcher. When the oldest unread
+events are dropped to make room, the next read warns with the total dropped since the last drain. The no-pane automerge loop
+has its own queue, readable with `tools/orch/wakeread.py --name automerge`.
 
 Install (after the merge, from `~/MML1`):
 
@@ -167,4 +181,5 @@ Undo:
 
 After a change to a unit file: copy it again, `systemctl --user daemon-reload`, `systemctl --user restart UNIT`. After a change to
 `wakeloop.py`, `orch_wake.py` or `orch_automerge.py`: `systemctl --user restart UNIT` (a running loop keeps the old code until then).
-Tests: `tests/test_orch_wakeloop.py` (fake herdr).
+After the unread queue change merges, restart `mml-orch-wake.service` and use the reader for new wake prompts. Tests:
+`tests/test_orch_wakeloop.py` (fake watcher commands, fake herdr, queue cap and reader/writer race).

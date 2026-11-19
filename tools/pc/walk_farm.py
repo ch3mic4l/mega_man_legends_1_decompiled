@@ -366,7 +366,7 @@ class WalkRun(ff.Run):
         self.walks, self.disc_bin, self.disc_sha, self.cue, self.cards, self.exe_sha = walks, disc_bin, disc_sha, cue, cards, exe_sha
         self.bin_path = f"{a.data_dir}/walk/pc_game-{sha}"
         self.disc_path = f"{a.data_dir}/walk/MML-{disc_sha}.bin"
-        self.slow = 1 if a.avx2 else ff.DL360_SLOWDOWN
+        self.slow = 1 if a.avx2 else ff.MIXED_CPU_SLOWDOWN
         self.tag = tag                  # the Servbot task (asked once, by main); "" = none
         room = tag_room(self.key_prefix, tag)
         if tag and room < len(self.token):
@@ -528,7 +528,7 @@ def parse(argv):
     ap.add_argument("--ssh", default=os.environ.get("FARM_SSH", "ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30"), help="the ssh command (default %(default)s)")
     ap.add_argument("--data-dir", default=ff.DATA_DIR, help="persistent inputs on the container (default %(default)s)")
     ap.add_argument("--runs-dir", default=ff.RUNS_DIR, help="per-run folders on the container (default %(default)s)")
-    ap.add_argument("--avx2", action="store_true", help="only the Ryzen machines (no overflow to dl360)")
+    ap.add_argument("--avx2", action="store_true", help="require AVX2 support")
     ap.add_argument("--where", choices=ff.WHERE, default="any", help="which copy of the files the jobs use: any (default), nfs = the lab machines only, local = the node only")
     ap.add_argument("--node-host", default=ff.NODE_HOST, help="user@host of the farm node (default %(default)s)")
     ap.add_argument("--node-name", default=ff.NODE_NAME, help="the node's id in the farm (default %(default)s)")

@@ -147,7 +147,7 @@ outside this pool remain untouched.
 | ---: | --- | --- |
 | 360 | st11 `func_8010011C` | st0a/st17/st1d `Stg_entry_setup` |
 | 388 | st11 `func_80101218` | st05 `func_8010B438`; st06 `func_80108F6C`; st0a `func_801029CC`; st0c `func_801028DC`; st10 `func_80101F5C` |
-| 644 | st11 `func_801007CC` | st05 `func_8010A9EC`; st06 `func_80108520`; st0a `func_80101F80`; st0c `func_80101E90`; st10 `func_80101510` |
+| 644 | st11 `func_801007CC` | st05 `func_8010A9EC`; st06 `Stg_actor_shadow_step`; st0a `Stg_actor_shadow_step`; st0c `func_80101E90`; st10 `Stg_actor_shadow_step` |
 | 116 | st06 `func_80115F34` | st0b `func_801028E8`, `func_80102F24`, `func_8010355C`; st17 `func_8010787C`, `func_80109CA4` |
 | 1216 | st1a `func_80124158` | st00 `func_80111810`; st09 `func_801179AC`; st0e `func_8010918C`; st13 `func_80105088`; st14 `func_801012CC`; st1d `func_801109A4` |
 | 932 | st1a `func_80125E80` | st09 `func_8011A09C`; st0e `func_8010D448`; st13 `func_80108B70`; st14 `func_80104B38` |

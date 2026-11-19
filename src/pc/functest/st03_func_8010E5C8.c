@@ -10,7 +10,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st03__func_8010E5C8(StgRec *);
+void st03__Stg_leash_obj_init(StgRec *);
 #define R 0x180000u
 #define WIN 0x620u
 #define MAXEV 24
@@ -72,7 +72,7 @@ void functest_st03_func_8010E5C8(void) {
         memset(logs,0,sizeof logs); mode=m; height=heights[j];
         randoms[0]=0x45670000u+k; randoms[1]=(1u<<31)+0x12340000u+(127-k);
         ram=expected; which=0; count=0; random_index=0; model(); model_count=count;
-        ram=ps1ram; which=1; count=0; random_index=0; st03__func_8010E5C8((StgRec *)(ps1ram+R));
+        ram=ps1ram; which=1; count=0; random_index=0; st03__Stg_leash_obj_init((StgRec *)(ps1ram+R));
         FT_CHECK(random_index==2 && count==5 && count==model_count);
         FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);
         FT_CHECK(memcmp(expected,ps1ram,sizeof expected)==0);

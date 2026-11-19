@@ -86,6 +86,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.append(str(ROOT / "tools" / "pc"))   # jobs.py only
 import configure  # noqa: E402
 import decompile  # noqa: E402  (scan_source: the text without comments and string literals)
+import devicelint  # noqa: E402  (F1/F2 forms)
 import diff  # noqa: E402  (unit lookup, diff_function)
 import gprobe  # noqa: E402  (compile_c: the unit's pipeline into a scratch object)
 import jobs  # noqa: E402
@@ -780,6 +781,10 @@ def _prepare_job(job, root, unit, func):
             job.fail(f"FAKEMATCH marker with an excluded or unknown class {', '.join(bad)} (tools/fakematch.py): the function stays FUNCTIONAL")
             return job
         job.fakematch = classes
+    findings = devicelint.ruled_form_findings(text, func, classes or [])
+    if findings:
+        job.fail("; ".join(f"line {line}: [{rule}] {message}" for line, _, rule, message in findings))
+        return job
     job.src = Source(text, func)
     job.variants = variants_for(job.src, job.comp.get("char") == "unsigned")
     return job
@@ -1099,6 +1104,7 @@ def functions_changed(root, base, head):
         tiers = progress.classify_source(path, configure.cpp_flags(comp, comp["g"]), root)
         old_lit = decompile.scan_source(before)[1] if before else ""
         now_lit = decompile.scan_source(now)[1]
+        old_marks, new_marks = fakematch.marked(before), fakematch.marked(now)
         for func, tier in tiers.items():
             if tier != "matching":
                 continue
@@ -1111,7 +1117,8 @@ def functions_changed(root, base, head):
                 continue
             # a function whose INCLUDE_ASM went away is promoted even with its body unchanged (a FAKEMATCH, user 2026-11-16)
             promoted = re.search(r"INCLUDE_ASM\([^;]*,\s*%s\s*\)" % re.escape(func), before) is not None
-            if old_def is None or promoted or before[old_def[0]:old_def[2] + 1] != now[new_def[0]:new_def[2] + 1]:
+            if (old_def is None or promoted or old_marks.get(func) != new_marks.get(func)
+                    or before[old_def[0]:old_def[2] + 1] != now[new_def[0]:new_def[2] + 1]):
                 found.append((path, func))
     return found, units
 

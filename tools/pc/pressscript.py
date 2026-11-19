@@ -17,7 +17,7 @@ import re
 
 BUTTONS = ("SELECT", "START", "UP", "RIGHT", "DOWN", "LEFT", "L1", "L2", "R1", "R2", "TRIANGLE", "CIRCLE", "CROSS", "SQUARE")
 DEFAULT_HOLD = 6
-MIN_REDUX_HOLD = 4        # redux/frame_probe.lua MIN_HOLD: the pad is never shown a tap shorter than four frames
+MIN_REDUX_HOLD = 4        # conservative default for recording and probe replay
 MAX_HOLD = 1_000_000
 MAX_PRESSES = 200_000
 
@@ -50,7 +50,7 @@ def norm_buttons(names):
 
 def parse_script(text, min_hold=MIN_REDUX_HOLD):
     """[{spec, button, hold}] from a press script's text; a malformed line is a ScriptError naming its number. `min_hold` 1 is for
-    scripts only pc_game plays (its --press-file takes a 1-pass hold; m7-pcplay7's hand-placed `UP,3`)."""
+    scripts that preserve short holds (pc_game --press-file and frame runs whose pad phase is checked during capture)."""
     out = []
     for n, raw in enumerate(text.splitlines(), 1):
         line = raw.split("#", 1)[0].strip()

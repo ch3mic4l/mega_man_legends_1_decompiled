@@ -1399,7 +1399,7 @@ at life 33 of 80, so the forest card's Continue gave +47. m7-pcplay70 puts a det
 - All eight children (`route-woods_boss_gauge`, `-mines`, `-after_boss`, `card-woods-boss-won`, `route-woods_exit_license`,
   `card-forest-entrance`, `card-earned-woods-license`, `card-earned-road-604-survey`) replay every state line identically from either
   card, rand_calls too (step 4; ignored `build/pc/sr107/kids/*-{old,new}/probe.log`).
-- Evidence: `build/pc/sr107/rs/swr3/v015/probe.log` (ignored): life 80 at 30474 and at 30476, `S pass=` lines; no hit after 26710
+- Read from `build/pc/sr107/rs/swr3/v015/probe.log` (ignored): life 80 at 30474 and at 30476, `S pass=` lines; no hit after 26710
   (`build/pc/sr107/rs/road1/probe.log`: `routesearch.py hits` prints 0 hits to 30400).
 
 ## P-S111: the attack card at full life (m7-segroute111)
@@ -1496,6 +1496,107 @@ pieces, which changes the card and its children. Scratch: ignored `build/pc/sr11
   - a climb from the 40 win (`rs1/v043`, hits 32168, 32798, 33052) before its first two hits (`j5/`, 216 runs): no child better.
 - Lever left: a dodge that steps across the stream without a piece behind the player (the pieces' points are not on the state
   line; adding them would let a dodge choose its side), or the boss's sub-mode-9 windows timed with jumps instead of steps.
+
+
+## P-S114: the attack win card's boss with every piece kept (m7-segroute114, not retired)
+
+`card-attack-unforged-win` stays at 62 of 80 (+18, save at 38201): the best win found that keeps every stage piece (`wrcut` 0) is 60.
+Scratch: ignored `build/pc/sr114/`; the same card-attack card and presses below 31790 as P-S113 (`build/pc/sr113/pre31790.press`).
+- **The pieces on the state line** (`95b94f331`): with `--jev-recs`, ` pieces=p<record>:x:z:d` lists each record the save would clear
+  once worn down. In st05 area 1 there are 31 in group 0, read at pass 32161 of the 80 route (`build/pc/sr114/pc1/probe.log`, the
+  step-20 trace: `S pass=32161 ... x=136 ... z=8756 ... pieces=...,p79:-1024:5632:0,...,p82:-2560:6144:0,...,p98:-3072:7424:35,...`,
+  31 items; m7-segroute114fix: it was cited as 32160): none north of z 7424; west 79 (-1024, 5632), 82 (-2560, 6144), 98
+  (-3072, 7424), 81, 90, 70, 71; east 94 (3584, 6912), 84, 73, 86, 95; more far to the south. On that line 79 and 82 read d 0 and 98
+  reads 35. The same trace dates the wear: d 75 for all three at 5141, 79 at 0 by 32121, 82 by 32141, 98 at 35 by 32161.
+- **Where the shots go**: sub-mode 9's stream starts at about (850..1130, 8190..8265) (first sight of each kind-1 shot,
+  `sr113/w150/v107`). The model: a shot that misses flies on along the line from there through the player. The 80 route's position
+  during the stream (m7-segroute114fix, every sample): `sr113/rpw/probe.log`'s 30 samples 32101..32159 (step 2) span **x -376..232,
+  z 8020..9044** (`32101:-156,8020` ... `32113:-376,8404` ... `32133:-256,9044` ... `32153:232,8756` ... `32159:136,8756`); the coarse
+  `sr114/pc1` samples 32101, 32121, 32141 span x -276..-116, z 8020..8852 (32161: 136, 8756). The player stood west of the origin, so
+  the lines ran west, from a little south of west (z 8020) to west-north-west (z 9044). **Qualified** (m7-segroute114fix2: minima over the sampled
+  route and interval): of the 120 straight lines from the origin box's four corners through the 30 samples, one passes within 40
+  units of 98 (39.75, from (1130, 8265) through pass 32101); the nearest any comes to 79 is about 2,115 units and to 82 about 1,254
+  (the disc distance of `keep_clear`, centres only). So the stream's timing matches the wear of all three (above), but the
+  straight-line model explains at most 98: 79 and 82 were worn by shots that did not fly straight on from the first sight through the
+  player, or the IDX a/c reading as world x/z is off for them (inferred, not measured). P-S112's route stood at
+  x 876..1516, z 7379..7866 (32040..32200, `sr112/rp62`), south-south-east of the origin, and its pieces stayed whole.
+- **livewalk `keep`** (`ab0a3a19d`): a leg's `keep` treats the line from the newest shot's first point through the player as the line
+  of fire and keeps it off discs (`pts`, or one disc per not yet worn piece of `pieces=`: centre + `off` on both axes, radius `r`). It
+  picks the dodge's side and, with no shot to dodge, steps across.
+- Measured (score: life on a win, -200 when the last `wrcut` is not 0; livewalk from 31790 unless a parent is named):
+  - `k1/` (32 random, keep for the whole fight): all died.
+  - Climb from P-S112's route with random dodge+keep legs (`c1/`, round 1, 96 runs; stopped in round 2): best -190.
+  - `h1/` (19): segroute113's `h150b/v032` dodge KITE plus keep. The control without keep gives 48 with wrcut 2, as in P-S113. With
+    keep (pieces off 384, r 700, step 400, hold 4) it gives **20 with wrcut 0** (3 hits).
+  - `r80k_32060/32080/32095` (54): the 80 route re-branched with the keep leg. Best intact win 40 (10 hits).
+  - Climb `j1/` (594) from the `h1` 20 (a one-press leg, then the dodge+keep leg for n steps, then the P-S112 KITE): 24, then **52**
+    (`r2/P32304_v06`, one 28 hit at 33204).
+  - Climb `j2/` (140) at that hit: **60, wrcut 0** (`r1/P33180_v12`: RIGHT 12 at 33180). Replayed whole (`rp60/`, step 2, to
+    33600): hits 32069, 32081, 32093, 32107, 32109 (sub-mode 9's stream, 4 each), hp 60, the boss gone, wrcut 0 at 33600.
+  - Climb `j3/` (980) before those five hits, with steps and timed jumps (CROSS / direction+CROSS 8, 20 or 40 passes ahead of each
+    hit): round 1 best 14, round 2 best 36. Every branch that dodged the stream lost more life later.
+  - Climb `j4/` (468 in two rounds: 180 branches at 32057 from a parent scored -664 with 5 hits, then 288 at 32071; a one-press
+    leg, then the dodge+keep leg): round 1 best 20 (`r1/P32057_v15`), round 2 best **44, wrcut 0** (`r2/P32071_v15`: CROSS 8 at
+    32071, keep pieces off 384, r 900, step 400, hold 4; hits 32075 and 32381; its last pass 32981, stage 5 area 1, life 44;
+    m7-segroute114fix2, from the segroute114fix review).
+- Not committed: 60 < 62, so no card, press file or release entry changed and no child was re-rooted.
+- Lever left: the five-hit 60 route's stream hits at 32069..32109, with the player south of the origin (m7-segroute114fix2:
+  `rp60/probe.log`'s 21 samples in that window span x 622..1048, z 7591..7731, against the origin's 850..1130, 8190..8265; the
+  80 route's x -376..232 above is a different route and window). A step that keeps the line south (between 79's and 84's bearings)
+  or north of the origin, and does not end the fight's later positioning, has not been found.
+
+## P-S117: the attack win card at 80, the boss with no hit, held (m7-segroute117, m7-segroute117fix)
+
+`card-attack-unforged-win` (`config/pc_play_attack_unforged.press`, from `card-attack`) saves at 62 of 80 (P-S112: three hits,
+32021 -10, 32076 -4, 32123 -4). m7-segroute117 found a route that saves it at **80 of 80** (same save pass 38201), but
+m7-segroute117fix reverted it (`c7eee75ee`): the 80 run's live stage-piece wear (`pieces`) differs from the 62 run's, and the
+2026-11-17 state-identity rule allows only life, the save pass and `rand_calls` to differ. The card stays at 62 (E7 open) until the
+user rules on that field. The search record follows. Scratch: ignored `build/pc/sr117/` (deleted at m7-segroute117's end) and
+`build/pc/s117f/` (kept: both routes' press files and their per-pass probes).
+- **Where the climb ran.** Locally, niced, 14 jobs. The orchestrator ruling of 2026-11-19 02:40
+  (`.team/orch/carried-findings.md`) accepts that: live walker searches stay local until `routesearch.py` has a farm mode, which
+  covers m7-segroute117, whose brief asked for a farm climb. The fix round's sweeps ran locally too (8 jobs).
+- **The parent.** Every earlier climb (P-S112 `cj2`..`cj4`, P-S113 `j4`; about 2,000 runs) kept a child only when it beat 62.
+  Of P-S113 `j4`'s 512 children six branched before 32021 and took neither of the first two hits; all six died later, so none was
+  climbed. Their summary rows give the branch's live hits only (from the branch pass). Re-run (`sr117/sa`, `sb`, `sc`, one run
+  each, the same pre press and parameters): `j4/r1/P31996_v01` (CROSS 8 at 31996, KITE near 800, far 900, turn 250) reproduces its
+  hits 32180, 32360, 32682, 33056 and the boss at 0 (`foe` -1), the player at -4 at 33578; `P32011_v03` (LEFT+CROSS) 9 hits and
+  `P32011_v05` (RIGHT+CROSS) 5 hits, both dead.
+- **The climb** (`routesearch.py climb`; parent `sr117/sa/v000`, `--after 32130 --backs 10,30,70`, 48 variants: 24 one- or
+  two-press SEQs (CROSS and direction+CROSS jumps, 12/24-pass steps, waits, L1/R1, R2+TRIANGLE, a step then a jump) times turn
+  150/250, then the KITE near 800, far 900; score: life on a win with `wrcut` 0 and the boss at 0, else -1000 + last pass / 100 -
+  boss life / 50): round 1, 528 executions at 11 branch points (479 distinct press scripts), 14 wins: **80** (`r1/P32150_v35`,
+  turn 250: RIGHT down at 32150 and RIGHT+CROSS down at 32152, eight passes each; no hit, `wrcut` 0), 76, 48 x3, 44, 40 x3, ...;
+  round 2 stopped (the 80 parent takes no hit after 32150).
+- **The 80 route** (`build/pc/s117f/new80.press`; not committed): the presses below 31996 are P-S112's (its three climbed jumps at
+  32080, 32108 and 32111 come after and are gone), then CROSS 8 at 31996, RIGHT 8 at 32150 and RIGHT+CROSS 8 at 32152, each
+  followed by the KITE.
+- **Probes** (m7-segroute117fix; `pc_game --jev-log ... --jev-from 20000 --jev-step 1 --jev-recs`, `--cd-timing cpu`, from the
+  release check's `card-attack`): `build/pc/s117f/new80/probe.log` (the 80 route) and `build/pc/s117f/old62/probe.log` (P-S112's
+  route, the press file at `f119961c8`). `routesearch.py hits --after 20000`: 80 route, 25561 only (robot 1), hp 80 at 38201; 62
+  route, 25561, 32021, 32076 and 32123, hp 62 at 38201. In the 80 probe hp is 80 on all 1,135 lines from 31790 to 32924, and the
+  boss record (`recs=b0:0:<life>`) first reads life -4 at pass 32921 (probe line 12923); the 62 route's boss first reads -52 at
+  33008 (line 13010).
+- **`pieces`.** `tools/statecmp.py state old62/probe.log@38200 new80/probe.log@38200`: 76 of 79 keys equal; hp 62 -> 80,
+  rand_calls 222689 -> 223473 and `pieces` differ ("State identity: fails: pieces differs outside the allowed set"). At 32924
+  and at 38200 the differing pieces are p29 (236 in the 62 run, 256 in the 80 run) and p79, p82, p94 (75 against 35) and p95 (75
+  against 55). The 62 run's only wear after 20000 is p29 256 -> 236 at 32152; the 80 run's seven (20 each)
+  are p94 at 32484 and 32486, p79 at 32504 and 32509, p95 at 32504 and p82 at 32517 and 32519. None reaches 0, so
+  `wrcut` stays 0 and the save clears nothing: the card's piece states (+0x492..+0x497) and the stage 5 unit count (+0x1E2) are
+  equal to the 62 card's, and its 113 differing bytes are life (+0x1CC) and the seal blocks (release check `run-758nv4it`).
+- **The search for equal wear** (m7-segroute117fix, `build/pc/s117f/sw<P>/`, 128 executions): `routesearch.py sweep` from the 80
+  route cut at 32150, 32420, 32460 and 32476, the 32 one-SEQ variants of P-S113 (`sr113/jvars2.json`) then the KITE, with
+  `--jev-wrec 0:29,0:79,0:82,0:94,0:95` on the state line; score: a win with `wrcut` 0 and the boss at 0, 100 for life 80, plus 10
+  per piece equal to the 62 run's. From 32420, 32460 and 32476 the best rows (life 80) keep the 80 run's wear (256, 35, 35, 35,
+  55); from 32150 the closest win is 48 (`v006`/`v007`, DOWN+CROSS 8: p79, p82, p95 at 75, p94 at 35, p29 256) and no win at 80.
+  The 80 route's branch does reach the target p29 wear: 14 of the 128 runs end with p29 below 256, seven of them at 236 (32150
+  `v004` and `v030`, 32420 `v024`, 32476 `v008`, `v014`, `v022` and `v024`), but none of the 14 is a win under the score (each
+  loses Mega Man's life or times out with the boss alive; the best, 32476 `v008`, ends at life 56 with `done` false). So the search
+  found the wear but no qualifying win with it.
+- **Question for the user:** may the live wear field `pieces` differ when the saved piece bytes match and the children replay? With
+  a yes the 80 route comes back as m7-segroute117 recorded it (release check 10/10 at `f34664061`, `run-7q6qnoc4`).
+- The closed-loop DODGE leg of m7-segroute115fix was not tried: this boss's record point stays at (1024, 8448) while its body
+  moves (P-S113), so DODGE's line from the boss is not the threat, and its shot dodge is the kind-1 dodge P-S113/P-S114 searched.
 
 ## P-71: Energy Charge before the cardon arrival save (m7-pcplay71)
 

@@ -1738,7 +1738,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80116874);
 typedef struct {
     u8 pad0[0x10];
     u32 f10;        /* 0x10 */
-    u8 pad14[0xC];
+    u32 ground_flags; /* 0x14, contact and position-restore flags */
+    u8 pad18[8];
     u32 f20;        /* 0x20 */
     u8 pad24[4];
     SVECTOR bearing_pos; /* 0x28 */
@@ -1749,6 +1750,21 @@ typedef struct {
     u8 pad3A[2];
 } Stg1aActorTail;
 PS1_LAYOUT(Stg1aActorTail, 0x3C);
+
+/* Kind 0x11 uses the 0x5A4-byte actor pool selected through scratchpad +0x5C. */
+typedef struct {
+    STG_REC_HEAD
+    STG_REC_350_GENERIC
+    STG_REC_354
+    STG_REC_364_GENERIC
+    STG_REC_36C_PREFIX
+    Stg1aActorTail work;
+} St1aActorRec;
+PS1_LAYOUT(St1aActorRec, 0x51C);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(St1aActorRec, work) == 0x4E0, st1a_actor_off_work);
+STATIC_ASSERT(STG_OFF(Stg1aActorTail, ground_flags) == 0x14, st1a_actor_off_ground_flags);
+#endif
 
 /* Does nothing when f0D == 0. Otherwise fB2 counts down (if nonzero) when the scratchpad halfword
  * at +2 has none of mask 0x3 set. a2 is the low 24 bits of the word at +0x20 of f4E0. With a2 != 0
@@ -1830,37 +1846,33 @@ void func_80116B78(StgRec *rec) {
  * when byte +0x74 is 0 takes the ground height (func_80048E6C). A height that differs from the s16 at +0x2E (with byte +0x75 clear) restores
  * pos/fix from the saved copies pos2/fix2 and sets bit 2; an equal height becomes pos.y and, shifted left 16, fix2.y. In the +0x74 == 0
  * case it finally sets bit 1 of the flag word. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80116C10(StgRec *r) {
-    StgMove *m;
-    u8 *sub_rec;
+/* FAKEMATCH(D7, edited body): the typed actor-tail address &((St1aActorRec *)rec)->work is formed before func_8004B414 and used once (ground_flags |= 2) after func_8004B414 and func_80048E6C; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
+void func_80116C10(StgRec *rec) {
+    StgMove *motion;
+    Stg1aActorTail *tail;
     s32 ground_y;
 
-    sub_rec = (u8 *)r + 0x4E0; /* PS1-layout: the sub-record at +0x4E0; the access at +0x14 continues past f4E0 */
-    *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ = 0;
-    if (func_8004B414((u8 *)r) & 0xF00) {
-        *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ |= 1;
+    tail = &((St1aActorRec *)rec)->work;
+    ((St1aActorRec *)rec)->work.ground_flags = 0;
+    if (func_8004B414((u8 *)rec) & 0xF00) {
+        ((St1aActorRec *)rec)->work.ground_flags |= 1;
     }
-    if ((s8)r->f74 == 0) {
-        ground_y = func_80048E6C((u8 *)r);
-        if (ground_y != *(s16 *)((u8 *)r + 0x2E) /* PS1-layout */) {
-            if (*(s8 *)((u8 *)r + 0x75) /* PS1-layout */ == 0) {
-                m = (StgMove *)r;
-                m->pos = m->pos2;
-                m->fix = m->fix2;
-                *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ |= 4;
+    if ((s8)rec->f74 == 0) {
+        ground_y = func_80048E6C((u8 *)rec);
+        if (ground_y != ((StgMove *)rec)->pos2.y) {
+            if ((s8)rec->f75 == 0) { /* (s8): the asm tests f75 with lb; without the cast lbu, 1 differing line (formlint) */
+                motion = (StgMove *)rec;
+                motion->pos = motion->pos2;
+                motion->fix = motion->fix2;
+                ((St1aActorRec *)rec)->work.ground_flags |= 4;
             }
         } else {
-            r->pos.y = (s16)ground_y;
-            ((StgMove *)r)->fix2.y = (u32)ground_y << 0x10;
+            rec->pos.y = ground_y;
+            ((StgMove *)rec)->fix2.y = (u32)ground_y << 0x10;
         }
-        *(u32 *)(sub_rec + 0x14) /* PS1-layout */ |= 2;
+        tail->ground_flags |= 2;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80116C10);
-#endif
 
 /* Calls func_80116D48 when state == 0, else func_80116DD0. */
 void func_80116D08(StgRec *record) {

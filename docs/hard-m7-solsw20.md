@@ -63,7 +63,7 @@ Baseline figures include relocation differences as reported by the tool. A basel
 | `src/ovl/st05/text_801060D4.c` | `func_8010A9EC` | 6 differing lines, size 640 vs 644 bytes (score 280) | Shadow-copy/y-update dependent stores; typed/callee-correct forms already logged, no fresh covered form. | `hard-m7-stagefam3.md` |
 | `src/ovl/st08/text_80102498.c` | `func_80103ED0` | 38 differing lines, size 540 vs 552 bytes (score 704) | One-use table address across opaque calls remains D7/F354; arm duplication already ruled. | `hard-m7-retry7c.md` |
 | `src/ovl/st08/text_80102498.c` | `func_80105F1C` | 4 differing lines, size 416 vs 420 bytes (score 310) | MISS: typed hit block plus three independent store orders; all worse, original retained. | `hard-m7-stagesingle1.md` |
-| `src/ovl/st10/text.c` | `func_80101510` | 7 differing lines, size 640 vs 644 bytes (score 285) | Typed tail and real effect-word array already tried; shadow-y/call setup and missing nop persist. | `hard-m7-stagerule1.md` |
+| `src/ovl/st10/text.c` | `Stg_actor_shadow_step` | 7 differing lines, size 640 vs 644 bytes (score 285) | Typed tail and real effect-word array already tried; shadow-y/call setup and missing nop persist. | `hard-m7-stagerule1.md` |
 | `src/ovl/st10/text.c` | `func_80101F5C` | 55 differing lines, size 408 vs 388 bytes (score 4819) | One-field sub-record D7; typed/byte-copy variants already tried. | `hard-m7-stagefam3.md` |
 | `src/ovl/st1a/text_80124060.c` | `func_80124158` | 105 differing lines (score 3746) | Stage-watch control flow/register allocation; prior field-order/local forms exhausted. | `hard-m7-stagefam1.md` |
 | `src/ovl/st1a/text_80124060.c` | `func_80125E80` | 145 differing lines, size 892 vs 932 bytes (score 6532) | Spawn-pass loops/allocation remain far off; no new ruling covers the residual. | `hard-m7-stagefam2.md` |
@@ -79,7 +79,7 @@ The promoted main function has no family in `tools/families.py`. No copies outsi
 - `st14:func_801107AC` (244 B): `st00:func_80110070`, `st05:func_80122764`, `st06:func_8011DEA8`, `st09:func_80113878`, `st0a:func_80112638`, `st0b:func_80111558`, `st13:func_80102C7C`, `shl_05:func_800D935C`.
 - `st1a:func_80124158` (1216 B): `st00:func_80111810`, `st09:func_801179AC`, `st0e:func_8010918C`, `st13:func_80105088`, `st14:func_801012CC`, `st1d:func_801109A4`.
 - `st00:func_80107060` (352 B): `st09:func_8010A68C`, `st0e:func_801019DC`, `st13:func_8010C0DC`, `st14:func_801087E0`, `st1a:func_8010D124`, `st1d:func_80113788`.
-- `st05:func_8010A9EC`, `st10:func_80101510` (644 B): `st06:func_80108520`, `st0a:func_80101F80`, `st0c:func_80101E90`, `st11:func_801007CC`.
+- `st05:func_8010A9EC`, `st10:Stg_actor_shadow_step` (644 B): `st06:Stg_actor_shadow_step`, `st0a:Stg_actor_shadow_step`, `st0c:func_80101E90`, `st11:func_801007CC`.
 - `st08:func_80103ED0` (552 B): `st03:func_80108EC0`, `st04:func_80103498`, `st05:func_8010E73C`, `st06:func_8010A684`, `st12:func_80102E44`.
 - `st10:func_80101F5C` (388 B): `st05:func_8010B438`, `st06:func_80108F6C`, `st0a:func_801029CC`, `st0c:func_801028DC`, `st11:func_80101218`.
 - `st1a:func_80125E80` (932 B): `st09:func_8011A09C`, `st0e:func_8010D448`, `st13:func_80108B70`, `st14:func_80104B38`.
@@ -89,7 +89,7 @@ The promoted main function has no family in `tools/families.py`. No copies outsi
 - `st09:func_8011661C` (168 B): `st0e:func_80106898`, `st13:func_8010405C`.
 - `st0d:func_801042D0` (372 B): `st0b:func_80111E90`.
 - `st14:func_8010E0B0` (252 B): `st0e:func_80100BAC`.
-- `st05:func_801090AC` (236 B): `st03:Stg_turn_relative_to_player`.
+- `st05:Stg_turn_relative_to_player` (236 B): `st03:Stg_turn_relative_to_player`.
 - `main:func_800123FC` (40 B): `logo:Logo_vsync_cb`.
 
 ## Questions

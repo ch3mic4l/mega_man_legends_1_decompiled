@@ -1,23 +1,18 @@
-# Per-kind record types (m7-rectype1, lane4, 2026-11-17; a proposal since m7-rectype1fix)
+# Per-kind record types (m7-rectype1, lane4, 2026-11-17; form 2 approved 2026-11-18)
 
 The 2026-11-10 ruling left a group of FUNCTIONAL functions "until the post-1.0 per-kind record types": a record's bytes reached
 through a type the generic record does not give them there (the whole `StgPos` copy to +0x364, word views, sub-record views).
-This page is the design, the first type, and how far it reaches. The census tool is `tools/recviews.py`.
+This page records the design, the adopted layouts and the original census. The census tool is `tools/recviews.py`.
 
-## Status: a proposal, pending the user's ruling
+## Access ruling (user, 2026-11-18 19:45)
 
-The access form is unruled, so nothing uses it: m7-rectype1fix reverted its uses forward (the 9 leash spawn set-ups back to
-FUNCTIONAL with their functests, the 9 leash state handlers back to their `PS1-layout` byte casts). `StgLeashRec` stays declared in
-`include/ovl/stgrec.h`, marked as this proposal; the region macros stay (byte-identical).
+Form 2 is allowed in MATCHING C. A handler keeps the dispatcher's `StgRec *rec` signature and casts
+at the kind-specific access, for example `((StgLeashRec *)rec)->home` or
+`&((St14BossRec *)rec)->work`. The selected kind must have the declared layout and enough storage
+for the fields used. The shared declarations and offset assertions document the layout.
 
-**For the user to rule (at most 8 lines):**
-1. A kind handler keeps its table's `StgRec *rec` and takes the kind type once at entry: `StgLeashRec *obj = (StgLeashRec *)rec;`.
-2. Where `rec` is still passed on to calls as `StgRec *`, a cast per tail access: `((StgLeashRec *)rec)->home`.
-3. Both types are the same flat record built from the same field-list regions (`PS1_LAYOUT` + `STG_OFF` asserts); no union.
-4. Measured: 18 functions (the 9 leash spawn set-ups, 256 B each, and the 9 state handlers, 224 B each) build byte-identical with
-   it; 2,304 B (the 9 spawn set-ups) would go FUNCTIONAL -> MATCHING, and 36 byte-offset sites in the handlers would go.
-5. The review's objection (m7-rectype1 r1, P2-1), quoted below. Choices: allow forms 1-2; or require a real shared representation
-   (a union member per kind, reached directly) and remeasure; or keep the kinds FUNCTIONAL until after 1.0.
+The original proposal also measured a handler-wide cast into a local kind pointer (form 1).
+The m7-rectype1fix reverts preceded the ruling. The review recorded this objection:
 
 > At `src/ovl/st05/text_80113E6C.c:1678` and `:1730`, the init and state handlers cast the incoming `StgRec *` to a distinct flat
 > struct. The state handler uses both struct types on the same slot, and the dispatcher at `:1664` passes a `StgRec *`. The new
@@ -34,29 +29,81 @@ FUNCTIONAL with their functests, the 9 leash state handlers back to their `PS1-l
   `STG_REC_354` (0x354..0x363), `STG_REC_364_GENERIC`, `STG_REC_36C` (0x36C..0x573). `StgRec` is the regions in order: the
   same flat fields, names and offsets as before (byte-identical; the lints read the same 232 fields, checked field by field).
 - **A kind type** is the same flat record from the same regions, with the kind's own fields in place of a generic region:
-  `StgLeashRec` = `STG_REC_HEAD`, `s32 home_dist` (0x350), `STG_REC_354`, `StgPos home` (0x364), `STG_REC_36C`.
-  `PS1_LAYOUT(StgLeashRec, 0x574)` plus `STG_OFF` asserts, so the PC build keeps the PS1 layout (C3). No union, no view at an
-  offset, no cast word access: every field is read and written at its own type.
-- **A handler keeps its table's `StgRec *`** (the call type; tablecheck stays clean) and takes the kind at entry (the proposed
-  forms, unruled):
-  - every access through the kind: `StgLeashRec *obj = (StgLeashRec *)rec;` (the spawn set-up, st10 `func_801085DC`);
-  - the `StgRec *` still passed to calls: a cast per tail access, `((StgLeashRec *)r)->home`. Measured: a second pointer
+  `StgLeashRec` = `STG_REC_HEAD`, `s32 home_dist` (0x350), `STG_REC_354`, `StgPos home` (0x364).
+  `PS1_LAYOUT(StgLeashRec, 0x36C)` and `STG_OFF` assert the size and member offsets.
+- **A handler keeps its table's `StgRec *`** (the call type; tablecheck stays clean) and uses the kind at the field access (form 2, approved). The trials compared two forms:
+  - form 1, every access through the kind: `StgLeashRec *obj = (StgLeashRec *)rec;` (the spawn set-up, st10 `func_801085DC`);
+  - form 2, the `StgRec *` still passed to calls: a cast per tail access, `((StgLeashRec *)r)->home`. Measured: a second pointer
     local takes its own saved register (st10 `func_80108734`: 15 lines, 236 B against 224 B); the per-access cast matches.
 - **A new kind** splits a region where its layout starts to differ (a new `STG_REC_*` macro; `StgRec` stays the regions in
-  order, `make check` proves it), then declares its type next to `StgLeashRec`. Name a kind for what its handlers do.
+  order, `make check` proves it). Declare a shared kind next to `StgLeashRec` and an overlay-only kind in the overlay's unit,
+  after the region macros are available. Name a kind for what its handlers do.
 - **Tools:** `tools/fieldmacros.py` expands the field-list macros for the lints that read struct bodies with regexes
   (`extentlint`, `devicelint`); the compilers expand them themselves.
 
-## The first kind: the leash kind (prototype, measured, reverted)
+## The leash kind
 
 A stage object of kind `f02 = 0x4E` (`recviews.py --kinds`: st03, st05, st06 and st08 resolve it through the callers of their state
-tables) that drifts near the ground (st10 `func_80108834`) and turns back towards the position it took at spawn when it strays
-`f0D` units away. 9 overlays carry it (st03, st05, st06, st08, st0a, st0c, st10, st12, st1b).
+tables) drifts near the ground (st10 `func_80108834`) and turns back towards the position it took at spawn when it strays
+`f0D` units away. The `func_80016FD4` dispatcher routes kind 0x4E through scratchpad +0x58 and uses 0x3C0-byte
+`D_8009F108` slots. The 0x36C type ends at the saved home position and fits those slots. The state 0 initializer
+`Stg_leash_obj_init` uses form 2 in all nine overlays (st03, st05, st06, st08, st0a, st0c, st10, st12, st1b).
 
-| family | copies | bytes each | now (BASE form) | measured with the proposal (m7-rectype1, reverted) |
+| family | copies | bytes each | historical BASE form | measured with the proposal (m7-rectype1, reverted) |
 |---|---:|---:|---|---|
 | the spawn set-up (st10 `func_801085DC`, state 0) | 9 | 256 | FUNCTIONAL: 5 through `*(StgPos *)((u8 *)rec + 0x364) = rec->pos` (refused 11-10), 4 with field stores that miss; functests kept | byte-identical, `obj->home = obj->pos;` |
 | the leash state handler (st10 `func_80108734`) | 9 | 224 | MATCHING through `PS1-layout` byte casts at 0x350 / 0x364 | byte-identical through `StgLeashRec` (36 byte-offset sites gone: 35 casts and st05's pair-macro store over f350/f352) |
+
+## The shooter kind and the probe kinds (m7-matchsweep4, lane6)
+
+`STG_REC_HEAD_TAIL` is split into `STG_REC_010`, `STG_REC_0C4_GENERIC`, `STG_REC_0CC`, `STG_REC_180_GENERIC` (f180..`pad1E0[0xE8]`,
+the generic array whole), `STG_REC_2C8` and `STG_REC_308`, and `STG_REC_36C_PREFIX` into `STG_REC_36C_GENERIC` (0x36C..0x36F) and
+`STG_REC_370`; the old names are their compositions (byte-identical).
+
+- `StgProbeRec` (0x350): `SVECTOR probe` at +0xC4, the position the walking and shooting kinds of st0a/st0c/st10/st11 copy from
+  `f180[0..2]` (one eight-byte SVECTOR copy). The reader of those positions is `func_80030418`: it subtracts the record's
+  +0xC4/+0xC6/+0xC8 from the player's (`src/main/game_8002D004.c`, `func_80030418`); the walker (st0a `func_8010A6C0`) calls it right
+  after the `f180[0]` copy. The probe `func_80030628` these kinds also call reads the positions at +0x14/+0x16/+0x18 instead, writes
+  the turned offset through its fourth argument and returns the test bits; it neither reads nor writes +0xC4 (m7-matchsweep4fix2 r1).
+- `StgShooterRec` (0x370): the probe plus `StgShooter308 shooter` at +0x308, the shooter's 0x308..0x36F as one region struct
+  (the generic `STG_REC_308_HEAD` to 0x347; the kind's own `s32 prev_f80` at 0x348, `SVECTOR probe_shift` at 0x34C and
+  `VECTOR probe_offset` at 0x354..0x363, `func_80030628`'s third and fourth arguments; then `364_GENERIC`, `cooldown` 0x36C,
+  `burst` 0x36D, `countdown` 0x36E). Evidence for 0x348..0x363 (m7-matchsweep4fix r1; st0a state tables `D_801161BC` and
+  `D_801161C8`): the init `func_8010AC9C` stores f80 at 0x348 (`sw`) and 2, 9, 4 at 0x34C/0x34E/0x350 (`sh`); `func_8010B548`
+  compares f80 with the word at 0x348 and stores the current f80 back there before it returns (so it holds the previous update's
+  f80); no handler of the kind reads 0x352..0x363. The generic `StgSub sub` / `f350` / `f354` views stay in
+  `StgRec`; the kind type has only the vectors.
+  The handlers keep the region's address in a register and reach the burst bytes from it: `StgShooter308 *sh =
+  &((StgShooterRec *)r)->shooter;` (a real member's typed pointer, several fields). This is the countdown form the orchestrator asked
+  for (2026-11-19: a typed region struct, named fields, generic arrays unchanged). It is a member of the kind type, not of `StgRec`:
+  cc1 2.6..2.8 has no anonymous struct members, and a named member in `StgRec` would rename about 4,900 accesses to f308..f36F
+  in 123 files.
+- `St0dVertexRec` (st0d, in its unit; 0x350): `SVECTOR vtx[20]` over 0x180..0x21F (st0d `func_80102B14` sets slots 0..19) and
+  `pad220[0xA8]`, opaque in this kind: no handler of the kind (`D_8010D5E0`: `func_80102B14`, `func_80102C00`, `func_80102F88`)
+  reads 0x220..0x2C7 (m7-matchsweep4fix r1; was `vtx[41]`).
+
+Moved by m7-matchsweep4: st0a `func_8010B0A8`, st0c `func_80108028`, st10 `func_80107D4C`, st11 `func_80106964` (716 B each) and
+st0d `func_80102B14` (236 B) FUNCTIONAL -> MATCHING; the 12 MATCHING `+0xC4` probe copies of `func_8010A6C0` / `func_8010AF04` and
+their copies typed. Not yet converted: the MATCHING `func_8010B374` family (st0a/st0c/st10/st11) still reaches the burst bytes through
+`u8 *sub = (u8 *)r + 0x308` (`PS1-layout`), and st10 `text_80108C68.c` `func_801098FC` keeps one `+0xC4` copy.
+
+## The st14 boss
+
+`St14BossRec` shares the common prefix through +0x4DF and places `St14Area4E0 work` at +0x4E0.
+`St14_boss_update_near_slots`, `func_8010F934` and `func_8010EA18` keep their `StgRec *` signatures and
+take `&((St14BossRec *)rec)->work` at the access. `St14_boss_apply_hits` was measured in
+[the typed record trials](hard-m7-typefields2.md) and remains FUNCTIONAL in this pass.
+
+The scratchpad +0x5C table `D_80114634[0x17]` selects the boss through `D_801144F0[0]` and `func_8010E9DC`.
+The main dispatcher `func_80017094` and the allocator `func_80031498` both use 0x5A4-byte `D_800C3580` slots.
+The gate word at +0x574 fits within the boss type's 0x578-byte extent.
+
+## st0b kind 0x1D
+
+- `St0bOscillatingRec` ends at 0x10 and declares the +0x0F yaw step as signed. The initializer copies it
+  into the state record, whose update applies it to yaw. `D_801190DC[0x1D]` reaches the initializer through
+  `D_80119058[3]` and `func_8010ADC4`. The dispatcher selects the 0x3C0-byte pool through
+  scratchpad +0x58.
 
 ## The census (BASE `e12468f99`, 526 FUNCTIONAL functions)
 
@@ -77,7 +124,7 @@ cast pointer locals, the 4 field-store copies of the leash init).
 
 ### Per kind (`recviews.py --kinds`, BASE form of the FUNCTIONAL bodies)
 
-The FUNCTIONAL bodies are BASE's again (`src/` equals `e12468f99`'s after the reverts), so `--kinds` on this tree is the BASE census.
+The figures below were measured after the prototype reverts at the census BASE.
 One line per base, unit and selected kind `f02=K`, with its offsets, functions, bytes and how each site's kind was found: `store`
 / `guard` (`VAR->f02 = K` / `== K` in the body), `caller` (the function sits in, or is called only from, kind K's dispatch-table
 entries: `SCRATCHPAD(0x58)`/`(0x60)` in the unit ELF, `jal`s and table addresses the code forms), `arg` (a C caller passes a
@@ -114,10 +161,24 @@ narrow copies of its word parameters across `func_80031418`, refused 11-04) is a
 | no kind site (head pairs, `PL_WORK`, `MATRIX`, other records) | 64 | 43,216 |
 | no blocking site the census sees (a form it misses, e.g. st00 `func_8010648C`'s one-field word at +0x384) | 4 | 1,036 |
 
-So the design, if the user allows it, reaches **5 rows (1,380 B) outright**: 4 leash spawn set-ups (st03, st05, st06, st08; the
+The census estimated the design would reach **5 rows (1,380 B) outright**: 4 leash spawn set-ups (st03, st05, st06, st08; the
 other 5 copies sit in other rows through stale classes or the field-store form, and all 9 were measured byte-identical) and st09
 `func_80105870` (+0x35C words, the +0x36C sub-record pass). **8 rows (2,312 B)** with a head-pair read macro beside it, **13 (8,088 B)**
 with the scene record typed as well, and at most **31 rows (15,760 B)** once the other devices of A*, B and C are lifted. Moved out
 of the kind-only bucket by the recheck: st06 `Stg_linked_slot_create` (276 B, narrow copies), st17 `func_80106B70` (scene record),
 `func_80108668`, `func_80109A58` (+0x15C as a word, scene record), st19 `func_801141F4`, `func_801158C4` (scene record). A kind type
 is only honest when every handler of that kind uses the bytes that way: read the kind's handlers (`recviews.py --kinds`) first.
+
+## st1a kind 0x11 and the st17 cursor effect group (m7-matchsweep5, lane6)
+
+- `St1aActorRec` (st1a, `src/ovl/st1a/text_80113460.c`; lane1's m7-foundwork1 trial, ported): the generic head through
+  `STG_REC_36C_PREFIX`, then `Stg1aActorTail work` at 0x4E0 (`ground_flags` at +0x14). Entry `D_8012D7C0[0x11]` selects
+  `D_8012D5FC[0]`, the dispatcher `func_80116744`, which reaches the ground-contact step `func_80116C10` through `func_80116874`;
+  scratchpad +0x5C selects the pool with 0x5A4-byte slots, which covers the 0x51C-byte layout. `func_80116C10` is FAKEMATCH(D7):
+  the tail address is held across two calls.
+- `St17CursorRec` (st17, `src/ovl/st17/text_80109334.c`): `StgPos points[15]` at 0x180 (indices 0..14 from `D_8011BCC8` and
+  `D_8011BD50`; the generic layout's `SVECTOR f180[11]` stops at 0x1D8), opaque 0x1F8..0x2C7, the generic 0x2C8..0x4DF, and
+  `StgCursorFx cursor` at 0x4E0 (the four effect-record words at 0x504..0x513, which the original itself stores, so the slot holds
+  at least 0x514 bytes). `func_8010B7A4` (MATCHING) uses form 2 at each kind access; `func_8010B68C` (FUNCTIONAL) keeps its
+  `StgEffectPoints` view. The pick table `D_8011BCC8` is `St17PointPick[4]` (`point`, `drop`); splat's `D_8011BCC9` is `.drop` of
+  entry 0.

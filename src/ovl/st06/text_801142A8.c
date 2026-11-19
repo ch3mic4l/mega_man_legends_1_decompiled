@@ -799,43 +799,36 @@ void func_80115ABC(ObjHdr *obj) {
     ((StgRec *)obj)->f0B = (u8)(started + 1);
 }
 
-/* Initialiser; spare is unused. Clears f54, f56 and f58, sets f64 = 0x80, ORs 2 into f00, f66 = (rand() & 0xF) - 8, calls func_8002F9C4(r, 0),
- * f158 = 0x01800180, the word at +0x15C = 0x180, f15E = 0x4210, f78 = 0, pos.y = func_80048E6C(r) - 0x64 (also shifted left 16 into f20),
- * copies pos to +0x364, clears f6E, fB0 and fB2, sets f44 = 0x10, f46 = 0, f48 = 0, the s16 at +0x34C = (rand() & 0x7F) | 1, calls
- * func_800322A8(r, 0, 0), sets f08 = 1 and f0B = 0. */
-#ifdef NON_MATCHING
-void func_80115BAC(StgRec *r, s32 spare) {
-    s16 new_y;
+/* Starts the leash object at its ground-relative height and saves that position as home. */
+void Stg_leash_obj_init(StgRec *rec, s32 spare) {
+    s32 ground_y;
 
-    r->f54 = 0;
-    r->f56 = 0;
-    r->f58 = 0;
-    r->f64 = 0x80;
-    r->f00 |= 2;
-    r->f66 = (s16) ((rand() & 0xF) - 8);
-    func_8002F9C4((u8 *)r, NULL);
-    r->f158 = 0x01800180;
-    STG_SET_SCALEZ_COLOUR(r, 0x180, 0);
-    r->f15E = 0x4210;
-    r->f78 = 0;
-    new_y = func_80048E6C((u8 *)r) - 0x64;
-    r->pos.y = new_y;
-    r->f20 = (u32)(s32)new_y << 0x10;
-    *(StgPos *)((u8 *)r + 0x364) = r->pos; /* PS1-layout */
-    r->f6E = 0;
-    r->fB0 = 0;
-    r->fB2 = 0;
-    r->f44 = 0x10;
-    r->f46 = 0;
-    r->f48 = 0;
-    *(s16 *)((u8 *)r + 0x34C) = (s16) ((rand() & 0x7F) | 1); /* PS1-layout */
-    func_800322A8((u8 *)r, 0, 0);
-    r->f08 = 1;
-    r->f0B = 0;
+    rec->f54 = 0;
+    rec->f56 = 0;
+    rec->f58 = 0;
+    rec->f64 = 0x80;
+    rec->f00 |= 2;
+    rec->f66 = (rand() & 0xF) - 8;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f158 = 0x01800180;
+    STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
+    rec->f15E = 0x4210;
+    rec->f78 = 0;
+    ground_y = func_80048E6C((u8 *)rec) - 0x64;
+    rec->pos.y = ground_y;
+    rec->f20 = (u32)(s32)ground_y << 0x10;
+    ((StgLeashRec *)rec)->home = rec->pos;
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    rec->f44 = 0x10;
+    rec->f46 = 0;
+    rec->f48 = 0;
+    rec->sub.f4 = (rand() & 0x7F) | 1;
+    func_800322A8((u8 *)rec, 0, 0);
+    rec->f08 = 1;
+    rec->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115BAC);
-#endif
 
 /* spare is unused. f56 = (f56 + f66) & 0xFFF; decrements sub.f4 and, at 0, sets f08 = 3 and f09 = 0; then calls func_80115E04(r). */
 void func_80115CAC(StgRec *r, s32 spare) {
@@ -931,19 +924,16 @@ void func_80115EE0(StgRec *r) {
 }
 
 /* An ObjCall handler: runs the state handler D_801255A0[f09], calls func_80032488(rec) when f0D is 0, then calls func_80116AD4(rec, &f4E0). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: forming the sub-record address at its final use removes D7: 108 / 116 B,
- * with no saved sub-record pointer (m7-families18 r2; st17 func_8010787C has the same device). */
+/* FAKEMATCH(D7, edited body): hold f4E0's address across the state handler and optional update (R2 scope 2026-11-11). */
 void func_80115F34(ObjHdr *hdr) {
+    u8 *tab_rec = ((StgRec *)hdr)->f4E0;
+
     PS1_FN(StgFn, D_801255A0[((StgRec *)hdr)->f09])((StgRec *)hdr);
     if (((StgRec *)hdr)->f0D == 0) {
         func_80032488((StgRec *)hdr);
     }
-    func_80116AD4((StgRec *)hdr, ((StgRec *)hdr)->f4E0);
+    func_80116AD4((StgRec *)hdr, tab_rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115F34);
-#endif
 
 /* f54 = 0, f58 = 0, the halfword at +0x18 = -0x32, mask 0x02 of f00 set, func_8002F9C4(record,
  * NULL), func_800322A8(record, 1, 0), func_80116A8C(record, record + 0x4E0, 0), the word f158 =
@@ -1282,10 +1272,11 @@ void func_80116A8C(void *spare, StgTabRec *tab_rec, s32 tab_idx) {
 }
 
 /* Steps the two sequences of the StgTabRec arg1 (arg0 is the StgRec owning it). Each sequence is a u16 list reached through f0C (cursor f04, current value f00, last value f02) and f10 (cursor f0A, value f06, last value f08). Per list: unless the next entry is 0x3FFF, advance the cursor, wrapping it to 0 when the next entry is 0x7FFF; load the entry at the cursor; when it differs from the last value, func_8002D320(arg0->f88, 0x110010 (0x130012 for the f10 list), func_8002D404(value, 0x2A, 0x40, 6)); then save the value as the last one. */
-void func_80116AD4(void *arg0, void *arg1) {
-    StgTabRec *t = (StgTabRec *)arg1;
-    u16 val;
+void func_80116AD4(void *owner_rec, void *tab_ptr) {
+    StgTabRec *t = (StgTabRec *)tab_ptr;
+    u32 val;
 
+    /* NEEDED: Caching the first sequence address changes 5 lines (332 -> 332 B). */
     if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) == 0x7FFF) {
             t->f04 = 0;
@@ -1296,10 +1287,11 @@ void func_80116AD4(void *arg0, void *arg1) {
     val = *(u16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2);
     t->f00 = val;
     if ((s16)val != t->f02) {
-        func_8002D320(((StgRec *)arg0)->f88, 0x110010, func_8002D404((s16)val, 0x2A, 0x40, 6));
+        func_8002D320(((StgRec *)owner_rec)->f88, 0x110010, func_8002D404((s16)val, 0x2A, 0x40, 6));
     }
-    t->f02 = (s16)t->f00;
+    t->f02 = t->f00;
 
+    /* NEEDED: Caching the second sequence address changes 10 lines (332 -> 332 B). */
     if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) == 0x7FFF) {
             t->f0A = 0;
@@ -1310,9 +1302,9 @@ void func_80116AD4(void *arg0, void *arg1) {
     val = *(u16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2);
     t->f06 = val;
     if ((s16)val != t->f08) {
-        func_8002D320(((StgRec *)arg0)->f88, 0x130012, func_8002D404((s16)val, 0x2A, 0x40, 6));
+        func_8002D320(((StgRec *)owner_rec)->f88, 0x130012, func_8002D404((s16)val, 0x2A, 0x40, 6));
     }
-    t->f08 = (s16)t->f06;
+    t->f08 = t->f06;
 }
 
 /* Copies pos/fix/rot to pos2/fix2/rot2 and fAC to fAD, then calls the handler D_8012587C[f08](r, D_800C4C48, r + 0x440). When fAC changed, func_800322A8(r, fAC, 0), else func_80032488(r). When pos.y >= -0x7FF, func_8002C8CC(r, 0x100, 0x200, 0). */

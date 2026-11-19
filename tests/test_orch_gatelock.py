@@ -2,6 +2,7 @@
 under a gate; tools/orch_gatelock.gate_running() tells a gate's exclusive hold from a merge's shared one. The scripts run from a copy in
 a temporary git repo, so nothing here builds or touches this tree."""
 import fcntl
+import os
 import shutil
 import subprocess
 import sys
@@ -19,7 +20,10 @@ def repo(tmp_path):
     (tmp_path / "tools/orch").mkdir(parents=True)
     for f in ("gate.sh", "mergetip.sh"):
         shutil.copy(ROOT / "tools/orch" / f, tmp_path / "tools/orch" / f)
+    shutil.copy(ROOT / "tools/mml_temp.py", tmp_path / "tools")
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run(["git", "-c", "user.name=gate", "-c", "user.email=gate@localhost",
+                    "commit", "-q", "--allow-empty", "-m", "base"], cwd=tmp_path, check=True)
     (tmp_path / ".team/orch").mkdir(parents=True)
     return tmp_path
 
@@ -35,7 +39,8 @@ def hold(repo, mode, text=None):
 
 
 def run(repo, *argv):
-    return subprocess.run(["bash", str(repo / "tools/orch" / argv[0]), *argv[1:]], cwd=repo, capture_output=True, text=True, timeout=60)
+    return subprocess.run(["bash", str(repo / "tools/orch" / argv[0]), *argv[1:]], cwd=repo,
+                          env=dict(os.environ, MML_TMPDIR=str(repo / "test scratch")), capture_output=True, text=True, timeout=60)
 
 
 def test_mergetip_refuses_under_a_gate_and_touches_nothing(repo):

@@ -543,7 +543,7 @@ void func_80101178(StgHdlRec *obj) {
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001DE84(void);
 void func_80039820(void);
-void func_8003A264(void);
+void Camera_reset_behind_player(void);
 void func_80053AA4(s32);
 
 /* Switch on f04. 0: once func_80042238(player) is nonzero, func_801010C8, func_8001EC0C, f04 += 1.
@@ -551,7 +551,7 @@ void func_80053AA4(s32);
  * nonzero; falls through to 2. 2: func_80101178, func_80101068(player), func_8001EC0C,
  * func_8001F070; if f04 is still 2 it becomes 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
  * D_800A395C = 1, func_80039820, func_800318D8 on the object at f24, f04 += 1. 11:
- * func_80042314(player), D_800A395C = 1, sets mask 0x02 of the player f00, func_8003A264, then the
+ * func_80042314(player), D_800A395C = 1, sets mask 0x02 of the player f00, Camera_reset_behind_player, then the
  * record's own f00 = 0. */
 void func_801011B8(StgRec *r) {
     switch (r->f04) {
@@ -591,7 +591,7 @@ void func_801011B8(StgRec *r) {
         func_80042314(D_800B51B0);
         D_800A395C = 1;
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
-        func_8003A264();
+        Camera_reset_behind_player();
         r->f00 = 0;
         break;
     }
@@ -614,10 +614,10 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 extern u8 D_80113EA4[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
-void func_80101510(u8 *obj);
+void Stg_actor_shadow_step(u8 *obj);
 /* Entry 0 of the mode table D_80113E84: set-up of the object the throw makes (st05 func_80112444). Sets the scale words, colour, sub flags
  * 0x10E, f37E = 0x12C, f78 = D_80113EA4 and f6E/fB0/fB2 from byte 0x18 of its kind row, clears its work fields; f03 = 0, 1 or 2 sets mode 1
- * with f09 = 0, 2 or 3 and starts animation 0 (1 also clears flags mask 0x100). Then func_80101510. Same asm: st05 func_8010A860. */
+ * with f09 = 0, 2 or 3 and starts animation 0 (1 also clears flags mask 0x100). Then Stg_actor_shadow_step. Same asm: st05 func_8010A860. */
 void func_80101384(u8 *hdr) {
     StgRec *obj = (StgRec *)hdr;
     StgTail348 *sub;
@@ -670,21 +670,21 @@ void func_80101384(u8 *hdr) {
         func_800322A8((u8 *)obj, 0, 0);
         break;
     }
-    func_80101510((u8 *)obj);
+    Stg_actor_shadow_step((u8 *)obj);
 }
 
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-#ifdef NON_MATCHING
 s32 func_801020E0(StgRec *arg0);
-extern u32 D_80113E90[];
+extern u32 St10_shadow_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
  * from a shadow position lowered by 0x28. The two effect words are callee state. */
-void func_80101510(u8 *object) {
+/* FAKEMATCH(D12, edited body): duplicate shadow-position updates selected by f01 (F2, 2026-11-18 ruling). */
+void Stg_actor_shadow_step(u8 *object) {
     StgRec *actor = (StgRec *)object;
     StgEffectStepTail *tail = (StgEffectStepTail *)((u8 *)actor + 0x348); /* PS1-layout */
-    actor->fAD = (u8)actor->fAC;
+    actor->fAD = actor->fAC;
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
@@ -692,13 +692,14 @@ void func_80101510(u8 *object) {
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
         func_801020E0(actor);
-    PS1_FN(StgFn, D_80113E90[actor->f09])(actor);
+    PS1_FN(StgFn, St10_shadow_handlers[actor->f09])(actor);
     if (tail->control.flags & 1) {
+        /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
         switch (actor->f09) {
         case 0: case 1: case 2: case 4:
             actor->f09 = 4;
         }
-        ((StgStateHw *)actor)->state_f0B = 0;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         tail->control.flags &= 0xfffe;
     }
     if ((u16)tail->timer == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
@@ -714,14 +715,17 @@ void func_80101510(u8 *object) {
     if (actor->f00 & 2)
         func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
     if ((actor->f00 & 1) && (tail->control.flags & 2)) {
-        tail->shadow = actor->pos;
-        tail->shadow.y = (u16)tail->shadow.y - 0x28;
+        /* Keep the position read in each F2 arm. Hoisting it changes 21 lines and grows 644 B to 676 B. */
+        if (actor->f01) {
+            tail->shadow = actor->pos;
+            tail->shadow.y = (u16)tail->shadow.y - 0x28;
+        } else {
+            tail->shadow = actor->pos;
+            tail->shadow.y = (u16)tail->shadow.y - 0x28;
+        }
         func_800341BC((u8 *)&tail->shadow, 0x28, 0, 0x8000, actor->f01, (u8 *)tail->effect_words, 0x04000000, 0x800000, 0x80);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80101510);
-#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80101794(u8 *rec) {

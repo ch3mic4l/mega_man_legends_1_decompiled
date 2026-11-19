@@ -995,9 +995,9 @@ extern u8 D_801183F3[];
 extern u8 D_8011842D[];
 
 /* Init: func_8003AC24(0x40100) is stored at +0x20; a 0 result frees the record with func_800319F4 and returns. Otherwise clears bytes +0x14..+0x18, sets +0x19 = D_80118345 and +0x1A..+0x1D from the tables D_8011837F, D_801183B9, D_801183F3, D_8011842D indexed by twice bytes +0x15..+0x18, and advances f08. */
-void func_80111A2C(StgRec *h) {
+void Stg_five_tile_anim_init(StgRec *h) {
     s32 node;
-    u8 temp_v1;
+    u32 frame_ticks;
 
     node = func_8003AC24(0x40100);
     *(s32 *)((u8 *)h + 0x20) = node; /* PS1-layout: HED node word at +0x20 */
@@ -1014,9 +1014,9 @@ void func_80111A2C(StgRec *h) {
     ((u8 *)h)[0x1A] = D_8011837F[((u8 *)h)[0x15] * 2];
     ((u8 *)h)[0x1B] = D_801183B9[((u8 *)h)[0x16] * 2];
     ((u8 *)h)[0x1C] = D_801183F3[((u8 *)h)[0x17] * 2];
-    temp_v1 = D_8011842D[((u8 *)h)[0x18] * 2];
+    frame_ticks = D_8011842D[((u8 *)h)[0x18] * 2]; /* PS1-layout */
     ((u8 *)h)[0x8] = ((u8 *)h)[0x8] + 1;
-    ((u8 *)h)[0x1D] = temp_v1;
+    ((u8 *)h)[0x1D] = frame_ticks; /* PS1-layout */
 }
 
 typedef struct { u8 frame; u8 ticks; } StgFramePair;
@@ -1073,10 +1073,10 @@ extern u8 D_801184F9[];
 extern u8 D_80118533[];
 extern u8 D_8011856D[];
 
-/* Same shape as func_80111A2C: func_8003AC24(0x30100) is stored at +0x1C (0 frees the record). Clears bytes +0x14..+0x18, sets +0x16 = D_80118485 and +0x17..+0x1A from the tables D_801184BF, D_801184F9, D_80118533, D_8011856D indexed by twice bytes +0x15..+0x18, and advances f08. */
-void func_80111D60(StgRec *h) {
+/* Same shape as Stg_five_tile_anim_init: func_8003AC24(0x30100) is stored at +0x1C (0 frees the record). Clears bytes +0x14..+0x18, sets +0x16 = D_80118485 and +0x17..+0x1A from the tables D_801184BF, D_801184F9, D_80118533, D_8011856D indexed by twice bytes +0x15..+0x18, and advances f08. */
+void Stg_two_tile_anim_init(StgRec *h) {
     s32 node;
-    u8 temp_v1;
+    u32 frame_ticks;
 
     node = func_8003AC24(0x30100);
     *(s32 *)((u8 *)h + 0x1C) = node; /* PS1-layout: HED node word at +0x1C */
@@ -1093,9 +1093,9 @@ void func_80111D60(StgRec *h) {
     ((u8 *)h)[0x17] = D_801184BF[((u8 *)h)[0x15] * 2];
     ((u8 *)h)[0x18] = D_801184F9[((u8 *)h)[0x16] * 2];
     ((u8 *)h)[0x19] = D_80118533[((u8 *)h)[0x17] * 2];
-    temp_v1 = D_8011856D[((u8 *)h)[0x18] * 2];
+    frame_ticks = D_8011856D[((u8 *)h)[0x18] * 2]; /* PS1-layout */
     ((u8 *)h)[0x8] = ((u8 *)h)[0x8] + 1;
-    ((u8 *)h)[0x1A] = temp_v1;
+    ((u8 *)h)[0x1A] = frame_ticks; /* PS1-layout */
 }
 
 /* One table per slot, 29 (frame, ticks) pairs; a frame of 0xFF wraps the slot to its first pair. As a pair array the

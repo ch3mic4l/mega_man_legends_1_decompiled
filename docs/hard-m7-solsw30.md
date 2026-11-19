@@ -33,7 +33,7 @@ Result in explicit by-name scratch mode: **60 lines, score 1624, 2312/2296 B**.
 The 2026-11-03 early-load ruling covers loads, not an address kept across calls. No actual
 scene-handler sibling covering the whole frame gap was established. Original source restored.
 
-### st05 func_801090AC (restored FUNCTIONAL after review r1)
+### st05 Stg_turn_relative_to_player (restored FUNCTIONAL after review r1)
 
 MATCH only with the f350 store re-spelled through `StgTail348`; asm stores f350 via $s0, $s1 serves
 flags only; D7 unchanged; restored FUNCTIONAL. The r1 form (`e88d70f42`, naming `e140de43b`) moved
@@ -60,7 +60,7 @@ Main uses -G32 except `game_80063058.c` at its configured -G0; overlays use -G0.
 | st0a `func_801029CC` | 3 / 15 | Display drift plus one-field tail hold; loads-only clarification does not cover it. `stagefam3`, `retry2a`, prior `solsw17`. |
 | main `func_80063334` | 4 / 275 | Named const/nonconst hold-mode scopes already tried in `retry11a`; no repeat of the dead counter/device. Prior `solsw4`/`solsw22`. |
 | st05 `func_8010A9EC` | 6 / 280; 640/644 | Argument setup around dependent shadow copy/y adjustment. Real typed shadow already tried. `stagefam3`, prior `solsw5`. |
-| st0a `func_80101F80` | 7 / 285; 640/644 | Same 644 B shadow family; no dependent-store reorder or empty reload block. `retry2a`, `stagefam3`, prior `solsw17`. |
+| st0a `Stg_actor_shadow_step` | 7 / 285; 640/644 | Same 644 B shadow family; no dependent-store reorder or empty reload block. `retry2a`, `stagefam3`, prior `solsw17`. |
 | main `func_8001DD88` | 15 / 1275 | Absolute stream addressing versus configured -G32, plus alias-sensitive stores; no D1 setting or private alias change. `mainrule1`, `retry4a`, prior `solsw17`. |
 | st0e `func_801081AC` | 34 / 1295; 276/300 | Typed target/direction and complete-arm duplication already tried in prior `solsw11`/`solsw16`; no new allowed form identified. |
 | main `func_80037440` | 44 / 2560; 240/244 | Mixed gp byte/word accesses and small-data ownership. Earlier structural cut failed; no D1 change. `mainretry2`, prior `solsw10`/`solsw17`. |

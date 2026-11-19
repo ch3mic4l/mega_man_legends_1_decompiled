@@ -35,6 +35,8 @@ import hashlib
 import json
 import re
 import sys
+import tempfile
+from contextlib import nullcontext
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -42,6 +44,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import frame_card  # noqa: E402
 import game_run  # noqa: E402
+import pressscript  # noqa: E402
 import redux_frame as rf  # noqa: E402
 import smoke  # noqa: E402
 import yaml  # noqa: E402
@@ -310,8 +313,10 @@ def check_presses(doc, presses, path):
             and all(isinstance(e[x], int) and not isinstance(e[x], bool) for x in ("k", "pass", "cd", "since")) for e in events):
         raise SetupError(f"{path} has no (or malformed) `press_events`: rerun tools/pc/redux_frame.py (an older result)")
     moments = doc.get("moments", [])
-    reached = max([m["pass"] for m in moments if isinstance(m, dict) and isinstance(m.get("pass"), int)] + [e["pass"] for e in events])
-    problems = rf.press_event_problems(events, want, reached)
+    reached = max((r["pass"] for r in [*moments, *events] if isinstance(r, dict) and isinstance(r.get("pass"), int)), default=0)
+    reached_cd = max(((r["cd"], r["since"]) for r in [*moments, *events]
+                      if isinstance(r, dict) and isinstance(r.get("cd"), int) and isinstance(r.get("since"), int)), default=None)
+    problems = rf.press_event_problems(events, want, reached, reached_cd)
     if problems:
         raise SetupError(f"{path}: the observed press events are not the scripted input: " + "; ".join(problems))
     return events
@@ -462,13 +467,18 @@ def run_group(a, program, moments, presses, ref_events, card_opts, log, redux, r
     extra = []
     for m in moments:
         extra += ["--dump-at", m["spec"], str(pc_png[m["name"]])]
-    extra += rf.press_args(presses)
     try:
         extra += ["--exit-after-dumps", *game_run.disc_args(a.cue, []), *card_opts]
         if a.cd_timing:
             extra += ["--cd-timing", a.cd_timing]
-        ok, msg = game_run.run(program, a.timeout, log, extra)
-    except game_run.SetupError as e:
+        scratch = tempfile.TemporaryDirectory(prefix="frame-input-", dir=log.parent) if presses else nullcontext()
+        with scratch as work:
+            if work is not None:
+                script = Path(work) / "frame.press"
+                script.write_text(pressscript.format_script(presses, min_hold=1))
+                extra += ["--press-file", str(script)]
+            ok, msg = game_run.run(program, a.timeout, log, extra)
+    except (OSError, game_run.SetupError) as e:
         print(f"pc-frame: {e}" if str(e).startswith("skipped") else f"pc-frame: error: {e}", file=sys.stderr)
         return 2
     except smoke.Terminated as e:

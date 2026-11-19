@@ -60,6 +60,7 @@ to "home": [x, z] (within "hr", default 150) when pushed off and no foe is in re
 m7-pcplay13: with "rapid": true the ambush fires on every step (R2 + SQUARE held 4 passes), not every other one.
 """
 import argparse
+import copy
 import json
 import math
 import random
@@ -183,10 +184,57 @@ def yaw_to(dx, dz):
     return round(math.atan2(-dx, -dz) * 4096 / (2 * math.pi)) & 0xFFF
 
 
+# m7-segroute114fix5 (orchestrator 2026-11-18, after five review rounds each found a keep step breaking a timed act): the proactive keep
+# step runs only in acts whose presses no schedule picks (no elapsed passes, shot index, press-sequence position, heal or response
+# sequence, post-press release or settle): its job is steering a walking leg's line of fire off the discs, and combat and timed acts
+# do without it. KEEP_AT: the acts that take it, where, and why it is safe there; KEEP_REFUSED: every other act and its schedule.
+# A leg of a refused act with "keep" is refused when the route is loaded (every loader: Walker, LiveWalker, livewalk's
+# check_route; m7-segroute114fix6); a plain walking leg (no "act") takes no keep
+# step, its "keep" only picks a "dodge" step's side. A keep step is inserted between the act's own steps (doorroute's act_step puts
+# the act's state back), so it counts against no step budget. tests/test_keep_invariant.py derives both sets from the code.
+KEEP_AT = {
+    "THROUGH": "after the arrival and step-budget checks, in place of the steer step: the steer press is chosen from the player's "
+               "point on each sample (toward leg['to']), no counter but the step budget",
+    "WAIT": "after the step-budget check: its own step presses nothing; it ends on its own step count only",
+    "UNTIL": "after the pools-empty and step-budget checks: its own step presses nothing; it ends when the pools empty",
+}
+KEEP_REFUSED = {
+    "CIRCLE": "its presses follow its step count: the turn, three CIRCLE presses at k 31..33, the wait to k 45 or 120, the retry",
+    "EXPLORE": "its random runs count down (left) and a bump queues a jump, a shot and its release",
+    "SHOOT": "fire and release alternate on the shot index",
+    "FIGHT": "its fire sequence follows its step count",
+    "KITE": "fire and release alternate, and its strafe side flips on still steps",
+    "HUNT": "its aim and fire sequence (si), a spot walk-back and its dodge restart the sequence",
+    "AIMAT": "its press sequence (si), once or repeated",
+    "SEQ": "its press sequence (si)",
+    "DODGE": "its responses are timed by elapsed passes (windows, the still window, timed jumps), its heal sequence and its "
+             "pass-scheduled shots",
+    "ORBIT": "its fire and lock presses follow its orbit step count",
+    "TURN": "with 'settle' its presses alternate with settle waits on its step count; held turns speed up, so a press between "
+            "them changes where the turn lands",
+}
+
+
+def check_keep(route, err=RouteError):
+    """Refuse (raise `err`) a route whose leg sets "keep" on an act outside KEEP_AT (m7-segroute114fix5), at load time; the one
+    check of every route loader (m7-segroute114fix6)."""
+    for n, leg in enumerate(route):
+        if not isinstance(leg, dict):
+            continue
+        a = leg.get("act")
+        if "keep" in leg and a is not None and a not in KEEP_AT:
+            why = KEEP_REFUSED.get(a, "not an act that takes a keep step")
+            raise err(f"leg {n}: act {a} refuses \"keep\" ({why}); keep runs only in {', '.join(sorted(KEEP_AT))} "
+                            "and a plain walking leg's dodge side")
+
+
 class Walker:
     """One decision per state line (jev_pcrun live mode): returns 'A BUTTONS HOLD' or 'Q why'."""
 
+    KEEP_ERROR = RouteError     # what check_keep raises (LiveWalker: LiveError)
+
     def __init__(self, route, fight=True, log=None):
+        check_keep(route, self.KEEP_ERROR)     # m7-segroute114fix6: every loader refuses a refused act's "keep" at load
         self.route, self.fight_on, self.log = route, fight, log
         self.i, self.phase, self.k = 0, "walk", 0
         self.last, self.still, self.hp, self.fight = None, 0, None, 0
@@ -209,6 +257,7 @@ class Walker:
         self.foe_seen = False    # a KITE leg saw its foe's life bar
         self.klast, self.kstill, self.kside = None, 0, 1    # a KITE leg's run: last position, steps without a move, circle side
         self.fprev = None        # a KITE leg's foe point on the previous step (leg['rush']: a foe that stands still)
+        self.act_n = 0           # m7-segroute114fix4: the samples this leg's act phase saw before this one, keep steps included
 
     def __call__(self, s):
         r = self.decide(s)
@@ -277,7 +326,7 @@ class Walker:
             if d < leg.get("r", 90):
                 self.plan = []
                 self.phase, self.k = "act", 0
-                return self.act(s, leg)
+                return self.act_step(s, leg)
             if leg.get("fine") and d < leg["fine"]:
                 # m7-pcplay35: inside "fine" units of the point, 4-pass presses (the live minimum; a 6-pass one runs ~180 units past a 30-unit
                 # radius) and no wall-contact rule (a short press gains too little to count as a move)
@@ -302,7 +351,7 @@ class Walker:
                 if self.best[2] >= 8:
                     return self.stuck(s, None, dx / d, dz / d)
             return self.walk_press(s, dx / d, dz / d)
-        return self.act(s, leg)
+        return self.act_step(s, leg)
 
     def explore(self, s, leg):
         """Random d-pad legs (3..15 steps; turns 4..30) for leg['n'] steps from leg['seed']; at a bump: CIRCLE, a jump, a shot."""
@@ -372,7 +421,7 @@ class Walker:
 
     def next_leg(self):
         self.i += 1
-        self.phase, self.k, self.stuck_n = "walk", 0, 0
+        self.phase, self.k, self.stuck_n, self.act_n = "walk", 0, 0, 0
         self.plan, self.dside = [], 0
         return "A - 4"
 
@@ -387,7 +436,9 @@ class Walker:
             if self.k <= 33:
                 return "A CIRCLE 4"
             if "arrive" not in leg:
-                return "A - 4" if self.k < 45 else self.next_leg()
+                if self.k >= 45:
+                    return self.next_leg()
+                return "A - 4"
             ax, az = leg["arrive"]
             if math.hypot(ax - s["x"], az - s["z"]) < 300:
                 self.arrived.append((self.i, s["pass"]))
@@ -411,10 +462,15 @@ class Walker:
             self.k += 1
             if self.k > leg.get("n", 100):
                 return f"Q door {leg.get('door')} did not transfer"
+            r = self.keep_step(s, leg)         # m7-segroute114fix3: after the arrival and step-budget checks
+            if r is not None:
+                return r
             tx, tz = leg["to"]
             dx, dz = tx - s["x"], tz - s["z"]
             d = math.hypot(dx, dz)
-            return "A - 4" if d < 30 else "A " + steer(dx, dz, d, s["yaw"]) + " 6"
+            if d < 30:
+                return "A - 4"
+            return "A " + steer(dx, dz, d, s["yaw"]) + " 6"
         if act == "EXPLORE":
             return self.explore(s, leg)
         if act == "SHOOT":
@@ -436,7 +492,12 @@ class Walker:
             return self.kite_leg(s, leg)
         if act == "WAIT":
             self.k += 1
-            return "A - 4" if self.k < leg.get("n", 10) else self.next_leg()
+            if self.k >= leg.get("n", 10):
+                return self.next_leg()
+            r = self.keep_step(s, leg)     # m7-segroute114fix2: after the end check
+            if r is not None:
+                return r
+            return "A - 4"
         return self.next_leg()
 
     def strafe_side(self, s, side):
@@ -450,12 +511,55 @@ class Walker:
         self.klast = (s["x"], s["z"])
         return side if self.kside > 0 else _flip(side)
 
+    # m7-segroute114fix4: what a keep step leaves as the act's step set it (act_step): the samples' observations (the player's and
+    # the foe's last points, a HUNT / AIMAT target, the boss's sub-mode and height, the shots' previous points), and the keep
+    # press's own wall-contact direction. An own step's move tests (EXPLORE's prev, ORBIT's orb_last / orb_stuck, KITE's klast /
+    # kstill) are put back: they then compare with the point before the keep step, as with no keep step in between
+    KEEP_OBSERVED = ("cmd", "fpos", "foe_seen", "target", "last_t", "dg_by", "dg_sub", "dg_since", "dg_jumped", "dg_across",
+                     "shotprev", "lobprev")
+    KEEP_SHARED = ("route", "log", "rlog")
+
+    def act_step(self, s, leg):
+        """The act's step on this sample (m7-segroute114fix4): a keep press is inserted between the act's own steps, never one of
+        them. The act runs its end checks first (an end on this sample is the same with keep or without); when it then returns a
+        keep press (keep_step), every attribute it changed is put back except KEEP_OBSERVED and the keep_* state, so its counters,
+        phase and step budget are as before the sample, and its next own step is the one it would have taken here. Only the acts
+        of livewalk's KEEP_AT, whose presses no schedule picks, take keep steps (m7-segroute114fix5)."""
+        snap = {k: copy.deepcopy(v) for k, v in self.__dict__.items() if k not in self.KEEP_SHARED and not k.startswith("keep_")}
+        self.keep_taken = False
+        i0, n0 = self.i, self.act_n
+        r = self.act(s, leg)
+        if self.keep_taken:
+            seen = {k: self.__dict__[k] for k in self.KEEP_OBSERVED if k in self.__dict__}
+            for k in [k for k in self.__dict__ if k not in snap and k not in self.KEEP_SHARED and not k.startswith("keep_")]:
+                del self.__dict__[k]
+            self.__dict__.update(snap)
+            self.__dict__.update(seen)
+        # a "not the leg's first sample" guard (an arrival by a jump, a foe or boss gone after a sighting) reads act_n, not k: k
+        # counts own steps only
+        self.act_n = n0 + 1 if self.i == i0 and self.phase == "act" else 0
+        return r
+
+    def keep_step(self, s, leg):
+        """An act's keep step, called once the leg goes on (after its arrival, end and step-budget checks; KEEP_AT in livewalk):
+        keep_hook's press, recorded so that act_step puts the act's own state back, or None for the act's own step."""
+        r = self.keep_hook(s, leg)
+        if r is not None:
+            self.keep_taken = True
+        return r
+
+    def keep_hook(self, s, leg):
+        """None here; livewalk's LiveWalker steps the boss's line of fire off its "keep" discs (m7-segroute114fix). Only the acts
+        of livewalk's KEEP_AT call keep_step (THROUGH, WAIT here; UNTIL there; m7-segroute114fix5): no act with a timed or scheduled
+        press takes a keep step, and every loader refuses "keep" on one (check_keep, KEEP_REFUSED)."""
+        return None
+
     def fight_leg(self, s, leg):
         """A FIGHT leg: the presses of leg['seq'] in turn ('BUTTONS HOLD' each, default R2+SQUARE+LEFT / R2+LEFT: locked on, circling
         the target while firing) for leg['n'] steps. It ends early, as an arrival, when the player is moved more than 1,500 units in one
         step (the game put the player elsewhere: an area change after the fight)."""
         seq = leg.get("seq", ["R2+SQUARE+LEFT 6", "R2+LEFT 6"])
-        if self.k > 0 and self.fpos is not None and abs(s["x"] - self.fpos[0]) + abs(s["z"] - self.fpos[1]) > 1500:
+        if self.act_n > 0 and self.fpos is not None and abs(s["x"] - self.fpos[0]) + abs(s["z"] - self.fpos[1]) > 1500:
             self.arrived.append((self.i, s["pass"]))
             self.fpos = None
             return self.next_leg()
@@ -479,7 +583,7 @@ class Walker:
         # leg['await'] (m7-pcplay11): the scene before the fight moves the player (st05 area 1: twice, 7164 and 7344 from the card):
         # the jump rule counts only once the foe was seen on an earlier step
         armed = self.foe_seen or not leg.get("await")
-        if (armed and self.k > 0 and self.fpos is not None
+        if (armed and self.act_n > 0 and self.fpos is not None
                 and abs(s["x"] - self.fpos[0]) + abs(s["z"] - self.fpos[1]) > 1500):
             self.arrived.append((self.i, s["pass"]))
             self.fpos = None
@@ -640,6 +744,7 @@ def cmd_walk(a):
     import jev_play  # noqa: E402
     import pressscript  # noqa: E402
     route = json.loads(Path(a.route).read_text())
+    check_keep(route)      # m7-segroute114fix6: refused at load, before the out folder or the run (Walker checks again)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     pre = jev_play.load_script_file(a.preamble, min_hold=1)   # walk drives pc_game only, which takes a 1-pass hold (m7-pcplay8)

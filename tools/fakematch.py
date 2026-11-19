@@ -9,22 +9,25 @@ device that is only a matter of style may become plain C on the PS1 side, with a
 
     /* FAKEMATCH(<class>[, <class>...]): <one line: what the device is, and the ruling date that refused it> */
 
-The body is unchanged apart from the removed `#ifdef NON_MATCHING` / `INCLUDE_ASM` wrapper, and the function keeps its
-registered functest. `tools/progress.py` counts it as FAKEMATCH (apart from MATCHING); `tools/devicelint.py` accepts the
+The unchanged-body path removes the `#ifdef NON_MATCHING` / `INCLUDE_ASM` wrapper. Under the 2026-11-18 ruling an edited
+FUNCTIONAL body may also be promoted with `/* FAKEMATCH(<class>, edited body): ... */` if its only devices are the named
+allowed classes. Record a byte-identical linked comparison in the report and keep the registered functest in either case.
+The ruling also admits F1 one-statement `do { S; } while (0);` and F2 D12 identical arms as marked devices.
+`tools/progress.py` counts it as FAKEMATCH (apart from MATCHING); `tools/devicelint.py` accepts the
 findings of the named classes in it and still flags everything else; an excluded (UB) class is never accepted.
 
 `--list` prints one line per marker (file:line, function, classes). `--check` checks every marker of the files (default
 src/main, src/ovl, src/logo): a known class, no excluded class, a definition right below it, and a one-line text. It also checks
 that the marked function's body holds no excluded UB-class form (a cast word read or store over narrower fields: D14's +0x15C casts, D16's
 cast stores and the `cast-read` reads, found by tools/devicelint.py's own walk, `source_ub_sites`; the record layouts come from the working
-tree's include/, with --range from the --head revision's include/). It checks the body (m7-retrolint1, fixed by m7-retrolint1fix), in range mode only
-(orchestrator 2026-11-17, until the user's FAKEMATCH body ruling; the no-range run prints one line saying so; no exemptions):
-the marked definition must be the FUNCTIONAL one the promotion replaced (normally the `#ifdef NON_MATCHING` one), token for token
+tree's include/, with --range from the --head revision's include/). It checks the body in range mode only (m7-retrolint1,
+fixed by m7-retrolint1fix): without the edited-body modifier, the marked definition must be the FUNCTIONAL one the
+promotion replaced (normally the `#ifdef NON_MATCHING` one), token for token
 with comments removed (a lexer that keeps string/character literals and directive literals as written). The history of the file is
 walked back commit by commit (git's simplified history, so a lane's own commits) to the promotion; in each parent the function is
 found by name, else by its place among the file's definitions (a rename in the same commit as a body change is still seen), and a
-move to another file is followed. The promotion is compared exactly: only the wrapper, the marker, comments and the function's own
-name may change. A later `[sym]` commit's consistent one-to-one rename of default names (`func_`/`D_`/`var_`/`temp_`/`spNN`/
+move to another file is followed. The edited-body modifier must be present at promotion and retained. Later revisions are
+checked against the promoted body in either path. A later `[sym]` commit's consistent one-to-one rename of default names (`func_`/`D_`/`var_`/`temp_`/`spNN`/
 `argN`/`unkNN`/`fNN`) into names that are neither default names nor symbols the file already has is applied to the FUNCTIONAL body
 before the comparison; nothing else is. A changed declaration or statement, a promotion straight from INCLUDE_ASM and a lineage
 that cannot be traced through a parent are findings. It also checks the functest rule: every marked function needs a row in `src/pc/functest/main.c`'s registry (`name`, `<unit>_name` or `main_name`);
@@ -47,6 +50,8 @@ ALLOWED = {
     "countdown-row": ("the countdown row pointer formed before rand() and read after it (refused 2026-11-07)", {"D7"}),
     "frame-pad": ("a frame-sibling pad local (refused 2026-11-01 / 11-07 outside one same-file sibling)", {"D5", "D6"}),
     "reload-block": ("a `do { } while (0)` reload boundary (refused 2026-11-03)", {"D1"}),
+    "F1": ("a one-statement `do { S; } while (0)` boundary (ruling 2026-11-18)", {"F1"}),
+    "D12": ("duplicate identical if/else arms (F2, ruling 2026-11-18)", {"D12"}),
     "carry-temp": ("a carry temp across an unrelated store (refused 2026-11-02)", {"D15"}),
     "parked-const": ("a constant parked in a local (refused 2026-11-01)", {"D4"}),
     "F354": ("the F354 early table pointer (refused 2026-11-03)", {"D13"}),
@@ -72,15 +77,14 @@ MARKER_RE = re.compile(r"^[ \t]*/\*[ \t]*FAKEMATCH\(([^)]*)\)[ \t]*:(.*?)\*/[ \t
 LOOSE_RE = re.compile(r"\bFAKEMATCH\b")
 HEADER_NAME_RE = re.compile(r"(\w+)\s*\([^{};]*\)\s*$")
 SOURCE_DIRS = ("src/main", "src/ovl", "src/logo")
+EDITED_BODY = "edited body"
 
 
 def parse_classes(text):
     return [c.strip() for c in text.split(",") if c.strip()]
 
 
-def markers(text):
-    """[(line, function or None, [classes], one-line text)] of every FAKEMATCH marker of a C file's text. The function is the
-    definition that starts on the first non-blank line after the marker (None when that is no definition)."""
+def _markers(text):
     out = []
     for m in MARKER_RE.finditer(text):
         line = text.count("\n", 0, m.start()) + 1
@@ -95,6 +99,18 @@ def markers(text):
                 name = h.group(1)
         out.append((line, name, parse_classes(m.group(1)), m.group(2).strip()))
     return out
+
+
+def markers(text):
+    """[(line, function or None, [device classes], note)] for markers directly above definitions."""
+    return [(line, name, [c for c in args if c != EDITED_BODY], note) for line, name, args, note in _markers(text)]
+
+
+def edited_marker(text, func):
+    """Whether the function's marker declares an edited body and names only allowed devices."""
+    return any(name == func and len(args) > 1 and args.count(EDITED_BODY) == 1
+               and all(c == EDITED_BODY or c in ALLOWED for c in args)
+               for _, name, args, _ in _markers(text))
 
 
 def marked(text):
@@ -116,8 +132,11 @@ def marker_problems(text):
     and a FAKEMATCH comment not in the marker form."""
     out = []
     spans = set()
-    for line, name, classes, note in markers(text):
+    for line, name, args, note in _markers(text):
+        classes = [c for c in args if c != EDITED_BODY]
         spans.add(line)
+        if args.count(EDITED_BODY) > 1:
+            out.append((line, "FAKEMATCH marker repeats the edited body modifier"))
         if not classes:
             out.append((line, "FAKEMATCH marker names no device class"))
         for c in classes:
@@ -170,8 +189,7 @@ def c_files(paths):
                     yield os.path.join(dp, n)
 
 
-# --- The body check (m7-retrolint1, retro 2026-11-17 proposal 1): a FAKEMATCH body is the FUNCTIONAL body it replaced.
-# The promotion may remove the `#ifdef NON_MATCHING` / `INCLUDE_ASM` wrapper, add the marker and change comments; nothing else.
+# --- The body check (m7-retrolint1): compare with the FUNCTIONAL body and allow edits declared at promotion (2026-11-18).
 # Cases: m7-fakematch1 r1 review #2 (st13 func_80109BEC, `u8 sel` -> `s32 sel`), m7-fakematch6 r1 review #1 (st0c func_801028DC
 # family, `s32 entry, rec;` -> `s32 rec;`).
 # One lexer for comments, literals and directives together (m7-retrolint1fix, review #4): a comment delimiter inside a string or
@@ -446,20 +464,19 @@ def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_pat
     return m
 
 
-def promotion_finding(func, final, c, opath, old, old_def, renames, name, promoted):
-    """The findings for the promotion in commit `c` of `old` (opath at c's parent). The promotion itself is compared exactly, at
-    that commit (m7-retrolint1fix2, review #1): the marked definition as `c` committed it (`promoted`) must be the FUNCTIONAL
-    definition token for token, only the function's own name (`old` -> `name`) changing. The later commits are checked apart:
-    `promoted`, with the renames of the later [sym] commits applied oldest first, must be the final definition."""
+def promotion_finding(func, final, c, opath, old, old_def, renames, name, promoted, edited):
+    """Compare the FUNCTIONAL definition at c's parent with the promotion at c.
+    An edited marker permits changes in c. After c, the promoted definition must remain identical
+    with the later [sym] renames applied oldest first."""
     where = f"{opath} at {c[:12]}^" + (f", then named {old}" if old != func else "")
     if old_def is None:
-        return [f"{func}: FAKEMATCH promoted from INCLUDE_ASM ({where}; promoted in {c[:12]}): a FAKEMATCH is a FUNCTIONAL body "
-                "that already builds byte-identical, unchanged"]
+        return [f"{func}: FAKEMATCH promoted from INCLUDE_ASM ({where}; promoted in {c[:12]}): a FAKEMATCH requires a FUNCTIONAL body"]
     want = [(k, name if (k == "id" and t == old) else t) for k, t in old_def]     # the promotion may name the function
-    if want != promoted:
+    if want != promoted and not edited:
         i, was, now = first_difference(want, promoted)
         return [f"{func}: FAKEMATCH body differs from the FUNCTIONAL body it replaced ({where}; promoted in {c[:12]}): `{was}` "
                 f"-> `{now}`; only the wrapper, the marker and comments may change"]
+    want = promoted
     for m in reversed(renames):
         want = [(k, m.get(t, t) if k == "id" else t) for k, t in want]
     if want == final:
@@ -478,6 +495,7 @@ def body_findings(path, func, text, rev, hops=8):
     if cur is None:
         return []
     final, name, renames = cur[0], func, []
+    edited = edited_marker(text, func)
     for _ in range(hops):
         graph = file_graph(rev, path)
         c = next(iter(graph), None)
@@ -501,7 +519,8 @@ def body_findings(path, func, text, rev, hops=8):
                 break           # not in this file before c: created here, or moved in from another file
             p, (old, old_def, old_marked), old_text = chosen
             if not old_marked:
-                return promotion_finding(func, final, c, path, old, old_def, renames, name, d[0])
+                return promotion_finding(func, final, c, path, old, old_def, renames, name, d[0],
+                                         edited and edited_marker(text_c, name))
             renames.append(sym_renames(subject, old_def, d[0], old_text, text_c, path, path, p, c))
             name, c = old, p
         if c is None:
@@ -525,7 +544,8 @@ def body_findings(path, func, text, rev, hops=8):
                     "holds it"]
         q, (old, old_def, old_marked) = found
         if not old_marked:
-            return promotion_finding(func, final, c, q, old, old_def, renames, name, d[0])
+            return promotion_finding(func, final, c, q, old, old_def, renames, name, d[0],
+                                     edited and edited_marker(text_c, name))
         renames.append(sym_renames(graph[c][1], old_def, d[0], git_show(parent[0], q), text_c, q, path,
                                     parent[0], c))
         rev, path, name = parent[0], q, old
@@ -574,7 +594,7 @@ def main(argv=None):
         files = list(c_files(paths))
         read = lambda p: open(p, encoding="utf-8", errors="replace").read()
     if not args.range:
-        print("body check: range mode only until the FAKEMATCH body ruling; docs/fakematch-census.md", file=sys.stderr)
+        print("body check: range mode only; docs/lane-rules.md", file=sys.stderr)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import devicelint   # imported here: devicelint imports this module for the marker classes
     tmp = None

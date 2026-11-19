@@ -7,7 +7,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st06__func_80115BAC(StgRec *, s32);
+void st06__Stg_leash_obj_init(StgRec *, s32);
 static u8 *active, expected[sizeof(StgRec)];
 static struct Event { int kind; s32 ret; u8 before[sizeof(StgRec)], after[sizeof(StgRec)]; } events[5];
 static unsigned count, cursor, mode, seed;
@@ -61,7 +61,7 @@ void functest_st06_func_80115BAC(void) {
         expected[0] = (u8)(a * 16 + b % 16); memcpy(active, expected, sizeof expected);
         mode = m; seed = b; count = cursor = 0;
         random_a = a | (m ? 0x7FF0 : 0); random_b = b | (m ? 0x7F80 : 0); height = heights[h];
-        model(); st06__func_80115BAC((StgRec *)active, m ? -1 : 0x12345678);
+        model(); st06__Stg_leash_obj_init((StgRec *)active, m ? -1 : 0x12345678);
         FT_CHECK(cursor == count && memcmp(active, expected, sizeof expected) == 0);
     }
     ft_gen_hook = old_hook; ft_hook_func_80048E6C = old_height; memcpy(active, saved, sizeof saved);

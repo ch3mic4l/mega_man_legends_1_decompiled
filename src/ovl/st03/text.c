@@ -1194,7 +1194,7 @@ void func_80102224(StgRec *ctl) {
 extern u32 D_8011CB34[], D_8011CB40[], D_8011CB44[]; /* arrays for the same reason as D_8011CB3C: each access loads the pointer again */
 extern u8 D_801161D0[], D_801161F8[];
 u32 func_8003A13C(void);
-void func_80039E50(void);
+void Camera_start_player(void);
 void Camera_move_start(s32 *, s32, s32, s32);
 void func_80039820(void);
 extern s32 D_800A396C;
@@ -1239,7 +1239,7 @@ void func_8010263C(StgRec *ctl) {
         if (func_80042238((u8 *)pl) == 0) {
             break;
         }
-        func_80039E50();
+        Camera_start_player();
         pl->fBD &= 0xBF;
         c->f06++;
         func_8001F1DC();
@@ -1392,7 +1392,7 @@ void func_8010263C(StgRec *ctl) {
         func_8001DA8C(0);
         break;
     case 12:
-        func_80039E50();
+        Camera_start_player();
         func_80042314((u8 *)pl);
         c->f00 = 0;
         func_8001DA8C(0);
@@ -1483,7 +1483,7 @@ void func_80102DBC(StgRec *ctl) {
         if (func_80042238((u8 *)pl) == 0) {
             break;
         }
-        func_80039E50();
+        Camera_start_player();
         func_8001F1DC();
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011644C);
@@ -1666,7 +1666,7 @@ void func_80102DBC(StgRec *ctl) {
             break;
         }
         func_8001DCD0(0x607);
-        func_80039E50();
+        Camera_start_player();
         func_80042314((u8 *)pl);
         c->f00 = 0;
         func_80103BA0();

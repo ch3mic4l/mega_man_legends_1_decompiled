@@ -21,7 +21,7 @@ near-miss line count in brackets), `st0e:func_80102104` for a declaration ruling
 |---|---|
 | `st05:func_8012CA40` (8) | **stays ASM**. The hit wraps case 2's whole body in `if (D_80098A58) { A } else { A }` with identical arms. |
 | `st03:func_80101B70` (11) | **stays ASM**. The hit reads `timer` unset in `case 1` (`if (timer) { timer = &D_800C1B72; } else { timer = &D_800C1B72; }`) and jumps to a label inside case 2. |
-| `st0a:func_80101F80` (5) | **stays ASM**. The hit wraps one `pos` store in `do { ... } while (0)` and duplicates a block as `if (flags) { A } else { A }`. |
+| `st0a:Stg_actor_shadow_step` (5) | **stays ASM**. The hit wraps one `pos` store in `do { ... } while (0)` and duplicates a block as `if (flags) { A } else { A }`. |
 | `st06:func_801067CC` (6; 5 lines and +4 B measured in the tree) | **stays ASM**. The permuter form is identical to the near-miss text except for the callee's prototype: `volatile long long func_8001E6C0(s32, s32, s32)` (the tree's, true for every caller, is `void`). The loop's `move a0,s1` / `addiu s1,s1,0x14` placement is what it buys. |
 | `st18:func_80100318` (12; 14 lines measured) | **stays ASM**. The hit stores the identity matrix's first word through `sp10[new_var2 = 0] = 0x1000;` (a dead assignment in the index) after the other seven. Plain forms: a named `one = 0x1000` is 16 lines and +8 B, moving the `rsin` push after the matrix is 27 lines. |
 | `st08:func_80110A54` (11) | **stays ASM**. The hit adds `D_800C356C++; D_800C356C--;` after the `+= 1` in case 2. A `u32`/`s32` state or no `state` local is the same 11 lines (a0 / v1 register choice for the switch value). |

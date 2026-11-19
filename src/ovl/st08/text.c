@@ -194,17 +194,17 @@ extern s8 D_800C3570;
 extern s8 D_800C3571;
 
 /* Fills the block at D_800C3560..D_800C3571: D_800C356C = 2, D_800C356E = arg0, D_800C356F = arg1, D_800C3560 = arg2, D_800C3562 = arg3, D_800C3564 = arg4, D_800C356A = 0, D_800C356D = 0, D_800C3571 = 0xA, D_800C3570 = 2. */
-void func_80100724(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4) {
+void func_80100724(s8 stage, s8 entry, s16 x, s16 y, u16 z) {
     D_800C356C = 2;
-    D_800C356E = arg0;
-    D_800C356F = arg1;
-    D_800C3560 = arg2;
-    D_800C3562 = arg3;
+    D_800C356E = stage;
+    D_800C356F = entry;
+    D_800C3560 = x;
+    D_800C3562 = y;
     D_800C356A = 0;
     D_800C356D = 0;
     D_800C3571 = 0xA;
     D_800C3570 = 2;
-    D_800C3564 = arg4;
+    D_800C3564 = z;
 }
 
 extern u32 D_80098A58;
@@ -658,17 +658,17 @@ extern u16 D_800B55F2;
 extern s16 D_800B55F4;
 
 /* Sets D_800B51B8 = 3 and D_800B51B9 = 1, stores arg0..arg2 in the halfwords D_800B55E8/EA/EC and (<< 16) in the words D_800B55D8/DC/E0, D_800B55F2 = arg3, clears D_800B55F0, D_800B55F4 and D_800B55F8, and ORs mask 0x10 into D_800B526D. */
-void func_80101478(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
+void func_80101478(s32 x, s32 y, s32 z, s32 heading) {
     D_800B51B8 = 3;
     D_800B51B9 = 1;
-    D_800B55E8 = arg0;
-    D_800B55EA = arg1;
-    D_800B55EC = arg2;
-    D_800B55D8 = (u32)arg0 << 0x10;
-    D_800B55DC = (u32)arg1 << 0x10;
-    D_800B55E0 = (u32)arg2 << 0x10;
+    D_800B55E8 = x;
+    D_800B55EA = y;
+    D_800B55EC = z;
+    D_800B55D8 = (u32)x << 0x10;
+    D_800B55DC = (u32)y << 0x10;
+    D_800B55E0 = (u32)z << 0x10;
     D_800B55F0 = 0;
-    D_800B55F2 = arg3;
+    D_800B55F2 = heading;
     D_800B55F4 = 0;
     D_800B55F8 = 0;
     D_800B526D |= 0x10;
@@ -717,14 +717,14 @@ s32 func_80101508(u8 *tab, u32 v) {
 }
 
 /* Fills the block at D_800C3560..D_800C3571: D_800C356C = 1, D_800C356E = 8, D_800C356F = 2, D_800C3560 = arg0, D_800C3562 = arg1, D_800C3564 = arg2, D_800C356A = arg3, D_800C356D = 0, D_800C3571 = 0xA, D_800C3570 = 2. */
-void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3) {
+void func_8010159C(s16 x, s16 y, s16 z, s16 heading) {
     D_800C356C = 1;
     D_800C356E = 8;
     D_800C356F = 2;
-    D_800C3560 = arg0;
-    D_800C3562 = arg1;
-    D_800C3564 = arg2;
-    D_800C356A = arg3;
+    D_800C3560 = x;
+    D_800C3562 = y;
+    D_800C3564 = z;
+    D_800C356A = heading;
     D_800C356D = 0;
     D_800C3571 = 0xA;
     D_800C3570 = 2;
@@ -779,7 +779,7 @@ void func_80101604(StgRec *rec) {
 }
 
 u8 *func_80031518(void);
-void func_80101478();
+void func_80101478(s32, s32, s32, s32);
 
 /* Spawns objects: two from func_80031418() (f0 = 1, f2 = 8, f3 = loop index 0 and 1), one from func_80031518() (f0 = 1, f2 = 0x21) and one from func_80031734() (f0 = 1, f2 = 0x1F, f3 = 1), each only when the call returns non-NULL. Ends with func_80101478(0, -1, -0xE0, 0x800). */
 void func_80101798(void) {

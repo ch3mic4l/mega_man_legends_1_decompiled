@@ -11,7 +11,9 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         after it listed: what was tested is not what is handed in.
   [R1] release evidence Every `.../release-check/<run>/results.json` the report cites must exist, record the tested revision as its
                         `revision`, list no uncommitted files (`dirty`, written by tools/pc/release_check.py since 2026-11-15) and hold
-                        the count the report claims beside "release check". A report that claims a release check and cites no
+                        the count the report claims beside "release check". The file must have release_check.py's shape: a JSON
+                        object, a `revision` sha, a nonempty `results` list of objects; an empty run, JSON `null` or another shape
+                        is a named finding, never a pass or a crash (m7-retrolint4fix2 review, finding 1). A report that claims a release check and cites no
                         results.json is a finding too. (Ten reviews in five days: segroute28, 50, 59, 88, 90; pcplay38, 43, 46, 49, 58.)
   [C1] checks named     With --brief: every command in backticks on the brief's `Checks:` and `Also:` lines appears in the report
                         (segroute7, segroute82 and rul111b reviews: a required check with no result line).
@@ -34,7 +36,12 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         the function inventory under a heading with those words), in the report and in every doc the review range
                         changed (m7-bytepair1 r1: rollups that no longer summed; m7-retry33a r1: 20 / 11 / 10 against tables of 19 / 12 / 9).
 
+  [P1] retry pool        With a Retry pool section in the brief, reconcile its explicit function IDs and allowed exclusion reasons
+                        with the report's Retry dispositions table (tools/retrypool.py).
+
 Tests: tests/test_reportlint.py. The coder runs it last, before the STATUS line stays; reviewers take its output as findings.
+
+The first output line says: "advisory: no finding is not proof; the reviewer and the gate decide".
 """
 import argparse
 import json
@@ -45,8 +52,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import evidence  # noqa: E402
+import retrypool  # noqa: E402
 import tablesum  # noqa: E402
 from routelint import report_range  # noqa: E402
+
+ADVISORY = "advisory: no finding is not proof; the reviewer and the gate decide"     # the first output line (m7-retrolint4fix3 brief)
 
 STATUS_RE = re.compile(r"^STATUS: (DONE|BLOCKED)$")
 TESTED_RE = re.compile(r"^Tested:\s*`?([0-9a-f]{7,40})`?\b")
@@ -60,8 +70,103 @@ BOX_RE = re.compile(r"\*\*Time box:\*\*\s*(\d+(?:\.\d+)?)\s*h", re.I)
 
 
 def git(tree, *args):
-    r = subprocess.run(["git", *args], cwd=tree, capture_output=True, text=True)
-    return r.stdout.strip() if r.returncode == 0 else None
+    try:
+        r = subprocess.run(["git", *args], cwd=tree, capture_output=True)
+    except OSError:                                    # no such tree
+        return None
+    return r.stdout.decode("utf-8", errors="replace").strip() if r.returncode == 0 else None
+
+
+def show_strict(tree, rev_path):
+    """(text, None) of `git show REV:PATH`, or (None, reason) when git cannot show it or it is not UTF-8 (the caller lists only
+    paths the revision holds, so a failed lookup is a read failure, never a deletion)."""
+    try:
+        r = subprocess.run(["git", "show", rev_path], cwd=tree, capture_output=True)
+    except OSError as e:
+        return None, e.strerror or str(e)
+    if r.returncode:
+        return None, r.stderr.decode("utf-8", errors="replace").strip() or "git show failed"
+    try:
+        return r.stdout.decode("utf-8"), None
+    except UnicodeDecodeError as e:
+        return None, f"not UTF-8: {e.reason} at byte {e.start}"
+
+
+def _sha(v):
+    return isinstance(v, str) and re.fullmatch(r"[0-9a-f]{7,40}", v) is not None
+
+
+def _rows(v):
+    return isinstance(v, list) and len(v) > 0
+
+
+def _id(v):
+    return isinstance(v, str) and v.strip() != ""
+
+
+def _dirty(v):
+    return v is None or (isinstance(v, list) and all(isinstance(x, str) and x for x in v))
+
+
+# The accepted shape of a release check's results.json, written once (tools/pc/release_check.py writes it; m7-retrolint4fix3 review,
+# finding 1): (field, required, test, what it must be). A run row must name its milestone and say whether it passed: `[{}]` is no
+# result. Optional fields are checked only when present; `dirty` null is a packed run (release_check.py dirty()).
+RESULTS_FIELDS = (
+    ("revision", True, _sha, "a commit sha"),
+    ("results", True, _rows, "a nonempty list (an empty run proves nothing)"),
+    ("dirty", False, _dirty, "null or a list of path strings"),
+)
+ROW_FIELDS = (
+    ("id", True, _id, "a nonempty milestone id"),
+    ("pass", True, lambda v: isinstance(v, bool), "true or false"),
+)
+
+
+def _fields(obj, table, where):
+    for name, required, ok, what in table:
+        if name not in obj:
+            if required:
+                return f"{where}`{name}` is missing: it must be {what}"
+        elif not ok(obj[name]):
+            return f"{where}`{name}` is {obj[name]!r:.60}, not {what}"
+    return None
+
+
+def results_schema(res):
+    """None when a release check's results.json has the shape RESULTS_FIELDS and ROW_FIELDS accept, else what is wrong (never an
+    exception: every field is type-checked before a caller formats it)."""
+    if not isinstance(res, dict):
+        return f"a JSON {type(res).__name__}, not an object"
+    bad = _fields(res, RESULTS_FIELDS, "")
+    if bad:
+        return bad
+    for i, row in enumerate(res["results"]):
+        if not isinstance(row, dict):
+            return f"`results[{i}]` is a JSON {type(row).__name__}, not an object"
+        bad = _fields(row, ROW_FIELDS, f"`results[{i}]`: ")
+        if bad:
+            return bad
+    return None
+
+
+def changed_names(tree, base, tip, at):
+    """([paths], None) the range BASE..TIP changed that the revision AT still holds, NUL-delimited (`-z`: a name with a space or
+    non-ASCII bytes is one unquoted path; m7-retrolint4fix2 review, finding 3), or ([], reason). A path AT does not hold was
+    deleted: it is left out by the revision tree, never by a failed read."""
+    out = []
+    for args in (["diff", "-z", "--name-only", base, tip], ["ls-tree", "-r", "-z", "--name-only", "--full-tree", at]):
+        try:
+            r = subprocess.run(["git", *args], cwd=tree, capture_output=True)
+        except OSError as e:
+            return [], e.strerror or str(e)
+        if r.returncode:
+            return [], r.stderr.decode("utf-8", errors="replace").strip() or f"git {args[0]} failed"
+        try:
+            out.append([n for n in r.stdout.decode("utf-8").split("\0") if n])
+        except UnicodeDecodeError as e:
+            return [], f"a path is not UTF-8 ({e.reason} at byte {e.start})"
+    held = set(out[1])
+    return [n for n in out[0] if n in held], None
 
 
 def find_tree(report):
@@ -145,11 +250,15 @@ def lint(report_path, brief_path=None, tree=None):
             break
         path = (Path(run).expanduser() if run.startswith(("/", "~")) else Path(tree) / run) / "results.json"
         try:
-            res = json.loads(path.read_text())
+            res = json.loads(path.read_bytes().decode("utf-8"))
         except (OSError, ValueError):
-            out.append(("R1", line, f"{run}/results.json is not there (or not JSON): the cited evidence must be kept"))
+            out.append(("R1", line, f"{run}/results.json is not there (or not readable UTF-8 JSON): the cited evidence must be kept"))
             continue
-        rev, n = res.get("revision") or "", len(res.get("results") or [])
+        bad = results_schema(res)
+        if bad:
+            out.append(("R1", line, f"{run}/results.json is malformed ({bad}): it proves no release run; cite a complete run"))
+            continue
+        rev, n = res["revision"], len(res["results"])
         if full and rev != full:
             between = (git(tree, "diff", "--name-only", rev, full) or "").splitlines() if rev else []
             out.append(("R1", line, f"{run}/results.json records revision {rev[:9] or '?'}, not the tested {full[:9]}"
@@ -160,7 +269,7 @@ def lint(report_path, brief_path=None, tree=None):
             out.append(("R1", line, f"{run}/results.json was made with uncommitted changes ({', '.join(d[:4])}{', ...' if len(d) > 4 else ''}): "
                         "it is evidence for no commit; commit, then run again"))
         for cl, a, b in claims:
-            if n and b != n and abs(cl - line) <= 3:
+            if b != n and abs(cl - line) <= 3:
                 out.append(("R1", cl, f"the report says {a}/{b}, {run}/results.json holds {n} results"))
     logs = {}
     if tree:
@@ -174,16 +283,23 @@ def lint(report_path, brief_path=None, tree=None):
             out.append(("T2", rline, f"the review range ends at {rng[1]} ({rtip[:9]}), the tree's HEAD is {head[:9]}: name the tip handed in, "
                         "and run the lints over that whole range"))
         if rbase and rtip:
-            for f in (git(tree, "diff", "--name-only", rbase, rtip) or "").splitlines():
+            at = head or rtip
+            changed, why = changed_names(tree, rbase, rtip, at)
+            if why:
+                out.append(("V1", rline, f"cannot list the files {rng[0]}..{rng[1]} changed ({why}): their evidence claims are unchecked"))
+            for f in changed:
                 if not (f.startswith("docs/") or f.endswith(".press")):
                     continue
-                body_at = git(tree, "show", f"{head or rtip}:{f}")
+                body_at, bad = show_strict(tree, f"{at}:{f}")
+                if bad:
+                    out.append(("V1", rline, f"{f}: cannot read it at {(head or rtip)[:9]} ({bad}): its evidence claims are unchecked"))
                 if body_at:
                     out += [("V1", rline, f"{f}:{n}: {x}") for n, x in evidence.check(body_at, tree, logs)]
                     if f.endswith(".md"):
                         out += [("N1", rline, f"{f}:{n}: {x}") for n, x in tablesum.check(body_at)]
+    brief = Path(brief_path).read_text(errors="replace") if brief_path else ""
+    out += [("P1", n, message) for n, message in retrypool.check(text, brief)]
     if brief_path:
-        brief = Path(brief_path).read_text(errors="replace")
         low = text.lower()
         for cmd, words in brief_checks(brief):
             if not all(w.lower() in low for w in words):
@@ -207,11 +323,12 @@ def lint(report_path, brief_path=None, tree=None):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=ADVISORY)
     ap.add_argument("report")
     ap.add_argument("--brief")
     ap.add_argument("--tree", help="the worktree the report speaks of (default: the one the report lies in)")
     a = ap.parse_args(argv)
+    print(f"reportlint: {ADVISORY}")
     for p in (a.report, a.brief):
         if p and not Path(p).is_file():
             print(f"reportlint: no such file: {p}", file=sys.stderr)

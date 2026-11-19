@@ -815,3 +815,156 @@ Two trials ended during probe validation or setup, before pixel comparison.
 | --- | --- | --- |
 | Clozer console, `config/pc_play_seg_lake_earned_life_clozer_air_first.press` | `pass:12700`, `12900`, `13100`, `13300`, `13500`, `13700`, `14300` | Redux captured the frames. The first boot failed press validation because the probe exits at pass 14300 and the committed continuation still schedules presses from `pass:18024` onward, starting at press 299. |
 | Machine Buster branch Main Gate door, `config/pc_play_seg_lake_earned_mb_maingate_through.press` | `pass:58190` | The frame runner's press parser rejects the two-loop `CROSS` at line 19, `pass:5400`. The continuation has 16,777 presses against the frame runner's 2,000-event cap. |
+
+## Clozer takeoff and ending frames (m7-framecover3)
+
+Both sides booted with the same card bytes and replayed the same inputs. The
+PC used `cpu` CD timing. Redux took each card group twice. The two boots agreed
+on all pixels and compared display state. The gate compares full RGB and
+display state at the listed loop passes.
+
+The Clozer Console card (`card-lake-earned-mb-clozer-console`) walks the
+unchanged `config/pc_play_seg_lake_earned_life_clozer_air_first.press`. The
+capture stops at pass 14300 after 298 of the script's 1,097 presses. Press 299
+is due at pass 18024. Presses that are due still need exactly one down and a
+release at the script's hold length when that release falls within the run.
+
+The ending uses a frame-only save at pass 54590 of the earned
+`seg_lake_earned_mb_maingate_mb_won` route. It saves the stage-27 chapter-11
+state after the route's final checkpoint with no override. Both sides Continue
+from that save and replay the 24 presses from P-S108, restored byte for byte
+as `config/pc_frame_ending.press`. This is the Continue that refills life from
+56 to 112. P-S110's uninterrupted release route still plays through without
+that refill. See [Machine Buster and the ending](playthrough/4-maingate-ending.md)
+for the two recipes.
+
+| Card group | Pass | Picture | Result |
+|---|---|---|---|
+| `clozer-takeoff-flight` | `pass:12700` | the transition into the takeoff scene | MATCH |
+| `clozer-takeoff-flight` | `pass:12900` | Roll in the cockpit just before takeoff | MATCH |
+| `clozer-takeoff-flight` | `pass:13100` | the Flutter lifting beside the Clozer tower | MATCH |
+| `clozer-takeoff-flight` | `pass:13300` | the Flutter turning away from the Clozer tower | MATCH |
+| `clozer-takeoff-flight` | `pass:13500` | the Flutter climbing with its engines lit | MATCH |
+| `clozer-takeoff-flight` | `pass:13700` | the transition into the first air battle | MATCH |
+| `clozer-takeoff-flight` | `pass:14300` | the Flutter and the enemy airship in flight | MATCH |
+| `ending-from-win` | `pass:6780` | the ending camera following the Flutter | MATCH |
+| `ending-from-win` | `pass:6781` | the ending camera a game loop later | MATCH |
+| `ending-from-win` | `pass:7400` | the later Flutter flyby in the ending | MATCH |
+| `ending-from-win` | `pass:13700` | the first sampled column of rolling ending credits | MATCH |
+| `ending-from-win` | `pass:18000` | a later column of rolling ending credits | MATCH |
+| `ending-from-win` | `pass:25770` | the opening ocean pan after the ending returns to the intro | MATCH |
+
+The takeoff and turn captures differ by 44,075 RGB pixels from each other.
+The two consecutive ending camera captures differ by 5,767 pixels from
+each other. Each capture matches its counterpart exactly.
+
+### Uninterrupted ending trial
+
+Both runners accepted all 16,777 presses from
+`config/pc_play_seg_lake_earned_mb_maingate_through.press` on the earned
+Main Gate door card. The input log has 33,554 down and up events with equal
+scripted coordinates. The two-loop CROSS at pass 5400 went up at pass 5402,
+with four VSyncs in between in each run, and both sides logged
+`cd:13+78` to `cd:13+80`. The first CD-count split observed at a press event was
+pass 17558 during the fight. PC was at `cd:23+4870` and Redux had completed
+another request (`cd:24+1`). By pass 20162 PC was still in stage 26 and Redux
+was in stage 7. The later picture differences follow this route-state split.
+
+| Main Gate door card pass | PC picture phase | Redux phase | Result |
+|---|---|---|---|
+| `pass:54500` | Chapter 11 scene, stage 27 at `cd:36+180` | Stage 0 at `cd:52+26358` | DIFF, fight route divergence |
+| `pass:58500` | Ending camera, stage 30 at `cd:41+347` | Stage 0 at `cd:52+30358` | DIFF, fight route divergence |
+| `pass:70000` | Credits, stage 30 at `cd:43+7387` | Stage 0 at `cd:52+41858` | DIFF, fight route divergence |
+| `pass:77300` | Opening after the return to the title, stage 1 at `cd:52+31` | Stage 0 at `cd:52+49158` | DIFF, fight route divergence |
+
+## Clozer's CD finish 12: the stage set-up's CPU time (m7-cdphase1)
+
+**Inputs (game output under `build/`, not committed; the commands below run from `build/pc/cdphase1`).** Per-pass traces of the Clozer
+area 5 card after the six Continue presses. PC: `tools/pc/frametrace_pc.py` on the default `cpu` timing, `pc-c5.trace` (vblank indices,
+`vbl=`); `pc-c5t.trace` is the same run with the model tick (`t=`) on each record. Redux: `redux_frame.run_once` with the card and
+`redux/frame_probe.lua`'s pass trace, `-interpreter`, SCPH-7001: `r-c5/redux.trace` (frame indices); `r-c5h/`, `r-c5i/` and `r-c5s/`
+are the same run with the cycle counter (`cyc=`) and scratch probe records (the Lua probe edits are reverted; their outputs are kept):
+`S` = Redux's PC sampled at each vblank (its first `S` of a frame is the vblank's cycle), `H0`/`H1` around `Stage_idx_hed_init`'s
+search, `H2`..`H4` around the lighting loop (`H3 n= sk=`: one record per `func_8003A918` call, primitives and skipped ones), `H6` the
+mask loop's start. Apple Market: `pc-amb.trace`, `r-amb/`, `r-ambh/`, `r-ambi/`. Each record belongs to the pass of the `T` line
+before it. Every figure below was re-extracted from these files in m7-cdphase1fix unless it says "not retained".
+
+**Where the lead starts: commands and finishes.** The ordered `CdControlB`, `CdControl` and `Cd_request_finish` (`C`) records, grouped
+by pass, over the shared passes 1-5122 (records before pass 1, the card's load, are left out; the PC holds three more command groups there):
+```
+k() { awk '$1=="T"{p=$2} p>=1 && p<=5122 && ($1~/^CdControlB?$/||$1=="C"){print p, $1, ($1=="C"?"":$2)}' "$1"; }
+diff <(k pc-c5.trace) <(k r-c5/redux.trace)
+```
+It prints three differing pass rows and nothing else: PC Pause (`CdControl a0=9`) in 5090 and finish 12 in 5091, Redux Pause in 5091
+and finish 12 in 5092. The first displaced command is that Pause; finishes 1-11 have zero differing rows (passes 14, 42, 131, 174,
+185, 194, 202, 3328, 3417, 4975, 5078 on both sides; `awk '$1=="T"{p=$2} $1=="C"{print p}' FILE`). The PC's area 9 and generator cards
+(`pc-area9-base.trace`, `pc-gen-base.trace`) give the same 12 passes and the same three rows against `r-c5/redux.trace`. No Redux pass
+trace of those two cards was taken: Redux's finish-12 pass for them is from the retained frame reference `frame/redux.json`
+(moments `clozer-area9` and `clozer-generator`: `cd:12+120` at pass 5212, so request 12 finished in 5092; the earlier m7-framecover1
+reference gave the same). Apple Market (`card-lake-earned-machine-buster`): the same `diff` on `pc-amb.trace` / `r-amb/redux.trace` over
+passes 1-5119 prints nothing (finish 12 in 5089 on both).
+**The command comparison is not the first CD difference.** Ring deliveries (`Cd_ready_cb_ring` per pass) already differ at passes 81
+and 82 (PC 6/5, Redux 5/6; 43 differing passes up to 5122 on Clozer area 5, 32 up to 5119 on Apple Market), without moving any command
+or finish 1-11:
+```
+r() { awk '$1=="T"{p=$2} $1=="Cd_ready_cb_ring"&&p>=1&&p<=5122{n[p]++} END{for(i=1;i<=5122;i++)print i, n[i]+0}' "$1"; }
+diff <(r pc-c5.trace) <(r r-c5/redux.trace)
+```
+
+**Finish 12 a pass apart.** Request 12 is a chunk read: `CdControlB` ReadN (6) in pass 5080 on both sides, then 19 ring sectors
+on both (the first 2 sector periods after the command, the second 30 periods later: the drive model's reposition stall, the same on
+Redux), Pause (`CdControl` 9) when the last is in. Sectors per pass from 5087 on, PC / Redux: 4/2, 5/5, 5/5, 4/5, 0/1: Redux's stream runs
+about two sectors (120 ticks) later, its Pause falls in pass 5091 instead of 5090, and the finish a pass later. The difference is where
+ReadN falls in its vblank, in ticks (or cycles) after the vblank, not in vblank indices: **PC 3 ticks after the vblank**
+(`sed -n '/^T 5080 /,/^T 5081 /p' pc-c5t.trace`: `V` at tick 1,617,450, `CdControlB a0=6` at 1,617,453), **Redux 91.7 ticks after**
+(`r-c5h/redux.trace`: the first `S` of frame 12287 at cycle 6,934,715,323, `CdControlB a0=6 frame=12287` at 6,935,060,581: 345,258
+cycles; a tick is 3,763.2 cycles, 33,868,800 Hz over 150 ticks a 60 Hz vblank). Latency to the first sector agrees (PC: the next
+`Cd_ready_cb_ring` at tick 1,617,575, 122 ticks; Redux: at cycle 6,935,523,135, 462,554 cycles = 122.9).
+
+**Cause: CPU time of the stage set-up, not the vblank.** The pass before (5079, the first after finish 11) takes **16 vblanks on Redux**
+(`T 5079` in frame 12271, `T 5080` in 12287) and 2 on the PC. Its wake (`V a0=1 frame=12273`) to the closing `DrawSync(0)` (`D a0=0`,
+cycle 6,935,038,297) is 8,204,092 cycles (2,180 ticks); the next pass then starts without a wait, part-way into a vblank, and issues
+ReadN there. The `S` samples and the `H` probes (`r-c5i/redux.trace`, `r-ambi/redux.trace`) place the time in `Stage_main_step`'s
+set-up branch (it runs when the stage's sound bank changes):
+| segment (Redux cycles; `r-*i/redux.trace`) | Clozer area 5 | Apple Market | operations |
+|---|---|---|---|
+| `Stage_idx_hed_init`'s IDX x HED search (`H0` to `H1`) | 1,431,973 | 102,526 | 2,048 IDX records; 37,270 / 1,638 HED compares (not retained) |
+| `func_8003A538` lighting, `func_8003A918` per item (`H2` to `H4`) | 6,572,930 | 4,372,295 | 2,302 / 1,628 calls; 11,996 / 7,956 lit and 5,456 / 4,306 skipped primitives (the late `H3` records) |
+| `func_80017944`'s mask loop and the pass's end (`H6` to the next `D a0=0`) | 187,922 | 219,422 | 4,026 / 2,440 zero and 4,166 / 5,752 nonzero halfwords (not retained) |
+The call and primitive counts are Redux's, summed from the `H3` records after frame 12000
+(`awk '$1=="H3"{split($2,n,"=");split($3,s,"=");split($4,f,"="); if(f[2]>12000){c++;N+=n[2];S+=s[2]}} END{print c,N-S,S}'`); the
+PC's equal counts and the IDX, HED and halfword counts came from scratch counters on the PC build and were **not retained**. The PC
+charges none of it (`src/pc/runtime/cpu_time.h` charges only the loader's copies, the clears, the threads' base and RTPT and the
+library calls). A scratch 149.978-tick vblank (inphase1's figure; `pc-c5-vb.trace`, reverted) leaves finish 12 at 5091: this is not the
+accepted vblank deviation. Apple Market's set-up is shorter (8 vblanks; ReadN 61.9 ticks into its vblank: `r-ambh/redux.trace`, the
+first `S` of frame 12275 to `CdControlB a0=6`, 232,806 cycles) and its finish 12 lands on the same pass either way.
+
+**The fix measured, then reverted.** Commit f2b7659f5 (reverted by a6e5d26ce) charged the set-up at `PC_HOOK` sites: per IDX record
+21.0 cycles, per HED compare 37.2, per `func_8003A918` call 110, per skipped primitive 24, per lit primitive 515 (`OuterProduct0`,
+`VectorNormal`, `NormalColorCol`), per zero / nonzero halfword of the mask loop 12.6 / 32.5 (fitted on the two cards; each segment's
+total within 3 ticks of Redux's: Clozer 2,173 model ticks against 2,177.2, Apple Market 1,249 against 1,247.5; the commit's `pc_cdtest`
+case held both, rerun by building f2b7659f5). PS1 code unchanged (`make check` green). With it, PC traces (`pc-clozer5-fix.trace`,
+`pc-area9-fix.trace`, `pc-gen-fix.trace`, `pc-amb-fix.trace`): the `k` `diff` above prints nothing for all four (Clozer against
+`r-c5/redux.trace`, Apple Market against `r-amb/redux.trace`): Clozer area 5, area 9 and generator have finish 12 in **5092**
+(Redux's pass), finishes 1-11 unchanged, Apple Market unchanged (finish 12 in 5089). The fixed ReadN phases (area 5 79 ticks into
+its vblank against Redux's 91.7; Apple Market 56 against 61.9) came from tick traces of the fixed build that were **not retained**
+(the `*-fix.trace` files hold vblank indices only).
+**Not committed:** as the default it breaks the release chain. Release check at e8ceffa9c (the fix's tip), all entries on the farm:
+**189/372 PASS** (`build/pc/release-check/farm-r4ppa9oy/results.json`, revision e8ceffa9c4c22d82878ba0c27928298a3685f1a9). The 183
+failed entries are **nine roots and their 174 dependents**. The roots: one stage assertion, `card-road-stage10` (pass 25684: stage 5,
+expected 6), and eight short press lists, the Clozer routes from `seg_lake_takeoff_join_card` (`seg_clozer_two_keys`, `_generator`,
+`_gen_flutter`, `_boss_card`, `_boss`, `_flutter_buster`, `_down_panel`, `_ledge_lift`), each 2,921 presses short (e.g. 5405/8326
+presses went down); the other 174 fail on a failed dependency. Explanation, **not proven for each failure**: the routes were recorded
+under the PC's old timing, and the charge moves stage loads later in their pass phase (shown above for the Clozer cards' finish 12;
+Apple Market's finish 12 stays in 5089), so a press script timed by pass can leave its path. The first displaced input of each root
+was not located.
+**The six Clozer frame samples at the tip (no charge).** Inputs in `build/pc/cdphase1/frame/`: the PC logs `pc_game-clozer-area5.log`,
+`pc_game-clozer-area9.log`, `pc_game-clozer-generator.log` (one `dumped moment` line per sample), the PC pictures `pc/<moment>.png`,
+the Redux reference `redux.json` and `redux/<moment>.png` (a fresh `tools/pc/redux_frame.py` run, 2 runs identical; `framefix/` holds
+a second run, byte-identical); comparator `tools/pc/frame_run.py`'s `compare_pixels` (RGB bytes, 320x240) over the PNGs read with
+`redux_frame.read_png`, and the logged fields compared one by one. At all six samples the logged common fields that differ are
+`pass`, `counter`, `buf`, `db` and `sy` (PC 5211 / 5272, Redux 5212 / 5273: opposite buffers). Differing RGB pixels, early / later
+sample (`cd:12+120` / `cd:12+181`): area 5 0 / 2, area 9 0 / 1, generator 0 / 0.
+**Size if chosen:** the code is small (S: about 85 lines, the reverted commit); landing it as the default needs the routes re-rooted from
+`card-road-stage10` and from the Clozer routes' common start (L: 183 entries depend on them). An opt-in switch beside `--cd-timing` (S)
+would keep the release chain but the gate's card moments run on the default.

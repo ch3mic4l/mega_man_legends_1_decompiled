@@ -6,7 +6,7 @@
 # name: lower-case letters, digits and '-' (file names under build/pc/frame/); what: one line.
 # Only moments whose frames are known to match, or whose difference is acknowledged with a reason (config/pc_frame_acknowledged.yaml), are
 # listed: the other cd:7+K frames of the intro differ by an airship pixel or two and, in text fades, by animation phase (the doc's table).
-# `press:` is the scripted pad input both sides get (the probe on Redux, `--press` on the PC; docs/pc-port.md, "Scripted input"): START on
+# `press:` is the scripted pad input both sides get (docs/pc-port.md, "Scripted input"): START on
 # the title screen opens the New Game menu, START on the menu chooses New Game. Every moment from cd:9+400 on is taken with it.
 # `card: NAME` (m7-cardframe1): the moment is taken after Continue from card 1, in a run of its own on each side, from the same card bytes:
 # the `cards:` entry NAME, which tools/pc/frame_card.py makes on the PC (pc_game's card generator: the committed `press_file` from power-on,
@@ -20,7 +20,8 @@
 # to the takeoff at 17621 under cpu, so the save at 15600 is still on the island top). `town` stays "off": its route was recorded under off
 # and stalls under cpu (it never gets its 35th Cd_request_finish; docs/pc-p9.md, "Cards under cpu"). It moves when the route is re-recorded.
 # A `release_card:` names an earned card in config/release_milestones.yaml. Its committed press files and save_at pass
-# come from the release recipe. frame_card.py replays its dependencies from New Game under cpu.
+# come from the release recipe. frame_card.py replays its dependencies from New Game under cpu. A frame-only
+# `save_at:` can add a save after the checkpoints of an unsaved release route.
 moments:
   - {name: intro-start,       spec: "cd:7+3",   what: "the story scene's first frames, before the first text line"}
   - {name: intro-airship,     spec: "cd:7+300", what: "the first story text lines over the sea, the airship at the right edge"}
@@ -83,6 +84,20 @@ moments:
   - {name: maingate-arena-game-over, spec: "pass:9600", card: mb-arena, what: "Game Over after the arena route's inputs end"}
   - {name: maingate-arena-game-over-held, spec: "pass:9700", card: mb-arena, what: "the Game Over screen holds 100 loop passes later"}
   - {name: maingate-arena-game-over-later, spec: "pass:9730", card: mb-arena, what: "the stable Game Over screen 130 loop passes later"}
+  - {name: clozer-takeoff-load, card: clozer-takeoff-flight, spec: "pass:12700", what: "the transition into the takeoff scene"}
+  - {name: clozer-takeoff-cockpit, card: clozer-takeoff-flight, spec: "pass:12900", what: "Roll in the cockpit just before takeoff"}
+  - {name: clozer-takeoff, card: clozer-takeoff-flight, spec: "pass:13100", what: "the Flutter lifting beside the Clozer tower"}
+  - {name: clozer-takeoff-turn, card: clozer-takeoff-flight, spec: "pass:13300", what: "the Flutter turning away from the Clozer tower"}
+  - {name: clozer-takeoff-climb, card: clozer-takeoff-flight, spec: "pass:13500", what: "the Flutter climbing with its engines lit"}
+  - {name: clozer-air-battle-load, card: clozer-takeoff-flight, spec: "pass:13700", what: "the transition into the first air battle"}
+  - {name: clozer-airship-flight, card: clozer-takeoff-flight, spec: "pass:14300", what: "the Flutter and the enemy airship in flight"}
+  - {name: ending-flutter-camera, card: ending-from-win, spec: "pass:6780", what: "the ending camera following the Flutter"}
+  - {name: ending-flutter-camera-next, card: ending-from-win, spec: "pass:6781", what: "the ending camera a game loop later"}
+  - {name: ending-flutter-flyby, card: ending-from-win, spec: "pass:7400", what: "the later Flutter flyby in the ending"}
+  - {name: ending-credits, card: ending-from-win, spec: "pass:13700", what: "the first sampled column of rolling ending credits"}
+  - {name: ending-credits-late, card: ending-from-win, spec: "pass:18000", what: "a later column of rolling ending credits"}
+  - {name: ending-return-intro, card: ending-from-win, spec: "pass:25770", what: "the opening ocean pan after the ending returns to the intro"}
+
 press:
   - {spec: "cd:9+400", button: START}
   - {spec: "cd:9+700", button: START}
@@ -199,3 +214,14 @@ cards:
     release_card: card-lake-earned-mb-maingate-door
     press: []
     run_press_file: config/pc_play_seg_lake_earned_mb_maingate_arena.press
+  clozer-takeoff-flight:
+    what: "the earned Clozer Console save with the committed route to the first air battle"
+    release_card: card-lake-earned-mb-clozer-console
+    press: []
+    run_press_file: config/pc_play_seg_lake_earned_life_clozer_air_first.press
+  ending-from-win:
+    what: "the unmodified chapter 11 save after the Machine Buster win, with the recorded Continue to the ending"
+    release_card: seg_lake_earned_mb_maingate_mb_won
+    save_at: "pass:54590"
+    press: []
+    run_press_file: config/pc_frame_ending.press

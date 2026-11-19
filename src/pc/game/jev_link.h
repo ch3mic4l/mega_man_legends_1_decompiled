@@ -33,6 +33,8 @@
  * (st13's boss: three bodies of selector 0x11 there); fn counts both pools.
  * --jev-recs (m7-segroute60) adds ` lk=<f|b><index>|-|?` (the R2 lock target D_80097D08 as a pool record) and ` recs=<items>|-`: every in-use
  * record of D_8009F108 (`f`) and D_800C3580 (`b`), `<tag><index>:<selector>:<life>:<x>:<y>:<z>:<mode>:<sub>:<run>` comma-separated (jev_foe.h).
+ * m7-segroute114: it also ends with ` pieces=p<R>:<x>:<z>:<d>,...|-`, the stage pieces the save would clear once worn down (jev_link.c,
+ * append_pieces; tools/pc/livewalk.py's "keep").
  *
  * --jev-record (mode=record, also with --window; not with --jev-live): the recorder of redux/jev_probe.lua on the PC build. At the first pad
  * refresh (vertical blank) after each top of the frame loop it reads the mask the game is shown and logs `pad <pass> 0x<mask>` when it differs from

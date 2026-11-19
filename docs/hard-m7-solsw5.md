@@ -45,7 +45,7 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/main/game_8003BE40.c` | `func_8003EEC0` | 6 | unchanged; miss | `a945233aa` | 1 | 11-02 named const local: aim_mode probe did not match |
 | `src/ovl/st0b/text_80101270.c` | `func_801048FC` | 6 | unchanged; miss | `a945233aa` | 1 | 11-01 named brightness constant: probe did not match |
 | `src/ovl/st05/text_801060D4.c` | `func_8010A9EC` | 6 | unchanged; untried | `a945233aa` | 0 | Real typed shadow already tried; no new form |
-| `src/ovl/st06/text_80107B94.c` | `func_80108520` | 7 | unchanged; untried | `a945233aa` | 0 | Real typed shadow already tried; no new form |
+| `src/ovl/st06/text_80107B94.c` | `Stg_actor_shadow_step` | 7 | unchanged; untried | `a945233aa` | 0 | Real typed shadow already tried; no new form |
 | `src/ovl/st1a/text_8011C870.c` | `func_80122DEC` | 8 | unchanged; untried | `a945233aa` | 0 | Keep real callee ABI; prior zero uses devices |
 | `src/ovl/st1a/text_8011C870.c` | `func_80122FA0` | 8 | unchanged; untried | `a945233aa` | 0 | Keep real callee ABI; prior zero uses devices |
 | `src/ovl/st0b/text_80101270.c` | `func_801071D0` | 11 | unchanged; untried | `a945233aa` | 0 | Keep real three-argument row-creator ABI |
@@ -86,8 +86,8 @@ The census matches both overlay and symbol, avoiding same-address names in unrel
 | 552 | `st06:func_8010A684` | `st03:func_80108EC0`, `st04:func_80103498`, `st05:func_8010E73C`, `st08:func_80103ED0`, `st0a:func_80105D54`, `st0b:func_801085DC`, `st0c:func_80103FF4`, `st0d:func_80106708`, `st0f:func_801022B0`, `st10:func_80103674`, `st11:func_80102930`, `st12:func_80102E44`, `st13:func_8010A250`, `st19:func_801021B0`, `st1a:func_8010A87C`, `st1b:func_80103820`, `st1c:func_80101724` |
 | 244 | `st09:func_80113878` | `st00:func_80110070`, `st05:func_80122764`, `st06:func_8011DEA8`, `st0a:func_80112638`, `st0b:func_80111558`, `st13:func_80102C7C`, `st14:func_801107AC`, `shl_05:func_800D935C` |
 | 424 | `st12:func_80106F28` | `st03:func_8011137C`, `st05:func_80123878`, `st06:func_8011FC94`, `st08:func_8010B0A0`, `st0c:func_80109974`, `st19:func_8010B64C`, `st1b:func_8010A380` |
-| 644 | `st05:func_8010A9EC`, `st06:func_80108520` | `st0a:func_80101F80`, `st0c:func_80101E90`, `st10:func_80101510`, `st11:func_801007CC` |
-| 472 | `st12:func_80105DA0` | `st03:func_8010F060`, `st08:func_80108D18`, `st10:func_80109074`, `st13:func_80110E1C`, `st1b:func_80107DCC` |
+| 644 | `st05:func_8010A9EC`, `st06:Stg_actor_shadow_step` | `st0a:Stg_actor_shadow_step`, `st0c:func_80101E90`, `st10:Stg_actor_shadow_step`, `st11:func_801007CC` |
+| 472 | `st12:func_80105DA0` | `st03:Stg_intro_step`, `st08:func_80108D18`, `st10:Stg_intro_step`, `st13:func_80110E1C`, `st1b:Stg_intro_step` |
 | 388 | `st05:func_8010B438`, `st06:func_80108F6C` | `st0a:func_801029CC`, `st0c:func_801028DC`, `st10:func_80101F5C`, `st11:func_80101218` |
 | 180 | `st1d:Stg_actor_reaction_begin_alt` | `st09:Stg_actor_reaction_begin`, `st0e:Stg_actor_reaction_begin`, `st13:Stg_actor_reaction_begin`, `st14:Stg_actor_reaction_begin`, `st1d:Stg_actor_reaction_begin` |
 | 116 | `st06:func_80115F34` | `st0b:func_801028E8`, `st0b:func_80102F24`, `st0b:func_8010355C`, `st17:func_8010787C`, `st17:func_80109CA4` |
@@ -95,7 +95,7 @@ The census matches both overlay and symbol, avoiding same-address names in unrel
 | 280 | `st06:func_8010C0F4` | `st06:func_8010DD70`, `st06:func_8010E234`, `st06:func_80112F34` |
 | 836 | `st09:func_80114A18` | `st00:func_8011085C` |
 | 436 | `st1a:func_80122DEC`, `st1a:func_80122FA0` | none |
-| 236 | `st05:func_801090AC` | `st03:Stg_turn_relative_to_player` |
+| 236 | `st05:Stg_turn_relative_to_player` | `st03:Stg_turn_relative_to_player` |
 | 236 | `st19:func_80113048` | `st19:func_80114CC0` |
 
 ## Questions

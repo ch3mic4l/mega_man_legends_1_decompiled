@@ -31,7 +31,7 @@ you run it for the first time or change it. Most used:
   Ubuntu 26.04 has no MIPS cpp; proven byte-identical 2026-11-01; `MML_CPP` overrides). Do **not** install `gcc-mipsel-linux-gnu` (conflicts with `gcc-multilib`).
   The PC build is 64-bit host gcc; no i386/multiarch packages (user decision 2026-10-01).
 - PS1 compilers: `bin/gcc-<ver>/cc1`. Build parallelism: `nice`, at most 16 jobs.
-- Put temporary files in the session scratchpad, never in the repo.
+- Put temporary files in `~/.cache/mml-tmp/<task>`, never in the repo, bare `/tmp` or the session scratchpad (on the `/tmp` tmpfs); delete them when done (`docs/lane-rules.md`).
 - `dumpsxiso`'s warning about a 15,900-sector gap at the end of the disc is expected (`ZNULL.DAT` padding + pregap).
 
 ## Directory map

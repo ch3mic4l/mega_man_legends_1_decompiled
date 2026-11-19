@@ -292,7 +292,7 @@ void func_80108348(ObjHdr *h) {
 
 /* Mode 0 of D_80124958 (func_80108348 runs it): sets up the object st05's throw spawns. Flag bit 1, scale 0x200 and colour 0x4210, the
  * motion and +0x348 group pairs cleared, group flags 0x10E, func_80036478 on +0x36C, f37E = 0x12C, f6E/fB0/fB2 from byte 0x18 of the
- * type's D_80098844 entry, f78 = D_80124978. f03 (0..2) picks f09 and starts animation 0; then func_80108520. Same asm as st05
+ * type's D_80098844 entry, f78 = D_80124978. f03 (0..2) picks f09 and starts animation 0; then Stg_actor_shadow_step. Same asm as st05
  * func_8010A860. */
 void func_80108394(StgRec *obj) {
     StgTail348 *sub;
@@ -345,21 +345,21 @@ void func_80108394(StgRec *obj) {
         func_800322A8((u8 *)obj, 0, 0);
         break;
     }
-    func_80108520(obj);
+    Stg_actor_shadow_step(obj);
 }
 
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-#ifdef NON_MATCHING
 s32 func_801090F0(StgRec *arg0);
-extern u32 D_80124964[];
+extern u32 St06_shadow_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
  * from a shadow position lowered by 0x28. The two effect words are callee state. */
-void func_80108520(StgRec *object) {
+/* FAKEMATCH(D12, edited body): duplicate shadow-position updates selected by f01 (F2, 2026-11-18 ruling). */
+void Stg_actor_shadow_step(StgRec *object) {
     StgRec *actor = (StgRec *)object;
     StgEffectStepTail *tail = (StgEffectStepTail *)((u8 *)actor + 0x348); /* PS1-layout */
-    actor->fAD = (u8)actor->fAC;
+    actor->fAD = actor->fAC;
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
@@ -367,13 +367,14 @@ void func_80108520(StgRec *object) {
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
         func_801090F0(actor);
-    PS1_FN(StgFn, D_80124964[actor->f09])(actor);
+    PS1_FN(StgFn, St06_shadow_handlers[actor->f09])(actor);
     if (tail->control.flags & 1) {
+        /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
         switch (actor->f09) {
         case 0: case 1: case 2: case 4:
             actor->f09 = 4;
         }
-        ((StgStateHw *)actor)->state_f0B = 0;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         tail->control.flags &= 0xfffe;
     }
     if ((u16)tail->timer == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
@@ -389,14 +390,17 @@ void func_80108520(StgRec *object) {
     if (actor->f00 & 2)
         func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
     if ((actor->f00 & 1) && (tail->control.flags & 2)) {
-        tail->shadow = actor->pos;
-        tail->shadow.y = (u16)tail->shadow.y - 0x28;
+        /* Keep the position read in each F2 arm. Hoisting it changes 21 lines and grows 644 B to 676 B. */
+        if (actor->f01) {
+            tail->shadow = actor->pos;
+            tail->shadow.y = (u16)tail->shadow.y - 0x28;
+        } else {
+            tail->shadow = actor->pos;
+            tail->shadow.y = (u16)tail->shadow.y - 0x28;
+        }
         func_800341BC((u8 *)&tail->shadow, 0x28, 0, 0x8000, actor->f01, (u8 *)tail->effect_words, 0x04000000, 0x800000, 0x80);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80108520);
-#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_801087A4(StgRec *rec) {
@@ -691,19 +695,35 @@ void func_80108BF8(StgRec *rec) {
     rec->f15E = 0x190C;
 }
 
+/* The steering actor's live and saved motion in kind 0's 0x3C0-byte slots.
+ * Scratchpad +0x58 selects D_80121BD8[0][1], then D_80124958[1] and St06_shadow_handlers[4]. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    s32 f10;
+    StgPos pos;
+    StgPos32 fix;
+    StgPos pos2;
+    StgPos32 fix2;
+} St06ShadowActorRec;
+PS1_LAYOUT(St06ShadowActorRec, 0x44);
+STATIC_ASSERT(STG_OFF(St06ShadowActorRec, pos) == 0x14, st06_shadow_actor_pos);
+STATIC_ASSERT(STG_OFF(St06ShadowActorRec, fix) == 0x1C, st06_shadow_actor_fix);
+STATIC_ASSERT(STG_OFF(St06ShadowActorRec, pos2) == 0x2C, st06_shadow_actor_pos2);
+STATIC_ASSERT(STG_OFF(St06ShadowActorRec, fix2) == 0x34, st06_shadow_actor_fix2);
+
 /* Steering step: on state 0 sets state 1, speed f44 = 0xC0, turn limit f66 = 0x18 and animation fAC = 9, then falls into the state 1 body
  * (any other state returns). Each call sets f56 to (f56 + func_80031BEC(player pos, own pos, f56, 0x18)) & 0xFFF, moves by f44 with
  * func_8002FEA4, reads the hit mask (func_8004B414) and the ground height (func_80048E6C), which it stores in pos.y and in f20 (shifted
  * left 16). If any of the hit mask bits 0xF00 is set, or pos.y differs from the saved pos2.y by more than 0x10, it copies the saved pos2
  * and fix2 back over pos and fix and adds 0x800 to f56. When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and
  * clears the state and f0B. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(D7, edited body): hold the sub-record pointer across the steering and collision calls (R2 scope 2026-11-11). */
 void func_80108F6C(StgRec *rec) {
     StgSub *s2 = &rec->sub;
     s32 hit;
-    s16 d;
-    u8 st;
+    s32 d;
+    u32 st;
     PL_WORK *pl;
     StgPos *v;
 
@@ -728,27 +748,25 @@ steer: /* shared tail of the first-call setup and state 1 */
     rec->pos.y = d;
     rec->f20 = (u32)(s32)d << 16;
     if ((hit & 0xF00) == 0) {
-        if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0) {
-            if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0x11) {
+        s32 height = rec->pos.y;
+        if ((s32)(height - ((St06ShadowActorRec *)rec)->pos2.y) >= 0) {
+            if ((s32)(height - ((St06ShadowActorRec *)rec)->pos2.y) >= 0x11) {
                 goto turn;
             }
-        } else if ((s32)(((StgMove *)rec)->pos2.y - rec->pos.y) >= 0x11) {
+        } else if ((s32)(((St06ShadowActorRec *)rec)->pos2.y - height) >= 0x11) {
             goto turn;
         }
     } else {
 turn: /* shared: snap back to the saved position and half-turn */
-        ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
-        ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+        ((St06ShadowActorRec *)rec)->pos = ((St06ShadowActorRec *)rec)->pos2;
+        ((St06ShadowActorRec *)rec)->fix = ((St06ShadowActorRec *)rec)->fix2;
         rec->f56 = (rec->f56 + 0x800) & 0xFFF;
     }
-    if ((*(u16 *)((u8 *)s2 + 2) /* PS1-layout */ & 0x1FF) == 0) {
+    if ((STG_GET_BYTE_PAIR_HALF(s2->f2, s2->cnt) & 0x1FF) == 0) {
         rec->f09 = 1;
-        ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: halfword store over state and f0B */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80108F6C);
-#endif
 
 extern u8 D_80124998[];
 

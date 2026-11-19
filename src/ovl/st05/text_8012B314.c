@@ -636,7 +636,6 @@ typedef void StgFnT(StgRec *, StgTabRec *);
 extern u32 D_80131B9C[];
 void func_80120434(StgRec *);
 void func_80120348(StgRec *);
-void func_801200DC();
 extern u8 D_80131BBC[];
 void func_8011F988(StgRec *arg0, void *arg1);
 void func_8011FEC8(StgRec *arg0, void *arg1);
@@ -911,7 +910,7 @@ u8 *func_80031518(void);
 
 /* Spawns a kind-0x1F object of the pool of func_80031518 at (x, -1, z) with the sub-kind sub and the slot number slot, owned by the record owner (its
  * +1 byte is copied to +0xE); the sub-kinds 0..3 start with the rotation 0x400 unless flat is set. No free record: nothing. */
-void func_8012B484(StgRec *owner, s16 x, s16 z, u8 sub, u8 flat, u8 slot) {
+void St05_spawn_kind_1F(StgRec *owner, s16 x, s16 z, u8 sub, u8 flat, u8 slot) {
     StgRec *obj;
 
     obj = (StgRec *)func_80031518();
@@ -933,7 +932,7 @@ void func_8012B484(StgRec *owner, s16 x, s16 z, u8 sub, u8 flat, u8 slot) {
     }
 }
 
-/* A six-byte entry of the list that D_801379E4 points to (ends at x == 0): position, object kind and the flag func_8012B484 takes as `flat`. */
+/* A six-byte entry of the list that D_801379E4 points to (ends at x == 0): position, object kind and the flag St05_spawn_kind_1F takes as `flat`. */
 typedef struct {
     s16 x;
     s16 z;
@@ -945,8 +944,8 @@ PS1_LAYOUT(Ent6, 6);
 
 /* For the record's signed byte f0F (the row of D_801379E4, whose list and pairs words hold
  * addresses). Walks the Ent6 list from the row's list until an entry with x == 0, calling
- * func_8012B484(r, x, z, sub, flat (0 when the entry's flat is 0), index) for each; then walks
- * the halfword pairs (x, z) from the row's pairs until a 0 x, calling func_8012B484(r, x, z, 4, 0, 0)
+ * St05_spawn_kind_1F(r, x, z, sub, flat (0 when the entry's flat is 0), index) for each; then walks
+ * the halfword pairs (x, z) from the row's pairs until a 0 x, calling St05_spawn_kind_1F(r, x, z, 4, 0, 0)
  * for each. */
 void func_8012B544(StgRec *r) {
     Ent6 *e;
@@ -961,9 +960,9 @@ void func_8012B544(StgRec *r) {
         do {
             /* the call is repeated in both arms: one call with a shared flat argument compiles differently (the original stores 0 or the flag at 0x10(sp) per arm, and the first arm passes the cached x) */
             if (e->flat == 0) {
-                func_8012B484(r, (s16)x, e->z, e->sub, 0, i & 0xFF);
+                St05_spawn_kind_1F(r, (s16)x, e->z, e->sub, 0, i & 0xFF);
             } else {
-                func_8012B484(r, e->x, e->z, e->sub, e->flat, i & 0xFF);
+                St05_spawn_kind_1F(r, e->x, e->z, e->sub, e->flat, i & 0xFF);
             }
             i++;
             e++;
@@ -972,7 +971,7 @@ void func_8012B544(StgRec *r) {
     }
     rec = PS1_P(s16, D_801379E4[*(s8 *)&r->f0F].pairs);
     while (*rec != 0) {
-        func_8012B484(r, (s16)(u16)*rec, rec[1], 4, 0, 0);
+        St05_spawn_kind_1F(r, (s16)(u16)*rec, rec[1], 4, 0, 0);
         rec += 2;
     }
 }

@@ -592,6 +592,52 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st03 0x8010F060` | `Stg_intro_step` | func | [m7-names64 r1](naming-log.md#m7-names64-r1) |
+| `st10 0x80109074` | `Stg_intro_step` | func | m7-names64 r1 |
+| `st12 0x80105DA0` | same | func | kept for now, proposed `Stg_intro_step` |
+| `st1b 0x80107DCC` | `Stg_intro_step` | func | m7-names64 r1 |
+| `st0a 0x80101F80` | `Stg_actor_shadow_step` | func | m7-names64 r1 |
+| `st06 0x80108520` | `Stg_actor_shadow_step` | func | m7-names64 r1 |
+| `st0c 0x80101E90` | same | func | kept for now, proposed `Stg_actor_shadow_step` |
+| `st10 0x80101510` | `Stg_actor_shadow_step` | func | m7-names64 r1 |
+| `st11 0x801007CC` | same | func | kept for now, proposed `Stg_actor_shadow_step` |
+| `st0b 0x80104364` | same | func | kept for now, proposed `Stg_actor_setup_model_animation` |
+| `st0a 0x80115900` | `St0a_shadow_handlers` | data | m7-names64 r1 |
+| `st06 0x80124964` | `St06_shadow_handlers` | data | m7-names64 r1 |
+| `st10 0x80113E90` | `St10_shadow_handlers` | data | m7-names64 r1 |
+| `st0c 0x8010CE80` | `St0c_shadow_handlers` | data | m7-names64 r1 |
+| `st11 0x80109C28` | `St11_shadow_handlers` | data | m7-names64 r1 |
+| `include/ovl/stgrec.h` | `StgProbeRec` (`probe`) | type | behaviour (m7-matchsweep4 r1, corrected in m7-matchsweep4fix r1): the kinds that copy one of `f180[0..2]` into +0xC4 as one eight-byte SVECTOR copy (st0a `func_8010A6C0` and its st0c/st10/st11 copies); the reader of those positions is `func_80030418` (record and player +0xC4/+0xC6/+0xC8), called by the walker right after the `f180[0]` copy; the probe `func_80030628` reads +0x14/+0x16/+0x18 instead and writes its turned offset through its fourth argument (corrected again in m7-matchsweep4fix2 r1); `docs/record-kinds.md` "The shooter kind and the probe kinds" |
+| `include/ovl/stgrec.h` | `StgShooterRec` (`probe`, `shooter`), `StgShooter308` (`cooldown`, `burst`, `countdown`) | type | behaviour (m7-matchsweep4 r1): the st0a/st0c/st10/st11 shooter: `func_8010B0A8` fires a shot, sets `countdown` = 0x46 and decrements `burst`; `func_8010B374` counts `countdown` down and reloads `burst` = 3, `cooldown` = 0x3C; `func_8010AF04` counts `cooldown` down. m7-matchsweep4fix r1: `prev_f80` (0x348, renamed from `f80_init` in m7-matchsweep4fix2 r1: `func_8010AC9C` stores f80 there, `func_8010B548` compares f80 with it and stores the current f80 back before it returns, so it holds the previous update's f80), `probe_shift` (SVECTOR 0x34C, 2/9/4 from `func_8010AC9C`, `func_80030628`'s third argument), `probe_offset` (VECTOR 0x354, the turned offset `func_80030628` writes) |
+| `st0d 0x80102B14` (type) | `St0dVertexRec` (`vtx`) | type | behaviour (m7-matchsweep4 r1; extent cut to 20 in m7-matchsweep4fix r1): 20 eight-byte vertices from +0x180 whose pad halfword `func_80102B14` sets to a brightness (0x4210, 0xC210); 0x220..0x2C7 opaque (`pad220`), no handler of the kind reads it |
+| `st19 0x80111B1C` | `St19_load_stage_request` | func | Copies a table row into the stage request at `D_800C3558`, sets the stage index to 0x19, and stores the supplied entry index. [m7-names61 r1](naming-log.md#m7-names61-r1) |
+| `st19 0x80114E60` | `St19_setup_stage_entry` | func | Selects sound and sub-record setup calls from the stage ID in `D_800C4C58`. [m7-names61 r1](naming-log.md#m7-names61-r1) |
+| `st17 0x80100BD0` | `St17_init_row_table` | func | Sets up a stage object and three row entries before calling `Stg_row_table_alloc`. [m7-names61 r1](naming-log.md#m7-names61-r1) |
+| `st19 0x80104B80` | `St19_step_part_damage` | func | Applies damage to two tracked parts and spawns or moves their markers after their hit points fall below zero. [m7-names61 r1](naming-log.md#m7-names61-r1) |
+| `st17 0x8010052C` | `St17_install_scratchpad_tables` | func | Installs six stage table addresses in scratchpad 0x58 through 0x6C and clears `D_800B5320`. [m7-names60 r1](naming-log.md#m7-names60-r1) |
+| `st17 0x80117A40` | `St17_request_entry_2arg` | func | Requests stage 0x17 with the supplied entry mode and resets the associated fields in the stage request record identified in `include/stgreq_ids.h`. Its first argument is unused. [m7-names60 r1](naming-log.md#m7-names60-r1) |
+| `st17 0x80117BEC` | `St17_copy_title_record_entry` | func | Reads a descriptor from `D_801219C8` and copies its halfwords into the selected title record in `D_800BBA94`. [m7-names60 r1](naming-log.md#m7-names60-r1) |
+| `st17 0x80119A14` | `St17_request_entry` | func | Requests stage 0x17 with the supplied entry mode and resets the associated fields in the stage request record identified in `include/stgreq_ids.h`, like st1e's `Stg_request_entry`. [m7-names60 r1](naming-log.md#m7-names60-r1) |
+| `st17 0x80119A78` | `St17_draw_screen_tint` | func | Queues a full-screen semitransparent tile and its draw mode, selecting its red value from scratchpad flags. [m7-names60 r1](naming-log.md#m7-names60-r1) |
+| `st19 0x8010FC58` | `St19_step_timed_sparks` | func | Advances the spark record counter on scratchpad mask 0x01, calls the spark drawing routine, and calls `func_80031988` at the table-selected time. [m7-names60 r1](naming-log.md#m7-names60-r1) |
+| `st19 0x8010FEC4` | `St19_init_table_model` | func | Selects a model table entry from `D_801183C0`, builds the record matrix with `RotMatrixYXZ` and `ScaleMatrix`, and copies the entry position. [m7-names60 r1](naming-log.md#m7-names60-r1) |
+| `st19 0x8010FCD4` | `St19_sparks_step_draw` | func | Proposed for the FUNCTIONAL routine. Advances the sixteen spark counters in the record and fills one primitive from `func_8002D464` per spark. [m7-names60 r1](naming-log.md#m7-names60-r1) |
+| `st05 0x8010573C` | `St05_step_flag_606` | func | Consumes scene flag 0x606 to advance the handler and update the first record in `D_80138038`. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st05 0x8010582C` | `St05_step_flag_607` | func | Consumes scene flag 0x607 to advance the handler and update the record at `D_8013803C`. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st05 0x80105944` | `St05_step_flag_608` | func | Consumes scene flag 0x608 to advance the handler, then uses its timer and later scene flags to update the record at `D_80138040`. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st05 0x80105AA8` | `St05_step_flag_609` | func | Consumes scene flag 0x609 and updates the record at `D_80138044` as the handler and its timer advance. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st05 0x8012B484` | `St05_spawn_kind_1F` | func | Allocates a record with `func_80031518` and initializes kind 0x1F, position, sub-kind, owner index and slot. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st05 0x8012AFA0` | `St05_finish_scene_from_flags` | func | Requires flags 0x671 and 0x672, then selects a scene from 0x575 and 0x576 and updates completion flags. [m7-names61 r1](naming-log.md#m7-names61-r1) |
+| `st05 0x8012C1F4` | `St05_step_message_32` | func | Requests message 0x32 through `func_80053A08` after the player readiness check and waits for the message and sound before resetting the record. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st05 0x8012C29C` | `St05_step_message_34` | func | Requests message 0x34 through `func_80053A08` after the player readiness check and waits for the message and sound before resetting the record. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st1a 0x80126780` | `Stg_init_tile_pair_flag_56` | func | Tests scene flag 0x56 during initialization and uses `Map_cell_tile` and `func_8003AC9C` to update two tiles when set. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st1a 0x80126550` | `Stg_init_tile_pair_flag_5A` | func | Tests scene flag 0x5A during initialization and uses `Map_cell_tile` and `func_8003AC9C` to update two tiles when set. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st1a 0x801265F4` | `Stg_init_tile_pair_flag_5B` | func | Tests scene flag 0x5B during initialization and uses `Map_cell_tile` and `func_8003AC9C` to update two tiles when set. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st1a 0x80126698` | `Stg_init_tile_pair_flag_5C` | func | Tests scene flag 0x5C during initialization and uses `Map_cell_tile` and `func_8003AC9C` to update two tiles when set. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st08 0x80111A2C` | `Stg_five_tile_anim_init` | func | Initializes the five tile frame and tick slots advanced by `func_80111B08`. It is the first entry in state table `D_8011847C`. [m7-names56 r1](naming-log.md#m7-names56-r1) |
+| `st08 0x80111D60` | `Stg_two_tile_anim_init` | func | Initializes the tile frame and tick slots advanced by `Stg_tile_anim_step`. It is the first entry in state table `D_80118508`. [m7-names56 r1](naming-log.md#m7-names56-r1) |
+| `st1a 0x801130D0` | `Stg_text_advance_cursor` | func | m7-formfix1 r1. Advances the scrolling-text cursor once per frame. The markers 0x7E and 0x7F hold and restart it, respectively. |
+| `st0e 0x8010381C` | `Stg_state_tint_step` | func | m7-names54 r1. Runs the stage record’s state handler and advances the packed tint or counts down its hold. The 272 B body shares the master family name from st13. |
 | `st08 0x80108040` | `Stg_init_animated_object` | func | m7-remh0b r1: Initializes the animated object from the first table entry and stores its continuation table. |
 | `st03 0x8010B6D0` | `Stg_init_fixed_position_object` | func | m7-remh0b r1: Initializes the stage object at a fixed position and facing, then starts animation zero. |
 | `st08 0x80106254` | `Stg_init_inward_slide` | func | m7-remh0b r1: Initializes a mover from a random side facing inward and allocates its helper. |
@@ -674,16 +720,16 @@ What happens elsewhere (measured on the loader rename):
 | `st1e 0x801031D8` | `Stg_finish_sprite_scroll` | func | behaviour (m7-solsw91): D_801058DC state 2 increments scene byte +5 and releases scroll record; no family; `rename.py`. |
 | `st1e 0x8010320C` | `Stg_draw_scroll_sprite` | func | behaviour (m7-solsw91): called three times per row by the pool scroll; emits/links an FT4 from sprite UVs; no family; `rename.py`. |
 | `st1e 0x80105330` | `Stg_scroll_sprite_data` | data | behaviour (m7-solsw91): 195 four-byte sprite entries then 168 four-byte scroll rows; users confined to pool and its PC fixture; `rename.py`. |
-| `st1e 0x801000AC` | `Stg_install_object_tables` | func | proposed (m7-solsw91): Installs six object-table addresses in scratchpad 0x58..0x6C and clears D_800B5320. |
+| `st1e 0x801000AC` | `Stg_install_object_tables` | func | behaviour (m7-names62 r1): Installs six object-table addresses in scratchpad 0x58..0x6C and clears D_800B5320. |
 | `st1e 0x8010029C` | `Stg_dispatch_entry_controller` | func | proposed (m7-solsw91): Stage/entry bytes select a nested handler table; invokes it on D_800989F8. |
 | `st1e 0x80101118` | `Scene_call_active_handler` | func | proposed (m7-solsw91): Unless f08 is 0xFF, calls word 1 of the callback table at fA4 on the record. |
-| `st1e 0x80101158` | `Stg_step_scene_controller` | func | proposed (m7-solsw91): Waits for player/fade/cue, starts the script, steps callbacks, then prepares a stage-0x15 request. |
-| `st1e 0x80101930` | `Stg_spawn_radial_effect` | func | proposed (m7-solsw91): Allocates kind 0x38; stores center x/z, zero radius, heading and radial speed, consumed by func_801019C0. |
-| `st1e 0x801019C0` | `Stg_step_radial_effect` | func | proposed (m7-solsw91): Grows fDC by fE0; positions x/z around fCC/fD4 using sine/cosine of fDE; updates position and matrix. |
+| `st1e 0x80101158` | `Stg_step_scene_controller` | func | behaviour (m7-names62 r1): Waits for player/fade/cue, starts the script, steps callbacks, then prepares a stage-0x15 request. |
+| `st1e 0x80101930` | `Stg_spawn_radial_effect_38` | func | behaviour (m7-names62 r1): Allocates kind 0x38 and stores its center x/z, zero radius, heading and radial speed. |
+| `st1e 0x801019C0` | `Stg_step_radial_effect` | func | behaviour (m7-names62 r1): Grows fDC by fE0; positions x/z around fCC/fD4 using sine/cosine of fDE; updates position and matrix. |
 | `st1e 0x8010033C` | `Stg_request_entry` | func | behaviour (m7-solsw91): stage 0x1E + entry request; `stgreq_ids.h`, six pool callers; `rename.py`. |
-| `st1e 0x80101078` | `Stg_start_scene_script` | func | behaviour (m7-solsw91): state 3 of `func_80101158`; starts D_8010496C, spawns 12 actors + kind-6 effect; `rename.py`. |
+| `st1e 0x80101078` | `Stg_start_scene_script` | func | behaviour (m7-solsw91): state 3 of `Stg_step_scene_controller`; starts D_8010496C, spawns 12 actors + kind-6 effect; `rename.py`. |
 | `main 0x8003BE6C` | `Actor_reset_stage` (proposed; `func_8003BE6C` retained) | func | behaviour: reset an actor for a stage, copying its D_8008A04C row (func_800425FC) and restoring defaults or Cd_sector_ring save fields. MATCHING, m7-solsw50 r1; a complete rename reaches PC fixtures outside this worker's source pool. |
-| `st05 0x801090AC` | `func_801090AC` (retained) | func | m7-solsw30 r1: turn step using player/object positions; stage object and sub flag identities remain unknown. FUNCTIONAL (review r1: D7); readable record, sub and turn_step locals. |
+| `st05 0x801090AC` | `Stg_turn_relative_to_player` | func | behaviour: updates the heading from the player and object positions through `func_80031BEC`. Same 236 B body as the named st03 copy at `0x8010641C`. MATCHING (D7 R2). [m7-names55 r1](naming-log.md#m7-names55-r1) |
 | `main 0x80013578` | `Title_toggle_stage` (proposed; `func_80013578` retained) | func | m7-solsw20 r1: title task kind 0 toggles task byte 3, selects stage 1 or 7, clears the sub-index, writes the transition byte and restarts the main task; MATCHING. A complete rename reaches PC fixtures outside this worker's source pool. |
 | `st1d 0x8010D27C` | `func_8010D27C` (retained) | func, FUNCTIONAL | Initializes actor type, descriptor life, hit flags, motion and animation; actor kind uncertain. Readable `actor_bytes`, `tail`, `type_life` locals retained in the restored FUNCTIONAL body; private tail view removed after D7 review (m7-solsw16 r1). |
 | `st0e 0x80102724`, `st1d 0x80108670` | `Stg_actor_variant_init` (retained) | func, FUNCTIONAL | Initializes actor life, descriptor flags, motion and animation. Short comment and readable `actor`, `block`, `type_life`, `type_flags` locals retained in the restored FUNCTIONAL bodies; +0x384 remains uncertain and the private tail view is removed (m7-solsw16 r1). |
@@ -1420,13 +1466,13 @@ T9zy (m7-card-t9zy): `main:func_8002F884` (MATCHING, 164 B, the pool handler `fu
 
 See [historical naming note 18](naming-log.md#historical-naming-note-18) in the naming log.
 
-T9zy (m7-card-t9zy, r3 review P3): `main:func_80039E50` (FUNCTIONAL, with the functest `src/pc/functest/func_80039E50.c`) has a header comment (the camera's start on the player) and the locals `cur` (the camera's current yaw, masked to 0xFFF) and `yaw` (the goal yaw: the player's turn plus half a turn); the camera block is addressed through `CAMW` / `CAMB` offsets (PS1-layout, as in `Camera_move_start`). It keeps its `func_` name until it matches; the proposed name is `Camera_start_player` (row below).
+T9zy (m7-card-t9zy, r3 review P3): `main:Camera_start_player` (was `func_80039E50`, MATCHING since retry36d, `6468cc0b7`, with the functest `src/pc/functest/Camera_start_player.c`) has a header comment (the camera's start on the player) and the locals `cur` (the camera's current yaw, masked to 0xFFF) and `yaw` (the goal yaw: the player's turn plus half a turn). Retry36d matched it using the typed `CameraWork` record.
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x80039FFC` | `Camera_move_start` | func | behaviour: starts a camera move to a new aim: copies the 16-byte target vector to the camera block (+0x88), stores the distance (+0x3C), the goal yaw (masked, +0x40) and the pitch (+0x44), loads the move's defaults and lets the yaw take the short way round. MATCHING. Sibling of `Camera_translate` (0x80039D38) in the same file. Callers: `Moji_cmd_A5_aim_camera`, st03 `func_8010263C`, st08 `func_80102498` |
 | `0x80055868` | `Moji_cmd_A5_aim_camera` | func | behaviour: the message-script command of opcode 0xA5 (an entry of the command table `D_8008A91C`, `MojiCmdFn`): reads the script's target, height, distance, turn and tilt and starts the camera aimed at it (`func_80039FAC`, or `Camera_move_start` when the scene flag `D_800C4C48` is set), then waits for the move and steps the script 0xB bytes. MATCHING |
-| `0x80039E50` | `Camera_start_player` | func (proposed) | behaviour: starts the camera on the player: the target is the player's position lowered by 0x96, the goal yaw the player's turn plus half a turn (short way round as in `Camera_move_start`), distance 0x200, pitch 0x30. FUNCTIONAL, `src/pc/functest/func_80039E50.c` |
+| `0x80039E50` | `Camera_start_player` (was `func_80039E50`) | func | behaviour: starts the camera on the player: the target is the player's position lowered by 0x96, the goal yaw the player's turn plus half a turn (short way round as in `Camera_move_start`), distance 0x200, pitch 0x30. MATCHING since retry36d (`6468cc0b7`). |
 
 ### The m7-sweep65 conversions (r1, 2026-10-22): names kept
 
@@ -1471,7 +1517,7 @@ See [historical naming note 21](naming-log.md#historical-naming-note-21) in the 
 |---|---|---|---|
 | `0x80105620` (st0c) | `Stg_player_in_front_box` | func | as st05's (T9zv): behaviour, the player stands inside a box centred `ahead` position units in front of the object along its heading, half-width `margin`. MATCHING; renamed in the t9zz review P3 (its ten callers' formlint findings resolved in the same commit) |
 | `0x80039FAC` | `Camera_move_start_scene_hold` | func | behaviour: saves the scene bytes `D_800C4C49` / `D_800C4C48` in `D_80098674` / `D_80098670`, sets them to 0xFF and 1, then calls `Camera_move_start`. MATCHING; ~50 overlay callers (a scene state or stage object that aims the camera); renamed in the t9zz review P3 |
-| `0x80039E18` | `Camera_move_end_scene_restore` | func | behaviour: writes the two saved bytes back, then `func_80039E50` (`Camera_start_player`, proposed in T9zy). MATCHING; renamed in the t9zz review P3 |
+| `0x80039E18` | `Camera_move_end_scene_restore` | func | behaviour: writes the two saved bytes back, then `Camera_start_player`. MATCHING; renamed in the t9zz review P3 |
 | `0x8010D400` (st03) | `Stg_face_near_obj_step` | func (proposed) | behaviour: a handler (entry 2 of the state-handler table `D_80117110`, also called by `func_80105178` at stage 5) whose states 0 and 1 copy the position of the near-object `rec->f0C` names to +0x354 and turn +0x56 toward it by `func_80031BEC`'s angle, state 0 first clearing +0xAC, setting the turn limit +0x64 = 0x20 and stepping on. FUNCTIONAL (`src/pc/functest/st03_func_8010D400.c`); the symbol stays `func_8010D400` until it matches |
 
 At the merge into master (2026-10-23) `st0c:func_80100C18` kept m7-sweep67's conversion (`Stg_entry_setup`, the family's form); T9zz's duplicate conversion of it was dropped.
@@ -2438,7 +2484,7 @@ face/UV words, depth/clip results, grid corners and primitive links.
 | `0x8005BFC0` | `Timer_write_glyphs` (was `func_8005BFC0`) | func | behaviour: writes a 30 Hz frame count as five glyphs of the digit table `D_8008D028` at out+6 (the frame within the tenth), +5 (tenths), +3, +2 (seconds) and +0 (minutes); called by the number-template MojiDrawFn (game_800485E4.c) with `D_800989E0` or a `D_800C1B94` entry, neither named. MATCHING since m7-cgen1a r2 (was FUNCTIONAL with this proposed name) |
 | `func_8003B4BC` | `Stage_choice_increment` (proposed); readable parameters/locals kept | func | FUNCTIONAL (m7-solsw2 r1: its match was a device, demoted in review); increments a packed two-bit choice selected by the signed group byte D_80089F04. Negative inputs fail; value 3 returns zero without a store. Rename would reach PC fixture files outside the pool; tables keep address names because their wider role is unknown. |
 | `0x8003B540` | `Stage_choice_set` (proposed) | func | FUNCTIONAL (m7-solsw2 r1: its match was a device, demoted in review); sets the selected packed choice in D_800BD3B8, using the signed group byte D_80089F04. The state is not masked. Rename would reach callers and PC fixtures outside the pool; the tables retain address names pending wider ownership evidence. |
-| `func_8003A264` | `Camera_reset_behind_player` (proposed); readable parameters/locals kept | func | FUNCTIONAL; Copies the current camera setup and resets its pivot to the player, with Y minus 150. Aims yaw opposite the player heading using the strict shorter arc; exact half-turn ties keep the yaw values. Globals with unproved ownership/meaning retain address names. |
+| `0x8003A264` | `Camera_reset_behind_player` (was `func_8003A264`) | func | MATCHING since retry36d (`23358a3e2`). Copies the current camera setup and resets its pivot to the player, with Y minus 150. Aims yaw opposite the player heading using the strict shorter arc; exact half-turn ties keep the yaw values. Globals with unproved ownership/meaning retain address names. |
 | `func_8006227C` | `Number_draw_narrow` (proposed); readable parameters/locals kept | func | FUNCTIONAL; Appends narrow decimal digit sprites to the supplied packet cursor. The low flag byte limits width; upper flags select zero handling. Returns the advanced cursor, retaining its PS1 address segment. Globals with unproved ownership/meaning retain address names. |
 | `func_80067B7C` | same (main) | func | kept (m7-retry10c r1, MATCHING): frame counter `D_800C1B24` to six h:mm:ss digit glyphs (`D_8008D028`) at `D_80097FF4..FB`; locals `sec`, `min`, `hr`, `d` (the current digit). The old proposal `Save_timer_write_clock` is dropped: the clock text's owner is not proven. |
 | `func_800679B8` | same (main) | func | kept (m7-retry10c r1, MATCHING): frame counter `D_800C1B1C` to six h:mm:ss digits (`D_80098800..05`) and their glyphs (`D_8008D028` into `D_80097FD4..DB`); locals `sec`, `min`, `hr`, `d` (the current digit). Twin of `func_80067B7C`. |
@@ -2594,6 +2640,21 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st09 0x8010A68C`, `st1d 0x80113788`, `st09 0x8011661C`, `st13 0x8010405C`, `st09 0x8010BED8`, `st09 0x8010E94C`, `st05 0x801090AC`, `st11 0x80101218`, `st14 0x80111330` | kept (no honest name yet) | funcs | MATCHING (m7-rul111c r1, D7 R1/R2 and small Q5; the F789 pair st13 0x80100CA0 / st1a 0x80116874 went back to FUNCTIONAL in r2): per-frame steps, timed step handlers and init steps of stage objects whose kind the code does not show; comments and locals in [the log](naming-log.md#m7-rul111c-r1). |
 | `main 0x8003B4BC`, `main 0x8003B540` | `Stage_choice_increment`, `Stage_choice_set` | func | behaviour (m7-retry34a r1, MATCHING): the setters of the 2-bit stage choice in `D_800BD3B8` that `func_8003B2D4` reads (increment with a full-choice test; set unmasked); the names proposed in m7-solsw2 are applied now that both match. "Stage choice" is the working name of the comments, not a Capcom name; the getter keeps its `func_` name |
 | `main 0x80046A0C` | `Stage_effect_pickup_test` (was `func_80046A0C`) | func | behaviour (m7-retry34a r1, MATCHING): the pick-up test of a stage effect record (the closing step of its four movers): the player inside the record's box (reach `D_80097EEC[kind][entry]`) sets f08 = 5 and hands the row's amount to `Game_zenny_add` (kind 0) or `func_80043340`. "Stage effect" is the working name of the comments (as `Stage_effect_spray`, proposed), not a Capcom name |
+| `st1c 0x8010001C` | `Stg_install_object_tables` | func | Stores six object table addresses in scratchpad 0x58..0x6C and clears D_800B5320. Identical to the st16 copy in the family scan. |
+| `st1c 0x80100360` | `St1c_scene_flag_score_band` | func | Totals the weights of set scene flags 0x38..0x3F and returns the 0..3 band used by two scene handlers. |
+| `st1c 0x80103C8C` | `St1c_scene_flag_weights` | data | The score helper indexes this byte table directly by scene flag. |
+| `st1c 0x80102DF8` | `St1c_first_set_flag_index_54B` | func | Returns the first set flag's index relative to 0x54B, or 0xFF when all eight are clear. |
+| `st15 0x80100CC8` | `St15_apply_vertex_pair_0F_10` | func | Resets the script counter and applies the current value to vertices 0x0F and 0x10. |
+| `st15 0x80100D24` | `St15_apply_vertex_pair_11_12` | func | Resets the script counter and applies the current value to vertices 0x11 and 0x12. |
+| `st15 0x801011FC` | `St15_apply_vertex_pair_10_11` | func | Resets the script counter and applies the current value to vertices 0x10 and 0x11. |
+| `st15 0x80101258` | `St15_apply_vertex_pair_12_13` | func | Resets the script counter and applies the current value to vertices 0x12 and 0x13. |
+| `st15 0x80100EA8` | `St15_trigger_vertex_scripts_0F_12` | func | Compares two six-byte schedules against scene keys, selects scripts for pairs 0x0F/0x10 and 0x11/0x12, and advances the matching cursors. |
+| `st15 0x801013DC` | `St15_trigger_vertex_scripts_10_13` | func | Compares two six-byte schedules against scene keys, selects scripts for pairs 0x10/0x11 and 0x12/0x13, and advances the matching cursors. |
+| `st15 0x80108504` | `St15_vertex_schedule_0F_10` | data | Points to the next six-byte scene trigger for vertices 0x0F and 0x10. |
+| `st15 0x80108508` | `St15_vertex_schedule_11_12` | data | Points to the next six-byte scene trigger for vertices 0x11 and 0x12. |
+| `st15 0x8010851C` | `St15_vertex_schedule_10_11` | data | Points to the next six-byte scene trigger for vertices 0x10 and 0x11. |
+| `st15 0x80108520` | `St15_vertex_schedule_12_13` | data | Points to the next six-byte scene trigger for vertices 0x12 and 0x13. |
+
 
 ## Per-task naming notes
 
@@ -2616,7 +2677,7 @@ add rows of the table above here.
 | st18 `D_801078B4 / D_801078BC` | `Stg_vertex5_script_{10,12}` | data (proposed) | These proposed script names require a separate lint-clearing body edit. |
 | st18 `D_801078B8 / D_801078C0` | `Stg_vertex5_ticks_{10,12}` | data (proposed) | These proposed script names require a separate lint-clearing body edit. |
 | st18 `D_801078C4 / D_801078C8` | `Stg_vertex5_schedule_10 / Stg_vertex5_schedule_12` | data | These cursors address six-byte scene triggers for slot 5. |
-| `st16 8010009C` | `Stg_install_object_tables` | func | The proposed name denotes the installer of six scratchpad object tables. |
+| `st16 0x8010009C` | `Stg_install_object_tables` | func | Installs six scratchpad object tables and clears D_800B5320. The family scan identifies the same body in st1c. |
 | `st16 80100280` | `Stg_dispatch_entry` | func | The proposed name denotes stage and entry table dispatch. |
 | `st16 80100668,80100C44` | `Stg_dispatch_entry_{A,B}_step` | func | The proposed names denote active dispatch through word 1 at fA4. |
 | `st16 80100970` | `Stg_request_0A` | func | The proposed name denotes request code 0x0A; its caller is frozen. |
@@ -2629,28 +2690,46 @@ add rows of the table above here.
 | `st16 801014A4,80101F34,80101F84` | `Stg_select_vertex_{A,B,C}_first_script` | func | The proposed names denote selection and reset of the first byte scripts. |
 | `st16 801014CC,80101F5C,80101FAC` | `Stg_select_vertex_{A,B,C}_second_script` | func | The proposed names denote selection and reset of the second byte scripts. |
 | `st16 801014F4,80101FD4` | `Stg_step_vertex_{A,B}_scripts` | func | The proposed names denote vertex updates with script hold and loop controls. |
-| `st16 801022C0` | `StgFx_step_radial_fall` | func | The proposed name denotes parent-relative radial motion under acceleration. |
-| `st16 8010244C` | `StgFx_init_particle_emitter` | func | The proposed name denotes type-6 sprite and radial-state initialization. |
+| `st16 0x801022C0` | `StgFx_step_radial_fall` | func | Updates parent-relative radial motion under acceleration and frees the effect below zero radius. |
+| `st16 0x8010244C` | `StgFx_init_particle_emitter` | func | Initializes the type-6 emitter sprite and radial state. |
 | `st16 801024B8` | `StgFx_step_particle_emitter` | func | The proposed name denotes rotated attachment and four-tick particle emission. |
-| `st16 80102730` | `StgFx_init_attached_sprite` | func | The proposed name denotes initialization of stage-specific sprite words and tint. |
-| `st16 80102788` | `StgFx_step_attached_sprite` | func | The proposed name denotes rotated attachment and a four-frame sprite cycle. |
-| `st16 8010291C` | `StgFx_step_growing_fade` | func | The proposed name denotes an eight-tick fade with size capped at 0x120. |
+| `st16 0x80102730` | `StgFx_init_attached_sprite` | func | Initializes the attached sprite texture words and tint, and resets its frame. |
+| `st16 0x80102788` | `StgFx_step_attached_sprite` | func | Updates the parent-relative position and advances the four-frame sprite cycle. |
+| `st16 0x8010291C` | `StgFx_step_growing_fade` | func | Steps the tint table, grows the sprite up to 0x120 and frees it at tick eight. |
 | `st16 801029E4` | `Stg_advance_record_state` | func | The proposed name denotes incrementing record byte 0x08. |
-| `st16 801029F8` | `StgFx_spawn_sprite_pair` | func | The proposed name denotes parent-relative sprites with sizes 0x90 and 0x24. |
+| `st16 0x801029F8` | `StgFx_spawn_sprite_pair` | func | Allocates two parent-relative type-6 sprites with sizes 0x90 and 0x24. |
 | st16 `StgScriptCur` | `script/value/previous/index_{10,12}` | fields (proposed) | The proposed names describe both byte-script cursors; member names stay unchanged. |
 | `st16 80102CF4` | `StgFx_spawn_attached` | func | The proposed name denotes type-6 allocation with parent, offset and variant. |
 | `st16 80102E58` | `Stg_anim_step` | func | The proposed name denotes entry timing and palette stepping. |
 | `st16 801030B4` | `Stg_anim_advance_entry` | func | The name is proposed because lint needs a body edit. |
-| `st18 80100004` | `Stg_install_object_tables` | func | The proposed name denotes the installer of six scratchpad object tables. |
+| `st18 0x80100004` | `Stg_install_object_tables` | func | Writes six scratchpad table pointers and clears D_800B5320. |
 | `st18 801001E8` | `Stg_dispatch_entry` | func | The proposed name denotes stage and entry table dispatch. |
-| `st18 801007C0,8010131C` | `Stg_apply_slot{5,6}_vertex_pair_10` | func | The proposed names denote updates to vertex pair 0x110010. |
-| `st18 8010081C,80101378` | `Stg_apply_slot{5,6}_vertex_pair_12` | func | The proposed names denote updates to vertex pair 0x130012. |
+| `st18 0x801007C0` | `Stg_apply_slot5_vertex_pair_10` | func | Resets tick and applies script byte to 0x110010. |
+| `st18 0x8010131C` | `Stg_apply_slot6_vertex_pair_10` | func | Resets tick and applies script byte to 0x110010. |
+| `st18 0x8010081C` | `Stg_apply_slot5_vertex_pair_12` | func | Resets tick and applies script byte to 0x130012. |
+| `st18 0x80101378` | `Stg_apply_slot6_vertex_pair_12` | func | Resets tick and applies script byte to 0x130012. |
 | `st18 80100878,801013D4` | `Stg_step_slot{5,6}_vertex_scripts` | func | The name is proposed because lint needs a body edit. |
-| `st18 801009A0,801014FC` | `Stg_trigger_slot{5,6}_vertex_scripts` | func | The proposed names denote script selection from six-byte scene triggers. |
-| `st18 80100AE8` | `Stg_init_vertex_schedule_and_brightness` | func | The proposed name denotes schedule initialization and 24 brightness stores. |
-| `st18 80100B74,80100BC0,80100C0C,80100C58,80100CA4,80100DCC,80100E18,80100E64,80100EB0` | `Stg_start_animation_{10,11,12,13,14,17,18,19,1A}` | func | The proposed names identify one-shot animation selection in address order. |
-| `st18 801016B8,80101704,80101750,8010179C,801017E8,80101834,80101880,801018CC` | `Stg_start_animation_{1,2,3,4,5,6,7,8}` | func | The proposed names identify one-shot animation selection in address order. |
-| `st18 80101918` | `Stg_step_scheduled_animation` | func | The proposed name denotes phase, animation and vertex-schedule updates. |
+| `st18 0x801009A0` | `Stg_trigger_slot5_vertex_scripts` | func | Selects scripts from six-byte scene entries and steps them. |
+| `st18 0x801014FC` | `Stg_trigger_slot6_vertex_scripts` | func | Selects scripts from six-byte scene entries and steps them. |
+| `st18 0x80100AE8` | `Stg_init_vertex_schedule_and_brightness` | func | Sets schedule cursors and 24 brightness halfwords. |
+| `st18 0x80100B74` | `Stg_start_animation_10` | func | Starts 0x10 once at state zero. |
+| `st18 0x80100BC0` | `Stg_start_animation_11` | func | Starts 0x11 once at state zero. |
+| `st18 0x80100C0C` | `Stg_start_animation_12` | func | Starts 0x12 once at state zero. |
+| `st18 0x80100C58` | `Stg_start_animation_13` | func | Starts 0x13 once at state zero. |
+| `st18 0x80100CA4` | `Stg_start_animation_14` | func | Starts 0x14 once at state zero. |
+| `st18 0x80100DCC` | `Stg_start_animation_17` | func | Starts 0x17 once at state zero. |
+| `st18 0x80100E18` | `Stg_start_animation_18` | func | Starts 0x18 once at state zero. |
+| `st18 0x80100E64` | `Stg_start_animation_19` | func | Starts 0x19 once at state zero. |
+| `st18 0x80100EB0` | `Stg_start_animation_1A` | func | Starts 0x1A once at state zero. |
+| `st18 801016B8` | `Stg_start_animation_1` | func | The proposed names identify one-shot animation selection in address order. |
+| `st18 80101704` | `Stg_start_animation_2` | func | The proposed names identify one-shot animation selection in address order. |
+| `st18 0x80101750` | `Stg_start_animation_3` | func | Starts 0x3 once at state zero. |
+| `st18 0x8010179C` | `Stg_start_animation_4` | func | Starts 0x4 once at state zero. |
+| `st18 0x801017E8` | `Stg_start_animation_5` | func | Starts 0x5 once at state zero. |
+| `st18 0x80101834` | `Stg_start_animation_6` | func | Starts 0x6 once at state zero. |
+| `st18 0x80101880` | `Stg_start_animation_7` | func | Starts 0x7 once at state zero. |
+| `st18 0x801018CC` | `Stg_start_animation_8` | func | Starts 0x8 once at state zero. |
+| `st18 0x80101918` | `Stg_step_scheduled_animation` | func | Dispatches phase, ticks animation, and steps scheduled scripts. |
 | `st18 80101AE4` | `Stg_step_sine_height` | func | The name is proposed because lint needs a body edit. |
 | `st18 80101C08` | `Stg_build_object_matrix` | func | The proposed name denotes object-matrix and intensity construction. |
 | `st18 80101D94` | `Stg_spawn_type_0B` | func | The proposed name denotes allocation of a type-0x0B small-pool slot. |
@@ -2792,7 +2871,10 @@ add rows of the table above here.
 | `st0d func_80102068` | `func_80102068` (retained) | func | Behaviour (m7-solsw127 r1): Copies the actor motion to its previous-frame fields, dispatches D_8010D440[f08] with its init cursor, then updates the animation when fAC changes. The actor kind is unidentified, and the st17 family member is outside this pool. |
 | `st0d func_80103828` | `func_80103828` (retained) | func | Behaviour (m7-solsw127 r1): Copies actor motion to its previous-frame fields, calls the state and init-script steps, then updates animation when fAC changes. The actor kind is unidentified; the function and shared globals retain their address names. |
 | `support 0x801D8704` | `Support_model_b_init` | func | proposed; m7-solsw129 r1: initializes the second SUPPORT model record, called by Support_call_handler_b; rename would reach the out-of-pool PC fixture. |
-| `st1d 0x8010253C` | `Stg_link_wait_step` | func (proposed) | proposed, m7-solsw126 r1: advances the signed timer at +0x430 to 60; then starts animation 7 for target 0xFF or updates the linked object flags, resets the timer and advances state. FUNCTIONAL (D7; promotion refused 2026-11-06); declaration and functest users are outside the pool files, so the symbol stays unchanged. |
+| `st1d 0x8010253C` | `Stg_link_wait_step` | func (proposed) | Proposed in m7-solsw126 r1. Advances the signed timer at +0x430 to 60, then starts animation 7 for target 0xFF or updates the linked object's flags, resets the timer and advances state. See [m7-retry40b r1](naming-log.md#m7-retry40b-r1) for the typed timer form. |
+| `st02 0x80100694` | `Stg_scene_link_flags_init` | func (proposed) | When the scene phase is zero, initializes scene globals and a linked record's flag, then starts the effect using the target at f30. See [m7-retry40b r1](naming-log.md#m7-retry40b-r1). |
+| `st19 0x80113460` | `func_80113460` (retained) | func | Starts animation 6 on entry. In stages 0xA and 0x1E, applies selector 0xF to the actor's 0x4E0 block. The actor kind is unknown. |
+| `st08 0x8010F6C4` | `Stg_route_limit_speed` | func (proposed) | Uses the relative position and speed of a route actor ahead on the same axis cell to limit this actor's target speed. See [m7-retry40b r1](naming-log.md#m7-retry40b-r1). |
 | `st14 0x8010A138` | `Stg_state_tint_step` | func (proposed) | This function dispatches state handlers and updates tint bytes. The name is attested in master st13 and remains proposed because swfix changes st09 and st13 family files; [task log](naming-log.md#m7-names21-r1). |
 | `st05 0x80118D74` | `Math_distance_3s16` | func (proposed) | This function returns the square root of the sum of three squared coordinate differences. The name is attested in master main and remains proposed because swfix changes st05 and shl_05 family files; [task log](naming-log.md#m7-names21-r1). |
 | `st1c 0x80102D50` | `Stg_player_in_front_box` | func | the same function as st05 `0x8010FD68`, st0c `0x80105620` and st12 `0x80104470`, which carry this name (identical asm, `tools/families.py`): the player lies in a box in front of the object, half-size `margin`. MATCHING; m7-names33 r1: the rename stays in st1c (its nine call sites and three declarations, all in text.c) |
@@ -2851,3 +2933,11 @@ add rows of the table above here.
 | `st09 0x80111218` | `Stg_turn_to_box_midpoint` | func | behaviour (m7-remh0 r1, MATCHING): chooses a box midpoint from the facing/player turn test, derives a twelve-frame yaw step, then turns and marks the sub-record complete. Locals `rec`, `turn_state`, `player`, `goal`; box tables and shared fields retain offset names. |
 | `st0d 0x8010390C` | `Stg_step_scene_animation` | func | behaviour (m7-remh0 r1, MATCHING): advances the animation script against the scene phase/tick, applies movement and yaw, and selects the next script. Locals `fixed_step`, `position_step`, `scene_tick` describe their values; actor identity, script tables and shared fields retain offset names. |
 | `st0f 0x80103A74` | `Stg_step_player_turn_sequence` | func | behaviour (m7-remh0 r1, MATCHING): turns toward the player, waits for the scene camera, turns back toward the saved sub-record yaw, and restores player flags. `pl` becomes `player`; `rec`, `sub`, `turn`, `phase` already describe their roles. Actor identity and shared fields retain offset names. |
+| `st00 0x80108D48` | `Stg_turn_to_box_midpoint` | func | behaviour (m7-names58 r1, MATCHING): exact assembly family copy of st09 `Stg_turn_to_box_midpoint` at 0x80111218. Selects a box midpoint from player position and actor facing, then steps yaw and marks the linked turn complete. |
+| `st00 0x80100598` | `St00_start_transition_from_event` | func | behaviour (m7-names58 r1, MATCHING): scans D_8011ADF8 and passes the first set scenario flag's transition mode to func_8001DDE4. |
+| `st13 0x801079DC` | `St13_request_area_message_once` | func | behaviour (m7-names58 r1, MATCHING): requests stage text slot 4, entry 7 when scenario flags 0x4C and 0x644 are clear. Sets the message latch 0x644 on request and clears the area state. |
+| `st03 0x8010E5C8`, `st05 0x80116668`, `st06 0x80115BAC`, `st08 0x80107C70`, `st0a 0x8010B938`, `st0c 0x801088B8`, `st10 0x801085DC`, `st12 0x80105308`, `st1b 0x80107334` | `Stg_leash_obj_init` | func | behaviour (m7-rulings2 r1, MATCHING, 9 copies): state 0 sets up the leash kind, saves its ground-relative position as home, seeds the wander countdown and starts animation. |
+| `st0b 0x8010AE94` | `St0b_init_oscillating_actor` | func | behaviour (m7-rulings2 r1, MATCHING): initializes the oscillation and signed yaw step for kind 0x1D. |
+| `st04 0x801067A8` | `St04_init_kind_13` | func | Kind 0x13 initializer. [Evidence](hard-m7-foundwork1.md) |
+| `st17` record kind of `func_8010B7A4` / `func_8010B68C` | `St17CursorRec` (`points` 0x180, `cursor` 0x4E0) | type | layout (m7-matchsweep5 r1): fifteen 8-byte effect points read by index 0..14 and the cursor block whose words 0x24..0x30 hold the four effect records; offsets asserted. |
+| `st17 0x8011BCC8` (`D_8011BCC8`) | `St17PointPick` (`point`, `drop`) | type | layout (m7-matchsweep5 r1): four 2-byte picks; splat's `D_8011BCC9` is `.drop` of entry 0. The table keeps its `D_` name (data only, no source name). |
