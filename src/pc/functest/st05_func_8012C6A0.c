@@ -62,7 +62,10 @@ typedef struct { int kind; long long a, b; } Call;
 static void run(void (*fn)(StgRec *), u32 msg0, int is344) {
     static const u8 states[] = {0, 1, 2, 3, 4, 0xff};
     static const u32 wins[] = {0, 0x08000000u, 0xF7FFFFFFu, 0xFFFFFFFFu};
-    static const u8 f0fs[] = {0, 1, 0x7f, 0x80};
+    static const u8 f0fs344[] = {0, 1, 0x7f, 0x80};
+    /* func_8012C6A0 reads the count as D_800C1B94[f0F * 3].zero (Rec16[15]): entries inside the table only (the game uses 0..2) */
+    static const u8 f0fs6A0[] = {0, 1, 2, 4};
+    const u8 *f0fs = is344 ? f0fs344 : f0fs6A0;
     static const u8 d18s[] = {0, 2, 3, 0xff};
     static const u32 cnts[] = {0, 1, 2, 3, 0xFFFFFFFFu};
     static const s32 rets[] = {0, 1, (s32)(1u << 31)};
