@@ -913,7 +913,7 @@ void func_8012AB24(StgRec *record) {
                 func_8001DA8C(0x672);
             }
             func_8012AFA0();
-            *(u32 *)((u8 *)record + 0x44) /* PS1-layout */ = PS1_A(fx);
+            STG_SET_HALF_PAIR_WORD(record->f44, record->f46, PS1_A(fx));
             record->f00 &= 0xFD;
             record->f09++;
         }
