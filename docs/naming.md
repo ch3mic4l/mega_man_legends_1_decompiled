@@ -2884,3 +2884,4 @@ add rows of the table above here.
 | `st00 0x80108D48` | `Stg_turn_to_box_midpoint` | func | behaviour (m7-names58 r1, MATCHING): exact assembly family copy of st09 `Stg_turn_to_box_midpoint` at 0x80111218. Selects a box midpoint from player position and actor facing, then steps yaw and marks the linked turn complete. |
 | `st00 0x80100598` | `St00_start_transition_from_event` | func | behaviour (m7-names58 r1, MATCHING): scans D_8011ADF8 and passes the first set scenario flag's transition mode to func_8001DDE4. |
 | `st13 0x801079DC` | `St13_request_area_message_once` | func | behaviour (m7-names58 r1, MATCHING): requests stage text slot 4, entry 7 when scenario flags 0x4C and 0x644 are clear. Sets the message latch 0x644 on request and clears the area state. |
+| `st04 0x801067A8` | `St04_init_kind_13` | func | Kind 0x13 initializer. [Evidence](hard-m7-foundwork1.md) |

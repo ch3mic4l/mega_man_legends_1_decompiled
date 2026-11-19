@@ -428,7 +428,7 @@ extern u32 D_80098844;
 extern u8 D_8010CA64[];
 extern u8 D_8010CA70[];
 
-/* Record prefix for the actor initialized by func_801067A8. Its +0x384
+/* Record prefix for the actor initialized by St04_init_kind_13. Its +0x384
  * and +0x386 slots are addressed as halfwords in st04. */
 typedef struct {
     STG_REC_HEAD
@@ -449,18 +449,19 @@ typedef struct {
     s16 f382;
     u16 f384;
     u16 f386;
-} St04ActorRec;
-PS1_LAYOUT(St04ActorRec, 0x388);
+} St04Kind13Rec;
+PS1_LAYOUT(St04Kind13Rec, 0x388);
 #ifndef VERSION_PC
-STATIC_ASSERT(STG_OFF(St04ActorRec, f384) == 0x384, st04_actor_off_f384);
-STATIC_ASSERT(STG_OFF(St04ActorRec, f386) == 0x386, st04_actor_off_f386);
+STATIC_ASSERT(STG_OFF(St04Kind13Rec, f384) == 0x384, st04_actor_off_f384);
+STATIC_ASSERT(STG_OFF(St04Kind13Rec, f386) == 0x386, st04_actor_off_f386);
 #endif
 
-/* Init: f54 = f58 = 0, word at +0x64 cleared, f00 |= 2, f56 = (f0C << 9) & 0xE00, func_8002F9C4, words at +0x158/+0x15C set, sub flags = 0x1E, words at +0x34C, +0x350 and +0x35C cleared,
+/* Initializes the kind 0x13 actor and selects its starting animation.
+ * Init: f54 = f58 = 0, word at +0x64 cleared, f00 |= 2, f56 = (f0C << 9) & 0xE00, func_8002F9C4, words at +0x158/+0x15C set, sub flags = 0x1E, words at +0x34C, +0x350 and +0x35C cleared,
  * func_80036478(rec + 0x36C, 0, -0x60), halfwords at +0x384/+0x386 cleared. The descriptor D_80098844[f02] gives its byte 8 to f6E, fB0 and fB2; f78 = D_8010CA64, f10 = D_8010CA70.
  * Switch on f03: 0 -> f08 = 1, f09 = 2, animation 1; 1 -> f08 = 5, f09 = 0, animation 0; 2 -> f08 = 4, f09 = 3, animation 0. Every case sets f15E = 0x4210; cases 0 to 2 also clear the state halfword (state and f0B). */
-void func_801067A8(StgRec *obj) {
-    s32 descriptor_value;
+void St04_init_kind_13(StgRec *obj) {
+    s32 descriptor_byte;
 
     obj->f54 = 0;
     obj->f58 = 0;
@@ -475,14 +476,14 @@ void func_801067A8(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     func_80036478((u8 *)obj + 0x36C, 0, -0x60); /* PS1-layout */
-    ((St04ActorRec *)obj)->f384 = 0;
-    ((St04ActorRec *)obj)->f386 = 0;
-    descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8]; /* PS1-layout: descriptor byte +8 */
+    ((St04Kind13Rec *)obj)->f384 = 0;
+    ((St04Kind13Rec *)obj)->f386 = 0;
+    descriptor_byte = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8]; /* PS1-layout: descriptor byte +8 */
     obj->f78 = PS1_A(D_8010CA64);
     obj->f10 = PS1_A(D_8010CA70);
-    obj->f6E = descriptor_value;
-    obj->fB0 = descriptor_value;
-    obj->fB2 = descriptor_value;
+    obj->f6E = descriptor_byte;
+    obj->fB0 = descriptor_byte;
+    obj->fB2 = descriptor_byte;
     switch (obj->f03) {
     case 0:
         obj->f08 = 1;
