@@ -1399,7 +1399,7 @@ at life 33 of 80, so the forest card's Continue gave +47. m7-pcplay70 puts a det
 - All eight children (`route-woods_boss_gauge`, `-mines`, `-after_boss`, `card-woods-boss-won`, `route-woods_exit_license`,
   `card-forest-entrance`, `card-earned-woods-license`, `card-earned-road-604-survey`) replay every state line identically from either
   card, rand_calls too (step 4; ignored `build/pc/sr107/kids/*-{old,new}/probe.log`).
-- Evidence: `build/pc/sr107/rs/swr3/v015/probe.log` (ignored): life 80 at 30474 and at 30476, `S pass=` lines; no hit after 26710
+- Evidence: `build/pc/sr107/rs/swr3/v015/probe.log`: life 80 at 30474 and at 30476, `S pass=` lines (an ignored log); no hit after 26710
   (`build/pc/sr107/rs/road1/probe.log`: `routesearch.py hits` prints 0 hits to 30400).
 
 ## P-S111: the attack card at full life (m7-segroute111)
