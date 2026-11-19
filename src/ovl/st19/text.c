@@ -2910,12 +2910,59 @@ void func_80105E30(StgRec *r) {
 void func_80030EE8(u8 *, StgPos *, s32);
 s32 func_800302E4(u8 *, u8 *);
 
+/* Kind 0x41 in st19's scratchpad +0x58 dispatch table uses the 0x3C0-byte
+ * pool. Its init and update (func_8010556C and func_80105818) use this work
+ * area at +0x2E8. D_80117B48 dispatches the two firing steps. */
+typedef struct {
+    u32 state_words[3];
+    VECTOR motion;
+    StgPos pos;
+    SVECTOR bounds;
+    struct { s32 f0; s32 f4; } grp[4];
+    u8 chase[0x10];
+    u8 f5C[0xC];
+    s16 muzzle_angles[2];
+    u16 f6C[2];
+    s16 shot_counts[2];
+    u16 f74;
+    u8 f76[5];
+    u8 flags;
+    s8 fire_delay;
+    u8 fire_step;
+    s8 side;
+    u8 f7F;
+    u8 direction;
+    u8 direction_timer;
+    u8 direction_mode;
+} St19MuzzleWork;
+
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    STG_REC_0CC
+    STG_REC_180_GENERIC
+    u8 reserved2C8[0x20];
+    St19MuzzleWork muzzle;
+} St19MuzzleRec;
+
+PS1_LAYOUT(St19MuzzleWork, 0x84);
+PS1_LAYOUT(St19MuzzleRec, 0x36C);
+STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle) == 0x2E8, st19_muzzle_work_off);
+STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.muzzle_angles) == 0x350, st19_muzzle_angles_off);
+STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.shot_counts) == 0x358, st19_muzzle_counts_off);
+STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.fire_delay) == 0x364, st19_muzzle_delay_off);
+STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.fire_step) == 0x365, st19_muzzle_step_off);
+STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.side) == 0x366, st19_muzzle_side_off);
+
 /* Fires from the selected muzzle while its shot count is positive. Reads the
  * actor's points and the player position; spawns a moving piece and an effect,
  * then advances the shot selector. If allocation fails, the effect still reads
  * the original low-RAM position through effect_origin. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D12, edited body): identical arms copy the player coordinates and aim the piece for either muzzle side (F2 ruling, 2026-11-18). */
 void St19_fire_muzzle(StgRec *actor) {
+    St19MuzzleWork *muzzle = &((St19MuzzleRec *)actor)->muzzle;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgRec *piece;
     StgRec *effect_origin;
@@ -2925,21 +2972,21 @@ void St19_fire_muzzle(StgRec *actor) {
     s32 muzzle_angle;
 
     /* NEEDED: separate selector reads, 22 lines, 552 vs 540 B when cached. */
-    if (*(s8 *)&actor->f366 == 0) {
-        remaining = actor->f354.z;
-    } else if (*(s8 *)&actor->f366 == 1) {
-        remaining = actor->f354.w;
+    if (((St19MuzzleRec *)actor)->muzzle.side == 0) {
+        remaining = ((St19MuzzleRec *)actor)->muzzle.shot_counts[0];
+    } else if (((St19MuzzleRec *)actor)->muzzle.side == 1) {
+        remaining = ((St19MuzzleRec *)actor)->muzzle.shot_counts[1];
     } else {
         return;
     }
     if (remaining <= 0) {
-        *(u8 *)&actor->f364 = 0x14;
-        *(u8 *)((u8 *)actor + 0x365) = 0; /* PS1-layout */
-        *(u8 *)&actor->f366 ^= 1;
+        ((St19MuzzleRec *)actor)->muzzle.fire_delay = 0x14;
+        ((St19MuzzleRec *)actor)->muzzle.fire_step = 0;
+        ((St19MuzzleRec *)actor)->muzzle.side ^= 1;
         return;
     }
     muzzle_index = 4;
-    if (*(s8 *)&actor->f366 != 0) {
+    if (muzzle->side != 0) {
         muzzle_index = 7;
     }
     piece = (StgRec *)func_80031518();
@@ -2956,14 +3003,21 @@ void St19_fire_muzzle(StgRec *actor) {
         ((StgMove *)piece)->fix.y = (u32)(s32)piece->pos.y << 16;
         ((StgMove *)piece)->fix.z = (u32)(s32)piece->pos.z << 16;
         /* The selector is reloaded here (lb); it is 0 or 1 (checked above, the calls between do not write it): the angle halfword
-         * is f350 for muzzle 0 and f352 for muzzle 1 (lh). */
-        muzzle_angle = *(s8 *)&actor->f366 == 0 ? actor->f350 : (s16)actor->f352;
+         * is at +0x350 for muzzle 0 and +0x352 for muzzle 1 (lh). */
+        muzzle_angle = muzzle->muzzle_angles[muzzle->side];
         func_8002FFC4(((StgMotionArr *)piece)->pos.values, ((StgMotionArr *)piece)->fix.values, (actor->f56 + muzzle_angle) & 0xFFF, 0x770, 0, 0); /* PS1-layout: three halfwords from 0x14, three words from 0x1C */
         func_800302E4((u8 *)&player->pos, (u8 *)&actor->f180[muzzle_index]);
-        player->fC4.x = player->pos.x;
-        player->fC4.y = player->pos.y;
-        player->fC4.z = player->pos.z;
-        func_80030EE8((u8 *)piece, &player->fC4, 0x62);
+        if (muzzle->side == 0) {
+            player->fC4.x = player->pos.x;
+            player->fC4.y = player->pos.y;
+            player->fC4.z = player->pos.z;
+            func_80030EE8((u8 *)piece, &player->fC4, 0x62);
+        } else {
+            player->fC4.x = player->pos.x;
+            player->fC4.y = player->pos.y;
+            player->fC4.z = player->pos.z;
+            func_80030EE8((u8 *)piece, &player->fC4, 0x62);
+        }
     }
     effect_origin = PS1_LOW_IF_NULL(StgRec, piece); /* the original reads the position through the piece address even when it is 0 */
     effect = (StgFx *)func_80031618();
@@ -2976,16 +3030,13 @@ void St19_fire_muzzle(StgRec *actor) {
         effect->f1E = effect_origin->pos.y;
         effect->f20 = effect_origin->pos.z;
     }
-    *(u8 *)&actor->f364 = 0x14;
-    *(u8 *)((u8 *)actor + 0x365) = 0; /* PS1-layout */
-    *(u8 *)&actor->f366 ^= 1;
-    if (actor->f354.z <= 0 && actor->f354.w <= 0) {
-        *(s8 *)&actor->f366 = -1;
+    muzzle->fire_delay = 0x14;
+    muzzle->fire_step = 0;
+    muzzle->side ^= 1;
+    if (muzzle->shot_counts[0] <= 0 && muzzle->shot_counts[1] <= 0) {
+        muzzle->side = -1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_fire_muzzle);
-#endif
 
 typedef struct {
     u8 pad00[0x0C];
