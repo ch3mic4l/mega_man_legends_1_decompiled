@@ -1348,21 +1348,21 @@ s32 func_80053A08(s32, s32);
 void St14_boss_apply_hits(StgRec *boss) {
     St14Area4E0 *work = &((St14BossRec *)boss)->work;
     s32 damage;
-    s32 i;
+    s32 slot;
     s16 recent_damage;
-    u32 damage_tick;
+    u32 decay_phase;
 
-    damage_tick = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3; /* read into a local first so the store below fills the branch delay slot, as in the original */
+    decay_phase = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3; /* read into a local first so the store below fills the branch delay slot, as in the original */
     work->hit_result = 0;
-    if (!damage_tick) {
+    if (!decay_phase) {
         recent_damage = boss->fB2;
         if (recent_damage != 0) {
             boss->fB2 = recent_damage - 1;
         }
     }
     damage = 0;
-    for (i = 1; i < 6; i++) {
-        damage |= work->near[i].status & ((1u << 24) - 1);
+    for (slot = 1; slot < 6; slot++) {
+        damage |= work->near[slot].status & ((1u << 24) - 1);
     }
     if (damage != 0) {
         func_8001A050(0xA3, &boss->pos);
