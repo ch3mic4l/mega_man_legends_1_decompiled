@@ -657,14 +657,14 @@ What happens elsewhere (measured on the loader rename):
 | `st1e 0x801031D8` | `Stg_finish_sprite_scroll` | func | behaviour (m7-solsw91): D_801058DC state 2 increments scene byte +5 and releases scroll record; no family; `rename.py`. |
 | `st1e 0x8010320C` | `Stg_draw_scroll_sprite` | func | behaviour (m7-solsw91): called three times per row by the pool scroll; emits/links an FT4 from sprite UVs; no family; `rename.py`. |
 | `st1e 0x80105330` | `Stg_scroll_sprite_data` | data | behaviour (m7-solsw91): 195 four-byte sprite entries then 168 four-byte scroll rows; users confined to pool and its PC fixture; `rename.py`. |
-| `st1e 0x801000AC` | `Stg_install_object_tables` | func | proposed (m7-solsw91): Installs six object-table addresses in scratchpad 0x58..0x6C and clears D_800B5320. |
+| `st1e 0x801000AC` | `Stg_install_object_tables` | func | behaviour (m7-names62 r1): Installs six object-table addresses in scratchpad 0x58..0x6C and clears D_800B5320. |
 | `st1e 0x8010029C` | `Stg_dispatch_entry_controller` | func | proposed (m7-solsw91): Stage/entry bytes select a nested handler table; invokes it on D_800989F8. |
 | `st1e 0x80101118` | `Scene_call_active_handler` | func | proposed (m7-solsw91): Unless f08 is 0xFF, calls word 1 of the callback table at fA4 on the record. |
-| `st1e 0x80101158` | `Stg_step_scene_controller` | func | proposed (m7-solsw91): Waits for player/fade/cue, starts the script, steps callbacks, then prepares a stage-0x15 request. |
-| `st1e 0x80101930` | `Stg_spawn_radial_effect` | func | proposed (m7-solsw91): Allocates kind 0x38; stores center x/z, zero radius, heading and radial speed, consumed by func_801019C0. |
-| `st1e 0x801019C0` | `Stg_step_radial_effect` | func | proposed (m7-solsw91): Grows fDC by fE0; positions x/z around fCC/fD4 using sine/cosine of fDE; updates position and matrix. |
+| `st1e 0x80101158` | `Stg_step_scene_controller` | func | behaviour (m7-names62 r1): Waits for player/fade/cue, starts the script, steps callbacks, then prepares a stage-0x15 request. |
+| `st1e 0x80101930` | `Stg_spawn_radial_effect_38` | func | behaviour (m7-names62 r1): Allocates kind 0x38 and stores its center x/z, zero radius, heading and radial speed. |
+| `st1e 0x801019C0` | `Stg_step_radial_effect` | func | behaviour (m7-names62 r1): Grows fDC by fE0; positions x/z around fCC/fD4 using sine/cosine of fDE; updates position and matrix. |
 | `st1e 0x8010033C` | `Stg_request_entry` | func | behaviour (m7-solsw91): stage 0x1E + entry request; `stgreq_ids.h`, six pool callers; `rename.py`. |
-| `st1e 0x80101078` | `Stg_start_scene_script` | func | behaviour (m7-solsw91): state 3 of `func_80101158`; starts D_8010496C, spawns 12 actors + kind-6 effect; `rename.py`. |
+| `st1e 0x80101078` | `Stg_start_scene_script` | func | behaviour (m7-solsw91): state 3 of `Stg_step_scene_controller`; starts D_8010496C, spawns 12 actors + kind-6 effect; `rename.py`. |
 | `main 0x8003BE6C` | `Actor_reset_stage` (proposed; `func_8003BE6C` retained) | func | behaviour: reset an actor for a stage, copying its D_8008A04C row (func_800425FC) and restoring defaults or Cd_sector_ring save fields. MATCHING, m7-solsw50 r1; a complete rename reaches PC fixtures outside this worker's source pool. |
 | `st05 0x801090AC` | `Stg_turn_relative_to_player` | func | behaviour: updates the heading from the player and object positions through `func_80031BEC`. Same 236 B body as the named st03 copy at `0x8010641C`. MATCHING (D7 R2). [m7-names55 r1](naming-log.md#m7-names55-r1) |
 | `main 0x80013578` | `Title_toggle_stage` (proposed; `func_80013578` retained) | func | m7-solsw20 r1: title task kind 0 toggles task byte 3, selects stage 1 or 7, clears the sub-index, writes the transition byte and restarts the main task; MATCHING. A complete rename reaches PC fixtures outside this worker's source pool. |
