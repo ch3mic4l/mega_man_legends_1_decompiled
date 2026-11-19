@@ -92,8 +92,9 @@ by m7-segroute111 (stage 9 live-walked with no hit, the attack card saved at 80)
 (the Uptown fight won with no hit), and m7-segroute108's win card (54590, life 56 of 112, +56) by m7-segroute110: one run from the
 door through the win to the title with no card, as lane3's m7-segroute105 did on the Omega branch, so the refill is the game's own
 stage-27 load, not a Continue's ([4](4-maingate-ending.md) P-S110). Owners: E7 (row 2) lane3's m7-segroute111; E6 (row
-18) lane6. Census (m7-pcplay76): `forge_census.py --chain seg_lake_earned_mb_maingate_through
---life-max 80` gives "38 entries; 0 forge."; refills on rows 2 (+69) and 18 (+64) only; row 13 reads "80 (pass 12996) -> 80 (+0)".
+18) lane6. Live refills at this tip (the manifest): row 2 saves at 62 of 80 (+18) and row 18 at 16 of 80 (+64). Historical census
+(m7-pcplay76, before m7-segroute112 raised row 2 to 62): `forge_census.py --chain seg_lake_earned_mb_maingate_through
+--life-max 80` gave "38 entries; 0 forge."; refills on rows 2 (+69, then) and 18 (+64) only; row 13 read "80 (pass 12996) -> 80 (+0)".
 
 ### The heal chain (historical; no longer the release chain)
 

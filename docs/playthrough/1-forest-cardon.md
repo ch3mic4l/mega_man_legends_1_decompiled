@@ -1589,7 +1589,10 @@ user rules on that field. The search record follows. Scratch: ignored `build/pc/
   `--jev-wrec 0:29,0:79,0:82,0:94,0:95` on the state line; score: a win with `wrcut` 0 and the boss at 0, 100 for life 80, plus 10
   per piece equal to the 62 run's. From 32420, 32460 and 32476 the best rows (life 80) keep the 80 run's wear (256, 35, 35, 35,
   55); from 32150 the closest win is 48 (`v006`/`v007`, DOWN+CROSS 8: p79, p82, p95 at 75, p94 at 35, p29 256) and no win at 80.
-  No run wears p29: that wear (at 32152) is on the 62 route's branch family only, which left the 80 route at 31996.
+  The 80 route's branch does reach the target p29 wear: 14 of the 128 runs end with p29 below 256, seven of them at 236 (32150
+  `v004` and `v030`, 32420 `v024`, 32476 `v008`, `v014`, `v022` and `v024`), but none of the 14 is a win under the score (each
+  loses Mega Man's life or times out with the boss alive; the best, 32476 `v008`, ends at life 56 with `done` false). So the search
+  found the wear but no qualifying win with it.
 - **Question for the user:** may the live wear field `pieces` differ when the saved piece bytes match and the children replay? With
   a yes the 80 route comes back as m7-segroute117 recorded it (release check 10/10 at `f34664061`, `run-7q6qnoc4`).
 - The closed-loop DODGE leg of m7-segroute115fix was not tried: this boss's record point stays at (1024, 8448) while its body
