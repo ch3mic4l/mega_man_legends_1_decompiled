@@ -8,13 +8,16 @@ that build and runs `merge` in the farm job; the merged table comes back as call
   callmap.py merge --program PC_GAME | --nm NM.txt --config MANIFEST --legs DIR --out TABLE.tsv
       names every entered function and every call site from the program's symbol table (`nm -n -l --defined-only`) and merges the
       legs in manifest order: per function the total count, the legs it ran in, the first leg/pass with the game context at that call
-      (Game_stage, title-controller entry D_800C1B61[0], Game_work state/sub, Scene_work active byte), the last leg/pass and the
-      callers (the function holding each call site) with their counts.
+      (Game_stage, title-controller entry D_800C1B61[0], Game_work state/sub, Scene_work active byte and scene mode byte 1), the
+      caller chain of that first call (from the ancestry the hook kept for it: callers up to the first named one, `?` where a frame
+      is unknown), the last leg/pass and the callers over all calls (the function holding each call site) with their counts.
+      Every manifest entry must have its leg table: a missing one is named and nothing is written (exit 1).
   callmap.py evidence --table TABLE.tsv SRC.c [SRC.c ...] [--all] [--tsv]
-      one evidence row per function the source files define (default: the `func_` ones only): the merged facts plus the nearest
-      named caller (the chain of the most frequent caller, followed up while the caller is itself unnamed) or `never called`.
+      one evidence row per function the source files define (default: the `func_` ones only): the merged facts (the scene as `off`
+      or `mode N`) plus the nearest named caller of the first call (its own chain, never one joined from aggregate counts) or
+      `never called`.
 
-Exit 0, 2 on a setup error. Test: tests/test_callmap.py.
+Exit 0, 1 when a manifest entry has no leg table, 2 on a setup error. Test: tests/test_callmap.py.
 """
 import argparse
 import bisect
@@ -24,8 +27,9 @@ import subprocess
 import sys
 
 UNNAMED = re.compile(r'^(?:[a-z0-9]+__)?(?:func|D)_[0-9A-F]{8}$')
-CONTEXT = ('stage', 'area', 'gmode', 'step', 'scene')
-COLUMNS = ('name', 'file', 'count', 'legs', 'first_leg', 'first_pass', *CONTEXT, 'last_leg', 'last_pass', 'nlegs', 'callers')
+CONTEXT = ('stage', 'area', 'gmode', 'step', 'scene', 'smode')
+COLUMNS = ('name', 'file', 'count', 'legs', 'first_leg', 'first_pass', *CONTEXT, 'first_chain', 'last_leg', 'last_pass', 'nlegs',
+           'callers')
 DEFN = re.compile(r'^(?!INCLUDE_|static\s+inline\b|typedef\b|#)[A-Za-z_][\w \t\*]*?[\s\*]([A-Za-z_]\w*)\s*\(([^;]*)$')
 
 
@@ -55,19 +59,40 @@ def resolve(addrs, syms, addr):
     return syms[i] if i >= 0 else ('?', '')
 
 
+def first_chain(addrs, syms, ancestry):
+    """The callers of one call, innermost first, up to the first named one: `ancestry` is [(fn, site), ...] (the called function and
+    its call site, then each shadow frame below it). A link is followed only when the frame below is the function that holds the
+    site above it; otherwise (a frame the hooks never saw, or the chain ran out) the chain ends in '?'."""
+    chain = []
+    for k, (_, site) in enumerate(ancestry):
+        i = bisect.bisect_right(addrs, site) - 1
+        if i < 0:
+            return chain + ['?']
+        caller = syms[i][0]
+        chain.append(caller)
+        if not UNNAMED.match(caller):
+            return chain
+        if k + 1 >= len(ancestry) or ancestry[k + 1][0] != addrs[i]:
+            return chain + ['?']
+    return chain + ['?']
+
+
 def read_leg(path):
     """[{fn, count, first_pass, last_pass, stage.., site_over, sites: [(addr, count)]}] of one leg table."""
     rows = []
     lines = Path(path).read_text().splitlines()
-    if not lines or not lines[0].startswith('# callmap 1 '):
+    if not lines or not lines[0].startswith('# callmap 2 '):
         raise SetupError(f'{path}: not a callmap table')
     header = lines[1].split('\t')
     for line in lines[2:]:
         r = dict(zip(header, line.split('\t')))
         sites = [s.split(':') for s in r.get('sites', '').split(',') if s]
-        rows.append({'fn': int(r['fn'], 16), 'count': int(r['count']), 'first_pass': int(r['first_pass']),
+        fn = int(r['fn'], 16)
+        anc = r.get('ancestry', '').split(',')
+        ancestry = [(fn, int(anc[0], 16))] + [tuple(int(x, 16) for x in a.split(':')) for a in anc[1:]] if anc[0] else []
+        rows.append({'fn': fn, 'count': int(r['count']), 'first_pass': int(r['first_pass']),
                      'last_pass': int(r['last_pass']), **{k: int(r[k]) for k in CONTEXT}, 'site_over': int(r['site_over']),
-                     'sites': [(int(a, 16), int(c)) for a, c in sites]})
+                     'sites': [(int(a, 16), int(c)) for a, c in sites], 'ancestry': ancestry})
     return rows
 
 
@@ -81,7 +106,8 @@ def merge(nm_text, legs):
             m = out.get(name)
             if m is None:
                 m = out[name] = {'name': name, 'file': rel, 'count': 0, 'legs': [], 'first_leg': leg, 'first_pass': r['first_pass'],
-                                 **{k: r[k] for k in CONTEXT}, 'callers': {}}
+                                 **{k: r[k] for k in CONTEXT}, 'first_chain': '<'.join(first_chain(addrs, syms, r['ancestry'])),
+                                 'callers': {}}
             m['count'] += r['count']
             if leg not in m['legs']:
                 m['legs'].append(leg)
@@ -117,25 +143,6 @@ def read_table(path):
     return table
 
 
-def nearest_named(table, name, depth=8):
-    """The chain of most frequent callers from `name` up to the first named one: [caller, ...]; empty without callers."""
-    chain, seen = [], {name}
-    cur = name
-    for _ in range(depth):
-        row = table.get(cur)
-        if not row or not row['callers']:
-            break
-        callers = sorted(((n, c) for c, n in row['callers'].items() if c not in seen and c != '?more'), reverse=True)
-        if not callers:
-            break
-        cur = callers[0][1]
-        chain.append(cur)
-        seen.add(cur)
-        if not UNNAMED.match(cur):
-            break
-    return chain
-
-
 def defined(path):
     """Names of the functions `path` defines in C (each once, file order)."""
     names, lines = [], Path(path).read_text().splitlines()
@@ -149,6 +156,12 @@ def defined(path):
             if m.group(1) not in names:
                 names.append(m.group(1))
     return names
+
+
+def context(r):
+    """The first call's context as printed: an inactive scene is `scene=off` (its mode byte is stale), an active one `scene=mode N`."""
+    scene = f"mode {r['smode']}" if str(r['scene']) != '0' else 'off'
+    return ' '.join(f'{k}={r[k]}' for k in CONTEXT[:4]) + f' scene={scene}'
 
 
 def evidence(table, sources, all_names=False):
@@ -165,8 +178,8 @@ def evidence(table, sources, all_names=False):
             top = sorted(r['callers'].items(), key=lambda kv: (-kv[1], kv[0]))[:4]
             rows.append({'name': name, 'file': rel, 'called': 'yes', 'count': r['count'], 'nlegs': len(r['legs']),
                          'first': f"{r['first_leg']}@{r['first_pass']}",
-                         'context': ' '.join(f'{k}={r[k]}' for k in CONTEXT), 'last': f"{r['last_leg']}@{r['last_pass']}",
-                         'callers': ', '.join(f'{c}:{n}' for c, n in top), 'nearest': '<'.join(nearest_named(table, name)) or '-'})
+                         'context': context(r), 'last': f"{r['last_leg']}@{r['last_pass']}",
+                         'callers': ', '.join(f'{c}:{n}' for c, n in top), 'nearest': r['first_chain'] or '?'})
     return rows
 
 
@@ -195,11 +208,14 @@ def main(argv=None):
             found = {p.name[:-len('.callmap.tsv')]: p for p in a.legs.glob('*.callmap.tsv')}
             # a table of no entry (release_check's `pc_game --help` probe has no press file: `run`) is left out and named
             stray = sorted(set(found) - set(ids))
-            table = merge(nm_text, [(i, read_leg(found[i])) for i in ids if i in found])
-            write_table(table, a.out)
             missing = [i for i in ids if i not in found]
-            print(f'callmap: {len(table)} functions from {len(found) - len(stray)} of {len(ids)} legs -> {a.out}'
-                  + (f' (no table: {", ".join(missing)})' if missing else '') + (f' (left out, no entry: {", ".join(stray)})' if stray else ''))
+            if missing:     # m7-callmap1fix: a leg without its table would read as `never called`; no merged table then
+                print(f'callmap: error: {len(missing)} of {len(ids)} manifest entries have no leg table: {", ".join(missing)}', file=sys.stderr)
+                return 1
+            table = merge(nm_text, [(i, read_leg(found[i])) for i in ids])
+            write_table(table, a.out)
+            print(f'callmap: {len(table)} functions from {len(ids)} legs -> {a.out}'
+                  + (f' (left out, no entry: {", ".join(stray)})' if stray else ''))
             return 0
         rows = evidence(read_table(a.table), a.sources, a.all)
         keys = ('name', 'file', 'called', 'count', 'nlegs', 'first', 'context', 'last', 'callers', 'nearest')
@@ -210,7 +226,7 @@ def main(argv=None):
                 print(f"{r['name']} ({r['file']}): never called")
             else:
                 print(f"{r['name']}: {r['count']} calls in {r['nlegs']} legs; first {r['first']} {r['context']}; last {r['last']}; "
-                      f"callers {r['callers']}; nearest named {r['nearest']}")
+                      f"callers (all calls) {r['callers']}; first call's chain {r['nearest']}")
         called = sum(r['called'] == 'yes' for r in rows)
         print(f'callmap: {called} of {len(rows)} functions called', file=sys.stderr)
         return 0

@@ -10,16 +10,20 @@ NM = """\
 0000000000401100 T func_80040000\t/farm/tree/src/main/game_x.c:20
 0000000000401200 t func_80040100\t/farm/tree/src/main/game_x.c:40
 0000000000401300 T st09__func_80100330\t/farm/tree/src/ovl/st09/text.c:5
+0000000000401400 T func_80040500\t/farm/tree/src/main/game_x.c:60
 0000000000402000 D some_data
 """
-HEADER = 'fn\tcount\tfirst_pass\tlast_pass\tstage\tarea\tgmode\tstep\tscene\tsite_over\tsites\n'
-# leg a: Moji_draw calls func_80040000 (site inside Moji_draw), which calls func_80040100
-LEG_A = ('# callmap 1 leg=a functions=2 table_full=0 other_thread=0 passes=50\n' + HEADER +
-         '401100\t3\t10\t40\t5\t1\t3\t0\t0\t0\t401010:3\n'
-         '401200\t3\t10\t40\t5\t1\t3\t0\t0\t0\t401150:3\n')
-# leg b: the overlay function calls func_80040000 too, more often
-LEG_B = ('# callmap 1 leg=b functions=1 table_full=0 other_thread=0 passes=90\n' + HEADER +
-         '401100\t7\t2\t90\t9\t0\t3\t1\t1\t1\t401320:7\n')
+HEADER = 'fn\tcount\tfirst_pass\tlast_pass\tstage\tarea\tgmode\tstep\tscene\tsmode\tsite_over\tsites\tancestry\n'
+# leg a: Moji_draw calls func_80040000 (site inside Moji_draw), which calls func_80040100; the scene is off (its mode byte stale, 3)
+LEG_A = ('# callmap 2 leg=a functions=2 table_full=0 other_thread=0 passes=50 stacks=1 no_stack=0 unwind_miss=0\n' + HEADER +
+         '401100\t3\t10\t40\t5\t1\t3\t0\t0\t3\t0\t401010:3\t401010\n'
+         '401200\t3\t10\t40\t5\t1\t3\t0\t0\t3\t0\t401150:3\t401150,401100:401010\n')
+# leg b: the overlay function calls func_80040000 too, more often, in scene mode 6
+LEG_B = ('# callmap 2 leg=b functions=1 table_full=0 other_thread=0 passes=90 stacks=1 no_stack=0 unwind_miss=0\n' + HEADER +
+         '401100\t7\t2\t90\t9\t0\t3\t1\t1\t6\t1\t401320:7\t401320\n')
+# leg c: func_80040500 first runs in scene mode 14, called from func_80040100, but the frame below is not func_80040100's (a gap)
+LEG_C = ('# callmap 2 leg=c functions=1 table_full=0 other_thread=0 passes=20 stacks=2 no_stack=0 unwind_miss=0\n' + HEADER +
+         '401400\t1\t5\t5\t2\t0\t3\t1\t1\t14\t0\t401250:1\t401250,401000:401020\n')
 SRC = """\
 #include "common.h"
 
@@ -41,6 +45,9 @@ s32 Named_thing(void) {
 
 void func_80040400(void) {
 }
+
+void func_80040500(void) {
+}
 """
 
 
@@ -49,6 +56,7 @@ def fixture(tmp_path):
     legs.mkdir()
     (legs / 'a.callmap.tsv').write_text(LEG_A)
     (legs / 'b.callmap.tsv').write_text(LEG_B)
+    (legs / 'c.callmap.tsv').write_text(LEG_C)
     (tmp_path / 'nm.txt').write_text(NM)
     (tmp_path / 'm.yaml').write_text('milestones:\n- id: a\n- id: b\n- id: c\n')
     src = tmp_path / 'src/main/game_x.c'
@@ -57,50 +65,91 @@ def fixture(tmp_path):
     return legs, src
 
 
+def merge(tmp_path, legs, out):
+    return callmap.main(['merge', '--nm', str(tmp_path / 'nm.txt'), '--config', str(tmp_path / 'm.yaml'),
+                         '--legs', str(legs), '--out', str(out)])
+
+
 def test_merge_and_evidence(tmp_path, capsys):
     legs, src = fixture(tmp_path)
     out = tmp_path / 't.tsv'
-    assert callmap.main(['merge', '--nm', str(tmp_path / 'nm.txt'), '--config', str(tmp_path / 'm.yaml'),
-                         '--legs', str(legs), '--out', str(out)]) == 0
-    assert 'no table: c' in capsys.readouterr().out
+    assert merge(tmp_path, legs, out) == 0
+    assert 'from 3 legs' in capsys.readouterr().out
     table = callmap.read_table(out)
     f = table['func_80040000']
     assert f['file'] == 'src/main/game_x.c'
     assert f['count'] == '10' and f['legs'] == ['a', 'b'] and f['nlegs'] == '2'
     assert (f['first_leg'], f['first_pass'], f['stage'], f['area'], f['gmode']) == ('a', '10', '5', '1', '3')
     assert (f['last_leg'], f['last_pass']) == ('b', '90')
+    # aggregate callers over all calls, kept apart from the first call's own chain
     assert f['callers'] == {'st09__func_80100330': 7, 'Moji_draw': 3, '?more': 1}
+    # the review's mismatch (m7-callmap1fix): the first call (leg a) came from Moji_draw, not from leg b's more frequent overlay caller
+    assert f['first_chain'] == 'Moji_draw'
     assert table['func_80040100']['callers'] == {'func_80040000': 3}
-    # the most frequent caller of func_80040000 is an unnamed overlay function: the chain stops there (no callers of its own)
-    assert callmap.nearest_named(table, 'func_80040100') == ['func_80040000', 'st09__func_80100330']
+    assert table['func_80040100']['first_chain'] == 'func_80040000<Moji_draw'
+    # a frame below that is not the caller's: the chain ends unknown, never joined from another call
+    assert table['func_80040500']['first_chain'] == 'func_80040100<?'
 
-    assert callmap.defined(src) == ['func_80040000', 'func_80040100', 'Named_thing', 'func_80040400']
+    assert callmap.defined(src) == ['func_80040000', 'func_80040100', 'Named_thing', 'func_80040400', 'func_80040500']
     rows = {r['name']: r for r in callmap.evidence(table, [src])}
-    assert set(rows) == {'func_80040000', 'func_80040100', 'func_80040400'}
+    assert set(rows) == {'func_80040000', 'func_80040100', 'func_80040400', 'func_80040500'}
     assert rows['func_80040400']['called'] == 'never'
-    assert rows['func_80040000']['first'] == 'a@10' and rows['func_80040000']['nearest'] == 'st09__func_80100330'
+    assert rows['func_80040000']['first'] == 'a@10' and rows['func_80040000']['nearest'] == 'Moji_draw'
+    assert rows['func_80040000']['context'].endswith('scene=off')
     assert callmap.main(['evidence', '--table', str(out), str(src)]) == 0
     printed = capsys.readouterr()
-    assert 'func_80040400 (' in printed.out and 'never called' in printed.out and '2 of 3 functions called' in printed.err
+    assert 'func_80040400 (' in printed.out and 'never called' in printed.out and '3 of 4 functions called' in printed.err
+    assert "first call's chain func_80040100<?" in printed.out
 
 
-def test_named_caller_stops_chain(tmp_path):
-    table = {'func_80040100': {'callers': {'func_80040000': 3}}, 'func_80040000': {'callers': {'Moji_draw': 9, 'func_80040100': 1}},
-             'Moji_draw': {'callers': {'func_80040000': 1}}}
-    assert callmap.nearest_named(table, 'func_80040100') == ['func_80040000', 'Moji_draw']
+def test_scene_mode_kept(tmp_path):
+    """Two active scenes (modes 6 and 14) stay apart; an inactive one prints as off (m7-callmap1fix finding 2)."""
+    legs, _ = fixture(tmp_path)
+    (tmp_path / 'm.yaml').write_text('milestones:\n- id: b\n- id: c\n- id: a\n')
+    out = tmp_path / 't.tsv'
+    assert merge(tmp_path, legs, out) == 0
+    table = callmap.read_table(out)
+    assert (table['func_80040000']['scene'], table['func_80040000']['smode']) == ('1', '6')
+    assert (table['func_80040500']['scene'], table['func_80040500']['smode']) == ('1', '14')
+    assert callmap.context(table['func_80040000']).endswith('scene=mode 6')
+    assert callmap.context(table['func_80040500']).endswith('scene=mode 14')
+    assert callmap.context(table['func_80040100']) == 'stage=5 area=1 gmode=3 step=0 scene=off'
+
+
+def test_first_chain_links(tmp_path):
+    addrs, syms = callmap.parse_nm(NM)
+    # unnamed caller whose own frame is next: followed to the named one
+    assert callmap.first_chain(addrs, syms, [(0x401200, 0x401150), (0x401100, 0x401010)]) == ['func_80040000', 'Moji_draw']
+    # the ancestry runs out at an unnamed caller: unknown above it
+    assert callmap.first_chain(addrs, syms, [(0x401200, 0x401150)]) == ['func_80040000', '?']
+    # no ancestry at all (an old row): unknown
+    assert callmap.first_chain(addrs, syms, []) == ['?']
+
+
+def test_missing_leg_fails(tmp_path, capsys):
+    """A manifest entry without its leg table fails the merge, named, and writes nothing (m7-callmap1fix finding 3)."""
+    legs, _ = fixture(tmp_path)
+    (legs / 'c.callmap.tsv').unlink()
+    out = tmp_path / 't.tsv'
+    assert merge(tmp_path, legs, out) == 1
+    assert 'no leg table: c' in capsys.readouterr().err
+    assert not out.exists()
+    for t in legs.glob('*.callmap.tsv'):
+        t.unlink()
+    assert merge(tmp_path, legs, out) == 1
+    assert '3 of 3 manifest entries have no leg table: a, b, c' in capsys.readouterr().err
+    assert not out.exists()
 
 
 def test_stray_leg_is_left_out(tmp_path, capsys):
     legs, _ = fixture(tmp_path)
     (tmp_path / 'm.yaml').write_text('milestones:\n- id: a\n')
-    assert callmap.main(['merge', '--nm', str(tmp_path / 'nm.txt'), '--config', str(tmp_path / 'm.yaml'),
-                         '--legs', str(legs), '--out', str(tmp_path / 't.tsv')]) == 0
-    assert 'left out, no entry: b' in capsys.readouterr().out
+    assert merge(tmp_path, legs, tmp_path / 't.tsv') == 0
+    assert 'left out, no entry: b, c' in capsys.readouterr().out
     assert callmap.read_table(tmp_path / 't.tsv')['func_80040000']['count'] == '3'
 
 
 def test_not_a_table_is_an_error(tmp_path):
     legs, _ = fixture(tmp_path)
     (legs / 'a.callmap.tsv').write_text('junk\n')
-    assert callmap.main(['merge', '--nm', str(tmp_path / 'nm.txt'), '--config', str(tmp_path / 'm.yaml'),
-                         '--legs', str(legs), '--out', str(tmp_path / 't.tsv')]) == 2
+    assert merge(tmp_path, legs, tmp_path / 't.tsv') == 2
