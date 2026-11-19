@@ -134,3 +134,43 @@ The merge baseline is `d59f3bf3d2fdf9610f943e50772b57edba22f1e3` on `farmhits`. 
 | `st00:func_8011917C` | 540 | 26 | [hard-m7-typefields2:12](hard-m7-typefields2.md#L12) | FUNCTIONAL | See the retry measurements. |
 | `st1d:func_8010D27C` | 424 | 27 | [hard-m7-union1:71](hard-m7-union1.md#L71) | FUNCTIONAL | See the retry measurements. |
 | `main:func_800176DC` | 88 | 28 | [hard-m7-cgenpat1:13](hard-m7-cgenpat1.md#L13) | branch-changed | `decomp:b17d31d9a` changes `src/main/game_80017618.c` relative to master. |
+
+## m7-exclretry3 r1 branch exclusions
+
+All 29 pool functions (12,236 expected PS1 bytes) are FUNCTIONAL on `8485d6afaf36f6d2f537aa0907b975a8f5da6bfa`. Each is excluded as branch-changed, so there are no new codegen measurements or promotions.
+
+Master comparison revision: `beced4fbc6245aac3583e048010d1e50db30b6a5`. For every file below, at least one listed branch differs from that master revision and has a non-merge commit on the path in its range since master. The table lists the newest qualifying commit for each branch and the starting row from functriage4.
+
+Branch tips checked: `decomp:5d973f6687518a2f29df586534426e3ba2ef457b`, `lane3:ba0d4ce3f9d81e514a97d2972dcfccba07664d77`, `lane4:edb51835b708c61cf33dbcda518d8ad2635b53ab`, `lane6:e263bc5faa90ddbc9d5fd52fc762b6e78c3c38eb`, `swfix:206ab2025ee776a3c141381e444b274c0be0ce51`.
+
+| Function | Target bytes | File | Census source | Branch and qualifying commit |
+| --- | ---: | --- | --- | --- |
+| `main:func_800137D4` | 188 | `src/main/game.c` | [`hard-m7-cgenpat1.md:12`](hard-m7-cgenpat1.md#L12) | `lane4:27b761310ec5` |
+| `main:func_800176A4` | 56 | `src/main/game_80017618.c` | [`hard-m7-retry31a.md:16`](hard-m7-retry31a.md#L16) | `decomp:b17d31d9ae3e` |
+| `main:func_800176DC` | 88 | `src/main/game_80017618.c` | [`hard-m7-cgenpat1.md:13`](hard-m7-cgenpat1.md#L13) | `decomp:b17d31d9ae3e` |
+| `main:func_800177E0` | 24 | `src/main/game_80017618.c` | [`hard-m7-cgenpat1.md:18`](hard-m7-cgenpat1.md#L18) | `decomp:b17d31d9ae3e` |
+| `main:func_800177F8` | 40 | `src/main/game_80017618.c` | [`hard-m7-cgenpat1.md:15`](hard-m7-cgenpat1.md#L15) | `decomp:b17d31d9ae3e` |
+| `main:func_80017B24` | 268 | `src/main/game_80017618.c` | [`hard-m7-retry34d.md:16`](hard-m7-retry34d.md#L16) | `decomp:b17d31d9ae3e` |
+| `main:func_8001AEF0` | 1,024 | `src/main/game_80017618.c` | [`hard-m7-retry35b.md:8`](hard-m7-retry35b.md#L8) | `decomp:b17d31d9ae3e` |
+| `main:func_8001CC7C` | 228 | `src/main/game_80017618.c` | [`hard-m7-cgenpat1.md:14`](hard-m7-cgenpat1.md#L14) | `decomp:b17d31d9ae3e` |
+| `main:func_80048EA4` | 872 | `src/main/game_800485E4.c` | [`hard-m7-retry33b.md:36`](hard-m7-retry33b.md#L36) | `lane6:3e6fb9dbc34e` |
+| `main:func_80049C54` | 1,036 | `src/main/game_800485E4.c` | [`hard-m7-cgenpat1.md:83`](hard-m7-cgenpat1.md#L83) | `lane6:3e6fb9dbc34e` |
+| `main:func_8004B414` | 440 | `src/main/game_800485E4.c` | [`hard-m7-retry34f.md:17`](hard-m7-retry34f.md#L17) | `lane6:3e6fb9dbc34e` |
+| `main:func_8005382C` | 476 | `src/main/game_800485E4.c` | [`hard-m7-cgenpat1.md:108`](hard-m7-cgenpat1.md#L108) | `lane6:3e6fb9dbc34e` |
+| `main:func_8005B5D8` | 644 | `src/main/game_800485E4.c` | [`hard-m7-retry35b.md:18`](hard-m7-retry35b.md#L18) | `lane6:3e6fb9dbc34e` |
+| `main:func_8005B85C` | 304 | `src/main/game_800485E4.c` | [`hard-m7-retry34d.md:51`](hard-m7-retry34d.md#L51) | `lane6:3e6fb9dbc34e` |
+| `st00:func_8010F9F4` | 660 | `src/ovl/st00/text_8010A9C8.c` | [`hard-m7-fakematch3.md:16`](hard-m7-fakematch3.md#L16) | `swfix:35b9c7583b77` |
+| `st05:func_8010B438` | 388 | `src/ovl/st05/text_8010AECC.c` | [`hard-m7-retry16e.md:34`](hard-m7-retry16e.md#L34) | `swfix:116c91e6f64d` |
+| `st05:func_8011B534` | 956 | `src/ovl/st05/text_8011A194.c` | [`hard-m7-cgenpat1.md:107`](hard-m7-cgenpat1.md#L107) | `swfix:a0ae9795a322` |
+| `st05:func_8012114C` | 456 | `src/ovl/st05/text_8011A194.c` | [`hard-m7-retry43o.md:17`](hard-m7-retry43o.md#L17) | `swfix:a0ae9795a322` |
+| `st05:func_8012A16C` | 572 | `src/ovl/st05/text_8011A194.c` | [`hard-m7-retry43o.md:19`](hard-m7-retry43o.md#L19) | `swfix:a0ae9795a322` |
+| `st06:func_8011A59C` | 572 | `src/ovl/st06/text_80117290.c` | [`hard-m7-retry43o.md:20`](hard-m7-retry43o.md#L20) | `swfix:b98afa50f68d` |
+| `st06:func_8011EEBC` | 760 | `src/ovl/st06/text_80117290.c` | [`hard-m7-retry43o.md:24`](hard-m7-retry43o.md#L24) | `swfix:b98afa50f68d` |
+| `st0a:func_80111680` | 264 | `src/ovl/st0a/text_8010F1F0.c` | [`hard-m7-retry16d.md:18`](hard-m7-retry16d.md#L18) | `swfix:b98afa50f68d` |
+| `st0b:func_8010B118` | 368 | `src/ovl/st0b/text_8010A110.c` | [`hard-m7-fakematch2.md:42`](hard-m7-fakematch2.md#L42) | `swfix:b98afa50f68d` |
+| `st0b:func_8011602C` | 264 | `src/ovl/st0b/text_8010A110.c` | [`hard-m7-typefields2.md:58`](hard-m7-typefields2.md#L58) | `swfix:b98afa50f68d` |
+| `st0d:func_8010BB48` | 264 | `src/ovl/st0d/text_80104C9C.c` | [`hard-m7-matchsweep1.md:32`](hard-m7-matchsweep1.md#L32) | `swfix:aefa668798ec` |
+| `st13:func_80103B44` | 220 | `src/ovl/st13/text.c` | [`hard-m7-retry28b.md:41`](hard-m7-retry28b.md#L41) | `swfix:b98afa50f68d` |
+| `st13:func_80103C20` | 268 | `src/ovl/st13/text.c` | [`hard-m7-retry28b.md:41`](hard-m7-retry28b.md#L41) | `swfix:b98afa50f68d` |
+| `st14:func_8010A02C` | 268 | `src/ovl/st14/text_80108290.c` | [`hard-m7-matchsweep1.md:32`](hard-m7-matchsweep1.md#L32) | `swfix:6325ec133f67` |
+| `st1d:func_8010965C` | 268 | `src/ovl/st1d/text_80105FB0.c` | [`hard-m7-fakematch3.md:20`](hard-m7-fakematch3.md#L20) | `swfix:6325ec133f67` |

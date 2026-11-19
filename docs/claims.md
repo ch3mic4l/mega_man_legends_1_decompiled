@@ -953,6 +953,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | decomp | m7-retry44m r1: the 17 main codegen rows from c824f2d9d | in review: 1 MATCHING (Moji_draw_DD_list_cursor, 996 B), 4 FAKEMATCH (func_80030D30 frame-pad, func_8005A634 F1, func_8001E968 F1 + D12, func_8001E4C4 F1; 1,512 B), 10 FUNCTIONAL (2 bodies closer by an F1 wrap, not kept), 2 excluded (open lane4 / swfix files); carried 8-byte copy check done; farm permuter runs: 4; rows in docs/hard-m7-retry44m.md; farm test: lane tip (orchestrator) |
 | lane3 | m7-censusnear2 r1 (from c78a21e6c): the functriage4 census's next 15 near rows (`docs/hard-m7-censusnear2.md`): 6 excluded (branch-changed: st05 x3 swfix, st0c/st10 lane6, main decomp); 9 stay FUNCTIONAL; st00 `func_801129D4` body without its D16 word view (`PS1_SET_HALF_PAIR` + real fields, same 6 / 80); st0b `func_80117B14` byte-identical only with a narrow `hit` flag (question, not committed) | done; farm test: lane tip (orchestrator) |
 | lane4 | m7-mainbig1 r1: eight main FUNCTIONAL matching retries (11,424 B), all held at FUNCTIONAL. Figures in `docs/hard-m7-mainbig1.md` and `docs/hard-m7-framesib4.md`. Farm test: lane tip (orchestrator) | in review |
+| farmhits (lane1) | m7-exclretry3 r1: 29 FUNCTIONAL rows (12,236 B) excluded by the current branch-change test. See `docs/hard-m7-framesib4.md`. Farm test: lane tip (orchestrator) | in review |
 
 ## Coordination point: `game_80037534.c`
 
