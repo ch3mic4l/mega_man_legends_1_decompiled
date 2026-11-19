@@ -1700,9 +1700,9 @@ inputs; the crystal and the X Buster are late.)
   Same-card Redux comparison (`jev_play.py replay`, step 50, to 31370, `build/pc/p51/rpc` against `build/pc/p51/rrx`, Redux
   `~/MML1/bin/pcsx-redux`): first difference at 8100 (x PC 8512 vs Redux 8544; equal to 8050), on the walk into stage 8 before
   the painter; Redux ends in stage 8 at (5162, 5636), hp 84, so the talk, shop and museum presses are checked on the PC only.
-- **The crystal's visitor.** st1c `func_80100360` sums `D_80103C8C[i]` (3, 4, ..., 10 for i = 0x38..0x3F) over the set relic
+- **The crystal's visitor.** st1c `St1c_scene_flag_score_band` sums `St1c_scene_flag_weights[i]` (3, 4, ..., 10 for i = 0x38..0x3F) over the set relic
   flags 0x38+i and gives the visitor level: 3 at 0x2E or more, 2 at 0x19, 1 at 0xA, else 0. The relic flags are set when relic
-  0x54B+i is donated to the receptionist (`func_80103178` state 4, `func_80102DF8`; `ST1C_00.MSG` 0x20 "Thanks for donating
+  0x54B+i is donated to the receptionist (`func_80103178` state 4, `St1c_first_set_flag_index_54B`; `ST1C_00.MSG` 0x20 "Thanks for donating
   those relics"). The area-1 lists `D_80103C5C[level]` (installed by `func_801002B0`; area 0's are `D_80103C3C`) hold the
   visitor with message 0x35 (the crystal figurine) at (-521, -1, -131) only at level 3. 0x2E of 52 needs seven relics at
   least, all four of 0x54F..0x552 among them. Sources (by message): 0x54B and 0x54D stage 14 (`ST0E_00.MSG` 0x1E, 0x1F),
@@ -1755,7 +1755,7 @@ inputs; the crystal and the X Buster are late.)
   the same to 18750 (the lift, the car, the development, the equip, stage 14's ledge and stage 9 area 1); first difference at
   18800 (x PC 6809 vs Redux 6829, z -2560 vs -2528), on the first step in area 1; Redux ends in stage 14 at (-5376, 4608), so
   area 1's bridges and area 5 are checked on the PC only.
-- **Relic census** (weights `D_80103C8C`, 3..10 for 0x54B..0x552; level 3 needs 46 of 52):
+- **Relic census** (weights `St1c_scene_flag_weights`, 3..10 for 0x54B..0x552; level 3 needs 46 of 52):
 
   | relic | weight | where | on a chain |
   |---|---|---|---|

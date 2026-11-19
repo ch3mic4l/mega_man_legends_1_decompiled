@@ -2576,6 +2576,11 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st09 0x8010A68C`, `st1d 0x80113788`, `st09 0x8011661C`, `st13 0x8010405C`, `st09 0x8010BED8`, `st09 0x8010E94C`, `st05 0x801090AC`, `st11 0x80101218`, `st14 0x80111330` | kept (no honest name yet) | funcs | MATCHING (m7-rul111c r1, D7 R1/R2 and small Q5; the F789 pair st13 0x80100CA0 / st1a 0x80116874 went back to FUNCTIONAL in r2): per-frame steps, timed step handlers and init steps of stage objects whose kind the code does not show; comments and locals in [the log](naming-log.md#m7-rul111c-r1). |
 | `main 0x8003B4BC`, `main 0x8003B540` | `Stage_choice_increment`, `Stage_choice_set` | func | behaviour (m7-retry34a r1, MATCHING): the setters of the 2-bit stage choice in `D_800BD3B8` that `func_8003B2D4` reads (increment with a full-choice test; set unmasked); the names proposed in m7-solsw2 are applied now that both match. "Stage choice" is the working name of the comments, not a Capcom name; the getter keeps its `func_` name |
 | `main 0x80046A0C` | `Stage_effect_pickup_test` (was `func_80046A0C`) | func | behaviour (m7-retry34a r1, MATCHING): the pick-up test of a stage effect record (the closing step of its four movers): the player inside the record's box (reach `D_80097EEC[kind][entry]`) sets f08 = 5 and hands the row's amount to `Game_zenny_add` (kind 0) or `func_80043340`. "Stage effect" is the working name of the comments (as `Stage_effect_spray`, proposed), not a Capcom name |
+| `st1c 0x8010001C` | `Stg_install_object_tables` | func | Stores six object table addresses in scratchpad 0x58..0x6C and clears D_800B5320. Identical to the st16 copy in the family scan. |
+| `st1c 0x80100360` | `St1c_scene_flag_score_band` | func | Totals the weights of set scene flags 0x38..0x3F and returns the 0..3 band used by two scene handlers. |
+| `st1c 0x80103C8C` | `St1c_scene_flag_weights` | data | The score helper indexes this byte table directly by scene flag. |
+| `st1c 0x80102DF8` | `St1c_first_set_flag_index_54B` | func | Returns the first set flag's index relative to 0x54B, or 0xFF when all eight are clear. |
+
 
 ## Per-task naming notes
 
