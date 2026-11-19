@@ -161,40 +161,41 @@ void func_8010031C(StgRec *r) {
     }
 }
 
-/* Per-frame step of a compound object (child record addresses in f24..f38). When f10 is 0 it calls func_801002B8(0), clears bit 1 of f00
+/* Per-frame epilogue callback for the scene record at D_800C4C48. Its child slots at f24..f38 hold the addresses
+ * filled by func_80100A84. When f10 is 0 it calls func_801002B8(0), clears bit 1 of f00
  * on the f34, f2C and f38 children (f09 = 1 on f38), sets f1C/f24 and clears f09 and the state on the f24 child and sets bit 1 of
  * f00 on the f24, f28 and f30 children. When f10 is 0x96 it sets f09 = 1 and the state to 0 on the f24 child. */
-void func_801003A0(StgHdlRec *rec) {
-    StgRec *obj;
+void func_801003A0(StgHdlRec *handler_record) {
+    StgRec *linked_obj;
     StgRec *child;
     s32 clear_lock = ~2; /* one mask shared by the three child unlocks */
 
-    if (((TitleCtl *)rec)->f10 == 0) {
-        TitleCtl *ctl = (TitleCtl *)rec;
+    if (((TitleCtl *)handler_record)->f10 == 0) {
+        TitleCtl *scene = (TitleCtl *)handler_record;
         func_801002B8(0);
-        child = PS1_P(StgRec, ctl->f34);
+        child = PS1_P(StgRec, scene->f34);
         child->f00 &= clear_lock;
-        child = PS1_P(StgRec, ctl->f2C);
+        child = PS1_P(StgRec, scene->f2C);
         child->f00 &= clear_lock;
-        child = PS1_P(StgRec, ctl->f38);
+        child = PS1_P(StgRec, scene->f38);
         child->f09 = 1;
         child->f00 &= clear_lock;
-        obj = PS1_P(StgRec, ctl->obj);
-        obj->f1C = 0xFF380000;
-        obj->f09 = 0;
-        obj->state = 0;
-        obj->f24 = 0xFF9C0000;
-        obj->f00 |= 2;
-        obj = PS1_P(StgRec, ctl->f28);
-        obj->f00 |= 2;
-        child = PS1_P(StgRec, ctl->obj2);
+        linked_obj = PS1_P(StgRec, scene->obj);
+        linked_obj->f1C = 0xFF380000;
+        linked_obj->f09 = 0;
+        linked_obj->state = 0;
+        linked_obj->f24 = 0xFF9C0000;
+        linked_obj->f00 |= 2;
+        linked_obj = PS1_P(StgRec, scene->f28);
+        linked_obj->f00 |= 2;
+        child = PS1_P(StgRec, scene->obj2);
         child->f00 |= 2;
     }
-    if (((TitleCtl *)rec)->f10 == 0x96) {
-        TitleCtl *ctl = (TitleCtl *)rec;
-        obj = PS1_P(StgRec, ctl->obj);
-        obj->f09 = 1;
-        obj->state = 0;
+    if (((TitleCtl *)handler_record)->f10 == 0x96) {
+        TitleCtl *scene = (TitleCtl *)handler_record;
+        linked_obj = PS1_P(StgRec, scene->obj);
+        linked_obj->f09 = 1;
+        linked_obj->state = 0;
     }
 }
 

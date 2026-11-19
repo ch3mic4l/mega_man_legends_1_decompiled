@@ -7103,3 +7103,4 @@ callers. Of the 172 `func_` functions left in the three files 121 run on the cha
 | Symbol | Name | Evidence |
 |---|---|---|
 | st16 `func_80100A7C` | `Stg_switch_linked_records` (proposed) | At step zero, sets the f24 record to phase 2, clears mask 0x02 on the f28 and f2C records, then clears mask 0x01 on the player. Proposed locals are `step`, `linked`, `linked28`, `flags` and `player`. The FAKEMATCH body keeps the promoted spellings. |
+| st15 `func_801003A0` | `Stg_epilogue_switch_child_modes` (proposed) | Reconfigures the six epilogue child records when a callback step begins and sets the f24 child's mode at frame 0x96. Kept the callback symbol and named `handler_record`, `scene`, `linked_obj`, `child` and `clear_lock`. |
