@@ -605,7 +605,7 @@ typedef struct St05HomeRec {
     STG_REC_364_GENERIC
     STG_REC_36C_GENERIC
     u32 f370;       /* 0x370 */
-    StgPos home;    /* 0x374, pos at init, moved by func_8002FFC4 */
+    StgPosArr home; /* 0x374, pos at init, moved by func_8002FFC4 (which indexes it [0..2]) */
 } St05HomeRec;
 PS1_LAYOUT(St05HomeRec, 0x37C);
 #ifndef VERSION_PC
@@ -616,7 +616,7 @@ STATIC_ASSERT(STG_OFF(St05HomeRec, home) == 0x374, st05homerec_off_home);
 /* The cast stores at +0x15C, +0x36C, +0x44, +0x48 and +0xA are the pair macros (m7-matchsweep2); the position at +0x374 is the
  * kind's own (St05HomeRec, form 2, docs/record-kinds.md). */
 void func_80117380(StgRec *obj) {
-    StgPos32 fix;
+    StgPos32Arr fix;
 
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
@@ -625,9 +625,9 @@ void func_80117380(StgRec *obj) {
     obj->f15E = 0x4210;
     obj->f368 = 0;
     STG_SET_HALF_BYTE_BYTE(obj->f36C, obj->f36E, obj->f36F, 0, 0, 0);
-    fix = ((StgMove *)obj)->fix;
-    ((St05HomeRec *)obj)->home = ((StgMove *)obj)->pos;
-    func_8002FFC4((s16 *)&((St05HomeRec *)obj)->home, (s32 *)&fix, obj->f56, 0x100, 0, 0);
+    fix.point = ((StgMove *)obj)->fix;
+    ((St05HomeRec *)obj)->home.point = ((StgMove *)obj)->pos;
+    func_8002FFC4(((St05HomeRec *)obj)->home.values, fix.values, obj->f56, 0x100, 0, 0);
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
     obj->fB2 = 0x80;
