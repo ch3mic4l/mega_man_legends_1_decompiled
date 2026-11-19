@@ -889,8 +889,7 @@ void func_801113C4(StgHdlRec *h) {
 /* On f10 == 0: D_800B55F8 = 0x89, func_80111C08(0x16), St19_load_stage_request(1, 1); on 0xA: func_80111C08(0x17); on 0x32:
  * D_800B55F8 = 0x88. Always sets D_800BC7D4 = D_80118E88[(u16 at scratchpad 0x2) & 3] << 16. From f10 0x33 on, the
  * player's saved position z gains 3 and the saved fix z is saved position x << 16. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the plain C reading rec->f10 twice is 12 B shorter than the target (256 B vs 268 B, 10 differing lines); the matching form read the second f10 through a raw offset (a scheduling device), so the PS1 build stays INCLUDE_ASM. Equivalence test: st19_func_80111458. */
+/* FAKEMATCH(D12, edited body): identical scratchpad table assignments in the two arms of the player-pointer test (F2 ruling 2026-11-18). */
 void func_80111458(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -908,16 +907,17 @@ void func_80111458(StgHdlRec *h) {
         D_800B55F8 = 0x88;
         break;
     }
-    D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16);
+    if (pl) {
+        D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16);
+    } else {
+        D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16);
+    }
     if (rec->f10 >= 0x33) {
         pl->savedPos.z += 3;
         pl->savedFix.z = (u32)pl->savedPos.x << 16;
     }
     func_80111C6C((u8 *)pl);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111458);
-#endif
 
 /* When f10 is 0: sets mask 0x02 in f00 of the records at f2C and f30, and gives both f09 = 1 and
  * state = 0. When f10 is 0x3C: the record at f2C gets f09 = 3 and state = 0. In every case:

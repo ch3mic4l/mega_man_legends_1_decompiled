@@ -303,10 +303,11 @@ extern s8 D_800BBCF0;
  * and D_800BBCF0 to 1, clears f0D of the record at D_8010A5D4 and calls func_80105884 with the word at +0x30 and the constants 0x3E8, 0 and
  * -0x1F4. */
 /* Proposed: Stg_scene_link_flags_init. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: device-free plain form, 8 lines off (score 140; 4 of them relocation spelling), 148 / 148 B (the independent stores in the best order found, stagesingle1 r4; 16 lines / 400 in source order, stageasm51): the original loads the constant 3 before the branch and shares the register for both stores, which only a constant parked in a local reproduces (docs/hard-m7-stageasm19.md). Its equivalence test is functest st02_func_80100694. */
+/* FAKEMATCH(D7, edited body): one-use f30 field address formed at entry for the late load (ruling 2026-11-02; R1 2026-11-11 requires an early addiu in the original). */
 void func_80100694(StgHdlRec *scene) {
     StgRec *rec = (StgRec *)scene;
+    u32 *target_address = &rec->f30;
+
     if (rec->f10 == 0) {
         D_8010A5E4 = 0;
         PS1_P(StgRec, D_8010A5D4)->f0D = 0;
@@ -317,12 +318,9 @@ void func_80100694(StgHdlRec *scene) {
         D_800BBCE2 = 0x100;
         D_800BBCC0[0] = 3;
         D_800BBCF0 = 1;
-        func_80105884((s32)rec->f30, 0x3E8, 0, -0x1F4);
+        func_80105884((s32)*target_address, 0x3E8, 0, -0x1F4);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100694);
-#endif
 
 extern s16 D_800BBAB0;
 void func_8002EE90(s32 a, s32 b);

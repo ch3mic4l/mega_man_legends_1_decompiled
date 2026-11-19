@@ -842,7 +842,7 @@ static void window_cases(void) {
         CHECK(late.reanchors == before.reanchors + 1);
         CHECK(pc_video_present(v, pic, 256, 480, err, sizeof(err)) == 0);
         after = pc_video_timing(v);
-        CHECK(after.present_ns - late.present_ns >= 15000000);
+        CHECK(after.present_ns - late.present_ns >= 16666666);
     }
     pc_video_close(v);
 }
