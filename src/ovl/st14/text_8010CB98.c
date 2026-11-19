@@ -1432,11 +1432,10 @@ void St14_boss_update_near_slots(StgRec *boss) {
  * (s8)f74 == 0: h = func_80048E6C(rec); if h != pos2.y, then only when (s8)pad75[0] == 0: pos =
  * pos2, fix = fix2, flags |= 4; if h == pos2.y: pos.y = h and fix2.y = h << 16. Then, still inside
  * the f74 test, flags |= 2.
- * FUNCTIONAL: the flags address is held across calls for a single field (D7). */
-#ifdef NON_MATCHING
+ */
+/* FAKEMATCH(D7, edited body): the boss flags address is held across calls (2026-11-18 F3 ruling). */
 void func_8010EFF8(StgRec *rec) {
-    /* device: early address held across calls (D7), refused */
-    u32 *flags = &((St14Area4E0 *)((u8 *)rec + 0x4E0))->flags; /* PS1-layout */
+    u32 *flags = &((St14BossRec *)rec)->work.flags;
     s32 h;
 
     *flags = 0;
@@ -1458,9 +1457,6 @@ void func_8010EFF8(StgRec *rec) {
         *flags |= 2;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010EFF8);
-#endif
 
 /* Calls func_8010F888(rec). */
 void func_8010F0F0(StgRec *rec) {
