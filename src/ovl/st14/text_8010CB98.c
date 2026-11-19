@@ -1790,6 +1790,7 @@ s32 func_8010F934(StgRec *rec) {
         sub->draw[i] = 0;
     }
     sub->hit_locked = 1;
+    /* Re-read the field here to match. Caching it changes 11 lines and grows 120 to 128 B. */
     if (sub->hit_result > 0) {
         rec->fAC = 5;
         rec->f09 = 4;
