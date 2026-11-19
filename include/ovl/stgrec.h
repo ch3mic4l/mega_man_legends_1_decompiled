@@ -675,14 +675,15 @@ STATIC_ASSERT(STG_OFF(StgLeashRec, home_dist) == 0x350, stgleashrec_off_home_dis
 STATIC_ASSERT(STG_OFF(StgLeashRec, home) == 0x364, stgleashrec_off_home);
 #endif
 
-/* A kind that copies one of f180[0..2] into +0xC4 as one eight-byte SVECTOR copy before it calls the probe func_80030628: the
- * st0a/st0c/st10/st11 shooters and their walking kin. func_80030628 reads the +0xC4 positions of the record and the player
- * (it writes nothing there); the walker (st0a func_8010A6C0) also hands its +0xC4 position to func_80030418 after the f180[0] copy. */
+/* A kind that copies one of f180[0..2] into +0xC4 as one eight-byte SVECTOR copy: the st0a/st0c/st10/st11 shooters and their
+ * walking kin. The reader of those +0xC4 positions is func_80030418 (it subtracts the record's +0xC4/+0xC6/+0xC8 from the
+ * player's); the walker (st0a func_8010A6C0) calls it right after the f180[0] copy. The probe func_80030628 these kinds also call
+ * reads the positions at +0x14/+0x16/+0x18 instead and writes its turned offset through its fourth argument, not at +0xC4. */
 typedef struct StgProbeRec {
     STG_REC_HEAD_PREFIX
     u8 f0F;         /* 0x0F */
     STG_REC_010
-    SVECTOR probe;  /* 0xC4, the probe position handed to func_80030628 */
+    SVECTOR probe;  /* 0xC4, the position func_80030418 reads (a copy of one of f180[0..2]) */
     STG_REC_0CC
     STG_REC_180_GENERIC
     STG_REC_2C8
@@ -692,11 +693,12 @@ PS1_LAYOUT(StgProbeRec, 0x350);
 
 /* The shooter's 0x308..0x36F as one region (the handlers keep its address in a register and reach the burst bytes from it):
  * the generic fields to 0x347, the shooter's own probe vectors at 0x348..0x363 (the kind's state table D_801161BC in st0a:
- * the init func_8010AC9C stores the word at 0x348 and the halfwords at 0x34C/0x34E/0x350; func_8010B548 reads the word; no
+ * the init func_8010AC9C stores the word at 0x348 and the halfwords at 0x34C/0x34E/0x350; func_8010B548 reads and refreshes the word; no
  * handler of the kind reads 0x352..0x363), then the generic 0x364.., then the shooter's own bytes at 0x36C..0x36E. */
 typedef struct StgShooter308 {
     STG_REC_308_HEAD
-    s32 f80_init;   /* 0x40 (StgRec 0x348), f80 at init (func_8010AC9C: sw 0x348); func_8010B548 compares f80 with it */
+    s32 prev_f80;   /* 0x40 (StgRec 0x348), f80 as of the previous update: set at init (func_8010AC9C: sw 0x348); func_8010B548
+                     * compares f80 with it and stores the current f80 back before it returns */
     SVECTOR probe_shift; /* 0x44 (StgRec 0x34C), func_80030628's third argument: vx/vy/vz = 2, 9, 4 from func_8010AC9C */
     VECTOR probe_offset; /* 0x4C (StgRec 0x354), func_80030628's fourth argument: the three words of the turned offset it writes */
     STG_REC_364_GENERIC
@@ -725,7 +727,7 @@ STATIC_ASSERT(STG_OFF(StgProbeRec, probe) == 0xC4, stgproberec_off_probe);
 STATIC_ASSERT(STG_OFF(StgProbeRec, f180) == 0x180, stgproberec_off_f180);
 STATIC_ASSERT(STG_OFF(StgShooterRec, probe) == 0xC4, stgshooterrec_off_probe);
 STATIC_ASSERT(STG_OFF(StgShooterRec, shooter) == 0x308, stgshooterrec_off_shooter);
-STATIC_ASSERT(STG_OFF(StgShooter308, f80_init) == 0x40, stgshooter308_off_f80_init);
+STATIC_ASSERT(STG_OFF(StgShooter308, prev_f80) == 0x40, stgshooter308_off_prev_f80);
 STATIC_ASSERT(STG_OFF(StgShooter308, probe_shift) == 0x44, stgshooter308_off_probe_shift);
 STATIC_ASSERT(STG_OFF(StgShooter308, probe_offset) == 0x4C, stgshooter308_off_probe_offset);
 STATIC_ASSERT(STG_OFF(StgShooterRec, shooter.probe_shift) == 0x34C, stgshooterrec_off_probe_shift);

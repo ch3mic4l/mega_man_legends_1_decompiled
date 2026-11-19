@@ -7086,3 +7086,10 @@ callers. Of the 172 `func_` functions left in the three files 121 run on the cha
   `4863bb8296602fefc1b3968f98af3374c3dbf603`) are Stage_pickup_wait 533,561, Stage_pickup_move 144,648, Stage_pickup_blink 117,646 and
   Stage_pickup_start 3,826. Stage_pickup_start is the caller of the measured first invocation (tutorial-question pass 1417, first-call
   ancestry); Stage_pickup_wait was only the first member of the old chain joined from aggregate counts. `docs/naming.md`'s row lists all four.
+
+## m7-matchsweep4fix2 r1
+- `StgShooter308.f80_init` -> `prev_f80` (StgRec 0x348): `func_8010AC9C` stores f80 there at init, and `func_8010B548` compares f80 with
+  it and stores the current f80 back before it returns (`src/ovl/st0a/text_80108794.c`, the `sub + 0x40` store), so the word holds the
+  previous update's f80. No layout or offset change.
+- `StgProbeRec.probe` (+0xC4): its reader is `func_80030418` (record and player +0xC4/+0xC6/+0xC8), not the probe `func_80030628`,
+  which reads +0x14/+0x16/+0x18 and writes its turned offset through its fourth argument.
