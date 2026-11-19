@@ -1211,19 +1211,6 @@ STATIC_ASSERT(STG_OFF(St14Area4E0, hit_locked) == 0x90, area4e0_hit_locked);
 STATIC_ASSERT(STG_OFF(St14Area4E0, warning_played) == 0x92, area4e0_warning_played);
 STATIC_ASSERT(STG_OFF(St14Area4E0, gate) == 0x94, area4e0_gate);
 
-/* The st14 boss shares the common prefix and owns a work area at +0x4E0.
- * Its gate word at +0x574 follows the end of the generic StgRec layout. */
-typedef struct {
-    STG_REC_HEAD
-    STG_REC_350_GENERIC
-    STG_REC_354
-    STG_REC_364_GENERIC
-    STG_REC_36C_PREFIX
-    St14Area4E0 work;
-} St14BossRec;
-PS1_LAYOUT(St14BossRec, 0x578);
-STATIC_ASSERT(STG_OFF(St14BossRec, work) == 0x4E0, st14_boss_work_offset);
-
 /* Initialiser. Sets the halfwords at +0x158, +0x15A and f15C to 0x200, f15E = 0x4210, f54 = 0, f56
  * = 0x800, f58 = 0, f44, f46, f48, f4C, f4E and f50 zero, mask 0x02 set in f00; h =
  * func_80048E6C(rec), f20 = h, pos.y = h >> 16; func_8002F9C4(rec, 0); func_8005D4D4(); f78 = the
@@ -1257,7 +1244,7 @@ void func_8010EA18(StgRec *rec) {
     rec->f20 = h;
     rec->pos.y = h >> 0x10;
     func_8002F9C4((u8 *)rec, 0);
-    t = &((St14BossRec *)rec)->work; /* PS1-layout */
+    t = (St14Area4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
     func_8005D4D4();
     i = 0; /* set before the f78 store: the original's counter register is loaded here */
     rec->f78 = (s32)PS1_A(D_80115DBC);
@@ -1344,11 +1331,12 @@ s32 func_80053A08(s32, s32);
  * hit_result = -1; otherwise, when the halfword at sub + 0x92 == 0 and fB0 / 4 * 3 >=
  * f6E, func_80053A08(0, 0xF) and that halfword = 1, and when fB2 >= 0x10 * byte +9 of the record
  * whose address is the word at D_8009884C + f02 * 4, hit_result = 1 */
+#ifdef NON_MATCHING
 void St14_boss_apply_hits(StgRec *boss) {
-    St14Area4E0 *work = &((St14BossRec *)boss)->work; /* PS1-layout */
+    St14Area4E0 *work = (St14Area4E0 *)((u8 *)boss + 0x4E0); /* PS1-layout */
     s32 damage;
     s32 i;
-    s16 recent_damage; /* NEEDED (formlint): local `recent_damage`: s16 -> s32: 13 differing lines, size 396 -> 392 B */
+    s16 recent_damage;
     u32 damage_tick;
 
     damage_tick = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3; /* read into a local first so the store below fills the branch delay slot, as in the original */
@@ -1391,14 +1379,18 @@ void St14_boss_apply_hits(StgRec *boss) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", St14_boss_apply_hits);
+#endif
 
 extern s8 D_80115DFC[6];
 extern s16 D_80115E04[6];
 
 /* Updates the boss's six near-object slots from the current joint positions.
  * The last slot's radius is 0x48 when its draw parameter is zero, otherwise 0xC0. */
+#ifdef NON_MATCHING
 void St14_boss_update_near_slots(StgRec *boss) {
-    St14Area4E0 *work = &((St14BossRec *)boss)->work; /* PS1-layout */
+    St14Area4E0 *work = (St14Area4E0 *)((u8 *)boss + 0x4E0); /* PS1-layout */
     u32 i;
     s32 joint_index;
 
@@ -1422,6 +1414,9 @@ void St14_boss_update_near_slots(StgRec *boss) {
         i += 1;
     } while (i < 6U);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", St14_boss_update_near_slots);
+#endif
 
 /* flags = the word at +0x4E0 = 0. When func_8004B414(rec) has any of mask 0xF00: flags |= 1. When
  * (s8)f74 == 0: h = func_80048E6C(rec); if h != pos2.y, then only when (s8)pad75[0] == 0: pos =
@@ -1779,7 +1774,7 @@ void func_8010F900(StgRec *rec) {
  * words at sub + 0x6C + i * 4 = 0, hit_locked = 1; when hit_result
  * is > 0 (s16): fAC = 5, f09 = 4; else fAC = 4, f09 = 5; state = 0; returns 1. */
 s32 func_8010F934(StgRec *rec) {
-    St14Area4E0 *sub = &((St14BossRec *)rec)->work; /* PS1-layout */
+    St14Area4E0 *sub = (St14Area4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
     u32 i;
 
     if (sub->hit_result == 0) {
