@@ -677,7 +677,7 @@ static int at_step(u32 pass) {
 
 /* --jev-ramdump: ps1ram, raw, to <log>.<pass>.ram (a failed write is a noted error, the run goes on). */
 static void ram_dump(u32 pass) {
-    char path[PATH_MAX + 40];
+    char path[PATH_MAX + 40], at[24];
     FILE *f;
     int k;
 
@@ -687,16 +687,17 @@ static void ram_dump(u32 pass) {
         return;
     }
     snprintf(path, sizeof(path), "%s.%u.ram", j.ram_base, (unsigned)pass);
+    snprintf(at, sizeof(at), "at pass %u", (unsigned)pass); /* the error names the pass: the path may not fit */
     f = fopen(path, "wb");
     if (f == NULL) {
-        note_error("ramdump: cannot open ", path);
+        note_error("ramdump: cannot open ", at);
         return;
     }
     if (fwrite(ps1ram, 1, PS1_RAM_SIZE, f) != PS1_RAM_SIZE) {
-        note_error("ramdump: short write ", path);
+        note_error("ramdump: short write ", at);
     }
     if (fclose(f) != 0) {
-        note_error("ramdump: close failed ", path);
+        note_error("ramdump: close failed ", at);
     }
 }
 
