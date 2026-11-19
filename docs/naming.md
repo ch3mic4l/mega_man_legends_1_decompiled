@@ -592,6 +592,21 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st03 0x8010F060` | `Stg_intro_step` | func | [m7-names64 r1](naming-log.md#m7-names64-r1) |
+| `st10 0x80109074` | `Stg_intro_step` | func | m7-names64 r1 |
+| `st12 0x80105DA0` | same | func | kept for now, proposed `Stg_intro_step` |
+| `st1b 0x80107DCC` | `Stg_intro_step` | func | m7-names64 r1 |
+| `st0a 0x80101F80` | `Stg_actor_shadow_step` | func | m7-names64 r1 |
+| `st06 0x80108520` | `Stg_actor_shadow_step` | func | m7-names64 r1 |
+| `st0c 0x80101E90` | same | func | kept for now, proposed `Stg_actor_shadow_step` |
+| `st10 0x80101510` | `Stg_actor_shadow_step` | func | m7-names64 r1 |
+| `st11 0x801007CC` | same | func | kept for now, proposed `Stg_actor_shadow_step` |
+| `st0b 0x80104364` | same | func | kept for now, proposed `Stg_actor_setup_model_animation` |
+| `st0a 0x80115900` | `St0a_shadow_handlers` | data | m7-names64 r1 |
+| `st06 0x80124964` | `St06_shadow_handlers` | data | m7-names64 r1 |
+| `st10 0x80113E90` | `St10_shadow_handlers` | data | m7-names64 r1 |
+| `st0c 0x8010CE80` | `St0c_shadow_handlers` | data | m7-names64 r1 |
+| `st11 0x80109C28` | `St11_shadow_handlers` | data | m7-names64 r1 |
 | `include/ovl/stgrec.h` | `StgProbeRec` (`probe`) | type | behaviour (m7-matchsweep4 r1, corrected in m7-matchsweep4fix r1): the kinds that copy one of `f180[0..2]` into +0xC4 as one eight-byte SVECTOR copy (st0a `func_8010A6C0` and its st0c/st10/st11 copies); the reader of those positions is `func_80030418` (record and player +0xC4/+0xC6/+0xC8), called by the walker right after the `f180[0]` copy; the probe `func_80030628` reads +0x14/+0x16/+0x18 instead and writes its turned offset through its fourth argument (corrected again in m7-matchsweep4fix2 r1); `docs/record-kinds.md` "The shooter kind and the probe kinds" |
 | `include/ovl/stgrec.h` | `StgShooterRec` (`probe`, `shooter`), `StgShooter308` (`cooldown`, `burst`, `countdown`) | type | behaviour (m7-matchsweep4 r1): the st0a/st0c/st10/st11 shooter: `func_8010B0A8` fires a shot, sets `countdown` = 0x46 and decrements `burst`; `func_8010B374` counts `countdown` down and reloads `burst` = 3, `cooldown` = 0x3C; `func_8010AF04` counts `cooldown` down. m7-matchsweep4fix r1: `prev_f80` (0x348, renamed from `f80_init` in m7-matchsweep4fix2 r1: `func_8010AC9C` stores f80 there, `func_8010B548` compares f80 with it and stores the current f80 back before it returns, so it holds the previous update's f80), `probe_shift` (SVECTOR 0x34C, 2/9/4 from `func_8010AC9C`, `func_80030628`'s third argument), `probe_offset` (VECTOR 0x354, the turned offset `func_80030628` writes) |
 | `st0d 0x80102B14` (type) | `St0dVertexRec` (`vtx`) | type | behaviour (m7-matchsweep4 r1; extent cut to 20 in m7-matchsweep4fix r1): 20 eight-byte vertices from +0x180 whose pad halfword `func_80102B14` sets to a brightness (0x4210, 0xC210); 0x220..0x2C7 opaque (`pad220`), no handler of the kind reads it |
@@ -2856,7 +2871,10 @@ add rows of the table above here.
 | `st0d func_80102068` | `func_80102068` (retained) | func | Behaviour (m7-solsw127 r1): Copies the actor motion to its previous-frame fields, dispatches D_8010D440[f08] with its init cursor, then updates the animation when fAC changes. The actor kind is unidentified, and the st17 family member is outside this pool. |
 | `st0d func_80103828` | `func_80103828` (retained) | func | Behaviour (m7-solsw127 r1): Copies actor motion to its previous-frame fields, calls the state and init-script steps, then updates animation when fAC changes. The actor kind is unidentified; the function and shared globals retain their address names. |
 | `support 0x801D8704` | `Support_model_b_init` | func | proposed; m7-solsw129 r1: initializes the second SUPPORT model record, called by Support_call_handler_b; rename would reach the out-of-pool PC fixture. |
-| `st1d 0x8010253C` | `Stg_link_wait_step` | func (proposed) | proposed, m7-solsw126 r1: advances the signed timer at +0x430 to 60; then starts animation 7 for target 0xFF or updates the linked object flags, resets the timer and advances state. FUNCTIONAL (D7; promotion refused 2026-11-06); declaration and functest users are outside the pool files, so the symbol stays unchanged. |
+| `st1d 0x8010253C` | `Stg_link_wait_step` | func (proposed) | Proposed in m7-solsw126 r1. Advances the signed timer at +0x430 to 60, then starts animation 7 for target 0xFF or updates the linked object's flags, resets the timer and advances state. See [m7-retry40b r1](naming-log.md#m7-retry40b-r1) for the typed timer form. |
+| `st02 0x80100694` | `Stg_scene_link_flags_init` | func (proposed) | When the scene phase is zero, initializes scene globals and a linked record's flag, then starts the effect using the target at f30. See [m7-retry40b r1](naming-log.md#m7-retry40b-r1). |
+| `st19 0x80113460` | `func_80113460` (retained) | func | Starts animation 6 on entry. In stages 0xA and 0x1E, applies selector 0xF to the actor's 0x4E0 block. The actor kind is unknown. |
+| `st08 0x8010F6C4` | `Stg_route_limit_speed` | func (proposed) | Uses the relative position and speed of a route actor ahead on the same axis cell to limit this actor's target speed. See [m7-retry40b r1](naming-log.md#m7-retry40b-r1). |
 | `st14 0x8010A138` | `Stg_state_tint_step` | func (proposed) | This function dispatches state handlers and updates tint bytes. The name is attested in master st13 and remains proposed because swfix changes st09 and st13 family files; [task log](naming-log.md#m7-names21-r1). |
 | `st05 0x80118D74` | `Math_distance_3s16` | func (proposed) | This function returns the square root of the sum of three squared coordinate differences. The name is attested in master main and remains proposed because swfix changes st05 and shl_05 family files; [task log](naming-log.md#m7-names21-r1). |
 | `st1c 0x80102D50` | `Stg_player_in_front_box` | func | the same function as st05 `0x8010FD68`, st0c `0x80105620` and st12 `0x80104470`, which carry this name (identical asm, `tools/families.py`): the player lies in a box in front of the object, half-size `margin`. MATCHING; m7-names33 r1: the rename stays in st1c (its nine call sites and three declarations, all in text.c) |
@@ -2922,3 +2940,4 @@ add rows of the table above here.
 | `st0b 0x8010AE94` | `St0b_init_oscillating_actor` | func | behaviour (m7-rulings2 r1, MATCHING): initializes the oscillation and signed yaw step for kind 0x1D. |
 | `st17` record kind of `func_8010B7A4` / `func_8010B68C` | `St17CursorRec` (`points` 0x180, `cursor` 0x4E0) | type | layout (m7-matchsweep5 r1): fifteen 8-byte effect points read by index 0..14 and the cursor block whose words 0x24..0x30 hold the four effect records; offsets asserted. |
 | `st17 0x8011BCC8` (`D_8011BCC8`) | `St17PointPick` (`point`, `drop`) | type | layout (m7-matchsweep5 r1): four 2-byte picks; splat's `D_8011BCC9` is `.drop` of entry 0. The table keeps its `D_` name (data only, no source name). |
+| `st04 0x801067A8` | `St04_init_kind_13` | func | Kind 0x13 initializer. [Evidence](hard-m7-foundwork1.md) |

@@ -100,7 +100,7 @@ FUNCTIONAL body is only an assembly measurement, not permission to promote a dev
 | st03/text_8010CD68 func_8010D3E4 | 1 / 100; 32/28 | untried; overlapping entry owns the final delay-slot nop; no split/ABI change (`.team/prior/hard-m7-solsw4.md`) |
 | st03/text_8010CD68 func_8010D400 | 16 / 494; 176/192 | untried; overlapping-entry contract including entry at +4 (same history) |
 | st0b/text_80116A88 func_80117B14 | 7 / 255; 316/316 | miss; equivalent relational expressions above |
-| st10/text_80108C68 func_80109074 | 50 / 1073; 440/472 | untried; parked arithmetic zero and test are D4/D10, not the newly allowed reused clear mask (`hard-m7-retry10b.md`) |
+| st10/text_80108C68 Stg_intro_step | 50 / 1073; 440/472 | untried; parked arithmetic zero and test are D4/D10, not the newly allowed reused clear mask (`hard-m7-retry10b.md`) |
 | st10/text_80108C68 func_8010A584 | 12 / 70; 224/224 | untried; same 224 B packet family as the fresh st06 miss; prior texture-cursor/dead-value forms miss (`.team/prior/hard-m7-solsw21.md`) |
 | st06/text_80106618 func_801067CC | 5 / 230; 180/176 | untried; callback loop delay-slot placement; typed cursor/goto/store-order probes already tried (`.team/prior/hard-m7-solsw19.md`, `.team/prior/hard-m7-solsw13.md`) |
 
@@ -113,7 +113,7 @@ untouched; no matching form was available for an in-pool port.
 | --- | --- | --- |
 | 244 | st06 func_8011DEA8 | st00 func_80110070; st05 func_80122764; st09 func_80113878; st0a func_80112638; st0b func_80111558; st13 func_80102C7C; st14 func_801107AC; shl_05 func_800D935C |
 | 424 | st06 func_8011FC94 | st03 func_8011137C; st05 func_80123878; st08 func_8010B0A0; st0c func_80109974; st12 func_80106F28; st19 func_8010B64C; st1b func_8010A380 |
-| 472 | st10 func_80109074 | st03 func_8010F060; st08 func_80108D18; st12 func_80105DA0; st13 func_80110E1C; st1b func_80107DCC |
+| 472 | st10 Stg_intro_step | st03 Stg_intro_step; st08 func_80108D18; st12 func_80105DA0; st13 func_80110E1C; st1b Stg_intro_step |
 | 224 | st06 func_8011C0CC; st10 func_8010A584 | st0b func_8010F3B8; st17 func_801105F8; st19 func_80109A38 |
 | 716 | st11 func_80106964 | st0a func_8010B0A8; st0c func_80108028; st10 func_80107D4C |
 | 456 | st11 func_80106E04 | st0a func_8010B548; st0c func_801084C8; st10 func_801081EC |

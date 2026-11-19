@@ -3,6 +3,7 @@
 #include <SDL3/SDL.h>
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
 
 static Uint64 present_start, previous_start;
 static Uint64 now = 1000000000ull, present_cost, delay_overshoot;
@@ -17,7 +18,26 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *renderer) {
     return ok;
 }
 
-int main(void) {
+static void test_renderer_stall(PcVideo *video, const u8 *pic, char *err, size_t err_size) {
+    Uint64 last = pc_video_timing(video).present_ns;
+
+    /* Measure completion-to-completion gaps after a one-off renderer stall on the odd frame. */
+    for (unsigned i = 0; i < 3; i++) {
+        now += (i & 1) ? 8000000 : 1000000;
+        present_cost = (i == 1) ? 8000000 : 400000;
+        assert(pc_video_present(video, pic, 1, 1, err, err_size) == 0);
+        PcVideoTiming timing = pc_video_timing(video);
+        Uint64 gap = timing.present_ns - last;
+        if (i == 2) {
+            printf("after 8 ms render: %.3f ms, reanchors=%u\n", gap / 1e6, timing.reanchors);
+            fflush(stdout);
+        }
+        assert(gap >= 15000000);
+        last = timing.present_ns;
+    }
+}
+
+int main(int argc, char **argv) {
     char err[256];
     const u8 pic[3] = {32, 64, 96};
     PcVideo *video;
@@ -30,8 +50,14 @@ int main(void) {
     if (!video) { fprintf(stderr, "%s\n", err); return 2; }
     pc_video_measure(video);
     assert(pc_video_present(video, pic, 1, 1, err, sizeof(err)) == 0);
-    first = last = pc_video_timing(video).present_ns;
     delay_overshoot = 100000;
+    if (argc == 2 && strcmp(argv[1], "--renderer-stall") == 0) {
+        test_renderer_stall(video, pic, err, sizeof(err));
+        pc_video_close(video);
+        puts("pc-pacing: PASS (renderer stall)");
+        return 0;
+    }
+    first = last = pc_video_timing(video).present_ns;
     for (unsigned i = 0; i < 8400; i++) {
         now += (i & 1) ? 8000000 : 1000000;
         present_cost = (i & 1) ? 700000 : 400000;

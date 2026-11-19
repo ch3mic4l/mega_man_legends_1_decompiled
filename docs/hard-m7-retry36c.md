@@ -13,10 +13,10 @@ labelled as normal-link figures. Each row also has a normal-link alternative bel
 |---|---|---:|---|---|
 | main | `func_8004EF90` | 87 / 4895, 428 / 448 B | Caller halfword array, separate array updates, local widths from live bounds and split bounds checks tie stock. | `hard-m7-cgen1a.md:138`, `hard-m7-mainrule1.md:157`. The diamond test still differs in offset scheduling and register allocation. The R7 division ruling does not cover this residue. FUNCTIONAL. |
 | main | `func_80035724` | 17 / 1000, 432 / 452 B | Signed HP 30 / 1003, 436 B. Exclusion switch 30 / 2235, 460 B. Grouped source coordinates 25 / 1765, 400 B. | `hard-m7-retry19b.md:25`, `hard-m7-solsw99.md:600`. The arm tails cross-jump. No qualifying same-file witness supports the unused frame slot, and the earlier volatile return type changes the callee's ABI. FUNCTIONAL. |
-| st03 | `func_8010F060` | 50 / 1073, 440 / 472 B | Explicit first-player address, one flag read in the inner branch and reversed scene guard all tie stock. | `hard-m7-retry13a.md:55`, `hard-m7-solsw61.md:106`. The earlier score-zero family form adds a parked zero to the turn. The named loop constant rule does not cover that arithmetic. FUNCTIONAL. |
-| st10 | `func_80109074` | 50 / 1073, 440 / 472 B | The same three changes tie stock in this overlay. | `hard-m7-retry13a.md:55`, `hard-m7-solsw56.md:159`. Same refused parked zero. FUNCTIONAL. |
+| st03 | `Stg_intro_step` | 50 / 1073, 440 / 472 B | Explicit first-player address, one flag read in the inner branch and reversed scene guard all tie stock. | `hard-m7-retry13a.md:55`, `hard-m7-solsw61.md:106`. The earlier score-zero family form adds a parked zero to the turn. The named loop constant rule does not cover that arithmetic. FUNCTIONAL. |
+| st10 | `Stg_intro_step` | 50 / 1073, 440 / 472 B | The same three changes tie stock in this overlay. | `hard-m7-retry13a.md:55`, `hard-m7-solsw56.md:159`. Same refused parked zero. FUNCTIONAL. |
 | st12 | `func_80105DA0` | 50 / 1073, 440 / 472 B | The same three changes tie stock in this overlay. | `hard-m7-retry16d.md:53`. Same refused parked zero in the heading arithmetic. FUNCTIONAL. |
-| st1b | `func_80107DCC` | 50 / 1073, 440 / 472 B | The same three changes tie stock in this overlay. | `hard-m7-retry16d.md:53`. Same refused parked zero in the heading arithmetic. FUNCTIONAL. |
+| st1b | `Stg_intro_step` | 50 / 1073, 440 / 472 B | The same three changes tie stock in this overlay. | `hard-m7-retry16d.md:53`. Same refused parked zero in the heading arithmetic. FUNCTIONAL. |
 | st17 | `func_80114060` | 62 / 3299, 472 / 496 B | Defined packed UV words 64 / 4479, 504 B. Direct scene test with those words 80 / 4989, 476 B. Advancing angle cursor with those words 76 / 5188, 496 B. | `hard-m7-retry8b.md:24`. `hard-m7-stagesingle3.md:116` records the D4 parked zero and the original's unwritten `pos.w`. The packet consumes that halfword, beyond the unused-padding exception. The defined zero was a codegen probe. FUNCTIONAL. |
 | main | `func_800414F0` | 39 / 1742, 596 / 604 B | Defined unsigned shift setup, with and without explicit high-half extraction, 42 / 2342, 596 B. Sequential vector member assignments 42 / 2346, 596 B. | `hard-m7-solsw50.md:62,86`. Loop register allocation and load scheduling still differ. No permission to hoist independent loads solely for scheduling. FUNCTIONAL. |
 | st11 | `func_801007CC` | 7 / 285, 640 / 644 B | Named shadow pointer and compound subtraction tie stock. Direct field via the generic actor 16 / 1012, 640 B. Adjusted separate local 26 / 1203, 672 B. Individual halfwords 17 / 1870, 636 B. An early return for the shadow guard, explicit halfword delta and named state read after the store tie stock. | `hard-m7-retry16d.md:39`, `hard-m7-retry13b.md:22`. The 11-03 ruling refuses the historical reload block around the shadow Y adjustment. Farm job `m4mniet5` ran on newfarm (8 cores, 30 min, 49,118 iterations). Its best score was 240. The three saved candidates at that score move the shadow Y write after the `func_800341BC` call, into the earlier animation branch, or before the shadow guard and copy. All change the write's behavior. FUNCTIONAL. |
@@ -40,10 +40,10 @@ Each representative alternative was linked in its original unit with the other f
 |---|---|---|---:|
 | main | `func_8004EF90` | Caller halfword array | 87 / 4895, 428 B |
 | main | `func_80035724` | Signed HP | 30 / 1003, 436 B |
-| st03 | `func_8010F060` | Explicit first-player address | 50 / 1073, 440 B |
-| st10 | `func_80109074` | Explicit first-player address | 50 / 1073, 440 B |
+| st03 | `Stg_intro_step` | Explicit first-player address | 50 / 1073, 440 B |
+| st10 | `Stg_intro_step` | Explicit first-player address | 50 / 1073, 440 B |
 | st12 | `func_80105DA0` | Explicit first-player address | 50 / 1073, 440 B |
-| st1b | `func_80107DCC` | Explicit first-player address | 50 / 1073, 440 B |
+| st1b | `Stg_intro_step` | Explicit first-player address | 50 / 1073, 440 B |
 | st17 | `func_80114060` | Defined packed UV words | 64 / 4479, 504 B |
 | main | `func_800414F0` | Defined unsigned shift setup | 42 / 2342, 596 B |
 | st11 | `func_801007CC` | Early shadow guard | 7 / 285, 640 B |

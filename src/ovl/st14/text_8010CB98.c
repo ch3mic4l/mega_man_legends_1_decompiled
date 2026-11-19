@@ -1182,7 +1182,7 @@ PS1_LAYOUT(St14NearSlot, 8);
 
 typedef struct {
     u32 flags;
-    StgPos target_pos;
+    SVECTOR target_pos;
     SVECTOR positions[6];
     St14NearSlot near[6];
     u32 draw[6];
@@ -1277,10 +1277,10 @@ void func_8010EA18(StgRec *rec) {
         i += 1;
     } while (i < 6);
     t->timer = 0x72;
-    t->target_pos.x = -0x100;
-    t->target_pos.z = -0x1700;
+    t->target_pos.vx = -0x100;
+    t->target_pos.vz = -0x1700;
     t->count = 0;
-    t->target_pos.y = -1;
+    t->target_pos.vy = -1;
     func_800322A8((u8 *)rec, 0, 0);
     rec->f08 = 1;
     rec->f09 = 0;
@@ -1301,7 +1301,7 @@ extern u32 D_80115DE4[];
  * D_80115DC8[f09]. Unless f08 == 2: changes or steps the animation, runs func_8010EFF8 and St14_boss_update_near_slots,
  * and when mask 0x02 of f00 is set calls func_8002C8CC(rec, 0x138, 0x200, 0). */
 void func_8010EB70(StgRec *rec) {
-    St14Area4E0 *body = (St14Area4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    St14Area4E0 *body = &((St14BossRec *)rec)->work;
     u32 i;
     u8 anim; /* NEEDED (formlint): the field is an unsigned byte (lbu); s32 or u32 gives 1 differing line. */
 
@@ -1593,10 +1593,10 @@ void func_8010F424(StgRec *rec) {
         rec->f56 = (rec->f56 + 8) & 0xFFF;
         if (rec->fA4 == 0xD) {
             func_8001A050(0x199, &rec->pos);
-            ((St14Area4E0 *)((u8 *)rec + 0x4E0))->draw[5] /* PS1-layout */ = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xB] /* PS1-layout */ | 0x01000000;
+            ((St14BossRec *)rec)->work.draw[5] = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xB] /* PS1-layout */ | 0x01000000;
         }
         if (rec->fA7 != 0) {
-            ((St14Area4E0 *)((u8 *)rec + 0x4E0))->draw[5] /* PS1-layout */ = 0;
+            ((St14BossRec *)rec)->work.draw[5] = 0;
             func_8010F888(rec);
         }
     }
@@ -1685,7 +1685,7 @@ void func_8010F6C8(StgRec *rec) {
     func_8010F9AC(rec);
     if (*(s8 *)&rec->f74 == 0) {
         rec->fAC = 9;
-        *(u32 *)((u8 *)rec + 0x574) = 0; /* PS1-layout */
+        ((St14BossRec *)rec)->work.gate = 0;
         rec->f568 = 0;
         rec->f56A = 3;
         func_8001A050(0x19B, &rec->pos);
@@ -1699,7 +1699,7 @@ void func_8010F6C8(StgRec *rec) {
             fx->f0D = 0;
             fx->f0E = 0;
             fx->f0F = 1;
-            *(u32 *)((u8 *)rec + 0x574) = PS1_A(fx); /* PS1-layout */
+            ((St14BossRec *)rec)->work.gate = PS1_A(fx);
         }
         rec->state += 1;
         return;
@@ -1715,7 +1715,7 @@ extern u16 D_80115E28[];
  * external gate is clear and fA7 is set. D_80115E20 supplies the signed effect
  * argument; D_80115E28 supplies unsigned timer reloads. Their wider role is unknown. */
 void Stg_countdown_gate_step(StgRec *rec) {
-    St14Area4E0 *countdown = (St14Area4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    St14Area4E0 *countdown = &((St14BossRec *)rec)->work;
 
     if (countdown->timer == 0) {
         u16 count = countdown->count; /* Truncate before indexing: u32/s32 differs 5 lines, 200 vs 204 B. */
@@ -1813,7 +1813,7 @@ s32 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 void func_8010F9AC(StgRec *r) {
     s32 turn;
 
-    turn = func_80031BEC((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, (SVECTOR *)((u8 *)r + 0x4E4) /* PS1-layout */, r->f56, 0x80);
+    turn = func_80031BEC((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, &((St14BossRec *)r)->work.target_pos, r->f56, 0x80);
     r->f56 = (r->f56 + turn) & 0xFFF;
 }
 

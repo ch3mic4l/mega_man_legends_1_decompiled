@@ -99,7 +99,7 @@ FUNCTIONAL source is preserved even for the four baseline zeroes.
 | st05/text_8011A194 | `func_8011CE1C` | func_8011CE1C (st05/text_8011A194) (nonmatching): 5 differing lines (score 25) | Raw stores followed by shifted readbacks; devsweep3/stagesingle1. |
 | st03/text_8010CD68 | `func_8010D3E4` | func_8010D3E4 (st03/text_8010CD68) (nonmatching): 1 differing line, size 32 vs 28 bytes (score 100) | Overlapping next entry owns final delay slot; ptrorder/retry7c. |
 | st05/text_8011A194 | `func_80121770` | func_80121770 (st05/text_8011A194) (nonmatching): 3 differing lines, size 312 vs 308 bytes (score 110) | Fourth probe halfword is read by callee; stageasm53/retry7b. |
-| st0a/text | `func_80101F80` | func_80101F80 (st0a/text) (nonmatching): 7 differing lines, size 640 vs 644 bytes (score 285) | Dependent shadow copy and y adjustment; stagefam3/retry2a/solsw2. |
+| st0a/text | `Stg_actor_shadow_step` | Stg_actor_shadow_step (st0a/text) (nonmatching): 7 differing lines, size 640 vs 644 bytes (score 285) | Dependent shadow copy and y adjustment; stagefam3/retry2a/solsw2. |
 | st05/text_8011A194 | `func_8011B534` | func_8011B534 (st05/text_8011A194) (nonmatching): 27 differing lines (score 330) | Flag store versus heading load; typed-cycle and natural expressions already logged; stageasm49/stagesingle1. |
 | st05/text_8011A194 | `func_8012A16C` | func_8012A16C (st05/text_8011A194) (nonmatching): 25 differing lines (score 355) | Cell/direction register lifetime; stagefam2/stagerule1; earlier searches not repeated. |
 | st05/text_8011A194 | `func_8011B0B4` | func_8011B0B4 (st05/text_8011A194) (nonmatching): 20 differing lines, size 788 vs 792 bytes (score 440) | Fresh independent state-initialization trials above. |

@@ -63,7 +63,7 @@ def test_a_clean_report(tree, capsys):
     evidence(tree, "run-abc", head)
     p = report(tree, head)
     assert rp.lint(p, tree / "brief.md", tree) == []
-    assert rp.main([str(p), "--brief", str(tree / "brief.md")]) == 0 and capsys.readouterr().out == "reportlint: 0 findings\n"   # the tree is found from the report
+    assert rp.main([str(p), "--brief", str(tree / "brief.md")]) == 0 and capsys.readouterr().out == "reportlint: advisory: no finding is not proof; the reviewer and the gate decide\nreportlint: 0 findings\n"   # the tree is found from the report
     assert rp.lint(report(tree, head[:9]), tree / "brief.md", tree) == []          # a short sha that is HEAD
 
 
@@ -281,3 +281,103 @@ def test_retry_pool_rejects_an_exclusion_if_the_brief_allows_none(tree):
     assert pool_findings(tree, brief_text=brief) == [
         "st03:DrawShadow: exclusion 'section-conflict' is not allowed by the brief",
     ]
+
+
+MALFORMED = {"null": b"null", "a list": b"[]", "empty results": None, "results not a list": None, "a row not an object": None,
+             "no revision": None, "dirty not a list": None, "empty file": b"", "not UTF-8": b"\xff\xfe{}", "not JSON": b"{results"}
+
+
+@pytest.mark.parametrize("kind", MALFORMED)
+def test_a_malformed_or_empty_release_run_is_a_finding_never_a_pass_or_a_crash(tree, kind):
+    # m7-retrolint4fix2 review, finding 1: `"results": []` with the tested sha passed, JSON null raised AttributeError
+    head = git(tree, "rev-parse", "HEAD")
+    good = {"results": [{"id": "a", "pass": True}], "revision": head, "dirty": None}             # null: a packed run
+    d = tree / "build/pc/release-check/run-abc"
+    d.mkdir(parents=True)
+    (d / "results.json").write_text(json.dumps(good))
+    rep = report(tree, head, checks="- release check 1/1: build/pc/release-check/run-abc/results.json\n")
+    assert rp.lint(rep, None, tree) == []                                                         # the baseline
+    shape = {"empty results": {**good, "results": []}, "results not a list": {**good, "results": {"a": 1}},
+             "a row not an object": {**good, "results": ["leg"]}, "no revision": {**good, "revision": None},
+             "dirty not a list": {**good, "dirty": "a.txt"}}
+    raw = MALFORMED[kind] if MALFORMED[kind] is not None else json.dumps(shape[kind]).encode()
+    (d / "results.json").write_bytes(raw)
+    f = rp.lint(rep, None, tree)
+    assert rules(f) == ["R1"], f
+    assert ("is malformed" if MALFORMED[kind] is None or kind in ("null", "a list") else "not readable UTF-8 JSON") in f[0][2]
+
+
+# m7-retrolint4fix3 review, finding 1: `"results": [{}]` passed and `"dirty": [null]` raised TypeError. The accepted shape
+# (tools/reportlint.py RESULTS_FIELDS, ROW_FIELDS): each required field missing / wrong type / empty is a named R1, never a crash.
+ROW = {"id": "a", "pass": True}
+SHAPE_CASES = {
+    "revision missing": ({"results": [ROW], "dirty": None}, "`revision` is missing"),
+    "revision wrong type": ({"revision": 5}, "`revision` is 5"),
+    "revision empty": ({"revision": ""}, "`revision` is ''"),
+    "results missing": ({"results": None}, "`results` is missing"),
+    "results wrong type": ({"results": {"a": 1}}, "`results` is {'a': 1}"),
+    "results empty": ({"results": []}, "`results` is []"),
+    "row not an object": ({"results": ["leg"]}, "`results[0]` is a JSON str"),
+    "row with no result": ({"results": [{}]}, "`results[0]`: `id` is missing"),
+    "id wrong type": ({"results": [{"id": 3, "pass": True}]}, "`results[0]`: `id` is 3"),
+    "id empty": ({"results": [{"id": " ", "pass": True}]}, "`results[0]`: `id` is ' '"),
+    "pass missing": ({"results": [ROW, {"id": "b"}]}, "`results[1]`: `pass` is missing"),
+    "pass wrong type": ({"results": [{"id": "a", "pass": "yes"}]}, "`results[0]`: `pass` is 'yes'"),
+    "pass null": ({"results": [{"id": "a", "pass": None}]}, "`results[0]`: `pass` is None"),
+    "dirty wrong type": ({"dirty": "a.txt"}, "`dirty` is 'a.txt'"),
+    "dirty holds null": ({"dirty": [None]}, "`dirty` is [None]"),
+    "dirty holds an empty path": ({"dirty": [""]}, "`dirty` is ['']"),
+}
+
+
+@pytest.mark.parametrize("kind", SHAPE_CASES)
+def test_the_release_artifact_schema_table(tree, kind):
+    head = git(tree, "rev-parse", "HEAD")
+    good = {"results": [ROW], "revision": head, "dirty": []}
+    change, want = SHAPE_CASES[kind]
+    res = {**good, **change}
+    if kind == "revision missing":
+        del res["revision"]
+    if kind == "results missing":
+        del res["results"]
+    assert rp.results_schema(good) is None and rp.results_schema({**good, "dirty": None}) is None
+    assert want in (rp.results_schema(res) or ""), rp.results_schema(res)
+    d = tree / "build/pc/release-check/run-abc"
+    d.mkdir(parents=True)
+    (d / "results.json").write_text(json.dumps(res))
+    f = rp.lint(report(tree, head, checks="- release check 1/1: build/pc/release-check/run-abc/results.json\n"), None, tree)
+    assert rules(f) == ["R1"] and "is malformed" in f[0][2] and want in f[0][2], f
+
+
+@pytest.mark.parametrize("doc", ["docs/Route Notes.md", "docs/rôute.md"])
+def test_v1_reads_a_changed_doc_with_a_space_or_non_ascii_name(tree, doc):
+    # m7-retrolint4fix2 review, finding 3: `git diff --name-only` split on lines kept Git's quoting of a non-ASCII name, and the
+    # failed `git show` of the quoted name was skipped silently
+    base = git(tree, "rev-parse", "HEAD")
+    probe(tree, [(9600, dict(hp=112)), (9772, dict(hp=64)), (19336, dict(hp=16))])
+    (tree / "docs").mkdir()
+    (tree / doc).write_text("Evidence: build/pc/fight/probe.log passes 9600-19400: hits=1\n")
+    git(tree, "add", "-A", "docs")
+    git(tree, "commit", "-qm", "[docs] route")
+    head = git(tree, "rev-parse", "HEAD")
+    found = [f for f in rp.lint(report(tree, head, checks=f"- make check: OK\n\nReview range: `{base}..{head}`.\n"), None, tree) if f[0] == "V1"]
+    assert [x for _, _, x in found] == [f"{doc}:1: `hits=1`: build/pc/fight/probe.log has 2 hits in passes 9600-19400"]
+    git(tree, "rm", "-q", doc)                                                          # deleted at the tip: no claim, no finding
+    git(tree, "commit", "-qm", "[docs] drop")
+    head = git(tree, "rev-parse", "HEAD")
+    assert not [f for f in rp.lint(report(tree, head, checks=f"- make check: OK\n\nReview range: `{base}..{head}`.\n"), None, tree) if f[0] == "V1"]
+
+
+def test_v1_a_changed_doc_git_cannot_show_is_a_finding(tree, monkeypatch):
+    # finding 3: a failed blob lookup was skipped silently
+    base = git(tree, "rev-parse", "HEAD")
+    (tree / "docs").mkdir()
+    (tree / "docs/route.md").write_text("a doc\n")
+    git(tree, "add", "-A", "docs")
+    git(tree, "commit", "-qm", "[docs] route")
+    head = git(tree, "rev-parse", "HEAD")
+    real = rp.subprocess.run
+    monkeypatch.setattr(rp.subprocess, "run", lambda cmd, *a, **k: real(["git", "show", "nope:nope"], *a, **k)
+                        if cmd[:2] == ["git", "show"] else real(cmd, *a, **k))
+    found = [f for f in rp.lint(report(tree, head, checks=f"- make check: OK\n\nReview range: `{base}..{head}`.\n"), None, tree) if f[0] == "V1"]
+    assert len(found) == 1 and found[0][2].startswith(f"docs/route.md: cannot read it at {head[:9]}")

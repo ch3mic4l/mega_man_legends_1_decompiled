@@ -248,11 +248,11 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F129 (424 x8) | st12 func_80106F28 | text_80105994 | FUNCTIONAL | 44 | as st03 | diff register, f44 order | - | y | OUT: regalloc, far |
 | F129 (424 x8) | st19 func_8010B64C | text_80107898 | FUNCTIONAL | 44 | as st03 | diff register, f44 order | - | y | OUT: regalloc, far |
 | F129 (424 x8) | st1b func_8010A380 | text_80109988 | FUNCTIONAL | 44 | as st03 | diff register, f44 order | - | y | OUT: regalloc, far |
-| F201 (472 x6) | st03 func_8010F060 | text_8010EC54 | FUNCTIONAL | 50 | farmhits1, devsweep2, famport3, walkstops1, farmwalk1, sweep82, sw29 | only match is `s16 turn = 0` device | - | y | OUT: device-only zero; no new angle |
-| F201 (472 x6) | st10 func_80109074 | text_80108C68 | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
+| F201 (472 x6) | st03 Stg_intro_step | text_8010EC54 | FUNCTIONAL | 50 | farmhits1, devsweep2, famport3, walkstops1, farmwalk1, sweep82, sw29 | only match is `s16 turn = 0` device | - | y | OUT: device-only zero; no new angle |
+| F201 (472 x6) | st10 Stg_intro_step | text_80108C68 | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
 | F201 (472 x6) | st12 func_80105DA0 | text_80105994 | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
 | F201 (472 x6) | st13 func_80110E1C | text_80110A10 | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
-| F201 (472 x6) | st1b func_80107DCC | text_801079C0 | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
+| F201 (472 x6) | st1b Stg_intro_step | text_801079C0 | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
 | F206 (388 x6) | st10 func_80101F5C | text | FUNCTIONAL | 55 | devsweep2, farmhits25 | D7 + shape | - | y | OUT: D7 |
 | F667 (948 x2) | st05 func_80115430 | text_80113E6C | FUNCTIONAL | 57 | families9/10, stageasm33, sweep100, stagefam2 | route/state fallthrough | - | n | OUT: far |
 | F667 (948 x2) | st05 func_801157E4 | text_80113E6C | FUNCTIONAL | 57 | as 80115430 | as 80115430 | - | n | OUT: far |
@@ -272,9 +272,9 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F129 (424 x8) | st0c func_80109974 | text_80105868 | FUNCTIONAL | 81 | as st03 | diff register, f44 order, size | - | y | OUT: far |
 | F691 (660 x2) | st0d func_8010B6E8 | text_80104C9C | FUNCTIONAL | 82 | families11, famport1/3/4, stageasm17/44/55/56, stagefam3 | UB vector half + regalloc/stack schedule | - | n | OUT: UB + regalloc; functest exists |
 | F68 (500 x16) | st03 func_801134F4 | text_80111524 | FUNCTIONAL | 86 | devsweep2/3, stageasm44/45/49/52/53/55, swfix14, farmhits7, dwaudit | intermediate store | siblings st00/02/07/0d/13/14/15/16/1a/1e MATCHING (one store + shared frame slot) | n | IN(a): sibling form; caveat st03's own tries 19-23 lines |
-| F193 (644 x6) | st06 func_80108520 | text_80107B94 | FUNCTIONAL | 92 | stagefam3, sweep100 | regalloc; typed +0x348 tail reached 42 (st0c) | 10-26 typed sub-record (2+ fields) + 11-01 store order | n | IN(b): typed tail + store-order form from st05/st0a |
-| F193 (644 x6) | st0a func_80101F80 | text | FUNCTIONAL | 92 | sweep100, farmhits | store order (`p->y -= 0x28` move) | 11-01 independent store order never a device | y | IN(b): apply the store move |
-| F193 (644 x6) | st10 func_80101510 | text | FUNCTIONAL | 92 | stagefam3 | as st06 | 10-26 typed sub-record + 11-01 store order | n | IN(b): as st06 |
+| F193 (644 x6) | st06 Stg_actor_shadow_step | text_80107B94 | FUNCTIONAL | 92 | stagefam3, sweep100 | regalloc; typed +0x348 tail reached 42 (st0c) | 10-26 typed sub-record (2+ fields) + 11-01 store order | n | IN(b): typed tail + store-order form from st05/st0a |
+| F193 (644 x6) | st0a Stg_actor_shadow_step | text | FUNCTIONAL | 92 | sweep100, farmhits | store order (`p->y -= 0x28` move) | 11-01 independent store order never a device | y | IN(b): apply the store move |
+| F193 (644 x6) | st10 Stg_actor_shadow_step | text | FUNCTIONAL | 92 | stagefam3 | as st06 | 10-26 typed sub-record + 11-01 store order | n | IN(b): as st06 |
 | F193 (644 x6) | st11 func_801007CC | text | FUNCTIONAL | 92 | stagefam3 | as st06 | 10-26 typed sub-record + 11-01 store order | n | IN(b): as st06 |
 | F436 (700 x3) | st0e func_8010C968 | text_80109094 | FUNCTIONAL | 100 | families4/5, farmhits7/23, stageasm33-55, sweep71-77, stagefam4 | dispatch/skip latch structure | - | y | OUT: far |
 | F436 (700 x3) | st14 func_80104058 | text_801011D4 | FUNCTIONAL | 100 | as st0e | as st0e | - | y | OUT: far |
@@ -395,9 +395,9 @@ other exclusions were left alone. All sizes below are generated / target bytes; 
 | F760 st00 `func_8010C6B8` | 40 / 3943 / 356:360 | unchanged | Typed cursor increment is 44 / 4063; width and increment variants unchanged. |
 | F760 st02 `func_80102ADC` | 42 / 3953 / 356:360 | unchanged | Typed cursor increment is 46 / 4073; width and increment variants unchanged. |
 | F193 st0c `func_80101E90` | 42 / 3483 / 612:644 | 7 / 285 / 640:644 | Typed effect tail and aggregate transform snapshots. |
-| F193 st06 `func_80108520` | 92 / 5230 / 684:644 | 7 / 285 / 640:644 | Same defined-C form, original signature retained. |
-| F193 st0a `func_80101F80` | 92 / 5230 / 684:644 | 7 / 285 / 640:644 | Same form. |
-| F193 st10 `func_80101510` | 92 / 5230 / 684:644 | 7 / 285 / 640:644 | Same form. |
+| F193 st06 `Stg_actor_shadow_step` | 92 / 5230 / 684:644 | 7 / 285 / 640:644 | Same defined-C form, original signature retained. |
+| F193 st0a `Stg_actor_shadow_step` | 92 / 5230 / 684:644 | 7 / 285 / 640:644 | Same form. |
+| F193 st10 `Stg_actor_shadow_step` | 92 / 5230 / 684:644 | 7 / 285 / 640:644 | Same form. |
 | F193 st11 `func_801007CC` | 92 / 5230 / 684:644 | 7 / 285 / 640:644 | Same form. |
 
 F760: the 11-01 typed-array cursor ruling was tried on both bodies. Raw cursor values still carry PS1 low-RAM/KSEG0/KSEG1
@@ -506,7 +506,7 @@ Individual entry ranking (all 58 measurements, current linked ELF; before retain
 
 ### Equivalence evidence
 
-- F193: expanded shared fixture `st0a_func_80101F80` exercises all five changed copies, state/flag combinations, countdown and release edges, transform snapshots, real effect argument extent and full call order. PASS 578,233 checks. Moving the shadow-y subtraction before the overlapping shadow copy was killed; restored fixture PASS.
+- F193: expanded shared fixture `st0a_Stg_actor_shadow_step` exercises all five changed copies, state/flag combinations, countdown and release edges, transform snapshots, real effect argument extent and full call order. PASS 578,233 checks. Moving the shadow-y subtraction before the overlapping shadow copy was killed; restored fixture PASS.
 - F129: existing independent assembly-register model and call log retained. `st03_func_8011137C` PASS 1,217 checks. Disabling the absolute heading gap was killed; restored fixture PASS.
 - F436: existing whole-RAM assembly model, literal scenes, query order and seeded cases for all three members retained. `st13_func_80108090` PASS 1,219 checks. Copying row y into spawn z was killed; restored fixture PASS.
 - F339: extended `st14_func_80112868` over four copies, row indices 0/1/3, modes 0/1/2/3/255, both directions, enabled/disabled flag and boundary phases. Expected GPU packet bytes, links, cursor, ordering table and flag query remain independently specified. PASS 10,801 checks. Shortening the first strip height by one was killed; restored fixture PASS.
@@ -555,9 +555,9 @@ Master already contains the stagerule2 work on every member requested here. Fres
 | F760 (current F763) st00 `func_8010C6B8` | 40 / 3943 / 356:360 |
 | F760 (current F763) st02 `func_80102ADC` | 46 / 3693 / 356:360 |
 | F193 st0c `func_80101E90` | 7 / 285 / 640:644 |
-| F193 st06 `func_80108520` | 7 / 285 / 640:644 |
-| F193 st0a `func_80101F80` | 7 / 285 / 640:644 |
-| F193 st10 `func_80101510` | 7 / 285 / 640:644 |
+| F193 st06 `Stg_actor_shadow_step` | 7 / 285 / 640:644 |
+| F193 st0a `Stg_actor_shadow_step` | 7 / 285 / 640:644 |
+| F193 st10 `Stg_actor_shadow_step` | 7 / 285 / 640:644 |
 | F193 st11 `func_801007CC` | 7 / 285 / 640:644 |
 
 F760: four scratch variants per copy leave its figure unchanged: increment the typed cursor before reading its next id

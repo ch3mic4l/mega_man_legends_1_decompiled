@@ -123,7 +123,7 @@ whole-file NON_MATCHING baseline; scratch figures above are separate.
 | `func_800177F8` / main | FUNCTIONAL | 3 / 210; 40 / 40 | Fresh sentinel-while miss above. |
 | `func_8001782C` / main | FUNCTIONAL | 7 / 65; 52 / 52 | Untried: complement/cursor orders exhausted; mainfn1 and mainretry3. Redundant algebraic scheduling form remains refused. Isolated baseline confirms 7 / 65. |
 | `func_80017B24` / main | FUNCTIONAL | 27 / 325; 260 / 268 | Untried: frame/buffer/mask register shape; mainrule1 and prior solsw15 already measured the approved sibling-frame and widened-index forms. |
-| `func_80101510` / st10 | FUNCTIONAL | 7 / 285; 640 / 644 | Untried: shadow copy/y update are dependent; stagerule1 F193, solsw2/32 and prior solsw46. Typed shadow, snapshots and copy forms already tried. Isolated baseline confirms 7 / 285. |
+| `Stg_actor_shadow_step` / st10 | FUNCTIONAL | 7 / 285; 640 / 644 | Untried: shadow copy/y update are dependent; stagerule1 F193, solsw2/32 and prior solsw46. Typed shadow, snapshots and copy forms already tried. Isolated baseline confirms 7 / 285. |
 | `func_80101F5C` / st10 | FUNCTIONAL | 55 / 4819; 408 / 388 | Untried: 388 B family expressly ruled FUNCTIONAL on 11-03 (solsw34); one masked halfword cannot justify an early subrecord pointer. Direct/copy forms remain unmatched. |
 | `func_800D8AE4` / shl_04 | FUNCTIONAL | 37 / 793; 352 / 352 | Untried: sp+0x20..0x37 gap lacks one original same-offset sibling; stageasm54, leftover1 and prior solsw47. The different +0x10..0x2F update slot does not cover it. |
 | `func_801042D0` / st0d | FUNCTIONAL | 22 / 548; 364 / 372 | Untried: original outgoing stack stores do not authorize changing the real three-argument Stg_rowtab_create ABI; stagefam3, stageasm56 and prior solsw50. |
@@ -138,8 +138,8 @@ The priority stubs share one minute as noted above. No function reached its
 `tools/families.py --json` reports three normalized families touching this pool.
 No candidate matched, so no family source was ported. Outside-pool copies:
 
-- 644 B, pool st10 `func_80101510`: st05 `func_8010A9EC`, st06
-  `func_80108520`, st0a `func_80101F80`, st0c `func_80101E90`, st11 `func_801007CC`.
+- 644 B, pool st10 `Stg_actor_shadow_step`: st05 `func_8010A9EC`, st06
+  `Stg_actor_shadow_step`, st0a `Stg_actor_shadow_step`, st0c `func_80101E90`, st11 `func_801007CC`.
 - 388 B, pool st10 `func_80101F5C`: st05 `func_8010B438`, st06
   `func_80108F6C`, st0a `func_801029CC`, st0c `func_801028DC`, st11 `func_80101218`.
 - 372 B, pool st0d `func_801042D0`: st0b `func_80111E90`.

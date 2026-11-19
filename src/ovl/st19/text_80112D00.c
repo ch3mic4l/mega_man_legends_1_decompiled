@@ -671,21 +671,19 @@ void func_801133E0(StgRec *r) {
 
 /* In state 0 calls func_800322A8(rec, 6, 0), clears f0D and advances the state. Then, while D_800C4C58 is 0xA or 0x1E, calls func_801139E4
  * (argument 0xF) on the block at +0x4E0. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the final-use sub-record address removes D7; 120 / 132 B, 12 differing lines. */
+/* FAKEMATCH(D7, edited body): the existing f4E0 view is formed at entry and used once after the optional animation call (ruling 2026-11-02; R2 2026-11-11 requires a real typed member). */
 void func_80113460(StgRec *actor) {
+    St19Rec14 *sub = (St19Rec14 *)actor->f4E0;
+
     if (actor->state == 0) {
         func_800322A8((u8 *)actor, 6, 0);
         actor->f0D = 0;
         actor->state++;
     }
     if (D_800C4C58 == 0xA || D_800C4C58 == 0x1E) {
-        func_801139E4(actor, (St19Rec14 *)actor->f4E0, 0xF);
+        func_801139E4(actor, sub, 0xF);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113460);
-#endif
 
 /* When D_800C4C58 is 1, 0x1E, 0x32 or 0x50: calls func_801139E4(record, record + 0x4E0, 0x11). */
 void func_801134E4(StgRec *r) {

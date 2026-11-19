@@ -30,6 +30,19 @@ def run(*args, cwd=ROOT):
     return r.returncode, r.stdout, r.stderr
 
 
+@pytest.mark.parametrize(("cls", "body", "wrong"), [
+    ("F1", "    do { a->state++; } while (0);", "reload-block"),
+    ("D12", "    if (a->state) { a->state++; } else { a->state++; }", "F1"),
+])
+def test_f1_and_f2_need_their_own_marker(cls, body, wrong):
+    plain = fn(body)
+    marked = f"/* FAKEMATCH({cls}, edited body): device (2026-11-18) */\n" + plain
+    assert rules(plain) == [cls]
+    assert rules(marked.replace(f"({cls},", f"({wrong},")) == [cls]
+    assert rules(marked) == []
+    assert rules(plain, old=marked) == [cls]
+
+
 # --- D1 empty separators ----------------------------------------------------------------------------------
 
 def test_d1_empty_do_while_zero():
@@ -105,7 +118,7 @@ def test_d4_modified_is_clean():
 
 
 def test_d4_read_in_several_statements_is_still_a_parked_constant():
-    # walkstops1 review P2 (st10 func_80109074): `s16 turn = 0` added to f56 and tested `== 0`, never changed
+    # walkstops1 review P2 (st10 Stg_intro_step): `s16 turn = 0` added to f56 and tested `== 0`, never changed
     body = "    s16 turn = 0; /* the asm adds a register that is always 0 to f56 and tests it */\n    a->f56 = (a->f56 + turn) & 0xFFF;\n    if (turn == 0) {\n        a->f09++;\n    }"
     out = lint(fn(body))
     assert [h[2] for h in out] == ["D4"] and "2 statements" in out[0][3]
@@ -532,7 +545,7 @@ def test_d10_a_comment_about_the_game_is_clean():
 
 
 def test_d10_a_comment_that_says_the_original_schedules_it_so():
-    # walkstops1 review P2 (st10 func_80109074): the state read is ordered before the player address only for scheduling
+    # walkstops1 review P2 (st10 Stg_intro_step): the state read is ordered before the player address only for scheduling
     assert rules(fn("    u32 st = a->f09; /* read before the Player_work address so cc1 schedules the load first */\n    a->f00 = st;")) == ["D10"]
     assert rules(fn("    a->f10 = 1; /* stored before f158: the order the original schedules */")) == ["D10"]
     assert rules(fn("    a->f10 = 1; /* the other order schedules the f0E store earlier */")) == ["D10"]

@@ -30,7 +30,7 @@ All 58 FUNCTIONAL functions were measured with `tools/diff.py FUNC --unit UNIT -
 | st03 `func_8010B6D0` | 23 | 292 / 268 | FUNCTIONAL | excluded: single-use pointer held across a call D7 (`hard-m7-devsweep2.md:333`) |
 | st03 `func_8010D3E4` | 1 | 32 / 28 | FUNCTIONAL | excluded: shared delay-slot/overlapping entry boundary; C cannot express the entry without a split/ABI decision (`hard-ptrorder.md:731`) |
 | st03 `func_8010D400` | 16 | 176 / 192 | FUNCTIONAL | excluded: shared delay-slot/overlapping entry boundary and held tail address (`hard-ptrorder.md:734`) |
-| st03 `func_8010F060` | 50 | 440 / 472 | FUNCTIONAL | excluded: active family `st08:func_80108D18`, `st10:func_80109074`, `st13:func_80110E1C` |
+| st03 `Stg_intro_step` | 50 | 440 / 472 | FUNCTIONAL | excluded: active family `st08:func_80108D18`, `st10:Stg_intro_step`, `st13:func_80110E1C` |
 | st03 `func_8011137C` | 44 | 436 / 424 | FUNCTIONAL | excluded: active family `st05:func_80123878`, `st08:func_8010B0A0`, `st0c:func_80109974` |
 | st03 `func_801125F8` | 75 | 728 / 772 | FUNCTIONAL | excluded: active family `st05:func_8012478C` |
 | st03 `func_801134F4` | 86 | 600 / 500 | FUNCTIONAL | excluded: active family `st05:Stg_anim_palette_step`, `st08:Stg_anim_palette_step`, `st0b:Stg_anim_palette_step`, `st0d:Stg_anim_palette_step`, `st13:func_80113D98`, `st1e:func_801034B8` |

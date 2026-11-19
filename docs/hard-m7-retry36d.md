@@ -12,10 +12,10 @@ with the shared fixture `src/pc/functest/st12_func_80105DA0.c` while that rule a
 
 | Unit | Function | Unchanged | st13 form | Local stage access |
 |---|---|---:|---:|---|
-| st03 | `func_8010F060` | 50 / 1073, 440 B | MATCH, 472 B | `*(s8 *)&Game_stage` |
-| st10 | `func_80109074` | 50 / 1073, 440 B | MATCH, 472 B | `Game_stage[0]` |
+| st03 | `Stg_intro_step` | 50 / 1073, 440 B | MATCH, 472 B | `*(s8 *)&Game_stage` |
+| st10 | `Stg_intro_step` | 50 / 1073, 440 B | MATCH, 472 B | `Game_stage[0]` |
 | st12 | `func_80105DA0` | 50 / 1073, 440 B | MATCH, 472 B | `Game_stage[0]` |
-| st1b | `func_80107DCC` | 50 / 1073, 440 B | MATCH, 472 B | `Game_stage[0]` |
+| st1b | `Stg_intro_step` | 50 / 1073, 440 B | MATCH, 472 B | `Game_stage[0]` |
 
 ## Remaining codegen rows
 

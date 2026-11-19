@@ -326,33 +326,36 @@ void func_80108FC4(StgRec *obj) {
  * 4: once func_8003A13C() returns 0, clears bit 6 of Player_work fBD, sets bit 1 of its f00 and, when fAC is not 3, sets f08 = 1 and f09 = 0.
  * 0x14: clears bit 1 of f00 and does f09++. 0x16: once func_8003A13C() returns 0, clears bit 6 of fBD, calls func_8001DA8C(0x238), sets bit 1
  * of the player's f00 and calls func_80031824(rec). Other values do nothing. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the plain form below does not match (440 vs 472 B, 46-50 lines off) and the matching form needed scheduling devices (D4, D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence: src/pc/functest/st12_func_80105DA0.c runs it against the asm model (identical asm in st12 func_80105DA0 and st03 func_8010F060). */
-void func_80109074(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* FAKEMATCH(parked-const, edited body): the zero turn is parked in an s16 local that is added to f56 and tested (2026-11-18 ruling). */
+void Stg_intro_step(StgRec *rec) {
+    PL_WORK *pl;
+    s16 turn = 0; /* Widening to s32 changes 35 lines and shrinks 472 B to 460 B. */
+    s32 mode = rec->f09;
 
-    switch (rec->f09) {
+    pl = (PL_WORK *)D_800B51B0;
+    switch (mode) {
     case 0:
         if ((u8)rec->fAC != 3) { /* unsigned byte load (lbu) */
             func_800322A8((u8 *)rec, 0, 0);
             rec->f0B = 0;
-            rec->f09++;
+            rec->f09 = rec->f09 + 1;
         }
         /* fallthrough */
     case 1:
-        rec->f56 &= 0xFFF;
-        if (func_8003A13C() == 0) {
+        rec->f56 = (rec->f56 + turn) & 0xFFF;
+        if (turn == 0 && func_8003A13C() == 0) {
             func_80053A08(0, rec->f0C);
-            rec->f09++;
+            rec->f09 = rec->f09 + 1;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
+            /* Read f0C at its use in each state. Caching it changes 56 lines. */
             if (Game_stage[0] == STAGE_OLD_CITY_SOUTH_GATE && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
                 rec->f09 = 0x14;
-            } else {
-                rec->f09++;
+                break;
             }
+            rec->f09 = rec->f09 + 1;
         }
         break;
     case 4:
@@ -372,37 +375,18 @@ void func_80109074(StgRec *rec) {
     case 3:
     case 21:
         Camera_move_end_scene_restore();
-        rec->f09++;
+        rec->f09 = rec->f09 + 1;
         break;
     case 22:
         if (func_8003A13C() == 0) {
             pl->fBD &= 0xBF;
-            func_8001DA8C(0x238);
+            func_8001DA8C(0x238U);
             pl->f00 |= 2;
             func_80031824((u8 *)rec);
         }
         break;
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-    case 9:
-    case 10:
-    case 11:
-    case 12:
-    case 13:
-    case 14:
-    case 15:
-    case 16:
-    case 17:
-    case 18:
-    case 19:
-        break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_80109074);
-#endif
 
 /* f08 = 1, f09 = 0. */
 void func_8010924C(StgRec *obj) {

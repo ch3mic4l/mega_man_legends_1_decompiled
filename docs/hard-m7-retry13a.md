@@ -24,7 +24,7 @@ No by-name verdict is used.
 | st1a/text_8012B97C | `func_8012C1C0` | 17 / 405 | 104 / 104 | Unchanged FUNCTIONAL. Separate player-array loads, byte sign extensions and register order remain. The newly allowed consumed-local reuse was already tried in singlerule1: 18 lines / 150, not a match; masked forms 20 / 355, 112 B. Old 15-line source commentary is historical, not this fresh measurement. |
 | st0f/text | `func_80103A74` | 40 / 1623 | 452 / 436 | Unchanged FUNCTIONAL. Current direct tail access and defined vector copies remain. Matching only with a saved single-use tail pointer was explicitly refused; no second distinct tail field or qualifying typed pass was found. Early-address arithmetic is not an early memory load. |
 | st1b/text_80109988 | `func_8010A380` | 44 / 1952 | 436 / 424 | Unchanged FUNCTIONAL. Typed route, narrow headings, repeated heading loads, shared tails, consumed-local reuse and field/store orders were already logged. November 4 opens no additional form. No speculative frame pad, narrowed ABI or cast word store was introduced. |
-| st1b/text_801079C0 | `func_80107DCC` | 50 / 1073 | 440 / 472 | Unchanged FUNCTIONAL. The target keeps zero in s2, adds it to the heading and tests it. This is the already refused always-zero s16 arithmetic device, not the named mask exception. There is no loop supporting the named-constant rule. |
+| st1b/text_801079C0 | `Stg_intro_step` | 50 / 1073 | 440 / 472 | Unchanged FUNCTIONAL. The target keeps zero in s2, adds it to the heading and tests it. This is the already refused always-zero s16 arithmetic device, not the named mask exception. There is no loop supporting the named-constant rule. |
 
 ## Earlier attempts consulted
 
@@ -52,7 +52,7 @@ All seven assigned source files were free. No family form was promoted or ported
 | 180 B | st0e `Stg_actor_reaction_begin`; st1d `Stg_actor_reaction_begin`, `Stg_actor_reaction_begin_alt` | st09/st13/st14 `Stg_actor_reaction_begin` |
 | 236 B | st19 `func_80113048`, `func_80114CC0` | none |
 | 424 B | st03 `func_8011137C`; st05 `func_80123878`; st06 `func_8011FC94`; st12 `func_80106F28`; st1b `func_8010A380` | st08 `func_8010B0A0`; st0c `func_80109974`; st19 `func_8010B64C` |
-| 472 B | st03 `func_8010F060`; st10 `func_80109074`; st12 `func_80105DA0`; st13 `func_80110E1C`; st1b `func_80107DCC` | st08 `func_80108D18` |
+| 472 B | st03 `Stg_intro_step`; st10 `Stg_intro_step`; st12 `func_80105DA0`; st13 `func_80110E1C`; st1b `Stg_intro_step` | st08 `func_80108D18` |
 
 The other three pool functions have no family in this census. Existing
 MATCHING family members are not promotion evidence: st19 `func_80114CC0`

@@ -129,8 +129,8 @@ pool entries. There is no second in-pool copy and no successful form to port.
 - 424 B, st1b `func_8010A380`: st03 `func_8011137C`, st05 `func_80123878`,
   st06 `func_8011FC94`, st08 `func_8010B0A0`, st0c `func_80109974`,
   st12 `func_80106F28`, st19 `func_8010B64C`.
-- 644 B, st05 `func_8010A9EC`: st06 `func_80108520`, st0a `func_80101F80`,
-  st0c `func_80101E90`, st10 `func_80101510`, st11 `func_801007CC`.
+- 644 B, st05 `func_8010A9EC`: st06 `Stg_actor_shadow_step`, st0a `Stg_actor_shadow_step`,
+  st0c `func_80101E90`, st10 `Stg_actor_shadow_step`, st11 `func_801007CC`.
 
 No outside-pool source was edited. Neither D1-approved measure-first main function
 named in the general brief is in this pool, so neither setting was measured.

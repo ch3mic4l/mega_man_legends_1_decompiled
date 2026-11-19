@@ -36,7 +36,8 @@ The m7-rectype1fix reverts preceded the ruling. The review recorded this objecti
   - form 2, the `StgRec *` still passed to calls: a cast per tail access, `((StgLeashRec *)r)->home`. Measured: a second pointer
     local takes its own saved register (st10 `func_80108734`: 15 lines, 236 B against 224 B); the per-access cast matches.
 - **A new kind** splits a region where its layout starts to differ (a new `STG_REC_*` macro; `StgRec` stays the regions in
-  order, `make check` proves it), then declares its type next to `StgLeashRec`. Name a kind for what its handlers do.
+  order, `make check` proves it). Declare a shared kind next to `StgLeashRec` and an overlay-only kind in the overlay's unit,
+  after the region macros are available. Name a kind for what its handlers do.
 - **Tools:** `tools/fieldmacros.py` expands the field-list macros for the lints that read struct bodies with regexes
   (`extentlint`, `devicelint`); the compilers expand them themselves.
 

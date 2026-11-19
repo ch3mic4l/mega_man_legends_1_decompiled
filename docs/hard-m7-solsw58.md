@@ -114,7 +114,7 @@ No form matched, so no family port or naming pass was triggered.
 | 244 | st05 `func_80122764`, st09 `func_80113878` | st00 `func_80110070`, st06 `func_8011DEA8`, st0a `func_80112638`, st0b `func_80111558`, st13 `func_80102C7C`, st14 `func_801107AC`, shl_05 `func_800D935C` |
 | 308 | st05 `func_80121770` | st06 `func_8011CEB4`, st08 `func_8010A418` |
 | 424 | st05 `func_80123878` | st03 `func_8011137C`, st06 `func_8011FC94`, st08 `func_8010B0A0`, st0c `func_80109974`, st12 `func_80106F28`, st19 `func_8010B64C`, st1b `func_8010A380` |
-| 472 | st13 `func_80110E1C` | st03 `func_8010F060`, st08 `func_80108D18`, st10 `func_80109074`, st12 `func_80105DA0`, st1b `func_80107DCC` |
+| 472 | st13 `func_80110E1C` | st03 `Stg_intro_step`, st08 `func_80108D18`, st10 `Stg_intro_step`, st12 `func_80105DA0`, st1b `Stg_intro_step` |
 | 572 | st05 `func_8012A16C` | st06 `func_8011A59C`, st08 `func_8010F6C4` |
 | 720 | st05 `func_801214A0` | st06 `func_8011CBE4`, st08 `func_8010A148` |
 | 772 | st05 `func_8012478C` | st03 `func_801125F8`, st0e `func_8010714C`, st14 `func_801115E0`, st1a `func_80120950` |

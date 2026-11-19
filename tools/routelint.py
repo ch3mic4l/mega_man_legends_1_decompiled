@@ -35,7 +35,9 @@ Reads `config/release_milestones.yaml` and the press files it names (`press_file
 
   [V1] evidence          An `Evidence: PATH [passes A-B]: CLAIM ...` line (tools/evidence.py) in a chosen entry's press header or
                           manifest `evidence`, and, with --range, in each doc (`docs/**`) the range changed, must agree with the probe
-                          log it names (life, hits, loadout, counts). Prose is not read; only those explicit lines.
+                          log it names (life, hits, loadout, counts). Prose is not read; only those explicit lines. A press
+                          file or doc that resolves outside the tree (an absolute or `..` name, a symlink to elsewhere) is a
+                          finding, never read (m7-retrolint4fix2 review, finding 4).
   [R2] committed tip      With `--report`: the lint reads the checked-out tree, so that tree must be the committed tip it speaks of:
                           a finding when the manifest, a linted press file or a scanned doc has uncommitted changes, or when `--range`'s
                           HEAD is not the checked-out HEAD.
@@ -44,6 +46,8 @@ touched it) ends with "(imported via merge SHA "subject": account for it in the 
 its owner instead of fixing a file the brief may not let it edit (segroute99 review, 2026-11-17).
 
 Tests: tests/test_routelint.py. Coders run it with `--range BASE HEAD` before the report; reviewers take its output as findings.
+
+The first output line says: "advisory: no finding is not proof; the reviewer and the gate decide".
 """
 import argparse
 import re
@@ -55,6 +59,8 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import evidence  # noqa: E402
+
+ADVISORY = "advisory: no finding is not proof; the reviewer and the gate decide"     # the first output line (m7-retrolint4fix3 brief)
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "config/release_milestones.yaml"
@@ -159,7 +165,7 @@ def prose_findings(where, line_of, claims, forges):
 def manifest_line(entry_id, field, root):
     """The manifest line number of `field:` inside entry `entry_id` (1 when not found)."""
     try:
-        lines = (root / MANIFEST).read_text().splitlines()
+        lines = (root / MANIFEST).read_text(encoding="utf-8").splitlines()
     except OSError:
         return 1
     start = next((i for i, x in enumerate(lines) if re.match(rf"^- id: ['\"]?{re.escape(entry_id)}['\"]?\s*$", x)), None)
@@ -191,8 +197,12 @@ def fix_header(text, want):
     return "\n".join(lines[:n] + [want] + lines[n:])
 
 
-def lint(entries, chosen, root=ROOT, fix=False, docs=()):
-    """-> [(rule, file, line, text)] for the entries whose ids are in `chosen`, and [V1] over the `docs` (paths in the tree)."""
+def lint(entries, chosen, root=ROOT, fix=False, docs=(), logs_root=None):
+    """-> [(rule, file, line, text)] for the entries whose ids are in `chosen`, and [V1] over the `docs` (paths in the tree).
+    Press files and docs are read from `root`; the evidence logs they cite resolve against `logs_root` (default `root`): logs are
+    build output, never committed, so a lint of a commit's snapshot still reads them from the worktree that made them. A press
+    file or doc that cannot be read or decoded (strict UTF-8) is a finding, never skipped (m7-retrolint4fix review, finding 1)."""
+    logs_root = root if logs_root is None else logs_root
     forges_of = file_forges(entries)
     want = {f: forge_line(v) for f, v in forges_of.items()}
     by_id = {e["id"]: e for e in entries}
@@ -209,10 +219,10 @@ def lint(entries, chosen, root=ROOT, fix=False, docs=()):
             if f in texts:
                 continue
             try:
-                texts[f] = text = (root / f).read_text()
-            except OSError as err:
+                texts[f] = text = inside(root, f).read_bytes().decode("utf-8")
+            except (OSError, UnicodeDecodeError) as err:
                 texts[f] = ""
-                out.append(("F1", f, 1, f"entry {e['id']}: cannot read its press file ({err.strerror})"))
+                out.append(("F1", f, 1, f"entry {e['id']}: cannot read its press file ({unreadable(err)})"))
                 continue
             have = [(i, m.group(0).rstrip()) for i, line in enumerate(text.splitlines(), 1) if (m := LINE_RE.match(line))]
             if len(have) == 1 and have[0][1] == want[f]:
@@ -227,7 +237,7 @@ def lint(entries, chosen, root=ROOT, fix=False, docs=()):
                 out.append(("F1", f, have[0][0], f'the header says "{have[0][1]}", the manifest\'s start chain says "{want[f]}" (--fix writes it)'))
             head = header_block(text)
             out += prose_findings(f, lambda n: n, forge_claims(head), forges_of[f])
-            out += [("V1", f, n, x) for n, x in evidence.check("\n".join(line for line in text.splitlines()[:max([n for n, _ in head] or [0])]), root, logs)]
+            out += [("V1", f, n, x) for n, x in evidence.check("\n".join(line for line in text.splitlines()[:max([n for n, _ in head] or [0])]), logs_root, logs)]
             # [B1] against the longest entry that plays the file: a card entry may stop a shared file early on purpose
             passes, frames = press_passes(text), [u["frames"] for u in users[f] if isinstance(u.get("frames"), int)]
             if passes and frames and len(frames) == len(users[f]) and max(passes)[0] > max(frames):
@@ -239,7 +249,7 @@ def lint(entries, chosen, root=ROOT, fix=False, docs=()):
             line = manifest_line(e["id"], "evidence", root)
             out += [(r, f, n, f"entry {e['id']}: {x}") for r, f, n, x in prose_findings(MANIFEST, lambda n: line, claims, inherited(e, by_id))]
         if isinstance(note, str):
-            out += [("V1", MANIFEST, manifest_line(e["id"], "evidence", root), f"entry {e['id']}: {x}") for _, x in evidence.check(note, root, logs)]
+            out += [("V1", MANIFEST, manifest_line(e["id"], "evidence", root), f"entry {e['id']}: {x}") for _, x in evidence.check(note, logs_root, logs)]
         if not route_files(e):
             continue
         frames = e.get("frames") if isinstance(e.get("frames"), int) else None
@@ -254,25 +264,51 @@ def lint(entries, chosen, root=ROOT, fix=False, docs=()):
                         f"route's end (add a check at pass {top} or later)"))
     for d in docs:
         try:
-            text = (root / d).read_text(errors="replace")
-        except OSError:
+            text = inside(root, d).read_bytes().decode("utf-8")
+        except (OSError, UnicodeDecodeError) as err:
+            out.append(("V1", d, 1, f"cannot read the changed document ({unreadable(err)}): its evidence claims are unchecked"))
             continue
-        out += [("V1", d, n, x) for n, x in evidence.check(text, root, logs)]
+        out += [("V1", d, n, x) for n, x in evidence.check(text, logs_root, logs)]
     return out
 
 
+def inside(root, f):
+    """root / f, or an OSError when it resolves outside root (an absolute or `..` name, a symlink to elsewhere): the lint reads the
+    tree's bytes only, never a file that can change apart from the commit (m7-retrolint4fix2 review, finding 4)."""
+    full = Path(root) / f
+    if not full.resolve().is_relative_to(Path(root).resolve()):
+        raise OSError(f"{f} resolves outside the tree, to {full.resolve()}")
+    return full
+
+
+def unreadable(err):
+    """The reason a file could not be read: an OS error, or bytes that are not UTF-8."""
+    if isinstance(err, UnicodeDecodeError):
+        return f"not UTF-8: {err.reason} at byte {err.start}"
+    return err.strerror or str(err)
+
+
 def git(root, *args):
-    r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+    r = subprocess.run(["git", *args], cwd=root, capture_output=True)
     if r.returncode != 0:
-        raise SystemExit(f"routelint: git {' '.join(args)}: {r.stderr.strip()}")
-    return r.stdout
+        raise SystemExit(f"routelint: git {' '.join(args)}: {r.stderr.decode(errors='replace').strip()}")
+    try:
+        return r.stdout.decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise SystemExit(f"routelint: git {' '.join(args)}: output not UTF-8 ({e.reason} at byte {e.start})")
+
+
+def names(root, *args):
+    """The paths a `git diff`/`diff-tree` lists, NUL-delimited (`-z`): a name with a space, a quote or non-ASCII bytes is one
+    unquoted path, never split or left in Git's C quoting (m7-retrolint4fix2 review, finding 3)."""
+    return [n for n in git(root, *args[:1], "-z", *args[1:]).split("\0") if n]
 
 
 def changed_ids(entries, root, base, head):
     """The ids whose manifest entry or press files differ between BASE and HEAD (None: the working tree)."""
-    names = set(git(root, "diff", "--name-only", base, *([head] if head else [])).split())
-    old = {e["id"]: e for e in (yaml.safe_load(git(root, "show", f"{base}:{MANIFEST}")) or {}).get("milestones", [])} if MANIFEST in names else None
-    return {e["id"] for e in entries if route_files(e) and (set(route_files(e)) & names or (old is not None and old.get(e["id"]) != e))}
+    names_ = set(names(root, "diff", "--name-only", base, *([head] if head else [])))
+    old = {e["id"]: e for e in (yaml.safe_load(git(root, "show", f"{base}:{MANIFEST}")) or {}).get("milestones", [])} if MANIFEST in names_ else None
+    return {e["id"] for e in entries if route_files(e) and (set(route_files(e)) & names_ or (old is not None and old.get(e["id"]) != e))}
 
 
 RANGE_RE = re.compile(r"([0-9A-Za-z_./^~-]+)\.\.([0-9A-Za-z_./^~-]+)")
@@ -291,9 +327,9 @@ def report_range(text):
 def range_check(root, report, base, head):
     """-> ([(rule, file, line, text)], [notes]): [R1] when --range BASE [HEAD] is narrower than the report's review range."""
     try:
-        got = report_range(Path(report).read_text(errors="replace"))
-    except OSError as e:
-        return [], [f"{report}: {e.strerror}"]
+        got = report_range(Path(report).read_bytes().decode("utf-8"))
+    except (OSError, UnicodeDecodeError) as e:
+        return [("R1", report, 1, f"cannot read the report ({unreadable(e)}): [R1] not checked")], []
     if not got:
         return [], [f"{report} names no review range (`BASE..TIP` on a line that says \"review range\"); [R1] not checked"]
 
@@ -307,7 +343,7 @@ def range_check(root, report, base, head):
     lhead = rev(head) if head else None
     if None in (rbase, rtip, lbase) or (head and not lhead):
         return [], [f"git cannot resolve {got[0]}..{got[1]} (the report) or {base}{'..' + head if head else ''} (--range); [R1] not checked"]
-    found, line = [], next(i for i, x in enumerate(Path(report).read_text(errors="replace").splitlines(), 1) if re.search(r"review range", x, re.I))
+    found, line = [], next(i for i, x in enumerate(Path(report).read_bytes().decode("utf-8").splitlines(), 1) if re.search(r"review range", x, re.I))
     if lbase != rbase and ancestor(rbase, lbase):
         found.append(("R1", report, line, f"--range starts at {base}, after the review range's BASE {got[0]}: run `--range {got[0]} {head or got[1]}`"))
     if lhead and not ancestor(rtip, lhead):
@@ -316,9 +352,9 @@ def range_check(root, report, base, head):
 
 
 def range_docs(root, base, head):
-    """The docs (`docs/**`) the range changed that are still there: [V1] reads their evidence lines."""
-    names = git(root, "diff", "--name-only", base, *([head] if head else [])).split()
-    return [n for n in names if n.startswith("docs/") and (Path(root) / n).is_file()]
+    """The docs (`docs/**`) the range changed and did not delete (`--diff-filter=d`: the revision tree decides, not the disk): [V1]
+    reads their evidence lines, and one it cannot read is a finding, never dropped."""
+    return [n for n in names(root, "diff", "--name-only", "--diff-filter=d", base, *([head] if head else [])) if n.startswith("docs/")]
 
 
 def owners(root, base, head, entries):
@@ -326,9 +362,9 @@ def owners(root, base, head, entries):
     rng = f"{base}..{head or 'HEAD'}"
     files, ids = set(), set()
     for c in git(root, "log", "--first-parent", "--no-merges", "--format=%H", rng).split():
-        names = git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", c).split()
-        files |= set(names)
-        if MANIFEST in names:
+        changed = names(root, "diff-tree", "--no-commit-id", "--name-only", "-r", c)
+        files |= set(changed)
+        if MANIFEST in changed:
             def load(r):
                 try:
                     return {e["id"]: e for e in (yaml.safe_load(git(root, "show", f"{r}:{MANIFEST}")) or {}).get("milestones", [])}
@@ -376,8 +412,8 @@ def tip_check(root, report, files, head):
     return out
 
 
-def main(argv=None, root=ROOT):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+def main(argv=None, root=ROOT, logs_root=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=ADVISORY)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--range", nargs="+", metavar=("BASE", "HEAD"))
     g.add_argument("--all", action="store_true")
@@ -385,13 +421,14 @@ def main(argv=None, root=ROOT):
     ap.add_argument("--fix", action="store_true", help="write the [F1] header lines")
     ap.add_argument("--report", metavar="FILE", help="with --range: [R1], the range must cover the report's review range")
     a = ap.parse_args(argv)
+    print(f"routelint: {ADVISORY}")
     root = Path(root)
     try:
         if a.range and len(a.range) > 2:
             raise ValueError("--range takes BASE and at most HEAD")
         if a.report and not a.range:
             raise ValueError("--report goes with --range")
-        text = (root / MANIFEST).read_text()         # the checked-out tree is what is linted; --range only chooses the entries
+        text = (root / MANIFEST).read_text(encoding="utf-8")       # the checked-out tree is what is linted; --range only chooses the entries
         entries = (yaml.safe_load(text) or {}).get("milestones")
         if not isinstance(entries, list) or not all(isinstance(e, dict) and "id" in e for e in entries):
             raise ValueError(f"{MANIFEST}: no `milestones` list of entries with ids")
@@ -410,7 +447,7 @@ def main(argv=None, root=ROOT):
         chosen = changed_ids(entries, root, a.range[0], a.range[1] if len(a.range) == 2 else None)
     head = a.range[1] if a.range and len(a.range) == 2 else None
     docs = range_docs(root, a.range[0], head) if a.range else []
-    found = lint(entries, chosen, root, a.fix, docs)
+    found = lint(entries, chosen, root, a.fix, docs, logs_root)
     if a.range:
         found = tag_imported(found, root, a.range[0], head, owners(root, a.range[0], head, entries))
     if a.report:

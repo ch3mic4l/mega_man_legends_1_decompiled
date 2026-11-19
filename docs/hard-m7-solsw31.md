@@ -83,7 +83,7 @@ Every unchanged body is the one at the base SHA above; no FUNCTIONAL fixture was
 
 - 316 B, st1a `func_80116874`: other copy st13 `func_80100CA0`.
 - 248 B, st1a `func_80116C10`: other copy st13 `func_8010103C`.
-- 472 B, st12 `func_80105DA0`: other copies st03 `func_8010F060`, st08 `func_80108D18`, st10 `func_80109074`, st13 `func_80110E1C`, st1b `func_80107DCC`.
+- 472 B, st12 `func_80105DA0`: other copies st03 `Stg_intro_step`, st08 `func_80108D18`, st10 `Stg_intro_step`, st13 `func_80110E1C`, st1b `Stg_intro_step`.
 - 424 B, st12 `func_80106F28`: other copies st03 `func_8011137C`, st05 `func_80123878`, st06 `func_8011FC94`, st08 `func_8010B0A0`, st0c `func_80109974`, st19 `func_8010B64C`, st1b `func_8010A380`.
 - 552 B, st08 `func_80103ED0`: other copies st03 `func_80108EC0`, st04 `func_80103498`, st05 `func_8010E73C`, st06 `func_8010A684`, st0a `func_80105D54`, st0b `func_801085DC`, st0c `func_80103FF4`, st0d `func_80106708`, st0f `func_801022B0`, st10 `func_80103674`, st11 `func_80102930`, st12 `func_80102E44`, st13 `func_8010A250`, st19 `func_801021B0`, st1a `func_8010A87C`, st1b `func_80103820`, st1c `func_80101724`.
 

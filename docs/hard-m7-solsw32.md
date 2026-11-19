@@ -123,7 +123,7 @@ Ruling examined: 11-01 typed array-walking cursor. About 1 active minute.
   frames was tried. Prior: hard-m7-sweep91, hard-m7-stagesingle4, hard-m7-singlerule1, prior solsw16.
 - st1d func_8010B77C: isolated 44 / 3026, 288/340 B. The early one-field +0x308 pointer and duplicated
   table indexing remain; prior solsw16's countdown and unsigned-coordinate probe was not repeated.
-- st10 func_80101510: isolated 7 / 285, 640/644 B. Typed tail, real effect array, shadow-y snapshots,
+- st10 Stg_actor_shadow_step: isolated 7 / 285, 640/644 B. Typed tail, real effect array, shadow-y snapshots,
   copy forms and the refused duplicate-arm/empty-wrapper candidates are already logged. Prior:
   hard-m7-stagerule1 F193, hard-m7-solsw2, prior solsw20/22.
 - st10 func_80101F5C: isolated 55 / 4814, 408/388 B. Existing typed/byte-copy forms do not remove the
@@ -150,7 +150,7 @@ Ruling examined: 11-01 typed array-walking cursor. About 1 active minute.
 | `func_80116104` | 0 | 0 | 220/220 |
 | `func_801161E0` | 0 | 0 | 268/268 |
 | `func_8011661C` | 0 | 0 | 168/168 |
-| `func_80101510` | 7 | 285 | 640/644 |
+| `Stg_actor_shadow_step` | 7 | 285 | 640/644 |
 | `func_80101F5C` | 55 | 4819 | 408/388 |
 | `func_80103498` | 38 | 704 | 540/552 |
 | `func_8012B788` | 60 | 1810 | 368/372 |
@@ -163,7 +163,7 @@ These are all the pool's reported exact families; no main priority function has 
 | Bytes | Pool member | Other members, untouched |
 |---:|---|---|
 | 552 | `st04:func_80103498` | `st03:func_80108EC0`, `st05:func_8010E73C`, `st06:func_8010A684`, `st08:func_80103ED0`, `st0a:func_80105D54`, `st0b:func_801085DC`, `st0c:func_80103FF4`, `st0d:func_80106708`, `st0f:func_801022B0`, `st10:func_80103674`, `st11:func_80102930`, `st12:func_80102E44`, `st13:func_8010A250`, `st19:func_801021B0`, `st1a:func_8010A87C`, `st1b:func_80103820`, `st1c:func_80101724` |
-| 644 | `st10:func_80101510` | `st05:func_8010A9EC`, `st06:func_80108520`, `st0a:func_80101F80`, `st0c:func_80101E90`, `st11:func_801007CC` |
+| 644 | `st10:Stg_actor_shadow_step` | `st05:func_8010A9EC`, `st06:Stg_actor_shadow_step`, `st0a:Stg_actor_shadow_step`, `st0c:func_80101E90`, `st11:func_801007CC` |
 | 388 | `st10:func_80101F5C` | `st05:func_8010B438`, `st06:func_80108F6C`, `st0a:func_801029CC`, `st0c:func_801028DC`, `st11:func_80101218` |
 | 268 | `st1d:func_8010E278` | `st09:func_8010BED8`, `st0e:func_80103710`, `st14:func_8010A02C`, `st1d:func_8010965C` |
 | 268 | `st09:func_801161E0` | `st0e:func_8010645C`, `st13:func_80103C20` |

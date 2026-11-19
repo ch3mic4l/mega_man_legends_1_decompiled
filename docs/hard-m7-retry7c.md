@@ -13,7 +13,7 @@ Base: `e394f4b37def1447db7ad6598bf13305743395fd`. No master merge: the brief exp
 | `func_80113DB8` | 31, 1530, 196/236 | Unchanged FUNCTIONAL. The 11-02 stagerule1 ruling explicitly refuses the carried table load across the unrelated counter store. |
 | `func_8010641C` | 39, 2545, 276/236 | Unchanged FUNCTIONAL. The logged exact form keeps a one-field tail pointer across a call (`hard-m7-functd7.md`, `hard-m7-devsweep2.md`); no newly permitted form identified. |
 | `func_80108EC0` | 43, 1163, 532/552 | Unchanged FUNCTIONAL. The matched family form avoids the refused extra narrow z-copy, but still holds the one-use countdown-table address across opaque calls. Ruling question below. |
-| `func_8010F060` | 50, 1073, 440/472 | Unchanged FUNCTIONAL. `hard-m7-stagefam5.md` / `hard-m7-walkstops1.md`: the old match uses an always-zero turn local. No new permitted angle. |
+| `Stg_intro_step` | 50, 1073, 440/472 | Unchanged FUNCTIONAL. `hard-m7-stagefam5.md` / `hard-m7-walkstops1.md`: the old match uses an always-zero turn local. No new permitted angle. |
 | `func_801125F8` | 75, 4176, 728/772 | Unchanged FUNCTIONAL. `hard-m7-stagefam5.md` / `hard-m7-families4.md`: the recorded paths need a frame-shaping local; no one original sibling covering the gap was established. |
 | `func_801134F4` | 86, 6141, 600/500 | Unchanged FUNCTIONAL. `hard-m7-devsweep2.md`: the former exact form stores one colour twice; the current defined table-address form respects separately named data objects. Logged one-store and pad-only trials were not repeated. |
 

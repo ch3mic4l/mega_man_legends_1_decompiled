@@ -31,7 +31,7 @@ above got a functest and a refreshed comment; the last five were not reached.
 
 ### Skipped for the overlap guard
 
-`func_80101F80`, `func_80110AC4`, `func_80110D60`: an identical copy is still `INCLUDE_ASM` in another lane's overlay.
+`Stg_actor_shadow_step`, `func_80110AC4`, `func_80110D60`: an identical copy is still `INCLUDE_ASM` in another lane's overlay.
 
 ### Not reached (3 h budget)
 
