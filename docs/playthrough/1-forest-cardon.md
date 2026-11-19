@@ -1545,38 +1545,55 @@ Scratch: ignored `build/pc/sr114/`; the same card-attack card and presses below 
   80 route's x -376..232 above is a different route and window). A step that keeps the line south (between 79's and 84's bearings)
   or north of the origin, and does not end the fight's later positioning, has not been found.
 
-## P-S117: the attack win card at 80, the boss with no hit (m7-segroute117)
+## P-S117: the attack win card at 80, the boss with no hit, held (m7-segroute117, m7-segroute117fix)
 
-`card-attack-unforged-win` (`config/pc_play_attack_unforged.press`, from `card-attack`) saved at 62 of 80 (P-S112: three hits,
-32021 -10, 32076 -4, 32123 -4). m7-segroute117 saves it at **80 of 80** (+0, was +18), same save pass 38201. Scratch: ignored
-`build/pc/sr117/` (deleted at the task's end, with the figures below kept here).
+`card-attack-unforged-win` (`config/pc_play_attack_unforged.press`, from `card-attack`) saves at 62 of 80 (P-S112: three hits,
+32021 -10, 32076 -4, 32123 -4). m7-segroute117 found a route that saves it at **80 of 80** (same save pass 38201), but
+m7-segroute117fix reverted it (`c7eee75ee`): the 80 run's live stage-piece wear (`pieces`) differs from the 62 run's, and the
+2026-11-17 state-identity rule allows only life, the save pass and `rand_calls` to differ. The card stays at 62 (E7 open) until the
+user rules on that field. The search record follows. Scratch: ignored `build/pc/sr117/` (deleted at m7-segroute117's end) and
+`build/pc/s117f/` (kept: both routes' press files and their per-pass probes).
+- **Where the climb ran.** Locally, niced, 14 jobs. The orchestrator ruling of 2026-11-19 02:40
+  (`.team/orch/carried-findings.md`) accepts that: live walker searches stay local until `routesearch.py` has a farm mode, which
+  covers m7-segroute117, whose brief asked for a farm climb. The fix round's sweeps ran locally too (8 jobs).
 - **The parent.** Every earlier climb (P-S112 `cj2`..`cj4`, P-S113 `j4`; about 2,000 runs) kept a child only when it beat 62.
   Of P-S113 `j4`'s 512 children six branched before 32021 and took neither of the first two hits; all six died later, so none was
   climbed. Their summary rows give the branch's live hits only (from the branch pass). Re-run (`sr117/sa`, `sb`, `sc`, one run
   each, the same pre press and parameters): `j4/r1/P31996_v01` (CROSS 8 at 31996, KITE near 800, far 900, turn 250) reproduces its
   hits 32180, 32360, 32682, 33056 and the boss at 0 (`foe` -1), the player at -4 at 33578; `P32011_v03` (LEFT+CROSS) 9 hits and
   `P32011_v05` (RIGHT+CROSS) 5 hits, both dead.
-- **The climb** (`routesearch.py climb`, local, 14 jobs; parent `sr117/sa/v000`, `--after 32130 --backs 10,30,70`, 48
-  variants: 24 one- or two-press SEQs (CROSS and direction+CROSS jumps, 12/24-pass steps, waits, L1/R1, R2+TRIANGLE, a step
-  then a jump) times turn 150/250, then the KITE near 800, far 900; score: life on a win with `wrcut` 0 and the boss at 0, else
-  -1000 + last pass / 100 - boss life / 50): round 1, 528 executions at 11 branch points (479 distinct press scripts), 14 wins:
-  **80** (`r1/P32150_v35`: RIGHT 8, RIGHT+CROSS 8 at 32150, turn 250; no hit, the boss at 0 by 32924, `wrcut` 0), 76, 48 x3, 44,
-  40 x3, ...; round 2 stopped (the 80 parent takes no hit after 32150).
-- **The route.** The presses below 31996 are P-S112's (its three climbed jumps at 32080, 32108 and 32111 come after and are gone),
-  then the two climbed branches. Replayed whole from `card-attack` (`sr117/full80`, step 1 from 20000, `--cd-timing cpu`):
-  hits after 20000 only robot 1's 25561 (73 -> 68, as before); checks 22600 (hp 73, (1210, 4738)), 31800 (hp 80, (1024, 7136)),
-  38200 (hp 80, (-512, -1, 6400), yaw 2368). Against P-S112's route replayed the same way (`sr117/full62`), `tools/statecmp.py
-  state` at 38200: 76 of 79 keys equal; hp 62 -> 80, rand_calls 222689 -> 223473, and `pieces` (live wear d only: 79, 82 and 94
-  at 35, 95 at 55, 29 at 256 against 236 before; none at 0, so `wrcut` 0 and nothing for the save to store). Zenny, `sp_energy`,
-  flags, chapter and place are equal.
+- **The climb** (`routesearch.py climb`; parent `sr117/sa/v000`, `--after 32130 --backs 10,30,70`, 48 variants: 24 one- or
+  two-press SEQs (CROSS and direction+CROSS jumps, 12/24-pass steps, waits, L1/R1, R2+TRIANGLE, a step then a jump) times turn
+  150/250, then the KITE near 800, far 900; score: life on a win with `wrcut` 0 and the boss at 0, else -1000 + last pass / 100 -
+  boss life / 50): round 1, 528 executions at 11 branch points (479 distinct press scripts), 14 wins: **80** (`r1/P32150_v35`,
+  turn 250: RIGHT down at 32150 and RIGHT+CROSS down at 32152, eight passes each; no hit, `wrcut` 0), 76, 48 x3, 44, 40 x3, ...;
+  round 2 stopped (the 80 parent takes no hit after 32150).
+- **The 80 route** (`build/pc/s117f/new80.press`; not committed): the presses below 31996 are P-S112's (its three climbed jumps at
+  32080, 32108 and 32111 come after and are gone), then CROSS 8 at 31996, RIGHT 8 at 32150 and RIGHT+CROSS 8 at 32152, each
+  followed by the KITE.
+- **Probes** (m7-segroute117fix; `pc_game --jev-log ... --jev-from 20000 --jev-step 1 --jev-recs`, `--cd-timing cpu`, from the
+  release check's `card-attack`): `build/pc/s117f/new80/probe.log` (the 80 route) and `build/pc/s117f/old62/probe.log` (P-S112's
+  route, the press file at `f119961c8`). `routesearch.py hits --after 20000`: 80 route, 25561 only (robot 1), hp 80 at 38201; 62
+  route, 25561, 32021, 32076 and 32123, hp 62 at 38201. In the 80 probe hp is 80 on all 1,135 lines from 31790 to 32924, and the
+  boss record (`recs=b0:0:<life>`) first reads life -4 at pass 32921 (probe line 12923); the 62 route's boss first reads -52 at
+  33008 (line 13010).
+- **`pieces`.** `tools/statecmp.py state old62/probe.log@38200 new80/probe.log@38200`: 76 of 79 keys equal; hp 62 -> 80,
+  rand_calls 222689 -> 223473 and `pieces` differ ("State identity: fails: pieces differs outside the allowed set"). At 32924
+  and at 38200 the differing pieces are p29 (236 in the 62 run, 256 in the 80 run) and p79, p82, p94 (75 against 35) and p95 (75
+  against 55). The 62 run's only wear after 20000 is p29 256 -> 236 at 32152; the 80 run's seven (20 each)
+  are p94 at 32484 and 32486, p79 at 32504 and 32509, p95 at 32504 and p82 at 32517 and 32519. None reaches 0, so
+  `wrcut` stays 0 and the save clears nothing: the card's piece states (+0x492..+0x497) and the stage 5 unit count (+0x1E2) are
+  equal to the 62 card's, and its 113 differing bytes are life (+0x1CC) and the seal blocks (release check `run-758nv4it`).
+- **The search for equal wear** (m7-segroute117fix, `build/pc/s117f/sw<P>/`, 128 executions): `routesearch.py sweep` from the 80
+  route cut at 32150, 32420, 32460 and 32476, the 32 one-SEQ variants of P-S113 (`sr113/jvars2.json`) then the KITE, with
+  `--jev-wrec 0:29,0:79,0:82,0:94,0:95` on the state line; score: a win with `wrcut` 0 and the boss at 0, 100 for life 80, plus 10
+  per piece equal to the 62 run's. From 32420, 32460 and 32476 the best rows (life 80) keep the 80 run's wear (256, 35, 35, 35,
+  55); from 32150 the closest win is 48 (`v006`/`v007`, DOWN+CROSS 8: p79, p82, p95 at 75, p94 at 35, p29 256) and no win at 80.
+  No run wears p29: that wear (at 32152) is on the 62 route's branch family only, which left the 80 route at 31996.
+- **Question for the user:** may the live wear field `pieces` differ when the saved piece bytes match and the children replay? With
+  a yes the 80 route comes back as m7-segroute117 recorded it (release check 10/10 at `f34664061`, `run-7q6qnoc4`).
 - The closed-loop DODGE leg of m7-segroute115fix was not tried: this boss's record point stays at (1024, 8448) while its body
   moves (P-S113), so DODGE's line from the boss is not the threat, and its shot dodge is the kind-1 dodge P-S113/P-S114 searched.
-- **The card** (release check `build/pc/release-check/run-758nv4it/`, at `8796b3532`: `build/pc/cards/release-run-758nv4it-card-attack-unforged-win.mcd`)
-  differs from P-S112's (`build/pc/cards/sr112-card-attack-unforged-win.mcd`) in 113 bytes: life (+0x1CC, 62 -> 80) and the seal's
-  seed and sum words (the 16-byte blocks at +0x170, +0x1B0, +0x1F0, +0x370, +0x1D30, +0x1EE0, +0x1EF0); the piece states
-  (+0x492..+0x497) and the stage 5 unit count (+0x1E2) are equal. Its `card-attack` is byte-identical to the one before.
-- **Release check** of the changed chain (10 entries: `card-attack`, `route-attack_unforged`, `card-attack-unforged-win` and the
-  seven entries that start from it): 10/10 PASS, every child's facts as before (the Continue sets life from life_max).
 
 ## P-71: Energy Charge before the cardon arrival save (m7-pcplay71)
 

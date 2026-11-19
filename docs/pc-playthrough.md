@@ -518,9 +518,9 @@ for the current release criteria.
    *Resolved (m7-pcplay9):* candidate (b). The two records are door bytes: `D_8010AABB` is the destination area of st04 area 0 door 1 (the
    north gate) and `D_8011D67B` that of st09 area 2 door 0; with flag 6 set and 0x2C clear both send the player to stage 5 area 1, where the
    attack starts (row 33). The west room and stage 12's door are not the way on.
-18. **P18, closed for the PC route by m7-pcplay29 (`21481b253`); the attack-win life join closed by m7-segroute117 (life 80 of 80 at the save); the Redux replay remains open.**
+18. **P18, closed for the PC route by m7-pcplay29 (`21481b253`); the attack-win life join and Redux replay remain open.**
    The [unforged attack route](#the-uptown-attack-from-the-unforged-card-p18-p22-m7-pcplay29) wins the mission. The release chain
-   saves the victory at `card-attack-unforged-win` and continues through City Hall. The life join (row 2) is retired: m7-segroute117 saves it at 80 of 80 ([P-S117](playthrough/1-forest-cardon.md)).
+   saves the victory at `card-attack-unforged-win` and continues through City Hall. Lane3 m7-segroute114 owns the life join (row 2).
    The same-card Redux comparison at `06bcdb30c` diverged in the first robot fight.
    *Original investigation:* From the card at full life the walker's fight (R2 lock-on and SQUARE, one WAIT leg) takes a blue Servbot tank's hits from 80 to 30 by pass 9850, then no enemy is in view and no hit comes to pass 17000, at
    (568, -1, 5175); the mission's end is not reached. The New Game route arrives with hp 14: the re-recorded husband walk takes more hits
