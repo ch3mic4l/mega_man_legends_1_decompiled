@@ -978,18 +978,28 @@ E6's last join: `card-lake-earned-mb-boss-won` saves at 16 of 80 (the Continue g
   (`routesearch.py cut`; uncut, the old presses play over the live ones), a `routesearch.py beam` of the walker's DODGE act in
   200-pass slices (step 4, kept only with life 80; score: the boss's lowest life) kills the boss at 21374 with no hit and life 80.
   What works: no R2 (while R2 is held the d-pad does not walk and the shots fly low, y about -105, under the weak spot); a strafe
-  (RIGHT+R1) with CROSS held 12 passes, then SQUAREs near the jump's apex (shots at y about -600 hit; 40 a hit). The fight's
-  presses, cut at 21378, replay open-loop from the gate card to the same kill.
+  with CROSS held 10-16 passes, then SQUAREs near the jump's apex (shots at y about -600 hit; 40 a hit). The terminal slice
+  (`build/pc/s115f/b2/s21270/b2_03/cand.json`, the kill at 21374) is RIGHT+L1: RIGHT+L1+CROSS 12, then RIGHT+L1+SQUARE shots;
+  of the chain's 28 slices from 15870, 20 strafe RIGHT+L1, 4 LEFT+R1 (s16870, s17070, s18870, s20670, each 40 off the boss), 1
+  RIGHT alone and 3 stand still; no slice uses RIGHT+R1. The fight's presses, cut at 21378, replay open-loop from the gate card
+  to the same kill.
 - Evidence: build/pc/s115f/winrep/probe.log passes 10800-21398: hits=0 hp@21374=80
 - **Search, fight:** 1,118 executions, 1,077 distinct press scripts (repeats: the same presses from different params; pre-sweeps fire1/fire2 17 each, orb1 12, jf1 16, cyc1 16, two controls;
   a first beam with R2 lock-on stopped after 72, it dealt no damage; the second beam 966 over 31 slices). A gap in
   `routesearch.py beam`: a goal candidate whose route ends early (the run stops after the kill) is not counted alive and is dropped;
   the win was read from its `cand.json`.
+- **Search placement:** both searches ran locally (niced, 8 jobs), not on the farm: `tools/pc/routesearch.py` has no farm mode
+  (a live run needs the walker beside the game). The orchestrator's ruling of 2026-11-19 01:00 (`.team/orch/carried-findings.md`,
+  "2026-11-19 01:00 orchestrator ruling") accepts this local run in place of the assigned farm search; the review reproduced it
+  from the retained inputs.
 - **Search, re-landing:** 780 executions, 773 distinct press scripts, with an open-loop tail runner (no walker: the walker taps CROSS while a
   message is up, and a tap during message 16 jumps). The walk back reaches the z -8159 rail at rest (-888, -8159) yaw 2520 by
   21456; ten RIGHT taps and an L1/R1 turn pair sync on the corner (-33, -8399) at yaw 2384 exactly (the x -33 wall and the z
   -8399 wall). From rest each tap's move is fixed (UP hold 4 +111 z, UP+RIGHT +72, DOWN -79 x, DOWN+LEFT -153; even hold 1 moves
-  to the wall), so the 23 above the z -8399 wall is finer than any single tap. Best: (-123, -8399) yaw 2384 (x exact, z 23 off;
-  `build/pc/s115f/move4/v062/script.txt`) and (-115, -8367) (17 off; `move3/v011`). Life stays 80 and message 16 passes.
+  to the wall), so the 23 above the z -8399 wall is finer than any single tap. Distance is the search's score,
+  |x+123| + |z+8376| (+ |y+1|) + |yaw-2384|. Closest: (-112, -1, -8371) yaw 2384 at pass 21760, x 11 and z 5 off (16, no hit;
+  `build/pc/s115f/move2/v120/cand.json`); exact x: (-123, -8399) yaw 2384 (z 23 off; `move4/v062/script.txt`); also (-115,
+  -8367) (17; `move3/v011`). Those folders keep the script and the end pose only; the tails' life and message state samples
+  were not kept, so no life or message claim is made for them.
 - **Left:** z +23 off the bottom wall at x -123 (a slide along the slanted wall, or a move landing from a jump), or a save at the
   new end place (a moved takeoff start is a question for the user: state identity keeps the place). No card, press or manifest change.
