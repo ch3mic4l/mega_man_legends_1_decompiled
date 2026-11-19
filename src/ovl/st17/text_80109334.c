@@ -1352,8 +1352,8 @@ u8 *func_80031618(void);
  * from the point table by D_8011BD50[rand & 0xF], otherwise f04 is decremented. Then sets the position (f1C/f1E/f20) of the four records
  * whose addresses are held at +0x504.. from the point D_8011BCC8[i].point, with y lowered by D_8011BCC8[i].drop. */
 void func_8010B7A4(u8 *record_bytes) {
-    St17CursorRec *rec = (St17CursorRec *)record_bytes;
-    StgCursorFx *cursor = &rec->cursor;
+    StgRec *rec = (StgRec *)record_bytes;
+    StgCursorFx *cursor = &((St17CursorRec *)rec)->cursor;
     StgPos pos; /* the picked point, lowered */
     u32 i;
 
@@ -1368,7 +1368,7 @@ void func_8010B7A4(u8 *record_bytes) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
                 fx->f3 = 2;
-                fx->f38 = rec->points[point];
+                fx->f38 = ((St17CursorRec *)rec)->points[point];
                 fx->f0D = 2;
             }
         }
@@ -1376,7 +1376,7 @@ void func_8010B7A4(u8 *record_bytes) {
         cursor->f04 = cursor->f04 - 1;
     }
     for (i = 0; i < 4; i++) {
-        pos = rec->points[D_8011BCC8[i].point];
+        pos = ((St17CursorRec *)rec)->points[D_8011BCC8[i].point];
         pos.y = pos.y - D_8011BCC8[i].drop; /* NEEDED: the asm stores pos.y to the stack copy and reloads it for f1E; a local for the lowered y: 8 differing lines, 448 B (formlint) */
         PS1_P(StgFx, cursor->fx[i])->f1C = pos.x;
         PS1_P(StgFx, cursor->fx[i])->f1E = pos.y;

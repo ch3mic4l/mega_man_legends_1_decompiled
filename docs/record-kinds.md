@@ -167,3 +167,17 @@ with the scene record typed as well, and at most **31 rows (15,760 B)** once the
 of the kind-only bucket by the recheck: st06 `Stg_linked_slot_create` (276 B, narrow copies), st17 `func_80106B70` (scene record),
 `func_80108668`, `func_80109A58` (+0x15C as a word, scene record), st19 `func_801141F4`, `func_801158C4` (scene record). A kind type
 is only honest when every handler of that kind uses the bytes that way: read the kind's handlers (`recviews.py --kinds`) first.
+
+## st1a kind 0x11 and the st17 cursor effect group (m7-matchsweep5, lane6)
+
+- `St1aActorRec` (st1a, `src/ovl/st1a/text_80113460.c`; lane1's m7-foundwork1 trial, ported): the generic head through
+  `STG_REC_36C_PREFIX`, then `Stg1aActorTail work` at 0x4E0 (`ground_flags` at +0x14). Entry `D_8012D7C0[0x11]` selects
+  `D_8012D5FC[0]`, the dispatcher `func_80116744`, which reaches the ground-contact step `func_80116C10` through `func_80116874`;
+  scratchpad +0x5C selects the pool with 0x5A4-byte slots, which covers the 0x51C-byte layout. `func_80116C10` is FAKEMATCH(D7):
+  the tail address is held across two calls.
+- `St17CursorRec` (st17, `src/ovl/st17/text_80109334.c`): `StgPos points[15]` at 0x180 (indices 0..14 from `D_8011BCC8` and
+  `D_8011BD50`; the generic layout's `SVECTOR f180[11]` stops at 0x1D8), opaque 0x1F8..0x2C7, the generic 0x2C8..0x4DF, and
+  `StgCursorFx cursor` at 0x4E0 (the four effect-record words at 0x504..0x513, which the original itself stores, so the slot holds
+  at least 0x514 bytes). `func_8010B7A4` (MATCHING) uses form 2 at each kind access; `func_8010B68C` (FUNCTIONAL) keeps its
+  `StgEffectPoints` view. The pick table `D_8011BCC8` is `St17PointPick[4]` (`point`, `drop`); splat's `D_8011BCC9` is `.drop` of
+  entry 0.
