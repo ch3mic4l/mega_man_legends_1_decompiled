@@ -720,14 +720,16 @@ s32 func_8004976C(u8 *rec) {
  * dir 0 raises it to the box's z1 and dir 1 to its x1 (when above it and the box starts before the point on the other axis), dir 2 lowers it to the
  * box's z0 and dir 3 to its x0. The part list is walked with a do-while: a count of 0 would not stop. Returns the result.
  * The point is copied as one 8-byte unit (the asm's lwl / lwr into registers, then swl / swr): the one caller passes a player record's +0x14 in main RAM, never
- * the scratchpad, so the two do not overlap. */
+ * the scratchpad; the test also passes scratchpad 0xBC, so the copy goes through a local snapshot. */
 s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 cls) {
     s16 box[6];  /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
     u16 org[3];  /* the cell record's position */
     s32 best = (dir & 2) ? 0x7FFF : -0x7FFF;
     s32 n, flip;
+    Bytes8 point;
 
-    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)pos;
+    point = *(Bytes8 *)pos; /* snapshot first: the test passes scratchpad 0xBC, which overlaps 0xC0 by four bytes */
+    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
     n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     func_8004B3C0((Vec3i *)vec);
     flip = (func_8002FE74(cls) == 0) << 15;
@@ -827,7 +829,7 @@ s32 func_80049C24(u8 *rec) {
  * in s2 and the flag halfword in s5; cc1 swaps each pair). m7-mainsixteenth1: loading `part` before the box stores gives 15 differing lines, 1,028 B, score 320
  * (docs/hard-m7-mainsixteenth1.md); left: the header's masked address in s4 instead of a temp, and the `part` load hoisted.
  * m7-retry41m: `part` read after the four box stores (the asm's order): 1,036 / 1,036 B, 15 differing lines in place, score 90, all register choice
- * (the masked header in s4 instead of a temp, s1/s2 swapped for the list cursor and `part`). The two 8-byte copies are plain struct copies: every caller passes main-RAM records, never scratchpad 0xC0..0xCF. */
+ * (the masked header in s4 instead of a temp, s1/s2 swapped for the list cursor and `part`). Every game caller passes main-RAM records or stack locals, never scratchpad 0xC0..0xCF; the test passes 0xBC, 0xC0 and 0xC4, so both 8-byte copies go through a snapshot. */
 #define SP16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SPU16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -846,9 +848,14 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
     s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
     u16 org[3]; /* the cell record's position */
     s32 n, flip;
+    Bytes8 point;
 
-    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)pos;
-    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC8)) = *(Bytes8 *)pos2;
+    /* Each point through a snapshot, read just before its own store as the asm does: the test passes scratchpad 0xBC (overlapping 0xC0) for pos and
+     * 0xC0 or 0xC4 for pos2 (pos2 then reads the first copy; 0xC4 also overlaps 0xC8). */
+    point = *(Bytes8 *)pos;
+    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
+    point = *(Bytes8 *)pos2;
+    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC8)) = point;
     if ((SPU16(0xC0) ^ SPU16(0xC8)) & 0x8000) {
         if (abs((s16)SPU16(0xC0)) > 0x4000) {
             return (s32)(1u << 31); /* bit 31: the step crosses the world's wrap */
