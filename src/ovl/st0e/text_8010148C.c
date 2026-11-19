@@ -2623,7 +2623,7 @@ void func_80106380(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
 
     if ((rec->f09 != 6) && (rec->fF8 & 0x38000000)) {
-        *(u16 *)((u8 *)rec + 0x108) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(rec->f108, rec->f109, 0, 0);
         facing = func_80031F84(&rec->pos, (u8 *)rec + 0x100 /* PS1-layout: the bearing record the callee reads */, rec->f56, 0);
         if (facing & 0xFFFF0000) {
             rec->f56 = (facing + 0x800) & 0xFFF;
