@@ -1105,7 +1105,7 @@ milestones:
       stage: 5
       win: 24
       area: 1
-      hp: 62
+      hp: 80
       x:
       - -528
       - -496
@@ -1115,7 +1115,7 @@ milestones:
       z:
       - 6384
       - 6416
-    evidence: 'the boss at life 0 by 33010 by Splash Mine blasts and three hits (80 -> 62; a climbed jump over its shot fan), scene 7, Zenny 45 and no mine energy left as before; m7-segroute112 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
+    evidence: 'the boss at life 0 by 32924 by Splash Mine blasts with no hit (80 -> 80; two climbed jumps, CROSS at 31996 and RIGHT then RIGHT+CROSS at 32150, P-S117), every stage piece kept (wrcut 0), scene 7, Zenny 45 and no mine energy left as before; m7-segroute117 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
     pass: 38200
 - id: card-attack-unforged-win
   milestone: 33
@@ -1162,7 +1162,7 @@ milestones:
       stage: 5
       win: 24
       area: 1
-      hp: 62
+      hp: 80
       x:
       - -528
       - -496
@@ -1172,7 +1172,7 @@ milestones:
       z:
       - 6384
       - 6416
-    evidence: 'the boss at life 0 by 33010 by Splash Mine blasts and three hits (80 -> 62; a climbed jump over its shot fan), scene 7, Zenny 45 and no mine energy left as before; m7-segroute112 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
+    evidence: 'the boss at life 0 by 32924 by Splash Mine blasts with no hit (80 -> 80; two climbed jumps, CROSS at 31996 and RIGHT then RIGHT+CROSS at 32150, P-S117), every stage piece kept (wrcut 0), scene 7, Zenny 45 and no mine energy left as before; m7-segroute117 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
     pass: 38200
   card:
     generate: true
