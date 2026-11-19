@@ -444,12 +444,13 @@ extern u8 D_800C4C50;
 /* Initialize the object and select animation and f09 from scene byte D_800C4C50.
  * Reset its paired script cursor through func_8010A364 and advance f0D. The object kind is unknown. */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: the +0x4E0 cursor view is formed before the calls and passed once after them (D7; no functest yet); the cast word store at
+ * +0x15C is STG_SET_SCALEZ_COLOUR (m7-matchsweep2), and the body builds byte-identical (tools/diff.py --nonmatching). */
 void func_80109D18(StgRec *obj) {
     St19Ent *cursor = (St19Ent *)((u8 *)obj + 0x4E0); /* PS1-layout */
 
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     switch (D_800C4C50) {
