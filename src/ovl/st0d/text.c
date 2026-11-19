@@ -1579,19 +1579,25 @@ void func_80102AD4(StgRec *rec, s32 *unused, StgInitA *init) {
 void func_80103690(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801036B8(void *arg0, StgInitA *arg1, s32 arg2);
 
-/* The kind of func_80102B14: its record from 0x180 holds 41 eight-byte vertices (StgRec's generic layout stops f180 at the 11th),
- * whose pad halfword is a brightness. */
+/* The kind of func_80102B14 (state table D_8010D5E0): its record from 0x180 holds 20 eight-byte vertices, whose pad halfword is a
+ * brightness (func_80102B14 sets slots 0..19). No handler of the kind (func_80102C00, func_80102F88) touches 0x180..0x2C7, so
+ * 0x220..0x2C7 stays opaque here; the generic StgRec keeps f180[11] and pad1E0. */
 typedef struct St0dVertexRec {
     STG_REC_HEAD_PREFIX
     u8 f0F;         /* 0x0F */
     STG_REC_010
     STG_REC_0C4_GENERIC
     STG_REC_0CC
-    SVECTOR vtx[41]; /* 0x180..0x2C7 */
+    SVECTOR vtx[20]; /* 0x180..0x21F */
+    u8 pad220[0xA8]; /* 0x220..0x2C7, opaque in this kind */
     STG_REC_2C8
     STG_REC_308
 } St0dVertexRec;
 PS1_LAYOUT(St0dVertexRec, 0x350);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(St0dVertexRec, vtx) == 0x180, st0dvertexrec_off_vtx);
+STATIC_ASSERT(STG_OFF(St0dVertexRec, f2C8) == 0x2C8, st0dvertexrec_off_f2c8);
+#endif
 
 /* An init-state handler of an st0d stage record (rec; scene is the scene-work pointer the table passes, unused here; init is the init record): sets
  * flag bit 1, runs func_8002F9C4, sets the colour words at +0x158..+0x15E, fills the halfword at +6 of the 20 eight-byte entries from +0x180 with
