@@ -17,7 +17,6 @@
 
 #define FRAME_NS (1000000000ull / 60u)
 #define MIN_PRESENT_NS 15000000ull
-#define MAX_LAG_NS (8 * FRAME_NS)
 #define WINDOW_W 320
 #define WINDOW_H 240
 
@@ -29,7 +28,7 @@ struct PcVideo {
     u8 *last;               /* the picture of the last present */
     u32 last_w, last_h;
     int pace, quit, pad;
-    Uint64 next_ns, last_ns, start_ns;   /* absolute deadline, last completion and last start */
+    Uint64 next_ns, last_ns;   /* absolute deadline and last completion */
     u32 reanchors;
     Uint64 late_ns;            /* pc_video_set_late: delays one present, then re-anchors (counted), without paying back the delay */
     u32 presented;
@@ -212,7 +211,7 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         Uint64 now = SDL_GetTicksNS();
         Uint64 due = v->next_ns;
 
-        if (v->start_ns && due < v->start_ns + MIN_PRESENT_NS) due = v->start_ns + MIN_PRESENT_NS;
+        if (v->last_ns && due < v->last_ns + MIN_PRESENT_NS) due = v->last_ns + MIN_PRESENT_NS;
         if (due > now) {
             SDL_DelayNS(due - now);
         }
@@ -222,14 +221,14 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         }
         if (v->measure) waited = SDL_GetTicksNS() - now;
     }
-    v->start_ns = SDL_GetTicksNS();
     if (!SDL_RenderPresent(v->renderer)) {
         set_err(err, err_size, "presenting the picture: %s", SDL_GetError());
         return -1;
     }
     v->presented++;
     v->last_ns = SDL_GetTicksNS();
-    if (v->presented == 1 || v->late_ns || v->last_ns > v->next_ns + MAX_LAG_NS) {
+    /* Keep the deadline only while the following field still has at least 15 ms left. */
+    if (v->presented == 1 || v->late_ns || v->last_ns > v->next_ns + FRAME_NS - MIN_PRESENT_NS) {
         if (v->presented > 1) v->reanchors++;
         v->next_ns = v->last_ns + FRAME_NS;
     } else {

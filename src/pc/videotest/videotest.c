@@ -831,6 +831,19 @@ static void window_cases(void) {
         if (t0 != 0) CHECK(timing.present_ns - t0 >= 15000000);
         t0 = timing.present_ns;
     }
+    {
+        PcVideoTiming before = pc_video_timing(v), late, after;
+
+        /* Stall the caller across two deadlines so the normal late-present path runs. */
+        SDL_DelayNS(40000000);
+        CHECK(pc_video_present(v, pic, 256, 480, err, sizeof(err)) == 0);
+        late = pc_video_timing(v);
+        CHECK(late.present_ns - before.present_ns >= 40000000);
+        CHECK(late.reanchors == before.reanchors + 1);
+        CHECK(pc_video_present(v, pic, 256, 480, err, sizeof(err)) == 0);
+        after = pc_video_timing(v);
+        CHECK(after.present_ns - late.present_ns >= 16666666);
+    }
     pc_video_close(v);
 }
 

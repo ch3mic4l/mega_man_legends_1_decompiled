@@ -130,11 +130,12 @@ check is plain `SDL_VIDEO_DRIVER=x11 build/pc/pc_game` on the user's X11 session
 The current port models 60 fields per second: 16.667 ms per field. The virtual clock checks that
 contract in `src/pc/runtime/clock.c`; many game passes span two fields. In a window,
 `src/pc/sdl/video.c` disables SDL renderer vsync and uses `SDL_DelayNS` to pace presentation at that
-rate. It finishes drawing before waiting for an absolute deadline, then advances that deadline by
-one field. A 15 ms floor between presentation starts bounds recovery after a late field.
-Lag greater than eight fields re-anchors the schedule once; `reanchors` counts these events.
-The synthetic `--test-late` delay also re-anchors once. Sustained overload can still lower the
-attained rate. Headless developer runs advance virtual time without wall-clock pacing.
+rate. After drawing, it waits until both the absolute deadline and 15 ms after the previous
+presentation's completion. If advancing the deadline by one field would leave less than 15 ms
+after the current presentation completes, the next deadline is one full field from completion.
+`reanchors` counts these events, including those caused by the synthetic `--test-late` delay.
+Sustained overload can still lower the attained rate. Headless developer runs advance virtual
+time without wall-clock pacing.
 
 For a timing capture, build the PC program and run from the checkout:
 
