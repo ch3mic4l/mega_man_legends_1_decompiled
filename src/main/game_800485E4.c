@@ -5881,7 +5881,7 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
     s16 old;
     s32 cur;
     u32 held;
-    u16 edge;
+    u32 edge;
     u8 *var;
     u32 text;
     s32 code;
