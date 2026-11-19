@@ -332,7 +332,7 @@ Press lists that reach new code (named variants; each is the prefix plus the pre
 - **st00-TRIANGLE variant** (`short` + `pass:18212 UP,30 pass:18542 TRIANGLE,30`): `st00:func_80103654` (568 B).
 
 Converted in this session (all MATCHING except `st00:func_80102C9C`):
-- **`Player_resume_sounds` (268 B)**, the player's sound requests after the SELECT map view closes (see the comment in `game_800485E4.c`); `PL_WORK` got `f174`, `f178`, `f3C8`.
+- **`Player_resume_sounds` (268 B)**, the player's sound requests on the return to play, shared by the screens of states 4 (START), 7 (map view) and 8 (SELECT menu) (see the comment at `src/main/game_8005ECE0.c:1847`); the SELECT routes above reach it after the SELECT map view closes; `PL_WORK` got `f174`, `f178`, `f3C8`.
 - **`func_800450B0` (192 B)**, state 0 of an effect record, the twin of `func_80044AEC`; the order of the stores `f14` before `f18` and `f0B` before `f0A`, `f09` decided the match.
 - **`func_80060DB8` (172 B)**, the START screen's step that compares the snapshot record with the world (restores the player's mode when they differ).
 - **`func_800435BC` (60 B)**, state 2 of the stage effect `func_800433FC` sets up: clears the near-object's word +0x198 and frees the record.
