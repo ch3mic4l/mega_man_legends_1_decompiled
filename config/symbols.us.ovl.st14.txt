@@ -15,3 +15,5 @@ Stg_actor_fade_step = 0x8010A948; // type:func
 Stg_actor_face_player_fade = 0x8010AA10; // type:func
 Stg_actor_update_fade = 0x8010A5F8; // type:func
 Stg_integrate_clamped_velocity = 0x801107AC; // type:func
+St14_boss_apply_hits = 0x8010ED0C; // type:func
+St14_boss_update_near_slots = 0x8010EE98; // type:func

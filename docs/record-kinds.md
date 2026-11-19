@@ -13,11 +13,13 @@ FUNCTIONAL with their functests, the 9 leash state handlers back to their `PS1-l
 **For the user to rule (at most 8 lines):**
 1. A kind handler keeps its table's `StgRec *rec` and takes the kind type once at entry: `StgLeashRec *obj = (StgLeashRec *)rec;`.
 2. Where `rec` is still passed on to calls as `StgRec *`, a cast per tail access: `((StgLeashRec *)rec)->home`.
-3. Both types are the same flat record built from the same field-list regions (`PS1_LAYOUT` + `STG_OFF` asserts); no union.
+3. The leash types share the 0x574-byte flat layout built from the same field-list regions (`PS1_LAYOUT` + `STG_OFF` asserts).
 4. Measured: 18 functions (the 9 leash spawn set-ups, 256 B each, and the 9 state handlers, 224 B each) build byte-identical with
    it; 2,304 B (the 9 spawn set-ups) would go FUNCTIONAL -> MATCHING, and 36 byte-offset sites in the handlers would go.
 5. The review's objection (m7-rectype1 r1, P2-1), quoted below. Choices: allow forms 1-2; or require a real shared representation
    (a union member per kind, reached directly) and remeasure; or keep the kinds FUNCTIONAL until after 1.0.
+6. The st14 boss is a second candidate for form 2. Four functions (1,212 B) matched with it, and its 0x578-byte extent
+   describes the view through the word at +0x574. The allocation or slot extent for that kind still needs evidence.
 
 > At `src/ovl/st05/text_80113E6C.c:1678` and `:1730`, the init and state handlers cast the incoming `StgRec *` to a distinct flat
 > struct. The state handler uses both struct types on the same slot, and the dispatcher at `:1664` passes a `StgRec *`. The new
@@ -57,6 +59,18 @@ tables) that drifts near the ground (st10 `func_80108834`) and turns back toward
 |---|---:|---:|---|---|
 | the spawn set-up (st10 `func_801085DC`, state 0) | 9 | 256 | FUNCTIONAL: 5 through `*(StgPos *)((u8 *)rec + 0x364) = rec->pos` (refused 11-10), 4 with field stores that miss; functests kept | byte-identical, `obj->home = obj->pos;` |
 | the leash state handler (st10 `func_80108734`) | 9 | 224 | MATCHING through `PS1-layout` byte casts at 0x350 / 0x364 | byte-identical through `StgLeashRec` (36 byte-offset sites gone: 35 casts and st05's pair-macro store over f350/f352) |
+
+## The second kind: the st14 boss (prototype, measured, removed)
+
+`St14BossRec` shared the common prefix through +0x4DF and placed `St14Area4E0 work` at +0x4E0. The four
+functions kept their `StgRec *` signatures and took the work address with `&((St14BossRec *)rec)->work`,
+the form 2 cast. The measured functions were `St14_boss_apply_hits` (396 B), `St14_boss_update_near_slots`
+(352 B), `func_8010F934` (120 B) and `func_8010EA18` (344 B).
+
+The 0x578-byte figure was the extent of the proposed view. It includes the gate word at +0x574, beyond
+the 0x574-byte generic layout. The st14 review found no slot-size or allocator evidence for an object
+of that size. Any owning representation needs evidence for that extent as well as a defined access form.
+The historical linked measurements are in [the typed record trials](hard-m7-typefields2.md).
 
 ## The census (BASE `e12468f99`, 526 FUNCTIONAL functions)
 

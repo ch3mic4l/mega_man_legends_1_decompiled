@@ -7012,3 +7012,9 @@ The st1c and st16 copies of the same table installer use
 `Stg_install_object_tables`. st1e's `Stg_anim_start` and `Stg_anim_palette_step`
 proposals wait for overlapping family files on other lanes. The report records
 the other deferred names and the existing lint findings that blocked them.
+## m7-typefields2 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st14 0x8010ED0C` | `St14_boss_apply_hits` | func | Behaviour from the st14 boss's per-frame step `func_8010EB70`: reads the six near-slot status words, applies damage from slot zero when unlocked, and updates the hit result and sound cues. MATCHING. |
+| `st14 0x8010EE98` | `St14_boss_update_near_slots` | func | Behaviour from the same frame step: copies six joint vectors and registers the corresponding near-object slots with `func_800341BC`. MATCHING. |

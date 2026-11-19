@@ -570,9 +570,10 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_8010F900",
                                   "func_8010F8E4",
                                   "func_8010F8B8",
-                                  "func_8010ED0C",
+                                  "St14_boss_apply_hits",
+                                  "St14_boss_update_near_slots",
                                   "func_8010EFF8",
-                                  "func_8010EE98", "func_801003B0"]),
+                                  "func_801003B0"]),
                         # st1d func_80113788's test (src/pc/functest/st1d_func_80113788.c): the init routine its state 0 calls and the answer routine its state 1 calls, in its own overlay
                         ("st1d", ["func_80113C18", "func_8011309C", "func_80113B18", "func_8010D424", "func_80108808", "func_80113ACC", "func_80100460"]),
                         # st08_func_80105F1C.c: move step; st08_func_801018CC.c: score-scene helpers (same overlay).
