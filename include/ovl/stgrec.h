@@ -351,8 +351,8 @@ PS1_LAYOUT(StgArea308, 0x8);
     u16 f368;       /* 0x368, unsigned for masking (lhu); st11 func_80106E04 and st0c func_801084C8 read it as (s16)r->f368 (lh) and compare it with the signed halfword at 0x328 ((s16)r->f328) */ \
     u8 f36A;        /* 0x36A, a flag byte in st0a/st0c/st10/st11 (masks 4, 8, 0x10); st04/st05 keep a rand() seed halfword in f36A and f36B, read with one lhu (STG_GET_BYTE_PAIR_HALF; user 2026-11-10, question 31) */ \
     u8 f36B;        /* 0x36B, a counter byte in st0a/st0c/st10/st11 */
-/* StgRec 0x36C..0x573, the rest. */
-#define STG_REC_36C \
+/* StgRec 0x36C..0x4DF, before the per-kind tail. */
+#define STG_REC_36C_PREFIX \
     u16 f36C;       /* 0x36C */ \
     u8 f36E;        /* 0x36E, a countdown byte in st0a/st0c/st10/st11; st00/st09/st14/st1a/st1d keep a heading halfword in f36E and f36F (STG_SET_BYTE_PAIR_HALF; user 2026-11-10) */ \
     u8 f36F;        /* 0x36F */ \
@@ -389,7 +389,10 @@ PS1_LAYOUT(StgArea308, 0x8);
     u8 pad3B5[0x2B]; \
     St1dFx3E0 st1dFx; /* 0x3E0 */ \
     u16 f440;       /* 0x440 */ \
-    u8 pad442[0x9E]; \
+    u8 pad442[0x9E];
+
+#define STG_REC_36C \
+    STG_REC_36C_PREFIX \
     u8 f4E0[0x14];  /* 0x4E0, a sub-record the overlays view as StgTabRec (st06), a script cursor (st07) ...: cast its address */ \
     u8 pad4F4[0xC]; \
     s16 f500;       /* 0x500, a halfword counter (st0a func_8010BCC0: cleared, compared with 0x40, incremented) */ \
