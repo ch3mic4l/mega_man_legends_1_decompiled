@@ -1349,7 +1349,7 @@ void St14_boss_apply_hits(StgRec *boss) {
     St14Area4E0 *work = &((St14BossRec *)boss)->work;
     s32 damage;
     s32 slot;
-    s16 recent_damage;
+    s16 recent_damage; /* Widening removes the move at 0x8010ED44 (13 differing lines, 396 -> 392 B). */
     u32 decay_phase;
 
     decay_phase = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3; /* read into a local first so the store below fills the branch delay slot, as in the original */
