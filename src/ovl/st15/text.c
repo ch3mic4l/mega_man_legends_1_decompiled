@@ -602,11 +602,12 @@ extern u32 St15_vertex_schedule_0F_10, St15_vertex_schedule_11_12;
 extern u32 D_80102BFC[], D_80102C20[];
 void func_80100D80(StgRec *arg0);
 
-/* One entry of the two trigger schedules (St15_vertex_schedule_0F_10 and St15_vertex_schedule_11_12 point into them; the stage sets them): scene_key's low byte is 0xFF at the end, scene_key and counter_key are the
- * scene keys a trigger waits for, script_index selects the table word to hand on. */
+/* One entry of the two trigger schedules (St15_vertex_schedule_0F_10 and St15_vertex_schedule_11_12 point into them; the stage sets them): scene_key's low byte is 0xFF at the end.
+ * The trigger matches scene_key against Scene_work +0x08 and scene_word_key against its word at +0x1C.
+ * script_index selects the table word to hand to the handler. */
 typedef struct {
     u16 scene_key;
-    u16 counter_key;
+    u16 scene_word_key;
     u16 script_index;
 } SceneEnt;
 PS1_LAYOUT(SceneEnt, 6);
@@ -619,13 +620,13 @@ void St15_trigger_vertex_scripts_0F_12(StgRec *rec) {
 
     scene_rec = D_800C4C48;
     entry = PS1_P(SceneEnt, St15_vertex_schedule_0F_10);
-    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->counter_key == D_800C4C64)) { /* PS1-layout: byte 0 of scene_key, the scene record's key halfword (+8, +9) */
+    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->scene_word_key == D_800C4C64)) { /* PS1-layout: byte 0 of scene_key, the scene record's key halfword (+8, +9) */
         D_801084F4 = D_80102BFC[entry->script_index];
         St15_apply_vertex_pair_0F_10(rec);
         St15_vertex_schedule_0F_10 += 6;
     }
     entry = PS1_P(SceneEnt, St15_vertex_schedule_11_12);
-    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)&scene_rec[8]) && ((s32)entry->counter_key == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
+    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)&scene_rec[8]) && ((s32)entry->scene_word_key == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
         D_801084FC = D_80102C20[entry->script_index];
         St15_apply_vertex_pair_11_12(rec);
         St15_vertex_schedule_11_12 += 6;
@@ -770,13 +771,13 @@ void St15_trigger_vertex_scripts_10_13(StgRec *rec) {
 
     scene_rec = D_800C4C48;
     entry = PS1_P(SceneEnt, St15_vertex_schedule_10_11);
-    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->counter_key == D_800C4C64)) { /* PS1-layout: byte 0 of scene_key, the scene record's key halfword (+8, +9) */
+    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->scene_word_key == D_800C4C64)) { /* PS1-layout: byte 0 of scene_key, the scene record's key halfword (+8, +9) */
         D_8010850C = D_80102DD0[entry->script_index];
         St15_apply_vertex_pair_10_11(rec);
         St15_vertex_schedule_10_11 += 6;
     }
     entry = PS1_P(SceneEnt, St15_vertex_schedule_12_13);
-    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)&scene_rec[8]) && ((s32)entry->counter_key == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
+    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)&scene_rec[8]) && ((s32)entry->scene_word_key == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
         D_80108514 = D_80102DD0[entry->script_index];
         St15_apply_vertex_pair_12_13(rec);
         St15_vertex_schedule_12_13 += 6;
