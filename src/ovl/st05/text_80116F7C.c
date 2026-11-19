@@ -534,7 +534,7 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
 /* Starts the scene hold only for the actor identified by D_800B5334. Uses the player and
  * actor positions to record a turn amount and sets player fields before handing the actor's
- * velocity, with a vertical offset, to Camera_move_start_scene_hold. */
+ * first f180 vector, raised by 0x20 (y - 0x20), to Camera_move_start_scene_hold. */
 s32 func_801171D0(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *actor_pos;
