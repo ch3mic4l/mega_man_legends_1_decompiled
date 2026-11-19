@@ -11,6 +11,7 @@
 #include "ovl/titlectl.h"
 #include "plwork.h"
 #include "ps1ptr.h"
+#include "rec16.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
 #include "stgmove.h"
@@ -1080,11 +1081,9 @@ void func_8005C24C(s32 value);
 void func_8012B948(StgRec *);
 
 /* Sequence step of the st05 record like func_8012C6A0 (state f0B, entry index f0F as a signed byte), with message 0x35: state 0 waits for func_80042238, sets the
- * record up (func_8012B948), starts sound 7 and counts D_800C1BA0[index].count up to 3; state 1 jumps to state 3 when D_80138018 is 3 or more, otherwise (and once
- * the message window D_80098A58 bit 0x08000000 is free) requests message 2 after func_8005C24C(index * 3 + D_80138018); state 2 requests message index + 3;
- * state 3 waits for the window and sound slot 0, then func_8012B8FC resets the record.
- * FUNCTIONAL: reads D_800C1BA0, a view that starts 8 bytes into a Row16 element (D8, refused); the PS1 build is INCLUDE_ASM. */
-#ifdef NON_MATCHING
+ * record up (func_8012B948), starts sound 7 and counts the last word of Rec16 D_800C1B94[index * 3] up to 3; state 1 jumps to state 3 when D_80138018 is 3 or more,
+ * otherwise (and once the message window D_80098A58 bit 0x08000000 is free) requests message 2 after func_8005C24C(index * 3 + D_80138018); state 2 requests
+ * message index + 3; state 3 waits for the window and sound slot 0, then func_8012B8FC resets the record. */
 void func_8012C344(StgRec *rec) {
     u32 count;
 
@@ -1094,11 +1093,9 @@ void func_8012C344(StgRec *rec) {
             func_8012B948(rec);
             func_8001E3F0(7);
             func_80053A08(0, 0x35);
-            /* device: mid-record extern view (D8), refused */
-            count = D_800C1BA0[(s8)rec->f0F].count;
+            count = D_800C1B94[(s8)rec->f0F * 3].zero;
             if (count < 3) {
-                /* device: mid-record extern view (D8), refused */
-                D_800C1BA0[(s8)rec->f0F].count = count + 1;
+                D_800C1B94[(s8)rec->f0F * 3].zero = count + 1;
             }
             rec->f0B += 1;
         }
@@ -1127,9 +1124,6 @@ void func_8012C344(StgRec *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012C344);
-#endif
 
 /* Switch on f0B (index = f0F as a signed byte). 0: when func_80042238(player) is nonzero, calls func_8001DA8C(index + 0x201),
  * func_8005C218(D_801379E4[index].f28), func_8001E3F0(7), func_80053A08(0, 0x36) and f0B += 1. 1: when D_80138018 is below 3 and
