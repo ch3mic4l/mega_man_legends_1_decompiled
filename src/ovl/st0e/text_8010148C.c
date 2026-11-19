@@ -2648,7 +2648,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106380);
 /* Sets f54 to 0 for the duration (restored at the end) and clears fEC; sets bit 0 of fEC if func_8004B414(rec) & 0xF00. While the byte f74 is 0,
  * compares func_80048E6C(rec) with pos2.y (+0x2E): if they differ and the byte at +0x75 is 0, restores pos and fix from pos2 and fix2 and
  * sets bit 2 of fEC; if equal, sets pos.y and fix2.y from it. Then sets bit 1 of the word at +0xEC. */
-/* FAKEMATCH(D7): the raw +0xCC block pointer is formed before func_8004B414 and func_80048E6C and used once after them, for the word at +0xEC (D7, refused 2026-10-26 / 11-02; R1/R2 cover typed real members only) */
+/* FAKEMATCH(D7): the raw +0xCC block pointer (assigned before the func_8004B414 call in C; the original calls func_8004B414 at 0x8010647C and forms +0xCC at 0x8010648C) is held across func_80048E6C to its one use, the read-modify-write of the word at +0xEC (D7, refused 2026-10-26 / 11-02; R1/R2 cover typed real members only) */
 void func_8010645C(StgRec *rec) {
     StgMove *m;
     u32 saved_f54;

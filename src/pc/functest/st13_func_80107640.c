@@ -17,7 +17,7 @@
  * `change` pass some calls poke what the asm reads after them, so a read moved before the call sees another value: func_800341BC
  * the state; func_80053A08 Game_stage and the player's +0xBD; Sce_flag_test D_80098A58's low byte and the player's +0xBD;
  * func_8001A050 +0xB, Game_stage and the word timer +0x2C (^ 0x40: zero <-> 0x40, so an early timer read takes the other path);
- * func_8001DA8C the word +0x48. Moji_work_stop_all, func_8001DCD0 and func_80017C30 poke nothing (nothing is read after them).
+ * func_8001DA8C the word +0x48. Moji_work_stop_all, func_8001DCD0 and func_80017C30 poke nothing.
  * A few hand-written rows check the model itself. */
 #include "functest.h"
 #include "wraps.h"

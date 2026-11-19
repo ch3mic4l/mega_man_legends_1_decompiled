@@ -40,6 +40,7 @@ The r1 review (P2-1, P2-2) found a cast access inside a wider declared field in 
 | st0d `func_80109944` | 244 | +0x64 x2, +0x54, +0x58, +0x44, +0x48, +0x350, +0x74, +0x15C (c6f493060) | `*(u8 *)&rec->f360 = 0`, a byte cast store over the `s16` f360 (11-11 Small Q4; question 2 below) |
 | st19 `func_801039B8` | 388 | +0x64, +0x2C8/+0x2CC (over `f2C8.pos`), +0x74 (6f0acce7c) | the raw +0x2C8 view across func_800322A8 (needs a typed st19 sub-record) and a narrow store to `sub.f4`'s high byte |
 | st14 `Stg_actor_variant_init` | 408 | +0x15C, +0x64, +0x70, +0x74 (88871376f) | the +0x348 block pointer across calls (D7), raw byte stores at +0x67 (inside f66) and the pad bytes +0x384/+0x386 |
+| st0e `func_80106380` | 220 | +0x108 (ef797f34e) | back from FAKEMATCH in m7-matchsweep2fix (20b5d5dea): the cast halfword store into `s32 fD4` (see "m7-matchsweep2fix" above) |
 
 ## st13 `func_80107640` (628 B)
 
