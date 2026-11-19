@@ -11,8 +11,8 @@ definition. The body in that commit is compared with the function's C definition
 `#ifdef NON_MATCHING`). **unchanged**: the same text, or the same after comments and whitespace are dropped (10 rows, all retry33a
 or fakematch6, differ in comments or blank lines only). **changed**: the code differs. No unchanged row's FUNCTIONAL body was edited
 on or after 2026-11-16 before its promotion (`git blame` of the parent's body), so no rewrite hides one commit earlier. Bytes are the
-function's `st_size` in the expected object. A function with two classes counts under each class in the class totals, once in the
-"all functions" line.
+function's `st_size` in the expected object. A function with two classes counts under each class in the class totals and once in
+the distinct-function result below.
 
 **Result.** 65 unchanged (20,436 B), all within the rule; 22 changed (11,364 B), every one from m7-retry33a (11) or m7-retry33b (11).
 Four bodies changed after their promotion, toward plainer forms (formlint or the retry33bfix carry-temp removal), and are noted in
@@ -34,7 +34,7 @@ as marked-only classes. Edited bodies use the `, edited body` marker modifier wi
 | parked-const | 1 | 472 | 1 | 472 |
 | volatile | 1 | 628 | 0 | 0 |
 | reload-block | 0 | 0 | 3 | 360 |
-| **all functions** | **65** | **20,436** | **22** | **11,364** |
+| **Total class assignments** | **67** | **21,016** | **23** | **11,648** |
 
 ## Every marker
 
