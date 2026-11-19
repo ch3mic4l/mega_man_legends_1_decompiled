@@ -945,7 +945,7 @@ and the save seal. They stand by the orchestrator's ruling of 2026-11-17 (live-o
 the allowed bytes and every child replays identically). The child (`seg_lake_earned_boat1`, `card-lake-earned-boat1-won-survey`) replays all 43,812 state lines
 identically from it.
 
-### P-S115: the Machine Buster boss-won leg, a fight with fewer hits (m7-segroute115, not retired)
+### P-S115: the Machine Buster boss-won leg, a fight with fewer hits (m7-segroute115, m7-segroute115fix; not retired)
 E6's last join: `card-lake-earned-mb-boss-won` saves at 16 of 80 (the Continue gives +64). No card change; the search and the lever:
 - **Hit list** (the press file replayed from the gate card): two 32-point hits from the boss (kind 23, life 2048), 12957 (its rush,
   sub-mode 2) and 14563 (its jump, sub-mode 6); nothing else hits. The boss's life is first 0 at 15535
@@ -974,3 +974,22 @@ E6's last join: `card-lake-earned-mb-boss-won` saves at 16 of 80 (the Continue g
   steps out of sub-modes 2 and 6. The leg's frames and save pass then move (allowed), and after the kill a closed-loop re-landing of
   (-123, -1, -8376) yaw 2384 is needed (no stop pins it; the m7-pcplay76 wall-sync method, from the z -8159 edge the original slides
   along, is the first thing to try). Or, from m7-pcplay73, the splice held on +0x1D2 (a question for the user).
+- **m7-segroute115fix: the closed-loop fight is won with no hit; the re-landing is not.** From the no-hit chain cut at 15870
+  (`routesearch.py cut`; uncut, the old presses play over the live ones), a `routesearch.py beam` of the walker's DODGE act in
+  200-pass slices (step 4, kept only with life 80; score: the boss's lowest life) kills the boss at 21374 with no hit and life 80.
+  What works: no R2 (while R2 is held the d-pad does not walk and the shots fly low, y about -105, under the weak spot); a strafe
+  (RIGHT+R1) with CROSS held 12 passes, then SQUAREs near the jump's apex (shots at y about -600 hit; 40 a hit). The fight's
+  presses, cut at 21378, replay open-loop from the gate card to the same kill.
+- Evidence: build/pc/s115f/winrep/probe.log passes 10800-21398: hits=0 hp@21374=80
+- **Search, fight:** 1,118 executions, 1,077 distinct press scripts (repeats: the same presses from different params; pre-sweeps fire1/fire2 17 each, orb1 12, jf1 16, cyc1 16, two controls;
+  a first beam with R2 lock-on stopped after 72, it dealt no damage; the second beam 966 over 31 slices). A gap in
+  `routesearch.py beam`: a goal candidate whose route ends early (the run stops after the kill) is not counted alive and is dropped;
+  the win was read from its `cand.json`.
+- **Search, re-landing:** 780 executions, 773 distinct press scripts, with an open-loop tail runner (no walker: the walker taps CROSS while a
+  message is up, and a tap during message 16 jumps). The walk back reaches the z -8159 rail at rest (-888, -8159) yaw 2520 by
+  21456; ten RIGHT taps and an L1/R1 turn pair sync on the corner (-33, -8399) at yaw 2384 exactly (the x -33 wall and the z
+  -8399 wall). From rest each tap's move is fixed (UP hold 4 +111 z, UP+RIGHT +72, DOWN -79 x, DOWN+LEFT -153; even hold 1 moves
+  to the wall), so the 23 above the z -8399 wall is finer than any single tap. Best: (-123, -8399) yaw 2384 (x exact, z 23 off;
+  `build/pc/s115f/move4/v062/script.txt`) and (-115, -8367) (17 off; `move3/v011`). Life stays 80 and message 16 passes.
+- **Left:** z +23 off the bottom wall at x -123 (a slide along the slanted wall, or a move landing from a jump), or a save at the
+  new end place (a moved takeoff start is a question for the user: state identity keeps the place). No card, press or manifest change.
