@@ -2603,7 +2603,7 @@ add rows of the table above here.
 | st18 `D_801078B4 / D_801078BC` | `Stg_vertex5_script_{10,12}` | data (proposed) | These proposed script names require a separate lint-clearing body edit. |
 | st18 `D_801078B8 / D_801078C0` | `Stg_vertex5_ticks_{10,12}` | data (proposed) | These proposed script names require a separate lint-clearing body edit. |
 | st18 `D_801078C4 / D_801078C8` | `Stg_vertex5_schedule_10 / Stg_vertex5_schedule_12` | data | These cursors address six-byte scene triggers for slot 5. |
-| `st16 8010009C` | `Stg_install_object_tables` | func | The proposed name denotes the installer of six scratchpad object tables. |
+| `st16 0x8010009C` | `Stg_install_object_tables` | func | Installs six scratchpad object tables and clears D_800B5320. The family scan identifies the same body in st1c. |
 | `st16 80100280` | `Stg_dispatch_entry` | func | The proposed name denotes stage and entry table dispatch. |
 | `st16 80100668,80100C44` | `Stg_dispatch_entry_{A,B}_step` | func | The proposed names denote active dispatch through word 1 at fA4. |
 | `st16 80100970` | `Stg_request_0A` | func | The proposed name denotes request code 0x0A; its caller is frozen. |
@@ -2616,14 +2616,14 @@ add rows of the table above here.
 | `st16 801014A4,80101F34,80101F84` | `Stg_select_vertex_{A,B,C}_first_script` | func | The proposed names denote selection and reset of the first byte scripts. |
 | `st16 801014CC,80101F5C,80101FAC` | `Stg_select_vertex_{A,B,C}_second_script` | func | The proposed names denote selection and reset of the second byte scripts. |
 | `st16 801014F4,80101FD4` | `Stg_step_vertex_{A,B}_scripts` | func | The proposed names denote vertex updates with script hold and loop controls. |
-| `st16 801022C0` | `StgFx_step_radial_fall` | func | The proposed name denotes parent-relative radial motion under acceleration. |
-| `st16 8010244C` | `StgFx_init_particle_emitter` | func | The proposed name denotes type-6 sprite and radial-state initialization. |
+| `st16 0x801022C0` | `StgFx_step_radial_fall` | func | Updates parent-relative radial motion under acceleration and frees the effect below zero radius. |
+| `st16 0x8010244C` | `StgFx_init_particle_emitter` | func | Initializes the type-6 emitter sprite and radial state. |
 | `st16 801024B8` | `StgFx_step_particle_emitter` | func | The proposed name denotes rotated attachment and four-tick particle emission. |
-| `st16 80102730` | `StgFx_init_attached_sprite` | func | The proposed name denotes initialization of stage-specific sprite words and tint. |
-| `st16 80102788` | `StgFx_step_attached_sprite` | func | The proposed name denotes rotated attachment and a four-frame sprite cycle. |
-| `st16 8010291C` | `StgFx_step_growing_fade` | func | The proposed name denotes an eight-tick fade with size capped at 0x120. |
+| `st16 0x80102730` | `StgFx_init_attached_sprite` | func | Initializes the attached sprite texture words and tint, and resets its frame. |
+| `st16 0x80102788` | `StgFx_step_attached_sprite` | func | Updates the parent-relative position and advances the four-frame sprite cycle. |
+| `st16 0x8010291C` | `StgFx_step_growing_fade` | func | Steps the tint table, grows the sprite up to 0x120 and frees it at tick eight. |
 | `st16 801029E4` | `Stg_advance_record_state` | func | The proposed name denotes incrementing record byte 0x08. |
-| `st16 801029F8` | `StgFx_spawn_sprite_pair` | func | The proposed name denotes parent-relative sprites with sizes 0x90 and 0x24. |
+| `st16 0x801029F8` | `StgFx_spawn_sprite_pair` | func | Allocates two parent-relative type-6 sprites with sizes 0x90 and 0x24. |
 | st16 `StgScriptCur` | `script/value/previous/index_{10,12}` | fields (proposed) | The proposed names describe both byte-script cursors; member names stay unchanged. |
 | `st16 80102CF4` | `StgFx_spawn_attached` | func | The proposed name denotes type-6 allocation with parent, offset and variant. |
 | `st16 80102E58` | `Stg_anim_step` | func | The proposed name denotes entry timing and palette stepping. |
