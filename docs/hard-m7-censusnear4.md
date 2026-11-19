@@ -34,6 +34,7 @@ Jobs used eight cores and a two-minute search cap. The scores below come from th
 | Function | Job | Seed and result |
 |---|---|---|
 | `main:func_800267AC` | `nzb4twas` | Typed model slots. Raw score 3,165 substitutes a bitmap read for the function-pointer selector. The first submission, `nz535a5r`, expired in the queue before executing. |
+| `st1c:func_80102E3C` | `o09cd6ny` | The typed matching seed started at score 0 and exited normally without producing another candidate. |
 | `st1a:func_80116874` | `nze0r0nz` | Typed pursuit view. Raw score 0 exposed the D7 schedule. The landed form retains just that one device and passed the normal linked comparison. |
 | `st0d:func_801042D0` | `nzeczsbj` | Baseline. Raw score 335 moves the f01 snapshot before the f0D clear. The target call's stack arguments and unused register input remain unresolved. |
 | `st1a:func_80121ED4` | `nzh6zuzt` | Baseline. Raw score 1,200 parks the shift count in a temporary. The clamp and draw-record typing remain unresolved. |
@@ -45,4 +46,3 @@ Jobs used eight cores and a two-minute search cap. The scores below come from th
 | `st17:func_80115C24` | `nzym7u1d` | Signed level. Raw score 890 wraps three assignments as one reload boundary. Splitting the trial into individual F1 candidates leaves at least 33 lines of difference. |
 | `st00:func_8011917C` | `o01dta7b` | Typed flat palette. Raw score 920 overwrites the inner-loop index with the bank index, changing the copy and its termination. The local trial keeps both indices and computes a typed bank pointer. |
 | `st1d:func_8010D27C` | `o046ltoq` | Named scale and byte fields. Raw score 10 computes the tail halfword address earlier and still casts it to `u32 *` for the store. Testing that address lifetime with two typed halfword stores gives 12 lines and score 350. |
-
