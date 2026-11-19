@@ -12,7 +12,7 @@ typedef void ObjFn(u8 *rec);
 extern u32 D_8008A08C[]; /* per signed record byte +0x170: PS1 code address of its handler */
 
 /* A table dispatch on a player record: runs the handler D_8008A08C[mode] on it, where mode is the signed byte at +0x170 of the record (the table has one
- * entry per mode value, no bounds check). Called by the player's per-frame step func_8003C88C when (flag byte +0x174 & 0xC0) is 0x40 or 0xC0
+ * entry per mode value, no bounds check). Called by the player's per-frame step Actor_action_step when (flag byte +0x174 & 0xC0) is 0x40 or 0xC0
  * (the masked value 0x80 goes to func_80042734, the same dispatch by the byte +0x171). What the mode byte means is not known, so the name stays. */
 void func_800426F8(u8 *rec) {
     PS1_FN(ObjFn, D_8008A08C[*(s8 *)(rec + 0x170)])(rec); /* PS1-layout: byte 0x170 of the record */
@@ -36,7 +36,7 @@ extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp
  * and the slot halfword at +0x4FA + 8 * row above 0 the phase goes up by 1 once the animation reaches row byte +1 plus func_80037664 and phase 3's test runs, else it goes up
  * by 2. Phase 3: the animation reaches row byte +2, the phase goes up by 1; otherwise, if the pad word +0x13C meets the held word +0x11C and +0x175 has bits 0 and 1,
  * +0x174 = 0 and +0x177 = 2. Phase 4: +0x103 = -1 clears +0x174 and +0x177 (row other than 0 ends there, row 0 sets the turn +0x44 = 0). For row 0 every step ends with the turn +0x44:
- * D_800C1B93 set clears it; otherwise -0x300 when +0x198 is set (it is not cleared), else +0x80 up to at most 0; func_80041E90 gets it. What the action is is not known
+ * D_800C1B93 set clears it; otherwise -0x300 when +0x198 is set (it is not cleared), else +0x80 up to at most 0; Actor_move_local gets it. What the action is is not known
  * (the row table holds no names), so the name stays. */
 void func_80042770(u8 *rec) {
     s32 phase = *(s8 *)(rec + 0x178);
@@ -65,7 +65,7 @@ void func_80042770(u8 *rec) {
     case 2:
         rec[0x174] &= 0xCF;
         if (D_80089A87[row * 12] != 0 && *(s16 *)((slots = rec + 0x4FA) + row * 8) > 0) {
-            u8 cur = rec[0x100];
+            u32 cur = rec[0x100]; /* PS1-layout */
 
             if (cur != D_80089A85[row * 12] + func_80037664(rec, row)) {
                 break;
@@ -106,7 +106,7 @@ case3:
                     *(s16 *)(rec + 0x44) = 0;
                 }
             }
-            func_80041E90(rec, *(s16 *)(rec + 0x44), 0, 0);
+            Actor_move_local(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
         } else {
             *(s16 *)(rec + 0x44) = 0;
         }
@@ -116,7 +116,7 @@ case3:
 
 /* A shorter sibling of func_80042770 on a player record (PS1-layout): phase = the signed byte +0x178, row = the signed byte +0x170 into the 12-byte rows of D_80089A84. Phase 0: when the animation byte +0x100 reaches
  * row byte +0, the phase goes up by 2, bit 4 of +0x174 is set and the turn +0x44 becomes -0x300 (0 when D_800C1B93 is 1); else the turn is 0. Phases 1 and 2: bits 4 and 5 of +0x174 are cleared and the phase goes up
- * by 1. Phase 3: +0x103 = -1 clears +0x174 and +0x177. Every step then adds 0xE0 to the turn: a negative turn goes to func_80041E90(rec, turn, 0, 0), else the turn is 0. */
+ * by 1. Phase 3: +0x103 = -1 clears +0x174 and +0x177. Every step then adds 0xE0 to the turn: a negative turn goes to Actor_move_local(rec, turn, 0, 0), else the turn is 0. */
 void func_80042A40(u8 *rec) {
     /* PS1-layout: phase +0x178, row +0x170, animation +0x100, +0x103, flags +0x174, +0x177, turn +0x44 */
     s32 phase = *(s8 *)(rec + 0x178);
@@ -152,7 +152,7 @@ void func_80042A40(u8 *rec) {
     *(s16 *)(rec + 0x44) += 0xE0; /* PS1-layout */
     turn = *(s16 *)(rec + 0x44); /* PS1-layout */
     if (turn < 0) {
-        func_80041E90(rec, turn, 0, 0);
+        Actor_move_local(rec, turn, 0, 0);
     } else {
         *(s16 *)(rec + 0x44) = 0; /* PS1-layout */
     }
@@ -163,7 +163,7 @@ void func_80042A40(u8 *rec) {
  * of +0x174 are cleared; from row byte +2 on, the animation +0x104 is started (row byte +1) and selected; then, unless the pad word +0x13C meets the held word +0x11C with the slot halfword at +0x4FA + 8 * row
  * above 0, +0x110 is cleared and the phase goes up. Phase 3: the same start and select with row byte +2, then the same exit. Phase 4: +0x103 = -1 clears +0x174, +0x177 and +0x110. For row 12 the step ends
  * with the turn: D_800C1B93 set clears it; otherwise the hit bits in +0x44C (bit 1: turn = -0x280, bit 0: +0x110 = -1) are consumed, and while the object state +9 is 0, 4 or 0xE the turn
- * rises by 0x80 up to at most 0 (at 0, +0x110 is cleared), then func_80041E90 gets it. A nonzero byte +0x74 resets the animation flags (func_800423A0) and clears +0x110. */
+ * rises by 0x80 up to at most 0 (at 0, +0x110 is cleared), then Actor_move_local gets it. A nonzero byte +0x74 resets the animation flags (Actor_action_flags_reset) and clears +0x110. */
 void func_80042B58(u8 *rec) {
     s32 phase = *(s8 *)(rec + 0x178); /* PS1-layout */
     s32 row = *(s8 *)(rec + 0x170); /* PS1-layout */
@@ -230,13 +230,13 @@ void func_80042B58(u8 *rec) {
                     rec[0x110] = 0; /* PS1-layout */
                 }
             }
-            func_80041E90(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
+            Actor_move_local(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
         } else {
             *(s16 *)(rec + 0x44) = 0; /* PS1-layout */
         }
     }
     if (*(s8 *)(rec + 0x74) != 0) { /* PS1-layout */
-        func_800423A0(rec);
+        Actor_action_flags_reset(rec);
         rec[0x110] = 0; /* PS1-layout */
     }
 }
@@ -244,7 +244,7 @@ void func_80042B58(u8 *rec) {
 /* Another sibling of func_80042A40: a four-phase record step (PS1-layout: phase = the signed byte +0x178, row = the signed byte +0x170 into the 12-byte rows of D_80089A84, animation byte +0x100, flags +0x174,
  * turn +0x44). Phase 0: when the animation reaches row byte +0, the phase goes to 1 and bit 4 of +0x174 is set; the turn is 0 when D_800C1B93 is 1, else 0x90. Phase 1: bits 4 and 5 of +0x174 are cleared;
  * at row byte +1 the turn is 0 and the phase goes up. Phase 2: from row byte +2 on, the turn is 0 (D_800C1B93 is 1) or 0x60, and the phase goes up. Phase 3: +0x103 = -1 clears +0x174, +0x177 and the turn.
- * Every step passes the turn to func_80041E90(rec, turn, 0, 0). */
+ * Every step passes the turn to Actor_move_local(rec, turn, 0, 0). */
 void func_80042DF8(u8 *rec) {
     /* PS1-layout: the record's bytes +0x100, +0x103, +0x170, +0x174, +0x177, +0x178 and the halfword +0x44 */
     s8 state = rec[0x178]; /* codegen: a signed byte; as s32 it is 26 differing lines, 384 -> 380 B */
@@ -287,7 +287,7 @@ void func_80042DF8(u8 *rec) {
         }
         break;
     }
-    func_80041E90(rec, *(s16 *)&rec[0x44], 0, 0); /* PS1-layout */
+    Actor_move_local(rec, *(s16 *)&rec[0x44], 0, 0); /* PS1-layout */
 }
 
 /* A phase machine on a player record (PS1-layout; the phase is the signed byte +0x178, the row the signed byte +0x171 into the 12-byte rows of D_80089A84,
@@ -296,12 +296,13 @@ void func_80042DF8(u8 *rec) {
  * of +0x174 are cleared; with row byte +3 set and the slot halfword at +0x4FA + 8 * row above 0, the phase goes up by 1 and runs phase 3's test at row byte +1
  * plus func_80037664, else up by 2. Phase 3: at row byte +2 the phase goes up by 1; else, if the edge word +0x13A meets the held word +0x11C and +0x175 has bits 0
  * and 2, +0x174 = 0 and +0x177 = 1. Phase 4: +0x103 = -1 clears +0x174 and +0x177 (row other than 0 stops there, row 0 sets +0x44 = 0). For row 0 every step ends
- * with the turn +0x44: D_800C1B93 set clears it; else -0x300 when +0x198 was set (which it clears), or +0x80 up to at most 0; func_80041E90 gets it. */
+ * with the turn +0x44: D_800C1B93 set clears it; else -0x300 when +0x198 was set (which it clears), or +0x80 up to at most 0; Actor_move_local gets it. */
 
 void func_80042F78(u8 *rec) {
     s32 phase = *(s8 *)(rec + 0x178);
     s32 idx = *(s8 *)(rec + 0x171);
-    u16 held = *(u16 *)(rec + 0x11C);
+    /* PS1-layout */
+    u16 held = *(u16 *)(rec + 0x11C); /* u16: as u32 or s32, 1 differing line */
     s32 r;
     u8 *slots;
 
@@ -325,7 +326,7 @@ void func_80042F78(u8 *rec) {
     case 2:
         rec[0x174] &= 0xCF;
         if (D_80089A87[idx * 12] != 0 && *(s16 *)((slots = rec + 0x4FA) + idx * 8) > 0 /* the assignment only steers the register choice */) {
-            u8 cur = rec[0x100];
+            u32 cur = rec[0x100]; /* PS1-layout */
 
             if (cur != D_80089A85[idx * 12] + func_80037664(rec, idx)) {
                 break;
@@ -367,7 +368,7 @@ case3:
                     *(s16 *)(rec + 0x44) = 0;
                 }
             }
-            func_80041E90(rec, *(s16 *)(rec + 0x44), 0, 0);
+            Actor_move_local(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
         } else {
             *(s16 *)(rec + 0x44) = 0;
         }

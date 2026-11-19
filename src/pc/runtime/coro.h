@@ -47,4 +47,10 @@ void pc_coro_release_all(void);
 /* The lowest usable byte of the stack (the guard page lies right below it), for the guard test; NULL for the main coroutine. */
 const u8 *pc_coro_stack_low(const PcCoro *c);
 
+/* One optional observer of coroutine lifetimes (m7-callmap1fix2: the call map's shadow stacks are keyed by the record's address): called
+ * with each coroutine just before its record is freed (pc_coro_destroy, the reap of a doomed one, pc_coro_release_all), so state keyed by
+ * that address is dropped before the address can be handed out again. It must not switch, create or destroy coroutines. NULL removes it. */
+typedef void (*PcCoroFreeHook)(const PcCoro *c);
+void pc_coro_set_free_hook(PcCoroFreeHook hook);
+
 #endif /* PC_CORO_H */

@@ -596,17 +596,18 @@ void func_80117490(StgRec *arg0);
  * the address of D_8013184C; f10, f54, f58 and the words at +0x44 and +0x48 = 0; f08 = 1, f09 =
  * 0, the halfword at +0xA = 0; func_800322A8(rec, 0, 0), then func_80117490(rec). */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: pos is copied whole to +0x374 through a StgPos view (the form of the 11-10 refusal at +0x364, until the per-kind record types);
+ * the cast stores at +0x15C, +0x36C, +0x44, +0x48 and +0xA are the pair macros (m7-matchsweep2). */
 void func_80117380(StgRec *obj) {
     StgPos32 fix;
 
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; matching: the word store then the overlapping f15E store (one word store of the final value changes the code) */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* then f15E again below: the original stores the word, then the colour */
     obj->f15E = 0x4210;
     obj->f368 = 0;
-    *(u32 *)((u8 *)obj + 0x36C) = 0; /* PS1-layout */
+    STG_SET_HALF_BYTE_BYTE(obj->f36C, obj->f36E, obj->f36F, 0, 0, 0);
     fix = ((StgMove *)obj)->fix;
     *(StgPos *)((u8 *)obj + 0x374) = ((StgMove *)obj)->pos; /* PS1-layout */
     func_8002FFC4((s16 *)((u8 *)obj + 0x374), (s32 *)&fix, obj->f56, 0x100, 0, 0); /* PS1-layout */
@@ -617,11 +618,11 @@ void func_80117380(StgRec *obj) {
     obj->f10 = 0;
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     obj->f08 = 1;
     obj->f09 = 0;
-    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 0, 0);
     func_80117490(obj);
 }

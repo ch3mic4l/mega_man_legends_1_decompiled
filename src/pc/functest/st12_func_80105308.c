@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st12__func_80105308(StgRec *);
+void st12__Stg_leash_obj_init(StgRec *);
 #define BASE 0x140000u
 #define SIZE 0x600u
 static u8 expected[SIZE];
@@ -55,7 +55,7 @@ void functest_st12_func_80105308(void) {
         for (i = 0; i < SIZE; i++) expected[i] = (u8)(i * 17 + h + r);
         memcpy(ps1ram + BASE, expected, SIZE);
         half(0x54, 0); half(0x56, 0); half(0x58, 0); half(0x64, 0x80); expected[16] |= 2;
-        calls = 0; st12__func_80105308((StgRec *)rec()); image(); FT_CHECK(calls == 5);
+        calls = 0; st12__Stg_leash_obj_init((StgRec *)rec()); image(); FT_CHECK(calls == 5);
     }
     ft_gen_hook = NULL;
 }

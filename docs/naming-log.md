@@ -7012,6 +7012,80 @@ The st1c and st16 copies of the same table installer use
 `Stg_install_object_tables`. st1e's `Stg_anim_start` and `Stg_anim_palette_step`
 proposals wait for overlapping family files on other lanes. The report records
 the other deferred names and the existing lint findings that blocked them.
+## m7-typefields2 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st14 0x8010ED0C` | `St14_boss_apply_hits` | func | Behaviour from the st14 boss's per-frame step `func_8010EB70`: reads the six near-slot status words, applies damage from slot zero when unlocked, and updates the hit result and sound cues. MATCHING. |
+| `st14 0x8010EE98` | `St14_boss_update_near_slots` | func | Behaviour from the same frame step: copies six joint vectors and registers the corresponding near-object slots with `func_800341BC`. MATCHING. |
+
+## m7-rulings2 r1
+
+| function | name | locals / parameters | globals / fields |
+|---|---|---|---|
+| Leash state 0 (nine overlay addresses in [the naming index](naming.md)) | `Stg_leash_obj_init` | `rec` and `ground_y` kept | Kind-specific `home`; the shared state table names stay at their offsets. |
+| st0b `func_8010AE94` | `St0b_init_oscillating_actor` | `rec` and `state_data` kept | `yaw_step` names the kind's signed byte at +0x0F. |
+## m7-retry34c r1
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_800545C8` | `main/game_800485E4.c` | `Moji_cmd_87_wait_color` (opcode 0x87 of the command table, the `Moji_cmd_XX_what` scheme) | kept (`slot`) | none (`D_80098A58` has many users and no certain name) |
+| `func_8001456C` | `main/game_80014394.c` | `Title_menu_tabs_draw` | `t` -> `row`, `lit` -> `lit_row` (the palette rows); `tab`, `p`, `db` kept | none (`D_800C1B6B` and `D_80098934` keep their names) |
+
+## m7-namesmain1 r1
+
+Naming pass over `main/game_8003BE40.c`, `game_80043F34.c` and `game_8005ECE0.c` (the comments were already there; the names and the `arg0` locals were not).
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_8003BE6C` / `func_8003BE40` | `main/game_8003BE40.c` | `Actor_stage_reset` / `Player_stage_reset` | kept (`actor`, `restore_save`) | none |
+| `func_8003C2D8`, `func_8003C88C`, `func_8003CD4C`, `func_8003D124`, `func_8003E068`, `func_8003EE68`, `func_8003F7F0` | `main/game_8003BE40.c` | `Player_records_update`, `Actor_action_step`, `Actor_action_turn_in_place`, `Actor_turn_by_buttons`, `Actor_stick_step`, `Actor_fall_start`, `Actor_action_choose_standing` | kept | none (`D_80089FA4` / `D_80089FF8` keep their names: the action tables' entries are not all known) |
+| `func_80041A44`, `func_80041AB0`, `func_80041DDC`, `func_80041F54`, `func_800423A0`, `func_800425FC` | `main/game_8003BE40.c` | `Actor_hit_reaction_start`, `Actor_state_save`, `Actor_anim_request`, `Actor_aim_pitch_step`, `Actor_action_flags_reset`, `Actor_pad_masks_load` | `arg0` -> `rec` in `Actor_action_flags_reset` | none |
+| `func_80041E90` | `main/game_8003BE40.c` | `Actor_move_local` | `a1`/`a2`/`a3` -> `forward`/`up`/`side` (m7-namesmain1fix r1: the names of Offset_rotate_y, which func_8002FEA4 passes them to in order and which puts `side` on local X and `-forward` on local Z) | none |
+| `func_80042154` | `main/game_8003BE40.c` | `Actor_turn_accel` | `a1`/`a2`/`a3` -> `turn_step`/`turn_limit`/`grow_mask`, `b4` -> `turn`, `ret` -> `result` | none |
+| `func_80042044` | `main/game_8003BE40.c` | none (the turn step by the word pair +0x128/+0x12A; which buttons they hold is not known) | `a1`/`a2` -> `turn_step`/`turn_limit`, `v1` -> `turn_mask`, `v0` -> `held_turn`, `ret` -> `result` | none |
+| `func_800406A8`, `func_800423C8`, `func_800423DC`, `func_80042458` | `main/game_8003BE40.c` | none (mode starters / animation picks whose actions are not identified) | `arg0` -> `rec` | none |
+| `func_80042094` | `main/game_8003BE40.c` | `Actor_aim_turn_step` proposed (FUNCTIONAL) | kept | none |
+| `func_8003C4EC`, `func_80042314` | `main/game_8003BE40.c` | `Actor_frame_update`, `Actor_work_clear` proposed: not renamed, consumers in lane3's `game_8002D004.c` / `game_800485E4.c` | `arg0` -> `rec` in `func_80042314` | none |
+| `func_80060E64`, `func_80060EC0`, `func_80062490` | `main/game_8005ECE0.c` | `Start_cancel_check`, `Start_choice_cycle`, `Map_view_close_sounds` (this round's name; later outcome: back to `func_80062490` in m7-namesmain1fix, `Player_resume_sounds` since m7-namesmain1fix2) | kept (`state_word`, `pad`, `player`, `pl`, `bits`) | none (`D_800C0C2A` is the pad halfword inside Game_work, already described) |
+| `func_8004441C` | `main/game_80043F34.c` | `Stage_fade_step` proposed (FUNCTIONAL) | kept | none |
+| `func_8003CB20` | `main/game_8003BE40.c` | `Actor_action_stand` | kept (`v`: the masked +0x174) | none |
+| `func_80045038`, `func_80045918`, `func_8004594C` | `main/game_80043F34.c` | `StgFx_countdown_free`, `StgFx_countdown_skip`, `StgFx_countdown_next` | kept (`fx`, `rec`, `count`) | none |
+| `func_80061304` | `main/game_8005ECE0.c` | `Player_order_swap` | kept (`base`, `i`, `j`) | none |
+
+## m7-callmap1 r1
+
+Names from the call map: `pc_game` built with function-entry hooks (`configure_pc.py --callmap`) replayed the whole release manifest
+(374/374 PASS) and `tools/pc/callmap.py evidence` gave, per function, its calls, legs, first leg and pass with the game context, and its
+callers. Of the 172 `func_` functions left in the three files 121 run on the chain and 51 never do (listed in the task report).
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_8003D960` | `main/game_8003BE40.c` | `Actor_action_side_step` | kept | none |
+| `func_8004602C`, `func_800461A4`, `func_8004622C`, `func_80046438`, `func_800465C8`, `func_8004674C`, `func_8004676C`, `func_8004678C`, `func_80046848`, `func_80046890`, `func_800469A4` | `main/game_80043F34.c` | `Stage_pickup_update`, `_start`, `_move`, `_wait`, `_blink`, `_free`, `_take_hop`, `_take_rise`, `_take_end`, `_tumble`, `_spin` (the pick-up drop records: Stage_effect_pickup_test pays them with Game_zenny_add) | kept | none |
+| `func_80046B34`, `func_80047148`, `func_80047228` | `main/game_80043F34.c` | `Stage_pickup_spray` (FUNCTIONAL; replaces the `Stage_effect_spray` proposal), `Stage_pickup_drop_first`, `Stage_pickup_drop_row` proposed: the two drop helpers are called from about 40 overlay files of other lanes (st00/st09/st1a/st1d enemy code in the call map) | kept | none |
+| `func_800600CC`, `func_800605DC`, `func_800602A4` | `main/game_8005ECE0.c` | `Start_buster_screen_step`, `Start_buster_bars_draw`, `Start_buster_bars_blend` | kept | none |
+| `func_80061320`, `func_8006147C`, `func_80062368` | `main/game_8005ECE0.c` | `Buster_levels_rebuild`, `Start_buster_bars_sum`, `Menu_backdrop_draw` proposed: named in lane3's `game_800485E4.c` / `game.c` (callers or comments); `Menu_backdrop_draw` runs from the START screen and from func_80013CA0 (first at Game_work state 9, the death route); m7-callmap1fix: also from func_80013E0C (644 calls), the caller of its own first call (`menu-options-cancel`, state 3) | kept | none |
+| `func_80061A2C`, `func_80061E0C`, `func_80062028` | `main/game_8005ECE0.c` | `Start_bar_draw`, `Start_status_strip_draw`, `Start_strip_digits_draw` proposed (FUNCTIONAL): each only runs under the START screen (Game_work state 4) | kept | none |
+
+## m7-namesmain1fix r1
+
+| Address | Unit | Name | Locals / parameters | Note |
+|---|---|---|---|---|
+| `main 0x80062490` | `main/game_8005ECE0.c` | back to `func_80062490` (was `Map_view_close_sounds`); proposed `Player_resume_sounds` | kept | all three callers return to play (state 3, step 1): func_80015FE8 (state 4), func_80016528 (state 7), func_8001663C (state 8); the old name covered only the map view. Body back to BASE's form (`*(u32 *)&pl->kind`); with a new name extentlint flags that inherited cast word read, so the rename is deferred (review finding 1) |
+| `main 0x80041E90` | `main/game_8003BE40.c` | `Actor_move_local` | `offset_x`/`offset_y`/`offset_z` -> `forward`/`up`/`side` | Offset_rotate_y's names (func_8002FEA4 passes the three on in order) |
+
+## m7-namesmain1fix2 r1
+
+| Address | Unit | Name | Locals / parameters | Note |
+|---|---|---|---|---|
+| `main 0x80062490` | `main/game_8005ECE0.c` | `Player_resume_sounds` (back from `func_80062490`) | kept | the blocker is gone: the +8 test is `pl->f09 == 3 && pl->f0A == 4` (two typed byte fields; cc1 folds them into the asm's one `lw 8` / mask 0xFFFF00, MATCH), so no cast word read is left for extentlint to flag on the rename; the final name of the three callers' return-to-play sound requests (states 4, 7, 8). m7-namesmain1fix3: the cue 0x8C condition has its own functest, `src/pc/functest/Player_resume_sounds.c` |
+
+## m7-callmap1fix2 r1
+- `Stage_pickup_spin` (`main 0x800469A4`): its callers over all calls in the retained merged call map (`farm-bmzek1mi`, tested
+  `4863bb8296602fefc1b3968f98af3374c3dbf603`) are Stage_pickup_wait 533,561, Stage_pickup_move 144,648, Stage_pickup_blink 117,646 and
+  Stage_pickup_start 3,826. Stage_pickup_start is the caller of the measured first invocation (tutorial-question pass 1417, first-call
+  ancestry); Stage_pickup_wait was only the first member of the old chain joined from aggregate counts. `docs/naming.md`'s row lists all four.
 
 ## m7-names64 r1
 

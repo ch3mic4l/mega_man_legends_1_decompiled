@@ -66,3 +66,43 @@ def test_window_coverage(tmp_path):
     assert ev.check(f"Evidence: {p} passes 133-49401: hits=3 heals=1\n", tmp_path) == []
     assert len(ev.check(f"Evidence: {p} passes 132-49400: hits=3\n", tmp_path)) == 1
     assert len(ev.check(f"Evidence: {p} passes 134-49402: hits=3\n", tmp_path)) == 1
+
+
+def test_a_malformed_declaration_is_a_finding_never_ignored(tmp_path):
+    # m7-retrolint4fix2 review, finding 5: every token outside the grammar dropped the whole line silently
+    tree = tmp_path
+    found = ev.check("Evidence: missing.log passes 10-20: hp@END=80\n", tree)
+    assert found and found[0][0] == 1 and "`hp@END=80` is not a claim" in found[0][1]
+    found = ev.check(f"Evidence: {log(tmp_path)}: part0=14 see the walk\n", tree)
+    assert [x for _, x in found if "is not a claim" in x] == [f"evidence {tmp_path / 'probe.log'}: `see` is not a claim (KEY=V, KEY@P=V, KEY@end=V, hits=N, heals=N): write it in the grammar, or leave figures out of the Evidence line",
+                                                             f"evidence {tmp_path / 'probe.log'}: `the` is not a claim (KEY=V, KEY@P=V, KEY@end=V, hits=N, heals=N): write it in the grammar, or leave figures out of the Evidence line",
+                                                             f"evidence {tmp_path / 'probe.log'}: `walk` is not a claim (KEY=V, KEY@P=V, KEY@end=V, hits=N, heals=N): write it in the grammar, or leave figures out of the Evidence line"]
+    assert "declares no claim" in ev.check("Evidence: build/x/probe.log:\n", tree)[0][1]
+
+
+def test_a_malformed_sample_makes_the_log_unreadable(tmp_path):
+    # finding 5: `S pass=oops hp=40` between two hp=80 samples was dropped, and hits=0 passed
+    p = tmp_path / "probe.log"
+    p.write_text("S pass=10 hp=80\nS pass=oops hp=40\nS pass=14 hp=80\nend pass=20 hp=80\n")
+    found = ev.check(f"Evidence: {p}: hits=0\n", tmp_path)
+    assert len(found) == 1 and f"{p}:2: an `S` sample with no numeric pass" in found[0][1] and "cannot be checked" in found[0][1]
+    p.write_text("S pass=10 hp=80\nS hp=40\nS pass=14 hp=80\nend pass=x hp=80\n")
+    assert f"{p}:2:" in ev.check(f"Evidence: {p}: hits=0\n", tmp_path)[0][1]
+    p.write_text("S pass=10 hp=80\nS pass=14 hp=80\nend pass=x hp=80\n")
+    assert "the end line's pass is not a number" in ev.check(f"Evidence: {p}: hits=0\n", tmp_path)[0][1]
+    assert ev.check(f"Evidence: {log(tmp_path)}: part0=14 (the walk, two loads)\n", tmp_path) == []      # a remark in parentheses
+
+
+def test_a_malformed_header_is_a_finding_never_skipped(tmp_path):
+    # m7-retrolint4fix3 review, finding 3: the review's two probes returned no finding
+    got = ev.check("x\nEvidence: missing.log passes 10\u201320: hp=80\n- **Evidence:** `missing.log` hp=80\n"
+                   "Evidence: missing.log (the walk): hp=80\n", tmp_path)
+    assert [n for n, _ in got] == [2, 3, 4], got
+    assert "malformed header (its window is not `passes A-B`" in got[0][1] and got[0][1].startswith("evidence missing.log:")
+    assert "malformed header (no `:` separates the log from its claims)" in got[1][1]
+    assert "malformed header (only `passes A-B` may stand" in got[2][1]
+    # a well-formed header still goes to the log; `Evidence:` before a folder, a card or prose is not a log claim
+    assert [x for _, x in ev.check("Evidence: missing.log passes 10-20: hp=80\n", tmp_path)] == \
+        ["evidence missing.log is not there: keep the cited log (or name it by an absolute path in the tree that holds it)"]
+    assert ev.check("Evidence: `build/pc/x/redux-gauge/` (local, gitignored).\nEvidence: card `a.mcd`: life 30\n"
+                    "Evidence: the logs.log-free prose\nEvidence: `missing.log` (the walk).\n", tmp_path) == []

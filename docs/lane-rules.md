@@ -83,6 +83,9 @@ sheet's longer "Before the report" list instead (it contains these four).
   exits 2 (`--check` 1) and changes nothing. Resolve the README by taking either side whole for the block (`git checkout --ours --
   docs/playthrough/README.md` or `--theirs`), put the other side's prose back by hand, then rerun `--write`. Owners of open and
   unknown joins are in `config/release_chain_table.yaml`.
+- **A merge task (or any task whose report states a state comparison):** run `.venv/bin/python tools/mergepreflight.py REPORT --brief BRIEF`
+  (0 findings, or each finding accounted for in the report) and quote `tools/statecmp.py` output for every state-identity, field-count
+  or checkpoint figure instead of counting by hand ([Commands](commands.md)).
 - **Every report (function-sheet tasks too): one line of evidence per mandatory brief item** (a figure, a commit or a check line), and
   measured tries (a form written and measured) listed apart from triage and skips; a part a rule conflict blocks stays uncommitted and
   is asked in the summary ("Rule conflicts stop that part" below).
@@ -93,7 +96,7 @@ sheet's longer "Before the report" list instead (it contains these four).
   item named as not done in the summary, its best result and its lever; `STATUS: BLOCKED` only when the task cannot go on at all
   (a BLOCKED report fails the task and no review is dispatched). Settle each line it prints, or say in the report why it is wrong.
 
-Put task scratch in `~/.cache/mml-tmp/<task>` or the session scratchpad, remove it at task end, and never use bare `/tmp`.
+Put task scratch in `~/.cache/mml-tmp/<task>` (home disk), never bare `/tmp` and never the session scratchpad (it sits on the `/tmp` tmpfs, whose inode cap fills; user 2026-11-18). Big pytest, capture or trace runs point `--basetemp` / `TMPDIR` there too. Delete all of it when the task is done, and say so in the report.
 
 **Keep your context small.** Every turn re-reads the whole session, so a big context costs on every step after it.
 - Pipe build and tool output through `| tail -n 20` or `| grep`. Never page through logs.
@@ -118,7 +121,7 @@ Put task scratch in `~/.cache/mml-tmp/<task>` or the session scratchpad, remove 
   scratch pile.
 - **Big functions** (user 2026-10-29): never print a whole asm file, a whole function or a whole `tools/decompile.py` or
   `tools/diff.py` output. Find the lines with `grep -n`, then read at most 120 lines at a time, one block after another. Keep notes on
-  what each block does in a scratchpad file instead of keeping the listing in context. A raised autocompact limit does not help: a whole
+  what each block does in a file under `~/.cache/mml-tmp/<task>` instead of keeping the listing in context. A raised autocompact limit does not help: a whole
   big function refills any limit (mainbig2 stalled this way on 2026-10-29).
 - Read earlier reports only where your brief says, and only their summary and the part it names.
 - To wait on a long job, use `run_in_background` and let it wake you. Never `until ! pgrep -f NAME`, since it matches itself.

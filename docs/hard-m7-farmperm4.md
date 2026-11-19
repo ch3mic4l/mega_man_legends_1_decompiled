@@ -24,7 +24,7 @@ A local that holds a value for a loop or a copy through a differently typed loca
 ## Hand-worked near misses
 
 - **`main:func_8001E4C4`**, **`main:func_800564C8`**, **`main:func_80031D5C`** (the result register is `a3` in the original, `v1` here), **`main:func_8001782C`**, **`main:func_800176A4`**
-  (a struct copy, best 280), **`main:func_8003F188`**, **`main:func_800545C8`**, **`main:func_800133D8`** (a `$gp`-relative access of the D1 `-G` boundary, not a form problem): no honest form
+  (a struct copy, best 280), **`main:func_8003F188`**, **`main:Moji_cmd_87_wait_color`**, **`main:func_800133D8`** (a `$gp`-relative access of the D1 `-G` boundary, not a form problem): no honest form
   found within the time box.
 - **`st00:func_8010C35C`**: 2 differing lines by hand (the second use of `D_8009884C` through a local); the farm's best stays at score 60.
 
@@ -33,5 +33,5 @@ A local that holds a value for a loop or a copy through a differently typed loca
 Hits (score 0): `func_8003545C` and `func_80031618` (converted), `func_80064A7C`, `func_80019D18`, `func_8001DCD0` (tricks, above). Others, score before -> best: `st00:func_8010324C` 110 -> 70,
 `st05:func_8011B534` 110 -> 70, `func_8001840C` 145 -> 120, `func_80025874` 160 -> 120, `func_8003F188` 185 -> 125, `func_80042094` 235 -> 115, `func_80032488` 270 -> 70, `Stage_effect_pickup_test` 210 -> 30
 (a `new_var` alias of the table pointer), `Hud_row_take` 185 -> 30, `func_800176A4` 205 -> 195; no better than the source it started from: `func_80031DCC`, `func_80031EF0`, `func_8002FA38`,
-`func_8003EEC0`, `st05:func_8011B0B4`, `st05:func_8010A9EC`; `st00:func_8010C35C` stays at 60 and `func_800545C8` at 120. Not run (the time box; best scores 270 to 345): `func_80058EA0`,
+`func_8003EEC0`, `st05:func_8011B0B4`, `st05:func_8010A9EC`; `st00:func_8010C35C` stays at 60 and `Moji_cmd_87_wait_color` at 120. Not run (the time box; best scores 270 to 345): `func_80058EA0`,
 `func_8005B5D8`, `func_800176DC`, `func_80058788`, `func_80021258`.

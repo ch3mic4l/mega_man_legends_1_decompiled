@@ -9,7 +9,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st08__func_80107C70(StgRec *, u32);
+void st08__Stg_leash_obj_init(StgRec *, u32);
 
 #define BASE 0x140000u
 #define SIZE 0x620u
@@ -56,7 +56,7 @@ void functest_st08_func_80107C70(void){
         half(0x6E,0);half(0xB0,0);half(0xB2,0);half(0x44,0x10);half(0x46,0);half(0x48,0);
         event(FTG_RAND,0,0,0,r2);half(0x34C,(u16)((r2&0x7F)|1));
         event(FTG_22A8,0,0,0,0);model[R+8]=1;model[R+0xB]=0;
-        st08__func_80107C70((StgRec *)(ps1ram+BASE+R), 0xF1234567u);
+        st08__Stg_leash_obj_init((StgRec *)(ps1ram+BASE+R), 0xF1234567u);
         FT_CHECK(seen==count && memcmp(ps1ram+BASE,model,SIZE)==0);
     }
     ft_gen_hook=NULL;memcpy(ps1ram+BASE,saved,SIZE);

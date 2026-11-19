@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st05__func_80116668(StgRec *);
+void st05__Stg_leash_obj_init(StgRec *);
 #define REC 0x140000u
 #define SIZE 0x580u
 static u8 expected[SIZE];
@@ -47,7 +47,7 @@ void functest_st05_func_80116668(void) {
                 memcpy(ps1ram + REC, expected, SIZE);
                 p16(0x54, 0); p16(0x56, 0); p16(0x58, 0); p16(0x64, 0x80); expected[0] |= 2;
                 height = heights[h]; draw0 = draws[d]; draw1 = draws[e]; calls = 0;
-                st05__func_80116668((StgRec *)(ps1ram + REC));
+                st05__Stg_leash_obj_init((StgRec *)(ps1ram + REC));
                 FT_CHECK(calls == 5 && memcmp(ps1ram + REC, expected, SIZE) == 0);
             }
     ft_gen_hook = NULL; memcpy(ps1ram + REC, saved, SIZE);

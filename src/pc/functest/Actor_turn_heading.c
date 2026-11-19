@@ -3,9 +3,9 @@
  * matching build's split; a0 = rec, a1 = turn (the heading minus the bearing), a2 = flag:
  *
  *   - mag = |turn| (negu of a negative); mag < 0x80 (slti, signed): v = the halfword +0x10A (loaded first), +0xB4 = 0, +0x56 = v, and with flag != 0
- *     func_80041DDC(rec, 0, 0, 0);
- *   - else: v = turn > 0 ? -0x80 : 0x80 -> the halfword +0xB4, with flag != 0 func_80041DDC(rec, 0xD, 0, 0), then +0x56 = +0x56 + +0xB4, both READ AFTER the call (halfword store).
- * func_80041DDC is C in the same unit: pc_functest's wrapper (wraps.c, FUNCTEST_DOUBLES) runs the observers (ft_obs_pre/ft_obs_post) and, with ft_skip_func_80041DDC set, nothing else. The
+ *     Actor_anim_request(rec, 0, 0, 0);
+ *   - else: v = turn > 0 ? -0x80 : 0x80 -> the halfword +0xB4, with flag != 0 Actor_anim_request(rec, 0xD, 0, 0), then +0x56 = +0x56 + +0xB4, both READ AFTER the call (halfword store).
+ * Actor_anim_request is C in the same unit: pc_functest's wrapper (wraps.c, FUNCTEST_DOUBLES) runs the observers (ft_obs_pre/ft_obs_post) and, with ft_skip_Actor_anim_request set, nothing else. The
  * observer logs the four arguments and the record's 0x200 bytes at the call (so the order of the +0xB4 store and the call is observed). The production callee writes only +0xAC, +0xAD and +0xA4, never +0xB4 or +0x56, and the
  * compiler knows it (same unit), so the asm's re-read of both after the call equals the stored values: a scribble of them by the double is outside the callee's contract and is not tested.
  *
@@ -67,7 +67,7 @@ typedef struct {
 } Stat;
 
 static void call(u8 *rec, int anim) {
-    func_80041DDC(rec, (u8)anim, 0, 0);
+    Actor_anim_request(rec, (u8)anim, 0, 0);
 }
 
 static void model(Stat *st, s32 turn, s32 flag) {
@@ -273,7 +273,7 @@ void functest_Actor_turn_heading(void) {
     fm_save(&im_base);
     ft_obs_pre = obs_pre;
     ft_obs_post = obs_post;
-    ft_skip_func_80041DDC = 1;
+    ft_skip_Actor_anim_request = 1;
     for (i = 0; i < nrows; i++)
         row_run(&rows[i], i);
     FT_CHECK(fx_fail == 0);
@@ -298,6 +298,6 @@ void functest_Actor_turn_heading(void) {
     printf("\n");
     ft_obs_pre = NULL;
     ft_obs_post = NULL;
-    ft_skip_func_80041DDC = 0;
+    ft_skip_Actor_anim_request = 0;
     fm_load(&saved);
 }

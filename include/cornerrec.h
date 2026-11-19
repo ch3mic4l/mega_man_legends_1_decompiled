@@ -11,6 +11,6 @@ typedef struct {
     u16 out[16];
 } CornerRec;
 PS1_LAYOUT(CornerRec, 0x164);
-void func_800425FC(CornerRec *rec, s32 row);
+void Actor_pad_masks_load(CornerRec *rec, s32 row);
 
 #endif

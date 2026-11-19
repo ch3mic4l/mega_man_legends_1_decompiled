@@ -29,7 +29,7 @@ def farm_config_text(doc):
                           sort_keys=False)
 
 
-def script(args, disc_option, exe=False):
+def script(args, disc_option, exe=False, callmap=False):
     runargs = ['--no-build', '--config', 'release-config.yaml', '--jobs', str(args.jobs), '--timeout', str(args.timeout)]
     runargs += ['--cd-timing', args.cd_timing]
     if exe:
@@ -37,6 +37,14 @@ def script(args, disc_option, exe=False):
         runargs += ['--exe', '../ROCK_NEO.EXE']
     # The disc is outside tree/, but inside this invocation's owned run folder.
     runargs += [disc_option, '../MML.chd' if disc_option == '--chd' else '../MML.cue']
+    # m7-callmap1: the call-map tree (configure_pc.py --callmap) replays the manifest; each leg writes its table to callmap/
+    tree, env, merge = 'build/pc', '', ''
+    if callmap:
+        tree = 'build/pc-callmap'
+        runargs += ['--program', 'build/pc-callmap/pc_game']
+        env = 'PC_CALLMAP_DIR=$PWD/build/pc-callmap/legs '
+        merge = ('.venv/bin/python tools/pc/callmap.py merge --program build/pc-callmap/pc_game --config release-config.yaml '
+                 '--legs build/pc-callmap/legs --out "$D/callmap.tsv" >> "$D/release.log" 2>&1 || rc=2\n')
     return '''#!/bin/bash
 set -uo pipefail
 D=$(pwd -P)
@@ -50,11 +58,11 @@ uv venv -q --python '>=3.12' .venv || fail venv
 uv pip install -q --python .venv/bin/python ''' + ' '.join(map(shlex.quote, pb.PIPS)) + ''' || fail dependencies
 export PATH=$PWD/.venv/bin:$PATH
 command -v ninja >/dev/null || uv pip install -q --python .venv/bin/python ninja || fail ninja
-.venv/bin/python tools/pc/configure_pc.py --repo-root "$PWD" || fail configure
-nice -n19 ninja -f build/pc/build.ninja -j8 build/pc/pc_game || fail build
-.venv/bin/python tools/pc/release_check.py ''' + shlex.join(runargs) + ''' > "$D/release.log" 2>&1
+.venv/bin/python tools/pc/configure_pc.py --repo-root "$PWD"''' + (' --callmap' if callmap else '') + ''' || fail configure
+nice -n19 ninja -f ''' + tree + '''/build.ninja -j8 ''' + tree + '''/pc_game || fail build
+''' + ('mkdir -p build/pc-callmap/legs || fail callmap\n' if callmap else '') + env + '''.venv/bin/python tools/pc/release_check.py ''' + shlex.join(runargs) + ''' > "$D/release.log" 2>&1
 rc=$?
-# The local runner writes exactly one result directory in this fresh tree.
+''' + merge + '''# The local runner writes exactly one result directory in this fresh tree.
 for f in build/pc/release-check/run-*/results.json; do cp "$f" "$D/results.json" || exit 2; done
 cat "$D/release.log"
 printf '%s\n' "$rc" > "$D/status"
@@ -93,7 +101,8 @@ def run(a, doc):
             b.prepare()
             pack, job = work / 'src.tar.zst', work / 'job.sh'
             pb.make_pack(gr.ROOT, pack, zstd)
-            job.write_text(script(a, disc_option, rc_uses_equipment(doc)).replace('set -uo pipefail', 'set -uo pipefail\nexport MML_RELEASE_REVISION=' + shlex.quote(b.rev)))
+            callmap = getattr(a, 'callmap', False)
+            job.write_text(script(a, disc_option, rc_uses_equipment(doc), callmap).replace('set -uo pipefail', 'set -uo pipefail\nexport MML_RELEASE_REVISION=' + shlex.quote(b.rev)))
             b.stage(pack, job)
             pack.unlink()
             # Use the validated manifest, with private parser data removed.
@@ -128,6 +137,12 @@ def run(a, doc):
             tmp_results = work / 'results.json.part'
             tmp_results.write_text(raw)
             tmp_results.replace(work / 'results.json')
+            if callmap:
+                table = b.read('callmap.tsv')
+                if not table:
+                    raise ff.FarmError(f'no callmap.tsv; see {work.relative_to(gr.ROOT)}/release.log')
+                (work / 'callmap.tsv').write_text(table)
+                print(f'release-check: call map {work.relative_to(gr.ROOT)}/callmap.tsv', flush=True)
             verified = True
             print(output, end='', flush=True)
             print(f'release-check: farm evidence {work.relative_to(gr.ROOT)}/results.json (job {b.job}, {rec.get("node")})', flush=True)

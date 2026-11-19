@@ -34,3 +34,4 @@ St05_step_flag_607 = 0x8010582C; // type:func
 St05_step_flag_608 = 0x80105944; // type:func
 St05_step_flag_609 = 0x80105AA8; // type:func
 St05_finish_scene_from_flags = 0x8012AFA0; // type:func
+Stg_leash_obj_init = 0x80116668; // type:func
