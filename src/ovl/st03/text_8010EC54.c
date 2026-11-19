@@ -421,7 +421,7 @@ void func_8010EFB0(StgRec *rec) {
 /* FAKEMATCH(parked-const, edited body): the zero turn is parked in an s16 local that is added to f56 and tested (2026-11-18 ruling). */
 void func_8010F060(StgRec *rec) {
     PL_WORK *pl;
-    s16 turn = 0;
+    s16 turn = 0; /* Widening to s32 changes 35 lines and shrinks 472 B to 460 B. */
     s32 mode = rec->f09;
 
     pl = (PL_WORK *)D_800B51B0;
@@ -442,7 +442,7 @@ void func_8010F060(StgRec *rec) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            /* Read f0C again in this state, as in the stage-intro asm. */
+            /* Read f0C at its use in each state. Caching it changes 56 lines. */
             /* The low byte of Game_stage is read as a signed byte (lb). */
             if (*(s8 *)&Game_stage == STAGE_OLD_CITY_SOUTH_GATE && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
                 rec->f09 = 0x14;

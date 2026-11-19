@@ -300,7 +300,7 @@ void func_80105CF0(StgRec *obj) {
 
 extern s8 Game_stage[];
 u32 func_8003A13C(void);
-s32 Camera_move_end_scene_restore(void); /* the result is not used; declared with a result because the match needs it (no result changes the register allocation) */
+s32 Camera_move_end_scene_restore(void); /* Matches the main definition. This caller discards the result. */
 
 /* A stage-intro step on the record's state byte f09: state 0 (unless fAC is 3) calls func_800322A8 on the record, clears f0B and steps the state; states 0 and 1 then mask f56 to 12 bits and, once func_8003A13C is 0, call func_80053A08(0, f0C) and step; 2 waits for the
  * flag 0x08000000 and, in stage 0x12 with f0C and the low byte of D_80098A58 clear, jumps to state 20, else steps; 4 and 22 wait for func_8003A13C and give the player back (fBD bit 0x40 cleared, f00 bit 2 set; 22
@@ -308,7 +308,7 @@ s32 Camera_move_end_scene_restore(void); /* the result is not used; declared wit
 /* FAKEMATCH(parked-const, edited body): the zero turn is parked in an s16 local that is added to f56 and tested (2026-11-18 ruling). */
 void func_80105DA0(StgRec *rec) {
     PL_WORK *pl;
-    s16 turn = 0;
+    s16 turn = 0; /* Widening to s32 changes 35 lines and shrinks 472 B to 460 B. */
     s32 mode = rec->f09;
 
     pl = (PL_WORK *)D_800B51B0;
@@ -329,7 +329,7 @@ void func_80105DA0(StgRec *rec) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            /* Read f0C again in this state, as in the stage-intro asm. */
+            /* Read f0C at its use in each state. Caching it changes 56 lines. */
             if (Game_stage[0] == STAGE_OLD_CITY_SOUTH_GATE && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
                 rec->f09 = 0x14;
                 break;
