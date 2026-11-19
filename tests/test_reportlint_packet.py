@@ -42,13 +42,44 @@ def test_review_packet_pins_lint_to_the_ancestor(tree, packet):
     assert_result(lint("--review-packet", brief, report, "--review-rev", "HEAD"), 1, "[Q4]")
 
 
+@pytest.mark.parametrize(("name", "heading"), [
+    ("m7-settingprobe1", "# m7-settingprobe1 r1 report (lane3, mml-coder3)"),
+    ("m7-retrolint7", "# m7-retrolint7 r1"),
+    ("m7-ftnode1", "# m7-ftnode1-r1"),
+    ("m7-ftcov1e", "# m7-ftcov1e-r1 report (mml-coder2, branch decomp)"),
+    ("m7-lastasm1", "# m7-lastasm1-r1fix report (mml-coder2, branch decomp)"),
+    ("m7-lastasm1", "# m7-lastasm1-r1fix2 report"),
+    ("m7-segroute56", "# m7-segroute56-r1 — final report"),
+    ("m7-segroute115fix2", "# Report m7-segroute115fix2 r1"),
+    ("m7-maintwentyfirst1", "# Report m7-maintwentyfirst1-r1 (mml-coder3, lane3)"),
+    ("m7-stageasm19", "# Report: m7-stageasm19 r1 (coder mml-coder2, branch decomp, 2026-10-29)"),
+    ("m7-scalez1", "# m7-scalez1 (r1) report: STG_SET_SCALEZ_COLOUR, the D14 group to MATCHING (swfix)"),
+    ("m7-sw29int1", "# Report m7-sw29int1 (r1): sw29 integrated with master as branch sw29int (~/MML1-sw29int)"),
+    ("m7-ftcov1a", "# m7-ftcov1a r2: st17 FUNCTIONAL fixture batch"),
+    ("m7-libspu1", "# mml-m7-libspu1-r1 report (D9 S8: libspu drives the software SPU)"),
+    ("m7-cut80062CF0", "# m7-cut80062CF0-r1: -G0 cut of func_80062CF0 (measure first)"),
+])
+def test_review_packet_accepts_real_heading_forms(packet, name, heading):
+    brief, report, rev = packet
+    brief.write_text(f"# Task {name} (attempt r1)\n")
+    report.write_text(f"{heading}\n\nTested: {rev}\nSTATUS: DONE\n")
+    assert_result(lint("--review-packet", brief, report), 0, "0 findings")
+
+
+def test_review_packet_normalizes_the_brief_heading_too(packet):
+    brief, report, _ = packet
+    brief.write_text("# Task m7-packet-r1fix2 (attempt r1)\n")
+    assert_result(lint("--review-packet", brief, report), 0, "0 findings")
+
+
 def test_review_packet_rejects_missing_inputs_wrong_task_and_unresolved_sha(tree, packet):
     brief, report, rev = packet
     assert_result(lint("--review-packet", brief.with_name("missing"), report), 2, "cannot read brief")
     assert_result(lint("--review-packet", brief, report.with_name("missing")), 2, "cannot read report")
     text = report.read_text()
-    report.write_text(text.replace("m7-packet", "m7-other"))
-    assert_result(lint("--review-packet", brief, report), 1, "[Q2]")
+    report.write_text(text.replace("# m7-packet r1", "# m7-other-r1fix2 report"))
+    assert_result(lint("--review-packet", brief, report), 1,
+                  "report task m7-other does not match brief task m7-packet")
     report.write_text(text.replace(rev, "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"))
     assert_result(lint("--review-packet", brief, report), 1, "does not exist")
     report.write_text(text + f"Tested: {rev}\n")

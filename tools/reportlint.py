@@ -71,7 +71,8 @@ UNDONE_RE = re.compile(r"\b(?:not|never|nothing) (?:\w+ ){0,2}?(?:done|reached|c
 TIME_RE = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")
 RANGE_IN_RE = re.compile(r"[0-9A-Za-z_./^~-]+\.\.[0-9A-Za-z_./^~-]+")
 BOX_RE = re.compile(r"\*\*Time box:\*\*\s*(\d+(?:\.\d+)?)\s*h", re.I)
-TASK_RE = re.compile(r"\bm7-[a-z0-9]+(?:-[a-z0-9]+)*\b")
+TASK_RE = re.compile(r"\bm7-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b")
+ATTEMPT_SUFFIX_RE = re.compile(r"-r\d+(?:fix\d*)?$")
 
 
 def git(tree, *args):
@@ -339,9 +340,11 @@ def task_name(text, report_path=None):
     match = TASK_RE.search(heading)
     if not heading and report_path:
         # Some older reports begin with the summary. Their canonical filename supplies the task name.
-        match = re.fullmatch(r"(m7-[a-z0-9]+(?:-[a-z0-9]+)*)-r\d+-report\.md", Path(report_path).name)
-        return match[1] if match else None
-    return match[0] if match else None
+        filename = Path(report_path).name
+        stem = filename.removesuffix("-report.md")
+        if stem != filename and ATTEMPT_SUFFIX_RE.search(stem):
+            match = TASK_RE.fullmatch(stem)
+    return ATTEMPT_SUFFIX_RE.sub("", match[0]) if match else None
 
 
 def review_packet(brief, report, report_path, tree, tip, review_rev):
