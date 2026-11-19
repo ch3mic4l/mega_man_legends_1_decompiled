@@ -962,6 +962,8 @@ void func_8002F9EC(u8 *, u8 *);
  * 0x19E, a table of nine 16-byte rows cleared, func_80036478 on +0xA0), the hit points +0x6E / +0xB0 / +0xB2 (byte +8 of the record D_8009884C gives for f02, << 6), the mode f08 = 1 (+3 = 0) or 3 (+3 =
  * 1 or 2) with f09 and the state cleared, the animation 0, the 14 halfwords at +0x186 = 0x4210 and the sub-record's counters. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): func_80017094's object loop then runs it for another record. */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: the sub-record at +0x440 is a raw (u8 *) view held across calls (D7; it needs a typed sub-record first, with +4 written
+ * as a word and later as a halfword); the cast stores at +0x64 and +0xA are the pair macros (m7-matchsweep2). */
 void func_8011ADB4(StgRec *obj) {
     u8 *sub;
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
@@ -974,7 +976,7 @@ void func_8011ADB4(StgRec *obj) {
         obj->f56 = ((u32)(s32)obj->f0C << 9) & 0xE00;
     }
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f0C = obj->f0C & 0xF0;
     if (obj->f03 == 1) {
         func_8002F9EC((u8 *)obj, 0);
@@ -1002,17 +1004,17 @@ void func_8011ADB4(StgRec *obj) {
     case 0:
         obj->f08 = 1;
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         break;
     case 1:
         obj->f08 = 3;
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         break;
     case 2:
         obj->f08 = 3;
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         break;
     }
     func_800322A8((u8 *)obj, 0, 0);
