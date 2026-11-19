@@ -7,3 +7,4 @@ Stg_entry_setup = 0x801005CC; // type:func
 Stg_near_actor_init = 0x80100EB0; // type:func
 Stg_near_actor_step = 0x80101070; // type:func
 St19_fire_muzzle = 0x8010601C; // type:func
+St19_init_table_model = 0x8010FEC4; // type:func

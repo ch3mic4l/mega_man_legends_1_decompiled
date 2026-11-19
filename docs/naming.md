@@ -547,6 +547,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st19 0x8010FEC4` | `St19_init_table_model` | func | Selects a model table entry from `D_801183C0`, builds the record matrix with `RotMatrixYXZ` and `ScaleMatrix`, and copies the entry position. [m7-names60 r1](naming-log.md#m7-names60-r1) |
 | `st19 0x8010FCD4` | `St19_sparks_step_draw` | func | Proposed for the FUNCTIONAL routine. Advances the sixteen spark counters in the record and fills one primitive from `func_8002D464` per spark. [m7-names60 r1](naming-log.md#m7-names60-r1) |
 | `st05 0x8010573C` | `St05_step_flag_606` | func | Consumes scene flag 0x606 to advance the handler and update the first record in `D_80138038`. [m7-names59 r1](naming-log.md#m7-names59-r1) |
 | `st05 0x8010582C` | `St05_step_flag_607` | func | Consumes scene flag 0x607 to advance the handler and update the record at `D_8013803C`. [m7-names59 r1](naming-log.md#m7-names59-r1) |

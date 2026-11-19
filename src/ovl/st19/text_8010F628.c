@@ -614,38 +614,38 @@ extern StgSpawnEnt D_801183C0[];
 /* Sets f08 = 1 and clears f09, state, f0B, f0D, f0E and f0F; with the entry D_801183C0[f0C] builds the matrix at +0x18 (RotMatrixYXZ from
  * the entry's halfwords f08, f0A, f0C, then ScaleMatrix by its f06 on all axes), copies its f00, f02, f04 to f38, sets f40 = 0x808080, and
  * calls func_8002F9C4(record, entry->f0E) with f02 = 0x16 (f02 is 0x1B afterwards). */
-void func_8010FEC4(StgRec *r) {
-    VECTOR sc;
-    SVECTOR rot;
-    StgSpawnEnt *ent;
-    MATRIX *mat;
+void St19_init_table_model(StgRec *rec) {
+    VECTOR scale_axes;
+    SVECTOR rotation;
+    StgSpawnEnt *entry;
+    MATRIX *matrix;
     s32 scale;
 
-    r->f08 = 1;
-    r->f09 = 0;
-    r->state = 0;
-    r->f0B = 0;
-    r->f0D = 0;
-    r->f0E = 0;
-    r->f0F = 0;
-    ent = &D_801183C0[r->f0C];
-    rot.vx = ent->f08;
-    mat = (MATRIX *)((u8 *)r + 0x18); /* PS1-layout */
-    rot.vy = ent->f0A;
-    rot.vz = ent->f0C;
-    RotMatrixYXZ(&rot, mat);
-    scale = ent->f06;
-    sc.vy = scale;
-    sc.vz = scale;
-    sc.vx = scale;
-    ScaleMatrix(mat, &sc);
-    r->f38.x = ent->f00;
-    r->f38.y = ent->f02;
-    r->f38.z = ent->f04;
-    r->f40 = 0x808080;
-    r->f02 = 0x16;
-    func_8002F9C4((u8 *)r, ent->f0E);
-    r->f02 = 0x1B;
+    rec->f08 = 1;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
+    rec->f0D = 0;
+    rec->f0E = 0;
+    rec->f0F = 0;
+    entry = &D_801183C0[rec->f0C];
+    rotation.vx = entry->f08;
+    matrix = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout */
+    rotation.vy = entry->f0A;
+    rotation.vz = entry->f0C;
+    RotMatrixYXZ(&rotation, matrix);
+    scale = entry->f06;
+    scale_axes.vy = scale;
+    scale_axes.vz = scale;
+    scale_axes.vx = scale;
+    ScaleMatrix(matrix, &scale_axes);
+    rec->f38.x = entry->f00;
+    rec->f38.y = entry->f02;
+    rec->f38.z = entry->f04;
+    rec->f40 = 0x808080;
+    rec->f02 = 0x16;
+    func_8002F9C4((u8 *)rec, entry->f0E);
+    rec->f02 = 0x1B;
 }
 
 extern u16 D_80118370[];
