@@ -1,4 +1,5 @@
 #include "common.h"
+#include "gamedb.h"
 #include "gamehelpers.h"
 #include "taskrec.h"
 #include "mojislot.h"
@@ -75,17 +76,6 @@ typedef struct {
     u8 pad46[0x168 - 0x46];
 } PadState;
 PS1_LAYOUT(PadState, 0x168);
-
-/* One display buffer (PS1-layout, 0x90 bytes, two of them in a row from 0x800C0C48): the display environment, the
- * drawing environment and an eight-entry ordering table. The symbol the code reaches them by is the DRAWENV of the
- * first, D_800C0C5C, so the base is 0x14 below it. */
-typedef struct {
-    DISPENV disp;
-    DRAWENV draw;
-    u32 ot[8];
-} GameDB;
-PS1_LAYOUT(GameDB, 0x90);
-STATIC_ASSERT(sizeof(DISPENV) == 0x14, dispenv_is_draw_offset);
 
 extern u8 D_800C0C5C[]; /* the first GameDB's .draw; extent unknown, incomplete array keeps absolute addressing */
 
@@ -567,17 +557,18 @@ void func_80012BC4(void) {
     s32 i;
     u32 stack = THREAD_STACKS;
     u32 off = sizeof(Tcb);
-    /* The kernel variable at 0x110 holds the base of the TCB table; the game reads it as `lw 0x110($zero)` (KUSEG), which
-     * ps1_to_host does not translate, so the KSEG0 alias of the same word is used. Entry 0's gp is every slot's gp. */
-    u32 tcbs = *(u32 *)MEMMAP_PTR(PS1_KSEG0_BASE + PS1_KVAR_TCB);
+    /* The kernel variable at 0x110 holds the base of the TCB table; the game reads it as `lw 0x110($zero)` (KUSEG), as PS1_KUSEG_P
+     * does on the PS1 (the KSEG0 alias of the same word on the PC). Entry 0's gp is every slot's gp. m7-retry41mfix: 22 differing
+     * lines (diff.py --nonmatching), 188 / 188 B, score 995 (was 27, 192 B); left: the asm's 0x100 base register for the loop's read. */
+    u32 tcbs = *PS1_KUSEG_P(u32, PS1_KVAR_TCB);
     u32 gp = PS1_P(Tcb, tcbs)->gp;
 
     for (i = 0; i < 4; i++) {
         slot->state = 0;
+        slot->tcb = *PS1_KUSEG_P(u32, PS1_KVAR_TCB) + off; /* before sp/gp: the order the asm's register use needs (an order device, refused for MATCHING 11-04/11-09) */
         slot->sp = stack;
         stack += 0x400;
         slot->gp = gp;
-        slot->tcb = *(u32 *)MEMMAP_PTR(PS1_KSEG0_BASE + PS1_KVAR_TCB) + off;
         off += sizeof(Tcb);
         PS1_P(Tcb, slot->tcb)->sr = 0x40000404;
         slot->restore = 0;

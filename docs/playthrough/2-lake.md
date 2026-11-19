@@ -946,7 +946,7 @@ the allowed bytes and every child replays identically). The child (`seg_lake_ear
 identically from it.
 
 ### P-S115: the Machine Buster boss-won leg, a fight with fewer hits (m7-segroute115, m7-segroute115fix; not retired)
-E6's last join: `card-lake-earned-mb-boss-won` saves at 16 of 80 (the Continue gives +64). No card change; the search and the lever:
+E6's last join: `card-lake-earned-mb-boss-won` saved at 16 of 80 (the Continue gave +64). No card change here; retired by P-S118 below (80 of 80). The search and the lever:
 - **Hit list** (the press file replayed from the gate card): two 32-point hits from the boss (kind 23, life 2048), 12957 (its rush,
   sub-mode 2) and 14563 (its jump, sub-mode 6); nothing else hits. The boss's life is first 0 at 15535
   (`foe_dead(23)`, as in every winning sweep row).
@@ -1003,3 +1003,32 @@ E6's last join: `card-lake-earned-mb-boss-won` saves at 16 of 80 (the Continue g
   were not kept, so no life or message claim is made for them.
 - **Left:** z +23 off the bottom wall at x -123 (a slide along the slanted wall, or a move landing from a jump), or a save at the
   new end place (a moved takeoff start is a question for the user: state identity keeps the place). No card, press or manifest change.
+
+### P-S118: the boss-won end place re-landed by air-tapped jumps (m7-segroute118; card-lake-earned-mb-boss-won at 80 of 80)
+E6's last join retired: `card-lake-earned-mb-boss-won` now saves at 80 of 80 (Continue +0, was +64) on its own press file,
+`config/pc_play_seg_lake_earned_mb_boss_won.press` (the survey entry `card-lake-earned-life-boss-won-survey` keeps the old shared one).
+- **Route:** m7-segroute115fix's no-hit fight (the boss dead at 21374, life 80) and walk back to the z -8159 rail (rest by 21456),
+  the corner sync (ten RIGHT taps, L1 10 / R1 6: (-33, -8399) yaw 2384), DOWN 5 to (-128, -8399), then four jumps, each CROSS 1
+  with one d-pad tap of 1 pass N passes after the takeoff: DOWN at 14 (along the wall), UP at 8, LEFT at 18, DOWN at 18. It lands on
+  (-123, -1, -8376) yaw 2384 by 21860 and stands there; card at 22000, end check at 21998 (was 15998 / 15996).
+- Evidence: build/pc/s118/p5/v089/probe.log passes 10800-22100: hits=0 hp@21998=80
+- **The lever:** CROSS alone jumps straight up (no move); a d-pad tap during the jump gives the player a velocity that lasts to
+  the landing, so the step shrinks with the delay: from (-128, -8399) UP+LEFT at 7..11 moves z +35, +32, +28, +25, +22, UP at 7..11
+  z +24, +22, +20, +17, +15, and a tap at 18-19 moves 0-3. Steps do not add exactly (sub-unit carry: a combination that sums to +23
+  from one start lands 1-3 off from another), so the search swept combinations against many wall starts. A tap together with CROSS
+  (UP+CROSS etc.) or 1 pass after it does not move; yaw stays 2384 through every jump and tap (no L1/R1 needed after the sync).
+- **Search** (open-loop tail runner, `routesearch.py sweep` with a `cmd` runner: the fight-and-rail press file
+  `build/pc/s115f/win/rail21456.press`, then a list of [buttons, hold, gap] from 21460; score as P-S115's, |x+123| + |z+8376| +
+  |y+1| + |yaw-2384|): 347 executions, 344 distinct press scripts, in six sweeps: t0 the corner-sync replay (1); p1 single walk
+  taps and jumps from (-128, -8399) (66); p2 air-tap delays and three wall starts (30); p3 two-jump z combinations (46); p4 four
+  combinations against 21 wall starts (84; best (-123, -8374), 2 off); p5 an additional correction jump from each of the six selected starts (120: 20 three-jump, 80 four-jump and 20 five-jump tails): v089
+  exact, five more at 1 off. All ran locally, niced, 8 jobs (the 2026-11-19 01:00 ruling: live searches stay local).
+- **State identity** (`tools/statecmp.py state build/pc/s115/base2/probe.log@15997 build/pc/s118/p5/v089/probe.log@21998
+  --drop foe`; `foe` is the runner's foe-record field, absent from the old capture): 76 of 79 shared fields equal; differ (3): pass
+  15997 -> 21998, hp 16 -> 80, rand_calls 6668 -> 6750; `pieces`, `recs`, `shots`, flags, Zenny, place and yaw equal. Identity holds.
+- **Closure** (m7-segroute118fix, on the merged tree with master's generated chain table): E6's owner removed from
+  `config/release_chain_table.yaml`, `tools/pc/chain_table.py --write`, then `--check`: "chain_table: ok: the release-chain table
+  matches the manifest". Live totals: 38 links, 0 forges, 36 of 37 cards at full life; row 2 (+18) the only refill.
+- **Release check** on the changed chain (`--config build/pc/s118/rc/sub.yaml`: the 17 ancestors from New Game, boss-won and its 51
+  descendants, 69 entries): 69/69 PASS (`build/pc/release-check/run-g5ui0ee7/results.json` at 12b927e68); the children replay
+  unchanged from the new card (the Continue gave the old card +64 to 80; the new one starts at 80).

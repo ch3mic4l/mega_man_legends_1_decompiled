@@ -7110,6 +7110,13 @@ the actor state at f09. Each table holds five handler addresses. The
 data names carry the overlay ID because the PC linker maps those symbols
 by unprefixed name and the table addresses differ.
 
+## m7-cgen2a r1
+
+`Game_step_frame` runs the stage update during gameplay and when the SUPPORT
+screen waits for the loading transition. The two ordering-table globals are
+shared with other units and overlays. Their symbol names stay as proposals
+`Frame_ordering_tables` for `D_800A4D40` and `Frame_display_buffer_address`
+for `D_80098934`.
 ## m7-retry43o r1
 
 The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 siblings. The setup callers pass a sample span of 0x100, and the helper adjusts the actor's pitch using two ground samples and the speed correction from f4C. The actor kind is unresolved. Renamed parameter `step` to `sample_span`.
@@ -7123,13 +7130,6 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 | `st1d 0x8010253C` | `Stg_link_wait_step` (proposed) | Counts the signed timer to 60, handles the selected link or starts animation 7, then resets the timer and advances state. |
 | `st19 0x80111458` | `func_80111458` retained | Handles f10 phases 0, 0xA and 0x32, including a scratchpad-indexed table update and a saved-position change. The actor kind is unknown. |
 | `st08 0x8010F6C4` | `Stg_route_limit_speed` (proposed) | An actor ahead on the same axis cell can reduce the target speed or stop it. The st05 and st06 copies share the equivalence fixture. |
-
-### m7-retry45o
-
-| Symbol | Name | Evidence |
-|---|---|---|
-| st16 `func_80100A7C` | `Stg_switch_linked_records` (proposed) | At step zero, sets the f24 record to phase 2, clears mask 0x02 on the f28 and f2C records, then clears mask 0x01 on the player. Proposed locals are `step`, `linked`, `linked28`, `flags` and `player`. The FAKEMATCH body keeps the promoted spellings. |
-| st15 `func_801003A0` | `Stg_epilogue_switch_child_modes` (proposed) | Reconfigures the six epilogue child records when a callback step begins and sets the f24 child's mode at frame 0x96. Kept the callback symbol and named `handler_record`, `scene`, `linked_obj`, `child` and `clear_lock`. |
 ## m7-matchsweep4fix2 r1
 - `StgShooter308.f80_init` -> `prev_f80` (StgRec 0x348): `func_8010AC9C` stores f80 there at init, and `func_8010B548` compares f80 with
   it and stores the current f80 back before it returns (`src/ovl/st0a/text_80108794.c`, the `sub + 0x40` store), so the word holds the
@@ -7148,3 +7148,30 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 ## m7-partstore1 r1
 
 - st0d `func_80109944` → `St0d_animation_preview_init`. Kind 0x55 dispatches this stage setup handler. It initializes and starts preview animation 0, which the update handler cycles on input. The existing PC fixture follows the renamed overlay symbol.
+### m7-retry45o
+
+| Symbol | Name | Evidence |
+|---|---|---|
+| st16 `func_80100A7C` | `Stg_switch_linked_records` (proposed) | At step zero, sets the f24 record to phase 2, clears mask 0x02 on the f28 and f2C records, then clears mask 0x01 on the player. Proposed locals are `step`, `linked`, `linked28`, `flags` and `player`. The FAKEMATCH body keeps the promoted spellings. |
+| st15 `func_801003A0` | `Stg_epilogue_switch_child_modes` (proposed) | Reconfigures the six epilogue child records when a callback step begins and sets the f24 child's mode at frame 0x96. Kept the callback symbol and named `handler_record`, `scene`, `linked_obj`, `child` and `clear_lock`. |
+## m7-retry41m r1
+- `Pickup_reach` (`main 0x80097EEC`) and `Pickup_amounts` (`main 0x8008A678`): named when Stage_effect_pickup_test went MATCHING with them typed
+  (flat `u16 []`: four halfwords a kind, and eight a mode row whose second half is splat's label `D_8008A680`, kept as its
+  own `u16 []` extern). Their only reader is that function. Locals of the function (`pos`, `entry`, `dx`, `reach`, `rise`) already say what they hold.
+- The two `docs/naming.md` rows could not be added: the file is 49 bytes under the 512 KiB hygiene cap (`tools/check_hygiene.py`), so
+  they stand here until the orchestrator splits it: `main 0x80097EEC` `Pickup_reach` (was `D_80097EEC`, data, `u16 []` reach, four per kind
+  f03 and entry f0A) and `main 0x8008A678` `Pickup_amounts` (was `D_8008A678`, data, `u16 []`, eight per mode byte D_800C1B6B).
+- m7-retry41mfix r1: Stage_effect_pickup_test is FUNCTIONAL again (its indexes reach past the linked `Pickup_amounts` / `Pickup_reach`
+  objects: the m7-retry41m r1 review, finding 1). The names `Pickup_reach` and `Pickup_amounts` stay: they name the tables the function
+  reads, whatever its tier.
+## m7-framesib2 r1
+- st1d `func_8010CF78` (MATCHING, frame R2): parameter `rec_bytes` (the table's `u8 *` argument), locals `owner` (the object id f0C
+  names) and `links[2]` (the objects ids f0D and f0E name). The function keeps its `func_` name: it is state 1 of the step table
+  `D_80114E2C` (state 0 `func_8010CDE4`, state 2 the release `func_8010D084`) and the objects' identities are unknown.
+## m7-retry44m r1
+- main `Moji_draw_DD_list_cursor` (was `func_80058F18`, MATCHING in this task): the proposed name taken now that the function is plain C
+  (symbols file, the C, `include/mojislot.h`, the test file `src/pc/functest/Moji_draw_DD_list_cursor.c` and its registry row). Short
+  comment (4 lines). Locals were already role names (`old` the cursor before the move, `cur` its zero-extended byte, `bit` the slot's
+  bit of `D_80098B30`, `held` / `edge` the pad words); unchanged.
+- main `func_8005A634` and `func_80030D30` are FAKEMATCH (no naming pass needed); `func_8005A634`'s new local `script` is the command
+  script word +0x6C read once (formlint).
