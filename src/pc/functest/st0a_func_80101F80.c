@@ -24,6 +24,7 @@ static void st11_tick(u8 *r) { __real_st11__func_801007CC(r); }
 static int calls_rand,calls_step,calls_restart,calls_free,calls_effect,calls_collision,calls_damage,changed;
 enum { CALL_RAND=1, CALL_DAMAGE, CALL_DISPATCH, CALL_RELEASE, CALL_ANIMATION,
        CALL_COLLISION, CALL_EFFECT };
+static u8 effect_arg;
 static unsigned call_sequence[8],call_count;
 static void record_call(unsigned call) {
     FT_CHECK(call_count<8);
@@ -46,7 +47,7 @@ static void release_actor(u8 *r) { record_call(CALL_RELEASE); FT_CHECK(r==ps1ram
 static s32 effect(u8 *a,s32 b,s32 c,s32 d,s32 e,u8 *f,s32 g,s32 h,s32 i) {
     StgRec *r=(StgRec *)(ps1ram+REC); record_call(CALL_EFFECT); calls_effect++;
     FT_CHECK(a==(u8 *)&r->f354 && f==(u8 *)&r->f35C);
-    FT_CHECK(b==0x28 && c==0 && d==0x8000 && e==0x35 && g==0x4000000 && h==0x800000 && i==0x80);
+    FT_CHECK(b==0x28 && c==0 && d==0x8000 && e==effect_arg && g==0x4000000 && h==0x800000 && i==0x80);
     FT_CHECK(r->f354.x==-25 && r->f354.y==-40 && r->f354.z==45 && r->f354.w==99);
     return 0;
 }
@@ -70,8 +71,10 @@ void functest_st0a_func_80101F80(void) {
         u16 dispatched_flags=flags[k]|(v?1:0);
         unsigned expect_damage=member>=2 && (flags[k]&0x104)==0x104;
         unsigned expected[8],n=0,j;
+        /* Exercise the shadow update with zero and nonzero f01. */
+        effect_arg=inhibit?0:0x35;
         memset(r,0,sizeof *r); memcpy(ps1ram+tables[member]+modes[m]*4,&target,4);
-        r->f06=inhibit?0x80:0; r->f00=f00; r->f01=0x35; r->f09=modes[m]; r->state=7; r->f0B=8; r->fAC=0x7f;
+        r->f06=inhibit?0x80:0; r->f00=f00; r->f01=effect_arg; r->f09=modes[m]; r->state=7; r->f0B=8; r->fAC=0x7f;
         r->pos=(StgPos){-25,0,45,99}; r->sub.flags=flags[k]; r->f352=cooldown; r->f37E=release_timer; r->f80=speeds[s];
         memset((u8 *)r+0x1c /* PS1-layout */,0x69,16); memset((u8 *)r+0x54 /* PS1-layout */,0x39,8); /* PS1-layout */
         memcpy(oldfix,(u8 *)r+0x1c /* PS1-layout */,16); memcpy(oldrot,(u8 *)r+0x54 /* PS1-layout */,8); /* PS1-layout */
