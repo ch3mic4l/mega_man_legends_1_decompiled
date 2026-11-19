@@ -46,7 +46,13 @@ typedef struct {
                   * the other loads are lhu but only feed halfword stores (func_8005ACA8, Moji_sub_00_frame_unfold's updates), where the signedness does not show */
     u32 prim[7]; /* 0x98: the primitives of func_8005BCE4 (two flat, then four gradient), the last word is unused here */
     u16 hB4, hB6;
-    u16 hB8, hBA;
+    union {
+        struct {
+            u16 hB8; /* 0xB8: the held pad buttons */
+            u16 hBA; /* 0xBA: the pad buttons pressed this frame (edge) */
+        } h;
+        u32 w; /* 0xB8..0xBB as one word (hB8 low, hBA high), read so by the list cursors' button tests */
+    } pad;
     u16 hBC;
     u16 hBE;
     u16 hC0;
