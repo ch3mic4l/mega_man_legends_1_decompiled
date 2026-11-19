@@ -844,7 +844,7 @@ void func_800322A8(u8 *, s32, s32);
 /* Per-stage setup: switch on the stage id D_800C4C58. Some ids start sound slot n
  * with func_800322A8(rec, n, 0); some reset the sub-record at +0x4E0 with
  * func_80114FC4 and the table index 4..8. Ids 0x168 and 0x214 share index 8. */
-void func_80114E60(StgRec *rec) {
+void St19_setup_stage_entry(StgRec *rec) {
     /* Typed sub-record pointer, used by the five func_80114FC4 calls, whose second
      * parameter really is St19Ent * (it writes all its fields): ruling (b), 2026-11-01. */
     St19Ent *ent = (St19Ent *)rec->f4E0; /* PS1-layout */

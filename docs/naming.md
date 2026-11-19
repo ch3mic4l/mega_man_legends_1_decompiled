@@ -547,6 +547,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st19 0x80111B1C` | `St19_load_stage_request` | func | Copies a table row into the stage request at `D_800C3558`, sets the stage index to 0x19, and stores the supplied entry index. [m7-names61 r1](naming-log.md#m7-names61-r1) |
+| `st19 0x80114E60` | `St19_setup_stage_entry` | func | Selects sound and sub-record setup calls from the stage ID in `D_800C4C58`. [m7-names61 r1](naming-log.md#m7-names61-r1) |
+| `st17 0x80100BD0` | `St17_init_row_table` | func | Sets up a stage object and three row entries before calling `Stg_row_table_alloc`. [m7-names61 r1](naming-log.md#m7-names61-r1) |
+| `st19 0x80104B80` | `St19_step_part_damage` | func | Applies damage to two tracked parts and spawns or moves their markers after their hit points fall below zero. [m7-names61 r1](naming-log.md#m7-names61-r1) |
 | `st17 0x8010052C` | `St17_install_scratchpad_tables` | func | Installs six stage table addresses in scratchpad 0x58 through 0x6C and clears `D_800B5320`. [m7-names60 r1](naming-log.md#m7-names60-r1) |
 | `st17 0x80117A40` | `St17_request_entry_2arg` | func | Requests stage 0x17 with the supplied entry mode and resets the associated fields in the stage request record identified in `include/stgreq_ids.h`. Its first argument is unused. [m7-names60 r1](naming-log.md#m7-names60-r1) |
 | `st17 0x80117BEC` | `St17_copy_title_record_entry` | func | Reads a descriptor from `D_801219C8` and copies its halfwords into the selected title record in `D_800BBA94`. [m7-names60 r1](naming-log.md#m7-names60-r1) |
@@ -560,7 +564,7 @@ What happens elsewhere (measured on the loader rename):
 | `st05 0x80105944` | `St05_step_flag_608` | func | Consumes scene flag 0x608 to advance the handler, then uses its timer and later scene flags to update the record at `D_80138040`. [m7-names59 r1](naming-log.md#m7-names59-r1) |
 | `st05 0x80105AA8` | `St05_step_flag_609` | func | Consumes scene flag 0x609 and updates the record at `D_80138044` as the handler and its timer advance. [m7-names59 r1](naming-log.md#m7-names59-r1) |
 | `st05 0x8012B484` | `St05_spawn_kind_1F` | func | Allocates a record with `func_80031518` and initializes kind 0x1F, position, sub-kind, owner index and slot. [m7-names59 r1](naming-log.md#m7-names59-r1) |
-| `st05 0x8012AFA0` | `St05_finish_scene_from_flags` | func | Proposed. Requires flags 0x671 and 0x672, then selects a scene from 0x575 and 0x576 and updates completion flags. The rename waits for the D16 store in its caller `func_8012AB24`. [m7-names59 r1](naming-log.md#m7-names59-r1) |
+| `st05 0x8012AFA0` | `St05_finish_scene_from_flags` | func | Requires flags 0x671 and 0x672, then selects a scene from 0x575 and 0x576 and updates completion flags. [m7-names61 r1](naming-log.md#m7-names61-r1) |
 | `st05 0x8012C1F4` | `St05_step_message_32` | func | Requests message 0x32 through `func_80053A08` after the player readiness check and waits for the message and sound before resetting the record. [m7-names59 r1](naming-log.md#m7-names59-r1) |
 | `st05 0x8012C29C` | `St05_step_message_34` | func | Requests message 0x34 through `func_80053A08` after the player readiness check and waits for the message and sound before resetting the record. [m7-names59 r1](naming-log.md#m7-names59-r1) |
 | `st1a 0x80126780` | `Stg_init_tile_pair_flag_56` | func | Tests scene flag 0x56 during initialization and uses `Map_cell_tile` and `func_8003AC9C` to update two tiles when set. [m7-names59 r1](naming-log.md#m7-names59-r1) |
