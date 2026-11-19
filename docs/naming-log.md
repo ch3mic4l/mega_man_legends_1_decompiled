@@ -7158,3 +7158,7 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 - m7-retry41mfix r1: Stage_effect_pickup_test is FUNCTIONAL again (its indexes reach past the linked `Pickup_amounts` / `Pickup_reach`
   objects: the m7-retry41m r1 review, finding 1). The names `Pickup_reach` and `Pickup_amounts` stay: they name the tables the function
   reads, whatever its tier.
+## m7-framesib2 r1
+- st1d `func_8010CF78` (MATCHING, frame R2): parameter `rec_bytes` (the table's `u8 *` argument), locals `owner` (the object id f0C
+  names) and `links[2]` (the objects ids f0D and f0E name). The function keeps its `func_` name: it is state 1 of the step table
+  `D_80114E2C` (state 0 `func_8010CDE4`, state 2 the release `func_8010D084`) and the objects' identities are unknown.
