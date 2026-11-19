@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 
 | lane | scope | state |
 |---|---|---|
+| lane1 | m7-cgen2b r1: eight stage codegen retries from f5811ac9b | in review: 1 FAKEMATCH (332 B), 7 FUNCTIONAL (4,400 B); figures in docs/hard-m7-cgen2b.md; farm test: lane tip (orchestrator) |
 | lane1 | m7-heldmatch1 r1: the 16 held-match and D7 cast-screen rows from 474858fd2 | in review: 5 FAKEMATCH (1,296 B), 11 FUNCTIONAL (4,072 B); linked results and held forms in docs/hard-m7-heldmatch1.md; farm test: lane tip (orchestrator) |
 | lane4 | m7-typefields2 r1, typed-field census and st14 boss work area from 8f0b88b2e | review fix m7-typefields2fix2: 2 st14 boss routines back to FUNCTIONAL (748 B), both fixtures restored. Record-kind proposal in docs/record-kinds.md and trials in docs/hard-m7-typefields2.md. Farm test: lane tip (orchestrator) |
 | swfix | m7-uptown1 r1: retire E3 (`card-lake-earned-mb-uptown-win`, the Uptown boss join +48) by inputs; only the Uptown leg and its direct children; BASE 490b926bc | in review: not retired: a routesearch beam wins the fight with no hit (life 96 at 29960), but the save image's stage window record states (+0xA85..+0xA90, `D_800BD3B8` group 3) differ and sub-city 1 replays 6,466 of 6,510 state lines, so the entry is unchanged (docs only, a question in the report); farm test: lane tip (orchestrator) |
