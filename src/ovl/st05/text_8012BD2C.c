@@ -866,7 +866,8 @@ extern StgCountRec D_800C1BA0[];
 #endif
 
 /* The st05 timed-trial kind (func_8012BD2C, func_8012BF74; table row f0E, entry index f0F): its word at +0x48 is a 32-bit timer, cleared
- * as one word in state 3, counted up (or down) each frame and compared unsigned with D_801379E4[f0F].limit[count] (m7-union1 R1). */
+ * as one word in state 3, counted up each frame while f0D is 0 (otherwise f0D itself counts down) and compared unsigned with
+ * D_801379E4[f0F].limit[count] (m7-union1 R1). */
 typedef struct St05TrialRec {
     STG_REC_HEAD_PREFIX
     u8 f0F;         /* 0x0F, the entry index, read as a signed byte */
@@ -967,8 +968,8 @@ extern u8 D_80138018;
 void func_80053AA4(s32 slot);
 u8 func_8012B788(StgRec *r);
 s32 func_8012BA14(StgRec *r);
-/* When f0D (signed byte) is 0 adds 1 to the word at +0x48; otherwise (when it is a multiple of 7: func_8001A050(0x169, player pos)) subtracts 1
- * from it. Then switches on func_8012B788(record). Result 1: state = 0, f09 += 1. Result 2: func_8001A050(0x16A, player pos),
+/* When f0D (signed byte) is 0 adds 1 to the word at +0x48; otherwise subtracts 1 from f0D itself (first, when f0D is a multiple of 7:
+ * func_8001A050(0x169, player pos)). Then switches on func_8012B788(record). Result 1: state = 0, f09 += 1. Result 2: func_8001A050(0x16A, player pos),
  * D_80138018 = func_8012BA14(record), f09 += 1, and state = 3 if D_80138018 is nonzero and the count of entry f0F is 3 and
  * Sce_flag_test(f0F + 0x201) is 0 (else 2); with D_80138018 0 the same test gives 5 (else 4). Result 3: func_8001A050(0x167, ...), then as 0.
  * Result 0: when the word at +0x48 is at least D_801379E4[f0F].limit[count], state = 1 and f09 += 1. Last, when f09 is 2:

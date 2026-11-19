@@ -1,6 +1,7 @@
 /* DATA-OK: synthetic RAM, lookup rows and counts only. PS1-layout model of
  * the six asm cases and default, gates, signed row indices, ordered calls/stores.
- * The entry index f0F is 0..2 (the game's entries) wherever the counts are read.
+ * The entry index f0F is 0..2 (the game's entries) wherever the counts are read;
+ * the counts are nonzero patterns plus a deliberate zero run of states 4 and 5.
  * Whole-record call snapshots include mutations to fields later reloaded. */
 #include "functest.h"
 #include "wraps.h"
@@ -83,6 +84,15 @@ void functest_st05_func_8012BD2C(void) {
     ft_gen_hook=hook; ft_st05_collision_wrap=1;
     for(state=0;state<256;state++) for(mode=0;mode<3;mode++) run(state,state,state%8,state);
     for(state=0;state<6;state++) for(index=0;index<256;index+=17) for(gate=0;gate<8;gate++) for(mode=0;mode<3;mode++) { run(state,index,gate,255); run(state,index,gate,(index+gate)&127); }
+    /* Zero counts (main starts them at zero): both open-gate paths (states 4 and 5) for entries 0..2, the message
+     * arguments asserted as the bare offsets 0x4E / 0x64 plus entry * 4. */
+    for(i=0;i<3;i++) memset(ps1ram+0xC1BA0+i*48,0,4);
+    for(index=0;index<3;index++) for(mode=0;mode<3;mode++) {
+        run(4,index,0,255);
+        if(mode==0) FT_CHECK(count==2 && events[0].kind==FTG_53A08 && events[0].a==0 && events[0].b==0x4Eu+index*4);
+        run(5,index,0,255);
+        if(mode==0) FT_CHECK(count==4 && events[2].kind==FTG_53A08 && events[2].a==3 && events[2].b==0x64u+index*4);
+    }
     ft_gen_hook=old; ft_st05_collision_wrap=oldflag;
     memcpy(ps1ram+REC,saved,WIN); memcpy(ps1ram+ROWS,rows,RSIZE); memcpy(ps1ram+COUNTS,counts,CSIZE); memcpy(ps1ram+0x98700,globals,sizeof(globals));
 }
