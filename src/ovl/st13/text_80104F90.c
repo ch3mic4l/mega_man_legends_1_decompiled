@@ -660,10 +660,11 @@ extern u32 D_80098A58;
  * starts the use animation (sound 0x178, the byte +0x0E set to +-0xC or 4/0xC and the sub-state +0x09 to 1, 2 or 5, and for +0x05 & 0xF == 2 it
  * puts the player in mode 3 with its position saved at +0x428..+0x442); otherwise it clears bit 6 of the player's +0xBD and goes back to state 0.
  */
-/* FAKEMATCH(D7, edited body): the &gate sub-record address (StgTurnGateRec form 2, 2026-11-18 19:45) is formed at entry and read once, for the heading, after the flag calls (D7, refused 2026-10-26 / 11-02). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof; functest st13_func_80105F14 (src/pc/functest/st13_func_80105F14.c) is registered. */
 void func_80105F14(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgTurnGate2C *gate = &((StgTurnGateRec *)obj)->gate;
+    u8 *p2c = (u8 *)obj + 0x2C; /* PS1-layout: the halfword at +0x32 */
     s32 msg_flags;
     s32 heading_sfx; /* matching form: one local for the heading and for the sound number (separate locals change the temporaries of the player copy: 12 listing lines) */
     StgPos *snd_pos;
@@ -678,7 +679,7 @@ void func_80105F14(StgRec *obj) {
             msg_flags = 0;
         }
         if (obj->state == 0) {
-            heading_sfx = gate->rot.vy;
+            heading_sfx = *(s16 *)(p2c + 6); /* PS1-layout */
             if (((heading_sfx + 0x620) & 0xFFF) < pl->rot.y && pl->rot.y < ((heading_sfx + 0x9E0) & 0xFFF) && pl->f184 == PS1_A(obj)) {
                 obj->state = 1;
                 pl->f184 = 0;
@@ -761,6 +762,9 @@ void func_80105F14(StgRec *obj) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80105F14);
+#endif
 
 extern u8 D_800B526D;
 
