@@ -2648,7 +2648,8 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106380);
 /* Sets f54 to 0 for the duration (restored at the end) and clears fEC; sets bit 0 of fEC if func_8004B414(rec) & 0xF00. While the byte f74 is 0,
  * compares func_80048E6C(rec) with the halfword at +0x2E: if they differ and the byte at +0x75 is 0, restores pos and fix from pos2 and fix2 and
  * sets bit 2 of fEC; if equal, sets pos.y and fix2.y from it. Then sets bit 1 of the word at +0xEC. */
-/* FAKEMATCH(D7): the raw +0xCC block pointer is formed before func_8004B414 and func_80048E6C and used once after them, for the word at +0xEC (D7, refused 2026-10-26 / 11-02; R1/R2 cover typed real members only) */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: byte-identical C, but the halfword read `*(s16 *)((u8 *)rec + 0x2E)` reads inside the declared `u32 f2C` (a cast read over a wider field, a UB class that stays FUNCTIONAL; m7-matchsweep2 r1 review), and the raw +0xCC pointer is held across func_8004B414 and func_80048E6C (D7); kept as the PC body, the PS1 build is INCLUDE_ASM. Functest: st0e_func_8010645C. */
 void func_8010645C(StgRec *rec) {
     StgMove *m;
     u32 saved_f54;
@@ -2679,6 +2680,9 @@ void func_8010645C(StgRec *rec) {
     }
     rec->f54 = saved_f54;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010645C);
+#endif
 
 /* fF8 = 0; copies pos to +0xF0 and takes 0x28 off the halfword at +0xF2; func_800341BC(rec + 0xF0, 0x28, 0, 0x8000,
  * f01, rec + 0xF8, (halfword at +0x108) | 0x04080000, 0x800000, 0). */
