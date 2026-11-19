@@ -2494,11 +2494,11 @@ void func_8010F3DC(StgRec *rec) {
 void func_8010F6C4(StgRec *obj, StgRec *other) {
     StgSubCC *cell = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     StgSubCC *other_cell = (StgSubCC *)((u8 *)other + 0xCC); /* PS1-layout */
-    /* Four flag bytes combine to at most 0x3FFF. Widening directions or either axis cell
-     * gives 568 B instead of 572 B and 33 to 35 differing lines. */
+    /* Four flag bytes combine to at most 0x3FFF. Widening directions gives 568 B
+     * instead of 572 B and 33 differing lines. */
     u16 directions;
     s16 obj_axis_cell;
-    s16 other_axis_cell;
+    s16 other_axis_cell; /* Widening either axis cell gives 568 B and 34 or 35 differing lines. */
     s32 distance_limit;
     s32 signed_distance;
     s32 speed_delta;
@@ -2508,10 +2508,12 @@ void func_8010F6C4(StgRec *obj, StgRec *other) {
     directions = obj->fD9 | (obj->fD8 << 2) | (other->fD9 << 4) | (other->fD8 << 6);
     if (directions & 1) {
         obj_axis_cell = (obj->pos.z >> 9) + 0x40;
+        /* See docs/hard-m7-retry45o.md for the position and f09 cache trials. */
         other_axis_cell = (other->pos.z >> 9) + 0x40;
         if (obj->f09 == 2 && (directions & 0xC) == 8) {
             obj_axis_cell += 1;
         }
+        /* The same log records the separate other->f09 cache trial. */
         if (other->f09 == 2 && ((directions & 0x30) == 0 || (directions & 0xF3) == 0xB3 || (directions & 0xF3) == 0x91)) {
             other_axis_cell += 1;
         }
@@ -2528,6 +2530,7 @@ void func_8010F6C4(StgRec *obj, StgRec *other) {
     if (obj_axis_cell != other_axis_cell) {
         return;
     }
+    /* See docs/hard-m7-retry45o.md for the obj->f44 cache trial. */
     speed_delta = obj->f44 - other->f44;
     distance_limit = (speed_delta * ((speed_delta >> 4) + 6)) >> 4;
     if (obj->f44 > 0x100 || obj->f44 == 0) {
