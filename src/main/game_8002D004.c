@@ -1972,7 +1972,7 @@ s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c) {
 /* FAKEMATCH(frame-pad, edited body): frame_gap[2] pads sp+0x1C..0x27, covered only by the sibling func_8003EEC0 in another file, game_8003BE40.c (refused 2026-11-07) */
 s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
     s32 work[3];
-    s32 frame_gap[2]; /* unused: the frame slot sp+0x1C..0x27 that func_8003EEC0 also leaves unused */
+    s32 frame_gap[2]; /* never used (the marker above names the device) */
     s32 distance, result;
     work[0] = to[0] - from[0];
     work[1] = to[1] - from[1];
