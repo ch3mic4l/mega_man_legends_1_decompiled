@@ -350,9 +350,7 @@ extern u8 D_800C4C51;
  * (re)started (flag bit 2, func_8002F9C4, size words 0x02000200/0x200/0x4210, motion cleared, both text cursors of the sub-record at +0x4E0 reset, animation 5); for 0x16..0x3D and
  * from 0x1AF up it is handed to func_80032488. Then the scene word picks the text cursor setting (func_801098B4: the first text, func_801098D4: the second; the argument
  * selects the string) and func_801098F4 steps the cursors. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the raw +0x4E0 cursor and the scene record's address are held across calls (D7, addr-across-call; no functest yet); the cast
- * word store at +0x15C is STG_SET_SCALEZ_COLOUR (m7-matchsweep2), and the body builds byte-identical (tools/diff.py --nonmatching). */
+/* FAKEMATCH(D7, addr-across-call): the raw +0x4E0 cursor is formed at entry and passed to calls after func_8002F9C4 and func_800322A8 (D7, refused 2026-10-26 / 11-02), and the scene record's address is held across those calls to the word read at +0x10 (addr-across-call, refused 2026-11-02 / 11-03) */
 void func_80109A58(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u8 *cur = (u8 *)obj + 0x4E0; /* PS1-layout */
@@ -405,9 +403,6 @@ void func_80109A58(ObjHdr *h) {
         func_801098F4(obj, cur);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109A58);
-#endif
 
 void func_8010A3A8(void *arg0, void *arg1);
 extern u32 D_8011BAF4[];
