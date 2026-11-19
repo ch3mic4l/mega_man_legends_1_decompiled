@@ -88,6 +88,8 @@ sheet's longer "Before the report" list instead (it contains these four).
   item named as not done in the summary, its best result and its lever; `STATUS: BLOCKED` only when the task cannot go on at all
   (a BLOCKED report fails the task and no review is dispatched). Settle each line it prints, or say in the report why it is wrong.
 
+Put task scratch in `~/.cache/mml-tmp/<task>` or the session scratchpad, remove it at task end, and never use bare `/tmp`.
+
 **Keep your context small.** Every turn re-reads the whole session, so a big context costs on every step after it.
 - Pipe build and tool output through `| tail -n 20` or `| grep`. Never page through logs.
 - Read files by line range (`sed -n A,Bp`, `Read` with offset and limit), not whole.
@@ -127,6 +129,8 @@ sheet's longer "Before the report" list instead (it contains these four).
   only when the farm can't give a verdict (a `functest_farm:` error and no `pc-functest FARM:` line) or its wait is over 2 hours; say
   so in the report. `tools/local_window.py` checks the window (exit 0 inside, 1 outside); the `-farm` targets apply the rule themselves
   (`functest_farm.py --local-in-window`: a `pc-functest LOCAL:` line naming its reason).
+
+- Never target a farm host. The farm places jobs.
 
 **Rule conflicts stop that part (user 2026-11-17, speedup item 5).** When a brief rule or a user ruling cannot be met (two rules contradict,
 or the work can be done only by breaking one), do not commit that part: leave it out, keep going with the rest, and ask it as a question in

@@ -5,6 +5,7 @@ cleanup on every path (success, failure, error, deadline, Ctrl-C, cancel that ca
 
 The fake ssh runs the command with `bash -c` on this machine, with the fake `farm` first in PATH; the fake `farm` keeps its jobs in a JSON file and runs a
 job's command (`bash ftjob.sh bNNN`, the real generated script) when it is submitted. The fake `pc_functest` takes its behaviour per function from a JSON file."""
+import fcntl
 import json
 import os
 import re
@@ -69,16 +70,13 @@ FAKE_FARM = r'''#!{python}
 import json, os, subprocess, sys, time
 state = os.environ["FAKE_FARM"]
 sp, cp = os.path.join(state, "state.json"), os.path.join(state, "cfg.json")
-st = json.load(open(sp)) if os.path.exists(sp) else {{"jobs": [], "calls": [], "next": 1, "waits": 0, "cancels": []}}
 cfg = json.load(open(cp))
+st = json.load(open(sp)) if os.path.exists(sp) else {{"jobs": [], "calls": [], "next": 1, "waits": 0, "cancels": []}}
 def save():
     # write then rename: a test reading state.json while this runs must never see a half-written file (m7-pcplay55)
     with open(sp + ".tmp", "w") as f:
         json.dump(st, f)
     os.replace(sp + ".tmp", sp)
-NODES = """NODE     CPU            AVX2  DATA  MODE   USERS  ORDER  FREE CPU  FREE MEM  RUNNING
-big-box  Ryzen 9 5900X  yes   ok    nfs    all    1      20/24     50G       0
-"""
 a = sys.argv[1:]
 st["calls"].append({{"argv": a, "cwd": os.getcwd()}})
 cmd = a[0]
@@ -86,6 +84,7 @@ def jid():
     st["next"] += 1
     return "j%07d" % st["next"]
 if cmd == "map":
+    assert "--node" not in a
     i = 1
     opts = {{}}
     while a[i].startswith("-"):
@@ -105,10 +104,6 @@ if cmd == "map":
             print(x["id"], x["argv"][-1])
         save()
         sys.exit(0)
-    if opts.get("--node") in cfg.get("offline", []):
-        print("farm: machine '%s' is not online right now" % opts["--node"], file=sys.stderr)
-        save()
-        sys.exit(2)
     group = "g%07d" % st["next"]
     attempt = int(key.split("@")[0].rsplit("-a", 1)[1]) if key else 1
     jobs = []
@@ -120,22 +115,24 @@ if cmd == "map":
     for job in jobs:
         arg = job["argv"][-1]
         lost = cfg.get("lost", [])
-        if arg in cfg.get("batch_node", {{}}) and not opts.get("--node") and attempt == 1:
-            job["node"] = cfg["batch_node"][arg]        # m7-ftslow2: the first attempt's machine, per batch (default fake-node)
+        if job["where"] == "local" or (job["where"] == "any" and (cfg.get("node_all") or arg in cfg.get("node_batches", []))):
+            job["node"] = "chris-box"
+        elif opts.get("--avx2"):
+            job["node"] = "fake-ryzen"
+        if attempt > 1:
+            job["node"] = cfg.get("retry_node", job["node"])
+        job["node"] = cfg.get("batch_node", {}).get(arg, job["node"])
         start_error = cfg.get("start_error", {})
         if arg in start_error:
-            job.update(state="done", active=False, exit=0, log=start_error[arg], node=opts.get("--node") or "newfarm")
+            job.update(state="done", active=False, exit=0, log=start_error[arg], node=cfg.get("batch_node", {}).get(arg, "newfarm"))
         elif arg in lost and (attempt == 1 or cfg.get("lost_always")):
             job.update(state="lost", active=False, reason="lost: node went offline")
         elif arg in cfg.get("oom", []) and attempt == 1:
             job.update(state="failed", active=False, reason="out of memory (limit %s)" % opts.get("-m"), exit=137)
-        elif ((arg in cfg.get("time_limit", []) and attempt == 1) or (opts.get("--node") and cfg.get("time_limit_pinned"))
-              or (cfg.get("time_limit_overflow") and attempt > 1 and not opts.get("--avx2") and not opts.get("--node"))):
-            job.update(state="failed", active=False, reason="time limit (38m0s) reached", node=opts.get("--node") or "newfarm")
+        elif arg in cfg.get("time_limit", []):
+            job.update(state="failed", active=False, reason="time limit (38m0s) reached")
         elif arg in cfg.get("broken", []):
             job.update(state="failed", active=False, reason="exit code 3", exit=3)
-        elif arg in cfg.get("queue_avx2", []) and opts.get("--avx2") and not (cfg.get("start_on_cancel") and attempt > 1):
-            pass                        # m7-farmfit1: the AVX2 machines are full: this batch stays queued until it is cancelled
         elif arg in cfg.get("start_late", []) and attempt == 1:
             job.update(state="running", deferred=True)      # it started: it runs (and ends) at the next `farm wait`
         elif cfg.get("hold"):
@@ -143,17 +140,9 @@ if cmd == "map":
         elif cfg.get("queue"):
             pass                        # the farm is full: the job stays queued until it is cancelled
         else:
-            env = dict(os.environ, FARM_NODE="fake-node", FARM_CPUS="1")
-            if opts.get("--avx2"):      # the Ryzen lab machines only
-                job["node"] = env["FARM_NODE"] = "fake-ryzen"
-            if cfg.get("queue_avx2") and attempt > 1 and not opts.get("--avx2") and not opts.get("--node"):
-                job["node"] = env["FARM_NODE"] = "dl360"   # the overflow resubmit: a non-AVX2 machine
-            if job["node"] != "fake-node":                  # batch_node
-                env["FARM_NODE"] = job["node"]
-            if opts.get("--node"):      # pinned (m7-ftslow1: the retries go to big-box / white-box)
-                job["node"] = env["FARM_NODE"] = opts["--node"]
+            env = dict(os.environ, FARM_NODE=job["node"], FARM_CPUS="1")
             run_cwd = os.getcwd()
-            on_node = job["where"] == "local" or (job["where"] == "any" and (cfg.get("node_all") or arg in cfg.get("node_batches", [])) and attempt == 1)
+            on_node = job["node"] == "chris-box"
             if on_node:
                 # the node sees its own copy of the folder and data share at the same in-job paths: emulate that mapping (nfs prefix -> node prefix)
                 run_cwd = run_cwd.replace(cfg["nfs_runs"], cfg["node_runs"], 1)
@@ -209,12 +198,6 @@ elif cmd == "wait":
         sys.exit(124)
     save()
     sys.exit(0 if all(x["state"] == "done" for x in jobs) else 1)
-elif cmd == "nodes":
-    save()
-    if cfg.get("nodes_rc"):
-        print("farm: cannot read the nodes", file=sys.stderr)
-        sys.exit(cfg["nodes_rc"])
-    print(cfg.get("nodes", NODES))
 elif cmd == "cancel":
     target = a[-1]
     st["cancels"].append(target)
@@ -224,9 +207,6 @@ elif cmd == "cancel":
     for x in st["jobs"]:
         if x["id"] == target:
             x.update(state="cancelled", active=False)
-            started = cfg.get("start_on_cancel")
-            if started is True or x["argv"][-1] in (started or []):
-                x.update(started=time.time(), exit=143, reason="cancelled by user")
     save()
 else:
     save()
@@ -277,6 +257,10 @@ elif b == "hang_off_ryzen":      # a crowded Xeon runs it past its cap, a Ryzen 
     if os.environ.get("FARM_NODE") not in ("fake-ryzen", "big-box", "white-box"):
         time_out()
     print("pc-functest: PASS (%d checks, 1 function(s))" % (len(f) + 1))
+elif b == "hang_on_newfarm":
+    if os.environ.get("FARM_NODE") == "newfarm":
+        time_out()
+    print("pc-functest: PASS (1 checks, 1 function(s))")
 elif b in ("diag_then_hang", "faildiag_then_hang", "san_then_hang"):     # a real failure, then a timeout off the Ryzens, then a clean run there (m7-fttimeout1 r2)
     if os.environ.get("FARM_NODE") not in ("fake-ryzen", "big-box", "white-box"):
         if b == "diag_then_hang":
@@ -419,7 +403,7 @@ def last_line(capsys):
     return out[-1] if out else ""
 
 
-PASS_RE = re.compile(r"^pc-functest FARM: PASS \((\d+) checks, (\d+) function\(s\); (\d+) job\(s\), (?:\d+ overflowed(?: \([^)]*\))?, )?(\d+) s wall, peak (\d+) MB\)$")
+PASS_RE = re.compile(r"^pc-functest FARM: PASS \((\d+) checks, (\d+) function\(s\); (\d+) job\(s\), (\d+) s wall, peak (\d+) MB\)$")
 
 
 def test_pass_and_cleanup(env, capsys):
@@ -486,9 +470,8 @@ def test_timeout_is_a_failure_of_that_function(env, capsys):
 
 
 @pytest.mark.usefixtures("fake_timeout")
-def test_a_timeout_reruns_once_alone_on_the_ryzen_machines(env, capsys):
-    """m7-fttimeout1: st05_func_8010301C (64 s alone on a Ryzen) ran past 1800 s on a crowded Xeon; its rerun alone on the Ryzen machines is the verdict."""
-    env.cfg(behaviour={"f_e": "hang_off_ryzen"})
+def test_a_timeout_reruns_once_alone_without_host_constraints(env, capsys):
+    env.cfg(behaviour={"f_e": "hang_off_ryzen"}, retry_node="big-box")
     assert env.run("--no-avx2", "--timeout", "1", "--max-jobs", "3", "--deadline", "600") == 0
     cap = capsys.readouterr()
     last = cap.out.strip().splitlines()[-1]
@@ -497,7 +480,7 @@ def test_a_timeout_reruns_once_alone_on_the_ryzen_machines(env, capsys):
     maps = env.calls("map")
     assert len(maps) == 2
     r = maps[1]
-    assert "--avx2" not in r and r[r.index("--node") + 1] == "big-box"         # m7-ftslow1: pinned (newfarm has AVX2 too)
+    assert "--avx2" not in r and "--node" not in r
     assert r[r.index("--where") + 1] == "nfs" and r[r.index(":::") + 1:] == ["b004"]     # alone, after b001..b003
     assert r[r.index("--key") + 1].endswith("-a2")
     assert json.loads((env.work / "functest-farm-times.json").read_text())["f_e"] == 0.2  # the rerun's seconds are the next estimate
@@ -510,81 +493,27 @@ def test_a_timeout_twice_is_still_that_functions_failure(env, capsys):
     assert env.run("--timeout", "1", "--deadline", "600") == 1
     cap = capsys.readouterr()
     assert "failed: f_e (timeout after 1 s)" in cap.out.strip().splitlines()[-1]
-    assert re.search(r"rerun of f_e: FAIL \(\d+ s on big-box; timeout after 1 s\)", cap.err), cap.err
+    assert re.search(r"rerun of f_e: FAIL \(\d+ s on fake-node; timeout after 1 s\)", cap.err), cap.err
     assert len(env.calls("map")) == 2
 
 
 @pytest.mark.usefixtures("fake_timeout")
-def test_more_timeouts_than_the_rerun_limit_are_not_rerun(env, capsys):
-    spread = {f"b{i:03d}": ("big-box", "white-box")[i % 2] for i in range(1, 7)}
-    env.cfg(behaviour={f"f_{letter}": "hang" for letter in "abcdef"}, batch_node=spread)
-    assert env.run("--no-avx2", "--timeout", "1", "--deadline", "600") == 1
-    cap = capsys.readouterr()
-    assert "6 functions timed out, more than 4: none is rerun (on 2 node(s): big-box, white-box)" in cap.err, cap.err
-    assert "failed: f_a (timeout after 1 s)" in cap.out, cap
-    assert len(env.calls("map")) == 1
-
-
-@pytest.mark.usefixtures("fake_timeout")
-def test_timeouts_all_on_one_node_rerun_past_the_spread_limit(env, capsys):
-    """A single source node is excluded even when it is a usual retry destination."""
-    hang = {n: "hang" for n in ("f_a", "f_b", "f_c", "f_d", "f_e")}
-    env.cfg(behaviour=hang, batch_node={f"b{i:03d}": "big-box" for i in range(1, 7)})
-    assert env.run("--no-avx2", "--timeout", "1", "--deadline", "600") == 1
-    assert "5 functions timed out, all on big-box: rerunning off those nodes" in capsys.readouterr().err
-    reruns = env.calls("map")[1:]
-    assert len(reruns) == 1 and reruns[0][reruns[0].index("--node") + 1] == "white-box"
-    assert len(reruns[0][reruns[0].index(":::") + 1:]) == 5
-    assert runs_left(env) == []
-
-
-@pytest.mark.usefixtures("fake_timeout")
-@pytest.mark.parametrize("repeat_timeout", [False, True], ids=["pass", "repeat-timeout"])
-def test_gate137_retries_all_34_sanitizer_timeouts_off_newfarm(env, capsys, repeat_timeout):
+def test_timeouts_retry_in_serial_waves_without_host_constraints(env, capsys):
     names = [f"f_{i:02d}" for i in range(34)]
-    behaviour = "hang" if repeat_timeout else "hang_off_ryzen"
-    env.cfg(names=names, behaviour=dict.fromkeys(names, behaviour), batch_node={"b001": "newfarm"},
-            offline=["white-box"] if repeat_timeout else [])
-    assert env.run("--no-avx2", "--max-jobs", "1", "--timeout", "1800", "--deadline", "14400", san=True) == int(repeat_timeout)
+    env.cfg(names=names, behaviour=dict.fromkeys(names, "hang_off_ryzen"),
+            batch_node={"b001": "newfarm", "b035": "white-box"}, retry_node="big-box")
+    assert env.run("--max-jobs", "1", "--timeout", "1800", "--deadline", "14400", san=True) == 0
     cap = capsys.readouterr()
-    last = cap.out.strip().splitlines()[-1]
-    verdict = "FAIL" if repeat_timeout else "PASS"
-    retry_nodes = "big-box" if repeat_timeout else "(?:big-box|white-box)"
-    assert last.startswith(f"pc-functest FARM: {verdict}") and last.count(" on newfarm") == 34, last
-    assert "34 functions timed out, all on newfarm: rerunning off those nodes" in cap.err
-    assert len(re.findall(rf"rerun of f_\d+: {verdict} \(\d+ s on {retry_nodes}\b", cap.err)) == 34, cap.err
+    assert cap.out.strip().splitlines()[-1].count(" on newfarm") == 34
+    assert len(re.findall(r"rerun of f_\d+: PASS", cap.err)) == 34
+    first, wave1, wave2 = env.calls("map")
+    assert [len(m[m.index(":::") + 1:]) for m in (first, wave1, wave2)] == [1, 24, 10]
+    assert all("--node" not in m and "--avx2" not in m for m in (first, wave1, wave2))
     state = env.st()
-    jobs = state["jobs"][1:]
-    assert {job["argv"][-1] for job in jobs} == {f"b{i:03d}" for i in range(2, 36)}
-    assert len(jobs) == 34
-    groups = {(job["key"], job["node"]): job["group"] for job in jobs}
-    pending, waves, count = set(), [], 0
-    for call in state["calls"]:
-        argv = call["argv"]
-        if argv[0] == "map" and "--node" in argv:
-            key, node = argv[argv.index("--key") + 1], argv[argv.index("--node") + 1]
-            group = groups.get((key, node))
-            if group:
-                pending.add(group)
-                count += len(argv[argv.index(":::") + 1:])
-        elif argv[0] == "wait" and argv[1] in pending:
-            pending.remove(argv[1])
-            if not pending:
-                waves.append(count)
-                count = 0
-    assert waves == [24, 10] and not pending
+    group = state["jobs"][1]["group"]
+    calls = [c["argv"] for c in state["calls"]]
+    assert next(i for i, c in enumerate(calls) if c[:2] == ["wait", group]) < calls.index(wave2)
     assert runs_left(env) == []
-
-
-@pytest.mark.usefixtures("fake_timeout")
-def test_timeouts_spread_over_slow_set_nodes_rerun(env, capsys, monkeypatch):
-    # Nodes of the slow set count as one: newfarm and another slow machine.
-    monkeypatch.setattr(ff, "RETRY_TIMEOUTS_MAX", 1)
-    monkeypatch.setattr(ff, "SLOW_NODES", ("newfarm", "slowbox"))
-    env.cfg(behaviour={"f_d": "hang_off_ryzen", "f_e": "hang_off_ryzen"}, batch_node={"b004": "newfarm", "b005": "slowbox"})
-    assert env.run("--no-avx2", "--timeout", "1", "--deadline", "600") == 0
-    err = capsys.readouterr().err
-    assert "2 functions timed out, all on newfarm, slowbox: rerunning off those nodes" in err and "rerun of f_e: PASS" in err, err
 
 
 @pytest.mark.parametrize("behaviour,line", [
@@ -621,7 +550,7 @@ def test_a_sanitizer_report_before_a_timeout_is_kept_whatever_a_rerun_would_say(
 
 def test_a_runtime_error_line_before_a_timeout_is_rerun_without_san(env, capsys):
     """Without --san a `runtime error:` line is no failure (test_plain_mode_has_no_sanitizer_pattern), so the timeout reruns as before."""
-    env.cfg(behaviour={"f_d": "san_then_hang"})
+    env.cfg(behaviour={"f_d": "san_then_hang"}, retry_node="big-box")
     assert env.run("--no-avx2", "--timeout", "1", "--deadline", "600") == 0
     assert re.search(r"rerun of f_d: PASS \(\d+ s on big-box\)", capsys.readouterr().err)
     assert len(env.calls("map")) == 2
@@ -629,7 +558,7 @@ def test_a_runtime_error_line_before_a_timeout_is_rerun_without_san(env, capsys)
 
 @pytest.mark.usefixtures("fake_timeout")
 def test_only_the_clean_timeout_reruns_beside_one_with_a_failure(env, capsys):
-    env.cfg(behaviour={"f_d": "diag_then_hang", "f_e": "hang_off_ryzen"})
+    env.cfg(behaviour={"f_d": "diag_then_hang", "f_e": "hang_off_ryzen"}, retry_node="big-box")
     assert env.run("--no-avx2", "--timeout", "1", "--max-jobs", "3", "--deadline", "600") == 1
     cap = capsys.readouterr()
     last = cap.out.strip().splitlines()[-1]
@@ -658,14 +587,15 @@ def test_no_rerun_when_the_deadline_has_no_room(env, capsys):
 def test_retry_waves_share_the_original_deadline(env, capsys, monkeypatch):
     monkeypatch.setattr(ff, "MAX_ACTIVE_JOBS", 4)
     clock = Clock(monkeypatch)
-    wait_all = ff.Run.wait_all
+    wait = ff.Run.wait
 
-    def wait_then_advance(run, subs, deadline_at):
-        wait_all(run, subs, deadline_at)
-        clock.t += 500
+    def wait_then_advance(run, group, jobs, deadline_at):
+        wait(run, group, jobs, deadline_at)
+        if len(run.groups) == 2:
+            clock.t += 500
 
-    monkeypatch.setattr(ff.Run, "wait_all", wait_then_advance)
-    env.cfg(behaviour={f"f_{letter}": "hang_off_ryzen" for letter in "abcde"}, batch_node={"b001": "newfarm"})
+    monkeypatch.setattr(ff.Run, "wait", wait_then_advance)
+    env.cfg(behaviour={f"f_{letter}": "hang_off_ryzen" for letter in "abcde"}, batch_node={"b001": "newfarm"}, retry_node="big-box")
     assert env.run("--no-avx2", "--max-jobs", "1", "--timeout", "1", "--deadline", "600") == 1
     cap = capsys.readouterr()
     assert "failed: f_e (timeout after 1 s)" in cap.out
@@ -690,87 +620,22 @@ def test_plain_mode_has_no_sanitizer_pattern(env, capsys):
     assert PASS_RE.match(last_line(capsys))
 
 
-def test_jobs_stay_on_avx2_machines_unless_no_avx2(env, capsys):
+@pytest.mark.parametrize("flags, avx2", [((), False), (("--no-avx2",), False),
+                                        (("--any-node",), False), (("--avx2",), True)])
+def test_avx2_is_opt_in_on_first_submit_and_retries(env, flags, avx2):
+    env.cfg(lost=["b001"])
+    assert env.run(*flags, "--max-jobs", "3") == 0
+    maps = env.calls("map")
+    assert len(maps) == 2
+    assert all(("--avx2" in m) == avx2 and "--node" not in m for m in maps)
+
+
+def test_job_time_limit_accounts_for_mixed_cpu_speeds_by_default(env):
     assert env.run() == 0
-    assert "--avx2" in env.calls("map")[0]                       # the default again since 2026-11-10 (user): AVX2 machines only
-    assert env.run("--no-avx2") == 0
-    assert "--avx2" not in env.calls("map")[1]                   # dl360 and aramis-farm may take jobs again
-    assert env.run("--any-node") == 0
-    assert "--avx2" not in env.calls("map")[2]                   # the old spelling of --no-avx2
     assert env.run("--avx2") == 0
-    assert "--avx2" in env.calls("map")[3]                       # the old option still parses
-
-
-def test_job_time_limit_is_scaled_for_dl360_only_with_no_avx2(env, capsys):
-    assert env.run("--no-avx2") == 0
-    assert env.run() == 0
     t = [a[a.index("-t") + 1] for a in env.calls("map")]
     assert int(t[0].rstrip("s")) > int(t[1].rstrip("s"))
-    assert ff.job_seconds(["a"], {"a": 10.0}, 1800, ff.DL360_SLOWDOWN) == 1800 + 4 * ff.DL360_SLOWDOWN * 10 + 120
-    assert ff.job_seconds(["a"], {"a": 10.0}, 1800) == 1800 + 40 + 120
-
-
-def maps(env):
-    return [c for c in env.calls("map")]
-
-
-def test_a_batch_queued_past_the_overflow_wait_is_cancelled_and_resubmitted_once_without_avx2(env, capsys):
-    env.cfg(queue_avx2=["b002"])
-    assert env.run("--overflow-wait", "0", "--deadline", "1000") == 0
-    line = last_line(capsys)
-    assert PASS_RE.match(line) and "1 overflowed (dl360 1)" in line, line
-    m = maps(env)
-    assert len(m) == 2 and "--avx2" in m[0] and "--avx2" not in m[1] and "--node" not in m[1]
-    assert m[1][m[1].index(":::") + 1:] == ["b%03d" % (len(m[0][m[0].index(":::") + 1:]) + 1)]       # a new batch id, after the first attempt's
-    k0, k1 = m[0][m[0].index("--key") + 1], m[1][m[1].index("--key") + 1]
-    assert k0.endswith("-a1") and k1.endswith("-a2")
-    st = env.st()
-    b2 = [j for j in st["jobs"] if j["name"].endswith("[b002]")]
-    assert st["cancels"] == [b2[0]["id"]] and b2[0]["state"] == "cancelled"       # exactly one cancel: the queued batch's
-    t0, t1 = int(m[0][m[0].index("-t") + 1].rstrip("s")), int(m[1][m[1].index("-t") + 1].rstrip("s"))
-    assert t1 > t0                                                  # DL360_SLOWDOWN in the overflow's -t
-    assert runs_left(env) == []
-
-
-def test_a_batch_that_started_before_the_overflow_wait_is_untouched(env, capsys):
-    env.cfg(start_late=["b001", "b002"])
-    assert env.run("--overflow-wait", "0", "--deadline", "1000") == 0
-    line = last_line(capsys)
-    assert PASS_RE.match(line) and "0 overflowed" in line, line
-    assert len(maps(env)) == 1 and env.st()["cancels"] == []
-
-
-def test_an_unconfirmed_overflow_cancel_is_an_error_and_no_resubmit(env, capsys):
-    env.cfg(queue_avx2=["b001"], cancel_fail=True)
-    assert env.run("--overflow-wait", "0", "--deadline", str(ff.OVERFLOW_COST + 30)) == 2
-    err = capsys.readouterr().err
-    assert "was not confirmed" in err and "no resubmit" in err
-    assert len(maps(env)) == 1
-
-
-def test_explicit_avx2_never_overflows_and_no_avx2_overflows_from_the_start(env, capsys):
-    env.cfg(queue_avx2=["b001"])
-    assert env.run("--avx2", "--overflow-wait", "0", "--deadline", "1") == 2      # stays queued: no overflow step, the deadline ends it
-    assert len(maps(env)) == 1 and "overflow" not in capsys.readouterr().err
-    assert env.run("--no-avx2", "--overflow-wait", "0") == 0
-    line = last_line(capsys)
-    assert "overflowed" not in line and PASS_RE.match(line)
-    assert "--avx2" not in maps(env)[-1] and len(maps(env)) == 2
-
-
-def test_the_time_limit_retry_of_an_overflowed_batch_stays_pinned(env, capsys):
-    env.cfg(queue_avx2=["b001"], time_limit_overflow=True)          # the overflow job (dl360) hits the farm's time limit
-    assert env.run("--overflow-wait", "0", "--deadline", "1000") == 0
-    m = maps(env)
-    assert len(m) >= 3 and "--avx2" not in m[1] and "--node" not in m[1]
-    pinned = m[2:]
-    assert pinned and all("--avx2" not in c and c[c.index("--node") + 1] in ff.PIN_NODES for c in pinned)     # the time-limit retry: pinned, as before
-    t = int(pinned[0][pinned[0].index("-t") + 1].rstrip("s"))
-    assert t < int(m[1][m[1].index("-t") + 1].rstrip("s"))             # its -t unscaled (the Ryzen machines), the overflow's scaled
-
-
-def test_overflow_wait_is_three_typical_batches():
-    assert ff.OVERFLOW_WAIT == 540.0 and ff.OVERFLOW_WAIT >= 3 * 172
+    assert ff.job_seconds(["a"], {"a": 10.0}, 1800, ff.MIXED_CPU_SLOWDOWN) == 1800 + 4 * ff.MIXED_CPU_SLOWDOWN * 10 + 120
 
 
 def test_default_deadline_is_for_a_hung_farm_not_a_busy_one():
@@ -834,9 +699,8 @@ def test_a_resubmitted_lost_job_has_the_next_attempt_and_the_same_tag(env, capsy
     env.cfg(lost=["b001"])
     assert env.run("--max-jobs", "3") == 0
     keys = [m[m.index("--key") + 1] for m in env.calls("map")]
-    # m7-ftslow2: the lost batch's two functions go pinned, one job per Ryzen machine, each its own attempt key
-    assert len(keys) == 3 and keys[0].endswith("-a1@t1") and keys[1].endswith("-a2@t1") and keys[2].endswith("-a3@t1")
-    assert keys[0][:-6] == keys[1][:-6] == keys[2][:-6]
+    assert len(keys) == 2 and keys[0].endswith("-a1@t1") and keys[1].endswith("-a2@t1")
+    assert keys[0][:-6] == keys[1][:-6]
 
 
 def test_a_long_tag_cuts_the_token_never_the_tag():
@@ -874,17 +738,16 @@ def test_servbot_tag_reads_the_current_task_and_refuses_odd_answers(tmp_path, mo
 
 
 def test_lost_job_resubmitted_once(env, capsys):
-    # m7-ftslow2: a job lost because its node went offline (j1361 on newfarm) is resubmitted once, pinned to the Ryzens, the output naming the node
     env.cfg(lost=["b001"], batch_node={"b001": "newfarm"})
     assert env.run("--max-jobs", "3") == 0
     maps = env.calls("map")
-    assert len(maps) == 3                                                       # b001's two functions: one job on each Ryzen
+    assert len(maps) == 2
     keys = [m[m.index("--key") + 1] for m in maps]
     assert keys[0].endswith("-a1") and keys[1].endswith("-a2") and keys[0][:-3] == keys[1][:-3]
-    assert sorted(m[m.index("--node") + 1] for m in maps[1:]) == ["big-box", "white-box"] and not any("--avx2" in m for m in maps[1:])
+    assert all("--node" not in m and "--avx2" not in m for m in maps)
     cap = capsys.readouterr()
     assert PASS_RE.match(cap.out.strip().splitlines()[-1])
-    assert "lost: job b001 on newfarm (lost: node went offline)" in cap.err and "resubmitted the lost jobs'" in cap.err, cap.err
+    assert "lost: job b001 on newfarm (lost: node went offline)" in cap.err and "resubmitted lost jobs'" in cap.err, cap.err
     assert runs_left(env) == []
 
 
@@ -892,8 +755,8 @@ def test_a_batch_with_no_record_is_resubmitted_unpinned(env, capsys, monkeypatch
     # a batch the farm has no record of is not a node loss: resubmitted once as it was (no --node)
     real = ff.Run.job_records
     first = {"done": False}
-    def drop_b001(self):
-        recs = real(self)
+    def drop_b001(self, records=None):
+        recs = real(self, records)
         if not first["done"]:
             first["done"] = True
             recs.pop("b001", None)
@@ -917,7 +780,7 @@ def test_a_batch_with_no_record_is_resubmitted_unpinned(env, capsys, monkeypatch
 def test_lost_twice_is_an_error_not_a_third_submit(env, capsys):
     env.cfg(lost=["b001", "b004", "b005"], lost_always=True)
     assert env.run("--max-jobs", "3") == 2
-    assert len(env.calls("map")) == 3                                           # the pinned resubmit (one map per Ryzen), no third round
+    assert len(env.calls("map")) == 2
     cap = capsys.readouterr()
     assert "no result for" in cap.err and "pc-functest FARM" not in cap.out
     assert runs_left(env) == []
@@ -948,20 +811,19 @@ def test_done_without_results_only_retries_container_start_failures(env, capsys,
     assert len(env.calls("logs")) == 1  # b001 has two functions, so inspect the job's log once
     if start_failed:
         assert "pc-functest FARM: PASS" in cap.out
-        assert "node start failure on newfarm" in cap.err
-        assert {m[m.index("--node") + 1] for m in env.calls("map")[1:]} == {"big-box", "white-box"}
+        assert "on newfarm: container start failure" in cap.err
+        assert len(env.calls("map")) == 2 and "--node" not in env.calls("map")[1]
     else:
         assert "no result and no retry" in cap.err
         assert len(env.calls("map")) == 1
 
 
-def test_container_start_failure_excludes_its_ryzen_source_and_retries_once(env, capsys, monkeypatch):
-    monkeypatch.setattr(ff, "PIN_NODES", ("newfarm", "big-box"))
+def test_container_start_failure_retries_once_even_on_the_same_host(env, capsys):
     error = "crun: create keyring: Disk quota exceeded"
     env.cfg(start_error=dict.fromkeys(("b001", "b004", "b005"), error))
     assert env.run("--max-jobs", "3") == 2
     maps = env.calls("map")
-    assert len(maps) == 2 and maps[1][maps[1].index("--node") + 1] == "big-box"
+    assert len(maps) == 2 and "--node" not in maps[1]
     assert "no result for" in capsys.readouterr().err
 
 
@@ -972,7 +834,7 @@ def test_first_attempt_caps_jobs_and_reports_observed_peak_on_one_node(env, caps
     assert len(submit[submit.index(":::") + 1:]) == 24
     cap = capsys.readouterr()
     assert "48 function(s)" in cap.out
-    assert "peak concurrent jobs by node: fake-ryzen (24)" in cap.err
+    assert "peak concurrent jobs by node: fake-node (24)" in cap.err
     assert runs_left(env) == []
 
 
@@ -1247,16 +1109,16 @@ def test_node_gets_the_run_folder_and_the_binary_and_its_results_are_read_from_i
 
 
 @pytest.mark.usefixtures("fake_timeout")
-def test_a_timeout_on_the_node_reruns_on_the_ryzen_lab_machines(env, capsys):
+def test_a_timeout_retry_can_use_the_other_copy(env, capsys):
     """The first result sits in the node's copy: it is cleared there, the rerun runs on the lab machines and its result is read from the container's copy."""
-    env.cfg(node_all=True, behaviour={"f_e": "hang_off_ryzen"})
+    env.cfg(node_all=True, behaviour={"f_e": "hang_off_ryzen"}, retry_node="big-box")
     assert env.run(*env.node_args(), "-v", "--timeout", "1", "--deadline", "600") == 0
     cap = capsys.readouterr()
     assert PASS_RE.match(cap.out.strip().splitlines()[-1].removesuffix("; timed out: f_e on chris-box")), cap.out[-300:]
     assert re.search(r"timed out: f_e \(\d+ s on chris-box\)", cap.err) and re.search(r"rerun of f_e: PASS \(\d+ s on big-box\)", cap.err), cap.err
     assert "--- f_e: PASS (" in cap.out and "on big-box)" in cap.out
     r = env.calls("map")[1]
-    assert r[r.index("--where") + 1] == "nfs" and "--avx2" not in r and r[r.index("--node") + 1] == "big-box"     # m7-ftslow1: pinned
+    assert r[r.index("--where") + 1] == "any" and "--avx2" not in r and "--node" not in r
     assert node_runs_left(env) == [] and runs_left(env) == []
 
 
@@ -1265,7 +1127,7 @@ def test_node_and_lab_results_are_merged(env, capsys):
     assert env.run(*env.node_args(), "-v") == 0
     cap = capsys.readouterr()
     assert PASS_RE.match(cap.out.strip().splitlines()[-1])
-    assert "on chris-box)" in cap.out and "on fake-ryzen)" in cap.out               # some functions ran on each side (the lab side: AVX2 machines)
+    assert "on chris-box)" in cap.out and "on fake-node)" in cap.out
     assert node_runs_left(env) == [] and runs_left(env) == []
 
 
@@ -1338,6 +1200,7 @@ def test_where_nfs_never_touches_the_node(env, capsys):
     assert env.run("--where", "nfs", "--node-host", "node@box", "--node-config", str(env.node_cfg)) == 0
     assert "node@box" not in (env.state / "hosts.log").read_text().split()
     assert env.calls("map")[0][env.calls("map")[0].index("--where") + 1] == "nfs"
+    assert env.calls("nodes") == []
     assert not env.node_runs.exists() and not env.node_data.exists()
 
 
@@ -1427,7 +1290,7 @@ def quick_select(monkeypatch, changed=(), why=""):
 
 
 QUICK_RE = re.compile(r"^pc-functest FARM QUICK: PASS \((\d+) checks, (\d+) of 6 functions; (\d+) skipped, full run: make pc-test-farm; "
-                      r"(\d+) job\(s\), (?:\d+ overflowed(?: \([^)]*\))?, )?\d+ s wall, peak \d+ MB\)$")
+                      r"(\d+) job\(s\), \d+ s wall, peak \d+ MB\)$")
 
 
 def test_quick_runs_the_selection_and_says_the_skipped_count_on_the_last_line(env, capsys, monkeypatch):
@@ -1747,59 +1610,40 @@ def test_statuses_needs_one_parsable_answer_per_id(out, rc, ok):
             R().statuses("/r", ["b", "a"])
 
 
-def test_a_time_limit_job_is_retried_once_split_and_pinned_to_the_ryzens(env, capsys):
-    """m7-ftslow1: j1347/j1348 lost batches to the farm's 38 min limit on newfarm; their functions run once more, small jobs pinned off it."""
-    env.cfg(time_limit=["b001"])
+def test_a_time_limit_job_is_retried_once_without_host_constraints(env, capsys):
+    env.cfg(time_limit=["b001"], batch_node={"b001": "newfarm"})
     assert env.run("--max-jobs", "3", "--min-job", "1", "--deadline", "600") == 0
     cap = capsys.readouterr()
     last = cap.out.strip().splitlines()[-1]
     assert last.endswith("; timed out: job b001 on newfarm") and PASS_RE.match(last.removesuffix("; timed out: job b001 on newfarm")), last
     assert "the farm's time limit ended: job b001 on newfarm" in cap.err, cap.err
     maps = env.calls("map")
-    assert len(maps) >= 2
-    pinned = maps[1:]
-    assert {m[m.index("--node") + 1] for m in pinned} <= {"big-box", "white-box"}
-    assert all("--avx2" not in m and m[m.index("--where") + 1] == "nfs" for m in pinned)          # --where as the run's (Env: nfs)
-    assert all(m[m.index(":::") + 1:] and all(int(b[1:]) >= 4 for b in m[m.index(":::") + 1:]) for m in pinned)
+    assert len(maps) == 2
+    r = maps[1]
+    assert "--node" not in r and "--avx2" not in r and r[r.index("--where") + 1] == "nfs"
+    assert r[r.index(":::") + 1:] == ["b004", "b005"]
     keys = [m[m.index("--key") + 1] for m in maps]
     assert len(set(keys)) == len(keys)
     assert runs_left(env) == []
 
 
-def test_a_time_limit_split_spreads_over_both_ryzens(env, capsys):
-    env.cfg(time_limit=["b001", "b002", "b003"])
-    assert env.run("--max-jobs", "3", "--min-job", "0.001", "--deadline", "600") == 0
-    nodes = [m[m.index("--node") + 1] for m in env.calls("map")[1:]]
-    assert sorted(nodes) == ["big-box", "white-box"], nodes
-
-
 def test_a_second_time_limit_is_an_error_naming_the_nodes(env, capsys):
-    env.cfg(time_limit=["b001"], time_limit_pinned=True)
+    env.cfg(time_limit=["b001", "b004"], batch_node={"b001": "newfarm", "b004": "big-box"})
     assert env.run("--max-jobs", "3", "--deadline", "600") == 2
     err = capsys.readouterr().err
     assert "no result for" in err and "time limit (38m0s) reached" in err and "on big-box" in err, err
     assert "timed out: job b001 on newfarm, job b004 on big-box" in err, err
-    assert all("--node" in m for m in env.calls("map")[1:])                    # no third round
+    assert len(env.calls("map")) == 2 and "--node" not in env.calls("map")[1]
     assert runs_left(env) == []
 
 
-def test_a_pinned_node_that_is_offline_passes_its_jobs_to_the_other(env, capsys):
-    env.cfg(time_limit=["b001", "b002", "b003"], offline=["big-box"])
-    assert env.run("--max-jobs", "3", "--min-job", "0.001", "--deadline", "600") == 0
-    assert "big-box is not online" in capsys.readouterr().err
-    ok = [m for m in env.calls("map")[1:]]
-    assert ok[-1][ok[-1].index("--node") + 1] == "white-box"
-
-
 @pytest.mark.usefixtures("fake_timeout")
-def test_a_timeout_rerun_is_pinned_with_where_local_kept(env, capsys):
+def test_a_timeout_rerun_keeps_explicit_local_data(env, capsys):
     env.cfg(behaviour={"f_e": "hang_off_ryzen"}, node_all=True)
-    env.run(*env.node_args("--where", "local"), "--timeout", "1", "--max-jobs", "3", "--deadline", "600")
+    assert env.run(*env.node_args("--where", "local"), "--timeout", "1", "--max-jobs", "3", "--deadline", "600") == 1
     r = env.calls("map")[-1]
-    assert "--node" not in r and r[r.index("--where") + 1] == "local"          # --where local keeps the node, as before
+    assert "--node" not in r and r[r.index("--where") + 1] == "local"
 
-
-# ---- m7-farmfit1fix: the start race, the local-window clock, the deadline ----------------------------------------------------------------
 
 class Clock:
     """A fake time.monotonic() for functest_farm only (a global patch would move subprocess's timeouts too): `step` seconds per farm call,
@@ -1827,136 +1671,3 @@ class Clock:
                 clock.t += s
         monkeypatch.setattr(ff.Remote, "farm", farm)
         monkeypatch.setattr(ff, "time", FakeTime())
-
-
-def test_a_batch_that_starts_between_the_look_and_the_cancel_is_a_lost_attempt_not_a_move(env, capsys):
-    env.cfg(queue_avx2=["b002"], start_on_cancel=True)
-    assert env.run("--overflow-wait", "0", "--deadline", "1000") == 0
-    cap = capsys.readouterr()
-    line = cap.out.strip().splitlines()[-1]
-    assert PASS_RE.match(line) and "0 overflowed" in line, line                     # never counted as a queue move
-    assert "started before the cancel took effect: a lost attempt, not a move; resubmitted once on the original rule (--avx2)" in cap.err
-    m = maps(env)
-    assert len(m) == 2 and "--avx2" in m[1] and "--node" not in m[1] and m[1][m[1].index("--key") + 1].endswith("-a2")
-    assert int(m[1][m[1].index("-t") + 1].rstrip("s")) <= int(m[0][m[0].index("-t") + 1].rstrip("s"))   # -t unscaled (the AVX2 machines)
-    assert runs_left(env) == []
-
-
-def test_the_local_window_clock_starts_at_the_first_submit_through_the_overflow(env, capsys, monkeypatch):
-    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
-    env.cfg(queue=True)                                             # all work queued, the overflow's batches too
-    clock = Clock(monkeypatch, step=60.0)
-    seen = {}
-    real = ff.wait_queued
-
-    def wait_queued(*a, **k):
-        try:
-            return real(*a, **k)
-        except ff.FarmFull:
-            seen["full"] = clock.t
-            raise
-    monkeypatch.setattr(ff, "wait_queued", wait_queued)
-    assert env.run("--local-in-window", "--deadline", "14400") == 0
-    assert_ran_locally(env, capsys, "window + farm wait 2.0h")
-    assert len(maps(env)) == 2                                      # the overflow ran first (540 s on this clock)
-    waited = seen["full"] - clock.first_map
-    assert ff.FARM_WAIT <= waited < ff.FARM_WAIT + 3 * 60, waited   # the same time as before farmfit1: the overflow's wait not added
-
-
-def test_no_overflow_when_the_deadline_leaves_less_than_its_cost(env, capsys, monkeypatch):
-    monkeypatch.delenv("FUNCTEST_FARM_FAST")
-    env.cfg(queue_avx2=["b002"])
-    clock = Clock(monkeypatch, step=10.0)
-    assert env.run("--overflow-wait", "3000", "--deadline", str(ff.OVERFLOW_COST + 50)) == 2
-    assert "overflow: none (--deadline leaves" in capsys.readouterr().err
-    assert len(maps(env)) == 1 and env.st()["cancels"] != [] and len(env.st()["cancels"]) == 1     # only the cleanup's cancel
-    assert sum(clock.sleeps) <= 50 + 1e-6, clock.sleeps                   # the polls stopped at the deadline less the move's cost, never past it
-
-
-def test_an_overflow_cancel_that_crosses_the_deadline_submits_nothing(env, capsys, monkeypatch):
-    env.cfg(queue_avx2=["b002"])
-    Clock(monkeypatch, cancel=ff.OVERFLOW_COST)
-    assert env.run("--overflow-wait", "0", "--deadline", str(ff.OVERFLOW_COST + 50)) == 2
-    err = capsys.readouterr().err
-    assert "deadline: the cancels left" in err and "no resubmit of b002" in err
-    assert len(maps(env)) == 1
-
-
-def test_replacements_stay_on_the_farm_after_a_start_race(env, capsys, monkeypatch):
-    env.cfg(queue=True, start_on_cancel=True)
-    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
-    monkeypatch.setenv("FUNCTEST_FARM_TEST_CLOCK", str(ff.FARM_WAIT))
-    clock = Clock(monkeypatch)
-    wait = ff.Run.wait
-
-    def wait_past_deadline(run, group, jobs, deadline_at):
-        assert any(job["state"] == "queued" for job in env.st()["jobs"] if job["group"] != group)
-        clock.t = deadline_at + 1
-        return wait(run, group, jobs, deadline_at)
-
-    monkeypatch.setattr(ff.Run, "wait", wait_past_deadline)
-    assert env.run("--local-in-window", "--overflow-wait", "0", "--deadline", "14400") == 2
-    cap = capsys.readouterr()
-    assert "deadline: the jobs had not ended" in cap.err and "running locally" not in cap.err
-    assert len(maps(env)) == 2 and "LOCAL" not in cap.out
-
-
-def test_a_slow_cancel_leaves_untouched_batches_in_their_group(env, capsys, monkeypatch):
-    env.cfg(queue_avx2=["b001", "b002", "b003"])
-    Clock(monkeypatch, cancel=90)
-    wait = ff.Run.wait
-
-    def start_untouched_batches(run, group, jobs, deadline_at):
-        state = env.st()
-        originals = [job for job in state["jobs"] if job["group"] == group]
-        queued = [job for job in originals if job["state"] == "queued"]
-        if group == state["jobs"][0]["group"]:
-            assert [job["argv"][-1] for job in queued] == ["b002", "b003"]
-            for job in queued:
-                job.update(state="running", deferred=True)
-            (env.state / "state.json").write_text(json.dumps(state))
-        return wait(run, group, jobs, deadline_at)
-
-    monkeypatch.setattr(ff.Run, "wait", start_untouched_batches)
-    assert env.run("--overflow-wait", "0", "--deadline", "300") == 0
-    assert len(maps(env)) == 2 and len(env.st()["cancels"]) == 1
-    assert "1 overflowed" in last_line(capsys)
-
-
-def test_overflow_staging_can_exhaust_the_replacement_budget(env, capsys, monkeypatch):
-    env.cfg(queue_avx2=["b002"])
-    clock = Clock(monkeypatch)
-    stage = ff.Run.stage
-
-    def slow_stage(run, batches, first_index):
-        stage(run, batches, first_index)
-        if first_index > 1:
-            clock.t += ff.OVERFLOW_RUN_MIN
-
-    monkeypatch.setattr(ff.Run, "stage", slow_stage)
-    assert env.run("--overflow-wait", "0", "--deadline", str(ff.OVERFLOW_COST + 50)) == 2
-    assert len(maps(env)) == 1
-    assert "before replacement submit, 150 s left" in capsys.readouterr().err
-
-
-def test_first_submit_can_exhaust_the_next_overflow_groups_budget(env, capsys, monkeypatch):
-    env.cfg(queue_avx2=["b001", "b002"], start_on_cancel=["b001"])
-    clock = Clock(monkeypatch)
-    farm = ff.Remote.farm
-
-    def slow_first_replacement(remote, cwd, args, **kwargs):
-        reply = farm(remote, cwd, args, **kwargs)
-        if args.startswith("map") and "-a2" in args:
-            clock.t += ff.OVERFLOW_RUN_MIN
-        return reply
-
-    monkeypatch.setattr(ff.Remote, "farm", slow_first_replacement)
-    assert env.run("--overflow-wait", "0", "--deadline", str(ff.OVERFLOW_COST + 50)) == 2
-    first, restart = maps(env)
-    assert "--avx2" in first and "--avx2" in restart
-    err = capsys.readouterr().err
-    assert "before replacement submit, 150 s left" in err and "no resubmit of b002" in err
-
-
-def test_the_overflow_cost_constants():
-    assert ff.OVERFLOW_COST == ff.CANCEL_SECS + ff.OVERFLOW_RUN_MIN and ff.OVERFLOW_RUN_MIN >= 172

@@ -72,6 +72,7 @@ tests/test_maspsx_extern.py	local	needs tools/maspsx (submodule) and bin/ compil
 tests/test_mcd_inspect.py	farm	skips the same tests here (a generated image has no chain)	0.6
 tests/test_mcd_ref.py	local	skips 145 of 224 tests without game data or build/ (here 0): pc_cardtest not built	78.8
 tests/test_mergedeps.py	farm	passes in a game-free git-archive copy, no skips	0.2
+tests/test_mml_temp.py	farm	fake temp roots and subprocesses only	-
 tests/test_mmlarc.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_msmerge.py	farm	passes in a game-free git-archive copy, no skips	-
 tests/test_native_sound_probe.py	farm	passes in a game-free git-archive copy, no skips	0.4

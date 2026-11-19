@@ -31,6 +31,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 static int n_checks, n_failed;
@@ -1895,6 +1896,50 @@ static void syn_read(const char *dir, const char *name, char *buf, size_t n) {
     buf[got] = '\0';
 }
 
+/* Standalone runs use the managed root too. The normal and sanitized suite
+ * runners supply an owned directory to cover termination as well as test exit. */
+static int make_scratch(char *dir, size_t size, const char *name) {
+    const char *root = getenv("MML_TMPDIR");
+    const char *suffix = "";
+    size_t len;
+    size_t i;
+    int n;
+
+    if (!root || !*root) {
+        root = getenv("HOME");
+        if (!root || !*root) {
+            errno = ENOENT;
+            return -1;
+        }
+        suffix = "/.cache/mml-tmp";
+    }
+    n = snprintf(dir, size, "%s%s", root, suffix);
+    if (n < 0 || (size_t)n >= size) {
+        errno = ENAMETOOLONG;
+        return -1;
+    }
+    len = (size_t)n;
+    for (i = 1; ; i++) {
+        char end = dir[i];
+        if (end == '/' || end == '\0') {
+            dir[i] = '\0';
+            if (mkdir(dir, 0700) && errno != EEXIST) {
+                return -1;
+            }
+            dir[i] = end;
+            if (!end) {
+                break;
+            }
+        }
+    }
+    n = snprintf(dir + len, size - len, "/%s.XXXXXX", name);
+    if (n < 0 || (size_t)n >= size - len) {
+        errno = ENAMETOOLONG;
+        return -1;
+    }
+    return mkdtemp(dir) ? 0 : -1;
+}
+
 /* The S12 replay on a built-in bank and score: one program with one tone (VAG 1, 8 bytes) and a one-record SEP that keys on note 60
  * at delta 0, keys it off 2 ticks later and ends 2 ticks after that. Natively the note is dispatched in tick 1, its key off in tick
  * 2 and the end in tick 4, and each tick's keys reach the SPU at the start of the next (D9 S18, Rule T): voice 0 on in tick 2, off
@@ -1929,11 +1974,9 @@ static void test_replay_synthetic(void) {
     static const char want_out[] = "ret 1 0\nret 2 void\nret 3 3\nret 4 0\nret 5 0\nret 6 void\nret 7 1\nret 9 1\nret 8 1\n"
                                    "ret 10 0\n";
     char dir[512], out[1024], trace[2048];
-    const char *tmp = getenv("TMPDIR");
     size_t i;
 
-    snprintf(dir, sizeof(dir), "%s/pc_sndtest.XXXXXX", tmp && *tmp ? tmp : "/tmp");
-    if (!mkdtemp(dir)) {
+    if (make_scratch(dir, sizeof(dir), "pc_sndtest")) {
         EQ(errno, 0);
         return;
     }
@@ -2039,12 +2082,10 @@ static void test_census_synthetic(void) {
         "census vabs 1 accepted 1 rejected 0 tones 1 vags 1 seps 1 accepted 1 game_opens 1 sequences 3 eot 2 loop 1 events 17 "
         "notes 5 untoned 1 layers 4 key_ons 4 hooks 16 mismatches 0\n"};
     char dir[512], join[1024], out[1024], text[4096], bad[1024];
-    const char *tmp = getenv("TMPDIR");
     u8 *vh = arc, *t = arc + 0x820, *sep = arc + 0x1800, *r;
     size_t i;
 
-    snprintf(dir, sizeof(dir), "%s/pc_sndcensus.XXXXXX", tmp && *tmp ? tmp : "/tmp");
-    if (!mkdtemp(dir)) {
+    if (make_scratch(dir, sizeof(dir), "pc_sndcensus")) {
         EQ(errno, 0);
         return;
     }
