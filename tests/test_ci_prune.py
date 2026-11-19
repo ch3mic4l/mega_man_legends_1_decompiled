@@ -30,7 +30,7 @@ class World:
         self.tmp = tmp
         self.repo = tmp / "repo"
         (self.repo / "tools").mkdir(parents=True)
-        for f in ("ci_prune.sh", "servbot_farmtest.sh", "ci_local.sh"):
+        for f in ("ci_prune.sh", "servbot_farmtest.sh", "ci_local.sh", "mml_temp.py"):
             shutil.copy(ROOT / "tools" / f, self.repo / "tools" / f)
         (self.repo / ".gitignore").write_text("disks/\n")
         run(["git", "init", "-q", str(self.repo)], check=True)
@@ -42,7 +42,9 @@ class World:
         self.disc = tmp / "disc" / "MEGAMAN_LEGENDS.chd"
         self.disc.parent.mkdir()
         self.disc.write_text("the real disc image\n")
-        self.env = dict(os.environ, XDG_CACHE_HOME=str(tmp / "xdg"))
+        self.mmltmp = tmp / "mml-tmp"  # tools/mml_temp.py (run by ci_local.sh) sweeps its root: never the real ~/.cache/mml-tmp
+        self.mmltmp.mkdir()
+        self.env = dict(os.environ, XDG_CACHE_HOME=str(tmp / "xdg"), MML_TMPDIR=str(self.mmltmp), TMPDIR=str(self.mmltmp))
 
     def tree(self, stamp=OLD, sha9=None, logs=True):
         """A ci_local.sh-style tree: a registered worktree with the disc symlink, plus its .logs directory."""

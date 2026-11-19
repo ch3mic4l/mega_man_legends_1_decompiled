@@ -288,7 +288,7 @@ triaged; the low-RAM stops met so far were all in the reported shape (a slot or 
 
 **The front half's shutter (P-S4.3).** The solid object at z 4303 in area 0's south passage is spawn entry +0x3C of area 0's
 list (`D_8012E0E0[0]` = `D_8012DB40`): type 0xE0 (the +0x6C table `D_8012DA0C`, the 32-slot 0x50-byte objects), kind 0x36,
-sub 4, at (-1792, 0, 4352). Kind 0x36 is `func_801264AC` (step table `D_801335D0`); sub 4's init `func_80126780` opens it at
+sub 4, at (-1792, 0, 4352). Kind 0x36 is `func_801264AC` (step table `D_801335D0`); sub 4's init `Stg_init_tile_pair_flag_56` opens it at
 once when scene flag 0x56 is set (the two map cells of `D_8013363C`, (-1664, 4352) and (-1408, 4352), retiled with
 `func_8003AC9C`); otherwise its step `func_801270D4` waits. CIRCLE at it is a map trigger of type 0x54 with parameter 4
 (main `func_80050C2C` sets bit 0x10 of `D_800C1C84[0]`), which shows message 0x13 (`func_80053A08(0, 0x13)`): the message
@@ -780,7 +780,7 @@ levels 3/3/3/0, `D_800D9268`; length 64 steps of 59, `D_800D9258`) of the sphere
 
 **The aim pitch.** R2 held puts the player in the aim state `func_8003EEC0` (camera mode byte `D_800A3960` = 3). With a lock target
 (`D_80097D08`), the pitch +0x108 follows the elevation to it (clamped to +-0x1C0) and the player turns to it. Without one,
-`func_80041EF4` / `func_80041F54` change the pitch by the d-pad pair: measured, R2+DOWN held 6 passes gives -42 (2 + 4 + ... + 12, up),
+`func_80041EF4` / `Actor_aim_pitch_step` change the pitch by the d-pad pair: measured, R2+DOWN held 6 passes gives -42 (2 + 4 + ... + 12, up),
 held at that value while R2 stays down, up to 0x200; releasing R2 and pressing it again starts at 0. Holding TRIANGLE with DOWN does
 not move the pitch. The beam takes the pitch through `D_800A396C` (`func_80039B80`). Near A and B the lock target is a kind-2 record
 walking on the ground (the 0x02 parts: segroute22 counted them as the roof records' children), which pulls the pitch to ground

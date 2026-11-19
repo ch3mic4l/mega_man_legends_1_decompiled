@@ -14,7 +14,7 @@
  *   - rec[0x174] = rec[0x177] = 0; f & L: func_8005D8C4(dmg); f & 0x40000000: func_8005D98C(); then (func_8005D8C4(0) or func_8005D938()) != 0: h = s16 rec[0x6E];
  *     h > 0: rec[0x6E] = h - dmg (16 bits) and, when that halfword is <= 0, rec[0x6E] = 0 and func_8005D98C(); h <= 0: rec[0x6E] = h - dmg; then
  *     t = rec[0x73] + dmg (byte, loaded AFTER the calls), rec[0x73] = t, and when ((s8 rec[0x16A]) + 1) * 16 < (s8) t: rec[9] = 0xC, rec[0xA] = 1, else
- *     func_80041A44(rec, f). Neither: (s16 rec[0x6E] > 0 ? func_8005D8C4(dmg) : func_8005D98C()), then func_80041A44(rec, f).
+ *     Actor_hit_reaction_start(rec, f). Neither: (s16 rec[0x6E] > 0 ? func_8005D8C4(dmg) : func_8005D98C()), then Actor_hit_reaction_start(rec, f).
  *   - then r = rand() & 0x100; rec[0x56] = rec[0x56] - 0x80 + r (16 bits); rec[0xB] = (rec[0x71] & 0x7F) == 1 (rec[0x71] loaded AFTER the calls and rand).
  *
  * What the memory is: the test works on one image of three windows of `ps1ram` (the scene byte, the callees' D_800BBD80 block with its surroundings, an area
@@ -29,12 +29,12 @@
  * Expectations: (1) the literal rows `rows` (the initial fields, the callees' globals and the complete expected changes, derived by hand from the description
  * above and the callees' definitions (func_8005D4F8 sets D_800BBD85 = 2 and D_800BBD81 = 0x1C when D_800BBD85 is 0; func_8005D8C4(a) returns 0 when
  * D_800BBD94 > 0, 1 when D_800BBD85 is neither 0 nor 3, else 0 for a == 0, else calls func_8005D4F8 and clears D_800BBD82, D_800BBD83 and D_800BBD90 and returns 1;
- * func_8005D938 returns D_800BBD87 unless D_800BBD94 > 0; func_8005D98C sets D_800BBD87 = 1 and calls func_8005D4F8 unless D_800BBD94 > 0; func_80041A44(rec, f):
+ * func_8005D938 returns D_800BBD87 unless D_800BBD94 > 0; func_8005D98C sets D_800BBD87 = 1 and calls func_8005D4F8 unless D_800BBD94 > 0; Actor_hit_reaction_start(rec, f):
  * rec[9] = 0xC and rec[0xA] = 0 when rec[0x74] != 0 or f & 0x41000000 or s16 rec[0x6E] <= 0, else nothing when rec[9] == 0xB and rec[0xA] < 2, else rec[9] = 0xB, rec[0xA] = 0;
  * func_80031198: dz = (b.vz - a.vz) << 4, dx = (b.vx - a.vx) << 16, dz == 0: 0xC00 for dx >= 0, else 0x400; dz > 0: catan(dx / dz) + 0x800; dz < 0:
  * (0x1000 - catan(-dx / dz)) & 0xFFF; the rows with dz != 0 use dx == 0 so that only catan(0) counts, whatever the table), every byte of the three windows not listed stays as it was:
  * model == literal image == C on the complete image. (2) `model()`, the asm with its registers over `ps1ram` (every load sees the stores before it, the real
- * callee chain: the production func_8005D8C4, func_8005D938, func_8005D98C, func_80041A44, func_80031198, ratan2, rand and the library arctangent psyq_catan, whose HLE
+ * callee chain: the production func_8005D8C4, func_8005D938, func_8005D98C, Actor_hit_reaction_start, func_80031198, ratan2, rand and the library arctangent psyq_catan, whose HLE
  * since m7-catan is the real one; it reads its arctangent table from ps1ram (D_80092B64), which is zero in the test's RAM: the test writes a table from the
  * formula round(4096 / (2 pi) * atan(2^-i)) there and restores it); on seeded random scenes the C and the model must agree on the image; path counters assert that the
  * scenes reach every path of the function and of its callee inputs (the model counts them); the record place B is a share of the scenes. The collateral-store control
@@ -60,7 +60,7 @@ s32 func_8005D8C4(s32 arg0);
 s32 func_8005D938(void);
 void func_8005D98C(void);
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
-void func_80041A44(u8 *rec, u32 flags);
+void Actor_hit_reaction_start(u8 *rec, u32 flags);
 
 typedef unsigned long long U64;
 
@@ -415,7 +415,7 @@ L800419A4:
         cov[C_41_RET]++;
     else
         cov[C_41_B]++;
-    func_80041A44(PS1_P(u8, s0), s2);
+    Actor_hit_reaction_start(PS1_P(u8, s0), s2);
 L800419B0:
     v0 = (u32)psyq_rand();
     v0 = v0 & 0x100u;

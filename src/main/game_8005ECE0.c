@@ -8,6 +8,7 @@
 #include "psyq/libgte.h"
 #include "mojislot.h"
 #include "debugtext.h"
+#include "cornerrec.h"
 #include "playerpos.h"
 #include "scene.h"
 #include "movecheck.h"
@@ -72,14 +73,14 @@ s32 func_8005ECE0(u32 *state_word) {
 
 extern u16 D_8008DB08[];
 extern u8 D_8008D7EC[];
-s32 func_80060E64(void);
+s32 Start_cancel_check(void);
 
 #define ST(i) (((u8 *)state_word)[i]) /* PS1-layout: the bytes of the state word's record (+1 the step, +4 the choice) */
 
 /* The START screen's third step (entry 2 of the step table D_8008DBB0; state word `state_word`, whose byte 1 is the sub-step and byte 4 the choice picked): a choice list shown with
  * the message window. Sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1), Cd_enqueue_6) and 1 opens the list message once the CD queue is idle; 2 waits for an answer
  * (D_80098A58 bit 30): the low byte of the pad word D_80098B30 is the choice, 0xFF (cancel) only sounds the error cue, anything else sounds the accept cue and goes on; with no answer
- * waiting it asks func_80060E64 (non-zero jumps to sub-step 7) or func_80060EC0. Sub-step 3 opens the message for the choice (0x40 to 0x43, anything else by its value; the 0x41 choice
+ * waiting it asks Start_cancel_check (non-zero jumps to sub-step 7) or Start_choice_cycle. Sub-step 3 opens the message for the choice (0x40 to 0x43, anything else by its value; the 0x41 choice
  * looks the player's slot up in the table row D_8008D7EC first), 4 waits for that message's answer and starts the action of the choice (func_8005D9C4, func_80037594, func_8005EBB4,
  * func_8005EBA4) when the answer is 0, 5 and 6 wait until the window closes (6 also plays the sound the choice stored at byte 0xC) and return to sub-step 2, 7 waits for the CD queue and
  * ends the screen by clearing the state word. Always returns 0. The screen is not identified (the choices are items of the START menu), so the name stays. */
@@ -113,10 +114,10 @@ s32 func_8005ED9C(u32 *state_word) {
             } else {
                 func_8001A008(0x83, 1, 0);
             }
-        } else if (func_80060E64() != 0) {
+        } else if (Start_cancel_check() != 0) {
             ST(1) += 5;
         } else {
-            func_80060EC0(state_word);
+            Start_choice_cycle(state_word);
         }
         break;
     case 3:
@@ -228,7 +229,7 @@ void func_8005FFBC(u32 *state_word);
 
 /* A step of the START screen (L2 then CROSS; a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1),
  * Cd_enqueue_6(0xCC)), 1 starts the file 0x16 once the CD queue is idle with message 0x19 and the screen effect 0x20002, 2 waits for an answer (D_80098A58 bit 30: the byte D_80098B2E is stored at
- * byte 4 and the step goes to 3; with no answer func_80060E64 non-zero clears the state word, else func_80060EC0 runs), 3 handles the choice in byte 4 (0 func_8005F3D0, 1 to 4 func_8005F608,
+ * byte 4 and the step goes to 3; with no answer Start_cancel_check non-zero clears the state word, else Start_choice_cycle runs), 3 handles the choice in byte 4 (0 func_8005F3D0, 1 to 4 func_8005F608,
  * 5 to 13 func_8005FAE4 with the code 0x45 (5), 0x46 (6 to 8) or 0x47 (9 to 11 and 13) in byte 5, 12 func_8005FBB4, 14 to 17 func_8005FFBC, any other choice nothing). Always returns 0. The
  * screen is not identified, so the name stays. */
 s32 func_8005F210(u32 *state_word) {
@@ -255,10 +256,10 @@ s32 func_8005F210(u32 *state_word) {
             ST(4) = D_80098B2E;
             goto choice;
         }
-        if (func_80060E64() != 0) {
+        if (Start_cancel_check() != 0) {
             *state_word = 0;
         } else {
-            func_80060EC0(state_word);
+            Start_choice_cycle(state_word);
         }
         break;
     case 3:
@@ -697,16 +698,16 @@ void func_8005FFBC(u32 *state_word) {
     }
 }
 
-void func_800605DC(void);
+void Start_buster_bars_draw(void);
 extern u32 D_800A38F0[];
 void func_8006147C(u32 *state_word);
 
 /* A message step of the START screen (a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1),
- * Cd_enqueue_6) and 1 opens message 0x1D, starts the screen effect 0x20007 and draws (func_800605DC) once the CD queue is idle. Sub-step 2 each frame: answer 2 in a window with
+ * Cd_enqueue_6) and 1 opens message 0x1D, starts the screen effect 0x20007 and draws (Start_buster_bars_draw) once the CD queue is idle. Sub-step 2 each frame: answer 2 in a window with
  * bits 30 and 27 (flags & 0x480000FF == 0x48000002) queues Cd_enqueue_6(0x16) and goes on; otherwise, while no window is open (bit 27 clear), the pad word D_80098B30 picks which
- * button bit counts (bit 16 set: 0x40000, else 0x80000) and when it is down func_80060248 runs; then it draws and runs func_80060EC0. Sub-step 3 waits for the CD queue and
+ * button bit counts (bit 16 set: 0x40000, else 0x80000) and when it is down func_80060248 runs; then it draws and runs Start_choice_cycle. Sub-step 3 waits for the CD queue and
  * ends the screen by clearing the state word. Always returns 0. The screen is not identified, so the name stays. */
-s32 func_800600CC(u32 *state_word) {
+s32 Start_buster_screen_step(u32 *state_word) {
     u8 *state = (u8 *)state_word;
 
     switch ((s8)state[1]) {
@@ -721,7 +722,7 @@ s32 func_800600CC(u32 *state_word) {
             Cd_enqueue_7_file(0x16);
             func_8005382C(0, START_TEXT, 0x1D);
             Screen_fx_start(2, 0x20007);
-            func_800605DC();
+            Start_buster_bars_draw();
             state[1]++;
         }
         break;
@@ -744,8 +745,8 @@ s32 func_800600CC(u32 *state_word) {
                     func_80060248(state_word);
                 }
             }
-            func_800605DC();
-            func_80060EC0(state_word);
+            Start_buster_bars_draw();
+            Start_choice_cycle(state_word);
         }
         break;
     case 3:
@@ -783,8 +784,8 @@ void func_80062118(s32 n);
  * counter is stepped down once (after the last cell); with it zero the results are the "to" cells. Then mode == 0 draws the eight cells +0x12 ... +0x2D with func_80061A2C (x 0xCB, rows 0x28,
  * 0x32, 0x3C, 0x46 and the which flag 0 / 1), else the five cells +0x12, +0x1A, +0x22, +0x2A, +0x32 with their flags (+0x16, ...) through func_80061C50 (x 0xA4, rows 0x9E, 0xA8, 0xB2, 0xBC, 0xC6) and, when
  * byte 5 is non-zero, func_80062118(byte 5). */
-void func_800602A4(u32 *state_word, s32 mode) {
-    u8 last; /* artificial local: the last cell's byte (ST(0x34)) is read once into a register, as the original does (the same ST() expression twice gives a second load) */
+void Start_buster_bars_blend(u32 *state_word, s32 mode) {
+    s32 last; /* artificial local: the last cell's byte (ST(0x34)) is read once into a register, as the original does (the same ST() expression twice gives a second load) */
     s8 count = ST(6);
 
     if (count != 0) {
@@ -833,10 +834,10 @@ void func_800602A4(u32 *state_word, s32 mode) {
     }
 }
 
-/* A START-screen helper: calls func_8006147C and then func_800602A4(.., 0) with the state word D_800A38F0 (the word the step routines of D_8008DBB0 get). func_8006147C clears eight bytes of the state word and feeds each player's entry byte to func_80061640 / func_80061740; func_800602A4 blends the five cell pairs of the record toward their targets and draws them (the screen is not identified). */
-void func_800605DC(void) {
+/* A START-screen helper: calls func_8006147C and then Start_buster_bars_blend(.., 0) with the state word D_800A38F0 (the word the step routines of D_8008DBB0 get). func_8006147C clears eight bytes of the state word and feeds each player's entry byte to func_80061640 / func_80061740; Start_buster_bars_blend blends the five cell pairs of the record toward their targets and draws them (the screen is not identified). */
+void Start_buster_bars_draw(void) {
     func_8006147C(D_800A38F0);
-    func_800602A4(D_800A38F0, 0);
+    Start_buster_bars_blend(D_800A38F0, 0);
 }
 
 #ifdef NON_MATCHING
@@ -844,7 +845,7 @@ void func_800605DC(void) {
  * (closes the windows, stops the screen effects, queues the CD read 0xCD); 1 waits for the CD, queues file 0x16, opens the first message (0x5C or 0x5D by player byte +0x170), and unless a window
  * is up (D_80098A58 bit 26) the second (0x2F), starts the four screen effects (0x2001C only when player byte +0x172 is 0, 0x20009, 0x20017, 0x20008) and draws (func_80061840); 2 reads the
  * window's answer (D_80098A58 bit 30, low byte): 0 and 2 sound and go on (2 also re-queues the CD read 0x16), 1 starts the message of the player's slot (0x61, 0x60, 0x5E or 0x5F, toggling
- * player bytes +0x44F and +0x170), no answer runs func_80060EC0; 3 is the choice list (D_80098B2D picks the entry, Sce_flag_test asks whether it exists, the effects 0x2000x / 0x2001C / 0x20016
+ * player bytes +0x44F and +0x170), no answer runs Start_choice_cycle; 3 is the choice list (D_80098B2D picks the entry, Sce_flag_test asks whether it exists, the effects 0x2000x / 0x2001C / 0x20016
  * are its cursor, D_80098B30 bit 18 runs func_80060248, an answer starts the entry's message 0xE4 + choice, the pad buttons 0x1008 leave); 4 and 5 wait for window bit 27 to clear and go back to
  * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. FUNCTIONAL: 24 differing lines of the asm (score 220, 1,252 B against 1,256: case 3's one func_80061840(state_word, list_pos) call after the f172 test, the asm's shared tail, puts pl in s1; the asm copies the choice byte into a second register, this C does not; m7-regperm2); typed player fields, no second player pointer; the form with 16 lines (score 135) wrapped case 1 in a one-iteration do-while, a scheduling device, and was dropped by m7-dwaudit; docs/hard-ptrorder.md,
  * "The START-DOWN step"); test src/pc/functest/func_80060618.c. The screen is not identified, so the name stays. */
@@ -884,7 +885,7 @@ s32 func_80060618(u32 *state_word) {
             Screen_fx_start(3, 0x20008);
             func_80061840(state_word, 0);
         }
-        func_800602A4(state_word, 1);
+        Start_buster_bars_blend(state_word, 1);
         ST(1)++;
         break;
     case 2:
@@ -925,9 +926,9 @@ s32 func_80060618(u32 *state_word) {
                 break;
             }
         } else {
-            func_80060EC0(state_word);
+            Start_choice_cycle(state_word);
         }
-        func_800602A4(state_word, 1);
+        Start_buster_bars_blend(state_word, 1);
         break;
     case 3:
         {
@@ -972,23 +973,23 @@ s32 func_80060618(u32 *state_word) {
             func_8001A008(0x83, 1, 0);
             ST(1) += 2;
         } else {
-            func_80060EC0(state_word);
+            Start_choice_cycle(state_word);
         }
-        func_800602A4(state_word, 1);
+        Start_buster_bars_blend(state_word, 1);
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
             ST(1) = 3;
             ST(2) = 0;
         }
-        func_800602A4(state_word, 1);
+        Start_buster_bars_blend(state_word, 1);
         break;
     case 5:
         if (!(D_80098A58 & 0x08000000)) {
             ST(1) = 1;
             ST(2) = 0;
         }
-        func_800602A4(state_word, 1);
+        Start_buster_bars_blend(state_word, 1);
         break;
     case 6:
         if (Cd_is_busy() == 0) {
@@ -1005,12 +1006,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060618);
 #endif
 
 extern u32 D_8008CB64[]; /* a data word read as the message text address; unsized, so not gp-relative */
-void func_800425FC(void *rec, s32 row);
 
 /* A START screen step routine (state word `state_word`, whose byte 1 is the sub-step; reached from the START screen by the L1 route of the userpath44 sweep, the screen is not identified). Sub-step 0
  * prepares the screen (Moji_work_stop_all, func_80063F28(-1), Cd_enqueue_6(0xCC)); 1 queues the read of file 0x16 and opens a text from the data word D_8008CB64 once the CD queue is idle; 2 waits for
  * an answer (D_80098A58 bit 30) or button bit 3 of the pad halfword D_800C0C2A (which also sounds the cue 0x83), then closes the window, copies the row D_800C1B64 of the table D_8008A04C into the
- * player record's 16 halfwords at +0x124 (func_800425FC) and queues Cd_enqueue_6(0x16), else lets func_80060EC0 poll; 3 waits for the CD queue and clears the state word, which ends the screen. Always returns 0. */
+ * player record's 16 halfwords at +0x124 (Actor_pad_masks_load) and queues Cd_enqueue_6(0x16), else lets Start_choice_cycle poll; 3 waits for the CD queue and clears the state word, which ends the screen. Always returns 0. */
 s32 func_80060B00(u32 *state_word) {
     switch ((s8)ST(1)) {
     case 0:
@@ -1032,11 +1032,11 @@ s32 func_80060B00(u32 *state_word) {
                 func_8001A008(0x83, 1, 0);
             }
             Moji_work_stop_all();
-            func_800425FC(D_800B51B0, D_800C1B64[0]);
+            Actor_pad_masks_load((CornerRec *)D_800B51B0, D_800C1B64[0]);
             Cd_enqueue_6(0x16);
             ST(1)++;
         } else {
-            func_80060EC0(state_word);
+            Start_choice_cycle(state_word);
         }
         break;
     case 3:
@@ -1105,14 +1105,14 @@ s32 func_80060C70(u32 *state_word) {
 
 #ifdef NON_MATCHING /* FUNCTIONAL: m7-bytepair3 (2026-11-17): the halfword read of D_800B5600 bytes 0 and 1 builds byte-identical only as one lhu over two elements of one byte array, a cast read (D16) the pair-read macro's limits refuse (devicelint: `X` or `X[0]` of two adjacent byte objects); docs/hard-m7-bytepair3.md; equiv: src/pc/functest/func_80060DB8.c */
 /* A step of the START screen (D_800A38F8 holds the snapshot record `snap`): compares the snapshot's values (the halfword at +8 with D_800B5600, the byte +0xA with
- * D_800B5602, the signed byte +0xB with D_800B5320) with the world; if any differ it runs func_800423A0 and func_800423C8 on the player, asks for func_8002EE90(8, 0x80)
+ * D_800B5602, the signed byte +0xB with D_800B5320) with the world; if any differ it runs Actor_action_flags_reset and func_800423C8 on the player, asks for func_8002EE90(8, 0x80)
  * when the saved mode (+0xB) is not the player's current one (+0x170) and clears the player's +0x110. Always returns 1 (the step is done). */
 s32 func_80060DB8(u8 *snap) {
     u8 *player = D_800B51B0;
 
     /* PS1-layout: the snapshot bytes +8..+0xB; the halfword at +8 assembled little-endian from its two bytes */
     if (snap[0xB] != (s8)D_800B5320[0] || (u16)(snap[8] | (u32)snap[9] << 8) != PS1_GET_BYTE_PAIR_HALF(D_800B5600[0], D_800B5600[1]) /* one lhu over the first two list bytes */ || snap[0xA] != D_800B5600[2]) {
-        func_800423A0(player);
+        Actor_action_flags_reset(player);
         func_800423C8(player);
         if (snap[0xB] != ((PL_WORK *)player)->f170) {
             func_8002EE90(8, 0x80);
@@ -1127,7 +1127,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060DB8);
 
 /* A START-screen helper (the sub-step that waits for the answer calls it): when the pad halfword D_800C0C2A has bit 0x8 or 0x1000 it plays sound 0x83, closes the message windows, stops all screen
  * effects, queues CD command 0x16 and returns 1; else 0. */
-s32 func_80060E64(void) {
+s32 Start_cancel_check(void) {
     if (D_800C0C2A[0] & 0x1008) {
         func_8001A008(0x83, 1, 0);
         Moji_work_stop_all();
@@ -1140,7 +1140,7 @@ s32 func_80060E64(void) {
 
 /* A START-screen helper (the waiting sub-steps call it): when the pad halfword D_800C0C2A has bit 0x400 or 0x800 it plays sound 0x82, closes the message windows, stops all screen effects,
  * steps the choice (byte 0 of the state word, a signed byte) down for 0x400 (below 2 it becomes 6) or up for 0x800 (from 7 it becomes 2), and clears the sub-step (byte 1) and the halfword at +2. */
-void func_80060EC0(u32 *state_word) {
+void Start_choice_cycle(u32 *state_word) {
     u32 pad = D_800C0C2A[0];
 
     if (pad & 0xC00) {
@@ -1169,7 +1169,7 @@ typedef struct {
 } PlOrderRow;
 extern PlOrderRow D_8008FE67[]; /* rows of 8 bytes starting at 0x8008FE60; the symbol sits at the byte +7 of the first row, the key of func_80061224 */
 
-void func_80061304(u8 *base, s32 i, s32 j);
+void Player_order_swap(u8 *base, s32 i, s32 j);
 extern PlOrderRow D_8008FE64[], D_8008FE65[], D_8008FE66[]; /* with D_8008FE67: the bytes +4 to +7 of the 8-byte rows, the keys of func_80060F84, func_80061064, func_80061144 and func_80061224 */
 
 /* The sort of func_80061224 by the signed byte +4 of the rows (D_8008FE64, with the 8-byte stride; the argument is not used, its callers pass the record). */
@@ -1187,7 +1187,7 @@ void func_80060F84(u8 *unused) {
             if (next != 0) {
                 cur = pair[0x454];
                 if (cur == 0 || D_8008FE64[cur - 1].key < D_8008FE64[next - 1].key) {
-                    func_80061304(base, j, j + 1);
+                    Player_order_swap(base, j, j + 1);
                 }
             }
         }
@@ -1209,7 +1209,7 @@ void func_80061064(u8 *unused) {
             if (next != 0) {
                 cur = pair[0x454];
                 if (cur == 0 || D_8008FE65[cur - 1].key < D_8008FE65[next - 1].key) {
-                    func_80061304(base, j, j + 1);
+                    Player_order_swap(base, j, j + 1);
                 }
             }
         }
@@ -1231,7 +1231,7 @@ void func_80061144(u8 *unused) {
             if (next != 0) {
                 cur = pair[0x454];
                 if (cur == 0 || D_8008FE66[cur - 1].key < D_8008FE66[next - 1].key) {
-                    func_80061304(base, j, j + 1);
+                    Player_order_swap(base, j, j + 1);
                 }
             }
         }
@@ -1239,7 +1239,7 @@ void func_80061144(u8 *unused) {
 }
 
 /* Sorts the 32 list bytes at player record + 0x454 (D_800B51B0; the argument is not used, its callers pass the record) by a bubble sort of 31 passes: a byte moves up
- * (func_80061304 swaps it with its neighbour) when it is not 0 and the byte before it is 0 or has the smaller key, the key of an entry n being the signed byte +7 of row n - 1 of
+ * (Player_order_swap swaps it with its neighbour) when it is not 0 and the byte before it is 0 or has the smaller key, the key of an entry n being the signed byte +7 of row n - 1 of
  * the 8-byte rows at 0x8008FE60 (the symbol D_8008FE67 is that byte of row 0). So the list ends in descending key order, empty (0) slots last. func_80060F84, func_80061064 and func_80061144
  * sort the same list by the bytes +4, +5 and +6 of the rows. */
 void func_80061224(u8 *unused) {
@@ -1256,7 +1256,7 @@ void func_80061224(u8 *unused) {
             if (next != 0) {
                 cur = pair[0x454];
                 if (cur == 0 || D_8008FE67[cur - 1].key < D_8008FE67[next - 1].key) {
-                    func_80061304(base, j, j + 1);
+                    Player_order_swap(base, j, j + 1);
                 }
             }
         }
@@ -1264,10 +1264,10 @@ void func_80061224(u8 *unused) {
 }
 
 /* Swaps the bytes base[0x454 + i] and base[0x454 + j]. */
-void func_80061304(u8 *base, s32 i, s32 j) {
+void Player_order_swap(u8 *base, s32 i, s32 j) {
     u8 *elem_i = base + i;
     u8 *elem_j = base + j;
-    u8 saved = elem_i[0x454];
+    u32 saved = elem_i[0x454]; /* PS1-layout */
 
     elem_i[0x454] = elem_j[0x454];
     elem_j[0x454] = saved;
@@ -1275,7 +1275,7 @@ void func_80061304(u8 *base, s32 i, s32 j) {
 
 /* Rebuilds the four stat bytes at player record + 0x4FC..0x4FF (signed, each capped at 7 at the end): clears the four bytes (f4FC..f4FF), then for each player (two, or three when
  * scene flag 0x526 is set) whose byte at player record + 0x450 + n is not 0 adds the row (that byte minus 1) of the 8-byte table at 0x8008FE60, its bytes +4 to +7, into them. The
- * list byte is the entry that is picked (see func_8006147C); what the four stats are is not identified, so the name stays. */
+ * list byte is the entry that is picked (see func_8006147C); what the four stats are is not identified, so the name stays. Proposed name Buster_levels_rebuild (m7-callmap1 call map, docs/naming-log.md). */
 void func_80061320(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 count = Sce_flag_test(0x526) != 0 ? 3 : 2;
@@ -1313,10 +1313,10 @@ void func_80061320(void) {
 
 extern u8 D_80098B2D, D_80098B31;
 
-/* A START-screen helper (the L2+START variant; state word `state_word`; func_800605DC runs it with func_800602A4): clears the eight bytes +0x11, +0x14, +0x19, +0x1C, +0x21, +0x24, +0x29, +0x2C
+/* A START-screen helper (the L2+START variant; state word `state_word`; Start_buster_bars_draw runs it with Start_buster_bars_blend): clears the eight bytes +0x11, +0x14, +0x19, +0x1C, +0x21, +0x24, +0x29, +0x2C
  * of the state word, then walks the players (two, or three when scene flag 0x526 is set) and hands each one's byte at player record + 0x450 + n (the entry that is picked, 0 = none; the
  * calls get it minus 1) to func_80061640 and func_80061740. With the message flag 0x08000000 both calls run for every player that has an entry; with the pad bit 0x10000 of D_80098B30 the
- * second runs unless the player is the one D_80098B2D names; otherwise the player D_80098B2D names gets D_80098B31 for the second call. */
+ * second runs unless the player is the one D_80098B2D names; otherwise the player D_80098B2D names gets D_80098B31 for the second call. Proposed name Start_buster_bars_sum (m7-callmap1 call map, docs/naming-log.md). */
 void func_8006147C(u32 *state_word) {
     u8 *players = D_800B51B0;
     s32 player_no;
@@ -1503,7 +1503,7 @@ PS1_LAYOUT(SprtW, 0x14);
 #ifdef NON_MATCHING /* FUNCTIONAL: 111 differing lines, 528 B built against the original's 548 (score 7778): the original keeps the packet pointer in a register that it advances by 0x28 after each packet (a copy for the final link); gcc folds the chain of packet addresses into offsets of one base (size and registers differ, docs/hard-ptrorder.md); equiv: src/pc/functest/func_80061A2C.c */
 /* Draws two quads side by side as one packet chain from the scratchpad's packet pointer (0x1F800070) and links it into the ordering table of the display buffer D_80098934 points at:
  * both are 5 high at the row y + 2 * which, the first from x to x + width + 6, the second from x + width + 6 to x + width + 10, textured from the rows (which * 8 + 0x90, + 0x95) of the page (the START screen's digits/cells:
- * the screen is not identified). With which == 0 and (y == 0x46, width == 0x28) or (y != 0x46, width == 0x46) a sprite (code 0x64) follows at x + 0x18 (width 0x46) or x + 0xA. */
+ * the screen is not identified). With which == 0 and (y == 0x46, width == 0x28) or (y != 0x46, width == 0x46) a sprite (code 0x64) follows at x + 0x18 (width 0x46) or x + 0xA. Proposed name Start_bar_draw (m7-callmap1 call map, docs/naming-log.md). */
 void func_80061A2C(s32 x, s32 y, s32 width, s32 which) {
     u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     Ft4H *p = (Ft4H *)start;
@@ -1572,7 +1572,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061A2C);
 
 #ifdef NON_MATCHING /* FUNCTIONAL: 96 differing lines, 412 B built against the original's 444 (score 5235): the original keeps the packet pointer in a register that it advances by 0x28 after each packet (a copy for the final link); gcc folds the chain of packet addresses into offsets of one base (size and registers differ, docs/hard-ptrorder.md); equiv: src/pc/functest/func_80061C50.c */
 /* Draws two textured quads (width wide, the second 4 wider) 8 high at (x, y), and, when flag is not 0 and width is 0x58, a sprite (code 0x64) at x + 0x18, as one packet chain from the scratchpad's
- * packet pointer (0x1F800070), linked into the ordering table of the display buffer D_80098934 points at. The START-DOWN step's cells (func_800602A4: x 0xA4, rows 0x9E ... 0xC6, the width
+ * packet pointer (0x1F800070), linked into the ordering table of the display buffer D_80098934 points at. The START-DOWN step's cells (Start_buster_bars_blend: x 0xA4, rows 0x9E ... 0xC6, the width
  * and the flag from the cell bytes); which screen part they are is not identified. */
 void func_80061C50(s32 x, s32 y, s32 width, s32 flag) {
     u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
@@ -1645,7 +1645,7 @@ extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
  * the part-filled or the empty cell by the current value D_800B521E), then three numbers from the asm func_80062028 (the Zenny D_800C1B2C, 6 digits at (0xA4, 0x24), the hours and the
  * minutes of the play time D_800C1B1C: 108,000 and 1,800 counts to the hour and the minute). The pointer is written back past the last number. Proposed name: Status_strip_draw.
  * The tags are made with the libgpu accessors (C6), the accesses in the asm's order: the last tag word is read before D_80098934, the table's word is read twice (the link copied into the
- * last tag, then the table's own link set to the head). */
+ * last tag, then the table's own link set to the head). Proposed name Start_status_strip_draw (m7-callmap1 call map, docs/naming-log.md). */
 void func_80061E0C(void) {
     typedef struct {u32 tag, rgb, xy, uv, wh;} Packet;
     PS1_LAYOUT(Packet, 20);
@@ -1708,7 +1708,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061E0C);
 /* Draws the decimal digits of value as number sprites (5-word primitives, texture word 0x3E75B000 | digit * 8 + 0x60), (flags & 0xFF) places wide, the digit i from the left at xy + 7 * i; the
  * digits are made from the right. Bit 0x100 of flags leaves out the leading zeros (the units digit stays), bit 0x200 the last one too when the value is zero. Returns the PS1 address after the
  * last primitive. Proposed name: Number_draw.
- * FUNCTIONAL: 63 lines off, gcc keeps the constants of the loop in registers where the original loads them each time and spends a stack frame on it (src/pc/functest/func_80062028.c). */
+ * FUNCTIONAL: 63 lines off, gcc keeps the constants of the loop in registers where the original loads them each time and spends a stack frame on it (src/pc/functest/func_80062028.c). Proposed name Start_strip_digits_draw (m7-callmap1 call map, docs/naming-log.md). */
 #ifdef NON_MATCHING
 u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags) {
     u32 *p = PS1_P(u32, prim);
@@ -1810,7 +1810,7 @@ typedef struct {
 
 /* Draws a 7 x 5 grid of 64 x 64 textured sprites (clut 0x3E77, uv (0xC0, 0x88), grey 0x80) behind a draw-mode packet, one primitive chain
  * from the scratchpad primitive pointer (+0x70): the sprites sit at -0x40 + 0x40 * column and -0x40 + 0x40 * row plus the low 6 bits of the
- * scratchpad halfword at +2 (read again for each sprite), and the chain is linked into the display buffer's table slot at +0x8C. */
+ * scratchpad halfword at +2 (read again for each sprite), and the chain is linked into the display buffer's table slot at +0x8C. Proposed name Menu_backdrop_draw (m7-callmap1 call map, docs/naming-log.md). */
 void func_80062368(void) {
     u32 *p = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     u32 *head;
@@ -1844,14 +1844,16 @@ void func_80062368(void) {
     addPrims(&buf->ot, head, p - 5);
 }
 
-/* The player's sound requests after the map view (SELECT) closes, called by func_80016528 (state 7) and func_80015FE8 (state 4): sound 0x8C when the word at +8
- * (masked 0xFFFF00) is 0x40300; and, when the bits 0xC0 of +0x174 are exactly 0x40 and +0x178 is 2, one sound at the player's position +0x3C8 by the player mode
+/* The player's sound requests on the return to play (main state 3, step 1), made by each screen that hands back to it: func_80015FE8 (state 4, from START),
+ * func_80016528 (state 7, the map view) and func_8001663C (state 8, the SELECT menu). Sound 0x8C when +9 is 3 and
+ * +0xA is 4; and, when the bits 0xC0 of +0x174 are exactly 0x40 and +0x178 is 2, one sound at the player's position +0x3C8 by the player mode
  * +0x170: 4 -> 0x123, 7 -> 0x12B, 0xC -> 0x134, 0xD -> 0x136. */
-void func_80062490(u8 *player) {
+void Player_resume_sounds(u8 *player) {
     PL_WORK *pl = (PL_WORK *)player;
     s32 bits;
 
-    if ((*(u32 *)&pl->kind & 0xFFFF00) == 0x40300) { /* PS1-layout: the word at +8 */
+    /* cc1 folds the two adjacent byte tests into the asm's one word read at +8 (lw, mask 0xFFFF00 == 0x40300) */
+    if (pl->f09 == 3 && pl->f0A == 4) {
         func_8001A008(0x8C, 0, 0);
     }
     bits = pl->f174 & 0xC0;

@@ -18,16 +18,20 @@ in total).
 
 | Offset | Size | Field | Notes |
 |---|---|---|---|
-| +0x0 | u16 | a | not decoded |
+| +0x0 | u16 | a | *inferred*: world x, signed (m7-segroute114, below) |
 | +0x2 | u16 | b | not decoded |
-| +0x4 | u16 | c | not decoded |
+| +0x4 | u16 | c | *inferred*: world z, signed (m7-segroute114, below) |
 | +0x6 | u16 | d | read by the consumer (below) |
 | +0x8 | u32 | `node` | **pointer** to an STG node (`stg.md`), or 0 |
 
 Record 0 is null in every payload (the 31 `node == 0` records are all record 0). Every other record's `node` points
 into the archive's STG chunk and on its 0x30-byte node grid (`(node - STG load address) % 0x30 == 0`, node index below
 the STG node count): 18,366 pointers, 0 off-grid, 0 outside. A record's target is never node 0 (the STG root).
-The meaning of a, b, c, d is not decoded (they are not addresses: no halfword pair of any record reads as an
+m7-segroute114 (*inferred*, one stage): on st05's uptown map (window group 0) a and c read as a record's world x and z on a 256-unit
+grid, b 0: the 31 pieces the save can clear lie around the boss's arena (record 79 at (-1024, 5632), 82 at (-2560, 6144)), and the
+kind-1 shots that leave the pool on a sample where a piece's d drops lie near those points: for 79, 27 of 31 at x -974..-281,
+z 3958..6510; for 82, 17 of 19 at x -2622..-1977, z 5860..8165 (segroute113's `w150`/`w250` runs; pc_game `--jev-recs`, `pieces=`).
+Otherwise the meaning of a, b, c, d is not decoded (they are not addresses: no halfword pair of any record reads as an
 address-like word).
 
 ## How it is found and walked

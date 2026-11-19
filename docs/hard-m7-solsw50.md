@@ -2,7 +2,7 @@
 
 Base: `6b31b34032b59a3e7bab76ccc7247f6f6418111e`. Result: **1 promoted / 5 misses / 10 untried** (16 functions).
 Untried means measured and history-screened without a fresh source variant. All misses were restored exactly.
-Only main `func_8003BE6C` changes production code. No compiler settings, ABI, fixtures, shared headers,
+Only main `Actor_stage_reset` changes production code. No compiler settings, ABI, fixtures, shared headers,
 claims, foreign source files, farm jobs or local PC tests changed. No permuter ran.
 
 ## Measurement context
@@ -15,7 +15,7 @@ Scratch forms used the same whole-unit NON_MATCHING context with --by-name while
 By-name aliases and changed local-function offsets are not source-form gains. The promotion was verified
 by the actual normal build, address-resolved diff and full byte-identity check.
 
-## Promotion: func_8003BE6C (528 B)
+## Promotion: Actor_stage_reset (528 B)
 
 Conversion: `b321ffc51cd8cb755d2717a8a69e56978b462762`; naming: `a807bcf750d042fd54909ca8891fd45a008a8f86`.
 Initial NM: 5 lines / score 51. Comparable by-name baseline: 7 / 61. Remove the redundant ActorInit
@@ -26,7 +26,7 @@ new saved-address local, dead parameter copy, frame local or scheduling barrier 
 The older mainsecond1/mainretry3/solsw32 trials kept an actor alias or changed its initialization;
 this form removes that alias entirely. A read-only SaveStage view control was 92 / 4293, 488/528 B,
 and was discarded. About 8 active minutes including promotion and naming validation.
-Existing assembly-derived func_8003BE6C fixture remains registered and byte-for-byte unchanged;
+Existing assembly-derived Actor_stage_reset fixture remains registered and byte-for-byte unchanged;
 it covers the default path, including the inclusive clear endpoints. No new test-execution claim.
 Actor_reset_stage is a naming proposal because completing its rename reaches PC fixtures outside
 our source pool. Reversing restore_save/save_image and stripping comments proves naming token identity.
@@ -80,7 +80,7 @@ excluding shared measurement/history-reading setup. A zero baseline is never its
 
 | Unit / function | Initial NM result | Result |
 | --- | --- | --- |
-| `main/game_8003BE40:func_8003BE6C` | 5 differing lines (score 51) | MATCHING; promotion above |
+| `main/game_8003BE40:Actor_stage_reset` | 5 differing lines (score 51) | MATCHING; promotion above |
 | `main/game_8003BE40:func_8003EEC0` | 6 differing lines (score 225) | miss; unchanged FUNCTIONAL |
 | `main/game_8003BE40:func_80040818` | 125 differing lines, size 760 vs 724 bytes (score 4169) | untried; Point/store scheduling and an extra saved register. Earlier complete snapshots, typed records, scalar displacement and independent point-store order were tried (mainretry4/5, lane6gap1, solsw32). |
 | `main/game_8003BE40:func_800414F0` | 39 differing lines, size 596 vs 604 bytes (score 1742) | miss; unchanged FUNCTIONAL |

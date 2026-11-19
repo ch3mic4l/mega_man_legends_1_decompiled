@@ -9,7 +9,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st0a__func_8010B938(StgRec *);
+void st0a__Stg_leash_obj_init(StgRec *);
 #define REC 0x140000u
 #define WIN 0x380u
 static u8 expected[WIN];
@@ -73,7 +73,7 @@ static void exercise(unsigned f0, s32 ra, s32 y, s32 rb, unsigned seed) {
     put16(expected + 0x54, 0); put16(expected + 0x56, 0); put16(expected + 0x58, 0); put16(expected + 0x64, 0x80);
     expected[0] |= 2;
     phase = 0;
-    st0a__func_8010B938((StgRec *)(ps1ram + REC));
+    st0a__Stg_leash_obj_init((StgRec *)(ps1ram + REC));
     FT_CHECK(phase == 5 && image_ok());
 }
 void functest_st0a_func_8010B938(void) {

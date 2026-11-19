@@ -41,10 +41,8 @@ void func_8002EE90(s32 a, s32 b);
 extern s8 D_800B5320;
 extern u32 D_80103DC8[], D_80103F3C[], D_80103F58[], D_8010403C[], D_801040C8[], D_801040E4[];
 
-/* Proposed Stg_install_object_tables: stage set-up installs six object-table addresses
- * in scratchpad 0x58..0x6C and clears D_800B5320. No calls; table contents remain unnamed.
- * The entry caller is not resolved to a closed in-pool set. */
-void func_801000AC(void) {
+/* Installs six object-table addresses at scratchpad 0x58..0x6C and clears D_800B5320. */
+void Stg_install_object_tables(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80103DC8);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80103F3C);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80103F58);
@@ -736,10 +734,10 @@ extern u8 D_8010444C[];
 extern u8 D_8010487C[];
 extern u8 D_8010496C[];
 
-/* Starts the scene script in state 3 of func_80101158: moves the camera toward zero,
+/* Starts the scene script in state 3 of Stg_step_scene_controller: moves the camera toward zero,
  * installs D_8010496C with its stop word D_8010444C, and spawns the twelve rows of
  * D_8010487C. Also allocates a kind-6 effect with mask 0x20 set in f06. */
-void Stg_start_scene_script(TitleCtl *ctl) { /* ctl is unused; func_80101158 passes its controller. */
+void Stg_start_scene_script(TitleCtl *ctl) { /* ctl is unused; Stg_step_scene_controller passes its controller. */
     u8 *spawn_row;
     s32 i;
     u8 *fx;
@@ -777,9 +775,6 @@ void func_8001F070(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 
-/* Proposed Stg_step_scene_controller. The caller is not resolved to a closed
- * in-pool source set, so the function keeps its address name. */
-
 /* Intro sequence of the title controller (a switch on the state byte): state 0 waits for func_80042238, clears the low two
  * bits of the player's f00 and starts the sound request 0x2000001D; state 1 waits for func_8001D878 and arms a 30-frame
  * countdown (f0C); state 2 counts it down and plays func_80017C30 with 2; state 3 runs Stg_start_scene_script for the controller; state
@@ -787,7 +782,7 @@ void func_80042314(u8 *);
  * func_80101118, func_8001EC0C and func_8001F070 and, when the state is still 5 and D_80098A72 is zero, hands over to the
  * next scene: it sets D_800C356C to 2 and D_800C356E to 0x15 (the requested stage), clears D_800C3560.. and the related scene bytes, resets f00,
  * queues Cd_enqueue_2 and calls func_80042314 for the player with its f00 bit 0 set. */
-void func_80101158(TitleCtl *ctl) {
+void Stg_step_scene_controller(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
@@ -1021,9 +1016,9 @@ void func_80101844(ObjHdr *h) {
 
 u8 *func_80031518(void);
 /* Allocates an effect record of kind 0x38 (func_80031518) with its center x/z, heading, radial
- * speed and a zero radius for func_801019C0; `variant` goes to f03. Returns the record, or NULL if
- * the pool is full. The spawning callers are not all known, so the name stays func_. */
-StgRec *func_80101930(s32 *center_xz, s16 heading, s16 radial_speed, s8 variant) {
+ * speed and a zero radius for Stg_step_radial_effect; `variant` goes to f03. Returns the record, or NULL if
+ * the pool is full. */
+StgRec *Stg_spawn_radial_effect_38(s32 *center_xz, s16 heading, s16 radial_speed, s8 variant) {
     StgRec *effect = (StgRec *)func_80031518();
 
     if (effect != NULL) {
@@ -1039,11 +1034,11 @@ StgRec *func_80101930(s32 *center_xz, s16 heading, s16 radial_speed, s8 variant)
     return effect;
 }
 
-/* Proposed Stg_step_radial_effect: each object-loop update grows the radius and
+/* Each object-loop update grows the radius and
  * positions the effect around its saved x/z center using the heading's sine/cosine.
  * While f08 is zero, registers it, sets mask 0x06 and colour 0x808080, and increments f09.
  * Refreshes position/matrix; the object-loop caller is main, outside this pool. */
-void func_801019C0(ObjHdr *obj) {
+void Stg_step_radial_effect(ObjHdr *obj) {
     VECTOR scale;
     u32 x, y, z;
 

@@ -152,7 +152,7 @@
 #define ENTRY_TABLE_SUPPORT 0x801F2000
 
 /* The message data the START screen's second step hands to the text starter func_8005382C (entry 0x1D) right after it has queued the read of file 0x16 of the file table
- * (func_800600CC; the address is the one the SUPPORT table above uses, so it is most likely where the file lands; contents not identified). Name tentative. */
+ * (Start_buster_screen_step; the address is the one the SUPPORT table above uses, so it is most likely where the file lands; contents not identified). Name tentative. */
 #define START_TEXT 0x801F2000
 
 /* Two 16-byte blocks (a header word and two data pointers, read by func_8002D0D0; the fourth word is not used there) that func_8002D004

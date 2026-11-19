@@ -5,3 +5,4 @@ jtbl_80100200 = 0x80100200; // type:jtbl size:0x1C
 Stg_entry_setup = 0x80100818; // type:func
 Stg_near_actor_init = 0x80102520; // type:func
 Stg_near_actor_step = 0x801026E0; // type:func
+Stg_leash_obj_init = 0x80107334; // type:func

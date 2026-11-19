@@ -5,7 +5,7 @@
  * 44=10,46/48=0 before second rand; 34C=(rand&127)|1 before 22A8(rec,0,0);
  * byte 8=1, B=0. No branches; random mask boundaries and height wrap tested. */
 #include "ftcov1d_fixture.h"
-void st1b__func_80107334(StgRec *);
+void st1b__Stg_leash_obj_init(StgRec *);
 static void model(unsigned char *im) {
     unsigned char *r = im + FC_REC;
     unsigned h, v;
@@ -20,5 +20,5 @@ static void model(unsigned char *im) {
     v = fc_event(FTG_RAND, 0, 0, 0, 0); fc_w16(r+0x34c,(v&127)|1);
     fc_event(FTG_22A8, FC_REC, 0, 0, 0); r[8]=1; r[0xb]=0;
 }
-static void step(void) { st1b__func_80107334((StgRec *)(ps1ram+FC_REC)); }
+static void step(void) { st1b__Stg_leash_obj_init((StgRec *)(ps1ram+FC_REC)); }
 void functest_st1b_func_80107334(void) { fc_run(model,step); }

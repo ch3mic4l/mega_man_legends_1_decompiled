@@ -2,14 +2,14 @@
 /* Equivalence test of the FUNCTIONAL `func_80111458` of the st19 overlay (src/ovl/st19/text_801106C4.c; the C symbol of the PC build is st19__func_80111458): the f10 phase handler
  * that sets a sound slot / a flag byte, the camera shake word and the player's saved position.
  * The asm (func_80111458.s of the matching build's split, 0x10C bytes). With f = the signed word at rec + 0x10 and P = the player work at RAM 0xB51B0:
- *   f == 0:    byte D_800B55F8 = 0x89; func_80111C08(0x16); func_80111B1C(1, 1)
+ *   f == 0:    byte D_800B55F8 = 0x89; func_80111C08(0x16); St19_load_stage_request(1, 1)
  *   f == 0xA:  func_80111C08(0x17)          f == 0x32:  byte D_800B55F8 = 0x88          (any other f: nothing yet)
  *   then       word D_800BC7D4 = (s32)((s16 table D_80118E88)[(u16 at scratchpad+2) & 3] << 16)
  *   if f >= 0x33 (signed):  s16 at P+0x43C += 3;  word at P+0x430 = (s16 at P+0x438) << 16
  *   last       func_80111C6C(P)
  *
  * Expectations. (1) `model()`: the table above on an image of ps1ram, the three callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; a test double of
- * pc_functest only; func_80111C08 is C in the same translation unit, so its double needs FUNCTEST_OVL_DOUBLES; func_80111B1C and func_80111C6C are C, FTG_D doubles in wraps.c):
+ * pc_functest only; func_80111C08 is C in the same translation unit, so its double needs FUNCTEST_OVL_DOUBLES; St19_load_stage_request and func_80111C6C are C, FTG_D doubles in wraps.c):
  * one log record per call (pointer arguments as RAM offsets). The C's call log, the whole of ps1ram and the scratchpad must equal the model's.
  * (2) By construction (independent of the model, every case): the last call is func_80111C6C(0xB51B0); func_80111C08 is called only for f == 0 or 0xA; D_800BC7D4 equals the
  * table entry read straight from RAM, shifted by 16; for f >= 0x33 the halfword at P+0x43C grew by 3; the scratchpad is unchanged.
