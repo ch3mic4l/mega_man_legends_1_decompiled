@@ -452,7 +452,7 @@ void func_80114690(void *arg0, St19ScriptCur *arg1, s32 arg2);
  * the word at +0x10 of D_800C4C48 with fixed values and calls func_80114668 / func_80114690 on the
  * sub-record with fixed indices. Finally func_801146B8 and an increment of the first halfword of
  * the sub-record. */
-/* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
+#ifdef NON_MATCHING
 void func_801141F4(ObjHdr *h) {
     SceneRec *scene;
     St19ScriptCur *sub;
@@ -566,6 +566,9 @@ void func_801141F4(ObjHdr *h) {
     func_801146B8((StgRec *)h, sub);
     sub->f00 += 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_801141F4);
+#endif
 
 extern u32 D_80119CCC[];
 /* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from D_80119CCC[idx]. */
@@ -1178,7 +1181,7 @@ void func_80116060(void *arg0, St19ScriptCur *arg1, s32 arg2);
  * each case compares the word at +0x10 of D_800C4C48 with fixed values and calls func_80116060 /
  * func_80116038 on the sub-record with fixed indices. Finally func_80116088 and an increment of
  * the first halfword of the sub-record. */
-/* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
+#ifdef NON_MATCHING
 void func_801158C4(ObjHdr *h) {
     SceneRec *scene;
     St19ScriptCur *sub;
@@ -1374,6 +1377,9 @@ void func_801158C4(ObjHdr *h) {
     func_80116088((StgRec *)h, sub);
     sub->f00 += 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_801158C4);
+#endif
 
 extern u32 D_8011A308[];
 /* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from D_8011A308[idx]. */
