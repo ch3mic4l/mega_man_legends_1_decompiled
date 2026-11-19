@@ -11,8 +11,9 @@ become C in `src/main/game*.c`. Evidence is from the pinned `bin/gcc-2.7.2-psx/c
   strings) only that function references, then `.section .text`. `INCLUDE_ASM` splices both, so rodata follows its
   function's position in the C file, and once the function is C its tables leave with it: cc1 emits its own.
 - Rodata splat cannot give to one function (a table read from several functions or only from `.data`) becomes an
-  `INCLUDE_RODATA("<folder>", D_xxxxxxxx)` line in the C file, at the position splat picked. main has two
-  (`D_80010000`, a table of pointers into `.sdata`, and `D_800102B0`, a 0x610-byte table `.data` points at); LOGO has none.
+  `INCLUDE_RODATA("<folder>", D_xxxxxxxx)` line in the C file, at the position splat picked. Main still includes
+  `D_800102B0`, a 0x610-byte table `.data` points at. The exception-name pointer table `D_80010000` has its own
+  generated rodata object, `exception_names`. LOGO has no `INCLUDE_RODATA` inputs.
 - The `.rodata` subsegments name the object each range belongs to. A dotted `.rodata` entry belongs to the C
   file of the same name; an undotted `rodata` entry is an asm object of its own. The linker script then has
   `game.c.o` and its 12 siblings, `game_envelope.c.o`, `psyq_rodata.rodata.s.o` in the original link order:
@@ -70,7 +71,7 @@ file's tables return to 0 mod 8.
 
 | File | `.text` (vram) | `.rodata` (vram) | start mod 8 | functions | tables | text cut |
 |---|---|---|---|---|---|---|
-| `game.c` | `0x80011c90`..`0x80014ac0` | `0x80010000`..`0x800100b4` | 0 | 44 | 3 | first file |
+| `game.c` | `0x80011c90`..`0x80014ac0` | `0x80010040`..`0x800100b4` | 0 | 44 | 3 | first file |
 | `game_80014AC0.c` | ..`0x800155a4` | ..`0x80010138` | 4 | 6 | 2 | medium-high |
 | `game_800155A4.c` | ..`0x80017618` | ..`0x800101e4` | 0 | 32 | 6 | medium-high |
 | `game_80017618.c` (now `game_80017618.c`, `game_8001DD88.c` and `game_8001DDE4.c`) | ..`0x8001f23c` | ..`0x800102b0` | 4 | 139 | 4 | medium-low | <!-- rename:keep -->
@@ -124,9 +125,9 @@ What it does to the rules that used to block functions:
 2. **A C function's strings and `const` data go to the top of its file's `.rodata`,** ahead of every `INCLUDE_RODATA`
    blob and every table of that file, while the original has them in front of their own TU's tables. There are now
    one or no blobs per file, so a string is blocked only when an `INCLUDE_RODATA` blob **of the same file** sits at a
-   lower address (`tools/next.py`; the rule changed in the `[tools]` commit before the split). Only `D_80010040`
-   (`func_80012A5C`, in `game.c`, behind the blob `D_80010000`) is in that state; it stays blocked until `D_80010000`
-   is C too (define both in C, or leave both spliced). No function past the first file has a string in `.rodata`
+   lower address (`tools/next.py`; the rule changed in the `[tools]` commit before the split). The exception names
+   at `0x80010000` now link before `game.c.o` from a dedicated rodata object. This leaves the format string
+   at `0x80010040` first in `game.c.o` and preserves the jump-table parity. No function past the first file has a string in `.rodata`
    (strings up to 32 bytes are in `.sdata`).
 3. `D_800102B0` starts `game_8001F23C.c`, after `func_8001F828`, where splat placed it; nothing before it in that file
    carries rodata, so this is harmless. Defining it in C is now possible (it is the first thing in its file's

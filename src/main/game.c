@@ -501,7 +501,6 @@ void func_80012988(u32 *cursor) {
     *cursor = saved;
 }
 
-INCLUDE_RODATA("asm/us/main/nonmatchings/game", D_80010000);
 
 #ifdef NON_MATCHING
 extern s8 D_800987D4[]; /* unsized, as in game_800485E4.c and game_8006259C.c */
