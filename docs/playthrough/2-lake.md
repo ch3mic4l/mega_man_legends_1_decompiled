@@ -944,3 +944,28 @@ yaw (1080 against 1064) differ in 6, before the transition. Evidence: ignored `b
 and the save seal. They stand by the orchestrator's ruling of 2026-11-17 (live-only fields may differ when the card differs only in
 the allowed bytes and every child replays identically). The child (`seg_lake_earned_boat1`, `card-lake-earned-boat1-won-survey`) replays all 43,812 state lines
 identically from it.
+
+### P-S115: the Machine Buster boss-won leg, a fight with fewer hits (m7-segroute115, not retired)
+E6's last join: `card-lake-earned-mb-boss-won` saves at 16 of 80 (the Continue gives +64). No card change; the search and the lever:
+- **Hit list** (the press file replayed from the gate card): two 32-point hits from the boss (kind 23, life 2048), 12957 (its rush,
+  sub-mode 2) and 14563 (its jump, sub-mode 6); nothing else hits. The boss reaches 0 at about 15561.
+- Evidence: build/pc/s115/base2/probe.log passes 10800-16000: hits=2 hp@15999=16 zenny_raw@15999=28
+- **The end place is a jump's landing, not set by the scene:** the press at 15580 (RIGHT+L1+CROSS) jumps; the player lands at 15603 on
+  (-123, -1, -8376), yaw 2384, and stands there to the save. It is no wall or corner stop: the same leg with its presses cut at the
+  boss's death + 19 ends at (-1079, -1, -8066), yaw 2708. A fight that differs must re-land that exact point and yaw, or the takeoff
+  leg starts elsewhere (state identity, 11-17: place must match).
+- **Search** (`routesearch.py sweep`, a press-edit runner: a direction, jump, strafe-off, fire-off or delay window edited into the
+  leg's own presses, the rest kept; after the boss's death the presses are cut 19 passes on), 2,202 candidates from the gate card:
+  round 1, 401 short edits 8-128 passes before each hit; round 2, 313 edits across 10880-12930; round 3, 168 evasive moves of 40-90
+  passes before each hit; then two branch-before-each-hit climbs (15 sweeps of 88): the first by the first hit's pass, the second by
+  the boss's damage before the first hit.
+- **Results:** each hit can be stepped out of (12957 by LEFT+L1 or DOWN+L1 for 40-90 passes from 12877-12917; the 14563 jump
+  likewise), but no edit keeps the fight's damage: the open-loop presses after a dodge stop hitting the boss, or take new hits (three
+  is a death). Of the 2,202, none wins with fewer than two hits. Best: a climb chain (dir LEFT+L1 12897 60, dir LEFT 13629 90 strafe
+  off, a 40-pass pause at 14993, dir LEFT+L1 15685 90) takes no hit to 16000, the boss at 1048 of 2048 (1000 of its damage dealt).
+- Evidence: build/pc/s115/climb2/r3p1/v055/probe.log passes 10800-16000: hits=0 hp@15999=80
+- **Lever left:** from that no-hit chain (or from the 12957 dodge), a closed-loop fight for the boss's other 1048 (about 27 buster
+  hits of 40): the walker's DODGE/FIGHT acts lost every earlier try (m7-pcplay72/73), so a fighter that locks and fires while it
+  steps out of sub-modes 2 and 6. The leg's frames and save pass then move (allowed), and after the kill a closed-loop re-landing of
+  (-123, -1, -8376) yaw 2384 is needed (no stop pins it; the m7-pcplay76 wall-sync method, from the z -8159 edge the original slides
+  along, is the first thing to try). Or, from m7-pcplay73, the splice held on +0x1D2 (a question for the user).
