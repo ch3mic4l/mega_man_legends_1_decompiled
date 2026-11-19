@@ -2070,6 +2070,7 @@ void func_8010BBBC(void *arg) {
 }
 
 
+/* NEEDED: composing f378 and f37A from two halfword reads changes 8 linked lines (136 to 148 B). */
 /* The word at +0x368 = 0; the StgPos at +0x360 = pos; the halfword at +0x362 -= 0x50;
  * func_800341BC(+0x360, 0x50, 0, 0x8000, f01, +0x368, the word f378 | 0x04080000, 0x800000,
  * 0). */
@@ -2252,6 +2253,8 @@ void func_8010C068(StgRec *rec) {
 }
 
 #include "distbyte.h"
+/* NEEDED: direct f380 accesses change 3 linked lines (312 B). Using STG_SET_HALF_PAIR_WORD
+ * for the word at +0x378 changes 9 linked lines (312 to 304 B). */
 /* advance = 0. When mask 0x01 of the word at +0x35C is set: advance = 1, and when mask 0x80 of
  * f06 is set, func_800398F8(0x1E, 0x3E8, 0x1388, the position at +0x14). func_8001A050(0x196,
  * &pos) when byte +0xA4 is 0 or 4. advance = 1 when mask 0x04 of the word at +0x35C is set, and
