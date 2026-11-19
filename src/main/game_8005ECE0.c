@@ -1847,8 +1847,9 @@ void func_80062368(void) {
 /* The player's sound requests on the return to play (main state 3, step 1), made by each screen that hands back to it: func_80015FE8 (state 4, from START),
  * func_80016528 (state 7, the map view) and func_8001663C (state 8, the SELECT menu). Sound 0x8C when the word at +8
  * (masked 0xFFFF00) is 0x40300; and, when the bits 0xC0 of +0x174 are exactly 0x40 and +0x178 is 2, one sound at the player's position +0x3C8 by the player mode
- * +0x170: 4 -> 0x123, 7 -> 0x12B, 0xC -> 0x134, 0xD -> 0x136. */
-void Player_resume_sounds(u8 *player) {
+ * +0x170: 4 -> 0x123, 7 -> 0x12B, 0xC -> 0x134, 0xD -> 0x136. Proposed name `Player_resume_sounds`; the rename waits for the word read at +8 to get a defined
+ * form (extentlint flags `*(u32 *)&pl->kind` on a renamed function; m7-namesmain1fix r1). */
+void func_80062490(u8 *player) {
     PL_WORK *pl = (PL_WORK *)player;
     s32 bits;
 
