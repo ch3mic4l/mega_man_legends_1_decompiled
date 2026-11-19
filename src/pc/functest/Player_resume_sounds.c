@@ -47,6 +47,7 @@ static void run(u8 b8, u8 b9, u8 bA, u8 bB, u8 mode, u8 bits, u8 f178) {
     u8 *rec = ps1ram + REC;
 
     memset(rec, JUNK, RECLEN);
+    /* PS1-layout: byte stores at the record offsets 0x08, 0x09, 0x0A, 0x0B, 0x170, 0x174 and 0x178 */
     rec[8] = b8;
     rec[9] = b9;
     rec[0xA] = bA;
