@@ -594,10 +594,11 @@ s32 func_8002D404(u32, s32, s32, u32);
  * 0x37, 5)); fD = fC. The same for the string at f08 with f11, fF, f10, calling func_8002D320 with
  * 0x120011. */
 void func_801146B8(StgRec *r, St19ScriptCur *sc) {
-    s8 idx;
-    s8 idx2;
+    s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
+    s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
 
     idx = sc->fE;
+    /* `sc->f04` is read 3 times: cached in a local it gives 8 differing lines (328 -> 324 B) (formlint) */
     if (PS1_P(s8, sc->f04)[idx + 1] != 0x7E) {
         if (PS1_P(s8, sc->f04)[idx + 1] == 0x7F) {
             sc->fE = 0;
@@ -611,6 +612,7 @@ void func_801146B8(StgRec *r, St19ScriptCur *sc) {
     }
     sc->fD = sc->fC;
     idx2 = sc->f11;
+    /* `sc->f08` is read 3 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
     if (PS1_P(s8, sc->f08)[idx2 + 1] != 0x7E) {
         if (PS1_P(s8, sc->f08)[idx2 + 1] == 0x7F) {
             sc->f11 = 0;
