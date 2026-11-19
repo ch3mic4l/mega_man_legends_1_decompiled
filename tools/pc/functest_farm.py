@@ -24,8 +24,8 @@ and `out of memory` jobs are resubmitted once (next attempt key; memory doubled 
 container start failure (OCI/crun or keyring quota with exit 0 and missing results) also gets one retry of the missing functions.
 The farm places every attempt with the same data-copy mode and optional AVX2 requirement. Other missing results are errors.
 Cap outstanding jobs at 24 per run, and log the measured peak by node from the farm's timestamps.
-A function that hit its time limit (exit 124) can run once more, alone in its own job with its own cap, unless its output already
-contains a failure. Submit these retries in waves of at most 24 one-core jobs, starting a wave only if its time limit fits the
+A function that hit its time limit (exit 124) can run once more, alone in its own job with RERUN_CAP_FACTOR times its own cap, unless its output already
+contains a failure (rerun -t = that cap + RERUN_MARGIN; a timeout's seconds never become its estimate). Submit these retries in waves of at most 24 one-core jobs, starting a wave only if its time limit fits the
 original deadline. A retry that leaves no result keeps the first timeout. The summary names where jobs and functions timed out.
 
 Verdicts (`functest_par.classify`, the same rules): a function passes only with exit 0, no `pc-functest: FAIL` line, exactly one `pc-functest: PASS (N checks,
@@ -97,6 +97,11 @@ MEM_PLAIN, MEM_SAN, MEM_CAP = "256M", "512M", "6G"      # peaks measured on big-
 TIMEOUT = 1800.0
 CAP_FACTOR = 8.0                    # --cap-times: a function's cap = this times its plain farm seconds, at least --timeout (measured 2026-11-07: sanitized/plain up to
                                     # 4.4x on the same farm, 1117 s plain -> over 1800 s sanitized; 8 leaves room for a plain run on a Ryzen machine and a sanitized one on dl360)
+RERUN_CAP_FACTOR = 2               # a clean timeout's rerun: this times the function's own cap (m7-fttimeout2: gates 146/147/149 timed out five sanitized
+                                    # functions at 1800 s under farm load that gate 148 passed under it on a quieter farm; the same cap again only times out again,
+                                    # and 2x leaves -t (3600 + RERUN_MARGIN) inside a 4 h --deadline after a first wave of up to ~2.5 h)
+RERUN_MARGIN = 300                  # a rerun job's -t = its raised cap + this (timeout -k 10, the job's start and the result write; bounded: no estimate term,
+                                    # since a timed-out function's estimate is unknown and its own cap already bounds it)
 DEADLINE = 14400.0                  # 4 h: a deadline is for a hung farm, not a busy one (user 2026-10-24: longer runs are fine); a crowded farm with dl360 doing a share has taken 1900 s
 MIXED_CPU_SLOWDOWN = 3              # Allow up to 3x estimated work time when the farm can use older CPUs.
 WAIT_SECS = 300
@@ -477,6 +482,12 @@ def load_estimates(names, farm_times, local_times, scale):
     return {n: max(est.get(n, fallback), 0.1) for n in names}
 
 
+def real_times(farm_times, caps, timeout):
+    """The farm times that are real run times: a time at or above the function's cap (`caps`, else `timeout`) is a timeout's, not the function's
+    (m7-fttimeout2: such an entry made a one-function rerun ask for -t ~18,900 s); it is dropped, so the function falls back as a new one."""
+    return {n: t for n, t in farm_times.items() if t < (caps or {}).get(n, timeout)}
+
+
 def plan(names, est, min_job=MIN_JOB, max_jobs=MAX_ACTIVE_JOBS):
     """Batches of roughly equal estimated time, longest first: as many bins as `min_job` seconds of work allows (1..max_jobs), the longest function
     first into the lightest bin (so a function longer than a bin's share is alone in it). Returns [[name, ...], ...] ordered by estimate, longest first."""
@@ -505,6 +516,25 @@ def job_seconds(batch, est, timeout, slow=1, caps=None):
     limit) plus four times the estimate, times `slow` (MIXED_CPU_SLOWDOWN when the farm can use older CPUs, 1 with --avx2)."""
     cap = max((caps or {}).get(n, timeout) for n in batch) if batch else timeout
     return int(math.ceil(cap + 4 * slow * sum(est[n] for n in batch) + 120))
+
+
+def rerun_caps(names, caps, timeout, remaining):
+    """A clean timeout's rerun caps: RERUN_CAP_FACTOR times each function's own cap (`caps`, else `timeout`), in whole seconds. When the wave's -t
+    (rerun_seconds) does not fit the `remaining` deadline seconds, every cap is lowered to what fits; None when that would not raise the highest
+    first cap (a rerun at the same cap only times out again)."""
+    first = {n: int(math.ceil((caps or {}).get(n, timeout))) for n in names}
+    raised = {n: int(math.ceil(RERUN_CAP_FACTOR * c)) for n, c in first.items()}
+    room = math.floor(remaining - RERUN_MARGIN) if remaining != math.inf else math.inf
+    if max(raised.values()) <= room:
+        return raised
+    if room <= max(first.values()):
+        return None
+    return {n: min(c, room) for n, c in raised.items()}
+
+
+def rerun_seconds(caps):
+    """A rerun job's -t per function: its raised cap plus RERUN_MARGIN (no estimate term: a timeout's estimate is unknown, the cap bounds the run)."""
+    return {n: c + RERUN_MARGIN for n, c in caps.items()}
 
 
 def mem_bytes(size):
@@ -654,6 +684,7 @@ class Run:
         self.created_node = False       # as `created`, for the node's copy of the run folder
         self.fn_batch = {}              # function -> the id of the last batch that holds it (where its result is read from)
         self.groups = []                # (group id, key) of every map this run submitted
+        self.rerun_caps = {}            # a timeout rerun's raised cap per function (retry_timeouts), above any --cap-times cap
         self.job_ids = []               # farm job id of every batch this run submitted (their records are looked up by id past the `ls` cap)
         self.timed_out = []             # "job b001 on newfarm" / "f_e on X": every timed-out job and function, for the summary line
         self.why_missing = {}           # function -> why its time-limit retry left no result (the summary names it)
@@ -711,7 +742,7 @@ class Run:
 
     def batch_line(self, n):
         """One line of a batch file: the name, and its own cap when --cap-times gave it one above --timeout (FTJOB's `read -r f t`)."""
-        cap = (getattr(self.a, "caps", None) or {}).get(n)
+        cap = self.rerun_caps.get(n) or (getattr(self.a, "caps", None) or {}).get(n)
         return f"{n} {cap}" if cap is not None and cap > self.a.timeout else n
 
     def stage(self, batches, first_index):
@@ -1082,12 +1113,15 @@ class Run:
         rerun = []
         for offset in range(0, len(timed), MAX_ACTIVE_JOBS):
             wave = timed[offset:offset + MAX_ACTIVE_JOBS]
-            batches = [[n] for n in wave]
-            tsecs = max(job_seconds(b, self.est, a.timeout, self.slow, a.caps) for b in batches)
-            if deadline_at - time.monotonic() < tsecs:
+            caps = rerun_caps(wave, a.caps, a.timeout, deadline_at - time.monotonic())
+            if caps is None:
+                tsecs = max(rerun_seconds(rerun_caps(wave, a.caps, a.timeout, math.inf)).values())
                 self.say(f"no rerun: --deadline leaves less than the rerun's -t {tsecs}s ({len(timed) - offset} timeout(s) stand)")
                 break
-            self.retry_timeout_wave(batches, tsecs, deadline_at)
+            self.rerun_caps.update(caps)
+            secs = rerun_seconds(caps)
+            self.say("rerun caps: " + ", ".join(f"{n} {caps[n]} s (was {(a.caps or {}).get(n, int(a.timeout))} s; -t {secs[n]}s)" for n in wave))
+            self.retry_timeout_wave([[n] for n in wave], max(secs.values()), deadline_at)
             rerun.extend(wave)
         if not rerun:
             return results, 0
@@ -1104,6 +1138,7 @@ class Run:
         return again, len(rerun)
 
     def retry_timeout_wave(self, batches, tsecs, deadline_at):
+        """One wave of timeout reruns, each function alone with its raised cap (self.rerun_caps, written into its batch line)."""
         names = " ".join(q(f"res/{n}.{ext}") for (n,) in batches for ext in ("out", "meta", "time"))
         for rem, cwd, side in [(self.rem, self.cwd, "the container")] + ([(self.node.rem, self.node_cwd, self.node.name)] if self.node else []):
             rc, out, err = rem.text(f"cd {q(cwd)} && rm -f -- {names}")       # ftjob.sh skips a function whose res/F.meta exists
@@ -1162,8 +1197,9 @@ class Run:
                 text = results[n]["out"]
                 print(text, end="" if text.endswith("\n") else "\n", file=out)
         failed = sorted(n for n in done if not done[n][0])
-        if not missing:                 # every function has a result: the farm's seconds are the next run's estimates
-            self.save_times({n: round(done[n][4], 1) for n in done})
+        if not missing:                 # every function has a result: the farm's seconds are the next run's estimates, a timeout's excepted (its
+            # seconds are its cap, not its time: m7-fttimeout2; the last real time stays, else the function falls back as a new one)
+            self.save_times({n: round(done[n][4], 1) for n in done if not re.match(r"^rc=124 ", results[n].get("meta", ""))})
             self.save_results({n: [bool(done[n][0]), done[n][1]] for n in done})
         missing = [f"{n} ({self.why_missing[n]})" if n in self.why_missing else n for n in missing]
         slow = f"; timed out: {', '.join(self.timed_out)}" if self.timed_out else ""
@@ -1426,8 +1462,8 @@ def main(argv=None):
             print(f"pc-functest FARM QUICK: PASS (0 checks, 0 of {listed} functions; {fp.quick_tail(quick, full)}; nothing to run)")
             return 0
     sha = sha256_file(binary)
-    est = load_estimates(names, fp.load_times(a.farm_times), local_times, a.scale)
     a.caps = caps_for(names, fp.load_times(a.cap_times), a.timeout, a.cap_factor, a.deadline) if a.cap_times else {}
+    est = load_estimates(names, real_times(fp.load_times(a.farm_times), a.caps, a.timeout), local_times, a.scale)
     kind = "san" if a.san else "plain"
     code, line, problems = 2, None, []
     tag = servbot_tag()
