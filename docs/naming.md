@@ -592,6 +592,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `include/ovl/stgrec.h` | `StgProbeRec` (`probe`) | type | behaviour (m7-matchsweep4 r1): the kinds that copy one of `f180[0..2]` into +0xC4 as the input of the probe `func_80030628` (st0a `func_8010A6C0` and its st0c/st10/st11 copies); `docs/record-kinds.md` "The shooter kind and the probe kinds" |
+| `include/ovl/stgrec.h` | `StgShooterRec` (`probe`, `shooter`), `StgShooter308` (`cooldown`, `burst`, `countdown`) | type | behaviour (m7-matchsweep4 r1): the st0a/st0c/st10/st11 shooter: `func_8010B0A8` fires a shot, sets `countdown` = 0x46 and decrements `burst`; `func_8010B374` counts `countdown` down and reloads `burst` = 3, `cooldown` = 0x3C; `func_8010AF04` counts `cooldown` down |
+| `st0d 0x80102B14` (type) | `St0dVertexRec` (`vtx`) | type | behaviour (m7-matchsweep4 r1): 41 eight-byte vertices from +0x180 whose pad halfword `func_80102B14` sets to a brightness (0x4210, 0xC210) |
 | `st19 0x80111B1C` | `St19_load_stage_request` | func | Copies a table row into the stage request at `D_800C3558`, sets the stage index to 0x19, and stores the supplied entry index. [m7-names61 r1](naming-log.md#m7-names61-r1) |
 | `st19 0x80114E60` | `St19_setup_stage_entry` | func | Selects sound and sub-record setup calls from the stage ID in `D_800C4C58`. [m7-names61 r1](naming-log.md#m7-names61-r1) |
 | `st17 0x80100BD0` | `St17_init_row_table` | func | Sets up a stage object and three row entries before calling `Stg_row_table_alloc`. [m7-names61 r1](naming-log.md#m7-names61-r1) |

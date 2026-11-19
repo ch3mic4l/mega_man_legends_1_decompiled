@@ -53,6 +53,28 @@ tables) drifts near the ground (st10 `func_80108834`) and turns back towards the
 | the spawn set-up (st10 `func_801085DC`, state 0) | 9 | 256 | FUNCTIONAL: 5 through `*(StgPos *)((u8 *)rec + 0x364) = rec->pos` (refused 11-10), 4 with field stores that miss; functests kept | byte-identical, `obj->home = obj->pos;` |
 | the leash state handler (st10 `func_80108734`) | 9 | 224 | MATCHING through `PS1-layout` byte casts at 0x350 / 0x364 | byte-identical through `StgLeashRec` (36 byte-offset sites gone: 35 casts and st05's pair-macro store over f350/f352) |
 
+## The shooter kind and the probe kinds (m7-matchsweep4, lane6)
+
+`STG_REC_HEAD_TAIL` is split into `STG_REC_010`, `STG_REC_0C4_GENERIC`, `STG_REC_0CC`, `STG_REC_180_GENERIC` (f180..`pad1E0[0xE8]`,
+the generic array whole), `STG_REC_2C8` and `STG_REC_308`, and `STG_REC_36C_PREFIX` into `STG_REC_36C_GENERIC` (0x36C..0x36F) and
+`STG_REC_370`; the old names are their compositions (byte-identical).
+
+- `StgProbeRec` (0x350): `SVECTOR probe` at +0xC4, the position the walking and shooting kinds of st0a/st0c/st10/st11 copy from
+  `f180[0..2]` before `func_80030628` (which writes its hit result word there afterwards).
+- `StgShooterRec` (0x370): the probe plus `StgShooter308 shooter` at +0x308, the shooter's 0x308..0x36F as one region struct
+  (the generic `STG_REC_308`, `350_GENERIC`, `354`, `364_GENERIC`, then `cooldown` 0x36C, `burst` 0x36D, `countdown` 0x36E).
+  The handlers keep the region's address in a register and reach the burst bytes from it: `StgShooter308 *sh =
+  &((StgShooterRec *)r)->shooter;` (a real member's typed pointer, several fields). This is the countdown form the orchestrator asked
+  for (2026-11-19: a typed region struct, named fields, generic arrays unchanged). It is a member of the kind type, not of `StgRec`:
+  cc1 2.6..2.8 has no anonymous struct members, and a named member in `StgRec` would rename about 4,900 accesses to f308..f36F
+  in 123 files.
+- `St0dVertexRec` (st0d, in its unit; 0x350): `SVECTOR vtx[41]` over 0x180..0x2C7 (st0d `func_80102B14`).
+
+Moved by m7-matchsweep4: st0a `func_8010B0A8`, st0c `func_80108028`, st10 `func_80107D4C`, st11 `func_80106964` (716 B each) and
+st0d `func_80102B14` (236 B) FUNCTIONAL -> MATCHING; the 12 MATCHING `+0xC4` probe copies of `func_8010A6C0` / `func_8010AF04` and
+their copies typed. Not yet converted: the MATCHING `func_8010B374` family (st0a/st0c/st10/st11) still reaches the burst bytes through
+`u8 *sub = (u8 *)r + 0x308` (`PS1-layout`), and st10 `text_80108C68.c` `func_801098FC` keeps one `+0xC4` copy.
+
 ## The st14 boss
 
 `St14BossRec` shares the common prefix through +0x4DF and places `St14Area4E0 work` at +0x4E0.
