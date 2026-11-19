@@ -253,7 +253,7 @@ void functest_func_8002B2C8(void);
 void functest_func_8002B644(void);
 void functest_func_8002C0C4(void);
 void functest_func_8002BD48(void);
-void functest_func_80058F18(void);
+void functest_Moji_draw_DD_list_cursor(void);
 void functest_func_8006430C(void);
 void functest_func_8005ECE0(void);
 void functest_Camera_start_player(void);

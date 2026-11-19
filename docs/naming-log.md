@@ -7162,3 +7162,10 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 - st1d `func_8010CF78` (MATCHING, frame R2): parameter `rec_bytes` (the table's `u8 *` argument), locals `owner` (the object id f0C
   names) and `links[2]` (the objects ids f0D and f0E name). The function keeps its `func_` name: it is state 1 of the step table
   `D_80114E2C` (state 0 `func_8010CDE4`, state 2 the release `func_8010D084`) and the objects' identities are unknown.
+## m7-retry44m r1
+- main `Moji_draw_DD_list_cursor` (was `func_80058F18`, MATCHING in this task): the proposed name taken now that the function is plain C
+  (symbols file, the C, `include/mojislot.h`, the test file `src/pc/functest/Moji_draw_DD_list_cursor.c` and its registry row). Short
+  comment (4 lines). Locals were already role names (`old` the cursor before the move, `cur` its zero-extended byte, `bit` the slot's
+  bit of `D_80098B30`, `held` / `edge` the pad words); unchanged.
+- main `func_8005A634` and `func_80030D30` are FAKEMATCH (no naming pass needed); `func_8005A634`'s new local `script` is the command
+  script word +0x6C read once (formlint).
