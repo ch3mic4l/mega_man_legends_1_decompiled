@@ -1911,7 +1911,7 @@ void Stg_actor_init(StgRec *actor) {
     type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB] | 0x01000000;
     actor->f37C = 0x100;
     actor->f37E = 0x40;
-    *(u32 *)((u8 *)actor + 0x378) /* PS1-layout: the word over f378 and f37A */ = type_flags;
+    STG_SET_HALF_PAIR_WORD(actor->f378, actor->f37A, type_flags);
     func_800322A8((u8 *)actor, 0, 0);
     actor->f08 = 1;
     actor->f09 = 0;
