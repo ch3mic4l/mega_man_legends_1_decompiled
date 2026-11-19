@@ -687,43 +687,71 @@ void func_8010BBC0(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80130AFC[obj->f08])(obj);
 }
 
+/* Kind 0, sub 5 in the 0x3C0-byte stage pool. The step routine copies the motion
+ * block at +0x14 to +0x2C. This initializer also keeps an indexed point at +0x374. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    s32 f10;
+    StgPos pos;
+    StgPos32Arr fix;
+    StgPos previous_pos;
+    StgPos32 previous_fix;
+    StgPos32 angles;
+    StgPos rot;
+    StgPos previous_rot;
+    s16 f64;
+    s16 f66;
+    STG_REC_068_TO_090
+    STG_REC_090_GENERIC
+    STG_REC_0C4_GENERIC
+    STG_REC_0CC
+    STG_REC_180_GENERIC
+    STG_REC_2C8
+    STG_REC_308
+    STG_REC_350_GENERIC
+    STG_REC_354
+    STG_REC_364_GENERIC
+    STG_REC_36C_GENERIC
+    u32 f370;
+    StgPosArr offset_position;
+} St05Kind0Sub5Rec;
+PS1_LAYOUT(St05Kind0Sub5Rec, 0x37C);
+STATIC_ASSERT(STG_OFF(St05Kind0Sub5Rec, fix) == 0x1C, st05_kind0sub5_fix);
+STATIC_ASSERT(STG_OFF(St05Kind0Sub5Rec, offset_position) == 0x374, st05_kind0sub5_offset_position);
+
 extern u8 D_80130B18[];
 void func_8010BD0C(StgRec *arg0);
 /* Init: f00 |= 2; func_8002F9C4; words at +0x158/+0x15C set, f15E = 0x4210; f368 = 0, word at +0x36C = 0; the point at +0x374 = pos moved by func_8002FFC4 (distance 0x100, direction f56);
  * f6E = fB0 = fB2 = 0x80; f78 = D_80130B18; f10 = f54 = f58 = 0; words at +0x44/+0x48 cleared; f08 = 1, f09 = 0, halfword at +0xA = 0; func_800322A8(rec, 0, 0); func_8010BD0C(rec). */
-#ifdef NON_MATCHING
 void func_8010BBFC(StgRec *obj) {
-    StgPos32 fix;
+    StgPos32Arr fix;
 
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; matching: the word store then the overlapping f15E store (one word store of the final value changes the code) */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f368 = 0;
-    *(u32 *)((u8 *)obj + 0x36C) = 0; /* PS1-layout */
-    fix = ((StgMove *)obj)->fix;
-    *(StgPos *)((u8 *)obj + 0x374) = ((StgMove *)obj)->pos; /* PS1-layout */
-    func_8002FFC4((s16 *)((u8 *)obj + 0x374), (s32 *)&fix, obj->f56, 0x100, 0, 0); /* PS1-layout */
+    PS1_SET_HALF_BYTE_BYTE(obj->f36C, obj->f36E, obj->f36F, 0, 0, 0);
+    fix = ((St05Kind0Sub5Rec *)obj)->fix;
+    ((St05Kind0Sub5Rec *)obj)->offset_position.point = ((St05Kind0Sub5Rec *)obj)->pos;
+    func_8002FFC4(((St05Kind0Sub5Rec *)obj)->offset_position.values, fix.values, ((St05Kind0Sub5Rec *)obj)->rot.y, 0x100, 0, 0);
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
     obj->fB2 = 0x80;
     obj->f78 = (s32)PS1_A(D_80130B18);
     obj->f10 = 0;
-    obj->f54 = 0;
-    obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    ((St05Kind0Sub5Rec *)obj)->rot.x = 0;
+    ((St05Kind0Sub5Rec *)obj)->rot.z = 0;
+    ((St05Kind0Sub5Rec *)obj)->angles.x = 0;
+    ((St05Kind0Sub5Rec *)obj)->angles.y = 0;
     obj->f08 = 1;
     obj->f09 = 0;
-    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout; matching: the combined state/f0B halfword clear (two named byte clears change three listing lines and add 4 bytes) */
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 0, 0);
     func_8010BD0C(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010BBFC);
-#endif
 
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
