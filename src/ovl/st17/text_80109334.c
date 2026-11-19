@@ -443,9 +443,7 @@ extern u8 D_800C4C50;
 
 /* Initialize the object and select animation and f09 from scene byte D_800C4C50.
  * Reset its paired script cursor through func_8010A364 and advance f0D. The object kind is unknown. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the +0x4E0 cursor view is formed before the calls and passed once after them (D7; no functest yet); the cast word store at
- * +0x15C is STG_SET_SCALEZ_COLOUR (m7-matchsweep2), and the body builds byte-identical (tools/diff.py --nonmatching). */
+/* FAKEMATCH(D7): the +0x4E0 cursor view is formed at entry and passed once to func_8010A364 after func_8002F9C4 and func_800322A8 (D7, refused 2026-10-26 / 11-02; R2 covers one call of a real member's own type, not a view) */
 void func_80109D18(StgRec *obj) {
     St19Ent *cursor = (St19Ent *)((u8 *)obj + 0x4E0); /* PS1-layout */
 
@@ -478,9 +476,6 @@ void func_80109D18(StgRec *obj) {
     obj->state = 0;
     obj->f0D = (u8) obj->f0D + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109D18);
-#endif
 
 
 /* On entry reset f0D and select paired script 0; scene word D_800C4C58
