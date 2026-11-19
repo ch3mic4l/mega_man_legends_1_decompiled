@@ -19,8 +19,8 @@ reverted afterwards); "farm" is `tools/permute_farm.py FUNC --unit U --time 30m 
 | `func_8012BF74` (st05/text_8012BD2C) | 640 | 636 B, score 550 | job phrue4or: pending | 4 B short |
 | `func_8010A924` (st19/text_80107898) | 668 | 676 B, score 3840 | pending (this task, `--where nfs`) | the target frame is 0x58 with `$fp` holding the rise, my body gets 0x48 and the angle/packet pointers in other registers; dt is the unextended `a2` (`mult a2,..`) with the `sh a2,0x18(sp)` before the sign extension |
 
-Not tried (same shape as `func_8010A9EC` in `docs/hard-m7-swfix15.md`, score 280): the 644 B family `func_80101510`, `func_80101E90`,
-`func_801007CC`, `func_80108520`.
+Not tried (same shape as `func_8010A9EC` in `docs/hard-m7-swfix15.md`, score 280): the 644 B family st10 `Stg_actor_shadow_step`, `func_80101E90`,
+`func_801007CC`, st06 `Stg_actor_shadow_step`.
 
 Skipped, not hard: `func_8010421C` (copies in 3 overlays: lane3's family), `func_80112AC8` and `func_80110C3C` (already C on lane3).
 

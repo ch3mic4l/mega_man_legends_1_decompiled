@@ -24,7 +24,7 @@ Figures below use the fresh linked tree and `tools/diff.py FUNC --unit UNIT --no
 | st10 `func_8010A584` | 12 / 70 | 224 / 224 | miss |
 | st1d `func_80113788` | 21 / 693 | 344 / 352 | untried; one-field early address |
 | st19 `func_80111B1C` | 23 / 1115 | 236 / 236 | miss |
-| st10 `func_80109074` | 50 / 1073 | 440 / 472 | untried; parked arithmetic zero |
+| st10 `Stg_intro_step` | 50 / 1073 | 440 / 472 | untried; parked arithmetic zero |
 | st04 `func_80107264` | 71 / 2559 | 740 / 744 | miss |
 | st1a `func_80124158` | 105 / 3746 | 1216 / 1216 | miss |
 | st1a `func_80125E80` | 145 / 6532 | 892 / 932 | untried; prior loop/frame searches |
@@ -44,7 +44,7 @@ Scratch comparisons used `--by-name` while an edited source made its linked ELF 
 ## Untried after prior-attempt review
 
 - st17 `func_8010787C`: the early +0x4E0 address is passed once after opaque calls. Neither a second field access nor a preceding memory load exists to apply the newer rulings. The original zero is the refused D7 form (`hard-m7-families18.md`, `hard-m7-functd7.md`).
-- st10 `func_80109074`: the zero parked in s16 is added to a heading and tested, not a repeated clear mask. The 11-03 non-const mask ruling does not reopen it (`hard-m7-retry10b.md`, `hard-m7-devsweep2.md`).
+- st10 `Stg_intro_step`: the zero parked in s16 is added to a heading and tested, not a repeated clear mask. The 11-03 non-const mask ruling does not reopen it (`hard-m7-retry10b.md`, `hard-m7-devsweep2.md`).
 - st1d `func_80113788`: the +0x308 pointer serves one word store. A second honest field use is absent; the old one-field D7 forms were not repeated (`hard-m7-sw29.md`, `hard-m7-stagefam1.md`).
 - st1a `func_80125E80`: the current loops are far off and no new mask, load-before-call, or multi-field pointer opportunity was identified beyond the typed map/row forms already tried. The earlier table, tile-pointer and stack-copy forms were read and not repeated (`hard-ptrorder.md`, `hard-m7-stagerule1.md`).
 

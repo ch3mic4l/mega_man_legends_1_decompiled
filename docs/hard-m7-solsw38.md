@@ -35,7 +35,7 @@ scheduler forms were not repeated. Prior: `hard-m7-stageasm25.md`,
 `hard-m7-solsw19.md`. Rules: ordinary control flow; 11-02 local reuse does not
 supersede the refused-forms checklist.
 
-### st06 func_80108520 (about 1 minute)
+### st06 Stg_actor_shadow_step (about 1 minute)
 
 Baseline: 7 / 285 / 640:644. A fresh local `StgPos shadow` computes the lowered
 snapshot before assigning the complete output sub-record; the effect still
@@ -108,7 +108,7 @@ Screened rows took less than one active minute each, excluding shared census.
 | st06 func_8010C0F4 | 2 / 10 / 280:280 | Untried: overlapping word/halfword store device; `hard-m7-devsweep2.md`, `hard-m7-stagefam6.md`, prior solsw22/19 reports. Independent-store order does not cover overlapping bytes. |
 | st06 func_80108F6C | 3 / 15 / 388:388 | Untried: saved sub-record pointer accesses only one distinct halfword; D7. `hard-m7-retry7a.md`, `hard-m7-retry7b.md`, prior solsw5/19 reports. |
 | st08 func_80101604 | 3 / 65 / 404:404 | Miss: fresh forms above; baseline kept. |
-| st06 func_80108520 | 7 / 285 / 640:644 | Miss: fresh aggregate-output form above; baseline kept. |
+| st06 Stg_actor_shadow_step | 7 / 285 / 640:644 | Miss: fresh aggregate-output form above; baseline kept. |
 | st19 func_80106238 | 12 / 450 / 616:616 | Miss: fresh plain forms above; s16 selector refusal unchanged. |
 | st19 func_8010720C | 31 / 1158 / 412:440 | Untried: one-use early +0x2E8 address, repeated table scaling and saved-register gap. `hard-m7-stagesingle3.md`, `hard-m7-stageasm41.md`, prior `hard-m7-solsw3.md` already tried typed tails, a gap covered by one sibling, and local reuse. Loads-only ruling does not permit the early address. |
 | st06 func_8010A684 | 38 / 714 / 540:552 | Untried: F18 pause-table address survives calls for one lookup. `hard-m7-stagerule1.md`, prior solsw19 report. The 11-03 loads-only rule explicitly leaves this pointer refused. |
@@ -128,8 +128,8 @@ Screened rows took less than one active minute each, excluding shared census.
 ported because no promotion survived. Every copy outside the function pool
 was left untouched, including copies in an assigned source file.
 
-- 644 B: st06 `func_80108520`; outside pool: st05 `func_8010A9EC`,
-  st0a `func_80101F80`, st0c `func_80101E90`, st10 `func_80101510`, st11 `func_801007CC`.
+- 644 B: st06 `Stg_actor_shadow_step`; outside pool: st05 `func_8010A9EC`,
+  st0a `Stg_actor_shadow_step`, st0c `func_80101E90`, st10 `Stg_actor_shadow_step`, st11 `func_801007CC`.
 - 388 B: st06 `func_80108F6C`; outside pool: st05 `func_8010B438`,
   st0a `func_801029CC`, st0c `func_801028DC`, st10 `func_80101F5C`, st11 `func_80101218`.
 - 552 B: st06 `func_8010A684`; outside pool: st03 `func_80108EC0`,

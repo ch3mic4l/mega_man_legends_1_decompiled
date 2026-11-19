@@ -140,10 +140,10 @@ by address). Forms on the 644 B family, inside `if ((actor->f00 & 1) && (tail->c
 
 | row | bytes | committed form | block | D12 | D12 in block |
 |---|---|---|---|---|---|
-| st0a `func_80101F80` | 644 | 7 lines, 640 B (285) | 5 lines (481); PS1 body: 5 lines (481) | MATCH; PS1 body: MATCH | MATCH |
-| st06 `func_80108520` | 644 | 7 lines, 640 B (285) | 5 lines (481) | MATCH | MATCH |
+| st0a `Stg_actor_shadow_step` | 644 | 7 lines, 640 B (285) | 5 lines (481); PS1 body: 5 lines (481) | MATCH; PS1 body: MATCH | MATCH |
+| st06 `Stg_actor_shadow_step` | 644 | 7 lines, 640 B (285) | 5 lines (481) | MATCH | MATCH |
 | st0c `func_80101E90` | 644 | 7 lines, 640 B (285) | 5 lines (481) | MATCH | MATCH |
-| st10 `func_80101510` | 644 | 7 lines, 640 B (285) | 5 lines (481) | MATCH | MATCH |
+| st10 `Stg_actor_shadow_step` | 644 | 7 lines, 640 B (285) | 5 lines (481) | MATCH | MATCH |
 | st11 `func_801007CC` | 644 | 7 lines, 640 B (285) | 5 lines (481) | MATCH | MATCH |
 | st14 `func_8010C39C` | 128 | 8 lines, 124 B (185); PS1 body 7 lines (180) | `do { rec->state++; } while (0);`: 3 lines (15) in the NON_MATCHING object, all three immediate-only (`jal` targets, a `j` target: the function starts 8 B earlier there because earlier NON_MATCHING bodies in the file differ in size); **PS1 body: MATCH** | - | - |
 | st05 `func_80121314` | 396 | 23 lines (910) | 32 lines (block around the two stores), 23 (610) empty block after them (m7-cgenpat1, not remeasured) | - | - |
@@ -173,7 +173,7 @@ Each question asks only about a form measured to MATCH above.
 1. st14 `func_8010C39C` (128 B): may the one-statement block `do { rec->state++; } while (0);` (refused in MATCHING by
    the 11-03 ruling; not FAKEMATCH `reload-block`, which needs the FUNCTIONAL body unchanged) carry it, as MATCHING or as
    FAKEMATCH `reload-block` on an edited body? Otherwise it stays FUNCTIONAL.
-2. The 644 B family (st0a `func_80101F80`, st06 `func_80108520`, st0c `func_80101E90`, st10 `func_80101510`, st11
+2. The 644 B family (st0a `Stg_actor_shadow_step`, st06 `Stg_actor_shadow_step`, st0c `func_80101E90`, st10 `Stg_actor_shadow_step`, st11
    `func_801007CC`; 3,220 B): may the D12 duplicate-arm form `if (actor->f01) { S } else { S }` (S = the shadow copy and
    its -0x28; refused by D12 as arms cc1 merges) carry them, as MATCHING or FAKEMATCH on an edited body? The block alone
    does not match them, so no statement-macro question is asked for them. Otherwise they stay FUNCTIONAL.

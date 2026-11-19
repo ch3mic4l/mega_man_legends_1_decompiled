@@ -156,7 +156,7 @@ minute per row, excluding shared setup/history reads. A zero is not a promotion.
 | main func_80019210 | 36 / 205 | 692 / 692 | Fresh pointer/local simplification miss above. |
 | main func_80019DE0 | 39 / 955 | 436 / 436 | Untried: volume/clear scheduling. mainthird1, retry3a and prior solsw8 already combine named default volume and empty-slot constants; no repeated constant probe. |
 | main func_8001AEF0 | 41 / 350 | 1028 / 1024 | Fresh complete-arm and bounded-array misses above. |
-| st10 func_80109074 | 50 / 1073 | 440 / 472 | Untried: exact form needs always-zero turn arithmetic; devsweep2, stagefam5, retry10b and prior solsw13/47. This is not the reused-mask exception. |
+| st10 Stg_intro_step | 50 / 1073 | 440 / 472 | Untried: exact form needs always-zero turn arithmetic; devsweep2, stagefam5, retry10b and prior solsw13/47. This is not the reused-mask exception. |
 | shl_06 func_800D8854 | 50 / 2836 | 544 / 536 | Untried: scalar aim versus original 0x60 frame; no single meaningful covering sibling. leftover1, stageasm54, prior solsw14/28/51. |
 | main func_8001B89C | 93 / 4534 | 676 / 688 | Untried: CD argument-address CSE; no D1 approval. maineleventh1, lane6gap1, mainrule1 and prior solsw26/40. |
 | main func_80018BB8 | 170 / 2455 | 1620 / 1624 | Untried: large ring-draw register residual; lane6/lane4i/mainbig5/d1lane1, summarized in mainrule1 and prior solsw8/40. |
@@ -169,8 +169,8 @@ None supplied a promotion; no outside-pool file was touched.
 
 - st10 func_8010A584, 224 B: st06 func_8011C0CC, st0b func_8010F3B8,
   st17 func_801105F8, st19 func_80109A38.
-- st10 func_80109074, 472 B: st03 func_8010F060, st08 func_80108D18,
-  st12 func_80105DA0, st13 func_80110E1C, st1b func_80107DCC.
+- st10 Stg_intro_step, 472 B: st03 Stg_intro_step, st08 func_80108D18,
+  st12 func_80105DA0, st13 func_80110E1C, st1b Stg_intro_step.
 - st0e func_80100BAC, 252 B: st14 func_8010E0B0.
 
 No promotion question remains. No uncertain form is committed as MATCHING.

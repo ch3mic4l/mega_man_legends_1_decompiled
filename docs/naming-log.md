@@ -7087,6 +7087,32 @@ callers. Of the 172 `func_` functions left in the three files 121 run on the cha
   Stage_pickup_start 3,826. Stage_pickup_start is the caller of the measured first invocation (tutorial-question pass 1417, first-call
   ancestry); Stage_pickup_wait was only the first member of the old chain joined from aggregate counts. `docs/naming.md`'s row lists all four.
 
+## m7-names64 r1
+
+st03, st10 and st1b share `Stg_intro_step` for the stage-intro handler.
+The st12 copy is a proposal because the FAKEMATCH history check sees the
+unrelated st1a routine at `func_80105DA0` under the same default name.
+The existing function comments describe the state transitions and camera and
+player restore. The `rec`, `pl` and `turn` names already describe their roles.
+
+st0a, st06 and st10 share `Stg_actor_shadow_step`. The st0c and st11 copies
+are proposals because the history check sees their default names on unrelated
+functions in st0b and st19. The existing comments describe transform saves,
+state dispatch, animation, timers, collision and the shadow draw.
+
+st0b's `Stg_actor_setup_model_animation` is a proposal because st03 uses
+`func_80104364` for another function. The proposed local name `table_rec`
+describes the sub-record passed to `func_80104404`. The history checker
+does not recognize `p` as a default name eligible for renaming.
+
+The five shadow handlers dispatch through an overlay data table indexed by
+the actor state at f09. Each table holds five handler addresses. The
+data names carry the overlay ID because the PC linker maps those symbols
+by unprefixed name and the table addresses differ.
+
+## m7-retry43o r1
+
+The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 siblings. The setup callers pass a sample span of 0x100, and the helper adjusts the actor's pitch using two ground samples and the speed correction from f4C. The actor kind is unresolved. Renamed parameter `step` to `sample_span`.
 ## m7-retry40b r1
 
 | Address | Name | Evidence |
@@ -7104,3 +7130,9 @@ callers. Of the 172 `func_` functions left in the three files 121 run on the cha
 |---|---|---|
 | st16 `func_80100A7C` | `Stg_switch_linked_records` (proposed) | At step zero, sets the f24 record to phase 2, clears mask 0x02 on the f28 and f2C records, then clears mask 0x01 on the player. Proposed locals are `step`, `linked`, `linked28`, `flags` and `player`. The FAKEMATCH body keeps the promoted spellings. |
 | st15 `func_801003A0` | `Stg_epilogue_switch_child_modes` (proposed) | Reconfigures the six epilogue child records when a callback step begins and sets the f24 child's mode at frame 0x96. Kept the callback symbol and named `handler_record`, `scene`, `linked_obj`, `child` and `clear_lock`. |
+## m7-matchsweep4fix2 r1
+- `StgShooter308.f80_init` -> `prev_f80` (StgRec 0x348): `func_8010AC9C` stores f80 there at init, and `func_8010B548` compares f80 with
+  it and stores the current f80 back before it returns (`src/ovl/st0a/text_80108794.c`, the `sub + 0x40` store), so the word holds the
+  previous update's f80. No layout or offset change.
+- `StgProbeRec.probe` (+0xC4): its reader is `func_80030418` (record and player +0xC4/+0xC6/+0xC8), not the probe `func_80030628`,
+  which reads +0x14/+0x16/+0x18 and writes its turned offset through its fourth argument.

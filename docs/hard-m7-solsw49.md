@@ -30,7 +30,7 @@ An exact FUNCTIONAL body containing a refused device is still not a promotion.
 | --- | ---: | ---: | --- |
 | st06 `func_80114988` | MATCH | 352/352 | untried; unsupported private frame gap |
 | main `Stage_choice_increment` | 6 / 35 | 132/132 | miss; plain control 1 / 10 |
-| st0a `func_80101F80` | 7 / 285 | 640/644 | untried; dependent shadow copy/update |
+| st0a `Stg_actor_shadow_step` | 7 / 285 | 640/644 | untried; dependent shadow copy/update |
 | st1a `func_80122DEC` | 8 / 40 | 436/436 | miss |
 | st1a `func_80122FA0` | 8 / 40 | 436/436 | untried; unchanged twin, no matching form to port |
 | main `Stage_choice_set` | 10 / 60 | 116/116 | miss; plain control 5 / 35 |
@@ -123,7 +123,7 @@ remain different; both guards stay in place.
 - `func_80115F34`: `hard-m7-families18.md`, `hard-m7-stageasm35.md`, and prior
   solsw5. The original early +0x4E0 arithmetic feeds one later argument, with
   no memory load or second honest field access to apply the newer rulings.
-- `func_80101F80`: `hard-m7-stagerule1.md`, `hard-m7-retry2a.md`,
+- `Stg_actor_shadow_step`: `hard-m7-stagerule1.md`, `hard-m7-retry2a.md`,
   `hard-m7-stagefam3.md`, and solsw2/solsw12/solsw30. The shadow copy must precede
   the overlapping y subtraction; independent-store ordering does not authorize
   reversing those operations. Prior cast/compound and shadow-pointer forms
@@ -155,7 +155,7 @@ listed pool members belong to this task; no other source was changed.
 | 436 | st1a `func_80122DEC`, `func_80122FA0` | none |
 | 116 | st06 `func_80115F34` | st0b `func_801028E8`, `func_80102F24`, `func_8010355C`; st17 `func_8010787C`, `func_80109CA4` |
 | 244 | shl_05 `func_800D935C` | st00 `func_80110070`; st05 `func_80122764`; st06 `func_8011DEA8`; st09 `func_80113878`; st0a `func_80112638`; st0b `func_80111558`; st13 `func_80102C7C`; st14 `func_801107AC` |
-| 644 | st0a `func_80101F80` | st05 `func_8010A9EC`; st06 `func_80108520`; st0c `func_80101E90`; st10 `func_80101510`; st11 `func_801007CC` |
+| 644 | st0a `Stg_actor_shadow_step` | st05 `func_8010A9EC`; st06 `Stg_actor_shadow_step`; st0c `func_80101E90`; st10 `Stg_actor_shadow_step`; st11 `func_801007CC` |
 | 772 | st1a `func_80120950` | st03 `func_801125F8`; st05 `func_8012478C`; st0e `func_8010714C`; st14 `func_801115E0` |
 | 1216 | st1a `func_80124158` | st00 `func_80111810`; st09 `func_801179AC`; st0e `func_8010918C`; st13 `func_80105088`; st14 `func_801012CC`; st1d `func_801109A4` |
 | 932 | st1a `func_80125E80` | st09 `func_8011A09C`; st0e `func_8010D448`; st13 `func_80108B70`; st14 `func_80104B38` |

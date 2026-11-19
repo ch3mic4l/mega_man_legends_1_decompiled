@@ -104,14 +104,14 @@ The four fresh misses are above; other rows were screened without replaying a lo
 | `src/ovl/st05/text_8010C8A0.c` | `func_8010E73C` | 38 differing lines, size 540 vs 552 bytes (score 704) | `hard-m7-retry4a.md`: One-use wait-table pointer survives rand; no-call address exception does not apply. |
 | `src/ovl/st09/text_801059D4.c` | `func_801088B0` | 6 differing lines (score 130) | `hard-m7-stagerule1.md`: Scalar D_80098844 form remains explicitly refused; moving the table load across clears is not reopened. |
 | `src/ovl/st09/text_801059D4.c` | `func_80109C94` | MATCH | `hard-m7-devsweep2.md`: Zero still holds the address of local origin early for one later call; D7 remains refused. |
-| `src/ovl/st10/text_80108C68.c` | `func_80109074` | 50 differing lines, size 440 vs 472 bytes (score 1073) | `hard-m7-stagefam5.md`: Exact form needs an always-zero turn local; named-constant ruling does not authorize zero arithmetic. |
+| `src/ovl/st10/text_80108C68.c` | `Stg_intro_step` | 50 differing lines, size 440 vs 472 bytes (score 1073) | `hard-m7-stagefam5.md`: Exact form needs an always-zero turn local; named-constant ruling does not authorize zero arithmetic. |
 | `src/ovl/st10/text_80108C68.c` | `func_8010A584` | 12 differing lines (score 70) | `hard-m7-stagefam6.md`: Fresh texture cursor and dead UV-value reuse miss; details below. |
 | `src/ovl/st1d/text_80113238.c` | `func_80113238` | 3 differing lines (score 15) | `hard-m7-retry1a.md`: Near-zero includes relocation noise; exact body still carries next-state across unrelated flag stores, refused 11-02. |
 | `src/ovl/st1d/text_80113238.c` | `func_80113788` | 21 differing lines, size 344 vs 352 bytes (score 693) | `hard-m7-stageasm52.md`: Exact form holds a single-use +0x308 address across calls; no second field use in this body. |
 | `src/ovl/st00/text_80118B1C.c` | `func_8011917C` | 27 differing lines, size 528 vs 540 bytes (score 1240) | `hard-m7-stagesingle1.md`: Defined union word/byte packet retained; outer-loop/address scheduling already searched. |
 | `src/ovl/st05/text_80116F7C.c` | `func_801188C0` | 24 differing lines, size 788 vs 784 bytes (score 1500) | `hard-m7-stagesingle1.md`: Count arms and case-0 ordering already tried; table-load, shifts and scheduling remain. |
 | `src/ovl/st0e/text.c` | `func_80100BAC` | MATCH | `hard-m7-stagefam7.md`: Zero still holds rec+0x500 across two calls for one typed pass; D7 remains refused. |
-| `src/ovl/st1b/text_801079C0.c` | `func_80107DCC` | 50 differing lines, size 440 vs 472 bytes (score 1073) | `hard-m7-retry10b.md`: Always-zero s16 turn local is arithmetic noise, explicitly outside named-constant ruling. |
+| `src/ovl/st1b/text_801079C0.c` | `Stg_intro_step` | 50 differing lines, size 440 vs 472 bytes (score 1073) | `hard-m7-retry10b.md`: Always-zero s16 turn local is arithmetic noise, explicitly outside named-constant ruling. |
 
 ## Questions
 

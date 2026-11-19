@@ -593,6 +593,24 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st03 0x8010F060` | `Stg_intro_step` | func | [m7-names64 r1](naming-log.md#m7-names64-r1) |
+| `st10 0x80109074` | `Stg_intro_step` | func | m7-names64 r1 |
+| `st12 0x80105DA0` | same | func | kept for now, proposed `Stg_intro_step` |
+| `st1b 0x80107DCC` | `Stg_intro_step` | func | m7-names64 r1 |
+| `st0a 0x80101F80` | `Stg_actor_shadow_step` | func | m7-names64 r1 |
+| `st06 0x80108520` | `Stg_actor_shadow_step` | func | m7-names64 r1 |
+| `st0c 0x80101E90` | same | func | kept for now, proposed `Stg_actor_shadow_step` |
+| `st10 0x80101510` | `Stg_actor_shadow_step` | func | m7-names64 r1 |
+| `st11 0x801007CC` | same | func | kept for now, proposed `Stg_actor_shadow_step` |
+| `st0b 0x80104364` | same | func | kept for now, proposed `Stg_actor_setup_model_animation` |
+| `st0a 0x80115900` | `St0a_shadow_handlers` | data | m7-names64 r1 |
+| `st06 0x80124964` | `St06_shadow_handlers` | data | m7-names64 r1 |
+| `st10 0x80113E90` | `St10_shadow_handlers` | data | m7-names64 r1 |
+| `st0c 0x8010CE80` | `St0c_shadow_handlers` | data | m7-names64 r1 |
+| `st11 0x80109C28` | `St11_shadow_handlers` | data | m7-names64 r1 |
+| `include/ovl/stgrec.h` | `StgProbeRec` (`probe`) | type | behaviour (m7-matchsweep4 r1, corrected in m7-matchsweep4fix r1): the kinds that copy one of `f180[0..2]` into +0xC4 as one eight-byte SVECTOR copy (st0a `func_8010A6C0` and its st0c/st10/st11 copies); the reader of those positions is `func_80030418` (record and player +0xC4/+0xC6/+0xC8), called by the walker right after the `f180[0]` copy; the probe `func_80030628` reads +0x14/+0x16/+0x18 instead and writes its turned offset through its fourth argument (corrected again in m7-matchsweep4fix2 r1); `docs/record-kinds.md` "The shooter kind and the probe kinds" |
+| `include/ovl/stgrec.h` | `StgShooterRec` (`probe`, `shooter`), `StgShooter308` (`cooldown`, `burst`, `countdown`) | type | behaviour (m7-matchsweep4 r1): the st0a/st0c/st10/st11 shooter: `func_8010B0A8` fires a shot, sets `countdown` = 0x46 and decrements `burst`; `func_8010B374` counts `countdown` down and reloads `burst` = 3, `cooldown` = 0x3C; `func_8010AF04` counts `cooldown` down. m7-matchsweep4fix r1: `prev_f80` (0x348, renamed from `f80_init` in m7-matchsweep4fix2 r1: `func_8010AC9C` stores f80 there, `func_8010B548` compares f80 with it and stores the current f80 back before it returns, so it holds the previous update's f80), `probe_shift` (SVECTOR 0x34C, 2/9/4 from `func_8010AC9C`, `func_80030628`'s third argument), `probe_offset` (VECTOR 0x354, the turned offset `func_80030628` writes) |
+| `st0d 0x80102B14` (type) | `St0dVertexRec` (`vtx`) | type | behaviour (m7-matchsweep4 r1; extent cut to 20 in m7-matchsweep4fix r1): 20 eight-byte vertices from +0x180 whose pad halfword `func_80102B14` sets to a brightness (0x4210, 0xC210); 0x220..0x2C7 opaque (`pad220`), no handler of the kind reads it |
 | `st19 0x80111B1C` | `St19_load_stage_request` | func | Copies a table row into the stage request at `D_800C3558`, sets the stage index to 0x19, and stores the supplied entry index. [m7-names61 r1](naming-log.md#m7-names61-r1) |
 | `st19 0x80114E60` | `St19_setup_stage_entry` | func | Selects sound and sub-record setup calls from the stage ID in `D_800C4C58`. [m7-names61 r1](naming-log.md#m7-names61-r1) |
 | `st17 0x80100BD0` | `St17_init_row_table` | func | Sets up a stage object and three row entries before calling `Stg_row_table_alloc`. [m7-names61 r1](naming-log.md#m7-names61-r1) |
@@ -2921,3 +2939,4 @@ add rows of the table above here.
 | `st13 0x801079DC` | `St13_request_area_message_once` | func | behaviour (m7-names58 r1, MATCHING): requests stage text slot 4, entry 7 when scenario flags 0x4C and 0x644 are clear. Sets the message latch 0x644 on request and clears the area state. |
 | `st03 0x8010E5C8`, `st05 0x80116668`, `st06 0x80115BAC`, `st08 0x80107C70`, `st0a 0x8010B938`, `st0c 0x801088B8`, `st10 0x801085DC`, `st12 0x80105308`, `st1b 0x80107334` | `Stg_leash_obj_init` | func | behaviour (m7-rulings2 r1, MATCHING, 9 copies): state 0 sets up the leash kind, saves its ground-relative position as home, seeds the wander countdown and starts animation. |
 | `st0b 0x8010AE94` | `St0b_init_oscillating_actor` | func | behaviour (m7-rulings2 r1, MATCHING): initializes the oscillation and signed yaw step for kind 0x1D. |
+| `st04 0x801067A8` | `St04_init_kind_13` | func | Kind 0x13 initializer. [Evidence](hard-m7-foundwork1.md) |

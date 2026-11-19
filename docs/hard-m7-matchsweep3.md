@@ -1,5 +1,9 @@
 # m7-matchsweep3: per-kind record casts outside st14/st0b (lane6)
 
+**Resolved by m7-matchsweep4 (2026-11-19):** the five rows are MATCHING on the split that keeps `pad1E0[0xE8]` whole, the four
+shooters through the region struct `StgShooter308` (`docs/record-kinds.md`, "The shooter kind and the probe kinds"). The rest of
+this page is the matchsweep3 record.
+
 Range base cb7ef9458 (on m7-matchsweep2, unmerged). Ruling: user 2026-11-18 19:45, per-kind record casts (`docs/record-kinds.md`
 form 2) allowed in MATCHING C; lane4's m7-rulings2 owns st14, st0b and every `StgLeashRec` user.
 

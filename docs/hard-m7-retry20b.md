@@ -35,5 +35,5 @@ tail, as their st1a copies).
 
 Earlier lanes' rows already cover these and no new lever applied: st1e `func_80100D84`; st02 `Stg_entry_setup`, `func_80100524`,
 `func_80102ADC`, `func_8010348C`; st13 `func_80103B44`, `func_80100CA0`; st10 `func_80101F5C`; st10/text_8010558C `func_801080E8`,
-`func_80107940`, `func_801081EC`; st13/text_80110A10 `func_80110E1C`; st10/text_80108C68 `func_80109074`. No function needed
+`func_80107940`, `func_801081EC`; st13/text_80110A10 `func_80110E1C`; st10/text_80108C68 `Stg_intro_step`. No function needed
 either open form (one-shot passed pointer, `STG_SET_HALF_PAIR`).

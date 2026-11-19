@@ -66,8 +66,8 @@ compiled / expected. No logged device was reintroduced or promoted.
 ## Families and scope
 
 `tools/families.py` found the 472 B intro family: owned st12 `func_80105DA0`
-and st13 `func_80110E1C`; foreign st03 `func_8010F060`, st08 `func_80108D18`,
-st10 `func_80109074`, st1b `func_80107DCC`. All remain unchanged.
+and st13 `func_80110E1C`; foreign st03 `Stg_intro_step`, st08 `func_80108D18`,
+st10 `Stg_intro_step`, st1b `Stg_intro_step`. All remain unchanged.
 
 The 424 B route family has owned st12 `func_80106F28`; foreign st03
 `func_8011137C`, st05 `func_80123878`, st06 `func_8011FC94`, st08 `func_8010B0A0`,

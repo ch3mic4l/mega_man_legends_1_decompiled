@@ -785,7 +785,7 @@ extern u8 D_801250AC[];
 extern u8 D_801250CC[];
 void func_80036478(u8 *, u8, u32);
 extern u8 D_80124978[]; /* data whose address goes to +0x78 */
-void func_80108520(StgRec *obj);
+void Stg_actor_shadow_step(StgRec *obj);
 extern u8 D_80125178[];
 extern s32 D_8012BA10[4];
 extern s32 D_8012BA20[4];

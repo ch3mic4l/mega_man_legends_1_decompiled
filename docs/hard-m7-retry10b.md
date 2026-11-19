@@ -16,7 +16,7 @@ because `const` folds the value into the loop. The rest stay as they were.
   function MATCHES. Declared `const`, the mask folds to `andi 0xFD`: 17 lines. With one pointer local and the non-const mask: 13
   lines (score 65). The 11-02 rule allows a named local without a loop only when it is `const`. No ruling covers the second
   pointer local. The function stays FUNCTIONAL; the form is a question in the m7-retry10b report.
-- st1b `func_80107DCC` (50 lines, 440 / 472 B; family st03 `func_8010F060`, st08 `func_80108D18`, st10 `func_80109074`, st12
+- st1b `Stg_intro_step` (50 lines, 440 / 472 B; family st03 `Stg_intro_step`, st08 `func_80108D18`, st10 `Stg_intro_step`, st12
   `func_80105DA0`, st13 `func_80110E1C`, all FUNCTIONAL): the target carries an always-0 register in s2. The register is added to
   the halfword and tested. Only the 0-in-an-s16-local device closes the gap (D4/D10, `hard-m7-devsweep2.md`). That use is
   arithmetic on a zero, not a constant kept for a use the source has, so the 11-01/11-02 named-constant rules don't cover it.
