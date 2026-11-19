@@ -1179,7 +1179,7 @@ void func_80105F7C(StgRec *actor) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     pl->fC4 = pl->pos;
-    *(StgPos *)((u8 *)actor + 0xC4) = *(StgPos *)((u8 *)actor + 0x188); /* PS1-layout */
+    ((StgProbeRec *)actor)->probe = actor->f180[1];
     if ((u32)actor->f80 <= 0x7FFFFF && (actor->f06 & 0x80)) {
         if ((func_80030628((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310 /* PS1-layout */), (VECTOR *)((u8 *)actor + 0x318 /* PS1-layout */), actor->f56 + (s16)actor->f32C) & 2) /* PS1-layout */
             && s[0x53] == 0) { /* PS1-layout */
@@ -1192,7 +1192,7 @@ void func_80105F7C(StgRec *actor) {
         }
     }
     if (actor->f09 != 3) {
-        *(StgPos *)((u8 *)actor + 0xC4) = *(StgPos *)((u8 *)actor + 0x180); /* PS1-layout */
+        ((StgProbeRec *)actor)->probe = actor->f180[0];
         if ((func_80030418((u8 *)actor, (u8 *)pl, (s16 *)(s + 0x28 /* PS1-layout */), (s32 *)(s + 0x30 /* PS1-layout */)) & 2) && !(s[0x4E] & 0xA)) { /* PS1-layout */
             s[0x4E] |= 2; /* PS1-layout */
             s[0x50] = 0x14; /* PS1-layout */
@@ -1420,7 +1420,7 @@ void func_801067C0(StgRec *actor) {
         actor->f36B = 0xB4;
         if ((u32)(actor->f80 + 0xFFFF7FFF) <= 0xA17FFE) {
             pl->fC4 = pl->pos;
-            *(StgPos *)((u8 *)actor + 0xC4) = *(StgPos *)((u8 *)actor + 0x190); /* PS1-layout */
+            ((StgShooterRec *)actor)->probe = actor->f180[2];
             if ((func_80030628((u8 *)actor, D_800B51B0, (SVECTOR *)((u8 *)actor + 0x34C /* PS1-layout */), (VECTOR *)((u8 *)actor + 0x354 /* PS1-layout */), actor->f56 + actor->f320.vy) & 2) /* PS1-layout */
                 && *(s8 *)&actor->f36C == 0) {
                 actor->f09 = 1;
@@ -1437,18 +1437,17 @@ void func_801067C0(StgRec *actor) {
     }
 }
 
-#ifdef NON_MATCHING
 void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
 /* Turn toward the player, launch a shot and effect, and advance the burst. */
 void func_80106964(StgRec *r) {
-    u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
+    StgShooter308 *sh = &((StgShooterRec *)r)->shooter;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *shot;
     StgFx *fx;
     s32 cosine, sine;
     s32 heading;
 
-    if (((s8 *)sub)[0x65] == 0) { /* PS1-layout */
+    if (sh->burst == 0) {
         return;
     }
     heading = r->f56 + r->f320.vy;
@@ -1467,7 +1466,7 @@ void func_80106964(StgRec *r) {
         shot->f20 = (u32)(s32)shot->pos.y << 16;
         shot->f24 = (u32)(s32)shot->pos.z << 16;
         pl->fC4 = pl->pos;
-        *(StgPos *)((u8 *)r + 0xC4) = *(StgPos *)((u8 *)r + 0x190); /* PS1-layout */
+        ((StgShooterRec *)r)->probe = r->f180[2];
         if (func_80030628((u8 *)r, D_800B51B0, (SVECTOR *)((u8 *)r + 0x34C /* PS1-layout */), (VECTOR *)((u8 *)r + 0x354 /* PS1-layout */), r->f56 + r->f320.vy) & 2) {
             pl->fC4.x = pl->pos.x;
             pl->fC4.y = pl->pos.y - 0x50;
@@ -1480,7 +1479,7 @@ void func_80106964(StgRec *r) {
             pl->fC4.y = pl->pos.y - 0x50;
             pl->fC4.z = r->pos.z + ((u32)(cosine * r->f80) >> 12);
         }
-        func_80030968((u8 *)shot, pl, *(s16 *)(sub + 0x5E), 0, 0xAC); /* PS1-layout */
+        func_80030968((u8 *)shot, pl, sh->f366, 0, 0xAC);
         func_80106E04(r);
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
@@ -1492,13 +1491,10 @@ void func_80106964(StgRec *r) {
             fx->f20 = r->f180[3].vz;
         }
     }
-    r->f36E = 0x46;
-    sub[0x65]--; /* PS1-layout */
+    sh->countdown = 0x46;
+    sh->burst--;
     r->f09 = 2;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80106964);
-#endif
 
 
 /* When byte f36A has mask 0x14 and f36E is below 0x3C: turn = func_80031BEC(&pos, &pl->pos, (f56 + f320.vy) & 0xFFF, 0x10); f320.vy = (f320.vy + turn) & 0xFFF; func_80106E04(obj). Then, when f36E is 0: when the byte at 0x36D is non-zero, f09 = 1; otherwise the byte at 0x36D = 3, the byte at 0x36C = 0x3C and f09 = 0. When it is non-zero: it is decremented. */
