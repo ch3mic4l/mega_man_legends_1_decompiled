@@ -47,3 +47,32 @@ def test_the_listed_passes_get_two_mebibytes_each_and_no_other():
         assert states(out / "x.jev") == states(out / "y.jev") and len(states(out / "y.jev")) >= 30
     finally:
         shutil.rmtree(out, ignore_errors=True)
+
+
+@needs_game
+@pytest.mark.skipif(not CUE.is_file(), reason="build/us/MML.cue is not built (make disc)")
+def test_a_linked_dump_name_is_refused_and_its_target_untouched():
+    """m7-replaydiv1fix: the dumps open through pc_out_open, like the log: a symlink or hard link at a dump name is refused before
+    any truncation; the run notes each refusal in the log's end line and goes on to the other dumps."""
+    out = ROOT / "build/pc/test-jev-ramdump-link"
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    try:
+        victim = out / "victim.txt"
+        victim.write_text("keep me\n")
+        hard = out / "hard.txt"
+        hard.write_text("keep me too\n")
+        (out / "x.jev.10.ram").symlink_to(victim)
+        os.link(hard, out / "x.jev.11.ram")
+        p = run(["--cue", str(CUE), "--frames", "20", "--no-audio", "--no-card2", "--jev-log", str(out / "x.jev"),
+                 "--jev-from", "1", "--jev-step", "1", "--jev-ramdump", "10-12"])
+        assert p.returncode == 0, p.stdout[-400:] + p.stderr[-400:]
+        assert victim.read_text() == "keep me\n" and hard.read_text() == "keep me too\n"
+        assert (out / "x.jev.10.ram").is_symlink()
+        assert (out / "x.jev.12.ram").stat().st_size == 0x200000
+        log = (out / "x.jev").read_text()
+        assert " errors=2 " in log
+        assert "error 1 ramdump: refused (a link, not a plain file) or cannot open, at pass 10" in log
+        assert "error 2 ramdump: refused (a link, not a plain file) or cannot open, at pass 11" in log
+    finally:
+        shutil.rmtree(out, ignore_errors=True)

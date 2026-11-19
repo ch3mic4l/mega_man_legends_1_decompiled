@@ -677,7 +677,7 @@ static int at_step(u32 pass) {
 
 /* --jev-ramdump: ps1ram, raw, to <log>.<pass>.ram (a failed write is a noted error, the run goes on). */
 static void ram_dump(u32 pass) {
-    char path[PATH_MAX + 40], at[24];
+    char path[PATH_MAX + 40], at[24], why[PATH_MAX + 120];
     FILE *f;
     int k;
 
@@ -688,9 +688,11 @@ static void ram_dump(u32 pass) {
     }
     snprintf(path, sizeof(path), "%s.%u.ram", j.ram_base, (unsigned)pass);
     snprintf(at, sizeof(at), "at pass %u", (unsigned)pass); /* the error names the pass: the path may not fit */
-    f = fopen(path, "wb");
+    /* the log's checks (m7-replaydiv1fix): the directory is the log's, confined under build/ at open; pc_out_open refuses a link
+     * or a file that is not plain before it truncates */
+    f = pc_out_open(path, why, sizeof(why));
     if (f == NULL) {
-        note_error("ramdump: cannot open ", at);
+        note_error("ramdump: refused (a link, not a plain file) or cannot open, ", at); /* why holds the path: too long for the log */
         return;
     }
     if (fwrite(ps1ram, 1, PS1_RAM_SIZE, f) != PS1_RAM_SIZE) {
