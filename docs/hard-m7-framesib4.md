@@ -40,3 +40,18 @@ The old four-ring `cc1` failures named undeclared tables: `D_80116420`, `D_8011B
 | main camera | Copy the matrix object representation with `memcpy` | 132 / 10191 / 940/880 |
 
 The actor-steering and tile rows were triaged from the held measurements and their toolchain/link evidence. No candidate reached zero differences, so there was no promotion, naming commit, or linked MATCH to record. The FUNCTIONAL bodies and registered fixtures remain in place.
+
+## Main retry pool follow-up
+
+All eight are FUNCTIONAL. Figures give differing lines, score, and built/expected bytes. [Full probe ledger](hard-m7-mainbig1.md)
+
+| Function | Held comparison | Remaining blocker |
+| --- | --- | --- |
+| `main:func_8004A060` | 343 / 2170 / 3112/3116 | Ramp dispatch registers and height-store scheduling. |
+| `main:func_80023EA8` | 183 / 5231 / 1992/1988 | 0x70 target frame versus 0x60 held. The identical sibling does not establish a spare slot. A pad would leave the unset GTE halves and chained head-1 handling open. |
+| `main:func_80020BB4` | 116 / 1992 / 1708/1700 | Tile and scratchpad scheduling with a larger held frame. |
+| `main:func_8002626C` | 21 / 565 / 1352/1344 | Initial GTE word loads read the high halves before the historical tighter form writes them. |
+| `main:Moji_cmd_B8_answer_list_build` | 64 / 2483 / 928/928 | Saved-register assignment and branch constants. The slot union offsets are outside this body. |
+| `main:func_80051BE4` | 139 / 12654 / 704/804 | The F1 probes leave the case 4–7 store and reload order unresolved. |
+| `main:func_8003A918` | 122 / 8694 / 808/780 | Stack layout and register allocation across normal rescaling and the color call. |
+| `main:StgFx_spray` | 24 / 146 / 764/764 | Argument-save order in the prologue, with relocation and label differences in the scratch diff. |
