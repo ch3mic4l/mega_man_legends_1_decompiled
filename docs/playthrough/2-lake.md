@@ -283,7 +283,7 @@ rand_calls 77153. These are charge-isolation experiments, not whole-commit
 checkout bisection. No production clock code changed. Replacement commit
 `82345a4426287ec64d3149bc1c95c0badbf94d74` re-records waves with the stated forged
 rapid equipment; it does not re-cite the failed old input as a success.
-Evidence: ignored `build/pc/play/segroute11/wave-attribution/` and
+Note: ignored `build/pc/play/segroute11/wave-attribution/` and
 `checks/wave-attribution*-results.log`, `checks/wave-moved-summary.json`.
 
 The initial five inputs were recorded before the freeze. After merging master
@@ -950,7 +950,7 @@ E6's last join: `card-lake-earned-mb-boss-won` saves at 16 of 80 (the Continue g
 - **Hit list** (the press file replayed from the gate card): two 32-point hits from the boss (kind 23, life 2048), 12957 (its rush,
   sub-mode 2) and 14563 (its jump, sub-mode 6); nothing else hits. The boss's life is first 0 at 15535
   (`foe_dead(23)`, as in every winning sweep row).
-- Evidence: build/pc/s115/base2/probe.log passes 10800-16000: hits=2 hp@15999=16 zenny_raw@15999=28
+- Evidence: /home/chris/MML1-lane3/build/pc/s115/base2/probe.log passes 10800-16000: hits=2 hp@15999=16 zenny_raw@15999=28
 - **The end place is a jump's landing, not set by the scene:** the press at 15580 (RIGHT+L1+CROSS) jumps; the player lands at 15603 on
   (-123, -1, -8376), yaw 2384, and stands there to the save. It is no wall or corner stop: the same leg with its presses cut at the
   boss's death + 19 (the cut replay `build/pc/s115/t0`: last press 15552, cutoff 15554) ends at (-1079, -1, -8066), yaw 2708. A fight that differs must re-land that exact point and yaw, or the takeoff
@@ -968,7 +968,7 @@ E6's last join: `card-lake-earned-mb-boss-won` saves at 16 of 80 (the Continue g
   two hits and still do not win, and the rest of the non-winners take three or four. Best: a climb chain (dir LEFT+L1 12897 60, dir LEFT 13629 90 strafe
   off, a 40-pass pause at 14993, dir LEFT+L1 15685 90) takes no hit to 16000, the boss at 1048 of 2048 (1000 of its damage dealt); that is round 3's retained no-hit best (8 zero-hit
   rows there), and climb rounds 4-6 reach the same 1048 only after a hit (no zero-hit row).
-- Evidence: build/pc/s115/climb2/r3p1/v055/probe.log passes 10800-16000: hits=0 hp@15999=80
+- Evidence: /home/chris/MML1-lane3/build/pc/s115/climb2/r3p1/v055/probe.log passes 10800-16000: hits=0 hp@15999=80
 - **Lever left:** from that no-hit chain (or from the 12957 dodge), a closed-loop fight for the boss's other 1048 (about 27 buster
   hits of 40): the walker's DODGE/FIGHT acts lost every earlier try (m7-pcplay72/73), so a fighter that locks and fires while it
   steps out of sub-modes 2 and 6. The leg's frames and save pass then move (allowed), and after the kill a closed-loop re-landing of
@@ -983,7 +983,7 @@ E6's last join: `card-lake-earned-mb-boss-won` saves at 16 of 80 (the Continue g
   of the chain's 28 slices from 15870, 20 strafe RIGHT+L1, 4 LEFT+R1 (s16870, s17070, s18870, s20670, each 40 off the boss), 1
   RIGHT alone and 3 stand still; no slice uses RIGHT+R1. The fight's presses, cut at 21378, replay open-loop from the gate card
   to the same kill.
-- Evidence: build/pc/s115f/winrep/probe.log passes 10800-21398: hits=0 hp@21374=80
+- Evidence: /home/chris/MML1-lane3/build/pc/s115f/winrep/probe.log passes 10800-21398: hits=0 hp@21374=80
 - **Search, fight:** 1,118 executions, 1,077 distinct press scripts (repeats: the same presses from different params; pre-sweeps fire1/fire2 17 each, orb1 12, jf1 16, cyc1 16, two controls;
   a first beam with R2 lock-on stopped after 72, it dealt no damage; the second beam 966 over 31 slices). A gap in
   `routesearch.py beam`: a goal candidate whose route ends early (the run stops after the kill) is not counted alive and is dropped;
