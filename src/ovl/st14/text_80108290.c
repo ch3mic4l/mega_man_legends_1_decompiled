@@ -562,8 +562,7 @@ void func_801091D8(u8 *);
 void func_8003354C(u8 *);
 /* Sets the actor type, life and variant fields from the descriptor table.
  * Initializes the motion block, starts its animation and enters its first tick. */
-/* FAKEMATCH(D7, edited body): keeps the address of kind 0x37's hit region across
- * func_800322A8 for one damage-word store (D7, refused 2026-10-26 / 11-02). */
+/* FAKEMATCH(D7, edited body): holds the hit member address across func_800322A8 for the damage store (2026-10-26). */
 void Stg_actor_variant_init(u8 *obj) {
     StgRec *actor = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
     StgVariantHit *hit;

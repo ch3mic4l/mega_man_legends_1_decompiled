@@ -741,7 +741,7 @@ STATIC_ASSERT(STG_OFF(StgEffectMotionRec, shape_v) == 0x97, effect_motion_v);
 
 /* Kind 0x37 in st14 and st1d uses three colour bytes and a sound latch at 0x64..0x67. */
 typedef struct {
-    StgSub sub;
+    StgPos position;
     u32 damage;
 } StgVariantHit;
 

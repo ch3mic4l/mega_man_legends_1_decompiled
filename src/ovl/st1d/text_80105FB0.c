@@ -1167,8 +1167,7 @@ void func_80108808(StgRec *);
 void func_8003354C(u8 *);
 /* Initializes actor motion and reads hit flags and life from its descriptor.
  * Selects the variant speed and animation, clears pending damage and starts its tick. */
-/* FAKEMATCH(D7, edited body): keeps the address of kind 0x37's hit region across
- * func_800322A8 for one damage-word store (D7, refused 2026-10-26 / 11-02). */
+/* FAKEMATCH(D7, edited body): holds the hit member address across func_800322A8 for the damage store (2026-10-26). */
 void Stg_actor_variant_init(StgRec *actor) {
     StgVariantHit *hit;
     s32 type_life;
