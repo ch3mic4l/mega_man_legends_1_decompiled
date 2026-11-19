@@ -6,23 +6,23 @@
 #include "runtime.h"
 #include <string.h>
 
-void st15__func_801003A0(StgRec *rec);
+void st15__func_801003A0(StgHdlRec *rec);
 #define PARENT 0x140000u
 #define CHILD 0x150000u
 #define SIZE 0x400u
 static unsigned calls, alter;
 static u8 atcall[SIZE];
+static void w32(u8 *p, u32 v) { memcpy(p, &v, 4); }
 static long long hook(int kind, long long a, long long b, long long c) {
     FT_CHECK(kind == FTG_ST15_02B8 && a == 0 && b == 0 && c == 0);
     calls++; memcpy(atcall, ps1ram + PARENT, SIZE);
-    if (alter) ((StgRec *)(ps1ram + PARENT))->f10 = 0x96;
+    if (alter) w32(ps1ram + PARENT + 0x10, 0x96);
     return 0;
 }
-static void w32(u8 *p, u32 v) { memcpy(p, &v, 4); }
 void functest_st15_func_801003A0(void) {
     u8 saved_parent[SIZE], saved_child[6 * SIZE], parent[SIZE], children[6 * SIZE];
     unsigned state, alias, mutate, j, i, idx[6];
-    StgRec *rec = (StgRec *)(ps1ram + PARENT);
+    StgHdlRec *rec = (StgHdlRec *)(ps1ram + PARENT);
     memcpy(saved_parent, rec, SIZE); memcpy(saved_child, ps1ram + CHILD, sizeof(saved_child));
     ft_gen_hook = hook;
     for (state = 0; state < 3; state++) for (alias = 0; alias < 2; alias++) for (mutate = 0; mutate < 2; mutate++) {

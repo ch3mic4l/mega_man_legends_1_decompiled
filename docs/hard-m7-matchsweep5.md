@@ -18,3 +18,10 @@ branch, so no row was excluded. Every row was FUNCTIONAL on BASE.
 | st1a `func_80122FA0` | 436 | FUNCTIONAL | FUNCTIONAL | Score 40 (8 lines: the products in `t2`, cc1 `v0`), and the body reads through the pad-prefixed view `StgFade` (`pad00[0x0A]`), refused for this sweep; an honest form needs the record's kind. Measured: `left * to + step * from` 120, `from * step + to * left` 130, `(s32)` divisor 40, a `steps` local 40. |
 | st03 `func_8010D3E4` | 28 | FUNCTIONAL | FUNCTIONAL (structural) | Not a C form: its `jr` takes the next symbol's first word (`func_8010D400`'s `nop` at 0x8010D400) as its delay slot, so any C body is 4 bytes longer and shifts the fixed-size chunk (`docs/hard-ptrorder.md`). Lever: a symbol-boundary change (the `nop` to `func_8010D3E4`, an alias at 0x8010D400 for the `jal` in `func_80105178`), which is splat/linker work, not this sweep. |
 | st03 `func_8010D400` | 192 | FUNCTIONAL | FUNCTIONAL (structural) | The same boundary (its entry `D_80117110[2]` is 0x8010D404, the `jal` 0x8010D400), and 22 lines of the record tail +0x348 held in `s1` across calls (`docs/hard-ptrorder.md`). Not attempted past that. |
+
+## Permuter accounting (matchsweep5 review P2, recorded in m7-framesib2 r1; orchestrator exception 2026-11-19 06:05)
+
+The per-row farm permuter requirement was met with two exceptions, which the orchestrator accepted on 2026-11-19 06:05:
+- st1a `func_80116C10` needed no permuter: the typed `St1aActorRec` form reached a linked MATCH (FAKEMATCH(D7, edited body)).
+- st05 `func_8012C344` has no allowed permuter seed: the only matching form reads past `Rec16[15]` (an index past the array bound,
+  refused as UB), so there is no device-free base to search from.

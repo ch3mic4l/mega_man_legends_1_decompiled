@@ -62,12 +62,12 @@ extern u32 D_80114A18[], D_80114A40[]; /* 40-byte and 8-byte records, passed on 
 
 /* Sets the selected entry's rectangle and table words in scratchpad 0x40..0x53,
  * enables the player entry, then starts its spawn list, block and controller.
- * FUNCTIONAL: the extra table word is read at its store, without an early address.
- * The fixture checks entry reloads and all five calls, including their snapshots. */
-#ifdef NON_MATCHING
+ * The fixture (st0a_Stg_entry_setup) checks entry reloads and all five calls, including their snapshots. */
+/* FAKEMATCH(F354, carry-temp, edited body): the table word's address is taken before the 0x48 store and read at the 0x50 store (the F354 early pointer, refused 2026-11-03), and the entry's rect word is carried in `off` across the 0x4C store (a carry temp, refused 2026-11-02); body edited under the 2026-11-18 ruling */
 void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
+    u32 *extra;
     s32 entry;
 
     func_80022FD4(PS1_P(u32, D_8011499C[D_800C1B61[0]]));
@@ -85,17 +85,15 @@ void Stg_entry_setup(void) {
     off = STAGE_RECT_WORD(off);
     ((PL_WORK *)D_800B51B0)->f44E = 1;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    extra = &D_80114A14[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80114A14[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(void, D_801149C8[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_80114A40[D_80114AD8[entry] * 2], (u8 *)&D_80114A18[entry * 10]);
     func_8005DC10(0);
     func_801004E4();
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", Stg_entry_setup);
-#endif
 
 void func_8001DEE4(void);
 void func_8001E4C4(u8 *arg0, u8 *arg1);
