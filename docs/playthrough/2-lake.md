@@ -1021,11 +1021,14 @@ E6's last join retired: `card-lake-earned-mb-boss-won` now saves at 80 of 80 (Co
   `build/pc/s115f/win/rail21456.press`, then a list of [buttons, hold, gap] from 21460; score as P-S115's, |x+123| + |z+8376| +
   |y+1| + |yaw-2384|): 347 executions, 344 distinct press scripts, in six sweeps: t0 the corner-sync replay (1); p1 single walk
   taps and jumps from (-128, -8399) (66); p2 air-tap delays and three wall starts (30); p3 two-jump z combinations (46); p4 four
-  combinations against 21 wall starts (84; best (-123, -8374), 2 off); p5 a fifth-jump correction on the six best (120): v089
+  combinations against 21 wall starts (84; best (-123, -8374), 2 off); p5 an additional correction jump from each of the six selected starts (120: 20 three-jump, 80 four-jump and 20 five-jump tails): v089
   exact, five more at 1 off. All ran locally, niced, 8 jobs (the 2026-11-19 01:00 ruling: live searches stay local).
 - **State identity** (`tools/statecmp.py state build/pc/s115/base2/probe.log@15997 build/pc/s118/p5/v089/probe.log@21998
   --drop foe`; `foe` is the runner's foe-record field, absent from the old capture): 76 of 79 shared fields equal; differ (3): pass
   15997 -> 21998, hp 16 -> 80, rand_calls 6668 -> 6750; `pieces`, `recs`, `shots`, flags, Zenny, place and yaw equal. Identity holds.
+- **Closure** (m7-segroute118fix, on the merged tree with master's generated chain table): E6's owner removed from
+  `config/release_chain_table.yaml`, `tools/pc/chain_table.py --write`, then `--check`: "chain_table: ok: the release-chain table
+  matches the manifest". Live totals: 38 links, 0 forges, 36 of 37 cards at full life; row 2 (+18) the only refill.
 - **Release check** on the changed chain (`--config build/pc/s118/rc/sub.yaml`: the 17 ancestors from New Game, boss-won and its 51
   descendants, 69 entries): 69/69 PASS (`build/pc/release-check/run-g5ui0ee7/results.json` at 12b927e68); the children replay
   unchanged from the new card (the Continue gave the old card +64 to 80; the new one starts at 80).
