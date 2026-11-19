@@ -697,11 +697,16 @@ void func_8010ADC4(ObjHdr *header) {
     func_80032488(header);
 }
 
-/* Init: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x01000100, the word at +0x15C = 0x100 then
- * f15E = 0x4210, f0D = 5, f78 = 0, f0E = 0x14. With f03 nonzero: f0C = 0x1C, f0F = -0x10 (signed
- * byte); otherwise f0C = 0x20, f0F = 0x10. Then fills state_data: f00 = f0C * 10, f02 = f0D * 10, f04
- * = (s8)f0E * 10, f06 = (s8)f0F, f08 = 0, f0A = pos.y. */
-#ifdef NON_MATCHING
+/* Kind 0x1D in D_801190DC uses the scratchpad +0x58 dispatcher's 0x3C0-byte slots.
+ * The step at +0x0F is signed. The update applies it to yaw every frame. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    s8 yaw_step;
+} St0bOscillatingRec;
+PS1_LAYOUT(St0bOscillatingRec, 0x10);
+STATIC_ASSERT(STG_OFF(St0bOscillatingRec, yaw_step) == 0x0F, st0b_oscillating_yaw_step);
+
+/* Initializes the oscillation state, including the signed yaw step selected by f03. */
 void func_8010AE94(StgRec *rec, StgTabRec *state_data) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
@@ -713,23 +718,18 @@ void func_8010AE94(StgRec *rec, StgTabRec *state_data) {
     rec->f0E = 0x14;
     if (rec->f03 != 0) {
         rec->f0C = 0x1C;
-        /* device: s8 cast store (D16); StgRec.f0F is u8, so the plain store builds li 0xF0 for li -0x10
-         * (1 line, m7-retry25d). Needs f0F retyped s8 in stgrec.h (struct work, found work) */
-        *(s8 *)&rec->f0F = -0x10;
+        ((St0bOscillatingRec *)rec)->yaw_step = -0x10;
     } else {
         rec->f0C = 0x20;
-        rec->f0F = 0x10;
+        ((St0bOscillatingRec *)rec)->yaw_step = 0x10;
     }
     state_data->f00 = rec->f0C * 10;
     state_data->f02 = rec->f0D * 10;
     state_data->f04 = (s8)rec->f0E * 10;
-    state_data->f06 = (s8)rec->f0F; /* the (s8) cast is needed: without it 2 differing lines, 260 -> 252 B (formlint) */
+    state_data->f06 = ((St0bOscillatingRec *)rec)->yaw_step;
     state_data->f08 = 0;
     state_data->f0A = rec->pos.y;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AE94);
-#endif
 
 extern s16 D_800BBCF8[];
 /* func_8002FEA4(r, h->f00, 0, 0); f56 = (f56 + h->f06) & 0xFFF. When h->f04 > 0: pos.y = h->f0A

@@ -149,8 +149,8 @@ PS1_LAYOUT(StgArea308, 0x8);
  * most kinds use. A per-kind record type (after StgRec) takes the same regions and replaces only the bytes its kind lays out
  * otherwise, so both are flat structs with the same field names and offsets everywhere else. Each region ends where a kind
  * type of this header starts its own fields; split a region further when a new kind needs it. */
-/* StgRec 0x000..0x34F, the head every kind of this header shares. */
-#define STG_REC_HEAD \
+/* StgRec 0x000..0x00E, before the kind-specific signed byte at 0x0F. */
+#define STG_REC_HEAD_PREFIX \
     u8 f00;         /* 0x00 */ \
     u8 f01;         /* 0x01 */ \
     u8 f02;         /* 0x02 */ \
@@ -165,8 +165,10 @@ PS1_LAYOUT(StgArea308, 0x8);
     u8 f0B;         /* 0x0B */ \
     s8 f0C;         /* 0x0C */ \
     s8 f0D;         /* 0x0D */ \
-    u8 f0E;         /* 0x0E */ \
-    u8 f0F;         /* 0x0F */ \
+    u8 f0E;         /* 0x0E */
+
+/* StgRec 0x010..0x34F. */
+#define STG_REC_HEAD_TAIL \
     s32 f10;        /* 0x10 */ \
     StgPos pos;     /* 0x14 */ \
     s32 f1C;        /* 0x1C */ \
@@ -333,6 +335,11 @@ PS1_LAYOUT(StgArea308, 0x8);
     u32 f340;       /* 0x340, address of an object (PS1_P) */ \
     u32 f344;       /* 0x344, address of an object (PS1_P) */ \
     StgSub sub;     /* 0x348 */
+#define STG_REC_HEAD \
+    STG_REC_HEAD_PREFIX \
+    u8 f0F;         /* 0x0F */ \
+    STG_REC_HEAD_TAIL
+
 /* StgRec 0x350..0x353 in the generic layout. */
 #define STG_REC_350_GENERIC \
     s16 f350;       /* 0x350 */ \
