@@ -1507,8 +1507,11 @@ extern u16 Pickup_amounts[]; /* rows of eight halfwords per mode byte D_800C1B6B
 extern u16 D_8008A680[];     /* the same rows from their halfword 4: the first argument of func_80043340 (other kinds) */
 extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp window: [] keeps lui addressing) */
 
-/* MATCHING (m7-retry41m): the reach and amount tables typed as flat halfword arrays (were byte arrays read through halfword casts; row
- * types would bound the entry f0A to 4, which the asm does not).
+#ifdef NON_MATCHING
+/* FUNCTIONAL (m7-retry41mfix): builds byte-identical, but the indexes reach past the linked objects (bound-overrun, user 2026-11-01): the
+ * mode byte D_800C1B6B (signed) times 8 leaves Pickup_amounts (four halfwords; mode 1 reads 0x8008A688) and the fixture's mode -2 reads
+ * before D_8008A680; the entry f0A is not bounded (kind 1 entry 4 reads 0x80097EFC, inside the angle-step table D_80097EFA). No linked
+ * object covers those reads, so the flat tables are not an honest extent (m7-retry41m r1 review, finding 1).
  * The assembly-derived fixture is src/pc/functest/func_80046A0C.c. */
 /* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of Pickup_reach for the kind f03 and the entry f0A, the player (D_800B51C4/C6/C8) is
  * inside the record's box (+0x38 StgPos) when, as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96.
@@ -1543,6 +1546,9 @@ void Stage_effect_pickup_test(u8 *rec) {
         func_80043340(amounts[entry], 0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_effect_pickup_test);
+#endif
 
 
 extern u8 D_8008A5A8[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
