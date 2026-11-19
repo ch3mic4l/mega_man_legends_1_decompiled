@@ -26,10 +26,11 @@ typedef struct {
 PS1_LAYOUT(TitleDB, 0x7C);
 
 extern u32 D_80100C88[], D_80100CC8[], D_80100CCC[], D_80100CD0[], D_80100CD4[], D_80100D58[];
-extern u32 D_80100D5C[], D_80100D88[], D_80100DA4[], D_80100EF8[], D_80100F08[], D_80100F8C[], D_80101094[];
-extern u32 D_80100DA8[], D_80100E20[]; /* 40-byte and 8-byte records, passed on by address */
+extern u32 D_80100D5C[1], D_80100D88[1], D_80100DA4[1], D_80100EF8[4];
+extern u32 D_80100F08[], D_80100F8C[], D_80101094[];
+extern u32 D_80100DA8[30], D_80100E20[54]; /* 40-byte and 8-byte records, passed on by address */
 extern u32 D_80100F1C[], D_80100F30[], D_80100F7C[];
-extern s8 D_800C1B61[], D_800C356D[], D_800C1B92[];
+extern s8 D_800C1B61[], D_800C356D, D_800C1B92[];
 extern TitleCtl D_800989F8;
 extern s16 D_80098A72;
 extern u8 D_80098A8C, D_80098AA8[], D_80098AA9, D_800A395C;
@@ -76,8 +77,9 @@ void func_80100030(void) {
  * scratchpad 0x40..0x47 (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to
  * 0x4C, a word of the entry's table to 0x50. Then the spawn list (func_8002EA50) and the block and record the entry's tables name
  * (func_800371A0) are started and func_8005DC10(0) runs. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(F354, edited body): form the entry word address before the scratchpad 0x48 store (2026-11-03 ruling). */
 void Stg_entry_setup(void) {
+    u32 *entry_word;
     s32 off;
     s32 x, y, w, h;
     s32 entry;
@@ -95,16 +97,14 @@ void Stg_entry_setup(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
     off = STAGE_RECT_WORD(off);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    entry_word = &D_80100DA4[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80100DA4[D_800C1B61[0]];
-    func_8002EA50(PS1_P(void, D_80100D88[D_800C1B61[0]]), D_800C356D[0]);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *entry_word;
+    func_8002EA50(PS1_P(void, D_80100D88[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_80100E20[D_80100EF8[entry] * 2], (u8 *)&D_80100DA8[entry * 10]);
     func_8005DC10(0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", Stg_entry_setup);
-#endif
 
 /* Run the handler the current entry D_800C1B61 selects on the title controller. */
 void func_801001EC(void) {
