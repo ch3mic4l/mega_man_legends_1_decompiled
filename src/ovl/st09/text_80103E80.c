@@ -991,7 +991,7 @@ STATIC_ASSERT(STG_OFF(St09ScaledRec, scale_z) == 0x384, st09_scaled_z_off);
 /* Initializes the actor's flags, collision tail and hit points from its kind
  * record, then places it 0x32 above the ground and starts animation 0x0C.
  * It also records the scratchpad byte in the per-slot stage table. */
-void func_80105870(StgRec *actor) {
+void St09_init_scaled_actor(StgRec *actor) {
     s32 hit_points;
 
     actor->f54 = 0;

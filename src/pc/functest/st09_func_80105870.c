@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80105870` of the st09 overlay (src/ovl/st09/text_80103E80.c; the C symbol of the PC build is st09__func_80105870): the set-up of a stage 9
+/* Equivalence test of original `func_80105870` of the st09 overlay (src/ovl/st09/text_80103E80.c; the C symbol of the PC build is st09__St09_init_scaled_actor): the set-up of a stage 9
  * actor (a 0x390-byte record). The asm (func_80105870.s of the matching build's split, 356 bytes), in its order, R the record (a0):
  *   - f00 is read, then the halfwords +0x54, +0x58 and the word +0x64 are cleared, then f00 | 2 is stored; s = (s8)R[0xD]; the scratchpad byte at 0x1F800000 is stored at D_8011E948 + 2 * s;
  *     R[0xD] is read AGAIN (lb) and the byte 0 stored at D_8011E949 + 2 * (that value);
@@ -29,7 +29,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st09__func_80105870(StgRec *arg0);
+void st09__St09_init_scaled_actor(StgRec *arg0);
 
 #define TAB1 0x00098844u /* D_80098844: the PS1 address of the pointer table */
 #define PT 0x001A0000u   /* the pointer table: one PS1 address per object type (256 entries) */
@@ -384,7 +384,7 @@ static void run_c(const Case *cs) {
     memset(&c_log, 0, sizeof(c_log));
     memset(nth_of, 0, sizeof(nth_of));
     install();
-    st09__func_80105870((StgRec *)(ps1ram + cs->rec)); /* the synthetic RAM record: cast at the call boundary */
+    st09__St09_init_scaled_actor((StgRec *)(ps1ram + cs->rec)); /* the synthetic RAM record: cast at the call boundary */
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);

@@ -1583,11 +1583,8 @@ void func_801087C8(ObjHdr *hdr) {
     }
 }
 
-/* Init: f54 = f56 = f58 = 0, f64 = 0x80, mask 2 of f00 set, f66 = (rand() & 0xF) - 8; func_8002F9C4(rec, 0); f158 = 0x01800180, the word at 0x15C = 0x180, f15E = 0x4210, f78 = 0;
- * pos.y = func_80048E6C(rec) - 0x64, f20 = pos.y << 16; the position at 0x364 = pos; f6E = fB0 = fB2 = 0, f44 = 0x10, f46 = f48 = 0; the halfword at 0x34C = (rand() & 0x7F) | 1;
- * func_800322A8(rec, 0, 0); f08 = 1, f0B = 0. */
 /* Starts the leash object at its ground-relative height and saves that position as home. */
-void func_801088B8(StgRec *rec) {
+void Stg_leash_obj_init(StgRec *rec) {
     s32 ground_y;
 
     rec->f54 = 0;

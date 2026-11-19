@@ -6667,3 +6667,11 @@ symbols are unchanged.
 |---|---|---|---|
 | `st14 0x8010ED0C` | `St14_boss_apply_hits` | func | Behaviour from the st14 boss's per-frame step `func_8010EB70`: reads the six near-slot status words, applies damage from slot zero when unlocked, and updates the hit result and sound cues. MATCHING. |
 | `st14 0x8010EE98` | `St14_boss_update_near_slots` | func | Behaviour from the same frame step: copies six joint vectors and registers the corresponding near-object slots with `func_800341BC`. MATCHING. |
+
+## m7-rulings2 r1
+
+| function | name | locals / parameters | globals / fields |
+|---|---|---|---|
+| Leash state 0 (nine overlay addresses in [the naming index](naming.md)) | `Stg_leash_obj_init` | `rec` and `ground_y` kept | Kind-specific `home`; the shared state table names stay at their offsets. |
+| st0b `func_8010AE94` | `St0b_init_oscillating_actor` | `rec` and `state_data` kept | `yaw_step` names the kind's signed byte at +0x0F. |
+| st09 `func_80105870` | `St09_init_scaled_actor` | `actor` and `hit_points` kept | The kind's three scale words and effect pair have names; the actor's identity and tables are unresolved. |

@@ -384,7 +384,7 @@ void func_8010E4D8(ObjHdr *h) {
 }
 
 /* Starts the leash object at its ground-relative height and saves that position as home. */
-void func_8010E5C8(StgRec *rec) {
+void Stg_leash_obj_init(StgRec *rec) {
     s32 ground_y;
 
     rec->f54 = 0;

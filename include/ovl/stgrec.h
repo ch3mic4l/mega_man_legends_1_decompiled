@@ -633,7 +633,7 @@ STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
  * at the kind-specific member expression (docs/record-kinds.md). */
 
 /* The leash kind: a stage object that drifts near the ground (func_80108834 in st10) and turns back towards the home position
- * it took at spawn once it strays f0D units away (st10 func_801085DC sets home, func_80108734 measures home_dist). The spawn
+ * it took at spawn once it strays f0D units away (st10 Stg_leash_obj_init sets home, func_80108734 measures home_dist). The spawn
  * copies pos to home as one 8-byte record (unaligned word pair). The kind's table entry 0x4E
  * is reached through the scratchpad +0x58 dispatcher, which walks 0x3C0-byte slots. */
 typedef struct StgLeashRec {

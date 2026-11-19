@@ -677,10 +677,10 @@ void func_8010ACE0(s32 spark_ref, s32 color) {
     }
 }
 
-void func_8010AE94(StgRec *arg0, StgTabRec *arg1);
+void St0b_init_oscillating_actor(StgRec *arg0, StgTabRec *arg1);
 void func_8010AF98(StgRec *r, StgTabRec *h);
 
-/* Copies pos, fix, rot to pos2, fix2, rot2. When f08 is 0: func_8010AE94(rec, the record at
+/* Copies pos, fix, rot to pos2, fix2, rot2. When f08 is 0: St0b_init_oscillating_actor(rec, the record at
  * +0x348), func_800322A8(rec, 0, 0), f08++. Otherwise: func_8010AF98(rec, the record at +0x348),
  * then func_80032488(rec). */
 void func_8010ADC4(ObjHdr *header) {
@@ -688,7 +688,7 @@ void func_8010ADC4(ObjHdr *header) {
     ((StgMove *)header)->fix2 = ((StgMove *)header)->fix;
     ((StgMove *)header)->rot2 = ((StgMove *)header)->rot;
     if (((StgRec *)header)->f08 == 0) {
-        func_8010AE94((StgRec *)header, (StgTabRec *)((u8 *)header + 0x348)); /* PS1-layout */
+        St0b_init_oscillating_actor((StgRec *)header, (StgTabRec *)((u8 *)header + 0x348)); /* PS1-layout */
         func_800322A8((u8 *)header, 0, 0);
         ((StgRec *)header)->f08 += 1;
         return;
@@ -707,7 +707,7 @@ PS1_LAYOUT(St0bOscillatingRec, 0x10);
 STATIC_ASSERT(STG_OFF(St0bOscillatingRec, yaw_step) == 0x0F, st0b_oscillating_yaw_step);
 
 /* Initializes the oscillation state, including the signed yaw step selected by f03. */
-void func_8010AE94(StgRec *rec, StgTabRec *state_data) {
+void St0b_init_oscillating_actor(StgRec *rec, StgTabRec *state_data) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x01000100;
