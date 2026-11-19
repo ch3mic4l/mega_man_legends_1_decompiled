@@ -436,40 +436,31 @@ void func_80100A08(StgStepHdl *h) {
 void func_80100A74(StgStepHdl *unused) {}
 
 /* Gate on f10 == 0: the records at f24/f28/f2C: f24 gets f09 = 2, state 0 and flags 3, f28/f2C lose flag 2; then the player's flag 1 is cleared.
- * FUNCTIONAL: best device-free form is 14 lines off (register names only), docs/hard-m7-stageasm20.md. */
-/* Proposed Stg_switch_linked_records: sets the f24 record to phase 2 (f09), state 0, clears mask 0x02 on f28/f2C and mask 0x01
- * on the player at f10 zero. Retained for FUNCTIONAL and frozen body. FUNCTIONAL: device-free form is
- * 14 lines off; docs/hard-m7-stageasm20.md.
- */
-#ifdef NON_MATCHING
+ * Native fixture: src/pc/functest/st16_func_80100A7C.c. */
+/* FAKEMATCH(D7, edited body): holds the player address across func_80100970 for one use (ruling 2026-11-03). */
 void func_80100A7C(StgStepHdl *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *a;
-    u32 t;
+    StgRec *second;
+    u8 t;
+    s32 lock_clear = ~2; /* The original holds -3 across both flag clears (2026-11-03). */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (rec->f10 == 0) {
         func_80100970(2);
         a = PS1_P(StgRec, rec->f24);
+        t = a->f00;
         a->f09 = 2;
         a->state = 0;
-        t = a->f00;
         t |= 3;
         a->f00 = t;
-        a = PS1_P(StgRec, rec->f28);
-        t = a->f00;
-        t &= ~2;
-        a->f00 = t;
+        second = PS1_P(StgRec, rec->f28);
+        second->f00 &= lock_clear;
         a = PS1_P(StgRec, rec->f2C);
-        t = a->f00;
-        t &= ~2;
-        a->f00 = t;
+        a->f00 &= lock_clear;
         pl->f00 &= 0xFE;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100A7C);
-#endif
 
 s32 Sce_flag_test(u32 n);
 
