@@ -312,14 +312,14 @@ Method: the idle first corridor (`short` = the first 9 presses of the extended l
 | any single button at `pass:19000`, hold 8 or 300, `short`, 24,000 frames (28 runs) | clean, except `UP,300`: stop **`st00:func_80102C9C`** |
 | `UP` held 100 / 600 / 1500 / 3000 (`short`, 26,000 frames) | 100 clean; 600, 1500, 3000 stop at `st00:func_80102C9C` |
 | `UP`, `DOWN`, `LEFT`, `RIGHT` held 100 / 600 / 1500 / 3000 after the `full` prefix (16 runs) | all clean |
-| 260 random sequences, before the conversions | stops: `func_80062490` (19x), `st00:func_80102C9C` (15x), `func_8005ED9C` (9x), `func_80060DB8` (5x), `func_800450B0` (4x), `func_8003CBF8` (3x), `func_80060C70` (3x), `func_8003E224`, `Actor_action_side_step`, `Actor_aim_pitch_step`, `func_8003545C`, `st00:func_80103654` |
-| 180 random sequences, after `func_80062490`, `func_80060DB8`, `func_800450B0` | 111 clean; `st00:func_80102C9C` (27x), `func_8005ED9C` (11x), `func_800435BC` (8x), `func_8003CBF8` (5x), `func_80060C70` (4x), `func_8003545C`, `Actor_action_side_step`, `func_8003E224`, `Actor_aim_pitch_step`, `Start_buster_screen_step`, `func_80060618` (2x each), `st00:func_80103554`, `st00:func_80103654` |
+| 260 random sequences, before the conversions | stops: `Player_resume_sounds` (19x), `st00:func_80102C9C` (15x), `func_8005ED9C` (9x), `func_80060DB8` (5x), `func_800450B0` (4x), `func_8003CBF8` (3x), `func_80060C70` (3x), `func_8003E224`, `Actor_action_side_step`, `Actor_aim_pitch_step`, `func_8003545C`, `st00:func_80103654` |
+| 180 random sequences, after `Player_resume_sounds`, `func_80060DB8`, `func_800450B0` | 111 clean; `st00:func_80102C9C` (27x), `func_8005ED9C` (11x), `func_800435BC` (8x), `func_8003CBF8` (5x), `func_80060C70` (4x), `func_8003545C`, `Actor_action_side_step`, `func_8003E224`, `Actor_aim_pitch_step`, `Start_buster_screen_step`, `func_80060618` (2x each), `st00:func_80103554`, `st00:func_80103654` |
 
-Caller chains: `func_8003CBF8`, `Actor_action_side_step`, `func_8003E224`, `Actor_aim_pitch_step` <- `Actor_action_step` <- `func_8003C418` <- `func_8003C07C` <- `func_80015DB4` (the player action table `D_80089FA4`; `Actor_aim_pitch_step` also from `func_8003EEC0`); `func_800450B0` <- `func_800173B4` <- `func_80015DB4` (effect records); `func_800435BC` <- the stage effect `func_800433FC` sets up; the START / SELECT screen stops (`func_80062490`, `func_80060DB8`, `func_8005ED9C`, `func_80060C70`, `Start_buster_screen_step`, `func_80060618`) <- `func_80015FE8` / `func_80016528` <- `func_800155A4`; the st00 stops <- `st00:func_80102600` <- `st00:func_8010226C` <- `func_80016FD4` <- `func_80015DB4`; `func_8003545C` <- `func_80035724` <- `func_80034EB8` <- `func_8003450C` <- `func_80015DB4`.
+Caller chains: `func_8003CBF8`, `Actor_action_side_step`, `func_8003E224`, `Actor_aim_pitch_step` <- `Actor_action_step` <- `func_8003C418` <- `func_8003C07C` <- `func_80015DB4` (the player action table `D_80089FA4`; `Actor_aim_pitch_step` also from `func_8003EEC0`); `func_800450B0` <- `func_800173B4` <- `func_80015DB4` (effect records); `func_800435BC` <- the stage effect `func_800433FC` sets up; the START / SELECT screen stops (`Player_resume_sounds`, `func_80060DB8`, `func_8005ED9C`, `func_80060C70`, `Start_buster_screen_step`, `func_80060618`) <- `func_80015FE8` / `func_80016528` <- `func_800155A4`; the st00 stops <- `st00:func_80102600` <- `st00:func_8010226C` <- `func_80016FD4` <- `func_80015DB4`; `func_8003545C` <- `func_80035724` <- `func_80034EB8` <- `func_8003450C` <- `func_80015DB4`.
 
 Press lists that reach new code (named variants; each is the prefix plus the presses, all `pass:` moments from the idle first corridor, minimal by the greedy minimiser):
 - **UP variant** (`short` + `pass:19000 UP,300`): `st00:func_80102C9C`.
-- **SELECT-TRIANGLE variant** (`short` + `pass:15694 SELECT,4 pass:18244 TRIANGLE,4`): `func_80062490`, then `func_80060DB8` (START screen), `func_800450B0`.
+- **SELECT-TRIANGLE variant** (`short` + `pass:15694 SELECT,4 pass:18244 TRIANGLE,4`): `Player_resume_sounds`, then `func_80060DB8` (START screen), `func_800450B0`.
 - **START-CROSS variant** (`full` + `pass:18590 START,100 pass:19890 CROSS,8`): `func_8005ED9C`.
 - **START-SELECT variant** (`short` + `pass:17218 START,30 pass:18456 SELECT,100`): `func_80060C70`.
 - **L2+START variant** (`short` + `pass:14451 L2+START,8 pass:15107 DOWN,8 pass:15415 DOWN+RIGHT,8 pass:15723 CROSS,4`): `Start_buster_screen_step`.
@@ -332,7 +332,7 @@ Press lists that reach new code (named variants; each is the prefix plus the pre
 - **st00-TRIANGLE variant** (`short` + `pass:18212 UP,30 pass:18542 TRIANGLE,30`): `st00:func_80103654` (568 B).
 
 Converted in this session (all MATCHING except `st00:func_80102C9C`):
-- **`func_80062490` (268 B)**, the player's sound requests after the SELECT map view closes (see the comment in `game_800485E4.c`); `PL_WORK` got `f174`, `f178`, `f3C8`.
+- **`Player_resume_sounds` (268 B)**, the player's sound requests after the SELECT map view closes (see the comment in `game_800485E4.c`); `PL_WORK` got `f174`, `f178`, `f3C8`.
 - **`func_800450B0` (192 B)**, state 0 of an effect record, the twin of `func_80044AEC`; the order of the stores `f14` before `f18` and `f0B` before `f0A`, `f09` decided the match.
 - **`func_80060DB8` (172 B)**, the START screen's step that compares the snapshot record with the world (restores the player's mode when they differ).
 - **`func_800435BC` (60 B)**, state 2 of the stage effect `func_800433FC` sets up: clears the near-object's word +0x198 and frees the record.
