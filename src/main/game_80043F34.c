@@ -1521,7 +1521,7 @@ void Stage_effect_pickup_test(u8 *rec) {
     StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 */
     s32 entry = rec[0xA]; /* PS1-layout: the entry byte f0A */
     s32 dx = D_800B51C4[0] - pos->x;
-    u32 reach = D_80097EEC[rec[3]][entry];
+    u32 reach = D_80097EEC[rec[3]][entry]; /* PS1-layout: the kind byte f03 */
     u32 rise;
 
     if ((u32)(dx + reach + 0x32) > (u32)(reach * 2 + 0x64)) {
