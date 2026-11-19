@@ -2,7 +2,7 @@
 
 Lane 3, task m7-retry8b r1, base `dd21bfb45`. The pool is the FUNCTIONALs in st17 `text_8010C36C.c`, `text_8011552C.c` and
 `text_8010702C.c`, st19 `text_80107898.c` and `text_801106C4.c`, and st10 `text_8010558C.c` and `text_80108C68.c`.
-`text_80108C68.c` became busy, so st10 `func_80109074` was not tried. Each function was checked against its logged device to see
+`text_80108C68.c` became busy, so st10 `Stg_intro_step` was not tried. Each function was checked against its logged device to see
 whether a ruling from 2026-11-01..03 now allows the form. Family copies in free files were ported. Copies in files that another
 lane changes (decomp, lane4, lane6, farmhits, swfix) are listed and left alone. Scores are `tools/diff.py --nonmatching` scores.
 
@@ -37,4 +37,4 @@ lane changes (decomp, lane4, lane6, farmhits, swfix) are listed and left alone. 
 | st17 `func_80111AB8` | The plain form is 24 lines off (score 215). The match copies a pair of locals, which is refused. |
 | st17 `func_8010787C` | A typed pointer with a single field use (D7). Its MATCHING siblings st0b `func_801028E8`/`func_80102F24`/`func_8010355C` and st17 `func_80109CA4` have a different shape. Question: does their form extend to this one? |
 | st19 `func_8010B64C` family | Score 1937, unchanged. The asm frame is 0x48 and the C frame is 0x28; closing the gap needs an unused aggregate, which is refused (question). Copies: st03 `func_8011137C`, st05 `func_80123878`, st06 `func_8011FC94`, st08 `func_8010B0A0`, st0c `func_80109974`, st12 `func_80106F28`, st1b `func_8010A380`. |
-| st10 `func_80109074` | Not tried: `text_80108C68.c` became busy. |
+| st10 `Stg_intro_step` | Not tried: `text_80108C68.c` became busy. |

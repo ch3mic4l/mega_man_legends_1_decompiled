@@ -100,7 +100,7 @@ took under one focused minute, apart from the separately documented logo investi
 | st06/text_80107B94 | func_8010C0F4 | 2 / 10 | untried; overlapping word/halfword initialization order; independent-store rule does not cover overlap; stagefam6 |
 | st00/text_8010A9C8 | func_8010C6B8 | 40 / 3943; 356 / 360 B | untried; early counter address and volatile cursor remain refused; stagefam6, prior solsw22 |
 | st00/text_8010A9C8 | func_80110070 | MATCH, 244 B | untried; three position self-stores are D2, not independent useful stores; stagefam4, prior solsw4 |
-| st10/text | func_80101510 | 7 / 285; 640 / 644 B | untried; dependent shadow copy/y update and call setup; typed shadow/snapshot/copy forms already tried; solsw2, solsw32 |
+| st10/text | Stg_actor_shadow_step | 7 / 285; 640 / 644 B | untried; dependent shadow copy/y update and call setup; typed shadow/snapshot/copy forms already tried; solsw2, solsw32 |
 | st10/text | func_80101F5C | 55 / 4819; 408 / 388 B | untried; direct/copy body still misses; one masked halfword cannot justify early subrecord pointer; solsw32, solsw34 ruling |
 | main/game_80063058 | func_80063334 | 4 / 275 | fresh miss above; hold constant placement remains |
 | st06/text_80105D20 | func_80105D20 | MATCH, 2296 B | untried; unsupported frame gap plus global mode address across call; unrelated frame donor explicitly rejected; solsw4 review, solsw30 |
@@ -114,7 +114,7 @@ to port. These are the current tool's exact memberships, not a broader historica
 | Bytes | Pool members | Other reported members |
 | ---: | --- | --- |
 | 244 | st00:func_80110070 | st05:func_80122764, st06:func_8011DEA8, st09:func_80113878, st0a:func_80112638, st0b:func_80111558, st13:func_80102C7C, st14:func_801107AC, shl_05:func_800D935C |
-| 644 | st10:func_80101510 | st05:func_8010A9EC, st06:func_80108520, st0a:func_80101F80, st0c:func_80101E90, st11:func_801007CC |
+| 644 | st10:Stg_actor_shadow_step | st05:func_8010A9EC, st06:Stg_actor_shadow_step, st0a:Stg_actor_shadow_step, st0c:func_80101E90, st11:func_801007CC |
 | 552 | st06:func_8010A684 | st03:func_80108EC0, st04:func_80103498, st05:func_8010E73C, st08:func_80103ED0, st12:func_80102E44 |
 | 388 | st06:func_80108F6C, st10:func_80101F5C | st05:func_8010B438, st0a:func_801029CC, st0c:func_801028DC, st11:func_80101218 |
 | 280 | st06:func_8010C0F4 | st06:func_8010DD70, st06:func_8010E234, st06:func_80112F34 |

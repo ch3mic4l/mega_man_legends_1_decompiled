@@ -130,7 +130,7 @@ def test_jump_springs_cli_needs_no_executable(tmp_path, monkeypatch):
 def test_equipment_preset_models_the_game():
     base = bytearray(card())
     im = bytearray(image_of(base))
-    im[0x1CC:0x1D0] = (80).to_bytes(2, "little") * 2   # New Game's life and maximum (func_8003BE6C)
+    im[0x1CC:0x1D0] = (80).to_bytes(2, "little") * 2   # New Game's life and maximum (Actor_stage_reset)
     base[8192:8192 + sc.sums.IMAGE] = sc.sums.seal(im)
     energy = lambda slot, level: 0x100 * slot + level                 # synthetic slot tables
     c = sc.forge(bytes(base), equipment="maingate", table=synthetic_table(), energy=energy)

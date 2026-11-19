@@ -14,8 +14,8 @@ s32 func_8002D404(u32, s32, s32, u32);
 void func_8002D320(u32, u32, s32);
 void func_80102C50(StgRec *);
 void func_8010299C(StgRec *);
-void func_8010291C(StgFx *);
-void func_801022C0(StgRec *);
+void StgFx_step_growing_fade(StgFx *);
+void StgFx_step_radial_fall(StgRec *);
 void func_80031824(u8 *arg0);
 extern s32 D_800989FC;
 void func_80100270(void);
@@ -761,33 +761,32 @@ void func_8010225C(ObjHdr *h) {
 
 void func_80031988(u8 *arg0);
 /* The same function as st02's func_801048C0 (identical asm: tools/families.py). */
-/* Proposed StgFx_step_radial_fall: integrates radial speed with acceleration -0x147A, frees a
+/* Integrates radial speed with acceleration -0x147A, frees a
  * negative-radius effect, or rotates its radial position about the parent. Other overlay copies defer
- * the family rename.
- */
-void func_801022C0(StgRec *r) {
-    StgMove *m = (StgMove *)r;
-    StgFx *fx = (StgFx *)r;
+ * the family rename. */
+void StgFx_step_radial_fall(StgRec *rec) {
+    StgMove *motion = (StgMove *)rec;
+    StgFx *fx = (StgFx *)rec;
     s32 mtx[8]; /* the MATRIX, built by word stores like func_80104FF8's */
     SVECTOR in;
     SVECTOR out;
     s32 fall;
-    s32 prod;
-    s32 rot;
-    s32 spd;
+    s32 sine_product;
+    s32 heading;
+    s32 angular_step;
 
-    fall = m->fix2.y - 0x147A;
-    r->f34 += 0x8000;
-    m->fix2.y = fall;
-    m->pos2.y += fall >> 16;
-    spd = m->fix2.x >> 16;
-    m->pos2.x = (m->pos2.x + spd) & 0xFFF;
-    if (m->pos2.y < 0) {
-        func_80031988((u8 *)r);
+    fall = motion->fix2.y - 0x147A;
+    rec->f34 += 0x8000;
+    motion->fix2.y = fall;
+    motion->pos2.y += fall >> 16;
+    angular_step = motion->fix2.x >> 16;
+    motion->pos2.x = (motion->pos2.x + angular_step) & 0xFFF;
+    if (motion->pos2.y < 0) {
+        func_80031988((u8 *)rec);
         return;
     }
-    in.vx = (rcos(m->pos2.x) * m->pos2.y) >> 12;
-    prod = rsin(m->pos2.x) * m->pos2.y;
+    in.vx = (rcos(motion->pos2.x) * motion->pos2.y) >> 12;
+    sine_product = rsin(motion->pos2.x) * motion->pos2.y;
     in.vz = 0;
     mtx[1] = 0;
     mtx[3] = 0;
@@ -796,34 +795,33 @@ void func_801022C0(StgRec *r) {
     mtx[7] = 0;
     mtx[2] = 0x1000;
     mtx[4] = 0x1000;
-    in.vy = prod >> 12;
-    rot = m->pos2.z;
+    in.vy = sine_product >> 12;
+    heading = motion->pos2.z;
     mtx[0] = 0x1000;
-    RotMatrixY(rot, (MATRIX *)mtx);
+    RotMatrixY(heading, (MATRIX *)mtx);
     ApplyMatrixSV((MATRIX *)mtx, &in, &out);
     /* the parent address is read again for each halfword: caching it in a local changes 4 listing lines */
-    fx->f1C = PS1_P(StgFx, r->f28)->f1C + out.vx;
-    fx->f1E = PS1_P(StgFx, r->f28)->f1E + out.vy;
-    fx->f20 = PS1_P(StgFx, r->f28)->f20 + out.vz;
+    fx->f1C = PS1_P(StgFx, rec->f28)->f1C + out.vx;
+    fx->f1E = PS1_P(StgFx, rec->f28)->f1E + out.vy;
+    fx->f20 = PS1_P(StgFx, rec->f28)->f20 + out.vz;
 }
 
-/* When f08 == 0: ORs 2 into f00 and f08++. Then always func_801022C0(rec). */
+/* When f08 == 0: ORs 2 into f00 and f08++. Then always StgFx_step_radial_fall(rec). */
 void func_80102404(StgRec *r) {
     if (r->f08 == 0) {
         r->f00 |= 2;
         r->f08++;
     }
-    func_801022C0(r);
+    StgFx_step_radial_fall(r);
 }
 
 extern s8 Game_stage;
 /* Sets f0E = 0, ORs 2 into kind, f14 = 0x3CC80027 when Game_stage == STAGE_FLUTTER_FLIGHT (else 0x3C880026), f18 =
  * 0x2E808080, the word at +0x38 = 0xA0000, f26 = 0, f34 = 0, the word at +0x3C = 0xFFFF0000, then
  * f08++. */
-/* Proposed StgFx_init_particle_emitter: initializes a type-6 emitter with stage-specific sprite words,
- * radial state and frame zero. Other overlay copies defer the family rename.
- */
-void func_8010244C(StgFx *fx) {
+/* Initializes a type-6 emitter with stage-specific sprite words,
+ * radial state and frame zero. */
+void StgFx_init_particle_emitter(StgFx *fx) {
     fx->f0E = 0;
     fx->kind |= 2;
     if (Game_stage == STAGE_FLUTTER_FLIGHT) {
@@ -918,12 +916,12 @@ void func_801024B8(StgFx *self) {
         self->f0E = 0;
     }
 }
-/* When f0D == 0: func_8010244C(rec) if f08 == 0, then func_801024B8(rec) and return. Otherwise
+/* When f0D == 0: StgFx_init_particle_emitter(rec) if f08 == 0, then func_801024B8(rec) and return. Otherwise
  * func_80102404(rec). */
 void func_801026CC(StgRec *r) {
     if (r->f0D == 0) {
         if (r->f08 == 0) {
-            func_8010244C((StgFx *)r);
+            StgFx_init_particle_emitter((StgFx *)r);
         }
         func_801024B8((StgFx *)r);
         return;
@@ -933,10 +931,9 @@ void func_801026CC(StgRec *r) {
 
 /* ORs 2 into kind, sets f14 = 0x3CC80027 when Game_stage == STAGE_FLUTTER_FLIGHT (else 0x3C880026), f18 =
  * 0x2E808080, f26 = 0 and f08++. */
-/* Proposed StgFx_init_attached_sprite: sets the stage-specific sprite words, tint and frame zero, then
- * advances f08. Other overlay copies defer the family rename.
- */
-void func_80102730(StgFx *fx) {
+/* Sets the stage-specific sprite words, tint and frame zero, then
+ * advances f08. */
+void StgFx_init_attached_sprite(StgFx *fx) {
     fx->kind |= 2;
     if (Game_stage == STAGE_FLUTTER_FLIGHT) {
         fx->f14 = 0x3CC80027;
@@ -957,10 +954,9 @@ typedef struct {
 extern StgFxFrame D_80103C80[4];
 /* Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle.
  * The same function as st02's func_80104D88 (identical asm: tools/families.py). */
-/* Proposed StgFx_step_attached_sprite: rotates the local offset about the parent heading and advances
- * the four-frame sprite cycle. Other overlay copies defer the family rename.
- */
-void func_80102788(StgRec *r) {
+/* Rotates the local offset about the parent heading and advances
+ * the four-frame sprite cycle. */
+void StgFx_step_attached_sprite(StgRec *r) {
     s32 mtx[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
     SVECTOR in;
     SVECTOR out;
@@ -994,25 +990,24 @@ void func_80102788(StgRec *r) {
     ((StgFx *)r)->f24 = D_80103C80[((StgFx *)r)->f26].f2;
 }
 
-void func_80102730(StgFx *arg0);
-void func_80102788(StgRec *);
-/* Only when f0D == 0: func_80102730(rec) if f08 == 0, then func_80102788(rec). */
+void StgFx_init_attached_sprite(StgFx *arg0);
+void StgFx_step_attached_sprite(StgRec *);
+/* Only when f0D == 0: StgFx_init_attached_sprite(rec) if f08 == 0, then StgFx_step_attached_sprite(rec). */
 void func_801028C8(StgRec *r) {
     if (r->f0D == 0) {
         if (r->f08 == 0) {
-            func_80102730((StgFx *)r);
+            StgFx_init_attached_sprite((StgFx *)r);
         }
-        func_80102788(r);
+        StgFx_step_attached_sprite(r);
     }
 }
 
 extern s32 D_80103C90[];
 /* Step of an effect record that fades out (the same code as st00's func_801181E4; the table here is D_80103C90): counts f0F up; at 8 frees the record (func_80031988),
  * otherwise loads f18 from the table indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by func_8010299C. Argument: the effect record. No return value. */
-/* Proposed StgFx_step_growing_fade: steps the eight-tick tint table, grows f24 to at most 0x120 and
- * frees the effect at tick eight. Other overlay copies defer the family rename.
- */
-void func_8010291C(StgFx *fx) {
+/* Steps the eight-tick tint table, grows f24 to at most 0x120 and
+ * frees the effect at tick eight. */
+void StgFx_step_growing_fade(StgFx *fx) {
     fx->f0F++;
     if (fx->f0F == 8) {
         func_80031988((u8 *)fx);
@@ -1025,13 +1020,13 @@ void func_8010291C(StgFx *fx) {
     }
 }
 
-/* When f08 == 0: ORs 2 into f00 and f08++. Then always func_8010291C(rec). */
+/* When f08 == 0: ORs 2 into f00 and f08++. Then always StgFx_step_growing_fade(rec). */
 void func_8010299C(StgRec *r) {
     if (r->f08 == 0) {
         r->f00 |= 2;
         r->f08++;
     }
-    func_8010291C((StgFx *)r); /* the same effect record seen as StgFx (PS1-layout) */
+    StgFx_step_growing_fade((StgFx *)r); /* the same effect record seen as StgFx (PS1-layout) */
 }
 
 /* Increments the byte at +8 of the record. */
@@ -1048,10 +1043,9 @@ void func_801029E4(u8 *p) {
  * fills it: kind 1, f2 6, f3 2, f0C 6, f0D 1, f0E 0 (first) or 1 (second), f0F 0, f14 = 0x3CC80027
  * when Game_stage == STAGE_FLUTTER_FLIGHT (else 0x3C880026), f24 0x90 or 0x24, f22 0xA0, f23 0x20, f1C/f1E/f20 =
  * rotated vector plus the parent's fix x/y/z >> 16, f18 0x2E808080. */
-/* Proposed StgFx_spawn_sprite_pair: rotates the parent-relative offset and allocates two type-6
- * sprites with sizes 0x90 and 0x24. Other overlay copies defer the family rename.
- */
-void func_801029F8(StgRec *r) {
+/* Rotates the parent-relative offset and allocates two type-6
+ * sprites with sizes 0x90 and 0x24. */
+void StgFx_spawn_sprite_pair(StgRec *r) {
     s32 mtx[8]; /* the MATRIX, built by word stores: matching (a typed MATRIX with equivalent component stores changes 16 listing lines and grows the function by 20 bytes) */
     SVECTOR in;
     SVECTOR out;
@@ -1120,14 +1114,14 @@ void func_801029F8(StgRec *r) {
     }
 }
 
-/* When f0D == 0: func_801029E4(rec) if f08 == 0, then func_801029F8(rec) and return. Otherwise
+/* When f0D == 0: func_801029E4(rec) if f08 == 0, then StgFx_spawn_sprite_pair(rec) and return. Otherwise
  * func_8010299C(rec). */
 void func_80102BEC(StgRec *r) {
     if (r->f0D == 0) {
         if (r->f08 == 0) {
             func_801029E4((u8 *)r);
         }
-        func_801029F8(r);
+        StgFx_spawn_sprite_pair(r);
         return;
     }
     func_8010299C(r);

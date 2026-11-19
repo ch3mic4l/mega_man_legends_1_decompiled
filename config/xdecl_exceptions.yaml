@@ -133,7 +133,7 @@ exceptions:
       - src/ovl/st19/text_80107898.c
       - src/ovl/st19/text_80112D00.c
     reason: >-
-      m7-stageperm1: func_80111B1C (text_801106C4.c) matches only with the unsized-array form (array stores are in-struct for gcc
+      m7-stageperm1: St19_load_stage_request (text_801106C4.c) matches only with the unsized-array form (array stores are in-struct for gcc
       2.7.2's scheduler, so each lhu stays behind the store before it); text_80107898.c follows. text_80112D00.c keeps its
       scalar declarations because the farmhits branch changes that file; its constant stores match either way. Drop this entry
       when that file moves to the array form after farmhits merges.

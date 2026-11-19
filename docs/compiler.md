@@ -285,22 +285,22 @@ main, unsigned char) and vary one axis.
     entries were split by `tools/absrefs.py --update` (bss 18 + 6 + 42 = the old 66, data 4 + 4 + 6 = 14, sdata 2 + 0 + 2 = 4).
   - Mechanism: `units.main.files: {src/main/game_8003545C.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
 
-- *D1 amendment, 2026-10-14 (seventh): `src/main/game_8005ECE0.c` (`func_8005ECE0`..`func_80062490`, 38 functions, 0x8005ECE0..0x8006259C) is compiled at `-G0`, the rest of main
+- *D1 amendment, 2026-10-14 (seventh): `src/main/game_8005ECE0.c` (`func_8005ECE0`..`Player_resume_sounds`, 38 functions, 0x8005ECE0..0x8006259C) is compiled at `-G0`, the rest of main
   stays `-G32` (provisional).* Approved by the user (put to them after m7-userpath33/34), adopted in m7-userpath34 r2. Evidence, measured on the binary and the C:
   - `func_8005ECE0` (the START screen's second step) reads the message-window flags `D_80098A58` by `lui`/`lw` (14 lines of its asm differ at `-G32`, where a scalar `extern s32` is
     `$gp`-relative), while the functions of the same file before it (`Map_stage_marker_draw`, 31 references, `func_8005E144`, 6) and `Island_map_reset` after it use `$gp` for the same kind
     of global: the original file was compiled as two units, and the split falls in the middle of ours.
   - The boundaries: `func_8005E144` (0x8005E144, the last function before with a `$gp` reference) and `Island_map_reset` (1 reference, with `Island_map_step` 2 and `func_80062CF0` 5 after
-    it) cannot join. The block is every function from `func_8005ECE0` to `func_80062490`: none of the 38 has a `$gp` reference (`objdump` of the expected object), so the cut costs them
+    it) cannot join. The block is every function from `func_8005ECE0` to `Player_resume_sounds`: none of the 38 has a `$gp` reference (`objdump` of the expected object), so the cut costs them
     nothing. `func_8005E9F8`, `func_8005EBA4`..`func_8005EC80` also have none and sit between `func_8005E144` and the block; they stay in the `-G32` file because nothing proves the
     original unit boundary is before `func_8005ECE0` (they are neutral at either `-G`, and can join the block when one of them needs it). The block has seven C functions
-    (`func_80061E0C` and `func_80062028` FUNCTIONAL, `func_8005ECE0` (MATCHING since the cut: its 14 differing lines were this boundary), `func_80060DB8`, `func_80061304`, `func_80062368`, `func_80062490` MATCHING); the rest are asm.
+    (`func_80061E0C` and `func_80062028` FUNCTIONAL, `func_8005ECE0` (MATCHING since the cut: its 14 differing lines were this boundary), `func_80060DB8`, `Player_order_swap`, `func_80062368`, `Player_resume_sounds` MATCHING); the rest are asm.
   - The cut is three files: `game_800485E4.c` (0x800485E4..0x8005ECE0, `-G32`), `game_8005ECE0.c` (the block, `-G0`) and `game_8006259C.c` (0x8006259C..0x80064060, `-G32`), named by their
     first function. `config/splat.us.main.yaml` has the code starts 0x4f4e0 and 0x52d9c and the two `.rodata` starts 0x1a4c and 0x1b6c (the block owns the six jump tables
     `jtbl_8001124C`..`jtbl_8001134C`, 0x8001124C..0x8001136C; `jtbl_8001136C` goes with the tail), the shift-census entries were split by `tools/absrefs.py --update` (bss 269 + 68 + 76
     = 413, data 42 + 30 + 4 = 76, sdata 28 in the first; the old entry said 415 bss), and the three globals both halves read (`D_80098934`, `D_800B5600`, `D_800B5320`) moved to `include/startscr.h`.
   - Mechanism: `units.main.files: {src/main/game_8005ECE0.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
-  - Unblocked by the cut (not converted here): the START-screen group `func_8005ED9C`, `func_80060C70`, `func_800600CC`, `func_80060618`.
+  - Unblocked by the cut (not converted here): the START-screen group `func_8005ED9C`, `func_80060C70`, `Start_buster_screen_step`, `func_80060618`.
 - *D1 amendment, 2026-10-18 (ninth): `src/main/game_8002C794.c` (`func_8002C794`..`func_8002CFA4`, six functions, 0x8002C794..0x8002D004) is compiled at `-G0`, the rest of main
   stays `-G32` (provisional).* Approved by the user (the finding of m7-card-t9zl, put to them after it), adopted in m7-card-t9zm. Evidence, measured on the binary and the C:
   - The shadow-record queue (`func_8002C794`, `func_8002C8CC`, `func_8002CA10` append a 12-byte record, `func_8002CB18` drains it into `func_8002CBDC`) reads and writes the queue length
@@ -396,11 +396,11 @@ main, unsigned char) and vary one axis.
     the original unit, `-G32`). `config/splat.us.main.yaml` has the code starts 0x53858 and 0x543a8. The shift census gives each of the three objects its own acknowledged `abs-sym` counts
     (`config/shift_acknowledged.us.yaml`). `tests/test_expected.py` and `tests/test_compilers_config.py` follow. No MATCHING function moved into the -G0 file.
   - Mechanism: `units.main.files: {src/main/game_80063058.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
-- *D1 amendment, 2026-10-28 (sixteenth): `src/main/game_80014394.c` (`func_80014394`, the two-quad overlay, 120 B asm, and `func_8001456C`, the title menu's tab strip, still FUNCTIONAL; 0x80014394..0x80014AC0) is compiled at `-G0`.*
+- *D1 amendment, 2026-10-28 (sixteenth): `src/main/game_80014394.c` (`func_80014394`, the two-quad overlay, 120 B asm, and `Title_menu_tabs_draw`, the title menu's tab strip, still FUNCTIONAL; 0x80014394..0x80014AC0) is compiled at `-G0`.*
   Approved by the user (2026-10-28), adopted in m7-cut80014394-r1. Evidence, measured on the binary and the C (`docs/hard-m7-mainuntried3.md`, `docs/hard-m7-devsweep2.md`):
   - `func_80014394` reads the display-buffer pointer `D_80098934` by an absolute `lui`/`lw` before each of its two `AddPrim`s. At `-G32` every device-free form is 27 lines off (a scalar goes through `$gp`, a `[]`
     extern keeps its address in a saved register); at `-G0` with a scalar extern it MATCHES (`tools/diff.py`).
-  - `func_8001456C` (FUNCTIONAL) is closer at `-G0` too: 25 differing lines, score 1115, against 51 lines, score 2550 at `-G32`; so the whole file moves, no split (the rest of the original unit after the
+  - `Title_menu_tabs_draw` (FUNCTIONAL) is closer at `-G0` too: 25 differing lines, score 1115, against 51 lines, score 2550 at `-G32`; so the whole file moves, no split (the rest of the original unit after the
     fourteenth amendment's `game_80013FB8.c`). The shift census needs no change (the file's 4 `abs-sym.bss` sites stay as acknowledged). `tests/test_expected.py` and `tests/test_compilers_config.py` follow.
   - Mechanism: `units.main.files: {src/main/game_80014394.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
 

@@ -136,7 +136,7 @@ s32 func_8001DE84(void);
 void func_8001DCD0(u32);
 void func_80100324(void);
 void Stg_entry_setup(void);
-void func_80100598(void);
+void St00_start_transition_from_event(void);
 /* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
  * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
 void func_80100614(u8 r, u8 g, u8 b, u16 t);
@@ -3245,6 +3245,8 @@ void func_80116A7C(StgRec *rec) {
 }
 
 /* The same function as st02's func_80104184 (identical asm: tools/families.py). */
+/* Ticks the effect countdown and advances its state on expiry or when
+ * the parent reaches f08 == 2. Updates colour and the halfword positions. */
 void func_80116A9C(StgRec *rec) {
     StgRec *parent = PS1_P(StgRec, rec->f2C);
     s32 c;
@@ -3281,6 +3283,8 @@ void func_80116B7C(StgRec *obj) {
 }
 
 /* The same function as st02's func_801042A0 (identical asm: tools/families.py). */
+/* Periodically tries to allocate an effect near the caller's position.
+ * Copies the caller's settings, adds random offsets and runs its handler. */
 void func_80116BB8(StgRec *rec) {
     u8 *p;
     s32 i;
@@ -3329,6 +3333,8 @@ void func_80116D00(ObjHdr *h) {
 }
 
 /* The same function as st02's func_80104448 (identical asm: tools/families.py). */
+/* Allocates a kind 1 record and initializes it from the position and
+ * settings provided. Calls func_80116BB8 to prime its updates. */
 u8 *func_80116D60(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
     u8 *p = func_80031618();
     s32 i;
@@ -3741,6 +3747,9 @@ void func_80117B68(u8 *rec) {
 }
 
 /* The same function as st02's func_801048C0 (identical asm: tools/families.py). */
+/* Updates the effect's radial movement and rotates its offset into
+ * world position relative to its parent. Releases it through func_80031988
+ * when the radius becomes negative. */
 void func_80117B88(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     StgFx *fx = (StgFx *)rec;
@@ -3750,14 +3759,14 @@ void func_80117B88(StgRec *rec) {
     s32 fall;
     s32 prod;
     s32 rot;
-    s32 spd;
+    s32 angular_step;
 
     fall = m->fix2.y - 0x147A;
     rec->f34 += 0x8000;
     m->fix2.y = fall;
     m->pos2.y += fall >> 16;
-    spd = m->fix2.x >> 16;
-    m->pos2.x = (m->pos2.x + spd) & 0xFFF;
+    angular_step = m->fix2.x >> 16;
+    m->pos2.x = (m->pos2.x + angular_step) & 0xFFF;
     if (m->pos2.y < 0) {
         func_80031988((u8 *)rec);
         return;
@@ -3793,6 +3802,8 @@ void func_80117CCC(StgRec *rec) {
 }
 
 /* The same function as st02's func_80104A4C (identical asm: tools/families.py). */
+/* Initializes the effect's sprite with the texture selected by Game_stage
+ * and advances f08. */
 void func_80117D14(StgFx *fx) {
     fx->f0E = 0;
     fx->kind |= 2;
@@ -3883,6 +3894,8 @@ void func_80117D80(StgFx *fx) {
 
 void func_80117D14(StgFx *);
 /* The same function as st02's func_80104CCC (identical asm: tools/families.py). */
+/* Uses f0D to select between the func_80117D80 update, with initialization
+ * on entry, and the movement update through func_80117CCC. */
 void func_80117F94(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
@@ -3895,6 +3908,7 @@ void func_80117F94(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn 
 }
 
 /* The same function as st02's func_80104D30 (identical asm: tools/families.py). */
+/* Initializes the effect's sprite from Game_stage and advances f08. */
 void func_80117FF8(StgFx *fx) {
     fx->kind |= 2;
     if (Game_stage[0] == STAGE_FLUTTER_FLIGHT) {
@@ -3952,6 +3966,8 @@ void func_80118050(StgRec *rec) {
 
 void func_80118050(StgRec *);
 /* The same function as st02's func_80104EC8 (identical asm: tools/families.py). */
+/* Runs the sprite update when f0D is zero, initializing it on entry
+ * through func_80117FF8 before calling func_80118050. */
 void func_80118190(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
@@ -3993,6 +4009,8 @@ void func_801182AC(u8 *record_bytes) {
 }
 
 /* The same function as st02's func_80104FF8 (identical asm: tools/families.py). */
+/* Rotates the record's offset by the parent yaw and adds the parent
+ * position. Tries to allocate two kind 1 effects at the resulting position. */
 void func_801182C0(StgRec *rec) {
     s32 mtx[8]; /* the MATRIX, built by word stores: matching (a typed MATRIX with equivalent component stores changes 16 listing lines and grows the function by 20 bytes) */
     SVECTOR in;
@@ -4063,6 +4081,8 @@ void func_801182C0(StgRec *rec) {
 }
 
 /* The same function as st02's func_80104CCC (identical asm: tools/families.py). */
+/* Uses f0D to select between spawning the paired effects through
+ * func_801182C0, with initialization on entry, and calling func_80118264. */
 void func_801184B4(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
@@ -4097,6 +4117,8 @@ void func_80118560(ObjHdr *h) {
 }
 
 /* The same function as st02's func_801052F4 (identical asm: tools/families.py). */
+/* Allocates a kind 1 effect and stores the supplied parent address,
+ * local offset and subtype. Returns the effect pointer. */
 StgFx *func_801185BC(u32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z, u8 subtype) {
     StgFx *fx;
 

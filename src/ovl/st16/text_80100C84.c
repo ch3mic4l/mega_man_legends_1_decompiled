@@ -6,8 +6,8 @@
 #include "stgreq_ids.h"
 void func_80102C50(StgRec *);
 void func_8010299C(StgRec *);
-void func_8010291C(StgFx *);
-void func_801022C0(StgRec *);
+void StgFx_step_growing_fade(StgFx *);
+void StgFx_step_radial_fall(StgRec *);
 void func_80031824(u8 *arg0);
 extern s32 D_800989FC;
 void func_80100270(void);

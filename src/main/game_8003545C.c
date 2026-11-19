@@ -55,17 +55,13 @@ void Nearobj_mask_clear(s8 id) {
     D_80098798 &= ~((1u << 31) >> PS1_SHIFT_COUNT(id));
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: byte-identical to the asm (plain tools/diff.py: MATCH, m7-lane6big12), but only with the pad word sxy[1]: the frame has an
- * empty word between SXY2 (sp+0) and the depth (sp+8) that no sibling's frame shares (searched: no other function stores SXY2 and SZ3 / 4
- * this way), so by the 2026-10-25 rule (docs/compiler.md section 7) the form stays FUNCTIONAL. An 8-byte SVECTOR for SXY2 matches too (the
- * same pad); two scalars give the 8-byte frame (5 lines). */
 /* Loads the GTE rotation matrix and control registers 0-7 from the eight scratchpad words at 0x08..0x24, then for each of the
  * 24 objects whose bit (31 - n of D_80098798, low byte ignored) is set transforms the vertex at object+0xBC with RTPS and clears the
  * two words at +0xBC and +0xC0. The original also leaves SZ3 / 4 and SXY2 in two stack slots no one reads (z, sxy); the object's
  * address is read from D_800BE478 again after each store, as the asm does. */
+/* FAKEMATCH(frame-pad): the unused pad word sxy[1] gives the empty frame word between SXY2 (sp+0) and the depth (sp+8); no same-file sibling frame covers it (unused pad locals, refused 2026-11-03 / 11-07) */
 void func_80035508(void) {
-    s32 sxy[2]; /* sxy[1] is never used: the pad above */
+    s32 sxy[2]; /* sxy[1] is never used: the frame pad the marker names */
     s32 z;
     u32 bits;
     s32 i;
@@ -88,9 +84,6 @@ void func_80035508(void) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003545C", func_80035508);
-#endif
 
 extern u16 D_800B5206[], D_800B52C6[]; /* the player records' angle halfwords, 0x5F4 apart (PS1-layout) */
 

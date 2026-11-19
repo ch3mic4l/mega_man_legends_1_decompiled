@@ -25,7 +25,7 @@ real type now allows, or no figure at all; none of the other blockers is one, so
 Unchanged from the rows in `docs/hard*.md`; none of them is a pointer-shape blocker D7 now allows.
 
 - **Parked constant** (`~2` mask or a literal kept in a local, D4): `func_801082F0` (st08), `func_8010160C` (st1a), `func_8010441C` (st1a),
-  `func_8010FCD4` (st19), `func_80100A7C`-style rows of the 300-460 B families; `func_80110E1C`, `func_80107DCC` (the 0 halfword local, D4).
+  `func_8010FCD4` (st19), `func_80100A7C`-style rows of the 300-460 B families; `func_80110E1C`, `Stg_intro_step` (the 0 halfword local, D4).
 - **Unused frame-pad local** (D5): `func_80122268` (st1a, frame 0x18 vs 0x40), `func_8011137C` (st03, frame 0x48 vs 0x28),
   `func_80115068` (st0b, frame 0x48 vs 0x40), `func_80104AB8` (st02, frame 0x60 vs 0x58), `func_80115270`.
 - **Statement order or an early read nothing in the logic explains** (D10): `func_801033E4`, `func_80104740`, `func_8010469C`, `func_8010CB98`,

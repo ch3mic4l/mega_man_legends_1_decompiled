@@ -15,3 +15,6 @@ Stg_init_inward_slide = 0x80106254; // type:func
 Stg_cell_select_next = 0x8010A54C; // type:func
 Stg_stage_slots_create = 0x8010F024; // type:func
 Stg_init_paired_mover = 0x801055A4; // type:func
+Stg_five_tile_anim_init = 0x80111A2C; // type:func
+Stg_two_tile_anim_init = 0x80111D60; // type:func
+Stg_leash_obj_init = 0x80107C70; // type:func

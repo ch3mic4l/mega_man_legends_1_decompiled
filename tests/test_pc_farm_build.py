@@ -60,10 +60,10 @@ class FakeFarm:
         self.ls_all_cap = None          # None: uncapped
         self.gcc = "13.3.0"             # what job.sh's `gcc -dumpfullversion` leaves in the run folder (None: no gcc file)
         self.job_files = []             # the run folder's job file at each `farm wait` (record_job() ran before it)
-        self.time_limit = 0             # the next N jobs end by the farm's time limit (on newfarm, or on their --node)
+        self.time_limit = 0             # the next N jobs end by the farm's time limit (using the assigned host)
         self.lose_jobs = 0              # the first N jobs submitted end `lost` (a farm agent restart: exit 143, "please resubmit")
         self.fail_jobs = 0              # m7-ftslow2: the next N jobs fail `ninja build/pc-san` with a ninja log whose tail is a sub-build's
-        self.first_node = None          # m7-ftslow2: the machine an unpinned job runs on (None: big-box)
+        self.first_node = None          # assigned host (None: big-box)
         self.queue_cores = ()           # m7-farmfit1: jobs of these -c values stay queued (no machine has that many free cores) until cancelled
         self.cancel_rc = 0              # what `farm cancel --wait` exits with (124: not confirmed; the job stays as it is)
         self.start_on_cancel = False    # m7-farmfit1fix: the job starts between the last look and the cancel (its record: cancelled, with `started`)
@@ -88,13 +88,12 @@ class FakeFarm:
                     self.jobs[jid]["lose"] = True
                     (Path(cwd) / "tree").mkdir(exist_ok=True)       # what a lost job.sh may have left: the next attempt's `mkdir tree` must work
                 self.run_job(cwd, job[3] == "1")
-                if "--node" in argv:
-                    self.jobs[jid]["node"] = argv[argv.index("--node") + 1]
-                elif self.first_node:
+                assert "--node" not in argv
+                if self.first_node:
                     self.jobs[jid]["node"] = self.first_node
                 if self.time_limit:
                     self.time_limit -= 1
-                    self.jobs[jid].update(state="failed", reason="time limit (45m0s) reached", node=self.jobs[jid]["node"] if "--node" in argv else "newfarm")
+                    self.jobs[jid].update(state="failed", reason="time limit (45m0s) reached")
             if self.lose_run_reply:
                 self.lose_run_reply -= 1
                 return 255, b"", "ssh: connection reset\n"
@@ -901,15 +900,14 @@ def test_a_window_that_closed_during_the_cleanup_builds_nothing_here(env, capsys
 
 
 @needs_zstd
-def test_a_time_limit_is_resubmitted_once_pinned_to_big_box(env, capsys):
-    """m7-ftslow1: j1351's build job hit its 45 min limit on newfarm; it runs once more on big-box with the next key."""
+def test_a_time_limit_is_resubmitted_once_without_host_constraints(env, capsys):
     env["fake"].time_limit = 1
     assert env["main"]() == 0
     cap = capsys.readouterr()
     assert re.search(r"^pc-farm-build: PASS \(000000000000: job job0002 on big-box,", cap.out, re.M), cap.out
-    assert "hit the farm's time limit (45m) on newfarm" in cap.err and "resubmitting once with --node big-box (attempt 2" in cap.err
+    assert "hit the farm's time limit (45m) on big-box" in cap.err and "resubmitting once (attempt 2" in cap.err
     run = [c for c in env["fake"].calls if c[0] == "run"]
-    assert len(run) == 2 and "--node" not in run[0] and run[1][run[1].index("--node") + 1] == "big-box"
+    assert len(run) == 2 and all("--node" not in r for r in run)
     keys = [r[r.index("--key") + 1] for r in run]
     assert keys[0].endswith("-a1") and keys[1].endswith("-a2")
     assert run_dirs(env) == []
@@ -920,7 +918,7 @@ def test_a_second_time_limit_fails_the_run(env, capsys):
     env["fake"].time_limit = 2
     assert env["main"]() == 1
     cap = capsys.readouterr()
-    assert "on attempt 2 (pinned to big-box), no more resubmits" in cap.err
+    assert "on attempt 2, no more resubmits" in cap.err
     assert "pc-farm-build: FAIL" in cap.out and "on big-box" in cap.out
     assert len([c for c in env["fake"].calls if c[0] == "run"]) == 2
     assert run_dirs(env) == []
@@ -983,9 +981,9 @@ def test_a_lost_job_is_resubmitted_once_with_the_next_key(env, capsys):
     assert "pc-farm-build: PASS" in out and "job job0002 on big-box" in out
     keys = [c[c.index("--key") + 1] for c in env["fake"].calls if c[0] == "run"]
     assert len(keys) == 2 and keys[0].endswith("-a1") and keys[1].endswith("-a2") and keys[0][:-2] == keys[1][:-2]
-    assert "job job0001 lost on big-box (exit 143, reason 'farm agent restarted - please resubmit'): resubmitting once with --node big-box (attempt 2" in err
+    assert "job job0001 lost on big-box (exit 143, reason 'farm agent restarted - please resubmit'): resubmitting once (attempt 2" in err
     run = [c for c in env["fake"].calls if c[0] == "run"]
-    assert "--node" not in run[0] and run[1][run[1].index("--node") + 1] == "big-box"        # m7-ftslow2: the retry goes off the lost node
+    assert all("--node" not in r for r in run)
     assert (env["tree"] / "build/pc/pc_selftest").exists() and run_dirs(env) == []
 
 
@@ -1006,52 +1004,18 @@ def test_a_loss_and_a_time_limit_share_one_resubmit(env, capsys):
     env["fake"].time_limit = 2                          # the lost first job takes one; the retry ends by its time limit
     assert env["main"]() == 1
     out, err = capsys.readouterr()
-    assert "resubmitting once with --node big-box (attempt 2" in err and "on attempt 2" in err and "no more resubmits" in err
+    assert "resubmitting once (attempt 2" in err and "on attempt 2" in err and "no more resubmits" in err
     assert "pc-farm-build: FAIL" in out
     assert len([c for c in env["fake"].calls if c[0] == "run"]) == 2 and run_dirs(env) == []
 
 
-# ---- m7-ftslow2: a build failure on a slow/unstable node, and the first FAILED: block ------------------------------------------------
-
 @needs_zstd
-def test_a_lost_job_on_newfarm_is_resubmitted_pinned(env, capsys):
-    """j1361: newfarm went offline mid-build; the loss is the node's, so the one resubmit goes to big-box."""
-    env["fake"].lose_jobs, env["fake"].first_node = 1, "newfarm"
-    assert env["main"]() == 0
-    out, err = capsys.readouterr()
-    assert "job job0002 on big-box" in out and "job job0001 lost on newfarm" in err and "resubmitting once with --node big-box" in err, err
-
-
-@needs_zstd
-def test_a_build_failure_on_newfarm_is_retried_once_on_big_box(env, capsys):
-    """j1365: `ninja build/pc-san` failed on newfarm (gcc 13.3); the first FAILED: block is printed, then one retry pinned to big-box."""
-    env["fake"].fail_jobs, env["fake"].first_node = 1, "newfarm"
-    assert env["main"]() == 0
-    out, err = capsys.readouterr()
-    assert re.search(r"^pc-farm-build: PASS \(000000000000: job job0002 on big-box,", out, re.M), out
-    assert "job job0001 failed on newfarm (ninja build/pc-san), a node of the slow/unstable set newfarm: resubmitting once with --node big-box (attempt 2" in err, err
-    assert "first FAILED: block of build.log:\nFAILED: [code=1] build/pc-san/obj/src/pc/x.c.o" in err and "error: 'foo' undeclared" in err, err
-    run = [c for c in env["fake"].calls if c[0] == "run"]
-    assert len(run) == 2 and "--node" not in run[0] and run[1][run[1].index("--node") + 1] == "big-box"
-    assert run[1][run[1].index("--key") + 1].endswith("-a2") and run_dirs(env) == []
-
-
-@needs_zstd
-def test_a_second_build_failure_after_the_newfarm_retry_is_real(env, capsys):
-    env["fake"].fail_jobs, env["fake"].first_node = 2, "newfarm"
+@pytest.mark.parametrize("host", ["big-box", "newfarm"])
+def test_a_build_failure_prints_the_failed_block_without_retry(env, capsys, host):
+    env["fake"].fail_jobs, env["fake"].first_node = 1, host
     assert env["main"]() == 1
     out, err = capsys.readouterr()
-    assert "pc-farm-build: FAIL (000000000000: job job0002 on big-box: ninja build/pc-san)" in out, out
-    assert err.count("first FAILED: block of build.log:") == 2                      # the first job's (before its resubmit) and the retry's
-    assert len([c for c in env["fake"].calls if c[0] == "run"]) == 2 and run_dirs(env) == []
-
-
-@needs_zstd
-def test_a_build_failure_on_a_ryzen_is_not_retried_and_prints_the_failed_block(env, capsys):
-    env["fake"].fail_jobs = 1
-    assert env["main"]() == 1
-    out, err = capsys.readouterr()
-    assert "pc-farm-build: FAIL (000000000000: job job0001 on big-box: ninja build/pc-san)" in out
+    assert f"pc-farm-build: FAIL (000000000000: job job0001 on {host}: ninja build/pc-san)" in out
     assert "resubmitting" not in err and len([c for c in env["fake"].calls if c[0] == "run"]) == 1
     block = err.split("first FAILED: block of build.log:\n", 1)[1].split("\n---\n", 1)[0].splitlines()
     assert block == ["FAILED: [code=1] build/pc-san/obj/src/pc/x.c.o", "gcc -c -fsanitize=address src/pc/x.c -o x.o",
@@ -1123,22 +1087,22 @@ def test_no_fallback_at_8_cores_or_fewer(env, capsys):
 
 
 @needs_zstd
-def test_a_fallen_back_build_keeps_the_pinned_time_limit_resubmit(env, capsys):
+def test_a_fallen_back_build_keeps_the_time_limit_resubmit(env, capsys):
     env["fake"].queue_cores = ("16",)
     env["fake"].time_limit = 0
 
     real = env["fake"].farm
 
-    def farm(cwd, argv):                # the -c 8 job hits the farm's time limit once: the existing big-box pin, the same -c 8
+    def farm(cwd, argv):                # the first -c 8 job hits the farm's time limit
         rc = real(cwd, argv)
-        if argv[0] == "run" and argv[argv.index("-c") + 1] == "8" and "--node" not in argv:
+        if argv[0] == "run" and argv[argv.index("-c") + 1] == "8" and rc[1].decode().strip() == "job0002":
             jid = rc[1].decode().strip()
             env["fake"].jobs[jid].update(state="failed", reason="time limit (90m0s) reached", node="newfarm", c="time-limited")
         return rc
     env["fake"].farm = farm
     assert env["main"]("--fallback-wait", "0") == 0
     run = runs_of(env)
-    assert len(run) == 3 and run[2][run[2].index("--node") + 1] == pfb.SLOW_PIN and run[2][run[2].index("-c") + 1] == "8"
+    assert len(run) == 3 and "--node" not in run[2] and run[2][run[2].index("-c") + 1] == "8"
     assert run[2][run[2].index("--key") + 1].endswith("-a3")
     assert "hit the farm's time limit (90m)" in capsys.readouterr().err         # the effective -t of the fallen-back job (m7-farmfit1fix)
 
@@ -1203,7 +1167,7 @@ def test_a_restarted_job_keeps_the_one_resubmit(env, capsys):
     env["fake"].start_on_cancel = True
     real = env["fake"].farm
 
-    def farm(cwd, argv):                # the resubmitted job hits the time limit once: the big-box pin still comes (attempt 3)
+    def farm(cwd, argv):                # the resubmitted job hits the time limit once: it still gets attempt 3
         rc = real(cwd, argv)
         if argv[0] == "run" and "-a2" in argv[argv.index("--key") + 1]:
             env["fake"].jobs[rc[1].decode().strip()].update(state="failed", reason="time limit (45m0s) reached", node="newfarm", c="time-limited")
@@ -1211,7 +1175,7 @@ def test_a_restarted_job_keeps_the_one_resubmit(env, capsys):
     env["fake"].farm = farm
     assert env["main"]("--fallback-wait", "0") == 0
     run = runs_of(env)
-    assert len(run) == 3 and run[2][run[2].index("--node") + 1] == pfb.SLOW_PIN and run[2][run[2].index("--key") + 1].endswith("-a3")
+    assert len(run) == 3 and "--node" not in run[2] and run[2][run[2].index("--key") + 1].endswith("-a3")
 
 
 @needs_zstd

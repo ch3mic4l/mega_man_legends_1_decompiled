@@ -4,3 +4,7 @@ Stg_entry_setup = 0x8010008C; // type:func
 Stg_near_actor_init = 0x80100424; // type:func
 Stg_near_actor_step = 0x801005E4; // type:func
 Stg_player_in_front_box = 0x80102D50; // type:func
+Stg_install_object_tables = 0x8010001C; // type:func
+St1c_scene_flag_score_band = 0x80100360; // type:func
+St1c_scene_flag_weights = 0x80103C8C;
+St1c_first_set_flag_index_54B = 0x80102DF8; // type:func

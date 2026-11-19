@@ -10,9 +10,9 @@ Earlier rows: `docs/hard-m7-mainsixth1.md` (the `func_80029608` / `func_8002A6E8
 | `func_80035C90` (`game_800358F0.c`) | built size not recorded / 988 B | 80 lines, score 3462 (frame 0x78 vs 0xA8) | the 0x30 spare frame bytes are explained only by the older matched C's pad locals (`s32 unused0[10]`, `SVECTOR unused1`), which are devices; without them the frame stays short. Stays `INCLUDE_ASM` |
 | `func_8002AEE4` (`game_800203A8.c`) | 984 / 996 B | 126 lines, score 3100 device-free (tag/mask constants parked in locals, a device: 86 lines, score 1405; frame 0x18 vs 0x10) | the target hoists 0x06000000, 0x08000000 and 0xFFFFFF into saved registers and keeps `s0` = `&mac0`, then `&sv[3]`: the constant-hoisting wall of `func_8002A6E8`. Stays `INCLUDE_ASM` |
 | `func_800289A0` (`game_800203A8.c`) | 1,052 / 1,088 B | 147 lines, score 4813 (frame 0x38 vs 0x48) | draft from `func_80029608`; the target keeps 0xFFFFFF in `s1` from entry and the 0x07000000 / 0x09000000 tags in `s0` per loop, plus `s2`..`s4` for colour halves and addresses; only parked constants reproduce that (a device, and `func_80029608` stays at 126 lines even then). Stays `INCLUDE_ASM` |
-| `func_8001456C` (`game_80014394.c`, -G0) | 1,360 / 1,364 B | 25 lines, score 1115 (FUNCTIONAL, functest kept) | see below |
+| `Title_menu_tabs_draw` (`game_80014394.c`, -G0) | 1,360 / 1,364 B | 25 lines, score 1115 (FUNCTIONAL, functest kept) | see below |
 
-## `func_8001456C`
+## `Title_menu_tabs_draw`
 
 Remaining diff: the fourth tab's clut choice (the target reaches `t + 1` for `arg0 == 3` by a taken `beq`, here the other arm is reached by a
 `bne`, and the target shifts in each arm, a0 = (t+1) << 4 in the branch target and (t+2) << 4 after the fall-through `j`), the third tab's y and

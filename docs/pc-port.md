@@ -2040,7 +2040,7 @@ the smoke sees the menu flag (the dwell run is below):
 **With the menu held** [M] (`--menu-dwell 300`: 300 vsyncs with no input once the menu flag appears; the passes agree again, title @f1805 menu
 @f2316 stage @f2668, the stage 300 vsyncs later): every rung has the same counts as above. The 56 functions the dwell executes (196,162
 entries) were all entered before it, so **the title screen and the New Game menu are one milestone in code terms: the menu adds exactly one asm
-function to the title screen, `func_8001456C` (1,364 bytes), the one the menu's single flag frame already shows.** The four asm functions
+function to the title screen, `Title_menu_tabs_draw` (1,364 bytes), the one the menu's single flag frame already shows.** The four asm functions
 that appear after the CROSS with the title overlay still loaded (`Load_screen_task` 132, `Load_screen_begin_step0` 256, `func_800194C4` 476,
 `Load_screen_quads_init` 192 bytes) belong to the stage load. The first stage adds 75 functions (70 asm, 27,568 bytes), 43 of them in `st00`.
 Inside the one phase STAGE one function differs between the two runs (asm 83 / C 16 without the dwell, 84 / 15 with): that phase is the stage

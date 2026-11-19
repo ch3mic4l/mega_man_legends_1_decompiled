@@ -9,7 +9,7 @@
 #include "ps1ptr.h"
 #include <stdint.h>
 #include <string.h>
-void __real_st14__func_8010ED0C(StgRec *);
+void __real_st14__St14_boss_apply_hits(StgRec *);
 #define BASE 0x140000u
 #define SIZE 0x600u
 #define PT 0x180000u
@@ -68,7 +68,7 @@ void functest_st14_func_8010ED0C(void) {
         p16(0x570, (u16)(g & 1)); p16(0x572, (u16)(g >> 1)); expected[2] = (u8)((a * 13 + b * 17) & 255);
         tick = (u16)(0x5AC0 + t); memcpy(g_scratch + 2, &tick, 2);
         memcpy(ps1ram + BASE, expected, SIZE); count = seen = 0; model(tick);
-        __real_st14__func_8010ED0C((StgRec *)(ps1ram + BASE));
+        __real_st14__St14_boss_apply_hits((StgRec *)(ps1ram + BASE));
         FT_CHECK(seen == count && memcmp(ps1ram + BASE, expected, SIZE) == 0);
     }
     /* Exact signed threshold boundaries after the damage increment. */
@@ -80,7 +80,7 @@ void functest_st14_func_8010ED0C(void) {
         p32(0x51C, 1); p16(0x6E, 100); p16(0xB0, 100); p16(0xB2, (u16)(bytes[a] * 16 + b - 2));
         p16(0x570, 0); p16(0x572, 1); tick = 1; memcpy(g_scratch + 2, &tick, 2);
         memcpy(ps1ram + BASE, expected, SIZE); count = seen = 0; model(tick);
-        __real_st14__func_8010ED0C((StgRec *)(ps1ram + BASE));
+        __real_st14__St14_boss_apply_hits((StgRec *)(ps1ram + BASE));
         FT_CHECK(seen == count && memcmp(ps1ram + BASE, expected, SIZE) == 0);
     }
     ft_gen_hook = old; ft_hook_func_8001A050 = oldsound;

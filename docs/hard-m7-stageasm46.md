@@ -26,14 +26,14 @@ All 26 FUNCTIONAL functions were measured with `tools/diff.py FUNC --unit UNIT -
 | st0f `func_80103A74` | 39 | 39 | 452 / 436 | FUNCTIONAL | excluded: single-use pointer across a call D7 (`hard-m7-devsweep2.md:263`) |
 | st12 `func_801019EC` | 56 | 56 | 312 / 284 | FUNCTIONAL | excluded: isolated unused frame area D5 (`hard-m7-devsweep2.md:185`) |
 | st12 `func_801027E0` | 22 | 22 | 352 / 364 | FUNCTIONAL | excluded: active-lane family: `st04:func_80102E34`, `st05:func_8010E0D8`, `st08:func_8010386C`, `st0a:func_801056F0`, `st0b:func_80107F78`, `st0c:func_80103990`, `st0d:func_801060A4`, `st10:func_80103010`, `st11:func_801022CC`, `st13:func_80109BEC` |
-| st12 `func_80105DA0` | 50 | 50 | 440 / 472 | FUNCTIONAL | excluded: active-lane family: `st08:func_80108D18`, `st10:func_80109074`, `st13:func_80110E1C` |
+| st12 `func_80105DA0` | 50 | 50 | 440 / 472 | FUNCTIONAL | excluded: active-lane family: `st08:func_80108D18`, `st10:Stg_intro_step`, `st13:func_80110E1C` |
 | st12 `func_80106F28` | 44 | 44 | 436 / 424 | FUNCTIONAL | excluded: active-lane family: `st05:func_80123878`, `st08:func_8010B0A0`, `st0c:func_80109974` |
 | st15 `func_801003A0` | 20 | 20 | 264 / 256 | FUNCTIONAL | excluded: parked mask D4 (`hard-m7-devsweep2.md:44`) |
 | st15 `func_80101DF8` | 6 | 6 | 144 / 136 | FUNCTIONAL | excluded: parked constant D4 / reordered calls (`hard-m7-devsweep1.md:59; hard-m7-stageasm26.md:9`) |
 | st16 `func_801006A8` | 59 | 59 | 704 / 712 | FUNCTIONAL | excluded: early-address and store-order devices (`hard-m7-stageasm20.md:18; hard-m7-sw29.md:23`) |
 | st16 `func_80100A7C` | 17 | 17 | 168 / 168 | FUNCTIONAL | excluded: parked mask D4 (`hard-m7-sw29.md:28`) |
 | st18 `func_80100AE8` | 2 | 2 | 140 / 140 | FUNCTIONAL | excluded: parked brightness constant D4 (`hard-m7-sweep92.md:61-65; hard-m7-stageasm29.md:19`) |
-| st1b `func_80107DCC` | 50 | 50 | 440 / 472 | FUNCTIONAL | excluded: active-lane family: `st08:func_80108D18`, `st10:func_80109074`, `st13:func_80110E1C` |
+| st1b `Stg_intro_step` | 50 | 50 | 440 / 472 | FUNCTIONAL | excluded: active-lane family: `st08:func_80108D18`, `st10:Stg_intro_step`, `st13:func_80110E1C` |
 | st1b `func_8010A380` | 44 | 44 | 436 / 424 | FUNCTIONAL | excluded: active-lane family: `st05:func_80123878`, `st08:func_8010B0A0`, `st0c:func_80109974` |
 | st1c `func_801010C0` | 22 | 22 | 352 / 364 | FUNCTIONAL | excluded: active-lane family: `st04:func_80102E34`, `st05:func_8010E0D8`, `st08:func_8010386C`, `st0a:func_801056F0`, `st0b:func_80107F78`, `st0c:func_80103990`, `st0d:func_801060A4`, `st10:func_80103010`, `st11:func_801022CC`, `st13:func_80109BEC` |
 
@@ -63,7 +63,7 @@ No eligible retry was left unreached. The table below ranks the excluded remaind
 | 16 | st12 `func_80106F28` | 44 | 436 / 424 | active-lane family |
 | 17 | st1b `func_8010A380` | 44 | 436 / 424 | active-lane family |
 | 18 | st12 `func_80105DA0` | 50 | 440 / 472 | active-lane family |
-| 19 | st1b `func_80107DCC` | 50 | 440 / 472 | active-lane family |
+| 19 | st1b `Stg_intro_step` | 50 | 440 / 472 | active-lane family |
 | 20 | shl_06 `func_800D8854` | 56 | 544 / 536 | isolated unused frame pad D5 |
 | 21 | st12 `func_801019EC` | 56 | 312 / 284 | isolated unused frame area D5 |
 | 22 | st16 `func_801006A8` | 59 | 704 / 712 | early-address and store-order devices |

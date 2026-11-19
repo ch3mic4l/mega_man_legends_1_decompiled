@@ -7,8 +7,8 @@ The units in tools/orch/systemd/ run it: mml-orch-wake (tools/orch_wake.py, --pa
 (tools/orch_automerge.py, no --pane: it writes its own `.team/orch/am-MMDD-HHMM.log`, and orch_wake's AUTOMERGE event wakes the pane
 through the first unit, so the orchestrator is prompted once, and only when idle). Task m7-loopfix1, speedup 2026-11-17 item 8:
 the wake no longer depends on the orchestrator re-arming it at the end of each turn. Each round runs CMD in the repo root and waits for it to exit:
-  exit 0       an event. Its stdout goes to `.team/orch/NAME-latest.md` (replaced each time), and, with --pane, the pane gets one
-               prompt: `wakeloop NAME: FIRST LINE (full text: .team/orch/NAME-latest.md)`.
+  exit 0       an event. Its stdout goes to the unread queue and `.team/orch/NAME-latest.md` (replaced each time).
+               With --pane, the prompt shows the first line and the command to drain the unread queue.
   exit 3       nothing to report (a --once run); the next round starts after --pause seconds.
   exit 4       another instance holds the command's lock (the orchestrator started its own `orch_wake.py`): retried after --busy-wait.
   other        logged with the command's last lines; retried after --busy-wait.
@@ -24,11 +24,14 @@ Test hooks: $WAKELOOP_HERDR (default `herdr`). --runs N stops after N rounds (te
 """
 import argparse
 import json
+import shlex
 import subprocess
 import sys
 import os
 import time
 from pathlib import Path
+
+from wakeread import append_event, unread_count
 
 ROOT = Path(__file__).resolve().parents[2]
 HERDR = os.environ.get("WAKELOOP_HERDR", "herdr")
@@ -47,9 +50,12 @@ def agent_info(pane):
     return rec if isinstance(rec, dict) else None
 
 
-def wake(pane, message, timeout, poll, took, sleep=time.sleep, now=time.time):
+def wake(pane, name, first, orch, timeout, poll, took, sleep=time.sleep, now=time.time):
     """Prompt `pane` once its agent is idle/done -> True when the prompt started a turn."""
     deadline = now() + timeout
+    reader = "tools/orch/wakeread.py"
+    if name != "wake":
+        reader += f" --name {shlex.quote(name)}"
     for attempt in (1, 2):
         while True:
             rec = agent_info(pane)
@@ -61,6 +67,11 @@ def wake(pane, message, timeout, poll, took, sleep=time.sleep, now=time.time):
                 return False
             sleep(poll)
         seq = rec.get("state_change_seq")
+        unread = unread_count(orch, name)
+        if not unread:
+            log(f"{name} queue already drained")
+            return False
+        message = f"wakeloop {name}: {first} ({unread} unread: {reader})"
         try:
             p = subprocess.run([HERDR, "agent", "prompt", pane, message], capture_output=True, text=True, timeout=30)
             ok = p.returncode == 0
@@ -107,12 +118,14 @@ def main(argv=None, root=ROOT, sleep=time.sleep):
         except OSError as e:
             rc, out, err = 127, "", str(e)
         if rc == 0 and out.strip():
+            text = out if out.endswith("\n") else out + "\n"
+            append_event(orch, a.name, text)
             latest = orch / f"{a.name}-latest.md"
-            latest.write_text(out if out.endswith("\n") else out + "\n")
+            latest.write_text(text)
             first = next(x for x in out.splitlines() if x.strip())[:200]
             log(f"event: {first}")
             if a.pane:
-                wake(a.pane, f"wakeloop {a.name}: {first} (full text: {latest.relative_to(root)})", a.wake_timeout, a.poll, a.took, sleep)
+                wake(a.pane, a.name, first, orch, a.wake_timeout, a.poll, a.took, sleep)
             sleep(a.pause)
         elif rc in (0, 3):
             sleep(a.pause)

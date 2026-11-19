@@ -871,26 +871,25 @@ void func_8011125C(StgHdlRec *h) {
     }
 }
 
-void func_80111B1C(s32, s32);
+void St19_load_stage_request(s32, s32);
 
 /* When f10 is 0: clears mask 0x02 of the first byte of the records at f2C and f30 and calls
- * func_80111B1C(0, 0). In every case: D_800BC7D4 = D_80118E88[(u16 at scratchpad 0x2) & 3] << 17. */
+ * St19_load_stage_request(0, 0). In every case: D_800BC7D4 = D_80118E88[(u16 at scratchpad 0x2) & 3] << 17. */
 void func_801113C4(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
         s32 m = ~2; /* a register mask: the plain `&= ~2` is an andi 0xFD and the asm keeps -3 in a0 */
         *(u8 *)PS1_P(StgRec, r->f2C) &= m;
         *(u8 *)PS1_P(StgRec, r->f30) &= m;
-        func_80111B1C(0, 0);
+        St19_load_stage_request(0, 0);
     }
     D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
 }
 
-/* On f10 == 0: D_800B55F8 = 0x89, func_80111C08(0x16), func_80111B1C(1, 1); on 0xA: func_80111C08(0x17); on 0x32:
+/* On f10 == 0: D_800B55F8 = 0x89, func_80111C08(0x16), St19_load_stage_request(1, 1); on 0xA: func_80111C08(0x17); on 0x32:
  * D_800B55F8 = 0x88. Always sets D_800BC7D4 = D_80118E88[(u16 at scratchpad 0x2) & 3] << 16. From f10 0x33 on, the
  * player's saved position z gains 3 and the saved fix z is saved position x << 16. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the plain C reading rec->f10 twice is 12 B shorter than the target (256 B vs 268 B, 10 differing lines); the matching form read the second f10 through a raw offset (a scheduling device), so the PS1 build stays INCLUDE_ASM. Equivalence test: st19_func_80111458. */
+/* FAKEMATCH(D12, edited body): identical scratchpad table assignments in the two arms of the player-pointer test (F2 ruling 2026-11-18). */
 void func_80111458(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -899,7 +898,7 @@ void func_80111458(StgHdlRec *h) {
     case 0:
         D_800B55F8 = 0x89;
         func_80111C08(0x16);
-        func_80111B1C(1, 1);
+        St19_load_stage_request(1, 1);
         break;
     case 0xA:
         func_80111C08(0x17);
@@ -908,16 +907,17 @@ void func_80111458(StgHdlRec *h) {
         D_800B55F8 = 0x88;
         break;
     }
-    D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16);
+    if (pl) {
+        D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16);
+    } else {
+        D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16);
+    }
     if (rec->f10 >= 0x33) {
         pl->savedPos.z += 3;
         pl->savedFix.z = (u32)pl->savedPos.x << 16;
     }
     func_80111C6C((u8 *)pl);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111458);
-#endif
 
 /* When f10 is 0: sets mask 0x02 in f00 of the records at f2C and f30, and gives both f09 = 1 and
  * state = 0. When f10 is 0x3C: the record at f2C gets f09 = 3 and state = 0. In every case:
@@ -940,7 +940,7 @@ void func_80111564(StgHdlRec *h) {
 
 
 /* Switch on f10. Case 0: func_80031824 on the records at f2C and f30, D_800B55EC = -0xD02,
- * D_800B55F8 = 1, D_800B55E0 = D_800B55E8 << 16, func_80111B1C(2, 0). Case 0x50: D_800B55F8 =
+ * D_800B55F8 = 1, D_800B55E0 = D_800B55E8 << 16, St19_load_stage_request(2, 0). Case 0x50: D_800B55F8 =
  * 0x30. Case 0x55: func_80017C30(0xE). Then D_800BC7D4 is set as in func_801113C4 (<< 17). When
  * f10 > 0x50 and (rand() & 7) is 0: func_8001A008(0xA1, 0, 0). When f10 < 0x64: savedPos.z += 0x18
  * and savedFix.z = savedPos.z << 16. */
@@ -954,7 +954,7 @@ void func_80111634(StgHdlRec *h) {
         D_800B55EC = -0xD02;
         D_800B55F8 = 1;
         D_800B55E0 = (s32)((u32)D_800B55E8 << 16);
-        func_80111B1C(2, 0);
+        St19_load_stage_request(2, 0);
         break;
     case 0x50:
         D_800B55F8 = 0x30;
@@ -1089,22 +1089,22 @@ extern u8 D_800C356E;
 extern u8 D_800C356F;
 
 /* Copies entry `idx` (four halfwords) of the table at D_80100468 to D_800C3560/3562/3564/356A and sets
- * D_800C356C = -1, D_800C356E = 0x19, D_800C356F = `flag`; clears D_800C356D, sets D_800C3570/3571 to 0xFF.
- * Called by the f10 state handlers (func_80111458 and siblings). What the block is for is not read. */
-void func_80111B1C(s32 idx, s32 flag) {
+ * D_800C356C = -1, D_800C356E = 0x19, D_800C356F = the entry index `entry`; clears D_800C356D, sets D_800C3570/3571 to 0xFF.
+ * Called by the f10 state handlers (func_80111458 and siblings). The stage request layout is in game_800485E4.c. */
+void St19_load_stage_request(s32 idx, s32 entry) {
     Stg3560Tab tab = D_80100468;
-    s16 *entry = tab.e[idx].v;
+    s16 *row = tab.e[idx].v;
 
     D_800C356C = -1;
     D_800C356E = 0x19;
-    D_800C356F = flag;
+    D_800C356F = entry;
     D_800C356D[0] = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
-    D_800C3560[0] = entry[0];
-    D_800C3562[0] = entry[1];
-    D_800C3564[0] = entry[2];
-    D_800C356A[0] = entry[3];
+    D_800C3560[0] = row[0];
+    D_800C3562[0] = row[1];
+    D_800C3564[0] = row[2];
+    D_800C356A[0] = row[3];
 }
 
 extern u32 D_80118FCC[26];

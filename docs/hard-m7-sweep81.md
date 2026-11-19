@@ -18,9 +18,9 @@ What each wrapper was imitating, and the plain form that does it (the farm permu
 
 - **`func_8003EB08`: a basic-block boundary between two stores and a load.** cc1's first scheduling pass works one basic block at a time and
   hoists a load above independent stores. In the target the `lhu` of the pad word at `+0x124` stays *after* the stores to `+0x16` and `+0x20`, and `sll v0,v1,16` sits in the
-  delay slot of both legs of the `abs(gap) < 0x20` test. That is the shape of the stores being written **in both arms** of the sign test (`if (gap >= 0) { if (gap < 0x20) { stores } else { func_8003EE68; break; } } else { if (floor - height < 0x20) { stores } else { func_8003EE68; break; } }`
+  delay slot of both legs of the `abs(gap) < 0x20` test. That is the shape of the stores being written **in both arms** of the sign test (`if (gap >= 0) { if (gap < 0x20) { stores } else { Actor_fall_start; break; } } else { if (floor - height < 0x20) { stores } else { Actor_fall_start; break; } }`
   and the pad test after the join): at scheduling time the stores are in the arms and the load in the block after the join; cross-jumping and jump threading
-  merge the two copies afterwards (the `j` to the shared `func_8003EE68` tail in the first leg, the inverted `beqz` in the second). The single-copy forms (the ternary, bail-out `if`s,
+  merge the two copies afterwards (the `j` to the shared `Actor_fall_start` tail in the first leg, the inverted `beqz` in the second). The single-copy forms (the ternary, bail-out `if`s,
   the stores after a plain `if`) all compile to the same 9-line near-match: gcc 2.7.2 normalises them. The `+ 0x98` and `height - floor` temporaries are unchanged.
 - **`func_80046438` / `func_800465C8`: where a subtraction is computed.** `room = floor - lim;` written **before** the 8-byte position copy
   (`old = *(StgPos *)(rec + 0x38)`) instead of inside the `if`: the scheduler then has the subtraction ahead of the `swl`/`swr` stack stores and the

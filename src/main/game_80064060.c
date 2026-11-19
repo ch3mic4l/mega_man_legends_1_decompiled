@@ -608,21 +608,24 @@ void func_8003B140(void);
 void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks */
 void func_800176A4(void *src, void *dst, s32 count);  /* copies `count` 16-byte blocks */
 
-#define SV(T, o) (*(T *)(sv + (o)))
-#define GW(T, o) (*(T *)(gw + (o)))
-#define PW(T, o) (*(T *)(pw + (o)))
+#define SV(T, o) (*(T *)(image + (o)))
+#define GW(T, o) (*(T *)(game + (o)))
+#define PW(T, o) (*(T *)(player + (o)))
 
+/* Builds the memory-card save image in Cd_sector_ring. Writes the card header
+ * and display glyphs, then packs game and player state and copies the scene
+ * flags and other save blocks. The caller seals the image before writing it. */
 void Save_image_build(void) {
-    u8 *pw = D_800B51B0;
-    u8 *gw = D_800C1B10;
-    u8 *sv = Cd_sector_ring;
-    s8 i; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
+    u8 *player = D_800B51B0;
+    u8 *game = D_800C1B10;
+    u8 *image = Cd_sector_ring;
+    s8 glyph; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
 
     func_80067D10();
-    Save_header_build(sv, D_8008FA64);
+    Save_header_build(image, D_8008FA64);
     D_800B5EB0[0] = Game_stage[0];
-    for (i = 0; i < 8; i++) {
-        (sv + i)[0x101] = D_80097FD4[i];
+    for (glyph = 0; glyph < 8; glyph++) {
+        (image + glyph)[0x101] = D_80097FD4[glyph];
     }
     func_8003B140();
     SV(u32, 0x128) = GW(u32, 0x10);
@@ -681,14 +684,14 @@ void Save_image_build(void) {
     SV(u8, 0x1DE) = PW(u8, 0x44E);
     SV(u8, 0x1DF) = PW(u8, 0x44F);
     SV(u32, 0x208) = PW(u32, 0x450);
-    /* PS1-layout: the copy targets are offsets of the save image in the ring (sv + 0x20C, 0x1C80, 0x22C, 0x380, 0x480, 0x1280, 0x1D40) */
-    func_800176DC(((PL_WORK *)pw)->f454, sv + 0x20C, 1);
-    func_800176DC(((PL_WORK *)pw)->f474, sv + 0x1C80, 4);
-    func_800176DC(&((PL_WORK *)pw)->f4F4, sv + 0x22C, 8);
-    func_800176DC(Sce_flag, sv + 0x380, 8);
-    func_800176DC(D_800BD3B8, sv + 0x480, 0x70);
-    func_800176DC(D_800BC9B8, sv + 0x1280, 0x50);
-    func_800176A4(gw + 0x84, sv + 0x1D40, 0xF);
+    /* PS1-layout: the copy targets are offsets of the save image in the ring (image + 0x20C, 0x1C80, 0x22C, 0x380, 0x480, 0x1280, 0x1D40) */
+    func_800176DC(((PL_WORK *)player)->f454, image + 0x20C, 1);
+    func_800176DC(((PL_WORK *)player)->f474, image + 0x1C80, 4);
+    func_800176DC(&((PL_WORK *)player)->f4F4, image + 0x22C, 8);
+    func_800176DC(Sce_flag, image + 0x380, 8);
+    func_800176DC(D_800BD3B8, image + 0x480, 0x70);
+    func_800176DC(D_800BC9B8, image + 0x1280, 0x50);
+    func_800176A4(game + 0x84, image + 0x1D40, 0xF);
 }
 
 #undef SV
@@ -1054,6 +1057,7 @@ s32 func_80066714(ScreenWork *w) {
     return 0;
 }
 
+/* Clears two record fields, writes zero again to the word's low byte, and returns 1. */
 /* PS1-layout: fields at 0 (s16) and 4 (s32, then its low byte) of an unidentified record */
 s32 func_80066750(u8 *rec) {
     *(s16 *)rec = 0;

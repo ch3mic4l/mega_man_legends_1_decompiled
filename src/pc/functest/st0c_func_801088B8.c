@@ -7,7 +7,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st0c__func_801088B8(StgRec *);
+void st0c__Stg_leash_obj_init(StgRec *);
 #define BASE 0x140000u
 #define SIZE 0x560u
 /* PS1-layout: the position copy at +0x364 and timer +0x34C are byte images. */
@@ -51,7 +51,7 @@ void functest_st0c_func_801088B8(void) {
         p16(expected,0x44,16); p16(expected,0x46,0); p16(expected,0x48,0);
         emit(FTG_RAND,0,0,0,(s32)second); p16(expected,0x34C,(u16)((second&127)|1));
         emit(FTG_22A8,r,0,0,0); expected[8]=1; expected[11]=0;
-        st0c__func_801088B8((StgRec *)(ps1ram+BASE));
+        st0c__Stg_leash_obj_init((StgRec *)(ps1ram+BASE));
         FT_CHECK(cursor==count && memcmp(ps1ram+BASE,expected,SIZE)==0);
     }
     ft_gen_hook=NULL; memcpy(ps1ram,saved,sizeof(saved));
