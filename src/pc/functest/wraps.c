@@ -2967,10 +2967,8 @@ FTG_D(FTG_ST05_B680, st05__func_8012B680, (StgRec * a), (a), a, 0, 0)
 
 FTG_D(FTG_ST05_B544, st05__func_8012B544, (StgRec * a), (a), a, 0, 0)
 
-/* st1d_func_8010ADCC: joint-pose call boundary. */
+/* The shared gate of the st1b and st09 boundaries below (its st1d joint-pose wrapper retired with st1d_func_8010ADCC, m7-matchsweep1). */
 int ft_solsw122_wrap;
-void __real_Actor_joint_pose_build(u8 *, MATRIX *);
-void __wrap_Actor_joint_pose_build(u8 *a, MATRIX *b) { if (ft_solsw122_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW122_JOINT, FTG_ARG(a), FTG_ARG(b), 0); else __real_Actor_joint_pose_build(a, b); }
 
 /* st1b_Stg_near_actor_init: same-overlay tail step. */
 void __real_st1b__Stg_near_actor_step(StgRec *);

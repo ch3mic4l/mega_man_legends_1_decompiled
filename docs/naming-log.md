@@ -6836,3 +6836,11 @@ recording their unused slots.
 The two inherited form repairs use existing record-wide loads and
 `STG_SET_HALF_PAIR_WORD` stores. The st0d front-box and row-step names and
 the st09 tint-step name wait for their family files to clear.
+## m7-matchsweep1 r1
+
+One function promoted to MATCHING by m7-matchsweep1 got its naming pass ("The naming pass" in `docs/naming.md`). It is not renamed: the
+stage object's kind is not known.
+
+| Function | Unit | Name | Locals and parameters | Globals / fields |
+|---|---|---|---|---|
+| `func_8010ADCC` | `ovl/st1d/text_8010A570.c` | none (the set-up step of an st1d stage object of unknown kind) | `obj` -> `joint_src` (the record func_80036294 returns, whose matrix rows the object copies), `src` -> `row`, `v` -> `hp` (the hit points stored to f6E / fB0 / fB2) | none |

@@ -297,17 +297,14 @@ void func_8010AD08(ObjHdr *h) {
     rec->f338 = 0;
 }
 
-/* Sets f54 = f58 = 0, f00 |= 2, calls func_8002F9C4(rec, 0), sets f158 = 0x10001000, the word at
- * +0x15C = 0x1000, f08 = 1, fAD = fAC = 0 and calls func_80032304(rec, 0, 0). With obj =
- * func_80036294(f0D), copies the matrix at obj + (f03 << 5) + 0x208 into f160 and passes it to
- * Actor_joint_pose_build. Then f15E = 0x4210, f78 = 0, f6E = fB0 = fB2 = byte [8] of the
- * D_80098844[f02] record << 6, the byte at +0x73 = its byte [0xA], and f0E |= 2. */
-#ifdef NON_MATCHING
+/* The set-up step of an st1d stage object (its kind is not known, so the func_ name stays): the bank (func_8002F9C4), the draw scale,
+ * animation 0 (func_80032304), its matrix f160 copied from row f03 of the record func_80036294(f0D) returns (also passed to
+ * Actor_joint_pose_build), the hit points f6E / fB0 / fB2 and byte +0x73 from its D_80098844 descriptor, mode f08 = 1, mask 0x02 of f0E. */
 void func_8010ADCC(u8 *h) {
     StgRec *rec = (StgRec *)h;
-    u8 *obj;
-    u8 *src;
-    s32 v;
+    u8 *joint_src;
+    u8 *row;
+    s32 hp;
 
     rec->f54 = 0;
     rec->f58 = 0;
@@ -319,22 +316,19 @@ void func_8010ADCC(u8 *h) {
     rec->fAD = 0;
     rec->fAC = 0;
     func_80032304((u8 *)rec, 0, 0);
-    obj = func_80036294(rec->f0D);
-    src = obj + ((u32)rec->f03 << 5); /* PS1-layout: obj is the record at the pointer func_80036294 returns; its 0x20-byte rows start at +0x208 */
-    rec->f160 = *(MATRIX *)(src + 0x208); /* PS1-layout */
-    Actor_joint_pose_build((u8 *)rec, (MATRIX *)(obj + (((u32)rec->f03 << 5) + 0x208))); /* PS1-layout */
+    joint_src = func_80036294(rec->f0D);
+    row = joint_src + ((u32)rec->f03 << 5); /* PS1-layout: joint_src is the record at the pointer func_80036294 returns; its 0x20-byte rows start at +0x208 */
+    rec->f160 = *(MATRIX *)(row + 0x208); /* PS1-layout */
+    Actor_joint_pose_build((u8 *)rec, (MATRIX *)(joint_src + (((u32)rec->f03 << 5) + 0x208))); /* PS1-layout */
     rec->f15E = 0x4210;
     rec->f78 = 0;
-    v = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 6; /* PS1-layout: byte +8 of the translated per-kind record */
-    rec->f6E = v;
-    rec->fB0 = v;
-    rec->fB2 = v;
+    hp = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 6; /* PS1-layout: byte +8 of the translated per-kind record */
+    rec->f6E = hp;
+    rec->fB0 = hp;
+    rec->fB2 = hp;
     *((u8 *)rec + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA]; /* PS1-layout: a byte inside f70 */
     rec->f0E |= 2; /* after the f73 store in the source: earlier, cc1 reloads D_80098844 */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010ADCC);
-#endif
 
 extern u32 D_80114D5C[];
 
