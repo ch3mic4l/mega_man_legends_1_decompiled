@@ -7441,8 +7441,9 @@ void func_80058F18(MojiSlot *slot) {
     s32 cur;
     u32 bit;
     u32 held;
-    u16 edge;
+    u32 edge;
 
+    /* NEEDED: +0x73 read here and again below, each (s8) (one cached s8 local: 22 differing lines, 1000 B) */
     if (D_80098851 == (s8)slot->b73 + D_8009899C && (D_80098960 & 1)) {
         PS1_P(u8, slot->draw)[5] = 0x60;
         slot->shade = 0x10;
@@ -7453,7 +7454,7 @@ void func_80058F18(MojiSlot *slot) {
     if (slot->b71 == (s8)slot->b73 && (slot->flags & 0xC00000) == 0) {
         bit = 0x20000u << (slot - Moji_work);
         D_80098B30 &= ~bit;
-        cur = (u8)slot->b71;
+        cur = (u8)slot->b71; /* NEEDED: the byte zero-extended, then (s8) below: the asm's lbu + sll/sra (without (u8): 12 lines, 992 B; without (s8): 58 lines, 1000 B) */
         edge = slot->pad.h.hBA;
         old = (s8)cur;
         if (!(edge & 0x4000)) {
@@ -8027,8 +8028,8 @@ s32 func_8005A598(MojiSlot *slot) {
 s32 func_8005A634(MojiSlot *slot) {
     u8 *entry;
     u8 *list;
-    u8 other;
-    u8 old;
+    u32 other;
+    u32 old;
     s32 fx;
 
     if (!(slot->flags & 0x1000000)) {
@@ -8042,10 +8043,13 @@ s32 func_8005A634(MojiSlot *slot) {
         func_80063F28(0);
         func_80063F28(1);
         if (slot->pad.w & 0x10080000) {
+            s32 script;
+
             func_8001A008(0x83, 1, 0);
             slot->b79 = slot->b71;
             slot->flags &= 0xFEFFFFFF;
-            func_8005382C(PS1_P(u8, slot->w6C)[1], slot->w44, PS1_P(u8, slot->w6C)[2]);
+            script = slot->w6C;
+            func_8005382C(PS1_P(u8, script)[1], slot->w44, PS1_P(u8, script)[2]);
             goto picked;
         }
         if (slot->pad.h.hBA & 0x4000) {
