@@ -1579,18 +1579,30 @@ void func_80102AD4(StgRec *rec, s32 *unused, StgInitA *init) {
 void func_80103690(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801036B8(void *arg0, StgInitA *arg1, s32 arg2);
 
-typedef struct {
-    u8 pad0[0x180];
-    SVECTOR e[20];
-} StgEnt18; /* PS1-layout: the record from 0x180 as 8-byte entries (StgRec.f180 stops at the 11th) */
+/* The kind of func_80102B14 (state table D_8010D5E0): its record from 0x180 holds 20 eight-byte vertices, whose pad halfword is a
+ * brightness (func_80102B14 sets slots 0..19). No handler of the kind (func_80102C00, func_80102F88) touches 0x180..0x2C7, so
+ * 0x220..0x2C7 stays opaque here; the generic StgRec keeps f180[11] and pad1E0. */
+typedef struct St0dVertexRec {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;         /* 0x0F */
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    STG_REC_0CC
+    SVECTOR vtx[20]; /* 0x180..0x21F */
+    u8 pad220[0xA8]; /* 0x220..0x2C7, opaque in this kind */
+    STG_REC_2C8
+    STG_REC_308
+} St0dVertexRec;
+PS1_LAYOUT(St0dVertexRec, 0x350);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(St0dVertexRec, vtx) == 0x180, st0dvertexrec_off_vtx);
+STATIC_ASSERT(STG_OFF(St0dVertexRec, f2C8) == 0x2C8, st0dvertexrec_off_f2c8);
+#endif
 
 /* An init-state handler of an st0d stage record (rec; scene is the scene-work pointer the table passes, unused here; init is the init record): sets
  * flag bit 1, runs func_8002F9C4, sets the colour words at +0x158..+0x15E, fills the halfword at +6 of the 20 eight-byte entries from +0x180 with
  * 0x4210 (the 20th with 0xC210), starts animation 1, clears the two halfwords at the start of the init record, runs func_80103690 and
- * func_801036B8 on it and moves on to the next state (f08 + 1, f09 = 0).
- * FUNCTIONAL: byte-identical, but the StgEnt18 view is used for one field only (e[].pad, the halfword +6 of each entry); a typed
- * view needs two of its fields (user 2026-11-10, 10-26 rule). The PS1 build is INCLUDE_ASM. */
-#ifdef NON_MATCHING
+ * func_801036B8 on it and moves on to the next state (f08 + 1, f09 = 0). */
 void func_80102B14(StgRec *rec, s32 *scene, StgInitA *init) {
     s8 i; /* signed byte counter (D9): the asm sign-extends it every pass (`sll v0,v0,24; sra v0,v0,24` before `slti v0,v0,0x12`, and `sll`/`sra 21` for the entry offset); an int counter drops these and is 24 B short */
 
@@ -1600,10 +1612,10 @@ void func_80102B14(StgRec *rec, s32 *scene, StgInitA *init) {
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0;
     for (i = 0; i < 18; i++) {
-        ((StgEnt18 *)rec)->e[i].pad = 0x4210; /* PS1-layout: the 8-byte entries from 0x180 run on to 0x216, past StgRec.f180 */
+        ((St0dVertexRec *)rec)->vtx[i].pad = 0x4210;
     }
-    ((StgEnt18 *)rec)->e[18].pad = 0x4210;
-    ((StgEnt18 *)rec)->e[19].pad = -0x3DF0;
+    ((St0dVertexRec *)rec)->vtx[18].pad = 0x4210;
+    ((St0dVertexRec *)rec)->vtx[19].pad = -0x3DF0;
     rec->fAC = 1;
     rec->f78 = 0;
     rec->fAD = 0xFF;
@@ -1614,9 +1626,6 @@ void func_80102B14(StgRec *rec, s32 *scene, StgInitA *init) {
     rec->f09 = 0;
     rec->f08 = rec->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80102B14);
-#endif
 
 /* Switch on f09 of the record, with sc the record at scene and init the init record (StgInitA). Case 0
  * sets fAD = 0xFF and, when the halfword at sc+4 is 0x101, does f09 += 1. Case 1 sets fAD = 0xFF;

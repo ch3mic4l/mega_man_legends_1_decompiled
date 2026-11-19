@@ -167,8 +167,8 @@ PS1_LAYOUT(StgArea308, 0x8);
     s8 f0D;         /* 0x0D */ \
     u8 f0E;         /* 0x0E */
 
-/* StgRec 0x010..0x34F. */
-#define STG_REC_HEAD_TAIL \
+/* StgRec 0x010..0x0C3. */
+#define STG_REC_010 \
     s32 f10;        /* 0x10 */ \
     StgPos pos;     /* 0x14 */ \
     s32 f1C;        /* 0x1C */ \
@@ -234,11 +234,15 @@ PS1_LAYOUT(StgArea308, 0x8);
     u32 fB8;        /* 0xB8 */ \
     s16 fBC;        /* 0xBC */ \
     s16 fBE;        /* 0xBE */ \
-    s32 fC0;        /* 0xC0 */ \
+    s32 fC0;        /* 0xC0 */
+/* StgRec 0x0C4..0x0CB in the generic layout. */
+#define STG_REC_0C4_GENERIC \
     s32 fC4;        /* 0xC4 */ \
     u8 padC8[0x2]; \
     u8 fCA;         /* 0xCA */ \
-    u8 padCB[0x1]; \
+    u8 padCB[0x1];
+/* StgRec 0x0CC..0x17F. */
+#define STG_REC_0CC \
     s32 fCC;        /* 0xCC */ \
     s32 fD0;        /* 0xD0 */ \
     s32 fD4;        /* 0xD4 */ \
@@ -300,7 +304,9 @@ PS1_LAYOUT(StgArea308, 0x8);
     u16 f15C;       /* 0x15C, the scale z (StgScale.z). The original often stores z and the colour (f15E) as one word: write \
                      * that with STG_SET_SCALEZ_COLOUR (below; ruling 2026-11-07); a hand-written cast word store is refused (D14) */ \
     u16 f15E;       /* 0x15E, the colour (StgScale.colour, 0x4210 a mid grey) */ \
-    MATRIX f160;    /* 0x160, a rotation matrix (st06 passes it to ApplyMatrix; st1d clears it word by word) */ \
+    MATRIX f160;    /* 0x160, a rotation matrix (st06 passes it to ApplyMatrix; st1d clears it word by word) */
+/* StgRec 0x180..0x2C7 in the generic layout. */
+#define STG_REC_180_GENERIC \
     SVECTOR f180[11]; /* 0x180, 8-byte vectors (vx, vy, vz, pad); copied whole (lwl/lwr pairs) and read as halfwords; the pad halfword of [0..4] (0x186 + 8 * i) is a brightness (0x4210 or 0x7FFF), and func_8001A050 is handed the 16-byte pairs at 0x188 and 0x198 */ \
     s16 f1D8;       /* 0x1D8 */ \
     s16 f1DA;       /* 0x1DA */ \
@@ -308,9 +314,13 @@ PS1_LAYOUT(StgArea308, 0x8);
     u8 f1DD;        /* 0x1DD */ \
     u8 f1DE;        /* 0x1DE, st0a also stores a halfword over it and f1DF: *(u16 *)&r->f1DE */ \
     u8 f1DF;        /* 0x1DF */ \
-    u8 pad1E0[0xE8]; /* st00: the wave of a bobbing object at 0x1E0..0x1E7 (StgWave: (StgWave *)r->pad1E0); st09: three MATRIXes at 0x208, 0x228, 0x248; st0d and st18: 8-byte entries from 0x210 (halfword at +6: 0x216, 0x21E, 0x226) */ \
+    u8 pad1E0[0xE8]; /* st00: the wave of a bobbing object at 0x1E0..0x1E7 (StgWave: (StgWave *)r->pad1E0); st09: three MATRIXes at 0x208, 0x228, 0x248; st0d and st18: 8-byte entries from 0x210 (halfword at +6: 0x216, 0x21E, 0x226) */
+/* StgRec 0x2C8..0x307. */
+#define STG_REC_2C8 \
     StgSaved06 f2C8; /* 0x2C8, st06's saved-position record (st19 uses the bytes from 0x2C8 as its own sub-record: cast from (u8 *)r + 0x2C8) */ \
-    u8 pad2E0[0x28]; \
+    u8 pad2E0[0x28];
+/* StgRec 0x308..0x347. */
+#define STG_REC_308_HEAD \
     u16 f308;       /* 0x308 */ \
     u16 f30A;       /* 0x30A */ \
     s16 f30C;       /* 0x30C */ \
@@ -333,8 +343,19 @@ PS1_LAYOUT(StgArea308, 0x8);
     s32 f338;       /* 0x338 */ \
     u32 f33C;       /* 0x33C, address of an object (PS1_P) */ \
     u32 f340;       /* 0x340, address of an object (PS1_P) */ \
-    u32 f344;       /* 0x344, address of an object (PS1_P) */ \
+    u32 f344;       /* 0x344, address of an object (PS1_P) */
+/* StgRec 0x308..0x34F. */
+#define STG_REC_308 \
+    STG_REC_308_HEAD \
     StgSub sub;     /* 0x348 */
+/* StgRec 0x010..0x34F. */
+#define STG_REC_HEAD_TAIL \
+    STG_REC_010 \
+    STG_REC_0C4_GENERIC \
+    STG_REC_0CC \
+    STG_REC_180_GENERIC \
+    STG_REC_2C8 \
+    STG_REC_308
 #define STG_REC_HEAD \
     STG_REC_HEAD_PREFIX \
     u8 f0F;         /* 0x0F */ \
@@ -358,11 +379,13 @@ PS1_LAYOUT(StgArea308, 0x8);
     u16 f368;       /* 0x368, unsigned for masking (lhu); st11 func_80106E04 and st0c func_801084C8 read it as (s16)r->f368 (lh) and compare it with the signed halfword at 0x328 ((s16)r->f328) */ \
     u8 f36A;        /* 0x36A, a flag byte in st0a/st0c/st10/st11 (masks 4, 8, 0x10); st04/st05 keep a rand() seed halfword in f36A and f36B, read with one lhu (STG_GET_BYTE_PAIR_HALF; user 2026-11-10, question 31) */ \
     u8 f36B;        /* 0x36B, a counter byte in st0a/st0c/st10/st11 */
-/* StgRec 0x36C..0x4DF, before the per-kind tail. */
-#define STG_REC_36C_PREFIX \
+/* StgRec 0x36C..0x36F in the generic layout. */
+#define STG_REC_36C_GENERIC \
     u16 f36C;       /* 0x36C */ \
     u8 f36E;        /* 0x36E, a countdown byte in st0a/st0c/st10/st11; st00/st09/st14/st1a/st1d keep a heading halfword in f36E and f36F (STG_SET_BYTE_PAIR_HALF; user 2026-11-10) */ \
-    u8 f36F;        /* 0x36F */ \
+    u8 f36F;        /* 0x36F */
+/* StgRec 0x370..0x4DF. */
+#define STG_REC_370 \
     u32 f370;       /* 0x370, one word (user 2026-11-10); st0a, st0c, st10 and st11 use its low byte as a signed counter (*(s8 *)&r->f370) */ \
     u16 f374;       /* 0x374, a word over f374 and f376 in st19: *(u32 *)&r->f374 */ \
     u16 f376;       /* 0x376 */ \
@@ -397,6 +420,10 @@ PS1_LAYOUT(StgArea308, 0x8);
     St1dFx3E0 st1dFx; /* 0x3E0 */ \
     u16 f440;       /* 0x440 */ \
     u8 pad442[0x9E];
+/* StgRec 0x36C..0x4DF, before the per-kind tail. */
+#define STG_REC_36C_PREFIX \
+    STG_REC_36C_GENERIC \
+    STG_REC_370
 
 #define STG_REC_36C \
     STG_REC_36C_PREFIX \
@@ -646,6 +673,67 @@ PS1_LAYOUT(StgLeashRec, 0x36C);
 #ifndef VERSION_PC
 STATIC_ASSERT(STG_OFF(StgLeashRec, home_dist) == 0x350, stgleashrec_off_home_dist);
 STATIC_ASSERT(STG_OFF(StgLeashRec, home) == 0x364, stgleashrec_off_home);
+#endif
+
+/* A kind that copies one of f180[0..2] into +0xC4 as one eight-byte SVECTOR copy: the st0a/st0c/st10/st11 shooters and their
+ * walking kin. The reader of those +0xC4 positions is func_80030418 (it subtracts the record's +0xC4/+0xC6/+0xC8 from the
+ * player's); the walker (st0a func_8010A6C0) calls it right after the f180[0] copy. The probe func_80030628 these kinds also call
+ * reads the positions at +0x14/+0x16/+0x18 instead and writes its turned offset through its fourth argument, not at +0xC4. */
+typedef struct StgProbeRec {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;         /* 0x0F */
+    STG_REC_010
+    SVECTOR probe;  /* 0xC4, the position func_80030418 reads (a copy of one of f180[0..2]) */
+    STG_REC_0CC
+    STG_REC_180_GENERIC
+    STG_REC_2C8
+    STG_REC_308
+} StgProbeRec;
+PS1_LAYOUT(StgProbeRec, 0x350);
+
+/* The shooter's 0x308..0x36F as one region (the handlers keep its address in a register and reach the burst bytes from it):
+ * the generic fields to 0x347, the shooter's own probe vectors at 0x348..0x363 (the kind's state table D_801161BC in st0a:
+ * the init func_8010AC9C stores the word at 0x348 and the halfwords at 0x34C/0x34E/0x350; func_8010B548 reads and refreshes the word; no
+ * handler of the kind reads 0x352..0x363), then the generic 0x364.., then the shooter's own bytes at 0x36C..0x36E. */
+typedef struct StgShooter308 {
+    STG_REC_308_HEAD
+    s32 prev_f80;   /* 0x40 (StgRec 0x348), f80 as of the previous update: set at init (func_8010AC9C: sw 0x348); func_8010B548
+                     * compares f80 with it and stores the current f80 back before it returns */
+    SVECTOR probe_shift; /* 0x44 (StgRec 0x34C), func_80030628's third argument: vx/vy/vz = 2, 9, 4 from func_8010AC9C */
+    VECTOR probe_offset; /* 0x4C (StgRec 0x354), func_80030628's fourth argument: the three words of the turned offset it writes */
+    STG_REC_364_GENERIC
+    s8 cooldown;    /* 0x64 (StgRec 0x36C), counts down to 0 before the next probe may start a burst */
+    s8 burst;       /* 0x65 (StgRec 0x36D), shots left in the burst (3 at the start) */
+    u8 countdown;   /* 0x66 (StgRec 0x36E), frames to the next shot (0x46 after a shot) */
+    u8 f36F;        /* 0x67 (StgRec 0x36F) */
+} StgShooter308;
+PS1_LAYOUT(StgShooter308, 0x68);
+
+/* The shooter kind of st0a, st0c, st10 and st11 (the burst handlers func_8010B0A8 / func_8010B374 in st0a): the probe at
+ * +0xC4 and the burst region at +0x308. */
+typedef struct StgShooterRec {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;         /* 0x0F */
+    STG_REC_010
+    SVECTOR probe;  /* 0xC4, as StgProbeRec */
+    STG_REC_0CC
+    STG_REC_180_GENERIC
+    STG_REC_2C8
+    StgShooter308 shooter; /* 0x308 */
+} StgShooterRec;
+PS1_LAYOUT(StgShooterRec, 0x370);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(StgProbeRec, probe) == 0xC4, stgproberec_off_probe);
+STATIC_ASSERT(STG_OFF(StgProbeRec, f180) == 0x180, stgproberec_off_f180);
+STATIC_ASSERT(STG_OFF(StgShooterRec, probe) == 0xC4, stgshooterrec_off_probe);
+STATIC_ASSERT(STG_OFF(StgShooterRec, shooter) == 0x308, stgshooterrec_off_shooter);
+STATIC_ASSERT(STG_OFF(StgShooter308, prev_f80) == 0x40, stgshooter308_off_prev_f80);
+STATIC_ASSERT(STG_OFF(StgShooter308, probe_shift) == 0x44, stgshooter308_off_probe_shift);
+STATIC_ASSERT(STG_OFF(StgShooter308, probe_offset) == 0x4C, stgshooter308_off_probe_offset);
+STATIC_ASSERT(STG_OFF(StgShooterRec, shooter.probe_shift) == 0x34C, stgshooterrec_off_probe_shift);
+STATIC_ASSERT(STG_OFF(StgShooterRec, shooter.probe_offset) == 0x354, stgshooterrec_off_probe_offset);
+STATIC_ASSERT(STG_OFF(StgShooter308, f366) == 0x5E, stgshooter308_off_f366);
+STATIC_ASSERT(STG_OFF(StgShooter308, countdown) == 0x66, stgshooter308_off_countdown);
 #endif
 
 /* STG_SET_SCALEZ_COLOUR(rec, z, colour): sets the scale z (f15C) and the colour (f15E) of a StgRec together. The

@@ -23,9 +23,9 @@
 #include <stdint.h>
 #include <string.h>
 
-void st05__func_8012A16C(u8 *, u8 *);
-void st06__func_8011A59C(u8 *, u8 *);
-void st08__func_8010F6C4(u8 *, u8 *);
+void st05__func_8012A16C(StgRec *, StgRec *);
+void st06__func_8011A59C(StgRec *, StgRec *);
+void st08__func_8010F6C4(StgRec *, StgRec *);
 
 #define REC 0x001F0000u
 #define REC_LEN 0x400u
@@ -154,7 +154,7 @@ static s32 near_to(s32 base) {
     return (s16)(base + (s32)(rnd() % 0xA00) - 0x500);
 }
 
-static void run(void (*fn)(u8 *, u8 *)) {
+static void run(void (*fn)(StgRec *, StgRec *)) {
     static u8 ram_save[PS1_RAM_SIZE];
     static u8 guard_save[REC_LEN + 2 * GUARD];
     u32 hits[H_COUNT];
@@ -208,7 +208,7 @@ static void run(void (*fn)(u8 *, u8 *)) {
             hs[j] = 0;
         }
         model(want, hs);
-        fn(a, b);
+        fn((StgRec *)a, (StgRec *)b);
         memcpy(got, ps1ram + REC, REC_LEN);
         FT_CHECK(memcmp(got, want, REC_LEN) == 0);
         FT_CHECK(memcmp(ps1ram + REC - GUARD, guard_save, GUARD) == 0);
