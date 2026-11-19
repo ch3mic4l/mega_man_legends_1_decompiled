@@ -6922,3 +6922,28 @@ stage object's kind is not known.
 | Function | Unit | Name | Locals and parameters | Globals / fields |
 |---|---|---|---|---|
 | `func_8010ADCC` | `ovl/st1d/text_8010A570.c` | none (the set-up step of an st1d stage object of unknown kind) | `obj` -> `joint_src` (the record func_80036294 returns, whose matrix rows the object copies), `src` -> `row`, `v` -> `hp` (the hit points stored to f6E / fB0 / fB2) | none |
+
+## m7-names61 r1
+
+| Overlay | Address | Name |
+| --- | --- | --- |
+| st05 | 0x8012AFA0 | `St05_finish_scene_from_flags` |
+| st17 | 0x80100BD0 | `St17_init_row_table` |
+| st19 | 0x80104B80 | `St19_step_part_damage` |
+| st19 | 0x80111B1C | `St19_load_stage_request` |
+| st19 | 0x80114E60 | `St19_setup_stage_entry` |
+
+The st05 scene-hold comment now identifies the first `f180` vector and its
+vertical offset. The st05 scene-completion caller and the st19 part-damage
+caller use the existing half-pair macro at three stores. Both callers
+matched in the linked PS1 build before the names were applied. The st17
+row-table and st19 stage-entry fixtures follow their symbols. The st19
+stage-request name also follows the linker double used by the caller's
+fixture.
+
+Formfix1 and formfix2 had already resolved identifier deferrals in 37
+functions. The remaining st14 `func_8010C148` locals still encounter the D16 store
+across `f378` and `f37A`. Its recorded half-pair macro trial differed by
+9 lines. Family names with overlapping lane files, the st05 distance name
+that collides with a main symbol, and the FUNCTIONAL st19 spark proposal
+remain deferred. The disposition table is in the lane report.
