@@ -1368,7 +1368,9 @@ void Stg_obj_init_child(StgRec *obj) {
 /* Test the lowered object position and advance the scene-flag transition.
  * Stop the message display when activated, play sound 0x17A once, and shrink the vertical scale.
  * On completion advance both objects; cancellation clears the player bit and scene flag. */
-/* FAKEMATCH(D7, edited body): the &f2C member address is held in a saved register across up to five calls before its use (D7 R2 covers one call, 2026-11-11 11:25); the child word at 0x48 is StgChildLinkRec.child (form 2, 2026-11-18 19:45). */
+/* FUNCTIONAL: D7 R2 (user 2026-11-11 11:25) allows exactly one intervening call;
+ * the saved member address crosses up to 5 calls before its use here. */
+#ifdef NON_MATCHING
 void func_8010B9D0(StgRec *rec) {
     StgPos marker_pos;
     u32 scene_flag;
@@ -1377,7 +1379,7 @@ void func_8010B9D0(StgRec *rec) {
 
     marker_pos = rec->f38;
     marker_pos.y -= 0x96;
-    func_800341BC((u8 *)&marker_pos, 0x96, 0, 0x8000, rec->f01, (u8 *)&rec->f30, 0x04000001, 0, 0x80);
+    func_800341BC((u8 *)&marker_pos, 0x96, 0, 0x8000, rec->f01, (u8 *)rec + 0x30 /* PS1-layout */, 0x04000001, 0, 0x80);
     if (rec->state == 0) {
         scene_flag = 0x605;
         if (Game_stage[0] == STAGE_CARDON_RUINS) {
@@ -1412,7 +1414,7 @@ void func_8010B9D0(StgRec *rec) {
                 } else {
                     func_8001DA8C(0x27);
                 }
-                PS1_P(StgRec, ((StgChildLinkRec *)rec)->child)->f08 = 2;
+                PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x48))->f08 = 2; /* PS1-layout: the word at 0x48 is an object address */
                 func_80017C30(8);
                 return;
             }
@@ -1434,6 +1436,9 @@ void func_8010B9D0(StgRec *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B9D0);
+#endif
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010BC44(StgRec *rec) {
