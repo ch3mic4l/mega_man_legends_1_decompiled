@@ -104,7 +104,7 @@ short forward move at14940 complete the winning recording. The boss disappears
 at15584 with player32. The full file ends16000 at `(-123,-1,-8376)`, yaw2384;
 the normal save is15998. Passive input-pass15996 reads confirm activation41,
 death50, completion27, red529 and all three key/count flags set, max life96.
-Evidence: `build/pc/segroute71/life-boss-won/script.txt` and
+Note: `build/pc/segroute71/life-boss-won/script.txt` and
 `life-boss-verified/facts.json`. The release probe asserts endpoint, HP and
 loadout; death50 is separate passive evidence. No emulator defect was isolated
 and no game C or `src/pc` fix was made.

@@ -46,7 +46,7 @@ have rodata alignment 8 and link at SUBALIGN(4). No unapproved alignment flag,
 inline assembly, section workaround or source/config merge was retained.
 There is no legal near-miss seed for the permitted permuter, so none ran.
 
-Evidence: `/tmp/m7-remb5f-r1/frame-evidence.json`, `merged-trial.c`,
+Note: `/tmp/m7-remb5f-r1/frame-evidence.json`, `merged-trial.c`,
 `merged-trial.o`, `merge-trial.log`, `merged-rodata-relocs.log` and
 `frame-result.txt`. The second scratch diff contains unresolved cross-unit
 absolute-symbol decoration; it is not claimed as a normal linked result.

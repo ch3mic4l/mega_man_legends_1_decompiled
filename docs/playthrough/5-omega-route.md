@@ -24,7 +24,7 @@ m7-segroute106fix: m7-segroute106 cited the manifest's last `hp` check before ea
 at the save): life and life_max read out of each card image (+0x1CC / +0x1CE, `tools/pc/story_card.py` `LIFE`, `LIFE_MAX`), the
 card written at the save pass in the "Card at" column, from a release check of the 40 chain entries only (local run `run-1uzoqcxp`,
 2026-11-17, revision `3ebd3198a`, PASS 40/40; its one uncommitted file was this doc, which no replay reads). All 39 cards agree
-with the table; the per-card `Evidence:` lines follow the table. The manifest's last `hp` check before each save is still named
+with the table; the per-card `Note:` lines follow the table. The manifest's last `hp` check before each save is still named
 in the column (it asserts the same value at its own pass). The "no hit" and "heal" notes in the Owner column are the owning
 tasks' records; the cards show only the life at the save.
 
@@ -78,45 +78,45 @@ left" sections are the m7-segroute106 snapshot (historical) where they differ fr
 | 40 | `seg_lake_earned_mb_maingate_omega_through` | `card-lake-earned-mb-maingate-door-omega` | - | (no card: ends at the title, stage 1 at 72060; life 56 -> 112 by the game's own stage-27 load at 51330) | - | none | lane3 (m7-segroute105) |
 
 Card images (ignored, retained under `build/pc/cards/`; m7-segroute106fix):
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-attack.mcd` (saved at pass 90028): life 30 of 80. Superseded by m7-segroute111: card `build/pc/cards/release-run-lhy7l96_-card-attack.mcd` (saved at pass 87281): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-attack-unforged-win.mcd` (saved at pass 38201): life 11 of 80. Superseded by m7-segroute112: card `build/pc/cards/sr112-card-attack-unforged-win.mcd` (saved at pass 38201): life 62 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-cityhall-unforged-heal.mcd` (saved at pass 53683): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-road-stage10.mcd` (saved at pass 30352): life 32 of 80. Superseded by m7-segroute107: card `build/pc/cards/sr107-road-s30476.mcd` (saved at pass 30476): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-earned-woods-license.mcd` (saved at pass 55524): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-earned-forest-604-survey.mcd` (saved at pass 6188): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-earned-cardon-arrival-survey.mcd` (saved at pass 25119): life 42 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-earned-cardon-chapter4-survey.mcd` (saved at pass 32635): life 46 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-takeoff-survey.mcd` (saved at pass 34003): life 48 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-boat1-won-survey.mcd` (saved at pass 43811): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-machine-buster.mcd` (saved at pass 28346): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-ruins.mcd` (saved at pass 41698): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-key1.mcd` (saved at pass 12620): life 50 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-key2.mcd` (saved at pass 11536): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-key2-home.mcd` (saved at pass 9400): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-key3.mcd` (saved at pass 11964): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-gate.mcd` (saved at pass 24114): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-boss-won.mcd` (saved at pass 15998): life 16 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-takeoff.mcd` (saved at pass 41608): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-area5.mcd` (saved at pass 26735): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-area9.mcd` (saved at pass 8279): life 40 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-key535.mcd` (saved at pass 7872): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-generator.mcd` (saved at pass 7332): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-active-flutter.mcd` (saved at pass 17233): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-key534.mcd` (saved at pass 9802): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-roof.mcd` (saved at pass 6476): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-boss.mcd` (saved at pass 11824): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-console-area4.mcd` (saved at pass 8360): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-console.mcd` (saved at pass 6534): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-air-first.mcd` (saved at pass 23374): life 80 of 80.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-city-gauge.mcd` (saved at pass 43529): life 96 of 96.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-uptown-win.mcd` (saved at pass 26900): life 48 of 96.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-subcity1.mcd` (saved at pass 13020): life 96 of 96.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-street2.mcd` (saved at pass 27690): life 96 of 96.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-street3.mcd` (saved at pass 19210): life 96 of 96.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-street3-out.mcd` (saved at pass 30790): life 36 of 96.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-maingate-entry-blaster.mcd` (saved at pass 14150): life 96 of 96.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-maingate-omega-gauge.mcd` (saved at pass 18950): life 112 of 112.
-- Evidence: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-maingate-door-omega.mcd` (saved at pass 29866): life 112 of 112.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-attack.mcd` (saved at pass 90028): life 30 of 80. Superseded by m7-segroute111: card `build/pc/cards/release-run-lhy7l96_-card-attack.mcd` (saved at pass 87281): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-attack-unforged-win.mcd` (saved at pass 38201): life 11 of 80. Superseded by m7-segroute112: card `build/pc/cards/sr112-card-attack-unforged-win.mcd` (saved at pass 38201): life 62 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-cityhall-unforged-heal.mcd` (saved at pass 53683): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-road-stage10.mcd` (saved at pass 30352): life 32 of 80. Superseded by m7-segroute107: card `build/pc/cards/sr107-road-s30476.mcd` (saved at pass 30476): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-earned-woods-license.mcd` (saved at pass 55524): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-earned-forest-604-survey.mcd` (saved at pass 6188): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-earned-cardon-arrival-survey.mcd` (saved at pass 25119): life 42 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-earned-cardon-chapter4-survey.mcd` (saved at pass 32635): life 46 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-takeoff-survey.mcd` (saved at pass 34003): life 48 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-boat1-won-survey.mcd` (saved at pass 43811): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-machine-buster.mcd` (saved at pass 28346): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-ruins.mcd` (saved at pass 41698): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-key1.mcd` (saved at pass 12620): life 50 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-key2.mcd` (saved at pass 11536): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-key2-home.mcd` (saved at pass 9400): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-key3.mcd` (saved at pass 11964): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-gate.mcd` (saved at pass 24114): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-boss-won.mcd` (saved at pass 15998): life 16 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-takeoff.mcd` (saved at pass 41608): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-area5.mcd` (saved at pass 26735): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-area9.mcd` (saved at pass 8279): life 40 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-key535.mcd` (saved at pass 7872): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-generator.mcd` (saved at pass 7332): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-active-flutter.mcd` (saved at pass 17233): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-key534.mcd` (saved at pass 9802): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-roof.mcd` (saved at pass 6476): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-boss.mcd` (saved at pass 11824): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-console-area4.mcd` (saved at pass 8360): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-console.mcd` (saved at pass 6534): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-clozer-air-first.mcd` (saved at pass 23374): life 80 of 80.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-city-gauge.mcd` (saved at pass 43529): life 96 of 96.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-uptown-win.mcd` (saved at pass 26900): life 48 of 96.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-subcity1.mcd` (saved at pass 13020): life 96 of 96.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-street2.mcd` (saved at pass 27690): life 96 of 96.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-street3.mcd` (saved at pass 19210): life 96 of 96.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-street3-out.mcd` (saved at pass 30790): life 36 of 96.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-maingate-entry-blaster.mcd` (saved at pass 14150): life 96 of 96.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-maingate-omega-gauge.mcd` (saved at pass 18950): life 112 of 112.
+- Note: card `build/pc/cards/release-run-1uzoqcxp-card-lake-earned-mb-maingate-door-omega.mcd` (saved at pass 29866): life 112 of 112.
 - Evidence: /home/chris/MML1-lane3/build/pc/segroute105/try2/probe.log passes 51330-72050: hp@51320=56 hp@51330=112 hits=0 (link 40: the refill load and no hit to the title)
 
 `seg_lake_earned_mb_maingate_omega_mb_won` (m7-segroute102) stays in the manifest as the win's own milestone, with no card since

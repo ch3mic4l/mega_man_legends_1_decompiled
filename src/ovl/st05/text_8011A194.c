@@ -877,7 +877,7 @@ extern St05Win D_801319D4[16]; /* the windows of x and z */
 void func_8002CA10(void *, s32, s32, s32);
 s32 func_8011D830(StgRec *arg0);
 
-/* The per-frame step of a stage object of the D_80131988 mode table (the twin of func_8010A9EC for D_80130AB8): the previous-frame copies (the animation +0xAD, the position, fixed position and rotation), the 14
+/* The per-frame step of a stage object of the D_80131988 mode table (the twin of St05_actor_shadow_step for D_80130AB8): the previous-frame copies (the animation +0xAD, the position, fixed position and rotation), the 14
  * halfwords at +0x186 (stride 8) set to 0x4210, a random halfword and the square root of +0x80 in the sub-record at +0x440, the mode handler D_80131988[f08], the animation start (func_80032488, or func_800322A8 with the
  * new animation), the effect func_8011D830 with sub flag 8, the window of D_801319D4 the player (+0xEC, 0..16) and the object (+0xED, 0..3) stand in, and with sub flags 0x100 and 0x80 the shadow draws
  * (func_8002CA10) at the f180 vectors 0 and 3, 6, 9, 12 lifted by 0x1E0 and 0xA0. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): func_80017094's object loop then runs it for another record. */
