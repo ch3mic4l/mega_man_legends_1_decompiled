@@ -1560,33 +1560,48 @@ s32 St1c_first_set_flag_index_54B(void) {
 
 extern u8 D_80104460[];
 
+typedef struct {
+    StgPos pos;
+    StgPos32 fix;
+    StgPos pos2;
+    StgPos32 fix2;
+    StgPos32 ang;
+    StgPos rot;
+    StgPos rot2;
+} St1cMotion;
+PS1_LAYOUT(St1cMotion, 0x50);
+
+/* D_80104478 selects the initializer, the update and the release to the
+ * 0x3C0-byte actor pool. The motion fields end at the initializer's +0x64 clear. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    s32 f10;
+    St1cMotion motion;
+} St1cMotionRec;
+PS1_LAYOUT(St1cMotionRec, 0x64);
+STATIC_ASSERT(STG_OFF(St1cMotionRec, motion) == 0x14, st1c_motion_off);
+STATIC_ASSERT(STG_OFF(St1cMotion, fix2) == 0x20, st1c_fix2_off);
+STATIC_ASSERT(STG_OFF(St1cMotion, rot2) == 0x48, st1c_rot2_off);
+
 /* Initialises a stage object (the title scene's, state 0): marks it (f00 bit 1), registers it with func_8002F9C4, clears the rotation and angle words and the velocity words f70/f74/f78, sets the
  * brightness words f158/f15C, copies the position and rotation to their second copies (pos2, rot2), makes the 16.16 position words from the position (fix, fix2), starts the animation 0 (func_800322A8),
  * points the handler word f10 at D_80104460 and advances the state f08. The zero stores that look repeated (0x64 twice) are the original's. */
-/* FUNCTIONAL: the original clears +0x64 (f64, f66), rot.z/w, rot2.z/w and +0x74 (f74 and its pad) with one sw each; the field stores give sh/sb (cast word stores refused 2026-11-04). */
-#ifdef NON_MATCHING
 void func_80102E3C(StgRec *r) {
-    StgMove *m = (StgMove *)r;
+    St1cMotion *m = &((St1cMotionRec *)r)->motion;
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
-    r->f64 = 0;
-    r->f66 = 0;
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     m->rot2.x = 0;
     m->rot.x = 0;
-    m->rot.z = 0;
-    m->rot.w = 0;
-    m->rot2.z = 0;
-    m->rot2.w = 0;
+    STG_SET_HALF_PAIR(m->rot.z, m->rot.w, 0, 0);
+    STG_SET_HALF_PAIR(m->rot2.z, m->rot2.w, 0, 0);
     m->ang.x = 0;
     m->ang.y = 0;
-    r->f64 = 0;
-    r->f66 = 0;
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
-    r->f74 = 0;
-    r->f75 = 0;
-    r->f76 = 0;
-    r->f77 = 0;
+    STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
     r->f158 = 0x2000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     m->rot2 = m->rot;
@@ -1599,9 +1614,6 @@ void func_80102E3C(StgRec *r) {
     r->f10 = PS1_A(D_80104460);
     r->f08 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80102E3C);
-#endif
 
 extern u32 D_800B5334;
 extern u8 D_800B526D;
