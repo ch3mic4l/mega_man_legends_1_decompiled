@@ -24,6 +24,25 @@ Sizes and differences refer to the linked PS1 function. The score is the `tools/
 
 `St14Area4E0` starts at object +0x4E0 and has PS1 size 0x98. The same area supplies six eight-byte joint positions, six eight-byte near slots (status at +0, auxiliary word at +4), six draw words, and the halfword controls. `func_8010EA18` initializes it; `func_8010ED0C`, `func_8010EE98`, `func_8010EFF8`, `func_8010F110`, `func_8010F268`, `func_8010F424` and `func_8010F934` use the typed fields. `func_8010EB70` and `Stg_countdown_gate_step` already used the typed area. The +0x500 sub-records used by earlier handlers in the file are separate object kinds. The common layout and those handlers keep their existing declarations.
 
+## st14 record-kind trials (m7-typefields2fix r1)
+
+These linked measurements are from the previous review range `684a184af..b565ce58c`. Form A used the
+padded work-area view and generic halfword fields. Form B used the proposed `St14BossRec.work` member
+through a per-kind cast while retaining generic accesses elsewhere. The all-boss variant used the
+per-kind pointer throughout each body.
+
+| Function | A | B | All-boss variant |
+|---|---|---|---|
+| `St14_boss_apply_hits` | 2 differing lines, score 20 | MATCH, 396 B | 4 differing lines, score 20 |
+| `St14_boss_update_near_slots` | MATCH, 352 B | MATCH, 352 B | 9 differing lines, score 45 |
+| `func_8010F934` | 6 differing lines, 116/120 B, score 135 | MATCH, 120 B | 2 differing lines, score 10 |
+| `func_8010EA18` | MATCH, 344 B | MATCH, 344 B | 11 differing lines, 356/344 B, score 348 |
+
+Form A produced 0x167FC bytes in the 0x16800-byte ST14.BIN slot and failed packing. The all-boss
+variant produced 0x1680C bytes and failed there too. Form B passed `make check`. Its access form
+is pending the ruling in [the per-kind record proposal](record-kinds.md). The hit and near-slot
+routines returned to FUNCTIONAL with their fixtures in m7-typefields2fix2.
+
 ## Other screened rows
 
 | Function | Unit | Bytes | Record and offsets | Hard row | Disposition |
