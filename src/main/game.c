@@ -1,4 +1,5 @@
 #include "common.h"
+#include "gamedb.h"
 #include "gamehelpers.h"
 #include "taskrec.h"
 #include "mojislot.h"
@@ -75,17 +76,6 @@ typedef struct {
     u8 pad46[0x168 - 0x46];
 } PadState;
 PS1_LAYOUT(PadState, 0x168);
-
-/* One display buffer (PS1-layout, 0x90 bytes, two of them in a row from 0x800C0C48): the display environment, the
- * drawing environment and an eight-entry ordering table. The symbol the code reaches them by is the DRAWENV of the
- * first, D_800C0C5C, so the base is 0x14 below it. */
-typedef struct {
-    DISPENV disp;
-    DRAWENV draw;
-    u32 ot[8];
-} GameDB;
-PS1_LAYOUT(GameDB, 0x90);
-STATIC_ASSERT(sizeof(DISPENV) == 0x14, dispenv_is_draw_offset);
 
 extern u8 D_800C0C5C[]; /* the first GameDB's .draw; extent unknown, incomplete array keeps absolute addressing */
 

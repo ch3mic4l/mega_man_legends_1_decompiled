@@ -206,6 +206,7 @@ Contact_probe_floor = 0x80052674; // type:func
 Contact_move_target = 0x80052970; // type:func
 Load_screen_quads_init = 0x800196A0; // type:func
 Game_play_state = 0x800158F0; // type:func
+Game_step_frame = 0x80015DB4; // type:func
 Actor_pose_build = 0x800325D4; // type:func
 Actor_joint_pose_build = 0x80033598; // type:func
 Moji_cmd_97_choice_select = 0x80054E54; // type:func
