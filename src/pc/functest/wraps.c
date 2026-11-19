@@ -1997,7 +1997,7 @@ void __wrap_func_8001F070(void) {
     }
 }
 
-/* st12 func_80105DA0 and st03 func_8010F060 (src/pc/functest/st12_func_80105DA0.c): the camera restore of main, a recording hook of its own (not the generic one: other tests run it for real while ft_gen_hook is set);
+/* st12 func_80105DA0 and st03 Stg_intro_step (src/pc/functest/st12_func_80105DA0.c): the camera restore of main, a recording hook of its own (not the generic one: other tests run it for real while ft_gen_hook is set);
  * NULL outside that test. The caller ignores the result. */
 FtVoidHook *ft_hook_camera_end_restore;
 s32 __real_Camera_move_end_scene_restore(void);

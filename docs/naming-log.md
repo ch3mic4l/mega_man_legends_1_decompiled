@@ -7012,3 +7012,11 @@ The st1c and st16 copies of the same table installer use
 `Stg_install_object_tables`. st1e's `Stg_anim_start` and `Stg_anim_palette_step`
 proposals wait for overlapping family files on other lanes. The report records
 the other deferred names and the existing lint findings that blocked them.
+
+## m7-names64 r1
+
+st03, st10 and st1b share `Stg_intro_step` for the stage-intro handler.
+The st12 copy is a proposal because the FAKEMATCH history check sees the
+unrelated st1a routine at `func_80105DA0` under the same default name.
+The existing function comments describe the state transitions and camera and
+player restore. The `rec`, `pl` and `turn` names already describe their roles.

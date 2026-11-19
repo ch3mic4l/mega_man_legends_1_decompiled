@@ -53,6 +53,10 @@ The SELECT screen of the play path (main state 7, `func_80016528`) shows the sta
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st03 0x8010F060` | `Stg_intro_step` | func | Advances the stage intro and restores the camera and player state. [m7-names64 r1](naming-log.md#m7-names64-r1) |
+| `st10 0x80109074` | `Stg_intro_step` | func | Advances the stage intro and restores the camera and player state. [m7-names64 r1](naming-log.md#m7-names64-r1) |
+| `st12 0x80105DA0` | `Stg_intro_step` | func | Proposed shared intro name. A different st1a routine uses the same default symbol. [m7-names64 r1](naming-log.md#m7-names64-r1) |
+| `st1b 0x80107DCC` | `Stg_intro_step` | func | Advances the stage intro and restores the camera and player state. [m7-names64 r1](naming-log.md#m7-names64-r1) |
 | `0x8005DE28` | `Map_stage_marker_draw` | func | behaviour: uses the cursor and stage origin to draw the marker and frame. MATCHING. [m7-retry36b r1](naming-log.md#m7-retry36b-r1) |
 | `0x8005DF3C` | `Map_view_reset` | func | behaviour: clears the two pan halfwords; step 0 of main state 7 calls it |
 | `0x8005DF4C` | `Map_view_update` | func | behaviour: main state 7 step 1, every frame while `D_80098004` has bit 1: D-pad pans `Map_pan_x` / `Map_pan_y` by 2, clamps them to +-0x20, sets the scale `D_80098034` = 6, draws the map's rectangle (the map size in cells times 6, centred plus the pan) through `func_8005E144` and `func_8005EAA8`. MATCHING |
