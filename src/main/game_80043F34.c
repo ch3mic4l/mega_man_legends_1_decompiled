@@ -1502,26 +1502,26 @@ void Stage_pickup_spin(u8 *rec) {
     *(u16 *)(rec + 0xC) += 0x100;
 }
 
-extern u16 Pickup_reach[][4]; /* per kind f03 four halfwords, indexed by f0A: the reach of the record's trigger box */
-typedef struct {
-    u16 zenny[4]; /* the amount Game_zenny_add takes (kind 0), indexed by f0A */
-    u16 other[4]; /* the first argument of func_80043340 (other kinds); splat's label D_8008A680 */
-} PickupAmounts;
-PS1_LAYOUT(PickupAmounts, 16);
-extern PickupAmounts Pickup_amounts[]; /* 16 bytes a row (the row D_800C1B6B) */
+extern u16 Pickup_reach[];   /* rows of four halfwords per kind f03, entry f0A: the reach of the record's trigger box (flat: the entry is not bounded to 4) */
+extern u16 Pickup_amounts[]; /* rows of eight halfwords per mode byte D_800C1B6B: [0..3] the amount Game_zenny_add takes (kind 0) */
+extern u16 D_8008A680[];     /* the same rows from their halfword 4: the first argument of func_80043340 (other kinds) */
 extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp window: [] keeps lui addressing) */
 
-/* MATCHING (m7-retry41m): the reach and amount tables typed as halfword rows (were byte arrays read through halfword casts).
+/* MATCHING (m7-retry41m): the reach and amount tables typed as flat halfword arrays (were byte arrays read through halfword casts; row
+ * types would bound the entry f0A to 4, which the asm does not).
  * The assembly-derived fixture is src/pc/functest/func_80046A0C.c. */
 /* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of Pickup_reach for the kind f03 and the entry f0A, the player (D_800B51C4/C6/C8) is
  * inside the record's box (+0x38 StgPos) when, as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96.
- * Then the state byte f08 is 5 and the kind 0 takes the amount Pickup_amounts[row D_800C1B6B][f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of D_8008A680
- * (the row's .other half) with func_80043340. */
+ * Then the state byte f08 is 5 and the kind 0 takes the amount Pickup_amounts[row D_800C1B6B * 8 + f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of D_8008A680
+ * with func_80043340. */
 void Stage_effect_pickup_test(u8 *rec) {
+    u16 *table = Pickup_reach;
     StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 */
+    u16 *kind_row = table + rec[3] * 4; /* PS1-layout: the kind byte f03; four halfwords a kind */
     s32 entry = rec[0xA]; /* PS1-layout: the entry byte f0A */
     s32 dx = D_800B51C4[0] - pos->x;
-    u32 reach = Pickup_reach[rec[3]][entry]; /* PS1-layout: the kind byte f03 */
+    u32 reach = kind_row[entry];
+    u16 *amounts;
     u32 rise;
 
     if ((u32)(dx + reach + 0x32) > (u32)(reach * 2 + 0x64)) {
@@ -1536,9 +1536,11 @@ void Stage_effect_pickup_test(u8 *rec) {
     }
     rec[8] = 5;
     if (rec[3] == 0) {
-        Game_zenny_add(Pickup_amounts[D_800C1B6B[0]].zenny[entry], 0, 0);
+        amounts = Pickup_amounts + D_800C1B6B[0] * 8;
+        Game_zenny_add(amounts[entry], 0, 0);
     } else {
-        func_80043340(Pickup_amounts[D_800C1B6B[0]].other[entry], 0);
+        amounts = D_8008A680 + D_800C1B6B[0] * 8;
+        func_80043340(amounts[entry], 0);
     }
 }
 
