@@ -954,65 +954,33 @@ extern u8 D_8011E949[];
 extern u8 D_8011DEE4[];
 
 
-/* The 0x10-byte chase record consumed by func_8003648C and func_800364B0. */
-typedef struct {
-    s16 pos[3];
-    u8 kind;
-    u8 state;
-    s16 velocity[3];
-    u8 timer;
-    s8 height;
-} St09ChaseRec;
-PS1_LAYOUT(St09ChaseRec, 0x10);
-
-/* Kind 4 in D_8011CCBC dispatches through func_80105658 and D_8011DEB0.
- * The outer handler reads the three signed scale words for ScaleMatrix.
- * Its effect call consumes the two words at 0x35C before clearing the first. */
-typedef struct {
-    STG_REC_HEAD
-    STG_REC_350_GENERIC
-    StgPos f354;
-    StgWords35C effect;
-    STG_REC_364_GENERIC
-    St09ChaseRec chase;
-    s32 scale_x;
-    s32 scale_y;
-    s32 scale_z;
-} St09ScaledRec;
-PS1_LAYOUT(St09ScaledRec, 0x388);
-#ifndef VERSION_PC
-STATIC_ASSERT(STG_OFF(St09ScaledRec, effect) == 0x35C, st09_scaled_effect_off);
-STATIC_ASSERT(STG_OFF(St09ScaledRec, chase) == 0x36C, st09_scaled_chase_off);
-STATIC_ASSERT(STG_OFF(St09ScaledRec, scale_x) == 0x37C, st09_scaled_x_off);
-STATIC_ASSERT(STG_OFF(St09ScaledRec, scale_y) == 0x380, st09_scaled_y_off);
-STATIC_ASSERT(STG_OFF(St09ScaledRec, scale_z) == 0x384, st09_scaled_z_off);
-#endif
-
 /* Initializes the actor's flags, collision tail and hit points from its kind
  * record, then places it 0x32 above the ground and starts animation 0x0C.
- * It also records the scratchpad byte in the per-slot stage table. */
-void St09_init_scaled_actor(StgRec *actor) {
+ * It also records the scratchpad byte in the per-slot stage table.
+ * FUNCTIONAL: a PS1 MATCH, but the byte quad at +0x384 stores into pad384/pad386 (devicelint D16) until they are renamed. */
+#ifdef NON_MATCHING
+void func_80105870(StgRec *actor) {
     s32 hit_points;
 
     actor->f54 = 0;
     actor->f58 = 0;
     STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
     actor->f00 |= 2;
-    D_8011E948[actor->f0D * 2] = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0));
-    D_8011E949[actor->f0D * 2] = 0; /* f0D read again: cached in a local, 13 differing lines (356 -> 344 B) */
+    D_8011E948[(s8)actor->f0D * 2] = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0));
+    D_8011E949[(s8)actor->f0D * 2] = 0; /* f0D read again: cached in a local, 13 differing lines (356 -> 344 B) */
     func_8002F9C4((u8 *)actor, NULL);
     actor->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
-    ((St09ScaledRec *)actor)->scale_x = 0x1000;
-    ((St09ScaledRec *)actor)->scale_y = 1;
-    ((St09ScaledRec *)actor)->scale_z = 0x1000;
+    STG_SET_HALF_PAIR(actor->f37C, actor->f37E, 0x1000, 0);
+    STG_SET_HALF_PAIR(actor->f380, actor->f382, 1, 0);
+    STG_SET_BYTE_QUAD(actor->pad384[0], actor->f385, actor->pad386[0], actor->f387, 0, 0x10, 0, 0);
     STG_SET_HALF_PAIR(actor->sub.f4, actor->sub.f6, 0, 0);
     STG_SET_HALF_PAIR(actor->f350, actor->f352, 0, 0);
-    ((St09ScaledRec *)actor)->effect.w0 = 0;
-    ((St09ScaledRec *)actor)->effect.w4 = 0;
+    ((StgWords35C *)((u8 *)actor + 0x35C))->w0 = 0; /* PS1-layout; member stores: raw u32 stores at +0x35C/+0x360 give 6 differing lines (gcc 2 alias) */
+    ((StgWords35C *)((u8 *)actor + 0x35C))->w4 = 0; /* PS1-layout */
     actor->sub.flags = 0xEE;
-    func_80036478((u8 *)&((St09ScaledRec *)actor)->chase, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60);
-    /* the type pointer is read again through f02: cached in a local, 29 differing lines (356 -> 360 B) */
+    func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
+    /* the type pointer is read again through f02: cached in a local, 28 differing lines (356 -> 360 B) */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
     actor->f78 = PS1_A(D_8011DEE4);
     actor->f10 = 0;
@@ -1028,3 +996,6 @@ void St09_init_scaled_actor(StgRec *actor) {
     func_800322A8((u8 *)actor, 0xC, 0);
     actor->f15E = 0x4210;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80105870);
+#endif

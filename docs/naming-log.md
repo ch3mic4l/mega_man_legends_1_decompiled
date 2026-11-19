@@ -6674,4 +6674,3 @@ symbols are unchanged.
 |---|---|---|---|
 | Leash state 0 (nine overlay addresses in [the naming index](naming.md)) | `Stg_leash_obj_init` | `rec` and `ground_y` kept | Kind-specific `home`; the shared state table names stay at their offsets. |
 | st0b `func_8010AE94` | `St0b_init_oscillating_actor` | `rec` and `state_data` kept | `yaw_step` names the kind's signed byte at +0x0F. |
-| st09 `func_80105870` | `St09_init_scaled_actor` | `actor` and `hit_points` kept | The kind's three scale words and effect pair have names; the actor's identity and tables are unresolved. |

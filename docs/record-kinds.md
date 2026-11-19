@@ -64,15 +64,12 @@ The scratchpad +0x5C table `D_80114634[0x17]` selects the boss through `D_801144
 The main dispatcher `func_80017094` and the allocator `func_80031498` both use 0x5A4-byte `D_800C3580` slots.
 The gate word at +0x574 fits within the boss type's 0x578-byte extent.
 
-## st0b kind 0x1D and st09 kind 4
+## st0b kind 0x1D
 
 - `St0bOscillatingRec` ends at 0x10 and declares the +0x0F yaw step as signed. The initializer copies it
   into the state record, whose update applies it to yaw. `D_801190DC[0x1D]` reaches the initializer through
-  `D_80119058[3]` and `func_8010ADC4`.
-- `St09ScaledRec` ends at 0x388. `D_8011CCBC[4]` reaches state 0 through `func_80105658` and `D_8011DEB0`.
-  The chase helper initializes the 16-byte member at +0x36C. The outer handler passes +0x37C to the matrix
-  scaling calls and passes the word pair at +0x35C to its effect call. Both kinds use the 0x3C0-byte pool
-  dispatched through scratchpad +0x58.
+  `D_80119058[3]` and `func_8010ADC4`. The dispatcher selects the 0x3C0-byte pool through
+  scratchpad +0x58.
 
 ## The census (BASE `e12468f99`, 526 FUNCTIONAL functions)
 
