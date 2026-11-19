@@ -226,22 +226,20 @@ void func_80118234(void *record, void *unused) {
     PS1_FN(StgFnSub, D_80132C18[r->f08])(record, &r->f4E0);
 }
 
-#ifdef NON_MATCHING
 /* Initializes the actor and owner states (4 and 7), starts animation 0x16,
  * then advances the actor phase after all callees have returned. */
+/* FAKEMATCH(F1, edited body): single-statement boundary around the first owner call (ruling 2026-11-18). */
 void func_80118270(void *record, void *owner) {
     StgRec *rec = (StgRec *)record;
 
     func_80117AB4(rec);
-    func_80117910(owner, 4);
+    do {
+        func_80117910(owner, 4);
+    } while (0);
     func_80117930(owner, 7);
     func_800322A8((u8 *)rec, 0x16, 0);
     rec->f08++;
 }
-#else
-void func_80118270(void *rec, void *owner);
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118270);
-#endif
 
 /* With SCENE_STATE_BYTE == 1, switches on D_800C4C58: 0x73 and 0x46 call func_80117930(owner, 8);
  * 0xAF and 0x64 call func_80117930(owner, 7); 0xE6 increments D_800C4C4E. Always then calls
