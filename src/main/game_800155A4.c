@@ -1,6 +1,7 @@
 #include "common.h"
 #include "actorhelpers.h"
 #include "cdqueue.h"
+#include "gamedb.h"
 #include "gamehelpers.h"
 #include "support.h"
 #include "taskrec.h"
@@ -410,14 +411,6 @@ void func_800175FC(void);
 void func_80028DE0(void);
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x4000 bytes each, one per buffer */
 extern u32 D_80098934[]; /* address of the current display buffer (its ordering table slots start at +0x70) */
-
-/* The display buffer layout used by the frame loop in game.c. */
-typedef struct {
-    DISPENV disp;
-    DRAWENV draw;
-    u32 ot[8];
-} GameDB;
-PS1_LAYOUT(GameDB, 0x90);
 
 /* Runs the stage's actor, camera, sound and effect updates for one frame.
  * Scratchpad byte 0 selects the big ordering table to link behind slot 4
