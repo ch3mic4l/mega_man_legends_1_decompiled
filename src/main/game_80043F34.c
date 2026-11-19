@@ -1227,8 +1227,7 @@ u32 *func_8002D464(void);
  * D_800986D0 differs from the scratchpad halfword at +2. Then, for a record with byte +3 set and flag 2, in the states 0..4, steps the animation frame (byte +9, 0..3) and puts one textured
  * quad (code 0x2C) into the packet func_8002D464 returns: the record's position words +0x38 / +0x3C, the four texture words from the frame tables D_80097EC0.. and the word of the type (+0xA). */
 void Stage_pickup_update(u8 *rec) {
-    u32 uv0;
-    u16 uv1, uv2, uv3;
+    u32 uv0, uv1, uv2, uv3;
     s32 frame;
     u32 *packet;
 
@@ -1443,7 +1442,7 @@ void Stage_pickup_take_rise(u8 *rec) {
 
 /* Starts the effect 0x9D (0x9E when the byte at +3 is not 0) at the record's own position (+0x38, a StgPos) with func_8001A050, then frees the record (func_80031988). */
 void Stage_pickup_take_end(u8 *rec) {
-    s16 id = 0x9D;
+    s32 id = 0x9D;
 
     if (rec[3] != 0) {
         id = 0x9E;
