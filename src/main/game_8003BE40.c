@@ -1343,10 +1343,6 @@ void func_8003DC5C(u8 *rec) {
 
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
-typedef struct {
-    u16 m0, m1, m2, m3;
-} StickMask;
-
 /* One stick step of an actor record: the stick-word pair idx of the table at +0x144 (two halfwords of mask and direction, 8 bytes per entry; the second pair +0x148 + 8 * idx) moves +0x44
  * (forward, +-0x28, clamped to +-0x280) and +0x48 (sideways, +-0x20 clamped to +-0x100, cleared when the buttons equal the word), func_80042044 steps the turn +0xB4, Actor_move_local moves the
  * position by (+0x44, +0x46, +0x48); with +0x74 zero (off the ground) the fall starts: animation 0x13 (+9 = 7) or 0x16, sound 0x93, +9 = 8, +0xA = 6. The record is accessed at raw byte offsets. */
@@ -1357,8 +1353,8 @@ void Actor_stick_step(u8 *rec, s16 idx) {
     u32 v;
     s16 h; /* s16: as s32, 15 differing lines, 444 -> 412 B */
 
-    m0 = ((StickMask *)(rec + 0x144))[idx].m0;
-    m1 = ((StickMask *)(rec + 0x144))[idx].m1;
+    m0 = *(u16 *)(rec + ((s32)((u32)idx << 3) + 0x144));
+    m1 = *(u16 *)(rec + ((s32)((u32)idx << 3) + 0x146));
     mask = *(u16 *)(rec + 0x11C);
     v = mask & m0;
     if (v != 0 && v != m0) {
@@ -1376,8 +1372,10 @@ void Actor_stick_step(u8 *rec, s16 idx) {
             }
         }
     }
-    m0 = *(u16 *)(rec + (s32)((u32)idx << 3) + 0x148);
-    m1 = *(u16 *)(rec + (s32)((u32)idx << 3) + 0x14A);
+    /* The whole signed offset (0x140 for idx -1) is added to rec once. NEEDED: the unsigned sum puts rec first in the addu as the asm does; the
+     * first pair's signed sum `((s32)((u32)idx << 3) + 0x148)` swaps the addu operands here (1 differing line), the unsigned sum there (1 line). */
+    m0 = *(u16 *)(rec + (s32)(((u32)idx << 3) + 0x148));
+    m1 = *(u16 *)(rec + (s32)(((u32)idx << 3) + 0x14A));
     v = mask & m0;
     if (v != 0) {
         if (v != m0) {
