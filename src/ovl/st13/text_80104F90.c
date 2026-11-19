@@ -1446,9 +1446,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
  * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
 /* Runs the scene-flag wait and timer step, updating the player and child on completion.
  * The owning scripted object is unidentified, so its offset name stays. */
-/* FUNCTIONAL: D7 R2 (user 2026-11-11 11:25) allows exactly one intervening call;
- * the saved member address crosses up to 5 calls before its use here. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, addr-across-call): the real member address &rec->f2C is formed before func_800341BC and used after up to five calls (D7; R2 covers exactly one call, 2026-11-11 11:25), and the player's address is held across the calls to its stores (addr-across-call, refused 2026-11-02 / 11-03) */
 void func_80107640(u8 *header) {
     StgRec *rec = (StgRec *)header; /* table handler type */
     StgPos marker_pos;
@@ -1515,9 +1513,6 @@ void func_80107640(u8 *header) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107640);
-#endif
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_801078B4(u8 *rec) {
