@@ -30,6 +30,19 @@ def run(*args, cwd=ROOT):
     return r.returncode, r.stdout, r.stderr
 
 
+@pytest.mark.parametrize(("cls", "body", "wrong"), [
+    ("F1", "    do { a->state++; } while (0);", "reload-block"),
+    ("D12", "    if (a->state) { a->state++; } else { a->state++; }", "F1"),
+])
+def test_f1_and_f2_need_their_own_marker(cls, body, wrong):
+    plain = fn(body)
+    marked = f"/* FAKEMATCH({cls}, edited body): device (2026-11-18) */\n" + plain
+    assert rules(plain) == [cls]
+    assert rules(marked.replace(f"({cls},", f"({wrong},")) == [cls]
+    assert rules(marked) == []
+    assert rules(plain, old=marked) == [cls]
+
+
 # --- D1 empty separators ----------------------------------------------------------------------------------
 
 def test_d1_empty_do_while_zero():

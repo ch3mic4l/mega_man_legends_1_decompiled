@@ -20,6 +20,9 @@ their rows; the promotion-time totals do not count these later edits.
 
 ## Totals per class
 
+These totals describe BASE. The 2026-11-18 ruling added F1 (one-statement `do { S; } while (0);`) and D12 (F2 identical arms)
+as marked-only classes. Edited bodies use the `, edited body` marker modifier with a linked MATCH and a retained functest.
+
 | class | unchanged | bytes | changed | bytes |
 |---|---:|---:|---:|---:|
 | D7 | 31 | 6,692 | 4 | 1,904 |

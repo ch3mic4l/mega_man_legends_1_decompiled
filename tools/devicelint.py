@@ -57,6 +57,9 @@ RULES = [
     ("D1", "empty-separator",
      "an empty `do { } while (0)` / `do ; while (0)`, a bare `;` or `{ }` statement, an empty `asm(\"\")` / `asm volatile(\"\" ::: \"memory\")`",
      "scheduling device (compiler.md s7, 2026-10-23): nothing in the logic needs it, it only separates two statements for the scheduler", None),
+    ("F1", "single-statement-loop",
+     "one statement wrapped in `do { S; } while (0)`",
+     "scheduling boundary allowed with an F1 FAKEMATCH marker (user 2026-11-18)", None),
     ("D2", "cancelling-ops",
      "`x++; x--;`, `x += n; x -= n;`, `x = x;` (two neighbouring statements that undo each other)",
      "scheduling device (compiler.md s7, 2026-10-23)", None),
@@ -110,7 +113,7 @@ RULES = [
     ("D12", "identical-arms",
      "`if (c) A else B` where A and B are the same after whitespace and comments are dropped; not flagged when the condition has a side effect that must run "
      "(a call, `++` / `--`, an assignment)",
-     "the duplicated-arm ruling (user 2026-11-02) allows arms that differ; wholly identical arms are never plain C: the plain form is A alone",
+     "wholly identical arms require a D12 FAKEMATCH marker (F2, user 2026-11-18); the plain form is A alone",
      None),
     ("D13", "early-table-pointer",
      "a pointer local assigned once, from an entry of a global table indexed by a global (`&D_x[D_y[0]]`, `D_x + D_y[0]`, `&Tab[Cur]`), whose one use (a "
@@ -1309,6 +1312,19 @@ def _tokens(code):
     return TOKEN.findall(code)
 
 
+def rule_f1(fn, out):
+    t, lo, hi = fn.src.lit, fn.lo + 1, fn.hi
+    for m in re.finditer(r"\bdo\s*\{", t[lo:hi]):
+        brace = lo + m.end() - 1
+        end = match_close(t[:hi], brace)
+        if not re.match(r"\s*while\s*\(\s*0\s*\)\s*;", t[end + 1:hi]):
+            continue
+        arm = _arm(t, brace + 1, end)
+        if arm and not t[arm[1]:end].strip() and t[arm[0]:arm[1]].strip() != ";":
+            out.append((fn.src.line(lo + m.start()), fn.name, "F1",
+                        "one statement in `do { S; } while (0)`: the plain form is S alone"))
+
+
 def rule_d12(fn, out):
     t, code, lo, hi = fn.src.lit, fn.src.code, fn.lo + 1, fn.hi
     for m in re.finditer(r"\bif\s*\(", t[lo:hi]):
@@ -1328,6 +1344,19 @@ def rule_d12(fn, out):
             continue
         out.append((fn.src.line(lo + m.start()), fn.name, "D12", "the `if` and the `else` arm are the same statements: the test decides nothing, "
                                                                "the plain form is the arm alone"))
+
+
+def ruled_form_findings(text, func, classes):
+    """The F1/F2 findings shared with formlint."""
+    src = Src(text)
+    if func not in src.funcs:
+        return []
+    fn = Fn(src, func, src.comment_lines())
+    hits = []
+    rule_f1(fn, hits)
+    rule_d12(fn, hits)
+    ok = fakematch.accepted_rules(classes)
+    return [hit for hit in hits if hit[2] not in ok]
 
 
 # --- D13 (early table pointer) -------------------------------------------------------------------------
@@ -2455,7 +2484,7 @@ def rule_d18(fn, out):
         out.append((fn.src.line(call.start()), fn.name, "D18", f"`{call[1]}` is an unruled form in MATCHING game C"))
 
 
-FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_d12, rule_d13, rule_d14, rule_d15, rule_d16, rule_d18]
+FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_f1, rule_d12, rule_d13, rule_d14, rule_d15, rule_d16, rule_d18]
 
 
 # --- the file-level half of D8 (overlapping extern views) ---------------------------------------------
@@ -2517,12 +2546,13 @@ def lint_source(old, new, include_dir=None, only=None):
     old_src = Src(old) if old else None
     cbl = src.comment_lines()
     out, checked = [], []
-    marks = {ln: (name, classes) for ln, name, classes, _ in fakematch.markers(new)}
-    by_func = {name: (ln, classes) for ln, (name, classes) in marks.items() if name}
+    by_func = {name: (ln, classes) for ln, name, classes, _ in fakematch.markers(new) if name}
+    old_marks = fakematch.marked(old) if old else {}
     for name in src.funcs:
         if only is not None and name not in only:
             continue
-        if old_src is not None and old_src.definition(name) == src.definition(name):
+        if (old_src is not None and old_src.definition(name) == src.definition(name)
+                and old_marks.get(name) == (by_func[name][1] if name in by_func else None)):
             continue
         checked.append(name)
         fn = Fn(src, name, cbl)

@@ -419,6 +419,23 @@ def test_an_allowed_fakematch_marker_is_linted_as_plain_c(tmp_path):
 
 
 @needs_pipeline
+@pytest.mark.parametrize(("cls", "body"), [
+    ("F1", "do { ++*p; } while (0);"),
+    ("D12", "if (*p) { ++*p; } else { ++*p; }"),
+])
+def test_f1_and_f2_require_their_marker(tmp_path, cls, body):
+    plain = f"void fn(s16 *p) {{ {body} }}\n"
+    root = make_root(tmp_path, TYPES + plain)
+    unit = formlint.unit_for(root, "fn", None)
+    job = formlint.prepare_job(root, unit, "fn")
+    assert job.error and f"[{cls}]" in job.note
+    source = root / unit["source"]
+    source.write_text(TYPES + f"/* FAKEMATCH({cls}, edited body): device (2026-11-18) */\n" + plain)
+    job = formlint.prepare_job(root, unit, "fn")
+    assert not job.error and job.fakematch == [cls]
+
+
+@needs_pipeline
 def test_json_output(syn_root, capsys):
     rc, out, _ = run(syn_root, capsys, "needed_u8", "--json")
     data = json.loads(out)
