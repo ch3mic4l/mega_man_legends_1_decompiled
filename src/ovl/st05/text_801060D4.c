@@ -2714,11 +2714,9 @@ void func_8010A860(StgRec *obj) {
 }
 
 extern u32 D_80130AB8[];
-/* The per-frame step of the object func_8010A860 sets up (the twin of func_80107E08 for the mode table D_80130AAC; the mode handler here is chosen by f09 through D_80130AB8): the previous position, fixed
- * position and heading are saved to +0x2C/+0x34/+0x5C, the colour halfword is 0x4210 and a random halfword is stored at +0x34A. With bits 2 and 8 of the sub-record's flags func_8010B5BC runs, then
- * D_80130AB8[f09]. A handler that set bit 0 of the flags sends a mode below 3 or 4 to 4, clears the state and the bit. The object is given back (func_80031824) when its countdown +0x37E is 0, the word
- * +0x80 is above 0x800000 and bit 7 of the byte +6 is clear; the countdowns +0x352 and +0x37E step down; the animation is advanced (func_80032488) or restarted when the handler changed the number
- * (func_800322A8); bit 1 of f00 starts the sound/effect func_8002C8CC and bit 0 with flags bit 1 queues the shadow primitive (func_800341BC). */
+/* Per-frame step for the actor initialized by func_8010A860. Saves its transform, runs the damage handler
+ * and the current D_80130AB8 mode, and updates the countdowns and animation. Releases the actor when its
+ * timer and flags allow it, and starts the effect or queues the shadow when their flags are set. */
 /* FAKEMATCH(D12, edited body): duplicate shadow updates selected by f01 (F2, 2026-11-18 ruling). */
 void St05_actor_shadow_step(StgRec *actor) {
     StgEffectStepTail *tail = (StgEffectStepTail *)((u8 *)actor + 0x348); /* PS1-layout */
@@ -2732,7 +2730,7 @@ void St05_actor_shadow_step(StgRec *actor) {
         func_8010B5BC(actor);
     PS1_FN(StgFn, D_80130AB8[actor->f09])(actor);
     if (tail->control.flags & 1) {
-        /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
+        /* Read f09 after the state handler, which can change it. Caching here changes 15 lines. */
         switch (actor->f09) {
         case 0: case 1: case 2: case 4:
             actor->f09 = 4;
@@ -2753,7 +2751,7 @@ void St05_actor_shadow_step(StgRec *actor) {
     if (actor->f00 & 2)
         func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
     if ((actor->f00 & 1) && (tail->control.flags & 2)) {
-        /* Keep the position read in each F2 arm. Hoisting it changes 21 lines and grows 644 B to 676 B. */
+        /* Keep the position read in each F2 arm. Hoisting it changes 20 lines and grows 644 B to 676 B. */
         if (actor->f01) {
             tail->shadow = actor->pos;
             tail->shadow.y = (u16)tail->shadow.y - 0x28;
