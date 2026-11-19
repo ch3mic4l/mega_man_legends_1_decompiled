@@ -536,13 +536,13 @@ void func_8010FCD4(StgRec *);
 
 /* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set, calls func_8010FCD4(record), and calls func_80031988(record)
  * when D_800C4C50 equals D_8011835C[f0C * 2 + 1]. */
-void func_8010FC58(StgRec *r) {
+void St19_step_timed_sparks(StgRec *rec) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
-        r->f0E = (r->f0E + 1);
+        rec->f0E = (rec->f0E + 1);
     }
-    func_8010FCD4(r);
-    if (D_800C4C50 == D_8011835C[r->f0C * 2 + 1]) {
-        func_80031988((u8 *)r);
+    func_8010FCD4(rec);
+    if (D_800C4C50 == D_8011835C[rec->f0C * 2 + 1]) {
+        func_80031988((u8 *)rec);
     }
 }
 
