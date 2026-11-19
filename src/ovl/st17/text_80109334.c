@@ -1198,7 +1198,7 @@ void func_8010B458(StgRec *obj) {
     if ((obj->state == 0) && (D_80098788 == 0)) {
         func_8001D854(0x10);
         func_8005D4E8();
-        obj->state = (u8) (obj->state + 1);
+        obj->state = obj->state + 1;
     }
     timer = sub->f02;
     if (timer == 0) {
