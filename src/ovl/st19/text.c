@@ -2956,6 +2956,19 @@ STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.fire_delay) == 0x364, st19_muzzle_de
 STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.fire_step) == 0x365, st19_muzzle_step_off);
 STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.side) == 0x366, st19_muzzle_side_off);
 
+/* The muzzle piece uses the motion prefix in the allocator's 0x10C-byte slot. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    s32 f10;
+    StgPosArr pos;
+    StgPos32Arr fix;
+} St19MuzzlePiece;
+
+PS1_LAYOUT(St19MuzzlePiece, 0x2C);
+STATIC_ASSERT(STG_OFF(St19MuzzlePiece, pos) == 0x14, st19_muzzle_piece_pos_off);
+STATIC_ASSERT(STG_OFF(St19MuzzlePiece, fix) == 0x1C, st19_muzzle_piece_fix_off);
+
 /* Fires from the selected muzzle while its shot count is positive. Reads the
  * actor's points and the player position; spawns a moving piece and an effect,
  * then advances the shot selector. If allocation fails, the effect still reads
@@ -2964,8 +2977,8 @@ STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.side) == 0x366, st19_muzzle_side_off
 void St19_fire_muzzle(StgRec *actor) {
     St19MuzzleWork *muzzle = &((St19MuzzleRec *)actor)->muzzle;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    StgRec *piece;
-    StgRec *effect_origin;
+    St19MuzzlePiece *piece;
+    St19MuzzlePiece *effect_origin;
     StgFx *effect;
     s32 muzzle_index;
     s32 remaining;
@@ -2989,23 +3002,23 @@ void St19_fire_muzzle(StgRec *actor) {
     if (muzzle->side != 0) {
         muzzle_index = 7;
     }
-    piece = (StgRec *)func_80031518();
+    piece = (St19MuzzlePiece *)func_80031518();
     if (piece != NULL) {
         func_8001A050(0x1B1, &actor->pos);
         piece->f00 = 3;
         piece->f02 = 1;
         piece->f04 = 0;
         piece->f0F = 1;
-        piece->pos.x = actor->f180[muzzle_index].vx;
-        piece->pos.y = actor->f180[muzzle_index].vy - 0x20;
-        piece->pos.z = actor->f180[muzzle_index].vz;
-        ((StgMove *)piece)->fix.x = (u32)(s32)piece->pos.x << 16;
-        ((StgMove *)piece)->fix.y = (u32)(s32)piece->pos.y << 16;
-        ((StgMove *)piece)->fix.z = (u32)(s32)piece->pos.z << 16;
+        piece->pos.point.x = actor->f180[muzzle_index].vx;
+        piece->pos.point.y = actor->f180[muzzle_index].vy - 0x20;
+        piece->pos.point.z = actor->f180[muzzle_index].vz;
+        piece->fix.point.x = (u32)(s32)piece->pos.point.x << 16;
+        piece->fix.point.y = (u32)(s32)piece->pos.point.y << 16;
+        piece->fix.point.z = (u32)(s32)piece->pos.point.z << 16;
         /* The selector is reloaded here (lb); it is 0 or 1 (checked above, the calls between do not write it): the angle halfword
          * is at +0x350 for muzzle 0 and +0x352 for muzzle 1 (lh). */
         muzzle_angle = muzzle->muzzle_angles[muzzle->side];
-        func_8002FFC4(((StgMotionArr *)piece)->pos.values, ((StgMotionArr *)piece)->fix.values, (actor->f56 + muzzle_angle) & 0xFFF, 0x770, 0, 0); /* PS1-layout: three halfwords from 0x14, three words from 0x1C */
+        func_8002FFC4(piece->pos.values, piece->fix.values, (actor->f56 + muzzle_angle) & 0xFFF, 0x770, 0, 0); /* PS1-layout: three halfwords from 0x14, three words from 0x1C */
         func_800302E4((u8 *)&player->pos, (u8 *)&actor->f180[muzzle_index]);
         if (muzzle->side == 0) {
             player->fC4.x = player->pos.x;
@@ -3019,16 +3032,16 @@ void St19_fire_muzzle(StgRec *actor) {
             func_80030EE8((u8 *)piece, &player->fC4, 0x62);
         }
     }
-    effect_origin = PS1_LOW_IF_NULL(StgRec, piece); /* the original reads the position through the piece address even when it is 0 */
+    effect_origin = PS1_LOW_IF_NULL(St19MuzzlePiece, piece); /* the original reads the position through the piece address even when it is 0 */
     effect = (StgFx *)func_80031618();
     if (effect != NULL) {
         effect->kind = 3;
         effect->f2 = 0xF;
         effect->f3 = 3;
         effect->f0C = 1;
-        effect->f1C = effect_origin->pos.x;
-        effect->f1E = effect_origin->pos.y;
-        effect->f20 = effect_origin->pos.z;
+        effect->f1C = effect_origin->pos.point.x;
+        effect->f1E = effect_origin->pos.point.y;
+        effect->f20 = effect_origin->pos.point.z;
     }
     muzzle->fire_delay = 0x14;
     muzzle->fire_step = 0;
