@@ -7175,3 +7175,7 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
   bit of `D_80098B30`, `held` / `edge` the pad words); unchanged.
 - main `func_8005A634` and `func_80030D30` are FAKEMATCH (no naming pass needed); `func_8005A634`'s new local `script` is the command
   script word +0x6C read once (formlint).
+
+## m7-exclretry2 r1
+
+- st05 `func_8010BBFC` → `St05_init_offset_actor`. Entry 0 of `D_80130AFC` for kind 0, sub-kind 5. Builds the point at +0x374 from the record's position and heading, installs `D_80130B18`, and calls the update at `func_8010BD0C`.
