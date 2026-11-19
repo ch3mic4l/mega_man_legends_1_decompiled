@@ -548,9 +548,9 @@ What happens elsewhere (measured on the loader rename):
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st17 0x8010052C` | `St17_install_scratchpad_tables` | func | Installs six stage table addresses in scratchpad 0x58 through 0x6C and clears `D_800B5320`. [m7-names60 r1](naming-log.md#m7-names60-r1) |
-| `st17 0x80117A40` | `St17_request_title_entry` | func | Sets the stage and entry request bytes identified in `include/stgreq_ids.h` and resets the associated request fields from st17 title steps. [m7-names60 r1](naming-log.md#m7-names60-r1) |
+| `st17 0x80117A40` | `St17_request_entry_2arg` | func | Requests stage 0x17 with the supplied entry mode and resets the associated fields in the stage request record identified in `include/stgreq_ids.h`. Its first argument is unused. [m7-names60 r1](naming-log.md#m7-names60-r1) |
 | `st17 0x80117BEC` | `St17_copy_title_record_entry` | func | Reads a descriptor from `D_801219C8` and copies its halfwords into the selected title record in `D_800BBA94`. [m7-names60 r1](naming-log.md#m7-names60-r1) |
-| `st17 0x80119A14` | `St17_request_scene_entry` | func | Sets the stage and entry request bytes identified in `include/stgreq_ids.h` and resets the associated request fields from two scripted-scene handlers. [m7-names60 r1](naming-log.md#m7-names60-r1) |
+| `st17 0x80119A14` | `St17_request_entry` | func | Requests stage 0x17 with the supplied entry mode and resets the associated fields in the stage request record identified in `include/stgreq_ids.h`, like st1e's `Stg_request_entry`. [m7-names60 r1](naming-log.md#m7-names60-r1) |
 | `st17 0x80119A78` | `St17_draw_screen_tint` | func | Queues a full-screen semitransparent tile and its draw mode, selecting its red value from scratchpad flags. [m7-names60 r1](naming-log.md#m7-names60-r1) |
 | `st19 0x8010FC58` | `St19_step_timed_sparks` | func | Advances the spark record counter on scratchpad mask 0x01, calls the spark drawing routine, and calls `func_80031988` at the table-selected time. [m7-names60 r1](naming-log.md#m7-names60-r1) |
 | `st19 0x8010FEC4` | `St19_init_table_model` | func | Selects a model table entry from `D_801183C0`, builds the record matrix with `RotMatrixYXZ` and `ScaleMatrix`, and copies the entry position. [m7-names60 r1](naming-log.md#m7-names60-r1) |

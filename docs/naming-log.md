@@ -6889,7 +6889,8 @@ name stays proposed pending the caller's D16 store.
 
 Named the st19 table-model initializer and timed spark handler. In st17,
 named the scratchpad table installer, title-record
-copy, two stage-entry request helpers and screen tint. The address and
+copy, stage-entry request helpers `St17_request_entry` and
+`St17_request_entry_2arg`, and screen tint. The address and
 evidence rows are in `docs/naming.md`. The comment survey found an
 existing description for each eligible C definition.
 

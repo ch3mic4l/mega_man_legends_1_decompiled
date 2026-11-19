@@ -117,7 +117,7 @@ void func_80116930(ObjHdr *arg0);
 extern u32 D_80121230[];
 void func_80116AC8(StgRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
-void St17_request_title_entry(s32 arg0, s32 arg1);
+void St17_request_entry_2arg(s32 arg0, s32 arg1);
 extern u8 D_800BBA90;
 extern u8 D_80121278[];
 void func_80117264(StgRec *arg0);
@@ -418,7 +418,7 @@ void func_8011992C(void) {
 
 /* Reset the shared stage controller, set D_800C356F from the supplied mode,
  * and clear its four shared halfwords. The controller fields retain offset names. */
-void St17_request_scene_entry(s8 mode) {
+void St17_request_entry(s8 mode) {
     D_800C356C[0] = -1;
     D_800C356E = 0x17;
     D_800C356F = mode;
@@ -489,7 +489,7 @@ void func_80119BDC(StgRec *record) {
 
     switch (record->f10) {
     case 0:
-        St17_request_scene_entry(0);
+        St17_request_entry(0);
         obj = PS1_P(u8, record->f24);
         obj[0] &= 0xFD; /* PS1-layout */
         obj = PS1_P(u8, record->f24); /* matching form: f24 read twice (a cached local changes 22 lines and shrinks the function from 332 to 316 B) */
@@ -570,7 +570,7 @@ void func_80119EB8(StgRec *record) {
     switch (record->f06) {
     case 0:
         func_8003187C(PS1_P(u8, record->f30));
-        St17_request_scene_entry(3);
+        St17_request_entry(3);
         obj = PS1_P(u8, record->f24);
         obj[0] |= 2; /* PS1-layout */
         obj = PS1_P(u8, record->f24); /* Matching form: the field is read twice (one read for both stores changes the listing). */
