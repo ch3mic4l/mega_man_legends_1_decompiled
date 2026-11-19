@@ -7,6 +7,7 @@
 #include "stgmove.h"
 #include "ovl/stgrec.h"
 #include "ovl/st19ent.h"
+#include "ovl/st19_scriptcur.h"
 #include "objhdr.h"
 #include "stgqueue.h"
 #include "scene.h"
@@ -438,11 +439,11 @@ void func_80114078(StgRec *arg0);
 void func_801140E4(StgRec *arg0);
 extern u32 D_80119D20[];
 void func_801141B8(StgRec *arg0);
-void func_801146B8(u8 *, void *);
+void func_801146B8(StgRec *, St19ScriptCur *);
 extern u8 D_800C4C48[];
 extern u8 D_800C4C50;
-void func_80114668(void *arg0, StgInitA *arg1, s32 arg2);
-void func_80114690(void *arg0, StgInitB *arg1, s32 arg2);
+void func_80114668(void *arg0, St19ScriptCur *arg1, s32 arg2);
+void func_80114690(void *arg0, St19ScriptCur *arg1, s32 arg2);
 
 /* Copies pos to pos2, fix to fix2, rot to rot2 and fAC to fAD. When f08 is 0: func_8002F9C4, sets
  * f158, f15C, f15E, f78, fAC = 0, fAD = 0xFF, clears the two halfwords at +0x4E0 and +0x4E2, calls
@@ -454,13 +455,13 @@ void func_80114690(void *arg0, StgInitB *arg1, s32 arg2);
 /* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
 void func_801141F4(ObjHdr *h) {
     SceneRec *scene;
-    StgInit *sub;
+    St19ScriptCur *sub;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
-    sub = (StgInit *)((StgRec *)h)->f4E0;
+    sub = &((St19ScriptRec *)h)->cur;
     scene = (SceneRec *)D_800C4C48;
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, NULL);
@@ -562,13 +563,13 @@ void func_801141F4(ObjHdr *h) {
         }
         break;
     }
-    func_801146B8((u8 *)h, sub);
+    func_801146B8((StgRec *)h, sub);
     sub->f00 += 1;
 }
 
 extern u32 D_80119CCC[];
 /* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from D_80119CCC[idx]. */
-void func_80114668(void *rec, StgInitA *ini, s32 idx) {
+void func_80114668(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->fE = 0;
     ini->fC = 0;
     ini->fD = -1;
@@ -577,26 +578,13 @@ void func_80114668(void *rec, StgInitA *ini, s32 idx) {
 
 extern u32 D_80119D00[];
 /* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from D_80119D00[idx]. */
-void func_80114690(void *rec, StgInitB *ini, s32 idx) {
+void func_80114690(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->f11 = 0;
     ini->fF = 0;
     ini->f10 = -1;
     ini->f08 = D_80119D00[idx];
 }
 
-/* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
-typedef struct {
-    u8 pad0[0x4];
-    u32 f04;        /* 0x04 */
-    u32 f08;        /* 0x08 */
-    u8 fC;          /* 0x0C */
-    s8 fD;          /* 0x0D */
-    s8 fE;          /* 0x0E */
-    u8 fF;          /* 0x0F */
-    s8 f10;         /* 0x10 */
-    s8 f11;         /* 0x11 */
-} StgScriptCur;
-PS1_LAYOUT(StgScriptCur, 0x14);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 
@@ -605,9 +593,7 @@ s32 func_8002D404(u32, s32, s32, u32);
  * when (s8)fC differs from fD calls func_8002D320(rec->f88, 0x10000F, func_8002D404((s8)fC, 0x33,
  * 0x37, 5)); fD = fC. The same for the string at f08 with f11, fF, f10, calling func_8002D320 with
  * 0x120011. */
-void func_801146B8(u8 *rec, void *cur) {
-    StgRec *r = (StgRec *)rec;
-    StgScriptCur *sc = (StgScriptCur *)cur;
+void func_801146B8(StgRec *r, St19ScriptCur *sc) {
     s8 idx;
     s8 idx2;
 
@@ -1180,9 +1166,9 @@ void func_80115888(StgRec *obj) {
     PS1_FN(StgFn, D_8011A3A8[obj->f09])(obj);
 }
 
-void func_80116088(u8 *, void *);
-void func_80116038(void *arg0, StgInitB *arg1, s32 arg2);
-void func_80116060(void *arg0, StgInitA *arg1, s32 arg2);
+void func_80116088(StgRec *, St19ScriptCur *);
+void func_80116038(void *arg0, St19ScriptCur *arg1, s32 arg2);
+void func_80116060(void *arg0, St19ScriptCur *arg1, s32 arg2);
 
 /* Same start as func_801141F4 (copies pos, fix, rot and fAC; when f08 is 0 the initialisation with
  * func_80116060 on the sub-record at +0x4E0 with index 0 and func_80116038 with index 0x1B,
@@ -1193,13 +1179,13 @@ void func_80116060(void *arg0, StgInitA *arg1, s32 arg2);
 /* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
 void func_801158C4(ObjHdr *h) {
     SceneRec *scene;
-    StgInit *sub;
+    St19ScriptCur *sub;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
-    sub = (StgInit *)((StgRec *)h)->f4E0;
+    sub = &((St19ScriptRec *)h)->cur;
     scene = (SceneRec *)D_800C4C48;
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, NULL);
@@ -1383,13 +1369,13 @@ void func_801158C4(ObjHdr *h) {
         }
         break;
     }
-    func_80116088((u8 *)h, sub);
+    func_80116088((StgRec *)h, sub);
     sub->f00 += 1;
 }
 
 extern u32 D_8011A308[];
 /* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from D_8011A308[idx]. */
-void func_80116038(void *rec, StgInitB *ini, s32 idx) {
+void func_80116038(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->f11 = 0;
     ini->fF = 0;
     ini->f10 = -1;
@@ -1398,7 +1384,7 @@ void func_80116038(void *rec, StgInitB *ini, s32 idx) {
 
 extern u32 D_8011A378[];
 /* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from D_8011A378[idx]. */
-void func_80116060(void *rec, StgInitA *ini, s32 idx) {
+void func_80116060(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->fE = 0;
     ini->fC = 0;
     ini->fD = -1;
@@ -1407,9 +1393,7 @@ void func_80116060(void *rec, StgInitA *ini, s32 idx) {
 
 /* The same function as st17's func_801091EC (identical asm: tools/families.py).
  * The same function as st0a's func_8010FA88 (identical asm: tools/families.py). */
-void func_80116088(u8 *h, void *cur) {
-    StgRec *r = (StgRec *)h;
-    StgScriptCur *sc = (StgScriptCur *)cur;
+void func_80116088(StgRec *r, St19ScriptCur *sc) {
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
     s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
 
