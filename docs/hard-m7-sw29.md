@@ -5,7 +5,7 @@ the device is what the swarm's version needed to match.
 | Function | Unit | Best honest figure | Device it needed |
 |---|---|---|---|
 | `func_80110E1C` | st13/text_80110A10 | sibling of st12 func_80105DA0: constant inlined 50 lines differ, 440 vs 472 B | D4 zero halfword local |
-| `func_80107DCC` | st1b/text_801079C0 | sibling of st12 func_80105DA0: constant inlined 50 lines differ, 440 vs 472 B; plus D10 scheduler comment | D4 zero halfword local |
+| `Stg_intro_step` | st1b/text_801079C0 | sibling of st12 func_80105DA0: constant inlined 50 lines differ, 440 vs 472 B; plus D10 scheduler comment | D4 zero halfword local |
 | `func_80100E5C` | st17/text | constant inlined (author's measure): 12 lines differ, 172 vs 180 B | D4 constant 0x02000000 in a local, D9 s8 loop index (s32: 32 lines, 176 B) |
 | `func_8010B68C` | st17/text_80109334 | constant -8 inline: 2 lines differ (same size) | D4 constant -8 in a local; also a cursor view and an in-test increment |
 | `func_8012B948` | st05/text_8012B314 | pad removed: 4 lines differ (frame 8 B smaller) | D5 unused frame-pad local s32 pad[2] |

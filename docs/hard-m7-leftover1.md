@@ -6,7 +6,7 @@ name). Lines off and bytes from `tools/diff.py FUNC --unit UNIT --nonmatching` (
 `git grep -n FUNC -- docs/`. Overlays and LOGO build at -G0 (no flag changes in this task).
 
 Excluded as family members (not in the pool): shl_05 `func_800D935C` (9 copies), st1b `func_8010A380` (8), st1b
-`func_80107DCC` (6), st1c `func_801010C0` (18). st1b and st1c have no other leftovers.
+`Stg_intro_step` (6), st1c `func_801010C0` (18). st1b and st1c have no other leftovers.
 
 | overlay | function | bytes | lines off | earlier rounds | permuter run | in / excluded |
 |---|---|---:|---:|---|:-:|---|

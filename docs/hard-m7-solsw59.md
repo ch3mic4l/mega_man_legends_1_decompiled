@@ -131,8 +131,8 @@ alone. In particular st1a func_80105DA0 is not the owned st12 function.
 No family has a second member inside this pool. No copy was edited.
 
 - main func_800123FC, 40 B: logo Logo_vsync_cb.
-- st12 func_80105DA0, 472 B: st03 func_8010F060, st08 func_80108D18,
-  st10 func_80109074, st13 func_80110E1C, st1b func_80107DCC.
+- st12 func_80105DA0, 472 B: st03 Stg_intro_step, st08 func_80108D18,
+  st10 Stg_intro_step, st13 func_80110E1C, st1b Stg_intro_step.
 - st12 func_80106F28, 424 B: st03 func_8011137C, st05 func_80123878,
   st06 func_8011FC94, st08 func_8010B0A0, st0c func_80109974,
   st19 func_8010B64C, st1b func_8010A380.

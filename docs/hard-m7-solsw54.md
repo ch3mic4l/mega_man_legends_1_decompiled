@@ -84,7 +84,7 @@ A zero-line FUNCTIONAL result does not authorize promotion.
 | st11 `func_80106558` | 27 / 2745 | 352/316 | Untried: flag copy/clears and descriptor-load scheduling. Broad/named clears and word copies already logged. `hard-m7-famport4.md`, `hard-m7-stagefam3.md`, `hard-m7-retry7b.md`. |
 | st04 `func_80103498` | 38 / 704 | 540/552 | Untried: the matching path still holds the wait-table address across opaque calls for one use; 11-03 D7 ruling. `hard-m7-solsw32.md`, `hard-m7-stagerule1.md` F18. |
 | st0a `func_8010AC9C` | 38 / 3595 | 368/316 | Untried: prior real control-array/scale-pair forms reach two substantive lines; the early table-load carry is still refused. `hard-m7-solsw12.md`, `hard-m7-smallasm2.md`. |
-| st03 `func_8010F060` | 50 / 1073 | 440/472 | Untried: original keeps an always-zero turn register and performs zero arithmetic; this is not the reused-mask exception. `hard-m7-stagefam5.md`, `hard-m7-retry7b.md`, solsw13. |
+| st03 `Stg_intro_step` | 50 / 1073 | 440/472 | Untried: original keeps an always-zero turn register and performs zero arithmetic; this is not the reused-mask exception. `hard-m7-stagefam5.md`, `hard-m7-retry7b.md`, solsw13. |
 | st19 `func_8010FCD4` | 72 / 4021 | 384/436 | Untried: older closer form needs parked constants and an unwritten output halfword. No new defined-C route selected. `hard-m7-retry2a.md`, prior solsw4. |
 | main `func_80033F04` | 98 / 3498 | 780/696 | Untried: absolute-extern addressing and earlier single-member scalar wrapper device. No D1 approval for this function. `hard-m7-mainsecond4.md`, prior solsw10/17. |
 | st11 `func_80106E04` | 101 / 4669 | 492/456 | Fresh miss; independent read order ties baseline, original restored. |
@@ -106,7 +106,7 @@ were left alone.
 | 316 | st0a `func_8010AC9C`, st11 `func_80106558` | st0c `func_80107C1C`, st10 `func_80107940` |
 | 424 | st03 `func_8011137C` | st05 `func_80123878`, st06 `func_8011FC94`, st08 `func_8010B0A0`, st0c `func_80109974`, st12 `func_80106F28`, st19 `func_8010B64C`, st1b `func_8010A380` |
 | 456 | st0a `func_8010B548`, st11 `func_80106E04` | st0c `func_801084C8`, st10 `func_801081EC` |
-| 472 | st03 `func_8010F060` | st08 `func_80108D18`, st10 `func_80109074`, st12 `func_80105DA0`, st13 `func_80110E1C`, st1b `func_80107DCC` |
+| 472 | st03 `Stg_intro_step` | st08 `func_80108D18`, st10 `Stg_intro_step`, st12 `func_80105DA0`, st13 `func_80110E1C`, st1b `Stg_intro_step` |
 | 552 | st04 `func_80103498` | st03 `func_80108EC0`, st05 `func_8010E73C`, st06 `func_8010A684`, st08 `func_80103ED0`, st12 `func_80102E44` |
 | 716 | st0a `func_8010B0A8`, st11 `func_80106964` | st0c `func_80108028`, st10 `func_80107D4C` |
 

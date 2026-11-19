@@ -43,4 +43,4 @@ differ. It needs `extern s16 D_80133160[];` in `include/ovl/st1a_decls.h`. Farm 
 - `func_80100318` (st18, 432 B): soft-float double arithmetic.
 - `func_8010FCD4` (st19 `text_8010F628.c`, 436 B): a packet writer of the same pattern as the demoted FUNCTIONAL siblings in st0b, st17, st0d and st0a.
 - `func_8010720C` (st19 `text.c`, 440 B): `lwl`/`lwr` unaligned struct copies, m2c gives `M2C_ERROR`.
-- Next in size order, untried: st05 `func_80117DFC` 456 B, st0a `func_80104740` 460 B, st08 `func_801082F0` 464 B, st02 `func_8010469C` 468 B, st1b `func_80107DCC` 472 B, st13 `func_80110E1C` 472 B.
+- Next in size order, untried: st05 `func_80117DFC` 456 B, st0a `func_80104740` 460 B, st08 `func_801082F0` 464 B, st02 `func_8010469C` 468 B, st1b `Stg_intro_step` 472 B, st13 `func_80110E1C` 472 B.

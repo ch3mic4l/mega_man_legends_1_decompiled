@@ -1090,10 +1090,10 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_80115914[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
-void func_80101F80(u8 *obj);
+void Stg_actor_shadow_step(u8 *obj);
 /* Step 0 of the thrown object (mode table D_801158F4 on f08, run by func_80101DA8): sets mask 0x02 of f00, scale 0x200 and
  * colour 0x4210, clears the motion words and sub-record +0x348 (flags 0x10E), countdown f37E = 0x12C, f6E/fB0/fB2 from the type
- * entry's byte 0x18; f03 (0..2) picks f09 and animation 0 (1 also clears flag mask 0x100); then func_80101F80. Same function as
+ * entry's byte 0x18; f03 (0..2) picks f09 and animation 0 (1 also clears flag mask 0x100); then Stg_actor_shadow_step. Same function as
  * st05 func_8010A860; name kept until the family is named. */
 void func_80101DF4(u8 *h) {
     StgRec *obj = (StgRec *)h;
@@ -1147,18 +1147,18 @@ void func_80101DF4(u8 *h) {
         func_800322A8((u8 *)obj, 0, 0);
         break;
     }
-    func_80101F80((u8 *)obj);
+    Stg_actor_shadow_step((u8 *)obj);
 }
 
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 func_80102B50(StgRec *arg0);
-extern u32 D_80115900[];
+extern u32 St0a_shadow_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
  * from a shadow position lowered by 0x28. The two effect words are callee state. */
 /* FAKEMATCH(D12, edited body): duplicate shadow-position updates selected by f01 (F2, 2026-11-18 ruling). */
-void func_80101F80(u8 *object) {
+void Stg_actor_shadow_step(u8 *object) {
     StgRec *actor = (StgRec *)object;
     StgEffectStepTail *tail = (StgEffectStepTail *)((u8 *)actor + 0x348); /* PS1-layout */
     actor->fAD = actor->fAC;
@@ -1169,7 +1169,7 @@ void func_80101F80(u8 *object) {
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
         func_80102B50(actor);
-    PS1_FN(StgFn, D_80115900[actor->f09])(actor);
+    PS1_FN(StgFn, St0a_shadow_handlers[actor->f09])(actor);
     if (tail->control.flags & 1) {
         /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
         switch (actor->f09) {

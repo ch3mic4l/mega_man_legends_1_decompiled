@@ -20,7 +20,7 @@ therefore used approved execution outside the sandbox, with no pipeline change.
 | st0a | `func_801029CC` | 3 / 15 | 388 / 388 | unchanged, not retried |
 | st09 | `func_80118DC0` | 6 / 30 | 512 / 512 | miss: typed flag pair matches 0/0, but the asm uses `$s1` once after calls (D7, 11-02 stagebig1 refusal); stays FUNCTIONAL |
 | st0a | `func_8010B444` | 7 / 35 | 260 / 260 | unchanged, miss |
-| st0a | `func_80101F80` | 7 / 285 | 640 / 644 | unchanged, not retried |
+| st0a | `Stg_actor_shadow_step` | 7 / 285 | 640 / 644 | unchanged, not retried |
 | support | `func_801D8490` | 8 / 250 | 148 / 148 | unchanged, not retried |
 | st09 | `func_80118704` | 32 / 1322 | 376 / 372 | unchanged, not retried |
 | st0a | `func_8010AC9C` | 38 / 3595 | 368 / 316 | unchanged, miss |

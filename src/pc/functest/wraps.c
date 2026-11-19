@@ -1997,7 +1997,7 @@ void __wrap_func_8001F070(void) {
     }
 }
 
-/* st12 func_80105DA0 and st03 func_8010F060 (src/pc/functest/st12_func_80105DA0.c): the camera restore of main, a recording hook of its own (not the generic one: other tests run it for real while ft_gen_hook is set);
+/* st12 func_80105DA0 and st03 Stg_intro_step (src/pc/functest/st12_func_80105DA0.c): the camera restore of main, a recording hook of its own (not the generic one: other tests run it for real while ft_gen_hook is set);
  * NULL outside that test. The caller ignores the result. */
 FtVoidHook *ft_hook_camera_end_restore;
 s32 __real_Camera_move_end_scene_restore(void);
@@ -2939,7 +2939,7 @@ FTG_D(FTG_ST03_NEAR_STEP, st03__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST06_NEAR_STEP, st06__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST06_8520, st06__func_80108520, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST06_8520, st06__Stg_actor_shadow_step, (StgRec *a), (a), a, 0, 0)
 
 /* Wave-C initializer fixtures: other generic-hook tests execute these steps for real. */
 FtGenHook *ft_hook_solsw118;
@@ -2978,9 +2978,9 @@ void st1b__Stg_near_actor_step(StgRec *a) { if (ft_solsw122_wrap && ft_gen_hook)
 s32 __real_st09__func_80112918(StgRec *);
 s32 st09__func_80112918(StgRec *a) { return ft_solsw122_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_SOLSW122_2918, FTG_ARG(a), 0, 0) : __real_st09__func_80112918(a); }
 
-FTG_D(FTG_ST0A_80101F80, st0a__func_80101F80, (u8 *a), (a), a, 0, 0)
+FTG_D(FTG_ST0A_80101F80, st0a__Stg_actor_shadow_step, (u8 *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST10_80101510, st10__func_80101510, (u8 *a), (a), a, 0, 0)
+FTG_D(FTG_ST10_80101510, st10__Stg_actor_shadow_step, (u8 *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST11_801007CC, st11__func_801007CC, (u8 *a), (a), a, 0, 0)
 

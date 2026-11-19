@@ -652,7 +652,7 @@ void functest_st0a_func_8010B0A8(void);
 void functest_st0a_func_8010A02C(void);
 void functest_st0a_func_80110AC4(void);
 void functest_st0a_func_80110D60(void);
-void functest_st0a_func_80101F80(void);
+void functest_st0a_Stg_actor_shadow_step(void);
 
 
 void functest_st14_func_8010C39C(void);
@@ -1038,7 +1038,6 @@ void functest_st04_func_80106568(void);
 void functest_st04_func_80107C24(void);
 
 
-void functest_st04_func_801067A8(void);
 void functest_st08_func_8010E6C4(void);
 
 void functest_st1d_func_8010B988(void);

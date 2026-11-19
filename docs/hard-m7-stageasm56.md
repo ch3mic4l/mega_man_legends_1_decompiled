@@ -33,13 +33,13 @@ Sorted closest first. Prior keys refer to the experiment summaries below; the co
 | st0c `func_80107C1C` | 27 | 27 | FUNCTIONAL | 352 / 316 | Actor init: smallasm2, stageasm34, famport3/4; clears and call scheduling | Excluded: foreign family: `st0a:func_8010AC9C` |
 | st10 `func_80107940` | 27 | 27 | FUNCTIONAL | 352 / 316 | Actor init: smallasm2, stageasm34, famport3/4; clears and call scheduling | Excluded: foreign family: `st0a:func_8010AC9C` |
 | st11 `func_80106558` | 27 | 27 | FUNCTIONAL | 352 / 316 | Actor init: smallasm2, stageasm34, famport3/4; clears and call scheduling | Excluded: foreign family: `st0a:func_8010AC9C` |
-| st10 `func_80109074` | 50 | 50 | FUNCTIONAL | 440 / 472 | Turn helper: stageasm15/46/49; five plain forms, prior farm best 520 | Excluded: foreign family: `st03:func_8010F060`, `st08:func_80108D18`, `st12:func_80105DA0`, `st13:func_80110E1C`, `st1b:func_80107DCC` (survey candidate 43; prior family guard) |
+| st10 `Stg_intro_step` | 50 | 50 | FUNCTIONAL | 440 / 472 | Turn helper: stageasm15/46/49; five plain forms, prior farm best 520 | Excluded: foreign family: `st03:Stg_intro_step`, `st08:func_80108D18`, `st12:func_80105DA0`, `st13:func_80110E1C`, `st1b:Stg_intro_step` (survey candidate 43; prior family guard) |
 | st10 `func_80101F5C` | 55 | 55 | FUNCTIONAL | 408 / 388 | Row allocator: devsweep2, farmhits25, stageasm15/49, famport3; single-use pointer/store scheduling | Excluded: foreign family: `st05:func_8010B438`, `st06:func_80108F6C`, `st0a:func_801029CC` |
 | st0c `func_80109974` | 81 | 81 | FUNCTIONAL | 504 / 424 | Motion: families3, sweep100, famport2/3, stageasm49; typed vectors and call allocation | Excluded: foreign family: `st03:func_8011137C`, `st05:func_80123878`, `st06:func_8011FC94`, `st08:func_8010B0A0`, `st12:func_80106F28`, `st19:func_8010B64C`, `st1b:func_8010A380` |
 | st0d `func_8010B6E8` | 82 | 82 | FUNCTIONAL | 644 / 660 | Vector packet: famport1/3/4; inline constructor and register/frame differences | Excluded: foreign family: `st0b:func_80115BCC` |
-| st0c `func_80101E90` | 92 | 92 | FUNCTIONAL | 684 / 644 | Actor tick: sweep100, famport2/3, stageasm49; defined vectors and call setup | Excluded: foreign family: `st05:func_8010A9EC`, `st06:func_80108520`, `st0a:func_80101F80` (survey candidate 40; prior family guard) |
-| st10 `func_80101510` | 92 | 92 | FUNCTIONAL | 684 / 644 | Actor tick: sweep100, famport2/3, stageasm49; defined vectors and call setup | Excluded: foreign family: `st05:func_8010A9EC`, `st06:func_80108520`, `st0a:func_80101F80` (survey candidate 40; prior family guard) |
-| st11 `func_801007CC` | 92 | 92 | FUNCTIONAL | 684 / 644 | Actor tick: sweep100, famport2/3, stageasm49; defined vectors and call setup | Excluded: foreign family: `st05:func_8010A9EC`, `st06:func_80108520`, `st0a:func_80101F80` (survey candidate 40; prior family guard) |
+| st0c `func_80101E90` | 92 | 92 | FUNCTIONAL | 684 / 644 | Actor tick: sweep100, famport2/3, stageasm49; defined vectors and call setup | Excluded: foreign family: `st05:func_8010A9EC`, `st06:Stg_actor_shadow_step`, `st0a:Stg_actor_shadow_step` (survey candidate 40; prior family guard) |
+| st10 `Stg_actor_shadow_step` | 92 | 92 | FUNCTIONAL | 684 / 644 | Actor tick: sweep100, famport2/3, stageasm49; defined vectors and call setup | Excluded: foreign family: `st05:func_8010A9EC`, `st06:Stg_actor_shadow_step`, `st0a:Stg_actor_shadow_step` (survey candidate 40; prior family guard) |
+| st11 `func_801007CC` | 92 | 92 | FUNCTIONAL | 684 / 644 | Actor tick: sweep100, famport2/3, stageasm49; defined vectors and call setup | Excluded: foreign family: `st05:func_8010A9EC`, `st06:Stg_actor_shadow_step`, `st0a:Stg_actor_shadow_step` (survey candidate 40; prior family guard) |
 | st0c `func_801084C8` | 109 | 109 | FUNCTIONAL | 512 / 456 | Pitch: families3, sweep100, famport3/4; packed-word copies and registers | Excluded: foreign family: `st0a:func_8010B548` |
 | st10 `func_801081EC` | 109 | 109 | FUNCTIONAL | 512 / 456 | Pitch: families3, sweep100, famport3/4; packed-word copies and registers | Excluded: foreign family: `st0a:func_8010B548` |
 | st11 `func_80106E04` | 109 | 109 | FUNCTIONAL | 512 / 456 | Pitch: families3, sweep100, famport3/4; packed-word copies and registers | Excluded: foreign family: `st0a:func_8010B548` |
@@ -75,7 +75,7 @@ The new row-step pair shares an independent byte-offset assembly model, includin
 | Overlay / function | Existing fixture source |
 |---|---|
 | st0c `Stg_entry_setup` | `src/pc/functest/st0c_Stg_entry_setup.c` |
-| st0c `func_80101E90` | `src/pc/functest/st0a_func_80101F80.c` |
+| st0c `func_80101E90` | `src/pc/functest/st0a_Stg_actor_shadow_step.c` |
 | st0c `func_801028DC` | `src/pc/functest/stagefix1_rows.c` |
 | st0c `func_8010695C` | `src/pc/functest/st0a_func_801099DC.c` |
 | st0c `func_80106FAC` | `src/pc/functest/st0a_func_8010A02C.c` |
@@ -91,7 +91,7 @@ The new row-step pair shares an independent byte-offset assembly model, includin
 | st0d `func_80109324` | `src/pc/functest/st0d_func_80109324.c` |
 | st0d `func_8010B29C` | `src/pc/functest/st0d_func_8010B29C.c` |
 | st0d `func_8010B6E8` | `src/pc/functest/st0d_func_8010B6E8.c` |
-| st10 `func_80101510` | `src/pc/functest/st0a_func_80101F80.c` |
+| st10 `Stg_actor_shadow_step` | `src/pc/functest/st0a_Stg_actor_shadow_step.c` |
 | st10 `func_80101F5C` | `src/pc/functest/st10_func_80101F5C.c` |
 | st10 `func_80103010` | `src/pc/functest/st10_func_80103010.c` |
 | st10 `func_80106680` | `src/pc/functest/st0a_func_801099DC.c` |
@@ -100,9 +100,9 @@ The new row-step pair shares an independent byte-offset assembly model, includin
 | st10 `func_80107D4C` | `src/pc/functest/st0a_func_8010B0A8.c` |
 | st10 `func_801080E8` | `src/pc/functest/st10_func_801080E8.c` |
 | st10 `func_801081EC` | `src/pc/functest/st0a_func_8010B548.c` |
-| st10 `func_80109074` | `src/pc/functest/st12_func_80105DA0.c` |
+| st10 `Stg_intro_step` | `src/pc/functest/st12_func_80105DA0.c` |
 | st10 `func_8010A584` | `src/pc/functest/st10_func_8010A584.c` |
-| st11 `func_801007CC` | `src/pc/functest/st0a_func_80101F80.c` |
+| st11 `func_801007CC` | `src/pc/functest/st0a_Stg_actor_shadow_step.c` |
 | st11 `func_80101218` | `src/pc/functest/stagefix1_rows.c` |
 | st11 `func_801022CC` | `src/pc/functest/st11_func_801022CC.c` |
 | st11 `func_80105298` | `src/pc/functest/st0a_func_801099DC.c` |
@@ -139,7 +139,7 @@ The symbol search covered every `docs/hard*.md` on the merged tree (61 unique do
 - st0d `func_80109324`: [hard-m7-devsweep2](hard-m7-devsweep2.md):401, [hard-m7-famport3](hard-m7-famport3.md):13, [hard-m7-famport4](hard-m7-famport4.md):10, [hard-m7-stageasm17](hard-m7-stageasm17.md):16, [hard-m7-stageasm44](hard-m7-stageasm44.md):15.
 - st0d `func_8010B29C`: [hard-m7-famport1](hard-m7-famport1.md):15, [hard-m7-famport3](hard-m7-famport3.md):51, [hard-m7-famport4](hard-m7-famport4.md):26, [hard-m7-farmhits16](hard-m7-farmhits16.md):17, [hard-m7-farmhits17](hard-m7-farmhits17.md):18, [hard-m7-stageasm17](hard-m7-stageasm17.md):24, [hard-m7-stageasm44](hard-m7-stageasm44.md):65.
 - st0d `func_8010B6E8`: [hard-m7-families11](hard-m7-families11.md):30, [hard-m7-famport1](hard-m7-famport1.md):16, [hard-m7-famport3](hard-m7-famport3.md):46, [hard-m7-famport4](hard-m7-famport4.md):19, [hard-m7-stageasm17](hard-m7-stageasm17.md):25, [hard-m7-stageasm44](hard-m7-stageasm44.md):66.
-- st10 `func_80101510`: [hard-m7-famport2](hard-m7-famport2.md):9, [hard-m7-famport3](hard-m7-famport3.md):40, [hard-m7-farmhits16](hard-m7-farmhits16.md):22, [hard-m7-stageasm15](hard-m7-stageasm15.md):27, [hard-m7-stageasm37](hard-m7-stageasm37.md):44, [hard-m7-stageasm44](hard-m7-stageasm44.md):12, [hard-m7-stageasm49](hard-m7-stageasm49.md):70.
+- st10 `Stg_actor_shadow_step`: [hard-m7-famport2](hard-m7-famport2.md):9, [hard-m7-famport3](hard-m7-famport3.md):40, [hard-m7-farmhits16](hard-m7-farmhits16.md):22, [hard-m7-stageasm15](hard-m7-stageasm15.md):27, [hard-m7-stageasm37](hard-m7-stageasm37.md):44, [hard-m7-stageasm44](hard-m7-stageasm44.md):12, [hard-m7-stageasm49](hard-m7-stageasm49.md):70.
 - st10 `func_80101F5C`: [hard-m7-devsweep2](hard-m7-devsweep2.md):263, [hard-m7-famport3](hard-m7-famport3.md):16, [hard-m7-farmhits25](hard-m7-farmhits25.md):27, [hard-m7-stageasm15](hard-m7-stageasm15.md):13, [hard-m7-stageasm26](hard-m7-stageasm26.md):26, [hard-m7-stageasm44](hard-m7-stageasm44.md):13, [hard-m7-stageasm49](hard-m7-stageasm49.md):34.
 - st10 `func_80103010`: [hard-m7-devsweep2](hard-m7-devsweep2.md):264, [hard-m7-famport3](hard-m7-famport3.md):12, [hard-m7-functd7](hard-m7-functd7.md):57, [hard-m7-stageasm15](hard-m7-stageasm15.md):11, [hard-m7-stageasm17](hard-m7-stageasm17.md):14, [hard-m7-stageasm44](hard-m7-stageasm44.md):14, [hard-m7-stageasm45](hard-m7-stageasm45.md):25, [hard-m7-stageasm46](hard-m7-stageasm46.md):25, [hard-m7-stageasm49](hard-m7-stageasm49.md):31, [hard-m7-stageasm51](hard-m7-stageasm51.md):47.
 - st10 `func_80106680`: [hard-m7-famport3](hard-m7-famport3.md):53, [hard-m7-famport4](hard-m7-famport4.md):27, [hard-m7-stageasm15](hard-m7-stageasm15.md):30, [hard-m7-stageasm34](hard-m7-stageasm34.md):15, [hard-m7-stageasm44](hard-m7-stageasm44.md):17, [hard-m7-sweep98](hard-m7-sweep98.md):26, [hard-m7-sweep99](hard-m7-sweep99.md):17, [hard](hard.md):814.
@@ -148,7 +148,7 @@ The symbol search covered every `docs/hard*.md` on the merged tree (61 unique do
 - st10 `func_80107D4C`: [hard-m7-famport3](hard-m7-famport3.md):48, [hard-m7-famport4](hard-m7-famport4.md):23, [hard-m7-farmhits17](hard-m7-farmhits17.md):45, [hard-m7-stageasm15](hard-m7-stageasm15.md):28, [hard-m7-stageasm16](hard-m7-stageasm16.md):21, [hard-m7-stageasm34](hard-m7-stageasm34.md):7, [hard-m7-stageasm44](hard-m7-stageasm44.md):22, [hard-m7-sweep100](hard-m7-sweep100.md):58.
 - st10 `func_801080E8`: [hard-m7-families2](hard-m7-families2.md):40, [hard-m7-families3](hard-m7-families3.md):75, [hard-m7-famport1](hard-m7-famport1.md):11, [hard-m7-famport3](hard-m7-famport3.md):31, [hard-m7-famport4](hard-m7-famport4.md):13, [hard-m7-farmhits1](hard-m7-farmhits1.md):34, [hard-m7-smallasm1](hard-m7-smallasm1.md):55, [hard-m7-stageasm15](hard-m7-stageasm15.md):24, [hard-m7-stageasm44](hard-m7-stageasm44.md):23.
 - st10 `func_801081EC`: [hard-m7-families3](hard-m7-families3.md):68, [hard-m7-famport3](hard-m7-famport3.md):43, [hard-m7-famport4](hard-m7-famport4.md):20, [hard-m7-stageasm15](hard-m7-stageasm15.md):26, [hard-m7-stageasm16](hard-m7-stageasm16.md):21, [hard-m7-stageasm34](hard-m7-stageasm34.md):6, [hard-m7-stageasm44](hard-m7-stageasm44.md):21, [hard-m7-sweep100](hard-m7-sweep100.md):43.
-- st10 `func_80109074`: [hard-m7-devsweep2](hard-m7-devsweep2.md):10, [hard-m7-famport3](hard-m7-famport3.md):37, [hard-m7-stageasm15](hard-m7-stageasm15.md):9, [hard-m7-stageasm45](hard-m7-stageasm45.md):33, [hard-m7-stageasm46](hard-m7-stageasm46.md):29, [hard-m7-stageasm49](hard-m7-stageasm49.md):39, [hard-m7-stageasm51](hard-m7-stageasm51.md):49, [hard-m7-sweep82](hard-m7-sweep82.md):50, [hard-m7-walkstops1](hard-m7-walkstops1.md):15.
+- st10 `Stg_intro_step`: [hard-m7-devsweep2](hard-m7-devsweep2.md):10, [hard-m7-famport3](hard-m7-famport3.md):37, [hard-m7-stageasm15](hard-m7-stageasm15.md):9, [hard-m7-stageasm45](hard-m7-stageasm45.md):33, [hard-m7-stageasm46](hard-m7-stageasm46.md):29, [hard-m7-stageasm49](hard-m7-stageasm49.md):39, [hard-m7-stageasm51](hard-m7-stageasm51.md):49, [hard-m7-sweep82](hard-m7-sweep82.md):50, [hard-m7-walkstops1](hard-m7-walkstops1.md):15.
 - st10 `func_8010A584`: [hard-m7-families15](hard-m7-families15.md):4, [hard-m7-famport1](hard-m7-famport1.md):13, [hard-m7-famport3](hard-m7-famport3.md):5, [hard-m7-smallasm1](hard-m7-smallasm1.md):54, [hard-m7-stageasm15](hard-m7-stageasm15.md):23, [hard-m7-stageasm44](hard-m7-stageasm44.md):53, [hard-m7-stageasm6](hard-m7-stageasm6.md):10, [hard-m7-sweep91](hard-m7-sweep91.md):20.
 - st11 `func_801007CC`: [hard-m7-famport2](hard-m7-famport2.md):10, [hard-m7-famport3](hard-m7-famport3.md):40, [hard-m7-farmhits16](hard-m7-farmhits16.md):23, [hard-m7-stageasm37](hard-m7-stageasm37.md):44, [hard-m7-stageasm44](hard-m7-stageasm44.md):12, [hard-m7-stageasm49](hard-m7-stageasm49.md):70, [hard-m7-sweep100](hard-m7-sweep100.md):28.
 - st11 `func_80101218`: [hard-m7-devsweep2](hard-m7-devsweep2.md):266, [hard-m7-famport3](hard-m7-famport3.md):16, [hard-m7-farmhits25](hard-m7-farmhits25.md):26, [hard-m7-stageasm44](hard-m7-stageasm44.md):13, [hard-m7-stageasm49](hard-m7-stageasm49.md):34.

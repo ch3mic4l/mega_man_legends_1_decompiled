@@ -7086,3 +7086,26 @@ callers. Of the 172 `func_` functions left in the three files 121 run on the cha
   `4863bb8296602fefc1b3968f98af3374c3dbf603`) are Stage_pickup_wait 533,561, Stage_pickup_move 144,648, Stage_pickup_blink 117,646 and
   Stage_pickup_start 3,826. Stage_pickup_start is the caller of the measured first invocation (tutorial-question pass 1417, first-call
   ancestry); Stage_pickup_wait was only the first member of the old chain joined from aggregate counts. `docs/naming.md`'s row lists all four.
+
+## m7-names64 r1
+
+st03, st10 and st1b share `Stg_intro_step` for the stage-intro handler.
+The st12 copy is a proposal because the FAKEMATCH history check sees the
+unrelated st1a routine at `func_80105DA0` under the same default name.
+The existing function comments describe the state transitions and camera and
+player restore. The `rec`, `pl` and `turn` names already describe their roles.
+
+st0a, st06 and st10 share `Stg_actor_shadow_step`. The st0c and st11 copies
+are proposals because the history check sees their default names on unrelated
+functions in st0b and st19. The existing comments describe transform saves,
+state dispatch, animation, timers, collision and the shadow draw.
+
+st0b's `Stg_actor_setup_model_animation` is a proposal because st03 uses
+`func_80104364` for another function. The proposed local name `table_rec`
+describes the sub-record passed to `func_80104404`. The history checker
+does not recognize `p` as a default name eligible for renaming.
+
+The five shadow handlers dispatch through an overlay data table indexed by
+the actor state at f09. Each table holds five handler addresses. The
+data names carry the overlay ID because the PC linker maps those symbols
+by unprefixed name and the table addresses differ.

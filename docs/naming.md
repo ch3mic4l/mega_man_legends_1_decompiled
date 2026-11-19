@@ -592,6 +592,21 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st03 0x8010F060` | `Stg_intro_step` | func | [m7-names64 r1](naming-log.md#m7-names64-r1) |
+| `st10 0x80109074` | `Stg_intro_step` | func | m7-names64 r1 |
+| `st12 0x80105DA0` | same | func | kept for now, proposed `Stg_intro_step` |
+| `st1b 0x80107DCC` | `Stg_intro_step` | func | m7-names64 r1 |
+| `st0a 0x80101F80` | `Stg_actor_shadow_step` | func | m7-names64 r1 |
+| `st06 0x80108520` | `Stg_actor_shadow_step` | func | m7-names64 r1 |
+| `st0c 0x80101E90` | same | func | kept for now, proposed `Stg_actor_shadow_step` |
+| `st10 0x80101510` | `Stg_actor_shadow_step` | func | m7-names64 r1 |
+| `st11 0x801007CC` | same | func | kept for now, proposed `Stg_actor_shadow_step` |
+| `st0b 0x80104364` | same | func | kept for now, proposed `Stg_actor_setup_model_animation` |
+| `st0a 0x80115900` | `St0a_shadow_handlers` | data | m7-names64 r1 |
+| `st06 0x80124964` | `St06_shadow_handlers` | data | m7-names64 r1 |
+| `st10 0x80113E90` | `St10_shadow_handlers` | data | m7-names64 r1 |
+| `st0c 0x8010CE80` | `St0c_shadow_handlers` | data | m7-names64 r1 |
+| `st11 0x80109C28` | `St11_shadow_handlers` | data | m7-names64 r1 |
 | `st19 0x80111B1C` | `St19_load_stage_request` | func | Copies a table row into the stage request at `D_800C3558`, sets the stage index to 0x19, and stores the supplied entry index. [m7-names61 r1](naming-log.md#m7-names61-r1) |
 | `st19 0x80114E60` | `St19_setup_stage_entry` | func | Selects sound and sub-record setup calls from the stage ID in `D_800C4C58`. [m7-names61 r1](naming-log.md#m7-names61-r1) |
 | `st17 0x80100BD0` | `St17_init_row_table` | func | Sets up a stage object and three row entries before calling `Stg_row_table_alloc`. [m7-names61 r1](naming-log.md#m7-names61-r1) |
@@ -2917,3 +2932,4 @@ add rows of the table above here.
 | `st13 0x801079DC` | `St13_request_area_message_once` | func | behaviour (m7-names58 r1, MATCHING): requests stage text slot 4, entry 7 when scenario flags 0x4C and 0x644 are clear. Sets the message latch 0x644 on request and clears the area state. |
 | `st03 0x8010E5C8`, `st05 0x80116668`, `st06 0x80115BAC`, `st08 0x80107C70`, `st0a 0x8010B938`, `st0c 0x801088B8`, `st10 0x801085DC`, `st12 0x80105308`, `st1b 0x80107334` | `Stg_leash_obj_init` | func | behaviour (m7-rulings2 r1, MATCHING, 9 copies): state 0 sets up the leash kind, saves its ground-relative position as home, seeds the wander countdown and starts animation. |
 | `st0b 0x8010AE94` | `St0b_init_oscillating_actor` | func | behaviour (m7-rulings2 r1, MATCHING): initializes the oscillation and signed yaw step for kind 0x1D. |
+| `st04 0x801067A8` | `St04_init_kind_13` | func | Kind 0x13 initializer. [Evidence](hard-m7-foundwork1.md) |
