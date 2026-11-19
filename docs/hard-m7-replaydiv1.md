@@ -7,7 +7,9 @@ from Redux in position, and later in damage, with no CD-count gap before the spl
 a pad sample that one side takes a pass before the other. This task compares RAM up to that pass and times the frame on
 both sides, to find out why the pad lands on a different pass. m7-replaydiv1fix r1 (the review's four P2s) replaced the stage
 timing with a revision-tagged run through the split pad read (j1509), measured the RNG draws, separated the first differences, and
-bounded the RAM claim to the passes and regions that were compared.
+bounded the RAM claim to the passes and regions that were compared. m7-replaydiv1fix2 r1 (that review's three P2s) derived each
+side's wait from its reset and the vblanks, named the compared fields and each leg's endpoint, and bounded the RNG claim to the
+split pass's loop top, all from j1509's kept summary with no new run.
 
 ## Result
 
@@ -15,15 +17,19 @@ All three legs split for **one shared reason, a vblank-phase difference at the l
 one side's `Frame_vsync_count` (0x80098888) at the loop top is below the limit 2, so it waits one vblank before `Pads_update`.
 The other side's count is 2 or more, so it does not wait. The scripted mask set at a loop top reaches the pad at the next vblank,
 so the waiting side reads the new edge in that pass and the other side reads it one pass later. No game function, FUNCTIONAL
-body, hook or HLE call gives a wrong value in the compared fields (below). In two legs, the measured thread stage
-`func_80012C80` (the PC's CPU-time charge, `PC_HOOK(cpu_threads)`, against Redux's `-interpreter` cycles) puts the two sides on
-opposite sides of the two-vblank budget on its own. In Main Gate Entry, it does not, and the attribution is qualified there (see
-"Frame timing").
+body, hook or HLE call gives a wrong value in the compared fields (below). On the stamped passes (split − 2 and split − 1), each
+side's count follows from where its previous reset falls against the vblanks and from the work after that reset ("Frame timing").
+In City Hall and Main Gate Through, the thread stage `func_80012C80` (the PC's CPU-time charge, `PC_HOOK(cpu_threads)`, against
+Redux's `-interpreter` cycles) keeps the waiting side waiting: with the other side's thread time, it would overrun the two-vblank
+budget. The other side's not waiting is set by its own overrun and, on three of those four passes, also by its phase alone. In
+Main Gate Entry, the phase alone holds both sides on the stamped passes. On every leg, the pass where the sides entered their
+regimes lies before the stamps, so that entry is consistent with the thread charge, not isolated.
 
 ### First differences, per leg (j1509, revision 5f08d32ae)
 
-"Raw" is any difference in a state-line field or the loop-top counter. "Phase" is the loop-top `Frame_vsync_count`. A "moved
-input" is a scripted edge on a pass where exactly one side waits. "Gameplay" is a state-line field other than `win`.
+"Raw" is any difference in a compared state-line field or the loop-top counter. "Phase" is the loop-top `Frame_vsync_count`. A
+"moved input" is a scripted edge on a pass where exactly one side waits. "Gameplay" is a compared state-line field other than
+`win`. The compared fields are the 50 that both sides' j1509 state lines carry, listed exactly under "Compared fields" below.
 
 | | City Hall Heal | Main Gate Entry | Main Gate Through |
 |---|---|---|---|
@@ -34,18 +40,35 @@ input" is a scripted edge on a pass where exactly one side waits. "Gameplay" is 
 | First moved input (of the moved edges before the split) | 7348 (30 moved of 857 edges) | 5730 (5 of 126) | 16234 (10 of 6,290) |
 | Split: moved edge that the player update acts on | 8110 (`RIGHT+DOWN` up, `RIGHT` down) | 5742 (`UP+R2+SQUARE` down, L1 held) | 16254 (`CROSS` down, UP+LEFT held) |
 | Waiting side at the split (reads the edge there) | PC | PC | Redux |
-| First gameplay difference on the state lines | 8111: `x`, `z` | 5743: `lock`, `fire` (m7-reduxchain3's lines, revision 1203a3f62; j1509's lines do not carry them and are equal through 5743) | 16255: `x`, `y`, `z` |
+| j1509 state lines compared | passes 1–8111 | passes 1–5743 | passes 1–16255 |
+| Last pass with all 49 gameplay fields equal (j1509) | 8110 | 5743 (the endpoint; none differs) | 16254 |
+| Fields that differ at the endpoint, split + 1 (j1509) | `win`, `x`, `z` | `win` only | `win`, `x`, `y`, `z` |
+| First gameplay difference in m7-reduxchain3's older lines (revision 1203a3f62, 54 common fields) | 8111: `x`, `z` | 5743: `lock`, `fire` (two fields j1509's lines do not carry) | 16255: `x`, `y`, `z` |
 
-The `win` residue at pass 1 is the stage window's word before any stage is loaded: 0 on the PC, a leftover value on Redux. The
-earlier moved edges have no lasting effect: at 7348 (`UP+RIGHT` up, `RIGHT` down), for example, the player walks a scripted path,
-and the mask is ignored. The state lines stay equal until the gameplay row above.
+The `win` residue at pass 1 is the stage window's word before any stage is loaded: 0 on the PC, a leftover value on Redux. It
+differs on every compared pass of every leg. The earlier moved edges have no lasting effect: at 7348 (`UP+RIGHT` up, `RIGHT`
+down), for example, the player walks a scripted path, and the mask is ignored.
+
+#### Compared fields
+
+The j1509 summary recorded the number of common fields (50) and the fields that differed, with their first pass; it did not
+record the key list. The list below is the key set of `redux/route_state.lua` at 5f08d32ae plus the `rand_calls` field that
+j1509's copy added; each key is also on the PC's state line, and the set has exactly the 50 keys the summary counts:
+`win`, `stage`, `area`, `chapter`, `pending_chapter`, `gmode`, `mode`, `msg`, `wsel`, `x`, `y`, `z`, `yaw`, `hp`, `hp_max`,
+`zenny_raw`, `sp_energy`, `boat_hp`, `boat_max`, `buster_attack`, `buster_energy`, `buster_range`, `buster_rapid`, `part0`,
+`part1`, `part2`, `canteen`, `canteen_max`, `rand_calls`, and the 21 scenario flags `flag21`, `flag44`, `flag49`, `flag53`,
+`flag68`, `flag521`, `flag523`, `flag534`, `flag535`, `flag536`, `flag537`, `flag538`, `flag539`, `flag53d`, `flag605`,
+`flag606`, `flag607`, `flag608`, `flag609`, `flag618`, `flag7e1`. The 49 gameplay fields are these without `win`.
 
 ### Why the earlier phase differences did not split
 
-A moved edge changes the game only when the player update acts on that pass's mask. Up to the gameplay row, the 49 gameplay fields that both
-sides' state lines carry (`area`, `chapter`, `gmode`, `hp`, `mode`, `stage`, `x`/`y`/`z`/`yaw`, `zenny_raw`, the parts, the
-buster, the canteen, 18 scenario flags, `rand_calls`, ...) are equal on every pass on all three legs (j1509). So none of the moved edges before the split changed one of those fields. Equality of fields that are not on
-the state line is bounded by "RAM comparison" below.
+A moved edge changes the game only when the player update acts on that pass's mask. In j1509, the 49 gameplay fields are equal
+on every pass from 1 to the "last pass with all equal" row above, on each leg. So none of the moved edges before the split
+changed one of those fields. This rests on j1509's summary (kept at the end of this doc), which is the retained evidence: the
+paired j1509 captures were deleted. m7-reduxchain3's older pairs (lane4 `build/pc/reduxchain3-r1/<leg>/`) are kept and can be
+compared again; the m7-replaydiv1fix review did so and found the first differences in the last table row, including Main Gate
+Entry's `lock` and `fire` at 5743, which j1509 cannot show. Equality of fields that are not on the state line is bounded by
+"RAM comparison" below.
 
 ## Frame timing (j1509, revision 5f08d32ae)
 
@@ -73,20 +96,51 @@ and Main Gate Entry 5742, that vblank comes inside the PC's wait (26 and 188), s
 does not wait, `Pads_update` runs at 7, and Redux applies the mask at 515 and 205, after the read. At Main Gate Through 16254,
 Redux waits, applies the mask at 322, and reads at 356. The PC does not wait and reads at 4, before its next vblank (463).
 
-What decides the wait is the work after the previous pass's counter reset:
-- **City Hall and Main Gate Through: the thread stage alone.** At 8108–8110, Redux's threads (1,140–1,189) are over the budget by
-  themselves, and the PC's (1,042–1,091, plus at most 8 of rest) are under it. So Redux never waits and the PC always waits. At
-  16252 and 16253, the two passes before the split, the PC's threads (1,471 and 1,287) are over the budget by themselves, and
-  Redux's (840 and 756) are well under it. The other stages
+What decides the count at the next top is where the counter reset falls against the vblanks, and the work after it. The count
+is the number of vblanks between the reset and the next top. The summary does not keep the reset stamps themselves, but it
+bounds each one: the reset falls after the vblank the side waited for (or after the top, on a side that does not wait) and
+before `Pads_update`. The reset is therefore placed within 0–19 kcycles. No vblank falls inside that interval, so the counts
+below are exact; the work and phase figures are given as ranges. Two cases follow from a vblank period of 564.4 kcycles:
+- an **overrun**: the work after the reset is at least 1,128.8 kcycles, so the next top counts 2 or more whatever the phase;
+- **phase**: the work is under 1,128.8, and the next top still counts 2 when the first vblank after the reset comes at most
+  (work − 564.4) after the reset. A side that has just waited resets 545–565 kcycles before its next vblank, so it counts 2 only
+  with an overrun. A side that does not wait resets wherever the top falls.
+
+Per stamped pass, from the reset to the next top. The last column, "with the other side's threads", replaces this side's
+thread time with the other side's, holds the rest of the pass and the vblank grid fixed, and recounts:
+
+| Leg, pass, side | reset after top | work after reset | first vblank after reset | count at next top | case | with the other side's threads |
+|---|---|---|---|---|---|---|
+| City Hall 8108, PC | 53–56 | 1,069–1,072 | +561–564 | 1 | under | next top 1,207: 2 (overrun) |
+| City Hall 8108, Redux | 0–7 | 1,164–1,171 | +86–93 | 2 | overrun | next top 1,089: 2 (phase) |
+| City Hall 8109, PC | 56–60 | 1,099–1,103 | +561–565 | 1 | under | next top 1,257: 2 (overrun) |
+| City Hall 8109, Redux | 0–7 | 1,207–1,214 | +44–51 | 3 | overrun | next top 1,116: 2 (phase) |
+| Main Gate Entry 5740, PC | 124 | 1,028 | +565 | 1 | under | next top 1,230: 1 |
+| Main Gate Entry 5740, Redux | 0–7 | 1,117–1,124 | +152–159 | 2 | phase | next top 1,046: 2 (phase) |
+| Main Gate Entry 5741, PC | 102–105 | 937–940 | +561–564 | 1 | under | next top 1,155: 1 |
+| Main Gate Entry 5741, Redux | 0–7 | 1,066–1,073 | +157–164 | 2 | phase | next top 960: 2 (phase) |
+| Main Gate Through 16252, PC | 0–4 | 1,479–1,483 | +417–421 | 2 | overrun | next top 852: 1 |
+| Main Gate Through 16252, Redux | 158–177 | 857–876 | +546–565 | 1 | under | next top 1,665: 2 (overrun) |
+| Main Gate Through 16253, PC | 0–4 | 1,294–1,298 | +64–68 | 3 | overrun | next top 767: 2 (phase) |
+| Main Gate Through 16253, Redux | 253–272 | 773–792 | +545–564 | 1 | under | next top 1,576: 2 (overrun) |
+
+Each count equals the side's counter at the next top in the first table. So:
+- **City Hall and Main Gate Through: the thread charge keeps the waiting side waiting.** The waiting side (the PC in City Hall,
+  Redux in Main Gate Through) has just reset after a vblank, so it would need an overrun to count 2, and its work after the reset
+  is under the budget on both stamped passes. With the other side's thread time, it would overrun on both. The side that does not
+  wait overruns on both passes, which guarantees its count. But its phase alone would also give 2 with the other side's thread
+  time on City Hall 8108 and 8109 (resets 44–93 kcycles before a vblank) and Main Gate Through 16253 (64–68): the cost is not
+  needed there. Only on Main Gate Through 16252 is the PC's thread cost needed for its count of 2 at 16253. The other stages
   differ by at most about 10 kcycles a pass (Redux's 7 of libraries before `Pads_update` and 10–13 of rest, against the PC's 4–8).
   The sound tick `func_8001A110` is inside "rest" and is not charged on the PC.
-- **Main Gate Entry: phase, not one pass's charge.** At 5740–5742, the work after the reset is under the budget on both sides
-  (PC 888–1,028 at 5740–5742, Redux 1,066–1,117 at 5740–5741). Redux still counts 2 at the top because its reset falls 159–220
-  kcycles before a vblank. The
-  PC's falls just after one, since it waited. The regimes split at 5730, outside the stamped passes. The stamps here cannot show
-  which earlier pass's work first put the PC into the wait regime. The thread stage is the only stage that differs by more than
-  about 10 kcycles on the stamped passes, and the PC's is 78–134 kcycles shorter on each. That is consistent with a thread-charge
-  cause, but this leg does not isolate it. Stamps at 5726–5730 would.
+- **Main Gate Entry: phase on the stamped passes.** The work after the reset is under the budget on both sides. Redux counts 2
+  because its reset falls 152–164 kcycles before a vblank; the PC counts 1 because it has just waited. With the other side's
+  thread time, neither count changes. The PC's thread stage is 78–134 kcycles shorter on each stamped pass, the only stage that
+  differs by more than about 10 kcycles.
+- **Entry into the regimes: consistent, not isolated, on all three legs.** The runs that end at the split begin at 8105, 5730
+  and 16252. The work that set the tops of those passes (8104, 5729 and 16251) and the phases before them are not stamped. The
+  stamps show what held each regime through the split, not which pass's work first put a side into it. Stage stamps at
+  8102–8105, 5726–5730 and 16249–16252 (the reset, the vblanks and the thread stage on both sides) would isolate it.
 
 The thread cost per pass therefore depends on the scene in a way that the PC's one-term fit (`PC_CPU_THREADS_PASS_DECICYCLES` plus
 `PC_CPU_RTPT_DECICYCLES` per GTE RTPT, made on the tree route's passes 5000–6869 in m7-inphase2) does not capture. Relative to
@@ -101,10 +155,14 @@ either side) or come during loads. The first is the same CD-load pass on every l
 
 Measured, not inferred. On Redux, each `rand` call (the stub at 0x8007FE50) is caught at entry with its return address, and the
 returned `v0` is read at that return address (8, 14 and 29 call sites, taken from the lane4 m7-reduxchain3 traces; 0 calls were
-missed). Every draw from the first call to the split pass's loop top (15,404, 3,224 and 58,194 calls, the same counts as the PC)
-equals the sequence x = x × 0x41C64E6D + 0x3039, out = (x >> 16) & 0x7FFF, from 0x00AFB97F. On the PC, `psyq_rand`'s state
-(`src/pc/psyq/libkernel.c`) at every loop top 1 … split + 1 equals that recurrence applied `rand_calls` times to the same start.
-So both sides drew the same sequence through the split pass.
+missed). On the PC, `psyq_rand`'s state (`src/pc/psyq/libkernel.c`) is read at every loop top 1 … split + 1. At the split
+pass's loop top, both sides had made the same number of calls: 15,404 / 15,404 (City Hall), 3,224 / 3,224 (Main Gate Entry) and
+58,194 / 58,194 (Main Gate Through). Every Redux draw read (15,411, 3,231 and 58,199, to the end of the run) equals the sequence
+x = x × 0x41C64E6D + 0x3039, out = (x >> 16) & 0x7FFF, from 0x00AFB97F. The PC's state at each of its loop tops equals that
+recurrence applied `rand_calls` times to the same start. So both sides drew the same sequence **up to the split pass's loop top**,
+the last point where the summary records both sides' counts. Within the split pass, Redux's further draws (7, 7 and 5) are on
+the sequence, and so is the PC's state at split + 1, but the summary does not record the PC's call count at split + 1, so equal
+draws inside the split pass are not claimed. That count on both sides at the split + 1 top would extend the claim.
 
 ## RAM comparison (j1496, the earlier run)
 
@@ -116,7 +174,8 @@ from 500, split − 50, and split − 5 … split + 2. **The regions compared we
 (4 × 0x5A4), its in-use word and the lock target. At those passes, in those regions, the bytes were equal on all three legs up to
 and including the split pass's loop top, except for the residues below. Nothing was compared between the dumped passes or outside
 those regions. The dumps and their comparator were deleted at the end of m7-replaydiv1, so this claim rests on that task's run
-and cannot be checked again from files. The pass-by-pass state-line equality above (j1509) is the claim that can be checked now.
+and cannot be checked again from files. The state-line equality above rests on j1509's kept summary; the older
+m7-reduxchain3 pairs are the lines that can still be compared again.
 
 Residues at the dumped passes (none feeds a state-line field before the split):
 - `Frame_vsync_count`: the cause above.
@@ -133,14 +192,15 @@ Residues at the dumped passes (none feeds a state-line field before the split):
   `Player_work` +0x174 (its flags) matches on every dump.
 - From the split onward, `Player_work`, the pools' positions (+0x14..+0x26, +0x80) and the rest follow the moved input.
 
-RNG: `rand_calls` is equal through 8110 / 5742 / 16254 (state lines, as m7-reduxchain3 found). The PC's `psyq_rand` seed is
-native (`src/pc/psyq/libkernel.c`) and is not in the dump. Equal call counts with equal gameplay give equal draws.
+RNG: the PC's `psyq_rand` state is native (`src/pc/psyq/libkernel.c`) and is not in the dump. The draws were measured in j1509
+instead ("RNG" above): equal on both sides up to the split pass's loop top.
 
 ## Fix: none
 
 No PC-side bug was found: in the compared fields, the game code runs the same on both sides. The difference is the vblank
-phase, and the CPU-time model's estimate of `func_80012C80` decides it in City Hall and Main Gate Through (in Main Gate Entry it is
-consistent with it, but not isolated). That estimate is an HLE timing approximation fitted to Redux on one route. Refitting it changes the timing of every `cpu`-mode
+phase. On the stamped passes, the CPU-time model's estimate of `func_80012C80` is what keeps the waiting side waiting in City
+Hall and Main Gate Through; in Main Gate Entry the phase holds both sides, and on all three legs the entry into the regimes is
+consistent with the estimate but not isolated. That estimate is an HLE timing approximation fitted to Redux on one route. Refitting it changes the timing of every `cpu`-mode
 replay, including every recorded release leg, and Redux is not hardware either. That is the user's call (question below).
 `make check` stays byte-identical; the only code change is the diagnostic `--jev-ramdump` option (`src/pc/game/jev_link.c`,
 `pc_main.c`; test `tests/test_jev_ramdump.py`).
@@ -194,3 +254,5 @@ Main Gate Through (split 16254): fv differs on 3551 of 16254 tops, first 4535, f
   16252 fv 3/1 wait 4/177 thr 1471/840 next 1483/1034 | 16253 fv 2/1 wait 4/272 thr 1287/756 next 1298/1045
   16254 fv 3/1 wait 4/356 thr 1110/667 | PC Pads +4, next vblank +463 | Redux mask +322, Pads +356
 ```
+The summary's "50 common fields" are the keys listed under "Compared fields" (the summary kept their number, not their names).
+Its `calls at <split> top` figures are the last two-sided call counts; the PC's count at split + 1 was not printed.
