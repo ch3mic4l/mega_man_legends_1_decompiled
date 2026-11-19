@@ -898,20 +898,20 @@ void func_8012BD2C(StgRec *obj) {
         if (!(D_80098A58 & 0x08000000)) {
             /* the low byte is taken into a local before the row address is formed: written inside the index the compiler masks it after the adds (the original masks in the branch's delay slot) */
             /* NEEDED (formlint): mask `& 0xFF` removed: 1 differing line. */
-            u32 k = D_80098A58 & 0xFF;
+            u32 pick = D_80098A58 & 0xFF;
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             u8 *row = (s8)obj->f0E * 5 + D_801378BD;
-            /* NEEDED (formlint): local `e`: u8 -> u32: 22 differing lines, size 584 -> 580 B. */
-            /* NEEDED (formlint): local `e`: u8 -> s32: 22 differing lines, size 584 -> 580 B. */
-            u8 e = row[k]; /* narrow: a u32 or s32 local drops the `andi` that narrows the entry before the 0xFF test (22 differing lines, 584 -> 580 B) */
+            /* NEEDED (formlint): local `entry`: u8 -> u32: 22 differing lines, size 584 -> 580 B. */
+            /* NEEDED (formlint): local `entry`: u8 -> s32: 22 differing lines, size 584 -> 580 B. */
+            u8 entry = row[pick]; /* narrow: a u32 or s32 local drops the `andi` that narrows the entry before the 0xFF test (22 differing lines, 584 -> 580 B) */
 
-            if (e == 0xFF) {
+            if (entry == 0xFF) {
                 obj->f09 = 0;
                 obj->state = 0;
                 obj->f08 += 1;
                 return;
             }
-            obj->f0F = e;
+            obj->f0F = entry;
             func_80017C30(9);
             obj->state += 1;
         }
@@ -975,7 +975,7 @@ s32 func_8012BA14(StgRec *r);
  * func_80053AA4(2), func_80053AA4(3), func_8001D854(0x40).
  * The count is the zero word of record f0F * 3 of D_800C1B94 (three Rec16 records per entry; f0F is 0..2, the entries of D_801378BD's rows). */
 void func_8012BF74(StgRec *obj) {
-    s32 idx;
+    s32 entry;
     /* NEEDED (formlint): local `count`: s8 -> s32: 22 differing lines, size 640 -> 632 B. */
     s8 count; /* stays s8 like the field f0D: widening it to s32 changes 23 lines */
 
@@ -999,16 +999,16 @@ void func_8012BF74(StgRec *obj) {
         obj->f09 += 1;
         if (D_80138018 != 0) {
             /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
-            idx = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-            if (D_800C1B94[idx * 3].zero == 3 && Sce_flag_test(idx + 0x201) == 0) {
+            entry = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
+            if (D_800C1B94[entry * 3].zero == 3 && Sce_flag_test(entry + 0x201) == 0) {
                 obj->state = 3;
             } else {
                 obj->state = 2;
             }
         } else {
             /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
-            idx = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-            if (D_800C1B94[idx * 3].zero == 3 && Sce_flag_test(idx + 0x201) == 0) {
+            entry = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
+            if (D_800C1B94[entry * 3].zero == 3 && Sce_flag_test(entry + 0x201) == 0) {
                 obj->state = 5;
             } else {
                 obj->state = 4;
@@ -1020,8 +1020,8 @@ void func_8012BF74(StgRec *obj) {
         /* fall through */
     case 0:
         /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
-        idx = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-        if (((St05TrialRec *)obj)->timer >= D_801379E4[idx].limit[D_800C1B94[idx * 3].zero]) {
+        entry = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
+        if (((St05TrialRec *)obj)->timer >= D_801379E4[entry].limit[D_800C1B94[entry * 3].zero]) {
             obj->state = 1;
             obj->f09 += 1;
         }
@@ -1185,7 +1185,7 @@ void func_8012C4F4(StgRec *obj) {
  * The request and the advance of f0B are written in every arm (cc1 merges the tails).
  * The count is the zero word of record f0F * 3 of D_800C1B94 (three Rec16 records per entry; f0F is 0..2, the entries of D_801378BD's rows). */
 void func_8012C6A0(StgRec *obj) {
-    u32 n;
+    u32 count;
 
     switch (obj->f0B) {
     case 0:
@@ -1194,10 +1194,10 @@ void func_8012C6A0(StgRec *obj) {
             func_8001E3F0(7);
             func_80053A08(0, 0x37);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 23 differing lines, size 400 -> 420 B. */
-            n = D_800C1B94[(s8)obj->f0F * 3].zero;
-            if (n < 3) {
+            count = D_800C1B94[(s8)obj->f0F * 3].zero;
+            if (count < 3) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 25 differing lines, size 400 -> 416 B. */
-                D_800C1B94[(s8)obj->f0F * 3].zero = n + 1;
+                D_800C1B94[(s8)obj->f0F * 3].zero = count + 1;
             }
             obj->f0B += 1;
         }

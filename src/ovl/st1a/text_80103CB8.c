@@ -27,7 +27,8 @@ extern s16 D_800B55EA;
  * arrays, so the source and destination never overlap (m7-ubmisc1). */
 void func_80103CB8(StgRec *record) {
     u16 frame;
-    u8 slot;
+    /* NEEDED (formlint): local `slot`: u8 -> u32 or s32: 6 differing lines. */
+    u8 slot; /* the owner point picked, 0..13 */
     StgFx *effect;
     u32 source_address;
 
