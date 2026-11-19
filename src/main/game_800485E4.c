@@ -8014,9 +8014,8 @@ s32 func_8005A598(MojiSlot *slot) {
  * slot's data (+0x44) with the command's bytes +1 and +2 (func_8005382C) and unmark; bit 0x4000 sounds 0x82 and, with no entry marked, marks the entry at +0x71 + D_8009899C (D_80098851), else swaps that
  * entry of D_800B5604 with the marked one, calls func_80061320, keeps +0x79 = +0x71 and unmarks. With no button, by the list position x = D_8009899C and the limit y = D_800989D4 (both bytes): x not 0 and
  * below y starts the screen effect 0x20018 in slot 0 and 0x20019 in slot 1; x not 0 and not below y only the first; x = 0 and y above 0 starts 0x20019 in slot 0.
- * FUNCTIONAL: 3 lines off in the NON_MATCHING build, the register of the sum +0x71 + D_8009899C stored in D_80098851 (v0/v1 in the original, a0/v1 here; the permuter, 20 minutes, best 20;
- * src/pc/functest/func_8005A634.c). */
-#ifdef NON_MATCHING
+ * Equivalence test: src/pc/functest/func_8005A634.c (kept). */
+/* FAKEMATCH(F1, edited body): the mark store D_80098851 = +0x71 + D_8009899C sits in a one-statement do { } while (0) block (refused 2026-11-03; F1 class 2026-11-18) */
 s32 func_8005A634(MojiSlot *slot) {
     u8 *entry;
     u8 *list;
@@ -8057,8 +8056,9 @@ s32 func_8005A634(MojiSlot *slot) {
                 D_80098851 = 0xFF;
                 return 0;
             }
-            old = (u8)slot->b71;
-            D_80098851 = old + D_8009899C;
+            do {
+                D_80098851 = slot->b71 + D_8009899C;
+            } while (0);
             return 0;
         }
         if (D_8009899C != 0 && D_8009899C < D_800989D4) {
@@ -8080,9 +8080,6 @@ s32 func_8005A634(MojiSlot *slot) {
     slot->cnt--;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A634);
-#endif
 
 /* A text-script command: steps the glyph column by 12 and the draw position by 1. */
 void Moji_draw_ED_advance12(MojiSlot *slot) {
