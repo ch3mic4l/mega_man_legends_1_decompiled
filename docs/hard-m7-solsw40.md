@@ -136,7 +136,7 @@ isolated plain figures above.
 | main `func_80019210` | 36 | 205 | 692 / 692 | Fresh miss above. |
 | main `func_80019DE0` | 39 | 955 | 436 / 436 | Untried; default-volume and reset-loop constants already combined in prior solsw8; mainthird1, retry3a. No repeated constant probe. |
 | main `func_8001AEF0` | 41 | 350 | 1028 / 1024 | Fresh miss above. |
-| st1b `func_80107DCC` | 50 | 1073 | 440 / 472 | Untried; always-zero s16 arithmetic remains refused, explicitly outside constant ruling. retry10b, prior solsw21. |
+| st1b `Stg_intro_step` | 50 | 1073 | 440 / 472 | Untried; always-zero s16 arithmetic remains refused, explicitly outside constant ruling. retry10b, prior solsw21. |
 | main `func_8001B89C` | 93 | 4534 | 676 / 688 | Untried; argument-address CSE / saved-register hoist, D1 closed. mainrule1 and prior solsw8/15 summarize maineleventh1, lane6gap1, d1lane1. |
 | st0a `func_80110D60` | 110 | 2340 | 764 / 764 | Untried; defined vector/packet copies and call scheduling. stagebig1 follow-up, stagefam7, retry7b, prior solsw21. |
 | st0a `func_80110AC4` | 164 | 11095 | 656 / 668 | Untried; shot-family loops and copy scheduling. stagefam7, stageasm50, retry7b, prior solsw21. |
@@ -148,8 +148,8 @@ isolated plain figures above.
 `tools/families.py --json` identifies these foreign copies; none is in the pool,
 so none was touched and no form was ported:
 
-- st1b `func_80107DCC` (472 B): st03 `func_8010F060`, st08 `func_80108D18`,
-  st10 `func_80109074`, st12 `func_80105DA0`, st13 `func_80110E1C`.
+- st1b `Stg_intro_step` (472 B): st03 `Stg_intro_step`, st08 `func_80108D18`,
+  st10 `Stg_intro_step`, st12 `func_80105DA0`, st13 `func_80110E1C`.
 - st0a `func_80110D60` (764 B): st0b `func_80110540`, st17 `func_80111780`,
   st19 `func_8010ABC0`.
 - st0a `func_80110AC4` (668 B): st0b `func_801102A4`, st17 `func_801114E4`,

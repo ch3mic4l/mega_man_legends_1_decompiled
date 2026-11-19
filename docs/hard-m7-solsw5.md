@@ -45,7 +45,7 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/main/game_8003BE40.c` | `func_8003EEC0` | 6 | unchanged; miss | `a945233aa` | 1 | 11-02 named const local: aim_mode probe did not match |
 | `src/ovl/st0b/text_80101270.c` | `func_801048FC` | 6 | unchanged; miss | `a945233aa` | 1 | 11-01 named brightness constant: probe did not match |
 | `src/ovl/st05/text_801060D4.c` | `func_8010A9EC` | 6 | unchanged; untried | `a945233aa` | 0 | Real typed shadow already tried; no new form |
-| `src/ovl/st06/text_80107B94.c` | `func_80108520` | 7 | unchanged; untried | `a945233aa` | 0 | Real typed shadow already tried; no new form |
+| `src/ovl/st06/text_80107B94.c` | `Stg_actor_shadow_step` | 7 | unchanged; untried | `a945233aa` | 0 | Real typed shadow already tried; no new form |
 | `src/ovl/st1a/text_8011C870.c` | `func_80122DEC` | 8 | unchanged; untried | `a945233aa` | 0 | Keep real callee ABI; prior zero uses devices |
 | `src/ovl/st1a/text_8011C870.c` | `func_80122FA0` | 8 | unchanged; untried | `a945233aa` | 0 | Keep real callee ABI; prior zero uses devices |
 | `src/ovl/st0b/text_80101270.c` | `func_801071D0` | 11 | unchanged; untried | `a945233aa` | 0 | Keep real three-argument row-creator ABI |

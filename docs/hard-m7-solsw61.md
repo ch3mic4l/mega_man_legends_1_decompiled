@@ -103,12 +103,12 @@ not omitted from the census. Every code body remains at base commit `3c69430867b
 | func_80116104 / st09 | MATCH; 220 / 220 | untried / 0 | Early CC address serves one D4 access across a call; D7 remains refused. `hard-m7-stagefam2.md`, prior solsw47. |
 | func_801161E0 / st09 | MATCH; 268 / 268 | untried / 0 | Early CC address serves only EC flags across calls; no second honest field use. `hard-m7-stagefam2.md`, prior solsw47. |
 | func_8011661C / st09 | MATCH; 168 / 168 | untried / 0 | Repeated D6 reads count as one distinct field under the 11-02 ruling; old early-pointer form stays FUNCTIONAL. `hard-m7-stagefam2.md`, prior solsw47. |
-| func_8010F060 / st03 | 50 / 1073; 440 / 472 | untried / 0 | Always-zero turn arithmetic is not the reused-mask exception. `hard-m7-stagefam5.md`, `hard-m7-retry10b.md`, prior solsw47/53/54. |
+| Stg_intro_step / st03 | 50 / 1073; 440 / 472 | untried / 0 | Always-zero turn arithmetic is not the reused-mask exception. `hard-m7-stagefam5.md`, `hard-m7-retry10b.md`, prior solsw47/53/54. |
 | func_8011137C / st03 | 25 / 1213; 428 / 424 | untried / 0 | Typed route/narrow heading/reload/tail forms already tried. Prior solsw54 inspected actual route siblings: neither original 0x28 frame covers the gap from this original 0x48 frame. No union of sibling slots. `hard-m7-stagefam5.md`, prior solsw54. |
 | func_80111458 / st19 | 10 / 725; 256 / 268 | untried / 0 | Field reload versus global-store scheduling remains; raw-offset reload/range-test devices refused. Complete switch-arm duplication already misses. `hard-m7-stageasm41.md`, prior solsw13/24/42. |
 | func_80111B1C / st19 | 23 / 1115; 236 / 236 | untried / 0 | Typed rows/cursors, store orders, chained sentinels and index/flag reuse already miss; no empty reload barrier. `hard-m7-stageasm4.md`, prior solsw13/24/42. |
 | func_80101420 / st05 | MATCH; 712 / 712 | untried / 0 | Interior player-mode pointer and PS1 residue remain; real full-player/defined-fourth-word forms already miss. `hard-m7-devsweep2.md`, `hard-m7-stageasm49.md`, `hard-m7-stagesingle1.md`, prior solsw29. |
-| func_80107DCC / st1b | 50 / 1073; 440 / 472 | untried / 0 | Same always-zero turn-arithmetic family as owned st03 F060; current rulings do not permit it. `hard-m7-stagefam5.md`, `hard-m7-retry10b.md`, prior solsw47. |
+| Stg_intro_step / st1b | 50 / 1073; 440 / 472 | untried / 0 | Same always-zero turn-arithmetic family as owned st03 F060; current rulings do not permit it. `hard-m7-stagefam5.md`, `hard-m7-retry10b.md`, prior solsw47. |
 
 ## Exact families and ownership
 

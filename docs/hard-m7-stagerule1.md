@@ -395,9 +395,9 @@ other exclusions were left alone. All sizes below are generated / target bytes; 
 | F760 st00 `func_8010C6B8` | 40 / 3943 / 356:360 | unchanged | Typed cursor increment is 44 / 4063; width and increment variants unchanged. |
 | F760 st02 `func_80102ADC` | 42 / 3953 / 356:360 | unchanged | Typed cursor increment is 46 / 4073; width and increment variants unchanged. |
 | F193 st0c `func_80101E90` | 42 / 3483 / 612:644 | 7 / 285 / 640:644 | Typed effect tail and aggregate transform snapshots. |
-| F193 st06 `func_80108520` | 92 / 5230 / 684:644 | 7 / 285 / 640:644 | Same defined-C form, original signature retained. |
-| F193 st0a `func_80101F80` | 92 / 5230 / 684:644 | 7 / 285 / 640:644 | Same form. |
-| F193 st10 `func_80101510` | 92 / 5230 / 684:644 | 7 / 285 / 640:644 | Same form. |
+| F193 st06 `Stg_actor_shadow_step` | 92 / 5230 / 684:644 | 7 / 285 / 640:644 | Same defined-C form, original signature retained. |
+| F193 st0a `Stg_actor_shadow_step` | 92 / 5230 / 684:644 | 7 / 285 / 640:644 | Same form. |
+| F193 st10 `Stg_actor_shadow_step` | 92 / 5230 / 684:644 | 7 / 285 / 640:644 | Same form. |
 | F193 st11 `func_801007CC` | 92 / 5230 / 684:644 | 7 / 285 / 640:644 | Same form. |
 
 F760: the 11-01 typed-array cursor ruling was tried on both bodies. Raw cursor values still carry PS1 low-RAM/KSEG0/KSEG1
@@ -555,9 +555,9 @@ Master already contains the stagerule2 work on every member requested here. Fres
 | F760 (current F763) st00 `func_8010C6B8` | 40 / 3943 / 356:360 |
 | F760 (current F763) st02 `func_80102ADC` | 46 / 3693 / 356:360 |
 | F193 st0c `func_80101E90` | 7 / 285 / 640:644 |
-| F193 st06 `func_80108520` | 7 / 285 / 640:644 |
-| F193 st0a `func_80101F80` | 7 / 285 / 640:644 |
-| F193 st10 `func_80101510` | 7 / 285 / 640:644 |
+| F193 st06 `Stg_actor_shadow_step` | 7 / 285 / 640:644 |
+| F193 st0a `Stg_actor_shadow_step` | 7 / 285 / 640:644 |
+| F193 st10 `Stg_actor_shadow_step` | 7 / 285 / 640:644 |
 | F193 st11 `func_801007CC` | 7 / 285 / 640:644 |
 
 F760: four scratch variants per copy leave its figure unchanged: increment the typed cursor before reading its next id

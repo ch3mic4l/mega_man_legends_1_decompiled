@@ -6,7 +6,7 @@ Landed MATCHING (no row needed): `func_8010925C`, `func_80108AC8` (typed `St10In
 
 | Function | Unit | Size (ours / expected) | Lines off | Result |
 |---|---|---|---|---|
-| `func_80109074` | `text_80108C68` | 440 / 472 | 46-50 | FUNCTIONAL (`st12_func_80105DA0`, which runs it and the st12, st03 and st1b twins). Five device-free forms; the plain form is 440 B, farm permuter best score 520. |
+| `Stg_intro_step` | `text_80108C68` | 440 / 472 | 46-50 | FUNCTIONAL (`st12_func_80105DA0`, which runs it and the st12, st03 and st1b twins). Five device-free forms; the plain form is 440 B, farm permuter best score 520. |
 | `func_80106FF4` | `text_8010558C` | 200 / 212 | 13 | FUNCTIONAL (`st10_Stg_timed_retreat_step`, also runs the st0c and st11 twins). Score 414; hand mutant `0x2F` killed.; MATCHING in m7-famport3 (see hard-m7-famport3.md) |
 | `func_80103010` | `text` | 352 / 364 | 22 | FUNCTIONAL (`st10_func_80103010`). Score 454; hand mutant `+0x801` killed; 14 model-only controls. The final `sh` goes to rec+0x350 (`StgSubTail.f8`). |
 | `func_801083B4` | `text_8010558C` | 84 / 88 | 8 | Skipped: identical asm still `INCLUDE_ASM` in st0a (`func_8010B710`). Five device-free forms, score 140. The permuter job `tqfnxq05` was lost before collection (the farm no longer has it).; MATCHING in m7-famport3 (see hard-m7-famport3.md) |
@@ -24,7 +24,7 @@ The same asm is still `INCLUDE_ASM` in a guarded overlay, so the copy there is o
 | `func_801080E8` | st0a `func_8010B444` |
 | `func_80107940` | st0a `func_8010AC9C` |
 | `func_801081EC` | st0a `func_8010B548` |
-| `func_80101510` | st0a `func_80101F80`, st06 `func_80108520` |
+| st10 `Stg_actor_shadow_step` | st0a `Stg_actor_shadow_step`, st06 `Stg_actor_shadow_step` |
 | `func_80107D4C` | st0a `func_8010B0A8` |
 | `func_80106CD0` | st0a `func_8010A02C` |
 | `func_80106680` | st0a `func_801099DC` |

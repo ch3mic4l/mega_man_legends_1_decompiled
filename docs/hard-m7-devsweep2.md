@@ -7,12 +7,12 @@ Range base: the master merge `359cd9866`. Per function: (a) the plain form (`too
 
 ## The D4 miss (item 1)
 
-`func_80109074` (st10) parks `s16 turn = 0` (read in two statements: added to `f56` and tested `== 0`) and reads the state byte before the Player_work address `so cc1 schedules the load first`.
+`Stg_intro_step` (st10) parks `s16 turn = 0` (read in two statements: added to `f56` and tested `== 0`) and reads the state byte before the Player_work address `so cc1 schedules the load first`.
 `devicelint` missed both: D4 only counted a constant local read exactly once, and D10 matched `scheduler`/`scheduling` but not `schedules`. Fixed in `[tools] 571a38687` with tests:
 - **D4** now flags any never-changed numeric constant local read in more than one statement (a `const` local passes; a name or a comment no longer exempts it). Census after the rule fix: D4 0 -> 20.
 - **D10** matches `cc1/the original/order schedules`, `schedules differently/like/ahead/earlier`, `load/prologue/store schedule` (D10 153 -> 205, 603 findings in all).
 - Follow-up `[tools] 9f1444b44`: D10 leaves the game's *thread scheduler* and animation `N-frame size` alone (two false positives).
-`func_80109074` and its st08 sibling `func_80108D18` were demoted to FUNCTIONAL (outcome c; commits `c8dbe6977`, `237f9c932`), like the other functions the extended D4 listed. I did not record the plain form's diff size for them.
+`Stg_intro_step` and its st08 sibling `func_80108D18` were demoted to FUNCTIONAL (outcome c; commits `c8dbe6977`, `237f9c932`), like the other functions the extended D4 listed. I did not record the plain form's diff size for them.
 (I did not check whether the two copies the walkstops1 review named are still on master.)
 
 ## Outcome counts
@@ -40,7 +40,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_801047E0 | st07 | c FUNCTIONAL | devicelint D4, 1 parked in a local; m7-repromote3: plain form 27 differing lines (score 1010) | bd0bce93c |
 | func_80108D18 | st08 | c FUNCTIONAL | devicelint D4/D10, a zero in an s16 local added and tested; m7-repromote3: plain form 46 differing lines, 440 vs 472 B (score 1053) | 237f9c932 |
 | func_80111680 | st0a | c FUNCTIONAL | devicelint D4, a limit parked in a local; m7-repromote3: plain form 24 differing lines (score 1820) | 5a2de1e02 |
-| func_80109074 | st10 | c FUNCTIONAL | devicelint D4/D10, the walkstops1 review's zero-in-an-s16-local form; m7-repromote3: plain form 46 differing lines, 440 vs 472 B (score 1053) | c8dbe6977 |
+| Stg_intro_step | st10 | c FUNCTIONAL | devicelint D4/D10, the walkstops1 review's zero-in-an-s16-local form; m7-repromote3: plain form 46 differing lines, 440 vs 472 B (score 1053) | c8dbe6977 |
 | func_801003A0 | st15 | c FUNCTIONAL | devicelint D4, a bit constant parked in a local; m7-repromote2: the literal `~2`/`2` form is 17 differing lines (andi 0xFD instead of the register mask) | c2ac9df38 |
 | func_801003D8 | st16 | c FUNCTIONAL | devicelint D4, -3 parked in a local; m7-repromote2: the literal `~2` form is 9 differing lines, 68 vs 76 B (andi 0xFD instead of the register mask) | 49dcac35c |
 | func_80113894 | st17 | c FUNCTIONAL | devicelint D4, the stride 2 parked in a local; m7-repromote3: plain form (literal 2): 7 differing lines, 468 vs 476 B (score 235) | 5b89cd8f0 |

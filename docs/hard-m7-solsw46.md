@@ -100,7 +100,7 @@ took under one focused minute, apart from the separately documented logo investi
 | st06/text_80107B94 | func_8010C0F4 | 2 / 10 | untried; overlapping word/halfword initialization order; independent-store rule does not cover overlap; stagefam6 |
 | st00/text_8010A9C8 | func_8010C6B8 | 40 / 3943; 356 / 360 B | untried; early counter address and volatile cursor remain refused; stagefam6, prior solsw22 |
 | st00/text_8010A9C8 | func_80110070 | MATCH, 244 B | untried; three position self-stores are D2, not independent useful stores; stagefam4, prior solsw4 |
-| st10/text | func_80101510 | 7 / 285; 640 / 644 B | untried; dependent shadow copy/y update and call setup; typed shadow/snapshot/copy forms already tried; solsw2, solsw32 |
+| st10/text | Stg_actor_shadow_step | 7 / 285; 640 / 644 B | untried; dependent shadow copy/y update and call setup; typed shadow/snapshot/copy forms already tried; solsw2, solsw32 |
 | st10/text | func_80101F5C | 55 / 4819; 408 / 388 B | untried; direct/copy body still misses; one masked halfword cannot justify early subrecord pointer; solsw32, solsw34 ruling |
 | main/game_80063058 | func_80063334 | 4 / 275 | fresh miss above; hold constant placement remains |
 | st06/text_80105D20 | func_80105D20 | MATCH, 2296 B | untried; unsupported frame gap plus global mode address across call; unrelated frame donor explicitly rejected; solsw4 review, solsw30 |

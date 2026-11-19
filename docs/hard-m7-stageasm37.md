@@ -9,7 +9,7 @@ The linked ELF was initially stale, so these are conservative symbol-name compar
 |---|---|---|---|---|---|
 | `func_8010DF54` | st0e/text_80109094 | FUNCTIONAL | 177 | 888 / 864 B | Defined low-half argument packing and memcpy entry reads differ in frame, instruction selection and allocation from the target's unwritten upper halves. Carried st14 `func_801059A8`; st0e table and line-helper identities remain local. |
 | `func_8010E424` | st0e/text_80109094 | FUNCTIONAL | 124 | 740 / 920 B | Typed draw-move packets and ordering-table links differ in scheduling, stack use and allocation. Carried st14 `func_80112868` with st0e scroll rows. |
-| `func_80108520` | st06/text_80107B94 | FUNCTIONAL | 92 | 684 / 644 B | Complete actor view, memcpy transform snapshots and defined-width updates differ in allocation/scheduling. Carried st0a `func_80101F80`, preserving the existing exact `StgRec *` entry type. |
+| `Stg_actor_shadow_step` | st06/text_80107B94 | FUNCTIONAL | 92 | 684 / 644 B | Complete actor view, memcpy transform snapshots and defined-width updates differ in allocation/scheduling. Carried st0a `Stg_actor_shadow_step`, preserving the existing exact `StgRec *` entry type. |
 | `func_8010A924` | st19/text_80107898 | FUNCTIONAL | 172 | 688 / 668 B | Defined wrapping arithmetic and full/low-half time intermediates change allocation and instruction choice. Carried st0a `func_80110AC4`. |
 | `func_8010ABC0` | st19/text_80107898 | FUNCTIONAL | 175 | 712 / 764 B | Defined wrapping packet arithmetic, signed row divisors and low-half radial coordinates change allocation and instruction choice. Carried st0a `func_80110D60`. |
 | `func_80104A80` | st0e/text_8010148C | retry, original FUNCTIONAL retained | 7 | 168 / 180 B | A typed tint subrecord serves three stores; direct `f387` access removes the other early single-use raw address. The saved register, store base and restore sequence remain different (score 333). Required 30-minute farm permuter: `w4bq4okk` (task result in the report). The measured typed candidate is not committed; the original FUNCTIONAL body is retained unless a device-free match is validated. |
@@ -41,7 +41,7 @@ All mutants were restored and every family test passed again.
 
 - Spark family: st1a `func_80128F2C` (lane1; still ASM on merged master).
 - Scroll family: st09 `func_801174E0` (lane3) and st11 `func_801090A8` (decomp).
-- Actor tick: st05 `func_8010A9EC` (lane3; already FUNCTIONAL), st0c `func_80101E90`, st10 `func_80101510`, st11 `func_801007CC` (decomp).
+- Actor tick: st05 `func_8010A9EC` (lane3; already FUNCTIONAL), st0c `func_80101E90`, st10 `Stg_actor_shadow_step`, st11 `func_801007CC` (decomp).
 - Expanding ring: st0b `func_801102A4`, st17 `func_801114E4` were already FUNCTIONAL on master; unchanged.
 - Fading ring: st0b `func_80110540`, st17 `func_80111780` were already FUNCTIONAL on master; unchanged.
 

@@ -150,7 +150,7 @@ Ruling examined: 11-01 typed array-walking cursor. About 1 active minute.
 | `func_80116104` | 0 | 0 | 220/220 |
 | `func_801161E0` | 0 | 0 | 268/268 |
 | `func_8011661C` | 0 | 0 | 168/168 |
-| `func_80101510` | 7 | 285 | 640/644 |
+| `Stg_actor_shadow_step` | 7 | 285 | 640/644 |
 | `func_80101F5C` | 55 | 4819 | 408/388 |
 | `func_80103498` | 38 | 704 | 540/552 |
 | `func_8012B788` | 60 | 1810 | 368/372 |

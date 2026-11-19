@@ -128,8 +128,8 @@ Screened rows took less than one active minute each, excluding shared census.
 ported because no promotion survived. Every copy outside the function pool
 was left untouched, including copies in an assigned source file.
 
-- 644 B: st06 `func_80108520`; outside pool: st05 `func_8010A9EC`,
-  st0a `func_80101F80`, st0c `func_80101E90`, st10 `func_80101510`, st11 `func_801007CC`.
+- 644 B: st06 `Stg_actor_shadow_step`; outside pool: st05 `func_8010A9EC`,
+  st0a `Stg_actor_shadow_step`, st0c `func_80101E90`, st10 `Stg_actor_shadow_step`, st11 `func_801007CC`.
 - 388 B: st06 `func_80108F6C`; outside pool: st05 `func_8010B438`,
   st0a `func_801029CC`, st0c `func_801028DC`, st10 `func_80101F5C`, st11 `func_80101218`.
 - 552 B: st06 `func_8010A684`; outside pool: st03 `func_80108EC0`,

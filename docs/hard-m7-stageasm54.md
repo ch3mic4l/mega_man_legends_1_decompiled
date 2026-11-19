@@ -8,7 +8,7 @@ Step 0 measured before any follow-up code edit, at merge `ee95f50d9`. Master mer
 | `func_801027E0` | st12 | 22 | 352 / 364 | hard-m7-stageasm46.md: active family excluded; no retry | yes: st04/st05/st08/st0c/st0d/st10/st11/st13/st1a: master st0c/st1a MATCHING forms retain single-use saved tail pointer (D7), cannot port device |
 | `func_80105DA0` | st12 | 50 | 440 / 472 | hard-m7-stageasm46.md: active family excluded; no retry | yes: st08 80108D18, st10 80109074, st13 80110E1C: none MATCHING on master |
 | `func_80106F28` | st12 | 44 | 436 / 424 | hard-m7-stageasm46.md: active family excluded; no retry | yes: st05 80123878, st08 8010B0A0, st0c 80109974: none MATCHING on master |
-| `func_80107DCC` | st1b | 50 | 440 / 472 | hard-m7-stageasm46.md: active family excluded; no retry | yes: same family as st12 80105DA0 |
+| `Stg_intro_step` | st1b | 50 | 440 / 472 | hard-m7-stageasm46.md: active family excluded; no retry | yes: same family as st12 80105DA0 |
 | `func_8010A380` | st1b | 44 | 436 / 424 | hard-m7-stageasm46.md: active family excluded; no retry | yes: same family as st12 80106F28 |
 | `func_801010C0` | st1c | 22 | 352 / 364 | hard-m7-stageasm46.md: active family excluded; no retry | yes: same random-state family as st12 801027E0; master forms retain D7 |
 | `func_800D8854` | shl_02 | 101 | 1204 / 1016 | stageasm46 inventory; stageasm26 typed matrix and wrapped products; no setup-order device | no; no active foreign exact family or support D1 entry found |

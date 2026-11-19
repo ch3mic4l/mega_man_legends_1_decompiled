@@ -100,7 +100,7 @@ FUNCTIONAL body is only an assembly measurement, not permission to promote a dev
 | st03/text_8010CD68 func_8010D3E4 | 1 / 100; 32/28 | untried; overlapping entry owns the final delay-slot nop; no split/ABI change (`.team/prior/hard-m7-solsw4.md`) |
 | st03/text_8010CD68 func_8010D400 | 16 / 494; 176/192 | untried; overlapping-entry contract including entry at +4 (same history) |
 | st0b/text_80116A88 func_80117B14 | 7 / 255; 316/316 | miss; equivalent relational expressions above |
-| st10/text_80108C68 func_80109074 | 50 / 1073; 440/472 | untried; parked arithmetic zero and test are D4/D10, not the newly allowed reused clear mask (`hard-m7-retry10b.md`) |
+| st10/text_80108C68 Stg_intro_step | 50 / 1073; 440/472 | untried; parked arithmetic zero and test are D4/D10, not the newly allowed reused clear mask (`hard-m7-retry10b.md`) |
 | st10/text_80108C68 func_8010A584 | 12 / 70; 224/224 | untried; same 224 B packet family as the fresh st06 miss; prior texture-cursor/dead-value forms miss (`.team/prior/hard-m7-solsw21.md`) |
 | st06/text_80106618 func_801067CC | 5 / 230; 180/176 | untried; callback loop delay-slot placement; typed cursor/goto/store-order probes already tried (`.team/prior/hard-m7-solsw19.md`, `.team/prior/hard-m7-solsw13.md`) |
 

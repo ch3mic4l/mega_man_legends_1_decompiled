@@ -549,14 +549,14 @@ What happens elsewhere (measured on the loader rename):
 |---|---|---|---|
 | `st03 0x8010F060` | `Stg_intro_step` | func | [m7-names64 r1](naming-log.md#m7-names64-r1) |
 | `st10 0x80109074` | `Stg_intro_step` | func | m7-names64 r1 |
-| `st12 0x80105DA0` | `Stg_intro_step` | func | Proposed, m7-names64 r1 |
+| `st12 0x80105DA0` | same | func | kept for now, proposed `Stg_intro_step` |
 | `st1b 0x80107DCC` | `Stg_intro_step` | func | m7-names64 r1 |
 | `st0a 0x80101F80` | `Stg_actor_shadow_step` | func | m7-names64 r1 |
 | `st06 0x80108520` | `Stg_actor_shadow_step` | func | m7-names64 r1 |
-| `st0c 0x80101E90` | `Stg_actor_shadow_step` | func | Proposed, m7-names64 r1 |
+| `st0c 0x80101E90` | same | func | kept for now, proposed `Stg_actor_shadow_step` |
 | `st10 0x80101510` | `Stg_actor_shadow_step` | func | m7-names64 r1 |
-| `st11 0x801007CC` | `Stg_actor_shadow_step` | func | Proposed, m7-names64 r1 |
-| `st0b 0x80104364` | `Stg_actor_setup_model_animation` | func | Proposed, m7-names64 r1 |
+| `st11 0x801007CC` | same | func | kept for now, proposed `Stg_actor_shadow_step` |
+| `st0b 0x80104364` | same | func | kept for now, proposed `Stg_actor_setup_model_animation` |
 | `st0a 0x80115900` | `St0a_shadow_handlers` | data | m7-names64 r1 |
 | `st06 0x80124964` | `St06_shadow_handlers` | data | m7-names64 r1 |
 | `st10 0x80113E90` | `St10_shadow_handlers` | data | m7-names64 r1 |

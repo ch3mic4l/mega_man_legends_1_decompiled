@@ -53,12 +53,12 @@ pointer and frame exclusions were screened before fresh edits.
 | st1a `func_80121968` | 52 / 2370; 680 / 684 | Fresh miss above. `hard-m7-swfixst1b.md` records copy/matrix/width searches; the new probe grouped complete independent velocity updates rather than carrying a load across an unrelated store. |
 | st1a `func_80121C14` | 56 / 2356; 704 / 704 | Fresh miss above. Prior `hard-m7-swfixst1b.md` and `hard-m7-stageasm42.md` read. No dead low-halfword position store was added to reproduce the original temporary store. |
 | shl_06 `func_800D8854` | 50 / 2836; 544 / 536 | Untried. Original aim lives at sp+0x18 in a 0x60 frame; scalar C has a 0x28 frame. `.team/prior/hard-m7-solsw14.md`, `hard-m7-stageasm54.md`, `hard-m7-leftover1.md` already cover RNG/width probes and reject the unsupported aggregate. No new matching frame source. |
-| st03 `func_8010F060` | 50 / 1073; 440 / 472 | Untried. Known exact form requires an always-zero s16 turn local; `hard-m7-stagerule1.md`, `hard-m7-famport3.md`. No named-constant exception for arithmetic noise. |
+| st03 `Stg_intro_step` | 50 / 1073; 440 / 472 | Untried. Known exact form requires an always-zero s16 turn local; `hard-m7-stagerule1.md`, `hard-m7-famport3.md`. No named-constant exception for arithmetic noise. |
 | st1a `func_80120950` | 75 / 4176; 728 / 772 | Untried. `hard-m7-stagebig1.md` / `hard-m7-stagefam5.md` identify a 44-byte frame deficit and only frame-shaping forms. No related original sibling covering the complete deficit was established. |
 | st1a `func_801226E4` | 91 / 5016; 900 / 832 | Fresh miss above. `hard-m7-sw29.md` identified duplicated motion arms, now permitted by the later ruling; `hard-m7-ovlbig3.md` established the defined vector pads and callback-sensitive age behavior. |
 | st05 `func_8010CE38` | MATCH; 396 / 396 | Untried retry. Still has one saved tail-field use across calls. `hard-m7-retry4a.md` and `.team/prior/hard-m7-solsw21.md` reject the casted helper pass as a second typed use. Remains FUNCTIONAL despite zero diff. |
 | st05 `func_8010E73C` | 38 / 704; 540 / 552 | Untried retry. Single-use wait-table address survives rand. Explicitly refused by the 2026-11-03 retry7c ruling; `hard-m7-retry4a.md`, `.team/prior/hard-m7-solsw4.md`. |
-| st1b `func_80107DCC` | 50 / 1073; 440 / 472 | Untried retry. Same family as st03 F060; `.team/prior/hard-m7-solsw21.md` records the always-zero turn device. No exact form to port. |
+| st1b `Stg_intro_step` | 50 / 1073; 440 / 472 | Untried retry. Same family as st03 F060; `.team/prior/hard-m7-solsw21.md` records the always-zero turn device. No exact form to port. |
 
 ## Family scope
 
@@ -70,7 +70,7 @@ promoted, so no family port was made. Members outside the pool remain untouched.
 | 236 | st19 `func_80113048` | st19 `func_80114CC0` |
 | 424 | st03 `func_8011137C` | st05 `func_80123878`, st06 `func_8011FC94`, st08 `func_8010B0A0`, st0c `func_80109974`, st12 `func_80106F28`, st19 `func_8010B64C`, st1b `func_8010A380` |
 | 436 | st1a `func_80122DEC`, `func_80122FA0` | none |
-| 472 | st03 `func_8010F060`, st1b `func_80107DCC` | st08 `func_80108D18`, st10 `func_80109074`, st12 `func_80105DA0`, st13 `func_80110E1C` |
+| 472 | st03 `Stg_intro_step`, st1b `Stg_intro_step` | st08 `func_80108D18`, st10 `Stg_intro_step`, st12 `func_80105DA0`, st13 `func_80110E1C` |
 | 552 | st05 `func_8010E73C` | st03 `func_80108EC0`, st04 `func_80103498`, st06 `func_8010A684`, st08 `func_80103ED0`, st0a `func_80105D54`, st0b `func_801085DC`, st0c `func_80103FF4`, st0d `func_80106708`, st0f `func_801022B0`, st10 `func_80103674`, st11 `func_80102930`, st12 `func_80102E44`, st13 `func_8010A250`, st19 `func_801021B0`, st1a `func_8010A87C`, st1b `func_80103820`, st1c `func_80101724` |
 | 772 | st1a `func_80120950` | st03 `func_801125F8`, st05 `func_8012478C`, st0e `func_8010714C`, st14 `func_801115E0` |
 
