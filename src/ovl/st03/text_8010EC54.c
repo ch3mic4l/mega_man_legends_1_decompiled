@@ -415,40 +415,40 @@ void func_8010EFB0(StgRec *rec) {
     }
 }
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st12_func_80105DA0.c, which runs this function and st12 func_80105DA0, the same asm). The best plain form is 32 bytes short and
- * 50 differing lines (440 B against 472 B): the asm keeps a register that is always 0 in s2, adds it to f56 and tests it (a constant parked in a local, which the lane rules do not accept as MATCHING);
- * farm permuter 15 min x 8 cores: 121,985 iterations, best score 520, nothing at 0 (docs/hard-m7-walkstops1.md).
- *
- * A stage-intro step on the record's state byte f09: state 0 (unless fAC is 3) calls func_800322A8 on the record, clears f0B and steps the state; states 0 and 1 then mask f56 to 12 bits and, once func_8003A13C is 0, call func_80053A08(0, f0C) and step; 2 waits for the
+/* A stage-intro step on the record's state byte f09: state 0 (unless fAC is 3) calls func_800322A8 on the record, clears f0B and steps the state; states 0 and 1 then mask f56 to 12 bits and, once func_8003A13C is 0, call func_80053A08(0, f0C) and step; 2 waits for the
  * flag 0x08000000 and, in stage 0x12 with f0C and the low byte of D_80098A58 clear, jumps to state 20, else steps; 4 and 22 wait for func_8003A13C and give the player back (fBD bit 0x40 cleared, f00 bit 2 set; 22
  * also plays sound 0x238 and frees the record); 20 clears f00 bit 2; 3 and 21 run Camera_move_end_scene_restore; the other states do nothing. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(parked-const, edited body): the zero turn is parked in an s16 local that is added to f56 and tested (2026-11-18 ruling). */
 void func_8010F060(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl;
+    s16 turn = 0; /* Widening to s32 changes 35 lines and shrinks 472 B to 460 B. */
+    s32 mode = rec->f09;
 
-    switch (rec->f09) {
+    pl = (PL_WORK *)D_800B51B0;
+    switch (mode) {
     case 0:
         if ((u8)rec->fAC != 3) { /* unsigned byte load (lbu) */
             func_800322A8((u8 *)rec, 0, 0);
             rec->f0B = 0;
-            rec->f09++;
+            rec->f09 = rec->f09 + 1;
         }
         /* fallthrough */
     case 1:
-        rec->f56 &= 0xFFF;
-        if (func_8003A13C() == 0) {
-            func_80053A08(0, rec->f0C); /* f0C is read again here and in state 2, each time from the record: a local copy changes the code (56 lines) */
-            rec->f09++;
+        rec->f56 = (rec->f56 + turn) & 0xFFF;
+        if (turn == 0 && func_8003A13C() == 0) {
+            func_80053A08(0, rec->f0C);
+            rec->f09 = rec->f09 + 1;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            /* Game_stage is read as a signed byte (lb), the low byte of the u16 */
+            /* Read f0C at its use in each state. Caching it changes 56 lines. */
+            /* The low byte of Game_stage is read as a signed byte (lb). */
             if (*(s8 *)&Game_stage == STAGE_OLD_CITY_SOUTH_GATE && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
                 rec->f09 = 0x14;
-            } else {
-                rec->f09++;
+                break;
             }
+            rec->f09 = rec->f09 + 1;
         }
         break;
     case 4:
@@ -468,37 +468,18 @@ void func_8010F060(StgRec *rec) {
     case 3:
     case 21:
         Camera_move_end_scene_restore();
-        rec->f09++;
+        rec->f09 = rec->f09 + 1;
         break;
     case 22:
         if (func_8003A13C() == 0) {
             pl->fBD &= 0xBF;
-            func_8001DA8C(0x238);
+            func_8001DA8C(0x238U);
             pl->f00 |= 2;
             func_80031824((u8 *)rec);
         }
         break;
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-    case 9:
-    case 10:
-    case 11:
-    case 12:
-    case 13:
-    case 14:
-    case 15:
-    case 16:
-    case 17:
-    case 18:
-    case 19:
-        break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010F060);
-#endif
 
 /* Sets f08 = 1 and f09 = 0. */
 void func_8010F238(StgRec *rec) {

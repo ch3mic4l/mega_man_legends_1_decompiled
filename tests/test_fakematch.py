@@ -11,6 +11,7 @@ import fakematch  # noqa: E402
 
 TOOL = ROOT / "tools" / "fakematch.py"
 MARK = "/* FAKEMATCH(D7): a pointer held across a call (refused 2026-11-02) */\n"
+EDITED_MARK = MARK.replace("(D7)", "(D7, edited body)")
 
 
 def test_a_marker_names_the_definition_below_it():
@@ -24,6 +25,18 @@ def test_several_classes_and_their_rules():
     assert fakematch.marked(text) == {"f": ["D7", "reload-block"]}
     assert fakematch.accepted_rules(["D7", "reload-block"]) == {"D7", "D1"}
     assert fakematch.accepted_rules(["D14", "D16"]) == set()
+
+
+def test_edited_body_is_a_modifier_and_needs_an_allowed_class():
+    body = "void f(void) {}\n"
+    text = EDITED_MARK + body
+    assert fakematch.edited_marker(text, "f")
+    assert fakematch.marked(text) == {"f": ["D7"]}
+    assert not fakematch.marker_problems(text)
+    for args in ("edited body", "D14, edited body", "D7, edited body, edited body"):
+        text = f"/* FAKEMATCH({args}): device */\n" + body
+        assert fakematch.marker_problems(text)
+        assert not fakematch.edited_marker(text, "f")
 
 
 def test_a_marker_above_a_prototype_or_nothing_names_no_function():
@@ -247,6 +260,27 @@ def test_body_check_flags_a_changed_declaration_type(tmp_path):
     assert r.returncode == 1 and "func_A: FAKEMATCH body differs" in r.stdout and "u8 sel" in r.stdout, r.stdout
 
 
+def test_body_check_accepts_an_edit_declared_at_promotion_and_checks_later_changes(tmp_path):
+    body = FUNC_A.replace("u8 sel", "s32 sel")
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), EDITED_MARK + body)
+    assert r.returncode == 0, r.stdout + r.stderr
+    src = tmp_path / "src/ovl/st05/text.c"
+    src.write_text(EDITED_MARK + body.replace("sel + 1", "sel + 2"))
+    _commit(tmp_path, "change promoted body")
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "differs from the body promoted" in r.stdout
+
+
+def test_body_check_rejects_a_retroactive_edited_body_marker(tmp_path):
+    body = FUNC_A.replace("u8 sel", "s32 sel")
+    _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + body)
+    src = tmp_path / "src/ovl/st05/text.c"
+    src.write_text(EDITED_MARK + body)
+    _commit(tmp_path, "add modifier after promotion")
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "differs from the FUNCTIONAL body" in r.stdout
+
+
 def test_body_check_flags_a_dropped_local_and_a_changed_statement(tmp_path):
     r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A.replace("s32 var_s0, n;", "s32 var_s0;"))
     assert r.returncode == 1 and "body differs" in r.stdout, r.stdout
@@ -326,11 +360,11 @@ def test_body_check_follows_a_renamed_function_and_a_moved_file(tmp_path):
 
 
 def test_body_check_runs_in_range_mode_only(tmp_path):
-    # orchestrator 2026-11-17: no exemptions; hygiene mode skips the body check (one line says so) until the ruling
+    # Hygiene mode skips the historical body check.
     r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A.replace("u8 sel", "s32 sel"))
     assert r.returncode == 1
     h = _check(tmp_path)
-    assert h.returncode == 0 and "body check: range mode only until the FAKEMATCH body ruling" in h.stderr, h.stdout + h.stderr
+    assert h.returncode == 0 and "body check: range mode only" in h.stderr, h.stdout + h.stderr
     assert not hasattr(fakematch, "ACK_PATH")
 
 
