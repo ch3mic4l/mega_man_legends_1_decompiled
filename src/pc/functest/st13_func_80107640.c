@@ -186,7 +186,7 @@ void functest_st13_func_80107640(void) {
     static const u8 states[] = {0, 1, 2, 0xFF};
     static const u8 f0Bs[] = {0, 1, 0xFF};
     static const s8 stages[] = {0xE, 0x14, 0x5, -2};
-    static const s32 msgs[] = {0, 1, 0x100, 0xFF, (s32)0x80000000u, 0x7FFFFF00, -1};
+    static const s32 msgs[] = {0, 1, 0x100, 0xFF, (s32)(1u << 31), 0x7FFFFF00, -1};
     static const u32 timers[] = {0, 1, 0x40, 0xFFFFFFFFu};
     static const s32 flags[] = {0, 1, -1, 0x100};
     u8 saved[WIN], pl_saved[sizeof(player)];
@@ -217,7 +217,7 @@ void functest_st13_func_80107640(void) {
         FT_CHECK(g32(ps1ram + BASE, 0x2C) == 0);
     }
     {   /* state 1, D_80098A58 negative: no flag test */
-        static const Case c = {1, 0, 0xE, (s32)0x80000000u, 0, 1, 1};
+        static const Case c = {1, 0, 0xE, (s32)(1u << 31), 0, 1, 1};
         static const int k[] = {EFFECT};
         static const long long a[] = {0};
         hand(&c, 4, 1, k, a);
