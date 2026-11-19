@@ -6914,3 +6914,11 @@ shot-effect copies wait for the other lanes' family files. The st19
 
 The st19 part-damage symbol proposal waits for the two D16 stores in
 its caller `func_80104D38`. The part-damage locals are named.
+## m7-matchsweep1 r1
+
+One function promoted to MATCHING by m7-matchsweep1 got its naming pass ("The naming pass" in `docs/naming.md`). It is not renamed: the
+stage object's kind is not known.
+
+| Function | Unit | Name | Locals and parameters | Globals / fields |
+|---|---|---|---|---|
+| `func_8010ADCC` | `ovl/st1d/text_8010A570.c` | none (the set-up step of an st1d stage object of unknown kind) | `obj` -> `joint_src` (the record func_80036294 returns, whose matrix rows the object copies), `src` -> `row`, `v` -> `hp` (the hit points stored to f6E / fB0 / fB2) | none |

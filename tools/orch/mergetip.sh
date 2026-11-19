@@ -79,7 +79,7 @@ fi
 # (its splat edge depends on those files) (m7-retrolint3, gate128: a merged rename left expected/ naming the old symbol)
 FS=; git diff --cached --name-only HEAD | grep -qE '^config/(symbols\..*\.txt|splat.*\.yaml)$' && FS=--force-splat
 { nice .venv/bin/python configure.py --version us $FS && nice ninja -j16 && nice ninja -j16 expected && nice make check && nice make pc-check \
-  && { [ $rel = 0 ] || { nice ninja -f build/pc/build.ninja -j16 build/pc/pc_game && timeout 1500 nice .venv/bin/python -m pytest -q tests/test_release_check.py tests/test_pc_frame.py tests/test_story_card.py tests/test_jev_play.py tests/test_doorroute.py; }; }; } >> $L 2>&1 \
+  && { [ $rel = 0 ] || { nice ninja -f build/pc/build.ninja -j16 build/pc/pc_game && python3 tools/mml_temp.py run --timeout 1500 pytest nice .venv/bin/python -m pytest -q tests/test_release_check.py tests/test_pc_frame.py tests/test_story_card.py tests/test_jev_play.py tests/test_doorroute.py; }; }; } >> $L 2>&1 \
   || { echo "CHECK FAILED in $LANE (merge staged, not committed; see $L)"; exit 1; }
 # $note starts with a newline; one more makes the blank line that ends the subject.
 [ -n "$note" ] && note="

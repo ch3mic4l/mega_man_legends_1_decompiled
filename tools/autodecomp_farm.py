@@ -49,6 +49,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
+from mml_temp import scratch
 import autodecomp_job as job  # noqa: E402
 import functest_farm as ff  # noqa: E402
 import permute_farm as pf  # noqa: E402
@@ -506,9 +507,9 @@ class AdRun(ff.Run):
         blob = ff.make_tar(files)
         import gzip
         blob = gzip.compress(blob, 3)
-        tmp = Path(os.environ.get("TMPDIR", "/tmp")) / f"autodecomp-farm-{self.token}.tar.gz"
-        tmp.write_bytes(blob)
-        try:
+        with scratch("farm") as work:
+            tmp = work / "stage.tar.gz"
+            tmp.write_bytes(blob)
             for side, rem, cwd, flag in (("farm", self.rem, self.cwd, "created"),) + ((("node", self.node.rem, self.node_cwd, "created_node"),) if self.node else ()):
                 if not getattr(self, flag):
                     setattr(self, flag, True)             # before the mkdir: a lost reply still gets its removal
@@ -518,8 +519,6 @@ class AdRun(ff.Run):
                 rc, out, err = rem.text(f"cd {ff.q(cwd)} && tar --no-same-owner -xzf -", stdin_path=tmp, timeout=1800)
                 if rc != 0:
                     raise ff.FarmError(f"cannot stage the drafts on {side} (exit {rc}): {err.strip()[:200]}")
-        finally:
-            tmp.unlink(missing_ok=True)
 
     def submit(self, ids, mem, tsecs, attempt):
         a = self.a
@@ -568,7 +567,7 @@ class AdRun(ff.Run):
         batches = ff.plan(keys, est, max(1.0, EST_SECS * len(keys) / a.max_jobs), a.max_jobs)
         ids = [f"b{i + 1:03d}" for i in range(len(batches))]
         self.stage(batches, 1)
-        tsecs = ff.job_seconds(max(batches, key=len), est, 180, 1 if a.avx2 else ff.DL360_SLOWDOWN) * 2
+        tsecs = ff.job_seconds(max(batches, key=len), est, 180, 1 if a.avx2 else ff.MIXED_CPU_SLOWDOWN) * 2
         group, jobs = self.submit(ids, a.mem, tsecs, 1)
         njobs = len(batches)
         self.say(f"{len(batches)} job(s) submitted (group {group}), {a.mem} each, -t {tsecs}s; waiting")
@@ -577,13 +576,11 @@ class AdRun(ff.Run):
         missing = [k for k in keys if "meta" not in results.get(k, {}) or "out" not in results.get(k, {})]
         if missing:
             a.min_job = 1.0
-            # functest_farm's retry_batches gives (again, slow, lost) since m7-ftslow1/2: `again` is (batches, memory) or None, `slow` and
-            # `lost` are the time-limit and lost jobs' functions as batches, each planned under --max-jobs on its own. autodecomp has no pinned
-            # resubmit: their drafts are planned again together, so the one retry stays within --max-jobs, and go out once at `again`'s
-            # memory (a.mem when there is none), as one lost job did before (gate130).
-            again, slow, lost = self.retry_batches(group, batches, ids, missing)
-            rnames = [k for b in (again[0] if again else []) + list(slow) + list(lost) for k in b]
-            rbatches = ff.plan(rnames, self.est, a.min_job, a.max_jobs) if rnames else []
+            again, slow, lost, start_failures = self.retry_batches(batches, ids, missing)
+            # Plan all missing drafts together so the retry fits --max-jobs.
+            failed_batches = (again[0] if again else []) + slow + lost
+            rnames = [k for batch in failed_batches for k in batch] + start_failures
+            rbatches = ff.plan(rnames, self.est, a.min_job, a.max_jobs)
             if rbatches:
                 rmem = again[1] if again else a.mem
                 rids = [f"b{len(batches) + i + 1:03d}" for i in range(len(rbatches))]
@@ -667,7 +664,6 @@ def parse(argv):
     ap.add_argument("--node-runs-dir", default=None)
     ap.add_argument("--node-data-dir", default=None)
     ap.add_argument("--node-tool-dir", default=None)
-    ap.add_argument("--machine", default=None)
     ap.add_argument("--version", default="us")
     a = ap.parse_args(argv)
     a.min_job = 1.0
@@ -724,9 +720,8 @@ def prepare_all(a, root, say):
             texts[source] = (text_root / source).read_bytes().decode("utf-8", "surrogateescape")
         return texts[source]
 
-    import tempfile
     drafts, results = {}, {}
-    with tempfile.TemporaryDirectory(prefix="autodecomp-") as scratch:
+    with scratch("farm") as work:
         for source in {diff_source(root, c) for c in cands}:
             if source:
                 try:
@@ -735,7 +730,7 @@ def prepare_all(a, root, say):
                     pass
         def one(i_c):
             i, c = i_c
-            return c, prepare_one(root, c, scratch, f"f{i:04d}", text_of, text_root)
+            return c, prepare_one(root, c, work, f"f{i:04d}", text_of, text_root)
         with concurrent.futures.ThreadPoolExecutor(a.decomp_jobs) as ex:
             for c, d in ex.map(one, list(enumerate(cands, 1))):
                 if "skip" in d:
@@ -816,12 +811,12 @@ def main(argv=None):
     nm_dir = Path(a.nearmiss_dir) if a.nearmiss_dir else work_dir() / "nearmiss"
     out_dir.mkdir(parents=True, exist_ok=True)
     rows = []
-    with tempfile.TemporaryDirectory(prefix="autodecomp-nm-") as scratch:
+    with scratch("farm") as work:
         for k in sorted(drafts):
             d, res = drafts[k], results[k]
             note = ""
             if res.get("compiled") and res.get("score") is not None and res["score"] <= a.cutoff:
-                shown, why = nearmiss_draft(root, d, res, scratch)          # the draft that was compiled and scored
+                shown, why = nearmiss_draft(root, d, res, work)          # the draft that was compiled and scored
                 note = write_nearmiss(nm_dir, shown, res.get("lines") or 0, base, date) if shown else f"skipped: {why}"
             rows.append(table_row(d["cand"], d, res, note))
     for c, why in skipped:

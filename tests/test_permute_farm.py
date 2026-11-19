@@ -827,12 +827,12 @@ def test_a_node_cleanup_failure_is_exit_2_and_names_what_is_left(env, capsys):
     assert len(node_runs_left(env)) == 1 and list(env.runs.iterdir()) == []
 
 
-def test_the_submit_for_a_forced_machine_and_avx2(env):
+def test_avx2_is_opt_in_without_host_targeting(env):
     env.cfg(scores=[0])
-    assert env.run("--machine", "dl360") == 0
+    assert env.run() == 0
     assert env.run("--avx2") == 0
     jobs = env.st()["jobs"]
-    assert jobs[0]["opts"].get("--node") == "dl360" and "--avx2" not in jobs[0]["opts"]      # no --avx2 unless asked: dl360 and aramis-farm take permuter jobs
+    assert "--node" not in jobs[0]["opts"] and "--avx2" not in jobs[0]["opts"]
     assert jobs[1]["opts"].get("--avx2") is True
 
 

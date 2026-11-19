@@ -36,7 +36,7 @@ the exit of the job's script (`./probe.sh`), not the functest's. These records a
 
 User time equals wall time everywhere: CPU-bound, never blocked (no NFS or I/O wait; peak RSS 10 MiB plain, 80 MiB sanitized).
 Eight copies at once slow big-box 6.6 times, six copies slow white-box at most 1.5 times: the test's speed follows how much L3 each copy
-keeps, not the core's speed. The worst Ryzen lab figure (367 s, 8 copies) is still a fifth of the cap, which is why the rerun goes there.
+keeps, not the core's speed. The worst Ryzen lab figure (367 s, 8 copies) is still a fifth of the cap, which motivated the original retry policy.
 
 The farm runs: gate102 (group abmrk7xt, 2026-11-09 22:41) ran the function in batch b029 (24 functions) on dl360 for 2240 s; dl360 held 11-17
 one-core `mml-ft` jobs at once during it (`farm ls -a --json`, 44 overlapping jobs). gate83's and gate95's groups are past the farm's 2000-record
@@ -47,12 +47,10 @@ the crowded chris-box alone is enough. The farm-times files record this function
 farm, the same crowded-node effect on a longer base time.
 
 ## What changed
-`tools/pc/functest_farm.py`: a function that times out (exit 124) runs once more, alone in its own job, with `--avx2 --where nfs` (big-box,
-white-box: the large-L3 Ryzen machines; never dl360, aramis-farm or chris-box), its own cap, and the rerun's result is its verdict. At most
-`RETRY_TIMEOUTS_MAX` (4) functions, and only when `--deadline` has room for the rerun. A gate that lost 35-70 minutes to a rerun now loses
-about two minutes. A real hang still fails, after a second cap. Tests: `tests/test_functest_farm.py` (the rerun passes on the Ryzen machines,
-a second timeout still fails, too many timeouts are not rerun, a non-timeout failure is not rerun, no room before the deadline, a timeout on
-the node reruns on the lab machines).
+`tools/pc/functest_farm.py` retries a clean timeout (exit 124) once, alone in its own job with the original function cap.
+The farm places each attempt under the original data-copy and CPU options. Any number of clean timeouts can retry in waves
+of up to 24 jobs, with each wave sharing the original `--deadline`. A second timeout fails that function. If a rerun
+produces no result, the first timeout stands.
 
 **A real failure is never rerun away (r2, review P1).** `functest_par.classify()` stops at a timeout and reads no output, so a function that
 printed a real failure and then timed out looked like a plain timeout, and a clean rerun on a Ryzen replaced (and deleted) that output: a
@@ -65,11 +63,10 @@ timed-out functions are still rerun. Without `--san` a `runtime error:` line is 
 Tests: a failed check, then a timeout, then a clean Ryzen run (normal mode, both a failed-check line and a `pc-functest: FAIL` line), the same
 with a UBSan report in sanitizer mode, the plain-mode `runtime error:` case that still reruns, and a clean timeout rerun beside one that is kept.
 
-**Overflow on a deep queue (m7-farmfit1, user 2026-11-17).** The first attempt stays on the AVX2 machines, but a batch still queued 540 s
-(`OVERFLOW_WAIT`, 3x a typical batch) after the submit is cancelled and resubmitted once without `--avx2`, its `-t` scaled by
-`DL360_SLOWDOWN` (3) for dl360's 2-3x slower functions. This is no fixed split onto the slow machines (the rejected design that caused the
-timeouts above): only a batch that found no AVX2 core in 9 minutes moves, a started one never, and every retry (time limit, lost,
-timed-out function) still goes pinned to big-box/white-box.
+**Scheduler placement (m7-nonode1).** `--avx2` is opt-in and applies to every attempt. The default lengthens the
+estimated-work term of the job time limit for mixed CPU speeds. With `--where any` the runner stages both copies and
+the farm can choose chris-box or a lab worker. The runner falls back to the shared NFS copy if the mirror is unavailable.
+The farm also places retries for lost jobs and farm-level time limits.
 
 ## Not done (proposals)
 - The test itself could reach the same verdicts with far less traffic: compare each flawed model's image against the C's only where the

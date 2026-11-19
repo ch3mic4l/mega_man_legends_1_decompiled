@@ -61,6 +61,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 from jobs import PC_JOBS as JOBS_MAX  # noqa: E402    (the one parallel-job cap)
 import cd_check  # noqa: E402    (under_build: the no-symlink containment rule the other wrappers use)
+from mml_temp import scratch  # noqa: E402
 import smoke     # noqa: E402    (process-group kill and the terminating-signal guard)
 
 PYTHON = str(ROOT / ".venv" / "bin" / "python")
@@ -511,7 +512,9 @@ def main(argv=None):
         check_program(rep, "pc_datatest", [str(build / "pc_datatest")], env, t, r"pc-datatest: PASS")
         check_program(rep, "pc_threadtest", [str(build / "pc_threadtest")], env, t, r"pc-threadtest: PASS")
         check_program(rep, "pc_libgtetest", [str(build / "pc_libgtetest")], env, t, r"pc-libgtetest: PASS")
-        check_program(rep, "pc_sndtest", [str(build / "pc_sndtest")], env, t, r"pc-sndtest: PASS")
+        with scratch("pc") as work:
+            sound_env = dict(env, MML_TMPDIR=str(work), TMPDIR=str(work))
+            check_program(rep, "pc_sndtest", [str(build / "pc_sndtest")], sound_env, t, r"pc-sndtest: PASS")
         check_program(rep, "pc_sputest", [str(build / "pc_sputest")], env, t, r"pc-sputest: PASS")
         check_program(rep, "pc_videotest", [str(build / "pc_videotest"), f"{w}/videotest-work"], env, t, r"pc-videotest: PASS")
         run_functest(rep, build, env, t, args.functest_jobs, args.functest_farm, args.functest_local_in_window)

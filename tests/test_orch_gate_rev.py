@@ -31,6 +31,7 @@ def repo(tmp_path):
     (r / ".team/orch").mkdir(parents=True)
     for f in ("gate.sh", "mergetip.sh"):
         shutil.copy(ROOT / "tools/orch" / f, r / "tools/orch" / f)
+    shutil.copy(ROOT / "tools/mml_temp.py", r / "tools/mml_temp.py")
     bins = tmp_path / "bin"
     bins.mkdir()
     for name, path in (("python", r / ".venv/bin/python"), ("ninja", bins / "ninja"), ("make", bins / "make"),
@@ -42,7 +43,8 @@ def repo(tmp_path):
     sh(r, "init", "-q", "-b", "master")
     sh(r, "add", "-A")
     sh(r, "commit", "-qm", "base")
-    env = {**os.environ, **GIT_ENV, "PATH": f"{bins}:{os.environ['PATH']}", "CMDLOG": str(tmp_path / "cmds")}
+    env = {**os.environ, **GIT_ENV, "PATH": f"{bins}:{os.environ['PATH']}", "CMDLOG": str(tmp_path / "cmds"),
+           "MML_TMPDIR": str(tmp_path / "temp")}
 
     def run(*argv, **kw):
         p = subprocess.run(["bash", str(r / "tools/orch" / argv[0]), *argv[1:]], cwd=r, capture_output=True, text=True, timeout=60,
@@ -94,6 +96,30 @@ def test_a_git_diff_that_fails_is_not_a_clean_tree_and_nothing_builds(repo, tmp_
     log = (r / ".team/orch/gate12.log").read_text()
     assert "failed: the tracked tree is unknown: not green" in log and log.splitlines()[-1] == "GATE60 FAILED"
     assert not any(c.startswith(("python", "ninja", "make", "gate_pytest")) for c in cmds)
+
+
+@pytest.mark.parametrize("stage", ["start", "end"])
+def test_a_failed_head_check_cannot_use_a_sha_from_stdout(repo, tmp_path, stage):
+    r, run = repo
+    bins = tmp_path / "bin"
+    git = bins / "git"
+    real = shutil.which("git")
+    git.write_text(f"""#!/bin/bash
+if [ "$*" = "rev-parse --verify -q HEAD" ] &&
+   {{ [ "$FAIL_STAGE" = start ] || [ -e "$CMDLOG" ]; }}; then
+  "{real}" "$@"
+  exit 128
+fi
+exec "{real}" "$@"
+""")
+    git.chmod(0o755)
+    _, cmds = run("gate.sh", "13", FAIL_STAGE=stage)
+    log = (r / ".team/orch/gate13.log").read_text()
+    assert log.splitlines()[-1] == "GATE60 FAILED"
+    if stage == "start":
+        assert "cannot resolve the tested revision" in log and cmds == []
+    else:
+        assert "cannot verify HEAD after the gate" in log and "make pc-san-test-farm" in cmds
 
 
 def test_a_tracked_edit_made_during_the_gate_leaves_head_unchanged_and_is_not_green(repo):
