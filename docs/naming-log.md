@@ -7162,3 +7162,8 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 - st1d `func_8010CF78` (MATCHING, frame R2): parameter `rec_bytes` (the table's `u8 *` argument), locals `owner` (the object id f0C
   names) and `links[2]` (the objects ids f0D and f0E name). The function keeps its `func_` name: it is state 1 of the step table
   `D_80114E2C` (state 0 `func_8010CDE4`, state 2 the release `func_8010D084`) and the objects' identities are unknown.
+## m7-exclretry1 r1
+- support `func_801D8490` (MATCHING): locals `buffer_index` (scratchpad byte 0) and `display` (the `GameDB` that `D_80098934`
+  points at), as in main's `Game_step_frame`; comment shortened. The name `Support_draw_frame` stays a proposal: a rename reaches
+  the functest doubles and wrap tables (`src/pc/functest/wraps.c`, `support_func_801D8490.c`) and `tools/pc/configure_pc.py`'s
+  double list, beyond this task's game C.
