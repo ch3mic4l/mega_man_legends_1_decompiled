@@ -189,6 +189,9 @@ PS1_LAYOUT(StgArea308, 0x8);
 /* StgRec 0x04C..0x0C3. */
 #define STG_REC_04C \
     s16 f4C;        /* 0x4C */ \
+    STG_REC_04E_TO_090 \
+    STG_REC_090_GENERIC
+#define STG_REC_04E_TO_090 \
     s16 f4E;        /* 0x4E */ \
     s16 f50;        /* 0x50 */ \
     s16 f52;        /* 0x52, cleared with f50 as one word (st14 func_8010C70C); st1a reads the word at 0x50 as an address */ \
@@ -218,7 +221,8 @@ PS1_LAYOUT(StgArea308, 0x8);
     s32 f80;        /* 0x80 */ \
     u8 pad84[0x4]; \
     s32 f88;        /* 0x88 */ \
-    s32 f8C;        /* 0x8C */ \
+    s32 f8C;        /* 0x8C */
+#define STG_REC_090_GENERIC \
     s32 f90;        /* 0x90 */ \
     s32 f94;        /* 0x94 */ \
     u32 f98;        /* 0x98, address of another object record (PS1_P) */ \
