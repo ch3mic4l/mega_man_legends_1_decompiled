@@ -351,6 +351,8 @@ extern u8 D_800C4C51;
  * from 0x1AF up it is handed to func_80032488. Then the scene word picks the text cursor setting (func_801098B4: the first text, func_801098D4: the second; the argument
  * selects the string) and func_801098F4 steps the cursors. */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: the raw +0x4E0 cursor and the scene record's address are held across calls (D7, addr-across-call; no functest yet); the cast
+ * word store at +0x15C is STG_SET_SCALEZ_COLOUR (m7-matchsweep2), and the body builds byte-identical (tools/diff.py --nonmatching). */
 void func_80109A58(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u8 *cur = (u8 *)obj + 0x4E0; /* PS1-layout */
@@ -365,8 +367,7 @@ void func_80109A58(ObjHdr *h) {
             obj->f00 |= 2;
             func_8002F9C4((u8 *)obj, NULL);
             obj->f158 = 0x02000200;
-            /* device: cast word store at +0x15C, refused 2026-11-04 */
-            *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: word over f15C and f15E */
+            STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* then f15E again: the original stores the word, then the colour */
             obj->f15E = 0x4210;
             obj->f78 = 0;
             obj->f44 = 0;
