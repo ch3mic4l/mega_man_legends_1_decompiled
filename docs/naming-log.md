@@ -7134,3 +7134,10 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 - st17 `func_8010B7A4` (MATCHING): parameter `record_bytes`, locals `cursor` (the 0x4E0 block), `point` (the random effect point),
   `pos` (the picked point, lowered). The function keeps its `func_` name: ten st17 files declare it and its role (a per-frame step of
   the cursor effect group) has no attested name. New types `St17CursorRec` and `St17PointPick` (rows in `docs/naming.md`).
+
+### m7-retry45o
+
+| Symbol | Name | Evidence |
+|---|---|---|
+| st16 `func_80100A7C` | `Stg_switch_linked_records` (proposed) | At step zero, sets the f24 record to phase 2, clears mask 0x02 on the f28 and f2C records, then clears mask 0x01 on the player. Proposed locals are `step`, `linked`, `linked28`, `flags` and `player`. The FAKEMATCH body keeps the promoted spellings. |
+| st15 `func_801003A0` | `Stg_epilogue_switch_child_modes` (proposed) | Reconfigures the six epilogue child records when a callback step begins and sets the f24 child's mode at frame 0x96. Kept the callback symbol and named `handler_record`, `scene`, `linked_obj`, `child` and `clear_lock`. |
