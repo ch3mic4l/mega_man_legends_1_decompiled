@@ -350,7 +350,7 @@ extern u8 D_800C4C51;
  * (re)started (flag bit 2, func_8002F9C4, size words 0x02000200/0x200/0x4210, motion cleared, both text cursors of the sub-record at +0x4E0 reset, animation 5); for 0x16..0x3D and
  * from 0x1AF up it is handed to func_80032488. Then the scene word picks the text cursor setting (func_801098B4: the first text, func_801098D4: the second; the argument
  * selects the string) and func_801098F4 steps the cursors. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, addr-across-call): the raw +0x4E0 cursor is formed at entry and passed to calls after func_8002F9C4 and func_800322A8 (D7, refused 2026-10-26 / 11-02), and the scene record's address is held across those calls to the word read at +0x10 (addr-across-call, refused 2026-11-02 / 11-03) */
 void func_80109A58(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u8 *cur = (u8 *)obj + 0x4E0; /* PS1-layout */
@@ -365,8 +365,7 @@ void func_80109A58(ObjHdr *h) {
             obj->f00 |= 2;
             func_8002F9C4((u8 *)obj, NULL);
             obj->f158 = 0x02000200;
-            /* device: cast word store at +0x15C, refused 2026-11-04 */
-            *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: word over f15C and f15E */
+            STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* then f15E again: the original stores the word, then the colour */
             obj->f15E = 0x4210;
             obj->f78 = 0;
             obj->f44 = 0;
@@ -404,9 +403,6 @@ void func_80109A58(ObjHdr *h) {
         func_801098F4(obj, cur);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109A58);
-#endif
 
 void func_8010A3A8(void *arg0, void *arg1);
 extern u32 D_8011BAF4[];
@@ -442,13 +438,12 @@ extern u8 D_800C4C50;
 
 /* Initialize the object and select animation and f09 from scene byte D_800C4C50.
  * Reset its paired script cursor through func_8010A364 and advance f0D. The object kind is unknown. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7): the +0x4E0 cursor view is formed at entry and passed once to func_8010A364 after func_8002F9C4 and func_800322A8 (D7, refused 2026-10-26 / 11-02; R2 covers one call of a real member's own type, not a view) */
 void func_80109D18(StgRec *obj) {
     St19Ent *cursor = (St19Ent *)((u8 *)obj + 0x4E0); /* PS1-layout */
 
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     switch (D_800C4C50) {
@@ -476,9 +471,6 @@ void func_80109D18(StgRec *obj) {
     obj->state = 0;
     obj->f0D = (u8) obj->f0D + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109D18);
-#endif
 
 
 /* On entry reset f0D and select paired script 0; scene word D_800C4C58
@@ -1184,12 +1176,9 @@ extern u8 D_80098788;
 
 /* Run func_8010B7A4 and count down the sub-record timer. Gate the
  * func_8001D854/func_8005D4E8 calls and eventual f08/f09 reset on D_80098788.
- * The object kind is not identified.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0029ad971 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * The object kind is not identified. */
+/* FAKEMATCH(D7): the f4E0 sub-record view is taken before func_8001D854 and func_8005D4E8 and its one field f02 read and written after them (D7, refused 2026-10-26 / 11-02; R2 covers exactly one call) */
 void func_8010B458(StgRec *obj) {
-    /* device: early address held across calls (D7), refused */
     s16 timer;
     StgTabRec *sub;
 
@@ -1198,7 +1187,7 @@ void func_8010B458(StgRec *obj) {
     if ((obj->state == 0) && (D_80098788 == 0)) {
         func_8001D854(0x10);
         func_8005D4E8();
-        obj->state = (u8) (obj->state + 1);
+        obj->state = obj->state + 1;
     }
     timer = sub->f02;
     if (timer == 0) {
@@ -1212,9 +1201,6 @@ void func_8010B458(StgRec *obj) {
         sub->f02 = timer - 1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B458);
-#endif
 
 /* Restore the saved position and heading, synchronize fixed-point position,
  * reset the three sub-record counters and return to f09/state zero. The object kind is unknown. */

@@ -1447,7 +1447,8 @@ void Stg_obj_init_child(u8 *obj_raw) {
 /* Runs the scene-flag wait and timer step, updating the player and child on completion.
  * The owning scripted object is unidentified, so its offset name stays. */
 /* FUNCTIONAL: D7 R2 (user 2026-11-11 11:25) allows exactly one intervening call;
- * the saved member address crosses up to 5 calls before its use here. */
+ * the saved member address crosses up to 5 calls before its use here. The word read at +0x48 is a cast over f48/f4A
+ * (cast-read, a UB class, so it cannot be promoted). Test: src/pc/functest/st13_func_80107640.c. */
 #ifdef NON_MATCHING
 void func_80107640(u8 *header) {
     StgRec *rec = (StgRec *)header; /* table handler type */

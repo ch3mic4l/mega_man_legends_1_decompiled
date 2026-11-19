@@ -2623,13 +2623,13 @@ void func_80106338(StgRec *rec) {
  * f56, 0) (plus 0x800, masked with 0xFFF, if the result has bits in 0xFFFF0000), sets f44 = 0x80, f46 = -0x300, f4E = 0x80, the halfword at
  * +0xD4 to 8 and f74 to 1, calls func_8002FEA4 with f44, f46 and f48, sets f09 to 6 and the state to 0, and adds f4E to f46. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: byte-identical C, but the halfword store `*(s16 *)(sub + 8)` writes the first two bytes of the declared `s32 fD4` (a cast store over a wider field, a UB class that stays FUNCTIONAL; m7-matchsweep2 r1 review), and the raw +0xCC pointer is held across func_80031F84 (D7). No typed s16 at +0xD4 exists yet (a per-kind record type or a union over fD4 would be struct work across 44 fD4 sites); kept as the PC body, the PS1 build is INCLUDE_ASM. Functest: st0e_func_80106380. */
 void func_80106380(StgRec *rec) {
     s32 facing;
     u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
 
     if ((rec->f09 != 6) && (rec->fF8 & 0x38000000)) {
-        *(u16 *)((u8 *)rec + 0x108) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(rec->f108, rec->f109, 0, 0);
         facing = func_80031F84(&rec->pos, (u8 *)rec + 0x100 /* PS1-layout: the bearing record the callee reads */, rec->f56, 0);
         if (facing & 0xFFFF0000) {
             rec->f56 = (facing + 0x800) & 0xFFF;
@@ -2652,17 +2652,16 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106380);
 #endif
 
 /* Sets f54 to 0 for the duration (restored at the end) and clears fEC; sets bit 0 of fEC if func_8004B414(rec) & 0xF00. While the byte f74 is 0,
- * compares func_80048E6C(rec) with the halfword at +0x2E: if they differ and the byte at +0x75 is 0, restores pos and fix from pos2 and fix2 and
+ * compares func_80048E6C(rec) with pos2.y (+0x2E): if they differ and the byte at +0x75 is 0, restores pos and fix from pos2 and fix2 and
  * sets bit 2 of fEC; if equal, sets pos.y and fix2.y from it. Then sets bit 1 of the word at +0xEC. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(D7): the raw +0xCC block pointer (assigned before the func_8004B414 call in C; the original calls func_8004B414 at 0x8010647C and forms +0xCC at 0x8010648C) is held across func_80048E6C to its one use, the read-modify-write of the word at +0xEC (D7, refused 2026-10-26 / 11-02; R1/R2 cover typed real members only) */
 void func_8010645C(StgRec *rec) {
     StgMove *m;
-    u16 saved_f54;
+    u32 saved_f54;
     u8 *blkCC;
     s32 ground_y;
 
-    saved_f54 = (u16)rec->f54;
+    saved_f54 = (u16)rec->f54; /* NEEDED: without the (u16): 1 differing line (formlint) */
     rec->f54 = 0;
     rec->fEC = 0;
     blkCC = (u8 *)rec + 0xCC; /* PS1-layout: the sub-record at +0xCC */
@@ -2671,7 +2670,7 @@ void func_8010645C(StgRec *rec) {
     }
     if ((s8)rec->f74 == 0) {
         ground_y = func_80048E6C((u8 *)rec);
-        if (ground_y != *(s16 *)((u8 *)rec + 0x2E) /* PS1-layout */) {
+        if (ground_y != ((StgMove *)rec)->pos2.y) {
             if (*(s8 *)((u8 *)rec + 0x75) /* PS1-layout */ == 0) {
                 m = (StgMove *)rec;
                 m->pos = m->pos2;
@@ -2679,16 +2678,13 @@ void func_8010645C(StgRec *rec) {
                 rec->fEC |= 4;
             }
         } else {
-            rec->pos.y = (s16)ground_y;
+            rec->pos.y = ground_y;
             ((StgMove *)rec)->fix2.y = (u32)ground_y << 0x10;
         }
         *(u32 *)(blkCC + 0x20) /* PS1-layout */ |= 2;
     }
     rec->f54 = saved_f54;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010645C);
-#endif
 
 /* fF8 = 0; copies pos to +0xF0 and takes 0x28 off the halfword at +0xF2; func_800341BC(rec + 0xF0, 0x28, 0, 0x8000,
  * f01, rec + 0xF8, (halfword at +0x108) | 0x04080000, 0x800000, 0). */

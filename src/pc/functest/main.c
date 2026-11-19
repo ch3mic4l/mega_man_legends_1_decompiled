@@ -513,6 +513,7 @@ static const struct {
     {"st03_func_8010A4EC", functest_st03_func_8010A4EC},
     {"st03_func_8010D3E4", functest_st03_func_8010D3E4},
     {"st13_func_80107D40", functest_st13_func_80107D40},
+    {"st13_func_80107640", functest_st13_func_80107640},
     {"stg_spawn_pass", functest_stg_spawn_pass},
     {"st13_func_80108090", functest_st13_func_80108090},
     {"st1d_func_80111D78", functest_st1d_func_80111D78},

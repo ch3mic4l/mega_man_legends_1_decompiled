@@ -563,7 +563,8 @@ void func_8003354C(u8 *);
 /* Sets the actor type, life and variant fields from the descriptor table.
  * Initializes the motion block, starts its animation and enters its first tick. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof.
+ * Also raw byte stores at +0x67 (inside f66), +0x384 and +0x386 (pad bytes); the cast word stores at +0x15C, +0x64, +0x70 and +0x74 are the pair macros (m7-matchsweep2). Test: src/pc/functest/st14_Stg_actor_variant_init.c. */
 void Stg_actor_variant_init(u8 *obj) {
     StgRec *actor = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
     u8 *block;
@@ -576,11 +577,11 @@ void Stg_actor_variant_init(u8 *obj) {
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, 0);
     actor->f158 = 0x01000100;
-    *(u32 *)((u8 *)actor + 0x15C) = 0x100; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, 0x100, 0); /* f15E is stored again below: the original stores the word, then the colour */
     actor->f78 = (s32)PS1_A(D_80115B28);
-    *(u32 *)((u8 *)actor + 0x64) = 0; /* PS1-layout */
-    *(u32 *)&actor->f70 = 0; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x74) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
+    STG_SET_BYTE_QUAD(actor->f70, actor->f71, actor->f72, actor->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(actor->f74, actor->f75, actor->f76, actor->f77, 0, 0, 0, 0);
     *((u8 *)actor + 0x386) = 0; /* PS1-layout */
     *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
     type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* codegen: loaded ahead of the stores that follow, as the object does */
