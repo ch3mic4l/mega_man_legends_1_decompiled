@@ -225,7 +225,7 @@ static int usage(const char *why) {
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
-                    "                           [--jev-foe] [--jev-foe-sel SEL[,SEL...]] [--jev-recs] [--jev-wrec G:R[,G:R...]] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
+                    "                           [--jev-foe] [--jev-foe-sel SEL[,SEL...]] [--jev-recs] [--jev-ramdump LIST] [--jev-wrec G:R[,G:R...]] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
                     "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-car STAGE,AREA ...] (with --save-at: where the saved support car is parked)\n"
@@ -826,6 +826,33 @@ int main(int argc, char **argv) {
                 jev.record = 1;
             } else if (strcmp(name, "foe") == 0) {
                 jev.foe = 1;
+            } else if (strcmp(name, "ramdump") == 0 && i + 1 < argc) {
+                /* m7-replaydiv1: ps1ram at the listed passes, `P` or `A-B`, comma-separated (jev_link.h) */
+                const char *t = argv[++i];
+
+                do {
+                    unsigned long long a = strtoull(t, &end, 10), b = a;
+
+                    if (*t < '0' || *t > '9' || end == t) {
+                        return usage("--jev-ramdump is not a list of passes P or ranges A-B (comma-separated, at most 64)");
+                    }
+                    if (*end == '-') {
+                        t = end + 1;
+                        b = strtoull(t, &end, 10);
+                        if (*t < '0' || *t > '9' || end == t) {
+                            return usage("--jev-ramdump is not a list of passes P or ranges A-B (comma-separated, at most 64)");
+                        }
+                    }
+                    if (a == 0 || b < a || b > 0x7FFFFFFFull || (*end != 0 && *end != ',') || jev.ram_n == JEV_RAMDUMP_MAX) {
+                        return usage("--jev-ramdump is not a list of passes P or ranges A-B (1 <= A <= B, comma-separated, at most 64)");
+                    }
+                    jev.ram_from[jev.ram_n] = (u32)a;
+                    jev.ram_to[jev.ram_n++] = (u32)b;
+                    t = end;
+                    if (*t == ',') {
+                        t++;
+                    }
+                } while (*end == ',');
             } else if (strcmp(name, "recs") == 0) {
                 jev.recs = 1;               /* m7-segroute60: every pool record on the state line (jev_link.h) */
             } else if (strcmp(name, "foe-sel") == 0 && i + 1 < argc) {

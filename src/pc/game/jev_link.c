@@ -107,6 +107,9 @@ static struct {
     u32 midpass;                   /* refreshes of a pass whose mask differs from the pass's first */
     u32 sampled_pass;              /* the pass of the latest first sample */
     u16 last_mask, first_mask;     /* the last mask logged / the first mask of the pass being sampled */
+    u32 ram_from[JEV_RAMDUMP_MAX], ram_to[JEV_RAMDUMP_MAX]; /* --jev-ramdump */
+    int ram_n;
+    char ram_base[PATH_MAX + 8];   /* the log's confined path, the dump files' prefix */
 } j;
 
 void pc_jev_options_init(PcJevOptions *o) {
@@ -672,6 +675,31 @@ static int at_step(u32 pass) {
     return pass >= j.from && (pass - j.from) % j.step == 0;
 }
 
+/* --jev-ramdump: ps1ram, raw, to <log>.<pass>.ram (a failed write is a noted error, the run goes on). */
+static void ram_dump(u32 pass) {
+    char path[PATH_MAX + 40];
+    FILE *f;
+    int k;
+
+    for (k = 0; k < j.ram_n && (pass < j.ram_from[k] || pass > j.ram_to[k]); k++) {
+    }
+    if (k == j.ram_n) {
+        return;
+    }
+    snprintf(path, sizeof(path), "%s.%u.ram", j.ram_base, (unsigned)pass);
+    f = fopen(path, "wb");
+    if (f == NULL) {
+        note_error("ramdump: cannot open ", path);
+        return;
+    }
+    if (fwrite(ps1ram, 1, PS1_RAM_SIZE, f) != PS1_RAM_SIZE) {
+        note_error("ramdump: short write ", path);
+    }
+    if (fclose(f) != 0) {
+        note_error("ramdump: close failed ", path);
+    }
+}
+
 static void decide(const PcPassEvent *ev, const char *state_line) {
     char reply[JEV_REPLY_MAX], buttons[96], log[160], err[200];
     const char *why = NULL;
@@ -713,6 +741,7 @@ void pc_jev_top(const PcPassEvent *ev) {
     j.pass = ev->pass;
     if (j.end_pass != 0 && ev->pass >= j.end_pass) {
         if (at_step(ev->pass)) {
+            ram_dump(ev->pass);
             pc_jev_state_text(state, sizeof(state));
             snprintf(line, sizeof(line), "S pass=%u cd=%u %s", (unsigned)ev->pass, (unsigned)ev->cd, state);
             log_line(line);
@@ -720,6 +749,7 @@ void pc_jev_top(const PcPassEvent *ev) {
         end_run("end pass", ev->pass);
     }
     if (at_step(ev->pass)) {
+        ram_dump(ev->pass);
         pc_jev_state_text(state, sizeof(state));
         snprintf(line, sizeof(line), "S pass=%u cd=%u %s", (unsigned)ev->pass, (unsigned)ev->cd, state);
         log_line(line);
@@ -798,6 +828,10 @@ int pc_jev_start(const PcJevOptions *o, const char *root, char *err, size_t err_
     }
     j.from = o->from;
     j.step = o->step;
+    memcpy(j.ram_from, o->ram_from, sizeof(j.ram_from));
+    memcpy(j.ram_to, o->ram_to, sizeof(j.ram_to));
+    j.ram_n = o->ram_n;
+    snprintf(j.ram_base, sizeof(j.ram_base), "%s", path);
     j.end_pass = o->end_pass;
     j.wait_s = o->wait_s != 0 ? o->wait_s : 120;
     if (o->state_fifo != NULL) {
