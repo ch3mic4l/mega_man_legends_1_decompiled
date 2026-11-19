@@ -17,6 +17,8 @@
 
 #define FRAME_NS (1000000000ull / 60u)
 #define MIN_PRESENT_NS 15000000ull
+#define MAX_LAG_NS (2 * FRAME_NS)
+#define PRESENT_HISTORY 8
 #define WINDOW_W 320
 #define WINDOW_H 240
 
@@ -29,6 +31,7 @@ struct PcVideo {
     u32 last_w, last_h;
     int pace, quit, pad;
     Uint64 next_ns, last_ns;   /* absolute deadline and last completion */
+    Uint64 present_cost_ns[PRESENT_HISTORY];
     u32 reanchors;
     Uint64 late_ns;            /* pc_video_set_late: delays one present, then re-anchors (counted), without paying back the delay */
     u32 presented;
@@ -171,6 +174,7 @@ int pc_video_pump(PcVideo *v) {
 int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t err_size) {
     size_t bytes = (size_t)w * h * 3;
     Uint64 begin = v->measure ? SDL_GetTicksNS() : 0, waited = 0;
+    Uint64 present_start = 0;
 
     if (w < 1 || h < 1) {
         set_err(err, err_size, "an empty picture");
@@ -211,7 +215,14 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         Uint64 now = SDL_GetTicksNS();
         Uint64 due = v->next_ns;
 
-        if (v->last_ns && due < v->last_ns + MIN_PRESENT_NS) due = v->last_ns + MIN_PRESENT_NS;
+        if (v->presented != 0) {
+            /* Use the shortest recent present so a one-off stall cannot pull the next start forward. */
+            Uint64 typical = MIN_PRESENT_NS;
+            for (unsigned i = 0; i < PRESENT_HISTORY && i < v->presented; i++) {
+                typical = SDL_min(typical, v->present_cost_ns[i]);
+            }
+            due = SDL_max(due, v->last_ns + (MIN_PRESENT_NS - typical));
+        }
         if (due > now) {
             SDL_DelayNS(due - now);
         }
@@ -219,16 +230,20 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
             /* The measured-run hook re-anchors once; its synthetic delay is never paid back. */
             SDL_DelayNS(v->late_ns);
         }
-        if (v->measure) waited = SDL_GetTicksNS() - now;
+        present_start = SDL_GetTicksNS();
+        if (v->measure) waited = present_start - now;
     }
     if (!SDL_RenderPresent(v->renderer)) {
         set_err(err, err_size, "presenting the picture: %s", SDL_GetError());
         return -1;
     }
-    v->presented++;
     v->last_ns = SDL_GetTicksNS();
-    /* Keep the deadline only while the following field still has at least 15 ms left. */
-    if (v->presented == 1 || v->late_ns || v->last_ns > v->next_ns + FRAME_NS - MIN_PRESENT_NS) {
+    if (v->pace) {
+        v->present_cost_ns[v->presented % PRESENT_HISTORY] = v->last_ns - present_start;
+    }
+    v->presented++;
+    /* Keep the absolute schedule through ordinary present cost and sleep jitter. */
+    if (v->presented == 1 || v->late_ns || v->last_ns > v->next_ns + MAX_LAG_NS) {
         if (v->presented > 1) v->reanchors++;
         v->next_ns = v->last_ns + FRAME_NS;
     } else {
