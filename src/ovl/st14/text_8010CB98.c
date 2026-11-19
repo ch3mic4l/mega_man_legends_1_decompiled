@@ -1345,25 +1345,24 @@ s32 func_80053A08(s32, s32);
  * hit_result = -1; otherwise, when the halfword at sub + 0x92 == 0 and fB0 / 4 * 3 >=
  * f6E, func_80053A08(0, 0xF) and that halfword = 1, and when fB2 >= 0x10 * byte +9 of the record
  * whose address is the word at D_8009884C + f02 * 4, hit_result = 1 */
-#ifdef NON_MATCHING
 void St14_boss_apply_hits(StgRec *boss) {
-    St14Area4E0 *work = (St14Area4E0 *)((u8 *)boss + 0x4E0); /* PS1-layout */
+    St14Area4E0 *work = &((St14BossRec *)boss)->work;
     s32 damage;
-    s32 i;
-    s16 recent_damage;
-    u32 damage_tick;
+    s32 slot;
+    s16 recent_damage; /* Widening removes the move at 0x8010ED44 (13 differing lines, 396 -> 392 B). */
+    u32 decay_phase;
 
-    damage_tick = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3; /* read into a local first so the store below fills the branch delay slot, as in the original */
+    decay_phase = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3; /* read into a local first so the store below fills the branch delay slot, as in the original */
     work->hit_result = 0;
-    if (!damage_tick) {
+    if (!decay_phase) {
         recent_damage = boss->fB2;
         if (recent_damage != 0) {
             boss->fB2 = recent_damage - 1;
         }
     }
     damage = 0;
-    for (i = 1; i < 6; i++) {
-        damage |= work->near[i].status & ((1u << 24) - 1);
+    for (slot = 1; slot < 6; slot++) {
+        damage |= work->near[slot].status & ((1u << 24) - 1);
     }
     if (damage != 0) {
         func_8001A050(0xA3, &boss->pos);
@@ -1393,9 +1392,6 @@ void St14_boss_apply_hits(StgRec *boss) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", St14_boss_apply_hits);
-#endif
 
 extern s8 D_80115DFC[6];
 extern s16 D_80115E04[6];
@@ -1432,11 +1428,10 @@ void St14_boss_update_near_slots(StgRec *boss) {
  * (s8)f74 == 0: h = func_80048E6C(rec); if h != pos2.y, then only when (s8)pad75[0] == 0: pos =
  * pos2, fix = fix2, flags |= 4; if h == pos2.y: pos.y = h and fix2.y = h << 16. Then, still inside
  * the f74 test, flags |= 2.
- * FUNCTIONAL: the flags address is held across calls for a single field (D7). */
-#ifdef NON_MATCHING
+ */
+/* FAKEMATCH(D7, edited body): the boss flags address is held across calls (2026-11-18 F3 ruling). */
 void func_8010EFF8(StgRec *rec) {
-    /* device: early address held across calls (D7), refused */
-    u32 *flags = &((St14Area4E0 *)((u8 *)rec + 0x4E0))->flags; /* PS1-layout */
+    u32 *flags = &((St14BossRec *)rec)->work.flags;
     s32 h;
 
     *flags = 0;
@@ -1458,9 +1453,6 @@ void func_8010EFF8(StgRec *rec) {
         *flags |= 2;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010EFF8);
-#endif
 
 /* Calls func_8010F888(rec). */
 void func_8010F0F0(StgRec *rec) {
@@ -1480,18 +1472,18 @@ void func_8010F900(StgRec *arg0);
  * func_8010F8B8(rec) and return if f6E != 0, else the halfword = 0x72; when m != 0 it is
  * decremented. When fA4 is 0xC or 0x2A: func_800398F8(0x1E, 0x64, 0xFA0, &pos) and
  * func_8001A050(0x198, &pos). Last, func_8002FEA4(rec, f44, f46, f48).
- * FUNCTIONAL: the player address is held across calls for one use (D7). */
-#ifdef NON_MATCHING
+ */
+/* FAKEMATCH(D7, edited body): the player address is formed before the hit check for the later turn (2026-11-18 F3 ruling). */
 void func_8010F110(StgRec *rec) {
-    St14Area4E0 *sub = (St14Area4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* device: early address for one use (D7). */
-    u16 n;
-    u16 m;
-    u8 k;
+    St14Area4E0 *sub = &((St14BossRec *)rec)->work;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u16 n; /* Widening changes the zero-extended counter load at 0x8010F180 (1 differing line). */
+    u32 m;
+    u32 k;
     s32 hit;
 
     if (func_8010F934(rec) == 0) {
-        rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x10)) & 0xFFF;
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x10)) & 0xFFF;
         if ((u32)sub->distance >= 0x600) {
             func_8010F900(rec);
             return;
@@ -1527,9 +1519,6 @@ void func_8010F110(StgRec *rec) {
         func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010F110);
-#endif
 
 /* When fA7 != 0: func_8010F888(rec) and return. Then on fA4: 0x12 sets f44 = 0x400; 0x15 calls
  * func_8001A050(0x19C, &pos), sets f44 = (the halfword at +0x56C + 1) * 0x140 and the words at
@@ -1539,15 +1528,14 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010F110);
  * has mask 0x02000000: f44 = 0 and the words at sub + 0x6C and sub + 0x70 = 0. When f44 != 0:
  * f56 = (f56 + func_80031BEC(&pos, the player pos, f56, 0x30)) & 0xFFF, then func_8002FEA4(rec,
  * f44, f46, f48).
- * FUNCTIONAL: the player address is held across calls for one use (D7). */
-#ifdef NON_MATCHING
+ */
+/* FAKEMATCH(D7, edited body): the player address is held across earlier calls for the later turn (2026-11-18 F3 ruling). */
 void func_8010F268(StgRec *rec) {
     PL_WORK *pl;
-    St14Area4E0 *sub = (St14Area4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    St14Area4E0 *sub = &((St14BossRec *)rec)->work;
     s32 i;
     s32 hit;
 
-    /* device: the early player address reaches a single later use (D7). */
     pl = (PL_WORK *)D_800B51B0;
     if (rec->fA7 != 0) {
         func_8010F888(rec);
@@ -1581,9 +1569,6 @@ void func_8010F268(StgRec *rec) {
         func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010F268);
-#endif
 
 /* When func_8010F934(rec) == 0: f56 = (f56 + 8) & 0xFFF. When fA4 == 0xD: func_8001A050(0x199,
  * &pos) and the word at +0x560 = byte +0xB of the record whose address is the word at D_8009884C +

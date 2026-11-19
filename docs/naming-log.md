@@ -7113,3 +7113,24 @@ by unprefixed name and the table addresses differ.
 ## m7-retry43o r1
 
 The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 siblings. The setup callers pass a sample span of 0x100, and the helper adjusts the actor's pitch using two ground samples and the speed correction from f4C. The actor kind is unresolved. Renamed parameter `step` to `sample_span`.
+## m7-retry40b r1
+
+| Address | Name | Evidence |
+|---|---|---|
+| `st1a 0x80118270` | `St1a_init_actor_owner_states` (proposed) | Initializes the actor, sets the owner states to 4 and 7, starts animation 0x16 and advances the actor's phase. |
+| `st19 0x80113460` | `func_80113460` retained | Starts animation 6 on entry, then applies selector 0xF to the actor's 0x4E0 block in stages 0xA and 0x1E. The actor kind is unknown. |
+| `st02 0x80100694` | `Stg_scene_link_flags_init` (proposed) | Preserves the existing source proposal for the zero-phase initializer and effect start. |
+| `st1d 0x8010253C` | `Stg_link_wait_step` (proposed) | Counts the signed timer to 60, handles the selected link or starts animation 7, then resets the timer and advances state. |
+| `st19 0x80111458` | `func_80111458` retained | Handles f10 phases 0, 0xA and 0x32, including a scratchpad-indexed table update and a saved-position change. The actor kind is unknown. |
+| `st08 0x8010F6C4` | `Stg_route_limit_speed` (proposed) | An actor ahead on the same axis cell can reduce the target speed or stop it. The st05 and st06 copies share the equivalence fixture. |
+## m7-matchsweep4fix2 r1
+- `StgShooter308.f80_init` -> `prev_f80` (StgRec 0x348): `func_8010AC9C` stores f80 there at init, and `func_8010B548` compares f80 with
+  it and stores the current f80 back before it returns (`src/ovl/st0a/text_80108794.c`, the `sub + 0x40` store), so the word holds the
+  previous update's f80. No layout or offset change.
+- `StgProbeRec.probe` (+0xC4): its reader is `func_80030418` (record and player +0xC4/+0xC6/+0xC8), not the probe `func_80030628`,
+  which reads +0x14/+0x16/+0x18 and writes its turned offset through its fourth argument.
+
+## m7-matchsweep5 r1
+- st17 `func_8010B7A4` (MATCHING): parameter `record_bytes`, locals `cursor` (the 0x4E0 block), `point` (the random effect point),
+  `pos` (the picked point, lowered). The function keeps its `func_` name: ten st17 files declare it and its role (a per-frame step of
+  the cursor effect group) has no attested name. New types `St17CursorRec` and `St17PointPick` (rows in `docs/naming.md`).
