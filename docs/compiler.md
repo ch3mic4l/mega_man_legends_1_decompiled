@@ -285,16 +285,16 @@ main, unsigned char) and vary one axis.
     entries were split by `tools/absrefs.py --update` (bss 18 + 6 + 42 = the old 66, data 4 + 4 + 6 = 14, sdata 2 + 0 + 2 = 4).
   - Mechanism: `units.main.files: {src/main/game_8003545C.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
 
-- *D1 amendment, 2026-10-14 (seventh): `src/main/game_8005ECE0.c` (`func_8005ECE0`..`Map_view_close_sounds`, 38 functions, 0x8005ECE0..0x8006259C) is compiled at `-G0`, the rest of main
+- *D1 amendment, 2026-10-14 (seventh): `src/main/game_8005ECE0.c` (`func_8005ECE0`..`Player_resume_sounds`, 38 functions, 0x8005ECE0..0x8006259C) is compiled at `-G0`, the rest of main
   stays `-G32` (provisional).* Approved by the user (put to them after m7-userpath33/34), adopted in m7-userpath34 r2. Evidence, measured on the binary and the C:
   - `func_8005ECE0` (the START screen's second step) reads the message-window flags `D_80098A58` by `lui`/`lw` (14 lines of its asm differ at `-G32`, where a scalar `extern s32` is
     `$gp`-relative), while the functions of the same file before it (`Map_stage_marker_draw`, 31 references, `func_8005E144`, 6) and `Island_map_reset` after it use `$gp` for the same kind
     of global: the original file was compiled as two units, and the split falls in the middle of ours.
   - The boundaries: `func_8005E144` (0x8005E144, the last function before with a `$gp` reference) and `Island_map_reset` (1 reference, with `Island_map_step` 2 and `func_80062CF0` 5 after
-    it) cannot join. The block is every function from `func_8005ECE0` to `Map_view_close_sounds`: none of the 38 has a `$gp` reference (`objdump` of the expected object), so the cut costs them
+    it) cannot join. The block is every function from `func_8005ECE0` to `Player_resume_sounds`: none of the 38 has a `$gp` reference (`objdump` of the expected object), so the cut costs them
     nothing. `func_8005E9F8`, `func_8005EBA4`..`func_8005EC80` also have none and sit between `func_8005E144` and the block; they stay in the `-G32` file because nothing proves the
     original unit boundary is before `func_8005ECE0` (they are neutral at either `-G`, and can join the block when one of them needs it). The block has seven C functions
-    (`func_80061E0C` and `func_80062028` FUNCTIONAL, `func_8005ECE0` (MATCHING since the cut: its 14 differing lines were this boundary), `func_80060DB8`, `Player_order_swap`, `func_80062368`, `Map_view_close_sounds` MATCHING); the rest are asm.
+    (`func_80061E0C` and `func_80062028` FUNCTIONAL, `func_8005ECE0` (MATCHING since the cut: its 14 differing lines were this boundary), `func_80060DB8`, `Player_order_swap`, `func_80062368`, `Player_resume_sounds` MATCHING); the rest are asm.
   - The cut is three files: `game_800485E4.c` (0x800485E4..0x8005ECE0, `-G32`), `game_8005ECE0.c` (the block, `-G0`) and `game_8006259C.c` (0x8006259C..0x80064060, `-G32`), named by their
     first function. `config/splat.us.main.yaml` has the code starts 0x4f4e0 and 0x52d9c and the two `.rodata` starts 0x1a4c and 0x1b6c (the block owns the six jump tables
     `jtbl_8001124C`..`jtbl_8001134C`, 0x8001124C..0x8001136C; `jtbl_8001136C` goes with the tail), the shift-census entries were split by `tools/absrefs.py --update` (bss 269 + 68 + 76

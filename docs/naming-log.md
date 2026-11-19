@@ -6677,13 +6677,13 @@ Naming pass over `main/game_8003BE40.c`, `game_80043F34.c` and `game_8005ECE0.c`
 | `func_8003BE6C` / `func_8003BE40` | `main/game_8003BE40.c` | `Actor_stage_reset` / `Player_stage_reset` | kept (`actor`, `restore_save`) | none |
 | `func_8003C2D8`, `func_8003C88C`, `func_8003CD4C`, `func_8003D124`, `func_8003E068`, `func_8003EE68`, `func_8003F7F0` | `main/game_8003BE40.c` | `Player_records_update`, `Actor_action_step`, `Actor_action_turn_in_place`, `Actor_turn_by_buttons`, `Actor_stick_step`, `Actor_fall_start`, `Actor_action_choose_standing` | kept | none (`D_80089FA4` / `D_80089FF8` keep their names: the action tables' entries are not all known) |
 | `func_80041A44`, `func_80041AB0`, `func_80041DDC`, `func_80041F54`, `func_800423A0`, `func_800425FC` | `main/game_8003BE40.c` | `Actor_hit_reaction_start`, `Actor_state_save`, `Actor_anim_request`, `Actor_aim_pitch_step`, `Actor_action_flags_reset`, `Actor_pad_masks_load` | `arg0` -> `rec` in `Actor_action_flags_reset` | none |
-| `func_80041E90` | `main/game_8003BE40.c` | `Actor_move_local` | `a1`/`a2`/`a3` -> `offset_x`/`offset_y`/`offset_z` | none |
+| `func_80041E90` | `main/game_8003BE40.c` | `Actor_move_local` | `a1`/`a2`/`a3` -> `forward`/`up`/`side` (m7-namesmain1fix r1: the names of Offset_rotate_y, which func_8002FEA4 passes them to in order and which puts `side` on local X and `-forward` on local Z) | none |
 | `func_80042154` | `main/game_8003BE40.c` | `Actor_turn_accel` | `a1`/`a2`/`a3` -> `turn_step`/`turn_limit`/`grow_mask`, `b4` -> `turn`, `ret` -> `result` | none |
 | `func_80042044` | `main/game_8003BE40.c` | none (the turn step by the word pair +0x128/+0x12A; which buttons they hold is not known) | `a1`/`a2` -> `turn_step`/`turn_limit`, `v1` -> `turn_mask`, `v0` -> `held_turn`, `ret` -> `result` | none |
 | `func_800406A8`, `func_800423C8`, `func_800423DC`, `func_80042458` | `main/game_8003BE40.c` | none (mode starters / animation picks whose actions are not identified) | `arg0` -> `rec` | none |
 | `func_80042094` | `main/game_8003BE40.c` | `Actor_aim_turn_step` proposed (FUNCTIONAL) | kept | none |
 | `func_8003C4EC`, `func_80042314` | `main/game_8003BE40.c` | `Actor_frame_update`, `Actor_work_clear` proposed: not renamed, consumers in lane3's `game_8002D004.c` / `game_800485E4.c` | `arg0` -> `rec` in `func_80042314` | none |
-| `func_80060E64`, `func_80060EC0`, `func_80062490` | `main/game_8005ECE0.c` | `Start_cancel_check`, `Start_choice_cycle`, `Map_view_close_sounds` | kept (`state_word`, `pad`, `player`, `pl`, `bits`) | none (`D_800C0C2A` is the pad halfword inside Game_work, already described) |
+| `func_80060E64`, `func_80060EC0`, `func_80062490` | `main/game_8005ECE0.c` | `Start_cancel_check`, `Start_choice_cycle`, `Player_resume_sounds` | kept (`state_word`, `pad`, `player`, `pl`, `bits`) | none (`D_800C0C2A` is the pad halfword inside Game_work, already described) |
 | `func_8004441C` | `main/game_80043F34.c` | `Stage_fade_step` proposed (FUNCTIONAL) | kept | none |
 | `func_8003CB20` | `main/game_8003BE40.c` | `Actor_action_stand` | kept (`v`: the masked +0x174) | none |
 | `func_80045038`, `func_80045918`, `func_8004594C` | `main/game_80043F34.c` | `StgFx_countdown_free`, `StgFx_countdown_skip`, `StgFx_countdown_next` | kept (`fx`, `rec`, `count`) | none |
@@ -6703,3 +6703,10 @@ callers. Of the 172 `func_` functions left in the three files 121 run on the cha
 | `func_800600CC`, `func_800605DC`, `func_800602A4` | `main/game_8005ECE0.c` | `Start_buster_screen_step`, `Start_buster_bars_draw`, `Start_buster_bars_blend` | kept | none |
 | `func_80061320`, `func_8006147C`, `func_80062368` | `main/game_8005ECE0.c` | `Buster_levels_rebuild`, `Start_buster_bars_sum`, `Menu_backdrop_draw` proposed: named in lane3's `game_800485E4.c` / `game.c` (callers or comments); `Menu_backdrop_draw` runs from the START screen and from func_80013CA0 (first at Game_work state 9, the death route) | kept | none |
 | `func_80061A2C`, `func_80061E0C`, `func_80062028` | `main/game_8005ECE0.c` | `Start_bar_draw`, `Start_status_strip_draw`, `Start_strip_digits_draw` proposed (FUNCTIONAL): each only runs under the START screen (Game_work state 4) | kept | none |
+
+## m7-namesmain1fix r1
+
+| Address | Unit | Name | Locals / parameters | Note |
+|---|---|---|---|---|
+| `main 0x80062490` | `main/game_8005ECE0.c` | `Player_resume_sounds` (was `Map_view_close_sounds`) | kept | all three callers return to play (state 3, step 1): func_80015FE8 (state 4), func_80016528 (state 7), func_8001663C (state 8); the old name covered only the map view. Body back to BASE's form (`*(u32 *)&pl->kind`): the review asked to keep the rename out of the inherited cast word read |
+| `main 0x80041E90` | `main/game_8003BE40.c` | `Actor_move_local` | `offset_x`/`offset_y`/`offset_z` -> `forward`/`up`/`side` | Offset_rotate_y's names (func_8002FEA4 passes the three on in order) |

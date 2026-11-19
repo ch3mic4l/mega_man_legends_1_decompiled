@@ -1844,14 +1844,15 @@ void func_80062368(void) {
     addPrims(&buf->ot, head, p - 5);
 }
 
-/* The player's sound requests after the map view (SELECT) closes, called by func_80016528 (state 7) and func_80015FE8 (state 4): sound 0x8C when the word at +8
+/* The player's sound requests on the return to play (main state 3, step 1), made by each screen that hands back to it: func_80015FE8 (state 4, from START),
+ * func_80016528 (state 7, the map view) and func_8001663C (state 8, the SELECT menu). Sound 0x8C when the word at +8
  * (masked 0xFFFF00) is 0x40300; and, when the bits 0xC0 of +0x174 are exactly 0x40 and +0x178 is 2, one sound at the player's position +0x3C8 by the player mode
  * +0x170: 4 -> 0x123, 7 -> 0x12B, 0xC -> 0x134, 0xD -> 0x136. */
-void Map_view_close_sounds(u8 *player) {
+void Player_resume_sounds(u8 *player) {
     PL_WORK *pl = (PL_WORK *)player;
     s32 bits;
 
-    if ((*(u32 *)(player + 8) & 0xFFFF00) == 0x40300) { /* PS1-layout: the word at +8 */
+    if ((*(u32 *)&pl->kind & 0xFFFF00) == 0x40300) { /* PS1-layout: the word at +8 */
         func_8001A008(0x8C, 0, 0);
     }
     bits = pl->f174 & 0xC0;
