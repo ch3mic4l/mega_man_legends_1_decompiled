@@ -2,7 +2,7 @@
 
 The 2026-11-10 ruling left a group of FUNCTIONAL functions "until the post-1.0 per-kind record types": a record's bytes reached
 through a type the generic record does not give them there (the whole `StgPos` copy to +0x364, word views, sub-record views).
-This page is the design, the first type, and how far it reaches. The census tool is `tools/recviews.py`.
+This page records the design, the adopted layouts and the original census. The census tool is `tools/recviews.py`.
 
 ## Access ruling (user, 2026-11-18 19:45)
 
@@ -29,9 +29,8 @@ The m7-rectype1fix reverts preceded the ruling. The review recorded this objecti
   `STG_REC_354` (0x354..0x363), `STG_REC_364_GENERIC`, `STG_REC_36C` (0x36C..0x573). `StgRec` is the regions in order: the
   same flat fields, names and offsets as before (byte-identical; the lints read the same 232 fields, checked field by field).
 - **A kind type** is the same flat record from the same regions, with the kind's own fields in place of a generic region:
-  `StgLeashRec` = `STG_REC_HEAD`, `s32 home_dist` (0x350), `STG_REC_354`, `StgPos home` (0x364), `STG_REC_36C`.
-  `PS1_LAYOUT(StgLeashRec, 0x574)` plus `STG_OFF` asserts, so the PC build keeps the PS1 layout (C3). No union, no view at an
-  offset, no cast word access: every field is read and written at its own type.
+  `StgLeashRec` = `STG_REC_HEAD`, `s32 home_dist` (0x350), `STG_REC_354`, `StgPos home` (0x364).
+  `PS1_LAYOUT(StgLeashRec, 0x36C)` and `STG_OFF` assert the size and member offsets.
 - **A handler keeps its table's `StgRec *`** (the call type; tablecheck stays clean) and uses the kind at the field access (form 2, approved). The trials compared two forms:
   - form 1, every access through the kind: `StgLeashRec *obj = (StgLeashRec *)rec;` (the spawn set-up, st10 `func_801085DC`);
   - form 2, the `StgRec *` still passed to calls: a cast per tail access, `((StgLeashRec *)r)->home`. Measured: a second pointer
@@ -41,28 +40,39 @@ The m7-rectype1fix reverts preceded the ruling. The review recorded this objecti
 - **Tools:** `tools/fieldmacros.py` expands the field-list macros for the lints that read struct bodies with regexes
   (`extentlint`, `devicelint`); the compilers expand them themselves.
 
-## The first kind: the leash kind (prototype, measured, reverted)
+## The leash kind
 
 A stage object of kind `f02 = 0x4E` (`recviews.py --kinds`: st03, st05, st06 and st08 resolve it through the callers of their state
-tables) that drifts near the ground (st10 `func_80108834`) and turns back towards the position it took at spawn when it strays
-`f0D` units away. 9 overlays carry it (st03, st05, st06, st08, st0a, st0c, st10, st12, st1b).
+tables) drifts near the ground (st10 `func_80108834`) and turns back towards the position it took at spawn when it strays
+`f0D` units away. The `func_80016FD4` dispatcher routes kind 0x4E through scratchpad +0x58 and uses 0x3C0-byte
+`D_8009F108` slots. The 0x36C type ends at the saved home position and fits those slots. The state 0 initializer
+`Stg_leash_obj_init` uses form 2 in all nine overlays (st03, st05, st06, st08, st0a, st0c, st10, st12, st1b).
 
-| family | copies | bytes each | now (BASE form) | measured with the proposal (m7-rectype1, reverted) |
+| family | copies | bytes each | historical BASE form | measured with the proposal (m7-rectype1, reverted) |
 |---|---:|---:|---|---|
 | the spawn set-up (st10 `func_801085DC`, state 0) | 9 | 256 | FUNCTIONAL: 5 through `*(StgPos *)((u8 *)rec + 0x364) = rec->pos` (refused 11-10), 4 with field stores that miss; functests kept | byte-identical, `obj->home = obj->pos;` |
 | the leash state handler (st10 `func_80108734`) | 9 | 224 | MATCHING through `PS1-layout` byte casts at 0x350 / 0x364 | byte-identical through `StgLeashRec` (36 byte-offset sites gone: 35 casts and st05's pair-macro store over f350/f352) |
 
-## The second kind: the st14 boss (prototype, measured, removed)
+## The st14 boss
 
-`St14BossRec` shared the common prefix through +0x4DF and placed `St14Area4E0 work` at +0x4E0. The four
-functions kept their `StgRec *` signatures and took the work address with `&((St14BossRec *)rec)->work`,
-the form 2 cast. The measured functions were `St14_boss_apply_hits` (396 B), `St14_boss_update_near_slots`
-(352 B), `func_8010F934` (120 B) and `func_8010EA18` (344 B).
+`St14BossRec` shares the common prefix through +0x4DF and places `St14Area4E0 work` at +0x4E0.
+`St14_boss_update_near_slots`, `func_8010F934` and `func_8010EA18` keep their `StgRec *` signatures and
+take `&((St14BossRec *)rec)->work` at the access. `St14_boss_apply_hits` was measured in
+[the typed record trials](hard-m7-typefields2.md) and remains FUNCTIONAL in this pass.
 
-The 0x578-byte figure was the extent of the proposed view. It includes the gate word at +0x574, beyond
-the 0x574-byte generic layout. The st14 review found no slot-size or allocator evidence for an object
-of that size. Any owning representation needs evidence for that extent as well as a defined access form.
-The historical linked measurements are in [the typed record trials](hard-m7-typefields2.md).
+The scratchpad +0x5C table `D_80114634[0x17]` selects the boss through `D_801144F0[0]` and `func_8010E9DC`.
+The main dispatcher `func_80017094` and the allocator `func_80031498` both use 0x5A4-byte `D_800C3580` slots.
+The gate word at +0x574 fits within the boss type's 0x578-byte extent.
+
+## st0b kind 0x1D and st09 kind 4
+
+- `St0bOscillatingRec` ends at 0x10 and declares the +0x0F yaw step as signed. The initializer copies it
+  into the state record, whose update applies it to yaw. `D_801190DC[0x1D]` reaches the initializer through
+  `D_80119058[3]` and `func_8010ADC4`.
+- `St09ScaledRec` ends at 0x388. `D_8011CCBC[4]` reaches state 0 through `func_80105658` and `D_8011DEB0`.
+  The chase helper initializes the 16-byte member at +0x36C. The outer handler passes +0x37C to the matrix
+  scaling calls and passes the word pair at +0x35C to its effect call. Both kinds use the 0x3C0-byte pool
+  dispatched through scratchpad +0x58.
 
 ## The census (BASE `e12468f99`, 526 FUNCTIONAL functions)
 
@@ -83,7 +93,7 @@ cast pointer locals, the 4 field-store copies of the leash init).
 
 ### Per kind (`recviews.py --kinds`, BASE form of the FUNCTIONAL bodies)
 
-The FUNCTIONAL bodies are BASE's again (`src/` equals `e12468f99`'s after the reverts), so `--kinds` on this tree is the BASE census.
+The figures below were measured after the prototype reverts at the census BASE.
 One line per base, unit and selected kind `f02=K`, with its offsets, functions, bytes and how each site's kind was found: `store`
 / `guard` (`VAR->f02 = K` / `== K` in the body), `caller` (the function sits in, or is called only from, kind K's dispatch-table
 entries: `SCRATCHPAD(0x58)`/`(0x60)` in the unit ELF, `jal`s and table addresses the code forms), `arg` (a C caller passes a

@@ -725,7 +725,7 @@ void func_8010AE94(StgRec *rec, StgTabRec *state_data) {
     }
     state_data->f00 = rec->f0C * 10;
     state_data->f02 = rec->f0D * 10;
-    state_data->f04 = (s8)rec->f0E * 10;
+    state_data->f04 = (s8)rec->f0E * 10; /* NEEDED: unsigned f0E instead changes one linked line. */
     state_data->f06 = ((St0bOscillatingRec *)rec)->yaw_step;
     state_data->f08 = 0;
     state_data->f0A = rec->pos.y;

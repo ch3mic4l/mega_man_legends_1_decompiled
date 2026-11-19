@@ -954,6 +954,17 @@ extern u8 D_8011E949[];
 extern u8 D_8011DEE4[];
 
 
+/* The 0x10-byte chase record consumed by func_8003648C and func_800364B0. */
+typedef struct {
+    s16 pos[3];
+    u8 kind;
+    u8 state;
+    s16 velocity[3];
+    u8 timer;
+    s8 height;
+} St09ChaseRec;
+PS1_LAYOUT(St09ChaseRec, 0x10);
+
 /* Kind 4 in D_8011CCBC dispatches through func_80105658 and D_8011DEB0.
  * The outer handler reads the three signed scale words for ScaleMatrix.
  * Its effect call consumes the two words at 0x35C before clearing the first. */
@@ -963,7 +974,7 @@ typedef struct {
     StgPos f354;
     StgWords35C effect;
     STG_REC_364_GENERIC
-    STG_REC_36C_TO_37C
+    St09ChaseRec chase;
     s32 scale_x;
     s32 scale_y;
     s32 scale_z;
@@ -971,6 +982,7 @@ typedef struct {
 PS1_LAYOUT(St09ScaledRec, 0x388);
 #ifndef VERSION_PC
 STATIC_ASSERT(STG_OFF(St09ScaledRec, effect) == 0x35C, st09_scaled_effect_off);
+STATIC_ASSERT(STG_OFF(St09ScaledRec, chase) == 0x36C, st09_scaled_chase_off);
 STATIC_ASSERT(STG_OFF(St09ScaledRec, scale_x) == 0x37C, st09_scaled_x_off);
 STATIC_ASSERT(STG_OFF(St09ScaledRec, scale_y) == 0x380, st09_scaled_y_off);
 STATIC_ASSERT(STG_OFF(St09ScaledRec, scale_z) == 0x384, st09_scaled_z_off);
@@ -986,8 +998,8 @@ void func_80105870(StgRec *actor) {
     actor->f58 = 0;
     STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
     actor->f00 |= 2;
-    D_8011E948[(s8)actor->f0D * 2] = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0));
-    D_8011E949[(s8)actor->f0D * 2] = 0; /* f0D read again: cached in a local, 13 differing lines (356 -> 344 B) */
+    D_8011E948[actor->f0D * 2] = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0));
+    D_8011E949[actor->f0D * 2] = 0; /* f0D read again: cached in a local, 13 differing lines (356 -> 344 B) */
     func_8002F9C4((u8 *)actor, NULL);
     actor->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
@@ -999,8 +1011,8 @@ void func_80105870(StgRec *actor) {
     ((St09ScaledRec *)actor)->effect.w0 = 0;
     ((St09ScaledRec *)actor)->effect.w4 = 0;
     actor->sub.flags = 0xEE;
-    func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
-    /* the type pointer is read again through f02: cached in a local, 28 differing lines (356 -> 360 B) */
+    func_80036478((u8 *)&((St09ScaledRec *)actor)->chase, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60);
+    /* the type pointer is read again through f02: cached in a local, 29 differing lines (356 -> 360 B) */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
     actor->f78 = PS1_A(D_8011DEE4);
     actor->f10 = 0;
