@@ -622,27 +622,23 @@ STATIC_ASSERT(STG_OFF(StgRec, f56E) == 0x56E, stgrec_off_f56E);
 STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
 #endif
 
-/* PROPOSAL, pending the user's ruling (m7-rectype1fix; docs/record-kinds.md): per-kind record types. Nothing uses them.
- * A stage object's kind byte f02 picks its handler table, and some kinds lay out the bytes after the head otherwise than the
- * generic StgRec. A kind type is the same flat record, built from StgRec's regions, with that kind's own fields where it
- * differs. The proposed access, `StgLeashRec *obj = (StgLeashRec *)rec;` at a handler's entry, is unruled: the rectype1 review
- * reads it as an overlapping view, so no function may use it until the user rules. */
+/* A stage object's kind byte f02 selects its handler table. Use a per-kind record cast
+ * at the kind-specific member expression (docs/record-kinds.md). */
 
 /* The leash kind: a stage object that drifts near the ground (func_80108834 in st10) and turns back towards the home position
  * it took at spawn once it strays f0D units away (st10 func_801085DC sets home, func_80108734 measures home_dist). The spawn
- * copies pos to home as one 8-byte record (unaligned word pair). Copies in st03, st05, st06, st08, st0a, st0c, st10, st12, st1b. */
+ * copies pos to home as one 8-byte record (unaligned word pair). The kind's table entry 0x4E
+ * is reached through the scratchpad +0x58 dispatcher, which walks 0x3C0-byte slots. */
 typedef struct StgLeashRec {
     STG_REC_HEAD
     s32 home_dist;  /* 0x350, func_800302E4(&pos, &home) >> 7 */
     STG_REC_354
     StgPos home;    /* 0x364, pos at spawn */
-    STG_REC_36C
 } StgLeashRec;
-PS1_LAYOUT(StgLeashRec, 0x574);
+PS1_LAYOUT(StgLeashRec, 0x36C);
 #ifndef VERSION_PC
 STATIC_ASSERT(STG_OFF(StgLeashRec, home_dist) == 0x350, stgleashrec_off_home_dist);
 STATIC_ASSERT(STG_OFF(StgLeashRec, home) == 0x364, stgleashrec_off_home);
-STATIC_ASSERT(STG_OFF(StgLeashRec, f36C) == STG_OFF(StgRec, f36C), stgleashrec_off_f36c);
 #endif
 
 /* STG_SET_SCALEZ_COLOUR(rec, z, colour): sets the scale z (f15C) and the colour (f15E) of a StgRec together. The

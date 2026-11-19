@@ -423,40 +423,36 @@ void func_80107B80(ObjHdr *obj) {
     ((StgRec *)obj)->f0B = frame_count + 1;
 }
 
-/* Init: like func_80107AE4 but with 0x0180 in place of 0x0200 at +0x158/+0x15C, f66 = (rand() & 0xF) - 8, pos.y = func_80048E6C(rec) - 0x64, and the position copied to +0x364. Also sets f44 = 0x10, clears f46/f48, stores (rand() & 0x7F) | 1 at +0x34C, calls func_800322A8(rec, 0, 0), then f08 = 1 and f0B = 0. */
-#ifdef NON_MATCHING
-void func_80107C70(StgRec *r, u32 unused) {
-    s16 h16;
+/* Starts the leash object at its ground-relative height and saves that position as home. */
+void func_80107C70(StgRec *rec, u32 unused) {
+    s32 ground_y;
 
-    r->f54 = 0;
-    r->f56 = 0;
-    r->f58 = 0;
-    r->f64 = 0x80;
-    r->f00 |= 2;
-    r->f66 = (s16) ((rand() & 0xF) - 8);
-    func_8002F9C4((u8 *)r, NULL);
-    r->f158 = 0x01800180;
-    STG_SET_SCALEZ_COLOUR(r, 0x180, 0);
-    r->f15E = 0x4210;
-    r->f78 = 0;
-    h16 = func_80048E6C((u8 *)r) - 0x64;
-    r->pos.y = h16;
-    r->f20 = (u32)(s32)h16 << 0x10;
-    *(StgPos *)((u8 *)r + 0x364) = r->pos; /* PS1-layout */
-    r->f6E = 0;
-    r->fB0 = 0;
-    r->fB2 = 0;
-    r->f44 = 0x10;
-    r->f46 = 0;
-    r->f48 = 0;
-    *(s16 *)((u8 *)r + 0x34C) = (s16) ((rand() & 0x7F) | 1); /* PS1-layout */
-    func_800322A8((u8 *)r, 0, 0);
-    r->f08 = 1;
-    r->f0B = 0;
+    rec->f54 = 0;
+    rec->f56 = 0;
+    rec->f58 = 0;
+    rec->f64 = 0x80;
+    rec->f00 |= 2;
+    rec->f66 = (rand() & 0xF) - 8;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f158 = 0x01800180;
+    STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
+    rec->f15E = 0x4210;
+    rec->f78 = 0;
+    ground_y = func_80048E6C((u8 *)rec) - 0x64;
+    rec->pos.y = ground_y;
+    rec->f20 = (u32)(s32)ground_y << 0x10;
+    ((StgLeashRec *)rec)->home = rec->pos;
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    rec->f44 = 0x10;
+    rec->f46 = 0;
+    rec->f48 = 0;
+    rec->sub.f4 = (rand() & 0x7F) | 1;
+    func_800322A8((u8 *)rec, 0, 0);
+    rec->f08 = 1;
+    rec->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80107C70);
-#endif
 
 /* Per-frame: f56 += f66 (mod 0x1000); counts sub.f4 down and on 0 sets f08 = 3, f09 = 0. Then calls func_80107EC8(rec). */
 void func_80107D70(StgRec *r, u32 unused) {

@@ -1672,41 +1672,36 @@ void func_80116578(ObjHdr *h) {
     }
 }
 
-/* Init: f54 = f56 = f58 = 0, f64 = 0x80, f00 |= 2, f66 = (rand() & 0xF) - 8, func_8002F9C4(rec, NULL), f158 = 0x01800180, the word at +0x15C = 0x180, f15E = 0x4210, f78 = 0, pos.y = func_80048E6C(rec) - 0x64
- * (f20 = pos.y << 16), the position copied to +0x364, f6E = fB0 = fB2 = 0, f44 = 0x10, f46 = f48 = 0, the halfword at +0x34C = (rand() & 0x7F) | 1, func_800322A8(rec, 0, 0), f08 = 1, f0B = 0. */
-#ifdef NON_MATCHING
-void func_80116668(StgRec *obj) {
-    s32 initial_y;
+/* Starts the leash object at its ground-relative height and saves that position as home. */
+void func_80116668(StgRec *rec) {
+    s32 ground_y;
 
-    obj->f54 = 0;
-    obj->f56 = 0;
-    obj->f58 = 0;
-    obj->f64 = 0x80;
-    obj->f00 |= 2;
-    obj->f66 = (rand() & 0xF) - 8;
-    func_8002F9C4((u8 *)obj, NULL);
-    obj->f158 = 0x01800180;
-    STG_SET_SCALEZ_COLOUR(obj, 0x180, 0);
-    obj->f15E = 0x4210;
-    obj->f78 = 0;
-    initial_y = func_80048E6C((u8 *)obj) - 0x64;
-    obj->pos.y = initial_y;
-    obj->f20 = (u32)(s32)initial_y << 0x10;
-    *(StgPos *)((u8 *)obj + 0x364) = obj->pos; /* PS1-layout: an unaligned word-pair copy over f364..f36A; field stores miss (scalez2e) */
-    obj->f6E = 0;
-    obj->fB0 = 0;
-    obj->fB2 = 0;
-    obj->f44 = 0x10;
-    obj->f46 = 0;
-    obj->f48 = 0;
-    obj->sub.f4 = (rand() & 0x7F) | 1;
-    func_800322A8((u8 *)obj, 0, 0);
-    obj->f08 = 1;
-    obj->f0B = 0;
+    rec->f54 = 0;
+    rec->f56 = 0;
+    rec->f58 = 0;
+    rec->f64 = 0x80;
+    rec->f00 |= 2;
+    rec->f66 = (rand() & 0xF) - 8;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f158 = 0x01800180;
+    STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
+    rec->f15E = 0x4210;
+    rec->f78 = 0;
+    ground_y = func_80048E6C((u8 *)rec) - 0x64;
+    rec->pos.y = ground_y;
+    rec->f20 = (u32)(s32)ground_y << 0x10;
+    ((StgLeashRec *)rec)->home = rec->pos;
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    rec->f44 = 0x10;
+    rec->f46 = 0;
+    rec->f48 = 0;
+    rec->sub.f4 = (rand() & 0x7F) | 1;
+    func_800322A8((u8 *)rec, 0, 0);
+    rec->f08 = 1;
+    rec->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116668);
-#endif
 
 /* f56 = (f56 + f66) & 0xFFF; the halfword at +0x34C counts down and at 0 sets f08 = 3, f09 = 0. Then func_801168C0(rec). */
 void func_80116768(StgRec *obj) {

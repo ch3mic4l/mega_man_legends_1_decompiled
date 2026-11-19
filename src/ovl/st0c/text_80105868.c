@@ -1586,10 +1586,9 @@ void func_801087C8(ObjHdr *hdr) {
 /* Init: f54 = f56 = f58 = 0, f64 = 0x80, mask 2 of f00 set, f66 = (rand() & 0xF) - 8; func_8002F9C4(rec, 0); f158 = 0x01800180, the word at 0x15C = 0x180, f15E = 0x4210, f78 = 0;
  * pos.y = func_80048E6C(rec) - 0x64, f20 = pos.y << 16; the position at 0x364 = pos; f6E = fB0 = fB2 = 0, f44 = 0x10, f46 = f48 = 0; the halfword at 0x34C = (rand() & 0x7F) | 1;
  * func_800322A8(rec, 0, 0); f08 = 1, f0B = 0. */
-/* FUNCTIONAL: the original copies pos to +0x364 with two lw/sw pairs; the field copies give lh/sh (cast struct copy over typed fields refused 2026-11-04). */
-#ifdef NON_MATCHING
+/* Starts the leash object at its ground-relative height and saves that position as home. */
 void func_801088B8(StgRec *rec) {
-    s32 newy;
+    s32 ground_y;
 
     rec->f54 = 0;
     rec->f56 = 0;
@@ -1602,13 +1601,10 @@ void func_801088B8(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
-    newy = func_80048E6C((u8 *)rec) - 0x64;
-    rec->pos.y = newy;
-    rec->f20 = (u32)(s32)newy << 0x10;
-    rec->f364 = rec->pos.x;
-    rec->f366 = rec->pos.y;
-    rec->f368 = rec->pos.z;
-    STG_SET_BYTE_PAIR_HALF(rec->f36A, rec->f36B, rec->pos.w);
+    ground_y = func_80048E6C((u8 *)rec) - 0x64;
+    rec->pos.y = ground_y;
+    rec->f20 = (u32)(s32)ground_y << 0x10;
+    ((StgLeashRec *)rec)->home = rec->pos;
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
@@ -1620,9 +1616,6 @@ void func_801088B8(StgRec *rec) {
     rec->f08 = 1;
     rec->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_801088B8);
-#endif
 
 /* f56 = (f56 + f66) & 0xFFF; when --sub.f4 reaches 0: f08 = 3, f09 = 0. Then func_80108B10(rec). */
 void func_801089B8(StgRec *rec) {

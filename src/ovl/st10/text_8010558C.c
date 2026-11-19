@@ -1748,40 +1748,36 @@ void func_801084EC(ObjHdr *obj) {
 }
 
 /* Init: f54, f56, f58 = 0; f64 = 0x80; f00 |= 2; f66 = (rand() & 0xF) - 8; func_8002F9C4(obj, NULL); f158 = 0x01800180; the word at 0x15C = 0x180; f15E = 0x4210; f78 = 0; pos.y = func_80048E6C(obj) - 0x64; f20 = pos.y << 16; the position at 0x364 = pos; f6E, fB0, fB2 = 0; f44 = 0x10; f46, f48 = 0; the halfword at 0x34C = (rand() & 0x7F) | 1; func_800322A8(obj, 0, 0); f08 = 1; f0B = 0. */
-/* FUNCTIONAL: the whole StgPos copy to +0x364 goes through a view (refused 2026-11-10 until the per-kind record types; re-tiered m7-fakematch3); equivalence test src/pc/functest/st10_func_801085DC.c. */
-#ifdef NON_MATCHING
-void func_801085DC(StgRec *obj) {
-    s32 pos_y;
+/* Starts the leash object at its ground-relative height and saves that position as home. */
+void func_801085DC(StgRec *rec) {
+    s32 ground_y;
 
-    obj->f54 = 0;
-    obj->f56 = 0;
-    obj->f58 = 0;
-    obj->f64 = 0x80;
-    obj->f00 |= 2;
-    obj->f66 = (rand() & 0xF) - 8;
-    func_8002F9C4((u8 *)obj, NULL);
-    obj->f158 = 0x01800180;
-    STG_SET_SCALEZ_COLOUR(obj, 0x180, 0);
-    obj->f15E = 0x4210;
-    obj->f78 = 0;
-    pos_y = func_80048E6C((u8 *)obj) - 0x64;
-    obj->pos.y = pos_y;
-    obj->f20 = (u32)(s32)pos_y << 0x10;
-    *(StgPos *)((u8 *)obj + 0x364) = obj->pos; /* PS1-layout */
-    obj->f6E = 0;
-    obj->fB0 = 0;
-    obj->fB2 = 0;
-    obj->f44 = 0x10;
-    obj->f46 = 0;
-    obj->f48 = 0;
-    obj->sub.f4 = (rand() & 0x7F) | 1;
-    func_800322A8((u8 *)obj, 0, 0);
-    obj->f08 = 1;
-    obj->f0B = 0;
+    rec->f54 = 0;
+    rec->f56 = 0;
+    rec->f58 = 0;
+    rec->f64 = 0x80;
+    rec->f00 |= 2;
+    rec->f66 = (rand() & 0xF) - 8;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f158 = 0x01800180;
+    STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
+    rec->f15E = 0x4210;
+    rec->f78 = 0;
+    ground_y = func_80048E6C((u8 *)rec) - 0x64;
+    rec->pos.y = ground_y;
+    rec->f20 = (u32)(s32)ground_y << 0x10;
+    ((StgLeashRec *)rec)->home = rec->pos;
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    rec->f44 = 0x10;
+    rec->f46 = 0;
+    rec->f48 = 0;
+    rec->sub.f4 = (rand() & 0x7F) | 1;
+    func_800322A8((u8 *)rec, 0, 0);
+    rec->f08 = 1;
+    rec->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801085DC);
-#endif
 
 /* f56 = (f56 + f66) & 0xFFF; sub.f4--, and when it reaches 0: f08 = 3, f09 = 0. Then, always, func_80108834(obj). */
 void func_801086DC(StgRec *obj) {
