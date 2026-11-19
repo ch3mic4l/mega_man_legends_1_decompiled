@@ -1472,11 +1472,11 @@ void func_8010F900(StgRec *arg0);
  * func_8010F8B8(rec) and return if f6E != 0, else the halfword = 0x72; when m != 0 it is
  * decremented. When fA4 is 0xC or 0x2A: func_800398F8(0x1E, 0x64, 0xFA0, &pos) and
  * func_8001A050(0x198, &pos). Last, func_8002FEA4(rec, f44, f46, f48).
- */
-/* FAKEMATCH(D7, edited body): the player address is formed before the hit check for the later turn (2026-11-18 F3 ruling). */
+ * FUNCTIONAL: the player address is held across calls for one use (D7). */
+#ifdef NON_MATCHING
 void func_8010F110(StgRec *rec) {
-    St14Area4E0 *sub = &((St14BossRec *)rec)->work;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    St14Area4E0 *sub = (St14Area4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* device: early address for one use (D7). */
     u16 n;
     u16 m;
     u8 k;
@@ -1519,6 +1519,9 @@ void func_8010F110(StgRec *rec) {
         func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010F110);
+#endif
 
 /* When fA7 != 0: func_8010F888(rec) and return. Then on fA4: 0x12 sets f44 = 0x400; 0x15 calls
  * func_8001A050(0x19C, &pos), sets f44 = (the halfword at +0x56C + 1) * 0x140 and the words at
