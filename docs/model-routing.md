@@ -83,7 +83,7 @@ the work is routed like this:
 | Big FUNCTIONALs, PC-port and Jev bugs, struct and type work, naming passes, tooling, fix rounds, borderline promotions | Opus | Codex (Sol) |
 | Swarms | Sol, only when the user asks, on leftover Codex usage | Opus high |
 
-Evidence:
+Note:
 - Speed and cost on the same function: Sol 9 min 41 s and 18.5k tokens; Opus 27 min 50 s and 70.9k tokens.
 - Approval at the first review: Sol 63-80 %, Opus 32-35 %.
 - Blocked tasks: Sol 7, Opus 0.

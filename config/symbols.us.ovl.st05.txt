@@ -14,6 +14,7 @@ Stg_obj_phase1_step = 0x80119EE8; // type:func
 Stg_obj_phase2_step = 0x8011A094; // type:func
 Stg_near_actor_init = 0x8010D43C; // type:func
 Stg_near_actor_step = 0x8010D5FC; // type:func
+St05_actor_shadow_step = 0x8010A9EC; // type:func
 
 Stg_init_animation_block = 0x8011EB14; // type:func
 Stg_run_periodic_spawn = 0x8011C09C; // type:func

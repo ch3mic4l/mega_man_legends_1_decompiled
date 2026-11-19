@@ -86,7 +86,7 @@ Black box, `jev_play.py replay --backend redux --compare` against a PC replay of
 | `pc_play_seg_lake_earned_mb_maingate_entry_blaster.press` from `card-lake-earned-mb-street3-out` | DIFFERENT from pass 5106 (same to 5100): x PC 6912 vs Redux 6880, z 688 vs 708, in stage 8 just after the Continue and before any of this file's own presses; Redux ends in the Market. The same class lane6 recorded for its stage-8 legs (`docs/pc-playthrough.md`, the Machine Buster branch: "first difference at pass 5100 ... in stage 8 just after the Continue") and P-S90's `seg_ch9_clozer_mb_maingate_card` (5110). The shop, sales and equip are checked on the PC only. |
 | `pc_play_seg_lake_earned_mb_maingate_door_blaster.press` from the entry-blaster card | Redux reaches the same end: stage 26 area 2, the door's intro object (477, -817), life 96, at pass 29896. 17 of 4,982 state lines differ, the first at 23460 (area 2: x PC 3951 vs Redux 3916, z -3385 vs -3398), a position drift that closes again. |
 
-Evidence: `build/pc/segroute99/redux-entry/`, `build/pc/segroute99/redux-door/` (local, gitignored).
+Note: `build/pc/segroute99/redux-entry/`, `build/pc/segroute99/redux-door/` (local, gitignored).
 
 ## PC fixes
 

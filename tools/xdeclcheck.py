@@ -16,7 +16,7 @@ import functools, re, subprocess, sys
 from pathlib import Path
 
 QUAL = {"extern", "static", "register"}
-KW = {"return", "else", "if", "while", "for", "switch", "case", "do", "sizeof", "goto", "break", "continue"}     # a statement, never a declaration (declcheck.py)
+KW = {"return", "else", "if", "while", "for", "switch", "case", "do", "sizeof", "goto", "break", "continue", "typedef"}
 VAR = re.compile(r"^extern\s+([^;(){}=]*);", re.M)
 DECLR = re.compile(r"^((?:\*\s*)*)([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)$")                     # one declarator: stars, name, dims
 HEAD = re.compile(r"^(.*?)\b([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)$", re.S)               # the first one, behind the base type
@@ -66,7 +66,7 @@ def decls(text):
     for m in FUN.finditer(text):
         if "static" in m.group(1).split():
             continue                                             # a file-local helper: its name may differ in type from another file's
-        if KW & set(re.findall(r"\w+", m.group(1))):            # `return Card_probe(x);` at column 0: type `return`, not a declaration
+        if KW & set(re.findall(r"\w+", m.group(1))):            # statements and typedefs do not declare globals
             continue
         if "static" in m.group(1).split():                      # a static function is its file's own, never the global of another file
             continue

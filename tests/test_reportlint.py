@@ -157,7 +157,9 @@ def test_v1_report_figures_against_the_named_probe_log(tree):
                                         "`part0=6`: build/pc/fight/probe.log has part0=14 in passes 9600-19164"]
     gone = "- Evidence: build/pc/nope/probe.log: hits=0\n"
     assert "is not there" in [f for f in rp.lint(report(tree, head, checks=gone), None, tree) if f[0] == "V1"][0][2]
-    assert "V1" not in rules(rp.lint(report(tree, head, checks="- Evidence: build/pc/nope/probe.log (the walk)\n"), None, tree))   # no figure: not read
+    pointer = "- Evidence: build/pc/nope/probe.log (the walk)\n"
+    assert "V1" in rules(rp.lint(report(tree, head, checks=pointer), None, tree))
+    assert "V1" not in rules(rp.lint(report(tree, head, checks=pointer.replace("Evidence:", "Note:")), None, tree))
 
 
 def test_t2_and_v1_over_the_whole_review_range(tree):

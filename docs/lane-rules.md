@@ -75,7 +75,10 @@ st08 `func_8010A418` (`probe[3]`; `func_8004920C` copies the 8 bytes to scratchp
 **Before the report (a task the function sheet does not cover).** `git diff --check BASE HEAD`, `make check`, `make pc-check` and
 `make hygiene`, plus what your brief's `Checks:` line names; each result goes in the report. A task under the function sheet runs that
 sheet's longer "Before the report" list instead (it contains these four).
-- **List-scoped retries (including function-sheet tasks):** the brief writer puts a `## Retry pool` section before `Checks:`, with one `- unit:function` entry per eligible function and one `Allowed exclusions: reason-code, another-code` line (or `Allowed exclusions: none`). Put each function's result in the report's `Retry dispositions` table so the final `reportlint.py --brief` run checks scope and exclusions. See [Commands](commands.md).
+- **List-scoped retries (including function-sheet tasks):** the brief writer puts a `## Retry pool` section before the section that
+  names the checks. List one `- unit:function` entry per eligible function, one `Allowed exclusions:` line and `Retry evidence: required`.
+  Record the result and evidence for each row in the report's `Retry dispositions` table. Give counts and expected bytes per disposition,
+  including pending and excluded rows. The final `reportlint.py --brief` run reconciles the rows and subtotals. See [Commands](commands.md).
 - **A range that adds or changes a release entry or a press file:** `.venv/bin/python tools/routelint.py --range BASE HEAD --report REPORT` until it
   prints no finding (`--fix` writes the `# Inherited forges:` header lines; the end check and the frames bound are yours to fix).
   The release-chain table in `docs/playthrough/README.md` is generated: after a change to a chain link, run

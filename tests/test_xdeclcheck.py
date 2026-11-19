@@ -63,6 +63,12 @@ def test_statement_at_column_zero_is_not_a_declaration():
     assert xdeclcheck.decls("return Card_probe(x);\n") == set()
 
 
+def test_function_pointer_typedefs_do_not_declare_a_global():
+    for typedef in ("typedef void (*SceneStep)(u8 *);", "typedef void (*Fn)(void);",
+                    "typedef void (*Kill)(Img *, u32);"):
+        assert xdeclcheck.decls(typedef + "\n") == set()
+
+
 def test_static_functions_are_file_local():
     # two test files' own helpers of the same name (m7-lane6big4: `static void model(void)` against another file's `static void model(Stat *st)`)
     assert conflicts("static void model(void) {\n", "static void model(Stat *st) {\n") == []
