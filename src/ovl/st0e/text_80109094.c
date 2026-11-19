@@ -1368,7 +1368,7 @@ void Stg_obj_init_child(StgRec *obj) {
 /* Test the lowered object position and advance the scene-flag transition.
  * Stop the message display when activated, play sound 0x17A once, and shrink the vertical scale.
  * On completion advance both objects; cancellation clears the player bit and scene flag. */
-/* FAKEMATCH(D7, edited body): the &f2C member address is held in a saved register across up to five calls before its use (D7 R2 covers one call, 2026-11-11 11:25); the child word at 0x48 is StgChildLinkRec.child (form 2, 2026-11-18 19:45). */
+/* FAKEMATCH(D7, edited body): the &f2C member address is formed at entry and used after up to five calls (D7 R2 covers one call, 2026-11-11 11:25); the child word at 0x48 is StgChildLinkRec.child (form 2, 2026-11-18 19:45). */
 void func_8010B9D0(StgRec *rec) {
     StgPos marker_pos;
     u32 scene_flag;
@@ -1377,7 +1377,7 @@ void func_8010B9D0(StgRec *rec) {
 
     marker_pos = rec->f38;
     marker_pos.y -= 0x96;
-    func_800341BC((u8 *)&marker_pos, 0x96, 0, 0x8000, rec->f01, (u8 *)&rec->f30, 0x04000001, 0, 0x80);
+    func_800341BC((u8 *)&marker_pos, 0x96, 0, 0x8000, rec->f01, (u8 *)rec + 0x30 /* PS1-layout */, 0x04000001, 0, 0x80);
     if (rec->state == 0) {
         scene_flag = 0x605;
         if (Game_stage[0] == STAGE_CARDON_RUINS) {
