@@ -2401,12 +2401,12 @@ void func_80104D38(u8 *h) {
     *a = *(StgPos *)&r->f180[1];
     fix[0] = (u32)(s32)a->x << 16;
     fix[1] = (u32)(s32)a->y << 16;
-    fix[2] = (u32)(s32)a->z << 16;
+    STG_SET_HALF_PAIR_WORD(r->f31C, r->f31E, (u32)(s32)a->z << 16);
     func_8002FFC4((s16 *)a, fix, (u16)r->f56 & 0xFFF, 0, -0xD40, -0x698);
     *b = *(StgPos *)&r->f180[3];
     fix[0] = (u32)(s32)b->x << 16;
     fix[1] = (u32)(s32)b->y << 16;
-    fix[2] = (u32)(s32)b->z << 16;
+    STG_SET_HALF_PAIR_WORD(r->f31C, r->f31E, (u32)(s32)b->z << 16);
     func_8002FFC4((s16 *)b, fix, (u16)r->f56 & 0xFFF, 0, -0xD40, 0x698);
     func_80032538(r);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = r->f330;
