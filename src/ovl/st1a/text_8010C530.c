@@ -3139,8 +3139,8 @@ STATIC_ASSERT(STG_OFF(St1aKind5AMotion, fix2) == 0x34, st1a_kind5a_fix2_off);
  * and fix2 to pos << 16, calls func_800322A8(rec, 0, 0) and increments f08, then falls into 1.
  * At 1 it calls func_80033A28(rec), stores f58 in the scratchpad halfword at 0x12C and calls
  * func_8003346C(rec). */
-void func_80111E44(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
+void func_80111E44(ObjHdr *header) {
+    StgRec *obj = (StgRec *)header;
 
     switch (obj->f08) {
     case 0:
@@ -3155,10 +3155,10 @@ void func_80111E44(ObjHdr *h) {
         STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0); /* matching: the original stores f64/f66 twice */
         STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
         STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
-        ((St1aKind5AMotion *)h)->fix.x = ((St1aKind5AMotion *)h)->fix2.x = (u32)obj->pos.x << 16;
+        ((St1aKind5AMotion *)header)->fix.x = ((St1aKind5AMotion *)header)->fix2.x = (u32)obj->pos.x << 16;
         /* matching: z is written before y (in source order y-before-z loads pos.z first and swaps the registers, 6 lines); each value is stored to fix2 then fix */
-        ((St1aKind5AMotion *)h)->fix.z = ((St1aKind5AMotion *)h)->fix2.z = (u32)obj->pos.z << 16;
-        ((St1aKind5AMotion *)h)->fix.y = ((St1aKind5AMotion *)h)->fix2.y = (u32)obj->pos.y << 16;
+        ((St1aKind5AMotion *)header)->fix.z = ((St1aKind5AMotion *)header)->fix2.z = (u32)obj->pos.z << 16;
+        ((St1aKind5AMotion *)header)->fix.y = ((St1aKind5AMotion *)header)->fix2.y = (u32)obj->pos.y << 16;
         func_800322A8((u8 *)obj, 0, 0);
         obj->f08++;
         /* fallthrough */

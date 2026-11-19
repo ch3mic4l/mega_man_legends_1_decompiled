@@ -7134,3 +7134,9 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 - st17 `func_8010B7A4` (MATCHING): parameter `record_bytes`, locals `cursor` (the 0x4E0 block), `point` (the random effect point),
   `pos` (the picked point, lowered). The function keeps its `func_` name: ten st17 files declare it and its role (a per-frame step of
   the cursor effect group) has no attested name. New types `St17CursorRec` and `St17PointPick` (rows in `docs/naming.md`).
+
+## m7-censusready1 r1
+
+- st01 and st02 keep `Stg_entry_setup`. Its comments record the single st01 area and four st02 areas that bound the table reads.
+- st19 keeps `St19_fire_muzzle`. The dispatch table identifies kind `0x41`.
+- st1a `func_80111E44` calls its `ObjHdr` parameter `header`. The kind `0x5A` dispatch and the initialization sequence establish the header and motion fields. The public symbol stays address-based pending object identification.

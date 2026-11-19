@@ -2969,7 +2969,7 @@ PS1_LAYOUT(St19MuzzlePiece, 0x2C);
 STATIC_ASSERT(STG_OFF(St19MuzzlePiece, pos) == 0x14, st19_muzzle_piece_pos_off);
 STATIC_ASSERT(STG_OFF(St19MuzzlePiece, fix) == 0x1C, st19_muzzle_piece_fix_off);
 
-/* Fires from the selected muzzle while its shot count is positive. Reads the
+/* Kind 0x41 fires from the selected muzzle while its shot count is positive. Reads the
  * actor's points and the player position; spawns a moving piece and an effect,
  * then advances the shot selector. If allocation fails, the effect still reads
  * the original low-RAM position through effect_origin. */

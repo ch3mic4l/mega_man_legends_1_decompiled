@@ -58,7 +58,7 @@ extern u8 D_80106978[160], D_80106A18[512];
 
 extern s8 D_800C356D;
 
-/* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
+/* Draw set-up for the area D_800C1B61 selects from the four st02 entries. Its rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50.
  * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and func_8005DC10(0) runs. */
 /* FAKEMATCH(F354, edited body): form the entry word address before the scratchpad 0x48 store (2026-11-03 ruling). */
