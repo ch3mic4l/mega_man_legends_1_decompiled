@@ -319,8 +319,8 @@ PS1_LAYOUT(StgArea308, 0x8);
 #define STG_REC_2C8 \
     StgSaved06 f2C8; /* 0x2C8, st06's saved-position record (st19 uses the bytes from 0x2C8 as its own sub-record: cast from (u8 *)r + 0x2C8) */ \
     u8 pad2E0[0x28];
-/* StgRec 0x308..0x34F. */
-#define STG_REC_308 \
+/* StgRec 0x308..0x347. */
+#define STG_REC_308_HEAD \
     u16 f308;       /* 0x308 */ \
     u16 f30A;       /* 0x30A */ \
     s16 f30C;       /* 0x30C */ \
@@ -343,7 +343,10 @@ PS1_LAYOUT(StgArea308, 0x8);
     s32 f338;       /* 0x338 */ \
     u32 f33C;       /* 0x33C, address of an object (PS1_P) */ \
     u32 f340;       /* 0x340, address of an object (PS1_P) */ \
-    u32 f344;       /* 0x344, address of an object (PS1_P) */ \
+    u32 f344;       /* 0x344, address of an object (PS1_P) */
+/* StgRec 0x308..0x34F. */
+#define STG_REC_308 \
+    STG_REC_308_HEAD \
     StgSub sub;     /* 0x348 */
 /* StgRec 0x010..0x34F. */
 #define STG_REC_HEAD_TAIL \
@@ -672,8 +675,9 @@ STATIC_ASSERT(STG_OFF(StgLeashRec, home_dist) == 0x350, stgleashrec_off_home_dis
 STATIC_ASSERT(STG_OFF(StgLeashRec, home) == 0x364, stgleashrec_off_home);
 #endif
 
-/* A kind that copies a position into +0xC4 as the input of the floor/player probe func_80030628 (the probe then writes its
- * hit result word there, StgRec fC4): the st0a/st0c/st10/st11 shooters and their walking kin copy one of f180[0..2] in. */
+/* A kind that copies one of f180[0..2] into +0xC4 as one eight-byte SVECTOR copy before it calls the probe func_80030628: the
+ * st0a/st0c/st10/st11 shooters and their walking kin. func_80030628 reads the +0xC4 positions of the record and the player
+ * (it writes nothing there); the walker (st0a func_8010A6C0) also hands its +0xC4 position to func_80030418 after the f180[0] copy. */
 typedef struct StgProbeRec {
     STG_REC_HEAD_PREFIX
     u8 f0F;         /* 0x0F */
@@ -687,11 +691,14 @@ typedef struct StgProbeRec {
 PS1_LAYOUT(StgProbeRec, 0x350);
 
 /* The shooter's 0x308..0x36F as one region (the handlers keep its address in a register and reach the burst bytes from it):
- * the generic fields, then the shooter's own bytes at 0x36C..0x36E. */
+ * the generic fields to 0x347, the shooter's own probe vectors at 0x348..0x363 (the kind's state table D_801161BC in st0a:
+ * the init func_8010AC9C stores the word at 0x348 and the halfwords at 0x34C/0x34E/0x350; func_8010B548 reads the word; no
+ * handler of the kind reads 0x352..0x363), then the generic 0x364.., then the shooter's own bytes at 0x36C..0x36E. */
 typedef struct StgShooter308 {
-    STG_REC_308
-    STG_REC_350_GENERIC
-    STG_REC_354
+    STG_REC_308_HEAD
+    s32 f80_init;   /* 0x40 (StgRec 0x348), f80 at init (func_8010AC9C: sw 0x348); func_8010B548 compares f80 with it */
+    SVECTOR probe_shift; /* 0x44 (StgRec 0x34C), func_80030628's third argument: vx/vy/vz = 2, 9, 4 from func_8010AC9C */
+    VECTOR probe_offset; /* 0x4C (StgRec 0x354), func_80030628's fourth argument: the three words of the turned offset it writes */
     STG_REC_364_GENERIC
     s8 cooldown;    /* 0x64 (StgRec 0x36C), counts down to 0 before the next probe may start a burst */
     s8 burst;       /* 0x65 (StgRec 0x36D), shots left in the burst (3 at the start) */
@@ -718,6 +725,11 @@ STATIC_ASSERT(STG_OFF(StgProbeRec, probe) == 0xC4, stgproberec_off_probe);
 STATIC_ASSERT(STG_OFF(StgProbeRec, f180) == 0x180, stgproberec_off_f180);
 STATIC_ASSERT(STG_OFF(StgShooterRec, probe) == 0xC4, stgshooterrec_off_probe);
 STATIC_ASSERT(STG_OFF(StgShooterRec, shooter) == 0x308, stgshooterrec_off_shooter);
+STATIC_ASSERT(STG_OFF(StgShooter308, f80_init) == 0x40, stgshooter308_off_f80_init);
+STATIC_ASSERT(STG_OFF(StgShooter308, probe_shift) == 0x44, stgshooter308_off_probe_shift);
+STATIC_ASSERT(STG_OFF(StgShooter308, probe_offset) == 0x4C, stgshooter308_off_probe_offset);
+STATIC_ASSERT(STG_OFF(StgShooterRec, shooter.probe_shift) == 0x34C, stgshooterrec_off_probe_shift);
+STATIC_ASSERT(STG_OFF(StgShooterRec, shooter.probe_offset) == 0x354, stgshooterrec_off_probe_offset);
 STATIC_ASSERT(STG_OFF(StgShooter308, f366) == 0x5E, stgshooter308_off_f366);
 STATIC_ASSERT(STG_OFF(StgShooter308, countdown) == 0x66, stgshooter308_off_countdown);
 #endif
