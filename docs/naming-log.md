@@ -7030,3 +7030,8 @@ st0b's `Stg_actor_setup_model_animation` is a proposal because st03 uses
 `func_80104364` for another function. The proposed local name `table_rec`
 describes the sub-record passed to `func_80104404`. The history checker
 does not recognize `p` as a default name eligible for renaming.
+
+The five shadow handlers dispatch through an overlay data table indexed by
+the actor state at f09. Each table holds five handler addresses. The
+data names carry the overlay ID because the PC linker maps those symbols
+by unprefixed name and the table addresses differ.

@@ -53,7 +53,7 @@ The SELECT screen of the play path (main state 7, `func_80016528`) shows the sta
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st03 0x8010F060` | `Stg_intro_step` | func | Stage intro and camera/player restore. [m7-names64 r1](naming-log.md#m7-names64-r1)| `st10 0x80109074` | `Stg_intro_step` | func | Stage intro and camera/player restore. m7-names64 r1| `st12 0x80105DA0` | `Stg_intro_step` | func | Proposed (shared default with st1a). m7-names64 r1| `st1b 0x80107DCC` | `Stg_intro_step` | func | Stage intro and camera/player restore. m7-names64 r1| `st0a 0x80101F80` | `Stg_actor_shadow_step` | func | Actor update and shadow draw. m7-names64 r1| `st06 0x80108520` | `Stg_actor_shadow_step` | func | Actor update and shadow draw. m7-names64 r1| `st0c 0x80101E90` | `Stg_actor_shadow_step` | func | Proposed (shared default with st0b). m7-names64 r1| `st10 0x80101510` | `Stg_actor_shadow_step` | func | Actor update and shadow draw. m7-names64 r1| `st11 0x801007CC` | `Stg_actor_shadow_step` | func | Proposed (shared default with st19). m7-names64 r1| `st0b 0x80104364` | `Stg_actor_setup_model_animation` | func | Model, animation and table setup. Proposed (shared default with st03). m7-names64 r1| `0x8005DE28` | `Map_stage_marker_draw` | func | behaviour: uses the cursor and stage origin to draw the marker and frame. MATCHING. [m7-retry36b r1](naming-log.md#m7-retry36b-r1) |
+| `0x8005DE28` | `Map_stage_marker_draw` | func | behaviour: uses the cursor and stage origin to draw the marker and frame. MATCHING. [m7-retry36b r1](naming-log.md#m7-retry36b-r1) |
 | `0x8005DF3C` | `Map_view_reset` | func | behaviour: clears the two pan halfwords; step 0 of main state 7 calls it |
 | `0x8005DF4C` | `Map_view_update` | func | behaviour: main state 7 step 1, every frame while `D_80098004` has bit 1: D-pad pans `Map_pan_x` / `Map_pan_y` by 2, clamps them to +-0x20, sets the scale `D_80098034` = 6, draws the map's rectangle (the map size in cells times 6, centred plus the pan) through `func_8005E144` and `func_8005EAA8`. MATCHING |
 | `0x800986F8` | `Map_pan_x` | data | behaviour: halfword, only users are the two functions above |
@@ -547,6 +547,21 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st03 0x8010F060` | `Stg_intro_step` | func | [m7-names64 r1](naming-log.md#m7-names64-r1) |
+| `st10 0x80109074` | `Stg_intro_step` | func | m7-names64 r1 |
+| `st12 0x80105DA0` | `Stg_intro_step` | func | Proposed, m7-names64 r1 |
+| `st1b 0x80107DCC` | `Stg_intro_step` | func | m7-names64 r1 |
+| `st0a 0x80101F80` | `Stg_actor_shadow_step` | func | m7-names64 r1 |
+| `st06 0x80108520` | `Stg_actor_shadow_step` | func | m7-names64 r1 |
+| `st0c 0x80101E90` | `Stg_actor_shadow_step` | func | Proposed, m7-names64 r1 |
+| `st10 0x80101510` | `Stg_actor_shadow_step` | func | m7-names64 r1 |
+| `st11 0x801007CC` | `Stg_actor_shadow_step` | func | Proposed, m7-names64 r1 |
+| `st0b 0x80104364` | `Stg_actor_setup_model_animation` | func | Proposed, m7-names64 r1 |
+| `st0a 0x80115900` | `St0a_shadow_handlers` | data | m7-names64 r1 |
+| `st06 0x80124964` | `St06_shadow_handlers` | data | m7-names64 r1 |
+| `st10 0x80113E90` | `St10_shadow_handlers` | data | m7-names64 r1 |
+| `st0c 0x8010CE80` | `St0c_shadow_handlers` | data | m7-names64 r1 |
+| `st11 0x80109C28` | `St11_shadow_handlers` | data | m7-names64 r1 |
 | `st19 0x80111B1C` | `St19_load_stage_request` | func | Copies a table row into the stage request at `D_800C3558`, sets the stage index to 0x19, and stores the supplied entry index. [m7-names61 r1](naming-log.md#m7-names61-r1) |
 | `st19 0x80114E60` | `St19_setup_stage_entry` | func | Selects sound and sub-record setup calls from the stage ID in `D_800C4C58`. [m7-names61 r1](naming-log.md#m7-names61-r1) |
 | `st17 0x80100BD0` | `St17_init_row_table` | func | Sets up a stage object and three row entries before calling `Stg_row_table_alloc`. [m7-names61 r1](naming-log.md#m7-names61-r1) |

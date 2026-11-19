@@ -351,7 +351,7 @@ void func_80108394(StgRec *obj) {
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 func_801090F0(StgRec *arg0);
-extern u32 D_80124964[];
+extern u32 St06_shadow_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
  * from a shadow position lowered by 0x28. The two effect words are callee state. */
@@ -367,7 +367,7 @@ void Stg_actor_shadow_step(StgRec *object) {
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
         func_801090F0(actor);
-    PS1_FN(StgFn, D_80124964[actor->f09])(actor);
+    PS1_FN(StgFn, St06_shadow_handlers[actor->f09])(actor);
     if (tail->control.flags & 1) {
         /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
         switch (actor->f09) {
