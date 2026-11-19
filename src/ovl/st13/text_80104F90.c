@@ -1446,7 +1446,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
  * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
 /* Runs the scene-flag wait and timer step, updating the player and child on completion.
  * The owning scripted object is unidentified, so its offset name stays. */
-/* FAKEMATCH(D7, edited body): the &f2C member address is formed at entry and used after up to five calls (D7 R2 covers one call, 2026-11-11 11:25); the child word at 0x48 is StgChildLinkRec.child (form 2, 2026-11-18 19:45). */
+/* FAKEMATCH(D7, edited body): the &f2C member address is held in a saved register across up to five calls before its use (D7 R2 covers one call, 2026-11-11 11:25); the child word at 0x48 is StgChildLinkRec.child (form 2, 2026-11-18 19:45). */
 void func_80107640(u8 *header) {
     StgRec *rec = (StgRec *)header; /* table handler type */
     StgPos marker_pos;
@@ -1456,7 +1456,7 @@ void func_80107640(u8 *header) {
 
     marker_pos = rec->f38;
     marker_pos.y -= 0x96;
-    func_800341BC((u8 *)&marker_pos, 0x96, 0, 0x8000, rec->f01, (u8 *)rec + 0x30 /* PS1-layout */, 0x04000001, 0, 0x80);
+    func_800341BC((u8 *)&marker_pos, 0x96, 0, 0x8000, rec->f01, (u8 *)&rec->f30, 0x04000001, 0, 0x80);
     if (rec->state == 0) {
         scene_flag = 0x605;
         if (Game_stage[0] == STAGE_CARDON_RUINS) {
