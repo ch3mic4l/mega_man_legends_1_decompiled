@@ -1839,7 +1839,7 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801039B8);
 #endif
 
 s32 func_8003648C(void *, u8 *);
-void func_80104B80(StgRec *arg0);
+void St19_step_part_damage(StgRec *rec);
 extern u32 D_801179E8[];
 extern u32 D_801179F4[];
 extern u32 D_801179FC[];
@@ -1874,7 +1874,7 @@ typedef struct {
 } St19Sub2C8;
 PS1_LAYOUT(St19Sub2C8, 0x38);
 
-/* Calls func_80104B80 and func_8003648C(h + 0x300, h); when f03 is 0 calls D_801179E8[byte 1 of
+/* Calls St19_step_part_damage and func_8003648C(h + 0x300, h); when f03 is 0 calls D_801179E8[byte 1 of
  * sub.flags]; unless mask 0x08 of byte 1 of sub.f4 is set calls D_801179FC[f09]; when f03 is 0
  * calls D_801179F4[sub.cnt]. Then copies f180[0] of the object func_80036294(f0C) into pos, sets
  * fix from it << 16, calls func_80032538, copies f330 and f332 to scratchpad 0x138 and 0x148,
@@ -1892,7 +1892,7 @@ void func_80103B3C(u8 *h) {
     u8 *obj;
     St19Sub2C8 *sub;
 
-    func_80104B80((StgRec *)h);
+    St19_step_part_damage((StgRec *)h);
     func_8003648C(h + 0x300, h); /* PS1-layout: the record at 0x300 */
     sub = (St19Sub2C8 *)(h + 0x2C8); /* PS1-layout: st19's sub-record */
     if (((StgRec *)h)->f03 == 0) {
@@ -2349,36 +2349,36 @@ PS1_LAYOUT(St19PartSub, 0x68);
 /* The damage step of the two parts of a stage-19 body (rows 1 and 2 of the sub-record at 0x2C8). The damage taken this frame (the low 24 bits of the row's timer word)
  * plays effect 0xA0 at the part's vector pair, lowers the part's hit points and sets the vector's brightness to 0x7FFF. Once the hit points are negative the part makes a
  * marker object (func_8010E99C) and a kind-5 pool object (func_80031618) at its position, or moves the marker there. */
-void func_80104B80(StgRec *r) {
-    St19PartSub *sub = (St19PartSub *)((u8 *)r + 0x2C8); /* PS1-layout */
-    u8 *fx;
-    s32 dmg;
-    u8 i; /* stays u8: the asm narrows the counter (andi 0xff) on every use; s32 or u32 changes 72 differing lines */
+void St19_step_part_damage(StgRec *rec) {
+    St19PartSub *sub = (St19PartSub *)((u8 *)rec + 0x2C8); /* PS1-layout */
+    u8 *pool_obj;
+    s32 damage;
+    u8 part_index; /* stays u8: the asm narrows the counter (andi 0xff) on every use; s32 or u32 changes 72 differing lines */
 
-    for (i = 1; i < 3; i++) {
-        dmg = sub->row[i].timer & 0x00FFFFFF; /* the damage in the low 24 bits (not an OT link) */
-        if (dmg != 0) {
-            func_8001A050(0xA0, (StgPos *)&r->f180[i * 2 - 1]);
-            sub->hp[i - 1] = sub->hp[i - 1] - dmg;
-            r->f180[i * 2 - 1].pad = 0x7FFF;
+    for (part_index = 1; part_index < 3; part_index++) {
+        damage = sub->row[part_index].timer & 0x00FFFFFF; /* the damage in the low 24 bits (not an OT link) */
+        if (damage != 0) {
+            func_8001A050(0xA0, (StgPos *)&rec->f180[part_index * 2 - 1]);
+            sub->hp[part_index - 1] = sub->hp[part_index - 1] - damage;
+            rec->f180[part_index * 2 - 1].pad = 0x7FFF;
         }
-        if (sub->hp[i - 1] < 0) {
-            if (sub->slot[i - 1] == 0) {
-                sub->slot[i - 1] = PS1_A(func_8010E99C((u16 *)&sub->pos[i - 1], D_80117A5C, D_80117A5D, D_80117A5E, D_80117A60, 0));
-                fx = func_80031618();
-                if (fx != NULL) {
-                    fx[0] = 5; /* PS1-layout */
-                    fx[2] = 0x80; /* PS1-layout */
-                    fx[3] = 0x40; /* PS1-layout */
-                    fx[0xD] = 1; /* PS1-layout */
-                    *(u16 *)(fx + 0x38) = sub->pos[i - 1].x; /* PS1-layout */
-                    *(u16 *)(fx + 0x3A) = sub->pos[i - 1].y; /* PS1-layout */
-                    *(u16 *)(fx + 0x3C) = sub->pos[i - 1].z; /* PS1-layout */
+        if (sub->hp[part_index - 1] < 0) {
+            if (sub->slot[part_index - 1] == 0) {
+                sub->slot[part_index - 1] = PS1_A(func_8010E99C((u16 *)&sub->pos[part_index - 1], D_80117A5C, D_80117A5D, D_80117A5E, D_80117A60, 0));
+                pool_obj = func_80031618();
+                if (pool_obj != NULL) {
+                    pool_obj[0] = 5; /* PS1-layout */
+                    pool_obj[2] = 0x80; /* PS1-layout */
+                    pool_obj[3] = 0x40; /* PS1-layout */
+                    pool_obj[0xD] = 1; /* PS1-layout */
+                    *(u16 *)(pool_obj + 0x38) = sub->pos[part_index - 1].x; /* PS1-layout */
+                    *(u16 *)(pool_obj + 0x3A) = sub->pos[part_index - 1].y; /* PS1-layout */
+                    *(u16 *)(pool_obj + 0x3C) = sub->pos[part_index - 1].z; /* PS1-layout */
                 }
             } else {
-                *(u16 *)(PS1_P(u8, sub->slot[i - 1]) + 0x1C) = sub->pos[i - 1].x; /* PS1-layout */
-                *(u16 *)(PS1_P(u8, sub->slot[i - 1]) + 0x1E) = sub->pos[i - 1].y; /* PS1-layout */
-                *(u16 *)(PS1_P(u8, sub->slot[i - 1]) + 0x20) = sub->pos[i - 1].z; /* PS1-layout */
+                *(u16 *)(PS1_P(u8, sub->slot[part_index - 1]) + 0x1C) = sub->pos[part_index - 1].x; /* PS1-layout */
+                *(u16 *)(PS1_P(u8, sub->slot[part_index - 1]) + 0x1E) = sub->pos[part_index - 1].y; /* PS1-layout */
+                *(u16 *)(PS1_P(u8, sub->slot[part_index - 1]) + 0x20) = sub->pos[part_index - 1].z; /* PS1-layout */
             }
         }
     }
@@ -2386,7 +2386,7 @@ void func_80104B80(StgRec *r) {
 
 extern u32 D_80117A00[];
 
-/* Calls func_80104B80 and D_80117A00[f09]; copies f180[1] and f180[3] into positions at 0x2D8 and
+/* Calls St19_step_part_damage and D_80117A00[f09]; copies f180[1] and f180[3] into positions at 0x2D8 and
  * 0x2E0, sets the fixed words at 0x314 from each << 16 and runs func_8002FFC4 (f56 & 0xFFF, 0,
  * -0xD40, -0x698 for the first, +0x698 for the second); then func_80032538, f330 and f332 to
  * scratchpad 0x138 and 0x148, func_8003346C. */
@@ -2396,7 +2396,7 @@ void func_80104D38(u8 *h) {
     StgPos *b = (StgPos *)((u8 *)r + 0x2E0); /* PS1-layout */
     s32 *fix = (s32 *)((u8 *)r + 0x314); /* PS1-layout: the fixed-point words 0x314..0x31C */
 
-    func_80104B80(r);
+    St19_step_part_damage(r);
     PS1_FN(StgFn, D_80117A00[r->f09])(r);
     *a = *(StgPos *)&r->f180[1];
     fix[0] = (u32)(s32)a->x << 16;
