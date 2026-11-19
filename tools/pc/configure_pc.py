@@ -205,13 +205,13 @@ FUNCTEST_DOUBLES = [
                     # the four callees of func_8003B5B4 (game_8003B5B4.c, its own -G0 unit since the eighth D1 amendment: MATCHING since m7-q34type1, its functest dropped; one hook, NULL now, ft_hook_func_8003B5B4); func_8003B360 and Stage_choice_set (FUNCTIONAL) stay in game_80037534.c, func_8003B8B0 and func_8003BA58 (C, MATCHING) moved to game_8003B8B0.c
                     ("src/main/game_80037534.c", "func_8003B360", "real"), ("src/main/game_80037534.c", "Stage_choice_set", "real"), ("src/main/game_8003B8B0.c", "func_8003B8B0", "real"), ("src/main/game_8003B8B0.c", "func_8003BA58", "real"),
                     # the four callees of func_8003DC5C that live in its own translation unit (its test observes every call: wraps.c, ft_obs_pre/ft_obs_post)
-                    ("src/main/game_8003BE40.c", "func_800423A0", "real"), ("src/main/game_8003BE40.c", "func_800423C8", "real"),
-                    ("src/main/game_8003BE40.c", "func_80041DDC", "real"), ("src/main/game_8003BE40.c", "func_8003E068", "real"),
+                    ("src/main/game_8003BE40.c", "Actor_action_flags_reset", "real"), ("src/main/game_8003BE40.c", "func_800423C8", "real"),
+                    ("src/main/game_8003BE40.c", "Actor_anim_request", "real"), ("src/main/game_8003BE40.c", "Actor_stick_step", "real"),
                     # func_80041EF4 (m7-userpath30, C now): one of func_8003EEC0's callees in its own unit (wraps.c, FTE_41EF4)
                     ("src/main/game_8003BE40.c", "func_80041EF4", "real"),
-                    # func_80042094 (m7-userpath31, FUNCTIONAL now) is one of func_8003EEC0's callees in its own unit (wraps.c, FTE_42094) and has its own test; its callee func_80042154
-                    # (a stepping routine of the same unit) is replaced by a hook in that test (wraps.c, ft_hook_func_80042154)
-                    ("src/main/game_8003BE40.c", "func_80042094", "real"), ("src/main/game_8003BE40.c", "func_80042154", "real"),
+                    # func_80042094 (m7-userpath31, FUNCTIONAL now) is one of func_8003EEC0's callees in its own unit (wraps.c, FTE_42094) and has its own test; its callee Actor_turn_accel
+                    # (a stepping routine of the same unit) is replaced by a hook in that test (wraps.c, ft_hook_Actor_turn_accel)
+                    ("src/main/game_8003BE40.c", "func_80042094", "real"), ("src/main/game_8003BE40.c", "Actor_turn_accel", "real"),
                     # func_80042044 (m7-userpath27): observed and optionally skipped in func_8003D6DC's test
                     ("src/main/game_8003BE40.c", "func_80042044", "real"),
                     # func_8003F224 (MATCHING) and Actor_turn_heading (MATCHING since m7-swfix21), callees of func_8003EEC0 in its own unit (m7-userpath26; their hook is ft_hook_func_8003EEC0, wraps.c)
@@ -229,11 +229,11 @@ FUNCTEST_DOUBLES = [
                     # func_8005382C (the text starter, FUNCTIONAL, test func_8005382C.c), called by Moji_draw_D6_text_request in its own unit (that test records the call: wraps.c, FTG_5382C) and by the SUPPORT
                     # overlay's step (support_Support_roll_talk_step.c, the same hook)
                     ("src/main/game_800485E4.c", "func_8005382C", "real"),
-                    # func_80060248, func_80060EC0, func_80061840 and func_800602A4 (MATCHING), called by func_80060618 in its own unit (that test records the calls: wraps.c, FTG_60248, FTG_60EC0, FTG_61840, FTG_602A4)
+                    # func_80060248, Start_choice_cycle, func_80061840 and Start_buster_bars_blend (MATCHING), called by func_80060618 in its own unit (that test records the calls: wraps.c, FTG_60248, FTG_60EC0, FTG_61840, FTG_602A4)
                     ("src/main/game_8005ECE0.c", "func_80060248", "real"),
-                    ("src/main/game_8005ECE0.c", "func_80060EC0", "real"),
+                    ("src/main/game_8005ECE0.c", "Start_choice_cycle", "real"),
                     ("src/main/game_8005ECE0.c", "func_80061840", "real"),
-                    ("src/main/game_8005ECE0.c", "func_800602A4", "real"),
+                    ("src/main/game_8005ECE0.c", "Start_buster_bars_blend", "real"),
                     # Island_map_draw (MATCHING) and Island_map_marker_draw (MATCHING), the SELECT menu's two draws, called by Island_map_step in its own unit (that test records the calls: wraps.c, FTG_627D8, FTG_62880)
                     ("src/main/game_8006259C.c", "Island_map_draw", "real"),
                     ("src/main/game_8006259C.c", "Island_map_marker_draw", "real"),
@@ -271,7 +271,7 @@ FUNCTEST_DOUBLES = [
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
 # the callees pc_functest replaces by `ld --wrap` besides the three lists below (the rule of `linkfunctest` links them all; see the comment there for who uses which)
-FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SpuSetEnv", "SsStart", "CdSyncCallback", "CdReadyCallback", "CdReset", "CdPosToInt", "func_800358F0", "VSync", "func_8002CB18", "func_8002D50C", "pc_gte_cmd", "func_800679B8", "func_8003C07C", "func_8003606C", "func_8005C2B8", "func_80051BE4", "func_8003C2D8", "func_80038894", "func_8003450C", "func_80037F60", "func_8005DCB4", "func_800238B4", "func_80023144", "func_80027678", "func_80015428", "func_80038370", "func_80028DE0", "func_80048D08", "func_80030968", "StgFx_spray", "func_8004920C", "func_80049C54", "func_80030628", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
+FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SpuSetEnv", "SsStart", "CdSyncCallback", "CdReadyCallback", "CdReset", "CdPosToInt", "func_800358F0", "VSync", "func_8002CB18", "func_8002D50C", "pc_gte_cmd", "func_800679B8", "func_8003C07C", "func_8003606C", "func_8005C2B8", "func_80051BE4", "Player_records_update", "func_80038894", "func_8003450C", "func_80037F60", "func_8005DCB4", "func_800238B4", "func_80023144", "func_80027678", "func_80015428", "func_80038370", "func_80028DE0", "func_80048D08", "func_80030968", "StgFx_spray", "func_8004920C", "func_80049C54", "func_80030628", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
                         "func_800371A0", "func_8005DC10", "func_8001E4C4", "func_8002FEA4", "func_8001A050", "func_80031518", "func_80031418", "Offset_rotate_y",
                         # func_8002CA10's height probe (game_8002C794.c calls game_800485E4.c: cross-object; src/pc/functest/func_8002CA10.c)
                         "func_80048EA4",
@@ -347,7 +347,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "func_8
                       # st1a func_80100DFC's test (src/pc/functest/st1a_func_80100DFC.c, also st06_func_801067CC.c for func_8001EAE8): main's effect starters
                       "func_8001F580", "func_8001EAE8", "func_8001EC0C", "func_8001F070",
                       # Dbg_menu_step's and Mode_menu_step's tests (src/pc/functest/Dbg_menu_step.c, Mode_menu_step.c): the sound sync and the player-record copy (func_8001FE38 runs for real)
-                      "func_8001F5E4", "func_800425FC",
+                      "func_8001F5E4", "Actor_pad_masks_load",
                       # st12 func_80105DA0's test (src/pc/functest/st12_func_80105DA0.c, also st03 func_8010F060): the camera restore (its own hook, ft_hook_camera_end_restore)
                       "Camera_move_end_scene_restore", "func_80031D5C", "func_8003A13C", "func_80037634", "Nearobj_mask_clear", "func_80039B80",
                       # st08 func_801082F0's test (src/pc/functest/st08_func_801082F0.c): the scene-hold camera start (its own hook, ft_hook_camera_hold)
@@ -366,7 +366,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "func_8
                       "Model_draw_placed", "ScaleMatrix", "RotMatrixY",
                       # RotMatrixZ uses the shared hook in wraps.c; st02's ground wrapper forwards while inactive.
                       "RotMatrixZ", "func_8002CA10",
-                      # func_80060618's test (src/pc/functest/func_80060618.c): the START-DOWN step's callees except the text starter, the four routines of its own unit (func_80060248, func_80060EC0, func_80061840, func_800602A4: FUNCTEST_DOUBLES)
+                      # func_80060618's test (src/pc/functest/func_80060618.c): the START-DOWN step's callees except the text starter, the four routines of its own unit (func_80060248, Start_choice_cycle, func_80061840, Start_buster_bars_blend: FUNCTEST_DOUBLES)
                       # and Sce_flag_test (FUNCTEST_FIXED_WRAPS, its own hook)
                       "func_80063F28", "Cd_enqueue_7_file", "Screen_fx_start", "func_8005C218",
                       # st00 func_80106B10's test (src/pc/functest/st00_func_80106B10.c): no asm routine of the overlay (func_80106974, func_801073A4 and func_801073F0 are C since m7-userpath51/57: FUNCTEST_OVL_DOUBLES entries) and four routines of main
@@ -428,7 +428,7 @@ FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
                       # st1a_func_801226E4.c: hit and normalization, with production fallback when unset.
                       "func_80037694", "VectorNormalS", "OuterProduct0", "VectorNormal", "NormalColorCol", "TransposeMatrix", "ApplyMatrixLV"]
 # the two asm helpers of func_80035724 (the effect record's allocation and the animation lookup), replaced by recording doubles in src/pc/functest/func_80035724.c (own hooks in wraps.c,
-# NULL in every other test): the two effect helpers are asm in another object than their caller's (undefined there) and func_80042734 and func_800426F8 (func_8003C88C's stand-ins) are in another unit than its caller, so `ld --wrap` reaches them
+# NULL in every other test): the two effect helpers are asm in another object than their caller's (undefined there) and func_80042734 and func_800426F8 (Actor_action_step's stand-ins) are in another unit than its caller, so `ld --wrap` reaches them
 FUNCTEST_FX_WRAPS = ["func_80031598", "func_80042734", "func_800426F8"]
 # (overlay id, [functions]): C functions of an overlay that another function of the SAME overlay calls (m7-card-t9zj: st05's func_8010B5BC, a callee of func_8010A9EC; the swarm converted st05's func_80105C18, func_8010602C,
 # func_80106074 and func_80106098, callees of func_80103B10, and func_80107DB4, a callee of func_80106B28 under func_801008F4; m7-card-t9i st03's func_801007B4, a callee of
@@ -640,6 +640,12 @@ SAN_LINK_FLAGS = [f"-fsanitize={SAN_CHECKS}", "-fno-sanitize-recover=undefined"]
 # the compiler's fortified libc calls (Ubuntu's default _FORTIFY_SOURCE) would answer an overrun before ASan's interceptors see it
 SAN_FLAGS = SAN_LINK_FLAGS + ["-fno-omit-frame-pointer", "-U_FORTIFY_SOURCE"]
 SAN_BUILD_DIR = "build/pc-san"
+# the call-map tree (`--callmap`, build/pc-callmap; m7-callmap1): main's game objects get gcc's function-entry hooks, pc_game links the hooks
+# (src/pc/callmap/, in no other tree's source lists). No inlining, no sibling calls and no identical-code folding, so that every C function of
+# main is entered by a call of its own symbol from its real caller (the hook's call site). Never in the normal or the sanitizer tree.
+CALLMAP_BUILD_DIR = "build/pc-callmap"
+CALLMAP_DIR = "src/pc/callmap/"
+CALLMAP_FLAGS = ["-finstrument-functions", "-fno-inline", "-fno-optimize-sibling-calls", "-fno-ipa-icf"]
 SAN_SDL_DIR = "build/pc/sdl3"      # SDL3 is not instrumented and not rebuilt: the san tree links the normal tree's install
 
 
@@ -757,7 +763,7 @@ def pc_sources(root):
               (LIBGTETEST_DIR, libgtetest), (SNDTEST_DIR, sndtest), (SPUTEST_DIR, sputest), (VIDEOTEST_DIR, videotest), (FUNCTEST_DIR, functest), (CARDTEST_DIR, cardtest), (SDL_SRC_DIR, sdl)]
     for rel in every:
         top = rel.split("/")[1]
-        if top == "logo":
+        if top == "logo" or rel.startswith(CALLMAP_DIR):
             continue
         for prefix, bucket in by_dir:
             if rel.startswith(prefix):
@@ -798,14 +804,14 @@ def repo_root_define(root):
     return shlex.quote('-DPC_REPO_ROOT="%s"' % path).replace("$", "$$")
 
 
-def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None):
+def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None, callmap=False):
     """Write the ninja file for the tree `root` into the text stream `out`. `build_dir`: repo-relative (posix);
     `flags_of(rel)`: the unit's preprocessor flags (VERSION_PC form) of a game source; `elf`: the matching build's main
     ELF (repo-relative); `repo_root`: the root baked into PC_REPO_ROOT (default `root`: a tree built elsewhere, such as
     the farm's, names the tree its programs will run in). Returns the list of every edge's output, for tests."""
     b = build_dir.rstrip("/")
     ovl_dir = (Path(elf).parent / "ovl").as_posix()       # the matching build's overlay ELFs and payloads
-    sdl = SAN_SDL_DIR if sanitize else f"{b}/sdl3"
+    sdl = SAN_SDL_DIR if sanitize or callmap else f"{b}/sdl3"     # the call-map tree shares the normal install too
     pc_flags = PC_FLAGS + SAN_FLAGS if sanitize else PC_FLAGS
     link_flags = LINK_FLAGS + SAN_LINK_FLAGS if sanitize else LINK_FLAGS
     sdl_install = f"{sdl}/install"
@@ -815,6 +821,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
      padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, sputest, videotest, functest, cardtest) = pc_sources(root)
     if not game and not runtime:
         raise SetupError("no PC-built sources under src/")
+    if callmap and sanitize:
+        raise SetupError("--callmap and --sanitize are separate trees")
 
     n = ninja_syntax.Writer(out, width=120)
     n.comment("generated by tools/pc/configure_pc.py: do not edit")
@@ -907,7 +915,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     problems = check_wrap_reach(root, game)
     if problems:
         raise SetupError("the functest link wraps a function that is C and called where --wrap cannot reach it:\n  " + "\n  ".join(problems))
-    game_objs = objects(main_game, lambda rel: pc_flags + GAME_WARN + flags_of(rel))
+    game_objs = objects(main_game, lambda rel: pc_flags + GAME_WARN + flags_of(rel) + (CALLMAP_FLAGS if callmap else []))
     # the overlays: the same flags, one linked object per overlay with its symbols prefixed (the 2,947 names the windows share cannot
     # clash), all in libpcovl.a; the closure's tables and stubs name them by the prefixed symbols
     ovl_objs, ovl_elfs = [], []
@@ -942,6 +950,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     san_objs = objects(santest, lambda rel: rt_flags) if sanitize else []
     tht_objs = objects(threadtest, lambda rel: rt_flags)
     pcg_objs = objects(pcgame, lambda rel: rt_flags + [root_define])
+    if callmap:     # the hooks, in pc_game's link only (the call-map tree)
+        pcg_objs += objects(sorted(p.relative_to(root).as_posix() for p in (root / CALLMAP_DIR).glob("*.c")), lambda rel: rt_flags)
     lgt_objs = objects(libgtetest, lambda rel: rt_flags)
     snt_objs = objects(sndtest, lambda rel: rt_flags)
     spt_objs = objects(sputest, lambda rel: rt_flags)
@@ -1094,12 +1104,14 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Write the PC build's ninja file.")
     ap.add_argument("--build-dir", default=None, help="the PC build tree (default build/pc; build/pc-san with --sanitize)")
     ap.add_argument("--sanitize", action="store_true", help="the ASan+UBSan tree: every object and link instrumented (SDL3 shared with build/pc)")
+    ap.add_argument("--callmap", action="store_true", help="the call-map tree (default build/pc-callmap): main's game objects with "
+                    "-finstrument-functions and pc_game with the hooks of src/pc/callmap/ (tools/pc/callmap.py)")
     ap.add_argument("--elf", default="build/us/main.elf", help="the matching build's main ELF (default build/us/main.elf)")
     ap.add_argument("--repo-root", default=None, help="the absolute root baked into PC_REPO_ROOT (default this tree): for a "
                     "build made elsewhere (tools/pc/pc_farm_build.py) whose programs run in that root")
     args = ap.parse_args(argv)
     if args.build_dir is None:
-        args.build_dir = SAN_BUILD_DIR if args.sanitize else "build/pc"
+        args.build_dir = SAN_BUILD_DIR if args.sanitize else CALLMAP_BUILD_DIR if args.callmap else "build/pc"
     try:
         elf = Path(args.elf)
         if not (ROOT / elf).is_file():
@@ -1107,7 +1119,7 @@ def main(argv=None):
                              f"table and unit settings)")
         text = io.StringIO()
         generate(ROOT, args.build_dir, lambda rel: pc_check.gcc_flags(ROOT, rel), args.elf, text, sanitize=args.sanitize,
-                 repo_root=args.repo_root)
+                 repo_root=args.repo_root, callmap=args.callmap)
     except (SetupError, pc_check.SetupError) as e:
         print(f"configure_pc: error: {e}", file=sys.stderr)
         return 2

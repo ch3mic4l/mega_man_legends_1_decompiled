@@ -769,11 +769,11 @@ FTG_V(FTG_IDLE, Cd_wait_idle, (void), (), 0, 0, 0)
 FTG_V(FTG_17C30, func_80017C30, (u32 a), (a), a, 0, 0)
 /* Dbg_menu_step (src/pc/functest/Dbg_menu_step.c): the callees of the debug menu's four steps (src/main/game_80063058.c), the generic hook again */
 FTG_V(FTG_1F5E4, func_8001F5E4, (void), (), 0, 0, 0)
-FTG_V(FTG_425FC, func_800425FC, (CornerRec * rec, s32 row), (rec, row), rec, row, 0)
+FTG_V(FTG_425FC, Actor_pad_masks_load, (CornerRec * rec, s32 row), (rec, row), rec, row, 0)
 FTG_V(FTG_47148, func_80047148, (void *rec, void *pos), (rec, pos), rec, pos, 0)
 FTG_V(FTG_51BAC, func_80051BAC, (u8 * rec), (rec), rec, 0, 0)
-_Static_assert(FT_SAME_TYPE(__real_func_800425FC, func_800425FC), "__real_func_800425FC vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_800425FC, func_800425FC), "__wrap_func_800425FC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Actor_pad_masks_load, Actor_pad_masks_load), "__real_Actor_pad_masks_load vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Actor_pad_masks_load, Actor_pad_masks_load), "__wrap_Actor_pad_masks_load vs its declaration");
 
 /* the thread's end, called by Load_screen_end_step (src/pc/functest/Load_screen_end_step.c): the generic hook again, so the test does not switch threads */
 FTG_V(FTG_12ECC, func_80012ECC, (void), (), 0, 0, 0)
@@ -956,8 +956,8 @@ s32 __wrap_rsin(s32 a) {
 /* st05_func_80111F80.c: the block test (gamehelpers.h declares it; the wrapper pair is checked against that declaration) */
 FTG_R(FTG_364B0, func_800364B0, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2), blk, obj, arg2)
 
-/* func_80060618's callees (func_80060618.c): the generic hook again. func_8005C218 is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), func_80060248, func_80060EC0, func_80061840 and
- * func_800602A4 are C in the same unit (FUNCTEST_DOUBLES: FTG_D) */
+/* func_80060618's callees (func_80060618.c): the generic hook again. func_8005C218 is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), func_80060248, Start_choice_cycle, func_80061840 and
+ * Start_buster_bars_blend are C in the same unit (FUNCTEST_DOUBLES: FTG_D) */
 FTG_V(FTG_63F28, func_80063F28, (s32 idx), (idx), idx, 0, 0)
 FTG_V(FTG_ENQ7, Cd_enqueue_7_file, (s32 a), (a), a, 0, 0)
 FTG_V(FTG_SCRFX, Screen_fx_start, (s32 slot, s32 preset_mode), (slot, preset_mode), slot, preset_mode, 0)
@@ -970,8 +970,8 @@ u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags) {
 }
 FTG_R(FTG_37604, func_80037604, (u8 * arg0, s32 arg1), (arg0, arg1), arg0, arg1, 0)
 FTG_V(FTG_5C218, func_8005C218, (s32 value), (value), value, 0, 0)
-FTG_D(FTG_602A4, func_800602A4, (u32 * state_word, s32 arg1), (state_word, arg1), state_word, arg1, 0)
-FTG_D(FTG_60EC0, func_80060EC0, (u32 * state_word), (state_word), state_word, 0, 0)
+FTG_D(FTG_602A4, Start_buster_bars_blend, (u32 * state_word, s32 arg1), (state_word, arg1), state_word, arg1, 0)
+FTG_D(FTG_60EC0, Start_choice_cycle, (u32 * state_word), (state_word), state_word, 0, 0)
 FTG_D(FTG_61840, func_80061840, (u32 * state_word, s32 slot), (state_word, slot), state_word, slot, 0)
 FTG_D(FTG_60248, func_80060248, (u32 * state_word), (state_word), state_word, 0, 0)
 
@@ -1420,8 +1420,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_8006227C, func_8006227C), "__real_func_8
 
 _Static_assert(FT_SAME_TYPE(__real_func_80037604, func_80037604), "__real_func_80037604 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80037604, func_80037604), "__wrap_func_80037604 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_800602A4, func_800602A4), "__real_func_800602A4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80060EC0, func_80060EC0), "__real_func_80060EC0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Start_buster_bars_blend, Start_buster_bars_blend), "__real_Start_buster_bars_blend vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Start_choice_cycle, Start_choice_cycle), "__real_Start_choice_cycle vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80061840, func_80061840), "__real_func_80061840 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80060248, func_80060248), "__real_func_80060248 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_wait_idle, Cd_wait_idle), "__real_Cd_wait_idle vs its declaration");
@@ -1495,21 +1495,21 @@ _Static_assert(FT_SAME_TYPE(__real_func_800364B0, func_800364B0), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_800364B0, func_800364B0), "__wrap_func_800364B0 vs its declaration");
 
 /* func_8003DC5C's four callees in its own translation unit (FUNCTEST_DOUBLES: the functest-only, -fno-inline copy of game_8003BE40.c has the symbols weakened and the production bodies as
- * `__real_<name>`): these strong definitions are what every call reaches, the caller's and func_8003E068's own, the observer around the production body (wraps.h) */
-void __real_func_800423A0(u8 *rec);
+ * `__real_<name>`): these strong definitions are what every call reaches, the caller's and Actor_stick_step's own, the observer around the production body (wraps.h) */
+void __real_Actor_action_flags_reset(u8 *rec);
 void __real_func_800423C8(u8 *rec);
-void __real_func_80041DDC(void *rec, u8 anim, s16 phase, u8 force);
-void __real_func_8003E068(u8 *rec, s16 idx);
+void __real_Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
+void __real_Actor_stick_step(u8 *rec, s16 idx);
 s32 __real_func_80042044(u8 *rec, s32 a1, s32 a2);
 
-void func_800423A0(u8 *rec) {
+void Actor_action_flags_reset(u8 *rec) {
     long long a[4] = {FTG_ARG(rec), 0, 0, 0};
 
     if (ft_obs_pre != NULL) {
         ft_obs_pre(FTO_423A0, a);
         rec = (u8 *)(intptr_t)a[0];
     }
-    __real_func_800423A0(rec);
+    __real_Actor_action_flags_reset(rec);
     if (ft_obs_post != NULL) {
         ft_obs_post(FTO_423A0);
     }
@@ -1527,13 +1527,13 @@ void func_800423C8(u8 *rec) {
         ft_obs_post(FTO_423C8);
     }
 }
-_Static_assert(FT_SAME_TYPE(__real_func_800423A0, func_800423A0), "__real_func_800423A0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Actor_action_flags_reset, Actor_action_flags_reset), "__real_Actor_action_flags_reset vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800423C8, func_800423C8), "__real_func_800423C8 vs its declaration");
 
 /* set by Actor_turn_heading's test only: the observed call is made without running the production body (the test scripts its effect in the observer) */
-int ft_skip_func_80041DDC;
+int ft_skip_Actor_anim_request;
 
-void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force) {
+void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force) {
     long long a[4] = {FTG_ARG(rec), anim, phase, force};
 
     if (ft_obs_pre != NULL) {
@@ -1543,13 +1543,13 @@ void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force) {
         phase = (s16)a[2];
         force = (u8)a[3];
     }
-    if (ft_skip_func_80041DDC) {
+    if (ft_skip_Actor_anim_request) {
         if (ft_obs_post != NULL) {
             ft_obs_post(FTO_41DDC);
         }
         return;
     }
-    __real_func_80041DDC(rec, anim, phase, force);
+    __real_Actor_anim_request(rec, anim, phase, force);
     if (ft_obs_post != NULL) {
         ft_obs_post(FTO_41DDC);
     }
@@ -1576,7 +1576,7 @@ s32 func_80042044(u8 *rec, s32 a1, s32 a2) {
     return ret;
 }
 
-void func_8003E068(u8 *rec, s16 idx) {
+void Actor_stick_step(u8 *rec, s16 idx) {
     long long a[4] = {FTG_ARG(rec), idx, 0, 0};
 
     if (ft_obs_pre != NULL) {
@@ -1584,7 +1584,7 @@ void func_8003E068(u8 *rec, s16 idx) {
         rec = (u8 *)(intptr_t)a[0];
         idx = (s16)a[1];
     }
-    __real_func_8003E068(rec, idx);
+    __real_Actor_stick_step(rec, idx);
     if (ft_obs_post != NULL) {
         ft_obs_post(FTO_E068);
     }
@@ -1678,11 +1678,11 @@ s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
     }
     return __real_func_80042094(rec, turn_step, turn_limit, force);
 }
-/* func_80042154 (the turn stepping routine of func_80042044 and func_80042094) in the same unit: func_80042094's test replaces it by a hook that records the call and returns a scripted value */
-FtStep *ft_hook_func_80042154;
-s32 __real_func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3);
-s32 func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3) {
-    return ft_hook_func_80042154 != NULL ? ft_hook_func_80042154(rec, a1, a2, a3) : __real_func_80042154(rec, a1, a2, a3);
+/* Actor_turn_accel (the turn stepping routine of func_80042044 and func_80042094) in the same unit: func_80042094's test replaces it by a hook that records the call and returns a scripted value */
+FtStep *ft_hook_Actor_turn_accel;
+s32 __real_Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3);
+s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3) {
+    return ft_hook_Actor_turn_accel != NULL ? ft_hook_Actor_turn_accel(rec, a1, a2, a3) : __real_Actor_turn_accel(rec, a1, a2, a3);
 }
 /* func_8003B5B4's four callees (wraps.h, FTT_*), C in game_80037534.c and game_8003B8B0.c (FUNCTEST_DOUBLES): the hook when a test sets one, else the production function */
 FtTimerHook *ft_hook_func_8003B5B4;
@@ -1724,10 +1724,10 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80039630, func_80039630), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_80039630, func_80039630), "__real_func_80039630 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80041EF4, func_80041EF4), "__real_func_80041EF4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80042094, func_80042094), "__real_func_80042094 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80042154, func_80042154), "__real_func_80042154 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Actor_turn_accel, Actor_turn_accel), "__real_Actor_turn_accel vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8003F224, func_8003F224), "__real_func_8003F224 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_turn_heading, Actor_turn_heading), "__real_Actor_turn_heading vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80041DDC, func_80041DDC), "__real_func_80041DDC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Actor_anim_request, Actor_anim_request), "__real_Actor_anim_request vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80042044, func_80042044), "__real_func_80042044 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80031268, func_80031268), "__real_func_80031268 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8003129C, func_8003129C), "__real_func_8003129C vs its declaration");

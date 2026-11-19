@@ -581,7 +581,7 @@ static void put16(u8 *img, u32 off, s32 v) {
     memcpy(img + off, &h, 2);
 }
 
-/* libgte's quarter-wave table D_80092348 (1025 halfwords): zero in the test's RAM, the formula 4096 * sin(2 pi i / 4096) is written there (the table func_8003CD4C's former test also filled) */
+/* libgte's quarter-wave table D_80092348 (1025 halfwords): zero in the test's RAM, the formula 4096 * sin(2 pi i / 4096) is written there (the table Actor_action_turn_in_place's former test also filled) */
 #define TAB_OFF 0x00092348u
 static void fill_sine(void) {
     u32 i;

@@ -35,14 +35,14 @@ pointer local, head/tail locals in both orders, the display buffer pointer inlin
 
 Permuter: job `bf6uv1j7` (`tools/permute_farm.py func_80015DB4 --time 25m --deadline 1800 --cores 8 --where nfs`), on dl360, 333 s
 queued, 1,500 s of search (rc 124 = the time limit), peak 851 MB, 76,994 iterations. Permuter score 120 (base) -> 110. The best output
-(`output-110-1`) needs three refused forms: a `do { } while (0)` block around the calls `func_80051BE4(); func_8003C2D8();`, the shift
+(`output-110-1`) needs three refused forms: a `do { } while (0)` block around the calls `func_80051BE4(); Player_records_update();`, the shift
 written as `- (-(byte << 14))` and a pointer local `new_var` to the scratchpad byte used once. Its diff against the base:
 
 ```
 +  u8 *new_var;
 -  func_80051BE4();
--  func_8003C2D8();
-+ do { func_80051BE4(); func_8003C2D8(); } while (0);
+-  Player_records_update();
++ do { func_80051BE4(); Player_records_update(); } while (0);
 -  ot = ((u8 *) D_800A4D40) + (*SCRATCH0 << 14);
 +  ot = ((u8 *) D_800A4D40) - (-(*SCRATCH0 << 14));
 +  new_var = SCRATCH0;

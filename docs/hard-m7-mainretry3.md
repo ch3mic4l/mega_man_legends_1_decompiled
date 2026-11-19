@@ -27,7 +27,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_800133D8` | `main/game` | 9 | 52 / 64 | `hard.md:555` | excluded: D1: boot-rung file boundary / device-only scheduling form (docs/hard.md:559-570) |
 | `func_80013578` | `main/game` | 10 | 100 / 100 | `hard-m7-mainsixteenth1.md:8` | excluded: D1: boot-rung file boundary / device-only scheduling form (docs/hard.md:559-570) |
 | `func_800137D4` | `main/game` | 28 | 184 / 188 | `hard-m7-mainninth1.md:10` | eligible |
-| `func_8001456C` | `main/game_80014394` | 25 | 1360 / 1364 | `hard-m7-maintwelfth1.md:13` | excluded: over 1,000 B |
+| `Title_menu_tabs_draw` | `main/game_80014394` | 25 | 1360 / 1364 | `hard-m7-maintwelfth1.md:13` | excluded: over 1,000 B |
 | `func_80015DB4` | `main/game_800155A4` | 37 | 312 / 308 | `hard-m7-mainninth1.md:12` | eligible |
 | `func_80016E90` | `main/game_800155A4` | 74 | 328 / 324 | `hard-m7-mainleast1.md:14` | excluded: recent retry: hard-m7-mainleast1.md:14 |
 | `func_800175D8` | `main/game_800155A4` | 6 | 8 / 32 | `hard.md:203` | excluded: machine-state stack-switch stubs: native no-op; matching requires register-pinning devices (docs/hard.md:143-157,203-217) |
@@ -144,7 +144,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `Stage_choice_increment` | `main/game_80037534` | 21 | 132 / 132 | `hard-m7-mainbig4.md:16` | eligible |
 | `Stage_choice_set` | `main/game_80037534` | 10 | 116 / 116 | `hard-m7-functd7.md:29` | excluded: device-bound: negated index (docs/hard-m7-functd7.md:29) |
 | `func_8003B5B4` | `main/game_8003B5B4` | 43 | 764 / 764 | `hard.md:731` | eligible |
-| `func_8003BE6C` | `main/game_8003BE40` | 5 | 528 / 528 | `hard-m7-mainsecond1.md:20` | eligible |
+| `Actor_stage_reset` | `main/game_8003BE40` | 5 | 528 / 528 | `hard-m7-mainsecond1.md:20` | eligible |
 | `func_8003EEC0` | `main/game_8003BE40` | 6 | 712 / 712 | `hard-m7-maintwentythird1.md:9` | eligible |
 | `func_80040818` | `main/game_8003BE40` | 125 | 760 / 724 | `hard.md:716` | eligible |
 | `Actor_seek_target` | `main/game_8003BE40` | 56 | 788 / 788 | `hard-m7-mainninth2.md:12` | excluded: device-bound: extra cursor / parked 3 for register assignment (docs/hard-m7-mainninth2.md:12) |
@@ -193,7 +193,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_800534E0` | `main/game_800485E4` | 0 | 464 / 464 | `hard-m7-devsweep1.md:54` | excluded: recorded device: docs/hard-m7-devsweep1.md:54 |
 | `func_8005382C` | `main/game_800485E4` | 22 | 476 / 476 | `hard-ptrorder.md:106` | excluded: recent retry: hard-m7-mainnear1.md:29 |
 | `func_80053B40` | `main/game_800485E4` | 110 | 1976 / 1980 | `hard-m7-mainfifteenth1.md:10` | excluded: over 1,000 B |
-| `func_800545C8` | `main/game_800485E4` | 20 | 204 / 204 | `hard-m7-mainnineteenth1.md:11` | excluded: recent retry: hard-m7-mainleast1.md:11 |
+| `Moji_cmd_87_wait_color` | `main/game_800485E4` | 20 | 204 / 204 | `hard-m7-mainnineteenth1.md:11` | excluded: recent retry: hard-m7-mainleast1.md:11 |
 | `Moji_cmd_A5_aim_camera` | `main/game_800485E4` | 24 | 528 / 528 | `hard-m7-devsweep2.md:316` | excluded: recorded device: docs/hard-m7-devsweep2.md:316 |
 | `Moji_cmd_B8_answer_list_build` | `main/game_800485E4` | 74 | 928 / 928 | `hard-m7-mainbig2.md:8` | eligible |
 | `func_80057A24` | `main/game_800485E4` | 11 | 120 / 112 | `hard-m7-mainbig4.md:15` | excluded: device-bound: parked constant / single-use pointer across call (docs/hard-m7-mainbig4.md:15) |
@@ -244,7 +244,7 @@ The measured inventory above is the immutable starting snapshot; end figures bel
 | `func_800177CC` | 4 | 2 | 24 / 20 | Inclusive do-loop with postincrement in the terminating comparison; extra loop-tail move/branch delay scheduling. Twin form also applied to `func_800177E0`. |
 | `func_800177E0` | 4 | 4 | 28 / 24 | Same inclusive do-loop; one instruction smaller, score 300 to 115. Constant setup and loop-tail scheduling remain. |
 | `func_800177F8` | 4 | 3 | 40 / 40 | Inclusive early-return scan, end comparison reversed. Constant/load registers and return delay slot remain. |
-| `func_8003BE6C` | 5 | 5 | 528 / 528 | Baseline typed actor retained. Nested controls give the same result; a named controls pointer is 54 lines / 540 B, save pointer scoped into the load branch 104 / 564 B. Prologue actor/mode save order remains. |
+| `Actor_stage_reset` | 5 | 5 | 528 / 528 | Baseline typed actor retained. Nested controls give the same result; a named controls pointer is 54 lines / 540 B, save pointer scoped into the load branch 104 / 564 B. Prologue actor/mode save order remains. |
 | `func_8001E4C4` | 6 | 6 | 140 / 140 | Baseline two-table walk retained. Natural for/while counters tie; indexed tables and postincrement byte loads are worse. Saved-register assignment differs. |
 | `func_8003EEC0` | 6 | 6 | 712 / 712 | Baseline retained. Full typed actor is 43 lines / 724 B, typed aim subrecord 63 / 728 B; positive short-circuit test ties. Call delay slot and relocation labels differ. |
 | `func_8001782C` | 8 | 7 | 52 / 52 | Reversed end comparison; register allocation remains. Complement spelling gives 7 lines but 44 B / score 625, so not retained. |
@@ -293,7 +293,7 @@ The unchanged baseline compiles and deliberately incompatible signatures fail wi
 | `func_800177CC` | j429 / wo85fypa | Completed 1,800 s, 190,322 iterations, 1,155 errors; best score 5 rejected: assigns `new_var = new_var2` before new_var2 is initialized and tests that indeterminate pointer. |
 | `func_800177E0` | j430 / wo8ai6nh | Completed 1,800 s, 185,563 iterations, 1,095 errors; best score 15 rejected: same uninitialized-pointer assignment and parked -1 local. |
 | `func_800177F8` | j431 / woeaw7t7 | Score zero after 8,449 iterations / 110 s. Rejected: parks -1 in a local and hoists `new_var2 = &*first` outside the loop, then reads that stale pointer after `first++`; not equivalent C. |
-| `func_8003BE6C` | j434 / wohfosqh | Completed 1,800 s, 113,602 iterations, 13,095 errors; score 10 uses an unnecessary argument-copy local, rejected. j432 failed before submission on the wrapper's missing MASPSX cpp flag; corrected wrapper preserves all configured flags. |
+| `Actor_stage_reset` | j434 / wohfosqh | Completed 1,800 s, 113,602 iterations, 13,095 errors; score 10 uses an unnecessary argument-copy local, rejected. j432 failed before submission on the wrapper's missing MASPSX cpp flag; corrected wrapper preserves all configured flags. |
 | `func_8001E4C4` | j435 / wohfakk2 | Completed 1,800 s, 142,563 iterations, 2,543 errors; score 20 adds a one-shot do-while around the counter/pointer increments. No natural matched form obtained; baseline retained. |
 | `func_8003EEC0` | j436 / wohg6w74 | Completed 1,800 s, 87,616 iterations, 1,544 errors; score 175 rejected: overwrites the live target address with func_80041044's result, then uses it in the distance call. |
 | `func_8001782C` | j433 / wogp5h0r | Completed 1,800 s, 152,041 iterations, 1,217 errors; score 55 rejected: replaces a with a & b before the complement, a redundant algebraic scheduling form. |
@@ -309,7 +309,7 @@ No compiler setting, real signature, or excluded function is changed.
 | 1 | `func_800177CC` | 4 | 28 / 20 |
 | 2 | `func_800177E0` | 4 | 32 / 24 |
 | 3 | `func_800177F8` | 4 | 40 / 40 |
-| 4 | `func_8003BE6C` | 5 | 528 / 528 |
+| 4 | `Actor_stage_reset` | 5 | 528 / 528 |
 | 5 | `func_8001E4C4` | 6 | 140 / 140 |
 | 6 | `func_8003EEC0` | 6 | 712 / 712 |
 | 7 | `func_8001782C` | 8 | 52 / 52 |

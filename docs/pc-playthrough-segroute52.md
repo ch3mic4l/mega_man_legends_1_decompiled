@@ -113,7 +113,7 @@ presses), with no card flag or equipment override.
 
 Fresh Continue (`attack-unforged-win-continue`) reaches pass 5200 at that same
 post-attack pose, HP 80. The game's own load path restores maximum life and
-selected weapon energy (`func_8003BE6C`, then `func_80037594`); a passive PC
+selected weapon energy (`Actor_stage_reset`, then `func_80037594`); a passive PC
 read measures Splash Mine energy 24. The unchanged winner has spent all 24
 mines before saving. A preliminary recording that finished with the buster
 retained one mine before saving, but the saved energy is not a carried

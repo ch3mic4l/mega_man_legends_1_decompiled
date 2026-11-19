@@ -38,7 +38,7 @@ MAIN_EXE = ROOT / "extract/us/disc/ROCK_NEO.EXE"
 PARTS_TABLE = 0x8008FE60   # 32 rows of 8 bytes, row = part flag - 0x500; bytes +4..+7 the four levels (func_80061320)
 EQUIPPED = 0x208           # image offset of Player_work +0x450: the equipped parts (part flag - 0x4FF; 0 = empty)
 BUSTER_LEVELS = 0x234      # image offset of Player_work +0x4FC..+0x4FF: slot 1 (the buster) of the 16 eight-byte slots at +0x4F4
-LIFE, LIFE_MAX = 0x1CC, 0x1CE   # image offsets of Player_work +0x6E / +0xB0; the load sets both from +0x1CE (func_8003BE6C)
+LIFE, LIFE_MAX = 0x1CC, 0x1CE   # image offsets of Player_work +0x6E / +0xB0; the load sets both from +0x1CE (Actor_stage_reset)
 DAMAGE_CUT = 0x1D6         # image offset of Player_work +0x16C: Player_hit_react cuts damage by damage * n / 4
 THIRD_SLOT = 0x526         # func_80061320 sums three equipped parts when this flag is set, else two
 LIFE_ITEM = 0x523          # shop item 0x23 (func_800572C8): the life maximum +16, then flag 0x500 | item

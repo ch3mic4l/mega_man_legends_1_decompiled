@@ -2,7 +2,7 @@
  * table is a formula of ours written to the symbol's address in `ps1ram`. */
 /* Equivalence test of the FUNCTIONAL `func_8003DC5C` (src/main/game_8003BE40.c, 1,036 bytes, the play path's stop after func_8005D528, m7-userpath22): the sibling of func_8003DA34, one step of
  * a second scripted action of a player record by its phase byte +0xA. The asm is func_8003DC5C.s of the matching build's split (a jump table of eight entries behind an unsigned compare of
- * the byte against 8; the halfword +0x11C is loaded into a saved register at entry and kept; `E068` is func_8003E068, `41DDC` func_80041DDC, `423A0`/`423C8` the two flag helpers):
+ * the byte against 8; the halfword +0x11C is loaded into a saved register at entry and kept; `E068` is Actor_stick_step, `41DDC` Actor_anim_request, `423A0`/`423C8` the two flag helpers):
  *
  *   - phase 0: +0x74 = +0x44D = 1, the phase + 2, +0xAD = +0xAC, +0x46 = -0x320 when bit 0 of +0x16B is set else -0x1C0, then +0x48 = 0 when (the halfword at +0x148 + 8 * the signed byte +0x112)
  *     AND the mask is zero; 423C8 (+0x175 |= 1), 41DDC(0x14, 0, 1), E068(the signed byte +0x112), the sound request 0x92 (func_8001A008);
@@ -17,8 +17,8 @@
  *   - phase 7, only when +0xA7 is -1: +9 = 0, the halfwords +0xA, +0x44, +0x48 = 0, the byte +0x44A = 0, 423C8, 41DDC(0, 0, 0), the halfword +0x116 = 0, the byte +0x112 = 0, the halfword +0xB4 = 0;
  *   - the phase 8 and above: nothing.
  * 41DDC(rec, anim, 0, force) with force clear changes +0xAC (= anim) and +0xA4 (= 0) only when +0xAD differs from anim; with force it sets +0xAD = 0xFF first.
- * func_8003E068 (the stick update and, with +0x74 zero, the fall: 41DDC(0x13 or 0x16), sound 0x93, +9 = 8, +0xA = 6) runs for real: its callees func_80042044/func_80042154 (the angle +0x56 plus +0xB4)
- * and func_80041E90 -> func_8002FEA4 -> Offset_rotate_y (RotMatrixY, ApplyMatrixLV of the libgte HLE) -> func_80030150 move the position +0x1C..+0x24 and refresh +0x14..+0x18. The real libgte reads
+ * Actor_stick_step (the stick update and, with +0x74 zero, the fall: 41DDC(0x13 or 0x16), sound 0x93, +9 = 8, +0xA = 6) runs for real: its callees func_80042044/Actor_turn_accel (the angle +0x56 plus +0xB4)
+ * and Actor_move_local -> func_8002FEA4 -> Offset_rotate_y (RotMatrixY, ApplyMatrixLV of the libgte HLE) -> func_80030150 move the position +0x1C..+0x24 and refresh +0x14..+0x18. The real libgte reads
  * the quarter-wave table D_80092348, which the test fills with the formula 4096 * sin(2 pi i / 4096) over the whole-RAM pattern.
  *
  * Expectations: (1) the literal rows `fixtures`: the complete image (the whole RAM and scratchpad, the GTE's 64 registers) = the entry image plus only the changes listed by hand (`out`,
@@ -46,8 +46,8 @@
 #endif
 
 void func_8003DC5C(u8 *rec);
-void func_8003E068(u8 *rec, s16 idx);
-void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force);
+void Actor_stick_step(u8 *rec, s16 idx);
+void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table */
@@ -112,7 +112,7 @@ enum {
     F_P6_DEFAULT0,  /* phase 6: d outside 0..3 runs d = 0's code */
     F_P7_KEEP112,   /* phase 7: +0x112 not cleared */
     F_P12_STALE,    /* phases 1, 2: the phase byte read before E068 */
-    F_P6_NO423A0,   /* phase 6: func_800423A0 missing */
+    F_P6_NO423A0,   /* phase 6: Actor_action_flags_reset missing */
     F_P0_FULLWORD,  /* phase 0: +0x48 cleared unless the mask holds ALL bits of the word */
     F_P6_SPECIAL_EARLY, /* phase 6, d = 0: the special arm tested before +0x134 */
     F_P6_TURN_46,   /* phase 6: the turn arm leaves +0x46 */
@@ -133,7 +133,7 @@ typedef struct {
 static void m_anim(u8 *r, u32 anim, Stat *st) {
     u32 v0;
 
-    func_80041DDC(r, (u8)anim, 0, FL(F_P6_FORCE) ? 1 : 0);
+    Actor_anim_request(r, (u8)anim, 0, FL(F_P6_FORCE) ? 1 : 0);
     v0 = r[0xA];
     v0 += 1;
     r[0xA] = (u8)v0;
@@ -149,7 +149,7 @@ static void m_turn(u8 *r, Stat *st) {
         r[0xA] = 2;
     else
         wr16(r, 0xA, 2);
-    func_80041DDC(r, 0x17, 0, 0);
+    Actor_anim_request(r, 0x17, 0, 0);
     st->c6_turn++;
 }
 static void m_special(u8 *r, Stat *st) {
@@ -157,7 +157,7 @@ static void m_special(u8 *r, Stat *st) {
     wr16(r, 0xA, 1);
     wr16(r, 0x44, 0x300);
     wr16(r, 0x48, 0);
-    func_80041DDC(r, 0x3B, 0, 0);
+    Actor_anim_request(r, 0x3B, 0, 0);
     st->c6_special++;
 }
 
@@ -205,14 +205,14 @@ static void model(u8 *r, Stat *st) {
             st->c0_keep++;
         }
         func_800423C8(r);
-        func_80041DDC(r, 0x14, 0, 1);
-        func_8003E068(r, (s16)(s32)(s8)r[0x112]);
+        Actor_anim_request(r, 0x14, 0, 1);
+        Actor_stick_step(r, (s16)(s32)(s8)r[0x112]); /* PS1-layout */
         func_8001A008(0x92, 0, 0);
         return;
     case 1:
     case 2:
         stale = r[0xA];
-        func_8003E068(r, (s16)(s32)(s8)r[0x112]);
+        Actor_stick_step(r, (s16)(s32)(s8)r[0x112]); /* PS1-layout */
         v0 = rd16u(r + 0x138);
         v0 &= s1;
         if (v0 == 0) {
@@ -230,19 +230,19 @@ static void model(u8 *r, Stat *st) {
             st->c12_neg++;
             return;
         }
-        func_80041DDC(r, 0x15, 0, 1);
+        Actor_anim_request(r, 0x15, 0, 1);
         v0 = FL(F_P12_STALE) ? stale : r[0xA];
         v0 += 3;
         r[0xA] = (u8)v0;
         st->c12_up++;
         return;
     case 3:
-        func_8003E068(r, (s16)(s32)(s8)r[0x112]);
+        Actor_stick_step(r, (s16)(s32)(s8)r[0x112]); /* PS1-layout */
         v0 = FL(F_P3_UNSIGNED) ? rd16u(r + 0x46) : (u32)rd16s(r + 0x46);
         v1 = v0;
         v0 = 0u - v0;
         if ((s32)v0 < (FL(F_P3_240) ? 0x240 : 0x241)) {
-            func_80041DDC(r, 0x15, 0, FL(F_P3_NOFORCE) ? 0 : 1);
+            Actor_anim_request(r, 0x15, 0, FL(F_P3_NOFORCE) ? 0 : 1);
             v0 = r[0xA];
             wr16(r, 0x46, 0);
             v0 += 2;
@@ -254,7 +254,7 @@ static void model(u8 *r, Stat *st) {
         st->c3_hi++;
         return;
     case 4:
-        func_80041DDC(r, 0x12, 0, 1);
+        Actor_anim_request(r, 0x12, 0, 1);
         v0 = r[0xA];
         if (!FL(F_P4_NO44))
             wr16(r, 0x44, 0x200);
@@ -262,7 +262,7 @@ static void model(u8 *r, Stat *st) {
         r[0xA] = (u8)v0;
         /* fall through */
     default:
-        func_8003E068(r, (s16)(s32)(s8)r[0x112]);
+        Actor_stick_step(r, (s16)(s32)(s8)r[0x112]); /* PS1-layout */
         v0 = rd16u(r + 0x46);
         v0 += 0x30;
         wr16(r, 0x46, v0);
@@ -274,7 +274,7 @@ static void model(u8 *r, Stat *st) {
             return;
         }
         if (!FL(F_P6_NO423A0))
-            func_800423A0(r);
+            Actor_action_flags_reset(r);
         d = (s32)(s8)r[0x112];
         if (d < 0 || d > 3) {
             if (FL(F_P6_DEFAULT0))
@@ -321,7 +321,7 @@ static void model(u8 *r, Stat *st) {
         if (!FL(F_P7_TURN))
             r[0x44A] = 0;
         func_800423C8(r);
-        func_80041DDC(r, 0, 0, 0);
+        Actor_anim_request(r, 0, 0, 0);
         wr16(r, 0x116, 0);
         if (!FL(F_P7_KEEP112))
             r[0x112] = 0;
@@ -342,7 +342,7 @@ typedef struct {
 /* One observed call of a helper, as the asm makes it (hand-derived: the callee, its arguments and the record window at the call's entry = the entry image plus the stores `pre` that precede
  * the call, in the asm's order). The record callees (423A0, 423C8, 41DDC, E068) get the record pointer first, then `arg[0..]` = animation, phase, force (41DDC) or the stick index (E068);
  * func_8001A008 gets `arg[0..2]` = sound id and its two words. `qfin`: the sound queue is the row's final one (a sound request by an earlier call was made); `fin`: the whole window is the row's
- * final one (nothing in the window changes after this call). The GTE registers at the entry are the row's final ones after func_8003E068 ran (its own matrix work), else the entry's. */
+ * final one (nothing in the window changes after this call). The GTE registers at the entry are the row's final ones after Actor_stick_step ran (its own matrix work), else the entry's. */
 typedef struct {
     u8 fn;
     s32 arg[3];
@@ -654,7 +654,7 @@ static const Fx fixtures[] = {
      .in = {B(0xA7, 0xFF), B(0x175, 0xA5)},
      .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), B(0xA, 0x07), B(0xAC, 0x2A), B(0xA4, 0x00)},
      .ev = {V423A0, V41DDC(0x2A, 0, 0, B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09))}},
-    {.name = "phase 6, byte 0, +0x175 = 0x40 (bit 0 clear): func_800423A0 leaves it, the animation 0x2A, +0xA = 7",
+    {.name = "phase 6, byte 0, +0x175 = 0x40 (bit 0 clear): Actor_action_flags_reset leaves it, the animation 0x2A, +0xA = 7",
      .state = 0x6, .mask = 0x0010,
      .in = {B(0xA7, 0xFF), B(0x175, 0x40)},
      .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0x40), B(0x104, 0x21), B(0x100, 0x09), B(0xA, 0x07), B(0xAC, 0x2A), B(0xA4, 0x00)},
@@ -920,10 +920,10 @@ static void fill_sine(void) {
     }
 }
 
-/* ---- the observed calls of the helpers (wraps.c, ft_obs_pre / ft_obs_post): func_800423A0, func_800423C8, func_80041DDC, func_8003E068 and func_8001A008 ----
+/* ---- the observed calls of the helpers (wraps.c, ft_obs_pre / ft_obs_post): Actor_action_flags_reset, func_800423C8, Actor_anim_request, Actor_stick_step and func_8001A008 ----
  * Each call of one of the five, from the model and from the C, is recorded at its entry: the callee, the arguments it was given (a record pointer as the host pointer), the record window
  * (EVWIN bytes), the whole sound queue area and its write pointer, the scratchpad, the GTE registers, and whether every other RAM byte still equals the run's entry image: with the first
- * three of those a helper's whole input is in the record (the bytes it reads are all in the window; func_8003E068 also reads the sine table and writes the GTE and the scratchpad, which
+ * three of those a helper's whole input is in the record (the bytes it reads are all in the window; Actor_stick_step also reads the sine table and writes the GTE and the scratchpad, which
  * the entry image and the snapshots cover), so a changed input byte shows at the call whatever the final image says. The calls are compared (1) between the model and the C, in order, and
  * (2) with the row's literal list `ev` (Lev). The sound queue's followed pointer is checked at every request: 4-byte aligned, a slot of the queue or its sentinel, the 0xC bytes it
  * stores into the queue. The compiled calls are real calls (the functest-only copy of game_8003BE40.c is built without inlining, tools/pc/configure_pc.py FUNCTEST_DOUBLES), so
@@ -1078,7 +1078,7 @@ static void obs_post(int fn) {
 }
 
 static const char *evname(int fn) {
-    static const char *const n[FTO_N] = {"?", "func_800423A0", "func_800423C8", "func_80041DDC", "func_8003E068", "func_8001A008"};
+    static const char *const n[FTO_N] = {"?", "Actor_action_flags_reset", "func_800423C8", "Actor_anim_request", "Actor_stick_step", "func_8001A008"};
 
     return fn > 0 && fn < FTO_N ? n[fn] : "?";
 }

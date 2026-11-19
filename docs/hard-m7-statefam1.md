@@ -63,4 +63,4 @@ r3 ruling: no device-free matching form found, so `func_80063334` is FUNCTIONAL 
 
 The three others matched without the permuter. formlint then asked for the `s8 sel;` local and the `(s8)` narrowings in all four (each site
 carries a `NEEDED` comment with its figures). The Dbg_menu_step functest stays: it is the equivalence test of the FUNCTIONAL `func_80063334` and also covers the three MATCHING ones
-on the PC build (its callee wraps are shared with `func_8003BE6C`'s test).
+on the PC build (its callee wraps are shared with `Actor_stage_reset`'s test).

@@ -1,14 +1,14 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, expected byte values, matrix words and queue addresses derived by hand from the asm; the sine
  * table is a formula of ours written to the symbol's address in `ps1ram`. */
-/* Equivalence test of `func_8003D124` (MATCHING since m7-farmperm3) (src/main/game_8003BE40.c): the turn-by-buttons step of an actor record. The asm is read from func_8003D124.s of the
+/* Equivalence test of `Actor_turn_by_buttons` (MATCHING since m7-farmperm3) (src/main/game_8003BE40.c): the turn-by-buttons step of an actor record. The asm is read from Actor_turn_by_buttons.s of the
  * matching build's split (0xBC bytes; a1 = (s16)idx << 3 added to the record, the registers a2 = the record, a3 = the halfword +0x11C, a0 = the row's mask +0x148 + idx * 8,
  * a1 = the row's select +0x14A + idx * 8):
  *
  *   - held = the halfword +0x11C; v1 = held & mask (the row's first halfword, loaded AFTER held and before any store); v1 == 0 or v1 == mask: the halfword +0x48 = 0 and nothing else;
  *   - otherwise, with (held & select) nonzero: +0x48 = -0x140 and, only when (held & (+0x128 | +0x12A)) is zero, +0xB4 = 0x40; with it zero: +0x48 = 0x140 and, only when
  *     (held & (+0x128 | +0x12A)) is zero, +0xB4 = -0x40 (the +0x48 store is in the delay slot, so it is made in every case);
- *   - then func_80041E90(rec, the halfword +0x44, 0, the halfword +0x48 as it now is) in every case.
- * func_80041E90 runs for real (angle +0x56 - +0x116, the vector (+0x48, 0, +0x44) through func_8002FEA4 -> RotMatrixY / ApplyMatrixLV of the libgte HLE reading the quarter-wave
+ *   - then Actor_move_local(rec, the halfword +0x44, 0, the halfword +0x48 as it now is) in every case.
+ * Actor_move_local runs for real (angle +0x56 - +0x116, the vector (+0x48, 0, +0x44) through func_8002FEA4 -> RotMatrixY / ApplyMatrixLV of the libgte HLE reading the quarter-wave
  * table D_80092348, zero in the test's RAM: the test writes the formula 4096 * sin(2 pi i / 4096) there; the table is part of the initialised baseline and of the checked image,
  * and the original contents come back at the end).
  *
@@ -16,7 +16,7 @@
  * the sentinel, the write pointer D_80098938 and all 64 GTE registers) = the initial snapshot plus only the changes listed by hand (`out`). The position move at angle 0: the words
  * +0x1C, +0x20, +0x24 (0x10000, 0x20000, 0x18000 in the base) change by (vx << 12, 0, -(vz << 12)) with vx = +0x48, vz = +0x44; at 0x400 by (-vz << 12, 0, -vx << 12); at 0x800 by
  * (-vx << 12, 0, vz << 12); a negative +0x44 adds the half turn of Offset_rotate_y; +0x14..+0x18 = (v >> 16) + ((v >> 15) & 1); every component is a multiple of 8 so IR1..3, MAC1..3,
- * IRGB, ORGB and FLAG end as zeros and the control registers 0..4 as the rotation matrix. (2) `model()`, the asm instruction by instruction, calling the same real func_80041E90;
+ * IRGB, ORGB and FLAG end as zeros and the control registers 0..4 as the rotation matrix. (2) `model()`, the asm instruction by instruction, calling the same real Actor_move_local;
  * for every row model == literal == C. The collateral-store control (`fi_control`), the stray-store controls over the whole of `ps1ram` and the scratchpad (the table's first, middle
  * and last byte included), and the model-only controls (`model_wrong` 1..N, each rejected by the actual row runner). Seeded random cases with the paths counted. Two states are kept:
  * the original machine state (`orig_*`, before the test touched anything: the final check) and the initialised baseline (`base_*`: the original plus the sine table, what every recovery
@@ -35,7 +35,7 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-void func_8003D124(u8 *rec, s16 idx);
+void Actor_turn_by_buttons(u8 *rec, s16 idx);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's RAM until filled */
 
@@ -148,11 +148,11 @@ static void model(u8 *r, s16 idx, Stat *st) {
         off = (s32)(u16)idx;
     off = model_wrong == 3 ? off * 4 : off * 8;
     row = r + off;
-    a3 = (s32)rd16u(r + 0x11C);
+    a3 = (s32)rd16u(r + 0x11C); /* PS1-layout */
     if (model_wrong == 8)
         a3 &= 0xFF;
-    a0 = (s32)rd16u(row + 0x148);
-    a1 = (s32)rd16u(row + 0x14A);
+    a0 = (s32)rd16u(row + 0x148); /* PS1-layout */
+    a1 = (s32)rd16u(row + 0x14A); /* PS1-layout */
     if (model_wrong == 2)
         a1 = a0;
     v0 = a3 & 0xFFFF;
@@ -174,8 +174,8 @@ static void model(u8 *r, s16 idx, Stat *st) {
     if (v0 == 0)
         goto L_190;
     v3 = model_wrong == 7 ? -0x120 : -0x140;
-    v0 = (s32)rd16u(r + 0x128);
-    a0 = (s32)rd16u(r + 0x12A);
+    v0 = (s32)rd16u(r + 0x128); /* PS1-layout */
+    a0 = (s32)rd16u(r + 0x12A); /* PS1-layout */
     v0 |= a0;
     v0 = a3 & v0;
     wr16(r, 0x48, (u32)v3);
@@ -188,8 +188,8 @@ static void model(u8 *r, s16 idx, Stat *st) {
     goto L_1BC;
 L_190:
     st->selmiss++;
-    v0 = (s32)rd16u(r + 0x128);
-    a0 = (s32)rd16u(r + 0x12A);
+    v0 = (s32)rd16u(r + 0x128); /* PS1-layout */
+    a0 = (s32)rd16u(r + 0x12A); /* PS1-layout */
     v3 = 0x140;
     v0 |= a0;
     v0 = a3 & v0;
@@ -209,9 +209,9 @@ L_1BC:
         s32 a2 = model_wrong == 10 ? 1 : 0;
         s32 s44, s48;
 
-        s44 = rd16s(r + 0x44); /* the asm: lh a1,0x44 then lh a3,0x48, in this order */
-        s48 = rd16s(r + 0x48);
-        func_80041E90(r, (s16)s44, (s16)a2, (s16)s48);
+        s44 = rd16s(r + 0x44); /* PS1-layout */ /* the asm: lh a1,0x44 then lh a3,0x48, in this order */
+        s48 = rd16s(r + 0x48); /* PS1-layout */
+        Actor_move_local(r, (s16)s44, (s16)a2, (s16)s48);
     }
 }
 
@@ -430,7 +430,7 @@ static void run_one(const Fx *x, s16 idx, const char *what) {
         g_dirty = 0;
     }
     img_put(&init);
-    func_8003D124(rec_at(0), idx);
+    Actor_turn_by_buttons(rec_at(0), idx);
     stray_store();
     check_outside(what, "the C");
     img_get(&img_c);
@@ -529,7 +529,7 @@ static void run_case(void) {
     for (k = 0; k < 3; k++) {
         s32 p = (s32)rng() >> 3;
 
-        memcpy(r + 0x1C + 4 * k, &p, 4);
+        memcpy(r + 0x1C + 4 * k, &p, 4); /* PS1-layout */
     }
     gte_pattern();
     queue_pattern();
@@ -596,7 +596,7 @@ static void stray_controls(void) {
     }
 }
 
-void functest_func_8003D124(void) {
+void functest_Actor_turn_by_buttons(void) {
     int i;
     static Img saved;
     int tab_ok = 1;

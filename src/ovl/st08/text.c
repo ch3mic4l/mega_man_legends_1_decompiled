@@ -866,7 +866,7 @@ void func_801018CC(void *record) {
     case 0:
         if (func_80042238(D_800B51B0)) {
             func_8001D854(0x10); func_80101798();
-            D_800C1B93 = 2; func_800425FC((CornerRec *)player, 0);
+            D_800C1B93 = 2; Actor_pad_masks_load((CornerRec *)player, 0);
             D_800B55FB = 1; func_8001E6C0(0, 0, 0);
             motion->f14 = (u32)-0x01000000; motion->f18 = 0x04900000;
             motion->f40 = 0x08000000; motion->f44 = 0x00700000;
@@ -965,7 +965,7 @@ void func_801018CC(void *record) {
         if (D_800C356C == 2) {
             func_8001D854(0xA0); D_800C1B93 = 0; D_800C356C = (u8)D_800C356C + 1;
             func_80042314(D_800B51B0); D_800A395C = 1; D_800B55FB = 0;
-            func_80039820(); D_800AD146 = 0x7F; func_800425FC((CornerRec *)player, D_800C1B64[0]);
+            func_80039820(); D_800AD146 = 0x7F; Actor_pad_masks_load((CornerRec *)player, D_800C1B64[0]);
             controller->f00 = 0;
         }
         break;

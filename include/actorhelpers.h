@@ -50,9 +50,9 @@ static inline s32 Player_row_offset(s8 slot) {
 /* The slot arg1 of the record's table halfword by the byte +0x4F4 (func_80043E78 ORs it with 0x08000000): an int return for the same reason. */
 s32 func_800375D4(u8 *arg0, s32 arg1);
 /* The actor record handlers of src/main/game_8003BE40.c and game_800426F8.c that call each other and the functests: the record is a byte pointer.
- * func_80041E90 moves the record by the three turn halfwords, func_800423DC gives the animation byte +0x104, func_80040764 and func_80042734 are record handlers
+ * Actor_move_local moves the record by the three turn halfwords, func_800423DC gives the animation byte +0x104, func_80040764 and func_80042734 are record handlers
  * (the latter dispatches D_8008A0C4 by the byte +0x171). */
-void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3);
+void Actor_move_local(u8 *rec, s16 forward, s16 up, s16 side);
 s32 func_800423DC(u8 *arg0);
 s32 func_80040764(u8 *arg0);
 void func_80042734(u8 *arg0);
@@ -87,24 +87,24 @@ void func_800394AC(void); /* the camera's turn-around (game_80037534.c) */
 void Camera_start_player(void); /* the camera's start on the player (game_80037534.c) */
 
 /* The actor-record handlers and helpers of game_8003BE40.c that its FUNCTIONAL functions call and that the pc_functest tests and doubles (src/pc/functest/wraps.c) consume: one declaration each,
- * included by the definer, the tests and the wrapping unit. func_80042094 and func_80041F54 are asm there; the others are C. */
+ * included by the definer, the tests and the wrapping unit. func_80042094 is asm there; the others are C. */
 void func_8003EEC0(u8 *rec); /* one step of the player record's aim at a target record */
 void func_8003D6DC(u8 *rec); /* an action handler's animation pick and turn step */
 void Actor_turn_heading(u8 *rec, s32 turn, s32 flag); /* turns the heading +0x56 towards the bearing +0x10A */
 s32 func_8003F224(u8 *rec, s32 arg1);
-void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force); /* starts animation `anim` of the record */
+void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force); /* starts animation `anim` of the record */
 s32 func_80042044(u8 *rec, s32 a1, s32 a2); /* steps the turn +0xB4 */
 void func_80041EF4(u8 *rec, s32 accel_step, s32 speed_limit);
-void func_80041F54(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel); /* the button step func_80041EF4 calls (asm): the selector is one of the two pad halfwords */
-s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force); /* the R2 turn step: func_80042154 or +0xB4 = 0, with the animation when `force` */
-s32 func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3); /* steps the turn +0xB4 by a1 up to a2 (returns 1 or 2) */
+void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel); /* the button step func_80041EF4 calls: the selector is one of the two pad halfwords */
+s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force); /* the R2 turn step: Actor_turn_accel or +0xB4 = 0, with the animation when `force` */
+s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3); /* steps the turn +0xB4 by a1 up to a2 (returns 1 or 2) */
 s32 func_80041044(u8 *rec);
 s32 func_80041158(u8 *rec);
 
 /* Three helpers of main that the actor handlers, the stage-object handlers and the functests share (the one declaration is included by the definitions, the callers and the test
- * wrappers): func_800423A0 and func_800423C8 (src/main/game_8003BE40.c) reset and set the animation flags of an actor record (+0x174, +0x175, +0x177 and the copies +0x100 / +0x104;
+ * wrappers): Actor_action_flags_reset and func_800423C8 (src/main/game_8003BE40.c) reset and set the animation flags of an actor record (+0x174, +0x175, +0x177 and the copies +0x100 / +0x104;
  * a PL_WORK for the player); func_80031824 (src/main/game_80031618.c, FUNCTIONAL) returns the slot of the 0x3C0-byte pool that holds the record to the pool. */
-void func_800423A0(u8 *rec);
+void Actor_action_flags_reset(u8 *rec);
 void func_800423C8(u8 *rec);
 void func_80031824(u8 *rec);
 
