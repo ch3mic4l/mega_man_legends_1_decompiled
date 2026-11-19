@@ -28,7 +28,7 @@
 #include <string.h>
 
 void st13__func_80107640(u8 *);
-extern s8 Game_stage[];
+extern u8 Game_stage[]; /* one declaration with the other fixtures (u8); read here as the signed byte the asm loads (lb) */
 
 #define BASE 0x140000u
 #define SIZE 0x80u
@@ -62,6 +62,7 @@ static u32 g32(const u8 *p, unsigned o) { u32 v; memcpy(&v, p + o, 4); return v;
 /* The poke a call makes in the change pass (to the model's image and to the live state alike). */
 static void poke(int kind, u8 *win, s8 *st, s32 *m) {
     if (!change) return;
+    /* PS1-layout: win[0xA] is the state byte, win[0xB] the sound-once byte, +0x48 the object word (record offsets) */
     if (kind == EFFECT) win[0xA] ^= 1;              /* the state is read after func_800341BC */
     else if (kind == FTG_53A08) *st = *st == 0xE ? 0x14 : 0xE; /* Game_stage is read again after the state-0 calls */
     else if (kind == FLAG) *m ^= 0x01;              /* the low byte of D_80098A58 is read after Sce_flag_test */
@@ -87,10 +88,10 @@ static s32 observe(int kind, long long a, long long b, const u8 *pos) {
     if (n >= planned) return 0;
     FT_CHECK(kind == events[n].kind && a == events[n].a && b == events[n].b);
     FT_CHECK(memcmp(ps1ram + BASE, events[n].win, WIN) == 0 && memcmp(D_800B51B0, events[n].pl, sizeof(player)) == 0);
-    FT_CHECK(Game_stage[0] == events[n].stage && D_80098A58 == events[n].msg);
+    FT_CHECK((s8)Game_stage[0] == events[n].stage && D_80098A58 == events[n].msg);
     if (pos) FT_CHECK(memcmp(pos, events[n].pos, 8) == 0);
     m = D_80098A58;
-    poke(kind, ps1ram + BASE, &Game_stage[0], &m);
+    poke(kind, ps1ram + BASE, (s8 *)&Game_stage[0], &m);
     D_80098A58 = m;
     return events[n].result;
 }
@@ -164,13 +165,13 @@ static void run(const Case *c, unsigned seed) {
     p32(expected, 0x2C, c->timer); p32(expected, 0x48, PS1_KSEG0_BASE + BASE + OTHER + (seed & 1) * 4);
     stage = c->stage; msg = c->msg; answers[0] = c->a0; answers[1] = c->a1;
     memcpy(ps1ram + BASE, expected, WIN); memcpy(D_800B51B0, player, sizeof(player));
-    Game_stage[0] = stage; D_80098A58 = msg;
+    Game_stage[0] = (u8)stage; D_80098A58 = msg;
     planned = seen = 0;
     model();
     st13__func_80107640(ps1ram + BASE);
     FT_CHECK(seen == planned);
     FT_CHECK(memcmp(ps1ram + BASE, expected, WIN) == 0 && memcmp(D_800B51B0, player, sizeof(player)) == 0);
-    FT_CHECK(Game_stage[0] == stage && D_80098A58 == msg);
+    FT_CHECK((s8)Game_stage[0] == stage && D_80098A58 == msg);
 }
 
 /* Hand rows: the model's plan against the asm read by hand (kinds and first arguments, in order). */
@@ -190,7 +191,7 @@ void functest_st13_func_80107640(void) {
     static const u32 timers[] = {0, 1, 0x40, 0xFFFFFFFFu};
     static const s32 flags[] = {0, 1, -1, 0x100};
     u8 saved[WIN], pl_saved[sizeof(player)];
-    s8 stage_saved = Game_stage[0];
+    u8 stage_saved = Game_stage[0];
     s32 msg_saved = D_80098A58;
     unsigned s, f, g, m, t, a, b, seed = 0;
     memcpy(saved, ps1ram + BASE, WIN); memcpy(pl_saved, D_800B51B0, sizeof(player));
