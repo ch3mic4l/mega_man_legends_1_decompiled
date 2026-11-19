@@ -501,18 +501,13 @@ void func_80012988(u32 *cursor) {
     *cursor = saved;
 }
 
-
-#ifdef NON_MATCHING
 extern s8 D_800987D4[]; /* unsized, as in game_800485E4.c and game_8006259C.c */
 extern u8 D_800979AC[]; /* unsized: its address is an argument (the word-row format) */
 extern u8 D_800979BC[]; /* the halfword-row format */
 
 /* Memory-viewer dump: clears D_800987D4, then prints 16 rows of 8 bytes from the PS1 address addr at positions 0x5010, 0x6010, ...
  * (one text line per row): mode 0 as two words (D_800979AC), mode 1 as four halfwords (D_800979BC), mode 2 as eight bytes; any
- * other mode prints nothing. Only func_8001246C (the 0xF0000010 event handler, FUNCTIONAL) calls it.
- * FUNCTIONAL; equivalence test: src/pc/functest/func_80012A5C.c. The address stays a u32 (C1), each row read through PS1_P.
- * This body builds the original's code exactly except the byte format's address: as a literal its .rodata lands ahead of
- * the D_80010000 blob (func_8001246C's name-table initializer, still asm), so it stays FUNCTIONAL (docs/hard-m7-retry32a.md). */
+ * other mode prints nothing. Only func_8001246C (the 0xF0000010 event handler, FUNCTIONAL) calls it. */
 void func_80012A5C(u32 addr, u32 mode) {
     u32 i;
 
@@ -540,9 +535,6 @@ void func_80012A5C(u32 addr, u32 mode) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012A5C);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80012BC4.c (pc_functest: the four slots' fields, the TCBs' status words, the nine routine words and the running-slot word, every other byte kept, TCB table in KSEG0 or KSEG1 form). */
