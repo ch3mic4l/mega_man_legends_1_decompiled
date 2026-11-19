@@ -272,9 +272,9 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F129 (424 x8) | st0c func_80109974 | text_80105868 | FUNCTIONAL | 81 | as st03 | diff register, f44 order, size | - | y | OUT: far |
 | F691 (660 x2) | st0d func_8010B6E8 | text_80104C9C | FUNCTIONAL | 82 | families11, famport1/3/4, stageasm17/44/55/56, stagefam3 | UB vector half + regalloc/stack schedule | - | n | OUT: UB + regalloc; functest exists |
 | F68 (500 x16) | st03 func_801134F4 | text_80111524 | FUNCTIONAL | 86 | devsweep2/3, stageasm44/45/49/52/53/55, swfix14, farmhits7, dwaudit | intermediate store | siblings st00/02/07/0d/13/14/15/16/1a/1e MATCHING (one store + shared frame slot) | n | IN(a): sibling form; caveat st03's own tries 19-23 lines |
-| F193 (644 x6) | st06 func_80108520 | text_80107B94 | FUNCTIONAL | 92 | stagefam3, sweep100 | regalloc; typed +0x348 tail reached 42 (st0c) | 10-26 typed sub-record (2+ fields) + 11-01 store order | n | IN(b): typed tail + store-order form from st05/st0a |
-| F193 (644 x6) | st0a func_80101F80 | text | FUNCTIONAL | 92 | sweep100, farmhits | store order (`p->y -= 0x28` move) | 11-01 independent store order never a device | y | IN(b): apply the store move |
-| F193 (644 x6) | st10 func_80101510 | text | FUNCTIONAL | 92 | stagefam3 | as st06 | 10-26 typed sub-record + 11-01 store order | n | IN(b): as st06 |
+| F193 (644 x6) | st06 Stg_actor_shadow_step | text_80107B94 | FUNCTIONAL | 92 | stagefam3, sweep100 | regalloc; typed +0x348 tail reached 42 (st0c) | 10-26 typed sub-record (2+ fields) + 11-01 store order | n | IN(b): typed tail + store-order form from st05/st0a |
+| F193 (644 x6) | st0a Stg_actor_shadow_step | text | FUNCTIONAL | 92 | sweep100, farmhits | store order (`p->y -= 0x28` move) | 11-01 independent store order never a device | y | IN(b): apply the store move |
+| F193 (644 x6) | st10 Stg_actor_shadow_step | text | FUNCTIONAL | 92 | stagefam3 | as st06 | 10-26 typed sub-record + 11-01 store order | n | IN(b): as st06 |
 | F193 (644 x6) | st11 func_801007CC | text | FUNCTIONAL | 92 | stagefam3 | as st06 | 10-26 typed sub-record + 11-01 store order | n | IN(b): as st06 |
 | F436 (700 x3) | st0e func_8010C968 | text_80109094 | FUNCTIONAL | 100 | families4/5, farmhits7/23, stageasm33-55, sweep71-77, stagefam4 | dispatch/skip latch structure | - | y | OUT: far |
 | F436 (700 x3) | st14 func_80104058 | text_801011D4 | FUNCTIONAL | 100 | as st0e | as st0e | - | y | OUT: far |
@@ -506,7 +506,7 @@ Individual entry ranking (all 58 measurements, current linked ELF; before retain
 
 ### Equivalence evidence
 
-- F193: expanded shared fixture `st0a_func_80101F80` exercises all five changed copies, state/flag combinations, countdown and release edges, transform snapshots, real effect argument extent and full call order. PASS 578,233 checks. Moving the shadow-y subtraction before the overlapping shadow copy was killed; restored fixture PASS.
+- F193: expanded shared fixture `st0a_Stg_actor_shadow_step` exercises all five changed copies, state/flag combinations, countdown and release edges, transform snapshots, real effect argument extent and full call order. PASS 578,233 checks. Moving the shadow-y subtraction before the overlapping shadow copy was killed; restored fixture PASS.
 - F129: existing independent assembly-register model and call log retained. `st03_func_8011137C` PASS 1,217 checks. Disabling the absolute heading gap was killed; restored fixture PASS.
 - F436: existing whole-RAM assembly model, literal scenes, query order and seeded cases for all three members retained. `st13_func_80108090` PASS 1,219 checks. Copying row y into spawn z was killed; restored fixture PASS.
 - F339: extended `st14_func_80112868` over four copies, row indices 0/1/3, modes 0/1/2/3/255, both directions, enabled/disabled flag and boundary phases. Expected GPU packet bytes, links, cursor, ordering table and flag query remain independently specified. PASS 10,801 checks. Shortening the first strip height by one was killed; restored fixture PASS.

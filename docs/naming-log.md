@@ -7020,3 +7020,13 @@ The st12 copy is a proposal because the FAKEMATCH history check sees the
 unrelated st1a routine at `func_80105DA0` under the same default name.
 The existing function comments describe the state transitions and camera and
 player restore. The `rec`, `pl` and `turn` names already describe their roles.
+
+st0a, st06 and st10 share `Stg_actor_shadow_step`. The st0c and st11 copies
+are proposals because the history check sees their default names on unrelated
+functions in st0b and st19. The existing comments describe transform saves,
+state dispatch, animation, timers, collision and the shadow draw.
+
+st0b's `Stg_actor_setup_model_animation` is a proposal because st03 uses
+`func_80104364` for another function. The proposed local name `table_rec`
+describes the sub-record passed to `func_80104404`. The history checker
+does not recognize `p` as a default name eligible for renaming.

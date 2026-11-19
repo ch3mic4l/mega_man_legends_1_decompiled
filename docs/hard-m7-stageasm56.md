@@ -37,9 +37,9 @@ Sorted closest first. Prior keys refer to the experiment summaries below; the co
 | st10 `func_80101F5C` | 55 | 55 | FUNCTIONAL | 408 / 388 | Row allocator: devsweep2, farmhits25, stageasm15/49, famport3; single-use pointer/store scheduling | Excluded: foreign family: `st05:func_8010B438`, `st06:func_80108F6C`, `st0a:func_801029CC` |
 | st0c `func_80109974` | 81 | 81 | FUNCTIONAL | 504 / 424 | Motion: families3, sweep100, famport2/3, stageasm49; typed vectors and call allocation | Excluded: foreign family: `st03:func_8011137C`, `st05:func_80123878`, `st06:func_8011FC94`, `st08:func_8010B0A0`, `st12:func_80106F28`, `st19:func_8010B64C`, `st1b:func_8010A380` |
 | st0d `func_8010B6E8` | 82 | 82 | FUNCTIONAL | 644 / 660 | Vector packet: famport1/3/4; inline constructor and register/frame differences | Excluded: foreign family: `st0b:func_80115BCC` |
-| st0c `func_80101E90` | 92 | 92 | FUNCTIONAL | 684 / 644 | Actor tick: sweep100, famport2/3, stageasm49; defined vectors and call setup | Excluded: foreign family: `st05:func_8010A9EC`, `st06:func_80108520`, `st0a:func_80101F80` (survey candidate 40; prior family guard) |
-| st10 `func_80101510` | 92 | 92 | FUNCTIONAL | 684 / 644 | Actor tick: sweep100, famport2/3, stageasm49; defined vectors and call setup | Excluded: foreign family: `st05:func_8010A9EC`, `st06:func_80108520`, `st0a:func_80101F80` (survey candidate 40; prior family guard) |
-| st11 `func_801007CC` | 92 | 92 | FUNCTIONAL | 684 / 644 | Actor tick: sweep100, famport2/3, stageasm49; defined vectors and call setup | Excluded: foreign family: `st05:func_8010A9EC`, `st06:func_80108520`, `st0a:func_80101F80` (survey candidate 40; prior family guard) |
+| st0c `func_80101E90` | 92 | 92 | FUNCTIONAL | 684 / 644 | Actor tick: sweep100, famport2/3, stageasm49; defined vectors and call setup | Excluded: foreign family: `st05:func_8010A9EC`, `st06:Stg_actor_shadow_step`, `st0a:Stg_actor_shadow_step` (survey candidate 40; prior family guard) |
+| st10 `func_80101510` | 92 | 92 | FUNCTIONAL | 684 / 644 | Actor tick: sweep100, famport2/3, stageasm49; defined vectors and call setup | Excluded: foreign family: `st05:func_8010A9EC`, `st06:Stg_actor_shadow_step`, `st0a:Stg_actor_shadow_step` (survey candidate 40; prior family guard) |
+| st11 `func_801007CC` | 92 | 92 | FUNCTIONAL | 684 / 644 | Actor tick: sweep100, famport2/3, stageasm49; defined vectors and call setup | Excluded: foreign family: `st05:func_8010A9EC`, `st06:Stg_actor_shadow_step`, `st0a:Stg_actor_shadow_step` (survey candidate 40; prior family guard) |
 | st0c `func_801084C8` | 109 | 109 | FUNCTIONAL | 512 / 456 | Pitch: families3, sweep100, famport3/4; packed-word copies and registers | Excluded: foreign family: `st0a:func_8010B548` |
 | st10 `func_801081EC` | 109 | 109 | FUNCTIONAL | 512 / 456 | Pitch: families3, sweep100, famport3/4; packed-word copies and registers | Excluded: foreign family: `st0a:func_8010B548` |
 | st11 `func_80106E04` | 109 | 109 | FUNCTIONAL | 512 / 456 | Pitch: families3, sweep100, famport3/4; packed-word copies and registers | Excluded: foreign family: `st0a:func_8010B548` |
@@ -75,7 +75,7 @@ The new row-step pair shares an independent byte-offset assembly model, includin
 | Overlay / function | Existing fixture source |
 |---|---|
 | st0c `Stg_entry_setup` | `src/pc/functest/st0c_Stg_entry_setup.c` |
-| st0c `func_80101E90` | `src/pc/functest/st0a_func_80101F80.c` |
+| st0c `func_80101E90` | `src/pc/functest/st0a_Stg_actor_shadow_step.c` |
 | st0c `func_801028DC` | `src/pc/functest/stagefix1_rows.c` |
 | st0c `func_8010695C` | `src/pc/functest/st0a_func_801099DC.c` |
 | st0c `func_80106FAC` | `src/pc/functest/st0a_func_8010A02C.c` |
@@ -91,7 +91,7 @@ The new row-step pair shares an independent byte-offset assembly model, includin
 | st0d `func_80109324` | `src/pc/functest/st0d_func_80109324.c` |
 | st0d `func_8010B29C` | `src/pc/functest/st0d_func_8010B29C.c` |
 | st0d `func_8010B6E8` | `src/pc/functest/st0d_func_8010B6E8.c` |
-| st10 `func_80101510` | `src/pc/functest/st0a_func_80101F80.c` |
+| st10 `func_80101510` | `src/pc/functest/st0a_Stg_actor_shadow_step.c` |
 | st10 `func_80101F5C` | `src/pc/functest/st10_func_80101F5C.c` |
 | st10 `func_80103010` | `src/pc/functest/st10_func_80103010.c` |
 | st10 `func_80106680` | `src/pc/functest/st0a_func_801099DC.c` |
@@ -102,7 +102,7 @@ The new row-step pair shares an independent byte-offset assembly model, includin
 | st10 `func_801081EC` | `src/pc/functest/st0a_func_8010B548.c` |
 | st10 `func_80109074` | `src/pc/functest/st12_func_80105DA0.c` |
 | st10 `func_8010A584` | `src/pc/functest/st10_func_8010A584.c` |
-| st11 `func_801007CC` | `src/pc/functest/st0a_func_80101F80.c` |
+| st11 `func_801007CC` | `src/pc/functest/st0a_Stg_actor_shadow_step.c` |
 | st11 `func_80101218` | `src/pc/functest/stagefix1_rows.c` |
 | st11 `func_801022CC` | `src/pc/functest/st11_func_801022CC.c` |
 | st11 `func_80105298` | `src/pc/functest/st0a_func_801099DC.c` |

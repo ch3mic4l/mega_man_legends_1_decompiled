@@ -79,7 +79,7 @@ The promoted main function has no family in `tools/families.py`. No copies outsi
 - `st14:func_801107AC` (244 B): `st00:func_80110070`, `st05:func_80122764`, `st06:func_8011DEA8`, `st09:func_80113878`, `st0a:func_80112638`, `st0b:func_80111558`, `st13:func_80102C7C`, `shl_05:func_800D935C`.
 - `st1a:func_80124158` (1216 B): `st00:func_80111810`, `st09:func_801179AC`, `st0e:func_8010918C`, `st13:func_80105088`, `st14:func_801012CC`, `st1d:func_801109A4`.
 - `st00:func_80107060` (352 B): `st09:func_8010A68C`, `st0e:func_801019DC`, `st13:func_8010C0DC`, `st14:func_801087E0`, `st1a:func_8010D124`, `st1d:func_80113788`.
-- `st05:func_8010A9EC`, `st10:func_80101510` (644 B): `st06:func_80108520`, `st0a:func_80101F80`, `st0c:func_80101E90`, `st11:func_801007CC`.
+- `st05:func_8010A9EC`, `st10:Stg_actor_shadow_step` (644 B): `st06:Stg_actor_shadow_step`, `st0a:Stg_actor_shadow_step`, `st0c:func_80101E90`, `st11:func_801007CC`.
 - `st08:func_80103ED0` (552 B): `st03:func_80108EC0`, `st04:func_80103498`, `st05:func_8010E73C`, `st06:func_8010A684`, `st12:func_80102E44`.
 - `st10:func_80101F5C` (388 B): `st05:func_8010B438`, `st06:func_80108F6C`, `st0a:func_801029CC`, `st0c:func_801028DC`, `st11:func_80101218`.
 - `st1a:func_80125E80` (932 B): `st09:func_8011A09C`, `st0e:func_8010D448`, `st13:func_80108B70`, `st14:func_80104B38`.

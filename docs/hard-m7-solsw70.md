@@ -87,7 +87,7 @@ work is shared and is not summed as per-function time.
 | st0c func_801028DC | 3 / 15 | 388 / 388 | No fresh form; explicitly excluded family; one halfword read cannot justify two manufactured field uses (11-03 solsw34). Prior solsw11/45, stagefam3. |
 | main func_80063334 | 4 / 275 | 720 / 720 | Fresh miss above; hold value scheduling remains. |
 | st0c func_80101E90 | 7 / 285 | 640 / 644 | No fresh form; dependent shadow copy/y update and argument setup. Typed pointer, arithmetic and memcpy already tried: prior solsw11/19/22/45, stagerule1. |
-| st0a func_80101F80 | 7 / 285 | 640 / 644 | Same 644 B family; prior solsw12/17/30/49 and retry2a. No dependent-store reversal or reload barrier. |
+| st0a Stg_actor_shadow_step | 7 / 285 | 640 / 644 | Same 644 B family; prior solsw12/17/30/49 and retry2a. No dependent-store reversal or reload barrier. |
 | support func_801D8490 | 8 / 250 | 148 / 148 | No fresh form; OT base/index operand allocation. Inline, cursor, head/tail and argument-order forms already exhausted: swfix15/18, leftover1, stageasm54, prior solsw36/53. |
 | st03 Stg_turn_relative_to_player | 39 / 2545 | 276 / 236 | No fresh form; solsw30 review explicitly refused manufacturing a second field through the overlapping tail view. Prior solsw27/30/47, retry7c. |
 | st03 func_80108EC0 | 42 / 739 | 540 / 552 | No fresh form; explicit retry7c ruling refuses the one-use wait-table address across calls, including duplicated arms. Prior solsw27/30/47. |
@@ -108,8 +108,8 @@ The current `tools/families.py --json` inventory reports four pool families:
   st0c func_80103FF4, st0d func_80106708, st0f func_801022B0, st10 func_80103674,
   st11 func_80102930, st12 func_80102E44, st13 func_8010A250, st19 func_801021B0,
   st1a func_8010A87C, st1b func_80103820, st1c func_80101724.
-- 644 B: owned st0a func_80101F80 and st0c func_80101E90; others st05 func_8010A9EC,
-  st06 func_80108520, st10 func_80101510, st11 func_801007CC.
+- 644 B: owned st0a Stg_actor_shadow_step and st0c func_80101E90; others st05 func_8010A9EC,
+  st06 Stg_actor_shadow_step, st10 Stg_actor_shadow_step, st11 func_801007CC.
 - 388 B: pool-listed st0c func_801028DC, protected by the explicit family exclusion;
   others st05 func_8010B438, st06 func_80108F6C, st0a func_801029CC,
   st10 func_80101F5C, st11 func_80101218.

@@ -2939,7 +2939,7 @@ FTG_D(FTG_ST03_NEAR_STEP, st03__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST06_NEAR_STEP, st06__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST06_8520, st06__func_80108520, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST06_8520, st06__Stg_actor_shadow_step, (StgRec *a), (a), a, 0, 0)
 
 /* Wave-C initializer fixtures: other generic-hook tests execute these steps for real. */
 FtGenHook *ft_hook_solsw118;
@@ -2978,9 +2978,9 @@ void st1b__Stg_near_actor_step(StgRec *a) { if (ft_solsw122_wrap && ft_gen_hook)
 s32 __real_st09__func_80112918(StgRec *);
 s32 st09__func_80112918(StgRec *a) { return ft_solsw122_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_SOLSW122_2918, FTG_ARG(a), 0, 0) : __real_st09__func_80112918(a); }
 
-FTG_D(FTG_ST0A_80101F80, st0a__func_80101F80, (u8 *a), (a), a, 0, 0)
+FTG_D(FTG_ST0A_80101F80, st0a__Stg_actor_shadow_step, (u8 *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST10_80101510, st10__func_80101510, (u8 *a), (a), a, 0, 0)
+FTG_D(FTG_ST10_80101510, st10__Stg_actor_shadow_step, (u8 *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST11_801007CC, st11__func_801007CC, (u8 *a), (a), a, 0, 0)
 

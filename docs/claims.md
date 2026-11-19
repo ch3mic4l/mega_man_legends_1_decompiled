@@ -927,6 +927,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane6 | m7-matchsweep1 r1: the 32 FUNCTIONAL bodies that build byte-identical, classified: 1 MATCHING (st1d `func_8010ADCC`, 324 B), 1 FAKEMATCH (main `func_80035508` frame-pad, 232 B), 2 D7-only reverted to FUNCTIONAL over a formlint conflict (question), 26 refused (10,556 B), st13 `func_80107640` allowed but no functest, 1 skipped (st0e `Stg_actor_variant_init`, farmhits). See `docs/hard-m7-matchsweep1.md`. farm test: lane tip (orchestrator) | in review |
 | farmhits (lane1) | m7-names62 r1 named 44 functions, 5 globals and three file-local fields across st1e, st1c, st16, st15 and st18. See `docs/naming-log.md`. Farm test: lane tip (orchestrator) | in review |
 | farmhits (lane1) | m7-names63 r1 clarified the st19 request index and st15 scene key, documented two main routines and named four save-image locals. Farm test: lane tip (orchestrator) | in review |
+| farmhits (lane1) | m7-names64 r1 named six FAKEMATCH functions across the intro and shadow families. Four names are proposals where unrelated overlays share the defaults. Farm test: lane tip (orchestrator) | in review |
 
 ## Coordination point: `game_80037534.c`
 

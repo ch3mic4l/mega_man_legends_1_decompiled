@@ -9,7 +9,7 @@ Measured at `972357f61` with `tools/diff.py FUNC --unit UNIT --nonmatching`; byt
 | Overlay / function | Lines off | Built/expected B | Eligibility / exclusion |
 |---|---:|---:|---|
 | st0a `func_8010037C` | 0 | 360/360 (MATCHING since m7-stagerule1 F354) | active family: st11:func_8010011C, st1d:func_801002F8 |
-| st0a `func_80101F80` | 92 | 684/644 | active family: st05:func_8010A9EC, st0c:func_80101E90, st10:func_80101510, st11:func_801007CC |
+| st0a `func_80101F80` | 92 | 684/644 | active family: st05:func_8010A9EC, st0c:func_80101E90, st10:Stg_actor_shadow_step, st11:func_801007CC |
 | st0a `func_801029CC` | 4 | 388/388 | active family: st05:func_8010B438, st0c:func_801028DC, st10:func_80101F5C, st11:func_80101218 |
 | st0a `func_801056F0` | 0 | 364/364 | active family: st04:func_80102E34, st05:func_8010E0D8, st08:func_8010386C, st0c:func_80103990, st0d:func_801060A4, st10:func_80103010, st11:func_801022CC, st13:func_80109BEC, st1a:func_8010A218 |
 | st0a `func_801091F0` | 19 | 164/164 | active family: st0d:func_80109324 |

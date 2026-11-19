@@ -111,7 +111,7 @@ naming pass. Existing fixtures and their registrations remain unchanged.
 | 244 | st14:func_801107AC | st00:func_80110070; st05:func_80122764; st06:func_8011DEA8; st09:func_80113878; st0a:func_80112638; st0b:func_80111558; st13:func_80102C7C; shl_05:func_800D935C |
 | 772 | st14:func_801115E0 | st03:func_801125F8; st05:func_8012478C; st0e:func_8010714C; st1a:func_80120950 |
 | 360 | st11:func_8010011C | st0a:Stg_entry_setup |
-| 644 | st11:func_801007CC | st05:func_8010A9EC; st06:func_80108520; st0a:func_80101F80; st0c:func_80101E90; st10:func_80101510 |
+| 644 | st11:func_801007CC | st05:func_8010A9EC; st06:Stg_actor_shadow_step; st0a:Stg_actor_shadow_step; st0c:func_80101E90; st10:Stg_actor_shadow_step |
 | 472 | st13:func_80110E1C | st03:Stg_intro_step; st08:func_80108D18; st10:Stg_intro_step; st12:func_80105DA0; st1b:Stg_intro_step |
 | 424 | st1b:func_8010A380 | st03:func_8011137C; st05:func_80123878; st06:func_8011FC94; st08:func_8010B0A0; st0c:func_80109974; st12:func_80106F28; st19:func_8010B64C |
 
