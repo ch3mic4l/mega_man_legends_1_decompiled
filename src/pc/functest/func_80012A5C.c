@@ -15,7 +15,7 @@
 #include "debugtext.h"
 #include <stdint.h>
 #include <string.h>
-void func_80012A5C(u32 addr, u32 mode);
+void Debug_mem_view_draw(u32 addr, u32 mode);
 extern u8 D_800979AC[];
 extern u8 D_800979BC[];
 #define NFLAW 9
@@ -128,7 +128,7 @@ void functest_func_80012A5C(void) {
         }
         reset();
         cur = &got; got.n = 0;
-        func_80012A5C(addrs[a], modes[m]);
+        Debug_mem_view_draw(addrs[a], modes[m]);
         FT_CHECK(same(&got));
     }
     for (flaw = 1; flaw <= NFLAW; flaw++) FT_CHECK(seen[flaw] >= 3);

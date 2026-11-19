@@ -4,7 +4,7 @@
  * D_80098824, calls func_80020A40, then loops: VSync(0); PutDispEnv/PutDrawEnv/DrawOTag of the current GameDB (D_80098934 reloaded each call);
  * Pads_update; the buffer flip (scratch +0 toggled, D_80098934, +0x3C); ClearOTagR of the db's 8 entries, then of the 0x1000-entry table chosen by the
  * scratch byte read again; scratch +0x70 = 0x801B8000 + (byte << 17); func_800203A8; D_800987D4 = 0; the title row with the name of the cause's code;
- * pad bit 1 pages ((page + 1) & 3), bit 0x1000 toggles the cursor; a page other than 0 steps and dumps the cursor (func_80012988, func_80012A5C(page - 1))
+ * pad bit 1 pages ((page + 1) & 3), bit 0x1000 toggles the cursor; a page other than 0 steps and dumps the cursor (func_80012988, Debug_mem_view_draw(page - 1))
  * and loops; page 0 prints the break code's row (0x1800 / 0x1C00, else the code at 0x3010) when the code is 9, epc, the 37 labels, r0..r31 in two
  * columns (split at 20) and the 5 rows of epc/hi/lo/sr/cause. The model makes the same calls itself, through the same real func_8001FE38, func_80012988,
  * func_80012A5C and func_80020A40; every wrapped call (VSync, the four GPU calls, Pads_update, func_800203A8) is an event checked in order with a hash of
@@ -29,7 +29,7 @@
 s32 func_8001246C(void);
 void func_80020A40(void);
 void func_80012988(u32 *cursor);
-void func_80012A5C(u32 addr, u32 mode);
+void Debug_mem_view_draw(u32 addr, u32 mode);
 extern s32 (*ft_scene_vsync)(s32);
 extern u8 D_800979A4[];
 extern u8 D_800979AC[];
@@ -179,7 +179,7 @@ static void model(int flaw) {
         if (pad & 0x1000) toggle ^= 1;
         if (page != 0) {
             u32 *c = &cursors[flaw == 1 ? 0 : toggle];
-            func_80012988(c); func_80012A5C(*c, (s32)page - 1);
+            func_80012988(c); Debug_mem_view_draw(*c, (s32)page - 1);
             if (flaw != 13) continue;
         }
         if (code == 9) {

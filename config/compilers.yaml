@@ -69,7 +69,7 @@ units:
     g_provisional: true
     g_probe_acknowledged:
       - {name: Title_menu_step, note: game.c byte-row format moves to small data at -G64 and shifts local labels}
-      - {name: func_80012A5C, note: byte-row format is in rodata at -G32 and small data at -G64}
+      - {name: Debug_mem_view_draw, note: byte-row format is in rodata at -G32 and small data at -G64}
       - {name: func_800136B8, note: game.c byte-row format moves to small data at -G64 and shifts local labels}
       - {name: func_80013CA0, note: game.c byte-row format moves to small data at -G64 and shifts local labels}
       - {name: "main/game:.rodata", note: retains the 45-byte byte-row format and its alignment at -G32}

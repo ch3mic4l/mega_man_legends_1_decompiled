@@ -362,7 +362,7 @@ extern s8 D_800987D4[];
 extern u32 D_80010000[];      /* 16 PS1 addresses of the exception-code names */
 void func_80020A40(void);
 void func_80012988(u32 *cursor);
-void func_80012A5C(u32 addr, u32 mode);
+void Debug_mem_view_draw(u32 addr, u32 mode);
 
 #define CRASH_POS(r) (((u32)(r).x << 3) | ((u32)(r).y << 12) | ((u32)(r).z << 17))
 
@@ -437,7 +437,7 @@ s32 func_8001246C(void) {
         }
         if (page != 0) {
             func_80012988(&cursors[toggle]);
-            func_80012A5C(cursors[toggle], page - 1);
+            Debug_mem_view_draw(cursors[toggle], page - 1);
             continue;
         }
         if (code == 9) { /* break: the code field of the instruction at epc */
@@ -508,29 +508,31 @@ extern u8 D_800979BC[]; /* the halfword-row format */
 /* Memory-viewer dump: clears D_800987D4, then prints 16 rows of 8 bytes from the PS1 address addr at positions 0x5010, 0x6010, ...
  * (one text line per row): mode 0 as two words (D_800979AC), mode 1 as four halfwords (D_800979BC), mode 2 as eight bytes; any
  * other mode prints nothing. Only func_8001246C (the 0xF0000010 event handler, FUNCTIONAL) calls it. */
-void func_80012A5C(u32 addr, u32 mode) {
-    u32 i;
+void Debug_mem_view_draw(u32 addr, u32 mode) {
+    u32 row;
 
     D_800987D4[0] = 0;
     switch (mode) {
     case 0:
-        for (i = 0; i < 16; i++) {
-            u32 *w = PS1_P(u32, addr + i * 8);
-            func_8001FE38((0x5000 + i * 0x1000) | 0x10, D_800979AC, addr + i * 8, w[0], w[1]);
+        for (row = 0; row < 16; row++) {
+            u32 *words = PS1_P(u32, addr + row * 8);
+            func_8001FE38((0x5000 + row * 0x1000) | 0x10, D_800979AC, addr + row * 8,
+                          words[0], words[1]);
         }
         break;
     case 1:
-        for (i = 0; i < 16; i++) {
-            u16 *h = PS1_P(u16, addr + i * 8);
-            func_8001FE38((0x5000 + i * 0x1000) | 0x10, D_800979BC, addr + i * 8, h[0], h[1], h[2], h[3]);
+        for (row = 0; row < 16; row++) {
+            u16 *halves = PS1_P(u16, addr + row * 8);
+            func_8001FE38((0x5000 + row * 0x1000) | 0x10, D_800979BC, addr + row * 8,
+                          halves[0], halves[1], halves[2], halves[3]);
         }
         break;
     case 2:
-        for (i = 0; i < 16; i++) {
-            u8 *b = PS1_P(u8, addr + i * 8);
+        for (row = 0; row < 16; row++) {
+            u8 *bytes = PS1_P(u8, addr + row * 8);
             /* PS1-layout: the row's bytes 0..7 */
-            func_8001FE38((0x5000 + i * 0x1000) | 0x10, (const u8 *)"%08x %02x %02x %02x %02x %02x %02x %02x %02x", addr + i * 8, b[0],
-                          b[1], b[2], b[3], b[4], b[5], b[6], b[7]);
+            func_8001FE38((0x5000 + row * 0x1000) | 0x10, (const u8 *)"%08x %02x %02x %02x %02x %02x %02x %02x %02x", addr + row * 8, bytes[0],
+                          bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7]);
         }
         break;
     }
