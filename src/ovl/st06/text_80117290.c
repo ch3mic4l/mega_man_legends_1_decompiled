@@ -2649,39 +2649,37 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CBE4);
 
 /* When span is not 0: probe = pos with y - 0x80, bits = f56 >> 10. x (bits mask 1, else z) -= span >> 1, h1 = func_8004920C(probe), then += span,
  * h2 = func_8004920C(probe). f54 += ((bits & 2) - 1) * ((s16)h2 - (s16)h1) * 3, then f54 -= (f4C > 0) ? f4C >> 1 : f4C * 2. */
-#ifdef NON_MATCHING
-void func_8011CEB4(rec, span)
-StgRec *rec;
-s16 span;
-{
-    u16 probe[4]; /* func_8004920C copies eight bytes of the probe */
-    s16 bits;
-    s32 h1, h2, t;
-
-    if (span != 0) {
-        bits = rec->f56 >> 10;
+void func_8011CEB4(StgRec *rec, s32 step) {
+    s16 probe[4]; /* probe[3] is never written: func_8004920C copies all 8 bytes to scratchpad 0xC0, and nothing reads 0xC6 (user 2026-11-16) */
+    s16 dir_bits; /* NEEDED s16 (f56 >> 10 kept narrow): s32 costs 17 lines, 308 -> 304 B */
+    s16 h_back;   /* NEEDED s16 (heights truncated to halfwords): s32 costs 16 lines, 308 -> 300 B */
+    s16 h_fwd;    /* NEEDED s16 likewise: s32 costs 17 lines, 308 -> 304 B */
+    s32 speed;
+    if ((s16)step) {
+        dir_bits = rec->f56 >> 10;
         probe[0] = rec->pos.x;
         probe[1] = rec->pos.y - 0x80;
         probe[2] = rec->pos.z;
-        probe[3] = 0;
-        if (bits & 1) {
-            probe[0] -= span >> 1;
-            h1 = func_8004920C((s16 *)probe);
-            probe[0] += span;
+        if (dir_bits & 1) {
+            probe[0] = probe[0] - ((s16)step >> 1);
+            h_back = func_8004920C(probe);
+            probe[0] += step;
+            h_fwd = func_8004920C(probe);
         } else {
-            probe[2] -= span >> 1;
-            h1 = func_8004920C((s16 *)probe);
-            probe[2] += span;
+            probe[2] = probe[2] - ((s16)step >> 1);
+            h_back = func_8004920C(probe);
+            probe[2] += step;
+            h_fwd = func_8004920C(probe);
         }
-        h2 = func_8004920C((s16 *)probe);
-        t = rec->f54 + ((bits & 2) - 1) * ((s16)h2 - (s16)h1) * 3;
-        rec->f54 = t;
-        rec->f54 = t - ((rec->f4C > 0) ? rec->f4C >> 1 : rec->f4C * 2);
+        rec->f54 += ((dir_bits & 2) - 1) * (h_fwd - h_back) * 3;
+        speed = rec->f4C;
+        if (speed > 0) {
+            rec->f54 -= speed >> 1;
+        } else {
+            rec->f54 -= (u32)speed << 1;
+        }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CEB4);
-#endif
 
 extern s16 D_8012B23C[][4];
 
