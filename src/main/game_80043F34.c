@@ -1227,7 +1227,8 @@ u32 *func_8002D464(void);
  * D_800986D0 differs from the scratchpad halfword at +2. Then, for a record with byte +3 set and flag 2, in the states 0..4, steps the animation frame (byte +9, 0..3) and puts one textured
  * quad (code 0x2C) into the packet func_8002D464 returns: the record's position words +0x38 / +0x3C, the four texture words from the frame tables D_80097EC0.. and the word of the type (+0xA). */
 void Stage_pickup_update(u8 *rec) {
-    u16 uv0, uv1, uv2, uv3;
+    u32 uv0;
+    u16 uv1, uv2, uv3;
     s32 frame;
     u32 *packet;
 
@@ -1417,7 +1418,7 @@ extern u16 D_80097EE0[]; /* per type: the halfword +0x3E */
  * no longer negative (the top of the arc) the state byte +8 goes up. Which effect it is is not known. Reached by the variant START-SQUP-HOLD. */
 void Stage_pickup_take_rise(u8 *rec) {
     s32 half_size;
-    s16 vspeed;
+    s32 vspeed;
 
     /* PS1-layout: the matrix at +0x18 (nine halfwords, +0x18..+0x28), the speed +0x2E, the gravity +0x34, the height +0x3A, the size +0x3E, the type +0xA and the state +8 */
     *(s16 *)(rec + 0x26) = 0;
