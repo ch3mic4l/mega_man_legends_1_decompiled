@@ -1516,7 +1516,7 @@ void func_80103B10(u8 *rec_raw) {
                 } else {
                     func_8001DA8C(0x27);
                 }
-                PS1_P(StgRec, ((StgChildLinkRec *)rec)->child)->f08 = 2;
+                PS1_P_LOW(StgRec, ((StgChildLinkRec *)rec)->child)->f08 = 2; /* no null test in the asm: a zero link (func_80031734 full) stores to low RAM +8 */
                 func_80017C30(8);
                 return;
             }

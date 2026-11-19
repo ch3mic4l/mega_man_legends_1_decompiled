@@ -18,7 +18,8 @@
  * the state; func_80053A08 Game_stage and the player's +0xBD; Sce_flag_test D_80098A58's low byte and the player's +0xBD;
  * func_8001A050 +0xB, Game_stage and the word timer +0x2C (^ 0x40: zero <-> 0x40, so an early timer read takes the other path);
  * func_8001DA8C the word +0x48. Moji_work_stop_all, func_8001DCD0 and func_80017C30 poke nothing.
- * A few hand-written rows check the model itself. */
+ * A few hand-written rows check the model itself; one has a zero word +0x48 (the 32-slot allocator func_80031734 full: the parent's
+ * initializer stores no link), where the asm's unchecked follow stores 2 at low RAM +8 (PS1_P_LOW: the start of the RAM image). */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -50,6 +51,7 @@ typedef struct {
     s8 stage;
     s32 msg;
     u8 pos[8];
+    u8 low; /* low RAM byte +8 (the zero link's target) */
 } Ev;
 
 static u8 expected[WIN], player[sizeof(PL_WORK)];
@@ -58,6 +60,8 @@ static s32 msg;
 static Ev events[MAXEV];
 static unsigned planned, seen, change;
 static s32 answers[2];
+static unsigned zero_link; /* the hand row whose word +0x48 is 0 */
+static u8 low8; /* the model's low RAM byte +8 */
 
 static void p32(u8 *p, unsigned o, u32 v) { memcpy(p + o, &v, 4); }
 static u32 g32(const u8 *p, unsigned o) { u32 v; memcpy(&v, p + o, 4); return v; }
@@ -80,7 +84,7 @@ static void event(int kind, long long a, long long b, s32 result, const u8 *pos)
     if (n >= MAXEV) return;
     events[n].kind = kind; events[n].a = a; events[n].b = b; events[n].result = result;
     memcpy(events[n].win, expected, WIN); memcpy(events[n].pl, player, sizeof(player));
-    events[n].stage = stage; events[n].msg = msg;
+    events[n].stage = stage; events[n].msg = msg; events[n].low = low8;
     if (pos) memcpy(events[n].pos, pos, 8);
     poke(kind, expected, player, &stage, &msg);
 }
@@ -92,7 +96,7 @@ static s32 observe(int kind, long long a, long long b, const u8 *pos) {
     if (n >= planned) return 0;
     FT_CHECK(kind == events[n].kind && a == events[n].a && b == events[n].b);
     FT_CHECK(memcmp(ps1ram + BASE, events[n].win, WIN) == 0 && memcmp(D_800B51B0, events[n].pl, sizeof(player)) == 0);
-    FT_CHECK((s8)Game_stage[0] == events[n].stage && D_80098A58 == events[n].msg);
+    FT_CHECK((s8)Game_stage[0] == events[n].stage && D_80098A58 == events[n].msg && ps1ram[8] == events[n].low);
     if (pos) FT_CHECK(memcmp(pos, events[n].pos, 8) == 0);
     m = D_80098A58;
     poke(kind, ps1ram + BASE, D_800B51B0, (s8 *)&Game_stage[0], &m);
@@ -154,7 +158,8 @@ static void model(void) {
     expected[8] = 2;
     player[0xBD] &= 0xBF;
     event(FTG_DA8C, stage == 0xE ? 0x1E : 0x27, 0, 0, NULL);
-    expected[g32(expected, 0x48) - (PS1_KSEG0_BASE + BASE) + 8] = 2;
+    if (g32(expected, 0x48) == 0) low8 = 2; /* the zero link: low RAM +8 */
+    else expected[g32(expected, 0x48) - (PS1_KSEG0_BASE + BASE) + 8] = 2;
     event(FTG_17C30, 8, 0, 0, NULL);
 }
 
@@ -166,16 +171,17 @@ static void run(const Case *c, unsigned seed) {
     for (i = 0; i < WIN; i++) expected[i] = (u8)(i * 37 + seed);
     for (i = 0; i < sizeof(player); i++) player[i] = (u8)(i * 53 + seed);
     expected[0xA] = c->state; expected[0xB] = c->f0B; expected[8] = (u8)(seed * 3);
-    p32(expected, 0x2C, c->timer); p32(expected, 0x48, PS1_KSEG0_BASE + BASE + OTHER + (seed & 1) * 4);
+    p32(expected, 0x2C, c->timer); p32(expected, 0x48, zero_link ? 0 : PS1_KSEG0_BASE + BASE + OTHER + (seed & 1) * 4);
     stage = c->stage; msg = c->msg; answers[0] = c->a0; answers[1] = c->a1;
     memcpy(ps1ram + BASE, expected, WIN); memcpy(D_800B51B0, player, sizeof(player));
     Game_stage[0] = (u8)stage; D_80098A58 = msg;
+    low8 = ps1ram[8] = (u8)(seed * 5 + 1);
     planned = seen = 0;
     model();
     st0e__func_8010B9D0((StgRec *)(ps1ram + BASE));
     FT_CHECK(seen == planned);
     FT_CHECK(memcmp(ps1ram + BASE, expected, WIN) == 0 && memcmp(D_800B51B0, player, sizeof(player)) == 0);
-    FT_CHECK((s8)Game_stage[0] == stage && D_80098A58 == msg);
+    FT_CHECK((s8)Game_stage[0] == stage && D_80098A58 == msg && ps1ram[8] == low8);
 }
 
 /* Hand rows: the model's plan against the asm read by hand (kinds and first arguments, in order). */
@@ -197,6 +203,7 @@ void functest_st0e_func_8010B9D0(void) {
     u8 saved[WIN], pl_saved[sizeof(player)];
     u8 stage_saved = Game_stage[0];
     s32 msg_saved = D_80098A58;
+    u8 low_saved = ps1ram[8];
     unsigned s, f, g, m, t, a, b, seed = 0;
     memcpy(saved, ps1ram + BASE, WIN); memcpy(pl_saved, D_800B51B0, sizeof(player));
     ft_gen_hook = generic; ft_hook_Sce_flag_test = flag; ft_hook_func_8001A050 = sound; ft_hook_func_800341BC = effect;
@@ -206,6 +213,15 @@ void functest_st0e_func_8010B9D0(void) {
         static const long long a[] = {0, 0x608, 0, 0, 0x60B, 0x17A, 0x1E, 8};
         hand(&c, 1, 8, k, a);
         FT_CHECK(ps1ram[BASE + 0xA] == 1 && ps1ram[BASE + 8] == 2 && ps1ram[BASE + 0xB] == 1 && ps1ram[BASE + OTHER + 4 + 8] == 2);
+    }
+    {   /* the same path with a zero word +0x48 (allocation failed): 2 goes to low RAM +8, then func_80017C30(8) */
+        static const Case c = {0, 0, 0x14, 0, 0, 1, 1};
+        static const int k[] = {EFFECT, FLAG, FTG_53A30, FTG_53A08, FLAG, SOUND, FTG_DA8C, FTG_17C30};
+        static const long long a[] = {0, 0x605, 0, 0, 0x608, 0x17A, 0x27, 8};
+        zero_link = 1;
+        hand(&c, 6, 8, k, a);
+        zero_link = 0;
+        FT_CHECK(ps1ram[8] == 2 && events[7].low == 2 && events[6].low != 2 && ps1ram[BASE + 8] == 2 && g32(ps1ram + BASE, 0x48) == 0);
     }
     {   /* state 1, Lake Ruins, flag clear: the reset path with 0x605 */
         static const Case c = {1, 0, 0x14, 0, 0, 0, 0};
@@ -242,6 +258,6 @@ void functest_st0e_func_8010B9D0(void) {
         run(&c, seed++);
     }
     ft_gen_hook = NULL; ft_hook_Sce_flag_test = NULL; ft_hook_func_8001A050 = NULL; ft_hook_func_800341BC = NULL;
-    Game_stage[0] = stage_saved; D_80098A58 = msg_saved;
+    Game_stage[0] = stage_saved; D_80098A58 = msg_saved; ps1ram[8] = low_saved;
     memcpy(ps1ram + BASE, saved, WIN); memcpy(D_800B51B0, pl_saved, sizeof(player));
 }
