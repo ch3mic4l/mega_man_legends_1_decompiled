@@ -418,7 +418,7 @@ void func_8011992C(void) {
 
 /* Reset the shared stage controller, set D_800C356F from the supplied mode,
  * and clear its four shared halfwords. The controller fields retain offset names. */
-void func_80119A14(s8 mode) {
+void St17_request_scene_entry(s8 mode) {
     D_800C356C[0] = -1;
     D_800C356E = 0x17;
     D_800C356F = mode;
@@ -440,22 +440,22 @@ extern u32 D_80098934[];
 
 /* A full-screen semi-transparent tile (TILE, 0x10 bytes) and the draw-mode word (DR_MODE) at +0x28 in the primitive buffer (pointer in
  * scratchpad 0x70), both linked at the head of the display buffer's ordering table; red is 0 on some frames (scratchpad 0x2 bits). */
-void func_80119A78(void) {
+void St17_draw_screen_tint(void) {
     TILE *tile;
-    DR_MODE *dm;
-    StgDB *db;
-    u32 flags;
-    u8 *base;
+    DR_MODE *draw_mode;
+    StgDB *display;
+    u32 timing_flags;
+    u8 *prim_base;
 
     tile = PS1_P(TILE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     setlen(tile, 3);
     tile->code = 0x60;
-    flags = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
+    timing_flags = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
     tile->w = 0x140;
     tile->y0 = 0; /* Matching form: y0 before x0 (the other order changes two lines). */
     tile->x0 = 0;
     tile->h = 0xF0;
-    if ((flags & 0x10) ? (flags & 7) : (flags & 3)) {
+    if ((timing_flags & 0x10) ? (timing_flags & 7) : (timing_flags & 3)) {
         tile->r0 = 0;
     } else {
         tile->r0 = 0x64;
@@ -463,14 +463,14 @@ void func_80119A78(void) {
     tile->g0 = 0x64;
     tile->b0 = 0x64;
     tile->code |= 2;
-    base = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    dm = (DR_MODE *)(base + 0x28); /* PS1-layout */
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(dm);
-    SetDrawMode(dm, 0, 0, 0x4F, 0);
+    prim_base = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    draw_mode = (DR_MODE *)(prim_base + 0x28); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(draw_mode);
+    SetDrawMode(draw_mode, 0, 0, 0x4F, 0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += 0x28;
-    db = PS1_P(StgDB, D_80098934[0]);
-    addPrim(&db->ot, tile);
-    addPrim(&db->ot, dm);
+    display = PS1_P(StgDB, D_80098934[0]);
+    addPrim(&display->ot, tile);
+    addPrim(&display->ot, draw_mode);
 }
 
 /* Empty handler; the argument is unused. */
@@ -479,17 +479,17 @@ extern u8 D_801226F0[];
 extern u8 D_80122A04[0x18];
 
 u8 * func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
-void func_80119A78(void);
+void St17_draw_screen_tint(void);
 
 /* At selected f10 values, reset the controller, start a table, spawn records or
- * advance linked object state; always draw through func_80119A78.
+ * advance linked object state; always draw through St17_draw_screen_tint.
  * The scene sequence and spawned record kinds are not identified. */
 void func_80119BDC(StgRec *record) {
     u8 *obj;
 
     switch (record->f10) {
     case 0:
-        func_80119A14(0);
+        St17_request_scene_entry(0);
         obj = PS1_P(u8, record->f24);
         obj[0] &= 0xFD; /* PS1-layout */
         obj = PS1_P(u8, record->f24); /* matching form: f24 read twice (a cached local changes 22 lines and shrinks the function from 332 to 316 B) */
@@ -508,13 +508,13 @@ void func_80119BDC(StgRec *record) {
         obj[8] += 1; /* PS1-layout */
         break;
     }
-    func_80119A78();
+    St17_draw_screen_tint();
 }
 extern u8 D_80122704[];
 extern u16 D_80122A1C[];
 
 /* A scripted-scene handler of an st17 object (caller unknown, installed through a table), stepped by the counter f10: at 0 it frees the object at f28 (func_8003187C), starts the object
- * table D_80122704 (func_8001EAE8) and calls func_8002EE90(0x60, 0x80) (meaning unknown); at 1 it makes two func_80105530 records from D_80122A1C; other values do nothing. Always ends with func_80119A78.
+ * table D_80122704 (func_8001EAE8) and calls func_8002EE90(0x60, 0x80) (meaning unknown); at 1 it makes two func_80105530 records from D_80122A1C; other values do nothing. Always ends with St17_draw_screen_tint.
  * Argument: the object record. No return value. */
 void func_80119D28(StgRec *obj) {
     switch (obj->f10) {
@@ -530,14 +530,14 @@ void func_80119D28(StgRec *obj) {
     case 2:
         break;
     }
-    func_80119A78();
+    St17_draw_screen_tint();
 }
 
 extern u8 D_80122718[];
 extern s32 D_80122A2C[];
 
 /* Use f10 to release a linked object, start D_80122718, spawn a record or
- * advance the f30 object; always draw through func_80119A78. The scene sequence is unknown. */
+ * advance the f30 object; always draw through St17_draw_screen_tint. The scene sequence is unknown. */
 void func_80119DE8(StgRec *obj) {
     u8 *temp;
 
@@ -555,7 +555,7 @@ void func_80119DE8(StgRec *obj) {
         temp[8] += 1; /* PS1-layout */
         break;
     }
-    func_80119A78();
+    St17_draw_screen_tint();
 }
 
 extern u8 D_80122740[0x28];
@@ -570,7 +570,7 @@ void func_80119EB8(StgRec *record) {
     switch (record->f06) {
     case 0:
         func_8003187C(PS1_P(u8, record->f30));
-        func_80119A14(3);
+        St17_request_scene_entry(3);
         obj = PS1_P(u8, record->f24);
         obj[0] |= 2; /* PS1-layout */
         obj = PS1_P(u8, record->f24); /* Matching form: the field is read twice (one read for both stores changes the listing). */
