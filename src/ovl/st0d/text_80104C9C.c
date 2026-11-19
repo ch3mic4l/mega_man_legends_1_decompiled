@@ -2697,26 +2697,27 @@ void func_80109834(ObjHdr *h) {
  * = 0, fix and fix2 = pos << 16 per axis, func_800322A8(rec, 0, 0), the word at +0x350 = 0,
  * f08++. */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: the s16 field f360 is cleared as a byte through a cast (a narrow store at the field's own offset, 11-11 Small Q4); the cast
+ * word stores are the pair macros (m7-matchsweep2). */
 void func_80109944(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     m->pos.x = -0x4B0;
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x54) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x58) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout; stored twice, as in the original (kept for the match) */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
+    STG_SET_HALF_PAIR(rec->f54, rec->f56, 0, 0);
+    STG_SET_HALF_PAIR(rec->f58, rec->f5A, 0, 0);
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0); /* stored twice, as in the original */
     STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
-    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     m->pos.z = -0xED;
     m->pos.y = func_80048E6C((u8 *)rec);
     rec->f158 = 0x2000200;
     rec->f56 = 0xC00;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* then f15E again: the original stores the word, then the colour */
     rec->f15E = 0x4210;
     rec->f54 = 0;
     rec->f58 = 0;
@@ -2726,7 +2727,7 @@ void func_80109944(StgRec *rec) {
     m->fix.z = m->fix2.z = (s32)((u32)(s32)m->pos.z << 16);
     m->fix.y = m->fix2.y = (s32)((u32)(s32)m->pos.y << 16);
     func_800322A8((u8 *)rec, 0, 0);
-    *(u32 *)((u8 *)rec + 0x350) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f350, rec->f352, 0, 0);
     rec->f08 = rec->f08 + 1;
 }
 #else
