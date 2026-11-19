@@ -131,7 +131,7 @@ void func_801140DC(StgRec *rec) {
 void func_801140FC(ObjHdr *obj) {
     s32 fx, fy, fz;
     s32 fix_w;
-    u8 st;
+    u8 st; /* NEEDED: the original increments the byte state in the branch delay slot; either word type changes 1 line. */
 
     *(Bytes8 *)&((StgMove *)((StgRec *)obj))->pos2 = *(Bytes8 *)&((StgMove *)((StgRec *)obj))->pos; /* PS1-layout */
     fx = ((StgMove *)((StgRec *)obj))->fix.x;
@@ -152,7 +152,7 @@ void func_801140FC(ObjHdr *obj) {
         func_80032488((u8 *)((StgRec *)obj));
         return;
     }
-    ((StgRec *)obj)->state = (u8)(st + 1);
+    ((StgRec *)obj)->state = st + 1;
 }
 
 /* Initialises the record: f64 = 0x80, ORs 2 into f00, func_8002F9C4(record, NULL), f158 = 0x02000200, the word at +0x15C = 0x200,
