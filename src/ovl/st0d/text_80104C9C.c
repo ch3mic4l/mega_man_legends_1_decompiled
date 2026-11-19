@@ -2708,12 +2708,9 @@ typedef struct {
 PS1_LAYOUT(St0dAnimationPreviewRec, 0x364);
 STATIC_ASSERT(STG_OFF(St0dAnimationPreviewRec, animation) == 0x360, st0d_preview_animation);
 
-/* Sets mask 0x02 of f00, func_8002F9C4(rec, NULL), pos.x = -0x4B0, pos.z = -0xED, pos.y =
- * func_80048E6C(rec). Clears the words at +0x44, 0x48, 0x54, 0x58, 0x64, 0x74 and f70; f158 =
- * 0x2000200, f56 = 0xC00, the word at +0x15C = 0x200, f15E = 0x4210, f54 = f58 = 0, animation
- * = 0, fix and fix2 = pos << 16 per axis, func_800322A8(rec, 0, 0), the word at +0x350 = 0,
- * f08++. */
-void func_80109944(StgRec *rec) {
+/* Initializes the kind 0x55 animation preview during stage setup.
+ * Places the actor on the ground, starts animation 0 and advances its state. */
+void St0d_animation_preview_init(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f00 |= 2;

@@ -1028,7 +1028,7 @@ void functest_st13_func_80111E90(void);
 
 
 void functest_st15_func_80101C40(void);
-void functest_st0d_func_80109944(void);
+void functest_st0d_St0d_animation_preview_init(void);
 void functest_st09_func_8010F780(void);
 void functest_st13_func_801102D4(void);
 void functest_st1a_func_8010F9A8(void);
