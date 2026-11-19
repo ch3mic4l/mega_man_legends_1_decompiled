@@ -837,7 +837,8 @@ int main(int argc, char **argv) {
                         return usage("--jev-ramdump is not a list of passes P or ranges A-B (comma-separated, at most 64)");
                     }
                     if (*end == '-') {
-                        t = end + 1;
+                        t = end;
+                        t++;
                         b = strtoull(t, &end, 10);
                         if (*t < '0' || *t > '9' || end == t) {
                             return usage("--jev-ramdump is not a list of passes P or ranges A-B (comma-separated, at most 64)");
