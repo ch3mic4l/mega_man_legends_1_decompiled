@@ -34,7 +34,7 @@ st14 bodies above are FUNCTIONAL again). B1: 2 MATCHING (248 B: `Stage_choice_in
 `Stage_effect_pickup_test` (was `func_80046A0C`, `main/game_80043F34.c`, 296 B) is FUNCTIONAL again after m7-retry34afix review P2.
 The earlier retry went from 10 lines (610) to 4 (320) with indexed halfword loads and `reach * 2`, then reached score 0 with one row
 pointer per arm (permuter job `ljcvq2bi`, 191 s). The retained C reads halfwords through casts over the declared byte arrays
-`D_80097EEC`, `D_8008A678` and `D_8008A680`. The cast-read ruling requires the PS1 assembly and the restored
+`Pickup_reach`, `Pickup_amounts` and `D_8008A680`. The cast-read ruling requires the PS1 assembly and the restored
 `src/pc/functest/func_80046A0C.c` fixture. A future retry needs verified halfword declarations and fresh byte-identity evidence.
 
 `Stage_choice_increment` / `Stage_choice_set` (were `func_8003B4BC` / `func_8003B540`, 1 and 5 lines) are MATCHING with the word read

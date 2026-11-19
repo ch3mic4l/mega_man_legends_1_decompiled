@@ -6722,3 +6722,11 @@ callers. Of the 172 `func_` functions left in the three files 121 run on the cha
   `4863bb8296602fefc1b3968f98af3374c3dbf603`) are Stage_pickup_wait 533,561, Stage_pickup_move 144,648, Stage_pickup_blink 117,646 and
   Stage_pickup_start 3,826. Stage_pickup_start is the caller of the measured first invocation (tutorial-question pass 1417, first-call
   ancestry); Stage_pickup_wait was only the first member of the old chain joined from aggregate counts. `docs/naming.md`'s row lists all four.
+
+## m7-retry41m r1
+- `Pickup_reach` (`main 0x80097EEC`) and `Pickup_amounts` (`main 0x8008A678`): named when Stage_effect_pickup_test went MATCHING with them typed
+  (`u16 [][4]` and `PickupAmounts` rows of `zenny[4]`, `other[4]`). Their only reader is that function; the second half of a row is splat's
+  label `D_8008A680`, kept in the symbols file. Locals of the function (`pos`, `entry`, `dx`, `reach`, `rise`) already say what they hold.
+- The two `docs/naming.md` rows could not be added: the file is 49 bytes under the 512 KiB hygiene cap (`tools/check_hygiene.py`), so
+  they stand here until the orchestrator splits it: `main 0x80097EEC` `Pickup_reach` (was `D_80097EEC`, data, `u16 [][4]` reach per kind
+  f03 and entry f0A) and `main 0x8008A678` `Pickup_amounts` (was `D_8008A678`, data, `PickupAmounts[]` rows per mode byte D_800C1B6B).
