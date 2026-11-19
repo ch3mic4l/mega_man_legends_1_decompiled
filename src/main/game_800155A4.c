@@ -423,7 +423,7 @@ PS1_LAYOUT(GameDB, 0x90);
  * Scratchpad byte 0 selects the big ordering table to link behind slot 4
  * of the current display buffer's small table. */
 void Game_step_frame(void) {
-    u8 buffer_index;
+    u32 buffer_index;
     GameDB *display;
 
     func_800175D8();
