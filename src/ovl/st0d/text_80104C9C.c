@@ -2695,14 +2695,24 @@ void func_80109834(ObjHdr *h) {
     func_80032488(h);
 }
 
+typedef struct {
+    STG_REC_HEAD
+    STG_REC_350_GENERIC
+    StgPos f354;
+    s16 f35C;
+    s16 f35E;
+    u8 animation;
+    u8 pad361[3];
+} St0dAnimationPreviewRec;
+
+PS1_LAYOUT(St0dAnimationPreviewRec, 0x364);
+STATIC_ASSERT(STG_OFF(St0dAnimationPreviewRec, animation) == 0x360, st0d_preview_animation);
+
 /* Sets mask 0x02 of f00, func_8002F9C4(rec, NULL), pos.x = -0x4B0, pos.z = -0xED, pos.y =
  * func_80048E6C(rec). Clears the words at +0x44, 0x48, 0x54, 0x58, 0x64, 0x74 and f70; f158 =
- * 0x2000200, f56 = 0xC00, the word at +0x15C = 0x200, f15E = 0x4210, f54 = f58 = 0, byte f360
+ * 0x2000200, f56 = 0xC00, the word at +0x15C = 0x200, f15E = 0x4210, f54 = f58 = 0, animation
  * = 0, fix and fix2 = pos << 16 per axis, func_800322A8(rec, 0, 0), the word at +0x350 = 0,
  * f08++. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the s16 field f360 is cleared as a byte through a cast (a narrow store at the field's own offset, 11-11 Small Q4); the cast
- * word stores are the pair macros (m7-matchsweep2). */
 void func_80109944(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
@@ -2725,7 +2735,7 @@ void func_80109944(StgRec *rec) {
     rec->f15E = 0x4210;
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u8 *)&rec->f360 = 0;
+    ((St0dAnimationPreviewRec *)rec)->animation = 0;
     /* fix2 is written first, then fix (the chained assignment keeps the original store order) */
     m->fix.x = m->fix2.x = (s32)((u32)(s32)m->pos.x << 16);
     m->fix.z = m->fix2.z = (s32)((u32)(s32)m->pos.z << 16);
@@ -2734,9 +2744,6 @@ void func_80109944(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f350, rec->f352, 0, 0);
     rec->f08 = rec->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109944);
-#endif
 
 extern u16 D_800C0C26;
 extern u16 D_800C0C2A;
@@ -2747,7 +2754,7 @@ extern u16 D_800C0C2A;
  * 0x100 pos.y += 10. Then fix = pos << 16 per axis and func_80032488(rec). */
 void func_80109A38(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
-    u8 *sel = (u8 *)rec + 0x360; /* PS1-layout: f360 read as a byte */
+    u8 *sel = &((St0dAnimationPreviewRec *)rec)->animation;
 
     if (D_800C0C2A & 0x2000) {
         *sel = *sel + 1;
