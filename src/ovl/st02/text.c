@@ -53,17 +53,16 @@ void func_80100048(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_801068A8);
 }
 
-extern u32 D_801068E0[4], D_80106940[4], D_80106968[4], D_80106C18[4];
-extern u8 D_80106978[160], D_80106A18[512];
+extern u32 D_801068E0[], D_80106940[], D_80106968[], D_80106C18[];
+extern u8 D_80106978[], D_80106A18[];
 
 extern s8 D_800C356D;
 
-/* Draw set-up for the area D_800C1B61 selects from the four st02 entries. Its rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
+/* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50.
  * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and func_8005DC10(0) runs. */
-/* FAKEMATCH(F354, edited body): form the entry word address before the scratchpad 0x48 store (refused for MATCHING 2026-11-03). */
+#ifdef NON_MATCHING
 void Stg_entry_setup(void) {
-    u32 *entry_word;
     s32 off;
     s32 x, y, w, h;
     s32 entry;
@@ -81,14 +80,16 @@ void Stg_entry_setup(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
     off = STAGE_RECT_WORD(off);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    entry_word = &D_80106968[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *entry_word;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80106968[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, D_80106940[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_80106A18[D_80106C18[entry] * 8], &D_80106978[entry * 40]);
     func_8005DC10(0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_entry_setup);
+#endif
 
 void func_8001DA8C(u32 arg0);
 extern u8 D_800989FC;

@@ -61,22 +61,21 @@ typedef struct {
     int flag, tail, rect_early;
     u32 dc_tab;
     int clr;
-    int entries;
 } Layout;
 static const Layout layouts[] = {
-    {st0a__Stg_entry_setup, 0x11499C, 0x1149C8, 0x114A14, 0x114AD8, 0x114A40, 0x114A18, 1, FTG_ST0A_04E4, 0, 0, 0, 0},
-    {st01__Stg_entry_setup, 0x100D5C, 0x100D88, 0x100DA4, 0x100EF8, 0x100E20, 0x100DA8, -1, 0, 0, 0, 0, 1},
-    {st02__Stg_entry_setup, 0x1068E0, 0x106940, 0x106968, 0x106C18, 0x106A18, 0x106978, -1, 0, 0, 0, 0, 4},
-    {st07__Stg_entry_setup, 0x105658, 0x105728, 0x105760, 0x105B00, 0x1058C0, 0x105780, -1, FTG_ST07_020C, 0, 0, 0, 0},
-    {st0d__Stg_entry_setup, 0x10BFA4, 0x10C0D4, 0x10C1DC, 0x10C2F4, 0x10C2E4, 0x10C1F4, 0, FTG_ST0D_0358, 0, 0, 1, 0},
-    {st0f__Stg_entry_setup, 0, 0x104B24, 0x104C54, 0x104D14, 0x104D04, 0x104C64, 0, FTG_ST0F_0210, 0, 0, 0, 0},
-    {st1c__Stg_entry_setup, 0, 0x1038C0, 0x103940, 0x103A18, 0x103998, 0x103948, 0, FTG_ST1C_01D0, 0, 0, 0, 0},
-    {st14__Stg_entry_setup, 0, 0x114C64, 0x114E70, 0x114F7C, 0x114F4C, 0x114E84, 1, FTG_ST14_03B0, 0, 0x113F94, 0, 0},
-    {st15__Stg_entry_setup, 0x102654, 0x1026C0, 0x1026E0, 0x102760, 0x102738, 0x1026E8, 0, FTG_ST15_0200, 0, 0, 0, 0},
-    {st16__Stg_entry_setup, 0x1034C4, 0x103570, 0x103594, 0x103698, 0x103618, 0x1035A0, 0, FTG_ST16_0270, 0, 0, 0, 0},
-    {st17__Stg_entry_setup, 0x11ABB8, 0x11AD1C, 0x11AD44, 0x11AE74, 0x11ADF4, 0x11AD54, 1, FTG_ST17_0704, 0, 0, 0, 0},
-    {st18__Stg_entry_setup, 0x101F18, 0x101F9C, 0x101FC0, 0x1020C4, 0x102044, 0x101FCC, 0, FTG_ST18_01D8, 0, 0, 0, 0},
-    {st1d__Stg_entry_setup, 0x114474, 0x114798, 0x114858, 0x1149E0, 0x114960, 0x114870, 1, FTG_ST1D_0460, 0, 0, 0, 0},
+    {st0a__Stg_entry_setup, 0x11499C, 0x1149C8, 0x114A14, 0x114AD8, 0x114A40, 0x114A18, 1, FTG_ST0A_04E4, 0, 0, 0},
+    {st01__Stg_entry_setup, 0x100D5C, 0x100D88, 0x100DA4, 0x100EF8, 0x100E20, 0x100DA8, -1, 0, 0, 0, 0},
+    {st02__Stg_entry_setup, 0x1068E0, 0x106940, 0x106968, 0x106C18, 0x106A18, 0x106978, -1, 0, 0, 0, 0},
+    {st07__Stg_entry_setup, 0x105658, 0x105728, 0x105760, 0x105B00, 0x1058C0, 0x105780, -1, FTG_ST07_020C, 0, 0, 0},
+    {st0d__Stg_entry_setup, 0x10BFA4, 0x10C0D4, 0x10C1DC, 0x10C2F4, 0x10C2E4, 0x10C1F4, 0, FTG_ST0D_0358, 0, 0, 1},
+    {st0f__Stg_entry_setup, 0, 0x104B24, 0x104C54, 0x104D14, 0x104D04, 0x104C64, 0, FTG_ST0F_0210, 0, 0, 0},
+    {st1c__Stg_entry_setup, 0, 0x1038C0, 0x103940, 0x103A18, 0x103998, 0x103948, 0, FTG_ST1C_01D0, 0, 0, 0},
+    {st14__Stg_entry_setup, 0, 0x114C64, 0x114E70, 0x114F7C, 0x114F4C, 0x114E84, 1, FTG_ST14_03B0, 0, 0x113F94, 0},
+    {st15__Stg_entry_setup, 0x102654, 0x1026C0, 0x1026E0, 0x102760, 0x102738, 0x1026E8, 0, FTG_ST15_0200, 0, 0, 0},
+    {st16__Stg_entry_setup, 0x1034C4, 0x103570, 0x103594, 0x103698, 0x103618, 0x1035A0, 0, FTG_ST16_0270, 0, 0, 0},
+    {st17__Stg_entry_setup, 0x11ABB8, 0x11AD1C, 0x11AD44, 0x11AE74, 0x11ADF4, 0x11AD54, 1, FTG_ST17_0704, 0, 0, 0},
+    {st18__Stg_entry_setup, 0x101F18, 0x101F9C, 0x101FC0, 0x1020C4, 0x102044, 0x101FCC, 0, FTG_ST18_01D8, 0, 0, 0},
+    {st1d__Stg_entry_setup, 0x114474, 0x114798, 0x114858, 0x1149E0, 0x114960, 0x114870, 1, FTG_ST1D_0460, 0, 0, 0},
     {st1e__Stg_entry_setup, 0x104190, 0x104238, 0x10426C, 0x1043B8, 0x1043A0, 0x104288, 0, FTG_ST1E_028C, 1, 0, 0}
 };
 static const Layout *layout = &layouts[0];
@@ -224,9 +223,7 @@ static u32 addr_word(u32 off, u32 mirror) {
 static void write_fixture(u8 *img, const Case *c) {
     int i;
 
-    int rows = layout->entries ? layout->entries : NROW;
-
-    for (i = 0; i < rows; i++) {
+    for (i = 0; i < NROW; i++) {
         memcpy(img + O_T4 + i * 8, c->rect[i], 8);
         if (O_TAB22) {
             wr32(img + O_TAB22 + i * 4, c->t22[i]);
@@ -398,13 +395,12 @@ static u32 rnd(u32 *s) {
 static void random_case(Case *c, u32 *s) {
     int i, j;
     u32 a, b;
-    int rows = layout->entries ? layout->entries : NROW;
 
     memset(c, 0, sizeof(*c));
-    c->idx0 = (u8)(rnd(s) % rows);
-    c->idx1 = (u8)(rnd(s) % rows);
-    c->idx2 = (u8)(rnd(s) % rows);
-    c->idx3 = (u8)(rnd(s) % rows);
+    c->idx0 = (u8)(rnd(s) % NROW);
+    c->idx1 = (u8)(rnd(s) % NROW);
+    c->idx2 = (u8)(rnd(s) % NROW);
+    c->idx3 = (u8)(rnd(s) % NROW);
     c->clrv = (s32)(rnd(s) | 1u);
     c->place0 = (u8)rnd(s);
     c->place1 = (u8)rnd(s);
@@ -424,10 +420,6 @@ static void random_case(Case *c, u32 *s) {
         b = rnd(s);
         c->tx[i] = a * 977u + b;
         c->tw[i] = rnd(s) % 31u;
-        /* st01 uses block zero. st02 has four 16-row blocks. */
-        if (layout->entries) {
-            c->tw[i] = i * 16;
-        }
         c->dcw[i] = rnd(s) * 3u + 1u;
     }
     for (i = 0; i < PS1_SCRATCH_SIZE; i++) {
