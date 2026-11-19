@@ -14,8 +14,11 @@
  *     (read after that call) is an object's PS1 address whose byte +8 = 2 (stored in the delay slot, before) func_80017C30(8).
  * Each callee is a recording double (the generic hook, and the own hooks of Sce_flag_test, func_8001A050 and func_800341BC): the call's
  * kind and arguments and a snapshot of the record window, the player and the globals are compared with the model's plan. In the
- * `change` pass every call also pokes the state, +0xB, Game_stage, D_80098A58's low byte or the word +0x48, so a re-read differs
- * from a remembered value. A few hand-written rows check the model itself. */
+ * `change` pass some calls poke what the asm reads after them, so a read moved before the call sees another value: func_800341BC
+ * the state; func_80053A08 Game_stage and the player's +0xBD; Sce_flag_test D_80098A58's low byte and the player's +0xBD;
+ * func_8001A050 +0xB, Game_stage and the word timer +0x2C (^ 0x40: zero <-> 0x40, so an early timer read takes the other path);
+ * func_8001DA8C the word +0x48. Moji_work_stop_all, func_8001DCD0 and func_80017C30 poke nothing (nothing is read after them).
+ * A few hand-written rows check the model itself. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -60,13 +63,14 @@ static void p32(u8 *p, unsigned o, u32 v) { memcpy(p + o, &v, 4); }
 static u32 g32(const u8 *p, unsigned o) { u32 v; memcpy(&v, p + o, 4); return v; }
 
 /* The poke a call makes in the change pass (to the model's image and to the live state alike). */
-static void poke(int kind, u8 *win, s8 *st, s32 *m) {
+static void poke(int kind, u8 *win, u8 *pl, s8 *st, s32 *m) {
     if (!change) return;
-    /* PS1-layout: win[0xA] is the state byte, win[0xB] the sound-once byte, +0x48 the object word (record offsets) */
+    /* PS1-layout: win[0xA] is the state byte, win[0xB] the sound-once byte, +0x2C the timer word, +0x48 the object word (record
+     * offsets); pl[0xBD] the player's byte D_800B526D */
     if (kind == EFFECT) win[0xA] ^= 1;              /* the state is read after func_800341BC */
-    else if (kind == FTG_53A08) *st = *st == 0xE ? 0x14 : 0xE; /* Game_stage is read again after the state-0 calls */
-    else if (kind == FLAG) *m ^= 0x01;              /* the low byte of D_80098A58 is read after Sce_flag_test */
-    else if (kind == SOUND) { win[0xB] += 0x10; *st = *st == 0xE ? 0x5 : 0xE; } /* +0xB and Game_stage read again */
+    else if (kind == FTG_53A08) { *st = *st == 0xE ? 0x14 : 0xE; pl[0xBD] ^= 0x01; } /* Game_stage and +0xBD read after the state-0 calls */
+    else if (kind == FLAG) { *m ^= 0x01; pl[0xBD] ^= 0x02; } /* D_80098A58's low byte and +0xBD (the &= 0xBF) read after it */
+    else if (kind == SOUND) { win[0xB] += 0x10; *st = *st == 0xE ? 0x5 : 0xE; p32(win, 0x2C, g32(win, 0x2C) ^ 0x40); } /* +0xB, Game_stage, the timer read again */
     else if (kind == FTG_DA8C) p32(win, 0x48, g32(win, 0x48) == PS1_KSEG0_BASE + BASE + OTHER ? PS1_KSEG0_BASE + BASE + OTHER + 4 : PS1_KSEG0_BASE + BASE + OTHER);
 }
 
@@ -78,7 +82,7 @@ static void event(int kind, long long a, long long b, s32 result, const u8 *pos)
     memcpy(events[n].win, expected, WIN); memcpy(events[n].pl, player, sizeof(player));
     events[n].stage = stage; events[n].msg = msg;
     if (pos) memcpy(events[n].pos, pos, 8);
-    poke(kind, expected, &stage, &msg);
+    poke(kind, expected, player, &stage, &msg);
 }
 
 static s32 observe(int kind, long long a, long long b, const u8 *pos) {
@@ -91,7 +95,7 @@ static s32 observe(int kind, long long a, long long b, const u8 *pos) {
     FT_CHECK((s8)Game_stage[0] == events[n].stage && D_80098A58 == events[n].msg);
     if (pos) FT_CHECK(memcmp(pos, events[n].pos, 8) == 0);
     m = D_80098A58;
-    poke(kind, ps1ram + BASE, (s8 *)&Game_stage[0], &m);
+    poke(kind, ps1ram + BASE, D_800B51B0, (s8 *)&Game_stage[0], &m);
     D_80098A58 = m;
     return events[n].result;
 }
