@@ -538,7 +538,7 @@ void func_8010FCD4(StgRec *);
  * when D_800C4C50 equals D_8011835C[f0C * 2 + 1]. */
 void func_8010FC58(StgRec *r) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
-        r->f0E = (u8) (r->f0E + 1);
+        r->f0E = (r->f0E + 1);
     }
     func_8010FCD4(r);
     if (D_800C4C50 == D_8011835C[r->f0C * 2 + 1]) {
