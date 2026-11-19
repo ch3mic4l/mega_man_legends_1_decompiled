@@ -416,11 +416,7 @@ s32 func_8001E83C(s32 x0, s32 z0, s32 x1, s32 z1) {
     return catan(num / dx) + D_800891F0[q];
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001E968.c
- * (pc_functest); the title-rung RAM compare (M7) is pending. Not matched: 20 differing lines (score 108; m7-swfix25, docs/hard-m7-swfix25.md;
- * 48 before): the asm keeps d in s0 and the result in s1, here the other way round; the rest (class 0xE0's own copy of the live marking, the
- * result 0 until an actor is filled) is the asm's. */
+/* Equivalence test: src/pc/functest/func_8001E968.c (kept). */
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
@@ -430,15 +426,20 @@ u8 *func_80031734(void);
  * 0x20 of +6) and fills it from the spawn extra block d: the classes 0x20/0x40/0x60 take the word +0 to +0x14, the halfwords +4 and +6 to +0x18
  * and +0x56, clear +0x54 and +0x58 and make the 16.16 position +0x1C/+0x20/+0x24 from the halfwords +0, +2 and +4; class 0xE0 copies the two
  * words to +0x38 and +0x3C. The actor's address goes to the slot a of the table D_800C4C6C. Returns the actor (0 if the pool is full). */
+/* FAKEMATCH(F1, D12, edited body): case 0x20 calls func_80031418 in two identical arms of an `if (d)` (F2), and the class 0x20/0x40/0x60 fill sits in a one-statement do { } while (0) (refused 2026-11-02 / 11-03; F1 and F2 classes 2026-11-18) */
 u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d) {
     u8 *act = 0;
     u8 *p;
-    u16 h4;
 
     switch (c) {
     case 0x20:
-        p = func_80031418();
-        break;
+        if (d) {
+            p = func_80031418();
+            break;
+        } else {
+            p = func_80031418();
+            break;
+        }
     case 0x40:
         p = func_80031498();
         break;
@@ -461,29 +462,27 @@ u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d) {
     default:
         return act;
     }
-    if (p != 0) {
-        /* PS1-layout: the actor's bytes +0, +2, +6, word +0x14, halfwords +0x18, +0x54, +0x56, +0x58 and words +0x1C, +0x20, +0x24; the block's word +0
-         * and halfwords +0, +2, +4, +6 */
-        p[0] = 1;
-        p[2] = b;
-        p[6] |= 0x20;
-        *(s32 *)(p + 0x14) = *(s32 *)d;
-        h4 = *(u16 *)(d + 4); /* read before the zero stores, as the asm (d can be act + 0x50 / + 0x54) */
-        *(s16 *)(p + 0x54) = 0;
-        *(s16 *)(p + 0x58) = 0;
-        *(u16 *)(p + 0x18) = h4;
-        *(u16 *)(p + 0x56) = *(u16 *)(d + 6);
-        *(s32 *)(p + 0x1C) = (u32)(s32)*(s16 *)d << 16;
-        *(s32 *)(p + 0x20) = (u32)(s32)*(s16 *)(d + 2) << 16;
-        *(s32 *)(p + 0x24) = (u32)(s32)*(s16 *)(d + 4) << 16;
-        act = p;
-        D_800C4C6C[a] = PS1_A(act);
-    }
+    do {
+        if (p != 0) {
+            /* PS1-layout: the actor's bytes +0, +2, +6, word +0x14, halfwords +0x18, +0x54, +0x56, +0x58 and words +0x1C, +0x20, +0x24; the block's word +0
+             * and halfwords +0, +2, +4, +6 */
+            p[0] = 1;
+            p[2] = b;
+            p[6] |= 0x20;
+            *(s32 *)(p + 0x14) = *(s32 *)d;
+            *(u16 *)(p + 0x18) = *(u16 *)(d + 4);
+            *(s16 *)(p + 0x54) = 0;
+            *(s16 *)(p + 0x58) = 0;
+            *(u16 *)(p + 0x56) = *(u16 *)(d + 6);
+            *(s32 *)(p + 0x1C) = (u32)(s32)*(s16 *)d << 16;
+            *(s32 *)(p + 0x20) = (u32)(s32)*(s16 *)(d + 2) << 16;
+            *(s32 *)(p + 0x24) = (u32)(s32)*(s16 *)(d + 4) << 16;
+            act = p;
+            D_800C4C6C[a] = PS1_A(act);
+        }
+    } while (0);
     return act;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E968);
-#endif
 
 u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d);
 
