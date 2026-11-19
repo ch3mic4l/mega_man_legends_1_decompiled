@@ -20,7 +20,7 @@
  * at +0x44 and +0x48 = 0, f08 = 1, f09 = 0, state and f0B = 0, func_800322A8(record, 2, 0). */
 void func_80113DE4(StgRec *rec) {
     s32 height;
-    /* Same 0x28-byte frame as func_801141EC: sp+16..31 unused, s0 and ra saved at sp+32/36. */
+    /* Unused frame slot shared with sibling func_801141EC: 0x28-byte frame, sp+16..31 unused, s0 and ra saved at sp+32/36. */
     s32 pad[4];
 
     rec->f64 = 0x80;
@@ -160,7 +160,7 @@ void func_801140FC(ObjHdr *obj) {
  * at +0x44 and +0x48 = 0, f08 = 1, f09 = 0, state and f0B = 0, func_800322A8(record, 2, 0). */
 void func_801141EC(StgRec *rec, s32 unused) {
     s32 height;
-    /* Same 0x28-byte frame as func_80113DE4: sp+16..31 unused, s0 and ra saved at sp+32/36. */
+    /* Unused frame slot shared with sibling func_80113DE4: 0x28-byte frame, sp+16..31 unused, s0 and ra saved at sp+32/36. */
     s32 pad[4];
 
     rec->f64 = 0x80;
