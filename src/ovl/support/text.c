@@ -153,11 +153,9 @@ void func_801D8448(void) {
     func_801D8490();
 }
 
-extern u32 D_800A4D40[];
-extern u32 D_80098934[];
-
 /* The SUPPORT screen's draw, the tail of its steps (func_801D82DC, func_801D8448): runs the four primitive builders, then links
- * the current buffer of the big ordering table D_800A4D40 (scratchpad byte 0 selects it) into entry 4 of the display buffer's
+ * the current buffer of the big ordering table D_800A4D40 (scratchpad byte 0 selects it: only ever 0 or 1, so the head and tail stay
+ * inside the two 0x1000-word tables, include/support.h) into entry 4 of the display buffer's
  * table, as main's Game_step_frame does. Proposed name: Support_draw_frame. */
 /* Native fixture: src/pc/functest/support_func_801D8490.c. */
 void func_801D8490(void) {

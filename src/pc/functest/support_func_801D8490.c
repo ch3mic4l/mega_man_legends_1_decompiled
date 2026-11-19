@@ -7,7 +7,7 @@
  *     Scene_view_draw and Model_draw_jointed by `ld --wrap` hooks (wraps.h) and the table handlers by registered test handlers; each of these five events records itself and moves the two inputs below,
  *     so that reading an input too early is seen. The hook for Scene_view_draw also records its four arguments (the asm of func_801D8524 loads
  *     a0 = the address 0x801DC214 and a1, a2, a3 from the words at 0x801DC224, 0x801DC228, 0x801DC22C) and each case checks them against distinct fixture words;
- *   - then, after the last call: b = the byte at scratchpad +0 (unsigned), D = the word D_80098934 (the address of a display buffer), O = D_800A4D40 + (b << 14) (bytes),
+ *   - then, after the last call: b = the byte at scratchpad +0 (unsigned; only 0 or 1 in the game, the two buffers of D_800A4D40, so the cases use those), D = the word D_80098934 (the address of a display buffer), O = D_800A4D40 + (b << 14) (bytes),
  *     H = O + 0x3FFC; the word at O keeps its top byte and takes the low 24 bits of the word at D + 0x80 (v1 = [O], v0 = [D + 0x80], [O] = v1 & 0xFF000000 | v0 & 0xFFFFFF);
  *     then the word at D + 0x80 is read AGAIN and keeps its top byte and takes the low 24 bits of H ([D + 0x80] = v0 & 0xFF000000 | H & 0xFFFFFF).
  *     That is `addPrims(entry, H, O)`: the first word of the buffer takes over the entry's old link and the entry now links to the buffer's last word.
@@ -322,7 +322,9 @@ static void add(u8 buf, u32 db) {
 }
 
 void functest_support_func_801D8490(void) {
-    static const u8 BUFS[] = {0, 1, 2, 3, 5, 7, 0x10, 0x55}; /* the tables reach 0x4000 bytes a buffer: 0x55 is the last that lies in the 2 MB image */
+    /* the real buffer numbers only: D_800A4D40 is two tables of 0x1000 words (include/support.h), and the scratchpad byte 0 is only ever 0
+     * (Game_system_init) or toggled by `^= 1` (the frame loops), so 1 is the last valid index: its head H = D_800A4D40[0x1FFF] is the object's last word */
+    static const u8 BUFS[] = {0, 1};
     static u8 keep[PS1_RAM_SIZE], keep_sc[PS1_SCRATCH_SIZE];
     unsigned i, j, w, bad = 0;
 
@@ -335,18 +337,18 @@ void functest_support_func_801D8490(void) {
     for (i = 0; i < sizeof(BUFS); i++) {
         add(BUFS[i], 0x000C0C48u);
         add(BUFS[i], 0x000C0C48u + 0x90u);
-        for (j = 0; j < 40; j++)
+        for (j = 0; j < 180; j++)
             add(BUFS[i], 0x00100000u + (rnd() & 0x7FFF0u));
     }
     /* the overlapping words: the entry is the table's first word or last word, the buffer pointer variable is the entry, the table or the head sits on the variable */
-    for (i = 0; i < 4; i++) {
-        u32 o = OFF_BIG + ((u32)BUFS[i] << 14);
+    for (i = 0; i < 2 * sizeof(BUFS); i++) { /* each placement twice (other words and selectors): two buffers only, so twice the old rounds */
+        u32 o = OFF_BIG + ((u32)BUFS[i % sizeof(BUFS)] << 14);
 
-        add(BUFS[i], o - ENTRY);
-        add(BUFS[i], o + HEAD - ENTRY);
-        add(BUFS[i], OFF_PTR - ENTRY);
-        add(BUFS[i], o - ENTRY + 4u);
-        add(BUFS[i], o + HEAD - ENTRY - 4u);
+        add(BUFS[i % sizeof(BUFS)], o - ENTRY);
+        add(BUFS[i % sizeof(BUFS)], o + HEAD - ENTRY); /* for buffer 1: the entry is the last word of the whole object, D_800A4D40[0x1FFF] */
+        add(BUFS[i % sizeof(BUFS)], OFF_PTR - ENTRY);
+        add(BUFS[i % sizeof(BUFS)], o - ENTRY + 4u);
+        add(BUFS[i % sizeof(BUFS)], o + HEAD - ENTRY - 4u);
     }
     FT_CHECK(ncase <= MAXCASE);
 
