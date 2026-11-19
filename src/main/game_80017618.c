@@ -3502,7 +3502,7 @@ extern s8 D_800B531C[]; /* mode 12's byte */
  * of 0x500..0x57F set or clear their dependants (n + 0x80 and fixed ones). */
 /* Native fixture: src/pc/functest/func_8001DA8C.c. */
 /* Proposed name: Sce_flag_set. */
-/* FAKEMATCH(parked-const, edited body): 0x80 held in a local before the shift (ruling 2026-11-16). */
+/* FAKEMATCH(parked-const, edited body): 0x80 held in a local before the shift (ruling 2026-11-01). */
 void func_8001DA8C(u32 n) {
     s32 i;
     u32 v;
