@@ -117,7 +117,7 @@ void func_80116930(ObjHdr *arg0);
 extern u32 D_80121230[];
 void func_80116AC8(StgRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
-void func_80117A40(s32 arg0, s32 arg1);
+void St17_request_title_entry(s32 arg0, s32 arg1);
 extern u8 D_800BBA90;
 extern u8 D_80121278[];
 void func_80117264(StgRec *arg0);
