@@ -6,11 +6,8 @@
 /* func_8001FE38 alone (0x8001FE38..0x8002037C), cut out of game_8001F23C.c: -G0, D1 amendment 2026-10-25 (twelfth, user), docs/compiler.md. It reaches the
  * cursor D_8009893C and the debug switches D_800987D4/D_800987DC by lui/%lo per access, which only -G0 produces for these scalars of the gp window. */
 
-#ifdef NON_MATCHING
 /* The debug-text formatter appends a header, formatted text and a terminator at D_8009893C unless the debug gates disable it or the buffer is full.
- * It handles width, flags, numbers through func_800207F8, strings and the debug `$` escapes. The cursor is stored before each byte and reloaded after the number call.
- * FUNCTIONAL; asm-model equivalence test: src/pc/functest/func_8001FE38.c. m7-mainbig5: 73 -> 1 differing line, score 5, 1,348/1,348 B.
- * All instructions match; C's final jump table lacks the original four-byte tail padding, so promotion shifts later sections and fails make check. */
+ * It handles widths, flags, strings, debug `$` escapes and numbers through func_800207F8. */
 extern s32 D_80098A58[];
 extern s32 D_80098824[];
 extern s8 D_800987D4, D_800987DC;
@@ -20,6 +17,10 @@ s32 func_800207F8(u32 flags, u32 value, u32 buf, s32 width);
 
 /* append a byte at the cursor (the cursor is stored before the byte) */
 #define DBG_PUT(v) (*PS1_P(u8, D_8009893C++) = (v))
+
+static inline const u8 *Debug_format_next(const u8 **format) {
+    return (*format)++;
+}
 
 void func_8001FE38(u32 arg0, const u8 *fmt, ...) {
     VaList ap;
@@ -46,7 +47,7 @@ void func_8001FE38(u32 arg0, const u8 *fmt, ...) {
     while (*fmt != 0) {
         if (*fmt == '%') {
             fmt++;
-            switch (*fmt++) {
+            switch (*Debug_format_next(&fmt)) {
             case '-':
                 flags |= 1u << 31; /* left-justify */
                 break;
@@ -86,13 +87,13 @@ void func_8001FE38(u32 arg0, const u8 *fmt, ...) {
                     flags &= 0x7FFFFFFF;
                 }
             }
-            if (*fmt++ == 'l') {
+            if (*Debug_format_next(&fmt) == 'l') {
                 flags |= 0x10000000;
             } else {
                 fmt--;
             }
             /* a number: its argument (a `long` after %l) and the conversion flags, then func_800207F8 writes it at the cursor */
-            switch (*fmt++) {
+            switch (*Debug_format_next(&fmt)) {
             case 'X':
             case 'x':
                 flags &= 0xF7FFF00F;
@@ -164,6 +165,3 @@ void func_8001FE38(u32 arg0, const u8 *fmt, ...) {
     DBG_PUT(0);
     VA_END(ap);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001FE38", func_8001FE38);
-#endif

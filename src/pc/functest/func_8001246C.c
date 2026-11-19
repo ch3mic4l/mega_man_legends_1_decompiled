@@ -140,7 +140,7 @@ static u32 pos(unsigned row) { /* a CrashRow at 0x80730 + 8 * row: x, y, z, pad,
     return ((u32)r[0] << 3) | ((u32)r[1] << 12) | ((u32)r[2] << 17); /* PS1-layout: CrashRow bytes +0 x, +1 y, +2 z */
 }
 static const u8 *label(unsigned row) { return ps1ram + (rd(0x80730 + 8 * row + 4) - K); }
-static void put(u32 p, const u8 *fmt, u32 v) { func_8001FE38(p, fmt, v); }
+static void put(u32 p, const u8 *fmt, u32 v) { func_8001FE38(p, fmt, (s32)v); }
 static void model(int flaw) {
     u32 names[16], regs[48], cursors[2], cause, epc, code, insn0, page = 0, toggle = 0, buf, s, pad, hi, col, tcb;
     unsigned f, i, n, db;
@@ -173,7 +173,7 @@ static void model(int flaw) {
         word(g_scratch, 0x70, CRASH_PRIM_BUF + ((u32)s << 17));
         hook(FTG_FRAME_STEP203A8, 0, 0, 0);
         if (flaw != 9) ps1ram[0x987D4] = 0;
-        func_8001FE38(pos(37), label(37), flaw == 7 ? rd(0x10000 + 4 * code) : names[code]);
+        func_8001FE38(pos(37), label(37), (s32)(flaw == 7 ? rd(0x10000 + 4 * code) : names[code]));
         pad = rdh(0xC0D92);
         if (pad & 1) page = (page + 1) & (flaw == 6 ? 1 : 3);
         if (pad & 0x1000) toggle ^= 1;

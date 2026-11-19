@@ -427,7 +427,7 @@ s32 func_8001246C(void) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = CRASH_PRIM_BUF + ((u32)*cur_buf << 17);
         func_800203A8();
         D_800987D4[0] = 0;
-        func_8001FE38(CRASH_POS(t[0]), PS1_P(u8, t[0].str), names[code]);
+        func_8001FE38(CRASH_POS(t[0]), PS1_P(u8, t[0].str), (s32)names[code]);
         pad = D_800C0D92[0];
         if (pad & 1) {
             page = (page + 1) & 3;
@@ -447,10 +447,10 @@ s32 func_8001246C(void) {
             } else if (hi == 0x1C00) {
                 func_8001FE38(CRASH_POS(t[1]), PS1_P(u8, t[1].str));
             } else {
-                func_8001FE38(0x3010, D_800979A4, hi);
+                func_8001FE38(0x3010, D_800979A4, (s32)hi);
             }
         }
-        func_8001FE38(0x20B0, D_800979A4, epc);
+        func_8001FE38(0x20B0, D_800979A4, (s32)epc);
         for (i = 0; i < 37; i++) {
             func_8001FE38(CRASH_POS(D_80080730[i]), PS1_P(u8, D_80080730[i].str));
         }
@@ -459,10 +459,10 @@ s32 func_8001246C(void) {
             if (i >= 20) {
                 col = 1;
             }
-            func_8001FE38(((col * 20 + 7) << 3) | ((i - col * 20 + 4) << 12), D_800979A4, regs[2 + i]);
+            func_8001FE38(((col * 20 + 7) << 3) | ((i - col * 20 + 4) << 12), D_800979A4, (s32)regs[2 + i]);
         }
         for (i = 0; i < 5; i++) { /* epc, hi, lo, sr, cause */
-            func_8001FE38(0x100D8 + i * 0x1000, D_800979A4, regs[0x22 + i]);
+            func_8001FE38(0x100D8 + i * 0x1000, D_800979A4, (s32)regs[0x22 + i]);
         }
     }
 }
@@ -516,14 +516,14 @@ void Debug_mem_view_draw(u32 addr, u32 mode) {
     case 0:
         for (row = 0; row < 16; row++) {
             u32 *words = PS1_P(u32, addr + row * 8);
-            func_8001FE38((0x5000 + row * 0x1000) | 0x10, D_800979AC, addr + row * 8,
-                          words[0], words[1]);
+            func_8001FE38((0x5000 + row * 0x1000) | 0x10, D_800979AC, (s32)(addr + row * 8),
+                          (s32)words[0], (s32)words[1]);
         }
         break;
     case 1:
         for (row = 0; row < 16; row++) {
             u16 *halves = PS1_P(u16, addr + row * 8);
-            func_8001FE38((0x5000 + row * 0x1000) | 0x10, D_800979BC, addr + row * 8,
+            func_8001FE38((0x5000 + row * 0x1000) | 0x10, D_800979BC, (s32)(addr + row * 8),
                           halves[0], halves[1], halves[2], halves[3]);
         }
         break;
@@ -531,8 +531,8 @@ void Debug_mem_view_draw(u32 addr, u32 mode) {
         for (row = 0; row < 16; row++) {
             u8 *bytes = PS1_P(u8, addr + row * 8);
             /* PS1-layout: the row's bytes 0..7 */
-            func_8001FE38((0x5000 + row * 0x1000) | 0x10, (const u8 *)"%08x %02x %02x %02x %02x %02x %02x %02x %02x", addr + row * 8, bytes[0],
-                          bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7]);
+            func_8001FE38((0x5000 + row * 0x1000) | 0x10, (const u8 *)"%08x %02x %02x %02x %02x %02x %02x %02x %02x",
+                          (s32)(addr + row * 8), bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7]);
         }
         break;
     }
