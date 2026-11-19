@@ -11461,18 +11461,18 @@ milestones:
   milestone: seg_lake_earned_mb_boss_won
   start: card-lake-earned-mb-gate
   cd_timing: cpu
-  frames: 16000
-  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s boss-won inputs unchanged from the Machine Buster branch (max life
-    80, wsel 11); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
-  press_file: config/pc_play_seg_lake_earned_life_boss_won.press
-  input_sha256: f8c1c3d3d9373d3122fa4d964735a885bc7e5717b26768b110c21f9e44aebcb1
+  frames: 22002
+  evidence: 'docs/playthrough/2-lake.md (P-S115, P-S118; m7-segroute118): its own route, the Machine Buster boss won with no hit (life
+    80 of 80, wsel 11; m7-segroute115fix''s fight) and the old end place re-landed; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_boss_won.press
+  input_sha256: eb1316379c9f870de4f0905335186280ca06266d403423f4b1b9bb15ae8bc0c2
   card:
     generate: true
-    at: 15998
+    at: 22000
     files: 1
     chain: copy
   checks:
-  - pass: 15996
+  - pass: 21998
     facts:
       stage: 20
       win: 39
@@ -11481,7 +11481,7 @@ milestones:
       y: -1
       z: -8376
       yaw: 2384
-      hp: 16
+      hp: 80
       gmode: 3
       msg: 0
       chapter: 6
@@ -11503,7 +11503,7 @@ milestones:
       part1: 11
       part2: 0
       wsel: 11
-    evidence: m7-pcplay57 PC replay of boss-won from card-lake-earned-mb-gate
+    evidence: m7-segroute118 PC replay of boss-won from card-lake-earned-mb-gate (the boss with no hit, life 80; re-landed by four air-tapped jumps, P-S118)
 - id: card-lake-earned-mb-takeoff
   milestone: seg_lake_earned_mb_takeoff
   start: card-lake-earned-mb-boss-won
