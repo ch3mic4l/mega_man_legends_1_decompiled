@@ -192,8 +192,11 @@ def test_cut_short_leg_fails(tmp_path, capsys):
 # uses); the next coroutine, given the same record address, enters a third function, whose first-call ancestry must be its call site
 # alone (an empty shadow stack). Then 200 coroutines, each destroyed mid-frame, must never run the 64-slot pool dry.
 # m7-callmap1fix3 (review P2): the reuse is made, not hoped for. The link wraps calloc and free (-Wl,--wrap): while `arm` is set (around
-# each pc_coro_new) calloc hands out one aligned static record slot, and free of that slot gives it back, so every coroutine record
-# lives at the same address. The old address is kept as a uintptr_t taken while the record was live, never a freed pointer.
+# each pc_coro_new) calloc hands out one record slot, and free of that slot gives it back, so every coroutine record lives at the same
+# address. The old address is kept as a uintptr_t taken while the record was live, never a freed pointer.
+# m7-callmap1fix4 (review P2): the slot is one real heap allocation from __real_calloc (allocated storage, so the runtime may use it as
+# a PcCoro; a declared byte array keeps its type), kept across the intercepted frees, zeroed before each reissue, and released with
+# __real_free when the driver finishes.
 DRIVER = r"""
 #include "common.h"
 #include "coro.h"
@@ -214,22 +217,30 @@ void __cyg_profile_func_enter(void *fn, void *site);
 /* the allocator seam: one record slot, handed out only while armed */
 void *__real_calloc(size_t n, size_t size);
 void __real_free(void *p);
-static _Alignas(64) unsigned char slot[16384];
+#define SLOT_SIZE 16384
+static void *slot;                      /* one heap block, allocated on the first armed calloc */
 static int arm, slot_busy, slot_frees;
 void *__wrap_calloc(size_t n, size_t size) {
     if (!arm) {
         return __real_calloc(n, size);
     }
-    if (slot_busy || n == 0 || size > sizeof(slot) / n) {
+    if (slot_busy || n == 0 || size > SLOT_SIZE / n) {
         fprintf(stderr, "seam: slot busy or record too big (%zu x %zu)\n", n, size);
         exit(4);
     }
+    if (slot == NULL) {
+        slot = __real_calloc(1, SLOT_SIZE);
+        if (slot == NULL) {
+            fprintf(stderr, "seam: no memory for the slot\n");
+            exit(4);
+        }
+    }
     slot_busy = 1;
-    memset(slot, 0, n * size);
+    memset(slot, 0, n * size);          /* calloc's zeroing, again on every reissue */
     return slot;
 }
 void __wrap_free(void *p) {
-    if (p == (void *)slot) {
+    if (p != NULL && p == slot) {       /* kept: the record goes back into the slot, not to the heap */
         slot_busy = 0;
         slot_frees++;
         return;
@@ -271,6 +282,8 @@ int main(void) {
         pc_coro_destroy(c);
     }
     printf("frees=%d\n", slot_frees);
+    __real_free(slot);                  /* the driver is done with the slot */
+    slot = NULL;
     return 0;
 }
 """
