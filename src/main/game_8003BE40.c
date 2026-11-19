@@ -1376,8 +1376,8 @@ void Actor_stick_step(u8 *rec, s16 idx) {
             }
         }
     }
-    m0 = *(u16 *)(rec + ((u32)(s32)idx << 3) + 0x148);
-    m1 = *(u16 *)(rec + ((u32)(s32)idx << 3) + 0x14A);
+    m0 = *(u16 *)(rec + (s32)((u32)idx << 3) + 0x148);
+    m1 = *(u16 *)(rec + (s32)((u32)idx << 3) + 0x14A);
     v = mask & m0;
     if (v != 0) {
         if (v != m0) {
@@ -3587,11 +3587,11 @@ sel:
 }
 
 
-/* Moves the record by (offset_x, offset_y, offset_z) turned by its angle +0x56 without the offset +0x116 (taken off for the call and put back). */
+/* Moves the record by (forward, up, side) turned by its angle +0x56 without the offset +0x116 (taken off for the call and put back). */
 /* PS1-layout */
-void Actor_move_local(u8 *rec, s16 offset_x, s16 offset_y, s16 offset_z) {
+void Actor_move_local(u8 *rec, s16 forward, s16 up, s16 side) {
     *(u16 *)(rec + 0x56) -= *(u16 *)(rec + 0x116);
-    func_8002FEA4(rec, offset_x, offset_y, offset_z);
+    func_8002FEA4(rec, forward, up, side);
     *(u16 *)(rec + 0x56) += *(u16 *)(rec + 0x116);
 }
 
@@ -3966,7 +3966,7 @@ void Actor_pad_masks_load(CornerRec *rec, s32 row) {
 
     i = 0;
     base = D_8008A04C;
-    p = (u16 *)((u8 *)base + ((u32)row << 5));
+    p = (u16 *)((u8 *)base + row * 32);
     for (; i < 16; i++) {
         rec->src[i] = *p++;
     }

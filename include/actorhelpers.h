@@ -52,7 +52,7 @@ s32 func_800375D4(u8 *arg0, s32 arg1);
 /* The actor record handlers of src/main/game_8003BE40.c and game_800426F8.c that call each other and the functests: the record is a byte pointer.
  * Actor_move_local moves the record by the three turn halfwords, func_800423DC gives the animation byte +0x104, func_80040764 and func_80042734 are record handlers
  * (the latter dispatches D_8008A0C4 by the byte +0x171). */
-void Actor_move_local(u8 *rec, s16 a1, s16 a2, s16 a3);
+void Actor_move_local(u8 *rec, s16 forward, s16 up, s16 side);
 s32 func_800423DC(u8 *arg0);
 s32 func_80040764(u8 *arg0);
 void func_80042734(u8 *arg0);
@@ -87,7 +87,7 @@ void func_800394AC(void); /* the camera's turn-around (game_80037534.c) */
 void func_80039E50(void); /* the camera's start on the player (game_80037534.c) */
 
 /* The actor-record handlers and helpers of game_8003BE40.c that its FUNCTIONAL functions call and that the pc_functest tests and doubles (src/pc/functest/wraps.c) consume: one declaration each,
- * included by the definer, the tests and the wrapping unit. func_80042094 and Actor_aim_pitch_step are asm there; the others are C. */
+ * included by the definer, the tests and the wrapping unit. func_80042094 is asm there; the others are C. */
 void func_8003EEC0(u8 *rec); /* one step of the player record's aim at a target record */
 void func_8003D6DC(u8 *rec); /* an action handler's animation pick and turn step */
 void Actor_turn_heading(u8 *rec, s32 turn, s32 flag); /* turns the heading +0x56 towards the bearing +0x10A */
@@ -95,7 +95,7 @@ s32 func_8003F224(u8 *rec, s32 arg1);
 void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force); /* starts animation `anim` of the record */
 s32 func_80042044(u8 *rec, s32 a1, s32 a2); /* steps the turn +0xB4 */
 void func_80041EF4(u8 *rec, s32 accel_step, s32 speed_limit);
-void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel); /* the button step func_80041EF4 calls (asm): the selector is one of the two pad halfwords */
+void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel); /* the button step func_80041EF4 calls: the selector is one of the two pad halfwords */
 s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force); /* the R2 turn step: Actor_turn_accel or +0xB4 = 0, with the animation when `force` */
 s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3); /* steps the turn +0xB4 by a1 up to a2 (returns 1 or 2) */
 s32 func_80041044(u8 *rec);
