@@ -347,7 +347,7 @@ extern u16 D_8009A376[]; /* the entry stack; [] for the NON_MATCHING link (outsi
 void func_80037CD8(u16 cell);
 
 /* Runs the flood fill to the end: while the entry count D_80097D24 is non-zero, calls func_80037CD8 with the top entry
- * D_8009A376[D_80097D24] (the last one pushed on D_8009A378). Called from func_80015DB4. */
+ * D_8009A376[D_80097D24] (the last one pushed on D_8009A378). Called from Game_step_frame. */
 void func_80037F60(void) {
     while (D_80097D24 != 0) {
         func_80037CD8(D_8009A376[D_80097D24]);

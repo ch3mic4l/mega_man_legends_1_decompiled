@@ -61,7 +61,7 @@ No early one-use address or assigned-in-argument local was added.
 | --- | --- |
 | Unchanged body control (still contains the historical row16 device) | 10 / 610 / 296:296 |
 | Existing owner, direct kind-row native pointer, word reach, native rewards | 9 / 260 / 296:296 |
-| Same, with a separate native `table = D_80097EEC` base before the kind row | **4 / 230 / 296:296** |
+| Same, with a separate native `table = Pickup_reach` base before the kind row | **4 / 230 / 296:296** |
 | Flat kind-plus-entry byte offset before adding the table | 17 / 830 / 292:296 |
 | Explicit loaded reward amount local before each call | 9 / 260 / 296:296 |
 

@@ -667,9 +667,7 @@ extern u32 D_801DC268; /* the entry of the weapon list that D_801DC0A4 gives the
 /* Builds the forty weapon-list records used by Change Weapon and Enhance Weapon.
  * Sets their icons from scene flags, prepares each record, then clears the
  * scroll state and selects the player's current weapon. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: parked scale and early selection read remain; the independent
- * assembly fixture checks all records, callbacks and their order. */
+/* FAKEMATCH(parked-const, carry-temp, F1, edited body): park scale (2026-11-01), carry selection across the resets (2026-11-02), and wrap the scroll-count reset to retain store order (2026-11-18). */
 void func_801D9388(void) {
     SupWorkRec *records = MEMMAP_PTR(SUPPORT_WORK_FIRST);
     s32 index;
@@ -700,14 +698,11 @@ void func_801D9388(void) {
         func_8002FA10(rec, &rec->b3);
         rec->w8.step += 1;
     }
-    selection = D_801DC0A4[D_800B5322[0]]; /* loaded first: the array-typed D_801DC212 store could alias it */
-    D_801DC212[0] = 0;
-    D_801DC212[0x44] = 0; /* PS1-layout: D_801DC29A */
+    selection = D_801DC0A4[D_800B5322[0]];
+    do { D_801DC212[0] = 0; } while (0);
+    D_801DC29A = 0;
     D_801DC268 = selection;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9388);
-#endif
 
 /* One-call wrapper: calls func_801D9C74(). */
 void func_801D9504(void) {

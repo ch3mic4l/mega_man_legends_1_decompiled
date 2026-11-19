@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM addresses, flag bits and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80058F18` (src/main/game_800485E4.c, 996 bytes, the draw handler of opcode 0xDD: the answer-list cursor with list scrolling, START-CROSS, m7-userpath41). The
- * asm is func_80058F18.s of the matching build's split. With s = the slot (an address in the Moji_work array Moji_work, 0xC4 bytes per slot), d = the word s+0x14 (the draw position, an address of
+/* Equivalence test of `Moji_draw_DD_list_cursor` (MATCHING since m7-retry44m) (src/main/game_800485E4.c, 996 bytes, the draw handler of opcode 0xDD: the answer-list cursor with list scrolling, START-CROSS, m7-userpath41). The
+ * asm is Moji_draw_DD_list_cursor.s of the matching build's split. With s = the slot (an address in the Moji_work array Moji_work, 0xC4 bytes per slot), d = the word s+0x14 (the draw position, an address of
  * the five-byte record [code, up, down, left, right]; the byte d+5 is the colour), sh = the byte s+0x78, c = the byte s+0x71 (SIGNED when compared), n = the byte s+0x73 (signed in the first compare), G =
  * D_8009899C (unsigned byte, the scroll offset), M = D_80098851, i = (s - Moji_work) / 0xC4 (the asm: the multiplication by 0x1A1F58D1 and an arithmetic shift of 2), bit = 0x20000 << (i & 31):
  *
@@ -25,7 +25,7 @@
 #include "mojislot.h"
 #include "wraps.h"
 
-_Static_assert(FT_SAME_TYPE(func_80058F18, MojiDrawFn), "func_80058F18 vs MojiDrawFn");
+_Static_assert(FT_SAME_TYPE(Moji_draw_DD_list_cursor, MojiDrawFn), "Moji_draw_DD_list_cursor vs MojiDrawFn");
 
 #define SLOT0 0x000BB6B8u
 #define SLOTSZ 0xC4u
@@ -130,7 +130,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
         n_entry_checks++;
         if (!fm_equal(&im_now, &im_call)) {
             if (entry_bad == 0)
-                (void)fm_cmp("func_80058F18", "the image at the call", &im_call, &im_now);
+                (void)fm_cmp("Moji_draw_DD_list_cursor", "the image at the call", &im_call, &im_now);
             entry_bad++;
         }
     }
@@ -358,7 +358,7 @@ static int row_run(const Row *r, unsigned idx) {
     memset(&lg, 0, sizeof(lg));
     ft_gen_hook = hook;
     snapmode = 2;
-    func_80058F18(PS1_P(MojiSlot, PS1(c.idx * SLOTSZ + SLOT0)));
+    Moji_draw_DD_list_cursor(PS1_P(MojiSlot, PS1(c.idx * SLOTSZ + SLOT0)));
     snapmode = 0;
     ft_gen_hook = NULL;
     fm_save(&im_c);
@@ -375,7 +375,7 @@ static int row_run(const Row *r, unsigned idx) {
     ok = ok && same_log(&lg, &want) && same_log(&log_m, &want) && entry_bad == 0;
     if (!ok) {
         fx_fail++;
-        fprintf(stderr, "func_80058F18: row %u (%s) failed (sounds %u, expected %u)\n", idx + 1, r->name, lg.n, r->sounds);
+        fprintf(stderr, "Moji_draw_DD_list_cursor: row %u (%s) failed (sounds %u, expected %u)\n", idx + 1, r->name, lg.n, r->sounds);
     }
     FT_CHECK(ok);
     n_far_ok += (unsigned)fm_far_controls(&im_want, &im_c, &im_m, &n_far);
@@ -490,14 +490,14 @@ static void run_case(void) {
     entry_bad = 0;
     ft_gen_hook = hook;
     snapmode = 2;
-    func_80058F18(PS1_P(MojiSlot, PS1(s)));
+    Moji_draw_DD_list_cursor(PS1_P(MojiSlot, PS1(s)));
     snapmode = 0;
     ft_gen_hook = NULL;
     fm_save(&im_c);
     n_entry_bad += entry_bad != 0;
     ok = fm_equal(&im_c, &im_m) && same_log(&lg, &log_m) && entry_bad == 0;
     if (!ok) {
-        fprintf(stderr, "func_80058F18: random case %u (slot %u c 0x%X n 0x%X hBA 0x%X hB8 0x%X hBC %u): the C and the model differ (sounds %u/%u)\n", n_cases, c.idx, c.c, c.n, c.hba, c.h8, c.hbc, lg.n, log_m.n);
+        fprintf(stderr, "Moji_draw_DD_list_cursor: random case %u (slot %u c 0x%X n 0x%X hBA 0x%X hB8 0x%X hBC %u): the C and the model differ (sounds %u/%u)\n", n_cases, c.idx, c.c, c.n, c.hba, c.h8, c.hbc, lg.n, log_m.n);
         (void)fm_cmp("random case", "the C", &im_m, &im_c);
         n_bad++;
     }
@@ -533,7 +533,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_func_80058F18(void) {
+void functest_Moji_draw_DD_list_cursor(void) {
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
 
@@ -555,10 +555,10 @@ void functest_func_80058F18(void) {
     FT_CHECK(n_far > 100 && n_far_ok == n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_80058F18: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Moji_draw_DD_list_cursor: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_80058F18: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
+    printf("Moji_draw_DD_list_cursor: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

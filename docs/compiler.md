@@ -419,6 +419,8 @@ main, unsigned char) and vary one axis.
 
 - *D1 amendment, 2026-11-11 (twenty-fifth): a third symbol in `game.c`'s list, `D_80098934`.* The user approved (2026-11-11 11:25, Q-F1) the display-buffer address as scalar `extern u32 D_80098934` in `game.c` only; the other main units keep `[]` under the cross-declaration exception. The new list is `src/main/game.c: {absolute_externs: [D_80098B1C, Frame_vsync_count, D_80098934]}`. Measured (m7-rul1111c r1): `func_80011C90` improves from 45 to 15 differing lines (9 by name), but stays FUNCTIONAL because the final delay-slot form has no honest C (Q-F3). `Game_system_init`, `func_8001246C` and `func_800137D4` are byte-identical; `make check` is green.
 
+- *D1 amendment, user approval 2026-11-10 (Q35).* `game_8001DD88.c` uses `absolute_externs: [D_80098B60]` at the unit's provisional `-G32`. The setting restores the stream pointer's `lui`/`%lo` load and store in `func_8001DD88`. The byte-pair read and the F1 boundary on the high-byte store complete the match at 56 bytes. The other function in the file, `func_8001DDC0`, remains byte-identical.
+
 ### -fno-expensive-optimizations, observed and not adopted
 
 Observation for `src/main/game_80017618.c` (2026-09-30). **Not adopted**: the user decided (2026-09-30) to keep the

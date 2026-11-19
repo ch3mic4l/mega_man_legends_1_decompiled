@@ -94,7 +94,7 @@ This is the measured three-line miss, not production code or a MATCHING claim.
 
 ```c
 void Stage_effect_pickup_test(u8 *rec) {
-    u32 table = PS1_A(D_80097EEC);
+    u32 table = PS1_A(Pickup_reach);
     StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout */
     u32 kind_row = table + rec[3] * 8;
     s32 entry = rec[0xA] * 2;
@@ -115,7 +115,7 @@ void Stage_effect_pickup_test(u8 *rec) {
     }
     rec[8] = 5;
     if (rec[3] == 0) {
-        address = PS1_A(D_8008A678) + D_800C1B6B[0] * 0x10;
+        address = PS1_A(Pickup_amounts) + D_800C1B6B[0] * 0x10;
         address = entry + address;
         Game_zenny_add(*PS1_P(u16, address), 0, 0);
     } else {
