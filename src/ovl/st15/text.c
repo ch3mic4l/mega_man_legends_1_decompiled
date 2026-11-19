@@ -165,6 +165,7 @@ void func_8010031C(StgRec *r) {
  * filled by func_80100A84. When f10 is 0 it calls func_801002B8(0), clears bit 1 of f00
  * on the f34, f2C and f38 children (f09 = 1 on f38), sets f1C/f24 and clears f09 and the state on the f24 child and sets bit 1 of
  * f00 on the f24, f28 and f30 children. When f10 is 0x96 it sets f09 = 1 and the state to 0 on the f24 child. */
+#ifdef NON_MATCHING
 void func_801003A0(StgHdlRec *handler_record) {
     StgRec *linked_obj;
     StgRec *child;
@@ -198,6 +199,9 @@ void func_801003A0(StgHdlRec *handler_record) {
         linked_obj->state = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801003A0);
+#endif
 
 /* Two independent tests. When f10 == 0: the record whose address is in f28 gets f09 = 0 and state
  * = 0. When f10 == 0xD2: the record whose address is in f30 gets f09 = 0, state = 0 and f110 = 9. */
