@@ -1393,7 +1393,9 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CDE4);
 
 /* Keeps the objects a record names in step with it. Looks up the owner (id f0C, func_80036294); when it is live (f6E >= 0) it steps the
  * record's animation (func_80032488) unless the owner's f0C has mask 0x01, then moves the live objects with ids f0D and f0E to the
- * record's points f180[1] and f180[2]. A dead owner sets f08 = 2 (the release state). State 1 of the step table D_80114E2C. */
+ * record's points f180[1] and f180[2]. A dead owner sets f08 = 2 (the release state). State 1 of the step table D_80114E2C.
+ * FUNCTIONAL: the two copies read SVECTOR elements through a StgPos lvalue (m7-framesib2 review, 2026-11-19), as func_8010CDE4. */
+#ifdef NON_MATCHING
 void func_8010CF78(u8 *rec_bytes) {
     StgRec *owner = (StgRec *)func_80036294(((StgRec *)rec_bytes)->f0C);
     StgRec *links[2]; /* frame R2 (user 2026-11-11): the asm stores both func_80036294 results to sp+0x10 and sp+0x14 (`sw v0,0x10(sp)`,
@@ -1419,6 +1421,9 @@ void func_8010CF78(u8 *rec_bytes) {
         ((StgRec *)rec_bytes)->f08 = 2;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CF78);
+#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010D084(u8 *rec) {
