@@ -359,7 +359,7 @@ PS1_LAYOUT(StgArea308, 0x8);
     u8 f36A;        /* 0x36A, a flag byte in st0a/st0c/st10/st11 (masks 4, 8, 0x10); st04/st05 keep a rand() seed halfword in f36A and f36B, read with one lhu (STG_GET_BYTE_PAIR_HALF; user 2026-11-10, question 31) */ \
     u8 f36B;        /* 0x36B, a counter byte in st0a/st0c/st10/st11 */
 /* StgRec 0x36C..0x4DF, before the per-kind tail. */
-#define STG_REC_36C_PREFIX \
+#define STG_REC_36C_TO_37C \
     u16 f36C;       /* 0x36C */ \
     u8 f36E;        /* 0x36E, a countdown byte in st0a/st0c/st10/st11; st00/st09/st14/st1a/st1d keep a heading halfword in f36E and f36F (STG_SET_BYTE_PAIR_HALF; user 2026-11-10) */ \
     u8 f36F;        /* 0x36F */ \
@@ -367,7 +367,10 @@ PS1_LAYOUT(StgArea308, 0x8);
     u16 f374;       /* 0x374, a word over f374 and f376 in st19: *(u32 *)&r->f374 */ \
     u16 f376;       /* 0x376 */ \
     u16 f378;       /* 0x378, a word over f378 and f37A in st09 and st1a: *(u32 *)&r->f378 */ \
-    u16 f37A;       /* 0x37A */ \
+    u16 f37A;       /* 0x37A */
+
+#define STG_REC_36C_PREFIX \
+    STG_REC_36C_TO_37C \
     s16 f37C;       /* 0x37C */ \
     s16 f37E;       /* 0x37E */ \
     s16 f380;       /* 0x380 */ \
