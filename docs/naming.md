@@ -2580,6 +2580,16 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st1c 0x80100360` | `St1c_scene_flag_score_band` | func | Totals the weights of set scene flags 0x38..0x3F and returns the 0..3 band used by two scene handlers. |
 | `st1c 0x80103C8C` | `St1c_scene_flag_weights` | data | The score helper indexes this byte table directly by scene flag. |
 | `st1c 0x80102DF8` | `St1c_first_set_flag_index_54B` | func | Returns the first set flag's index relative to 0x54B, or 0xFF when all eight are clear. |
+| `st15 0x80100CC8` | `St15_apply_vertex_pair_0F_10` | func | Resets the script counter and applies the current value to vertices 0x0F and 0x10. |
+| `st15 0x80100D24` | `St15_apply_vertex_pair_11_12` | func | Resets the script counter and applies the current value to vertices 0x11 and 0x12. |
+| `st15 0x801011FC` | `St15_apply_vertex_pair_10_11` | func | Resets the script counter and applies the current value to vertices 0x10 and 0x11. |
+| `st15 0x80101258` | `St15_apply_vertex_pair_12_13` | func | Resets the script counter and applies the current value to vertices 0x12 and 0x13. |
+| `st15 0x80100EA8` | `St15_trigger_vertex_scripts_0F_12` | func | Compares two six-byte schedules against scene keys, selects scripts for pairs 0x0F/0x10 and 0x11/0x12, and advances the matching cursors. |
+| `st15 0x801013DC` | `St15_trigger_vertex_scripts_10_13` | func | Compares two six-byte schedules against scene keys, selects scripts for pairs 0x10/0x11 and 0x12/0x13, and advances the matching cursors. |
+| `st15 0x80108504` | `St15_vertex_schedule_0F_10` | data | Points to the next six-byte scene trigger for vertices 0x0F and 0x10. |
+| `st15 0x80108508` | `St15_vertex_schedule_11_12` | data | Points to the next six-byte scene trigger for vertices 0x11 and 0x12. |
+| `st15 0x8010851C` | `St15_vertex_schedule_10_11` | data | Points to the next six-byte scene trigger for vertices 0x10 and 0x11. |
+| `st15 0x80108520` | `St15_vertex_schedule_12_13` | data | Points to the next six-byte scene trigger for vertices 0x12 and 0x13. |
 
 
 ## Per-task naming notes

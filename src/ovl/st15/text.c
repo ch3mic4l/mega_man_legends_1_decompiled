@@ -538,19 +538,19 @@ void func_80100B34(StgRec *rec) {
 }
 
 /* D_801084F8 = 0; func_8002D320(f88, 0x10000F, func_8002D404(byte at D_801084F4, 0x33, 0x37, 5)). */
-void func_80100CC8(StgRec *r) {
+void St15_apply_vertex_pair_0F_10(StgRec *rec) {
     D_801084F8 = 0;
-    func_8002D320(r->f88, 0x10000f, func_8002D404(*PS1_P(u8, D_801084F4), 0x33, 0x37, 5));
+    func_8002D320(rec->f88, 0x10000f, func_8002D404(*PS1_P(u8, D_801084F4), 0x33, 0x37, 5));
 }
 
 /* D_80108500 = 0; func_8002D320(f88, 0x120011, func_8002D404(byte at D_801084FC, 0x33, 0x37, 5)). */
-void func_80100D24(StgRec *r) {
+void St15_apply_vertex_pair_11_12(StgRec *rec) {
     D_80108500 = 0;
-    func_8002D320(r->f88, 0x120011, func_8002D404(*PS1_P(u8, D_801084FC), 0x33, 0x37, 5));
+    func_8002D320(rec->f88, 0x120011, func_8002D404(*PS1_P(u8, D_801084FC), 0x33, 0x37, 5));
 }
 
 /* Steps two scripts of 4-byte entries (halfword duration at entry +2): first at D_801084F4 with counter D_801084F8, second at D_801084FC with counter D_80108500.
- * For each: if the duration is nonzero and negative, the pointer += duration * 4 and func_80100CC8 (func_80100D24 for the second) is called; if positive, the counter is incremented and, when it equals the duration, the pointer += 4 and the same call is made. */
+ * For each: if the duration is nonzero and negative, the pointer += duration * 4 and St15_apply_vertex_pair_0F_10 (St15_apply_vertex_pair_11_12 for the second) is called; if positive, the counter is incremented and, when it equals the duration, the pointer += 4 and the same call is made. */
 /* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
  * on Redux, so nothing steps), hence PS1_P_LOW (m7-lowcur1; the st00/st02/st18 copies do the same). */
 void func_80100D80(StgRec *r) {
@@ -564,7 +564,7 @@ void func_80100D80(StgRec *r) {
             u32 *pos = &D_801084F4; /* read-modify-write through the global's address, as the original does (plain `D_801084F4 += ...` is cached) */
 
             *pos += dur * 4;
-            func_80100CC8(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            St15_apply_vertex_pair_0F_10(r); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *ctr = &D_801084F8; /* through the counter's address, as the original */
 
@@ -572,7 +572,7 @@ void func_80100D80(StgRec *r) {
             *ctr = cnt;
             if (cnt == PS1_P_LOW(s16, D_801084F4)[1]) { /* PS1-layout: duration halfword */
                 D_801084F4 += 4;
-                func_80100CC8(r);
+                St15_apply_vertex_pair_0F_10(r);
             }
         }
     }
@@ -582,7 +582,7 @@ void func_80100D80(StgRec *r) {
             u32 *pos = &D_801084FC; /* read-modify-write through the global's address, as the original does (plain `D_801084FC += ...` is cached) */
 
             *pos += dur * 4;
-            func_80100D24(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            St15_apply_vertex_pair_11_12(r); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *ctr = &D_80108500; /* through the counter's address, as the original */
 
@@ -590,7 +590,7 @@ void func_80100D80(StgRec *r) {
             *ctr = cnt;
             if (cnt == PS1_P_LOW(s16, D_801084FC)[1]) { /* PS1-layout: duration halfword */
                 D_801084FC += 4;
-                func_80100D24(r);
+                St15_apply_vertex_pair_11_12(r);
             }
         }
     }
@@ -598,37 +598,37 @@ void func_80100D80(StgRec *r) {
 
 extern u8 D_800C4C48[];
 extern s32 D_800C4C64;
-extern u32 D_80108504, D_80108508;
+extern u32 St15_vertex_schedule_0F_10, St15_vertex_schedule_11_12;
 extern u32 D_80102BFC[], D_80102C20[];
 void func_80100D80(StgRec *arg0);
 
-/* One entry of the two trigger schedules (D_80108504 and D_80108508 point into them; the stage sets them): f0's low byte is 0xFF at the end, f0 and f2 are the
- * scene keys a trigger waits for, f4 selects the table word to hand on. */
+/* One entry of the two trigger schedules (St15_vertex_schedule_0F_10 and St15_vertex_schedule_11_12 point into them; the stage sets them): scene_key's low byte is 0xFF at the end, scene_key and counter_key are the
+ * scene keys a trigger waits for, script_index selects the table word to hand on. */
 typedef struct {
-    u16 f0;
-    u16 f2;
-    u16 f4;
+    u16 scene_key;
+    u16 counter_key;
+    u16 script_index;
 } SceneEnt;
 PS1_LAYOUT(SceneEnt, 6);
 
 /* Fires the entry the first cursor points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second when its key equals the
  * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs func_80100D80. */
-void func_80100EA8(StgRec *rec) {
+void St15_trigger_vertex_scripts_0F_12(StgRec *rec) {
     u8 *scene_rec;
     SceneEnt *entry;
 
     scene_rec = D_800C4C48;
-    entry = PS1_P(SceneEnt, D_80108504);
-    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
-        D_801084F4 = D_80102BFC[entry->f4];
-        func_80100CC8(rec);
-        D_80108504 += 6;
+    entry = PS1_P(SceneEnt, St15_vertex_schedule_0F_10);
+    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->counter_key == D_800C4C64)) { /* PS1-layout: byte 0 of scene_key, the scene record's key halfword (+8, +9) */
+        D_801084F4 = D_80102BFC[entry->script_index];
+        St15_apply_vertex_pair_0F_10(rec);
+        St15_vertex_schedule_0F_10 += 6;
     }
-    entry = PS1_P(SceneEnt, D_80108508);
-    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
-        D_801084FC = D_80102C20[entry->f4];
-        func_80100D24(rec);
-        D_80108508 += 6;
+    entry = PS1_P(SceneEnt, St15_vertex_schedule_11_12);
+    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)&scene_rec[8]) && ((s32)entry->counter_key == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
+        D_801084FC = D_80102C20[entry->script_index];
+        St15_apply_vertex_pair_11_12(rec);
+        St15_vertex_schedule_11_12 += 6;
     }
     func_80100D80(rec);
 }
@@ -637,7 +637,7 @@ void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80102C54[], D_80102C8C[];
 
 /* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour to 0x4210 (the
- * StgScale halfwords at +0x158), points the stage's two schedule cursors (D_80108504, D_80108508) at their first entries and
+ * StgScale halfwords at +0x158), points the stage's two schedule cursors (St15_vertex_schedule_0F_10, St15_vertex_schedule_11_12) at their first entries and
  * advances f08. Same form as st18 func_80101644. */
 void func_80100FF0(StgRec *rec) {
     StgScale *scale;
@@ -646,8 +646,8 @@ void func_80100FF0(StgRec *rec) {
     scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
     STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
     STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
-    D_80108504 = PS1_A(D_80102C54);
-    D_80108508 = PS1_A(D_80102C8C);
+    St15_vertex_schedule_0F_10 = PS1_A(D_80102C54);
+    St15_vertex_schedule_11_12 = PS1_A(D_80102C8C);
     rec->f08++;
 }
 
@@ -675,17 +675,17 @@ void func_801010FC(StgRec *rec) {
     }
 }
 
-void func_80100EA8(StgRec *);
+void St15_trigger_vertex_scripts_0F_12(StgRec *);
 extern u32 D_80102CE8[];
 
-/* Calls D_80102CE8[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). Then func_80100EA8(rec). */
+/* Calls D_80102CE8[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). Then St15_trigger_vertex_scripts_0F_12(rec). */
 void func_80101148(StgRec *rec) {
     PS1_FN(StgFn, D_80102CE8[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         func_80032488(rec);
     }
-    func_80100EA8(rec);
+    St15_trigger_vertex_scripts_0F_12(rec);
 }
 
 /* An object-loop handler (D_80102604[9][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
@@ -699,21 +699,21 @@ void func_801011B8(ObjHdr *h) {
 extern s16 D_80108510;
 extern u32 D_8010850C;
 /* D_80108510 = 0; func_8002D320(f88, 0x110010, func_8002D404(byte at D_8010850C, 0x2A, 0x40, 6)). */
-void func_801011FC(StgRec *r) {
+void St15_apply_vertex_pair_10_11(StgRec *rec) {
     D_80108510 = 0;
-    func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, D_8010850C), 0x2A, 0x40, 6));
+    func_8002D320(rec->f88, 0x110010, func_8002D404(*PS1_P(u8, D_8010850C), 0x2A, 0x40, 6));
 }
 
 extern s16 D_80108518;
 extern u32 D_80108514;
 /* D_80108518 = 0; func_8002D320(f88, 0x130012, func_8002D404(byte at D_80108514, 0x2A, 0x40, 6)). */
-void func_80101258(StgRec *r) {
+void St15_apply_vertex_pair_12_13(StgRec *rec) {
     D_80108518 = 0;
-    func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80108514), 0x2A, 0x40, 6));
+    func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80108514), 0x2A, 0x40, 6));
 }
 
 /* Steps two scripts of 4-byte entries (halfword duration at entry +2): first at D_8010850C with counter D_80108510, second at D_80108514 with counter D_80108518.
- * For each: if the duration is nonzero and negative, the pointer += duration * 4 and func_801011FC (func_80101258 for the second) is called; if positive, the counter is incremented and, when it equals the duration, the pointer += 4 and the same call is made. */
+ * For each: if the duration is nonzero and negative, the pointer += duration * 4 and St15_apply_vertex_pair_10_11 (St15_apply_vertex_pair_12_13 for the second) is called; if positive, the counter is incremented and, when it equals the duration, the pointer += 4 and the same call is made. */
 /* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
  * on Redux, so nothing steps), hence PS1_P_LOW (m7-lowcur1; the st00/st02/st18 copies do the same). */
 void func_801012B4(StgRec *r) {
@@ -727,7 +727,7 @@ void func_801012B4(StgRec *r) {
             u32 *pos = &D_8010850C; /* read-modify-write through the global's address, as the original does (plain `D_8010850C += ...` is cached) */
 
             *pos += dur * 4;
-            func_801011FC(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            St15_apply_vertex_pair_10_11(r); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *ctr = &D_80108510; /* through the counter's address, as the original */
 
@@ -735,7 +735,7 @@ void func_801012B4(StgRec *r) {
             *ctr = cnt;
             if (cnt == PS1_P_LOW(s16, D_8010850C)[1]) { /* PS1-layout: duration halfword */
                 D_8010850C += 4;
-                func_801011FC(r);
+                St15_apply_vertex_pair_10_11(r);
             }
         }
     }
@@ -745,7 +745,7 @@ void func_801012B4(StgRec *r) {
             u32 *pos = &D_80108514; /* read-modify-write through the global's address, as the original does (plain `D_80108514 += ...` is cached) */
 
             *pos += dur * 4;
-            func_80101258(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            St15_apply_vertex_pair_12_13(r); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *ctr = &D_80108518; /* through the counter's address, as the original */
 
@@ -753,46 +753,46 @@ void func_801012B4(StgRec *r) {
             *ctr = cnt;
             if (cnt == PS1_P_LOW(s16, D_80108514)[1]) { /* PS1-layout: duration halfword */
                 D_80108514 += 4;
-                func_80101258(r);
+                St15_apply_vertex_pair_12_13(r);
             }
         }
     }
 }
 
-extern u32 D_8010851C, D_80108520;
+extern u32 St15_vertex_schedule_10_11, St15_vertex_schedule_12_13;
 extern u32 D_80102DD0[];
 void func_801012B4(StgRec *arg0);
 
-/* The same two schedules as func_80100EA8 with the other pair of handlers (func_801011FC, func_80101258) and their one table, D_80102DD0. */
-void func_801013DC(StgRec *rec) {
+/* The same two schedules as St15_trigger_vertex_scripts_0F_12 with the other pair of handlers (St15_apply_vertex_pair_10_11, St15_apply_vertex_pair_12_13) and their one table, D_80102DD0. */
+void St15_trigger_vertex_scripts_10_13(StgRec *rec) {
     u8 *scene_rec;
     SceneEnt *entry;
 
     scene_rec = D_800C4C48;
-    entry = PS1_P(SceneEnt, D_8010851C);
-    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
-        D_8010850C = D_80102DD0[entry->f4];
-        func_801011FC(rec);
-        D_8010851C += 6;
+    entry = PS1_P(SceneEnt, St15_vertex_schedule_10_11);
+    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->counter_key == D_800C4C64)) { /* PS1-layout: byte 0 of scene_key, the scene record's key halfword (+8, +9) */
+        D_8010850C = D_80102DD0[entry->script_index];
+        St15_apply_vertex_pair_10_11(rec);
+        St15_vertex_schedule_10_11 += 6;
     }
-    entry = PS1_P(SceneEnt, D_80108520);
-    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
-        D_80108514 = D_80102DD0[entry->f4];
-        func_80101258(rec);
-        D_80108520 += 6;
+    entry = PS1_P(SceneEnt, St15_vertex_schedule_12_13);
+    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)&scene_rec[8]) && ((s32)entry->counter_key == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
+        D_80108514 = D_80102DD0[entry->script_index];
+        St15_apply_vertex_pair_12_13(rec);
+        St15_vertex_schedule_12_13 += 6;
     }
     func_801012B4(rec);
 }
 
 extern u8 D_80102E04[];
 
-/* func_8002F9C4(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200; D_8010851C = D_80108520 = the address of D_80102E04; func_800322A8(rec, 0, 0); f08++. */
+/* func_8002F9C4(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200; St15_vertex_schedule_10_11 = St15_vertex_schedule_12_13 = the address of D_80102E04; func_800322A8(rec, 0, 0); f08++. */
 void func_80101524(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
-    D_8010851C = PS1_A(D_80102E04);
-    D_80108520 = PS1_A(D_80102E04);
+    St15_vertex_schedule_10_11 = PS1_A(D_80102E04);
+    St15_vertex_schedule_12_13 = PS1_A(D_80102E04);
     func_800322A8((u8 *)r, 0, 0);
     r->f08 += 1;
 }
@@ -905,17 +905,17 @@ void func_80101898(StgRec *r) {
     }
 }
 
-void func_801013DC(StgRec *);
+void St15_trigger_vertex_scripts_10_13(StgRec *);
 extern u32 D_80102E88[];
 
-/* Calls D_80102E88[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). Then func_801013DC(rec). */
+/* Calls D_80102E88[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). Then St15_trigger_vertex_scripts_10_13(rec). */
 void func_8010191C(StgRec *rec) {
     PS1_FN(StgFn, D_80102E88[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         func_80032488(rec);
     }
-    func_801013DC(rec);
+    St15_trigger_vertex_scripts_10_13(rec);
 }
 
 /* An object-loop handler (D_80102604[11][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
