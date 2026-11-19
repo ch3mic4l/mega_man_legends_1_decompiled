@@ -64,10 +64,17 @@ static void run_case(void (*run)(StgRec *)) {
         FT_CHECK(memcmp(expected, ps1ram + START, WIN) == 0);
     }
 }
-void functest_st13_func_8010103C(void) {
+static void run_fixture(void (*run)(StgRec *)) {
     u8 saved[WIN]; FtGenHook *saved_hook = ft_gen_hook;
     memcpy(saved, ps1ram + START, WIN); ft_gen_hook = call; case_id = 0;
-    run_case(__real_st13__func_8010103C);
-    run_case(__real_st1a__func_80116C10);
+    run_case(run);
     ft_gen_hook = saved_hook; memcpy(ps1ram + START, saved, WIN);
+}
+
+void functest_st13_func_8010103C(void) {
+    run_fixture(__real_st13__func_8010103C);
+}
+
+void functest_st1a_func_80116C10(void) {
+    run_fixture(__real_st1a__func_80116C10);
 }

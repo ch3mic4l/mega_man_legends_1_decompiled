@@ -873,18 +873,25 @@ void func_801103DC(StgRec *r) {
 /* Wait step of a stage handler: runs the callback at word 1 of the table pointed to by fA4; when f08 is 0xFF, the
  * callback is done (func_8001DE84 nonzero) or state is 1: func_80017C30(0xA), f05 = 0, f04++. Always ends with
  * func_8001EC0C and func_8001F070. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: one line off the asm (the target fills the jalr delay slot with move a0,s0); the only permuter gain needs a never-assigned local.
- * Equivalence test: st19_func_80110630. */
+/* Equivalence test: st19_func_80110630. code holds 0xA in both arms, the shape of st0b func_80100A64 (codes 0x14 / 8); one shared
+ * func_80017C30(0xA) after the branch drops the jalr delay-slot move a0,s0 (1 differing line, score 200). */
+/* FAKEMATCH(parked-const, edited body): the constant 0xA parked in code across both arms (parked constant, refused 2026-11-01/11-02) */
 void func_80110630(StgRec *rec) {
-    if (rec->f08 == 0xFF || (PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])((StgHdlRec *)rec), func_8001DE84() != 0) || rec->state == 1) {
-        func_80017C30(0xA);
-        rec->f05 = 0;
-        rec->f04++;
+    s32 code;
+
+    if (rec->f08 == 0xFF) {
+        code = 0xA;
+    } else {
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])((StgHdlRec *)rec);
+        if (func_8001DE84() == 0 && rec->state != 1) {
+            goto skip_reset;
+        }
+        code = 0xA;
     }
+    func_80017C30(code);
+    rec->f05 = 0;
+    rec->f04++;
+skip_reset:
     func_8001EC0C();
     func_8001F070();
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_80110630);
-#endif

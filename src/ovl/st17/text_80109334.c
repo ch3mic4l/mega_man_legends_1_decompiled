@@ -1262,8 +1262,13 @@ void func_8010B5DC(StgRec *obj) {
 void func_8001B2F0(s16 arg0);
 u8 *func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
-extern u8 D_8011BCC8[8];
-extern u8 D_8011BCC9[7]; /* the second byte of each pair of D_8011BCC8 (the same table, read at its element 1 on: the asm names it) */
+/* One pick of the cursor effect group: an effect point and how far its y is lowered (the asm's D_8011BCC9 is .drop of entry 0). */
+typedef struct {
+    u8 point;       /* index into St17CursorRec.points */
+    u8 drop;        /* subtracted from the point's y */
+} St17PointPick;
+PS1_LAYOUT(St17PointPick, 2);
+extern St17PointPick D_8011BCC8[4];
 
 /* PS1-layout: StgCursor followed by the four effect pointers func_8010B7A4 reads at 0x24..0x30. */
 typedef struct {
@@ -1284,14 +1289,38 @@ typedef struct {
 } StgEffectPoints;
 PS1_LAYOUT(StgEffectPoints, 0x1F8);
 
+/* The cursor effect group's record kind: fifteen effect points at 0x180 (StgRec's generic layout has eleven SVECTORs there) and the
+ * cursor block at 0x4E0. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;         /* 0x0F */
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    STG_REC_0CC
+    StgPos points[15]; /* 0x180 */
+    u8 pad1F8[0xD0];
+    STG_REC_2C8
+    STG_REC_308
+    STG_REC_350_GENERIC
+    STG_REC_354
+    STG_REC_364_GENERIC
+    STG_REC_36C_PREFIX
+    StgCursorFx cursor; /* 0x4E0 */
+} St17CursorRec;
+PS1_LAYOUT(St17CursorRec, 0x514);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(St17CursorRec, points) == 0x180, st17_cursor_off_points);
+STATIC_ASSERT(STG_OFF(St17CursorRec, pad1F8) == 0x1F8, st17_cursor_off_pad1f8);
+STATIC_ASSERT(STG_OFF(St17CursorRec, cursor) == 0x4E0, st17_cursor_off_cursor);
+#endif
+
 /* Start of the cursor effect group (called by St17_apply_first_hit when the life runs out): resets the cursor block at +0x4E0, silences voices
- * 0x11 and 0x13, then makes four records (func_80105530) at the effect points named by D_8011BCC8[2i], lowered by D_8011BCC9[2i], and keeps
+ * 0x11 and 0x13, then makes four records (func_80105530) at the effect points named by D_8011BCC8[i].point, lowered by .drop, and keeps
  * their addresses at +0x504. Leaves f09 = 3 and state = 0. */
 #ifdef NON_MATCHING
 void func_8010B68C(StgRec *obj) {
     u16 point[4]; /* working copy of an effect point */
     u32 i;
-    s32 j;
     StgCursorFx *cursor;
 
     func_800322A8((u8 *)obj, 9, 0);
@@ -1302,9 +1331,9 @@ void func_8010B68C(StgRec *obj) {
     func_8001B2F0(0x11);
     func_8001B2F0(0x13);
     cursor = (StgCursorFx *)((u8 *)obj + 0x4E0); /* PS1-layout */
-    for (i = 0, j = 0; i < 4; i++, j += 2) {
-        *(SVECTOR *)point = ((StgEffectPoints *)obj)->points[D_8011BCC8[j]]; /* PS1-layout */
-        point[1] -= D_8011BCC9[j];
+    for (i = 0; i < 4; i++) {
+        *(SVECTOR *)point = ((StgEffectPoints *)obj)->points[D_8011BCC8[i].point]; /* PS1-layout */
+        point[1] -= D_8011BCC8[i].drop;
         cursor->fx[i] = PS1_A(func_80105530(point, 0x80, 1, 0x10, -8, 0));
     }
     obj->f09 = 3;
@@ -1321,45 +1350,39 @@ u8 *func_80031618(void);
 /* Per-frame step of a cursor effect group: calls func_8002FEA4 with f44/f46/f48; when the countdown f04 of the block at +0x4E0 is 0 it is
  * reloaded from D_8011BD48[rand & 7] and up to three records are made with func_80031618 (kind 5, f3 = 2, f0D = 2) with a position taken
  * from the point table by D_8011BD50[rand & 0xF], otherwise f04 is decremented. Then sets the position (f1C/f1E/f20) of the four records
- * whose addresses are held at +0x504.. from the point table entry D_8011BCC8[2i], with y lowered by D_8011BCC9[2i]. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 2 lines off (the inits of j and of the &c->fx[i] cursor are swapped); the earlier MATCH needed an increment and decrement that cancel (devicelint D2). The assembly-based functest covers countdown, allocations and cursor updates. */
-void func_8010B7A4(u8 *a0) {
-    StgRec *rec = (StgRec *)a0;
-    StgCursorFx *c = (StgCursorFx *)((u8 *)rec + 0x4E0); /* PS1-layout */
-    StgPos pos;
+ * whose addresses are held at +0x504.. from the point D_8011BCC8[i].point, with y lowered by D_8011BCC8[i].drop. */
+void func_8010B7A4(u8 *record_bytes) {
+    StgRec *rec = (StgRec *)record_bytes;
+    StgCursorFx *cursor = &((St17CursorRec *)rec)->cursor;
+    StgPos pos; /* the picked point, lowered */
     u32 i;
-    u32 j;
 
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
-    if (c->f04 == 0) {
+    if (cursor->f04 == 0) {
         /* the table byte is sign-extended into the halfword: without the (s8) it is zero-extended, which shrinks the function from 452 to 444 bytes */
-        c->f04 = (s8)D_8011BD48[rand() & 7];
+        cursor->f04 = (s8)D_8011BD48[rand() & 7];
         for (i = 0; i < 3; i++) {
-            u32 idx = D_8011BD50[rand() & 0xF];
+            u32 point = D_8011BD50[rand() & 0xF];
             StgFx *fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
                 fx->f3 = 2;
-                fx->f38 = *(StgPos *)&((StgEffectPoints *)rec)->points[idx];
+                fx->f38 = ((St17CursorRec *)rec)->points[point];
                 fx->f0D = 2;
             }
         }
     } else {
-        c->f04 = c->f04 - 1;
+        cursor->f04 = cursor->f04 - 1;
     }
-    for (i = 0, j = 0; i < 4; i++, j += 2) {
-        pos = *(StgPos *)&((StgEffectPoints *)rec)->points[D_8011BCC8[j]];
-        pos.y = pos.y - D_8011BCC9[j];
-        PS1_P(StgFx, c->fx[i])->f1C = pos.x;
-        PS1_P(StgFx, c->fx[i])->f1E = pos.y;
-        PS1_P(StgFx, c->fx[i])->f20 = pos.z;
+    for (i = 0; i < 4; i++) {
+        pos = ((St17CursorRec *)rec)->points[D_8011BCC8[i].point];
+        pos.y = pos.y - D_8011BCC8[i].drop; /* NEEDED: the asm stores pos.y to the stack copy and reloads it for f1E; a local for the lowered y: 8 differing lines, 448 B (formlint) */
+        PS1_P(StgFx, cursor->fx[i])->f1C = pos.x;
+        PS1_P(StgFx, cursor->fx[i])->f1E = pos.y;
+        PS1_P(StgFx, cursor->fx[i])->f20 = pos.z;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B7A4);
-#endif
 
 void func_8010BA40(StgRec *obj, s32 slot, s32 angle_idx);
 
