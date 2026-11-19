@@ -52,9 +52,12 @@ remaining row re-measured **linked**, and the store groups S1/S2 measured with t
 ## S1 and S2: declared-type union, linked
 
 "Cast" = the FUNCTIONAL body as written (baseline); "union" = the same body with the group's word access through the declared union
-member. Honest union = whether the game treats the stored pair as one word elsewhere; the counts are every overlay `.s` (st*, shl*)
-load/store at that offset from a non-`sp` base, so any record kind at that offset is included (an upper bound for StgRec); main is
-named where it was checked.
+member. Honest union = whether the game treats the stored pair as one word elsewhere **in the same record kind**. The counts are distinct
+instructions: each load/store at that offset from a non-`sp` base, counted once per overlay and instruction address (the split
+writes some functions to two `.s` files, e.g. st05 `0x8010BC30` in both `nonmatchings/func_8010BBFC.s` and
+`nonmatchings/text_8010AECC/func_8010BBFC.s`; the m7-union1fix figures counted text occurrences, about twice these; corrected
+m7-union1fix2). The verdict column counts **the row's own overlay** (its kind; an overlay may still hold several kinds at that
+offset, so a "mixed" there is an upper bound); figures over all overlays (st*, shl*) are named as such. Main is named where checked.
 
 | group | unit | function | B | word access | cast | union | honest union? |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -66,29 +69,33 @@ named where it was checked.
 | S1 | st1d | `func_80100720` | 512 | `STG_SET_SCALEZ_COLOUR` (0x200, 0) | MATCH | MATCH | no |
 | S1 | st1d | `func_8010ADCC` | 324 | `STG_SET_SCALEZ_COLOUR` (0x1000, 0) | MATCH | MATCH | no |
 | S1 | st1d | `func_8010D27C` | 424 | +0x15C = 0x180 | MATCH | MATCH | no |
-| S2 | shl_05 | `Shl05_initialize_shot` | 616 | +0xC8 = 0 over padC8[2], fCA, padCB | MATCH | MATCH | no: 1 `lw` against 255 `lbu` of fCA |
-| S2 | st00 | `func_8010648C` | 248 | +0x384 four bytes = 0 | MATCH | MATCH | no: bytes in most kinds (about 540 byte accesses at 0x384..0x387 against 4 `lw` / 4 `sw`) |
-| S2 | st04 | `func_801067A8` | 368 | +0x384 / +0x386 halfwords = 0 (`STG_SET_BYTE_PAIR`) | 6 lines | **MATCH** | per kind: st04 uses 0x384/0x386 as halfwords |
-| S2 | st05 | `Stg_init_actor_companion` | 1,152 | +0xA half, comp +0x8 word, comp +0xC = obj +0xC, +0x64 word | MATCH | MATCH | no: bytes f08..f0F, halfwords f64/f66 (227 `sw` / 16 `lw` at +0x64) |
+| S2 | shl_05 | `Shl05_initialize_shot` | 616 | +0xC8 = 0 over padC8[2], fCA, padCB | MATCH | MATCH | no evidence of a pair: in shl_05 this row's `sw` is the only access at 0xC8..0xCB (a word in this kind); the 132 `lbu` of fCA are st09/st0e/st13/st14/st1d |
+| S2 | st00 | `func_8010648C` | 248 | +0x384 four bytes = 0 | MATCH | MATCH | no evidence of a pair: in st00 this row's `sw` is the only access at 0x384..0x387 (all overlays: 282 byte accesses, 2 `lw` / 2 `sw`) |
+| S2 | st04 | `func_801067A8` | 368 | +0x384 / +0x386 halfwords = 0 (`STG_SET_BYTE_PAIR`) | 6 lines | **MATCH** | per kind: st04 uses 0x384/0x386 as halfwords (7 `lhu` / 3 `sh`, no byte or word access) |
+| S2 | st05 | `Stg_init_actor_companion` | 1,152 | +0xA half, comp +0x8 word, comp +0xC = obj +0xC, +0x64 word | MATCH | MATCH | no: in st05 +0x64 is stored as a word (14 `sw`) but never loaded as one (0 `lw`; 25 halfword reads at +0x64, 21 at +0x66), the S1 pattern; +0x08 (4 `lw` / 14 `sw`) and +0x0C (16 `lw` / 35 `sw`) against 1,000+ byte accesses at 0x08..0x0F |
 | S2 | st05 | `func_8012BD2C` | 584 | +0x48 = 0 | MATCH | MATCH | yes in this kind, as a word field, not a pair (R1 below) |
-| S2 | st05 | `func_80121D68` | 628 | halfwords into s32 f90 / f94 | MATCH | MATCH | no: f90..f97 are halfwords in most kinds (`sh` 220/222, `lhu` 48/48, `lw` 6/4) |
-| S2 | st09 | `func_80105870` | 356 | +0x384 = 0x1000, StgWords35C +0x35C / +0x360 | MATCH | MATCH | mixed: +0x35C 107 `lw` / 66 `sw` against 315 halfword accesses |
-| S2 | st0b | `func_801045F8` | 772 | +0x64, +0x44, +0x48 words, +0xA half x2 | MATCH | MATCH | no (pairs of fields cleared together) |
-| S2 | st0b | `func_801048FC` | 2,076 | `StgMultipartActor` +0xA half | 4 lines | 4 lines | no |
-| S2 | st0c | `func_801083C4` | 260 | +0x08, +0x0C words = 0 | 6 lines | 6 lines | no (byte fields) |
-| S2 | st1a | `Stg_actor_init` | 300 | +0x358, +0x35C, +0x368, +0x36C, +0x378 words | 24 lines, 292/300 B | 24 lines | +0x378 yes (38 `lw` / 29 `sw`, 4 `lhu`); the rest mixed |
-| S2 | st1c | `func_80102E3C` | 276 | f70..f73 = 0 (`STG_SET_BYTE_QUAD`), +0x15C | 19 lines, 304/276 B | 19 lines | no |
-| S2 | st1d | `func_80113238` | 1,080 | +0x320 (SVECTOR f320 vx/vy) = 0, as `grp + 0x18` | MATCH | **1 line** | no: the whole-SVECTOR copies (25 `lw` / 20 `sw`) are the struct view |
+| S2 | st05 | `func_80121D68` | 628 | halfwords into s32 f90 / f94 | MATCH | MATCH | no: in st05 halfwords (`sh` 7/7/7 at 0x90/0x92/0x94, `lhu` 1/1/1) against 1 `lw` / 1 `sw` at 0x90 and 1 `sw` at 0x94 |
+| S2 | st09 | `func_80105870` | 356 | +0x384 = 0x1000, StgWords35C +0x35C / +0x360 | MATCH | MATCH | mixed in st09: +0x35C 14 `lw` / 7 `sw` against 3 `sh` and 7 halfword accesses at 0x35E; +0x360 2 `sw` / 1 `swr` against 4 halfword accesses; +0x384 1 `lw` / 1 `sw` against 47 byte and 5 halfword accesses at 0x384..0x387 |
+| S2 | st0b | `func_801045F8` | 772 | +0x64, +0x44, +0x48 words, +0xA half x2 | MATCH | MATCH | no (pairs of fields cleared together): in st0b +0x64 3 `lw` / 6 `sw` against 19 halfword accesses (none at 0x66); +0x44 1 `lw` / 2 `sw` against 87 at 0x44 and 42 at 0x46; +0x48 2 `lw` / 3 `sw` against 42 at 0x48 and 3 at 0x4A |
+| S2 | st0b | `func_801048FC` | 2,076 | `StgMultipartActor` +0xA half | 4 lines | 4 lines | no: its own record type (counts at 0x08 in st0b mix kinds: 19 `lw` / 21 `sw` against 125 halfword and 723 byte accesses at 0x08..0x0B) |
+| S2 | st0c | `func_801083C4` | 260 | +0x08, +0x0C words = 0 | 6 lines | 6 lines | no (byte fields): in st0c +0x08 2 `lw` / 3 `sw` against 359 byte and 40 halfword accesses at 0x08..0x0B; +0x0C 1 `lw` / 8 `sw` against 117 byte accesses at 0x0C..0x0F |
+| S2 | st1a | `Stg_actor_init` | 300 | +0x358, +0x35C, +0x368, +0x36C, +0x378 words | 24 lines, 292/300 B | 24 lines | no: in st1a +0x378 is a word field (4 `lw` / 4 `sw`, no halfword access in st1a; the halfword users of +0x378 are the st0e and st19 countdowns, another kind); +0x368 mostly a word (5 `lw` / 3 `sw`, 1 `lhu`); +0x358, +0x35C, +0x36C mixed in st1a (+0x35C 7 `lw` / 4 `sw` against 14 halfword reads and 15 `sh`) |
+| S2 | st1c | `func_80102E3C` | 276 | f70..f73 = 0 (`STG_SET_BYTE_QUAD`), +0x15C | 19 lines, 304/276 B | 19 lines | no evidence of a pair: in st1c this row's `sw` at 0x70 is the only access at 0x70..0x73 |
+| S2 | st1d | `func_80113238` | 1,080 | +0x320 (SVECTOR f320 vx/vy) = 0, as `grp + 0x18` | MATCH | **1 line** | no: in st1d +0x320 is only ever a word (3 `lw` / 1 `sw`, no halfword access in st1d): the whole-SVECTOR copies are the struct view |
 
-- **S1: 8 rows, 3,260 B; cast 8 MATCH, union 8 MATCH. Not an honest union:** the word at +0x15C is only ever stored (590 overlay `sw`,
-  no `lw` in the overlays or main); its halves are read alone: f15E as the colour (70 `lh` + 109 `lhu` at +0x15E), the scale z in main
-  (`lh` x6 / `lhu` x1 at 0x15C). Two fields stored together, so the existing pair macro `STG_SET_SCALEZ_COLOUR` is the form, and the
+- **S1: 8 rows, 3,260 B; cast 8 MATCH, union 8 MATCH. Not an honest union:** the word at +0x15C is only ever stored (321 distinct
+  overlay `sw` and 1 in main; no word load at +0x15C in any overlay or in main); its halves are read alone: f15E as the colour
+  (36 `lh` + 55 `lhu` at +0x15E in the overlays, 2 `lh` in main), the scale z in main (3 `lh` / 1 `lhu` at 0x15C), and 25 overlay
+  `sh` store +0x15C alone. This holds in each row's overlay (no `lw` at +0x15C anywhere), so the aggregate is also the per-kind answer. Two fields stored together, so the existing pair macro `STG_SET_SCALEZ_COLOUR` is the form, and the
   2026-11-04 refusal of a +0x15C union stands on the evidence too.
 - **S2: 13 rows, 8,716 B; cast 8 MATCH, union 8 MATCH, not the same 8.** The declared union changes the code in two rows:
   - st04 `func_801067A8`: the cast form (`STG_SET_BYTE_PAIR(obj->pad384[0], obj->f385, 0, 0)`, a `*(u16 *)&` of a byte-array element)
-    schedules the two `sh zero` stores at +0x384/+0x386 two slots later than the original (6 lines); `obj->u384.h.h384 = 0` /
-    `h.h386 = 0` puts them where the original has them: MATCH. **Found work:** st04 keeps halfwords at 0x384/0x386 (the header's own
-    comment), so a st04 kind view with two `u16` fields there (no union needed) may make this 368 B function MATCHING; its other stores
+    schedules the two `sh zero` stores at +0x384/+0x386 two slots later than the original (6 lines); with the declared-union
+    header, `obj->u384.h.h384 = 0` / `h.h386 = 0` puts them where the original has them: MATCH. The MATCH is for that **combined
+    variant**: the trial also changed this file's other `StgRec` accesses to their union paths and the `STG_SET_SCALEZ_COLOUR`
+    expansion the function also calls (`src/ovl/st04/text_801061D8.c:448`). That the two +0x384/+0x386 stores alone move the
+    schedule is a hypothesis, not measured (an st04-only halfword variant with the rest held fixed was not built). **Found work:** st04 keeps halfwords at 0x384/0x386 (the header's own
+    comment), so a st04 kind view with two `u16` fields there (no union needed) may make this 368 B function MATCHING (that variant would also test the hypothesis); its other stores
     are the allowed pair macros.
   - st1d `func_80113238`: the original stores through the group base, `sw zero,0x18(s2)`; `rec->u320.w[0]` stores `0x320(s0)` from the
     record (1 line). Only a typed view of the +0x308 group record (its SVECTOR at +0x18) could keep the base register.
@@ -139,7 +146,7 @@ No main record is read as a word over a halfword pair in these functions, so no 
 | R1 per-kind word reads | 3 (1: st0e `func_8010645C`) | 1,548 | 3 (`8012BF74`, `801220E8`, st1a `80116C10`) | no | recommendation withdrawn (above) |
 | R2 local / group word reads | 6 | 4,112 | 5 (`8011602C`, st09 `80107334`, `80107AF0`, `8010B988`, `80111C1C`); `801058E4` 25 lines | no | not union cases (local copies, raw group views) |
 | S1 +0x15C word then f15E | 8 (3) | 3,260 | 8 | union 8 MATCH | not an honest union; pair macro |
-| S2 constant words over fields | 13 (3) | 8,716 | 8 | union 8 MATCH (st04 gained, st1d lost) | honest only at st05 +0x48 (a word field) and +0x378 |
+| S2 constant words over fields | 13 (3) | 8,716 | 8 | union 8 MATCH (st04 gained in the combined variant, st1d lost) | per kind, no honest pair union: st05 +0x48 and st1a +0x378 are word fields; st04 0x384/0x386 halfword fields |
 | S3 StgPos copy to +0x364 | 0 (6) | 0 | — | — | all six are lane4's |
 | S4 MATRIX words | 3 | 1,100 | 2 (st00 `801164A8`, st02 `80105AB8`); st1a `80121ED4` 22 lines | no | MATRIX padding (refused 11-10) |
 | S5 other records / globals | 3 | 2,372 | 2 (st17 `80106B70`, `8010702C`); st1a `80103ECC` 46 lines | no | — |
