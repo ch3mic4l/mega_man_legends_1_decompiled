@@ -1394,34 +1394,31 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CDE4);
 /* Checks the primary linked record for nonnegative f6E, then steps
  * animation when allowed and places two other live records at actor points.
  * Otherwise selects f08 = 2; the actor identities are unknown. */
-#ifdef NON_MATCHING
 void func_8010CF78(u8 *hdr) {
     StgRec *main_slot = (StgRec *)func_80036294(((StgRec *)hdr)->f0C);
-    StgRec *link;
+    StgRec *links[2]; /* frame R2 (user 2026-11-11): the asm stores both func_80036294 results to sp+0x10 and sp+0x14 (`sw v0,0x10(sp)`,
+                       * `sw v0,0x14(sp)`) and nothing reads them back, so the original kept the two links in a memory array (0x20 frame) */
 
     if (main_slot->f6E >= 0) {
         if (!(main_slot->f0C & 1)) {
             func_80032488(hdr);
         }
         if (((StgRec *)hdr)->f0D > 0) {
-            link = (StgRec *)func_80036294(((StgRec *)hdr)->f0D);
-            if (link->f6E >= 0) {
-                link->pos = *(StgPos *)&((StgRec *)hdr)->f180[1];
+            links[0] = (StgRec *)func_80036294(((StgRec *)hdr)->f0D);
+            if (links[0]->f6E >= 0) {
+                links[0]->pos = *(StgPos *)&((StgRec *)hdr)->f180[1];
             }
         }
         if ((s8)((StgRec *)hdr)->f0E > 0) {
-            link = (StgRec *)func_80036294((s8)((StgRec *)hdr)->f0E);
-            if (link->f6E >= 0) {
-                link->pos = *(StgPos *)&((StgRec *)hdr)->f180[2];
+            links[1] = (StgRec *)func_80036294((s8)((StgRec *)hdr)->f0E);
+            if (links[1]->f6E >= 0) {
+                links[1]->pos = *(StgPos *)&((StgRec *)hdr)->f180[2];
             }
         }
     } else {
         ((StgRec *)hdr)->f08 = 2;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CF78);
-#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010D084(u8 *rec) {
