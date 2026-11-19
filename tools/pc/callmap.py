@@ -11,13 +11,14 @@ that build and runs `merge` in the farm job; the merged table comes back as call
       (Game_stage, title-controller entry D_800C1B61[0], Game_work state/sub, Scene_work active byte and scene mode byte 1), the
       caller chain of that first call (from the ancestry the hook kept for it: callers up to the first named one, `?` where a frame
       is unknown), the last leg/pass and the callers over all calls (the function holding each call site) with their counts.
-      Every manifest entry must have its leg table: a missing one is named and nothing is written (exit 1).
+      Every manifest entry must have its leg table, whole: a missing one, or one whose column header is not the writer's or whose data
+      rows differ from its `functions=` count, or that ends mid-row (a cut-short write), is named and nothing is written (exit 1).
   callmap.py evidence --table TABLE.tsv SRC.c [SRC.c ...] [--all] [--tsv]
       one evidence row per function the source files define (default: the `func_` ones only): the merged facts (the scene as `off`
       or `mode N`) plus the nearest named caller of the first call (its own chain, never one joined from aggregate counts) or
       `never called`.
 
-Exit 0, 1 when a manifest entry has no leg table, 2 on a setup error. Test: tests/test_callmap.py.
+Exit 0, 1 when a manifest entry has no leg table or a cut-short one, 2 on a setup error. Test: tests/test_callmap.py.
 """
 import argparse
 import bisect
@@ -77,15 +78,38 @@ def first_chain(addrs, syms, ancestry):
     return chain + ['?']
 
 
+LEG_COLUMNS = ('fn', 'count', 'first_pass', 'last_pass', *CONTEXT, 'site_over', 'sites', 'ancestry')
+
+
+class LegError(Exception):
+    """A leg table that is there but not whole (m7-callmap1fix2): the merge names the leg and writes nothing (exit 1)."""
+
+
 def read_leg(path):
-    """[{fn, count, first_pass, last_pass, stage.., site_over, sites: [(addr, count)]}] of one leg table."""
+    """[{fn, count, first_pass, last_pass, stage.., site_over, sites: [(addr, count)]}] of one leg table. The column header must be the
+    writer's, the data rows exactly the `functions=` count of the first line, the last row ended: a table cut short (or run long) is a
+    LegError."""
     rows = []
-    lines = Path(path).read_text().splitlines()
+    text = Path(path).read_text()
+    lines = text.splitlines()
     if not lines or not lines[0].startswith('# callmap 2 '):
         raise SetupError(f'{path}: not a callmap table')
-    header = lines[1].split('\t')
-    for line in lines[2:]:
-        r = dict(zip(header, line.split('\t')))
+    if not text.endswith('\n'):
+        raise LegError(f'{path}: the last line has no newline (a write cut mid-row)')
+    fields = dict(f.split('=', 1) for f in lines[0][len('# callmap 2 '):].split() if '=' in f)
+    if not fields.get('functions', '').isdigit():
+        raise LegError(f'{path}: no functions= count in the first line')
+    if len(lines) < 2 or tuple(lines[1].split('\t')) != LEG_COLUMNS:
+        raise LegError(f'{path}: the column header is missing or not the writer\'s')
+    declared, data = int(fields['functions']), lines[2:]
+    if len(data) != declared:
+        raise LegError(f'{path}: {len(data)} data rows, the writer declared functions={declared} (a cut-short or overlong table)')
+    header = LEG_COLUMNS
+    for n, line in enumerate(data, 3):
+        cells = line.split('\t')
+        if len(cells) != len(header):
+            raise LegError(f'{path}:{n}: {len(cells)} cells, {len(header)} columns (a cut-short row)')
+        r = dict(zip(header, cells))
         sites = [s.split(':') for s in r.get('sites', '').split(',') if s]
         fn = int(r['fn'], 16)
         anc = r.get('ancestry', '').split(',')
@@ -212,7 +236,14 @@ def main(argv=None):
             if missing:     # m7-callmap1fix: a leg without its table would read as `never called`; no merged table then
                 print(f'callmap: error: {len(missing)} of {len(ids)} manifest entries have no leg table: {", ".join(missing)}', file=sys.stderr)
                 return 1
-            table = merge(nm_text, [(i, read_leg(found[i])) for i in ids])
+            legs = []
+            for i in ids:
+                try:
+                    legs.append((i, read_leg(found[i])))
+                except LegError as exc:     # m7-callmap1fix2: a short table would read as fewer functions called; no merged table
+                    print(f'callmap: error: leg {i}: {exc}', file=sys.stderr)
+                    return 1
+            table = merge(nm_text, legs)
             write_table(table, a.out)
             print(f'callmap: {len(table)} functions from {len(ids)} legs -> {a.out}'
                   + (f' (left out, no entry: {", ".join(stray)})' if stray else ''))

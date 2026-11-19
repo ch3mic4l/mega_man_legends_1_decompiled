@@ -153,3 +153,36 @@ def test_not_a_table_is_an_error(tmp_path):
     legs, _ = fixture(tmp_path)
     (legs / 'a.callmap.tsv').write_text('junk\n')
     assert merge(tmp_path, legs, tmp_path / 't.tsv') == 2
+
+
+def test_cut_short_leg_fails(tmp_path, capsys):
+    """A v2 leg table whose data rows differ from its writer's functions= count, or whose column header is not the writer's, fails the
+    merge with the leg named and writes nothing (m7-callmap1fix2, review finding 1)."""
+    legs, _ = fixture(tmp_path)
+    out = tmp_path / 't.tsv'
+    cut = LEG_A.split('\n')
+    (legs / 'a.callmap.tsv').write_text('\n'.join(cut[:2]) + '\n')         # first line and column header, no data row
+    assert merge(tmp_path, legs, out) == 1
+    err = capsys.readouterr().err
+    assert 'leg a:' in err and '0 data rows, the writer declared functions=2' in err
+    assert not out.exists()
+    (legs / 'a.callmap.tsv').write_text('\n'.join(cut[:3]) + '\n')         # one of the two rows
+    assert merge(tmp_path, legs, out) == 1
+    assert '1 data rows, the writer declared functions=2' in capsys.readouterr().err
+    (legs / 'a.callmap.tsv').write_text(LEG_A + LEG_A.split('\n')[2] + '\n')  # one row too many
+    assert merge(tmp_path, legs, out) == 1
+    assert '3 data rows, the writer declared functions=2' in capsys.readouterr().err
+    (legs / 'a.callmap.tsv').write_text(cut[0] + '\n')                     # first line only: no column header
+    assert merge(tmp_path, legs, out) == 1
+    err = capsys.readouterr().err
+    assert 'leg a:' in err and 'column header is missing' in err
+    (legs / 'a.callmap.tsv').write_text(LEG_A[:-20])                       # the last row cut mid-line
+    assert merge(tmp_path, legs, out) == 1
+    assert 'the last line has no newline' in capsys.readouterr().err
+    (legs / 'a.callmap.tsv').write_text(LEG_A[:-25] + '\n')                # cut mid-row, then a newline: too few cells
+    assert merge(tmp_path, legs, out) == 1
+    assert 'a cut-short row' in capsys.readouterr().err
+    assert not out.exists()
+    (legs / 'a.callmap.tsv').write_text(LEG_A)
+    assert merge(tmp_path, legs, out) == 0
+
