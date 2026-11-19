@@ -255,7 +255,7 @@ void func_80100ACC(ObjHdr *hdr) {
 void func_8002F9EC(u8 *rec, u8 *key);
 u8 *Stg_row_table_alloc(StgRec *arg0, s8 arg1, u8 *arg2);
 
-/* The block func_80100BD0 sets up (its second argument, the record's 0x328 group; PS1-layout, offsets from the block): a flag
+/* The block St17_init_row_table sets up (its second argument, the record's 0x328 group; PS1-layout, offsets from the block): a flag
  * halfword, three row positions from 0xC, three more from 0x24 and three word pairs from 0x3C, one entry per row. */
 typedef struct {
     u8 pad0[4];
@@ -270,7 +270,7 @@ PS1_LAYOUT(St17RowBlk, 0x54);
 /* Set-up of a stage object and its three-entry block in blk (entries 8 bytes apart): flags 0x42, the 0x200 size words and
  * colour, then for entry i the halfwords x, y, 0x200 at +0xC, 0, y - 200, (i - 1) * 400 - 200 at +0x24 and two cleared words
  * at +0x3C; entry 0's x moves 0x100 left and entry 1's 0x100 right before Stg_row_table_alloc builds from +0xC. Counts byte +8. */
-void func_80100BD0(StgRec *obj, u8 *blk_arg) {
+void St17_init_row_table(StgRec *obj, u8 *blk_arg) {
     St17RowBlk *blk = (St17RowBlk *)blk_arg;
     s8 i; /* stays s8: the asm sign-extends it each pass; s32 changes 26 lines and shrinks the function from 284 to 248 B */
 
