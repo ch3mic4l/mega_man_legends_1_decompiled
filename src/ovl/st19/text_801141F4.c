@@ -451,7 +451,7 @@ void func_80114690(void *arg0, StgInitB *arg1, s32 arg2);
  * the word at +0x10 of D_800C4C48 with fixed values and calls func_80114668 / func_80114690 on the
  * sub-record with fixed indices. Finally func_801146B8 and an increment of the first halfword of
  * the sub-record. */
-/* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is held in a saved register across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
+/* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
 void func_801141F4(ObjHdr *h) {
     SceneRec *scene;
     StgInit *sub;
@@ -1190,7 +1190,7 @@ void func_80116060(void *arg0, StgInitA *arg1, s32 arg2);
  * each case compares the word at +0x10 of D_800C4C48 with fixed values and calls func_80116060 /
  * func_80116038 on the sub-record with fixed indices. Finally func_80116088 and an increment of
  * the first halfword of the sub-record. */
-/* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is held in a saved register across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
+/* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
 void func_801158C4(ObjHdr *h) {
     SceneRec *scene;
     StgInit *sub;
