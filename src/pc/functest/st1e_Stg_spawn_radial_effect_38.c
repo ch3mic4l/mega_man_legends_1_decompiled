@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets and values read by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80101930(center_xz, heading, radial_speed, variant)` of the st1e overlay (src/ovl/st1e/text.c; the C symbol of the PC build is
- * st1e__func_80101930). The asm:
+/* Equivalence test of the FUNCTIONAL `Stg_spawn_radial_effect_38(center_xz, heading, radial_speed, variant)` of the st1e overlay (src/ovl/st1e/text.c; the C symbol of the PC build is
+ * st1e__Stg_spawn_radial_effect_38). The asm:
  *   p = func_80031518(); p == NULL: return NULL; otherwise v = byte p+0; byte +2 = 0x38, +3 = variant, +0 = v | 1; word +0xCC = center_xz[0]; z = center_xz[1];
  *   halfwords +0xDC = 0, +0xDE = heading, +0xE0 = radial_speed; word +0xD4 = z; return p.
  * func_80031518 is a recording double (wraps.c ft_hook_func_80031518) returning a ps1ram record or NULL. center_xz points into ps1ram, sometimes inside the new record, so the
@@ -22,7 +22,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-StgRec *st1e__func_80101930(s32 *center_xz, s16 heading, s16 radial_speed, s8 variant);
+StgRec *st1e__Stg_spawn_radial_effect_38(s32 *center_xz, s16 heading, s16 radial_speed, s8 variant);
 
 #define REC 0x001F0000u
 #define SRC 0x001F0400u
@@ -79,7 +79,7 @@ static long model(u8 *ram, u32 src, u32 heading, u32 speed, u32 variant, int fla
     return (long)REC;
 }
 
-void functest_st1e_func_80101930(void) {
+void functest_st1e_Stg_spawn_radial_effect_38(void) {
     u8 *saved = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE), *fl = malloc(PS1_RAM_SIZE);
     u32 s = 0x101930u;
     int diff[NFLAW] = {0};
@@ -127,7 +127,7 @@ void functest_st1e_func_80101930(void) {
 
         calls = 0;
         ft_hook_func_80031518 = alloc;
-        got = st1e__func_80101930((s32 *)(ps1ram + src), (s16)heading, (s16)speed, (s8)variant);
+        got = st1e__Stg_spawn_radial_effect_38((s32 *)(ps1ram + src), (s16)heading, (s16)speed, (s8)variant);
         ft_hook_func_80031518 = NULL;
         FT_CHECK(calls == 1);
         FT_CHECK((got == NULL ? -1L : (long)((u8 *)got - ps1ram)) == mret);

@@ -657,14 +657,14 @@ What happens elsewhere (measured on the loader rename):
 | `st1e 0x801031D8` | `Stg_finish_sprite_scroll` | func | behaviour (m7-solsw91): D_801058DC state 2 increments scene byte +5 and releases scroll record; no family; `rename.py`. |
 | `st1e 0x8010320C` | `Stg_draw_scroll_sprite` | func | behaviour (m7-solsw91): called three times per row by the pool scroll; emits/links an FT4 from sprite UVs; no family; `rename.py`. |
 | `st1e 0x80105330` | `Stg_scroll_sprite_data` | data | behaviour (m7-solsw91): 195 four-byte sprite entries then 168 four-byte scroll rows; users confined to pool and its PC fixture; `rename.py`. |
-| `st1e 0x801000AC` | `Stg_install_object_tables` | func | proposed (m7-solsw91): Installs six object-table addresses in scratchpad 0x58..0x6C and clears D_800B5320. |
+| `st1e 0x801000AC` | `Stg_install_object_tables` | func | behaviour (m7-names62 r1): Installs six object-table addresses in scratchpad 0x58..0x6C and clears D_800B5320. |
 | `st1e 0x8010029C` | `Stg_dispatch_entry_controller` | func | proposed (m7-solsw91): Stage/entry bytes select a nested handler table; invokes it on D_800989F8. |
 | `st1e 0x80101118` | `Scene_call_active_handler` | func | proposed (m7-solsw91): Unless f08 is 0xFF, calls word 1 of the callback table at fA4 on the record. |
-| `st1e 0x80101158` | `Stg_step_scene_controller` | func | proposed (m7-solsw91): Waits for player/fade/cue, starts the script, steps callbacks, then prepares a stage-0x15 request. |
-| `st1e 0x80101930` | `Stg_spawn_radial_effect` | func | proposed (m7-solsw91): Allocates kind 0x38; stores center x/z, zero radius, heading and radial speed, consumed by func_801019C0. |
-| `st1e 0x801019C0` | `Stg_step_radial_effect` | func | proposed (m7-solsw91): Grows fDC by fE0; positions x/z around fCC/fD4 using sine/cosine of fDE; updates position and matrix. |
+| `st1e 0x80101158` | `Stg_step_scene_controller` | func | behaviour (m7-names62 r1): Waits for player/fade/cue, starts the script, steps callbacks, then prepares a stage-0x15 request. |
+| `st1e 0x80101930` | `Stg_spawn_radial_effect_38` | func | behaviour (m7-names62 r1): Allocates kind 0x38 and stores its center x/z, zero radius, heading and radial speed. |
+| `st1e 0x801019C0` | `Stg_step_radial_effect` | func | behaviour (m7-names62 r1): Grows fDC by fE0; positions x/z around fCC/fD4 using sine/cosine of fDE; updates position and matrix. |
 | `st1e 0x8010033C` | `Stg_request_entry` | func | behaviour (m7-solsw91): stage 0x1E + entry request; `stgreq_ids.h`, six pool callers; `rename.py`. |
-| `st1e 0x80101078` | `Stg_start_scene_script` | func | behaviour (m7-solsw91): state 3 of `func_80101158`; starts D_8010496C, spawns 12 actors + kind-6 effect; `rename.py`. |
+| `st1e 0x80101078` | `Stg_start_scene_script` | func | behaviour (m7-solsw91): state 3 of `Stg_step_scene_controller`; starts D_8010496C, spawns 12 actors + kind-6 effect; `rename.py`. |
 | `main 0x8003BE6C` | `Actor_reset_stage` (proposed; `func_8003BE6C` retained) | func | behaviour: reset an actor for a stage, copying its D_8008A04C row (func_800425FC) and restoring defaults or Cd_sector_ring save fields. MATCHING, m7-solsw50 r1; a complete rename reaches PC fixtures outside this worker's source pool. |
 | `st05 0x801090AC` | `Stg_turn_relative_to_player` | func | behaviour: updates the heading from the player and object positions through `func_80031BEC`. Same 236 B body as the named st03 copy at `0x8010641C`. MATCHING (D7 R2). [m7-names55 r1](naming-log.md#m7-names55-r1) |
 | `main 0x80013578` | `Title_toggle_stage` (proposed; `func_80013578` retained) | func | m7-solsw20 r1: title task kind 0 toggles task byte 3, selects stage 1 or 7, clears the sub-index, writes the transition byte and restarts the main task; MATCHING. A complete rename reaches PC fixtures outside this worker's source pool. |
@@ -2576,6 +2576,21 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st09 0x8010A68C`, `st1d 0x80113788`, `st09 0x8011661C`, `st13 0x8010405C`, `st09 0x8010BED8`, `st09 0x8010E94C`, `st05 0x801090AC`, `st11 0x80101218`, `st14 0x80111330` | kept (no honest name yet) | funcs | MATCHING (m7-rul111c r1, D7 R1/R2 and small Q5; the F789 pair st13 0x80100CA0 / st1a 0x80116874 went back to FUNCTIONAL in r2): per-frame steps, timed step handlers and init steps of stage objects whose kind the code does not show; comments and locals in [the log](naming-log.md#m7-rul111c-r1). |
 | `main 0x8003B4BC`, `main 0x8003B540` | `Stage_choice_increment`, `Stage_choice_set` | func | behaviour (m7-retry34a r1, MATCHING): the setters of the 2-bit stage choice in `D_800BD3B8` that `func_8003B2D4` reads (increment with a full-choice test; set unmasked); the names proposed in m7-solsw2 are applied now that both match. "Stage choice" is the working name of the comments, not a Capcom name; the getter keeps its `func_` name |
 | `main 0x80046A0C` | `Stage_effect_pickup_test` (was `func_80046A0C`) | func | behaviour (m7-retry34a r1, MATCHING): the pick-up test of a stage effect record (the closing step of its four movers): the player inside the record's box (reach `D_80097EEC[kind][entry]`) sets f08 = 5 and hands the row's amount to `Game_zenny_add` (kind 0) or `func_80043340`. "Stage effect" is the working name of the comments (as `Stage_effect_spray`, proposed), not a Capcom name |
+| `st1c 0x8010001C` | `Stg_install_object_tables` | func | Stores six object table addresses in scratchpad 0x58..0x6C and clears D_800B5320. Identical to the st16 copy in the family scan. |
+| `st1c 0x80100360` | `St1c_scene_flag_score_band` | func | Totals the weights of set scene flags 0x38..0x3F and returns the 0..3 band used by two scene handlers. |
+| `st1c 0x80103C8C` | `St1c_scene_flag_weights` | data | The score helper indexes this byte table directly by scene flag. |
+| `st1c 0x80102DF8` | `St1c_first_set_flag_index_54B` | func | Returns the first set flag's index relative to 0x54B, or 0xFF when all eight are clear. |
+| `st15 0x80100CC8` | `St15_apply_vertex_pair_0F_10` | func | Resets the script counter and applies the current value to vertices 0x0F and 0x10. |
+| `st15 0x80100D24` | `St15_apply_vertex_pair_11_12` | func | Resets the script counter and applies the current value to vertices 0x11 and 0x12. |
+| `st15 0x801011FC` | `St15_apply_vertex_pair_10_11` | func | Resets the script counter and applies the current value to vertices 0x10 and 0x11. |
+| `st15 0x80101258` | `St15_apply_vertex_pair_12_13` | func | Resets the script counter and applies the current value to vertices 0x12 and 0x13. |
+| `st15 0x80100EA8` | `St15_trigger_vertex_scripts_0F_12` | func | Compares two six-byte schedules against scene keys, selects scripts for pairs 0x0F/0x10 and 0x11/0x12, and advances the matching cursors. |
+| `st15 0x801013DC` | `St15_trigger_vertex_scripts_10_13` | func | Compares two six-byte schedules against scene keys, selects scripts for pairs 0x10/0x11 and 0x12/0x13, and advances the matching cursors. |
+| `st15 0x80108504` | `St15_vertex_schedule_0F_10` | data | Points to the next six-byte scene trigger for vertices 0x0F and 0x10. |
+| `st15 0x80108508` | `St15_vertex_schedule_11_12` | data | Points to the next six-byte scene trigger for vertices 0x11 and 0x12. |
+| `st15 0x8010851C` | `St15_vertex_schedule_10_11` | data | Points to the next six-byte scene trigger for vertices 0x10 and 0x11. |
+| `st15 0x80108520` | `St15_vertex_schedule_12_13` | data | Points to the next six-byte scene trigger for vertices 0x12 and 0x13. |
+
 
 ## Per-task naming notes
 
@@ -2598,7 +2613,7 @@ add rows of the table above here.
 | st18 `D_801078B4 / D_801078BC` | `Stg_vertex5_script_{10,12}` | data (proposed) | These proposed script names require a separate lint-clearing body edit. |
 | st18 `D_801078B8 / D_801078C0` | `Stg_vertex5_ticks_{10,12}` | data (proposed) | These proposed script names require a separate lint-clearing body edit. |
 | st18 `D_801078C4 / D_801078C8` | `Stg_vertex5_schedule_10 / Stg_vertex5_schedule_12` | data | These cursors address six-byte scene triggers for slot 5. |
-| `st16 8010009C` | `Stg_install_object_tables` | func | The proposed name denotes the installer of six scratchpad object tables. |
+| `st16 0x8010009C` | `Stg_install_object_tables` | func | Installs six scratchpad object tables and clears D_800B5320. The family scan identifies the same body in st1c. |
 | `st16 80100280` | `Stg_dispatch_entry` | func | The proposed name denotes stage and entry table dispatch. |
 | `st16 80100668,80100C44` | `Stg_dispatch_entry_{A,B}_step` | func | The proposed names denote active dispatch through word 1 at fA4. |
 | `st16 80100970` | `Stg_request_0A` | func | The proposed name denotes request code 0x0A; its caller is frozen. |
@@ -2611,28 +2626,46 @@ add rows of the table above here.
 | `st16 801014A4,80101F34,80101F84` | `Stg_select_vertex_{A,B,C}_first_script` | func | The proposed names denote selection and reset of the first byte scripts. |
 | `st16 801014CC,80101F5C,80101FAC` | `Stg_select_vertex_{A,B,C}_second_script` | func | The proposed names denote selection and reset of the second byte scripts. |
 | `st16 801014F4,80101FD4` | `Stg_step_vertex_{A,B}_scripts` | func | The proposed names denote vertex updates with script hold and loop controls. |
-| `st16 801022C0` | `StgFx_step_radial_fall` | func | The proposed name denotes parent-relative radial motion under acceleration. |
-| `st16 8010244C` | `StgFx_init_particle_emitter` | func | The proposed name denotes type-6 sprite and radial-state initialization. |
+| `st16 0x801022C0` | `StgFx_step_radial_fall` | func | Updates parent-relative radial motion under acceleration and frees the effect below zero radius. |
+| `st16 0x8010244C` | `StgFx_init_particle_emitter` | func | Initializes the type-6 emitter sprite and radial state. |
 | `st16 801024B8` | `StgFx_step_particle_emitter` | func | The proposed name denotes rotated attachment and four-tick particle emission. |
-| `st16 80102730` | `StgFx_init_attached_sprite` | func | The proposed name denotes initialization of stage-specific sprite words and tint. |
-| `st16 80102788` | `StgFx_step_attached_sprite` | func | The proposed name denotes rotated attachment and a four-frame sprite cycle. |
-| `st16 8010291C` | `StgFx_step_growing_fade` | func | The proposed name denotes an eight-tick fade with size capped at 0x120. |
+| `st16 0x80102730` | `StgFx_init_attached_sprite` | func | Initializes the attached sprite texture words and tint, and resets its frame. |
+| `st16 0x80102788` | `StgFx_step_attached_sprite` | func | Updates the parent-relative position and advances the four-frame sprite cycle. |
+| `st16 0x8010291C` | `StgFx_step_growing_fade` | func | Steps the tint table, grows the sprite up to 0x120 and frees it at tick eight. |
 | `st16 801029E4` | `Stg_advance_record_state` | func | The proposed name denotes incrementing record byte 0x08. |
-| `st16 801029F8` | `StgFx_spawn_sprite_pair` | func | The proposed name denotes parent-relative sprites with sizes 0x90 and 0x24. |
+| `st16 0x801029F8` | `StgFx_spawn_sprite_pair` | func | Allocates two parent-relative type-6 sprites with sizes 0x90 and 0x24. |
 | st16 `StgScriptCur` | `script/value/previous/index_{10,12}` | fields (proposed) | The proposed names describe both byte-script cursors; member names stay unchanged. |
 | `st16 80102CF4` | `StgFx_spawn_attached` | func | The proposed name denotes type-6 allocation with parent, offset and variant. |
 | `st16 80102E58` | `Stg_anim_step` | func | The proposed name denotes entry timing and palette stepping. |
 | `st16 801030B4` | `Stg_anim_advance_entry` | func | The name is proposed because lint needs a body edit. |
-| `st18 80100004` | `Stg_install_object_tables` | func | The proposed name denotes the installer of six scratchpad object tables. |
+| `st18 0x80100004` | `Stg_install_object_tables` | func | Writes six scratchpad table pointers and clears D_800B5320. |
 | `st18 801001E8` | `Stg_dispatch_entry` | func | The proposed name denotes stage and entry table dispatch. |
-| `st18 801007C0,8010131C` | `Stg_apply_slot{5,6}_vertex_pair_10` | func | The proposed names denote updates to vertex pair 0x110010. |
-| `st18 8010081C,80101378` | `Stg_apply_slot{5,6}_vertex_pair_12` | func | The proposed names denote updates to vertex pair 0x130012. |
+| `st18 0x801007C0` | `Stg_apply_slot5_vertex_pair_10` | func | Resets tick and applies script byte to 0x110010. |
+| `st18 0x8010131C` | `Stg_apply_slot6_vertex_pair_10` | func | Resets tick and applies script byte to 0x110010. |
+| `st18 0x8010081C` | `Stg_apply_slot5_vertex_pair_12` | func | Resets tick and applies script byte to 0x130012. |
+| `st18 0x80101378` | `Stg_apply_slot6_vertex_pair_12` | func | Resets tick and applies script byte to 0x130012. |
 | `st18 80100878,801013D4` | `Stg_step_slot{5,6}_vertex_scripts` | func | The name is proposed because lint needs a body edit. |
-| `st18 801009A0,801014FC` | `Stg_trigger_slot{5,6}_vertex_scripts` | func | The proposed names denote script selection from six-byte scene triggers. |
-| `st18 80100AE8` | `Stg_init_vertex_schedule_and_brightness` | func | The proposed name denotes schedule initialization and 24 brightness stores. |
-| `st18 80100B74,80100BC0,80100C0C,80100C58,80100CA4,80100DCC,80100E18,80100E64,80100EB0` | `Stg_start_animation_{10,11,12,13,14,17,18,19,1A}` | func | The proposed names identify one-shot animation selection in address order. |
-| `st18 801016B8,80101704,80101750,8010179C,801017E8,80101834,80101880,801018CC` | `Stg_start_animation_{1,2,3,4,5,6,7,8}` | func | The proposed names identify one-shot animation selection in address order. |
-| `st18 80101918` | `Stg_step_scheduled_animation` | func | The proposed name denotes phase, animation and vertex-schedule updates. |
+| `st18 0x801009A0` | `Stg_trigger_slot5_vertex_scripts` | func | Selects scripts from six-byte scene entries and steps them. |
+| `st18 0x801014FC` | `Stg_trigger_slot6_vertex_scripts` | func | Selects scripts from six-byte scene entries and steps them. |
+| `st18 0x80100AE8` | `Stg_init_vertex_schedule_and_brightness` | func | Sets schedule cursors and 24 brightness halfwords. |
+| `st18 0x80100B74` | `Stg_start_animation_10` | func | Starts 0x10 once at state zero. |
+| `st18 0x80100BC0` | `Stg_start_animation_11` | func | Starts 0x11 once at state zero. |
+| `st18 0x80100C0C` | `Stg_start_animation_12` | func | Starts 0x12 once at state zero. |
+| `st18 0x80100C58` | `Stg_start_animation_13` | func | Starts 0x13 once at state zero. |
+| `st18 0x80100CA4` | `Stg_start_animation_14` | func | Starts 0x14 once at state zero. |
+| `st18 0x80100DCC` | `Stg_start_animation_17` | func | Starts 0x17 once at state zero. |
+| `st18 0x80100E18` | `Stg_start_animation_18` | func | Starts 0x18 once at state zero. |
+| `st18 0x80100E64` | `Stg_start_animation_19` | func | Starts 0x19 once at state zero. |
+| `st18 0x80100EB0` | `Stg_start_animation_1A` | func | Starts 0x1A once at state zero. |
+| `st18 801016B8` | `Stg_start_animation_1` | func | The proposed names identify one-shot animation selection in address order. |
+| `st18 80101704` | `Stg_start_animation_2` | func | The proposed names identify one-shot animation selection in address order. |
+| `st18 0x80101750` | `Stg_start_animation_3` | func | Starts 0x3 once at state zero. |
+| `st18 0x8010179C` | `Stg_start_animation_4` | func | Starts 0x4 once at state zero. |
+| `st18 0x801017E8` | `Stg_start_animation_5` | func | Starts 0x5 once at state zero. |
+| `st18 0x80101834` | `Stg_start_animation_6` | func | Starts 0x6 once at state zero. |
+| `st18 0x80101880` | `Stg_start_animation_7` | func | Starts 0x7 once at state zero. |
+| `st18 0x801018CC` | `Stg_start_animation_8` | func | Starts 0x8 once at state zero. |
+| `st18 0x80101918` | `Stg_step_scheduled_animation` | func | Dispatches phase, ticks animation, and steps scheduled scripts. |
 | `st18 80101AE4` | `Stg_step_sine_height` | func | The name is proposed because lint needs a body edit. |
 | `st18 80101C08` | `Stg_build_object_matrix` | func | The proposed name denotes object-matrix and intensity construction. |
 | `st18 80101D94` | `Stg_spawn_type_0B` | func | The proposed name denotes allocation of a type-0x0B small-pool slot. |

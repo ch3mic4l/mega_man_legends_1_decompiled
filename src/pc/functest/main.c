@@ -42,7 +42,7 @@ void functest_st17_func_801098B4(void);
 void functest_st17_func_801098D4(void);
 void functest_st19_func_80111C08(void);
 void functest_st17_func_80117AA4(void);
-void functest_st1e_func_80101930(void);
+void functest_st1e_Stg_spawn_radial_effect_38(void);
 void functest_st05_Stg_run_periodic_spawn(void);
 /* `pc_functest`: the native equivalence tests of the FUNCTIONAL game functions (`make pc-test`; docs/pc-port.md, "FUNCTIONAL equivalence
  * tests"). The program links the game's C (`libgame.a`, the overlays' `libpcovl.a`, the closure's `libpcstubs.a`, `libpcrt.a`) and
@@ -1031,7 +1031,7 @@ static const struct {
     {"st17_func_801098D4", functest_st17_func_801098D4},
     {"st19_func_80111C08", functest_st19_func_80111C08},
     {"st17_func_80117AA4", functest_st17_func_80117AA4},
-    {"st1e_func_80101930", functest_st1e_func_80101930},
+    {"st1e_Stg_spawn_radial_effect_38", functest_st1e_Stg_spawn_radial_effect_38},
     {"st0a_func_8010DD20", functest_st0a_func_8010DD20},
     {"st0d_func_8010BB48", functest_st0d_func_8010BB48},
     {"st13_func_8010EFD4", functest_st13_func_8010EFD4},

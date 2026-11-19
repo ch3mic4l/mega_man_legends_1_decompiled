@@ -6947,3 +6947,68 @@ across `f378` and `f37A`. Its recorded half-pair macro trial differed by
 9 lines. Family names with overlapping lane files, the st05 distance name
 that collides with a main symbol, and the FUNCTIONAL st19 spark proposal
 remain deferred. The disposition table is in the lane report.
+
+## m7-names62 r1
+
+| Overlay | Address | Kind | Name |
+|---|---|---|---|
+| st1e | 0x801000AC | Function | `Stg_install_object_tables` |
+| st1e | 0x80101158 | Function | `Stg_step_scene_controller` |
+| st1e | 0x80101930 | Function | `Stg_spawn_radial_effect_38` |
+| st1e | 0x801019C0 | Function | `Stg_step_radial_effect` |
+| st1c | 0x8010001C | Function | `Stg_install_object_tables` |
+| st1c | 0x80100360 | Function | `St1c_scene_flag_score_band` |
+| st1c | 0x80102DF8 | Function | `St1c_first_set_flag_index_54B` |
+| st1c | 0x80103C8C | Global | `St1c_scene_flag_weights` |
+| st16 | 0x8010009C | Function | `Stg_install_object_tables` |
+| st16 | 0x801022C0 | Function | `StgFx_step_radial_fall` |
+| st16 | 0x8010244C | Function | `StgFx_init_particle_emitter` |
+| st16 | 0x80102730 | Function | `StgFx_init_attached_sprite` |
+| st16 | 0x80102788 | Function | `StgFx_step_attached_sprite` |
+| st16 | 0x8010291C | Function | `StgFx_step_growing_fade` |
+| st16 | 0x801029F8 | Function | `StgFx_spawn_sprite_pair` |
+| st15 | 0x80100CC8 | Function | `St15_apply_vertex_pair_0F_10` |
+| st15 | 0x80100D24 | Function | `St15_apply_vertex_pair_11_12` |
+| st15 | 0x80100EA8 | Function | `St15_trigger_vertex_scripts_0F_12` |
+| st15 | 0x801011FC | Function | `St15_apply_vertex_pair_10_11` |
+| st15 | 0x80101258 | Function | `St15_apply_vertex_pair_12_13` |
+| st15 | 0x801013DC | Function | `St15_trigger_vertex_scripts_10_13` |
+| st15 | 0x80108504 | Global | `St15_vertex_schedule_0F_10` |
+| st15 | 0x80108508 | Global | `St15_vertex_schedule_11_12` |
+| st15 | 0x8010851C | Global | `St15_vertex_schedule_10_11` |
+| st15 | 0x80108520 | Global | `St15_vertex_schedule_12_13` |
+| st18 | 0x80100004 | Function | `Stg_install_object_tables` |
+| st18 | 0x801007C0 | Function | `Stg_apply_slot5_vertex_pair_10` |
+| st18 | 0x8010081C | Function | `Stg_apply_slot5_vertex_pair_12` |
+| st18 | 0x801009A0 | Function | `Stg_trigger_slot5_vertex_scripts` |
+| st18 | 0x80100AE8 | Function | `Stg_init_vertex_schedule_and_brightness` |
+| st18 | 0x80100B74 | Function | `Stg_start_animation_10` |
+| st18 | 0x80100BC0 | Function | `Stg_start_animation_11` |
+| st18 | 0x80100C0C | Function | `Stg_start_animation_12` |
+| st18 | 0x80100C58 | Function | `Stg_start_animation_13` |
+| st18 | 0x80100CA4 | Function | `Stg_start_animation_14` |
+| st18 | 0x80100DCC | Function | `Stg_start_animation_17` |
+| st18 | 0x80100E18 | Function | `Stg_start_animation_18` |
+| st18 | 0x80100E64 | Function | `Stg_start_animation_19` |
+| st18 | 0x80100EB0 | Function | `Stg_start_animation_1A` |
+| st18 | 0x8010131C | Function | `Stg_apply_slot6_vertex_pair_10` |
+| st18 | 0x80101378 | Function | `Stg_apply_slot6_vertex_pair_12` |
+| st18 | 0x801014FC | Function | `Stg_trigger_slot6_vertex_scripts` |
+| st18 | 0x80101750 | Function | `Stg_start_animation_3` |
+| st18 | 0x8010179C | Function | `Stg_start_animation_4` |
+| st18 | 0x801017E8 | Function | `Stg_start_animation_5` |
+| st18 | 0x80101834 | Function | `Stg_start_animation_6` |
+| st18 | 0x80101880 | Function | `Stg_start_animation_7` |
+| st18 | 0x801018CC | Function | `Stg_start_animation_8` |
+| st18 | 0x80101918 | Function | `Stg_step_scheduled_animation` |
+
+All 394 C definitions already had behavior comments. The pass updated existing
+identifier references and clarified locals or parameters in st1c, st16, st15
+and st18. st15's file-local `SceneEnt` fields are now `scene_key`, `counter_key`
+and `script_index`. The six-byte layout and all four schedule reads are
+unchanged. The st1e radial-spawn fixture moved with its symbol.
+
+The st1c and st16 copies of the same table installer use
+`Stg_install_object_tables`. st1e's `Stg_anim_start` and `Stg_anim_palette_step`
+proposals wait for overlapping family files on other lanes. The report records
+the other deferred names and the existing lint findings that blocked them.
