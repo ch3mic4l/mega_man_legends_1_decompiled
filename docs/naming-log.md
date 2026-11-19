@@ -6683,7 +6683,7 @@ Naming pass over `main/game_8003BE40.c`, `game_80043F34.c` and `game_8005ECE0.c`
 | `func_800406A8`, `func_800423C8`, `func_800423DC`, `func_80042458` | `main/game_8003BE40.c` | none (mode starters / animation picks whose actions are not identified) | `arg0` -> `rec` | none |
 | `func_80042094` | `main/game_8003BE40.c` | `Actor_aim_turn_step` proposed (FUNCTIONAL) | kept | none |
 | `func_8003C4EC`, `func_80042314` | `main/game_8003BE40.c` | `Actor_frame_update`, `Actor_work_clear` proposed: not renamed, consumers in lane3's `game_8002D004.c` / `game_800485E4.c` | `arg0` -> `rec` in `func_80042314` | none |
-| `func_80060E64`, `func_80060EC0`, `func_80062490` | `main/game_8005ECE0.c` | `Start_cancel_check`, `Start_choice_cycle`, `Player_resume_sounds` | kept (`state_word`, `pad`, `player`, `pl`, `bits`) | none (`D_800C0C2A` is the pad halfword inside Game_work, already described) |
+| `func_80060E64`, `func_80060EC0`, `func_80062490` | `main/game_8005ECE0.c` | `Start_cancel_check`, `Start_choice_cycle`, `Map_view_close_sounds` (this round's name; later outcome: back to `func_80062490` in m7-namesmain1fix, `Player_resume_sounds` since m7-namesmain1fix2) | kept (`state_word`, `pad`, `player`, `pl`, `bits`) | none (`D_800C0C2A` is the pad halfword inside Game_work, already described) |
 | `func_8004441C` | `main/game_80043F34.c` | `Stage_fade_step` proposed (FUNCTIONAL) | kept | none |
 | `func_8003CB20` | `main/game_8003BE40.c` | `Actor_action_stand` | kept (`v`: the masked +0x174) | none |
 | `func_80045038`, `func_80045918`, `func_8004594C` | `main/game_80043F34.c` | `StgFx_countdown_free`, `StgFx_countdown_skip`, `StgFx_countdown_next` | kept (`fx`, `rec`, `count`) | none |
@@ -6708,14 +6708,14 @@ callers. Of the 172 `func_` functions left in the three files 121 run on the cha
 
 | Address | Unit | Name | Locals / parameters | Note |
 |---|---|---|---|---|
-| `main 0x80062490` | `main/game_8005ECE0.c` | `Player_resume_sounds` (was `Map_view_close_sounds`) | kept | all three callers return to play (state 3, step 1): func_80015FE8 (state 4), func_80016528 (state 7), func_8001663C (state 8); the old name covered only the map view. Body back to BASE's form (`*(u32 *)&pl->kind`): the review asked to keep the rename out of the inherited cast word read |
+| `main 0x80062490` | `main/game_8005ECE0.c` | back to `func_80062490` (was `Map_view_close_sounds`); proposed `Player_resume_sounds` | kept | all three callers return to play (state 3, step 1): func_80015FE8 (state 4), func_80016528 (state 7), func_8001663C (state 8); the old name covered only the map view. Body back to BASE's form (`*(u32 *)&pl->kind`); with a new name extentlint flags that inherited cast word read, so the rename is deferred (review finding 1) |
 | `main 0x80041E90` | `main/game_8003BE40.c` | `Actor_move_local` | `offset_x`/`offset_y`/`offset_z` -> `forward`/`up`/`side` | Offset_rotate_y's names (func_8002FEA4 passes the three on in order) |
 
 ## m7-namesmain1fix2 r1
 
 | Address | Unit | Name | Locals / parameters | Note |
 |---|---|---|---|---|
-| `main 0x80062490` | `main/game_8005ECE0.c` | `Player_resume_sounds` (back from `func_80062490`) | kept | the blocker is gone: the +8 test is `pl->f09 == 3 && pl->f0A == 4` (two typed byte fields; cc1 folds them into the asm's one `lw 8` / mask 0xFFFF00, MATCH), so no cast word read is left for extentlint to flag on the rename |
+| `main 0x80062490` | `main/game_8005ECE0.c` | `Player_resume_sounds` (back from `func_80062490`) | kept | the blocker is gone: the +8 test is `pl->f09 == 3 && pl->f0A == 4` (two typed byte fields; cc1 folds them into the asm's one `lw 8` / mask 0xFFFF00, MATCH), so no cast word read is left for extentlint to flag on the rename; the final name of the three callers' return-to-play sound requests (states 4, 7, 8). m7-namesmain1fix3: the cue 0x8C condition has its own functest, `src/pc/functest/Player_resume_sounds.c` |
 
 ## m7-callmap1fix2 r1
 - `Stage_pickup_spin` (`main 0x800469A4`): its callers over all calls in the retained merged call map (`farm-bmzek1mi`, tested
