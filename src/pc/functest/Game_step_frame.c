@@ -1,4 +1,5 @@
-/* DATA-OK: synthetic RAM. The assembly calls 24 routines in order, then
+/* DATA-OK: synthetic RAM. Equivalence test of Game_step_frame (MATCHING since
+ * m7-cgen2a). The assembly calls 24 routines in order, then
  * links word zero of a 4096-word ordering table behind display-buffer +0x80.
  * Its two stores preserve each destination's high byte. The last callee
  * changes both selectors: the production code must load them after the call.
@@ -31,7 +32,7 @@ void __real_func_8005DCB4(void);
 void __real_func_800238B4(void);
 void __real_func_80023144(void);
 void __real_func_80027678(void);
-void func_80015DB4(void);
+void Game_step_frame(void);
 static u8 saved[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];
 static u8 saved_sp[PS1_SCRATCH_SIZE];
 static u32 seed = 0x15DB4, next_db;
@@ -132,7 +133,7 @@ static void run(u32 db, u8 buffer) {
     memcpy(expected, ps1ram, PS1_RAM_SIZE);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = (u8)(1 - buffer);
     active = 1;
-    func_80015DB4();
+    Game_step_frame();
     active = 0;
     FT_CHECK(next_call == 24);
     /* The assembly's first store can alias the word loaded by its second. */
@@ -144,7 +145,7 @@ static void run(u32 db, u8 buffer) {
     FT_CHECK(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) == buffer);
 }
 
-void functest_func_80015DB4(void) {
+void functest_Game_step_frame(void) {
     unsigned i, b, alias;
     memcpy(saved, ps1ram, PS1_RAM_SIZE);
     memcpy(saved_sp, MEMMAP_PTR(SCRATCHPAD(0)), sizeof(saved_sp));

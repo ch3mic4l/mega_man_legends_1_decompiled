@@ -1604,46 +1604,47 @@ void func_801084A8(StgRec *, s16, s16);
  * retain the watched word for the next update. */
 void func_801081EC(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
-    u16 target, current;
+    /* first and second are the first and second angle arguments of the step calls: target then current in the
+     * first arm, current then the new target in the second (each arm sets both before use) */
+    u16 first, second;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (*(s32 *)((u8 *)r + 0x348) == r->f80) { /* PS1-layout */
         if ((s16)r->f368 != (s16)r->f328) {
-            target = r->f368 & 0xfff;
-            current = r->f328 & 0xfff;
-            if (target < 0x800) {
-                if (current >= 0x800 && current < 0xfff) {
-                    Stg_step_angle_away(r, target, current);
+            first = r->f368 & 0xfff;
+            second = r->f328 & 0xfff;
+            if (first < 0x800) {
+                if (second >= 0x800 && second < 0xfff) {
+                    Stg_step_angle_away(r, first, second);
                 } else {
-                    Stg_step_angle_toward(r, target, current);
+                    Stg_step_angle_toward(r, first, second);
                 }
             }
-            if (target >= 0x800 && target < 0xfff) {
-                if (current < 0x800) {
-                    Stg_step_angle_away(r, target, current);
+            if (first >= 0x800 && first < 0xfff) {
+                if (second < 0x800) {
+                    Stg_step_angle_away(r, first, second);
                 } else {
-                    Stg_step_angle_toward(r, target, current);
+                    Stg_step_angle_toward(r, first, second);
                 }
             }
         }
     } else {
-        current = r->f328 & 0xfff;
+        first = r->f328 & 0xfff;
         pl->fC4 = pl->pos;
-        target = func_80030D30(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
-        r->f368 = target;
-        r->f328 = target;
-        if (current < 0x800) {
-            if (target >= 0x800 && target < 0xfff) {
-                func_80108464(r, current, target);
+        second = r->f368 = func_80030D30(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
+        r->f328 = second;
+        if (first < 0x800) {
+            if (second >= 0x800 && second < 0xfff) {
+                func_80108464(r, first, second);
             } else {
-                func_801084A8(r, current, target);
+                func_801084A8(r, first, second);
             }
         }
-        if (current >= 0x800 && current < 0xfff) {
-            if (target < 0x800) {
-                func_80108464(r, current, target);
+        if (first >= 0x800 && first < 0xfff) {
+            if (second < 0x800) {
+                func_80108464(r, first, second);
             } else {
-                func_801084A8(r, current, target);
+                func_801084A8(r, first, second);
             }
         }
     }

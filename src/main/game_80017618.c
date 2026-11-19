@@ -3494,23 +3494,27 @@ s32 Sce_flag_test(u32 flag) {
     return (Sce_flag[idx] & mask) != 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001DA8C.c (pc_functest); the boot-rung RAM compare (M7) is pending. */
-/* Nested mode tests reduce the current configured build from 50 to 38 differing
- * lines (584 B against 580 B); flag-store and branch-delay scheduling remain.
- * The older permuter result reading an uninitialized local remains rejected. */
 extern u8 D_800B5604[]; /* thirty-two slots, each a flag number + 1 or 0 for free */
-extern s8 D_800B531C[]; /* mode 12's byte (an array in every unit; this body is FUNCTIONAL, the address is a pointer anyway) */
+extern s8 D_800B531C[]; /* mode 12's byte */
 
 /* Set scene flag n (bit n & 7 from the top of byte n >> 3 of the flag array), then apply the flags that follow from it:
  * a flag in 0x500..0x51F is recorded in the first free slot of D_800B5604, 0x53A..0x53C recompute D_800B531C, and the flags
  * of 0x500..0x57F set or clear their dependants (n + 0x80 and fixed ones). */
+/* Native fixture: src/pc/functest/func_8001DA8C.c. */
+/* Proposed name: Sce_flag_set. */
+/* FAKEMATCH(parked-const, edited body): 0x80 held in a local before the shift (ruling 2026-11-01). */
 void func_8001DA8C(u32 n) {
     s32 i;
     u32 v;
     s8 *sum;
+    u8 *flag;
+    s32 mask;
 
-    Sce_flag[n >> 3] |= 0x80 >> (n & 7);
+    flag = Sce_flag;
+    flag += n >> 3;
+    mask = 0x80;
+    v = mask >> (n & 7);
+    *flag |= v;
     if ((n - 0x500) < 0x20) {
         for (i = 0; i < 0x20; i++) {
             if (D_800B5604[i] == 0) {
@@ -3525,9 +3529,8 @@ void func_8001DA8C(u32 n) {
             *sum = Sce_flag_test(0x53A) + Sce_flag_test(0x53B) + Sce_flag_test(0x53C);
         }
     }
-    v = n - 0x500;
-    if (v < 0x80) {
-        if (v < 0x20) {
+    if ((n - 0x500) < 0x80) {
+        if ((n - 0x500) < 0x20) {
             func_8001DA8C(n + 0x80);
         } else if ((n - 0x520) < 0x20) {
             if (n == 0x528) {
@@ -3571,9 +3574,6 @@ void func_8001DA8C(u32 n) {
         func_8001DA8C(0x589);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DA8C);
-#endif
 
 extern u8 D_800B5600[]; /* a 3-byte list of the scenario flags (minus 0x4FF) set at the moment */
 extern u8 D_800B5604[]; /* a 0x20-byte list of the same */

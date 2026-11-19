@@ -187,6 +187,7 @@ No renames: the six functions are message commands and START-screen cell draws w
 | `0x80061A2C` | same | func (FUNCTIONAL) | kept: the L2+START step's cell draw; test `src/pc/functest/func_80061A2C.c` |
 | `0x80058EA0` | same | func (FUNCTIONAL) | kept: a message command (`MojiCmdFn`) that sets flags 0x402800 and clears the window's bit of the pad word; test `src/pc/functest/func_80058EA0.c` |
 | `0x80058788` | same | func (FUNCTIONAL) | kept: its sibling with the flags 0x400800 and no byte store; test `src/pc/functest/func_80058788.c` |
+| `0x8001DA8C` | same | func | Proposed `Sce_flag_set` (m7-retry45o). Sets the scene flag, records flags 0x500..0x51F in the slot list, and applies dependent flag changes. The shared rename is deferred with the test and clear siblings (see 0x8001DCD0). Proposed locals are `flag_id`, `slot`, `flag_bits`, `mode_count`, `flag_byte` and `high_bit`. The FAKEMATCH body keeps the promoted spellings. |
 | `0x8001DCD0` | same | func | kept for now (m7-swfix21, MATCHING): clears scene flag `arg0` (bit `0x80 >> (n & 7)` of `Sce_flag[n >> 3]`) and, for 0x500..0x51F, removes its entry from the lists `D_800B5604` / `D_800B5600`. Proposed `Sce_flag_clear`, to go in one `[sym]` commit with its siblings `func_8001DA58` (test; TCRF's `Sce_flag_test`?) and `func_8001DA8C` (set): `tools/rename.py` for this one alone touched 95 files, most of them overlays other lanes work in, so it waits for the orchestrator. Its locals are already named (`flag`, `i`) |
 | `0x800594CC` | same | func | kept: a message command that calls the text a list answer picks (`D_8008CCA4`); the opcode is not read |
 
@@ -2654,6 +2655,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st15 0x80108508` | `St15_vertex_schedule_11_12` | data | Points to the next six-byte scene trigger for vertices 0x11 and 0x12. |
 | `st15 0x8010851C` | `St15_vertex_schedule_10_11` | data | Points to the next six-byte scene trigger for vertices 0x10 and 0x11. |
 | `st15 0x80108520` | `St15_vertex_schedule_12_13` | data | Points to the next six-byte scene trigger for vertices 0x12 and 0x13. |
+| `main 0x80015DB4` | `Game_step_frame` (was `func_80015DB4`) | func | Runs the stage's actor, camera, sound and effect updates and links the selected ordering table for display. [m7-cgen2a r1](naming-log.md#m7-cgen2a-r1) |
 
 
 ## Per-task naming notes
@@ -2941,3 +2943,6 @@ add rows of the table above here.
 | `st04 0x801067A8` | `St04_init_kind_13` | func | Kind 0x13 initializer. [Evidence](hard-m7-foundwork1.md) |
 | `st17` record kind of `func_8010B7A4` / `func_8010B68C` | `St17CursorRec` (`points` 0x180, `cursor` 0x4E0) | type | layout (m7-matchsweep5 r1): fifteen 8-byte effect points read by index 0..14 and the cursor block whose words 0x24..0x30 hold the four effect records; offsets asserted. |
 | `st17 0x8011BCC8` (`D_8011BCC8`) | `St17PointPick` (`point`, `drop`) | type | layout (m7-matchsweep5 r1): four 2-byte picks; splat's `D_8011BCC9` is `.drop` of entry 0. The table keeps its `D_` name (data only, no source name). |
+| `st17` record kind of `func_8010B7A4` / `func_8010B68C` | `St17CursorRec` (`points` 0x180, `cursor` 0x4E0) | type | layout (m7-matchsweep5 r1): fifteen 8-byte effect points read by index 0..14 and the cursor block whose words 0x24..0x30 hold the four effect records; offsets asserted. |
+| `st17 0x8011BCC8` (`D_8011BCC8`) | `St17PointPick` (`point`, `drop`) | type | layout (m7-matchsweep5 r1): four 2-byte picks; splat's `D_8011BCC9` is `.drop` of entry 0. The table keeps its `D_` name (data only, no source name). |
+| `st04 0x801067A8` | `St04_init_kind_13` | func | Kind 0x13 initializer. [Evidence](hard-m7-foundwork1.md) |

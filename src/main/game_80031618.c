@@ -60,14 +60,16 @@ extern u32 D_800987EC; /* the pool's in-use bits (bit 31 - n: slot n) */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_800316BC.c (pc_functest: the 16-slot pool: first-free slot of every word, the low 16 bits ignored and kept, the six fields); the title-rung RAM compare (M7) is pending.
- * Matching stopped at a loop the compiler strength-reduces differently (not attempted further). */
+ * m7-retry41m: the in-use word read once before the loop and the slot indexed in the found arm: 3 differing lines in place (was 26), 120 / 120 B;
+ * only the +0x10 clear is scheduled ahead of the in-use word's reload (farm permuter naep11np, 1500 s: no gain). */
 /* Takes the first free slot of the pool: marks it used, clears its header fields and returns it (0 when all 16 are used). */
 u8 *func_800316BC(void) {
     s32 i;
-    u8 *slot = D_800A2D08;
+    u32 used = D_800987EC;
 
-    for (i = 0; i < 16; i++, slot += 0x24) {
-        if ((s32)(D_800987EC << i) >= 0) {
+    for (i = 0; i < 16; i++) {
+        if ((s32)(used << i) >= 0) {
+            u8 *slot = D_800A2D08 + i * 0x24;
             *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
             D_800987EC |= (1u << 31) >> i;
             *(s16 *)(slot + 2) = 0;
@@ -86,15 +88,16 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_800316BC);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80031734.c (pc_functest: the 32-record pool: first-free record of every word, the whole word used, the six fields); the title-rung RAM compare (M7) is pending. Same
- * shape as func_80031418 (not attempted for a match). */
+ * shape as func_800316BC: 3 differing lines in place, 120 / 120 B with the same form and the same leftover (m7-retry41m). */
 /* Takes the first free record of the pool D_800BF118 (32 records of 0x50 bytes, in-use bits D_800989CC): marks it used, clears its header
  * fields and returns it (0 when all 32 are used). */
 u8 *func_80031734(void) {
     s32 i;
-    u8 *slot = D_800BF118;
+    u32 used = D_800989CC;
 
-    for (i = 0; i < 0x20; i++, slot += 0x50) {
-        if ((s32)(D_800989CC << i) >= 0) {
+    for (i = 0; i < 0x20; i++) {
+        if ((s32)(used << i) >= 0) {
+            u8 *slot = D_800BF118 + i * 0x50;
             *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
             D_800989CC |= (1u << 31) >> i;
             *(s16 *)(slot + 2) = 0;

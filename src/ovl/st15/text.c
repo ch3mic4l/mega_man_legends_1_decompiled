@@ -1,6 +1,7 @@
 /* st15 (ST15.BIN): STAGE_EPILOGUE, the game's save label "STAGE15" (docs/stages.md). */
 #include "common.h"
 #include "ovl/stgrec.h"
+#include "ovl/titlectl.h"
 #include "objhdr.h"
 #include "plwork.h"
 
@@ -160,40 +161,42 @@ void func_8010031C(StgRec *r) {
     }
 }
 
-/* Per-frame step of a compound object (child record addresses in f24..f38). When f10 is 0 it calls func_801002B8(0), clears bit 1 of f00
+/* Per-frame epilogue callback for the scene record at D_800C4C48. Its child slots at f24..f38 hold the addresses
+ * filled by func_80100A84. When f10 is 0 it calls func_801002B8(0), clears bit 1 of f00
  * on the f34, f2C and f38 children (f09 = 1 on f38), sets f1C/f24 and clears f09 and the state on the f24 child and sets bit 1 of
  * f00 on the f24, f28 and f30 children. When f10 is 0x96 it sets f09 = 1 and the state to 0 on the f24 child. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the former matching form parked mask 0x02 in a local only for
- * code generation (D4). The PC body uses the mask directly and has an
- * assembly-derived test; the PS1 build retains assembly. */
-void func_801003A0(StgRec *rec) {
-    StgRec *obj;
+void func_801003A0(StgHdlRec *handler_record) {
+    StgRec *linked_obj;
+    StgRec *child;
+    s32 clear_lock = ~2; /* one mask shared by the three child unlocks */
 
-    if (rec->f10 == 0) {
+    if (((TitleCtl *)handler_record)->f10 == 0) {
+        TitleCtl *scene = (TitleCtl *)handler_record;
         func_801002B8(0);
-        obj = PS1_P(StgRec, rec->f34);
-        obj->f00 &= ~2;
-        obj = PS1_P(StgRec, rec->f2C);
-        obj->f00 &= ~2;
-        obj = PS1_P(StgRec, ((u32)(u16)rec->f38.x | ((u32)(u16)rec->f38.y << 16)));
-        obj->f09 = 1;
-        obj->f00 &= ~2;
-        obj = PS1_P(StgRec, rec->f24);
-        obj->f1C = 0xFF380000;
-        obj->f09 = 0;
-        obj->state = 0;
-        obj->f24 = 0xFF9C0000;
-        obj->f00 |= 2;
-        obj = PS1_P(StgRec, rec->f28);
-        obj->f00 |= 2;
-        obj = PS1_P(StgRec, rec->f30);
-        obj->f00 |= 2;
+        child = PS1_P(StgRec, scene->f34);
+        child->f00 &= clear_lock;
+        child = PS1_P(StgRec, scene->f2C);
+        child->f00 &= clear_lock;
+        child = PS1_P(StgRec, scene->f38);
+        child->f09 = 1;
+        child->f00 &= clear_lock;
+        linked_obj = PS1_P(StgRec, scene->obj);
+        linked_obj->f1C = 0xFF380000;
+        linked_obj->f09 = 0;
+        linked_obj->state = 0;
+        linked_obj->f24 = 0xFF9C0000;
+        linked_obj->f00 |= 2;
+        linked_obj = PS1_P(StgRec, scene->f28);
+        linked_obj->f00 |= 2;
+        child = PS1_P(StgRec, scene->obj2);
+        child->f00 |= 2;
     }
-    if (rec->f10 == 0x96) {
-        obj = PS1_P(StgRec, rec->f24);
-        obj->f09 = 1;
-        obj->state = 0;
+    if (((TitleCtl *)handler_record)->f10 == 0x96) {
+        TitleCtl *scene = (TitleCtl *)handler_record;
+        linked_obj = PS1_P(StgRec, scene->obj);
+        linked_obj->f09 = 1;
+        linked_obj->state = 0;
     }
 }
 #else
