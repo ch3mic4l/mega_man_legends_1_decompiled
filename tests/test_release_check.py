@@ -2102,7 +2102,7 @@ def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_ga
     # m7-pcplay68: key2 and key3 have their own files (area 1 walked live past the charging records, no hit); m7-pcplay67: clozer-boss
     # m7-pcplay72: clozer-area9 has its own file (a dodge and a closed-loop walk over the three 25-zenny shards, life 80)
     # m7-pcplay76: key1 has its own file (no hit, life 80, the same end place and kills)
-    own = {'ruins', 'key1', 'key2', 'key3', 'takeoff', 'clozer-area9', 'clozer-key535', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-active-flutter'}
+    own = {'ruins', 'key1', 'key2', 'key3', 'boss-won', 'takeoff', 'clozer-area9', 'clozer-key535', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-active-flutter'}
     prev = 'card-lake-earned-machine-buster'
     for n in legs:
         e = by_id[f'card-lake-earned-mb-{n}']
@@ -2128,7 +2128,7 @@ def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_ga
     k1 = by_id['card-lake-earned-mb-key1']['checks'][-1]
     assert (k1['pass'], k1['facts']['x'], k1['facts']['y'], k1['facts']['z'], k1['facts']['yaw'], k1['facts']['hp']) == (12996, -5831, -769, -15627, 1084, 80)
     won = by_id['card-lake-earned-mb-boss-won']['checks'][-1]['facts']
-    assert (won['stage'], won['area'], won['hp'], won['wsel']) == (20, 4, 16, 11)
+    assert (won['stage'], won['area'], won['hp'], won['wsel']) == (20, 4, 80, 11)   # m7-segroute118: no hit, life 80
     tk = by_id['card-lake-earned-mb-takeoff']
     assert [(c['facts']['stage'], c['facts']['hp']) for c in tk['checks']] == [(20, 48), (27, 80)]   # m7-pcplay70: Data's Energy Charge
     # m7-pcplay72: area 9 at full life (pcplay57: 40), its own file; the save at 8293, the end check at 8290
