@@ -3502,37 +3502,37 @@ extern s8 D_800B531C[]; /* mode 12's byte */
  * of 0x500..0x57F set or clear their dependants (n + 0x80 and fixed ones). */
 /* Native fixture: src/pc/functest/func_8001DA8C.c. */
 /* FAKEMATCH(parked-const, edited body): 0x80 held in a local before the shift (ruling 2026-11-16). */
-void func_8001DA8C(u32 n) {
-    s32 i;
-    u32 v;
-    s8 *sum;
-    u8 *flag;
-    s32 mask;
+void func_8001DA8C(u32 flag_id) {
+    s32 slot;
+    u32 flag_bits;
+    s8 *mode_count;
+    u8 *flag_byte;
+    s32 high_bit;
 
-    flag = Sce_flag;
-    flag += n >> 3;
-    mask = 0x80;
-    v = mask >> (n & 7);
-    *flag |= v;
-    if ((n - 0x500) < 0x20) {
-        for (i = 0; i < 0x20; i++) {
-            if (D_800B5604[i] == 0) {
-                D_800B5604[i] = n + 1;
+    flag_byte = Sce_flag;
+    flag_byte += flag_id >> 3;
+    high_bit = 0x80;
+    flag_bits = high_bit >> (flag_id & 7);
+    *flag_byte |= flag_bits;
+    if ((flag_id - 0x500) < 0x20) {
+        for (slot = 0; slot < 0x20; slot++) {
+            if (D_800B5604[slot] == 0) {
+                D_800B5604[slot] = flag_id + 1;
                 break;
             }
         }
     }
-    sum = D_800B531C;
-    if (*sum != 0) {
-        if ((n - 0x53A) < 3) {
-            *sum = Sce_flag_test(0x53A) + Sce_flag_test(0x53B) + Sce_flag_test(0x53C);
+    mode_count = D_800B531C;
+    if (*mode_count != 0) {
+        if ((flag_id - 0x53A) < 3) {
+            *mode_count = Sce_flag_test(0x53A) + Sce_flag_test(0x53B) + Sce_flag_test(0x53C);
         }
     }
-    if ((n - 0x500) < 0x80) {
-        if ((n - 0x500) < 0x20) {
-            func_8001DA8C(n + 0x80);
-        } else if ((n - 0x520) < 0x20) {
-            if (n == 0x528) {
+    if ((flag_id - 0x500) < 0x80) {
+        if ((flag_id - 0x500) < 0x20) {
+            func_8001DA8C(flag_id + 0x80);
+        } else if ((flag_id - 0x520) < 0x20) {
+            if (flag_id == 0x528) {
                 func_8001DA8C(0x582);
                 func_8001DA8C(0x583);
                 func_8001DA8C(0x584);
@@ -3542,32 +3542,32 @@ void func_8001DA8C(u32 n) {
                 func_8001DA8C(0x5C1);
                 func_8001DA8C(0x5C2);
             }
-            if (n == 0x53A) {
+            if (flag_id == 0x53A) {
                 func_8001DCD0(0x5BA);
                 func_8001DA8C(0x5BB);
             }
-            if (n == 0x53B) {
+            if (flag_id == 0x53B) {
                 func_8001DCD0(0x5BB);
                 func_8001DA8C(0x5BC);
             }
-            if (n == 0x53C) {
+            if (flag_id == 0x53C) {
                 func_8001DCD0(0x5BC);
             }
             return;
-        } else if ((n - 0x540) < 4) {
-            func_8001DA8C(n + 0x80);
-        } else if ((n - 0x544) < 0x14) {
+        } else if ((flag_id - 0x540) < 4) {
+            func_8001DA8C(flag_id + 0x80);
+        } else if ((flag_id - 0x544) < 0x14) {
             return;
-        } else if ((n - 0x558) < 0x28) {
-            func_8001DA8C(n + 0x80);
+        } else if ((flag_id - 0x558) < 0x28) {
+            func_8001DA8C(flag_id + 0x80);
         }
     }
-    if (n == 0x2A) {
+    if (flag_id == 0x2A) {
         func_8001DA8C(0x580);
         func_8001DA8C(0x581);
         func_8001DA8C(0x5C3);
     }
-    if (n == 0x51) {
+    if (flag_id == 0x51) {
         func_8001DA8C(0x5BA);
         func_8001DA8C(0x588);
         func_8001DA8C(0x589);
