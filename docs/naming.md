@@ -2638,16 +2638,34 @@ add rows of the table above here.
 | `st16 80102CF4` | `StgFx_spawn_attached` | func | The proposed name denotes type-6 allocation with parent, offset and variant. |
 | `st16 80102E58` | `Stg_anim_step` | func | The proposed name denotes entry timing and palette stepping. |
 | `st16 801030B4` | `Stg_anim_advance_entry` | func | The name is proposed because lint needs a body edit. |
-| `st18 80100004` | `Stg_install_object_tables` | func | The proposed name denotes the installer of six scratchpad object tables. |
+| `st18 0x80100004` | `Stg_install_object_tables` | func | Writes six scratchpad table pointers and clears D_800B5320. |
 | `st18 801001E8` | `Stg_dispatch_entry` | func | The proposed name denotes stage and entry table dispatch. |
-| `st18 801007C0,8010131C` | `Stg_apply_slot{5,6}_vertex_pair_10` | func | The proposed names denote updates to vertex pair 0x110010. |
-| `st18 8010081C,80101378` | `Stg_apply_slot{5,6}_vertex_pair_12` | func | The proposed names denote updates to vertex pair 0x130012. |
+| `st18 0x801007C0` | `Stg_apply_slot5_vertex_pair_10` | func | Resets tick and applies script byte to 0x110010. |
+| `st18 0x8010131C` | `Stg_apply_slot6_vertex_pair_10` | func | Resets tick and applies script byte to 0x110010. |
+| `st18 0x8010081C` | `Stg_apply_slot5_vertex_pair_12` | func | Resets tick and applies script byte to 0x130012. |
+| `st18 0x80101378` | `Stg_apply_slot6_vertex_pair_12` | func | Resets tick and applies script byte to 0x130012. |
 | `st18 80100878,801013D4` | `Stg_step_slot{5,6}_vertex_scripts` | func | The name is proposed because lint needs a body edit. |
-| `st18 801009A0,801014FC` | `Stg_trigger_slot{5,6}_vertex_scripts` | func | The proposed names denote script selection from six-byte scene triggers. |
-| `st18 80100AE8` | `Stg_init_vertex_schedule_and_brightness` | func | The proposed name denotes schedule initialization and 24 brightness stores. |
-| `st18 80100B74,80100BC0,80100C0C,80100C58,80100CA4,80100DCC,80100E18,80100E64,80100EB0` | `Stg_start_animation_{10,11,12,13,14,17,18,19,1A}` | func | The proposed names identify one-shot animation selection in address order. |
-| `st18 801016B8,80101704,80101750,8010179C,801017E8,80101834,80101880,801018CC` | `Stg_start_animation_{1,2,3,4,5,6,7,8}` | func | The proposed names identify one-shot animation selection in address order. |
-| `st18 80101918` | `Stg_step_scheduled_animation` | func | The proposed name denotes phase, animation and vertex-schedule updates. |
+| `st18 0x801009A0` | `Stg_trigger_slot5_vertex_scripts` | func | Selects scripts from six-byte scene entries and steps them. |
+| `st18 0x801014FC` | `Stg_trigger_slot6_vertex_scripts` | func | Selects scripts from six-byte scene entries and steps them. |
+| `st18 0x80100AE8` | `Stg_init_vertex_schedule_and_brightness` | func | Sets schedule cursors and 24 brightness halfwords. |
+| `st18 0x80100B74` | `Stg_start_animation_10` | func | Starts 0x10 once at state zero. |
+| `st18 0x80100BC0` | `Stg_start_animation_11` | func | Starts 0x11 once at state zero. |
+| `st18 0x80100C0C` | `Stg_start_animation_12` | func | Starts 0x12 once at state zero. |
+| `st18 0x80100C58` | `Stg_start_animation_13` | func | Starts 0x13 once at state zero. |
+| `st18 0x80100CA4` | `Stg_start_animation_14` | func | Starts 0x14 once at state zero. |
+| `st18 0x80100DCC` | `Stg_start_animation_17` | func | Starts 0x17 once at state zero. |
+| `st18 0x80100E18` | `Stg_start_animation_18` | func | Starts 0x18 once at state zero. |
+| `st18 0x80100E64` | `Stg_start_animation_19` | func | Starts 0x19 once at state zero. |
+| `st18 0x80100EB0` | `Stg_start_animation_1A` | func | Starts 0x1A once at state zero. |
+| `st18 801016B8` | `Stg_start_animation_1` | func | The proposed names identify one-shot animation selection in address order. |
+| `st18 80101704` | `Stg_start_animation_2` | func | The proposed names identify one-shot animation selection in address order. |
+| `st18 0x80101750` | `Stg_start_animation_3` | func | Starts 0x3 once at state zero. |
+| `st18 0x8010179C` | `Stg_start_animation_4` | func | Starts 0x4 once at state zero. |
+| `st18 0x801017E8` | `Stg_start_animation_5` | func | Starts 0x5 once at state zero. |
+| `st18 0x80101834` | `Stg_start_animation_6` | func | Starts 0x6 once at state zero. |
+| `st18 0x80101880` | `Stg_start_animation_7` | func | Starts 0x7 once at state zero. |
+| `st18 0x801018CC` | `Stg_start_animation_8` | func | Starts 0x8 once at state zero. |
+| `st18 0x80101918` | `Stg_step_scheduled_animation` | func | Dispatches phase, ticks animation, and steps scheduled scripts. |
 | `st18 80101AE4` | `Stg_step_sine_height` | func | The name is proposed because lint needs a body edit. |
 | `st18 80101C08` | `Stg_build_object_matrix` | func | The proposed name denotes object-matrix and intensity construction. |
 | `st18 80101D94` | `Stg_spawn_type_0B` | func | The proposed name denotes allocation of a type-0x0B small-pool slot. |
