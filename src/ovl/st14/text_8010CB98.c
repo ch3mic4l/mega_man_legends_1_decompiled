@@ -1532,15 +1532,14 @@ void func_8010F110(StgRec *rec) {
  * has mask 0x02000000: f44 = 0 and the words at sub + 0x6C and sub + 0x70 = 0. When f44 != 0:
  * f56 = (f56 + func_80031BEC(&pos, the player pos, f56, 0x30)) & 0xFFF, then func_8002FEA4(rec,
  * f44, f46, f48).
- * FUNCTIONAL: the player address is held across calls for one use (D7). */
-#ifdef NON_MATCHING
+ */
+/* FAKEMATCH(D7, edited body): the player address is held across earlier calls for the later turn (2026-11-18 F3 ruling). */
 void func_8010F268(StgRec *rec) {
     PL_WORK *pl;
-    St14Area4E0 *sub = (St14Area4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    St14Area4E0 *sub = &((St14BossRec *)rec)->work;
     s32 i;
     s32 hit;
 
-    /* device: the early player address reaches a single later use (D7). */
     pl = (PL_WORK *)D_800B51B0;
     if (rec->fA7 != 0) {
         func_8010F888(rec);
@@ -1574,9 +1573,6 @@ void func_8010F268(StgRec *rec) {
         func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010F268);
-#endif
 
 /* When func_8010F934(rec) == 0: f56 = (f56 + 8) & 0xFFF. When fA4 == 0xD: func_8001A050(0x199,
  * &pos) and the word at +0x560 = byte +0xB of the record whose address is the word at D_8009884C +
