@@ -1569,17 +1569,17 @@ extern u8 D_801219C8[];
  * 16, as a word at +0; then the record's halfword pair at +8 is copied to +0x14 and its 8 bytes at
  * +0 to +0xC, and the entry's halfwords at +2 and +4 go to +0x1C and +0x1E. */
 void St17_copy_title_record_entry(s32 selection_index, s32 entry_index) {
-    /* record_offset is computed before entry_offset: the original narrows entry_index first */
+    /* record_offset is computed before selection_offset: the original narrows entry_index first */
     s32 record_offset = (s8)entry_index * 0x38;
-    s32 entry_offset = (s8)selection_index * 8;
-    s32 first_halfword = *(u16 *)(D_801219C8 + entry_offset);
+    s32 selection_offset = (s8)selection_index * 8;
+    s32 first_halfword = *(u16 *)(D_801219C8 + selection_offset);
 
     *(u16 *)(D_800BBA94 + 8 + record_offset) = first_halfword; /* PS1-layout */
     *(u32 *)(D_800BBA94 + record_offset) = (u32)first_halfword << 0x10; /* PS1-layout */
     *(Half2 *)(D_800BBA94 + 0x14 + record_offset) = *(Half2 *)(D_800BBA94 + 8 + record_offset); /* PS1-layout */
     *(Word2 *)(D_800BBA94 + 0xC + record_offset) = *(Word2 *)(D_800BBA94 + record_offset); /* PS1-layout */
-    *(u16 *)(D_800BBA94 + 0x1C + record_offset) = *(u16 *)(D_801219C8 + entry_offset + 2); /* PS1-layout */
-    *(u16 *)(D_800BBA94 + 0x1E + record_offset) = *(u16 *)(D_801219C8 + entry_offset + 4); /* PS1-layout */
+    *(u16 *)(D_800BBA94 + 0x1C + record_offset) = *(u16 *)(D_801219C8 + selection_offset + 2); /* PS1-layout */
+    *(u16 *)(D_800BBA94 + 0x1E + record_offset) = *(u16 *)(D_801219C8 + selection_offset + 4); /* PS1-layout */
 }
 
 extern u32 D_80121A38[];

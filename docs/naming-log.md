@@ -6900,7 +6900,7 @@ existing description for each eligible C definition.
 | st19 | `St19_init_table_model` | Record, scale axes, rotation, entry and matrix |
 | st19 | `func_80104B80` | Record in the declaration and definition, part index, damage and pool object |
 | st19 | `St19_step_timed_sparks` | Record |
-| st17 | `St17_copy_title_record_entry` | Selection and entry parameters in the declaration, record and entry offsets and first halfword |
+| st17 | `St17_copy_title_record_entry` | Selection and entry parameters in the declaration, `record_offset`, `selection_offset` and first halfword |
 | st17 | `St17_draw_screen_tint` | Draw mode, display buffer, primitive base and timing flags |
 
 Two inherited plain forms matched in the linked build. The spark counter's
