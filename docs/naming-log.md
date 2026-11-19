@@ -6844,3 +6844,81 @@ stage object's kind is not known.
 | Function | Unit | Name | Locals and parameters | Globals / fields |
 |---|---|---|---|---|
 | `func_8010ADCC` | `ovl/st1d/text_8010A570.c` | none (the set-up step of an st1d stage object of unknown kind) | `obj` -> `joint_src` (the record func_80036294 returns, whose matrix rows the object copies), `src` -> `row`, `v` -> `hp` (the hit points stored to f6E / fB0 / fB2) | none |
+
+
+## m7-names58 r1
+
+Added behavior summaries for 50 st00 routines and four st13 routines. The
+st00 transition passes the event-selected mode to the transition handler.
+The st00 box turn uses the master family's `Stg_turn_to_box_midpoint` name. The st13
+area callback requests text when both event tests allow it and sets the
+one-shot flag. The symbol evidence is in `docs/naming.md`.
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st00 | `func_80117B88` | `spd` → `angular_step` |
+| st13 | `func_80109524`, `func_801098F0`, `func_8010AE80`, `func_8010B224` | `arg0` → `rec` |
+| st13 | `func_8010D408` | The `func_800322A8` declaration uses `anim_id` and `entry_idx` |
+
+The four st13 parameter renames cleared inherited extent or form findings
+using the existing record-wide tail view, `PL_WORK.pos`, a word-sized box
+test result, and the signed result of `func_80031BEC`. The other measured
+forms have NEEDED notes in `text_80104F90.c`.
+
+The st13 `Stg_player_in_front_box`, `Stg_anim_start` and
+`Stg_anim_palette_step` candidates wait for their family files to clear.
+The st00 `func_801193D4` family also has overlapping files, and its master
+name `Stg_anim_start` is already in use in st00.
+
+## m7-names59 r1
+
+The names58 follow-up identifies the position at 0x310 in st00
+`func_8010730C` and the record stored in fF0 in `func_80110244`.
+Four st1a tile-pair initializers now carry the scene flag numbers they test.
+The st05 names cover two message steps, four flag-driven steps and kind 0x1F
+allocation. See the address and evidence rows in
+`docs/naming.md`.
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st1a | `Stg_init_tile_pair_flag_56` | Declaration label `arg0` → `fx` |
+| st05 | `func_801095E0` | `t` → `countdown`, `n` → `velocity_step` |
+| st05 | `func_80109F84` | `t` → `countdown` |
+| st05 | `func_801171D0` | `pos` → `actor_pos`, `ppos` → `player_pos` |
+| st05 | `func_8012D11C` | `r` → `rec`, `effect` → `source`, `fx` → `child` |
+
+The four st05 routines in the table and `func_8012D420` also gained
+behavior descriptions. The st1a `Stg_player_in_front_box` name waits for
+overlapping family files to clear. The st05 `Math_distance_3s16` proposal
+shares its name with an existing main symbol. The st05 scene-completion
+name stays proposed pending the caller's D16 store.
+
+## m7-names60 r1
+
+Named the st19 table-model initializer and timed spark handler. In st17,
+named the scratchpad table installer, title-record
+copy, stage-entry request helpers `St17_request_entry` and
+`St17_request_entry_2arg`, and screen tint. The address and
+evidence rows are in `docs/naming.md`. The comment survey found an
+existing description for each eligible C definition.
+
+| Overlay | Function | Local and parameter names |
+| --- | --- | --- |
+| st19 | `func_8010FCD4` | Spark index, counter pointer and value, shade, radius and vertex words |
+| st19 | `St19_init_table_model` | Record, scale axes, rotation, entry and matrix |
+| st19 | `func_80104B80` | Record in the declaration and definition, part index, damage and pool object |
+| st19 | `St19_step_timed_sparks` | Record |
+| st17 | `St17_copy_title_record_entry` | Selection and entry parameters in the declaration, `record_offset`, `selection_offset` and first halfword |
+| st17 | `St17_draw_screen_tint` | Draw mode, display buffer, primitive base and timing flags |
+
+Two inherited plain forms matched in the linked build. The spark counter's
+`u8` destination supplies its own narrowing, and the tint flags local can
+be word-sized while the scratchpad load stays a halfword. Both measurements
+preceded the symbol renames.
+
+The st19 `Stg_player_in_front_box` copy and the st17 sequence-pair and
+shot-effect copies wait for the other lanes' family files. The st19
+`St19_sparks_step_draw` proposal is for the FUNCTIONAL body at 0x8010FCD4.
+
+The st19 part-damage symbol proposal waits for the two D16 stores in
+its caller `func_80104D38`. The part-damage locals are named.

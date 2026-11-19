@@ -13,3 +13,7 @@ Stg_actor_init = 0x8010D7E8; // type:func
 Stg_ground_obj_init = 0x8010E9E4; // type:func
 St1a_draw_screen_flash = 0x801022DC; // type:func
 Stg_text_advance_cursor = 0x801130D0; // type:func
+Stg_init_tile_pair_flag_5A = 0x80126550; // type:func
+Stg_init_tile_pair_flag_5B = 0x801265F4; // type:func
+Stg_init_tile_pair_flag_5C = 0x80126698; // type:func
+Stg_init_tile_pair_flag_56 = 0x80126780; // type:func

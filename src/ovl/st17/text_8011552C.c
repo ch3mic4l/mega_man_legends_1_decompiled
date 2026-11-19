@@ -916,7 +916,7 @@ extern u16 D_800B55E8;
 extern u16 D_800B55EA;
 extern u16 D_800B55EC;
 extern u16 D_800B55F2;
-void func_80117BEC(s32 arg0, s32 arg1);
+void St17_copy_title_record_entry(s32 selection_index, s32 entry_index);
 u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_8012123C[];
 s32 func_8001D878(void);
@@ -963,10 +963,10 @@ void func_80116B04(StgRec *rec) {
         ((StgHdlRec *)rec)->fA4 = PS1_A(D_801218D0);
         func_8001EAE8(D_8012123C);
         func_8001EAE8(D_8012123C + 0x14);
-        func_80117BEC(0, 0);
+        St17_copy_title_record_entry(0, 0);
         D_800BBAB0 = 0;
         D_800BBA90 = 3;
-        func_80117BEC(1, 1);
+        St17_copy_title_record_entry(1, 1);
         D_800BBAE8 = 0;
         D_800BBAC8[0] = 3;
         rec->f05 = rec->f05 + 1;
@@ -1150,12 +1150,12 @@ void func_80117058(StgRec *obj) {
 
 void func_80117AA4(s32 arg0);
 void func_80117B08(u8 *);
-void func_80117A40(s32 arg0, s32 arg1);
+void St17_request_entry_2arg(s32 arg0, s32 arg1);
 void func_8003187C(u8 *rec);
 void func_80031824(u8 *arg0);
 
-/* Switch on f10. Case 0 calls func_80117A40(0, 1). Case 1 sets D_800BBAC8[0] = 0, calls
- * func_80117BEC(5, 0), sets D_800BBA90 = 3 and D_800BBABF = 6, calls func_80031824 on the object
+/* Switch on f10. Case 0 calls St17_request_entry_2arg(0, 1). Case 1 sets D_800BBAC8[0] = 0, calls
+ * St17_copy_title_record_entry(5, 0), sets D_800BBA90 = 3 and D_800BBABF = 6, calls func_80031824 on the object
  * at f24 and func_8003187C on the one at f28, then sets the player (f448 = 0x80, saved position,
  * fix and rotation words, f00 |= 2) and calls func_80117AA4(0). Cases 0xF and 0x1E call
  * func_80117AA4(1), case 0x32 func_80117AA4(2), case 0x46 func_80117AA4(0). After the switch,
@@ -1165,11 +1165,11 @@ void func_801170D4(StgRec *obj) {
 
     switch (obj->f10) {
     case 0:
-        func_80117A40(0, 1);
+        St17_request_entry_2arg(0, 1);
         break;
     case 1:
         D_800BBAC8[0] = 0;
-        func_80117BEC(5, 0);
+        St17_copy_title_record_entry(5, 0);
         D_800BBA90 = 3;
         D_800BBABF = 6;
         /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in func_8011748C */
@@ -1207,13 +1207,13 @@ void func_801170D4(StgRec *obj) {
 extern u8 D_80121278[];
 
 /* When f10 == 0: D_800BBA90 = 0, Player_work f00 &= 0xFD (clears flag bit 1), func_8001EAE8(D_80121278),
- * func_80117A40(0, 2). */
+ * St17_request_entry_2arg(0, 2). */
 void func_80117264(StgRec *rec) {
     if (rec->f10 == 0) {
         D_800BBA90 = 0;
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
         func_8001EAE8(D_80121278);
-        func_80117A40(0, 2);
+        St17_request_entry_2arg(0, 2);
     }
 }
 
@@ -1232,20 +1232,20 @@ void func_801172C0(StgRec *obj) {
 extern s8 D_800BBAF7;
 extern u8 D_801212DC[];
 
-/* When f10 == 0: func_80117BEC(1, 1), D_800BBAC8[0] = 3, D_800BBAF7 = 6, func_8003187C on the
- * object at f24, func_8001EAE8(D_801212DC), func_80117A40(0, 3). */
+/* When f10 == 0: St17_copy_title_record_entry(1, 1), D_800BBAC8[0] = 3, D_800BBAF7 = 6, func_8003187C on the
+ * object at f24, func_8001EAE8(D_801212DC), St17_request_entry_2arg(0, 3). */
 void func_801172F4(StgRec *obj) {
     if (obj->f10 == 0) {
-        func_80117BEC(1, 1);
+        St17_copy_title_record_entry(1, 1);
         D_800BBAC8[0] = 3;
         D_800BBAF7 = 6;
         func_8003187C(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
         func_8001EAE8(D_801212DC);
-        func_80117A40(0, 3);
+        St17_request_entry_2arg(0, 3);
     }
 }
 
-/* When f10 == 0: byte 0 of the object at f28 &= 0xFD, func_8001EAE8(D_80121278), func_80117A40(0,
+/* When f10 == 0: byte 0 of the object at f28 &= 0xFD, func_8001EAE8(D_80121278), St17_request_entry_2arg(0,
  * 2). */
 void func_80117370(StgRec *obj) {
     u8 *temp;
@@ -1254,26 +1254,26 @@ void func_80117370(StgRec *obj) {
         temp = PS1_P(u8, obj->f28);
         *temp &= 0xFD;
         func_8001EAE8(D_80121278);
-        func_80117A40(0, 2);
+        St17_request_entry_2arg(0, 2);
     }
 }
 
 /* When f10 == 0: func_8003187C on the object at f24, byte 0 of the object at f28 |= 2,
- * func_80117A40(0, 3). */
+ * St17_request_entry_2arg(0, 3). */
 void func_801173C4(StgRec *obj) {
     if (obj->f10 == 0) {
         func_8003187C(PS1_P(u8, obj->f24));
         *PS1_P(u8, obj->f28) |= 2;
-        func_80117A40(0, 3);
+        St17_request_entry_2arg(0, 3);
     }
 }
 
-/* When f10 == 0: D_800BBA90 = 0, func_80117BEC(2, 1), D_800BBAC8[0] = 3, func_80031824 on the
+/* When f10 == 0: D_800BBA90 = 0, St17_copy_title_record_entry(2, 1), D_800BBAC8[0] = 3, func_80031824 on the
  * object at f28, func_8001EAE8(D_8012123C). */
 void func_80117420(StgRec *obj) {
     if (obj->f10 == 0) {
         D_800BBA90 = 0;
-        func_80117BEC(2, 1);
+        St17_copy_title_record_entry(2, 1);
         D_800BBAC8[0] = 3;
         func_80031824(PS1_P(u8, obj->f28));
         func_8001EAE8(D_8012123C);
@@ -1284,23 +1284,23 @@ extern s32 D_800BC7D4;
 extern u8 D_801212F0[];
 extern s16 D_80121978[4];
 
-/* Switch on f10. Case 0 sets D_800BBAC8[0] = 0, calls func_80117BEC(3, 0), sets D_800BBA90 = 3 and
+/* Switch on f10. Case 0 sets D_800BBAC8[0] = 0, calls St17_copy_title_record_entry(3, 0), sets D_800BBA90 = 3 and
  * D_800BBABF = 6, calls func_80031824 on the object at f24, func_8001EAE8 on D_801212F0 and
- * D_801212F0 + 0x14, and func_80117A40(0, 1). Case 0x1E does f06 += 1; case 0x50 sets f06 = 0 and
+ * D_801212F0 + 0x14, and St17_request_entry_2arg(0, 1). Case 0x1E does f06 += 1; case 0x50 sets f06 = 0 and
  * D_800BC7D4 = 0. After the switch, whenever f06 != 0, D_800BC7D4 = the s16 D_80121978[(scratchpad
  * halfword at +0x2) & 3] shifted left 16. */
 void func_8011748C(StgRec *obj) {
     switch (obj->f10) {
     case 0x0:
         D_800BBAC8[0] = 0;
-        func_80117BEC(3, 0);
+        St17_copy_title_record_entry(3, 0);
         D_800BBA90 = 3;
         D_800BBABF = 6;
         /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in func_801172F4 */
         func_80031824(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
         func_8001EAE8(D_801212F0);
         func_8001EAE8(D_801212F0 + 0x14);
-        func_80117A40(0, 1);
+        St17_request_entry_2arg(0, 1);
         break;
     case 0x1E:
         obj->f06 += 1;
@@ -1316,25 +1316,25 @@ void func_8011748C(StgRec *obj) {
 }
 
 
-/* When f10 == 0: func_80117BEC(0xC, 0), func_80117BEC(6, 1), D_800BBAC8[0] = 3, D_800BBAF7 = 2,
+/* When f10 == 0: St17_copy_title_record_entry(0xC, 0), St17_copy_title_record_entry(6, 1), D_800BBAC8[0] = 3, D_800BBAF7 = 2,
  * func_8003187C on the object at f24, func_80031824 on the one at f28, func_8001EAE8(D_8012123C),
- * func_80117A40(0, 3). */
+ * St17_request_entry_2arg(0, 3). */
 void func_801175B4(StgRec *obj) {
     if (obj->f10 == 0) {
-        func_80117BEC(0xC, 0);
-        func_80117BEC(6, 1);
+        St17_copy_title_record_entry(0xC, 0);
+        St17_copy_title_record_entry(6, 1);
         D_800BBAC8[0] = 3;
         D_800BBAF7 = 2;
         /* matching form: obj->f24 here hoists the load above the second byte store */
         func_8003187C(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
         func_80031824(PS1_P(u8, obj->f28));
         func_8001EAE8(D_8012123C);
-        func_80117A40(0, 3);
+        St17_request_entry_2arg(0, 3);
     }
 }
 
 /* When f10 == 0: D_800BBA90 = 0, D_800BBAC8[0] = 0, func_80031824 on the object at f24,
- * func_8001EAE8(D_80121278), func_80117A40(0, 2). */
+ * func_8001EAE8(D_80121278), St17_request_entry_2arg(0, 2). */
 void func_80117648(StgRec *obj) {
     if (obj->f10 == 0) {
         D_800BBA90 = 0;
@@ -1342,37 +1342,37 @@ void func_80117648(StgRec *obj) {
         /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in func_801172F4 */
         func_80031824(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
         func_8001EAE8(D_80121278);
-        func_80117A40(0, 2);
+        St17_request_entry_2arg(0, 2);
     }
 }
 
 extern u8 D_80121250[];
 
-/* When f10 == 0: func_80117BEC(0xD, 0), D_800BBA90 = 3, func_80117BEC(7, 1), D_800BBAC8[0] = 3,
- * D_800BBAF7 = 2, func_8003187C on the object at f24, func_8001EAE8(D_80121250), func_80117A40(0,
+/* When f10 == 0: St17_copy_title_record_entry(0xD, 0), D_800BBA90 = 3, St17_copy_title_record_entry(7, 1), D_800BBAC8[0] = 3,
+ * D_800BBAF7 = 2, func_8003187C on the object at f24, func_8001EAE8(D_80121250), St17_request_entry_2arg(0,
  * 3). */
 void func_801176A8(StgRec *obj) {
     if (obj->f10 == 0) {
-        func_80117BEC(0xD, 0);
+        St17_copy_title_record_entry(0xD, 0);
         D_800BBA90 = 3;
-        func_80117BEC(7, 1);
+        St17_copy_title_record_entry(7, 1);
         D_800BBAC8[0] = 3;
         D_800BBAF7 = 2;
         func_8003187C(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
         func_8001EAE8(D_80121250);
-        func_80117A40(0, 3);
+        St17_request_entry_2arg(0, 3);
     }
 }
 
-/* When f10 == 0: func_80117BEC(8, 0), D_800BBA90 = 3, D_800BBABF = 2, func_80117BEC(9, 1),
+/* When f10 == 0: St17_copy_title_record_entry(8, 0), D_800BBA90 = 3, D_800BBABF = 2, St17_copy_title_record_entry(9, 1),
  * D_800BBAC8[0] = 3, D_800BBAF7 = 6, func_8003187C on the object at f28,
  * func_8001EAE8(D_8012123C). Separately, when f10 == 0x7C, D_800BBABF = 6. */
 void func_80117740(StgRec *obj) {
     if (obj->f10 == 0) {
-        func_80117BEC(8, 0);
+        St17_copy_title_record_entry(8, 0);
         D_800BBA90 = 3;
         D_800BBABF = 2;
-        func_80117BEC(9, 1);
+        St17_copy_title_record_entry(9, 1);
         D_800BBAC8[0] = 3;
         D_800BBAF7 = 6;
         /* the raw word read keeps the load after the stores (obj->f28 hoists it above them), as in func_801172F4 */
@@ -1396,15 +1396,15 @@ void func_801177F0(StgRec *obj) {
     }
 }
 
-/* When f10 == 0: func_80117BEC(0xB, 0), D_800BBA90 = 3, D_800BBABF = 2, func_80117BEC(0xA, 1),
+/* When f10 == 0: St17_copy_title_record_entry(0xB, 0), D_800BBA90 = 3, D_800BBABF = 2, St17_copy_title_record_entry(0xA, 1),
  * D_800BBAC8[0] = 3, D_800BBAF7 = 6, func_8001EAE8(D_80121250), and the record at f24 gets f09 = 6
  * and state = 0. Separately, when f10 == 0x7A, D_800BBABF = 6. */
 void func_80117830(StgRec *obj) {
     if (obj->f10 == 0) {
-        func_80117BEC(0xB, 0);
+        St17_copy_title_record_entry(0xB, 0);
         D_800BBA90 = 3;
         D_800BBABF = 2;
-        func_80117BEC(0xA, 1);
+        St17_copy_title_record_entry(0xA, 1);
         D_800BBAC8[0] = 3;
         D_800BBAF7 = 6;
         func_8001EAE8(D_80121250);
@@ -1433,7 +1433,7 @@ void func_801178EC(StgRec *obj) {
 }
 
 /* When f10 == 0: func_8003187C on the object at f28, func_8001EAE8 on D_80121278 plus 0, 0x14,
- * 0x28, 0x3C and 0x50, then func_80117A40(0, 2). */
+ * 0x28, 0x3C and 0x50, then St17_request_entry_2arg(0, 2). */
 void func_80117948(StgRec *obj) {
     if (obj->f10 == 0) {
         func_8003187C(PS1_P(u8, obj->f28));
@@ -1442,7 +1442,7 @@ void func_80117948(StgRec *obj) {
         func_8001EAE8(D_80121278 + 0x28);
         func_8001EAE8(D_80121278 + 0x3C);
         func_8001EAE8(D_80121278 + 0x50);
-        func_80117A40(0, 2);
+        St17_request_entry_2arg(0, 2);
     }
 }
 
@@ -1465,7 +1465,7 @@ void func_801179C0(StgRec *obj) {
 /* Sets the request globals D_800C356C[0] = -1, D_800C356E = 0x17, D_800C356F = mode, D_800C356D[0]
  * = 0, D_800C3571[0] and D_800C3570[0] = 0xFF, and the halfwords D_800C3560, D_800C3562,
  * D_800C3564 and D_800C356A [0] = 0. unused is not used. */
-void func_80117A40(s32 unused, s32 mode) {
+void St17_request_entry_2arg(s32 unused, s32 mode) {
     D_800C356C[0] = -1;
     D_800C356E = 0x17;
     D_800C356F = mode;
@@ -1568,18 +1568,18 @@ extern u8 D_801219C8[];
  * (0x38-byte stride) of D_800BBA94. The entry's first halfword is stored at +8 and, shifted left
  * 16, as a word at +0; then the record's halfword pair at +8 is copied to +0x14 and its 8 bytes at
  * +0 to +0xC, and the entry's halfwords at +2 and +4 go to +0x1C and +0x1E. */
-void func_80117BEC(s32 selection_index, s32 entry_index) {
-    /* off is computed before sel: the original narrows entry_index first */
-    s32 off = (s8)entry_index * 0x38;
-    s32 sel = (s8)selection_index * 8;
-    s32 h = *(u16 *)(D_801219C8 + sel);
+void St17_copy_title_record_entry(s32 selection_index, s32 entry_index) {
+    /* record_offset is computed before selection_offset: the original narrows entry_index first */
+    s32 record_offset = (s8)entry_index * 0x38;
+    s32 selection_offset = (s8)selection_index * 8;
+    s32 first_halfword = *(u16 *)(D_801219C8 + selection_offset);
 
-    *(u16 *)(D_800BBA94 + 8 + off) = h; /* PS1-layout */
-    *(u32 *)(D_800BBA94 + off) = (u32)h << 0x10; /* PS1-layout */
-    *(Half2 *)(D_800BBA94 + 0x14 + off) = *(Half2 *)(D_800BBA94 + 8 + off); /* PS1-layout */
-    *(Word2 *)(D_800BBA94 + 0xC + off) = *(Word2 *)(D_800BBA94 + off); /* PS1-layout */
-    *(u16 *)(D_800BBA94 + 0x1C + off) = *(u16 *)(D_801219C8 + sel + 2); /* PS1-layout */
-    *(u16 *)(D_800BBA94 + 0x1E + off) = *(u16 *)(D_801219C8 + sel + 4); /* PS1-layout */
+    *(u16 *)(D_800BBA94 + 8 + record_offset) = first_halfword; /* PS1-layout */
+    *(u32 *)(D_800BBA94 + record_offset) = (u32)first_halfword << 0x10; /* PS1-layout */
+    *(Half2 *)(D_800BBA94 + 0x14 + record_offset) = *(Half2 *)(D_800BBA94 + 8 + record_offset); /* PS1-layout */
+    *(Word2 *)(D_800BBA94 + 0xC + record_offset) = *(Word2 *)(D_800BBA94 + record_offset); /* PS1-layout */
+    *(u16 *)(D_800BBA94 + 0x1C + record_offset) = *(u16 *)(D_801219C8 + selection_offset + 2); /* PS1-layout */
+    *(u16 *)(D_800BBA94 + 0x1E + record_offset) = *(u16 *)(D_801219C8 + selection_offset + 4); /* PS1-layout */
 }
 
 extern u32 D_80121A38[];

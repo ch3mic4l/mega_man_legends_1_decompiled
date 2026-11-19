@@ -135,7 +135,7 @@ s32 func_8001DE84(void);
 void func_8001DCD0(u32);
 void func_80100324(void);
 void Stg_entry_setup(void);
-void func_80100598(void);
+void St00_start_transition_from_event(void);
 /* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
  * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
 void func_80100614(u8 r, u8 g, u8 b, u16 t);
@@ -620,6 +620,8 @@ const SVECTOR D_801000CC = {0, 0, 0, 0};
 void func_80106218(StgRec *rec);
 void Stg_init_bobbing_object(StgRec *rec);
 /* The same function as st00's func_80104474 (identical asm: tools/families.py). */
+/* Calls Stg_init_bobbing_object on entry and func_80106218 on subsequent
+ * updates, using f08 to select the call. */
 void func_8010602C(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         func_80106218((StgRec *)h);

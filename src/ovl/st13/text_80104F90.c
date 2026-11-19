@@ -1567,7 +1567,7 @@ void func_801078D4(StgRec *rec) {
 
 /* If Sce_flag_test(0x4C) and Sce_flag_test(0x644) are both 0: func_8001DA8C(0x644),
  * func_80053A08(4, 7). The byte at +8 (f08) is cleared in every case. */
-void func_801079DC(StgRec *area, u32 entry, s32 mode_offset) {
+void St13_request_area_message_once(StgRec *area, u32 entry, s32 mode_offset) {
     if ((Sce_flag_test(0x4CU) == 0) && (Sce_flag_test(0x644U) == 0)) {
         func_8001DA8C(0x644U);
         func_80053A08(4, 7);
@@ -2516,21 +2516,22 @@ extern u8 D_80118314[];
  * f366 sets s = 0xFF, else fAC = func_8010B7EC(f02), f64 from f352 (+0x800 and & 0xFFF when f35C
  * is 0), row D_80118314. Always stores a random row entry in f350; unless s == 0xFF, state += s +
  * 1. */
-void func_80109524(StgRec *arg0) {
+void func_80109524(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_801182F4[0];
-    u8 *idx = D_801182B4 + ((u8)arg0->f0D & 0x30);
+    u8 *idx = D_801182B4 + ((u8)rec->f0D & 0x30);
+    /* NEEDED (formlint): widening s to either word type changes 14 lines (356 to 352 B). */
     u8 s;
 
     s = idx[rand() & 0xF];
-    t = (StgSubTail *)&arg0->sub;
+    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (s) {
     case 0:
-        arg0->fAC = func_8010B7EC(arg0->f02);
-        arg0->f44 = func_8010B82C(arg0, 1);
+        rec->fAC = func_8010B7EC(rec->f02);
+        rec->f44 = func_8010B82C(rec, 1);
         break;
     case 1:
-        arg0->fAC = func_8010B7DC(arg0->f02);
+        rec->fAC = func_8010B7DC(rec->f02);
         row = D_801182F4[1];
         break;
     default:
@@ -2538,16 +2539,17 @@ void func_80109524(StgRec *arg0) {
             s = 0xFF;
             break;
         }
-        arg0->fAC = func_8010B7EC(arg0->f02);
-        arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->fAC = func_8010B7EC(rec->f02);
+        /* NEEDED (formlint): caching fA changes 19 lines (356 to 340 B). */
+        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         row = D_80118314;
         break;
     }
     t->f8 = row[rand() & 0xF];
     if (s != 0xFF) {
-        s32 st = arg0->state + 1;
+        s32 st = rec->state + 1;
 
-        arg0->state = s + st;
+        rec->state = s + st;
     }
 }
 
@@ -2624,21 +2626,22 @@ s32 func_8010B7EC(u8);
  * reaches 0: f02 == 0x49 gives fAC = 9 and state = 10, any other f02 gives fAC =
  * func_8010B7EC(f02) and state++; also f64 = f352 (+0x800 and & 0xFFF when f35C is 0) and f35E =
  * f366. */
-void func_801098F0(StgRec *arg0) {
-    StgSubTail *t = (StgSubTail *)&arg0->sub;
+void func_801098F0(StgRec *rec) {
+    StgSubTail *t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
 
-    if (arg0->fA7 < 0 && arg0->f02 != 0x49) {
-        arg0->fAC = func_8010B7DC(arg0->f02);
+    if (rec->fA7 < 0 && rec->f02 != 0x49) {
+        rec->fAC = func_8010B7DC(rec->f02);
     }
     if (--t->f8 == 0) {
-        if (arg0->f02 == 0x49) {
-            arg0->fAC = 9;
-            arg0->state = 10;
+        if (rec->f02 == 0x49) {
+            rec->fAC = 9;
+            rec->state = 10;
         } else {
-            arg0->fAC = func_8010B7EC(arg0->f02);
-            arg0->state++;
+            rec->fAC = func_8010B7EC(rec->f02);
+            rec->state++;
         }
-        arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        /* NEEDED (formlint): caching fA changes 12 lines (232 to 216 B). */
+        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         t->f16 = t->f1E;
     }
 }
@@ -3336,31 +3339,35 @@ void func_8010AE44(StgRec *obj) {
  * made positive and >> 3, sub.cnt++, k = f0C. Otherwise: g = func_80031BEC(..., 0x20) > 0, sub.f6
  * = g, fAC = 3 if g else 4, sub.cnt = 4, k = f0C + 1. Always ends with func_80063BC8(&pos, 0, 0,
  * k). */
-void func_8010AE80(StgRec *arg0) {
+void func_8010AE80(StgRec *rec) {
     StgSub *sub;
-    u8 r;
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    u32 r;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* Player_work (PS1-layout) */
     s32 k;
 
-    arg0->sub.f4 = arg0->f56;
-    arg0->sub.f2 = arg0->fAC;
-    r = func_8010B87C(arg0, 0xFA, 0xC8);
-    sub = &arg0->sub;
+    rec->sub.f4 = rec->f56;
+    rec->sub.f2 = rec->fAC;
+    r = func_8010B87C(rec, 0xFA, 0xC8);
+    sub = &rec->sub;
     if (r) {
-        arg0->fAC = func_8010B7DC(arg0->f02);
-        sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3)
-                                                                      : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3);
+        rec->fAC = func_8010B7DC(rec->f02);
+        /* NEEDED (formlint): dropping either cast on this line changes 6 or 7 lines (340 to 336 or 332 B). */
+        /* Dropping the cast in the final arm changes 9 lines (340 to 332 B). */
+        sub->f6 = ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 3)
+                                                                      : ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 3);
         sub->cnt++;
-        k = (u8)arg0->f0C;
+        /* NEEDED (formlint): dropping the cast changes 1 line. */
+        k = (u8)rec->f0C;
     } else {
-        s32 g = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x20) > 0;
+        /* NEEDED (formlint): dropping the cast changes 5 lines (340 to 336 B). */
+        s32 g = (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x20) > 0;
 
         sub->f6 = g;
-        arg0->fAC = g ? 3 : 4;
+        rec->fAC = g ? 3 : 4;
         sub->cnt = 4;
-        k = (u8)arg0->f0C + 1;
+        k = (u8)rec->f0C + 1;
     }
-    func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)k);
+    func_80063BC8((s32)PS1_A(&rec->pos), 0, 0, (u8)k);
 }
 
 extern s8 D_800987B0[];
@@ -3440,15 +3447,15 @@ void func_8010B0C4(StgRec *rec) {
 u32 func_8003A13C(void);
 void func_80063BC8(s32, s32, s32, s32);
 /* When func_8003A13C() is 0: func_80063BC8(&pos, 0xD, 0, f0C) and sub.cnt++. Always: f56 = (f56 +
- * (s16)func_80031BEC(&pos, player pos, f56, sub.f6)) & 0xFFF. */
-void func_8010B224(StgRec *arg0) {
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+ * func_80031BEC(&pos, player pos, f56, sub.f6)) & 0xFFF. */
+void func_8010B224(StgRec *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* Player_work (PS1-layout) */
 
     if (func_8003A13C() == 0) {
-        func_80063BC8((s32)PS1_A(&arg0->pos), 0xD, 0, (u8)arg0->f0C);
-        arg0->sub.cnt++;
+        func_80063BC8((s32)PS1_A(&rec->pos), 0xD, 0, (u8)rec->f0C);
+        rec->sub.cnt++;
     }
-    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, arg0->sub.f6)) & 0xFFF;
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->sub.f6)) & 0xFFF;
 }
 
 s32 Camera_move_end_scene_restore(void);
@@ -4522,7 +4529,7 @@ void func_8010D3E8(StgRec *rec) {
 void func_8010D408(StgRec *rec) {
     u8 *b64;
 
-    void func_800322A8(u8 *rec, s32 arg1, s32 arg2);
+    void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
 
     b64 = (u8 *)rec + 0x64; /* PS1-layout */
     if (((u32)rec->f80 <= 0x80000U) || (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_SUB_CITY, 2))) {
@@ -5470,6 +5477,8 @@ void func_8010ED8C(StgRec *rec) {
 }
 
 /* The same function as st0e's func_80104BDC (identical asm: tools/families.py). */
+/* Chooses the return yaw and starts a turn animation when contact flags
+ * or f80 meet the turn condition. Otherwise continues forward movement. */
 void func_8010EDF4(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 

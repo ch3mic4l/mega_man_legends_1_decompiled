@@ -2154,7 +2154,7 @@ void func_80103E68(StgHdlRec *h) {
     }
 }
 
-/* The handler record as func_80105944 and func_80105AA8 sees it (PS1-layout: overlaps StgRec's f02/f08 bytes, so it is its own type): a step byte and a halfword timer. */
+/* The handler record as St05_step_flag_608 and St05_step_flag_609 sees it (PS1-layout: overlaps StgRec's f02/f08 bytes, so it is its own type): a step byte and a halfword timer. */
 typedef struct {
     u8 pad0[0x2];
     s8 step;        /* 0x02 */
@@ -3062,7 +3062,7 @@ void func_801052D8(TitleCtl *c) {
 
 /* Per-frame function, switch on f02. Acts on the D_80138038[0] record s0. Steps 0-3 each wait for Sce_flag_test(0x606), then
    func_8001DCD0(0x606), set s0 f09 to 1, 0, 2, 3 in that order, clear the halfword at s0 +0xA and advance f02. 4: nothing. */
-void func_8010573C(StgHdlRec *h) {
+void St05_step_flag_606(StgHdlRec *h) {
     StgRec *obj = (StgRec *)h; /* PS1-layout */
     StgRec *s0 = PS1_P(StgRec, D_80138038[0]);
 
@@ -3106,7 +3106,7 @@ void func_8010573C(StgHdlRec *h) {
 /* Per-frame function, switch on f2. Acts on the D_8013803C record cb. Steps 0, 1 and 2 each wait for Sce_flag_test(0x607), then
    func_8001DCD0(0x607), set cb f09 (1, 1, 2), clear cb f0A/f0B and advance f2. 3: when Sce_flag_test(0x61A) is set,
    func_80105E2C(1), func_80106074(1), func_8001DA8C(0x61D). */
-void func_8010582C(StgHdlRec *h) {
+void St05_step_flag_607(StgHdlRec *h) {
     StgFx *effect = (StgFx *)h; /* PS1-layout */
     TitleCtl *cb = PS1_P(TitleCtl, D_8013803C);
 
@@ -3151,7 +3151,7 @@ void func_8010582C(StgHdlRec *h) {
    at each change). 0, 1: when Sce_flag_test(0x608) is set, func_8001DCD0(0x608), f09 = 1. 2: same wait, func_8001DCD0(0x608),
    timer 0x3C. 3: at 0 f09 = 2, timer 0xF0. 4: at 0 f09 = 3; otherwise Sce_flag_test(0x60E) skips ahead. 5: when
    Sce_flag_test(0x61B) is set, f09 = 0. 6: nothing. */
-void func_80105944(StgHdlRec *h) {
+void St05_step_flag_608(StgHdlRec *h) {
     StgStepRec *step_record = (StgStepRec *)h; /* PS1-layout */
     StgRec *sub = PS1_P(StgRec, D_80138040);
     u32 t; /* wide copy of the timer: the plain u16 compare compiles to andi instead of sll (matching form) */
@@ -3216,7 +3216,7 @@ void func_80105944(StgHdlRec *h) {
 /* Per-frame function, switch on step (timer counts down). Acts on the D_80138044 record sub. 0, 1: when Sce_flag_test(0x609) is
    set, func_8001DCD0(0x609), sub f09 = 1. 2: same wait, func_8001DCD0(0x609), timer 0x1E. 3: at 0 sub f09 = 2 and the step advances;
    every call falls into 4. 4: when Sce_flag_test(0x61C) is set, func_80105E2C(3), func_80106074(3), func_8001DA8C(0x61E). */
-void func_80105AA8(StgHdlRec *h) {
+void St05_step_flag_609(StgHdlRec *h) {
     StgStepRec *step_record = (StgStepRec *)h; /* PS1-layout */
     StgRec *sub = PS1_P(StgRec, D_80138044);
     u32 t; /* the timer test as (t << 16) == 0 on a wide copy: the plain u16 compare compiles to andi instead of sll (matching form) */

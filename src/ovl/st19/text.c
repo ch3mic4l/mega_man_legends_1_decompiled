@@ -1839,7 +1839,7 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801039B8);
 #endif
 
 s32 func_8003648C(void *, u8 *);
-void func_80104B80(StgRec *arg0);
+void func_80104B80(StgRec *rec);
 extern u32 D_801179E8[];
 extern u32 D_801179F4[];
 extern u32 D_801179FC[];
@@ -2349,36 +2349,36 @@ PS1_LAYOUT(St19PartSub, 0x68);
 /* The damage step of the two parts of a stage-19 body (rows 1 and 2 of the sub-record at 0x2C8). The damage taken this frame (the low 24 bits of the row's timer word)
  * plays effect 0xA0 at the part's vector pair, lowers the part's hit points and sets the vector's brightness to 0x7FFF. Once the hit points are negative the part makes a
  * marker object (func_8010E99C) and a kind-5 pool object (func_80031618) at its position, or moves the marker there. */
-void func_80104B80(StgRec *r) {
-    St19PartSub *sub = (St19PartSub *)((u8 *)r + 0x2C8); /* PS1-layout */
-    u8 *fx;
-    s32 dmg;
-    u8 i; /* stays u8: the asm narrows the counter (andi 0xff) on every use; s32 or u32 changes 72 differing lines */
+void func_80104B80(StgRec *rec) {
+    St19PartSub *sub = (St19PartSub *)((u8 *)rec + 0x2C8); /* PS1-layout */
+    u8 *pool_obj;
+    s32 damage;
+    u8 part_index; /* stays u8: the asm narrows the counter (andi 0xff) on every use; s32 or u32 changes 72 differing lines */
 
-    for (i = 1; i < 3; i++) {
-        dmg = sub->row[i].timer & 0x00FFFFFF; /* the damage in the low 24 bits (not an OT link) */
-        if (dmg != 0) {
-            func_8001A050(0xA0, (StgPos *)&r->f180[i * 2 - 1]);
-            sub->hp[i - 1] = sub->hp[i - 1] - dmg;
-            r->f180[i * 2 - 1].pad = 0x7FFF;
+    for (part_index = 1; part_index < 3; part_index++) {
+        damage = sub->row[part_index].timer & 0x00FFFFFF; /* the damage in the low 24 bits (not an OT link) */
+        if (damage != 0) {
+            func_8001A050(0xA0, (StgPos *)&rec->f180[part_index * 2 - 1]);
+            sub->hp[part_index - 1] = sub->hp[part_index - 1] - damage;
+            rec->f180[part_index * 2 - 1].pad = 0x7FFF;
         }
-        if (sub->hp[i - 1] < 0) {
-            if (sub->slot[i - 1] == 0) {
-                sub->slot[i - 1] = PS1_A(func_8010E99C((u16 *)&sub->pos[i - 1], D_80117A5C, D_80117A5D, D_80117A5E, D_80117A60, 0));
-                fx = func_80031618();
-                if (fx != NULL) {
-                    fx[0] = 5; /* PS1-layout */
-                    fx[2] = 0x80; /* PS1-layout */
-                    fx[3] = 0x40; /* PS1-layout */
-                    fx[0xD] = 1; /* PS1-layout */
-                    *(u16 *)(fx + 0x38) = sub->pos[i - 1].x; /* PS1-layout */
-                    *(u16 *)(fx + 0x3A) = sub->pos[i - 1].y; /* PS1-layout */
-                    *(u16 *)(fx + 0x3C) = sub->pos[i - 1].z; /* PS1-layout */
+        if (sub->hp[part_index - 1] < 0) {
+            if (sub->slot[part_index - 1] == 0) {
+                sub->slot[part_index - 1] = PS1_A(func_8010E99C((u16 *)&sub->pos[part_index - 1], D_80117A5C, D_80117A5D, D_80117A5E, D_80117A60, 0));
+                pool_obj = func_80031618();
+                if (pool_obj != NULL) {
+                    pool_obj[0] = 5; /* PS1-layout */
+                    pool_obj[2] = 0x80; /* PS1-layout */
+                    pool_obj[3] = 0x40; /* PS1-layout */
+                    pool_obj[0xD] = 1; /* PS1-layout */
+                    *(u16 *)(pool_obj + 0x38) = sub->pos[part_index - 1].x; /* PS1-layout */
+                    *(u16 *)(pool_obj + 0x3A) = sub->pos[part_index - 1].y; /* PS1-layout */
+                    *(u16 *)(pool_obj + 0x3C) = sub->pos[part_index - 1].z; /* PS1-layout */
                 }
             } else {
-                *(u16 *)(PS1_P(u8, sub->slot[i - 1]) + 0x1C) = sub->pos[i - 1].x; /* PS1-layout */
-                *(u16 *)(PS1_P(u8, sub->slot[i - 1]) + 0x1E) = sub->pos[i - 1].y; /* PS1-layout */
-                *(u16 *)(PS1_P(u8, sub->slot[i - 1]) + 0x20) = sub->pos[i - 1].z; /* PS1-layout */
+                *(u16 *)(PS1_P(u8, sub->slot[part_index - 1]) + 0x1C) = sub->pos[part_index - 1].x; /* PS1-layout */
+                *(u16 *)(PS1_P(u8, sub->slot[part_index - 1]) + 0x1E) = sub->pos[part_index - 1].y; /* PS1-layout */
+                *(u16 *)(PS1_P(u8, sub->slot[part_index - 1]) + 0x20) = sub->pos[part_index - 1].z; /* PS1-layout */
             }
         }
     }

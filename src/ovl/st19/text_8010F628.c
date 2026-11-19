@@ -536,13 +536,13 @@ void func_8010FCD4(StgRec *);
 
 /* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set, calls func_8010FCD4(record), and calls func_80031988(record)
  * when D_800C4C50 equals D_8011835C[f0C * 2 + 1]. */
-void func_8010FC58(StgRec *r) {
+void St19_step_timed_sparks(StgRec *rec) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
-        r->f0E = (u8) (r->f0E + 1);
+        rec->f0E = (rec->f0E + 1);
     }
-    func_8010FCD4(r);
-    if (D_800C4C50 == D_8011835C[r->f0C * 2 + 1]) {
-        func_80031988((u8 *)r);
+    func_8010FCD4(rec);
+    if (D_800C4C50 == D_8011835C[rec->f0C * 2 + 1]) {
+        func_80031988((u8 *)rec);
     }
 }
 
@@ -552,36 +552,36 @@ void func_8010FC58(StgRec *r) {
 extern s32 rsin(s32);
 u32 *func_8002D464(void);
 void func_8010FCD4(StgRec *rec) {
-    u8 i;
-    for (i = 0; i < 16; i++) {
-        u8 *p = (u8 *)rec + 0x28 + i * 2; /* PS1-layout: the counter bytes at +0x28, 2 apart */
+    u8 spark_index;
+    for (spark_index = 0; spark_index < 16; spark_index++) {
+        u8 *spark_counter = (u8 *)rec + 0x28 + spark_index * 2; /* PS1-layout: the counter bytes at +0x28, 2 apart */
         u32 *pkt;
-        s32 c, r;
-        s16 v[4];
-        u32 b;
-        if (*p < 0x80) {
-            *p = *p + 1;
+        s32 shade, radius;
+        s16 vertex_words[4];
+        u32 counter_value;
+        if (*spark_counter < 0x80) {
+            *spark_counter = *spark_counter + 1;
         } else {
-            *p = 0;
+            *spark_counter = 0;
         }
-        c = 0x40 - ((*p >> 3) << 2);
-        r = ((rsin((rec->f0E & 0x7F) << 5) * 0x3C) >> 12) + 0x50;
-        b = *p;
-        v[0] = rec->f1C + ((rsin(b << 3) * (u16)r) >> 12);
-        v[2] = *(u16 *)&rec->f20; /* PS1-layout: the low halfword */
-        v[1] = *(u16 *)((u8 *)rec + 0x1E) - (*p << 2); /* PS1-layout */
+        shade = 0x40 - ((*spark_counter >> 3) << 2);
+        radius = ((rsin((rec->f0E & 0x7F) << 5) * 0x3C) >> 12) + 0x50;
+        counter_value = *spark_counter;
+        vertex_words[0] = rec->f1C + ((rsin(counter_value << 3) * (u16)radius) >> 12);
+        vertex_words[2] = *(u16 *)&rec->f20; /* PS1-layout: the low halfword */
+        vertex_words[1] = *(u16 *)((u8 *)rec + 0x1E) - (*spark_counter << 2); /* PS1-layout */
         pkt = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-        c &= 0xFF;
+        shade &= 0xFF;
         pkt[3] = 0x3D480040;
-        pkt[1] = ((u32)c << 16) | ((u32)c << 8) | 0x2E000000 | c;
+        pkt[1] = ((u32)shade << 16) | ((u32)shade << 8) | 0x2E000000 | shade;
         pkt[5] = 0x2E005F;
         pkt[7] = 0x1F40;
         pkt[9] = 0x1F5F;
-        pkt[6] = (u16)((b >> 1) + 0x14);
+        pkt[6] = (u16)((counter_value >> 1) + 0x14);
         pkt[8] = 0;
-        PS1_RESIDUE(v[3]); /* the word copy below takes v[3] too; the original leaves it as stack residue */
-        pkt[2] = *(u32 *)&v[0]; /* PS1-layout */
-        pkt[4] = *(u32 *)&v[2]; /* PS1-layout */
+        PS1_RESIDUE(vertex_words[3]); /* the word copy below takes vertex_words[3] too; the original leaves it as stack residue */
+        pkt[2] = *(u32 *)&vertex_words[0]; /* PS1-layout */
+        pkt[4] = *(u32 *)&vertex_words[2]; /* PS1-layout */
     }
 }
 #else
@@ -614,38 +614,38 @@ extern StgSpawnEnt D_801183C0[];
 /* Sets f08 = 1 and clears f09, state, f0B, f0D, f0E and f0F; with the entry D_801183C0[f0C] builds the matrix at +0x18 (RotMatrixYXZ from
  * the entry's halfwords f08, f0A, f0C, then ScaleMatrix by its f06 on all axes), copies its f00, f02, f04 to f38, sets f40 = 0x808080, and
  * calls func_8002F9C4(record, entry->f0E) with f02 = 0x16 (f02 is 0x1B afterwards). */
-void func_8010FEC4(StgRec *r) {
-    VECTOR sc;
-    SVECTOR rot;
-    StgSpawnEnt *ent;
-    MATRIX *mat;
+void St19_init_table_model(StgRec *rec) {
+    VECTOR scale_axes;
+    SVECTOR rotation;
+    StgSpawnEnt *entry;
+    MATRIX *matrix;
     s32 scale;
 
-    r->f08 = 1;
-    r->f09 = 0;
-    r->state = 0;
-    r->f0B = 0;
-    r->f0D = 0;
-    r->f0E = 0;
-    r->f0F = 0;
-    ent = &D_801183C0[r->f0C];
-    rot.vx = ent->f08;
-    mat = (MATRIX *)((u8 *)r + 0x18); /* PS1-layout */
-    rot.vy = ent->f0A;
-    rot.vz = ent->f0C;
-    RotMatrixYXZ(&rot, mat);
-    scale = ent->f06;
-    sc.vy = scale;
-    sc.vz = scale;
-    sc.vx = scale;
-    ScaleMatrix(mat, &sc);
-    r->f38.x = ent->f00;
-    r->f38.y = ent->f02;
-    r->f38.z = ent->f04;
-    r->f40 = 0x808080;
-    r->f02 = 0x16;
-    func_8002F9C4((u8 *)r, ent->f0E);
-    r->f02 = 0x1B;
+    rec->f08 = 1;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
+    rec->f0D = 0;
+    rec->f0E = 0;
+    rec->f0F = 0;
+    entry = &D_801183C0[rec->f0C];
+    rotation.vx = entry->f08;
+    matrix = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout */
+    rotation.vy = entry->f0A;
+    rotation.vz = entry->f0C;
+    RotMatrixYXZ(&rotation, matrix);
+    scale = entry->f06;
+    scale_axes.vy = scale;
+    scale_axes.vz = scale;
+    scale_axes.vx = scale;
+    ScaleMatrix(matrix, &scale_axes);
+    rec->f38.x = entry->f00;
+    rec->f38.y = entry->f02;
+    rec->f38.z = entry->f04;
+    rec->f40 = 0x808080;
+    rec->f02 = 0x16;
+    func_8002F9C4((u8 *)rec, entry->f0E);
+    rec->f02 = 0x1B;
 }
 
 extern u16 D_80118370[];
