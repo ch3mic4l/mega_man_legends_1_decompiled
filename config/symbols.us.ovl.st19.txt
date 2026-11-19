@@ -10,3 +10,4 @@ St19_fire_muzzle = 0x8010601C; // type:func
 St19_init_table_model = 0x8010FEC4; // type:func
 St19_step_timed_sparks = 0x8010FC58; // type:func
 St19_step_part_damage = 0x80104B80; // type:func
+St19_setup_stage_entry = 0x80114E60; // type:func

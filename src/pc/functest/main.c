@@ -157,7 +157,7 @@ static const struct {
     {"st05_func_8010301C", functest_st05_func_8010301C},
     {"st19_func_80110630", functest_st19_func_80110630},
     {"st19_func_8010FCD4", functest_st19_func_8010FCD4},
-    {"st19_func_80114E60", functest_st19_func_80114E60},
+    {"st19_St19_setup_stage_entry", functest_st19_St19_setup_stage_entry},
     {"st18_func_801019CC", functest_st18_func_801019CC},
     {"st16_func_80100A7C", functest_st16_func_80100A7C},
     {"st16_func_8010163C", functest_st16_func_8010163C},
