@@ -1120,21 +1120,24 @@ extern u32 D_8011F4C4;
 
 /* Clears D_8011F4BA, D_8011F4B9, D_8011F4B8, D_8011F4BD, D_8011F4BC and D_8011F4BB, then loads
  * D_8011F4C0 from the word D_80118FCC[idx] and D_8011F4C4 from the word D_80119034[idx]. */
-/* FAKEMATCH(D7, carry-temp, edited body): form the two table entries early and carry the first value across the second set of resets (2026-11-02). */
+#ifdef NON_MATCHING
 void func_80111C08(s32 idx) {
-    u32 *opening = &D_80118FCC[idx];
-    u32 *closing = &D_80119034[idx];
     u32 t; /* the first table read is kept in a local, taken between the stores as the original does */
     D_8011F4BA = 0;
     D_8011F4B9 = 0;
     D_8011F4B8 = 0;
-    t = *opening;
+    /* byte-offset table reads: D_80118FCC[idx] lets cc1 hoist both loads to the top (14 lines differ) */
+    /* device: carry temp across a store, refused 2026-11-02 */
+    t = *(u32 *)((u8 *)D_80118FCC + idx * 4);
     D_8011F4BD = 0;
     D_8011F4BC = 0;
     D_8011F4BB = 0;
     D_8011F4C0 = t;
-    D_8011F4C4 = *closing;
+    D_8011F4C4 = *(u32 *)((u8 *)D_80119034 + idx * 4);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111C08);
+#endif
 
 /* The two-channel script cursor at D_8011F4B8 (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
 typedef struct {
