@@ -924,19 +924,16 @@ void func_80115EE0(StgRec *r) {
 }
 
 /* An ObjCall handler: runs the state handler D_801255A0[f09], calls func_80032488(rec) when f0D is 0, then calls func_80116AD4(rec, &f4E0). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: forming the sub-record address at its final use removes D7: 108 / 116 B,
- * with no saved sub-record pointer (m7-families18 r2; st17 func_8010787C has the same device). */
+/* FAKEMATCH(D7, edited body): hold f4E0's address across the state handler and optional update (R2 scope 2026-11-11). */
 void func_80115F34(ObjHdr *hdr) {
+    u8 *tab_rec = ((StgRec *)hdr)->f4E0;
+
     PS1_FN(StgFn, D_801255A0[((StgRec *)hdr)->f09])((StgRec *)hdr);
     if (((StgRec *)hdr)->f0D == 0) {
         func_80032488((StgRec *)hdr);
     }
-    func_80116AD4((StgRec *)hdr, ((StgRec *)hdr)->f4E0);
+    func_80116AD4((StgRec *)hdr, tab_rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115F34);
-#endif
 
 /* f54 = 0, f58 = 0, the halfword at +0x18 = -0x32, mask 0x02 of f00 set, func_8002F9C4(record,
  * NULL), func_800322A8(record, 1, 0), func_80116A8C(record, record + 0x4E0, 0), the word f158 =
