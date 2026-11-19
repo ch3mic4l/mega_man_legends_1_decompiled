@@ -24,7 +24,7 @@ m7-segroute106fix: m7-segroute106 cited the manifest's last `hp` check before ea
 at the save): life and life_max read out of each card image (+0x1CC / +0x1CE, `tools/pc/story_card.py` `LIFE`, `LIFE_MAX`), the
 card written at the save pass in the "Card at" column, from a release check of the 40 chain entries only (local run `run-1uzoqcxp`,
 2026-11-17, revision `3ebd3198a`, PASS 40/40; its one uncommitted file was this doc, which no replay reads). All 39 cards agree
-with the table; the per-card `Evidence:` lines follow the table. The manifest's last `hp` check before each save is still named
+with the table; the per-card `Note:` lines follow the table. The manifest's last `hp` check before each save is still named
 in the column (it asserts the same value at its own pass). The "no hit" and "heal" notes in the Owner column are the owning
 tasks' records; the cards show only the life at the save.
 
