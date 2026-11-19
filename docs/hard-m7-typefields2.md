@@ -11,9 +11,9 @@ Sizes and differences refer to the linked PS1 function. The score is the `tools/
 | `func_80107334` | st09/text | 968 | Stage child +0x0C..0x0F, parent/group slots +0x374 and above | [retry21a](hard-m7-retry21a.md), [pairstudy1](hard-m7-pairstudy1.md) | Screened. The child word spans four live byte fields. The parent slots also have a backwards traversal and other record kinds use these offsets as halfwords. |
 | `func_8011917C` | st00/text_80118B1C | 540 | `D_80122640` property table, 3 rows × 0x40, second half +0x20 | [retry31a](hard-m7-retry31a.md) | 32 differing lines, score 880, 520/540 B with typed rows. Trial also updated the six row copy destinations in `func_80118FF4`; used two scalar words for the local split value. |
 | `func_8010F268` | st14/text_8010CB98 | 444 | Boss near slots +0x51C, draw words +0x54C/+0x550 | [retry34a](hard-m7-retry34a.md), [retry25a](hard-m7-retry25a.md) | Typed FUNCTIONAL body is byte-identical with the existing D7 device. Inlining the one use of the player address gave 17 differing lines, score 689, 436/444 B. |
-| `func_8010ED0C` | st14/text_8010CB98 | 396 | Boss near-slot status words at +0x51C, hit result +0x56E, lock +0x570, warning +0x572 | [retry34a](hard-m7-retry34a.md) | MATCHING as `St14_boss_apply_hits`. Uses a typed sub-record for repeated accesses and the existing object position for sound calls. |
+| `func_8010ED0C` | st14/text_8010CB98 | 396 | Boss near-slot status words at +0x51C, hit result +0x56E, lock +0x570, warning +0x572 | [retry34a](hard-m7-retry34a.md) | FUNCTIONAL (m7-typefields2fix2): the matching form needs the per-kind record cast, pending the user's ruling in record-kinds.md; functest `st14_func_8010ED0C` kept. |
 | `func_8011DE74` | st05/text_8011A194 | 352 | Stage object +0x520/+0x524 | [retry34a](hard-m7-retry34a.md), [retry26a](hard-m7-retry26a.md) | 15 differing lines, score 225, 348/352 B with typed words. The trial covered the st05 producer/reader set (`func_8011AFA0`, `func_8011D6F8`, `func_8011DDF8`, `func_8011DE74`, `func_8011E334`). The st1a tail at +0x520 has a different role; these offsets need a st05-specific type. |
-| `func_8010EE98` | st14/text_8010CB98 | 352 | Boss vectors +0x4EC, near slots +0x51C, draw words +0x54C..+0x560 | [retry34a](hard-m7-retry34a.md) | MATCHING as `St14_boss_update_near_slots`. Copies each eight-byte joint vector from the enclosing record before passing the destination and two-word slot to `func_800341BC`. The joint table includes 12 and 13, beyond the common 11-entry `f180` declaration. |
+| `func_8010EE98` | st14/text_8010CB98 | 352 | Boss vectors +0x4EC, near slots +0x51C, draw words +0x54C..+0x560 | [retry34a](hard-m7-retry34a.md) | FUNCTIONAL (m7-typefields2fix2): the matching form needs the per-kind record cast, pending the user's ruling in record-kinds.md; functest `st14_func_8010EE98` kept. |
 | `func_8010F110` | st14/text_8010CB98 | 344 | Boss distance +0x564 and timer +0x568 | [retry33a](hard-m7-retry33a.md) | Typed FUNCTIONAL body is byte-identical with the existing D7 device. Inlining the one use of the player address gave 16 differing lines, score 560, 332/344 B. |
 | `func_80108EDC` | st1b/text_801079C0 | 332 | `StgTabRec.f00` at object +0x4E0 | [retry33a](hard-m7-retry33a.md) | 12 differing lines, score 449, 324/332 B with the declared member at both sites. The sibling handler and initializer already use the declared field. |
 | `func_80111C1C` | st1d/text | 304 | `D_80115258` rows, +0/+2/+4/+6/+8 | [retry20c](hard-m7-retry20c.md), [retry26b](hard-m7-retry26b.md) | Screened. Prior typed ten-byte row: 24 differing lines, score 1225, 308/304 B. Prior typed request-record pass still differed at scalar versus array addressing in a separate branch. |
@@ -38,10 +38,11 @@ per-kind pointer throughout each body.
 | `func_8010F934` | 6 differing lines, 116/120 B, score 135 | MATCH, 120 B | 2 differing lines, score 10 |
 | `func_8010EA18` | MATCH, 344 B | MATCH, 344 B | 11 differing lines, 356/344 B, score 348 |
 
-Form A produced 0x167FC bytes in the 0x16800-byte ST14.BIN slot and failed packing. The all-boss
-variant produced 0x1680C bytes and failed there too. Form B passed `make check`. Its access form
-is pending the ruling in [the per-kind record proposal](record-kinds.md). The hit and near-slot
-routines returned to FUNCTIONAL with their fixtures in m7-typefields2fix2.
+Form A produced 0x167FC bytes, 4 B short of the exact 0x16800-byte ST14.BIN size, so the rebuild
+was not byte-identical. The all-boss variant produced 0x1680C bytes and also failed packing.
+Form B passed `make check`. Its access form is pending the ruling in
+[the per-kind record proposal](record-kinds.md). The hit and near-slot routines returned to
+FUNCTIONAL with their fixtures in m7-typefields2fix2.
 
 ## Other screened rows
 
