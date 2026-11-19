@@ -8,9 +8,9 @@ BASE `1afb92d2f65d5adee0b1dbb2dd68aebef9f04ce9`. 449 FUNCTIONAL entries, 306,692
 | `near` | 108 | 57,548 | Allowed form within 30 differing lines with a qualifying comparison. |
 | `codegen` | 164 | 161,156 | Known codegen residue or provisional pending a qualified comparison. |
 | `ub-blocked` | 130 | 71,736 | Only known matching route uses an excluded access, extent or ABI form. |
-| `device-unruled` | 18 | 6,120 | Style device outside the approved classes or outside their scope. |
+| `device-unruled` | 17 | 5,544 | Style device outside the approved classes or outside their scope. |
 | `setting` | 0 | 0 | Only a compiler setting separates an otherwise admissible form from exact. |
-| `structural` | 23 | 7,420 | Shared entry, layout, ownership or dependency across files. |
+| `structural` | 24 | 7,996 | Shared entry, layout, ownership or dependency across files. |
 | **Total** | **449** | **306,692** | |
 
 ## Evidence and disposition
@@ -45,7 +45,6 @@ BASE `1afb92d2f65d5adee0b1dbb2dd68aebef9f04ce9`. 449 FUNCTIONAL entries, 306,692
 | Form | Functions | Target bytes | Example | Scoped alternative |
 |---|---:|---:|---|---|
 | `D2-cancelling-ops` | 1 | 304 | `st05:func_80110214` | Retain the independently justified flag store where applicable and look for a real load boundary in place of the cancelling pair. |
-| `F354-held-address` | 1 | 576 | `st09:func_80109C94` | Measure the address at the consuming call and preserve the origin rodata. The load-only F354 ruling does not cover this case. |
 | `adjacent-array-byte-read` | 1 | 172 | `main:func_80060DB8` | Extend just the named read macro to adjacent constant indices when the base, even alignment and declared or proven extent are established. |
 | `byte-offset-word-array` | 2 | 200 | `st17:func_80117AA4` | Use indexing on the real word arrays and try a qualified scheduling form. The allowed carry temporary covers only the local. |
 | `field-alias-class` | 1 | 692 | `st17:func_8010702C` | Use the existing named field. Reconsider a codegen-only lvalue spelling only if equivalent type, width and alignment are established. |
