@@ -1584,35 +1584,35 @@ STATIC_ASSERT(STG_OFF(St1cMotionRec, motion) == 0x14, st1c_motion_off);
 STATIC_ASSERT(STG_OFF(St1cMotion, fix2) == 0x20, st1c_fix2_off);
 STATIC_ASSERT(STG_OFF(St1cMotion, rot2) == 0x48, st1c_rot2_off);
 
-/* Initialises a stage object (the title scene's, state 0): marks it (f00 bit 1), registers it with func_8002F9C4, clears the rotation and angle words and the velocity words f70/f74/f78, sets the
- * brightness words f158/f15C, copies the position and rotation to their second copies (pos2, rot2), makes the 16.16 position words from the position (fix, fix2), starts the animation 0 (func_800322A8),
- * points the handler word f10 at D_80104460 and advances the state f08. The zero stores that look repeated (0x64 twice) are the original's. */
-void func_80102E3C(StgRec *r) {
-    St1cMotion *m = &((St1cMotionRec *)r)->motion;
+/* State 0 registers the actor, clears its motion fields and snapshots its transform.
+ * It starts animation 0, stores the address of D_80104460 in f10 and advances f08.
+ * The original clears the pair at +0x64 twice. */
+void func_80102E3C(StgRec *actor) {
+    St1cMotion *motion = &((St1cMotionRec *)actor)->motion;
 
-    r->f00 |= 2;
-    func_8002F9C4((u8 *)r, 0);
-    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
-    m->rot2.x = 0;
-    m->rot.x = 0;
-    STG_SET_HALF_PAIR(m->rot.z, m->rot.w, 0, 0);
-    STG_SET_HALF_PAIR(m->rot2.z, m->rot2.w, 0, 0);
-    m->ang.x = 0;
-    m->ang.y = 0;
-    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
-    STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
-    STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
-    r->f158 = 0x2000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
-    m->rot2 = m->rot;
-    m->pos2 = m->pos;
-    m->fix.x = m->fix2.x = (u32)(s32)m->pos.x << 0x10;
-    m->fix.z = m->fix2.z = (u32)(s32)m->pos.z << 0x10;
-    m->fix.y = m->fix2.y = (u32)(s32)m->pos.y << 0x10;
-    func_800322A8((u8 *)r, 0, 0);
-    r->f78 = 0;
-    r->f10 = PS1_A(D_80104460);
-    r->f08 += 1;
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, 0);
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
+    motion->rot2.x = 0;
+    motion->rot.x = 0;
+    STG_SET_HALF_PAIR(motion->rot.z, motion->rot.w, 0, 0);
+    STG_SET_HALF_PAIR(motion->rot2.z, motion->rot2.w, 0, 0);
+    motion->ang.x = 0;
+    motion->ang.y = 0;
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
+    STG_SET_BYTE_QUAD(actor->f70, actor->f71, actor->f72, actor->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(actor->f74, actor->f75, actor->f76, actor->f77, 0, 0, 0, 0);
+    actor->f158 = 0x2000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    motion->rot2 = motion->rot;
+    motion->pos2 = motion->pos;
+    motion->fix.x = motion->fix2.x = (u32)(s32)motion->pos.x << 0x10;
+    motion->fix.z = motion->fix2.z = (u32)(s32)motion->pos.z << 0x10;
+    motion->fix.y = motion->fix2.y = (u32)(s32)motion->pos.y << 0x10;
+    func_800322A8((u8 *)actor, 0, 0);
+    actor->f78 = 0;
+    actor->f10 = PS1_A(D_80104460);
+    actor->f08 += 1;
 }
 
 extern u32 D_800B5334;
