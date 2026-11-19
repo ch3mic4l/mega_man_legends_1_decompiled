@@ -167,8 +167,8 @@ PS1_LAYOUT(StgArea308, 0x8);
     s8 f0D;         /* 0x0D */ \
     u8 f0E;         /* 0x0E */
 
-/* StgRec 0x010..0x0C3. */
-#define STG_REC_010 \
+/* StgRec 0x010..0x047. */
+#define STG_REC_010_A \
     s32 f10;        /* 0x10 */ \
     StgPos pos;     /* 0x14 */ \
     s32 f1C;        /* 0x1C */ \
@@ -181,9 +181,13 @@ PS1_LAYOUT(StgArea308, 0x8);
     StgPos f38;     /* 0x38 */ \
     u32 f40;        /* 0x40 */ \
     s16 f44;        /* 0x44 */ \
-    s16 f46;        /* 0x46 */ \
+    s16 f46;        /* 0x46 */
+/* StgRec 0x048..0x04B in the generic layout. */
+#define STG_REC_048_GENERIC \
     s16 f48;        /* 0x48 */ \
-    s16 f4A;        /* 0x4A */ \
+    s16 f4A;        /* 0x4A */
+/* StgRec 0x04C..0x0C3. */
+#define STG_REC_04C \
     s16 f4C;        /* 0x4C */ \
     s16 f4E;        /* 0x4E */ \
     s16 f50;        /* 0x50 */ \
@@ -235,6 +239,12 @@ PS1_LAYOUT(StgArea308, 0x8);
     s16 fBC;        /* 0xBC */ \
     s16 fBE;        /* 0xBE */ \
     s32 fC0;        /* 0xC0 */
+/* StgRec 0x010..0x0C3. */
+#define STG_REC_010 \
+    STG_REC_010_A \
+    STG_REC_048_GENERIC \
+    STG_REC_04C
+
 /* StgRec 0x0C4..0x0CB in the generic layout. */
 #define STG_REC_0C4_GENERIC \
     s32 fC4;        /* 0xC4 */ \
@@ -673,6 +683,20 @@ PS1_LAYOUT(StgLeashRec, 0x36C);
 #ifndef VERSION_PC
 STATIC_ASSERT(STG_OFF(StgLeashRec, home_dist) == 0x350, stgleashrec_off_home_dist);
 STATIC_ASSERT(STG_OFF(StgLeashRec, home) == 0x364, stgleashrec_off_home);
+#endif
+
+/* The child-link kind (st0e kind 7 of D_80110604; st13 and st14 copies): its update (st0e func_8010B810) runs the states
+ * D_8011068C (st13 D_801177A8, st14 D_80115568). State 0, Stg_obj_init_child, creates a child object and stores its address at
+ * 0x48 as one word; state 1 (st0e func_8010B9D0) reads that word back and sets the child's f08. */
+typedef struct StgChildLinkRec {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;         /* 0x0F */
+    STG_REC_010_A
+    u32 child;      /* 0x48, address of the child object (a StgRec) */
+} StgChildLinkRec;
+PS1_LAYOUT(StgChildLinkRec, 0x4C);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(StgChildLinkRec, child) == 0x48, stgchildlinkrec_off_child);
 #endif
 
 /* A kind that copies one of f180[0..2] into +0xC4 as one eight-byte SVECTOR copy: the st0a/st0c/st10/st11 shooters and their
