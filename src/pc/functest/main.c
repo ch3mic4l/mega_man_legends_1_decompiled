@@ -695,6 +695,7 @@ static const struct {
     {"func_800364B0", functest_func_800364B0},
     {"func_80033F04", functest_func_80033F04},
     {"func_80016798", functest_func_80016798},
+    {"Player_resume_sounds", functest_Player_resume_sounds},
     {"Island_map_step", functest_Island_map_step},
     {"Dbg_menu_step", functest_Dbg_menu_step},
     {"func_80062CF0", functest_Mode_menu_step},
