@@ -6,7 +6,9 @@ field, or the kind's typed view (`docs/record-kinds.md` form 2, ruling (c) of 20
 identity. Rows that need a new union, or a layout not yet established, go to census question 5 (below) instead. BASE `4b26d0656`
 (master was already merged). (The brief also names `docs/hard-m7-framesib4.md` for the row log; this file is that log.)
 
-Result: 6 functions FUNCTIONAL -> FAKEMATCH(D7, edited body), 4,344 B (two families of three); 11 rows excluded `branch-changed`;
+Original result (castread1 r1, before m7-castread1fix2): 6 functions FUNCTIONAL -> FAKEMATCH(D7, edited body), 4,344 B (two families
+of three). After m7-castread1fix2: 3 FAKEMATCH, 2,460 B (the 820 B `StgTurnGateRec.gate` family); 3 returned to FUNCTIONAL, 1,884 B
+(the 628 B `StgChildLinkRec.child` family, pending the post-promotion PC-macro ruling). 11 rows excluded `branch-changed`;
 14 rows stay FUNCTIONAL with the reasons below. Measured tries: the two families (linked MATCH), `Stage_effect_pickup_test` (linked MATCH,
 reverted: master's own m7-retry41mfix demoted the same typed form for bound-overrun).
 
