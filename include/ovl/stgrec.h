@@ -167,30 +167,21 @@ PS1_LAYOUT(StgArea308, 0x8);
     s8 f0D;         /* 0x0D */ \
     u8 f0E;         /* 0x0E */
 
-/* StgRec 0x010..0x02B. */
-#define STG_REC_010_B \
+/* StgRec 0x010..0x047. */
+#define STG_REC_010_A \
     s32 f10;        /* 0x10 */ \
     StgPos pos;     /* 0x14 */ \
     s32 f1C;        /* 0x1C */ \
     u32 f20;        /* 0x20 */ \
     u32 f24;        /* 0x24, address of an object (a StgRec) */ \
-    u32 f28;        /* 0x28, address of an object (a StgRec) */
-/* StgRec 0x02C..0x037 in the generic layout. */
-#define STG_REC_02C_GENERIC \
+    u32 f28;        /* 0x28, address of an object (a StgRec) */ \
     u32 f2C;        /* 0x2C, address of an object (a StgRec) */ \
     u32 f30;        /* 0x30, address of an object (a StgRec) */ \
-    u32 f34;        /* 0x34, address of an object (a StgRec) */
-/* StgRec 0x038..0x047. */
-#define STG_REC_038 \
+    u32 f34;        /* 0x34, address of an object (a StgRec) */ \
     StgPos f38;     /* 0x38 */ \
     u32 f40;        /* 0x40 */ \
     s16 f44;        /* 0x44 */ \
     s16 f46;        /* 0x46 */
-/* StgRec 0x010..0x047. */
-#define STG_REC_010_A \
-    STG_REC_010_B \
-    STG_REC_02C_GENERIC \
-    STG_REC_038
 /* StgRec 0x048..0x04B in the generic layout. */
 #define STG_REC_048_GENERIC \
     s16 f48;        /* 0x48 */ \
@@ -706,25 +697,6 @@ typedef struct StgChildLinkRec {
 PS1_LAYOUT(StgChildLinkRec, 0x4C);
 #ifndef VERSION_PC
 STATIC_ASSERT(STG_OFF(StgChildLinkRec, child) == 0x48, stgchildlinkrec_off_child);
-#endif
-
-/* The turning-gate kind (st0e kind 0 of D_80110604; st13 and st14 copies), an 0x50-byte actor (D_800BF118 pool): its state 0
- * (st0e func_80109DEC) stores 0 at +0x30 and +0x34 and the heading f0F << 24 >> 20 at +0x32, passes +0x30 to RotMatrixYXZ as an
- * SVECTOR, and later stores a ground height word at +0x2C; the f09 handlers (D_80110630) read the heading at +0x32 back. */
-typedef struct StgTurnGate2C {
-    u32 ground_y;   /* +0x0 (0x2C) */
-    SVECTOR rot;    /* +0x4 (0x30): rot.vy the heading */
-} StgTurnGate2C;
-typedef struct StgTurnGateRec {
-    STG_REC_HEAD_PREFIX
-    u8 f0F;         /* 0x0F */
-    STG_REC_010_B
-    StgTurnGate2C gate; /* 0x2C */
-} StgTurnGateRec;
-PS1_LAYOUT(StgTurnGate2C, 0xC);
-PS1_LAYOUT(StgTurnGateRec, 0x38);
-#ifndef VERSION_PC
-STATIC_ASSERT(STG_OFF(StgTurnGateRec, gate) == 0x2C, stgturngaterec_off_gate);
 #endif
 
 /* A kind that copies one of f180[0..2] into +0xC4 as one eight-byte SVECTOR copy: the st0a/st0c/st10/st11 shooters and their
