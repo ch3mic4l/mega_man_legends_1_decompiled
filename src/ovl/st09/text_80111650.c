@@ -1030,7 +1030,7 @@ STATIC_ASSERT(STG_OFF(St09ProjectileRec, draw_pos) == 0x90, st09_projectile_draw
 void func_801131FC(StgRec *r) {
     u32 f = r->f9C;
     StgFx *fx;
-    s32 age;
+    s32 c; /* projectile age from f0D */
     s16 m; /* holds a state byte and later a small signed selector as a halfword: an s32 local changes the code and the size */
     s16 *yaw; /* the player's heading, held in a pointer: the field read twice directly changes the code */
 
@@ -1079,13 +1079,13 @@ void func_801131FC(StgRec *r) {
     func_80030150(((St09ProjectileRec *)r)->fix2.values, ((St09ProjectileRec *)r)->pos2.values);
     func_80030150(((St09ProjectileRec *)r)->fix.values, ((St09ProjectileRec *)r)->pos.values);
     func_801135DC(r);
-    age = r->f0D;
+    c = r->f0D;
     ((St09ProjectileRec *)r)->draw_pos.x = r->pos.x;
     ((St09ProjectileRec *)r)->draw_pos.z = r->pos.z;
     ((St09ProjectileRec *)r)->draw_pos.y = r->pos.y - 0x10;
-    if (age < 0x1E) {
-        m = age < 0xF ? 1 : -1;
-        if (age & m) {
+    if (c < 0x1E) {
+        m = c < 0xF ? 1 : -1;
+        if (c & m) {
             if ((u8)r->f8C == 0xFF) {
                 r->f8C = 0x2C808080;
             } else {

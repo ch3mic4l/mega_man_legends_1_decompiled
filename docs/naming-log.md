@@ -7137,7 +7137,7 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 
 ## m7-censusready1 r1
 
-- st09 `func_801131FC` calls its `f0D` local `age`. The handler uses it to gate the flicker and removal at 30 updates. The public symbol stays address-based.
+- st09 `func_801131FC` documents `f0D` as projectile age. The handler uses it to gate the flicker and removal at 30 updates. The public symbol stays address-based.
 - st01 and st02 keep `Stg_entry_setup`. Its comments record the single st01 area and four st02 areas that bound the table reads.
 - st19 keeps `St19_fire_muzzle`. The dispatch table identifies kind `0x41`.
 - st1a `func_80111E44` calls its `ObjHdr` parameter `header`. The kind `0x5A` dispatch and the initialization sequence establish the header and motion fields. The public symbol stays address-based pending object identification.
