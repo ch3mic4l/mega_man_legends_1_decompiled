@@ -7432,11 +7432,10 @@ s32 func_80058EA0(MojiSlot *slot) {
 }
 
 
-/* A MojiDrawFn of opcode 0xDD (the slot 0x8008AE38 of the draw table D_8008AAC4: (0x8008AE38 - 0x8008AAC4) / 4; proposed name Moji_draw_DD_list_cursor, kept as func_80058F18 for its test): the answer-list cursor of a menu script with five-byte records, the list-scrolling twin of Moji_draw_D7_choice_cursor (the draw twin of func_80058EA0's command). The record's draw byte +5 is 0x60 and the
- * shade 0x10 when the marked entry D_80098851 is the one at the cursor index plus the scroll offset D_8009899C and D_80098960 bit 0 is set, else 0xED and 0. When the cursor belongs to this record the
- * window's bit of D_80098B30 is cleared and the pad bits move the cursor byte +0x71 from the record's bytes +1..+4 (bits 0x10, 0x40, 0x80, 0x20) as in Moji_draw_D7_choice_cursor; a move up or down that leaves the cursor
- * where it was scrolls the list instead (D_8009899C - 2 while it is not 0, + 2 while it is under D_800989D4), with the sound 0x81 and the window's bit set again. Ends with the draw position stepping by 5. */
-void func_80058F18(MojiSlot *slot) {
+/* MojiDrawFn of opcode 0xDD (draw table D_8008AAC4), the list-scrolling twin of Moji_draw_D7_choice_cursor: sets the record's draw byte +5 and
+ * shade (marked entry D_80098851), and for the slot's own cursor moves byte +0x71 by the pad bits from the record's bytes +1..+4; an up/down move
+ * that stays put scrolls the list instead (D_8009899C by 2, sound 0x81). Updates D_80098B30's slot bit; steps the draw position by 5. */
+void Moji_draw_DD_list_cursor(MojiSlot *slot) {
     s16 old;
     s32 cur;
     u32 bit;

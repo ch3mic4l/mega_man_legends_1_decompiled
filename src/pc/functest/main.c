@@ -344,7 +344,7 @@ static const struct {
     {"func_8002B644", functest_func_8002B644},
     {"func_8002C0C4", functest_func_8002C0C4},
     {"func_8002BD48", functest_func_8002BD48},
-    {"func_80058F18", functest_func_80058F18},
+    {"Moji_draw_DD_list_cursor", functest_Moji_draw_DD_list_cursor},
     {"func_8006430C", functest_func_8006430C},
     {"func_8005ECE0", functest_func_8005ECE0},
     {"Camera_start_player", functest_Camera_start_player},
