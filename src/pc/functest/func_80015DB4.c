@@ -1,4 +1,5 @@
-/* DATA-OK: synthetic RAM. The assembly calls 24 routines in order, then
+/* DATA-OK: synthetic RAM. Equivalence test of func_80015DB4 (MATCHING since
+ * m7-cgen2a). The assembly calls 24 routines in order, then
  * links word zero of a 4096-word ordering table behind display-buffer +0x80.
  * Its two stores preserve each destination's high byte. The last callee
  * changes both selectors: the production code must load them after the call.

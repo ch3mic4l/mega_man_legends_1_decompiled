@@ -411,23 +411,20 @@ void func_80028DE0(void);
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x4000 bytes each, one per buffer */
 extern u32 D_80098934[]; /* address of the current display buffer (its ordering table slots start at +0x70) */
 
-/* The display buffer's head: the ordering-table slots at +0x70.., slot 4 is at +0x80. */
+/* The display buffer layout used by the frame loop in game.c. */
 typedef struct {
-    u8 pad0[0x80];
-    P_TAG ot4;
-} FrameBuf;
-PS1_LAYOUT(FrameBuf, 0x84);
+    DISPENV disp;
+    DRAWENV draw;
+    u32 ot[8];
+} GameDB;
+PS1_LAYOUT(GameDB, 0x90);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
- * attempted as MATCHING: it is the 24-call frame sequence of func_800137D4's kind and the ordering-table link math is scheduled as
- * there. */
 /* The per-frame update of the main game state: the fixed sequence of the actor, camera, sound and effect steps, bracketed by the stack switch
  * pair func_800175D8 / func_800175FC (the middle two being the pool steps), then links the big ordering table of the current buffer (the one
  * scratchpad byte 0 selects) behind slot 4 of the buffer's small table, as func_800137D4 does for the title scene. */
 void func_80015DB4(void) {
-    u8 *ot;
-    FrameBuf *db;
+    u8 bank;
+    GameDB *db;
 
     func_800175D8();
     func_800679B8();
@@ -453,14 +450,11 @@ void func_80015DB4(void) {
     func_80027678();
     func_800175FC();
     func_80028DE0();
-    ot = (u8 *)D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 14); /* PS1-layout: 0x4000 bytes per buffer */
-    db = PS1_P(FrameBuf, D_80098934[0]);
-    /* PS1-layout: each buffer has 4096 ordering-table words. */
-    addPrims(&db->ot4, &((u32 (*)[0x1000])D_800A4D40)[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][0xFFF], ot);
+    bank = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    db = PS1_P(GameDB, D_80098934[0]);
+    addPrims(&db->ot[4], (D_800A4D40 + bank * 0x1000 + 0x1000) - 1,
+             D_800A4D40 + bank * 0x1000);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015DB4);
-#endif
 
 /* Copies the spawn record's x, y, z to the player's pos and pos2, and s16(x, y, z) * 65536 to its
  * fix and fix2; the spawn's rot goes to rot.y and rot2.y. When clear is nonzero clears the player's
