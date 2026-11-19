@@ -167,8 +167,8 @@ PS1_LAYOUT(StgArea308, 0x8);
     s8 f0D;         /* 0x0D */ \
     u8 f0E;         /* 0x0E */
 
-/* StgRec 0x010..0x34F. */
-#define STG_REC_HEAD_TAIL \
+/* StgRec 0x010..0x2C7, before the kind-specific work area. */
+#define STG_REC_HEAD_BEFORE_WORK \
     s32 f10;        /* 0x10 */ \
     StgPos pos;     /* 0x14 */ \
     s32 f1C;        /* 0x1C */ \
@@ -308,7 +308,10 @@ PS1_LAYOUT(StgArea308, 0x8);
     u8 f1DD;        /* 0x1DD */ \
     u8 f1DE;        /* 0x1DE, st0a also stores a halfword over it and f1DF: *(u16 *)&r->f1DE */ \
     u8 f1DF;        /* 0x1DF */ \
-    u8 pad1E0[0xE8]; /* st00: the wave of a bobbing object at 0x1E0..0x1E7 (StgWave: (StgWave *)r->pad1E0); st09: three MATRIXes at 0x208, 0x228, 0x248; st0d and st18: 8-byte entries from 0x210 (halfword at +6: 0x216, 0x21E, 0x226) */ \
+    u8 pad1E0[0xE8]; /* st00: the wave of a bobbing object at 0x1E0..0x1E7 (StgWave: (StgWave *)r->pad1E0); st09: three MATRIXes at 0x208, 0x228, 0x248; st0d and st18: 8-byte entries from 0x210 (halfword at +6: 0x216, 0x21E, 0x226) */
+
+/* StgRec 0x2C8..0x34F. */
+#define STG_REC_HEAD_WORK \
     StgSaved06 f2C8; /* 0x2C8, st06's saved-position record (st19 uses the bytes from 0x2C8 as its own sub-record: cast from (u8 *)r + 0x2C8) */ \
     u8 pad2E0[0x28]; \
     u16 f308;       /* 0x308 */ \
@@ -338,7 +341,8 @@ PS1_LAYOUT(StgArea308, 0x8);
 #define STG_REC_HEAD \
     STG_REC_HEAD_PREFIX \
     u8 f0F;         /* 0x0F */ \
-    STG_REC_HEAD_TAIL
+    STG_REC_HEAD_BEFORE_WORK \
+    STG_REC_HEAD_WORK
 
 /* StgRec 0x350..0x353 in the generic layout. */
 #define STG_REC_350_GENERIC \
