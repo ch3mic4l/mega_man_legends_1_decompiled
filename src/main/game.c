@@ -557,17 +557,18 @@ void func_80012BC4(void) {
     s32 i;
     u32 stack = THREAD_STACKS;
     u32 off = sizeof(Tcb);
-    /* The kernel variable at 0x110 holds the base of the TCB table; the game reads it as `lw 0x110($zero)` (KUSEG), which
-     * ps1_to_host does not translate, so the KSEG0 alias of the same word is used. Entry 0's gp is every slot's gp. */
-    u32 tcbs = *(u32 *)MEMMAP_PTR(PS1_KSEG0_BASE + PS1_KVAR_TCB);
+    /* The kernel variable at 0x110 holds the base of the TCB table; the game reads it as `lw 0x110($zero)` (KUSEG), as PS1_KUSEG_P
+     * does on the PS1 (the KSEG0 alias of the same word on the PC). Entry 0's gp is every slot's gp. m7-retry41mfix: 22 differing
+     * lines (diff.py --nonmatching), 188 / 188 B, score 995 (was 27, 192 B); left: the asm's 0x100 base register for the loop's read. */
+    u32 tcbs = *PS1_KUSEG_P(u32, PS1_KVAR_TCB);
     u32 gp = PS1_P(Tcb, tcbs)->gp;
 
     for (i = 0; i < 4; i++) {
         slot->state = 0;
+        slot->tcb = *PS1_KUSEG_P(u32, PS1_KVAR_TCB) + off; /* before sp/gp: the order the asm's register use needs (an order device, refused for MATCHING 11-04/11-09) */
         slot->sp = stack;
         stack += 0x400;
         slot->gp = gp;
-        slot->tcb = *(u32 *)MEMMAP_PTR(PS1_KSEG0_BASE + PS1_KVAR_TCB) + off;
         off += sizeof(Tcb);
         PS1_P(Tcb, slot->tcb)->sr = 0x40000404;
         slot->restore = 0;

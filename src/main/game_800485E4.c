@@ -595,7 +595,9 @@ s32 func_80049448(u8 *rec) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard.md, m7-userpath55); equivalence test: src/pc/functest/func_80049470.c. */
+/* FUNCTIONAL: not matched (docs/hard.md, m7-userpath55; docs/hard-m7-retry41m.md); equivalence test: src/pc/functest/func_80049470.c. m7-retry41mfix2: the point
+ * goes through a local snapshot, since the caller may pass scratchpad 0xBC and a direct struct copy to 0xC0 would overlap (undefined in C):
+ * 106 differing lines (diff.py --nonmatching), 768 / 764 B, score 3,627 (the direct copy measured 74; two Bytes4 word copies 112 / 4,184). */
 
 /* The ceiling probe, the upward sibling of func_80048EA4 (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
 /* mainretry4: FUNCTIONAL, 109 differing lines, 768 bytes; see docs/hard-m7-mainretry4.md. */
@@ -614,8 +616,7 @@ s32 func_80049470(SVECTOR *pos, s32 *vec, u32 cls) {
     s32 k, mask;
     Bytes8 point;
 
-    point = *(Bytes8 *)pos;
-    PS1_ORDER();
+    point = *(Bytes8 *)pos; /* snapshot first: the caller may pass scratchpad 0xBC, which overlaps 0xC0 by four bytes */
     *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
     k = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     func_8004B3C0((Vec3i *)vec);
@@ -824,7 +825,9 @@ s32 func_80049C24(u8 *rec) {
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80049C54.c (pc_functest); the title-rung RAM compare (M7) is pending.
  * Not matched (docs/hard-m7-lane6.md): 29 differing lines at the asm's 1,036 B, score 160 (m7-lane6big3; 179 lines, 1,100 B, score 8,225 at 5b03b98c); what is left is register allocation of the box walk (the asm holds the entry in s4, its +8 in s1, the part
  * in s2 and the flag halfword in s5; cc1 swaps each pair). m7-mainsixteenth1: loading `part` before the box stores gives 15 differing lines, 1,028 B, score 320
- * (docs/hard-m7-mainsixteenth1.md); left: the header's masked address in s4 instead of a temp, and the `part` load hoisted. The two 8-byte copies are plain struct copies: every caller passes main-RAM records, never scratchpad 0xC0..0xCF. */
+ * (docs/hard-m7-mainsixteenth1.md); left: the header's masked address in s4 instead of a temp, and the `part` load hoisted.
+ * m7-retry41m: `part` read after the four box stores (the asm's order): 1,036 / 1,036 B, 15 differing lines in place, score 90, all register choice
+ * (the masked header in s4 instead of a temp, s1/s2 swapped for the list cursor and `part`). The two 8-byte copies are plain struct copies: every caller passes main-RAM records, never scratchpad 0xC0..0xCF. */
 #define SP16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SPU16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -901,11 +904,11 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
                 u8 *part;
                 u32 type;
 
-                part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout */
                 box[0] = org[0] + *(u16 *)(ent + 0); /* PS1-layout */
                 box[1] = org[0] + *(u16 *)(ent + 2); /* PS1-layout */
                 box[2] = org[2] + *(u16 *)(ent + 4); /* PS1-layout */
                 box[3] = org[2] + *(u16 *)(ent + 6); /* PS1-layout */
+                part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout */
                 type = *(u16 *)(part + 4); /* PS1-layout */
                 if (type < 0x100 && PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
                     s32 cnt = *(s32 *)(ent + 0xC); /* PS1-layout */

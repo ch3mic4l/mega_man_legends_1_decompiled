@@ -1502,22 +1502,25 @@ void Stage_pickup_spin(u8 *rec) {
     *(u16 *)(rec + 0xC) += 0x100;
 }
 
-extern u8 D_80097EEC[];  /* per kind f03 four halfwords (8 bytes), indexed by f0A: the reach of the record's trigger box */
-extern u8 D_8008A678[];  /* 16 bytes a row (the row D_800C1B6B), halfwords indexed by f0A: the amount Game_zenny_add takes (kind 0) */
-extern u8 D_8008A680[];  /* the same table from its +8 (the first argument of func_80043340, other kinds) */
+extern u16 Pickup_reach[];   /* rows of four halfwords per kind f03, entry f0A: the reach of the record's trigger box (flat: the entry is not bounded to 4) */
+extern u16 Pickup_amounts[]; /* rows of eight halfwords per mode byte D_800C1B6B: [0..3] the amount Game_zenny_add takes (kind 0) */
+extern u16 D_8008A680[];     /* the same rows from their halfword 4: the first argument of func_80043340 (other kinds) */
 extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp window: [] keeps lui addressing) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the reach and amount loads cast byte arrays to halfword pointers (cast-read ruling).
+/* FUNCTIONAL (m7-retry41mfix): builds byte-identical, but the indexes reach past the linked objects (bound-overrun, user 2026-11-01): the
+ * mode byte D_800C1B6B (signed) times 8 leaves Pickup_amounts (four halfwords; mode 1 reads 0x8008A688) and the fixture's mode -2 reads
+ * before D_8008A680; the entry f0A is not bounded (kind 1 entry 4 reads 0x80097EFC, inside the angle-step table D_80097EFA). No linked
+ * object covers those reads, so the flat tables are not an honest extent (m7-retry41m r1 review, finding 1).
  * The assembly-derived fixture is src/pc/functest/func_80046A0C.c. */
-/* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of D_80097EEC for the kind f03 and the entry f0A, the player (D_800B51C4/C6/C8) is
+/* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of Pickup_reach for the kind f03 and the entry f0A, the player (D_800B51C4/C6/C8) is
  * inside the record's box (+0x38 StgPos) when, as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96.
- * Then the state byte f08 is 5 and the kind 0 takes the amount D_8008A678[row D_800C1B6B][f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of D_8008A680
+ * Then the state byte f08 is 5 and the kind 0 takes the amount Pickup_amounts[row D_800C1B6B * 8 + f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of D_8008A680
  * with func_80043340. */
 void Stage_effect_pickup_test(u8 *rec) {
-    u8 *table = D_80097EEC;
+    u16 *table = Pickup_reach;
     StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 */
-    u16 *kind_row = (u16 *)(table + rec[3] * 8); /* PS1-layout: rows of 8 bytes, four halfwords (the reach per entry) */
+    u16 *kind_row = table + rec[3] * 4; /* PS1-layout: the kind byte f03; four halfwords a kind */
     s32 entry = rec[0xA]; /* PS1-layout: the entry byte f0A */
     s32 dx = D_800B51C4[0] - pos->x;
     u32 reach = kind_row[entry];
@@ -1536,17 +1539,17 @@ void Stage_effect_pickup_test(u8 *rec) {
     }
     rec[8] = 5;
     if (rec[3] == 0) {
-        amounts = (u16 *)(D_8008A678 + D_800C1B6B[0] * 0x10);
-        Game_zenny_add(amounts[entry], 0, 0); /* PS1-layout: rows of 16 bytes, halfword entries */
+        amounts = Pickup_amounts + D_800C1B6B[0] * 8;
+        Game_zenny_add(amounts[entry], 0, 0);
     } else {
-        amounts = (u16 *)(D_8008A680 + D_800C1B6B[0] * 0x10);
-        func_80043340(amounts[entry], 0); /* PS1-layout: rows of 16 bytes, halfword entries */
+        amounts = D_8008A680 + D_800C1B6B[0] * 8;
+        func_80043340(amounts[entry], 0);
     }
 }
-
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_effect_pickup_test);
 #endif
+
 
 extern u8 D_8008A5A8[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
 extern u16 D_80097EFA[]; /* angle step per count (4096 / count) */
@@ -1557,9 +1560,10 @@ extern u32 D_8009A710[]; /* the entry of the second spray */
 void func_80031988(u8 *rec);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_80046B34.c). Not matched (docs/hard-m7-maintwentyfirst1.md): 67
- * differing lines at 1,032 B against 1,028, score 1,880 (m7-maintwentyfirst1; 99 lines before), register allocation (a2/a3 against t0) and the spill slots, the
- * type-row pointers now computed just before each loop as in the asm. The records are the pick-up drops (m7-callmap1). */
+/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_80046B34.c). Not matched (docs/hard-m7-retry41m.md): 32
+ * differing lines (diff.py --nonmatching) at 1,024 B against 1,028, score 1,320 (m7-retry41mfix; 54 before): the first spray's three +0x3E copies as one
+ * chained assignment (the asm loads +0x3E once) and the second spray's colour stored after +0x34; left: count_a's extra move into s7 and the loop-entry test
+ * placed before the type-row pointer (the asm tests first). The type-row pointers are computed just before each loop as in the asm. The records are the pick-up drops (m7-callmap1). */
 /* Sprays effect records around `pos` (8 bytes, copied to +0x38 of each record). spec: byte 0 = count of the first spray (above 0x10 it is 0x10), byte 1 = row of
  * D_8008A5A8, byte 2 = count of the second spray (likewise clamped), byte 3 = its row. Each spray walks the circle in steps of D_80097EFA[count] from rand() & 0xFFF
  * (the second from the first's end angle + 0x800, masked) and takes a record from func_80031618 (none left: that step is skipped, the angle still moves); the first
@@ -1626,9 +1630,7 @@ void func_80046B34(void *pos, u32 spec) {
         *(u16 *)(rec + 0x1E) = 0;
         *(u16 *)(rec + 0x1C) = 0;
         *(u16 *)(rec + 0x1A) = 0;
-        *(u16 *)(rec + 0x28) = *(u16 *)(rec + 0x3E);
-        *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x3E);
-        *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x3E);
+        *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x28) = *(u16 *)(rec + 0x3E); /* PS1-layout: one +0x3E load stored to +0x28, +0x20, +0x18 */
     }
     count = count_b;
     if (count > 0x10) {
@@ -1664,8 +1666,8 @@ void func_80046B34(void *pos, u32 spec) {
         *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (r & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x32) = 0;
         *(u16 *)(rec + 0x36) = 0;
+        *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
         *(u32 *)(rec + 0x40) = 0x02202020;
-        *(u16 *)(rec + 0x34) = 5;
     }
 }
 #else
