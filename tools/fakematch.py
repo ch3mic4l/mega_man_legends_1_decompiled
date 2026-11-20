@@ -182,38 +182,83 @@ def marker_problems(text):
 @functools.lru_cache(maxsize=None)
 def split_macros(include_dir):
     """{macro: header} of the ps1-split macros the headers under `include_dir` register (`ps1-split macros: A, B` in a comment).
-    A registered name must be defined in its header twice (the PS1 and the PC branch), or once as an alias whose body calls
-    another registered macro; otherwise it is not a split macro (and `split_macro_problems` names it)."""
-    return {name: h for name, (h, ok) in _split_registry(include_dir).items() if ok}   # (cached: callers must not mutate)
+    A registered name must resolve to different PS1 and PC definitions when preprocessed, or be an alias (one definition for
+    both modes) whose chain reaches only valid splits; otherwise it is not a split macro (and `split_macro_problems` names it)."""
+    return {name: h for name, (h, why) in _split_registry(include_dir).items() if not why}   # (cached: callers must not mutate)
 
 
 def _split_registry(include_dir):
+    """{name: (header, problem or None)} of every registered split macro. A header registers names in a comment (a wrapped
+    comment's ` * ` continuations are read through). The header that defines the name is its home. Each name is then resolved
+    as the preprocessor sees it in both modes (PS1: configure.CPP with the units' flags; PC: gcc -DVERSION_PC): a valid split has
+    a PS1 and a PC definition that differ; an alias has the same definition in both modes and calls registered names, each of
+    which resolves to a valid split (a cycle, or a target without a valid split, is a problem)."""
     reg, defs = {}, {}
     if not include_dir or not os.path.isdir(include_dir):
         return {}
-    for dp, _, fns in os.walk(include_dir):
+    for dp, _, fns in sorted(os.walk(include_dir)):
         for fn in sorted(fns):
             if not fn.endswith(".h"):
                 continue
             path = os.path.join(dp, fn)
             text = open(path, encoding="utf-8", errors="replace").read()
-            for m in SPLIT_TAG_RE.finditer(text):
+            flat = re.sub(r"\n[ \t]*\*(?!/)[ \t]?", " ", text)      # a wrapped comment reads as one line
+            for m in SPLIT_TAG_RE.finditer(flat):
                 for name in re.split(r"\s*,\s*", m.group(1).strip()):
-                    reg.setdefault(name, path)
-            for m in re.finditer(r"^[ \t]*#[ \t]*define[ \t]+(\w+)\(((?:[^\n]*\\\n)*[^\n]*)", text, re.M):
-                defs.setdefault((m.group(1), path), []).append(m.group(2))
-    out = {}
-    for name, path in reg.items():
-        bodies = defs.get((name, path), [])
-        ok = len(bodies) >= 2 or (len(bodies) == 1 and any(re.search(r"\b" + o + r"\s*\(", bodies[0]) for o in reg if o != name))
-        out[name] = (os.path.relpath(path, os.path.dirname(include_dir.rstrip("/"))), ok)
-    return out
+                    reg.setdefault(name, []).append(path)
+            for m in re.finditer(r"^[ \t]*#[ \t]*define[ \t]+(\w+)\(", text, re.M):
+                defs.setdefault(m.group(1), []).append(path)
+    home = {}
+    for name, paths in reg.items():
+        own = [p for p in dict.fromkeys(paths) if p in defs.get(name, [])]
+        home[name] = own[0] if own else paths[0]
+    rel = lambda p: os.path.relpath(p, os.path.dirname(include_dir.rstrip("/")))
+
+    def resolve(name, seen):
+        if name in seen:
+            return "an alias cycle (" + " -> ".join([*seen, name]) + ")"
+        path = home[name]
+        if path not in defs.get(name, []):
+            return f"no definition in its registering header {rel(path)}"
+        ps1, pc = (_mode_defs(path, include_dir, m).get(name) for m in ("ps1", "pc"))
+        if ps1 is None or pc is None:
+            return "no " + ("PS1" if ps1 is None else "PC") + " definition when preprocessed"
+        if ps1 != pc:
+            return None
+        targets = [o for o in reg if o != name and re.search(r"\b" + o + r"\s*\(", ps1[1])]
+        if not targets:
+            return "the same definition on PS1 and PC (identical arms, no split) and no registered macro called (not an alias)"
+        for t in targets:
+            why = resolve(t, (*seen, name))
+            if why:
+                return f"an alias of {t}, which has no valid split: {why}" if "cycle" not in why else why
+        return None
+
+    return {name: (rel(home[name]), resolve(name, ())) for name in reg}
+
+
+@functools.lru_cache(maxsize=None)
+def _mode_defs(path, include_dir, mode):
+    """{macro: (params, body)} of the function-like macros active after preprocessing header `path` on PS1 or PC."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    import configure
+    inc = "-I" + include_dir
+    if mode == "ps1":
+        cpp = os.path.abspath(configure.CPP) if "/" in configure.CPP else configure.CPP
+        cmd = [cpp, "-undef", "-nostdinc", inc, "-DVERSION_US", "-dM", "-E", path]
+    else:
+        cmd = ["gcc", inc, "-DVERSION_PC", "-DNON_MATCHING", "-dM", "-E", path]
+    r = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if r.returncode != 0:
+        return {}
+    return {m[1]: (re.sub(r"\s+", "", m[2]), " ".join(m[3].split()))
+            for m in re.finditer(r"^#define (\w+)\(([^)]*)\) ?(.*)$", r.stdout, re.M)}
 
 
 def split_macro_problems(include_dir):
-    """[message] for each registered split macro its header does not define as a PS1/PC pair (or an alias of one)."""
-    return [f"{h}: {name}: registered as a ps1-split macro but not defined twice (a PS1 and a PC branch) nor as an alias"
-            for name, (h, ok) in sorted(_split_registry(include_dir).items()) if not ok]
+    """[message] for each registered split macro that has no valid PS1/PC split (nor is an alias of one)."""
+    return [f"{h}: {name}: registered as a ps1-split macro but not defined twice (a PS1 and a PC branch) nor as an alias: {why}"
+            for name, (h, why) in sorted(_split_registry(include_dir).items()) if why]
 
 
 def registry_names(text):

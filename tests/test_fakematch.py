@@ -1,4 +1,5 @@
 """tools/fakematch.py: the FAKEMATCH marker (user ruling 2026-11-16)."""
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -623,3 +624,58 @@ def test_split_registry_problem_fails_the_check(tmp_path):
                 header=SPLIT_HDR + "/* ps1-split macros: T_ONCE */\n#define T_ONCE(x) (x)\n")
     r = _check(tmp_path)
     assert r.returncode == 1 and "T_ONCE: registered as a ps1-split macro but not defined twice" in r.stdout, r.stdout
+
+
+@pytest.mark.parametrize("header, bad", [
+    # identical arms under an unrelated #ifdef: no PC-safe expansion is ever selected (r2 review 4)
+    ("/* ps1-split macros: T_SAME, T_TO_SAME (test) */\n#ifdef OTHER\n#define T_SAME(x) (*(u32 *)&(x))\n#else\n"
+     "#define T_SAME(x) (*(u32 *)&(x))\n#endif\n#define T_TO_SAME(x) T_SAME(x)\n", {"T_SAME": "identical arms", "T_TO_SAME": "no valid split"}),
+    # two aliases pointing at one another
+    ("/* ps1-split macros: T_A, T_B (test) */\n#define T_A(x) T_B(x)\n#define T_B(x) T_A(x)\n",
+     {"T_A": "alias cycle", "T_B": "alias cycle"}),
+    # a split with a PC branch only
+    ("/* ps1-split macros: T_PC (test) */\n#ifdef VERSION_PC\n#define T_PC(x) (x)\n#endif\n", {"T_PC": "no PS1 definition"}),
+])
+def test_split_registry_resolves_the_active_definitions(tmp_path, header, bad):
+    inc = tmp_path / "include"
+    inc.mkdir()
+    (inc / "a.h").write_text(SPLIT_HDR + header)
+    fakematch.split_macros.cache_clear()
+    assert set(fakematch.split_macros(str(inc))) == {"T_GET_WORD", "T_UNSET", "T_ALIAS"}
+    probs = fakematch.split_macro_problems(str(inc))
+    assert len(probs) == len(bad), probs
+    for name, why in bad.items():
+        assert any(f": {name}: " in p and why in p for p in probs), (name, probs)
+
+
+def test_split_registry_reads_a_wrapped_comment_and_the_defining_header(tmp_path):
+    inc = tmp_path / "include"
+    inc.mkdir()
+    (inc / "a.h").write_text("/* intro\n * ps1-split macros: T_ONE,\n * T_TWO, T_THREE (b.h) (test) */\n"
+                             "#ifdef VERSION_PC\n#define T_ONE(x) (x)\n#define T_TWO(x) (x)\n#else\n"
+                             "#define T_ONE(x) (*(u32 *)&(x))\n#define T_TWO(x) (*(u16 *)&(x))\n#endif\n")
+    (inc / "b.h").write_text("/* ps1-split macros: T_THREE (test) */\n#ifdef VERSION_PC\n#define T_THREE(v) ((v) = 0)\n"
+                             "#else\n#define T_THREE(v) ((void)0)\n#endif\n")
+    fakematch.split_macros.cache_clear()
+    assert fakematch.split_macros(str(inc)) == {"T_ONE": "include/a.h", "T_TWO": "include/a.h", "T_THREE": "include/b.h"}
+    assert fakematch.split_macro_problems(str(inc)) == []
+
+
+def test_every_shipped_split_macro_registers():
+    # every PS1_* macro of ps1ops.h's split block is registered and valid (r2 review 5: PS1_AND_WORD_LO_U16 was dropped)
+    text = (ROOT / "include/ps1ops.h").read_text()
+    block = text[text.index("/* The ps1-split macros"):]
+    block = block[:block.index("#endif")]
+    shipped = set(re.findall(r"#define (PS1_[A-Z0-9_]+)\(", block))
+    fakematch.split_macros.cache_clear()
+    macros = fakematch.split_macros(str(ROOT / "include"))
+    assert shipped and shipped <= set(macros), shipped - set(macros)
+    assert "PS1_RESIDUE" in macros and macros["PS1_RESIDUE"] == "include/ps1ptr.h"
+
+
+def test_split_body_using_only_the_low_half_and_macro_passes(tmp_path):
+    _split_repo(tmp_path, "    PS1_AND_WORD_LO_U16(rec->f40, 0xFF00);\n", header=(ROOT / "include/ps1ops.h").read_text())
+    (tmp_path / "include/ps1ptr.h").write_text("/* ps1-split macros: PS1_RESIDUE (test) */\n#ifdef VERSION_PC\n"
+                                               "#define PS1_RESIDUE(lv) ((lv) = 0)\n#else\n#define PS1_RESIDUE(lv) ((void)0)\n#endif\n")
+    r = _check(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
