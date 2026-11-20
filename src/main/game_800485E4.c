@@ -9376,7 +9376,7 @@ void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
     p->v1 = v;
     p->u2 = u;
     p->v2 = v + th;
-    disp = D_80098934;
+    disp = PS1_P(u32, PS1_A(D_80098934)); /* PC: a ps1ram pointer like p, so host gcc keeps the read after the stores (the word may lie under the primitive) */
     p->u3 = u + tw;
     p->v3 = v + th;
     db = PS1_P(DispBuf, *disp);
