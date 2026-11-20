@@ -117,7 +117,7 @@ focused trial estimates above.
 | `func_80046008` | main/game_80043F34 | 2 / 260; 36 / 36 | Untried: exact in-pool twin of preceding wrapper, same blocker. |
 | `Stage_effect_pickup_test` | main/game_80043F34 | 22 / 810; 296 / 296 | Fresh miss above. |
 | `func_80046B34` | main/game_80043F34 | 65 / 1875; 1032 / 1028 | Untried: real spray/scale records, counters, decoded rows and consumed-row reuse already measured; maintwentyfirst1/mainbig5, prior solsw9/27/44. |
-| `func_80046F38` | main/game_80043F34 | 131 / 12525; 208 / 528 | Untried: unrolled stores, real sample-index array and typed replication cursors already tried; mainseventh1/hard-ptrorder, prior solsw9/27. No qualifying new frame evidence. |
+| `StgFx_refill_spray_entries` | main/game_80043F34 | 131 / 12525; 208 / 528 | Untried: unrolled stores, real sample-index array and typed replication cursors already tried; mainseventh1/hard-ptrorder, prior solsw9/27. No qualifying new frame evidence. |
 | `func_80063BC8` | main/game_80063BA8 | 5 / 125; 100 / 104 | Untried: independent absolute active-byte store remains different; exact negative subscript is UB, mainseventh1/retry11b, prior solsw4/21/48. |
 | `func_80063C30` | main/game_80063BA8 | 31 / 823; 704 / 704 | Untried: active-byte load/base sharing remains; the same negative-array-subscript workaround is refused, same prior records. |
 | `func_8010D3E4` | st03/text_8010CD68 | 1 / 100; 32 / 28 | Untried: return-delay instruction overlaps the following entry, retry7c, prior solsw4/53. No boundary or ABI change. |

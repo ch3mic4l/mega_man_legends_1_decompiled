@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -1060,33 +1061,32 @@ def refused(fn, *args):
 needs_real_yaml = pytest.mark.skipif(not REAL_YAML.exists(), reason="no yaml")
 
 
-def main_c_files():
-    """The C files of the real main yaml: each one is an input of the TEXT, RODATA, DATA and BSS pairs of the link, so the counts
-    the tests predict follow it (14 files when they were written, then the files cut out of game.c and the later splits)."""
+def main_subsegment_counts():
+    """Count the explicit rows of the fixture's main segment by type."""
     import yaml
-    segs = yaml.safe_load(REAL_YAML.read_text())["segments"] if REAL_YAML.exists() else []
-    return sum(1 for s in segs if isinstance(s, dict) for sub in s.get("subsegments", []) if isinstance(sub, list) and len(sub) > 1 and sub[1] == "c")
+    if not REAL_YAML.exists():
+        return Counter()
+    segments = yaml.safe_load(REAL_YAML.read_text())["segments"]
+    main = next(seg for seg in segments if isinstance(seg, dict) and seg.get("name") == "main")
+    return Counter(row["type"] if isinstance(row, dict) else row[1] for row in main["subsegments"])
 
 
-def main_sdata_rows():
-    """The `.sdata` inputs of the real main yaml: the asm `sdata` rows and the C files' own `.sdata` rows (one, then three since
-    m7-swfix25 gave game_80064060.c its string literals); each is linked whatever `auto_link_sections` says."""
-    import yaml
-    segs = yaml.safe_load(REAL_YAML.read_text())["segments"] if REAL_YAML.exists() else []
-    return sum(1 for s in segs if isinstance(s, dict) for sub in s.get("subsegments", [])
-               if isinstance(sub, list) and len(sub) > 1 and sub[1] in ("sdata", ".sdata"))
-
-
-C = main_c_files()
-SD = main_sdata_rows()
-PLAIN = {"rodata": C + 3, "text": C + 2, "data": C + 4, "sdata": SD, "bss": C + 4}   # the plain real yaml's input counts
+ROWS = main_subsegment_counts()
+TEXT = ROWS["c"] + ROWS["asm"]
+SDATA = ROWS["sdata"] + ROWS[".sdata"]
+EXPLICIT_RODATA = ROWS["rodata"] + ROWS[".rodata"]
+# With auto-linking, every text object contributes rodata, and every text or standalone
+# rodata object contributes data and bss in addition to the explicit data and bss rows.
+AUTO_DATA_BSS = TEXT + ROWS["rodata"]
+PLAIN = {"rodata": TEXT + ROWS["rodata"], "text": TEXT, "data": ROWS["data"] + AUTO_DATA_BSS,
+         "sdata": SDATA, "bss": ROWS["bss"] + AUTO_DATA_BSS}
 
 
 @needs_real_yaml
 @pytest.mark.parametrize("option,counts", [
     ("", PLAIN),
-    ("  auto_link_sections: [.data]\n", {"rodata": 19, "text": C + 2, "data": C + 4, "sdata": SD, "bss": 1}),
-    ("  auto_link_sections: []\n", {"rodata": 19, "text": C + 2, "data": 1, "sdata": SD, "bss": 1}),
+    ("  auto_link_sections: [.data]\n", {**PLAIN, "rodata": EXPLICIT_RODATA, "bss": ROWS["bss"]}),
+    ("  auto_link_sections: []\n", {**PLAIN, "rodata": EXPLICIT_RODATA, "data": ROWS["data"], "bss": ROWS["bss"]}),
     ("  ld_bss_contains_common: True\n", PLAIN),
 ])
 def test_the_real_yaml_through_splats_writer_is_accepted_and_its_counts_are_the_predicted_ones(tmp_path, option, counts):
@@ -1230,7 +1230,7 @@ def test_an_sdata_input_moved_to_the_data_pair_leaves_no_sdata_markers_and_ld_re
     assert row in text
     moved, n = re.subn(r"^      - \[(0x[0-9a-f]+), (\.?sdata), (\w+)\]",
                        r"      - { start: \1, type: \2, name: \3, linker_section_order: .data }", text, flags=re.M)
-    assert n == SD
+    assert n == SDATA
     script, yaml_path = splat_script(tmp_path, moved)
     assert "main_SDATA_START" in refused(shift.scan_main, script.splitlines())
     assert "linker_section_order: .data" in refused(shift.yaml_markers, yaml_path, 0xC8800)

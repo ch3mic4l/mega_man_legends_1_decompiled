@@ -1394,8 +1394,8 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CDE4);
 /* Keeps the objects a record names in step with it. Looks up the owner (id f0C, func_80036294); when it is live (f6E >= 0) it steps the
  * record's animation (func_80032488) unless the owner's f0C has mask 0x01, then moves the live objects with ids f0D and f0E to the
  * record's points f180[1] and f180[2]. A dead owner sets f08 = 2 (the release state). State 1 of the step table D_80114E2C.
- * FUNCTIONAL: the two copies read SVECTOR elements through a StgPos lvalue (m7-framesib2 review, 2026-11-19), as func_8010CDE4. */
-#ifdef NON_MATCHING
+ * The two point copies move all four halfwords of the SVECTOR (pad too) into the linked record's StgPos with memcpy (same 8-byte size;
+ * the asm's lwl/lwr copy), not through a StgPos lvalue over the SVECTOR. */
 void func_8010CF78(u8 *rec_bytes) {
     StgRec *owner = (StgRec *)func_80036294(((StgRec *)rec_bytes)->f0C);
     StgRec *links[2]; /* frame R2 (user 2026-11-11): the asm stores both func_80036294 results to sp+0x10 and sp+0x14 (`sw v0,0x10(sp)`,
@@ -1408,22 +1408,19 @@ void func_8010CF78(u8 *rec_bytes) {
         if (((StgRec *)rec_bytes)->f0D > 0) {
             links[0] = (StgRec *)func_80036294(((StgRec *)rec_bytes)->f0D);
             if (links[0]->f6E >= 0) {
-                links[0]->pos = *(StgPos *)&((StgRec *)rec_bytes)->f180[1];
+                memcpy(&links[0]->pos, &((StgRec *)rec_bytes)->f180[1], sizeof(links[0]->pos));
             }
         }
         if ((s8)((StgRec *)rec_bytes)->f0E > 0) {
             links[1] = (StgRec *)func_80036294((s8)((StgRec *)rec_bytes)->f0E);
             if (links[1]->f6E >= 0) {
-                links[1]->pos = *(StgPos *)&((StgRec *)rec_bytes)->f180[2];
+                memcpy(&links[1]->pos, &((StgRec *)rec_bytes)->f180[2], sizeof(links[1]->pos));
             }
         }
     } else {
         ((StgRec *)rec_bytes)->f08 = 2;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CF78);
-#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010D084(u8 *rec) {

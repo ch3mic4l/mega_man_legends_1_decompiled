@@ -116,6 +116,62 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
 #define PS1_GET_BYTE_PAIR_HALF(lo, hi) (*(u16 *)&(lo))
 #endif
 
+/* The ps1-split macros (user ruling 2026-11-19, R1/R2; docs/lane-rules.md, "FAKEMATCH"): an access the original makes at a
+ * width C cannot express over the declared fields (a word read over two halfwords or four bytes), or a local it never sets,
+ * written once here. PS1 (also PERMUTER and M2CTX, which parse the plain C): the exact access, with the cast only here, or the
+ * store left out as the original leaves it out (PS1_RESIDUE); PC: defined field reads, or the value the function's functest proves. The PC
+ * build never compiles the UB form and `make check` proves the PS1 bytes. A function that uses one is FAKEMATCH(ps1-split) and
+ * keeps its functest; a hand cast in a .c file stays refused (devicelint D14/D16/D17). One macro per access shape, reused.
+ * A registered name has its own two arms (no aliases: tools/fakematch.py refuses an alias or a call of another registered macro).
+ *
+ * PS1_GET_HALF_PAIR_WORD(lo, hi): the u32 the original loads (one `lw`) over two adjacent halfword fields, the read twin of
+ * PS1_SET_HALF_PAIR_WORD. PC: lo | hi << 16 (the PS1's little-endian order). The pair-macro terms: real fields on the same
+ * base, adjacent, the pair word-aligned, a base without side effects.
+ *
+ * PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3): the u32 the original loads over four adjacent byte fields. PC: b0 | b1 << 8 |
+ * b2 << 16 | b3 << 24. The same terms.
+ *
+ * PS1_OR_HALF_PAIR_WORD(lo, hi, mask): the word read-modify-write `|= mask` the original makes (lw, or, sw) over two adjacent
+ * halfword fields. PC: lo |= the mask's low half, hi |= its high half (the same bits). The pair terms as above.
+ *
+ * PS1_GET_WORD_HI_S16(word): the signed halfword the original loads (one `lh` at +2) from the high half of a 32-bit field. PC:
+ * (s16)(word >> 16), the PS1's little-endian order. A real u32/s32 field only.
+ *
+ * PS1_GET_WORD_HI_U16(word): the unsigned twin (one `lhu` at +2). PC: (u16)(word >> 16).
+ *
+ * PS1_AND_WORD_LO_U16(word, mask): the halfword read-modify-write `&= mask` the original makes (lhu, andi, sh) on the low half
+ * of a 32-bit field. PC: word &= mask | 0xFFFF0000 (the high half kept). A real u32/s32 field only.
+ *
+ * PS1_OR_WORD_VIA(base, off, word, mask): the word read-modify-write `|= mask` the original makes (lw, or, sw) on a declared
+ * 32-bit field through a base address it formed earlier (base + off is the field's PS1 address; the base held across calls is the
+ * D7 device the marker names). PC: word |= mask on the declared field (base unused). A real u32/s32 field only; the functest
+ * proves base + off is that field.
+ *
+ * An unset local (R2) uses PS1_RESIDUE(lv) (include/ps1ptr.h): nothing on the PS1, where the original leaves the slot
+ * unwritten; 0 on the PC, the value the FUNCTIONAL bodies and functests use.
+ *
+ * ps1-split macros: PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
+ * PS1_AND_WORD_LO_U16, PS1_OR_WORD_VIA, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
+#ifdef VERSION_PC
+#define PS1_GET_HALF_PAIR_WORD(lo, hi) ((u32)*PS1_HALF_FIELD_(lo) | (u32)*PS1_HALF_FIELD_(hi) << 16)
+#define PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3) \
+    ((u32)*PS1_BYTE_FIELD_(b0) | (u32)*PS1_BYTE_FIELD_(b1) << 8 | (u32)*PS1_BYTE_FIELD_(b2) << 16 | (u32)*PS1_BYTE_FIELD_(b3) << 24)
+static inline void ps1_or_half_pair_word_(u16 *lo, u16 *hi, u32 mask) { *lo |= (u16)mask; *hi |= (u16)(mask >> 16); }
+#define PS1_OR_HALF_PAIR_WORD(lo, hi, mask) ps1_or_half_pair_word_(PS1_HALF_FIELD_(lo), PS1_HALF_FIELD_(hi), (u32)(mask))
+#define PS1_GET_WORD_HI_S16(word) ((s16)((u32)(word) >> 16 + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)])))
+#define PS1_GET_WORD_HI_U16(word) ((u16)((u32)(word) >> 16 + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)])))
+#define PS1_AND_WORD_LO_U16(word, mask) ((word) &= (u32)(u16)(mask) | 0xFFFF0000u + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
+#define PS1_OR_WORD_VIA(base, off, word, mask) ((void)(base), (word) |= (u32)(mask) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
+#else
+#define PS1_GET_HALF_PAIR_WORD(lo, hi) (*(u32 *)&(lo))
+#define PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3) (*(u32 *)&(b0))
+#define PS1_OR_HALF_PAIR_WORD(lo, hi, mask) (*(u32 *)&(lo) |= (u32)(mask))
+#define PS1_GET_WORD_HI_S16(word) (((s16 *)&(word))[1])
+#define PS1_GET_WORD_HI_U16(word) (((u16 *)&(word))[1])
+#define PS1_AND_WORD_LO_U16(word, mask) (*(u16 *)&(word) &= (mask))
+#define PS1_OR_WORD_VIA(base, off, word, mask) (*(u32 *)((u8 *)(base) + (off)) |= (u32)(mask))
+#endif
+
 #if !defined(VERSION_PC) && !defined(PERMUTER) && !defined(M2CTX)
 #define PS1_SP_BELOW(limit) ({ u32 ps1_below_; __asm__ volatile("sltu\t%0,$sp,%1" : "=r"(ps1_below_) : "r"(limit)); ps1_below_; })
 /* `break hi, lo` (the disassembler's spelling): opcode 0, hi in bits 16-25, lo in bits 6-15, funct 0x0D */

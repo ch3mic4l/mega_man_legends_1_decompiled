@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, table contents made up for the test and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80046F38` (src/main/game_80043F34.c, 528 bytes, st00-SQUARE and UP-TRIANGLE path, m7-userpath40). The asm is func_80046F38.s of the matching
+/* Equivalence test of the FUNCTIONAL `StgFx_refill_spray_entries` (src/main/game_80043F34.c, 528 bytes, st00-SQUARE and UP-TRIANGLE path, m7-userpath40). The asm is StgFx_refill_spray_entries.s of the matching
  * build's split. With phase = the scratchpad halfword at +2 (zero-extended; the neighbours are not read):
  *
  *   - the word D_800986D0 = phase;
@@ -14,7 +14,7 @@
 
 #include "memmap.h"
 
-void func_80046F38(void);
+void StgFx_refill_spray_entries(void);
 
 #define TAB 0x0008A378u  /* D_8008A378: four tables of 32 words */
 #define SRC 0x0008A578u  /* D_8008A578: six words */
@@ -129,7 +129,7 @@ static int run_row(const Row *r, unsigned idx) {
 
     setup_phase(r->phase);
     fm_save(&im_entry);
-    func_80046F38();
+    StgFx_refill_spray_entries();
     fm_save(&im_c);
     fm_copy(&im_want, &im_entry);
     put_w(&im_want, REM, r->phase);
@@ -142,7 +142,7 @@ static int run_row(const Row *r, unsigned idx) {
     ok = !fm_cmp(r->name, "the C", &im_want, &im_c);
     if (!ok) {
         fail++;
-        fprintf(stderr, "func_80046F38: row %u (%s) failed\n", idx + 1, r->name);
+        fprintf(stderr, "StgFx_refill_spray_entries: row %u (%s) failed\n", idx + 1, r->name);
     }
     FT_CHECK(ok);
     fm_copy(&im_m, &im_entry);
@@ -174,14 +174,14 @@ static void run_case(void) {
         memcpy(g_scratch + 4, &other, 2);
     }
     fm_save(&im_entry);
-    func_80046F38();
+    StgFx_refill_spray_entries();
     fm_save(&im_c);
     fm_load(&im_entry);
     fm_copy(&mm, &im_entry);
     model(&mm, F_NONE);
     ok = fm_equal(&mm, &im_c);
     if (!ok) {
-        fprintf(stderr, "func_80046F38: random case %u (phase 0x%X) differs from the model\n", n_cases, phase);
+        fprintf(stderr, "StgFx_refill_spray_entries: random case %u (phase 0x%X) differs from the model\n", n_cases, phase);
         n_bad++;
     }
     FT_CHECK(ok);
@@ -199,7 +199,7 @@ static void run_case(void) {
     fm_load(&im_entry);
 }
 
-void functest_func_80046F38(void) {
+void functest_StgFx_refill_spray_entries(void) {
     unsigned i;
     int f;
 
@@ -219,10 +219,10 @@ void functest_func_80046F38(void) {
     FT_CHECK(cls[0] > 800 && cls[1] > 500 && cls[2] > 30);
     for (f = 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_80046F38: the flawed model %d (%s) was rejected only %u times in %u runs\n", f, flawname[f], rej[f], runs[f]);
+            fprintf(stderr, "StgFx_refill_spray_entries: the flawed model %d (%s) was rejected only %u times in %u runs\n", f, flawname[f], rej[f], runs[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_80046F38: %zu rows + %u cases; %u far-store controls; flawed models rejected:", sizeof(rows) / sizeof(rows[0]), n_cases, n_far);
+    printf("StgFx_refill_spray_entries: %zu rows + %u cases; %u far-store controls; flawed models rejected:", sizeof(rows) / sizeof(rows[0]), n_cases, n_far);
     for (f = 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], runs[f]);
     printf("\n");

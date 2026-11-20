@@ -4,5 +4,4 @@
 # The tool fails on an owner for an entry that is not an open join (stale) and on an open join with no owner.
 tip: seg_lake_earned_mb_maingate_through
 life_max: 80
-owners:
-  card-attack-unforged-win: lane3 m7-segroute107/111/112/114 (E7)
+owners: {}

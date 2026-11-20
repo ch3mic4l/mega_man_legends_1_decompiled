@@ -38,7 +38,7 @@ Main list (21 entries; 2 MATCHING, 19 skipped). Figures are bytes of C vs origin
 | `func_8005CCF4` | 73 lines, 504 vs 520 B | register allocation, frame 0x38 vs 0x30 |
 | `Map_cells_around_point` | 48 lines, 488 vs 480 B, score 3082-3092 | `s32` retype made no difference |
 | `func_80061C50` | 96 lines, 412 vs 444 B, score 5235 | |
-| `func_80046F38` | 23 lines, 524 vs 528 B, score 1180 | D1 `-G` boundary |
+| `StgFx_refill_spray_entries` | 23 lines, 524 vs 528 B, score 1180 | D1 `-G` boundary |
 | `func_800640F0` | 81 lines, 564 vs 540 B, score 3495 | its source comment is stale (says 6 lines) |
 | `func_8001DA8C` | 50 lines, 584 vs 580 B | cc1 cross-jumps the call tails |
 | `func_8002EA50` | 92 lines, 964 vs 1088 B, score 5700 | |

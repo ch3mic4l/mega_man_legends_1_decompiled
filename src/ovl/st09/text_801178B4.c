@@ -891,11 +891,10 @@ extern VECTOR D_8011E4FC[1];
  * fading f40 and scaling the matrix with growing D_8011E4FC components. At count 5
  * it releases the record; f03 and the flag pair select effects and scene-flag writes.
  * The stage object is unidentified, so its function and flag fields keep their names. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(ps1-split, D7, edited body): the low half of f2C cleared through PS1_AND_WORD_LO_U16 and its high half read through PS1_GET_WORD_HI_U16 (R1, user 2026-11-19); the &f2C pointer is formed at entry and used after the calls (D7, refused 2026-11-02). Functest st09_func_80118DC0. */
 void func_80118DC0(StgRec *rec) {
-    u8 *p2C = (u8 *)rec + 0x2C; /* PS1-layout */
-    u8 hit_kind;
+    u32 *p2C = &rec->f2C;
+    u32 hit_kind;
     StgFx *effect;
     s32 scale;
 
@@ -904,7 +903,7 @@ void func_80118DC0(StgRec *rec) {
         rec->state = 1;
         rec->f0C = 1;
         rec->f40 = 0x808080;
-        *(u16 *)&rec->f2C &= 0xFFF7;
+        PS1_AND_WORD_LO_U16(rec->f2C, 0xFFF7);
         func_80052528(PS1_A(rec));
         effect = (StgFx *)func_80031618();
         if (effect != NULL) {
@@ -937,7 +936,7 @@ void func_80118DC0(StgRec *rec) {
             if (hit_kind == 2) {
                 func_8001DA8C(rec->f46);
             }
-            func_80047228(rec, &rec->f38, *(u16 *)(p2C + 2) & 1); /* PS1-layout */
+            func_80047228(rec, &rec->f38, PS1_GET_WORD_HI_U16(*p2C) & 1);
             return;
         }
         rec->f40 += 0xFFDFDFE0;
@@ -950,9 +949,6 @@ void func_80118DC0(StgRec *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80118DC0);
-#endif
 
 /* Returns 1. When f30 & 0x00FFFFFF (damage) is nonzero: with mask 0x1C000000 of f30 set, f44 -=
  * damage; at f44 <= 0 sets f09 = 1, zeroes the halfword over state and f0B, clears mask 0x0002 of

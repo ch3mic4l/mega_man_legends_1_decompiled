@@ -156,7 +156,7 @@ setting or kernel macro was changed. The slot/stack register choices and the
 store/reload remain; no volatile view or increment/decrement device was tried.
 Restored the original body and fixture. Time: 3 minutes.
 
-## func_80046F38 — unchanged FUNCTIONAL
+## StgFx_refill_spray_entries — unchanged FUNCTIONAL
 
 Initial: 131 lines, score 12525, 208 / 528 B. Earlier unrolled forms and the
 missing frame are in `hard-m7-mainseventh1.md` and `hard-ptrorder.md:471`.

@@ -303,6 +303,11 @@ The full measurements and placement decisions are in [m7-structural1](hard-m7-st
 | FUNCTIONAL | `st00:func_80105DEC`, `st03:func_8010D3E4`, `st03:func_8010D400`, `st09:func_80109C94`, `st0e:func_8010E2D4` |
 | FUNCTIONAL | `st13:func_8010D928`, `st13:func_8010D9F8`, `st14:func_80105D28`, `st14:func_8010D984`, `st14:func_8010D9F8`, `st1a:func_80128F2C`, `st1a:func_801292AC` |
 
+## m7-codegen3 (the codegen retry rows)
+
+The 16 rows of the m7-codegen3 r1 retry pool are logged in `docs/hard-m7-codegen3.md`, with each row's figure and reason.
+
+
 ## m7-codegen6 r1
 
 | Function | Target bytes | Disposition | Evidence |

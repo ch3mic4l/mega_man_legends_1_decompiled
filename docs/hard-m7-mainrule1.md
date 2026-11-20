@@ -174,7 +174,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_80040818` | `game_8003BE40.c` | 724 | 125 (mainretry5) | mainretry5,mainninth2,lane6gap1 | extra saved register, arm scheduling; 120 decl orders tried | - | n | excluded: regalloc |
 | `func_8002D9A0` | `game_8002D004.c` | 740 | 125 lines | mainretry4,mainbig4 | regalloc and scheduling of GTE code | - | n | excluded: regalloc/scheduling, 16 forms tried |
 | `func_80029608` | `game_800203A8.c` | 1072 | 126 parked form (mainsixth1) | mainsixth1,mainbig5,lane6 | hoisted 0xFFFFFF and tag constants in saved registers | R7 partial | n | excluded: ruling form tried hard-m7-mainsixth1.md:10 still 126 lines |
-| `func_80046F38` | `game_80043F34.c` | 528 | 131 (mainseventh1) | mainretry3,mainseventh1,functd7 | loop form far off; unrolled forms need unexplained statement order | - | n | excluded: D1 -G boundary |
+| `StgFx_refill_spray_entries` | `game_80043F34.c` | 528 | 131 (mainseventh1) | mainretry3,mainseventh1,functd7 | loop form far off; unrolled forms need unexplained statement order | - | n | excluded: D1 -G boundary |
 | `func_800289A0` | `game_800203A8.c` | 1088 | 133 (mainbig3) | maintwelfth1,mainbig5,mainbig3 | parked constants 0xFFFFFF/tags in saved regs, frame 0x38 vs 0x48 | - | n | excluded: parked constants; R7 form tried, sibling stays 126 lines |
 | `func_8004EA10` | `game_800485E4.c` | 704 | 134 mainretry4 | mainretry4,mainretry3 | clip-edge registers | - | n | excluded: regalloc dead end |
 | `func_8005C2B8` | `game_800485E4.c` | 1128 | 136 mainfifth1 | mainfifth1,mainbig5 | gp-relative scalar vs absolute array | - | n | excluded: D1 gp-relative gap |
