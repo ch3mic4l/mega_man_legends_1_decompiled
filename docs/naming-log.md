@@ -7446,3 +7446,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80043F34` → `StgFx_dispatch_effect` (proposed). behaviour: kind 0x80 reaches the first word of the stage effect dispatch row at 0x80089A58. This handler selects its setup, update and release callbacks by byte +8. The outer ObjCall accepts ObjHdr *, while this handler has a u8 * parameter.
 - `func_8004493C` → `StgFx_finish_effect`. behaviour: state 2 in the kind 0x80 table. Returns the effect record to its 0x48-byte pool as the release counterpart to StgFx_init_effect.
 - `D_8008A208` → `StgFx_effect_handlers`. behaviour: three PS1 addresses at 0x8008A208, selected by the kind 0x80 dispatcher. StgFx_init_effect, func_800441CC and StgFx_finish_effect take u8 * as the ObjFn call expects.
+
+### `game_80043F34.c`
+
+- `func_80044A00` → `StgFx_step_growing_model`. behaviour: the state 1 row of `StgFx_growing_model_handlers` grows the record matrix by 0x1115 per axis, reduces its packed color, and advances to the release state when its timer expires.
+- `func_80044998` → `StgFx_init_growing_model`. behaviour: the state 0 row of `StgFx_growing_model_handlers` initializes the effect's model binding from its owner, sets the packed color to 0x02808080 and arms a 16-frame countdown.
+- `func_8004495C` → `StgFx_dispatch_growing_model` (proposed). behaviour: the kind 0x81 entry at 0x80089A5C indexes `StgFx_growing_model_handlers` by byte 8. The outer dispatcher uses `ObjCall(ObjHdr *)` and this function takes `u8 *`.
+- `func_80044A80` → `StgFx_finish_growing_model`. behaviour: state 2 in `StgFx_growing_model_handlers`; clears the effect's flag byte and calls `func_80031988` to release its pool slot.
+- `D_8008A220` → `StgFx_growing_model_handlers`. behaviour: table followed by `func_8004495C` for kind 0x81, with initialization, growth and fade, release, and two empty handlers.

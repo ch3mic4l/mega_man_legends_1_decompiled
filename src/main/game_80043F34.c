@@ -392,56 +392,56 @@ void StgFx_finish_effect(u8 *rec) {
     func_80031988(rec);
 }
 
-extern u32 D_8008A220[]; /* per f08 of the record: PS1 code address of its handler */
+extern u32 StgFx_growing_model_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 extern u32 StgFx_animated_sprite_handlers[]; /* kind 0x82 animated sprite state handlers */
 
-/* Dispatcher of a second kind of stage effect record: calls D_8008A220[state], the state being byte 8 of `rec`. Five entries: 0 func_80044998 and 1
- * func_80044A00 (still asm), 2 func_80044A80 (clears byte 0 and frees the record), 3 and 4 func_80044AA0 / func_80044AA8 (empty slots). What
- * moves the state is unknown. Same shape as func_80043F34, relationship unknown (see the table at 0x80089A58 there). */
-void func_8004495C(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A220[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+/* Runs the growing-model effect handler for the state in byte 8. State 0 sets up its model and timer,
+ * state 1 grows and dims it, state 2 releases the slot, and states 3 and 4 are empty.
+ * Kind 0x81 reaches this dispatcher through the outer entry at 0x80089A5C. */
+void func_8004495C(u8 *effect) {
+    PS1_FN(ObjFn, StgFx_growing_model_handlers[effect[8]])(effect); /* PS1-layout: byte 8 of the record */
 }
 
-/* First step of a stage effect record: sets bit 1 of the flag byte, takes the stage-bank entry (func_8002F9C4, no second argument), sets the word +0x40 to
- * 0x02808080, copies the word at +0x10 of the block that the word +0x70 of the owner record (the address at +0x14) points to into +0x44, counts the state byte +8 up
- * and sets the byte +0xB to 0x10 (PS1-layout: the owner and its block are followed with PS1_P). */
-void func_80044998(u8 *rec) {
+/* Initializes the growing-model effect with the stage-bank entry without a key filter and packed color 0x02808080.
+ * Follows the owner pointer at +0x14 and its block pointer at +0x70, then copies the block's +0x10
+ * word into +0x44. Moves to the growth state and starts a 16-frame countdown. */
+void StgFx_init_growing_model(u8 *effect) {
     u8 *owner;
-    u32 block, word;
+    u32 block_addr, block_word;
 
-    /* PS1-layout: the flag byte +0, the words +0x14, +0x40 and +0x44, the state byte +8 and the byte +0xB of the effect record, the words +0x70 / +0x10 of its owner and block */
-    rec[0] |= 2;
-    func_8002F9C4(rec, 0);
-    *(u32 *)(rec + 0x40) = 0x02808080;
-    owner = PS1_P(u8, *(u32 *)(rec + 0x14));
-    block = *(u32 *)(owner + 0x70);
-    word = *(u32 *)(PS1_P(u8, block) + 0x10);
-    rec[8]++;
-    rec[0xB] = 0x10;
-    *(u32 *)(rec + 0x44) = word;
+    /* PS1-layout: the flag byte +0, the words +0x14, +0x40 and +0x44, the state byte +8 and the byte +0xB of the effect record, the words +0x70 / +0x10 of its owner and block_addr */
+    effect[0] |= 2;
+    func_8002F9C4(effect, 0);
+    *(u32 *)(effect + 0x40) = 0x02808080;
+    owner = PS1_P(u8, *(u32 *)(effect + 0x14));
+    block_addr = *(u32 *)(owner + 0x70);
+    block_word = *(u32 *)(PS1_P(u8, block_addr) + 0x10);
+    effect[8]++;
+    effect[0xB] = 0x10;
+    *(u32 *)(effect + 0x44) = block_word;
 }
 
-/* Second step of a stage effect record: counts the byte +0xB down (at zero the state byte +8 goes on), scales the matrix at +0x18 by 0x1115 (4.12) on all three
- * axes and adds 0xFFF7F7F8 to the colour word +0x40. */
-void func_80044A00(u8 *rec) {
-    VECTOR scale;
+/* Grows the effect matrix by 0x1115 (4.12) per axis and subtracts 0x080808 from its packed color.
+ * Advances to the release handler when the timer byte at +0xB reaches zero. */
+void StgFx_step_growing_model(u8 *effect) {
+    VECTOR growth;
 
     /* PS1-layout: the bytes +8 and +0xB, the matrix at +0x18 and the word +0x40 of the effect record */
-    rec[0xB]--;
-    if (rec[0xB] == 0) {
-        rec[8]++; /* PS1-layout */
+    effect[0xB]--;
+    if (effect[0xB] == 0) {
+        effect[8]++; /* PS1-layout */
     }
-    scale.vz = 0x1115;
-    scale.vy = 0x1115;
-    scale.vx = 0x1115;
-    ScaleMatrix((MATRIX *)(rec + 0x18), &scale); /* PS1-layout */
-    *(u32 *)(rec + 0x40) += 0xFFF7F7F8; /* PS1-layout */
+    growth.vz = 0x1115;
+    growth.vy = 0x1115;
+    growth.vx = 0x1115;
+    ScaleMatrix((MATRIX *)(effect + 0x18), &growth); /* PS1-layout */
+    *(u32 *)(effect + 0x40) += 0xFFF7F7F8; /* PS1-layout */
 }
 
-/* Handler that ends its record: clears its first byte and frees it (func_80031988). */
-void func_80044A80(u8 *rec) {
-    *rec = 0;
-    func_80031988(rec);
+/* Clears the growing-model effect's flag byte and returns the record to its pool. */
+void StgFx_finish_growing_model(u8 *effect) {
+    *effect = 0;
+    func_80031988(effect);
 }
 
 /* Does nothing (an empty handler slot). */
