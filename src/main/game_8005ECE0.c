@@ -222,14 +222,14 @@ s32 Start_choice_list_step(u32 *state_word) {
 
 extern u8 D_80098B2E; /* the byte at +2 of the START screen's answer halfword pair next to D_80098B30: the choice of this screen */
 void func_8005F3D0(u32 *state_word);
-void func_8005F608(u32 *state_word);
+void Start_choice_toggle_setting(u32 *state_word);
 void func_8005FAE4(u32 *state_word);
 void func_8005FBB4(u32 *state_word);
 void func_8005FFBC(u32 *state_word);
 
 /* A step of the START screen (L2 then CROSS; a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1),
  * Cd_enqueue_6(0xCC)), 1 starts the file 0x16 once the CD queue is idle with message 0x19 and the screen effect 0x20002, 2 waits for an answer (D_80098A58 bit 30: the byte D_80098B2E is stored at
- * byte 4 and the step goes to 3; with no answer Start_cancel_check non-zero clears the state word, else Start_choice_cycle runs), 3 handles the choice in byte 4 (0 func_8005F3D0, 1 to 4 func_8005F608,
+ * byte 4 and the step goes to 3; with no answer Start_cancel_check non-zero clears the state word, else Start_choice_cycle runs), 3 handles the choice in byte 4 (0 func_8005F3D0, 1 to 4 Start_choice_toggle_setting,
  * 5 to 13 func_8005FAE4 with the code 0x45 (5), 0x46 (6 to 8) or 0x47 (9 to 11 and 13) in byte 5, 12 func_8005FBB4, 14 to 17 func_8005FFBC, any other choice nothing). Always returns 0. The
  * screen is not identified, so the name stays. */
 s32 func_8005F210(u32 *state_word) {
@@ -272,7 +272,7 @@ choice:
         case 2:
         case 3:
         case 4:
-            func_8005F608(state_word);
+            Start_choice_toggle_setting(state_word);
             return 0;
         /* codegen: the three arms that call func_8005FAE4 share one tail (`code` into ST(5), then the call and the return); direct stores and calls in each arm differ by 20 lines (score 410) */
         case 5:
@@ -362,7 +362,7 @@ void func_8005F3D0(u32 *state_word) {
 }
 
 extern s8 D_800B531A[]; /* mode 9's byte */
-extern u8 D_800B531B[]; /* modes 10 (bit 2) and 11 (bit 1) */
+extern u8 D_800B531B[]; /* modes 10 (mask 0x02) and 11 (mask 0x01) */
 extern s8 D_800B531C[]; /* mode 12's byte */
 extern u8 D_8008DAF4[]; /* a byte table: the scene flag base (the flag is +0x520) of each choice */
 
@@ -371,7 +371,7 @@ extern u8 D_8008DAF4[]; /* a byte table: the scene flag base (the flag is +0x520
  * 4 D_800B531C: 0x48, 0x49) and goes on by 1. Step 1, when a window has an answer (D_80098A58 bit 30; with the low byte zero) turns the setting round with a message (choice 1 toggles D_800B531A with
  * 0x3C / 0x3D, 2 bit 1 of D_800B531B with 0x3E / 0x3F, 3 bit 0 of D_800B531B with 0x36 / 0x37, 4 clears D_800B531C with 0x4B or sets it from the sum of the scene flags 0x53A..0x53C with 0x4A) and
  * goes on by 1. Step 2 waits until the window's answer bit 27 is gone and sends the screen back to its sub-step 2. Returns nothing. */
-void func_8005F608(u32 *state_word) {
+void Start_choice_toggle_setting(u32 *state_word) {
     u8 *setting_byte; /* codegen: a pointer set after the message call (lui; addiu), as the original does */
     s8 *setting_level;
 
@@ -469,7 +469,7 @@ void func_8005F608(u32 *state_word) {
     }
 }
 
-/* A choice handler (the twin of func_8005F608) for a setting toggle: step 0 asks Sce_flag_test about the entry's flag; when it is set, shows the message 0x3F or 0x3E according to bit 1 of D_800B531B and
+/* A choice handler (the twin of Start_choice_toggle_setting) for a setting toggle: step 0 asks Sce_flag_test about the entry's flag; when it is set, shows the message 0x3F or 0x3E according to bit 1 of D_800B531B and
  * flips that bit, else plays the sound 0x83; step 1 waits for the bit 0x08000000 of D_80098A58 to clear and then ends the handler (state 2, step 0). */
 void func_8005F9E8(u32 *state_word) {
     switch ((s8)ST(2)) {

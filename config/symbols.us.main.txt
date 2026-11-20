@@ -306,3 +306,4 @@ Actor_action_steer_forward = 0x8003D1E0; // type:func
 Moji_draw_B7_scroll_choice_cursor = 0x80056820; // type:func
 Start_choice_list_step = 0x8005ED9C; // type:func
 Actor_action_choose_by_facing = 0x8003F97C; // type:func
+Start_choice_toggle_setting = 0x8005F608; // type:func
