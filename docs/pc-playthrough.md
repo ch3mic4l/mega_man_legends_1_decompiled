@@ -2831,7 +2831,7 @@ with `--card1` = sub9west saved at pass 96794, stage12door 7,336) and added `con
 The chapter is a story selector, not a stage number. `func_8001D974`
 (`src/main/game_80017618.c:3472`) increments **pending** chapter `D_800C1B63`
 (`Game_work+0x53`). The current chapter `D_800C1B62` (`+0x52`) is copied from it by
-`func_80015734` when a stage is installed. `func_80065AA8` restores both bytes
+`func_80015734` when a stage is installed. `Game_restore_saved_work` restores both bytes
 on load/Continue, and `func_80013420` zeroes both for New Game. A milestone
 must observe both bytes around a transition rather than demand that the current
 byte change on the same frame as the call. The table below is a code trace of all

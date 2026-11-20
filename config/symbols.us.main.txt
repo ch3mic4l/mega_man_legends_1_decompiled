@@ -315,3 +315,4 @@ Stg_model_draw_sequential_colours = 0x8002BD48; // type:func
 Stg_model_draw_colour_attributes = 0x8002AB70; // type:func
 Load_screen_expand_ring = 0x80018850; // type:func
 Actor_action_step_ledge = 0x8003EB08; // type:func
+Game_restore_saved_work = 0x80065AA8; // type:func

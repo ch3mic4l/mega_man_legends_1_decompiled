@@ -318,7 +318,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | Moji_draw_E3_scenario_text_request | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 167278d7a |
 | func_8005C8A4 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 167278d7a |
 | func_80063EF0 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 24029eb19 |
-| func_80065AA8 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 24308da5c |
+| Game_restore_saved_work | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 24308da5c |
 | func_800D8D14 | shl | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register); m7-repromote2 r2: plain form (no timer local, --r->fCC at the expiry test) is 12 differing lines, 328 vs 336 B | 99ce1dc34 |
 | func_8010038C | st00 | c FUNCTIONAL | kept at r2, the code holds a device: the rectangle fields read into locals (`x`, `y`, `w`, `h`) in an order that interleaves them with the scratchpad stores | f76f639f7 |
 | func_801010C4 | st00 | c FUNCTIONAL | kept at r2, the code holds a device: state 7 stores `D_800C356C` first, an order nothing in the logic explains | ba3cd1321 |
@@ -608,7 +608,7 @@ the `shl_*` shells or the `st*` stages. The formlint findings of the restored fu
 
 ### Restored from D10 (64)
 
-- main: Moji_cmd_A9_clear_bit16, Moji_draw_E3_scenario_text_request, func_80019D18, func_8005C8A4, func_80063EF0, func_80065AA8
+- main: Moji_cmd_A9_clear_bit16, Moji_draw_E3_scenario_text_request, func_80019D18, func_8005C8A4, func_80063EF0, Game_restore_saved_work
 - st02: func_80101500
 - st03: func_80104B80, func_801089C8, func_8010E4D8
 - st04: func_8010528C

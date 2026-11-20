@@ -17,7 +17,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   `((PL_WORK *)D_800B51B0)[i]`, which cc1 addresses absolutely, as the asm does. Through one record pointer, unrolled: 4 lines.
 - `func_80048A40` (`game_800485E4.c`): the player's +8..+0xB cleared as one word (a PS1-layout view), and `D_800A395C` declared as an `[]`
   extern so its store is lui-addressed (the scalar is `$gp`-relative at -G32). Four PL_WORK byte stores: 112 against 92 B.
-- `func_80065AA8` (`game_80064060.c`): Game_work +0x64 / +0x66 / +0x67 reached as `D_800C1B10 + off` (58 lines with the symbols, 7 with the
+- `Game_restore_saved_work` (`game_80064060.c`): Game_work +0x64 / +0x66 / +0x67 reached as `D_800C1B10 + off` (58 lines with the symbols, 7 with the
   halfword also through D_800C1B10). `PS1_ORDER()` stops the host compiler from reordering two stores to the same bytes; the functest
   caught that.
 - `Stage_copy_halfwords` (was `func_8001F798`, `game_8001F23C.c`): every access written as `D_80089248[stage].field`. cc1 then reloads the
