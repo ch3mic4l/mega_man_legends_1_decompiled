@@ -308,3 +308,4 @@ Start_choice_list_step = 0x8005ED9C; // type:func
 Actor_action_choose_by_facing = 0x8003F97C; // type:func
 Start_choice_toggle_setting = 0x8005F608; // type:func
 Start_choice_flag_offsets = 0x8008DAF4;
+Nearobj_pick_nearest = 0x800358F0; // type:func

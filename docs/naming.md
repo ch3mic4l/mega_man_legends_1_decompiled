@@ -2227,7 +2227,7 @@ scratchpad 0x180), `out` (the vectors at scratchpad 0x120), `root`, `pass`.
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
-| `0x800358F0` | same | func | kept: picks the nearest usable record of the near-object table (D_800A2F48) and hands its id to func_80036294 behind a 0x18-frame countdown; what the objects are is not known |
+| `0x800358F0` | `Nearobj_pick_nearest` | func | Behaviour (m7-mainname1 r1). `func_8003450C` stores the return. Refreshes four chase slots, collects eligible nearby records and returns the closest eligible object through `func_80036294`, subject to the result-change cooldown. |
 `func_8004E304` became MATCHING (the head's four reads through one scratchpad base pointer `sp`, which gives the asm's order). Its parameter
 `arg1` became `type` (the part type the box-test table passes; not read) and the result local `sides`.
 

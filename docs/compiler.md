@@ -283,7 +283,7 @@ main, unsigned char) and vary one axis.
     `$gp`-relative (32 bytes), the `[]` form shares one address register (36 bytes), a wide-struct extern is 36 too; at `-G0` the scalar compiles to the original's 40 bytes and
     the function is MATCHING (the shift needs no mask: `srlv` takes the low 5 bits, as the pool allocators' `(1u << 31) >> i`).
   - The boundaries: the block is every function between the two nearest neighbours that do use `$gp`. `func_80034EB8` (just before, ends at 0x8003545C) has 2 `$gp` word
-    references and `func_800358F0` (just after, from 0x800358F0) has 9, so neither can join; the six functions in between have none (`objdump` of the expected objects), so
+    references and `Nearobj_pick_nearest` (just after, from 0x800358F0) has 9, so neither can join; the six functions in between have none (`objdump` of the expected objects), so
     the cut costs them nothing, and no data or rodata sits between. `func_8003545C`, `func_800355F0` are asm, `func_80035508` and `func_80035724` are FUNCTIONAL (built only on the PC side),
     `func_800358E8` is the empty function (identical at either `-G`). The cut is three files: `game_8003450C.c` (0x8003450C..0x8003545C: `func_8003450C`, `func_800346AC`, `func_80034EB8`, `-G32`),
     `game_8003545C.c` (the block, `-G0`) and `game_800358F0.c` (0x800358F0..0x80037534: the rest of the old file, `-G32`); a block in the middle of a file needs a new file on both sides,

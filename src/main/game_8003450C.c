@@ -23,15 +23,15 @@ extern s32 D_80097D08;
 extern u8 D_800A2F4E[], D_80097D00[]; /* D_800A2F4E: the 12-byte records of the pairing below (PS1-layout) */
 extern s32 D_800D9BE4[], D_800D9BF4[], D_800D9BF8[];
 void func_80034EB8(void);
-u32 func_800358F0(u8 *arg0); /* the PS1 address of an object, 0 for none */
+u32 Nearobj_pick_nearest(u8 *arg0); /* the PS1 address of an object, 0 for none */
 void func_800346AC(u32 *pi, u32 *pj, s16 *keep); /* keep: the 4 halfwords of func_800346AC's stack slots +8..+0xE, see there */
 
-/* Runs func_80034EB8 and func_800358F0 (its result goes to D_80097D08), then, when D_800988E0 (the record count, cleared here) is 2 or more,
+/* Runs func_80034EB8 and Nearobj_pick_nearest (its result goes to D_80097D08), then, when D_800988E0 (the record count, cleared here) is 2 or more,
  * pairs every record i with every later j: when the table D_80097D00 lets the class (halfword +0 >> 13) of i, shifted by the class of j,
  * set bit 7 and the high bytes of the words at +2 differ, calls func_800346AC with the two indices (it may move them). The frame counts
  * of the two passes (VSync(1) differences) go to D_800D9BF4 and D_800D9BF8. The loop calls func_800346AC at one stack depth with no other call in between, so
  * the asm's call leaves its A1 slots (+8..+0xE of its frame, written only when the first record is merged) for the next call: keep carries them through the
- * loop; at the start of a pass they hold whatever the earlier callees at that depth (VSync, func_80034EB8, func_800358F0) left, taken as 0 here. */
+ * loop; at the start of a pass they hold whatever the earlier callees at that depth (VSync, func_80034EB8, Nearobj_pick_nearest) left, taken as 0 here. */
 void func_8003450C(void) {
     u32 i, j;
     u32 n;
@@ -39,7 +39,7 @@ void func_8003450C(void) {
 
     D_800D9BE4[0] = VSync(1);
     func_80034EB8();
-    D_80097D08 = func_800358F0(D_800B51B0);
+    D_80097D08 = Nearobj_pick_nearest(D_800B51B0);
     n = D_800988E0[0];
     D_800988E0[0] = 0;
     if (n < 2) {
@@ -83,7 +83,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_8003450C);
  * record is merged and t3 is not 0. `keep` stands for those slots (x, y, z, w; owned by the caller for the length of one pass of its loop): loaded into A1 at
  * entry, written where the asm writes the slots (the merged branch, not on the separated return and not by a miss), so a call without a merge sees the last
  * merged one's endpoint. Its value at the first call of a pass is stack residue of the earlier callees (not reproducible: it depends on the stack use of
- * VSync, func_80034EB8, func_800358F0): the caller passes 0. The second record's slots (+0x18..) are never read with a nonzero weight when it is not merged. */
+ * VSync, func_80034EB8, Nearobj_pick_nearest): the caller passes 0. The second record's slots (+0x18..) are never read with a nonzero weight when it is not merged. */
 typedef struct {
     s16 x, y, z, w;
 } NearPt;
