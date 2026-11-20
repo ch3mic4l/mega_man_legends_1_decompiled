@@ -400,10 +400,13 @@ def splat_is_stale(splat_yaml, force=False):
     inputs, base, opts = splat_inputs(splat_yaml)
     _, ld, extras = splat_outputs(base, opts)
     stamp, _, _, _ = splat_paths(splat_yaml)
-    if force or not (stamp.is_file() and stamp.stat().st_size and ld.exists() and all(e.exists() for e in extras)):
+    if force or not (stamp.is_file() and ld.exists() and all(e.exists() for e in extras)):
         return True
-    stamp_time = stamp.stat().st_mtime
-    return any(p.stat().st_mtime > stamp_time for p in inputs)
+    try:
+        stamp_info = stamp.stat()
+    except FileNotFoundError:  # Another configure may have just invalidated the stamp.
+        return True
+    return stamp_info.st_size == 0 or any(p.stat().st_mtime > stamp_info.st_mtime for p in inputs)
 
 
 def run_splat(splat_yaml):
