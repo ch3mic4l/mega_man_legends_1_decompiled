@@ -362,7 +362,7 @@ extern s8 D_800987D4[];
 extern u32 D_80010000[];      /* 16 PS1 addresses of the exception-code names */
 void func_80020A40(void);
 void func_80012988(u32 *cursor);
-void func_80012A5C(u32 addr, u32 mode);
+void Debug_mem_view_draw(u32 addr, u32 mode);
 
 #define CRASH_POS(r) (((u32)(r).x << 3) | ((u32)(r).y << 12) | ((u32)(r).z << 17))
 
@@ -427,7 +427,7 @@ s32 func_8001246C(void) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = CRASH_PRIM_BUF + ((u32)*cur_buf << 17);
         func_800203A8();
         D_800987D4[0] = 0;
-        func_8001FE38(CRASH_POS(t[0]), PS1_P(u8, t[0].str), names[code]);
+        func_8001FE38(CRASH_POS(t[0]), PS1_P(u8, t[0].str), (s32)names[code]);
         pad = D_800C0D92[0];
         if (pad & 1) {
             page = (page + 1) & 3;
@@ -437,7 +437,7 @@ s32 func_8001246C(void) {
         }
         if (page != 0) {
             func_80012988(&cursors[toggle]);
-            func_80012A5C(cursors[toggle], page - 1);
+            Debug_mem_view_draw(cursors[toggle], page - 1);
             continue;
         }
         if (code == 9) { /* break: the code field of the instruction at epc */
@@ -447,10 +447,10 @@ s32 func_8001246C(void) {
             } else if (hi == 0x1C00) {
                 func_8001FE38(CRASH_POS(t[1]), PS1_P(u8, t[1].str));
             } else {
-                func_8001FE38(0x3010, D_800979A4, hi);
+                func_8001FE38(0x3010, D_800979A4, (s32)hi);
             }
         }
-        func_8001FE38(0x20B0, D_800979A4, epc);
+        func_8001FE38(0x20B0, D_800979A4, (s32)epc);
         for (i = 0; i < 37; i++) {
             func_8001FE38(CRASH_POS(D_80080730[i]), PS1_P(u8, D_80080730[i].str));
         }
@@ -459,10 +459,10 @@ s32 func_8001246C(void) {
             if (i >= 20) {
                 col = 1;
             }
-            func_8001FE38(((col * 20 + 7) << 3) | ((i - col * 20 + 4) << 12), D_800979A4, regs[2 + i]);
+            func_8001FE38(((col * 20 + 7) << 3) | ((i - col * 20 + 4) << 12), D_800979A4, (s32)regs[2 + i]);
         }
         for (i = 0; i < 5; i++) { /* epc, hi, lo, sr, cause */
-            func_8001FE38(0x100D8 + i * 0x1000, D_800979A4, regs[0x22 + i]);
+            func_8001FE38(0x100D8 + i * 0x1000, D_800979A4, (s32)regs[0x22 + i]);
         }
     }
 }
@@ -501,49 +501,42 @@ void func_80012988(u32 *cursor) {
     *cursor = saved;
 }
 
-INCLUDE_RODATA("asm/us/main/nonmatchings/game", D_80010000);
-
-#ifdef NON_MATCHING
 extern s8 D_800987D4[]; /* unsized, as in game_800485E4.c and game_8006259C.c */
 extern u8 D_800979AC[]; /* unsized: its address is an argument (the word-row format) */
 extern u8 D_800979BC[]; /* the halfword-row format */
 
 /* Memory-viewer dump: clears D_800987D4, then prints 16 rows of 8 bytes from the PS1 address addr at positions 0x5010, 0x6010, ...
  * (one text line per row): mode 0 as two words (D_800979AC), mode 1 as four halfwords (D_800979BC), mode 2 as eight bytes; any
- * other mode prints nothing. Only func_8001246C (the 0xF0000010 event handler, FUNCTIONAL) calls it.
- * FUNCTIONAL; equivalence test: src/pc/functest/func_80012A5C.c. The address stays a u32 (C1), each row read through PS1_P.
- * This body builds the original's code exactly except the byte format's address: as a literal its .rodata lands ahead of
- * the D_80010000 blob (func_8001246C's name-table initializer, still asm), so it stays FUNCTIONAL (docs/hard-m7-retry32a.md). */
-void func_80012A5C(u32 addr, u32 mode) {
-    u32 i;
+ * other mode prints nothing. Only func_8001246C (the 0xF0000010 event handler, FUNCTIONAL) calls it. */
+void Debug_mem_view_draw(u32 addr, u32 mode) {
+    u32 row;
 
     D_800987D4[0] = 0;
     switch (mode) {
     case 0:
-        for (i = 0; i < 16; i++) {
-            u32 *w = PS1_P(u32, addr + i * 8);
-            func_8001FE38((0x5000 + i * 0x1000) | 0x10, D_800979AC, addr + i * 8, w[0], w[1]);
+        for (row = 0; row < 16; row++) {
+            u32 *words = PS1_P(u32, addr + row * 8);
+            func_8001FE38((0x5000 + row * 0x1000) | 0x10, D_800979AC, (s32)(addr + row * 8),
+                          (s32)words[0], (s32)words[1]);
         }
         break;
     case 1:
-        for (i = 0; i < 16; i++) {
-            u16 *h = PS1_P(u16, addr + i * 8);
-            func_8001FE38((0x5000 + i * 0x1000) | 0x10, D_800979BC, addr + i * 8, h[0], h[1], h[2], h[3]);
+        for (row = 0; row < 16; row++) {
+            u16 *halves = PS1_P(u16, addr + row * 8);
+            func_8001FE38((0x5000 + row * 0x1000) | 0x10, D_800979BC, (s32)(addr + row * 8),
+                          halves[0], halves[1], halves[2], halves[3]);
         }
         break;
     case 2:
-        for (i = 0; i < 16; i++) {
-            u8 *b = PS1_P(u8, addr + i * 8);
+        for (row = 0; row < 16; row++) {
+            u8 *bytes = PS1_P(u8, addr + row * 8);
             /* PS1-layout: the row's bytes 0..7 */
-            func_8001FE38((0x5000 + i * 0x1000) | 0x10, (const u8 *)"%08x %02x %02x %02x %02x %02x %02x %02x %02x", addr + i * 8, b[0],
-                          b[1], b[2], b[3], b[4], b[5], b[6], b[7]);
+            func_8001FE38((0x5000 + row * 0x1000) | 0x10, (const u8 *)"%08x %02x %02x %02x %02x %02x %02x %02x %02x",
+                          (s32)(addr + row * 8), bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7]);
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012A5C);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80012BC4.c (pc_functest: the four slots' fields, the TCBs' status words, the nine routine words and the running-slot word, every other byte kept, TCB table in KSEG0 or KSEG1 form). */

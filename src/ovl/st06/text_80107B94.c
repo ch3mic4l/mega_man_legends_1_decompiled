@@ -712,12 +712,9 @@ STATIC_ASSERT(STG_OFF(St06ShadowActorRec, fix) == 0x1C, st06_shadow_actor_fix);
 STATIC_ASSERT(STG_OFF(St06ShadowActorRec, pos2) == 0x2C, st06_shadow_actor_pos2);
 STATIC_ASSERT(STG_OFF(St06ShadowActorRec, fix2) == 0x34, st06_shadow_actor_fix2);
 
-/* Steering step: on state 0 sets state 1, speed f44 = 0xC0, turn limit f66 = 0x18 and animation fAC = 9, then falls into the state 1 body
- * (any other state returns). Each call sets f56 to (f56 + func_80031BEC(player pos, own pos, f56, 0x18)) & 0xFFF, moves by f44 with
- * func_8002FEA4, reads the hit mask (func_8004B414) and the ground height (func_80048E6C), which it stores in pos.y and in f20 (shifted
- * left 16). If any of the hit mask bits 0xF00 is set, or pos.y differs from the saved pos2.y by more than 0x10, it copies the saved pos2
- * and fix2 back over pos and fix and adds 0x800 to f56. When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and
- * clears the state and f0B. */
+/* Steers toward the player and updates the ground height. On wall
+ * contact or a height step, restores the saved position and reverses
+ * heading. The sub-record timer controls when the steering step ends. */
 /* FAKEMATCH(D7, edited body): hold the sub-record pointer across the steering and collision calls (R2 scope 2026-11-11). */
 void func_80108F6C(StgRec *rec) {
     StgSub *s2 = &rec->sub;

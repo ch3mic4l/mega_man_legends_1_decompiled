@@ -633,9 +633,9 @@ void func_801160BC(StgRec *r) {
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 /* The same function as st0e's func_80106380 (identical asm: tools/families.py). */
-/* Hit reaction: when f09 is not 6 and the hit bits (fF8 & 0x38000000) are set: clears the halfword at 0x108, sets f56 from func_80031F84 (a result
- * with high bits set is adjusted by +0x800 and masked to 0xFFF), sets f44 = 0x80, f46 = -0x300, f4E = 0x80, the halfword at 0xD4 = 8 and f74 = 1,
- * calls func_8002FEA4 with f44/f46/f48, then sets f09 = 6, the state to 0 and adds f4E to f46. */
+/* Responds to a hit by choosing a heading with func_80031F84 and
+ * starting motion and advancing the hit state. Shares its body with st0e's
+ * func_80106380 (tools/families.py). */
 /* FAKEMATCH(D7, edited body): the motion member address is held across func_80031F84 for the hit countdown store (2026-11-08). */
 void func_80116104(StgRec *rec) {
     s32 facing;
@@ -661,9 +661,9 @@ void func_80116104(StgRec *rec) {
     }
 }
 
-/* Ground check: clears f54 (restored on exit) and the flag word at +0xEC, setting its bit 0 when func_8004B414 returns a bit in 0xF00. If f74 is 0,
- * compares the ground height from func_80048E6C with the halfword at +0x2E: equal snaps pos.y and the word at +0x38 to it; unequal with the byte at
- * +0x75 == 0 restores pos/fix from pos2/fix2 and sets bit 2 of the flag word. In the f74 == 0 case it also sets bit 1 of the flag word. */
+/* Checks ground contact and records the result at +0xEC. When
+ * enabled, the ground check copies the measured height or restores
+ * the saved position on a mismatch. Restores f54 before returning. */
 /* FAKEMATCH(D7, edited body): holds motion across func_80048E6C (2026-11-08 ruling). */
 void func_801161E0(StgRec *rec) {
     StgMove *m;

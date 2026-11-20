@@ -445,13 +445,9 @@ extern u8 D_800C4C50;
 void func_80114668(void *arg0, St19ScriptCur *arg1, s32 arg2);
 void func_80114690(void *arg0, St19ScriptCur *arg1, s32 arg2);
 
-/* Copies pos to pos2, fix to fix2, rot to rot2 and fAC to fAD. When f08 is 0: func_8002F9C4, sets
- * f158, f15C, f15E, f78, fAC = 0, fAD = 0xFF, clears the two halfwords at +0x4E0 and +0x4E2, calls
- * func_80114668 and func_80114690 on the sub-record at +0x4E0 with index 0, f08++. Then
- * func_801141B8 and a switch on D_800C4C50 (cases 0, 7, 9, 11, 12, 14, 16, 17): each case compares
- * the word at +0x10 of D_800C4C48 with fixed values and calls func_80114668 / func_80114690 on the
- * sub-record with fixed indices. Finally func_801146B8 and an increment of the first halfword of
- * the sub-record. */
+/* Saves the actor's transform and initializes its script cursor on entry.
+ * Selects script indices from the scene keys and advances the cursor
+ * with func_801146B8. */
 /* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
 void func_801141F4(ObjHdr *h) {
     SceneRec *scene;
@@ -1172,12 +1168,9 @@ void func_80116088(StgRec *, St19ScriptCur *);
 void func_80116038(void *arg0, St19ScriptCur *arg1, s32 arg2);
 void func_80116060(void *arg0, St19ScriptCur *arg1, s32 arg2);
 
-/* Same start as func_801141F4 (copies pos, fix, rot and fAC; when f08 is 0 the initialisation with
- * func_80116060 on the sub-record at +0x4E0 with index 0 and func_80116038 with index 0x1B,
- * f08++), then func_80115888 and a switch on D_800C4C50 (cases 0, 1, 3, 4, 6, 7, 8, 9, 15, 17):
- * each case compares the word at +0x10 of D_800C4C48 with fixed values and calls func_80116060 /
- * func_80116038 on the sub-record with fixed indices. Finally func_80116088 and an increment of
- * the first halfword of the sub-record. */
+/* Saves the actor's transform and initializes its script cursor on entry.
+ * Selects script indices from the scene keys and advances the cursor
+ * with func_80116088. */
 /* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
 void func_801158C4(ObjHdr *h) {
     SceneRec *scene;

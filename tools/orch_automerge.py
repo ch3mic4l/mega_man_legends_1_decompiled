@@ -6,8 +6,8 @@
 
 Start it with `run_in_background`, as automerge.sh was. Every --poll seconds it asks `servbot tip ls --status ready` (a tip is ready when
 its test job passed and the latest review of each of its tasks approves; nobody keeps a list). For the oldest ready tip it runs the merge
-command with three more words, LANE REV TITLE (mergetip.sh's arguments: it merges, runs `make check` and `make pc-check` on the merged
-tree and commits). Then it says what happened and exits, so the orchestrator wakes (tools/orch_wake.py sees the log):
+command with three more words, LANE REV TITLE (mergetip.sh's arguments: it merges, runs `make check`, `make pc-check` and `make pc`
+on the merged tree and commits). Then it says what happened and exits, so the orchestrator wakes (tools/orch_wake.py sees the log):
 
   AUTOMERGE merged LANE REV (tip ID) as SHA         the merge command exited 0; the tip is closed with `servbot tip merged ID --as SHA`
   AUTOMERGE merge FAILED LANE REV (tip ID): ...     it exited non-zero (a conflict left open, a failed check); the tip stays open

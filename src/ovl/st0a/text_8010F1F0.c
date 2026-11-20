@@ -1491,12 +1491,10 @@ void func_8011272C(StgRec *arg0, StgFx *arg1);
  * the gotos (the spawn block sits before the step body), an unused 0x18-byte frame local and the permuter's empty loop. */
 #define FX(o) ((StgFxView *)((u8 *)(o) + 0x8C)) /* PS1-layout */
 void func_80111C3C(StgRec *obj);
-/* State 1 of the record's handler row (see func_8010F47C): the flags +0x9C decide. Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48
- * = -sin/-cos * 32 >> 4, +0x46 = -0x1000, state 1). Else any of the hit flags (0x1C000000 in state 1, 0x1A000000 in state 0) or, with flag 1 of byte +3
- * clear, a set +0x7C ends the record: effect func_8011272C, byte +0 = 0 and func_800318D8. Otherwise +0x34 takes the fixed position +0x1C and +0x2C the
- * 16-bit one, the shape bytes +0x96/+0x97 come from the frame tables as in func_8010F47C, Stg_integrate_clamped_velocity steps, func_8011239C and the counter +0xC (0x96
- * steps, then state 3) may end the motion, and +0x90..+0x94 get the position (+0x92 less 0x10).
- * The same function as st00's func_8010F674 (identical asm: tools/families.py). */
+/* Updates an object that a hit can launch along the player's heading.
+ * On release, spawns its effect and frees the record. Otherwise saves
+ * the position, integrates velocity and updates the effect position.
+ * Same body as st00's func_8010F674 (tools/families.py). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_80111C3C(StgRec *r) {
     s32 pad[6]; /* unused: the original's frame has these 24 bytes */
@@ -1607,13 +1605,10 @@ void func_80111EB0(StgRec *r) {
 }
 #undef FX
 
-/* State 1 of the record's other handler row (see func_8010F674, of which this is the variant without the +0x7C and flag-1 test): the flags +0x9C decide.
- * Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48 = -sin/-cos * 32 >> 4, +0x46 = -0x1000, states +8 and +0xA = 1, +0x4E = 0x200).
- * Else any hit flag (0x1C000000 in state 1, 0x1A000000 in state 0) ends the record: effect func_8011272C, byte +0 = 0 and func_800318D8. Otherwise
- * the shape bytes +0x96/+0x97 come from the frame tables (as in func_8010F47C) while the speeds +0x44/+0x48 are not both 0, +0x34/+0x2C take the
- * positions, Stg_integrate_clamped_velocity steps, func_8011239C may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
- * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
- * The same function as st00's func_8010F9F4 (identical asm: tools/families.py). */
+/* Updates an object that a hit can launch along the player's heading.
+ * Steps clamped velocity and flashes the colour while active. On a hit
+ * or expiry, starts the effect and releases the record.
+ * Same body as st00's func_8010F9F4 (tools/families.py). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_80111FBC(StgRec *r) {
     s32 pad[4]; /* unused: the original's frame has these 16 bytes */

@@ -24,7 +24,7 @@ All 26 census entries remain FUNCTIONAL (14,052 PS1 bytes). The scratch bodies w
 | `st0b:func_801045F8` | 772 | Named +0x44/+0x48/+0x64 and both +0x0A pairs MATCH. Direct `StgSub380` fA4/fAC/fB4 stores as well: 8 lines, score 190. | The loop steps a full `StgSub380` view by +0x14 for accesses to parallel slot storage. Those shifted bases have no established full object extent. |
 | `st09:func_80107334` | 968 | +0x64 named pair MATCH on isolated relink. | The kind-row +8 to child +0xC cast word copy remains the 2026-11-10 refused form. The allocation unwind also walks backwards from slot zero. |
 | `st1d:func_80107AF0` | 968 | Named scale/colour MATCH. | The same kind-row to child cast word copy remains, along with the backwards slot path. |
-| `st1d:func_80113238`, `st00:func_80106B10`, `st09:func_8010A13C`, `st1a:func_8010CBD4` | 1,080 each | Family probe, checked on st1d and st00: named +0x320 vector halves give 1 line, score 10. The store becomes `sw zero,0x320(s0)` in place of `sw zero,0x18(s2)`. | The family also needs a word clear at `PL_WORK + 0x0C` spanning two real byte fields and `pad0E[2]`. The permitted carry class alone cannot cover that write. |
+| `st1d:func_80113238`, `st00:func_80106B10`, `st09:func_8010A13C`, `st1a:func_8010CBD4` | 1,080 each | Family probe, checked on st1d and st00: named +0x320 vector halves give 1 line, score 10. The store becomes `sw zero,0x320(s0)` in place of `sw zero,0x18(s2)`. | The family also needs a word clear at `PL_WORK + 0x0C` spanning two real byte fields and the first two bytes of `pad0E`. The permitted carry class alone cannot cover that write. |
 
 ## Layout triage
 
