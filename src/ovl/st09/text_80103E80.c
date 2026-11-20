@@ -956,9 +956,9 @@ extern u8 D_8011DEE4[];
 
 /* Initializes the actor's flags, collision tail and hit points from its kind
  * record, then places it 0x32 above the ground and starts animation 0x0C.
- * It also records the scratchpad byte in the per-slot stage table.
- * FUNCTIONAL: a PS1 MATCH, but the byte quad at +0x384 stores into pad384/pad386 (devicelint D16) until they are renamed. */
+ * It also records the scratchpad byte in the per-slot stage table. */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: The scratchpad-driven slot writes use signed indices through split table symbols. */
 void func_80105870(StgRec *actor) {
     s32 hit_points;
 
@@ -973,11 +973,11 @@ void func_80105870(StgRec *actor) {
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     STG_SET_HALF_PAIR(actor->f37C, actor->f37E, 0x1000, 0);
     STG_SET_HALF_PAIR(actor->f380, actor->f382, 1, 0);
-    STG_SET_BYTE_QUAD(actor->pad384[0], actor->f385, actor->pad386[0], actor->f387, 0, 0x10, 0, 0);
+    STG_SET_BYTE_QUAD(actor->f384, actor->f385, actor->f386, actor->f387, 0, 0x10, 0, 0);
     STG_SET_HALF_PAIR(actor->sub.f4, actor->sub.f6, 0, 0);
     STG_SET_HALF_PAIR(actor->f350, actor->f352, 0, 0);
-    ((StgWords35C *)((u8 *)actor + 0x35C))->w0 = 0; /* PS1-layout; member stores: raw u32 stores at +0x35C/+0x360 give 6 differing lines (gcc 2 alias) */
-    ((StgWords35C *)((u8 *)actor + 0x35C))->w4 = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(actor->f35C, actor->f35E, 0, 0);
+    STG_SET_HALF_PAIR(actor->f360, actor->f362, 0, 0);
     actor->sub.flags = 0xEE;
     func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
     /* the type pointer is read again through f02: cached in a local, 28 differing lines (356 -> 360 B) */
