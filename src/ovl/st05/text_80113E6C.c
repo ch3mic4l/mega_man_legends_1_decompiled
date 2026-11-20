@@ -1116,7 +1116,7 @@ void func_801151E8(StgRec *obj) {
 /* Steps a route-following actor: selects the next row near a waypoint, turns
  * while approaching it, and retreats before a wrapping pause countdown. Updates
  * route links/flags and calls the direction, movement and cleanup helpers. */
-/* FAKEMATCH(parked-const, edited body): `value` parks the constant -1 for one test with no loop (refused 2026-11-04) and is then reused for the distance. */
+/* FAKEMATCH(parked-const, carry-temp, edited body): `value` parks the constant -1 for one test with no loop (refused 2026-11-04) and is then reused for the distance; `old` carries the old direction across the `route->direction` store (a carry temp, refused 2026-11-02, stagebig1 `old_dir` ruling). */
 void func_80115430(StgRec *rec) {
     /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings func_801143D8 and func_801144D4
      * (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
@@ -1219,7 +1219,7 @@ wait:
 
 /* Identical route step at another handler-table entry: selects/turns/moves,
  * retreats, then expires the pause through the same route flags and helpers. */
-/* FAKEMATCH(parked-const, edited body): `value` parks the constant -1 for one test with no loop (refused 2026-11-04) and is then reused for the distance. */
+/* FAKEMATCH(parked-const, carry-temp, edited body): `value` parks the constant -1 for one test with no loop (refused 2026-11-04) and is then reused for the distance; `old` carries the old direction across the `route->direction` store (a carry temp, refused 2026-11-02, stagebig1 `old_dir` ruling). */
 void func_801157E4(StgRec *rec) {
     /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings func_801143D8 and func_801144D4
      * (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
