@@ -36,7 +36,7 @@ the row runs again in a new folder.
 
 Safe to stop: SIGINT/SIGTERM stops new launches and sends SIGTERM to every client (each cancels its own job and deletes its folders); a client
 that ends without a confirmed cleanup, or one adopted job, is cancelled here (`farm cancel --wait --timeout 60 ID`, then `farm status` must show
-it `cancelled`: `stopped`); a client whose job had already ended done fetches its result (`done`) or keeps its folder (not `cancelled`); a job that
+it `cancelled`: `stopped`); a client whose job had already ended done fetches its result (`done`) or keeps its folder (not `cancelled`: such a row is never cancelled here, whatever the farm status says, and keeps its job id for collection); a job that
 ended another way first is
 left `running` with its id for the next run to collect. A row whose job could not be confirmed ended stays `running` with its job id (the ledger keeps it until a terminal state), and the
 exit is 2. `--status` prints the counts per state, the hits and the active jobs.
@@ -71,6 +71,9 @@ JOB_SUBMIT_RE = re.compile(r"permute_farm: job (\S+) submitted")
 JOB_RESUB_RE = re.compile(r"permute_farm: resubmitted once: job (\S+)[,;]")
 BEST_RE = re.compile(r"^permute: best result: (\S+)/source\.c \(permuter score (\d+)\)", re.M)
 NONE_RE = re.compile(r"^permute: no output written", re.M)
+# the client kept its run folder for `--collect` after a signal (its job ended done, its state was uncertain, or its submit is unconfirmed): never
+# cancelled by the sweep (m7-checkhard2, permsweep1fix3 P2)
+KEPT_RE = re.compile(r"^permute_farm: interrupted; .*\bkept\b.*not cancelled; exit 2$", re.M)
 PREP_RE = re.compile(r"^permute: \S+ \(.*\): permuter directory (\S+)", re.M)
 COLLECT_RE = re.compile(r"^\S+ (\S+) score (\d+|none)( partial)?$", re.M)
 MAX_DEADLINE = 1800
@@ -193,7 +196,7 @@ class Farm:
 
 def parse_log(text):
     """(outcome, score, result folder, prepared): outcome `done` (a result line), `stopped` (cancelled with the cleanup confirmed), `unclean`
-    (a cleanup problem), None (no end line)."""
+    (a cleanup problem), `kept` (the client kept its run folder for `--collect`: not cancelled), None (no end line)."""
     prepared = bool(PREP_RE.search(text))
     m = None
     for m in BEST_RE.finditer(text):
@@ -204,6 +207,8 @@ def parse_log(text):
         return "done", "none", "", prepared
     if "NOT everything was cleaned up" in text or "permute_farm: cleanup:" in text:
         return "unclean", "", "", prepared
+    if KEPT_RE.search(text):
+        return "kept", "", "", prepared
     if re.search(r"^permute_farm: cancelled$", text, re.M):
         return "stopped", "", "", prepared
     return None, "", "", prepared
@@ -450,6 +455,7 @@ class Sweep:
         self.partial_ended = {}     # row -> partial replies since the farm showed its job ended
         self.inconclusive = {}      # row -> collects that could not decide (exit 2: a side not searched, a transport error)
         self.kept = set()           # rows whose job ended before the stop: left `running` with the job id, collected on the next run
+        self.retained = set()       # rows whose client kept its run folder (`kept for --collect`): collected, never cancelled
         self.stop = 0
         self._farm = None
 
@@ -564,6 +570,17 @@ class Sweep:
             self.ledger.set(row, state="done", pid="", end=now(), score=score, result=str(res), note="")
         elif outcome == "stopped":
             self.ledger.set(row, state="stopped", pid="", end=now(), note="cancelled; the client confirmed its cleanup")
+        elif outcome == "kept" and r["job"]:
+            # the client kept the run folder on purpose (done, or its state uncertain): the sweep never cancels it, whatever its own status read
+            # says (permsweep1fix3 P2); the job id stays and the job is collected now, or on the next run after a stop
+            self.retained.add(row)
+            note = f"job {r['job']}: kept by its client (ended done, or its state uncertain): collected, never cancelled"
+            if self.stop:
+                self.kept.add(row)
+                note += "; collected on the next run"
+            else:
+                self.orphans[row] = 0.0
+            self.ledger.set(row, pid="", note=note)
         elif r["job"]:
             if self.stop:
                 self.cancel_row(row)
@@ -699,6 +716,10 @@ class Sweep:
         for row, c in self.clients.items():
             say(f"{row}: client {c.pid} still running after {self.a.stop_wait:g} s; left in the ledger")
         for row in list(self.orphans):
+            if row in self.retained:        # its client kept it for collection: left `running` with its job, never cancelled
+                self.kept.add(row)
+                self.ledger.set(row, note=self.ledger.rows[row]["note"].split("; collected on the next run")[0] + "; collected on the next run")
+                continue
             if not self.cancel_row(row):
                 ok = False
         left = [r["row"] for r in self.ledger.rows.values() if r["state"] == "running" and r["row"] not in self.kept]

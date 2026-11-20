@@ -244,7 +244,6 @@ def senv(tmp_path, monkeypatch):
     return e
 
 
-@gap(G5)
 def test_a_kept_job_with_an_unreadable_status_is_never_cancelled_at_shutdown(senv):
     """permsweep1fix3 P2: the client kept its run folder (`kept for --collect`) and the sweep's own status read fails: zero cancels, the row
     keeps its job and the reason, and the next run collects it."""
