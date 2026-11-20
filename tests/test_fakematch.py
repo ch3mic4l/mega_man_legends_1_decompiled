@@ -565,7 +565,7 @@ def test_split_macro_registry(tmp_path):
 
 def test_the_tree_split_macros():
     macros = fakematch.split_macros(str(ROOT / "include"))
-    assert {"PS1_GET_HALF_PAIR_WORD", "PS1_GET_BYTE_QUAD_WORD", "PS1_UNSET_LOCAL"} <= set(macros)
+    assert {"PS1_GET_HALF_PAIR_WORD", "PS1_GET_BYTE_QUAD_WORD", "PS1_RESIDUE"} <= set(macros)
     assert fakematch.split_macro_problems(str(ROOT / "include")) == []
 
 

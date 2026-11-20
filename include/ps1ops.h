@@ -119,7 +119,7 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
 /* The ps1-split macros (user ruling 2026-11-19, R1/R2; docs/lane-rules.md, "FAKEMATCH"): an access the original makes at a
  * width C cannot express over the declared fields (a word read over two halfwords or four bytes), or a local it never sets,
  * written once here. PS1 (also PERMUTER and M2CTX, which parse the plain C): the exact access, with the cast only here, or the
- * store left out as the original leaves it out; PC: defined field reads, or the value the function's functest proves. The PC
+ * store left out as the original leaves it out (PS1_RESIDUE); PC: defined field reads, or the value the function's functest proves. The PC
  * build never compiles the UB form and `make check` proves the PS1 bytes. A function that uses one is FAKEMATCH(ps1-split) and
  * keeps its functest; a hand cast in a .c file stays refused (devicelint D14/D16/D17). One macro per access shape, reused.
  * Record-specific names live in the record's header (include/ovl/stgrec.h) as aliases of these.
@@ -139,12 +139,11 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  *
  * PS1_GET_WORD_HI_U16(word): the unsigned twin (one `lhu` at +2). PC: (u16)(word >> 16).
  *
- * PS1_UNSET_LOCAL(var, pc_value): the original reads `var` on a path where nothing set it (the value is never observable in
- * the PS1 code the function compiles to, which `make check` proves). PS1: nothing (no store, as the original); PC: var =
- * pc_value, the value the functest's expectations assume. Only a local of the function, set nowhere else before the read.
+ * An unset local (R2) uses PS1_RESIDUE(lv) (include/ps1ptr.h): nothing on the PS1, where the original leaves the slot
+ * unwritten; 0 on the PC, the value the FUNCTIONAL bodies and functests use.
  *
  * ps1-split macros: PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
- * PS1_UNSET_LOCAL (user 2026-11-19, R1/R2) */
+ * PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
 #ifdef VERSION_PC
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) ((u32)*PS1_HALF_FIELD_(lo) | (u32)*PS1_HALF_FIELD_(hi) << 16)
 #define PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3) \
@@ -153,14 +152,12 @@ static inline void ps1_or_half_pair_word_(u16 *lo, u16 *hi, u32 mask) { *lo |= (
 #define PS1_OR_HALF_PAIR_WORD(lo, hi, mask) ps1_or_half_pair_word_(PS1_HALF_FIELD_(lo), PS1_HALF_FIELD_(hi), (u32)(mask))
 #define PS1_GET_WORD_HI_S16(word) ((s16)((u32)(word) >> 16 + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)])))
 #define PS1_GET_WORD_HI_U16(word) ((u16)((u32)(word) >> 16 + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)])))
-#define PS1_UNSET_LOCAL(var, pc_value) ((var) = (pc_value))
 #else
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) (*(u32 *)&(lo))
 #define PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3) (*(u32 *)&(b0))
 #define PS1_OR_HALF_PAIR_WORD(lo, hi, mask) (*(u32 *)&(lo) |= (u32)(mask))
 #define PS1_GET_WORD_HI_S16(word) (((s16 *)&(word))[1])
 #define PS1_GET_WORD_HI_U16(word) (((u16 *)&(word))[1])
-#define PS1_UNSET_LOCAL(var, pc_value) ((void)0)
 #endif
 
 #if !defined(VERSION_PC) && !defined(PERMUTER) && !defined(M2CTX)

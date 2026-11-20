@@ -1929,7 +1929,7 @@ def test_cast_read_finds_bytepair2s_st13_site_as_it_was():
 # left by hand in the marked body.
 def test_d17_ps1_split_accepts_the_macro_form():
     assert rules(marked("ps1-split, edited body", "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);")) == []
-    unset = "    s32 v;\n\n    PS1_UNSET_LOCAL(v, 0);\n    if (v) {\n        a->f04 = 1;\n    }"
+    unset = "    s32 v;\n\n    PS1_RESIDUE(v);\n    if (v) {\n        a->f04 = 1;\n    }"
     assert rules(marked("ps1-split, edited body", unset)) == []
 
 
