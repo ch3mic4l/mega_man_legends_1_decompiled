@@ -593,6 +593,22 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st14 0x801023E4` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st0e 0x8010A2A4` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st0b 0x80110B5C`, `st0b 0x80110EDC` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st0a 0x80111C3C`, `st0a 0x80111FBC` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st09 0x80116104`, `st09 0x801161E0` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st06 0x8011D4AC`, `st06 0x8011D82C` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st00 0x8010F674` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `main 0x8001E4C4`, `main 0x8001E968` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st1a 0x80116C10` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st19 0x80110630` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st14 0x8010EFF8`, `st14 0x8010F110`, `st14 0x8010F268`, `st14 0x8010FDB0`, `st14 0x80110130` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st1a 0x8010F9A8` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st09 0x8010F780` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st06 0x80108F6C` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st17 0x80109A58` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st0e 0x8010645C`, `st0e 0x80106380` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 | `st03 0x8010F060` | `Stg_intro_step` | func | [m7-names64 r1](naming-log.md#m7-names64-r1) |
 | `st10 0x80109074` | `Stg_intro_step` | func | m7-names64 r1 |
 | `st12 0x80105DA0` | same | func | kept for now, proposed `Stg_intro_step` |
@@ -2657,6 +2673,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st15 0x8010851C` | `St15_vertex_schedule_10_11` | data | Points to the next six-byte scene trigger for vertices 0x10 and 0x11. |
 | `st15 0x80108520` | `St15_vertex_schedule_12_13` | data | Points to the next six-byte scene trigger for vertices 0x12 and 0x13. |
 | `main 0x80015DB4` | `Game_step_frame` (was `func_80015DB4`) | func | Runs the stage's actor, camera, sound and effect updates and links the selected ordering table for display. [m7-cgen2a r1](naming-log.md#m7-cgen2a-r1) |
+| `st19 0x801141F4` | `func_801141F4` (kept) | func | FAKEMATCH. Saves the actor's transform and initializes its script cursor on entry. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st19 0x801158C4` | `func_801158C4` (kept) | func | FAKEMATCH. Saves the actor's transform and initializes its script cursor on entry. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 
 
 ## Per-task naming notes

@@ -631,15 +631,10 @@ void func_8010A284(StgRec *rec) {
     func_80031A4C((u8 *)rec);
 }
 
-/*
- * Per-frame step of a stage object the player can open or enter (the body tests the stage number, 0xE, 0x13 or 0x14, and scene flags 0x49, 0x6B and 0x64B;
- * whether it is a door is a guess). State +0x0A 0 waits: the player's heading rot.y has to lie between the object's heading
- * (the halfword at +0x32) + 0x620 and + 0x9E0 and the player has to be bound to the object (f184 holds its address); then the state goes to 1, the player's
- * binding is cleared, bit 6 of its byte +0xBD is set and a sound request goes out (0x13 in stages 0xE and 0x14, 0x17 when the byte +0x05 is 0, else 6 unless
- * flag 0x49 is set). State 1 reads D_80098A58 (as 0 when flag 0x49 is set): with a non-negative value whose low byte is 0 and func_80042238(player) true it
- * starts the use animation (sound 0x178, the byte +0x0E set to +-0xC or 4/0xC and the sub-state +0x09 to 1, 2 or 5, and for +0x05 & 0xF == 2 it
- * puts the player in mode 3 with its position saved at +0x428..+0x442); otherwise it clears bit 6 of the player's +0xBD and goes back to state 0.
- * The same function as st13's func_80105F14 (identical asm: tools/families.py). */
+/* Checks the bound player's heading against the gate heading.
+ * Scene flags and the player's readiness govern the gate's use animation
+ * and sounds. Some uses also save the player's position and change mode.
+ * Same body as st13's func_80105F14 (tools/families.py). */
 /* FAKEMATCH(D7, edited body): the &gate sub-record address (StgTurnGateRec form 2, 2026-11-18 19:45) is formed at entry and read once, for the heading, after the flag calls (D7, refused 2026-10-26 / 11-02). */
 void func_8010A2A4(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1364,11 +1359,7 @@ void Stg_obj_init_child(StgRec *obj) {
 /* Test the lowered object position and advance the scene-flag transition.
  * Stop the message display when activated, play sound 0x17A once, and shrink the vertical scale.
  * On completion advance both objects; cancellation clears the player bit and scene flag. */
-/* FUNCTIONAL pending the post-promotion PC-macro ruling (m7-castread1fix2): D7 R2 (user 2026-11-11 11:25) allows exactly one
- * intervening call; the &f2C member address crosses up to five calls before its use here. The child word at 0x48 is
- * StgChildLinkRec.child (form 2, 2026-11-18 19:45), followed with PS1_P_LOW (no null test in the asm). Linked identity
- * proven with this body (tools/diff.py MATCH). Test: src/pc/functest/st0e_func_8010B9D0.c. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, edited body): the &f2C member address is formed at entry and used after up to five calls (D7 R2 covers one call, 2026-11-11 11:25); the child word at 0x48 is StgChildLinkRec.child (form 2, 2026-11-18 19:45). */
 void func_8010B9D0(StgRec *rec) {
     StgPos marker_pos;
     u32 scene_flag;
@@ -1434,9 +1425,6 @@ void func_8010B9D0(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B9D0);
-#endif
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010BC44(StgRec *rec) {

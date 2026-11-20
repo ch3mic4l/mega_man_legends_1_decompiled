@@ -818,6 +818,11 @@ static void literal_rows(void) {
     e_record(&rw, C0, "");
     row_run(&rw, "gate 87D4 = 0, 87DC = 7 on");
     text_row("empty format", "", "");
+    text_row("trailing percent", "a%", "a");
+    text_row("trailing percent flag", "%+", "");
+    text_row("trailing percent width", "%1", "");
+    text_row("trailing percent length", "%l", "");
+    text_row("trailing dollar", "a$", "a");
     text_row("literals", "AB c", "AB c");
     text_row("percent", "a%%b", "a%b");
     text_row("dollar forms", "$$$A$z$[", "$\x7Fz\x99");

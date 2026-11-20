@@ -130,12 +130,12 @@ void func_801048E0(StgRec *rec) {
         pl->savedRot.y = (pl->savedRot.y + turn) & 0xFFF;
         if ((s16)turn == 0) {
             pl->f448 = 0xC;
-            pl->pad0E[0] = 0xA; /* PS1-layout: the byte at +0x0E, a countdown */
+            pl->f0E = 0xA;
             pl->f0D++;
         }
         break;
     case 4:
-        if (--*(s8 *)&pl->pad0E[0] == 0) { /* PS1-layout: the byte at +0x0E, read signed (sll 24) */
+        if (--pl->f0E == 0) {
             pl->f0D++;
         }
         break;

@@ -1315,62 +1315,64 @@ void func_80107E84(StgRec *actor) {
 }
 
 void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
-/* Turn toward the player, launch a shot and effect, and advance the burst. */
-void func_80108028(StgRec *r) {
-    StgShooter308 *sh = &((StgShooterRec *)r)->shooter;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Handles the firing step while shots remain in the burst. Turns the actor toward
+ * the player and uses the muzzle position to set up a shot and effect if slots
+ * are available. Decrements the burst count and starts the firing delay. */
+void func_80108028(StgRec *actor) {
+    StgShooter308 *shooter = &((StgShooterRec *)actor)->shooter;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgRec *shot;
-    StgFx *fx;
+    StgFx *shot_fx;
     s32 cosine, sine;
     s32 heading;
 
-    if (sh->burst == 0) {
+    if (shooter->burst == 0) {
         return;
     }
-    heading = r->f56 + r->f320.vy;
-    r->f320.vy = (r->f320.vy + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, heading & 0xFFF, 0x10)) & 0xFFF;
+    heading = actor->f56 + actor->f320.vy;
+    actor->f320.vy = (actor->f320.vy + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, heading & 0xFFF, 0x10)) & 0xFFF;
     shot = (StgRec *)func_80031518();
     if (shot != NULL) {
-        func_8001A050(0x148, &r->pos);
+        func_8001A050(0x148, &actor->pos);
         shot->f00 = 3;
         shot->f02 = 1;
         shot->f04 = 0;
         shot->f0F = 3;
-        shot->pos.x = r->f180[3].vx;
-        shot->pos.y = r->f180[3].vy;
-        shot->pos.z = r->f180[3].vz;
+        shot->pos.x = actor->f180[3].vx;
+        shot->pos.y = actor->f180[3].vy;
+        shot->pos.z = actor->f180[3].vz;
         shot->f1C = (u32)(s32)shot->pos.x << 16;
         shot->f20 = (u32)(s32)shot->pos.y << 16;
         shot->f24 = (u32)(s32)shot->pos.z << 16;
-        pl->fC4 = pl->pos;
-        ((StgShooterRec *)r)->probe = r->f180[2];
-        if (func_80030628((u8 *)r, D_800B51B0, &((StgShooterRec *)r)->shooter.probe_shift, &((StgShooterRec *)r)->shooter.probe_offset, r->f56 + r->f320.vy) & 2) {
-            pl->fC4.x = pl->pos.x;
-            pl->fC4.y = pl->pos.y - 0x50;
-            pl->fC4.z = pl->pos.z;
+        player->fC4 = player->pos;
+        ((StgShooterRec *)actor)->probe = actor->f180[2];
+        if (func_80030628((u8 *)actor, D_800B51B0, &((StgShooterRec *)actor)->shooter.probe_shift, &((StgShooterRec *)actor)->shooter.probe_offset, actor->f56 + actor->f320.vy) & 2) {
+            player->fC4.x = player->pos.x;
+            player->fC4.y = player->pos.y - 0x50;
+            player->fC4.z = player->pos.z;
         } else {
-            r->f80 = SquareRoot0(r->f80);
-            cosine = rcos(r->f56 + 0x800 + r->f320.vy);
-            sine = rsin(r->f56 + 0x800 + r->f320.vy);
-            pl->fC4.x = r->pos.x + ((u32)(sine * r->f80) >> 12);
-            pl->fC4.y = pl->pos.y - 0x50;
-            pl->fC4.z = r->pos.z + ((u32)(cosine * r->f80) >> 12);
+            actor->f80 = SquareRoot0(actor->f80);
+            cosine = rcos(actor->f56 + 0x800 + actor->f320.vy);
+            sine = rsin(actor->f56 + 0x800 + actor->f320.vy);
+            player->fC4.x = actor->pos.x + ((u32)(sine * actor->f80) >> 12);
+            player->fC4.y = player->pos.y - 0x50;
+            player->fC4.z = actor->pos.z + ((u32)(cosine * actor->f80) >> 12);
         }
-        func_80030968((u8 *)shot, pl, sh->f366, 0, 0xAC);
-        func_801084C8(r);
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 3;
-            fx->f2 = 0x83;
-            fx->f3 = 0;
-            fx->f1C = r->f180[3].vx;
-            fx->f1E = r->f180[3].vy;
-            fx->f20 = r->f180[3].vz;
+        func_80030968((u8 *)shot, player, shooter->f366, 0, 0xAC);
+        func_801084C8(actor);
+        shot_fx = (StgFx *)func_80031618();
+        if (shot_fx != NULL) {
+            shot_fx->kind = 3;
+            shot_fx->f2 = 0x83;
+            shot_fx->f3 = 0;
+            shot_fx->f1C = actor->f180[3].vx;
+            shot_fx->f1E = actor->f180[3].vy;
+            shot_fx->f20 = actor->f180[3].vz;
         }
     }
-    sh->countdown = 0x46;
-    sh->burst--;
-    r->f09 = 2;
+    shooter->countdown = 0x46;
+    shooter->burst--;
+    actor->f09 = 2;
 }
 
 

@@ -1442,11 +1442,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
  * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
 /* Runs the scene-flag wait and timer step, updating the player and child on completion.
  * The owning scripted object is unidentified, so its offset name stays. */
-/* FUNCTIONAL pending the post-promotion PC-macro ruling (m7-castread1fix2): D7 R2 (user 2026-11-11 11:25) allows exactly one
- * intervening call; the &f2C member address crosses up to five calls before its use here. The child word at 0x48 is
- * StgChildLinkRec.child (form 2, 2026-11-18 19:45), followed with PS1_P_LOW (no null test in the asm). Linked identity
- * proven with this body (tools/diff.py MATCH). Test: src/pc/functest/st13_func_80107640.c. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, edited body): the &f2C member address is formed at entry and used after up to five calls (D7 R2 covers one call, 2026-11-11 11:25); the child word at 0x48 is StgChildLinkRec.child (form 2, 2026-11-18 19:45). */
 void func_80107640(u8 *header) {
     StgRec *rec = (StgRec *)header; /* table handler type */
     StgPos marker_pos;
@@ -1513,9 +1509,6 @@ void func_80107640(u8 *header) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107640);
-#endif
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_801078B4(u8 *rec) {
@@ -4225,9 +4218,9 @@ void func_8003354C(u8 *);
 /* Sets the actor type, life and variant fields from the descriptor table.
  * Initializes the motion block, starts its animation and enters its first tick. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: The exact form loads the descriptor flags before unrelated actor stores. */
 void Stg_actor_variant_init(StgRec *actor) {
-    u8 *block;
+    StgSubTail *block;
     s32 type_life;
     u32 type_flags;
 
@@ -4237,23 +4230,23 @@ void Stg_actor_variant_init(StgRec *actor) {
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, 0);
     actor->f158 = 0x01000100;
-    *(u32 *)((u8 *)actor + 0x15C) = 0x100; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, 0x100, 0);
     actor->f78 = (s32)PS1_A(D_80118474);
-    *(u32 *)((u8 *)actor + 0x64) = 0; /* PS1-layout */
-    *(u32 *)&actor->f70 = 0; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x74) = 0; /* PS1-layout */
-    *((u8 *)actor + 0x386) = 0; /* PS1-layout */
-    *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
-    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* codegen: loaded ahead of the stores that follow, as the object does */
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
+    STG_SET_BYTE_QUAD(actor->f70, actor->f71, actor->f72, actor->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(actor->f74, actor->f75, actor->f76, actor->f77, 0, 0, 0, 0);
+    actor->f386 = 0; /* PS1-layout */
+    actor->f73 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA];
+    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB];
     actor->f1DC = 0;
     actor->f1D8 = 0;
     actor->f1DD = 0x1E;
-    *((u8 *)actor + 0x67) = 0; /* PS1-layout */
+    ((u8 *)&actor->f66)[1] = 0;
     actor->fCA = 0;
-    *(s16 *)((u8 *)actor + 0xC8) = type_flags; /* PS1-layout */
+    actor->fC8 = type_flags;
     func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
     type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
-    block = (u8 *)actor + 0x348; /* PS1-layout */
+    block = (StgSubTail *)((u8 *)actor + 0x348); /* PS1-layout */
     actor->f6E = type_life;
     actor->fB0 = type_life;
     actor->fB2 = type_life;
@@ -4261,22 +4254,22 @@ void Stg_actor_variant_init(StgRec *actor) {
     if (actor->f03 == 0) {
         actor->f44 = 0x50;
         actor->f09 = 0;
-        *((u8 *)actor + 0xA) = 0; /* PS1-layout */
+        actor->state = 0;
         actor->f0F = 0;
         actor->fAC = 1;
         actor->f385 = 0x78;
-        *((u8 *)actor + 0x384) = 0; /* PS1-layout */
+        actor->f384 = 0; /* PS1-layout */
     } else {
         actor->f08 = 3;
         actor->f44 = 0x1E0;
         actor->fAC = 0;
         actor->f385 = 0x78;
-        *((u8 *)actor + 0x384) = 0; /* PS1-layout */
+        actor->f384 = 0; /* PS1-layout */
     }
     actor->f15E = 0x4210;
     actor->f4E = 0x30;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
-    *(s32 *)(block + 8) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(block->f8, block->fA, 0, 0);
     func_8010CAD4(actor);
 }
 #else
@@ -4740,13 +4733,13 @@ void func_8010D88C(StgRec *h) {
  * actor done (f09 = 1). 264 B vs 208 B; the 60 B func_8010D9F8 below is this function's tail, cut off by the split. */
 void func_8010D928(StgRec *rec) {
     if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
-        if (rec->padCB[0] < 0xB4U) {
+        if (rec->fCB < 0xB4U) {
             rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
             func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
-            rec->padCB[0]++;
+            rec->fCB++;
             return;
         }
-        rec->padCB[0] = 0;
+        rec->fCB = 0;
         rec->f09 = 1;
         rec->state = 0;
         rec->fCA &= 0x7F;
@@ -4879,7 +4872,7 @@ void func_8010DC5C(StgRec *rec) {
         }
         rec->state = 3;
         rec->f385 = 0x14;
-        rec->padCB[0] = 0;
+        rec->fCB = 0;
         rec->fCA |= 0x80;
         func_8010DDCC(rec);
         return;

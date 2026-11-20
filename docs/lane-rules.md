@@ -50,11 +50,13 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
 - **Edited bodies (user 2026-11-18):** A FUNCTIONAL body may be edited before promotion when its only devices are allowed classes.
   Use `/* FAKEMATCH(<class>, edited body): <device and ruling date> */` at promotion and keep the marker and registered functest.
   The report records a linked `tools/diff.py` MATCH and a green `make check`. The unchanged-body path still compares tokens.
+- **PC macro swaps (user 2026-11-19):** A post-promotion body edit may swap PC-side macros when `tools/fakematch.py --check --range` proves identical PS1-preprocessed function tokens.
 - Allowed classes (`tools/fakematch.py`): `D7` (a one-use pointer, or a pointer across calls), `countdown-row` (the countdown row
   pointer), `frame-pad` (frame-sibling pads), `reload-block` (a `do { } while (0)` reload boundary), `carry-temp`, `parked-const`,
   `F354` (the F354 early pointer), `addr-across-call` (an address across a call), `volatile` (a forcing `volatile`),
   `F1` (a one-statement `do { S; } while (0);` boundary) and `D12` (F2 duplicate identical if/else arms).
   The 2026-11-18 ruling requires the corresponding marker for F1 and F2. Both forms stay out of plain MATCHING.
+- `ps1-varargs` (user 2026-11-19) allows `(char *)&format + 4` for main `func_8001FE38` on PS1. The PC build uses `va_start` and `va_arg`.
 - Never a FAKEMATCH, these stay FUNCTIONAL (a ruling calls them UB): cast word stores or reads over narrower fields (`D14`, `D16`,
   `cast-read`) and the StgRec +0x15C union (`f15C-union`); a scalar extern for an array object (`scalar-extern`), an unset local
   (`unset-local`), an array bound overrun (`bound-overrun`); extra arguments through an unprototyped declaration
@@ -65,6 +67,8 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
   It checks either the FUNCTIONAL body's tokens or the body committed with the edited-body marker at promotion.
   Later changes still follow the existing naming and comment rules.
   `make progress` counts the tier apart and credits it in the %.
+
+**Stored pad lanes (user 2026-11-19).** A declared pad byte or halfword in a game record is a named field where a word clear or store proves its lane. Keep padding for lanes the store does not touch.
 
 **Unwritten pad (user 2026-11-16).** Allowed narrowly in MATCHING C: a local aggregate passed by address to a callee that copies it as
 a block, with one member never written, **only when no code ever reads that member's value** (the callee copies it, and nothing reads

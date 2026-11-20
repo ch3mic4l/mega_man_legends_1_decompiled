@@ -95,15 +95,13 @@ s32 func_8010AA1C(StgRec *);
 /* Per-tick state machine of a stage object (f08 0..10): sets up its animation (func_80109FA0, func_800322A8), waits until the player's f184 holds
  * this record and func_8010AA1C accepts, then (func_80042238 true) sets the player's kind to 3 and f448 to 48; state 7 acts on f0D / f0E
  * (func_80063BC8, func_8005C150, func_8001DA8C(f0C + 0x400)); state 10 calls func_80042314 on the player, clears f184 and sets bit 1 of its f00.
- * Ends with func_80051B68 and one func_800341BC call. What the object is is not known.
- * MATCHING since m7-stagerule1 (F268): the C of st00 func_80106B10 (identical asm), measured in place with tools/diff.py; no functest (the old
- * FUNCTIONAL body was proven by byte identity). */
-/* FUNCTIONAL: the player word +0xC is cleared by a cast word store over the u8 fields f0C..f0F (refused 2026-11-04, a UB-class cast store; re-tiered m7-fakematch3, as st00 func_80106B10); equivalence test src/pc/functest/st09_func_8010A13C.c. */
+ * Ends with func_80051B68 and one func_800341BC call. What the object is is not known. */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: The state 7 multiply followed by division only recreates scheduling. */
 void func_8010A13C(StgRec *rec, s32 unused) {
-    u8 *grp = (u8 *)rec + 0x308; /* PS1-layout: the group, flags at +0 and the effect word at +0x18 */
+    StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 next; /* a byte, as in st00 func_80106B10 */
+    u8 next;
 
     switch (rec->f08) {
     case 0:
@@ -115,7 +113,7 @@ void func_8010A13C(StgRec *rec, s32 unused) {
             func_800322A8((u8 *)rec, 0, 0);
         } else {
             func_800322A8((u8 *)rec, 2, 0x10);
-            *(u16 *)grp |= 2;
+            grp->f308 |= 2;
         }
         rec->f08 = rec->f08 + 1;
         /* fallthrough */
@@ -134,7 +132,7 @@ void func_8010A13C(StgRec *rec, s32 unused) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
-            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the word +0xC */
+            PS1_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             func_8002EE90(0x3FE, 1);
             next = rec->f08 + 1;
             rec->f00 = rec->f00 | 1;
@@ -146,7 +144,7 @@ void func_8010A13C(StgRec *rec, s32 unused) {
         rec->f08 = rec->f08 + 1;
         break;
     case 5:
-        if (!(*(u16 *)grp & 2)) {
+        if (!(grp->f308 & 2)) {
             func_800322A8((u8 *)rec, 1, 0);
             func_8001A050(0x103, &rec->pos);
         } else {
@@ -165,8 +163,7 @@ void func_8010A13C(StgRec *rec, s32 unused) {
             } else if (v & 0x80) {
                 s32 n = ((v & 0x7F) << 8) | rec->f0E;
 
-                n = n * 10;
-                func_8005C150(2, 1, n / 10, 0);
+                func_8005C150(2, 1, n, 0);
                 func_8001DA8C((s8)rec->f0C + 0x400);
             } else if ((s8)rec->f0E == -1) {
                 func_8005C150(2, 2, 0, 0);
@@ -190,7 +187,7 @@ void func_8010A13C(StgRec *rec, s32 unused) {
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        if (!(*(u16 *)grp & 2)) {
+        if (!(grp->f308 & 2)) {
             func_800322A8((u8 *)rec, 2, 0);
             func_8001A050(0x104, &rec->pos);
         } else {
@@ -210,13 +207,13 @@ void func_8010A13C(StgRec *rec, s32 unused) {
         func_80042314((u8 *)pl);
         pl->f184 = 0;
         pl->f00 = pl->f00 | 2;
-        *(u16 *)grp &= 0xFFFD;
+        grp->f308 &= 0xFFFD;
         rec->f08 = 1;
         break;
     }
     func_80051B68((u8 *)rec, 1, 0, 0);
-    func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, grp + 0x18, 0x04000000, 0, 0x80); /* PS1-layout */
-    *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
+    func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, (u8 *)&grp->f320, 0x04000000, 0, 0x80); /* PS1-layout */
+    STG_SET_HALF_PAIR(grp->f320.vx, grp->f320.vy, 0, 0);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010A13C);
@@ -559,10 +556,10 @@ void func_8003354C(u8 *);
 /* Sets the actor type, life and variant fields from the descriptor table.
  * Initializes the motion block, starts its animation and enters its first tick. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
+/* FUNCTIONAL: The exact form loads the descriptor flags before unrelated actor stores. */
 void Stg_actor_variant_init(u8 *obj) {
     StgRec *actor = (StgRec *)obj;
-    u8 *block;
+    StgSubTail *block;
     s32 type_life;
     u32 type_flags;
 
@@ -572,23 +569,23 @@ void Stg_actor_variant_init(u8 *obj) {
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, 0);
     actor->f158 = 0x01000100;
-    *(u32 *)((u8 *)actor + 0x15C) = 0x100; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, 0x100, 0);
     actor->f78 = (s32)PS1_A(D_8011DFF0);
-    *(u32 *)((u8 *)actor + 0x64) = 0; /* PS1-layout */
-    *(u32 *)&actor->f70 = 0; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x74) = 0; /* PS1-layout */
-    *((u8 *)actor + 0x386) = 0; /* PS1-layout */
-    *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
-    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* codegen: loaded ahead of the stores that follow, as the object does */
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
+    STG_SET_BYTE_QUAD(actor->f70, actor->f71, actor->f72, actor->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(actor->f74, actor->f75, actor->f76, actor->f77, 0, 0, 0, 0);
+    actor->f386 = 0; /* PS1-layout */
+    actor->f73 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA];
+    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB];
     actor->f1DC = 0;
     actor->f1D8 = 0;
     actor->f1DD = 0x1E;
-    *((u8 *)actor + 0x67) = 0; /* PS1-layout */
+    ((u8 *)&actor->f66)[1] = 0;
     actor->fCA = 0;
-    *(s16 *)((u8 *)actor + 0xC8) = type_flags; /* PS1-layout */
+    actor->fC8 = type_flags;
     func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
     type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
-    block = (u8 *)actor + 0x348; /* PS1-layout */
+    block = (StgSubTail *)((u8 *)actor + 0x348); /* PS1-layout */
     actor->f6E = type_life;
     actor->fB0 = type_life;
     actor->fB2 = type_life;
@@ -596,22 +593,22 @@ void Stg_actor_variant_init(u8 *obj) {
     if (actor->f03 == 0) {
         actor->f44 = 0x50;
         actor->f09 = 0;
-        *((u8 *)actor + 0xA) = 0; /* PS1-layout */
+        actor->state = 0;
         actor->f0F = 0;
         actor->fAC = 1;
         actor->f385 = 0x78;
-        *((u8 *)actor + 0x384) = 0; /* PS1-layout */
+        actor->f384 = 0; /* PS1-layout */
     } else {
         actor->f08 = 3;
         actor->f44 = 0x1E0;
         actor->fAC = 0;
         actor->f385 = 0x78;
-        *((u8 *)actor + 0x384) = 0; /* PS1-layout */
+        actor->f384 = 0; /* PS1-layout */
     }
     actor->f15E = 0x4210;
     actor->f4E = 0x30;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
-    *(s32 *)(block + 8) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(block->f8, block->fA, 0, 0);
     func_8010B084((u8 *)actor);
 }
 #else
@@ -753,7 +750,7 @@ void func_8010B084(u8 *h) {
                         actor->f09 = 0;
                         actor->state = 6;
                         if (!(actor->fCA & 0x80)) {
-                            actor->padCB[0] = 0;
+                            actor->fCB = 0;
                             actor->fCA |= 0x80;
                         }
                         actor->f382 = 0x10;
@@ -1042,7 +1039,7 @@ void func_8010BE3C(StgRec *h) {
     r->f56 = (u16)r->f56 & 0xFFF;
 }
 
-/* With f03 == 2 and the word at +0x08 masked 0xFFFF00 equal to 0x60000: while the counter padCB[0] is below 0xB4 it adds
+/* With f03 == 2 and the word at +0x08 masked 0xFFFF00 equal to 0x60000: while the counter fCB is below 0xB4 it adds
  * func_80031BEC(pos, D_800B51C4, f56, f382) to f56 (mask 0xFFF), moves the record by f44 (func_8002FEA4) and counts up; at 0xB4
  * it clears the counter, sets f09 = 1 and state 0 and clears fCA bit 7 (mask 0x80). Otherwise it turns f56 the same way with
  * the halfword at +0x382 and moves by f44. */
@@ -1052,13 +1049,13 @@ void func_8010BED8(StgRec *r) {
     StgTail348 *tail = (StgTail348 *)((u8 *)r + 0x348); /* PS1-layout; D7 R1 (2026-11-11): one use, the f382 step of the last turn; the asm forms the base once at the top (addiu a1, s0, 0x348 in the delay slot of the f03 test) and reads +0x3A through it, with no call on that path */
 
     if (r->f03 == 2 && (*(u32 *)((u8 *)r + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
-        if (r->padCB[0] < 0xB4U) {
+        if (r->fCB < 0xB4U) {
             r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f382)) & 0xFFF;
             func_8002FEA4((u8 *)r, (s32)r->f44, 0, 0);
-            r->padCB[0]++;
+            r->fCB++;
             return;
         }
-        r->padCB[0] = 0;
+        r->fCB = 0;
         r->f09 = 1;
         r->state = 0;
         r->fCA &= 0x7F;
@@ -1173,7 +1170,7 @@ void func_8010C20C(StgRec *r) {
         }
         r->state = 3;
         r->f385 = 0x14;
-        r->padCB[0] = 0;
+        r->fCB = 0;
         r->fCA |= 0x80;
         func_8010C37C(r);
         return;
@@ -1898,7 +1895,7 @@ void func_8010D6EC(StgRec *obj) {
 
 void func_8010DA68(void *arg);
 
-/* The record seen up to its halfword counter at 0x386 (PS1-layout: StgRec has only a pad byte there). A struct member access keeps the store order
+/* The record seen up to its halfword counter at 0x386 (PS1-layout: the kind reads f386/f387 as one halfword). A struct member access keeps the store order
  * of the original; a plain u16 cast at +0x386 hoists the store. */
 typedef struct {
     u8 pad0[0x386];
@@ -3018,9 +3015,9 @@ void func_8010F51C(StgRec *r) {
     }
 }
 
-/* When f03 == 0 or sub.f4 != 0: pos.x and pos.z advance by (rsin and rcos of f56 + 0x800) * 6 >>
- * 12, and a nonzero sub.f4 is decremented. Then func_8001A050(0x1B6, &pos) when the byte fA4 is 5
- * or 0x14; and when fA7 < 0 and sub.f4 is 0: fAC = 7, f09 += 1. */
+/* Moves opposite the current heading while f03 is clear or the timer is set and
+ * counts down sub.f4. Animation frames cue a positional sound, and
+ * animation completion plus an expired countdown advances f09. */
 /* FAKEMATCH(D12, D7, edited body): identical arms form the real sub-record address before the calls for the countdown reload (D12, refused 2026-11-02, admitted 2026-11-18; D7 R2 scope 2026-11-11). */
 void func_8010F780(StgRec *r) {
     StgSub *sub;

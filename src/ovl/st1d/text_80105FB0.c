@@ -1185,7 +1185,7 @@ void Stg_actor_variant_init(StgRec *actor) {
                       ((StgVariantRec *)actor)->colour_b, ((StgVariantRec *)actor)->sound_latch, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(actor->f70, actor->f71, actor->f72, actor->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(actor->f74, actor->f75, actor->f76, actor->f77, 0, 0, 0, 0);
-    actor->pad386[0] = 0;
+    actor->f386 = 0;
     actor->f73 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA];
     type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* codegen: loaded ahead of the stores that follow, as the object does */
     actor->f1DC = 0;
@@ -1208,13 +1208,13 @@ void Stg_actor_variant_init(StgRec *actor) {
         actor->f0F = 0;
         actor->fAC = 1;
         actor->f385 = 0x78;
-        actor->pad384[0] = 0;
+        actor->f384 = 0;
     } else {
         actor->f08 = 3;
         actor->f44 = 0x1E0;
         actor->fAC = 0;
         actor->f385 = 0x78;
-        actor->pad384[0] = 0;
+        actor->f384 = 0;
     }
     actor->f15E = 0x4210;
     actor->f4E = 0x30;
@@ -1311,8 +1311,8 @@ void func_80108808(StgRec *rec) {
         }
     } else {
         if (rec->f09 != 2 && rec->f09 != 3 && rec->f09 != 4 && rec->f09 != 5 && !(rec->fCA & 0x10) && rec->f09 != 8) {
-            if (*(s8 *)rec->pad386 /* PS1-layout: the byte at +0x386, no named field */ != 0) {
-                (*(s8 *)rec->pad386 /* PS1-layout: the byte at +0x386, no named field */)--;
+            if (rec->f386 != 0) {
+                rec->f386--;
             }
             if (rec->fCA & 8) {
                 if (rec->f09 != 1) {
@@ -1320,7 +1320,7 @@ void func_80108808(StgRec *rec) {
                         if ((u32)rec->f80 > 0x80000) {
                             rec->f09 = 1;
                             rec->state = 0;
-                        } else if ((u32)rec->f80 <= 0x1E847 && *(s8 *)rec->pad386 /* PS1-layout: the byte at +0x386, no named field */ == 0) {
+                        } else if ((u32)rec->f80 <= 0x1E847 && rec->f386 == 0) {
                             if (rec->f03 != 2) {
                                 rec->f09 = 3;
                                 rec->state = 0;
@@ -1351,11 +1351,11 @@ void func_80108808(StgRec *rec) {
                         rec->f09 = 0;
                         rec->state = 6;
                         if (!(rec->fCA & 0x80)) {
-                            rec->padCB[0] = 0;
+                            rec->fCB = 0;
                             rec->fCA |= 0x80;
                         }
                         rec->f382 = 0x10;
-                        if ((u32)rec->f80 <= 0x1E847 && *(s8 *)rec->pad386 /* PS1-layout: the byte at +0x386, no named field */ == 0) {
+                        if ((u32)rec->f80 <= 0x1E847 && rec->f386 == 0) {
                             if (rec->f03 != 2) {
                                 rec->f09 = 3;
                                 rec->state = 0;
@@ -1382,7 +1382,7 @@ void func_80108808(StgRec *rec) {
                         rec->state = 0;
                         rec->f0F = 0;
                         rec->f385 = 0x78;
-                        rec->pad384[0] = 0;
+                        rec->f384 = 0;
                         rec->fCA &= 0x7E;
                     }
                 }
@@ -1642,7 +1642,7 @@ void func_801095C0(StgRec *h) {
 }
 
 /* Turns f56 toward the player position D_800B51C4 (func_80031BEC, with f382) and moves by f44 (func_8002FEA4). When f03 is 2, f09 is 0 and
- * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in padCB[0], then clears the counter and the
+ * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in fCB, then clears the counter and the
  * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 func_8010BED8, st0e func_80103710,
  * st14 func_8010A02C, st1d func_8010965C and func_8010E278. */
 /* FUNCTIONAL: the mode test reads f08..f0B as one word through a cast (a cast word read over byte fields, refused 2026-11-03; re-tiered m7-fakematch3); equivalence test src/pc/functest/st1d_func_8010965C.c. */
@@ -1652,13 +1652,13 @@ void func_8010965C(StgRec *rec) {
                                                            * and reads f382 through it (lh a3,0x3A(a1)) on the last path, with no call between */
 
     if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
-        if (rec->padCB[0] < 0xB4U) {
+        if (rec->fCB < 0xB4U) {
             rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF;
             func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
-            rec->padCB[0]++;
+            rec->fCB++;
             return;
         }
-        rec->padCB[0] = 0;
+        rec->fCB = 0;
         rec->f09 = 1;
         rec->state = 0;
         rec->fCA &= 0x7F;
@@ -1768,7 +1768,7 @@ void func_80109990(StgRec *rec) {
         }
         rec->state = 3;
         rec->f385 = 0x14;
-        rec->padCB[0] = 0;
+        rec->fCB = 0;
         rec->fCA |= 0x80;
         func_80109B00(rec);
         return;
