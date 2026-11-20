@@ -7394,3 +7394,9 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `D_8009039C` → `Scene_takeoff_handler_rows`. behaviour: script address installed by the Flutter takeoff initializer. Its rows supply the per-state handlers and end conditions tested by the scene step.
 - `D_8008FF88` → `Scene_takeoff_spawn_records`. behaviour: the Flutter takeoff initializer passes four consecutive 0x14-byte entries from here to `func_8001EAE8` to spawn its scene objects. The linked slot words are 0, 1, 2 and 3. `func_8001E968` publishes the resulting addresses at D_800C4C6C, which is `StateRec.sub24` through `sub30`.
 - `D_8008FFD8` → `Scene_takeoff_camera_commands`. behaviour: the Flutter takeoff initializer assigns this to the camera object's command cursor at D_800BC730 + 0xC0. `func_8001EC0C` advances the cursor by opcode and stops at -1. The linked stream begins at 0x8008FFD8 and ends at 0x80090398.
+
+### `game_8003545C.c`
+
+- `func_80035724` → `Player_start_hit_effect` (proposed). behaviour: The player hit pass in `game_8003450C.c` passes the `PL_WORK` record and side to allocate an effect, copy the side's position and decrement its eligible hit counter. FUNCTIONAL, with a registered equivalence fixture.
+- `func_800355F0` → `Player_build_view_matrix` (proposed). behaviour: Produces the inverse view transform. The argument supplies the negated X rotation, two player-record angle halfwords supply Y rotation, and the slot's position supplies translation. The inherited copy uses `Words32` over a `MATRIX`; a ruling on the copy form is needed before a rename.
+- `func_8003545C` → `Nearobj_slot_take`. behaviour: `func_80035724` passes an effect record and a row of `D_800A2F50` to take the first free near-object slot, set the slot bit in the global and row masks, and store the record's PS1 address. It is the allocation counterpart of `Nearobj_mask_clear`. `src/pc/functest/Nearobj_slot_take.c` exercises the real function.

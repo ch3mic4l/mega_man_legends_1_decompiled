@@ -336,3 +336,4 @@ Scene_set_takeoff_request = 0x800680BC; // type:func
 Scene_takeoff_handler_rows = 0x8009039C;
 Scene_takeoff_spawn_records = 0x8008FF88;
 Scene_takeoff_camera_commands = 0x8008FFD8;
+Nearobj_slot_take = 0x8003545C; // type:func

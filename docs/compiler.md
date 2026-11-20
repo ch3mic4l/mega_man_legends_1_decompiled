@@ -276,7 +276,7 @@ main, unsigned char) and vary one axis.
     and the shared declarations (`NearRec` and the near-object externs) moved to `include/nearobj.h`.
   - Mechanism: `units.main.files: {src/main/nearobj_table.c: {g: 0}}`, no code change; the `-G` tripwire lists the file as "own -G, not probed".
 
-- *D1 amendment, 2026-10-12 (sixth): `src/main/game_8003545C.c` (`func_8003545C`, `Nearobj_mask_clear`, `func_80035508`, `func_800355F0`, `func_80035724`, `func_800358E8`,
+- *D1 amendment, 2026-10-12 (sixth): `src/main/game_8003545C.c` (`Nearobj_slot_take`, `Nearobj_mask_clear`, `func_80035508`, `func_800355F0`, `func_80035724`, `func_800358E8`,
   0x8003545C..0x800358F0) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user (the gate put to them after m7-userpath29),
   adopted in m7-userpath30. Evidence, measured on the binary and the C:
   - `Nearobj_mask_clear` (`D_80098798 &= ~(0x80000000 >> n)`, 40 bytes) reads and writes the near-object mask by `lui`/`lw` and `lui at`/`sw`. At `-G32` a scalar `extern s32` is
@@ -284,7 +284,7 @@ main, unsigned char) and vary one axis.
     the function is MATCHING (the shift needs no mask: `srlv` takes the low 5 bits, as the pool allocators' `(1u << 31) >> i`).
   - The boundaries: the block is every function between the two nearest neighbours that do use `$gp`. `func_80034EB8` (just before, ends at 0x8003545C) has 2 `$gp` word
     references and `func_800358F0` (just after, from 0x800358F0) has 9, so neither can join; the six functions in between have none (`objdump` of the expected objects), so
-    the cut costs them nothing, and no data or rodata sits between. `func_8003545C`, `func_800355F0` are asm, `func_80035508` and `func_80035724` are FUNCTIONAL (built only on the PC side),
+    the cut costs them nothing, and no data or rodata sits between. `Nearobj_slot_take`, `func_800355F0` are asm, `func_80035508` and `func_80035724` are FUNCTIONAL (built only on the PC side),
     `func_800358E8` is the empty function (identical at either `-G`). The cut is three files: `game_8003450C.c` (0x8003450C..0x8003545C: `func_8003450C`, `func_800346AC`, `func_80034EB8`, `-G32`),
     `game_8003545C.c` (the block, `-G0`) and `game_800358F0.c` (0x800358F0..0x80037534: the rest of the old file, `-G32`); a block in the middle of a file needs a new file on both sides,
     and the files keep the address name of their first function. `config/splat.us.main.yaml` has the segment starts 0x25c5c and 0x260f0 (no rodata or data moved), the shift-census

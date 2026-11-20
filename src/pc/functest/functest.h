@@ -264,7 +264,7 @@ void functest_func_80016E90(void);
 void functest_Nearobj_mask_clear(void);
 void functest_func_8004AC8C(void);
 void functest_func_80035724(void);
-void functest_func_8003545C(void);
+void functest_Nearobj_slot_take(void);
 void functest_func_80031598(void);
 void functest_Player_hit_react(void);
 void functest_Actor_seek_target(void);

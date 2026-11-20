@@ -1210,17 +1210,17 @@ flags 0x604, 0x10, City Hall and scene 0x1A. Mine explosion reach and homing or 
 ### The woods boss's second phase: the locked shot homes, the same on Redux (P22, m7-pcplay25)
 
 **The target words, PC and Redux.** The lock is the near-object table (`src/main/nearobj_table.c`, `game_8003545C.c`). A shot
-fired with a lock row takes a slot (`func_80035724` -> `func_8003545C`): bit 31-k of `D_80098798`, the shot's PS1 address in
+fired with a lock row takes a slot (`func_80035724` -> `Nearobj_slot_take`): bit 31-k of `D_80098798`, the shot's PS1 address in
 `D_800BE478[k]`, the same bit in the target's mask word (the Servbot's +0x340, the word after its hit word +0x33C), byte +3 =
 0x80. Every frame the Servbot registers its hit sphere (`func_800341BC` at the end of `text_80103168.c`'s frame) and, for each
 slot bit in its mask, copies that sphere's centre into the slot's shot at +0xBC (x, y) / +0xC0 (z). The shot's step
 (`func_80043A8C`) steers toward it while byte +0xB is below 9, and `func_80035508` zeroes both words later in the frame.
 So the words are 0 at every pass boundary on both backends. Measured the same way on both, with no PC bug:
-- PC (gdb breakpoints on `func_80043A8C`, `func_80035508`, `func_8003545C`; a cut of pcplay23's r300 presses, card
+- PC (gdb breakpoints on `func_80043A8C`, `func_80035508`, `Nearobj_slot_take`; a cut of pcplay23's r300 presses, card
   `card-road-stage10`): slot 0 taken at 8169 by the shot at 0x800BFB20 for the row 0x9F444 (the hit word +0x33C of the Servbot at 0x8009F108);
   at the shot's steps 8171 and 8172 +0xBC/+0xC0 = 0xFCF5E320 / 0x00001E2B, the carrier's sphere (-7392, -779, 7723).
 - Redux (`jev_play.py replay --wwatch` on `D_80098798`, `D_800BE478`, the shot slots' +0, +0xBC..+0xC3, the same card, a
-  hold-R2 file firing every 24 passes): at 8571 `func_8003545C` sets `D_80098798` 0x000000FF -> 0x800000FF and
+  hold-R2 file firing every 24 passes): at 8571 `Nearobj_slot_take` sets `D_80098798` 0x000000FF -> 0x800000FF and
   `D_800BE478[0]` = 0x800BFB20 (pc 0x80035490, 0x800354A8), byte +3 = 0x80 (pc 0x8003579C). From 8572, every pass:
   `func_800341BC` (pc 0x800342DC / 0x800342E4, ra 0x801043A0 in the Servbot frame) writes 0xFCF5E0C9 / 0x000019B3, then
   `func_80035508` (pc 0x800355AC / 0x800355B8) writes 0 / 0.

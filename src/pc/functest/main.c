@@ -355,7 +355,7 @@ static const struct {
     {"Nearobj_mask_clear", functest_Nearobj_mask_clear},
     {"func_8004AC8C", functest_func_8004AC8C},
     {"func_80035724", functest_func_80035724},
-    {"func_8003545C", functest_func_8003545C},
+    {"Nearobj_slot_take", functest_Nearobj_slot_take},
     {"func_80031598", functest_func_80031598},
     {"Player_hit_react", functest_Player_hit_react},
     {"Actor_seek_target", functest_Actor_seek_target},
