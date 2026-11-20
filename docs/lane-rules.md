@@ -54,13 +54,28 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
 - Allowed classes (`tools/fakematch.py`): `D7` (a one-use pointer, or a pointer across calls), `countdown-row` (the countdown row
   pointer), `frame-pad` (frame-sibling pads), `reload-block` (a `do { } while (0)` reload boundary), `carry-temp`, `parked-const`,
   `F354` (the F354 early pointer), `addr-across-call` (an address across a call), `volatile` (a forcing `volatile`),
-  `F1` (a one-statement `do { S; } while (0);` boundary) and `D12` (F2 duplicate identical if/else arms).
-  The 2026-11-18 ruling requires the corresponding marker for F1 and F2. Both forms stay out of plain MATCHING.
+  `F1` (a one-statement `do { S; } while (0);` boundary), `D12` (F2 duplicate identical if/else arms), `ps1-varargs` and `ps1-split`
+  (below). The 2026-11-18 ruling requires the corresponding marker for F1 and F2. Both forms stay out of plain MATCHING.
 - `ps1-varargs` (user 2026-11-19) allows `(char *)&format + 4` for main `func_8001FE38` on PS1. The PC build uses `va_start` and `va_arg`.
-- Never a FAKEMATCH, these stay FUNCTIONAL (a ruling calls them UB): cast word stores or reads over narrower fields (`D14`, `D16`,
-  `cast-read`) and the StgRec +0x15C union (`f15C-union`); a scalar extern for an array object (`scalar-extern`), an unset local
-  (`unset-local`), an array bound overrun (`bound-overrun`); extra arguments through an unprototyped declaration
-  (`unprototyped-args`), a parameter narrower than the callers pass (`narrow-param`).
+- **`ps1-split` (user 2026-11-19 ~21:25, R1/R2).** The access-width UB forms (`cast-read`, `wide-store` with the PL_WORK +0xC word
+  store, the +0x15C cast or union `f15C-union`, `incompatible-view`, `matrix-padding`, `partial-field-store`) and `unset-local` may
+  go FAKEMATCH through a **named split macro**, never by hand: the macro lives in the record's header (`include/ovl/stgrec.h`, ...)
+  or in `include/ps1ops.h`, is registered there in a `ps1-split macros: NAME, ...` comment, and is defined twice. Its PS1 branch
+  (also PERMUTER and M2CTX) is the exact access, with the cast only there, or for an unset local leaves the store out as the
+  original does; its PC branch is defined field accesses, or sets the value the FUNCTIONAL body and functest use. Its comment names
+  the ruling. One macro per access shape, reused (a record-specific name is an alias of a `ps1ops.h` shape), not one per function.
+  The marker is `/* FAKEMATCH(ps1-split[, <other classes>], edited body): ... */`, the functest stays registered and passes (it runs
+  the PC branch). The body holds **no hand cast** of an address (`(T *)&x`), of a byte-offset view (`(T *)((u8 *)x + K)`), no
+  constant-stepped byte pointer (`(u8 *)x + K`), no D14/D16/`cast-read` site and no local read but never set outside a split
+  macro, and calls at least one (devicelint D17, `tools/fakematch.py --check`). Macros so far: `PS1_GET_HALF_PAIR_WORD`,
+  `PS1_GET_BYTE_QUAD_WORD`, `PS1_UNSET_LOCAL` (`include/ps1ops.h`). The PC build never compiles the UB; `make check` proves the
+  PS1 bytes. Other allowed classes combine with it (each named in the marker).
+- Never a FAKEMATCH, these stay FUNCTIONAL (a ruling calls them UB): any form above written by hand (cast word stores or reads over
+  narrower fields `D14`, `D16`, `cast-read`; the StgRec +0x15C union `f15C-union`; an unset local `unset-local`: only `ps1-split`
+  admits them, through a split macro); and, R3 (still refused 2026-11-19), a scalar extern for an array object (`scalar-extern`), an
+  array bound overrun (`bound-overrun`), an overlapping view (`overlap`), extra arguments through an unprototyped declaration
+  (`unprototyped-args`), a parameter narrower than the callers pass (`narrow-param`), a call through an incompatible type
+  (`incompatible-call`) and the device-unruled codegen-only tricks.
 - Lints: devicelint accepts in the marked function only the rules of its classes (D17 flags an excluded or unknown class), formlint
   still runs, and `tools/fakematch.py --check` checks the markers and that each FAKEMATCH function keeps its functest in both modes
   (`--check --range BASE`, and `make hygiene` without the range). The historical body comparison runs in **range mode only**.
@@ -208,7 +223,9 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
 - MATCHING forms are judged by the rulings in `/home/chris/MML1/docs/lane-rules-functions.md` (moved out of "Coder rules" on 2026-11-15).
 - A FAKEMATCH (user 2026-11-16, "Coder rules"): check that the marker names the real device, that its class is on the allowed list (no
   excluded UB form anywhere in the body), that the body is the FUNCTIONAL one unchanged, and that the functest is kept
-  (`tools/fakematch.py --check --range BASE`). A wrong or missing class is a finding.
+  (`tools/fakematch.py --check --range BASE`). A wrong or missing class is a finding. A `ps1-split` marker (user 2026-11-19): the
+  split macro is registered in the record's header or `include/ps1ops.h`, its PS1 branch is the exact access (or the left-out
+  store), its PC branch defined field accesses (or the functest's value), and no hand cast or unset local is left in the body.
   A range that promotes or changes game functions: read that file first. Any other range: skip it.
 - **The time box is a note (user 2026-11-17, speedup item 7).** A coder who closes a few minutes inside the brief's time box is recorded in
   the review (one line), not a finding by itself and never the reason for CHANGES REQUESTED. A required item left unfinished still is a
