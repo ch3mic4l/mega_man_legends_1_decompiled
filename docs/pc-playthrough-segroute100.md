@@ -128,7 +128,7 @@ Black box, `jev_play.py replay --backend redux --compare` against a PC replay of
 | --- | --- |
 | `pc_play_seg_lake_earned_mb_maingate_omega_gauge.press` from `card-lake-earned-mb-maingate-entry-blaster` | Same to pass 13560: both HUNTs, their drops and life match (life 56 at 6336, stage 18 at 13428). DIFFERENT from 13566 (stage 18: x PC 520 vs Redux 508, z -1216 vs -1248), 848 of 3,163 state lines; Redux ends in stage 25 at (-6111, -510), life 54, at 18980, where the PC reaches the Main Gate's entry. A walking drift of 12 units, the class lane6 and segroute99 recorded for these streets. |
 
-Evidence: `build/pc/segroute100/redux-gauge/` (local, gitignored).
+Note: `build/pc/segroute100/redux-gauge/` (local, gitignored).
 
 ## PC fixes
 

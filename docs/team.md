@@ -377,6 +377,9 @@ would tell the orchestrator the worker is done when it may still be editing.
 3. `await.sh` returns with the report; orchestrator sends the diff to the reviewer, naming the review
    path with the same attempt number (e.g. `.team/foo-r1-review.md`), and starts
    `tools/await.sh .team/foo-r1-review.md '^VERDICT: ' mml-reviewer` in the background.
+   Generate r1 review briefs with `tools/mkreview.sh NAME WORKTREE REVIEW_REV`. For hand-written
+   briefs, run `tools/reportlint.py --review-packet BRIEF REPORT --tree WORKTREE --review-rev REVIEW_REV`
+   before dispatch. Run `tools/reportlint.py --brief BRIEF` when preparing a coder brief with a retry pool.
 4. Reviewer reviews the diff, writes the review file (its only write, anywhere), then replies in its
    pane with the path and one line.
 5. If CHANGES REQUESTED: orchestrator gives the coder a fix task naming a new report path with the

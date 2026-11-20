@@ -75,7 +75,10 @@ st08 `func_8010A418` (`probe[3]`; `func_8004920C` copies the 8 bytes to scratchp
 **Before the report (a task the function sheet does not cover).** `git diff --check BASE HEAD`, `make check`, `make pc-check` and
 `make hygiene`, plus what your brief's `Checks:` line names; each result goes in the report. A task under the function sheet runs that
 sheet's longer "Before the report" list instead (it contains these four).
-- **List-scoped retries (including function-sheet tasks):** the brief writer puts a `## Retry pool` section before `Checks:`, with one `- unit:function` entry per eligible function and one `Allowed exclusions: reason-code, another-code` line (or `Allowed exclusions: none`). Put each function's result in the report's `Retry dispositions` table so the final `reportlint.py --brief` run checks scope and exclusions. See [Commands](commands.md).
+- **List-scoped retries (including function-sheet tasks):** the brief writer puts a `## Retry pool` section before the section that
+  names the checks. List one `- unit:function` entry per eligible function, one `Allowed exclusions:` line and `Retry evidence: required`.
+  Record the result and evidence for each row in the report's `Retry dispositions` table. Give counts and expected bytes per disposition,
+  including pending and excluded rows. The final `reportlint.py --brief` run reconciles the rows and subtotals. See [Commands](commands.md).
 - **A range that adds or changes a release entry or a press file:** `.venv/bin/python tools/routelint.py --range BASE HEAD --report REPORT` until it
   prints no finding (`--fix` writes the `# Inherited forges:` header lines; the end check and the frames bound are yours to fix).
   The release-chain table in `docs/playthrough/README.md` is generated: after a change to a chain link, run
@@ -164,6 +167,11 @@ every task under it, while the reviews run. When every commit is in and the chec
 - When recording an existing farm job with `servbot job add --kind farm`, use the exact run folder printed by the submit as the job's cwd. `servbot watch` reads
   `farm ls --json` in that folder. Stagecover2's j1396 recorded the parent folder and stayed parked for an hour after the farm job failed.
 - A task RESUMED from a farm test it started before this rule follows the resume note at the end of its brief.
+- **Waiting on your own `make pc-san-test-farm` (or any local command that submits farm jobs):** park on the local command, never on its
+  farm group. `functest_farm.py` removes its run folder at the end and reruns timeouts in new groups, so a farm-kind job on its group
+  never closes (censusready1's j1514 and partstore1's j1522 stayed parked for 2 h after PASS, 2026-11-19). Recipe:
+  `( nice make pc-san-test-farm > LOG 2>&1; echo $? > EXIT ) < /dev/null &` then
+  `servbot job add --kind local --pid $! --exit-file EXIT --out-file LOG --task ID` and `servbot park ID --job jN`.
 
 **The report.** Start it with a summary of at most 5 lines: what landed, what did not, any questions for the orchestrator. Then the details:
 commits, figures, check results. End with `STATUS: DONE` or `STATUS: BLOCKED` (the reason on the line above), then reply one line in the pane.

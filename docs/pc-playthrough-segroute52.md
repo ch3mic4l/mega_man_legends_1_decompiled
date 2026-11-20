@@ -141,7 +141,7 @@ strafe LEFT; selectors 0x20/0x23) clear all seven live pool records by
 A separate foe-selector trace observes the live count fall to one and then
 zero. All 3,627 sampled overlapping states are identical when replayed from
 the exact original winner's copy and the preliminary buster-finish copy.
-Evidence: `build/pc/segroute52/raid-original-seven` and
+Note: `build/pc/segroute52/raid-original-seven` and
 `raid-copy-records-v2-j0`; the endpoint's passive energy read still finds 24.
 
 The complete continuation now wins the following 2,496-HP HUD boss with
