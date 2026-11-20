@@ -1404,14 +1404,11 @@ void Actor_stick_step(u8 *rec, s16 idx) {
     }
 }
 
-/* A phase step of an actor record (PS1-layout; phase byte +0xA, side byte +0xB, the halfwords +0x44/+0x46/+0x48 a velocity that Actor_move_local turns by the record's angle and adds
- * at the end; +0xA7 is -1 when the running animation has ended, +0xA6 is its flag byte). Phase 0 waits for the animation end, zeroes the speed and starts animation 0x18 or 0x19 by the
- * side with +-0x200 in +0x48 and sound 0x92; phase 1, on the animation end, sets the speed (0x200, -0x80, 0), the side's value in +0x112 / +0x116 and animation 0x1A; phase 2 adds 0x30 to
- * +0x46 each frame (a fall) and, on the animation end, goes to phase 3 (animation 0x1C) or, with +0x74 clear, lands (phase 4, animation 0x1B); phase 3 adds 0x30 too and goes to phase 4 (animation 0x1B) when +0x74 is clear, or, on the animation end, starts animation 0x12 and sets +9 to 7 and the phase to 5;
- * phase 4, once +0xA6 is 1, gives +0x48 a value of +-0xC0 by the side, requests sound 0x93 and sets the byte +9 to 8 and the phase to 6. The play path reaches it by CROSS with R1 held.
- * It reads as a leap with a landing, but which action slot it is is not seen: the name stays. */
-void func_8003E224(u8 *rec) {
-    s32 anim_end;
+/* Action 9. Leaps to the side selected by the action starter, then moves forward
+ * while falling. Waits for landing and the landing animation before handing
+ * off to action 8, or to action 7 if the animation ends while still airborne. */
+void Actor_action_leap_sideways(u8 *rec) {
+    s32 animation_state;
 
     switch (rec[0xA]) { /* PS1-layout */
     case 0:
@@ -1433,8 +1430,8 @@ void func_8003E224(u8 *rec) {
         func_8001A008(0x92, 0, 0);
         return;
     case 1:
-        anim_end = *(s8 *)(rec + 0xA7); /* PS1-layout */
-        if (anim_end == -1) {
+        animation_state = *(s8 *)(rec + 0xA7); /* PS1-layout */
+        if (animation_state == -1) {
             *(s16 *)(rec + 0x44) = 0x200; /* PS1-layout */
             *(s16 *)(rec + 0x46) = -0x80; /* PS1-layout */
             *(s16 *)(rec + 0x48) = 0; /* PS1-layout */
@@ -1626,9 +1623,10 @@ void func_80039A38(s32 arg0);
 s32 func_8005D8C4(s32 arg0);
 #include "distbyte.h"
 
-/* The step of an actor record's phase byte +0xA (0 and 1 start animation 0x22 and the record's fall, 2 and 4 play the animation and ramp the halfword +0x46 by 0x30,
- * 3 and 5 wait for +0xA7 and enter the state 8/6 with animation 0x25 / 0x29, or hand over to the mode 2 when +0x6E is negative). PS1-layout: raw byte offsets. */
-void func_8003E860(u8 *rec) {
+/* Action 0xC. Starts a backward fall for the heavy hit reaction.
+ * Advances the vertical speed until landing, then changes the animation and
+ * either restores facing for recovery or enters actor mode 2. PS1-layout. */
+void Actor_action_reel_from_hit(u8 *rec) {
     switch (rec[0xA]) {
     case 0:
     case 1:

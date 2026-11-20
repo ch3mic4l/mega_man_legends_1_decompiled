@@ -11,18 +11,18 @@ The 25 stages 1-8, 10-13, 15-19, 21-25, 27, 28, 30 (100 walks), then stage 29 (s
 | stages | seeds | result |
 |---|---|---|
 | 1, 2, 4-8, 10-13, 15-17, 22-24, 28, 30 (19 stages, 76 walks) | 9-12 | **60,000 frames reached** in all |
-| 3 (10, 12), 18 (10, 12), 21 (10, 12), 27 (12) | | stopped at `main:func_8003E224` (644 B): **converted MATCHING** (below); all seven re-walked: 60,000 frames |
+| 3 (10, 12), 18 (10, 12), 21 (10, 12), 27 (12) | | stopped at `main:Actor_action_leap_sideways` (644 B): **converted MATCHING** (below); all seven re-walked: 60,000 frames |
 | 19 (10), 29 (10) | | stopped at `main:Actor_action_step_ledge` (864 B): not converted (below) |
 | 25 (9, 10, 11, 12) | | stopped at `st19:Stg_entry_setup` (436 B): not converted (below) |
 | 29 (5, 9, 11, 12) | | stopped at `st1d:func_8010E384` (272 B): made FUNCTIONAL (below); the re-walk then stops elsewhere (end of this file) |
 | the other walks of 3, 18, 19, 21, 27 (seeds 9, 11, ...) | | 60,000 frames reached |
 
-Why three new stops: the device audit (`docs/hard-dwaudit.md`, m7-dwaudit2) sent `func_8003E224`, `Actor_action_step_ledge` and `st19:Stg_entry_setup` back to `INCLUDE_ASM` because each matched only with
+Why three new stops: the device audit (`docs/hard-dwaudit.md`, m7-dwaudit2) sent `Actor_action_leap_sideways`, `Actor_action_step_ledge` and `st19:Stg_entry_setup` back to `INCLUDE_ASM` because each matched only with
 a `do { } while (0)`; the walks of sweeps 78/79 passed them as C, these walks reach them as asm again.
 
 ## Conversions
 
-- `main:func_8003E224` (644 B, MATCHING, `932e68e2`): the device wrapped the `+0x48` store of phase 4 (`vz = +-0xC0` from the side byte `+0xB`). Written as the store in each arm of the side test
+- `main:Actor_action_leap_sideways` (644 B, MATCHING, `932e68e2`): the device wrapped the `+0x48` store of phase 4 (`vz = +-0xC0` from the side byte `+0xB`). Written as the store in each arm of the side test
   (`if (rec[0xB] != 0) +0x48 = 0xC0; else = -0xC0;`) it matches with no wrapper, 0 differing lines (formlint: `anim_end` widened to s32; extentlint: the function's byte-view lines tagged).
 - `st00:func_80103FAC` (204 B, MATCHING, `c0c6179f`): the search for the first running sum the nibble does not exceed was a `loop:` / `goto done` inside a `do { } while (0)`. A plain `for (; i < 4; i++) { sum += D_8011BF04[i]; if (nib < sum) break; }` matches
   (0 differing lines); the two `s16` counters are NEEDED (formlint: s32 gives 9 and 18 differing lines; the asm sign-extends after every step), commented.

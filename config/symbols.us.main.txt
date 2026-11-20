@@ -330,3 +330,5 @@ Nearobj_switch_cooldown = 0x80098568;
 Weapon_step_sustained_special = 0x80042B58; // type:func
 Player_step_input = 0x8003C07C; // type:func
 Actor_frame_update = 0x8003C4EC; // type:func
+Actor_action_reel_from_hit = 0x8003E860; // type:func
+Actor_action_leap_sideways = 0x8003E224; // type:func

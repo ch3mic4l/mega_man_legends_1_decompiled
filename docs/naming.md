@@ -593,6 +593,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8003E224` | `Actor_action_leap_sideways` | func | Behaviour (m7-mainname1 r1). Actor_action_step dispatches D_80089FA4[9]. func_80040710 and func_80040764 select the side. The handler first applies signed sideways speed, then forward movement with gravity and a landing transition. |
+| `0x8003E860` | `Actor_action_reel_from_hit` | func | Behaviour (m7-mainname1 r1). Actor_action_step dispatches D_80089FA4[0xC]. Actor_hit_reaction_start selects this slot for an airborne hit, a hit with mask 0x41000000 or depleted life, and Player_hit_react also selects it when the accumulated damage passes its threshold. |
 | `0x8003C07C` | `Player_step_input` | func | behaviour: Game_step_frame calls it to copy the controller or scripted input, then advance each live player mode; D_800C0C26 is PadState.now (include/padstate.h). |
 | `0x80042B58` | `Weapon_step_sustained_special` | func | behaviour: slots 4, 7, 12 and 13 in D_8008A08C agree with the special-weapon menu order at D_8008DBF8; a held trigger and positive slot count keep the action going. |
 | `0x80098568` | `Nearobj_switch_cooldown` | data | behaviour: Nearobj_pick_nearest sets 0x18 frames on a change, counts down and rejects a different candidate while nonzero; Nearobj_state_clear zeros it. |
