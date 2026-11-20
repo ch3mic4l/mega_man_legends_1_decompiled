@@ -1,16 +1,15 @@
 # Structural retries (m7-structural1)
 
-The [functriage4 census](hard-m7-functriage4.md) supplied 24 FUNCTIONAL entries and 7,996 original bytes. Four move to MATCHING (2,084 bytes). Twenty stay FUNCTIONAL (5,912 bytes). Comparisons marked as held or scratch below measure the generated body in isolation. Only the four promotions have a normal linked C match.
+The [functriage4 census](hard-m7-functriage4.md) supplied 24 FUNCTIONAL entries and 7,996 original bytes. Three move to MATCHING (736 bytes). Twenty-one stay FUNCTIONAL (7,260 bytes). Comparisons marked as held or scratch below measure the generated body in isolation.
 
 ## Matching
 
 | Function | Bytes | Placement and source change |
 | --- | ---: | --- |
-| `main:Debug_mem_view_draw` (was `func_80012A5C`) | 360 | The exception-name table takes its own input at file offset `0x800`. The C unit keeps its own constants from `0x840`. The `-G64` setting puts the small string in `.sdata` and matches the other references in this cut. |
-| `main:func_8001FE38` | 1,348 | The two jump tables occupy `0x1140..0x120B`. A separate input owns the existing zero word at `0x120C`, with the following unit at `0x1210`. The pinned compiler's `__builtin_next_arg` supplies the real variadic argument address. The inline cursor advance is shared by the three format-byte consumers. The PC path reads an `s32` word from the native `va_list`. |
+| `main:Debug_mem_view_draw` (was `func_80012A5C`) | 360 | The exception-name table takes its own input at file offset `0x800`. The viewer matches at `-G32` with the format string in `game.c`'s `.rodata` at `0x80010040`. The `-G64` probe moved the string into `.sdata` and failed the comparison. |
 | `st06:func_80113DE4`, `st06:func_801141EC` | 188 each | Moving `func_80113DE4` to the front of the adjacent unit preserves the two 0x14-byte jump table inputs at `0x3D0` and `0x3E4`. The earlier whole-file merge gave 0x2C bytes against 0x28. The two functions now share a source file and each other's original 0x28-byte frame layout. Named pair stores cover the field clears, and an unsigned shift reproduces the full 16.16 Y store. The existing stage 06 fixture still exercises both initializers. |
 
-All three placement-only commits passed `make check` before the held guards were removed. The normal linked comparisons passed again after the naming passes. The formatter's symbol proposal is `Debug_text_append`. Its machine name stays while the callers cross active branches.
+All three placement-only commits passed `make check` before the held guards were removed. The retained promotions passed their normal linked comparisons after the naming passes.
 
 ## Still FUNCTIONAL
 
@@ -35,8 +34,10 @@ Current held figures give differing lines, score, and built/expected bytes. Prev
 | `main:func_80033F04` | 696 | Held 98 / 3498 / 780/696. The target uses nonzero-offset `%gp_rel` for typed matrix and vector members. The current typed declarations emit absolute relocations. A frame sibling or text cut leaves those references unchanged. [retry38a](hard-m7-retry38a.md) |
 | `st1a:func_80128F2C` | 864 | Held 92 / 2726 / 828/864. The historical one-line form changes the actual five-word call to by-value vectors and copies unwritten Z pad bits. The apparent frame sibling is in st14. [calleetype1](hard-m7-calleetype1.md), [cgen1h](hard-m7-cgen1h.md) |
 | `main:func_8002DEEC` | 1,252 | Held 6 / 125 / 1248/1252. The original forms the fog-table low half with `ori $at` and has a small-constant `ori`; maspsx's supported expansion differs. The standing decision rules out the older assembler cut and patch. [mainbig5](hard-m7-mainbig5.md), [lane6](hard-m7-lane6.md), [compiler rulings](compiler.md) |
+| `main:func_8001FE38` | 1,348 | At `-G0`, plain `*format++` with `__builtin_next_arg` gave 167 differing lines, score 6,764 and 1,248/1,348 bytes in the linked trial. The removed `Debug_format_next(&format)` helper took the parameter's address at three cursor advances solely to keep it in the original `sp+0x24` argument home slot. The 2026-11-01 helper ruling refuses that form for MATCHING. The FUNCTIONAL body uses the direct cursor advance and keeps its fixture. The split zero word at `0x120C` remains a separate input after the jump tables. |
 
 ## Placement decisions
 
+- May the formatter use its historical PS1-only `VA_START` form, `&(last) + 4`, to recover the original variadic argument home slot, and under which tier? The historical trial in [mainbig5](hard-m7-mainbig5.md) matched the instructions apart from padding, which now has its own input. The current body uses the compiler builtin.
 - May the PS1 splitter or linker assign `0x8010D400` to the preceding function's delay slot and still expose callable labels at `0x8010D400` (direct call) and `0x8010D404` (table)? The native alias already covers table dispatch on PC. The PS1 extent and labels need a new rule. This would clear the first st03 row's only measured difference and provide the correct boundary for the second.
 - May st13 and st14 keep a single PS1 assembly extent with its original interior tail label and expose that label separately from the native stop? That would describe the shared frames without changing the stale callers. Matching either primary body in C would still require reproducing the shared interior entry and its branch delays.

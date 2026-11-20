@@ -5,6 +5,7 @@
 
 /* -G0 preserves absolute accesses to the cursor and debug switches (D1, docs/compiler.md). */
 
+#ifdef NON_MATCHING
 /* The debug-text formatter appends a header, formatted text and a terminator at D_8009893C unless the debug gates disable it or the buffer is full.
  * It handles widths, flags, strings, debug `$` escapes and numbers through func_800207F8. */
 extern s32 D_80098A58[];
@@ -16,10 +17,6 @@ s32 func_800207F8(u32 flags, u32 value, u32 buf, s32 width);
 
 /* append a byte at the cursor (the cursor is stored before the byte) */
 #define DBG_PUT(v) (*PS1_P(u8, D_8009893C++) = (v))
-
-static inline const u8 *Debug_format_next(const u8 **cursor) {
-    return (*cursor)++;
-}
 
 void func_8001FE38(u32 header, const u8 *format, ...) {
     VaList ap;
@@ -46,7 +43,7 @@ void func_8001FE38(u32 header, const u8 *format, ...) {
     while (*format != 0) {
         if (*format == '%') {
             format++;
-            switch (*Debug_format_next(&format)) {
+            switch (*format++) {
             case '-':
                 flags |= 1u << 31; /* left-justify */
                 break;
@@ -86,13 +83,13 @@ void func_8001FE38(u32 header, const u8 *format, ...) {
                     flags &= 0x7FFFFFFF;
                 }
             }
-            if (*Debug_format_next(&format) == 'l') {
+            if (*format++ == 'l') {
                 flags |= 0x10000000;
             } else {
                 format--;
             }
             /* a number: its argument (one word for either length) and the conversion flags, then func_800207F8 writes it at the cursor */
-            switch (*Debug_format_next(&format)) {
+            switch (*format++) {
             case 'X':
             case 'x':
                 flags &= 0xF7FFF00F;
@@ -164,3 +161,6 @@ void func_8001FE38(u32 header, const u8 *format, ...) {
     DBG_PUT(0);
     VA_END(ap);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8001FE38", func_8001FE38);
+#endif
