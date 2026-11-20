@@ -54,11 +54,6 @@ void func_80063BC8(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the active byte D_800987B0[0] is loaded by its own lui+lb in the original, while cc1 shares the register req holds for any defined read of it
- * (req[0], D_800987B0[0], a record view; tools/diff.py --nonmatching: this form 31 differing lines, score 823, 704 B expected; the best defined variants 11-12 lines,
- * scores 728-923; docs/hard-m7-mainseventh1.md). Only the read D_800987B1[-1], before the start of
- * its array object (undefined C), matched. Equivalence test: src/pc/functest/func_80063C30.c. */
 extern u32 D_8008DD54[]; /* per request: the D_80098A58 bits that hold it off */
 /* The message-window flags (bit 30: a window has an answer). An unsized array, not the scalar of include/startscr.h: the scalar is addressed
  * gp-relative, the code here loads it with lui+lw. */
@@ -66,7 +61,8 @@ extern s32 D_80098A58[];
 
 /* Steps the two-phase request that func_80063BC8 posts in D_800987B0, on the first player's record: phase 0 and 2 set the record's state bytes and
  * call func_80053A08 with the request's two arguments, phase 1 and 3 hold bit 1 of the record's flag byte (set or cleared by request flag 1) until
- * D_80098A58 no longer holds the request off, then apply the flags (4, 8, 0x10: bit 1, +0xA, +0x449) and clear the active byte. */
+ * D_80098A58 no longer holds the request off, then apply the flags (4, 8, 0x10: bit 1, +0xA, +0x449) and clear the active byte. Its own lui+lb
+ * of the active byte comes from the absolute D_800987B0 (D1 amendment 2026-11-19); equivalence test kept: src/pc/functest/func_80063C30.c. */
 void func_80063C30(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     ReqRec *req = D_800987B0;
@@ -132,9 +128,6 @@ void func_80063C30(void) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80063BA8", func_80063C30);
-#endif
 
 extern EffectRec Screen_fx_slot[]; /* extent unknown; incomplete array preserves absolute addressing */
 
