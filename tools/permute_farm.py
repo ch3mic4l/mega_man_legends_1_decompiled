@@ -982,7 +982,7 @@ def main(argv=None, root=ROOT):
     if a.collect or a.collect_all:
         return collect_main(a, root)
     try:
-        unit, d = pm.prepare(root, a.func, a.unit, a.version, workdir=a.workdir)
+        unit, d = pm.prepare(root, a.func, a.unit, a.version, workdir=os.path.abspath(a.workdir) if a.workdir else None)
     except (pm.PermuteError, pm.diff.DiffError, pm.decompile.DecompError, pm.m2ctx.CtxError) as e:
         print(f"permute_farm: error: {e}", file=sys.stderr)
         return 2

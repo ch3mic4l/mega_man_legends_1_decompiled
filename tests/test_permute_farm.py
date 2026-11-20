@@ -1505,3 +1505,11 @@ def test_workdir_is_passed_to_prepare(env):
     assert env.prepared == ["/somewhere/w1"]
     assert env.run() == 0
     assert env.prepared[-1] is None                        # no --workdir: prepare's own default folder
+
+
+def test_a_relative_workdir_reaches_prepare_absolute(env, tmp_path, monkeypatch):
+    """Finding 5 (permsweep1 review): `--workdir` relative to the caller's cwd is made absolute before prepare builds import.py's paths."""
+    env.cfg(scores=[0])
+    monkeypatch.chdir(tmp_path)
+    assert env.run("--workdir", "rel/w1") == 0
+    assert env.prepared == [str(tmp_path / "rel/w1")]
