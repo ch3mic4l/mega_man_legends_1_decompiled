@@ -124,3 +124,21 @@ Figure = `tools/diff.py` on the linked build (FUNCTIONAL rows: `--nonmatching`).
 Tier totals of the 33 m7-ps1split2 rows after this task: 1 MATCHING (256 B), 10 FAKEMATCH (6,320 B), 22 FUNCTIONAL (14,276 B); was
 10 FAKEMATCH (5,768 B), 23 FUNCTIONAL (15,084 B). Finding 5: from this task on, each corrective promotion is its own commit and the
 evidence log its own `[docs]` commit; earlier history is kept (no rewrite).
+
+## m7-ps1split2fix2
+
+Task `mml-m7-ps1split2fix2-r1` (lane3, 2026-11-20), BASE 91bcde7ce: the m7-ps1split2fix r1 review's three findings.
+
+| Function | Size | Tier now | Figure | Note |
+|---|---:|---|---|---|
+| `shl_09:func_800D8F50` | 732 | FUNCTIONAL (was FAKEMATCH) | MATCH (asm); functest PASS 7,681 checks | finding 1: the MATRIX view at record +0x8C overlaps the declared StgRec fields f8C..fA8 (the padding at +0x9E lies in f9C), R3 as st00 |
+
+Lead (struct work, not this task): a record layout for this shl_09 kind that declares a `MATRIX` at +0x8C (+0x8C..+0xAB, in place of
+`f8C`..`fA8`) would let `func_800D8F50` and st00 `func_80112F70` (+0x18) leave the overlapping view; it needs the kind's other users of
+those fields checked first (per-kind record types, `docs/PLAN.md` M12 note).
+
+Finding 2: `PS1_SET_MATRIX_PAD_WORD`'s PC arm is a typed helper (`include/psyq/libgte.h`, offsetof and static assertions); PS1 arm
+unchanged. Finding 3: `tools/fakematch.py` also flags a scoped split macro in another macro's replacement list.
+
+Tier totals of the 33 m7-ps1split2 rows after this task: 1 MATCHING (256 B), 9 FAKEMATCH (5,588 B), 23 FUNCTIONAL (15,008 B); was
+1 MATCHING (256 B), 10 FAKEMATCH (6,320 B), 22 FUNCTIONAL (14,276 B).
