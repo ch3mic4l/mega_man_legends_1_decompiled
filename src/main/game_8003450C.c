@@ -155,7 +155,7 @@ void func_800346AC(u32 *pi, u32 *pj, s16 *keep) {
             gi = D_800A32E0[*pi];
             obj = PS1_P(u8, (link & 0x7FFFFF) + PS1_KSEG0_BASE);
             memcpy(&word, obj, 4);
-            word |= gj & 0xFF000000u;
+            word |= gj & (0xFFu << 24);
             cls = D_800A2F48[*pj].flags >> 13;
             if ((s32)((gi & 0xFF0000) << (cls + 8)) >= 0) {
                 word += gj & 0xFFFF;
@@ -185,7 +185,7 @@ void func_800346AC(u32 *pi, u32 *pj, s16 *keep) {
             gj = D_800A32E0[*pj];
             obj = PS1_P(u8, (link & 0x7FFFFF) + PS1_KSEG0_BASE);
             memcpy(&word, obj, 4);
-            word |= gi & 0xFF000000u;
+            word |= gi & (0xFFu << 24);
             cls = D_800A2F48[*pi].flags >> 13;
             if ((s32)((gj & 0xFF0000) << (cls + 8)) >= 0) {
                 word += gi & 0xFFFF;
