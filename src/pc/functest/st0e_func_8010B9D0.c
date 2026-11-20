@@ -31,7 +31,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void __real_st0e__func_8010B9D0(StgRec *); /* Enter the body directly with recording hooks active. */
+void st0e__func_8010B9D0(StgRec *);
 extern u8 Game_stage[]; /* one declaration with the other fixtures (u8); read here as the signed byte the asm loads (lb) */
 
 #define BASE 0x140000u
@@ -178,7 +178,7 @@ static void run(const Case *c, unsigned seed) {
     low8 = ps1ram[8] = (u8)(seed * 5 + 1);
     planned = seen = 0;
     model();
-    __real_st0e__func_8010B9D0((StgRec *)(ps1ram + BASE));
+    st0e__func_8010B9D0((StgRec *)(ps1ram + BASE));
     FT_CHECK(seen == planned);
     FT_CHECK(memcmp(ps1ram + BASE, expected, WIN) == 0 && memcmp(D_800B51B0, player, sizeof(player)) == 0);
     FT_CHECK((s8)Game_stage[0] == stage && D_80098A58 == msg && ps1ram[8] == low8);
