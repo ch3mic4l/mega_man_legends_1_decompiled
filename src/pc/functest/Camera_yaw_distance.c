@@ -70,6 +70,13 @@ static void pin(s32 arg, u32 word, s32 want) {
     FT_CHECK(by_construction(arg, word) == want);
 }
 
+/* the second argument differs from the global yaw word: the asm reads only the global, so a body that read `cam_yaw` fails here */
+static void pin_arg(s32 arg, u32 word, s32 cam_yaw, s32 want) {
+    set_yaw(word);
+    FT_CHECK(Camera_yaw_distance(arg, cam_yaw) == want);
+    FT_CHECK(asm_model(arg, word) == want);
+}
+
 void functest_Camera_yaw_distance(void) {
     u32 c, a, k;
 
@@ -90,6 +97,8 @@ void functest_Camera_yaw_distance(void) {
     pin(0x7FFFFFFF, (u32)1 << 31, 1);   /* 0xFFF against 0 */
     pin((s32)((u32)1 << 31), 0x12345678u, 0x678);
     pin(0x12345678, 0x00000678u, 0);
+    pin_arg(0, 0x100, 0x300, 0x100);     /* the argument 0x300 would give 0x300 */
+    pin_arg(0x800, 0x800, 0x000, 0);     /* the argument 0 would give 0x800 */
 
     /* every masked pair, the unmasked bits random; one FT_CHECK per camera value */
     for (c = 0; c < 0x1000; c++) {
