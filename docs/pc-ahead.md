@@ -46,8 +46,8 @@ proposals (Capcom style, `docs/naming.md`); `include/plwork.h` is not renamed he
 | Image | Player_work | Proposed name | Meaning | Evidence |
 | --- | --- | --- | --- | --- |
 | +0x1CE | +0xB0 | `life_max` | The life gauge maximum. New Game sets 0x50; a load sets both life (+0x6E) and the maximum from this byte pair, so a load starts at full life. Shop item 0x23 adds 0x10 and refills; the HUD draws one cell per 16 | `Actor_stage_reset`; `func_800572C8` (`game_800485E4.c:6568`); `func_8005C9BC` |
-| +0x1D4 | +0x16A | (unnamed) | START-screen setting 1 (owned with flag 0x520). In a hit, the action becomes 0xC (knock-down) once the hit counter +0x73 passes `(s8 +0x16A + 1) * 16` | `Start_choice_toggle_setting` (`game_8005ECE0.c:372`), `D_8008DAF4`; `Player_hit_react` (`game_8003BE40.c:3347`) |
-| +0x1D5 | +0x16B | `jump_on` (bit 0 only; bit 1 unnamed) | Bit 0 enables Jump Springs (owned with 0x521): initial jump velocity −0x320 instead of −0x1C0. Bit 1 belongs to setting 2 / flag 0x522; its complete effect remains untraced | `Start_choice_toggle_setting`, `D_8008DAF4`; `func_8003DA34`, `func_8003DC5C` |
+| +0x1D4 | +0x16A | (unnamed) | START-screen setting 1 (owned with flag 0x520). In a hit, the action becomes 0xC (knock-down) once the hit counter +0x73 passes `(s8 +0x16A + 1) * 16` | `Start_choice_toggle_setting` (`game_8005ECE0.c:372`), `Start_choice_flag_offsets`; `Player_hit_react` (`game_8003BE40.c:3347`) |
+| +0x1D5 | +0x16B | `jump_on` (bit 0 only; bit 1 unnamed) | Bit 0 enables Jump Springs (owned with 0x521): initial jump velocity −0x320 instead of −0x1C0. Bit 1 belongs to setting 2 / flag 0x522; its complete effect remains untraced | `Start_choice_toggle_setting`, `Start_choice_flag_offsets`; `func_8003DA34`, `func_8003DC5C` |
 | +0x1D6 | +0x16C | `damage_cut` | Setting 4, owned with flag 0x53A: 0 is off, on is the number of flags 0x53A..0x53C set (`func_8001DA8C` recounts while it is on). Each hit loses `damage * n >> 2`, at least 1 left | `Start_choice_toggle_setting`; `Player_hit_react` (line 3367) |
 | +0x1D8 | +0x170 | `special_on` | The active special-weapon slot (0: none): +0x172 when armed and allowed, else 0, at each stage step | `game_8001F23C.c:155` |
 | +0x1DA | +0x172 | `special_slot` | The chosen special weapon, slot 2..13 (the START screen's weapon list); the load refreshes that slot's row (`func_80037594`) | `func_80060618` (`game_8005ECE0.c:852`) |
@@ -142,7 +142,7 @@ synthetic tables.
 
 `lake` retains the `maingate` recipe and owns/enables the Jump Booster:
 flag 0x521 and Player_work +0x16B bit 0. `Start_choice_toggle_setting`'s START-screen choice 3
-uses `D_8008DAF4[3]` (1 in the user's own executable) to toggle that bit;
+uses `Start_choice_flag_offsets[3]` (1 in the user's own executable) to toggle that bit;
 `func_8003DA34` uses it for the higher jump. The flag grants ownership; the saved
 bit enables it. The other +0x16B bits are preserved. Synthetic fixture 0xA0 becomes
 0xA1, with no story/key changes. The return survey uses this forged enabled state.

@@ -612,7 +612,7 @@ Extended START-L2-CROSS (`START-L2-CROSS` + the presses below; presses are 80 pa
 | `pass:16880 DOWN,4 pass:16960 DOWN,4 pass:17040 LEFT,4 pass:18200 CROSS,8` | 12 | `func_8005FBB4` (560 B) | MATCHING now; `frames 40000` (17 presses); with the poke below it stops at `Moji_sub_08_frame_unfold` |
 Choices 15 to 17 (more RIGHT presses) reach the same `func_8005FFBC`.
 
-**The poke.** Choice 12's handler asks the scene flag `0x520 + D_8008DAF4[12]` = 0x53D; it is clear in a new game, so the handler sounds the error cue 0x83 and returns to the list. With the byte `Sce_flag + 0x53D / 8` (= 0xA7) or-ed with 4 (bit `0x80 >> (0x53D & 7)`) at the first call of `func_8005F210` (gdb: `break func_8005F210`, `set *(unsigned char *)((char *)&ps1ram + 0xBE378 + 0xA7) = ... | 4`), the handler opens message 0x4C and the run stops at `pc_missing_func: Moji_sub_08_frame_unfold` (772 B). This is a poke, not a variant: it is documented here as the recipe and no press list reaches it.
+**The poke.** Choice 12's handler asks the scene flag `0x520 + Start_choice_flag_offsets[12]` = 0x53D; it is clear in a new game, so the handler sounds the error cue 0x83 and returns to the list. With the byte `Sce_flag + 0x53D / 8` (= 0xA7) or-ed with 4 (bit `0x80 >> (0x53D & 7)`) at the first call of `func_8005F210` (gdb: `break func_8005F210`, `set *(unsigned char *)((char *)&ps1ram + 0xBE378 + 0xA7) = ... | 4`), the handler opens message 0x4C and the run stops at `pc_missing_func: Moji_sub_08_frame_unfold` (772 B). This is a poke, not a variant: it is documented here as the recipe and no press list reaches it.
 
 | function | size | tier | test | what the game does there | stop after it |
 |---|---|---|---|---|---|
