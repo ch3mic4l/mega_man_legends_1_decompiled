@@ -1894,7 +1894,7 @@ void func_801037E4(u8 *h) {
             }
             break;
         }
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         rec->f03 &= 0xBF;
         g->flags &= 0xFFFE;
     }

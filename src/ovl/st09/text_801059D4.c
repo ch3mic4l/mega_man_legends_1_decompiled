@@ -1083,7 +1083,7 @@ s32 Stg_actor_damage_take(StgRec *r) {
                 sound = 0xA2;
                 at = &r->pos;
                 r->f09 = 1;
-                *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+                STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                 r->f328 &= 0xFFFD;
             } else {
                 sound = 0xA0;
@@ -1535,7 +1535,7 @@ void func_80108A8C(u8 *h) {
             Stg_react_pick_weighted(rec);
             break;
         }
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         s->flags &= 0xFFFE;
     }
     if (s->fA != 0) {
