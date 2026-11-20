@@ -85,6 +85,7 @@ typedef struct {
     s8 stage;       /* D_800C1B61 */
     u8 f09;
     s8 f0C;
+    u8 state;       /* the state byte +0xA: the asm never reads it; the C tests it (two identical arms), so both values are run */
     u32 sw[11];     /* the stage table's words */
 } Case;
 
@@ -102,6 +103,7 @@ static void setup(const Case *c) {
         ps1ram[c->base + k] = (u8)(0xA5u ^ (k * 7u));
     ps1ram[c->base + 9] = c->f09;
     ps1ram[c->base + 0xC] = (u8)c->f0C;
+    ps1ram[c->base + 0xA] = c->state;
     ps1ram[O_STG] = (u8)c->stage;
     for (k = 0; k < 11; k++)
         wr32(O_STAB + 4u * k, c->sw[k]);
@@ -207,6 +209,7 @@ static void gen_case(Case *c, unsigned seed) {
     c->stage = (NEXT() % 3u) ? (s8)(NEXT() % 11u) : (s8)NEXT();     /* mostly the realistic 0..10, else any signed byte */
     c->f09 = (NEXT() % 4u) ? (u8)(NEXT() % 16u) : (u8)NEXT();
     c->f0C = (NEXT() % 3u) ? (s8)(NEXT() % 24u) : (s8)NEXT();
+    c->state = (NEXT() & 1u) ? 0 : (u8)(NEXT() | 1u);
     for (k = 0; k < 11; k++) {
         if (NEXT() & 3u) {
             c->sw[k] = stage_word(k);
@@ -226,7 +229,7 @@ static void gen_case(Case *c, unsigned seed) {
 void functest_st13_func_80107D40(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
-    unsigned i, f, k, seen[NFLAW + 1] = {0};
+    unsigned i, f, k, seen[NFLAW + 1] = {0}, states[2] = {0};
     Case c;
 
     FT_CHECK(old_ram != NULL);
@@ -268,6 +271,7 @@ void functest_st13_func_80107D40(void) {
     /* (2) the cases against the asm model, and the model-only controls against the asm model */
     for (i = 0; i < NCASE; i++) {
         gen_case(&c, i);
+        states[c.state != 0]++;
         run_case(&c, "case");
         for (f = 1; f <= NFLAW; f++) {
             int n0, n1;
@@ -280,6 +284,7 @@ void functest_st13_func_80107D40(void) {
                 seen[f]++;
         }
     }
+    FT_CHECK(states[0] >= 100 && states[1] >= 100); /* both arms of the state-byte test ran */
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
             fprintf(stderr, "st13 func_80107D40: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
