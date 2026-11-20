@@ -554,14 +554,13 @@ void func_80100FA4(StgRec *rec) {
  * func_80048E6C. If that height differs from the s16 at +0x2E, then with byte +0x75 equal to 0 pos and fix are restored from pos2 and fix2 and
  * 4 is ORed into the flag word; if it is equal, the height is stored in pos.y and (<< 16) in the word at +0x38. In that +0x74 == 0 case it
  * finally ORs 2 into the flag word. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL for one commit (m7-ps1split1fix r1): re-promoted in the next commit with the declared flag word on PC (PS1_OR_WORD_VIA). */
+/* FAKEMATCH(ps1-split, D7, edited body): the f2C high half through PS1_GET_WORD_HI_S16, and the final OR of 2 into the declared flag word f4F4 through PS1_OR_WORD_VIA, which the original makes through the record tail base at 0x4E0 (+0x14); PC: the declared word (R1, user 2026-11-19). That base is formed before func_8004B414 and used once after the later calls (D7, refused 2026-11-02). Functest st13_func_8010103C. */
 void func_8010103C(StgRec *r) {
     StgMove *m;
-    StgSubTail *sub;
+    u8 *tail;
     s32 ground_y;
 
-    sub = (StgSubTail *)((u8 *)r + 0x4E0); /* PS1-layout: the sub-record at 0x4E0 */
+    tail = (u8 *)r + 0x4E0; /* PS1-layout: the record tail at 0x4E0, the base the original ORs f4F4 through */
     r->f4F4 = 0;
     if (func_8004B414((u8 *)r) & 0xF00) {
         r->f4F4 |= 1;
@@ -579,12 +578,9 @@ void func_8010103C(StgRec *r) {
             r->pos.y = ground_y;
             STG_SET_HALF_PAIR_WORD(r->f38.x, r->f38.y, (u32)ground_y << 0x10);
         }
-        PS1_OR_HALF_PAIR_WORD(sub->f14, sub->f16, 2);
+        PS1_OR_WORD_VIA(tail, 0x14, r->f4F4, 2);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_8010103C);
-#endif
 
 void func_80101174(StgRec *);
 void func_801011FC(StgRec *);
@@ -1995,18 +1991,17 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103B44);
  * bits. When byte +0x74 is 0 it reads func_80048E6C. If that height differs from the s16 at +0x2E, then with byte +0x75 equal to 0 pos and
  * fix are restored from pos2 and fix2 and 4 is ORed into the flag word; if it is equal, the height is stored in pos.y and (<< 16) in the
  * word at +0x38. In that +0x74 == 0 case it ORs 2 into the flag word. It then restores the halfword at +0x54. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL for one commit (m7-ps1split1fix r1): re-promoted in the next commit with the declared flag word on PC (PS1_OR_WORD_VIA). */
+/* FAKEMATCH(ps1-split, D7, edited body): the high half of f2C through PS1_GET_WORD_HI_S16, and the final OR of 2 into the declared flag word fEC through PS1_OR_WORD_VIA, which the original makes through the block base at 0xCC (+0x20); PC: the declared word (R1, user 2026-11-19). That base is formed before func_8004B414 and used once after the later calls (D7, refused 2026-11-02). Functest st13_func_80103C20. */
 void func_80103C20(StgRec *rec) {
     StgMove *m;
     u16 saved_f54; /* NEEDED: u16; a u32 or s32 local changes one line */
-    StgSubCC *blk;
+    u8 *blk;
     s32 ground_y;
 
     saved_f54 = rec->f54;
     rec->f54 = 0;
     rec->fEC = 0;
-    blk = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout: the block at 0xCC */
+    blk = (u8 *)rec + 0xCC; /* PS1-layout: the block at 0xCC, the base the original ORs fEC through */
     if (func_8004B414((u8 *)rec) & 0xF00) {
         rec->fEC |= 1;
     }
@@ -2023,13 +2018,10 @@ void func_80103C20(StgRec *rec) {
             rec->pos.y = ground_y;
             STG_SET_HALF_PAIR_WORD(rec->f38.x, rec->f38.y, (u32)ground_y << 0x10);
         }
-        blk->f20 |= 2;
+        PS1_OR_WORD_VIA(blk, 0x20, rec->fEC, 2);
     }
     rec->f54 = saved_f54;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103C20);
-#endif
 
 
 /* Sets fF8 = 0, copies the 8 bytes of pos to +0xF0 and subtracts 0x28 from the halfword at +0xF2, then calls
