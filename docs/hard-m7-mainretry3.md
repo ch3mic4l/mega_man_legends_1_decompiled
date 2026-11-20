@@ -223,7 +223,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_80062118` | `main/game_8005ECE0` | 57 | 340 / 356 | `hard-m7-mainasm3.md:8` | eligible |
 | `func_8006227C` | `main/game_8005ECE0` | 55 | 248 / 236 | `hard-m7-mainbig4.md:18` | eligible |
 | `Island_map_marker_draw` | `main/game_8006259C` | 52 | 352 / 352 | `hard-m7-mainfourth1.md:13` | eligible |
-| `func_80063334` | `main/game_80063058` | 4 | 720 / 720 | `hard-m7-statefam1.md:16` | excluded: device-bound: constant 2 assignment in hold comparison (docs/hard-m7-statefam1.md:59-62) |
+| `Dbg_menu_step_headgear` | `main/game_80063058` | 4 | 720 / 720 | `hard-m7-statefam1.md:16` | excluded: device-bound: constant 2 assignment in hold comparison (docs/hard-m7-statefam1.md:59-62) |
 | `func_80063BC8` | `main/game_80063BA8` | 5 | 100 / 104 | `hard-m7-mainseventh1.md:19` | excluded: UB: negative subscript before declared object (docs/hard-m7-mainseventh1.md:18-19) |
 | `func_80063C30` | `main/game_80063BA8` | 31 | 704 / 704 | `hard-m7-mainseventh1.md:18` | excluded: UB: negative subscript before declared object (docs/hard-m7-mainseventh1.md:18-19) |
 | `func_8006430C` | `main/game_80064060` | 120 | 1056 / 1040 | `hard-ptrorder.md:590` | excluded: over 1,000 B |

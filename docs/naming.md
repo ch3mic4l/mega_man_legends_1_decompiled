@@ -593,6 +593,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80063334` | `Dbg_menu_step_headgear` | func | behaviour: D_8008DBE0 slot 2; the two labels at D_8008DCF8 identify the headgear option; syncs f16A with sound entry selection. |
+| `0x80063604` | `Dbg_menu_step_pad_layout` | func | behaviour: D_8008DBE0 slot 3; D_8008DD18 has two layout rows and Actor_pad_masks_load applies the selected row. |
+| `0x80063058` | `Dbg_menu_step_normal_weapon` | func | behaviour: D_8008DBE0 slot 0; the two rows at D_8008DCD8 select the mode used for normal weapon dispatch at func_80042734. |
 | `0x800150E0` | `Motion_step_object` | func (proposed) | Behaviour (m7-mainname1 r1). Active state from `func_80014AC0` and slot 1 of `D_80082104`. Steps `Motion_script_run`, applies velocity and handles sound and animation. The coordinate update shifts signed velocity values; reviewing that expression is outside the naming pass. |
 | `0x80021548` | `Map_scan_rows` | func | behaviour: alternate yaw path of func_80020BB4; walks rows, clips column spans and sends nonzero tiles to Map_cell_cull. |
 | `0x8005C9BC` | `Hud_draw_life_gauge` | func | Behaviour (m7-mainname1 r1). Called by `func_8005C2B8` when HUD bit 1 is set. Selects the gauge frame, uses the maximum-life halfword at 0x800B5260 for its height and the current-life halfword at 0x800B521E for the fill. Draws each part with `func_8005D298`. |
@@ -2306,11 +2309,11 @@ Six overlay functions became MATCHING and got their comment, role names for loca
 `func_80025874` (m7-mainuntried2) got its comment and readable parameter (`block`, the model block) and local comments ("The naming pass" above). **Not renamed**: it is the tile-map sibling of `func_80023E1C` (a ModelFn that walks a block's 8-byte entries through `func_80025900`), but what the entries draw on screen was not seen. `i` is the head word first and then the counter, as in the sibling (the reuse is what gives the asm's register order).
 
 ### m7-statefam1 (2026-10-28)
-Four cursor-menu steps (FUNCTIONAL in r1; three MATCHING since the -G0 cut and r2, `func_80063334` FUNCTIONAL again since r3: its only matching forms use a constant-in-a-local device) in `game_80063058.c`; the menu's purpose is unconfirmed, so the functions keep their `func_` names. Types in `include/dbgmenu.h` (`DbgMenuRec`, `DbgMenuSub`) and `include/cornerrec.h` (`CornerRec`, shared with `func_800425FC`).
+Four cursor-menu steps (FUNCTIONAL in r1; three MATCHING since the -G0 cut and r2, `func_80063334` FUNCTIONAL again since r3: its only matching forms use a constant-in-a-local device) in `game_80063058.c`; their purpose was unconfirmed at the time of the conversion. Types in `include/dbgmenu.h` (`DbgMenuRec`, `DbgMenuSub`) and `include/cornerrec.h` (`CornerRec`, shared with `func_800425FC`).
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
-| `main 0x80063058`, `0x80063334`, `0x80063604`, `0x800638D8` | same | func | kept: a cursor step of a two-row menu (state byte, cursor `cur`, last-selected row `prev`); the menu is unknown. Parameter `rec`, locals `sub`, `pl` (`PL_WORK`), `sel`, `i`; short comments added in r2 (the first describes the step, the others name their sub-record) |
+| `0x800638D8` | `func_800638D8` | locals | D_8008DBE0 slot 4 and two size rows at D_8008DD38; the affected object is unverified. Added a short comment and cursor locals. |
 
 ### m7-mainretry2 (2026-10-28)
 | Address | Kept name | Kind | Source |

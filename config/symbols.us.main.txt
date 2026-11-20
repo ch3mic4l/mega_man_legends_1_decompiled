@@ -322,3 +322,6 @@ Map_wall_resolve_xy = 0x8004FBE8; // type:func
 Stage_choice_setup = 0x8003B5B4; // type:func
 Map_scan_columns = 0x80021258; // type:func
 Map_scan_rows = 0x80021548; // type:func
+Dbg_menu_step_normal_weapon = 0x80063058; // type:func
+Dbg_menu_step_pad_layout = 0x80063604; // type:func
+Dbg_menu_step_headgear = 0x80063334; // type:func

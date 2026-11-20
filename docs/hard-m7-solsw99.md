@@ -1,7 +1,7 @@
 # m7-solsw99 r1: bounded FUNCTIONAL-to-MATCHING retries
 
 Base: `897f4a11d801ea639da51f2c7fd929d30d2514c4`; branch `solsw99`.
-`func_800331A0` and `func_80063334` are promoted to plain C; other production bodies and all existing
+`func_800331A0` and `Dbg_menu_step_headgear` are promoted to plain C; other production bodies and all existing
 fixtures are retained. No compiler setting, public prototype, shared type,
 symbol, claim row or foreign source file was changed.
 No permuter, farm test or local PC test ran.
@@ -28,7 +28,7 @@ result against the expected object with the fresh linked ELF and original
 symbol resolver. Every trial has an isolated control. No by-name fallback,
 generated search or ASM-versus-ASM score is credited as a C improvement.
 
-## Initial miss, subsequently promoted: func_80063334
+## Initial miss, subsequently promoted: Dbg_menu_step_headgear
 
 Prior: `hard-m7-statefam1.md`, `hard-m7-retry11a.md`,
 `hard-m7-retry11b.md` and `hard-m7-solsw70.md`. Earlier parked hold constants,
@@ -111,7 +111,7 @@ resolved whole-unit NON_MATCHING lines / score / built:original bytes.
 | `Pose_slot` | No standalone function symbol | Untried helper. Static inline within `func_800329D4`'s FUNCTIONAL group, called twice by that non-pool function. No parent conversion or helper edit is authorized. |
 | `func_800331A0` | 0 / 0 / 512:512 | MATCHING: the resumed original-sibling audit below proves the whole sp+0x30..0x37 gap with func_800329D4. Earlier narrower pose audits missed that decoder; `hard-m7-mainsecond2.md`, `hard-m7-solsw33.md`, `hard-m7-retry12b.md`. |
 | `func_80035508` | 0 / 0 / 232:232 | Untried: unused `sxy[1]` frame word; replacing it with a vector is the same padding device. `hard-m7-retry12b.md`, `hard-m7-solsw53.md`, `hard-m7-solsw59.md`. |
-| `func_80063334` | 4 / 275 / 720:720 | MATCHING in the resumed pass below: ascending independent row-colour stores retain the hold immediate naturally; no parked constant. |
+| `Dbg_menu_step_headgear` | 4 / 275 / 720:720 | MATCHING in the resumed pass below: ascending independent row-colour stores retain the hold immediate naturally; no parked constant. |
 | `func_80063BC8` | 5 / 125 / 100:104 | Fresh miss above. No negative subscript or new extern alias. |
 | `func_80062CF0` | 5 / 265 / 872:872 | Fresh misses above. Early row read across a clear is not an opaque-call load. |
 | `func_8001E4C4` | 6 / 38 / 140:140 | Fresh miss in the resumed pass below: second cursor/counter saved registers still swap. Earlier sentinel, loop, counter width, cursor, goto and complete update arms are logged in `hard-m7-retry12c.md`, `hard-m7-solsw29.md`, `hard-m7-solsw50.md`. |
@@ -466,7 +466,7 @@ No new type or declaration is retained.
 | `byte_deserialization_consumed_flags` | 16 | 718 | 704 / 704 |
 
 
-## Resumed promotion: func_80063334
+## Resumed promotion: Dbg_menu_step_headgear
 
 The closest four-line miss was revisited after the initial guard-exit probe.
 The successful form changes only the two colour stores' traversal from row 1
