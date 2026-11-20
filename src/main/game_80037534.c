@@ -1245,7 +1245,7 @@ extern s32 D_800A3980[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800A3984[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Camera setter: copies the 16-byte vector `vec` to D_800A39C0 and stores the three words D_800A397C, D_800A3980, D_800A3984 (val0..val2). */
-void func_80039C54(s32 *vec, s32 val0, s32 val1, s32 val2) {
+void func_80039C54(VECTOR *vec, s32 val0, s32 val1, s32 val2) {
     memcpy(D_800A39C0, vec, 16);
     D_800A397C[0] = val0;
     D_800A3980[0] = val1;
