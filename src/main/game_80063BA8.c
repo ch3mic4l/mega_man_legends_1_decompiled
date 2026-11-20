@@ -20,26 +20,14 @@
 #include "cdqueue.h"
 #include "dbgmenu.h"
 #include "cornerrec.h"
+#include "reqrec.h"
 
 
-/* The request record D_800987B0 (PS1-layout, 12 bytes) that func_80063BC8 posts and func_80063C30 steps: the active byte (+0), the request
- * flags (+1), the phase (+2; func_80063C30 steps its low byte), the two arguments of func_80053A08 (+4, +5), a halfword cleared with the
- * post (+6) and the posted value (+8). */
-typedef struct {
-    u8 active;  /* 0x00 */
-    u8 flags;   /* 0x01 */
-    s16 phase;  /* 0x02 */
-    u8 arg_a;   /* 0x04 */
-    u8 arg_b;   /* 0x05 */
-    s16 f06;    /* 0x06 */
-    s32 value;  /* 0x08 */
-} ReqRec;
-PS1_LAYOUT(ReqRec, 12);
 extern ReqRec D_800987B0; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1, user 2026-11-19) */
 
-/* Clears the three words of the 12-byte request record at D_800987B0 (the named field macros: one word store each on PS1). */
+/* Clears the three words of the 12-byte request record at D_800987B0 (the named field macros: one word store each on PS1; include/reqrec.h). */
 void func_80063BA8(void) {
-    PS1_SET_BYTE_BYTE_HALF(D_800987B0.active, D_800987B0.flags, D_800987B0.phase, 0, 0, 0);
+    PS1_SET_BYTE_QUAD(D_800987B0.active, D_800987B0.flags, D_800987B0.phase, D_800987B0.f03, 0, 0, 0, 0);
     PS1_SET_BYTE_BYTE_HALF(D_800987B0.arg_a, D_800987B0.arg_b, D_800987B0.f06, 0, 0, 0);
     D_800987B0.value = 0;
 }
@@ -47,7 +35,7 @@ void func_80063BA8(void) {
 extern s8 D_800C1B10[]; /* Game_work: the state byte */
 
 /* Posts a request into the record D_800987B0 while the state byte of Game_work is 3: the flags byte, the phase 2 when flags bit 1 is set
- * (else 0), the two arguments, the halfword +6 cleared, the value; the active byte is set first. */
+ * (else 0) with +3 cleared, the two arguments, the halfword +6 cleared, the value; the active byte is set first. */
 void func_80063BC8(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
     ReqRec *req = &D_800987B0; /* the record address the asm holds in $t0 from the top, for the four later fields */
 
@@ -55,9 +43,9 @@ void func_80063BC8(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
         D_800987B0.active = 1;
         D_800987B0.flags = flags;
         if (flags & 2) {
-            D_800987B0.phase = 2;
+            PS1_SET_BYTE_PAIR(D_800987B0.phase, D_800987B0.f03, 2, 0);
         } else {
-            D_800987B0.phase = 0;
+            PS1_SET_BYTE_PAIR(D_800987B0.phase, D_800987B0.f03, 0, 0);
         }
         req->arg_a = arg_a;
         req->arg_b = arg_b;
@@ -81,25 +69,25 @@ extern s32 D_80098A58[];
  * D_80098A58 no longer holds the request off, then apply the flags (4, 8, 0x10: bit 1, +0xA, +0x449) and clear the active byte. */
 void func_80063C30(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *req = (u8 *)&D_800987B0; /* PS1-layout */
+    ReqRec *req = &D_800987B0;
 
-    if ((s8)req[0] == 0) {
+    if ((s8)req->active == 0) {
         return;
     }
-    switch ((s8)req[2]) {
+    switch ((s8)req->phase) {
     case 0:
         pl->f09 = 0x10;
         pl->f0A = 0;
         pl->f184 = 0;
         pl->f44D = 0;
-        req[2]++;
-        func_80053A08(req[4], req[5]);
-        if ((req[1] & 0x10) != 0) {
+        req->phase++;
+        func_80053A08(req->arg_a, req->arg_b);
+        if ((req->flags & 0x10) != 0) {
             pl->f449 = 1;
         }
         break;
     case 1:
-        if ((req[1] & 1) != 0) {
+        if ((req->flags & 1) != 0) {
             pl->f00 &= 0xFD;
         } else {
             pl->f00 |= 2;
@@ -107,28 +95,28 @@ void func_80063C30(void) {
         if ((u8)(pl->f09 - 0xB) < 2) {
             Moji_work_stop_all();
         }
-        if ((D_80098A58[0] & D_8008DD54[req[4]]) != 0) {
+        if ((D_80098A58[0] & D_8008DD54[req->arg_a]) != 0) {
             break;
         }
-        if ((req[1] & 4) == 0) {
+        if ((req->flags & 4) == 0) {
             pl->f00 |= 2;
         }
-        if ((req[1] & 8) == 0 && pl->f09 == 0x10) {
+        if ((req->flags & 8) == 0 && pl->f09 == 0x10) {
             pl->f0A++;
         }
-        if ((req[1] & 0x10) != 0) {
+        if ((req->flags & 0x10) != 0) {
             pl->f449 = 0;
         }
-        req[0] = 0;
+        req->active = 0;
         break;
     case 2:
         pl->f184 = 0;
         pl->f44D = 0;
-        req[2]++;
-        func_80053A08(req[4], req[5]);
+        req->phase++;
+        func_80053A08(req->arg_a, req->arg_b);
         break;
     case 3:
-        if ((req[1] & 1) != 0) {
+        if ((req->flags & 1) != 0) {
             pl->f00 &= 0xFD;
         } else {
             pl->f00 |= 2;
@@ -136,11 +124,11 @@ void func_80063C30(void) {
         if ((u8)(pl->f09 - 0xB) < 2) {
             Moji_work_stop_all();
         }
-        if ((D_80098A58[0] & D_8008DD54[req[4]]) != 0) {
+        if ((D_80098A58[0] & D_8008DD54[req->arg_a]) != 0) {
             break;
         }
         pl->f00 |= 2;
-        req[0] = 0;
+        req->active = 0;
         break;
     }
 }
