@@ -1990,7 +1990,7 @@ void func_8010F600(StgRec *obj, u8 *record_bytes) {
     StgPos32 scale;
     /* NEEDED (formlint plain variants): local i: s8 -> s32: 27 differing lines, size 292 -> 296 B.
      */
-    s8 i;
+    s8 i; /* the asm sign-extends the counter after each step (`sll s0,s1,24` / `sra`): a byte counter */
     s32 offset;
     SVECTOR *vec;
 
