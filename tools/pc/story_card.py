@@ -49,7 +49,7 @@ SPECIAL_SLOT, SPECIAL_ON, SPECIAL_ARMED, SPECIAL_ALLOWED = 0x1DA, 0x1D8, 0x1DF, 
 EQUIPMENT = {
     # m7-segroute10: Roll development (SUPPORT, STFF_FD.MSG entry 0x33) grants
     # 0x521 through Moji_cmd_9A_sce_flag_set; Start_choice_toggle_setting enables the setting.
-    # func_8003DA34 / func_8003DC5C use bit 0 for the stronger jump.
+    # Actor_action_jump / func_8003DC5C use bit 0 for the stronger jump.
     "jump-springs": {"parts": (), "jump_booster": True},
     # m7-segroute6: a late loadout for the Main Gate fight (st1a arena 15): attack parts 0x502 and 0x505 plus 0x514 in the
     # third slot, the life-gauge item, the damage cut on with all three of its flags, and special weapon slot 13 (shl_0d) at
@@ -66,7 +66,7 @@ EQUIPMENT = {
 }
 # m7-segroute11: the same forged loadout plus owned and enabled Jump Booster.
 # START-screen equipment choice 3 (Start_choice_toggle_setting) toggles Player_work +0x16B bit 0;
-# func_8003DA34 uses that bit to select the higher jump. No story flags are added.
+# Actor_action_jump uses that bit to select the higher jump. No story flags are added.
 EQUIPMENT["lake"] = {**EQUIPMENT["maingate"], "jump_booster": True}
 # m7-segroute11: trade part 0x502 for 0x512 to sustain fire in both Lake boat
 # encounters. Levels still come from the user's executable, not a forged table.

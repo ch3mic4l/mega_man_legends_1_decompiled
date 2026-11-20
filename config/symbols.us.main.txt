@@ -335,3 +335,7 @@ Actor_action_leap_sideways = 0x8003E224; // type:func
 Start_choice_refill_life = 0x8005F3D0; // type:func
 Card_format_step = 0x80066F40; // type:func
 Game_format_play_time = 0x800679B8; // type:func
+Actor_step_scripted_pose = 0x80041B8C; // type:func
+Actor_action_jump = 0x8003DA34; // type:func
+Actor_action_choose_idle = 0x8003F5D8; // type:func
+Actor_action_clear_obstruction = 0x8003E4A8; // type:func

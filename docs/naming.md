@@ -593,6 +593,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8003E4A8` | `Actor_action_clear_obstruction` | func | Behaviour (m7-mainname1 r1). `D_80089FA4[0xA]` is selected by the nonzero direction from map probe `func_8004AF28` in `Actor_action_step`. Moves the actor in that direction and advances once the probe clears. |
+| `0x8003F5D8` | `Actor_action_choose_idle` | func | Behaviour (m7-mainname1 r1). Slot 0 of `D_80089FF8` through `Actor_action_step`, paired with `Actor_action_stand` in the body table. Checks targeting, held and newly pressed buttons and tries weapon and movement starters. |
+| `0x8003DA34` | `Actor_action_jump` | func | Behaviour (m7-mainname1 r1). `func_800406A8` enters slot 7 of `D_80089FA4` on a newly pressed jump button. After the take-off animation it sets negative vertical speed, steers with `Actor_stick_step` and applies a stronger deceleration after release. |
+| `0x80041B8C` | `Actor_step_scripted_pose` | func | Behaviour (m7-mainname1 r1). Slot 3 of `D_80089F94` through `func_8003C418`. The item pickup in `st0d/text_80104C9C.c` sets player mode 3 and writes the request at +0x448. The handler holds the saved pose until the scene returns the actor to mode 1. |
 | `0x80067B7C` | `Moji_format_stage_clock` | func (proposed) | Behaviour (m7-mainname1 r1). st15/text.c calls it before opening the clock text; the stage's elapsed counter is converted to glyphs with D_8008D028. The rename reaches st15. |
 | `0x80066F40` | `Card_format_step` | func | Behaviour (m7-mainname1 r1). D_8008FD20[4] is the save/load screen route for this step. It polls with Card_probe and runs Card_format after a confirmed save-side request. |
 | `0x8003E224` | `Actor_action_leap_sideways` | func | Behaviour (m7-mainname1 r1). Actor_action_step dispatches D_80089FA4[9]. func_80040710 and func_80040764 select the side. The handler first applies signed sideways speed, then forward movement with gravity and a landing transition. |
@@ -2272,7 +2276,7 @@ parameter `arg1` became `request`.
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
-| `0x80040B68` | same | func | kept: picks one of four func_80040E00 requests (0 / 2 accept and set +0x178, 4 / 6 hand on) from the held bits +0x11C against +0x13A / +0x13C and the state bytes +0x175..+0x177; what the requests do in game is not known, so a name would guess |
+| `0x80040B68` | `Actor_try_weapon_request` | func (proposed) | Behaviour (m7-mainname1 r1). The action choosers ask this handler to start the normal or special weapon from the held masks or queued request. Weapon indexes +0x171 and +0x170 feed the same normal and special paths in `game_800426F8.c`. Sends accepted requests to `func_80040E00` and clears the queue. Naming the call exposed interchangeable local widths in func_8003FE1C and func_8003FFB0. |
 
 ### The farmhits24 conversions (m7-farmhits24 r1, 2026-10-27): names kept
 Six overlay functions became MATCHING and got their comment, role names for locals and parameters, and (for `func_801189B4`) an `s32` return type. All names are kept: the comments say what each function does to its record, but what the records are in the game (effect, event, object kind) was not seen, so a name would claim more than the code shows.

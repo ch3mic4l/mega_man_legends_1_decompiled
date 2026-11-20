@@ -1102,19 +1102,14 @@ void Actor_action_side_step(u8 *rec) {
 
 void Actor_stick_step(u8 *rec, s16 idx);
 
-/* One step of the scripted action of a player record by its phase byte +0xA (the action +9 is the one Actor_stick_step sets to 8 with phase 6 when the feet leave the ground).
- * Phase 0 clears the stick state (+0x112, +0x116, +0xB4 and, unless the mask +0x11C meets +0x148, +0x48), starts animation 0x10 (Actor_action_flags_reset keeps +0xAC/+0xA4 in +0x104/+0x100
- * first). Phase 1, once the signed byte +0xA7 is -1: +0x74 = 1, +0xAD = +0xAC, +0x46 = -0x320 or -0x1C0 by bit 0 of +0x16B, animation 0x11, one stick step (E068 with index 0), sound 0x92.
- * Phase 2 steps the stick with the index +0x112; with the mask meeting +0x138 it adds 0x30 to +0x46 and, when that is not negative, starts animation 0x12 and skips to phase 4, else
- * phase 3. Phase 3 steps and adds 0x240 to +0x46 while -vertical_speed >= 0x241, else animation 0x12, +0x46 = 0, phase 5. Phase 4 starts animation 0x12 and runs phase 5, which steps and adds 0x30
- * to +0x46. Phase 6 and anything above: nothing. The mask is the halfword loaded at entry.
- * MATCHING (m7-farmperm3, from a farm permuter best of score 5; the native test src/pc/functest/func_8003DA34.c stays). Two things made it: an explicit `case 6:` before default (the original's
- * table has seven entries; without it the range test is `sltiu 6`), and phase 2's sum stored and kept in one expression, h = (*(s16 *)(rec + 0x46) = ... + 0x30). */
+/* Actor action 7, started by func_800406A8 on the jump button. Wait for the take-off animation,
+ * then set upward speed and steer with Actor_stick_step. Releasing the button shortens the rise.
+ * The seven jump-table slots include an explicit empty case 6. */
 /* PS1-layout */
-void func_8003DA34(u8 *rec) {
-    /* mask is u16 (u32 or s32 is 2 differing lines) and h is s16 (s32 is 31 differing lines: the sign extension of the stored sum) */
-    u16 mask = *(u16 *)(rec + 0x11C); /* PS1-layout */
-    s16 h;
+void Actor_action_jump(u8 *rec) {
+    /* held_buttons is u16 (u32 or s32 is 2 differing lines) and vertical_speed is s16 (s32 is 31 differing lines: the sign extension of the stored sum) */
+    u16 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout */
+    s16 vertical_speed;
 
     switch (rec[0xA]) {
     case 0:
@@ -1122,7 +1117,7 @@ void func_8003DA34(u8 *rec) {
         *(s16 *)(rec + 0x116) = 0;
         *(s16 *)(rec + 0xB4) = 0;
         rec[0xA] = rec[0xA] + 1;
-        if (!(mask & *(u16 *)(rec + 0x148))) {
+        if (!(held_buttons & *(u16 *)(rec + 0x148))) { /* PS1-layout */
             *(s16 *)(rec + 0x48) = 0;
         }
         Actor_action_flags_reset(rec);
@@ -1146,9 +1141,9 @@ void func_8003DA34(u8 *rec) {
         break;
     case 2:
         Actor_stick_step(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
-        if (mask & *(u16 *)(rec + 0x138)) {
-            h = (*(s16 *)(rec + 0x46) = *(u16 *)(rec + 0x46) + 0x30); /* PS1-layout */
-            if (h >= 0) {
+        if (held_buttons & *(u16 *)(rec + 0x138)) { /* PS1-layout */
+            vertical_speed = (*(s16 *)(rec + 0x46) = *(u16 *)(rec + 0x46) + 0x30); /* PS1-layout */
+            if (vertical_speed >= 0) {
                 Actor_anim_request(rec, 0x12, 0, 1);
                 rec[0xA] = rec[0xA] + 2;
             }
@@ -1158,9 +1153,9 @@ void func_8003DA34(u8 *rec) {
         break;
     case 3:
         Actor_stick_step(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
-        h = *(s16 *)(rec + 0x46);
-        if (-h >= 0x241) {
-            *(s16 *)(rec + 0x46) = h + 0x240;
+        vertical_speed = *(s16 *)(rec + 0x46); /* PS1-layout */
+        if (-vertical_speed >= 0x241) {
+            *(s16 *)(rec + 0x46) = vertical_speed + 0x240; /* PS1-layout */
         } else {
             Actor_anim_request(rec, 0x12, 0, 1);
             *(s16 *)(rec + 0x46) = 0;
@@ -1194,7 +1189,7 @@ void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
     *(s16 *)(rec + 0xA) = 2;              \
     Actor_anim_request(rec, 0x17, 0, 0)
 
-/* The sibling of func_8003DA34: one step of a second scripted action of a player record by its phase byte +0xA (a jump table of eight entries). The mask is the halfword +0x11C
+/* The sibling of Actor_action_jump: one step of a second scripted action of a player record by its phase byte +0xA (a jump table of eight entries). The mask is the halfword +0x11C
  * loaded at entry. Phase 0: +0x74 = +0x44D = 1, the phase + 2, +0xAD = +0xAC, +0x46 = -0x320 or -0x1C0 by bit 0 of +0x16B, +0x48 = 0 unless the mask meets the halfword at
  * +0x148 + 8 * (the signed byte +0x112), func_800423C8, animation 0x14 (forced), one stick step (Actor_stick_step) and sound 0x92. Phases 1 and 2: stick step, then with the mask
  * meeting +0x138 add 0x30 to +0x46 and, when that is not negative, animation 0x15 (forced) and the phase + 3; with it clear the phase + 1. Phase 3: stick step, then +0x46 += 0x240
@@ -1493,11 +1488,11 @@ void Actor_action_leap_sideways(u8 *rec) {
     Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
 }
 
-/* An actor record's step on the phase byte +0xA. Phase 0 shifts the fixed-point position (+0x1C, +0x20, +0x24) by the direction +0xB (1..8), sends a
- * command built by func_80042528, rounds the position, starts animation 0x12 and clears the speeds +0x44..+0x48; 1 starts animation 0x13 and
- * advances; 2 waits for +0xA7 = -1, then sets +0x9 = 8 and phase 6. */
-void func_8003E4A8(u8 *rec) {
-    u8 *cmd;
+/* Action 10. Actor_action_step supplies the displacement direction from the map collision
+ * probe. The first phase moves the actor away from the obstruction and queues a command at
+ * the resulting position. The next phase starts the follow-up animation when the probe clears. */
+void Actor_action_clear_obstruction(u8 *rec) {
+    u8 *effect_record;
 
     switch (rec[0xA]) { /* PS1-layout */
     case 0:
@@ -1539,9 +1534,9 @@ void func_8003E4A8(u8 *rec) {
             *(s32 *)(rec + 0x20) += 0x200000; /* PS1-layout */
             break;
         }
-        cmd = func_80031618();
-        if (cmd != 0) {
-            func_80042528((struct PosSrc *)rec, (struct PosDst *)cmd, 0);
+        effect_record = func_80031618();
+        if (effect_record != 0) {
+            func_80042528((struct PosSrc *)rec, (struct PosDst *)effect_record, 0);
         }
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
         Actor_anim_request(rec, 0x12, 0, 0);
@@ -2107,20 +2102,21 @@ s32 func_8004030C(u8 *rec, s32 use_edge);
 s32 func_800405F4(u8 *rec);
 s32 func_80040574(u8 *rec);
 
-/* The per-frame action chooser of an actor record: the pad words +0x11C/+0x11E against the button masks at +0x124..+0x13C pick one of the action
- * starters in turn (the first to answer non-zero ends it); with no button, and +0x176 & 3 clear, only func_80040574 runs. */
-void func_8003F5D8(u8 *rec) {
-    u32 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
-    u32 edge = *(u16 *)(rec + 0x11E); /* PS1-layout */
+/* Choose an action from idle (slot 0 of D_80089FF8). Track the target, then check weapon
+ * requests and movement starters against the held buttons and the newly pressed direction.
+ * Run the hold timer when no starter takes over. */
+void Actor_action_choose_idle(u8 *rec) {
+    u32 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout */
+    u32 pressed_buttons = *(u16 *)(rec + 0x11E); /* PS1-layout */
 
     if (func_80040AEC(rec) != 0 || Actor_seek_target(rec) != 0) {
         rec[0x44A] = 0;
         return;
     }
-    if (edge & ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E)))) {
+    if (pressed_buttons & ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E)))) { /* PS1-layout */
         rec[0xB] = 0;
     }
-    if ((held & (*(u16 *)(rec + 0x138) | ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E))) |
+    if ((held_buttons & (*(u16 *)(rec + 0x138) | ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E))) | /* PS1-layout */
                  (*(u16 *)(rec + 0x13A) | *(u16 *)(rec + 0x13C)) | (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) ||
         (rec[0x176] & 3) != 0) {
         rec[0x44A] = 0;
@@ -2172,7 +2168,7 @@ typedef struct {
 } ActStand;
 PS1_LAYOUT(ActStand, 0x178);
 
-/* The action chooser of an actor record while it stands (the second one next to func_8003F5D8): unless Actor_seek_target answers, a pad word +0x11C that shares a bit with the masks
+/* The action chooser of an actor record while it stands (the second one next to Actor_action_choose_idle): unless Actor_seek_target answers, a pad word +0x11C that shares a bit with the masks
  * +0x124/+0x126/+0x12C/+0x12E/+0x138/+0x13A/+0x13C runs func_80040B68(rec, 0) and the action starters func_800406A8, func_80040380, func_800404FC(rec, 0) (the first to answer non-zero ends it),
  * then (byte +0x174 & 0xC0 and byte +0x177 clear) func_800402C4 and func_8004030C(rec, 0). Any that leaves it standing sets the state: with byte +0xB set the mask +0x124, else +0x126, picks
  * the next step (byte +9 = 2, halfword +0xA = 0, byte +0x112 = 0 or 2) unless the mask +0x134 also matches; no matching mask (or no button at all) puts byte +9 and halfword +0xA to 0. */
@@ -2468,6 +2464,7 @@ void func_8003FFB0(u8 *rec) {
 
 s32 func_80040818(u8 *rec);
 s32 func_80040710(u8 *rec);
+
 s32 func_80040B68(u8 *rec, s32 request);
 
 /* An action handler of an actor record (PS1-layout; D_80089FF8 entries 7 and 8): when func_80040818 answers 0, and the mode byte +0x74 is not 0, or +0xA is
@@ -3473,15 +3470,12 @@ void Actor_state_save(u8 *rec) {
 }
 
 
-/* Per-state step of an actor record (PS1-layout, state byte +9). State 0 saves three blocks of the record (8 bytes at +0x14, 16 at +0x1C, 8 at
- * +0x54) to +0x438, +0x428 and +0x440 and marks +0x448 as 0xFF, then runs state 1: Actor_action_flags_reset, +0xBD := 0x40, state 2. State 2 copies the
- * blocks to +0x2C, +0x34 and +0x5C (the first block's bytes 0..7 are +0x14), keeps the animation +0xAC in +0xAD, restores the three blocks from
- * the saved copies, clears bit 3 of +0xBD, and when the saved animation byte +0x448 is not 0xFF starts that animation (Actor_anim_request with force)
- * when it differs from the running one (+0xAC) or +0xA7 is -1, then forgets it; a set sign bit of +0xA6 plays sound 0x90. State 3 calls
- * func_800423C8, sets the word +8 to 1 and +0xBD to 8. func_80051BAC ends every path. */
-void func_80041B8C(ActRec *act) {
+/* Actor mode 3. Hold the saved position and rotation while a scene drives animation requests
+ * through the byte at +0x448. On release, restore actor mode 1 and its status flag.
+ * Call func_80051BAC each frame. Record accesses use the PS1 layout. */
+void Actor_step_scripted_pose(ActRec *act) {
     u8 *rec = (u8 *)act;
-    u32 saved;
+    u32 requested_animation;
 
     switch (rec[9]) {
     case 0:
@@ -3504,13 +3498,13 @@ void func_80041B8C(ActRec *act) {
         *(Words16 *)(rec + 0x1C) = *(Words16 *)(rec + 0x428);
         *(Bytes8 *)(rec + 0x54) = *(Bytes8 *)(rec + 0x440);
         rec[0xBD] &= 0xF7;
-        saved = rec[0x448];
-        if (saved != 0xFF) {
-            if (rec[0xAC] != saved) {
-                Actor_anim_request(rec, saved, 0, 1);
+        requested_animation = rec[0x448]; /* PS1-layout */
+        if (requested_animation != 0xFF) {
+            if (rec[0xAC] != requested_animation) { /* PS1-layout */
+                Actor_anim_request(rec, requested_animation, 0, 1);
                 rec[0x448] = 0xFF;
             } else if (*(s8 *)(rec + 0xA7) == -1) {
-                Actor_anim_request(rec, saved, 0, 1);
+                Actor_anim_request(rec, requested_animation, 0, 1);
                 rec[0x448] = 0xFF;
             }
         }

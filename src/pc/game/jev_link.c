@@ -303,7 +303,7 @@ void pc_jev_state_text(char *buf, size_t size) {
              /* m7-pcplay46: the Woods boss's defeat (st0a func_8010E254 state 3 sets 0x604 only) */
              Sce_flag_test(0x604) != 0,
              /* m7-pcplay52: the Jump Springs Roll develops from the Spring Set (0x521) and their START-screen switch, bit 0 of +0x16B
-              * (func_8003DA34: jump velocity -0x320 instead of -0x1C0) */
+              * (Actor_action_jump: jump velocity -0x320 instead of -0x1C0) */
              Sce_flag_test(0x521) != 0, pl->f16B & 1);
     if (j.foe && j.foe_records) {
         size_t used = strlen(buf);

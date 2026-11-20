@@ -313,7 +313,7 @@ static const struct {
     {"func_80031930", functest_func_80031930},
     {"func_8002EE90", functest_func_8002EE90},
     {"func_8005E144", functest_func_8005E144},
-    {"func_8003DA34", functest_func_8003DA34},
+    {"Actor_action_jump", functest_Actor_action_jump},
     {"func_8003DC5C", functest_func_8003DC5C},
     {"func_8003EEC0", functest_func_8003EEC0},
     {"Actor_turn_heading", functest_Actor_turn_heading},
