@@ -261,3 +261,17 @@ comparisons for each function.
 | `main:func_8006430C` | [Measured retry](hard-m7-codegen4.md#L30) |
 | `st05:func_80113E6C` | [Measured retry](hard-m7-codegen4.md#L31) |
 | `st1d:func_80100920` | [Measured retry](hard-m7-codegen4.md#L32) |
+
+## m7-exclretry2 r1
+
+| Function | Target bytes | Disposition | Evidence |
+|---|---:|---|---|
+| `st05:func_8010BBFC` | 272 | MATCHING | Linked MATCH as `St05_init_offset_actor`. [Typed motion and fixture](hard-m7-exclretry2.md#record-extent-and-fixture-paths) |
+| `st05:func_8011ADB4` | 492 | FUNCTIONAL | [Question 5](hard-m7-exclretry2.md#question-5), mixed widths at +0x444. |
+| `st05:func_8011CE1C` | 368 | FUNCTIONAL | [Question 5](hard-m7-exclretry2.md#question-5), child coordinate store and readback schedule. |
+| `st05:func_8011DE74` | 352 | FAKEMATCH | Linked MATCH with real kind-9 fields and F1. [Typed tail and fixture](hard-m7-exclretry2.md#record-extent-and-fixture-paths) |
+| `st13:func_8010EFD4` | 828 | excluded | branch-changed, lane6 `29ede1717` in `src/ovl/st13/text_80104F90.c`. [Census source](hard-m7-fakematch3.md#L30) |
+| `st09:func_80112E7C` | 628 | excluded | branch-changed, farmhits `c070e1a72` in `src/ovl/st09/text_80111650.c`. [Census source](hard-m7-matchsweep1.md#L32) |
+| `st19:func_801039B8` | 388 | excluded | branch-changed, farmhits `44af96fec` in `src/ovl/st19/text.c`. [Census source](hard-m7-union1.md#L46) |
+| `st00:func_80112F70` | 160 | excluded | branch-changed, lane3 `81d4e18dc` in `src/ovl/st00/text_80111718.c`. [Census source](hard-m7-frc4.md#L9) |
+| `st00:func_801164A8` | 432 | excluded | branch-changed, lane3 `81d4e18dc` in `src/ovl/st00/text_80111718.c`. [Census source](hard-m7-fakematch6.md#L16) |

@@ -7217,3 +7217,7 @@ The C tokens and FAKEMATCH markers compare equal to the scanned master tip.
   points at), as in main's `Game_step_frame`; comment shortened. The name `Support_draw_frame` stays a proposal: a rename reaches
   the functest doubles and wrap tables (`src/pc/functest/wraps.c`, `support_func_801D8490.c`) and `tools/pc/configure_pc.py`'s
   double list, beyond this task's game C.
+
+## m7-exclretry2 r1
+
+- st05 `func_8010BBFC` → `St05_init_offset_actor`. Entry 0 of `D_80130AFC` for kind 0, sub-kind 5. Builds the point at +0x374 from the record's position and heading, installs `D_80130B18`, and calls the update at `func_8010BD0C`.
