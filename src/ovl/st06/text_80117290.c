@@ -2909,7 +2909,7 @@ void func_8011D720(StgRec *r) {
     r->pos.z = z;
     *(u16 *)((u8 *)r + 0x94) = z; /* PS1-layout */
     if (r->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 48 lines (268 -> 276 B) */
+        /* kept as written: reread `r->f0F` x4 cached in a local changes 48 lines (268 -> 276 B) */
         *(u8 *)((u8 *)r + 0x96) = D_8012B6A8[*(s8 *)&r->f0F * 2]; /* PS1-layout */
         *(u8 *)((u8 *)r + 0x97) = D_8012B6AA[*(s8 *)&r->f0F * 2]; /* PS1-layout */
     } else {
@@ -3026,7 +3026,7 @@ void func_8011DAC0(StgRec *r) {
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     if (r->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 31 lines (332 -> 336 B) */
+        /* kept as written: reread `r->f0F` x4 cached in a local changes 31 lines (332 -> 336 B) */
         *(u8 *)((u8 *)r + 0x96) = D_8012B6A8[*(s8 *)&r->f0F * 2]; /* PS1-layout */
         *(u8 *)((u8 *)r + 0x97) = D_8012B6AA[*(s8 *)&r->f0F * 2]; /* PS1-layout */
     } else {
