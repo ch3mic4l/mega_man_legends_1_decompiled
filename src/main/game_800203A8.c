@@ -4297,7 +4297,7 @@ void func_80029B94(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: the linked halfword-array form still differs. See docs/hard-m7-gtevz1.md. */
 extern s16 D_800BAEB0[], D_800BBCF8[]; /* the 64-entry cosine and sine tables (game.c) */
 extern u8 D_800C0DC0[];                /* a 32-entry byte table (outside the gp window) */
 
@@ -4323,8 +4323,8 @@ extern u8 D_800C0DC0[];                /* a 32-entry byte table (outside the gp 
 void func_80029C18(u8 *rec, s32 flags) {
     u32 id[8];
     s32 mac[3];
-    u32 vw[6]; /* the three vertices as halfword triples, 8 bytes each */
-    s16 *vh = (s16 *)vw;
+    /* Three XYZ triples with unused upper halves in the VZ0..VZ2 loads. */
+    s16 vh[12];
     u32 sxy[3];
     u32 *p;
     u32 *slot;
@@ -4332,7 +4332,6 @@ void func_80029C18(u8 *rec, s32 flags) {
     u32 clut, w0;
 
     shift = *(u8 *)SPAD(0x74);
-    vw[0] = vw[1] = vw[2] = vw[3] = vw[4] = vw[5] = 0; /* the original leaves the unused halves as they were on the stack */
     if (shift == 0) {
         gte_ctc2(0, ((u32 *)SPAD(8))[0]);
         gte_ctc2(1, ((u32 *)SPAD(8))[1]);
@@ -4378,8 +4377,8 @@ void func_80029C18(u8 *rec, s32 flags) {
         vh[0] = *(s16 *)(rec + 8) << shift;
         vh[1] = *(s16 *)(rec + 0xA) << shift;
         vh[2] = *(s16 *)(rec + 0xC) << shift;
-        gte_lwc2(0, vw, 0);
-        gte_lwc2(1, vw, 4);
+        gte_lwc2(0, vh, 0);
+        gte_lwc2(1, vh, 4);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
         gte_swc2(25, mac, 0);
@@ -4422,12 +4421,12 @@ void func_80029C18(u8 *rec, s32 flags) {
     vh[6] = depth;
     vh[10] = depth;
     vh[9] = mac[1];
-    gte_lwc2(0, vw, 0);
-    gte_lwc2(1, vw, 4);
-    gte_lwc2(2, vw, 8);
-    gte_lwc2(3, vw, 12);
-    gte_lwc2(4, vw, 16);
-    gte_lwc2(5, vw, 20);
+    gte_lwc2(0, vh, 0);
+    gte_lwc2(1, vh, 4);
+    gte_lwc2(2, vh, 8);
+    gte_lwc2(3, vh, 12);
+    gte_lwc2(4, vh, 16);
+    gte_lwc2(5, vh, 20);
     gte_ld_wait();
     gte_rtpt();
     slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (depth >> 3);
