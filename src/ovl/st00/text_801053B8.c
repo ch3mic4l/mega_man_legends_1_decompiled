@@ -737,9 +737,7 @@ void func_80036478(u8 *, u8, u32);
 
 /* Sets an actor slot up: clears the motion and group words, sets flag 2, the size words 0x200, group flags 0x2C and
  * func_80036478 on +0x36C, takes the hit points from the descriptor table D_80098844 by f02, selects the state
- * handler row D_8011C014, state 1 with animation 0, colour 0x4210 and the byte +0xFF = -1.
- * FUNCTIONAL: a PS1 MATCH, but the byte quad at +0x384 stores into pad384/pad386 (devicelint D16) until they are renamed. */
-#ifdef NON_MATCHING
+ * handler row D_8011C014, state 1 with animation 0, colour 0x4210 and the byte +0xFF = -1. */
 void func_8010648C(StgRec *rec) {
     s32 hit_points;
 
@@ -764,7 +762,7 @@ void func_8010648C(StgRec *rec) {
     rec->f10 = 0;
     rec->f08 = 1;
     rec->f09 = 0;
-    ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     rec->f6E = hit_points;
     rec->fB0 = hit_points;
     rec->fB2 = hit_points;
@@ -772,9 +770,6 @@ void func_8010648C(StgRec *rec) {
     rec->f15E = 0x4210;
     rec->fFF = -1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010648C);
-#endif
 
 extern u32 D_8011C00C[];
 s32 func_8003648C(void *, u8 *);

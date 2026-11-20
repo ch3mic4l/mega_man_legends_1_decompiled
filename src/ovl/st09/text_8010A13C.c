@@ -96,7 +96,8 @@ s32 func_8010AA1C(StgRec *);
  * this record and func_8010AA1C accepts, then (func_80042238 true) sets the player's kind to 3 and f448 to 48; state 7 acts on f0D / f0E
  * (func_80063BC8, func_8005C150, func_8001DA8C(f0C + 0x400)); state 10 calls func_80042314 on the player, clears f184 and sets bit 1 of its f00.
  * Ends with func_80051B68 and one func_800341BC call. What the object is is not known. */
-/* FAKEMATCH(carry-temp, edited body): next carries the state byte across the f00 and f06 stores (user 2026-11-02). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: The state 7 multiply followed by division only recreates scheduling. */
 void func_8010A13C(StgRec *rec, s32 unused) {
     StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -162,8 +163,7 @@ void func_8010A13C(StgRec *rec, s32 unused) {
             } else if (v & 0x80) {
                 s32 n = ((v & 0x7F) << 8) | rec->f0E;
 
-                n = n * 10;
-                func_8005C150(2, 1, n / 10, 0);
+                func_8005C150(2, 1, n, 0);
                 func_8001DA8C((s8)rec->f0C + 0x400);
             } else if ((s8)rec->f0E == -1) {
                 func_8005C150(2, 2, 0, 0);
@@ -215,6 +215,9 @@ void func_8010A13C(StgRec *rec, s32 unused) {
     func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, (u8 *)&grp->f320, 0x04000000, 0, 0x80); /* PS1-layout */
     STG_SET_HALF_PAIR(grp->f320.vx, grp->f320.vy, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010A13C);
+#endif
 
 s32 func_8003648C(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];
@@ -553,10 +556,10 @@ void func_8003354C(u8 *);
 /* Sets the actor type, life and variant fields from the descriptor table.
  * Initializes the motion block, starts its animation and enters its first tick. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
+/* FUNCTIONAL: The exact form loads the descriptor flags before unrelated actor stores. */
 void Stg_actor_variant_init(u8 *obj) {
     StgRec *actor = (StgRec *)obj;
-    u8 *block;
+    StgSubTail *block;
     s32 type_life;
     u32 type_flags;
 
@@ -566,23 +569,23 @@ void Stg_actor_variant_init(u8 *obj) {
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, 0);
     actor->f158 = 0x01000100;
-    *(u32 *)((u8 *)actor + 0x15C) = 0x100; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, 0x100, 0);
     actor->f78 = (s32)PS1_A(D_8011DFF0);
-    *(u32 *)((u8 *)actor + 0x64) = 0; /* PS1-layout */
-    *(u32 *)&actor->f70 = 0; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x74) = 0; /* PS1-layout */
-    *((u8 *)actor + 0x386) = 0; /* PS1-layout */
-    *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
-    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* codegen: loaded ahead of the stores that follow, as the object does */
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
+    STG_SET_BYTE_QUAD(actor->f70, actor->f71, actor->f72, actor->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(actor->f74, actor->f75, actor->f76, actor->f77, 0, 0, 0, 0);
+    actor->f386 = 0; /* PS1-layout */
+    actor->f73 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA];
+    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB];
     actor->f1DC = 0;
     actor->f1D8 = 0;
     actor->f1DD = 0x1E;
-    *((u8 *)actor + 0x67) = 0; /* PS1-layout */
+    ((u8 *)&actor->f66)[1] = 0;
     actor->fCA = 0;
-    *(s16 *)((u8 *)actor + 0xC8) = type_flags; /* PS1-layout */
+    actor->fC8 = type_flags;
     func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
     type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
-    block = (u8 *)actor + 0x348; /* PS1-layout */
+    block = (StgSubTail *)((u8 *)actor + 0x348); /* PS1-layout */
     actor->f6E = type_life;
     actor->fB0 = type_life;
     actor->fB2 = type_life;
@@ -590,22 +593,22 @@ void Stg_actor_variant_init(u8 *obj) {
     if (actor->f03 == 0) {
         actor->f44 = 0x50;
         actor->f09 = 0;
-        *((u8 *)actor + 0xA) = 0; /* PS1-layout */
+        actor->state = 0;
         actor->f0F = 0;
         actor->fAC = 1;
         actor->f385 = 0x78;
-        *((u8 *)actor + 0x384) = 0; /* PS1-layout */
+        actor->f384 = 0; /* PS1-layout */
     } else {
         actor->f08 = 3;
         actor->f44 = 0x1E0;
         actor->fAC = 0;
         actor->f385 = 0x78;
-        *((u8 *)actor + 0x384) = 0; /* PS1-layout */
+        actor->f384 = 0; /* PS1-layout */
     }
     actor->f15E = 0x4210;
     actor->f4E = 0x30;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
-    *(s32 *)(block + 8) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(block->f8, block->fA, 0, 0);
     func_8010B084((u8 *)actor);
 }
 #else

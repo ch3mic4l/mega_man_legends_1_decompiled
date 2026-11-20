@@ -286,7 +286,8 @@ extern u32 D_80098A58;
  * D_80098A58 has bit 0x08000000) animation 2 and sound 0x104 until the group flag 2; 6 and 9 step the animation, moving on when the signed byte +0xA7 goes negative; 10
  * releases the player (func_8002EE90(0x3FE, 2), func_80042314, f184 = 0, his flag 2) and clears group flag 2, back to state 1. Every call ends with func_80051B68 and the
  * effect func_800341BC (0x28) with the group's word at +0x320, cleared afterwards. */
-/* FAKEMATCH(carry-temp, edited body): next carries the state byte across the f00 and f06 stores (user 2026-11-02). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: The state 7 multiply followed by division only recreates scheduling. */
 void func_80106B10(StgRec *obj) {
     StgEffect308 *grp = (StgEffect308 *)((u8 *)obj + 0x308); /* PS1-layout: group flags and effect vector */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -352,8 +353,7 @@ void func_80106B10(StgRec *obj) {
             } else if (v & 0x80) {
                 s32 n = ((v & 0x7F) << 8) | obj->f0E;
 
-                n = n * 10;
-                func_8005C150(2, 1, n / 10, 0);
+                func_8005C150(2, 1, n, 0);
                 func_8001DA8C((s8)obj->f0C + 0x400);
             } else if ((s8)obj->f0E == -1) {
                 func_8005C150(2, 2, 0, 0);
@@ -405,6 +405,9 @@ void func_80106B10(StgRec *obj) {
     func_800341BC((u8 *)&obj->pos, 0x28, 0, 0x8000, obj->f01, (u8 *)&grp->f320, 0x04000000, 0, 0x80); /* PS1-layout */
     STG_SET_HALF_PAIR(grp->f320.vx, grp->f320.vy, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80106B10);
+#endif
 
 typedef void StgU8Fn(u8 *);
 extern u32 D_8011C028[];
