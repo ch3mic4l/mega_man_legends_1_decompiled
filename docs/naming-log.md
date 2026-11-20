@@ -7210,3 +7210,8 @@ The C tokens and FAKEMATCH markers compare equal to the scanned master tip.
 - The st0a/st0c/st10/st11 shooter family initializes the next burst shot with the current yaw
   and muzzle offset. Proposed family name `Stg_shooter_fire_burst_shot` for `func_8010B0A8`,
   `func_80108028`, `func_80107D4C` and `func_80106964`. The st0c and st10 files are active on lane3.
+## m7-exclretry1 r1
+- support `func_801D8490` (MATCHING): locals `buffer_index` (scratchpad byte 0) and `display` (the `GameDB` that `D_80098934`
+  points at), as in main's `Game_step_frame`; comment shortened. The name `Support_draw_frame` stays a proposal: a rename reaches
+  the functest doubles and wrap tables (`src/pc/functest/wraps.c`, `support_func_801D8490.c`) and `tools/pc/configure_pc.py`'s
+  double list, beyond this task's game C.
