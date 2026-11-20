@@ -450,8 +450,7 @@ void func_8010B0C4(StgRec *obj) {
  * left 16). If any of the hit mask bits 0xF00 is set, or pos.y differs from the saved pos2.y by more than 0x10, it copies the saved pos2
  * and fix2 back over pos and fix and adds 0x800 to f56. When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and
  * clears the state and f0B. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(D7, edited body): s2 (&rec->sub) is formed at the top and read once after the calls (D7, refused 2026-11-02); the +2 halfword over f2 and cnt goes through PS1_GET_BYTE_PAIR_HALF and the +0xA halfword clear over state and f0B through STG_SET_BYTE_PAIR (the pair rulings 2026-11-08/11-10); functest none (byte identity at 359cd9866 is the equivalence proof) */
 void func_8010B438(StgRec *rec) {
     StgSub *s2 = &rec->sub;
     s32 hit;
@@ -494,14 +493,11 @@ turn: /* shared: snap back to the saved position and half-turn */
         ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         rec->f56 = (rec->f56 + 0x800) & 0xFFF;
     }
-    if ((*(u16 *)((u8 *)s2 + 2) /* PS1-layout */ & 0x1FF) == 0) {
+    if ((PS1_GET_BYTE_PAIR_HALF(s2->f2, s2->cnt) & 0x1FF) == 0) {
         rec->f09 = 1;
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010B438);
-#endif
 
 extern u32 D_80098844;
 /* The damage handler of the object func_8010A860 sets up (called by St05_actor_shadow_step when sub flags bits 2 and 8 are set): the low 24 bits of +0x35C are the damage taken this frame, bits 27..29 mark it as a
