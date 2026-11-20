@@ -575,20 +575,24 @@ def rename_context(rev, path):
 
 
 def member_slots(ctx, table, member, other, prefix):
-    """Find the record layouts for the member expression immediately before the edit."""
+    """Find the record layouts for the member expression immediately before the edit.
+    None: the access is not resolved (a chain this parse cannot read, a union, no layout). A set, possibly
+    empty: the resolved slots of the field."""
     import devicelint as d
 
-    # Read simple object/member chains using the function's own declarations.
-    chain = re.search(r"\b([A-Za-z_]\w*(?: (?:\.|->) [A-Za-z_]\w*)* (?:\.|->))$", prefix)
+    # Read object/member chains with flat subscripts (`a->b[i].c`) using the function's own declarations.
+    chain = re.search(r"\b([A-Za-z_]\w*(?: (?:\.|->) [A-Za-z_]\w*| \[(?: [^\[\]\s]+)* \])* (?:\.|->))$", prefix)
     if chain is None:
-        return set()
+        return None
     _, tables, bodies, _ = ctx
     records, aliases, _ = tables
     owners = []
     if d.chain_shape(chain[1].replace(" ", "") + member, table, tables, owners) is None or not owners:
-        return set()
+        return None
     owner, _ = owners[-1]
-    if other in owner or owner.is_union or member in owner.union_members:
+    if owner.is_union or member in owner.union_members:
+        return None
+    if other in owner:
         return set()
     slots = set()
     for record, fields in records.items():
@@ -600,7 +604,7 @@ def member_slots(ctx, table, member, other, prefix):
             if len(hits) == 1 and hits[0].type is not None:
                 field = hits[0]
                 slots.add((record, field.off, field.size, owner.declared_types.get(member), owner[member]))
-    return slots
+    return slots or None
 
 
 def body_rename_edits(old_def, new_def):
@@ -650,6 +654,49 @@ def header_declaration_pairs(hunks, old, new, collapse):
                 yield path, line
 
 
+def rename_scopes(old_path, path, before, commit, old, name):
+    """The preprocessed contexts and the function scopes on both sides of an edit, or None."""
+    import devicelint as d
+
+    try:
+        contexts = rename_context(before, old_path), rename_context(commit, path)
+    except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+        return None
+    scopes = []
+    for rev, source, func in ((before, old_path, old), (commit, path, name)):
+        src = d.Src(git_show(rev, source) or "")
+        if func not in src.funcs:
+            return None
+        scopes.append(d.fn_scope(d.Fn(src, func, {})))
+    return contexts, scopes
+
+
+def edit_slots(contexts, scopes, old_def, new_def, edit):
+    """The old and new slots of one member rename (None for a side that does not resolve)."""
+    i, j, a, b, _, collapse = edit
+    old_slots, new_slots = (
+        member_slots(ctx, scope, field, other, " ".join(t for _, t in body[:index]))
+        for ctx, scope, body, index, field, other in
+        ((contexts[0], scopes[0], old_def, i, a, b), (contexts[1], scopes[1], new_def, j, b, a))
+    )
+    if collapse and old_slots is not None:
+        old_slots = {(*key, (ty, ptr, 0)) for *key, (ty, ptr, dims) in old_slots if dims == 1}
+    return old_slots, new_slots
+
+
+def member_layout_refuted(old_def, new_def, old_path, path, before, commit, old, name, edits):
+    """True when a member rename resolves on both sides to slots that differ (a layout change, not a rename)."""
+    resolved = rename_scopes(old_path, path, before, commit, old, name)
+    if resolved is None:
+        return False
+    contexts, scopes = resolved
+    for edit in edits:
+        old_slots, new_slots = edit_slots(contexts, scopes, old_def, new_def, edit)
+        if old_slots is not None and new_slots is not None and not old_slots & new_slots:
+            return True
+    return False
+
+
 def shared_header_renames(old_def, new_def, old_path, path, before, commit, old, name):
     """Prove every edit through an active shared declaration, and check the layout of renamed fields."""
     import devicelint as d
@@ -665,16 +712,10 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit, old,
                 for _, _, a, b, _, collapse in edits}
     if not all(evidence.values()):
         return ()
-    try:
-        contexts = rename_context(before, old_path), rename_context(commit, path)
-    except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+    resolved = rename_scopes(old_path, path, before, commit, old, name)
+    if resolved is None:
         return ()
-    scopes = []
-    for rev, source, func in ((before, old_path, old), (commit, path, name)):
-        src = d.Src(git_show(rev, source) or "")
-        if func not in src.funcs:
-            return ()
-        scopes.append(d.fn_scope(d.Fn(src, func, {})))
+    contexts, scopes = resolved
     explained = set()
     for i, j, a, b, member, collapse in edits:
         candidates = [(p, line) for p, line in evidence[a, b, collapse]
@@ -682,14 +723,8 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit, old,
         if not candidates:
             return ()
         if member:
-            old_slots, new_slots = (
-                member_slots(ctx, scope, field, other, " ".join(t for _, t in body[:index]))
-                for ctx, scope, body, index, field, other in
-                ((contexts[0], scopes[0], old_def, i, a, b), (contexts[1], scopes[1], new_def, j, b, a))
-            )
-            if collapse:
-                old_slots = {(*key, (ty, ptr, 0)) for *key, (ty, ptr, dims) in old_slots if dims == 1}
-            if not old_slots & new_slots:
+            old_slots, new_slots = edit_slots(contexts, scopes, old_def, new_def, (i, j, a, b, member, collapse))
+            if old_slots is None or new_slots is None or not old_slots & new_slots:
                 return ()
         else:
             if any(a in scope or b in scope for scope in scopes):
@@ -721,12 +756,14 @@ def body_change(subject, old_def, new_def, old_text, text, old_path, path, paren
         return {}, (old_def, new_def, f"shared-header rename at {commit[:12]}: {names}")
     renames = sym_renames(subject, old_def, new_def, old_text, text, old_path, path, parent, commit)
     if renames:
-        member_renames = {(a, b) for _, _, a, b, member, _ in body_rename_edits(old_def, new_def) if member}
-        if member_renames:
-            # A known shared-header edit has to pass its layout check even on a [sym] commit.
+        member_edits = [edit for edit in body_rename_edits(old_def, new_def) if edit[4]]
+        if member_edits:
+            # A shared-header member edit must not fail its layout check, even on a [sym] commit. An access
+            # the check cannot resolve (`(*p).f`, `get()->f`) keeps the [sym] renames, as before.
             changed_ids = {t for _, removed, added in header_edits(before, commit)
                            for line in removed + added for k, t, _ in tokens(line) if k == "id"}
-            if any(a in changed_ids or b in changed_ids for a, b in member_renames):
+            touched = [e for e in member_edits if e[2] in changed_ids or e[3] in changed_ids]
+            if touched and member_layout_refuted(old_def, new_def, old_path, path, before, commit, old, name, touched):
                 return {}, None
     if renames or old != name:
         return renames, None

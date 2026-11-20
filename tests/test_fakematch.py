@@ -363,6 +363,36 @@ def test_post_promotion_shared_member_rename(tmp_path, old_decl, new_decl, old_u
         assert f"{old_use} -> f386 (include/rec.h)" in r.stdout
 
 
+@pytest.mark.parametrize("access, old_decl, new_decl, status", [
+    ("actor->sub[i].%s", "int f10", "int count", 0),          # indexed chain: resolved, same slot
+    ("(*actor).sub[0].%s", "int f10", "int count", 0),        # a chain the parse cannot read: unresolved
+    ("get_sub()->%s", "int f10", "int count", 0),             # a call chain: unresolved
+    ("actor->sub[i].%s", "int f10", "short count", 1),        # resolved, the slot differs
+    ("actor->sub[i].%s", "int f10", "int lead; int count", 1),  # resolved, the offset differs
+])
+def test_sym_member_rename_through_other_chains(tmp_path, access, old_decl, new_decl, status):
+    # renamefm1 review P2: only a layout that resolves and differs refutes a [sym] default-name rename
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/rec.h"
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "rec.h"\n'
+    declaration = ("typedef struct Sub {{ {field}; }} Sub;\ntypedef struct Rec {{ Sub sub[4]; }} Rec;\n"
+                   "extern Sub *get_sub(void);\n")
+    body = "int func_A(Rec *actor, int i) { return %s; }\n"
+    header.write_text(declaration.format(field=old_decl))
+    before = body % (access % "f10")
+    r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text(declaration.format(field=new_decl))
+    src.write_text(include + MARK + body % (access % "count"))
+    _commit(tmp_path, "[sym] Name the Sub count field")
+    r = _range(tmp_path)
+    assert r.returncode == status, r.stdout + r.stderr
+    if status:
+        assert "differs from the body promoted" in r.stdout
+
+
 def test_post_promotion_shared_type_and_symbol_renames(tmp_path):
     _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
