@@ -7209,3 +7209,13 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
   the row; was `k`), `entry` (the row entry that becomes f0F, and in func_8012BF74 the signed entry index; were `e` / `idx`) and
   `count` (the entry's count of the D_800C1B94 group; was `n`). New type `St05TrialRec` (the timed-trial kind: `u32 timer` at +0x48).
   The functions keep their `func_` names: the trial (which minigame, what the count measures) is not established.
+## m7-structural1 r1
+
+- Main `Debug_mem_view_draw` (was `func_80012A5C`): applied the proposed name and named the row index and its three typed views. See the row in [naming.md](naming.md).
+- Main `func_8001FE38`: named the packed header, format cursor, string and number locals. `Debug_text_append` stays a proposal because the rename reaches active decomp and lane6 callers.
+
+### m7-structural1 stage 06 initializers
+
+In `st06/text_80113DE4.c`, renamed `r` to `rec` and `h` to `height` in `func_80113DE4` and `func_801141EC`.
+Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until the records using the tables at
+`D_80125458` and `D_80125470` can be identified.
