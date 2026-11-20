@@ -11,7 +11,7 @@
 #include <stdint.h>
 #include <string.h>
 void st09__func_801131FC(StgRec *);
-extern u16 D_8011E278[],D_8011E27A[],D_8011E290[],D_8011E292[];
+extern u16 D_8011E278[12],D_8011E290[12];
 #define BASE 0x140000u
 #define SIZE 0x420u
 #define R (ps1ram+BASE+16)
@@ -28,7 +28,7 @@ static void poke(unsigned o,u8 v) { e()[o]=R[o]=v; }
 static void image(void) { FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0); }
 static void common(void) {
     unsigned table = PS1_A(e()[3]&0x80 ? D_8011E290 : D_8011E278)-PS1_KSEG0_BASE;
-    unsigned row = e()[0xF]*4u; /* fixture selector domain: rows 0..2 */
+    unsigned row = e()[0xF]*4u;
     p32(0x9C,0);
     if(g32(0x44)!=0 || (s16)g16(0x48)!=0) {
         e()[0x96]=ps1ram[table+row]; e()[0x97]=ps1ram[table+row+2];
@@ -105,9 +105,9 @@ void functest_st09_func_801131FC(void) {
     static const u32 flags[]={0,1,0x02000000,0x04000000,0x08000000,0x10000000,0x20000000,0x3E000000,1u<<31};
     static const u8 timers[]={0x80,0xFF,0,1,2,14,15,16,29,30,31,127};
     static const s32 trig[]={-4096,0,1,4096,0x01000000};
-    static const u8 selectors[]={0,1,2};
+    static const u8 selectors[]={0,1,2,3,4,5};
     static const u8 states[]={0,1,0x80,0xFF};
-    u8 saved[SIZE],tables[0x40]; s16 saved_yaw=((PL_WORK *)D_800B51B0)->rot.y;
+    u8 saved[SIZE],tables[sizeof(D_8011E278)+sizeof(D_8011E290)]; s16 saved_yaw=((PL_WORK *)D_800B51B0)->rot.y;
     u8 *table=ps1ram+(PS1_A(D_8011E278)-PS1_KSEG0_BASE);
     unsigned i,j,k,t;
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(tables,table,sizeof(tables));
@@ -117,7 +117,7 @@ void functest_st09_func_801131FC(void) {
         sine=17; cosine=-4096;
         for(i=0;i<sizeof(flags)/sizeof(flags[0]);i++) for(j=0;j<4;j++) for(k=0;k<2;k++)
             run(flags[i],states[j],0,0,(u8)(k?0x80:0),0,timers[(i+j)%12],k?0xFF:0x80);
-        for(t=0;t<12;t++) for(i=0;i<4;i++) for(j=0;j<3;j++) for(k=0;k<2;k++)
+        for(t=0;t<12;t++) for(i=0;i<4;i++) for(j=0;j<sizeof(selectors);j++) for(k=0;k<2;k++)
             run(0,0,i==1?1:i==2?0x10000u:0,i==3?0x8000:0,k?0xFF:0x7F,selectors[j],timers[t],j?0xFF:0xFE);
         for(i=0;i<5;i++) { sine=trig[i]; cosine=trig[4-i]; run(0x20000000,0,0,0,0,0,0,0); }
     }

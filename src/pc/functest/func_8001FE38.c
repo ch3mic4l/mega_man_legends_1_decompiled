@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (offsets, flag bits, format strings of our own and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `func_8001FE38` (src/main/game_8001FE38.c; asm: asm/us/main/nonmatchings/game_8001FE38/func_8001FE38.s of the matching build's
+/* Equivalence test of `func_8001FE38` (src/main/game_8001FE38.c; asm: asm/us/main/nonmatchings/game_8001FE38/func_8001FE38.s of the matching build's
  * split, 1,348 bytes): the debug-text formatter, a variadic function that appends a record to the buffer at D_800BEAD8 through the cursor D_8009893C (m7-card-t8h).
  * The expectation is the asm read instruction by instruction, written as `model()` below with its registers (v0, v1, a0..a3, s0 = the variadic walk, s1 = 0x10000000, the
  * stack slot 0x24(sp) = the format pointer) and its labels over a shadow image of the windows, in the asm's load/store order:
@@ -548,7 +548,8 @@ L20348:
 
 /* ---- running the C ---- */
 static void call_c(u32 arg0, u32 fo, const s32 *V) {
-    func_8001FE38(arg0, ps1ram + fo, V[0], V[1], V[2], V[3], V[4], V[5], V[6], V[7], V[8], V[9], V[10], V[11], V[12], V[13], V[14], V[15]);
+    func_8001FE38(arg0, ps1ram + fo, (s32)V[0], (s32)V[1], (s32)V[2], (s32)V[3], (s32)V[4], (s32)V[5], (s32)V[6], (s32)V[7],
+                  (s32)V[8], (s32)V[9], (s32)V[10], (s32)V[11], (s32)V[12], (s32)V[13], (s32)V[14], (s32)V[15]);
 }
 
 typedef struct {

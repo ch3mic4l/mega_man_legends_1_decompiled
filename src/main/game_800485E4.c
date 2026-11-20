@@ -7011,7 +7011,8 @@ extern u8 D_800986E4;   /* its step (+2 or -2) */
 /* A MojiCmdFn (opcode 0xCE): the name entry. Byte +1 of the command is the name length; the characters are byte +2 of the 3-byte cells
  * before the parse position, cycled through D_8008D0AC by the pad while the current one blinks (D_800986E0). Returns 0 while editing,
  * 1 once the name is committed to the halfwords from +4 of the record D_800C1B94[D_800989D4].
- * FUNCTIONAL: test src/pc/functest/Moji_cmd_CE_name_entry.c. */
+ * FUNCTIONAL: test src/pc/functest/Moji_cmd_CE_name_entry.c. m7-mainfm2: 41 differing lines, 1,308/1,316 B, score 833 (was 47, 1,473): register choice
+ * all through (docs/hard-m7-mainfm2.md). */
 s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
     u32 buttons;
     u16 i;
@@ -7036,7 +7037,7 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
             NAME_CELL(i)[2] = D_8008D0AC[0];
     }
     cur = slot->b71;
-    buttons = slot->pad.h.hB8 | ((u32)slot->pad.h.hBA << 16);
+    buttons = slot->pad.w; /* the pad word (MojiSlot +0xB8/+0xBA union, user ruling 2026-11-18 (d)) */
     slot->flags |= 0x10000000;
     if (buttons & 0x40200000) {
         slot->b71 = cur + 1;

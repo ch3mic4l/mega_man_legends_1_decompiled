@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record images and scripted callee effects, derived by hand from the asm; no game data. */
-/* Equivalence test of st05's func_8010BBFC (text_8010AECC.c, FUNCTIONAL): the record set-up. Modelled from the asm, in its order:
+/* Equivalence test of st05's St05_init_offset_actor (text_8010AECC.c): the record set-up. Modelled from the asm, in its order:
  * lbu/ori 2/sb +0; jal func_8002F9C4(rec, 0); sw 0x02000200 at +0x158, sw 0x200 at +0x15C, sh 0x4210 at +0x15E, sh 0 at +0x368,
  * sw 0 at +0x36C; the words +0x1C..+0x28 (read after the call) to a stack buffer; 8 bytes +0x14..+0x1B copied to +0x374;
  * jal func_8002FFC4(rec + 0x374, buffer, lh +0x56, 0x100, 0, 0); sh 0x80 at +0x6E/+0xB0/+0xB2, sw &D_80130B18 at +0x78, sw 0 at
@@ -12,7 +12,7 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 
-void st05__func_8010BBFC(StgRec *);
+void st05__St05_init_offset_actor(StgRec *);
 #define REC 0x1a0000u
 
 enum { K_FFC4 = FTG_N };
@@ -64,7 +64,7 @@ static void h_ffc4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
     ftc_hook(K_FFC4, (long long)(intptr_t)pos, 0, ang);
 }
 
-void functest_st05_func_8010BBFC(void) {
+void functest_st05_St05_init_offset_actor(void) {
     static const u16 hv[] = {0, 1, 0x7fff, 0x8000, 0xffff, 0x1234};
     u8 saved[FTC_SNAP], init[FTC_SNAP], at1[FTC_SNAP], at2[FTC_SNAP], ex[FTC_SNAP];
     u8 *r = ps1ram + REC;
@@ -93,7 +93,7 @@ void functest_st05_func_8010BBFC(void) {
         ffc4_a = ffc4_b = ffc4_c = -1;
         ftc_begin(REC);
         ftc_effect = effect;
-        st05__func_8010BBFC((StgRec *)r);
+        st05__St05_init_offset_actor((StgRec *)r);
         ftc_end();
         FT_CHECK(ftc_n == 4);
         FT_CHECK(ftc_is(0, FTG_F9C4, ftc_p(REC), 0, 0));

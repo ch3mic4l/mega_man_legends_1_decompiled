@@ -7145,6 +7145,11 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
   `pos` (the picked point, lowered). The function keeps its `func_` name: ten st17 files declare it and its role (a per-frame step of
   the cursor effect group) has no attested name. New types `St17CursorRec` and `St17PointPick` (rows in `docs/naming.md`).
 
+## m7-censusready1 r1
+
+- st09 `func_801131FC` documents `f0D` as projectile age. The handler uses it to gate the flicker and removal at 30 updates. The public symbol stays address-based.
+- st19 keeps `St19_fire_muzzle`. The dispatch table identifies kind `0x41`.
+- st1a `func_80111E44` calls its `ObjHdr` parameter `header`. The kind `0x5A` dispatch and the initialization sequence establish the header and motion fields. The public symbol stays address-based pending object identification.
 ### m7-retry45o
 
 | Symbol | Name | Evidence |
@@ -7165,6 +7170,10 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 - st1d `func_8010CF78` (MATCHING, frame R2): parameter `rec_bytes` (the table's `u8 *` argument), locals `owner` (the object id f0C
   names) and `links[2]` (the objects ids f0D and f0E name). The function keeps its `func_` name: it is state 1 of the step table
   `D_80114E2C` (state 0 `func_8010CDE4`, state 2 the release `func_8010D084`) and the objects' identities are unknown.
+
+## m7-censusnear4 r1
+
+- st1c `func_80102E3C` names its parameter `actor` and local `motion`. It is state 0 of `D_80104478`. State 2 releases the actor to the 0x3C0-byte pool. The kind's identity is unresolved, so the function keeps its machine name.
 ## m7-incview1 r1
 - main `Cd_enqueue_4_id` (MATCHING): the name, its comment and its locals (`node`, `sel`, `idx`, `flag`, `words`) stand. The new
   type `CdChunkRange` names the 12-byte record at 0x800989B8: `id` (the chunk id queued last), `start` and `end` (the range of
@@ -7180,3 +7189,33 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
   bit of `D_80098B30`, `held` / `edge` the pad words); unchanged.
 - main `func_8005A634` and `func_80030D30` are FAKEMATCH (no naming pass needed); `func_8005A634`'s new local `script` is the command
   script word +0x6C read once (formlint).
+## m7-partstore1 r1
+
+- st0d `func_80109944` → `St0d_animation_preview_init`. Kind 0x55 dispatches this stage setup handler. It initializes and starts preview animation 0, which the update handler cycles on input. The existing PC fixture follows the renamed overlay symbol.
+## m7-exclretry1 r1
+- support `func_801D8490` (MATCHING): locals `buffer_index` (scratchpad byte 0) and `display` (the `GameDB` that `D_80098934`
+  points at), as in main's `Game_step_frame`; comment shortened. The name `Support_draw_frame` stays a proposal: a rename reaches
+  the functest doubles and wrap tables (`src/pc/functest/wraps.c`, `support_func_801D8490.c`) and `tools/pc/configure_pc.py`'s
+  double list, beyond this task's game C.
+
+## m7-exclretry2 r1
+
+- st05 `func_8010BBFC` → `St05_init_offset_actor`. Entry 0 of `D_80130AFC` for kind 0, sub-kind 5. Builds the point at +0x374 from the record's position and heading, installs `D_80130B18`, and calls the update at `func_8010BD0C`.
+## m7-ubmisc1 r1
+- st1a `func_80103CB8` (MATCHING): locals were already role names (`frame` the scratchpad frame counter, `slot` the owner point
+  picked, `effect` the allocated effect, `source_address` the owner f24 read before the allocator call); unchanged, `slot` gets its
+  NEEDED comment. The function keeps its `func_` name: the staged transition's owner and stage role are not established.
+- st05 `func_8012BD2C`, `func_8012BF74`, `func_8012C6A0` (MATCHING): locals `pick` (the message window's low byte, the cursor into
+  the row; was `k`), `entry` (the row entry that becomes f0F, and in func_8012BF74 the signed entry index; were `e` / `idx`) and
+  `count` (the entry's count of the D_800C1B94 group; was `n`). New type `St05TrialRec` (the timed-trial kind: `u32 timer` at +0x48).
+  The functions keep their `func_` names: the trial (which minigame, what the count measures) is not established.
+## m7-structural1 r1
+
+- Main `Debug_mem_view_draw` (was `func_80012A5C`): applied the proposed name and named the row index and its three typed views. See the row in [naming.md](naming.md).
+- Main `func_8001FE38`: named the packed header, format cursor, string and number locals. `Debug_text_append` stays a proposal because the rename reaches active decomp and lane6 callers.
+
+### m7-structural1 stage 06 initializers
+
+In `st06/text_80113DE4.c`, renamed `r` to `rec` and `h` to `height` in `func_80113DE4` and `func_801141EC`.
+Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until the records using the tables at
+`D_80125458` and `D_80125470` can be identified.

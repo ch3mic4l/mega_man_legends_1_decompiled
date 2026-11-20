@@ -3119,14 +3119,28 @@ void func_80111D88(StgRec *rec) {
     }
 }
 
+/* The kind-0x5A handler dispatched through D_8012D648 initializes both fixed-point positions. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    s32 f10;
+    StgPos pos;
+    StgPos32 fix;
+    StgPos pos2;
+    StgPos32 fix2;
+} St1aKind5AMotion;
+
+PS1_LAYOUT(St1aKind5AMotion, 0x44);
+STATIC_ASSERT(STG_OFF(St1aKind5AMotion, fix) == 0x1C, st1a_kind5a_fix_off);
+STATIC_ASSERT(STG_OFF(St1aKind5AMotion, fix2) == 0x34, st1a_kind5a_fix2_off);
+
 /* Switch on f08. At 0 it sets mask 0x02 of f00, calls func_8002F9C4(rec, NULL), sets f158 and
  * the word at +0x15C, zeroes rot.x, the words at +0x44, +0x48, +0x64, +0x74 and f70, sets fix
  * and fix2 to pos << 16, calls func_800322A8(rec, 0, 0) and increments f08, then falls into 1.
  * At 1 it calls func_80033A28(rec), stores f58 in the scratchpad halfword at 0x12C and calls
  * func_8003346C(rec). */
-#ifdef NON_MATCHING
-void func_80111E44(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
+void func_80111E44(ObjHdr *header) {
+    StgRec *obj = (StgRec *)header;
 
     switch (obj->f08) {
     case 0:
@@ -3134,19 +3148,17 @@ void func_80111E44(ObjHdr *h) {
         func_8002F9C4((u8 *)obj, NULL);
         obj->f158 = 0x02000200;
         STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-        ((StgMove *)obj)->rot.x = 0;
+        obj->f54 = 0;
         STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
         STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
         STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
         STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0); /* matching: the original stores f64/f66 twice */
         STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
-        /* device: cast word store over f74 and pad75 (D16); no pair of real fields covers +0x74..0x77, so it stays FUNCTIONAL until
-         * StgRec types that word (found work, m7-retry26d) */
-        *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
-        ((StgMove *)obj)->fix.x = ((StgMove *)obj)->fix2.x = (u32)((StgMove *)obj)->pos.x << 16;
+        STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
+        ((St1aKind5AMotion *)header)->fix.x = ((St1aKind5AMotion *)header)->fix2.x = (u32)obj->pos.x << 16;
         /* matching: z is written before y (in source order y-before-z loads pos.z first and swaps the registers, 6 lines); each value is stored to fix2 then fix */
-        ((StgMove *)obj)->fix.z = ((StgMove *)obj)->fix2.z = (u32)((StgMove *)obj)->pos.z << 16;
-        ((StgMove *)obj)->fix.y = ((StgMove *)obj)->fix2.y = (u32)((StgMove *)obj)->pos.y << 16;
+        ((St1aKind5AMotion *)header)->fix.z = ((St1aKind5AMotion *)header)->fix2.z = (u32)obj->pos.z << 16;
+        ((St1aKind5AMotion *)header)->fix.y = ((St1aKind5AMotion *)header)->fix2.y = (u32)obj->pos.y << 16;
         func_800322A8((u8 *)obj, 0, 0);
         obj->f08++;
         /* fallthrough */
@@ -3157,9 +3169,6 @@ void func_80111E44(ObjHdr *h) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111E44);
-#endif
 
 /* Two message-script tracks of one record (PS1-layout): script pointer, position, frames left. */
 typedef struct {

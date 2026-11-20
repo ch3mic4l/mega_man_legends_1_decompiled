@@ -108,9 +108,10 @@ void functest_st1a_func_80103CB8(void) {
         for(i=0;i<SIZE;i++) initial[i]=(u8)(i*37u+seed*17u);
         image=initial; image[REC+6]=(u8)phase; image[REC+10]=(u8)count;
         put32(REC+0x10,seed<65536?201u:(u32)ages[(seed/2)%6]); put32(REC+0x24,address(SOURCE));
-        /* Separate, exact alias and both directions of a partial position overlap. */
-        { const u32 places[]={0,0xa00,SOURCE+0x144,SOURCE+0x148,SOURCE+0x14c};
-          allocation=places[(seed>>2)%5]; }
+        /* Allocator full, separate, and an exact alias of point 0. A partial overlap is not a
+         * game input (effect and owner come from distinct pools) and is UB for the copy. */
+        { const u32 places[]={0,0xa00,SOURCE+0x148};
+          allocation=places[(seed>>2)%3]; }
         D_80098A72=(s16)((seed>>4)&1); expect_flags=seed*97u; expect_frame=(u16)seed;
         memcpy(expected,initial,SIZE); memset(&wanted,0,sizeof wanted);
         image=expected; logp=&wanted; flags=&expect_flags; frame=&expect_frame; model();

@@ -41,12 +41,14 @@ segments:
       # rodata is migrated into the functions (docs/rodata.md): .rodata entries belong to the C file of the
       # same name, `rodata` (no dot) is an asm object of its own. Order = link order of the original objects.
       # 13 translation units, one .rodata + one c entry each (file table and evidence: docs/rodata.md)
-      - [0x800, .rodata, game]             # 0x80010000..0x800100b4: game jump tables and a shared blob
+      - [0x800, rodata, exception_names]   # 0x80010000..0x80010040: exception name pointers
+      - [0x840, .rodata, game]             # 0x80010040..0x800100b4: game format string and jump tables
       - [0x8b4, .rodata, game_80014AC0]
       - [0x938, .rodata, game_800155A4]
       - [0x9e4, .rodata, game_80017618]
       - [0xab0, .rodata, game_8001F23C]
-      - [0x1140, .rodata, game_8001FE38]   # jtbl_80010940 and jtbl_80010988 (func_8001FE38's two tables) up to 0x80010A10
+      - [0x1140, .rodata, game_8001FE38]   # jtbl_80010940 and jtbl_80010988, ending at 0x80010A0C
+      - [0x120c, rodata, debug_format_rodata_pad] # Four trailing bytes before the next unit's jump table
       - [0x1210, .rodata, game_800203A8]   # jtbl_80010A10 (func_800203A8's table) up to 0x80010A94
       - [0x1294, .rodata, actor_anim]
       - [0x1330, .rodata, game_80037534]

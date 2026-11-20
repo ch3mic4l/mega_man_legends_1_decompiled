@@ -2622,15 +2622,14 @@ void func_80106338(StgRec *rec) {
 /* Only when f09 is not 6 and fF8 has any of the bits 0x38000000: clears the halfword at +0x108, sets f56 from func_80031F84(&pos, rec + 0x100,
  * f56, 0) (plus 0x800, masked with 0xFFF, if the result has bits in 0xFFFF0000), sets f44 = 0x80, f46 = -0x300, f4E = 0x80, the halfword at
  * +0xD4 to 8 and f74 to 1, calls func_8002FEA4 with f44, f46 and f48, sets f09 to 6 and the state to 0, and adds f4E to f46. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: byte-identical C, but the halfword store `*(s16 *)(sub + 8)` writes the first two bytes of the declared `s32 fD4` (a cast store over a wider field, a UB class that stays FUNCTIONAL; m7-matchsweep2 r1 review), and the raw +0xCC pointer is held across func_80031F84 (D7). No typed s16 at +0xD4 exists yet (a per-kind record type or a union over fD4 would be struct work across 44 fD4 sites); kept as the PC body, the PS1 build is INCLUDE_ASM. Functest: st0e_func_80106380. */
+/* FAKEMATCH(D7, edited body): the motion member address is held across func_80031F84 for the hit countdown store (2026-11-08). */
 void func_80106380(StgRec *rec) {
     s32 facing;
-    u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
+    StgTurnMotionCC *motion = &((StgTurnMotionRec *)rec)->motion;
 
     if ((rec->f09 != 6) && (rec->fF8 & 0x38000000)) {
-        STG_SET_BYTE_PAIR(rec->f108, rec->f109, 0, 0);
-        facing = func_80031F84(&rec->pos, (u8 *)rec + 0x100 /* PS1-layout: the bearing record the callee reads */, rec->f56, 0);
+        ((StgTurnMotionRec *)rec)->motion.proximity_flags = 0;
+        facing = func_80031F84(&rec->pos, (u8 *)&((StgTurnMotionRec *)rec)->motion.hit_bearing, rec->f56, 0);
         if (facing & 0xFFFF0000) {
             rec->f56 = (facing + 0x800) & 0xFFF;
         } else {
@@ -2639,7 +2638,7 @@ void func_80106380(StgRec *rec) {
         rec->f44 = 0x80; /* store order kept for the match: f44 first loads the 0x80 register before the -0x300 one */
         rec->f46 = -0x300;
         rec->f4E = 0x80;
-        *(s16 *)(sub + 8) = 8; /* PS1-layout */
+        motion->hit_countdown = 8;
         rec->f74 = 1;
         func_8002FEA4((u8 *)rec, (s32) rec->f44, (s32) rec->f46, (s32) rec->f48);
         rec->f09 = 6;
@@ -2647,9 +2646,6 @@ void func_80106380(StgRec *rec) {
         rec->f46 = (u16) rec->f46 + (u16) rec->f4E;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106380);
-#endif
 
 /* Sets f54 to 0 for the duration (restored at the end) and clears fEC; sets bit 0 of fEC if func_8004B414(rec) & 0xF00. While the byte f74 is 0,
  * compares func_80048E6C(rec) with pos2.y (+0x2E): if they differ and the byte at +0x75 is 0, restores pos and fix from pos2 and fix2 and
