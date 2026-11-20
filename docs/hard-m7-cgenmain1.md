@@ -65,3 +65,19 @@ The follow-up started at lane4 `7970fb51036371dcc54ebe4d6f08285a31613fce`, after
 | `func_8002A6E8` | 137 / 3561, 1128/1152 | Hoist the mesh texture page and CLUT halves for both face loops (144 / 4552, 1112/1152) | **Advance each face cursor in the for iteration expression (137 / 3561, 1128/1152)** |
 
 An additional `func_8002626C` trial grouped the left and right midpoint components into two signed-halfword arrays. The linked result was 93 differing lines, score 4563, 1392/1344 B. The lane4 baseline was 17 differing lines, score 305, 1344/1344 B. The trial was reverted.
+
+## Follow-up r1 farm jobs
+
+Each job requested 8 cores, 2G and scheduler placement with `--where any`. The search time was 1500 s with an 1800 s started-job deadline. All 14 jobs were still queued at the 2700 s limit. The farm confirmed cancellation while queued and recorded no start time for any job.
+
+| Function | Farm jobs | Result |
+|---|---|---|
+| `func_80022A94` | `p0dhwmw6`, `p0cvuags` | not run: farm queue |
+| `func_80023144` | `p0c8qhg5`, `p0dhwdqj` | not run: farm queue |
+| `func_8002EE90` | `p0c8styb`, `p0c8qvf8` | not run: farm queue |
+| `func_8002DEEC` | `p0c8x0td`, `p0esb1lo` | not run: farm queue |
+| `func_8001246C` | `p0e5vm09`, `p0c7nmgh` | not run: farm queue |
+| `func_8002D50C` | `p0c8x8zi`, `p0c8pj5b` | not run: farm queue |
+| `func_8002A6E8` | `p0cvxbyo`, `p0ffh4o9` | not run: farm queue |
+
+Farm searches remain pending for all seven rows. The next retry can submit the bold hand forms above when the farm has capacity. The fourteen linked hand trials yielded no match.
