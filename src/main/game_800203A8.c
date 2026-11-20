@@ -1881,13 +1881,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80023EA8);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_8002466C.c: an asm model, literal rows, random scenes). m7-lane6big14
- * brought it from 227 differing lines, score 14,544, 1,528 B to 18 lines, score 265, 1,340 B against 1,344 (tools/diff.py --nonmatching): the block at
- * 0x100 through one base pointer (SplitWork), the corner and texture bytes by absolute address, the three first-RTPT screen words by one three-operand
- * store, whole-word tags, int counters over the index lists, the write pointer read into a temporary. Still off: u1 / v1 in each other's registers, the
- * triangle list's pointer stepped at the end of the body (the asm steps it after the three index reads), the triangle's pointer loaded straight into its
- * variable (the asm copies it). Not MATCHING either way: the asm loads the pad halves of the three stack vectors by LWC2 but never stores them (an
- * unset-local read), so this form zeroes them (sv[3], sv[7], sv[11]): three more stores, 21 lines, score 565, 1,352 B (m7-lane6big15 addendum 1). */
+/* FUNCTIONAL: the indexed primitive loops still differ in code generation.
+ * Equivalence test: src/pc/functest/func_8002466C.c. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
 /* Splits the textured quad whose four corners (SVECTORs) are at scratchpad 0x198, 0x1A0, 0x1A8 and 0x1B0 (A, B, C, D; their screen positions are the
@@ -1899,9 +1894,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80023EA8);
  * the address of the last quad (the first plus 0x78). The texture bytes of the last midpoint overwrite corner A's x (a shared scratchpad area). */
 u32 func_8002466C(void) {
     SplitWork *w = SPAD(0x100);
-    /* V0 at 0, V1 at 4, V2 at 8 (halfword indices). The pad halves 3, 7, 11 are zeroed: the original leaves them as they were on the
-     * stack, but gte_lwc2 into VZ0..VZ2 reads the whole word (pc_gte_lwc2 builds the register from all four bytes before the sign
-     * extension drops the upper half), so they must be defined; the unwritten-pad rule covers only a slot nothing reads (m7-ubfree1fix). */
+    /* VZ0..VZ2 take only the low half of each Z word, leaving sv[3], sv[7] and sv[11] unused. */
     s16 sv[12];
     s32 mac0;
     s32 ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz;
@@ -1913,7 +1906,6 @@ u32 func_8002466C(void) {
     u32 j, i0, i1, i2;
     u32 *p;
 
-    sv[3] = sv[7] = sv[11] = 0; /* the original leaves the pad halves as they were on the stack */
     *(u32 *)SPAD(0x150) = *(u32 *)SPAD(0x154) & 0xF7FFFFFF;
     ax = *(s16 *)SPAD(0x198);
     ay = *(s16 *)SPAD(0x19A);
