@@ -248,7 +248,7 @@ site). Functions with the `0x00FFFFFF` and `0xFF000000` masks together: main 39 
 the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `func_8005E9F8` is C (already `addPrim`).
 
 - **Main, linking into the small OT through `D_80098934`:** `func_800137D4`, `func_80015DB4` (the big OT's head into entry 4),
-  `func_80017B24`, `func_80018534`, `func_80018850`, `func_80018BB8`, `func_800203A8`, `func_80023144`, `func_800272D0`,
+  `func_80017B24`, `func_80018534`, `func_80018850`, `func_80018BB8`, `Debug_draw_text`, `func_80023144`, `func_800272D0`,
   `func_80053B40`, `func_8005ACA8`, `func_8005B5D8`, `func_8005D298`, `func_8005D39C`, `func_8005E144`, `Map_backdrop_draw`,
   `func_80061A2C`, `func_80061C50`, `func_80061E0C`, `func_80062118`, `func_80062368`, `func_800640F0`, `func_8006430C`, `func_80068120`.
 - **Main, 512-entry-OT path:** `func_80027F78` (the splice into the big OT: GTE with the scratch matrix, no `0x3C`/`0x70`),

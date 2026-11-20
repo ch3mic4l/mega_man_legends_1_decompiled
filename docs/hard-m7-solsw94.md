@@ -67,7 +67,7 @@ is no newly finished function, rename, proposed name, fixture retirement, or
 | `func_800238B4` | 113 | 4361 | 0.08 | unchanged; no fresh form |
 | `func_80020BB4` | 116 | 1992 | 0.08 | unchanged; no fresh form |
 | `func_80027F78` | 118 | 5205 | 0.11 | unchanged; no fresh form |
-| `func_800203A8` | 131 | 3830 | 0.08 | unchanged; no fresh form |
+| `Debug_draw_text` | 131 | 3830 | 0.08 | unchanged; no fresh form |
 | `func_800289A0` | 133 | 6233 | 0.10 | unchanged; no fresh form |
 | `func_8002A6E8` | 137 | 3561 | 0.11 | unchanged; no fresh form |
 | `func_800272D0` | 140 | 6110 | 0.07 | unchanged; no fresh form |
@@ -303,7 +303,7 @@ The relevant earlier attempts were consulted; refused forms are not repeated.
 | `func_8002786C` | No one original main sibling proves the complete frame gap; mainrule1 r2 rejects the 534E0 layout. No padding trial repeated. |
 | `func_800238B4` | Same fixed timer-address LUI/ORI in its tail (the address at 80023B84/80023BA4); solsw6/mainretry notes and the 11-04 memmap refusal apply. |
 | `func_80027F78` | Three position halves plus an unwritten fourth half consumed by LWC2; solsw7 also records the honest shared s16 return-prototype barrier. |
-| `func_800203A8` | Mixed gp/absolute references; mainsixth1's configured-G sweep found no fitting setting, and this task forbids compiler changes. |
+| `Debug_draw_text` | Mixed gp/absolute references; mainsixth1's configured-G sweep found no fitting setting, and this task forbids compiler changes. |
 | `func_80024F30` | The chain-head-1 draw boundary requires its safe guard (mainbig3/mainbig5/maintwentyfourth1). |
 | `func_80025900` | Same unsafe head-1 draw/split boundaries; mainbig3/mainbig5, with C6 restored in retry10d. |
 | `func_80023EA8` | Same documented head-1 guard boundary; mainbig3 explains the invalid load and split handoff. |

@@ -347,10 +347,10 @@ main, unsigned char) and vary one axis.
     `func_8002F420` 99 against 94 (1,124 B at `-G0`, 1,100 at `-G32`); `Pool_free_below_entry_area` 30 against 30 (640 B at `-G0`, 620 B at `-G32`). **Only `func_8002037C` gains** (it is MATCHING in the real build, `make check`
     byte-identical); the other three do not turn MATCHING and do not reduce their lines, so no block is cut for them (the earlier "MATCH at `-G0`" for `func_8002037C` came from `diff.py -G 0` without `--nonmatching`,
     which compares the assembly arm with itself: the figures above are the `--nonmatching` ones, and the real proof is the build).
-  - The block is the one function (the smallest contiguous range). Its neighbours: `func_8001FE38` before it (`$gp` references in the unit before, none in the block) and `func_800203A8` after it (no `$gp` reference, jump table
+  - The block is the one function (the smallest contiguous range). Its neighbours: `func_8001FE38` before it (`$gp` references in the unit before, none in the block) and `Debug_draw_text` after it (no `$gp` reference, jump table
     `jtbl_80010A10`).
   - The cut is four files with the ninth amendment's: `game_8001F23C.c` (0x8001F23C..0x8002037C, `-G32`), `game_8002037C.c` (the block, `-G0`), `game_800203A8.c` (0x800203A8..0x8002C794, `-G32`), then `game_8002C794.c` and
-    `game_8002D004.c` as before. `config/splat.us.main.yaml` has the code starts 0x10b7c and 0x10ba8 and one new `.rodata` start, 0x1210 (`jtbl_80010A10`, the table of `func_800203A8`, up to 0x80010A94; the tables
+    `game_8002D004.c` as before. `config/splat.us.main.yaml` has the code starts 0x10b7c and 0x10ba8 and one new `.rodata` start, 0x1210 (`jtbl_80010A10`, the table of `Debug_draw_text`, up to 0x80010A94; the tables
     of `func_8001F8DC`, `func_8001F9AC` and `func_8001FE38` and the blob `D_800102B0` stay in `game_8001F23C`'s `.rodata`); the shift-census entry was split by `tools/absrefs.py --update` (bss 85 + 40 = the old 125; the block has
     no site). `tests/test_expected.py` (28 main C files) and `tests/test_compilers_config.py` follow, `FUNCTEST_DOUBLES` names `game_800203A8.c` for `func_800207F8`, `func_8002B644`, `func_8002C0C4`, `func_8002466C` and
     `func_80024E94`, and the comments of the moved functions' tests name the new files.

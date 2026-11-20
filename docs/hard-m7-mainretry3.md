@@ -58,7 +58,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_8001E550` | `main/game_8001DDE4` | 63 | 364 / 368 | `hard-m7-mainsecond4.md:13` | excluded: UB: never-assigned local read (docs/hard-m7-mainsecond4.md:13; docs/hard-m7-functd7.md:35) |
 | `func_8001E968` | `main/game_8001DDE4` | 26 | 384 / 384 | `hard-m7-mainninth1.md:14` | excluded: device-bound: nested empty do wrappers (docs/hard-m7-mainninth1.md:14) |
 | `func_8001FE38` | `main/game_8001FE38` | 73 | 1344 / 1348 | `hard-ptrorder.md:170` | excluded: over 1,000 B |
-| `func_800203A8` | `main/game_800203A8` | 131 | 1048 / 1104 | `hard-m7-mainsixth1.md:12` | excluded: over 1,000 B |
+| `Debug_draw_text` | `main/game_800203A8` | 131 | 1048 / 1104 | `hard-m7-mainsixth1.md:12` | excluded: over 1,000 B |
 | `func_80020A4C` | `main/game_800203A8` | 10 | 356 / 360 | `hard-m7-mainfourth1.md:9` | eligible |
 | `func_80020BB4` | `main/game_800203A8` | 120 | 1712 / 1700 | `hard-m7-mainfourth1.md:10` | excluded: over 1,000 B |
 | `func_8002196C` | `main/game_800203A8` | 24 | 420 / 424 | `hard-m7-mainninth1.md:15` | excluded: UB: uninitialized GTE input stack word(s) (docs/hard-m7-mainninth1.md:15; docs/hard-m7-mainfourth1.md:11) |

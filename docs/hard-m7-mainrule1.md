@@ -169,7 +169,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_8002E7A8` | `game_8002D004.c` | 680 | 117 lines | mainretry5,swfix23 | needs record-array struct work (8 files) and [] extern for counters | - | n | excluded: struct work, not a ruling |
 | `func_80027F78` | `game_800203A8.c` | 932 | 118 (mainuntried3) | mainretry5,mainretry3,mainuntried3,lane6 | typed fog/loop forms rejected; spill/reload | - | n | excluded: no ruling covers it |
 | `func_80020BB4` | `game_800203A8.c` | 1700 | 118 (mainfourth1) | mainbig5,mainfourth1,lane6,lane6big16 | index shape, 12 B over | - | n | excluded: no ruling covers it |
-| `func_800203A8` | `game_800203A8.c` | 1104 | 119 (mainsixth1) | mainretry3,mainsixth1,mainfix1,mainbig5,lane6 | D1 gp absolute vs array | - | n | excluded: D1 compiler setting |
+| `Debug_draw_text` | `game_800203A8.c` | 1104 | 119 (mainsixth1) | mainretry3,mainsixth1,mainfix1,mainbig5,lane6 | D1 gp absolute vs array | - | n | excluded: D1 compiler setting |
 | `func_8003A918` | `game_80037534.c` | 780 | 122 (mainretry5) | mainretry5,mainuntried2 | normal/scaling registers and frame | - | n | excluded: regalloc/frame |
 | `func_80040818` | `game_8003BE40.c` | 724 | 125 (mainretry5) | mainretry5,mainninth2,lane6gap1 | extra saved register, arm scheduling; 120 decl orders tried | - | n | excluded: regalloc |
 | `func_8002D9A0` | `game_8002D004.c` | 740 | 125 lines | mainretry4,mainbig4 | regalloc and scheduling of GTE code | - | n | excluded: regalloc/scheduling, 16 forms tried |

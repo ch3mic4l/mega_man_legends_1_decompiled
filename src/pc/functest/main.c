@@ -92,7 +92,7 @@ static const struct {
     {"st1b_func_80105108", functest_st1b_func_80105108},
     {"st1b_func_80106228", functest_st1b_func_80106228},
 
-    {"func_800203A8", functest_func_800203A8},
+    {"Debug_draw_text", functest_Debug_draw_text},
     {"func_8002196C", functest_func_8002196C},
     {"func_80037CD8", functest_func_80037CD8},
     {"func_80038648", functest_func_80038648},

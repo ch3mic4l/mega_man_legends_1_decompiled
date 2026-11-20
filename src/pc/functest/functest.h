@@ -15,7 +15,7 @@ void functest_st08_func_8010F32C(void);
 /* compile-time: the two expressions have compatible types (a function and the type it is called through, a wrapper and its declaration) */
 #define FT_SAME_TYPE(a, b) __builtin_types_compatible_p(__typeof__(a), __typeof__(b))
 
-void functest_func_800203A8(void);
+void functest_Debug_draw_text(void);
 void functest_func_8002196C(void);
 void functest_func_80037CD8(void);
 void functest_func_80038648(void);

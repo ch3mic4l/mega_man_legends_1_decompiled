@@ -7269,3 +7269,16 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 | Scope | Name | Kind | Evidence |
 | --- | --- | --- | --- |
 | main `0x8002CBDC` | `Shadow_draw_queued_quad` (was `Effect_draw_queued_billboard`) | func, MATCHING | The drain `func_8002CB18` passes records from the shadow queue documented in `docs/compiler.md`. All four projected vertices share the record's height, with offsets only in X and Z. The semi-transparent textured packet links at OTZ / 2 after AVSZ4. |
+
+## m7-maincg2 r1
+
+| Scope | Name | Kind | Evidence |
+| --- | --- | --- | --- |
+| main `0x800203A8` | `Debug_draw_text` (was `func_800203A8`) | func, MATCHING | Walks the queued positioned strings, emits 8x8 glyphs plus their draw mode, then rewinds the queue. Processes pad repeat and text control bytes. |
+| main `0x80097C40` | `Debug_text_repeat_delay` | data | Counts held frames before stepping the debug cursor. A fresh directional press clears it. |
+| main `0x80098340` | `Debug_text_colour_cycle` | data | Control byte 7 toggles this flag. The record terminator clears it. |
+| main `0x80098344` | `Debug_text_glyph_colour_index` | data | Starts at the frame palette phase and advances through five entries per cycling glyph. |
+| main `0x80098348` | `Debug_text_palette_ticks` | data | Counts ten nonempty draw calls per palette phase. |
+| main `0x8009834C` | `Debug_text_palette_phase` | data | The starting colour index advances every ten nonempty draw calls and wraps at five. |
+| main `0x80089888` | `Debug_text_cycle_colours` | data | Five colour indices read when per-glyph cycling is active. |
+| main `0x80097C44` | `Debug_text_cluts` | data | Halfword CLUT values indexed by the glyph palette number. |

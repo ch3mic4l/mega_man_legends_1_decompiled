@@ -49,7 +49,7 @@ segments:
       - [0xab0, .rodata, game_8001F23C]
       - [0x1140, .rodata, game_8001FE38]   # jtbl_80010940 and jtbl_80010988, ending at 0x80010A0C
       - [0x120c, rodata, debug_format_rodata_pad] # Four trailing bytes before the next unit's jump table
-      - [0x1210, .rodata, game_800203A8]   # jtbl_80010A10 (func_800203A8's table) up to 0x80010A94
+      - [0x1210, .rodata, game_800203A8]   # jtbl_80010A10 (Debug_draw_text's table) up to 0x80010A94
       - [0x1294, .rodata, actor_anim]
       - [0x1330, .rodata, game_80037534]
       - [0x136c, .rodata, game_8003BE40]

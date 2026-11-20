@@ -264,7 +264,7 @@ FUNCTEST_DOUBLES = [
     # func_80018534's transform, called in its own unit: its test logs the call in order with the ten GetClut calls (src/pc/functest/func_80018534.c)
     ("src/main/game_80017618.c", "func_80019760", "real"),
     ("src/main/game_80017618.c", "Cd_supervise", "real"),
-    ("src/main/game_800203A8.c", "func_800203A8", "real"),
+    ("src/main/game_800203A8.c", "Debug_draw_text", "real"),
     ("src/main/game_800485E4.c", "func_80053B40", "real"),
     ("src/main/game_80064060.c", "func_80064060", "real")]
 # a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, func_8003AC24): the weakened symbol keeps its

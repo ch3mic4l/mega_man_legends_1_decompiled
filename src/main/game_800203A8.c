@@ -30,18 +30,15 @@
 extern s32 D_80098824[];
 
 extern u32 D_80098934[];
-/* Draw each queued debug string as 8x8 glyphs and empty the queue. A record holds two x bytes (high byte first),
- * y, colour and a NUL-terminated string. Control codes 7 through 13 toggle cycling colour, adjust the pen, or
- * skip a byte. The pad steps the debug cursor with auto-repeat. */
 extern s32 D_80098A58[];
 extern s8 D_800987DC;
 extern u32 D_8009893C;
 extern s8 D_800BEAD8[]; /* debug text buffer, outside the gp window */
 extern u16 D_800C0D8E[], D_800C0D92[]; /* pad state inside Game_work, outside the gp window */
-extern s8 D_80097C40, D_80098340, D_80098344;
-extern u8 D_80098348, D_8009834C;
-extern u8 D_80089888[]; /* colours of the cycling palette (5) */
-extern u16 D_80097C44[]; /* clut per colour */
+extern s8 Debug_text_repeat_delay, Debug_text_colour_cycle, Debug_text_glyph_colour_index;
+extern u8 Debug_text_palette_ticks, Debug_text_palette_phase;
+extern u8 Debug_text_cycle_colours[]; /* colours of the cycling palette (5) */
+extern u16 Debug_text_cluts[]; /* clut per colour */
 typedef struct {
     u8 pad0[0x70];
     u32 ot0; /* 0x70: the first ordering-table entry of the display buffer */
@@ -51,13 +48,15 @@ PS1_LAYOUT(TextDB, 0x74); /* the view's extent (up to the entry used), not the s
 /* the primitive pointer in scratchpad 0x70 (the asm builds its address at each use) */
 #define PRIM_PTR (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
 
-void func_800203A8(void) {
+/* Draw the queued 8x8 debug glyphs and rewind the queue. Held pad directions step the debug cursor with
+ * auto-repeat. Text control bytes move the pen or toggle the cycling palette. */
+void Debug_draw_text(void) {
     u32 held, press;
-    u8 *p;
-    s32 x, x0, y, col0, col;
-    SPRT_8 *spr;
-    DR_MODE *mode;
-    u32 *ot;
+    u8 *text;
+    s32 x, line_x, y, line_colour, colour;
+    SPRT_8 *glyph;
+    DR_MODE *draw_mode;
+    u32 *order_entry;
 
     if ((D_80098A58[0] & 0x400000) != 0 || D_80098824[0] != 0) {
         return;
@@ -66,22 +65,22 @@ void func_800203A8(void) {
     if (held & 1) {
         press = D_800C0D92[0];
         if (press & 0x10) {
-            D_80097C40 = 0;
+            Debug_text_repeat_delay = 0;
             D_800987DC++;
         } else if (held & 0x10) {
-            if (D_80097C40 >= 0x10) {
+            if (Debug_text_repeat_delay >= 0x10) {
                 D_800987DC++;
             } else {
-                D_80097C40++;
+                Debug_text_repeat_delay++;
             }
         } else if (press & 0x40) {
-            D_80097C40 = 0;
+            Debug_text_repeat_delay = 0;
             D_800987DC--;
         } else if (held & 0x40) {
-            if (D_80097C40 >= 0x10) {
+            if (Debug_text_repeat_delay >= 0x10) {
                 D_800987DC--;
             } else {
-                D_80097C40++;
+                Debug_text_repeat_delay++;
             }
         }
         if (D_800987DC >= 0x1F) {
@@ -95,30 +94,30 @@ void func_800203A8(void) {
         return;
     }
     /* Removing either signed counter cast changes 53 linked lines (1,104 -> 1,100 B). */
-    D_80098348++;
-    if ((s8)D_80098348 == 10) {
-        D_80098348 = 0;
-        D_8009834C++;
-        if ((s8)D_8009834C == 5) {
-            D_8009834C = 0;
+    Debug_text_palette_ticks++;
+    if ((s8)Debug_text_palette_ticks == 10) {
+        Debug_text_palette_ticks = 0;
+        Debug_text_palette_phase++;
+        if ((s8)Debug_text_palette_phase == 5) {
+            Debug_text_palette_phase = 0;
         }
     }
-    p = (u8 *)D_800BEAD8;
-    while (p < PS1_P(u8, D_8009893C)) {
-        u32 hi = *p++;
-        x = *p++ | (hi << 8);
-        x0 = x;
-        y = *p++;
-        col0 = *p++;
+    text = (u8 *)D_800BEAD8;
+    while (text < PS1_P(u8, D_8009893C)) {
+        u32 x_high = *text++;
+        x = *text++ | (x_high << 8);
+        line_x = x;
+        y = *text++;
+        line_colour = *text++;
         for (;;) {
-            switch (*p) {
+            switch (*text) {
             case 0:
-                D_80098340 = 0;
-                p++;
+                Debug_text_colour_cycle = 0;
+                text++;
                 goto next_record;
             case 7:
-                D_80098340 ^= 1;
-                D_80098344 = D_8009834C;
+                Debug_text_colour_cycle ^= 1;
+                Debug_text_glyph_colour_index = Debug_text_palette_phase;
                 break;
             case 8:
                 x -= 8;
@@ -127,7 +126,7 @@ void func_800203A8(void) {
                 x += 0x20;
                 break;
             case 0xA:
-                x = x0;
+                x = line_x;
                 /* fall through */
             case 0xB:
                 y += 8;
@@ -139,48 +138,48 @@ void func_800203A8(void) {
                 x += 8;
                 break;
             default:
-                if (D_80098340 == 0) {
-                    col = col0;
+                if (Debug_text_colour_cycle == 0) {
+                    colour = line_colour;
                 } else {
-                    col = D_80089888[D_80098344];
-                    D_80098344++;
-                    if (D_80098344 == 5) {
-                        D_80098344 = 0;
+                    colour = Debug_text_cycle_colours[Debug_text_glyph_colour_index];
+                    Debug_text_glyph_colour_index++;
+                    if (Debug_text_glyph_colour_index == 5) {
+                        Debug_text_glyph_colour_index = 0;
                     }
                 }
-                if (*p >= 0x5F) {
-                    *p -= 0x5F;
-                    col += 8;
+                if (*text >= 0x5F) {
+                    *text -= 0x5F;
+                    colour += 8;
                 } else {
-                    *p -= 0x21;
+                    *text -= 0x21;
                 }
-                spr = PS1_P(SPRT_8, PRIM_PTR);
-                PRIM_PTR = PS1_A(spr + 1);
-                setlen(spr, 3);
-                spr->code = 0x74;
-                spr->r0 = 0x80;
-                spr->g0 = 0x80;
-                spr->b0 = 0x80;
-                spr->x0 = x;
-                spr->y0 = y;
-                spr->u0 = ((*p & 1) << 3) - 0x10;
-                spr->v0 = (*p & 0xFE) << 2;
-                ot = &PS1_P(TextDB, D_80098934[0])->ot0;
+                glyph = PS1_P(SPRT_8, PRIM_PTR);
+                PRIM_PTR = PS1_A(glyph + 1);
+                setlen(glyph, 3);
+                glyph->code = 0x74;
+                glyph->r0 = 0x80;
+                glyph->g0 = 0x80;
+                glyph->b0 = 0x80;
+                glyph->x0 = x;
+                glyph->y0 = y;
+                glyph->u0 = ((*text & 1) << 3) - 0x10;
+                glyph->v0 = (*text & 0xFE) << 2;
+                order_entry = &PS1_P(TextDB, D_80098934[0])->ot0;
                 /* The palette uses the low byte (without the mask: 15 linked lines differ, 1,104 -> 1,100 B). */
-                spr->clut = D_80097C44[col & 0xFF];
-                addPrim(ot, spr);
+                glyph->clut = Debug_text_cluts[colour & 0xFF];
+                addPrim(order_entry, glyph);
                 x += 8;
                 break;
             }
-            p++;
+            text++;
         }
     next_record:;
     }
-    mode = PS1_P(DR_MODE, PRIM_PTR);
-    PRIM_PTR = PS1_A(mode + 1);
-    SetDrawMode(mode, 0, 0, 0x1F, NULL);
-    ot = &PS1_P(TextDB, D_80098934[0])->ot0;
-    addPrim(ot, mode);
+    draw_mode = PS1_P(DR_MODE, PRIM_PTR);
+    PRIM_PTR = PS1_A(draw_mode + 1);
+    SetDrawMode(draw_mode, 0, 0, 0x1F, NULL);
+    order_entry = &PS1_P(TextDB, D_80098934[0])->ot0;
+    addPrim(order_entry, draw_mode);
     D_8009893C = PS1_A(D_800BEAD8);
 }
 
