@@ -50,6 +50,7 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
 - **Edited bodies (user 2026-11-18):** A FUNCTIONAL body may be edited before promotion when its only devices are allowed classes.
   Use `/* FAKEMATCH(<class>, edited body): <device and ruling date> */` at promotion and keep the marker and registered functest.
   The report records a linked `tools/diff.py` MATCH and a green `make check`. The unchanged-body path still compares tokens.
+- **PC macro swaps (user 2026-11-19):** A post-promotion body edit may swap PC-side macros when `tools/fakematch.py --check --range` proves identical PS1-preprocessed function tokens.
 - Allowed classes (`tools/fakematch.py`): `D7` (a one-use pointer, or a pointer across calls), `countdown-row` (the countdown row
   pointer), `frame-pad` (frame-sibling pads), `reload-block` (a `do { } while (0)` reload boundary), `carry-temp`, `parked-const`,
   `F354` (the F354 early pointer), `addr-across-call` (an address across a call), `volatile` (a forcing `volatile`),
