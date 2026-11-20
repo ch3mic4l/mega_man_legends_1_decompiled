@@ -579,7 +579,12 @@ class Run:
             r.cancellable = False
         try:
             try:
-                if self.submitting:
+                if self.unconfirmed_key:
+                    # a submit a signal cut short whose job could not be resolved by its key (m7-checkhard2 r1 P1): the run owns no job this
+                    # client can prove, so nothing is cancelled (a prefix-wide cancel could hit the unconfirmed job, whose result may be wanted);
+                    # the folders (keep) and the version references stay
+                    pass
+                elif self.submitting:
                     left = []
                     for r in self.rem.records(self.cwd, self.prefix, active=True):
                         rc, out, err = self.rem.farm(self.cwd, f"cancel --wait --timeout 60 {ff.q(r['id'])}", timeout=100)
@@ -612,7 +617,7 @@ class Run:
                     rc, out, err = self.node.rem.text(f"rm -rf -- {ff.q(self.node_cwd)}; test ! -e {ff.q(self.node_cwd)} && {{ rmdir -- {ff.q(self.node.runs_dir)} 2>/dev/null; true; }}", timeout=300)
                     if rc != 0:
                         problems.append(f"run folder {self.node_cwd} on {self.node.name} still exists (exit {rc})")
-            if not problems:                     # a job not confirmed cancelled may still use its versions: its references stay (and stop counting after REF_LIVE_MINS)
+            if not problems and not self.unconfirmed_key:   # a job not confirmed cancelled (or not resolved) may still use its versions: its references stay (and stop counting after REF_LIVE_MINS)
                 for rem, path in self.refs:
                     rem.text(f"rm -f -- {ff.q(path)}", timeout=60)
                 self.refs = []

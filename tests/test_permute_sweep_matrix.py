@@ -344,3 +344,25 @@ def test_a_submit_key_followed_by_its_job_id_is_settled_as_before(senv):
     assert senv.run() == 0
     r = senv.rows()["main:func_A#1"]
     assert r["state"] == "done" and r["score"] == "0" and r["job"].startswith("jx") and r.get("key", "") == ""
+
+
+def test_an_unresolved_submit_key_of_an_active_job_is_never_cancelled(fenv, capsys, monkeypatch):
+    """m7-checkhard2 r1 P1: the exact-key lookup fails after the cut reply, but the cleanup's active listing succeeds and shows the job
+    (still active): ownership of the submit is unconfirmed, so nothing is cancelled, the run folder and the version references stay, and the
+    exit names the key."""
+    fenv.cfg(node_all=True, hold=True)
+    cut_submit_reply(monkeypatch, 1)
+    real = ff.Remote.records
+
+    def records(self, cwd, prefix, active=False, ids=()):
+        if self.sig.num and not active:
+            raise ff.FarmError("farm: redis timeout")
+        return real(self, cwd, prefix, active=active, ids=ids)
+    monkeypatch.setattr(ff.Remote, "records", records)
+    assert fenv.run(*fenv.node_args()) == 2
+    err = capsys.readouterr().err
+    assert fenv.st()["cancels"] == [], err
+    assert "is unconfirmed" in err and "permute_farm: cancelled" not in err
+    assert len(list(fenv.runs.iterdir())) == 1
+    refs = fenv.node_tool.parent / f".{fenv.node_tool.name}-refs"
+    assert [p for p in refs.iterdir() if p.name != ".lock"], "the run's version reference was removed"
