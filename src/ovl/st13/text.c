@@ -554,7 +554,8 @@ void func_80100FA4(StgRec *rec) {
  * func_80048E6C. If that height differs from the s16 at +0x2E, then with byte +0x75 equal to 0 pos and fix are restored from pos2 and fix2 and
  * 4 is ORed into the flag word; if it is equal, the height is stored in pos.y and (<< 16) in the word at +0x38. In that +0x74 == 0 case it
  * finally ORs 2 into the flag word. */
-/* FAKEMATCH(ps1-split, D7, edited body): the f2C high half through PS1_GET_WORD_HI_S16 and the flag word as the 0x4E0 view's f14/f16 pair through PS1_OR_HALF_PAIR_WORD (R1, user 2026-11-19); that view's pointer is formed before func_8004B414 and used once after the later calls (D7, refused 2026-11-02). Functest st13_func_8010103C. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL for one commit (m7-ps1split1 r2): re-promoted in the next commit with formlint's plain form. */
 void func_8010103C(StgRec *r) {
     StgMove *m;
     StgSubTail *sub;
@@ -581,6 +582,9 @@ void func_8010103C(StgRec *r) {
         PS1_OR_HALF_PAIR_WORD(sub->f14, sub->f16, 2);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_8010103C);
+#endif
 
 void func_80101174(StgRec *);
 void func_801011FC(StgRec *);
@@ -1991,7 +1995,8 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103B44);
  * bits. When byte +0x74 is 0 it reads func_80048E6C. If that height differs from the s16 at +0x2E, then with byte +0x75 equal to 0 pos and
  * fix are restored from pos2 and fix2 and 4 is ORed into the flag word; if it is equal, the height is stored in pos.y and (<< 16) in the
  * word at +0x38. In that +0x74 == 0 case it ORs 2 into the flag word. It then restores the halfword at +0x54. */
-/* FAKEMATCH(ps1-split, D7, edited body): the high half of f2C through PS1_GET_WORD_HI_S16 (R1, user 2026-11-19); the block pointer at 0xCC is formed before func_8004B414 and used once after the later calls, for its f20 (the record's fEC) (D7, refused 2026-11-02). Functest st13_func_80103C20. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL for one commit (m7-ps1split1 r2): re-promoted in the next commit with formlint's plain form. */
 void func_80103C20(StgRec *rec) {
     StgMove *m;
     u16 saved_f54; /* NEEDED: u16; a u32 or s32 local changes one line */
@@ -2022,6 +2027,9 @@ void func_80103C20(StgRec *rec) {
     }
     rec->f54 = saved_f54;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103C20);
+#endif
 
 
 /* Sets fF8 = 0, copies the 8 bytes of pos to +0xF0 and subtracts 0x28 from the halfword at +0xF2, then calls
