@@ -1284,27 +1284,27 @@ void func_80112E80(StgRec *rec) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL for one commit (m7-ps1split2 r1): the naming pass and formlint's plain forms go in before the re-promotion. */
 void func_80112F70(StgRec *rec) {
-    MATRIX *m = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout: the record's MATRIX at 0x18..0x37 (func_80112E80 builds it with MulMatrix0) */
+    MATRIX *matrix = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout: the record's MATRIX at 0x18..0x37 (func_80112E80 builds it with MulMatrix0) */
     StgRec *actor = PS1_P(StgRec, D_800C4C6C[0]);
     /* sc, res, rot and mul are unused: frame slots of the same-file sibling func_80112D14, whose asm frame holds its sc, res, rot and mul at
      * the same sp+0x10, sp+0x28, sp+0x30 and sp+0x50, around the same ang at sp+0x20 (local area sp+0x10..0x6F in both) */
-    VECTOR sc;
-    SVECTOR ang;
-    SVECTOR res;
+    VECTOR scale;
+    SVECTOR angle;
+    SVECTOR result;
     MATRIX rot;
     MATRIX mul;
-    PS1_SET_HALF_PAIR_WORD(m->m[0][0], m->m[0][1], 0x1000);
-    PS1_SET_HALF_PAIR_WORD(m->m[1][1], m->m[1][2], 0x1000);
-    PS1_SET_HALF_PAD_WORD(m->m[2][2], 0x1000);
-    PS1_SET_HALF_PAIR_WORD(m->m[0][2], m->m[1][0], 0);
-    PS1_SET_HALF_PAIR_WORD(m->m[2][0], m->m[2][1], 0);
-    m->t[0] = 0;
-    m->t[1] = 0;
-    m->t[2] = 0;
-    ang.vx = 0x400;
-    ang.vy = 0;
-    ang.vz = 0;
-    RotMatrix(&ang, m);
+    PS1_SET_HALF_PAIR_WORD(matrix->m[0][0], matrix->m[0][1], 0x1000);
+    PS1_SET_HALF_PAIR_WORD(matrix->m[1][1], matrix->m[1][2], 0x1000);
+    PS1_SET_HALF_PAD_WORD(matrix->m[2][2], 0x1000);
+    PS1_SET_HALF_PAIR_WORD(matrix->m[0][2], matrix->m[1][0], 0);
+    PS1_SET_HALF_PAIR_WORD(matrix->m[2][0], matrix->m[2][1], 0);
+    matrix->t[0] = 0;
+    matrix->t[1] = 0;
+    matrix->t[2] = 0;
+    angle.vx = 0x400;
+    angle.vy = 0;
+    angle.vz = 0;
+    RotMatrix(&angle, matrix);
     rec->f38.x = actor->f180[0].vx - 0x14;
     rec->f38.y = actor->f180[0].vy;
     rec->f38.z = actor->f180[0].vz;
