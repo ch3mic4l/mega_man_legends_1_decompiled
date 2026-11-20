@@ -3528,30 +3528,33 @@ u16 func_80050C2C(u8 *rec) {
             }
         }
         break;
-    case 3:
+    case 3: {
+        s32 hit_x, hit_z;
         if (func_80051970(gate) == 0) {
             break;
         }
+        hit_x = h.pos[0];
+        hit_z = h.pos[2];
         for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
             s32 q;
 
-            if (h.pos[0] != ent->pos[0] || h.pos[1] != ent->pos[1] || h.pos[2] != ent->pos[2]) {
+            if (hit_x != ent->pos[0] || h.pos[1] != ent->pos[1] || hit_z != ent->pos[2]) {
                 continue;
             }
             if ((((h.pos[3] - ent->pos[3]) + 0x200) & 0x400) != 0) {
                 continue;
             }
             q = (((h.pos[3] + 0x200) / 1024)) & 3;
-            if (q == 0 && *(s16 *)(rec + 0x18) < h.pos[2]) {
+            if (q == 0 && *(s16 *)(rec + 0x18) < hit_z) { /* PS1-layout */
                 continue;
             }
-            if (q == 1 && *(s16 *)(rec + 0x14) < h.pos[0]) {
+            if (q == 1 && *(s16 *)(rec + 0x14) < hit_x) { /* PS1-layout */
                 continue;
             }
-            if (q == 2 && h.pos[2] < *(s16 *)(rec + 0x18)) {
+            if (q == 2 && hit_z < *(s16 *)(rec + 0x18)) { /* PS1-layout */
                 continue;
             }
-            if (q == 3 && h.pos[0] < *(s16 *)(rec + 0x14)) {
+            if (q == 3 && hit_x < *(s16 *)(rec + 0x14)) { /* PS1-layout */
                 continue;
             }
             if (func_800519E4(ent) != 0) {
@@ -3564,6 +3567,7 @@ u16 func_80050C2C(u8 *rec) {
             break;
         }
         break;
+    }
     case 8:
         if (func_80051970(gate) == 0) {
             break;
