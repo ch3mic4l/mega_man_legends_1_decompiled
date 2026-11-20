@@ -377,7 +377,7 @@ The card screens, the game code that sits above the card layer and calls it (Con
 |---|---|---|---|
 | `func_80013CA0` | Continue object | 364 | MATCHING |
 | `func_800665FC` `func_80066664` `func_800666D8` `func_80066714` `func_80067884` | dispatch, state 0, states 1 and 2, slot set-up | 104, 116, 60, 60, 308 | MATCHING |
-| `func_80066D60` `func_80066E48` `func_8006779C` `func_80066F40` | sub-states 2, 3, 6, 4 | 232, 248, 232, 564 | MATCHING |
+| `func_80066D60` `func_80066E48` `func_8006779C` `Card_format_step` | sub-states 2, 3, 6, 4 | 232, 248, 232, 564 | MATCHING |
 | `func_8005382C` | text starter (resets a slot's 0xC4-byte record, sets its bit in `D_80098A58`) | 476 | FUNCTIONAL (`docs/hard-ptrorder.md`) |
 | `func_80066764` | sub-state 0, the card choice | 312 | FUNCTIONAL (12 lines differ, permuter 945 of 1445; `docs/hard-ptrorder.md`) |
 | `Card_load_slots` | sub-state 1, loading the five slots | 1,220 | FUNCTIONAL (84 lines differ, permuter 2165 of 2170; `docs/hard-ptrorder.md`) |

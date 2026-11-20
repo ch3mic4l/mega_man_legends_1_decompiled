@@ -102,7 +102,7 @@ void functest_func_80031D5C(void);
 void functest_Load_screen_quads_init(void);
 void functest_func_8004E304(void);
 void functest_Camera_yaw_limit(void);
-void functest_func_800679B8(void);
+void functest_Game_format_play_time(void);
 void functest_func_80022FD4(void);
 void functest_func_8002D0D0(void);
 void functest_func_8002D004(void);

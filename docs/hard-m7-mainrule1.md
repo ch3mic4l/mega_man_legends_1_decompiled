@@ -219,7 +219,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `Contact_move_target` | `game_800485E4.c` | 404 | ? devsweep2 | devsweep2,mainsecond1 | unused frame pad, no sibling shares offsets | - | n | excluded: device: unused frame pad |
 | `func_80067B7C` | `game_80064060.c` | 404 | ? | mainretry1 | regalloc | - | n | excluded: regalloc |
 | `func_80061C50` | `game_8005ECE0.c` | 444 | ? | mainretry1 | regalloc and address folding | - | n | excluded: regalloc/address folding |
-| `func_800679B8` | `game_80064060.c` | 452 | ? | mainretry1 | scheduling interleave | - | n | excluded: scheduling |
+| `Game_format_play_time` | `game_80064060.c` | 452 | ? | mainretry1 | scheduling interleave | - | n | excluded: scheduling |
 | `func_8002CBDC` | `game_8002C794.c` | 968 | ? | mainretry1 | unset pad locals (UB) | - | n | excluded: UB unset pads |
 | `func_8006430C` | `game_80064060.c` | 1040 | ? | mainretry1 | strength-reduced pointers | - | n | excluded: strength reduction |
 | `func_8002626C` | `game_800203A8.c` | 1344 | ? (score 17739 mainasm1) | mainasm1 | hand-written GTE | - | y | excluded: hand-scheduled GTE |

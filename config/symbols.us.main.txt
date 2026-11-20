@@ -333,3 +333,5 @@ Actor_frame_update = 0x8003C4EC; // type:func
 Actor_action_reel_from_hit = 0x8003E860; // type:func
 Actor_action_leap_sideways = 0x8003E224; // type:func
 Start_choice_refill_life = 0x8005F3D0; // type:func
+Card_format_step = 0x80066F40; // type:func
+Game_format_play_time = 0x800679B8; // type:func

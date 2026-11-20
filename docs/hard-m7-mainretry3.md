@@ -229,7 +229,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_8006430C` | `main/game_80064060` | 120 | 1056 / 1040 | `hard-ptrorder.md:590` | excluded: over 1,000 B |
 | `func_80065384` | `main/game_80064060` | 19 | 1828 / 1828 | `hard-m7-mainuntried3.md:18` | excluded: over 1,000 B |
 | `func_800664BC` | `main/game_80064060` | 24 | 296 / 300 | `hard.md:606` | excluded: recent retry: hard-m7-mainretry1.md:9 |
-| `func_800679B8` | `main/game_80064060` | 103 | 448 / 452 | `hard-m7-mainleast1.md:15` | excluded: recent retry: hard-m7-mainleast1.md:15 |
+| `Game_format_play_time` | `main/game_80064060` | 103 | 448 / 452 | `hard-m7-mainleast1.md:15` | excluded: recent retry: hard-m7-mainleast1.md:15 |
 | `func_80067B7C` | `main/game_80064060` | 62 | 404 / 404 | `hard-m7-mainbig4.md:21` | eligible |
 | `func_80067D10` | `main/game_80064060` | 20 | 264 / 264 | `hard-m7-devsweep2.md:87` | excluded: recent retry: hard-m7-mainleast1.md:12; recorded device: docs/hard-m7-devsweep2.md:87 |
 | `func_80067E6C` | `main/game_80064060` | 89 | 388 / 396 | `hard.md:609` | eligible |

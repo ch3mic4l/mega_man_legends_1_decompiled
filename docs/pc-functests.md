@@ -72,7 +72,7 @@ narrow last strip, the second row at 0x77, the page field, a full-image compare 
 loaded unsigned against `Game_stage` loaded signed, the 0xFF terminator tested first, decoy rows, a zero argument, every row; 31,392), `func_8004E304` (the box
 clip: strict edge tests with the 16-bit wrapped subtractions, both edge positions, the scratchpad offsets and outputs; a case whose 32-bit product wraps is judged
 by the asm model alone, the PC build being `-fwrapv`; 237,019), `Camera_yaw_limit` (the yaw limiter: every branch, the wrap ties, negative steps, arguments of 2^30
-and more judged by the asm model; 77,804) and `func_800679B8` (the frame counter as hh:mm:ss digits and glyph bytes: multiply-high divisions against 64-bit
+and more judged by the asm model; 77,804) and `Game_format_play_time` (the frame counter as hh:mm:ss digits and glyph bytes: multiply-high divisions against 64-bit
 formatting, every second of two hours, every hour boundary to 140 h, random 32-bit counters; 48,336).
 
 Round 5 (functest5) added six more functions, again with two independent expectations and hand mutations that fail the test (4-5 per function that were run, in the task's report): `func_80022FD4`

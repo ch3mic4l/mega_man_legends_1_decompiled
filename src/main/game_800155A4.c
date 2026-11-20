@@ -386,7 +386,7 @@ void Game_play_state(GameRec *rec) {
 }
 
 void func_800175D8(void);
-void func_800679B8(void);
+void Game_format_play_time(void);
 void func_80017478(void);
 void Player_step_input(void);
 void func_8003606C(void);
@@ -420,7 +420,7 @@ void Game_step_frame(void) {
     GameDB *display;
 
     func_800175D8();
-    func_800679B8();
+    Game_format_play_time();
     func_80017478();
     Player_step_input();
     func_8003606C();

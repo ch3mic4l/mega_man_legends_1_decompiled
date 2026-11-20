@@ -191,7 +191,7 @@ static const struct {
     {"Load_screen_quads_init", functest_Load_screen_quads_init},
     {"func_8004E304", functest_func_8004E304},
     {"Camera_yaw_limit", functest_Camera_yaw_limit},
-    {"func_800679B8", functest_func_800679B8},
+    {"Game_format_play_time", functest_Game_format_play_time},
     {"func_80022FD4", functest_func_80022FD4},
     {"func_8002D0D0", functest_func_8002D0D0},
     {"func_8002D004", functest_func_8002D004},
