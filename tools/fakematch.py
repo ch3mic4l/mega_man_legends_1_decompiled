@@ -339,6 +339,36 @@ def split_initializers(include_dir):
     return frozenset(out)
 
 
+# A ps1-split macro the user allowed for named functions only: {macro: ({(path, function)}, ruling)}. A use anywhere else in
+# src/ is a finding (the ruling covers that function alone; any other case comes back as a question).
+SCOPED_SPLIT = {
+    "PL_BASE_FROM_F09": ({("src/ovl/st05/text.c", "func_80101420")},
+                         "user 2026-11-20 09:35 (m7-ps1split2fix Q3): the interior f09 pointer back to the PL_WORK base, this function only"),
+}
+
+
+def scoped_split_problems(head=None, texts=None):
+    """[message] for each use of a SCOPED_SPLIT macro outside the functions its ruling names (HEAD's tree with `head`, else the
+    working tree; `texts` {path: C text} in place of the tree, for tests)."""
+    out = []
+    for macro, (allowed, ruling) in sorted(SCOPED_SPLIT.items()):
+        if texts is not None:
+            hits = [(p, t) for p, t in sorted(texts.items()) if re.search(r"\b" + macro + r"\b", t)]
+        else:
+            cmd = ["git", "grep", "-l", "-w", macro] + ([head] if head else []) + ["--", *SOURCE_DIRS]
+            hits = [(h.split(":", 1)[1] if head else h, None)
+                    for h in subprocess.run(cmd, capture_output=True, text=True).stdout.split()]
+        for path, text in hits:
+            if text is None:
+                text = (git_show(head, path) if head else open(path, encoding="utf-8", errors="replace").read()) or ""
+            for name, defs in sorted(definitions(text).items()):
+                for toks, line, _ in defs:
+                    if any(k == "id" and t == macro for k, t in toks) and (path, name) not in allowed:
+                        out.append(f"{path}:{line}: {name}: uses {macro}, which the ruling allows only in "
+                                   f"{', '.join(f'{a}:{b}' for a, b in sorted(allowed))} ({ruling})")
+    return out
+
+
 def split_macro_problems(include_dir):
     """[message] for each registered split macro that has no valid PS1/PC split of its own."""
     return [f"{h}: {name}: registered as a ps1-split macro but not defined twice (a PS1 and a PC branch of its own): {why}"
@@ -889,6 +919,9 @@ def main(argv=None):
     else:
         inc = "include" if os.path.isdir("include") else None
     for msg in split_macro_problems(inc):
+        print(msg)
+        total += 1
+    for msg in scoped_split_problems(args.head if args.range else None):
         print(msg)
         total += 1
     for p in files:

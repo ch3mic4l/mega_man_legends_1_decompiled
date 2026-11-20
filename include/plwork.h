@@ -217,6 +217,18 @@ STATIC_ASSERT(STG_OFF(PL_WORK, f4F4.f4FE) == 0x4FE, plwork_off_f4FE);
 
 extern u8 D_800B51B0[];
 
+/* PL_BASE_FROM_F09(pl, f09_ptr): the PL_WORK record's base, given the record `pl` and `f09_ptr`, a pointer to its byte f09 that the
+ * original holds in a saved register across calls and steps back to the base for a callee taking the record. PS1: f09_ptr - 9 (the
+ * interior pointer and the step back, as the original). PC: the record pointer itself (f09_ptr is not used for the address).
+ * Allowed for st05 func_80101420 only (user 2026-11-20 09:35, m7-ps1split2fix Q3; tools/fakematch.py SCOPED_SPLIT); any other
+ * interior-pointer case comes back as a question.
+ * ps1-split macros: PL_BASE_FROM_F09 (user 2026-11-20, st05 func_80101420 only) */
+#ifdef VERSION_PC
+#define PL_BASE_FROM_F09(pl, f09_ptr) ((void)(f09_ptr), (u8 *)(pl))
+#else
+#define PL_BASE_FROM_F09(pl, f09_ptr) ((f09_ptr) - 9)
+#endif
+
 /* A per-frame step of the player's record (src/main/game_8002D004.c, asm): the stage objects' cut-scene handlers call it with the record, a speed-like value (0x50, 0x200) and two zeros. */
 void func_8002FF34(PL_WORK *pl, s32 a1, s32 a2, s32 a3);
 
