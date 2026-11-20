@@ -7289,3 +7289,8 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80063C30` → `Player_step_request` (proposed). behaviour: starts each half of the posted request on the first player, waits on the message flags and applies the completion flags. FUNCTIONAL, with a registered equivalence fixture and caller in decomp's `game_800155A4.c`. Lane6's `34da81314` owns the current change to the request handler, so the local names stay as they are.
 - `func_80063F28` → `Screen_fx_stop` (proposed). behaviour: stops one screen effect or clears all four slots and notifies the sound/effect handler when a slot had started; callers include decomp's `game_8005ECE0.c`.
 - `func_80063EF0` → `Screen_fx_clear_slots` (proposed). behaviour: clears all three words in each screen effect slot; callers include decomp's `game_800155A4.c`.
+
+### `nearobj_table.c`
+
+- `func_8003430C` → `Nearobj_append_pair` (proposed). behaviour: appends two linked near-object entries and copies the midpoint to selected objects. `game_800426F8.c` and overlay callers cross lane boundaries.
+- `func_800341BC` → `Nearobj_append_single` (proposed). behaviour: appends one linked near-object entry and copies its source to selected objects. `game_8003BE40.c`, `game_80047318.c` and overlay callers cross lane boundaries.
