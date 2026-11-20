@@ -312,6 +312,7 @@ class Build:
         self.restarted = None                           # m7-farmfit1fix: a first job that started before its fallback cancel took effect
         self.first_submit_at = None                     # time.monotonic() of the first submit: the --local-in-window clock starts there
         self.started = False                            # any confirmed start rules out a local move for the rest of the run
+        self.submit_at = None                           # time.monotonic() of the current attempt's submit
         self.jobs = []                                  # every job id this run submitted (JOBS_FILE)
         self.where = getattr(a, "where", "nfs")         # what the submit says; `any` becomes `nfs` when the node cannot be used (release_farm: nfs)
         self.node = None                                # the ff.Node whose copy holds this run's folder too (None: the NFS share only)
@@ -370,10 +371,11 @@ class Build:
         old = [x for x in out.split() if RUN_RE.match(x)] if rc == 0 else []
         if not old:
             return
-        rc, out, err = self.rem.text(f"cd -- {ff.q(self.runs)} 2>/dev/null || exit 0; for d in {' '.join(old)}; do [ ! -e \"$d\" ] || echo \"$d\"; done",
+        # absence is only established inside the NFS runs folder: a cd that fails (mount, permissions) is exit 7, and nothing is deleted
+        rc, out, err = self.rem.text(f"cd -- {ff.q(self.runs)} 2>/dev/null || exit 7; for d in {' '.join(old)}; do [ ! -e \"$d\" ] || echo \"$d\"; done",
                                      timeout=60)
         if rc != 0:
-            say(f"cannot list the NFS run folders (exit {rc}): {len(old)} stale node folder(s) kept")
+            say(f"cannot list the NFS run folders (exit {rc}{', cannot enter ' + self.runs if rc == 7 else ''}): {len(old)} stale node folder(s) kept")
             return
         live = set(out.split())
         for x in old:
@@ -706,12 +708,13 @@ class Build:
         errors = 0
         while True:
             if time.monotonic() > deadline_at:
-                try:
-                    queued = self.status().get("state") == "queued" and not self.started
+                try:                                    # this attempt's record (self.started is run-wide: an earlier attempt may have started)
+                    rec = self.status()
+                    queued = rec.get("state") == "queued" and not ff.job_started(rec)
                 except ff.FarmError:
                     queued = False
                 if queued:
-                    secs = time.monotonic() - (self.first_submit_at or deadline_at - self.a.deadline)
+                    secs = time.monotonic() - (self.submit_at or self.first_submit_at or deadline_at - self.a.deadline)
                     raise NoVerdict(f"queued {secs:.0f} s (job {self.job} never started before the {self.a.deadline:g} s deadline, --where {self.where}; it is cancelled)")
                 raise ff.FarmError(f"deadline: the job had not ended after {self.a.deadline:g} s (it is cancelled)")
             left = max(1, min(ff.WAIT_SECS, int(deadline_at - time.monotonic())))
@@ -759,7 +762,13 @@ class Build:
         status, _, gcc = (out if rc == 0 else "").partition(GCC_SEP)
         st = status.split()
         gcc_line(gcc.strip(), rec.get("node"))
-        if rec.get("state") != "done" or ff.job_active(rec) or rec.get("exit") not in (0, None) or not st or st[0] != "ok":
+        ended_ok = rec.get("state") == "done" and not ff.job_active(rec) and rec.get("exit") in (0, None)
+        where = f"{rec.get('node') or '?'}:{d}"
+        if ended_ok and rc != 0:                        # the job says it built: an unreadable result is no verdict, never a FAIL
+            raise NoVerdict(f"job {self.job} ended OK, but its result on {where} cannot be read (exit {rc}: {(err or out).strip()[:120]})")
+        if ended_ok and (not st or st[0] not in ("ok", "fail")):
+            raise NoVerdict(f"job {self.job} ended OK, but {where} holds no usable status record ({status.strip()[:60]!r})")
+        if not ended_ok or st[0] != "ok":               # a failed job, or a recorded `fail` status: the build failed
             self.show_failure(rec)
             why = " ".join(st[1:]) if st and st[0] == "fail" else f"job {rec.get('state')}, exit {rec.get('exit')}"
             raise BuildFailed(f"{self.rev[:12]}: job {self.job} on {rec.get('node') or '?'}: {why}")
@@ -951,8 +960,9 @@ class Build:
                     raise ff.FarmError(f"deadline: before replacement submit, {max(0.0, left):.0f} s left, less than a build "
                                        f"({FALLBACK_RUN_MIN:g} s): no resubmit")
                 jid = self.submit()
+                self.submit_at = time.monotonic()       # this attempt's submit: the queue diagnosis at the deadline counts from it
                 if self.first_submit_at is None:
-                    self.first_submit_at = time.monotonic()
+                    self.first_submit_at = self.submit_at
                 say(f"job {jid} submitted (key {self.key}, -c {self.cpus} -m {self.a.mem} -t {self.time}); waiting")
                 if self.fallback(deadline_at):
                     continue

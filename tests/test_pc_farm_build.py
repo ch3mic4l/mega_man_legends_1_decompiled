@@ -1393,6 +1393,20 @@ def test_the_node_sweep_deletes_only_old_folders_whose_nfs_folder_is_gone(env, c
     assert node_dirs(env) == [old_live, young]
 
 
+def test_the_node_sweep_keeps_every_folder_when_the_nfs_runs_folder_cannot_be_entered(env, capsys):
+    old_gone = "pcb-aaaaaaaaaaaa-1111111111111111"
+    (env["node_runs"] / old_gone).mkdir(parents=True)
+    t = time.time() - (pfb.STALE_MIN + 5) * 60
+    os.utime(env["node_runs"] / old_gone, (t, t))
+    env["fake"].unreachable = False
+    env["fake"].rewrites.append((r"^cd -- \S+ 2>/dev/null \|\| exit 7; for d in", "cd -- /nonexistent-nfs-runs 2>/dev/null || exit 7; for d in"))
+    env["fake"].rewrites.append((r"^mkdir -p -- \S+ && cd -- \S+ && exec 9>>", "exit 9; "))      # stop at the NFS creation
+    assert env["main"]("--where", "any") == 2
+    cap = capsys.readouterr()
+    assert "cannot list the NFS run folders (exit 7, cannot enter " in cap.err and "1 stale node folder(s) kept" in cap.err
+    assert "deleted a stale node run folder" not in cap.err and node_dirs(env) == [old_gone]
+
+
 def test_a_job_queued_past_the_deadline_is_no_verdict_queued(env, capsys):
     env["fake"].queue_cores, env["fake"].wait_times_out = ("8",), True
     assert env["main"]("--where", "any", "--cpus", "8", "--deadline", "1") == 2
@@ -1400,6 +1414,49 @@ def test_a_job_queued_past_the_deadline_is_no_verdict_queued(env, capsys):
     assert re.search(r"^pc-farm-build: NO VERDICT: queued \d+ s \(job job0001 never started before the 1 s deadline, --where any; it is cancelled\) "
                      r"\(nothing was built here; retry the farm\)$", cap.out, re.M), cap.out
     assert env["fake"].jobs["job0001"]["state"] == "cancelled" and run_dirs(env) == [] and node_dirs(env) == []
+
+
+@needs_zstd
+@pytest.mark.parametrize("rewrite,why", [("echo 'ssh: connect to host chris-box: Connection refused' >&2; exit 255", "cannot be read (exit 255: ssh"),
+                                         ("cd -- /nonexistent-run && { head -n1 -- status",                     # no status file
+                                          "holds no usable status record")])
+def test_an_unreadable_result_on_the_node_is_no_verdict(env, capsys, rewrite, why):
+    env["fake"].on_node = 1
+    env["fake"].rewrites.append((r"^cd -- \S+ && \{ head -n1 -- status.*$" if "{" not in rewrite else r"^cd -- \S+ && \{ head -n1 -- status", rewrite))
+    assert env["main"]("--where", "any") == 2
+    cap = capsys.readouterr()
+    assert re.search(r"^pc-farm-build: NO VERDICT: job job0001 ended OK, but ", cap.out, re.M) and why in cap.out, cap.out
+    assert "FAIL" not in cap.out and run_dirs(env) == [] and node_dirs(env) == []
+
+
+def test_a_recorded_build_failure_on_the_node_stays_fail(env, capsys):
+    env["fake"].on_node, env["fake"].fail_jobs = 1, 1
+    assert env["main"]("--where", "any") == 1
+    cap = capsys.readouterr()
+    assert re.search(r"^pc-farm-build: FAIL \(.*job job0001 on chris-box: ", cap.out, re.M), cap.out
+
+
+def test_a_started_lost_attempt_then_a_replacement_queued_past_the_deadline_is_no_verdict_queued(env, capsys, monkeypatch):
+    monkeypatch.setattr(pfb, "FALLBACK_RUN_MIN", 0.0)
+    fake = env["fake"]
+    fake.lose_jobs, fake.queue_cores, fake.wait_times_out = 1, ("8",), True
+    orig = fake.farm
+
+    def farm(cwd, argv):
+        if argv[0] == "wait" and argv[1] == "job0001":
+            return 0, b"", ""                          # the first attempt ends at once (lost)
+        rc, out, err = orig(cwd, argv)
+        if argv[0] == "status" and argv[-1] == "job0001":
+            rec = json.loads(out)
+            rec["started"] = 1.0                       # it had started before it was lost: the run-wide `started` is set
+            out = json.dumps(rec).encode()
+        return rc, out, err
+    fake.farm = farm
+    assert env["main"]("--where", "any", "--cpus", "8", "--deadline", "2") == 2
+    cap = capsys.readouterr()
+    assert "lost on big-box" in cap.err
+    assert re.search(r"^pc-farm-build: NO VERDICT: queued \d+ s \(job job0002 never started before the 2 s deadline, --where any; it is cancelled\) ",
+                     cap.out, re.M), cap.out
 
 
 def test_a_running_job_past_the_deadline_is_no_verdict_but_not_queued(env, capsys):
