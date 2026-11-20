@@ -60,4 +60,4 @@ writes.
   differing, it is not the last, so no FAKEMATCH device was used.
 
 Permuter: not run. Both remaining differences are frame layout (the 16 B no instruction uses)
-and an unwritten word. A permuter randomizes expressions, and neither of those is one.
+and an unwritten word. A permuter randomizes expressions, and neither of those is one. The cap was lifted on 2026-11-19 21:10 and the decision was reconsidered then; it stands. No job ids.
