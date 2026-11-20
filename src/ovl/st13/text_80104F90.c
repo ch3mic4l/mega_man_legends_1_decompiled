@@ -1442,11 +1442,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
  * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
 /* Runs the scene-flag wait and timer step, updating the player and child on completion.
  * The owning scripted object is unidentified, so its offset name stays. */
-/* FUNCTIONAL pending the post-promotion PC-macro ruling (m7-castread1fix2): D7 R2 (user 2026-11-11 11:25) allows exactly one
- * intervening call; the &f2C member address crosses up to five calls before its use here. The child word at 0x48 is
- * StgChildLinkRec.child (form 2, 2026-11-18 19:45), followed with PS1_P_LOW (no null test in the asm). Linked identity
- * proven with this body (tools/diff.py MATCH). Test: src/pc/functest/st13_func_80107640.c. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, edited body): the &f2C member address is formed at entry and used after up to five calls (D7 R2 covers one call, 2026-11-11 11:25); the child word at 0x48 is StgChildLinkRec.child (form 2, 2026-11-18 19:45). */
 void func_80107640(u8 *header) {
     StgRec *rec = (StgRec *)header; /* table handler type */
     StgPos marker_pos;
@@ -1513,9 +1509,6 @@ void func_80107640(u8 *header) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107640);
-#endif
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_801078B4(u8 *rec) {
