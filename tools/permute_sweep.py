@@ -12,8 +12,8 @@ in every run, so two runs of one function search different sequences). The segme
 
 Each row is one client, `permute_farm.py FUNC --unit U --time T --deadline D --cores C --mem M --where W --workdir WORK/<row>` under `nice`, in a
 session of its own, its output in `WORK/<row>/client.log`. `--jobs N` clients at once (default 24); at most `--prepare-slots` (default 8) of them
-in their local preparation (cpp, cc1, import.py: the build-parallelism rule) at a time: a client leaves that phase when it prints its
-`permuter directory` line. The farm rules are permute_farm's own (docs/commands.md, its row): its keys (`mml-pm-...@TASK`), its run folder,
+before their submit at a time: the local preparation (cpp, cc1, import.py: the build-parallelism rule) and the staging over ssh (the farm's
+sshd drops connections when dozens of clients stage at once); a client leaves that phase when it prints its job id. The farm rules are permute_farm's own (docs/commands.md, its row): its keys (`mml-pm-...@TASK`), its run folder,
 uploads and cleanup on every exit path. `--deadline` above 1800 is refused (the sweep rule of 2026-11-19).
 
 The ledger (TSV, rewritten atomically after every change, one sweep at a time under `LEDGER.lock`): per row the state, the client pid, the farm
@@ -197,6 +197,7 @@ class Client:
         self.row, self.work, self.proc = row, Path(work), proc
         self.pid = proc.pid if proc else int(pid)
         self.prepared = False
+        self.started = False        # its job id is known (or it was adopted): out of the local preparation and the staging over ssh
         self.jobs = []
 
     @property
@@ -285,7 +286,7 @@ class Sweep:
             w = self.workdir(row)
             if r["pid"] and pid_alive(r["pid"], str(w)):
                 self.clients[row] = Client(row, w, pid=r["pid"])
-                self.clients[row].prepared = True
+                self.clients[row].prepared = self.clients[row].started = True
                 say(f"{row}: adopted the running client {r['pid']}")
             else:
                 self.finish(row, Client(row, w, pid=r["pid"] or 0), rc=-1)
@@ -295,6 +296,8 @@ class Sweep:
         if not c.prepared and PREP_RE.search(t):
             c.prepared = True
         ids = job_ids(t)
+        if ids:
+            c.started = True
         if ids and ids != c.jobs:
             c.jobs = ids
             self.ledger.set(c.row, job=ids[-1], jobs=" ".join(ids))
@@ -376,7 +379,7 @@ class Sweep:
                         del self.orphans[row]
                     else:
                         self.orphans[row] = time.monotonic() + a.collect_every
-            preparing = sum(1 for c in self.clients.values() if not c.prepared)
+            preparing = sum(1 for c in self.clients.values() if not c.started)
             while queue and len(self.clients) < a.jobs and preparing < a.prepare_slots and not self.stop:
                 self.launch(queue.pop(0))
                 preparing += 1
@@ -440,7 +443,7 @@ def parse(argv=None):
     ap.add_argument("--cores", type=int, default=8)
     ap.add_argument("--mem", default="1G")
     ap.add_argument("--work", default=str(Path.home() / ".cache/mml-tmp/permsweep"), help="one folder per row under this (default %(default)s)")
-    ap.add_argument("--prepare-slots", type=int, default=8, help="clients in local preparation at once (default %(default)s)")
+    ap.add_argument("--prepare-slots", type=int, default=8, help="clients before their submit (preparation and staging) at once (default %(default)s)")
     ap.add_argument("--attempts", type=int, default=2, help="launches per row before a failure is final (default %(default)s)")
     ap.add_argument("--remote", default=pf.REMOTE)
     ap.add_argument("--ssh", default=pf.SSH_DEFAULT)
