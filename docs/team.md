@@ -706,7 +706,8 @@ what is pushed. The orchestrator sends the retro's `## For the user` section to 
 answers. A proposal with no tier, or one the orchestrator is unsure about, is Tier B.
 
 **The orchestrator's own part.** On a new flow alert: act on it, or say why not with `.venv/bin/python tools/orch/retro_log.py add --kind alert --text "why not"` (`--task` names the task). When the retro task finishes: read the
-retro once, do its Tier A items, send the digest. It never edits the retro (the next retro reads the log to judge whether a figure moved).
+retro once, do its Tier A items, send the digest. **Idle lane with an unhandled review** (retro 2026-11-20 #3): when a lane-idle alert and an unhandled CHANGES REQUESTED review (no linked
+fix task past the 20-min threshold) name the same lane, triage them together before giving any lane fresh work: the review's fix round (its own task and review) goes first, and a blocker that keeps it from being queued is logged with `retro_log.py add --kind alert`. It never edits the retro (the next retro reads the log to judge whether a figure moved).
 
 ## Reviewer brief
 
