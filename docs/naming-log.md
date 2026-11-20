@@ -7282,3 +7282,6 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   st04 and st0d `Stg_award_a_give` got a short comment (they had only the "same function as" line). Renamed with `tools/rename.py batch`.
   The generic state dispatcher between them (st05 `func_80128D08`) is a copy of the 60-byte dispatcher family with main members and
   keeps its name.
+- `Stg_bounce_update` (5 copies), `Stg_area_handler_run` (10), `Stg_actor_chase_player` (2), `Stg_turn_pick_weighted` (5): behaviour names
+  from their existing comments, checked against the bodies; locals already had role names. The earlier passes kept `func_` because the
+  object kinds are not identified; the names say only what the code does. st09 `Stg_turn_pick_weighted`'s "so the name stays" line reworded.

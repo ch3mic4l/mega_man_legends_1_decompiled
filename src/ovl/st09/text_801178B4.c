@@ -55,7 +55,7 @@ extern u32 D_8011EA60[];
 void func_80100D14(s8 arg0);
 void func_80103A48(u8 *arg0);
 extern u8 D_8011DEA4[];
-s32 func_80105190(StgRec *arg0);
+s32 Stg_turn_pick_weighted(StgRec *arg0);
 void func_80105D20(StgRec *arg0);
 void func_801063A4(StgRec *arg0);
 u8 *func_80031618(void);

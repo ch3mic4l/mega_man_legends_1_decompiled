@@ -45,7 +45,7 @@ extern s8 D_800C1B62[];
 extern u32 D_801150E4[];
 extern u32 D_80115124[];
 typedef s32 TitleFnR(TitleCtl *);
-void func_8010089C(void);
+void Stg_area_handler_run(void);
 void func_8010093C(TitleCtl *h);
 void func_80100ECC(TitleCtl *h);
 void func_80100F10(TitleCtl *h);
@@ -871,8 +871,8 @@ s32 func_80031E60(VECTOR *, s32, s32, VECTOR *, s32, s32);
 /* Chase step of a ground enemy: wind up (state 0), then turn toward the player and walk at it (state 1). It switches to its
  * attack action (f09 = 6 or 7 by f0C) when it faces the player within 0x10 and is close enough, to action 5 when the
  * player is within the 0x800 / 0x400 reach test, and to action 0xC (back to its old position) when the ground rises more than 0x10.
- * The same function as st05's func_80108BA4 (identical asm: tools/families.py). */
-void func_80105F14(StgRec *rec) {
+ * The same function as st05's Stg_actor_chase_player (identical asm: tools/families.py). */
+void Stg_actor_chase_player(StgRec *rec) {
     PL_WORK *player;
     StgTail348 *tail;
     s32 wall_hit;

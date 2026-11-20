@@ -51,7 +51,7 @@ extern u8 D_800989F8[];
 extern u32 D_801130D0[];
 extern u32 D_80113110[];
 typedef s32 StgFnR(StgRec *);
-void func_801005F0(void);
+void Stg_area_handler_run(void);
 void func_80100690(StgRec *arg0);
 void func_80100708(StgRec *arg0);
 extern s16 D_800C3560;

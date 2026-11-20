@@ -228,9 +228,9 @@ void func_801062D4(StgRec *rec) {
 /* A bouncing stage object (group at +0x328): phase 0 aims the speeds +0x44 / +0x48 along the turn +0x56 and
  * arms a 0x73-frame counter; phase 1 moves it under gravity once the counter is below 0x64 and bounces the
  * speeds off func_8004B414's wall hits (0x100/0x200 x, 0x400/0x800 z, sound 0xDE); when the counter runs
- * out, or on group flag bit 25, phase 2 waits two frames and retires it (flags 0x41). Same body as st00's func_8010324C
- * (tested by src/pc/functest/st00_func_8010324C.c). */
-void func_80106560(StgRec *rec) {
+ * out, or on group flag bit 25, phase 2 waits two frames and retires it (flags 0x41). Same body as st00's Stg_bounce_update
+ * (tested by src/pc/functest/st00_Stg_bounce_update.c). */
+void Stg_bounce_update(StgRec *rec) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 hit;
     s32 hit_x;
@@ -614,8 +614,8 @@ void func_80107110(StgRec *rec) {
 
 /* The turn pick of an actor slot (group at +0x328): the low nibble of the group halfword +0x32A is looked up in the running sum of the four byte limits D_80114C70 (6, 4, 4, 2);
  * the index of the first sum it does not exceed (4 if none) sets the heading step +0x66 (0, +0x10, -0x10 for 0, 1, 2) with f09 = 2, or f09 = 0 for 3 and 4; clears +0xA. Returns 1.
- * The same function as st00's func_80103FAC (identical asm: tools/families.py). */
-s32 func_801072C0(StgRec *rec) {
+ * The same function as st00's Stg_turn_pick_weighted (identical asm: tools/families.py). */
+s32 Stg_turn_pick_weighted(StgRec *rec) {
     s16 sum = 0; /* a halfword: the asm sign-extends the sum after each add (shift-left / shift-right-arithmetic by 16); formlint: s32 gives 9 differing lines, 204 -> 192 B */
     s16 i = 0; /* a halfword, the same sign-extensions after each step and before each index (formlint: s32 gives 18 differing lines, 204 -> 176 B) */
     s32 nib = rec->f32A & 0xF;

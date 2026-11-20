@@ -2684,13 +2684,13 @@ void func_80105FC4(u8 *h) {
     rec->f15E = 0x4210;
 }
 
-s32 func_80107B60(StgRec *);
+s32 Stg_turn_pick_weighted(StgRec *);
 s32 func_80107D64(StgRec *);
 u8 *func_80031618(void);
 extern u32 D_80115A8C[];
 
 /* State block b = halfword at +0x328. If f03 lacks mask 0x20 and func_8003648C(+0x34C, rec) != 0: b |= 0x10, else b &= ~0x10. If b has mask 2: func_80107D64(rec). Calls D_80115A8C[f09](rec).
- * If b has mask 1: f09 = f0E when f09 == 1; when f09 == 6 and the halfword at +0x6E < 0x33, f09 = 5; otherwise (including 6 above that) f09 = 9 if b has mask 0x10, else func_80107B60(rec). Then the halfword at +0xA = 0, f03 &= 0xBF, b &= ~1.
+ * If b has mask 1: f09 = f0E when f09 == 1; when f09 == 6 and the halfword at +0x6E < 0x33, f09 = 5; otherwise (including 6 above that) f09 = 9 if b has mask 0x10, else Stg_turn_pick_weighted(rec). Then the halfword at +0xA = 0, f03 &= 0xBF, b &= ~1.
  * The halfwords at +0x35C, +0x35E and +0x332 are each decremented when not 0. If b has mask 0x40: the halfword at +0x360 -= 1; when it goes below 0: func_80031618() slot stored in the word at +0x368; a non-NULL slot gets kind = 5, f2 = 0x80, f3 = 0x41, f38 = pos; then, NULL or not, func_80031824(rec), func_80047228(rec, rec + 0x180, the halfword at +0x32E), func_8001A050(0xA1, rec + 0x180). */
 void func_801061B4(u8 *h) {
     StgRec *rec = (StgRec *)h; /* PS1-layout */
@@ -2717,14 +2717,14 @@ void func_801061B4(u8 *h) {
             } else if (*(u16 *)s & 0x10) {
                 rec->f09 = 9;
             } else {
-                func_80107B60(rec);
+                Stg_turn_pick_weighted(rec);
             }
             break;
         default:
             if (*(u16 *)s & 0x10) {
                 rec->f09 = 9;
             } else {
-                func_80107B60(rec);
+                Stg_turn_pick_weighted(rec);
             }
             break;
         }

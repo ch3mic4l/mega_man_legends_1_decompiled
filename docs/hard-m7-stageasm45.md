@@ -46,7 +46,7 @@ All 58 FUNCTIONAL functions were measured with `tools/diff.py FUNC --unit UNIT -
 | st14 `func_80105578` | 7 | 708 / 708 | FUNCTIONAL | excluded: earlier farm improvement required an extra store/read scheduling device (`hard-m7-sweep100.md:16-22`); latest plain form is 7 lines (`hard-m7-stageasm28.md:7`) |
 | st14 `func_801059A8` | 177 | 888 / 864 | FUNCTIONAL | excluded: historical unwritten argument-slot reads (`hard-m7-stageasm34.md`, `hard-m7-stageasm37.md`); defined functional form retained |
 | st14 `func_80105D28` | 64 | 264 / 248 | FUNCTIONAL | excluded: never-touch 248 B frame family (task ruling) |
-| st14 `func_80106E00` | 14 | 764 / 776 | FUNCTIONAL | excluded: active family `st09:func_80104430` |
+| st14 `func_80106E00` | 14 | 764 / 776 | FUNCTIONAL | excluded: active family `st09:Stg_bounce_update` |
 | st14 `func_801087E0` | 0 | 352 / 352 | FUNCTIONAL | excluded: active family `st09:func_8010A68C`, `st13:func_8010C0DC` |
 | st14 `func_80109040` | 0 | 408 / 408 | FUNCTIONAL | excluded: active family `st09:Stg_actor_variant_init`, `st13:Stg_actor_variant_init` |
 | st14 `func_8010A02C` | 0 | 268 / 268 | FUNCTIONAL | excluded: active family `st09:func_8010BED8` |

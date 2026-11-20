@@ -424,7 +424,7 @@ void func_80100DE8(void) {
 /* When Sce_flag_test(0x1FF) is 0: calls the handler D_8010C888[D_800C1B61[0]] with the record at
  * D_800989F8. Then, tested again, when Sce_flag_test(0x1FF) is nonzero: calls the handler
  * D_8010C848[D_800C1B62[0]][D_800C1B61[0]] with it. */
-void func_80100E34(void) {
+void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FF) == 0) {
         PS1_FN(StgFnR, D_8010C888[D_800C1B61[0]])((StgRec *)D_800989F8);
     }

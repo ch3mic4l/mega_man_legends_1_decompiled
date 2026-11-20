@@ -24,7 +24,7 @@ a `do { } while (0)`; the walks of sweeps 78/79 passed them as C, these walks re
 
 - `main:func_8003E224` (644 B, MATCHING, `932e68e2`): the device wrapped the `+0x48` store of phase 4 (`vz = +-0xC0` from the side byte `+0xB`). Written as the store in each arm of the side test
   (`if (rec[0xB] != 0) +0x48 = 0xC0; else = -0xC0;`) it matches with no wrapper, 0 differing lines (formlint: `anim_end` widened to s32; extentlint: the function's byte-view lines tagged).
-- `st00:func_80103FAC` (204 B, MATCHING, `c0c6179f`): the search for the first running sum the nibble does not exceed was a `loop:` / `goto done` inside a `do { } while (0)`. A plain `for (; i < 4; i++) { sum += D_8011BF04[i]; if (nib < sum) break; }` matches
+- `st00:Stg_turn_pick_weighted` (204 B, MATCHING, `c0c6179f`): the search for the first running sum the nibble does not exceed was a `loop:` / `goto done` inside a `do { } while (0)`. A plain `for (; i < 4; i++) { sum += D_8011BF04[i]; if (nib < sum) break; }` matches
   (0 differing lines); the two `s16` counters are NEEDED (formlint: s32 gives 9 and 18 differing lines; the asm sign-extends after every step), commented.
 - `st1d:func_8010E384` (272 B, **FUNCTIONAL**, `49d47aef`, functest `st1d_func_8010E384`): the stage 29 stop. The farm permuter (90 min, 8 cores; the job waited 37 min behind other lanes' function tests) ended with best score 105, a
   form that needs scratch locals (`new_var2`, `new_var3` reuse of a pointer): not an honest form, so the C stays the 12-differing-line near-match under `NON_MATCHING`. The functest: 7 literal rows, 2,000 seeded cases (kind, state, counter and the three colour bytes biased to their edges, a

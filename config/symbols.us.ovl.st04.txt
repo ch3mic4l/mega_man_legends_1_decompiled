@@ -22,3 +22,4 @@ Stg_award_b_wait = 0x80109C8C; // type:func
 Stg_award_b_give = 0x80109CCC; // type:func
 Stg_award_b_end = 0x80109EB8; // type:func
 Stg_award_b_ready = 0x80109F34; // type:func
+Stg_area_handler_run = 0x801004F4; // type:func

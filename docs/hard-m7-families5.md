@@ -40,8 +40,8 @@ Hand mutants (15, five per copy), all caught: the class 0x40 `prev` read from cl
 
 ### 4. The 776 B bouncing-object handler (5-member family): the four ASM copies FUNCTIONAL
 
-`st09:func_80104430`, `st14:func_80106E00`, `st1a:func_80108318` and `st1d:func_80106560` have the asm of `st00:func_8010324C` and the same symbol list (verbatim: `D_80098844` and callees of the main file), so they take the
-body unchanged (`D_80098844` is a scalar `u32` in these units, an incomplete array in st00: the scalar form). `st00_func_8010324C` runs the five as units (the literal rows, the 32 flawed models and the 5,000 seeded cases for each; 324,636 checks).
+`st09:Stg_bounce_update`, `st14:Stg_bounce_update`, `st1a:Stg_bounce_update` and `st1d:Stg_bounce_update` have the asm of `st00:Stg_bounce_update` and the same symbol list (verbatim: `D_80098844` and callees of the main file), so they take the
+body unchanged (`D_80098844` is a scalar `u32` in these units, an incomplete array in st00: the scalar form). `st00_Stg_bounce_update` runs the five as units (the literal rows, the 32 flawed models and the 5,000 seeded cases for each; 324,636 checks).
 st00's own best match is 764 B against 776 (17 differing lines, `docs/hard.md`); the copies stay FUNCTIONAL. Hand mutants (16, four per copy), all caught: the state-0 speed shift 7 -> 8, the counter 2 -> 3, the 0x400 bounce test read as 0x800, the fall speed's add dropped.
 
 ### 5. The families not tried before: 716 B (st0a/st0c/st10/st11), 804 B, 1328 B: still ASM

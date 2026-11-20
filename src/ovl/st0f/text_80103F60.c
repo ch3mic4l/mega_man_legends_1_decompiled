@@ -35,7 +35,7 @@ typedef s32 StgArgFnR(s32 *);
 extern s32 D_800989F8;
 extern u32 D_80104DE4[];
 extern u32 D_80104E24[];
-void func_8010025C(void);
+void Stg_area_handler_run(void);
 void func_80100354(s32 *h);
 void func_8001DF10(void *);
 extern u8 D_80105848[];

@@ -1632,7 +1632,7 @@ s32 func_80031E60(VECTOR *, s32, s32, VECTOR *, s32, s32);
 /* Chase step of a ground enemy: wind up (state 0), then turn toward the player and walk at it (state 1). It switches to its
  * attack action (f09 = 6 or 7 by f0C) when it faces the player within 0x10 and is close enough, to action 5 when the
  * player is within the 0x800 / 0x400 reach test, and to action 0xC (back to its old position) when the ground rises more than 0x10. */
-void func_80108BA4(StgRec *obj) {
+void Stg_actor_chase_player(StgRec *obj) {
     PL_WORK *player;
     StgTail348 *tail;
     s32 wall_hit;

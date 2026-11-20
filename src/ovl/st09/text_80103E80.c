@@ -296,9 +296,9 @@ void func_801041A4(StgRec *r) {
 /* A bouncing stage object (group at +0x328): phase 0 aims the speeds +0x44 / +0x48 along the turn +0x56 and
  * arms a 0x73-frame counter; phase 1 moves it under gravity once the counter is below 0x64 and bounces the
  * speeds off func_8004B414's wall hits (0x100/0x200 x, 0x400/0x800 z, sound 0xDE); when the counter runs
- * out, or on group flag bit 25, phase 2 waits two frames and retires it (flags 0x41). Same body as st00's func_8010324C
- * (tested by src/pc/functest/st00_func_8010324C.c). */
-void func_80104430(StgRec *rec) {
+ * out, or on group flag bit 25, phase 2 waits two frames and retires it (flags 0x41). Same body as st00's Stg_bounce_update
+ * (tested by src/pc/functest/st00_Stg_bounce_update.c). */
+void Stg_bounce_update(StgRec *rec) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 hit;
     s32 hit_x;
@@ -724,9 +724,9 @@ extern u8 D_8011DEA4[];
  * index whose running total is above the roll (4 when the roll is not below the total of all four).
  * Picks 0, 1 and 2 set the step at +0x66 to 0, 0x10 and -0x10 and leave +9 at 2; any other pick sets +9 back to 0.
  * Clears the halfword at +0xA. Always returns 1. Called by func_801037E4 when a phase is done and flag 0x10 is clear.
- * The object kind and the meaning of +0x32A are not read here, so the name stays.
+ * The object kind and the meaning of +0x32A are not read here; the name says what the pick does.
  */
-s32 func_80105190(StgRec *obj) {
+s32 Stg_turn_pick_weighted(StgRec *obj) {
     s16 total;
     s16 pick; /* asm: `sll v0,v1,16; sra v0,v0,16` narrows the counter (v1/v0) that an addiu steps */
 

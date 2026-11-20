@@ -6,7 +6,7 @@ Six functions MATCHING (no FUNCTIONAL, no new functest):
 |---|---|---|
 | `st0e:func_8010148C` | 1,080 B | the interactive stage object's state handler: the C of st00 `func_80106B10` (identical asm; also st09 `func_8010A13C`, st13 `func_8010BB8C`, st14 `func_80108290`). My own hand-written C was 114 differing lines; porting the st00 form matched at once. The state table passes a second argument, so `func_8010148C(StgRec *obj, s32 unused)` |
 | `st0e:func_80107BB4` | 140 B | a per-frame wrapper (motion copy, handler row `D_801104B0[f03]`, `fD4 = 0`). With the five copies as separate stores the table index load is hoisted above them (15 differing lines, 136 vs 140 B). r1's permuter form (a pointer of its own for the first word, the copies in `do {} while (0)`, the clear through a copy of the record pointer) was not a MATCHING form: the review (r2) showed the two aliases were not needed, and the loop is a scheduling-only single-iteration loop (`docs/compiler.md`, the CD-loader ruling). Natural spellings tried in r2: the call through a local `StgFn *`, the index in a `u32` local, the index through `hdr->pad3`, the loads in locals before the stores, the stores in reverse order (no match, 15-19 lines, 136 B or more); the **four words +0x1C..+0x28 as one `StgQuad` copy** to +0x34 matches (0 lines, 140 B): the four word copies become one block move, and the scheduler then keeps the index load behind it |
-| `st10:func_801006FC` | 160 B | the screen dispatch of st03 `func_8010089C` on the st10 tables; matched on the first draft. Its tables reach 16 handlers whose C types now follow the call (see below) |
+| `st10:Stg_area_handler_run` | 160 B | the screen dispatch of st03 `func_8010089C` on the st10 tables; matched on the first draft. Its tables reach 16 handlers whose C types now follow the call (see below) |
 | `st1a:func_8012BB54` | 152 B | a 4-byte rodata copy as the argument (`StgBlob4`, alignment 1, gives the lwl/lwr pair); a goto form and a plain early return both match |
 | `st08:func_80111748` | 500 B | the palette step of an animation slot, the st17 form on the D_80118298 rows; renamed `Stg_anim_palette_step` (the family's ninth MATCHING copy) |
 | `st13:func_80108530` | 756 B | the st14 `func_801044F8` GTE step (identical asm; also st09 `func_80119A5C`, st0e `func_8010CE08`, st1a `func_80125840`, still `INCLUDE_ASM`: next conversions by the same port) |
@@ -23,7 +23,7 @@ and the head, the same identities; table-reached C functions 1,649 -> 1,655.
 | stage | stop | size |
 |---|---|---|
 | 14 | `st0e:func_80107BB4` | 140 B (done) |
-| 16 | `st10:func_801006FC` | 160 B (done) |
+| 16 | `st10:Stg_area_handler_run` | 160 B (done) |
 | 26 | `st1a:func_8012BB54` | 152 B (done) |
 | 8 | `st08:func_80111748` | 500 B (done) |
 | 19 | `st13:func_80108530` | 756 B (done) |

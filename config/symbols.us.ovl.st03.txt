@@ -10,3 +10,5 @@ Stg_turn_relative_to_player = 0x8010641C; // type:func
 Stg_init_fixed_position_object = 0x8010B6D0; // type:func
 Stg_leash_obj_init = 0x8010E5C8; // type:func
 Stg_intro_step = 0x8010F060; // type:func
+Stg_area_handler_run = 0x8010089C; // type:func
+Stg_actor_chase_player = 0x80105F14; // type:func

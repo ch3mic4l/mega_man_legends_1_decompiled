@@ -81,5 +81,5 @@ MATCHING rulings exclude, and they still do not match. Nothing from these attemp
   duplicated through `goto` blocks). m2c output only; not attempted.
 - **The other open families** (188 B to 692 B: `st07:func_80100ED0`, `st09:func_8010C8BC`, `st0e:func_80100BAC`, `st0a:func_8010B444`, `st09:Stg_actor_init`,
   `st00:func_80108C18`, `st05:func_80121770`, `st00:func_8010D9A8`, `st0a:func_8010AC9C`, `st09:func_8010C4A4`, `st1a:func_80110090`, `st0b:func_80111E90`,
-  `st05:func_80121314`, `st0e:func_8010A5D8`, `st05:func_8012114C`, `st0a:func_8010B548`, `st03:func_80105F14`...) already have rows in
+  `st05:func_80121314`, `st0e:func_8010A5D8`, `st05:func_8012114C`, `st0a:func_8010B548`, `st03:Stg_actor_chase_player`...) already have rows in
   `docs/hard.md`, `docs/hard-m7-families2.md`, `docs/hard-m7-families3.md` or `docs/hard-m7-families9.md`; none was retried.
