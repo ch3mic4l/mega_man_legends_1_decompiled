@@ -1699,44 +1699,32 @@ void func_801169B0(StgRec *arg0);
 void func_80116B78(StgRec *arg0);
 void func_80116C10(StgRec *r);
 
-/* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls func_801169B0, stores 1 (f0C == 0) or
- * func_8003648C(sub-record at +0x4E0) in the word at +0x4F0, then runs the state handler D_80132AEC[f09];
- * unless f08 == 2 it also calls func_80116C10 and func_80116B78, and func_8002C8CC(0x118, 0x200) when f00 & 2.
- * The same function as st13 func_80100CA0 (identical asm, F789). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL (m7-rul111c r2): the asm forms the +0x4E0 address in s1 only after func_801169B0; cc1 puts it in s1 only when the
- * C sets it before that call (D7 R1 forbids a call between the set and the use). Set after the call it lands in a0: 16 lines
- * off, 304 B against 316 B (docs/hard-m7-rul111c.md). Device-free PC body; the PS1 build is INCLUDE_ASM. Tested by src/pc/functest/st1a_func_80116874.c. */
-void func_80116874(StgRec *rec) {
-    StgMove *m = (StgMove *)rec;
-    u8 *sub;
+typedef struct {
+    StgPos pos;
+    StgPos32 fix;
+    StgPos pos2;
+    StgPos32 fix2;
+    StgPos32 ang;
+    StgPos rot;
+    StgPos rot2;
+} St1aActorMotion;
+PS1_LAYOUT(St1aActorMotion, 0x50);
 
-    m->pos2 = m->pos;
-    m->fix2 = m->fix;
-    m->rot2 = m->rot;
-    rec->f15E = 0x4210;
-    rec->fAD = rec->fAC;
-    *((u8 *)rec + 0x75) /* PS1-layout */ = rec->f74;
-    func_801169B0(rec);
-    sub = (u8 *)rec + 0x4E0; /* PS1-layout: the sub-record at +0x4E0 */
-    *(s32 *)((u8 *)rec + 0x4F0) /* PS1-layout: the word at +0x10 of the sub-record */ = (rec->f0C == 0) ? 1 : func_8003648C(sub, (u8 *)rec);
-    PS1_FN(StgFn, D_80132AEC[rec->f09])(rec);
-    if (rec->f08 != 2) {
-        func_80116C10(rec);
-        func_80116B78(rec);
-        if (rec->f00 & 2) {
-            func_8002C8CC((u8 *)rec, 0x118, 0x200, 0);
-        }
-    }
-}
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80116874);
-#endif
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    s32 f10;
+    St1aActorMotion motion;
+} St1aActorMotionRec;
+PS1_LAYOUT(St1aActorMotionRec, 0x64);
+STATIC_ASSERT(STG_OFF(St1aActorMotionRec, motion) == 0x14, st1a_actor_motion_off);
+STATIC_ASSERT(STG_OFF(St1aActorMotion, fix2) == 0x20, st1a_actor_fix2_off);
+STATIC_ASSERT(STG_OFF(St1aActorMotion, rot2) == 0x48, st1a_actor_rot2_off);
 
 /* Actor sub-record at +0x4E0 (PS1-layout), through the pursuit counters at +0x518.
  * The hit response reads f20, clears f30 and passes the position at +0x28 to the bearing helper. */
 typedef struct {
-    u8 pad0[0x10];
+    u8 pursuit[0x10]; /* passed to func_8003648C */
     u32 f10;        /* 0x10 */
     u32 ground_flags; /* 0x14, contact and position-restore flags */
     u8 pad18[8];
@@ -1765,6 +1753,39 @@ PS1_LAYOUT(St1aActorRec, 0x51C);
 STATIC_ASSERT(STG_OFF(St1aActorRec, work) == 0x4E0, st1a_actor_off_work);
 STATIC_ASSERT(STG_OFF(Stg1aActorTail, ground_flags) == 0x14, st1a_actor_off_ground_flags);
 #endif
+
+/* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls func_801169B0, stores 1 (f0C == 0) or
+ * func_8003648C(sub-record at +0x4E0) in the word at +0x4F0, then runs the state handler D_80132AEC[f09];
+ * unless f08 == 2 it also calls func_80116C10 and func_80116B78, and func_8002C8CC(0x118, 0x200) when f00 & 2.
+ * Kind 0x11 is initialized with f09 = 0. Its handlers and the pre-dispatch hit check keep f09 in 0..6,
+ * within the seven entries of D_80132AEC. The same function as st13 func_80100CA0 (identical asm, F789). */
+/* FAKEMATCH(D7, edited body): the typed pursuit work address is held across func_801169B0. The original forms it after that call (D7, refused 2026-11-02, R2 scope 2026-11-11). */
+void func_80116874(StgRec *rec) {
+    St1aActorMotion *m = &((St1aActorMotionRec *)rec)->motion;
+    Stg1aActorTail *sub;
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    sub = &((St1aActorRec *)rec)->work;
+    rec->f15E = 0x4210;
+    rec->fAD = rec->fAC;
+    rec->f75 = rec->f74;
+    func_801169B0(rec);
+    if (rec->f0C == 0) {
+        sub->f10 = 1;
+    } else {
+        sub->f10 = func_8003648C(sub->pursuit, (u8 *)rec);
+    }
+    PS1_FN(StgFn, D_80132AEC[rec->f09])(rec);
+    if (rec->f08 != 2) {
+        func_80116C10(rec);
+        func_80116B78(rec);
+        if (rec->f00 & 2) {
+            func_8002C8CC((u8 *)rec, 0x118, 0x200, 0);
+        }
+    }
+}
 
 /* Does nothing when f0D == 0. Otherwise fB2 counts down (if nonzero) when the scratchpad halfword
  * at +2 has none of mask 0x3 set. a2 is the low 24 bits of the word at +0x20 of f4E0. With a2 != 0

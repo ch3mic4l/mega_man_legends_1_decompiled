@@ -990,7 +990,6 @@ void functest_st09_func_801131FC(void);
 void functest_st03_func_8010E300(void);
 void functest_st03_func_8010E5C8(void);
 void functest_st05_func_8011A87C(void);
-void functest_st1c_func_80102E3C(void);
 void functest_st05_func_8011DE74(void);
 void functest_st1c_Stg_near_actor_init(void);
 void functest_st05_func_8011ADB4(void);
@@ -1058,6 +1057,7 @@ void functest_st06_func_801134B8(void);
 void functest_st06_func_80113DE4(void);
 void functest_st06_func_8010D7E8(void);
 void functest_st06_func_8010DAE0(void);
+void functest_st05_func_8010BBFC(void);
 void functest_st05_func_80117380(void);
 void functest_st05_St05_init_offset_actor(void);
 void functest_st05_func_8012C6A0(void);
@@ -1071,6 +1071,7 @@ void functest_func_800175D8(void);
 void functest_func_80017618(void);
 
 void functest_Cd_enqueue_4_id(void);
+void functest_st05_func_80117380(void);
 void functest_func_80060DB8(void);
 
 void functest_func_8001E550(void);
