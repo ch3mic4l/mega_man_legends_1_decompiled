@@ -1658,7 +1658,7 @@ PS1_LAYOUT(SplitWork, 0x9C);
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
 #define UB(w, k) ((s32)(((w) >> (8 * (k))) & 0xFF))
-#define SHL(v, n) ((s32)((u32)(v) << (n))) /* a defined left shift for counts below 32 (the asm's sllv takes the low five bits; a mask costs an andi each) */
+#define SHL(v, n) ((s32)((u32)(v) << (n))) /* Callers pass the low five bits of the R3000 shift count. */
 #define FL_BIT(fl, b) ((s32)((u32)(fl) << (31 - (b))) < 0) /* flag bit b, tested as the asm does: the bit shifted into the sign */
 
 u32 func_8002466C(void);
@@ -2514,7 +2514,8 @@ void func_80025874(u8 *block, s32 depth) {
  * read bit 25 where the asm reads bit 24. The asm keeps the corner word in a register across the six LWC2 before RTPT, so those loads had no memory clobber:
  * m7-lane6big9 writes them with gte_lwc2_m (6,735 -> 6,633, 177 lines, 2,404 B; the two before RTPS and the one before DPCS keep gte_lwc2: as gte_lwc2_m
  * they cost 120 / 80 more, all nine 6,833). m7-retry32afix: SZ0..SZ3 stored by one gte_swc2_sz4,
- * the four address registers built first as in the asm (181 -> 176 lines, score 6,428 -> 5,803). The residue, measured: the 0xFFFFFF link mask in s6 (a mask local, against C6 on the PC, gave 3,808 at 2,420 B); docs/hard-m7-lane6.md. */
+ * the four address registers built first as in the asm (181 -> 176 lines, score 6,428 -> 5,803). The residue, measured: the 0xFFFFFF link mask in s6 (a mask local, against C6 on the PC, gave 3,808 at 2,420 B); docs/hard-m7-lane6.md.
+ * bigcodegen3 uses a typed CLUT index, complete GTE arrays and the defined low-five-bit shifts (170 lines, 5,380, 2,428 B). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
@@ -2540,11 +2541,11 @@ void func_80025900(u8 *pair) {
     u32 nfaces = facew >> 24;
     s32 *rec = PS1_KUSEG_P(s32, facew & PSX_TAG_ADDR_MASK) + 1;
     u32 *col = PS1_KUSEG_P(u32, colw & PSX_TAG_ADDR_MASK);
-    u32 clutw = SW(0x1C8 + ((colw >> 22) & 0x3C));
-    s32 scale = *(u8 *)SPAD(0x74);
+    u32 clutw = ((u32 *)SPAD(0x1C8))[(colw >> 24) & 0xF];
+    s32 scale = *(u8 *)SPAD(0x74) & 31;
     s32 sh = (colw >> 28) + scale;
-    s32 fogsh = scale + 9;
-    s32 ox, oy, oz; /* the cell origin (scratchpad 0x140..0x144), scaled */
+    s32 fogsh = (scale + 9) & 31;
+    u32 ox, oy, oz; /* the cell origin (scratchpad 0x140..0x144), scaled */
     u32 head = 1;
     s32 fl, near, far, n2, f2, dx, dy;
     u32 *p;
@@ -2565,28 +2566,28 @@ void func_80025900(u8 *pair) {
             goto next;
         }
         z1 = rec[0];
-        wk->v[0][0] = SHL(SB(z1, 0), sh) + ox;
-        wk->v[0][1] = oy - SHL(UB(z1, 1), sh);
-        wk->v[0][2] = SHL(SB(z1, 2), sh) + oz;
-        wk->v[1][0] = SHL(SB(z1, 3), sh) + ox;
+        wk->v[0][0] = SHL(SB(z1, 0), sh & 31) + ox;
+        wk->v[0][1] = oy - SHL(UB(z1, 1), sh & 31);
+        wk->v[0][2] = SHL(SB(z1, 2), sh & 31) + oz;
+        wk->v[1][0] = SHL(SB(z1, 3), sh & 31) + ox;
         z1 = rec[1];
-        wk->v[1][1] = oy - SHL((u8)z1, sh);
-        wk->v[1][2] = SHL(SB(z1, 1), sh) + oz;
-        wk->v[2][0] = SHL(SB(z1, 2), sh) + ox;
-        wk->v[2][1] = oy - SHL(UB(z1, 3), sh);
+        wk->v[1][1] = oy - SHL((u8)z1, sh & 31);
+        wk->v[1][2] = SHL(SB(z1, 1), sh & 31) + oz;
+        wk->v[2][0] = SHL(SB(z1, 2), sh & 31) + ox;
+        wk->v[2][1] = oy - SHL(UB(z1, 3), sh & 31);
         z1 = rec[2];
-        wk->v[2][2] = SHL(SB(z1, 0), sh) + oz;
-        gte_lwc2_m(0, wk->v[0], 0);
-        gte_lwc2_m(1, wk->v[0], 4);
-        gte_lwc2_m(2, wk->v[0], 8);
-        gte_lwc2_m(3, wk->v[0], 12);
-        gte_lwc2_m(4, wk->v[0], 16);
-        gte_lwc2_m(5, wk->v[0], 20);
+        wk->v[2][2] = SHL(SB(z1, 0), sh & 31) + oz;
+        gte_lwc2_m(0, &wk->v, 0);
+        gte_lwc2_m(1, &wk->v, 4);
+        gte_lwc2_m(2, &wk->v, 8);
+        gte_lwc2_m(3, &wk->v, 12);
+        gte_lwc2_m(4, &wk->v, 16);
+        gte_lwc2_m(5, &wk->v, 20);
         gte_ld_wait();
         gte_rtpt();
-        wk->v[3][0] = SHL(SB(z1, 1), sh) + ox;
-        wk->v[3][1] = oy - SHL(UB(z1, 2), sh);
-        wk->v[3][2] = SHL(SB(z1, 3), sh) + oz;
+        wk->v[3][0] = SHL(SB(z1, 1), sh & 31) + ox;
+        wk->v[3][1] = oy - SHL(UB(z1, 2), sh & 31);
+        wk->v[3][2] = SHL(SB(z1, 3), sh & 31) + oz;
         gte_ld_wait();
         gte_nclip();
         SW(0x14C) = fl;
@@ -2595,15 +2596,15 @@ void func_80025900(u8 *pair) {
             goto cull;
         }
         if (opz < 0 && FL_BIT(fl, 30)) {
-            opz = -opz;
+            opz = (s32)(0u - (u32)opz);
         }
         p = PS1_P(u32, SW(0x70));
         gte_swc2(12, p, 8);
         gte_swc2(13, p, 0x10);
         gte_swc2(14, p, 0x18);
-        gte_swc2(12, wk->sxy[0], 0);
-        gte_swc2(13, wk->sxy[0], 4);
-        gte_swc2(14, wk->sxy[0], 8);
+        gte_swc2(12, &wk->sxy, 0);
+        gte_swc2(13, &wk->sxy, 4);
+        gte_swc2(14, &wk->sxy, 8);
         gte_lwc2(0, wk->v[3], 0);
         gte_lwc2(1, wk->v[3], 4);
         gte_ld_wait();
@@ -2672,7 +2673,7 @@ void func_80025900(u8 *pair) {
             if (!((s32)SW(0x1C0) < near) || FL_BIT(fl, 24)) {
                 goto cull;
             }
-            opz = -opz;
+            opz = (s32)(0u - (u32)opz);
             if (!FL_BIT(fl, 30)) {
                 wk->code = 0x2C010101;
                 z0 = far;
@@ -2745,7 +2746,7 @@ void func_80025900(u8 *pair) {
             }
             wk->split_slot = head;
         } else {
-            wk->split_slot = SW(0x3C) + ((z0 >> 3) << 2);
+            wk->split_slot = SW(0x3C) + ((u32)(z0 >> 3) << 2);
         }
         wk->uv[0] = z2;
         wk->uv[1] = z3;
