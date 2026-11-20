@@ -528,28 +528,28 @@ void func_8001FBC4(void) {
 }
 
 extern s16 D_8009824C;
-/* Sets D_8009824C from the Game_work byte at +0x52 (signed, also read by the neighbouring setters of this group; the argument is unused): 1..3 give 0x82 while scene flag 0x30 is clear and 0x81
- * once it is set, anything else 0x81. The flag's answer goes into the result variable first (`value`), as in func_80019AA4: with a separate temporary the value takes another register. */
+/* Chooses the South Cardon sound bank by the saved selector at Game_work +0x52: 1..3 give 0x82 while scene flag 0x30 is clear and 0x81
+ * once it is set, anything else 0x81. The flag's answer goes into `sound_id` first, as in func_80019AA4: with a separate temporary it takes another register. */
 void func_8001FC50(ObjHdr *unused) {
-    s32 c = D_800C1B62[0];
-    s32 value;
+    s32 saved_selector = D_800C1B62[0];
+    s32 sound_id;
 
-    /* The expanded tests keep the original branch shape: `c > 0` for the outer test gives 3 differing lines (80 B against 84), `c > 0 && c < 4` flattened gives 7 lines (76 B). */
-    if (c != 0 && c >= 0) {
-        if (c < 4) {
-            value = Sce_flag_test(0x30);
-            if (value == 0) {
-                value = 0x82;
+    /* The expanded tests keep the original branch shape: `saved_selector > 0` for the outer test gives 3 differing lines (80 B against 84), `saved_selector > 0 && saved_selector < 4` flattened gives 7 lines (76 B). */
+    if (saved_selector != 0 && saved_selector >= 0) {
+        if (saved_selector < 4) {
+            sound_id = Sce_flag_test(0x30);
+            if (sound_id == 0) {
+                sound_id = 0x82;
             } else {
-                value = 0x81;
+                sound_id = 0x81;
             }
         } else {
-            value = 0x81;
+            sound_id = 0x81;
         }
     } else {
-        value = 0x81;
+        sound_id = 0x81;
     }
-    D_8009824C = value;
+    D_8009824C = sound_id;
 }
 
 extern s16 D_8009825A;
@@ -577,37 +577,37 @@ void func_8001FCA4(ObjHdr *h) {
 
 extern s16 D_80098276;
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
-/* Sets the halfword D_80098276 from Game_work byte +0x52 (D_800C1B62[0]): 0x8E for 0, 0x8F for 1 to 5, 0x90 for 6 and 7, 0x91 for any other
+/* Chooses the third City Hall return entry file ID by the saved selector at Game_work +0x52: 0x8E for 0, 0x8F for 1 to 5, 0x90 for 6 and 7, 0x91 for any other
  * value. The argument is not read. */
-void func_8001FCE4(ObjHdr *h) {
-    s32 value;
+void func_8001FCE4(ObjHdr *unused) {
+    s32 sound_id;
 
     switch (D_800C1B62[0]) {
     case 0:
-        value = 0x8E;
+        sound_id = 0x8E;
         break;
     case 1:
     case 2:
     case 3:
     case 4:
     case 5:
-        value = 0x8F;
+        sound_id = 0x8F;
         break;
     case 6:
     case 7:
-        value = 0x90;
+        sound_id = 0x90;
         break;
     default:
-        value = 0x91;
+        sound_id = 0x91;
         break;
     }
-    D_80098276 = value;
+    D_80098276 = sound_id;
 }
 
 extern s16 D_8009827C, D_8009827E;
-/* Sets D_8009827C and D_8009827E from the Game_work byte at +0x52 (signed, also read by the neighbouring setters of this group; the argument is unused): the first is 0x93 for 1 and 0x94 otherwise; the second is 0x95 for 0 and 1, 0x96 for 2..4, 0x97 otherwise. */
-void func_8001FD3C(ObjHdr *h) {
-    s32 value;
+/* Chooses the Yass Plateau bank and first entry file IDs by the saved selector at Game_work +0x52: the first is 0x93 for 1 and 0x94 otherwise; the second is 0x95 for 0 and 1, 0x96 for 2..4, 0x97 otherwise. */
+void func_8001FD3C(ObjHdr *unused) {
+    s32 entry_sound_id;
 
     if (D_800C1B62[0] == 1) {
         D_8009827C = 0x93;
@@ -617,24 +617,24 @@ void func_8001FD3C(ObjHdr *h) {
     switch (D_800C1B62[0]) {
     case 0:
     case 1:
-        value = 0x95;
+        entry_sound_id = 0x95;
         break;
     case 2:
     case 3:
     case 4:
-        value = 0x96;
+        entry_sound_id = 0x96;
         break;
     default:
-        value = 0x97;
+        entry_sound_id = 0x97;
         break;
     }
-    D_8009827E = value;
+    D_8009827E = entry_sound_id;
 }
 
 extern s16 D_8009828C, D_8009828E;
-/* Sets D_8009828C and D_8009828E from the Game_work byte at +0x52 (signed, also read by the neighbouring setters of this group; the argument is unused): the first is 0x9D for 1 and 0x9E otherwise; the second is 0x9F for 0 and 1, 0xA0 for 2..4, 0xA1 otherwise. */
-void func_8001FD90(ObjHdr *h) {
-    s32 value;
+/* Chooses the Clozer Woods bank and first entry file IDs by the saved selector at Game_work +0x52: the first is 0x9D for 1 and 0x9E otherwise; the second is 0x9F for 0 and 1, 0xA0 for 2..4, 0xA1 otherwise. */
+void func_8001FD90(ObjHdr *unused) {
+    s32 entry_sound_id;
 
     if (D_800C1B62[0] == 1) {
         D_8009828C = 0x9D;
@@ -644,40 +644,40 @@ void func_8001FD90(ObjHdr *h) {
     switch (D_800C1B62[0]) {
     case 0:
     case 1:
-        value = 0x9F;
+        entry_sound_id = 0x9F;
         break;
     case 2:
     case 3:
     case 4:
-        value = 0xA0;
+        entry_sound_id = 0xA0;
         break;
     default:
-        value = 0xA1;
+        entry_sound_id = 0xA1;
         break;
     }
-    D_8009828E = value;
+    D_8009828E = entry_sound_id;
 }
 
 extern s16 D_800982FA, D_800982FC, D_800982FE;
-/* Sets D_800982FA, D_800982FC and D_800982FE from the Game_work byte at +0x52 (signed, also read by the neighbouring setters of this group; the argument is unused): 0..3 store 0xC3 in all three, 4 and 11 store 0xC4, any other value stores nothing. */
-void func_8001FDE4(ObjHdr *h) {
-    s32 value;
+/* Chooses three entry file IDs for Cardon Forest at the Flutter by the saved selector at Game_work +0x52: 0..3 store 0xC3 in all three, 4 and 11 store 0xC4, any other value stores nothing. */
+void func_8001FDE4(ObjHdr *unused) {
+    s32 sound_id;
 
     switch (D_800C1B62[0]) {
     case 0:
     case 1:
     case 2:
     case 3:
-        value = 0xC3;
+        sound_id = 0xC3;
         break;
     case 4:
     case 11:
-        value = 0xC4;
+        sound_id = 0xC4;
         break;
     default:
         return;
     }
-    D_800982FE = value;
-    D_800982FC = value;
-    D_800982FA = value;
+    D_800982FE = sound_id;
+    D_800982FC = sound_id;
+    D_800982FA = sound_id;
 }
