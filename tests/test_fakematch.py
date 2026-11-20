@@ -271,6 +271,15 @@ def test_body_check_accepts_an_edit_declared_at_promotion_and_checks_later_chang
     assert r.returncode == 1 and "differs from the body promoted" in r.stdout
 
 
+def _overlay_cpp_config(tmp_path):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/units.us.yaml").write_text("overlays: {compiler: overlays}\n")
+    (tmp_path / "config/compilers.yaml").write_text(
+        "default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
+        "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n"
+    )
+
+
 @pytest.mark.parametrize("replacement, header_edit, status, diagnostic", [
     ("PS1_P_LOW(int, x)", False, 0, "PS1_P -> PS1_P_LOW (identical PS1 preprocessed tokens)"),
     ("PS1_P_OTHER(int, x)", False, 1, "differs from the body promoted"),
@@ -284,13 +293,8 @@ def test_post_promotion_pc_macro_swap(tmp_path, replacement, header_edit, status
     body = f"int *func_A(int x) {{ return {original}; }}\n"
     src = tmp_path / "src/ovl/st05/text.c"
     include = '#include "pointer.h"\n'
-    (tmp_path / "config").mkdir()
-    (tmp_path / "config/units.us.yaml").write_text("overlays: {compiler: overlays}\n")
     # An overlay override selects the header's PS1 definitions. The default flags alone cannot prove a swap.
-    (tmp_path / "config/compilers.yaml").write_text(
-        "default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
-        "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n"
-    )
+    _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
     header = tmp_path / "include/pointer.h"
     header.write_text(
@@ -319,6 +323,85 @@ def test_post_promotion_pc_macro_swap(tmp_path, replacement, header_edit, status
         assert diagnostic in r.stdout
     else:
         assert "PC macro swap" not in r.stdout
+
+
+@pytest.mark.parametrize("old_decl, new_decl, old_use, new_use, old_prefix, new_prefix, status", [
+    ("s8 pad386[0x1]", "s8 f386", "pad386[0]", "f386", "", "", 0),
+    ("s8 pad386[1]", "s8 pad386[1]", "pad386[0]", "f386", "", "", 1),
+    ("s8 pad386[1]", "s8 f386", "pad386[0]", "f386 + 1", "", "", 1),
+    ("s8 pad386", "s8 f386[1]", "pad386", "f386[0]", "", "", 1),
+    ("s8 pad386[1]", "s16 f386", "pad386[0]", "f386", "", "", 1),
+    ("s8 pad386[1]", "s8 f386", "pad386[0]", "f386", "s8 lead; ", "s32 lead; ", 1),
+    ("s8 pad386[2]", "s8 f386", "pad386[0]", "f386", "", "", 1),
+    ("s8 pad386", "s8 f386", "pad386", "f386", "", "", 0),
+    ("s8 pad386", "s16 countdown", "pad386", "countdown", "", "", 1),
+    ("s8 pad386[1]", "s8 f386", "pad386[1]", "f386", "", "", 1),
+])
+def test_post_promotion_shared_member_rename(tmp_path, old_decl, new_decl, old_use, new_use,
+                                             old_prefix, new_prefix, status):
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/rec.h"
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "rec.h"\n'
+    declaration = "typedef signed char s8;\ntypedef short s16;\ntypedef int s32;\n"
+    declaration += "#define FIELDS \\\n    {prefix}{field};\ntypedef struct Rec {{ FIELDS }} Rec;\n"
+    body = "int func_A(Rec *actor) { return actor->%s; }\n"
+    header.write_text(declaration.format(prefix=(old_prefix + "\\\n    " if old_prefix else ""), field=old_decl))
+    before = body % old_use
+    r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text(declaration.format(prefix=(new_prefix + "\\\n    " if new_prefix else ""), field=new_decl))
+    src.write_text(include + MARK + body % new_use)
+    _commit(tmp_path, "[sym] follow shared member rename")
+    r = _range(tmp_path)
+    assert r.returncode == status, r.stdout + r.stderr
+    if status:
+        assert "differs from the body promoted" in r.stdout
+        assert "shared-header rename at" not in r.stdout
+    else:
+        assert f"{old_use} -> f386 (include/rec.h)" in r.stdout
+
+
+def test_post_promotion_shared_type_and_symbol_renames(tmp_path):
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/value.h"
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "value.h"\n'
+    declaration = "typedef int %s;\nextern int %s(int x);\n"
+    body = "%s func_A(int x) { return %s(x); }\n"
+    header.write_text(declaration % ("Value", "read_value"))
+    before = body % ("Value", "read_value")
+    r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text(declaration % ("Level", "read_level"))
+    src.write_text(include + MARK + body % ("Level", "read_level"))
+    _commit(tmp_path, "follow shared type and symbol renames")
+    r = _range(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Value -> Level (include/value.h)" in r.stdout
+    assert "read_value -> read_level (include/value.h)" in r.stdout
+
+
+def test_shared_header_rename_must_be_in_the_reviewed_range(tmp_path):
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/value.h"
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "value.h"\n'
+    before = "int func_A(void) { return value; }\n"
+    header.write_text("extern int value;\n")
+    r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text("extern int count;\n")
+    _commit(tmp_path, "rename header symbol")
+    src.write_text(include + MARK + before.replace("value", "count"))
+    _commit(tmp_path, "update use")
+    r = _check(tmp_path, "--range", "HEAD~2")
+    assert r.returncode == 0 and "value -> count (include/value.h)" in r.stdout, r.stdout + r.stderr
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "differs from the body promoted" in r.stdout, r.stdout + r.stderr
 
 
 def test_body_check_rejects_a_retroactive_edited_body_marker(tmp_path):

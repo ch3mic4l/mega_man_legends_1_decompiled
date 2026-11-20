@@ -65,6 +65,7 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
   (`--check --range BASE`, and `make hygiene` without the range). The historical body comparison runs in **range mode only**.
   It checks either the FUNCTIONAL body's tokens or the body committed with the edited-body marker at promotion.
   Later changes still follow the existing naming and comment rules.
+  A post-promotion edit may follow a shared-header rename in the same range, including replacing a one-element array's `[0]` use with a scalar at the same offset and width. Update every use and verify unchanged PS1 bytes (user 2026-11-19 ~20:10).
   `make progress` counts the tier apart and credits it in the %.
 
 **Unwritten pad (user 2026-11-16).** Allowed narrowly in MATCHING C: a local aggregate passed by address to a callee that copies it as
