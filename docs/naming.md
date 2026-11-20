@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st19 0x80110630` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 | `st14 0x8010EFF8`, `st14 0x8010F110`, `st14 0x8010F268`, `st14 0x8010FDB0`, `st14 0x80110130` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 | `st1a 0x8010F9A8` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 | `st09 0x8010F780` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
