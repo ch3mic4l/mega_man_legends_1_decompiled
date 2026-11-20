@@ -1968,3 +1968,21 @@ def test_d17_ps1_split_residue_initializer_clears_the_member_finding():
 def test_d17_ps1_split_keeps_other_devices_flagged():
     body = "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);\n" + D1_BODY
     assert rules(marked("ps1-split, edited body", body)) == ["D1"]
+
+
+def test_d17_ps1_split_pair_store_macros_set_their_field_arguments():
+    # m7-ps1split2: an identity MATRIX local written word-wise through PS1_SET_HALF_PAIR_WORD; its field arguments are sets
+    body = ("    MATRIX m;\n\n    PS1_SET_HALF_PAIR_WORD(m.m[0][0], m.m[0][1], 0x1000);\n    PS1_SET_HALF_PAD_WORD(m.m[2][2], 0x1000);\n"
+            "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + m.m[0][1] + m.m[2][2];")
+    src = marked("ps1-split, edited body", body)
+    assert sorted({h[2] for h in devicelint.lint_source(None, src, include_dir=devicelint.DEFAULT_INCLUDE)}) == []
+    assert devicelint._field_setter_count("PS1_GET_BYTE_PAIR_HALF") == 0 and devicelint._field_setter_count("STG_SET_BYTE_QUAD") == 4
+    # only the field arguments: a value argument stays a read, and a field the macro does not name stays unset
+    body = ("    MATRIX m;\n    s16 v;\n\n    PS1_SET_HALF_PAIR_WORD(m.m[0][0], m.m[0][1], v);\n"
+            "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + m.m[1][0];")
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert any("reads the local `v`" in h[3] for h in hits) and any("reads `m.m[1][0]`" in h[3] for h in hits), hits
+    # the set takes effect at the macro: a read before it is still a finding
+    body = ("    StgPos p;\n\n    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, p.y);\n    STG_SET_HALF_PAIR(p.x, p.y, 1, 2);")
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert any("reads `p.x`" in h[3] for h in hits), hits

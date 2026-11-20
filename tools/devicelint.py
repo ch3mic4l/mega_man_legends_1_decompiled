@@ -2615,6 +2615,36 @@ def _unset_uses(body, lc, init_sets, decl=None):
     return out
 
 
+# The field store macros of the pair rulings (FIELD_MACROS' SET_ names, PS1_ and STG_ prefixed; user 2026-11-08, 11-10): each stores
+# every one of its field arguments on both arms (PS1: one wide store; PC: a plain store of each named field) and reads only its
+# value arguments. In a ps1-split body their field arguments are sets, never reads (m7-ps1split2). The read twin GET_BYTE_PAIR_HALF
+# is not one.
+def _field_setter_count(name):
+    """How many leading field arguments the named store macro sets, or 0 (not a field store macro)."""
+    for prefix in ("PS1_", "STG_"):
+        if name.startswith(prefix) and name[len(prefix):].startswith("SET_") and name[len(prefix):] in FIELD_MACROS:
+            return len(FIELD_MACROS[name[len(prefix):]][0])
+    return 0
+
+
+def _macro_arg_starts(text, pos):
+    """The start position (first non-space character) of each top-level argument of the call whose `(` is at text[pos]."""
+    depth, starts, cur = 0, [], pos + 1
+    for i in range(pos, len(text)):
+        c = text[i]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+            if depth == 0:
+                starts.append(cur)
+                break
+        elif c == "," and depth == 1:
+            starts.append(cur)
+            cur = i + 1
+    return [st + re.match(r"\s*", text[st:]).end() for st in starts]
+
+
 def split_hits(fn, macros, with_ub=True, inits=frozenset()):
     """[(line, text, message)] of the forms a FAKEMATCH(ps1-split) body may not hold outside a named split macro (fakematch.split_macros):
     the UB-class sites of ub_sites, the hand casts of SPLIT_CASTS, a local (or a member / constant-index element of a local record or
@@ -2637,6 +2667,13 @@ def split_hits(fn, macros, with_ub=True, inits=frozenset()):
             if args and args[0]:
                 arg0 = re.match(r"\s*", body[m.end():]).end() + m.end()
                 init_sets.append((arg0, _norm_parts(args[0])))
+    for m in re.finditer(r"(?<![\w.])([A-Z][A-Z0-9_]*)\s*\(", body):
+        n = _field_setter_count(m.group(1))
+        if n:                                       # a pair/quad store: its field arguments are sets
+            args, starts = _macro_args(body, m.end() - 1), _macro_arg_starts(body, m.end() - 1)
+            for a, st in list(zip(args, starts))[:n]:
+                if a:
+                    init_sets.append((st, _norm_parts(a)))
     msg = "an unset local goes through a split macro that initializes it (PS1 leaves the store out, PC sets the value)"
     for lc in fn.locals:
         s0, _, t0 = fn.stmts[lc.stmt_idx]
