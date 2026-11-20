@@ -4,6 +4,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "stgpos.h"
+#include "psyq/libgte.h"
 
 /* The last 0x100 bytes of the player's record (0x4F4..0x5F3), one sub-record because the save image copies all of it (eight 32-byte blocks). */
 typedef struct {
@@ -12,7 +13,9 @@ typedef struct {
     s8 f4FD;        /* 0x4FD, signed: capped at 7 with the other three by func_80061320 */
     s8 f4FE;        /* 0x4FE, signed: indexes D_80097DD4 */
     s8 f4FF;        /* 0x4FF */
-    u8 pad500[0xF4];
+    u8 pad500[0x3C];
+    s8 f53C;        /* 0x53C (record offset), signed: shl_09's attachment level (indexes Shl09_attachment_offsets / _scales / _radii) */
+    u8 pad53D[0xB7];
 } PlTail;
 PS1_LAYOUT(PlTail, 0x100);
 
@@ -98,7 +101,9 @@ typedef struct {
     s8 f178;        /* 0x178 */
     u8 pad179[0xB];
     u32 f184;       /* 0x184, the address of the object the player is bound to (compared with a record's address; PS1_P / PS1_A) */
-    u8 pad188[0x222];
+    u8 pad188[0xC0];
+    MATRIX f248;    /* 0x248, the player's matrix (shl_09 copies it whole) */
+    u8 pad268[0x142];
     u16 f3AA;       /* 0x3AA */
     u8 pad3AC[0x1C];
     StgPos f3C8;    /* 0x3C8, a position the sound requests are queued at */
