@@ -97,3 +97,19 @@ its function's form had moved on or because it could not be promoted.
 | omedufta | func_8005ACA8, 10 lines (variant E), Q35 setting | none (never started; cancelled after the MATCH) |
 | om1wemu7 | func_8005E144, 116 lines | none (never started; cancelled: needs ps1-split R1) |
 | om2grcnu | func_8005E144, 116 lines | none (never started; cancelled: needs ps1-split R1) |
+
+### m7-bigcodegen2fix r1: func_80038894
+
+Five parallel searches used `--where any --cores 4 --time 900s --queue-wait 1800`. The two runs on the
+26-line body were independent random searches. Each improved start initialized `vec[3]` before its first read.
+
+| Job | Start | Queue (s) | Terminal result | Best permuter score |
+|---|---|---:|---|---:|
+| `oprxiaf9` | 26-line body, first search | 449 | 900 s limit, rc 124 | 40 |
+| `oprxlk9i` | 26-line body, second search | 1211 | 900 s limit, rc 124 | 140 |
+| `oprxe79w` | 20-line frame-gap body | 310 | 900 s limit, rc 124 | 140 |
+| `oprxl64h` | Frame-gap body, `vec[3] = 0` before blending | 1182 | 900 s limit, rc 124 | 40 |
+| `oprx69l1` | Frame-gap body, `vec[3] = 0` just before the `vec[2]` store | 281 | 900 s limit, rc 124 | 140 |
+
+All five collectors and watcher `j1588` exited 0. All jobs started within the queue limit and ran once.
+The scores are from the permuter. The committed 20-line FUNCTIONAL body remains in use.
