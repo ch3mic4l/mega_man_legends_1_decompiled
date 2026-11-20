@@ -309,7 +309,7 @@ main, unsigned char) and vary one axis.
   - Unblocked by the cut (not converted here): the START-screen group `func_8005ED9C`, `func_80060C70`, `Start_buster_screen_step`, `func_80060618`.
 - *D1 amendment, 2026-10-18 (ninth): `src/main/game_8002C794.c` (`func_8002C794`..`func_8002CFA4`, six functions, 0x8002C794..0x8002D004) is compiled at `-G0`, the rest of main
   stays `-G32` (provisional).* Approved by the user (the finding of m7-card-t9zl, put to them after it), adopted in m7-card-t9zm. Evidence, measured on the binary and the C:
-  - The shadow-record queue (`func_8002C794`, `func_8002C8CC`, `func_8002CA10` append a 12-byte record, `func_8002CB18` drains it into `func_8002CBDC`) reads and writes the queue length
+  - The shadow-record queue (`func_8002C794`, `func_8002C8CC`, `func_8002CA10` append a 12-byte record, `func_8002CB18` drains it into `Shadow_draw_queued_quad`) reads and writes the queue length
     `D_800987D8` by `lui`/`lw` (`lui at`/`sw`) per access, three times in each appender, where a scalar `extern s32` of a `-G32` file is `$gp`-relative and the `[]` form keeps one address
     register (`func_8002CA10`, the committed T9zl spelling with `QueueRec` fields: 49 differing lines, 236 bytes against 264, score 3227, at `-G32` and at `-G0` alike; its field-array respelling with
     the scalar count: 15 lines, 252 bytes against 264, score 375 at `-G32`, MATCH at `-G0`). `func_8002CFA4` (which clears the count and a second word) matches at `-G32` only with the `[]` form.
@@ -321,7 +321,7 @@ main, unsigned char) and vary one axis.
     side and its own approval.
   - The boundaries: none of the six functions (nor any function of 0x8002B000..0x80031418) has a `$gp` reference (`grep` of the asm), so the cut costs nothing. The block is the smallest
     contiguous range that holds `func_8002CA10` with its siblings `func_8002C794`, `func_8002C8CC`, `func_8002CB18` (the same queue) and `func_8002CFA4` (matches at `-G0` with a plain extern);
-    `func_8002CBDC`, the drawer of a record, sits between them.
+    `Shadow_draw_queued_quad`, the drawer of a record, sits between them.
   - The cut is three files: `game_8001F23C.c` (up to 0x8002C794, `-G32`), `game_8002C794.c` (the block, `-G0`) and `game_8002D004.c` (0x8002D004..0x80031418, `-G32`, the rest of the original unit), named
     by their first function. `config/splat.us.main.yaml` has the code starts 0x1cf94 and 0x1d804 (no `.rodata` moved: the block and the tail have no rodata of their own; the jump tables are all earlier),
     the shift-census entries follow the move (bss 125 + 20 + 16 = 161, lui 3 in the tail), `FUNCTEST_DOUBLES` names `game_8002D004.c` for `func_80031198` and `func_800310CC`, the comments of the moved
@@ -347,10 +347,10 @@ main, unsigned char) and vary one axis.
     `func_8002F420` 99 against 94 (1,124 B at `-G0`, 1,100 at `-G32`); `Pool_free_below_entry_area` 30 against 30 (640 B at `-G0`, 620 B at `-G32`). **Only `func_8002037C` gains** (it is MATCHING in the real build, `make check`
     byte-identical); the other three do not turn MATCHING and do not reduce their lines, so no block is cut for them (the earlier "MATCH at `-G0`" for `func_8002037C` came from `diff.py -G 0` without `--nonmatching`,
     which compares the assembly arm with itself: the figures above are the `--nonmatching` ones, and the real proof is the build).
-  - The block is the one function (the smallest contiguous range). Its neighbours: `func_8001FE38` before it (`$gp` references in the unit before, none in the block) and `func_800203A8` after it (no `$gp` reference, jump table
+  - The block is the one function (the smallest contiguous range). Its neighbours: `func_8001FE38` before it (`$gp` references in the unit before, none in the block) and `Debug_draw_text` after it (no `$gp` reference, jump table
     `jtbl_80010A10`).
   - The cut is four files with the ninth amendment's: `game_8001F23C.c` (0x8001F23C..0x8002037C, `-G32`), `game_8002037C.c` (the block, `-G0`), `game_800203A8.c` (0x800203A8..0x8002C794, `-G32`), then `game_8002C794.c` and
-    `game_8002D004.c` as before. `config/splat.us.main.yaml` has the code starts 0x10b7c and 0x10ba8 and one new `.rodata` start, 0x1210 (`jtbl_80010A10`, the table of `func_800203A8`, up to 0x80010A94; the tables
+    `game_8002D004.c` as before. `config/splat.us.main.yaml` has the code starts 0x10b7c and 0x10ba8 and one new `.rodata` start, 0x1210 (`jtbl_80010A10`, the table of `Debug_draw_text`, up to 0x80010A94; the tables
     of `func_8001F8DC`, `func_8001F9AC` and `func_8001FE38` and the blob `D_800102B0` stay in `game_8001F23C`'s `.rodata`); the shift-census entry was split by `tools/absrefs.py --update` (bss 85 + 40 = the old 125; the block has
     no site). `tests/test_expected.py` (28 main C files) and `tests/test_compilers_config.py` follow, `FUNCTEST_DOUBLES` names `game_800203A8.c` for `func_800207F8`, `func_8002B644`, `func_8002C0C4`, `func_8002466C` and
     `func_80024E94`, and the comments of the moved functions' tests name the new files.
@@ -426,6 +426,8 @@ main, unsigned char) and vary one axis.
 - *D1 amendment, 2026-11-11 (twenty-fifth): a third symbol in `game.c`'s list, `D_80098934`.* The user approved (2026-11-11 11:25, Q-F1) the display-buffer address as scalar `extern u32 D_80098934` in `game.c` only; the other main units keep `[]` under the cross-declaration exception. The new list is `src/main/game.c: {absolute_externs: [D_80098B1C, Frame_vsync_count, D_80098934]}`. Measured (m7-rul1111c r1): `func_80011C90` improves from 45 to 15 differing lines (9 by name), but stays FUNCTIONAL because the final delay-slot form has no honest C (Q-F3). `Game_system_init`, `func_8001246C` and `func_800137D4` are byte-identical; `make check` is green.
 
 - *D1 amendment, 2026-11-18 (twenty-sixth): one extern addressed absolutely, `D_80098B60` in `game_8001DD88.c`.* User Q35 (2026-11-10) approved measuring `absolute_externs: [D_80098B60]` at the unit's provisional `-G32`. The setting restores the stream pointer's `lui`/`%lo` load and store in `func_8001DD88`. The byte-pair read and the F1 boundary on the high-byte store complete the match at 56 bytes. The form was kept as FAKEMATCH (carry-temp, F1) under ruling (a) on 2026-11-18. The other function in the file, `func_8001DDC0`, remains byte-identical.
+
+- *D1 amendment, 2026-11-20, Q35 (debug text): two externs addressed absolutely in `game_800203A8.c`.* The debug-text drawer accesses the cursor `D_800987DC` and the queue end `D_8009893C` by `lui` and `%lo`. Under the user's 2026-11-10 Q35 ruling, the file keeps its provisional `-G32` and sets `absolute_externs: [D_800987DC, D_8009893C]`. It matches at 1,104 bytes with the repeat-threshold branches and glyph setup written in plain C. The full disc comparison verifies unchanged neighbours.
 
 ### -fno-expensive-optimizations, observed and not adopted
 

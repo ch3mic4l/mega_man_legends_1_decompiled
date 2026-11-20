@@ -204,12 +204,8 @@ u32 *func_8002D4B8(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_8002D50C.c. 75 differing lines, score 1,869, 1,176 B against 1,172 B (tools/diff.py
- * --nonmatching; 240 lines, 14,298 before the inline GTE sequences). It cannot be MATCHING: the original reads halves of v it never writes (its
- * RTPT takes v[1]'s pad and, for a line, all of v[2], as they were on the stack), which this C sets to 0 (8 B, as the test's model does). The
- * rest: the count is read and cleared by `lui`/`lw` and `lui at`/`sw`, the -G0 form (at -G32 the `[]` extern shares one address register and a
- * scalar is $gp-relative, docs/compiler.md "-G for the main EXE"), and the original keeps &sxy in t9 across the loop (here it is rebuilt at each use, so t0..t2
- * and s0 are numbered otherwise). */
+/* FUNCTIONAL: the line's RTPT consumes a third vertex left over on the original stack.
+ * Supply a defined third vertex. Equivalence test: src/pc/functest/func_8002D50C.c. */
 extern u8 D_800C0DC0[];
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
@@ -251,9 +247,6 @@ void func_8002D50C(void) {
     gte_ctc2_tr(SPAD(8));
     for (i = 0; i < n; i++) {
         rec = PS1_P(u8, D_800BE6D8[i]);
-        v[1].pad = 0; /* the original leaves these halves as they were on the stack */
-        *(u32 *)&v[2] = 0;
-        *(u32 *)&v[2].vz = 0;
         if ((rec[7] >> 5) == 1) {
             xy = *(u32 *)(rec + 8); /* PS1-layout */
             zw = *(u32 *)(rec + 0x10); /* PS1-layout */
@@ -325,6 +318,8 @@ void func_8002D50C(void) {
             *(u32 *)&v[0].vz = zw;
             *(u32 *)&v[1] = *(u32 *)rec;
             v[1].vz = v[0].pad;
+            /* RTPT uses all three components of V2 on this path. The VZ loads skip the pads. */
+            v[2].vx = v[2].vy = v[2].vz = 0;
             gte_lwc2(0, v, 0);
             gte_lwc2(1, v, 4);
             gte_lwc2(2, v, 8);

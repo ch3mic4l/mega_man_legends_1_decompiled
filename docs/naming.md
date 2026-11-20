@@ -2966,3 +2966,10 @@ add rows of the table above here.
 | `st0d 0x80109944` | `St0d_animation_preview_init` | func | behaviour (m7-partstore1 r1, MATCHING): initializes the kind 0x55 preview actor and its selector. [Dispatch and field proof](hard-m7-partstore1.md#st0d-animation-preview) |
 | st05 record kind of `func_8012BD2C` / `func_8012BF74` | `St05TrialRec` (`timer` 0x48) | type | layout (m7-ubmisc1 r1): the timed-trial kind; +0x48 is one 32-bit timer (cleared as a word, counted per frame, compared unsigned with `D_801379E4[f0F].limit[count]`, m7-union1 R1); offset asserted. |
 | `0x8001FE38` | `func_8001FE38` → `Debug_text_append` (proposal) | func | Behaviour (m7-structural1). Writes the positioned debug text header, formatted bytes and a terminator at the shared cursor. Rename reaches callers in active lanes. |
+| `main 0x800203A8` | `Debug_draw_text` (was `func_800203A8`) | func | Draws queued 8x8 debug glyphs, handles pad repeat and control bytes, and rewinds the queue. MATCHING. [Naming evidence](naming-log.md#m7-maincg2-r1) |
+
+### m7-gtevz1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `0x8002CBDC` | `Shadow_draw_queued_quad` (was `func_8002CBDC`, then `Effect_draw_queued_billboard`) | func | Behaviour: projects a semi-transparent textured quad in the XZ plane at the shadow record's height and links it at OTZ / 2 after AVSZ4. Called by the queue drain `func_8002CB18`. MATCHING. |

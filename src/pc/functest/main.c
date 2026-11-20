@@ -92,7 +92,7 @@ static const struct {
     {"st1b_func_80105108", functest_st1b_func_80105108},
     {"st1b_func_80106228", functest_st1b_func_80106228},
 
-    {"func_800203A8", functest_func_800203A8},
+    {"Debug_draw_text", functest_Debug_draw_text},
     {"func_8002196C", functest_func_8002196C},
     {"func_80037CD8", functest_func_80037CD8},
     {"func_80038648", functest_func_80038648},
@@ -280,7 +280,7 @@ static const struct {
     {"func_80029C18", functest_func_80029C18},
     {"func_8002A6E8", functest_func_8002A6E8},
     {"func_8002CB18", functest_func_8002CB18},
-    {"func_8002CBDC", functest_func_8002CBDC},
+    {"Shadow_draw_queued_quad", functest_Shadow_draw_queued_quad},
     {"func_8002D50C", functest_func_8002D50C},
     {"func_8002466C", functest_func_8002466C},
     {"func_8002626C", functest_func_8002626C},

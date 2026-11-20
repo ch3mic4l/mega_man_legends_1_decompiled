@@ -18,8 +18,8 @@
  * Expectations. (1) Literal rows: the texture bytes, every tag, colour and texture word of the quads and triangles and the two link words are built by `want_row()` from
  * the row's own numbers (screen words: whatever the GTE gives, read from the model's result); the model and the C must equal them. (2) Random scenes, model against C:
  * memory, GTE registers and the return value, with the game's index lists and with random ones, dirty and clean tables, rotated cameras. Controls: one deleted store per
- * field of the model (each must change a literal row). The pad halves of the stack vectors: junk in the asm and the model, 0 in the C; the GTE ignores the upper half of a
- * VZ write, so no register differs. NOT covered: a write pointer or slot outside the window (the model drops such a scene), an index past 8 in the lists. */
+ * field of the model (each must change a literal row). The pad halves of the stack vectors: unwritten in the asm and in the C. The model poisons them and VZ loads read
+ * only the low halfword. NOT covered: a write pointer or slot outside the window (the model drops such a scene), an index past 8 in the lists. */
 #include "rendtest.h"
 
 u32 func_8002466C(void);
@@ -66,7 +66,7 @@ static void model(void) {
     s32 mx, my, mz, nx, ny, nz, u0, v0, u1, v1, u2, v2, u3, v3, mac0;
     u32 clut, wp, a, last, lastq = 0, slot, k, ix;
 
-    memset(stk, 0xCC, sizeof(stk)); /* the pad halves (stack residue) */
+    memset(stk, 0xA5, sizeof(stk)); /* poison the model's unwritten stack halfwords */
     if (MUT(M_150))
         sw32(0x150, sr32(0x154) & 0xF7FFFFFFu);
     sth(0x0, (ax + bx) >> 1);

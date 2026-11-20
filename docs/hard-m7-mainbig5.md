@@ -36,7 +36,7 @@ Newest hard log means the newest committed hard-log change mentioning the symbol
 | `func_80053B40` | `game_800485E4` | 110 | 110 | FUNCTIONAL | 1976/1980 | `hard-m7-swfixst1b.md` | RETRIED: 64 nested gate/CD/handler, delay-chain, break and clip-argument forms; baseline best, score 2789 |
 | `func_8006430C` | `game_80064060` | 120 | 120 | FUNCTIONAL | 1056/1040 | `hard-m7-mainfifth1.md` | RETRIED: 32 typed packet, nested guards, split dispatch and shared-texture forms; baseline best, score 3188 |
 | `func_80020BB4` | `game_800203A8` | 120 | 118 | FUNCTIONAL | 1708/1700 | `hard-m7-mainfourth1.md` | IMPROVED: remove redundant vy initialization; Map_cell_cull writes it on both paths before GTE reads; 32 typed bounds/window/origin/guard forms; score 2106 to 1997 |
-| `func_800203A8` | `game_800203A8` | 131 | 131 | FUNCTIONAL | 1048/1104 | `hard-m7-mainsixth1.md` | EXCLUDED: absolute globals versus gp-relative/array form; D1 gap (hard-m7-mainsixth1) |
+| `Debug_draw_text` | `game_800203A8` | 131 | 131 | FUNCTIONAL | 1048/1104 | `hard-m7-mainsixth1.md` | EXCLUDED: absolute globals versus gp-relative/array form; D1 gap (hard-m7-mainsixth1) |
 | `func_800289A0` | `game_800203A8` | 133 | 133 | FUNCTIONAL | 1076/1088 | `hard-m7-mainbig3.md` | EXCLUDED: recorded parked constants/device-bound allocation (hard-m7-maintwelfth1); newer mainbig3 row is a collateral measurement |
 | `func_8002A6E8` | `game_800203A8` | 137 | 137 | FUNCTIONAL | 1128/1152 | `hard-m7-maintwelfth1.md` | EXCLUDED: parked tag/link constants required by original allocation (hard-m7-lane6) |
 | `func_80029608` | `game_800203A8` | 147 | 147 | FUNCTIONAL | 1052/1072 | `hard-m7-mainbig3.md` | EXCLUDED: constant-hoisting / GTE scheduling devices (hard-m7-lane6) |

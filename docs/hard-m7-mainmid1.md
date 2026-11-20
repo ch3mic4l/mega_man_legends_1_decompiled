@@ -13,7 +13,7 @@ Rule applied: skip when the blocker is not a pointer/struct shape that D7 or a r
 | `func_80018850` | game_80017618 | 44 lines, 0 real | the C holds devices: an `s8` counter (`s32` gives 8 lines, 872 -> 864 B) and two extra pointer locals (`init`, `db2`) that only steer allocation; no sub-record pointer with 2+ fields (devsweep2 r2) |
 | `func_8002786C` | game_800203A8 | 38 lines, 0 real, score 476 | lane6 changed it (hard-m7-lane6); GTE inline sequences and scratchpad addresses held per use |
 | `func_80037CD8` | game_80037534 | 8 lines, 0 real, score 40 | the frame of 0x20 needs the unused `u8 pad[8]` local (frame-shaping device, `docs/hard.md`) and `12 * rec` in a local |
-| `func_8002CBDC` | | 7 lines, 984 vs 968 B | lane6 MATCH |
+| `Shadow_draw_queued_quad` | | 7 lines, 984 vs 968 B | lane6 MATCH |
 | `func_8003EEC0` | game_8003BE40 | 22 lines, 1 real, score 305 (200 in place) | one operand-order line (`func_8003F224` a1 = 2 before a0 = s0); permuter runs 161k iterations best 175 (hard-m7-nearmiss1) |
 | `func_8005B5D8` | | 4 lines, 2 real, 648 vs 644 B, score 310 | pointer order: the original loads the display-buffer pointer once for two reads; the re-assignment variant is 21 lines, 652 vs 644 B (score 729); earlier permuter best 200/305 |
 | `func_80037890` | | 7 lines, 3 real, 808 vs 804 B, score 425 | `& 31` shift-count masks: the original has none, C needs them |

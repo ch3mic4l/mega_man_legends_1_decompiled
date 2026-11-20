@@ -579,7 +579,7 @@ allocation of the quad pointer and the OT pointer and the tail.
 
 ### Boot-rung FUNCTIONAL functions: the loader, the sound mixer and the text/message code (decomp7-r1)
 All `NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; equivalence waits for the boot-rung RAM compare (M7), until then `make nonmatching-check` is green.
-Not attempted for a match (time box): `func_80053B40` (the message windows, 0x7BC), `func_800203A8` (the debug text queue, 0x450), `func_8001AEF0`
+Not attempted for a match (time box): `func_80053B40` (the message windows, 0x7BC), `Debug_draw_text` (the debug text queue, 0x450), `func_8001AEF0`
 (the sound mixer step, 0x400), `func_8002E7A8` (the actor pool reset, 0x2A8), `Actor_stage_reset` (the actor record reset, 0x210),
 `func_80019DE0`, `func_80017734`. Two things worth knowing for a later match: `func_80053B40` calls code through three `u32` tables (`D_8008A91C`,
 `D_8008AAC4`, `D_8008AAE4`) and `func_8001C95C` through `D_80087680` (the CD request states), all written with `PS1_FN`, which on the PC aborts

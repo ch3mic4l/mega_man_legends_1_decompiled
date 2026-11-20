@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, screen words, colours and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `func_8002CBDC` (src/main/game_8002C794.c), pattern T of the ptrorder audit: draws one queued record as a semi-transparent textured
+/* Equivalence test of `Shadow_draw_queued_quad` (src/main/game_8002C794.c), pattern T of the ptrorder audit: draws one queued record as a semi-transparent textured
  * quad (a 0x28-byte POLY_FT4, code 0x2E) from the write pointer at scratchpad 0x70, linked into the ordering table at scratchpad 0x3C at OTZ / 2 of its four corners.
  * Stage21 fixture rule (rendtest.h): complete images, literal rows, the asm model, random sweeps, controls.
  *
- * The asm (func_8002CBDC.s), transcribed as `model_one()`: the camera rotation (the five words at scratchpad 0x08) and translation (0x30) go into the GTE, the record's
+ * The asm (Shadow_draw_queued_quad.s), transcribed as `model_one()`: the camera rotation (the five words at scratchpad 0x08) and translation (0x30) go into the GTE, the record's
  * point (the words at +0 and +4: x, y in the first, z in the low half of the second; the high half is the texture-window flag f6) goes through RTPS, depth = SZ3 / 4
  * (arithmetic); the record is dropped, before anything else, when the halfword at scratchpad 6 is below the depth or the depth is below 0x30; otherwise the write pointer
  * moves on by 0x28 and, with the fifth argument d >= 0x241 (signed), nothing more happens; the colour word (+4) is 0x2E808080 for d < 0x40 and else 0x2E000000 | f * 0x010101
@@ -24,8 +24,7 @@
  * rotated camera, the dropped records (depth under 0x30, over the limit) and d >= 0x241 (the pointer moves, nothing is linked). Controls: the collateral store, the old `setlen` /
  * `addPrim` form, and one deleted store or command per field (13 mutations, each caught by a row). (3) 3,000 random scenes, with the radius, the angles and the sine table
  * of the library free: model against C, memory and all 64 GTE registers, both calling the library's `rsin` / `rcos` on a table filled for the test (the table is restored after).
- * Assumption stated: the pad halves of the stack words (0x16, 0x1E, 0x26, 0x2E) are stack junk in the asm and zero in the C, ignored by the GTE (the V words keep their low
- * half); the model keeps junk there. NOT covered: scenes whose slot leaves the table; the library's sine values themselves (only the multiples of a quarter turn are literal). */
+ * The model poisons the unwritten VZ pad halfwords at 0x16, 0x1E, 0x26 and 0x2E. VZ loads read only the low halfword. NOT covered: scenes whose slot leaves the table; the library's sine values themselves (only the multiples of a quarter turn are literal). */
 #include "rendtest.h"
 #include "psyq/libgte.h"
 
@@ -40,7 +39,7 @@ typedef struct {
     s16 fA;
 } QueueRec;
 PS1_LAYOUT(QueueRec, 12);
-void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d);
+void Shadow_draw_queued_quad(QueueRec *rec, s32 a, s32 b, s32 c, s32 d);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it, and it is zero in the test's RAM until filled */
 
@@ -132,14 +131,14 @@ static int model_one(u32 rec, const Args *g) {
     if (MUT(M_VB))
         sth(0x1C, (u32)(v + s4));
     if (MUT(M_VC)) {
-        sth(0x20, (u32)(s2 << 1) - ldhu(0x18));
-        sth(0x22, (u32)(s1 << 1) - ldhu(0x1A));
-        sth(0x24, (u32)(s4 << 1) - ldhu(0x1C));
+        sth(0x20, ((u32)s2 << 1) - ldhu(0x18));
+        sth(0x22, ((u32)s1 << 1) - ldhu(0x1A));
+        sth(0x24, ((u32)s4 << 1) - ldhu(0x1C));
     }
     if (MUT(M_VD)) {
-        sth(0x28, (u32)(s2 << 1) - ldhu(0x10));
-        sth(0x2A, (u32)(s1 << 1) - ldhu(0x12));
-        sth(0x2C, (u32)(s4 << 1) - ldhu(0x14));
+        sth(0x28, ((u32)s2 << 1) - ldhu(0x10));
+        sth(0x2A, ((u32)s1 << 1) - ldhu(0x12));
+        sth(0x2C, ((u32)s4 << 1) - ldhu(0x14));
     }
     if (MUT(M_TR2))
         for (k = 0; k < 3; k++)
@@ -204,7 +203,7 @@ static int model_one(u32 rec, const Args *g) {
 static void model(void) {
     u32 i;
 
-    memset(stk, 0xCC, sizeof(stk));
+    memset(stk, 0xA5, sizeof(stk)); /* poison the model's unwritten stack halfwords */
     for (i = 0; i < g_nrec; i++)
         if (!model_one(PS1_KSEG0_BASE + REC + i * RECSZ, &g_arg[i]) && rt_oob)
             return;
@@ -213,7 +212,7 @@ static void run_c(void) {
     u32 i;
 
     for (i = 0; i < g_nrec; i++)
-        func_8002CBDC((QueueRec *)(ps1ram + REC + i * RECSZ), g_arg[i].a, g_arg[i].b, g_arg[i].c, g_arg[i].d);
+        Shadow_draw_queued_quad((QueueRec *)(ps1ram + REC + i * RECSZ), g_arg[i].a, g_arg[i].b, g_arg[i].c, g_arg[i].d);
 }
 static const RtTest test = {model, run_c, M_NMUT - 1};
 
@@ -373,9 +372,9 @@ static void build(const Row *r, const RtImg *before, RtImg *w, int old) {
 
             col = 0x2E000000u | (f << 16) | (f << 8) | f;
         }
-        X = (s32)c->x << sc;
-        Y = (s32)c->y << sc;
-        Z = (s32)c->z << sc;
+        X = (u32)c->x << sc;
+        Y = (u32)c->y << sc;
+        Z = (u32)c->z << sc;
         P[0][0] = (s16)(((lit_sin(r->name, g->a, sa) * g->a) >> (12 - sc)) + X);
         P[0][1] = (s16)Y;
         P[0][2] = (s16)(((lit_sin(r->name, g->a, sa + 0x400) * g->a) >> (12 - sc)) + Z);
@@ -517,7 +516,7 @@ static void sweep_scene(Counts *ct) {
     ct->scaled += scale != 0;
 }
 
-void functest_func_8002CBDC(void) {
+void functest_Shadow_draw_queued_quad(void) {
     static Counts ct;
     static char what[40];
     static s16 old_table[1025];

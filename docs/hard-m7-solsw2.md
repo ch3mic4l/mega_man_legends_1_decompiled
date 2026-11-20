@@ -96,7 +96,7 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `main/game_80037534` | `func_8003AD14` | func_8003AD14 (main/game_80037534) (nonmatching): 51 differing lines (score 282) |
 | `st11/text` | `func_801007CC` | func_801007CC (st11/text) (nonmatching): 7 differing lines, size 640 vs 644 bytes (score 285) |
 | `st12/text_801018E8` | `func_801019EC` | func_801019EC (st12/text_801018E8) (nonmatching): 23 differing lines (score 313) |
-| `main/game_8002C794` | `func_8002CBDC` | func_8002CBDC (main/game_8002C794) (nonmatching): 7 differing lines, size 984 vs 968 bytes (score 433) |
+| `main/game_8002C794` | `Shadow_draw_queued_quad` | Shadow_draw_queued_quad (main/game_8002C794) (nonmatching): 7 differing lines, size 984 vs 968 bytes (score 433) |
 | `st11/text` | `func_8010011C` | func_8010011C (st11/text) (nonmatching): 6 differing lines (score 460) |
 | `main/game_80037534` | `func_80039E50` | func_80039E50 (main/game_80037534) (nonmatching): 25 differing lines (score 505) |
 | `st1e/text` | `func_80100D84` | func_80100D84 (st1e/text) (nonmatching): 23 differing lines, size 204 vs 220 bytes (score 512) |

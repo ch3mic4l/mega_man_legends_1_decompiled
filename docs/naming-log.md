@@ -7229,6 +7229,13 @@ The C tokens and FAKEMATCH markers compare equal to the scanned master tip.
   the row; was `k`), `entry` (the row entry that becomes f0F, and in func_8012BF74 the signed entry index; were `e` / `idx`) and
   `count` (the entry's count of the D_800C1B94 group; was `n`). New type `St05TrialRec` (the timed-trial kind: `u32 timer` at +0x48).
   The functions keep their `func_` names: the trial (which minigame, what the count measures) is not established.
+## m7-nearperm1 r1
+- st1d `func_8010CF78` (MATCHING): locals were already role names (`owner`, `links[2]` the two linked records, `rec_bytes` the
+  record); the comment says what it reads, writes and calls. It keeps its `func_` name: which st1d object kind owns state 1 of
+  `D_80114E2C` is not established.
+- main `func_800137D4` (MATCHING): locals `buffer_index` (the scratchpad byte 0 buffer select) and `db` (the display buffer). It
+  keeps its `func_` name: it runs on the title and on the card screens (game.c callers), so a title-only name would be wrong and the
+  shared role is not settled.
 ## m7-structural1 r1
 
 - Main `Debug_mem_view_draw` (was `func_80012A5C`): applied the proposed name and named the row index and its three typed views. See the row in [naming.md](naming.md).
@@ -7267,3 +7274,22 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 ## m7-bigcodegen3 r1
 
 - Main `func_80065384` → `Save_image_seal`. The card writer calls it after the image is packed and before it writes the file. Named the current word index, payload word, and the sixth seed’s two random halves.
+
+## m7-gtevz1fix r1
+
+| Scope | Name | Kind | Evidence |
+| --- | --- | --- | --- |
+| main `0x8002CBDC` | `Shadow_draw_queued_quad` (was `Effect_draw_queued_billboard`) | func, MATCHING | The drain `func_8002CB18` passes records from the shadow queue documented in `docs/compiler.md`. All four projected vertices share the record's height, with offsets only in X and Z. The semi-transparent textured packet links at OTZ / 2 after AVSZ4. |
+
+## m7-maincg2 r1
+
+| Scope | Name | Kind | Evidence |
+| --- | --- | --- | --- |
+| main `0x800203A8` | `Debug_draw_text` (was `func_800203A8`) | func, MATCHING | Walks the queued positioned strings, emits 8x8 glyphs plus their draw mode, then rewinds the queue. Processes pad repeat and text control bytes. |
+| main `0x80097C40` | `Debug_text_repeat_delay` | data | Counts held frames before stepping the debug cursor. A fresh directional press clears it. |
+| main `0x80098340` | `Debug_text_colour_cycle` | data | Control byte 7 toggles this flag. The record terminator clears it. |
+| main `0x80098344` | `Debug_text_glyph_colour_index` | data | Starts at the frame palette phase and advances through five entries per cycling glyph. |
+| main `0x80098348` | `Debug_text_palette_ticks` | data | Counts ten nonempty draw calls per palette phase. |
+| main `0x8009834C` | `Debug_text_palette_phase` | data | The starting colour index advances every ten nonempty draw calls and wraps at five. |
+| main `0x80089888` | `Debug_text_cycle_colours` | data | Five colour indices read when per-glyph cycling is active. |
+| main `0x80097C44` | `Debug_text_cluts` | data | Halfword CLUT values indexed by the glyph palette number. |
