@@ -200,7 +200,7 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800485E4.c", "Contact_probe_floor", "real"), ("src/main/game_800485E4.c", "func_8004A060", "real"),
                     ("src/main/game_800485E4.c", "Contact_carry_position", "real"), ("src/main/game_800485E4.c", "func_80052B04", "real"),
                     ("src/main/game_800485E4.c", "func_8004BDC8", "real"),
-                    # func_8003A918 (the lit item), called by func_8003A744 in its own unit (its test records the calls: wraps.c, FTG_3A918)
+                    # func_8003A918 (the lit item), called by Light_fixed_models in its own unit (its test records the calls: wraps.c, FTG_3A918)
                     ("src/main/game_80037534.c", "func_8003A918", "real"),
                     # the four callees of Stage_choice_setup (game_8003B5B4.c, its own -G0 unit since the eighth D1 amendment: MATCHING since m7-q34type1, its functest dropped; one hook, NULL now, ft_hook_Stage_choice_setup); func_8003B360 and Stage_choice_set (FUNCTIONAL) stay in game_80037534.c, func_8003B8B0 and func_8003BA58 (C, MATCHING) moved to game_8003B8B0.c
                     ("src/main/game_80037534.c", "func_8003B360", "real"), ("src/main/game_80037534.c", "Stage_choice_set", "real"), ("src/main/game_8003B8B0.c", "func_8003B8B0", "real"), ("src/main/game_8003B8B0.c", "func_8003BA58", "real"),
@@ -327,7 +327,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "func_8
                       # st05 func_8010301C's test (src/pc/functest/st05_func_8010301C.c): the chunk request
                       # Load_screen_end_step's test (src/pc/functest/Load_screen_end_step.c)
                       "func_80012ECC",
-                      # func_8003A744's test (src/pc/functest/func_8003A744.c): the three GTE set-up calls
+                      # Light_fixed_models's test (src/pc/functest/Light_fixed_models.c): the three GTE set-up calls
                       "SetBackColor", "SetLightMatrix", "SetColorMatrix",
                       # func_801D8490's test (src/pc/functest/support_func_801D8490.c): the draw record function Support_draw_models (C) calls
                       # Support_roll_change_weapon's test (src/pc/functest/support_Support_roll_change_weapon.c): the CD query and the two asm routines of the SUPPORT overlay it calls

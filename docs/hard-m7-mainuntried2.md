@@ -5,15 +5,15 @@ then the source restored. "Lines" are differing lines, "score" is the diff score
 (`nm -S build/us/main.elf` of the ASM build). Range base `e1dac1309`.
 
 Matched this task: `func_80025874` (140 B; the first entry's offset computed before the head word's variable is reused as the counter).
-Improved and kept FUNCTIONAL: `func_8003A744` (34 -> 23 lines).
+Improved and kept FUNCTIONAL: `Light_fixed_models` (34 -> 23 lines).
 
 | Function | Unit | Size | Best form | Lines | Score |
 |---|---|---|---|---|---|
 | `func_8005AB78` | game_800485E4.c | 304 | committed FUNCTIONAL | 46 | 1515 |
 | `func_80027678` | game_800203A8.c | 500 | OT expressions inlined, `D_800D9BE4` read at each use | 41 | 229 |
 | `func_8004AC8C` | game_800485E4.c | 508 | committed FUNCTIONAL | 31 | 1645 |
-| `func_8003A538` | game_80037534.c | 524 | `+ 4 +` item address first (needs a literal address) | 21 | 240 |
-| `func_8003A744` | game_80037534.c | 468 | `+ 4 +` item address, declaration-initialised counter | 23 | 256 |
+| `Light_stage_models` | game_80037534.c | 524 | `+ 4 +` item address first (needs a literal address) | 21 | 240 |
+| `Light_fixed_models` | game_80037534.c | 468 | `+ 4 +` item address, declaration-initialised counter | 23 | 256 |
 | `func_8003A918` | game_80037534.c | 780 | two-bit flag test, fields re-read at each use | 120 | 7579 |
 | `func_800414F0` | game_8003BE40.c | 604 | `X, Z, Y` read order | 39 | 1536 |
 | `func_80051BE4` | game_800485E4.c | 804 | committed FUNCTIONAL | 145 | 12834 |
@@ -40,19 +40,19 @@ an inner-block pointer 47; a `static inline Pl_draw_step` helper 70 (2555). A ma
 sequences and re-tests `!(mask & 0x300)`. The earlier rows (`hard-m7-swfix21.md`: conditional abs, folded stores 39, `x = x < 0 ? -x : x` 63)
 are not repeated; goto and the permuter were tried there.
 
-## `func_8003A538` / `func_8003A744` / `func_8003A918` (`game_80037534.c`)
+## `Light_stage_models` / `Light_fixed_models` / `func_8003A918` (`game_80037534.c`)
 
 The three packet builders, tried together.
 
-- `func_8003A538` (524 B): the committed FUNCTIONAL form is far from the target. The `for` with a guard test gets a redundant
+- `Light_stage_models` (524 B): the committed FUNCTIONAL form is far from the target. The `for` with a guard test gets a redundant
   second test (58 lines, 516 B); an `if` guard with a `do / while`: 26 (520 B, 675); declaration order of `j` and `item` swapped: 26;
   the item address written `+ 4 +` first: **21 lines (240)**. Left: the mask and pointer in `s6` / `s5` where the target has them swapped,
   the counter and item registers swapped, `addu a0,a0,v0; move s0,a0` (4 bytes), and `lw v0,0(s3); and a0,v0,mask` ordering.
   The 21-line form needs the literal `0x8013A004` (a C5 failure; no `memmap.h` constant yet), so it was not applied.
-- `func_8003A744` (468 B): the earlier committed form 34 lines (464 B, 552). Data-order stores 35; plus a declaration-initialised
+- `Light_fixed_models` (468 B): the earlier committed form 34 lines (464 B, 552). Data-order stores 35; plus a declaration-initialised
   counter and pointer 30 (291); plus the `+ 4 +` item address **23 (256), now the committed FUNCTIONAL form (7436f5893)**. No change:
   swapped increments or declarations. `header` advanced in place then copied: 291; a single `item` variable: 296; an integer address: 460 B, worse.
-  Left: the same four things as `func_8003A538`.
+  Left: the same four things as `Light_stage_models`.
 - `func_8003A918` (780 B): committed form 136 lines (724 B, 12027). A two-bit flag test with `prim[0]` re-read at the store: 116
   (708 B, 10146); plus the `PS1_KUSEG_P` prim pointer (drops `lui 0x8000; or`): 115 (700 B); without `in.cd = 0` (a never-assigned
   field, a device): 114; plus `prim[1..3]` repeated at each use: 120 (692 B, 7579; cc1 narrows them to `lbu` / `lhu`). Structural differences,

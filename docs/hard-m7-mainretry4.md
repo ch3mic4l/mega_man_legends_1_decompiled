@@ -18,7 +18,7 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 | `func_80027678` | `main/game_800203A8` | 70 | 70 | 476 / 500 | eligible; fixture required before retry |
 | `func_800441CC` | `main/game_80043F34` | 70 | 70 | 560 / 592 | eligible; existing fixture |
 | `func_800394AC` | `main/game_80037534` | 71 | 71 | 316 / 316 | eligible; existing fixture |
-| `func_8003A538` | `main/game_80037534` | 71 | 71 | 536 / 524 | eligible; fixture required before retry |
+| `Light_stage_models` | `main/game_80037534` | 71 | 71 | 536 / 524 | eligible; fixture required before retry |
 | `func_8004E750` | `main/game_800485E4` | 71 | 71 | 704 / 704 | eligible; existing fixture |
 | `Moji_cmd_B8_answer_list_build` | `main/game_800485E4` | 74 | 74 | 928 / 928 | eligible; existing fixture |
 | `func_80027D94` | `main/game_800203A8` | 75 | 75 | 472 / 484 | eligible; existing fixture |
@@ -64,7 +64,7 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 | `func_80027678` | 70 | 43 | FUNCTIONAL | 500 / 500 | Typed PL_WORK for both players, selector reload after projection, unsigned timer wrap; frame, timer address load and relocations remain. |
 | `func_800441CC` | 70 | 65 | FUNCTIONAL | 572 / 592 | Nested kind dispatch and unsigned squared-distance sum; kind branches, distance registers and drawing tails remain. |
 | `func_800394AC` | 71 | 67 | FUNCTIONAL | 316 / 316 | Direct transition byte at use; camera/vector snapshots did not improve register and load order. |
-| `func_8003A538` | 71 | 25 | FUNCTIONAL | 520 / 524 | Typed HED records and column RGB, KUSEG header; item/counter registers, a four-byte body gap and relocations remain. |
+| `Light_stage_models` | 71 | 25 | FUNCTIONAL | 520 / 524 | Typed HED records and column RGB, KUSEG header; item/counter registers, a four-byte body gap and relocations remain. |
 | `func_8004E750` | 71 | 71 | FUNCTIONAL | 704 / 704 | 16 typed bounds/guard/product forms; no improvement; original retained. |
 | `Moji_cmd_B8_answer_list_build` | 74 | 72 | FUNCTIONAL | 928 / 928 | 16 flag, loop, height and nested-condition forms; no improvement; original retained. |
 | `func_80027D94` | 75 | 67 | FUNCTIONAL | 460 / 484 | KUSEG record/vertex translation; typed fog and counter forms rejected; primitive registers and GTE masks remain. |
@@ -128,13 +128,13 @@ Typed vector/camera and field-copy forms did not improve the original. Reading t
 byte directly at its use improves the form without changing size (67 final full-diff lines). Existing fixture
 passes 6,027 checks, with literal cases, random states and 15 rejected flawed models.
 
-### func_8003A538
+### Light_stage_models
 
 The fixture landed separately in `08bbd861f`, before production changes. It checks whole RAM
 at each GTE/item hook, signed light coefficients, colour byte boundaries, zero/one/many HED
 entries, all six slots, item counts 0/1/2/31/63 and header sizes 0/1/7/128/255. A five-bit
 count-mask mutant fails 198 / 11,518 checks. Restored and revised C pass 12,030 checks; the
-related `func_8003A744` fixture passes 2,004. The six-slot typed-node and alternative inner
+related `Light_fixed_models` fixture passes 2,004. The six-slot typed-node and alternative inner
 loop forms did not beat the retained 25 lines. No pad local is used to close the 4-byte gap.
 
 ### func_80027D94
@@ -266,7 +266,7 @@ The following ranking uses the final full-diff measurements, including relocatio
 | Function | Lines | C / expected B | This round |
 |---|---:|---:|---|
 | `func_80024BAC` | 22 | 416 / 416 | retried |
-| `func_8003A538` | 25 | 520 / 524 | retried |
+| `Light_stage_models` | 25 | 520 / 524 | retried |
 | `func_8003A264` | 28 | 336 / 336 | retried |
 | `func_80039630` | 38 | 440 / 440 | retried |
 | `func_80027678` | 43 | 500 / 500 | retried |

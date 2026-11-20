@@ -206,8 +206,8 @@ get it when they match (the three `proposed` rows). No global or field was named
 | `0x80019210` | `Load_screen_bands_close` (was `func_80019210`) | func | behaviour: entry 5 of the loading task step table D_800821BC. Two Gouraud bands close in three rows per frame over 60 frames, then the step enables the fade overlay and advances. FAKEMATCH in m7-mainfresh2; fixture `src/pc/functest/Load_screen_bands_close.c` |
 | `0x800194C4` | `Load_screen_step_grey_overlay` | func | Behaviour (m7-mainname1 r1). Slot 6 of `D_800821BC` via `Load_screen_task`. Builds two full-screen grey tiles, submits the current display buffer pair and advances the loading step when the timer expires. |
 | `0x8001840C` | `Load_screen_end_step` | func (proposed) | behaviour: entry 8, the last step: waits for the buffer byte, resets the two display records' offsets and clip flags, clears the busy flags and ends the loading task (`func_80012ECC`). FUNCTIONAL, `src/pc/functest/func_8001840C.c` |
-| `0x8003A538` | `Light_stage_models` | func (proposed) | Behaviour (m7-mainname1 r1). Stage_idx_hed_init resets lighting. Walks six tagged headers per STAGE_HED block and passes their eight-byte items to func_8003A918. The current camera unit overlaps ongoing master work. |
-| `0x8003A744` | `Light_fixed_models` | func (proposed) | Behaviour (m7-mainname1 r1). Support_screen_state invokes the walk of six tagged headers at DRAW_LIST_FIRST after GTE lighting is loaded. The current camera unit overlaps ongoing master work. |
+| `0x8003A538` | `Light_stage_models` | func (applied in m7-mainname3 r1, see Names) | Behaviour (m7-mainname1 r1). Stage_idx_hed_init resets lighting. Walks six tagged headers per STAGE_HED block and passes their eight-byte items to func_8003A918. The previous pass deferred it for an overlap in this unit. |
+| `0x8003A744` | `Light_fixed_models` | func (applied in m7-mainname3 r1, see Names) | Behaviour (m7-mainname1 r1). Support_screen_state invokes the walk of six tagged headers at DRAW_LIST_FIRST after GTE lighting is loaded. The previous pass deferred it for an overlap in this unit. |
 
 ### The card screens' route through the SUPPORT overlay (m7-card-t9q, 2026-10-12)
 The six stops of the `--support-at` path in the SUPPORT overlay (`docs/pc-card-t9.md` T9q). Two MATCHING functions are renamed; `func_801D85D4`, `func_801D82DC` stay `func_` (the entry of
@@ -593,6 +593,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8003A538` | `Light_stage_models` (was `func_8003A538`) | func | Stage_idx_hed_init calls it after resetting scene lighting. Sets the GTE colour and light matrices and reads the six list headers per STAGE_HED block and passes their items to func_8003A918. |
+| `0x8003A744` | `Light_fixed_models` (was `func_8003A744`) | func | Support_screen_state calls it to set GTE lighting and traverse the six fixed lists at DRAW_LIST_FIRST. Shares the primitive-lighting item handler func_8003A918 with Light_stage_models. |
 | `0x8003CBF8` | `Actor_action_walk` (was `func_8003CBF8`) | func | Action table D_80089FA4[1]. The forward and backward input handlers select direction, and Actor_move_local moves along the facing using signed speed. Requests animation 0xC or 0xD and footstep sound 0x90. |
 | `0x8003F288` | `Actor_action_hold_saved_pose` (was `func_8003F288`) | func | D_80089FA4[0xF]. Copies the current pose to the prior-frame fields and reloads savedFix, savedPos and savedRot at their offsets in PL_WORK. The last phase enters Actor_action_reel_from_hit. |
 | `0x80020A4C` | `Map_window_draw` (was `func_80020A4C`) | func | Called by func_800238B4 for scene draw mode 1. Culls the nonzero tiles in the scratchpad window via Map_cell_cull, clears the overlapping bitmap bits and drains the draw queue. |

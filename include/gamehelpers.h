@@ -30,7 +30,7 @@ void func_8001B2F0(s16 voice);
 /* Ends the running thread (src/main/game.c): frees its slot, closes it and switches to the main thread; the stage-load steps call it when they are done */
 void func_80012ECC(void);
 
-/* One item of the lit-model lists (src/main/game_80037534.c; func_8003A538 and func_8003A744 hand it each eight-byte entry) */
+/* One item of the lit-model lists (src/main/game_80037534.c; Light_stage_models and Light_fixed_models hand it each eight-byte entry) */
 void func_8003A918(u8 *item);
 
 /* The pause and map screens' helpers (src/main/game_8001F23C.c and src/main/game_800485E4.c, asm except func_8001F5E4): func_8001F5E4 and func_8005EBE4 take nothing, func_8005EC34 returns
@@ -181,7 +181,7 @@ extern s16 D_800BBCF8[];
 void func_8002FA10(void *rec, void *key);
 
 /* The lit-model list's walk over the six header words at DRAW_LIST_FIRST (src/main/game_80037534.c) */
-void func_8003A744(void);
+void Light_fixed_models(void);
 
 /* Applies the flags `b` (bit 0x80 kills the records, the other bits hold/release them) to the actor pools picked by the mask `a` (src/main/game_8002D004.c, FUNCTIONAL, test src/pc/functest/func_8002EE90.c); the
  * START screen and the screen-effect starters (game_800485E4.c, game_8005ECE0.c, game_8006259C.c) call it. */
