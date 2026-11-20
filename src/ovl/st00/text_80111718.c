@@ -1921,19 +1921,18 @@ extern VECTOR D_8011CB08[1];
  * 0x2E808080; phase 2 counts it up to 5 while the colour fades and the matrix scale D_8011CB08 grows by 0x14 times +0xC. At 5 it calls func_80031A4C on the record
  * and func_80047228 on its point (the argument 2 when the low nibble of +3 is 1, else the random bit of +0x2E); with the low nibble 1 or 2 it also sets the scene
  * flag func_8001DA8C numbered by +0x46. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(ps1-split, D7, edited body): the low half of f2C cleared through PS1_AND_WORD_LO_U16 and its high half read through PS1_GET_WORD_HI_U16 (R1, user 2026-11-19); the &f2C pointer is formed at entry and used after the calls (D7, refused 2026-11-02). Functest st00_func_80114170. */
 void func_80114170(StgRec *obj) {
-    u8 *flag_hw = (u8 *)&obj->f2C;
+    u32 *flag_hw = &obj->f2C;
     StgFx *e;
-    s8 cnt;
+    s8 cnt; /* NEEDED: s8; an s32 local changes 8 lines (512 -> 508 B) */
 
     switch (obj->state) {
     case 0:
         obj->state = 1;
         ((u8 *)obj)[0xC] = 1; /* PS1-layout */
         obj->f40 = 0x808080;
-        *(u16 *)&obj->f2C &= 0xFFF7;
+        PS1_AND_WORD_LO_U16(obj->f2C, 0xFFF7);
         func_80052528(PS1_A(obj));
         e = (StgFx *)func_80031618();
         if (e != NULL) {
@@ -1964,7 +1963,7 @@ void func_80114170(StgRec *obj) {
             if ((obj->f03 & 0xF) == 2) {
                 func_8001DA8C(obj->f46);
             }
-            func_80047228(obj, &obj->f38, *(u16 *)(flag_hw + 2) & 1); /* PS1-layout */
+            func_80047228(obj, &obj->f38, PS1_GET_WORD_HI_U16(*flag_hw) & 1);
             return;
         }
         obj->f40 += 0xFFDFDFE0;
@@ -1974,9 +1973,6 @@ void func_80114170(StgRec *obj) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80114170);
-#endif
 
 /* The damage taken by that record (called from func_80113FEC when flag bit 1 of +0x2C is set; always returns 1): the hit word +0x30 gives the damage (low 24 bits)
  * and the source (mask 0x1C000000). No damage: nothing happens; damage from another source: sound 0xA3; else the hit points +0x44 go down by it, at or below 0 the
