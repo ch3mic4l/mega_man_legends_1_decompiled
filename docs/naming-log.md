@@ -7221,3 +7221,12 @@ The C tokens and FAKEMATCH markers compare equal to the scanned master tip.
 ## m7-exclretry2 r1
 
 - st05 `func_8010BBFC` → `St05_init_offset_actor`. Entry 0 of `D_80130AFC` for kind 0, sub-kind 5. Builds the point at +0x374 from the record's position and heading, installs `D_80130B18`, and calls the update at `func_8010BD0C`.
+
+## m7-names66fix r1
+
+- st0c and st10 `Stg_leash_obj_init`: both comments already describe the ground-relative starting height and the saved home position.
+- st0c `func_80108028` and st10 `func_80107D4C`: `r` → `actor`, `sh` → `shooter`, `pl` → `player` and `fx` → `shot_fx`.
+  The firing steps turn toward the player, initialize the shot and effect as slots permit, and advance the burst.
+  `Stg_shooter_fire_burst_shot` remains a family proposal for st0a, st0c, st10 and st11. This pass covers two of the four copies.
+- support `func_801D9388` (FAKEMATCH): shortened the weapon-record setup comment. The promoted spellings and marker are intact.
+  `Support_build_weapon_records` remains the proposed name.

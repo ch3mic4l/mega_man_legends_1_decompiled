@@ -661,9 +661,8 @@ extern s8 D_800B5322[];
 extern s16 D_801DC29A;
 extern u32 D_801DC268; /* the entry of the weapon list that D_801DC0A4 gives the player slot (func_801D9388 sets it; the weapon steps and func_801DB800 read it) */
 
-/* Builds the forty weapon-list records used by Change Weapon and Enhance Weapon.
- * Sets their icons from scene flags, prepares each record, then clears the
- * scroll state and selects the player's current weapon. */
+/* Builds forty weapon records for Change Weapon and Enhance Weapon, using scene
+ * flags to choose icons. Clears the scroll state and selects the current weapon. */
 /* FAKEMATCH(parked-const, carry-temp, F1, edited body): park scale (2026-11-01), carry selection across the resets (2026-11-02), and wrap the scroll-count reset to retain store order (2026-11-18). */
 void func_801D9388(void) {
     SupWorkRec *records = MEMMAP_PTR(SUPPORT_WORK_FIRST);
