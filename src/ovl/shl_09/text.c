@@ -28,8 +28,8 @@ extern u32 Shl09_attached_states[];
 /* Runs the state handler of a stage record: calls the function that the table Shl09_attached_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* Runs the shell state selected by f08 through its local handler table.
  * Called by the shell overlay entry table; the shell operation is in its state handlers.
- * Proposed Stg_dispatch_state; family copies outside this pool. */
-void func_800D8848(StgFx *header) {
+ * One of three dispatchers in this overlay, so it has its own name, not the family name Stg_dispatch_state. */
+void Shl09_dispatch_attached_state(StgFx *header) {
     StgRec *effect = (StgRec *)header;
     PS1_FN(StgFn, Shl09_attached_states[effect->f08])(effect);
 }
@@ -111,8 +111,8 @@ extern u32 Shl09_flying_states[];
 /* Runs the state handler of a stage record: calls the function that the table Shl09_flying_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* Runs the shell state selected by f08 through its local handler table.
  * Called by the shell overlay entry table; the shell operation is in its state handlers.
- * Proposed Stg_dispatch_state; family copies outside this pool. */
-void func_800D8A5C(StgFx *header) {
+ * One of three dispatchers in this overlay, so it has its own name, not the family name Stg_dispatch_state. */
+void Shl09_dispatch_flying_state(StgFx *header) {
     StgRec *effect = (StgRec *)header;
     PS1_FN(StgFn, Shl09_flying_states[effect->f08])(effect);
 }
@@ -247,8 +247,8 @@ extern u32 Shl09_transient_states[];
 /* Runs the state handler of a stage record: calls the function that the table Shl09_transient_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* Runs the shell state selected by f08 through its local handler table.
  * Called by the shell overlay entry table; the shell operation is in its state handlers.
- * Proposed Stg_dispatch_state; family copies outside this pool. */
-void func_800D8E2C(StgFx *header) {
+ * One of three dispatchers in this overlay, so it has its own name, not the family name Stg_dispatch_state. */
+void Shl09_dispatch_transient_state(StgFx *header) {
     StgRec *effect = (StgRec *)header;
     PS1_FN(StgFn, Shl09_transient_states[effect->f08])(effect);
 }

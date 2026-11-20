@@ -7,11 +7,11 @@
 #include "nearobj.h"
 
 void func_80051BAC(u8 *rec);
-extern u32 D_800D8F50[];
+extern u32 Shl0a_state_handlers[];
 
-/* Calls D_800D8F50[f08](rec), then func_80051BAC(rec). */
-void func_800D8804(StgHdlRec *rec) {
-    PS1_FN(StgHdlFn, D_800D8F50[rec->f08])(rec);
+/* Calls Shl0a_state_handlers[f08](rec), then func_80051BAC(rec). */
+void Stg_dispatch_and_queue_contact(StgHdlRec *rec) {
+    PS1_FN(StgHdlFn, Shl0a_state_handlers[rec->f08])(rec);
     func_80051BAC((u8 *)rec);
 }
 

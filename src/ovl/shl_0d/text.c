@@ -11,11 +11,11 @@ extern u16 D_800B52CC;
 extern u16 D_800B52EC;
 s32 func_8004324C(s8 *arg0);
 
-extern u32 D_800D92B4[];
+extern u32 Shl0d_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_800D92B4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_800D8804(StgRec *obj) {
-    PS1_FN(StgFn, D_800D92B4[obj->f08])(obj);
+/* Runs the state handler of a stage record: calls the function that the table Shl0d_state_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_dispatch_state(StgRec *obj) {
+    PS1_FN(StgFn, Shl0d_state_handlers[obj->f08])(obj);
 }
 
 s32 func_8001A050(s32 arg0, StgPos *arg1);

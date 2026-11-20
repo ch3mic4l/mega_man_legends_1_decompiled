@@ -8,3 +8,4 @@ Shl08_register_collision = 0x800D8E38; // type:func
 Shl08_draw_trail = 0x800D8F98; // type:func
 Shl08_speed_scales = 0x800D90D8;
 Shl08_impact_variants = 0x800D90F0;
+Stg_dispatch_and_queue_contact = 0x800D8804; // type:func

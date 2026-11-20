@@ -1,3 +1,5 @@
 // Game symbols for overlay shl_0d. Format: name = 0x8XXXXXXX; // type:func size:0x..
 Shl_probe_beam_path = 0x800D9010; // type:func
 Shl_test_beam_contact = 0x800D91FC; // type:func
+Stg_dispatch_state = 0x800D8804; // type:func
+Shl0d_state_handlers = 0x800D92B4;

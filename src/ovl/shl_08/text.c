@@ -18,8 +18,8 @@ void func_80051BAC(u8 *rec);
 /* The record's byte +8 picks a handler from the table Shl08_state_handlers; the record then goes to func_80051BAC. */
 /* Runs the shell state selected by f08, then queues its contact target and clears f7C.
  * Called by the shell overlay entry table; the state table is local to this shell.
- * Proposed Stg_dispatch_and_queue_contact; family copies outside this pool. */
-void func_800D8804(StgRec *rec) {
+ * Family name; the main and stage copies keep their address names (other lanes). */
+void Stg_dispatch_and_queue_contact(StgRec *rec) {
     PS1_FN(StgFn, Shl08_state_handlers[rec->f08])(rec);
     func_80051BAC((u8 *)rec);
 }
