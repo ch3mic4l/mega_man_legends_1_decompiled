@@ -1983,10 +1983,8 @@ extern u8 D_8011BEE8[];
 /* Builds an identity matrix with zero translation, rotates it with RotMatrixYXZ by the SVECTOR at
  * record +0x54 and scales it by D_801003B0 with ScaleMatrix. Then for i = 0 to 0x11 it applies the
  * matrix (ApplyMatrixSV) to the SVECTOR at D_8011BEE8 + i * 8, stores the result at record_bytes + i * 8 +
- * 8 and adds the record halfwords at +0x14, +0x16, +0x18 to its three halfwords.
- * FUNCTIONAL: the asm stores one word over m[2][2] and the MATRIX padding at +0x12; a store into MATRIX padding is refused (user
- * 2026-11-10). This C was byte-identical before the demotion (commit 6ee553ab6), and the PC body keeps it; the PS1 build is INCLUDE_ASM. */
-#ifdef NON_MATCHING
+ * 8 and adds the record's position (pos, +0x14) to its three halfwords. */
+/* FAKEMATCH(ps1-split, edited body): the identity matrix goes in as five word stores, the last over m[2][2] and the MATRIX padding at +0x12 through PS1_SET_HALF_PAD_WORD (a store into MATRIX padding, refused 2026-11-10; R1, user 2026-11-19); functest st17_func_8010F600 */
 void func_8010F600(StgRec *obj, u8 *record_bytes) {
     MATRIX m;
     StgPos32 scale;
@@ -1994,15 +1992,14 @@ void func_8010F600(StgRec *obj, u8 *record_bytes) {
      */
     s8 i;
     s32 off;
-    u8 *p;
+    SVECTOR *v;
 
     scale = D_801003B0;
-    *(u32 *)&m.m[0][0] = 0x1000;
-    *(u32 *)&m.m[0][2] = 0;
-    *(u32 *)&m.m[1][1] = 0x1000;
-    *(u32 *)&m.m[2][0] = 0;
-    /* device: word store over m[2][2] and the MATRIX padding (+0x12), refused 2026-11-10 */
-    *(u32 *)&m.m[2][2] = 0x1000;
+    PS1_SET_HALF_PAIR_WORD(m.m[0][0], m.m[0][1], 0x1000);
+    PS1_SET_HALF_PAIR_WORD(m.m[0][2], m.m[1][0], 0);
+    PS1_SET_HALF_PAIR_WORD(m.m[1][1], m.m[1][2], 0x1000);
+    PS1_SET_HALF_PAIR_WORD(m.m[2][0], m.m[2][1], 0);
+    PS1_SET_HALF_PAD_WORD(m.m[2][2], 0x1000);
     m.t[0] = 0;
     m.t[1] = 0;
     m.t[2] = 0;
@@ -2012,16 +2009,13 @@ void func_8010F600(StgRec *obj, u8 *record_bytes) {
     do {
         off = (s32)((u32)i << 0x18) >> 0x15;
         ApplyMatrixSV(&m, (SVECTOR *)(D_8011BEE8 + off), (SVECTOR *)(record_bytes + (off + 8))); /* PS1-layout */
-        p = record_bytes + off; /* PS1-layout */
-        *(u16 *)(p + 8) = (u16)(*(u16 *)(p + 8) + *(u16 *)((u8 *)obj + 0x14)); /* PS1-layout */
-        *(u16 *)(p + 0xA) = (u16)(*(u16 *)(p + 0xA) + *(u16 *)((u8 *)obj + 0x16)); /* PS1-layout */
+        v = (SVECTOR *)(record_bytes + off); /* PS1-layout: v[1] is the vector just written */
+        v[1].vx = v[1].vx + obj->pos.x;
+        v[1].vy = v[1].vy + obj->pos.y;
         i = (s8)(i + 1);
-        *(u16 *)(p + 0xC) = (u16)(*(u16 *)(p + 0xC) + *(u16 *)((u8 *)obj + 0x18)); /* PS1-layout */
+        v[1].vz = v[1].vz + obj->pos.z;
     } while (i < 0x12);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010F600);
-#endif
 
 extern u32 D_8011BF78[];
 
