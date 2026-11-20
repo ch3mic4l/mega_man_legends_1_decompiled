@@ -7219,3 +7219,10 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   the row; was `k`), `entry` (the row entry that becomes f0F, and in func_8012BF74 the signed entry index; were `e` / `idx`) and
   `count` (the entry's count of the D_800C1B94 group; was `n`). New type `St05TrialRec` (the timed-trial kind: `u32 timer` at +0x48).
   The functions keep their `func_` names: the trial (which minigame, what the count measures) is not established.
+## m7-nearperm1 r1
+- st1d `func_8010CF78` (MATCHING): locals were already role names (`owner`, `links[2]` the two linked records, `rec_bytes` the
+  record); the comment says what it reads, writes and calls. It keeps its `func_` name: which st1d object kind owns state 1 of
+  `D_80114E2C` is not established.
+- main `func_800137D4` (MATCHING): locals `buffer_index` (the scratchpad byte 0 buffer select) and `db` (the display buffer). It
+  keeps its `func_` name: it runs on the title and on the card screens (game.c callers), so a title-only name would be wrong and the
+  shared role is not settled.
