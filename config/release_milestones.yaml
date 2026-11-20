@@ -1068,6 +1068,7 @@ milestones:
   cd_timing: cpu
   evidence: 'docs/pc-playthrough.md, Milestones row 33, P18 and P22; the card route''s end (config/pc_play_attack_unforged.press header, m7-pcplay29): the uptown attack won from the unforged attack card (robots, their wrecks'' life cubes, the item, the boss by the earned Splash Mine), flags 0x660 and 0x59, scene 7'
   press_file: config/pc_play_attack_unforged.press
+  input_sha256: 6d20725f7450ee148c22e12d59a6ee41196566ed7bd71803e5905734d85ccb80
   checks:
   - facts:
       stage: 5
@@ -1105,7 +1106,7 @@ milestones:
       stage: 5
       win: 24
       area: 1
-      hp: 62
+      hp: 80
       x:
       - -528
       - -496
@@ -1115,7 +1116,7 @@ milestones:
       z:
       - 6384
       - 6416
-    evidence: 'the boss at life 0 by 33010 by Splash Mine blasts and three hits (80 -> 62; a climbed jump over its shot fan), scene 7, Zenny 45 and no mine energy left as before; m7-segroute112 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
+    evidence: 'the boss at life 0 by 32924 by Splash Mine blasts with no hit (80 -> 80; two climbed jumps, CROSS at 31996, RIGHT at 32150 and RIGHT+CROSS at 32152, P-S117), every stage piece kept (wrcut 0), scene 7, Zenny 45 and no mine energy left as before; m7-segroute117 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
     pass: 38200
 - id: card-attack-unforged-win
   milestone: 33
@@ -1125,6 +1126,7 @@ milestones:
   evidence: docs/pc-playthrough-segroute52.md, ordinary copied attack win; original
     unforged route through its endpoint, no flag, loadout, position or chapter override
   press_file: config/pc_play_attack_unforged.press
+  input_sha256: 6d20725f7450ee148c22e12d59a6ee41196566ed7bd71803e5905734d85ccb80
   checks:
   - facts:
       stage: 5
@@ -1162,7 +1164,7 @@ milestones:
       stage: 5
       win: 24
       area: 1
-      hp: 62
+      hp: 80
       x:
       - -528
       - -496
@@ -1172,7 +1174,7 @@ milestones:
       z:
       - 6384
       - 6416
-    evidence: 'the boss at life 0 by 33010 by Splash Mine blasts and three hits (80 -> 62; a climbed jump over its shot fan), scene 7, Zenny 45 and no mine energy left as before; m7-segroute112 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
+    evidence: 'the boss at life 0 by 32924 by Splash Mine blasts with no hit (80 -> 80; two climbed jumps, CROSS at 31996, RIGHT at 32150 and RIGHT+CROSS at 32152, P-S117), every stage piece kept (wrcut 0), scene 7, Zenny 45 and no mine energy left as before; m7-segroute117 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
     pass: 38200
   card:
     generate: true
