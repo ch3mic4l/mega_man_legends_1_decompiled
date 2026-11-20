@@ -168,13 +168,13 @@ closed-form GTE domain (depth 1..0xFFFF, H < 2 * depth); a scene whose slot leav
 `func_80025900`) is FUNCTIONAL C, has no test of its own, and links with the bit-field `addPrims`, which matches its asm (`and 0xFF000000` / `and 0xFFFFFF` / `or`).
 
 **m7-bdc8 and m7-bdc8c** (the listed big stop `func_8004BDC8` and its callees; batches A, B, C). Batch A: `func_8004EF90` (448 B; 315,907 checks), `func_8004EA10` (704 B;
-366,876), `func_8004ECD0` (704 B; 365,104) and `func_8004F150` (764 B; 323,876), the box tests behind `D_8008AA24`'s indices 4..7, and `func_8004F8BC` (812 B; 60,068),
-`func_8004FBE8` (812 B; 60,064), `func_8004FF14` (724 B; 60,067) and `func_800501E8` (536 B; 60,073), the wall moves on BDC8's path: FUNCTIONAL, one pc_functest each
+366,876), `func_8004ECD0` (704 B; 365,104) and `func_8004F150` (764 B; 323,876), the box tests behind `D_8008AA24`'s indices 4..7, and `Map_wall_resolve_yz` (812 B; 60,068),
+`Map_wall_resolve_xy` (812 B; 60,064), `func_8004FF14` (724 B; 60,067) and `func_800501E8` (536 B; 60,073), the wall moves on BDC8's path: FUNCTIONAL, one pc_functest each
 (`boxtest.h` / `wmtest.h`: complete literal images of every row, model == literal row == C on the result and the whole image, a collateral-store control, seeded sweeps of
 40,000 cases per box test and 60,000 per wall move with path-coverage asserts, mutation controls). Batch B: `func_80050400` (1,032 B; 90,100) and `func_8004F44C`
 (1,136 B; 110,113), the contact moves (`wm400.h`'s model shared by both tests; `func_8004F44C` runs the production `func_80050400` and batch A's callees, no stand-in; each
 asserts every move path at least 200 times). `func_80050808`, `func_800508BC`, `func_80050970`, `func_80050A24`, `func_80050A90` and `func_80050AFC` are MATCHING, with no
-test of their own (every test above runs them). Mutation controls: the wall moves `func_8004F8BC` and `func_8004FBE8` 36 caught and 2 equivalent survivors (`D2 >= 0`
+test of their own (every test above runs them). Mutation controls: the wall moves `Map_wall_resolve_yz` and `Map_wall_resolve_xy` 36 caught and 2 equivalent survivors (`D2 >= 0`
 for `> 0`: `e[1]` is never read when S+0xD2 is 0); `func_8004FF14` and `func_800501E8` 47 caught and 5 equivalent (the same two, and `az <= ax`, `dx >= 0`, `dz >= 0`,
 equal on the boundary); `func_80050400` 51 caught, none surviving; `func_8004F44C` 67 valid, 65 caught, 2 equivalent (`D0 >= 0` and `D4 >= 0` for `> 0`). Model-only
 controls: a wall test runs one row through a deliberately wrong model and asserts each model path at least 200 times; a box test runs every row through ten wrong models

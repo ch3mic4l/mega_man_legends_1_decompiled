@@ -1788,8 +1788,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B6AC);
  * The low type byte selects walls, floors, slopes or ramps; the result reports
  * contact. Division traps retain the original's restricted input domain. */
 s32 func_8004F44C(s16 *pos, s16 *pos2, s32 flags);
-s32 func_8004F8BC(s16 *pos, s16 *dst, s32 edge_sel);
-s32 func_8004FBE8(s16 *pos, s16 *dst, s32 edge_sel);
+s32 Map_wall_resolve_yz(s16 *pos, s16 *dst, s32 edge_sel);
+s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel);
 s32 func_8004FF14(s16 *pos, s32 mode);
 s32 func_800501E8(s16 *pos, s32 mode);
 
@@ -1815,7 +1815,7 @@ static inline void Bdc8_after(s32 r) {
     }
 }
 
-/* after func_8004F8BC or func_8004FBE8 returned `r` (.L8004C0C8): the result also clears S+0x108 and sets S+0xF6; S+0x106 and S+0x10A are always cleared */
+/* after Map_wall_resolve_yz or Map_wall_resolve_xy returned `r` (.L8004C0C8): the result also clears S+0x108 and sets S+0xF6; S+0x106 and S+0x10A are always cleared */
 static inline void Bdc8_after_wall(s32 r) {
     if (r != 0) {
         if (SPAD16S(0xD2) >= 0) {
@@ -2086,19 +2086,19 @@ static s32 Bdc8_ff14(u32 t) {
 }
 
 /* the diagonal walls 0x21/0x22, 0x31/0x32, 0x41/0x42, 0x51/0x52: P1 = a * (x1 - x0) against P2 = b * (z1 - z0) (32-bit products) decides the side: P2 < P1 with the contact
- * bit `m1` of S+0xFF set sends it to func_8004F8BC (mode `w1`), P1 < P2 with `m2` to func_8004FBE8 (mode `w2`), everything else to func_8004FF14 */
+ * bit `m1` of S+0xFF set sends it to Map_wall_resolve_yz (mode `w1`), P1 < P2 with `m2` to Map_wall_resolve_xy (mode `w2`), everything else to func_8004FF14 */
 static inline s32 Bdc8_dwall(u32 t, s32 a, s32 b, s32 x0, s32 x1, s32 z0, s32 z1, s32 m1, s32 w1, s32 m2, s32 w2) {
     s32 p1 = a * (x1 - x0);
     s32 p2 = b * (z1 - z0);
 
     if (p2 < p1) {
         if ((SPAD8(0xFF) & m1) != 0) {
-            Bdc8_after_wall(func_8004F8BC(SPADP(0xC0), SPADP(0xC8), w1));
+            Bdc8_after_wall(Map_wall_resolve_yz(SPADP(0xC0), SPADP(0xC8), w1));
             return 1;
         }
     } else if (p1 < p2) {
         if ((SPAD8(0xFF) & m2) != 0) {
-            Bdc8_after_wall(func_8004FBE8(SPADP(0xC0), SPADP(0xC8), w2));
+            Bdc8_after_wall(Map_wall_resolve_xy(SPADP(0xC0), SPADP(0xC8), w2));
             return 1;
         }
     }
@@ -2178,7 +2178,7 @@ s32 func_8004BDC8(s16 *box, u32 type, s32 res) {
         }
         SPAD16(0xF2) = lo;
         SPAD16(0xFA) = hi;
-        Bdc8_after_wall(func_8004F8BC(SPADP(0xC0), SPADP(0xC8), t - 4));
+        Bdc8_after_wall(Map_wall_resolve_yz(SPADP(0xC0), SPADP(0xC8), t - 4));
         return 1;
     case 0x06:
     case 0x07:
@@ -2187,7 +2187,7 @@ s32 func_8004BDC8(s16 *box, u32 type, s32 res) {
         }
         SPAD16(0xF2) = lo;
         SPAD16(0xFA) = hi;
-        Bdc8_after_wall(func_8004FBE8(SPADP(0xC0), SPADP(0xC8), t - 6));
+        Bdc8_after_wall(Map_wall_resolve_xy(SPADP(0xC0), SPADP(0xC8), t - 6));
         return 1;
     case 0x1C:
     case 0x1D:
@@ -2838,7 +2838,7 @@ move_x_tail:
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F44C);
 #endif
 
-/* MATCHING since m7-lane6big16 (pc_functest func_8004F8BC.c still checks it against the asm's model). A callee of func_8004F44C; the z-axis twin of func_8004FBE8. */
+/* MATCHING since m7-lane6big16 (pc_functest Map_wall_resolve_yz.c still checks it against the asm's model). A callee of func_8004F44C; the z-axis twin of Map_wall_resolve_xy. */
 s32 func_80050A90(s16 *arg0);
 s32 func_80050AFC(s16 *arg0);
 void func_80050BB4(s16 *arg0);
@@ -2846,13 +2846,10 @@ s32 func_80050BF4(s16 *arg0);
 s32 func_80050A24(s16 *arg0);
 void func_80050B74(s16 *arg0);
 
-/* Moves the working point `pos` (S+0xC0, halfwords x y z) out of a wall along z or y; `dst` (S+0xC8, the step's target, same layout) moves alike when no wall is
- * touched. The pushes: push[2] = the edge S+0xF4 (`edge_sel` == 0) or S+0xFC minus the working z S+0xC4, push[1] = S+0xF2 (motion S+0xD2 not negative) or S+0xFA
- * minus the working y S+0xC2 (16 bits); the wall probes func_80050A90 (z) and func_80050AFC (y) get them. When either reports a wall: with the y probe set and
- * |push[1]| < |push[2]|, pos[1] += push[1], S+0x102 = -push[1] and func_80050BF4(push) is the result; else pos[2] += push[2], S+0x104 = -push[2],
- * func_80050BB4(push), 0. With neither, each push is redone from the nearer of its two edges (S+0xF2 against S+0xFA for y, then S+0xF4 against S+0xFC for z) and
- * the same choice of axis moves both `pos` and `dst`. */
-s32 func_8004F8BC(s16 *pos, s16 *dst, s32 edge_sel) {
+/* Resolves the y or z push selected by the wall probes during func_8004F44C and Bdc8's movement step.
+ * The contact edges come from scratchpad and edge_sel chooses the z edge. Moves pos alone on contact,
+ * otherwise moves pos and dst together. A y push returns the result of func_80050BF4. */
+s32 Map_wall_resolve_yz(s16 *pos, s16 *dst, s32 edge_sel) {
     s16 push[3];
     s32 wall_z, wall_y;
 
@@ -2914,14 +2911,10 @@ s32 func_8004F8BC(s16 *pos, s16 *dst, s32 edge_sel) {
     }
 }
 
-/* MATCHING since m7-lane6big16 (pc_functest func_8004FBE8.c still checks it against the asm's model). A callee of func_8004F44C; the x-axis twin of func_8004F8BC.
- * Moves the working point `pos` (S+0xC0, halfwords x y z) out of a wall along x or y; `dst` (S+0xC8, the step's target, same layout) moves alike when no wall is
- * touched. The pushes: push[0] = the edge S+0xF8 (`edge_sel` == 0) or S+0xF0 minus the working x S+0xC0, push[1] = S+0xF2 (motion S+0xD2 not negative) or S+0xFA
- * minus the working y S+0xC2 (16 bits); the wall probes func_80050A24 (x) and func_80050AFC (y) get them. When either reports a wall: with the y probe set and
- * |push[1]| < |push[0]|, pos[1] += push[1], S+0x102 = -push[1] and func_80050BF4(push) is the result; else pos[0] += push[0], S+0x100 = -push[0],
- * func_80050B74(push), 0. With neither, each push is redone from the nearer of its two edges (S+0xF0 against S+0xF8 for x, S+0xF2 against S+0xFA for y) and the
- * same choice of axis moves both `pos` and `dst`. */
-s32 func_8004FBE8(s16 *pos, s16 *dst, s32 edge_sel) {
+/* Resolves the y or x push selected by the wall probes during func_8004F44C and Bdc8's movement step.
+ * The contact edges come from scratchpad and edge_sel chooses the x edge. Moves pos alone on contact,
+ * otherwise moves pos and dst together. A y push returns the result of func_80050BF4. */
+s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel) {
     s16 push[3];
     s32 wall_x, wall_y;
 

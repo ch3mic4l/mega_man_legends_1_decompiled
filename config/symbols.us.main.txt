@@ -318,3 +318,5 @@ Actor_action_step_ledge = 0x8003EB08; // type:func
 Game_restore_saved_work = 0x80065AA8; // type:func
 Scene_door_phase1 = 0x80048704; // type:func
 Hud_draw_life_gauge = 0x8005C9BC; // type:func
+Map_wall_resolve_yz = 0x8004F8BC; // type:func
+Map_wall_resolve_xy = 0x8004FBE8; // type:func
