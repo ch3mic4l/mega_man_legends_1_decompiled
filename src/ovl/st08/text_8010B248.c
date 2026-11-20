@@ -761,7 +761,7 @@ void Stg_react_with_periodic_effect(StgRec *rec) {
  * 0x200, 0). */
 void func_8010C0E4(StgRec *r) {
     StgMove *m = (StgMove *)r;
-    s16 id;
+    s32 id;
 
     m->pos2 = m->pos;
     m->fix2 = m->fix;
@@ -2145,7 +2145,7 @@ void Stg_award_a_burst_spawn(StgRec *r) {
             child->f02 = 0x10;
             child->f04 = 1;
             child->pos = r->f38;
-            child->f56 = (s16) ((k & 0xFF) * 0x600);
+            child->f56 = (k & 0xFF) * 0x600;
             child->f1C = (s32)((u32)child->pos.x << 16);
             child->f20 = (s32)((u32)child->pos.y << 16);
             child->f24 = (s32)((u32)child->pos.z << 16);

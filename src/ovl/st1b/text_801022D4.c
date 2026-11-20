@@ -1537,10 +1537,10 @@ void Stg_step_sine_height(StgRec *obj) {
 
     if (obj->state == 0) {
         obj->f0C = 0;
-        obj->state = (u8)(obj->state + 1);
+        obj->state = obj->state + 1;
         return;
     }
-    phase = (u8)(obj->f0C + 1);
+    phase = obj->f0C + 1;
     obj->f0C = phase;
     obj->f20 = (u32)((u32)(rsin((s32)((u32)phase << 0x18) >> 0x12) * 0x140) + 0xFC180000);
 }

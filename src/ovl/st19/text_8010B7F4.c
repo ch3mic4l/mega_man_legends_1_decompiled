@@ -1831,7 +1831,7 @@ void Stg_award_a_burst_spawn(StgRec *r) {
             n->f02 = 0x10;
             n->f04 = 1;
             n->pos = r->f38;
-            n->f56 = (s16) ((i & 0xFF) * 0x600);
+            n->f56 = (i & 0xFF) * 0x600;
             n->f1C = (s32)((u32)n->pos.x << 16);
             n->f20 = (s32)((u32)n->pos.y << 16);
             n->f24 = (s32)((u32)n->pos.z << 16);

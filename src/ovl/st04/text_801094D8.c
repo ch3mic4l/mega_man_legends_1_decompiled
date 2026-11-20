@@ -456,7 +456,7 @@ void Stg_award_a_burst_spawn(StgRec *obj) {
             child->f04 = 1;
             child->pos = obj->f38;
             /* NEEDED (formlint): mask `& 0xFF` removed (expression): 36 differing lines, size 200 -> 196 B. */
-            child->f56 = (s16) ((spawn_index & 0xFF) * 0x600);
+            child->f56 = (spawn_index & 0xFF) * 0x600;
             child->f1C = (s32)((u32)child->pos.x << 16);
             child->f20 = (s32)((u32)child->pos.y << 16);
             child->f24 = (s32)((u32)child->pos.z << 16);

@@ -1087,7 +1087,7 @@ void func_801081D0(StgRec *rec) {
 s32 Stg_actor_damage_take(StgRec *rec) {
     u32 hit_word = rec->f33C;
     u32 damage = hit_word & PSX_TAG_ADDR_MASK;
-    s16 sound;
+    s32 sound;
     StgPos *at;
 
     if (damage != 0) {

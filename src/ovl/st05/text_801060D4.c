@@ -1395,9 +1395,9 @@ void func_80108324(StgRec *obj) {
         sub->flags &= 0xFFFE;
     }
     if (obj->f0C != 0) {
-        PS1_P(StgRec, sub->u38.link)->pos.x = (u16)obj->pos.x;
+        PS1_P(StgRec, sub->u38.link)->pos.x = obj->pos.x;
         PS1_P(StgRec, sub->u38.link)->pos.y = (u16)obj->pos.y - 0x64;
-        PS1_P(StgRec, sub->u38.link)->pos.z = (u16)obj->pos.z;
+        PS1_P(StgRec, sub->u38.link)->pos.z = obj->pos.z;
         child = PS1_P(StgRec, sub->u38.link);
         child->f1C = child->pos.x << 16;
         child = PS1_P(StgRec, sub->u38.link);
