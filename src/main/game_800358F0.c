@@ -739,18 +739,18 @@ typedef struct {
 } Blk28; /* 0x28 bytes, copied whole; byte-aligned, so cc1 tests the alignment at run time */
 PS1_LAYOUT(Blk28, 0x28);
 
-/* Installs a scene's environment: copies 8 blocks of 32 bytes from src to D_800BADB0, the 0x28-byte record env to D_800BC7F8 (and from there
- * to D_8009A350) and to D_800C0DC0, sets the far colour from env's bytes +0x20..+0x22 and the fog start from its halfword +0x24 (projection
- * distance 0x180), and puts byte +0x23 at scratchpad 0x78. */
-void func_800371A0(u8 *src, u8 *env) {
+/* Apply a scene environment when entering a stage. Copy the tile texture
+ * parameters and the fog record, then set GTE far colour and near distance.
+ * The fog record supplies depth factors to the tile and model drawers. */
+void func_800371A0(u8 *tile_texture_rows, u8 *fog_record) {
     /* PS1-layout: the record's raw byte offsets */
-    func_800176DC(src, D_800BADB0, 8);
-    *(Blk28 *)D_800BC7F8 = *(Blk28 *)env;
+    func_800176DC(tile_texture_rows, D_800BADB0, 8);
+    *(Blk28 *)D_800BC7F8 = *(Blk28 *)fog_record;
     *(Blk28 *)D_8009A350 = *(Blk28 *)D_800BC7F8;
-    SetFarColor(env[0x20], env[0x21], env[0x22]);
-    SetFogNear(*(u16 *)(env + 0x24), 0x180); /* PS1-layout */
-    *(Blk28 *)D_800C0DC0 = *(Blk28 *)env;
-    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x78)) = env[0x23];
+    SetFarColor(fog_record[0x20], fog_record[0x21], fog_record[0x22]);
+    SetFogNear(*(u16 *)(fog_record + 0x24), 0x180); /* PS1-layout */
+    *(Blk28 *)D_800C0DC0 = *(Blk28 *)fog_record;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x78)) = fog_record[0x23];
 }
 
 #ifdef NON_MATCHING

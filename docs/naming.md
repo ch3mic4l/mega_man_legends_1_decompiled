@@ -2262,7 +2262,7 @@ Its parameter `p` became `env` (the 0x28-byte environment record: far colour, fo
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
-| `0x800371A0` | same | func | kept: installs a stage's environment record (copies to D_800BC7F8, D_8009A350, D_800C0DC0, far colour, fog start); what the three copies and the 8 blocks at D_800BADB0 serve is not known, so a name would guess |
+| `0x800371A0` | `Scene_apply_environment` | func (proposed) | Behaviour (m7-mainname1 r1). Stage entry callers supply the tile texture parameters and fog record. Tile_faces uses D_800BADB0 for UV and texture fields, and tile and model drawers index D_800C0DC0 by depth for fog. Cross-stage callers remain on the address name. |
 
 `func_80040B68` became MATCHING (the 12-byte row struct for D_80089A88 and an s16 request local). Its locals `s4`, `s3` and `s1` became
 `kind_a`, `kind_b` (the first bytes of the rows that +0x170 / +0x171 pick) and `held` (the halfword +0x11C, as in `func_80041044`); the
