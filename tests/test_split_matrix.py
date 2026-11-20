@@ -152,35 +152,46 @@ BODY = [
          extra={"PREPEND": "#define PLUS1(x) ((x) + 1)\n"}),
 
     # conditional and read-modify-write initialisation: a set counts only where it provably runs before the read
+    # fixed in m7-checkhard1, was: fix3 review 3 (devicelint 2605): a conditional store authorises a later unconditional read
     case("cond/if-store", "body", False,
-         "    TPair p;\n\n    if (rec->f44) {\n        p.vy = 1;\n    }\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`",
-         gap="fix3 review 3 (devicelint 2605): a conditional store authorises a later unconditional read"),
+         "    TPair p;\n\n    if (rec->f44) {\n        p.vy = 1;\n    }\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`"),
+    # fixed in m7-checkhard1, was: fix3 review 3 (devicelint 2605): a conditional store authorises a later unconditional read
     case("cond/if-store-unbraced", "body", False,
-         "    TPair p;\n\n    if (rec->f44)\n        p.vy = 1;\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`",
-         gap="fix3 review 3 (devicelint 2605): a conditional store authorises a later unconditional read"),
+         "    TPair p;\n\n    if (rec->f44)\n        p.vy = 1;\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`"),
+    # fixed in m7-checkhard1, was: fix3 review 3 (devicelint 2605): refuse, don't model (both arms set it, but the scan does not prove it)
     case("cond/else-store", "body", False,
          "    TPair p;\n\n    if (rec->f44) {\n        p.vy = 1;\n    } else {\n        p.vy = 2;\n    }\n"
-         "    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`",
-         gap="fix3 review 3 (devicelint 2605): refuse, don't model (both arms set it, but the scan does not prove it)"),
+         "    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`"),
+    # fixed in m7-checkhard1, was: fix3 review 3 (devicelint 2605): a store in a loop body may never run
     case("cond/loop-store", "body", False,
          "    TPair p;\n    s32 i;\n\n    for (i = 0; i < rec->f44; i++) {\n        p.vy = i;\n    }\n"
-         "    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`",
-         gap="fix3 review 3 (devicelint 2605): a store in a loop body may never run"),
+         "    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`"),
+    # fixed in m7-checkhard1, was: fix3 review 3 (devicelint 2605): a store behind && may never run
     case("cond/short-circuit-store", "body", False,
          "    s32 v;\n\n    if (rec->f44 && (v = k())) {\n        rec->f48 = 1;\n    }\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46) + v;\n",
-         "`v`", gap="fix3 review 3 (devicelint 2605): a store behind && may never run"),
+         "`v`"),
+    # fixed in m7-checkhard1, was: fix3 review 3 (devicelint 2605): a store in a ?: arm may never run
     case("cond/ternary-store", "body", False,
-         "    s32 v;\n\n    rec->f48 = rec->f44 ? (v = 1) : 0;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46) + v;\n", "`v`",
-         gap="fix3 review 3 (devicelint 2605): a store in a ?: arm may never run"),
+         "    s32 v;\n\n    rec->f48 = rec->f44 ? (v = 1) : 0;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46) + v;\n", "`v`"),
+    # fixed in m7-checkhard1, was: fix3 review 3 (devicelint 2605): a conditional initializer macro authorises a later read
     case("cond/initializer-in-if", "body", False,
-         "    TPair p;\n\n    if (rec->f44) {\n        T_UNSET(p.vy, 0);\n    }\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`",
-         gap="fix3 review 3 (devicelint 2605): a conditional initializer macro authorises a later read"),
+         "    TPair p;\n\n    if (rec->f44) {\n        T_UNSET(p.vy, 0);\n    }\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`"),
+    # fixed in m7-checkhard1, was: fix3 review 3 (devicelint 2605): an address taken under a condition authorises a later read
     case("cond/address-in-if", "body", False,
-         "    TPair p;\n\n    if (rec->f44) {\n        g(&p);\n    }\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`",
-         gap="fix3 review 3 (devicelint 2605): an address taken under a condition authorises a later read"),
+         "    TPair p;\n\n    if (rec->f44) {\n        g(&p);\n    }\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`"),
+    # fixed in m7-checkhard1, was: fix3 review 3 (devicelint 2605): a jump to a label between the store and the read bypasses the store
     case("cond/label-between", "body", False,
          "    TPair p;\n\n    if (rec->f44) {\n        goto out;\n    }\n    p.vy = 1;\nout:\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n",
-         "`p.vy`", gap="fix3 review 3 (devicelint 2605): a jump to a label between the store and the read bypasses the store"),
+         "`p.vy`"),
+    case("cond/case-fallthrough", "body", False,
+         "    TPair p;\n\n    switch (rec->f44) {\n    case 0:\n        p.vy = 1;\n    case 1:\n        rec->f40 = T_GET_WORD(p.vy, rec->f46);\n"
+         "        break;\n    }\n", "`p.vy`"),
+    case("cond/switch-after-set", "body", True,
+         "    TPair p;\n\n    p.vy = 1;\n    switch (rec->f44) {\n    case 0:\n        rec->f40 = T_GET_WORD(p.vy, rec->f46);\n"
+         "        break;\n    }\n"),
+    case("cond/goto-after-set", "body", True,
+         "    TPair p;\n\n    p.vy = 1;\n    if (rec->f44) {\n        goto out;\n    }\n    rec->f48 = 2;\nout:\n"
+         "    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n"),
     case("cond/same-block", "body", True,
          "    TPair p;\n\n    if (rec->f44) {\n        p.vy = 1;\n        rec->f40 = T_GET_WORD(p.vy, rec->f46);\n    }\n" + G),
     case("cond/unconditional-before-if", "body", True,
@@ -214,12 +225,12 @@ BODY = [
          "    SVECTOR p;\n\n    rec->f40 = T_GET_WORD(p.vx, rec->f46);\n    p.vx = 1;\n", "reads `p.vx`"),
 
     # member aliasing: a store covers exactly its own part and the parts below it
+    # fixed in m7-checkhard1, was: fix3 review 1 (devicelint 2569): a store to `.v` marks the sibling `.vy` set
     case("alias/sibling-prefix", "body", False,
-         "    TPair p;\n\n    p.v = 1;\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "reads `p.vy`",
-         gap="fix3 review 1 (devicelint 2569): a store to `.v` marks the sibling `.vy` set"),
+         "    TPair p;\n\n    p.v = 1;\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "reads `p.vy`"),
+    # fixed in m7-checkhard1, was: fix3 review 1 (devicelint 2569): an initializer of `.v` marks the sibling `.vy` set
     case("alias/sibling-prefix-initializer", "body", False,
-         "    TPair p;\n\n    T_UNSET(p.v, 0);\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "reads `p.vy`",
-         gap="fix3 review 1 (devicelint 2569): an initializer of `.v` marks the sibling `.vy` set"),
+         "    TPair p;\n\n    T_UNSET(p.v, 0);\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "reads `p.vy`"),
     case("alias/parent-covers-child", "body", True,
          "    TOuter o;\n\n    o.in = hp();\n    rec->f40 = T_GET_WORD(o.in.vy, rec->f46);\n"),
     case("alias/child-does-not-cover-parent", "body", False,
@@ -242,15 +253,15 @@ BODY = [
     case("addr/unary-member", "body", True, "    TPair p;\n\n    g(&p.vy);\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n"),
     case("addr/unary-assignment", "body", True,
          "    TPair p;\n    s16 *q;\n\n    q = &p.vy;\n    g(q);\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n"),
+    # fixed in m7-checkhard1, was: fix3 review 2 (devicelint 2597): a binary AND reads as an address taken
     case("addr/binary-and", "body", False,
-         "    TPair p;\n\n    rec->f48 = rec->f44 & p.vy;\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`",
-         gap="fix3 review 2 (devicelint 2597): a binary AND reads as an address taken"),
+         "    TPair p;\n\n    rec->f48 = rec->f44 & p.vy;\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`"),
+    # fixed in m7-checkhard1, was: fix3 review 2 (devicelint 2597): a binary AND reads as an address taken
     case("addr/binary-and-literal", "body", False,
-         "    s32 v;\n\n    rec->f48 = 0xFF & v;\n" + G, "`v`",
-         gap="fix3 review 2 (devicelint 2597): a binary AND reads as an address taken"),
+         "    s32 v;\n\n    rec->f48 = 0xFF & v;\n" + G, "`v`"),
+    # fixed in m7-checkhard1, was: fix3 review 2 (devicelint 2597): `(x) & v` is ambiguous (a cast or a binary AND): reported, not granted
     case("addr/binary-and-paren", "body", False,
-         "    s32 v;\n\n    rec->f48 = (rec->f44) & v;\n" + G, "`v`",
-         gap="fix3 review 2 (devicelint 2597): `(x) & v` is ambiguous (a cast or a binary AND): reported, not granted"),
+         "    s32 v;\n\n    rec->f48 = (rec->f44) & v;\n" + G, "`v`"),
     case("addr/logical-and", "body", False,
          "    s32 v;\n\n    rec->f48 = rec->f44 && v;\n" + G, "`v`"),
 
