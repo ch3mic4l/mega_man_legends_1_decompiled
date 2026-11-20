@@ -393,6 +393,33 @@ def test_sym_member_rename_through_other_chains(tmp_path, access, old_decl, new_
         assert "differs from the body promoted" in r.stdout
 
 
+@pytest.mark.parametrize("old_rec, new_rec, old_sub, new_sub, subject", [
+    ("Sub sub[4];", "int lead; Sub sub[4];", "int f10;", "int count;", "[sym] Name the Sub count field"),   # Rec.sub moves
+    ("Sub sub[4];", "int lead; Sub sub[4];", "int f10;", "int count;", "Name the Sub count field"),         # no [sym] either
+    ("Sub sub[4];", "Sub sub[4];", "int f10;", "int count; int tail;", "[sym] Name the Sub count field"),  # Sub grows: stride
+])
+def test_shared_rename_checks_every_offset_along_the_access(tmp_path, old_rec, new_rec, old_sub, new_sub, subject):
+    # renamefm1fix review P2: the offsets of the members before the field and the stride of each subscript count too
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/rec.h"
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "rec.h"\n'
+    declaration = "typedef struct Sub {{ {sub} }} Sub;\ntypedef struct Rec {{ {rec} }} Rec;\n"
+    body = "int func_A(Rec *actor, int i) { return actor->sub[i].%s; }\n"
+    header.write_text(declaration.format(sub=old_sub, rec=old_rec))
+    before = body % "f10"
+    r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text(declaration.format(sub=new_sub, rec=new_rec))
+    src.write_text(include + MARK + body % "count")
+    _commit(tmp_path, subject)
+    r = _range(tmp_path)
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "differs from the body promoted" in r.stdout
+    assert "shared-header rename at" not in r.stdout
+
+
 def test_post_promotion_shared_type_and_symbol_renames(tmp_path):
     _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()

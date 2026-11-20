@@ -592,6 +592,9 @@ def member_slots(ctx, table, member, other, prefix):
     owner, _ = owners[-1]
     if owner.is_union or member in owner.union_members:
         return None
+    path = chain_layout(chain[1].replace(" ", "")[:-2 if chain[1].endswith("->") else -1], table, tables, bodies)
+    if path is None:
+        return None
     if other in owner:
         return set()
     slots = set()
@@ -603,8 +606,47 @@ def member_slots(ctx, table, member, other, prefix):
             hits = [field for field in layout[2] if field.name == member]
             if len(hits) == 1 and hits[0].type is not None:
                 field = hits[0]
-                slots.add((record, field.off, field.size, owner.declared_types.get(member), owner[member]))
+                slots.add((record, field.off, field.size, owner.declared_types.get(member), owner[member], path))
     return slots or None
+
+
+def chain_layout(atom, table, tables, bodies):
+    """The PS1 layout along an object chain (`actor->sub[i]`): for each member step its record, offset and size, for each
+    subscript the element stride. None when a step cannot be sized (an anonymous or opaque record, a nested struct member,
+    a multi-dimensional array), so the access counts as unresolved (renamefm1fix review P2)."""
+    import devicelint as d
+
+    records, aliases, _ = tables
+    m = d.CHAIN.fullmatch(atom)
+    if m is None:
+        return None
+    path, prefix = [], m[1]
+    for step in re.findall(r"\.\s*\w+|->\s*\w+|\[[^\]]*\]", m[2]):
+        shape = d.chain_shape(prefix, table, tables)
+        if shape is None:
+            return None
+        ty, npt, nd = shape
+        if step.startswith("["):
+            if nd > 1 or (nd == 0 and npt == 0):
+                return None
+            elem_ptr = npt if nd else npt - 1
+            if elem_ptr:
+                stride = 4
+            else:
+                layout = d._type_layout(ty, bodies, aliases) if isinstance(ty, str) else None
+                if not layout or layout[0] is None:
+                    return None
+                stride = layout[0]
+            path.append(("[]", stride))
+        else:
+            name = step.lstrip(".->").strip()
+            layout = d._type_layout(ty, bodies, aliases) if isinstance(ty, str) else None
+            hits = [f for f in (layout[2] or ()) if f.name == name] if layout else []
+            if len(hits) != 1:
+                return None
+            path.append((name, hits[0].off, hits[0].size))
+        prefix += step
+    return tuple(path)
 
 
 def body_rename_edits(old_def, new_def):
@@ -680,7 +722,7 @@ def edit_slots(contexts, scopes, old_def, new_def, edit):
         ((contexts[0], scopes[0], old_def, i, a, b), (contexts[1], scopes[1], new_def, j, b, a))
     )
     if collapse and old_slots is not None:
-        old_slots = {(*key, (ty, ptr, 0)) for *key, (ty, ptr, dims) in old_slots if dims == 1}
+        old_slots = {(*key, (ty, ptr, 0), path) for *key, (ty, ptr, dims), path in old_slots if dims == 1}
     return old_slots, new_slots
 
 
