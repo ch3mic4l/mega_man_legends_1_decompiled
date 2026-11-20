@@ -7221,6 +7221,24 @@ The C tokens and FAKEMATCH markers compare equal to the scanned master tip.
 ## m7-exclretry2 r1
 
 - st05 `func_8010BBFC` → `St05_init_offset_actor`. Entry 0 of `D_80130AFC` for kind 0, sub-kind 5. Builds the point at +0x374 from the record's position and heading, installs `D_80130B18`, and calls the update at `func_8010BD0C`.
+## m7-ubmisc1 r1
+- st1a `func_80103CB8` (MATCHING): locals were already role names (`frame` the scratchpad frame counter, `slot` the owner point
+  picked, `effect` the allocated effect, `source_address` the owner f24 read before the allocator call); unchanged, `slot` gets its
+  NEEDED comment. The function keeps its `func_` name: the staged transition's owner and stage role are not established.
+- st05 `func_8012BD2C`, `func_8012BF74`, `func_8012C6A0` (MATCHING): locals `pick` (the message window's low byte, the cursor into
+  the row; was `k`), `entry` (the row entry that becomes f0F, and in func_8012BF74 the signed entry index; were `e` / `idx`) and
+  `count` (the entry's count of the D_800C1B94 group; was `n`). New type `St05TrialRec` (the timed-trial kind: `u32 timer` at +0x48).
+  The functions keep their `func_` names: the trial (which minigame, what the count measures) is not established.
+## m7-structural1 r1
+
+- Main `Debug_mem_view_draw` (was `func_80012A5C`): applied the proposed name and named the row index and its three typed views. See the row in [naming.md](naming.md).
+- Main `func_8001FE38`: named the packed header, format cursor, string and number locals. `Debug_text_append` stays a proposal because the rename reaches active decomp and lane6 callers.
+
+### m7-structural1 stage 06 initializers
+
+In `st06/text_80113DE4.c`, renamed `r` to `rec` and `h` to `height` in `func_80113DE4` and `func_801141EC`.
+Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until the records using the tables at
+`D_80125458` and `D_80125470` can be identified.
 
 ## m7-names66fix r1
 

@@ -4,10 +4,10 @@
  * D_80098824, calls func_80020A40, then loops: VSync(0); PutDispEnv/PutDrawEnv/DrawOTag of the current GameDB (D_80098934 reloaded each call);
  * Pads_update; the buffer flip (scratch +0 toggled, D_80098934, +0x3C); ClearOTagR of the db's 8 entries, then of the 0x1000-entry table chosen by the
  * scratch byte read again; scratch +0x70 = 0x801B8000 + (byte << 17); func_800203A8; D_800987D4 = 0; the title row with the name of the cause's code;
- * pad bit 1 pages ((page + 1) & 3), bit 0x1000 toggles the cursor; a page other than 0 steps and dumps the cursor (func_80012988, func_80012A5C(page - 1))
+ * pad bit 1 pages ((page + 1) & 3), bit 0x1000 toggles the cursor; a page other than 0 steps and dumps the cursor (func_80012988, Debug_mem_view_draw(page - 1))
  * and loops; page 0 prints the break code's row (0x1800 / 0x1C00, else the code at 0x3010) when the code is 9, epc, the 37 labels, r0..r31 in two
  * columns (split at 20) and the 5 rows of epc/hi/lo/sr/cause. The model makes the same calls itself, through the same real func_8001FE38, func_80012988,
- * func_80012A5C and func_80020A40; every wrapped call (VSync, the four GPU calls, Pads_update, func_800203A8) is an event checked in order with a hash of
+ * Debug_mem_view_draw and func_80020A40; every wrapped call (VSync, the four GPU calls, Pads_update, func_800203A8) is an event checked in order with a hash of
  * the state at it (ps1ram areas, scratch, the number log of ft_hook_numfmt). The events change state behind the C: the name words and TCB change after the
  * first VSync (the copies must be the start's), the instruction at epc changes after frame 3 (it is read each frame), D_80098934 moves at each GPU call
  * (reloaded each call), the scratch byte flips inside ClearOTagR (read again after it), and the pads walk pages 0,1,2,3,3,0 with the toggle set in frames
@@ -29,7 +29,7 @@
 s32 func_8001246C(void);
 void func_80020A40(void);
 void func_80012988(u32 *cursor);
-void func_80012A5C(u32 addr, u32 mode);
+void Debug_mem_view_draw(u32 addr, u32 mode);
 extern s32 (*ft_scene_vsync)(s32);
 extern u8 D_800979A4[];
 extern u8 D_800979AC[];
@@ -140,7 +140,7 @@ static u32 pos(unsigned row) { /* a CrashRow at 0x80730 + 8 * row: x, y, z, pad,
     return ((u32)r[0] << 3) | ((u32)r[1] << 12) | ((u32)r[2] << 17); /* PS1-layout: CrashRow bytes +0 x, +1 y, +2 z */
 }
 static const u8 *label(unsigned row) { return ps1ram + (rd(0x80730 + 8 * row + 4) - K); }
-static void put(u32 p, const u8 *fmt, u32 v) { func_8001FE38(p, fmt, v); }
+static void put(u32 p, const u8 *fmt, u32 v) { func_8001FE38(p, fmt, (s32)v); }
 static void model(int flaw) {
     u32 names[16], regs[48], cursors[2], cause, epc, code, insn0, page = 0, toggle = 0, buf, s, pad, hi, col, tcb;
     unsigned f, i, n, db;
@@ -173,13 +173,13 @@ static void model(int flaw) {
         word(g_scratch, 0x70, CRASH_PRIM_BUF + ((u32)s << 17));
         hook(FTG_FRAME_STEP203A8, 0, 0, 0);
         if (flaw != 9) ps1ram[0x987D4] = 0;
-        func_8001FE38(pos(37), label(37), flaw == 7 ? rd(0x10000 + 4 * code) : names[code]);
+        func_8001FE38(pos(37), label(37), (s32)(flaw == 7 ? rd(0x10000 + 4 * code) : names[code]));
         pad = rdh(0xC0D92);
         if (pad & 1) page = (page + 1) & (flaw == 6 ? 1 : 3);
         if (pad & 0x1000) toggle ^= 1;
         if (page != 0) {
             u32 *c = &cursors[flaw == 1 ? 0 : toggle];
-            func_80012988(c); func_80012A5C(*c, (s32)page - 1);
+            func_80012988(c); Debug_mem_view_draw(*c, (s32)page - 1);
             if (flaw != 13) continue;
         }
         if (code == 9) {
