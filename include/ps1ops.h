@@ -158,12 +158,19 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * "partial-field-store" form, R1). PC: the word with only that lane replaced (the PS1's little-endian order). A real u32/s32 field
  * only; n a constant.
  *
+ * PS1_COPY_BYTES8(dst, src): the 8-byte copy the original makes through an unaligned-capable byte-array view (lwl/lwr, swl/swr:
+ * the overlays' `*(Bytes8 *)&dst = *(Bytes8 *)&src`, the "incompatible-view" form, R1). PC: dst = src (two 8-byte objects of one
+ * type, e.g. StgPos).
+ *
+ * PS1_GET_BYTES_HALF(p): the halfword the original loads (one `lhu`) at a byte pointer into a declared byte area (u8 f4E0[]:
+ * the "cast-read" form, R1). PC: p[0] | p[1] << 8 (the PS1's little-endian order). p a `u8 *` into a byte array of the record.
+ *
  * An unset local (R2) uses PS1_RESIDUE(lv) (include/ps1ptr.h): nothing on the PS1, where the original leaves the slot
  * unwritten; 0 on the PC, the value the FUNCTIONAL bodies and functests use.
  *
  * ps1-split macros: PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
  * PS1_AND_WORD_LO_U16, PS1_OR_WORD_VIA, PS1_SET_HALF_PAD_WORD, PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE,
- * PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
+ * PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
 #ifdef VERSION_PC
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) ((u32)*PS1_HALF_FIELD_(lo) | (u32)*PS1_HALF_FIELD_(hi) << 16)
 #define PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3) \
@@ -175,6 +182,8 @@ static inline void ps1_or_half_pair_word_(u16 *lo, u16 *hi, u32 mask) { *lo |= (
 #define PS1_AND_WORD_LO_U16(word, mask) ((word) &= (u32)(u16)(mask) | 0xFFFF0000u + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
 #define PS1_OR_WORD_VIA(base, off, word, mask) ((void)(base), (word) |= (u32)(mask) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
 static inline void ps1_set_pad_after_half_(void *half, u32 word) { ((u8 *)half)[2] = (u8)(word >> 16); ((u8 *)half)[3] = (u8)(word >> 24); }
+#define PS1_COPY_BYTES8(dst, src) ((dst) = (src), (void)sizeof(char[1 - 2 * (sizeof(dst) != 8)]))
+#define PS1_GET_BYTES_HALF(p) ((u16)((u32)((const u8 *)(p))[0] | (u32)((const u8 *)(p))[1] << 8))
 static inline u32 ps1_word_put_(u32 w, u32 shift, u32 mask, u32 v) { return (w & ~(mask << shift)) | ((v & mask) << shift); }
 #define PS1_SET_WORD_HALF(word, n, v) \
     ((word) = ps1_word_put_((u32)(word), 16u * (n), 0xFFFFu, (u32)(v)) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4 || (n) > 1)]))
@@ -192,6 +201,9 @@ static inline u32 ps1_word_put_(u32 w, u32 shift, u32 mask, u32 v) { return (w &
 #define PS1_OR_WORD_VIA(base, off, word, mask) (*(u32 *)((u8 *)(base) + (off)) |= (u32)(mask))
 #define PS1_SET_HALF_PAD_WORD(half, word) (*(u32 *)&(half) = (u32)(word))
 #define PS1_SET_WORD_HALF(word, n, v) (((u16 *)&(word))[n] = (v))
+typedef struct { u8 b[8]; } Ps1Bytes8_;
+#define PS1_COPY_BYTES8(dst, src) (*(Ps1Bytes8_ *)&(dst) = *(Ps1Bytes8_ *)&(src))
+#define PS1_GET_BYTES_HALF(p) (*(u16 *)(p))
 #define PS1_SET_WORD_BYTE(word, n, v) (((u8 *)&(word))[n] = (v))
 #endif
 
