@@ -28,20 +28,20 @@ extern s32 D_80098838[]; /* the 64-record pool's two in-use words */
 
 /* Takes the first free record of the two banks of 32 records of 0x48 bytes at D_800A3B40 (in-use bits D_80098838[0] and [1]): marks it used,
  * clears its header fields and returns it (0 when all 64 are used).
- * MATCHING (m7-farmperm4, a farm permuter form); its pc_functest test stays as the equivalence test. codegen: the bank's in-use word is read once into `word` ahead of the
+ * MATCHING (m7-farmperm4, a farm permuter form); its pc_functest test stays as the equivalence test. codegen: the bank's in-use word is read once into `in_use` ahead of the
  * scan, and the record address is computed after the bit is set. */
 u8 *func_80031618(void) {
-    u32 word;
-    s32 bank, i;
+    u32 in_use;
+    s32 bank_index, slot_index;
 
-    for (bank = 0; bank < 2; bank++) {
-        word = D_80098838[bank];
-        for (i = 0; i < 0x20; i++) {
-            if ((s32)(word << i) >= 0) {
+    for (bank_index = 0; bank_index < 2; bank_index++) {
+        in_use = D_80098838[bank_index];
+        for (slot_index = 0; slot_index < 0x20; slot_index++) {
+            if ((s32)(in_use << slot_index) >= 0) {
                 u8 *slot;
 
-                D_80098838[bank] |= (1u << 31) >> i;
-                slot = D_800A3B40 + (i + ((u32)bank << 5)) * 0x48;
+                D_80098838[bank_index] |= (1u << 31) >> slot_index;
+                slot = D_800A3B40 + (slot_index + ((u32)bank_index << 5)) * 0x48;
                 *(s16 *)(slot + 2) = 0; /* PS1-layout */
                 *(u32 *)(slot + 4) = 0;
                 *(u32 *)(slot + 0xC) = 0;
@@ -234,10 +234,11 @@ void func_80031A4C(u8 *rec) {
 extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, D_80098818, D_80098A4C; /* pending bits */
 extern u32 D_800989F0, D_800987E8, D_80098B20, D_800987CC, D_8009883C, D_800987EC, D_800989CC;  /* the words they are cleared from */
 
-/* Take the eight pending-bit words (clearing them) and clear those bits in the eight words they belong to. */
+/* Flushes the deferred frees during stage frame housekeeping by taking and clearing all eight pending words, then clearing the corresponding in-use bits.
+ * Proposed name: Pool_flush_pending_frees. */
 void func_80031AA4(void) {
-    u32 p0 = D_80098A60, p1 = D_8009880C, p2 = D_80098B64, p3 = D_80098808;
-    u32 p4 = D_800988C8[0], p5 = D_800988CC, p6 = D_80098818, p7 = D_80098A4C;
+    u32 pending_16x10c = D_80098A60, pending_3c0 = D_8009880C, pending_5a4 = D_80098B64, pending_32x10c = D_80098808;
+    u32 pending_48_bank0 = D_800988C8[0], pending_48_bank1 = D_800988CC, pending_24 = D_80098818, pending_50 = D_80098A4C;
 
     D_80098A60 = 0;
     D_8009880C = 0;
@@ -247,39 +248,39 @@ void func_80031AA4(void) {
     D_800988CC = 0;
     D_80098818 = 0;
     D_80098A4C = 0;
-    D_800989F0 &= ~p0;
-    D_800987E8 &= ~p1;
-    D_80098B20 &= ~p2;
-    D_800987CC &= ~p3;
-    D_80098838[0] &= ~p4;
-    D_8009883C &= ~p5;
-    D_800987EC &= ~p6;
-    D_800989CC &= ~p7;
+    D_800989F0 &= ~pending_16x10c;
+    D_800987E8 &= ~pending_3c0;
+    D_80098B20 &= ~pending_5a4;
+    D_800987CC &= ~pending_32x10c;
+    D_80098838[0] &= ~pending_48_bank0;
+    D_8009883C &= ~pending_48_bank1;
+    D_800987EC &= ~pending_24;
+    D_800989CC &= ~pending_50;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031AA4);
 #endif
 
-/* Limited turn toward a bearing: d = (func_80031198(a, b) - base) & 0xFFF, step starts as
- * (s16)lim. When d < 0x800 and d < 2 * (s16)lim step = d; when d >= 0x800 and 0x1000 - d < 2 *
- * step, step = 0x1000 - d. Returns step when d < 0x801, else (s16)-step. */
-s32 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
-    s16 step = lim;
-    u32 d = (func_80031198(a, b) - base) & 0xFFF;
+/* Returns a signed turn toward the bearing from `from` to `to`, relative to `current_angle`.
+ * The magnitude defaults to `step_size` narrowed to a halfword. The branch can take the full residual when it is below the doubled unsigned threshold. */
+s32 func_80031BEC(SVECTOR *from, SVECTOR *to, s16 current_angle, s32 step_size) {
+    s16 step = step_size;
+    u32 delta = (func_80031198(from, to) - current_angle) & 0xFFF;
 
-    if (d < 0x800 && d < ((u32)(s16)lim << 1)) {
-        step = d;
-    } else if (d >= 0x800 && 0x1000 - d < ((u32)(s32)step << 1)) {
-        step = 0x1000 - d;
+    if (delta < 0x800 && delta < ((u32)(s16)step_size << 1)) {
+        step = delta;
+    } else if (delta >= 0x800 && 0x1000 - delta < ((u32)(s32)step << 1)) {
+        step = 0x1000 - delta;
     }
-    if (d < 0x801) {
+    if (delta < 0x801) {
         return step;
     }
+    /* The return sign-extends a halfword after negation. Removing this cast differs by 6 lines. */
     return (s16)-step;
 }
 
-/* The pitch twin of func_80031BEC: the same limited turn, with the elevation func_8003129C(a, b) (0..0xFFF) in place of the bearing func_80031198, so the step to take from the
- * angle `base` toward the elevation of `b` seen from `a`, at most `lim`, signed. The result is a halfword. */
+/* Returns a signed step toward the elevation of b from a, starting at base. The target comes from func_8003129C.
+ * As in func_80031BEC, the residual can replace the default step when it is below twice that step. */
 s32 func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     s16 step = lim;
     u32 d = (func_8003129C(a, b) - base) & 0xFFF;
@@ -382,40 +383,39 @@ s32 func_80031EF0(SVECTOR *a, s32 base1, s32 w1, SVECTOR *b, s32 base2, s32 w2) 
 /* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80031F84); not matched: 12 differing lines, all one register swap (the asm keeps angle in s2 and flag in s1, cc1
  * the reverse). The call written in each arm (duplicated if/else arms, 2026-11-02 ruling) puts the prologue in the asm's order. With `u16 flag` it matches (plain build, 2026-11-03), but
  * the shared prototype is `s32 flag` in 20 declarations: open question in docs/hard-m7-retry10d.md. */
-/* The quadrant of the bearing between two positions against an angle (the bearing is func_80031198's, 0..0xFFF; `b` is the second position, `b->pad` bit 0 says it is a real position: when it is clear the bearing
- * is taken from b to the static position D_80097CF4 instead). With flag's low 16 bits zero the result is one of two halves, (bearing + 0x800) & 0xFFF when the bearing is within 0x400 either side
- * of the angle and the bearing with 0x10000 otherwise; otherwise the circle is cut into four windows of 0x400 around the angle: (bearing + 0x800) & 0xFFF, ((bearing + 0x400) & 0xFFF) | 0x20000, the bearing | 0x10000 and
- * ((bearing - 0x400) & 0xFFF) | 0x30000. Callers: the turn step of a stage 5 actor (func_8010AECC's, flag 0 and 1) and others; the meaning of the results is not decoded. Proposed name: Bearing_turn_quadrant (docs/naming.md). */
+/* Returns a bearing rotated by its sector and encodes the sector in bits 16–17. The reference angle centers the sectors.
+ * A zero low halfword in quadrants selects two sectors. Other values select four. The low bit of to->pad selects the supplied position pair,
+ * with the fallback bearing taken from to to D_80097CF4. Stage 5 actor turn code calls both modes. Proposed name: Bearing_turn_quadrant. */
 extern u8 D_80097CF4[]; /* not $gp in the asm: size over 32 or unsized */
 
-s32 func_80031F84(SVECTOR *a, SVECTOR *b, s16 angle, s32 flag) {
+s32 func_80031F84(SVECTOR *from, SVECTOR *to, s16 angle, s32 quadrants) {
     s32 result = 0;
-    s32 t;
+    s32 target_bearing;
 
-    if (b->pad & 1) {
-        t = func_80031198(a, b);
+    if (to->pad & 1) {
+        target_bearing = func_80031198(from, to);
     } else {
-        t = func_80031198(b, (SVECTOR *)D_80097CF4);
+        target_bearing = func_80031198(to, (SVECTOR *)D_80097CF4);
     }
-    if ((flag & 0xFFFF) == 0) {
-        s32 bearing = (s16)t;
+    if ((quadrants & 0xFFFF) == 0) {
+        s32 bearing = (s16)target_bearing;
 
         if (((bearing - angle + 0x400) & 0xFFF) < 0x800) {
             result = (bearing + 0x800) & 0xFFF;
         } else {
-            result = (t & 0xFFF) | 0x10000;
+            result = (target_bearing & 0xFFF) | 0x10000;
         }
     } else {
-        s32 bearing = (s16)t;
-        s32 d = bearing - angle;
+        s32 bearing = (s16)target_bearing;
+        s32 angle_delta = bearing - angle;
 
-        if (((d + 0x200) & 0xFFF) < 0x400) {
+        if (((angle_delta + 0x200) & 0xFFF) < 0x400) {
             result = (bearing + 0x800) & 0xFFF;
-        } else if (((d + 0x600) & 0xFFF) < 0x400) {
+        } else if (((angle_delta + 0x600) & 0xFFF) < 0x400) {
             result = ((bearing - 0x400) & 0xFFF) | 0x30000;
-        } else if (((d + 0xA00) & 0xFFF) < 0x400) {
-            result = (t & 0xFFF) | 0x10000;
-        } else if (((d + 0xE00) & 0xFFF) < 0x400) {
+        } else if (((angle_delta + 0xA00) & 0xFFF) < 0x400) {
+            result = (target_bearing & 0xFFF) | 0x10000;
+        } else if (((angle_delta + 0xE00) & 0xFFF) < 0x400) {
             result = ((bearing + 0x400) & 0xFFF) | 0x20000;
         }
     }

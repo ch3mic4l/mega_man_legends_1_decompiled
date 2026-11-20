@@ -7406,3 +7406,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80046B34` → `Stage_pickup_spray` (proposed). The drop selectors func_80047148 and func_80047228 pass the first word of a row, which packs two (count, type row) pairs. The function allocates pickup records of object kind 0x87. Their handler path reaches Stage_effect_pickup_test and its zenny or refill award. FUNCTIONAL with a registered equivalence fixture.
 - `func_80047148` → `Stage_pickup_drop_first` (proposed). Selects a drop list by the caller's animation class and entry byte, then passes the first row's packed burst descriptor to func_80046B34. Shared overlay callers from the m7-callmap1 call map extend beyond this lane.
 - `func_80047228` → `Stage_pickup_drop_row` (proposed). Like func_80047148, but selects the caller's supplied row index from the 16-byte drop descriptors. Shared overlay callers from the m7-callmap1 call map extend beyond this lane.
+
+### `game_80031618.c`
+
+- `func_80031AA4` → `Pool_flush_pending_frees` (proposed). behaviour: the stage frame steps flush each pending-free word into its paired in-use word. `src/pc/functest/func_80031AA4.c` covers all eight pairs and checks neighboring state.
+- `func_80031F84` → `Bearing_turn_quadrant` (proposed). behaviour: picks a rotated bearing and window code; callers include overlay actor turn handlers. FUNCTIONAL; the callers' interpretation of the upper bits is unverified.
+- `func_80031BEC` → `Bearing_step_yaw` (proposed). behaviour: uses `func_80031198` for the yaw toward the second position and returns a signed turn step. Overlay callers cross lanes.
+- `func_80031CA4` → `Bearing_step_pitch` (proposed). behaviour: uses `func_8003129C` for elevation and returns a signed turn step, the pitch twin of `func_80031BEC`. Overlay callers cross lanes. The inherited signed shift of the step limit also needs a ruling or approved form.
+- `func_80031618` → `Pool_take_small_effect` (proposed). behaviour: takes the first free 0x48-byte record of the two effect banks and clears its header. `StgFx_spray` and the effect-spawn paths in `game_8002D004.c` and `game_800426F8.c` initialize these slots. Active callers cross lanes.
