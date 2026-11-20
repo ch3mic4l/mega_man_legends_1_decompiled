@@ -14,10 +14,10 @@ No shared form converts more than one pool row.
 
 ## Rows
 
-| Row | Linked start | Measured tries (best) | Disposition |
+| Row | Original linked start | Measured tries (best) | Disposition |
 |---|---|---|---|
 | `func_80060618` | 28 / 240, 1252/1256 | 70 forms of the case-3 choice store; 225-form type/use sweep; 24 local orders; 60 `list_pos`-type × copy forms. Best: `s32 choice = D_80098B2D; u16 next = choice; ST(4) = choice; ST(5) = next; if (next != 0) ST(5) = choice + 1;` 24 lines, score 133, 1256/1256 by name (baseline by name 24 / 220, 1252/1256): the choice site is then exact (`lbu v1; move v0,v1; sb v1,4; beqz v0; sb v0,5`) | FUNCTIONAL. The `u16` copy is the refused narrow copy, and it flips global allocation of `pl` / `list_pos` (s1/s2 swap, ~22 lines) |
-| `func_8002626C` | 21 / 565, 1352/1344 | Without the three pad stores (refused, see below): 18 / 265, 1340/1344. Then the triangle loop's step after the three index reads (`for (list_offset = 16; list_offset < 28;) { ...; list_offset += 3; ...}`): 17 / 305, 1344/1344. UV load orders (4) and operand orders (4): no gain. Loop form with the pads kept: 20 / 605, 1356/1344 | FUNCTIONAL: unwritten pad halves (ruled, m7-ubfree1fix) |
+| `func_8002626C` | 21 / 565, 1352/1344 | Prior sibling `func_8002466C` ([ubfree1](hard-m7-ubfree1.md#L18)): removing the three pad stores gave 18 / 265, 1340/1344. Moving the triangle loop's step after the three index reads as well gave 17 / 305, 1344/1344. The original round reproduced those figures by name. Its new UV load orders (4) and operand orders (4) gave no gain, and its pad-preserving loop form gave 20 / 605, 1356/1344 by name. | FUNCTIONAL. The pad-free forms still differ. |
 | `func_80022A94` | 284 / 17999, 1500/1344 | none new (hand-scheduled GTE, 156 B over) | FUNCTIONAL |
 | `func_80029C18` | 282 / 19601, 1480/1344 | Without the pad zeroing: 270 / 18971, 1456/1344 | FUNCTIONAL |
 | `func_80023144` | 172 / 4295, 1316/1320 | diff survey only: 109 register lines, 25 structural | FUNCTIONAL |
@@ -39,9 +39,9 @@ allocation's priority (floor_log2(refs) × refs / live length) then puts `list_p
 
 ## Unwritten pads (rows 8002626C, 8002466C, 80029C18, 8002D50C)
 
-The originals load the stack vectors' pad halves with `lwc2` into VZ0..VZ2 and never store them. `pc_gte_lwc2` (`src/pc/gte/gte.c`)
-copies all four bytes before `pc_gte_mtc2` drops the upper half, so the pads are read on PC and must be defined (m7-ubfree1fix).
-A lever, not tried: `pc_gte_lwc2` reading only the low halfword for the 16-bit data registers, so nothing reads the pad on either side.
+At the original review tip, `pc_gte_lwc2` copied four bytes before `pc_gte_mtc2` discarded the VZ upper halves. The later [m7-gtevz1 ruling](hard-m7-gtevz1.md) narrows those PC reads to the low halfword. The pad-free `func_8002626C` and `func_80029C18` forms still differ from the originals.
+
+On the line path in `func_8002D50C`, the original feeds RTPT a whole unwritten third vertex. VXY2 still reads both X and Y as a full word, and the VZ2 low half is also unwritten. The lane4 FUNCTIONAL body initializes all three components. An independent absolute-word codegen gap remains ([mainthirteenth1](hard-m7-mainthirteenth1.md#L16)).
 
 ## Farm jobs (all cancelled while queued)
 
@@ -49,3 +49,19 @@ A lever, not tried: `pc_gte_lwc2` reading only the low halfword for the 16-bit d
 omo7bjfy, omtkzoub, (pad-free loop form) omx27hed, omxppc8z; `8002D50C` omoq91sw, omu4b8xm; `8002EE90` omp9hcd1, omun90k8; `80023144`
 ompt8c5p, omv6zawb; `8002A6E8` omqdt8ri, omvqglr4; `80029C18` omqxtjy0, omw9s87i; `80022A94` omrg7lhe, omwstabc; `8001246C` omrxws5k,
 omxbe6iu. Each 16 cores, 2G, 1800 s, `--where any`.
+
+## Follow-up r1 linked hand forms
+
+The follow-up started at lane4 `7970fb51036371dcc54ebe4d6f08285a31613fce`, after m7-gtevz1. Each trial used the linked PS1 ELF with `tools/diff.py FUNC --nonmatching`. Figures are differing lines / score, current/target bytes. Bold marks the best new form by score, used to start the farm jobs.
+
+| Function | Linked start | First new form | Second new form |
+|---|---|---|---|
+| `func_80022A94` | 284 / 17999, 1500/1344 | **Use one vertex-array base with fixed GTE offsets (274 / 17719, 1492/1344)** | Use offset-based screen GTE stores and a counted triangle loop (277 / 18034, 1456/1344) |
+| `func_80023144` | 172 / 4295, 1316/1320 | Hoist the initial X remainder out of the scanline loop (190 / 7065, 1304/1320) | **Select the texture row before the inner sprite loop (189 / 5520, 1324/1320)** |
+| `func_8002EE90` | 152 / 1408, 1304/1304 | **Walk the one-word occupancy snapshot for the 0x10 pool by shifting it each step (156 / 1688, 1304/1304)** | Walk a descending occupancy mask in both 32-entry bank scans (163 / 3588, 1296/1304) |
+| `func_8002DEEC` | 6 / 125, 1248/1252 | **Index the fog table with unsigned depth shifted by seven after the nonnegative depth tests (14 / 935, 1232/1252)** | Pick the mask-sized fog index as an unsigned intermediate before the scratchpad store (15 / 1135, 1232/1252) |
+| `func_8001246C` | 196 / 11892, 1164/1228 | Use separate screen-row loops for the two columns of the register display (225 / 14477, 1188/1228) | **Read the exception PC and cause out of the already-copied register snapshot (198 / 12142, 1164/1228)** |
+| `func_8002D50C` | 75 / 1198, 1180/1172 | Split both line endpoints into component stores and keep V2 zero (97 / 2988, 1192/1172) | **Load the sprite origin directly into V0 from the record (39 / 1075, 1168/1172)** |
+| `func_8002A6E8` | 137 / 3561, 1128/1152 | Hoist the mesh texture page and CLUT halves for both face loops (144 / 4552, 1112/1152) | **Advance each face cursor in the for iteration expression (137 / 3561, 1128/1152)** |
+
+An additional `func_8002626C` trial grouped the left and right midpoint components into two signed-halfword arrays. The linked result was 93 differing lines, score 4563, 1392/1344 B. The lane4 baseline was 17 differing lines, score 305, 1344/1344 B. The trial was reverted.
