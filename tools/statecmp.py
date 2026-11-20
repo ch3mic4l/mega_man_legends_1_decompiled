@@ -33,6 +33,13 @@ both sides and match. A key only one side has (outside the allowed set) fails th
 evidence, not a match (m7-retrolint4 review, finding 4). `--drop` removes keys from the comparison explicitly (named in the
 output as dropped), e.g. a field a newer probe added.
 
+The live `pieces` wear (user 2026-11-19, m7-e7retire1): `pieces` may differ too, but only when the saved piece bytes match and
+every child card replays. `state` and `checkpoints` allow it only with all of `--cards OLD.mcd NEW.mcd` (the two cards' save
+images, sealed and valid, must be byte-equal over the stage window records' saved states, image +0x480..+0x127F, `D_800BD3B8`:
+docs/playthrough/README.md, E3) and `--children RESULTS.json --card ID` (a release-check results.json, clean tree, in which every
+entry of the manifest, `--manifest`, default config/release_milestones.yaml, whose `start` is ID passed; at least one). Without
+them, or with a condition unmet (named), a differing `pieces` fails the identity as before; `--allow pieces` is a usage error.
+
 No verdict without evidence (m7-retrolint4fix review, finding 4): a compared state line must hold at least one field outside
 --drop on each side, and a state/checkpoints identity that would hold needs at least one shared key outside --allow (two `end
 complete` lines, or two lines sharing only hp/pass/rand_calls, prove nothing; a failing identity is reported as it is); lines needs a shared key on every compared pass. Each state line (`S `, `end `) is
@@ -53,6 +60,9 @@ from pathlib import Path
 ADVISORY = "advisory: no finding is not proof; the reviewer and the gate decide"     # the first output line (m7-retrolint4fix3 brief)
 
 ALLOW = ("hp", "pass", "rand_calls")
+PIECES = "pieces"                                    # the live wear field the 2026-11-19 ruling allows under its conditions
+SAVED_PIECES = (0x480, 0x1280)                       # save image +0x480..+0x127F: D_800BD3B8, the stage window records' states
+MANIFEST = Path(__file__).resolve().parents[1] / "config/release_milestones.yaml"
 RUN_PREFIXES = ("run-", "farm-")
 
 
@@ -142,6 +152,62 @@ def describe_fields(name, toks):
     return f"{name}: {n} key=value tokens, {d} distinct keys (repeated: {rep})"
 
 
+def card_image(path):
+    """The one valid game save image of a card file (tools/pc/savesum_check.py); ValueError otherwise."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "pc"))
+    import savesum_check as sums
+    card = Path(path).read_bytes()
+    rows = sums.check_card(card, None)
+    if len(rows) != 1:
+        raise ValueError(f"{path}: {len(rows)} game saves on the card, need exactly one")
+    if rows[0][1]:
+        raise ValueError(f"{path}: the save's checksums are invalid")
+    start = next(k for n, k in sums.entries(card) if n == rows[0][0]) * sums.BLOCK
+    return card[start:start + sums.IMAGE]
+
+
+def pieces_ruling(a):
+    """(None, why-not) when the 2026-11-19 conditions are not shown, else (summary, None). ValueError on unreadable input."""
+    given = [a.cards is not None, a.children is not None, a.card is not None]
+    if not any(given):
+        return None, "no --cards/--children/--card given"
+    if not all(given):
+        raise ValueError("the pieces ruling needs all of --cards OLD NEW, --children RESULTS.json and --card ID")
+    lo, hi = SAVED_PIECES
+    ia, ib = (card_image(p) for p in a.cards)
+    if len(ia) < hi or len(ib) < hi:
+        raise ValueError("a save image is shorter than the saved piece states")
+    diff = [i for i in range(lo, hi) if ia[i] != ib[i]]
+    if diff:
+        return None, f"saved piece bytes differ at {len(diff)} offset(s) of +{lo:#x}..+{hi - 1:#x} (first +{diff[0]:#x})"
+    import json
+    import yaml
+    res = json.loads(Path(a.children).read_text())
+    if res.get("dirty"):
+        return None, f"{a.children}: the run's tree was dirty ({', '.join(res['dirty'][:3])})"
+    passed = {r["id"]: r.get("pass") is True for r in res.get("results", [])}
+    kids = [m["id"] for m in yaml.safe_load(Path(a.manifest).read_text())["milestones"] if m.get("start") == a.card]
+    if not kids:
+        return None, f"no entry of {a.manifest} starts from {a.card}"
+    missing = [k for k in kids if k not in passed]
+    failing = [k for k in kids if passed.get(k) is False]
+    if missing or failing:
+        return None, "children not replayed: " + "; ".join(x for x in (
+            f"not run: {', '.join(missing)}" if missing else "", f"failed: {', '.join(failing)}" if failing else "") if x)
+    return (f"saved piece bytes +{lo:#x}..+{hi - 1:#x} equal in both cards; all {len(kids)} children of {a.card} pass in "
+            f"{a.children} (revision {str(res.get('revision', '?'))[:12]})"), None
+
+
+def allowed(a):
+    """The allowed set, with `pieces` added when the 2026-11-19 ruling's conditions hold; and the ruling's note line."""
+    if PIECES in a.allow:
+        raise ValueError("--allow pieces: the live wear may differ only under the 2026-11-19 ruling (--cards, --children, --card)")
+    ok, why = pieces_ruling(a)
+    if ok:
+        return tuple(a.allow) + (PIECES,), f"pieces ruling (user 2026-11-19): holds: {ok}"
+    return tuple(a.allow), f"pieces ruling (user 2026-11-19): not applied: {why}"
+
+
 def show(v):
     return "/".join(v) if isinstance(v, tuple) else v
 
@@ -196,9 +262,10 @@ def cmd_state(a):
     A, B = Capture(pa), Capture(pb)
     la, ta = A.at(wa)
     lb, tb = B.at(wb)
-    c = compare(ta, tb, a.drop, a.allow)
+    allow, note = allowed(a)
+    c = compare(ta, tb, a.drop, allow)
     if not failed(c):                                # a fail stands on its own; a pass needs evidence
-        need_evidence(c, ta, tb, f"state {la} / {lb}", a.allow)
+        need_evidence(c, ta, tb, f"state {la} / {lb}", allow)
     out = [f"State comparison (tools/statecmp.py state; the record marker is not a field):",
            f"- A: replay `{A.replay}` ({A.path}), {la}",
            f"- B: replay `{B.replay}` ({B.path}), {lb}",
@@ -206,15 +273,19 @@ def cmd_state(a):
            f"- Keys: {keyset(c)}",
            f"- Equal: {c['equal']} of {len(c['shared'])}; differ ({len(c['differ'])}): "
            + (", ".join(f"{k} {show(x)} -> {show(y)}" for k, x, y in c["differ"]) or "none"),
-           f"- State identity: {verdict(c, a.allow)}"]
+           f"- State identity: {verdict(c, allow)}"]
+    if any(k == PIECES for k, _, _ in c["differ"]) or allow != tuple(a.allow) or a.cards is not None:
+        out.append(f"- {note}")
     print("\n".join(out))
     return 1 if failed(c) else 0
 
 
 def cmd_checkpoints(a):
     A, B = Capture(a.a), Capture(a.b)
+    allow, note = allowed(a)
     print(f"Checkpoints (tools/statecmp.py checkpoints): A = replay `{A.replay}` ({A.path}), B = replay `{B.replay}` ({B.path}); "
-          f"allowed differences: {', '.join(a.allow)}" + (f"; dropped: {', '.join(a.drop)}" if a.drop else ""))
+          f"allowed differences: {', '.join(allow)}" + (f"; dropped: {', '.join(a.drop)}" if a.drop else ""))
+    print(note)
     print("\n| pass | A | B | keys | differ | identity |\n|---|---|---|---|---|---|")
     rc, errors = 0, []
     for p in a.passes:
@@ -230,11 +301,11 @@ def cmd_checkpoints(a):
             print(f"| {p} | {cells[0]} | {cells[1]} | - | - | - |")
             rc = 1
             continue
-        c = compare(toks[0], toks[1], a.drop, a.allow)
+        c = compare(toks[0], toks[1], a.drop, allow)
         if not failed(c):
-            need_evidence(c, toks[0], toks[1], f"checkpoints pass {p}", a.allow)
+            need_evidence(c, toks[0], toks[1], f"checkpoints pass {p}", allow)
         diff = ", ".join(f"{k} {show(x)} -> {show(y)}" for k, x, y in c["differ"]) or "none"
-        print(f"| {p} | exact | exact | {keyset(c)} | {diff} | {verdict(c, a.allow).split(' (')[0] if not failed(c) else verdict(c, a.allow)} |")
+        print(f"| {p} | exact | exact | {keyset(c)} | {diff} | {verdict(c, allow).split(' (')[0] if not failed(c) else verdict(c, allow)} |")
         rc |= 1 if failed(c) else 0
     for e in errors:
         print(f"statecmp: {e}")
@@ -324,6 +395,10 @@ def main(argv=None):
         p.add_argument("--drop", type=keys, default=(), help="keys left out of the comparison (named in the output)")
         if name != "lines":
             p.add_argument("--allow", type=keys, default=ALLOW, help="keys that may differ (default: hp,pass,rand_calls)")
+            p.add_argument("--cards", nargs=2, metavar=("OLD.mcd", "NEW.mcd"), help="pieces ruling: the two cards")
+            p.add_argument("--children", metavar="RESULTS.json", help="pieces ruling: a release-check results.json")
+            p.add_argument("--card", metavar="ID", help="pieces ruling: the card's manifest id")
+            p.add_argument("--manifest", default=MANIFEST, help="pieces ruling: the manifest naming the children")
         if name == "checkpoints":
             p.add_argument("--pass", dest="passes", type=int, action="append", required=True)
     a = ap.parse_args(argv)
