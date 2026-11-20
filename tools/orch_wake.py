@@ -282,7 +282,9 @@ class Watcher:
         else:
             if j.get("state") == "failed" and NO_VERDICT_RE.search(result):     # m7-tiptest1: tools/orch_automerge.py tests the tip again
                 retests = load_retests(self.root)
-                again = next((t for t in self._tips() if t.get("rev") == rev and t.get("job") in (retests.get(t["id"]) or {}).get("jobs", [])), None)
+                # only a tip that moved on from this job to a recorded replacement (the job that just ended may be the last replacement)
+                again = next((t for t in self._tips() if t.get("rev") == rev and t.get("job") != job
+                              and t.get("job") in (retests.get(t["id"]) or {}).get("jobs", [])), None)
                 if again:
                     self._log(f"{job} NO VERDICT ({rev[:9]}): tip {again['id']} of {again['lane']} is being tested again as {again['job']}")
                     return []

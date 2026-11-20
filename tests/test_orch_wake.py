@@ -517,7 +517,9 @@ def test_a_no_verdict_tip_test_already_relaunched_is_logged_not_woken(world):
     assert "tip t7 of lane6 is being tested again as j1400" in (root / ".team/orch/wake-events.log").read_text()
 
 
-@pytest.mark.parametrize("automerging,retests", [(False, None), (True, {"t7": {"jobs": ["a", "b", "c"], "said": True}})])
+@pytest.mark.parametrize("automerging,retests", [(False, None), (True, {"t7": {"jobs": ["a", "b", "c"], "said": True}}),
+                                                  (False, {"t7": {"jobs": ["a", "b", "j1328"], "said": False}}),   # the final attached
+                                                  (True, {"t7": {"jobs": ["a", "b", "j1328"], "said": True}})])    # retest, used up
 def test_a_no_verdict_with_no_automerge_or_no_retest_left_wakes(world, automerging, retests):
     sh, w, root = nv_world(world, automerging, retests)
     sh.tips = [a_tip(status="failed", test="failed", why="test j1328 failed", test_result=NV)]
