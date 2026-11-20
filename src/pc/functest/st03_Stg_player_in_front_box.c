@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, record offsets and masks derived by hand from the asm. */
-/* Equivalence test of `func_8010A4EC` of the st03 overlay (src/ovl/st03/text_801048E0.c; MATCHING since m7-swfix13; the C symbol of the PC build is st03__func_8010A4EC; m7-card-t9k).
+/* Equivalence test of `Stg_player_in_front_box` of the st03 overlay (src/ovl/st03/text_801048E0.c; MATCHING since m7-swfix13; the C symbol of the PC build is st03__Stg_player_in_front_box; m7-card-t9k).
  * arg0 is a stage record (halfwords x at +0x14 and z at +0x18, the angle at +0x56), arg1 and arg2 are values. It asks whether the record lies within arg2 of the player on both
- * ground axes. The asm (func_8010A4EC.s of the matching build's split), step by step, with R the record, P the player's two halfwords (D_800B51C4 and D_800B51C8, loaded unsigned):
+ * ground axes. The asm (Stg_player_in_front_box.s of the matching build's split), step by step, with R the record, P the player's two halfwords (D_800B51C4 and D_800B51C8, loaded unsigned):
  *   - calls Offset_rotate_y(v, lh R+0x56, (s16)(arg1 << 4) [sll 20, sra 16], 0, 0) with v a four-word vector on its stack (the fifth argument, 0, is on the stack too);
  *   - dx = arg2 + (lhu R+0x14 + lh v+2 - lhu P_x), dz = arg2 + (lhu R+0x18 + lh v+10 - lhu P_z) (v+2 and v+10 are the high halves of the words 0 and 2);
  *   - lim = (arg2 & 0xFFFF) * 2; the result is 0 when (dx & 0xFFFF) >= lim (unsigned compare of two non-negative words), else (dz & 0xFFFF) < lim; dz is not masked
@@ -53,7 +53,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-u8 st03__func_8010A4EC(StgRec *rec, s32 arg1, s32 arg2);
+u8 st03__Stg_player_in_front_box(StgRec *rec, s32 arg1, s32 arg2);
 s32 *__wrap_Offset_rotate_y(s32 *out, s32 ang, s16 a2, s16 a3, s16 d); /* the entry point the C's call reaches (wraps.c): the oracle calls it too */
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: RotMatrixY -> lib_sincos read it; it is zero in the test's RAM until filled */
 
@@ -137,13 +137,13 @@ static int image_ok(const Case *c, const char *name, int quiet) {
     if (memcmp(ps1ram, keep_ram, O_PX) != 0 || memcmp(ps1ram + O_PZ + 2, keep_ram + O_PZ + 2, O_REC - (O_PZ + 2)) != 0 ||
         memcmp(ps1ram + O_REC + REC_LEN, keep_ram + O_REC + REC_LEN, PS1_RAM_SIZE - (O_REC + REC_LEN)) != 0) {
         if (!quiet) {
-            fprintf(stderr, "st03 func_8010A4EC (%s): a stray RAM byte\n", name);
+            fprintf(stderr, "st03 Stg_player_in_front_box (%s): a stray RAM byte\n", name);
         }
         ok = 0;
     }
     if (memcmp(g_scratch, keep_scr, PS1_SCRATCH_SIZE) != 0) {
         if (!quiet) {
-            fprintf(stderr, "st03 func_8010A4EC (%s): the scratchpad changed\n", name);
+            fprintf(stderr, "st03 Stg_player_in_front_box (%s): the scratchpad changed\n", name);
         }
         ok = 0;
     }
@@ -161,7 +161,7 @@ static int image_ok(const Case *c, const char *name, int quiet) {
         }
         if (ps1ram[O_REC + k] != want) {
             if (!quiet) {
-                fprintf(stderr, "st03 func_8010A4EC (%s): the record changed at +0x%X\n", name, k);
+                fprintf(stderr, "st03 Stg_player_in_front_box (%s): the record changed at +0x%X\n", name, k);
             }
             ok = 0;
             break;
@@ -170,7 +170,7 @@ static int image_ok(const Case *c, const char *name, int quiet) {
     if (ps1ram[O_PX] != (u8)c->px || ps1ram[O_PX + 1] != (u8)(c->px >> 8) || ps1ram[O_PY] != 0x5A || ps1ram[O_PY + 1] != 0x5A || ps1ram[O_PZ] != (u8)c->pz ||
         ps1ram[O_PZ + 1] != (u8)(c->pz >> 8)) {
         if (!quiet) {
-            fprintf(stderr, "st03 func_8010A4EC (%s): a global changed\n", name);
+            fprintf(stderr, "st03 Stg_player_in_front_box (%s): a global changed\n", name);
         }
         ok = 0;
     }
@@ -184,7 +184,7 @@ enum {
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "vector low halves", "vector word 1 for z", "arg2 not added",
                                                "limit not doubled", "limit from the full arg2", "<= for <", "only the x axis", "angle high half", "arg1 not shifted", "x distance not reduced to a halfword", "z distance not reduced to a halfword", "stray stores"};
 
-/* the asm of func_8010A4EC on a register copy; `flaw` changes one step. Returns v0 and the first argument the callee gets (a2) for the log comparison. */
+/* the asm of Stg_player_in_front_box on a register copy; `flaw` changes one step. Returns v0 and the first argument the callee gets (a2) for the log comparison. */
 static u32 model(const Case *c, int flaw, s32 *call_a2, s32 *call_ang) {
     s32 a2, a1;
     s32 vx, vz, dx, dz, lim, rx, rz, px, pz;
@@ -270,18 +270,18 @@ static void run(const Case *c, u32 want, int check_flaws, const char *name) {
     setup(c);
     lg.n = 0;
     memcpy(lg.script, c->v, 16);
-    got = st03__func_8010A4EC((StgRec *)(ps1ram + O_REC), c->arg1, c->arg2);
+    got = st03__Stg_player_in_front_box((StgRec *)(ps1ram + O_REC), c->arg1, c->arg2);
     ncases++;
     nlarge += c->large;
     nres[m & 1]++;
     if (m != k || (want != ~0u && m != want) || got != m) {
-        fprintf(stderr, "st03 func_8010A4EC (%s): model %u construction %u want %d C %u (rec %04X %04X ang %d player %04X %04X arg1 %d arg2 %d vec %08X %08X %08X)\n", name, m, k,
+        fprintf(stderr, "st03 Stg_player_in_front_box (%s): model %u construction %u want %d C %u (rec %04X %04X ang %d player %04X %04X arg1 %d arg2 %d vec %08X %08X %08X)\n", name, m, k,
                 (int)want, got, c->rx, c->rz, c->ang, c->px, c->pz, c->arg1, c->arg2, c->v[0], c->v[1], c->v[2]);
         fail++;
     }
     /* the call: exactly one, with the five arguments the asm passes */
     if (lg.n != 1 || lg.out_nonnull == NULL || lg.ang != m_ang || lg.a2 != m_a2 || lg.a3 != 0 || lg.d != 0) {
-        fprintf(stderr, "st03 func_8010A4EC (%s): the call to Offset_rotate_y: n %u ang %d (want %d) a2 %d (want %d) a3 %d d %d\n", name, lg.n, lg.ang, m_ang, lg.a2, m_a2, lg.a3, lg.d);
+        fprintf(stderr, "st03 Stg_player_in_front_box (%s): the call to Offset_rotate_y: n %u ang %d (want %d) a2 %d (want %d) a3 %d d %d\n", name, lg.n, lg.ang, m_ang, lg.a2, m_a2, lg.a3, lg.d);
         fail++;
     }
     if (!image_ok(c, name, 0)) {
@@ -397,17 +397,17 @@ static void sensitivity(const Case *base) {
         setup(&d);
         lg.n = 0;
         memcpy(lg.script, d.v, 16);
-        got = st03__func_8010A4EC((StgRec *)(ps1ram + O_REC), d.arg1, d.arg2);
+        got = st03__Stg_player_in_front_box((StgRec *)(ps1ram + O_REC), d.arg1, d.arg2);
         if (got != r1) {
-            fprintf(stderr, "st03 func_8010A4EC: sensitivity %u: C %u want %u\n", which, got, r1);
+            fprintf(stderr, "st03 Stg_player_in_front_box: sensitivity %u: C %u want %u\n", which, got, r1);
             fail++;
         }
         if (which == 0 && (lg.ang != (s16)d.ang)) {
-            fprintf(stderr, "st03 func_8010A4EC: sensitivity 0: the angle argument %d\n", lg.ang);
+            fprintf(stderr, "st03 Stg_player_in_front_box: sensitivity 0: the angle argument %d\n", lg.ang);
             fail++;
         }
         if (which == 7 && lg.a2 != ((s32)((u32)d.arg1 << 20) >> 16)) {
-            fprintf(stderr, "st03 func_8010A4EC: sensitivity 7: the second argument %d\n", lg.a2);
+            fprintf(stderr, "st03 Stg_player_in_front_box: sensitivity 7: the second argument %d\n", lg.a2);
             fail++;
         }
         if (r0 != r1) {
@@ -419,9 +419,9 @@ static void sensitivity(const Case *base) {
         setup(base);
         lg.n = 0;
         memcpy(lg.script, base->v, 16);
-        again = st03__func_8010A4EC((StgRec *)(ps1ram + O_REC), base->arg1, base->arg2);
+        again = st03__Stg_player_in_front_box((StgRec *)(ps1ram + O_REC), base->arg1, base->arg2);
         if (again != r0) {
-            fprintf(stderr, "st03 func_8010A4EC: sensitivity %u: the original input gave %u, want %u\n", which, again, r0);
+            fprintf(stderr, "st03 Stg_player_in_front_box: sensitivity %u: the original input gave %u, want %u\n", which, again, r0);
             fail++;
         }
     }
@@ -676,11 +676,11 @@ static int run_real(const Case *c0, u32 want, int kind, const char *name) {
     m = model(&c, F_NONE, &m_a2, &m_ang);
     pc_gte_get_regs(post_o);
     if (want != ~0u && m != want) {
-        fprintf(stderr, "st03 func_8010A4EC (real, %s): the oracle gave %u, the hand-derived answer is %u\n", name, m, want);
+        fprintf(stderr, "st03 Stg_player_in_front_box (real, %s): the oracle gave %u, the hand-derived answer is %u\n", name, m, want);
         fail++;
     }
     if (m != construct(&c)) {
-        fprintf(stderr, "st03 func_8010A4EC (real, %s): the model %u and the construction %u differ\n", name, m, construct(&c));
+        fprintf(stderr, "st03 Stg_player_in_front_box (real, %s): the model %u and the construction %u differ\n", name, m, construct(&c));
         fail++;
     }
 
@@ -690,7 +690,7 @@ static int run_real(const Case *c0, u32 want, int kind, const char *name) {
     pc_gte_set_regs(gte0);
     cur_ev = &evs[1];
     ctl_kind = kind;
-    got = st03__func_8010A4EC((StgRec *)(ps1ram + O_REC), c.arg1, c.arg2);
+    got = st03__Stg_player_in_front_box((StgRec *)(ps1ram + O_REC), c.arg1, c.arg2);
     ctl_kind = CT_NONE;
     ft_obs_pre_Offset_rotate_y = NULL;
     ft_obs_post_Offset_rotate_y = NULL;
@@ -701,17 +701,17 @@ static int run_real(const Case *c0, u32 want, int kind, const char *name) {
     gte_same = memcmp(post_o, post_c, sizeof(post_o)) == 0;
     img_ok = image_ok(&c, name, 1);
     if (!table_ok()) {
-        fprintf(stderr, "st03 func_8010A4EC (real, %s): the sine table is not the fixture after the call\n", name);
+        fprintf(stderr, "st03 Stg_player_in_front_box (real, %s): the sine table is not the fixture after the call\n", name);
         fail++;
         memcpy(D_80092348, tab_want, sizeof(tab_want));
     }
     if (evs[0].n != 1 || evs[1].n != 1) {
-        fprintf(stderr, "st03 func_8010A4EC (real, %s, control %s): the callee was entered %u times by the oracle, %u by the C\n", name, CT_NAME[kind], evs[0].n, evs[1].n);
+        fprintf(stderr, "st03 Stg_player_in_front_box (real, %s, control %s): the callee was entered %u times by the oracle, %u by the C\n", name, CT_NAME[kind], evs[0].n, evs[1].n);
         fail++;
     }
     if (kind == CT_NONE) {
         if (!same || moved || vec_moved || !gte_same || !img_ok) {
-            fprintf(stderr, "st03 func_8010A4EC (real, %s): log equal %d, result %u (oracle %u), GTE after equal %d, image ok %d (args ang %d a2 %d a3 %d d %d vs %d %d %d %d)\n", name, same, got, m, gte_same,
+            fprintf(stderr, "st03 Stg_player_in_front_box (real, %s): log equal %d, result %u (oracle %u), GTE after equal %d, image ok %d (args ang %d a2 %d a3 %d d %d vs %d %d %d %d)\n", name, same, got, m, gte_same,
                     img_ok, evs[0].ang, evs[0].a2, evs[0].a3, evs[0].d, evs[1].ang, evs[1].a2, evs[1].a3, evs[1].d);
             fail++;
         } else {
@@ -727,13 +727,13 @@ static int run_real(const Case *c0, u32 want, int kind, const char *name) {
         if (!same) {
             nreal_ctl_rejected[kind]++;
         } else {
-            fprintf(stderr, "st03 func_8010A4EC (real, %s): the control \"%s\" was not rejected by the entry log\n", name, CT_NAME[kind]);
+            fprintf(stderr, "st03 Stg_player_in_front_box (real, %s): the control \"%s\" was not rejected by the entry log\n", name, CT_NAME[kind]);
             fail++;
         }
         nreal_ctl_vec[kind] += vec_moved;
         nreal_ctl_moved[kind] += moved;
         if ((!CT_VEC[kind] && (vec_moved || !gte_same || !img_ok)) || (!CT_RES[kind] && moved)) {
-            fprintf(stderr, "st03 func_8010A4EC (real, %s): the control \"%s\" is no input here but the vector moved (%d), the result (%d), the final GTE (%d) or the images (%d) changed\n", name,
+            fprintf(stderr, "st03 Stg_player_in_front_box (real, %s): the control \"%s\" is no input here but the vector moved (%d), the result (%d), the final GTE (%d) or the images (%d) changed\n", name,
                     CT_NAME[kind], vec_moved, moved, !gte_same, !img_ok);
             fail++;
         }
@@ -744,7 +744,7 @@ static int run_real(const Case *c0, u32 want, int kind, const char *name) {
     return moved;
 }
 
-void functest_st03_func_8010A4EC(void) {
+void functest_st03_Stg_player_in_front_box(void) {
     u32 i;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
@@ -819,7 +819,7 @@ void functest_st03_func_8010A4EC(void) {
     }
 
     if (getenv("FT_VERBOSE")) {
-        fprintf(stderr, "st03 func_8010A4EC: %u cases (%u large, results 0: %u, 1: %u), %u sensitivity runs (%u moved the answer), %u real + %u real rows, %u table checks, controls (runs/rejected/moved the vector/moved the result):\n", ncases, nlarge, nres[0], nres[1], nsens, nsens_ok, nreal, nreal_rows, ntab_checks);
+        fprintf(stderr, "st03 Stg_player_in_front_box: %u cases (%u large, results 0: %u, 1: %u), %u sensitivity runs (%u moved the answer), %u real + %u real rows, %u table checks, controls (runs/rejected/moved the vector/moved the result):\n", ncases, nlarge, nres[0], nres[1], nsens, nsens_ok, nreal, nreal_rows, ntab_checks);
         for (i = CT_TSEL; i < CT_N; i++) {
             fprintf(stderr, "  %s: %u/%u/%u/%u\n", CT_NAME[i], nreal_ctl[i], nreal_ctl_rejected[i], nreal_ctl_vec[i], nreal_ctl_moved[i]);
         }
@@ -832,7 +832,7 @@ void functest_st03_func_8010A4EC(void) {
     FT_CHECK(nreal_rows == sizeof(RROWS) / sizeof(RROWS[0]) && nreal_log_ok == nreal + nreal_rows);
     for (i = CT_TSEL; i < CT_N; i++) {
         if (nreal_ctl[i] == 0 || nreal_ctl_rejected[i] != nreal_ctl[i] || (CT_VEC[i] ? nreal_ctl_vec[i] == 0 : nreal_ctl_vec[i] != 0) || (CT_RES[i] ? nreal_ctl_moved[i] == 0 : nreal_ctl_moved[i] != 0)) {
-            fprintf(stderr, "st03 func_8010A4EC: the real control \"%s\": %u runs, %u rejected by the entry log, %u moved the vector, %u the result\n", CT_NAME[i], nreal_ctl[i], nreal_ctl_rejected[i],
+            fprintf(stderr, "st03 Stg_player_in_front_box: the real control \"%s\": %u runs, %u rejected by the entry log, %u moved the vector, %u the result\n", CT_NAME[i], nreal_ctl[i], nreal_ctl_rejected[i],
                     nreal_ctl_vec[i], nreal_ctl_moved[i]);
         }
         FT_CHECK(nreal_ctl[i] > 0 && nreal_ctl_rejected[i] == nreal_ctl[i]);
@@ -845,14 +845,14 @@ void functest_st03_func_8010A4EC(void) {
             continue;
         }
         if (!moved[i]) {
-            fprintf(stderr, "st03 func_8010A4EC: the input %u never moved the answer\n", i);
+            fprintf(stderr, "st03 Stg_player_in_front_box: the input %u never moved the answer\n", i);
         }
         FT_CHECK(moved[i] > 0); /* the angle (0) and arg1 (7) only show in the call's arguments (checked in sensitivity()); 9 is the no-change control */
     }
     FT_CHECK(moved[0] == 0 && moved[7] == 0 && moved[9] == 0);
     for (i = F_V_LOW; i < F_NFLAW; i++) {
         if (!rejected[i]) {
-            fprintf(stderr, "st03 func_8010A4EC: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "st03 Stg_player_in_front_box: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }

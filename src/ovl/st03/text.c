@@ -33,7 +33,7 @@ void func_8001F070(void);
 
 void func_8010E820(StgRec *);
 
-s16 func_8010A49C(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);

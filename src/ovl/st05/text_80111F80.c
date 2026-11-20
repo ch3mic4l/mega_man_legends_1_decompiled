@@ -32,7 +32,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_801168C0(StgRec *);
 void func_801267B0(StgRec *, s32);
-s16 func_8010FD18(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void func_80031A4C(u8 *arg0);
@@ -311,7 +311,7 @@ void func_8010D97C(StgRec *arg0);
 void func_8010D9B8(StgRec *arg0);
 extern u8 D_801311D4[][16];
 extern u8 D_80131194[];
-s32 func_8010FCD8(u8);
+s32 Stg_near_walk_anim(u8);
 extern u8 D_801311F4[];
 void func_8010DA10(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
@@ -376,12 +376,12 @@ void func_8010F9B8(StgRec *arg0);
 void func_8010FAA0(StgRec *arg0);
 void func_8010FB20(StgRec *arg0);
 extern u32 D_800B5334;
-void func_8010FBC0(StgRec *arg0);
+void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010FC28(s32 arg0);
 s32 func_8010FCC8(s32 arg0);
-s32 func_8010FCD8(u8 arg0);
+s32 Stg_near_walk_anim(u8 arg0);
 extern u8 D_8013106C[];
-s16 func_8010FD18(StgRec *arg0, s32 arg1);
+s16 Stg_near_move_speed(StgRec *arg0, s32 arg1);
 extern u32 D_80131320[];
 void func_8010FE10(ObjHdr *arg0);
 extern u32 D_8013132C[];
@@ -869,7 +869,7 @@ void func_80112B58(StgRec *obj) {
     }
 }
 
-/* Sub-state 7 of the sub-record at +0x328 (D_80131398[7], so StgFn): selected by f09 = 7; no store of 7 into f09 of this object class was found in the overlay's C or asm (the 7 and 8 of func_8010FBC0 and func_80116254 belong to the classes with the sub-record at +0x348 and +0x308 and their own tables), so the byte can only come from the object's creation data [A] (docs/pc-card-t9.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1 and
+/* Sub-state 7 of the sub-record at +0x328 (D_80131398[7], so StgFn): selected by f09 = 7; no store of 7 into f09 of this object class was found in the overlay's C or asm (the 7 and 8 of Stg_near_selected_mode_set and func_80116254 belong to the classes with the sub-record at +0x348 and +0x308 and their own tables), so the byte can only come from the object's creation data [A] (docs/pc-card-t9.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1 and
  * clears the counter +8 of the sub-record; state 1 turns the heading +0x56 toward the vector +0x14 of the object D_801380A0 holds for the byte +0xD (func_80031BEC, limit 0x20) and, when the turn
  * comes to 0, goes to state 2 with bit 4 of the byte +0xE set; state 2 waits until that object has the bit 4 of its byte +0xE (state 3) and counts the halfword +0xCA down while it is not 0; state 3
  * does the countdown and, at 0, goes to state 4 with the byte +0xF bit 6 set, +0xAC = 2, the sub-record's halfword +4 = 8 and, in the record D_80138094 names, the byte +9 = 1 and the halfword +0xA = 0;

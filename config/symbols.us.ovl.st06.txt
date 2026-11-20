@@ -17,3 +17,7 @@ St06_shadow_handlers = 0x80124964;
 Stg_area_handler_run = 0x80100764; // type:func
 Stg_fx_matrix_build = 0x80120A2C; // type:func
 Stg_flag_1FF_set = 0x801010C4; // type:func
+Stg_player_in_front_box = 0x8010BCB0; // type:func
+Stg_near_walk_anim = 0x8010BC20; // type:func
+Stg_near_move_speed = 0x8010BC60; // type:func
+Stg_near_selected_mode_set = 0x8010BB08; // type:func

@@ -24,7 +24,7 @@ extern u8 D_801087A0[];
 void func_8001DF10(void *);
 extern u8 D_80108798[];
 
-s16 func_80104420(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);

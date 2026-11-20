@@ -27,7 +27,7 @@ void func_8010D718(StgRec *arg0);
 
 void func_80031988(u8 *arg0);
 
-s16 func_8010B82C(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 void func_80047148(void *, void *);

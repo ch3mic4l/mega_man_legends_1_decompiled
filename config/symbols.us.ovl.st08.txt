@@ -41,3 +41,7 @@ Stg_player_in_reach = 0x8010DE88; // type:func
 Stg_flag_681_set = 0x8010DFE8; // type:func
 Stg_fx_matrix_build = 0x8010BCBC; // type:func
 Stg_flag_1FF_set = 0x80101404; // type:func
+Stg_player_in_front_box = 0x801054FC; // type:func
+Stg_near_walk_anim = 0x8010546C; // type:func
+Stg_near_move_speed = 0x801054AC; // type:func
+Stg_near_selected_mode_set = 0x80105354; // type:func

@@ -31,7 +31,7 @@ extern u16 Game_stage;
 
 void func_80107EC8(StgRec *);
 
-s16 func_801054AC(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);

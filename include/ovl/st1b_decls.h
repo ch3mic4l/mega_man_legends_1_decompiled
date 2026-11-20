@@ -385,12 +385,12 @@ void func_80104A60(StgRec *arg0);
 void func_80104A9C(StgRec *arg0);
 void func_80104B84(StgRec *arg0);
 void func_80104C04(StgRec *arg0);
-void func_80104CA4(StgRec *arg0);
+void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_80104D0C(s32 arg0);
 s32 func_80104DAC(s32 arg0);
-s32 func_80104DBC(u8 arg0);
-s16 func_80104DFC(StgRec *arg0, s32 arg1);
-u8 func_80104E4C(StgRec *, s32, s32);
+s32 Stg_near_walk_anim(u8 arg0);
+s16 Stg_near_move_speed(StgRec *arg0, s32 arg1);
+u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_80104EF4(ObjHdr *h);
 void func_80104FE4(StgRec *arg0, u16 *arg1);
 void func_80105078(StgRec *arg0, u16 *arg1);
@@ -506,7 +506,7 @@ s32 func_8010BDFC(void);
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
  * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in
- * the tail (f8) ends in state 1, or, when func_80104E4C(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets func_80104DAC(f02),
+ * the tail (f8) ends in state 1, or, when Stg_player_in_front_box(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets func_80104DAC(f02),
  * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
  * 0 and 0. What the tail flags and the countdown stand for is not known. */
 void Stg_turn_step(StgRec *obj);

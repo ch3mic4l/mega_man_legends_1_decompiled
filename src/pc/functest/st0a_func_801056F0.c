@@ -2,10 +2,10 @@
 /* Equivalence test of the FUNCTIONAL `func_801056F0(rec)` of the st0a overlay (src/ovl/st0a/text_80103168.c; the C symbol of the PC build is st0a__func_801056F0): a stage record's random
  * behaviour picker. The asm, in its order, on the record r (r+N = the byte offset N), S = the 16 bytes D_80116028, R = the rows D_80116038 (3 rows of 16 bytes):
  *   - sel := S[rand() & 0xF] (one lbu); the three callees below are C in the same overlay file and run for real in the test (they have no side effects):
- *   - sel == 0: r[0xA] += (halfword r+0x35E == 0) ? 1 : 2; if (r[0xD] & 8) { halfword r+0x44 := func_80107330(r, 2), r[0xAC] := 2 }
- *               else { halfword r+0x44 := func_80107330(r, 1), r[0xAC] := func_801072F0(r[2]) }; row 0;
+ *   - sel == 0: r[0xA] += (halfword r+0x35E == 0) ? 1 : 2; if (r[0xD] & 8) { halfword r+0x44 := Stg_near_move_speed(r, 2), r[0xAC] := 2 }
+ *               else { halfword r+0x44 := Stg_near_move_speed(r, 1), r[0xAC] := Stg_near_walk_anim(r[2]) }; row 0;
  *   - sel == 1: r[0xAC] := func_801072E0(r[2]); r[0xA] += 3; row 1;
- *   - sel == 2: r[0xAC] := func_801072F0(r[2]); halfword r+0x364 := (halfword r+0x56 + 0x800) & 0xFFF; r[0xA] += 4; row 2;
+ *   - sel == 2: r[0xAC] := Stg_near_walk_anim(r[2]); halfword r+0x364 := (halfword r+0x56 + 0x800) & 0xFFF; r[0xA] += 4; row 2;
  *   - any other sel: nothing, row 0;
  *   - last: halfword r+0x350 := the byte row[rand() & 0xF] (lbu, so never negative).
  * `model()` replays that on a copy of the record (the first SZ_WIN bytes) and the three callees' own rules (their asm, read by hand: 107330 gives 0x40 / 0x140 / 0x180 by r[2] when its second
@@ -96,7 +96,7 @@ static u32 callee_f0(u32 f02) {
 }
 
 /* The asm on the window `w`; flaw 0 is the asm, 1..NFLAW are the flawed controls:
- *  1 case 0 adds 2 when f35E == 0   2 case 0 adds 1 when f35E != 0   3 case 1 adds 2   4 case 2 adds 3   5 the bit test is 4 for 8   6 the bit-8 path calls func_80107330 with 1
+ *  1 case 0 adds 2 when f35E == 0   2 case 0 adds 1 when f35E != 0   3 case 1 adds 2   4 case 2 adds 3   5 the bit test is 4 for 8   6 the bit-8 path calls Stg_near_move_speed with 1
  *  7 the bit-8 path sets 1   8 the other path leaves r[0xAC] alone   9 case 1 tests 0x12   10 case 2 adds 0x400   11 case 2 masks 0x7FF   12 case 2 takes row 1   13 case 1 takes row 2
  *  14 case 0 takes row 1   15 an unlisted sel takes row 1   16 the two draws swapped   17 the row index masked with 7   18 the byte stored sign-extended   19 the result stored at +0x352
  *  20 the selector index masked with 7   21 the table indexed by r[2] + 1   22 case 0 also sets +0x364   23 f35E read as a byte   24 the callees take r[0xD] for r[2]
