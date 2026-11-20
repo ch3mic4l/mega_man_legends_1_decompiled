@@ -66,6 +66,8 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
   Later changes still follow the existing naming and comment rules.
   `make progress` counts the tier apart and credits it in the %.
 
+**Stored pad lanes (user 2026-11-19).** A declared pad byte or halfword in a game record is a named field where a word clear or store proves its lane. Keep padding for lanes the store does not touch.
+
 **Unwritten pad (user 2026-11-16).** Allowed narrowly in MATCHING C: a local aggregate passed by address to a callee that copies it as
 a block, with one member never written, **only when no code ever reads that member's value** (the callee copies it, and nothing reads
 the copy's slot, in C or in the asm still `INCLUDE_ASM`). A comment at the site names the callee, the copy, and why the slot is never
