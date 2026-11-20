@@ -35,7 +35,6 @@ static void log_call(Call *l, unsigned *n, unsigned kind, u32 a, u32 b, u32 c, c
         memset(x, 0, sizeof *x);
         x->kind = kind; x->a = a; x->b = b; x->c = c;
         memcpy(x->m, m, 32);
-        memset(x->m + 0x12, 0, 2); /* MATRIX padding: the PS1's word store writes it, the PC body has no field there (ps1-split) */
         memcpy(x->in, in, in_n);
     }
     ++*n;

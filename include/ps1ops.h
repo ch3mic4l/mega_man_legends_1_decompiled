@@ -149,7 +149,9 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  *
  * PS1_SET_HALF_PAD_WORD(half, word): the word store the original makes (one `sw`) over a halfword field and the two bytes of
  * struct padding after it (MATRIX m[2][2] and its tail padding at +0x12: the "matrix-padding" form, R1). PC: half = the word's low
- * half; the padding holds no value. A real 2-byte field only, word-aligned, followed by padding (no field).
+ * half, and the two padding bytes (inside the same struct object, written as bytes) get its high half, as the PS1's store leaves
+ * them (a MATRIX view over game memory, st00 func_80112F70, keeps the record's bytes). A real 2-byte field only, word-aligned,
+ * followed by two bytes of padding of its own struct (no field).
  *
  * An unset local (R2) uses PS1_RESIDUE(lv) (include/ps1ptr.h): nothing on the PS1, where the original leaves the slot
  * unwritten; 0 on the PC, the value the FUNCTIONAL bodies and functests use.
@@ -166,7 +168,9 @@ static inline void ps1_or_half_pair_word_(u16 *lo, u16 *hi, u32 mask) { *lo |= (
 #define PS1_GET_WORD_HI_U16(word) ((u16)((u32)(word) >> 16 + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)])))
 #define PS1_AND_WORD_LO_U16(word, mask) ((word) &= (u32)(u16)(mask) | 0xFFFF0000u + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
 #define PS1_OR_WORD_VIA(base, off, word, mask) ((void)(base), (word) |= (u32)(mask) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
-#define PS1_SET_HALF_PAD_WORD(half, word) ((half) = (u16)(u32)(word) + 0 * sizeof(char[1 - 2 * (sizeof(half) != 2)]))
+static inline void ps1_set_pad_after_half_(void *half, u32 word) { ((u8 *)half)[2] = (u8)(word >> 16); ((u8 *)half)[3] = (u8)(word >> 24); }
+#define PS1_SET_HALF_PAD_WORD(half, word) \
+    ((half) = (u16)(u32)(word) + 0 * sizeof(char[1 - 2 * (sizeof(half) != 2)]), ps1_set_pad_after_half_(&(half), (u32)(word)))
 #else
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) (*(u32 *)&(lo))
 #define PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3) (*(u32 *)&(b0))
