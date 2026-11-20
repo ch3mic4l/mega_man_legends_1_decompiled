@@ -19,7 +19,8 @@ translation units (source files) are linked into `pc_functest`, `ninja -t deps` 
     keeps the address name of a function renamed since (`st05_func_8010A9EC`) finds its new C name in the directory's symbol list
     (`config/symbols.us.ovl.st05.txt`: `St05_actor_shadow_step = 0x8010A9EC`).
 A test not named for a function (`fntwins`, `card_pack`, `st05_orb_shift`: no such definition) has no known production file: it depends on
-every non-test file. `python3 tools/pc/functest_select.py --unmapped` lists the tests of the current tree that map to no definition.
+every non-test file. `python3 tools/pc/functest_select.py --unmapped [--binary B]` lists the registered tests (`B --list`, default
+`build/pc/pc_functest`) that map to no definition.
 A changed file selects the tests that depend on it. If it belongs to shared code linked into every test (anything outside the test files and the
 production directories: the runtime, the harness `wraps.c`/`main.c`, the generated closure stubs), or the graph cannot be read while a code file
 changed, EVERY function runs and the QUICK line says why. A header that only production files no test names include (or such a production
@@ -34,6 +35,30 @@ FUNCTEST_DIR = "src/pc/functest"
 BUILD_NINJA = "build/pc/build.ninja"
 DEFINED_RE = re.compile(r"^[A-Za-z_][\w \t\*]*[ \t\*]([A-Za-z_]\w*)[ \t]*\(", re.M)
 NOT_NAMES = {"if", "while", "for", "switch", "return", "sizeof", "else", "do", "case", "goto"}
+SKIP_RE = re.compile(r"(?:\s+|/\*.*?\*/|//[^\n]*)*", re.S)  # whitespace and comments between a definition's `)` and its `{`
+
+
+def defined_names(text):
+    """The names of the functions `text` defines: a DEFINED_RE line whose balanced parameter list is followed (after whitespace and
+    comments) by a body `{`. A prototype (`;`), a call or an initializer is not a definition (m7-shlname1fix review: st05
+    `Stg_entry_setup` is declared in 12 other units)."""
+    names = set()
+    for m in DEFINED_RE.finditer(text):
+        if m.group(1) in NOT_NAMES:
+            continue
+        depth, i = 0, m.end() - 1
+        while i < len(text):
+            if text[i] == "(":
+                depth += 1
+            elif text[i] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        j = SKIP_RE.match(text, i + 1).end()
+        if j < len(text) and text[j] == "{":
+            names.add(m.group(1))
+    return names
 ADDRESS_RE = re.compile(r"^func_([0-9A-Fa-f]{8})$")
 SYMBOL_RE = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*0x([0-9A-Fa-f]{8})\s*;.*type:func", re.M)
 PRODUCTION_DIRS = ("src/main/", "src/logo/", "src/ovl/")
@@ -202,7 +227,7 @@ class BuildGraph:
         for src in self.tus:
             if src.startswith(FUNCTEST_DIR + "/") or not src.endswith(".c"):
                 continue
-            for name in set(DEFINED_RE.findall(_read(Path(root) / src))) - NOT_NAMES:
+            for name in defined_names(_read(Path(root) / src)):
                 defined.setdefault(name, set()).add(src)
         overlays = {Path(s).parts[2] for s in self.tus if s.startswith("src/ovl/") and len(Path(s).parts) > 3}
         out, symbols = {}, {}
@@ -273,20 +298,31 @@ def select(names, times, changed_names, slow_over):
     return run, skipped
 
 
-def unmapped_tests(root, graph=None):
-    """The test units of the linked pc_functest (`src/pc/functest/<name>.c`, the harness `main`/`wraps` left out) whose name maps to no
-    production definition, sorted: tests named for no function (`fntwins`) and any whose function name the selector cannot find."""
+def registered_names(binary):
+    """The registered test names, as the quick runners see them: `binary --list` (one name per line)."""
+    out = subprocess.run([str(binary), "--list"], capture_output=True, text=True, timeout=60, check=True).stdout
+    return [n.strip() for n in out.splitlines() if n.strip()]
+
+
+def unmapped_tests(root, graph=None, names=None):
+    """(the tests, sorted; those whose name maps to no production definition). `names` are the registered names (`pc_functest --list`,
+    what the quick runners select by; m7-shlname1fix2 review: several tests per source and names that differ from their file stems);
+    without them, the stems of the linked test units (`src/pc/functest/<name>.c`, the harness `main`/`wraps` left out)."""
     graph = graph or BuildGraph(root)
-    tests = sorted(Path(s).stem for s in graph.tus if Path(s).parent == Path(FUNCTEST_DIR) and Path(s).stem not in ("main", "wraps"))
+    if names is None:
+        names = (Path(s).stem for s in graph.tus if Path(s).parent == Path(FUNCTEST_DIR) and Path(s).stem not in ("main", "wraps"))
+    tests = sorted(set(names))
     prod = graph.production_units(root, tests)
     return tests, [t for t in tests if not prod[t]]
 
 
 if __name__ == "__main__":
     import sys
-    if sys.argv[1:] != ["--unmapped"]:
-        sys.exit("usage: functest_select.py --unmapped   (run from the repo root after make pc)")
-    tests, bad = unmapped_tests(Path("."))
+    args = sys.argv[1:]
+    if args[:1] != ["--unmapped"] or len(args) not in (1, 3) or (len(args) == 3 and args[1] != "--binary"):
+        sys.exit("usage: functest_select.py --unmapped [--binary build/pc/pc_functest]   (run from the repo root after make pc; the\n"
+                 "registered names of the binary's --list, default build/pc/pc_functest)")
+    tests, bad = unmapped_tests(Path("."), names=registered_names(args[2] if len(args) == 3 else "build/pc/pc_functest"))
     for t in bad:
         print(t)
     print(f"functest_select: {len(tests)} tests, {len(tests) - len(bad)} mapped to a definition, {len(bad)} unmapped")

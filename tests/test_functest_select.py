@@ -171,6 +171,40 @@ def test_descriptive_and_renamed_test_names_map_to_their_c_definitions(tmp_path)
     }
 
 
+def test_a_prototype_in_another_linked_unit_is_not_a_definition(tmp_path):
+    """m7-shlname1fix review: only a definition (a body follows the parameter list) claims a source. st05 `Stg_entry_setup` is defined in
+    one unit and only declared in another linked unit; a renamed address name resolves to the defining unit only, too. A parameter list
+    over several lines and a comment before the body still define."""
+    srcs = {
+        "src/ovl/st05/text.c": "void Stg_entry_setup(StgRec *rec,\n                     s32 mode) /* entry */\n{\n}\n",
+        "src/ovl/st05/text_801060D4.c": "void Stg_entry_setup(StgRec *rec, s32 mode);\nvoid St05_shadow_step(StgRec *rec);\n"
+                                        "s32 (*hook)(void) = 0;\nvoid caller(void) {\n    Stg_entry_setup(0, 1);\n}\n",
+        "src/ovl/st05/text_8010A000.c": "void St05_shadow_step(StgRec *rec)\n{\n}\n",
+    }
+    for src, text in srcs.items():
+        write(tmp_path, src, text)
+    write(tmp_path, "config/symbols.us.ovl.st05.txt", "St05_shadow_step = 0x8010A9EC; // type:func\n")
+    graph = type("G", (), {"tus": {s: {s} for s in srcs}})()
+    got = fs.BuildGraph.production_units(graph, tmp_path, ["st05_Stg_entry_setup", "st05_func_8010A9EC", "st05_caller", "st05_hook"])
+    assert got == {
+        "st05_Stg_entry_setup": {"src/ovl/st05/text.c"},                 # not the unit that only declares it
+        "st05_func_8010A9EC": {"src/ovl/st05/text_8010A000.c"},          # the renamed target's definition, not its prototype
+        "st05_caller": {"src/ovl/st05/text_801060D4.c"},
+        "st05_hook": set(),                                              # a function-pointer object is no definition
+    }
+    assert fs.defined_names("int f(void);\nint g(int (*cb)(int)) {\n}\nint h(void) // c\n{\n}\n") == {"g", "h"}
+
+
+def test_the_census_uses_the_registered_names(tmp_path):
+    """m7-shlname1fix review: `--unmapped` counts the registered names (`pc_functest --list`), not the test units' file stems."""
+    write(tmp_path, "src/logo/logo.c", "void func_80011DA8(void) {\n}\n")
+    graph = fs.BuildGraph.__new__(fs.BuildGraph)
+    graph.tus = {"src/logo/logo.c": {"src/logo/logo.c"}, "src/pc/functest/func_80011DA8.c": set()}
+    tests, bad = fs.unmapped_tests(tmp_path, graph, names=["logo_func_80011DA8", "fntwins", "logo_func_80011DA8"])
+    assert tests == ["fntwins", "logo_func_80011DA8"] and bad == ["fntwins"]
+    assert fs.unmapped_tests(tmp_path, graph) == (["func_80011DA8"], [])     # without names: the test units' stems
+
+
 def test_a_call_or_a_helper_of_a_similar_name_is_not_a_definition(tree):
     got, _, why = sel(tree, "src/main/game_80031000.c")
     assert got == {"func_80031418", "fntwins"} and why == ""
