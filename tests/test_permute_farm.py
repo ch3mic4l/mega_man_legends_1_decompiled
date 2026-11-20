@@ -201,7 +201,8 @@ class Env:
         (self.pkg / "compile.sh").write_text('#!/usr/bin/env bash\nset -euo pipefail\nINPUT="$(realpath "$1")"\nOUTPUT="$(realpath "$3")"\ncd /home/someone/MML1\ncc1 "$INPUT" > "$OUTPUT"\n')
         (self.pkg / "settings.toml").write_text('func_name = "func_X"\n')
         (self.pkg / "target.o").write_bytes(b"\x7fELF-fake")
-        monkeypatch.setattr(pf.pm, "prepare", lambda root, func, unit, version: ({"name": "main/game"}, self.pkg))
+        self.prepared = []
+        monkeypatch.setattr(pf.pm, "prepare", lambda root, func, unit, version, workdir=None: (self.prepared.append(workdir), ({"name": "main/game"}, self.pkg))[1])
         self.cfg()
 
     def cfg(self, **kw):
@@ -1001,7 +1002,8 @@ def test_collect_all_with_nothing_new_is_ok(env, capsys):
 
 @pytest.mark.parametrize("bad", [["--collect"], ["--collect", "J!"], ["--collect", "func_X"], ["--collect", "j0000002", "func_X"], ["--collect-all"],
                                  ["--collect-all", "--since", "yesterday"], ["--since", "2026-10-01"], ["--collect", "j0000002", "--collect-all", "--since", "2026-10-01"],
-                                 ["--collect-all", "--since", "2026-10-01T00:00+02:00"], ["--collect", "pf-../../x"], []])
+                                 ["--collect-all", "--since", "2026-10-01T00:00+02:00"], ["--collect", "pf-../../x"], [],
+                                 ["--collect", "j0000002", "--workdir", "/tmp/w"]])
 def test_collect_bad_arguments(bad):
     with pytest.raises(SystemExit) as e:
         pf.parse(bad)
@@ -1495,3 +1497,11 @@ def test_the_recovery_line_round_trips_every_location_option(env):
 def test_the_recovery_line_of_a_default_run_names_nothing_extra():
     a = pf.parse(["func_X"])
     assert pf.collect_line(a, "j0000007") == ".venv/bin/python tools/permute_farm.py --collect j0000007"
+
+
+def test_workdir_is_passed_to_prepare(env):
+    env.cfg(scores=[0])
+    assert env.run("--workdir", "/somewhere/w1") == 0
+    assert env.prepared == ["/somewhere/w1"]
+    assert env.run() == 0
+    assert env.prepared[-1] is None                        # no --workdir: prepare's own default folder

@@ -889,6 +889,7 @@ def parse(argv):
     ap.add_argument("--cores", type=int, default=8, help=f"cores of the job and permuter -j (default %(default)s, at most {MAX_CORES})")
     ap.add_argument("--mem", default="1G", help="memory cap of the job (default %(default)s, at most 6G)")
     ap.add_argument("--out", help="put the answer here instead of the prepared permuter folder")
+    ap.add_argument("--workdir", help="prepare the permuter folder under this directory instead of build/<version>/permute/FUNC (one per run: two runs of one function, or one name in two units, never share it)")
     ap.add_argument("--version", default="us")
     ap.add_argument("--avx2", action="store_true", help="require AVX2 support (optional for the permuter toolchain)")
     ap.add_argument("--where", choices=ff.WHERE, default="any", help="which copy of the files the job uses: any = the lab machines and the node chris-box (default; the run folder is put in both copies, the "
@@ -913,6 +914,8 @@ def parse(argv):
     if a.collect or a.collect_all:
         if a.func or (a.collect and a.collect_all):
             ap.error("--collect and --collect-all take no FUNC and exclude each other")
+        if a.workdir:
+            ap.error("--workdir goes with FUNC (a search), not with --collect / --collect-all (use --out)")
         for j in a.collect or ():
             if not (JOB_RE.match(j) or RUN_RE.match(j)):
                 ap.error(f"--collect {j[:30]!r}: expected a farm job id or pf-<16 hex>")
@@ -979,11 +982,11 @@ def main(argv=None, root=ROOT):
     if a.collect or a.collect_all:
         return collect_main(a, root)
     try:
-        unit, d = pm.prepare(root, a.func, a.unit, a.version)
+        unit, d = pm.prepare(root, a.func, a.unit, a.version, workdir=a.workdir)
     except (pm.PermuteError, pm.diff.DiffError, pm.decompile.DecompError, pm.m2ctx.CtxError) as e:
         print(f"permute_farm: error: {e}", file=sys.stderr)
         return 2
-    print(f"permute: {a.func} ({unit['name']}): permuter directory {d.relative_to(root)}", flush=True)
+    print(f"permute: {a.func} ({unit['name']}): permuter directory {d.relative_to(root) if Path(d).is_relative_to(Path(root)) else d}", flush=True)
     dest = Path(a.out) if a.out else d
     code, problems, got = 2, [], {}
     sig = ff.Signals()
