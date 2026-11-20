@@ -554,37 +554,33 @@ void func_80100FA4(StgRec *rec) {
  * func_80048E6C. If that height differs from the s16 at +0x2E, then with byte +0x75 equal to 0 pos and fix are restored from pos2 and fix2 and
  * 4 is ORed into the flag word; if it is equal, the height is stored in pos.y and (<< 16) in the word at +0x38. In that +0x74 == 0 case it
  * finally ORs 2 into the flag word. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(ps1-split, D7, edited body): the f2C high half through PS1_GET_WORD_HI_S16 and the flag word as the 0x4E0 view's f14/f16 pair through PS1_OR_HALF_PAIR_WORD (R1, user 2026-11-19); that view's pointer is formed before func_8004B414 and used once after the later calls (D7, refused 2026-11-02). Functest st13_func_8010103C. */
 void func_8010103C(StgRec *r) {
     StgMove *m;
-    u8 *sub_rec;
+    StgSubTail *sub;
     s32 ground_y;
 
-    sub_rec = (u8 *)r + 0x4E0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ = 0;
+    sub = (StgSubTail *)((u8 *)r + 0x4E0); /* PS1-layout: the sub-record at 0x4E0 */
+    r->f4F4 = 0;
     if (func_8004B414((u8 *)r) & 0xF00) {
-        *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ |= 1;
+        r->f4F4 |= 1;
     }
-    if (*(s8 *)((u8 *)r + 0x74) /* PS1-layout */ == 0) {
+    if ((s8)r->f74 == 0) {
         ground_y = func_80048E6C((u8 *)r);
-        if (ground_y != *(s16 *)((u8 *)r + 0x2E) /* PS1-layout */) {
-            if (*(s8 *)((u8 *)r + 0x75) /* PS1-layout */ == 0) {
+        if (ground_y != PS1_GET_WORD_HI_S16(r->f2C)) {
+            if ((s8)r->f75 == 0) {
                 m = (StgMove *)r;
                 m->pos = m->pos2;
                 m->fix = m->fix2;
-                *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ |= 4;
+                r->f4F4 |= 4;
             }
         } else {
             r->pos.y = (s16)ground_y;
-            *(u32 *)((u8 *)r + 0x38) /* PS1-layout */ = (u32)ground_y << 0x10;
+            STG_SET_HALF_PAIR_WORD(r->f38.x, r->f38.y, (u32)ground_y << 0x10);
         }
-        *(u32 *)(sub_rec + 0x14) /* PS1-layout */ |= 2;
+        PS1_OR_HALF_PAIR_WORD(sub->f14, sub->f16, 2);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_8010103C);
-#endif
 
 void func_80101174(StgRec *);
 void func_801011FC(StgRec *);
