@@ -1984,8 +1984,7 @@ extern u8 D_8011BEE8[];
  * record +0x54 and scales it by D_801003B0 with ScaleMatrix. Then for i = 0 to 0x11 it applies the
  * matrix (ApplyMatrixSV) to the SVECTOR at D_8011BEE8 + i * 8, stores the result at record_bytes + i * 8 +
  * 8 and adds the record's position (pos, +0x14) to its three halfwords. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL for one commit (m7-ps1split2fix r1, review finding 3): the MATRIX padding store goes through PS1_SET_MATRIX_PAD_WORD (the whole MATRIX) at the re-promotion; a FAKEMATCH body is frozen. functest st17_func_8010F600 */
+/* FAKEMATCH(ps1-split, edited body): the identity matrix goes in as five word stores, the last over m[2][2] and the MATRIX padding at +0x12 through PS1_SET_MATRIX_PAD_WORD on the whole MATRIX (a store into MATRIX padding, refused 2026-11-10; R1, user 2026-11-19); functest st17_func_8010F600 */
 void func_8010F600(StgRec *obj, u8 *record_bytes) {
     MATRIX matrix;
     StgPos32 scale;
@@ -2000,7 +1999,7 @@ void func_8010F600(StgRec *obj, u8 *record_bytes) {
     PS1_SET_HALF_PAIR_WORD(matrix.m[0][2], matrix.m[1][0], 0);
     PS1_SET_HALF_PAIR_WORD(matrix.m[1][1], matrix.m[1][2], 0x1000);
     PS1_SET_HALF_PAIR_WORD(matrix.m[2][0], matrix.m[2][1], 0);
-    PS1_SET_HALF_PAD_WORD(matrix.m[2][2], 0x1000);
+    PS1_SET_MATRIX_PAD_WORD(matrix, 0x1000);
     matrix.t[0] = 0;
     matrix.t[1] = 0;
     matrix.t[2] = 0;
@@ -2017,9 +2016,6 @@ void func_8010F600(StgRec *obj, u8 *record_bytes) {
         vec[1].vz = vec[1].vz + obj->pos.z;
     } while (i < 0x12);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010F600);
-#endif
 
 extern u32 D_8011BF78[];
 
