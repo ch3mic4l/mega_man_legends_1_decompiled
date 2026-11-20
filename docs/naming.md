@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80036294` | `Nearobj_lookup_id` | func (proposed) | Behaviour (m7-mainname1 r1). `Nearobj_pick_nearest` and stage callers resolve the class and slot parts of an object ID through `func_8002FE74` and the pool record strides. The rename would reach active overlay files. |
 | `0x8005D0FC` | `Hud_draw_stage_health_bar` | func | Code: HUD record 5 in func_8005C2B8; st17/text_8011552C.c caps D_800C1B6C at D_800C1B6E and uses their ratio in a stage controller. |
 | `0x80059728` | `Moji_cmd_E2_answer_branch` | func | Code: command table word 0x8008ACA4 (opcode E2); pad input selects one of two message starts via func_8005382C. |
 | `0x80057E50` | `Moji_draw_CD_write_number_glyphs` | func | Code: draw table word 0x8008ADF8 (opcode CD); Timer_write_glyphs and the cached clock template write the digits in place. |
