@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80030628` | `Actor_probe_player_direction (proposed)` | func (proposed) | Code: func_80030604 supplies actor yaw; RotTrans and the axis comparisons produce the direction bits. Callers include shl_09 and other overlays. The shared overlay callers retain the address name. The old-style definition needs separate form-lint support before a body edit. |
 | `0x80060B00` | `Start_pad_layout_step` | func | Code: D_8008DBB0[6], reached via L1 from START; it applies D_800C1B64 with Actor_pad_masks_load. |
 | `0x80060248` | `Start_buster_bars_begin_blend` | func | Behaviour (m7-mainname1 r1). The START routines call it before Start_buster_bars_blend. It stores the displayed values in the blend's source cells and starts the timer. |
 | `0x8006147C` | `Start_buster_bars_sum` | func | Behaviour (m7-mainname1 r1). Start_buster_bars_draw calls it before blending. The slots at Player_work +0x450 hold equipped buster parts (docs/pc-ahead.md, Equipment fields); func_80061640 and func_80061740 add the parts' stats. |
@@ -1346,7 +1347,7 @@ Six functions converted by m7-card-t9zo got their comments and readable locals (
 | `st05 0x8011DA0C` | same | func | kept: the damage step of a stage object (rows of hit words at +0x450, hit points at +0x6E) |
 | `st05 0x8011B3CC` | same | func | kept: entry 0 of the handler table `D_80131998` (waits out the counter at +0x444) |
 | `st05 0x8011D6F8` | same | func | kept: the object turns to the player and takes its next state (tables `D_80131A34`, `D_80131A14`) |
-| `main 0x80030418` | same | func | kept: the stage-object twin of `func_80030628` (positions at +0xC4, heading at +0x56) |
+| `0x80030418` | `Math_test_local_direction (proposed)` | func | Behaviour (m7-mainname1 r1). Sibling func_80030628 and RotTrans establish the coordinate conversion; st03 and st05 use the returned mask to choose movement. Shared overlay callers and the existing MATRIX word view keep the symbol at its address. |
 
 Six functions converted by m7-userpath52 got their comments and readable locals ("The naming pass" above). **None is renamed**: all are handlers of the stage objects behind the second door whose kind the code does not show.
 
@@ -1363,7 +1364,7 @@ Six functions converted by m7-userpath52 got their comments and readable locals 
 | `main 0x800302E4` | same | func | kept: the 3D distance between two halfword points (`SVECTOR d` local; 26 callers declare it `s32 f(u8 *, u8 *)`), no honest Capcom-style name beyond that (m7-card-t9zp) |
 | `st05 0x8011D1E0` | same | func | kept: the stage object's next move by its state f09 (states 1..10: turn towards an entry of `D_80131A14`, wait counters, arrival tests); locals `ang`, `h`, `gap`, `around`, `wanted`, `cur`, `e`, `pl` (m7-card-t9zp) |
 | `st05 0x8011C9B0` | same | func | kept: spawns the shot effect of the object `func_8011BCF4` steps (kind-3 record from `func_80031518`; locals `made`/`e` the record, `spread`, `ang`, `sn`, `c`, `flags` the +0x440 base, `pl` the player record; `PL_WORK.f3AA`, `fC4` used) (m7-card-t9zp) |
-| `main 0x80030EE8` | same | func | kept: aims an effect record at a point (velocity halfwords +0x44..+0x48 = the difference scaled to the speed, +0x4A the step count; parameters `obj`, `to` (`StgPos *`, read as `to->x/y/z`), `spd`; locals `d`, `v`, `dist`), the same prototype `(u8 *, StgPos *, s32)` as the three st1a/st1d/st05 callers declare (review P2; m7-card-t9zp) |
+| `0x80030EE8` | `Effect_aim_velocity (proposed)` | func | Behaviour (m7-mainname1 r1). The st05, st1a and st1d callers aim effects at a position using constant speeds. The function sets velocity and step count. The shared stage references and unproven arithmetic domain keep the symbol at its address. |
 | `st05 0x80120560` | same | func | kept: the set-up of the sprite effect record that `func_801204C4` steps (state 0 of `D_80131CDC`); local `flags` the flag byte f0F; fields used `f88`, `f8C` (packet header, colour), `f0B` (lifetime), `f0E` (kind) (m7-card-t9zp) |
 | `main 0x80037738` | same | func | kept: the hit-mask step of `func_80037694` on its own (parameters `mask`, `arg1`) (m7-card-t9zp) |
 | `st05 0x8012098C` | same | func | kept: the end of a stage object (takes a pool record when there is one and fills it by bit 0 of the flag byte f0F with `func_801209F8` or `func_80120A38`, then clears f00 and frees the object); parameter `obj` the stage object, local `fx` the effect record (m7-card-t9zq) |
