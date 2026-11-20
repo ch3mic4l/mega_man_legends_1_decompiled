@@ -7192,3 +7192,21 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 ## m7-partstore1 r1
 
 - st0d `func_80109944` → `St0d_animation_preview_init`. Kind 0x55 dispatches this stage setup handler. It initializes and starts preview animation 0, which the update handler cycles on input. The existing PC fixture follows the renamed overlay symbol.
+
+## m7-names65 r1
+
+The 28 FAKEMATCH functions listed in the naming table keep their address names and existing locals.
+Each source edit replaces a long code walkthrough with a short description of the function's role.
+The C tokens and FAKEMATCH markers compare equal to the scanned master tip.
+
+- Main `func_8001E4C4`: proposed `Scene_apply_flag_pairs` from the byte pairs it passes to
+  `func_8001E460`. Local `a` is the slot and `b` holds the flag bits.
+- Main `func_8001E968`: proposed `Scene_alloc_spawn_actor` from the class-based pool allocation
+  and the kind, script and slot state it initializes. Proposed argument names are `slot`, `kind`,
+  `actor_class` and `spawn_data`. `p` refers to the pool record and `act` to the allocated actor.
+- The st0e/st13/st14 gate family uses `StgTurnGateRec` to check the player's heading and
+  start the use animation. Proposed family name `Stg_turn_gate_step` for `func_8010A2A4`, `func_80105F14` and
+  `func_801023E4`. The st13 file is active on lane6.
+- The st0a/st0c/st10/st11 shooter family initializes the next burst shot with the current yaw
+  and muzzle offset. Proposed family name `Stg_shooter_fire_burst_shot` for `func_8010B0A8`,
+  `func_80108028`, `func_80107D4C` and `func_80106964`. The st0c and st10 files are active on lane3.
