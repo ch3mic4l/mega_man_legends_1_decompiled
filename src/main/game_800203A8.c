@@ -1658,7 +1658,7 @@ PS1_LAYOUT(SplitWork, 0x9C);
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
 #define UB(w, k) ((s32)(((w) >> (8 * (k))) & 0xFF))
-#define SHL(v, n) ((s32)((u32)(v) << (n))) /* Callers pass the low five bits of the R3000 shift count. */
+#define SHL(v, n) ((s32)((u32)(v) << (n))) /* a defined left shift for counts below 32 (the asm's sllv takes the low five bits; a mask costs an andi each) */
 #define FL_BIT(fl, b) ((s32)((u32)(fl) << (31 - (b))) < 0) /* flag bit b, tested as the asm does: the bit shifted into the sign */
 
 u32 func_8002466C(void);
@@ -2521,7 +2521,7 @@ void func_80025874(u8 *block, s32 depth) {
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
 #define UB(w, k) ((s32)(((w) >> (8 * (k))) & 0xFF))
 #define FL_BIT(fl, b) ((s32)((u32)(fl) << (31 - (b))) < 0) /* flag bit b, tested as the asm does: the bit shifted into the sign */
-#define SHL(v, n) ((s32)((u32)(v) << (n))) /* a defined left shift for counts below 32 (the asm's sllv takes the low five bits; a mask costs an andi each) */
+#define SHL(v, n) ((s32)((u32)(v) << (n))) /* Callers pass the low five bits of the R3000 shift count. */
 
 /* Draws the quad faces of one 8-byte entry of the tile map (the entry as in func_80025874: a colour list word and a face list word, whose top bits are the
  * shift / the clut word index and the face count; the clut / tpage word comes from the table func_80025874 filled at scratchpad 0x1C8). The cell origin is the three
