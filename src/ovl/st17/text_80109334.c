@@ -346,10 +346,9 @@ void func_801098F4(void *obj_bytes, void *cursor) {
 extern s32 D_800C4C58;
 extern u8 D_800C4C51;
 
-/* A step of a stage-17 object, run when the scene byte D_800C4C51 is 2: the three position blocks are saved (pos2, fix2, rot2). When the scene word D_800C4C58 is 1 the object is
- * (re)started (flag bit 2, func_8002F9C4, size words 0x02000200/0x200/0x4210, motion cleared, both text cursors of the sub-record at +0x4E0 reset, animation 5); for 0x16..0x3D and
- * from 0x1AF up it is handed to func_80032488. Then the scene word picks the text cursor setting (func_801098B4: the first text, func_801098D4: the second; the argument
- * selects the string) and func_801098F4 steps the cursors. */
+/* Saves the object's position and rotation, then follows the scene
+ * word to restart the object and choose its two text strings.
+ * Steps both text cursors during scene phase 2. */
 /* FAKEMATCH(D7, addr-across-call): the raw +0x4E0 cursor is formed at entry and passed to calls after func_8002F9C4 and func_800322A8 (D7, refused 2026-10-26 / 11-02), and the scene record's address is held across those calls to the word read at +0x10 (addr-across-call, refused 2026-11-02 / 11-03) */
 void func_80109A58(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;

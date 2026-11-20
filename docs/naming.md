@@ -593,6 +593,22 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st14 0x801023E4` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st0e 0x8010A2A4` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st0b 0x80110B5C`, `st0b 0x80110EDC` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st0a 0x80111C3C`, `st0a 0x80111FBC` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st09 0x80116104`, `st09 0x801161E0` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st06 0x8011D4AC`, `st06 0x8011D82C` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st00 0x8010F674` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `main 0x8001E4C4`, `main 0x8001E968` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st1a 0x80116C10` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st19 0x80110630` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st14 0x8010EFF8`, `st14 0x8010F110`, `st14 0x8010F268`, `st14 0x8010FDB0`, `st14 0x80110130` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st1a 0x8010F9A8` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st09 0x8010F780` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st06 0x80108F6C` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st17 0x80109A58` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st0e 0x8010645C`, `st0e 0x80106380` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 | `st03 0x8010F060` | `Stg_intro_step` | func | [m7-names64 r1](naming-log.md#m7-names64-r1) |
 | `st10 0x80109074` | `Stg_intro_step` | func | m7-names64 r1 |
 | `st12 0x80105DA0` | same | func | kept for now, proposed `Stg_intro_step` |
@@ -2657,6 +2673,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st15 0x8010851C` | `St15_vertex_schedule_10_11` | data | Points to the next six-byte scene trigger for vertices 0x10 and 0x11. |
 | `st15 0x80108520` | `St15_vertex_schedule_12_13` | data | Points to the next six-byte scene trigger for vertices 0x12 and 0x13. |
 | `main 0x80015DB4` | `Game_step_frame` (was `func_80015DB4`) | func | Runs the stage's actor, camera, sound and effect updates and links the selected ordering table for display. [m7-cgen2a r1](naming-log.md#m7-cgen2a-r1) |
+| `st19 0x801141F4` | `func_801141F4` (kept) | func | FAKEMATCH. Saves the actor's transform and initializes its script cursor on entry. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st19 0x801158C4` | `func_801158C4` (kept) | func | FAKEMATCH. Saves the actor's transform and initializes its script cursor on entry. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 
 
 ## Per-task naming notes
@@ -2944,6 +2962,6 @@ add rows of the table above here.
 | `st04 0x801067A8` | `St04_init_kind_13` | func | Kind 0x13 initializer. [Evidence](hard-m7-foundwork1.md) |
 | `st17` record kind of `func_8010B7A4` / `func_8010B68C` | `St17CursorRec` (`points` 0x180, `cursor` 0x4E0) | type | layout (m7-matchsweep5 r1): fifteen 8-byte effect points read by index 0..14 and the cursor block whose words 0x24..0x30 hold the four effect records; offsets asserted. |
 | `st17 0x8011BCC8` (`D_8011BCC8`) | `St17PointPick` (`point`, `drop`) | type | layout (m7-matchsweep5 r1): four 2-byte picks; splat's `D_8011BCC9` is `.drop` of entry 0. The table keeps its `D_` name (data only, no source name). |
-| `0x8001FE38` | `func_8001FE38` → `Debug_text_append` (proposal) | func | Behaviour (m7-structural1). Writes the positioned debug text header, formatted bytes and a terminator at the shared cursor. Rename reaches callers in active lanes. |
 | `st0d 0x80109944` | `St0d_animation_preview_init` | func | behaviour (m7-partstore1 r1, MATCHING): initializes the kind 0x55 preview actor and its selector. [Dispatch and field proof](hard-m7-partstore1.md#st0d-animation-preview) |
 | st05 record kind of `func_8012BD2C` / `func_8012BF74` | `St05TrialRec` (`timer` 0x48) | type | layout (m7-ubmisc1 r1): the timed-trial kind; +0x48 is one 32-bit timer (cleared as a word, counted per frame, compared unsigned with `D_801379E4[f0F].limit[count]`, m7-union1 R1); offset asserted. |
+| `0x8001FE38` | `func_8001FE38` → `Debug_text_append` (proposal) | func | Behaviour (m7-structural1). Writes the positioned debug text header, formatted bytes and a terminator at the shared cursor. Rename reaches callers in active lanes. |

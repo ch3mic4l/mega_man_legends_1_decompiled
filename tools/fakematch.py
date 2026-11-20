@@ -30,9 +30,11 @@ move to another file is followed. The edited-body modifier must be present at pr
 checked against the promoted body in either path. A later `[sym]` commit's consistent one-to-one rename of default names (`func_`/`D_`/`var_`/`temp_`/`spNN`/
 `argN`/`unkNN`/`fNN`) into names that are neither default names nor symbols the file already has is applied to the FUNCTIONAL body
 before the comparison; nothing else is. A changed declaration or statement, a promotion straight from INCLUDE_ASM and a lineage
-that cannot be traced through a parent are findings. It also checks the functest rule: every marked function needs a row in `src/pc/functest/main.c`'s registry (`name`, `<unit>_name` or `main_name`);
+that cannot be traced through a parent are findings. A post-promotion swap of PC-side macros is allowed when the PS1
+preprocessor emits identical function tokens before and after the swap (user 2026-11-19). It also checks the functest rule:
+every marked function needs a row in `src/pc/functest/main.c`'s registry (`name`, `<unit>_name` or `main_name`);
 without a range, the working tree's markers against the working tree's registry. With `--range BASE [--head HEAD]` (HEAD by
-default), every marked function of the HEAD tree against HEAD's registry (a row lost since BASE is named as lost). Stdlib only. Exit 0
+default), every marked function of the HEAD tree against HEAD's registry (a row lost since BASE is named as lost). Exit 0
 clean, 1 findings, 2 usage error.
 """
 import argparse
@@ -43,6 +45,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 # class: (what it is, the devicelint rule ids a marker of this class accepts)
 ALLOWED = {
@@ -478,7 +481,90 @@ def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_pat
     return m
 
 
-def promotion_finding(func, final, c, opath, old, old_def, renames, name, promoted, edited):
+@functools.lru_cache(maxsize=32)
+def macro_context(rev, path, name):
+    """The PS1 definition and the active macro definitions at its start on PS1 and PC, from this revision."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    import configure
+
+    with tempfile.TemporaryDirectory(prefix="fakematch-cpp-") as tmp:
+        root = Path(tmp)
+        archive = subprocess.check_output(["git", "archive", rev, "include", str(Path(path).parent),
+                                           "config/compilers.yaml", "config/units.us.yaml"])
+        subprocess.run(["tar", "-x", "-C", tmp], input=archive, check=True, capture_output=True)
+        units = configure.load_yaml(root / "config/units.us.yaml")
+        unit = units["overlays"] if unit_of(path) else units["units"][Path(path).parts[1]]
+        compilers = configure.load_yaml(root / "config/compilers.yaml")
+        compiler = configure.unit_compiler(compilers, unit["compiler"], path)
+        flags = configure.cpp_flags(compiler, compiler["g"])
+        pc_flags = [f for f in flags if f not in ("-undef", "-nostdinc", "-DVERSION_US")]
+        commands = ([os.path.abspath(configure.CPP) if "/" in configure.CPP else configure.CPP, *flags],
+                    ["gcc", *pc_flags, "-DVERSION_PC", "-DNON_MATCHING"])
+        bodies, macros = [], []
+        for command in commands:
+            pp = subprocess.run([*command, "-E", "-P", "-dD", path], cwd=root, check=True,
+                                capture_output=True, text=True).stdout
+            candidates = definitions(pp).get(name, [])
+            if len(candidates) != 1:
+                return None
+            body, line, _ = candidates[0]
+            if any(kind == "pp" for kind, _ in body):
+                return None
+            active = {}
+            for row in pp.splitlines()[:line - 1]:
+                if m := re.match(r"#define (\w+)(.*)", row):
+                    active[m[1]] = m[2] if m[2].startswith("(") else None
+                elif m := re.match(r"#undef (\w+)", row):
+                    active.pop(m[1], None)
+            bodies.append(body)
+            macros.append(active)
+        return bodies[0], *macros
+
+
+def macro_swap(old_def, new_def, old_path, path, parent, commit, name):
+    """Prove a change consists of function-like macro name substitutions with identical PS1 expansion."""
+    if old_def is None or len(old_def) != len(new_def):
+        return ()
+    swaps = set()
+    for i, (before, after) in enumerate(zip(old_def, new_def)):
+        if before == after:
+            continue
+        if before[0] != "id" or after[0] != "id" or new_def[i + 1:i + 2] != [("op", "(")]:
+            return ()
+        swaps.add((before[1], after[1]))
+    if not swaps:
+        return ()
+    try:
+        before = macro_context(parent, old_path, name)
+        after = macro_context(commit, path, name)
+    except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+        return ()
+    if not before or not after or before[0] != after[0]:
+        return ()
+    _, old_ps1, old_pc = before
+    _, new_ps1, new_pc = after
+    for old, new in swaps:
+        definitions_at_swap = (old_ps1.get(old), old_pc.get(old), new_ps1.get(new), new_pc.get(new))
+        if not all(definitions_at_swap) or old_ps1[old] == old_pc[old] or new_ps1[new] == new_pc[new]:
+            return ()
+    return sorted(swaps)
+
+
+def body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name):
+    renames = sym_renames(subject, old_def, new_def, old_text, text, old_path, path, parent, commit)
+    if renames or old != name or old_def == new_def:
+        return renames, None
+    # The path history skips commits that only changed headers. Use the real parent on the selected lineage.
+    parents = git_lines("rev-parse", f"{commit}^@")
+    candidates = [p for p in parents if git_show(p, old_path) == old_text and
+                  subprocess.run(["git", "merge-base", "--is-ancestor", parent, p]).returncode == 0]
+    if len(candidates) != 1:
+        return {}, None
+    swaps = macro_swap(old_def, new_def, old_path, path, candidates[0], commit, name)
+    return {}, (old_def, new_def, swaps, commit) if swaps else None
+
+
+def promotion_finding(func, final, c, opath, old, old_def, changes, name, promoted, edited, notices):
     """Compare the FUNCTIONAL definition at c's parent with the promotion at c.
     An edited marker permits changes in c. After c, the promoted definition must remain identical
     with the later [sym] renames applied oldest first."""
@@ -491,16 +577,24 @@ def promotion_finding(func, final, c, opath, old, old_def, renames, name, promot
         return [f"{func}: FAKEMATCH body differs from the FUNCTIONAL body it replaced ({where}; promoted in {c[:12]}): `{was}` "
                 f"-> `{now}`; only the wrapper, the marker and comments may change"]
     want = promoted
-    for m in reversed(renames):
-        want = [(k, m.get(t, t) if k == "id" else t) for k, t in want]
+    accepted = []
+    for renames, swap in reversed(changes):
+        if renames:
+            want = [(k, renames.get(t, t) if k == "id" else t) for k, t in want]
+        if swap and want == swap[0]:
+            _, want, pairs, commit = swap
+            names = ", ".join(f"{a} -> {b}" for a, b in pairs)
+            accepted.append(f"{func}: PC macro swap at {commit[:12]}: {names} (identical PS1 preprocessed tokens)")
     if want == final:
+        if notices is not None:
+            notices.extend(accepted)
         return []
     i, was, now = first_difference(want, final)
     return [f"{func}: FAKEMATCH body differs from the body promoted in {c[:12]} ({where}): `{was}` -> `{now}`; after the "
-            "promotion only comments may change (and default names, in a [sym] commit)"]
+            "promotion only comments, verified PC macro swaps and [sym] default-name renames may change"]
 
 
-def body_findings(path, func, text, rev, hops=8):
+def body_findings(path, func, text, rev, hops=8, notices=None):
     """[message] for a marked function whose definition is not the FUNCTIONAL one it replaced. Walks the history of `path` back
     from `rev` commit by commit down to the promotion, finding the function in each parent by name or by its place (predecessor),
     and keeping the renames of [sym] commits (sym_renames); a function that moved files (a unit split) is followed to the file of
@@ -508,7 +602,7 @@ def body_findings(path, func, text, rev, hops=8):
     cur = pick_definition(definitions(text), func)
     if cur is None:
         return []
-    final, name, renames = cur[0], func, []
+    final, name, changes = cur[0], func, []
     edited = edited_marker(text, func)
     for _ in range(hops):
         graph = file_graph(rev, path)
@@ -533,9 +627,9 @@ def body_findings(path, func, text, rev, hops=8):
                 break           # not in this file before c: created here, or moved in from another file
             p, (old, old_def, old_marked), old_text = chosen
             if not old_marked:
-                return promotion_finding(func, final, c, path, old, old_def, renames, name, d[0],
-                                         edited and edited_marker(text_c, name))
-            renames.append(sym_renames(subject, old_def, d[0], old_text, text_c, path, path, p, c))
+                return promotion_finding(func, final, c, path, old, old_def, changes, name, d[0],
+                                         edited and edited_marker(text_c, name), notices)
+            changes.append(body_change(subject, old_def, d[0], old_text, text_c, path, path, p, c, old, name))
             name, c = old, p
         if c is None:
             return []
@@ -558,10 +652,10 @@ def body_findings(path, func, text, rev, hops=8):
                     "holds it"]
         q, (old, old_def, old_marked) = found
         if not old_marked:
-            return promotion_finding(func, final, c, q, old, old_def, renames, name, d[0],
-                                     edited and edited_marker(text_c, name))
-        renames.append(sym_renames(graph[c][1], old_def, d[0], git_show(parent[0], q), text_c, q, path,
-                                    parent[0], c))
+            return promotion_finding(func, final, c, q, old, old_def, changes, name, d[0],
+                                     edited and edited_marker(text_c, name), notices)
+        changes.append(body_change(graph[c][1], old_def, d[0], git_show(parent[0], q), text_c, q, path,
+                                   parent[0], c, old, name))
         rev, path, name = parent[0], q, old
     return [f"{func}: FAKEMATCH lineage unresolved: more than {hops} file moves"]
 
@@ -635,9 +729,12 @@ def main(argv=None):
                     total += 1
         for func in sorted(funcs) if args.range else ():
             # The promoted body is the FUNCTIONAL body it replaced (the history of HEAD; range mode only, orchestrator 2026-11-17).
-            for msg in body_findings(p, func, text, head):
+            notices = []
+            for msg in body_findings(p, func, text, head, notices=notices):
                 print(f"{p}: {msg}")
                 total += 1
+            for msg in notices:
+                print(f"{p}: {msg}")
         for func in funcs:
             if has_row(new, p, func):
                 continue

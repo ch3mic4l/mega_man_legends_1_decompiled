@@ -870,9 +870,9 @@ void func_801103DC(StgRec *r) {
     func_8001F070();
 }
 
-/* Wait step of a stage handler: runs the callback at word 1 of the table pointed to by fA4; when f08 is 0xFF, the
- * callback is done (func_8001DE84 nonzero) or state is 1: func_80017C30(0xA), f05 = 0, f04++. Always ends with
- * func_8001EC0C and func_8001F070. */
+/* Runs the stage wait callback unless f08 is 0xFF. An immediate or
+ * completed wait calls func_80017C30, clears f05 and advances f04.
+ * Both paths finish with func_8001EC0C and func_8001F070. */
 /* Equivalence test: st19_func_80110630. code holds 0xA in both arms, the shape of st0b func_80100A64 (codes 0x14 / 8); one shared
  * func_80017C30(0xA) after the branch drops the jalr delay-slot move a0,s0 (1 differing line, score 200). */
 /* FAKEMATCH(parked-const, edited body): the constant 0xA parked in code across both arms (parked constant, refused 2026-11-01/11-02) */

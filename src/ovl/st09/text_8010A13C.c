@@ -3016,9 +3016,9 @@ void func_8010F51C(StgRec *r) {
     }
 }
 
-/* When f03 == 0 or sub.f4 != 0: pos.x and pos.z advance by (rsin and rcos of f56 + 0x800) * 6 >>
- * 12, and a nonzero sub.f4 is decremented. Then func_8001A050(0x1B6, &pos) when the byte fA4 is 5
- * or 0x14; and when fA7 < 0 and sub.f4 is 0: fAC = 7, f09 += 1. */
+/* Moves opposite the current heading while f03 is clear or the timer is set and
+ * counts down sub.f4. Animation frames cue a positional sound, and
+ * animation completion plus an expired countdown advances f09. */
 /* FAKEMATCH(D12, D7, edited body): identical arms form the real sub-record address before the calls for the countdown reload (D12, refused 2026-11-02, admitted 2026-11-18; D7 R2 scope 2026-11-11). */
 void func_8010F780(StgRec *r) {
     StgSub *sub;

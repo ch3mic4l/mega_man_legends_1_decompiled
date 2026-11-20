@@ -278,6 +278,56 @@ def test_body_check_accepts_an_edit_declared_at_promotion_and_checks_later_chang
     assert r.returncode == 1 and "differs from the body promoted" in r.stdout
 
 
+@pytest.mark.parametrize("replacement, header_edit, status, diagnostic", [
+    ("PS1_P_LOW(int, x)", False, 0, "PS1_P -> PS1_P_LOW (identical PS1 preprocessed tokens)"),
+    ("PS1_P_OTHER(int, x)", False, 1, "differs from the body promoted"),
+    ("PS1_P_LOW(int, x + 1)", False, 1, "differs from the body promoted"),
+    ("PS1_P(int, /* comment */ x)", False, 0, None),
+    ("same_expression(int, x)", False, 1, "differs from the body promoted"),
+    ("PS1_P_LOW(int, x)", True, 1, "differs from the body promoted"),
+])
+def test_post_promotion_pc_macro_swap(tmp_path, replacement, header_edit, status, diagnostic):
+    original = "PS1_P(int, x)"
+    body = f"int *func_A(int x) {{ return {original}; }}\n"
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "pointer.h"\n'
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/units.us.yaml").write_text("overlays: {compiler: overlays}\n")
+    # An overlay override selects the header's PS1 definitions. The default flags alone cannot prove a swap.
+    (tmp_path / "config/compilers.yaml").write_text(
+        "default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
+        "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n"
+    )
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/pointer.h"
+    header.write_text(
+        "#ifdef VERSION_PC\n"
+        "#define PS1_P(T, x) pc_ptr(x)\n"
+        "#define PS1_P_LOW(T, x) pc_ptr_low(x)\n"
+        "#define PS1_P_OTHER(T, x) pc_ptr_other(x)\n"
+        "#elif defined(VERSION_US)\n"
+        "#define PS1_P(T, x) ((T *)(x))\n"
+        "#define PS1_P_LOW(T, x) ((T *)(x))\n"
+        "#define PS1_P_OTHER(T, x) ((T *)((x) + 4))\n"
+        "#endif\n"
+        "#define same_expression(T, x) ((T *)(x))\n"
+    )
+    r = _promote(tmp_path, include + WRAP.format(body=body, name="func_A"), include + EDITED_MARK + body)
+    assert r.returncode == 0
+    if header_edit:
+        header.write_text(header.read_text().replace("#define PS1_P(T, x) ((T *)(x))",
+                                                     "#define PS1_P(T, x) ((T *)((x) + 1))"))
+        _commit(tmp_path, "edit header only")
+    src.write_text(include + EDITED_MARK + body.replace(original, replacement))
+    _commit(tmp_path, "edit promoted definition")
+    r = _range(tmp_path)
+    assert r.returncode == status, r.stdout + r.stderr
+    if diagnostic:
+        assert diagnostic in r.stdout
+    else:
+        assert "PC macro swap" not in r.stdout
+
+
 def test_body_check_rejects_a_retroactive_edited_body_marker(tmp_path):
     body = FUNC_A.replace("u8 sel", "s32 sel")
     _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + body)

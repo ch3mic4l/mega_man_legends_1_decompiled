@@ -12,6 +12,10 @@ ROOT = Path(__file__).resolve().parents[1]
 GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 STUB = """#!/bin/bash
 echo "{name} $*" >> "$CMDLOG"
+if [ "{name}" = make ] && [ "$1" = pc ] && [ -f broken-pc ]; then
+    echo "fixture: PC build failed" >&2
+    exit 42
+fi
 [ "{name}" = make ] && [ "$1" = check ] && [ -n "$MOVE_ON_CHECK" ] && git commit -q --allow-empty -m "landed under the run"
 [ "{name}" = make ] && [ "$1" = check ] && [ -n "$EDIT_ON_CHECK" ] && echo edited >> "$EDIT_ON_CHECK"
 [ "{name}" = make ] && [ "$1" = check ] && [ -n "$MOVE_BRANCH" ] && git update-ref refs/heads/$MOVE_BRANCH $(git commit-tree "$MOVE_BRANCH^{{tree}}" -p "$MOVE_BRANCH" -m moved)
@@ -159,6 +163,31 @@ def test_mergetip_merges_the_commit_the_branch_named_when_it_started(repo):
     assert sh(r, "rev-parse", "lane9") != tip
     assert sh(r, "rev-parse", "HEAD^2") == tip
     assert sh(r, "log", "-1", "--format=%s") == f"Merge lane9 at {tip}: the work"
+    assert cmds[-3:] == ["make check", "make pc-check", "make pc"]
+    assert "(make check + pc-check + pc; push at the next full gate)" in p.stdout
+
+
+def test_mergetip_leaves_the_merge_staged_when_the_pc_build_fails(repo):
+    r, run = repo
+    head = sh(r, "rev-parse", "HEAD")
+    sh(r, "checkout", "-qb", "lane9")
+    (r / "broken-pc").touch()
+    sh(r, "add", "broken-pc")
+    sh(r, "commit", "-qm", "break the PC build")
+    tip = sh(r, "rev-parse", "HEAD")
+    sh(r, "checkout", "-q", "master")
+
+    p, cmds = run("mergetip.sh", "lane9", tip, "broken build")
+    log = r / ".team/orch/mergetip.log"
+    diagnostic = f"CHECK FAILED (make pc) in lane9 (merge staged, not committed; see {log})"
+    assert p.returncode == 1, p.stdout + p.stderr
+    assert p.stdout.strip() == diagnostic
+    assert log.read_text().splitlines()[-2:] == ["fixture: PC build failed", diagnostic]
+    assert cmds[-3:] == ["make check", "make pc-check", "make pc"]
+    assert sh(r, "rev-parse", "HEAD") == head
+    assert sh(r, "rev-parse", "MERGE_HEAD") == tip
+    assert sh(r, "diff", "--cached", "--name-only") == "broken-pc"
+    assert not (r / ".team/orch/merge.log").exists()
 
 
 def test_mergetip_refuses_a_name_that_is_no_commit(repo):
