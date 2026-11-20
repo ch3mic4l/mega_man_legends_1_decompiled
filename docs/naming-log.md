@@ -7266,3 +7266,10 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   `f248` (the player's MATRIX) and `PlTail` `f53C` (shl_09's signed attachment level).
 - No function, global or field is renamed: each is a state step or set-up of a stage object whose kind the code does not establish
   (the comments above each definition say what it does).
+## m7-nearperm1 r1
+- st1d `func_8010CF78` (MATCHING): locals were already role names (`owner`, `links[2]` the two linked records, `rec_bytes` the
+  record); the comment says what it reads, writes and calls. It keeps its `func_` name: which st1d object kind owns state 1 of
+  `D_80114E2C` is not established.
+- main `func_800137D4` (MATCHING): locals `buffer_index` (the scratchpad byte 0 buffer select) and `db` (the display buffer). It
+  keeps its `func_` name: it runs on the title and on the card screens (game.c callers), so a title-only name would be wrong and the
+  shared role is not settled.

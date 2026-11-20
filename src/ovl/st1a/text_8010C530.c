@@ -264,7 +264,8 @@ void func_8010CA38(StgRec *obj) {
  * 1: a jump with 0, bit 0x80: a timed leave of ((f0D & 0x7F) << 8 | f0E) frames, else a leave to the place f0E unless it is -1, after the sound 0x400 + f0C), and 10
  * frees the player (func_80042314) and goes back to state 1. After the switch the object's draw record is queued (func_800341BC) and the word at +0x320 cleared. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: The state 7 multiply followed by division only recreates scheduling. */
+/* FUNCTIONAL: the matching form needs the state 7 multiply followed by division (it only recreates scheduling) and the carry
+ * temporary `next` holding the state byte across the f00 and f06 stores (carry-temp, refused 2026-11-02). */
 void func_8010CBD4(StgRec *rec) {
     StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

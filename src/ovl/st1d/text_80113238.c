@@ -26,7 +26,8 @@ s32 func_80113B18(StgRec *);
  * moving on when the signed byte +0xA7 goes negative; 10 releases the player and clears group flag 2, back to state 1. Every state ends with func_80051B68 and the
  * effect func_800341BC (0x28) with the group's word at +0x320, cleared afterwards. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: The state 7 multiply followed by division only recreates scheduling. */
+/* FUNCTIONAL: the matching form needs the state 7 multiply followed by division (it only recreates scheduling) and the carry
+ * temporary `next` holding the state byte across the f00 and f06 stores (carry-temp, refused 2026-11-02). */
 void func_80113238(StgRec *rec) {
     PL_WORK *pl;
     u8 next;

@@ -77,6 +77,17 @@ ALLOWED = {
     SPLIT: ("a named ps1-split macro (PS1: the exact access or the left-out store; PC: defined field accesses or the defined "
             "value) for an access-width UB form or an unset local (user ruling 2026-11-19, R1/R2)", set()),
 }
+# Classes a ruling grants to named functions only: the class on any other function is a finding.
+SCOPED = {"ps1-varargs": {"func_8001FE38"}}  # user ruling 2026-11-19 covers the debug formatter alone
+
+
+def scope_problem(cls, func):
+    """A message when an allowed class stands over a function its ruling does not cover, else None."""
+    if cls in SCOPED and func is not None and func not in SCOPED[cls]:
+        return f"FAKEMATCH({cls}): the class covers only {', '.join(sorted(SCOPED[cls]))}, not {func}"
+    return None
+
+
 # Never a FAKEMATCH class: forms a ruling calls UB. Written by hand they stay FUNCTIONAL; the access-width ones and unset-local
 # (R1/R2, user 2026-11-19) may go FAKEMATCH(ps1-split) only through a named split macro, never under their own class name.
 # The R3 forms (scalar-extern, bound-overrun, overlap, narrow-param, unprototyped-args, incompatible-call) stay refused.
@@ -168,6 +179,8 @@ def marker_problems(text):
                 out.append((line, f"FAKEMATCH({c}): an excluded class ({EXCLUDED[c]}, UB): the function stays FUNCTIONAL{hint}"))
             elif c not in ALLOWED:
                 out.append((line, f"FAKEMATCH({c}): unknown device class (allowed: {', '.join(ALLOWED)})"))
+            elif scope_problem(c, name):
+                out.append((line, scope_problem(c, name)))
         if name is None:
             out.append((line, "FAKEMATCH marker is not directly above a function definition"))
         if not note:

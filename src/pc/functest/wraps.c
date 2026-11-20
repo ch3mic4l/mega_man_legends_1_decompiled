@@ -2290,11 +2290,11 @@ s32 st11__func_8010139C(StgRec *rec) {
 }
 FtSt05Direction *ft_hook_st05_direction, *ft_hook_st05_alternate;
 s16 __real_st05__func_801160F8(StgRec *);
-s16 __real_st05__func_80115E98(StgRec *);
+s32 __real_st05__func_80115E98(StgRec *);
 s16 st05__func_801160F8(StgRec *rec) {
     return ft_hook_st05_direction ? ft_hook_st05_direction(rec) : __real_st05__func_801160F8(rec);
 }
-s16 st05__func_80115E98(StgRec *rec) {
+s32 st05__func_80115E98(StgRec *rec) {
     return ft_hook_st05_alternate ? ft_hook_st05_alternate(rec) : __real_st05__func_80115E98(rec);
 }
 _Static_assert(FT_SAME_TYPE(st05__func_801160F8, func_801160F8), "route direction type");

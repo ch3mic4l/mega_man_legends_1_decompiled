@@ -80,6 +80,22 @@ The pool and sizes come from lane1's `functriage4.tsv`. The retry figures and re
 
 The seven exclusions satisfy the brief's `branch-changed` test. Each cited branch differs from master on the row's source path and has a non-merge commit on that path in `master..<branch>`. The checked-out lane1 ref is `farmhits`.
 
+## m7-ubfree1 r1 retry ledger
+
+The pool is the brief's nine census rows of ruled UB classes; the figures and the exact reasons are in [the ubfree1 log](hard-m7-ubfree1.md).
+
+| Function | Target bytes | Disposition | Evidence |
+|---|---:|---|---|
+| `st13:func_80107D40` | 96 | FAKEMATCH | [D12 state-byte arms](hard-m7-ubfree1.md) |
+| `logo:func_80011DA8` | 480 | FUNCTIONAL | [Independent byte stores](hard-m7-ubfree1.md) |
+| `main:func_80063BC8` | 104 | FUNCTIONAL | [Active byte needs absolute_externs](hard-m7-ubfree1.md) |
+| `main:func_80031F84` | 308 | FUNCTIONAL | [No caller width](hard-m7-ubfree1.md) |
+| `st1d:func_80111C1C` | 304 | FUNCTIONAL | [Typed reads reschedule stores](hard-m7-ubfree1.md) |
+| `main:func_800221E0` | 380 | FUNCTIONAL | [Pad store](hard-m7-ubfree1.md) |
+| `main:func_8002466C` | 1344 | FUNCTIONAL | [Unwritten pad, allocation](hard-m7-ubfree1.md) |
+| `main:func_80026B04` | 1988 | FUNCTIONAL | triage measured: the UB form is 198 lines, not the blocker ([log](hard-m7-ubfree1.md)) |
+| `main:func_80038894` | 2616 | FUNCTIONAL | triage measured: the UB form is 165 lines, not the blocker ([log](hard-m7-ubfree1.md)) |
+
 ## Named-store retries
 
 m7-ubalt1-r1 retained all 26 rows as FUNCTIONAL. See the [linked trials and layout reasons](hard-m7-ubalt1.md).
@@ -286,6 +302,11 @@ The full measurements and placement decisions are in [m7-structural1](hard-m7-st
 | FUNCTIONAL | `main:func_800175D8`, `main:func_800175FC`, `main:func_80017618`, `main:func_80017668`, `main:func_8001FE38`, `main:func_8002DE5C`, `main:func_8002DEEC`, `main:func_80033F04`, `main:func_80037440` |
 | FUNCTIONAL | `st00:func_80105DEC`, `st03:func_8010D3E4`, `st03:func_8010D400`, `st09:func_80109C94`, `st0e:func_8010E2D4` |
 | FUNCTIONAL | `st13:func_8010D928`, `st13:func_8010D9F8`, `st14:func_80105D28`, `st14:func_8010D984`, `st14:func_8010D9F8`, `st1a:func_80128F2C`, `st1a:func_801292AC` |
+
+## m7-codegen3 (the codegen retry rows)
+
+The 16 rows of the m7-codegen3 r1 retry pool are logged in `docs/hard-m7-codegen3.md`, with each row's figure and reason.
+
 
 ## m7-codegen6 r1
 
