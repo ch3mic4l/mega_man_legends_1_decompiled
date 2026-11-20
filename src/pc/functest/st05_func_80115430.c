@@ -162,11 +162,12 @@ static void fixture(void) {
     ph(initial,REC+0x44,cs.speed);ph(initial,REC+0x4C,cs.accel);ph(initial,REC+0x56,0x7FFF);
     pw(initial,REC+0x33C,addr(COMP));pw(initial,REC+0x340,addr(ROW));pw(initial,REC+0x344,addr(ROW));
 }
+static unsigned copy_lo, copy_hi; /* the copies run(): st05_func_80115430 tests copy 0, st05_func_801157E4 copy 1 (identical asm) */
 static void run(void) {
     unsigned copy;
     void (*const functions[])(StgRec *)={st05__func_80115430,st05__func_801157E4};
     fixture();memcpy(expected,initial,sizeof(expected));memset(&want,0,sizeof(want));model(expected,&want);
-    for(copy=0;copy<2;copy++) {
+    for(copy=copy_lo;copy<copy_hi;copy++) {
         memcpy(ps1ram,initial,sizeof(initial));memset(&got,0,sizeof(got));
         functions[copy](PS1_P(StgRec,addr(REC)));
         memcpy(actual,ps1ram,sizeof(actual));
@@ -181,8 +182,9 @@ static void run(void) {
         if(cs.state==4 && cs.timer==0) FT_CHECK(got.count==1 && got.calls[0].kind==CLEANUP);
     }
 }
-void functest_st05_func_80115430(void) {
+static void suite(unsigned lo, unsigned hi) {
     unsigned i,j,k;
+    copy_lo=lo;copy_hi=hi;
     static const int xy[][3]={{0,0,0},{1024,1023,0},{1024,1024,0},{1025,1024,0},
         {32767,32767,-32768},{32767,0,0},{-32768,1,0}};
     static const int timers[]={-32768,-1,0,1,10,32767};
@@ -224,3 +226,5 @@ void functest_st05_func_80115430(void) {
     ft_hook_func_80031BEC=NULL;ft_hook_func_8002FEA4=NULL;ft_gen_hook=NULL;
     memcpy(ps1ram,saved,sizeof(saved));memcpy(g_scratch,saved_scratch,sizeof(saved_scratch));
 }
+void functest_st05_func_80115430(void) { suite(0,1); }
+void functest_st05_func_801157E4(void) { suite(1,2); }

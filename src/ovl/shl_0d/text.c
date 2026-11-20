@@ -217,9 +217,9 @@ PS1_LAYOUT(Shl0dBeam, 0x0C);
 
 /* Rebuild the beam segments from the level, direction and position. Each full
  * segment and any short tail is sent to func_8003430C, then its two words are cleared. */
-/* FUNCTIONAL: 45 lines off, 768 / 776 B. The rest is the rotation of the three saved
- * registers (record, count, segment offset), two hi/lo-hazard nops and the final
- * clear's base register. The PS1 build retains the assembly. */
+/* FUNCTIONAL: 4 lines off, 768 / 776 B (the tail's own offset local closed the saved-register
+ * rotation and the clears take segment * 8 directly, m7-codegen3fix). The rest is two hi/lo-hazard
+ * nops (the 8 B) and one v0/v1 choice for start_step. The PS1 build retains the assembly. */
 void func_800D8D08(StgRec *rec) {
     VECTOR step;
     SVECTOR end_pos;
@@ -248,14 +248,14 @@ void func_800D8D08(StgRec *rec) {
         start_pos.vy = (s32)((u32)((StgMove *)rec)->fix.y + (u32)step.vy * start_step) >> 16;
         start_pos.vz = (s32)((u32)((StgMove *)rec)->fix.z + (u32)step.vz * start_step) >> 16;
         func_8003430C((u8 *)&end_pos, beam->width, (u8 *)&start_pos, beam->width, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xCC + segment * 4, beam->color | 0x08000000, 0, 0x80); /* PS1-layout */
-        *(u32 *)((u8 *)rec + segment_offset + 0xCC) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)rec + segment_offset + 0xD0) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)rec + segment * 8 + 0xCC) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)rec + segment * 8 + 0xD0) = 0; /* PS1-layout */
     }
     tail_steps = beam->count & 7;
     if (tail_steps != 0 && segment < 8) {
-        segment_offset = segment * 8;
-        end_step = segment_offset | tail_steps;
-        start_step = segment_offset;
+        s32 tail_offset = segment * 8;
+        end_step = tail_offset | tail_steps;
+        start_step = tail_offset;
         end_pos.vx = (s32)((u32)((StgMove *)rec)->fix.x + (u32)step.vx * end_step) >> 16;
         end_pos.vy = (s32)((u32)((StgMove *)rec)->fix.y + (u32)step.vy * end_step) >> 16;
         end_pos.vz = (s32)((u32)((StgMove *)rec)->fix.z + (u32)step.vz * end_step) >> 16;
@@ -263,8 +263,8 @@ void func_800D8D08(StgRec *rec) {
         start_pos.vy = (s32)((u32)((StgMove *)rec)->fix.y + (u32)step.vy * start_step) >> 16;
         start_pos.vz = (s32)((u32)((StgMove *)rec)->fix.z + (u32)step.vz * start_step) >> 16;
         func_8003430C((u8 *)&end_pos, beam->width, (u8 *)&start_pos, beam->width, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xCC + segment * 4, beam->color | 0x08000000, 0, 0x80); /* PS1-layout */
-        *(u32 *)((u8 *)rec + segment_offset + 0xCC) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)rec + segment_offset + 0xD0) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)rec + segment * 8 + 0xCC) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)rec + segment * 8 + 0xD0) = 0; /* PS1-layout */
     }
 }
 

@@ -172,15 +172,17 @@ extern u8 D_8001DFA4[];
 /* Sets up the logo fade: scene 2 at step 0 with level and hold 0, loads two images from D_8001DFA4 into VRAM, then builds
  * both buffers' 80 sprites (5 rows of 4x4 cells of 32x64) and 5 draw-mode packets each (D_8005A8F8, tpages 10..14).
  * Not matching: the original sets the four state bytes with two word stores (2 and 0 over Logo_scene..+3 and
- * Logo_fade_level..+3, whose other bytes nothing reads); these are four byte stores (docs/hard.md, func_80011DA8). */
+ * Logo_fade_level..+3, whose other bytes nothing reads); these are four byte stores (docs/hard.md, func_80011DA8): 7 differing
+ * lines, 496 vs 480 B (m7-ubfree1; the same body with the two word stores is a MATCH). The counters are unsigned (sltiu), each
+ * chained store sets the back sprite first, and row is reused as the mode loop's counter (the asm keeps both in s2). */
 void func_80011DA8(void) {
     RECT rect;
+    u8 *tim = D_8001DFA4;
     LogoPoly *front;
     LogoPoly *back;
-    s32 row;
-    s32 col;
-    s32 cell;
-    s32 mode;
+    u32 row;
+    u32 col;
+    u32 cell;
 
     Logo_scene = 2;
     Logo_scene_step = 0;
@@ -190,12 +192,12 @@ void func_80011DA8(void) {
     rect.y = 0xF0;
     rect.w = 0x100;
     rect.h = 1;
-    LoadImage(&rect, D_8001DFA4 + 0x14);
+    LoadImage(&rect, tim + 0x14);
     rect.x = 0x280;
     rect.y = 0;
     rect.w = 0x140;
     rect.h = 0x100;
-    LoadImage(&rect, D_8001DFA4 + 0x220);
+    LoadImage(&rect, tim + 0x220);
     front = D_80059C78;
     back = D_80059C78 + 80;
     for (row = 0; row < 5; row++) {
@@ -205,24 +207,31 @@ void func_80011DA8(void) {
                 setcode(front, 0x64);
                 setlen(back, 4);
                 setcode(back, 0x64);
-                back->x0 = front->x0 = row * 128 + col * 32;
-                back->y0 = front->y0 = cell * 64;
-                back->u0 = front->u0 = col * 32;
-                back->v0 = front->v0 = cell * 64;
-                back->clut = front->clut = 0x3C00;
-                back->r0 = front->r0 = 0;
-                back->g0 = front->g0 = 0;
-                back->b0 = front->b0 = 0;
-                back->w = front->w = 32;
-                back->h = front->h = 64;
+                front->x0 = back->x0 = row * 128 + col * 32;
+                front->y0 = back->y0 = cell * 64;
+                front->u0 = back->u0 = col * 32;
+                front->v0 = back->v0 = cell * 64;
+                front->clut = back->clut = 0x3C00;
+                front->r0 = back->r0 = 0;
+                front->g0 = back->g0 = 0;
+                front->b0 = back->b0 = 0;
+                front->w = back->w = 32;
+                front->h = back->h = 64;
                 front++;
                 back++;
             }
         }
     }
-    for (mode = 0; mode < 5; mode++) {
-        SetDrawMode(D_8005A8F8 + mode * 0xC, 0, 0, (mode + 10) | 0x80, NULL);
-        SetDrawMode(D_8005A8F8 + 0x3C + mode * 0xC, 0, 0, (mode + 10) | 0x80, NULL);
+    {
+        u8 *pkt = D_8005A8F8;
+        u8 *pkt2 = D_8005A8F8 + 0x3C;
+
+        for (row = 0; row < 5; row++) {
+            SetDrawMode(pkt, 0, 0, (row + 10) | 0x80, NULL);
+            SetDrawMode(pkt2, 0, 0, (row + 10) | 0x80, NULL);
+            pkt += 0xC;
+            pkt2 += 0xC;
+        }
     }
 }
 #else

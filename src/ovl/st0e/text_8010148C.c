@@ -666,9 +666,9 @@ void func_8003354C(u8 *);
 /* Initializes actor motion and reads hit flags and life from its descriptor.
  * Selects the variant speed and animation, clears pending damage and starts its tick. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: The exact form loads the descriptor flags before unrelated actor stores. */
 void Stg_actor_variant_init(StgRec *actor) {
-    u8 *block;
+    StgSubTail *block;
     s32 type_life;
     u32 type_flags;
 
@@ -678,23 +678,23 @@ void Stg_actor_variant_init(StgRec *actor) {
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, 0);
     actor->f158 = 0x01000100;
-    *(u32 *)((u8 *)actor + 0x15C) = 0x100; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, 0x100, 0);
     actor->f78 = (s32)PS1_A(D_801102EC);
-    *(u32 *)((u8 *)actor + 0x64) = 0; /* PS1-layout */
-    *(u32 *)&actor->f70 = 0; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x74) = 0; /* PS1-layout */
-    *((u8 *)actor + 0x386) = 0; /* PS1-layout */
-    *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
-    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* codegen: loaded ahead of the stores that follow, as the object does */
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
+    STG_SET_BYTE_QUAD(actor->f70, actor->f71, actor->f72, actor->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(actor->f74, actor->f75, actor->f76, actor->f77, 0, 0, 0, 0);
+    actor->f386 = 0; /* PS1-layout */
+    actor->f73 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA];
+    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB];
     actor->f1DC = 0;
     actor->f1D8 = 0;
     actor->f1DD = 0x1E;
-    *((u8 *)actor + 0x67) = 0; /* PS1-layout */
+    ((u8 *)&actor->f66)[1] = 0; /* PS1-layout: the high byte of f66 (+0x67) */
     actor->fCA = 0;
-    *(s16 *)((u8 *)actor + 0xC8) = type_flags; /* PS1-layout */
+    actor->fC8 = type_flags;
     func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
     type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
-    block = (u8 *)actor + 0x348; /* PS1-layout */
+    block = (StgSubTail *)((u8 *)actor + 0x348); /* PS1-layout */
     actor->f6E = type_life;
     actor->fB0 = type_life;
     actor->fB2 = type_life;
@@ -702,22 +702,22 @@ void Stg_actor_variant_init(StgRec *actor) {
     if (actor->f03 == 0) {
         actor->f44 = 0x50;
         actor->f09 = 0;
-        *((u8 *)actor + 0xA) = 0; /* PS1-layout */
+        actor->state = 0;
         actor->f0F = 0;
         actor->fAC = 1;
         actor->f385 = 0x78;
-        *((u8 *)actor + 0x384) = 0; /* PS1-layout */
+        actor->f384 = 0; /* PS1-layout */
     } else {
         actor->f08 = 3;
         actor->f44 = 0x1E0;
         actor->fAC = 0;
         actor->f385 = 0x78;
-        *((u8 *)actor + 0x384) = 0; /* PS1-layout */
+        actor->f384 = 0; /* PS1-layout */
     }
     actor->f15E = 0x4210;
     actor->f4E = 0x30;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
-    *(s32 *)(block + 8) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(block->f8, block->fA, 0, 0);
     func_801028BC(actor);
 }
 #else
@@ -1134,7 +1134,7 @@ void func_80103674(StgRec *r) {
 }
 
 /* Turns f56 toward the player position D_800B51C4 (func_80031BEC, with f382) and moves by f44 (func_8002FEA4). When f03 is 2, f09 is 0 and
- * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in padCB[0], then clears the counter and the
+ * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in fCB, then clears the counter and the
  * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 func_8010BED8, st0e func_80103710,
  * st14 func_8010A02C, st1d func_8010965C and func_8010E278. */
 /* FUNCTIONAL: the mode test reads f08..f0B as one word through a cast (a cast word read over byte fields, refused 2026-11-03; re-tiered m7-fakematch3); equivalence test src/pc/functest/st0e_func_80103710.c. */
@@ -1144,13 +1144,13 @@ void func_80103710(StgRec *rec) {
                                                            * and reads f382 through it (lh a3,0x3A(a1)) on the last path, with no call between */
 
     if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
-        if (rec->padCB[0] < 0xB4U) {
+        if (rec->fCB < 0xB4U) {
             rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF;
             func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
-            rec->padCB[0]++;
+            rec->fCB++;
             return;
         }
-        rec->padCB[0] = 0;
+        rec->fCB = 0;
         rec->f09 = 1;
         rec->state = 0;
         rec->fCA &= 0x7F;
@@ -1268,7 +1268,7 @@ void func_80103A44(StgRec *rec) {
         }
         rec->state = 3;
         rec->f385 = 0x14;
-        rec->padCB[0] = 0;
+        rec->fCB = 0;
         rec->fCA |= 0x80;
         func_80103BB4(rec);
         return;

@@ -192,7 +192,7 @@ void Stg_entry_setup(void) {
     switch (i) {
     case 0:
         D_8009888C = 1u << 31; /* bit 31 (not an address) */
-        *(u32 *)((u8 *)pl + 8) = 0; /* PS1-layout: the word over kind, f09 and the pad */
+        PS1_SET_BYTE_QUAD(pl->kind, pl->f09, pl->f0A, pl->f0B, 0, 0, 0, 0);
         pl->f00 &= 0xFC;
         func_8001DA8C(0x604);
         break;
@@ -205,7 +205,7 @@ void Stg_entry_setup(void) {
         pl->f44E = 1;
         break;
     case 4:
-        *(u32 *)((u8 *)pl + 8) = 0; /* PS1-layout: the word over kind, f09 and the pad */
+        PS1_SET_BYTE_QUAD(pl->kind, pl->f09, pl->f0A, pl->f0B, 0, 0, 0, 0);
         pl->f00 &= 0xFC;
         func_8001DA8C(0x605);
         break;

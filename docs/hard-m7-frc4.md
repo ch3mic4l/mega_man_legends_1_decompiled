@@ -1,7 +1,7 @@
 # m7-frc4: frame-sibling study rows, honest frame forms (swfix)
 
 Lane 5, task m7-frc4 r1, base `0189e977c` (no master merge). Rows from m7-frstudy1 (`.team/orch/frstudy1-report.md`): A2 st02
-`func_80101CC0`, st05 `func_8012B788`, main `func_80046F38`; B5 main `func_8002786C`, `func_80035C90`, `func_8003606C`, shl_04
+`func_80101CC0`, st05 `func_8012B788`, main `StgFx_refill_spray_entries`; B5 main `func_8002786C`, `func_80035C90`, `func_8003606C`, shl_04
 `func_800D8AE4`, st00 `func_80112F70`. Figures are `tools/diff.py FUNC --nonmatching --by-name` differing lines (score), bytes
 built / expected. Sibling frames were read from the expected objects (`objdump` of `expected/us/.../FILE.c.o`, every tier), so a
 MATCHING sibling counts too. Rulings: `docs/lane-rules.md` through "User 2026-11-10".
@@ -9,7 +9,7 @@ MATCHING sibling counts too. Rulings: `docs/lane-rules.md` through "User 2026-11
 Result: 0 MATCHING. One body is byte-identical with an honest frame and is held by another refusal (st00 `func_80112F70`); three
 improved and stay FUNCTIONAL (main `func_80035C90` 226 -> 111 (r2), `func_8003606C` 78 -> 58, st05 `func_8012B788` 60 -> 49);
 four unchanged. One farm permuter run (st05 `func_8012B788`, job `bpmcks1q`): no zero. The other seven rows got no run (reasons in
-the table): five keep a frame or ABI difference no permuter result can close honestly, main `func_80046F38` already had a
+the table): five keep a frame or ABI difference no permuter result can close honestly, main `StgFx_refill_spray_entries` already had a
 25-minute run with no zero, and st00 `func_80112F70` already builds byte for byte.
 
 ## The narrow-slot finding against these rows
@@ -31,7 +31,7 @@ None of the B5 rows has a narrow value that is tested and then stored back narro
 | shl_04 | `func_800D8AE4` | 37 (793) | unchanged | none: 24 B at sp+0x20..0x37; the two other shl_04 functions (`func_800D8894` 0x68, `func_800D89F8` 0x60) do not have them (800D8894 uses sp+0x30..0x35) | none: the body is already exact apart from the frame | FUNCTIONAL, unchanged |
 | st05 | `func_8012B788` | 60 (1810), 372 / 372 B | 49 (1345), 372 / 372 B | frame already right (0x10, two narrow slots) | `bpmcks1q`, aramis-farm, 8 cores, 25 min (1500 s) after 169 s in the queue, 68,917 iterations; best permuter score 625 (base 1750), but only by reusing the loop counter `i` as the midpoint (wrong code) plus a permuter `inline_fn`. Its one honest change, `b` typed narrow, was taken alone | FUNCTIONAL: no `u16 x` copy (the asm has no `andi`), `s16 b` (the asm truncates it with sll/sra 16 before the product); the rest is register allocation; functest 821 checks pass |
 | st02 | `func_80101CC0` | 42 (890) | unchanged | frame already right | none: the remaining lines are the call to `Cd_enqueue_2` that passes a leftover a2 (hard-m7-stageasm54); no permuter result can be honest there | FUNCTIONAL, unchanged |
-| main | `func_80046F38` | 131 (12525) | unchanged | frame already right | none: lowest priority; the original writes both loops out (528 B against 208); a 25-minute permuter run (about 10,000 iterations) found no zero and the 23-line hand forms carry devices (its comment) | FUNCTIONAL, unchanged |
+| main | `StgFx_refill_spray_entries` | 131 (12525) | unchanged | frame already right | none: lowest priority; the original writes both loops out (528 B against 208); a 25-minute permuter run (about 10,000 iterations) found no zero and the 23-line hand forms carry devices (its comment) | FUNCTIONAL, unchanged |
 
 ## Rejected and logged forms
 

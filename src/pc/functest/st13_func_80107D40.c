@@ -8,9 +8,14 @@
  *     state. Nothing is written to memory but the saved ra on the stack; no global, no scratchpad is touched.
  * So the one observable behaviour is the call: which handler (the entry f09 of the word table), and its three arguments (R, the entry address, the byte offset f09 * 4).
  *
+ * Extents (m7-ubfree1fix, review P2). The C indexes two objects: the 11-word stage table D_801177FC and the 4-word handler table D_80117828. Every call of the C under test
+ * keeps both indexes inside them: the stage index 0..10 and the mode f09 0..3 (the game's own data: all four handler slots are set, and every live row of the three entry
+ * tables, which func_801078D4 copies into f09, holds a mode 0..3). An index outside them is run on the assembly model only (raw PS1 addresses, the C is not called).
+ * The entry index f0C is not an object index: f0C * 10 is added to the stage word, a number, so any signed byte runs in the C.
+ *
  * Doubles. Eight recording handlers d0..d7 (a private R4 table: the PS1 address of double n is 0x80011000 + 0x100 * n); each logs (n, R as the offset from ps1ram, a1, a2) and writes
- * nothing. The handler table D_80117828 gets, for the entry k, the address of the double (3k + 1) mod 8, so that a neighbouring entry (k + 1) or a scaled index (4k) is a different
- * double. The stage table D_801177FC gets, for the entry k, the word 0x80120123 + 0x1000 k. The call count must be exactly one.
+ * nothing. The handler table D_80117828 gets, for the entry k (0..3), the address of the double (3k + 1) mod 8 (1, 4, 7, 2), so that a neighbouring entry (k + 1) or a scaled index
+ * is a different double. The stage table D_801177FC gets, for the entry k, the word 0x80120123 + 0x1000 k. The call count must be exactly one.
  *
  * Expectations. (1) `lits`: literal rows written by hand from the description above (stage index, f09, f0C -> double, a1, a2), as numbers. (2) `model()`: the asm above on a
  * register copy over the same image (the memory read through the PS1 addresses the asm forms); the C's call log must equal the model's, and the whole of ps1ram and the scratchpad
@@ -39,6 +44,8 @@ void st13__func_80107D40(StgRec *area);
 #define O_STAB 0x001177FCu /* D_801177FC, the stage table */
 #define O_HTAB 0x00117828u /* D_80117828, the handler table */
 #define NH 8
+#define NSTAGE 11 /* the words of D_801177FC */
+#define NMODE 4   /* the words of D_80117828 */
 #define DBL(n) (PS1_KSEG0_BASE + 0x11000u + 0x100u * (n))
 
 typedef struct {
@@ -85,6 +92,7 @@ typedef struct {
     s8 stage;       /* D_800C1B61 */
     u8 f09;
     s8 f0C;
+    u8 state;       /* the state byte +0xA: the asm never reads it; the C tests it (two identical arms), so both values are run */
     u32 sw[11];     /* the stage table's words */
 } Case;
 
@@ -102,10 +110,11 @@ static void setup(const Case *c) {
         ps1ram[c->base + k] = (u8)(0xA5u ^ (k * 7u));
     ps1ram[c->base + 9] = c->f09;
     ps1ram[c->base + 0xC] = (u8)c->f0C;
+    ps1ram[c->base + 0xA] = c->state;
     ps1ram[O_STG] = (u8)c->stage;
-    for (k = 0; k < 11; k++)
+    for (k = 0; k < NSTAGE; k++)
         wr32(O_STAB + 4u * k, c->sw[k]);
-    for (k = 0; k < 256; k++)      /* last, so a stage index that reaches into the handler table reads the handler words */
+    for (k = 0; k < NMODE; k++)
         wr32(O_HTAB + 4u * k, DBL(dbl_of(k)));
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
@@ -189,32 +198,36 @@ typedef struct {
 /* written by hand from the description in the header (the double of the entry k is (3k + 1) mod 8, the stage word of k is 0x80120123 + 0x1000 k), not from the model */
 static const Lit lits[] = {
     {"stage 0, mode 0, entry 0", 0, 0, 0, 1, PS1_KSEG0_BASE + 0x00120123u, 0},
-    {"stage 3, mode 5, entry 7", 3, 5, 7, 0, PS1_KSEG0_BASE + 0x00123123u + 70u, 20},
+    {"stage 3, mode 3, entry 7", 3, 3, 7, 2, PS1_KSEG0_BASE + 0x00123123u + 70u, 12},
     {"stage 2, mode 1, entry 1", 2, 1, 1, 4, PS1_KSEG0_BASE + 0x00122123u + 10u, 4},
-    {"stage 10, mode 3, entry -3", 10, 3, -3, 2, PS1_KSEG0_BASE + 0x0012A123u - 30u, 12},
-    {"stage 1, mode 7, entry 127", 1, 7, 127, 6, PS1_KSEG0_BASE + 0x00121123u + 1270u, 28},
-    {"stage 4, mode 6, entry -128", 4, 6, -128, 3, PS1_KSEG0_BASE + 0x00124123u - 1280u, 24},
-    {"stage 0, mode 9, entry 2", 0, 9, 2, 4, PS1_KSEG0_BASE + 0x00120123u + 20u, 36},
-    {"stage 5, mode 255, entry 0", 5, 255, 0, 6, PS1_KSEG0_BASE + 0x00125123u, 1020},
-    {"stage 7, mode 128, entry -1", 7, 128, -1, 1, PS1_KSEG0_BASE + 0x00127123u - 10u, 512}, /* (3 * 128 + 1) mod 8 = 1 */
+    {"stage 10, mode 2, entry -3", 10, 2, -3, 7, PS1_KSEG0_BASE + 0x0012A123u - 30u, 8},
+    {"stage 1, mode 3, entry 127", 1, 3, 127, 2, PS1_KSEG0_BASE + 0x00121123u + 1270u, 12},
+    {"stage 4, mode 2, entry -128", 4, 2, -128, 7, PS1_KSEG0_BASE + 0x00124123u - 1280u, 8},
+    {"stage 6, mode 1, entry 2", 6, 1, 2, 4, PS1_KSEG0_BASE + 0x00126123u + 20u, 4},
+    {"stage 5, mode 0, entry 0", 5, 0, 0, 1, PS1_KSEG0_BASE + 0x00125123u, 0},
+    {"stage 7, mode 0, entry -1", 7, 0, -1, 1, PS1_KSEG0_BASE + 0x00127123u - 10u, 0},
+    {"stage 8, mode 3, entry 0", 8, 3, 0, 2, PS1_KSEG0_BASE + 0x00128123u, 12},
+    {"stage 9, mode 1, entry -1", 9, 1, -1, 4, PS1_KSEG0_BASE + 0x00129123u - 10u, 4},
 };
 
-static void gen_case(Case *c, unsigned seed) {
+/* wide = 0: a case for the C under test (stage index 0..10, mode 0..3, inside both tables); wide = 1: a case for the assembly model only (any byte) */
+static void gen_case(Case *c, unsigned seed, int wide) {
     unsigned s = seed * 2654435761u + 12345u, k;
 
 #define NEXT() (s = s * 1664525u + 1013904223u, s >> 8)
     c->base = (NEXT() & 1u) ? O_REC : O_REC + 4u;
-    c->stage = (NEXT() % 3u) ? (s8)(NEXT() % 11u) : (s8)NEXT();     /* mostly the realistic 0..10, else any signed byte */
-    c->f09 = (NEXT() % 4u) ? (u8)(NEXT() % 16u) : (u8)NEXT();
+    c->stage = wide ? (s8)NEXT() : (s8)(NEXT() % NSTAGE);
+    c->f09 = wide ? (u8)NEXT() : (u8)(NEXT() % NMODE);
     c->f0C = (NEXT() % 3u) ? (s8)(NEXT() % 24u) : (s8)NEXT();
-    for (k = 0; k < 11; k++) {
+    c->state = (NEXT() & 1u) ? 0 : (u8)(NEXT() | 1u);
+    for (k = 0; k < NSTAGE; k++) {
         if (NEXT() & 3u) {
             c->sw[k] = stage_word(k);
         } else {
             u32 hi = NEXT();
             u32 lo = NEXT();
 
-            c->sw[k] = hi * 0x10001u + lo;
+            c->sw[k] = (lo & 7u) ? hi * 0x10001u + lo : 0u; /* sometimes an empty stage word: passed on, never followed */
         }
     }
 #undef NEXT
@@ -226,7 +239,7 @@ static void gen_case(Case *c, unsigned seed) {
 void functest_st13_func_80107D40(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
-    unsigned i, f, k, seen[NFLAW + 1] = {0};
+    unsigned i, f, k, seen[NFLAW + 1] = {0}, states[2] = {0}, zero_word = 0, stages[NSTAGE] = {0}, modes[NMODE] = {0};
     Case c;
 
     FT_CHECK(old_ram != NULL);
@@ -246,7 +259,8 @@ void functest_st13_func_80107D40(void) {
         c.stage = l->stage;
         c.f09 = l->f09;
         c.f0C = l->f0C;
-        for (k = 0; k < 11; k++)
+        FT_CHECK(l->stage >= 0 && l->stage < NSTAGE && l->f09 < NMODE); /* inside both tables */
+        for (k = 0; k < NSTAGE; k++)
             c.sw[k] = stage_word(k);
         setup(&c);
         st13__func_80107D40((StgRec *)(ps1ram + c.base));
@@ -265,10 +279,23 @@ void functest_st13_func_80107D40(void) {
         }
     }
 
-    /* (2) the cases against the asm model, and the model-only controls against the asm model */
+    /* (2) the cases against the asm model (inside both tables), then the model-only controls against the asm model on any byte (the C is not called there) */
     for (i = 0; i < NCASE; i++) {
-        gen_case(&c, i);
+        gen_case(&c, i, 0);
+        FT_CHECK(c.stage >= 0 && c.stage < NSTAGE && c.f09 < NMODE);
+        states[c.state != 0]++;
+        stages[c.stage]++;
+        modes[c.f09]++;
+        zero_word += c.sw[c.stage] == 0u;
         run_case(&c, "case");
+    }
+    for (k = 0; k < NSTAGE; k++)
+        FT_CHECK(stages[k] >= 100); /* every stage word ran */
+    for (k = 0; k < NMODE; k++)
+        FT_CHECK(modes[k] >= 100); /* every handler slot ran */
+    for (i = 0; i < NCASE; i++) {
+        gen_case(&c, i, i & 1u); /* half in extent, half any byte (raw addresses, model only) */
+        setup(&c);
         for (f = 1; f <= NFLAW; f++) {
             int n0, n1;
             u32 a10, a11;
@@ -280,6 +307,8 @@ void functest_st13_func_80107D40(void) {
                 seen[f]++;
         }
     }
+    FT_CHECK(states[0] >= 100 && states[1] >= 100); /* both arms of the state-byte test ran */
+    FT_CHECK(zero_word >= 10); /* a zero stage word ran (the entry address is passed as 0 + f0C * 10) */
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
             fprintf(stderr, "st13 func_80107D40: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
@@ -287,7 +316,7 @@ void functest_st13_func_80107D40(void) {
     }
 
     /* (3) the image check rejects a stray store, a missing call and a second call */
-    gen_case(&c, 1);
+    gen_case(&c, 1, 0);
     setup(&c);
     st13__func_80107D40((StgRec *)(ps1ram + c.base));
     FT_CHECK(nev == 1 && memcmp(ps1ram, keep_ram, PS1_RAM_SIZE) == 0);

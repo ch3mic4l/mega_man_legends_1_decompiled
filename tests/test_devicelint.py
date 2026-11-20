@@ -1773,6 +1773,17 @@ def test_d17_a_marker_accepts_only_its_own_class():
     assert rules(marked("D7", both)) == ["D1"]
 
 
+def test_d17_accepts_ps1_varargs_without_suppressing_other_findings():
+    def fe38(body):
+        return "/* FAKEMATCH(ps1-varargs, edited body): test device (user 2026-11-19) */\n" + fn(body, "void func_8001FE38(StgRec *a)")
+    assert rules(fe38("    a->f00 = 1;")) == []
+    assert rules(fe38(D1_BODY)) == ["D1"]
+
+
+def test_d17_ps1_varargs_on_another_function_is_a_finding():
+    assert rules(marked("ps1-varargs, edited body", "    a->f00 = 1;")) == ["D17"]
+
+
 @pytest.mark.parametrize("cls", ["D14", "D16", "cast-read", "f15C-union", "scalar-extern", "unset-local", "bound-overrun",
                                  "unprototyped-args", "narrow-param"])
 def test_d17_an_excluded_class_is_flagged_even_when_marked(cls):
@@ -1918,3 +1929,48 @@ def test_cast_read_finds_bytepair2s_st13_site_as_it_was():
            "    if (((u32)rec->f80 <= 0x80000U) || (*(u16 *)Game_stage == 0x0A02)) {\n        rec->f08 = 1;\n    }\n}\n")
     sites = devicelint.source_ub_sites(src)["func_8010D408"]
     assert sites == [(4, "cast-read", "*(u16 *)Game_stage", "a 2-byte read through a cast over the 1-byte elements of the array `Game_stage` (s8[])")]
+
+
+# ps1-split (user 2026-11-19, R1/R2; m7-ps1split1): the named split macros of include/ps1ops.h carry the access; D17 flags what is
+# left by hand in the marked body.
+def test_d17_ps1_split_accepts_the_macro_form():
+    assert rules(marked("ps1-split, edited body", "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);")) == []
+    unset = "    s32 v;\n\n    PS1_RESIDUE(v);\n    if (v) {\n        a->f04 = 1;\n    }"
+    assert rules(marked("ps1-split, edited body", unset)) == []
+
+
+@pytest.mark.parametrize("body, shows", [
+    ("    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + *(s32 *)&a->f1D8;", "an access through a pointer cast"),
+    ("    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + *(u32 *)((u8 *)a + 0x1D8);", "an access through a pointer cast"),
+    ("    func_8002F9C4((s32 *)&a->f1D8);\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);", "a scalar pointer cast of an address"),
+    ("    u32 *w = (u32 *)&a->f1D8;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + *w;", "a scalar pointer cast of an address"),
+    ("    s32 v;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);\n    if (v) {\n        a->f04 = 1;\n    }", "never set"),
+    ("    a->f04 = 1;", "calls no ps1-split macro"),
+    # r2 review 2: the wide access through a named byte-pointer local, beside a legitimate split call
+    ("    u8 *p = &a->f74;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);\n    a->f08 = *(u32 *)p;",
+     "an access through a pointer cast"),
+    # r2 review 3: a read macro's argument is a read, not an initialization (a whole local, and a member of a local record)
+    ("    s16 v;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(v, a->f1DA);", "reads the local `v`, which is never set"),
+    ("    StgPos p;\n\n    p.x = 1;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, p.y);", "reads `p.y`, which is never set"),
+    ("    s32 w[4];\n\n    w[0] = 1;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + w[3];", "reads `w[3]`, which is never set"),
+])
+def test_d17_ps1_split_flags_what_is_left_by_hand(body, shows):
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert hits and any(shows in h[3] for h in hits), hits
+
+
+def test_d17_ps1_split_residue_initializer_clears_the_member_finding():
+    # the promoted packet functions' shape: PS1_RESIDUE on the exact member, then the read macro over it
+    body = "    StgPos p;\n\n    p.x = 1;\n    PS1_RESIDUE(p.y);\n    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, p.y);"
+    assert rules(marked("ps1-split, edited body", body)) == []
+    body = "    s32 w[4];\n\n    w[0] = 1;\n    PS1_RESIDUE(w[3]);\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + w[3];"
+    assert rules(marked("ps1-split, edited body", body)) == []
+    # the initializer clears only the lvalue it names
+    body = "    StgPos p;\n\n    p.x = 1;\n    PS1_RESIDUE(p.z);\n    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, p.y);"
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert any("reads `p.y`" in h[3] for h in hits) and not any("`p.z`" in h[3] for h in hits), hits
+
+
+def test_d17_ps1_split_keeps_other_devices_flagged():
+    body = "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);\n" + D1_BODY
+    assert rules(marked("ps1-split, edited body", body)) == ["D1"]

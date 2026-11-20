@@ -5,8 +5,9 @@
 
 /* The variadic-argument walk for the debug-text formatter. The formatter reads each variadic argument as an s32 word. Callers
  * pass integers and PS1 addresses in this form, and the formatter translates addresses with PS1_P.
- * PC: the host's <stdarg.h>. PS1: cc1 2.7.2's __builtin_next_arg finds the first unnamed argument in the R3000 argument area.
- * The compiler spills the argument registers to their home slots for the variadic function.
+ * PC: the host's <stdarg.h>. PS1: the walk starts at the word after the last named argument's home slot in the R3000 argument
+ * area; the compiler spills the argument registers to their home slots for the variadic function. func_8001FE38 sets it by hand
+ * as `(char *)&format + 4` (FAKEMATCH ps1-varargs, user 2026-11-19), so the PS1 side has no VA_START.
  * VA_S32 reads the next word, VA_U8 its low byte (on the PS1 a byte load of the slot), VA_LONG consumes the same 32-bit word for the formatter
  * form with a length modifier. */
 #ifdef VERSION_PC
@@ -20,7 +21,6 @@ s32 pc_va_s32(VaList *ap); /* src/pc/runtime/vararg.c: `va_arg` names a type, wh
 #define VA_END(ap) va_end(ap)
 #else
 typedef char *VaList;
-#define VA_START(ap, last) ((ap) = __builtin_next_arg(last))
 #define VA_S32(ap) (*(s32 *)((ap) += 4, (ap) - 4))
 #define VA_U8(ap) (*(u8 *)((ap) += 4, (ap) - 4))
 #define VA_LONG(ap) VA_S32(ap)

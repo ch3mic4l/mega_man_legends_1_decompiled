@@ -29,7 +29,8 @@ table to match, that `.rodata` has to sit where the original table is and the he
 therefore cut at the first jump table: `head` keeps only what precedes it (the id word), and the rest up to the entry is the
 `.rodata` of the text segment's C files, one `.rodata` + `c` pair per translation unit. cc1 aligns a table to 8 relative to the
 start of its object, so a table that sits at the other parity (address mod 8) is in another object: the generator starts a new
-file `text_<vram>` at the function that owns the first table of each parity run, as main's `game_<vram>` files do. A unit whose
+file `text_<vram>` at the function that owns the first table of each parity run, as main's `game_<vram>` files do.
+`CODE_BOUNDARY_OVERRIDES` records measured code starts before that owner, keeping the rodata split fixed. A unit whose
 head holds code, or whose tables cannot be given to functions in order or to one function each, keeps the three-part layout
 above (`plan_rodata`; the reason is printed on stderr). A table is a jump table when a `jr` (not `$ra`) is reached through it
 (`table_dispatches`, a dataflow from the table's address to the indexed load and the jump).
@@ -60,6 +61,9 @@ JR_RA = 0x03E00008
 # Stage units whose code starts before the entry in the resident table: the entry is a later function, the functions before it
 # follow the last jump table directly (st1b: eight functions at 0x21c..0x7a8, the entry 0x7a8 is the ninth; st0c: functions from 0x12c, the entry 0xbb0 is later). {unit id: code start}.
 CODE_BEFORE_ENTRY = {"st1b": 0x21C, "st0c": 0x12C}
+# st06's initializer belongs with the adjacent unit's first switch, keeping both 0x14-byte
+# rodata inputs at 0x3D0 and 0x3E4 (docs/hard-m7-structural1.md).
+CODE_BOUNDARY_OVERRIDES = {("st06", 0x13EA0): 0x13DE4}
 PROLOGUE_MASK, PROLOGUE = 0xFFFF8000, 0x27BD8000   # addiu $sp,$sp,-N
 
 
@@ -305,7 +309,8 @@ def plan_rodata(unit, payload, start, end):
     """(plan, why): plan is None where the unit keeps the three-part layout, and why says so. Otherwise
     {"rodata": offset of the first jump table, "files": [(name, rodata offset, code offset), ...]}: one entry per translation
     unit, the first `text` (the unit's code start), the next ones `text_<vram>` from the function that owns the first table of
-    a parity run (a table's address mod 8 is its object's, as cc1 aligns it to 8 within the object).
+    a parity run (a table's address mod 8 is its object's, as cc1 aligns it to 8 within the object), subject to known code
+    boundary overrides.
 
     A table's owner is the function that holds the `jr` dispatching through it. The unit keeps the three-part layout, with the reason,
     where a table cannot be given to one function with its layout preserved: a `jr` of it in a second function (a table shared by
@@ -345,9 +350,13 @@ def plan_rodata(unit, payload, start, end):
             runs.append([t, owner[t], owner[t]])
     files = [("text", tables[0], start)]
     for prev, run in zip(runs, runs[1:]):
-        if run[1] <= prev[2]:
+        first_table, first_owner, _ = run
+        if first_owner <= prev[2]:
             return None, "a function owns tables of both parities"
-        files.append((f"text_{vram + run[1]:08X}", run[0], run[1]))
+        code_start = CODE_BOUNDARY_OVERRIDES.get((unit["id"], first_owner), first_owner)
+        if code_start not in starts or not prev[2] < code_start <= first_owner:
+            raise ValueError(f"{unit['id']}: invalid code boundary {code_start:#x} for rodata at {first_table:#x}")
+        files.append((f"text_{vram + code_start:08X}", first_table, code_start))
     return {"rodata": tables[0], "files": files}, "ok"
 
 

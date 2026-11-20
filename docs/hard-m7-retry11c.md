@@ -33,7 +33,7 @@ the brief's description of those files as untried does not reopen their old form
   764/764 B, against baseline 25/151. All dropped. These stores are distinct and
   have no read or call between them. Prologue save/copy order remains; prior
   radius, clamp, parameter-type, odds-local and permuter forms are not repeated.
-- main `func_80046F38`: the newer independent-store ruling does not remove its
+- main `StgFx_refill_spray_entries`: the newer independent-store ruling does not remove its
   logged D1 `-G` boundary, or authorize moving table reads among stores under the
   store-only exception. Its earlier unrolled forms are not repeated. Likewise,
   named mask locals and distinct-field pointer rulings do not cover the other
@@ -66,7 +66,7 @@ row is **unchanged FUNCTIONAL**; no rejected candidate is the committed form.
 | main/game_80043F34 | `func_800441CC` | 65 / 2925 | 572 / 592 | Kind branches, direct-symbol addressing and tails; newer rulings do not open a form. |
 | main/game_80043F34 | `func_80046B34` | 65 / 1875 | 1032 / 1028 | Product/register allocation; earlier typed scale/narrow-counter forms skipped. |
 | main/game_80043F34 | `func_8004441C` | 115 / 1360 | 1308 / 1296 | Field-pointer register selection and delay slots; no newly permitted form. |
-| main/game_80043F34 | `func_80046F38` | 131 / 12525 | 208 / 528 | Loop versus unrolled target and D1 `-G` boundary; no old unrolled form repeated. |
+| main/game_80043F34 | `StgFx_refill_spray_entries` | 131 / 12525 | 208 / 528 | Loop versus unrolled target and D1 `-G` boundary; no old unrolled form repeated. |
 
 ## Families, ownership and naming
 

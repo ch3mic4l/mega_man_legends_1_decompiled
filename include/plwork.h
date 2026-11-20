@@ -33,10 +33,12 @@ typedef struct {
     u8 kind;        /* 0x08 */
     u8 f09;         /* 0x09 */
     u8 f0A;         /* 0x0A */
-    u8 pad0B[0x1];
+    u8 f0B;         /* 0x0B, cleared with kind/f09/f0A */
     u8 f0C;         /* 0x0C */
     u8 f0D;         /* 0x0D */
-    u8 pad0E[0x6];
+    s8 f0E;         /* 0x0E, signed countdown in st03 */
+    u8 f0F;         /* 0x0F, cleared with f0C/f0D/f0E */
+    u8 pad10[0x4];
     StgPos pos;     /* 0x14 */
     StgPos32 fix;   /* 0x1C */
     StgPos pos2;    /* 0x2C */
@@ -144,6 +146,9 @@ STATIC_ASSERT(STG_OFF(PL_WORK, f09) == 0x09, plwork_off_f09);
 STATIC_ASSERT(STG_OFF(PL_WORK, f0A) == 0x0A, plwork_off_f0A);
 STATIC_ASSERT(STG_OFF(PL_WORK, f0C) == 0x0C, plwork_off_f0C);
 STATIC_ASSERT(STG_OFF(PL_WORK, f0D) == 0x0D, plwork_off_f0D);
+STATIC_ASSERT(STG_OFF(PL_WORK, f0B) == 0x0B, plwork_off_f0B);
+STATIC_ASSERT(STG_OFF(PL_WORK, f0E) == 0x0E, plwork_off_f0E);
+STATIC_ASSERT(STG_OFF(PL_WORK, f0F) == 0x0F, plwork_off_f0F);
 STATIC_ASSERT(STG_OFF(PL_WORK, pos) == 0x14, plwork_off_pos);
 STATIC_ASSERT(STG_OFF(PL_WORK, fix) == 0x1C, plwork_off_fix);
 STATIC_ASSERT(STG_OFF(PL_WORK, pos2) == 0x2C, plwork_off_pos2);

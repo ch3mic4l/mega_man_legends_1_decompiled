@@ -26,13 +26,12 @@ s32 func_80113B18(StgRec *);
  * moving on when the signed byte +0xA7 goes negative; 10 releases the player and clears group flag 2, back to state 1. Every state ends with func_80051B68 and the
  * effect func_800341BC (0x28) with the group's word at +0x320, cleared afterwards. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C matches byte for byte only through a device: `next` carries the f08 read across the f00/f06 stores (the 2026-11-02
- * carry-temp ruling) (m7-retry1a review); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 106d5c4cd is the
- * equivalence proof (no functest). */
+/* FUNCTIONAL: the matching form needs the state 7 multiply followed by division (it only recreates scheduling) and the carry
+ * temporary `next` holding the state byte across the f00 and f06 stores (carry-temp, refused 2026-11-02). */
 void func_80113238(StgRec *rec) {
     PL_WORK *pl;
-    u8 next; /* matching form: the state byte read first, stored last (the plain increment after the two flag stores schedules differently) */
-    u8 *grp = (u8 *)rec + 0x308; /* PS1-layout: the group record at +0x308 */
+    u8 next;
+    StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
 
     pl = (PL_WORK *)D_800B51B0;
     switch (rec->f08) {
@@ -45,7 +44,7 @@ void func_80113238(StgRec *rec) {
             func_800322A8((u8 *)rec, 0, 0);
         } else {
             func_800322A8((u8 *)rec, 2, 0x10);
-            *(u16 *)grp = *(u16 *)grp | 2;
+            grp->f308 = grp->f308 | 2;
         }
         rec->f08 = rec->f08 + 1;
         /* fallthrough */
@@ -64,7 +63,7 @@ void func_80113238(StgRec *rec) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
-            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the word +0xC */
+            PS1_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             func_8002EE90(0x3FE, 1);
             next = rec->f08 + 1;
             rec->f00 = rec->f00 | 1;
@@ -76,7 +75,7 @@ void func_80113238(StgRec *rec) {
         rec->f08 = rec->f08 + 1;
         break;
     case 5:
-        if (!(*(u16 *)grp & 2)) {
+        if (!(grp->f308 & 2)) {
             func_800322A8((u8 *)rec, 1, 0);
             func_8001A050(0x103, &rec->pos);
         } else {
@@ -94,9 +93,8 @@ void func_80113238(StgRec *rec) {
                 func_80063BC8(PS1_A(&rec->pos), 2, 0, 0);
             } else if (v & 0x80) {
                 s32 n = ((u32)(v & 0x7F) << 8) | rec->f0E;
-                s32 scaled = n * 10; /* matching form: a separate local keeps the compiler from folding (n * 10) / 10 to n */
 
-                func_8005C150(2, 1, scaled / 10, 0);
+                func_8005C150(2, 1, n, 0);
                 func_8001DA8C((s8)rec->f0C + 0x400);
             } else if ((s8)rec->f0E == -1) {
                 func_8005C150(2, 2, 0, 0);
@@ -120,7 +118,7 @@ void func_80113238(StgRec *rec) {
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        if (!(*(u16 *)grp & 2)) {
+        if (!(grp->f308 & 2)) {
             func_800322A8((u8 *)rec, 2, 0);
             func_8001A050(0x104, &rec->pos);
         } else {
@@ -140,13 +138,13 @@ void func_80113238(StgRec *rec) {
         func_80042314((u8 *)pl);
         pl->f184 = 0;
         pl->f00 = pl->f00 | 2;
-        *(u16 *)grp = *(u16 *)grp & 0xFFFD;
+        grp->f308 = grp->f308 & 0xFFFD;
         rec->f08 = 1;
         break;
     }
     func_80051B68((u8 *)rec, 1, 0, 0);
-    func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, grp + 0x18 /* PS1-layout */, 0x04000000, 0, 0x80);
-    *(u32 *)(grp + 0x18) = 0; /* PS1-layout: the word +0x320 */
+    func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, (u8 *)&grp->f320, 0x04000000, 0, 0x80);
+    STG_SET_HALF_PAIR(grp->f320.vx, grp->f320.vy, 0, 0);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113238);

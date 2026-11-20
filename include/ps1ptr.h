@@ -89,7 +89,8 @@ void (*pc_ps1_fn_as(u32 addr, u32 kind))(void);
 #define PS1_ORDER() __asm__ volatile("" : : : "memory")
 
 /* A stack slot of the original that the code copies whole but never fully writes (the unwritten part is stack residue on the PS1): zero on the host so
- * that the copy is deterministic; nothing on the PS1 (below), where the residue is what the original has. */
+ * that the copy is deterministic; nothing on the PS1 (below), where the residue is what the original has. It is also the split macro of an
+ * unset local in a FAKEMATCH(ps1-split) body (R2, user 2026-11-19; docs/lane-rules.md). ps1-split macros: PS1_RESIDUE (user 2026-11-19, R2) */
 #define PS1_RESIDUE(lv) ((lv) = 0)
 
 /* A variable shift count whose PS1 instruction (sllv/srlv/srav) uses only the low five bits: the host masks the count so that a count of 32 or more, or a negative one,

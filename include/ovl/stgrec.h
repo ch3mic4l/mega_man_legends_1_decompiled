@@ -265,9 +265,9 @@ PS1_LAYOUT(StgArea308, 0x8);
 /* StgRec 0x0C4..0x0CB in the generic layout. */
 #define STG_REC_0C4_GENERIC \
     s32 fC4;        /* 0xC4 */ \
-    u8 padC8[0x2]; \
+    u16 fC8;        /* 0xC8, descriptor flags for variant actors */ \
     u8 fCA;         /* 0xCA */ \
-    u8 padCB[0x1];
+    u8 fCB;         /* 0xCB, countdown in some actor kinds */
 /* StgRec 0x0CC..0x17F. */
 #define STG_REC_0CC \
     s32 fCC;        /* 0xCC */ \
@@ -347,7 +347,7 @@ PS1_LAYOUT(StgArea308, 0x8);
     StgSaved06 f2C8; /* 0x2C8, st06's saved-position record (st19 uses the bytes from 0x2C8 as its own sub-record: cast from (u8 *)r + 0x2C8) */ \
     u8 pad2E0[0x28];
 /* StgRec 0x308..0x347. */
-#define STG_REC_308_HEAD \
+#define STG_REC_308_EFFECT \
     u16 f308;       /* 0x308 */ \
     u16 f30A;       /* 0x30A */ \
     s16 f30C;       /* 0x30C */ \
@@ -358,7 +358,16 @@ PS1_LAYOUT(StgArea308, 0x8);
     s32 f318;       /* 0x318 */ \
     u16 f31C;       /* 0x31C, a word over f31C and f31E in st05 and st19: *(u32 *)&r->f31C */ \
     u16 f31E;       /* 0x31E */ \
-    SVECTOR f320;   /* 0x320, copied whole by st0a and st0c; f322 is its vy (lh) */ \
+    SVECTOR f320;   /* 0x320, copied whole by st0a and st0c; f322 is its vy (lh) */
+
+typedef struct StgEffect308 {
+    STG_REC_308_EFFECT
+} StgEffect308;
+PS1_LAYOUT(StgEffect308, 0x20);
+STATIC_ASSERT(STG_OFF(StgEffect308, f320) == 0x18, stg_effect_308_off_18);
+
+#define STG_REC_308_HEAD \
+    STG_REC_308_EFFECT \
     u16 f328;       /* 0x328, unsigned flags (lhu); st0c func_801084C8 and others read it as (s16)r->f328 (lh) and compare it with the signed (s16)r->f368. Its address is also handed on (a sub-record): pass (u8 *)r + 0x328 */ \
     u16 f32A;       /* 0x32A */ \
     u16 f32C;       /* 0x32C, unsigned: st06 flag bits (lhu); signed uses read it as (s16)r->f32C (lh), e.g. st11 func_801058E8 and func_80105F7C */ \
@@ -423,11 +432,10 @@ PS1_LAYOUT(StgArea308, 0x8);
     s16 f380;       /* 0x380 */ \
     s16 f382;       /* 0x382 */ \
     /* 0x384..0x387: four bytes in most kinds (lbu/sb at 0x384, lb at 0x385 and 0x386); some kinds use 0x384 and 0x386 as \
-     * halfwords (st04, st09/st14/st1a) and st09 func_80105870 / st00 func_8010648C store all four as one word. pad384 and \
-     * pad386 are real bytes; they keep their pad names because the swfix branch stores them by name (rename on its merge). */ \
-    u8 pad384[0x1]; /* 0x384 */ \
+     * halfwords (st04, st09/st14/st1a) and st09 func_80105870 / st00 func_8010648C store all four as one word. */ \
+    u8 f384;        /* 0x384 */ \
     s8 f385;        /* 0x385 */ \
-    s8 pad386[0x1]; /* 0x386, a signed countdown (lb) */ \
+    s8 f386;        /* 0x386, a signed countdown (lb) */ \
     u8 f387;        /* 0x387 */ \
     /* 0x388..0x38F: in some kinds the start of a 0x10-byte chase record (func_800364B0: three s16 position halfwords, the \
      * kind byte and the state byte); st09 keeps a height offset at 0x38C, st0b a countdown at 0x38C and a turret index at \
@@ -455,7 +463,8 @@ PS1_LAYOUT(StgArea308, 0x8);
 #define STG_REC_36C \
     STG_REC_36C_PREFIX \
     u8 f4E0[0x14];  /* 0x4E0, a sub-record the overlays view as StgTabRec (st06), a script cursor (st07) ...: cast its address */ \
-    u8 pad4F4[0xC]; \
+    u32 f4F4;       /* 0x4F4, a flag word (st13 func_8010103C clears it and ORs 1/4 into it: word stores prove the lane, the stored-lane ruling of 2026-11-19) */ \
+    u8 pad4F8[0x8]; \
     s16 f500;       /* 0x500, a halfword counter (st0a func_8010BCC0: cleared, compared with 0x40, incremented) */ \
     u8 pad502[0x66]; \
     s16 f568;       /* 0x568 */ \
@@ -562,6 +571,8 @@ STATIC_ASSERT(STG_OFF(StgRec, fBC) == 0xBC, stgrec_off_fBC);
 STATIC_ASSERT(STG_OFF(StgRec, fBE) == 0xBE, stgrec_off_fBE);
 STATIC_ASSERT(STG_OFF(StgRec, fC0) == 0xC0, stgrec_off_fC0);
 STATIC_ASSERT(STG_OFF(StgRec, fC4) == 0xC4, stgrec_off_fC4);
+STATIC_ASSERT(STG_OFF(StgRec, fC8) == 0xC8, stgrec_off_fC8);
+STATIC_ASSERT(STG_OFF(StgRec, fCB) == 0xCB, stgrec_off_fCB);
 STATIC_ASSERT(STG_OFF(StgRec, fCA) == 0xCA, stgrec_off_fCA);
 STATIC_ASSERT(STG_OFF(StgRec, fCC) == 0xCC, stgrec_off_fCC);
 STATIC_ASSERT(STG_OFF(StgRec, fD0) == 0xD0, stgrec_off_fD0);
@@ -647,6 +658,8 @@ STATIC_ASSERT(STG_OFF(StgRec, f37C) == 0x37C, stgrec_off_f37C);
 STATIC_ASSERT(STG_OFF(StgRec, f37E) == 0x37E, stgrec_off_f37E);
 STATIC_ASSERT(STG_OFF(StgRec, f380) == 0x380, stgrec_off_f380);
 STATIC_ASSERT(STG_OFF(StgRec, f382) == 0x382, stgrec_off_f382);
+STATIC_ASSERT(STG_OFF(StgRec, f384) == 0x384, stgrec_off_f384);
+STATIC_ASSERT(STG_OFF(StgRec, f386) == 0x386, stgrec_off_f386);
 STATIC_ASSERT(STG_OFF(StgRec, f308) == 0x308, stgrec_off_f308);
 STATIC_ASSERT(STG_OFF(StgRec, f32C) == 0x32C, stgrec_off_f32C);
 STATIC_ASSERT(STG_OFF(StgRec, f330) == 0x330, stgrec_off_f330);
