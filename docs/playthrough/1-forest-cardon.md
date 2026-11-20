@@ -1553,7 +1553,11 @@ child card replays. With that ruling the 80 route below is the card again (`conf
 38201 at 80 of 80 (was 62), so E7 is retired and its Continue gives +0. `tools/statecmp.py state old62/probe.log@38200
 new80/probe.log@38200 --cards OLD.mcd NEW.mcd --children RESULTS.json --card card-attack-unforged-win` holds: hp, rand_calls and
 pieces differ; the saved piece states (image +0x480..+0x127F) are equal; all 7 children pass in the tip's release check (figures
-in the m7-e7retire1 report). The history below is the record from before the ruling.
+in the m7-e7retire1 report). m7-e7retire1fix: the card has its own press file, `config/pc_play_attack_unforged_win.press` (the
+same presses; the twin `route-attack_unforged` keeps `config/pc_play_attack_unforged.press`), and the ruling now also needs each
+child's release-check row to record NEW's sha256 as its start card (`start_card_sha256`), so a run of the old card grants nothing.
+The children counted: 164 descendants of E7, plus E7, `card-attack` and the twin, 167 entries. The history below is the record
+from before the ruling.
 
 
 `card-attack-unforged-win` (`config/pc_play_attack_unforged.press`, from `card-attack`) saves at 62 of 80 (P-S112: three hits,
