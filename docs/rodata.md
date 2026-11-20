@@ -129,7 +129,7 @@ What it does to the rules that used to block functions:
    at `0x80010000` now link before `game.c.o` from a dedicated rodata object. This leaves the format string
    at `0x80010040` first in `game.c.o` and preserves the jump-table parity. No function past the first file has a string in `.rodata`
    (strings up to 32 bytes are in `.sdata`).
-3. `D_800102B0` starts `game_8001F23C.c`, after `func_8001F828`, where splat placed it; nothing before it in that file
+3. `D_800102B0` starts `game_8001F23C.c`, after `Stage_set_cardon_forest_sound_ids`, where splat placed it; nothing before it in that file
    carries rodata, so this is harmless. Defining it in C is now possible (it is the first thing in its file's
    `.rodata`).
 

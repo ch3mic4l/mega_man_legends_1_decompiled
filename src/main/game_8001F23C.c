@@ -280,11 +280,11 @@ void func_8001F820(ObjHdr *h) {
 }
 
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
-extern s16 D_800981BC, D_800981BE, D_800981C0, D_800981C2; /* four consecutive halfwords of the table the stage's object reads */
-/* Picks the table values by the Game_work byte at +0x52 (signed): 0 stores 0x32 or, with scenario flag 0xC clear, 0x31 in the first halfword and
+extern s16 D_800981BC, D_800981BE, D_800981C0, D_800981C2; /* the Cardon Forest bank and first three entry file IDs */
+/* Chooses the Cardon Forest bank and first three entry file IDs by the saved selector at Game_work +0x52: 0 stores 0x32 or, with scenario flag 0xC clear, 0x31 in the first halfword and
  * leaves the other three; 1 stores 0x32 and 0x36 in the three; 2..5 0x32 and 0x34; anything else (negative, 6 and up) 0x32 and 0x35.
- * A switch, as its sibling func_8001FA94 (an if-chain lays the arms out in another order: 18 differing lines). */
-void func_8001F828(void) {
+ * A switch, as its sibling Stage_set_city_hall_sound_ids (an if-chain lays the arms out in another order: 18 differing lines). */
+void Stage_set_cardon_forest_sound_ids(void) {
     switch (D_800C1B62[0]) {
     case 0:
         if (Sce_flag_test(0xC) != 0) {
@@ -321,9 +321,9 @@ INCLUDE_RODATA("asm/us/main/nonmatchings/game_8001F23C", D_800102B0);
 
 extern s16 D_800981D0, D_800981D2;
 
-/* Sets the halfwords D_800981D0 and D_800981D2 by the stage number D_800C1B62 (what they select is not known): D_800981D0 is 0x3C, except 0x3D in stage 0 once flag 6 is set and flag 0x59 is not (D_800981D2 is left alone there);
- * D_800981D2 is 0x3F for stage 1, 0x40 for 2 and 3, 0x41 for 4 and 5, 0x43 for 11 and 0x42 for every other stage. */
-void func_8001F8DC(void) {
+/* Chooses the Apple Market sound bank and first entry file ID by the saved selector at Game_work +0x52.
+ * Selector 0 uses scene flags 6 and 0x59 to choose the bank and leaves the entry alone. Other selectors set both IDs. */
+void Stage_set_apple_market_sound_ids(void) {
     switch (D_800C1B62[0]) {
     case 0:
         if (Sce_flag_test(6) != 0 && Sce_flag_test(0x59) == 0) {
@@ -358,57 +358,57 @@ void func_8001F8DC(void) {
 }
 
 extern s16 D_800981E2;
-/* Sets the s16 D_800981E2 from the flags: 0x4F when Sce_flag_test(0x204) is set and
+/* Chooses the first Downtown entry file ID from the scene flags: 0x4F when Sce_flag_test(0x204) is set and
  * Sce_flag_test(0x206) is clear; else 0x4E when 0x212 is set and 0x213 is clear; else 0x4C when
  * 0x200 is set; else by the s8 D_800C1B62[0]: 0 gives 0x4B when flag 2 is set and flag 1 is clear,
  * otherwise 0x4A; 1 gives 0x4D; 2 to 5 give 0x50; 6 and 7 give 0x51; 11 gives 0x53; any other
  * value gives 0x52. */
-void func_8001F9AC(void) {
-    s32 table_value;
+void Stage_set_downtown_entry_sound_id(void) {
+    s32 sound_id;
 
     if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
-        table_value = 0x4F;
+        sound_id = 0x4F;
     } else if (Sce_flag_test(0x212) != 0 && Sce_flag_test(0x213) == 0) {
-        table_value = 0x4E;
+        sound_id = 0x4E;
     } else if (Sce_flag_test(0x200) != 0) {
-        table_value = 0x4C;
+        sound_id = 0x4C;
     } else {
         switch (D_800C1B62[0]) {
         case 0:
             if (Sce_flag_test(2) != 0 && Sce_flag_test(1) == 0) {
-                table_value = 0x4B;
+                sound_id = 0x4B;
             } else {
-                table_value = 0x4A;
+                sound_id = 0x4A;
             }
             break;
         case 1:
-            table_value = 0x4D;
+            sound_id = 0x4D;
             break;
         case 2:
         case 3:
         case 4:
         case 5:
-            table_value = 0x50;
+            sound_id = 0x50;
             break;
         case 6:
         case 7:
-            table_value = 0x51;
+            sound_id = 0x51;
             break;
         case 11:
-            table_value = 0x53;
+            sound_id = 0x53;
             break;
         default:
-            table_value = 0x52;
+            sound_id = 0x52;
             break;
         }
     }
-    D_800981E2 = table_value;
+    D_800981E2 = sound_id;
 }
 
-extern s16 D_800981EE, D_800981F2; /* two halfwords of the stage's table */
-/* Picks two table values by the Game_work byte at +0x52 (signed): 0 stores 0x59 in the first and, by scenario flag 0x630, 0x61 or 0x5F in the second; 1 stores 0x5A in the
+extern s16 D_800981EE, D_800981F2; /* the first and third City Hall entry file IDs */
+/* Chooses the first and third City Hall entry file IDs by the saved selector at Game_work +0x52: 0 stores 0x59 in the first and, by scenario flag 0x630, 0x61 or 0x5F in the second; 1 stores 0x5A in the
  * first; 2..5 0x5B; anything else (negative, 6 and up) 0x5C. */
-void func_8001FA94(void) {
+void Stage_set_city_hall_sound_ids(void) {
     switch (D_800C1B62[0]) {
     case 0:
         D_800981EE = 0x59;
@@ -500,11 +500,11 @@ void func_8001FB8C(ObjHdr *h) {
     D_80098236 = value;
 }
 
-extern s16 D_8009823A, D_8009823E, D_80098240; /* three consecutive halfwords of the stage's table */
-/* Sets three table halfwords by the Game_work byte at +0x52 (signed) and the scenario flags 0x1C and 0x1B. With the byte 5: flag 0x1C stores 0x7A, 0x7C and -1 in the
+extern s16 D_8009823A, D_8009823E, D_80098240; /* the first, third and fourth Lake Jyun entry file IDs */
+/* Chooses three Lake Jyun entry file IDs by the saved selector at Game_work +0x52 and the scenario flags 0x1C and 0x1B. With the byte 5: flag 0x1C stores 0x7A, 0x7C and -1 in the
  * three; else flag 0x1B stores -1 in all three; else the last two get 0x7A. Any other byte stores 0x7B in the last two and leaves the first. */
-void func_8001FBC4(void) {
-    s32 table_value;
+void Stage_set_lake_jyun_sound_ids(void) {
+    s32 sound_id;
 
     if (D_800C1B62[0] == 5) {
         if (Sce_flag_test(0x1C) != 0) {
@@ -519,12 +519,12 @@ void func_8001FBC4(void) {
             D_8009823A = -1;
             return;
         }
-        table_value = 0x7A;
+        sound_id = 0x7A;
     } else {
-        table_value = 0x7B;
+        sound_id = 0x7B;
     }
-    D_80098240 = table_value;
-    D_8009823E = table_value;
+    D_80098240 = sound_id;
+    D_8009823E = sound_id;
 }
 
 extern s16 D_8009824C;

@@ -7333,3 +7333,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_8001F5E4` → `Stage_sync_player_sounds` (proposed). behaviour: queues one of three sound IDs when the corresponding player setting selects a different ID. Its callers include `Stage_main_step` and decomp's `game_800155A4.c`.
 - `func_8001F6C4` → `Stage_queue_sound_file` (proposed). behaviour: chooses the requested stage's bank or the entry-specific ID and queues its file if the chosen sound is new; also called from decomp's `game_800485E4.c`.
 - `func_8001F740` → `Stage_refresh_entry_tables`. behaviour: both main step variants refresh stage halfword lists via `Stage_copy_halfwords` and then call the active stage's setup entry in `D_8008980C`.
+
+### `game_8001F23C.c`
+
+- `func_8001F9AC` → `Stage_set_downtown_entry_sound_id`. behaviour: writes the first entry-specific file ID in `D_800893BC[STAGE_DOWNTOWN]` (base `0x800981E0`, field `+2`) using scene flags and the saved selector at `Game_work+0x52`. `Stage_main_step` and the stage request path consume that table. `docs/pc-card-t9.md` records the Continue path to this setter.
+- `func_8001F8DC` → `Stage_set_apple_market_sound_ids`. behaviour: writes the bank and first entry file IDs at `D_800893BC[STAGE_APPLE_MARKET]` (base `0x800981D0`).
+- `func_8001F828` → `Stage_set_cardon_forest_sound_ids`. behaviour: writes the bank and first three entry file IDs at `D_800893BC[STAGE_CARDON_FOREST]` (base `0x800981BC`). Existing RAM equivalence fixture retained under the new name.
+- `func_8001FA94` → `Stage_set_city_hall_sound_ids`. behaviour: writes the first and third entry file IDs at `D_800893BC[STAGE_CITY_HALL]` (base `0x800981EC`, fields `+2` and `+6`).
+- `func_8001FBC4` → `Stage_set_lake_jyun_sound_ids`. behaviour: writes three entry file IDs at `D_800893BC[STAGE_LAKE_JYUN]` (base `0x80098238`, fields `+2`, `+6` and `+8`).

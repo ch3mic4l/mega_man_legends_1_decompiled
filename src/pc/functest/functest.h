@@ -136,7 +136,7 @@ void functest_func_80031F84(void);
 void functest_func_80051F08(void);
 void functest_Contact_probe_floor(void);
 void functest_func_80052B04(void);
-void functest_func_8001F828(void);
+void functest_Stage_set_cardon_forest_sound_ids(void);
 void functest_func_8001DA8C(void);
 void functest_func_8005851C(void);
 void functest_func_8001F5E4(void);

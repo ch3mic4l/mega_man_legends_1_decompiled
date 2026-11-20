@@ -225,7 +225,7 @@ static const struct {
     {"func_80051F08", functest_func_80051F08},
     {"Contact_probe_floor", functest_Contact_probe_floor},
     {"func_80052B04", functest_func_80052B04},
-    {"func_8001F828", functest_func_8001F828},
+    {"Stage_set_cardon_forest_sound_ids", functest_Stage_set_cardon_forest_sound_ids},
     {"func_8001DA8C", functest_func_8001DA8C},
     {"func_8005851C", functest_func_8005851C},
     {"func_8001F5E4", functest_func_8001F5E4},
