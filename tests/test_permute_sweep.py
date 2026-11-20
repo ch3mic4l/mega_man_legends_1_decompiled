@@ -32,7 +32,12 @@ if args[0] == "--collect":
     job = args[1]
     out = Path(args[args.index("--out") + 1])
     mode = cfg.get("collect", {}).get(job, "gone")
+    if isinstance(mode, list):          # one answer per call, the last one repeated
+        seen = sum(1 for l in (state / "events").read_text().splitlines() if json.loads(l).get("collect") == job) if (state / "events").exists() else 0
+        mode = mode[min(seen, len(mode) - 1)]
     log({"collect": job})
+    if mode == "fail2":
+        print("permute_farm: ssh: connection reset", file=sys.stderr); sys.exit(2)
     if mode == "gone":
         print(f"permute_farm: {job}: gone", file=sys.stderr); sys.exit(1)
     if mode == "partial":
@@ -43,7 +48,8 @@ func = args[0]
 work = Path(args[args.index("--workdir") + 1])
 mode = cfg["modes"].get(func, "none")
 n = len(list(state.glob("launch-*")))
-(state / f"launch-{n}-{func}").write_text(" ".join(args))
+tag = f"-{os.getpid()}" if cfg.get("pidjobs") else ""
+(state / f"launch-{n}-{func}{tag}").write_text(" ".join(args))
 log({"start": func, "t": time.time()})
 stop = []
 signal.signal(signal.SIGTERM, lambda *a: stop.append(1))
@@ -52,7 +58,7 @@ if mode == "error":
 d = work / "nonmatchings" / func
 d.mkdir(parents=True, exist_ok=True)
 print(f"permute: {func} (main/game): permuter directory {d}", flush=True)
-job = f"jx{n:04d}{func[-1].lower()}"
+job = f"jx{os.getpid()}{func[-1].lower()}" if cfg.get("pidjobs") else f"jx{n:04d}{func[-1].lower()}"
 time.sleep(cfg.get("stage", 0))
 log({"job": func, "t": time.time()})
 print(f"permute_farm: job {job} submitted (8 cores, 1G, 60 s); waiting", file=sys.stderr, flush=True)
@@ -94,7 +100,15 @@ if a[0] == "cancel":
         f.write(a[-1] + "\n")
     sys.exit(0)
 if a[0] == "status":
-    st = "running" if a[1] in cfg.get("stuck", []) else "cancelled"
+    cancelled = (state / "cancels").read_text().split() if (state / "cancels").exists() else []
+    if a[1] in cfg.get("farmstate", {}):
+        st = cfg["farmstate"][a[1]]
+    elif a[1] in cfg.get("stuck", []):
+        st = "running"
+    elif a[1] in cancelled or not a[1].startswith("jx"):
+        st = "cancelled"
+    else:
+        st = "running"                  # a job a fake client submitted runs until it is cancelled
     print(json.dumps({"id": a[1], "state": st, "active": st == "running"}))
     sys.exit(0)
 sys.exit(3)
@@ -240,12 +254,12 @@ def test_unconfirmed_cancel_keeps_the_row_running(env):
     env.cfg(modes={"func_A": "unclean-slow"}, stuck=[])
     stop_soon()
     # the job id is only known once the client printed it: make every id stuck
-    orig = ps.Farm.ended
-    ps.Farm.ended = lambda self, job: False
+    orig = ps.Farm.state
+    ps.Farm.state = lambda self, job: (False, "running")
     try:
         assert env.run() == 2
     finally:
-        ps.Farm.ended = orig
+        ps.Farm.state = orig
     r = env.rows()["main:func_A#1"]
     assert r["state"] == "running" and r["job"] and "cancel not confirmed" in r["note"]
 
@@ -323,7 +337,7 @@ def test_adopts_a_live_client_from_a_dead_sweep(env):
     import subprocess
     env.write_pool("main:func_A")
     env.cfg(modes={"func_A": "hit"}, sleep=0.8)
-    w = ps.Sweep.workdir(type("S", (), {"work": env.tmp / "work"})(), "main:func_A#1")
+    w = ps.legacy_workdir(env.tmp / "work", "main:func_A#1")      # a ledger from before the `work` column still resumes
     w.mkdir(parents=True)
     with open(w / "client.log", "w") as log:
         p = subprocess.Popen([sys.executable, str(env.bin / "client.py"), "func_A", "--workdir", str(w)], stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
@@ -337,3 +351,174 @@ def test_adopts_a_live_client_from_a_dead_sweep(env):
     r = env.rows()["main:func_A#1"]
     assert r["state"] == "done" and r["score"] == "0" and r["job"] == "jx0000a"
     assert len(env.launches()) == 1                  # only the adopted client ran
+
+
+def running_row(env, func, job="", pid=""):
+    led = ps.Ledger(env.ledger)
+    r = {k: "" for k in ps.FIELDS}
+    r.update(row=f"main:{func}#1", unit="main", func=func, seed="1", objunit="main/game", state="running", job=job, pid=pid, attempts="1")
+    led.rows[r["row"]] = r
+    led.save()
+
+
+def guard(after):
+    """SIGTERM this process after `after` s unless cancelled (a sweep that would never end fails its test instead of hanging)."""
+    t = threading.Timer(after, lambda: os.kill(os.getpid(), signal.SIGTERM))
+    t.start()
+    return t
+
+
+DRIVER = r"""
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("permute_sweep", sys.argv[1])
+ps = importlib.util.module_from_spec(spec); sys.modules["permute_sweep"] = ps; spec.loader.exec_module(ps)
+sys.exit(ps.main(sys.argv[3:], root=sys.argv[2], resolver=lambda root, pairs: {p: "main/game" for p in pairs}))
+"""
+
+
+def test_two_ledgers_never_share_a_folder(env):
+    """Finding 1 (permsweep1 review): two sweeps with their own ledgers over the same rows and the same --work at once, and two rows that the old
+    encoding made one folder (`st1a_x:func_B`, `st1a:x_func_B`): every attempt has a folder of its own, and each row's log holds its own job."""
+    import subprocess
+    env.write_pool("main:func_A", "st1a_x:func_B", "st1a:x_func_B")
+    env.cfg(modes={"func_A": "hit", "func_B": "near", "x_func_B": "near"}, sleep=0.8, pidjobs=True)
+    other = env.tmp / "other.tsv"
+    drv = env.tmp / "driver.py"
+    drv.write_text(DRIVER)
+    common = [str(env.pool), "--work", str(env.tmp / "work"), "--client", str(env.bin / "client.py"), "--ssh", str(env.bin / "ssh"), "--remote", "me@fake",
+              "--poll", "0.02", "--collect-every", "0.05", "--stop-wait", "10", "--time", "60s"]
+    p = subprocess.Popen([sys.executable, str(drv), str(ROOT / "tools/permute_sweep.py"), str(env.tmp), "--ledger", str(other), *common], stdin=subprocess.DEVNULL)
+    assert env.run() == 0
+    assert p.wait(timeout=60) == 0
+    mine, theirs = env.rows(), ps.Ledger(other).rows
+    folders = []
+    for rows in (mine, theirs):
+        assert len(rows) == 3 and all(r["state"] == "done" for r in rows.values())
+        for r in rows.values():
+            assert r["job"] and r["job"] in (Path(r["work"]) / "client.log").read_text()
+            folders.append(r["work"])
+    assert len(set(folders)) == 6
+    assert ps.row_folder("st1a_x:func_B#1") != ps.row_folder("st1a:x_func_B#1")
+    # the two sweeps ran the same rows at the same time
+    starts = [e["t"] for e in env.events() if e.get("start") == "func_A"]
+    ends = [e["t"] for e in env.events() if e.get("end") == "func_A"]
+    assert len(starts) == 2 and max(starts) < min(ends)
+
+
+def test_launch_interrupted_before_the_pid_record(env):
+    """Finding 3: the sweep dies between the client's process creation and the record of its pid. The client waits at the gate (no work done); the
+    next sweep stops it and runs a new attempt in a new folder, leaving the first attempt's log alone."""
+    env.write_pool("main:func_A")
+    env.cfg(modes={"func_A": "hit"})
+
+    def die(self, row, pid):
+        raise RuntimeError("the sweep died here")
+    orig = ps.Sweep.record
+    ps.Sweep.record = die
+    try:
+        with pytest.raises(RuntimeError):
+            env.run()
+    finally:
+        ps.Sweep.record = orig
+    r = env.rows()["main:func_A#1"]
+    assert r["state"] == "running" and r["pid"] == "" and r["work"].endswith("/a1")
+    first = Path(r["work"])
+    gated = ps.find_pids(first)
+    assert gated and env.launches() == []            # alive, held at the gate
+    (first / "client.log").write_text("first attempt\n")
+    assert env.run() == 0
+    r = env.rows()["main:func_A#1"]
+    assert r["state"] == "done" and r["score"] == "0" and r["work"].endswith("/a2") and r["attempts"] == "2", r["note"]
+    assert ps.find_pids(first) == [] and len(env.launches()) == 1
+    assert (first / "client.log").read_text() == "first attempt\n"
+
+
+def test_a_released_but_unrecorded_gate_times_out(env, tmp_path):
+    """The gate gives up on its own after --gate-wait when no sweep releases it."""
+    import subprocess
+    go = tmp_path / "never"
+    t0 = time.monotonic()
+    rc = subprocess.run(["sh", "-c", ps.GATE, "sh", str(go), "3", "true"], capture_output=True, text=True)
+    assert rc.returncode == 97 and "never released" in rc.stderr and time.monotonic() - t0 < 5
+    go.touch()
+    assert subprocess.run(["sh", "-c", ps.GATE, "sh", str(go), "3", "sh", "-c", "exit 5"]).returncode == 5
+
+
+def test_partial_package_of_an_ended_job_is_settled(env):
+    """Finding 2: the package has no job.txt (a `partial` answer) but the farm shows the job ended: settled from what is there, not polled forever."""
+    env.write_pool("main:func_A", "main:func_B")
+    running_row(env, "func_A", job="jobpart02")
+    running_row(env, "func_B", job="jobpart03")
+    env.cfg(modes={}, collect={"jobpart02": "partial", "jobpart03": "partial"}, farmstate={"jobpart02": "failed", "jobpart03": "done"})
+    t = guard(8)
+    try:
+        assert env.run() == 0
+    finally:
+        t.cancel()
+    for f in ("func_A", "func_B"):
+        r = env.rows()[f"main:{f}#1"]
+        assert r["state"] == "done" and r["score"] == "7" and "without job.txt" in r["note"]
+    assert env.launches() == []
+
+
+def test_first_fetch_fails_the_job_is_kept(env):
+    """Finding 2: a collect that cannot decide (exit 2, a transport error) while the farm shows the job done keeps the row and its job id; the next
+    fetch collects the result."""
+    env.write_pool("main:func_A")
+    running_row(env, "func_A", job="jobflaky1")
+    env.cfg(modes={}, collect={"jobflaky1": ["fail2", "hit"]}, farmstate={"jobflaky1": "done"})
+    assert env.run() == 0
+    r = env.rows()["main:func_A#1"]
+    assert r["state"] == "done" and r["score"] == "0" and r["job"] == "jobflaky1" and r["note"] == "collected"
+    assert sum(1 for e in env.events() if e.get("collect") == "jobflaky1") == 2 and env.launches() == []
+
+
+def test_inconclusive_collects_leave_the_row_running(env):
+    env.write_pool("main:func_A")
+    running_row(env, "func_A", job="jobflaky2")
+    env.cfg(modes={}, collect={"jobflaky2": "fail2"}, farmstate={"jobflaky2": "done"})
+    assert env.run("--collect-tries", "3") == 2
+    r = env.rows()["main:func_A#1"]
+    assert r["state"] == "running" and r["job"] == "jobflaky2" and "inconclusive 3 times" in r["note"]
+    env.cfg(modes={}, collect={"jobflaky2": "hit"}, farmstate={"jobflaky2": "done"})
+    assert env.run() == 0 and env.rows()["main:func_A#1"]["state"] == "done" and env.launches() == []
+
+
+def test_completed_orphan_at_sigterm_is_kept_for_collection(env):
+    """Finding 4: an orphan's job completes while it waits for its next collection poll, and SIGTERM comes first: no cancel, no `stopped`; the
+    row keeps its job, and the next run collects the result instead of running the row again."""
+    env.write_pool("main:func_A")
+    running_row(env, "func_A", job="jobdone01")
+    env.cfg(modes={}, collect={"jobdone01": "partial"}, stuck=["jobdone01"])
+    threading.Timer(0.5, lambda: env.cfg(modes={}, collect={"jobdone01": "partial"}, farmstate={"jobdone01": "done"})).start()
+    stop_soon(1.0)
+    assert env.run("--collect-every", "100") == 130
+    r = env.rows()["main:func_A#1"]
+    assert r["state"] == "running" and r["job"] == "jobdone01" and "collected on the next run" in r["note"]
+    assert env.cancels() == []
+    env.cfg(modes={}, collect={"jobdone01": "hit"}, farmstate={"jobdone01": "done"})
+    assert env.run() == 0
+    r = env.rows()["main:func_A#1"]
+    assert r["state"] == "done" and r["score"] == "0" and r["job"] == "jobdone01" and env.launches() == []
+
+
+def test_an_active_orphan_at_sigterm_is_cancelled(env):
+    env.write_pool("main:func_A")
+    running_row(env, "func_A", job="jobact01")
+    env.cfg(modes={}, collect={"jobact01": "partial"}, farmstate={"jobact01": "running"})
+    threading.Timer(0.5, lambda: env.cfg(modes={}, collect={"jobact01": "partial"})).start()     # the fake farm: cancelled once cancelled
+    stop_soon(1.0)
+    orig = ps.Farm.state
+    calls = []
+
+    def state(self, job):
+        calls.append(job)
+        got = orig(self, job)
+        return got if (env.state / "cancels").exists() else (False, "running")
+    ps.Farm.state = state
+    try:
+        assert env.run("--collect-every", "100") == 130
+    finally:
+        ps.Farm.state = orig
+    r = env.rows()["main:func_A#1"]
+    assert r["state"] == "stopped" and env.cancels() == ["jobact01"]

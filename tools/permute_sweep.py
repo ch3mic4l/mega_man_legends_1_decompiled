@@ -10,33 +10,39 @@ POOL: one `- unit:function` line per function (a brief's `## Retry pool` list; `
 in every run, so two runs of one function search different sequences). The segment is resolved to the one objdiff unit that has the function
 (`--unit` for permute_farm); a function no unit of that segment has is a `failed` row (`no unit`).
 
-Each row is one client, `permute_farm.py FUNC --unit U --time T --deadline D --cores C --mem M --where W --workdir WORK/<row>` under `nice`, in a
-session of its own, its output in `WORK/<row>/client.log`. `--jobs N` clients at once (default 24); at most `--prepare-slots` (default 8) of them
+Each row is one client, `permute_farm.py FUNC --unit U --time T --deadline D --cores C --mem M --where W --workdir ATTEMPT` under `nice`, in a
+session of its own, its output in `ATTEMPT/client.log`. ATTEMPT = `WORK/<ledger name>-<path hash>/<row percent-encoded>/a<N>`: one folder per ledger,
+row and attempt, never reused, recorded in the ledger before the process starts; the process waits at a gate until its pid is recorded too. `--jobs N` clients at once (default 24); at most `--prepare-slots` (default 8) of them
 before their submit at a time: the local preparation (cpp, cc1, import.py: the build-parallelism rule) and the staging over ssh (the farm's
 sshd drops connections when dozens of clients stage at once); a client leaves that phase when it prints its job id. The farm rules are permute_farm's own (docs/commands.md, its row): its keys (`mml-pm-...@TASK`), its run folder,
 uploads and cleanup on every exit path. `--deadline` above 1800 is refused (the sweep rule of 2026-11-19).
 
 The ledger (TSV, rewritten atomically after every change, one sweep at a time under `LEDGER.lock`): per row the state, the client pid, the farm
 job id(s) as soon as the client prints them, start and end, the best score (`0` a hit, `none` nothing better than the start), the result
-folder, the attempts and a note. States: `pending`, `running` (a client, or a recorded job whose end is not known yet), `done`, `failed`
+folder, the attempts, a note and the attempt folder. States: `pending`, `running` (a client, or a recorded job whose end is not known yet), `done`, `failed`
 (retried on a rerun while attempts are left), `stopped` (ended by a signal with the cleanup confirmed; a rerun runs it again).
 
 Resumable: a rerun skips `done` rows and rows out of attempts. A `running` row from a sweep that died (kill -9) is adopted: its client, still
 alive in its own session, is watched through its log until it ends; a client that is gone leaves its log: the result line decides, else the
-recorded job is collected (`permute_farm.py --collect JOB --out <result>`: `partial` = the job still runs, asked again later; gone = run again).
+recorded job is collected (`permute_farm.py --collect JOB --out <result>`: `partial` = no job.txt yet, asked again while the farm shows the job
+active, settled from the partial package once it ended; gone and ended = `failed`, run again; exit 2 = no answer: the job id stays, asked again). A
+row recorded without its pid (the sweep died at the launch) has its gated client stopped and runs again in a new folder.
 
 Safe to stop: SIGINT/SIGTERM stops new launches and sends SIGTERM to every client (each cancels its own job and deletes its folders); a client
 that ends without a confirmed cleanup, or one adopted job, is cancelled here (`farm cancel --wait --timeout 60 ID`, then `farm status` must show
-it ended). A row whose job could not be confirmed ended stays `running` with its job id (the ledger keeps it until a terminal state), and the
+it `cancelled`: `stopped`); a job that ended another way first is
+left `running` with its id for the next run to collect. A row whose job could not be confirmed ended stays `running` with its job id (the ledger keeps it until a terminal state), and the
 exit is 2. `--status` prints the counts per state, the hits and the active jobs.
 
-Exit 0 every row reached `done` or `failed` (see the ledger), 2 setup error or a stop that left a recorded job unconfirmed, 130 stopped cleanly.
+Exit 0 every row reached `done` or `failed` (see the ledger), 2 setup error, a stop that left a recorded job unconfirmed, or rows left `running` after
+`--collect-tries` inconclusive collects, 130 stopped cleanly.
 Tests: `tests/test_permute_sweep.py` (a fake client and a fake ssh/farm; no real farm).
 """
 import argparse
 import csv
 import datetime
 import fcntl
+import hashlib
 import io
 import os
 import re
@@ -45,13 +51,14 @@ import signal
 import subprocess
 import sys
 import time
+import urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 
-FIELDS = ["row", "unit", "func", "seed", "objunit", "state", "pid", "job", "jobs", "start", "end", "score", "result", "attempts", "note"]
+FIELDS = ["row", "unit", "func", "seed", "objunit", "state", "pid", "job", "jobs", "start", "end", "score", "result", "attempts", "note", "work"]
 POOL_RE = re.compile(r"^\s*-?\s*([A-Za-z0-9_]+):([A-Za-z_][A-Za-z0-9_]*)\s*$")
 JOB_SUBMIT_RE = re.compile(r"permute_farm: job (\S+) submitted")
 JOB_RESUB_RE = re.compile(r"permute_farm: resubmitted once: job (\S+)[,;]")
@@ -61,6 +68,10 @@ PREP_RE = re.compile(r"^permute: \S+ \(.*\): permuter directory (\S+)", re.M)
 COLLECT_RE = re.compile(r"^\S+ (\S+) score (\d+|none)( partial)?$", re.M)
 MAX_DEADLINE = 1800
 ACTIVE = frozenset(("queued", "starting", "running"))
+# the launch gate: the client's process waits for GO (written once its pid is in the ledger), so a sweep that dies between the process creation and
+# that record leaves a client that never started its work (it gives up after the gate wait; the next sweep stops it and launches a new attempt)
+GATE = ('go=$1; n=$2; shift 2; i=0; while [ ! -e "$go" ]; do i=$((i+1)); if [ "$i" -gt "$n" ]; then '
+        'echo "permute_sweep: the sweep never released this launch; not started" >&2; exit 97; fi; sleep 0.1; done; exec "$@"')
 
 
 def now():
@@ -142,21 +153,33 @@ class Farm:
         self.rem = ff.Remote(shlex.split(ssh), remote, NoSig(), None)
         self.rem.cancellable = False
 
-    def ended(self, job):
-        """True when the farm shows `job` ended (or has forgotten it), False while it is active, None when the farm cannot be read."""
+    def state(self, job):
+        """(ended, state): ended True when the farm shows `job` ended (or has forgotten it: state None), False while it is active, None when the farm
+        cannot be read."""
         try:
             r = self.rem.statuses("/", [job]).get(job)
         except self.ff.FarmError as e:
             say(f"farm status {job}: {e}")
-            return None
-        return r is None or not (bool(r.get("active")) or r.get("state") in ACTIVE)
+            return None, None
+        if r is None:
+            return True, None
+        return not (bool(r.get("active")) or r.get("state") in ACTIVE), r.get("state")
+
+    def ended(self, job):
+        return self.state(job)[0]
 
     def cancel(self, job):
-        """Cancel `job` and confirm it ended: True/False."""
-        rc, out, err = self.rem.farm("/", f"cancel --wait --timeout 60 {self.ff.q(job)}", timeout=100)
-        if rc != 0:
-            say(f"farm cancel {job}: exit {rc}: {(err or out).strip()[:200]}")
-        return self.ended(job) is True
+        """Cancel `job`: `cancelled` (the farm shows it cancelled), `ended` (it ended another way before the cancel took: done, failed or forgotten; its
+        result is collected later), `unconfirmed` (still active, or the farm cannot be read)."""
+        ended, st = self.state(job)
+        if ended is not True:
+            rc, out, err = self.rem.farm("/", f"cancel --wait --timeout 60 {self.ff.q(job)}", timeout=100)
+            if rc != 0:
+                say(f"farm cancel {job}: exit {rc}: {(err or out).strip()[:200]}")
+            ended, st = self.state(job)
+        if ended is not True:
+            return "unconfirmed"
+        return "cancelled" if st == "cancelled" else "ended"
 
 
 # --- one client -----------------------------------------------------------------------------------------
@@ -179,6 +202,43 @@ def parse_log(text):
     return None, "", "", prepared
 
 
+def ledger_space(ledger):
+    """The work folder of one ledger under the work root: its name and a hash of its absolute path (two ledgers never share a folder)."""
+    p = os.path.abspath(ledger)
+    name = re.sub(r"[^A-Za-z0-9_.-]", "_", Path(p).name)[:40]
+    return f"{name}-{hashlib.sha1(p.encode()).hexdigest()[:10]}"
+
+
+def row_folder(row):
+    """A row's folder name: percent-encoded (`_` stays, `:` `#` `%` `/` do not), so two rows never share one (`a_b:c` and `a:b_c`)."""
+    return urllib.parse.quote(row, safe="")
+
+
+def legacy_workdir(base, row):
+    """The folder of a row in a ledger written before the per-ledger folders (no `work` column): kept so such a ledger still resumes."""
+    return Path(base) / re.sub(r"[^A-Za-z0-9_.-]", "_", row)
+
+
+def marker(work):
+    """What a client's command line holds: its folder as a whole argument (`.../a1` never matches `.../a10`)."""
+    return f"{work} "
+
+
+def find_pids(work):
+    """Live processes whose command line holds the folder `work` (a launch gate or its client)."""
+    out, mark = [], marker(work)
+    for d in Path("/proc").iterdir():
+        if not d.name.isdigit() or int(d.name) == os.getpid():
+            continue
+        try:
+            cmd = (d / "cmdline").read_bytes().replace(b"\0", b" ").decode("utf-8", "replace")
+        except OSError:
+            continue
+        if mark in cmd:
+            out.append(int(d.name))
+    return out
+
+
 def job_ids(text):
     return [m.group(1) for m in JOB_SUBMIT_RE.finditer(text)] + [m.group(1) for m in JOB_RESUB_RE.finditer(text)]
 
@@ -190,6 +250,30 @@ def pid_alive(pid, marker):
     except (OSError, ValueError):
         return False
     return marker in cmd
+
+
+def stop_pid(pid, wait=5.0):
+    """SIGTERM, then SIGKILL after `wait`: True when the process is gone."""
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.kill(pid, sig)
+        except ProcessLookupError:
+            return True
+        except PermissionError:
+            return False
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < wait:
+            try:
+                os.waitpid(pid, os.WNOHANG)
+            except ChildProcessError:
+                pass
+            try:
+                if "State:\tZ" in Path(f"/proc/{pid}/status").read_text(errors="replace"):
+                    return True             # a zombie (not our child): it does nothing more
+            except OSError:
+                return True                 # gone
+            time.sleep(0.05)
+    return False
 
 
 class Client:
@@ -214,7 +298,7 @@ class Client:
         """None while running, else the exit code (-1 for an adopted client: unknown)."""
         if self.proc:
             return self.proc.poll()
-        return None if pid_alive(self.pid, str(self.work)) else -1
+        return None if pid_alive(self.pid, marker(self.work)) else -1
 
     def term(self):
         try:
@@ -229,9 +313,13 @@ class Sweep:
     def __init__(self, a, root=ROOT):
         self.a, self.root = a, Path(root)
         self.ledger = Ledger(a.ledger)
-        self.work = Path(a.work)
+        self.base = Path(os.path.abspath(a.work))
+        self.work = self.base / ledger_space(a.ledger)     # this ledger's own folders: another sweep's rows never land here
         self.clients = {}
         self.orphans = {}           # row -> next check time (a recorded job whose client is gone: collected later)
+        self.partial_ended = {}     # row -> partial replies since the farm showed its job ended
+        self.inconclusive = {}      # row -> collects that could not decide (exit 2: a side not searched, a transport error)
+        self.kept = set()           # rows whose job ended before the stop: left `running` with the job id, collected on the next run
         self.stop = 0
         self._farm = None
 
@@ -257,37 +345,59 @@ class Sweep:
                 self.ledger.rows[row] = r
         self.ledger.save()
 
-    def workdir(self, row):
-        return self.work / re.sub(r"[^A-Za-z0-9_.-]", "_", row)
+    def rowwork(self, row):
+        """The folder of the row's current attempt (the ledger's `work`; a ledger from before that column: the old per-row folder)."""
+        r = self.ledger.rows[row]
+        return Path(r["work"]) if r["work"] else legacy_workdir(self.base, row)
 
     def launch(self, row):
+        """One attempt in a folder of its own, recorded in the ledger before its process exists; the process waits at the gate until its pid is
+        recorded too (record()), so a sweep that dies in between never leaves an unrecorded client at work."""
         r = self.ledger.rows[row]
-        w = self.workdir(row)
-        w.mkdir(parents=True, exist_ok=True)
+        n = int(r["attempts"] or 0) + 1
+        w = self.work / row_folder(row) / f"a{n}"
+        k = 1
+        while w.exists():                       # never reuse a folder: a client of a lost launch may still write there
+            k += 1
+            w = self.work / row_folder(row) / f"a{n}-{k}"
+        self.ledger.set(row, state="running", pid="", work=w, job="", jobs="", start=now(), end="", score="", result="", note="launching", attempts=n)
+        w.mkdir(parents=True)
         a = self.a
         cmd = ["nice", "-n", "10", sys.executable, str(a.client), r["func"], "--unit", r["objunit"], "--time", a.time, "--deadline", str(int(a.deadline)),
                "--cores", str(a.cores), "--mem", a.mem, "--where", a.where, "--workdir", str(w), "--remote", a.remote, "--ssh", a.ssh]
         if a.queue_wait:
             cmd += ["--queue-wait", str(int(a.queue_wait))]
+        gate = ["sh", "-c", GATE, "sh", str(w / "go"), str(max(1, int(a.gate_wait * 10)))]
         log = open(w / "client.log", "w")
         try:
-            p = subprocess.Popen(cmd, cwd=self.root, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+            p = subprocess.Popen(gate + cmd, cwd=self.root, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
         finally:
             log.close()
         self.clients[row] = Client(row, w, proc=p)
-        self.ledger.set(row, state="running", pid=p.pid, job="", jobs="", start=now(), end="", score="", result="", note="",
-                        attempts=int(r["attempts"] or 0) + 1)
+        self.record(row, p.pid)
+        (w / "go").touch()
+
+    def record(self, row, pid):
+        self.ledger.set(row, pid=pid, note="")
 
     def adopt(self):
-        """Rows a dead sweep left `running`: watch a live client, else settle them from the log or the farm."""
+        """Rows a dead sweep left `running`: watch a live client, stop a client still held at the gate, else settle them from the log or the farm."""
         for row, r in self.ledger.rows.items():
             if r["state"] != "running":
                 continue
-            w = self.workdir(row)
-            if r["pid"] and pid_alive(r["pid"], str(w)):
+            w = self.rowwork(row)
+            if r["pid"] and pid_alive(r["pid"], marker(w)):
+                if r["work"]:
+                    (w / "go").touch()          # its pid is recorded: release it if the sweep died before it did
                 self.clients[row] = Client(row, w, pid=r["pid"])
                 self.clients[row].prepared = self.clients[row].started = True
                 say(f"{row}: adopted the running client {r['pid']}")
+            elif not r["pid"] and r["work"] and not r["job"] and not (w / "go").exists():
+                # the sweep died between the process creation and its record: the client never passed the gate (no work done, no job)
+                left = [pid for pid in find_pids(w) if not stop_pid(pid)]
+                note = "launch interrupted before its pid was recorded" + (f"; gated pid(s) {left} could not be stopped (they give up at the gate)" if left else "")
+                self.ledger.set(row, state="stopped", pid="", end=now(), note=note)
+                say(f"{row}: {note}")
             else:
                 self.finish(row, Client(row, w, pid=r["pid"] or 0), rc=-1)
 
@@ -324,30 +434,62 @@ class Sweep:
             self.ledger.set(row, state="failed", pid="", end=now(), note=f"exit {rc}: {tail}" if tail else f"exit {rc}, no output")
 
     def collect(self, row):
-        """A recorded job whose client is gone: fetch its result. True when the row is settled."""
+        """A recorded job whose client is gone: fetch its result. True when the row is settled (or left `running` with its job after
+        `--collect-tries` inconclusive answers)."""
         r = self.ledger.rows[row]
-        out = self.workdir(row) / "collected"
+        out = self.rowwork(row) / "collected"
         out.mkdir(parents=True, exist_ok=True)
         a = self.a
         p = subprocess.run([sys.executable, str(a.client), "--collect", r["job"], "--out", str(out), "--remote", a.remote, "--ssh", a.ssh],
                            cwd=self.root, stdin=subprocess.DEVNULL, capture_output=True, text=True)
         m = COLLECT_RE.search(p.stdout)
-        if p.returncode == 0 and m and not m.group(3):
+
+        def settle_done(note):
             best = sorted(out.glob("output-*-*"), key=lambda d: int(d.name.split("-")[1]) if d.name.split("-")[1].isdigit() else 1 << 30)
-            self.ledger.set(row, state="done", pid="", end=now(), score=m.group(2), result=str(best[0]) if best else str(out), note="collected")
+            self.ledger.set(row, state="done", pid="", end=now(), score=m.group(2), result=str(best[0]) if best else str(out), note=note)
             return True
+
+        if p.returncode == 0 and m and not m.group(3):
+            return settle_done("collected")
         if p.returncode == 0 and m:
-            return False                        # partial: the job still runs
-        ended = self.farm().ended(r["job"])
-        if ended is True:
-            self.ledger.set(row, state="failed", pid="", end=now(), note=f"job {r['job']} ended without a result to collect (collect exit {p.returncode})")
+            # partial = the package has no job.txt: the job still runs, or it ended before writing it (a staging package that survived). The farm decides.
+            ended = self.farm().ended(r["job"])
+            if ended is not True:
+                self.partial_ended.pop(row, None)
+                return False
+            k = self.partial_ended[row] = self.partial_ended.get(row, 0) + 1
+            if k < 2:
+                return False                    # ask once more: the node's copy may still be on its way
+            if m.group(2) != "none":
+                return settle_done(f"collected; job {r['job']} ended without job.txt (its partial result)")
+            self.ledger.set(row, state="failed", pid="", end=now(), note=f"job {r['job']} ended without job.txt and without an output")
             return True
+        if p.returncode == 1:
+            # gone or unknown (permute_farm --collect exit 1: every side searched): failed once the farm shows the job ended
+            if self.farm().ended(r["job"]) is True:
+                self.ledger.set(row, state="failed", pid="", end=now(), note=f"job {r['job']} ended without a result to collect (collect exit 1)")
+                return True
+            return False
+        # exit 2 (a side not searched, a transport error) or anything else: no answer; the job id stays, asked again later
+        k = self.inconclusive[row] = self.inconclusive.get(row, 0) + 1
+        tail = " | ".join((p.stderr or p.stdout).strip().splitlines()[-1:])[:200]
+        if k >= a.collect_tries:
+            self.ledger.set(row, note=f"job {r['job']}: collect inconclusive {k} times (exit {p.returncode}: {tail}); kept `running`: rerun the sweep to collect it")
+            return True
+        self.ledger.set(row, note=f"job {r['job']}: collect inconclusive (exit {p.returncode}), asked again")
         return False
 
     def cancel_row(self, row):
+        """Stop a recorded job at a stop: True when nothing is left unconfirmed. `stopped` only for a confirmed cancellation; a job that ended another
+        way keeps the row `running` with its id, and the next run collects it."""
         r = self.ledger.rows[row]
-        if self.farm().cancel(r["job"]):
+        got = self.farm().cancel(r["job"])
+        if got == "cancelled":
             self.ledger.set(row, state="stopped", pid="", end=now(), note=f"job {r['job']} cancelled by the sweep")
+            return True
+        if got == "ended":
+            self.kept.add(row)
+            self.ledger.set(row, pid="", note=f"job {r['job']} ended before the stop: collected on the next run")
             return True
         self.ledger.set(row, note=f"job {r['job']}: cancel not confirmed; collect or cancel it by hand")
         return False
@@ -386,6 +528,10 @@ class Sweep:
             time.sleep(a.poll)
         if self.stop:
             return self.shutdown()
+        left = [r["row"] for r in self.ledger.rows.values() if r["state"] == "running"]
+        if left:
+            say(f"{len(left)} rows left `running` with their jobs (collect inconclusive): {' '.join(left[:10])}; rerun the sweep to collect them")
+            return 2
         return 0
 
     def shutdown(self):
@@ -406,7 +552,9 @@ class Sweep:
         for row in list(self.orphans):
             if not self.cancel_row(row):
                 ok = False
-        left = [r["row"] for r in self.ledger.rows.values() if r["state"] == "running"]
+        left = [r["row"] for r in self.ledger.rows.values() if r["state"] == "running" and r["row"] not in self.kept]
+        if self.kept:
+            say(f"{len(self.kept)} rows kept `running`: their jobs ended before the stop; the next run collects them")
         if left:
             say(f"{len(left)} rows still `running` in {self.ledger.path} (recorded jobs not confirmed ended): {' '.join(left[:10])}")
         return 130 if ok and not left else 2
@@ -451,6 +599,8 @@ def parse(argv=None):
     ap.add_argument("--poll", type=float, default=5.0, help=argparse.SUPPRESS)
     ap.add_argument("--collect-every", type=float, default=300.0, help=argparse.SUPPRESS)
     ap.add_argument("--stop-wait", type=float, default=600.0, help=argparse.SUPPRESS)
+    ap.add_argument("--gate-wait", type=float, default=120.0, help=argparse.SUPPRESS)
+    ap.add_argument("--collect-tries", type=int, default=12, help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     if not a.status and not a.pool:
         ap.error("POOL is required (or --status)")
