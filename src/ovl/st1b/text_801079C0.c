@@ -685,7 +685,7 @@ void func_80108E2C(StgRec *obj) {
 }
 
 /* fAD = the byte at +0xAC. Copies pos, fix and rot to pos2, fix2 and rot2. If the halfword at +0x4E0 has mask 0x02: func_801093EC(rec). Calls D_8010E908[f09](rec). Then if fAD != the byte at +0xAC: func_800322A8(rec, the byte at +0xAC, 0); else func_80032488(rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x32, 0x2AB, 0). If the halfword at +0x4E0 has mask 0x04 clear: func_80051B68(rec, 1, -1, 0). */
-/* FAKEMATCH(ps1-split, D7, edited body): the 8-byte pos/rot copies through PS1_COPY_BYTES8 (an incompatible Bytes8 view, R1) and the f4E0 flag halfword through PS1_GET_BYTES_HALF (a cast read over the byte area, R1; user 2026-11-19); t, the f4E0 address, is formed before the calls and read after them (D7, refused 2026-11-02); byte identity at b678efb4f is the equivalence proof (no functest) */
+/* FAKEMATCH(ps1-split, D7, edited body): the 8-byte pos/rot copies through PS1_COPY_BYTES8 (an incompatible Bytes8 view, R1) and the f4E0 flag halfword through PS1_GET_BYTES_HALF (a cast read over the byte area, R1; user 2026-11-19); t, the f4E0 address, is formed before the calls and read after them (D7, refused 2026-11-02); functest st1b_func_80108EDC */
 void func_80108EDC(StgRec *obj) {
     StgMove *m;
     /* NEEDED (formlint plain variants): local animation: u8 -> u32: 2 differing lines. local
