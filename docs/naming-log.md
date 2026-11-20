@@ -7277,7 +7277,3 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80068120` → `Scene_draw_color_overlay`. The takeoff step passes the script RGB channels and draw mode. This helper queues a full-screen semitransparent tile and its draw mode in the active ordering table.
 - `func_80068388` keeps its address name. The scene table selects this sub-record state sequence, including its final palette writes. The specific actor or event remains unverified.
 - `func_80068BE4` keeps its address name. The scene table selects this two-step sub-record handler. The actor and purpose of its states 9 and 0xA remain unverified.
-
-### `game.c`
-
-- `func_8001246C` → `Debug_show_crash_report` (proposed). behaviour: the 0xF0000010 event handler draws the saved thread registers and exception cause or a paged RAM/scratchpad dump. FUNCTIONAL, with a registered equivalence fixture.
