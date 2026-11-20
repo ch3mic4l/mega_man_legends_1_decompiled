@@ -2927,7 +2927,8 @@ void func_8011D720(StgRec *r) {
 
 /* Updates an object that a hit can launch along the player's heading.
  * While active, steps clamped velocity and flashes its colour. On a hit
- * or expiry, starts the effect and releases the record. */
+ * or expiry, starts the effect and releases the record.
+ * Same body as st00's func_8010F9F4 (tools/families.py). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_8011D82C(StgRec *r) {
     s32 unused_frame_words[4]; /* unused: the original's frame has these 16 bytes */
@@ -2968,7 +2969,7 @@ void func_8011D82C(StgRec *r) {
     r->f9C = 0;
     if (r->f44 != 0 || r->f46 != 0 || r->f48 != 0) {
         if (r->f03 & 0x80) {
-            /* kept as written: reread `arg0->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
+            /* kept as written: reread `r->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
             ((StgEffectMotionRec *)r)->shape_u = D_8012B6A8[(s8)r->f0F * 2];
             ((StgEffectMotionRec *)r)->shape_v = D_8012B6AA[(s8)r->f0F * 2];
         } else {

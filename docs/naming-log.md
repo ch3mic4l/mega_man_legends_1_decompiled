@@ -7204,6 +7204,8 @@ The C tokens and FAKEMATCH markers compare equal to the scanned master tip.
 - Main `func_8001E968`: proposed `Scene_alloc_spawn_actor` from the class-based pool allocation
   and the kind, script and slot state it initializes. Proposed argument names are `slot`, `kind`,
   `actor_class` and `spawn_data`. `p` refers to the pool record and `act` to the allocated actor.
+- The flag-pair rename reaches 38 tracked source and header files. The spawn-actor rename also
+  reaches the PC fixture and its registry. Both names stay proposals in the comment-only follow-up.
 - The st0e/st13/st14 gate family uses `StgTurnGateRec` to check the player's heading and
   start the use animation. Proposed family name `Stg_turn_gate_step` for `func_8010A2A4`, `func_80105F14` and
   `func_801023E4`. The st13 file is active on lane6.
