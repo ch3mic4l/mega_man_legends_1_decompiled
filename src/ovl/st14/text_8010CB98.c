@@ -1424,11 +1424,9 @@ void St14_boss_update_near_slots(StgRec *boss) {
     } while (i < 6U);
 }
 
-/* flags = the word at +0x4E0 = 0. When func_8004B414(rec) has any of mask 0xF00: flags |= 1. When
- * (s8)f74 == 0: h = func_80048E6C(rec); if h != pos2.y, then only when (s8)pad75[0] == 0: pos =
- * pos2, fix = fix2, flags |= 4; if h == pos2.y: pos.y = h and fix2.y = h << 16. Then, still inside
- * the f74 test, flags |= 2.
- */
+/* Records the boss's collision and ground results in work.flags.
+ * When the ground check runs, copies the measured height or restores
+ * the saved position if the height differs and restoration is enabled. */
 /* FAKEMATCH(D7, edited body): the boss flags address is held across calls (2026-11-18 F3 ruling). */
 void func_8010EFF8(StgRec *rec) {
     u32 *flags = &((St14BossRec *)rec)->work.flags;
@@ -1465,14 +1463,9 @@ void func_8010F8B8(StgRec *arg0);
 void func_8010F8E4(StgRec *arg0);
 void func_8010F900(StgRec *arg0);
 
-/* When func_8010F934(rec) == 0 (else nothing happens): f56 = ((u16)f56 + func_80031BEC(&pos, the
- * player pos, f56, 0x10)) & 0xFFF. When the word at +0x564 >= 0x600: func_8010F900(rec) and
- * return. When f56A == 0 and (u32)f80 <= 0x15F90: func_8010F8E4(rec) and return; when f56A != 0,
- * f56A -= 1. With sub = rec + 0x4E0 and m the halfword at sub + 0x88: when m == 0,
- * func_8010F8B8(rec) and return if f6E != 0, else the halfword = 0x72; when m != 0 it is
- * decremented. When fA4 is 0xC or 0x2A: func_800398F8(0x1E, 0x64, 0xFA0, &pos) and
- * func_8001A050(0x198, &pos). Last, func_8002FEA4(rec, f44, f46, f48).
- */
+/* Turns the boss toward the player after the hit check. Distance and
+ * cooldowns can switch it to another action. Animation frames cue
+ * an effect and positional sound before the movement step. */
 /* FAKEMATCH(D7, edited body): the player address is formed before the hit check for the later turn (2026-11-18 F3 ruling). */
 void func_8010F110(StgRec *rec) {
     St14Area4E0 *sub = &((St14BossRec *)rec)->work;
@@ -1520,15 +1513,9 @@ void func_8010F110(StgRec *rec) {
     }
 }
 
-/* When fA7 != 0: func_8010F888(rec) and return. Then on fA4: 0x12 sets f44 = 0x400; 0x15 calls
- * func_8001A050(0x19C, &pos), sets f44 = (the halfword at +0x56C + 1) * 0x140 and the words at
- * +0x54C and +0x550 to byte +0xA of the record whose address is the word at D_8009884C + f02 *
- * 4, | 0x01000000; 0x20 calls func_8001A050(0x19D, &pos) and func_800398F8(0x1E, 0x64, 0x1388,
- * &pos). With sub = rec + 0x4E0, when fA4 == 0x28 or any of the 6 words at sub + 0x3C + i * 8
- * has mask 0x02000000: f44 = 0 and the words at sub + 0x6C and sub + 0x70 = 0. When f44 != 0:
- * f56 = (f56 + func_80031BEC(&pos, the player pos, f56, 0x30)) & 0xFFF, then func_8002FEA4(rec,
- * f44, f46, f48).
- */
+/* Steps the boss's attack movement. Animation frames cue sounds,
+ * an effect, and changes to speed and target words. A marked target
+ * slot or the stop frame halts movement. While moving, turns toward the player. */
 /* FAKEMATCH(D7, edited body): the player address is held across earlier calls for the later turn (2026-11-18 F3 ruling). */
 void func_8010F268(StgRec *rec) {
     PL_WORK *pl;
@@ -1916,19 +1903,9 @@ void func_8010FBB8(StgRec *rec) {
 void Stg_integrate_clamped_velocity(StgRec *arg0);
 void func_801108A0(StgRec *arg0, StgFx *arg1);
 
-/* When f9C has mask 0x20000000: f44 = (-rsin(player yaw) * 0x20) >> 4, f46 = -0x1000, f48 =
- * (-rcos(player yaw) * 0x20) >> 4, state = 1, f9C = 0. Else when state != 0 and f9C has any of
- * mask 0x1C000000, or state == 0 and f9C has any of mask 0x1A000000, the kill sequence runs
- * and returns: f9C = 0; fx = func_80031618(), and when it is not NULL func_801108A0(rec, fx); f00 =
- * 0; func_800318D8(rec). Without a kill, f9C = 0. When f03 has no mask 0x01: the same kill
- * sequence (and return) when f7C != 0; when f03 has mask 0x01, f7C = 0. Then: the fix words at +0x1C are copied to
- * +0x34 and pos
- * to +0x2C, f8C = 0x2C808080, the bytes at +0x96 and +0x97 = D_80115E48 and D_80115E4A when f03
- * has mask 0x80, else D_80115E30 and D_80115E32, indexed by (s8)f0F * 2. Stg_integrate_clamped_velocity(rec),
- * func_80030150 on (+0x34, +0x2C) and on (+0x1C, +0x14). When func_80110510(rec) is nonzero (the
- * result << 0x10): f08 = 3, f0D = 0. When (u8)f0C >= 0x96: f08 = 3, f0D = 0; else f0C +=
- * 1. Last: the halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z, and the byte at +0x76
- * = 0. */
+/* Launches the object along the player's heading or releases it in
+ * response to contact flags. While active, saves the position, steps
+ * clamped velocity and updates the effect position until a hit or timeout. */
 /* FAKEMATCH(frame-pad, D7, edited body): unused local sizes the original frame (2026-11-07), and the player yaw address is held across rsin for rcos (2026-10-26). */
 void func_8010FDB0(StgRec *rec) {
     s16 *yaw;
@@ -2056,13 +2033,10 @@ void func_80110024(StgRec *rec) {
 }
 
 extern s16 D_800B5206[];
-/* State 1 of the record's other handler row (see func_8010F674, of which this is the variant without the +0x7C and flag-1 test): the flags +0x9C decide.
- * Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48 = -sin/-cos * 32 >> 4, +0x46 = -0x1000, states +8 and +0xA = 1, +0x4E = 0x200).
- * Else any hit flag (0x1C000000 in state 1, 0x1A000000 in state 0) ends the record: effect func_801108A0, byte +0 = 0 and func_800318D8. Otherwise
- * the shape bytes +0x96/+0x97 come from the frame tables (as in func_8010F47C) while the speeds +0x44/+0x48 are not both 0, +0x34/+0x2C take the
- * positions, Stg_integrate_clamped_velocity steps, func_80110510 may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
- * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
- * The same function as st00's func_8010F9F4 (identical asm: tools/families.py). */
+/* Updates an object that a hit can launch along the player's heading.
+ * Steps clamped velocity and flashes the colour while active. On a hit
+ * or expiry, starts the effect and releases the record.
+ * Same body as st00's func_8010F9F4 (tools/families.py). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_80110130(StgRec *rec) {
     s32 unused_frame[4]; /* unused: the original's frame has these 16 bytes */
