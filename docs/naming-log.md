@@ -7325,3 +7325,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80013E0C` → `Title_message_step`. behaviour: kind 6 in `Title_state_handlers` opens the text from `D_8008CB64` and returns to the menu on pad bit 0x08 or the option flag 0x40000000.
 - `D_80080894` → `Boot_task_handlers`. behaviour: `func_800131FC` selects the boot handler with the state byte of `TaskStateRec`.
 - `D_80080950` → `Title_state_handlers`. behaviour: `func_80013420` selects the current title handler with the state byte of `TaskRec`, including kind 4 `Title_menu_step`.
+
+### `game_8001F23C.c`
+
+- `func_8001F3C8` → `Stage_step_without_counters` (proposed). behaviour: alternate of `Stage_main_step` without its frame counters; runs the stage step and sound, pool and player housekeeping. Dispatcher references reach decomp's `game_800155A4.c`. `PS1_SET_BYTE_QUAD` clears the four bytes at `PL_WORK+8` in a linked word store.
+- `func_8001F9AC` → kept. behaviour: selector in `D_80089820`, reached on Continue (`docs/pc-card-t9.md`); writes a halfword selected by scene flags and the saved selector at `Game_work+0x52`. The destination is the first Downtown entry in the stage sound-file table, read by `Stage_main_step` before `Cd_enqueue_7_file`.
+- `func_8001F5E4` → `Stage_sync_player_sounds` (proposed). behaviour: queues one of three sound IDs when the corresponding player setting selects a different ID. Its callers include `Stage_main_step` and decomp's `game_800155A4.c`.
+- `func_8001F6C4` → `Stage_queue_sound_file` (proposed). behaviour: chooses the requested stage's bank or the entry-specific ID and queues its file if the chosen sound is new; also called from decomp's `game_800485E4.c`.
+- `func_8001F740` → `Stage_refresh_entry_tables`. behaviour: both main step variants refresh stage halfword lists via `Stage_copy_halfwords` and then call the active stage's setup entry in `D_8008980C`.

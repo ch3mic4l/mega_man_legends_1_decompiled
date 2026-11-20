@@ -317,3 +317,4 @@ Title_continue_step = 0x80013CA0; // type:func
 Title_message_step = 0x80013E0C; // type:func
 Boot_task_handlers = 0x80080894;
 Title_state_handlers = 0x80080950;
+Stage_refresh_entry_tables = 0x8001F740; // type:func

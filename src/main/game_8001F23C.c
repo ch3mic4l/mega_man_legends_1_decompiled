@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ps1ptr.h"
+#include "ps1ops.h"
 #include "vararg.h"
 #include "debugtext.h"
 #include "objhdr.h"
@@ -55,7 +56,7 @@ extern s16 D_800C1B7A[]; /* Game_work's sound_entry (+0x6A) by its own symbol, a
 extern u16 D_800896D4[]; /* per stage */
 extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 extern u32 D_80089714[]; /* per stage: PS1 code address of the stage's step */
-void func_8001F740(void);
+void Stage_refresh_entry_tables(void);
 void func_80019F94(s32 arg0);
 void func_800177CC(void *first, void *last);
 void func_8001D888(s32 arg0);
@@ -79,7 +80,7 @@ s32 Stage_main_step(void) {
     u8 mode; /* the mode byte, read once for both tests (as s32 or u32: 15 differing lines, formlint) */
     StepWork *w = &D_800C1B10;
 
-    func_8001F740();
+    Stage_refresh_entry_tables();
     func_80019F94(D_800896D4[stage]);
     last = D_800C1B10.sound_bank;
     id = PS1_P(s16, D_800893BC[stage])[0];
@@ -125,20 +126,20 @@ void func_800179FC(void);
 
 /* Stage main step of the second kind (Stage_main_step without the frame counters): unless D_800C356C is -1 queues the stage's second sound id
  * when it changed, runs the sound/pool upkeep, calls the stage's step, clears the player's flags and bytes +0x170/+0x171 by mode byte +0x44E,
- * then the per-frame calls; returns 0. w is the typed StepWork view of Game_work (sound_entry, b7E). */
+ * then the per-frame calls. The `work` view holds the remembered sound entry and the byte cleared after the per-frame calls. */
 s32 func_8001F3C8(void) {
     s32 stage = Game_stage[0];
     s32 entry = D_800C1B61[0];
-    StepWork *w = &D_800C1B10;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 snd;
+    StepWork *work = &D_800C1B10;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 sound_id;
 
-    func_8001F740();
+    Stage_refresh_entry_tables();
     if (D_800C356C[0] != -1) {
-        snd = PS1_P(s16, D_800893BC[stage])[entry + 1];
-        if (snd >= 0 && w->sound_entry != snd) {
-            Cd_enqueue_6(snd);
-            w->sound_entry = snd;
+        sound_id = PS1_P(s16, D_800893BC[stage])[entry + 1];
+        if (sound_id >= 0 && work->sound_entry != sound_id) {
+            Cd_enqueue_6(sound_id);
+            work->sound_entry = sound_id;
         }
         func_8001F5E4();
         func_8001D888(0);
@@ -149,21 +150,21 @@ s32 func_8001F3C8(void) {
     if (D_800C4C48[0] == 0) {
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 0;
         if (D_800C356C[0] != -1) {
-            *(u32 *)((u8 *)pl + 8) = 0; /* PS1-layout: kind and the three bytes after it as one word */
-            pl->fBD &= 0xBF;
+            PS1_SET_BYTE_QUAD(player->kind, player->f09, player->f0A, player->f0B, 0, 0, 0, 0);
+            player->fBD &= 0xBF;
         }
     }
-    if (*(s8 *)&pl->f44E >= 0) { /* signed loads (lb), as the asm; NEEDED: the plain reread changes 20 listing lines, 440 -> 452 B */
-        if (*(s8 *)&pl->f44E != 0) {
-            if (pl->f44F != 0) {
-                pl->f170 = pl->f172;
+    if (*(s8 *)&player->f44E >= 0) { /* signed loads (lb), as the asm; NEEDED: the plain reread changes 20 listing lines, 440 -> 452 B */
+        if (*(s8 *)&player->f44E != 0) {
+            if (player->f44F != 0) {
+                player->f170 = player->f172;
             } else {
-                pl->f170 = 0;
+                player->f170 = 0;
             }
-            pl->f171 = pl->f173;
+            player->f171 = player->f173;
         } else {
-            pl->f170 = 0;
-            pl->f171 = 0;
+            player->f170 = 0;
+            player->f171 = 0;
         }
     }
     func_8002CFA4();
@@ -171,7 +172,7 @@ s32 func_8001F3C8(void) {
     Nearobj_state_clear();
     func_800629E0();
     func_800179FC();
-    w->b7E = 0;
+    work->b7E = 0;
     func_8001DCD0(0x1FF);
     return 0;
 }
@@ -227,12 +228,12 @@ extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, the
 /* Queues the request's sound file: the bank id of the table D_800893BC[D_800C356E] when it is not the loaded one (D_800C1B78), else the entry's
  * id (+1 + D_800C356F) when it is not negative and not the second id loaded (D_800C1B7A). */
 void func_8001F6C4(void) {
-    s16 *tab = PS1_P(s16, D_800893BC[D_800C356E[0]]);
-    s32 id = tab[0];
+    s16 *stage_sound_ids = PS1_P(s16, D_800893BC[D_800C356E[0]]);
+    s32 id = stage_sound_ids[0];
     s32 entry = D_800C356F[0];
 
     if (D_800C1B78[0] == id) {
-        id = tab[entry + 1];
+        id = stage_sound_ids[entry + 1];
         if (id < 0 || D_800C1B7A[0] == id) {
             return;
         }
@@ -245,8 +246,9 @@ extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing 
 extern u32 D_8008980C[]; /* per stage: PS1 code address of the stage's routine */
 void Stage_copy_halfwords(s32 stage);
 
-/* Stage_copy_halfwords(Game_stage[0]), then calls the routine D_8008980C[Game_stage[0]]. */
-void func_8001F740(void) {
+/* Refreshes the stage's configured halfword lists before running the stage-specific callback in D_8008980C.
+ * Both variants of the main stage step call this before their scene logic. */
+void Stage_refresh_entry_tables(void) {
     Stage_copy_halfwords(Game_stage[0]);
     PS1_FN(StageFn, D_8008980C[Game_stage[0]])();
 }
@@ -362,45 +364,45 @@ extern s16 D_800981E2;
  * otherwise 0x4A; 1 gives 0x4D; 2 to 5 give 0x50; 6 and 7 give 0x51; 11 gives 0x53; any other
  * value gives 0x52. */
 void func_8001F9AC(void) {
-    s32 v;
+    s32 table_value;
 
     if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
-        v = 0x4F;
+        table_value = 0x4F;
     } else if (Sce_flag_test(0x212) != 0 && Sce_flag_test(0x213) == 0) {
-        v = 0x4E;
+        table_value = 0x4E;
     } else if (Sce_flag_test(0x200) != 0) {
-        v = 0x4C;
+        table_value = 0x4C;
     } else {
         switch (D_800C1B62[0]) {
         case 0:
             if (Sce_flag_test(2) != 0 && Sce_flag_test(1) == 0) {
-                v = 0x4B;
+                table_value = 0x4B;
             } else {
-                v = 0x4A;
+                table_value = 0x4A;
             }
             break;
         case 1:
-            v = 0x4D;
+            table_value = 0x4D;
             break;
         case 2:
         case 3:
         case 4:
         case 5:
-            v = 0x50;
+            table_value = 0x50;
             break;
         case 6:
         case 7:
-            v = 0x51;
+            table_value = 0x51;
             break;
         case 11:
-            v = 0x53;
+            table_value = 0x53;
             break;
         default:
-            v = 0x52;
+            table_value = 0x52;
             break;
         }
     }
-    D_800981E2 = v;
+    D_800981E2 = table_value;
 }
 
 extern s16 D_800981EE, D_800981F2; /* two halfwords of the stage's table */
