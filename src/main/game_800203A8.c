@@ -192,18 +192,17 @@ void func_800203A8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800203A8);
 #endif
 
-/* The number formatter (the debug text's %d %x ...): writes value in base (flags & 0xF) + 1 at buf, least significant digit first into a 32-byte stack buffer
- * (so at most 32 digits and prefix: a longer number overruns the buffer, in the original too), then the prefix character (flags bits 4..11, flag 0x4000000 set) after the
- * digits, then copies them back to front: flag 0x8000000 takes the absolute value, 0x80000000 pads with spaces on the right, 0x40000000 with zeros on the left (the prefix
- * first), else with spaces on the left. Returns the width when it padded, else the number of characters written. */
+/* Format a value for the debug text writer. Collect digits and an optional
+ * sign or prefix in reverse order, then write them with the requested padding.
+ * The encoded base and prefix come from the internal formatter's conversion flags. */
 extern u8 D_80097C64[]; /* the digit characters */
 
-s32 func_800207F8(u32 flags, u32 value, u32 buf, s32 width) {
-    u8 tmp[32];
-    u8 *dst = PS1_P(u8, buf);
-    s16 n; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
+s32 func_800207F8(u32 flags, u32 value, u32 destination, s32 width) {
+    u8 reverse_digits[32];
+    u8 *dst = PS1_P(u8, destination);
+    s16 digit_count; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     s16 pad;
-    s16 save; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
+    s16 remaining; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     u32 base;
 
     if (flags & 0x8000000) {
@@ -211,57 +210,57 @@ s32 func_800207F8(u32 flags, u32 value, u32 buf, s32 width) {
             value = ~value + 1;
         }
     }
-    n = 0;
+    digit_count = 0;
     base = (flags & 0xF) + 1;
     do {
-        tmp[n++] = D_80097C64[value % base];
+        reverse_digits[digit_count++] = D_80097C64[value % base];
         value = value / base;
     } while (value != 0);
     if (flags & 0xFF0) {
-        tmp[n++] = (flags & 0xFF0) >> 4;
+        reverse_digits[digit_count++] = (flags & 0xFF0) >> 4;
         flags |= 0x4000000;
     }
-    if (width - n > 0) {
+    if (width - digit_count > 0) {
         if ((s32)flags < 0) {
-            save = n;
-            if (n > 0) {
+            remaining = digit_count;
+            if (digit_count > 0) {
                 do {
-                    *dst++ = tmp[--n];
-                } while (n > 0);
+                    *dst++ = reverse_digits[--digit_count];
+                } while (digit_count > 0);
             }
-            while (n++ < width - save) {
+            while (digit_count++ < width - remaining) {
                 *dst++ = ' ';
             }
             return width;
         }
-        pad = width - n;
+        pad = width - digit_count;
         if (flags & 0x40000000) {
             if (flags & 0x4000000) {
-                *dst++ = tmp[--n];
+                *dst++ = reverse_digits[--digit_count];
             }
-            save = pad;
-            while (save-- > 0) {
+            remaining = pad;
+            while (remaining-- > 0) {
                 *dst++ = '0';
             }
         } else {
-            save = pad;
-            while (save-- > 0) {
+            remaining = pad;
+            while (remaining-- > 0) {
                 *dst++ = ' ';
             }
         }
-        if (n > 0) {
+        if (digit_count > 0) {
             do {
-                *dst++ = tmp[--n];
-            } while (n > 0);
+                *dst++ = reverse_digits[--digit_count];
+            } while (digit_count > 0);
         }
         return width;
     }
     width = 0;
-    if (n > 0) {
+    if (digit_count > 0) {
         do {
-            *dst++ = tmp[--n];
+            *dst++ = reverse_digits[--digit_count];
             width++;
-        } while (n > 0);
+        } while (digit_count > 0);
     }
     return width;
 }

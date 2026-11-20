@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x800207F8` | `Debug_text_format_number` | func (proposed) | Behaviour (m7-mainname1 r1). The numeric conversion branch of func_8001FE38 supplies the encoded base, prefix, width and destination cursor. The call is in the FAKEMATCH(ps1-varargs) body, which keeps its original tokens. |
 | `0x80019760` | `Load_screen_transform_points` | func | Code: the loading spin step func_80018534 sets angle and scale and consumes the transformed quad corners from D_80099190. |
 | `0x8001AC58` | `Sound_command_start_sep` | func | Behaviour (m7-mainname1 r1). D_80082C64[1] handles sound command rows of kind 1. It resolves a bank and SEP, compares the slot priority, and calls SsSepOpen and SsSepPlay. |
 | `0x8003E4A8` | `Actor_action_clear_obstruction` | func | Behaviour (m7-mainname1 r1). `D_80089FA4[0xA]` is selected by the nonzero direction from map probe `func_8004AF28` in `Actor_action_step`. Moves the actor in that direction and advances once the probe clears. |
