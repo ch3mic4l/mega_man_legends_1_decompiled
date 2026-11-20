@@ -160,43 +160,43 @@ void Actor_stage_reset(void *actor, s32 restore_save) {
     }
 }
 
-extern u16 D_800C0C26[], D_800C0F96[], D_800C0FE6[]; /* rows of Game_work (outside the gp window: []); four halfwords each at +0, +4, +6, +8 */
+extern u16 D_800C0C26[], D_800C0F96[], D_800C0FE6[]; /* first pad input and two scripted input rows; [] keeps absolute addressing */
 void func_8003C418(void *rec);
 
-/* Player record i of D_800B51B0, and its pose halfwords +0x11C..+0x122 (not named in PL_WORK yet). */
+/* Player record i of D_800B51B0, and its input halfwords +0x11C..+0x122 (not named in PL_WORK yet). */
 #define PL(i) (((PL_WORK *)D_800B51B0)[i])
-#define PL_POSE16(i, o) (*(u16 *)((u8 *)&PL(i) + 0x11C + (o))) /* PS1-layout */
-#define PL_POSE32(i, o) (*(u32 *)((u8 *)&PL(i) + 0x11C + (o))) /* PS1-layout */
-/* Copies the four halfwords of a table row (at +0, +4, +6, +8) to player i's pose halfwords. */
-#define SET_POSE(i, row) \
-    (PL_POSE16(i, 0) = (row)[0], PL_POSE16(i, 2) = (row)[2], PL_POSE16(i, 4) = (row)[3], PL_POSE16(i, 6) = (row)[4])
-#define CLEAR_POSE(i) (PL_POSE32(i, 0) = 0, PL_POSE32(i, 4) = 0)
+#define PL_INPUT16(i, o) (*(u16 *)((u8 *)&PL(i) + 0x11C + (o))) /* PS1-layout */
+#define PL_INPUT32(i, o) (*(u32 *)((u8 *)&PL(i) + 0x11C + (o))) /* PS1-layout */
+/* Copies the four halfwords of an input row (at +0, +4, +6, +8) to player i. */
+#define SET_INPUT(i, row) \
+    (PL_INPUT16(i, 0) = (row)[0], PL_INPUT16(i, 2) = (row)[2], PL_INPUT16(i, 4) = (row)[3], PL_INPUT16(i, 6) = (row)[4])
+#define CLEAR_INPUT(i) (PL_INPUT32(i, 0) = 0, PL_INPUT32(i, 4) = 0)
 /* The first player's position, fix and rotation back from the saved copies, and bit 4 of fBD cleared. */
 #define RESTORE_SAVED() \
     (PL(0).pos = PL(0).savedPos, PL(0).fix = PL(0).savedFix, PL(0).rot = PL(0).savedRot, PL(0).fBD &= 0xEF)
 
-/* For each of the two players' actor records (whose flags at +0 and +6 have bit 0 in common): picks the pose halfwords from a table row by
- * the state byte fBD (bit 6: zeroed; bit 5: the second row; else the first), and, for the first player only, unless the first row was taken,
- * when bit 4 is set takes back the saved position, fix and rotation (savedPos, savedFix, savedRot) and clears the bit; then calls
- * func_8003C418. Each field is written through the record, as the asm reaches it: by its own absolute address. The bit-4 test is written in
- * both arms, which cc1 merges (one test after the if: 4 differing lines; two calls of func_8003C418: 89 lines, 616 against 604 B). */
-void func_8003C07C(void) {
-    s32 st;
+/* Game_step_frame calls this for live players. Copies a pad or scripted input row into
+ * each player record, or clears the input. Restores player 0's saved pose when requested
+ * on the scripted or cleared path, then advances the player mode and animation. */
+/* The status tests and calls follow the original's merged control flow: one restore
+ * test after the if costs 4 listing lines; two separate mode calls cost 89 lines (604 -> 616 B). */
+void Player_step_input(void) {
+    s32 input_flags;
 
     if ((s8)PL(0).f00 & PL(0).f06 & 1) {
-        st = PL(0).fBD;
-        if (!(st & 0x40)) {
-            if (!(st & 0x20)) {
-                SET_POSE(0, D_800C0C26);
+        input_flags = PL(0).fBD;
+        if (!(input_flags & 0x40)) {
+            if (!(input_flags & 0x20)) {
+                SET_INPUT(0, D_800C0C26);
             } else {
-                SET_POSE(0, D_800C0F96);
-                if (st & 0x10) {
+                SET_INPUT(0, D_800C0F96);
+                if (input_flags & 0x10) {
                     RESTORE_SAVED();
                 }
             }
         } else {
-            CLEAR_POSE(0);
-            if (st & 0x10) {
+            CLEAR_INPUT(0);
+            if (input_flags & 0x10) {
                 RESTORE_SAVED();
             }
         }
@@ -204,31 +204,31 @@ void func_8003C07C(void) {
     }
     if ((s8)PL(1).f00 & PL(1).f06 & 1) {
         if (!(PL(1).fBD & 0x40)) {
-            SET_POSE(1, D_800C0FE6);
+            SET_INPUT(1, D_800C0FE6);
         } else {
-            CLEAR_POSE(1);
+            CLEAR_INPUT(1);
         }
         func_8003C418(&PL(1));
     }
 }
 
-void func_8003C4EC(u8 *rec);
+void Actor_frame_update(u8 *rec);
 
 /* For each of the two player records (Player_work, 0x5F4 bytes apart) that is live (bit 0 of the flag byte and of the mask byte at +6): updates
- * it with func_8003C4EC, and unless the bytes at +0x449 and +0x110 are set starts func_800341BC on the record's +0x3E8 block with the
+ * it with Actor_frame_update, and unless the bytes at +0x449 and +0x110 are set starts func_800341BC on the record's +0x3E8 block with the
  * record's byte +1 and its +0x188 block (the second record passes 0x2000 where the first passes 0).
  * The two records written out, as the asm has them: cc1 reaches each field of D_800B51B0[i] by its own absolute address (D_800B51B6,
  * D_800B55F9, ...) and keeps only the record's address in s0. As a loop over a record pointer: 69 differing lines, 200 against 320 B; unrolled
  * through one record pointer: 4 lines. */
 void Player_records_update(void) {
     if ((s8)PL(0).f00 & PL(0).f06 & 1) {
-        func_8003C4EC((u8 *)&PL(0));
+        Actor_frame_update((u8 *)&PL(0));
         if ((s8)PL(0).f449 == 0 && (s8)PL(0).f110 == 0) {
             func_800341BC((u8 *)&PL(0) + 0x3E8, 0x20, 0, 0, ((u8 *)&PL(0))[1], (u8 *)&PL(0) + 0x188, 0x02000000, 0x800000, 0); /* PS1-layout */
         }
     }
     if ((s8)PL(1).f00 & PL(1).f06 & 1) {
-        func_8003C4EC((u8 *)&PL(1));
+        Actor_frame_update((u8 *)&PL(1));
         if ((s8)PL(1).f449 == 0 && (s8)PL(1).f110 == 0) {
             func_800341BC((u8 *)&PL(1) + 0x3E8, 0x20, 0, 0x2000, ((u8 *)&PL(1))[1], (u8 *)&PL(1) + 0x188, 0x02000000, 0x800000, 0); /* PS1-layout */
         }
@@ -293,19 +293,13 @@ void func_8002D004(s32 rec, u32 cell_a, u32 cell_b);
 void func_800329D4(void *rec);
 void Actor_pose_build(void *rec);
 
-/* The per-frame update of a player record: the state byte +0x74 (1 = standing on something, 0 = free) and its two neighbours (+0x75, +0x76),
- * the action bytes +8, +9, +0xA. In order: a jump pressed (+0x7C bit 0x2000) in action 7 or 8 below phase 4 starts sound 0x15 and phase 4;
- * actions 1 and 2 with +0x76 set (and action 3) call func_80053158 / func_8005331C with the word +0xC0; with Sce_flag_test(0x200) zero,
- * func_80050C2C; in action 1 or 2 with +0x74 and +0x76 clear the height +0x16 is compared with the floor at func_80048E6C minus the halfword
- * at +0xA of the block +0x78: more than 0x20 above it starts the fall (action 7, phase 4, +0x74 = 1, with sounds 0x8E and 0x8F when leaving
- * action 3 before phase 5 and func_800394AC when leaving action 0xE), below it the height snaps up to the floor (+0x20 gets the 16.16 value);
- * func_8004B414 negative resets the position from the saved one (+0x2C..+0x3C) and clears the state; then the pose (func_8002D004,
- * func_800329D4, Actor_pose_build) and, with the flag bit 2, func_8002C794. The record is accessed at raw byte offsets.
- * Proposed name: Actor_frame_update (not renamed: consumers in another lane's files). */
+/* Player_records_update calls this for each live actor. Applies attachment and floor
+ * collision, starts a fall or snaps to the floor as needed, and restores the saved position
+ * if the move fails. Then updates the animation data and builds the actor's pose. */
 /* PS1-layout */
-void func_8003C4EC(u8 *rec) {
-    s32 y;
-    s32 floor;
+void Actor_frame_update(u8 *rec) {
+    s32 actor_height;
+    s32 floor_height;
 
     if (*(s8 *)(rec + 0x74) == 1 && (*(u16 *)(rec + 0x7C) & 0x2000) && (u8)(rec[9] - 7) < 2 && rec[0xA] < 4) {
         Actor_anim_request(rec, 0x15, 0, 1);
@@ -323,9 +317,9 @@ void func_8003C4EC(u8 *rec) {
         func_80050C2C(rec);
     }
     if ((u8)(rec[8] - 1) < 2 && (*(u32 *)(rec + 0x74) & 0xFF00FF) == 0) {
-        y = *(s16 *)(rec + 0x16);
-        floor = func_80048E6C(rec) - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA);
-        if (y < floor - 0x20) {
+        actor_height = *(s16 *)(rec + 0x16); /* PS1-layout */
+        floor_height = func_80048E6C(rec) - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA); /* PS1-layout */
+        if (actor_height < floor_height - 0x20) {
             if (*(s8 *)(rec + 0x75) == 0) {
                 if (rec[9] == 0xE) {
                     func_800394AC();
@@ -344,9 +338,9 @@ void func_8003C4EC(u8 *rec) {
                 rec[0x111] = 0;
             }
             rec[0x74] = 1;
-        } else if (*(s16 *)(rec + 0x16) < floor) {
-            *(s16 *)(rec + 0x16) = floor;
-            *(s32 *)(rec + 0x20) = (u32)floor << 16; /* PS1-layout */
+        } else if (*(s16 *)(rec + 0x16) < floor_height) { /* PS1-layout */
+            *(s16 *)(rec + 0x16) = floor_height; /* PS1-layout */
+            *(s32 *)(rec + 0x20) = (u32)floor_height << 16; /* PS1-layout */
         }
     }
     if (func_8004B414(rec) < 0) {

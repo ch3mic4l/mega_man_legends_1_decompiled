@@ -389,7 +389,7 @@ void func_800331A0(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos);
  * at scratchpad 0x120 and 0x1A0, their offsets from the bone-vector table whose address is the word D_800DD600; func_800331A0 chains them bone by
  * bone with the matrix stack (func_800333B4 pushes the matrix at scratchpad 0xC0, func_8003340C pops it). Bones 8..14 always take the first frame;
  * the mode halfword +0x106 (0..3) picks the frame for bones 0..1, 2..4 and 5..7 (0 all first, 3 all second). Bone 1 also turns by five times the
- * halfword +0xB4, and the point -0x96 up from bone 1 is stored at +0x420. Callers: Actor_anim_start, the tick func_8003234C and func_8003C4EC; which
+ * halfword +0xB4, and the point -0x96 up from bone 1 is stored at +0x420. Callers: Actor_anim_start, the tick func_8003234C and Actor_frame_update; which
  * bone is which body part is not read here. */
 
 #define POSE_BONE(off) PS1_P(SVECTOR, bone_table + (off))

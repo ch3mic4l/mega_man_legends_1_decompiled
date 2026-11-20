@@ -4562,7 +4562,7 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052B04);
 #endif
 
-/* Moves the player record `rec` along with the record `o` it is attached to (called with the word +0xC0 by func_8003C4EC in actions 1 and 2 with +0x76 set; o is skipped when its byte +1 is 0x80 or more): rec's fixed-point position
+/* Moves the player record `rec` along with the record `o` it is attached to (called with the word +0xC0 by Actor_frame_update in actions 1 and 2 with +0x76 set; o is skipped when its byte +1 is 0x80 or more): rec's fixed-point position
  * (+0x1C) becomes the old one plus o's (+0x1C) minus o's (+0x34), where, when o's word +0x54 has bits in 0x0FFF0FFF, the old position is first turned about o's point +0x34 by the inverse of o's angles
  * (+0x5C, RotMatrix) and then by o's angles (+0x54, RotMatrixYXZ) through func_800301A8; func_80030150 rounds it to the halfwords (+0x14), and rec's angle (+0x56) takes up o's turn (+0x56 minus +0x5E). */
 void func_80053158(u8 *rec, u8 *o) {
@@ -4598,7 +4598,7 @@ void func_80053158(u8 *rec, u8 *o) {
     }
 }
 
-/* The same carry as func_80053158 for the second position of the player record `rec` (called with the word +0xC0 by func_8003C4EC in action 3 with +0x76 set; o is skipped when its byte +1 is
+/* The same carry as func_80053158 for the second position of the player record `rec` (called with the word +0xC0 by Actor_frame_update in action 3 with +0x76 set; o is skipped when its byte +1 is
  * 0x80 or more): the fixed-point position at +0x428 becomes the old one plus o's (+0x1C) minus o's (+0x34), turned about o's point first when o's word +0x54 has bits in 0x0FFF0FFF (the inverse of
  * o's angles at +0x5C by RotMatrix, then o's angles at +0x54 by RotMatrixYXZ, through func_800301A8); func_80030150 rounds it to the halfwords at +0x438, and the halfword +0x442 takes up o's turn
  * (+0x56 minus +0x5E). */

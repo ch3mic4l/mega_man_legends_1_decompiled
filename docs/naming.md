@@ -95,7 +95,7 @@ The SELECT screen of the play path (main state 7, `func_80016528`) shows the sta
 | `main 0x800423A0` | `Actor_action_flags_reset` | func | m7-namesmain1 r1: behaviour: clears the action flags +0x174/+0x177/bit 0 of +0x175 and saves the wanted animation and phase. |
 | `main 0x800425FC` | `Actor_pad_masks_load` | func | m7-namesmain1 r1: behaviour: loads a row of the pad-mask table D_8008A04C into the record's mask words (+0x124) and derives the combined masks. |
 | `main 0x80042094` | `Actor_aim_turn_step` (proposed) | func | m7-namesmain1 r1: FUNCTIONAL; the R2 (aim) turn step by the left / right button pairs. |
-| `main 0x8003C4EC` | `Actor_frame_update` (proposed) | func | m7-namesmain1 r1: the per-frame update of a player record (collision, fall, pose); not renamed: consumers in lane3's game_8002D004.c / game_800485E4.c. |
+| `0x8003C4EC` | `Actor_frame_update` | func | behaviour: Player_records_update calls it for both live players; checks floor and movement and runs Actor_pose_build. |
 | `main 0x80042314` | `Actor_work_clear` (proposed) | func | m7-namesmain1 r1: clears the record's work fields; not renamed: a consumer in lane3's game_800485E4.c. |
 | `0x8005DE28` | `Map_stage_marker_draw` | func | behaviour: uses the cursor and stage origin to draw the marker and frame. MATCHING. [m7-retry36b r1](naming-log.md#m7-retry36b-r1) |
 | `0x8005DF3C` | `Map_view_reset` | func | behaviour: clears the two pan halfwords; step 0 of main state 7 calls it |
@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8003C07C` | `Player_step_input` | func | behaviour: Game_step_frame calls it to copy the controller or scripted input, then advance each live player mode; D_800C0C26 is PadState.now (include/padstate.h). |
 | `0x80042B58` | `Weapon_step_sustained_special` | func | behaviour: slots 4, 7, 12 and 13 in D_8008A08C agree with the special-weapon menu order at D_8008DBF8; a held trigger and positive slot count keep the action going. |
 | `0x80098568` | `Nearobj_switch_cooldown` | data | behaviour: Nearobj_pick_nearest sets 0x18 frames on a change, counts down and rejects a different candidate while nonzero; Nearobj_state_clear zeros it. |
 | `0x80098564` | `Nearobj_selected_id` | data | behaviour: Nearobj_pick_nearest holds the selected record's ID here for its switch cooldown; Nearobj_state_clear zeros it. |

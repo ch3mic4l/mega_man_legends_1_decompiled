@@ -1343,7 +1343,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zu/` (not committed): 
 | After converting | Route | Stop | Notes |
 |---|---|---|---|
 | none | six walks `rw101`..`rw106` (120 legs from pass 10,000) | `main:func_80055BB0` (108 B) | T9zt's stop: the text engine's command 0xA8 |
-| `func_80055BB0` | the six walks, 60,000 frames | **five run clean; `rw103` stops at `main:func_80053158`** (452 B), called from `func_8003C4EC` | the player record's follow-the-carrier move; the walk is in action 1 or 2 with +0x76 set |
+| `func_80055BB0` | the six walks, 60,000 frames | **five run clean; `rw103` stops at `main:func_80053158`** (452 B), called from `Actor_frame_update` | the player record's follow-the-carrier move; the walk is in action 1 or 2 with +0x76 set |
 | `func_80055BB0`, `func_8012CD7C` | mode 2 | `st05:func_80103744` (36 B), called through the scene's script step table by `func_80102BDC` state 4 | the scene's hand-over to the next handler |
 | `func_80103744` | mode 2 | `st05:func_801103D8` (196 B), by the object call table (`func_80016FD4`) | a stage object's per-frame step: the sibling of `func_80110850` with the handler table `D_80131344` |
 | `func_801103D8` | mode 2 | `st05:func_8011061C` (240 B), entry of `D_80131344` | the counter-driven mode handler |
@@ -1357,7 +1357,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zu/` (not committed): 
 | 3 | `st05:func_80103744` | 36 B | MATCHING | none | `void (StgRec *)` (callers `func_80103610` / `func_801036C8` pass the record; 13 st05 files' prototypes updated) | kept |
 | 4 | `st05:func_801103D8` | 196 B | MATCHING | none | `void (ObjHdr *)`; `D_80131344` called as `void (StgRec *, StgRec *, StgCnt *)` (`func_8011049C`, `func_801107D8` retyped, 8 prototype blocks) | kept |
 | 5 | `st05:func_8011061C` | 240 B | MATCHING (`do { } while (0)` form from the permuter, `docs/hard-m7-card-t9zu.md`) | none | `void (StgRec *, StgRec *, StgCnt *)` | kept |
-| 6 | `main:func_80053158` | 452 B | MATCHING (second parameter a `u8 *`) | none | `void (u8 *, u8 *)` (its two callers, `func_8003C4EC` and st17 `func_8010130C`, pass pointers) | kept |
+| 6 | `main:func_80053158` | 452 B | MATCHING (second parameter a `u8 *`) | none | `void (u8 *, u8 *)` (its two callers, `Actor_frame_update` and st17 `func_8010130C`, pass pointers) | kept |
 
 No function is FUNCTIONAL, so there is no functest or mutant batch. `docs/hard-m7-card-t9zu.md` lists the forms.
 

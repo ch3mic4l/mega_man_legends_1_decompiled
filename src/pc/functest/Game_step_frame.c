@@ -14,7 +14,7 @@
 
 void __real_func_800679B8(void);
 void __real_func_80017478(void);
-void __real_func_8003C07C(void);
+void __real_Player_step_input(void);
 void __real_func_8003606C(void);
 void __real_func_8005C2B8(void);
 void __real_func_80017094(void);
@@ -71,8 +71,8 @@ void __wrap_func_800679B8(void) {
 void func_80017478(void) {
     if (!ft_game_frame_call(2)) __real_func_80017478();
 }
-void __wrap_func_8003C07C(void) {
-    if (!ft_game_frame_call(3)) __real_func_8003C07C();
+void __wrap_Player_step_input(void) {
+    if (!ft_game_frame_call(3)) __real_Player_step_input();
 }
 void __wrap_func_8003606C(void) {
     if (!ft_game_frame_call(4)) __real_func_8003606C();

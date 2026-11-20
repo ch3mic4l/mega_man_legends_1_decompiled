@@ -29,7 +29,7 @@
 
 void func_8002D0D0(u8 *block, u32 offset);
 
-/* Offsets the two shift blocks by the cells cell_a and cell_b (the actor's signed bytes +0x168 and +0x169 in func_8003C4EC): a cell is a place in
+/* Offsets the two shift blocks by the cells cell_a and cell_b (the actor's signed bytes +0x168 and +0x169 in Actor_frame_update): a cell is a place in
  * a grid six columns wide, its row (cell / 6) giving 0x33 << 8 of the offset and its column (cell % 6) 0x2A. rec, the caller's actor record, is
  * not used. */
 void func_8002D004(s32 rec, u32 cell_a, u32 cell_b) {
