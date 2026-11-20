@@ -454,7 +454,7 @@ void func_80051BAC(u8 *rec);
  * +0xB2, +0x74 to +0x75 and +0x76 to +0x77 and clears the bit 0x08 of +0xBD, then runs the collision test func_8004AF28 on the position: a nonzero result starts
  * action 0xA with that value in +0xB; a zero result with +8 = 0xA00 (byte +9 = 0xA, byte +0xA = 0) sets phase 1. The flag byte +6 gets bits 0 and 1 (action 0 with
  * +0x449 zero and +0x110 zero: and Player_hit_react runs; a countdown +0x111 in +0x110 > 0 clears bit 1 while it has bit 1 set, and ends at 0 with +0x71 cleared).
- * +0x174 bits 6 and 7 select func_80042734 (0x80) or func_800426F8; +0x188 is cleared. Unless +0xBD has bit 7, the handlers D_80089FF8[+9] and then
+ * +0x174 bits 6 and 7 select Weapon_dispatch_normal (0x80) or Weapon_dispatch_special; +0x188 is cleared. Unless +0xBD has bit 7, the handlers D_80089FF8[+9] and then
  * D_80089FA4[+9] (the byte read again) run on the record; func_8004B414 with +0x74 = 1, its bit 0x2000 set, action 7 or 8 below phase 4 starts sound 0x15
  * (Actor_anim_request) and phase 4; func_80051BAC ends it. The record is accessed at raw byte offsets: the position
  * copy is an SVECTOR then a VECTOR, which is what gives the asm its unaligned and aligned word moves. */
@@ -513,9 +513,9 @@ void Actor_action_step(u8 *rec) {
     *(s32 *)(rec + 0x188) = 0;
     if (mode_bits != 0) {
         if (mode_bits == 0x80) {
-            func_80042734(rec);
+            Weapon_dispatch_normal(rec);
         } else {
-            func_800426F8(rec);
+            Weapon_dispatch_special(rec);
         }
     }
     if (!(*(s8 *)(rec + 0xBD) & 0x80)) {

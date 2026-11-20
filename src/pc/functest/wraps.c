@@ -1052,22 +1052,22 @@ s32 func_8003545C(u8 *fx, s32 addr) {
     return ft_hook_func_8003545C != NULL ? ft_hook_func_8003545C(fx, addr) : __real_func_8003545C(fx, addr);
 }
 
-FtSub426F8 *ft_hook_func_800426F8;
-void __real_func_800426F8(u8 *arg0);
-void __wrap_func_800426F8(u8 *arg0) {
-    if (ft_hook_func_800426F8 != NULL)
-        ft_hook_func_800426F8(arg0);
+FtSub426F8 *ft_hook_Weapon_dispatch_special;
+void __real_Weapon_dispatch_special(u8 *arg0);
+void __wrap_Weapon_dispatch_special(u8 *arg0) {
+    if (ft_hook_Weapon_dispatch_special != NULL)
+        ft_hook_Weapon_dispatch_special(arg0);
     else
-        __real_func_800426F8(arg0);
+        __real_Weapon_dispatch_special(arg0);
 }
 
-FtSub42734 *ft_hook_func_80042734;
-void __real_func_80042734(u8 *arg0);
-void __wrap_func_80042734(u8 *arg0) {
-    if (ft_hook_func_80042734 != NULL)
-        ft_hook_func_80042734(arg0);
+FtSub42734 *ft_hook_Weapon_dispatch_normal;
+void __real_Weapon_dispatch_normal(u8 *arg0);
+void __wrap_Weapon_dispatch_normal(u8 *arg0) {
+    if (ft_hook_Weapon_dispatch_normal != NULL)
+        ft_hook_Weapon_dispatch_normal(arg0);
     else
-        __real_func_80042734(arg0);
+        __real_Weapon_dispatch_normal(arg0);
 }
 
 FTG_DR(FTG_SHL_8A6C, shl_0d__func_800D8A6C, (StgRec *a), (a), a, 0, 0)
@@ -1363,10 +1363,10 @@ _Static_assert(FT_SAME_TYPE(support__Support_roll_item_menu, Support_step_fn), "
 _Static_assert(FT_SAME_TYPE(support__Support_roll_car_menu, Support_step_fn), "support__Support_roll_car_menu vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_func_80033F04, func_80033F04), "__real_func_80033F04 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80035724, func_80035724), "__real_func_80035724 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80042734, func_80042734), "__real_func_80042734 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80042734, func_80042734), "__wrap_func_80042734 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_800426F8, func_800426F8), "__real_func_800426F8 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_800426F8, func_800426F8), "__wrap_func_800426F8 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Weapon_dispatch_normal, Weapon_dispatch_normal), "__real_Weapon_dispatch_normal vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Weapon_dispatch_normal, Weapon_dispatch_normal), "__wrap_Weapon_dispatch_normal vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Weapon_dispatch_special, Weapon_dispatch_special), "__real_Weapon_dispatch_special vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Weapon_dispatch_special, Weapon_dispatch_special), "__wrap_Weapon_dispatch_special vs its declaration");
 _Static_assert(FT_SAME_TYPE(ft_real_func_8003AC24, func_8003AC24), "ft_real_func_8003AC24 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Contact_probe_floor, Contact_probe_floor), "__real_Contact_probe_floor vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800534E0, func_800534E0), "__real_func_800534E0 vs its declaration");

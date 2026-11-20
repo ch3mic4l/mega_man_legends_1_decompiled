@@ -666,12 +666,12 @@ typedef s32 FtFxLookup(u8 *fx, s32 addr);
 extern FtFxAlloc *ft_hook_func_80031598;
 extern FtFxLookup *ft_hook_func_8003545C;
 
-/* func_80042734 (C since m7-userpath23): Actor_action_step's test replaces it by the effect-less stand-in the asm stub was; a NULL hook calls the production function */
+/* Weapon_dispatch_normal (C since m7-userpath23): Actor_action_step's test replaces it by the effect-less stand-in the asm stub was; a NULL hook calls the production function */
 typedef void FtSub42734(u8 *arg0);
-extern FtSub42734 *ft_hook_func_80042734;
-/* func_800426F8 (C since m7-userpath29): the same stand-in for the other direct callee of Actor_action_step */
+extern FtSub42734 *ft_hook_Weapon_dispatch_normal;
+/* Weapon_dispatch_special (C since m7-userpath29): the same stand-in for the other direct callee of Actor_action_step */
 typedef void FtSub426F8(u8 *arg0);
-extern FtSub426F8 *ft_hook_func_800426F8;
+extern FtSub426F8 *ft_hook_Weapon_dispatch_special;
 
 /* func_8003EEC0 (src/main/game_8003BE40.c, FUNCTIONAL; src/pc/functest/func_8003EEC0.c): its seven asm callees through ONE recording hook, `ft_hook_func_8003EEC0(fn, a, b, c, d)` (FTE_ number,
  * up to four arguments, a pointer as the host pointer cast to long long, a value sign-extended); the hook returns the callee's result (void callees: ignored). NULL (every other test) calls the

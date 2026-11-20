@@ -593,6 +593,12 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80042DF8` | `Weapon_step_special_lunge` | func | Behaviour (m7-mainname1 r1). Slot 9 of the special-weapon handler table (0x8008A0B0), advances against the equipped row's animation thresholds and passes +0x44 as Actor_move_local's forward component. |
+| `0x800437F8` | `Projectile_init_homing` | func (proposed) | Behaviour (m7-mainname1 r1). Slot 0 of `D_8008A0D8` sets up the projectile before the homing step `func_80043A8C`. The eight-byte SVECTOR copy includes its unwritten pad, and the colour-table value is carried across unrelated stores before use (D15). |
+| `0x8008A0C4` | `Weapon_normal_handlers` | data | Behaviour (m7-mainname1 r1). Two linked handler addresses indexed by the normal weapon request in `Weapon_dispatch_normal`. Both select `func_80042F78`. |
+| `0x8008A08C` | `Weapon_special_handlers` | data | Behaviour (m7-mainname1 r1). Fourteen linked handler addresses indexed by the equipped special weapon in `Weapon_dispatch_special`. Slots 4, 7, 12 and 13 select `Weapon_step_sustained_special`. |
+| `0x80042734` | `Weapon_dispatch_normal` | func | Behaviour (m7-mainname1 r1). `Actor_action_step` selects this when +0x174 & 0xC0 is 0x80. The +0x171 weapon index comes from the normal weapon request setup. |
+| `0x800426F8` | `Weapon_dispatch_special` | func | Behaviour (m7-mainname1 r1). `Actor_action_step` selects this when +0x174 & 0xC0 is 0x40 or 0xC0. The +0x170 weapon index comes from the equipped special slot in the request setup. |
 | `0x80036294` | `Nearobj_lookup_id` | func (proposed) | Behaviour (m7-mainname1 r1). `Nearobj_pick_nearest` and stage callers resolve the class and slot parts of an object ID through `func_8002FE74` and the pool record strides. The rename would reach active overlay files. |
 | `0x8005D0FC` | `Hud_draw_stage_health_bar` | func | Code: HUD record 5 in func_8005C2B8; st17/text_8011552C.c caps D_800C1B6C at D_800C1B6E and uses their ratio in a stage controller. |
 | `0x80059728` | `Moji_cmd_E2_answer_branch` | func | Code: command table word 0x8008ACA4 (opcode E2); pad input selects one of two message starts via func_8005382C. |
