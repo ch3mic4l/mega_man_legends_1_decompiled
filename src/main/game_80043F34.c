@@ -1220,10 +1220,10 @@ extern u16 D_80097EC2[];
 extern u16 D_80097EC4[];
 extern u16 D_80097EC6[];
 extern u8 D_80097EE8[]; /* per type (byte +0xA): the packet's word +0x18 */
-void func_80046F38(void);
+void StgFx_refill_spray_entries(void);
 u32 *func_8002D464(void);
 
-/* Dispatcher of one more kind of stage effect record (one of the 11 dispatchers listed at func_80043F34): calls the handler of the record's state (byte 8, D_8008A6A8, eight entries), after func_80046F38 when
+/* Dispatcher of one more kind of stage effect record (one of the 11 dispatchers listed at func_80043F34): calls the handler of the record's state (byte 8, D_8008A6A8, eight entries), after StgFx_refill_spray_entries when
  * D_800986D0 differs from the scratchpad halfword at +2. Then, for a record with byte +3 set and flag 2, in the states 0..4, steps the animation frame (byte +9, 0..3) and puts one textured
  * quad (code 0x2C) into the packet func_8002D464 returns: the record's position words +0x38 / +0x3C, the four texture words from the frame tables D_80097EC0.. and the word of the type (+0xA). */
 void Stage_pickup_update(u8 *rec) {
@@ -1232,7 +1232,7 @@ void Stage_pickup_update(u8 *rec) {
     u32 *packet;
 
     if (D_800986D0 != *(u16 *)MEMMAP_PTR(SCRATCHPAD(2))) {
-        func_80046F38();
+        StgFx_refill_spray_entries();
     }
     PS1_FN(ObjFn, D_8008A6A8[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
     if (rec[3] != 0 && (rec[0] & 2) && rec[8] < 5) {
@@ -1677,34 +1677,43 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046B34);
 extern u32 D_8008A378[]; /* four tables of 32 words, 0x80 bytes apart */
 extern u32 D_8008A578[]; /* six words */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80046F38); the boot-rung RAM compare (M7) is pending. Not matched: best 23 differing lines (score 1180) after
- * hand forms (entry pointer, per-word symbols, declaration order) and 25 minutes of the permuter (about 10,000 iterations, best 900 in its own scoring, no zero): gcc 2.x folds the entry pointer and the
- * word-offset constants differently from the original (the original steps one pointer by 0x14 twice, stores through it and through its +0x14, loads the loop's table addresses late).
- * Refills the per-type tables of the stage effects from the phase (the scratchpad halfword at +2, which it also remembers in D_800986D0): word j of the entry of type k (D_8009A6C0, 0x14
+/* One entry of D_8009A6C0 (five words) from one table of 32 words: word j is word (phase + 10 * j) & 31.
+ * Inlined four times by StgFx_refill_spray_entries; the 0x28-byte frame the original keeps there with nothing in it is
+ * what cc1 2.7.2 leaves of the four inlined bodies (no other form gives it). */
+static inline void StgFx_fill_spray_entry(u32 *entry, u32 *table, u32 phase) {
+    entry[0] = table[phase & 0x1F];
+    entry[1] = table[(phase + 10) & 0x1F];
+    entry[2] = table[(phase + 20) & 0x1F];
+    entry[3] = table[(phase + 30) & 0x1F];
+    entry[4] = table[(phase + 40) & 0x1F];
+}
+
+/* Refills the per-type tables of the stage effects from the phase (the scratchpad halfword at +2, which it also remembers in D_800986D0): word j of the entry of type k (D_8009A6C0, 0x14
  * bytes per type, types 0..3) is word (phase + 10 * j) & 31 of the k-th table of 32 words (D_8008A378); then the six entries of D_8009A710 (four words each) repeat the six words of
- * D_8008A578, each four times (the asm loads the source word again for every store). */
-void func_80046F38(void) {
+ * D_8008A578, each four times (the asm loads the source word again before every store; the six source words and the 24 stores do not overlap). One entry pointer walks both tables. */
+void StgFx_refill_spray_entries(void) {
     u32 phase = *(u16 *)MEMMAP_PTR(SCRATCHPAD(2));
-    u32 type;
-    u32 j;
+    u32 *entry;
     u32 i;
 
     D_800986D0 = phase;
-    for (type = 0; type < 4; type++) {
-        for (j = 0; j < 5; j++) {
-            D_8009A6C0[type * 5 + j] = D_8008A378[type * 0x20 + ((phase + 10 * j) & 0x1F)];
-        }
-    }
+    entry = D_8009A6C0;
+    StgFx_fill_spray_entry(entry, D_8008A378, phase);
+    entry += 5;
+    StgFx_fill_spray_entry(entry, D_8008A378 + 0x20, phase);
+    entry += 5;
+    StgFx_fill_spray_entry(entry, D_8008A378 + 0x40, phase);
+    entry += 5;
+    StgFx_fill_spray_entry(entry, D_8008A378 + 0x60, phase);
+    entry = D_8009A710;
     for (i = 0; i < 6; i++) {
-        for (j = 0; j < 4; j++) {
-            D_8009A710[i * 4 + j] = D_8008A578[i];
-        }
+        entry[0] = D_8008A578[i];
+        entry[1] = D_8008A578[i];
+        entry[2] = D_8008A578[i];
+        entry[3] = D_8008A578[i];
+        entry += 4;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046F38);
-#endif
 
 /* one word holding the per-kind table's address (game_80064060.c sets it); addressed absolutely in this file (absolute_externs, D1 amendment 2026-11-10, twenty-second) */
 extern u32 D_80098844;

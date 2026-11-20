@@ -299,3 +299,4 @@ Start_buster_bars_draw = 0x800605DC; // type:func
 Start_buster_bars_blend = 0x800602A4; // type:func
 Pickup_reach = 0x80097EEC;
 Pickup_amounts = 0x8008A678;
+StgFx_refill_spray_entries = 0x80046F38; // type:func

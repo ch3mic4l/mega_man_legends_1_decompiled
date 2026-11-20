@@ -156,6 +156,8 @@ the report's summary (which rule, what blocks it, the choices you see). `STATUS:
 and `rand_calls`** (a per-process counter of `psyq_rand` calls, never saved: `src/pc/psyq/libkernel.c`; each leg is a new process), provided
 every child leg replays identically (the release check green at the tested tip). Every other field (place, Zenny, items, weapon, flags,
 chapter, ...) must match; a difference there is restored or asked about, never accepted in the report.
+The live stage-piece wear `pieces` may differ too (user 2026-11-19), when the saved piece bytes match and every child card replays:
+`tools/statecmp.py state ... --cards OLD.mcd NEW.mcd --children RESULTS.json --card ID` checks both and allows it only then.
 
 **Finishing a task: one farm test per lane tip (user 2026-11-10).** A task no longer runs its own farm test and no longer parks on one.
 Your lane's branch stacks its tasks, so the orchestrator runs one farm test (`pc-check,pc-test-farm`) on the lane's tip, which covers

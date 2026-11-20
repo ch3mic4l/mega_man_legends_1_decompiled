@@ -148,7 +148,7 @@ not promotions. Every row retains the source revision 6b31b34032b59a3e7bab76ccc7
 | `src/main/game_80043F34.c: func_800441CC` | 65 differing lines, size 572 vs 592 bytes (score 2925) | miss; new PL_WORK-field probes above |
 | `src/main/game_80043F34.c: func_80046B34` | 65 differing lines, size 1032 vs 1028 bytes (score 1875) | untried; product/loop register allocation; typed and store forms exhausted (maintwentyfirst1/mainbig5/mainrule1); >1,000 B |
 | `src/main/game_80043F34.c: func_8004441C` | 115 differing lines, size 1308 vs 1296 bytes (score 1360) | untried; typed motion pair already tried (prior solsw9), plus mainfifteenth1/mainbig5 register-allocation residual; >1,000 B |
-| `src/main/game_80043F34.c: func_80046F38` | 131 differing lines, size 208 vs 528 bytes (score 12525) | untried; unrolled/table-cursor/real-index-array forms already tried (mainseventh1, ptrorder, prior solsw9); private leaf frame remains unresolved |
+| `src/main/game_80043F34.c: StgFx_refill_spray_entries` | 131 differing lines, size 208 vs 528 bytes (score 12525) | untried; unrolled/table-cursor/real-index-array forms already tried (mainseventh1, ptrorder, prior solsw9); private leaf frame remains unresolved |
 
 ## Families
 
