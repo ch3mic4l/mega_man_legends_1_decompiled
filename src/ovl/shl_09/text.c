@@ -306,10 +306,12 @@ extern ShlScaleRow Shl09_attachment_scales[8];
 /* Builds the effect matrix from the player matrix and registers its offset collision span.
  * Player byte +0x53C selects offset, radius and scale tables; clears the contact-result words.
  * Called at initialization and each attached-effect frame. */
-/* Proposed Shl09_register_attached_effect; deferred because the rename selects lint that needs a body edit.
- * FUNCTIONAL: the asm stores one word over m[2][2] and the MATRIX padding at +0x12; a store into MATRIX padding is refused (user
- * 2026-11-10). This C was byte-identical before the demotion (commit da24eac77), and the PC body keeps it; the PS1 build is INCLUDE_ASM. */
-/* FAKEMATCH(ps1-split, edited body): the player's attachment level through PS1_GET_S8_SCALAR (a scalar-view read of PL_WORK f53C, R1), the matrix's m[2][2] word over its padding through PS1_SET_MATRIX_PAD_WORD on the whole MATRIX (matrix-padding, R1), the player's matrix as PL_WORK f248, the +0xBC word through STG_SET_HALF_PAIR; offset.pad / vector.pad stay PS1_RESIDUE (R2); no hand casts; functest shl_09_func_800D8F50 */
+/* Proposed Shl09_register_attached_effect; deferred because the rename selects lint that needs a body edit. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL (m7-ps1split2fix2 r1, review finding 1): the identity words go over a MATRIX view at record +0x8C, which overlaps the declared fields
+ * f8C..fA8 (include/ovl/stgrec.h; the matrix padding at +0x9E lies inside f9C); an overlapping view stays FUNCTIONAL (R3) until this kind has a real
+ * record layout with a declared matrix at +0x8C. The body built byte-identical with the ps1-split devices marked at 91bcde7ce; the PS1 build is
+ * INCLUDE_ASM. functest shl_09_func_800D8F50 */
 void func_800D8F50(StgRec *rec) {
     MATRIX player_matrix;
     SVECTOR offset;
@@ -364,6 +366,9 @@ void func_800D8F50(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     rec->fC0 = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D8F50);
+#endif
 
 extern s32 Shl09_flying_contact_values[];
 extern s32 Shl09_forward_radii[];
