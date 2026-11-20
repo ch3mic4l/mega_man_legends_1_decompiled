@@ -7315,3 +7315,13 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_8003BC44` → `Stage_prepare_downtown_city_hall` (proposed). behaviour: initializes counts and tagged records only in Downtown and City Hall, from `game_80037534.c` in the decomp pass.
 - `func_8003BD0C` → `Stage_reset_tagged_counter` (proposed). behaviour: the Downtown and City Hall setup resets the supplied counter when an active stage record passes the tag and choice checks. The inherited cursor walks between struct members and needs a layout ruling before rename.
 - `func_8003BDC0` → `Stage_count_tagged_records` (proposed). behaviour: the Downtown and City Hall setup counts records with a zero status halfword and either of the two supplied object tags. The inherited cursor walks between struct members and needs a layout ruling before rename.
+
+### `game.c`
+
+- `func_80012C80` → `Thread_slots_run` (proposed). behaviour: the main frame loop calls this scheduler pass for the four thread slots, including callback restoration and pending reopen requests. Earlier `Thread_slots_run` proposal retained because the caller is FAKEMATCH and the PC harness and instrumentation use the address name.
+- `func_8001326C` → `Boot_init_task`. behaviour: entry 0 in the boot task table `Boot_task_handlers` initializes two black cover tiles and draw modes, resets screen-effect, message and stage work, queues CD file 0x1D and advances to the title entry.
+- `func_80013CA0` → `Title_continue_step`. behaviour: kind 5 in the title table `Title_state_handlers` opens and steps the memory-card load screen, then starts the main task on success or returns to the title menu. `Title_menu_step` selects kind 5 on Continue.
+- `func_80013420` → `Title_task` (proposed). behaviour: establishes the title mode and dispatches the object handlers in `Title_state_handlers` until another task replaces it. Earlier proposal retained because the task is also published to overlays st01, st07 and st15.
+- `func_80013E0C` → `Title_message_step`. behaviour: kind 6 in `Title_state_handlers` opens the text from `D_8008CB64` and returns to the menu on pad bit 0x08 or the option flag 0x40000000.
+- `D_80080894` → `Boot_task_handlers`. behaviour: `func_800131FC` selects the boot handler with the state byte of `TaskStateRec`.
+- `D_80080950` → `Title_state_handlers`. behaviour: `func_80013420` selects the current title handler with the state byte of `TaskRec`, including kind 4 `Title_menu_step`.

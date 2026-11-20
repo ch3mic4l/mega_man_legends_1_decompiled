@@ -334,7 +334,7 @@ outside-window stray-store controls, the restoration checked), the twelve transl
 uninitialised); 17 flawed models; 30,000 seeded cases with path counters; 61 mutants of the C, 55 rejected, 6 equivalent (two of them the `PS1_ORDER()` host barriers:
 the orders differ only for a record holding the global's own address, invalid on the PS1 too); 30,066 checks. Both paths now stop at `main:func_800346AC` (2,060
 bytes of asm, from `func_8003450C`; listed FUNCTIONAL-first by the user, 2026-10-07).
-m7-card-t8 (lane 3, r1-r4): the card screens in C. `func_80013CA0` (the title's Continue object) and nine of the screens' dispatch and sub-state
+m7-card-t8 (lane 3, r1-r4): the card screens in C. `Title_continue_step` (the title's Continue object) and nine of the screens' dispatch and sub-state
 functions matched (no test); six FUNCTIONAL with a test each (`docs/pc-card.md`, "T8: the screens in C"): `func_8005382C` (the text starter) 3,775,222 checks,
 `Card_choose_card` (the card choice) 357,414, `Card_load_slots` (the load screen) 3,257,253, `Save_image_seal` and `Save_image_check` (the save image's checksums) 527 and
 9,424, `Card_slot_save_load` (the save screen) 4,928,472; 12,328,312 in all. Each compares all of `ps1ram` against its pre-image plus the expected changes, has a

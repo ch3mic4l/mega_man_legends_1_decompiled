@@ -546,7 +546,7 @@ FUNCTIONAL (decomp7-r1; `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`). Ma
   sits before the count clear. The `break 1,0` of the debug flag has no C form (a comment; a no-op on the PC).
 - `func_80012BC4` (0xBC): register assignment of the first loop. `func_80012E10` (3 lines): operand order of the `OpenTh` arguments.
   `func_80012C80` (8 lines). The three also store/call code addresses (R4: a native function has no PS1 address; same blocker as `func_80012F78`).
-- `func_800131FC` (0x70): near-match, register assignment and loop shape. `func_8001326C` (9 lines): the original steps the loop through a pointer
+- `func_800131FC` (0x70): near-match, register assignment and loop shape. `Boot_init_task` (9 lines): the original steps the loop through a pointer
   biased by 0xE. **RESOLVED (m7-swfix19): MATCHING**; the bias was ours, not the original's (the length byte stored through the indexed element
   before the pointer takes its address).
 

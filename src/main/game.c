@@ -586,7 +586,8 @@ typedef void ThreadFn(void);
 /* One pass over the four thread slots: run each one that is ready (state 2, 4 or 0x7F) or whose wait is over
  * (state 1 counts val down). After a slot ran, a pending restore re-installs the VSync callback, and a pending
  * reopen request (D_800979D8, from func_80012F78) closes the slot's thread and opens it again on D_80098158.
- * The running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two (other forms: 28 differing lines). */
+ * The running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two (other forms: 28 differing lines).
+ * Proposed name: Thread_slots_run. */
 void func_80012C80(void) {
     D_801F8300[0] = THREAD_SLOTS;
     do {
@@ -768,21 +769,21 @@ void func_8001319C(void) {
 
 /* The body of task 0, installed by func_80011C90 before its frame loop: clears the two-byte record
  * D_80098B1C (TaskStateRec, include/taskrec.h: state +0, sub-step +1), then each frame calls the handler
- * that the state byte selects from D_80080894 (func_8001326C, func_800133D8 (title), func_80013418),
+ * that the state byte selects from Boot_task_handlers (Boot_init_task, func_800133D8 (title), func_80013418),
  * passing it the record, and yields (func_80012E98(1)). It never returns; the handlers step `state` and `sub` themselves. */
 typedef void TaskStateFn(TaskStateRec *rec);
 extern TaskStateRec D_80098B1C[1]; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1) */
-extern u32 D_80080894[]; /* per state: PS1 code address of its handler */
+extern u32 Boot_task_handlers[]; /* per state: PS1 code address of its handler */
 
 void func_800131FC(void) {
     D_80098B1C[0].state = 0;
     D_80098B1C[0].sub = 0;
     for (;;) {
-        PS1_FN(TaskStateFn, D_80080894[D_80098B1C[0].state])(D_80098B1C);
+        PS1_FN(TaskStateFn, Boot_task_handlers[D_80098B1C[0].state])(D_80098B1C);
         func_80012E98(1);
     }
 }
-/* MATCHING (m7-swfix19; was FUNCTIONAL): the length byte is stored through the indexed element before `t` takes its address (reduced by hand
+/* MATCHING (m7-swfix19; was FUNCTIONAL): the length byte is stored through the indexed element before `black_tile` takes its address (reduced by hand
  * from a 15-min farm permuter hit). The old note had the bias the wrong way round: it is our pointer form that cc1 biases by 0xE, not the original's. */
 extern DR_MODE D_80098A10[]; /* two draw-mode packets, then the two TILEs below (incomplete arrays keep absolute addressing) */
 extern TILE D_80098A28[];
@@ -795,23 +796,23 @@ void Moji_work_reset(void);
 void func_800665E8(void);
 void Cd_enqueue_6(s32 file);
 
-/* The first stage's task entry: build the two full-screen black TILE packets (and the draw-mode packets before them),
+/* The boot task's first state: build the two full-screen black TILE packets (and the draw-mode packets before them),
  * clear the stage state, queue the first CD request and step the task record's state byte. */
-void func_8001326C(TaskStateRec *rec) {
-    u32 i;
+void Boot_init_task(TaskStateRec *rec) {
+    u32 buffer_index;
 
     SetDispMask(1);
-    for (i = 0; i < 2; i++) {
-        TILE *t;
+    for (buffer_index = 0; buffer_index < 2; buffer_index++) {
+        TILE *black_tile;
 
-        setlen(&D_80098A28[i], 3); /* codegen: through t (as the stores below): cc1 walks a pointer biased to t->h, 28 differing lines, 360 vs 364 B */
-        t = &D_80098A28[i];
-        setcode(t, 0x62);
-        t->w = 0x140;
-        t->x0 = 0;
-        t->y0 = 0;
-        t->h = 0xF0;
-        SetDrawMode(&D_80098A10[i], 0, 0, GetTPage(2, 2, 0, 0), 0);
+        setlen(&D_80098A28[buffer_index], 3); /* codegen: through black_tile (as the stores below): cc1 walks a pointer biased to black_tile->h, 28 differing lines, 360 vs 364 B */
+        black_tile = &D_80098A28[buffer_index];
+        setcode(black_tile, 0x62);
+        black_tile->w = 0x140;
+        black_tile->x0 = 0;
+        black_tile->y0 = 0;
+        black_tile->h = 0xF0;
+        SetDrawMode(&D_80098A10[buffer_index], 0, 0, GetTPage(2, 2, 0, 0), 0);
     }
     func_80063EF0();
     Moji_work_reset();
@@ -861,7 +862,7 @@ void func_80013418(TaskStateRec *unused) {
 extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B63[], D_800C1B92[];
 void func_800155A4(void);
 
-extern u32 D_80080950[];     /* per state: PS1 code address of its handler */
+extern u32 Title_state_handlers[];     /* per state: PS1 code address of its handler */
 extern s32 D_80098AB4[];     /* incomplete arrays: the original addresses these two absolutely (lui), as scalars this -G32 file goes gp-relative */
 extern s16 D_80098A70[];
 extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on (also below) */
@@ -879,14 +880,14 @@ typedef void TaskFn(u8 *r);
 
 /* The title screen's task (func_800133D8, state 1 of func_800131FC's table, installs it; the exits of several screens in main, st01, st07
  * and st15 start it again through func_80012F78): sets the scratchpad byte 1 to 2, clears D_80098AB4 and three Game_work bytes, queues CD request 0x14 and runs the screen's set-up
- * calls, then each frame runs the handler of the title object's kind (obj->b.state, table D_80080950: kind 4 is Title_menu_step) and
+ * calls, then each frame runs the handler of the title object's kind (task->b.state, table Title_state_handlers: kind 4 is Title_menu_step) and
  * yields. In kind 2 a confirm press (pad bits 0x4008) plays sound 0x82 and switches to the menu (kind 4), at step 1 when the fade-in
  * countdown D_80098A72 is positive or the countdown and the fade overlay flag D_80098A70 are both 0, else at step 0.
  * MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and D_80098A70 as incomplete arrays (8 differing lines as
  * scalars, the two gp-relative accesses; every main file declares D_80098A70 so since m7-swfix21) and TaskRec moved out
- * of func_800133D8's NON_MATCHING block. */
+ * of func_800133D8's NON_MATCHING block. Proposed name: Title_task. */
 void func_80013420(void) {
-    TaskRec *obj = &D_80098AA8;
+    TaskRec *task = &D_80098AA8;
 
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     D_80098AB4[0] = 0;
@@ -902,16 +903,16 @@ void func_80013420(void) {
     func_80063EF0();
     func_80017994();
     for (;;) {
-        if (obj->b.state == 2 && (D_800C0C2A[0] & 0x4008)) {
+        if (task->b.state == 2 && (D_800C0C2A[0] & 0x4008)) {
             func_8001A008(0x82, 1, 0);
             if (D_80098A72[0] > 0 || (D_80098A72[0] == 0 && D_80098A70[0] == 0)) {
-                obj->b.sub = 1;
+                task->b.sub = 1;
             } else {
-                obj->b.sub = 0;
+                task->b.sub = 0;
             }
-            obj->b.state = 4;
+            task->b.state = 4;
         }
-        PS1_FN(TaskFn, D_80080950[obj->b.state])((u8 *)obj);
+        PS1_FN(TaskFn, Title_state_handlers[task->b.state])((u8 *)task);
         func_80031AA4();
         func_80012E98(1);
     }
@@ -1185,7 +1186,7 @@ void Title_menu_step(u8 *obj) {
 #undef GW_U8
 #undef GW_U16
 
-/* The title's Continue object (kind 5; the object is the byte record `obj`: kind at +0, step at +1, hold timer u16 at +4, the cursor = the signed
+/* The title's Continue object (kind 5; the object is the byte record `task`: kind at +0, step at +1, hold timer u16 at +4, the cursor = the signed
  * byte at +0xC). Step 0 waits for the fade-in countdown D_80098A72 (meanwhile it runs Title_draw_backdrop and Title_menu_tabs_draw with the cursor), then
  * starts fade 1 (func_80017C30) and steps on; step 1 runs Moji_work_stop_all, sets the hold timer to 0x384 and steps on; step 2 clears the pad edge
  * and state words, opens the card screens (func_800665FC(0), the load screen's state machine), runs the shared update func_800137D4 and steps
@@ -1194,31 +1195,31 @@ void Title_menu_step(u8 *obj) {
  * step 0. Every call ends in func_80062368. */
 s32 func_800665FC(s32 arg0);
 
-void func_80013CA0(u8 *obj) {
-    switch ((s8)obj[1]) {
+void Title_continue_step(u8 *task) {
+    switch ((s8)task[1]) { /* PS1-layout: step at +1 */
     case 0:
         if (D_80098A72[0] != 0) {
             Title_draw_backdrop();
-            Title_menu_tabs_draw((s8)obj[0xC]); /* PS1-layout */
+            Title_menu_tabs_draw((s8)task[0xC]); /* PS1-layout */
             break;
         }
         func_80017C30(1);
-        obj[1]++;
+        task[1]++; /* PS1-layout: step at +1 */
         /* fall through */
     case 1:
         Moji_work_stop_all();
-        *(u16 *)(obj + 4) = 0x384; /* PS1-layout */
-        obj[1]++;
+        *(u16 *)(task + 4) = 0x384; /* PS1-layout */
+        task[1]++; /* PS1-layout: step at +1 */
         break;
     case 2:
         D_800C0C2A[0] = 0;
         D_800C0C26[0] = 0;
         func_800665FC(0);
         func_800137D4();
-        func_80013F60(obj);
+        func_80013F60(task);
         break;
     case 3:
-        obj[1] = obj[1] + func_800665FC(0);
+        task[1] = task[1] + func_800665FC(0); /* PS1-layout: step at +1 */
         func_800137D4();
         break;
     case 4:
@@ -1229,8 +1230,8 @@ void func_80013CA0(u8 *obj) {
         } else {
             func_80017C30(9);
             func_800137D4();
-            obj[0] = 4;
-            obj[1] = 0;
+            task[0] = 4; /* PS1-layout: kind at +0 */
+            task[1] = 0; /* PS1-layout: step at +1 */
         }
         break;
     }
@@ -1243,22 +1244,22 @@ extern u32 D_8008CB64[]; /* the text handed to func_8005382C */
 /* The object of a message screen: step 0 waits for the fade D_80098A72 to be 0 (the fade step and the cursor of Title_menu_tabs_draw run while it is not), then closes the message windows and starts
  * the text D_8008CB64 in slot 0 (entry -1) with the hold timer (u16 at +4) at 0x384; step 2 ends the screen (step 0, object kind 4) when D_80098A58 bit 0x40000000 or a button bit 8 is set,
  * with the sound 0x83 on the button. The step is the byte at +1. */
-void func_80013E0C(u8 *obj) {
-    switch ((s8)obj[1]) { /* PS1-layout: the step at +1 */
+void Title_message_step(u8 *task) {
+    switch ((s8)task[1]) { /* PS1-layout: the step at +1 */
     case 0:
         if (D_80098A72[0] != 0) {
             Title_draw_backdrop();
-            Title_menu_tabs_draw((s8)obj[0xC]); /* PS1-layout */
+            Title_menu_tabs_draw((s8)task[0xC]); /* PS1-layout */
             break;
         }
         func_80017C30(1);
-        obj[1]++; /* PS1-layout */
+        task[1]++; /* PS1-layout */
         /* fall through */
     case 1:
         Moji_work_stop_all();
         func_8005382C(0, D_8008CB64[0], -1);
-        *(u16 *)(obj + 4) = 0x384; /* PS1-layout */
-        obj[1]++; /* PS1-layout */
+        *(u16 *)(task + 4) = 0x384; /* PS1-layout */
+        task[1]++; /* PS1-layout */
         func_800137D4();
         break;
     case 2:
@@ -1267,8 +1268,8 @@ void func_80013E0C(u8 *obj) {
                 func_8001A008(0x83, 1, 0);
             }
             func_80017C30(9);
-            obj[0] = 4; /* PS1-layout */
-            obj[1] = 0; /* PS1-layout */
+            task[0] = 4; /* PS1-layout */
+            task[1] = 0; /* PS1-layout */
         }
         func_800137D4();
         break;

@@ -37,7 +37,7 @@ needed: each miss below is a form question or a known regalloc residual, not a n
   rule does not apply; a named `vol` local (`s32`, `const`, `s16`) changes nothing. Miss.
 - **`func_80013578`**: **10 lines** as committed; every variant gives 14 (92 B vs 100 B). The scheduler lifts
   `li -0x80` and the function address; the only match is a `do {} while (0)` device. Miss.
-- **`func_800131FC`**: named `u32 *const handlers = D_80080894` **21 lines** (120 B vs 112 B), without `const` 22,
+- **`func_800131FC`**: named `u32 *const handlers = Boot_task_handlers` **21 lines** (120 B vs 112 B), without `const` 22,
   a `goto` loop 18 (100 B), a `while` with a state local 21. The old zero-index local is a device (the asm does not
   hold the zero in a register). Miss.
 - **`Cd_enqueue_4_id`**: field forms over `typedef struct CdRange { u32 start; u32 end; } CdRange;`: best **30
