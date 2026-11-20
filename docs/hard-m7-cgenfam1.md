@@ -49,8 +49,7 @@ Findings:
 
 ## Farm permuter jobs (`tools/permute_farm.py --time 30m --cores 8 --where any`)
 
-All 23 jobs were submitted 2026-11-19 21:35-22:40. At 00:15 every one was still `score none partial`: the farm was full and they were
-queued. Collect them with `.venv/bin/python tools/permute_farm.py --collect JOB`.
+All 23 jobs were submitted 2026-11-19 21:35-22:40. They queued on a full farm until about 00:15. At 01:05 no job had reached score 0. Finished (best permuter score): st19 `func_8010B64C` 685 (`okxychr7`), st05 `func_80123878` 1200 (`okxwhqnt`), st1a `func_80124158` 2275 (`okxorbyc`), st09 `func_801179AC` 2415 (`okxm643n`), st0e `func_8010D448` 3945 (`okxr14dp`), st1a `func_80125E80` 4005 (`okxtdn5x`). Partial at 01:05: st17 `func_80111780` 780, st19 `func_8010ABC0` 965, st1a `func_80128F2C` 1240, st14 `func_801059A8` 1260, st08/st05 720 stock 1375 each, st17 `func_801114E4` 1540, st19 `func_8010A924` 1865, st0e `func_8010C968` 5625; no gain yet on the st13 700, st03 424 (17-line form), st08 720 (new-order) and st14 700 jobs. Collect the running ones with `.venv/bin/python tools/permute_farm.py --collect JOB`. A permuter score is not a diff.py line count, and none of these is a match.
 
 | Family | Member (start form) | Jobs |
 |---|---|---|
