@@ -643,6 +643,7 @@ void func_801059DC(StgRec *arg0) {
     StgSubTail *t;
     u8 *row = D_8010E2D0[0];
     u8 *idx = D_8010E290 + ((u8)arg0->f0D & 0x30);
+    /* NEEDED (formlint): local `s`: u8 -> u32: 14 differing lines, size 356 -> 352 B; local `s`: u8 -> s32: 14 differing lines, size 356 -> 352 B. */
     u8 s;
 
     s = idx[rand() & 0xF];
@@ -662,6 +663,7 @@ void func_801059DC(StgRec *arg0) {
             break;
         }
         arg0->fAC = Stg_near_walk_anim(arg0->f02);
+        /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
         arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         row = D_8010E2F0;
         break;
@@ -759,6 +761,7 @@ void func_80105DA8(StgRec *arg0) {
             arg0->fAC = Stg_near_walk_anim(arg0->f02);
             arg0->state++;
         }
+        /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 12 differing lines, size 232 -> 216 B. */
         arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         t->f16 = t->f1E;
     }
@@ -1479,11 +1482,15 @@ void func_80107338(StgRec *arg0) {
     sub = &arg0->sub;
     if (r) {
         arg0->fAC = func_80107C94(arg0->f02);
+        /* NEEDED (formlint): cast `(s16)` removed: 7 differing lines, size 340 -> 332 B; cast `(s16)` removed: 6 differing lines, size 340 -> 336 B. */
         sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3)
+                                                                      /* NEEDED (formlint): cast `(s16)` removed: 9 differing lines, size 340 -> 332 B. */
                                                                       : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3);
         sub->cnt++;
+        /* NEEDED (formlint): cast `(u8)` removed: 1 differing line. */
         k = (u8)arg0->f0C;
     } else {
+        /* NEEDED (formlint): cast `(s16)` removed: 5 differing lines, size 340 -> 336 B. */
         s32 g = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x20) > 0;
 
         sub->f6 = g;

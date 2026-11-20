@@ -408,6 +408,7 @@ void func_801009F8(StgRec *r) {
     StgSubTail *t;
     u8 *row = D_80104314[0];
     u8 *idx = D_801042D4 + ((u8)r->f0D & 0x30);
+    /* NEEDED (formlint): local `s`: u8 -> u32: 14 differing lines, size 356 -> 352 B; local `s`: u8 -> s32: 14 differing lines, size 356 -> 352 B. */
     u8 s;
 
     s = idx[rand() & 0xF];
@@ -427,6 +428,7 @@ void func_801009F8(StgRec *r) {
             break;
         }
         r->fAC = Stg_near_walk_anim(r->f02);
+        /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
         r->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         row = D_80104334;
         break;
@@ -524,6 +526,7 @@ void func_80100DC4(StgRec *r) {
             r->fAC = Stg_near_walk_anim(r->f02);
             r->state++;
         }
+        /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 12 differing lines, size 232 -> 216 B. */
         r->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         t->f16 = t->f1E;
     }
@@ -886,7 +889,9 @@ void func_8010194C(StgRec *r) {
     s16 lo;
     s16 half;
     s16 cur;
+    /* NEEDED (formlint): local `lo2`: s16 -> s32: 18 differing lines, size 416 -> 412 B. */
     s16 lo2;
+    /* NEEDED (formlint): local `half2`: s16 -> s32: 17 differing lines, size 416 -> 412 B. */
     s16 half2;
     s16 cur2;
 
@@ -896,6 +901,7 @@ void func_8010194C(StgRec *r) {
 
             r->state = 6;
             r->f360 = old;
+            /* NEEDED (formlint): cast `(u8)` removed: 10 differing lines, size 416 -> 424 B. */
             r->f362 = (u8)r->fAC;
             return;
         }
@@ -910,6 +916,7 @@ void func_8010194C(StgRec *r) {
         r->pos.x = lo + half;
         r->state = 5;
         r->f366 = 2;
+        /* NEEDED (formlint): reread `r->f56` x4 cached in a new local of the field's own type: 11 differing lines, size 416 -> 412 B. */
         r->f64 = 0x1000 - r->f56;
         r->f350 = r->f350 + 0xA;
     } else if (cur < (lo - half)) {
@@ -1504,6 +1511,7 @@ extern u8 D_801041AC[];
  * is 1, return D_801041AC[f02]. */
 s16 Stg_near_move_speed(StgRec *r, s32 sel) {
     if ((u8)sel != 1) {
+        /* NEEDED (formlint): reread `r->f02` x3 cached in a new local of the field's own type: 5 differing lines. */
         if (r->f02 == 0x2A) {
             return 0x40;
         }

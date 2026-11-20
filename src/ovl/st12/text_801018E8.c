@@ -406,6 +406,7 @@ void func_80102118(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_8010922C[0];
     u8 *idx = D_801091EC + ((u8)rec->f0D & 0x30);
+    /* NEEDED (formlint): local `s`: u8 -> u32: 14 differing lines, size 356 -> 352 B; local `s`: u8 -> s32: 14 differing lines, size 356 -> 352 B. */
     u8 s;
 
     s = idx[rand() & 0xF];
@@ -425,6 +426,7 @@ void func_80102118(StgRec *rec) {
             break;
         }
         rec->fAC = Stg_near_walk_anim(rec->f02);
+        /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
         rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         row = D_8010924C;
         break;
@@ -523,6 +525,7 @@ void func_801024E4(StgRec *rec) {
             rec->fAC = Stg_near_walk_anim(rec->f02);
             rec->state++;
         }
+        /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 12 differing lines, size 232 -> 216 B. */
         rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         t->f16 = t->f1E;
     }
