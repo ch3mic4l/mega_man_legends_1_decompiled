@@ -7249,11 +7249,6 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - support `func_801D9388` (FAKEMATCH): shortened the weapon-record setup comment. The promoted spellings and marker are intact.
   `Support_build_weapon_records` remains the proposed name.
 
-## m7-ubfree2 r1
-- `ReqRec` (`include/reqrec.h`), the 12-byte request record `D_800987B0` that `func_80063BC8` posts and `func_80063C30` steps:
-  `active` (+0), `flags` (+1), `phase` (+2), `f03` (+3, written only with +2), `arg_a`/`arg_b` (+4/+5, the arguments of
-  `func_80053A08`), `f06` (+6), `value` (+8). Behaviour names; the symbol keeps its default name.
-- Proposals only (callers in other lanes' overlays): `func_80063BC8` → `Req_post`, `func_80063C30` → `Req_step`, `func_80063BA8` → `Req_clear`.
 ## m7-ubmisc1 r1
 - st1a `func_80103CB8` (MATCHING): locals were already role names (`frame` the scratchpad frame counter, `slot` the owner point
   picked, `effect` the allocated effect, `source_address` the owner f24 read before the allocator call); unchanged, `slot` gets its
