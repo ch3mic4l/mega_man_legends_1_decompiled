@@ -17,11 +17,51 @@ snap store, and the frame is 0x48.
 | arm duplication: each arm complete (`next`, f56 store, snap/f09/call inside the arm, no `goto`), reload before the f56 store | 45 / 2034 / 392:424 (CSE drops the reload) |
 | the same, f56 store before the reload (all `s16`) | 24 / 1208 / 428:424 (the stock code exactly) |
 | that with a separate reload local `h`, the 16 `s16`/`s32` mixes of facing / heading / next / h | best 24 / 1208 (all `s16`); `s32 h` 41 / 1477 / 404:424 |
-| that with `facing = h;` after each reload and the snap store `= facing` (16 mixes) | **all `s16`: 18 / 1365 / 428:424** (frame 0x48 right; five `lhu` reloads where the target copies); `s32 h`: **28 / 757 / 416:424** (no `lhu`; frame 0x28, an a0/v1 swap in arms 1/2, arm 3's store before its compare) |
+| that with `facing = h;` after each reload and the snap store `= facing` (16 mixes) | **all `s16`: 18 / 1365 / 428:424**, a reproduction of the earlier facing-reuse result (cgenfam1 seed, `docs/hard-m7-cgenfam2.md:46`; that form, `facing = route->heading` in every arm, remeasured linked at cgenfam3fix's BASE `f6e6ddff4`: 18 / 1365 / 428:424, the `h` copy folds away) (frame 0x48 right; five `lhu` reloads where the target copies); `s32 h`: **28 / 757 / 416:424** (no `lhu`; frame 0x28, an a0/v1 swap in arms 1/2, arm 3's store before its compare) |
 | the `facing = h` form with the compares reading `rec->f56` back (cgenfam2's Ta idea; next `s16`, `u16`, `s32`) | the same figures (CSE); `s32` next with `s32` h 43 / 1045 |
 | `s16 h` reload with an `s32 snap = h;` join value | 41 / 1477 / 404:424 |
 | block-scoped `s16 h` per arm; join `facing`, `s32 snap`, `s16 snap`, `heading` | 18 / 1365; 41 / 1477; 24 / 1208; 24 / 1208 |
 | the compares through `facing` instead of `h` (12 mixes over three placements) | the same as the `facing = h` rows (CSE) |
+
+### From Ta (m7-cgenfam3fix r1)
+
+Ta is cgenfam2's st03 starting form (`docs/hard-m7-cgenfam2.md:49`): `s16 facing`, `s32 heading`; arms 1/2 reload into `heading`,
+take the gap from `rec->f56`, set `facing = heading` and then test (`if (gap >= 0x800 || ...) goto move;`); arms 3/4 reload into
+`facing` and compare with `rec->f56`; the join stores `rec->f56 = facing`. Every row **linked at BASE `f6e6ddff4`** (the edit in the
+`#ifdef NON_MATCHING` arm, `ninja`, `tools/diff.py func_8011137C --unit st03/text_8010EC54 --nonmatching`, file restored). Stock at
+that BASE: 24 / 1208 / 428:424.
+
+| Form (from Ta) | st03 linked | Delta from Ta |
+|---|---|---|
+| **Ta** (reproduced) | **18 / 176 / 424** (frame 0x38 against 0x48; heading in v1, the new angle in a0, where the target has a0 / v1) | baseline |
+| Ta with `facing = heading` after the test instead of before | 28 / 761 / 432:424 | +10 lines |
+| that with `s16 heading` | 21 / 1130 / 440:424 | +3 |
+| Ta with `s32 facing` | 36 / 1590 / 416:424 | +18 |
+| declarations swapped (`heading` first), initialised or set after uninitialised declarations | 18 / 176 / 424 | 0 |
+| the compares written with `>` (operands swapped, same meaning) | 18 / 176 / 424 | 0 |
+| the arm 1/2 compares through `facing` | 18 / 176 / 424 | 0 |
+| a `next` local for the new angle (`next = ...; rec->f56 = next;`, gap and compare through `next`): `s16` / `u16` / `s32` | 18 / 176; 18 / 566; 30 / 1391 / 408:424 | 0; +0 / +390; +12 |
+| the gap through `(s16)rec->f56` | 18 / 176 (after-test placement 28 / 761) | 0 |
+| arms 3/4 reload into `heading` too, `facing = heading` after (join `facing`) | 29 / 1347 / 412:424 | +11 |
+| arms 3/4 reload into `heading`, join `rec->f56 = heading` | 42 / 1772 / 404:424 | +24 |
+| only arm 3 / only arm 4 through `heading` | 26 / 914; 22 / 784 | +8; +4 |
+| arms 3/4 reload into `heading`, `facing = heading` before the test | 28 / 757 / 416:424 | +10 |
+| **Tb: Ta with the arm 1/2 gap as `heading - rec->f56`** (`abs` is symmetric) | **16 / 156 / 424** | **-2 lines, -20** |
+| Tb with `next` `s16` / `u16` / `s32` | 16 / 156; 16 / 546; 32 / 1411 / 408:424 | 0; +390; +16 |
+| Tb, declarations swapped or set after uninitialised declarations | 16 / 156 | 0 |
+| Tb, the compares written with `>` | 16 / 156 | 0 |
+| Tb, arm 3/4 compares written with `>` | 16 / 156 | 0 |
+| Tb with `abs()` for the arm 1/2 gap | 16 / 156 | 0 |
+| Tb with `(s16)rec->f56` in the gap | 16 / 156 | 0 |
+| Tb with the outer gap as `heading - facing` | 17 / 166 | +1 |
+| Tb with `s16 heading` | 18 / 290 / 432:424 | +2 |
+| Tb with `s32 facing` | 39 / 1175 / 404:424 | +23 |
+| Tb, `facing = heading` after the test | 26 / 741 / 432:424 | +10 |
+| Tb, arms 3/4 through `heading`, join `heading` | 42 / 1782 / 404:424 | +26 |
+
+One trial with the compares turned around (arm 1 `rec->f56 > heading`) changed the meaning and is not counted. Tb's 16 lines are the
+a0/v1 swap in arms 1/2 (eight lines: `lh`, `move`, the snap `move`, `slt` per arm) and the frame (0x38 against 0x48, the prologue and
+epilogue). Over 10 lines, so no permuter job and nothing promoted; the frame cause is the one below (each `s16` local loaded from memory).
 
 Cause, from cc1's RTL dumps (`-dc -df -dg`): each of the five frame slots is a combine leftover, `(use (reg:SI N))` of the
 shift-pair pseudo of an `s16` local loaded from memory whose HI value stays live, and global alloc gives it no hard register. Combine
@@ -44,6 +84,9 @@ Stock 59 / 2175 / 716:720. Start form: cgenfam1's asm-order seed (`build/us/perm
 
 The arms already show the target's merged tail (`sh zero,0x4C` shared), so arm duplication adds nothing. What is left is global
 allocation: the target allocates the row pointer to a0 before obj, so obj moves to a2.
+
+Two different bests, for the 10-line permuter threshold: the **closest line count** is still the stock form, 59 lines / 2175; the
+**lowest score** among the trials is 103 lines / 1545 (`s16 distance_sum`). Neither is within 10 lines.
 
 ## 1216 B family (F157), st0e `func_8010918C`: stays FUNCTIONAL
 
