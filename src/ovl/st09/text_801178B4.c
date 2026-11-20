@@ -894,7 +894,7 @@ extern VECTOR D_8011E4FC[1];
 /* FAKEMATCH(ps1-split, D7, edited body): the low half of f2C cleared through PS1_AND_WORD_LO_U16 and its high half read through PS1_GET_WORD_HI_U16 (R1, user 2026-11-19); the &f2C pointer is formed at entry and used after the calls (D7, refused 2026-11-02). Functest st09_func_80118DC0. */
 void func_80118DC0(StgRec *rec) {
     u32 *p2C = &rec->f2C;
-    u8 hit_kind;
+    u32 hit_kind;
     StgFx *effect;
     s32 scale;
 

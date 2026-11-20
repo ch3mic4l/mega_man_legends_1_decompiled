@@ -1925,7 +1925,7 @@ extern VECTOR D_8011CB08[1];
 void func_80114170(StgRec *obj) {
     u32 *flag_hw = &obj->f2C;
     StgFx *e;
-    s8 cnt;
+    s8 cnt; /* NEEDED: s8; an s32 local changes 8 lines (512 -> 508 B) */
 
     switch (obj->state) {
     case 0:

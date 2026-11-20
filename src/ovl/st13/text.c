@@ -575,7 +575,7 @@ void func_8010103C(StgRec *r) {
                 r->f4F4 |= 4;
             }
         } else {
-            r->pos.y = (s16)ground_y;
+            r->pos.y = ground_y;
             STG_SET_HALF_PAIR_WORD(r->f38.x, r->f38.y, (u32)ground_y << 0x10);
         }
         PS1_OR_HALF_PAIR_WORD(sub->f14, sub->f16, 2);
@@ -1994,7 +1994,7 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103B44);
 /* FAKEMATCH(ps1-split, D7, edited body): the high half of f2C through PS1_GET_WORD_HI_S16 (R1, user 2026-11-19); the block pointer at 0xCC is formed before func_8004B414 and used once after the later calls, for its f20 (the record's fEC) (D7, refused 2026-11-02). Functest st13_func_80103C20. */
 void func_80103C20(StgRec *rec) {
     StgMove *m;
-    u16 saved_f54;
+    u16 saved_f54; /* NEEDED: u16; a u32 or s32 local changes one line */
     StgSubCC *blk;
     s32 ground_y;
 
@@ -2015,7 +2015,7 @@ void func_80103C20(StgRec *rec) {
                 rec->fEC |= 4;
             }
         } else {
-            rec->pos.y = (s16)ground_y;
+            rec->pos.y = ground_y;
             STG_SET_HALF_PAIR_WORD(rec->f38.x, rec->f38.y, (u32)ground_y << 0x10);
         }
         blk->f20 |= 2;
