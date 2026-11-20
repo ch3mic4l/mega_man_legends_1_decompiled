@@ -67,7 +67,13 @@ units:
   main:
     g: 32
     g_provisional: true
-    g_probe_acknowledged: []
+    g_probe_acknowledged:
+      - {name: Title_menu_step, note: game.c byte-row format moves to small data at -G64 and shifts local labels}
+      - {name: Debug_mem_view_draw, note: byte-row format is in rodata at -G32 and small data at -G64}
+      - {name: func_800136B8, note: game.c byte-row format moves to small data at -G64 and shifts local labels}
+      - {name: func_80013CA0, note: game.c byte-row format moves to small data at -G64 and shifts local labels}
+      - {name: "main/game:.rodata", note: retains the 45-byte byte-row format and its alignment at -G32}
+      - {name: "main/game:.sdata", note: receives the 45-byte byte-row format only at -G64}
     files:
       # The loader file: 71 of its functions reach globals inside the small-data window by absolute %hi/%lo address,
       # which only -G0 produces; it cannot match at -G32. D1 amendment 2026-09-30, docs/compiler.md "-G for the main

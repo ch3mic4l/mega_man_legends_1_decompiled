@@ -219,7 +219,7 @@ the tables or the step of the screen they are is not identified); the two FUNCTI
 |---|---|---|---|
 | `0x801D8594` | `Support_call_handler_a` | func | behaviour: calls the handler the table `D_801DC19C` gives for the low byte of `D_801EE008` (the first buffer's +8) with the buffer's address; the first of the four routines of `func_801D8490` |
 | `0x801D86C4` | `Support_call_handler_b` | func | behaviour: the same for the second buffer (`D_801DC1A8`, `D_801EE808`, `0x801EE800`) |
-| `0x801D8490` | `Support_draw_frame` | func (proposed) | behaviour: runs the four routines (the two above, `func_801D8524`, `Support_draw_models`), then links the big ordering table of the current buffer (scratchpad byte 0) into entry 4 of the display buffer's table. FUNCTIONAL, `src/pc/functest/support_func_801D8490.c` |
+| `0x801D8490` | `Support_draw_frame` | func (proposed) | behaviour: runs the four routines (the two above, `func_801D8524`, `Support_draw_models`), then links the big ordering table of the current buffer (scratchpad byte 0) into entry 4 of the display buffer's table. MATCHING (m7-exclretry1), test `src/pc/functest/support_func_801D8490.c` |
 
 ### The SUPPORT screen's steps and the scene view (m7-card-t9r, 2026-10-13)
 `main:func_80023728` (MATCHING, renamed `Scene_view_draw`, name source: behaviour) takes the camera focus, distance, yaw and pitch (parameters renamed `focus`, `dist`, `yaw`, `pitch` after the roles
@@ -593,6 +593,22 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st14 0x801023E4` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st0e 0x8010A2A4` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st0b 0x80110B5C`, `st0b 0x80110EDC` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st0a 0x80111C3C`, `st0a 0x80111FBC` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st09 0x80116104`, `st09 0x801161E0` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st06 0x8011D4AC`, `st06 0x8011D82C` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st00 0x8010F674` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `main 0x8001E4C4`, `main 0x8001E968` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st1a 0x80116C10` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st19 0x80110630` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st14 0x8010EFF8`, `st14 0x8010F110`, `st14 0x8010F268`, `st14 0x8010FDB0`, `st14 0x80110130` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st1a 0x8010F9A8` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st09 0x8010F780` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st06 0x80108F6C` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st17 0x80109A58` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st0e 0x8010645C`, `st0e 0x80106380` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 | `st03 0x8010F060` | `Stg_intro_step` | func | [m7-names64 r1](naming-log.md#m7-names64-r1) |
 | `st10 0x80109074` | `Stg_intro_step` | func | m7-names64 r1 |
 | `st12 0x80105DA0` | same | func | kept for now, proposed `Stg_intro_step` |
@@ -2657,6 +2673,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st15 0x8010851C` | `St15_vertex_schedule_10_11` | data | Points to the next six-byte scene trigger for vertices 0x10 and 0x11. |
 | `st15 0x80108520` | `St15_vertex_schedule_12_13` | data | Points to the next six-byte scene trigger for vertices 0x12 and 0x13. |
 | `main 0x80015DB4` | `Game_step_frame` (was `func_80015DB4`) | func | Runs the stage's actor, camera, sound and effect updates and links the selected ordering table for display. [m7-cgen2a r1](naming-log.md#m7-cgen2a-r1) |
+| `st19 0x801141F4` | `func_801141F4` (kept) | func | FAKEMATCH. Saves the actor's transform and initializes its script cursor on entry. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st19 0x801158C4` | `func_801158C4` (kept) | func | FAKEMATCH. Saves the actor's transform and initializes its script cursor on entry. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 
 
 ## Per-task naming notes
@@ -2859,7 +2877,7 @@ add rows of the table above here.
 | `st05 func_8011CF8C` | `func_8011CF8C` (retained) | func | m7-retry15b r1/r2: Allocates four kind-3 effects from four source steps, reading each source halfword directly at its store. The visual effect is unidentified; address name retained. |
 | `0x80018534` | `Load_screen_spin_step` | func (proposed) | m7-lastasm3 r1, behaviour: a loading-task step (its slot in the step table not checked): rotates and scales the 18 points (`func_80019760`) by the step counter `D_80098A6C` (no turn for picture 1), fills and links the buffer's ten POLY_FT4s with the picture's colour and page; after 0x40 steps turns the fade overlay on and advances the step. FUNCTIONAL, `src/pc/functest/func_80018534.c`; locals `step`, `pic`, `col`, `page`, `corner` |
 | `0x8001CC7C` | `Cd_read_buffer_start` | func (proposed) | m7-lastasm3 r1, behaviour: state 2 of `Cd_state_read_buffer` calls it: resets the CD state bytes, takes the LBA and size of `Cd_file_table[file]`, installs `Cd_ready_cb_buffer` and sends the seek and the read. FUNCTIONAL, `src/pc/functest/func_8001CC7C.c` |
-| `0x80012A5C` | `Debug_mem_view_draw` | func (proposed) | m7-lastasm3 r1, behaviour: called only by `func_8001246C` (the 0xF0000010 event handler, still ASM): a memory viewer that prints 16 rows of 8 bytes from a PS1 address as two words, four halfwords or eight bytes (mode 0/1/2) through `func_8001FE38`. FUNCTIONAL, `src/pc/functest/func_80012A5C.c`; parameters `addr`, `mode` |
+| `0x80012A5C` | `Debug_mem_view_draw` (was `func_80012A5C`) | func | Behaviour (m7-structural1): the crash viewer prints 16 eight-byte rows as words, halfwords or bytes. MATCHING. |
 | `0x8002DE5C` | `func_8002DE5C` (retained) | func | m7-lastasm3 r1: two backward sweeps handing every flagged 0x560-byte record to `func_8002DEEC`; the records are not identified (see the `0x8002DEEC` row), so no name. FUNCTIONAL, `src/pc/functest/func_8002DE5C.c` |
 | `st0a 0x80107380`, `st0b 0x80109C08`, `st11 0x80103F5C`, `st1b 0x80104E4C` | `Stg_player_in_front_box` | func (proposed) | Rotates a forward offset by f56 and tests the player X/Z against the resulting unsigned bounds; attested master family name. Deferred because st0b callers expose inherited form findings; [task log](naming-log.md#m7-names18-r1). Still deferred: the decomp, lane4 and lane6 branches change other copies' files; [task log](naming-log.md#m7-names42-r1). m7-names45 r1 adds st1b `0x80104E4C`, deferred because the other `func_` copies lie in overlays other lanes are renaming; [task log](naming-log.md#m7-names45-r1). |
 | `st0a 0x80113888`, `st11 0x80107DBC`, `st0c 0x8010ACA4` | `Stg_shot_fx_spawn` | func (proposed) | Allocates and initializes a shot effect; attested master st05 family name. Deferred because lane3 changes the st17 family file; [task log](naming-log.md#m7-names18-r1). Still deferred: the decomp and farmhits branches change the st17 and st10 copies' files; [task log](naming-log.md#m7-names42-r1). m7-names45 r1 adds st0c `0x8010ACA4`, deferred for the same reason; [task log](naming-log.md#m7-names45-r1). |
@@ -2945,3 +2963,5 @@ add rows of the table above here.
 | `st17` record kind of `func_8010B7A4` / `func_8010B68C` | `St17CursorRec` (`points` 0x180, `cursor` 0x4E0) | type | layout (m7-matchsweep5 r1): fifteen 8-byte effect points read by index 0..14 and the cursor block whose words 0x24..0x30 hold the four effect records; offsets asserted. |
 | `st17 0x8011BCC8` (`D_8011BCC8`) | `St17PointPick` (`point`, `drop`) | type | layout (m7-matchsweep5 r1): four 2-byte picks; splat's `D_8011BCC9` is `.drop` of entry 0. The table keeps its `D_` name (data only, no source name). |
 | `st0d 0x80109944` | `St0d_animation_preview_init` | func | behaviour (m7-partstore1 r1, MATCHING): initializes the kind 0x55 preview actor and its selector. [Dispatch and field proof](hard-m7-partstore1.md#st0d-animation-preview) |
+| st05 record kind of `func_8012BD2C` / `func_8012BF74` | `St05TrialRec` (`timer` 0x48) | type | layout (m7-ubmisc1 r1): the timed-trial kind; +0x48 is one 32-bit timer (cleared as a word, counted per frame, compared unsigned with `D_801379E4[f0F].limit[count]`, m7-union1 R1); offset asserted. |
+| `0x8001FE38` | `func_8001FE38` → `Debug_text_append` (proposal) | func | Behaviour (m7-structural1). Writes the positioned debug text header, formatted bytes and a terminator at the shared cursor. Rename reaches callers in active lanes. |

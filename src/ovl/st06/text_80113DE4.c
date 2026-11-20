@@ -14,6 +14,39 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
+
+/* Initialises the record: f64 = 0x80, ORs 2 into f00, func_8002F9C4(record, NULL), f158 = 0x02000200, the word at +0x15C = 0x200,
+ * f15E = 0x4210, pos.y = func_80048E6C(record) and f20 = pos.y << 16, f78 = &D_80125458, f6E, fB0, fB2, f10, f54, f58 and the words
+ * at +0x44 and +0x48 = 0, f08 = 1, f09 = 0, state and f0B = 0, func_800322A8(record, 2, 0). */
+void func_80113DE4(StgRec *rec) {
+    s32 height;
+    /* Unused frame slot shared with sibling func_801141EC: 0x28-byte frame, sp+16..31 unused, s0 and ra saved at sp+32/36. */
+    s32 pad[4];
+
+    rec->f64 = 0x80;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
+    rec->f15E = 0x4210;
+    height = func_80048E6C((u8 *)rec);
+    rec->pos.y = height;
+    rec->f20 = (u32)height << 16;
+    rec->f78 = PS1_A(D_80125458);
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    rec->f10 = 0;
+    rec->f54 = 0;
+    rec->f58 = 0;
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    rec->f08 = 1;
+    rec->f09 = 0;
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+    func_800322A8((u8 *)rec, 2, 0);
+}
+
 /* Switch on f09. 0: when D_80098A72 == 0: func_80053A08(0, 0x12), f09++, func_8001A008(0x16F,
  * 0, 0). 1: when D_80098A58 mask 0x08000000 is clear: f44 = 0x200, f0C = -0x60, f09++. 2:
  * f0C--; when f0C == 0: func_8001F158(), f0C = 3, f44 = 0, f09++; then, whether or not that
@@ -98,7 +131,7 @@ void func_801140DC(StgRec *rec) {
 void func_801140FC(ObjHdr *obj) {
     s32 fx, fy, fz;
     s32 fix_w;
-    u8 st;
+    u8 st; /* NEEDED: the original increments the byte state in the branch delay slot; either word type changes 1 line. */
 
     *(Bytes8 *)&((StgMove *)((StgRec *)obj))->pos2 = *(Bytes8 *)&((StgMove *)((StgRec *)obj))->pos; /* PS1-layout */
     fx = ((StgMove *)((StgRec *)obj))->fix.x;
@@ -119,41 +152,37 @@ void func_801140FC(ObjHdr *obj) {
         func_80032488((u8 *)((StgRec *)obj));
         return;
     }
-    ((StgRec *)obj)->state = (u8)(st + 1);
+    ((StgRec *)obj)->state = st + 1;
 }
 
 /* Initialises the record: f64 = 0x80, ORs 2 into f00, func_8002F9C4(record, NULL), f158 = 0x02000200, the word at +0x15C = 0x200,
  * f15E = 0x4210, pos.y = func_80048E6C(record) and f20 = pos.y << 16, f78 = &D_80125470, f6E, fB0, fB2, f10, f54, f58 and the words
  * at +0x44 and +0x48 = 0, f08 = 1, f09 = 0, state and f0B = 0, func_800322A8(record, 2, 0). */
-#ifdef NON_MATCHING
-void func_801141EC(StgRec *r, s32 param) {
-    s32 h;
-    /* unused frame slot shared with the sibling functions func_80113DE4, func_8011D2B4, func_8011D720 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
-    s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
+void func_801141EC(StgRec *rec, s32 unused) {
+    s32 height;
+    /* Unused frame slot shared with sibling func_80113DE4: 0x28-byte frame, sp+16..31 unused, s0 and ra saved at sp+32/36. */
+    s32 pad[4];
 
-    r->f64 = 0x80;
-    r->f00 |= 2;
-    func_8002F9C4((u8 *)r, NULL);
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f15E = 0x4210;
-    h = func_80048E6C((u8 *)r);
-    r->pos.y = h;
-    r->f20 = h * 0x10000;
-    r->f78 = PS1_A(D_80125470);
-    r->f6E = 0;
-    r->fB0 = 0;
-    r->fB2 = 0;
-    r->f10 = 0;
-    r->f54 = 0;
-    r->f58 = 0;
-    *(s32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
-    r->f08 = 1;
-    r->f09 = 0;
-    ((StgStateHw *)r)->state_f0B = 0;
-    func_800322A8((u8 *)r, 2, 0);
+    rec->f64 = 0x80;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
+    rec->f15E = 0x4210;
+    height = func_80048E6C((u8 *)rec);
+    rec->pos.y = height;
+    rec->f20 = (u32)height << 16;
+    rec->f78 = PS1_A(D_80125470);
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    rec->f10 = 0;
+    rec->f54 = 0;
+    rec->f58 = 0;
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    rec->f08 = 1;
+    rec->f09 = 0;
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+    func_800322A8((u8 *)rec, 2, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80113EA0", func_801141EC);
-#endif

@@ -177,6 +177,12 @@ main, unsigned char) and vary one axis.
   compiles the function's file at another `-G` into a scratch object (no build touched) and diffs it against the
   original, for a main function that will not match at 32.
 
+- *Measured with the main memory viewer in C (m7-structural1).* Its 45-byte byte-row format, including the
+  terminating NUL, is at `0x80010040` in the original and in the byte-identical `-G32` build. At `-G64`,
+  it moves from `.rodata` to `.sdata`: `game.c.o`'s `.rodata` shrinks from 116 to 68 bytes and `.sdata`
+  grows from 0 to 45 bytes. The viewer's format relocation and three other functions' jump-table address
+  instructions change. This bounds the original `-G` for this unit below 45 and supports retaining `-G32`.
+
 - *D1 amendment, 2026-09-30: `src/main/game_80017618.c` is compiled at `-G0`, the rest of main stays `-G32`
   (provisional).* Decided by the user. Evidence, all measured on the binary and the current C:
   - Of the file's 139 functions only 2 (`func_8001DD88`, `func_8001DDC0`) use `$gp` at all; 71 of the other 137 reach

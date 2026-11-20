@@ -15,7 +15,7 @@
 #include "debugtext.h"
 #include <stdint.h>
 #include <string.h>
-void func_80012A5C(u32 addr, u32 mode);
+void Debug_mem_view_draw(u32 addr, u32 mode);
 extern u8 D_800979AC[];
 extern u8 D_800979BC[];
 #define NFLAW 9
@@ -61,20 +61,20 @@ static void model(u32 addr, s32 mode, unsigned flaw) {
         u32 pos = (0x5000 + i * step) | 0x10, a = addr + i * rstep;
         if (mode == 0 || (mode == 1 && flaw == 9)) {
             u32 w0 = rd32(a), w1 = rd32(a + 4);
-            if (flaw == 5) func_8001FE38(pos, D_800979AC, a, w1, w0);
-            else func_8001FE38(pos, D_800979AC, a, w0, w1);
+            if (flaw == 5) func_8001FE38(pos, D_800979AC, (s32)a, (s32)w1, (s32)w0);
+            else func_8001FE38(pos, D_800979AC, (s32)a, (s32)w0, (s32)w1);
         } else if (mode == 1) {
             if (flaw == 6)
-                func_8001FE38(pos, D_800979BC, a, (s16)rd16(a), (s16)rd16(a + 2), (s16)rd16(a + 4), (s16)rd16(a + 6));
+                func_8001FE38(pos, D_800979BC, (s32)a, (s16)rd16(a), (s16)rd16(a + 2), (s16)rd16(a + 4), (s16)rd16(a + 6));
             else
-                func_8001FE38(pos, D_800979BC, a, rd16(a), rd16(a + 2), rd16(a + 4), rd16(a + 6));
+                func_8001FE38(pos, D_800979BC, (s32)a, rd16(a), rd16(a + 2), rd16(a + 4), rd16(a + 6));
         } else if (mode == 2) {
             u8 *b = at(a);
             /* PS1-layout: the row's bytes 0..7 */
             if (flaw == 7)
-                func_8001FE38(pos, (const u8 *)fmt_b, a, (s8)b[0], (s8)b[1], (s8)b[2], (s8)b[3], (s8)b[4], (s8)b[5], (s8)b[6], (s8)b[7]);
+                func_8001FE38(pos, (const u8 *)fmt_b, (s32)a, (s8)b[0], (s8)b[1], (s8)b[2], (s8)b[3], (s8)b[4], (s8)b[5], (s8)b[6], (s8)b[7]);
             else /* PS1-layout */
-                func_8001FE38(pos, (const u8 *)fmt_b, a, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]);
+                func_8001FE38(pos, (const u8 *)fmt_b, (s32)a, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]);
         }
     }
 }
@@ -128,7 +128,7 @@ void functest_func_80012A5C(void) {
         }
         reset();
         cur = &got; got.n = 0;
-        func_80012A5C(addrs[a], modes[m]);
+        Debug_mem_view_draw(addrs[a], modes[m]);
         FT_CHECK(same(&got));
     }
     for (flaw = 1; flaw <= NFLAW; flaw++) FT_CHECK(seen[flaw] >= 3);

@@ -8,6 +8,7 @@
 #include "actoranim.h"
 #include "actorhelpers.h"
 #include "ps1ptr.h"
+#include "gamedb.h"
 #include "ovl/stgrec.h"
 #include "playerpos.h"
 #include "stgreq_ids.h"
@@ -152,28 +153,24 @@ void func_801D8448(void) {
     func_801D8490();
 }
 
-extern u32 D_800A4D40[];
-extern u32 D_80098934[];
-
-/* The SUPPORT screen's draw (proposed name Support_draw_frame; it is the tail of the screen's steps func_801D82DC and func_801D8448): runs the four routines that build its primitives (Support_call_handler_a, Support_call_handler_b, func_801D8524, Support_draw_models), then links the current buffer
- * of the big ordering table (scratchpad byte 0 selects it, 0x4000 bytes each; its last word is the chain's head, its first the tail) into entry 4 of the display
- * buffer's own table, as main's func_800137D4 does. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by tests (src/pc/functest/support_func_801D8490.c); the build keeps the asm. Register allocation and the order of the
- * ordering-table address math only (the closest source shape differs in 8 lines of the asm). */
+/* The SUPPORT screen's draw, the tail of its steps (func_801D82DC, func_801D8448): runs the four primitive builders, then links
+ * the current buffer of the big ordering table D_800A4D40 (scratchpad byte 0 selects it: only ever 0 or 1, so the head and tail stay
+ * inside the two 0x1000-word tables, include/support.h) into entry 4 of the display buffer's
+ * table, as main's Game_step_frame does. Proposed name: Support_draw_frame. */
+/* Native fixture: src/pc/functest/support_func_801D8490.c. */
 void func_801D8490(void) {
-    SupDB *db;
+    u32 buffer_index;
+    GameDB *display;
 
     Support_call_handler_a();
     Support_call_handler_b();
     func_801D8524();
     Support_draw_models();
-    db = PS1_P(SupDB, D_80098934[0]);
-    addPrims(&db->ot[4], D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 12) + 0xFFF, D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 12));
+    buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    display = PS1_P(GameDB, D_80098934[0]);
+    addPrims(&display->ot[4], (D_800A4D40 + buffer_index * 0x1000 + 0x1000) - 1,
+             D_800A4D40 + buffer_index * 0x1000);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8490);
-#endif
 
 /* Calls Scene_view_draw with the address of the state block + 0xC (the four words at D_801DC214) and
  * the words D_801DC224, D_801DC228 and D_801DC22C. */
@@ -664,9 +661,8 @@ extern s8 D_800B5322[];
 extern s16 D_801DC29A;
 extern u32 D_801DC268; /* the entry of the weapon list that D_801DC0A4 gives the player slot (func_801D9388 sets it; the weapon steps and func_801DB800 read it) */
 
-/* Builds the forty weapon-list records used by Change Weapon and Enhance Weapon.
- * Sets their icons from scene flags, prepares each record, then clears the
- * scroll state and selects the player's current weapon. */
+/* Builds forty weapon records for Change Weapon and Enhance Weapon, using scene
+ * flags to choose icons. Clears the scroll state and selects the current weapon. */
 /* FAKEMATCH(parked-const, carry-temp, F1, edited body): park scale (2026-11-01), carry selection across the resets (2026-11-02), and wrap the scroll-count reset to retain store order (2026-11-18). */
 void func_801D9388(void) {
     SupWorkRec *records = MEMMAP_PTR(SUPPORT_WORK_FIRST);

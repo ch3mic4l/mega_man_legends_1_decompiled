@@ -219,7 +219,7 @@ void functest_st13_func_80107640(void) {
         static const int k[] = {EFFECT, FLAG, FTG_53A30, FTG_53A08, FLAG, SOUND, FTG_DA8C, FTG_17C30};
         static const long long a[] = {0, 0x605, 0, 0, 0x608, 0x17A, 0x27, 8};
         zero_link = 1;
-        hand(&c, 6, 8, k, a);
+        hand(step, &c, 6, 8, k, a);
         zero_link = 0;
         FT_CHECK(ps1ram[8] == 2 && events[7].low == 2 && events[6].low != 2 && ps1ram[BASE + 8] == 2 && g32(ps1ram + BASE, 0x48) == 0);
     }
