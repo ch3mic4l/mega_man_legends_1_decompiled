@@ -4374,6 +4374,7 @@ void func_80029C18(u8 *rec, s32 flags) {
         gte_ctc2(5, ((u32 *)SPAD(8))[5]);
         gte_ctc2(6, ((u32 *)SPAD(8))[6]);
         gte_ctc2(7, ((u32 *)SPAD(8))[7]);
+        /* PS1-layout: record XYZ at +0x08, +0x0A and +0x0C. */
         vh[0] = (u32)(s32)*(s16 *)(rec + 8) << shift;
         vh[1] = (u32)(s32)*(s16 *)(rec + 0xA) << shift;
         vh[2] = (u32)(s32)*(s16 *)(rec + 0xC) << shift;
@@ -4387,7 +4388,7 @@ void func_80029C18(u8 *rec, s32 flags) {
         if (mac[2] < 0) {
             return;
         }
-        size = (u32)*(u16 *)(rec + 0x10) << *(u8 *)SPAD(0x74);
+        size = (u32)*(u16 *)(rec + 0x10) << *(u8 *)SPAD(0x74); /* PS1-layout */
     }
     id[0] = 0x1000;
     id[1] = 0;
