@@ -3,11 +3,11 @@
  * pools. The asm is Actor_seek_target.s of the matching build's split. In words (best starts at 0x7FFF, found at 0):
  *
  *   - func_8003A13C() != 0 (the byte D_800A3962 is >= 0), or the signed byte rec[0x174] & 0xC0 != 0, or the signed byte rec[0x177] != 0: return 0, nothing stored.
- *   - the scratchpad halfwords 0x100 / 0x102 get rsin / rcos of the signed halfword rec[0x56] (the sine and the cosine of the facing, read by func_800414F0).
+ *   - the scratchpad halfwords 0x100 / 0x102 get rsin / rcos of the signed halfword rec[0x56] (the sine and the cosine of the facing, read by Actor_probe_reach_box).
  *   - when (rec[0x11C] & rec[0x136]) is nonzero (halfwords) and the signed byte rec[0x74] is 0, the pools are walked in this order, each entry in turn:
  *       pool 0: 16 entries of 0x3C0 bytes from D_8009F108;  pool 1: 4 of 0x5A4 from D_800C3580;
  *       pool 2: 32 of 0x10C from D_8009CF88 (only entries whose byte +2 is below 0x80);  pool 3: 32 of 0x50 from D_800BF118.
- *     An entry takes part when byte +0 & 3 == 3 and the word +0x10 (the owner, the address of a 12-byte reach box) is nonzero. d = func_800414F0(rec, pos, ang, owner)
+ *     An entry takes part when byte +0 & 3 == 3 and the word +0x10 (the owner, the address of a 12-byte reach box) is nonzero. d = Actor_probe_reach_box(rec, pos, ang, owner)
  *     with pos = the three halfwords at +0x14 and ang = the three at +0x54 (pools 0..2), or, for pool 3, ang = three zero halfwords and pos = the halfwords at +0x38 when
  *     byte +0 has bit 2 set, else at +0x1C. When d != 0 and d < best (unsigned, strict: the first of equal distances stays), best = d and found = the entry.
  *   - after the pools, best < 0xD0 (unsigned): the halfword rec[0x182] = best, the word rec[0x184] = found, return 1; otherwise (and for a failed (rec[0x11C] & rec[0x136]) or a
@@ -15,7 +15,7 @@
  *
  * What the memory is: the test works on one image of seven windows of `ps1ram` (the byte of func_8003A13C, the record, a block of reach boxes, the four pools) plus the
  * scratchpad halfwords; `take`/`put` copy it, the model and the C run on the same start snapshot. Expectations: (1) the literal rows (complete expected images derived by
- * hand: the record at (0,0,0), facing 0 (sine 0, cosine 0x1000: the probe points of func_800414F0 lie at z = -0x50, -0x80, -0xB0 and the standard reach box (x, z in -0x20..0x20, y in
+ * hand: the record at (0,0,0), facing 0 (sine 0, cosine 0x1000: the probe points of Actor_probe_reach_box lie at z = -0x50, -0x80, -0xB0 and the standard reach box (x, z in -0x20..0x20, y in
  * -0x40..0x40) is hit by an object at (0, 0, -D) for D from 0x24 up to 0x7C on the first probe, to 0xB8 on the second and to 0xF4 on the third), with the distances D chosen so that the
  * library's square root of D*D is exact (D a multiple of 16); every byte of the windows not listed stays as it was); (2) `model()`, the asm transcribed over `ps1ram` as a walk
  * of a table of the four pools (a different shape than the C's four loops), calling the same real callees; on seeded random scenes (random pool contents, owners, positions,
@@ -168,7 +168,7 @@ static unsigned cov[NCOV];
 /* the model-only controls: 1 the strict compare relaxed to <=, 2 the limit 0xE0 for 0xD0, 3 the kind limit of pool 2 dropped, 4 the bit 2 pick inverted, 5 the pools in the
  * reverse order */
 static int flaw;
-/* what the last model run did to the GTE: the calls of func_800414F0 it made, the angles of the last one, and the LZCS the last call that returned a distance left */
+/* what the last model run did to the GTE: the calls of Actor_probe_reach_box it made, the angles of the last one, and the LZCS the last call that returned a distance left */
 static int m_calls, m_lz_seen;
 static s32 m_lz;
 static s16 m_ang[3];
@@ -244,7 +244,7 @@ static s32 model(void) {
             SVECTOR rotation = {ang[0], ang[1], ang[2], 0};
 
             lz_before = pc_gte_mfc2(G_LZCS);
-            d = func_800414F0((SeekRec *)r, pos, &rotation, owner);
+            d = Actor_probe_reach_box((SeekRec *)r, pos, &rotation, owner);
             m_calls++;
             memcpy(m_ang, ang, sizeof(m_ang));
             if (d != 0 || pc_gte_mfc2(G_LZCS) != lz_before) { /* a hit: SquareRoot0 left its operand in LZCS (a hit at distance 0 returns 0 but changes LZCS) */
@@ -359,7 +359,7 @@ static const Row rows[] = {
 };
 #define NROWS ((int)(sizeof(rows) / sizeof(rows[0])))
 
-/* The GTE expectation of each literal row, by hand: `called` = the walk reaches func_800414F0 (after the three gates, the mask test and the mode byte, for a
+/* The GTE expectation of each literal row, by hand: `called` = the walk reaches Actor_probe_reach_box (after the three gates, the mask test and the mode byte, for a
  * taking-part entry whose kind and owner pass); `lz` = the operand SquareRoot0 saw on the last call that hit (dx * dx + dz * dz, dx = X - rec.x, Z likewise; the
  * objects lie on the z axis, or the row's offset: 0x40 -> 0x1000, 0x30 -> 0x900, 0x50 -> 0x1900, 0x60 -> 0x2400, 0x70 -> 0x3100, 0x90 -> 0x5100, 0xB0 -> 0x7900, 0xC0 ->
  * 0x9000, 0xD0 -> 0xA900, 0xE0 -> 0xC400, 13 and 207 -> 169 + 42849), -1 when no call hit. The facing is 0 and every entry's angles are 0: a call leaves RT = the identity.
@@ -542,7 +542,7 @@ static int row_run(const Row *x, int idx) {
     RK(d == NULL);
     if (d != NULL)
         ok = 0;
-    /* the complete GTE state, literal: the seeded registers, and after a call of func_800414F0 RT = the identity (the entries' angles are 0), IR / MAC / FLAG 0, LZCS /
+    /* the complete GTE state, literal: the seeded registers, and after a call of Actor_probe_reach_box RT = the identity (the entries' angles are 0), IR / MAC / FLAG 0, LZCS /
      * LZCR of the last hit's operand; a row whose walk makes no call leaves every register as it was */
     {
         static const u32 ident[5] = {0x1000, 0, 0x1000, 0, 0x1000};
@@ -747,7 +747,7 @@ void functest_Actor_seek_target(void) {
         if (d != NULL)
             fprintf(stderr, "random scene %d: the model and the C differ: %s\n", i, d);
         FT_CHECK(d == NULL);
-        /* the registers: after the last call of func_800414F0 RT = the library's rotation of that call's angles (RotMatrixYXZ, a callee), IR / MAC / FLAG 0, LZCS / LZCR
+        /* the registers: after the last call of Actor_probe_reach_box RT = the library's rotation of that call's angles (RotMatrixYXZ, a callee), IR / MAC / FLAG 0, LZCS / LZCR
          * of the last call that returned a distance; a scene with no call leaves them as seeded */
         {
             MATRIX mt;

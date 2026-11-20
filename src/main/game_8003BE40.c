@@ -3190,7 +3190,7 @@ s32 Actor_seek_target(u8 *actor_bytes) {
         candidate = (PoolHead *)D_8009F108;
         for (i = 0; i < 0x10; i++, candidate = (PoolHead *)((u8 *)candidate + 0x3C0)) {
             if ((candidate->flag & 3) == 3 && candidate->owner != 0) {
-                distance = func_800414F0(actor, candidate->pos, &candidate->ang, candidate->owner);
+                distance = Actor_probe_reach_box(actor, candidate->pos, &candidate->ang, candidate->owner);
                 if (distance != 0 && distance < best_distance) {
                     best_distance = distance;
                     target_address = PS1_A(candidate);
@@ -3200,7 +3200,7 @@ s32 Actor_seek_target(u8 *actor_bytes) {
         candidate = (PoolHead *)D_800C3580;
         for (i = 0; i < 4; i++, candidate = (PoolHead *)((u8 *)candidate + 0x5A4)) {
             if ((candidate->flag & 3) == 3 && candidate->owner != 0) {
-                distance = func_800414F0(actor, candidate->pos, &candidate->ang, candidate->owner);
+                distance = Actor_probe_reach_box(actor, candidate->pos, &candidate->ang, candidate->owner);
                 if (distance != 0 && distance < best_distance) {
                     best_distance = distance;
                     target_address = PS1_A(candidate);
@@ -3210,7 +3210,7 @@ s32 Actor_seek_target(u8 *actor_bytes) {
         candidate = (PoolHead *)D_8009CF88;
         for (i = 0; i < 0x20; i++, candidate = (PoolHead *)((u8 *)candidate + 0x10C)) {
             if ((candidate->flag & 3) == 3 && candidate->kind < 0x80 && candidate->owner != 0) {
-                distance = func_800414F0(actor, candidate->pos, &candidate->ang, candidate->owner);
+                distance = Actor_probe_reach_box(actor, candidate->pos, &candidate->ang, candidate->owner);
                 if (distance != 0 && distance < best_distance) {
                     best_distance = distance;
                     target_address = PS1_A(candidate);
@@ -3230,7 +3230,7 @@ s32 Actor_seek_target(u8 *actor_bytes) {
                     probe_pos[1] = candidate_slot->pos_a[1];
                     probe_pos[2] = candidate_slot->pos_a[2];
                 }
-                distance = func_800414F0(actor, probe_pos, &zero_angles, candidate_slot->owner);
+                distance = Actor_probe_reach_box(actor, probe_pos, &zero_angles, candidate_slot->owner);
                 if (distance != 0 && distance < best_distance) {
                     best_distance = distance;
                     target_address = PS1_A(candidate_slot);
@@ -3256,63 +3256,62 @@ typedef struct {
 } ReachBox;
 PS1_LAYOUT(ReachBox, 0xC);
 
-/* Whether the point pos (halfword triple) rotated by the angles ang, seen from the record's position, falls inside the owner's box grown by three
- * steps along the record's facing (the scratchpad's sine/cosine pair at +0x100/+0x102 scaled 0x50, 0x80, 0xB0); answers the horizontal distance
- * from the record to the rotated point (func_80030374) at the first step that hits, else 0.
- * Equivalence fixture: src/pc/functest/func_800414F0.c. */
-u32 func_800414F0(SeekRec *rec, u16 *pos, SVECTOR *ang, u32 owner) {
-    ReachBox *box = PS1_P(ReachBox, owner);
-    SVECTOR v1;
-    s16 v2[3];
-    VECTOR a;
-    VECTOR c;
-    MATRIX m;
-    s32 cx, cz;
-    s32 s6, s5, s4, s3;
-    s32 t, t0, w;
-    s16 X, Y, Z, axis; /* Reuse axis after each coordinate has passed its bounds. */
+/* Actor_seek_target calls this for a pool object. Rotate its reach-box center about object_pos and test it against
+ * three widening probes along the actor's facing using the scratchpad sine and cosine at +0x100 and +0x102.
+ * Return the horizontal distance to the first hit, or zero if all three miss.
+ * Equivalence fixture: src/pc/functest/Actor_probe_reach_box.c. */
+u32 Actor_probe_reach_box(SeekRec *actor, u16 *object_pos, SVECTOR *rotation, u32 box_addr) {
+    ReachBox *box = PS1_P(ReachBox, box_addr);
+    SVECTOR probe;
+    s16 rotated_pos[3];
+    VECTOR rotated_center;
+    VECTOR object_origin;
+    MATRIX matrix;
+    s32 mid_x, mid_z;
+    s32 min_x, max_x, min_z, max_z;
+    s32 step, probe_distance, margin;
+    s16 center_x, center_y, center_z, axis; /* Reuse axis after each coordinate has passed its bounds. */
 
     /* Convert to 16.16 before adding the box midpoint with word wrap. */
-    c.vx = (s16)pos[0] * 65536;
-    a.vx = (u32)c.vx + (u32)((box->x0 + box->x1) * 32768);
-    c.vz = (s16)pos[2] * 65536;
-    a.vz = (u32)c.vz + (u32)((box->z0 + box->z1) * 32768);
-    c.vy = (s16)pos[1] * 65536;
-    a.vy = c.vy;
-    cx = (box->x0 + box->x1) / 2;
-    s6 = box->x0 - cx;
-    s5 = box->x1 - cx;
-    cz = (box->z0 + box->z1) / 2;
-    s4 = box->z0 - cz;
-    s3 = box->z1 - cz;
-    RotMatrixYXZ(ang, &m);
-    func_800301A8(&m, &a, &c);
-    t = 0;
-    w = 0xC;
-    t0 = 0x50;
-    for (; t < 3; t++) {
-        v1.vx = rec->pos[0] - (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) * t0) / 4096;
-        v1.vz = rec->pos[2] - (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) * t0) / 4096;
-        v1.vy = rec->pos[1];
-        X = a.vx >> 16;
-        Y = a.vy >> 16;
-        Z = a.vz >> 16;
-        v2[0] = X;
-        v2[1] = Y;
-        v2[2] = Z;
-        if (((axis = X) >= v1.vx - w - s5) && v1.vx + w - s6 >= axis &&
-            ((axis = Z) >= v1.vz - w - s3) && v1.vz + w - s4 >= axis &&
-            ((axis = Y) >= v1.vy - box->y1)) {
-            if (v1.vy - box->y0 >= axis) {
-                return func_80030374(rec->pos, v2);
+    object_origin.vx = (s16)object_pos[0] * 65536;
+    rotated_center.vx = (u32)object_origin.vx + (u32)((box->x0 + box->x1) * 32768);
+    object_origin.vz = (s16)object_pos[2] * 65536;
+    rotated_center.vz = (u32)object_origin.vz + (u32)((box->z0 + box->z1) * 32768);
+    object_origin.vy = (s16)object_pos[1] * 65536;
+    rotated_center.vy = object_origin.vy;
+    mid_x = (box->x0 + box->x1) / 2;
+    min_x = box->x0 - mid_x;
+    max_x = box->x1 - mid_x;
+    mid_z = (box->z0 + box->z1) / 2;
+    min_z = box->z0 - mid_z;
+    max_z = box->z1 - mid_z;
+    RotMatrixYXZ(rotation, &matrix);
+    func_800301A8(&matrix, &rotated_center, &object_origin);
+    step = 0;
+    margin = 0xC;
+    probe_distance = 0x50;
+    for (; step < 3; step++) {
+        probe.vx = actor->pos[0] - (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) * probe_distance) / 4096;
+        probe.vz = actor->pos[2] - (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) * probe_distance) / 4096;
+        probe.vy = actor->pos[1];
+        center_x = rotated_center.vx >> 16;
+        center_y = rotated_center.vy >> 16;
+        center_z = rotated_center.vz >> 16;
+        rotated_pos[0] = center_x;
+        rotated_pos[1] = center_y;
+        rotated_pos[2] = center_z;
+        if (((axis = center_x) >= probe.vx - margin - max_x) && probe.vx + margin - min_x >= axis &&
+            ((axis = center_z) >= probe.vz - margin - max_z) && probe.vz + margin - min_z >= axis &&
+            ((axis = center_y) >= probe.vy - box->y1)) {
+            if (probe.vy - box->y0 >= axis) {
+                return func_80030374(actor->pos, rotated_pos);
             }
         }
-        w += 0xC;
-        t0 += 0x30;
+        margin += 0xC;
+        probe_distance += 0x30;
     }
     return 0;
 }
-
 
 /* MATCHING (m7-swfix20; was FUNCTIONAL, 26 differing lines): the asm's forms, each measured in place: the amount re-tested through the
  * flags word (`flags & 0xFFFFFF`, not `dmg`, keeps the original's second test of it), `quad` an s8 and `life` an s16 (narrow locals take the

@@ -28,6 +28,6 @@ typedef struct {
 PS1_LAYOUT(SeekRec, 0x188);
 
 /* The reach test of src/main/game_8003BE40.c; shared with its native tests (src/pc/functest) so that every declaration is the one type. */
-u32 func_800414F0(SeekRec *rec, u16 *pos, SVECTOR *ang, u32 owner);
+u32 Actor_probe_reach_box(SeekRec *actor, u16 *object_pos, SVECTOR *rotation, u32 box_addr);
 
 #endif

@@ -234,6 +234,7 @@ Model_draw_jointed_st17 = 0x8002831C; // type:func
 Map_cell_cull = 0x80021834; // type:func
 Stage_idx_debris = 0x80037890; // type:func
 Actor_seek_target = 0x800411DC; // type:func
+Actor_probe_reach_box = 0x800414F0; // type:func
 Sound_calc_volume = 0x8001A274; // type:func
 Moji_sub_00_frame_unfold = 0x8005A874; // type:func
 Moji_sub_08_frame_unfold = 0x8005B98C; // type:func
