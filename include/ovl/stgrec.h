@@ -347,7 +347,7 @@ PS1_LAYOUT(StgArea308, 0x8);
     StgSaved06 f2C8; /* 0x2C8, st06's saved-position record (st19 uses the bytes from 0x2C8 as its own sub-record: cast from (u8 *)r + 0x2C8) */ \
     u8 pad2E0[0x28];
 /* StgRec 0x308..0x347. */
-#define STG_REC_308_HEAD \
+#define STG_REC_308_EFFECT \
     u16 f308;       /* 0x308 */ \
     u16 f30A;       /* 0x30A */ \
     s16 f30C;       /* 0x30C */ \
@@ -358,7 +358,16 @@ PS1_LAYOUT(StgArea308, 0x8);
     s32 f318;       /* 0x318 */ \
     u16 f31C;       /* 0x31C, a word over f31C and f31E in st05 and st19: *(u32 *)&r->f31C */ \
     u16 f31E;       /* 0x31E */ \
-    SVECTOR f320;   /* 0x320, copied whole by st0a and st0c; f322 is its vy (lh) */ \
+    SVECTOR f320;   /* 0x320, copied whole by st0a and st0c; f322 is its vy (lh) */
+
+typedef struct StgEffect308 {
+    STG_REC_308_EFFECT
+} StgEffect308;
+PS1_LAYOUT(StgEffect308, 0x20);
+STATIC_ASSERT(STG_OFF(StgEffect308, f320) == 0x18, stg_effect_308_off_18);
+
+#define STG_REC_308_HEAD \
+    STG_REC_308_EFFECT \
     u16 f328;       /* 0x328, unsigned flags (lhu); st0c func_801084C8 and others read it as (s16)r->f328 (lh) and compare it with the signed (s16)r->f368. Its address is also handed on (a sub-record): pass (u8 *)r + 0x328 */ \
     u16 f32A;       /* 0x32A */ \
     u16 f32C;       /* 0x32C, unsigned: st06 flag bits (lhu); signed uses read it as (s16)r->f32C (lh), e.g. st11 func_801058E8 and func_80105F7C */ \
