@@ -55,3 +55,5 @@ Stg_award_b_give = 0x801297BC; // type:func
 Stg_award_b_end = 0x801299A8; // type:func
 Stg_award_b_ready = 0x80129A24; // type:func
 Stg_actor_chase_player = 0x80108BA4; // type:func
+Stg_flags_220_advance = 0x801289E4; // type:func
+Stg_drift_pick_weighted = 0x8010A508; // type:func

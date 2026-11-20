@@ -82,7 +82,7 @@ extern s32 D_80098A58;
 void func_80108384(StgRec *arg0);
 void func_80108C70(u8 *arg0);
 extern u8 D_8011DFB8[];
-s32 func_80109BB8(StgRec *arg0);
+s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 D_8011DFBC[];
 typedef void StgFnV1(StgRec *, s32);
 void func_80109ED4(ObjHdr *h);

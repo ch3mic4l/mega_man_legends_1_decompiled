@@ -330,7 +330,7 @@ void func_8001E3F0(s32);
 s32 func_8004324C(s8 *);
 void func_8002F9C4(u8 *, u8 *);
 void func_80031A4C(u8 *);
-void func_8010CB24(void);
+void Stg_flags_220_advance(void);
 extern u32 D_8008CE0C;
 extern s16 D_8011493C[4][2];
 
@@ -344,7 +344,7 @@ extern s16 D_8011493C[4][2];
  * 20: f03 += 4; func_8002F9C4(o, &f03); the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY((f03 & 3) << 10, the matrix at 0x18); f0B = 0; state++; func_8001A050(0xA4, &f38).
  * 21: fx = func_80031618(); when non-null: fx->f00 = 1, f02 = 0xB, f03 = 3, f0E = 0x14, f0C = 0, f0D = 0, f0F = 8, the position at 0x1C = (f38.x + D_8011493C[f03 & 3][0], f38.y - 0xC8, f38.z), fx->f09 = 4; obj's f0E = 2 and state++ are inside the same non-null test, so they too need the allocation to succeed (on failure obj stays in state 21 with f0E unchanged).
  * 22: when f0E is nonzero: f0E--; else when f0B < 8: state--, f0B++; else f0B = 0, state++. 23: func_8005382C(0, D_8008CE0C, -1), state++. 24: when D_80098A58 has no mask 0x08000000: state = 0x28.
- * 30: fx = func_80031618(); when non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = f38 with y - 0x64; the word at 0x44 = the address of fx; f00 &= 0xFD; when f0C has no mask 8: func_8010CB24(); then, whether or not that ran: func_8001E3F0(1); f0C |= 4; func_8010CBD0(f0D, 0); state++.
+ * 30: fx = func_80031618(); when non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = f38 with y - 0x64; the word at 0x44 = the address of fx; f00 &= 0xFD; when f0C has no mask 8: Stg_flags_220_advance(); then, whether or not that ran: func_8001E3F0(1); f0C |= 4; func_8010CBD0(f0D, 0); state++.
  * 31: when the f00 of the record at the word 0x44 is 0: state = 0x28.
  * 40: when func_8003A13C() is 0: when f0C has no mask 8: pl->f09 = 0x10, pl byte 0xA = 2, pl->f184 = 0, pl->fBD &= 0xBF; then, whether or not f0C had mask 8: state++.
  * 41: f08 = 1, f09 = 0, state = 0; when f0C has mask 4: func_80031A4C(o).
@@ -501,7 +501,7 @@ void func_8010C4F0(StgRec *obj) {
             STG_SET_HALF_PAIR_WORD(obj->f44, obj->f46, PS1_A(p));
             obj->f00 &= 0xFD;
             if (!(obj->f0C & 8)) {
-                func_8010CB24();
+                Stg_flags_220_advance();
             }
             func_8001E3F0(1);
             obj->f0C |= 4;
@@ -583,7 +583,7 @@ s32 Stg_selected_react(StgRec *obj) {
 void func_8001DCD0(u32 n);
 void func_8001E390(u32 arg0);
 /* When Sce_flag_test(0x220) and Sce_flag_test(0x221) are both set: func_8001DCD0(0x220), func_8001DCD0(0x221), func_8001E390(0x2E0). When only 0x220 is set: func_8001DCD0(0x220), func_8001DA8C(0x221). Otherwise func_8001DA8C(0x220). */
-void func_8010CB24(void) {
+void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) != 0) {
         func_8001DCD0(0x220U);
         func_8001DCD0(0x221U);

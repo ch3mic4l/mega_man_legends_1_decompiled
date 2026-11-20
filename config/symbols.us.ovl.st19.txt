@@ -29,3 +29,4 @@ Stg_award_b_wait = 0x8010E3C4; // type:func
 Stg_award_b_give = 0x8010E404; // type:func
 Stg_award_b_end = 0x8010E5F0; // type:func
 Stg_award_b_ready = 0x8010E66C; // type:func
+Stg_flags_220_advance = 0x8010D62C; // type:func

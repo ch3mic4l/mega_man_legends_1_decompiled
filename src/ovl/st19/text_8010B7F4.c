@@ -1162,7 +1162,7 @@ void func_8010CCF0(StgRec *r) {
 
 void func_8001E3F0(s32);
 s32 func_8004324C(s8 *);
-void func_8010D62C(void);
+void Stg_flags_220_advance(void);
 extern s32 D_8008CE0C;
 extern u16 D_80118280[8];
 
@@ -1178,7 +1178,7 @@ extern u16 D_80118280[8];
  * f1E = f38.y - 0xC8, f20 = f38.z, f09 = 4; then rec f0E = 2, state++. 22: if f0E != 0, f0E--; else if f0B < 8,
  * state-- and f0B++; else f0B = 0, state++. 23: func_8005382C(0, D_8008CE0C, -1), state++. 24: if !W, state = 0x28.
  * 30: fx = func_80031618(); if non-null: kind = 5, f2 = 0x80, f3 = 0x41, fx f38 = rec f38 with y - 0x64, rec f44 =
- * fx, f00 &= 0xFD, func_8010D62C() unless f0C has mask 8, func_8001E3F0(1), f0C |= 4, func_8010D6D8(f0D, 0), state++.
+ * fx, f00 &= 0xFD, Stg_flags_220_advance() unless f0C has mask 8, func_8001E3F0(1), f0C |= 4, func_8010D6D8(f0D, 0), state++.
  * 31: if the signed byte kind of the record at f44 is 0, state = 0x28. 40: if func_8003A13C() == 0: unless f0C has
  * mask 8, pl f09 = 0x10, pl byte 0x0A = 2, pl f184 = 0, pl fBD &= 0xBF; state++. 41: f08 = 1, f09 = 0, state = 0,
  * and func_80031A4C(rec) if f0C has mask 4.
@@ -1339,7 +1339,7 @@ void func_8010CFF8(StgRec *r) {
             ((St05Orb *)r)->f44 = PS1_A(fx);
             r->f00 &= 0xFD;
             if (!(r->f0C & 8)) {
-                func_8010D62C();
+                Stg_flags_220_advance();
             }
             func_8001E3F0(1);
             r->f0C |= 4;
@@ -1422,7 +1422,7 @@ void func_8001E390(u32 arg0);
 /* With a = Sce_flag_test(0x220), b = Sce_flag_test(0x221): if both are set, func_8001DCD0(0x220),
  * func_8001DCD0(0x221), func_8001E390(0x2E0). If a is set and b is clear, func_8001DCD0(0x220),
  * func_8001DA8C(0x221). Otherwise func_8001DA8C(0x220). */
-void func_8010D62C(void) {
+void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) != 0) {
         func_8001DCD0(0x220U);
         func_8001DCD0(0x221U);

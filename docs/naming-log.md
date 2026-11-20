@@ -7285,3 +7285,5 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `Stg_bounce_update` (5 copies), `Stg_area_handler_run` (10), `Stg_actor_chase_player` (2), `Stg_turn_pick_weighted` (5): behaviour names
   from their existing comments, checked against the bodies; locals already had role names. The earlier passes kept `func_` because the
   object kinds are not identified; the names say only what the code does. st09 `Stg_turn_pick_weighted`'s "so the name stays" line reworded.
+- `Stg_flags_220_advance` (4 copies), `Stg_react_pick_weighted` (2), `Stg_drift_pick_weighted` (2): behaviour names from the existing
+  comments, checked against the bodies (the two pickers are siblings of `Stg_turn_pick_weighted`); locals already had role names.

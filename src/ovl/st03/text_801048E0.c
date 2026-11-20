@@ -556,12 +556,12 @@ void func_80105360(StgRec *obj) {
     obj->f15E = 0x4210;
 }
 
-s32 func_80107878(StgRec *);
+s32 Stg_drift_pick_weighted(StgRec *);
 s32 func_80107978(StgRec *);
 
 /* Per frame: calls func_80107978(rec) when sub flags mask 0x04 is set, then the handler
  * D_80116864[3 + f09](rec). When sub flags mask 0x01 is set, it picks a new f09 from the current
- * one (0, 1, 2, 3, 5 or 8; func_80107878 on 1, func_80031824 on 8), clears the halfword at +0x0A
+ * one (0, 1, 2, 3, 5 or 8; Stg_drift_pick_weighted on 1, func_80031824 on 8), clears the halfword at +0x0A
  * and clears mask 0x01 of the flags. When f0C is nonzero, moves the record linked by
  * sub.u38.link to pos (y minus 0x64) and refreshes its 16.16 copies. Last, decrements sub.fA
  * when it is nonzero. */
@@ -621,7 +621,7 @@ set_mode_2:
                 rec->f09 = 0;
             } else {
                 rec->f09 = 1;
-                func_80107878(rec);
+                Stg_drift_pick_weighted(rec);
             }
 clear_state:
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
@@ -1775,7 +1775,7 @@ extern u8 D_801168C4[6];
  * nibble of the halfword at +0x34A or six entries are used; the index i then selects: 0, 1, 2
  * set f66 = 0, 6, -6; 3 and 4 set f09 = 4, f66 = 0x10 or -0x10, clear the halfword at +0x0A and
  * set sub.f4 = 0x40; anything else sets f09 = 0 and clears the halfword at +0x0A. Returns 1. */
-s32 func_80107878(StgRec *rec) {
+s32 Stg_drift_pick_weighted(StgRec *rec) {
     s16 sum; /* s16: the original sign-extends the running sum (sll/sra 16); s32 changes 20 lines and shrinks it from 256 to 244 B */
     s16 i; /* s16: the original sign-extends the index (sll/sra 16); s32 changes 26 lines and shrinks it from 256 to 240 B */
     u8 *tab;

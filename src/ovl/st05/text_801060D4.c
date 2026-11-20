@@ -1326,14 +1326,14 @@ INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_801060D4", D_801002E0);
 
 extern u32 D_80130A50[];
 s32 func_8010A608(StgRec *arg0);
-s32 func_8010A508(StgRec *arg0);
+s32 Stg_drift_pick_weighted(StgRec *arg0);
 
 /* Entry 1 of the mode table D_80130A44 (selected by the record's byte f08 in func_80107E08); it dispatches the handler table D_80130A50 by f09: the per-frame step of a stage object with the
  * sub-record at +0x348 (the tail StgTail348). Argument: the object. If sub flag 4 is set it first calls func_8010A608; then it
  * runs the handler D_80130A50[f09]. When the handler has set sub flag 1 (the state is finished), the next state is chosen from
  * the one just done: state 8 returns the object to its pool (func_80031824); 5, 6, 7 go to 3 (f03 < 2 and f0C = 0) or 2; 9, 10, 11 go
  * to 5 with +0x66 = 0x80 while the halfword +0x6E is positive, else flag 4 is cleared and state 8 follows; 13, 14 wait out the
- * countdown f0D; anything else goes to 3 or 2 on sub flag 0x10, else to 0 (odd f03) or to 1 (calling func_8010A508). Flag 1 and the
+ * countdown f0D; anything else goes to 3 or 2 on sub flag 0x10, else to 0 (odd f03) or to 1 (calling Stg_drift_pick_weighted). Flag 1 and the
  * state byte f0B are cleared after. If f0C is not zero the object linked at the sub-record's +0x38 is moved under this one
  * (y 100 above), its fixed-point position set from that; the countdown sub fA runs down to 0. What the states are on screen was not
  * seen. */
@@ -1387,7 +1387,7 @@ void func_80108324(StgRec *obj) {
                 obj->f09 = 0;
             } else {
                 obj->f09 = 1;
-                func_8010A508(obj);
+                Stg_drift_pick_weighted(obj);
             }
             break;
         }
@@ -2525,7 +2525,7 @@ extern u8 D_80130A9C[8];
 /* Picks the next drift step of the object from the low nibble of its random halfword at +0x34A: the nibble is weighed against
  * the running sum of a 6-entry weight table (D_80130A9C for an odd f03, D_80130AA4 otherwise), and the band it falls in sets the
  * yaw step f66 (0, +6, -6; +0x10 / -0x10 with mode 4 and a 0x40 countdown); past the table the mode is cleared. Returns 1. */
-s32 func_8010A508(StgRec *obj) {
+s32 Stg_drift_pick_weighted(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 *tab;
     /* NEEDED (formlint): local `acc`: s16 -> s32: 20 differing lines, size 256 -> 244 B. */

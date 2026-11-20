@@ -1512,7 +1512,7 @@ void func_8010D600(StgRec *r) {
 s32 func_8004324C(s8 *);
 extern s16 D_80114150[4][2];
 extern u32 D_8008CE0C;
-void func_8010DF3C(void);
+void Stg_flags_220_advance(void);
 /* The same function as st10's func_8010C4F0 (identical asm: tools/families.py). */
 /* Event run once func_8004324C holds the player. With f0C mask 0x02 set it spawns a record (func_80031618) and calls
  * func_8001E3F0(1); otherwise rand() & 1 picks an effect burst (sound 0xA4) or a message scene (sounds 0x13E/0x13F,
@@ -1670,7 +1670,7 @@ void func_8010D908(StgRec *r) {
             *(u32 *)((u8 *)r + 0x44) = PS1_A(p); /* PS1-layout */
             r->f00 &= 0xFD;
             if (!(r->f0C & 8)) {
-                func_8010DF3C();
+                Stg_flags_220_advance();
             }
             func_8001E3F0(1);
             r->f0C |= 4;
@@ -1750,7 +1750,7 @@ s32 Stg_selected_react(StgRec *obj) {
 
 void func_8001E390(u32 arg0);
 /* Steps through the scene flags 0x220 and 0x221: both set -> clears both and calls func_8001E390(0x2E0); only 0x220 set -> clears 0x220 and sets 0x221; otherwise sets 0x220. */
-void func_8010DF3C(void) {
+void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) != 0) {
         func_8001DCD0(0x220U);
         func_8001DCD0(0x221U);

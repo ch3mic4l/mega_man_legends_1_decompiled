@@ -8053,7 +8053,7 @@ void func_801280A8(StgRec *obj) {
 s32 func_8004324C(s8 *);
 extern s16 D_80137680[4][2];
 extern u32 D_8008CE0C;
-void func_801289E4(void);
+void Stg_flags_220_advance(void);
 /* The same function as st10's func_8010C4F0 (identical asm: tools/families.py). */
 void func_801283B0(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -8210,7 +8210,7 @@ void func_801283B0(StgRec *obj) {
             *(u32 *)((u8 *)obj + 0x44) = PS1_A(p); /* PS1-layout */
             obj->f00 &= 0xFD;
             if (!(obj->f0C & 8)) {
-                func_801289E4();
+                Stg_flags_220_advance();
             }
             func_8001E3F0(1);
             obj->f0C |= 4;
@@ -8293,7 +8293,7 @@ void func_8001E390(u32 arg0);
 
 /* Scene flags 0x220 and 0x221 (func_8001DA8C sets a scene flag, func_8001DCD0 clears one). When both are set: clears both and calls func_8001E390(0x2E0). When only
  * 0x220 is set: clears 0x220 and sets 0x221. When 0x220 is clear: sets 0x220. */
-void func_801289E4(void) {
+void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) != 0) {
         func_8001DCD0(0x220U);
         func_8001DCD0(0x221U);

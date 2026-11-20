@@ -12,3 +12,4 @@ Stg_leash_obj_init = 0x8010E5C8; // type:func
 Stg_intro_step = 0x8010F060; // type:func
 Stg_area_handler_run = 0x8010089C; // type:func
 Stg_actor_chase_player = 0x80105F14; // type:func
+Stg_drift_pick_weighted = 0x80107878; // type:func

@@ -519,7 +519,7 @@ extern u8 D_8011BF5C[]; /* four thresholds, added up */
 
 /* Picks a reaction of an actor slot from the low nibble of the group halfword +0x34A (PS1-layout): the first of the four running sums of the table D_8011BF5C that reaches it
  * gives the case. Sets +0x9 = 1 and then, by case: 0: +0x9 = 3; 1: +0x66 = 0x10 (via 0); 2: +0x66 = 0x10; 3: +0x66 = -0x10. Always returns 1. */
-s32 func_80105D10(StgRec *rec) {
+s32 Stg_react_pick_weighted(StgRec *rec) {
     s16 sum = 0; /* halfword like the original's running sum: an s32 gives 9 differing lines (220 -> 208 B) */
     s16 i; /* halfword like the original's index (re-extended each pass): an s32 gives 19 differing lines (220 -> 192 B); asm: `sll v0,v1,16; sra v0,v0,16` narrows the counter (v1/v0) that an addiu steps */
     s32 r = *(u16 *)((u8 *)rec + 0x34A) & 0xF; /* PS1-layout: the halfword over the group's f2 and cnt */

@@ -1495,11 +1495,11 @@ void Stg_kind_actor_init(u8 *obj) {
 
 extern u32 D_8011DF94[];
 s32 func_80109C94(StgRec *);
-s32 func_80109BB8(StgRec *arg0);
+s32 Stg_react_pick_weighted(StgRec *arg0);
 
 /* The per-frame wrapper of an actor slot whose group sits at +0x348 (the twin of st00 func_80104BE4 with the state handler row D_8011DF94 and the helpers
- * func_80109C94 and func_80109BB8): group flag 0x20 sets or clears flag 0x10 from func_8003648C on +0x36C; flag 2 runs func_80109C94; the handler runs; flag 1
- * (state done) turns the states 4 and 5 into 3, state 3 into 2 with flag 0x10 and anything else into func_80109BB8, then clears +0xA and flag 1. Counts +0x352 down; with
+ * func_80109C94 and Stg_react_pick_weighted): group flag 0x20 sets or clears flag 0x10 from func_8003648C on +0x36C; flag 2 runs func_80109C94; the handler runs; flag 1
+ * (state done) turns the states 4 and 5 into 3, state 3 into 2 with flag 0x10 and anything else into Stg_react_pick_weighted, then clears +0xA and flag 1. Counts +0x352 down; with
  * flag 0x80 counts +0x37E down and on underflow starts an effect record (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180. */
 void func_80108A8C(u8 *h) {
     StgRec *rec = (StgRec *)h;
@@ -1532,7 +1532,7 @@ void func_80108A8C(u8 *h) {
             }
             /* fall through */
         default:
-            func_80109BB8(rec);
+            Stg_react_pick_weighted(rec);
             break;
         }
         *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
@@ -1966,7 +1966,7 @@ void func_8010981C(StgRec *rec) {
 extern u8 D_8011DFB8[];
 
 /* Picks a count n (0 to 4) by adding D_8011DFB8[0..3] until the sum exceeds the low nibble of the halfword at sub f2. f09 = 1, except n = 0 (f09 = 3). f66 = 0x10 for n = 1 and 2 (the n = 1 store of 0 is overwritten by the fallthrough), -0x10 for n = 3. Returns 1. */
-s32 func_80109BB8(StgRec *r) {
+s32 Stg_react_pick_weighted(StgRec *r) {
     s32 limit = *(u16 *)&r->sub.f2 & 0xF;
     s16 acc = 0;
     s16 n = 0; /* asm: `sll v0,v1,16; sra v0,v0,16` narrows the counter (v1/v0) that an addiu steps */

@@ -31,3 +31,4 @@ Stg_award_b_give = 0x8010D8FC; // type:func
 Stg_award_b_end = 0x8010DAE8; // type:func
 Stg_award_b_ready = 0x8010DB64; // type:func
 Stg_area_handler_run = 0x801006FC; // type:func
+Stg_flags_220_advance = 0x8010CB24; // type:func
