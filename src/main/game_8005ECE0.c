@@ -694,12 +694,12 @@ void func_8005FFBC(u32 *state_word) {
 
 void Start_buster_bars_draw(void);
 extern u32 D_800A38F0[];
-void func_8006147C(u32 *state_word);
+void Start_buster_bars_sum(u32 *state_word);
 
 /* A message step of the START screen (a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1),
  * Cd_enqueue_6) and 1 opens message 0x1D, starts the screen effect 0x20007 and draws (Start_buster_bars_draw) once the CD queue is idle. Sub-step 2 each frame: answer 2 in a window with
  * bits 30 and 27 (flags & 0x480000FF == 0x48000002) queues Cd_enqueue_6(0x16) and goes on; otherwise, while no window is open (bit 27 clear), the pad word D_80098B30 picks which
- * button bit counts (bit 16 set: 0x40000, else 0x80000) and when it is down func_80060248 runs; then it draws and runs Start_choice_cycle. Sub-step 3 waits for the CD queue and
+ * button bit counts (bit 16 set: 0x40000, else 0x80000) and when it is down Start_buster_bars_begin_blend runs; then it draws and runs Start_choice_cycle. Sub-step 3 waits for the CD queue and
  * ends the screen by clearing the state word. Always returns 0. The screen is not identified, so the name stays. */
 s32 Start_buster_screen_step(u32 *state_word) {
     u8 *state = (u8 *)state_word;
@@ -736,7 +736,7 @@ s32 Start_buster_screen_step(u32 *state_word) {
                 }
 
                 if (pad & mask) {
-                    func_80060248(state_word);
+                    Start_buster_bars_begin_blend(state_word);
                 }
             }
             Start_buster_bars_draw();
@@ -752,23 +752,23 @@ s32 Start_buster_screen_step(u32 *state_word) {
     return 0;
 }
 
-/* A START-screen helper: sets the byte at +6 of the state word's record to 3 and copies ten of its bytes (the byte at +0x12 to +0x10, +0x15 to +0x13, +0x1A to +0x18, +0x1D to +0x1B,
- * +0x22 to +0x20, +0x25 to +0x23, +0x2A to +0x28, +0x2D to +0x2B, +0x32 to +0x30, +0x35 to +0x33). What the record holds was not read, so the name stays. */
-void func_80060248(u32 *state_word) {
-    u8 *rec = (u8 *)state_word;
+/* Start a bar transition from the values currently drawn by Start_buster_bars_blend.
+ * Save the displayed cell values as the start of the blend and set its counter to 3. */
+void Start_buster_bars_begin_blend(u32 *state_word) {
+    u8 *bars = (u8 *)state_word;
 
     /* PS1-layout: the state word's record, bytes +6 and +0x10 .. +0x35 (ten copies, each source 2 bytes above its destination) */
-    rec[6] = 3;
-    rec[0x10] = rec[0x12];
-    rec[0x13] = rec[0x15];
-    rec[0x18] = rec[0x1A];
-    rec[0x1B] = rec[0x1D];
-    rec[0x20] = rec[0x22];
-    rec[0x23] = rec[0x25];
-    rec[0x28] = rec[0x2A];
-    rec[0x2B] = rec[0x2D];
-    rec[0x30] = rec[0x32];
-    rec[0x33] = rec[0x35];
+    bars[6] = 3;
+    bars[0x10] = bars[0x12];
+    bars[0x13] = bars[0x15];
+    bars[0x18] = bars[0x1A];
+    bars[0x1B] = bars[0x1D];
+    bars[0x20] = bars[0x22];
+    bars[0x23] = bars[0x25];
+    bars[0x28] = bars[0x2A];
+    bars[0x2B] = bars[0x2D];
+    bars[0x30] = bars[0x32];
+    bars[0x33] = bars[0x35];
 }
 
 void func_80062118(s32 n);
@@ -828,9 +828,9 @@ void Start_buster_bars_blend(u32 *state_word, s32 mode) {
     }
 }
 
-/* A START-screen helper: calls func_8006147C and then Start_buster_bars_blend(.., 0) with the state word D_800A38F0 (the word the step routines of D_8008DBB0 get). func_8006147C clears eight bytes of the state word and feeds each player's entry byte to func_80061640 / func_80061740; Start_buster_bars_blend blends the five cell pairs of the record toward their targets and draws them (the screen is not identified). */
+/* A START-screen helper: calls Start_buster_bars_sum and then Start_buster_bars_blend(.., 0) with the state word D_800A38F0 (the word the step routines of D_8008DBB0 get). Start_buster_bars_sum clears eight bytes of the state word and feeds each player's entry byte to func_80061640 / func_80061740; Start_buster_bars_blend blends the five cell pairs of the record toward their targets and draws them (the screen is not identified). */
 void Start_buster_bars_draw(void) {
-    func_8006147C(D_800A38F0);
+    Start_buster_bars_sum(D_800A38F0);
     Start_buster_bars_blend(D_800A38F0, 0);
 }
 
@@ -840,7 +840,7 @@ void Start_buster_bars_draw(void) {
  * is up (D_80098A58 bit 26) the second (0x2F), starts the four screen effects (0x2001C only when player byte +0x172 is 0, 0x20009, 0x20017, 0x20008) and draws (func_80061840); 2 reads the
  * window's answer (D_80098A58 bit 30, low byte): 0 and 2 sound and go on (2 also re-queues the CD read 0x16), 1 starts the message of the player's slot (0x61, 0x60, 0x5E or 0x5F, toggling
  * player bytes +0x44F and +0x170), no answer runs Start_choice_cycle; 3 is the choice list (D_80098B2D picks the entry, Sce_flag_test asks whether it exists, the effects 0x2000x / 0x2001C / 0x20016
- * are its cursor, D_80098B30 bit 18 runs func_80060248, an answer starts the entry's message 0xE4 + choice, the pad buttons 0x1008 leave); 4 and 5 wait for window bit 27 to clear and go back to
+ * are its cursor, D_80098B30 bit 18 runs Start_buster_bars_begin_blend, an answer starts the entry's message 0xE4 + choice, the pad buttons 0x1008 leave); 4 and 5 wait for window bit 27 to clear and go back to
  * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. FUNCTIONAL: 24 differing lines of the asm (score 220, 1,252 B against 1,256: case 3's one func_80061840(state_word, list_pos) call after the f172 test, the asm's shared tail, puts pl in s1; the asm copies the choice byte into a second register, this C does not; m7-regperm2); typed player fields, no second player pointer; the form with 16 lines (score 135) wrapped case 1 in a one-iteration do-while, a scheduling device, and was dropped by m7-dwaudit; docs/hard-ptrorder.md,
  * "The START-DOWN step"); test src/pc/functest/func_80060618.c. The screen is not identified, so the name stays. */
 extern u8 D_80098B2D;
@@ -950,7 +950,7 @@ s32 func_80060618(u32 *state_word) {
             func_80061840(state_word, -1);
         }
         if (D_80098B30 & 0x40000) {
-            func_80060248(state_word);
+            Start_buster_bars_begin_blend(state_word);
         }
         if (D_80098A58 & 0x40000000) {
             if (ST(4) == 0xD) {
@@ -1001,11 +1001,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060618);
 
 extern u32 D_8008CB64[]; /* a data word read as the message text address; unsized, so not gp-relative */
 
-/* A START screen step routine (state word `state_word`, whose byte 1 is the sub-step; reached from the START screen by the L1 route of the userpath44 sweep, the screen is not identified). Sub-step 0
- * prepares the screen (Moji_work_stop_all, func_80063F28(-1), Cd_enqueue_6(0xCC)); 1 queues the read of file 0x16 and opens a text from the data word D_8008CB64 once the CD queue is idle; 2 waits for
- * an answer (D_80098A58 bit 30) or button bit 3 of the pad halfword D_800C0C2A (which also sounds the cue 0x83), then closes the window, copies the row D_800C1B64 of the table D_8008A04C into the
- * player record's 16 halfwords at +0x124 (Actor_pad_masks_load) and queues Cd_enqueue_6(0x16), else lets Start_choice_cycle poll; 3 waits for the CD queue and clears the state word, which ends the screen. Always returns 0. */
-s32 func_80060B00(u32 *state_word) {
+/* Runs the START pad layout screen while the CD loads its text.
+ * On exit, applies the selected layout to the player's button masks before
+ * clearing the menu state. */
+s32 Start_pad_layout_step(u32 *state_word) {
     switch ((s8)ST(1)) {
     case 0:
         Moji_work_stop_all();
@@ -1269,7 +1268,7 @@ void Player_order_swap(u8 *base, s32 i, s32 j) {
 
 /* Rebuilds the four stat bytes at player record + 0x4FC..0x4FF (signed, each capped at 7 at the end): clears the four bytes (f4FC..f4FF), then for each player (two, or three when
  * scene flag 0x526 is set) whose byte at player record + 0x450 + n is not 0 adds the row (that byte minus 1) of the 8-byte table at 0x8008FE60, its bytes +4 to +7, into them. The
- * list byte is the entry that is picked (see func_8006147C); what the four stats are is not identified, so the name stays. Proposed name Buster_levels_rebuild (m7-callmap1 call map, docs/naming-log.md). */
+ * list byte is the entry that is picked (see Start_buster_bars_sum); what the four stats are is not identified, so the name stays. Proposed name Buster_levels_rebuild (m7-callmap1 call map, docs/naming-log.md). */
 void func_80061320(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 count = Sce_flag_test(0x526) != 0 ? 3 : 2;
@@ -1307,15 +1306,14 @@ void func_80061320(void) {
 
 extern u8 D_80098B2D, D_80098B31;
 
-/* A START-screen helper (the L2+START variant; state word `state_word`; Start_buster_bars_draw runs it with Start_buster_bars_blend): clears the eight bytes +0x11, +0x14, +0x19, +0x1C, +0x21, +0x24, +0x29, +0x2C
- * of the state word, then walks the players (two, or three when scene flag 0x526 is set) and hands each one's byte at player record + 0x450 + n (the entry that is picked, 0 = none; the
- * calls get it minus 1) to func_80061640 and func_80061740. With the message flag 0x08000000 both calls run for every player that has an entry; with the pad bit 0x10000 of D_80098B30 the
- * second runs unless the player is the one D_80098B2D names; otherwise the player D_80098B2D names gets D_80098B31 for the second call. Proposed name Start_buster_bars_sum (m7-callmap1 call map, docs/naming-log.md). */
-void func_8006147C(u32 *state_word) {
+/* Build the two sets of buster bar targets from the equipped and selected parts.
+ * Flag 0x526 adds the third slot. The window and pad state determine whether the preview
+ * uses the equipped part, the highlighted part, or an empty slot. */
+void Start_buster_bars_sum(u32 *state_word) {
     u8 *players = D_800B51B0;
-    s32 player_no;
-    s32 entry;
-    s32 count = Sce_flag_test(0x526) != 0 ? 3 : 2;
+    s32 part_slot;
+    s32 part;
+    s32 slot_count = Sce_flag_test(0x526) != 0 ? 3 : 2;
 
     ST(0x14) = 0;
     ST(0x11) = 0;
@@ -1326,41 +1324,41 @@ void func_8006147C(u32 *state_word) {
     ST(0x2C) = 0;
     ST(0x29) = 0;
     if (D_80098A58 & 0x08000000) {
-        for (player_no = 0; player_no < count; player_no++) {
-            entry = (players + player_no)[0x450]; /* PS1-layout */
-            if (entry != 0) {
-                func_80061640(state_word, entry - 1);
-                func_80061740(state_word, entry - 1);
+        for (part_slot = 0; part_slot < slot_count; part_slot++) {
+            part = (players + part_slot)[0x450]; /* PS1-layout */
+            if (part != 0) {
+                func_80061640(state_word, part - 1);
+                func_80061740(state_word, part - 1);
             }
         }
     } else if (D_80098B30 & 0x10000) {
-        for (player_no = 0; player_no < count; player_no++) {
-            entry = (players + player_no)[0x450]; /* PS1-layout */
-            if (entry != 0) {
-                func_80061640(state_word, entry - 1);
+        for (part_slot = 0; part_slot < slot_count; part_slot++) {
+            part = (players + part_slot)[0x450]; /* PS1-layout */
+            if (part != 0) {
+                func_80061640(state_word, part - 1);
             }
-            if (player_no != D_80098B2D && entry != 0) {
-                func_80061740(state_word, entry - 1);
+            if (part_slot != D_80098B2D && part != 0) {
+                func_80061740(state_word, part - 1);
             }
         }
     } else {
-        for (player_no = 0; player_no < count; player_no++) {
-            entry = (players + player_no)[0x450]; /* PS1-layout */
-            if (entry != 0) {
-                func_80061640(state_word, entry - 1);
+        for (part_slot = 0; part_slot < slot_count; part_slot++) {
+            part = (players + part_slot)[0x450]; /* PS1-layout */
+            if (part != 0) {
+                func_80061640(state_word, part - 1);
             }
-            if (player_no == D_80098B2D) {
-                entry = D_80098B31;
+            if (part_slot == D_80098B2D) {
+                part = D_80098B31;
             }
-            if (entry != 0) {
-                func_80061740(state_word, entry - 1);
+            if (part != 0) {
+                func_80061740(state_word, part - 1);
             }
         }
     }
 }
 
 /* Adds the keys of the order row `entry` (D_8008FE64.., the signed bytes +4 to +7 of the 8-byte rows) times 10 to the four bytes +0x11, +0x19, +0x21, +0x29 of the state word and clamps them (the
- * first three at 0x46, the last at 0x28). func_8006147C calls it for each player's pick; func_80061740 does the same for the bytes +0x14, +0x1C, +0x24, +0x2C. */
+ * first three at 0x46, the last at 0x28). Start_buster_bars_sum calls it for each player's pick; func_80061740 does the same for the bytes +0x14, +0x1C, +0x24, +0x2C. */
 void func_80061640(u32 *state_word, s32 entry) {
     ST(0x11) += D_8008FE64[entry].key * 10;
     ST(0x19) += D_8008FE65[entry].key * 10;
@@ -1407,15 +1405,15 @@ static inline u8 *Table_add(s32 offset, u8 *base) {
 
 extern u8 D_8008D7E8[]; /* the table D_8008D7EC starts at +4 of: rows of 20 bytes (five 4-byte columns), indexed by D_8008DB08[slot] and a signed byte of the player record */
 
-/* A START-screen helper (the START-DOWN step draws with it; state word `state_word`): for slot < 0 clears the five cell bytes of the state word's record (+0x11, +0x19, +0x21, +0x29, +0x31) and their five
- * flags (+0x16, +0x1E, +0x26, +0x2E, +0x36). Otherwise each cell byte is the entry of the table row D_8008DB08[slot] (column k = 0..4, 4 bytes apart) that the signed byte at player record +
- * 8 * slot + 0x4F4 + k picks, and its flag is 1 when that byte is 0xFF (the cell then holds 0x58, "empty"), else 0. */
+/* Fill the five START-DOWN bar targets for the selected slot before Start_buster_bars_blend.
+ * Each of the five player pick bytes selects a value from that slot's row in D_8008D7E8.
+ * A table value of 0xFF marks the bar empty. A negative slot clears all five values and flags. */
 void func_80061840(u32 *state_word, s32 slot) {
     u8 *player = D_800B51B0;
-    u16 *row_sel;
+    u16 *row_index;
     u8 *picks;
-    u8 *tbl;
-    s32 row_off;
+    u8 *bar_table;
+    s32 row_offset;
 
     if (slot < 0) {
         ST(0x16) = 0;
@@ -1430,16 +1428,16 @@ void func_80061840(u32 *state_word, s32 slot) {
         ST(0x31) = 0;
         return;
     }
-    row_sel = &D_8008DB08[slot];
-    row_off = *row_sel * 20; /* artificial local: with the product inline in the first column the registers differ */
+    row_index = &D_8008DB08[slot];
+    row_offset = *row_index * 20; /* artificial local: with the product inline in the first column the registers differ */
     picks = player + slot * 8; /* PS1-layout: per-player words 8 bytes apart */
-    tbl = D_8008D7E8;
-    /* PS1-layout: D_8008D7E8 is rows of 20 bytes (row_off = slot's row * 20) of five columns 4 bytes apart (tbl + 0 .. 16); each column is read by the signed pick byte of the player */
-    ST(0x11) = Table_add(row_off, tbl)[(s8)picks[0x4F4]];
-    ST(0x19) = Table_add(*row_sel * 20, tbl + 4)[(s8)picks[0x4F5]];
-    ST(0x21) = Table_add(*row_sel * 20, tbl + 8)[(s8)picks[0x4F6]];
-    ST(0x29) = Table_add(*row_sel * 20, tbl + 12)[(s8)picks[0x4F7]];
-    ST(0x31) = Table_add(*row_sel * 20, tbl + 16)[(s8)picks[0x4F8]];
+    bar_table = D_8008D7E8;
+    /* PS1-layout: D_8008D7E8 is rows of 20 bytes (row_offset = slot's row * 20) of five columns 4 bytes apart (bar_table + 0 .. 16); each column is read by the signed pick byte of the player */
+    ST(0x11) = Table_add(row_offset, bar_table)[(s8)picks[0x4F4]];
+    ST(0x19) = Table_add(*row_index * 20, bar_table + 4)[(s8)picks[0x4F5]];
+    ST(0x21) = Table_add(*row_index * 20, bar_table + 8)[(s8)picks[0x4F6]];
+    ST(0x29) = Table_add(*row_index * 20, bar_table + 12)[(s8)picks[0x4F7]];
+    ST(0x31) = Table_add(*row_index * 20, bar_table + 16)[(s8)picks[0x4F8]];
     if (ST(0x11) == 0xFF) {
         ST(0x11) = 0x58;
         ST(0x16) = 1;

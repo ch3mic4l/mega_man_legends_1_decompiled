@@ -171,7 +171,7 @@ One rename, five kept names (the START screen's helpers and the stage effect it 
 | `0x80058DB4` | `Moji_cmd_DF_answer_list_clear` (was `func_80058DB4`) | func | the scheme of the message script engine (`Moji_cmd_XX_what`, XX the opcode): an entry of the command table `D_8008A91C` at opcode 0xDF (`MojiCmdFn`) that fills the cursor menu's answer list `D_800BE2F8` (read by `Moji_cmd_C9_call_by_answer` and its draw twin, and by the menu command that sets bit 30 of `D_80098A58`) with 0xFF = no answer and clears `D_8009899C`; renamed with `tools/rename.py` |
 | `0x8006147C` | same | func | kept: the L2+START step of the START screen (hands each player's entry byte to `func_80061640` / `func_80061740`); the screen is not identified |
 | `0x80060EC0` | same | func | kept: the START screen's pad step (the choice up or down, 2..6); the screen is not identified |
-| `0x80061840` | same | func | kept: fills the START-DOWN step's five cell bytes and flags from the table `D_8008D7E8`; what the cells are is not read |
+| `0x80061840` | `Start_load_bar_targets (proposed)` | func | Behaviour (m7-mainname1 r1). The START-DOWN handler calls it before Start_buster_bars_blend in mode 1. The table gives five widths and empty flags; their individual meanings remain unresolved. |
 | `0x800602A4` | same | func | kept: blends the five cell pairs and draws them (`func_80061A2C` / `func_80061C50`); the screen is not identified |
 | `0x80046B34` | same (proposed `Stage_effect_spray`, in its comment) | func (FUNCTIONAL) | kept: sprays two bursts of 0x48-byte records around a position; which effect (sparks, debris) is not seen. Test `src/pc/functest/func_80046B34.c` |
 
@@ -593,6 +593,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80060B00` | `Start_pad_layout_step` | func | Code: D_8008DBB0[6], reached via L1 from START; it applies D_800C1B64 with Actor_pad_masks_load. |
+| `0x80060248` | `Start_buster_bars_begin_blend` | func | Behaviour (m7-mainname1 r1). The START routines call it before Start_buster_bars_blend. It stores the displayed values in the blend's source cells and starts the timer. |
+| `0x8006147C` | `Start_buster_bars_sum` | func | Behaviour (m7-mainname1 r1). Start_buster_bars_draw calls it before blending. The slots at Player_work +0x450 hold equipped buster parts (docs/pc-ahead.md, Equipment fields); func_80061640 and func_80061740 add the parts' stats. |
 | `0x800392CC` | `Camera_step_behind_player` | func (proposed) | Behaviour (m7-mainname1 r1). func_80038894 calls it in hold mode. It aims from the player's position and reverse yaw and blends toward the selected distance. The rename conflicts with ongoing camera and fixture changes in master. |
 | `0x80042DF8` | `Weapon_step_special_lunge` | func | Behaviour (m7-mainname1 r1). Slot 9 of the special-weapon handler table (0x8008A0B0), advances against the equipped row's animation thresholds and passes +0x44 as Actor_move_local's forward component. |
 | `0x800437F8` | `Projectile_init_homing` | func (proposed) | Behaviour (m7-mainname1 r1). Slot 0 of `D_8008A0D8` sets up the projectile before the homing step `func_80043A8C`. The eight-byte SVECTOR copy includes its unwritten pad, and the colour-table value is carried across unrelated stores before use (D15). |

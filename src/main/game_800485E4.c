@@ -4873,7 +4873,7 @@ void func_80053B40(void) {
     DR_MODE *mode;
     SPRT *spr;
     RECT rect;
-    s32 unused[2]; /* Original sibling: func_8006147C (same file) leaves sp+0x10..0x27 unused, covering this function's
+    s32 unused[2]; /* Original sibling: Start_buster_bars_sum (same file) leaves sp+0x10..0x27 unused, covering this function's
                     * sp+0x20..0x27 above rect. */
     RECT *clip; /* the whole-screen clip rectangle of this display buffer */
     u32 *next; /* the scratchpad word of the next free primitive */
