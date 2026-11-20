@@ -1,6 +1,7 @@
 """tools/orch_automerge.py: one look at Servbot's ready lane tips: the oldest is merged with the merge command and closed, a failure is said,
 an untitled tip and an open merge are left alone."""
 import fcntl
+import json
 import sys
 from pathlib import Path
 
@@ -33,6 +34,32 @@ class Fake:
 
     def gate_running(self):
         return self.gate
+
+    # m7-tiptest1: the NO VERDICT retest (no failed tips unless a test sets them)
+    failed = None
+    jobs = {}
+    retests = None
+    launch_fails = False
+
+    def failed_tips(self, queue):
+        return self.failed
+
+    def job(self, job):
+        return self.jobs.get(job)
+
+    def relaunch(self, queue, jtype, args):
+        self.launched = getattr(self, "launched", []) + [(queue, jtype, dict(args))]
+        return (None, "servbot: refused") if self.launch_fails else (f"j{900 + len(self.launched)}", "")
+
+    def set_job(self, tip, job):
+        self.edits = getattr(self, "edits", []) + [(tip, job)]
+        return True, ""
+
+    def load_retests(self):
+        return dict(self.retests or {})
+
+    def save_retests(self, d):
+        self.retests = json.loads(json.dumps(d))
 
 
 TIPS = [{"id": "t8", "lane": "decomp", "rev": "2" * 40, "title": "segroute96", "created": 20.0},
@@ -148,3 +175,66 @@ def test_main_keeps_polling_after_a_gate_refusal(monkeypatch, tmp_path, capsys):
     assert "waiting for gate 128" in out and "FAILED" not in out and "AUTOMERGE merged lane6" in out
     logs = list((tmp_path / ".team/orch").glob("am-*.log"))
     assert len(logs) == 1 and "FAILED" not in logs[0].read_text()
+
+
+# --- m7-tiptest1: a NO VERDICT tip test is launched again (RETESTS times), then said once ----------------------------------------------------
+
+NV = "farmtest 1111111111: NO VERDICT: pc-farm-build: queued 14400 s (job x never started before the 14400 s deadline) (exit 3) (logs: /w)"
+FAILED_TIP = {"id": "t9", "lane": "swfix", "rev": "1" * 40, "title": "x", "created": 5.0, "job": "j100", "test": "failed", "test_result": NV}
+JOB = {"id": "j100", "state": "failed", "handle": {"type": "farmtest", "args": {"rev": "1" * 40, "steps": "pc-check,pc-test-farm"}}}
+
+
+def nv_shell(**kw):
+    sh = Fake([], **kw)
+    sh.failed, sh.jobs = [dict(FAILED_TIP)], {"j100": JOB}
+    return sh
+
+
+def test_a_no_verdict_tip_test_is_launched_again_with_the_same_arguments():
+    sh, said = nv_shell(), []
+    assert am.retest(sh, "mml", say=said.append) is None                          # no event: nobody wakes
+    assert sh.launched == [("mml", "farmtest", {"rev": "1" * 40, "steps": "pc-check,pc-test-farm"})] and sh.edits == [("t9", "j901")]
+    assert sh.retests == {"t9": {"jobs": ["j901"], "said": False}}
+    assert len(said) == 1 and said[0].startswith("orch_automerge: retest tip t9 (swfix 111111111) test j100: NO VERDICT (") and "(1/3)" in said[0]
+
+
+def test_after_the_retests_the_next_no_verdict_is_one_event():
+    sh = nv_shell()
+    sh.retests = {"t9": {"jobs": ["j1", "j2", "j3"], "said": False}}
+    ev = am.retest(sh, "mml", say=lambda m: None)
+    assert ev.startswith("AUTOMERGE tip t9 (swfix 111111111) test j100: NO VERDICT 4 times, not tested again: farmtest")
+    assert not getattr(sh, "launched", []) and sh.retests["t9"]["said"] is True
+    assert am.retest(sh, "mml", say=lambda m: None) is None                     # said once
+
+
+def test_a_real_failure_and_a_foreign_revision_are_never_retested():
+    sh = nv_shell()
+    sh.failed[0]["test_result"] = "farmtest 1111111111 exit 1: FAIL (pc-test-farm, exit 2), log: x"
+    assert am.retest(sh, "mml", say=lambda m: None) is None and not getattr(sh, "launched", [])
+    sh, said = nv_shell(), []
+    sh.jobs = {"j100": {"handle": {"type": "farmtest", "args": {"rev": "2" * 40}}}}
+    assert am.retest(sh, "mml", say=said.append) is None and not getattr(sh, "launched", []) and "another revision" in said[0]
+
+
+def test_a_failed_launch_is_said_and_tried_again_next_poll():
+    sh, said = nv_shell(), []
+    sh.launch_fails = True
+    assert am.retest(sh, "mml", say=said.append) is None and "the retest launch failed" in said[0]
+    assert sh.retests == {"t9": {"jobs": [], "said": False}}                    # nothing counted
+
+
+def test_dry_run_launches_nothing():
+    sh, said = nv_shell(), []
+    assert am.retest(sh, "mml", dry_run=True, say=said.append) is None and not getattr(sh, "launched", []) and sh.retests is None
+    assert "would retest tip t9" in said[0]
+
+
+def test_retest_due_and_the_state_file(tmp_path):
+    tip = dict(FAILED_TIP)
+    assert am.retest_due(tip, {}) and am.retest_due(tip, {"t9": {"jobs": ["a", "b"]}}) and not am.retest_due(tip, {"t9": {"jobs": ["a", "b", "c"]}})
+    assert not am.retest_due(dict(tip, test_result="farmtest x exit 1: FAIL (y)"), {}) and not am.retest_due(dict(tip, test="passed"), {})
+    assert am.load_retests(tmp_path) == {}
+    am.save_retests({"t9": {"jobs": ["j1"], "said": False}}, tmp_path)
+    assert am.load_retests(tmp_path) == {"t9": {"jobs": ["j1"], "said": False}}
+    (tmp_path / am.RETESTS_FILE).write_text("{bad")
+    assert am.load_retests(tmp_path) == {}
