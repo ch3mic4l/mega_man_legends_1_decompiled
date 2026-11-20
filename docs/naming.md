@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8003D1E0` | `Actor_action_steer_forward` | func | Behaviour (m7-mainname1 r1). Entry 3 of the D_80089FA4 action table in Actor_action_step. Reads current and previous held buttons, requests animation and pool commands, and steers local movement before slowing and clearing the action. |
 | `st14 0x801023E4` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 | `st0e 0x8010A2A4` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 | `st0b 0x80110B5C`, `st0b 0x80110EDC` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |

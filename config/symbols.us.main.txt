@@ -302,3 +302,4 @@ Start_buster_bars_blend = 0x800602A4; // type:func
 Pickup_reach = 0x80097EEC;
 Pickup_amounts = 0x8008A678;
 StgFx_refill_spray_entries = 0x80046F38; // type:func
+Actor_action_steer_forward = 0x8003D1E0; // type:func

@@ -814,17 +814,17 @@ void func_80042528(struct PosSrc *src, struct PosDst *dst, s16 mode);
  * separate locals and the groups' masks are written `held & group` (the operand order of the `and` follows the pseudo numbers); `mask` is built from a
  * second load of +0x12E (a shared local: 7 differing lines). */
 /* PS1-layout */
-void func_8003D1E0(u8 *rec) {
+void Actor_action_steer_forward(u8 *rec) {
     /* PS1-layout */
     u16 held = *(u16 *)(rec + 0x11C); /* u16: as u32 or s32, 5 differing lines */
     /* PS1-layout */
-    u16 held2 = *(u16 *)(rec + 0x11E); /* u16: as u32 or s32, 2 differing lines */
-    u8 *cmd;
-    s32 turn;
-    u16 grp; /* u16: as u32 or s32, 5 differing lines */
-    u16 grp2; /* u16: as u32 or s32, 34 differing lines, 1,276 -> 1,284 B */
+    u16 previous_held = *(u16 *)(rec + 0x11E); /* u16: as u32 or s32, 2 differing lines */
+    u8 *command;
+    s32 turn_side;
+    u16 primary_speed_mask; /* u16: as u32 or s32, 5 differing lines */
+    u16 turn_side_mask; /* u16: as u32 or s32, 34 differing lines, 1,276 -> 1,284 B */
     s32 mask;
-    s32 both;
+    s32 held_turn_buttons;
 
     switch (rec[0xA]) { /* PS1-layout */
     case 0:
@@ -835,19 +835,19 @@ void func_8003D1E0(u8 *rec) {
         break;
     case 1:
         if (*(u16 *)(rec + 0x128) & held) { /* PS1-layout */
-            cmd = func_80031618();
-            if (cmd != 0) {
-                cmd[0] = 1; /* PS1-layout */
-                cmd[2] = 0x89; /* PS1-layout */
-                cmd[3] = 0; /* PS1-layout */
+            command = func_80031618();
+            if (command != 0) {
+                command[0] = 1; /* PS1-layout */
+                command[2] = 0x89; /* PS1-layout */
+                command[3] = 0; /* PS1-layout */
             }
         }
         if (*(u16 *)(rec + 0x12A) & held) { /* PS1-layout */
-            cmd = func_80031618();
-            if (cmd != 0) {
-                cmd[0] = 1; /* PS1-layout */
-                cmd[2] = 0x89; /* PS1-layout */
-                cmd[3] = 1; /* PS1-layout */
+            command = func_80031618();
+            if (command != 0) {
+                command[0] = 1; /* PS1-layout */
+                command[2] = 0x89; /* PS1-layout */
+                command[3] = 1; /* PS1-layout */
             }
         }
         rec[0xA]++; /* PS1-layout */
@@ -869,45 +869,45 @@ void func_8003D1E0(u8 *rec) {
         rec[0xA]++; /* PS1-layout */
         /* fall through */
     case 4:
-        grp = *(u16 *)(rec + 0x124); /* PS1-layout */
-        if (held & (grp | *(u16 *)(rec + 0x126))) { /* PS1-layout */
-            if (held & grp) {
-                turn = func_80042044(rec, 0x10, 0x10);
+        primary_speed_mask = *(u16 *)(rec + 0x124); /* PS1-layout */
+        if (held & (primary_speed_mask | *(u16 *)(rec + 0x126))) { /* PS1-layout */
+            if (held & primary_speed_mask) {
+                turn_side = func_80042044(rec, 0x10, 0x10);
                 *(s16 *)(rec + 0x44) = 0x400; /* PS1-layout */
                 *(u16 *)(rec + 0x48) = 0xC0; /* PS1-layout */
             } else {
-                turn = func_80042044(rec, 0x20, 0x20);
+                turn_side = func_80042044(rec, 0x20, 0x20);
                 *(s16 *)(rec + 0x44) = 0x280; /* PS1-layout */
                 *(u16 *)(rec + 0x48) = 0x140; /* PS1-layout */
-                cmd = func_80031618();
-                if (cmd != 0) {
-                    func_80042528((struct PosSrc *)rec, (struct PosDst *)cmd, 1);
+                command = func_80031618();
+                if (command != 0) {
+                    func_80042528((struct PosSrc *)rec, (struct PosDst *)command, 1);
                 }
-                cmd = func_80031618();
-                if (cmd != 0) {
-                    func_80042528((struct PosSrc *)rec, (struct PosDst *)cmd, 2);
+                command = func_80031618();
+                if (command != 0) {
+                    func_80042528((struct PosSrc *)rec, (struct PosDst *)command, 2);
                 }
             }
         } else {
-            turn = func_80042044(rec, 0x18, 0x18);
+            turn_side = func_80042044(rec, 0x18, 0x18);
             *(s16 *)(rec + 0x44) = 0x340; /* PS1-layout */
             *(u16 *)(rec + 0x48) = 0x100; /* PS1-layout */
         }
         mask = *(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E); /* PS1-layout */
-        grp2 = *(u16 *)(rec + 0x12E); /* PS1-layout */
-        both = held & mask;
-        if (both != 0 && both != mask) {
-            if (held & grp2) {
-                if (turn == 0) {
-                    turn = 1;
+        turn_side_mask = *(u16 *)(rec + 0x12E); /* PS1-layout */
+        held_turn_buttons = held & mask;
+        if (held_turn_buttons != 0 && held_turn_buttons != mask) {
+            if (held & turn_side_mask) {
+                if (turn_side == 0) {
+                    turn_side = 1;
                 }
                 *(u16 *)(rec + 0x48) = -*(u16 *)(rec + 0x48); /* PS1-layout */
                 if (!(held & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) { /* PS1-layout */
                     *(s16 *)(rec + 0xB4) = 0x40; /* PS1-layout */
                 }
             } else {
-                if (turn == 0) {
-                    turn = 2;
+                if (turn_side == 0) {
+                    turn_side = 2;
                 }
                 if (!(held & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) { /* PS1-layout */
                     *(s16 *)(rec + 0xB4) = -0x40; /* PS1-layout */
@@ -916,7 +916,7 @@ void func_8003D1E0(u8 *rec) {
         } else {
             *(u16 *)(rec + 0x48) = 0; /* PS1-layout */
         }
-        switch (turn) {
+        switch (turn_side) {
         case 0:
             Actor_anim_request(rec, 0x39, 0, 0);
             func_8001A008(0x8F, 0, 0);
@@ -956,20 +956,20 @@ void func_8003D1E0(u8 *rec) {
         break;
     }
     if ((u32)(rec[0xA] - 3) < 2) { /* PS1-layout */
-        if (*(u16 *)(rec + 0x12A) & held2) { /* PS1-layout */
-            cmd = func_80031618();
-            if (cmd != 0) {
-                cmd[0] = 1; /* PS1-layout */
-                cmd[2] = 0x89; /* PS1-layout */
-                cmd[3] = 1; /* PS1-layout */
+        if (*(u16 *)(rec + 0x12A) & previous_held) { /* PS1-layout */
+            command = func_80031618();
+            if (command != 0) {
+                command[0] = 1; /* PS1-layout */
+                command[2] = 0x89; /* PS1-layout */
+                command[3] = 1; /* PS1-layout */
             }
         }
-        if (*(u16 *)(rec + 0x128) & held2) { /* PS1-layout */
-            cmd = func_80031618();
-            if (cmd != 0) {
-                cmd[0] = 1; /* PS1-layout */
-                cmd[2] = 0x89; /* PS1-layout */
-                cmd[3] = 0; /* PS1-layout */
+        if (*(u16 *)(rec + 0x128) & previous_held) { /* PS1-layout */
+            command = func_80031618();
+            if (command != 0) {
+                command[0] = 1; /* PS1-layout */
+                command[2] = 0x89; /* PS1-layout */
+                command[3] = 0; /* PS1-layout */
             }
         }
     }
