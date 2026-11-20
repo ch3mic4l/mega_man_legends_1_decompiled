@@ -1439,7 +1439,7 @@ extern const St05Hit4 D_801004E0; /* four zero bytes of .rodata, also copied by 
 /* Picks one of the record's eligible exit directions (open, not excluded, not blocked). Depending on its
  * mode it takes the direction toward the player when that one is eligible, or avoids it while others remain;
  * returns the no-direction value 4 when none is eligible. */
-s16 func_80115E98(StgRec *r) {
+s32 func_80115E98(StgRec *r) {
     St05Hit4 hit4 = D_801004E0;
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout: sub-record at +0x308 */
     s16 n; /* n, i and mod stay s16: widening any of them to s32 changes the code (25, 39 and 10 listing lines) */
