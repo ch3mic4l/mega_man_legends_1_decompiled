@@ -629,7 +629,7 @@ void func_8001E550(void);
 void func_80039A60(void);
 void func_800392CC(void);
 s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
-s32 Camera_yaw_distance(s32 yaw); /* reads the camera block's word D_800A3968 itself */
+s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
 
 #define CAMW(off) (*(s32 *)(cam + (off))) /* PS1-layout: through the block pointer `cam` */
 #define CAMB(off) (*(cam + (off)))
@@ -743,7 +743,7 @@ void func_80038894(void) {
                             D_80097D28 = speed * 7 / 8;
                         }
                     } else {
-                        goal = Camera_yaw_distance(D_800B5206[0] + 0x800);
+                        goal = Camera_yaw_distance(D_800B5206[0] + 0x800, CAMW(0x10));
                         if (goal >= 0x200) {
                             D_80097D28 = 0x80;
                         } else {
@@ -1484,8 +1484,10 @@ s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step) {
  * MATCHING (m7-swfix17; was FUNCTIONAL): the camera yaw word is read through the []-declared extern, which the old comment called not a
  * MATCHING form; it is the form docs/compiler.md ("Extern redeclaration") prescribes for an object reached by absolute address. The far way
  * round is two statements (as one expression, `want - (cam - 0x1000)`, gcc folds it to `(want + 0x1000) - cam`) and the smaller distance is returned
- * from either branch. Its native test src/pc/functest/Camera_yaw_distance.c (all 4096 x 4096 masked pairs) is kept. */
-s32 Camera_yaw_distance(s32 yaw) {
+ * from either branch. Its native test src/pc/functest/Camera_yaw_distance.c (all 4096 x 4096 masked pairs) is kept.
+ * `cam_yaw`: its one caller passes the camera's yaw word (+0x10) in a1 as well (prototypes follow the callers' asm); the body never reads a1
+ * and takes the same word from the block itself. */
+s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw) {
     s32 want = yaw & 0xFFF;
     s32 cam = D_800A3968[0] & 0xFFF;
     s32 near, far;

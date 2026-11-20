@@ -22,7 +22,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 Camera_yaw_distance(s32 arg0);
+s32 Camera_yaw_distance(s32 arg0, s32 cam_yaw); /* cam_yaw: unread (the caller passes the block's yaw word too) */
 
 #define YAW_OFF 0x000A3968u /* D_800A3968: the camera yaw word */
 
@@ -65,7 +65,7 @@ static s32 by_construction(s32 a0, u32 word) {
 
 static void pin(s32 arg, u32 word, s32 want) {
     set_yaw(word);
-    FT_CHECK(Camera_yaw_distance(arg) == want);
+    FT_CHECK(Camera_yaw_distance(arg, (s32)word) == want);
     FT_CHECK(asm_model(arg, word) == want);
     FT_CHECK(by_construction(arg, word) == want);
 }
@@ -102,7 +102,7 @@ void functest_Camera_yaw_distance(void) {
             s32 want = by_construction(arg, word);
 
             set_yaw(word);
-            if (Camera_yaw_distance(arg) != want || asm_model(arg, word) != want) {
+            if (Camera_yaw_distance(arg, (s32)word) != want || asm_model(arg, word) != want) {
                 if (ok)
                     first_bad = a;
                 ok = 0;
@@ -119,6 +119,6 @@ void functest_Camera_yaw_distance(void) {
         s32 arg = (s32)rng();
 
         set_yaw(word);
-        FT_CHECK(Camera_yaw_distance(arg) == by_construction(arg, word));
+        FT_CHECK(Camera_yaw_distance(arg, (s32)word) == by_construction(arg, word));
     }
 }
