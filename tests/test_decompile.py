@@ -889,7 +889,6 @@ def test_real_main_context_parses_and_a_switch_comes_out_as_one(capsys):
     assert "switch (" in decompile.run_m2c(ROOT, func, files, path, [])
 
 
-@real
 def test_real_main_shared_rodata_comes_from_the_standalone_rodata_file():
     folder = "asm/us/main/nonmatchings/game"
     function = ROOT / folder / "func_8001246C.s"
