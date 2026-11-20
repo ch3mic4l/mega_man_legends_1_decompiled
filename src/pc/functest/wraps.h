@@ -165,8 +165,8 @@ typedef void FtMapCull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 typedef void FtMapQuad(s32 x0, s32 x1, s32 y0, s32 y1);
 typedef void FtMapDrain(void);
 extern FtMapCull *ft_hook_Map_cell_cull;
-extern FtMapQuad *ft_hook_func_80021258;
-extern FtMapQuad *ft_hook_func_80021548;
+extern FtMapQuad *ft_hook_Map_scan_columns;
+extern FtMapQuad *ft_hook_Map_scan_rows;
 extern FtMapDrain *ft_hook_func_800221E0;
 
 /* Scene_view_draw (the scene set-up, game_800203A8.c, MATCHING, no test of its own) as the SUPPORT draw's test replaces it (src/pc/functest/support_func_801D8490.c): a
