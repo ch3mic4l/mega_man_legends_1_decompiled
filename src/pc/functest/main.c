@@ -324,7 +324,7 @@ static const struct {
     {"func_80061C50", functest_func_80061C50},
     {"func_80058EA0", functest_func_80058EA0},
     {"func_80058788", functest_func_80058788},
-    {"func_80046F38", functest_func_80046F38},
+    {"StgFx_refill_spray_entries", functest_StgFx_refill_spray_entries},
     {"func_80062028", functest_func_80062028},
     {"func_8005B5D8", functest_func_8005B5D8},
     {"func_8005B85C", functest_func_8005B85C},

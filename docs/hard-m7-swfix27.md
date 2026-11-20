@@ -65,7 +65,7 @@ on that file's `-G` question.
 
 A scan of the target frames against the FUNCTIONAL builds (an inlined helper leaves a frame larger than the saves need) lists, besides
 `func_8002D320`: `func_800598C8` (0x38 against 0x30, but its extra space is the s3 save), `func_80063C30` (0x28 against 0x20, 72 lines),
-`func_80027678` (0x28 / 0x20, 59), `func_8005CCF4` (0x38 / 0x30, 61), `func_80061C50` (0x8 / none, 94), `func_80046F38` (0x28 / none,
+`func_80027678` (0x28 / 0x20, 59), `func_8005CCF4` (0x38 / 0x30, 61), `func_80061C50` (0x8 / none, 94), `StgFx_refill_spray_entries` (0x28 / none,
 131). `func_80063C30` tried: its phases 0 and 2 share their start and phases 1 and 3 their opening tests; a `static inline` helper for
 each pair (`Req_start(st, pl, phase)`, `Req_held(st, pl)`), alone or both, gives 71 / 72 / 71 lines (684 against 704 B) and no frame
 change (the 8 unused bytes of the original's frame stay unexplained). The others not tried this task.
