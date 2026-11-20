@@ -309,8 +309,7 @@ extern ShlScaleRow Shl09_attachment_scales[8];
 /* Proposed Shl09_register_attached_effect; deferred because the rename selects lint that needs a body edit.
  * FUNCTIONAL: the asm stores one word over m[2][2] and the MATRIX padding at +0x12; a store into MATRIX padding is refused (user
  * 2026-11-10). This C was byte-identical before the demotion (commit da24eac77), and the PC body keeps it; the PS1 build is INCLUDE_ASM. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL for one commit (m7-ps1split2fix r1, review finding 3): the MATRIX padding store goes through PS1_SET_MATRIX_PAD_WORD (the whole MATRIX) at the re-promotion; a FAKEMATCH body is frozen. functest shl_09_func_800D8F50 */
+/* FAKEMATCH(ps1-split, edited body): the player's attachment level through PS1_GET_S8_SCALAR (a scalar-view read of PL_WORK f53C, R1), the matrix's m[2][2] word over its padding through PS1_SET_MATRIX_PAD_WORD on the whole MATRIX (matrix-padding, R1), the player's matrix as PL_WORK f248, the +0xBC word through STG_SET_HALF_PAIR; offset.pad / vector.pad stay PS1_RESIDUE (R2); no hand casts; functest shl_09_func_800D8F50 */
 void func_800D8F50(StgRec *rec) {
     MATRIX player_matrix;
     SVECTOR offset;
@@ -335,7 +334,7 @@ void func_800D8F50(StgRec *rec) {
     STG_SET_HALF_PAIR(effect_matrix->m[1][1], effect_matrix->m[1][2], 0x1000, 0);
     STG_SET_HALF_PAIR(effect_matrix->m[2][0], effect_matrix->m[2][1], 0, 0);
     /* device: word store over m[2][2] and the MATRIX padding (+0x12), refused 2026-11-10 */
-    PS1_SET_HALF_PAD_WORD(effect_matrix->m[2][2], 0x1000);
+    PS1_SET_MATRIX_PAD_WORD(*effect_matrix, 0x1000);
     effect_matrix->t[0] = 0;
     effect_matrix->t[1] = 0;
     effect_matrix->t[2] = 0;
@@ -365,9 +364,6 @@ void func_800D8F50(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     rec->fC0 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D8F50);
-#endif
 
 extern s32 Shl09_flying_contact_values[];
 extern s32 Shl09_forward_radii[];
