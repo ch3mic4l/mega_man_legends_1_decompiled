@@ -233,3 +233,31 @@ Branch tips checked: `decomp:5d973f6687518a2f29df586534426e3ba2ef457b`, `lane3:b
 | `st17:func_80106B70` | 804 | FUNCTIONAL | Question 5: overlapping byte and scene-state word at +0x07. historical cast-store MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
 | `st19:func_801039B8` | 388 | excluded | branch-changed: farmhits `44af96fec` in `src/ovl/st19/text.c`. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
 | `st1d:Stg_actor_variant_init` | 408 | FAKEMATCH | Kind 0x37 colour/latch and damage store (D7). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+
+## m7-codegen4 r1
+
+The 20 retry rows below remain FUNCTIONAL. The detailed log gives the held and new
+comparisons for each function.
+
+| Function | Retry evidence |
+| --- | --- |
+| `st09:func_801179AC` | [Measured retry](hard-m7-codegen4.md#L13) |
+| `st1a:func_80124158` | [Measured retry](hard-m7-codegen4.md#L14) |
+| `st1d:func_801109A4` | [Measured retry](hard-m7-codegen4.md#L15) |
+| `main:func_80027BE0` | [Measured retry](hard-m7-codegen4.md#L16) |
+| `main:func_8003AD14` | [Measured retry](hard-m7-codegen4.md#L17) |
+| `main:func_8001E550` | [Measured retry](hard-m7-codegen4.md#L18) |
+| `main:func_80047354` | [Measured retry](hard-m7-codegen4.md#L19) |
+| `main:func_8002D50C` | [Measured retry](hard-m7-codegen4.md#L20) |
+| `main:func_800477A0` | [Measured retry](hard-m7-codegen4.md#L21) |
+| `st19:func_8010FCD4` | [Measured retry](hard-m7-codegen4.md#L22) |
+| `main:func_80016E90` | [Measured retry](hard-m7-codegen4.md#L23) |
+| `main:func_80061E0C` | [Measured retry](hard-m7-codegen4.md#L24) |
+| `st1a:func_801226E4` | [Measured retry](hard-m7-codegen4.md#L25) |
+| `main:func_80061C50` | [Measured retry](hard-m7-codegen4.md#L26) |
+| `st0b:func_80117F30` | [Measured retry](hard-m7-codegen4.md#L27) |
+| `main:func_800238B4` | [Measured retry](hard-m7-codegen4.md#L28) |
+| `main:func_8002E7A8` | [Measured retry](hard-m7-codegen4.md#L29) |
+| `main:func_8006430C` | [Measured retry](hard-m7-codegen4.md#L30) |
+| `st05:func_80113E6C` | [Measured retry](hard-m7-codegen4.md#L31) |
+| `st1d:func_80100920` | [Measured retry](hard-m7-codegen4.md#L32) |
