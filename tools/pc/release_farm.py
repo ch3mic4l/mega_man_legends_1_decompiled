@@ -31,7 +31,10 @@ def farm_config_text(doc):
 
 # m7-e7retire1fix: `--keep-captures` brings the run's per-entry logs, Jev state captures, press scripts and cards back (one sha256-checked
 # archive, unpacked under the farm-*/captures/ folder beside results.json), so a review can check each child's start card and endpoint.
-CAPTURES = '''(tar -cf - build/pc/release-check/run-* build/pc/cards/release-run-*.mcd | zstd -q -10 -T8 > "$D/captures.tar.zst" \\
+# m7-e7retire1fix2: the cards are an optional list (a route-only config, or a replay that fails before its first save, writes none);
+# the run directory is always archived, and the job's status stays the replay's.
+CAPTURES = '''cards=(); for c in build/pc/cards/release-run-*.mcd; do [ -e "$c" ] && cards+=("$c"); done
+(tar -cf - build/pc/release-check/run-* "${cards[@]}" | zstd -q -10 -T8 > "$D/captures.tar.zst" \\
   && sha256sum "$D/captures.tar.zst" > "$D/captures.sha256") || { echo "release farm: captures archive failed" >> "$D/release.log"; rc=2; }
 '''
 

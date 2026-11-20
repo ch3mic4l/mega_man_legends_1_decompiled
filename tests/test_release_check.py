@@ -663,9 +663,49 @@ def test_farm_script_keeps_captures_only_when_asked():
     a = args(ROOT / 'build/pc/pc_game')
     assert 'captures' not in rf.script(a, '--chd')
     text = rf.script(a, '--chd', captures=True)
-    assert 'build/pc/release-check/run-* build/pc/cards/release-run-*.mcd' in text and '"$D/captures.sha256"' in text
+    assert 'build/pc/release-check/run-* "${cards[@]}"' in text and '"$D/captures.sha256"' in text
     assert text.index('captures.tar.zst') < text.index('> "$D/status"\nexit')
     assert subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
+
+
+def captures_tail(text, rc_value):
+    """The farm script from the replay's exit on, with the replay's status fixed (m7-e7retire1fix2)."""
+    tail = text[text.index('rc=$?\n') + len('rc=$?\n'):]
+    return 'set -uo pipefail\nD=$(pwd -P)\nrc=%d\ncd tree\n' % rc_value + tail
+
+
+def captures_fixture(tmp_path, cards):
+    run = tmp_path / 'tree/build/pc/release-check/run-1'
+    (run / 'logs').mkdir(parents=True)
+    (run / 'logs/card-a.log').write_text('leg log\n')
+    (run / 'results.json').write_text('{"pass": true}\n')
+    (tmp_path / 'tree/build/pc/cards').mkdir(parents=True)
+    for name in cards:
+        (tmp_path / 'tree/build/pc/cards' / name).write_bytes(b'card')
+    (tmp_path / 'release.log').write_text('release-check: PASS\n')
+    return tmp_path
+
+
+def archived(tmp_path):
+    out = subprocess.run(f'zstd -dc {tmp_path}/captures.tar.zst | tar -tf -', shell=True, capture_output=True, text=True, check=True)
+    return set(out.stdout.split())
+
+
+@pytest.mark.parametrize('rc_value', [0, 1])
+@pytest.mark.parametrize('cards', [[], ['release-run-a.mcd']])
+def test_farm_captures_archive_the_run_without_cards_and_keep_the_replay_status(tmp_path, rc_value, cards):
+    # m7-e7retire1fix2: a run with no card (a route-only config, or a replay failing before its first save) once passed the literal
+    # glob to tar, which exited 2 and overwrote the replay's status; the client then dropped the result JSON
+    d = captures_fixture(tmp_path, cards)
+    text = rf.script(args(ROOT / 'build/pc/pc_game'), '--chd', captures=True)
+    p = subprocess.run(['bash', '-c', captures_tail(text, rc_value)], cwd=d, capture_output=True, text=True)
+    assert p.returncode == rc_value and (d / 'status').read_text() == f'{rc_value}\n'
+    assert (d / 'results.json').read_text() == '{"pass": true}\n'
+    names = archived(d)
+    assert {'build/pc/release-check/run-1/logs/card-a.log', 'build/pc/release-check/run-1/results.json'} <= names
+    assert ('build/pc/cards/release-run-a.mcd' in names) == bool(cards)
+    assert 'captures archive failed' not in (d / 'release.log').read_text()
+    assert subprocess.run(['sha256sum', '-c', 'captures.sha256'], cwd=d, capture_output=True).returncode == 0
 
 
 def test_keep_captures_needs_farm(capsys):
