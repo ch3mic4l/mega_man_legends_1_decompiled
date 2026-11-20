@@ -4,7 +4,9 @@ Eight FUNCTIONAL families from `tools/families.py`, every copy codegen-blocked. 
 member was promoted. Comparison modes (m7-lane6fix1 r1, review P2): **linked** = `tools/diff.py FUNC --unit U --nonmatching` against a
 current linked ELF (`ninja: no work to do` first; the verdict carries no `by name` tag), **by name** = `--by-name --nonmatching` on the edited
 file, **permuter** = the permuter's own score (not a `tools/diff.py` line count). The stock table was re-measured linked on 2026-11-20 at
-`19fbeb469` (no game file changed since BASE). The hand-trial table is by name, measured during the task; its two seed forms (the ones sent
+`19fbeb469`, the measurement revision. Game files did change between BASE and it (`34da81314` changed
+`src/main/game_80063BA8.c` and its functest, `0908fedfa` added and registered that function's clear fixture), but the retry overlay sources
+measured here are unchanged since BASE. The hand-trial table is by name, measured during the task; its two seed forms (the ones sent
 to the permuter) were re-measured linked from the permuter's `base.c` (column "linked"). swfix's
 permsweep1 had no hit on any member while this ran (`permsweep1-results.tsv` had no score for these rows, and `permsweep1-hits.tsv` did not exist).
 
