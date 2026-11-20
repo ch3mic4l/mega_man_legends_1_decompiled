@@ -1014,13 +1014,11 @@ void func_8003D6DC(u8 *rec) {
     func_80042044(rec, turn_step, turn_limit);
 }
 
-/* A turn action of an actor record (like Actor_action_side_step an action run by Actor_action_step; the play path reaches it with R2, LEFT, CIRCLE), PS1-layout. Phase 0 (byte +0xA) picks the turn by the signed byte
- * +0x112: 1 gives the step -0x80 and the wanted button word +0x12C, 2 gives +0x100 and +0x126, 3 gives +0x80 and +0x12E (any other value leaves the step and the word as they were) and goes on to phase 1.
- * Phase 1 clears the word +0x164 unless the pad word +0x11C holds a button of it and none of the other direction words (+0x124, +0x126, +0x12C, +0x12E), adds the step +0x10E to the angle +0x56 and to the
- * counter +0x116 (both masked to 12 bits) and, when the counter is back at 0, ends the turn: clears +0x112 and +0x9, sets the phase halfword +0xA to 0x100 when the word +0x164 is still set, else 0, and calls
- * func_800423C8. Every call then, with no bit of 0xC0 in the signed byte +0x174 and +0x177 zero, clears +0xB4 and starts animation 0 (Actor_anim_request). The name stays: the turn's use is not seen. */
+/* Action 5 turns by fixed steps for the selected direction.
+ * It tracks the requested button while turning and clears the action when
+ * the accumulated turn reaches the end. */
 /* PS1-layout */
-void func_8003D7D4(u8 *rec) {
+void Actor_action_snap_turn(u8 *rec) {
     switch (rec[0xA]) {
     case 0:
         switch (*(s8 *)(rec + 0x112)) {
@@ -1039,10 +1037,10 @@ void func_8003D7D4(u8 *rec) {
         }
         rec[0xA]++;
     case 1: {
-        u32 pad = *(u16 *)(rec + 0x11C); /* PS1-layout */
-        s32 want = *(s16 *)(rec + 0x164); /* PS1-layout */
+        u32 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
+        s32 turn_button = *(s16 *)(rec + 0x164); /* PS1-layout */
 
-        if (!(pad & want) || (pad & (*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E))) & ~want)) {
+        if (!(held & turn_button) || (held & (*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E))) & ~turn_button)) { /* PS1-layout: actor direction masks at +0x124, +0x126, +0x12C and +0x12E. */
             *(s16 *)(rec + 0x164) = 0;
         }
         *(u16 *)(rec + 0x56) = (*(u16 *)(rec + 0x56) + *(u16 *)(rec + 0x10E)) & 0xFFF;
@@ -1559,8 +1557,11 @@ void Actor_action_clear_obstruction(u8 *rec) {
 
 void func_800395E8(void);
 
-/* The step of an actor record's phase byte +0xA (0 starts animation 0x20/0x21 by the side +0xB and the speed +0x44, 1 and 2 ramp it by 0x40, 3 waits for +0xA7). PS1-layout: raw byte offsets. */
-void func_8003E6B0(u8 *rec) {
+/* Play the light hit reaction selected by Actor_hit_reaction_start.
+ * Start the animation and slide in the direction set by the hit. Slow to a stop
+ * and wait for the animation to end before returning to action 8, phase 6.
+ * PS1-layout: raw actor record fields. */
+void Actor_action_slide_from_hit(u8 *rec) {
     switch (rec[0xA]) {
     case 0:
         if (rec[0xB] == 0) {

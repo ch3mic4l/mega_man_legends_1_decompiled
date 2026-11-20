@@ -593,6 +593,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8003FE1C` | `Actor_action_choose_followup` | func (proposed) | The existing local width triggers formlint. Code: D_80089FF8[4] runs after collision and tries weapon, jump and directional action starters for the pending input. |
+| `0x8003E6B0` | `Actor_action_slide_from_hit` | func | Behaviour (m7-mainname1 r1). D_80089FA4[0xB] via Actor_action_step; Actor_hit_reaction_start picks this slot for a surviving grounded actor without heavy-hit flags. The handler slows the signed local speed to zero. |
 | `0x8004E304` | `Map_classify_wall_box` | func (proposed) | Behaviour (m7-mainname1 r1). D_8008AA24 slots 0 and 1. The classifier's code selects two diagonal comparison bits after a bounds test. Rename reaches shared collision fixtures. |
 | `0x80053158` | `Contact_carry_actor (proposed)` | func (proposed) | Code: Actor_frame_update actions 1 and 2 apply translation and yaw change from the stage record at actor +0xC0. Overlay callers remain on the address name. |
 | `0x80030628` | `Actor_probe_player_direction (proposed)` | func (proposed) | Code: func_80030604 supplies actor yaw; RotTrans and the axis comparisons produce the direction bits. Callers include shl_09 and other overlays. The shared overlay callers retain the address name. The old-style definition needs separate form-lint support before a body edit. |
@@ -1122,7 +1124,7 @@ Six functions got their comments and readable names. Two are renamed by their op
 | `0x80055CFC` | `Moji_draw_AD_choice_toggle_cursor` (was `func_80055CFC`) | func | behaviour: MojiDrawFn of opcode 0xAD (entry 0xAD of `D_8008AAC4`: `0x8008AD78 - 0x8008AAC4 = 0x2B4`); the cursor moves of `Moji_draw_96_choice_cursor`, plus the set / clear / toggle of a game variable (`D_8008D0D4[byte +3]`) on the pad edge bits 0x80, 0x20 and 0x4000 |
 | `0x8006430C` | `Fx_grid_draw` (proposed; the name `func_8006430C` kept: its test and the `D_8008DD64` table carry it) | func (proposed) | behaviour: the effect handler `func_80064060` calls through `D_8008DD64[1]` (a sibling of `Fx_strip_draw`): one sprite per 16-byte table entry on a grid of 6 columns, its texture word chosen by the entry's mode and scene flags; what the grid is on screen was not seen (START-L2-CROSS) |
 | `0x80060B00` | same | func | kept: a START screen step (L1 route of the sweep): the screen is not identified |
-| `0x8003D7D4` | same | func | kept: an actor turn action (phase 0 picks the step and the wanted button word by the stick state, phase 1 turns); the actor and the use are not identified |
+| `0x8003D7D4` | `Actor_action_snap_turn` | func | Code: D_80089FA4[5] picks a fixed yaw step by facing direction, advances yaw and the turn counter, then ends the action. |
 | `0x8005FAE4` | same | func | kept: the handler of `func_8005F210` for the choices 5 to 13 (a scene flag picks the cue and the message); the list is not identified |
 
 ### The throw's object of m7-card-t9zj (m7-card-t9zj r1, 2026-10-17)

@@ -547,7 +547,7 @@ Prefixes. SHORT = `--press cd:9+400 START --press cd:9+700 START --press pass:44
 | **START-L2-CROSS** (V2, SHORT) | `pass:14204 START,100 pass:14368 L2,8 pass:15107 DOWN,4 pass:15732 CROSS,30 pass:16252 RIGHT,4` | 40000 | 1 (`Start_step_choice_menu`) | `Start_step_choice_menu` (448 B) |
 | **play UP+CIRCLE** (V3, FULL) | `pass:20883 UP+CIRCLE,30 pass:21275 L2+L1,8` | 40000 | 1 (`Actor_action_choose_standing`) | `Actor_action_choose_standing` (396 B) |
 
-Spares (found by the sweep, not taken, not converted): V1 START-L1 (SHORT + `pass:12957 START,8 pass:13610 CROSS,100 pass:14414 L1,4`) stops at `Start_pad_layout_step` (368 B); V4 (FULL + `pass:19255 R2,4 pass:19851 LEFT,600 pass:19971 CIRCLE,4 pass:20620 CIRCLE,30 pass:21023 UP+CIRCLE,30`) stops at `func_8003D7D4` (396 B). The sweeps' stop counts: start mode `Start_step_choice_menu` x16, `Start_pad_layout_step` x8, `Stage_pickup_tumble` x1; play mode `Actor_action_choose_standing` x12, `func_8003D7D4` x2.
+Spares (found by the sweep, not taken, not converted): V1 START-L1 (SHORT + `pass:12957 START,8 pass:13610 CROSS,100 pass:14414 L1,4`) stops at `Start_pad_layout_step` (368 B); V4 (FULL + `pass:19255 R2,4 pass:19851 LEFT,600 pass:19971 CIRCLE,4 pass:20620 CIRCLE,30 pass:21023 UP+CIRCLE,30`) stops at `Actor_action_snap_turn` (396 B). The sweeps' stop counts: start mode `Start_step_choice_menu` x16, `Start_pad_layout_step` x8, `Stage_pickup_tumble` x1; play mode `Actor_action_choose_standing` x12, `Actor_action_snap_turn` x2.
 
 | function | size | tier | test | what the game does there | stop after it |
 |---|---|---|---|---|---|
@@ -571,7 +571,7 @@ Six functions (the limit), two FUNCTIONAL-first or MATCHING-first by size: only 
 
 **Variants.** Prefixes SHORT / FULL as in the userpath44 section. The two spares are now variants, with their text:
 - **START-L1** (SHORT + `pass:12957 START,8 pass:13610 CROSS,100 pass:14414 L1,4`, 11 presses): `Start_pad_layout_step` (368 B) -> `Moji_cmd_AD_choice_toggle` (56 B) -> `Moji_draw_AD_choice_toggle_cursor` (980 B) -> stop at `Moji_draw_AE_var_shade` (88 B asm).
-- **play R2/LEFT/CIRCLE/UP+CIRCLE** (V4: FULL + `pass:19255 R2,4 pass:19851 LEFT,600 pass:19971 CIRCLE,4 pass:20620 CIRCLE,30 pass:21023 UP+CIRCLE,30`, 29 presses): `func_8003D7D4` (396 B), then `frames 40000` with all 29 presses down (before it the last two did not go down).
+- **play R2/LEFT/CIRCLE/UP+CIRCLE** (V4: FULL + `pass:19255 R2,4 pass:19851 LEFT,600 pass:19971 CIRCLE,4 pass:20620 CIRCLE,30 pass:21023 UP+CIRCLE,30`, 29 presses): `Actor_action_snap_turn` (396 B), then `frames 40000` with all 29 presses down (before it the last two did not go down).
 - START-L2-CROSS (13 presses): `func_8006430C` (1,040 B), then `frames 40000` (all 13 down).
 All ten variants (the five old ones, V5, V3, V2, V1 and V4) reach `frames 40000` with every press down except START-L1, which stops at `Moji_draw_AE_var_shade`. (Check at the tip with `tools/pc/game_run.py --frames 40000`, abort mode; `MML_PC_MISSING=log` hangs the run after the first stub, so it is no counter here.)
 
@@ -591,7 +591,7 @@ Not reached in any run: choices 12 (`Start_choice_open_support`) and 14 to 17 (`
 | `Start_pad_layout_step` | 368 B | MATCHING (first try) | none | a START screen step: CD set-up, text of file 0x16, the corner-row copy into the player record (`Actor_pad_masks_load`), ends by clearing the state word | START-L1: `Moji_cmd_AD_choice_toggle` |
 | `Moji_cmd_AD_choice_toggle` | 56 B | MATCHING (first try) | none | a message command: clears a halfword, sets flag bits 0x404000, steps the parse position by 7 | START-L1: `Moji_draw_AD_choice_toggle_cursor` |
 | `Moji_draw_AD_choice_toggle_cursor` | 980 B | MATCHING (two fixes after the first diff of 7 lines: no `var` pointer in the two store arms, the index written `d[*var + 5]`) | none | the on/off menu cursor draw handler of a message script (the 7-byte sibling of `Moji_draw_96_choice_cursor`) | START-L1: `Moji_draw_AE_var_shade` (88 B asm) |
-| `func_8003D7D4` | 396 B | MATCHING (one fix: the constant `-0x80` stored through an `s16` view) | none | an actor turn action: the turn step and the wanted button word by the stick state, angle and counter masked to 12 bits | V4 reaches `frames 40000` (29 presses down) |
+| `Actor_action_snap_turn` | 396 B | MATCHING (one fix: the constant `-0x80` stored through an `s16` view) | none | an actor turn action: the turn step and the wanted button word by the stick state, angle and counter masked to 12 bits | V4 reaches `frames 40000` (29 presses down) |
 | `func_8005FAE4` | 208 B | MATCHING (first try) | none | the START list's handler for the choices 5 to 13: a scene flag picks the accept or the error cue and the message | START-L2-CROSS+ (DOWN, CROSS) reaches `frames 40000` |
 
 Notes:
