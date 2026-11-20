@@ -1899,7 +1899,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80023EA8);
  * the address of the last quad (the first plus 0x78). The texture bytes of the last midpoint overwrite corner A's x (a shared scratchpad area). */
 u32 func_8002466C(void) {
     SplitWork *w = SPAD(0x100);
-    s16 sv[12]; /* V0 at 0, V1 at 4, V2 at 8 (halfword indices); the pad halves 3, 7, 11 are zeroed (the GTE ignores a VZ word's upper half) */
+    /* V0 at 0, V1 at 4, V2 at 8 (halfword indices). The pad halves 3, 7, 11 are never written (as in the original) and never read:
+     * the only reader is gte_lwc2 into VZ0..VZ2, which copies the word (pc_gte_lwc2's memcpy) and keeps only its low half
+     * (pc_gte_mtc2 sign-extends registers 1, 3, 5), so the upper half never reaches RTPT or any other value (m7-ubfree1). */
+    s16 sv[12];
     s32 mac0;
     s32 ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz;
     s32 mx, my, mz, nx, ny, nz;
@@ -1910,7 +1913,6 @@ u32 func_8002466C(void) {
     u32 j, i0, i1, i2;
     u32 *p;
 
-    sv[3] = sv[7] = sv[11] = 0; /* the original leaves the pad halves as they were on the stack */
     *(u32 *)SPAD(0x150) = *(u32 *)SPAD(0x154) & 0xF7FFFFFF;
     ax = *(s16 *)SPAD(0x198);
     ay = *(s16 *)SPAD(0x19A);
@@ -2005,10 +2007,12 @@ u32 func_8002466C(void) {
         p[9] = w->uv[i2];
     }
     last = lastq;
-    for (k = 16; k < 28; k += 3) {
+    k = 16;
+    do {
         i0 = list[k];
         i1 = list[k + 1];
         i2 = list[k + 2];
+        k += 3;
         gte_mtc2_sxy3(w->sxy[i0], w->sxy[i1], w->sxy[i2]);
         gte_ld_wait();
         gte_nclip();
@@ -2027,7 +2031,7 @@ u32 func_8002466C(void) {
             p[5] = w->uv[i1] | w->tpage;
             p[7] = w->uv[i2];
         }
-    }
+    } while (k < 28);
     /* PS1-layout: first of the four 0x28-byte quads. */
     addPrims(PS1_P(u32, w->slot), PS1_P(u32, lastq - 0x78), PS1_P(u32, last));
     return lastq;
