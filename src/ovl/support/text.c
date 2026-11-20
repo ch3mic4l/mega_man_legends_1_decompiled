@@ -128,7 +128,7 @@ end:
  * No arguments, no result. Name source: behaviour (docs/naming.md, m7-card-t9u). */
 void Support_leave(void) {
     u8 *step = &D_801DC209;
-    u8 current = *step;
+    u8 current = *step; /* u8 on purpose: u32 or s32 here differ by 9-17 lines (184 -> 164 / 180 B, formlint) */
 
     switch (current) {
     case 0:
@@ -155,7 +155,7 @@ extern u8 D_801DC2A8;
  * D_801DC2A8; then the draw. Which step selects handler 6 and writes D_801DC2A8 is not traced. */
 void Support_wait_text_set_result(void) {
     if (D_80098A58 >= 0) {
-        D_801DC210 = (s16) (s8) D_801DC2A8;
+        D_801DC210 = (s8) D_801DC2A8; /* the (s8) is needed: without it 6 lines differ (72 -> 60 B, formlint) */
     }
     Support_draw_frame();
 }
@@ -467,7 +467,7 @@ extern u8 D_801DC20B; /* the second sub-step byte of the Roll menu's choices (st
  * and counts up; sub-step 2 counts up; sub-step 3 puts the word 0x203 into the state block's first word (index 2, step 3: back to Roll's menu). */
 void Support_roll_menu_talk(void) {
     u8 *sub_step = &D_801DC20A;
-    u8 current = *sub_step;
+    u8 current = *sub_step; /* u8 on purpose: u32 or s32 here differ by 10-16 lines (196 -> 176 / 192 B, formlint) */
 
     switch (current) {
     case 0:
