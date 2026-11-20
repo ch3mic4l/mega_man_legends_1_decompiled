@@ -66,7 +66,7 @@ last five calls. Past 45 min the loop is permuter-shaped (the block would need t
 
 FUNCTIONAL form since m7-crashfn1 r1 (swfix): `#ifdef NON_MATCHING` C in `src/main/game.c`, equivalence test `src/pc/functest/func_8001246C.c`.
 
-## func_800392CC (`src/main/game_80037534.c`), `-G0` block
+## Camera_step_behind_player (`src/main/game_80037534.c`), `-G0` block
 
 | version | lines off | bytes (mine / target) |
 |---|---|---|

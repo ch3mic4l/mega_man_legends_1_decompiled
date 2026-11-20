@@ -1863,8 +1863,8 @@ void Actor_fall_start(u8 *rec) {
  * (the PS1 address D_80097D08, 0 for none), bit 1 of D_80098B18 and func_8003F224(rec, 2) == 0, it aims at the target: the bearing of the record's position (+0x14) to the target's
  * (func_80031268, & 0xFFF) goes to +0x10A, the turn needed against the heading +0x56 (wrapped into -0x800..0x800) goes to Actor_turn_heading with the lock-on test (flag 1 when no
  * lock-on bit, else 0 unless func_80041044 says the button is held), and the pitch +0x108 follows the elevation (func_8003129C - 0xC00) with an acceleration +0x10E that grows by 4 up
- * to 0x40 (or -4 down to -0x40) while the pitch is below (above) the elevation and drops to 0 on a reversal; the pitch stays within +-0x1C0, then func_80039630(pitch, 0x15E). Without
- * a target: func_80041EF4(rec, 2, 0x40), func_80039630(pitch, 0x15E), +0x10E = 0, and func_80042094(rec, 4, 0x48, 1) when no lock-on bit, else (func_80041158 == 0) the same with 0, else
+ * to 0x40 (or -4 down to -0x40) while the pitch is below (above) the elevation and drops to 0 on a reversal; the pitch stays within +-0x1C0, then Camera_update_aim_pitch(pitch, 0x15E). Without
+ * a target: func_80041EF4(rec, 2, 0x40), Camera_update_aim_pitch(pitch, 0x15E), +0x10E = 0, and func_80042094(rec, 4, 0x48, 1) when no lock-on bit, else (func_80041158 == 0) the same with 0, else
  * the halfword +0xB4 = 0. */
 extern s32 D_80097D08[]; /* the PS1 address of the target record (0 for none) */
 extern u32 D_80098B18[];
@@ -1886,7 +1886,7 @@ void func_8003EEC0(u8 *rec) {
     tgt = D_80097D08[0];
     if (tgt == 0 || !(D_80098B18[0] & 2) || func_8003F224(rec, 2) != 0) {
         func_80041EF4(rec, 2, 0x40);
-        func_80039630(*(s16 *)(rec + 0x108), 0x15E);
+        Camera_update_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: the actor's signed aim pitch is at +0x108. */
         *(s16 *)(rec + 0x10E) = 0;
         if (!(*(s8 *)(rec + 0x174) & 0xC0)) {
             func_80042094(rec, 4, 0x48, 1);
@@ -1950,7 +1950,7 @@ void func_8003EEC0(u8 *rec) {
                 *(s16 *)(rec + 0x108) = -0x1C0;
             }
         }
-        func_80039630(*(s16 *)(rec + 0x108), 0x15E);
+        Camera_update_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: the actor's signed aim pitch is at +0x108. */
     }
 }
 #else
@@ -3594,7 +3594,7 @@ void func_80041EF4(u8 *rec, s32 accel_step, s32 speed_limit) {
     }
 }
 
-/* The pitch step of an actor record by one button (PS1-layout; the signed halfword +0x108 is the pitch of the aim, +-0x200 at most, func_8003EEC0 passes it to func_80039630; +0x10C its speed;
+/* The pitch step of an actor record by one button (PS1-layout; the signed halfword +0x108 is the pitch of the aim, +-0x200 at most, func_8003EEC0 passes it to Camera_update_aim_pitch; +0x10C its speed;
  * the caller func_80041EF4 is the R2 step). With the pad word +0x11C meeting `sel` (one of the two button halfwords) the speed is set to 0 when it is negative, else it grows by accel_step up to
  * speed_limit; without a hit it is set to 0 when positive, else it falls by accel_step down to -speed_limit. The pitch then changes by the speed and is clamped to +-0x200. */
 void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel) {

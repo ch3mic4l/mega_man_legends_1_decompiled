@@ -779,7 +779,7 @@ _Static_assert(FT_SAME_TYPE(__wrap_Actor_pad_masks_load, Actor_pad_masks_load), 
 /* the thread's end, called by Load_screen_end_step (src/pc/functest/Load_screen_end_step.c): the generic hook again, so the test does not switch threads */
 FTG_V(FTG_12ECC, func_80012ECC, (void), (), 0, 0, 0)
 
-/* func_8003A744's callees (src/pc/functest/func_8003A744.c): the generic hook again; func_8003A918 is C in the same translation unit (a FUNCTEST_DOUBLES entry: FTG_D) */
+/* Light_fixed_models's callees (src/pc/functest/Light_fixed_models.c): the generic hook again; func_8003A918 is C in the same translation unit (a FUNCTEST_DOUBLES entry: FTG_D) */
 FTG_V(FTG_BACKCOL, SetBackColor, (s32 r, s32 g, s32 b), (r, g, b), r, g, b)
 FTG_V(FTG_LIGHTM, SetLightMatrix, (MATRIX * m), (m), m, 0, 0)
 FTG_V(FTG_COLORM, SetColorMatrix, (MATRIX * m), (m), m, 0, 0)
@@ -1002,7 +1002,7 @@ FTG_D(FTG_5D0FC, Hud_draw_stage_health_bar, (u8 * rec), (rec), rec, 0, 0)
 FTG_V(FTG_B5B4, Stage_choice_setup, (void), (), 0, 0, 0)
 /* func_80038894.c: the camera steps it hands over to */
 FTG_V(FTG_1E550, func_8001E550, (void), (), 0, 0, 0)
-FTG_D(FTG_392CC, func_800392CC, (void), (), 0, 0, 0) /* C in func_80038894's own unit: a FUNCTEST_DOUBLES entry */
+FTG_D(FTG_392CC, Camera_step_behind_player, (void), (), 0, 0, 0) /* C in func_80038894's own unit: a FUNCTEST_DOUBLES entry */
 /* st08_func_80105F1C.c: the record step of main and the overlay's move step */
 FTG_V(FTG_33A28, func_80033A28, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST08_5B9C, st08__func_80105B9C, (StgRec * a, StgSubHit * b), (a, b), a, b, 0)
@@ -1716,13 +1716,13 @@ void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage) {
         __real_func_8003BA58(rec, limit, tag, stage);
     }
 }
-FTE_V(FTE_39630, func_80039630, (s32 a, s32 b), (a, b), a, b, 0, 0)
+FTE_V(FTE_39630, Camera_update_aim_pitch, (s32 a, s32 b), (a, b), a, b, 0, 0)
 FTE_R(FTE_31268, func_80031268, (void *from, void *to), (from, to), from, to, 0, 0)
 FTE_R(FTE_3129C, func_8003129C, (void *from, void *to), (from, to), from, to, 0, 0)
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031268, func_80031268), "__wrap_func_80031268 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8003129C, func_8003129C), "__wrap_func_8003129C vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80039630, func_80039630), "__wrap_func_80039630 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80039630, func_80039630), "__real_func_80039630 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Camera_update_aim_pitch, Camera_update_aim_pitch), "__wrap_Camera_update_aim_pitch vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Camera_update_aim_pitch, Camera_update_aim_pitch), "__real_Camera_update_aim_pitch vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80041EF4, func_80041EF4), "__real_func_80041EF4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80042094, func_80042094), "__real_func_80042094 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_turn_accel, Actor_turn_accel), "__real_Actor_turn_accel vs its declaration");

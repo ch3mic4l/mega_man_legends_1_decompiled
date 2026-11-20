@@ -18,7 +18,7 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 | `func_80027678` | `main/game_800203A8` | 70 | 70 | 476 / 500 | eligible; fixture required before retry |
 | `func_800441CC` | `main/game_80043F34` | 70 | 70 | 560 / 592 | eligible; existing fixture |
 | `func_800394AC` | `main/game_80037534` | 71 | 71 | 316 / 316 | eligible; existing fixture |
-| `func_8003A538` | `main/game_80037534` | 71 | 71 | 536 / 524 | eligible; fixture required before retry |
+| `Light_stage_models` | `main/game_80037534` | 71 | 71 | 536 / 524 | eligible; fixture required before retry |
 | `func_8004E750` | `main/game_800485E4` | 71 | 71 | 704 / 704 | eligible; existing fixture |
 | `Moji_cmd_B8_answer_list_build` | `main/game_800485E4` | 74 | 74 | 928 / 928 | eligible; existing fixture |
 | `func_80027D94` | `main/game_800203A8` | 75 | 75 | 472 / 484 | eligible; existing fixture |
@@ -28,7 +28,7 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 | `func_80027BE0` | `main/game_800203A8` | 80 | 80 | 408 / 436 | eligible; existing fixture |
 | `func_8004920C` | `main/game_800485E4` | 84 | 84 | 596 / 572 | eligible; existing fixture |
 | `func_80048EA4` | `main/game_800485E4` | 87 | 87 | 940 / 872 | eligible; existing fixture |
-| `func_80039630` | `main/game_80037534` | 89 | 89 | 440 / 440 | eligible; existing fixture |
+| `Camera_update_aim_pitch` | `main/game_80037534` | 89 | 89 | 440 / 440 | eligible; existing fixture |
 | `func_80067E6C` | `main/game_80064060` | 89 | 89 | 388 / 396 | eligible; existing fixture |
 | `func_800501E8` | `main/game_800485E4` | 92 | 92 | 532 / 536 | eligible; existing fixture |
 | `func_8001B89C` | `main/game_80017618` | 93 | 91 | 676 / 688 | excluded: D1 measure-first; explicitly excluded by this brief |
@@ -64,7 +64,7 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 | `func_80027678` | 70 | 43 | FUNCTIONAL | 500 / 500 | Typed PL_WORK for both players, selector reload after projection, unsigned timer wrap; frame, timer address load and relocations remain. |
 | `func_800441CC` | 70 | 65 | FUNCTIONAL | 572 / 592 | Nested kind dispatch and unsigned squared-distance sum; kind branches, distance registers and drawing tails remain. |
 | `func_800394AC` | 71 | 67 | FUNCTIONAL | 316 / 316 | Direct transition byte at use; camera/vector snapshots did not improve register and load order. |
-| `func_8003A538` | 71 | 25 | FUNCTIONAL | 520 / 524 | Typed HED records and column RGB, KUSEG header; item/counter registers, a four-byte body gap and relocations remain. |
+| `Light_stage_models` | 71 | 25 | FUNCTIONAL | 520 / 524 | Typed HED records and column RGB, KUSEG header; item/counter registers, a four-byte body gap and relocations remain. |
 | `func_8004E750` | 71 | 71 | FUNCTIONAL | 704 / 704 | 16 typed bounds/guard/product forms; no improvement; original retained. |
 | `Moji_cmd_B8_answer_list_build` | 74 | 72 | FUNCTIONAL | 928 / 928 | 16 flag, loop, height and nested-condition forms; no improvement; original retained. |
 | `func_80027D94` | 75 | 67 | FUNCTIONAL | 460 / 484 | KUSEG record/vertex translation; typed fog and counter forms rejected; primitive registers and GTE masks remain. |
@@ -74,7 +74,7 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 | `func_80027BE0` | 80 | 70 | FUNCTIONAL | 396 / 436 | Same KUSEG record/vertex form as quad; typed fog forms rejected; primitive registers and GTE masks remain. |
 | `func_8004920C` | 84 | 58 | FUNCTIONAL | 592 / 572 | Typed cell, chain, box and parts plus complete eight-byte point snapshot; copy/loop registers and frame remain. |
 | `func_80048EA4` | 87 | 66 | FUNCTIONAL | 904 / 872 | Typed cells, bounds and parts, KUSEG chain and aligned-independent point snapshot; copy/loop registers and frame remain. |
-| `func_80039630` | 89 | 38 | FUNCTIONAL | 440 / 440 | Shared camera block; global references and final follow-player loads remain. |
+| `Camera_update_aim_pitch` | 89 | 38 | FUNCTIONAL | 440 / 440 | Shared camera block; global references and final follow-player loads remain. |
 | `func_80067E6C` | 89 | 75 | FUNCTIONAL | 372 / 396 | Actual b/c sub-record of each complete 16-byte parent; table and destination address registers remain. |
 | `func_800501E8` | 92 | 88 | FUNCTIONAL | 532 / 536 | Explicit signs and inclusive magnitude comparison; mode dispatch and vector registers remain. |
 | `func_80061C50` | 96 | 96 | FUNCTIONAL | 412 / 444 | 16 typed vertex/packet/advance forms; no improvement; original retained. |
@@ -128,13 +128,13 @@ Typed vector/camera and field-copy forms did not improve the original. Reading t
 byte directly at its use improves the form without changing size (67 final full-diff lines). Existing fixture
 passes 6,027 checks, with literal cases, random states and 15 rejected flawed models.
 
-### func_8003A538
+### Light_stage_models
 
 The fixture landed separately in `08bbd861f`, before production changes. It checks whole RAM
 at each GTE/item hook, signed light coefficients, colour byte boundaries, zero/one/many HED
 entries, all six slots, item counts 0/1/2/31/63 and header sizes 0/1/7/128/255. A five-bit
 count-mask mutant fails 198 / 11,518 checks. Restored and revised C pass 12,030 checks; the
-related `func_8003A744` fixture passes 2,004. The six-slot typed-node and alternative inner
+related `Light_fixed_models` fixture passes 2,004. The six-slot typed-node and alternative inner
 loop forms did not beat the retained 25 lines. No pad local is used to close the 4-byte gap.
 
 ### func_80027D94
@@ -174,7 +174,7 @@ scratchpad stores. Sixteen combinations were measured; the typed form passes 12,
 checks, including overlap, both chain slots, all eight production box tests and whole-memory
 comparisons. Existing deliberately flawed models are rejected in the same run.
 
-### func_80048EA4 / func_80039630 / func_80067E6C / func_800501E8
+### func_80048EA4 / Camera_update_aim_pitch / func_80067E6C / func_800501E8
 
 The height probe's eight-byte snapshot preserves byte alignment and overlapping source stores.
 Its temporary floor is kept in 32 bits: the branch proves `box[4] < best <= 32767`, so
@@ -266,9 +266,9 @@ The following ranking uses the final full-diff measurements, including relocatio
 | Function | Lines | C / expected B | This round |
 |---|---:|---:|---|
 | `func_80024BAC` | 22 | 416 / 416 | retried |
-| `func_8003A538` | 25 | 520 / 524 | retried |
+| `Light_stage_models` | 25 | 520 / 524 | retried |
 | `func_8003A264` | 28 | 336 / 336 | retried |
-| `func_80039630` | 38 | 440 / 440 | retried |
+| `Camera_update_aim_pitch` | 38 | 440 / 440 | retried |
 | `func_80027678` | 43 | 500 / 500 | retried |
 | `func_8005BCE4` | 51 | 552 / 556 | retried |
 | `func_8004920C` | 58 | 592 / 572 | retried |

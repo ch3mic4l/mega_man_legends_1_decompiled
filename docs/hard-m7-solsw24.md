@@ -8,7 +8,7 @@ No permuter, farm test or local pc-test was run.
 
 ## Promotion
 
-`func_80039630` (440 B) matches with the final follow-position stores in x/y/z order,
+`Camera_update_aim_pitch` (440 B) matches with the final follow-position stores in x/y/z order,
 rather than x/z/y. This is the 2026-11-01 independent-store and 2026-11-02 field-read
 reorder ruling: all three destination words are distinct, their player/height inputs
 are unchanged, and no call lies between them. Whole-file NON_MATCHING starts at

@@ -9,7 +9,7 @@ below is `tools/diff.py FUNC --nonmatching` on a fresh `ninja` (`--nonmatching` 
 | `func_800394AC` | 316 B | FUNCTIONAL; best device-free 66 lines, best with devices 48 |
 | `func_8001C95C` | 336 B | FUNCTIONAL; a MATCH exists with a device nobody has ruled on (lead below) |
 | `func_8001F3C8` | 440 B | already MATCHING (`7f942c563`, `6f4ca5538`, `53a1ddda4`); the task list and two doc rows are stale |
-| `func_80039630` | 440 B | FUNCTIONAL; 89 lines |
+| `Camera_update_aim_pitch` | 440 B | FUNCTIONAL; 89 lines |
 | `func_8002FA38` | 444 B | FUNCTIONAL; 15 lines device-free, 12 (4 real) with a dead alias local; only the prologue save order differs |
 | `func_80011C90` | 628 B | FUNCTIONAL; 59 lines (28 real) |
 | `func_80037CD8` | 648 B | FUNCTIONAL; best device-free 33 lines |
@@ -46,7 +46,7 @@ What stays: gcc keeps the `D_800A3960` address in a saved register where the tar
 hoisted; the copy temps pair differently; the order of `li 0x96`, `D_800A39B4`, `sb zero`, `lw D_800A3968` and the `D_800A3961` store differs. Prior
 rows: `docs/hard-ptrorder.md:193-194`, `docs/hard-m7-card-t9zx.md:9`. No device-free form came near; the 48-line form needs three alias devices.
 
-## `func_80039630` (`src/main/game_80037534.c`, 440 B)
+## `Camera_update_aim_pitch` (`src/main/game_80037534.c`, 440 B)
 HEAD form 89 lines (score 5370). Hoisting the loads into locals gives the identical 89 lines. Differences: the `D_800A3960` address sits in `t0`;
 the copies are hoisted with other base registers and a different v0/v1 pairing; the loads of `D_800A3964`/`D_800A396C` come before the `0x40` store;
 `cam_dist` lands in `a3` instead of `a2`; the tail load/`subu` order differs. The target addresses are in literal form, which only alias devices
