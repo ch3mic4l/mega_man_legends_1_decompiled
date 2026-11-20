@@ -7,7 +7,7 @@
  *     Scene_view_draw and Model_draw_jointed by `ld --wrap` hooks (wraps.h) and the table handlers by registered test handlers; each of these five events records itself and moves the two inputs below,
  *     so that reading an input too early is seen. The hook for Scene_view_draw also records its four arguments (the asm of func_801D8524 loads
  *     a0 = the address 0x801DC214 and a1, a2, a3 from the words at 0x801DC224, 0x801DC228, 0x801DC22C) and each case checks them against distinct fixture words;
- *   - then, after the last call: b = the byte at scratchpad +0 (unsigned), D = the word D_80098934 (the address of a display buffer), O = D_800A4D40 + (b << 14) (bytes),
+ *   - then, after the last call: b = the byte at scratchpad +0 (unsigned; only 0 or 1 in the game, the two buffers of D_800A4D40, so the cases use those), D = the word D_80098934 (the address of a display buffer), O = D_800A4D40 + (b << 14) (bytes),
  *     H = O + 0x3FFC; the word at O keeps its top byte and takes the low 24 bits of the word at D + 0x80 (v1 = [O], v0 = [D + 0x80], [O] = v1 & 0xFF000000 | v0 & 0xFFFFFF);
  *     then the word at D + 0x80 is read AGAIN and keeps its top byte and takes the low 24 bits of H ([D + 0x80] = v0 & 0xFF000000 | H & 0xFFFFFF).
  *     That is `addPrims(entry, H, O)`: the first word of the buffer takes over the entry's old link and the entry now links to the buffer's last word.
@@ -92,11 +92,11 @@ typedef struct {
     u8 rot, ha, hb; /* the table's rotation, the handlers forced at the two selected entries */
 } Case;
 
-/* what the stand-ins do: they log their number and write poison (a different, valid buffer and display buffer); the last one writes the case's values */
+/* what the stand-ins do: they log their number and write poison (the other valid buffer, case->buf ^ 1, and a distinct display buffer per call); the last one writes the case's values.
+ * The poison selector stays in the two-table extent (include/support.h), so an early read forms only in-object addresses and the final compare catches it */
 static const Case *cur;
 static int log_n;
 static int log_v[8];
-static const u8 POISON_BUF[4] = {5, 2, 7, 3};
 static const u32 POISON_DB[4] = {0x00190000u, 0x001A0000u, 0x001B0000u, 0x001C0000u};
 
 static void put_inputs(u8 b, u32 db) {
@@ -106,7 +106,7 @@ static void put_inputs(u8 b, u32 db) {
 static void standin(int k) {
     log_v[log_n++] = k;
     if (k < 5)
-        put_inputs(POISON_BUF[k - 1], POISON_DB[k - 1]);
+        put_inputs((u8)(cur->buf ^ 1), POISON_DB[k - 1]);
     else
         put_inputs(cur->buf, cur->db);
 }
@@ -178,7 +178,7 @@ static void asm_model(u8 *img, const u8 *sc, u8 *scout, int early) {
 
     (void)scout;
     if (g_wrong == 5 && early)
-        b = POISON_BUF[3]; /* the input read after the fourth event only (before the last) */
+        b ^= 1; /* the input read after the fourth event only (before the last): the poison selector, the other valid buffer */
     d = rd32(img, OFF_PTR) & 0x1FFFFFFFu;
     o = OFF_BIG + (b << (g_wrong == 1 ? 13 : 14));
     h = o + (g_wrong == 2 ? 0x3FF8u : HEAD);
@@ -236,7 +236,7 @@ static int run_case(const Case *c, int controls) {
      * selectors away from those entries, and these words are written after the table */
     for (k = 0; k < 7; k++)
         wr32(ps1ram, OFF_VEC + 4u * (u32)k, fixture(c, k));
-    put_inputs(POISON_BUF[0], POISON_DB[0]);
+    put_inputs((u8)(c->buf ^ 1), POISON_DB[0]);
     memcpy(sc_before, g_scratch, PS1_SCRATCH_SIZE);
 
     /* the model: the stand-ins' final inputs on the image, then the asm */
@@ -322,7 +322,9 @@ static void add(u8 buf, u32 db) {
 }
 
 void functest_support_func_801D8490(void) {
-    static const u8 BUFS[] = {0, 1, 2, 3, 5, 7, 0x10, 0x55}; /* the tables reach 0x4000 bytes a buffer: 0x55 is the last that lies in the 2 MB image */
+    /* the real buffer numbers only: D_800A4D40 is two tables of 0x1000 words (include/support.h), and the scratchpad byte 0 is only ever 0
+     * (Game_system_init) or toggled by `^= 1` (the frame loops), so 1 is the last valid index: its head H = D_800A4D40[0x1FFF] is the object's last word */
+    static const u8 BUFS[] = {0, 1};
     static u8 keep[PS1_RAM_SIZE], keep_sc[PS1_SCRATCH_SIZE];
     unsigned i, j, w, bad = 0;
 
@@ -335,18 +337,18 @@ void functest_support_func_801D8490(void) {
     for (i = 0; i < sizeof(BUFS); i++) {
         add(BUFS[i], 0x000C0C48u);
         add(BUFS[i], 0x000C0C48u + 0x90u);
-        for (j = 0; j < 40; j++)
+        for (j = 0; j < 180; j++)
             add(BUFS[i], 0x00100000u + (rnd() & 0x7FFF0u));
     }
     /* the overlapping words: the entry is the table's first word or last word, the buffer pointer variable is the entry, the table or the head sits on the variable */
-    for (i = 0; i < 4; i++) {
-        u32 o = OFF_BIG + ((u32)BUFS[i] << 14);
+    for (i = 0; i < 2 * sizeof(BUFS); i++) { /* each placement twice (other words and selectors): two buffers only, so twice the old rounds */
+        u32 o = OFF_BIG + ((u32)BUFS[i % sizeof(BUFS)] << 14);
 
-        add(BUFS[i], o - ENTRY);
-        add(BUFS[i], o + HEAD - ENTRY);
-        add(BUFS[i], OFF_PTR - ENTRY);
-        add(BUFS[i], o - ENTRY + 4u);
-        add(BUFS[i], o + HEAD - ENTRY - 4u);
+        add(BUFS[i % sizeof(BUFS)], o - ENTRY);
+        add(BUFS[i % sizeof(BUFS)], o + HEAD - ENTRY); /* for buffer 1: the entry is the last word of the whole object, D_800A4D40[0x1FFF] */
+        add(BUFS[i % sizeof(BUFS)], OFF_PTR - ENTRY);
+        add(BUFS[i % sizeof(BUFS)], o - ENTRY + 4u);
+        add(BUFS[i % sizeof(BUFS)], o + HEAD - ENTRY - 4u);
     }
     FT_CHECK(ncase <= MAXCASE);
 
@@ -354,12 +356,14 @@ void functest_support_func_801D8490(void) {
     for (w = 1; w <= 11; w++) {
         unsigned rejected = 0;
 
-        for (i = 0; i < ncase && !rejected; i++) {
+        for (i = 0; i < ncase && (!rejected || getenv("FT_COUNTS") != NULL); i++) {
             g_wrong = w;
             if (!run_case(&cases[i], 1))
                 rejected++;
             g_wrong = 0;
         }
+        if (getenv("FT_COUNTS") != NULL)
+            fprintf(stderr, "support func_801D8490: wrong model %u rejected in %u of %u cases\n", w, rejected, ncase);
         if (rejected == 0)
             fprintf(stderr, "support func_801D8490: the wrong model %u is not rejected\n", w);
         FT_CHECK(rejected > 0);

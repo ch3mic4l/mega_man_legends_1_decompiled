@@ -2586,12 +2586,30 @@ extern u8 D_80131B04[];
 extern s16 D_8013807C;
 extern u32 D_80138088;
 
-/* Set-up step of an st05 stage object (kind unknown): clears its motion fields, sets f56 = f0C * 0x10, scale and colour, f10
+/* Scratchpad +0x5C dispatches kind 9 in 0x5A4-byte slots. D_80131A5C
+ * uses +0x520 as a pool-slot address and +0x524 to enable the draw queue. */
+typedef struct {
+    STG_REC_HEAD
+    STG_REC_350_GENERIC
+    STG_REC_354
+    STG_REC_364_GENERIC
+    STG_REC_36C_PREFIX
+    u8 f4E0[0x14];
+    u8 pad4F4[0xC];
+    s16 f500;
+    u8 pad502[0x1E];
+    u32 linked_slot;
+    s32 draw_enabled;
+} St05Kind9Rec;
+PS1_LAYOUT(St05Kind9Rec, 0x528);
+STATIC_ASSERT(STG_OFF(St05Kind9Rec, linked_slot) == 0x520, st05_kind9_link);
+STATIC_ASSERT(STG_OFF(St05Kind9Rec, draw_enabled) == 0x524, st05_kind9_draw);
+
+/* Set-up step of st05 kind 9: clears its motion fields, sets f56 = f0C * 0x10, scale and colour, f10
  * (D_80131B04) and the ground height (func_80048E6C), starts animation row 0 of D_80131A70 (func_800322A8), keeps in +0x520 the
  * last D_8009F108 pool slot with mask 0x01 and kind 0x2A, clears +0x524 and D_8013807C, stores itself in D_80138088 and steps f08.
- * Calls func_8002F9C4(obj, NULL) first.
- * FUNCTIONAL: the word stores at +0x520/+0x524 are byte-offset casts into pad502 (refused 11-03/11-04, docs/hard-m7-scalez2e.md). */
-#ifdef NON_MATCHING
+ * Calls func_8002F9C4(obj, NULL) first. */
+/* FAKEMATCH(F1, edited body): one-statement loop keeps the draw flag clear before the owner store (ruling 2026-11-18). */
 void func_8011DE74(StgRec *obj) {
     s32 ground;
     /* NEEDED (formlint): local `slot`: s16 -> s32: 27 differing lines, size 352 -> 324 B. */
@@ -2616,17 +2634,16 @@ void func_8011DE74(StgRec *obj) {
     func_800322A8((u8 *)obj, D_80131A70[obj->f0D * 2], 0);
     for (slot = 0; slot < 0x10; slot++) {
         if ((D_8009F108[slot].f0 & 1) && D_8009F108[slot].f2 == 0x2A) {
-            *(u32 *)((u8 *)obj + 0x520) = PS1_A(&D_8009F108[slot]); /* PS1-layout */
+            ((St05Kind9Rec *)obj)->linked_slot = PS1_A(&D_8009F108[slot]);
         }
     }
     obj->f09 = 0;
-    *(s32 *)((u8 *)obj + 0x524) = 0; /* PS1-layout */
+    do {
+        ((St05Kind9Rec *)obj)->draw_enabled = 0;
+    } while (0);
     D_80138088 = PS1_A(obj);
     obj->f08 = obj->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011DE74);
-#endif
 
 extern s8 D_80131B00[];
 extern s8 D_80131B01[];

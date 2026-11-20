@@ -1057,7 +1057,7 @@ void functest_st06_func_801134B8(void);
 void functest_st06_func_80113DE4(void);
 void functest_st06_func_8010D7E8(void);
 void functest_st06_func_8010DAE0(void);
-void functest_st05_func_8010BBFC(void);
+void functest_st05_St05_init_offset_actor(void);
 void functest_st05_func_8012C6A0(void);
 void functest_st05_func_8012C344(void);
 void functest_st05_func_8012BF74(void);

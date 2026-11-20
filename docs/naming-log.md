@@ -7202,3 +7202,20 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 ## m7-partstore1 r1
 
 - st0d `func_80109944` → `St0d_animation_preview_init`. Kind 0x55 dispatches this stage setup handler. It initializes and starts preview animation 0, which the update handler cycles on input. The existing PC fixture follows the renamed overlay symbol.
+## m7-exclretry1 r1
+- support `func_801D8490` (MATCHING): locals `buffer_index` (scratchpad byte 0) and `display` (the `GameDB` that `D_80098934`
+  points at), as in main's `Game_step_frame`; comment shortened. The name `Support_draw_frame` stays a proposal: a rename reaches
+  the functest doubles and wrap tables (`src/pc/functest/wraps.c`, `support_func_801D8490.c`) and `tools/pc/configure_pc.py`'s
+  double list, beyond this task's game C.
+
+## m7-exclretry2 r1
+
+- st05 `func_8010BBFC` → `St05_init_offset_actor`. Entry 0 of `D_80130AFC` for kind 0, sub-kind 5. Builds the point at +0x374 from the record's position and heading, installs `D_80130B18`, and calls the update at `func_8010BD0C`.
+## m7-ubmisc1 r1
+- st1a `func_80103CB8` (MATCHING): locals were already role names (`frame` the scratchpad frame counter, `slot` the owner point
+  picked, `effect` the allocated effect, `source_address` the owner f24 read before the allocator call); unchanged, `slot` gets its
+  NEEDED comment. The function keeps its `func_` name: the staged transition's owner and stage role are not established.
+- st05 `func_8012BD2C`, `func_8012BF74`, `func_8012C6A0` (MATCHING): locals `pick` (the message window's low byte, the cursor into
+  the row; was `k`), `entry` (the row entry that becomes f0F, and in func_8012BF74 the signed entry index; were `e` / `idx`) and
+  `count` (the entry's count of the D_800C1B94 group; was `n`). New type `St05TrialRec` (the timed-trial kind: `u32 timer` at +0x48).
+  The functions keep their `func_` names: the trial (which minigame, what the count measures) is not established.

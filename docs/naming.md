@@ -219,7 +219,7 @@ the tables or the step of the screen they are is not identified); the two FUNCTI
 |---|---|---|---|
 | `0x801D8594` | `Support_call_handler_a` | func | behaviour: calls the handler the table `D_801DC19C` gives for the low byte of `D_801EE008` (the first buffer's +8) with the buffer's address; the first of the four routines of `func_801D8490` |
 | `0x801D86C4` | `Support_call_handler_b` | func | behaviour: the same for the second buffer (`D_801DC1A8`, `D_801EE808`, `0x801EE800`) |
-| `0x801D8490` | `Support_draw_frame` | func (proposed) | behaviour: runs the four routines (the two above, `func_801D8524`, `Support_draw_models`), then links the big ordering table of the current buffer (scratchpad byte 0) into entry 4 of the display buffer's table. FUNCTIONAL, `src/pc/functest/support_func_801D8490.c` |
+| `0x801D8490` | `Support_draw_frame` | func (proposed) | behaviour: runs the four routines (the two above, `func_801D8524`, `Support_draw_models`), then links the big ordering table of the current buffer (scratchpad byte 0) into entry 4 of the display buffer's table. MATCHING (m7-exclretry1), test `src/pc/functest/support_func_801D8490.c` |
 
 ### The SUPPORT screen's steps and the scene view (m7-card-t9r, 2026-10-13)
 `main:func_80023728` (MATCHING, renamed `Scene_view_draw`, name source: behaviour) takes the camera focus, distance, yaw and pitch (parameters renamed `focus`, `dist`, `yaw`, `pitch` after the roles
@@ -1071,6 +1071,7 @@ Six functions of st05's object that Leave's mode-5 object spawns through `D_8013
 | `st05 0x8010AECC` | same | func | kept: entry 2 of `D_80130AB8`, the hop (animation 0x25..0x28); parameter `obj` (was `arg0`), locals `sub` (was `t`: the tail sub-record), `countdown` (was `c`), `next_countdown` (was `d`), `rise`, `hit` (r2: role names for the locals, the T9zj review) |
 | `st05 0x8010ACFC` | same | func | kept: entry 1 of `D_80130AB8`, a flatter hop (animation 0x21..0x23); same locals, renamed the same way (r2) |
 | `st05 0x8010B5BC` | same | func | kept: the damage handler `St05_actor_shadow_step` calls with sub flags bits 2 and 8 (the low 24 bits of +0x35C are the damage, bits 27..29 the "takes the hit" mask): hit points +0x6E, four effect objects on death, the turn on bit 3; parameter `obj` (was `arg0`), locals `sub` (was `t`), `damage` (was `m`: the damage, then the limit byte), `damage_word` (was `w`), `fx`, `i`, `turn_result` (was `r`), `damage_total` (was `a`) (r2: role names, the T9zj review) |
+| `st05 0x8010BBFC` | `St05_init_offset_actor` | func | MATCHING. Initializes the actor's offset point from its facing and position, installs its animation table, and calls its first update. [m7-exclretry2 r1](naming-log.md#m7-exclretry2-r1) |
 | `st05 0x80122FE4` | same | func | kept: a mode handler of `D_80132190` (through `func_80122BA4`): a falling record's hop (the speed f46 = -0x32 and the acceleration f4E = 4 added each frame, the floor hit sets state 2 and bit 0 of fBC); parameter `obj` (was `arg0`), local `y` |
 
 ### The stops of m7-card-t9zk (m7-card-t9zk r1, 2026-10-17)
@@ -2943,8 +2944,6 @@ add rows of the table above here.
 | `st04 0x801067A8` | `St04_init_kind_13` | func | Kind 0x13 initializer. [Evidence](hard-m7-foundwork1.md) |
 | `st17` record kind of `func_8010B7A4` / `func_8010B68C` | `St17CursorRec` (`points` 0x180, `cursor` 0x4E0) | type | layout (m7-matchsweep5 r1): fifteen 8-byte effect points read by index 0..14 and the cursor block whose words 0x24..0x30 hold the four effect records; offsets asserted. |
 | `st17 0x8011BCC8` (`D_8011BCC8`) | `St17PointPick` (`point`, `drop`) | type | layout (m7-matchsweep5 r1): four 2-byte picks; splat's `D_8011BCC9` is `.drop` of entry 0. The table keeps its `D_` name (data only, no source name). |
-| `st17` record kind of `func_8010B7A4` / `func_8010B68C` | `St17CursorRec` (`points` 0x180, `cursor` 0x4E0) | type | layout (m7-matchsweep5 r1): fifteen 8-byte effect points read by index 0..14 and the cursor block whose words 0x24..0x30 hold the four effect records; offsets asserted. |
-| `st17 0x8011BCC8` (`D_8011BCC8`) | `St17PointPick` (`point`, `drop`) | type | layout (m7-matchsweep5 r1): four 2-byte picks; splat's `D_8011BCC9` is `.drop` of entry 0. The table keeps its `D_` name (data only, no source name). |
-| `st04 0x801067A8` | `St04_init_kind_13` | func | Kind 0x13 initializer. [Evidence](hard-m7-foundwork1.md) |
 | `0x8001FE38` | `func_8001FE38` → `Debug_text_append` (proposal) | func | Behaviour (m7-structural1). Writes the positioned debug text header, formatted bytes and a terminator at the shared cursor. Rename reaches callers in active lanes. |
 | `st0d 0x80109944` | `St0d_animation_preview_init` | func | behaviour (m7-partstore1 r1, MATCHING): initializes the kind 0x55 preview actor and its selector. [Dispatch and field proof](hard-m7-partstore1.md#st0d-animation-preview) |
+| st05 record kind of `func_8012BD2C` / `func_8012BF74` | `St05TrialRec` (`timer` 0x48) | type | layout (m7-ubmisc1 r1): the timed-trial kind; +0x48 is one 32-bit timer (cleared as a word, counted per frame, compared unsigned with `D_801379E4[f0F].limit[count]`, m7-union1 R1); offset asserted. |

@@ -1578,8 +1578,8 @@ void func_801080E8(StgRec *rec) {
         rec->f02 = 0;
         rec->f03 = 1;
         rec->f04 = 1;
-        *(u32 *)((u8 *)rec + 0x08) = 0; /* PS1-layout: clear the words at 0x08 and 0x0C */
-        *(u32 *)((u8 *)rec + 0x0C) = 0; /* PS1-layout */
+        PS1_SET_BYTE_QUAD(rec->f08, rec->f09, rec->state, rec->f0B, 0, 0, 0, 0);
+        PS1_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         Stg_copy_position(&rec->pos, &rec->f180[2]);
         rec->f1C = (u32)(s32)rec->f180[2].vx << 16;
         rec->f20 = (u32)(s32)rec->f180[2].vy << 16;
