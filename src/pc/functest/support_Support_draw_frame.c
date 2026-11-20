@@ -174,7 +174,7 @@ _Static_assert(FT_SAME_TYPE(stand_in_80023728, Scene_view_draw), "the stand-in h
 
 /* the asm after the calls, on the image */
 static void asm_model(u8 *img, const u8 *sc, u8 *scout, int early) {
-    u32 b = sc[0], d, o, h, v1, v0;
+    u32 b = sc[0], d, o, h, v1, v0; /* PS1-layout: sc is the scratch window; byte 0 */
 
     (void)scout;
     if (g_wrong == 5 && early)

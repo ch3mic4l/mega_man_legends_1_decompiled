@@ -149,6 +149,7 @@ static void callee_model(u8 *img, s32 a0) {
     v = rd16(img, OFF_C0E8 + 6u + (u32)o);
     wr16(img, 0xB5210, 0);
     wr16(img, 0xB5208, 0);
+    /* PS1-layout: the four player bytes at 0x800B5224..0x800B5227 */
     img[0xB5225] = 0;
     img[0xB5224] = 0;
     img[0xB5227] = 0;

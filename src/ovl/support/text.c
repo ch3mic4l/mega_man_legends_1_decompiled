@@ -217,9 +217,9 @@ void Support_model_a_init(void *ptr) {
     rec->f58 = 0;
     rec->f54 = 0;
     rec->f56 = -0x150;
-    rec->f1C = rec->f34 = rec->f14 << 16;
-    rec->f20 = rec->f38 = rec->f16 << 16;
-    rec->f24 = rec->f3C = rec->f18 << 16;
+    rec->f1C = rec->f34 = (u32)(s32)rec->f14 << 16;
+    rec->f20 = rec->f38 = (u32)(s32)rec->f16 << 16;
+    rec->f24 = rec->f3C = (u32)(s32)rec->f18 << 16;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
     rec->f15C = 0x42100200;
@@ -2139,7 +2139,6 @@ void Support_set_player_start(s32 entry) {
 
 
 extern s8 D_800B5321, D_800B5323;
-void Support_draw_frame(void);
 
 /* A handler of the Support overlay's table Support_screen_handlers (no arguments; the step byte D_801DC208[1] selects the step). Step 0 puts up the message
  * SUPPORT_TEXT (func_8005382C) and counts; step 1 waits until the flag word D_80098A58 is no longer negative (the message window has closed); step 2
