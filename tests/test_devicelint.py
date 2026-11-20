@@ -1923,3 +1923,27 @@ def test_cast_read_finds_bytepair2s_st13_site_as_it_was():
            "    if (((u32)rec->f80 <= 0x80000U) || (*(u16 *)Game_stage == 0x0A02)) {\n        rec->f08 = 1;\n    }\n}\n")
     sites = devicelint.source_ub_sites(src)["func_8010D408"]
     assert sites == [(4, "cast-read", "*(u16 *)Game_stage", "a 2-byte read through a cast over the 1-byte elements of the array `Game_stage` (s8[])")]
+
+
+# ps1-split (user 2026-11-19, R1/R2; m7-ps1split1): the named split macros of include/ps1ops.h carry the access; D17 flags what is
+# left by hand in the marked body.
+def test_d17_ps1_split_accepts_the_macro_form():
+    assert rules(marked("ps1-split, edited body", "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);")) == []
+    unset = "    s32 v;\n\n    PS1_UNSET_LOCAL(v, 0);\n    if (v) {\n        a->f04 = 1;\n    }"
+    assert rules(marked("ps1-split, edited body", unset)) == []
+
+
+@pytest.mark.parametrize("body, shows", [
+    ("    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + *(s32 *)&a->f1D8;", "a pointer cast of an address"),
+    ("    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + *(u32 *)((u8 *)a + 0x1D8);", "byte-offset view"),
+    ("    s32 v;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);\n    if (v) {\n        a->f04 = 1;\n    }", "never set"),
+    ("    a->f04 = 1;", "calls no ps1-split macro"),
+])
+def test_d17_ps1_split_flags_what_is_left_by_hand(body, shows):
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert hits and any(shows in h[3] for h in hits), hits
+
+
+def test_d17_ps1_split_keeps_other_devices_flagged():
+    body = "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);\n" + D1_BODY
+    assert rules(marked("ps1-split, edited body", body)) == ["D1"]

@@ -47,6 +47,13 @@ import sys
 import tempfile
 from pathlib import Path
 
+SPLIT = "ps1-split"
+# The R1/R2 forms a split macro may carry (EXCLUDED names that point to ps1-split in the marker diagnostic).
+SPLIT_FORMS = {"D14", "D16", "cast-read", "f15C-union", "unset-local", "wide-store", "incompatible-view", "matrix-padding",
+               "partial-field-store"}
+# A header registers its split macros in one comment: `/* ps1-split macros: NAME, NAME (user 2026-11-19, R1) */`.
+SPLIT_TAG_RE = re.compile(r"ps1-split macros:\s*([A-Z][A-Z0-9_]*(?:\s*,\s*[A-Z][A-Z0-9_]*)*)")
+
 # class: (what it is, the devicelint rule ids a marker of this class accepts)
 ALLOWED = {
     "D7": ("a one-use pointer, or a pointer held across calls (D7, refused 2026-10-26 / 11-02; R2 scope 11-11)", {"D7"}),
@@ -61,8 +68,17 @@ ALLOWED = {
     "addr-across-call": ("a global's or record's address held across a call (refused 2026-11-02 / 11-09)", {"D7"}),
     "volatile": ("a forcing `volatile` (refused 2026-11-03)", {"D3"}),
     "ps1-varargs": ("the PS1-only variadic start in func_8001FE38 (user ruling 2026-11-19)", set()),
+    # User 2026-11-19 ~21:25 (R1/R2): an access-width UB form (cast-read, wide-store with the PL_WORK +0xC word, the +0x15C
+    # f15C cast or union, incompatible-view, matrix-padding, partial-field-store) or an unset local, written through a named
+    # macro of the record's header or include/ps1ops.h: the exact access (or the left-out store) on the PS1, defined field
+    # accesses (or the value the functest proves) on the PC. The PC never compiles the UB; `make check` proves the PS1 bytes.
+    # devicelint's split_sites holds the body to it: no hand cast, unset local or view outside such a macro.
+    SPLIT: ("a named ps1-split macro (PS1: the exact access or the left-out store; PC: defined field accesses or the defined "
+            "value) for an access-width UB form or an unset local (user ruling 2026-11-19, R1/R2)", set()),
 }
-# Never a FAKEMATCH: forms a ruling calls UB. These stay FUNCTIONAL.
+# Never a FAKEMATCH class: forms a ruling calls UB. Written by hand they stay FUNCTIONAL; the access-width ones and unset-local
+# (R1/R2, user 2026-11-19) may go FAKEMATCH(ps1-split) only through a named split macro, never under their own class name.
+# The R3 forms (scalar-extern, bound-overrun, overlap, narrow-param, unprototyped-args, incompatible-call) stay refused.
 EXCLUDED = {
     "D14": "a cast word store or read at StgRec +0x15C",
     "D16": "a cast word store over narrower fields",
@@ -73,6 +89,8 @@ EXCLUDED = {
     "bound-overrun": "an index past an array bound",
     "unprototyped-args": "extra arguments through an unprototyped declaration",
     "narrow-param": "a parameter narrower than the callers pass",
+    "overlap": "an overlapping object view",
+    "incompatible-call": "a call through an incompatible function type",
 }
 # The devicelint rules an excluded class stands for: a marker never accepts these.
 EXCLUDED_RULES = {"D14", "D16"}
@@ -145,7 +163,8 @@ def marker_problems(text):
             out.append((line, "FAKEMATCH marker names no device class"))
         for c in classes:
             if c in EXCLUDED:
-                out.append((line, f"FAKEMATCH({c}): an excluded class ({EXCLUDED[c]}, UB): the function stays FUNCTIONAL"))
+                hint = f"; through a named split macro it is FAKEMATCH({SPLIT})" if c in SPLIT_FORMS else ""
+                out.append((line, f"FAKEMATCH({c}): an excluded class ({EXCLUDED[c]}, UB): the function stays FUNCTIONAL{hint}"))
             elif c not in ALLOWED:
                 out.append((line, f"FAKEMATCH({c}): unknown device class (allowed: {', '.join(ALLOWED)})"))
         if name is None:
@@ -158,6 +177,43 @@ def marker_problems(text):
             if line not in spans and not re.search(r"`[^`]*FAKEMATCH[^`]*`", m.group(0)):
                 out.append((line, "a FAKEMATCH comment not in the marker form `/* FAKEMATCH(<class>): <text> */` on its own line"))
     return out
+
+
+@functools.lru_cache(maxsize=None)
+def split_macros(include_dir):
+    """{macro: header} of the ps1-split macros the headers under `include_dir` register (`ps1-split macros: A, B` in a comment).
+    A registered name must be defined in its header twice (the PS1 and the PC branch), or once as an alias whose body calls
+    another registered macro; otherwise it is not a split macro (and `split_macro_problems` names it)."""
+    return {name: h for name, (h, ok) in _split_registry(include_dir).items() if ok}   # (cached: callers must not mutate)
+
+
+def _split_registry(include_dir):
+    reg, defs = {}, {}
+    if not include_dir or not os.path.isdir(include_dir):
+        return {}
+    for dp, _, fns in os.walk(include_dir):
+        for fn in sorted(fns):
+            if not fn.endswith(".h"):
+                continue
+            path = os.path.join(dp, fn)
+            text = open(path, encoding="utf-8", errors="replace").read()
+            for m in SPLIT_TAG_RE.finditer(text):
+                for name in re.split(r"\s*,\s*", m.group(1).strip()):
+                    reg.setdefault(name, path)
+            for m in re.finditer(r"^[ \t]*#[ \t]*define[ \t]+(\w+)\(((?:[^\n]*\\\n)*[^\n]*)", text, re.M):
+                defs.setdefault((m.group(1), path), []).append(m.group(2))
+    out = {}
+    for name, path in reg.items():
+        bodies = defs.get((name, path), [])
+        ok = len(bodies) >= 2 or (len(bodies) == 1 and any(re.search(r"\b" + o + r"\s*\(", bodies[0]) for o in reg if o != name))
+        out[name] = (os.path.relpath(path, os.path.dirname(include_dir.rstrip("/"))), ok)
+    return out
+
+
+def split_macro_problems(include_dir):
+    """[message] for each registered split macro its header does not define as a PS1/PC pair (or an alias of one)."""
+    return [f"{h}: {name}: registered as a ps1-split macro but not defined twice (a PS1 and a PC branch) nor as an alias"
+            for name, (h, ok) in sorted(_split_registry(include_dir).items()) if not ok]
 
 
 def registry_names(text):
@@ -703,10 +759,21 @@ def main(argv=None):
         inc = inc if os.path.isdir(inc) else None
     else:
         inc = "include" if os.path.isdir("include") else None
+    for msg in split_macro_problems(inc):
+        print(msg)
+        total += 1
     for p in files:
         p = os.path.normpath(p)
         text = read(p)
         funcs = marked(text)
+        split = {f for f, cls in funcs.items() if SPLIT in cls}
+        for func, sites in sorted(devicelint.split_sites(text, split, inc or devicelint.DEFAULT_INCLUDE).items()):
+            # ps1-split (user 2026-11-19, R1/R2): no hand cast, unset local or UB-class form outside a named split macro.
+            for line, site, msg in sites:
+                if "UB-class form" in msg:
+                    continue            # the excluded-form walk below names these
+                print(f"{p}:{line}: {func}: FAKEMATCH({SPLIT}) {msg}: `{site}`")
+                total += 1
         if funcs:
             # A marker never stands over a UB-class form (EXCLUDED), whatever classes it names: devicelint's own D14/D16 walk finds them.
             for func, sites in sorted(devicelint.source_ub_sites(text, set(funcs), inc).items()):

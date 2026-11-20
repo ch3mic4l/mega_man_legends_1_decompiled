@@ -526,3 +526,91 @@ def test_tokens_keep_a_splice_without_a_space(tmp_path):
     obj = fakematch.tokens("#define M \\\n(x) 0\nint z;\n")
     assert fn[0] == ("pp", "#define M(x) 0", 1) and obj[0] == ("pp", "#define M (x) 0", 1)
     assert fn[1:] == obj[1:] == [("id", "int", 3), ("id", "z", 3), ("op", ";", 3)]
+
+
+# ps1-split (user 2026-11-19, R1/R2; m7-ps1split1): an access-width UB form or an unset local through a named split macro.
+SPLIT_MARK = "/* FAKEMATCH(ps1-split, edited body): the word read through PS1_GET_HALF_PAIR_WORD (R1, user 2026-11-19) */\n"
+SPLIT_HDR = ("/* ps1-split macros: T_GET_WORD, T_UNSET, T_ALIAS (test) */\n"
+             "#ifdef VERSION_PC\n#define T_GET_WORD(lo, hi) ((u32)(lo) | (u32)(hi) << 16)\n#define T_UNSET(v, x) ((v) = (x))\n"
+             "#else\n#define T_GET_WORD(lo, hi) (*(u32 *)&(lo))\n#define T_UNSET(v, x) ((void)0)\n#endif\n"
+             "#define T_ALIAS(lo, hi) T_GET_WORD(lo, hi)\n")
+
+
+def _split_repo(tmp_path, body, header=SPLIT_HDR, mark=SPLIT_MARK):
+    reg, src = _repo(tmp_path, ["st05_func_8010F9F4"], REC + mark + "void func_8010F9F4(StgRec *rec) {\n" + body + "}\n")
+    (tmp_path / "include").mkdir()
+    (tmp_path / "include/split.h").write_text(header)
+    return reg, src
+
+
+def test_ps1_split_is_an_allowed_class_and_an_excluded_form_points_to_it():
+    assert "ps1-split" in fakematch.ALLOWED and fakematch.accepted_rules(["ps1-split"]) == set()
+    assert fakematch.marker_problems(SPLIT_MARK + "void f(void) {}\n") == []
+    probs = fakematch.marker_problems("/* FAKEMATCH(cast-read): x (refused 2026-11-03) */\nvoid f(void) {}\n")
+    assert len(probs) == 1 and "FAKEMATCH(ps1-split)" in probs[0][1]
+    for r3 in ("scalar-extern", "bound-overrun", "overlap", "narrow-param", "unprototyped-args", "incompatible-call"):
+        probs = fakematch.marker_problems(f"/* FAKEMATCH({r3}): x (refused) */\nvoid f(void) {{}}\n")
+        assert len(probs) == 1 and "excluded" in probs[0][1] and "ps1-split" not in probs[0][1]   # R3: still refused
+
+
+def test_split_macro_registry(tmp_path):
+    inc = tmp_path / "include"
+    inc.mkdir()
+    (inc / "a.h").write_text(SPLIT_HDR + "/* ps1-split macros: T_ONCE */\n#define T_ONCE(x) (*(u32 *)&(x))\n")
+    fakematch.split_macros.cache_clear()
+    assert set(fakematch.split_macros(str(inc))) == {"T_GET_WORD", "T_UNSET", "T_ALIAS"}
+    probs = fakematch.split_macro_problems(str(inc))
+    assert len(probs) == 1 and "T_ONCE" in probs[0] and "not defined twice" in probs[0]
+
+
+def test_the_tree_split_macros():
+    macros = fakematch.split_macros(str(ROOT / "include"))
+    assert {"PS1_GET_HALF_PAIR_WORD", "PS1_GET_BYTE_QUAD_WORD", "PS1_UNSET_LOCAL"} <= set(macros)
+    assert fakematch.split_macro_problems(str(ROOT / "include")) == []
+
+
+def test_split_acceptance_a_hand_cast_is_rejected_and_the_macro_form_accepted(tmp_path):
+    # retro proposal 2's acceptance: the same word read, by hand (exit 1, the diagnostic) and through the macro (exit 0)
+    _split_repo(tmp_path, "    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n")
+    r = _check(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    (tmp_path / "src/ovl/st05/text.c").write_text(REC + SPLIT_MARK + "void func_8010F9F4(StgRec *rec) {\n"
+                                                  "    rec->f40 = *(s32 *)&rec->f44 + T_GET_WORD(rec->f44, rec->f46);\n}\n")
+    r = _check(tmp_path)
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert ("func_8010F9F4: FAKEMATCH(ps1-split) holds a hand cast, a pointer cast of an address (`(T *)&x`): the cast belongs in "
+            "a split macro's PS1 branch: `(s32 *)&`") in r.stdout
+    assert "FAKEMATCH function holds an excluded UB-class form (cast-read" in r.stdout
+
+
+@pytest.mark.parametrize("body, shows", [
+    ("    rec->f40 = *(u32 *)((u8 *)rec + 0x48) + T_GET_WORD(rec->f44, rec->f46);\n", "a pointer cast of a byte-offset view"),
+    ("    u8 *p = (u8 *)rec + 0x44;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46) + *p;\n", "a byte pointer stepped by a constant"),
+    ("    s32 v;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n    if (v) {\n        rec->f48 = 1;\n    }\n",
+     "reads the local `v`, which is never set"),
+    ("    rec->f40 = rec->f44;\n", "calls no ps1-split macro"),
+])
+def test_split_body_findings(tmp_path, body, shows):
+    _split_repo(tmp_path, body)
+    r = _check(tmp_path)
+    assert r.returncode == 1 and shows in r.stdout, r.stdout + r.stderr
+
+
+def test_split_unset_local_through_the_macro_and_an_alias_pass(tmp_path):
+    _split_repo(tmp_path, "    s32 v;\n\n    T_UNSET(v, 0);\n    if (v) {\n        rec->f48 = 1;\n    }\n"
+                          "    rec->f40 = T_ALIAS(rec->f44, rec->f46);\n")
+    r = _check(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_split_cast_checks_only_ps1_split_bodies(tmp_path):
+    # a D7 marker keeps the old reading: a cast of a value at a whole field is not a split finding
+    _split_repo(tmp_path, "    rec->f40 = *(s32 *)&rec->f48;\n", mark=MARK)
+    assert _check(tmp_path).returncode == 0
+
+
+def test_split_registry_problem_fails_the_check(tmp_path):
+    _split_repo(tmp_path, "    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n",
+                header=SPLIT_HDR + "/* ps1-split macros: T_ONCE */\n#define T_ONCE(x) (x)\n")
+    r = _check(tmp_path)
+    assert r.returncode == 1 and "T_ONCE: registered as a ps1-split macro but not defined twice" in r.stdout, r.stdout

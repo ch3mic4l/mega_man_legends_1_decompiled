@@ -43,6 +43,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fieldmacros  # noqa: E402  (a header's field-list macros: StgRec's regions, m7-rectype1)
 import fakematch  # noqa: E402  (the FAKEMATCH marker classes, user ruling 2026-11-16)
+DEFAULT_INCLUDE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "include")
 
 NEAR = 2                    # a justifying comment within this many lines of the site counts
 
@@ -148,7 +149,9 @@ RULES = [
      "a `/* FAKEMATCH(<class>): ... */` marker (tools/fakematch.py) that names an excluded class (UB: D14, D16, cast-read, f15C-union, "
      "scalar-extern, unset-local, bound-overrun, unprototyped-args, narrow-param), an unknown class or none; a marker with allowed classes "
      "accepts its classes' own rules in that function (D7 for D7/countdown-row/addr-across-call, D5/D6 frame-pad, D1 reload-block, "
-     "D15 carry-temp, D4 parked-const, D13 F354, D3 volatile) and nothing else",
+     "D15 carry-temp, D4 parked-const, D13 F354, D3 volatile) and nothing else; a ps1-split marker (user 2026-11-19, R1/R2) also needs "
+     "its body to call a registered split macro (fakematch.split_macros) and to hold no hand cast of an address, of a byte-offset view "
+     "or a constant-stepped byte pointer, and no local read but never set (a split macro's first argument counts as set)",
      "the FAKEMATCH tier (user 2026-11-16): byte-identical C through a marked style device; never a form a ruling calls UB", None),
     ("D18", "unruled-memory-call",
      "a call to `__builtin_memcpy` or `__builtin_memset` in MATCHING game C",
@@ -2476,6 +2479,58 @@ def source_ub_sites(text, names=None, include_dir=None):
     return out
 
 
+# ps1-split (user 2026-11-19, R1/R2): the hand casts a split body may not hold. A pointer cast applied to an address (`(T *)&x`), to a
+# byte-offset view (`(T *)((u8 *)x + K)`), or a byte pointer stepped by a constant (`(u8 *)x + K`): the access-width forms the
+# ruling moves into a named macro of the record's header (the cast lives only in the macro's PS1 branch).
+_PTR_CAST = r"\(\s*(?:const\s+|volatile\s+)*(?:(?:unsigned|signed)\s+)?(?:struct\s+)?[A-Za-z_]\w*(?:\s+(?:const|volatile))?\s*\*+\s*\)"
+_BYTE_CAST = r"\(\s*(?:const\s+)?(?:u8|s8|char|unsigned\s+char)\s*\*\s*\)"
+SPLIT_CASTS = [
+    (re.compile(_PTR_CAST + r"\s*&"), "a pointer cast of an address (`(T *)&x`)"),
+    (re.compile(_PTR_CAST + r"\s*\(\s*" + _BYTE_CAST), "a pointer cast of a byte-offset view (`(T *)((u8 *)x + K)`)"),
+    (re.compile(_BYTE_CAST + r"\s*(?:\(\s*[A-Za-z_]\w*\s*\)|[A-Za-z_][\w.>-]*)\s*\+\s*(?:0[xX][0-9A-Fa-f]+|\d+)\b"),
+     "a byte pointer stepped by a constant (`(u8 *)x + K`)"),
+]
+
+
+def split_hits(fn, macros, with_ub=True):
+    """[(line, text, message)] of the forms a FAKEMATCH(ps1-split) body may not hold outside a named split macro (fakematch.split_macros):
+    the UB-class sites of ub_sites, the hand casts of SPLIT_CASTS, a local read but never set (a split macro's first argument counts as
+    set: its PC branch sets it), and a body that calls no split macro at all. Limits: a struct local with one member never set is not
+    seen (only a local set nowhere)."""
+    body = fn.src.lit[fn.lo:fn.hi]
+    out = [(line, site, f"holds the UB-class form {cls} ({msg}) outside a split macro")
+           for line, cls, site, msg in (ub_sites(fn) if with_ub else ())]
+    for rx, what in SPLIT_CASTS:
+        for m in rx.finditer(body):
+            out.append((fn.src.line(fn.lo + m.start()), re.sub(r"\s+", " ", m.group(0)),
+                        f"holds a hand cast, {what}: the cast belongs in a split macro's PS1 branch"))
+    calls = [m for m in re.finditer(r"(?<![\w.])([A-Z][A-Z0-9_]*)\s*\(\s*([A-Za-z_]\w*)?", body) if m.group(1) in macros]
+    set_by_macro = {m.group(2) for m in calls if m.group(2)}
+    for lc in fn.locals:
+        if lc.init or lc.writes or lc.modifies or lc.addr or not lc.reads or lc.name in set_by_macro:
+            continue
+        out.append((fn.line_of(lc.reads[0]), lc.name, f"reads the local `{lc.name}`, which is never set: an unset local goes through a "
+                                                      "split macro (PS1 leaves the store out, PC sets the value)"))
+    if not calls:
+        out.append((fn.src.line(fn.lo), fn.name, "calls no ps1-split macro (the class names a macro of the record's header or include/ps1ops.h)"))
+    return sorted(set(out))
+
+
+def split_sites(text, names, include_dir=None):
+    """{function: split_hits(fn)} of the named FAKEMATCH(ps1-split) functions of a C file's text that hold a finding."""
+    src = Src(text)
+    src.include_dir = include_dir
+    macros = fakematch.split_macros(include_dir or DEFAULT_INCLUDE)
+    cbl = src.comment_lines()
+    out = {}
+    for name in src.funcs:
+        if name in names:
+            hits = split_hits(Fn(src, name, cbl), macros)
+            if hits:
+                out[name] = hits
+    return out
+
+
 UNRULED_MEMORY_CALL = re.compile(r"\b(__builtin_memcpy|__builtin_memset)\s*\(")
 
 
@@ -2573,6 +2628,10 @@ def lint_source(old, new, include_dir=None, only=None):
                     hits.append((ln, name, "D17", f"FAKEMATCH({c}): unknown device class"))
             if not classes:
                 hits.append((ln, name, "D17", "FAKEMATCH marker names no device class"))
+            if fakematch.SPLIT in classes:
+                # ps1-split (user 2026-11-19, R1/R2): every access-width form and unset local goes through a named split macro.
+                for line, site, msg in split_hits(fn, fakematch.split_macros(include_dir or DEFAULT_INCLUDE), with_ub=False):
+                    hits.append((line, name, "D17", f"FAKEMATCH({fakematch.SPLIT}) {msg}: `{site}`"))
         out += hits
     if checked and re.search(r"^extern\b", src.lit, re.M):
         old_lines = {l.strip() for l in (old or "").split("\n")}
