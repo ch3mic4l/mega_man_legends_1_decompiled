@@ -860,11 +860,11 @@ void func_80112C84(StgRec *r) {
     r->f78 = 0;
     if (r->f03 & 0x80) {
         /* kept as written: reread `r->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
-        PS1_SET_WORD_BYTE(r->f94, 2, D_8011E290[(s8)r->f0F * 2]);
-        PS1_SET_WORD_BYTE(r->f94, 3, D_8011E292[(s8)r->f0F * 2]);
+        *((u8 *)r + 0x96) = D_8011E290[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        *((u8 *)r + 0x97) = D_8011E292[*(s8 *)&r->f0F * 2]; /* PS1-layout */
     } else {
-        PS1_SET_WORD_BYTE(r->f94, 2, D_8011E278[(s8)r->f0F * 2]);
-        PS1_SET_WORD_BYTE(r->f94, 3, D_8011E27A[(s8)r->f0F * 2]);
+        *((u8 *)r + 0x96) = D_8011E278[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        *((u8 *)r + 0x97) = D_8011E27A[*(s8 *)&r->f0F * 2]; /* PS1-layout */
     }
     *(u16 *)((u8 *)r + 0x98) = 0x20; /* PS1-layout */
     r->f74 = 1;
@@ -931,11 +931,11 @@ hit:
     r->f8C = 0x2C808080;
     if (r->f03 & 0x80) {
         /* kept as written: reread `r->f0F` x4 cached in a local changes 36 lines (628 -> 636 B) */
-        *((u8 *)r + 0x96) = D_8011E290[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-        *((u8 *)r + 0x97) = D_8011E292[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        PS1_SET_WORD_BYTE(r->f94, 2, D_8011E290[(s8)r->f0F * 2]);
+        PS1_SET_WORD_BYTE(r->f94, 3, D_8011E292[(s8)r->f0F * 2]);
     } else {
-        *((u8 *)r + 0x96) = D_8011E278[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-        *((u8 *)r + 0x97) = D_8011E27A[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        PS1_SET_WORD_BYTE(r->f94, 2, D_8011E278[(s8)r->f0F * 2]);
+        PS1_SET_WORD_BYTE(r->f94, 3, D_8011E27A[(s8)r->f0F * 2]);
     }
     Stg_integrate_clamped_velocity(r);
     func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values);
