@@ -105,3 +105,22 @@ triage4 figure. New split macros (`include/ps1ops.h`, registered): `PS1_SET_HALF
 Slips fixed in the range: d02476369 put the +0x96/+0x97 edits into the twin lines of the MATCHING st09 `func_80112C84` (a
 first-occurrence replace); a later commit restored that function's BASE text. The local renames of the naming pass had to go in while
 the functions were FUNCTIONAL (one-commit demotions), as `fakematch.py --check` freezes a promoted body except for default-name renames.
+
+## m7-ps1split2fix
+
+Task `mml-m7-ps1split2fix-r1` (lane3, 2026-11-20), BASE 6dd2882b0: the m7-ps1split2 r1 review's five findings and questions Q1-Q3.
+Figure = `tools/diff.py` on the linked build (FUNCTIONAL rows: `--nonmatching`).
+
+| Function | Size | Tier now | Figure | Note |
+|---|---:|---|---|---|
+| `st00:func_80112F70` | 160 | FUNCTIONAL (was FAKEMATCH) | MATCH (`--nonmatching --by-name`); functest PASS 144 checks | finding 1: the MATRIX view at record +0x18 overlaps pos and f1C..f34 (R3) until the kind has a real layout |
+| `st09:func_80112E7C` | 628 | FAKEMATCH(ps1-split, frame-pad), re-promoted | MATCH; functest PASS 25,176 checks | finding 2: the second-column reads index each 12-entry table at frame * 2 + 1; cc1 leaves 16 B of the frame for them, so the frame-pad array is 8 B (24 B gives 0x48 against 0x38); the fixture saves each table apart |
+| `st17:func_8010F600` | 292 | FAKEMATCH(ps1-split), re-promoted | MATCH; functest PASS 5,889 checks | finding 3: PS1_SET_MATRIX_PAD_WORD(matrix, ..) |
+| `shl_09:func_800D8F50` | 732 | FAKEMATCH(ps1-split), re-promoted | MATCH; functest PASS 7,681 checks | finding 3: PS1_SET_MATRIX_PAD_WORD(*effect_matrix, ..) |
+| `st15:func_801003A0` | 256 | MATCHING (was FUNCTIONAL) | MATCH; functest PASS 44 checks | Q1 (user 2026-11-03 retry10b): one TitleCtl view of the handler record, declared after the locals (declared first: 10 lines, 264 vs 256 B); the two sub-object locals child / linked_obj |
+| `st05:func_80101420` | 712 | FAKEMATCH(ps1-split) (was FUNCTIONAL) | MATCH; functest PASS 140,576 checks | Q3 (user 2026-11-20 09:35, this function only): PL_BASE_FROM_F09 (plwork.h, fakematch SCOPED_SPLIT); func_80039C54 takes VECTOR * (no cast) |
+| `shl_05:Shl05_initialize_shot` | 616 | FUNCTIONAL (kept) | MATCH, measured (m7-ps1split2) | Q2 not proven: no code stores the player's byte +0x51E directly (no `%lo(D_800B56CC..CF)` store; no `0x51C..0x51F(reg)` access in main); it arrives through whole-tail (f4F4) copies, and st00/st09/st13/st1a handlers store halfwords at +0x51E of records not excluded as the second player slot. Bound-overrun (R3) stands |
+
+Tier totals of the 33 m7-ps1split2 rows after this task: 1 MATCHING (256 B), 10 FAKEMATCH (6,320 B), 22 FUNCTIONAL (14,276 B); was
+10 FAKEMATCH (5,768 B), 23 FUNCTIONAL (15,084 B). Finding 5: from this task on, each corrective promotion is its own commit and the
+evidence log its own `[docs]` commit; earlier history is kept (no rewrite).
