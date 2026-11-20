@@ -122,7 +122,7 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * store left out as the original leaves it out (PS1_RESIDUE); PC: defined field reads, or the value the function's functest proves. The PC
  * build never compiles the UB form and `make check` proves the PS1 bytes. A function that uses one is FAKEMATCH(ps1-split) and
  * keeps its functest; a hand cast in a .c file stays refused (devicelint D14/D16/D17). One macro per access shape, reused.
- * Record-specific names live in the record's header (include/ovl/stgrec.h) as aliases of these.
+ * A registered name has its own two arms (no aliases: tools/fakematch.py refuses an alias or a call of another registered macro).
  *
  * PS1_GET_HALF_PAIR_WORD(lo, hi): the u32 the original loads (one `lw`) over two adjacent halfword fields, the read twin of
  * PS1_SET_HALF_PAIR_WORD. PC: lo | hi << 16 (the PS1's little-endian order). The pair-macro terms: real fields on the same

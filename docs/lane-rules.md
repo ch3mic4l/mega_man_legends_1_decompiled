@@ -63,14 +63,15 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
   or in `include/ps1ops.h`, is registered there in a `ps1-split macros: NAME, ...` comment, and is defined twice. Its PS1 branch
   (also PERMUTER and M2CTX) is the exact access, with the cast only there, or for an unset local leaves the store out as the
   original does; its PC branch is defined field accesses, or sets the value the FUNCTIONAL body and functest use. Its comment names
-  the ruling. One macro per access shape, reused (a record-specific name is an alias of a `ps1ops.h` shape), not one per function.
+  the ruling. One macro per access shape, reused, not one per function. A registered name is a function-like macro with its own PS1 and
+  PC arms: no aliases, no call of another registered macro, and arms whose full expansions differ (fix3, 2026-11-20: the checks
+  refuse what they cannot prove).
   The marker is `/* FAKEMATCH(ps1-split[, <other classes>], edited body): ... */`, the functest stays registered and passes (it runs
   the PC branch). The body holds **no hand cast**: no access through a pointer cast (`*(T *)&x`, `*(T *)(p + K)`, T not
   char/void; also through a named pointer local, `*(T *)p`), no scalar pointer cast of an address (`(u32 *)&x`, a width view), no
   D14/D16/`cast-read` site and no local, record member or constant-index element read but never set (only an initializer macro such
   as `PS1_RESIDUE` sets the exact lvalue it names; a read macro's arguments are reads), and calls at least one (devicelint D17,
-  `tools/fakematch.py --check`). A registered macro must resolve, preprocessed, to different PS1 and PC definitions (or be an alias
-  whose chain reaches only such macros; identical arms and alias cycles are refused). A typed sub-record view
+  `tools/fakematch.py --check`). A typed sub-record view
   (`(StgSub *)((u8 *)r + K)`, `(SVECTOR *)&rec->pos`) is left to the view rulings. Macros so far (`include/ps1ops.h`):
   `PS1_GET_HALF_PAIR_WORD`, `PS1_GET_BYTE_QUAD_WORD`, `PS1_OR_HALF_PAIR_WORD`, `PS1_GET_WORD_HI_S16`, `PS1_GET_WORD_HI_U16`,
   `PS1_AND_WORD_LO_U16`, `PS1_OR_WORD_VIA` (an OR into a declared word through a base the original formed earlier: PC uses the

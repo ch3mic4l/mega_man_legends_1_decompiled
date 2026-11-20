@@ -531,10 +531,9 @@ def test_tokens_keep_a_splice_without_a_space(tmp_path):
 
 # ps1-split (user 2026-11-19, R1/R2; m7-ps1split1): an access-width UB form or an unset local through a named split macro.
 SPLIT_MARK = "/* FAKEMATCH(ps1-split, edited body): the word read through PS1_GET_HALF_PAIR_WORD (R1, user 2026-11-19) */\n"
-SPLIT_HDR = ("/* ps1-split macros: T_GET_WORD, T_UNSET, T_ALIAS (test) */\n"
+SPLIT_HDR = ("/* ps1-split macros: T_GET_WORD, T_UNSET (test) */\n"
              "#ifdef VERSION_PC\n#define T_GET_WORD(lo, hi) ((u32)(lo) | (u32)(hi) << 16)\n#define T_UNSET(v, x) ((v) = (x))\n"
-             "#else\n#define T_GET_WORD(lo, hi) (*(u32 *)&(lo))\n#define T_UNSET(v, x) ((void)0)\n#endif\n"
-             "#define T_ALIAS(lo, hi) T_GET_WORD(lo, hi)\n")
+             "#else\n#define T_GET_WORD(lo, hi) (*(u32 *)&(lo))\n#define T_UNSET(v, x) ((void)0)\n#endif\n")
 
 
 def _split_repo(tmp_path, body, header=SPLIT_HDR, mark=SPLIT_MARK):
@@ -559,7 +558,7 @@ def test_split_macro_registry(tmp_path):
     inc.mkdir()
     (inc / "a.h").write_text(SPLIT_HDR + "/* ps1-split macros: T_ONCE */\n#define T_ONCE(x) (*(u32 *)&(x))\n")
     fakematch.split_macros.cache_clear()
-    assert set(fakematch.split_macros(str(inc))) == {"T_GET_WORD", "T_UNSET", "T_ALIAS"}
+    assert set(fakematch.split_macros(str(inc))) == {"T_GET_WORD", "T_UNSET"}
     probs = fakematch.split_macro_problems(str(inc))
     assert len(probs) == 1 and "T_ONCE" in probs[0] and "not defined twice" in probs[0]
 
@@ -608,9 +607,9 @@ def test_split_body_findings(tmp_path, body, shows):
     assert r.returncode == 1 and shows in r.stdout, r.stdout + r.stderr
 
 
-def test_split_unset_local_through_the_macro_and_an_alias_pass(tmp_path):
+def test_split_unset_local_through_the_macro_passes(tmp_path):
     _split_repo(tmp_path, "    s32 v;\n\n    T_UNSET(v, 0);\n    if (v) {\n        rec->f48 = 1;\n    }\n"
-                          "    rec->f40 = T_ALIAS(rec->f44, rec->f46);\n")
+                          "    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n")
     r = _check(tmp_path)
     assert r.returncode == 0, r.stdout + r.stderr
 
@@ -656,35 +655,87 @@ def test_split_registry_problem_fails_the_check(tmp_path):
 
 
 @pytest.mark.parametrize("header, bad", [
-    # identical arms under an unrelated #ifdef: no PC-safe expansion is ever selected (r2 review 4)
+    # identical arms under an unrelated #ifdef: no PC-safe expansion is ever selected (r2 review 4); the alias is refused too
     ("/* ps1-split macros: T_SAME, T_TO_SAME (test) */\n#ifdef OTHER\n#define T_SAME(x) (*(u32 *)&(x))\n#else\n"
-     "#define T_SAME(x) (*(u32 *)&(x))\n#endif\n#define T_TO_SAME(x) T_SAME(x)\n", {"T_SAME": "identical arms", "T_TO_SAME": "no valid split"}),
+     "#define T_SAME(x) (*(u32 *)&(x))\n#endif\n#define T_TO_SAME(x) T_SAME(x)\n",
+     {"T_SAME": "identical arms", "T_TO_SAME": "expands to the registered macro T_SAME"}),
     # two aliases pointing at one another
     ("/* ps1-split macros: T_A, T_B (test) */\n#define T_A(x) T_B(x)\n#define T_B(x) T_A(x)\n",
-     {"T_A": "alias cycle", "T_B": "alias cycle"}),
+     {"T_A": "expands to the registered macro T_B", "T_B": "expands to the registered macro T_A"}),
     # a split with a PC branch only
     ("/* ps1-split macros: T_PC (test) */\n#ifdef VERSION_PC\n#define T_PC(x) (x)\n#endif\n", {"T_PC": "no PS1 definition"}),
     # arms that differ only in formatting: the same tokens, the same width cast (fix2 review 1)
     ("/* ps1-split macros: T_FMT (test) */\n#ifdef VERSION_PC\n#define T_FMT(x) ( *(u32 *)&(x) )\n#else\n"
      "#define T_FMT(x) (*(u32 *)&(x))\n#endif\n", {"T_FMT": "identical arms"}),
-    # a same-arm alias that calls itself beside a valid split (fix2 review 2: a self-edge)
+    # arms that differ only in a parameter's name: the same cast for every argument (fix3 review 3)
+    ("/* ps1-split macros: T_CAST (test) */\n#ifdef VERSION_PC\n#define T_CAST(v) (*(u32 *)&(v))\n#else\n"
+     "#define T_CAST(x) (*(u32 *)&(x))\n#endif\n", {"T_CAST": "identical arms"}),
+    # a macro that calls itself beside a valid split (fix2 review 2: a self-edge)
     ("/* ps1-split macros: T_SELF (test) */\n#define T_SELF(x) (T_SELF(x) + T_GET_WORD(x, x))\n",
-     {"T_SELF": "alias cycle on PS1 (T_SELF -> T_SELF)"}),
+     {"T_SELF": "expands to the registered macro T_SELF"}),
     # two macros with differing arms that call each other on PC only (fix2 review 2)
     ("/* ps1-split macros: T_P, T_Q (test) */\n#ifdef VERSION_PC\n#define T_P(x) (T_Q(x) + 1)\n#define T_Q(x) (T_P(x) + 2)\n"
      "#else\n#define T_P(x) (*(u32 *)&(x))\n#define T_Q(x) (*(u16 *)&(x))\n#endif\n",
-     {"T_P": "alias cycle on PC (T_P -> T_Q -> T_P)", "T_Q": "alias cycle on PC (T_Q -> T_P -> T_Q)"}),
+     {"T_P": "PC arm expands to the registered macro T_Q", "T_Q": "PC arm expands to the registered macro T_P"}),
+    # a PC-only cycle through an object-like bridge (fix3 review 2)
+    ("/* ps1-split macros: T_A, T_B (test) */\n#ifdef VERSION_PC\n#define BRIDGE T_B\n#define T_A(x) (BRIDGE(x) + 1)\n"
+     "#define T_B(x) (T_A(x) + 2)\n#else\n#define T_A(x) (x)\n#define T_B(x) (x)\n#endif\n",
+     {"T_A": "PC arm expands to the registered macro T_B", "T_B": "PC arm expands to the registered macro T_A"}),
+    # rule: no aliases, even of a valid split with differing arms
+    ("/* ps1-split macros: T_ALIAS (test) */\n#define T_ALIAS(lo, hi) T_GET_WORD(lo, hi)\n",
+     {"T_ALIAS": "expands to the registered macro T_GET_WORD"}),
+    # rule: a PC arm that calls another registered macro is refused even when the arms differ
+    ("/* ps1-split macros: T_CHAIN (test) */\n#ifdef VERSION_PC\n#define T_CHAIN(x) (T_GET_WORD(x, x) + 1)\n#else\n"
+     "#define T_CHAIN(x) (*(u32 *)&(x))\n#endif\n", {"T_CHAIN": "PC arm expands to the registered macro T_GET_WORD"}),
+    # rule: a registered object-like name is not a split macro
+    ("/* ps1-split macros: T_OBJ (test) */\n#ifdef VERSION_PC\n#define T_OBJ 1\n#else\n#define T_OBJ 2\n#endif\n",
+     {"T_OBJ": "no function-like definition"}),
+    # rule: the arms take different parameter lists
+    ("/* ps1-split macros: T_ARITY (test) */\n#ifdef VERSION_PC\n#define T_ARITY(x, y) (x)\n#else\n"
+     "#define T_ARITY(x) (*(u32 *)&(x))\n#endif\n", {"T_ARITY": "a different parameter list"}),
 ])
 def test_split_registry_resolves_the_active_definitions(tmp_path, header, bad):
     inc = tmp_path / "include"
     inc.mkdir()
     (inc / "a.h").write_text(SPLIT_HDR + header)
     fakematch.split_macros.cache_clear()
-    assert set(fakematch.split_macros(str(inc))) == {"T_GET_WORD", "T_UNSET", "T_ALIAS"}
+    assert set(fakematch.split_macros(str(inc))) == {"T_GET_WORD", "T_UNSET"}
     probs = fakematch.split_macro_problems(str(inc))
     assert len(probs) == len(bad), probs
     for name, why in bad.items():
         assert any(f": {name}: " in p and why in p for p in probs), (name, probs)
+
+
+@pytest.mark.parametrize("pc, ps1", [
+    # literals stay verbatim: the space inside a string is part of it (fix3 review 4)
+    ('sizeof("a b")', 'sizeof("a  b")'),
+    # a prefixed literal is one token: with an empty L, `L "abc"` is an ordinary string, `L"abc"` a wide one (fix3 review 4)
+    ('sizeof(L"abc")', 'sizeof(L "abc")'),
+])
+def test_split_registry_keeps_literal_differences(tmp_path, pc, ps1):
+    inc = tmp_path / "include"
+    inc.mkdir()
+    (inc / "a.h").write_text("/* ps1-split macros: T_LIT (test) */\n#define L\n#ifdef VERSION_PC\n"
+                             f"#define T_LIT(x) ((x) + {pc})\n#else\n#define T_LIT(x) ((x) + {ps1})\n#endif\n")
+    fakematch.split_macros.cache_clear()
+    assert fakematch.split_macro_problems(str(inc)) == []
+    assert set(fakematch.split_macros(str(inc))) == {"T_LIT"}
+
+
+def test_pp_tokens_keep_literals_and_prefixes():
+    assert fakematch.pp_tokens('L"a b" L "c" u8\'x\' a+++b') == ['L"a b"', 'L', '"c"', "u8'x'", "a", "++", "+", "b"]
+
+
+def test_split_initializers_need_a_plain_store_to_the_first_argument(tmp_path):
+    inc = tmp_path / "include"
+    inc.mkdir()
+    (inc / "a.h").write_text("/* ps1-split macros: T_INIT, T_ADD, T_CMP (test) */\n#ifdef VERSION_PC\n#define T_INIT(v) ((v) = 0)\n"
+                             "#define T_ADD(v) ((v) += 1)\n#define T_CMP(v) ((v) == 0)\n#else\n#define T_INIT(v) ((void)0)\n"
+                             "#define T_ADD(v) ((void)1)\n#define T_CMP(v) ((void)2)\n#endif\n")
+    fakematch.split_macros.cache_clear()
+    fakematch.split_initializers.cache_clear()
+    assert fakematch.split_macro_problems(str(inc)) == []
+    assert fakematch.split_initializers(str(inc)) == frozenset({"T_INIT"})
 
 
 def test_split_registry_reads_a_wrapped_comment_and_the_defining_header(tmp_path):

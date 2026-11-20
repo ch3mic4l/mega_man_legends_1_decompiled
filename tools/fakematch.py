@@ -183,17 +183,20 @@ def marker_problems(text):
 @functools.lru_cache(maxsize=None)
 def split_macros(include_dir):
     """{macro: header} of the ps1-split macros the headers under `include_dir` register (`ps1-split macros: A, B` in a comment).
-    A registered name must resolve to different PS1 and PC definitions when preprocessed, or be an alias (one definition for
-    both modes) whose chain reaches only valid splits; otherwise it is not a split macro (and `split_macro_problems` names it)."""
+    A registered name must be a function-like macro whose PS1 and PC expansions differ and call no registered macro (no aliases);
+    otherwise it is not a split macro (and `split_macro_problems` names it)."""
     return {name: h for name, (h, why) in _split_registry(include_dir).items() if not why}   # (cached: callers must not mutate)
 
 
 def _split_registry(include_dir):
     """{name: (header, problem or None)} of every registered split macro. A header registers names in a comment (a wrapped
-    comment's ` * ` continuations are read through). The header that defines the name is its home. Each name is then resolved
-    as the preprocessor sees it in both modes (PS1: configure.CPP with the units' flags; PC: gcc -DVERSION_PC): a valid split has
-    a PS1 and a PC definition that differ; an alias has the same definition in both modes and calls registered names, each of
-    which resolves to a valid split (a cycle, or a target without a valid split, is a problem)."""
+    comment's ` * ` continuations are read through). The header that defines the name is its home. The rules refuse whatever
+    they cannot prove (fix3: refuse, don't extend): a registered name must be a function-like macro with its own PS1 and PC
+    definitions of one arity; a probe call `NAME(__fm_arg0__, ...)` is fully preprocessed in each mode (PS1: configure.CPP with the
+    units' flags; PC: gcc -DVERSION_PC) with every other registered name #undef'd, and the two outputs are compared as token
+    streams (parameters positional by construction, literals verbatim, a prefixed literal one token). Refused: identical streams
+    (no split), and an output that still holds a registered name (an alias, a chain through another registered macro, or a
+    cycle, an object-like bridge included). Aliases are not accepted at all."""
     reg, defs = {}, {}
     if not include_dir or not os.path.isdir(include_dir):
         return {}
@@ -214,112 +217,131 @@ def _split_registry(include_dir):
         own = [p for p in dict.fromkeys(paths) if p in defs.get(name, [])]
         home[name] = own[0] if own else paths[0]
     rel = lambda p: os.path.relpath(p, os.path.dirname(include_dir.rstrip("/")))
+    names = tuple(sorted(reg))
 
-    def resolve(name, seen):
-        if name in seen:
-            return "an alias cycle (" + " -> ".join([*seen, name]) + ")"
+    def resolve(name):
         path = home[name]
         if path not in defs.get(name, []):
-            return f"no definition in its registering header {rel(path)}"
-        ps1, pc = (_mode_defs(path, include_dir, m).get(name) for m in ("ps1", "pc"))
-        if ps1 is None or pc is None:
-            return "no " + ("PS1" if ps1 is None else "PC") + " definition when preprocessed"
-        for mode in ("ps1", "pc"):                  # a macro that reaches itself in either mode stays unexpanded (fix2 review 2)
-            loop = _call_cycle(name, mode, path)
-            if loop:
-                return f"an alias cycle on {'PS1' if mode == 'ps1' else 'PC'} (" + " -> ".join(loop) + ")"
-        if _def_tokens(ps1) != _def_tokens(pc):     # tokens, not spelling: formatting alone is no split (fix2 review 1)
-            return None
-        targets = [o for o in reg if o != name and o in _called(ps1)]
-        if not targets:
-            return "the same definition on PS1 and PC (identical arms, no split) and no registered macro called (not an alias)"
-        for t in targets:
-            why = resolve(t, (*seen, name))
-            if why:
-                return f"an alias of {t}, which has no valid split: {why}" if "cycle" not in why else why
+            return f"no function-like definition in its registering header {rel(path)} (aliases are refused)"
+        arms = {}
+        for mode in ("ps1", "pc"):
+            label = "PS1" if mode == "ps1" else "PC"
+            d = _mode_defs(path, include_dir, mode)
+            if d is None:
+                return f"its header does not preprocess on {label}"
+            if name not in d:
+                return f"no {label} definition when preprocessed (a function-like macro with its own two arms is required)"
+            arms[mode] = d[name]
+        shape = {m: (len([q for q in a.split(",") if q]), a.endswith("...")) for m, a in arms.items()}
+        if shape["ps1"] != shape["pc"]:         # parameters compare by position: arity and a variadic tail, not their names
+            return f"a different parameter list on PS1 ({arms['ps1']}) and PC ({arms['pc']})"
+        out = {}
+        for mode in ("ps1", "pc"):
+            label = "PS1" if mode == "ps1" else "PC"
+            toks = _probe(path, include_dir, mode, name, arms[mode], tuple(n for n in names if n != name))
+            if toks is None:
+                return f"the probe call does not preprocess on {label}"
+            left = [t for t in toks if t in reg]
+            if left:
+                return (f"its {label} arm expands to the registered macro {left[0]} (an alias, a chain or a cycle: "
+                        "a split macro must have its own two arms and call no registered macro)")
+            out[mode] = toks
+        if out["ps1"] == out["pc"]:
+            return "the same expansion on PS1 and PC (identical arms, no split)"
         return None
 
-    def body_of(n, mode, path):
-        d = _mode_defs(path, include_dir, mode).get(n)
-        if d is None and n in home:
-            d = _mode_defs(home[n], include_dir, mode).get(n)
-        return d
-
-    def _call_cycle(name, mode, path):
-        """The call chain from `name` back to a macro already on it (a self-edge included), following the function-like
-        macros each active definition calls in this mode, or None."""
-        def walk(n, chain):
-            d = body_of(n, mode, path)
-            if d is None:
-                return None
-            full = (*chain, n)
-            for t in _called(d):
-                if t in full:
-                    return [*full[full.index(t):], t]
-                loop = walk(t, full)
-                if loop:
-                    return loop
-            return None
-        return walk(name, ())
-
-    return {name: (rel(home[name]), resolve(name, ())) for name in reg}
+    return {name: (rel(home[name]), resolve(name)) for name in reg}
 
 
-def _def_tokens(d):
-    """A macro definition (params, body) as tokens: the parameter list and the replacement list's tokens with comments and
-    whitespace dropped, literals and operators kept whole (`( *(u32 *)&(x) )` and `(*(u32 *)&(x))` are one definition)."""
-    return (d[0], tuple(m.group(0) for m in LEX_RE.finditer(d[1]) if m.lastgroup not in ("ws", "com", "cont")))
+PP_TOKEN_RE = re.compile(r"""
+    (?:u8|[uUL])?"(?:[^"\\\n]|\\.)*"
+  | (?:u8|[uUL])?'(?:[^'\\\n]|\\.)*'
+  | \.?\d(?:[eEpP][+-]|[\w.])*
+  | [A-Za-z_]\w*
+  | %:%:|\.\.\.|<<=|>>=|->|\+\+|--|<<|>>|<=|>=|==|!=|&&|\|\||\#\#|[-+*/%&|^]=|<:|:>|<%|%>|%:
+  | \S
+""", re.X)
 
 
-def _called(d):
-    """The names a macro definition's replacement list calls (`NAME (`), its own parameters left out."""
-    params = set(d[0].split(","))
-    toks = [m for m in LEX_RE.finditer(d[1]) if m.lastgroup not in ("ws", "com", "cont")]
-    return [a.group(0) for a, b in zip(toks, toks[1:])
-            if a.lastgroup == "id" and b.group(0) == "(" and a.group(0) not in params]
+def pp_tokens(text):
+    """Preprocessed C text as preprocessing tokens (whitespace dropped; a literal kept verbatim, its prefix included:
+    `L"abc"` is one token, `L "abc"` two)."""
+    return [m.group(0) for m in PP_TOKEN_RE.finditer(text)]
 
 
-@functools.lru_cache(maxsize=None)
-def _mode_defs(path, include_dir, mode):
-    """{macro: (params, body)} of the function-like macros active after preprocessing header `path` on PS1 or PC."""
+def _cpp_cmd(include_dir, mode):
     inc = "-I" + include_dir
     if mode == "ps1":
         # configure.CPP's choice, without importing configure (make hygiene runs this tool under the system python3)
         cpp = os.environ.get("MML_CPP") or next((c for c in ("mipsel-linux-gnu-cpp", "cpp-12") if shutil.which(c)), "mipsel-linux-gnu-cpp")
-        cmd = [cpp, "-undef", "-nostdinc", inc, "-DVERSION_US", "-dM", "-E", path]
-    else:
-        cmd = ["gcc", inc, "-DVERSION_PC", "-DNON_MATCHING", "-dM", "-E", path]
-    r = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        return [cpp, "-undef", "-nostdinc", inc, "-DVERSION_US"]
+    return ["gcc", inc, "-DVERSION_PC", "-DNON_MATCHING"]
+
+
+@functools.lru_cache(maxsize=None)
+def _mode_defs(path, include_dir, mode):
+    """{macro: parameter list} of the function-like macros active after preprocessing header `path` on PS1 or PC (None when it
+    does not preprocess)."""
+    r = subprocess.run([*_cpp_cmd(include_dir, mode), "-dM", "-E", path], capture_output=True, text=True, stdin=subprocess.DEVNULL)
     if r.returncode != 0:
-        return {}
-    return {m[1]: (re.sub(r"\s+", "", m[2]), " ".join(m[3].split()))
-            for m in re.finditer(r"^#define (\w+)\(([^)]*)\) ?(.*)$", r.stdout, re.M)}
+        return None
+    return {m[1]: re.sub(r"\s+", "", m[2]) for m in re.finditer(r"^#define (\w+)\(([^)]*)\)", r.stdout, re.M)}
+
+
+def _probe_args(params):
+    """The probe call's arguments for a parameter list: one positional name per parameter, two for a variadic tail."""
+    ps = [p for p in params.split(",") if p]
+    args = [f"__fm_arg{i}__" for i in range(len(ps))]
+    if ps and ps[-1].endswith("..."):
+        args[-1:] = ["__fm_va0__", "__fm_va1__"]
+    return args
+
+
+@functools.lru_cache(maxsize=None)
+def _probe(path, include_dir, mode, name, params, others):
+    """The tokens of `NAME(__fm_arg0__, ...)` fully preprocessed on PS1 or PC after header `path`, with each name in `others`
+    #undef'd (so a call of another registered macro stays visible), or None when the probe does not preprocess."""
+    src = (f'#include "{os.path.abspath(path)}"\n' + "".join(f"#undef {o}\n" for o in others)
+           + f"__fm_begin__ {name}({', '.join(_probe_args(params))}) __fm_end__\n")
+    r = subprocess.run([*_cpp_cmd(include_dir, mode), "-P", "-E", "-"], input=src, capture_output=True, text=True)
+    m = re.search(r"\b__fm_begin__\b(.*)\b__fm_end__\b", r.stdout, re.S)
+    if r.returncode != 0 or not m:
+        return None
+    return tuple(pp_tokens(m.group(1)))
 
 
 @functools.lru_cache(maxsize=None)
 def split_initializers(include_dir):
-    """frozenset of the valid split macros that initialize their first argument: the PC definition assigns it (`((lv) = 0)`),
-    or calls an initializer with that argument first (an alias). devicelint counts only these as setting a local (r2 review 3)."""
+    """frozenset of the valid split macros that initialize their first argument: the PC probe expansion is a plain `=` store
+    to it (`((lv) = 0)`: opening parentheses, the first argument, closing parentheses, `=`). devicelint counts only these as
+    setting a local (r2 review 3); aliases are refused by the registry, so there is no chain to follow."""
     reg = _split_registry(include_dir)
-    pcdef = {}
-    for name, (h, why) in reg.items():
-        if not why:
-            pcdef[name] = _mode_defs(os.path.join(os.path.dirname(include_dir.rstrip("/")), h), include_dir, "pc").get(name)
+    root = os.path.dirname(include_dir.rstrip("/"))
+    names = tuple(sorted(reg))
     out = set()
-    for _ in range(len(pcdef) + 1):                 # aliases: a fixed point over the chain
-        for name, d in pcdef.items():
-            if not d or not d[0] or name in out:
-                continue
-            first = re.escape(d[0].split(",")[0])
-            if re.match(r"\(*\s*\(\s*" + first + r"\s*\)\s*=(?!=)", d[1]) or any(
-                    re.match(r"\(*\s*" + t + r"\s*\(\s*\(?\s*" + first + r"\s*\)?\s*[,)]", d[1]) for t in out):
+    for name, (h, why) in reg.items():
+        if why:
+            continue
+        path = os.path.join(root, h)
+        params = (_mode_defs(path, include_dir, "pc") or {}).get(name)
+        if not params:
+            continue
+        toks = list(_probe(path, include_dir, "pc", name, params, tuple(n for n in names if n != name)) or ())
+        i = 0
+        while i < len(toks) and toks[i] == "(":
+            i += 1
+        if i < len(toks) and toks[i] == "__fm_arg0__":
+            i += 1
+            while i < len(toks) and toks[i] == ")":
+                i += 1
+            if i < len(toks) and toks[i] == "=":
                 out.add(name)
     return frozenset(out)
 
 
 def split_macro_problems(include_dir):
-    """[message] for each registered split macro that has no valid PS1/PC split (nor is an alias of one)."""
-    return [f"{h}: {name}: registered as a ps1-split macro but not defined twice (a PS1 and a PC branch) nor as an alias: {why}"
+    """[message] for each registered split macro that has no valid PS1/PC split of its own."""
+    return [f"{h}: {name}: registered as a ps1-split macro but not defined twice (a PS1 and a PC branch of its own): {why}"
             for name, (h, why) in sorted(_split_registry(include_dir).items()) if why]
 
 
