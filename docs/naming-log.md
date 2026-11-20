@@ -7262,6 +7262,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   `off` → `offset`), st00 `func_80112F70` (`m` → `matrix`, `sc` → `scale`, `ang` → `angle`, `res` → `result`), st05 `func_8010B438`
   (`s2` → `sub`, `d` → `ground`, `st` → `state`, `pl` → `player`, `v` → `player_pos`), st09 `func_80112E7C` (`r` → `rec`, `f` → `flags`),
   st1b `func_80108EDC` (`m` → `move`, `t` → `tab`), st17 `func_80108668` and `func_80106B70` (`t` → `tab`, `sc` → `scene`, `v` →
-  `counter`, `a` → `anim`). st0b `func_801045F8` and st05 `Stg_init_actor_companion` already had role names.
+  `counter`, `a` → `anim`). st0b `func_801045F8`, st05 `Stg_init_actor_companion` and shl_09 `func_800D8F50` already had role names. New fields: `PL_WORK`
+  `f248` (the player's MATRIX) and `PlTail` `f53C` (shl_09's signed attachment level).
 - No function, global or field is renamed: each is a state step or set-up of a stage object whose kind the code does not establish
   (the comments above each definition say what it does).

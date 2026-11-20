@@ -63,7 +63,8 @@ figure (`functriage4.tsv`, 2026-11-19) for a row not reached. Macros: `include/p
 Task `mml-m7-ps1split2-r1` (lane3, 2026-11-20), BASE 88ce3739c, the 33 rows the r2 pass did not reach. Figure = `tools/diff.py` on the
 unwrapped body at this task's tip (MATCH = byte-identical), "measured" where the current FUNCTIONAL body was unwrapped and diffed, else the
 triage4 figure. New split macros (`include/ps1ops.h`, registered): `PS1_SET_HALF_PAD_WORD`, `PS1_SET_WORD_HALF`, `PS1_SET_WORD_BYTE`,
-`PS1_COPY_BYTES8`, `PS1_GET_BYTES_HALF`, `PS1_SET_WORD_SCALAR`, `PS1_COPY_BYTES8_VIEW`, `PS1_SET_BYTE_QUAD_WORD`.
+`PS1_COPY_BYTES8`, `PS1_GET_BYTES_HALF`, `PS1_SET_WORD_SCALAR`, `PS1_COPY_BYTES8_VIEW`, `PS1_SET_BYTE_QUAD_WORD`,
+`PS1_GET_S8_SCALAR`. Result: 10 FAKEMATCH (5,768 B), 23 FUNCTIONAL kept (15,084 B), none pending.
 
 | function | bytes | result | figure | macro / reason |
 |---|---|---|---|---|
@@ -96,7 +97,7 @@ triage4 figure. New split macros (`include/ps1ops.h`, registered): `PS1_SET_HALF
 | `st06:func_8011146C` | 1232 | FUNCTIONAL (kept) | MATCH (triage4) | D6 |
 | `st06:func_80105D20` | 2296 | FUNCTIONAL (kept) | MATCH (triage4) | D5 pad[4] |
 | `st19:func_801039B8` | 388 | FUNCTIONAL (kept) | MATCH (triage4) | overlap (R3): the +0x2C8 base held across func_800322A8 stores into f334/f336/f338/f344 and sub bytes; a st19 view over them is refused ("no st19 byte view that overlaps a sub-record", lane-rules-functions.md) |
-| `shl_09:func_800D8F50` | 732 | pending | MATCH (triage4) | PL_WORK lacks the +0x53C/+0x248 fields; cast reads change the code |
+| `shl_09:func_800D8F50` | 732 | FAKEMATCH(ps1-split) | MATCH; functest PASS 7,681 checks | PS1_GET_S8_SCALAR (PL_WORK f53C), PS1_SET_HALF_PAD_WORD, PL_WORK f248 (new fields, [sym]) |
 | `st19:func_8010556C` | 684 | FUNCTIONAL (kept) | MATCH, measured | overlap (R3): the +0x2E8 byte view over the sub-record, as func_801039B8 |
 | `st09:func_80107334` | 968 | FUNCTIONAL (kept) | MATCH, measured | overlap (R3): the +0x328 group view (~40 cast stores at +0x34..+0x5C) lies over declared StgRec fields; waits for the per-kind record types (post-1.0) |
 | `st1d:func_80107AF0` | 968 | FUNCTIONAL (kept) | MATCH, measured | overlap (R3): st09 func_80107334's twin, the same group view |
