@@ -22,6 +22,7 @@
 #include "ovl/shlrec.h"
 #include "ovl/st19ent.h"
 #include "ovl/st19_rec14.h"
+#include "ovl/st19_scriptcur.h"
 #include "ovl/st08_subhit.h"
 #include "scene.h"
 #include "islandmap.h"
@@ -2508,22 +2509,22 @@ FTG_D(FTG_ST19_7DD4, st19__func_80107DD4, (StgRec * a), (a), a, 0, 0)
 void func_80107DD4(StgRec *);
 _Static_assert(FT_SAME_TYPE(st19__func_80107DD4, func_80107DD4), "st19 step double type");
 /* st19's callees of func_801141F4 and func_801158C4 (the two scene-script steps, own overlay: FUNCTEST_OVL_DOUBLES) */
-FTG_D(FTG_ST19_4668, st19__func_80114668, (void * a, StgInitA * b, s32 c), (a, b, c), a, b, c)
-FTG_D(FTG_ST19_4690, st19__func_80114690, (void * a, StgInitB * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_4668, st19__func_80114668, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_4690, st19__func_80114690, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_41B8, st19__func_801141B8, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST19_46B8, st19__func_801146B8, (u8 * a, void * b), (a, b), a, b, 0)
-FTG_D(FTG_ST19_6060, st19__func_80116060, (void * a, StgInitA * b, s32 c), (a, b, c), a, b, c)
-FTG_D(FTG_ST19_6038, st19__func_80116038, (void * a, StgInitB * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_46B8, st19__func_801146B8, (StgRec * a, St19ScriptCur * b), (a, b), a, b, 0)
+FTG_D(FTG_ST19_6060, st19__func_80116060, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_6038, st19__func_80116038, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_5888, st19__func_80115888, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST19_6088, st19__func_80116088, (u8 * a, StgTabRec * b), (a, b), a, b, 0)
-void func_80114668(void *, StgInitA *, s32);
-void func_80114690(void *, StgInitB *, s32);
+FTG_D(FTG_ST19_6088, st19__func_80116088, (StgRec * a, St19ScriptCur * b), (a, b), a, b, 0)
+void func_80114668(void *, St19ScriptCur *, s32);
+void func_80114690(void *, St19ScriptCur *, s32);
 void func_801141B8(StgRec *);
-void func_801146B8(u8 *, void *);
-void func_80116060(void *, StgInitA *, s32);
-void func_80116038(void *, StgInitB *, s32);
+void func_801146B8(StgRec *, St19ScriptCur *);
+void func_80116060(void *, St19ScriptCur *, s32);
+void func_80116038(void *, St19ScriptCur *, s32);
 void func_80115888(StgRec *);
-void func_80116088(u8 *, StgTabRec *);
+void func_80116088(StgRec *, St19ScriptCur *);
 _Static_assert(FT_SAME_TYPE(st19__func_80114668, func_80114668), "st19 init A double type");
 _Static_assert(FT_SAME_TYPE(st19__func_80114690, func_80114690), "st19 init B double type");
 _Static_assert(FT_SAME_TYPE(st19__func_801141B8, func_801141B8), "st19 dispatch double type");
