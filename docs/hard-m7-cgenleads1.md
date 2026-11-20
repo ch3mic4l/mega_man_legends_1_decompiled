@@ -94,3 +94,28 @@ Sweep evidence comes from `/home/chris/MML1-swfix/.team/permsweep1-results.tsv`.
 | extent predicate inverted | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 69 differing lines (score 1946)` |
 | bounded dispatch and half pair | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 81 differing lines, size 960 vs 980 bytes (score 1706)` |
 | cooldown second read (discarded because no intervening operation can change the byte) | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 81 differing lines, size 960 vs 980 bytes (score 1706)` |
+
+## Resumed sweep and linked trials
+
+Both completed st02 seeds scored 1940 in the sweep. Job `p4erubpn` wraps the first track's elapsed store through the second track's elapsed calculation in `do { ... } while (0)`. Job `p4jtcjhi` shifts the boundary to start after the first elapsed store and end after the second elapsed store. Neither block has a control-flow purpose. The 2026-11-03 reload-boundary ruling rules out both for this defined-form retry. The sweep scores are permuter scores. The hand comparisons below are linked overlay scores.
+
+| Function | Change | Linked result |
+| --- | --- | --- |
+| `st0a:func_8010B444` | Copy position pairs with the named split read and pair store | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 48 differing lines, size 228 vs 260 bytes (score 3835)` |
+| `st0a:func_8010B444` | Same pair copies, then use the copied destination coordinates | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 45 differing lines, size 228 vs 260 bytes (score 3815)` |
+| `st02:func_8010348C` | Compare elapsed and duration as unsigned halfwords, reading the next ID by guest address | `diff: func_8010348C (st02/text) (nonmatching): 52 differing lines, size 348 vs 360 bytes (score 4313)` |
+| `st02:func_8010348C` | Give each track its own elapsed, cursor, duration and entry declarations | `diff: func_8010348C (st02/text) (nonmatching): 52 differing lines, size 348 vs 360 bytes (score 4313)` |
+| `st02:func_8010348C` | Resolve each duration read from a guest cursor snapshot | `diff: func_8010348C (st02/text) (nonmatching): 53 differing lines, size 352 vs 360 bytes (score 4755)` |
+| `st06:func_80103438` | Read the timer through the named split byte read and store its four named lanes | `diff: func_80103438 (st06/text_80103438) (nonmatching): 56 differing lines, size 732 vs 728 bytes (score 1770)` |
+| `st06:func_80103438` | Same timer form, with one common state advance for the two successful case-4 paths | `diff: func_80103438 (st06/text_80103438) (nonmatching): 73 differing lines, size 732 vs 728 bytes (score 2540)` |
+| `st1a:func_8011C080` | Guard a zero filtered sum or exhausted selection before reading the result table | `diff: func_8011C080 (st1a/text_80117BCC) (nonmatching): 71 differing lines, size 512 vs 480 bytes (score 2280)` |
+| `st1a:func_8011C080` | Same guards, with separate indices for filtering and selection | `diff: func_8011C080 (st1a/text_80117BCC) (nonmatching): 69 differing lines, size 512 vs 480 bytes (score 2115)` |
+| `shl_0d:func_800D8D08` | Add the in-segment offsets to the aligned segment base, using the declared width and color fields | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 53 differing lines, size 824 vs 776 bytes (score 3280)` |
+| `shl_0d:func_800D8D08` | Use signed step products before folding into the unsigned position word | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 53 differing lines, size 824 vs 776 bytes (score 3280)` |
+| `st1a:func_80121968` | Name the +0xBC and +0xC8 clear lanes and the +0xAC halfword store in the grouped alternate-velocity form | `diff: func_80121968 (st1a/text_8011C870) (nonmatching): 39 differing lines, size 680 vs 684 bytes (score 2035)` |
+| `st1a:func_80121968` | Join both motion copies after the kind-specific setup | `diff: func_80121968 (st1a/text_8011C870) (nonmatching): 119 differing lines, size 636 vs 684 bytes (score 12392)` |
+| `st00:func_80112568` | Read the tile with the named split halfword-pair read in the bounded queue form | `diff: func_80112568 (st00/text_80111718) (nonmatching): 48 differing lines, size 360 vs 372 bytes (score 3434)` |
+| `st00:func_80112568` | Same tile read, with the queue locals in the enqueue arm | `diff: func_80112568 (st00/text_80111718) (nonmatching): 48 differing lines, size 360 vs 372 bytes (score 3434)` |
+| `st05:func_80125880` | Scope a phase value to each kind arm in the bounded dispatch and named hit-word form | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 65 differing lines, size 956 vs 980 bytes (score 1651)` |
+
+The two bank guards define a fallback outside the valid rolls exercised by the fixture. The original behavior on those inputs has no ruling. The guarded trials stayed in scratch. The named st1a motion stores tied the earlier 39-line result, including the same four-byte size gap. None of the resumed trials matched.
