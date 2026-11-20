@@ -93,5 +93,5 @@ The pool is the brief's nine census rows of ruled UB classes; the figures and th
 | `st1d:func_80111C1C` | 304 | FUNCTIONAL | [Typed reads reschedule stores](hard-m7-ubfree1.md) |
 | `main:func_800221E0` | 384 | FUNCTIONAL | [Pad store](hard-m7-ubfree1.md) |
 | `main:func_8002466C` | 1344 | FUNCTIONAL | [Unwritten pad, allocation](hard-m7-ubfree1.md) |
-| `main:func_80026B04` | 1988 | FUNCTIONAL | not attempted ([log](hard-m7-ubfree1.md)) |
-| `main:func_80038894` | 2616 | FUNCTIONAL | not attempted ([log](hard-m7-ubfree1.md)) |
+| `main:func_80026B04` | 1988 | FUNCTIONAL | triage measured: the UB form is 198 lines, not the blocker ([log](hard-m7-ubfree1.md)) |
+| `main:func_80038894` | 2616 | FUNCTIONAL | triage measured: the UB form is 165 lines, not the blocker ([log](hard-m7-ubfree1.md)) |
