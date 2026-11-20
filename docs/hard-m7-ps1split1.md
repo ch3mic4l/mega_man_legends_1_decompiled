@@ -57,3 +57,50 @@ figure (`functriage4.tsv`, 2026-11-19) for a row not reached. Macros: `include/p
 | `st05:Stg_init_actor_companion` | 1152 | not reached | MATCH (linked, historical) (triage4) | not reached in the time box; triage4: Named stores cover several writes. The read at +0xC spans four live byte fields and still needs a genuine same-kind representation. |
 | `st06:func_8011146C` | 1232 | not reached | MATCH (historical) (triage4) | not reached in the time box; triage4: The cast observes both f364 and f366 as one value. Prove the actual kind and then use its named fields. |
 | `st06:func_80105D20` | 2296 | not reached | MATCH (historical) (triage4) | not reached in the time box; triage4: The f38 read needs a real same-kind view. The unqualified pad remains separate. |
+
+## m7-ps1split2
+
+Task `mml-m7-ps1split2-r1` (lane3, 2026-11-20), BASE 88ce3739c, the 33 rows the r2 pass did not reach. Figure = `tools/diff.py` on the
+unwrapped body at this task's tip (MATCH = byte-identical), "measured" where the current FUNCTIONAL body was unwrapped and diffed, else the
+triage4 figure. New split macros (`include/ps1ops.h`, registered): `PS1_SET_HALF_PAD_WORD`, `PS1_SET_WORD_HALF`, `PS1_SET_WORD_BYTE`,
+`PS1_COPY_BYTES8`, `PS1_GET_BYTES_HALF`, `PS1_SET_WORD_SCALAR`, `PS1_COPY_BYTES8_VIEW`, `PS1_SET_BYTE_QUAD_WORD`.
+
+| function | bytes | result | figure | macro / reason |
+|---|---|---|---|---|
+| `st00:func_80112F70` | 160 | FAKEMATCH(ps1-split, frame-pad) | MATCH; functest PASS 144 checks | PS1_SET_HALF_PAIR_WORD, PS1_SET_HALF_PAD_WORD (matrix-padding) |
+| `st17:func_8010F600` | 292 | FAKEMATCH(ps1-split) | MATCH; functest PASS 5,889 checks | PS1_SET_HALF_PAIR_WORD x4, PS1_SET_HALF_PAD_WORD |
+| `st1b:func_80108EDC` | 332 | FAKEMATCH(ps1-split, D7) | MATCH; functest PASS 314,880 checks | PS1_COPY_BYTES8, PS1_GET_BYTES_HALF |
+| `st05:func_8010B438` | 388 | FAKEMATCH(D7) | MATCH; functest PASS 1,983,880 checks | PS1_GET_BYTE_PAIR_HALF, STG_SET_BYTE_PAIR (pair rulings; no split form left) |
+| `st17:func_80108668` | 508 | FAKEMATCH(D7) | MATCH; functest PASS 235,312 checks | STG_SET_SCALEZ_COLOUR, SceneRec f10 |
+| `st09:func_80112E7C` | 628 | FAKEMATCH(ps1-split, frame-pad) | MATCH; functest PASS 25,176 checks | PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE (partial-field-store) |
+| `st0b:func_801045F8` | 772 | FAKEMATCH(ps1-split) | MATCH; functest PASS 1,613 checks | PS1_SET_WORD_SCALAR (a field store is scheduled differently), pair macros |
+| `st17:func_80106B70` | 804 | FAKEMATCH(ps1-split) | MATCH; functest PASS 39,937 checks | PS1_SET_WORD_BYTE into SceneRec f04, SceneRec f09/f10 |
+| `st05:Stg_init_actor_companion` | 1152 | FAKEMATCH(ps1-split) | MATCH; functest PASS 45,505 checks | PS1_SET_BYTE_QUAD_WORD + PS1_GET_BYTE_QUAD_WORD, PS1_COPY_BYTES8_VIEW, pair/quad macros |
+| `main:func_8002DD1C` | 76 | FUNCTIONAL (kept) | MATCH (triage4) | the Bytes8 copy would split, but the match needs the two-local word copy (local-pair copy, refused 11-02) |
+| `st15:func_801003A0` | 256 | FUNCTIONAL (kept, question) | MATCH, measured (`--unit st15/text`) | cast-free; the blocker is the retry45o review's register-shaping finding (no split form involved) |
+| `main:Stage_effect_pickup_test` | 296 | FUNCTIONAL (kept) | MATCH (triage4) | bound-overrun (R3): flat-table rows indexed by a signed mode |
+| `st1d:func_80111C1C` | 304 | FUNCTIONAL (kept) | MATCH (triage4) | bound-overrun (R3): u16 reads across the split column symbols D_80115258.. |
+| `st09:func_80105870` | 356 | FUNCTIONAL (kept) | 6 lines, measured | the signed (s8) f0D index into the split columns D_8011E948/9 (bound-overrun, R3) |
+| `st02:func_80105AB8` | 368 | FUNCTIONAL (kept) | 27 lines without padA/padB (measured) | D5 unused frame locals, no same-file sibling |
+| `main:func_80067E6C` | 396 | FUNCTIONAL (kept) | 72 lines, 372 vs 396 B, measured | not a split-form gap |
+| `st00:func_801164A8` | 432 | FUNCTIONAL (kept) | 10 lines without pad[8] (measured) | D5: frame gap sp+0x20..0x3F, no same-file sibling |
+| `st05:func_8012C344` | 432 | FUNCTIONAL (kept) | MATCH (triage4) | scalar-extern / bound-overrun (R3): interior extern D_800C1BA0 or rows past Rec16[15] |
+| `main:func_8001AA8C` | 460 | FUNCTIONAL (kept) | 5 lines (triage4) | no byte-identical form |
+| `st05:func_8011ADB4` | 492 | FUNCTIONAL (kept) | MATCH, measured | bound-overrun (R3): 14 halfwords from +0x186 run past f180[11]; the +0x440 sub-record is untyped |
+| `st00:Stg_entry_setup` | 524 | FUNCTIONAL (kept) | MATCH (triage4) | memmap constant STAGE_RECT_TABLE (refused 11-04) and the carry-temp across the 0x4C store |
+| `shl_05:Shl05_initialize_shot` | 616 | FUNCTIONAL (kept, question) | MATCH, measured | split forms already in (PS1_RESIDUE x2); bound-overrun (R3) unless the +0x51E selector's 0..7 range is proven |
+| `st00:func_8010F9F4` | 660 | FUNCTIONAL (kept) | MATCH (triage4) | D5 pad[4]: only cross-overlay siblings |
+| `st05:func_80101420` | 712 | FUNCTIONAL (kept, question) | MATCH, measured | the interior pointer &player->f09 passed as `- 9` (the record base); no registered split macro carries it |
+| `st0e:func_80109DEC` | 1084 | FUNCTIONAL (kept) | MATCH (triage4) | D5 pad[4], no same-file sibling |
+| `st14:func_80101F2C` | 1084 | FUNCTIONAL (kept) | MATCH (triage4) | D5 pad[4], no same-file sibling (st0e's twin) |
+| `st06:func_8011146C` | 1232 | FUNCTIONAL (kept) | MATCH (triage4) | D6 |
+| `st06:func_80105D20` | 2296 | FUNCTIONAL (kept) | MATCH (triage4) | D5 pad[4] |
+| `st19:func_801039B8` | 388 | pending | MATCH (triage4) | the +0x2C8 base held across func_800322A8 addresses f334/f336/f338/f344/sub bytes: a st19 view over declared StgRec fields (overlap, R3?) needs a ruling first |
+| `shl_09:func_800D8F50` | 732 | pending | MATCH (triage4) | PL_WORK lacks the +0x53C/+0x248 fields; cast reads change the code |
+| `st19:func_8010556C` | 684 | pending | MATCH, measured | the +0x2E8 sub-record view (as func_801039B8) and the +0x64/+0x74 words |
+| `st09:func_80107334` | 968 | pending | MATCH, measured | the +0x328 group and pool records are raw (u8 *) views (~40 cast stores): a typed group record first |
+| `st1d:func_80107AF0` | 968 | pending | MATCH, measured | st09 func_80107334's twin; the same group record |
+
+Slips fixed in the range: d02476369 put the +0x96/+0x97 edits into the twin lines of the MATCHING st09 `func_80112C84` (a
+first-occurrence replace); a later commit restored that function's BASE text. The local renames of the naming pass had to go in while
+the functions were FUNCTIONAL (one-commit demotions), as `fakematch.py --check` freezes a promoted body except for default-name renames.

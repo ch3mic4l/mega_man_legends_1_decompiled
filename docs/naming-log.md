@@ -7256,3 +7256,12 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   the row; was `k`), `entry` (the row entry that becomes f0F, and in func_8012BF74 the signed entry index; were `e` / `idx`) and
   `count` (the entry's count of the D_800C1B94 group; was `n`). New type `St05TrialRec` (the timed-trial kind: `u32 timer` at +0x48).
   The functions keep their `func_` names: the trial (which minigame, what the count measures) is not established.
+## m7-ps1split2 r1
+- The naming pass of the nine FAKEMATCH(ps1-split / D7) promotions. Locals renamed while each body was FUNCTIONAL for one commit
+  (`fakematch.py --check` freezes a promoted body except for default-name renames): st17 `func_8010F600` (`m` → `matrix`, `v` → `vec`,
+  `off` → `offset`), st00 `func_80112F70` (`m` → `matrix`, `sc` → `scale`, `ang` → `angle`, `res` → `result`), st05 `func_8010B438`
+  (`s2` → `sub`, `d` → `ground`, `st` → `state`, `pl` → `player`, `v` → `player_pos`), st09 `func_80112E7C` (`r` → `rec`, `f` → `flags`),
+  st1b `func_80108EDC` (`m` → `move`, `t` → `tab`), st17 `func_80108668` and `func_80106B70` (`t` → `tab`, `sc` → `scene`, `v` →
+  `counter`, `a` → `anim`). st0b `func_801045F8` and st05 `Stg_init_actor_companion` already had role names.
+- No function, global or field is renamed: each is a state step or set-up of a stage object whose kind the code does not establish
+  (the comments above each definition say what it does).
