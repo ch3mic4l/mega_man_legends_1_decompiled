@@ -221,7 +221,7 @@ s32 Start_choice_list_step(u32 *state_word) {
 }
 
 extern u8 D_80098B2E; /* the byte at +2 of the START screen's answer halfword pair next to D_80098B30: the choice of this screen */
-void func_8005F3D0(u32 *state_word);
+void Start_choice_refill_life(u32 *state_word);
 void Start_choice_toggle_setting(u32 *state_word);
 void func_8005FAE4(u32 *state_word);
 void func_8005FBB4(u32 *state_word);
@@ -229,7 +229,7 @@ void func_8005FFBC(u32 *state_word);
 
 /* A step of the START screen (L2 then CROSS; a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1),
  * Cd_enqueue_6(0xCC)), 1 starts the file 0x16 once the CD queue is idle with message 0x19 and the screen effect 0x20002, 2 waits for an answer (D_80098A58 bit 30: the byte D_80098B2E is stored at
- * byte 4 and the step goes to 3; with no answer Start_cancel_check non-zero clears the state word, else Start_choice_cycle runs), 3 handles the choice in byte 4 (0 func_8005F3D0, 1 to 4 Start_choice_toggle_setting,
+ * byte 4 and the step goes to 3; with no answer Start_cancel_check non-zero clears the state word, else Start_choice_cycle runs), 3 handles the choice in byte 4 (0 Start_choice_refill_life, 1 to 4 Start_choice_toggle_setting,
  * 5 to 13 func_8005FAE4 with the code 0x45 (5), 0x46 (6 to 8) or 0x47 (9 to 11 and 13) in byte 5, 12 func_8005FBB4, 14 to 17 func_8005FFBC, any other choice nothing). Always returns 0. The
  * screen is not identified, so the name stays. */
 s32 func_8005F210(u32 *state_word) {
@@ -266,7 +266,7 @@ s32 func_8005F210(u32 *state_word) {
 choice:
         switch (ST(4)) {
         case 0:
-            func_8005F3D0(state_word);
+            Start_choice_refill_life(state_word);
             return 0;
         case 1:
         case 2:
@@ -308,12 +308,10 @@ code_set:
 }
 
 
-/* The choice handler of func_8005F210 for the choice 0 (its own step in byte 2): 0 asks the scene flag 0x524 (Sce_flag_test): clear sounds the error cue 0x83 and goes on by 2; set with the
- * Player_work halfword D_800B521E equal to D_800B5260 sounds the accept cue 0x82 with the START_TEXT message 0x40 and goes on by 2; otherwise with the count D_800C1B8C zero the same with message 0x41
- * and 2, else message 0x42 without a cue and goes on by 1. Step 1, when a window has an answer (D_80098A58 bit 30) with a zero low byte, moves the units: the shortfall of D_800B521E (low
- * nibble cleared) to D_800B5260, in 16ths, is taken from the count D_800C1B8C (message 0x43, D_800B521E set to D_800B5260), or, when the count is smaller, all of the count is added (message 0x44, count 0);
- * any answer in the window goes on by 1. Step 2 waits until the window's answer bit 27 is gone and sends the screen back to its sub-step 2. Returns nothing. */
-void func_8005F3D0(u32 *state_word) {
+/* START choice 0. Check the unlock flag, current life and refill units,
+ * then ask for confirmation. Spend the available units to refill life,
+ * at most to the maximum, and return to the choices once the message closes. */
+void Start_choice_refill_life(u32 *state_word) {
     switch ((s8)ST(2)) {
     case 0:
         if (Sce_flag_test(0x524) == 0) {

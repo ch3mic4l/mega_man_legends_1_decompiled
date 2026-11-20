@@ -1150,7 +1150,7 @@ Six functions got their comments and readable locals; one is renamed by its opco
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x800560D0` | `Moji_draw_AE_var_shade` (was `func_800560D0`) | func | behaviour: MojiDrawFn of opcode 0xAE (entry 0xAE of `D_8008AAC4`: `0x8008AD7C - 0x8008AAC4 = 0x2B8`, `/ 4 = 0xAE`; its command, entry 0xAE of `D_8008A91C`, is `Moji_cmd_skip3`): shade byte +0x78 = 0x80 when the game variable `D_8008D0D4[byte +1]` equals the byte at +2, else 0x40; the draw position steps by 3 (the neighbours 0xAC / 0xAD use the same variable table) |
-| `0x8005F3D0` | same | func | kept: the handler of `func_8005F210` for the choice 0 (the gauge `D_800B521E` filled from the count `D_800C1B8C`); the list is not identified |
+| `0x8005F3D0` | `Start_choice_refill_life` | func | Behaviour (m7-mainname1 r1). func_8005F210 selects this handler for choice 0. The confirmation path consumes START_COUNT and adds life up to PLAYER_LIFE_MAX. |
 | `0x8005F608` | `Start_choice_toggle_setting` | func | Behaviour (m7-mainname1 r1). START choices 1 to 4 in `func_8005F210`: queries the scene flag for the chosen player setting, displays its state, then changes it after a confirmed reply and waits for the window to close. |
 | `0x8008DAF4` | `Start_choice_flag_offsets` | data | Behaviour (m7-mainname1 r1). Indexed by the START choice byte in `game_8005ECE0.c`. The handlers add each entry to 0x520 for `Sce_flag_test`; choices 14 to 17 test the next two flags as well. |
 | `0x8005FFBC` | same | func | kept: the handler for the choices 14 to 17 (three scene flags, message 0x47) |

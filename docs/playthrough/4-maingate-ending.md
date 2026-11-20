@@ -97,7 +97,7 @@ win is below ("Phase 2 won").
 
 **The Energy Canteen** (not in the recipe). Shop item 0x24 (`func_800572C8`) sets the canteen count and its capacity
 (Game_work +0x7C/+0x7D, saved at image +0x200/+0x201) to 3 and flag 0x524; a scratch card with that loaded 3/3, and the
-START screen's Special Items, first entry, refilled 48 in the fight (`func_8005F3D0`: 16 a unit). It does not help against
+START screen's Special Items, first entry, refilled 48 in the fight (`Start_choice_refill_life`: 16 a unit). It does not help against
 phase 2's attack, so the recipe leaves it out.
 
 **Phase 2 won, and on to stage 27 (m7-segroute7-r1).** With P-S6.2 fixed PC plays on past pass 12962, and the same KITE leg
@@ -1209,7 +1209,7 @@ investigated. Logs: `build/pc/segroute43/pk/` (PC), `rx/` (Redux).
 - So the chain needs life left after the first phase.
 - Twenty runs were tried: the sweep's start delayed 0..8 steps, the turn to the other side, or another sweep from pass 46350
   (no turn, R1, or the d-pad added). All kill the boss at 46740..46800 with HP 0 or die. The hits at 46566 and 46668 always land.
-- Arrival HP is not post-canteen HP (segroute45 review fix). The canteen counts in 16s (`func_8005F3D0`): a charge too small for the
+- Arrival HP is not post-canteen HP (segroute45 review fix). The canteen counts in 16s (`Start_choice_refill_life`): a charge too small for the
   shortfall sets life to `(life & 0xF0) + count * 16` and empties it. So with count 3 any arrival HP from 16 to 31 becomes 64; arriving
   with one more HP, or without one 12-point hit, adds no fighting life under this schedule (canteen first, then the same hits).
 - Holding that schedule and the five phase-1 hits (64 in all) fixed, arrival must reach at least 32 (13 more than 19): 32 -> 80 after
@@ -1233,7 +1233,7 @@ Logs: `build/pc/segroute45/fc/` (PC), `rx/` (Redux).
 | --- | --- | --- |
 | `config/pc_play_seg_stage8_ending.press` (5,629 presses, all `cd:N+K`; release entry `seg_stage8_ending`) | `seg_stage8_card` | Pass 82100, stage 1 (the title), after the arena won (both phases), stage 27, the ending (stage 30) and the epilogue (stage 21) |
 
-**The canteen schedule (from the code).** The canteen (`func_8005F3D0`) can be used from the START menu at any time in the fight
+**The canteen schedule (from the code).** The canteen (`Start_choice_refill_life`) can be used from the START menu at any time in the fight
 (the item's flag 0x524 is all it checks). It counts in 16s: a charge smaller than the shortfall sets life to `(life & 0xF0) + count * 16`
 and empties it. A larger one fills life and keeps the rest. Each use wastes `life & 0xF`, so all of its life comes from the units. Life
 lost is not nominal damage: a hit that starts at positive life and would end at or below zero clamps to 0 (`Player_hit_react`,
