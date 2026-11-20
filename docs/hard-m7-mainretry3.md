@@ -158,7 +158,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_80046008` | `main/game_80043F34` | 2 | 36 / 36 | `hard-m7-mainbig4.md:13` | excluded: device-bound: redundant branch needed for dead result copy (docs/hard-m7-mainbig4.md:13) |
 | `Stage_effect_pickup_test` | `main/game_80043F34` | 24 | 296 / 296 | `hard-m7-mainnineteenth1.md:13` | excluded: recent retry: hard-m7-mainnear1.md:30 |
 | `func_80046B34` | `main/game_80043F34` | 67 | 1032 / 1028 | `hard-m7-maintwentyfirst1.md:9` | excluded: over 1,000 B |
-| `func_80046F38` | `main/game_80043F34` | 131 | 208 / 528 | `hard-m7-functd7.md:41` | excluded: D1: -G boundary (docs/hard-m7-functd7.md:41) |
+| `StgFx_refill_spray_entries` | `main/game_80043F34` | 131 | 208 / 528 | `hard-m7-functd7.md:41` | excluded: D1: -G boundary (docs/hard-m7-functd7.md:41) |
 | `func_80047354` | `main/game_80047318` | 204 | 668 / 848 | `hard-m7-mainbig4.md:24` | eligible |
 | `func_800477A0` | `main/game_80047318` | 261 | 680 / 1064 | `hard-m7-mainbig3.md:18` | excluded: over 1,000 B |
 | `func_80047EC8` | `main/game_80047318` | 128 | 860 / 928 | `hard-m7-mainbig4.md:25` | eligible |
