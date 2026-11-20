@@ -151,8 +151,9 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * padding after it at +0x12 (the "matrix-padding" form, R1), given the whole MATRIX object `mat` (an lvalue, not a pointer):
  * PS1: one `sw` through mat.m[2][2]. PC: mat.m[2][2] = the word's low half, and the two padding bytes
  * after it get its high half, written through a byte view of the whole MATRIX object (m7-ps1split2fix r1, review finding 3: a
- * byte pointer from m[2][2] alone does not cover the padding). The PC branch checks the sizes (m 18 B, t words, MATRIX 32 B:
- * two bytes of padding between m[2][2] and t).
+ * byte pointer from m[2][2] alone does not cover the padding). The PC branch takes the padding's offset from the declared MATRIX
+ * layout at compile time (offsetof, static assertions: m[2][2] at +0x10, t at +0x14) and passes the object and the word once to a
+ * typed helper that saves the word and writes both halves from it (m7-ps1split2fix2 r1, review finding 2).
  *
  * PS1_SET_WORD_HALF(word, n, v) and PS1_SET_WORD_BYTE(word, n, v): the halfword (one `sh`) or byte (one `sb`) store the original
  * makes into half n (0 low, 1 high) or byte n (0..3) of a declared 32-bit field that this record kind uses at narrower widths (the
@@ -218,11 +219,8 @@ static inline u32 ps1_word_put_(u32 w, u32 shift, u32 mask, u32 v) { return (w &
     ((word) = ps1_word_put_((u32)(word), 16u * (n), 0xFFFFu, (u32)(v)) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4 || (n) > 1)]))
 #define PS1_SET_WORD_BYTE(word, n, v) \
     ((word) = ps1_word_put_((u32)(word), 8u * (n), 0xFFu, (u32)(v)) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4 || (n) > 3)]))
-static inline void ps1_set_obj_pad2_(u8 *obj, unsigned long off, u32 word) { obj[off] = (u8)(word >> 16); obj[off + 1] = (u8)(word >> 24); }
-#define PS1_SET_MATRIX_PAD_WORD(mat, word) \
-    ((mat).m[2][2] = (s16)(u16)(u32)(word) + 0 * sizeof(char[1 - 2 * (sizeof((mat).m[2][2]) != 2 || sizeof((mat).m) != 18 || \
-         sizeof((mat).t[0]) != 4 || sizeof(mat) != 32)]), \
-     ps1_set_obj_pad2_((u8 *)&(mat), (unsigned long)((u8 *)&(mat).m[2][2] - (u8 *)&(mat)) + 2, (u32)(word)))
+/* the typed helper ps1_set_matrix_pad_word_ is in include/psyq/libgte.h, beside the MATRIX layout it asserts */
+#define PS1_SET_MATRIX_PAD_WORD(mat, word) ps1_set_matrix_pad_word_(&(mat), (u32)(word))
 #else
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) (*(u32 *)&(lo))
 #define PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3) (*(u32 *)&(b0))
