@@ -541,7 +541,7 @@ void functest_func_8005ACA8(void);
 void functest_Moji_cmd_97_choice_select(void);
 void functest_func_8001FE38(void);
 void functest_Actor_turn_by_buttons(void);
-void functest_func_8003F97C(void);
+void functest_Actor_action_choose_by_facing(void);
 void functest_func_80049C54(void);
 void functest_func_80049470(void);
 void functest_Moji_sub_00_frame_unfold(void);

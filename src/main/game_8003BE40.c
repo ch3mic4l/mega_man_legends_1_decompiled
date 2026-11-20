@@ -807,10 +807,10 @@ struct PosSrc;
 struct PosDst;
 void func_80042528(struct PosSrc *src, struct PosDst *dst, s16 mode);
 
-/* An actor record's step machine on the phase byte +0xA (the button-held halfword +0x11C, the previous one +0x11E): phase 0 starts animation 0x38; 1 sends
+/* An actor record's step machine on the phase byte +0xA (the button-held halfword +0x11C, the press edges +0x11E): phase 0 starts animation 0x38; 1 sends
  * the pool command 0x89 for the buttons of +0x128 / +0x12A; 2, 3 wait for the byte +0xA6 and the end of the move (+0xA7 = -1, cue 0x8C); 4 picks the
  * turn rate and the animation (0x39 / 0x3C / 0x3D) from the held button groups (+0x124.., +0x12C, +0x12E) and moves the record with Actor_move_local;
- * 5 slows it down and resets. Phases 3 and 4 send the same command again for the buttons of the previous frame. Form notes: the two button groups are
+ * 5 slows it down and resets. Phases 3 and 4 send the same command again for newly pressed buttons. Form notes: the two button groups are
  * separate locals and the groups' masks are written `held & group` (the operand order of the `and` follows the pseudo numbers); `mask` is built from a
  * second load of +0x12E (a shared local: 7 differing lines). */
 /* PS1-layout */
@@ -818,7 +818,7 @@ void Actor_action_steer_forward(u8 *rec) {
     /* PS1-layout */
     u16 held = *(u16 *)(rec + 0x11C); /* u16: as u32 or s32, 5 differing lines */
     /* PS1-layout */
-    u16 previous_held = *(u16 *)(rec + 0x11E); /* u16: as u32 or s32, 2 differing lines */
+    u16 pressed_buttons = *(u16 *)(rec + 0x11E); /* u16: as u32 or s32, 2 differing lines */
     u8 *command;
     s32 turn_side;
     u16 primary_speed_mask; /* u16: as u32 or s32, 5 differing lines */
@@ -956,7 +956,7 @@ void Actor_action_steer_forward(u8 *rec) {
         break;
     }
     if ((u32)(rec[0xA] - 3) < 2) { /* PS1-layout */
-        if (*(u16 *)(rec + 0x12A) & previous_held) { /* PS1-layout */
+        if (*(u16 *)(rec + 0x12A) & pressed_buttons) { /* PS1-layout */
             command = func_80031618();
             if (command != 0) {
                 command[0] = 1; /* PS1-layout */
@@ -964,7 +964,7 @@ void Actor_action_steer_forward(u8 *rec) {
                 command[3] = 1; /* PS1-layout */
             }
         }
-        if (*(u16 *)(rec + 0x128) & previous_held) { /* PS1-layout */
+        if (*(u16 *)(rec + 0x128) & pressed_buttons) { /* PS1-layout */
             command = func_80031618();
             if (command != 0) {
                 command[0] = 1; /* PS1-layout */
@@ -1112,7 +1112,7 @@ void Actor_stick_step(u8 *rec, s16 idx);
  * Phase 0 clears the stick state (+0x112, +0x116, +0xB4 and, unless the mask +0x11C meets +0x148, +0x48), starts animation 0x10 (Actor_action_flags_reset keeps +0xAC/+0xA4 in +0x104/+0x100
  * first). Phase 1, once the signed byte +0xA7 is -1: +0x74 = 1, +0xAD = +0xAC, +0x46 = -0x320 or -0x1C0 by bit 0 of +0x16B, animation 0x11, one stick step (E068 with index 0), sound 0x92.
  * Phase 2 steps the stick with the index +0x112; with the mask meeting +0x138 it adds 0x30 to +0x46 and, when that is not negative, starts animation 0x12 and skips to phase 4, else
- * phase 3. Phase 3 steps and adds 0x240 to +0x46 while -h >= 0x241, else animation 0x12, +0x46 = 0, phase 5. Phase 4 starts animation 0x12 and runs phase 5, which steps and adds 0x30
+ * phase 3. Phase 3 steps and adds 0x240 to +0x46 while -vertical_speed >= 0x241, else animation 0x12, +0x46 = 0, phase 5. Phase 4 starts animation 0x12 and runs phase 5, which steps and adds 0x30
  * to +0x46. Phase 6 and anything above: nothing. The mask is the halfword loaded at entry.
  * MATCHING (m7-farmperm3, from a farm permuter best of score 5; the native test src/pc/functest/func_8003DA34.c stays). Two things made it: an explicit `case 6:` before default (the original's
  * table has seven entries; without it the range test is `sltiu 6`), and phase 2's sum stored and kept in one expression, h = (*(s16 *)(rec + 0x46) = ... + 0x30). */
@@ -1204,7 +1204,7 @@ void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
  * loaded at entry. Phase 0: +0x74 = +0x44D = 1, the phase + 2, +0xAD = +0xAC, +0x46 = -0x320 or -0x1C0 by bit 0 of +0x16B, +0x48 = 0 unless the mask meets the halfword at
  * +0x148 + 8 * (the signed byte +0x112), func_800423C8, animation 0x14 (forced), one stick step (Actor_stick_step) and sound 0x92. Phases 1 and 2: stick step, then with the mask
  * meeting +0x138 add 0x30 to +0x46 and, when that is not negative, animation 0x15 (forced) and the phase + 3; with it clear the phase + 1. Phase 3: stick step, then +0x46 += 0x240
- * while -h >= 0x241, else animation 0x15 (forced), +0x46 = 0 and the phase + 2. Phase 4: animation 0x12 (forced), +0x44 = 0x200, the phase + 1 and phase 5's code; phase 5: stick
+ * while -vertical_speed >= 0x241, else animation 0x15 (forced), +0x46 = 0 and the phase + 2. Phase 4: animation 0x12 (forced), +0x44 = 0x200, the phase + 1 and phase 5's code; phase 5: stick
  * step and +0x46 += 0x30. Phase 6, once the signed byte +0xA7 is -1: Actor_action_flags_reset, then by the signed byte +0x112 (0..3 pick a direction word at +0x124, +0x12C, +0x126 or +0x12E
  * and an animation 0x2A, 0x2B, 0x2D, 0x2C; anything else takes the "turn" arm): the mask meeting +0x134 starts the animation (not forced) and the phase + 1, except for the byte 0 with
  * +0x44A >= 0x11 (+9 = 3, the halfword +0xA = 1, +0x44 = 0x300, +0x48 = 0, animation 0x3B); the mask clear of +0x134 but meeting the direction word takes the "turn" arm (+0x44 = 0x200,
@@ -1215,8 +1215,8 @@ void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
  * the step (`+=`), and phase 0 indexes the stick table with a shift. Equivalence test: src/pc/functest/func_8003DC5C.c. */
 /* PS1-layout */
 void func_8003DC5C(u8 *rec) {
-    u16 mask = *(u16 *)(rec + 0x11C); /* PS1-layout; a halfword, as the asm keeps it (as u32 or s32: 10 differing lines) */
-    s16 h; /* the phase 1/2 sum is truncated to 16 bits before its sign test (as s32: 37 lines, 1,032 B) */
+    u16 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout; a halfword, as the asm keeps it (as u32 or s32: 10 differing lines) */
+    s16 vertical_speed; /* the phase 1/2 sum is truncated to 16 bits before its sign test (as s32: 37 lines, 1,032 B) */
 
     switch (rec[0xA]) {
     case 0:
@@ -1229,7 +1229,7 @@ void func_8003DC5C(u8 *rec) {
         } else {
             *(s16 *)(rec + 0x46) = -0x1C0;
         }
-        if (!(mask & *(u16 *)(rec + (s32)((u32)*(s8 *)(rec + 0x112) << 3) + 0x148))) { /* PS1-layout */
+        if (!(held_buttons & *(u16 *)(rec + (s32)((u32)*(s8 *)(rec + 0x112) << 3) + 0x148))) { /* PS1-layout */
             *(s16 *)(rec + 0x48) = 0;
         }
         func_800423C8(rec);
@@ -1240,10 +1240,10 @@ void func_8003DC5C(u8 *rec) {
     case 1:
     case 2:
         Actor_stick_step(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
-        if (mask & *(u16 *)(rec + 0x138)) {
-            h = *(u16 *)(rec + 0x46) + 0x30;
-            *(s16 *)(rec + 0x46) = h;
-            if (h >= 0) {
+        if (held_buttons & *(u16 *)(rec + 0x138)) { /* PS1-layout */
+            vertical_speed = *(u16 *)(rec + 0x46) + 0x30; /* PS1-layout */
+            *(s16 *)(rec + 0x46) = vertical_speed; /* PS1-layout */
+            if (vertical_speed >= 0) {
                 Actor_anim_request(rec, 0x15, 0, 1);
                 rec[0xA] = rec[0xA] + 3;
             }
@@ -1275,8 +1275,8 @@ void func_8003DC5C(u8 *rec) {
             Actor_action_flags_reset(rec);
             switch (*(s8 *)(rec + 0x112)) { /* PS1-layout */
             case 0:
-                if (!(mask & *(u16 *)(rec + 0x134))) { /* PS1-layout */
-                    if (mask & *(u16 *)(rec + 0x124)) { /* PS1-layout */
+                if (!(held_buttons & *(u16 *)(rec + 0x134))) { /* PS1-layout */
+                    if (held_buttons & *(u16 *)(rec + 0x124)) { /* PS1-layout */
                         PHASE6_TURN();
                     } else {
                         PHASE6_START(0x2A);
@@ -1294,21 +1294,21 @@ void func_8003DC5C(u8 *rec) {
                 }
                 break;
             case 1:
-                if (!(mask & *(u16 *)(rec + 0x134)) && (mask & *(u16 *)(rec + 0x12C))) { /* PS1-layout */
+                if (!(held_buttons & *(u16 *)(rec + 0x134)) && (held_buttons & *(u16 *)(rec + 0x12C))) { /* PS1-layout */
                     PHASE6_TURN();
                 } else {
                     PHASE6_START(0x2B);
                 }
                 break;
             case 2:
-                if (!(mask & *(u16 *)(rec + 0x134)) && (mask & *(u16 *)(rec + 0x126))) { /* PS1-layout */
+                if (!(held_buttons & *(u16 *)(rec + 0x134)) && (held_buttons & *(u16 *)(rec + 0x126))) { /* PS1-layout */
                     PHASE6_TURN();
                 } else {
                     PHASE6_START(0x2D);
                 }
                 break;
             case 3:
-                if (!(mask & *(u16 *)(rec + 0x134)) && (mask & *(u16 *)(rec + 0x12E))) { /* PS1-layout */
+                if (!(held_buttons & *(u16 *)(rec + 0x134)) && (held_buttons & *(u16 *)(rec + 0x12E))) { /* PS1-layout */
                     PHASE6_TURN();
                 } else {
                     PHASE6_START(0x2C);
@@ -2236,15 +2236,15 @@ s32 func_800406DC(u8 *rec);
  * func_800404FC, func_80040380, func_800403D4, func_80040468 in the facing's order, the first to answer non-zero ending it.
  * MATCHING (m7-lane6big2; FUNCTIONAL before, docs/hard-ptrorder.md): each facing ends in `break` to the delay clamp after the switch and keeps
  * its own copy of the run start (+9 = 5), which gcc's cross-jumping folds into facing 3's (the asm's shared tails); the facings are in order
- * 0..3 and facings 1 and 3 test their button pair in full twice (CSE shares it). Equivalence test: src/pc/functest/func_8003F97C.c. */
-void func_8003F97C(u8 *rec) {
-    u16 held = H16(0x11C);
-    s32 d = *(s8 *)(rec + 0x112); /* PS1-layout */
-    u32 edge = H16(0x11E);
+ * 0..3 and facings 1 and 3 test their button pair in full twice (CSE shares it). Equivalence test: src/pc/functest/Actor_action_choose_by_facing.c. */
+void Actor_action_choose_by_facing(u8 *rec) {
+    u16 held_buttons = H16(0x11C);
+    s32 facing = *(s8 *)(rec + 0x112); /* PS1-layout */
+    u32 pressed_buttons = H16(0x11E);
 
-    switch (d) {
+    switch (facing) {
     case 0:
-        if (held & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) {
+        if (held_buttons & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) {
             func_80040B68(rec, 1);
             if (func_800406DC(rec) != 0) {
                 return;
@@ -2255,8 +2255,8 @@ void func_8003F97C(u8 *rec) {
             if (func_800404FC(rec, 0) != 0) {
                 return;
             }
-            if (held & H16(0x124)) {
-                if (held & H16(0x134)) {
+            if (held_buttons & H16(0x124)) {
+                if (held_buttons & H16(0x134)) {
                     rec[9] = 1;
                     H16(0xA) = 0;
                 }
@@ -2268,8 +2268,8 @@ void func_8003F97C(u8 *rec) {
         Actor_action_flags_reset(rec);
         return;
     case 1:
-        if ((held & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0 ||
-            (held & (H16(0x12C) | H16(0x12E))) == (H16(0x12C) | H16(0x12E))) {
+        if ((held_buttons & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0 ||
+            (held_buttons & (H16(0x12C) | H16(0x12E))) == (H16(0x12C) | H16(0x12E))) {
             break;
         }
         if (func_80041044(rec) != 0) {
@@ -2279,7 +2279,7 @@ void func_8003F97C(u8 *rec) {
         if (func_800406DC(rec) != 0) {
             return;
         }
-        if ((held & H16(0x134)) == 0) {
+        if ((held_buttons & H16(0x134)) == 0) {
             if (func_80040380(rec) != 0) {
                 return;
             }
@@ -2289,14 +2289,14 @@ void func_8003F97C(u8 *rec) {
             if (func_80040468(rec, 0) != 0) {
                 return;
             }
-            if (held & H16(0x12C)) {
+            if (held_buttons & H16(0x12C)) {
                 return;
             }
         } else {
             if (D_800C1B93[0] != 0) {
                 break;
             }
-            if (held & H16(0x12C)) {
+            if (held_buttons & H16(0x12C)) {
                 if (rec[0xA] < 5) { /* PS1-layout */
                     rec[9] = 5; /* PS1-layout */
                     H16(0xA) = 0;
@@ -2307,11 +2307,11 @@ void func_8003F97C(u8 *rec) {
         }
         break;
     case 2:
-        if ((held & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0) {
+        if ((held_buttons & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0) {
             break;
         }
-        if (edge & (H16(0x13A) | H16(0x13C))) {
-            if (edge & H16(0x13A)) {
+        if (pressed_buttons & (H16(0x13A) | H16(0x13C))) {
+            if (pressed_buttons & H16(0x13A)) {
                 rec[0x176] = 2; /* PS1-layout */
             } else {
                 rec[0x176] = 1; /* PS1-layout */
@@ -2321,8 +2321,8 @@ void func_8003F97C(u8 *rec) {
         if (func_800406DC(rec) != 0) {
             return;
         }
-        if ((held & H16(0x134)) == 0) {
-            if (held & H16(0x126)) {
+        if ((held_buttons & H16(0x134)) == 0) {
+            if (held_buttons & H16(0x126)) {
                 return;
             }
             if (func_80040380(rec) != 0) {
@@ -2338,7 +2338,7 @@ void func_8003F97C(u8 *rec) {
             if (D_800C1B93[0] != 0) {
                 break;
             }
-            if (held & H16(0x126)) {
+            if (held_buttons & H16(0x126)) {
                 if (rec[0xA] < 5) { /* PS1-layout */
                     rec[9] = 5; /* PS1-layout */
                     H16(0xA) = 0;
@@ -2349,8 +2349,8 @@ void func_8003F97C(u8 *rec) {
         }
         break;
     case 3:
-        if ((held & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0 ||
-            (held & (H16(0x12C) | H16(0x12E))) == (H16(0x12C) | H16(0x12E))) {
+        if ((held_buttons & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0 ||
+            (held_buttons & (H16(0x12C) | H16(0x12E))) == (H16(0x12C) | H16(0x12E))) {
             break;
         }
         if (func_80041044(rec) != 0) {
@@ -2360,11 +2360,11 @@ void func_8003F97C(u8 *rec) {
         if (func_800406DC(rec) != 0) {
             return;
         }
-        if (held & H16(0x134)) {
+        if (held_buttons & H16(0x134)) {
             if (D_800C1B93[0] != 0) {
                 break;
             }
-            if (held & H16(0x12E)) {
+            if (held_buttons & H16(0x12E)) {
                 if (rec[0xA] < 5) { /* PS1-layout */
                     rec[9] = 5; /* PS1-layout */
                     H16(0xA) = 0;
@@ -2382,7 +2382,7 @@ void func_8003F97C(u8 *rec) {
             if (func_800404FC(rec, 0) != 0) {
                 return;
             }
-            if (held & H16(0x12E)) {
+            if (held_buttons & H16(0x12E)) {
                 return;
             }
         }

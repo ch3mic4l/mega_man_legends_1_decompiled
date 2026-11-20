@@ -495,7 +495,7 @@ static const struct {
     {"Moji_cmd_97_choice_select", functest_Moji_cmd_97_choice_select},
     {"func_8001FE38", functest_func_8001FE38},
     {"Actor_turn_by_buttons", functest_Actor_turn_by_buttons},
-    {"func_8003F97C", functest_func_8003F97C},
+    {"Actor_action_choose_by_facing", functest_Actor_action_choose_by_facing},
     {"func_80049C54", functest_func_80049C54},
     {"func_80049470", functest_func_80049470},
     {"Moji_sub_00_frame_unfold", functest_Moji_sub_00_frame_unfold},
