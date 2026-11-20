@@ -7267,3 +7267,13 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - main `func_800137D4` (MATCHING): locals `buffer_index` (the scratchpad byte 0 buffer select) and `db` (the display buffer). It
   keeps its `func_` name: it runs on the title and on the card screens (game.c callers), so a title-only name would be wrong and the
   shared role is not settled.
+
+## m7-mainname2 r1
+
+### `game_envelope.c`
+
+- `func_80068DAC` → `Scene_step_flutter_takeoff`. Scene start object runs this handler from its table at 0x800890E4. It queues the opening read, starts and drives the scene script, then sets flags 0x2EB and 0x55 for the transfer. The stage-18 chapter-6 route identifies scene 30 as Flutter takeoff (docs/pc-playthrough.md).
+- `func_8006854C` → `Scene_step_color_ramp`. The scene script table D_8009039C selects this frame handler. It sets up the sub-records, steps ten entries and raises the three overlay colour channels to 0xFF.
+- `func_80068120` → `Scene_draw_color_overlay`. The takeoff step passes the script RGB channels and draw mode. This helper queues a full-screen semitransparent tile and its draw mode in the active ordering table.
+- `func_80068388` keeps its address name. The scene table selects this sub-record state sequence, including its final palette writes. The specific actor or event remains unverified.
+- `func_80068BE4` keeps its address name. The scene table selects this two-step sub-record handler. The actor and purpose of its states 9 and 0xA remain unverified.

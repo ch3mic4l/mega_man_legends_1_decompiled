@@ -593,6 +593,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80068DAC` | `Scene_step_flutter_takeoff` | func | Behaviour. Scene start object runs this handler from its table at 0x800890E4. It queues the opening read, starts and drives the scene script, then sets flags 0x2EB and 0x55 for the transfer. The stage-18 chapter-6 route identifies scene 30 as Flutter takeoff (docs/pc-playthrough.md). [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x8006854C` | `Scene_step_color_ramp` | func | Behaviour. The scene script table D_8009039C selects this frame handler. It sets up the sub-records, steps ten entries and raises the three overlay colour channels to 0xFF. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x80068120` | `Scene_draw_color_overlay` | func | Behaviour. The takeoff step passes the script RGB channels and draw mode. This helper queues a full-screen semitransparent tile and its draw mode in the active ordering table. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x80068388` | kept | func | Behaviour. The scene table selects this sub-record state sequence, including its final palette writes. The specific actor or event remains unverified. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x80068BE4` | kept | func | Behaviour. The scene table selects this two-step sub-record handler. The actor and purpose of its states 9 and 0xA remain unverified. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `st14 0x801023E4` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 | `st0e 0x8010A2A4` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 | `st0b 0x80110B5C`, `st0b 0x80110EDC` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |

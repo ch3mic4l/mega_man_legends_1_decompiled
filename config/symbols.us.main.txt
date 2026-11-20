@@ -301,3 +301,6 @@ Pickup_reach = 0x80097EEC;
 Pickup_amounts = 0x8008A678;
 Save_image_seal = 0x80065384; // type:func
 StgFx_refill_spray_entries = 0x80046F38; // type:func
+Scene_step_flutter_takeoff = 0x80068DAC; // type:func
+Scene_step_color_ramp = 0x8006854C; // type:func
+Scene_draw_color_overlay = 0x80068120; // type:func

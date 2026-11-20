@@ -107,28 +107,28 @@ typedef struct {
 } EnvDB;
 PS1_LAYOUT(EnvDB, 0x78);
 
-/* Draws a semi-transparent flat rectangle over the whole screen (x 0, y 0, 0x140 x 0xF0; colour r, g, b; draw mode from `tpage`): a TILE in the next 0x28 bytes of the primitive
+/* Draws a semi-transparent flat rectangle over the whole screen (x 0, y 0, 0x140 x 0xF0; colour red, green, blue; draw mode from `tpage`): a TILE in the next 0x28 bytes of the primitive
  * buffer (the scratchpad cursor at +0x70) and, behind it in the buffer, the DR_MODE that sets the texture page; both linked into the second ordering-table entry of the current display buffer. */
-void func_80068120(u8 r, u8 g, u8 b, u32 tpage) {
-    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-    TILE *tile = PS1_P(TILE, *prim_ptr);
+void Scene_draw_color_overlay(u8 red, u8 green, u8 blue, u32 tpage) {
+    u32 *prim_cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    TILE *tile = PS1_P(TILE, *prim_cursor);
     DR_MODE *mode;
     EnvDB *disp_buf;
 
     setlen(tile, 3);
     setcode(tile, 0x60);
     tile->w = 0x140;
-    tile->g0 = g;
+    tile->g0 = green;
     tile->y0 = 0;
     tile->x0 = 0;
     tile->h = 0xF0;
-    tile->r0 = r;
-    tile->b0 = b;
+    tile->r0 = red;
+    tile->b0 = blue;
     setSemiTrans(tile, 1);
-    mode = PS1_P(DR_MODE, *prim_ptr + 0x28);
-    *prim_ptr = PS1_A(mode);
+    mode = PS1_P(DR_MODE, *prim_cursor + 0x28);
+    *prim_cursor = PS1_A(mode);
     SetDrawMode(mode, 0, 0, ((tpage & 0xFFFF) << 5) | 0xF, NULL);
-    *prim_ptr += 0x28;
+    *prim_cursor += 0x28;
     disp_buf = PS1_P(EnvDB, D_80098934[0]);
     addPrim(&disp_buf->ot1, tile);
     addPrim(&disp_buf->ot1, mode);
@@ -188,54 +188,55 @@ void func_80068344(StateRec *rec) {
 }
 
 /* Steps the record's sub-record at +0x28 through five states keyed on the word at +0x10 (a counter that the idle handlers test for 0; here 0, 0x3E, 0x52, 0x79, 0xD2): the first sets state 1 with
- * words at +0x1C and +0x24; 0x3E and 0x79 set states 2 and 3; 0x52 changes the word at +0x24 and two bytes; 0xD2 sets state 4 and fills the colour halfwords. */
+ * words at +0x1C and +0x24; 0x3E and 0x79 set states 2 and 3; 0x52 changes the word at +0x24 and two bytes; 0xD2 sets state 4 and fills the colour halfwords.
+ * The takeoff scene script uses this handler through the table at D_8009039C. */
 void func_80068388(StateRec *rec) {
-    StateSub *sub;
+    StateSub *animated_sub;
 
     /* rec->busy and rec->sub28 are reread at each test on purpose: a local caching either gives 14 differing lines (276 -> 260 B for busy, 276 -> 268 B for sub28). */
     if (rec->busy == 0) {
-        sub = PS1_P(StateSub, rec->sub28);
-        sub->b9 = 1;
-        sub->w1C = 0xFE5C0000;
-        sub->w24 = 0xFF380000;
-        sub->b0 |= 2;
-        sub->bA = 0;
-        sub->h56 = 0xC00;
+        animated_sub = PS1_P(StateSub, rec->sub28);
+        animated_sub->b9 = 1;
+        animated_sub->w1C = 0xFE5C0000;
+        animated_sub->w24 = 0xFF380000;
+        animated_sub->b0 |= 2;
+        animated_sub->bA = 0;
+        animated_sub->h56 = 0xC00;
     }
     if (rec->busy == 0x3E) {
-        sub = PS1_P(StateSub, rec->sub28);
-        sub->b9 = 2;
-        sub->bA = 0;
+        animated_sub = PS1_P(StateSub, rec->sub28);
+        animated_sub->b9 = 2;
+        animated_sub->bA = 0;
     }
     if (rec->busy == 0x52) {
-        sub = PS1_P(StateSub, rec->sub28);
-        sub->w24 = 0xFF420000;
-        sub->b14B = -1;
-        sub->b14F = -1;
+        animated_sub = PS1_P(StateSub, rec->sub28);
+        animated_sub->w24 = 0xFF420000;
+        animated_sub->b14B = -1;
+        animated_sub->b14F = -1;
     }
     if (rec->busy == 0x79) {
-        sub = PS1_P(StateSub, rec->sub28);
-        sub->b9 = 3;
-        sub->bA = 0;
+        animated_sub = PS1_P(StateSub, rec->sub28);
+        animated_sub->b9 = 3;
+        animated_sub->bA = 0;
     }
     if (rec->busy == 0xD2) {
-        sub = PS1_P(StateSub, rec->sub28);
-        sub->b9 = 4;
-        sub->bA = 0;
-        sub->h18E = 0x2108;
-        sub->h19E = 0x2D6B;
-        sub->h1A6 = 0x2108;
-        sub->h1B6 = 0x2D6B;
-        sub->h1BE = 0x2108;
-        sub->h1FE = 0x2108;
-        sub->h206 = 0x2108;
-        sub->h20E = 0x2108;
-        sub->h216 = 0x2108;
-        sub->h21E = 0x2108;
-        sub->b10B = -1;
-        sub->b117 = -1;
-        sub->b143 = 0;
-        sub->b147 = 0;
+        animated_sub = PS1_P(StateSub, rec->sub28);
+        animated_sub->b9 = 4;
+        animated_sub->bA = 0;
+        animated_sub->h18E = 0x2108;
+        animated_sub->h19E = 0x2D6B;
+        animated_sub->h1A6 = 0x2108;
+        animated_sub->h1B6 = 0x2D6B;
+        animated_sub->h1BE = 0x2108;
+        animated_sub->h1FE = 0x2108;
+        animated_sub->h206 = 0x2108;
+        animated_sub->h20E = 0x2108;
+        animated_sub->h216 = 0x2108;
+        animated_sub->h21E = 0x2108;
+        animated_sub->b10B = -1;
+        animated_sub->b117 = -1;
+        animated_sub->b143 = 0;
+        animated_sub->b147 = 0;
     }
 }
 
@@ -271,23 +272,23 @@ void func_80068508(u8 *table, s32 index) {
  * state 5 (state byte +0xA, the bytes +0x10B and +0x117 cleared, +0x143 and +0x147 = -1, words at +0x1C = 0xFE590000 and +0x24 = 0xFF3D0000, flag bit 1 set), sets the flag bit 1 of the one at +0x2C and
  * the record's words +0x64 = 1, +0x74 = 2, +0x68, +0x6C, +0x70 = 0. From 0xE through 0x14: steps the counters of ten entries of the sub-record at +0x28 (func_80068508). At 0x39 and 0x57: its byte +0xD
  * is 1 and 0. From 0x5A through 0x78: the three words +0x68, +0x6C, +0x70 grow by 9 a frame and all three become 0xFF once the first reaches it. */
-void func_8006854C(StateRec *rec) {
-    StateSub *sub;
+void Scene_step_color_ramp(StateRec *rec) {
+    StateSub *scene_sub;
 
     if (rec->busy == 0) {
         func_800680BC(1);
-        sub = PS1_P(StateSub, rec->sub28);
-        sub->b9 = 5;
-        sub->w1C = 0xFE590000;
-        sub->w24 = 0xFF3D0000;
-        sub->bA = 0;
-        sub->b10B = 0;
-        sub->b117 = 0;
-        sub->b143 = -1;
-        sub->b147 = -1;
-        sub->b0 |= 2;
-        sub = PS1_P(StateSub, rec->sub2C);
-        sub->b0 |= 2;
+        scene_sub = PS1_P(StateSub, rec->sub28);
+        scene_sub->b9 = 5;
+        scene_sub->w1C = 0xFE590000;
+        scene_sub->w24 = 0xFF3D0000;
+        scene_sub->bA = 0;
+        scene_sub->b10B = 0;
+        scene_sub->b117 = 0;
+        scene_sub->b143 = -1;
+        scene_sub->b147 = -1;
+        scene_sub->b0 |= 2;
+        scene_sub = PS1_P(StateSub, rec->sub2C);
+        scene_sub->b0 |= 2;
         rec->word64 = 1;
         rec->w74 = 2;
         rec->w70 = 0;
@@ -295,25 +296,25 @@ void func_8006854C(StateRec *rec) {
         rec->w68 = 0;
     }
     if ((u32)(rec->busy - 0xE) < 7) {
-        sub = PS1_P(StateSub, rec->sub28);
-        func_80068508((u8 *)sub, 1);
-        func_80068508((u8 *)sub, 3);
-        func_80068508((u8 *)sub, 6);
-        func_80068508((u8 *)sub, 7);
-        func_80068508((u8 *)sub, 4);
-        func_80068508((u8 *)sub, 0xF);
-        func_80068508((u8 *)sub, 0x10);
-        func_80068508((u8 *)sub, 0x11);
-        func_80068508((u8 *)sub, 0x12);
-        func_80068508((u8 *)sub, 0x13);
+        scene_sub = PS1_P(StateSub, rec->sub28);
+        func_80068508((u8 *)scene_sub, 1);
+        func_80068508((u8 *)scene_sub, 3);
+        func_80068508((u8 *)scene_sub, 6);
+        func_80068508((u8 *)scene_sub, 7);
+        func_80068508((u8 *)scene_sub, 4);
+        func_80068508((u8 *)scene_sub, 0xF);
+        func_80068508((u8 *)scene_sub, 0x10);
+        func_80068508((u8 *)scene_sub, 0x11);
+        func_80068508((u8 *)scene_sub, 0x12);
+        func_80068508((u8 *)scene_sub, 0x13);
     }
     if (rec->busy == 0x39) {
-        sub = PS1_P(StateSub, rec->sub28);
-        sub->bD = 1;
+        scene_sub = PS1_P(StateSub, rec->sub28);
+        scene_sub->bD = 1;
     }
     if (rec->busy == 0x57) {
-        sub = PS1_P(StateSub, rec->sub28);
-        sub->bD = 0;
+        scene_sub = PS1_P(StateSub, rec->sub28);
+        scene_sub->bD = 0;
     }
     if ((u32)(rec->busy - 0x5A) < 0x1F) {
         rec->w68 += 9;
@@ -534,31 +535,32 @@ void func_80068BC0(StateRec *rec) {
 }
 
 /* Two steps keyed on the word at +0x10: at 0 it calls func_800680BC(1), clears the flag bit 1 of the sub-record at +0x24, gives the sub-record at +0x28 state 9 (words +0x1C = 0xFF1F0000, +0x20 = 0xFFFB0000,
- * +0x24 = 0xFE700000, state byte +0xA cleared, halfword +0x56 = 0x400, flag bit 1 set) and sets the flag bit 1 of the one at +0x2C; at 0x32 the sub-record at +0x28 goes to state 0xA (flag bit 1 set). */
+ * +0x24 = 0xFE700000, state byte +0xA cleared, halfword +0x56 = 0x400, flag bit 1 set) and sets the flag bit 1 of the one at +0x2C; at 0x32 the sub-record at +0x28 goes to state 0xA (flag bit 1 set).
+ * The takeoff scene script uses this handler through the table at D_8009039C. */
 void func_80068BE4(StateRec *rec) {
-    StateSub *sub;
-    StateSub *flagged; /* codegen: a second pointer for the +0x24 sub-record, which only gets its flag bit cleared; with `sub` the registers swap (3 differing lines) */
+    StateSub *scene_sub;
+    StateSub *flagged; /* codegen: a second pointer for the +0x24 scene_sub-record, which only gets its flag bit cleared; with `scene_sub` the registers swap (3 differing lines) */
 
     if (rec->busy == 0) {
         func_800680BC(1);
         flagged = PS1_P(StateSub, rec->sub24);
         flagged->b0 &= ~2;
-        sub = PS1_P(StateSub, rec->sub28);
-        sub->b9 = 9;
-        sub->w1C = 0xFF1F0000;
-        sub->w20 = 0xFFFB0000;
-        sub->w24 = 0xFE700000;
-        sub->bA = 0;
-        sub->h56 = 0x400;
-        sub->b0 |= 2;
-        sub = PS1_P(StateSub, rec->sub2C);
-        sub->b0 |= 2;
+        scene_sub = PS1_P(StateSub, rec->sub28);
+        scene_sub->b9 = 9;
+        scene_sub->w1C = 0xFF1F0000;
+        scene_sub->w20 = 0xFFFB0000;
+        scene_sub->w24 = 0xFE700000;
+        scene_sub->bA = 0;
+        scene_sub->h56 = 0x400;
+        scene_sub->b0 |= 2;
+        scene_sub = PS1_P(StateSub, rec->sub2C);
+        scene_sub->b0 |= 2;
     }
     if (rec->busy == 0x32) {
-        sub = PS1_P(StateSub, rec->sub28); /* read again: a local cached across both steps differs by 14 lines */
-        sub->b9 = 0xA;
-        sub->bA = 0;
-        sub->b0 |= 2;
+        scene_sub = PS1_P(StateSub, rec->sub28); /* read again: a local cached across both steps differs by 14 lines */
+        scene_sub->b9 = 0xA;
+        scene_sub->bA = 0;
+        scene_sub->b0 |= 2;
     }
 }
 
@@ -624,51 +626,51 @@ void func_80042314(u8 *);
  * script record's handler (func_80068D64), the fade colour of the bytes +0x68, +0x6C, +0x70 and the word +0x74 (when the word at +0x64 is set), the two per-frame helpers and, at the word +0x14 =
  * 0x4680, the empty handler; when the step is 5 and the fade is over, it prepares the next scene's request block (D_800C3560..D_800C3571), clears the byte +0, queues the read with Cd_enqueue_2,
  * sets bit 0 of the player's flags, and ends with scene flag 0x2EB and the flag 0x55 set. */
-void func_80068DAC(u8 *r) {
+void Scene_step_flutter_takeoff(u8 *rec) {
     /* PS1-layout: the bytes +0, +4, +0x68, +0x6C, +0x70, the halfword +0x74, the words +0xC, +0x14, +0x64, +0xA4 */
-    switch (r[4]) {
+    switch (rec[4]) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
-            r[4]++; /* PS1-layout */
+            rec[4]++; /* PS1-layout */
             Cd_enqueue_4_id(0x2001000B);
         }
         return;
     case 1:
         if (func_8001D878() != 0) {
-            *(s32 *)(r + 0xC) = 0x1E; /* PS1-layout */
-            r[4]++; /* PS1-layout */
+            *(s32 *)(rec + 0xC) = 0x1E; /* PS1-layout */
+            rec[4]++; /* PS1-layout */
         }
         return;
     case 2:
-        *(s32 *)(r + 0xC) -= 1; /* PS1-layout */
-        if (*(s32 *)(r + 0xC) == 0) { /* PS1-layout */
-            r[4]++; /* PS1-layout */
+        *(s32 *)(rec + 0xC) -= 1; /* PS1-layout */
+        if (*(s32 *)(rec + 0xC) == 0) { /* PS1-layout */
+            rec[4]++; /* PS1-layout */
             func_80017C30(2);
         }
         return;
     case 3:
-        func_80068CE0((StateRec *)r);
-        r[4]++; /* PS1-layout */
+        func_80068CE0((StateRec *)rec);
+        rec[4]++; /* PS1-layout */
         /* fall through */
     case 4:
-        if (D_80098A72[0] == 0 && (*PS1_P(u8, *(u32 *)(r + 0xA4)) == 0xFF || func_8001DE84() != 0)) { /* PS1-layout */
+        if (D_80098A72[0] == 0 && (*PS1_P(u8, *(u32 *)(rec + 0xA4)) == 0xFF || func_8001DE84() != 0)) { /* PS1-layout */
             func_80017C30(0xA);
-            r[4]++; /* PS1-layout */
+            rec[4]++; /* PS1-layout */
         }
         /* fall through */
     case 5:
-        func_80068D64(r);
-        if (*(s32 *)(r + 0x64) != 0) { /* PS1-layout */
+        func_80068D64(rec);
+        if (*(s32 *)(rec + 0x64) != 0) { /* PS1-layout */
             /* PS1-layout: the fade colour bytes +0x68, +0x6C, +0x70 and the halfword +0x74 */
-            func_80068120(r[0x68], r[0x6C], r[0x70], *(u16 *)(r + 0x74));
+            Scene_draw_color_overlay(rec[0x68], rec[0x6C], rec[0x70], *(u16 *)(rec + 0x74));
         }
         func_8001EC0C();
         func_8001F070();
-        if (*(s32 *)(r + 0x14) == 0x4680) { /* PS1-layout */
+        if (*(s32 *)(rec + 0x14) == 0x4680) { /* PS1-layout */
             func_80068DA4();
         }
-        if (r[4] == 5 && D_80098A72[0] == 0) { /* PS1-layout */
+        if (rec[4] == 5 && D_80098A72[0] == 0) { /* PS1-layout */
             D_800C356C[0] = 2;
             D_800C356E[0] = 0x1B;
             D_800C356F[0] = 6;
@@ -679,7 +681,7 @@ void func_80068DAC(u8 *r) {
             D_800C356D[0] = 0;
             D_800C3571[0] = 0xFF;
             D_800C3570[0] = 2;
-            r[0] = 0; /* PS1-layout */
+            rec[0] = 0; /* PS1-layout */
             Cd_enqueue_2(0, 1, 0);
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
             func_80042314(D_800B51B0);

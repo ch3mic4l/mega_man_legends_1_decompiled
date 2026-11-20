@@ -21,12 +21,12 @@ become C in `src/main/game*.c`. Evidence is from the pinned `bin/gcc-2.7.2-psx/c
   | Unit | Range (vram) | Object |
   |---|---|---|
   | main | `0x80010000`..`0x800114a0` | the 13 `game*.c` files (game jump tables, the two blobs; table below) |
-  | main | `0x800114a0`..`0x800114b8` | `game_envelope.c` (one jump table, `func_80068DAC`) |
+  | main | `0x800114a0`..`0x800114b8` | `game_envelope.c` (one jump table, `Scene_step_flutter_takeoff`) |
   | main | `0x800114b8`..`0x80011c90` | `psyq_rodata` (library strings and tables) |
   | LOGO | `0x80010000`..`0x80010018` | `main.c` (one game jump table) |
   | LOGO | `0x80010018`..`0x800107e8` | `psyq_rodata` |
 
-  The boundaries come from which function each symbol is referenced from (`game*.c` functions, `func_80068DAC`,
+  The boundaries come from which function each symbol is referenced from (`game*.c` functions, `Scene_step_flutter_takeoff`,
   everything else in `psyq_text.s`).
 - LOGO's `logo_main` (`0x800107e8`, 0x104 bytes) used to sit inside the `rodata` segment as data words; the C
   segment now starts there (`func_800107e8` is one more `INCLUDE_ASM`, 34 LOGO functions).
@@ -139,7 +139,7 @@ What it does to the rules that used to block functions:
 original in those four bytes only, so the table and all `.rodata` were at the right addresses. The text cuts cannot be
 proven this way (byte-neutral).
 
-`game_envelope.c` (`func_80068DAC`, table at 0x800114a0, 0 mod 8) has no such limit; nor has LOGO (`-G0`, source
+`game_envelope.c` (`Scene_step_flutter_takeoff`, table at 0x800114a0, 0 mod 8) has no such limit; nor has LOGO (`-G0`, source
 order, one table at 0x80010000).
 
 Known display issue (unfixed): `tools/diff.py` can report one differing line for a jump-table function that matches in
