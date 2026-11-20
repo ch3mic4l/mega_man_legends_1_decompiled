@@ -7174,6 +7174,14 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 ## m7-censusnear4 r1
 
 - st1c `func_80102E3C` names its parameter `actor` and local `motion`. It is state 0 of `D_80104478`. State 2 releases the actor to the 0x3C0-byte pool. The kind's identity is unresolved, so the function keeps its machine name.
+## m7-incview1 r1
+- main `Cd_enqueue_4_id` (MATCHING): the name, its comment and its locals (`node`, `sel`, `idx`, `flag`, `words`) stand. The new
+  type `CdChunkRange` names the 12-byte record at 0x800989B8: `id` (the chunk id queued last), `start` and `end` (the range of
+  the request that was current then; bit 30 of `end` is the re-queue flag `Cd_supervise` tests). The global keeps `D_800989B8`:
+  a new name would change splat's labels for the asm still `INCLUDE_ASM`, so it stays a proposal: `Cd_chunk_range`.
+- st05 `func_80117380` (MATCHING): parameter `obj`, local `fix` (the copy of the fixed-point position handed to func_8002FFC4).
+  The kind type is `St05HomeRec`, and its field `home` (0x374) is the position taken at init. The function keeps its `func_` name:
+  it is state 0 of `D_80131830`, and what the kind is in the game has not been read.
 ## m7-retry44m r1
 - main `Moji_draw_DD_list_cursor` (was `func_80058F18`, MATCHING in this task): the proposed name taken now that the function is plain C
   (symbols file, the C, `include/mojislot.h`, the test file `src/pc/functest/Moji_draw_DD_list_cursor.c` and its registry row). Short

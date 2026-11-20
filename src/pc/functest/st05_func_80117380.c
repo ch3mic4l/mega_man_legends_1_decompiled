@@ -1,5 +1,6 @@
 /* DATA-OK: synthetic record images and scripted callee effects, derived by hand from the asm; no game data. */
-/* Equivalence test of st05's func_80117380 (text_80116F7C.c, FUNCTIONAL): the record set-up. Modelled from the asm, in its order:
+/* Equivalence test of st05's func_80117380 (text_80116F7C.c; MATCHING since m7-incview1, restored by m7-incview1fix r1 while the
+ * promotion is in review): the record set-up. Modelled from the asm, in its order:
  * lbu/ori 2/sb +0; jal func_8002F9C4(rec, 0); sw 0x02000200 at +0x158, sw 0x200 at +0x15C, sh 0x4210 at +0x15E, sh 0 at +0x368,
  * sw 0 at +0x36C; the words +0x1C..+0x28 (read after the call) copied to a stack buffer; 8 bytes +0x14..+0x1B copied to +0x374;
  * jal func_8002FFC4(rec + 0x374, the stack buffer, lh +0x56, 0x100, 0, 0); sh 0x80 at +0x6E/+0xB0/+0xB2, sw &D_8013184C at +0x78,
@@ -7,7 +8,12 @@
  * jal func_80117490(rec). All four callees are recording doubles (order, arguments, the record at each call; func_8002FFC4 through
  * its own hook, which copies the 16-byte buffer it is given). func_8002F9C4 rewrites the fields read after it (+0x14..+0x2B, +0x56)
  * and writes junk over every later store, func_8002FFC4 junk over the stores after it, so a read or store moved across a call
- * shows. Cases: angle signs and the 16-bit top, the copied bytes' ends. */
+ * shows. Cases: angle signs and the 16-bit top, the copied bytes' ends. Real-callee cases (m7-incview1fix r1, finding 2): the hook
+ * records the call and forwards to the real func_8002FFC4, which indexes fix[0..2] and, through func_80030150, pos[0..2] (the
+ * StgPos32Arr / StgPosArr values arrays). Offset_rotate_y runs for real; its ApplyMatrixLV is hooked (the libgte HLE's sine table
+ * is not in the fixture's RAM): the hook checks the local offset (0, 0, -0x100000: forward 0x100, 20.12 to 16.4, negated) and returns
+ * a distinct offset per coordinate (with and without bit 15 carries), so the expected +0x374 halfwords are (fix[i] + off[i]) rounded
+ * to the top half, each from its own index, and +0x37A is kept. */
 #include "ftcov.h"
 #include "common.h"
 #include "ovl/stgrec.h"
@@ -56,12 +62,28 @@ static long long effect(unsigned n, int kind, long long a, long long b, long lon
     return 0;
 }
 
+void __real_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
+static int ffc4_real; /* forward to the real callee after recording */
+static const s32 real_off[2][3] = {{0x23456, -0x18000, 0x7FFF8}, {-0x10000, 0x48000, -0x2C001}};
+static unsigned real_case, apply_calls;
+static VECTOR *h_apply(MATRIX *m, VECTOR *in, VECTOR *out) {
+    (void)m;
+    apply_calls++;
+    FT_CHECK(in->vx == 0 && in->vy == 0 && in->vz == -0x100000);
+    out->vx = real_off[real_case][0];
+    out->vy = real_off[real_case][1];
+    out->vz = real_off[real_case][2];
+    out->pad = 0;
+    return out;
+}
+
 static void h_ffc4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
     ffc4_a = a;
     ffc4_b = b;
     ffc4_c = c;
     memcpy(ffc4_fix, fix, sizeof ffc4_fix);
     ftc_hook(K_FFC4, (long long)(intptr_t)pos, 0, ang); /* the buffer is the caller's stack: its contents are compared */
+    if (ffc4_real) __real_func_8002FFC4(pos, fix, ang, a, b, c);
 }
 
 void functest_st05_func_80117380(void) {
@@ -72,11 +94,15 @@ void functest_st05_func_80117380(void) {
     memcpy(saved, r, sizeof saved);
     s2[3].val = PS1_A(ps1ram + 0x13184Cu); /* &D_8013184C (overlay data lives in ps1ram) */
     ft_hook_func_8002FFC4 = h_ffc4;
-    for (i = 0; i < 6; i++) for (k = 0; k < 4; k++, n++) {
+    for (i = 0; i < 8; i++) for (k = 0; k < 4; k++, n++) {
+        ffc4_real = i >= 6;
+        real_case = i == 7;
+        ft_hook_ApplyMatrixLV = ffc4_real ? h_apply : NULL;
+        apply_calls = 0;
         for (q = 0; q < sizeof e14; q++) e14[q] = (u8)(0x31 * n + 7 * q + 1);
         if (k == 1) memset(e14, 0xff, sizeof e14);
         if (k == 2) e14[0] = e14[7] = e14[8] = e14[23] = 0x80;
-        e56 = hv[i];
+        e56 = i < 6 ? hv[i] : (i == 6 ? 0 : 0x400);
         ftc_fill(init, sizeof init, n);
         init[0] = (u8)(n * 0x55); /* PS1-layout: bit 1 set and clear */
         memcpy(at1, init, sizeof at1);
@@ -90,6 +116,13 @@ void functest_st05_func_80117380(void) {
         put(at2, s1, NS(s1), 0);
         memcpy(at2 + 0x374, e14, 8);
         memcpy(ex, at2, sizeof ex); /* func_8002FFC4's effect, then the stores after it */
+        if (ffc4_real) { /* PS1-layout: the real callee's three rounded halfwords at +0x374, +0x376, +0x378 */
+            for (q = 0; q < 3; q++) {
+                s32 v = (s32)ftc_get32(e14, 8 + 4 * q);
+                v += real_off[real_case][q];
+                ftc_put16(ex, 0x374 + 2 * q, (u32)((v >> 16) + ((v >> 15) & 1)));
+            }
+        }
         put(ex, s2, NS(s2), 1);
         put(ex, s2, NS(s2), 0);
         memcpy(r, init, sizeof init);
@@ -111,7 +144,10 @@ void functest_st05_func_80117380(void) {
         FT_CHECK(memcmp(ftc_log[2].snap, ex, sizeof ex) == 0);
         FT_CHECK(memcmp(ftc_log[3].snap, ex, sizeof ex) == 0);
         FT_CHECK(memcmp(r, ex, sizeof ex) == 0);
+        FT_CHECK(apply_calls == (ffc4_real ? 1u : 0u));
     }
+    ffc4_real = 0;
+    ft_hook_ApplyMatrixLV = NULL;
     ft_hook_func_8002FFC4 = NULL;
     memcpy(r, saved, sizeof saved);
 }

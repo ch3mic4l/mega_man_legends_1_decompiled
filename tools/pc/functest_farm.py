@@ -40,7 +40,7 @@ failed: ...` (the prefix can never be mistaken for a local run's `pc-functest: P
 over 4-7 min, each timed out or ssh's exit 255 with a network error; an ssh config, key or host key error is exit 2 at once, never a local run) or this run's
 jobs are all still queued `--farm-wait` (at least 7200 s, the default) after the submit (the observed wait: `farm nodes`/`farm ls` give no honest wait estimate).
 Then this run's jobs are cancelled, the window is looked at again (closed during the cleanup: exit 2, no local run) and the functions run here (functest_par's
-runner, nice 19, at most 8 jobs) after `functest_farm: local window (REASON), running locally -j N`; the line says `pc-functest LOCAL: ...; REASON)` or
+runner, nice 19, at most 8 jobs, --local-timeout and its caps, not the farm's --timeout) after `functest_farm: local window (REASON), running locally -j N`; the line says `pc-functest LOCAL: ...; REASON)` or
 `pc-functest LOCAL QUICK: ...`, REASON `window + farm wait Nh` or `window + farm unreachable`. Outside the window it never runs here: an unreachable farm is exit 2
 and a long wait goes on waiting (until --deadline). $LOCAL_WINDOW_NOW sets the window's clock. TEST ONLY (never in production): FUNCTEST_FARM_TEST_FORCE_FULL=1
 takes the jobs as queued for the whole --farm-wait, FUNCTEST_FARM_TEST_CLOCK=S moves the queued wait's clock S seconds per look.
@@ -94,16 +94,19 @@ MAX_ACTIVE_JOBS = 24                # per run, even if all land on one node; lea
 MIN_JOB = 30.0                      # seconds of estimated work per job, at least (the farm guide: about 30 s: a job costs ~1 s to start)
 SCALE = 0.03                        # first run: the local (load-inflated) seconds times this (measured 2026-10-23: 0.0125 plain, 0.027 sanitized)
 MEM_PLAIN, MEM_SAN, MEM_CAP = "256M", "512M", "6G"      # peaks measured on big-box: 22 MB plain, 63 MB sanitized for the longest function
-TIMEOUT = 1800.0
+TIMEOUT = 3600.0                    # a function's farm cap (m7-fttimeout4, user 2026-11-19: 1800 -> 3600; newfarm under load ran func_80038894 sanitized
+                                    # for over 3600 s that big-box ran in 33-74 s; local functest_par keeps its own 1800)
 LEGACY_TIMES_CAP = 1800             # historical default; bare numbers carry no outcome or cap
 CAP_FACTOR = 8.0                    # --cap-times: a function's cap = this times its plain farm seconds, at least --timeout (measured 2026-11-07: sanitized/plain up to
                                     # 4.4x on the same farm, 1117 s plain -> over 1800 s sanitized; 8 leaves room for a plain run on a Ryzen machine and a sanitized one on dl360)
 RERUN_CAP_FACTOR = 2               # a clean timeout's rerun: this times the function's own cap (m7-fttimeout2: gates 146/147/149 timed out five sanitized
                                     # functions at 1800 s under farm load that gate 148 passed under it on a quieter farm; the same cap again only times out again,
-                                    # and 2x leaves -t (3600 + RERUN_MARGIN) inside a 4 h --deadline after a first wave of up to ~2.5 h)
+                                    # m7-fttimeout4: at the 3600 s cap 2x is 7200 s, -t 7500 s, inside an 8 h --deadline after a first wave of up to ~5 h)
 RERUN_MARGIN = 300                  # a rerun job's -t = its raised cap + this (timeout -k 10, the job's start and the result write; bounded: no estimate term,
                                     # since a timed-out function's estimate is unknown and its own cap already bounds it)
-DEADLINE = 14400.0                  # 4 h: a deadline is for a hung farm, not a busy one (user 2026-10-24: longer runs are fine); a crowded farm with dl360 doing a share has taken 1900 s
+DEADLINE = 28800.0                  # 8 h (m7-fttimeout4, user 2026-11-19; was 4 h): a deadline is for a hung farm, not a busy one (user 2026-10-24: longer runs are fine); a crowded farm with dl360 doing a share has taken 1900 s
+LOCAL_TIMEOUT = fp.TIMEOUT          # --local-in-window's fallback on this machine keeps the pre-m7-fttimeout4 policy (review r1): a function 1800 s,
+LOCAL_DEADLINE = 14400.0            # its adaptive caps at most the old 4 h --deadline; make pc-san-test-farm passes its own old values (san_test.py)
 MIXED_CPU_SLOWDOWN = 3              # Allow up to 3x estimated work time when the farm can use older CPUs.
 WAIT_SECS = 300
 NODE_START_ERROR = re.compile(r"OCI runtime error|\bcrun:|(?:keyring.*quota|quota.*keyring)", re.I)
@@ -1352,6 +1355,10 @@ def parse(argv):
     ap.add_argument("--times", default=None, help="the local run's seconds per function, the first run's estimates (default beside the binary: functest-times.json)")
     ap.add_argument("--farm-times", default=None, help="the farm run's seconds per function, kept after a complete run, inside build/ (default beside the binary: functest-farm-times.json)")
     ap.add_argument("--timeout", type=float, default=TIMEOUT, help="wall-clock seconds per function, the least cap with --cap-times (default %(default)s)")
+    ap.add_argument("--local-timeout", type=float, default=LOCAL_TIMEOUT, help="with --local-in-window: the local fallback's --timeout, the least cap with --cap-times "
+                    "(default %(default)s, functest_par's own; the farm's --timeout is not used here)")
+    ap.add_argument("--local-deadline", type=float, default=LOCAL_DEADLINE, help="with --local-in-window and --cap-times: the local fallback's largest cap "
+                    "(default %(default)s, the pre-m7-fttimeout4 --deadline)")
     ap.add_argument("--list-timeout", type=float, default=fp.LIST_TIMEOUT, help="wall-clock seconds for `--list` (default %(default)s)")
     ap.add_argument("--cap-times", default=None, metavar="FILE", help="a times file of the plain build (build/pc/functest-farm-times.json): each function's "
                     "timeout becomes --cap-factor times its seconds there, at least --timeout (make pc-san-test-farm passes it; default: --timeout for every function)")
@@ -1408,8 +1415,12 @@ def parse(argv):
         ap.error(f"--mem {a.mem[:20]!r}: expected a size such as 256M, at most {MEM_CAP}")
     if a.gc is not None and a.gc < 1:
         ap.error("--gc N: N must be at least 1")
-    if a.min_job <= 0 or a.max_jobs < 1 or a.max_jobs > 64 or a.timeout <= 0 or a.deadline <= 0 or a.scale <= 0 or a.mem_gb < 0 or a.cap_factor <= 0:
-        ap.error("--min-job, --timeout, --deadline, --scale and --cap-factor must be positive, --max-jobs 1..64, --mem-gb not negative")
+    # finite as well as positive (review r1 of m7-fttimeout4fix): `inf` would disable a timeout, `nan` passes `<= 0` and breaks caps_for
+    positive = (a.min_job, a.timeout, a.deadline, a.local_timeout, a.local_deadline, a.scale, a.cap_factor)
+    if not all(math.isfinite(v) and v > 0 for v in positive) or a.max_jobs < 1 or a.max_jobs > 64 \
+            or not (math.isfinite(a.mem_gb) and a.mem_gb >= 0):
+        ap.error("--min-job, --timeout, --deadline, --local-timeout, --local-deadline, --scale and --cap-factor must be finite and positive, "
+                 "--max-jobs 1..64, --mem-gb finite and not negative")
     a.ssh = shlex.split(a.ssh)
     return a
 
@@ -1423,10 +1434,12 @@ def run_local(a, names, binary, mem, quick, fail_on, san_env, full, why):
     if times_file is None:
         print(f"functest_farm: --times {a.times} is not a file inside {fp.BUILD_DIR.resolve()}", file=sys.stderr)
         return 2, None
+    # the local policy, not the farm's (review r1 of m7-fttimeout4): --local-timeout and caps from it, at most --local-deadline
+    caps = caps_for(names, load_farm_estimates(a.cap_times), a.local_timeout, a.cap_factor, a.local_deadline) if a.cap_times else {}
     os.environ.update(san_env)
     try:
         with fp.Supervisor() as sup:
-            code, line = fp.run(sup, names, binary, jobs, a.timeout, mem, a.verbose, times_file, quick=quick, fail_on=fail_on, full=full, caps=getattr(a, "caps", None))
+            code, line = fp.run(sup, names, binary, jobs, a.local_timeout, mem, a.verbose, times_file, quick=quick, fail_on=fail_on, full=full, caps=caps)
     except OSError as e:
         print(f"functest_farm: local run: {e}", file=sys.stderr)
         return 2, None

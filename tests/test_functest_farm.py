@@ -768,6 +768,17 @@ def test_default_deadline_is_for_a_hung_farm_not_a_busy_one():
     assert ff.DEADLINE >= 4 * 3600
 
 
+def test_farm_caps_fit_a_loaded_newfarm():
+    """m7-fttimeout4 (user 2026-11-19): a function's farm cap 3600 s, its timeout rerun 2x = 7200 s (-t 7500 s), the whole run 8 h; the rerun of a
+    first-wave timeout still fits after a first wave of up to ~5 h. Gate 150's `no rerun ... -t 23522s` was the pre-fttimeout2 -t, ceil(cap + 4 * slow *
+    estimate + 120) with slow = 3 (1800 + 12 x 1800.1 + 120; that the estimate was a timeout's seconds is an inference); the -t is now the raised cap + RERUN_MARGIN alone."""
+    assert ff.TIMEOUT == 3600 and ff.DEADLINE == 8 * 3600
+    caps = ff.rerun_caps({"f": int(ff.TIMEOUT)}, ff.DEADLINE - 5 * 3600)
+    assert caps == {"f": 7200} and ff.rerun_seconds(caps) == {"f": 7200 + ff.RERUN_MARGIN}
+    assert ff.rerun_caps({"f": 3600}, 3600 + ff.RERUN_MARGIN) == {}                  # no room to raise: no rerun, never a shorter one
+    assert ff.caps_for(["f"], {}, ff.TIMEOUT, ff.CAP_FACTOR, ff.DEADLINE) == {"f": 3600}
+
+
 def test_run_folders_are_not_under_the_toolchain_folder():
     assert ff.RUNS_DIR == "/farm/home/chris/ftruns"
     assert not (ff.RUNS_DIR + "/").startswith("/farm/home/chris/mml/")       # a job in /farm/home/chris/mml (permjob.sh) must not find an mml/ folder on the node
@@ -1501,6 +1512,63 @@ def test_forced_wait_inside_the_window_runs_locally(env, capsys, monkeypatch):
     monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
     assert env.run("--local-in-window", "--avx2") == 0
     assert_ran_locally(env, capsys, "window + farm wait 2.0h (forced: FUNCTEST_FARM_TEST_FORCE_FULL=1)")
+
+
+def spy_local_run(monkeypatch):
+    """Record the timeout and caps functest_par.run receives in a local fallback, then run it as before."""
+    seen, real = [], ff.fp.run
+
+    def spy(sup, names, binary, jobs, timeout, *rest, caps=None, **kw):
+        seen.append((timeout, dict(caps or {})))
+        return real(sup, names, binary, jobs, timeout, *rest, caps=caps, **kw)
+    monkeypatch.setattr(ff.fp, "run", spy)
+    return seen
+
+
+def test_the_local_fallback_keeps_the_local_timeout_policy(env, capsys, monkeypatch):
+    """Review r1 of m7-fttimeout4: the farm's raised 3600 s --timeout never reaches the local fallback; it keeps functest_par's 1800 s."""
+    assert ff.LOCAL_TIMEOUT == ff.fp.TIMEOUT == 1800 and ff.LOCAL_DEADLINE == 14400 and ff.TIMEOUT == 3600
+    a = ff.parse([])
+    assert (a.timeout, a.local_timeout, a.local_deadline, a.deadline) == (3600, 1800, 14400, 28800)
+    monkeypatch.setenv("FUNCTEST_FARM_TEST_FORCE_FULL", "1")
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    seen = spy_local_run(monkeypatch)
+    assert env.run("--local-in-window", "--avx2") == 0              # the harness's farm --timeout 20 is not passed on: the local default 1800
+    assert seen == [(1800, {})]
+    assert_ran_locally(env, capsys, "window + farm wait 2.0h (forced: FUNCTEST_FARM_TEST_FORCE_FULL=1)")
+
+
+def test_the_sanitized_local_fallback_gets_its_own_timeout_and_cap_ceiling(env, capsys, monkeypatch):
+    """--san --cap-times: the fallback's caps are --cap-factor x the plain seconds, at least --local-timeout, at most --local-deadline (the farm's
+    --timeout and --deadline bound only the farm run)."""
+    monkeypatch.setenv("FUNCTEST_FARM_TEST_FORCE_FULL", "1")
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    times = env.state / "plain-times.json"
+    times.write_text(json.dumps({"f_a": 0.5, "f_b": 2.0, "f_c": 100.0}))
+    seen = spy_local_run(monkeypatch)
+    assert env.run("--local-in-window", "--avx2", "--cap-times", str(times), "--local-timeout", "7", "--local-deadline", "50", san=True) == 0
+    assert seen[0][0] == 7
+    assert {n: c for n, c in seen[0][1].items() if n in ("f_a", "f_b", "f_c")} == {"f_a": 7, "f_b": 16, "f_c": 50}
+    assert all(c == 7 for n, c in seen[0][1].items() if n not in ("f_a", "f_b", "f_c"))
+    capsys.readouterr()
+
+
+@pytest.mark.parametrize("opt", ["--local-timeout", "--local-deadline"])
+@pytest.mark.parametrize("bad", ["0", "-1", "inf", "nan"])
+def test_local_fallback_limits_must_be_positive(env, capsys, opt, bad):
+    with pytest.raises(SystemExit) as e:
+        env.run("--local-in-window", opt, bad)
+    assert e.value.code == 2
+    assert "--local-timeout, --local-deadline, --scale and --cap-factor must be finite and positive" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("opt", ["--timeout", "--deadline", "--min-job", "--scale", "--cap-factor", "--mem-gb"])
+@pytest.mark.parametrize("bad", ["inf", "nan"])
+def test_float_limits_must_be_finite(env, capsys, opt, bad):
+    with pytest.raises(SystemExit) as e:
+        env.run(opt, bad)
+    assert e.value.code == 2
+    assert "must be finite and positive" in capsys.readouterr().err
 
 
 def test_forced_wait_outside_the_window_stays_on_the_farm(env, capsys, monkeypatch):
