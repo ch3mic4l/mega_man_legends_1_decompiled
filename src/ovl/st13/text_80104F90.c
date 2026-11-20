@@ -4239,7 +4239,7 @@ void Stg_actor_variant_init(StgRec *actor) {
     actor->f1DC = 0;
     actor->f1D8 = 0;
     actor->f1DD = 0x1E;
-    ((u8 *)&actor->f66)[1] = 0;
+    ((u8 *)&actor->f66)[1] = 0; /* PS1-layout: the high byte of f66 (+0x67) */
     actor->fCA = 0;
     actor->fC8 = type_flags;
     func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
