@@ -1281,8 +1281,7 @@ void func_80112E80(StgRec *rec) {
 
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL for one commit (m7-ps1split2 r1): the naming pass and formlint's plain forms go in before the re-promotion. */
+/* FAKEMATCH(ps1-split, frame-pad, edited body): the identity words go over the MATRIX at +0x18 through PS1_SET_HALF_PAIR_WORD and, for m[2][2] and the MATRIX padding, PS1_SET_HALF_PAD_WORD (a store into MATRIX padding, refused 2026-11-10; R1, user 2026-11-19); sc, res, rot and mul are frame slots of the same-file sibling func_80112D14 (frame-pad); functest st00_func_80112F70 */
 void func_80112F70(StgRec *rec) {
     MATRIX *matrix = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout: the record's MATRIX at 0x18..0x37 (func_80112E80 builds it with MulMatrix0) */
     StgRec *actor = PS1_P(StgRec, D_800C4C6C[0]);
@@ -1310,9 +1309,6 @@ void func_80112F70(StgRec *rec) {
     rec->f38.z = actor->f180[0].vz;
     rec->f40 = 0x02808080;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112F70);
-#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA10 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void func_80113010(StgRec *obj) {

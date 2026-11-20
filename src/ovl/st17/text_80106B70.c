@@ -58,8 +58,7 @@ extern u8 D_800C4C48[];
  * 3: fAD = 0xFF; on byte 4 / word 0xA, f08++.
  * 4: byte 5 / word 1: func_80106EBC(.., 3); byte 5 / word 0x1E: func_80106E94(.., 3). Then fA4 3, 0x11, 0x19, 0x20 sets scene byte +7 to 1, 2, 3, 4.
  * Finally func_80106EE4(rec, table); if fAC != fAD, func_800322A8(rec, fAC, table f02), else func_80032488(rec). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL for one commit (m7-ps1split2 r1): the naming pass and formlint's plain forms go in before the re-promotion. */
+/* FAKEMATCH(ps1-split, edited body): the scene byte +7 (the top byte of SceneRec f04, the state word) goes in through PS1_SET_WORD_BYTE (a byte store inside a declared word, R1, user 2026-11-19); byte +9 and the counter word as SceneRec f09 / f10 (no hand casts); functest st17_func_80106B70 */
 void func_80106B70(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgTabRec *tab;
@@ -148,9 +147,6 @@ void func_80106B70(ObjHdr *h) {
     }
     func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80106B70", func_80106B70);
-#endif
 
 extern u32 D_8011B5A4[];
 /* Resets the first script cursor: fE = 0, fC = 0, fD = -1, f04 = D_8011B5A4[script_index]. */

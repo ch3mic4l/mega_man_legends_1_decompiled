@@ -817,8 +817,7 @@ void func_80108504(u8 *arg0, u8 *arg1);
  * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, f78, f44, f46, f48, f0C, f0D = 0, func_801084C4(t, 0), func_801084E4(t, 0), func_800322A8(rec, 3, 0), f08++.
  * 1 and 3: func_80032488(rec). 2: nothing.
  * Then by the scene word at +0x10: 0xA, 0x69: func_801084E4(t, 1); 0x55: func_801084E4(t, 0) and func_801084C4(t, 1); 0x96: func_801084E4(t, 0); 0xA0, 0xAA: func_801084C4(t, 1). Then func_80108504(rec, t). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL for one commit (m7-ps1split2 r1): the naming pass and formlint's plain forms go in before the re-promotion. */
+/* FAKEMATCH(D7, edited body): sc, the scene base, is formed before the switch and read after its calls (D7, refused 2026-11-02); the +0x15C word goes through STG_SET_SCALEZ_COLOUR (11-07), the scene word as SceneRec f10, t as the f4E0 area (no hand casts); functest st17_func_80108668 */
 void func_80108668(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u8 *tab;
@@ -875,9 +874,6 @@ set_second:
     }
     func_80108504((u8 *)obj, tab);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108668);
-#endif
 
 /* State handler of a stage object (kind not known): copies pos/fix/rot to their previous-frame copies, then by mode f08: 0 sets
  * mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, clears the work fields, starts animation 1 and advances f08;
