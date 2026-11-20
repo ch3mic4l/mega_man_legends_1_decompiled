@@ -262,15 +262,13 @@ void func_8010CA38(StgRec *obj) {
  * func_8010D4B4 says so, 3 waits for the player's record, puts it in pose 3 (f448 0x30) and holds it, 5 and 8 start the second and third animations and wait
  * for the scene flag, 6 and 9 run an animation to its end (fA7 negative), 7 leaves through the door selected by f0D (0: a map jump with the byte f0E,
  * 1: a jump with 0, bit 0x80: a timed leave of ((f0D & 0x7F) << 8 | f0E) frames, else a leave to the place f0E unless it is -1, after the sound 0x400 + f0C), and 10
- * frees the player (func_80042314) and goes back to state 1. After the switch the object's draw record is queued (func_800341BC) and the word at +0x320 cleared.
- * MATCHING since m7-stagerule1 (F268): the C of st00 func_80106B10 (identical asm), measured in place with tools/diff.py; no functest (the old
- * FUNCTIONAL body was proven by byte identity). */
-/* FUNCTIONAL: the player word +0xC is cleared by a cast word store over the u8 fields f0C..f0F (refused 2026-11-04, a UB-class cast store; re-tiered m7-fakematch3, as st00 func_80106B10); equivalence test src/pc/functest/st1a_func_8010CBD4.c. */
+ * frees the player (func_80042314) and goes back to state 1. After the switch the object's draw record is queued (func_800341BC) and the word at +0x320 cleared. */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: The state 7 multiply followed by division only recreates scheduling. */
 void func_8010CBD4(StgRec *rec) {
-    u8 *grp = (u8 *)rec + 0x308; /* PS1-layout: the group, flags at +0 and the effect word at +0x18 */
+    StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 next; /* a byte, as in st00 func_80106B10 */
+    u8 next;
 
     switch (rec->f08) {
     case 0:
@@ -282,7 +280,7 @@ void func_8010CBD4(StgRec *rec) {
             func_800322A8((u8 *)rec, 0, 0);
         } else {
             func_800322A8((u8 *)rec, 2, 0x10);
-            *(u16 *)grp |= 2;
+            grp->f308 |= 2;
         }
         rec->f08 = rec->f08 + 1;
         /* fallthrough */
@@ -301,7 +299,7 @@ void func_8010CBD4(StgRec *rec) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
-            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the word +0xC */
+            PS1_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             func_8002EE90(0x3FE, 1);
             next = rec->f08 + 1;
             rec->f00 = rec->f00 | 1;
@@ -313,7 +311,7 @@ void func_8010CBD4(StgRec *rec) {
         rec->f08 = rec->f08 + 1;
         break;
     case 5:
-        if (!(*(u16 *)grp & 2)) {
+        if (!(grp->f308 & 2)) {
             func_800322A8((u8 *)rec, 1, 0);
             func_8001A050(0x103, &rec->pos);
         } else {
@@ -332,8 +330,7 @@ void func_8010CBD4(StgRec *rec) {
             } else if (v & 0x80) {
                 s32 n = ((v & 0x7F) << 8) | rec->f0E;
 
-                n = n * 10;
-                func_8005C150(2, 1, n / 10, 0);
+                func_8005C150(2, 1, n, 0);
                 func_8001DA8C((s8)rec->f0C + 0x400);
             } else if ((s8)rec->f0E == -1) {
                 func_8005C150(2, 2, 0, 0);
@@ -357,7 +354,7 @@ void func_8010CBD4(StgRec *rec) {
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        if (!(*(u16 *)grp & 2)) {
+        if (!(grp->f308 & 2)) {
             func_800322A8((u8 *)rec, 2, 0);
             func_8001A050(0x104, &rec->pos);
         } else {
@@ -377,13 +374,13 @@ void func_8010CBD4(StgRec *rec) {
         func_80042314((u8 *)pl);
         pl->f184 = 0;
         pl->f00 = pl->f00 | 2;
-        *(u16 *)grp &= 0xFFFD;
+        grp->f308 &= 0xFFFD;
         rec->f08 = 1;
         break;
     }
     func_80051B68((u8 *)rec, 1, 0, 0);
-    func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, grp + 0x18, 0x04000000, 0, 0x80); /* PS1-layout */
-    *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
+    func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, (u8 *)&grp->f320, 0x04000000, 0, 0x80); /* PS1-layout */
+    STG_SET_HALF_PAIR(grp->f320.vx, grp->f320.vy, 0, 0);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010CBD4);

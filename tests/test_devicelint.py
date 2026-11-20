@@ -1773,6 +1773,11 @@ def test_d17_a_marker_accepts_only_its_own_class():
     assert rules(marked("D7", both)) == ["D1"]
 
 
+def test_d17_accepts_ps1_varargs_without_suppressing_other_findings():
+    assert rules(marked("ps1-varargs, edited body", "    a->f00 = 1;")) == []
+    assert rules(marked("ps1-varargs, edited body", D1_BODY)) == ["D1"]
+
+
 @pytest.mark.parametrize("cls", ["D14", "D16", "cast-read", "f15C-union", "scalar-extern", "unset-local", "bound-overrun",
                                  "unprototyped-args", "narrow-param"])
 def test_d17_an_excluded_class_is_flagged_even_when_marked(cls):

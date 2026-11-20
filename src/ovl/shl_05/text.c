@@ -73,9 +73,7 @@ PS1_LAYOUT(StgDisp, 0x9A);
  * on an immediate contact. The flags byte at +0 is stored back unchanged
  * (STG_REWRITE_FLAGS, user ruling 2026-11-10, question 25). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: matches, but the word clear at +0xC8 is a hand-written cast store across
- * StgRec padC8/fCA/padCB (refused 11-08). It waits for the +0xC8 conversion (split
- * fields plus a word-clear macro, lane6); docs/hard-m7-rul28b.md. */
+/* FUNCTIONAL: The signed player selector at +0x51E needs a proved 0..7 range for the tuning table. */
 typedef union { StgPos point; s16 values[4]; } Shl05Pos;
 typedef union { StgPos32 point; s32 values[4]; } Shl05Fix;
 typedef struct { u8 prefix[0x14]; Shl05Pos pos; Shl05Fix fix; Shl05Pos previous_pos; Shl05Fix previous_fix; } Shl05Motion;
@@ -95,7 +93,7 @@ void Shl05_initialize_shot(StgRec *shot) {
     shot->state = 0;
     shot->f0E = 0;
     shot->fC4 = 0;
-    *(u32 *)((u8 *)shot + 0xC8) = 0; /* PS1-layout */
+    PS1_SET_HALF_BYTE_BYTE(shot->fC8, shot->fCA, shot->fCB, 0, 0, 0);
     shot->f06 |= 0x20;
     rotation.vx = func_80039B80();
     rotation.vy = shot->f64 & 0xFFF;
