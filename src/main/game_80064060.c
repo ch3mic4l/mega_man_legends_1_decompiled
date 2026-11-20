@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ps1ptr.h"
+#include "cdring.h"
 #include "ps1ops.h"
 #include "psyq/libapi.h"
 #include "psyq/libcard.h"
@@ -593,7 +594,6 @@ s32 func_80064FF0(s32 slot) {
 
 /* The save-data packer: builds the 0x1F00-byte save image in Cd_sector_ring (PS1-layout offsets throughout): the header frame (Save_header_build), the stage
  * and the eight display glyphs, then the fields of Game_work and Player_work and the six blocks. */
-extern u8 Cd_sector_ring[];
 extern u8 D_8008FA64[];  /* the title of the save */
 extern u8 D_80097FD4[];  /* the glyphs of the display digits */
 extern u8 Game_stage[];
@@ -618,7 +618,7 @@ void func_800176A4(void *src, void *dst, s32 count);  /* copies `count` 16-byte 
 void Save_image_build(void) {
     u8 *player = D_800B51B0;
     u8 *game = D_800C1B10;
-    u8 *image = Cd_sector_ring;
+    u8 *image = Cd_sector_ring.bytes;
     s8 glyph; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
 
     func_80067D10();
@@ -698,16 +698,12 @@ void Save_image_build(void) {
 #undef GW
 #undef PW
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80065384.c (pc_functest; the model is in savesum.h, written from the asm).
- * Near-match: 22 differing lines, same size (score 210). The original schedules the last seed's `seed_hi <<= 16; seed_hi |= seed_lo` later, among the
- * first block's set-up. A live-init + sum cursor form (i = 0 hoisted before the shift) matched but was refused as a placement device (solsw53 review). */
 /* Seals the save image in Cd_sector_ring (PS1-layout word indices): six blocks [first, end), each with a random seed word at end and three result words
  * after it: (seed ^ m0) + the rotate-16 sum, (seed ^ m1) + the odd-index sum and (seed ^ m2) + the even-index sum of word ^ (seed + index); then the four
  * combined words at 0x7BC..0x7BF. Proposed name: Save_image_seal. */
 void func_80065384(void) {
     u32 sum[3];
-    u32 *ring = (u32 *)Cd_sector_ring;
+    u32 *ring = Cd_sector_ring.words;
     u32 i;
     u32 word;
     u32 seed_hi;
@@ -718,14 +714,18 @@ void func_80065384(void) {
     seed_lo = rand();       \
     seed_hi <<= 16;         \
     seed_hi |= seed_lo;     \
-    ((u32 *)Cd_sector_ring)[n] = seed_hi
+    Cd_sector_ring.words[n] = seed_hi
     SAVE_SEED(0x5C);
     SAVE_SEED(0x6C);
     SAVE_SEED(0x7C);
     SAVE_SEED(0xDC);
     SAVE_SEED(0x74C);
-    SAVE_SEED(0x7B8);
 #undef SAVE_SEED
+    {
+        u32 high = rand();
+        u32 low = rand();
+        Cd_sector_ring.words[0x7B8] = (high << 16) | low;
+    }
 #define SAVE_SEAL(first, end, m0, m1, m2)        \
     for (i = 0; i < 3; i++) {                    \
         sum[i] = 0;                              \
@@ -754,9 +754,6 @@ void func_80065384(void) {
     ring[0x7BF] = ((ring[0x5F] + ring[0x6F]) ^ ring[0x5C]) + ((ring[0x7F] + ring[0xDF]) ^ ring[0x6C]) + ((ring[0x74F] + ring[0x7BB]) ^ ring[0x7C]);
     ring[0x7BC] = ~ring[0x7BD] + (ring[0x7BE] ^ 0xAAAAAAAA) + (ring[0x7BF] ^ 0x55555555);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065384);
-#endif
 
 /* The load's unpacker, the inverse of Save_image_build: copies the loaded image's fields (the ring's copy in Player_work's and the save's areas) back into
  * Game_work and the stage and mode bytes, in the order of the original (its loads are grouped by the compiler, not by the source); the request bytes
@@ -845,7 +842,7 @@ void func_80065AA8(void) {
  * first one that differs, else 0. Called by Card_slot_save_load after a load that read the file. The blocks are written out, one SAVE_CHECK each. */
 s32 Save_image_check(void) {
     u32 sum[3];
-    u32 *ring = (u32 *)Cd_sector_ring;
+    u32 *ring = Cd_sector_ring.words;
     u32 i;
     u32 w;
 
@@ -1475,7 +1472,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
         if (w->timer == 0) {
             Save_image_build();
             func_80065384();
-            rec = Cd_sector_ring;
+            rec = Cd_sector_ring.bytes;
             result = Card_file_write(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), rec, 0x1F00);
             switch (result) {
             case 0:
@@ -1517,7 +1514,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
     case 10:
         w->timer--;
         if (w->timer == 0) {
-            result = Card_file_read(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), Cd_sector_ring, 0x1F00);
+            result = Card_file_read(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), Cd_sector_ring.bytes, 0x1F00);
             if (result == 0) {
                 result = Save_image_check();
             }

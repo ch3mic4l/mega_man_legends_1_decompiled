@@ -5,6 +5,7 @@
 #include "stgmove.h"
 #include "memmap.h"
 #include "ps1ptr.h"
+#include "cdring.h"
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
 #include "seekrec.h"
@@ -81,7 +82,6 @@ typedef struct {
 } SaveStage;
 PS1_LAYOUT(SaveStage, 0x22C); /* the view's extent (up to the last word copied out), not the size of the staged save image */
 
-extern u8 Cd_sector_ring[];
 extern u32 D_8009888C[]; /* outside the gp window: [] */
 extern u8 D_80097D90[];
 extern s8 D_800C1B92[]; /* inside Game_work; [] keeps it outside the gp window */
@@ -96,7 +96,7 @@ void Actor_stage_reset(void *actor, s32 restore_save) {
     SaveStage *save_image;
 
     D_8009888C[0] = 1u << 31; /* a flag word; bit 31 only */
-    save_image = (SaveStage *)Cd_sector_ring;
+    save_image = (SaveStage *)Cd_sector_ring.bytes;
     if (D_800C1B92[0] & 0x80) {
         ((ActorInit *)actor)->b0 = 0;
         ((ActorInit *)actor)->b6 = 0;

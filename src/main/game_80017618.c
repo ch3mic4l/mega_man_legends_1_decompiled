@@ -11,6 +11,7 @@
 #include "stgscroll.h"
 #include "scene.h"
 #include "cdqueue.h"
+#include "cdring.h"
 #include "gamehelpers.h"
 #include "sndseq.h"
 #include "actorhelpers.h"
@@ -2223,11 +2224,6 @@ typedef struct CdFileEntry {
     s32 first4; /* first word of the file's data, checked against the first sector read */
 } CdFileEntry;
 
-/* One raw CD-ROM sector's worth of buffer (0x800 data bytes). */
-typedef struct CdSector {
-    u8 data[0x800];
-} CdSector;
-
 extern u16 D_800AD142[];
 extern u8 D_800988DC;
 extern s32 Cd_ring_write_idx;
@@ -2251,7 +2247,6 @@ extern u8 Cd_error_flags;
 extern u8 D_80098A98[8]; /* the 8-byte result buffer every CdControl / CdSync of the loader fills; byte 0 is the status */
 extern u8 D_80098AB8[];
 extern CdFileEntry Cd_file_table[];
-extern CdSector Cd_sector_ring[10]; /* read ahead by Cd_ready_cb_ring; Cd_ready_cb_buffer uses slot 0 as scratch */
 extern u8 Cd_ring_flags[10]; /* 1 = slot filled, indexed like Cd_sector_ring */
 
 void Cd_request_finish(void);
@@ -2568,7 +2563,7 @@ void func_8001BB4C(void) {
             r = w + 7;
             switch (D_800989C8) {
             case 0:
-                data = Cd_sector_ring[D_800987A8].data;
+                data = Cd_sector_ring.sectors[D_800987A8].data;
                 type = *(u32 *)data;
                 D_80098A54 = type;
                 if (type == (u32)-1) {
@@ -2713,13 +2708,13 @@ void func_8001BB4C(void) {
                 break;
             case 1: /* plain data: w[0] bytes to the address in w[2] */
                 if ((u32)w[0] >= 0x800) {
-                    func_800176DC(Cd_sector_ring[D_800987A8].data, PS1_P(u8, w[2]), 0x40);
+                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[2]), 0x40);
                     PC_HOOK(cpu_sector_copy);
                     w[0] -= 0x800;
                     w[2] += 0x800;
                 } else {
                     data = PS1_P(u8, w[2]);
-                    src = Cd_sector_ring[D_800987A8].data;
+                    src = Cd_sector_ring.sectors[D_800987A8].data;
                     if (w[0] != 0) {
                         do {
                             *data++ = *src++;
@@ -2738,7 +2733,7 @@ void func_8001BB4C(void) {
                 rect = &D_8009BE48;
                 rect->x = D_800C5604[6] + ((u32)D_800C5604[12] << 5);
                 D_8009BE48.y = D_800C5604[7] + ((u32)D_800C5604[13] << 5);
-                LoadImage(rect, Cd_sector_ring[D_800987A8].data);
+                LoadImage(rect, Cd_sector_ring.sectors[D_800987A8].data);
                 D_800C5604[12] += 1;
                 if (D_800C5604[12] == (s32)((u32)D_800C5604[8] >> 5)) {
                     D_800C5604[12] = 0;
@@ -2752,7 +2747,7 @@ void func_8001BB4C(void) {
                 rect = &D_8009BE48;
                 rect->x = q[0] + ((u32)q[10] << 5);
                 D_8009BE48.y = q[1] + ((u32)q[11] << 5);
-                LoadImage(rect, Cd_sector_ring[D_800987A8].data);
+                LoadImage(rect, Cd_sector_ring.sectors[D_800987A8].data);
                 q[10] += 1;
                 if (q[10] == q[2]) {
                     q[10] = 0;
@@ -2769,16 +2764,16 @@ void func_8001BB4C(void) {
                         D_800989C8 = 0;
                     }
                 } else if (r[-2] >= 0x800) {
-                    func_800176DC(Cd_sector_ring[D_800987A8].data, PS1_P(u8, r[-1]), 0x40);
+                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, r[-1]), 0x40);
                     PC_HOOK(cpu_sector_copy);
                     r[-1] += 0x800;
                     r[-2] -= 0x800;
                 } else if (r[-2] != 0) {
-                    func_80017684((s32 *)(Cd_sector_ring[D_800987A8].data), PS1_P(s32, r[-1]), r[-2] / 4);
+                    func_80017684((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, r[-1]), r[-2] / 4);
                     r[-2] = 0;
                     D_800C1CC8[r[-5]].v = SsVabOpenHeadSticky(PS1_P(u8, r[-5] * 0x1820 + VAB_AREA), r[-5], r[-3]);
                 } else {
-                    if (SsVabTransBodyPartly(Cd_sector_ring[D_800987A8].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
+                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[D_800987A8].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
                         D_800989C8 = 0;
                     }
                     SsVabTransCompleted(1);
@@ -2788,7 +2783,7 @@ void func_8001BB4C(void) {
             case 8: /* sequence data (type 7): w[0] bytes to the address in w[4], when w[5] says so */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[5] != 0) {
-                        func_800176DC(Cd_sector_ring[D_800987A8].data, PS1_P(u8, w[4]), 0x40);
+                        func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[4]), 0x40);
                         PC_HOOK(cpu_sector_copy);
                     }
                     w[0] -= 0x800;
@@ -2796,7 +2791,7 @@ void func_8001BB4C(void) {
                 } else {
                     if (*(u8 *)&w[5] != 0) {
                         data = PS1_P(u8, w[4]);
-                        src = Cd_sector_ring[D_800987A8].data;
+                        src = Cd_sector_ring.sectors[D_800987A8].data;
                         if (w[0] != 0) {
                             do {
                                 *data++ = *src++;
@@ -2811,7 +2806,7 @@ void func_8001BB4C(void) {
             case 9: /* the same for type 8: address w[5], flag w[6] */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[6] != 0) {
-                        func_800176DC(Cd_sector_ring[D_800987A8].data, PS1_P(u8, w[5]), 0x40);
+                        func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[5]), 0x40);
                         PC_HOOK(cpu_sector_copy);
                     }
                     w[0] -= 0x800;
@@ -2819,7 +2814,7 @@ void func_8001BB4C(void) {
                 } else {
                     if (*(u8 *)&w[6] != 0) {
                         data = PS1_P(u8, w[5]);
-                        src = Cd_sector_ring[D_800987A8].data;
+                        src = Cd_sector_ring.sectors[D_800987A8].data;
                         if (w[0] != 0) {
                             do {
                                 *data++ = *src++;
@@ -3064,8 +3059,8 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
 
     D_80098828 = 0;
     if (intr == 1) {
-        CdGetSector(Cd_sector_ring[0].data, 3);
-        pos = CdPosToInt(Cd_sector_ring[0].data);
+        CdGetSector(Cd_sector_ring.sectors[0].data, 3);
+        pos = CdPosToInt(Cd_sector_ring.sectors[0].data);
         if (pos != D_80098A7C) {
             flags = Cd_error_flags | 0x40;
             goto fail;
@@ -3089,8 +3084,8 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
                 D_800987A4 += 0x800;
             }
         } else {
-            CdGetSector(Cd_sector_ring[0].data, 0x200);
-            src = Cd_sector_ring[0].data;
+            CdGetSector(Cd_sector_ring.sectors[0].data, 0x200);
+            src = Cd_sector_ring.sectors[0].data;
             for (bytes_left = D_8009881C; bytes_left != 0; bytes_left--) {
                 *PS1_P(u8, D_800987A4) = *src++;
                 D_800987A4 += 1;
@@ -3146,14 +3141,14 @@ void Cd_ready_cb_ring(u8 intr, u8 *result) {
     D_80098828 = 0;
     if (intr == 1) {
         if (Cd_ring_flags[Cd_ring_write_idx] == 0) {
-            CdGetSector(Cd_sector_ring[Cd_ring_write_idx].data, 3);
-            pos = CdPosToInt(Cd_sector_ring[Cd_ring_write_idx].data);
+            CdGetSector(Cd_sector_ring.sectors[Cd_ring_write_idx].data, 3);
+            pos = CdPosToInt(Cd_sector_ring.sectors[Cd_ring_write_idx].data);
             if (pos != D_80098A7C) {
                 flags = Cd_error_flags | 0x40;
                 goto fail;
             }
             D_80098A7C = pos + 1;
-            CdGetSector(Cd_sector_ring[Cd_ring_write_idx].data, 0x200);
+            CdGetSector(Cd_sector_ring.sectors[Cd_ring_write_idx].data, 0x200);
             Cd_ring_flags[Cd_ring_write_idx] = 1;
             Cd_ring_write_idx += 1;
             if (Cd_ring_write_idx == 10) {

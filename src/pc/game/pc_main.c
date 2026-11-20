@@ -149,6 +149,7 @@
 #include "r4.h"
 
 #include "cd_drive.h"
+#include "cdring.h"
 #include "cpu_time.h"
 #include "cd_exe.h"
 #include "frontend.h"
@@ -321,7 +322,6 @@ typedef struct {
 static PcSave saves[PC_SAVE_MAX];
 static int nsaves;                       /* --save-at count */
 static int saves_done;                   /* saved so far */
-extern u8 Cd_sector_ring[];              /* the save image's buffer */
 extern u32 D_800980AC[];                 /* the PS1 addresses of the five save files' names */
 extern u8 D_800C1B88[];                  /* Game_work +0x78..+0x7A: the support car is out, its stage, its area */
 void Save_image_build(void);                /* the packer */
@@ -410,7 +410,7 @@ static void save_now(const PcPassEvent *ev) {
     /* m7-pcplay21: the image is written from a copy. Card_file_write waits a VSync (func_80064A7C), and at a moment when a CD read is
      * still streaming (a stage load: a save no player can make) the ring is refilled before the write, which then saves sector data
      * with no "SC" header (the 60100 card of P22, whose Continue list read a garbage location label and crashed). */
-    memcpy(save_image, Cd_sector_ring, sizeof(save_image));
+    memcpy(save_image, Cd_sector_ring.bytes, sizeof(save_image));
     r = Card_file_write(0, name, save_image, sizeof(save_image));
     printf("pc_game: saved %s on card 1 at pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x: result %d\n", name, ev->pass, ev->cd,
            ev->since, pc_clock_vblanks(), (int)Game_stage, *PS1_P(const u32, PS1_STAGE_WINDOW), (int)r);
