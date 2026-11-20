@@ -1637,8 +1637,8 @@ void func_8010D424(u8 *h) {
         }
     } else {
         if (rec->f09 != 2 && rec->f09 != 3 && rec->f09 != 4 && rec->f09 != 5 && !(rec->fCA & 0x10) && rec->f09 != 8) {
-            if (*(s8 *)rec->pad386 /* PS1-layout: the byte at +0x386, no named field */ != 0) {
-                (*(s8 *)rec->pad386 /* PS1-layout: the byte at +0x386, no named field */)--;
+            if (rec->f386 != 0) {
+                rec->f386--;
             }
             if (rec->fCA & 8) {
                 if (rec->f09 != 1) {
@@ -1646,7 +1646,7 @@ void func_8010D424(u8 *h) {
                         if ((u32)rec->f80 > 0x120000) {
                             rec->f09 = 1;
                             rec->state = 0;
-                        } else if ((u32)rec->f80 <= 0x44AA1 && *(s8 *)rec->pad386 /* PS1-layout: the byte at +0x386, no named field */ == 0) {
+                        } else if ((u32)rec->f80 <= 0x44AA1 && rec->f386 == 0) {
                             if (rec->f03 != 2) {
                                 rec->f09 = 3;
                                 rec->state = 0;
@@ -1677,11 +1677,11 @@ void func_8010D424(u8 *h) {
                         rec->f09 = 0;
                         rec->state = 6;
                         if (!(rec->fCA & 0x80)) {
-                            rec->padCB[0] = 0;
+                            rec->fCB = 0;
                             rec->fCA |= 0x80;
                         }
                         rec->f382 = 0x10;
-                        if ((u32)rec->f80 <= 0x44AA1 && *(s8 *)rec->pad386 /* PS1-layout: the byte at +0x386, no named field */ == 0) {
+                        if ((u32)rec->f80 <= 0x44AA1 && rec->f386 == 0) {
                             if (rec->f03 != 2) {
                                 rec->f09 = 3;
                                 rec->state = 0;
@@ -1708,7 +1708,7 @@ void func_8010D424(u8 *h) {
                         rec->state = 0;
                         rec->f0F = 0;
                         rec->f385 = 0x78;
-                        rec->pad384[0] = 0;
+                        rec->f384 = 0;
                         rec->fCA &= 0x7E;
                     }
                 }
@@ -1978,7 +1978,7 @@ void func_8010E1DC(StgRec *h) {
 }
 
 /* Turns f56 toward the player position D_800B51C4 (func_80031BEC) and moves with func_8002FEA4. When f03 is 2, f09 is 0 and the state is 6 it
- * does so for up to 0xB4 calls (counter in padCB[0]); after that it clears the counter and the state, sets f09 to 1 and clears bit 7 of fCA.
+ * does so for up to 0xB4 calls (counter in fCB); after that it clears the counter and the state, sets f09 to 1 and clears bit 7 of fCA.
  * In every other case it does one turn and move per call. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
@@ -1986,13 +1986,13 @@ void func_8010E278(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0x348; /* PS1-layout */
 
     if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
-        if (rec->padCB[0] < 0xB4U) {
+        if (rec->fCB < 0xB4U) {
             rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
             func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
-            rec->padCB[0]++;
+            rec->fCB++;
             return;
         }
-        rec->padCB[0] = 0;
+        rec->fCB = 0;
         rec->f09 = 1;
         rec->state = 0;
         rec->fCA &= 0x7F;
@@ -2092,7 +2092,7 @@ void func_8010E4E4(StgRec *rec) {
 
 /* If func_80031DCC(+0x1C, f56, 0x400, player fix, player rot.y, 0x400) is 0 or f1DE == 0, then
  * with f03 == 2 and f1DE == 0 sets f09 = 5, state = 0, fAC = 6, calls func_800322A8 and sets mask
- * 0x40 of fCA; otherwise sets state = 3, f385 = 0x14, padCB[0] = 0, mask 0x80 of fCA and calls
+ * 0x40 of fCA; otherwise sets state = 3, f385 = 0x14, fCB = 0, mask 0x80 of fCA and calls
  * func_8010E710; either way returns. Else decrements f1DE; when f80 <= 0x2BF1F (unsigned) sets fAC
  * = 4, f09 = 2, mask 0x02 of fCA, calls func_800322A8, stores byte [0xC] of the D_80098844[f02]
  * record in the halfword at +0xC8 and calls func_8010E838; otherwise calls func_8010E278. */
@@ -2109,7 +2109,7 @@ void func_8010E5AC(StgRec *rec) {
         }
         rec->state = 3;
         rec->f385 = 0x14;
-        rec->padCB[0] = 0;
+        rec->fCB = 0;
         rec->fCA |= 0x80;
         func_8010E710(rec);
         return;
@@ -2507,7 +2507,7 @@ void func_8010F110(StgRec *rec) {
         rec->state = 0;
         rec->f0F = 0;
         rec->f385 = 0x78;
-        record_bytes[0x384] = 0; /* PS1-layout: record +0x384: the unnamed bytes at 0x384 (pad384) */
+        record_bytes[0x384] = 0; /* PS1-layout: record +0x384: the byte f384 */
         rec->fCA &= 0xFC;
     }
 }

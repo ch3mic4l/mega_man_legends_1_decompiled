@@ -973,7 +973,7 @@ void func_80105870(StgRec *actor) {
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     STG_SET_HALF_PAIR(actor->f37C, actor->f37E, 0x1000, 0);
     STG_SET_HALF_PAIR(actor->f380, actor->f382, 1, 0);
-    STG_SET_BYTE_QUAD(actor->pad384[0], actor->f385, actor->pad386[0], actor->f387, 0, 0x10, 0, 0);
+    STG_SET_BYTE_QUAD(actor->f384, actor->f385, actor->f386, actor->f387, 0, 0x10, 0, 0);
     STG_SET_HALF_PAIR(actor->sub.f4, actor->sub.f6, 0, 0);
     STG_SET_HALF_PAIR(actor->f350, actor->f352, 0, 0);
     ((StgWords35C *)((u8 *)actor + 0x35C))->w0 = 0; /* PS1-layout; member stores: raw u32 stores at +0x35C/+0x360 give 6 differing lines (gcc 2 alias) */

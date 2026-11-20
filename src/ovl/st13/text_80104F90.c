@@ -4740,13 +4740,13 @@ void func_8010D88C(StgRec *h) {
  * actor done (f09 = 1). 264 B vs 208 B; the 60 B func_8010D9F8 below is this function's tail, cut off by the split. */
 void func_8010D928(StgRec *rec) {
     if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
-        if (rec->padCB[0] < 0xB4U) {
+        if (rec->fCB < 0xB4U) {
             rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
             func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
-            rec->padCB[0]++;
+            rec->fCB++;
             return;
         }
-        rec->padCB[0] = 0;
+        rec->fCB = 0;
         rec->f09 = 1;
         rec->state = 0;
         rec->fCA &= 0x7F;
@@ -4879,7 +4879,7 @@ void func_8010DC5C(StgRec *rec) {
         }
         rec->state = 3;
         rec->f385 = 0x14;
-        rec->padCB[0] = 0;
+        rec->fCB = 0;
         rec->fCA |= 0x80;
         func_8010DDCC(rec);
         return;

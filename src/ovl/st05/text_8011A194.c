@@ -2944,7 +2944,8 @@ typedef struct {
     u16 f00;
     u16 f02;
     s16 f04;
-    u8 pad06[0x4];
+    u16 f06;
+    u16 f08;
     u16 f0A;
     u16 f0C;
     u16 f0E;
@@ -7005,7 +7006,7 @@ void func_8012656C(StgRec *obj) {
     }
     /* NEEDED (formlint): cast `(s8)` removed (expression): 2 differing lines. */
     if ((s8)pl->f0D >= 11) {
-        *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: f0C, f0D and pad0E[0..1] cleared as one word */
+        *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: f0C, f0D and f0E/f0F cleared as one word */
         obj->f0C++;
     }
 }

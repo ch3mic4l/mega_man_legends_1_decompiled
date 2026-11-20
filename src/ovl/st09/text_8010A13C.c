@@ -753,7 +753,7 @@ void func_8010B084(u8 *h) {
                         actor->f09 = 0;
                         actor->state = 6;
                         if (!(actor->fCA & 0x80)) {
-                            actor->padCB[0] = 0;
+                            actor->fCB = 0;
                             actor->fCA |= 0x80;
                         }
                         actor->f382 = 0x10;
@@ -1042,7 +1042,7 @@ void func_8010BE3C(StgRec *h) {
     r->f56 = (u16)r->f56 & 0xFFF;
 }
 
-/* With f03 == 2 and the word at +0x08 masked 0xFFFF00 equal to 0x60000: while the counter padCB[0] is below 0xB4 it adds
+/* With f03 == 2 and the word at +0x08 masked 0xFFFF00 equal to 0x60000: while the counter fCB is below 0xB4 it adds
  * func_80031BEC(pos, D_800B51C4, f56, f382) to f56 (mask 0xFFF), moves the record by f44 (func_8002FEA4) and counts up; at 0xB4
  * it clears the counter, sets f09 = 1 and state 0 and clears fCA bit 7 (mask 0x80). Otherwise it turns f56 the same way with
  * the halfword at +0x382 and moves by f44. */
@@ -1052,13 +1052,13 @@ void func_8010BED8(StgRec *r) {
     StgTail348 *tail = (StgTail348 *)((u8 *)r + 0x348); /* PS1-layout; D7 R1 (2026-11-11): one use, the f382 step of the last turn; the asm forms the base once at the top (addiu a1, s0, 0x348 in the delay slot of the f03 test) and reads +0x3A through it, with no call on that path */
 
     if (r->f03 == 2 && (*(u32 *)((u8 *)r + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
-        if (r->padCB[0] < 0xB4U) {
+        if (r->fCB < 0xB4U) {
             r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f382)) & 0xFFF;
             func_8002FEA4((u8 *)r, (s32)r->f44, 0, 0);
-            r->padCB[0]++;
+            r->fCB++;
             return;
         }
-        r->padCB[0] = 0;
+        r->fCB = 0;
         r->f09 = 1;
         r->state = 0;
         r->fCA &= 0x7F;
@@ -1173,7 +1173,7 @@ void func_8010C20C(StgRec *r) {
         }
         r->state = 3;
         r->f385 = 0x14;
-        r->padCB[0] = 0;
+        r->fCB = 0;
         r->fCA |= 0x80;
         func_8010C37C(r);
         return;
@@ -1898,7 +1898,7 @@ void func_8010D6EC(StgRec *obj) {
 
 void func_8010DA68(void *arg);
 
-/* The record seen up to its halfword counter at 0x386 (PS1-layout: StgRec has only a pad byte there). A struct member access keeps the store order
+/* The record seen up to its halfword counter at 0x386 (PS1-layout: the kind reads f386/f387 as one halfword). A struct member access keeps the store order
  * of the original; a plain u16 cast at +0x386 hoists the store. */
 typedef struct {
     u8 pad0[0x386];

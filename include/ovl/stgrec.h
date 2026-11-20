@@ -265,9 +265,9 @@ PS1_LAYOUT(StgArea308, 0x8);
 /* StgRec 0x0C4..0x0CB in the generic layout. */
 #define STG_REC_0C4_GENERIC \
     s32 fC4;        /* 0xC4 */ \
-    u8 padC8[0x2]; \
+    u16 fC8;        /* 0xC8, descriptor flags for variant actors */ \
     u8 fCA;         /* 0xCA */ \
-    u8 padCB[0x1];
+    u8 fCB;         /* 0xCB, countdown in some actor kinds */
 /* StgRec 0x0CC..0x17F. */
 #define STG_REC_0CC \
     s32 fCC;        /* 0xCC */ \
@@ -423,11 +423,10 @@ PS1_LAYOUT(StgArea308, 0x8);
     s16 f380;       /* 0x380 */ \
     s16 f382;       /* 0x382 */ \
     /* 0x384..0x387: four bytes in most kinds (lbu/sb at 0x384, lb at 0x385 and 0x386); some kinds use 0x384 and 0x386 as \
-     * halfwords (st04, st09/st14/st1a) and st09 func_80105870 / st00 func_8010648C store all four as one word. pad384 and \
-     * pad386 are real bytes; they keep their pad names because the swfix branch stores them by name (rename on its merge). */ \
-    u8 pad384[0x1]; /* 0x384 */ \
+     * halfwords (st04, st09/st14/st1a) and st09 func_80105870 / st00 func_8010648C store all four as one word. */ \
+    u8 f384;        /* 0x384 */ \
     s8 f385;        /* 0x385 */ \
-    s8 pad386[0x1]; /* 0x386, a signed countdown (lb) */ \
+    s8 f386;        /* 0x386, a signed countdown (lb) */ \
     u8 f387;        /* 0x387 */ \
     /* 0x388..0x38F: in some kinds the start of a 0x10-byte chase record (func_800364B0: three s16 position halfwords, the \
      * kind byte and the state byte); st09 keeps a height offset at 0x38C, st0b a countdown at 0x38C and a turret index at \
@@ -562,6 +561,8 @@ STATIC_ASSERT(STG_OFF(StgRec, fBC) == 0xBC, stgrec_off_fBC);
 STATIC_ASSERT(STG_OFF(StgRec, fBE) == 0xBE, stgrec_off_fBE);
 STATIC_ASSERT(STG_OFF(StgRec, fC0) == 0xC0, stgrec_off_fC0);
 STATIC_ASSERT(STG_OFF(StgRec, fC4) == 0xC4, stgrec_off_fC4);
+STATIC_ASSERT(STG_OFF(StgRec, fC8) == 0xC8, stgrec_off_fC8);
+STATIC_ASSERT(STG_OFF(StgRec, fCB) == 0xCB, stgrec_off_fCB);
 STATIC_ASSERT(STG_OFF(StgRec, fCA) == 0xCA, stgrec_off_fCA);
 STATIC_ASSERT(STG_OFF(StgRec, fCC) == 0xCC, stgrec_off_fCC);
 STATIC_ASSERT(STG_OFF(StgRec, fD0) == 0xD0, stgrec_off_fD0);
@@ -647,6 +648,8 @@ STATIC_ASSERT(STG_OFF(StgRec, f37C) == 0x37C, stgrec_off_f37C);
 STATIC_ASSERT(STG_OFF(StgRec, f37E) == 0x37E, stgrec_off_f37E);
 STATIC_ASSERT(STG_OFF(StgRec, f380) == 0x380, stgrec_off_f380);
 STATIC_ASSERT(STG_OFF(StgRec, f382) == 0x382, stgrec_off_f382);
+STATIC_ASSERT(STG_OFF(StgRec, f384) == 0x384, stgrec_off_f384);
+STATIC_ASSERT(STG_OFF(StgRec, f386) == 0x386, stgrec_off_f386);
 STATIC_ASSERT(STG_OFF(StgRec, f308) == 0x308, stgrec_off_f308);
 STATIC_ASSERT(STG_OFF(StgRec, f32C) == 0x32C, stgrec_off_f32C);
 STATIC_ASSERT(STG_OFF(StgRec, f330) == 0x330, stgrec_off_f330);

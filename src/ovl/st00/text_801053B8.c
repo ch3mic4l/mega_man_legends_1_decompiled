@@ -752,7 +752,7 @@ void func_8010648C(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0x1000, 0);
     STG_SET_HALF_PAIR(rec->f380, rec->f382, 0x1000, 0);
-    STG_SET_BYTE_QUAD(rec->pad384[0], rec->f385, rec->pad386[0], rec->f387, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(rec->f384, rec->f385, rec->f386, rec->f387, 0, 0, 0, 0);
     rec->sub.flags = 0x2C;
     STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
     STG_SET_HALF_PAIR(rec->f350, rec->f352, 0, 0);
