@@ -366,3 +366,29 @@ def test_an_unresolved_submit_key_of_an_active_job_is_never_cancelled(fenv, caps
     assert len(list(fenv.runs.iterdir())) == 1
     refs = fenv.node_tool.parent / f".{fenv.node_tool.name}-refs"
     assert [p for p in refs.iterdir() if p.name != ".lock"], "the run's version reference was removed"
+
+
+def test_a_retry_resolved_by_its_key_survives_the_log_replay_on_restart(senv, monkeypatch):
+    """m7-checkhard2 r1 P2: an earlier run resolved the retry's key (attempt 2) to its job and saved that id; the collect stayed inconclusive.
+    On restart the client log still ends at the retry's key, and the farm's listing no longer shows the retry (capped), while the collect by
+    id works: the log replay keeps the resolved id (never the first attempt's, never the key again) and that job is collected."""
+    monkeypatch.setattr(ps, "PROC", senv.tmp / "proc")
+    (senv.tmp / "proc").mkdir()
+    w = senv.tmp / "work" / "old-attempt"
+    w.mkdir(parents=True)
+    (w / "go").touch()
+    (w / "client.log").write_text(f"permute: func_A (main/game): permuter directory {w}\n"
+                                  f"permute_farm: submitting attempt 1 as key mml-pm-x-a1 in {senv.rundir}\n"
+                                  "permute_farm: job jfirst01 submitted (8 cores, 1G, 60 s); waiting\n"
+                                  f"permute_farm: submitting attempt 2 as key mml-pm-x-a2 in {senv.rundir}\n")
+    senv.write_pool("main:func_A")
+    led = ps.Ledger(senv.ledger)
+    r = {k: "" for k in ps.FIELDS}
+    r.update(row="main:func_A#1", unit="main", func="func_A", seed="1", objunit="main/game", state="running", pid="4242", attempts="1",
+             work=str(w), job="jretry02", jobs="jfirst01 jretry02", note="job jretry02 found by its submit key mml-pm-x-a2")
+    led.rows[r["row"]] = r
+    led.save()
+    senv.cfg(modes={}, records=[], collect={"jretry02": "hit"})
+    assert senv.run() == 0
+    r = senv.rows()["main:func_A#1"]
+    assert r["state"] == "done" and r["job"] == "jretry02" and r["key"] == "" and senv.launches() == [] and senv.cancels() == []

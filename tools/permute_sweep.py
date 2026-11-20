@@ -566,6 +566,11 @@ class Sweep:
         if not c.prepared and PREP_RE.search(t):
             c.prepared = True
         ids = job_ids(t)
+        known = self.ledger.rows[c.row]["jobs"].split()
+        if len(known) > len(ids) and known[:len(ids)] == ids:
+            # the ledger already holds a later attempt's id, resolved by its submit key while the log still ends at that key (m7-checkhard2 r1
+            # P2): the log never regresses it (launch() clears `jobs`, so these are this attempt folder's ids)
+            ids = known
         if ids:
             c.started = True
         if ids and ids != c.jobs:
