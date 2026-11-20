@@ -59,3 +59,5 @@ Stg_flags_220_advance = 0x801289E4; // type:func
 Stg_drift_pick_weighted = 0x8010A508; // type:func
 Stg_player_in_reach = 0x80128930; // type:func
 Stg_flag_681_set = 0x80128A90; // type:func
+Stg_move_arc_timed = 0x801088F4; // type:func
+Stg_move_straight_timed = 0x80108A54; // type:func

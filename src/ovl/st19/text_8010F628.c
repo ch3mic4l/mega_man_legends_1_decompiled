@@ -19,7 +19,7 @@ void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
-void func_80111EFC();
+void Stg_script_cursors_advance();
 extern s32 D_800C4C58;
 void func_8001DEE4(void);
 extern s32 D_800989FC;

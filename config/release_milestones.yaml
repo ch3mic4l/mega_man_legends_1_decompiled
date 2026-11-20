@@ -5900,7 +5900,7 @@ milestones:
   start: card-clozer-chained-console-join
   frames: 9000
   evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, the area-2 console with all three
-    keys by inputs: 0x44, scene 0x38 in stage 18, 0x21; the PC stop in st13 func_801137D0 fixed'
+    keys by inputs: 0x44, scene 0x38 in stage 18, 0x21; the PC stop in st13 Stg_script_cursors_advance fixed'
   press_file: config/pc_play_seg_clozer_console_keys.press
   input_sha256: eb3652c285c903860e5a6321cbcf50271acce149dbb188919da394180857d2b2
   checks:
@@ -6397,7 +6397,7 @@ milestones:
   start: seg_clozer_console_join_card
   frames: 9000
   evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, the area-2 console with all three keys by inputs:
-    0x44, scene 0x38 in stage 18, 0x21; the PC stop in st13 func_801137D0 fixed'
+    0x44, scene 0x38 in stage 18, 0x21; the PC stop in st13 Stg_script_cursors_advance fixed'
   press_file: config/pc_play_seg_clozer_console_keys.press
   input_sha256: eb3652c285c903860e5a6321cbcf50271acce149dbb188919da394180857d2b2
   checks:

@@ -782,7 +782,7 @@ void func_80105BF8(StgRec *rec) {
  * and sets pos.y from func_80048E6C(rec). When pos.y is 0x11 or more above pos2.y, sets f09 =
  * 0xC, clears the halfword at +0x0A and restores pos and fix from pos2 and fix2; else, when the
  * func_8004B414 result has mask 0x0F00, adds 0x800 to f56 (mod 0x1000). */
-void func_80105C64(StgRec *rec) {
+void Stg_move_arc_timed(StgRec *rec) {
     StgSub *sub;
     s32 hit;
     s32 y;
@@ -828,7 +828,7 @@ void func_80105C64(StgRec *rec) {
  * func_80048E6C(rec). When pos.y is 0x11 or more above pos2.y, sets f09 = 0xC, clears the
  * halfword at +0x0A and restores pos and fix from pos2 and fix2; else, when the func_8004B414
  * result has mask 0x0F00, adds 0x800 to f56 (mod 0x1000). */
-void func_80105DC4(StgRec *rec) {
+void Stg_move_straight_timed(StgRec *rec) {
     StgSub *sub;
     s32 hit;
     s32 y;

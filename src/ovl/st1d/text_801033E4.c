@@ -769,7 +769,7 @@ void func_8010478C(StgRec *rec) {
  * ramp (f46 = 10 - countdown, used as the angle argument of func_8002FEA4); state 2 calls func_8002FEA4 and waits for bit 0x1000 of
  * func_8004B414; state 3 counts 3 frames, then picks the turn step (func_80031BEC angle to the target / 3); state 4 counts 3 more
  * frames (flag 1 is set when the count runs out) while turning the heading f56 by that step each frame, masked to 0xFFF. */
-void func_80104974(StgRec *rec) {
+void Stg_approach_player(StgRec *rec) {
     Stg1dGrp328C *grp = (Stg1dGrp328C *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 turn_step;
 

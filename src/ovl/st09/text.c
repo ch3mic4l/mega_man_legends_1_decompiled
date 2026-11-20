@@ -1328,7 +1328,7 @@ void func_8010265C(StgRec *r) {
     }
 }
 
-/* The group at 0x328 as func_80102844 uses it: a flag halfword (bit 0 = turn finished), a countdown timer, a counter cleared on entry and the address of the player record (PS1_P). */
+/* The group at 0x328 as Stg_approach_player uses it: a flag halfword (bit 0 = turn finished), a countdown timer, a counter cleared on entry and the address of the player record (PS1_P). */
 typedef struct {
     u16 flags;
     u8 pad02[0x2];
@@ -1342,7 +1342,7 @@ PS1_LAYOUT(Stg09Approach, 0x5C);
 /* Five-state approach of a st09 record towards the player: state 0 starts a 10 frame ramp that grows the field f46 (fed to func_8002FEA4),
  * state 2 waits for func_8004B414 to report bit 0x1000, state 3 waits 3 frames, then picks a turn step towards the player (a third of the
  * angle func_80031BEC finds) and state 4 turns the heading f56 by that step each frame, setting flag bit 0 once its 3 frames have run out. */
-void func_80102844(StgRec *rec) {
+void Stg_approach_player(StgRec *rec) {
     Stg09Approach *grp = (Stg09Approach *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 turn_step;
 

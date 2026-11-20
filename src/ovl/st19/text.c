@@ -27,7 +27,7 @@ void func_800334C4(u8 *);
 void func_80033A28(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
-void func_80111EFC();
+void Stg_script_cursors_advance();
 
 extern s32 D_800C4C58;
 

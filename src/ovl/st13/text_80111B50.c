@@ -1266,7 +1266,7 @@ extern StgByteCur D_80118D34[];
  * way (0x7E stays, 0x7F resets to 0, else +1); fF = f10 = the byte at f8[f11]. Finally pl->f168
  * = fC and pl->f169 = fF. The cursors f4/f8 are 0 until the setters load them (func_80113758 / func_80113794; the area-2 console's message
  * runs this first, m7-pcplay37): the PS1 then reads low RAM (KUSEG 0), hence PS1_P_LOW (as m7-lowcur1's steppers). */
-void func_801137D0(void) {
+void Stg_script_cursors_advance(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgByteCur *cur = D_80118D34;
     s8 c; /* matching: c stays a signed byte (an s32 c changes 20 listing lines and shrinks the function from 232 to 224 bytes) */
@@ -1321,10 +1321,10 @@ void func_801138C0(StgHdlRec *rec) {
     }
 }
 
-void func_801137D0(void);
+void Stg_script_cursors_advance(void);
 
 /* When f10 == 1: pl->f448 = 0x82, func_80113758(0), func_80113794(0). Always then calls
- * func_801137D0(). */
+ * Stg_script_cursors_advance(). */
 void func_80113910(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
 
@@ -1333,7 +1333,7 @@ void func_80113910(StgHdlRec *h) {
         func_80113758(0);
         func_80113794(0);
     }
-    func_801137D0();
+    Stg_script_cursors_advance();
 }
 
 void func_8001E6C0(s32, s32, s32);
