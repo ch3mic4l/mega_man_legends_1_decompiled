@@ -363,8 +363,9 @@ def test_post_promotion_shared_member_rename(tmp_path, old_decl, new_decl, old_u
         assert f"{old_use} -> f386 (include/rec.h)" in r.stdout
 
 
-# The rename-only proof (user 2026-11-19 21:05): each header the unit includes, and the .c file outside its function bodies, must be
-# the old text with identifiers replaced, and the body the old body with those names replaced at member accesses or type names.
+# The rename-only proof (user rulings 8/9, 2026-11-19; m7-renamefm1fix6): the header diff gives the map M (identifier pairs only);
+# the old whole preprocessed unit with M applied to every token must be the new one, M's new names fresh in the old unit and its
+# old names gone from the new one, every renamed name a member, tag or typedef name.
 # One header line per record (`Name { members }`, `|` between records; a line before a newline is copied as is). PROOF subjects
 # carry no [sym], so a pass must come from the shared-header proof; SYM cases keep the naming-pass rule as it was before renamefm1.
 WRAP_REC = "typedef struct Wrap { int sub; } Wrap;\n"
@@ -413,8 +414,8 @@ PROOF, SYM = "Name the fields", "[sym] Name the fields"
     ("refused_body_token_change", "Rec { int f10; }", "Rec { int count; }", "actor->f10", "actor->count + 1", PROOF, 1),
     ("refused_inconsistent_map", "Rec { int f10; }|Two { int f10; }", "Rec { int count; }|Two { int total; }",
      "actor->f10", "actor->count", PROOF, 1),                    # f10 became count and total
-    ("proof_name_declared_in_another_record", "typedef struct Wrap { int count; } Wrap;\nRec { int f10; }",
-     "typedef struct Wrap { int count; } Wrap;\nRec { int count; }", "actor->f10", "actor->count", PROOF, 0),
+    ("refused_new_name_declared_in_another_record", "typedef struct Wrap { int count; } Wrap;\nRec { int f10; }",
+     "typedef struct Wrap { int count; } Wrap;\nRec { int count; }", "actor->f10", "actor->count", PROOF, 1),  # fresh names
     ("refused_old_name_kept_elsewhere", "typedef struct Wrap { int f10; } Wrap;\nRec { int f10; }",
      "typedef struct Wrap { int f10; } Wrap;\nRec { int count; }", "actor->f10", "actor->count", PROOF, 1),
     ("refused_rename_not_in_header", "Rec { int f10; int count; }", "Rec { int f10; int count; }", "actor->f10",
@@ -451,6 +452,85 @@ def test_rename_only_proof_case_table(tmp_path, case, old_h, new_h, old_use, new
         if case != "refused_body_token_change":
             assert "split the rename into its own commit" in r.stdout, r.stdout
 
+
+
+def _rename_probe(tmp_path, old_h, new_h, old_body, new_body, head="", subject=PROOF):
+    """A promoted func_A (`head` + body below include/rec.h), then one commit with the header and the body changed: --check --range HEAD~1."""
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/rec.h"
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "rec.h"\n' + head
+    header.write_text(old_h)
+    r = _promote(tmp_path, include + WRAP.format(body=old_body, name="func_A"), include + MARK + old_body)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text(new_h)
+    src.write_text(include + MARK + new_body)
+    _commit(tmp_path, subject)
+    return _range(tmp_path)
+
+
+SHARED = "typedef struct Shared { int %s; } Shared;\n"
+LOCAL = "int func_A(Shared *s) {\n    struct { int left; int right; } local = {1, 2};\n    return local.%s;\n}\n"
+SELECT = "#define SELECT_A 1\ntypedef struct Shared {\n#if defined(%s)\n    int lead;\n#endif\n    int %s;\n} Shared;\n"
+VERSION = "typedef struct Shared {\n#ifdef %s\n    int lead;\n#endif\n    int %s;\n} Shared;\n"
+USE = "int func_A(Shared *s) { return s->%s; }\n"
+
+
+# m7-renamefm1fix5 r1 review, its three probes as written there, then the variants this design adds. Each refusal names its reason.
+@pytest.mark.parametrize("case, old_h, new_h, old_body, new_body, reason", [
+    # P1: an unrelated header rename (Shared.left -> right) does not authorize a switch between two existing members of a local.
+    ("fix5_p1_member_switch", SHARED % "left", SHARED % "right", LOCAL % "left", LOCAL % "right",
+     "left -> right: right is already a name in the old unit"),
+    # P1, its second probe: a tag rename (struct left -> struct right) does not authorize renaming an ordinary local variable.
+    ("fix5_p1_tag_rename_local", "struct left { int v; };\n", "struct right { int v; };\n",
+     "int func_A(int x) {\n    int left = x;\n    return left;\n}\n", "int func_A(int x) {\n    int right = x;\n    return right;\n}\n",
+     "left -> right: left is not a member, tag or typedef name (an ordinary identifier at src/ovl/st05/text.c:"),
+    # P2: a conditional switch (SELECT_A -> SELECT_B, SELECT_A still defined) with a real member rename: `int lead;` drops out.
+    ("fix5_p2_conditional_switch", SELECT % ("SELECT_A", "left"), SELECT % ("SELECT_B", "right"), USE % "left", USE % "right",
+     "SELECT_A -> SELECT_B, but SELECT_A is kept in a header (a partial rename)"),
+    # P2 variant: a consistent macro-name map whose old name is defined outside the headers (cpp's -DVERSION_US): the
+    # substitution is consistent, but the preprocessed units differ (`int lead;` drops out), so step 4 refuses.
+    ("conditional_switch_command_line", VERSION % ("VERSION_US", "left"), VERSION % ("VERSION_JP", "right"), USE % "left",
+     USE % "right", "`lead` -> `right` at include/rec.h:"),
+    # P3: one name in two independent records: renamed in one and kept in the other is a partial rename; renamed to two
+    # names, an inconsistent map. Both are refusals by design (rename the name everywhere, or split the commits).
+    ("fix5_p3_independent_record_kept", SHARED % "f10" + "typedef struct Wrap { int f10; } Wrap;\n",
+     SHARED % "count" + "typedef struct Wrap { int f10; } Wrap;\n", USE % "f10", USE % "count",
+     "f10 -> count, but f10 is kept in a header (a partial rename)"),
+    ("fix5_p3_independent_record_renamed", SHARED % "f10" + "typedef struct Wrap { int f10; } Wrap;\n",
+     SHARED % "count" + "typedef struct Wrap { int total; } Wrap;\n", USE % "f10", USE % "count",
+     "f10 -> total and f10 -> count (an inconsistent rename)"),
+    # A name renamed in the header but still used unrenamed in the unit (a local of the old name): no bijection.
+    ("old_name_left_in_unit", SHARED % "f10", SHARED % "count", "int func_A(Shared *s) {\n    int f10 = 1;\n    return s->f10 + f10;\n}\n",
+     "int func_A(Shared *s) {\n    int f10 = 1;\n    return s->count + f10;\n}\n", "f10 -> count: f10 is still a name in the new unit"),
+    # A pad entry used without its zero index (`*s->pad`, the array decayed) is no ruling-8 collapse.
+    ("pad_used_without_zero_index", "typedef struct Shared { char pad[1]; } Shared;\n", "typedef struct Shared { char f0; } Shared;\n",
+     "int func_A(Shared *s) { return s->pad[0] + *s->pad; }\n", "int func_A(Shared *s) { return s->f0 + *s->f0; }\n",
+     "pad is a renamed pad but not `x[1]` declared or `x[0]` used"),
+])
+def test_rename_only_proof_refusals(tmp_path, case, old_h, new_h, old_body, new_body, reason):
+    r = _rename_probe(tmp_path, old_h, new_h, old_body, new_body)
+    assert r.returncode == 1, case + "\n" + r.stdout + r.stderr
+    assert "differs from the body promoted" in r.stdout and "shared-header rename at" not in r.stdout, r.stdout
+    assert reason in r.stdout and "split the rename into its own commit" in r.stdout, case + "\n" + r.stdout
+
+
+def test_rename_only_proof_controls(tmp_path):
+    for sub in ("p1", "p2", "macro", "type"):
+        (tmp_path / sub).mkdir()
+    # The same shapes renamed consistently and freshly are proven: P1 without the colliding local member, P2 with the
+    # conditional untouched, a macro renamed with its every use, and a typedef name.
+    r = _rename_probe(tmp_path / "p1", SHARED % "left", SHARED % "right", USE % "left", USE % "right")
+    assert r.returncode == 0 and "left -> right (include/rec.h)" in r.stdout, r.stdout + r.stderr
+    r = _rename_probe(tmp_path / "p2", SELECT % ("SELECT_A", "left"), SELECT % ("SELECT_A", "right"), USE % "left", USE % "right")
+    assert r.returncode == 0 and "left -> right (include/rec.h)" in r.stdout, r.stdout + r.stderr
+    r = _rename_probe(tmp_path / "macro", "#define LEFT_ON 1\n" + SELECT % ("LEFT_ON", "left"),
+                      "#define RIGHT_ON 1\n" + SELECT % ("RIGHT_ON", "right"), USE % "left", USE % "right")
+    assert r.returncode == 0 and "left -> right (include/rec.h)" in r.stdout, r.stdout + r.stderr
+    r = _rename_probe(tmp_path / "type", "typedef int Value;\n" + SHARED % "f10", "typedef int Level;\n" + SHARED % "f10",
+                      "Value func_A(Shared *s) { return (Value)s->f10; }\n", "Level func_A(Shared *s) { return (Level)s->f10; }\n")
+    assert r.returncode == 0 and "Value -> Level (include/rec.h)" in r.stdout, r.stdout + r.stderr
 
 def test_rename_split_into_its_own_commit_is_proven(tmp_path):
     # The refusal's advice works: the member insert in one commit (with its body unchanged), the rename alone in the next.
@@ -513,7 +593,7 @@ def test_post_promotion_shared_type_rename(tmp_path):
 
 
 def test_shared_symbol_rename_is_not_a_member_or_type_rename(tmp_path):
-    # The rename-only proof takes member accesses and typedef/tag names only: a renamed extern is a [sym] matter.
+    # The rename-only proof takes member, tag and typedef names only: a renamed extern (a link symbol) is a [sym] matter.
     _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
     header = tmp_path / "include/value.h"
@@ -529,7 +609,7 @@ def test_shared_symbol_rename_is_not_a_member_or_type_rename(tmp_path):
     _commit(tmp_path, "follow shared symbol rename")
     r = _range(tmp_path)
     assert r.returncode == 1, r.stdout + r.stderr
-    assert "neither a member access nor a typedef/tag name" in r.stdout
+    assert "read_value is not a member, tag or typedef name" in r.stdout, r.stdout
 
 
 def test_shared_header_rename_must_be_in_the_reviewed_range(tmp_path):

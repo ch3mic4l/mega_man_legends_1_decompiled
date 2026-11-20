@@ -2,7 +2,18 @@
 
 Lane swfix, rounds renamefm1 .. renamefm1fix5 (2026-11-19). Rule: a post-promotion FAKEMATCH body edit may follow a
 shared-header member or type rename only when the header commit is a pure rename (user 2026-11-19 21:05; ruling 8 in
-`docs/lane-rules.md`). `tools/fakematch.py` proves it token by token (`rename_pairs`, `shared_header_renames`).
+`docs/lane-rules.md`). Since renamefm1fix6, `tools/fakematch.py` (`shared_header_renames`) proves it by whole-unit substitution:
+
+- **Proven:** the old unit's whole PS1-preprocessed token list, with the header diff's rename map M applied to every token, equals
+  the new one. Every new name is fresh in the old unit and every old name gone from the new one, so the substitution is a bijection
+  (no collision, no shadowing, no partial rename). Every renamed name is a member, tag or typedef name. So the unit means the same
+  thing before and after; only ruling 8's pad collapse (`x[1]` declared, `->x[0]` used, become `y`) is allowed besides.
+- **Refused (by design; split the commits):** any non-identifier header edit (`u8` -> `u16`, an inserted member); one old name
+  renamed two ways or also kept; a new name the old unit already has (a member of another record, a local); an old name the new unit
+  still has; a link symbol, variable or enumerator in M; any other token difference in the preprocessed unit (a conditional that
+  now selects other text, also through a `-D` define). One spelling in two independent records is refused unless both are renamed.
+- The six review rounds' probes are test fixtures in `tests/test_fakematch.py` (`test_rename_only_proof_case_table`,
+  `test_rename_only_proof_refusals`, `test_rename_only_proof_controls`).
 
 ## Known findings: padfield1's range (orchestrator choice (a), 2026-11-19)
 
@@ -30,6 +41,9 @@ include/ovl/stgrec.h (not an identifier replacement); split the rename into its 
 
 The same two functions are findings under the pre-renamefm1 checker too (its message lacks the proof reason).
 
-Split proof (how the commit would have passed): on `8c28b5294^`, a commit holding only the 0x384 hunk of the header plus the
-two initializers' body edits gives, with the current checker, `shared-header rename at <sha>: pad384[0] -> f384
+Split proof (how the commit would have passed, rechecked with the whole-unit check in renamefm1fix6): on `8c28b5294^`,
+two commits. A prep commit touches only non-FAKEMATCH functions: st1d `func_80108808`'s decayed reads
+`*(s8 *)rec->pad386` become `rec->pad386[0]`, and st14's local `StgRec386.f386` (in `text_80108290.c`) is renamed `h386`, because
+the new name `f386` must be fresh in the unit. Then the rename commit holds only the header's 0x384 hunk and `pad384[0]`/`pad386[0]` ->
+`f384`/`f386` in both units. `--check --range HEAD~1` (and `HEAD~2`) gives `shared-header rename at <sha>: pad384[0] -> f384
 (include/ovl/stgrec.h), pad386[0] -> f386 (include/ovl/stgrec.h)` for both functions, and 24 findings (the historical ones).
