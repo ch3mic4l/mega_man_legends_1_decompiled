@@ -5740,7 +5740,7 @@ s32 Moji_cmd_A4_wait_frames(MojiSlot *slot) {
 }
 
 extern s32 D_800987B8[]; /* a pointer to the camera script's target (three halfwords); an array: each access loads the pointer again */
-extern ReqRec D_800987B0; /* the 12-byte request record (include/reqrec.h); the script command stores its flags byte +1 */
+extern ReqRec D_800987B0[1]; /* the 12-byte request record (include/reqrec.h); the script command stores its flags byte +1 */
 extern u8 D_800C4C48[];
 extern s32 D_800A396C[];
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
@@ -5760,7 +5760,7 @@ s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
     s32 look[4]; /* Camera_move_start copies four words (Camera_move_start_scene_hold's helper too) */
     SVECTOR from;
     s32 distance, yaw;
-    ReqRec *request = &D_800987B0;
+    ReqRec *request = D_800987B0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (!(slot->flags & 0x1000000)) {

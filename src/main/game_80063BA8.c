@@ -23,13 +23,13 @@
 #include "reqrec.h"
 
 
-extern ReqRec D_800987B0; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1, user 2026-11-19) */
+extern ReqRec D_800987B0[1]; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1, user 2026-11-19) */
 
 /* Clears the three words of the 12-byte request record at D_800987B0 (the named field macros: one word store each on PS1; include/reqrec.h). */
 void func_80063BA8(void) {
-    PS1_SET_BYTE_QUAD(D_800987B0.active, D_800987B0.flags, D_800987B0.phase, D_800987B0.f03, 0, 0, 0, 0);
-    PS1_SET_BYTE_BYTE_HALF(D_800987B0.arg_a, D_800987B0.arg_b, D_800987B0.f06, 0, 0, 0);
-    D_800987B0.value = 0;
+    PS1_SET_BYTE_QUAD(D_800987B0[0].active, D_800987B0[0].flags, D_800987B0[0].phase, D_800987B0[0].f03, 0, 0, 0, 0);
+    PS1_SET_BYTE_BYTE_HALF(D_800987B0[0].arg_a, D_800987B0[0].arg_b, D_800987B0[0].f06, 0, 0, 0);
+    D_800987B0[0].value = 0;
 }
 
 extern s8 D_800C1B10[]; /* Game_work: the state byte */
@@ -37,15 +37,15 @@ extern s8 D_800C1B10[]; /* Game_work: the state byte */
 /* Posts a request into the record D_800987B0 while the state byte of Game_work is 3: the flags byte, the phase 2 when flags bit 1 is set
  * (else 0) with +3 cleared, the two arguments, the halfword +6 cleared, the value; the active byte is set first. */
 void func_80063BC8(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
-    ReqRec *req = &D_800987B0; /* the record address the asm holds in $t0 from the top, for the four later fields */
+    ReqRec *req = D_800987B0; /* the record address the asm holds in $t0 from the top, for the four later fields */
 
     if (D_800C1B10[0] == 3) {
-        D_800987B0.active = 1;
-        D_800987B0.flags = flags;
+        D_800987B0[0].active = 1;
+        D_800987B0[0].flags = flags;
         if (flags & 2) {
-            PS1_SET_BYTE_PAIR(D_800987B0.phase, D_800987B0.f03, 2, 0);
+            PS1_SET_BYTE_PAIR(D_800987B0[0].phase, D_800987B0[0].f03, 2, 0);
         } else {
-            PS1_SET_BYTE_PAIR(D_800987B0.phase, D_800987B0.f03, 0, 0);
+            PS1_SET_BYTE_PAIR(D_800987B0[0].phase, D_800987B0[0].f03, 0, 0);
         }
         req->arg_a = arg_a;
         req->arg_b = arg_b;
@@ -69,7 +69,7 @@ extern s32 D_80098A58[];
  * D_80098A58 no longer holds the request off, then apply the flags (4, 8, 0x10: bit 1, +0xA, +0x449) and clear the active byte. */
 void func_80063C30(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    ReqRec *req = &D_800987B0;
+    ReqRec *req = D_800987B0;
 
     if ((s8)req->active == 0) {
         return;
