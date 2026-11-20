@@ -1,5 +1,5 @@
-/* Equivalence test of the FUNCTIONAL `func_801D8490` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__func_801D8490): the SUPPORT
- * screen's draw. The expectation comes from the original asm, read instruction by instruction (func_801D8490.s of the matching build's split):
+/* Equivalence test of the FUNCTIONAL `Support_draw_frame` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__Support_draw_frame): the SUPPORT
+ * screen's draw. The expectation comes from the original asm, read instruction by instruction (Support_draw_frame.s of the matching build's split):
  *
  *   - four calls in this order: Support_call_handler_a, Support_call_handler_b, func_801D8524, Support_draw_models. All four are C and run for real (Support_call_handler_a and Support_call_handler_b call the
  *     handler of the table D_801DC19C for the byte D_801EE008 and that of D_801DC1A8 for D_801EE808, the test's tables lead to four test handlers registered with the R4 table;
@@ -37,14 +37,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* the entry under test and the stand-in for the asm routine are what the overlay's header declares for func_801D8490 / Support_draw_models (the PC build prefixes the overlay's symbols) */
-void support__func_801D8490(void);
-/* the production body: support__func_801D8490 itself is a double now (FUNCTEST_OVL_DOUBLES, wraps.c) that calls the generic hook, which this test sets for its callees' events */
-void __real_support__func_801D8490(void);
+/* the entry under test and the stand-in for the asm routine are what the overlay's header declares for Support_draw_frame / Support_draw_models (the PC build prefixes the overlay's symbols) */
+void support__Support_draw_frame(void);
+/* the production body: support__Support_draw_frame itself is a double now (FUNCTEST_OVL_DOUBLES, wraps.c) that calls the generic hook, which this test sets for its callees' events */
+void __real_support__Support_draw_frame(void);
 void support__Support_draw_models(void);
-_Static_assert(FT_SAME_TYPE(support__func_801D8490, func_801D8490), "the draw: Support_draw_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_draw_frame, Support_draw_frame), "the draw: Support_draw_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_draw_models, Support_draw_models), "the draw's last routine: Support_draw_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801D8490, Support_draw_fn), "Support_draw_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_draw_frame, Support_draw_fn), "Support_draw_fn");
 
 #define OFF_TAB 0x001DC19Cu /* D_801DC19C: the handler table Support_call_handler_a reads (code addresses, one per value of the byte below) */
 #define OFF_HSEL 0x001EE008u /* D_801EE008: its low byte selects the entry */
@@ -254,7 +254,7 @@ static int run_case(const Case *c, int controls) {
         wr32(img2, OFF_PTR, PS1_KSEG0_BASE | c->db);
         construct(img2, c->buf, c->db);
         if (memcmp(img2, shadow, PS1_RAM_SIZE) != 0) {
-            fprintf(stderr, "support func_801D8490: case %u: the construction and the asm model differ\n", c->tag);
+            fprintf(stderr, "support Support_draw_frame: case %u: the construction and the asm model differ\n", c->tag);
             ok = 0;
         }
         g_constructed++;
@@ -268,7 +268,7 @@ static int run_case(const Case *c, int controls) {
     bad_arg = 0;
     memset(&f23728, 0, sizeof(f23728));
     ft_gen_hook = gen_hook;
-    __real_support__func_801D8490();
+    __real_support__Support_draw_frame();
     ft_gen_hook = NULL;
     if (log_n != 5 || hook_n != 2 || bad_arg != 0 || hid[0] != tabidx[c->sel + (g_wrong == 7 ? 1 : 0)] || hid[1] != tabidx[c->selb + 3 + (g_wrong == 8 ? 1 : 0)])
         ok = 0;
@@ -287,7 +287,7 @@ static int run_case(const Case *c, int controls) {
     if (memcmp(ps1ram, shadow, PS1_RAM_SIZE) != 0 || memcmp(g_scratch, sc_want, PS1_SCRATCH_SIZE) != 0)
         ok = 0;
     if (!ok && !controls)
-        fprintf(stderr, "support func_801D8490: case %u (buf %u db 0x%X): failed\n", c->tag, c->buf, c->db);
+        fprintf(stderr, "support Support_draw_frame: case %u (buf %u db 0x%X): failed\n", c->tag, c->buf, c->db);
     return ok;
 }
 
@@ -321,7 +321,7 @@ static void add(u8 buf, u32 db) {
     c->tag = ++ncase;
 }
 
-void functest_support_func_801D8490(void) {
+void functest_support_Support_draw_frame(void) {
     /* the real buffer numbers only: D_800A4D40 is two tables of 0x1000 words (include/support.h), and the scratchpad byte 0 is only ever 0
      * (Game_system_init) or toggled by `^= 1` (the frame loops), so 1 is the last valid index: its head H = D_800A4D40[0x1FFF] is the object's last word */
     static const u8 BUFS[] = {0, 1};
@@ -363,9 +363,9 @@ void functest_support_func_801D8490(void) {
             g_wrong = 0;
         }
         if (getenv("FT_COUNTS") != NULL)
-            fprintf(stderr, "support func_801D8490: wrong model %u rejected in %u of %u cases\n", w, rejected, ncase);
+            fprintf(stderr, "support Support_draw_frame: wrong model %u rejected in %u of %u cases\n", w, rejected, ncase);
         if (rejected == 0)
-            fprintf(stderr, "support func_801D8490: the wrong model %u is not rejected\n", w);
+            fprintf(stderr, "support Support_draw_frame: the wrong model %u is not rejected\n", w);
         FT_CHECK(rejected > 0);
     }
     for (i = 0; i < ncase; i++) {
@@ -382,6 +382,6 @@ void functest_support_func_801D8490(void) {
     memcpy(ps1ram, keep, PS1_RAM_SIZE);
     memcpy(g_scratch, keep_sc, PS1_SCRATCH_SIZE);
     if (getenv("FT_COUNTS") != NULL)
-        fprintf(stderr, "support func_801D8490: %u cases (%u constructed, %u overlapping)\n", g_cases, g_constructed, g_overlap);
+        fprintf(stderr, "support Support_draw_frame: %u cases (%u constructed, %u overlapping)\n", g_cases, g_constructed, g_overlap);
     FT_CHECK(g_constructed > 300 && g_overlap > 10);
 }

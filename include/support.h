@@ -15,7 +15,7 @@ Support_init_fn Support_init;
 Support_frame_fn func_801D816C;
 
 /* The call type of the command tables D_801DC19C / D_801DC1A8 (src/ovl/support/text.c, called through PS1_FN; tools/tablecheck.py): every handler takes the record's address and returns nothing. The
- * registered handlers of the tests (src/pc/functest/support_func_801D8490.c) are checked against this type. */
+ * registered handlers of the tests (src/pc/functest/support_Support_draw_frame.c) are checked against this type. */
 typedef void SupCmdFn(void *cmd);
 
 /* The screen's draw and the four routines it runs every frame, in this order: all take nothing and return nothing (the second and third dispatch through SupCmdFn) */

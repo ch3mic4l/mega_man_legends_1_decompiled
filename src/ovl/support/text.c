@@ -17,9 +17,10 @@
 #include "stage_id.h"
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Support_draw_frame(void);
 
 typedef void SupFn(void);
-extern u32 D_801DC174[];
+extern u32 Support_screen_handlers[];
 extern u8 D_801DC208[0xA4]; /* the state block (SUPPORT_STATE_FIRST..): [0] the handler index, [1] the step byte (also D_801DC209); the other fields are the externs below */
 extern s16 D_801DC210;
 extern s16 D_801DC29C;
@@ -27,16 +28,16 @@ extern s16 D_801DC29C;
 
 /* The SUPPORT screen's start-up (hypothesis, untraced: the support car's terminal; entry point of the SUPPORT overlay, loaded at 0x801D8000): clears the overlay's 4 KB work area at the top of its
  * window and then the state block that starts at D_801DC208 (0xA4 bytes: its first byte is the index the per-frame step func_801D816C uses to pick the screen's handler from the
- * table D_801DC174). No arguments, no result. Main's state 5 (Support_screen_state, sub-state 3) calls it once, when the overlay has been read from the disc.
+ * table Support_screen_handlers). No arguments, no result. Main's state 5 (Support_screen_state, sub-state 3) calls it once, when the overlay has been read from the disc.
  * Name source: behaviour (it only clears the overlay's own memory before the first frame). */
 void Support_init(void) {
     func_800177CC(MEMMAP_PTR(SUPPORT_WORK_FIRST), MEMMAP_PTR(SUPPORT_WORK_LAST));
     func_800177CC(D_801DC208, D_801DC208 + (SUPPORT_STATE_LAST - SUPPORT_STATE_FIRST));
 }
 
-/* Calls the handler the table D_801DC174 gives for the index byte D_801DC208 (no arguments), then returns the halfword D_801DC210. */
+/* Calls the handler the table Support_screen_handlers gives for the index byte D_801DC208 (no arguments), then returns the halfword D_801DC210. */
 s32 func_801D816C(void) {
-    PS1_FN(SupFn, D_801DC174[D_801DC208[0]])();
+    PS1_FN(SupFn, Support_screen_handlers[D_801DC208[0]])();
     return D_801DC210;
 }
 
@@ -51,13 +52,15 @@ void func_8001B314(void);
 
 /* Matching: the step byte is reached through a pointer into the state block (`step`, &D_801DC208[1], held in a1), counted up with (*step)++, and the switch lists
  * case 0 with the default ahead of case 1. Each alone is not enough (measured in place: `*step += 1`, 11 differing lines; step = &D_801DC209, 8 lines; the
- * FUNCTIONAL form, a switch on D_801DC209 with case 1 first: 51 lines, 292 vs 300 B). Equivalence test (kept): src/pc/functest/support_func_801D81B0.c. One step of the SUPPORT screen's state block, run by the per-frame step while the
- * index byte D_801DC208 selects it (assumed: entry 0 of the table D_801DC174). The step byte D_801DC209 is 1 only while the step waits. In every other value (0 on
+ * FUNCTIONAL form, a switch on D_801DC209 with case 1 first: 51 lines, 292 vs 300 B). Equivalence test (kept): src/pc/functest/support_Support_open_step.c. One step of the SUPPORT screen's state block, run by the per-frame step while the
+ * index byte D_801DC208 selects it (assumed: entry 0 of the table Support_screen_handlers). The step byte D_801DC209 is 1 only while the step waits. In every other value (0 on
  * entry, and 2 and more too) it counts the step up, writes the command words 0x112003 and 0x52003 with 0x30000 after each into two buffers (0x801EE000, 0x801EE800),
  * sets six words D_801DC214..D_801DC22C (0x40, -0x96, 0 and 0x180, 0, 0x80: the screen's view vector, assumed), sets up the player's start values for the stage
  * (func_801DBC5C, given the signed byte of the table D_801DC138 at the stage byte) and calls func_8001B314. In step 1 it waits for the music request word
  * D_80098788 to clear, then resets the step byte, moves the index byte on by one and requests the sound 0x2B. */
-void func_801D81B0(void) {
+/* Screen handler 0 (Support_screen_handlers[0]): sets the view words, the two model records' command words and the player's
+ * start values (func_801DBC5C), then waits for the music request D_80098788 to clear, moves to handler 1 and plays sound 0x2B. */
+void Support_open_step(void) {
     u8 *step = &D_801DC208[1];
 
     switch (*step) {
@@ -90,14 +93,16 @@ void func_801D81B0(void) {
 }
 
 extern s32 D_80098A58;
-extern s32 D_801DC190[];
+extern s32 Support_menu_choice_states[];
 
-/* The SUPPORT screen's second step (assumed: the handler of another index of the table D_801DC174). The state block's first word
+/* The SUPPORT screen's second step (assumed: the handler of another index of the table Support_screen_handlers). The state block's first word
  * (D_801DC208: the index byte and the step byte after it) is written as a word here. Step 0: when scene flag 0x24 is set, the word becomes 5 (index 5, step 0) and
  * the flag is cleared; else the step byte counts up and the text at SUPPORT_TEXT is started in slot 0 (entry 1). Then, for step 0 with the flag clear and for every
- * other step, while the text state D_80098A58 is not negative, the word becomes the entry of the table D_801DC190 at the low byte of D_80098A58. In all cases it ends
- * with func_801D8490. */
-void func_801D82DC(void) {
+ * other step, while the text state D_80098A58 is not negative, the word becomes the entry of the table Support_menu_choice_states at the low byte of D_80098A58. In all cases it ends
+ * with Support_draw_frame. */
+/* Screen handler 1: the car menu (text entry 1). Its choice picks the next handler and step from Support_menu_choice_states
+ * (Roll's talk, Data's talk, Leave); scene flag 0x24 jumps to handler 5 and is cleared. Ends with the draw. */
+void Support_main_menu_step(void) {
     u8 *step = &D_801DC209;
 
     if (*step == 0) {
@@ -110,16 +115,16 @@ void func_801D82DC(void) {
         func_8005382C(0, SUPPORT_TEXT, 1);
     }
     if (D_80098A58 >= 0) {
-        *(s32 *)D_801DC208 = D_801DC190[D_80098A58 & 0xFF]; /* PS1-layout: the index and the step bytes as one word */
+        *(s32 *)D_801DC208 = Support_menu_choice_states[D_80098A58 & 0xFF]; /* PS1-layout: the index and the step bytes as one word */
     }
 end:
-    func_801D8490();
+    Support_draw_frame();
 }
 
-/* The "Leave" choice of the support car's menu (the third entry of "Talk to Roll / Talk to Data / Leave"; reached through the table D_801DC174 when the menu's result selects it): a step of the SUPPORT screen on the step byte D_801DC209.
+/* The "Leave" choice of the support car's menu (the third entry of "Talk to Roll / Talk to Data / Leave"; reached through the table Support_screen_handlers when the menu's result selects it): a step of the SUPPORT screen on the step byte D_801DC209.
  * Step 0 starts the text at SUPPORT_TEXT (slot 0, entry 0x1C: on the PC build no message window is shown, the screen just fades to black, so the entry is assumed to be a script of commands and no words);
  * step 1 waits until the text state D_80098A58 is not negative (the script is over) and counts the step up; step 2 sets the halfword D_801DC210 to 1, which func_801D816C returns to main's
- * state-5 handler (the screen's result: leave, back to the stage; assumed from the PC run, where the stage is drawn again right after). Every step ends with func_801D8490 (the draw).
+ * state-5 handler (the screen's result: leave, back to the stage; assumed from the PC run, where the stage is drawn again right after). Every step ends with Support_draw_frame (the draw).
  * No arguments, no result. Name source: behaviour (docs/naming.md, m7-card-t9u). */
 void Support_leave(void) {
     u8 *step = &D_801DC209;
@@ -139,26 +144,28 @@ void Support_leave(void) {
         D_801DC210 = 1;
         break;
     }
-    func_801D8490();
+    Support_draw_frame();
 }
 
 extern u8 D_801DC2A8;
 
 /* When D_80098A58 is not negative (as an s32), sets the halfword D_801DC210 to the byte D_801DC2A8
- * sign-extended. Always calls func_801D8490() afterwards. */
-void func_801D8448(void) {
+ * sign-extended. Always calls Support_draw_frame() afterwards. */
+/* Screen handler 6: once the text state D_80098A58 is not negative, the screen result D_801DC210 takes the signed byte
+ * D_801DC2A8; then the draw. Which step selects handler 6 and writes D_801DC2A8 is not traced. */
+void Support_wait_text_set_result(void) {
     if (D_80098A58 >= 0) {
         D_801DC210 = (s16) (s8) D_801DC2A8;
     }
-    func_801D8490();
+    Support_draw_frame();
 }
 
-/* The SUPPORT screen's draw, the tail of its steps (func_801D82DC, func_801D8448): runs the four primitive builders, then links
+/* The SUPPORT screen's draw, the tail of its steps (Support_main_menu_step, Support_wait_text_set_result): runs the four primitive builders, then links
  * the current buffer of the big ordering table D_800A4D40 (scratchpad byte 0 selects it: only ever 0 or 1, so the head and tail stay
  * inside the two 0x1000-word tables, include/support.h) into entry 4 of the display buffer's
- * table, as main's Game_step_frame does. Proposed name: Support_draw_frame. */
-/* Native fixture: src/pc/functest/support_func_801D8490.c. */
-void func_801D8490(void) {
+ * table, as main's Game_step_frame does. */
+/* Native fixture: src/pc/functest/support_Support_draw_frame.c. */
+void Support_draw_frame(void) {
     u32 buffer_index;
     GameDB *display;
 
@@ -189,7 +196,7 @@ void Support_draw_models(void) {
 extern u32 D_801DC19C[];
 
 /* Calls the handler the table D_801DC19C gives for the byte at +8 of the first command buffer (SUPPORT_CMD_A; the byte is the low byte of the word D_801EE008), with the buffer's
- * address as its one argument. It is the first of the four routines the screen's draw (func_801D8490) runs every frame. Name source: behaviour. */
+ * address as its one argument. It is the first of the four routines the screen's draw (Support_draw_frame) runs every frame. Name source: behaviour. */
 void Support_call_handler_a(void) {
     PS1_FN(SupCmdFn, D_801DC19C[*(u8 *)&D_801EE008])(MEMMAP_PTR(SUPPORT_CMD_A)); /* PS1-layout: the low byte of the word D_801EE008 */
 }
@@ -327,7 +334,7 @@ PS1_LAYOUT(Support_quad, 0x10);
  * the targets set: step 0 from the command buffer's halfwords D_801EE814.. and the live words, step 9 to constants) and step 1, 10 run it (when the counter reaches 0 the step byte
  * counts up); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 5) and the halfword D_801DC29C = 8; step 3 waits for the text state D_80098A58 (not negative) and takes 4 + it as the
  * next step; steps 4, 5, 6 call Support_roll_menu_talk, Support_roll_weapons_menu, Support_roll_item_menu; step 7 skips two steps when the stage word is 0xB13, else calls Support_roll_car_menu; step 11 puts the word 1 into the
- * state block's first word (the next screen handler). Then, whatever the step, func_801D8490 (the draw) runs when the halfword D_801DC210 is not negative. No arguments, no result.
+ * state block's first word (the next screen handler). Then, whatever the step, Support_draw_frame (the draw) runs when the halfword D_801DC210 is not negative. No arguments, no result.
  * MATCHING (m7-swfix15): in steps 0 and 9 the step byte is counted up last with a post-increment (step 0 also writes the three copies before the D_801DC24C store, as
  * Support_roll_change_weapon does); step 7 and the default count the byte up through a pointer to it (the target builds its address in a register there). */
 void Support_roll_talk_step(void) {
@@ -406,7 +413,7 @@ void Support_roll_talk_step(void) {
         break;
     }
     if (D_801DC210 >= 0) {
-        func_801D8490();
+        Support_draw_frame();
     }
 }
 
@@ -1965,7 +1972,7 @@ extern s16 D_801EE018;
  * Step 0 starts a 16-frame camera move (the old live words copied to D_801DC230.., the targets from the command buffer's halfwords D_801EE014/D_801EE018 and constants), step 9 the move back to
  * constants, steps 1 and 10 run it (D_801DC212 counts down, at 0 the step byte counts up; func_801D8B68); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 0x8F); step 3 waits for the text
  * state D_80098A58 (not negative) and goes to step 4 when its low byte is 1, to step 9 when it is 3, else back to step 2; step 4 is func_801DBBE0 (the card screens: reached from Data's menu entry "Save"); step 11 puts the word 1
- * into the state block's first word (the next screen handler). Then, whatever the step, func_801D8490 (the draw). No arguments, no result.
+ * into the state block's first word (the next screen handler). Then, whatever the step, Support_draw_frame (the draw). No arguments, no result.
  * MATCHING (m7-swfix15): steps 0 and 9 count the step byte up last with a post-increment, as Support_roll_talk_step does (step 2's pointer to the step byte was already in the C). */
 void Support_data_talk_step(void) {
     switch (D_801DC209) {
@@ -2034,7 +2041,7 @@ void Support_data_talk_step(void) {
         *(s32 *)D_801DC208 = 1; /* PS1-layout: the index and the step bytes as one word */
         break;
     }
-    func_801D8490();
+    Support_draw_frame();
 }
 
 void Moji_work_stop_all(void);
@@ -2128,12 +2135,12 @@ void func_801DBC5C(s32 entry) {
 
 
 extern s8 D_800B5321, D_800B5323;
-void func_801D8490(void);
+void Support_draw_frame(void);
 
-/* A handler of the Support overlay's table D_801DC174 (no arguments; the step byte D_801DC208[1] selects the step). Step 0 puts up the message
+/* A handler of the Support overlay's table Support_screen_handlers (no arguments; the step byte D_801DC208[1] selects the step). Step 0 puts up the message
  * SUPPORT_TEXT (func_8005382C) and counts; step 1 waits until the flag word D_80098A58 is no longer negative (the message window has closed); step 2
  * only counts; step 3 sets the player-side state bytes (D_800B5320..D_800B5323, D_800B55FE/F) to their values for the next screen, runs func_8001F5E4
- * and func_80037594 and makes the handler index and step bytes (one word at D_801DC208) 2 and 0. Every call ends with func_801D8490. What the
+ * and func_80037594 and makes the handler index and step bytes (one word at D_801DC208) 2 and 0. Every call ends with Support_draw_frame. What the
  * bytes at D_800B5320.. stand for is not read yet. */
 void func_801DBD78(void) {
     u8 *step = &D_801DC208[1];
@@ -2164,5 +2171,5 @@ void func_801DBD78(void) {
         *(s32 *)D_801DC208 = 2; /* PS1-layout: the index and the step bytes as one word */
         break;
     }
-    func_801D8490();
+    Support_draw_frame();
 }

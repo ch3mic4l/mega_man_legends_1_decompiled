@@ -1,5 +1,5 @@
-/* Equivalence test of `func_801D81B0` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__func_801D81B0): one step of the
- * SUPPORT screen's state block. The expectation comes from the original asm, read instruction by instruction (func_801D81B0.s of the matching build's split, and
+/* Equivalence test of `Support_open_step` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_open_step): one step of the
+ * SUPPORT screen's state block. The expectation comes from the original asm, read instruction by instruction (Support_open_step.s of the matching build's split, and
  * func_801DBC5C.s for the callee that runs for real, since it lives in the same object and cannot be doubled):
  *
  *   - the step byte S = D_801DC209 (unsigned). S == 1: if the byte D_80098788 is 0 the step byte is cleared, the byte D_801DC208 gets +1, and func_8001A008(0x2B, 1, 0) is
@@ -29,7 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void support__func_801D81B0(void);
+void support__Support_open_step(void);
 
 #define OFF_STEP 0x001DC209u  /* D_801DC209: u8 */
 #define OFF_INDEX 0x001DC208u /* D_801DC208: u8 */
@@ -276,14 +276,14 @@ static int run_case(const Case *c, int controls) {
     if (!controls) {
         construct(want);
         if (diff_win(shadow, want) != 0) {
-            fprintf(stderr, "support func_801D81B0: case %u: construct() and asm_model() differ at 0x%X\n", c->tag, diff_win(shadow, want));
+            fprintf(stderr, "support Support_open_step: case %u: construct() and asm_model() differ at 0x%X\n", c->tag, diff_win(shadow, want));
             FT_CHECK(0);
         }
     }
 
     memset(&got, 0, sizeof(got));
     ft_gen_hook = hook;
-    support__func_801D81B0();
+    support__Support_open_step();
     ft_gen_hook = NULL;
 
     want_sounds = model_calls.sounds;
@@ -295,7 +295,7 @@ static int run_case(const Case *c, int controls) {
     if (ok && model_calls.sounds && diff_win(snap_got_a, snap_model_a) != 0) /* the memory at the sound request: the writes before it are done */
         ok = 0;
     if (!ok && !controls) {
-        fprintf(stderr, "support func_801D81B0: case %u (step %u music %u stage %u hi %u tab %u): 0x%X: got 0x%02X want 0x%02X, sounds %d want %d, B314 %d want %d\n", c->tag, c->step,
+        fprintf(stderr, "support Support_open_step: case %u (step %u music %u stage %u hi %u tab %u): 0x%X: got 0x%02X want 0x%02X, sounds %d want %d, B314 %d want %d\n", c->tag, c->step,
                 c->music, c->stage, c->stagehi, c->tab, bad, ps1ram[bad], shadow[bad], got.sounds, want_sounds, got.b314, model_calls.b314);
     }
     return ok;
@@ -335,7 +335,7 @@ static void count(const Case *c) {
         cnt.neg_arg++;
 }
 
-void functest_support_func_801D81B0(void) {
+void functest_support_Support_open_step(void) {
     static const u8 STEPS[] = {0, 1, 2, 3, 0x7F, 0x80, 0xFF};
     static const u8 MUSICS[] = {0, 1, 0xFF};
     static const u8 HIS[] = {0, 0x06, 0x0B, 0x0C, 0xFF};
@@ -375,7 +375,7 @@ void functest_support_func_801D81B0(void) {
         copy_win(shadow, ps1ram);
         snapshot_on = 0;
         asm_model(shadow);
-        support__func_801D81B0();
+        support__Support_open_step();
         FT_CHECK(diff_win(ps1ram, shadow) == 0);
         ps1ram[0xB5200] ^= 0x10;
         FT_CHECK(diff_win(ps1ram, shadow) != 0);
@@ -390,7 +390,7 @@ void functest_support_func_801D81B0(void) {
                 g_wrong = 0;
             }
             if (rejected == 0)
-                fprintf(stderr, "support func_801D81B0: the wrong model %u is not rejected\n", w);
+                fprintf(stderr, "support Support_open_step: the wrong model %u is not rejected\n", w);
             FT_CHECK(rejected > 0);
         }
 
@@ -404,7 +404,7 @@ void functest_support_func_801D81B0(void) {
         copy_win(ps1ram, keep);
     }
     if (getenv("FT_COUNTS") != NULL)
-        fprintf(stderr, "support func_801D81B0: %u cases: init %u wait_go %u wait_block %u b13 %u 61b %u tab_overlap %u neg_arg %u\n", ncase, cnt.init, cnt.wait_go, cnt.wait_block,
+        fprintf(stderr, "support Support_open_step: %u cases: init %u wait_go %u wait_block %u b13 %u 61b %u tab_overlap %u neg_arg %u\n", ncase, cnt.init, cnt.wait_go, cnt.wait_block,
                 cnt.special_b13, cnt.special_61b, cnt.tab_overlap, cnt.neg_arg);
     FT_CHECK(cnt.init > 10000 && cnt.wait_go > 1000 && cnt.wait_block > 1000 && cnt.special_b13 > 40 && cnt.special_61b > 40 && cnt.tab_overlap > 100 && cnt.neg_arg > 1000);
 }

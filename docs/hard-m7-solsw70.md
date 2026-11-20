@@ -88,7 +88,7 @@ work is shared and is not summed as per-function time.
 | main func_80063334 | 4 / 275 | 720 / 720 | Fresh miss above; hold value scheduling remains. |
 | st0c func_80101E90 | 7 / 285 | 640 / 644 | No fresh form; dependent shadow copy/y update and argument setup. Typed pointer, arithmetic and memcpy already tried: prior solsw11/19/22/45, stagerule1. |
 | st0a Stg_actor_shadow_step | 7 / 285 | 640 / 644 | Same 644 B family; prior solsw12/17/30/49 and retry2a. No dependent-store reversal or reload barrier. |
-| support func_801D8490 | 8 / 250 | 148 / 148 | No fresh form; OT base/index operand allocation. Inline, cursor, head/tail and argument-order forms already exhausted: swfix15/18, leftover1, stageasm54, prior solsw36/53. |
+| support Support_draw_frame | 8 / 250 | 148 / 148 | No fresh form; OT base/index operand allocation. Inline, cursor, head/tail and argument-order forms already exhausted: swfix15/18, leftover1, stageasm54, prior solsw36/53. |
 | st03 Stg_turn_relative_to_player | 39 / 2545 | 276 / 236 | No fresh form; solsw30 review explicitly refused manufacturing a second field through the overlapping tail view. Prior solsw27/30/47, retry7c. |
 | st03 func_80108EC0 | 42 / 739 | 540 / 552 | No fresh form; explicit retry7c ruling refuses the one-use wait-table address across calls, including duplicated arms. Prior solsw27/30/47. |
 | main func_80037440 | 44 / 2560 | 240 / 244 | No fresh form; mixed gp byte/word addressing; earlier structural cut failed. Prior solsw10/17/30, mainretry2/3, mainrule1. |
