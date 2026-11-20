@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80042B58` | `Weapon_step_sustained_special` | func | behaviour: slots 4, 7, 12 and 13 in D_8008A08C agree with the special-weapon menu order at D_8008DBF8; a held trigger and positive slot count keep the action going. |
 | `0x80098568` | `Nearobj_switch_cooldown` | data | behaviour: Nearobj_pick_nearest sets 0x18 frames on a change, counts down and rejects a different candidate while nonzero; Nearobj_state_clear zeros it. |
 | `0x80098564` | `Nearobj_selected_id` | data | behaviour: Nearobj_pick_nearest holds the selected record's ID here for its switch cooldown; Nearobj_state_clear zeros it. |
 | `0x80063334` | `Dbg_menu_step_headgear` | func | behaviour: D_8008DBE0 slot 2; the two labels at D_8008DCF8 identify the headgear option; syncs f16A with sound entry selection. |

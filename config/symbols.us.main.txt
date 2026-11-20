@@ -327,3 +327,4 @@ Dbg_menu_step_pad_layout = 0x80063604; // type:func
 Dbg_menu_step_headgear = 0x80063334; // type:func
 Nearobj_selected_id = 0x80098564;
 Nearobj_switch_cooldown = 0x80098568;
+Weapon_step_sustained_special = 0x80042B58; // type:func

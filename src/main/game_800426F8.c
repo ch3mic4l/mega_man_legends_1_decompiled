@@ -158,17 +158,14 @@ void func_80042A40(u8 *rec) {
     }
 }
 
-/* A five-phase step of the same family (PS1-layout: phase = the signed byte +0x178, row = the signed byte +0x170 into the 12-byte rows of D_80089A84, animation byte +0x100, flags +0x174,
- * turn +0x44, the byte +0x110 a request that is cleared to end the action). Phase 0: when the animation reaches row byte +0 the phase goes up by 2 and bit 4 of +0x174 is set. Phases 1 and 2: bits 4 and 5
- * of +0x174 are cleared; from row byte +2 on, the animation +0x104 is started (row byte +1) and selected; then, unless the pad word +0x13C meets the held word +0x11C with the slot halfword at +0x4FA + 8 * row
- * above 0, +0x110 is cleared and the phase goes up. Phase 3: the same start and select with row byte +2, then the same exit. Phase 4: +0x103 = -1 clears +0x174, +0x177 and +0x110. For row 12 the step ends
- * with the turn: D_800C1B93 set clears it; otherwise the hit bits in +0x44C (bit 1: turn = -0x280, bit 0: +0x110 = -1) are consumed, and while the object state +9 is 0, 4 or 0xE the turn
- * rises by 0x80 up to at most 0 (at 0, +0x110 is cleared), then Actor_move_local gets it. A nonzero byte +0x74 resets the animation flags (Actor_action_flags_reset) and clears +0x110. */
-void func_80042B58(u8 *rec) {
+/* Special-weapon handler for the sustained modes in D_8008A08C. Selects animations and
+ * maintains the action while the trigger is held and the weapon has charge. Handles reactive
+ * movement for mode 12 and clears the action request at release, animation end or interruption. */
+void Weapon_step_sustained_special(u8 *rec) {
     s32 phase = *(s8 *)(rec + 0x178); /* PS1-layout */
     s32 row = *(s8 *)(rec + 0x170); /* PS1-layout */
-    /* held is u16: as u32 or s32, 1 differing line, same size (formlint) */
-    u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
+    /* held_buttons is u16: as u32 or s32, 1 differing line, same size (formlint) */
+    u16 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout */
 
     switch (phase) {
     case 0:
@@ -179,27 +176,27 @@ void func_80042B58(u8 *rec) {
         break;
     case 1:
     case 2: {
-        s32 off;
+        s32 weapon_row_offset;
 
         rec[0x174] &= 0xCF; /* PS1-layout */
-        off = row * 12;
-        if (rec[0x100] >= D_80089A86[off]) { /* PS1-layout */
-            Actor_anim_start(rec, rec[0xAC], D_80089A85[off]); /* PS1-layout */
+        weapon_row_offset = row * 12;
+        if (rec[0x100] >= D_80089A86[weapon_row_offset]) { /* PS1-layout */
+            Actor_anim_start(rec, rec[0xAC], D_80089A85[weapon_row_offset]); /* PS1-layout */
             /* PS1-layout: the bytes +0x174 and +0x104 */
-            Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A85[off]);
+            Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A85[weapon_row_offset]);
         }
-        if (!(held & *(u16 *)(rec + 0x13C)) || *(s16 *)(rec + ((u32)row << 3) + 0x4FA) <= 0) { /* PS1-layout */
+        if (!(held_buttons & *(u16 *)(rec + 0x13C)) || *(s16 *)(rec + ((u32)row << 3) + 0x4FA) <= 0) { /* PS1-layout */
             rec[0x110] = 0; /* PS1-layout */
             rec[0x178] += 1; /* PS1-layout */
         }
         break;
     }
     case 3: {
-        s32 off = row * 12;
+        s32 weapon_row_offset = row * 12;
 
-        Actor_anim_start(rec, rec[0xAC], D_80089A86[off]); /* PS1-layout */
+        Actor_anim_start(rec, rec[0xAC], D_80089A86[weapon_row_offset]); /* PS1-layout */
         /* PS1-layout: the bytes +0x174 and +0x104 */
-        Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A86[off]);
+        Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A86[weapon_row_offset]);
         rec[0x110] = 0; /* PS1-layout */
         rec[0x178] += 1; /* PS1-layout */
         break;
