@@ -7254,3 +7254,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   `active` (+0), `flags` (+1), `phase` (+2), `f03` (+3, written only with +2), `arg_a`/`arg_b` (+4/+5, the arguments of
   `func_80053A08`), `f06` (+6), `value` (+8). Behaviour names; the symbol keeps its default name.
 - Proposals only (callers in other lanes' overlays): `func_80063BC8` → `Req_post`, `func_80063C30` → `Req_step`, `func_80063BA8` → `Req_clear`.
+## m7-ubmisc1 r1
+- st1a `func_80103CB8` (MATCHING): locals were already role names (`frame` the scratchpad frame counter, `slot` the owner point
+  picked, `effect` the allocated effect, `source_address` the owner f24 read before the allocator call); unchanged, `slot` gets its
+  NEEDED comment. The function keeps its `func_` name: the staged transition's owner and stage role are not established.
+- st05 `func_8012BD2C`, `func_8012BF74`, `func_8012C6A0` (MATCHING): locals `pick` (the message window's low byte, the cursor into
+  the row; was `k`), `entry` (the row entry that becomes f0F, and in func_8012BF74 the signed entry index; were `e` / `idx`) and
+  `count` (the entry's count of the D_800C1B94 group; was `n`). New type `St05TrialRec` (the timed-trial kind: `u32 timer` at +0x48).
+  The functions keep their `func_` names: the trial (which minigame, what the count measures) is not established.

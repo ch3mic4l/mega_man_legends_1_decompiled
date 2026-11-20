@@ -2961,7 +2961,8 @@ typedef struct {
     u16 f00;
     u16 f02;
     s16 f04;
-    u8 pad06[0x4];
+    u16 f06;
+    u16 f08;
     u16 f0A;
     u16 f0C;
     u16 f0E;
@@ -3035,18 +3036,17 @@ void func_8011EBAC(StgRec *arg0);
  * state handler. The block's current and previous flags start at 1; its frame
  * counters and values start at zero. The engine initializes and selects motion
  * before the state byte advances and the animation dispatcher runs. */
-#ifdef NON_MATCHING
 void Stg_init_animation_block(StgRec *rec) {
     StgAnimBlk *animation = (StgAnimBlk *)((u8 *)rec + 0x500); /* PS1-layout */
 
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     animation->f00 = animation->f02 = 1;
-    *(u32 *)((u8 *)rec + 0x504) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x508) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x50C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x510) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(animation->f04, animation->f06, 0, 0);
+    STG_SET_HALF_PAIR(animation->f08, animation->f0A, 0, 0);
+    STG_SET_HALF_PAIR(animation->f0C, animation->f0E, 0, 0);
+    STG_SET_HALF_PAIR(animation->f10, animation->f12, 0, 0);
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
@@ -3055,9 +3055,6 @@ void Stg_init_animation_block(StgRec *rec) {
     rec->f08 = rec->f08 + 1;
     func_8011EBAC(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_init_animation_block);
-#endif
 
 void func_8011F5A0(StgRec *arg0);
 extern u32 D_80131B1C[];
@@ -7022,7 +7019,7 @@ void func_8012656C(StgRec *obj) {
     }
     /* NEEDED (formlint): cast `(s8)` removed (expression): 2 differing lines. */
     if ((s8)pl->f0D >= 11) {
-        *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: f0C, f0D and pad0E[0..1] cleared as one word */
+        PS1_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
         obj->f0C++;
     }
 }
