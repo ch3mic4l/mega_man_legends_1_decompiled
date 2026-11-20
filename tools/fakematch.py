@@ -490,16 +490,23 @@ def cpp_tree(rev, path):
         compilers = configure.load_yaml(root / "config/compilers.yaml")
         compiler = configure.unit_compiler(compilers, unit["compiler"], path)
         flags = configure.cpp_flags(compiler, compiler["g"])
-        yield root, [os.path.abspath(configure.CPP) if "/" in configure.CPP else configure.CPP, *flags]
+        ps1 = [os.path.abspath(configure.CPP) if "/" in configure.CPP else configure.CPP, *flags]
+        yield root, (ps1, pc_game_command(compiler["cpp"]["flags"]))
 
 
-def pp_command(ps1, mode):
-    """The preprocessor command of `mode`: "ps1" the PS1 build's cpp and flags, "pc" the PC build's view of the same unit (host gcc, the
-    unit's include flags, VERSION_PC and NON_MATCHING, no -undef/-nostdinc/VERSION_US)."""
-    if mode == "ps1":
-        return ps1
-    pc_flags = [f for f in ps1[1:] if f not in ("-undef", "-nostdinc", "-DVERSION_US")]
-    return ["gcc", *pc_flags, "-DVERSION_PC", "-DNON_MATCHING"]
+def pc_game_command(cpp_flags):
+    """The PC build's gcc command for a game unit with these compilers.yaml cpp flags: tools/pc/configure_pc.py's own construction
+    (game_cpp_command: PC_FLAGS, GAME_WARN, the unit's flags in the host form), never a copied list (m7-checkhard2 r1 P5)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "pc"))
+    import configure_pc
+
+    return configure_pc.game_cpp_command(list(cpp_flags))
+
+
+def pp_command(commands, mode):
+    """The preprocessor command of `mode` from cpp_tree's (PS1, PC) pair: "ps1" the PS1 build's cpp and flags, "pc" the PC build's gcc
+    command for the same unit (pc_game_command)."""
+    return commands[0] if mode == "ps1" else commands[1]
 
 
 PP_MODES = ("ps1", "pc")
@@ -513,8 +520,8 @@ def _mode_note(mode):
 @functools.lru_cache(maxsize=32)
 def macro_context(rev, path, name):
     """The PS1 definition and the active macro definitions at its start on PS1 and PC, from this revision."""
-    with cpp_tree(rev, path) as (root, ps1):
-        commands = (ps1, pp_command(ps1, "pc"))
+    with cpp_tree(rev, path) as (root, pair):
+        commands = (pp_command(pair, "ps1"), pp_command(pair, "pc"))
         bodies, macros = [], []
         for command in commands:
             pp = subprocess.run([*command, "-E", "-P", "-dD", path], cwd=root, check=True,
@@ -594,8 +601,8 @@ def preprocessed_unit(rev, path, mode="ps1"):
     the PC build's view (`mode` "pc", pp_command): the headers the preprocessor read (repo paths), the C tokens of its output
     [(kind, text, file, line)], line markers dropped (they place a token only; a string or character literal is one token), and every
     macro definition it saw ({name: ((params or None, replacement tokens), ...)}, all definitions of a name: m7-checkhard2)."""
-    with cpp_tree(rev, path) as (root, ps1):
-        pp = subprocess.run([*pp_command(ps1, mode), "-E", "-dD", path], cwd=root, text=True, capture_output=True, check=True).stdout
+    with cpp_tree(rev, path) as (root, pair):
+        pp = subprocess.run([*pp_command(pair, mode), "-E", "-dD", path], cwd=root, text=True, capture_output=True, check=True).stdout
     headers, toks, where, line, macros = set(), [], path, 1, {}
     for row in pp.split("\n"):
         m = re.match(r'#\s*(?:line\s+)?(\d+)\s+"([^"]*)"', row)

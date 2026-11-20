@@ -44,6 +44,8 @@ PICK_USE = "int func_A(Shared *s) { return s->%s + SELECT(%s); }\n"
 CALLBACK = "typedef int Callback(int {0}, int n);\nextern int {0}(int);\n"
 WRAP_REC = rec("int sub;", "Wrap")
 SUB = lambda m: rec(m, "Sub")   # noqa: E731
+# a PC-only arm the PC build selects through a builtin its flags define (m7-checkhard2 r1 P5)
+OPT = "#if defined(VERSION_PC) && defined(%s)\n#define OTHER(s) ((s)->%s)\n#else\n#define OTHER(s) 0\n#endif\n"
 
 # The six carried gaps (carried-findings.md, the swfix and t163 rows): the rename proof's three.
 G1 = "fix8-P1"      # [sym] fallback: a macro-expanded member introduced at the new revision
@@ -177,6 +179,14 @@ CASES = [
      USE % "CALL(r->f10)", USE % "CALL(r->count)", PROOF, None,
      ("int helper(int);\n#define CALL helper\n", "int helper(int);\n#define CALL helper\n", "int helper(int);\n#define CALL helper\n"),
      None),
+    ("r1_p5_pc_arm_gated_on_optimize", "checkhard2 r1 P5 (-O2: __OPTIMIZE__)", "macro-produced", INVALID,
+     OPT % ("__OPTIMIZE__", "left") + SHARED % "left", OPT % ("__OPTIMIZE__", "right") + SHARED % "right",
+     "int func_A(Shared *s) { return s->left + OTHER(s); }\n", "int func_A(Shared *s) { return s->right + OTHER(s); }\n", PROOF,
+     "(PC preprocessor)", None, None),
+    ("r1_p5_pc_arm_gated_on_unsigned_char", "checkhard2 r1 P5 (-funsigned-char: __CHAR_UNSIGNED__)", "macro-produced", INVALID,
+     OPT % ("__CHAR_UNSIGNED__", "left") + SHARED % "left", OPT % ("__CHAR_UNSIGNED__", "right") + SHARED % "right",
+     "int func_A(Shared *s) { return s->left + OTHER(s); }\n", "int func_A(Shared *s) { return s->right + OTHER(s); }\n", PROOF,
+     "(PC preprocessor)", None, None),
 ]
 
 # Review cases kept in tests/test_fakematch.py (their own fixtures), each must still exist there.

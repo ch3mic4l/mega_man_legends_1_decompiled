@@ -434,6 +434,12 @@ def gcc_flags(root, rel):
         flags = m2ctx.unit_compiler(name, "us", rel)["cpp"]["flags"]
     except (m2ctx.CtxError, SystemExit, KeyError, OSError) as e:
         raise SetupError(f"{rel}: no compiler settings: {e}") from None
+    return host_cpp_flags(flags)
+
+
+def host_cpp_flags(flags):
+    """A unit's compilers.yaml cpp flags as the host compiler takes them: VERSION_US becomes VERSION_PC, DROPPED_CPP_FLAGS go
+    (gcc_flags; tools/pc/configure_pc.py's game_cpp_command, which tools/fakematch.py's PC view runs)."""
     return ["-DVERSION_PC" if f == "-DVERSION_US" else f for f in flags if f not in DROPPED_CPP_FLAGS]
 
 
