@@ -7366,3 +7366,12 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80044C94` → `StgFx_init_sprite`. behaviour: handler 0 of `StgFx_sprite_handlers`; sets the sprite primitive defaults, radius and initial timer. The renderer at `D_800898D0[0]` consumes the record starting at +0x14. Registered equivalence test retained.
 - `func_80044C58` → `StgFx_dispatch_sprite` (proposed). behaviour: linked `D_80089858[0x83]` dispatches via `StgFx_sprite_handlers`; spawners for kind `0x83` include `src/ovl/st03/text_8010EC54.c` and `src/ovl/st04/text_801061D8.c`. The outer main dispatch at `func_800173B4` calls this entry as `ObjCall(ObjHdr *)`; the C body is `void(u8 *)`. The name stays proposed pending typed dispatch review.
 - `D_8008A258` → `StgFx_sprite_handlers`. linked table of the kind `0x83` sprite initializer, three timed phases and `StgFx_countdown_free`.
+
+### `game_80043F34.c`
+
+- `func_8004548C` → `StgFx_move_shot_effect`. behaviour: kind 0x85 state 3 probes the path, integrates acceleration and velocity, updates packed RGB from the countdown, and advances to the free handler on expiry or collision.
+- `func_80045338` → `StgFx_prepare_shot_effect`. behaviour: kind 0x85 state 1 releases a record with the 0xFFFF angle sentinel. Otherwise prepares the next movement state and backs the position up by the inherited shot velocity when the billboard radius at +0x24 is at least 0x40. It then halves the radius.
+- `func_80045274` → `StgFx_init_shot_effect` (proposed). behaviour: kind 0x85 state 0 loads the variant defaults and next state, with a billboard radius override for variants 0x10 and up. Its typed 12-byte rows span the separately linked words and bytes at 0x80097DF0 through 0x80097E07. Keep the initializer name proposed pending a bounded two-row declaration.
+- `func_80045400` → `StgFx_launch_shot_effect`. behaviour: kind 0x85 state 2 sets 16 steps of motion, sets velocity from the stored angle and a random Y component, and supplies vertical acceleration.
+- `func_80045238` → `StgFx_dispatch_shot_effect` (proposed). behaviour: object dispatch kind 0x85 routes here; `Stg_shot_fx_spawn` in `st05/text_8011A194.c` and its peer in `shl_02/text.c` set that kind. The outer main dispatch at `func_800173B4` calls this entry as `ObjCall(ObjHdr *)`; the C body is `void(u8 *)`. The name stays proposed pending typed dispatch review.
+- `D_8008A290` → `StgFx_shot_effect_handlers`. behaviour: `func_80045238` indexes the kind 0x85 handlers with the byte at +8.

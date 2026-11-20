@@ -721,12 +721,12 @@ void func_80045170(StgFx *fx) {
     }
 }
 
-extern u32 D_8008A290[]; /* per f08 of the record: PS1 code address of its handler */
+extern u32 StgFx_shot_effect_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 
-/* Dispatcher of another effect record: calls D_8008A290[state] (byte 8 of `rec`). Eight entries: func_80045274, func_80045338, func_80045400,
- * func_8004548C, func_8004557C (frees the record), func_8004559C, func_80045608, func_80045650. What the record is for is unknown. */
+/* Dispatcher for the shot effect (kind 0x85, set by Stg_shot_fx_spawn): calls StgFx_shot_effect_handlers[state] (byte 8 of `rec`). Eight entries: func_80045274, StgFx_prepare_shot_effect, StgFx_launch_shot_effect,
+ * StgFx_move_shot_effect, func_8004557C (frees the record), func_8004559C, func_80045608, func_80045650. */
 void func_80045238(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A290[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, StgFx_shot_effect_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
 /* One row of the defaults table D_80097DF0 (12 bytes, indexed by the record's byte +3): the words for +0x14 and +0x18, the byte pair for +0x22/+0x23, the half for +0x24
@@ -742,7 +742,7 @@ typedef struct {
 PS1_LAYOUT(StgFxDef, 12);
 extern StgFxDef D_80097DF0[]; /* 12-byte rows; the asm reads the fields by lui/lw from the label, so no $gp */
 
-/* State 0 of the effect record that D_8008A290 dispatches (func_80045238): sets the bits 0x22 of the flags and copies the row +3 of D_80097DF0 into the record (the words +0x14
+/* State 0 of the effect record that StgFx_shot_effect_handlers dispatches (func_80045238): sets the bits 0x22 of the flags and copies the row +3 of D_80097DF0 into the record (the words +0x14
  * and +0x18, the bytes +0x22 and +0x23, +8 = the next state); +0x24 is the row's byte, or 0x40 when +3 is 0x10 or more, in which case +3 drops by 0x10 first and the row is picked by the
  * lowered value. Clears +0xA. */
 void func_80045274(u8 *rec) {
@@ -768,9 +768,9 @@ void func_80045274(u8 *rec) {
     fx->f08 = D_80097DF0[row].b08;
 }
 
-/* The effect record of D_8008A290 as its states 1..7 see it (PS1-layout, 0x48 bytes): the position halfwords at 0x1C..0x20, the animation halves at 0x24..0x2C and the
+/* The effect record of StgFx_shot_effect_handlers as its states 1..7 see it (PS1-layout, 0x48 bytes): the position halfwords at 0x1C..0x20, the animation halves at 0x24..0x2C and the
  * velocity halves at 0x30..0x34; +0x40 is a word that state 1 compares with 0xFFFF (which frees the record) and state 2 takes as the angle for rsin/rcos (kept as f40: its wider role is unread).
- * The named fields are the ones these handlers establish: state (+8) is the dispatch index into D_8008A290, steps_left (+0xA) the movement steps remaining in state 3 (set to 0x10 in state 2,
+ * The named fields are the ones these handlers establish: state (+8) is the dispatch index into StgFx_shot_effect_handlers, steps_left (+0xA) the movement steps remaining in state 3 (set to 0x10 in state 2,
  * counted down there), and acc_x/acc_y/acc_z (+0x28/+0x2A/+0x2C) the acceleration added to the velocity halves each step in state 3 (cleared and set to 5 for y in state 2). */
 typedef struct {
     u8 f00;
@@ -805,9 +805,10 @@ PS1_LAYOUT(StgFxMv, 0x48);
 extern u8 D_80097E08[]; /* two halfword tables (+0 and +2 of every four bytes), indexed by 4 * (state - 5): the bytes for +0x22 and +0x23 of states 5..8 */
 extern u8 D_80097E0A[];
 
-/* State 1 of the effect record: when +0x40 is 0xFFFF frees the record (func_80031988); else sets the bytes +0x22 = 0xA0 and +0x23 = 0x40, moves to state 2 and, while the halfword +0x24 is
- * 0x40 or more, moves the position (+0x1C..+0x20) back by the velocity halves +0x30..+0x34 divided by 256 (rounded toward 0); +0x24 halves. */
-void func_80045338(u8 *rec) {
+/* Releases records with the 0xFFFF angle sentinel. Otherwise picks the texture origin (0xA0, 0x40)
+ * and advances to the launch state. At radius 0x40 or above, it backs up by the inherited velocity
+ * divided by 256. It halves the radius after the position update. */
+void StgFx_prepare_shot_effect(u8 *rec) {
     StgFxMv *fx = (StgFxMv *)rec;
 
     if (fx->f40 == 0xFFFF) {
@@ -816,6 +817,7 @@ void func_80045338(u8 *rec) {
         fx->f22 = 0xA0;
         fx->f23 = 0x40;
         fx->state++;
+        /* Read f24 again for the halving store. Caching it changes 11 lines (200 to 188 B). */
         if (fx->f24 >= 0x40) {
             fx->x -= fx->vx / 256;
             fx->y -= fx->vy / 256;
@@ -827,7 +829,7 @@ void func_80045338(u8 *rec) {
 
 /* State 2 of the effect record: +0x26 = rand() & 0x3F, +0xA = 0x10, state 3; the velocity is -sin / 512 (+0x30), (rand() & 3) - 0x14 (+0x32) and -cos / 512 (+0x34) of the angle
  * word +0x40, the animation halves +0x28 and +0x2C are cleared and +0x2A = 5. */
-void func_80045400(u8 *rec) {
+void StgFx_launch_shot_effect(u8 *rec) {
     StgFxMv *fx = (StgFxMv *)rec;
 
     fx->f26 = rand() & 0x3F;
@@ -844,13 +846,15 @@ void func_80045400(u8 *rec) {
 /* State 3 of the effect record: moves it for 0x10 steps (the counter +0xA) while func_80049C54 finds no obstacle on the way (it is handed the position +0x1C twice, no vector and the
  * byte +1): sets the two words +0x14 = 0x3D48002E and +0x18 from the counter (n << 3 | n << 11 | n << 19 | 0x2E000000), adds the acceleration halves +0x28..+0x2C to the velocity +0x30..+0x34
  * and the velocity to the position, +0x26 += 8. When the counter ran out or the probe hit something, moves to state 4. */
-void func_8004548C(u8 *rec) {
+void StgFx_move_shot_effect(u8 *rec) {
     StgFxMv *fx = (StgFxMv *)rec;
-    int mid; /* the middle term kept in its own int: the plain one-expression forms schedule the shifts differently (permuter) */
+    int green_and_code; /* the green channel and command byte are kept in their own int: the plain one-expression forms schedule the shifts differently (permuter) */
+    u32 steps_left;
 
     if (func_80049C54(&rec[0x1C] /* PS1-layout: the position */, &rec[0x1C] /* PS1-layout */, NULL, fx->f01) == 0) {
         fx->f14 = 0x3D48002E;
-        fx->f18 = ((fx->steps_left << 3) | (mid = (fx->steps_left << 11) | 0x2E000000)) | (fx->steps_left << 19);
+        steps_left = fx->steps_left;
+        fx->f18 = ((steps_left << 3) | (green_and_code = (steps_left << 11) | 0x2E000000)) | (steps_left << 19);
         if (fx->steps_left-- != 0) {
             fx->vx += fx->acc_x;
             fx->x += fx->vx;
@@ -870,7 +874,7 @@ void func_8004557C(u8 *rec) {
     func_80031988(rec);
 }
 
-/* States 5, 6 and 7 of the effect record (entries 5..7 of D_8008A290): +0x22 and +0x23 take the halfwords of the row (state - 5) of the tables D_80097E08 and D_80097E0A (three rows used), then
+/* States 5, 6 and 7 of the effect record (entries 5..7 of StgFx_shot_effect_handlers): +0x22 and +0x23 take the halfwords of the row (state - 5) of the tables D_80097E08 and D_80097E0A (three rows used), then
  * the state moves up (5 and 6) or goes to 4 (7, which frees the record). State 5 also starts the sound 0x121 at the position +0x1C. Reached from the row 1 of D_80097DF0 (its next
  * state is 5): a record whose +3 is 1 at state 0 [M, debugger poke]. */
 /* Codegen of func_8004559C, func_80045608 and func_80045650 (all three): the table index is spelled `(fx->state - 5 << 2)`, not `(fx->state - 5) * 4`: with the multiplication all three
