@@ -1633,12 +1633,17 @@ retry: /* a pass over the cells; after a hit the corrections move on and the nex
     next_cell: /* the cells Map_cells_around_point listed, the last first */
         {
             {
+                s16 *cell_slot = &((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
                 s32 cell, tile;
 
-                SPAD16(0xD0) = SPAD16(0xC0) - SPAD16(0xC8);
-                SPAD16(0xD2) = SPAD16(0xC2) - SPAD16(0xCA);
-                SPAD16(0xD4) = SPAD16(0xC4) - SPAD16(0xCC);
-                cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
+                const SVECTOR *current = MEMMAP_PTR(SCRATCHPAD(0xC0));
+                const SVECTOR *target = MEMMAP_PTR(SCRATCHPAD(0xC8));
+                u16 *correction = MEMMAP_PTR(SCRATCHPAD(0xD0));
+
+                correction[0] = current->vx - target->vx;
+                correction[1] = current->vy - target->vy;
+                correction[2] = current->vz - target->vz;
+                cell = *cell_slot;
                 tile = Map_tile_by_index(cell);
                 if (tile <= 0) {
                     moved = 0;
@@ -1733,9 +1738,14 @@ retry: /* a pass over the cells; after a hit the corrections move on and the nex
 pass_end:
     if (moved != 0) {
     adjust:
-        SPAD16(0xC0) += SPAD16(0x106);
-        SPAD16(0xC4) += SPAD16(0x10A);
-        SPAD16(0xC2) += SPAD16(0x108);
+        {
+            u16 *current = MEMMAP_PTR(SCRATCHPAD(0xC0));
+            const u16 *correction = MEMMAP_PTR(SCRATCHPAD(0x106));
+
+            current[0] += correction[0];
+            current[2] += correction[2];
+            current[1] += correction[1];
+        }
         SPAD16(0x106) = SPAD16(0x100);
         SPAD16(0x108) = SPAD16(0x102);
         SPAD16(0x10A) = SPAD16(0x104);
