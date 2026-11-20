@@ -22,7 +22,7 @@ D_80098678[3], which func_8003A264 passes on. So the "unwritten pad" rule (no co
 byte-identical form needs the ps1-split R2 class (user 2026-11-19: PS1 leaves the store out, PC sets the value). That
 class exists only on lane3 (m7-ps1split1). Once it is on master, the form is FAKEMATCH(frame-pad, ps1-split).
 
-## func_8005ACA8 (1,964 B, `game_800485E4.c`): MATCHING
+## func_8005ACA8 (1,964 B, `game_800485E4.c`): FUNCTIONAL
 
 | Step | Lines | Score |
 |---|---:|---:|
@@ -48,6 +48,11 @@ address; an xdecl exception entry), `60b558168` (func_8005D39C's FUNCTIONAL PC b
 the functest case with the primitive over the word aborts; the same happens with the scalar form). `make check` is
 byte-identical: every other function of the file is unchanged. The functests of all 66 functions of the file that have
 one PASS (`pc_functest --only` for each).
+
+Review fix (m7-bigcodegen2fix r1): the historical zero-line form indexed outside `MojiDB.ot[4]` when the signed
+layer was -1. The FUNCTIONAL body now computes the destination word in PS1 address space. The fixture's
+layer -1 case still reaches buffer +0x6C. The normal PS1 build uses the original asm and drops the Q35 override,
+the sized declaration and the PC alias workaround that depended on it.
 
 ## func_80053B40 (1,980 B, `game_800485E4.c`): FUNCTIONAL
 

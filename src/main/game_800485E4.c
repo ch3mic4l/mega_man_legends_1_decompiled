@@ -17,11 +17,6 @@
 #include "stgqueue.h"
 #include "actorhit.h"
 #include "stgmove.h"
-/* D_80098934, the one word holding the current display buffer's address, has its real extent here (one word, `[1]`): cc1 then sees a small
- * object, and with the D1 amendment of 2026-11-19 (config/compilers.yaml absolute_externs, user Q35 2026-11-10) each read is its own lui/lw, as
- * the original does (func_8005ACA8). startscr.h's [] declaration is for its other users. */
-#define STARTSCR_DISP_SCALAR
-extern u32 D_80098934[1];
 #include "startscr.h"
 #include "gauge.h"
 #include "rec16.h"
@@ -8213,6 +8208,12 @@ void func_8005AB78(MojiSlot *slot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005AB78);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: tested by src/pc/functest/func_8005ACA8.c. The original adds a signed layer offset to the PS1
+ * address of the ordering table at +0x70. Layer -1 reaches the word at +0x6C. Resolve the word's address
+ * in PS1 RAM before linking so the signed offset does not index outside a C array. */
+#define MOJI_LAYER_WORD(base, layer) PS1_P(u32, (base) + (u32)(0x70 + (layer) * 4))
+
 extern u8 D_8008AF18[]; /* the background's colour entry (func_8005BCE4's argument), by the end index */
 
 /* A MojiDrawFn: the background of a message window. The right edges of the corner array are rebuilt from the window width (quad[2] and quad[6] =
@@ -8222,12 +8223,11 @@ extern u8 D_8008AF18[]; /* the background's colour entry (func_8005BCE4's argume
  * (the texture page at 0x3C0, 0x100; the second one with the semi-transparency mode 2, as the asm passes a1 = 2 to its GetTPage). */
 void func_8005ACA8(MojiSlot *r) {
     DR_MODE *mode;
-    MojiDB *db;
+    u32 db_addr;
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 pp;
-    s16 yv; /* s16: as s32 one line differs */
+    s16 yv;
 
-    /* both corners compute the edge from the fields again (one local for it: 12..19 lines differ, 4..12 B shorter) */
     r->quad[2] = r->hB4 + r->wcells * 12;
     r->quad[6] = r->hB4 + r->wcells * 12;
     func_8005BCE4(r, D_8008AF18[r->endIdx]);
@@ -8263,13 +8263,12 @@ void func_8005ACA8(MojiSlot *r) {
     PS1_P(POLY_G4, r->prim[5])->y2 = r->y + r->quad[7];
     PS1_P(POLY_G4, r->prim[5])->x3 = r->x + r->quad[6] + 1;
     yv = r->y + r->quad[7] + 1;
-    {
-    MojiDB *frame_db = PS1_P(MojiDB, D_80098934[0]); /* read before the last vertex store, as the original does */
+    db_addr = D_80098934[0]; /* the asm loads the buffer pointer BEFORE the last vertex store (t8g r4: a primitive over the variable shows it) */
     PS1_P(POLY_G4, r->prim[5])->y3 = yv;
-    addPrim(&frame_db->ot[r->layer], PS1_P(POLY_G4, r->prim[2]));
-    addPrim(&frame_db->ot[r->layer], PS1_P(POLY_G4, r->prim[3]));
-    addPrim(&frame_db->ot[r->layer], PS1_P(POLY_G4, r->prim[4]));
-    addPrim(&frame_db->ot[r->layer], PS1_P(POLY_G4, r->prim[5]));
+    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[2]));
+    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[3]));
+    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[4]));
+    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[5]));
     PS1_P(POLY_F4, r->prim[0])->x0 = r->x + r->quad[0];
     PS1_P(POLY_F4, r->prim[0])->y0 = r->y + r->quad[1];
     PS1_P(POLY_F4, r->prim[0])->x1 = r->x + r->quad[2];
@@ -8278,15 +8277,14 @@ void func_8005ACA8(MojiSlot *r) {
     PS1_P(POLY_F4, r->prim[0])->y2 = r->y + r->quad[5];
     PS1_P(POLY_F4, r->prim[0])->x3 = r->x + r->quad[6];
     PS1_P(POLY_F4, r->prim[0])->y3 = r->y + r->quad[7];
-    addPrim(&frame_db->ot[r->layer], PS1_P(POLY_F4, r->prim[0]));
-    }
+    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_F4, r->prim[0]));
     {
-    u32 at = *prim_ptr; /* the next free primitive */
+    u32 at = *prim_ptr; /* this packet's own block: local-alloc then gives it s1, as the asm */
     DR_MODE *opaque = PS1_P(DR_MODE, at);
     *prim_ptr = at + 0xC;
     SetDrawMode(opaque, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
-    db = PS1_P(MojiDB, D_80098934[0]);
-    addPrim(&db->ot[r->layer], opaque);
+    db_addr = D_80098934[0];
+    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), opaque);
     }
     PS1_P(POLY_F4, r->prim[1])->x0 = r->x + r->quad[0];
     PS1_P(POLY_F4, r->prim[1])->y0 = r->y + r->quad[1];
@@ -8296,16 +8294,18 @@ void func_8005ACA8(MojiSlot *r) {
     PS1_P(POLY_F4, r->prim[1])->y2 = r->y + r->quad[5];
     PS1_P(POLY_F4, r->prim[1])->x3 = r->x + r->quad[6];
     PS1_P(POLY_F4, r->prim[1])->y3 = r->y + r->quad[7];
-    addPrim(&db->ot[r->layer], PS1_P(POLY_F4, r->prim[1]));
+    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_F4, r->prim[1]));
     pp = *prim_ptr;
     *prim_ptr = pp + 0xC;
     mode = PS1_P(DR_MODE, pp);
     SetDrawMode(mode, 0, 0, GetTPage(0, 2, 0x3C0, 0x100), NULL);
-    {
-    MojiDB *last_db = PS1_P(MojiDB, D_80098934[0]);
-    addPrim(&last_db->ot[r->layer], mode);
-    }
+    db_addr = D_80098934[0];
+    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), mode);
 }
+#undef MOJI_LAYER_WORD
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005ACA8);
+#endif
 
 /* A MojiDrawFn (the draw handler at 0x8008AAC4: D_8008AAC0[1]), the open/close animation of a window frame (b7D = the phase 0..2): phase 0 sets the frame to the whole 320 x 240 screen with the
  * bytes +0xB0..+0xB2 cleared, sets flags 0x14000000, saves flag bit 27 at +0x80 and sets it; phase 1 grows the three bytes +0xB0..+0xB2 by 8 a call (flag 0x10000000) until the
@@ -9277,9 +9277,7 @@ void func_8005D0FC(u8 *rec) {
 
 /* Draws the 2D sprite record `rec` as a textured quad (POLY_FT4) at offset (x, y), linked into layer 2 of the display buffer's table. The
  * record holds the colour/code word (+0), the offset (s16 at +4, +6), the texture size (s16 at +8, +0xA), the (u, v, clut) word (+0xC) and
- * the texture page (u16 at +0x12). `size` (low half: width, high byte of it: height) overrides the on-screen size; 0 keeps the texture size.
- * MATCHING (m7-farmperm3; was FUNCTIONAL): the display buffer pointer is read through the unsized extern D_80098934[] (an object outside the
- * -G32 gp window, reached through lui), the form docs/compiler.md ("Extern redeclaration") prescribes. */
+ * the texture page (u16 at +0x12). `size` (low half: width, high byte of it: height) overrides the on-screen size; 0 keeps the texture size. */
 void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
     s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
     s32 offy = *(s16 *)(rec + 6);
@@ -9377,7 +9375,7 @@ void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
     p->v1 = v;
     p->u2 = u;
     p->v2 = v + th;
-    disp = PS1_P(u32, PS1_A(D_80098934)); /* PC: a ps1ram pointer like p, so host gcc keeps the read after the stores (the word may lie under the primitive) */
+    disp = D_80098934;
     p->u3 = u + tw;
     p->v3 = v + th;
     db = PS1_P(DispBuf, *disp);
