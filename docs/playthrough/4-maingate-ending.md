@@ -95,7 +95,7 @@ player clear much longer: the boss's life is 4224 at pass 12968 with the player 
 win is below ("Phase 2 won").
 
 
-**The Energy Canteen** (not in the recipe). Shop item 0x24 (`func_800572C8`) sets the canteen count and its capacity
+**The Energy Canteen** (not in the recipe). Shop item 0x24 (`Moji_cmd_BD_apply_shop_price`) sets the canteen count and its capacity
 (Game_work +0x7C/+0x7D, saved at image +0x200/+0x201) to 3 and flag 0x524; a scratch card with that loaded 3/3, and the
 START screen's Special Items, first entry, refilled 48 in the fight (`Start_choice_refill_life`: 16 a unit). It does not help against
 phase 2's attack, so the recipe leaves it out.

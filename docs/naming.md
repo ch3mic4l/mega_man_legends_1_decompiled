@@ -593,6 +593,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x800572C8` | `Moji_cmd_BD_apply_shop_price` (was `func_800572C8`) | func | Parse table D_8008A91C slot 0xBD. Charges the selected item price through Game_zenny_add and applies the item effect, or credits a quarter price under flag 0x2EE. |
+| `0x80057574` | `Moji_draw_C0_write_price` (was `func_80057574`) | func | Draw table D_8008AAC4 slot 0xC0. Writes the selected answer’s price with Moji_write_number, using the alternate table when D_80098850 is set and a quarter price under flag 0x2EE. |
+| `0x800576C4` | `Moji_cmd_C1_call` (was `func_800576C4`) | func | Parse table D_8008A91C slot 0xC1. Pushes the parse return position and branches to the selected text in D_8008CBA4, paralleling Moji_draw_C1_call. |
+| `0x800577FC` | `Moji_cmd_C3_branch_on_funds` (was `func_800577FC`) | func | Parse table D_8008A91C slot 0xC3. Uses the Zenny check and fade level to select one of three text entries or skip the command for entry 0xFF. |
 | `0x8003FE1C` | `Actor_action_choose_followup` | func (proposed) | The existing local width triggers formlint. Code: D_80089FF8[4] runs after collision and tries weapon, jump and directional action starters for the pending input. |
 | `0x8003E6B0` | `Actor_action_slide_from_hit` | func | Behaviour (m7-mainname1 r1). D_80089FA4[0xB] via Actor_action_step; Actor_hit_reaction_start picks this slot for a surviving grounded actor without heavy-hit flags. The handler slows the signed local speed to zero. |
 | `0x8004E304` | `Map_classify_wall_box` | func (proposed) | Behaviour (m7-mainname1 r1). D_8008AA24 slots 0 and 1. The classifier's code selects two diagonal comparison bits after a bounds test. Rename reaches shared collision fixtures. |

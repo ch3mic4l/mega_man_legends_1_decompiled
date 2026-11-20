@@ -18,7 +18,7 @@ save format. No stage, chapter, item or equipment combination is certified valid
 "Equipment fields"): buster parts owned (flags 0x500..0x51F) and equipped (Player_work +0x450),
 the buster's four levels rebuilt as func_80061320 does from the parts table read out of the
 user's own ROCK_NEO.EXE (never stored here), the life-gauge item (shop item 0x23: +16 to the
-maximum, func_800572C8) and the damage-cut setting (flags 0x53A..0x53C, START-screen choice 4,
+maximum, Moji_cmd_BD_apply_shop_price) and the damage-cut setting (flags 0x53A..0x53C, START-screen choice 4,
 Start_choice_toggle_setting) and a special weapon (flag 0x4C0 + slot, its levels and full energy from the slot
 tables D_80089EAC in the same executable, chosen, armed and allowed). The lake preset also
 owns and enables Jump Booster (flag 0x521, Player_work +0x16B bit 0); the jump-springs preset owns
@@ -41,7 +41,7 @@ BUSTER_LEVELS = 0x234      # image offset of Player_work +0x4FC..+0x4FF: slot 1 
 LIFE, LIFE_MAX = 0x1CC, 0x1CE   # image offsets of Player_work +0x6E / +0xB0; the load sets both from +0x1CE (Actor_stage_reset)
 DAMAGE_CUT = 0x1D6         # image offset of Player_work +0x16C: Player_hit_react cuts damage by damage * n / 4
 THIRD_SLOT = 0x526         # func_80061320 sums three equipped parts when this flag is set, else two
-LIFE_ITEM = 0x523          # shop item 0x23 (func_800572C8): the life maximum +16, then flag 0x500 | item
+LIFE_ITEM = 0x523          # shop item 0x23 (Moji_cmd_BD_apply_shop_price): the life maximum +16, then flag 0x500 | item
 SLOT_TABLES = 0x80089EAC   # 16 words: slot k's table of 8 four-halfword rows (func_80037534 .. func_80037664)
 SLOTS = 0x22C              # image offset of Player_work +0x4F4: 16 slots of 8 bytes (four levels, pad, s16 energy at +6)
 SPECIAL_SLOT, SPECIAL_ON, SPECIAL_ARMED, SPECIAL_ALLOWED = 0x1DA, 0x1D8, 0x1DF, 0x1DE   # Player_work +0x172, +0x170, +0x44F, +0x44E

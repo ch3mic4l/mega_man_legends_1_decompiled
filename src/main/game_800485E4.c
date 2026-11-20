@@ -6566,11 +6566,11 @@ s32 func_8005721C(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiCmdFn, the shop purchase for the item D_80098930: with the flag 0x2EE the price is paid back a quarter (Zenny added) and sound and func_80061320 follow; otherwise the price is taken and the item takes
+/* Moji command 0xBD applies the shop price for the item D_80098930: with the flag 0x2EE the price is paid back a quarter (Zenny added) and sound and func_80061320 follow; otherwise the price is taken and the item takes
  * effect: 0x23 raises the life gauge maximum by 0x10 and charges it, 0x24 sets the counts D_800C1B8C/8D to 3, 0x25 raises both by one; then sound 0x500 | item. Steps the parse position. Returns 1. */
-s32 func_800572C8(MojiSlot *slot) {
-    s32 max;
-    s32 count;
+s32 Moji_cmd_BD_apply_shop_price(MojiSlot *slot) {
+    s32 life_max;
+    s32 new_count;
 
     if (Sce_flag_test(0x2EE) != 0) {
         Game_zenny_add(D_8008FD3C[D_80098930] >> 2, 0, 0);
@@ -6579,17 +6579,17 @@ s32 func_800572C8(MojiSlot *slot) {
     } else {
         Game_zenny_add(-D_8008FD3C[D_80098930], 0, 0);
         if (D_80098930 == 0x23) {
-            max = D_800B5260[0] + 0x10;
-            ((PL_WORK *)D_800B51B0)->fB0 = max; /* codegen: the store through the record is an absolute address as in the original; D_800B5260[0] here keeps the array's address in a register (5 differing lines) */
-            D_800B521E[0] = max;
+            life_max = D_800B5260[0] + 0x10;
+            ((PL_WORK *)D_800B51B0)->fB0 = life_max; /* codegen: the store through the record is an absolute address as in the original; D_800B5260[0] here keeps the array's address in a register (5 differing lines) */
+            D_800B521E[0] = life_max;
             Player_life_charge(1);
         } else if (D_80098930 == 0x24) {
             D_800C1B8C[0] = 3;
             D_800C1B8D[0] = 3;
         } else if (D_80098930 == 0x25) {
-            count = D_800C1B8D[0] + 1;
-            D_800C1B8D[0] = count;
-            D_800C1B8C[0] = count;
+            new_count = D_800C1B8D[0] + 1;
+            D_800C1B8D[0] = new_count;
+            D_800C1B8C[0] = new_count;
         }
         func_8001DA8C(D_80098930 | 0x500);
     }
@@ -6654,9 +6654,9 @@ void func_8005753C(MojiSlot *slot) {
 
 extern u16 D_8008FD7C[]; /* the second price table (D_80098850 set) */
 
-/* A MojiDrawFn: writes the price of the answer D_800BE2F8[D_8009899C + the signed index b73 - 1] into the number field at the draw position + 1, from the table D_8008FD3C (D_8008FD7C when D_80098850 is
+/* Draw opcode 0xC0 writes the price of the answer D_800BE2F8[D_8009899C + the signed index b73 - 1] into the number field at the draw position + 1, from the table D_8008FD3C (D_8008FD7C when D_80098850 is
  * set); with the flag 0x2EE the price is a quarter. Steps the draw position. The index may reach D_800BE2F7, the byte before the answer list, hence the signed byte. */
-void func_80057574(MojiSlot *slot) {
+void Moji_draw_C0_write_price(MojiSlot *slot) {
     if (Sce_flag_test(0x2EE) != 0) {
         if (D_80098850 == 0) {
             Moji_write_number(0, D_8008FD3C[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]] >> 2, slot->draw + 1);
@@ -6673,9 +6673,9 @@ void func_80057574(MojiSlot *slot) {
 
 extern s32 D_8008CBA4[]; /* per D_80098830: the PS1 address of a text */
 
-/* A MojiCmdFn: the parse-side twin of Moji_draw_C1_call: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps the parse position to the entry of D_8008CBA4 that
+/* Moji command 0xC1 is the parse-side twin of Moji_draw_C1_call: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps the parse position to the entry of D_8008CBA4 that
  * D_80098830 selects. Returns 1. */
-s32 func_800576C4(MojiSlot *slot) {
+s32 Moji_cmd_C1_call(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 1;
     slot->w6C = D_8008CBA4[D_80098830];
     return 1;
@@ -6721,10 +6721,10 @@ s32 func_80057744(MojiSlot *slot) {
 
 extern u16 D_800C1B70[]; /* the fade level, a signed halfword (read as s16), declared u16 as in the other main files; extent unknown, [] keeps absolute addressing */
 
-/* A MojiCmdFn, a three-way jump [cmd, a, b, c] on two tests of func_8004327C (the Zenny check): with the count difference D_800C1B8D - D_800C1B8C (times 10, negated) passing (result 0) the entry is
+/* Moji command 0xC3 chooses a text entry [cmd, a, b, c] on two tests of func_8004327C (the Zenny check): with the count difference D_800C1B8D - D_800C1B8C (times 10, negated) passing (result 0) the entry is
  * a; else c when the fade level D_800C1B70 is at least 0x80 and func_8004327C(-1) passes, else b. Entry 0xFF skips the command (4 bytes); any other entry is stored in the halfword +0xC2 and the
  * parse position jumps to that message text (the slot's table +0x44 or D_8008CACC), resetting the colours. Returns 1. */
-s32 func_800577FC(MojiSlot *slot) {
+s32 Moji_cmd_C3_branch_on_funds(MojiSlot *slot) {
     u8 entry; /* codegen: as a u32 or s32 local the byte mask goes (20 differing lines, 296 -> 288 B) */
     s32 text_base, text_pos;
 

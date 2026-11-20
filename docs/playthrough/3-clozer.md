@@ -614,7 +614,7 @@ lines from 5280 to 5380 (step 2; peak -991, the ceiling).
 (was 80 of 80). The shop:
 - Stock (Buy, Item): Life Gauge 500z, Energy Canteen 650z, Shield Repair 1000z, Hyper Cartridge 3000z, Chameleon Net 5000z.
 - Message windows show Zenny times ten: the number writer at game_800485E4.c:8604 adds a 0 glyph, so the card's 60 Zenny show as
-  600z, and the price table `D_8008FD3C` holds 50 for the Life Gauge (item 0x23, `func_800572C8`: maximum +16 and a full charge)
+  600z, and the price table `D_8008FD3C` holds 50 for the Life Gauge (item 0x23, `Moji_cmd_BD_apply_shop_price`: maximum +16 and a full charge)
   and 65 for the canteen (0x24). The canteen is out of reach with 60, so the Life Gauge is the buy (10 Zenny are left).
 - The way in: from stage 4's arrival (61439), a doorroute walk into area 0 door 2 and to the counter (61877). CIRCLE facing 0 opens
   the shop only near x -32 ((-32,-1,304), 62060; at x -52 nothing opens). Then Buy, Item, Life Gauge, Yes (62570), and Cancel out.
