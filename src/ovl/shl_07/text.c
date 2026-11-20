@@ -66,6 +66,7 @@ void Shl07_attract_effects(StgRec *rec) {
     s32 speed;
     u32 i; /* unsigned: the loop test is sltiu */
     s16 timer;
+    s32 dx, dy, dz; /* each axis difference, also stored in to_owner for VectorNormalS */
 
     rec->f0B++;
     owner = (PL_WORK *)func_80036294(rec->f0C);
@@ -76,19 +77,22 @@ void Shl07_attract_effects(StgRec *rec) {
         effect = (StgFx *)(D_800A3B40 + i * 0x48); /* PS1-layout */
         if (*(s8 *)&effect->kind != 0 /* lb: kind is read signed here */ && effect->f2 == 0x87 && effect->f08 < 5) {
             dir = effect->f38;
-            to_owner.vx = owner_pos.x - dir.x;
-            if ((u32)(radius * 2) < (u32)(to_owner.vx + radius)) {
+            dx = owner_pos.x - dir.x;
+            to_owner.vx = dx;
+            if ((u32)(radius * 2) < (u32)(dx + radius)) {
                 continue;
             }
-            to_owner.vy = owner_pos.y - dir.y;
-            if ((u32)(radius * 2) < (u32)(to_owner.vy + radius)) {
+            dy = owner_pos.y - dir.y;
+            to_owner.vy = dy;
+            if ((u32)(radius * 2) < (u32)(dy + radius)) {
                 continue;
             }
-            to_owner.vz = owner_pos.z - dir.z;
-            if ((u32)(radius * 2) < (u32)(to_owner.vz + radius)) {
+            dz = owner_pos.z - dir.z;
+            to_owner.vz = dz;
+            if ((u32)(radius * 2) < (u32)(dz + radius)) {
                 continue;
             }
-            if ((u32)(to_owner.vx * to_owner.vx + to_owner.vy * to_owner.vy + to_owner.vz * to_owner.vz) < (u32)(radius * radius)) {
+            if ((u32)(dx * dx + dy * dy + dz * dz) < (u32)(radius * radius)) {
                 VectorNormalS(&to_owner, (SVECTOR *)&dir);
                 prev_pos = effect->f38;
                 if (speed > 0) {
