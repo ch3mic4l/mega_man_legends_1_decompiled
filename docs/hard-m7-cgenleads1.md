@@ -119,3 +119,15 @@ Both completed st02 seeds scored 1940 in the sweep. Job `p4erubpn` wraps the fir
 | `st05:func_80125880` | Scope a phase value to each kind arm in the bounded dispatch and named hit-word form | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 65 differing lines, size 956 vs 980 bytes (score 1651)` |
 
 The two bank guards define a fallback outside the valid rolls exercised by the fixture. The original behavior on those inputs has no ruling. The guarded trials stayed in scratch. The named st1a motion stores tied the earlier 39-line result, including the same four-byte size gap. None of the resumed trials matched.
+
+## Weight-bank sweep follow-up
+
+Both st1a `func_8011C080` sweep seeds finished with permuter score 120. Job `p781nc1m` assigns an extra choice pointer in the condition and takes the address of `D_80132EC4` before the comparison. The target forms that bank address only on the selected path. Job `p78kh520` also holds that address early and adds a record alias used once and a zero staged in a local before the filtering loop. The 2026-11-02 and 2026-11-03 scheduling rulings rule out copying those devices. Both candidates keep the handwritten state-pair cast store.
+
+| Function | Change | Linked result |
+| --- | --- | --- |
+| `st1a:func_8011C080` | Use the declared flag field and bounded byte lanes for choice state, with pair stores and a zero-sum guard | `diff: func_8011C080 (st1a/text_80117BCC) (nonmatching): 71 differing lines, size 504 vs 480 bytes (score 2095)` |
+| `st1a:func_8011C080` | Share the flag toggle after bank selection | `diff: func_8011C080 (st1a/text_80117BCC) (nonmatching): 76 differing lines, size 508 vs 480 bytes (score 3050)` |
+| `st1a:func_8011C080` | Select the bank in three arms and share the flag toggle | `diff: func_8011C080 (st1a/text_80117BCC) (nonmatching): 76 differing lines, size 508 vs 480 bytes (score 3245)` |
+
+The zero-sum fallback remains a scratch trial as above. The best hand score is still 29 lines at 390. The motion sweep jobs `pclbp6l1` and `pclqlxbx` were running when this batch was recorded. The shl_0d, st06 and st05 sweep seeds were pending.
