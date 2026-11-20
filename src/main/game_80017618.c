@@ -2502,7 +2502,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B89C);
  * order on the typed names: 470 differing lines, score 21,803, 2,840 B to 252 lines, 3,640, 3,232 B against 3,236 (tools/diff.py --nonmatching):
  * the work block through pointers made at the top of the loop body (w, its parameters q = w + 2, the bank words r = w + 7) and, where the asm uses
  * the absolute address, through D_800C5604 itself; the sector address as `(D_800987A8 << 11) + ring`; the texture-page row written out twice; the
- * sequence table through its own symbols (D_80098AD4, D_80098AD1). Left: the record pointer and x in each other's registers, the shared 0x20
+ * sequence table through its own symbols (D_80098AD4, D_80098AD1). m7-bigcodegen3b: the scoped sequence offsets take the linked comparison
+ * from 237 to 228 differing lines (score 3890 to 2480), at 3232 B against 3236 B. Left: the record pointer and x in each other's registers, the shared 0x20
  * of type 1 and the sequence table's index reloads. The loader's chunk dispatcher: Cd_state 0..2 start the read (as
  * Cd_state_read_buffer does), state 3 consumes the sectors the ring holds, one by one: sub-state D_800989C8 0 reads a record header (type,
  * size, count and up to eight parameters, as words) into the work block D_800C5604 and acts on the type; sub-states 1..9 (type + 1) then
@@ -2684,25 +2685,31 @@ void func_8001BB4C(void) {
                     cnt = &D_800C5604[1];
                     *cnt -= 1;
                     break;
-                case 7:
+                case 7: {
+                    u32 offset;
+
                     D_800C5604[4] = *(u32 *)(D_80098AD4 + rec[3] * 8) = rec[5] + SEQ_AREA;
                     *(u8 *)&D_800C5604[5] = 0;
-                    k = rec[3];
-                    if (D_80098AD0[k * 8] != rec[4]) {
-                        D_80098AD0[k * 8] = rec[4];
+                    offset = rec[3] * 8;
+                    if (D_80098AD0[offset] != rec[4]) {
+                        D_80098AD0[offset] = rec[4];
                         *(u8 *)&D_800C5604[5] = 1;
                     }
                     break;
-                case 8:
+                }
+                case 8: {
+                    u32 offset;
+
                     D_800C5604[5] = *(u32 *)(D_80098AD4 + rec[3] * 8) = rec[6] + SEQ_AREA;
                     *(u8 *)&D_800C5604[6] = 0;
-                    k = rec[3];
-                    if (D_80098AD0[k * 8] != rec[4]) {
-                        D_80098AD0[k * 8] = rec[4];
-                        D_80098AD1[rec[3] * 8] = rec[5];
+                    offset = rec[3] * 8;
+                    if (D_80098AD0[offset] != rec[4]) {
+                        D_80098AD0[offset] = rec[4];
+                        D_80098AD1[offset] = rec[5];
                         *(u8 *)&D_800C5604[6] = 1;
                     }
                     break;
+                }
                 }
                 D_800989C8 = D_80098A54 + 1;
                 break;
