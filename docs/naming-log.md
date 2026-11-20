@@ -7283,3 +7283,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_8004441C` → `Stage_fade_step` (proposed). behaviour: the effect-step table drives the record's fade counter, grey colour and rotated scale, advancing the state on completion. Existing FUNCTIONAL proposal retained.
 - `func_80043F70` → `StgFx_init_effect`. behaviour: handler 0 in the stage-effect dispatcher `func_80043F34` initializes the fade rates and matrix, selects the starting mode and advances the 0x48-byte record to step 1.
 - `func_800441CC` → `StgFx_step_effect` (proposed). behaviour: handler 1 in `func_80043F34` runs the record's effect callback and either appends a near-object effect or updates the proximity counter. FUNCTIONAL, with a registered equivalence fixture.
+
+### `game_8002C794.c`
+
+- `func_8002CBDC` → `Stage_draw_queued_quad` (proposed). behaviour: `func_8002CB18` passes a queued radius, angle, spread and height difference; the routine projects and links a textured quad. FUNCTIONAL, with a registered equivalence fixture.
+- `func_8002C8CC` → `Stage_queue_actor_quad_clamped` (proposed). behaviour: appends an actor quad with the probed height clamped to the actor's height; `src/pc/functest/func_8002C8CC.c` models the stores and aliased reads.
+- `func_8002C794` → `Stage_queue_actor_quad_offset` (proposed). behaviour: queues the raw probe height and stores the heading minus the actor's +0x116 halfword; `src/pc/functest/func_8002C794.c` models the stores and aliased reads.
+- `func_8002CA10` → `Stage_queue_quad_at_position` (proposed). behaviour: packs the quad radius, spread and angle after probing height at the supplied position; callers include several active overlay units.
+- `func_8002CB18` → `Stage_draw_quad_queue` (proposed). behaviour: unpacks and draws the entries in `D_800ACE00`, then clears the count; per-frame caller in decomp's `game_800203A8.c`.
