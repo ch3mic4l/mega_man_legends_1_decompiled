@@ -6,7 +6,9 @@
 
 /* Globals that src/main/game_800485E4.c and src/main/game_8005ECE0.c both read (the second is the part of the original unit the compiler took at -G0: docs/compiler.md, D1 amendment of
  * 2026-10-14). */
+#ifndef STARTSCR_DISP_SCALAR /* game_800485E4.c declares it a scalar (D1 amendment of 2026-11-19) */
 extern u32 D_80098934[]; /* address of the display buffer; extent unknown, incomplete array preserves absolute addressing */
+#endif
 extern u8 D_800B5600[];  /* the three scenario-flag list bytes D_800B5600..D_800B5602 */
 extern u8 D_800B5320[];  /* the mode byte */
 extern s32 D_80098A58;   /* the message-window flags (bit 30: a window has an answer); a scalar, [] elsewhere in main: with the [] form func_8005ECE0's unit (-G0) hoists the address into a register and a function of game_800485E4.c schedules differently */

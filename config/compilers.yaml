@@ -118,6 +118,8 @@ units:
       src/main/game_8002D004.c: {absolute_externs: [D_800988FC]}
       # func_8001DD88 loads and stores the stream address by lui/%lo (user approval 2026-11-10, Q35; see docs/compiler.md).
       src/main/game_8001DD88.c: {absolute_externs: [D_80098B60]}
+      # func_8005ACA8 reads the display-buffer address by lui/lw at each use (user Q35 2026-11-10, the twenty-seventh amendment, docs/compiler.md).
+      src/main/game_800485E4.c: {absolute_externs: [D_80098934]}
 
   # Stage (st00..st1e), arm-weapon (shl_*) and SUPPORT overlay payloads. No gp-relative data.
   overlays:

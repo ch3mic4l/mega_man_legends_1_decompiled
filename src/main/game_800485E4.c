@@ -17,6 +17,11 @@
 #include "stgqueue.h"
 #include "actorhit.h"
 #include "stgmove.h"
+/* D_80098934, the one word holding the current display buffer's address, is a scalar in this file (as in game.c): with the D1 amendment of
+ * 2026-11-19 (config/compilers.yaml absolute_externs, user Q35 2026-11-10) it is read by lui/lw at each use, as the original does. startscr.h's
+ * [] declaration is for its other users. */
+#define STARTSCR_DISP_SCALAR
+extern u32 D_80098934;
 #include "startscr.h"
 #include "gauge.h"
 #include "rec16.h"
@@ -4872,7 +4877,7 @@ s32 func_8001D878(void);
 
 /* link a primitive into layer `layer` of the current DispBuf's ordering table, through the function's local `db` (the buffer's address
  * read once per link) */
-#define MOJI_LINK(layer, p) (db = PS1_P(MojiDB, D_80098934[0]), addPrim(&db->ot[layer], p))
+#define MOJI_LINK(layer, p) (db = PS1_P(MojiDB, D_80098934), addPrim(&db->ot[layer], p))
 
 /* the next free primitive (scratchpad 0x70) and the display buffer's number (scratchpad 0) */
 #define MOJI_NEXT (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
@@ -8208,11 +8213,6 @@ void func_8005AB78(MojiSlot *slot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005AB78);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard-ptrorder.md, docs/hard-m7-lane6.md: cc1 keeps the address of D_80098934 in a saved register, the original
- * loads it absolutely at each of its three reads); equivalence test: src/pc/functest/func_8005ACA8.c. m7-bigcodegen2 (docs/hard-m7-bigcodegen2.md):
- * the first DR_MODE in a block of its own, 77 -> 26 linked lines (the rest is that saved address); with the Q35 setting (absolute_externs
- * [D_80098934], measure only) 10 lines: the D_80098934 load comes before the mode's tag read in two links. */
 extern u8 D_8008AF18[]; /* the background's colour entry (func_8005BCE4's argument), by the end index */
 
 /* A MojiDrawFn: the background of a message window. The right edges of the corner array are rebuilt from the window width (quad[2] and quad[6] =
@@ -8262,12 +8262,13 @@ void func_8005ACA8(MojiSlot *r) {
     PS1_P(POLY_G4, r->prim[5])->y2 = r->y + r->quad[7];
     PS1_P(POLY_G4, r->prim[5])->x3 = r->x + r->quad[6] + 1;
     yv = r->y + r->quad[7] + 1;
-    db = PS1_P(MojiDB, D_80098934[0]); /* the asm loads the buffer pointer BEFORE the last vertex store (t8g r4: a primitive over the variable shows it) */
+    {
+    MojiDB *frame_db = PS1_P(MojiDB, D_80098934); /* read before the last vertex store, as the original does */
     PS1_P(POLY_G4, r->prim[5])->y3 = yv;
-    addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[2]));
-    addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[3]));
-    addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[4]));
-    addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[5]));
+    addPrim(&frame_db->ot[r->layer], PS1_P(POLY_G4, r->prim[2]));
+    addPrim(&frame_db->ot[r->layer], PS1_P(POLY_G4, r->prim[3]));
+    addPrim(&frame_db->ot[r->layer], PS1_P(POLY_G4, r->prim[4]));
+    addPrim(&frame_db->ot[r->layer], PS1_P(POLY_G4, r->prim[5]));
     PS1_P(POLY_F4, r->prim[0])->x0 = r->x + r->quad[0];
     PS1_P(POLY_F4, r->prim[0])->y0 = r->y + r->quad[1];
     PS1_P(POLY_F4, r->prim[0])->x1 = r->x + r->quad[2];
@@ -8276,13 +8277,14 @@ void func_8005ACA8(MojiSlot *r) {
     PS1_P(POLY_F4, r->prim[0])->y2 = r->y + r->quad[5];
     PS1_P(POLY_F4, r->prim[0])->x3 = r->x + r->quad[6];
     PS1_P(POLY_F4, r->prim[0])->y3 = r->y + r->quad[7];
-    addPrim(&db->ot[r->layer], PS1_P(POLY_F4, r->prim[0]));
+    addPrim(&frame_db->ot[r->layer], PS1_P(POLY_F4, r->prim[0]));
+    }
     {
-    u32 at = *prim_ptr; /* this packet's own block: local-alloc then gives it s1, as the asm */
+    u32 at = *prim_ptr; /* the next free primitive */
     DR_MODE *opaque = PS1_P(DR_MODE, at);
     *prim_ptr = at + 0xC;
     SetDrawMode(opaque, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
-    db = PS1_P(MojiDB, D_80098934[0]);
+    db = PS1_P(MojiDB, D_80098934);
     addPrim(&db->ot[r->layer], opaque);
     }
     PS1_P(POLY_F4, r->prim[1])->x0 = r->x + r->quad[0];
@@ -8298,12 +8300,11 @@ void func_8005ACA8(MojiSlot *r) {
     *prim_ptr = pp + 0xC;
     mode = PS1_P(DR_MODE, pp);
     SetDrawMode(mode, 0, 0, GetTPage(0, 2, 0x3C0, 0x100), NULL);
-    db = PS1_P(MojiDB, D_80098934[0]);
-    addPrim(&db->ot[r->layer], mode);
+    {
+    MojiDB *last_db = PS1_P(MojiDB, D_80098934);
+    addPrim(&last_db->ot[r->layer], mode);
+    }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005ACA8);
-#endif
 
 /* A MojiDrawFn (the draw handler at 0x8008AAC4: D_8008AAC0[1]), the open/close animation of a window frame (b7D = the phase 0..2): phase 0 sets the frame to the whole 320 x 240 screen with the
  * bytes +0xB0..+0xB2 cleared, sets flags 0x14000000, saves flag bit 27 at +0x80 and sets it; phase 1 grows the three bytes +0xB0..+0xB2 by 8 a call (flag 0x10000000) until the
@@ -8378,7 +8379,7 @@ void func_8005B5D8(MojiSlot *r) {
     mode = PS1_P(DR_MODE, *prim_ptr);
     *prim_ptr = PS1_A(mode + 1);
     SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
-    db = PS1_P(MojiDB, D_80098934[0]);
+    db = PS1_P(MojiDB, D_80098934);
     addPrim(&db->ot[r->layer], mode);
     PS1_P(POLY_F4, r->prim[0])->x0 = r->quad[0];
     PS1_P(POLY_F4, r->prim[0])->y0 = r->quad[1];
@@ -8393,7 +8394,7 @@ void func_8005B5D8(MojiSlot *r) {
     *prim_ptr = p + 0xC;
     mode = PS1_P(DR_MODE, p);
     SetDrawMode(mode, 0, 0, GetTPage(0, 2, 0x3C0, 0x100), NULL);
-    addPrim(&PS1_P(MojiDB, D_80098934[0])->ot[r->layer], mode);
+    addPrim(&PS1_P(MojiDB, D_80098934)->ot[r->layer], mode);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B5D8);
@@ -9322,7 +9323,7 @@ void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
     p->v2 = v + th;
     p->u3 = u + tw;
     p->v3 = v + th;
-    disp = D_80098934;
+    disp = &D_80098934;
     addPrim(&PS1_P(DispBuf, disp[0])->ot, p);
 }
 
@@ -9375,7 +9376,7 @@ void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
     p->v1 = v;
     p->u2 = u;
     p->v2 = v + th;
-    disp = D_80098934;
+    disp = &D_80098934;
     p->u3 = u + tw;
     p->v3 = v + th;
     db = PS1_P(DispBuf, *disp);
@@ -9932,7 +9933,7 @@ void func_8005E144(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d) {
     RECT r;
     s32 scale, ang, ox, oy, i, j, idx, spad0, y3;
     P_TAG *ot;
-    u32 *disp = D_80098934; /* the display-buffer index word */
+    u32 *disp = &D_80098934; /* the display-buffer index word */
 
     /* Every load below is made where the asm makes it, relative to the stores to the primitives (func_8005E144.s: 8005E17C d, 8005E1A0..1C8 the table row
      * and the pointer, the first stores, 8005E1E4 the row index again, 8005E204..284 the ten loads after the gouraud quad's five words, 8005E3A8..3B8 the
@@ -10200,7 +10201,7 @@ void func_8005E9F8(RectU16 *rect) {
     poly->x1 = poly->x3 = rect->x + rect->w;
     poly->y0 = poly->y1 = rect->y; /* (the same: 3 differing lines with a cached local) */
     poly->y2 = poly->y3 = rect->y + rect->h;
-    disp = D_80098934;
+    disp = &D_80098934;
     buf = PS1_P(DispBuf, disp[0]);
     addPrim(&buf->ot, poly);
 }
@@ -10234,7 +10235,7 @@ void Map_backdrop_draw(RectU16 *unused) {
         *(u32 *)&quad->r1 = Map_backdrop_colors[i].c1;
         *(u32 *)&quad->r2 = Map_backdrop_colors[i].c2;
         corner3 = Map_backdrop_colors[i].c3;
-        dbp = D_80098934[0];
+        dbp = D_80098934;
         quad->x0 = quad->x2 = 0;
         quad->x1 = quad->x3 = 0x140;
         quad->y0 = quad->y1 = 60 * (2 * i);
