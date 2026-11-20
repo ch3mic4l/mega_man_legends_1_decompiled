@@ -128,7 +128,7 @@ void functest_st0d_func_8010BB48(void) {
         D_80092348[i] = (s16)lround(4096.0 * sin((double)i * 2.0 * M_PI / 4096.0));
     for (i = 0; i < sizeof(angles) / sizeof(angles[0]); i++)
         for (j = 0; j < sizeof(steps); j++, n++) {
-            static const u32 full[] = {0x100u, 0x101u, 0x1FFu, 0x80000000u, 0xFFFFFFFFu};
+            static const u32 full[] = {0x100u, 0x101u, 0x1FFu, 1u << 31, 0xFFFFFFFFu};
             FT_CHECK(run_case(st0d__func_8010BB48, "st0d func_8010BB48", n, angles[i], steps[j], 0));
             FT_CHECK(run_case(st0b__func_8011602C, "st0b func_8011602C", n, angles[i], steps[j], 0));
             FT_CHECK(run_case(st0d__func_8010BB48, "st0d func_8010BB48", n, angles[i], steps[j], full[n % 5]));

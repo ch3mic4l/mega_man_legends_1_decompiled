@@ -123,7 +123,7 @@ void functest_st0b_func_8011602C(void) {
         seed = NEXT();
         count = NEXT() % 0xF0u;
         if (i % 20 == 19) { /* the full queue: the allocator's low-RAM return */
-            static const u32 full[] = {0x100u, 0x101u, 0x1FFu, 0x80000000u, 0xFFFFFFFFu};
+            static const u32 full[] = {0x100u, 0x101u, 0x1FFu, 1u << 31, 0xFFFFFFFFu};
             count = full[(i / 20) % 5];
         }
         k = NEXT() % 8u;
