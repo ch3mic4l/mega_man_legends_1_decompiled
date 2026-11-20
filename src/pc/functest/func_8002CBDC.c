@@ -24,8 +24,7 @@
  * rotated camera, the dropped records (depth under 0x30, over the limit) and d >= 0x241 (the pointer moves, nothing is linked). Controls: the collateral store, the old `setlen` /
  * `addPrim` form, and one deleted store or command per field (13 mutations, each caught by a row). (3) 3,000 random scenes, with the radius, the angles and the sine table
  * of the library free: model against C, memory and all 64 GTE registers, both calling the library's `rsin` / `rcos` on a table filled for the test (the table is restored after).
- * Assumption stated: the pad halves of the stack words (0x16, 0x1E, 0x26, 0x2E) are stack junk in the asm and zero in the C, ignored by the GTE (the V words keep their low
- * half); the model keeps junk there. NOT covered: scenes whose slot leaves the table; the library's sine values themselves (only the multiples of a quarter turn are literal). */
+ * The model poisons the unwritten VZ pad halfwords at 0x16, 0x1E, 0x26 and 0x2E. VZ loads read only the low halfword. NOT covered: scenes whose slot leaves the table; the library's sine values themselves (only the multiples of a quarter turn are literal). */
 #include "rendtest.h"
 #include "psyq/libgte.h"
 
@@ -204,7 +203,7 @@ static int model_one(u32 rec, const Args *g) {
 static void model(void) {
     u32 i;
 
-    memset(stk, 0xCC, sizeof(stk));
+    memset(stk, 0xA5, sizeof(stk)); /* poison the model's unwritten stack halfwords */
     for (i = 0; i < g_nrec; i++)
         if (!model_one(PS1_KSEG0_BASE + REC + i * RECSZ, &g_arg[i]) && rt_oob)
             return;

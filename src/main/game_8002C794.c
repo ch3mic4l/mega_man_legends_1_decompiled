@@ -166,6 +166,25 @@ void func_8002CB18(void) {
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
+/* The billboard emitter writes the GPU colour and command as one packet word. */
+typedef struct {
+    u32 tag;
+    u32 rgbc;
+    u32 xy0;
+    u8 u0, v0;
+    u16 clut;
+    u32 xy1;
+    u8 u1, v1;
+    u16 tpage;
+    u32 xy2;
+    u8 u2, v2;
+    u16 pad0;
+    u32 xy3;
+    u8 u3, v3;
+    u16 pad1;
+} BillboardQuad;
+PS1_LAYOUT(BillboardQuad, 0x28);
+
 /* Draws one queued record as a semi-transparent textured quad (POLY_FT4, code 0x2E, 0x28 bytes from the write pointer at scratchpad 0x70): the point
  * rec->f0/f2/f4 (shifted up by the scale byte at scratchpad 0x74) is projected with the camera matrix (0x08..0x10, translation 0x30) and dropped when
  * its depth / 4 is over the limit (the halfword at 6) or under 0x30; the pointer moves on in any case, and the record is not drawn at all when d is
@@ -174,14 +193,12 @@ void func_8002CB18(void) {
  * of them through the point, the fourth the mirror of the first; they go through RTPT / RTPS with the translation of scratchpad 0x1C. The texture
  * is a fixed 0x3EF4 clut and 0x45 tpage with a window of 32 x 32 pixels whose position depends on whether f6 is set. Linked at the average depth / 2
  * (AVSZ4, through the depth word again).
- * FUNCTIONAL: the original never writes the pads of v (LWC2 hands the GTE the whole word, which keeps only the low half, VZ), a read of
- * unset bytes; with the four pads set to 0 the code is 984 B against 968 B (the four stores; 7 differing lines, score 433, tools/diff.py --nonmatching).
- * Its equivalence test is src/pc/functest/func_8002CBDC.c. */
-#ifdef NON_MATCHING
+ * The VZ0..VZ2 loads use the low half of each Z word, leaving the four SVECTOR pads unwritten.
+ * Equivalence test: src/pc/functest/func_8002CBDC.c. */
 void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
     SVECTOR v[4];
     s32 z;
-    POLY_FT4 *p;
+    BillboardQuad *p;
     u32 *ot;
     u32 w;
     s32 x, y, zz;
@@ -199,16 +216,16 @@ void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
         return;
     }
     *(u32 *)SPAD(0x70) = (w = *(u32 *)SPAD(0x70)) + 0x28;
-    p = PS1_P(POLY_FT4, w);
+    p = PS1_P(BillboardQuad, w);
     if (d >= 0x241) {
         return;
     }
     if (d < 0x40) {
-        *(u32 *)&p->r0 = 0x2E808080; /* r0, g0, b0 and the code as one word */
+        p->rgbc = 0x2E808080;
     } else {
         s32 f = (0x240 - d) >> 2;
 
-        *(u32 *)&p->r0 = 0x2E000000 | ((u32)f << 16) | ((u32)f << 8) | f;
+        p->rgbc = 0x2E000000 | ((u32)f << 16) | ((u32)f << 8) | f;
     }
     x = (u32)(s32)(s16)rec->f0 << *(u8 *)SPAD(0x74);
     y = (u32)(s32)rec->f2 << *(u8 *)SPAD(0x74);
@@ -225,10 +242,6 @@ void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
     v[3].vx = x * 2 - v[0].vx;
     v[3].vy = y * 2 - v[0].vy;
     v[3].vz = zz * 2 - v[0].vz;
-    v[0].pad = 0;
-    v[1].pad = 0;
-    v[2].pad = 0;
-    v[3].pad = 0;
     gte_ctc2_tr(SPAD(8));
     gte_lwc2(0, v, 0);
     gte_lwc2(1, v, 4);
@@ -259,23 +272,20 @@ void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
         p->u3 = 0xFF;
         p->v3 = 0xFF;
     }
-    gte_swc2(12, p, 8); /* x0, y0 */
-    gte_swc2(13, p, 0x10); /* x1, y1 */
-    gte_swc2(14, p, 0x18); /* x2, y2 */
+    gte_swc2(12, p, 8);
+    gte_swc2(13, p, 0x10);
+    gte_swc2(14, p, 0x18);
     gte_lwc2(0, &v[3], 0);
     gte_lwc2(1, &v[3], 4);
     gte_ld_wait();
     gte_rtps();
-    gte_swc2(14, &p->x3, 0);
+    gte_swc2(14, &p->xy3, 0);
     gte_ld_wait();
     gte_avsz4();
     gte_swc2(7, &z, 0);
     ot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (z >> 1);
     addPrimLen(ot, p, 9);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002CBDC);
-#endif
 #undef SPAD
 
 /* Calls func_800177CC over the words from STAGE_CLEAR_LOW_FIRST to STAGE_CLEAR_LOW_LAST, then sets
