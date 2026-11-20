@@ -997,7 +997,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018BB8);
  * then moves the bands inward three rows per frame and links the active packets to the draw buffer.
  * When the 60-frame counter expires, enables the fade overlay and advances the loading task.
  * Name source: the step table and the two bands' screen coordinates. */
-/* FAKEMATCH(D7, edited body): the one-use display_address puts the display-buffer load and ring offset in the original registers (refused 2026-11-02). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the registered fixture checks both buffers, every sub-state, counter edges and packet links. */
 void Load_screen_bands_close(void) {
     s32 buf_or_edge;
     s32 band_no;
@@ -1065,6 +1066,10 @@ void Load_screen_bands_close(void) {
         break;
     }
 }
+
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Load_screen_bands_close);
+#endif
 
 extern TILE D_80098178[];
 
