@@ -23,6 +23,7 @@
 #include "bearing.h"
 #include "hud.h"
 #include "stage_id.h"
+#include "reqrec.h"
 
 extern s8 Game_stage[]; /* the stage number and its sub-number, two bytes */
 
@@ -5757,7 +5758,7 @@ s32 Moji_cmd_A4_wait_frames(MojiSlot *slot) {
 }
 
 extern s32 D_800987B8[]; /* a pointer to the camera script's target (three halfwords); an array: each access loads the pointer again */
-extern s32 D_800987B0[]; /* the 12-byte request record (see game_8006259C.c); the script command reads its byte +1 */
+extern ReqRec D_800987B0[1]; /* the 12-byte request record (include/reqrec.h); the script command stores its flags byte +1 */
 extern u8 D_800C4C48[];
 extern s32 D_800A396C[];
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
@@ -5777,7 +5778,7 @@ s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
     s32 look[4]; /* Camera_move_start copies four words (Camera_move_start_scene_hold's helper too) */
     SVECTOR from;
     s32 distance, yaw;
-    u8 *request = (u8 *)D_800987B0;
+    ReqRec *request = D_800987B0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (!(slot->flags & 0x1000000)) {
@@ -5801,7 +5802,7 @@ s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
             Camera_move_start(look, distance, yaw, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
         }
         slot->flags |= 0x10000;
-        request[1] = Moji_read_u16(PS1_P(u8, slot->w6C + 1));
+        request->flags = Moji_read_u16(PS1_P(u8, slot->w6C + 1));
     }
     slot->flags |= 0x10000000;
     if (func_8003A13C() != 0) {

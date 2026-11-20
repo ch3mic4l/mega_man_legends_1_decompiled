@@ -11,6 +11,7 @@ void functest_st17_func_80100828(void);
 void functest_st17_func_80104F98(void);
 
 void functest_main_Moji_cmd_A5_aim_camera(void);
+void functest_main_func_80063BA8(void);
 void functest_main_func_80063BC8(void);
 void functest_st1a_func_80111E44(void);
 void functest_st1b_func_80108AEC(void);
@@ -236,6 +237,7 @@ static const struct {
     {"Actor_pose_build", functest_Actor_pose_build},
     {"func_800514FC", functest_func_800514FC},
     {"main_Moji_cmd_A5_aim_camera", functest_main_Moji_cmd_A5_aim_camera},
+    {"main_func_80063BA8", functest_main_func_80063BA8},
     {"main_func_80063BC8", functest_main_func_80063BC8},
     {"func_80050C2C", functest_func_80050C2C},
     {"func_80051A78", functest_func_80051A78},
@@ -517,7 +519,7 @@ static const struct {
     {"st0e_func_8010B9D0", functest_st0e_func_8010B9D0},
     {"st14_func_80103B10", functest_st14_func_80103B10},
     {"stg_spawn_pass", functest_stg_spawn_pass},
-    {"st13_func_80108090", functest_st13_func_80108090},
+    {"st13_Stg_row_spawn_walk", functest_st13_Stg_row_spawn_walk},
     {"st1d_func_80111D78", functest_st1d_func_80111D78},
     {"st1d_Stg_tile_restore_tick", functest_st1d_Stg_tile_restore_tick},
     {"st09_func_80105870", functest_st09_func_80105870},

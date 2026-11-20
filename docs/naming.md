@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st13 0x80108090`, `st0e 0x8010C968`, `st14 0x80104058` | `Stg_row_spawn_walk` (were `func_80108090`, `func_8010C968`, `func_80104058`); `slot` (the 0xE0 record, was `r`) | func / locals | behaviour (m7-cgenfam2 r1, MATCHING family): walks the spawn-row list of `table` and makes an object per row of kind 0x20 / 0x60 (actor pools) or 0xE0 (func_80031734), the scene flags of rec f2C/f30/f34 skipping rows; the name was the header inline it replaces. [m7-cgenfam2 r1](naming-log.md#m7-cgenfam2-r1) |
 | `st14 0x801023E4` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 | `st0e 0x8010A2A4` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 | `st0b 0x80110B5C`, `st0b 0x80110EDC` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |

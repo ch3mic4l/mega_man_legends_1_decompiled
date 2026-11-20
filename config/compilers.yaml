@@ -120,6 +120,8 @@ units:
       src/main/game_8001DD88.c: {absolute_externs: [D_80098B60]}
       # Debug_draw_text accesses the debug cursor and queue end by lui/%lo (user Q35; see docs/compiler.md).
       src/main/game_800203A8.c: {absolute_externs: [D_800987DC, D_8009893C]}
+      # func_80063BC8 (the request post) stores the active byte of the request record D_800987B0 (a sized ReqRec) by its own lui/%lo, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-19 (twenty-seventh, user 2026-11-19), docs/compiler.md.
+      src/main/game_80063BA8.c: {absolute_externs: [D_800987B0]}
 
   # Stage (st00..st1e), arm-weapon (shl_*) and SUPPORT overlay payloads. No gp-relative data.
   overlays:

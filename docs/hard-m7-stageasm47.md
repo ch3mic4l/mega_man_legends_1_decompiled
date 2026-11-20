@@ -72,7 +72,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st0e func_8010B6D0` | 2 | 2 | FUNCTIONAL unchanged | 208 / 208 | Foreign family: st13, st14 |
 | `st0e Stg_obj_init_child` | 7 | 7 | FUNCTIONAL unchanged | 308 / 308 | Foreign family: st13, st14 |
 | `st0e func_8010B9D0` | 15 | 15 | FUNCTIONAL unchanged | 628 / 628 | Foreign family: st13, st14 |
-| `st0e func_8010C968` | 100 | 100 | FUNCTIONAL unchanged | 688 / 700 | Foreign family: st13, st14 |
+| `st0e Stg_row_spawn_walk` | 100 | 100 | FUNCTIONAL unchanged | 688 / 700 | Foreign family: st13, st14 |
 | `st0e func_8010D448` | 185 | 185 | FUNCTIONAL unchanged | 860 / 932 | Foreign family: st09, st13, st14, st1a |
 | `st0e func_8010D9F8` | 72 | 72 | FUNCTIONAL unchanged | 540 / 520 | Own-lane family: st0b copy (frozen this task; eligible family work next round) |
 | `st0e func_8010DC00` | 74 | 74 | FUNCTIONAL unchanged | 540 / 520 | Own-lane family: st0b copy (frozen this task; eligible family work next round) |

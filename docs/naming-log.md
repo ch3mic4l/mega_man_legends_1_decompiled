@@ -7255,6 +7255,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   `Stg_shooter_fire_burst_shot` remains a family proposal for st0a, st0c, st10 and st11. This pass covers two of the four copies.
 - support `func_801D9388` (FAKEMATCH): shortened the weapon-record setup comment. The promoted spellings and marker are intact.
   `Support_build_weapon_records` remains the proposed name.
+
 ## m7-ubmisc1 r1
 - st1a `func_80103CB8` (MATCHING): locals were already role names (`frame` the scratchpad frame counter, `slot` the owner point
   picked, `effect` the allocated effect, `source_address` the owner f24 read before the allocator call); unchanged, `slot` gets its
@@ -7293,3 +7294,10 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 | main `0x8009834C` | `Debug_text_palette_phase` | data | The starting colour index advances every ten nonempty draw calls and wraps at five. |
 | main `0x80089888` | `Debug_text_cycle_colours` | data | Five colour indices read when per-glyph cycling is active. |
 | main `0x80097C44` | `Debug_text_cluts` | data | Halfword CLUT values indexed by the glyph palette number. |
+
+## m7-cgenfam2 r1
+- st13 `func_80108090`, st0e `func_8010C968`, st14 `func_80104058` → `Stg_row_spawn_walk` (MATCHING family, 700 B each): the spawn-row
+  walker. The name was the inline helper of `include/ovl/stgrowspawn.h` that the three FUNCTIONAL copies called; the helper is gone, the
+  copies are now the plain C. Local `r` (the kind-0xE0 record) → `slot`. The comment above each copy names its callees, the flags and
+  the stage it runs on; the record types (`StgSpawnRow14`, `StgRowObj`, `StgRowRec`, `StgSpawnFlags2C`) keep their offset field names
+  (the fields are copied, their meaning is not established). Functest renamed with the function: `src/pc/functest/st13_Stg_row_spawn_walk.c`.
