@@ -1073,13 +1073,12 @@ void func_80109F90(StgRec *h) {
  * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in fCB, then clears the counter and the
  * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 func_8010BED8, st0e func_80103710,
  * st14 func_8010A02C, st1d func_8010965C and func_8010E278. */
-/* FUNCTIONAL: the mode test reads f08..f0B as one word through a cast (a cast word read over byte fields, refused 2026-11-03; re-tiered m7-fakematch3); equivalence test src/pc/functest/st14_func_8010A02C.c. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, D7, edited body): the mode test reads f08..f0B as one word through PS1_GET_BYTE_QUAD_WORD (a cast word read over byte fields, refused 2026-11-03; R1, user 2026-11-19); the tail pointer is formed at the top and read after the calls on the last path (D7, refused 2026-11-02); functest st14_func_8010A02C */
 void func_8010A02C(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,s0,0x348)
                                                            * and reads f382 through it (lh a3,0x3A(a1)) on the last path, with no call between */
 
-    if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
+    if (rec->f03 == 2 && (PS1_GET_BYTE_QUAD_WORD(rec->f08, rec->f09, rec->state, rec->f0B) & 0xFFFF00) == 0x60000) {
         if (rec->fCB < 0xB4U) {
             rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF;
             func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
@@ -1095,9 +1094,6 @@ void func_8010A02C(StgRec *rec) {
     rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, tail->u38.h.f382)) & 0xFFF;
     func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010A02C);
-#endif
 
 extern u32 D_80115B84[];
 /* An object-loop step: runs the record's per-state handler D_80115B84[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
