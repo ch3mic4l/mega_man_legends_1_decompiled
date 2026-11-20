@@ -329,7 +329,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "func_8
                       "func_80012ECC",
                       # func_8003A744's test (src/pc/functest/func_8003A744.c): the three GTE set-up calls
                       "SetBackColor", "SetLightMatrix", "SetColorMatrix",
-                      # func_801D8490's test (src/pc/functest/support_Support_draw_frame.c): the draw record function Support_draw_models (C) calls
+                      # Support_draw_frame's test (src/pc/functest/support_Support_draw_frame.c): the draw record function Support_draw_models (C) calls
                       # Support_roll_change_weapon's test (src/pc/functest/support_Support_roll_change_weapon.c): the CD query and the two asm routines of the SUPPORT overlay it calls
                       "Cd_is_busy",
                       # Support_roll_enhance_weapon's test (src/pc/functest/support_Support_roll_enhance_weapon.c): two more asm routines of the overlay and four routines of main
@@ -487,13 +487,13 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         ("st1e", ["func_80101E3C"]),
                         ("st0f", ["func_80103C28", "func_80103CD8", "func_80103E08",
                                   "Stg_near_actor_step", "func_80100210"]),
-                        ("shl_02", ["func_800D8F08", "Stg_near_obj_register"]),
+                        ("shl_02", ["Stg_shot_fx_spawn", "Stg_near_obj_register"]),
                         ("shl_03", ["Shl03_spawn_impact", "Shl_spawn_trail_effect", "Shl03_register_collision"]),
                         ("shl_05", ["Shl05_update_distance_value", "Shl05_resolve_shot_contact"]),
                         ("shl_06", ["Shl06_spawn_impact", "Shl06_register_collision", "Shl06_copy_shot", "Shl06_launch_shot"]),
                         ("shl_04", ["func_800D8ADC", "func_800D8AE4", "Shl04_register_follow_collision"]),
                         ("shl_0b", ["Shl_update_effect_contact", "Shl_spawn_ending_effect"]),
-                        ("shl_0d", ["func_800D8A6C", "Shl_probe_beam_path", "Shl_test_beam_contact", "func_800D8AB8", "func_800D8D08"]),
+                        ("shl_0d", ["Shl_test_player_effect_end", "Shl_probe_beam_path", "Shl_test_beam_contact", "Shl_update_beam_transform", "func_800D8D08"]),
                         ("st12", ["func_801070D0", "func_801075FC",
                                   "Stg_near_actor_step"]),
                         # st03_func_8010885C.c (st06, st0c, st1a, st1b copies): each copy's speed/walk/idle helpers, recorded in call order (st06/st0c/st1a/st1b tuples).
@@ -623,9 +623,9 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # tails of st0d, st0f, st14, st15, st16, st17 and st1d are in their overlays' tuples above
                         ("st1c", ["func_801001D0"]), ("st18", ["func_801001D8"]), ("st1e", ["func_8010028C"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
-                        ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"]),
-                        ("shl_0a", ["func_800D8BE8",
-                                    "func_800D8E48"]),
+                        ("support", ["Support_draw_frame", "Support_interpolate_view", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"]),
+                        ("shl_0a", ["Shl_spawn_shell_burst",
+                                    "Shl_update_shell_contact"]),
                         ("st1c", ["Stg_near_actor_step"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean
 # "an address stored in an int" stay errors, as in make pc-check

@@ -27,3 +27,6 @@ Support_model_b_animate = 0x801D87CC; // type:func
 Support_model_a_handlers = 0x801DC19C;
 Support_model_b_handlers = 0x801DC1A8;
 Support_model_b_anim_request = 0x801DC29C;
+Support_interpolate_view = 0x801D8B68; // type:func
+Support_start_view_move = 0x801D8CC8; // type:func
+Support_set_player_start = 0x801DBC5C; // type:func

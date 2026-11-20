@@ -1,12 +1,12 @@
 /* Equivalence test of `Support_open_step` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_open_step): one step of the
  * SUPPORT screen's state block. The expectation comes from the original asm, read instruction by instruction (Support_open_step.s of the matching build's split, and
- * func_801DBC5C.s for the callee that runs for real, since it lives in the same object and cannot be doubled):
+ * Support_set_player_start.s for the callee that runs for real, since it lives in the same object and cannot be doubled):
  *
  *   - the step byte S = D_801DC209 (unsigned). S == 1: if the byte D_80098788 is 0 the step byte is cleared, the byte D_801DC208 gets +1, and func_8001A008(0x2B, 1, 0) is
  *     called; if it is not 0 nothing at all happens. Any other S (0, and also 2 and more): S+1 is stored in D_801DC209, then the words D_801EE000 = 0x112003,
  *     D_801DC224 = 0x180, D_801DC22C = 0x80, D_801DC214 = 0x40, D_801DC218 = -0x96, D_801DC228 = 0, D_801DC21C = 0, D_801EE008 = 0, D_801EE004 = 0x30000, D_801EE808 = 0,
- *     D_801EE800 = 0x52003, D_801EE804 = 0x30000 in that order, then func_801DBC5C(the signed byte D_801DC138[the signed byte at Game_stage]) and then func_8001B314();
- *   - func_801DBC5C(a): g = the halfword at Game_stage; a = 9 when g is 0xB13; a = 9 when g is 0x61B; o = a * 8 (32-bit); with v1..v4 the halfwords at D_801DC0E8 + o,
+ *     D_801EE800 = 0x52003, D_801EE804 = 0x30000 in that order, then Support_set_player_start(the signed byte D_801DC138[the signed byte at Game_stage]) and then func_8001B314();
+ *   - Support_set_player_start(a): g = the halfword at Game_stage; a = 9 when g is 0xB13; a = 9 when g is 0x61B; o = a * 8 (32-bit); with v1..v4 the halfwords at D_801DC0E8 + o,
  *     D_801DC0EA + o, D_801DC0EC + o, D_801DC0EE + o: D_800B51DC, D_800B51C4 = v1 (halfwords), D_800B51E4, D_800B51CC = v1 << 16 (words); D_800B51DE, D_800B51C6 = v2, D_800B51E8,
  *     D_800B51D0 = v2 << 16; D_800B520C, D_800B5204 = 0 (halfwords); D_800B51E0, D_800B51C8 = v3, D_800B51EC, D_800B51D4 = v3 << 16; D_800B5210, D_800B5208 = 0 (halfwords);
  *     D_800B5225, D_800B5224, D_800B5227, D_800B5226 = 0 (bytes); D_800B520E, D_800B5206 = v4 (halfwords). The v-reads come after the earlier stores of the function (the table
@@ -118,7 +118,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
     return 0;
 }
 
-/* func_801DBC5C on the shadow image, from its asm */
+/* Support_set_player_start on the shadow image, from its asm */
 static void callee_model(u8 *img, s32 a0) {
     u32 g = rd16(img, OFF_STAGE);
     s32 o;

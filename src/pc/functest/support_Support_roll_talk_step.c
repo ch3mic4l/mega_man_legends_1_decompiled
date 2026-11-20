@@ -7,7 +7,7 @@
  *     B = the word D_801DC224, C = D_801DC228, D = D_801DC22C, S' = the byte D_801DC209; D_801DC24C = A; the halfword D_801EE816 -> E, the word D_801DC240 = B, the halfword D_801EE818 -> F;
  *     D_801DC244 = C, D_801DC248 = D, D_801DC260 = C, D_801DC264 = D, D_801DC209 = S' + 1, D_801DC250 = E - 0x76, D_801DC254 = F (the halfwords sign-extended).
  *   - 1 and 10: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); if the stored halfword is 0 the byte D_801DC209 (read AFTER the store) counts up;
- *     then func_801D8B68 is called.
+ *     then Support_interpolate_view is called.
  *   - 2: func_8005382C(0, 0x801E4000, 5); then Support_model_b_anim_request (halfword) = 8 and the byte D_801DC209 (read AFTER the call) counts up.
  *   - 3: when the word D_80098A58 is not negative, D_801DC209 = its low byte + 4.
  *   - 4: Support_roll_menu_talk(). 5: Support_roll_weapons_menu(). 6: Support_roll_item_menu().

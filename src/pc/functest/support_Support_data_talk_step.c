@@ -7,7 +7,7 @@
  *     (sign-extended); D_801DC250 = -0x96, D_801DC25C = 0x100, D_801DC260 = -0x150, D_801DC264 = -0x20, the halfword D_801DC212 = 0x10; then the reads S' = the byte D_801DC209 and
  *     E = the halfword D_801EE018 (sign-extended); D_801DC240 = A, D_801DC244 = B, D_801DC248 = C, D_801DC24C = D, D_801DC254 = E, D_801DC209 = S' + 1.
  *   - 1 and 10: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); if the stored halfword is 0 the byte D_801DC209 (read AFTER the store) counts up;
- *     then func_801D8B68 is called.
+ *     then Support_interpolate_view is called.
  *   - 2: func_8005382C(0, 0x801E4000, 0x8F); then the byte D_801DC209 (read AFTER the call) counts up.
  *   - 3: when the word D_80098A58 is not negative, D_801DC209 = 4 if its low byte is 1, 9 if the low byte is 3, else 2.
  *   - 4: func_801DBBE0().

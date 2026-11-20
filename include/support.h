@@ -20,18 +20,18 @@ typedef void SupCmdFn(void *cmd);
 
 /* The screen's draw and the four routines it runs every frame, in this order: all take nothing and return nothing (the second and third dispatch through SupCmdFn) */
 typedef void Support_draw_fn(void);
-Support_draw_fn func_801D8490;
+Support_draw_fn Support_draw_frame;
 Support_draw_fn Support_call_handler_a;
 Support_draw_fn Support_call_handler_b;
 Support_draw_fn Support_draw_view;
 Support_draw_fn Support_draw_models;
 
-/* Step functions of the screen (handlers of the table D_801DC174 and the interpolation they call): nothing in, nothing out */
+/* Step functions of the screen (handlers of the table Support_screen_handlers and the interpolation they call): nothing in, nothing out */
 typedef void Support_step_fn(void);
 Support_step_fn Support_roll_talk_step;
 Support_step_fn Support_leave;
 Support_step_fn Support_data_talk_step;
-Support_step_fn func_801D8B68;
+Support_step_fn Support_interpolate_view;
 Support_step_fn func_801DBBE0; /* the card screens' step (called by the "Talk to Data" step Support_data_talk_step) */
 /* The four step routines of the "Talk to Roll" step Support_roll_talk_step (steps 4, 5, 6 and 7: her menu's choices), also nothing in, nothing out; Support_roll_change_weapon, Support_roll_enhance_weapon, func_801DB2AC and func_801DB800 are the asm steps under them */
 Support_step_fn Support_roll_menu_talk;
