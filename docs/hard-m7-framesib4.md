@@ -275,3 +275,14 @@ comparisons for each function.
 | `st19:func_801039B8` | 388 | excluded | branch-changed, farmhits `44af96fec` in `src/ovl/st19/text.c`. [Census source](hard-m7-union1.md#L46) |
 | `st00:func_80112F70` | 160 | excluded | branch-changed, lane3 `81d4e18dc` in `src/ovl/st00/text_80111718.c`. [Census source](hard-m7-frc4.md#L9) |
 | `st00:func_801164A8` | 432 | excluded | branch-changed, lane3 `81d4e18dc` in `src/ovl/st00/text_80111718.c`. [Census source](hard-m7-fakematch6.md#L16) |
+
+## Structural census follow-up
+
+The full measurements and placement decisions are in [m7-structural1](hard-m7-structural1.md).
+
+| Disposition | Census entries |
+| --- | --- |
+| MATCHING | `main:Debug_mem_view_draw` (formerly `func_80012A5C`), `st06:func_80113DE4`, `st06:func_801141EC` |
+| FUNCTIONAL | `main:func_800175D8`, `main:func_800175FC`, `main:func_80017618`, `main:func_80017668`, `main:func_8001FE38`, `main:func_8002DE5C`, `main:func_8002DEEC`, `main:func_80033F04`, `main:func_80037440` |
+| FUNCTIONAL | `st00:func_80105DEC`, `st03:func_8010D3E4`, `st03:func_8010D400`, `st09:func_80109C94`, `st0e:func_8010E2D4` |
+| FUNCTIONAL | `st13:func_8010D928`, `st13:func_8010D9F8`, `st14:func_80105D28`, `st14:func_8010D984`, `st14:func_8010D9F8`, `st1a:func_80128F2C`, `st1a:func_801292AC` |
