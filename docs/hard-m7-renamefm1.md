@@ -1,12 +1,14 @@
 # m7-renamefm1: post-promotion shared-header renames (rename-only proof)
 
 Lane swfix, rounds renamefm1 .. renamefm1fix5 (2026-11-19). Rule: a post-promotion FAKEMATCH body edit may follow a
-shared-header member or type rename only when the header commit is a pure rename (user 2026-11-19 21:05; ruling 8 in
+shared-header member rename only when the header commit is a pure rename (user 2026-11-19 21:05; ruling 8 in
 `docs/lane-rules.md`). Since renamefm1fix6, `tools/fakematch.py` (`shared_header_renames`) proves it by whole-unit substitution:
 
 - **Proven:** the old unit's whole PS1-preprocessed token list, with the header diff's rename map M applied to every token, equals
   the new one. Every new name is fresh in the old unit and every old name gone from the new one, so the substitution is a bijection
-  (no collision, no shadowing, no partial rename). Every renamed name is a member, tag or typedef name. So the unit means the same
+  (no collision, no shadowing, no partial rename). Every renamed name is a struct or union member, declared and used as one
+  (member renames only since renamefm1fix8: no typedef, tag, macro, extern, function, enumerator or parenthesized declarator, and
+  no member name a macro produces in the marked body). So the unit means the same
   thing before and after; only ruling 8's pad collapse (`x[1]` declared, `->x[0]` used, become `y`) is allowed besides.
 - **Refused (by design; split the commits):** any non-identifier header edit (`u8` -> `u16`, an inserted member); one old name
   renamed two ways or also kept; a new name the old unit already has (a member of another record, a local); an old name the new unit
