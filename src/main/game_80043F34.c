@@ -1569,19 +1569,15 @@ void func_80031988(u8 *rec);
  * differing lines (diff.py --nonmatching) at 1,024 B against 1,028, score 1,320 (m7-retry41mfix; 54 before): the first spray's three +0x3E copies as one
  * chained assignment (the asm loads +0x3E once) and the second spray's colour stored after +0x34; left: count_a's extra move into s7 and the loop-entry test
  * placed before the type-row pointer (the asm tests first). The type-row pointers are computed just before each loop as in the asm. The records are the pick-up drops (m7-callmap1). */
-/* Sprays effect records around `pos` (8 bytes, copied to +0x38 of each record). spec: byte 0 = count of the first spray (above 0x10 it is 0x10), byte 1 = row of
- * D_8008A5A8, byte 2 = count of the second spray (likewise clamped), byte 3 = its row. Each spray walks the circle in steps of D_80097EFA[count] from rand() & 0xFFF
- * (the second from the first's end angle + 0x800, masked) and takes a record from func_80031618 (none left: that step is skipped, the angle still moves); the first
- * spray's records are kind 0x15, flags 0, +0x3A lowered by 0x14, colour 0x02808080, the six halfwords +0x1A..+0x26 cleared and the three +0x18/+0x20/+0x28 set to +0x3E;
- * the second's kind 0x19, flags 1, entry D_8009A710, colour 0x02202020. Both: byte +2 0x87, +9 0, a rand() result thrown away, then one rand() r picks the type
- * row[r & 0xF]: 5 or more frees the record again (func_80031988), else +0xA = type, +0x44 = the entry address, +0xC = r & 0xFFF, +0xE = r >> 4, +0x3E from D_80097EE0,
- * the velocity (+0x2C from rcos, +0x30 from rsin of the angle, times D_80097F1C[type] + (r & 3), shifted down 12), +0x2E = D_80097F24[type] + (r & 3), +0x34 = 5,
- * +0x32 and +0x36 cleared. Proposed name Stage_pickup_spray (m7-callmap1 call map, docs/naming-log.md). */
+/* Scatters two bursts of pickup drops around pos. The first word of the caller's selected row packs two byte pairs (count, type row), one pair for each burst.
+ * Each count caps at 16. The first burst starts at a random angle, and the second starts a half turn past the first burst's end angle.
+ * Each step can allocate a kind 0x87 record, using class byte 0 for the first burst and 1 for the second. A pick above type 4 returns the slot to the pool.
+ * The step angle sets horizontal velocity. The type and random roll set the rotation, speed and size. Proposed name: Stage_pickup_spray. */
 void func_80046B34(void *pos, u32 spec) {
     u32 count;
     u32 step;
     u32 angle;
-    u32 i;
+    u32 drop_index;
     u32 count_a = spec & 0xFF;
     u32 row_a = (spec >> 8) & 0xFF;
     u32 count_b = (spec >> 16) & 0xFF;
@@ -1589,7 +1585,7 @@ void func_80046B34(void *pos, u32 spec) {
     const u8 *types_a;
     const u8 *types_b;
     u8 *rec;
-    u32 r;
+    u32 type_roll;
     u32 type;
 
     count = count_a;
@@ -1599,7 +1595,7 @@ void func_80046B34(void *pos, u32 spec) {
     step = D_80097EFA[count];
     angle = rand() & 0xFFF;
     types_a = D_8008A5A8 + row_a * 16; /* PS1-layout: the type rows of D_8008A5A8 are 16 bytes apart */
-    for (i = 0; i < count; i++, angle += step) {
+    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
         rec = func_80031618();
         if (rec == NULL) {
             continue;
@@ -1611,8 +1607,8 @@ void func_80046B34(void *pos, u32 spec) {
         rec[9] = 0;
         memcpy(rec + 0x38, pos, 8); /* PS1-layout */
         *(u16 *)(rec + 0x3A) -= 0x14;
-        r = rand();
-        type = types_a[r & 0xF];
+        type_roll = rand();
+        type = types_a[type_roll & 0xF];
         if (type >= 5) {
             func_80031988(rec);
             continue;
@@ -1620,11 +1616,12 @@ void func_80046B34(void *pos, u32 spec) {
         rec[0xA] = type;
         *(u32 *)(rec + 0x44) = PS1_A(D_8009A6C0 + type * 5); /* PS1-layout: the entries of D_8009A6C0 are 0x14 bytes (five words) apart */
         *(u16 *)(rec + 0x3E) = D_80097EE0[type];
-        *(u16 *)(rec + 0xC) = r & 0xFFF;
-        *(u16 *)(rec + 0xE) = r >> 4;
-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (r & 3))) >> 12;
-        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (r & 3);
-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (r & 3))) >> 12; /* PS1-layout */
+        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
+        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
+        *(u16 *)(rec + 0xE) = type_roll >> 4;
+        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
+        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
+        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x34) = 5;
         *(u16 *)(rec + 0x32) = 0;
         *(u16 *)(rec + 0x36) = 0;
@@ -1644,7 +1641,7 @@ void func_80046B34(void *pos, u32 spec) {
     step = D_80097EFA[count];
     angle = (angle + 0x800) & 0xFFF;
     types_b = D_8008A5A8 + row_b * 16; /* PS1-layout */
-    for (i = 0; i < count; i++, angle += step) {
+    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
         rec = func_80031618();
         if (rec == NULL) {
             continue;
@@ -1656,19 +1653,20 @@ void func_80046B34(void *pos, u32 spec) {
         *(u32 *)(rec + 0x44) = PS1_A(D_8009A710);
         rec[9] = 0;
         memcpy(rec + 0x38, pos, 8); /* PS1-layout */
-        r = rand();
-        type = types_b[r & 0xF];
+        type_roll = rand();
+        type = types_b[type_roll & 0xF];
         if (type >= 5) {
             func_80031988(rec);
             continue;
         }
         rec[0xA] = type;
         *(u16 *)(rec + 0x3E) = D_80097EE0[type];
-        *(u16 *)(rec + 0xC) = r & 0xFFF;
-        *(u16 *)(rec + 0xE) = r >> 4;
-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (r & 3))) >> 12;
-        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (r & 3);
-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (r & 3))) >> 12; /* PS1-layout */
+        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
+        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
+        *(u16 *)(rec + 0xE) = type_roll >> 4;
+        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
+        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
+        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x32) = 0;
         *(u16 *)(rec + 0x36) = 0;
         *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
@@ -1728,8 +1726,8 @@ extern u32 D_80098928[];
 extern u32 D_8009892C[];
 void func_80046B34(void *pos, u32 arg1);
 
-/* The first-row twin of func_80047228: the class of the record's animation set (byte +1, func_8002FE74: 0x20, 0x40, 0x60 or 0xE0) picks one of four tables of row lists, entry (byte +2)
- * of the table is a list of rows, and the first word of its first row goes with `pos` to func_80046B34. Another class does nothing. What the rows are was not read (the name stays). Proposed name Stage_pickup_drop_first (m7-callmap1 call map, docs/naming-log.md). */
+/* Chooses a pickup drop list using the record's animation class and entry byte. Passes the first row's packed burst counts and type rows to func_80046B34.
+ * Other animation classes drop nothing. Proposed name: Stage_pickup_drop_first (m7-callmap1). */
 void func_80047148(void *rec, void *pos) {
     u8 *bytes = rec;
     u32 tab;
@@ -1761,8 +1759,8 @@ void func_80047148(void *rec, void *pos) {
 }
 
 
-/* The class of the record's animation set (byte +1, func_8002FE74: 0x20, 0x40, 0x60 or 0xE0) picks one of four tables of row lists; entry (byte +2) of the table is a list of 16-byte rows, whose
- * first word of row `row_index` goes with `pos` to func_80046B34. Another class does nothing. What the rows are was not read (the name stays). Proposed name Stage_pickup_drop_row (m7-callmap1 call map, docs/naming-log.md). */
+/* Chooses the pickup drop list as func_80047148 does, then uses row_index to select a 16-byte row.
+ * The row's first word is the packed burst descriptor for func_80046B34. Proposed name: Stage_pickup_drop_row (m7-callmap1). */
 void func_80047228(void *rec, void *pos, s32 row_index) {
     u8 *bytes = rec;
     u32 tab;
