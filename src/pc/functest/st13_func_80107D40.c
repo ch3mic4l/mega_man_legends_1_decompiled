@@ -217,7 +217,7 @@ static void gen_case(Case *c, unsigned seed) {
             u32 hi = NEXT();
             u32 lo = NEXT();
 
-            c->sw[k] = hi * 0x10001u + lo;
+            c->sw[k] = (lo & 7u) ? hi * 0x10001u + lo : 0u; /* sometimes an empty stage word: passed on, never followed */
         }
     }
 #undef NEXT
@@ -229,7 +229,7 @@ static void gen_case(Case *c, unsigned seed) {
 void functest_st13_func_80107D40(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
-    unsigned i, f, k, seen[NFLAW + 1] = {0}, states[2] = {0};
+    unsigned i, f, k, seen[NFLAW + 1] = {0}, states[2] = {0}, zero_word = 0;
     Case c;
 
     FT_CHECK(old_ram != NULL);
@@ -272,6 +272,7 @@ void functest_st13_func_80107D40(void) {
     for (i = 0; i < NCASE; i++) {
         gen_case(&c, i);
         states[c.state != 0]++;
+        zero_word += c.stage >= 0 && c.stage < 11 && c.sw[c.stage] == 0u;
         run_case(&c, "case");
         for (f = 1; f <= NFLAW; f++) {
             int n0, n1;
@@ -285,6 +286,7 @@ void functest_st13_func_80107D40(void) {
         }
     }
     FT_CHECK(states[0] >= 100 && states[1] >= 100); /* both arms of the state-byte test ran */
+    FT_CHECK(zero_word >= 10); /* a zero stage word ran (the entry address is passed as 0 + f0C * 10) */
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
             fprintf(stderr, "st13 func_80107D40: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
