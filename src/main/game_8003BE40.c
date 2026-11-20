@@ -563,13 +563,11 @@ void Actor_action_stand(u8 *rec) {
     }
 }
 
-/* Action 1 of an actor record (entry 1 of D_80089FA4, run by Actor_action_step before the collision update; the play path reaches it with the D-pad held in the first corridor, so
- * most likely the walk; PS1-layout). Phase 0 (+0xA clear): sets +0xA = 1, clears the halfword +0x48, sets the turn +0x44 to +0x50 (side byte +0xB clear) or -0x50, ORs 4 into +0x174 and,
- * with one of the bits 0xC0 of it or +0x177 set, starts animation 0x40 (bit 0x40) or 0x60 with the byte +0x100 and ends. Otherwise (and in later calls), with neither set: starts
- * animation 0xC or 0xD by the side byte, steps the turn +0xB4 by 0x20 or 0x40 (func_80042044), requests the sound 0x90 when bit 7 of +0xA6 is set and moves the record by the turn +0x44
- * (Actor_move_local). Which action it is is not known for sure, so the name stays. */
-void func_8003CBF8(u8 *rec) {
-    u32 v;
+/* Walks the actor forward or backward in action 1. The direction selects
+ * the movement speed, animation and turn rate. Moves along the actor's
+ * facing and requests a footstep sound on animation cue. */
+void Actor_action_walk(u8 *rec) {
+    u32 walk_flags;
 
     if (rec[0xA] == 0) {
         rec[0xA] = 1;
@@ -579,10 +577,10 @@ void func_8003CBF8(u8 *rec) {
         } else {
             *(s16 *)(rec + 0x44) = -0x50;
         }
-        v = rec[0x174] | 4;
-        rec[0x174] = v;
-        if ((v & 0xC0) || *(s8 *)(rec + 0x177) != 0) {
-            if (v & 0x40) {
+        walk_flags = rec[0x174] | 4; /* PS1-layout */
+        rec[0x174] = walk_flags; /* PS1-layout */
+        if ((walk_flags & 0xC0) || *(s8 *)(rec + 0x177) != 0) { /* PS1-layout */
+            if (walk_flags & 0x40) {
                 Actor_anim_request(rec, 0x40, rec[0x100], 0); /* PS1-layout */
             } else {
                 Actor_anim_request(rec, 0x60, rec[0x100], 0); /* PS1-layout */
@@ -1064,7 +1062,7 @@ void Actor_action_snap_turn(u8 *rec) {
     }
 }
 
-/* The side step of an actor record (an action of an actor record run by Actor_action_step, like func_8003CBF8; the play path reaches it by START presses and then RIGHT+CIRCLE held), PS1-layout.
+/* The side step of an actor record (an action of an actor record run by Actor_action_step, like Actor_action_walk; the play path reaches it by START presses and then RIGHT+CIRCLE held), PS1-layout.
  * The first call (phase byte +0xA is 0) sets the phase to 1, clears the halfword +0xB4 and sets bit 2 of +0x174. Then, with the pad word +0x11C: holding every button of the word pair
  * +0x130 / +0x132 does not move (+0x48 = 0); otherwise holding a button of the first word +0x130 sets +0x48 = +0x20 and starts animation 0xF, else +0x48 = -0x20 and animation 0xE.
  * The record is then moved by (0, 0, +0x48) turned by its angle (Actor_move_local), and sound 0x95 is requested while the animation byte +0xA4 is 8 (what the sound is for is not known). The name stays: which
@@ -1187,8 +1185,10 @@ void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
     *(s16 *)(rec + 0xA) = 2;              \
     Actor_anim_request(rec, 0x17, 0, 0)
 
-/* The sibling of Actor_action_jump: one step of a second scripted action of a player record by its phase byte +0xA (a jump table of eight entries). The mask is the halfword +0x11C
- * loaded at entry. Phase 0: +0x74 = +0x44D = 1, the phase + 2, +0xAD = +0xAC, +0x46 = -0x320 or -0x1C0 by bit 0 of +0x16B, +0x48 = 0 unless the mask meets the halfword at
+/* Steps action 8 from takeoff to landing and returns the actor to idle.
+ * func_800406DC starts it on the jump edge. Actor_stick_step updates movement,
+ * and the landing phases choose animations from the actor's facing. */
+/* The phase byte +0xA indexes an eight-entry table (held buttons at +0x11C). Phase 0: +0x74 = +0x44D = 1, the phase + 2, +0xAD = +0xAC, +0x46 = -0x320 or -0x1C0 by bit 0 of +0x16B, +0x48 = 0 unless the mask meets the halfword at
  * +0x148 + 8 * (the signed byte +0x112), func_800423C8, animation 0x14 (forced), one stick step (Actor_stick_step) and sound 0x92. Phases 1 and 2: stick step, then with the mask
  * meeting +0x138 add 0x30 to +0x46 and, when that is not negative, animation 0x15 (forced) and the phase + 3; with it clear the phase + 1. Phase 3: stick step, then +0x46 += 0x240
  * while -vertical_speed >= 0x241, else animation 0x15 (forced), +0x46 = 0 and the phase + 2. Phase 4: animation 0x12 (forced), +0x44 = 0x200, the phase + 1 and phase 5's code; phase 5: stick
@@ -2004,10 +2004,10 @@ s32 func_8003F224(u8 *rec, s32 unused) {
     return 1;
 }
 
-/* A three-state step on the byte +0xA of a record (PS1-layout). State 0 starts the animation 0x80 (Actor_anim_request) and goes on to state 1. State 1 saves three fields, the 8 bytes at +0x14, the 16 at +0x1C
- * and the 8 at +0x54, to +0x2C, +0x34 and +0x5C (and the byte +0xAC to +0xAD), then reloads those three from +0x438, +0x428 and +0x440; it stays in state 1, so it repeats each step. State 2 sets the
- * byte +9 to 0xC and the state to 0. What the fields are was not read. */
-void func_8003F288(u8 *rec) {
+/* Action 0xF starts animation 0x80 and holds the saved pose.
+ * Copies the current position and rotation to the previous-frame fields,
+ * reloads the saved pose, and resumes Actor_action_reel_from_hit in phase 2. */
+void Actor_action_hold_saved_pose(u8 *rec) {
     /* PS1-layout: the record's state +0xA, bytes +9, +0xAC, +0xAD and the fields at +0x14, +0x1C, +0x2C, +0x34, +0x54, +0x5C, +0x428, +0x438, +0x440 */
     switch (rec[0xA]) {
     case 0:
