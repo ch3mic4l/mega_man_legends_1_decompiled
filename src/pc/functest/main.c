@@ -207,7 +207,7 @@ static const struct {
     {"func_80012BC4", functest_func_80012BC4},
     {"func_8005D298", functest_func_8005D298},
     {"func_8005D39C", functest_func_8005D39C},
-    {"func_80044C94", functest_func_80044C94},
+    {"StgFx_init_sprite", functest_StgFx_init_sprite},
     {"func_8004E490", functest_func_8004E490},
     {"func_8004E750", functest_func_8004E750},
     {"Map_clear_near_bits", functest_Map_clear_near_bits},

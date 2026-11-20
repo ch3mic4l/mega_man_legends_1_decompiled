@@ -47,7 +47,7 @@ shift count 5 and the sound RAM base in variables): not a source form. Left FUNC
 ### `func_80039E50` (`game_80037534.c`): 8 differing lines in place, the order of one load
 
 The original reads the camera word `+0xC` (`CAMW(0xC)`) after it stores 0x200 in `D_80097D2C`; cc1 moves the load above the store,
-because `D_80097D2C` is a scalar and the camera block a byte view (the gcc 2.7 alias rule that `func_80044C94` met, where the array form
+because `D_80097D2C` is a scalar and the camera block a byte view (the gcc 2.7 alias rule that `StgFx_init_sprite` met, where the array form
 fixed it). Here the array form (`D_80097D2C[1]`, read and written as `[0]`) is worse: **45 differing lines** (352 vs 348 B). A 15-min
 farm permuter run (121,042 iterations) got to 200 with a `new_var = 0x3C` temporary: not a source form.
 

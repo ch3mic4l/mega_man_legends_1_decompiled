@@ -514,25 +514,25 @@ void func_80044BA0(u8 *rec) {
     }
 }
 
-extern u32 D_8008A258[]; /* per f08 of the record: PS1 code address of its handler */
+extern u32 StgFx_sprite_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 
-/* Dispatcher of the effect record that func_80044C94 sets up: calls D_8008A258[state] (byte 8 of `rec`) with the record as a StgFx. Five entries,
- * the states in order: 0 func_80044C94 (set-up), 1 func_80044D5C, 2 func_80044E50, 3 func_80044F44 (three phases that each count byte 0xB down
+/* Dispatcher of the effect record that StgFx_init_sprite sets up: calls StgFx_sprite_handlers[state] (byte 8 of `rec`) with the record as a StgFx. Five entries,
+ * the states in order: 0 StgFx_init_sprite (set-up), 1 func_80044D5C, 2 func_80044E50, 3 func_80044F44 (three phases that each count byte 0xB down
  * and step the state), 4 StgFx_countdown_free (counts down once more, then ends and frees the record). */
 void func_80044C58(u8 *rec) {
-    PS1_FN(StgFxFn, D_8008A258[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
+    PS1_FN(StgFxFn, StgFx_sprite_handlers[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
 }
 
 /* MATCHING (m7-swfix20; was FUNCTIONAL, 38 differing lines in place, 216 vs 200 B): the three bytes are rows of four (the data has 3,3,3,3 /
  * 4,4,4,4 / 8,8,8,4), declared as arrays: as scalars cc1 hoists their loads above the store of f24 (a scalar and a struct field never alias in
  * its rules), the original loads after it. Then the case 0 / default block first (it gives the asm's case tree, 1 then below 2, 2, 3, and its
- * shared tails), f14 before f18, kind before f06. Equivalence test src/pc/functest/func_80044C94.c (kept).
- * Sets up an effect record (a StgFx; f14 gets the same word func_80117740 writes, f18 another): f06 |= 0x20, kind |= 2, f22 = 0x20, f23 = 0, and
- * by f3 (0, 1, 2, 3, other) the f24 halfword (0xD, 0x20, 0x40, 0x80, 0xD), f3 (0, 1, 2, 0, 0) and f0B from one of the three bytes D_80097DE4/E8/EC
- * (E8 for 1, EC for 2, E4 otherwise); then f0A = 0 and f08 steps. */
+ * shared tails), f14 before f18, kind before f06. Equivalence test src/pc/functest/StgFx_init_sprite.c (kept).
+ * Sets up a sprite for the billboard renderer. Fills the texture and color words, sets mask 0x02 in kind
+ * and mask 0x20 in f06, and sets the texture origin to (0x20, 0). Variant f3 selects a radius, a normalized
+ * variant, and the f0B countdown from D_80097DE4/E8/EC (E8 for 1, EC for 2, E4 otherwise). Clears f0A and advances f08. */
 extern u8 D_80097DE4[4], D_80097DE8[4], D_80097DEC[4]; /* rows of four bytes, read at [0] */
 
-void func_80044C94(StgFx *fx) {
+void StgFx_init_sprite(StgFx *fx) {
     fx->f14 = 0x3D48002E;
     fx->f18 = 0x2E404040;
     fx->f22 = 0x20;
@@ -572,11 +572,11 @@ void func_80044C94(StgFx *fx) {
 
 extern u8 D_80097DE5[]; /* f0B reload per f3, a byte every 4 */
 
-/* Phase 1 of the effect set up by func_80044C94, state 1 of the dispatcher func_80044C58 (`fx` is the effect record, f3 its variant 0, 1 or 2).
- * Each frame the colour-like word f18 is lowered by 4 in each of its low three bytes (raised by 4 in variant 2) and the halfwords f1E and f24
- * move (f1E -1 and f24 +1 for variant 0, f24 -1 for 1, f1E -5 and f24 +6 for 2). The countdown byte f0B (set by func_80044C94 from
+/* Phase 1 of the effect set up by StgFx_init_sprite, state 1 of the dispatcher func_80044C58 (`fx` is the effect record, f3 its variant 0, 1 or 2).
+ * Each frame the packed color word f18 has 0x40404 subtracted (added for variant 2) and the halfwords f1E and f24
+ * move (f1E -1 and f24 +1 for variant 0, f24 -1 for 1, f1E -5 and f24 +6 for 2). The countdown byte f0B (set by StgFx_init_sprite from
  * D_80097DE4/E8/EC) runs out in f0B frames; then f0B is reloaded from D_80097DE5[4 * f3], the state f08 goes up by 1 and f22 becomes 0x40.
- * What f1E, f24 and f18 mean on screen is not known. */
+ * The billboard renderer `func_80029C18` receives the record at +0x14 and reads f1E as Y, f24 as radius and f18 as the primitive color. */
 void func_80044D5C(StgFx *fx) {
     switch (fx->f3) {
     case 0:

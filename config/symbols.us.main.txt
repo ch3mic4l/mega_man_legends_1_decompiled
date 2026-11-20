@@ -319,3 +319,5 @@ Boot_task_handlers = 0x80080894;
 Title_state_handlers = 0x80080950;
 Stage_set_apple_market_sound_ids = 0x8001F8DC; // type:func
 Stage_set_cardon_forest_sound_ids = 0x8001F828; // type:func
+StgFx_init_sprite = 0x80044C94; // type:func
+StgFx_sprite_handlers = 0x8008A258;

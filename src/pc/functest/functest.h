@@ -118,7 +118,7 @@ void functest_func_8003A744(void);
 void functest_func_80012BC4(void);
 void functest_func_8005D298(void);
 void functest_func_8005D39C(void);
-void functest_func_80044C94(void);
+void functest_StgFx_init_sprite(void);
 void functest_func_8004E490(void);
 void functest_func_8004E750(void);
 void functest_Map_clear_near_bits(void);
