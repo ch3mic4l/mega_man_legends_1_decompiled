@@ -39,7 +39,7 @@ Stock 59 / 2175 / 716:720. Start form: cgenfam1's asm-order seed (`build/us/perm
 | seed | 100 / 1675 / 712:720 |
 | seed with `s16 distance_sum` | **103 / 1545 / 716:720**: the target's `move t3,v1` copy appears (the sum in t3 for the first arm's compare, in v1 for the second); after the prologue only register renames are left (obj in a0, the target's in a2) |
 | that with an `StgRec *obj` parameter (prototype and the caller in the same file changed) | 103 / 1545 / 716:720 |
-| that, the six initialised declarations in 360 orders (the first one `obj`'s cast, `sub` or `accel_limit`) | 180 orders 103 / 1545, 177 orders 103 / 1735; none better |
+| that, the six initialised declarations in 360 orders (the first one `obj`'s cast, `sub` or `accel_limit`) | 180 orders 103 / 1545, 180 orders 103 / 1735; none better |
 | that with the route fields read through `sub` (`f00`, `f0E`, `f0F`, `f10`, `f14`: the same bytes as `fCC`, `fDA`, `fDB`, `fDC`, `fE0`), or only the flags byte through `sub` | 103 / 1545 each (CSE folds them) |
 
 The arms already show the target's merged tail (`sh zero,0x4C` shared), so arm duplication adds nothing. What is left is global
