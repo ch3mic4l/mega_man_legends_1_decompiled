@@ -1908,42 +1908,39 @@ void func_80030968(u8 *obj, PL_WORK *tgt, s32 speed_, s32 cap_, s32 lead_) {
     *(s16 *)(obj + 0x4E) = lead; /* PS1-layout */
 }
 
-/* The launch velocity of a shot from the position `from` to the position `to` (x, y, z halfwords each), at the horizontal-plus-vertical speed `speed`. With
- * d = to - from, dist the 3D and flat the horizontal distance (flat limited to `cap` when cap is not 0):
- *   x and z: speed * d * 256 / dist (8.8 fixed point, the direction scaled to `speed`);
- *   y: speed * dy * 256 / flat, less lead * (flat / 2) / speed, a drop that grows with the flight time flat / speed (lead reads as a gravity-like pull per step; the
- *      reading is a guess from the arithmetic, the callers' use is not traced);
- * the three go to vel[0..2] and *steps is dist / speed (the flight time in steps). When dist or speed is 0 the velocity and *steps are 0. The halfword
- * arguments arrive as full words and are narrowed in the prologue. */
+/* Computes 8.8 launch velocity and a step count between two halfword positions for func_80030968.
+ * cap limits the horizontal distance in the vertical calculation, and lead reduces vertical
+ * velocity in proportion to flight time. A zero distance or speed clears both outputs. The
+ * original narrows the three word arguments to halfwords in the prologue. */
 void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed_, s32 cap_, s32 lead_) {
     s16 speed = speed_;
     s16 cap = cap_;
     s16 lead = lead_;
-    VECTOR d;    /* to - from */
-    VECTOR v;    /* the velocity, 8.8 fixed point */
-    s32 dist;    /* 3D distance */
-    s32 flat;    /* horizontal distance, limited to cap */
+    VECTOR delta;    /* to - from */
+    VECTOR velocity;    /* the velocity, 8.8 fixed point */
+    s32 distance;    /* 3D distance */
+    s32 horizontal_distance;    /* horizontal distance, limited to cap */
 
-    d.vx = to[0] - from[0];
-    d.vy = to[1] - from[1];
-    d.vz = to[2] - from[2];
-    dist = SquareRoot0(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz);
-    flat = SquareRoot0(d.vx * d.vx + d.vz * d.vz);
-    if (cap != 0 && !(flat < cap)) {
-        flat = cap;
+    delta.vx = to[0] - from[0];
+    delta.vy = to[1] - from[1];
+    delta.vz = to[2] - from[2];
+    distance = SquareRoot0(delta.vx * delta.vx + delta.vy * delta.vy + delta.vz * delta.vz);
+    horizontal_distance = SquareRoot0(delta.vx * delta.vx + delta.vz * delta.vz);
+    if (cap != 0 && !(horizontal_distance < cap)) {
+        horizontal_distance = cap;
     }
-    if (dist != 0 && speed != 0) {
-        v.vx = (s32)((u32)(speed * d.vx) << 8) / dist;
-        if (flat != 0) {
-            v.vy = (speed * (s32)((u32)d.vy << 8)) / flat - (lead * (flat >> 1)) / speed;
+    if (distance != 0 && speed != 0) {
+        velocity.vx = (s32)((u32)(speed * delta.vx) << 8) / distance;
+        if (horizontal_distance != 0) {
+            velocity.vy = (speed * (s32)((u32)delta.vy << 8)) / horizontal_distance - (lead * (horizontal_distance >> 1)) / speed;
         } else {
-            v.vy = speed * (s32)((u32)d.vy << 8);
+            velocity.vy = speed * (s32)((u32)delta.vy << 8);
         }
-        v.vz = (s32)((u32)(speed * d.vz) << 8) / dist;
-        vel[0] = v.vx;
-        vel[1] = v.vy;
-        vel[2] = v.vz;
-        *steps = dist / speed;
+        velocity.vz = (s32)((u32)(speed * delta.vz) << 8) / distance;
+        vel[0] = velocity.vx;
+        vel[1] = velocity.vy;
+        vel[2] = velocity.vz;
+        *steps = distance / speed;
     } else {
         vel[0] = 0;
         vel[1] = 0;
