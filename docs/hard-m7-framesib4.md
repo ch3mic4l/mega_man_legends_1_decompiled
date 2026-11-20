@@ -79,3 +79,7 @@ The pool and sizes come from lane1's `functriage4.tsv`. The retry figures and re
 | `main:func_80049C54` | 1036 | excluded | `src/main/game_800485E4.c`, decomp `2e15f6b59` and lane6 `3e6fb9dbc` |
 
 The seven exclusions satisfy the brief's `branch-changed` test. Each cited branch differs from master on the row's source path and has a non-merge commit on that path in `master..<branch>`. The checked-out lane1 ref is `farmhits`.
+
+## m7-codegen3 (the codegen retry rows)
+
+The 16 rows of the m7-codegen3 r1 retry pool are logged in `docs/hard-m7-codegen3.md`, with each row's figure and reason.
