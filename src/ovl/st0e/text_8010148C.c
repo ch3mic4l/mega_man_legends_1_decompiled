@@ -2619,9 +2619,9 @@ void func_80106338(StgRec *rec) {
     }
 }
 
-/* Only when f09 is not 6 and fF8 has any of the bits 0x38000000: clears the halfword at +0x108, sets f56 from func_80031F84(&pos, rec + 0x100,
- * f56, 0) (plus 0x800, masked with 0xFFF, if the result has bits in 0xFFFF0000), sets f44 = 0x80, f46 = -0x300, f4E = 0x80, the halfword at
- * +0xD4 to 8 and f74 to 1, calls func_8002FEA4 with f44, f46 and f48, sets f09 to 6 and the state to 0, and adds f4E to f46. */
+/* Responds to a hit by choosing a heading with func_80031F84 and
+ * starting motion and advancing the hit state. Shares its body with st09's
+ * func_80116104 (tools/families.py). */
 /* FAKEMATCH(D7, edited body): the motion member address is held across func_80031F84 for the hit countdown store (2026-11-08). */
 void func_80106380(StgRec *rec) {
     s32 facing;
@@ -2647,9 +2647,9 @@ void func_80106380(StgRec *rec) {
     }
 }
 
-/* Sets f54 to 0 for the duration (restored at the end) and clears fEC; sets bit 0 of fEC if func_8004B414(rec) & 0xF00. While the byte f74 is 0,
- * compares func_80048E6C(rec) with pos2.y (+0x2E): if they differ and the byte at +0x75 is 0, restores pos and fix from pos2 and fix2 and
- * sets bit 2 of fEC; if equal, sets pos.y and fix2.y from it. Then sets bit 1 of the word at +0xEC. */
+/* Checks ground contact and records the result in fEC. When ground
+ * checking is enabled, copies the measured height or restores the
+ * saved position if the height differs and restoration is enabled. Restores f54 before returning. */
 /* FAKEMATCH(D7): the raw +0xCC block pointer (assigned before the func_8004B414 call in C; the original calls func_8004B414 at 0x8010647C and forms +0xCC at 0x8010648C) is held across func_80048E6C to its one use, the read-modify-write of the word at +0xEC (D7, refused 2026-10-26 / 11-02; R1/R2 cover typed real members only) */
 void func_8010645C(StgRec *rec) {
     StgMove *m;

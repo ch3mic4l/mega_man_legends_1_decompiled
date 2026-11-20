@@ -2815,12 +2815,9 @@ void func_8011D2B4(StgRec *r) {
     r->f08++;
 }
 
-/* Per-frame step of a moving stage object (its kind is not known). f9C is the word of contact flags the collision code sets; it is cleared here every frame. With bit 0x20000000
- * the object gets a velocity (f44, f46 = -0x1000, f48) from the player's heading D_800B5206 (-rsin and -rcos scaled by 2^5 / 2^4) and state 1. The flags 0x1A000000 (state 0) or
- * 0x1C000000 (other states), or a nonzero f7C while f03 bit 0 is clear, end the object: func_8011DF9C(rec, ...) is called with the object func_80031618 returns (when there is one), f00
- * is cleared and the record is released (func_800318D8). Otherwise it saves the fixed-point position and position (fix2, pos2), picks the two bytes at +0x96 and +0x97 from a table
- * (D_8012B690/92, or D_8012B6A8/AA with f03 bit 7), runs Stg_integrate_clamped_velocity and func_80030150 on both copies, and ends the object by f08 = 3 when func_8011DC0C reports a hit
- * or the counter f0C (a frame count) reaches 0x96; the last stores copy the position to +0x90..+0x94 with y lowered by 0x10. */
+/* Launches the object along the player's heading or releases it in
+ * response to contact flags. While active, saves the position, steps
+ * clamped velocity and updates the effect position until a hit or timeout. */
 /* FAKEMATCH(frame-pad, D12, edited body): unused local sizes the original frame (2026-11-07), and both contact-test arms jump to kill (2026-11-02). */
 void func_8011D4AC(StgRec *rec) {
     u32 contact = rec->f9C;
@@ -2912,7 +2909,7 @@ void func_8011D720(StgRec *r) {
     r->pos.z = z;
     *(u16 *)((u8 *)r + 0x94) = z; /* PS1-layout */
     if (r->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 48 lines (268 -> 276 B) */
+        /* kept as written: reread `r->f0F` x4 cached in a local changes 48 lines (268 -> 276 B) */
         *(u8 *)((u8 *)r + 0x96) = D_8012B6A8[*(s8 *)&r->f0F * 2]; /* PS1-layout */
         *(u8 *)((u8 *)r + 0x97) = D_8012B6AA[*(s8 *)&r->f0F * 2]; /* PS1-layout */
     } else {
@@ -2928,13 +2925,10 @@ void func_8011D720(StgRec *r) {
     func_800318D8((u8 *)r);
 }
 
-/* State 1 of the record's other handler row (see func_8010F674, of which this is the variant without the +0x7C and flag-1 test): the flags +0x9C decide.
- * Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48 = -sin/-cos * 32 >> 4, +0x46 = -0x1000, states +8 and +0xA = 1, +0x4E = 0x200).
- * Else any hit flag (0x1C000000 in state 1, 0x1A000000 in state 0) ends the record: effect func_8011DF9C, byte +0 = 0 and func_800318D8. Otherwise
- * the shape bytes +0x96/+0x97 come from the frame tables (as in func_8010F47C) while the speeds +0x44/+0x48 are not both 0, +0x34/+0x2C take the
- * positions, Stg_integrate_clamped_velocity steps, func_8011DC0C may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
- * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
- * The same function as st00's func_8010F9F4 (identical asm: tools/families.py). */
+/* Updates an object that a hit can launch along the player's heading.
+ * While active, steps clamped velocity and flashes its colour. On a hit
+ * or expiry, starts the effect and releases the record.
+ * Same body as st00's func_8010F9F4 (tools/families.py). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_8011D82C(StgRec *r) {
     s32 unused_frame_words[4]; /* unused: the original's frame has these 16 bytes */
@@ -2975,7 +2969,7 @@ void func_8011D82C(StgRec *r) {
     r->f9C = 0;
     if (r->f44 != 0 || r->f46 != 0 || r->f48 != 0) {
         if (r->f03 & 0x80) {
-            /* kept as written: reread `arg0->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
+            /* kept as written: reread `r->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
             ((StgEffectMotionRec *)r)->shape_u = D_8012B6A8[(s8)r->f0F * 2];
             ((StgEffectMotionRec *)r)->shape_v = D_8012B6AA[(s8)r->f0F * 2];
         } else {
@@ -3032,7 +3026,7 @@ void func_8011DAC0(StgRec *r) {
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     if (r->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 31 lines (332 -> 336 B) */
+        /* kept as written: reread `r->f0F` x4 cached in a local changes 31 lines (332 -> 336 B) */
         *(u8 *)((u8 *)r + 0x96) = D_8012B6A8[*(s8 *)&r->f0F * 2]; /* PS1-layout */
         *(u8 *)((u8 *)r + 0x97) = D_8012B6AA[*(s8 *)&r->f0F * 2]; /* PS1-layout */
     } else {

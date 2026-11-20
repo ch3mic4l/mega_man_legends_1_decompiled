@@ -7192,6 +7192,26 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 ## m7-partstore1 r1
 
 - st0d `func_80109944` → `St0d_animation_preview_init`. Kind 0x55 dispatches this stage setup handler. It initializes and starts preview animation 0, which the update handler cycles on input. The existing PC fixture follows the renamed overlay symbol.
+
+## m7-names65 r1
+
+The 28 FAKEMATCH functions listed in the naming table keep their address names and existing locals.
+Each source edit replaces a long code walkthrough with a short description of the function's role.
+The C tokens and FAKEMATCH markers compare equal to the scanned master tip.
+
+- Main `func_8001E4C4`: proposed `Scene_apply_flag_pairs` from the byte pairs it passes to
+  `func_8001E460`. Local `a` is the slot and `b` holds the flag bits.
+- Main `func_8001E968`: proposed `Scene_alloc_spawn_actor` from the class-based pool allocation
+  and the kind, script and slot state it initializes. Proposed argument names are `slot`, `kind`,
+  `actor_class` and `spawn_data`. `p` refers to the pool record and `act` to the allocated actor.
+- The flag-pair rename reaches 38 tracked source and header files. The spawn-actor rename also
+  reaches the PC fixture and its registry. Both names stay proposals in the comment-only follow-up.
+- The st0e/st13/st14 gate family uses `StgTurnGateRec` to check the player's heading and
+  start the use animation. Proposed family name `Stg_turn_gate_step` for `func_8010A2A4`, `func_80105F14` and
+  `func_801023E4`. The st13 file is active on lane6.
+- The st0a/st0c/st10/st11 shooter family initializes the next burst shot with the current yaw
+  and muzzle offset. Proposed family name `Stg_shooter_fire_burst_shot` for `func_8010B0A8`,
+  `func_80108028`, `func_80107D4C` and `func_80106964`. The st0c and st10 files are active on lane3.
 ## m7-exclretry1 r1
 - support `func_801D8490` (MATCHING): locals `buffer_index` (scratchpad byte 0) and `display` (the `GameDB` that `D_80098934`
   points at), as in main's `Game_step_frame`; comment shortened. The name `Support_draw_frame` stays a proposal: a rename reaches
@@ -7219,3 +7239,12 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 In `st06/text_80113DE4.c`, renamed `r` to `rec` and `h` to `height` in `func_80113DE4` and `func_801141EC`.
 Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until the records using the tables at
 `D_80125458` and `D_80125470` can be identified.
+
+## m7-names66fix r1
+
+- st0c and st10 `Stg_leash_obj_init`: both comments already describe the ground-relative starting height and the saved home position.
+- st0c `func_80108028` and st10 `func_80107D4C`: `r` → `actor`, `sh` → `shooter`, `pl` → `player` and `fx` → `shot_fx`.
+  The firing steps turn toward the player, initialize the shot and effect as slots permit, and advance the burst.
+  `Stg_shooter_fire_burst_shot` remains a family proposal for st0a, st0c, st10 and st11. This pass covers two of the four copies.
+- support `func_801D9388` (FAKEMATCH): shortened the weapon-record setup comment. The promoted spellings and marker are intact.
+  `Support_build_weapon_records` remains the proposed name.
