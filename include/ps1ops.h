@@ -142,11 +142,16 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * PS1_AND_WORD_LO_U16(word, mask): the halfword read-modify-write `&= mask` the original makes (lhu, andi, sh) on the low half
  * of a 32-bit field. PC: word &= mask | 0xFFFF0000 (the high half kept). A real u32/s32 field only.
  *
+ * PS1_OR_WORD_VIA(base, off, word, mask): the word read-modify-write `|= mask` the original makes (lw, or, sw) on a declared
+ * 32-bit field through a base address it formed earlier (base + off is the field's PS1 address; the base held across calls is the
+ * D7 device the marker names). PC: word |= mask on the declared field (base unused). A real u32/s32 field only; the functest
+ * proves base + off is that field.
+ *
  * An unset local (R2) uses PS1_RESIDUE(lv) (include/ps1ptr.h): nothing on the PS1, where the original leaves the slot
  * unwritten; 0 on the PC, the value the FUNCTIONAL bodies and functests use.
  *
  * ps1-split macros: PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
- * PS1_AND_WORD_LO_U16, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
+ * PS1_AND_WORD_LO_U16, PS1_OR_WORD_VIA, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
 #ifdef VERSION_PC
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) ((u32)*PS1_HALF_FIELD_(lo) | (u32)*PS1_HALF_FIELD_(hi) << 16)
 #define PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3) \
@@ -156,6 +161,7 @@ static inline void ps1_or_half_pair_word_(u16 *lo, u16 *hi, u32 mask) { *lo |= (
 #define PS1_GET_WORD_HI_S16(word) ((s16)((u32)(word) >> 16 + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)])))
 #define PS1_GET_WORD_HI_U16(word) ((u16)((u32)(word) >> 16 + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)])))
 #define PS1_AND_WORD_LO_U16(word, mask) ((word) &= (u32)(u16)(mask) | 0xFFFF0000u + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
+#define PS1_OR_WORD_VIA(base, off, word, mask) ((void)(base), (word) |= (u32)(mask) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
 #else
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) (*(u32 *)&(lo))
 #define PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3) (*(u32 *)&(b0))
@@ -163,6 +169,7 @@ static inline void ps1_or_half_pair_word_(u16 *lo, u16 *hi, u32 mask) { *lo |= (
 #define PS1_GET_WORD_HI_S16(word) (((s16 *)&(word))[1])
 #define PS1_GET_WORD_HI_U16(word) (((u16 *)&(word))[1])
 #define PS1_AND_WORD_LO_U16(word, mask) (*(u16 *)&(word) &= (mask))
+#define PS1_OR_WORD_VIA(base, off, word, mask) (*(u32 *)((u8 *)(base) + (off)) |= (u32)(mask))
 #endif
 
 #if !defined(VERSION_PC) && !defined(PERMUTER) && !defined(M2CTX)
