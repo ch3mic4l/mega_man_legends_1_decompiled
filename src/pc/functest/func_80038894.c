@@ -45,7 +45,7 @@ void func_80039A60(void);
 void func_80039A38(s32 arg0);
 void func_8001E550(void);
 void func_800392CC(void);
-s32 Camera_yaw_distance(s32 yaw);
+s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
 s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
 s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
@@ -280,7 +280,7 @@ static void model(void) {
                     wr32(D28, (u32)(d * 7 / 8));
                 }
             } else {
-                t = Camera_yaw_distance(rds16(YAW) + 0x800);
+                t = Camera_yaw_distance(rds16(YAW) + 0x800, CWS(0x10));
                 if (t >= (FL(F_DIST1FF) ? 0x1FF : 0x200)) {
                     cov[P_FAR]++;
                     wr32(D28, 0x80);

@@ -1029,14 +1029,12 @@ void func_80016FD4(void);
 void func_80038370(s32 *eye, s32 *target);
 void func_80028DE0(void);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Register allocation only (the ordering-table address math is scheduled differently). */
 /* Per-frame set-up of the title scene: runs the shared update calls, then links the big ordering table of the current buffer (the one
- * the scratchpad byte 0 selects) behind slot 4 of the buffer's small table, so the small table's chain continues through it. */
+ * the scratchpad byte 0 selects; 0x1000 words each) behind slot 4 of the buffer's small table, so the small table's chain continues
+ * through it. The tail is support func_801D8490's (and Game_step_frame's): first and last word of the buffer's table. */
 void func_800137D4(void) {
+    u32 buffer_index;
     GameDB *db;
-    u8 *ot;
 
     func_800175D8();
     func_80015428((u8 *)&D_80098AA8); /* the TaskRec above */
@@ -1044,14 +1042,10 @@ void func_800137D4(void) {
     func_80038370((s32 *)D_800979DC, (s32 *)D_800979EC); /* PS1-layout: two 3-word vectors */
     func_800175FC();
     func_80028DE0();
-    ot = (u8 *)D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 14); /* PS1-layout: 0x4000 bytes per buffer */
+    buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     db = PS1_P(GameDB, D_80098934);
-    /* PS1-layout: each buffer has 4096 ordering-table words. */
-    addPrims(&db->ot[4], &((u32 (*)[0x1000])D_800A4D40)[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][0xFFF], ot);
+    addPrims(&db->ot[4], (D_800A4D40 + buffer_index * 0x1000 + 0x1000) - 1, D_800A4D40 + buffer_index * 0x1000);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800137D4);
-#endif
 
 /* Clears the first two bytes (kind and step) of an object record. */
 void func_80013890(u8* rec) {

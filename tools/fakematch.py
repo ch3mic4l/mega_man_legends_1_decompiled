@@ -42,10 +42,18 @@ import difflib
 import functools
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+SPLIT = "ps1-split"
+# The R1/R2 forms a split macro may carry (EXCLUDED names that point to ps1-split in the marker diagnostic).
+SPLIT_FORMS = {"D14", "D16", "cast-read", "f15C-union", "unset-local", "wide-store", "incompatible-view", "matrix-padding",
+               "partial-field-store"}
+# A header registers its split macros in one comment: `/* ps1-split macros: NAME, NAME (user 2026-11-19, R1) */`.
+SPLIT_TAG_RE = re.compile(r"ps1-split macros:\s*([A-Z][A-Z0-9_]*(?:\s*,\s*[A-Z][A-Z0-9_]*)*)")
 
 # class: (what it is, the devicelint rule ids a marker of this class accepts)
 ALLOWED = {
@@ -61,8 +69,28 @@ ALLOWED = {
     "addr-across-call": ("a global's or record's address held across a call (refused 2026-11-02 / 11-09)", {"D7"}),
     "volatile": ("a forcing `volatile` (refused 2026-11-03)", {"D3"}),
     "ps1-varargs": ("the PS1-only variadic start in func_8001FE38 (user ruling 2026-11-19)", set()),
+    # User 2026-11-19 ~21:25 (R1/R2): an access-width UB form (cast-read, wide-store with the PL_WORK +0xC word, the +0x15C
+    # f15C cast or union, incompatible-view, matrix-padding, partial-field-store) or an unset local, written through a named
+    # macro of the record's header or include/ps1ops.h: the exact access (or the left-out store) on the PS1, defined field
+    # accesses (or the value the functest proves) on the PC. The PC never compiles the UB; `make check` proves the PS1 bytes.
+    # devicelint's split_sites holds the body to it: no hand cast, unset local or view outside such a macro.
+    SPLIT: ("a named ps1-split macro (PS1: the exact access or the left-out store; PC: defined field accesses or the defined "
+            "value) for an access-width UB form or an unset local (user ruling 2026-11-19, R1/R2)", set()),
 }
-# Never a FAKEMATCH: forms a ruling calls UB. These stay FUNCTIONAL.
+# Classes a ruling grants to named functions only: the class on any other function is a finding.
+SCOPED = {"ps1-varargs": {"func_8001FE38"}}  # user ruling 2026-11-19 covers the debug formatter alone
+
+
+def scope_problem(cls, func):
+    """A message when an allowed class stands over a function its ruling does not cover, else None."""
+    if cls in SCOPED and func is not None and func not in SCOPED[cls]:
+        return f"FAKEMATCH({cls}): the class covers only {', '.join(sorted(SCOPED[cls]))}, not {func}"
+    return None
+
+
+# Never a FAKEMATCH class: forms a ruling calls UB. Written by hand they stay FUNCTIONAL; the access-width ones and unset-local
+# (R1/R2, user 2026-11-19) may go FAKEMATCH(ps1-split) only through a named split macro, never under their own class name.
+# The R3 forms (scalar-extern, bound-overrun, overlap, narrow-param, unprototyped-args, incompatible-call) stay refused.
 EXCLUDED = {
     "D14": "a cast word store or read at StgRec +0x15C",
     "D16": "a cast word store over narrower fields",
@@ -73,6 +101,8 @@ EXCLUDED = {
     "bound-overrun": "an index past an array bound",
     "unprototyped-args": "extra arguments through an unprototyped declaration",
     "narrow-param": "a parameter narrower than the callers pass",
+    "overlap": "an overlapping object view",
+    "incompatible-call": "a call through an incompatible function type",
 }
 # The devicelint rules an excluded class stands for: a marker never accepts these.
 EXCLUDED_RULES = {"D14", "D16"}
@@ -145,9 +175,12 @@ def marker_problems(text):
             out.append((line, "FAKEMATCH marker names no device class"))
         for c in classes:
             if c in EXCLUDED:
-                out.append((line, f"FAKEMATCH({c}): an excluded class ({EXCLUDED[c]}, UB): the function stays FUNCTIONAL"))
+                hint = f"; through a named split macro it is FAKEMATCH({SPLIT})" if c in SPLIT_FORMS else ""
+                out.append((line, f"FAKEMATCH({c}): an excluded class ({EXCLUDED[c]}, UB): the function stays FUNCTIONAL{hint}"))
             elif c not in ALLOWED:
                 out.append((line, f"FAKEMATCH({c}): unknown device class (allowed: {', '.join(ALLOWED)})"))
+            elif scope_problem(c, name):
+                out.append((line, scope_problem(c, name)))
         if name is None:
             out.append((line, "FAKEMATCH marker is not directly above a function definition"))
         if not note:
@@ -158,6 +191,171 @@ def marker_problems(text):
             if line not in spans and not re.search(r"`[^`]*FAKEMATCH[^`]*`", m.group(0)):
                 out.append((line, "a FAKEMATCH comment not in the marker form `/* FAKEMATCH(<class>): <text> */` on its own line"))
     return out
+
+
+@functools.lru_cache(maxsize=None)
+def split_macros(include_dir):
+    """{macro: header} of the ps1-split macros the headers under `include_dir` register (`ps1-split macros: A, B` in a comment).
+    A registered name must be a function-like macro whose PS1 and PC expansions differ and call no registered macro (no aliases);
+    otherwise it is not a split macro (and `split_macro_problems` names it)."""
+    return {name: h for name, (h, why) in _split_registry(include_dir).items() if not why}   # (cached: callers must not mutate)
+
+
+def _split_registry(include_dir):
+    """{name: (header, problem or None)} of every registered split macro. A header registers names in a comment (a wrapped
+    comment's ` * ` continuations are read through). The header that defines the name is its home. The rules refuse whatever
+    they cannot prove (fix3: refuse, don't extend): a registered name must be a function-like macro with its own PS1 and PC
+    definitions of one arity; a probe call `NAME(__fm_arg0__, ...)` is fully preprocessed in each mode (PS1: configure.CPP with the
+    units' flags; PC: gcc -DVERSION_PC) with every other registered name #undef'd, and the two outputs are compared as token
+    streams (parameters positional by construction, literals verbatim, a prefixed literal one token). Refused: identical streams
+    (no split), and an output that still holds a registered name (an alias, a chain through another registered macro, or a
+    cycle, an object-like bridge included). Aliases are not accepted at all."""
+    reg, defs = {}, {}
+    if not include_dir or not os.path.isdir(include_dir):
+        return {}
+    for dp, _, fns in sorted(os.walk(include_dir)):
+        for fn in sorted(fns):
+            if not fn.endswith(".h"):
+                continue
+            path = os.path.join(dp, fn)
+            text = open(path, encoding="utf-8", errors="replace").read()
+            flat = re.sub(r"\n[ \t]*\*(?!/)[ \t]?", " ", text)      # a wrapped comment reads as one line
+            for m in SPLIT_TAG_RE.finditer(flat):
+                for name in re.split(r"\s*,\s*", m.group(1).strip()):
+                    reg.setdefault(name, []).append(path)
+            for m in re.finditer(r"^[ \t]*#[ \t]*define[ \t]+(\w+)\(", text, re.M):
+                defs.setdefault(m.group(1), []).append(path)
+    home = {}
+    for name, paths in reg.items():
+        own = [p for p in dict.fromkeys(paths) if p in defs.get(name, [])]
+        home[name] = own[0] if own else paths[0]
+    rel = lambda p: os.path.relpath(p, os.path.dirname(include_dir.rstrip("/")))
+    names = tuple(sorted(reg))
+
+    def resolve(name):
+        path = home[name]
+        if path not in defs.get(name, []):
+            return f"no function-like definition in its registering header {rel(path)} (aliases are refused)"
+        arms = {}
+        for mode in ("ps1", "pc"):
+            label = "PS1" if mode == "ps1" else "PC"
+            d = _mode_defs(path, include_dir, mode)
+            if d is None:
+                return f"its header does not preprocess on {label}"
+            if name not in d:
+                return f"no {label} definition when preprocessed (a function-like macro with its own two arms is required)"
+            arms[mode] = d[name]
+        shape = {m: (len([q for q in a.split(",") if q]), a.endswith("...")) for m, a in arms.items()}
+        if shape["ps1"] != shape["pc"]:         # parameters compare by position: arity and a variadic tail, not their names
+            return f"a different parameter list on PS1 ({arms['ps1']}) and PC ({arms['pc']})"
+        out = {}
+        for mode in ("ps1", "pc"):
+            label = "PS1" if mode == "ps1" else "PC"
+            toks = _probe(path, include_dir, mode, name, arms[mode], tuple(n for n in names if n != name))
+            if toks is None:
+                return f"the probe call does not preprocess on {label}"
+            left = [t for t in toks if t in reg]
+            if left:
+                return (f"its {label} arm expands to the registered macro {left[0]} (an alias, a chain or a cycle: "
+                        "a split macro must have its own two arms and call no registered macro)")
+            out[mode] = toks
+        if out["ps1"] == out["pc"]:
+            return "the same expansion on PS1 and PC (identical arms, no split)"
+        return None
+
+    return {name: (rel(home[name]), resolve(name)) for name in reg}
+
+
+PP_TOKEN_RE = re.compile(r"""
+    (?:u8|[uUL])?"(?:[^"\\\n]|\\.)*"
+  | (?:u8|[uUL])?'(?:[^'\\\n]|\\.)*'
+  | \.?\d(?:[eEpP][+-]|[\w.])*
+  | [A-Za-z_]\w*
+  | %:%:|\.\.\.|<<=|>>=|->|\+\+|--|<<|>>|<=|>=|==|!=|&&|\|\||\#\#|[-+*/%&|^]=|<:|:>|<%|%>|%:
+  | \S
+""", re.X)
+
+
+def pp_tokens(text):
+    """Preprocessed C text as preprocessing tokens (whitespace dropped; a literal kept verbatim, its prefix included:
+    `L"abc"` is one token, `L "abc"` two)."""
+    return [m.group(0) for m in PP_TOKEN_RE.finditer(text)]
+
+
+def _cpp_cmd(include_dir, mode):
+    inc = "-I" + include_dir
+    if mode == "ps1":
+        # configure.CPP's choice, without importing configure (make hygiene runs this tool under the system python3)
+        cpp = os.environ.get("MML_CPP") or next((c for c in ("mipsel-linux-gnu-cpp", "cpp-12") if shutil.which(c)), "mipsel-linux-gnu-cpp")
+        return [cpp, "-undef", "-nostdinc", inc, "-DVERSION_US"]
+    return ["gcc", inc, "-DVERSION_PC", "-DNON_MATCHING"]
+
+
+@functools.lru_cache(maxsize=None)
+def _mode_defs(path, include_dir, mode):
+    """{macro: parameter list} of the function-like macros active after preprocessing header `path` on PS1 or PC (None when it
+    does not preprocess)."""
+    r = subprocess.run([*_cpp_cmd(include_dir, mode), "-dM", "-E", path], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if r.returncode != 0:
+        return None
+    return {m[1]: re.sub(r"\s+", "", m[2]) for m in re.finditer(r"^#define (\w+)\(([^)]*)\)", r.stdout, re.M)}
+
+
+def _probe_args(params):
+    """The probe call's arguments for a parameter list: one positional name per parameter, two for a variadic tail."""
+    ps = [p for p in params.split(",") if p]
+    args = [f"__fm_arg{i}__" for i in range(len(ps))]
+    if ps and ps[-1].endswith("..."):
+        args[-1:] = ["__fm_va0__", "__fm_va1__"]
+    return args
+
+
+@functools.lru_cache(maxsize=None)
+def _probe(path, include_dir, mode, name, params, others):
+    """The tokens of `NAME(__fm_arg0__, ...)` fully preprocessed on PS1 or PC after header `path`, with each name in `others`
+    #undef'd (so a call of another registered macro stays visible), or None when the probe does not preprocess."""
+    src = (f'#include "{os.path.abspath(path)}"\n' + "".join(f"#undef {o}\n" for o in others)
+           + f"__fm_begin__ {name}({', '.join(_probe_args(params))}) __fm_end__\n")
+    r = subprocess.run([*_cpp_cmd(include_dir, mode), "-P", "-E", "-"], input=src, capture_output=True, text=True)
+    m = re.search(r"\b__fm_begin__\b(.*)\b__fm_end__\b", r.stdout, re.S)
+    if r.returncode != 0 or not m:
+        return None
+    return tuple(pp_tokens(m.group(1)))
+
+
+@functools.lru_cache(maxsize=None)
+def split_initializers(include_dir):
+    """frozenset of the valid split macros that initialize their first argument: the PC probe expansion is a plain `=` store
+    to it (`((lv) = 0)`: opening parentheses, the first argument, closing parentheses, `=`). devicelint counts only these as
+    setting a local (r2 review 3); aliases are refused by the registry, so there is no chain to follow."""
+    reg = _split_registry(include_dir)
+    root = os.path.dirname(include_dir.rstrip("/"))
+    names = tuple(sorted(reg))
+    out = set()
+    for name, (h, why) in reg.items():
+        if why:
+            continue
+        path = os.path.join(root, h)
+        params = (_mode_defs(path, include_dir, "pc") or {}).get(name)
+        if not params:
+            continue
+        toks = list(_probe(path, include_dir, "pc", name, params, tuple(n for n in names if n != name)) or ())
+        i = 0
+        while i < len(toks) and toks[i] == "(":
+            i += 1
+        if i < len(toks) and toks[i] == "__fm_arg0__":
+            i += 1
+            while i < len(toks) and toks[i] == ")":
+                i += 1
+            if i < len(toks) and toks[i] == "=":
+                out.add(name)
+    return frozenset(out)
+
+
+def split_macro_problems(include_dir):
+    """[message] for each registered split macro that has no valid PS1/PC split of its own."""
+    return [f"{h}: {name}: registered as a ps1-split macro but not defined twice (a PS1 and a PC branch of its own): {why}"
+            for name, (h, why) in sorted(_split_registry(include_dir).items()) if why]
 
 
 def registry_names(text):
@@ -703,10 +901,21 @@ def main(argv=None):
         inc = inc if os.path.isdir(inc) else None
     else:
         inc = "include" if os.path.isdir("include") else None
+    for msg in split_macro_problems(inc):
+        print(msg)
+        total += 1
     for p in files:
         p = os.path.normpath(p)
         text = read(p)
         funcs = marked(text)
+        split = {f for f, cls in funcs.items() if SPLIT in cls}
+        for func, sites in sorted(devicelint.split_sites(text, split, inc or devicelint.DEFAULT_INCLUDE).items()):
+            # ps1-split (user 2026-11-19, R1/R2): no hand cast, unset local or UB-class form outside a named split macro.
+            for line, site, msg in sites:
+                if "UB-class form" in msg:
+                    continue            # the excluded-form walk below names these
+                print(f"{p}:{line}: {func}: FAKEMATCH({SPLIT}) {msg}: `{site}`")
+                total += 1
         if funcs:
             # A marker never stands over a UB-class form (EXCLUDED), whatever classes it names: devicelint's own D14/D16 walk finds them.
             for func, sites in sorted(devicelint.source_ub_sites(text, set(funcs), inc).items()):
