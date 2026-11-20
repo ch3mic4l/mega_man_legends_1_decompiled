@@ -7287,3 +7287,5 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   object kinds are not identified; the names say only what the code does. st09 `Stg_turn_pick_weighted`'s "so the name stays" line reworded.
 - `Stg_flags_220_advance` (4 copies), `Stg_react_pick_weighted` (2), `Stg_drift_pick_weighted` (2): behaviour names from the existing
   comments, checked against the bodies (the two pickers are siblings of `Stg_turn_pick_weighted`); locals already had role names.
+- `Stg_actor_damage_take` (2 copies; locals renamed), `Stg_player_in_reach` (4), `Stg_flag_681_set` (4), `Stg_fx_matrix_build` (2),
+  `Stg_flag_1FF_set` (8; comment now says what the flag switches; st10's two same-unit copies keep `func_`).

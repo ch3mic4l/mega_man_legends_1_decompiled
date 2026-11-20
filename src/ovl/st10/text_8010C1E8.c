@@ -185,7 +185,7 @@ void func_8010BD78(StgRec *arg0);
 void func_8010BD80(StgRec *arg0);
 extern u32 D_80114920[];
 void func_8010C05C(StgRec *arg0);
-void func_8010CBD0(u8 arg0, u8 arg1);
+void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern s32 D_8008CACC[];
 extern s32 D_8008CE00;
 extern s32 D_8008CE04;
@@ -197,7 +197,7 @@ extern s32 D_8008CE3C;
  * 3: when func_8004327C(-0xA) < 0: func_8005382C(0, D_8008CE08, -1), state = 0x14; otherwise Game_zenny_add(-0xA, 0, 0), f0E = 0x10, state++.
  * 4: pl->f09 = 0x11, pl byte 0xA = 0. 5: when pl->fA7 < 0: f0E = 0x10, state++. 6: when f0E is 0: func_8001A050(0x13E, &f38), f0E = 0x10, state++; else f0E--.
  * 7: when f0E is 0: func_8005382C(0, D_8008CE00, -1), state++; else f0E--.
- * 8: when D_80098A58 has no mask 0x08000000: pl->f09 = 0x14, pl byte 0xA = 0, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), func_80043340(pl->fB0, 0), f0C |= 1, func_8010CBD0(f0D, 2), state++.
+ * 8: when D_80098A58 has no mask 0x08000000: pl->f09 = 0x14, pl byte 0xA = 0, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), func_80043340(pl->fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2), state++.
  * 9: when pl->fA7 < 0: state++. 10: when D_80098A58 has no mask 0x08000000: func_8005382C(0, D_8008CE3C, -1), pl->f09 = 0x13, pl byte 0xA = 0, state++.
  * 11: when D_80098A58 has no mask 0x08000000 and pl->fA7 < 0: state = 0x14. 12 to 19: nothing. 20: when D_80098A58 has no mask 0x08000000: state++.
  * 21: when func_8003A13C() is 0: pl->f09 = 0, pl byte 0xA = 0, pl->f184 = 0, f08 = 1, f09 = 0, state = 0.
@@ -270,7 +270,7 @@ void func_8010C1E8(StgRec *obj) {
             func_8001A050(0x13F, &obj->f38);
             func_80043340(pl->fB0, 0);
             obj->f0C |= 1;
-            func_8010CBD0((u8)obj->f0D, 2);
+            Stg_flag_681_set((u8)obj->f0D, 2);
             obj->state++;
         }
         break;
@@ -336,7 +336,7 @@ extern s16 D_8011493C[4][2];
 
 /* Switch on state (pl = Player_work); state++ unless stated.
  * 0: pl->fBD |= 0x40; when func_8004324C(pl) is 0: pl->f09 = 0x10, pl byte 0xA = 0, state++.
- * 1: when f0C has mask 2: state = 0x1E; else when rand() & 1: func_8010CBD0(f0D, 1), state = 0x14, f0C |= 2; else f0E = 0x10, state = 0xA.
+ * 1: when f0C has mask 2: state = 0x1E; else when rand() & 1: Stg_flag_681_set(f0D, 1), state = 0x14, f0C |= 2; else f0E = 0x10, state = 0xA.
  * 10: when f0E is 0: func_8001A050(0x13E, &f38), f0E = 0x10, state++; else f0E--. 11: when f0E is 0: func_8005382C(0, D_8008CE00, -1), state++; else f0E--.
  * 12: when D_80098A58 has no mask 0x08000000: pl->f09 = 0x14, pl byte 0xA = 0, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), func_80043340(pl->fB0, 0), state++.
  * 13: when pl->fA7 < 0: state++. 14: when D_80098A58 has no mask 0x08000000: func_8001E3F0(0), state++. 15: when D_80098A58 has no mask 0x08000000: func_8005382C(0, D_8008CE3C, -1), pl->f09 = 0x13, pl byte 0xA = 0, state++.
@@ -344,7 +344,7 @@ extern s16 D_8011493C[4][2];
  * 20: f03 += 4; func_8002F9C4(o, &f03); the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY((f03 & 3) << 10, the matrix at 0x18); f0B = 0; state++; func_8001A050(0xA4, &f38).
  * 21: fx = func_80031618(); when non-null: fx->f00 = 1, f02 = 0xB, f03 = 3, f0E = 0x14, f0C = 0, f0D = 0, f0F = 8, the position at 0x1C = (f38.x + D_8011493C[f03 & 3][0], f38.y - 0xC8, f38.z), fx->f09 = 4; obj's f0E = 2 and state++ are inside the same non-null test, so they too need the allocation to succeed (on failure obj stays in state 21 with f0E unchanged).
  * 22: when f0E is nonzero: f0E--; else when f0B < 8: state--, f0B++; else f0B = 0, state++. 23: func_8005382C(0, D_8008CE0C, -1), state++. 24: when D_80098A58 has no mask 0x08000000: state = 0x28.
- * 30: fx = func_80031618(); when non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = f38 with y - 0x64; the word at 0x44 = the address of fx; f00 &= 0xFD; when f0C has no mask 8: Stg_flags_220_advance(); then, whether or not that ran: func_8001E3F0(1); f0C |= 4; func_8010CBD0(f0D, 0); state++.
+ * 30: fx = func_80031618(); when non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = f38 with y - 0x64; the word at 0x44 = the address of fx; f00 &= 0xFD; when f0C has no mask 8: Stg_flags_220_advance(); then, whether or not that ran: func_8001E3F0(1); f0C |= 4; Stg_flag_681_set(f0D, 0); state++.
  * 31: when the f00 of the record at the word 0x44 is 0: state = 0x28.
  * 40: when func_8003A13C() is 0: when f0C has no mask 8: pl->f09 = 0x10, pl byte 0xA = 2, pl->f184 = 0, pl->fBD &= 0xBF; then, whether or not f0C had mask 8: state++.
  * 41: f08 = 1, f09 = 0, state = 0; when f0C has mask 4: func_80031A4C(o).
@@ -368,7 +368,7 @@ void func_8010C4F0(StgRec *obj) {
         if (obj->f0C & 2) {
             obj->state = 0x1E;
         } else if (rand() & 1) {
-            func_8010CBD0(obj->f0D, 1);
+            Stg_flag_681_set(obj->f0D, 1);
             obj->state = 0x14;
             obj->f0C |= 2;
         } else {
@@ -505,7 +505,7 @@ void func_8010C4F0(StgRec *obj) {
             }
             func_8001E3F0(1);
             obj->f0C |= 4;
-            func_8010CBD0(obj->f0D, 0);
+            Stg_flag_681_set(obj->f0D, 0);
             obj->state++;
         }
         break;
@@ -550,7 +550,7 @@ void func_8010C4F0(StgRec *obj) {
 
 
 /* Returns func_80031EF0(&obj->f38, ((f03 << 10) - 0x400) & 0xC00, 0x1FF, &pl->pos, pl->f56, 0x1FF). */
-u8 func_8010CA70(StgRec *obj, StgRec *pl) {
+u8 Stg_player_in_reach(StgRec *obj, StgRec *pl) {
     return func_80031EF0((SVECTOR *)&obj->f38, ((obj->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
 }
 
@@ -601,7 +601,7 @@ void Stg_flags_220_advance(void) {
 }
 
 /* When Game_stage and D_800C1B61, read as one halfword, are 0x105 (stage 5, entry 1): func_8001DA8C(index * 4 + 0x681 + offset). */
-void func_8010CBD0(u8 index, u8 offset) {
+void Stg_flag_681_set(u8 index, u8 offset) {
     s32 t;
     if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0x105) { /* one lhu: stage 5, entry 1 */
         t = index * 4 + 0x681;

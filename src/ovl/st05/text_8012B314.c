@@ -802,16 +802,16 @@ extern u8 D_80137674[];
  * table at +0x10 and the counter +8 up by one; on stage 0x105 the flags 0x681.. of the owner in +0xD decide: the first calls func_80031A4C, the second turns bit 1 of +0xC on and
  * moves +3 on by 4, the third sets bit 0 of +0xC. */
 void func_80127D08(StgRec *arg0);
-u8 func_80128930(StgRec *, StgRec *);
+u8 Stg_player_in_reach(StgRec *, StgRec *);
 s32 Stg_selected_react(StgRec *);
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
-/* A stage object's hit test: when func_80128930 reports the player (D_800B51B0) in reach, Stg_selected_react may advance the state (+8); then the word at +0x48 with bit 29 set
+/* A stage object's hit test: when Stg_player_in_reach reports the player (D_800B51B0) in reach, Stg_selected_react may advance the state (+8); then the word at +0x48 with bit 29 set
  * sets the mode +9 = 3 and +0xA = 0 and advances +8, and with bit 31 set (a negative word) the mode +9 = 3, +0xA = 0x1E, bit 3 of +0xC and advances +8. */
 void func_80127E64(StgRec *arg0);
 extern u32 D_80137664[];
 void func_80127F1C(StgRec *arg0);
-u8 func_80128930(StgRec *arg0, StgRec *pl);
-void func_80128A90(u8 arg0, u8 arg1);
+u8 Stg_player_in_reach(StgRec *arg0, StgRec *pl);
+void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_80137690[];
 void func_80128AD0(ObjHdr *arg0);
 extern u8 D_801376B4[];

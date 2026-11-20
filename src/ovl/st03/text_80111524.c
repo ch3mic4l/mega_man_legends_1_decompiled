@@ -77,7 +77,7 @@ void func_801015F4(TitleCtl *h);
 void func_80101638(TitleCtl *h);
 void func_8010167C(TitleCtl *h);
 void func_801016C0(TitleCtl *h);
-s32 func_801018F8(TitleCtl *h);
+s32 Stg_flag_1FF_set(TitleCtl *h);
 extern u32 D_8011CA70[];
 void func_80101B2C(void);
 extern u32 D_80115370[];

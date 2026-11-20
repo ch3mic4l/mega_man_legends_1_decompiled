@@ -5,3 +5,4 @@ Stg_near_actor_init = 0x80100FB0; // type:func
 Stg_near_actor_step = 0x80101170; // type:func
 Stg_step_player_turn_sequence = 0x80103A74; // type:func
 Stg_area_handler_run = 0x8010025C; // type:func
+Stg_flag_1FF_set = 0x80100F54; // type:func

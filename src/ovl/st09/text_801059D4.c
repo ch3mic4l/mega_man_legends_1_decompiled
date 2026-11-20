@@ -908,10 +908,10 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80107334);
 #endif
 
 void func_80051B68(u8 *, s32, s32, u32);
-s32 func_80107C28(StgRec *);
+s32 Stg_actor_damage_take(StgRec *);
 extern u32 D_8011DF18[];
 
-/* Per-frame update: func_80107C28 when the halfword at +0x328 has mask 2; calls the handler D_8011DF18[f09]; the halfword at +0x332 counts down to 0; with +0x328 mask 8 clear, func_80051B68 (3, -1, 0). */
+/* Per-frame update: Stg_actor_damage_take when the halfword at +0x328 has mask 2; calls the handler D_8011DF18[f09]; the halfword at +0x332 counts down to 0; with +0x328 mask 8 clear, func_80051B68 (3, -1, 0). */
 void func_801076FC(StgRec *r) {
     u16 *flags;
     s16 *timer;
@@ -920,7 +920,7 @@ void func_801076FC(StgRec *r) {
     flags = (u16 *)((u8 *)r + 0x328); /* PS1-layout */
     timer = (s16 *)((u8 *)r + 0x332); /* PS1-layout */
     if (*flags & 2) {
-        func_80107C28(r);
+        Stg_actor_damage_take(r);
     }
     PS1_FN(StgFn, D_8011DF18[r->f09])(r);
     left = *timer;
@@ -1069,27 +1069,27 @@ void func_80107A14(StgRec *r) {
 }
 
 /* Damage handler; returns 1. Takes the word at +0x33C (a = that & PSX_TAG_ADDR_MASK); nothing happens when a is 0. When the word has mask 0x38000000: fB2 = f6E, f6E -= a, f15E = 0x7FFF; when (s16)f6E <= 0, sound 0xA2 at pos, f09 = 1, the halfword at +0xA = 0 and f328 &= 0xFFFD, else sound 0xA0. Without that mask, sound 0xA3. */
-s32 func_80107C28(StgRec *r) {
-    u32 n = r->f33C;
-    u32 m = n & PSX_TAG_ADDR_MASK;
-    s16 id;
-    StgPos *p;
+s32 Stg_actor_damage_take(StgRec *r) {
+    u32 hit_word = r->f33C;
+    u32 damage = hit_word & PSX_TAG_ADDR_MASK;
+    s16 sound;
+    StgPos *at;
 
-    if (m != 0) {
-        if (n & 0x38000000) {
+    if (damage != 0) {
+        if (hit_word & 0x38000000) {
             r->fB2 = r->f6E;
-            r->f6E -= m;
+            r->f6E -= damage;
             if ((s16) r->f6E <= 0) {
-                id = 0xA2;
-                p = &r->pos;
+                sound = 0xA2;
+                at = &r->pos;
                 r->f09 = 1;
                 *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
                 r->f328 &= 0xFFFD;
             } else {
-                id = 0xA0;
-                p = &r->pos;
+                sound = 0xA0;
+                at = &r->pos;
             }
-            func_8001A050(id, p);
+            func_8001A050(sound, at);
             r->f15E = 0x7FFF;
         } else {
             func_8001A050(0xA3, &r->pos);

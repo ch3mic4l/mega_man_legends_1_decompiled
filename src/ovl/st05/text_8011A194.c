@@ -7848,16 +7848,16 @@ void func_80127D08(StgRec *obj) {
     }
 }
 
-u8 func_80128930(StgRec *, StgRec *);
+u8 Stg_player_in_reach(StgRec *, StgRec *);
 s32 Stg_selected_react(StgRec *);
 
 /* The word at +0x48 (the s16 pair f48/f4A read together; PS1-layout, taken from the whole record's bytes, not from the two-byte field). */
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
 
-/* A stage object's hit test: when func_80128930 reports the player (D_800B51B0) in reach, Stg_selected_react may advance the state (+8); then the word at +0x48 with bit 29 set
+/* A stage object's hit test: when Stg_player_in_reach reports the player (D_800B51B0) in reach, Stg_selected_react may advance the state (+8); then the word at +0x48 with bit 29 set
  * sets the mode +9 = 3 and +0xA = 0 and advances +8, and with bit 31 set (a negative word) the mode +9 = 3, +0xA = 0x1E, bit 3 of +0xC and advances +8. */
 void func_80127E64(StgRec *obj) {
-    if (func_80128930(obj, (StgRec *)D_800B51B0) != 0) {
+    if (Stg_player_in_reach(obj, (StgRec *)D_800B51B0) != 0) {
         if (Stg_selected_react(obj) != 0) {
             obj->f08 = obj->f08 + 1;
         }
@@ -7929,7 +7929,7 @@ extern u32 D_8008CE08;
 extern u32 D_8008CE00;
 extern u32 D_8008CE04;
 void func_80043340(s32, s32);
-void func_80128A90(u8 arg0, u8 arg1);
+void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_8008CE3C;
 /* The same function as st08's func_8010D600 (identical asm: tools/families.py). */
 void func_801280A8(StgRec *obj) {
@@ -8001,7 +8001,7 @@ void func_801280A8(StgRec *obj) {
             func_8001A050(0x13F, &obj->f38);
             func_80043340(pl->fB0, 0);
             obj->f0C |= 1;
-            func_80128A90((u8)obj->f0D, 2);
+            Stg_flag_681_set((u8)obj->f0D, 2);
             obj->state++;
         }
         break;
@@ -8074,7 +8074,7 @@ void func_801283B0(StgRec *obj) {
         if (obj->f0C & 2) {
             obj->state = 0x1E;
         } else if (rand() & 1) {
-            func_80128A90(obj->f0D, 1);
+            Stg_flag_681_set(obj->f0D, 1);
             obj->state = 0x14;
             obj->f0C |= 2;
         } else {
@@ -8214,7 +8214,7 @@ void func_801283B0(StgRec *obj) {
             }
             func_8001E3F0(1);
             obj->f0C |= 4;
-            func_80128A90(obj->f0D, 0);
+            Stg_flag_681_set(obj->f0D, 0);
             obj->state++;
         }
         break;
@@ -8259,7 +8259,7 @@ void func_801283B0(StgRec *obj) {
 }
 
 /* Is the player (arg1, a record with the same layout) within reach of the stage object obj's position (+0x38) in the direction its byte +3 gives (func_80031EF0, limits 0x1FF)? */
-u8 func_80128930(StgRec *obj, StgRec *pl) {
+u8 Stg_player_in_reach(StgRec *obj, StgRec *pl) {
     return func_80031EF0((SVECTOR *)&obj->f38, ((obj->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
 }
 
@@ -8311,7 +8311,7 @@ void Stg_flags_220_advance(void) {
 }
 
 /* When Game_stage is 0x105: sets scene flag group * 4 + 0x681 + index (func_8001DA8C). */
-void func_80128A90(u8 group, u8 index) {
+void Stg_flag_681_set(u8 group, u8 index) {
     s32 t;
     if (Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1)) {
         t = group * 4 + 0x681;

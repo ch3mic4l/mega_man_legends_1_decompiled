@@ -84,7 +84,7 @@ extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
 s32 func_80101360(StgRec *arg0);
-s32 func_80101404(StgRec *arg0);
+s32 Stg_flag_1FF_set(StgRec *arg0);
 void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
 typedef struct {
     u8 f0;   /* 0x00 */
@@ -645,7 +645,7 @@ void func_8010BC9C(StgRec *rec) {
 }
 
 /* Copies 8 bytes from +0x14 to +0xAC and builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C, scaled by factor on each axis. */
-void func_8010BCBC(StgFx *fx, s16 factor) {
+void Stg_fx_matrix_build(StgFx *fx, s16 factor) {
     VECTOR scale;
     MATRIX *m;
 
@@ -669,7 +669,7 @@ void func_8010BD3C(StgRec *r) {
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
 }
 
-/* Init: pos = (0x1F4, -0x10, -0xA0), f03 = 0, clears the words at +0x64 and +0x74 and the rot.x/rot.z words, ang.x, ang.y and f70; ORs mask 6 into f00; fix and fix2 = pos << 16 per axis; pos2 = pos, rot2 = rot; fB4 = 0x808080; func_8010BCBC(rec, 0x200), func_8002F9C4(rec, NULL), clears the word at +0xBC and f08++. */
+/* Init: pos = (0x1F4, -0x10, -0xA0), f03 = 0, clears the words at +0x64 and +0x74 and the rot.x/rot.z words, ang.x, ang.y and f70; ORs mask 6 into f00; fix and fix2 = pos << 16 per axis; pos2 = pos, rot2 = rot; fB4 = 0x808080; Stg_fx_matrix_build(rec, 0x200), func_8002F9C4(rec, NULL), clears the word at +0xBC and f08++. */
 void func_8010BDC0(StgRec *r) {
     StgMove *m = (StgMove *)r;
 
@@ -692,7 +692,7 @@ void func_8010BDC0(StgRec *r) {
     m->pos2 = m->pos;
     m->rot2 = m->rot;
     r->fB4 = 0x808080;
-    func_8010BCBC((StgFx *)r, 0x200);
+    Stg_fx_matrix_build((StgFx *)r, 0x200);
     func_8002F9C4((u8 *)r, NULL);
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
     r->f08 += 1;
@@ -748,7 +748,7 @@ void Stg_react_with_periodic_effect(StgRec *rec) {
     ((StgMove *)rec)->fix.x = (u32)(s32)((StgMove *)rec)->pos.x << 0x10;
     ((StgMove *)rec)->fix.z = (u32)(s32)((StgMove *)rec)->pos.z << 0x10; /* z before y (Q3); in x, y, z order 4 lines differ (score 20) */
     ((StgMove *)rec)->fix.y = (u32)(s32)((StgMove *)rec)->pos.y << 0x10;
-    func_8010BCBC((StgFx *)rec, 0x200);
+    Stg_fx_matrix_build((StgFx *)rec, 0x200);
     func_8010BD3C(rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
@@ -757,7 +757,7 @@ void Stg_react_with_periodic_effect(StgRec *rec) {
  * 0x100; f1C, f20, f24 = pos x, y, z << 16. When pos.z >= 0x400 or the word at +0xBC has mask
  * 0x04000000 set, calls func_8001A050(0x162 if that mask is set, else 0x161, &pos), sets f44 to
  * -0x50 (if it was negative) or 0x50, f48 = 0, f46 = -0x3C and f08++; otherwise calls
- * func_8010BD3C(rec). Always ends with func_8010BCBC(rec, 0x200) and func_8002C8CC(rec, 0x28,
+ * func_8010BD3C(rec). Always ends with Stg_fx_matrix_build(rec, 0x200) and func_8002C8CC(rec, 0x28,
  * 0x200, 0). */
 void func_8010C0E4(StgRec *r) {
     StgMove *m = (StgMove *)r;
@@ -790,11 +790,11 @@ void func_8010C0E4(StgRec *r) {
     } else {
         func_8010BD3C(r);
     }
-    func_8010BCBC((StgFx *)r, 0x200);
+    Stg_fx_matrix_build((StgFx *)r, 0x200);
     func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
 }
 
-/* Per-frame move: pos2, fix2 and rot2 take the old pos, fix and rot; pos += (f44, f46, f48); fix = pos << 16 per axis. When pos.y is below -0x257 the record is freed with func_800318D8; otherwise func_8010BCBC(rec, 0x200) and func_8002C8CC(rec, 0x28, 0x200, 0). */
+/* Per-frame move: pos2, fix2 and rot2 take the old pos, fix and rot; pos += (f44, f46, f48); fix = pos << 16 per axis. When pos.y is below -0x257 the record is freed with func_800318D8; otherwise Stg_fx_matrix_build(rec, 0x200) and func_8002C8CC(rec, 0x28, 0x200, 0). */
 void func_8010C268(StgRec *r) {
     StgMove *m = (StgMove *)r;
 
@@ -811,7 +811,7 @@ void func_8010C268(StgRec *r) {
         func_800318D8((u8 *)r);
         return;
     }
-    func_8010BCBC((StgFx *)r, 0x200);
+    Stg_fx_matrix_build((StgFx *)r, 0x200);
     func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
 }
 
@@ -1312,11 +1312,11 @@ void func_8010D260(StgRec *rec) {
 #undef ORB
 
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
-u8 func_8010DE88(StgRec *arg0, StgRec *pl);
+u8 Stg_player_in_reach(StgRec *arg0, StgRec *pl);
 s32 Stg_selected_react(StgRec *arg0);
-/* When func_8010DE88(rec, player) is non-zero: f08++ if Stg_selected_react(rec) is non-zero, and when the word at +0x48 has mask 0x20000000, f09 = 3, state = 0 and f08++. Independently, when the word at +0x48 is negative: f09 = 3, state = 0x1E, f0C |= 8, f08++. */
+/* When Stg_player_in_reach(rec, player) is non-zero: f08++ if Stg_selected_react(rec) is non-zero, and when the word at +0x48 has mask 0x20000000, f09 = 3, state = 0 and f08++. Independently, when the word at +0x48 is negative: f09 = 3, state = 0x1E, f0C |= 8, f08++. */
 void func_8010D3BC(StgRec *r) {
-    if (func_8010DE88(r, (StgRec *)D_800B51B0) != 0) {
+    if (Stg_player_in_reach(r, (StgRec *)D_800B51B0) != 0) {
         if (Stg_selected_react(r) != 0) {
             r->f08 = r->f08 + 1;
         }
@@ -1385,13 +1385,13 @@ void func_8010D4B0(StgRec *r) {
 
 s32 func_8005382C(s32, u32, s32);
 void func_80043340(s32, s32);
-void func_8010DFE8(u8 arg0, u8 arg1);
+void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_8008CE00;
 extern u32 D_8008CE04;
 extern u32 D_8008CE08;
 extern u32 D_8008CE3C;
 
-/* State machine on the player (D_800B51B0: f09 is set with byte +0xA = 0 in cases 0, 4, 8, 10 and 21). 0: f09 = 0x10. 1: func_8005382C(0, D_8008CACC[f0B], -1). 2: once D_80098A58 mask 0x08000000 is clear, state 3 if its low byte is 0, else 0x14. 3: func_8004327C(-0xA) < 0 -> func_8005382C(0, D_8008CE08, -1) and state 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10. 4: f09 = 0x11. 5: when player fA7 < 0, f0E = 0x10. 6: counts f0E down, then func_8001A050(0x13E, &f38) and f0E = 0x10. 7: counts f0E down, then func_8005382C(0, D_8008CE00, -1). 8: when the mask is clear: f09 = 0x14, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), func_80043340(player fB0, 0), f0C |= 1, func_8010DFE8(f0D, 2). 9: waits for fA7 < 0. 10: when the mask is clear: func_8005382C(0, D_8008CE3C, -1), f09 = 0x13. 11: mask clear and fA7 < 0 -> state 0x14. 12 to 19 do nothing. 20: waits for the mask to clear. 21: when func_8003A13C() is 0: player f09 = 0 and f184 = 0, f08 = 1, f09 = 0, state = 0. Any other state does nothing. After the switch, when player f09 is 0xB or 0xC: Moji_work_stop_all(), f184 = 0, f08 = 1, f09 = 0, state = 0. */
+/* State machine on the player (D_800B51B0: f09 is set with byte +0xA = 0 in cases 0, 4, 8, 10 and 21). 0: f09 = 0x10. 1: func_8005382C(0, D_8008CACC[f0B], -1). 2: once D_80098A58 mask 0x08000000 is clear, state 3 if its low byte is 0, else 0x14. 3: func_8004327C(-0xA) < 0 -> func_8005382C(0, D_8008CE08, -1) and state 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10. 4: f09 = 0x11. 5: when player fA7 < 0, f0E = 0x10. 6: counts f0E down, then func_8001A050(0x13E, &f38) and f0E = 0x10. 7: counts f0E down, then func_8005382C(0, D_8008CE00, -1). 8: when the mask is clear: f09 = 0x14, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), func_80043340(player fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2). 9: waits for fA7 < 0. 10: when the mask is clear: func_8005382C(0, D_8008CE3C, -1), f09 = 0x13. 11: mask clear and fA7 < 0 -> state 0x14. 12 to 19 do nothing. 20: waits for the mask to clear. 21: when func_8003A13C() is 0: player f09 = 0 and f184 = 0, f08 = 1, f09 = 0, state = 0. Any other state does nothing. After the switch, when player f09 is 0xB or 0xC: Moji_work_stop_all(), f184 = 0, f08 = 1, f09 = 0, state = 0. */
 void func_8010D600(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1460,7 +1460,7 @@ void func_8010D600(StgRec *r) {
             func_8001A050(0x13F, &r->f38);
             func_80043340(pl->fB0, 0);
             r->f0C |= 1;
-            func_8010DFE8((u8)r->f0D, 2);
+            Stg_flag_681_set((u8)r->f0D, 2);
             r->state++;
         }
         break;
@@ -1537,7 +1537,7 @@ void func_8010D908(StgRec *r) {
         if (r->f0C & 2) {
             r->state = 0x1E;
         } else if (rand() & 1) {
-            func_8010DFE8(r->f0D, 1);
+            Stg_flag_681_set(r->f0D, 1);
             r->state = 0x14;
             r->f0C |= 2;
         } else {
@@ -1674,7 +1674,7 @@ void func_8010D908(StgRec *r) {
             }
             func_8001E3F0(1);
             r->f0C |= 4;
-            func_8010DFE8(r->f0D, 0);
+            Stg_flag_681_set(r->f0D, 0);
             r->state++;
         }
         break;
@@ -1718,7 +1718,7 @@ void func_8010D908(StgRec *r) {
 }
 
 /* Returns func_80031EF0(&rec + 0x38, ((f03 << 10) - 0x400) & 0xC00, 0x1FF, &pl->pos, pl->f56, 0x1FF). */
-u8 func_8010DE88(StgRec *r, StgRec *pl) {
+u8 Stg_player_in_reach(StgRec *r, StgRec *pl) {
     return func_80031EF0((SVECTOR *)&r->f38, ((r->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
 }
 
@@ -1768,7 +1768,7 @@ void Stg_flags_220_advance(void) {
 }
 
 /* In stage 0x105 sets scene flag group * 4 + 0x681 + idx (func_8001DA8C). */
-void func_8010DFE8(u8 group, u8 idx) {
+void Stg_flag_681_set(u8 group, u8 idx) {
     s32 t;
     if (Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1)) {
         t = group * 4 + 0x681;

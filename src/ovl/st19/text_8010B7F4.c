@@ -950,13 +950,13 @@ void func_8010C950(StgRec *rec) {
 #undef ORB
 
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
-u8 func_8010D578(StgRec *arg0, StgRec *pl);
+u8 Stg_player_in_reach(StgRec *arg0, StgRec *pl);
 s32 Stg_selected_react(StgRec *arg0);
-/* If func_8010D578(rec, player) != 0: if Stg_selected_react(rec) != 0, f08++; if the word at f48 has mask
+/* If Stg_player_in_reach(rec, player) != 0: if Stg_selected_react(rec) != 0, f08++; if the word at f48 has mask
  * 0x20000000, f09 = 3, state = 0, f08++. Then if the word at f48 is negative: f09 = 3, state = 0x1E,
  * f0C |= 8, f08++. */
 void func_8010CAAC(StgRec *r) {
-    if (func_8010D578(r, (StgRec *)D_800B51B0) != 0) {
+    if (Stg_player_in_reach(r, (StgRec *)D_800B51B0) != 0) {
         if (Stg_selected_react(r) != 0) {
             r->f08 = r->f08 + 1;
         }
@@ -1024,7 +1024,7 @@ void func_8010CBA0(StgRec *r) {
     }
 }
 
-void func_8010D6D8(u8 arg0, u8 arg1);
+void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern s32 D_8008CE00;
 extern s32 D_8008CE04;
 extern s32 D_8008CE08;
@@ -1037,7 +1037,7 @@ extern s32 D_8008CE3C;
  * 0x0A = 0, state++. 5: if pl fA7 < 0, f0E = 0x10, state++. 6: if f0E == 0, func_8001A050(0x13E, &f38),
  * f0E = 0x10, state++; else f0E--. 7: if f0E != 0, f0E--; else func_8005382C(0, D_8008CE00, -1), state++.
  * 8: if !W: pl f09 = 0x14, pl byte 0x0A = 0, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38),
- * func_80043340(pl fB0, 0), f0C |= 1, func_8010D6D8(f0D, 2), state++. 9: if pl fA7 < 0, state++. 10: if !W,
+ * func_80043340(pl fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2), state++. 9: if pl fA7 < 0, state++. 10: if !W,
  * func_8005382C(0, D_8008CE3C, -1), pl f09 = 0x13, pl byte 0x0A = 0, state++. 11: if !W and pl fA7 < 0, state = 0x14.
  * 20: if !W, state++. 21: if func_8003A13C() == 0, pl f09 = 0, pl byte 0x0A = 0, pl f184 = 0, f08 = 1, f09 = 0,
  * state = 0.
@@ -1111,7 +1111,7 @@ void func_8010CCF0(StgRec *r) {
             func_8001A050(0x13F, &r->f38);
             func_80043340(pl->fB0, 0);
             r->f0C |= 1;
-            func_8010D6D8(*(u8 *)&r->f0D, 2); /* f0D is s8; the call takes the byte unsigned */
+            Stg_flag_681_set(*(u8 *)&r->f0D, 2); /* f0D is s8; the call takes the byte unsigned */
             r->state++;
         }
         break;
@@ -1168,8 +1168,8 @@ extern u16 D_80118280[8];
 
 /* Switch on state, with pl the player record and W = D_80098A58 & 0x08000000; f0E counts down as a signed byte.
  * 0: pl fBD |= 0x40; if func_8004324C(pl) == 0, pl f09 = 0x10, pl byte 0x0A = 0, state++. 1: if f0C has mask 2,
- * state = 0x1E; else if (rand() & 1), func_8010D6D8(f0D, 1), state = 0x14, f0C |= 2; else f0E = 0x10, state = 0xA.
- * 10, 11: as cases 6, 7 of func_8010CCF0. 12: as its case 8 without the f0C |= 1 and func_8010D6D8 call.
+ * state = 0x1E; else if (rand() & 1), Stg_flag_681_set(f0D, 1), state = 0x14, f0C |= 2; else f0E = 0x10, state = 0xA.
+ * 10, 11: as cases 6, 7 of func_8010CCF0. 12: as its case 8 without the f0C |= 1 and Stg_flag_681_set call.
  * 13: as its case 9. 14: if !W, func_8001E3F0(0), state++. 15: as its case 10. 16: if !W and pl fA7 < 0, pl f09 =
  * 0x10, pl byte 0x0A = 0, state++. 17: if !W and pl fA7 < 0, state = 0x28.
  * 20: f03 += 4, func_8002F9C4(rec, &f03), matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0,
@@ -1178,7 +1178,7 @@ extern u16 D_80118280[8];
  * f1E = f38.y - 0xC8, f20 = f38.z, f09 = 4; then rec f0E = 2, state++. 22: if f0E != 0, f0E--; else if f0B < 8,
  * state-- and f0B++; else f0B = 0, state++. 23: func_8005382C(0, D_8008CE0C, -1), state++. 24: if !W, state = 0x28.
  * 30: fx = func_80031618(); if non-null: kind = 5, f2 = 0x80, f3 = 0x41, fx f38 = rec f38 with y - 0x64, rec f44 =
- * fx, f00 &= 0xFD, Stg_flags_220_advance() unless f0C has mask 8, func_8001E3F0(1), f0C |= 4, func_8010D6D8(f0D, 0), state++.
+ * fx, f00 &= 0xFD, Stg_flags_220_advance() unless f0C has mask 8, func_8001E3F0(1), f0C |= 4, Stg_flag_681_set(f0D, 0), state++.
  * 31: if the signed byte kind of the record at f44 is 0, state = 0x28. 40: if func_8003A13C() == 0: unless f0C has
  * mask 8, pl f09 = 0x10, pl byte 0x0A = 2, pl f184 = 0, pl fBD &= 0xBF; state++. 41: f08 = 1, f09 = 0, state = 0,
  * and func_80031A4C(rec) if f0C has mask 4.
@@ -1201,7 +1201,7 @@ void func_8010CFF8(StgRec *r) {
         if (r->f0C & 2) {
             r->state = 0x1E;
         } else if (rand() & 1) {
-            func_8010D6D8(*(u8 *)&r->f0D, 1);
+            Stg_flag_681_set(*(u8 *)&r->f0D, 1);
             r->state = 0x14;
             r->f0C |= 2;
         } else {
@@ -1343,7 +1343,7 @@ void func_8010CFF8(StgRec *r) {
             }
             func_8001E3F0(1);
             r->f0C |= 4;
-            func_8010D6D8(*(u8 *)&r->f0D, 0);
+            Stg_flag_681_set(*(u8 *)&r->f0D, 0);
             r->state++;
         }
         break;
@@ -1387,7 +1387,7 @@ void func_8010CFF8(StgRec *r) {
 }
 
 /* Returns func_80031EF0(&f38, ((f03 << 10) - 0x400) & 0xC00, 0x1FF, &pl->pos, pl f56, 0x1FF). */
-u8 func_8010D578(StgRec *r, StgRec *pl) {
+u8 Stg_player_in_reach(StgRec *r, StgRec *pl) {
     return func_80031EF0((SVECTOR *)&r->f38, ((r->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
 }
 
@@ -1440,7 +1440,7 @@ void Stg_flags_220_advance(void) {
 }
 
 /* If Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1), func_8001DA8C(idx * 4 + 0x681 + off). */
-void func_8010D6D8(u8 idx, u8 off) {
+void Stg_flag_681_set(u8 idx, u8 off) {
     s32 t;
     if (Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1)) {
         t = idx * 4 + 0x681;

@@ -15,3 +15,5 @@ Stg_leash_obj_init = 0x80115BAC; // type:func
 Stg_actor_shadow_step = 0x80108520; // type:func
 St06_shadow_handlers = 0x80124964;
 Stg_area_handler_run = 0x80100764; // type:func
+Stg_fx_matrix_build = 0x80120A2C; // type:func
+Stg_flag_1FF_set = 0x801010C4; // type:func

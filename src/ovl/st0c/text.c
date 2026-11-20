@@ -574,8 +574,8 @@ s32 func_801012D4(StgRec *h) {
     return 0;
 }
 
-/* func_8001DA8C(0x1FF); returns 0. */
-s32 func_80101330(StgRec *h) {
+/* An area handler (TitleCtl): sets scene flag 0x1FF (func_8001DA8C), which switches Stg_area_handler_run to its second table, and returns 0. */
+s32 Stg_flag_1FF_set(StgRec *h) {
     func_8001DA8C(0x1FF);
     return 0;
 }

@@ -932,12 +932,12 @@ void func_80107AF0(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80107AF0);
 #endif
 
-/* Calls func_801083E4(rec) if f328 has mask 2, then D_80114C88[f09](rec). Decrements f332 if nonzero. If f328 lacks mask 8, calls func_80051B68(rec, 3, -1, 0). */
+/* Calls Stg_actor_damage_take(rec) if f328 has mask 2, then D_80114C88[f09](rec). Decrements f332 if nonzero. If f328 lacks mask 8, calls func_80051B68(rec, 3, -1, 0). */
 void func_80107EB8(StgRec *rec) {
     s16 remaining;
 
     if (rec->f328 & 2) {
-        func_801083E4(rec);
+        Stg_actor_damage_take(rec);
     }
     PS1_FN(StgFn, D_80114C88[rec->f09])(rec);
     remaining = rec->f332;
@@ -1084,27 +1084,27 @@ void func_801081D0(StgRec *rec) {
 }
 
 /* Takes the masked address bits of f33C as a tick; does nothing when 0. With f33C mask 0x38000000: fB2 = f6E, f6E -= tick, then when f6E <= 0 plays sound 0xA2, sets f09 = 1, clears the state/f0B halfword and mask 2 of f328; otherwise plays 0xA0; f15E = 0x7FFF either way. Without that mask plays sound 0xA3. Returns 1. */
-s32 func_801083E4(StgRec *rec) {
-    u32 n = rec->f33C;
-    u32 m = n & PSX_TAG_ADDR_MASK;
-    s16 id;
-    StgPos *p;
+s32 Stg_actor_damage_take(StgRec *rec) {
+    u32 hit_word = rec->f33C;
+    u32 damage = hit_word & PSX_TAG_ADDR_MASK;
+    s16 sound;
+    StgPos *at;
 
-    if (m != 0) {
-        if (n & 0x38000000) {
+    if (damage != 0) {
+        if (hit_word & 0x38000000) {
             rec->fB2 = rec->f6E;
-            rec->f6E -= m;
+            rec->f6E -= damage;
             if ((s16) rec->f6E <= 0) {
-                id = 0xA2;
-                p = &rec->pos;
+                sound = 0xA2;
+                at = &rec->pos;
                 rec->f09 = 1;
                 ((StgStateHw *)rec)->state_f0B = 0;
                 rec->f328 &= 0xFFFD;
             } else {
-                id = 0xA0;
-                p = &rec->pos;
+                sound = 0xA0;
+                at = &rec->pos;
             }
-            func_8001A050(id, p);
+            func_8001A050(sound, at);
             rec->f15E = 0x7FFF;
         } else {
             func_8001A050(0xA3, &rec->pos);

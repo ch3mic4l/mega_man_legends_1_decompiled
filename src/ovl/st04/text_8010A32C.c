@@ -108,7 +108,7 @@ void func_801019F8(StgRec *arg0);
 void func_80101A3C(StgRec *arg0);
 void func_80101A80(StgRec *arg0);
 s32 func_80101AC4(StgRec *h);
-s32 func_80101B24(StgRec *h);
+s32 Stg_flag_1FF_set(StgRec *h);
 extern u32 D_8010AFC0[];
 void func_80101B44(StgRec *arg0);
 void func_80101E40(void);

@@ -81,7 +81,7 @@ extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
 s32 func_80101360(StgRec *arg0);
-s32 func_80101404(StgRec *arg0);
+s32 Stg_flag_1FF_set(StgRec *arg0);
 void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
 typedef struct {
     u8 f0;   /* 0x00 */
@@ -302,7 +302,7 @@ extern u32 D_80114128[];
 void func_8010D1A0(ObjHdr *h);
 extern u32 D_80114134[];
 void func_8010D474(StgRec *arg0);
-void func_8010DFE8(u8 arg0, u8 arg1);
+void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_80114160[];
 void func_8010E028(ObjHdr *arg0);
 extern u32 D_8011416C[];

@@ -63,7 +63,7 @@ extern u8 D_801058D0[];
 void func_80100C30(s32 *h);
 extern u8 D_801058D8[];
 void func_80100D2C(s32 *h);
-s32 func_80100F54(s32 *h);
+s32 Stg_flag_1FF_set(s32 *h);
 extern u32 D_80105EBC[];
 void func_80100F74(ObjHdr *hdr);
 void func_8010132C(StgRec *rec);

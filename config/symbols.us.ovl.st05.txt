@@ -57,3 +57,5 @@ Stg_award_b_ready = 0x80129A24; // type:func
 Stg_actor_chase_player = 0x80108BA4; // type:func
 Stg_flags_220_advance = 0x801289E4; // type:func
 Stg_drift_pick_weighted = 0x8010A508; // type:func
+Stg_player_in_reach = 0x80128930; // type:func
+Stg_flag_681_set = 0x80128A90; // type:func

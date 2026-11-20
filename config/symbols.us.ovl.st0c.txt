@@ -14,3 +14,4 @@ Stg_shot_init = 0x8010A5E0; // type:func
 Stg_leash_obj_init = 0x801088B8; // type:func
 St0c_shadow_handlers = 0x8010CE80;
 Stg_area_handler_run = 0x80100E34; // type:func
+Stg_flag_1FF_set = 0x80101330; // type:func
