@@ -770,7 +770,7 @@ void func_8010B0B8(ObjHdr *h) {
  * pos and fix are copied from the object whose address is the word at +0x24 of D_800C4C48, with
  * pos.y and fix.y raised by 0x39A; func_80032488(rec); f09 = 3. After the switch (any case):
  * state = 0, f0D++. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, D7, edited body): the object address word at scene + 0x24 read through PS1_GET_BYTE_QUAD_WORD (R1, user 2026-11-19); the scene address held in s1 across two calls for that one read (D7, refused 2026-11-02/11-09). Functest st0b_func_8010B118. */
 void func_8010B118(StgRec *rec) {
     /* device: the scene address is held in s1 across two calls for one read at +0x24 (D7 one-use pointer,
      * refused 2026-11-02/11-09); D_800C4C6C[0] instead: 15 lines, 356 vs 368 B (m7-retry25d) */
@@ -794,7 +794,7 @@ void func_8010B118(StgRec *rec) {
         STG_SET_SCALEZ_COLOUR(rec, 0x400, 0);
         rec->f15E = 0x4210;
         func_800322A8((u8 *)rec, 0, 0);
-        o = PS1_P(StgMove, *(u32 *)(scene + 0x24)); /* PS1-layout: the word at 0x24 is an object address */
+        o = PS1_P(StgMove, PS1_GET_BYTE_QUAD_WORD(scene[0x24], scene[0x25], scene[0x26], scene[0x27])); /* the word at 0x24 is an object address */
         ((StgMove *)rec)->pos = o->pos;
         ((StgMove *)rec)->pos.y += 0x39A;
         ((StgMove *)rec)->fix = o->fix;
@@ -806,9 +806,6 @@ void func_8010B118(StgRec *rec) {
     rec->state = 0;
     rec->f0D++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010B118);
-#endif
 
 /* When state is 0: func_800322A8(rec, 2, 0), state++. */
 void func_8010B288(StgRec *rec) {
