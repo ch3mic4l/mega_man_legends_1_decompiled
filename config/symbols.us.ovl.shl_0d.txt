@@ -3,3 +3,4 @@ Shl_probe_beam_path = 0x800D9010; // type:func
 Shl_test_beam_contact = 0x800D91FC; // type:func
 Stg_dispatch_state = 0x800D8804; // type:func
 Shl0d_state_handlers = 0x800D92B4;
+Shl_test_player_effect_end = 0x800D8A6C; // type:func
