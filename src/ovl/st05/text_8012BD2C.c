@@ -817,21 +817,21 @@ void func_80128AD0(ObjHdr *arg0);
 extern u8 D_801376B4[];
 /* Sets up the record like func_80127D08 (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
  * +0x10, the counter +8 up by one), but first, when +3 is zero, moves the halfword +0x3E into the word +0x44 and clears it. */
-void func_80128B0C(StgRec *arg0);
+void Stg_award_a_init(StgRec *arg0);
 #undef ORB
 extern u32 D_8013769C[];
 /* The twin of func_80127C48 for the stage object whose kind is the byte +3: runs the handler D_8013769C[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
  * func_800341BC at the record's +0x38 position lowered by 0x2D (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
-void func_80128BBC(StgRec *arg0);
-void func_80128C8C(StgRec *arg0);
+void Stg_award_a_update(StgRec *arg0);
+void Stg_award_a_end(StgRec *arg0);
 extern u32 D_801376A8[];
 void func_80128D08(StgRec *arg0);
-s32 func_801294C8(StgRec *);
-void func_8012916C(StgRec *);
+s32 Stg_award_a_ready(StgRec *);
+void Stg_award_a_part_spawn(StgRec *);
 /* A stage object's state 0 of its kind-8 table: the player's grab target (D_800B5334) being this object sets mode 1 and clears +0xA; otherwise the word at +0x48 with bit 29
- * set picks mode 2 when func_801294C8 says so, else func_8012916C and the effect 0x13D at the position (+0x38); a negative word sets mode 0 and advances +8. */
-void func_80128D44(StgRec *arg0);
-void func_801299A8(StgRec *arg0);
+ * set picks mode 2 when Stg_award_a_ready says so, else Stg_award_a_part_spawn and the effect 0x13D at the position (+0x38); a negative word sets mode 0 and advances +8. */
+void Stg_award_a_wait(StgRec *arg0);
+void Stg_award_b_end(StgRec *arg0);
 extern u32 D_80137744[];
 void func_80129A90(ObjHdr *arg0);
 void func_80129DCC(StgRec *arg0);

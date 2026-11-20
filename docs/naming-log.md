@@ -7271,3 +7271,14 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - main `func_800137D4` (MATCHING): locals `buffer_index` (the scratchpad byte 0 buffer select) and `db` (the display buffer). It
   keeps its `func_` name: it runs on the title and on the card screens (game.c callers), so a title-only name would be wrong and the
   shared role is not settled.
+
+## m7-stgname1 r1
+- The award objects of st04, st05, st08, st0d, st10 and st19 (17 families, 102 MATCHING copies): `Stg_award_a_*` (object A, with a part
+  record of kinds 1 and 2 that turns and rises; the kind row `Stg_award_a_init` / `_update` / `_end`, the state table `_wait`, `_give`,
+  `_turn`) and `Stg_award_b_*` (object B, the same award without the part; the state table `_init`, `_wait`, `_give`, `_end`). Both give
+  the item f0E, or `((f0D & 0x7F) << 8) | f0E` Zenny when f0D has mask 0x80, through the stage item message `func_8005C150` (mode 0
+  item, 1 Zenny amount, 2 the empty message) and set scene flag 0x400 + f0C; `_ready` is the "still to give" test. The game's own word for
+  the object (a chest is the likely one) is not established, so the names say what the code does. Locals already had role names;
+  st04 and st0d `Stg_award_a_give` got a short comment (they had only the "same function as" line). Renamed with `tools/rename.py batch`.
+  The generic state dispatcher between them (st05 `func_80128D08`) is a copy of the 60-byte dispatcher family with main members and
+  keeps its name.

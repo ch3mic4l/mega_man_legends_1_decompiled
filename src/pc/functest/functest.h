@@ -1042,7 +1042,7 @@ void functest_st04_func_80106568(void);
 void functest_st04_func_80107C24(void);
 
 
-void functest_st08_func_8010E6C4(void);
+void functest_st08_Stg_award_a_part_spawn(void);
 
 void functest_st1d_func_8010B988(void);
 

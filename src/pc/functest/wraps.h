@@ -632,7 +632,7 @@ typedef MATRIX *FtScaleMat(MATRIX *m, VECTOR *v);
 typedef MATRIX *FtRotY(s32 r, MATRIX *m);
 extern FtScaleMat *ft_hook_ScaleMatrix;
 extern FtRotY *ft_hook_RotMatrixY;
-/* st05_func_80128FC8: inactive outside its fixture. */
+/* st05_Stg_award_a_turn: inactive outside its fixture. */
 extern FtRotY *ft_hook_RotMatrixZ;
 extern FtHitProbe *ft_hook_Contact_probe_floor;
 extern FtHitPre *ft_hook_func_800534E0;

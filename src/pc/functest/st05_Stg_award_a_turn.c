@@ -10,7 +10,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st05__func_80128FC8(StgRec *);
+void st05__Stg_award_a_turn(StgRec *);
 #define REC 0x1c0000u
 #define SIZE 0x600u
 enum { SOUND=5501, ROTZ, ROTY, POST };
@@ -44,7 +44,7 @@ static long long post(int k,long long a,long long b,long long c){
     FT_CHECK(k==FTG_63BC8);FT_CHECK(b==2);FT_CHECK((u32)c==0);
     observe(POST,a,(s32)((unsigned long long)c>>32));effect(POST,ps1ram+REC);return 0;
 }
-void functest_st05_func_80128FC8(void){
+void functest_st05_Stg_award_a_turn(void){
     static const u8 vals[]={0,1,7,8,47,48,63,64,127,128,255};
     unsigned st,x,y,d,e,flag,i;u8 initial[SIZE];
     u8 *saved=malloc(PS1_RAM_SIZE);
@@ -75,7 +75,7 @@ void functest_st05_func_80128FC8(void){
             model[10]++;break;
         case 4:if(!flag){model[9]=0;model[10]=0;w(model,0x48,0);}break;
         }
-        memcpy(ps1ram+REC,initial,SIZE);st05__func_80128FC8((StgRec *)(ps1ram+REC));
+        memcpy(ps1ram+REC,initial,SIZE);st05__Stg_award_a_turn((StgRec *)(ps1ram+REC));
         FT_CHECK(cursor==count);FT_CHECK(!memcmp(ps1ram+REC,model,SIZE));
     }
     ft_hook_func_8001A050=os;ft_hook_RotMatrixZ=oz;ft_hook_RotMatrixY=oy;ft_gen_hook=og;

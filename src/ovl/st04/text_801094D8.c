@@ -238,19 +238,19 @@ void func_80108FD8(StgRec *arg0);
 extern u32 D_80111C84[];
 void func_80108FE0(ObjHdr *arg0);
 extern u32 D_80111C90[];
-void func_801090CC(StgRec *arg0);
+void Stg_award_a_update(StgRec *arg0);
 void func_80031A4C(u8 *);
-void func_8010919C(StgRec *arg0);
+void Stg_award_a_end(StgRec *arg0);
 extern u32 D_80111C9C[];
 void func_80109218(StgRec *arg0);
 extern s16 D_80111CB4[8];
 
 /* Step handler (a state machine on the byte `state`, cases 0 to 3 fall through to the next) of a turning object: state 0 starts
  * the sound 0x13C at its position unless f0D is 1, and sets the target heading f0F to f0B + 0x10 (one eighth of a turn, 6 bits);
- * state 1 does nothing but step on; state 2 turns f0B a step at a time (rebuilding the matrix at 0x18 as func_80109754 does)
+ * state 1 does nothing but step on; state 2 turns f0B a step at a time (rebuilding the matrix at 0x18 as Stg_award_a_part_pose does)
  * until it reaches f0F, then steps on after one more pass; state 3 posts f0E through func_80063BC8 when f0D is 1 and f0E is
  * not -1; state 4 waits for bit 27 of D_80098A58 to clear, then resets f09, the state and the word at 0x48. */
-void func_801094D8(StgRec *obj) {
+void Stg_award_a_turn(StgRec *obj) {
     MATRIX *rot;
     s32 idx;
 
@@ -304,7 +304,7 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
  * links back to rec through the word at +0x44 and starts at state 2. rec then moves to state 1,
  * resets its matrix at +0x18 to the identity and turns it about Y by (s8)f0F * 64.
  * Nothing happens when no record is free. */
-void func_8010967C(StgRec *parent) {
+void Stg_award_a_part_spawn(StgRec *parent) {
     StgRec *child;
 
     child = (StgRec *)func_80031734();
@@ -338,7 +338,7 @@ void func_8010967C(StgRec *parent) {
 
 
 /* Rebuilds the object's matrix at 0x18: identity, rolled by the table angle of f0B & 7 (quarter units), then turned by f0B * 64 around Y. */
-void func_80109754(StgRec *obj) {
+void Stg_award_a_part_pose(StgRec *obj) {
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
@@ -352,14 +352,14 @@ void func_80109754(StgRec *obj) {
     RotMatrixY((u32)obj->f0B << 6, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
 }
 
-void func_80109A60(StgRec *arg0);
+void Stg_award_a_burst_spawn(StgRec *arg0);
 
-/* Step of a pickup rising out of its holder (st0d's func_8010A7D4): the holder record is at 0x44. Step 0 starts the 16.16
- * height at 0x48 from f38.y with an upward speed 0x200000 at 0x4C; step 1 lets the holder know (func_80109A60) when its
+/* Step of a pickup rising out of its holder (st0d's Stg_award_a_part_move): the holder record is at 0x44. Step 0 starts the 16.16
+ * height at 0x48 from f38.y with an upward speed 0x200000 at 0x4C; step 1 lets the holder know (Stg_award_a_burst_spawn) when its
  * f0C word says 0x1001xx; step 2 moves the pickup up under gravity (0x40000 per frame) while spinning it (matrix at 0x18: Z
  * tilt from D_80111CB4 by the holder's heading, Y by f0F) until it falls below the holder's top (f38.y - 0x50), when the
  * holder is reset to state 1 with a fresh matrix of its own heading and this record is freed (func_80031A4C). */
-void func_801097E0(StgRec *obj) {
+void Stg_award_a_part_move(StgRec *obj) {
     StgRec *holder = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x44)); /* PS1-layout: the holder record's address at 0x44 */
     s32 top;
     /* NEEDED (formlint): local `y`: u16 -> u32: 15 differing lines, size 504 -> 496 B. */
@@ -374,7 +374,7 @@ void func_801097E0(StgRec *obj) {
         /* fallthrough */
     case 1:
         if ((*(u32 *)((u8 *)holder + 0xC) & 0xFFFF00) == 0x100100) { /* PS1-layout: the word over f0C..f0F */
-            func_80109A60(holder);
+            Stg_award_a_burst_spawn(holder);
         }
         obj->f09 = obj->f09 + 1;
         /* fallthrough */
@@ -424,7 +424,7 @@ void func_801097E0(StgRec *obj) {
 }
 
 /* Returns 1 when the word at +0xC & 0xFFFF00 is not 0x100100, the word at +0x44 is 0 or its Sce_flag_test is non-zero, Sce_flag_test(f0C + 0x400) is zero and f0E is not -1; else 0. */
-s32 func_801099D8(StgRec *obj) {
+s32 Stg_award_a_ready(StgRec *obj) {
     u32 event_flag;
 
     event_flag = *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */;
@@ -443,7 +443,7 @@ s32 func_801099D8(StgRec *obj) {
 
 u8 *func_80031418(void);
 /* Three times (i = 0..2): a record from func_80031418; if non-null: f00 = 1, f02 = 0x10, f04 = 1, pos = obj's f38, f56 = i * 0x600, f1C/f20/f24 = pos.x/y/z << 16. */
-void func_80109A60(StgRec *obj) {
+void Stg_award_a_burst_spawn(StgRec *obj) {
     s32 spawn_index;
     StgRec *child;
 
@@ -469,7 +469,7 @@ void func_80109A60(StgRec *obj) {
 extern u32 D_80111CC4[];
 
 /* func_80051B68(rec, 7, 0, 0); calls D_80111CC4[f08]; copies 8 bytes from +0x38 with y -= 0x2D; func_800341BC(tmp, 0x32, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80); clears the word at +0x48. */
-void func_80109B28(ObjHdr *h) {
+void Stg_award_b_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     union {
         StgPos p;
@@ -489,9 +489,9 @@ void func_80109B28(ObjHdr *h) {
 extern u8 D_80111CD4[];
 
 /* Starts the object: moves the halfword at 0x3E into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at D_80111CD4 and advances f08. */
-void func_80109BE8(StgRec *obj) {
+void Stg_award_b_init(StgRec *obj) {
     s32 saved;
-    /* unused frame slot shared with the sibling functions func_8010901C (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_award_a_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     obj->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
@@ -520,7 +520,7 @@ void func_80109BE8(StgRec *obj) {
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
 /* Adds 1 to f08 when the word D_800B5334 equals the record's own address. Then, in either case,
  * sets f08 = 3 when the signed word at +0x48 is negative. */
-void func_80109C8C(StgRec *obj) {
+void Stg_award_b_wait(StgRec *obj) {
     if (D_800B5334 == PS1_A(obj)) {
         obj->f08 = obj->f08 + 1;
     }
@@ -532,13 +532,13 @@ void func_80109C8C(StgRec *obj) {
 s32 func_80042238(u8 *rec);
 void func_80042314(u8 *rec);
 void func_8005C150(s32 kind, u32 mode, u32 arg, s32 slot);
-s32 func_80109F34(StgRec *arg0);
+s32 Stg_award_b_ready(StgRec *arg0);
 
-/* Pickup collection step (st05's func_801297BC): step 0 waits for func_80042238 on the player, then puts the player in kind 3 (f448
+/* Pickup collection step (st05's Stg_award_b_give): step 0 waits for func_80042238 on the player, then puts the player in kind 3 (f448
  * 0x30, the word at 0xC cleared); step 1 opens the item message (func_8005C150: a money amount when f0D has bit 7, else the item
  * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through func_80063BC8 when f0D is 0; step 2 waits for bit 27 of
  * D_80098A58 to clear, releases the player (func_80042314, f184 cleared, flag 2) and restarts the record at state 1. */
-void func_80109CCC(StgRec *obj) {
+void Stg_award_b_give(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     /* NEEDED (formlint): local `v`: s8 -> s32: 25 differing lines, size 492 -> 488 B. */
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
@@ -558,7 +558,7 @@ void func_80109CCC(StgRec *obj) {
     case 1:
         /* the & 0xFF on the returned byte is kept: without it 11 lines change (4 bytes shorter) */
         /* NEEDED (formlint): mask `& 0xFF` removed: 11 differing lines, size 492 -> 488 B. */
-        if (func_80109F34(obj) & 0xFF) {
+        if (Stg_award_b_ready(obj) & 0xFF) {
             v = obj->f0D;
             if (v == 0) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
@@ -595,7 +595,7 @@ void func_80109CCC(StgRec *obj) {
 }
 
 /* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28, and then releases this record with func_80031A4C. When the allocation fails (null), nothing happens and this record stays in place. */
-void func_80109EB8(StgRec *obj) {
+void Stg_award_b_end(StgRec *obj) {
     StgRec *p = (StgRec *)func_80031618();
 
     if (p != 0) {
@@ -609,7 +609,7 @@ void func_80109EB8(StgRec *obj) {
 }
 
 /* Can obj act: its flag word f44 (if set) tests true, its scene flag 0x400 + f0C is clear and f0E is not -1. */
-s32 func_80109F34(StgRec *obj) {
+s32 Stg_award_b_ready(StgRec *obj) {
     u32 flag;
 
     flag = *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */;
