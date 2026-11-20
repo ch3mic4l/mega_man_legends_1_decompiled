@@ -2937,22 +2937,22 @@ typedef struct {
     u32 f4C;      /* 0x4C */
 } St05Orb;
 PS1_LAYOUT(St05Orb, 0x50);
-#define ORB ((St05Orb *)arg0)
+#define ORB ((St05Orb *)rec)
 extern u8 D_80112470[];
 /* Through the St05Orb view: sets mask 0x06 of f00. When f03 == 0: f44 = f3E, f3E = 0.
  * func_8002F9C4(rec, &f03); the matrix words m[] = {0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0};
  * RotMatrixY((s8)f0F << 6, m); f40 = 0x808080, f10 = the address of D_80112470, f48 = f4C = 0,
  * f08++. */
-void Stg_award_a_init(StgRec *arg0) {
+void Stg_award_a_init(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_80103FF4, Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
-    s32 h;
+    s32 height; /* f3E moved to f44 */
 
     ORB->f00 |= 6;
     if (ORB->f03 == 0) {
-        h = ORB->f3E;
+        height = ORB->f3E;
         ORB->f3E = 0;
-        ORB->f44 = h;
+        ORB->f44 = height;
     }
     func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);
     ORB->m[0] = 0x1000;
