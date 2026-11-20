@@ -96,7 +96,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_8003A538` | `game_80037534.c` | 524 | 25 (mainretry5) | mainretry5,mainretry4,mainuntried2 | item/counter registers; 21-line form needs literal address | - | n | excluded: regalloc; literal address (C5) |
 | `func_80031734` | `game_80031618.c` | 120 | 26 lines | swfix19,swfix23 | D1 -G boundary: in-use word absolute vs gp_rel | - | n | excluded: D1 boundary |
 | `func_8001AEF0` | `game_80017618.c` | 1024 | 26 (mainfourteenth1) | mainfourteenth1 | voice-loop register roles | - | n | excluded: regalloc dead end |
-| `func_8005C9BC` | `game_800485E4.c` | 824 | 27 mainninth2 | mainninth2 | move s5,zero solely for a delay slot | - | n | excluded: device: unset local / early reset |
+| `Hud_draw_life_gauge` | `game_800485E4.c` | 824 | 27 mainninth2 | mainninth2 | move s5,zero solely for a delay slot | - | n | excluded: device: unset local / early reset |
 | `func_800176DC` | `game_80017618.c` | 88 | 28 (mainretry3) | mainretry3 | load/store scheduling of 8-word copy | - | n | excluded: scheduling dead end |
 | `func_8003A264` | `game_80037534.c` | 336 | 28 (mainretry5) | mainretry5,mainretry4,maintenth1 | source/global loads and copy registers | - | n | excluded: regalloc |
 | `func_80042094` | `game_8003BE40.c` | 192 | 29 (measured, 184 vs 192 B) | mainninth1,swfix24,swfix22,farmperm4 | held-value store placement; permuter 1-line form with else-branch store never committed | R1 (store placement; check else store honest) | y | in: no MATCH, 27 lines (184 vs 192 B) |

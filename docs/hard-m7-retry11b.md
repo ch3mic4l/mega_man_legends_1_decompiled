@@ -101,7 +101,7 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 | `main/game_800485E4` | `func_8004AC8C` | 31 lines, score 1645, 500/508 B | Unchanged FUNCTIONAL: tail and branch shape; excluded: tail/branch shape, no ruling. |
 | `main/game_80063BA8` | `func_80063C30` | 31 lines, score 823, 704/704 B | Unchanged FUNCTIONAL: frame 0x28 vs 0x20; excluded: r2 12 lines (score 728), frame already 0x28; lui+lb of D_800987B0[0] before the prologue; pointers survive calls (no Q2). |
 | `st03/text_8010A5D0` | `func_8010AA28` | 32 lines, score 1098, 352/356 B | Unchanged FUNCTIONAL. Explicitly refused one-use pointer across calls in the 2026-11-02 ruling. |
-| `main/game_800485E4` | `func_8005C9BC` | 34 lines, score 220, 824/824 B | Unchanged FUNCTIONAL: move s5,zero solely for a delay slot; excluded: device: unset local / early reset. |
+| `main/game_800485E4` | `Hud_draw_life_gauge` | 34 lines, score 220, 824/824 B | Unchanged FUNCTIONAL: move s5,zero solely for a delay slot; excluded: device: unset local / early reset. |
 | `main/game_8003BE40` | `func_800414F0` | 39 lines, score 1742, 596/604 B | Unchanged FUNCTIONAL: loop regs a3/t0 and early loads; X,Z,Y read order tried; excluded: ruling form tried hard-m7-mainuntried2.md:63. |
 | `main/game_8002D004` | `func_8002D320` | 44 lines, score 2025, 232/228 B | Unchanged FUNCTIONAL: order of record address computations plus 0x10 frame from inlined helper; excluded: read order plus frame size, permuter no near hit. |
 | `main/game_800485E4` | `func_800514FC` | 44 lines, score 900, 1144/1140 B | Unchanged FUNCTIONAL: original passes a0 only, callee reads a1: R2 not allowed; excluded: callee reads missing param, R2 fails. |

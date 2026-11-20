@@ -98,7 +98,7 @@ The honest version needs two things:
   matches only when held in a local (m7-swfix22). Every literal form stays at 14 lines.
 - `func_8003EEC0`: 1 line in place (score 200). A 20-min farm permuter run (job `mqogmbfi`, 115k iterations) reached best 175, and that
   only moves the call result into a temporary (`tgt = func_80041044(rec); if (tgt == 0) ...`), which still doesn't match.
-- `func_8005C9BC` (824 B): base 114 lines (score 4966). Variants tried:
+- `Hud_draw_life_gauge` (824 B): base 114 lines (score 4966). Variants tried:
   - `(s16)x` casts: 112 (score 4315).
   - The `--*(s8 *)(obj + 9) == 0` decrement with a switch default: 108.
   - `case 0: default:`: 102 (score 3315).

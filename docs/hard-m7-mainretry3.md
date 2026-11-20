@@ -210,7 +210,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `Moji_write_number` | `main/game_800485E4` | 8 | 176 / 176 | `hard-m7-mainsecond1.md:12` | excluded: device-bound: parked constant 1 (docs/hard-m7-mainsecond1.md:12) |
 | `func_8005BFC0` | `main/game_800485E4` | 48 | 296 / 292 | `hard-m7-mainbig4.md:19` | eligible |
 | `func_8005C2B8` | `main/game_800485E4` | 154 | 1132 / 1128 | `hard-m7-lane6.md:47` | excluded: over 1,000 B |
-| `func_8005C9BC` | `main/game_800485E4` | 27 | 824 / 824 | `hard-m7-mainninth2.md:13` | excluded: device-bound: unset local / early reset solely for delay slot (docs/hard-m7-mainninth2.md:13) |
+| `Hud_draw_life_gauge` | `main/game_800485E4` | 27 | 824 / 824 | `hard-m7-mainninth2.md:13` | excluded: device-bound: unset local / early reset solely for delay slot (docs/hard-m7-mainninth2.md:13) |
 | `func_8005CCF4` | `main/game_800485E4` | 66 | 504 / 520 | `hard-m7-functd7.md:38` | eligible |
 | `func_8005D6E8` | `main/game_800485E4` | 48 | 124 / 216 | `hard-m7-mainbig4.md:17` | excluded: device-bound: unused frame / artificial byte-offset form (docs/hard-m7-maintenth1.md:11) |
 | `func_8005DE28` | `main/game_800485E4` | 47 | 276 / 276 | `hard-m7-mainleast1.md:13` | excluded: recent retry: hard-m7-mainleast1.md:13 |

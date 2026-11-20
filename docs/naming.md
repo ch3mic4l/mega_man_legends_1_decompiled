@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8005C9BC` | `Hud_draw_life_gauge` | func | Behaviour (m7-mainname1 r1). Called by `func_8005C2B8` when HUD bit 1 is set. Selects the gauge frame, uses the maximum-life halfword at 0x800B5260 for its height and the current-life halfword at 0x800B521E for the fill. Draws each part with `func_8005D298`. |
 | `0x80033A28` | `Actor_anim_unpack_pose` | func (proposed) | Behaviour (m7-mainname1 r1). Called when `func_800322A8` or `func_80032304` selects an animation frame. `func_80017684` copies the packed pose, then this routine decodes 25 scratchpad vectors including the signed root. Symbol deferred because references reach active overlay code. |
 | `0x80065AA8` | `Game_restore_saved_work` | func | Behaviour (m7-mainname1 r1). Restore path of `func_80015634` when mask 0x01 of Game_work byte 0x82 is set. Copies the saved fields from the backing globals at 0x800B5ED8 and 0x800B7AB0, bounds the saved counters and resets transient requests. |
 | `0x80043A8C` | `Projectile_step_homing` | func (proposed) | behaviour: func_800437A8 dispatches slot 1 of D_8008A0D8; uses func_80033F04 to steer toward the target. The existing StgPos view of a local SVECTOR and its fourth halfword need a layout review before renaming. |
@@ -1254,7 +1255,7 @@ The earlier "kept" rows for `func_8001663C`, `func_8006259C` and `func_800625DC`
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
-| `main 0x80048704` | same | func | kept: phase 1 of the door transition (places the player at the request record's position, raises the scene flags 0x7B1 / 0x7B3, drives the request's mode 1..3, hands over to phase 2); proposed `Scene_door_phase1` once the other phases are understood |
+| `0x80048704` | `Scene_door_phase1` | func | Behaviour (m7-mainname1 r1). Slot 1 of the door table `D_8008A778` through `func_800485E4`. Places the player at the source and destination in the request record, sequences the camera and fade steps through `func_80048A9C`, then advances to `func_80048A40`. |
 | `main 0x80048A9C` | same | func | kept: the fade wait of steps 3 / 11 (a four-step wait on the record's byte +0xA: the frame count from `D_8008AA04` by the stage number, the player's flag byte +0xBD bit 0x20 set while it runs and replaced by 0x40 at the end, `D_800C0F96` copied from the player's halfword +0x124) |
 | `st00 0x801068A8` | same | func | kept: the per-frame actor wrapper (motion block copy, handler row `D_8011C020[f03]`, `func_8002C8CC` when flag 2 of byte +0 is set) |
 | `st00 0x80106B10` | same | func | kept: the interactive stage object's state handler (FUNCTIONAL, `st00_func_80106B10.c`); proposed `Door_object_state` when the object is confirmed to be the door |

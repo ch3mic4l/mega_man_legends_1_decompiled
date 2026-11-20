@@ -42,6 +42,6 @@ Rule applied: skip when the blocker is not a pointer/struct shape that D7 or a r
 `func_800371A0` 105 (328 vs 672 B), `func_8002E7A8` 161 (412 vs 680 B), `func_80033F04` 108 (780 vs 696 B), `func_8004AF28` 100 (720 vs 696 B),
 `func_8004E490` 135, `func_8004E750` 134, `func_8004EA10` 134, `func_8004ECD0` 136 (all ~680 vs 704 B), `func_80040818` 125 (760 vs 724 B),
 `func_8004FF14` 120 (768 vs 724 B), `func_80049470` 122 (816 vs 764 B), `func_8004F150` 152, `func_8005A874` 63, `func_8005B98C` 191 (32 vs 772 B),
-`func_8003A918` 136, `func_8004F8BC` 121, `func_8004FBE8` 107, `func_8005C9BC` 122, `func_80051BE4` 163, `func_800238B4` 148,
+`func_8003A918` 136, `func_8004F8BC` 121, `func_8004FBE8` 107, `Hud_draw_life_gauge` 122, `func_80051BE4` 163, `func_800238B4` 148,
 `func_80033A28` 207 (276 vs 856 B), `func_80048EA4` 133, `func_80037FB4` 148, `Nearobj_pick_nearest` 134, `func_80027F78` 176, `func_80058F18` 54 (940 vs 996 B).
 Each has real differences in register allocation, frame size or loop shape; none is a pointer/struct shape D7 would unlock.

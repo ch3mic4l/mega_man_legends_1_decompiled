@@ -69,7 +69,7 @@ s32 func_80042238(u8 *rec);
 /* Phase 0 of the scene transition that a door starts (the scene record D_800C4C48, which func_800485E4 dispatches on its byte +4 = 0; byte +5 is the step): step 0 sets bits 0 and 1 (|= 3) of the player's flag byte +6, runs
  * func_8002EE90(8, 0x80) and steps on; step 1 (also reached by falling through from step 0) waits for func_80042238 on the player to answer nonzero, then copies the
  * word D_8008A9D4[(s16)h10 >> 10] of the request record into D_800BC7F0, points the record's +0xA4 at D_8008A9F4, clears its word +0xC and step byte +5, and
- * moves byte +4 on to the next phase (func_80048704, the next stop). Any other step does nothing. */
+ * moves byte +4 on to the next phase (Scene_door_phase1, the next stop). Any other step does nothing. */
 void func_80048620(u8 *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     Stg_req *req = D_800C3558;
@@ -100,19 +100,14 @@ void func_8001E6C0(s32 x, s32 y, s32 z);
 void func_8001EC0C(void);
 void func_8001F070(void);
 
-/* Phase 1 of the scene transition that a door starts (the scene record D_800C4C48 through func_800485E4, byte +4 = 1; byte +5 is the step, 14 steps, most of them
- * advance it by one when their condition holds). Steps 0 and 8 place the player at the saved position that the request record names (0: its pos with the heading
- * h10, 8: its dst with the heading ang, after D_800BC7F0 is set from D_8008A9E4 like func_80048620 does for D_8008A9D4): func_8001E6C0 on the point, player kind 3 and
- * byte +9 = 1, and the saved position (+0x438: x and z moved 64/4096 of a turn's sine and cosine along the heading, y as is or one below), fixed-point copy
- * (+0x428), heading (+0x442) and animation byte (+0x448 = 0x30); steps 1 and 9 raise scene flag 0x7B1; 2 and 10 wait for flag 0x7B2 to clear and advance the
- * player's byte +9 (step 2 also clears the record's byte +0xA); 3 and 11 run func_80048A9C; 4 and 12 clear flag 0x7B1; 5 waits for flag 0x7B2 to clear and sets
- * the request's mode 1, byte +0x19 = 10, byte +0x18 = 2; 6 waits for mode 2, 7 for flag 0x7B2 clear and sets mode 3; 8 also waits for mode 0; 13 waits for
- * flag 0x7B2 clear, clears 0x7B0, sets 0x7B3 and moves the record on to phase 2 (byte +4 + 1, step 0). Every call ends with func_8001EC0C and func_8001F070. */
-void func_80048704(u8 *rec) {
+/* Door transition phase 1. Place the player at the request's entry and destination points.
+ * Coordinate the fades through the scene flags and load request, then advance to phase 2.
+ * Run the camera updates after each step. */
+void Scene_door_phase1(u8 *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     Stg_req *req = D_800C3558;
-    /* s16 kept: widening `c` to s32 gives 26 differing lines (formlint) */
-    s16 c;
+    /* s16 kept: widening `z_offset` to s32 gives 26 differing lines (formlint) */
+    s16 z_offset;
 
     switch (rec[5]) {  /* PS1-layout: the step byte +5 */
     case 0:
@@ -121,11 +116,11 @@ void func_80048704(u8 *rec) {
         pl->f09 = 1;
         pl->savedPos.x = req->pos[0] + (rsin((s16)req->h10) * 64 >> 12);
         pl->savedPos.y = pl->pos.y;
-        c = rcos((s16)req->h10) * 64 >> 12;
+        z_offset = rcos((s16)req->h10) * 64 >> 12;
         pl->savedRot.x = 0;
         pl->savedRot.z = 0;
         pl->f448 = 0x30;
-        pl->savedPos.z = req->pos[2] + c;
+        pl->savedPos.z = req->pos[2] + z_offset;
         pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
         pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
         pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
@@ -166,11 +161,11 @@ void func_80048704(u8 *rec) {
             pl->f09 = 1;
             pl->savedPos.x = req->dst[0] + (rsin((s16)req->ang) * 64 >> 12);
             pl->savedPos.y = req->dst[1] - 1;
-            c = rcos((s16)req->ang) * 64 >> 12;
+            z_offset = rcos((s16)req->ang) * 64 >> 12;
             pl->savedRot.x = 0;
             pl->savedRot.z = 0;
             pl->f448 = 0x30;
-            pl->savedPos.z = req->dst[2] + c;
+            pl->savedPos.z = req->dst[2] + z_offset;
             pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
             pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
             pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
@@ -215,7 +210,7 @@ extern u8 D_800A395C[]; /* outside the gp window; [] keeps absolute addressing *
 void func_80042314(u8 *);
 void func_80039820(void);
 
-/* Phase 2 of the door transition (called by func_80048704): hands the player's record to func_80042314, clears its bytes +8..+0xB (kind, f09), sets D_800A395C to 1, calls func_80039820 (the
+/* Phase 2 of the door transition (called by Scene_door_phase1): hands the player's record to func_80042314, clears its bytes +8..+0xB (kind, f09), sets D_800A395C to 1, calls func_80039820 (the
  * camera is put on the player) and func_8001DCD0 with 0x7B3 (a sound request), and ends the transition record (its first byte is 0).
  * The original clears +8..+0xB with one word store and writes D_800A395C by its absolute address (an [] extern: the scalar is $gp-relative at
  * -G32); four byte stores of PL_WORK give 112 B against 92. */
@@ -233,10 +228,10 @@ void func_80048A40(u8 *rec) {
 extern u8 D_8008AA04[]; /* per stage number: the frame count that step 3 of the fade waits for */
 extern u16 D_800C0F96[]; /* a row of Game_work: set from the player's halfword +0x124 while the fade runs, cleared when it is over */
 
-/* Step 3 / 11 of func_80048704 (the record's byte +0xA is its own step; the word +0x10 is a frame counter that another routine counts up): clears D_800C0F96, then
+/* Step 3 / 11 of Scene_door_phase1 (the record's byte +0xA is its own step; the word +0x10 is a frame counter that another routine counts up): clears D_800C0F96, then
  * step 0 reads the number of frames to wait from D_8008AA04 by the stage number into byte +0xB, sets 0x20 in the player's byte +0xBD and goes to step 1; step 1 copies
  * the player's halfword +0x124 to D_800C0F96 and finishes once the counter is 0x25 or more; steps 2 and 3 are the same with the wait taken from byte +0xB (step 2 sets
- * the +0xBD bit and goes on to 3, step 3 finishes once byte +0xB is below the counter). Finishing moves the record to the next step of func_80048704 and its step
+ * the +0xBD bit and goes on to 3, step 3 finishes once byte +0xB is below the counter). Finishing moves the record to the next step of Scene_door_phase1 and its step
  * +0xA on, clears D_800C0F96 again, and replaces the +0xBD bit 0x20 by 0x40. */
 void func_80048A9C(u8 *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -8730,7 +8725,7 @@ void func_8005C24C(s32 value) {
 typedef struct {
     u8 flags; /* bit 0 = update, bit 1 = draw */
     u8 pad1[7];
-    s8 frame;    /* 0x08: record 0: the blink frame, 0..11 (func_8005C9BC) */
+    s8 frame;    /* 0x08: record 0: the blink frame, 0..11 (Hud_draw_life_gauge) */
     s8 steps;    /* 0x09: record 0: the steps left of the gauge's open/close animation */
     u8 padA[2];
     u8 blink;    /* 0x0C: record 0: draw the blink sprite (1: once) */
@@ -8914,7 +8909,7 @@ void func_8005C2B8(void) {
         func_8005C720((u8 *)HREC(0));
     }
     if (HREC(0)->flags & 2) {
-        func_8005C9BC((u8 *)HREC(0));
+        Hud_draw_life_gauge((u8 *)HREC(0));
     }
     if (D_800B5321[0] != 0 && (HREC(1)->flags & 2)) {
         func_8005CCF4((u8 *)HREC(1));
@@ -9053,13 +9048,11 @@ typedef struct {
 extern HudGaugeBlk D_8008D37C[];
 extern u8 D_8008D570[], D_8008D5E8[], D_8008D5FC[]; /* sprite records (PS1-layout, 0x14 bytes each; the gauge blocks are 5 of them, 100 bytes apart) */
 
-/* Draws the HUD life gauge of `obj` (a HudRec) each frame: sets bit 0 of D_80098B18, steps the frame (+8) and draws its sprite while
- * +0xC is set, picks the gauge block from the state +0xD (counting +9 down through D_8008D7C8 / D_8009802C), draws the block's
- * sprites around D_800B5260 >> 4 and then the fill of D_800B521E (one D_8008D5E8 per 16 units, a D_8008D5FC for the rest).
- * Called by func_8005C2B8 when its record's flag bit 1 is set. */
-void func_8005C9BC(u8 *obj) {
+/* Draw the life gauge for the HUD record. Update the blink and gauge animation, then draw
+ * the frame at the height implied by maximum life and fill it in 16-unit segments. */
+void Hud_draw_life_gauge(u8 *obj) {
     HudRec *rec = (HudRec *)obj;
-    s32 x, y, block, top, low_y, units, remainder, i;
+    s32 x, y, sprite_set, gauge_height, gauge_top_y, full_segments, partial_segment, i;
 
     D_80098B18 |= 1;
     if (rec->own_pos != 0) {
@@ -9082,41 +9075,41 @@ void func_8005C9BC(u8 *obj) {
     switch (rec->gauge) {
     case 0:
     default:
-        block = 0;
+        sprite_set = 0;
         break;
     case 1:
-        block = 4;
+        sprite_set = 4;
         break;
     case 2:
-        block = D_8008D7C8[rec->steps];
+        sprite_set = D_8008D7C8[rec->steps];
         if (--rec->steps == 0) {
             rec->gauge = 1;
         }
         break;
     case 3:
-        block = D_8009802C[rec->steps];
+        sprite_set = D_8009802C[rec->steps];
         if (--rec->steps == 0) {
             rec->gauge = 0;
         }
         break;
     }
-    top = ((s16)D_800B5260[0] >> 4) * 5 - 10;
-    low_y = (s16)(y - top); /* NEEDED: the asm sign-extends the difference (without the cast: 42 differing lines, 824 -> 816 B) */
-    func_8005D298((u8 *)&D_8008D37C[block].spr[0], (s16)x, low_y, 0);
-    func_8005D298((u8 *)&D_8008D37C[block].spr[2], (s16)x, (s16)y, 0);
-    func_8005D298((u8 *)&D_8008D37C[block].spr[1], (s16)x, low_y, (u16)(D_8008D37C[block].spr[1].size | ((u32)top << 8)));
-    func_8005D298((u8 *)&D_8008D37C[block].spr[3], (s16)x, (s16)y, 0);
+    gauge_height = ((s16)D_800B5260[0] >> 4) * 5 - 10;
+    gauge_top_y = (s16)(y - gauge_height); /* NEEDED: the asm sign-extends the difference (without the cast: 42 differing lines, 824 -> 816 B) */
+    func_8005D298((u8 *)&D_8008D37C[sprite_set].spr[0], (s16)x, gauge_top_y, 0);
+    func_8005D298((u8 *)&D_8008D37C[sprite_set].spr[2], (s16)x, (s16)y, 0);
+    func_8005D298((u8 *)&D_8008D37C[sprite_set].spr[1], (s16)x, gauge_top_y, (u16)(D_8008D37C[sprite_set].spr[1].size | ((u32)gauge_height << 8)));
+    func_8005D298((u8 *)&D_8008D37C[sprite_set].spr[3], (s16)x, (s16)y, 0);
     if (D_800B521E[0] > 0) {
-        units = D_800B521E[0] >> 4;
-        remainder = D_800B521E[0] - units * 16;
-        for (i = 0; (u32)i < (u32)units; i++) {
+        full_segments = D_800B521E[0] >> 4;
+        partial_segment = D_800B521E[0] - full_segments * 16;
+        for (i = 0; (u32)i < (u32)full_segments; i++) {
             func_8005D298(D_8008D5E8, (s16)x, (s16)(y - i * 5), 0);
         }
-        if (remainder != 0) {
-            func_8005D298(D_8008D5FC, x, (s16)(y - units * 5), 0);
+        if (partial_segment != 0) {
+            func_8005D298(D_8008D5FC, x, (s16)(y - full_segments * 5), 0);
         }
     }
-    func_8005D298((u8 *)&D_8008D37C[block].spr[4], x, (s16)(y - top), (((top + 0x10) << 8) | 0x10) & 0xFF10);
+    func_8005D298((u8 *)&D_8008D37C[sprite_set].spr[4], x, (s16)(y - gauge_height), (((gauge_height + 0x10) << 8) | 0x10) & 0xFF10);
 }
 
 #ifdef NON_MATCHING
@@ -9126,13 +9119,13 @@ extern u8 D_80089A8C[]; /* 12-byte records, the shift at +0 */
 extern u8 D_8008D610[], D_8008D624[], D_8008D638[], D_8008D660[], D_8008D674[]; /* sprite records (PS1-layout, 0x14 bytes each) */
 extern u16 D_8008D640[], D_8008D668[];
 
-/* The twin of func_8005C9BC for a second gauge of the HUD record `rec` (+0xE set: the position is at +0x14, +0x16, else (0x118, 0xBE); +0xD set: +0x1A is
+/* The twin of Hud_draw_life_gauge for a second gauge of the HUD record `rec` (+0xE set: the position is at +0x14, +0x16, else (0x118, 0xBE); +0xD set: +0x1A is
  * added to y): sets bit 1 of D_80098B18, draws D_8008D610, then, from Player_work (+0x170 selects the record,
  * its byte +0x4F5 the entry of D_80089EAC's table, its halfword +0x4FA the second quantity) the filled part of the bar: D_8008D638 and its successor for the
  * remainder, D_8008D660 for the value, D_8008D674 when the entry is 0x7FFF; and D_8008D624 at the end. */
 void func_8005CCF4(u8 *arg0) {
     s32 unused[2]; /* Original sibling: func_80062118 (same file, the same 0x38 frame) leaves exactly sp+0x10..0x17 unused,
-                    * this function's slot; the twin func_8005C9BC leaves it unused too. */
+                    * this function's slot; the twin Hud_draw_life_gauge leaves it unused too. */
     s32 x, y, h, v, x2;
     s32 i, r, t, sh;
     u8 *p;
