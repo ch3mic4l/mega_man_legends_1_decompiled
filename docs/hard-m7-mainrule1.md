@@ -56,7 +56,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_800137D4` | `game.c` | 188 | 8 (mainninth1) | mainninth1 | a0/a1 register swap | - | y | excluded: regalloc dead end |
 | `func_80015DB4` | `game_800155A4.c` | 308 | 8-18 (mainninth1) | mainninth1 | a0/a1 swap plus reload | - | n | excluded: regalloc dead end |
 | `func_80039E50` | `game_80037534.c` | 348 | 8 (card-t9zy) | mainold1,mainretry3,mainninth1,mainnear1,card-t9zy | cc1 hoists CAMW(0xC) load above the 0x200 stores | - | y | excluded: scheduling, reorder already tried, not R10 |
-| `func_80020A4C` | `game_800203A8.c` | 360 | 8 (mainfourth1) | mainretry3,mainfourth1,lane6 | stack-local store order and move s2,v0 | - | n | excluded: no ruling covers it |
+| `Map_window_draw` | `game_800203A8.c` | 360 | 8 (mainfourth1) | mainretry3,mainfourth1,lane6 | stack-local store order and move s2,v0 | - | n | excluded: no ruling covers it |
 | `func_80037FB4` | `game_80037534.c` | 880 | 8 not linkable (mainuntried3) | mainretry5,mainretry4,mainuntried3 | frame and vector/trig registers; 8-line form needs scalar extern for array | - | n | excluded: scalar extern for array (UB), regalloc |
 | `func_80031D5C` | `game_80031618.c` | 112 | 9 lines | mainold1,mainseventeenth1,mainsmall1 | result in v1 vs a2/a3 regalloc | - | y | excluded: regalloc |
 | `func_80028DE0` | `game_800203A8.c` | 432 | 10 (mainuntried1) | mainretry3,mainuntried1,farmhits26 | do-while(0) wrapper and literal pointer, instruction order | - | n | excluded: device (do-while(0), C5) |

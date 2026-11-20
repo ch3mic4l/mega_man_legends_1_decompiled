@@ -285,7 +285,7 @@ void func_800221E0(void);
 /* Draws the nonzero tiles in the scratchpad map window for scene mode 1.
  * Loads its GTE translation, resets the D_8009886C queue count, and culls each cell.
  * Then clears the overlapping bitmap bits and draws the queued tiles. */
-void func_80020A4C(void) {
+void Map_window_draw(void) {
     s32 col, row, first_col, col_end, first_row, row_end;
     SVECTOR pos;
 
@@ -1423,7 +1423,7 @@ extern u16 D_800C0DE6[]; /* halfwords outside the gp window ([] keeps lui addres
 extern u8 D_80097C90[], D_800C0DC0[], D_8009CF88[]; /* D_8009CF88: 32 slots of 0x10C bytes (PS1-layout) */
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[];
 extern u8 D_800C4C48[];
-void func_80020A4C(void);
+void Map_window_draw(void);
 void func_80020BB4(void);
 void func_800272D0(s32 x, s32 y, s32 w, s32 h);
 void func_80023C08(void);
@@ -1433,7 +1433,7 @@ void func_80023C08(void);
 
 /* The frame's scene draw step, unless D_80098824 is set: loads the GTE rotation matrix and translation from the eight scratchpad words at 0x08..0x24
  * (a handwritten function in the original), clears D_80098A08 and D_800989AC, copies the byte D_800C0DE6 to scratchpad 0x75 (the mode), copies one
- * block of D_80097C90 to scratchpad 0x1D0 and runs func_80020A4C (mode 1) or func_80020BB4, timing it into D_800D9BE8. It then reloads the matrix,
+ * block of D_80097C90 to scratchpad 0x1D0 and runs Map_window_draw (mode 1) or func_80020BB4, timing it into D_800D9BE8. It then reloads the matrix,
  * projects the position at slot +0xAC of every live slot of the 32-slot pool D_8009CF88 (flag bit 0, byte +2 = 0x33, byte +3 = 0xFE) with RTPS and, when
  * its depth is positive, calls func_800272D0 with the screen x, y and the slot's bytes +0xA and +0xB doubled. Then it rotates the vector at
  * D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's word + 0x172 and the word at 0x7C (0x02000000, or 0 while
@@ -1459,7 +1459,7 @@ void func_800238B4(void) {
     func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 1);
     D_800D9BE4[0] = VSync(1);
     if (SP_U8(0x75) == 1) {
-        func_80020A4C();
+        Map_window_draw();
     } else {
         func_80020BB4();
     }

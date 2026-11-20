@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are scratchpad offsets, ps1ram offsets, record sizes and expected values derived from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80020A4C` (src/main/game_800203A8.c): the tile map's draw step for mode 1. The expectation comes from
- * the original asm, read instruction by instruction (func_80020A4C.s of the matching build's split); S is the scratchpad:
+/* Equivalence test of the FUNCTIONAL `Map_window_draw` (src/main/game_800203A8.c): the tile map's draw step for mode 1. The expectation comes from
+ * the original asm, read instruction by instruction (Map_window_draw.s of the matching build's split); S is the scratchpad:
  *
  *   - D_8009886C = 0; the GTE translation (control registers 5, 6, 7) is loaded from the words S+0x30, S+0x34, S+0x38; the stack vector's pad
  *     is 0x320 and its vy is never written (not checked);
@@ -33,7 +33,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80020A4C(void);
+void Map_window_draw(void);
 
 #define MAP_A 0x00188000u
 #define MAP_B 0x001A8000u
@@ -206,7 +206,7 @@ static void fill_maps(int mode) {
 }
 
 static void report(const char *name, const char *what, int a, int b) {
-    fprintf(stderr, "func_80020A4C(%s): %s: got %d, want %d\n", name, what, a, b);
+    fprintf(stderr, "Map_window_draw(%s): %s: got %d, want %d\n", name, what, a, b);
 }
 
 /* One call. `fillmode` picks the map content; the scratchpad is set from the arguments */
@@ -252,7 +252,7 @@ static void run_case(const char *name, u32 x0, u32 y0, u32 x1, u32 y1, u32 width
     memset(got, 0, sizeof(got));
     ft_hook_Map_cell_cull = hook_cull;
     ft_hook_func_800221E0 = hook_drain;
-    func_80020A4C();
+    Map_window_draw();
     ft_hook_Map_cell_cull = NULL;
     ft_hook_func_800221E0 = NULL;
 
@@ -312,7 +312,7 @@ static void literal(void) {
     cull_clear_ok = drain_clear_ok = 1;
     ft_hook_Map_cell_cull = hook_cull;
     ft_hook_func_800221E0 = hook_drain;
-    func_80020A4C();
+    Map_window_draw();
     ft_hook_Map_cell_cull = NULL;
     ft_hook_func_800221E0 = NULL;
 
@@ -322,7 +322,7 @@ static void literal(void) {
         s32 x = 2 + col, y = 3 + row;
         if (got[i].x != x || got[i].y != y || got[i].tile != col + row * 4 + 1 || got[i].vx != x * 512 - 0x7F00 ||
             got[i].vz != y * 512 - 0x7F00 || got[i].pad != 0x320) {
-            fprintf(stderr, "func_80020A4C(literal): call %d x=%d y=%d tile=%d vx=%d vz=%d\n", i, got[i].x, got[i].y, got[i].tile, got[i].vx,
+            fprintf(stderr, "Map_window_draw(literal): call %d x=%d y=%d tile=%d vx=%d vz=%d\n", i, got[i].x, got[i].y, got[i].tile, got[i].vx,
                     got[i].vz);
             ok = 0;
         }
@@ -333,7 +333,7 @@ static void literal(void) {
     FT_CHECK(got[5].x == 4 && got[5].y == 4 && got[5].tile == 7 && got[5].vx == -30464 && got[5].vz == -30464);
 }
 
-void functest_func_80020A4C(void) {
+void functest_Map_window_draw(void) {
     static const u32 B[] = {0, 1, 2, 7, 8, 100, 127, 128, 200, 247, 248, 250, 254, 255};
     u8 save_sp[SPN];
     u32 save_dcount;

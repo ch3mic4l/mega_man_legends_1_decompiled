@@ -242,7 +242,7 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800485E4.c", "func_8005CCF4", "real"), ("src/main/game_800485E4.c", "func_8005C978", "real"), ("src/main/game_800485E4.c", "Hud_draw_object_bar", "real"),
                     ("src/main/game_800485E4.c", "Hud_draw_stage_health_bar", "real"),
     # mainretry5 fixture entries retained from lane4.
-    ('src/main/game_800203A8.c', 'func_80020A4C', 'real'),
+    ('src/main/game_800203A8.c', 'Map_window_draw', 'real'),
     ('src/main/game_800203A8.c', 'func_80020BB4', 'real'),
     ('src/main/game_800203A8.c', 'func_80023C08', 'real'),
     ('src/main/game_800203A8.c', 'func_800272D0', 'real'),

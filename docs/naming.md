@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80020A4C` | `Map_window_draw` (was `func_80020A4C`) | func | Called by func_800238B4 for scene draw mode 1. Culls the nonzero tiles in the scratchpad window via Map_cell_cull, clears the overlapping bitmap bits and drains the draw queue. |
 | `0x80015FE8` | `Start_menu_state` (was `func_80015FE8`) | func | D_80082114[4] is the START path out of Game_play_state. Its per-frame dispatcher func_8005EC34 reaches Start_choice_list_step through D_8008DBB0. |
 | `0x80016528` | `Map_view_state` (was `func_80016528`) | func | D_80082114[7] is the SELECT path when the stage map flag is set. Calls Map_view_reset and Map_view_update, then resumes play on a close input. |
 | `0x8001663C` | `Island_map_screen_state` (was `func_8001663C`) | func | D_80082114[8] is the other SELECT path out of Game_play_state. Stages CD files and runs Island_map_reset and Island_map_step. |
@@ -2108,7 +2109,7 @@ The overlay functions converted by m7-sweep87 (st00 TitleCtl handlers and state 
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x80021834` | `Map_cell_cull` (was `func_80021834`) | func | behaviour: MATCHING; for one map cell (x, y, tile) the map walk func_80020BB4 and its quadrant loops func_80021258 / func_80021548 hand it: sets the point's height from the tile, rotates it with the GTE, drops it outside the depth limit (scratchpad 0x76) or the depth-scaled reach, then sends a negative tile to func_8002196C or sets the tile's bit in one of the two bitmaps at STAGE_CLEAR_LOW_FIRST by depth; locals `mac` (the rotated point), `reach` (the depth over 4, then the reach). The bitmaps' meaning for the drawer is not established, so they keep their memmap name |
-| `0x80020A4C` | `Map_window_draw` (proposed; `func_80020A4C` kept) | func | MATCHING (m7-solsw6 r1): scene mode 1 draws the nonzero tiles of the scratchpad map window through `Map_cell_cull`, clears overlapping bitmap bits and drains the tile queue. Rename deferred because its PC fixture and doubles are outside this worker's source pool; globals keep their shared names. |
+| `0x80020A4C` | `Map_window_draw` (applied in m7-mainname3 r1) | func | Initially deferred in m7-solsw6 r1 because its PC fixture and doubles were outside that worker's source pool. |
 
 ### The sweep88 conversions (m7-sweep88 r1, 2026-10-25): names kept
 The overlay functions converted by m7-sweep88 (the st15/st18/st1e init handlers `func_80100FF0`, `func_80101644`, `func_8010227C`, `func_80102A88`, the st1e trigger handlers `func_80102134`, `func_80102940`, st0e `func_80100BAC`, st0c `func_801008FC`, the queued-object runners st04 `func_80101F58` and st09 `func_80100BF0`) got a block comment and readable parameters and locals (`rec`, `entry`, `scene_rec`). **None is renamed**: each is a state handler or runner reached through a handler table whose owner is not read yet.

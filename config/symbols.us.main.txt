@@ -372,3 +372,4 @@ Moji_answer_marked_index = 0x80098851;
 Start_menu_state = 0x80015FE8; // type:func
 Island_map_screen_state = 0x8001663C; // type:func
 Map_view_state = 0x80016528; // type:func
+Map_window_draw = 0x80020A4C; // type:func

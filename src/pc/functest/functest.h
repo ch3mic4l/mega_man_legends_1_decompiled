@@ -55,7 +55,7 @@ void functest_Model_table_entry(void);
 void functest_func_800176DC(void);
 void functest_func_80017734(void);
 void functest_func_8001782C(void);
-void functest_func_80020A4C(void);
+void functest_Map_window_draw(void);
 void functest_func_80020BB4(void);
 void functest_func_800179FC(void);
 void functest_Stage_copy_halfwords(void);

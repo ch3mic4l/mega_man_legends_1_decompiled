@@ -59,7 +59,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_8001E968` | `main/game_8001DDE4` | 26 | 384 / 384 | `hard-m7-mainninth1.md:14` | excluded: device-bound: nested empty do wrappers (docs/hard-m7-mainninth1.md:14) |
 | `func_8001FE38` | `main/game_8001FE38` | 73 | 1344 / 1348 | `hard-ptrorder.md:170` | excluded: over 1,000 B |
 | `func_800203A8` | `main/game_800203A8` | 131 | 1048 / 1104 | `hard-m7-mainsixth1.md:12` | excluded: over 1,000 B |
-| `func_80020A4C` | `main/game_800203A8` | 10 | 356 / 360 | `hard-m7-mainfourth1.md:9` | eligible |
+| `Map_window_draw` | `main/game_800203A8` | 10 | 356 / 360 | `hard-m7-mainfourth1.md:9` | eligible |
 | `func_80020BB4` | `main/game_800203A8` | 120 | 1712 / 1700 | `hard-m7-mainfourth1.md:10` | excluded: over 1,000 B |
 | `func_8002196C` | `main/game_800203A8` | 24 | 420 / 424 | `hard-m7-mainninth1.md:15` | excluded: UB: uninitialized GTE input stack word(s) (docs/hard-m7-mainninth1.md:15; docs/hard-m7-mainfourth1.md:11) |
 | `func_80021B14` | `main/game_800203A8` | 433 | 32 / 1740 | `hard-m7-maintwentysecond1.md:7` | excluded: over 1,000 B |
@@ -248,7 +248,7 @@ The measured inventory above is the immutable starting snapshot; end figures bel
 | `func_8001E4C4` | 6 | 6 | 140 / 140 | Baseline two-table walk retained. Natural for/while counters tie; indexed tables and postincrement byte loads are worse. Saved-register assignment differs. |
 | `func_8003EEC0` | 6 | 6 | 712 / 712 | Baseline retained. Full typed actor is 43 lines / 724 B, typed aim subrecord 63 / 728 B; positive short-circuit test ties. Call delay slot and relocation labels differ. |
 | `func_8001782C` | 8 | 7 | 52 / 52 | Reversed end comparison; register allocation remains. Complement spelling gives 7 lines but 44 B / score 625, so not retained. |
-| `func_80020A4C` | 10 | 10 | 356 / 360 | Baseline retained. Real typed scratchpad window is 49 / 352 B; initializing pad before GTE call 11 / 356 B. Stack pad store and first bound load timing remain. |
+| `Map_window_draw` | 10 | 10 | 356 / 360 | Baseline retained. Real typed scratchpad window is 49 / 352 B; initializing pad before GTE call 11 / 356 B. Stack pad store and first bound load timing remain. |
 | `func_8002CB18` | 18 | 18 | 196 / 196 | Baseline retained. Typed record cursor gives 41 / 160 B, typed tail 36 / 164 B; unsigned packed loads tie. Independent queue/callback fixture committed first, 2,066,697 checks; angle-shift and store-order mutants killed. |
 | `Stage_choice_increment` | 21 | 6 | 132 / 132 | Typed 128-word row and explicit choice increment. Only address-add operand order plus relocation labels differ. Existing fixture passes 98,562 checks. Twin `Stage_choice_set` already uses the row form; its cancelling-index form remains excluded. |
 | `func_800267AC` | 22 | 22 | 416 / 416 | Baseline retained. Typed 12-byte records tie; typed scratch vector 34 / 416 B, named model LODs 33 / 420 B, nested depth branches 34 / 408 B. Saved mask/group registers and prologue scheduling differ. Independent GTE/callback fixture committed first; 411,103 checks, both threshold-equality and bitmap-clear mutants killed. |
@@ -313,7 +313,7 @@ No compiler setting, real signature, or excluded function is changed.
 | 5 | `func_8001E4C4` | 6 | 140 / 140 |
 | 6 | `func_8003EEC0` | 6 | 712 / 712 |
 | 7 | `func_8001782C` | 8 | 52 / 52 |
-| 8 | `func_80020A4C` | 10 | 356 / 360 |
+| 8 | `Map_window_draw` | 10 | 356 / 360 |
 | 9 | `func_8002CB18` | 18 | 196 / 196 |
 | 10 | `Stage_choice_increment` | 21 | 132 / 132 |
 | 11 | `func_800267AC` | 22 | 416 / 416 |
