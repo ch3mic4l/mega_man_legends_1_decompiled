@@ -1545,7 +1545,16 @@ Scratch: ignored `build/pc/sr114/`; the same card-attack card and presses below 
   80 route's x -376..232 above is a different route and window). A step that keeps the line south (between 79's and 84's bearings)
   or north of the origin, and does not end the fight's later positioning, has not been found.
 
-## P-S117: the attack win card at 80, the boss with no hit, held (m7-segroute117, m7-segroute117fix)
+## P-S117: the attack win card at 80, the boss with no hit (m7-segroute117, m7-segroute117fix; retired in m7-e7retire1)
+
+**Retired (m7-e7retire1, user ruling 2026-11-19).** The live `pieces` wear may differ when the saved piece bytes match and every
+child card replays. With that ruling the 80 route below is the card again (`config/pc_play_attack_unforged.press`, commit
+`7497a55e3`, a revert of `c7eee75ee` with the header's passes corrected: RIGHT 8 at 32150, RIGHT+CROSS 8 at 32152). It saves at
+38201 at 80 of 80 (was 62), so E7 is retired and its Continue gives +0. `tools/statecmp.py state old62/probe.log@38200
+new80/probe.log@38200 --cards OLD.mcd NEW.mcd --children RESULTS.json --card card-attack-unforged-win` holds: hp, rand_calls and
+pieces differ; the saved piece states (image +0x480..+0x127F) are equal; all 7 children pass in the tip's release check (figures
+in the m7-e7retire1 report). The history below is the record from before the ruling.
+
 
 `card-attack-unforged-win` (`config/pc_play_attack_unforged.press`, from `card-attack`) saves at 62 of 80 (P-S112: three hits,
 32021 -10, 32076 -4, 32123 -4). m7-segroute117 found a route that saves it at **80 of 80** (same save pass 38201), but
