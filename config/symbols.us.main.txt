@@ -341,3 +341,7 @@ Title_step_scene_hold = 0x800136B8; // type:func
 Thread_load_slot_program = 0x80012FEC; // type:func
 Title_start_scene = 0x800135DC; // type:func
 Thread_reload_current_program = 0x800130D0; // type:func
+StgFx_init_scaled_sprite = 0x800450B0; // type:func
+StgFx_init_animated_sprite = 0x80044AEC; // type:func
+StgFx_animated_sprite_handlers = 0x8008A250;
+StgFx_scaled_sprite_handlers = 0x8008A288;
