@@ -65,10 +65,13 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
   original does; its PC branch is defined field accesses, or sets the value the FUNCTIONAL body and functest use. Its comment names
   the ruling. One macro per access shape, reused (a record-specific name is an alias of a `ps1ops.h` shape), not one per function.
   The marker is `/* FAKEMATCH(ps1-split[, <other classes>], edited body): ... */`, the functest stays registered and passes (it runs
-  the PC branch). The body holds **no hand cast** of an address (`(T *)&x`), of a byte-offset view (`(T *)((u8 *)x + K)`), no
-  constant-stepped byte pointer (`(u8 *)x + K`), no D14/D16/`cast-read` site and no local read but never set outside a split
-  macro, and calls at least one (devicelint D17, `tools/fakematch.py --check`). Macros so far: `PS1_GET_HALF_PAIR_WORD`,
-  `PS1_GET_BYTE_QUAD_WORD`, `PS1_UNSET_LOCAL` (`include/ps1ops.h`). The PC build never compiles the UB; `make check` proves the
+  the PC branch). The body holds **no hand cast**: no access through a pointer cast (`*(T *)&x`, `*(T *)(p + K)`, T not
+  char/void), no scalar pointer cast of an address (`(u32 *)&x`, a width view), no D14/D16/`cast-read` site and no local read but
+  never set outside a split macro, and calls at least one (devicelint D17, `tools/fakematch.py --check`). A typed sub-record view
+  (`(StgSub *)((u8 *)r + K)`, `(SVECTOR *)&rec->pos`) is left to the view rulings. Macros so far (`include/ps1ops.h`):
+  `PS1_GET_HALF_PAIR_WORD`, `PS1_GET_BYTE_QUAD_WORD`, `PS1_OR_HALF_PAIR_WORD`, `PS1_GET_WORD_HI_S16`, `PS1_GET_WORD_HI_U16`,
+  `PS1_AND_WORD_LO_U16`; an unset local uses the existing `PS1_RESIDUE` (`include/ps1ptr.h`, registered there). Reuse one before
+  adding one. A pad lane a word store proves becomes a named field first (stored-lane ruling). The PC build never compiles the UB; `make check` proves the
   PS1 bytes. Other allowed classes combine with it (each named in the marker).
 - Never a FAKEMATCH, these stay FUNCTIONAL (a ruling calls them UB): any form above written by hand (cast word stores or reads over
   narrower fields `D14`, `D16`, `cast-read`; the StgRec +0x15C union `f15C-union`; an unset local `unset-local`: only `ps1-split`
