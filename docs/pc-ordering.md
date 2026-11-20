@@ -258,7 +258,7 @@ the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `func_8005E
   `func_80018850` and `func_80018BB8` above; all three of those also use `D_800991D8`).
 - **Main, link math plus scratch `0x3C`:** `func_80024F30`, `func_8002B644`. **Functions that only name scratch `0x3C` / `0x70` without both masks in the scan** (they may link by another form): `func_80021B14`, `func_8002235C`,
   `func_80023EA8`, `func_80025900`, `func_80026B04`, `func_800289A0`, `func_80029608`, `func_80029C18`, `func_8002A6E8`, `func_8002AEE4`,
-  `func_8002C0C4`, `Effect_draw_queued_billboard`, `func_8002D50C`, `func_8002D9A0`, `func_8002E3D0`, `func_8002D464`, `func_8002D4B8`, `func_8005BCE4`.
+  `func_8002C0C4`, `Shadow_draw_queued_quad`, `func_8002D50C`, `func_8002D9A0`, `func_8002E3D0`, `func_8002D464`, `func_8002D4B8`, `func_8005BCE4`.
 - **Main, link math through scratch `0x70` only, or with no recognised buffer word:** `func_80022A94`, `func_8002466C`, `func_8002626C`
   (scratch `0x70`), `func_8003A918`, `func_800441CC` (none).
 - **Overlays (all `INCLUDE_ASM`):** st00 `80100614`; st01 `80100A70`; st02 `8010032C`, `8010469C`, `8010592C`; st05 `80102944`; st09

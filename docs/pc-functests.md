@@ -153,7 +153,7 @@ compare, the mask re-read no callee observes, `s16` / `u16` truncation, an `s16`
 `Actor_anim_request`); 20,166 checks).
 
 **ptrorder-t** (r1, r2; the renderers whose primitive link the C wrote with the bit-field `setlen` / `addPrim`, which keeps the slot's top byte, where the asm stores
-whole words: `addPrimLen` / `addPrimsLen` in `libgpu.h`): `func_80029608` (9,145 checks), `func_80029C18` (8,526), `func_8002A6E8` (9,164), `Effect_draw_queued_billboard` (9,197) and
+whole words: `addPrimLen` / `addPrimsLen` in `libgpu.h`): `func_80029608` (9,145 checks), `func_80029C18` (8,526), `func_8002A6E8` (9,164), `Shadow_draw_queued_quad` (9,197) and
 `func_8002D50C` (9,150) have the stage21 rule's tests (`rendtest.h`, on `meshtest.h`'s GTE closed forms and `linktest.h`'s scene set-up): a complete literal image of
 everything the function changes (regions plus all 64 GTE registers), built from the row's own numbers and a closed-form GTE, never from the C or the model; an
 independently traced asm model and the real C, both run from the same snapshot and compared to it; all 2 MiB of `ps1ram` and the whole scratchpad outside the listed
@@ -161,7 +161,7 @@ regions unchanged; controls: a collateral stray byte (3 variants), the old `setl
 rows) and one deleted store, load or command per field in the model (13 to 19 per function, each caught by a row); the dirty-slot rows; 3,000 bounded seeded random scenes
 comparing model and C (memory and the 64 registers). One non-link store of the C deleted by hand in each file fails its test. `func_80025900` (the face splitter, 9 checks)
 has a link-path test only (`linktest.h`: the ordering table, the named tag words, the write pointer and the fill; its header says it is not the full-image fixture). Limits:
-`Effect_draw_queued_billboard`'s literal rows use only a zero radius or quarter-turn angles (the sweeps fill the sine table by a formula, restored afterwards); in `func_8002D50C` a line
+`Shadow_draw_queued_quad`'s literal rows use only a zero radius or quarter-turn angles (the sweeps fill the sine table by a formula, restored afterwards); in `func_8002D50C` a line
 record's third vertex is stack residue in the asm and zero in the C, so the registers a line record leaves (V2, SXY2, SZ3, IR, MAC, FLAG) are not claimed against the asm
 and the literal rows keep the camera's z at 0x90, and the pad halves of a quad's stack words differ (the GTE ignores them); the rows of the other three stay inside the
 closed-form GTE domain (depth 1..0xFFFF, H < 2 * depth); a scene whose slot leaves the ordering table is not covered. `func_8002466C` (the 3 x 3 split callee of

@@ -2970,4 +2970,4 @@ add rows of the table above here.
 
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
-| `0x8002CBDC` | `Effect_draw_queued_billboard` (was `func_8002CBDC`) | func | Behaviour: projects and enqueues one textured billboard from the effect queue drained by `func_8002CB18`. MATCHING. |
+| `0x8002CBDC` | `Shadow_draw_queued_quad` (was `func_8002CBDC`, then `Effect_draw_queued_billboard`) | func | Behaviour: projects a semi-transparent textured quad in the XZ plane at the shadow record's height and links it at OTZ / 2 after AVSZ4. Called by the queue drain `func_8002CB18`. MATCHING. |

@@ -13,10 +13,10 @@ pre-fill the model stack with `0xA5` before the model's component stores.
 | `func_8002626C` | Remove the vertex pad stores and advance the index pointer after the three index reads | 17 differing lines. Residual register allocation and scheduling differences on the rendering paths. FUNCTIONAL. |
 | `func_80029C18` | Write the component halfwords through a genuine halfword array and leave the pad slots alone | 218 differing lines, 1,408/1,344 B, score 14,760. Whole-word stack writes in the original also affect allocation and scheduling. FUNCTIONAL. |
 | `func_8002D50C` | Remove the pad writes and keep the third vertex initialized on the line path | 71 differing lines, 1,180/1,172 B, score 1,178. RTPT transforms a third vertex on that path, so removing the component initialization would read indeterminate X/Y/Z. The existing zero model defines this input in C, while the original can see stack residue. FUNCTIONAL. |
-| `Effect_draw_queued_billboard` | Remove the pads and use a typed GPU packet with a word color/command member and fixed-offset screen-word stores | MATCH, 968 B. The form that passed three member addresses to SWC2 emitted three extra address instructions (6 differing lines, 980/968 B, score 330). The raw cast over `r0` also matched and is refused by D16. |
+| `Shadow_draw_queued_quad` | Remove the pads and use a typed GPU packet with a word color/command member and fixed-offset screen-word stores | MATCH, 968 B. The form that passed three member addresses to SWC2 emitted three extra address instructions (6 differing lines, 980/968 B, score 330). The raw cast over `r0` also matched and is refused by D16. |
 
 All measurements are from linked PS1 candidates. The FUNCTIONAL rows still
-use `INCLUDE_ASM` for the disc build. The queued billboard promotion uses its
+use `INCLUDE_ASM` for the disc build. The queued shadow-quad promotion uses its
 C body in both builds.
 
 The follow-up lint pass on `func_80029C18` replaced inherited signed shifts

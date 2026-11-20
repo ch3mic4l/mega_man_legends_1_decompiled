@@ -7263,3 +7263,9 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   the row; was `k`), `entry` (the row entry that becomes f0F, and in func_8012BF74 the signed entry index; were `e` / `idx`) and
   `count` (the entry's count of the D_800C1B94 group; was `n`). New type `St05TrialRec` (the timed-trial kind: `u32 timer` at +0x48).
   The functions keep their `func_` names: the trial (which minigame, what the count measures) is not established.
+
+## m7-gtevz1fix r1
+
+| Scope | Name | Kind | Evidence |
+| --- | --- | --- | --- |
+| main `0x8002CBDC` | `Shadow_draw_queued_quad` (was `Effect_draw_queued_billboard`) | func, MATCHING | The drain `func_8002CB18` passes records from the shadow queue documented in `docs/compiler.md`. All four projected vertices share the record's height, with offsets only in X and Z. The semi-transparent textured packet links at OTZ / 2 after AVSZ4. |

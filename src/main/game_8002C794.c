@@ -36,7 +36,7 @@ typedef struct {
 } QueueRec;
 extern QueueRec D_800ACE00[]; /* the queued records; the count is the word at D_800987D8 */
 extern s32 D_800987D8;         /* the queue's length (a scalar: this file is compiled at -G0) */
-void Effect_draw_queued_billboard(QueueRec *rec, s32 radius, s32 spread, s32 angle, s32 fade_level);
+void Shadow_draw_queued_quad(QueueRec *rec, s32 radius, s32 spread, s32 angle, s32 fade_level);
 extern s16 D_800ACE02[], D_800ACE04[], D_800ACE06[], D_800ACE0A[];
 extern u16 D_800ACE08[]; /* the fields of D_800ACE00[n], as the asm names them */
 s32 func_80048E6C(u8 *arg0);
@@ -143,7 +143,7 @@ void func_8002CA10(void *position, s32 flags8, s32 div64, s32 low12) {
 }
 
 /* Drains the quad queue D_800ACE00 (count D_800987D8): each record's +6 holds the fan angle (bits 0-11) and its half-spread (bits 12-15),
- * +8 the radius (bits 0-13) and the next +6 (bits 14-15); each goes to Effect_draw_queued_billboard with +0xA, then the count is cleared. One local holds
+ * +8 the radius (bits 0-13) and the next +6 (bits 14-15); each goes to Shadow_draw_queued_quad with +0xA, then the count is cleared. One local holds
  * +6, then +8 (a local reused for a second value: user 2026-11-02, mainrule1 r1 Q1). */
 void func_8002CB18(void) {
     s32 i;
@@ -159,14 +159,14 @@ void func_8002CB18(void) {
         angle = packed & 0xFFF;
         packed = D_800ACE00[i].f8;
         D_800ACE00[i].f6 = packed >> 14;
-        Effect_draw_queued_billboard(&D_800ACE00[i], packed & 0x3FFF, spread, angle, D_800ACE00[i].fA);
+        Shadow_draw_queued_quad(&D_800ACE00[i], packed & 0x3FFF, spread, angle, D_800ACE00[i].fA);
     }
     D_800987D8 = 0;
 }
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
-/* The billboard emitter writes the GPU colour and command as one packet word. */
+/* The shadow quad stores the GPU colour and command in one packet word. */
 typedef struct {
     u32 tag;
     u32 rgbc;
@@ -182,17 +182,17 @@ typedef struct {
     u32 xy3;
     u8 u3, v3;
     u16 pad1;
-} BillboardQuad;
-PS1_LAYOUT(BillboardQuad, 0x28);
+} ShadowQuad;
+PS1_LAYOUT(ShadowQuad, 0x28);
 
-/* Projects a queued effect as a semi-transparent textured billboard. The queue drain
- * passes its radius, angular spread, angle and fade level. Visible quads are emitted
- * via the scratchpad primitive cursor and linked at their projected depth.
+/* Projects a semi-transparent textured shadow quad in the XZ plane at the record's height.
+ * The queue drain supplies radius, angular spread, angle and fade. Visible quads use
+ * the scratchpad primitive cursor and link at the ordering-table index OTZ / 2 after AVSZ4.
  * VZ0..VZ2 consume only the low halfword of each Z word, leaving the four vertex pads unwritten. */
-void Effect_draw_queued_billboard(QueueRec *rec, s32 radius, s32 spread, s32 angle, s32 fade_level) {
+void Shadow_draw_queued_quad(QueueRec *rec, s32 radius, s32 spread, s32 angle, s32 fade_level) {
     SVECTOR corners[4];
     s32 depth;
-    BillboardQuad *quad;
+    ShadowQuad *quad;
     u32 *slot;
     u32 packet_addr;
     s32 x, y, world_z;
@@ -210,7 +210,7 @@ void Effect_draw_queued_billboard(QueueRec *rec, s32 radius, s32 spread, s32 ang
         return;
     }
     *(u32 *)SPAD(0x70) = (packet_addr = *(u32 *)SPAD(0x70)) + 0x28;
-    quad = PS1_P(BillboardQuad, packet_addr);
+    quad = PS1_P(ShadowQuad, packet_addr);
     if (fade_level >= 0x241) {
         return;
     }

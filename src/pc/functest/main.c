@@ -280,7 +280,7 @@ static const struct {
     {"func_80029C18", functest_func_80029C18},
     {"func_8002A6E8", functest_func_8002A6E8},
     {"func_8002CB18", functest_func_8002CB18},
-    {"Effect_draw_queued_billboard", functest_Effect_draw_queued_billboard},
+    {"Shadow_draw_queued_quad", functest_Shadow_draw_queued_quad},
     {"func_8002D50C", functest_func_8002D50C},
     {"func_8002466C", functest_func_8002466C},
     {"func_8002626C", functest_func_8002626C},
