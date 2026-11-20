@@ -1552,34 +1552,35 @@ void func_80023C08(void) {
 
 void func_80023EA8(u8 *pair);
 
-/* The draw of a model block with a quad of 8-byte entries after the head (the walk of func_80023E1C, but picked by the screen position): copies the three words after the head word into the scratchpad words
- * 0x1C8..0x1D0, then calls func_80023EA8 for two of the first four entries, chosen by comparing the scratchpad halfwords 0x28 and 0x2C with 0x140 and 0x144 (the other order of the pair when
- * the x test fails and the y test passes), for the entry at 0x20, and for the one at 0x28 when the scratchpad word 0x1BC is not below `lim`. The entries start past the head and the three words. */
-void func_80023CF0(u8 *blk, s32 lim) {
-    u32 off = blk[0] * 4 + 4; /* PS1-layout */
+/* Draws selected sections of a mode-0 model block.
+ * After loading the header words into scratchpad, chooses two side
+ * sections from the first four and always draws the fifth. Draws the
+ * sixth when the depth reaches the limit. func_80023EA8 draws each section. */
+void Model_draw_sections_mode0(u8 *block, s32 depth_limit) {
+    u32 entry_offset = block[0] * 4 + 4; /* PS1-layout */
 
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(blk + 4); /* PS1-layout */
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(blk + 8); /* PS1-layout */
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(blk + 0xC); /* PS1-layout */
-    blk += off;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(block + 4); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(block + 8); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(block + 0xC); /* PS1-layout */
+    block += entry_offset;
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x140))) {
         if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x144))) {
-            func_80023EA8(blk);
-            func_80023EA8(blk + 0x18); /* PS1-layout */
+            func_80023EA8(block);
+            func_80023EA8(block + 0x18); /* PS1-layout */
         } else {
-            func_80023EA8(blk + 0x10); /* PS1-layout */
-            func_80023EA8(blk + 0x18); /* PS1-layout */
+            func_80023EA8(block + 0x10); /* PS1-layout */
+            func_80023EA8(block + 0x18); /* PS1-layout */
         }
     } else if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x144))) {
-        func_80023EA8(blk);
-        func_80023EA8(blk + 8); /* PS1-layout */
+        func_80023EA8(block);
+        func_80023EA8(block + 8); /* PS1-layout */
     } else {
-        func_80023EA8(blk + 8); /* PS1-layout */
-        func_80023EA8(blk + 0x10); /* PS1-layout */
+        func_80023EA8(block + 8); /* PS1-layout */
+        func_80023EA8(block + 0x10); /* PS1-layout */
     }
-    func_80023EA8(blk + 0x20); /* PS1-layout */
-    if (*(s32 *)MEMMAP_PTR(SCRATCHPAD(0x1BC)) >= lim) {
-        func_80023EA8(blk + 0x28); /* PS1-layout */
+    func_80023EA8(block + 0x20); /* PS1-layout */
+    if (*(s32 *)MEMMAP_PTR(SCRATCHPAD(0x1BC)) >= depth_limit) {
+        func_80023EA8(block + 0x28); /* PS1-layout */
     }
 }
 
@@ -2113,36 +2114,38 @@ typedef struct {
 } ScratchWords;
 PS1_LAYOUT(ScratchWords, 0xCC);
 
-/* The draw of a model block with a quad of 8-byte entries (func_80023CF0's walk, for a block whose head byte is the number of words to copy: the first n words
- * after the head go to the scratchpad words from 0x1C8 as in func_80024E94); then the entries after them are drawn with func_80024F30, picked by the screen position as there. */
-void func_80024D4C(u8 *cur, s32 lim) {
-    u32 *block = (u32 *)cur;
-    u16 *sp = (u16 *)MEMMAP_PTR(SCRATCHPAD(0x100));
-    u32 i, n;
+/* Draws selected sections of a mode-1 model block.
+ * After loading the header words into scratchpad, chooses two side
+ * sections from the first four and always draws the fifth. Draws the
+ * sixth when the depth reaches the limit. func_80024F30 draws each section. */
+void Model_draw_sections_mode1(u8 *entries, s32 depth_limit) {
+    u32 *block = (u32 *)entries;
+    u16 *scratch = (u16 *)MEMMAP_PTR(SCRATCHPAD(0x100));
+    u32 word, header_words;
 
-    n = *cur;
-    for (i = 0; i < n; i++) {
-        ((ScratchWords *)MEMMAP_PTR(SCRATCHPAD(0x100)))->w[i] = block[1 + i];
+    header_words = *entries;
+    for (word = 0; word < header_words; word++) {
+        ((ScratchWords *)MEMMAP_PTR(SCRATCHPAD(0x100)))->w[word] = block[1 + word];
     }
-    cur += n * 4 + 4;
-    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) < (s16)sp[0x20]) {
-        if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < (s16)sp[0x22]) {
-            func_80024F30((u32 *)cur);
-            func_80024F30((u32 *)(cur + 0x18)); /* PS1-layout */
+    entries += header_words * 4 + 4;
+    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) < (s16)scratch[0x20]) {
+        if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < (s16)scratch[0x22]) {
+            func_80024F30((u32 *)entries);
+            func_80024F30((u32 *)(entries + 0x18)); /* PS1-layout */
         } else {
-            func_80024F30((u32 *)(cur + 0x10)); /* PS1-layout */
-            func_80024F30((u32 *)(cur + 0x18)); /* PS1-layout */
+            func_80024F30((u32 *)(entries + 0x10)); /* PS1-layout */
+            func_80024F30((u32 *)(entries + 0x18)); /* PS1-layout */
         }
-    } else if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < (s16)sp[0x22]) {
-        func_80024F30((u32 *)cur);
-        func_80024F30((u32 *)(cur + 8)); /* PS1-layout */
+    } else if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < (s16)scratch[0x22]) {
+        func_80024F30((u32 *)entries);
+        func_80024F30((u32 *)(entries + 8)); /* PS1-layout */
     } else {
-        func_80024F30((u32 *)(cur + 8)); /* PS1-layout */
-        func_80024F30((u32 *)(cur + 0x10)); /* PS1-layout */
+        func_80024F30((u32 *)(entries + 8)); /* PS1-layout */
+        func_80024F30((u32 *)(entries + 0x10)); /* PS1-layout */
     }
-    func_80024F30((u32 *)(cur + 0x20)); /* PS1-layout */
-    if (*(s32 *)MEMMAP_PTR(SCRATCHPAD(0x1BC)) >= lim) {
-        func_80024F30((u32 *)(cur + 0x28)); /* PS1-layout */
+    func_80024F30((u32 *)(entries + 0x20)); /* PS1-layout */
+    if (*(s32 *)MEMMAP_PTR(SCRATCHPAD(0x1BC)) >= depth_limit) {
+        func_80024F30((u32 *)(entries + 0x28)); /* PS1-layout */
     }
 }
 
@@ -2447,32 +2450,35 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80024F30);
 
 void func_80025900(u8 *pair);
 
-/* The twin of func_80023CF0 for a third model draw: the same walk and tests with func_80025900 for the entries. */
-void func_80025748(u8 *blk, s32 lim) {
-    u32 off = blk[0] * 4 + 4; /* PS1-layout */
+/* Draws selected sections of a mode-2 model block.
+ * After loading the header words into scratchpad, chooses two side
+ * sections from the first four and always draws the fifth. Draws the
+ * sixth when the depth reaches the limit. func_80025900 draws each section. */
+void Model_draw_sections_mode2(u8 *block, s32 depth_limit) {
+    u32 entry_offset = block[0] * 4 + 4; /* PS1-layout */
 
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(blk + 4); /* PS1-layout */
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(blk + 8); /* PS1-layout */
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(blk + 0xC); /* PS1-layout */
-    blk += off;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(block + 4); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(block + 8); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(block + 0xC); /* PS1-layout */
+    block += entry_offset;
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x140))) {
         if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x144))) {
-            func_80025900(blk);
-            func_80025900(blk + 0x18); /* PS1-layout */
+            func_80025900(block);
+            func_80025900(block + 0x18); /* PS1-layout */
         } else {
-            func_80025900(blk + 0x10); /* PS1-layout */
-            func_80025900(blk + 0x18); /* PS1-layout */
+            func_80025900(block + 0x10); /* PS1-layout */
+            func_80025900(block + 0x18); /* PS1-layout */
         }
     } else if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x144))) {
-        func_80025900(blk);
-        func_80025900(blk + 8); /* PS1-layout */
+        func_80025900(block);
+        func_80025900(block + 8); /* PS1-layout */
     } else {
-        func_80025900(blk + 8); /* PS1-layout */
-        func_80025900(blk + 0x10); /* PS1-layout */
+        func_80025900(block + 8); /* PS1-layout */
+        func_80025900(block + 0x10); /* PS1-layout */
     }
-    func_80025900(blk + 0x20); /* PS1-layout */
-    if (*(s32 *)MEMMAP_PTR(SCRATCHPAD(0x1BC)) >= lim) {
-        func_80025900(blk + 0x28); /* PS1-layout */
+    func_80025900(block + 0x20); /* PS1-layout */
+    if (*(s32 *)MEMMAP_PTR(SCRATCHPAD(0x1BC)) >= depth_limit) {
+        func_80025900(block + 0x28); /* PS1-layout */
     }
 }
 
@@ -3017,32 +3023,35 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800267AC);
 
 void func_80026B04(u8 *pair);
 
-/* The twin of func_80023CF0 for the other model draw: the same walk and tests with func_80026B04 for the entries. */
-void func_8002694C(u8 *blk, s32 lim) {
-    u32 off = blk[0] * 4 + 4; /* PS1-layout */
+/* Draws selected sections of a mode-3 model block.
+ * After loading the header words into scratchpad, chooses two side
+ * sections from the first four and always draws the fifth. Draws the
+ * sixth when the depth reaches the limit. func_80026B04 draws each section. */
+void Model_draw_sections_mode3(u8 *block, s32 depth_limit) {
+    u32 entry_offset = block[0] * 4 + 4; /* PS1-layout */
 
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(blk + 4); /* PS1-layout */
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(blk + 8); /* PS1-layout */
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(blk + 0xC); /* PS1-layout */
-    blk += off;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(block + 4); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(block + 8); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(block + 0xC); /* PS1-layout */
+    block += entry_offset;
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x140))) {
         if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x144))) {
-            func_80026B04(blk);
-            func_80026B04(blk + 0x18); /* PS1-layout */
+            func_80026B04(block);
+            func_80026B04(block + 0x18); /* PS1-layout */
         } else {
-            func_80026B04(blk + 0x10); /* PS1-layout */
-            func_80026B04(blk + 0x18); /* PS1-layout */
+            func_80026B04(block + 0x10); /* PS1-layout */
+            func_80026B04(block + 0x18); /* PS1-layout */
         }
     } else if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x144))) {
-        func_80026B04(blk);
-        func_80026B04(blk + 8); /* PS1-layout */
+        func_80026B04(block);
+        func_80026B04(block + 8); /* PS1-layout */
     } else {
-        func_80026B04(blk + 8); /* PS1-layout */
-        func_80026B04(blk + 0x10); /* PS1-layout */
+        func_80026B04(block + 8); /* PS1-layout */
+        func_80026B04(block + 0x10); /* PS1-layout */
     }
-    func_80026B04(blk + 0x20); /* PS1-layout */
-    if (*(s32 *)MEMMAP_PTR(SCRATCHPAD(0x1BC)) >= lim) {
-        func_80026B04(blk + 0x28); /* PS1-layout */
+    func_80026B04(block + 0x20); /* PS1-layout */
+    if (*(s32 *)MEMMAP_PTR(SCRATCHPAD(0x1BC)) >= depth_limit) {
+        func_80026B04(block + 0x28); /* PS1-layout */
     }
 }
 
@@ -3066,7 +3075,7 @@ void func_80026A78(u8 *blk) {
     } while (i < n);
 }
 
-/* Draws the packed face/UV entry used by func_8002694C and func_80026A78.
+/* Draws the packed face/UV entry used by Model_draw_sections_mode3 and func_80026A78.
  * Reads scratchpad projection/fog state; writes quad primitives and OT links,
  * calling func_8002466C for subdivision. Proposed: Model_draw_entry_grid. */
 #ifdef NON_MATCHING

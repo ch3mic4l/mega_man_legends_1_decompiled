@@ -377,3 +377,7 @@ Actor_action_walk = 0x8003CBF8; // type:func
 Actor_action_hold_saved_pose = 0x8003F288; // type:func
 Light_stage_models = 0x8003A538; // type:func
 Light_fixed_models = 0x8003A744; // type:func
+Model_draw_sections_mode0 = 0x80023CF0; // type:func
+Model_draw_sections_mode1 = 0x80024D4C; // type:func
+Model_draw_sections_mode2 = 0x80025748; // type:func
+Model_draw_sections_mode3 = 0x8002694C; // type:func

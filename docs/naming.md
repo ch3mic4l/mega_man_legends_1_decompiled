@@ -593,6 +593,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8002694C` | `Model_draw_sections_mode3` (was `func_8002694C`) | func | Handler 2 of mode 3 in D_80089890, at slot 14. Uses the scratchpad coordinate comparisons to select side sections, gates section 6 at the depth limit and calls func_80026B04 for each selected entry. |
+| `0x80025748` | `Model_draw_sections_mode2` (was `func_80025748`) | func | Handler 2 of mode 2 in D_80089890, at slot 10. Uses the scratchpad coordinate comparisons to select side sections, gates section 6 at the depth limit and calls func_80025900 for each selected entry. |
+| `0x80024D4C` | `Model_draw_sections_mode1` (was `func_80024D4C`) | func | Handler 2 of mode 1 in D_80089890, at slot 6. Uses the scratchpad coordinate comparisons to select side sections, gates section 6 at the depth limit and calls func_80024F30 for each selected entry. |
+| `0x80023CF0` | `Model_draw_sections_mode0` (was `func_80023CF0`) | func | Handler 2 of mode 0 in D_80089890, at slot 2. Uses the scratchpad coordinate comparisons to select side sections, gates section 6 at the depth limit and calls func_80023EA8 for each selected entry. |
 | `0x8003A538` | `Light_stage_models` (was `func_8003A538`) | func | Stage_idx_hed_init calls it after resetting scene lighting. Sets the GTE colour and light matrices and reads the six list headers per STAGE_HED block and passes their items to func_8003A918. |
 | `0x8003A744` | `Light_fixed_models` (was `func_8003A744`) | func | Support_screen_state calls it to set GTE lighting and traverse the six fixed lists at DRAW_LIST_FIRST. Shares the primitive-lighting item handler func_8003A918 with Light_stage_models. |
 | `0x8003CBF8` | `Actor_action_walk` (was `func_8003CBF8`) | func | Action table D_80089FA4[1]. The forward and backward input handlers select direction, and Actor_move_local moves along the facing using signed speed. Requests animation 0xC or 0xD and footstep sound 0x90. |

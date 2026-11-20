@@ -22,5 +22,5 @@ Plain `INCLUDE_ASM` functions of main tried in `tools/next.py --segment main` or
 
 Forms that mattered for the matched ones (in the code comments): a three-way `if / else if / else` with one `func_800341BC` call per branch where one call with a computed argument is 52 bytes shorter
 (`func_800476A4`); modifying the parameter in place (`arg0 += off`) after the stores that read it, with the offset in a local read first, so that the argument and the walking pointer share one register
-(`func_80023CF0` and its twins `func_8002694C`, `func_80025748`, `func_80024D4C`); a single `d = (s16)dir` local instead of `turn` and `d` in the else branch (`func_80031F84`, still 6 lines off);
+(`Model_draw_sections_mode0` and its twins `Model_draw_sections_mode3`, `Model_draw_sections_mode2`, `Model_draw_sections_mode1`); a single `d = (s16)dir` local instead of `turn` and `d` in the else branch (`func_80031F84`, still 6 lines off);
 `dx = d.vx = expr` for an `SVECTOR` temporary (`func_80030254`); a case order in a switch that the layout depends on (`func_80062B04`: case 1 before case 0).

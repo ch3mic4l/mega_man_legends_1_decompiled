@@ -23,7 +23,7 @@ Its 497 normalized instructions are identical to `func_80023EA8`, including the
 call to `func_8002466C`. The C and independent assembly-model fixtures reuse that
 verified sibling's implementation and model, but the test calls the new
 production symbol through `void func_80026B04(u8 *pair)`. Proposed name:
-`Model_draw_entry_grid`; callers `func_8002694C` and `func_80026A78` pass packed
+`Model_draw_entry_grid`; callers `Model_draw_sections_mode3` and `func_80026A78` pass packed
 face/UV entries. The production scratchpad view is the existing `QuadWork`.
 
 Unsigned low-word shifts with a five-bit shift count preserve MIPS shift
