@@ -7301,3 +7301,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   copies are now the plain C. Local `r` (the kind-0xE0 record) → `slot`. The comment above each copy names its callees, the flags and
   the stage it runs on; the record types (`StgSpawnRow14`, `StgRowObj`, `StgRowRec`, `StgSpawnFlags2C`) keep their offset field names
   (the fields are copied, their meaning is not established). Functest renamed with the function: `src/pc/functest/st13_Stg_row_spawn_walk.c`.
+
+## m7-mainfresh2 r1
+
+Named `Load_screen_bands_close` at 0x80019210 from entry 5 of D_800821BC and the screen band coordinates. The existing ModeFn signature and the equivalence fixture follow the new name. The shared ring, draw-mode, display-buffer and loading-state globals keep their address names across the other steps.

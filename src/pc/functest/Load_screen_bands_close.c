@@ -1,6 +1,6 @@
-/* Equivalence test of the FUNCTIONAL `func_80019210` (src/main/game_80017618.c): stage-load step 5, two grey bands closing in from the top and the bottom of the screen.
+/* Equivalence test of the FAKEMATCH `Load_screen_bands_close` (src/main/game_80017618.c): stage-load step 5, two grey bands closing in from the top and the bottom of the screen.
  * Boot rung of `build/pc/fncov/default.json` (calls only SetDrawMode, the PC build's HLE). The expectation comes from the original asm, read instruction by instruction
- * (func_80019210.s of the matching build's split):
+ * (Load_screen_bands_close.s of the matching build's split):
  *
  *   - the sub-state is the signed byte at D_80098A6B: 0 runs the set-up, 1 the frame, anything else returns with nothing written;
  *   - set-up: for the display buffer k = 0, 1 (row stride 0x480 in the ring D_800991D8) and its two quads i = 0, 1 (stride 0x24): the words +0 = 0x08000000 (length 8,
@@ -31,7 +31,7 @@
 #include <stdio.h>
 #include <string.h>
 
-_Static_assert(FT_SAME_TYPE(func_80019210, ModeFn), "func_80019210 is a step of the table D_800821BC (ModeFn)");
+_Static_assert(FT_SAME_TYPE(Load_screen_bands_close, ModeFn), "Load_screen_bands_close is a step of the table D_800821BC (ModeFn)");
 
 
 #define OFF_KIND 0x00098A68u  /* D_80098A68: u8 (the first byte of the fade control) */
@@ -272,7 +272,7 @@ static void run_case(u8 sub, u8 cnt, u8 buf, u32 ptr_word, u32 ot_old, u32 tag, 
     memcpy(want + WIN_LO, shadow + WIN_LO, WIN_LEN);
     memcpy(want + DB_WIN, shadow + DB_WIN, DB_WIN_LEN);
 
-    func_80019210();
+    Load_screen_bands_close();
 
     ok = memcmp(ps1ram + WIN_LO, want + WIN_LO, WIN_LEN) == 0 && memcmp(ps1ram + DB_WIN, want + DB_WIN, DB_WIN_LEN) == 0;
     if (!ok) {
@@ -287,12 +287,12 @@ static void run_case(u8 sub, u8 cnt, u8 buf, u32 ptr_word, u32 ot_old, u32 tag, 
                     bad = DB_WIN + i;
                     break;
                 }
-        fprintf(stderr, "func_80019210: case %u (sub %u cnt %u buf %u): 0x%X: got 0x%02X want 0x%02X\n", tag, sub, cnt, buf, bad, ps1ram[bad], want[bad]);
+        fprintf(stderr, "Load_screen_bands_close: case %u (sub %u cnt %u buf %u): 0x%X: got 0x%02X want 0x%02X\n", tag, sub, cnt, buf, bad, ps1ram[bad], want[bad]);
     }
     FT_CHECK(ok);
 }
 
-void functest_func_80019210(void) {
+void functest_Load_screen_bands_close(void) {
     static const u8 SUBS[] = {0, 1, 2, 3, 0x7F, 0x80, 0xFF};
     static const u8 CNTS[] = {0, 1, 2, 3, 0x3B, 0x3C, 0x3D, 0x40, 0x7F, 0x80, 0x81, 0xFF};
     static const u32 OTS[] = {0x00000000u, 0x01000001u, 0x5A00FFFFu, (1u << 31) | 0x800000u, 0xFFu << PSX_TAG_LEN_SHIFT, 0x00AAAAAAu};

@@ -994,38 +994,30 @@ void func_80018BB8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018BB8);
 #endif
 
-/* Loading-screen step (entry 5 of the step table D_800821BC that the loading task Load_screen_task runs): two grey bands close over the picture, one from the top and one
- * from the bottom edge of the screen, and when they meet the fade overlay is switched on and the task goes to its next step. No arguments, no result.
- * Runs once per frame while the loading task is in this step; the sub-step byte D_80098A6B says which half (0: set up, 1: animate). It reads the frame's buffer byte at
- * scratchpad 0 and the drawing environment D_80098934[0], and writes the four POLY_G4 bands per buffer (D_800991D8), the draw-mode packets D_80098160 and the counter
- * D_80098A6C (0x3C frames). What the loading task's phase and step bytes (D_80098A69, D_80098A6A) mean outside this task is not traced, so those keep their D_ names.
- * Proposed name `Load_screen_bands_close` (behaviour: the two bands' edges move 3 rows per frame towards the middle for 60 frames); the rename waits for a match. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_80019210.c (pc_functest: every sub-state byte, the counter edges and its whole range, both buffers, the entry's link and length edges, KSEG0 and KSEG1 display buffer). Not matched: 13 register-differing lines at the best form (the lower band's y2/x3/y3 stores now match; the permuter's best was 90 after 37 minutes): a register swap between the display buffer pointer and the ring offset (docs/hard-ptrorder.md, docs/hard-m7-mainninth2.md). */
-/* Sub-state 0 sets up two POLY_G4 per buffer in the ring D_800991D8 (semi-transparent 0x3A, black above, grey 0x30 below) and both draw-mode packets and sets the counter
- * D_80098A6C to 0x3C. Sub-state 1 puts the upper band's lower edge (buf_or_edge: the buffer number in sub-state 0, the edge's y in sub-state 1) at 3 * (0x3C - counter) and
- * the lower band's upper edge at 240 minus that, links both and the mode packet into the third ordering-table entry, and counts the counter down; at 0 it turns the fade overlay
- * on (D_80098A70, colour 0xFF), clears the mode and advances the step. */
-void func_80019210(void) {
-    POLY_G4 *band_alias;
+/* Loading task step 5 (D_800821BC). Sets up two Gouraud bands and a draw mode per display buffer,
+ * then moves the bands inward three rows per frame and links the active packets to the draw buffer.
+ * When the 60-frame counter expires, enables the fade overlay and advances the loading task.
+ * Name source: the step table and the two bands' screen coordinates. */
+/* FAKEMATCH(D7, edited body): the one-use display_address puts the display-buffer load and ring offset in the original registers (refused 2026-11-02). */
+void Load_screen_bands_close(void) {
     s32 buf_or_edge;
     s32 band_no;
-    POLY_G4 *band_lower;
+    POLY_G4 *active_band;
     s32 disp_buf;
     POLY_G4 *band;
     ShadeDB *shade_db;
+    u32 *display_address;
 
     switch (D_80098A6B) {
     case 0:
         for (buf_or_edge = 0; buf_or_edge < 2; buf_or_edge++) {
             for (band_no = 0; band_no < 2; band_no++) {
                 band = &D_800991D8[buf_or_edge][band_no];
-                ((u32 *)band)[0] = 0x08000000;
-                ((u32 *)band)[1] = 0x3A000000;
-                band_alias = band;
-                ((u32 *)band_alias)[3] = 0;
-                ((u32 *)band_alias)[5] = 0x303030;
-                ((u32 *)band_alias)[7] = 0x303030;
+                setTagLen(&band->tag, 8u);
+                PS1_SET_BYTE_QUAD(band->r0, band->g0, band->b0, band->code, 0, 0, 0, 0x3A);
+                PS1_SET_BYTE_QUAD(band->r1, band->g1, band->b1, band->pad0, 0, 0, 0, 0);
+                PS1_SET_BYTE_QUAD(band->r2, band->g2, band->b2, band->pad1, 0x30, 0x30, 0x30, 0);
+                PS1_SET_BYTE_QUAD(band->r3, band->g3, band->b3, band->pad2, 0x30, 0x30, 0x30, 0);
             }
             SetDrawMode(&D_80098160[buf_or_edge], 1, 1, 0x140, NULL);
         }
@@ -1035,30 +1027,30 @@ void func_80019210(void) {
     case 1:
         disp_buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
         buf_or_edge = (0x3C - D_80098A6C) * 3;
-        shade_db = PS1_P(ShadeDB, D_80098934[0]);
+        display_address = D_80098934;
+        shade_db = PS1_P(ShadeDB, *display_address);
         D_80098810 = 0;
-        band_lower = &D_800991D8[disp_buf][0];
-        band = band_lower;
-        band->x0 = 0;
-        band->y0 = buf_or_edge;
-        band->x1 = 0x140;
-        band->y1 = buf_or_edge;
-        band->x2 = 0;
-        band->y2 = 0;
-        band->x3 = 0x140;
-        band->y3 = 0;
-        addPrim(&shade_db->ot2, band);
-        band_lower = &D_800991D8[disp_buf][1];
-        band_lower->y1 = band_lower->y0 = 0xF0 - buf_or_edge;
-        band_lower->x0 = 0;
-        band_lower->x1 = 0x140;
-        band_lower->x2 = 0;
-        band_lower->y2 = 0xF0;
-        band_lower->x3 = 0x140;
-        band_lower->y3 = 0xF0;
-        addPrim(&shade_db->ot2, band_lower);
+        active_band = &D_800991D8[disp_buf][0];
+        active_band->x0 = 0;
+        active_band->y0 = buf_or_edge;
+        active_band->x1 = 0x140;
+        active_band->y1 = buf_or_edge;
+        active_band->x2 = 0;
+        active_band->y2 = 0;
+        active_band->x3 = 0x140;
+        active_band->y3 = 0;
+        addPrim(&shade_db->ot2, active_band);
+        active_band = &D_800991D8[disp_buf][1];
+        active_band->y1 = active_band->y0 = 0xF0 - buf_or_edge;
+        active_band->x0 = 0;
+        active_band->x1 = 0x140;
+        active_band->x2 = 0;
+        active_band->y2 = 0xF0;
+        active_band->x3 = 0x140;
+        active_band->y3 = 0xF0;
+        addPrim(&shade_db->ot2, active_band);
         addPrim(&shade_db->ot2, &D_80098160[disp_buf]);
-        D_80098A6C = *(u8 *)&D_80098A6C - (disp_buf = 1);
+        D_80098A6C = *(u8 *)&D_80098A6C - 1;
         if (D_80098A6C == 0) {
             D_80098A70[0] = 1;
             D_80098A68.kind = 0;
@@ -1069,9 +1061,6 @@ void func_80019210(void) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019210);
-#endif
 
 extern TILE D_80098178[];
 
