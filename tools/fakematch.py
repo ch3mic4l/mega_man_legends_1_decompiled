@@ -867,10 +867,12 @@ def _member_uses(names, source, unit, side):
 
 
 def _invocations(toks, macros):
-    """[(name, [argument token lists])] of every function-like macro invocation in `toks` (texts), nested ones included."""
+    """[(name, [argument token lists])] of every macro name followed by `(` in `toks` (texts), nested ones included: a function-like
+    macro's invocation, or an object-like macro's name before a parenthesis (an alias such as `#define A DROP` turns `A(x)` into an
+    invocation of DROP: m7-checkhard2 r1 P3; _macro_targets resolves it)."""
     out = []
     for i, t in enumerate(toks):
-        if t not in macros or i + 1 >= len(toks) or toks[i + 1] != "(" or not any(p is not None for p, _ in macros[t]):
+        if t not in macros or i + 1 >= len(toks) or toks[i + 1] != "(":
             continue
         args, cur, depth, j = [], [], 0, i + 1
         while j < len(toks):
@@ -904,6 +906,23 @@ def _param_of(params, k):
     return names[-1] if params and params[-1].endswith("...") else None
 
 
+def _macro_targets(name, macros, seen=()):
+    """[(params, body) | why] of the definitions an invocation `name(...)` reaches (m7-checkhard2 r1 P3): a function-like definition itself; an
+    object-like alias whose replacement is one identifier: that macro's definitions in turn (a plain identifier, no macro: a function call,
+    nothing); any other object-like definition: a reason (the arguments would land after a replacement this check cannot follow)."""
+    out = []
+    for params, body in macros[name]:
+        if params is not None:
+            out.append((params, body))
+        elif len(body) == 1 and body[0] in macros and body[0] not in seen and body[0] != name:
+            out += _macro_targets(body[0], macros, (*seen, name))
+        elif len(body) == 1 and re.fullmatch(r"[A-Za-z_]\w*", body[0]) and body[0] not in macros:
+            continue
+        else:
+            out.append(f"it has an object-like definition `{' '.join(body)}` that is not a plain alias of a macro or a function")
+    return out
+
+
 def _macro_provenance(names, source, macros, side, mode):
     """Why a renamed name in the body may come from a macro expansion rather than its own source access, or None (m7-checkhard2, the
     renamefm1fix8 review P2): every renamed token of the expanded body must be one direct source access. Refused, conservatively: a macro the
@@ -931,11 +950,15 @@ def _macro_provenance(names, source, macros, side, mode):
             hit = sorted(set(arg) & names)
             if not hit:
                 continue
-            for params, body in macros[name]:
+            for target in _macro_targets(name, macros):
+                if isinstance(target, str):
+                    return (f"the {side} body passes {hit[0]} to the macro {name}, and {target} (the expanded uses of a renamed name must "
+                            f"be its source accesses){note}")
+                params, body = target
                 why = None
-                pname = _param_of(params, k) if params is not None else None
+                pname = _param_of(params, k)
                 if pname is None:
-                    why = "it has an object-like definition or no parameter for that argument"
+                    why = "it has no parameter for that argument"
                 else:
                     uses = [i for i, t in enumerate(body) if t == pname]
                     inner = any(pname in a for _, iargs in _invocations(list(body), macros) for a in iargs)

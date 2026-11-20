@@ -167,6 +167,16 @@ CASES = [
     ("fix8_macro_text_lands_outside_a_record", "renamefm1fix8 (landing rule)", "macro-edit", INVALID,
      SHARED % "left" + "#define NAME left\nextern int NAME;\n", SHARED % "right" + "#define NAME right\nextern int NAME;\n",
      SUSE % "left", SUSE % "right", PROOF, "is not only a struct or union member", None, None),
+
+    # --- m7-checkhard2 r1 review: one case per finding, each its reviewer's input -------------------------------------------------------
+    ("r1_p3_alias_balanced_drop_and_double", "checkhard2 r1 P3 (object-like aliases)", "macro-expanded", INVALID, rec("int f10;"),
+     rec("int count;"), USE % "A(r->f10) + B(r->f10)", USE % "A(r->count) + B(r->count)", PROOF, "passes f10 to the macro A",
+     ("#define DROP(x) 0\n#define TWICE(x) ((x) + (x))\n#define A DROP\n#define B TWICE\n",
+      "#define DROP(x) 0\n#define TWICE(x) ((x) + (x))\n#define A DROP\n#define B TWICE\n", "#define A(x) (x)\n#define B(x) (x)\n"), None),
+    ("r1_p3_alias_to_a_function_passes", "checkhard2 r1 P3 (control)", "macro-expanded", VALID, rec("int f10;"), rec("int count;"),
+     USE % "CALL(r->f10)", USE % "CALL(r->count)", PROOF, None,
+     ("int helper(int);\n#define CALL helper\n", "int helper(int);\n#define CALL helper\n", "int helper(int);\n#define CALL helper\n"),
+     None),
 ]
 
 # Review cases kept in tests/test_fakematch.py (their own fixtures), each must still exist there.
