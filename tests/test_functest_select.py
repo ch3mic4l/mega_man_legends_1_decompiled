@@ -49,7 +49,7 @@ SOURCES = {
     "src/main/untested.c": "void func_8009ABCD(void) {\n}\n",
     "src/ovl/st05/text_80103B10.c": "s32 func_80103B10(void) {\n}\n",
     "src/ovl/st00/text_80103B10.c": "s32 func_80103B10(void) {\n}\n",
-    "src/ovl/support/text.c": "void func_801D81B0(void) {\n}\n",
+    "src/ovl/support/text.c": "void Support_open_step(void) {\n}\n",
 }
 
 
@@ -136,6 +136,39 @@ def test_a_changed_production_file_selects_the_tests_named_for_what_it_defines(t
     assert sel(tree, "src/ovl/st05/text_80103B10.c")[0] == {"st05_func_80103B10", "fntwins"}      # not st00's, the same address
     assert sel(tree, "src/ovl/st00/text_80103B10.c")[0] == {"st00_func_80103B10", "fntwins"}
     assert sel(tree, "src/ovl/support/text.c")[0] == {"support_Support_open_step", "fntwins"}
+
+
+def test_descriptive_and_renamed_test_names_map_to_their_c_definitions(tmp_path):
+    """m7-shlname1 review: a test named for a function's descriptive C name (any identifier), in a stage directory with an underscore
+    (`shl_02`), with the `_dbl` suffix, or keeping the address name of a function renamed since (through the symbol list), maps to the
+    file that defines it; a name nothing defines (`st05_orb_shift`) maps to none, and a prefix never leaks into another stage."""
+    srcs = {
+        "src/ovl/support/text.c": "void Support_open_step(StgRec *rec) {\n}\nstatic s32 Support_draw_frame(void) {\n}\n",
+        "src/ovl/shl_02/text.c": "void Shl_initialize_aimed_shot(StgRec *rec) {\n}\n",
+        "src/ovl/st05/text_8010A000.c": "void St05_actor_shadow_step(StgRec *rec) {\n}\nvoid Stg_entry_setup(void) {\n}\n",
+        "src/ovl/st06/text.c": "void Stg_entry_setup(void) {\n}\nvoid orb_shift_helper(void) {\n}\n",
+        "src/main/game_80015000.c": "s32 Camera_reset_behind_player(void) {\n}\nvoid Moji_cmd_A5_aim_camera(void) {\n}\n",
+    }
+    for src, text in srcs.items():
+        write(tmp_path, src, text)
+    write(tmp_path, "config/symbols.us.ovl.st05.txt", "// st05\nSt05_actor_shadow_step = 0x8010A9EC; // type:func\n")
+    graph = type("G", (), {"tus": {s: {s} for s in srcs}})()
+    tests = ["support_Support_open_step", "support_Support_draw_frame", "shl_02_Shl_initialize_aimed_shot", "st05_func_8010A9EC",
+             "st05_Stg_entry_setup_dbl", "st06_Stg_entry_setup", "Camera_reset_behind_player", "main_Moji_cmd_A5_aim_camera",
+             "st05_orb_shift", "fntwins", "st06_func_8010A9EC"]
+    got = fs.BuildGraph.production_units(graph, tmp_path, tests)
+    assert got == {
+        "support_Support_open_step": {"src/ovl/support/text.c"},
+        "support_Support_draw_frame": {"src/ovl/support/text.c"},
+        "shl_02_Shl_initialize_aimed_shot": {"src/ovl/shl_02/text.c"},
+        "st05_func_8010A9EC": {"src/ovl/st05/text_8010A000.c"},          # renamed since: the st05 symbol list names it
+        "st05_Stg_entry_setup_dbl": {"src/ovl/st05/text_8010A000.c"},    # not st06's copy of the same name
+        "st06_Stg_entry_setup": {"src/ovl/st06/text.c"},
+        "Camera_reset_behind_player": {"src/main/game_80015000.c"},
+        "main_Moji_cmd_A5_aim_camera": {"src/main/game_80015000.c"},
+        "st05_orb_shift": set(), "fntwins": set(),
+        "st06_func_8010A9EC": set(),                                     # the st05 rename does not leak into st06
+    }
 
 
 def test_a_call_or_a_helper_of_a_similar_name_is_not_a_definition(tree):
