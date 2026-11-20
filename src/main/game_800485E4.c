@@ -994,18 +994,20 @@ void func_8004A060(s16 *box, u16 part_type) {
     case 0x8:
     case 0x10:
         RAMP(t4, t5, SPH(0x12A) - SPH(0x128), t5 - SPH(0xC4), 1);
-        break;
+        goto store_ramp;
     case 0x9:
     case 0x11:
         RAMP(t4, t5, SPH(0x12A) - SPH(0x128), SPH(0xC4) - t4, 2);
-        break;
+        goto store_ramp;
     case 0xA:
     case 0x12:
         RAMP(t0, t3, SPH(0x126) - SPH(0x124), SPH(0xC0) - t0, 3);
-        break;
+        goto store_ramp;
     case 0xB:
     case 0x13:
         RAMP(t0, t3, SPH(0x126) - SPH(0x124), t3 - SPH(0xC0), 4);
+    store_ramp:
+        box[4 + ((part_type >> 4) & 1)] = t2;
         break;
     case 0xC:
         den = t5 - t4;
@@ -1125,12 +1127,6 @@ void func_8004A060(s16 *box, u16 part_type) {
         break;
     default:
         break;
-    }
-    if ((u32)(type - 8) < 4) {
-        box[4] = t2;
-    }
-    if ((u32)(type - 0x10) < 4) {
-        box[5] = t2;
     }
     hw = (u16)box[4] - (u16)SPH(0x12E);
     box[4] = hw;
