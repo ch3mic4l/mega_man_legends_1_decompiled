@@ -63,7 +63,7 @@ Every row ends FUNCTIONAL. Only the two explicitly marked r2 retries changed; al
 | st14 `func_80103810` | 2 → 2 | FUNCTIONAL | 208 / 208 | stageasm45,51 | Foreign exact family: st0e:func_8010B6D0, st13:func_80107340. |
 | st14 `Stg_obj_init_child` | 7 → 7 | FUNCTIONAL | 308 / 308 | stageasm45,51 | Foreign exact family: st0e:Stg_obj_init_child, st13:Stg_obj_init_child. |
 | st14 `func_80103B10` | 15 → 15 | FUNCTIONAL | 628 / 628 | stageasm45,51 | Foreign exact family: st0e:func_8010B9D0, st13:func_80107640. |
-| st14 `func_80104058` | 100 → 100 | FUNCTIONAL | 688 / 700 | stageasm45,51 | Foreign exact family: st0e:func_8010C968, st13:func_80108090. |
+| st14 `func_80104058` | 100 → 100 | FUNCTIONAL | 688 / 700 | stageasm45,51 | Foreign exact family: st0e:Stg_row_spawn_walk, st13:Stg_row_spawn_walk. |
 | st14 `func_80104B38` | 185 → 185 | FUNCTIONAL | 860 / 932 | stageasm45,51 | Foreign exact family: st09:func_8011A09C, st0e:func_8010D448, st13:func_80108B70. |
 | st14 `func_80105578` | 7 → 7 | FUNCTIONAL | 708 / 708 | sweep100:16; stageasm28,45 | Excluded (searched): Prior 45m search r0c6flaq (133k iterations) improved only with an extra colour store/read. OR orders/types/branch and rotation-store order already tried; no repeat search. |
 | st14 `func_801059A8` | 177 → 177 | FUNCTIONAL | 888 / 864 | stageasm45,51 | Foreign exact family: st0e:func_8010DF54. |

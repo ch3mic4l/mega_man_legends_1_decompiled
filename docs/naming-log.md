@@ -7257,3 +7257,10 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   the row; was `k`), `entry` (the row entry that becomes f0F, and in func_8012BF74 the signed entry index; were `e` / `idx`) and
   `count` (the entry's count of the D_800C1B94 group; was `n`). New type `St05TrialRec` (the timed-trial kind: `u32 timer` at +0x48).
   The functions keep their `func_` names: the trial (which minigame, what the count measures) is not established.
+
+## m7-cgenfam2 r1
+- st13 `func_80108090`, st0e `func_8010C968`, st14 `func_80104058` → `Stg_row_spawn_walk` (MATCHING family, 700 B each): the spawn-row
+  walker. The name was the inline helper of `include/ovl/stgrowspawn.h` that the three FUNCTIONAL copies called; the helper is gone, the
+  copies are now the plain C. Local `r` (the kind-0xE0 record) → `slot`. The comment above each copy names its callees, the flags and
+  the stage it runs on; the record types (`StgSpawnRow14`, `StgRowObj`, `StgRowRec`, `StgSpawnFlags2C`) keep their offset field names
+  (the fields are copied, their meaning is not established). Functest renamed with the function: `src/pc/functest/st13_Stg_row_spawn_walk.c`.

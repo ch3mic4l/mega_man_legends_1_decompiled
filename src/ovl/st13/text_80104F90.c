@@ -1692,7 +1692,7 @@ void func_80107DA0(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80117838[obj->f08])(obj);
 }
 
-void func_80108090(StgRec *, u32);
+void Stg_row_spawn_walk(StgRec *, u32);
 void func_8010834C(StgRec *, u32);
 extern u32 D_80117944[3];
 extern u32 D_80117950[5];
@@ -1700,7 +1700,7 @@ extern u32 D_80117950[5];
 /* Picks flag numbers by Game_stage[0] (0xE, 0x14, else) and stores three of them in f2C/f30/f34.
  * If Sce_flag_test(a) is 0: counts how many of those three flags are set and calls func_8001DA8C
  * for the first 1/2/3 of e0..e2; for stage 0x13 and n == 1 may also set flag 0x4B
- * (func_80053A08(4, 0xE), f08++). Stage 0xE then calls func_80108090 + func_80031A4C, stage 0x14
+ * (func_80053A08(4, 0xE), f08++). Stage 0xE then calls Stg_row_spawn_walk + func_80031A4C, stage 0x14
  * calls func_8010834C once (f09 = 1). If flag a is set, only func_80031A4C(r). */
 void func_80107DDC(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -1775,7 +1775,7 @@ void func_80107DDC(ObjHdr *h) {
             table = D_80117950[D_800C1B61[0]];
         }
         if (Game_stage[0] == STAGE_CARDON_RUINS) {
-            func_80108090(rec, table);
+            Stg_row_spawn_walk(rec, table);
             func_80031A4C((u8 *)rec);
         } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
             if (rec->f09 == 0) {
@@ -1788,12 +1788,14 @@ void func_80107DDC(ObjHdr *h) {
     }
 }
 
-/* Walks the spawn rows, preserving the skip latch only across kind-0x20 rows (the walker of include/ovl/stgrowspawn.h; the same asm as st0e func_8010C968 and st14 func_80104058).
- * Kinds 0x20 and 0x60 make actors and copy the row into them; kind 0xE0 fills a separate record layout.
- * The 0x20 and 0x60 arms each write the row-to-actor copy (arm duplication, user 2026-11-02); cc1 cross-jumps the two copies after
- * allocation. The latch is `s8`: its QImode register gives the asm's `move v0, <latch>` before each test (an `s32` latch measures
- * 1658+). Declared in the prologue's order (row, flags, latch). Equivalence fixture: src/pc/functest/st13_func_80108090.c. */
-void func_80108090(StgRec *rec, u32 table) {
+/* Makes one object per row of the spawn-row list at `table` (0x14-byte rows, ended by a row whose first byte is -1), copying the
+ * row's fields in: kinds 0x20 and 0x60 from the actor pools (func_80031418 / func_80031518), kind 0xE0 from func_80031734. Scene flags
+ * skip rows: rec f34 for a 0x20 row of sub-kind 0x35 (latched until a row of another kind), f2C / f30 for a 0x60 row of sub-kind 0x2A.
+ * Runs on stage 0xE from the stage's setup function. The same asm as the copies in st0e and st14 (include/ovl/stgrowspawn.h).
+ * Codegen: the 0x20 and 0x60 arms each write the row-to-actor copy (arm duplication, user 2026-11-02); cc1 cross-jumps the two copies
+ * after allocation. The latch is `s8`: its QImode register gives the asm's `move v0, <latch>` before each test (formlint: `s32` gives 15
+ * differing lines, 688 of 700 B). Declared in the prologue's order (row, flags, latch). Functest: src/pc/functest/st13_Stg_row_spawn_walk.c. */
+void Stg_row_spawn_walk(StgRec *rec, u32 table) {
     StgSpawnRow14 *row = PS1_P(StgSpawnRow14, table);
     StgSpawnFlags2C *flags = (StgSpawnFlags2C *)((u8 *)rec + 0x2C); /* PS1-layout */
     s8 skip = 0; /* kept from row to row only across 0x20 rows */
@@ -1866,21 +1868,21 @@ void func_80108090(StgRec *rec, u32 table) {
                     obj->f24 = (s32)((u32)(s32)obj->f18 << 16);
                 }
             } else if (row->kind == 0xE0) {
-                StgRowRec *r = (StgRowRec *)func_80031734();
+                StgRowRec *slot = (StgRowRec *)func_80031734();
 
-                if (r != NULL) {
-                    r->f00 = row->f00;
-                    r->f02 = row->f02;
-                    r->f03 = row->f03;
-                    r->f04 = row->f04;
-                    r->f05 = row->f05;
-                    r->f0C = row->f08;
-                    r->f0D = row->f09;
-                    r->f0E = row->f0A;
-                    r->f0F = row->f0B;
-                    r->f38 = row->f0C;
-                    r->f3A = row->f0E;
-                    r->f3C = row->f10;
+                if (slot != NULL) {
+                    slot->f00 = row->f00;
+                    slot->f02 = row->f02;
+                    slot->f03 = row->f03;
+                    slot->f04 = row->f04;
+                    slot->f05 = row->f05;
+                    slot->f0C = row->f08;
+                    slot->f0D = row->f09;
+                    slot->f0E = row->f0A;
+                    slot->f0F = row->f0B;
+                    slot->f38 = row->f0C;
+                    slot->f3A = row->f0E;
+                    slot->f3C = row->f10;
                 }
             }
         }

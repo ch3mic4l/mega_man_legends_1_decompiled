@@ -41,7 +41,7 @@ All 58 FUNCTIONAL functions were measured with `tools/diff.py FUNC --unit UNIT -
 | st14 `func_80103810` | 2 | 208 / 208 | FUNCTIONAL | excluded: active family `st13:func_80107340` |
 | st14 `Stg_obj_init_child` | 7 | 308 / 308 | FUNCTIONAL | excluded: active family `st13:Stg_obj_init_child` |
 | st14 `func_80103B10` | 15 | 628 / 628 | FUNCTIONAL | excluded: active family `st13:func_80107640` |
-| st14 `func_80104058` | 100 | 688 / 700 | FUNCTIONAL | excluded: active family `st13:func_80108090` |
+| st14 `func_80104058` | 100 | 688 / 700 | FUNCTIONAL | excluded: active family `st13:Stg_row_spawn_walk` |
 | st14 `func_80104B38` | 185 | 860 / 932 | FUNCTIONAL | excluded: active family `st09:func_8011A09C`, `st13:func_80108B70` |
 | st14 `func_80105578` | 7 | 708 / 708 | FUNCTIONAL | excluded: earlier farm improvement required an extra store/read scheduling device (`hard-m7-sweep100.md:16-22`); latest plain form is 7 lines (`hard-m7-stageasm28.md:7`) |
 | st14 `func_801059A8` | 177 | 888 / 864 | FUNCTIONAL | excluded: historical unwritten argument-slot reads (`hard-m7-stageasm34.md`, `hard-m7-stageasm37.md`); defined functional form retained |

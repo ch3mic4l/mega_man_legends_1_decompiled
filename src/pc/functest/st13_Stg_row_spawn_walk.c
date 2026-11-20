@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, row and record offsets, and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL spawn-row walker: `func_80108090` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__func_80108090), `func_8010C968` of st0e
- * (st0e__func_8010C968) and `func_80104058` of st14 (st14__func_80104058): three 700-byte functions with the same asm under masking of the relocations (the normalised splits are identical), so one C body
- * (include/ovl/stgrowspawn.h) and one test that runs each of the three on the same scenes. The asm (func_80108090.s of the matching build's split), step by step, with R the stage record in a0 and T the
+/* Equivalence test of the spawn-row walker (MATCHING since m7-cgenfam2; the test is kept): `Stg_row_spawn_walk` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_row_spawn_walk), `func_8010C968` of st0e
+ * (st0e__Stg_row_spawn_walk) and `Stg_row_spawn_walk` of st14 (st14__Stg_row_spawn_walk): three 700-byte functions with the same asm under masking of the relocations (the normalised splits are identical), so the same C body in each overlay
+ * (records in include/ovl/stgrowspawn.h) and one test that runs each of the three on the same scenes. The asm (Stg_row_spawn_walk.s of the matching build's split), step by step, with R the stage record in a0 and T the
  * row list in a1: s1 = T, s0 = T + 0x10 (so the row's byte n is at s0 + n - 0x10), s3 = R + 0x2C, s2 = 0 (skip):
  *   - row: v1 = lbu row[1] (the kind). If it is 0x20: v1 = lbu row[2]; v0 = s2; if row[2] == 0x35 { a0 = lw s3[8] (the word at R + 0x34); if the flag query of a0 is not 0 { s2 = 1; v0 = 1 } }; if v0 is not 0: next row.
  *     Else the query of 0x60C: if set, func_8001DCD0(0x60C) (clears it); a0 = func_80031418(); store the object (below).
@@ -39,9 +39,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st13__func_80108090(StgRec *, u32);
-void st0e__func_8010C968(StgRec *, s32);
-void st14__func_80104058(StgRec *, s32);
+void st13__Stg_row_spawn_walk(StgRec *, u32);
+void st0e__Stg_row_spawn_walk(StgRec *, s32);
+void st14__Stg_row_spawn_walk(StgRec *, s32);
 u8 *func_80031418(void);
 u8 *func_80031518(void);
 u8 *func_80031734(void);
@@ -66,18 +66,18 @@ void __real_func_8001DCD0(u32 n);
 
 typedef void CallFn(u32 table);
 
-static void call_st13(u32 t) { st13__func_80108090((StgRec *)(ps1ram + O_REC), t); }
-static void call_st0e(u32 t) { st0e__func_8010C968((StgRec *)(ps1ram + O_REC), (s32)t); }
-static void call_st14(u32 t) { st14__func_80104058((StgRec *)(ps1ram + O_REC), (s32)t); }
+static void call_st13(u32 t) { st13__Stg_row_spawn_walk((StgRec *)(ps1ram + O_REC), t); }
+static void call_st0e(u32 t) { st0e__Stg_row_spawn_walk((StgRec *)(ps1ram + O_REC), (s32)t); }
+static void call_st14(u32 t) { st14__Stg_row_spawn_walk((StgRec *)(ps1ram + O_REC), (s32)t); }
 static void model(u32 table, unsigned flaw);
 static void call_model(u32 t) { model(t, 0); }
 
 static const struct {
     const char *name;
 } units[NUNIT + 1] = {
-    {"st13 func_80108090"},
-    {"st0e func_8010C968"},
-    {"st14 func_80104058"},
+    {"st13 Stg_row_spawn_walk"},
+    {"st0e Stg_row_spawn_walk"},
+    {"st14 Stg_row_spawn_walk"},
     {"the asm model"},
 };
 
@@ -549,7 +549,7 @@ static int lits(unsigned unit, CallFn *fn) {
 }
 
 
-void functest_st13_func_80108090(void) {
+void functest_st13_Stg_row_spawn_walk(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     unsigned f, seen[NFLAW + 1] = {0};
     u32 k;
@@ -578,7 +578,7 @@ void functest_st13_func_80108090(void) {
     FT_CHECK(same_run(2, call_st14, seen));
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st13_func_80108090: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st13_Stg_row_spawn_walk: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     ft_hook_Sce_flag_test = NULL;
