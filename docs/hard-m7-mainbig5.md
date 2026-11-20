@@ -12,7 +12,7 @@ Newest hard log means the newest committed hard-log change mentioning the symbol
 |---|---|---:|---:|---|---:|---|---|
 | `func_8002DEEC` | `game_8002D004` | 6 | 6 | FUNCTIONAL | 1248/1252 | `hard-m7-lane6.md` | EXCLUDED: protected: task requires FUNCTIONAL |
 | `func_80049C54` | `game_800485E4` | 17 | 17 | FUNCTIONAL | 1028/1036 | `hard-m7-mainsixteenth1.md` | RETRIED: 68 typed cell/header/box/part and loop/load-order forms; baseline best, allocation remains (17 lines, score 330) |
-| `func_80065384` | `game_80064060` | 19 | 19 | FUNCTIONAL | 1828/1828 | `hard-m7-mainuntried3.md` | RETRIED: typed footer, natural expression and loop forms; baseline best (19 lines, score 195) |
+| `Save_image_seal` | `game_80064060` | 19 | 19 | FUNCTIONAL | 1828/1828 | `hard-m7-mainuntried3.md` | RETRIED: typed footer, natural expression and loop forms; baseline best (19 lines, score 195) |
 | `func_8002466C` | `game_800203A8` | 21 | 21 | FUNCTIONAL | 1352/1344 | `hard-m7-mainbig3.md` | EXCLUDED: unwritten GTE vector padding; defined C initializes it (hard-m7-mainbig3) |
 | `func_8002626C` | `game_800203A8` | 21 | 21 | FUNCTIONAL | 1352/1344 | `hard-m7-mainbig3.md` | EXCLUDED: same padding-bound form as 8002466C (hard-m7-mainbig3) |
 | `func_80050400` | `game_800485E4` | 22 | 22 | FUNCTIONAL | 1016/1032 | `hard-m7-mainuntried3.md` | RETRIED: typed records and nested/range/absolute-value conditions; baseline best (22 lines, score 685) |

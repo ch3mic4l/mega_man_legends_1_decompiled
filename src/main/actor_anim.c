@@ -550,11 +550,12 @@ void func_800329D4(void *rec) {
     u32 slot2 = Pose_slot(r, 0x104);
     s32 *f1 = Pose_frame(r, slot1, 0x98);
     s32 *f2 = Pose_frame(r, slot2, 0xFC);
-    PoseVector8 *out1 = MEMMAP_PTR(SCRATCHPAD(0x120));
-    PoseVector8 *out2 = MEMMAP_PTR(SCRATCHPAD(0x1A0));
+    PoseVector8 *out1;
+    PoseVector8 *out2;
 
     func_80017684(f1, MEMMAP_PTR(SCRATCHPAD(0x164)), 0x12);
     func_80017684(f2, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 0xC);
+    out1 = MEMMAP_PTR(SCRATCHPAD(0x120));
     out1[0].x = Pose_field((u32 *)f1, 0);
     out1[0].y = Pose_field((u32 *)f1, 1);
     out1[0].z = Pose_field((u32 *)f1, 2);
@@ -603,6 +604,7 @@ void func_800329D4(void *rec) {
     out1[15].x = Pose_field((u32 *)f1, 35);
     out1[15].y = Pose_field((u32 *)f1, 36);
     out1[15].z = ((u8 *)f1)[0x38] << 4; /* PS1-layout: packed stream byte 0x38. */
+    out2 = MEMMAP_PTR(SCRATCHPAD(0x1A0));
     out2[0].x = Pose_field((u32 *)f2, 0);
     out2[0].y = Pose_field((u32 *)f2, 1);
     out2[0].z = Pose_field((u32 *)f2, 2);

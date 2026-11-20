@@ -227,7 +227,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_80063BC8` | `main/game_80063BA8` | 5 | 100 / 104 | `hard-m7-mainseventh1.md:19` | excluded: UB: negative subscript before declared object (docs/hard-m7-mainseventh1.md:18-19) |
 | `func_80063C30` | `main/game_80063BA8` | 31 | 704 / 704 | `hard-m7-mainseventh1.md:18` | excluded: UB: negative subscript before declared object (docs/hard-m7-mainseventh1.md:18-19) |
 | `func_8006430C` | `main/game_80064060` | 120 | 1056 / 1040 | `hard-ptrorder.md:590` | excluded: over 1,000 B |
-| `func_80065384` | `main/game_80064060` | 19 | 1828 / 1828 | `hard-m7-mainuntried3.md:18` | excluded: over 1,000 B |
+| `Save_image_seal` | `main/game_80064060` | 19 | 1828 / 1828 | `hard-m7-mainuntried3.md:18` | excluded: over 1,000 B |
 | `func_800664BC` | `main/game_80064060` | 24 | 296 / 300 | `hard.md:606` | excluded: recent retry: hard-m7-mainretry1.md:9 |
 | `func_800679B8` | `main/game_80064060` | 103 | 448 / 452 | `hard-m7-mainleast1.md:15` | excluded: recent retry: hard-m7-mainleast1.md:15 |
 | `func_80067B7C` | `main/game_80064060` | 62 | 404 / 404 | `hard-m7-mainbig4.md:21` | eligible |

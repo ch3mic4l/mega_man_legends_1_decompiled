@@ -20,7 +20,7 @@ stay as they were.
   - Field-grouped order in the second loop (a9, a12, b9, c9, b12, c12, zero9, zero12) is the asm's own order. It gives 75 lines
     (score 1925 vs 3285). It moves reads, though, so the store-order rule does not cover it. Not kept.
   - Plain fields in that order give 92 lines. The loop-2 address registers remain.
-- `func_80065384` (19 lines): only a dead assignment (refused form) gets closer.
+- `Save_image_seal` (19 lines): only a dead assignment (refused form) gets closer.
 - `func_80067D10` (10 lines, score 50): an isolated frame pad; no sibling has its frame (11-02 frame-gap ruling).
 - `func_8006430C` (120 lines, 1056 / 1040 B): nothing new within the time box.
 - `func_80037440` (44 lines, 240 / 244 B): `.sbss` ownership of `D_8009856C` (D1, 2026-10-28); unchanged.

@@ -94,10 +94,7 @@ void func_800346AC(u32 *pi, u32 *pj, s16 *keep) {
     s32 sa, sb, reach, stepA, stepB, t1, t3, t4, t5, dx, dy, dz, r;
     u8 *obj;
 
-    a1.x = keep[0];
-    a1.y = keep[1];
-    a1.z = keep[2];
-    a1.w = keep[3];
+    memcpy(&a1, keep, sizeof(a1));
     b1.x = b1.y = b1.z = b1.w = 0;
     a0 = *(NearPt *)&D_800A2F48[*pi];
     b0 = *(NearPt *)&D_800A2F48[*pj];
@@ -158,7 +155,7 @@ void func_800346AC(u32 *pi, u32 *pj, s16 *keep) {
             gi = D_800A32E0[*pi];
             obj = PS1_P(u8, (link & 0x7FFFFF) + PS1_KSEG0_BASE);
             memcpy(&word, obj, 4);
-            word |= (gj >> 24) << 24;
+            word |= gj & (0xFFu << 24);
             cls = D_800A2F48[*pj].flags >> 13;
             if ((s32)((gi & 0xFF0000) << (cls + 8)) >= 0) {
                 word += gj & 0xFFFF;
@@ -188,7 +185,7 @@ void func_800346AC(u32 *pi, u32 *pj, s16 *keep) {
             gj = D_800A32E0[*pj];
             obj = PS1_P(u8, (link & 0x7FFFFF) + PS1_KSEG0_BASE);
             memcpy(&word, obj, 4);
-            word |= (gi >> 24) << 24;
+            word |= gi & (0xFFu << 24);
             cls = D_800A2F48[*pi].flags >> 13;
             if ((s32)((gj & 0xFF0000) << (cls + 8)) >= 0) {
                 word += gi & 0xFFFF;

@@ -225,7 +225,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_8002626C` | `game_800203A8.c` | 1344 | ? (score 17739 mainasm1) | mainasm1 | hand-written GTE | - | y | excluded: hand-scheduled GTE |
 | `Title_menu_tabs_draw` | `game_80014394.c` | 1364 | ? | mainretry1 | branch sense mixed with store order | R1 borderline | n | excluded: borderline R1, mixed with branch sense |
 | `func_80051F08` | `game_800485E4.c` | 1568 | ? maintwentythird1 | maintwentythird1,mainbig5 | frame -0xF8 vs -0xF0, pad at other offset | - | n | excluded: device: unused frame pad |
-| `func_80065384` | `game_80064060.c` | 1828 | ? | mainretry1 | dead-assignment device | - | n | excluded: dead-assignment device |
+| `Save_image_seal` | `game_80064060.c` | 1828 | ? | mainretry1 | dead-assignment device | - | n | excluded: dead-assignment device |
 
 ## Step 1 results
 

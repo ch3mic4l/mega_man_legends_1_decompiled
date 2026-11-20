@@ -762,6 +762,7 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
     u32 uv_cell = 0;
     TilePacket *head = 0;
     SVECTOR *V = SPAD(0x1A0);
+    u32 (*projected)[4] = sub ? SPAD(0x150) : NULL;
 
     if (flags & 0x80) {
         SW(0x13C) = tile->clutPage;
@@ -827,9 +828,9 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
             gte_swc2(13, p, 0x10);
             gte_swc2(14, p, 0x18);
             if (sub) {
-                gte_swc2(12, SPAD(0x150), 0);
-                gte_swc2(13, SPAD(0x154), 0);
-                gte_swc2(14, SPAD(0x158), 0);
+                gte_swc2(12, projected, 0);
+                gte_swc2(13, projected, 4);
+                gte_swc2(14, projected, 8);
             }
             if (face_flags & 0x20000000) {
                 len = 7;
@@ -847,7 +848,7 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
                 SW(0x144) = (face_flags & 0x3FFFFFF) | 0x2C000000;
                 gte_swc2(14, p, 0x20);
                 if (sub) {
-                    gte_swc2(14, SPAD(0x15C), 0);
+                    gte_swc2(14, projected, 12);
                 }
                 zs[0] = gte_mfc2(16);
                 zs[1] = gte_mfc2(17);
@@ -2267,16 +2268,16 @@ void func_80024F30(u32 *pair) {
         gte_swc2(12, p, 8);
         gte_swc2(13, p, 0x10);
         gte_swc2(14, p, 0x18);
-        gte_swc2(12, wk->sxy[0], 0);
-        gte_swc2(13, wk->sxy[0], 4);
-        gte_swc2(14, wk->sxy[0], 8);
+        gte_swc2(12, &wk->sxy, 0);
+        gte_swc2(13, &wk->sxy, 4);
+        gte_swc2(14, &wk->sxy, 8);
         gte_lwc2(0, wk->v[3], 0);
         gte_lwc2(1, wk->v[3], 4);
         gte_ld_wait();
         gte_rtps();
         wk->code = (fl & 0x2FFFFFF) | 0x2C000000;
         gte_swc2(14, p + 8, 0);
-        gte_swc2(14, wk->sxy[3], 0);
+        gte_swc2(14, &wk->sxy, 12);
         gte_swc2_sz4(&z0, &z1, &z2, &z3);
         if (z0 < z1) {
             n2 = z0;
@@ -2513,13 +2514,14 @@ void func_80025874(u8 *block, s32 depth) {
  * read bit 25 where the asm reads bit 24. The asm keeps the corner word in a register across the six LWC2 before RTPT, so those loads had no memory clobber:
  * m7-lane6big9 writes them with gte_lwc2_m (6,735 -> 6,633, 177 lines, 2,404 B; the two before RTPS and the one before DPCS keep gte_lwc2: as gte_lwc2_m
  * they cost 120 / 80 more, all nine 6,833). m7-retry32afix: SZ0..SZ3 stored by one gte_swc2_sz4,
- * the four address registers built first as in the asm (181 -> 176 lines, score 6,428 -> 5,803). The residue, measured: the 0xFFFFFF link mask in s6 (a mask local, against C6 on the PC, gave 3,808 at 2,420 B); docs/hard-m7-lane6.md. */
+ * the four address registers built first as in the asm (181 -> 176 lines, score 6,428 -> 5,803). The residue, measured: the 0xFFFFFF link mask in s6 (a mask local, against C6 on the PC, gave 3,808 at 2,420 B); docs/hard-m7-lane6.md.
+ * bigcodegen3 uses a typed CLUT index, complete GTE arrays and the defined low-five-bit shifts (170 lines, 5,380, 2,428 B). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
 #define UB(w, k) ((s32)(((w) >> (8 * (k))) & 0xFF))
 #define FL_BIT(fl, b) ((s32)((u32)(fl) << (31 - (b))) < 0) /* flag bit b, tested as the asm does: the bit shifted into the sign */
-#define SHL(v, n) ((s32)((u32)(v) << (n))) /* a defined left shift for counts below 32 (the asm's sllv takes the low five bits; a mask costs an andi each) */
+#define SHL(v, n) ((s32)((u32)(v) << (n))) /* Callers pass the low five bits of the R3000 shift count. */
 
 /* Draws the quad faces of one 8-byte entry of the tile map (the entry as in func_80025874: a colour list word and a face list word, whose top bits are the
  * shift / the clut word index and the face count; the clut / tpage word comes from the table func_80025874 filled at scratchpad 0x1C8). The cell origin is the three
@@ -2539,11 +2541,11 @@ void func_80025900(u8 *pair) {
     u32 nfaces = facew >> 24;
     s32 *rec = PS1_KUSEG_P(s32, facew & PSX_TAG_ADDR_MASK) + 1;
     u32 *col = PS1_KUSEG_P(u32, colw & PSX_TAG_ADDR_MASK);
-    u32 clutw = SW(0x1C8 + ((colw >> 22) & 0x3C));
-    s32 scale = *(u8 *)SPAD(0x74);
+    u32 clutw = ((u32 *)SPAD(0x1C8))[(colw >> 24) & 0xF];
+    s32 scale = *(u8 *)SPAD(0x74) & 31;
     s32 sh = (colw >> 28) + scale;
-    s32 fogsh = scale + 9;
-    s32 ox, oy, oz; /* the cell origin (scratchpad 0x140..0x144), scaled */
+    s32 fogsh = (scale + 9) & 31;
+    u32 ox, oy, oz; /* the cell origin (scratchpad 0x140..0x144), scaled */
     u32 head = 1;
     s32 fl, near, far, n2, f2, dx, dy;
     u32 *p;
@@ -2564,28 +2566,28 @@ void func_80025900(u8 *pair) {
             goto next;
         }
         z1 = rec[0];
-        wk->v[0][0] = SHL(SB(z1, 0), sh) + ox;
-        wk->v[0][1] = oy - SHL(UB(z1, 1), sh);
-        wk->v[0][2] = SHL(SB(z1, 2), sh) + oz;
-        wk->v[1][0] = SHL(SB(z1, 3), sh) + ox;
+        wk->v[0][0] = SHL(SB(z1, 0), sh & 31) + ox;
+        wk->v[0][1] = oy - SHL(UB(z1, 1), sh & 31);
+        wk->v[0][2] = SHL(SB(z1, 2), sh & 31) + oz;
+        wk->v[1][0] = SHL(SB(z1, 3), sh & 31) + ox;
         z1 = rec[1];
-        wk->v[1][1] = oy - SHL((u8)z1, sh);
-        wk->v[1][2] = SHL(SB(z1, 1), sh) + oz;
-        wk->v[2][0] = SHL(SB(z1, 2), sh) + ox;
-        wk->v[2][1] = oy - SHL(UB(z1, 3), sh);
+        wk->v[1][1] = oy - SHL((u8)z1, sh & 31);
+        wk->v[1][2] = SHL(SB(z1, 1), sh & 31) + oz;
+        wk->v[2][0] = SHL(SB(z1, 2), sh & 31) + ox;
+        wk->v[2][1] = oy - SHL(UB(z1, 3), sh & 31);
         z1 = rec[2];
-        wk->v[2][2] = SHL(SB(z1, 0), sh) + oz;
-        gte_lwc2_m(0, wk->v[0], 0);
-        gte_lwc2_m(1, wk->v[0], 4);
-        gte_lwc2_m(2, wk->v[0], 8);
-        gte_lwc2_m(3, wk->v[0], 12);
-        gte_lwc2_m(4, wk->v[0], 16);
-        gte_lwc2_m(5, wk->v[0], 20);
+        wk->v[2][2] = SHL(SB(z1, 0), sh & 31) + oz;
+        gte_lwc2_m(0, &wk->v, 0);
+        gte_lwc2_m(1, &wk->v, 4);
+        gte_lwc2_m(2, &wk->v, 8);
+        gte_lwc2_m(3, &wk->v, 12);
+        gte_lwc2_m(4, &wk->v, 16);
+        gte_lwc2_m(5, &wk->v, 20);
         gte_ld_wait();
         gte_rtpt();
-        wk->v[3][0] = SHL(SB(z1, 1), sh) + ox;
-        wk->v[3][1] = oy - SHL(UB(z1, 2), sh);
-        wk->v[3][2] = SHL(SB(z1, 3), sh) + oz;
+        wk->v[3][0] = SHL(SB(z1, 1), sh & 31) + ox;
+        wk->v[3][1] = oy - SHL(UB(z1, 2), sh & 31);
+        wk->v[3][2] = SHL(SB(z1, 3), sh & 31) + oz;
         gte_ld_wait();
         gte_nclip();
         SW(0x14C) = fl;
@@ -2594,15 +2596,15 @@ void func_80025900(u8 *pair) {
             goto cull;
         }
         if (opz < 0 && FL_BIT(fl, 30)) {
-            opz = -opz;
+            opz = (s32)(0u - (u32)opz);
         }
         p = PS1_P(u32, SW(0x70));
         gte_swc2(12, p, 8);
         gte_swc2(13, p, 0x10);
         gte_swc2(14, p, 0x18);
-        gte_swc2(12, wk->sxy[0], 0);
-        gte_swc2(13, wk->sxy[0], 4);
-        gte_swc2(14, wk->sxy[0], 8);
+        gte_swc2(12, &wk->sxy, 0);
+        gte_swc2(13, &wk->sxy, 4);
+        gte_swc2(14, &wk->sxy, 8);
         gte_lwc2(0, wk->v[3], 0);
         gte_lwc2(1, wk->v[3], 4);
         gte_ld_wait();
@@ -2671,7 +2673,7 @@ void func_80025900(u8 *pair) {
             if (!((s32)SW(0x1C0) < near) || FL_BIT(fl, 24)) {
                 goto cull;
             }
-            opz = -opz;
+            opz = (s32)(0u - (u32)opz);
             if (!FL_BIT(fl, 30)) {
                 wk->code = 0x2C010101;
                 z0 = far;
@@ -2744,7 +2746,7 @@ void func_80025900(u8 *pair) {
             }
             wk->split_slot = head;
         } else {
-            wk->split_slot = SW(0x3C) + ((z0 >> 3) << 2);
+            wk->split_slot = SW(0x3C) + ((u32)(z0 >> 3) << 2);
         }
         wk->uv[0] = z2;
         wk->uv[1] = z3;
@@ -5011,7 +5013,7 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
     u32 n = head[0];
     u16 *rec = PS1_P(u16, *(u32 *)(head + 4));
     u32 last = (u32)w2C;
-    u32 code = ((u32)w2C >> 24 << 24) | 0x34000000u;
+    u32 code = ((u32)w2C & (0xFFu << 24)) | 0x34000000u;
     SVECTOR *sv = SPAD(0x100);
     u32 *slot;
     u32 *p;
@@ -5062,7 +5064,7 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
 
     n = head[1];
     rec = PS1_P(u16, *(u32 *)(head + 8));
-    code = (last >> 24 << 24) | 0x3C000000u;
+    code = (last & (0xFFu << 24)) | 0x3C000000u;
     gte_lwc2(6, &code, 0);
     while (n != 0) {
         idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */

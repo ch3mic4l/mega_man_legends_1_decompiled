@@ -148,7 +148,7 @@ The merge baseline is `1afb92d2f65d5adee0b1dbb2dd68aebef9f04ce9` on `farmhits`. 
 | `st09:func_80114A18` | 836 | FUNCTIONAL | Three linked lines, score 65. The position-address schedule survives the typed player-field trial. |
 | `main:func_800177F8` | 40 | branch-changed | `swfix:caf37b04d` changes `src/main/game_80017618.c` relative to master. |
 | `st0b:func_801048FC` | 2,076 | FUNCTIONAL | Four linked lines, score 30. The named adjacent-byte store and sized handler banks tied the baseline. |
-| `main:func_80065384` | 1,828 | FUNCTIONAL | Four linked lines, score 120. The save checksum still uses a raw word view of the sector ring. |
+| `main:Save_image_seal` | 1,828 | FUNCTIONAL | Four linked lines, score 120. The save checksum still uses a raw word view of the sector ring. |
 | `st0a:func_8010DD20` | 1,092 | FUNCTIONAL | The baseline is four linked lines, score 420. A full-width unused argument matches in the normal link while retaining incompatible coordinate views. The named source fields give 12 linked lines, score 1,155. |
 
 The trial fixture restricted st01 and st02 to their real area ranges. The fixture change was withdrawn with the overlapping entry setups.

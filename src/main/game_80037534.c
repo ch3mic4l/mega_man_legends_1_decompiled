@@ -616,8 +616,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038648);
  * start): the block as typed CameraWork fields (the asm's scheduler keeps the follow stores apart from the scalar D_80098668, which only a
  * struct access gives), Camera_yaw_distance's second argument, +0x10 stored in each arm of the follow, the tail's results and the case 4 /
  * short-way temps as block locals (local-alloc ties them as the asm does), the short way as Camera_yaw_distance's near/far pair, the speed as
- * an ABS form: 26 lines. Left: the fourth vector word, which the asm never writes (0 here, see below), and the frame (0x30 against 0x40: the
- * asm reserves 16 B more locals that no instruction touches; no honest form found, see the hard doc). */
+ * an ABS form: 26 lines; m7-bigcodegen2: an unused 16 B local after the vector gives the asm's frame (0x40), 20 lines. Left: only the fourth
+ * vector word, which the asm never writes (0 here, see below; 4 B, the other 19 lines are the addresses after it). With it left out (measure
+ * only) the body is byte-identical: a candidate for the fake-match tier (frame-pad plus ps1-split) once the ps1-split class (user 2026-11-19, R2) is on master. */
 extern s16 D_800B5264[], D_800B5206[];
 extern u16 D_800C0D92[];
 extern u8 D_800C4C48[];
@@ -657,6 +658,7 @@ void func_80038894(void) {
      * yaw `gap` and the far yaw `wrap` */
     s32 ang, goal, other, step, gap, wrap, total, fade, rest, speed;
     s32 vec[4]; /* a VECTOR: func_80037FB4 copies four words; the original leaves the fourth unwritten (stack garbage reaches D_80098678[3]) */
+    s32 frame_gap[4]; /* never used: the asm's frame is 0x40, 16 B of locals above the vector that no instruction touches (a frame-pad device) */
     CameraWork *cam = &D_800A3958;
 
     func_80039A60();

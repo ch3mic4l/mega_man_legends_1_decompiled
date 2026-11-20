@@ -5,7 +5,7 @@
     .venv/bin/python tools/pc/savesum_check.py FILE.mcd NAME      the one entry NAME
 
 A save is the first 0x1F00 bytes of the first block of its entry (the 0x7C0 little-endian words of the game's save ring `D_800B5DB0`): six blocks of words, each with its
-seed word and three result words after it, and four combined words at the end (what `func_80065384` writes and `Save_image_check` checks; the production C is
+seed word and three result words after it, and four combined words at the end (what `Save_image_seal` writes and `Save_image_check` checks; the production C is
 `Save_sum_*` in src/main/game_80064060.c). The model below is written from `src/pc/functest/savesum.h` (itself the asm's order and bounds, checked against 18
 images made by running the original asm), and shares no code with the game. Exit 0: every save checked is valid; 1: one is not; 2: usage, an unreadable or
 not 131,072-byte file, no such entry.

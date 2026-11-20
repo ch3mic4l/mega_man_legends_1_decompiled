@@ -994,18 +994,20 @@ void func_8004A060(s16 *box, u16 part_type) {
     case 0x8:
     case 0x10:
         RAMP(t4, t5, SPH(0x12A) - SPH(0x128), t5 - SPH(0xC4), 1);
-        break;
+        goto store_ramp;
     case 0x9:
     case 0x11:
         RAMP(t4, t5, SPH(0x12A) - SPH(0x128), SPH(0xC4) - t4, 2);
-        break;
+        goto store_ramp;
     case 0xA:
     case 0x12:
         RAMP(t0, t3, SPH(0x126) - SPH(0x124), SPH(0xC0) - t0, 3);
-        break;
+        goto store_ramp;
     case 0xB:
     case 0x13:
         RAMP(t0, t3, SPH(0x126) - SPH(0x124), t3 - SPH(0xC0), 4);
+    store_ramp:
+        box[4 + ((part_type >> 4) & 1)] = t2;
         break;
     case 0xC:
         den = t5 - t4;
@@ -1125,12 +1127,6 @@ void func_8004A060(s16 *box, u16 part_type) {
         break;
     default:
         break;
-    }
-    if ((u32)(type - 8) < 4) {
-        box[4] = t2;
-    }
-    if ((u32)(type - 0x10) < 4) {
-        box[5] = t2;
     }
     hw = (u16)box[4] - (u16)SPH(0x12E);
     box[4] = hw;
@@ -1577,7 +1573,8 @@ s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, void *tab) {
  * from 237 differing lines, score 8,243 to 168 lines, 1,824 bytes, score 5,278 (tools/diff.py --nonmatching): the passes and the cells as the asm's gotos (a cell loop
  * written as a for or a do-while 1,844 bytes, 5,965), `flag ^ 0x8000` once per pass, the part's top read at part + 2, the adjustment written out plainly (in one block
  * with its reads first 5,588). The residue: cc1 keeps the addresses of 0xC2, 0xD2 and 0xC4 in registers across the function (the asm builds each access from lui; y read
- * at each test, the deltas as s16 or the cell and tile declared at the top: no change). */
+ * at each test, the deltas as s16 or the cell and tile declared at the top: no change). m7-bigcodegen3b: typed cell, chain, box and part records
+ * bring the linked comparison from 138 to 128 differing lines (score 2835 to 2660) and from 1824 to the expected 1820 B. */
 /* The collision move of an actor: pushes the working position (the 8 bytes at `pos` copied to scratchpad 0xC0, x y z) out of the floor, ceiling and
  * boxes of the cells around it (Map_cells_around_point lists them; the target position `dst` is copied to 0xC8 and the byte `mode` to 0xF6). A pass visits the cells
  * from the last listed to the first: a cell with a height tile (tile <= 0, only the cell Map_cell_index names for the point) lowers y to the
@@ -1598,6 +1595,14 @@ s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, void *tab) {
 #define B6_ABS(x) ((x) < 0 ? -(x) : (x))
 
 s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
+    typedef struct { u16 x, y, z, flags; u32 chain; } Cell;
+    typedef struct { u32 tag, normal, alternate; } Chain;
+    typedef struct { u16 x0, x1, z0, z1; u32 parts; s32 count; } Box;
+    typedef struct { u16 y0, y1, type, flags; } Part;
+    PS1_LAYOUT(Cell, 12);
+    PS1_LAYOUT(Chain, 12);
+    PS1_LAYOUT(Box, 16);
+    PS1_LAYOUT(Part, 8);
     u16 org[3];
     s16 box[6];
     s32 pass = 0;
@@ -1633,12 +1638,17 @@ retry: /* a pass over the cells; after a hit the corrections move on and the nex
     next_cell: /* the cells Map_cells_around_point listed, the last first */
         {
             {
+                s16 *cell_slot = &((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
                 s32 cell, tile;
 
-                SPAD16(0xD0) = SPAD16(0xC0) - SPAD16(0xC8);
-                SPAD16(0xD2) = SPAD16(0xC2) - SPAD16(0xCA);
-                SPAD16(0xD4) = SPAD16(0xC4) - SPAD16(0xCC);
-                cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
+                const SVECTOR *current = MEMMAP_PTR(SCRATCHPAD(0xC0));
+                const SVECTOR *target = MEMMAP_PTR(SCRATCHPAD(0xC8));
+                u16 *correction = MEMMAP_PTR(SCRATCHPAD(0xD0));
+
+                correction[0] = current->vx - target->vx;
+                correction[1] = current->vy - target->vy;
+                correction[2] = current->vz - target->vz;
+                cell = *cell_slot;
                 tile = Map_tile_by_index(cell);
                 if (tile <= 0) {
                     moved = 0;
@@ -1673,29 +1683,30 @@ retry: /* a pass over the cells; after a hit the corrections move on and the nex
                         }
                     }
                 } else {
-                    u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
-                    u8 *ent = PS1_KUSEG_P(u8, *(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK); /* PS1-layout: the record's list at +8, the masked address read through KUSEG, as the asm */
+                    Cell *rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+                    Chain *chain = PS1_KUSEG_P(Chain, rec->chain & PSX_TAG_ADDR_MASK);
+                    Box *ent;
 
-                    if (*(u16 *)(rec + 6) & 0xFFF) {
-                        ent = PS1_P(u8, *(u32 *)(ent + 4));
+                    if (rec->flags & 0xFFF) {
+                        ent = PS1_P(Box, chain->normal);
                     } else {
-                        ent = PS1_P(u8, *(u32 *)(ent + 8));
+                        ent = PS1_P(Box, chain->alternate);
                     }
-                    org[0] = *(u16 *)(rec + 0);
-                    org[1] = *(u16 *)(rec + 2);
-                    org[2] = *(u16 *)(rec + 4);
-                    if (*(u32 *)(ent + 8) != 0) {
+                    org[0] = rec->x;
+                    org[1] = rec->y;
+                    org[2] = rec->z;
+                    if (ent->parts != 0) {
                         do {
-                            u8 *part;
-                            u16 type;
+                            Part *part;
+                            u32 type;
                             s32 res;
 
-                            box[0] = org[0] + *(u16 *)(ent + 0);
-                            box[1] = org[0] + *(u16 *)(ent + 2);
-                            box[2] = org[2] + *(u16 *)(ent + 4);
-                            box[3] = org[2] + *(u16 *)(ent + 6);
-                            part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout: the box entry's part list at +8 */
-                            type = *(u16 *)(part + 4); /* PS1-layout: a part record's type at +4 */
+                            box[0] = org[0] + ent->x0;
+                            box[1] = org[0] + ent->x1;
+                            box[2] = org[2] + ent->z0;
+                            box[3] = org[2] + ent->z1;
+                            part = PS1_P(Part, ent->parts);
+                            type = part->type;
                             if (type >= 0x100) {
                                 moved = 0;
                             } else {
@@ -1703,25 +1714,23 @@ retry: /* a pass over the cells; after a hit the corrections move on and the nex
                                 if (res == 0) {
                                     moved = 0;
                                 } else {
-                                    u8 *q = part + 4;
-                                    s32 cnt = *(s32 *)(ent + 0xC);
+                                    s32 cnt = ent->count;
 
                                     do {
-                                        if (!((*(u16 *)(q + 2) & skip) & 0x8000)) { /* PS1-layout: a sub-part's flags at +6 */
-                                            box[4] = org[1] + *(u16 *)(part + 0);
-                                            box[5] = org[1] + *(u16 *)(part + 2); /* PS1-layout */
-                                            moved = func_8004BDC8(box, *(u16 *)q, res);
+                                        if (!((part->flags & skip) & 0x8000)) {
+                                            box[4] = org[1] + part->y0;
+                                            box[5] = org[1] + part->y1;
+                                            moved = func_8004BDC8(box, part->type, res);
                                             if (moved != 0) {
                                                 goto adjust;
                                             }
                                         }
-                                        part += 8; /* PS1-layout */
-                                        q += 8; /* PS1-layout */
+                                        part++;
                                     } while (--cnt != 0);
                                 }
                             }
-                            ent += 0x10;
-                        } while (*(u32 *)(ent + 8) != 0);
+                            ent++;
+                        } while (ent->parts != 0);
                     }
                 }
             }
@@ -1733,9 +1742,14 @@ retry: /* a pass over the cells; after a hit the corrections move on and the nex
 pass_end:
     if (moved != 0) {
     adjust:
-        SPAD16(0xC0) += SPAD16(0x106);
-        SPAD16(0xC4) += SPAD16(0x10A);
-        SPAD16(0xC2) += SPAD16(0x108);
+        {
+            u16 *current = MEMMAP_PTR(SCRATCHPAD(0xC0));
+            const u16 *correction = MEMMAP_PTR(SCRATCHPAD(0x106));
+
+            current[0] += correction[0];
+            current[2] += correction[2];
+            current[1] += correction[1];
+        }
         SPAD16(0x106) = SPAD16(0x100);
         SPAD16(0x108) = SPAD16(0x102);
         SPAD16(0x10A) = SPAD16(0x104);
@@ -3518,30 +3532,33 @@ u16 func_80050C2C(u8 *rec) {
             }
         }
         break;
-    case 3:
+    case 3: {
+        s32 hit_x, hit_z;
         if (func_80051970(gate) == 0) {
             break;
         }
+        hit_x = h.pos[0];
+        hit_z = h.pos[2];
         for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
             s32 q;
 
-            if (h.pos[0] != ent->pos[0] || h.pos[1] != ent->pos[1] || h.pos[2] != ent->pos[2]) {
+            if (hit_x != ent->pos[0] || h.pos[1] != ent->pos[1] || hit_z != ent->pos[2]) {
                 continue;
             }
             if ((((h.pos[3] - ent->pos[3]) + 0x200) & 0x400) != 0) {
                 continue;
             }
             q = (((h.pos[3] + 0x200) / 1024)) & 3;
-            if (q == 0 && *(s16 *)(rec + 0x18) < h.pos[2]) {
+            if (q == 0 && *(s16 *)(rec + 0x18) < hit_z) { /* PS1-layout */
                 continue;
             }
-            if (q == 1 && *(s16 *)(rec + 0x14) < h.pos[0]) {
+            if (q == 1 && *(s16 *)(rec + 0x14) < hit_x) { /* PS1-layout */
                 continue;
             }
-            if (q == 2 && h.pos[2] < *(s16 *)(rec + 0x18)) {
+            if (q == 2 && hit_z < *(s16 *)(rec + 0x18)) { /* PS1-layout */
                 continue;
             }
-            if (q == 3 && h.pos[0] < *(s16 *)(rec + 0x14)) {
+            if (q == 3 && hit_x < *(s16 *)(rec + 0x14)) { /* PS1-layout */
                 continue;
             }
             if (func_800519E4(ent) != 0) {
@@ -3554,6 +3571,7 @@ u16 func_80050C2C(u8 *rec) {
             break;
         }
         break;
+    }
     case 8:
         if (func_80051970(gate) == 0) {
             break;
@@ -4858,7 +4876,7 @@ typedef struct {
 PS1_LAYOUT(MojiDB, 0x80); /* the view's extent (up to the last entry used), not the size of the display buffer */
 #ifdef NON_MATCHING
 /* FUNCTIONAL; equivalence test: src/pc/functest/func_80053B40.c (m7-lane6big5 brought it to 1,976 of 1,980 bytes, the scheduling around the two clip rectangles apart;
- * docs/hard-m7-lane6.md). The message windows, once a frame: for each active record, run the text script (a byte below
+ * docs/hard-m7-lane6.md; m7-bigcodegen2: each link's buffer pointer in a block of its own, 68 -> 44 linked lines, docs/hard-m7-bigcodegen2.md). The message windows, once a frame: for each active record, run the text script (a byte below
  * 0x84 is a glyph, the rest index the handler table) up to the next glyph pause, then draw the glyphs of that stretch as SPRTs inside a
  * clip rectangle. */
 /* The three handler tables hold code addresses (C1, PS1_FN); the code indexes the first two by the opcode itself, from a base
@@ -4870,9 +4888,10 @@ extern RECT D_80097F50[]; /* the clip rectangle, per buffer */
 extern s32 D_80098824[];
 s32 func_8001D878(void);
 
-/* link a primitive into layer `layer` of the current DispBuf's ordering table, through the function's local `db` (the buffer's address
- * read once per link) */
-#define MOJI_LINK(layer, p) (db = PS1_P(MojiDB, D_80098934[0]), addPrim(&db->ot[layer], p))
+/* link a primitive into layer `layer` of the current DispBuf's ordering table, the buffer's address read once per link into a pointer
+ * of the link's own block (cc1 then reads the primitive's tag before the address, as the original does; a plain block, as
+ * `do { } while (0)` gives cc1 a loop and 104 differing lines) */
+#define MOJI_LINK_OWN(layer, p) { MojiDB *link_db = PS1_P(MojiDB, D_80098934[0]); addPrim(&link_db->ot[layer], p); }
 
 /* the next free primitive (scratchpad 0x70) and the display buffer's number (scratchpad 0) */
 #define MOJI_NEXT (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
@@ -4880,7 +4899,6 @@ s32 func_8001D878(void);
 
 void func_80053B40(void) {
     MojiSlot *r;
-    MojiDB *db;
     DR_AREA *area;
     DR_MODE *mode;
     SPRT *spr;
@@ -4945,7 +4963,7 @@ void func_80053B40(void) {
             clip = &D_80097F50[MOJI_BUF];
             *next = PS1_A(area + 1);
             SetDrawArea(area, clip);
-            MOJI_LINK(r->layer, area);
+            MOJI_LINK_OWN(r->layer, area)
             r->shade = 0x80;
             r->draw = r->w48;
             r->cx = r->x;
@@ -4973,7 +4991,7 @@ void func_80053B40(void) {
                         spr->clut = D_80097F30[r->color];
                         spr->u0 = (*PS1_P(u8, r->draw) % 21) * 12;
                         spr->v0 = (*PS1_P(u8, r->draw) / 21) * 12;
-                        MOJI_LINK(r->layer, spr);
+                        MOJI_LINK_OWN(r->layer, spr)
                         r->cx += D_8008AE7C[*PS1_P(u8, r->draw)];
                     }
                     r->draw++;
@@ -4990,7 +5008,7 @@ void func_80053B40(void) {
             rect.h = r->hcells * 12;
             *next = PS1_A(area + 1);
             SetDrawArea(area, &rect);
-            MOJI_LINK(r->layer, area);
+            MOJI_LINK_OWN(r->layer, area)
             if (r->flags & 0x4000000) {
                 PS1_FN(MojiDrawFn, D_8008AAE4[r->endIdx])(r);
             }
@@ -5005,7 +5023,7 @@ void func_80053B40(void) {
     mode = PS1_P(DR_MODE, MOJI_NEXT);
     MOJI_NEXT = PS1_A(mode + 1);
     SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
-    MOJI_LINK(3, mode);
+    MOJI_LINK_OWN(3, mode)
     D_80098960++;
 }
 #else
@@ -7928,7 +7946,7 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
         slot->hBC = 0;
         slot->h86++;
         func_8001A008(0x81, 1, 0);
-    } else if (((slot->pad.h.hB8 | ((u32)slot->pad.h.hBA << 16)) & 0x100010) == 0x10) {
+    } else if ((slot->pad.h.hB8 & 0x10) && !(slot->pad.h.hBA & 0x10)) {
         if (slot->hBC >= 0xD) {
             slot->hBC = 0xC;
             slot->h86++;
@@ -7940,7 +7958,7 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
         slot->hBC = 0;
         slot->h86--;
         func_8001A008(0x81, 1, 0);
-    } else if (((slot->pad.h.hB8 | ((u32)slot->pad.h.hBA << 16)) & 0x400040) == 0x40) {
+    } else if ((slot->pad.h.hB8 & 0x40) && !(slot->pad.h.hBA & 0x40)) {
         if (slot->hBC >= 0xD) {
             slot->hBC = 0xC;
             slot->h86--;
@@ -8209,8 +8227,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005AB78);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard-ptrorder.md, docs/hard-m7-lane6.md: cc1 keeps the address of D_80098934 in a saved register, the original
- * loads it absolutely at each of its three reads); equivalence test: src/pc/functest/func_8005ACA8.c. */
+/* FUNCTIONAL: tested by src/pc/functest/func_8005ACA8.c. The original adds a signed layer offset to the PS1
+ * address of the ordering table at +0x70. Layer -1 reaches the word at +0x6C. Resolve the word's address
+ * in PS1 RAM before linking so the signed offset does not index outside a C array. */
+#define MOJI_LAYER_WORD(base, layer) PS1_P(u32, (base) + (u32)(0x70 + (layer) * 4))
+
 extern u8 D_8008AF18[]; /* the background's colour entry (func_8005BCE4's argument), by the end index */
 
 /* A MojiDrawFn: the background of a message window. The right edges of the corner array are rebuilt from the window width (quad[2] and quad[6] =
@@ -8220,7 +8241,7 @@ extern u8 D_8008AF18[]; /* the background's colour entry (func_8005BCE4's argume
  * (the texture page at 0x3C0, 0x100; the second one with the semi-transparency mode 2, as the asm passes a1 = 2 to its GetTPage). */
 void func_8005ACA8(MojiSlot *r) {
     DR_MODE *mode;
-    MojiDB *db;
+    u32 db_addr;
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 pp;
     s16 yv;
@@ -8260,12 +8281,12 @@ void func_8005ACA8(MojiSlot *r) {
     PS1_P(POLY_G4, r->prim[5])->y2 = r->y + r->quad[7];
     PS1_P(POLY_G4, r->prim[5])->x3 = r->x + r->quad[6] + 1;
     yv = r->y + r->quad[7] + 1;
-    db = PS1_P(MojiDB, D_80098934[0]); /* the asm loads the buffer pointer BEFORE the last vertex store (t8g r4: a primitive over the variable shows it) */
+    db_addr = D_80098934[0]; /* the asm loads the buffer pointer BEFORE the last vertex store (t8g r4: a primitive over the variable shows it) */
     PS1_P(POLY_G4, r->prim[5])->y3 = yv;
-    addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[2]));
-    addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[3]));
-    addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[4]));
-    addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[5]));
+    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[2]));
+    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[3]));
+    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[4]));
+    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[5]));
     PS1_P(POLY_F4, r->prim[0])->x0 = r->x + r->quad[0];
     PS1_P(POLY_F4, r->prim[0])->y0 = r->y + r->quad[1];
     PS1_P(POLY_F4, r->prim[0])->x1 = r->x + r->quad[2];
@@ -8274,13 +8295,15 @@ void func_8005ACA8(MojiSlot *r) {
     PS1_P(POLY_F4, r->prim[0])->y2 = r->y + r->quad[5];
     PS1_P(POLY_F4, r->prim[0])->x3 = r->x + r->quad[6];
     PS1_P(POLY_F4, r->prim[0])->y3 = r->y + r->quad[7];
-    addPrim(&db->ot[r->layer], PS1_P(POLY_F4, r->prim[0]));
-    pp = *prim_ptr;
-    *prim_ptr = pp + 0xC;
-    mode = PS1_P(DR_MODE, pp);
-    SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
-    db = PS1_P(MojiDB, D_80098934[0]);
-    addPrim(&db->ot[r->layer], mode);
+    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_F4, r->prim[0]));
+    {
+    u32 at = *prim_ptr; /* this packet's own block: local-alloc then gives it s1, as the asm */
+    DR_MODE *opaque = PS1_P(DR_MODE, at);
+    *prim_ptr = at + 0xC;
+    SetDrawMode(opaque, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
+    db_addr = D_80098934[0];
+    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), opaque);
+    }
     PS1_P(POLY_F4, r->prim[1])->x0 = r->x + r->quad[0];
     PS1_P(POLY_F4, r->prim[1])->y0 = r->y + r->quad[1];
     PS1_P(POLY_F4, r->prim[1])->x1 = r->x + r->quad[2];
@@ -8289,14 +8312,15 @@ void func_8005ACA8(MojiSlot *r) {
     PS1_P(POLY_F4, r->prim[1])->y2 = r->y + r->quad[5];
     PS1_P(POLY_F4, r->prim[1])->x3 = r->x + r->quad[6];
     PS1_P(POLY_F4, r->prim[1])->y3 = r->y + r->quad[7];
-    addPrim(&db->ot[r->layer], PS1_P(POLY_F4, r->prim[1]));
+    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_F4, r->prim[1]));
     pp = *prim_ptr;
     *prim_ptr = pp + 0xC;
     mode = PS1_P(DR_MODE, pp);
     SetDrawMode(mode, 0, 0, GetTPage(0, 2, 0x3C0, 0x100), NULL);
-    db = PS1_P(MojiDB, D_80098934[0]);
-    addPrim(&db->ot[r->layer], mode);
+    db_addr = D_80098934[0];
+    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), mode);
 }
+#undef MOJI_LAYER_WORD
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005ACA8);
 #endif
@@ -9271,9 +9295,7 @@ void func_8005D0FC(u8 *rec) {
 
 /* Draws the 2D sprite record `rec` as a textured quad (POLY_FT4) at offset (x, y), linked into layer 2 of the display buffer's table. The
  * record holds the colour/code word (+0), the offset (s16 at +4, +6), the texture size (s16 at +8, +0xA), the (u, v, clut) word (+0xC) and
- * the texture page (u16 at +0x12). `size` (low half: width, high byte of it: height) overrides the on-screen size; 0 keeps the texture size.
- * MATCHING (m7-farmperm3; was FUNCTIONAL): the display buffer pointer is read through the unsized extern D_80098934[] (an object outside the
- * -G32 gp window, reached through lui), the form docs/compiler.md ("Extern redeclaration") prescribes. */
+ * the texture page (u16 at +0x12). `size` (low half: width, high byte of it: height) overrides the on-screen size; 0 keeps the texture size. */
 void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
     s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
     s32 offy = *(s16 *)(rec + 6);

@@ -7263,3 +7263,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - main `func_800137D4` (MATCHING): locals `buffer_index` (the scratchpad byte 0 buffer select) and `db` (the display buffer). It
   keeps its `func_` name: it runs on the title and on the card screens (game.c callers), so a title-only name would be wrong and the
   shared role is not settled.
+
+## m7-bigcodegen3 r1
+
+- Main `func_80065384` → `Save_image_seal`. The card writer calls it after the image is packed and before it writes the file. Named the current word index, payload word, and the sixth seed’s two random halves.

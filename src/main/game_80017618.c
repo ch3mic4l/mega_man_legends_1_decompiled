@@ -11,6 +11,7 @@
 #include "stgscroll.h"
 #include "scene.h"
 #include "cdqueue.h"
+#include "cdring.h"
 #include "gamehelpers.h"
 #include "sndseq.h"
 #include "actorhelpers.h"
@@ -2223,11 +2224,6 @@ typedef struct CdFileEntry {
     s32 first4; /* first word of the file's data, checked against the first sector read */
 } CdFileEntry;
 
-/* One raw CD-ROM sector's worth of buffer (0x800 data bytes). */
-typedef struct CdSector {
-    u8 data[0x800];
-} CdSector;
-
 extern u16 D_800AD142[];
 extern u8 D_800988DC;
 extern s32 Cd_ring_write_idx;
@@ -2251,7 +2247,6 @@ extern u8 Cd_error_flags;
 extern u8 D_80098A98[8]; /* the 8-byte result buffer every CdControl / CdSync of the loader fills; byte 0 is the status */
 extern u8 D_80098AB8[];
 extern CdFileEntry Cd_file_table[];
-extern CdSector Cd_sector_ring[10]; /* read ahead by Cd_ready_cb_ring; Cd_ready_cb_buffer uses slot 0 as scratch */
 extern u8 Cd_ring_flags[10]; /* 1 = slot filled, indexed like Cd_sector_ring */
 
 void Cd_request_finish(void);
@@ -2507,7 +2502,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B89C);
  * order on the typed names: 470 differing lines, score 21,803, 2,840 B to 252 lines, 3,640, 3,232 B against 3,236 (tools/diff.py --nonmatching):
  * the work block through pointers made at the top of the loop body (w, its parameters q = w + 2, the bank words r = w + 7) and, where the asm uses
  * the absolute address, through D_800C5604 itself; the sector address as `(D_800987A8 << 11) + ring`; the texture-page row written out twice; the
- * sequence table through its own symbols (D_80098AD4, D_80098AD1). Left: the record pointer and x in each other's registers, the shared 0x20
+ * sequence table through its own symbols (D_80098AD4, D_80098AD1). m7-bigcodegen3b: the scoped sequence offsets take the linked comparison
+ * from 237 to 228 differing lines (score 3890 to 2480), at 3232 B against 3236 B. Left: the record pointer and x in each other's registers, the shared 0x20
  * of type 1 and the sequence table's index reloads. The loader's chunk dispatcher: Cd_state 0..2 start the read (as
  * Cd_state_read_buffer does), state 3 consumes the sectors the ring holds, one by one: sub-state D_800989C8 0 reads a record header (type,
  * size, count and up to eight parameters, as words) into the work block D_800C5604 and acts on the type; sub-states 1..9 (type + 1) then
@@ -2525,10 +2521,8 @@ void func_8001BB4C(void) {
     s32 *w;
     s32 *q; /* the record's parameters, w[2..] */
     s32 *r; /* the sound bank's words around its flag byte, w[7] */
-    u8 *ring;
     u8 *data;
     u32 *rec;
-    u8 *dst;
     u8 *src;
     u32 type;
     u32 x;
@@ -2565,13 +2559,12 @@ void func_8001BB4C(void) {
             return;
         }
         while (Cd_ring_flags[D_800987A8] == 1) {
-            ring = Cd_sector_ring[0].data;
             w = D_800C5604;
             q = w + 2;
             r = w + 7;
             switch (D_800989C8) {
             case 0:
-                data = (D_800987A8 << 11) + ring;
+                data = Cd_sector_ring.sectors[D_800987A8].data;
                 type = *(u32 *)data;
                 D_80098A54 = type;
                 if (type == (u32)-1) {
@@ -2692,40 +2685,46 @@ void func_8001BB4C(void) {
                     cnt = &D_800C5604[1];
                     *cnt -= 1;
                     break;
-                case 7:
+                case 7: {
+                    u32 offset;
+
                     D_800C5604[4] = *(u32 *)(D_80098AD4 + rec[3] * 8) = rec[5] + SEQ_AREA;
                     *(u8 *)&D_800C5604[5] = 0;
-                    k = rec[3];
-                    if (D_80098AD0[k * 8] != rec[4]) {
-                        D_80098AD0[k * 8] = rec[4];
+                    offset = rec[3] * 8;
+                    if (D_80098AD0[offset] != rec[4]) {
+                        D_80098AD0[offset] = rec[4];
                         *(u8 *)&D_800C5604[5] = 1;
                     }
                     break;
-                case 8:
+                }
+                case 8: {
+                    u32 offset;
+
                     D_800C5604[5] = *(u32 *)(D_80098AD4 + rec[3] * 8) = rec[6] + SEQ_AREA;
                     *(u8 *)&D_800C5604[6] = 0;
-                    k = rec[3];
-                    if (D_80098AD0[k * 8] != rec[4]) {
-                        D_80098AD0[k * 8] = rec[4];
-                        D_80098AD1[rec[3] * 8] = rec[5];
+                    offset = rec[3] * 8;
+                    if (D_80098AD0[offset] != rec[4]) {
+                        D_80098AD0[offset] = rec[4];
+                        D_80098AD1[offset] = rec[5];
                         *(u8 *)&D_800C5604[6] = 1;
                     }
                     break;
+                }
                 }
                 D_800989C8 = D_80098A54 + 1;
                 break;
             case 1: /* plain data: w[0] bytes to the address in w[2] */
                 if ((u32)w[0] >= 0x800) {
-                    func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[2]), 0x40);
+                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[2]), 0x40);
                     PC_HOOK(cpu_sector_copy);
                     w[0] -= 0x800;
                     w[2] += 0x800;
                 } else {
-                    dst = PS1_P(u8, w[2]);
-                    src = (D_800987A8 << 11) + ring;
+                    data = PS1_P(u8, w[2]);
+                    src = Cd_sector_ring.sectors[D_800987A8].data;
                     if (w[0] != 0) {
                         do {
-                            *dst++ = *src++;
+                            *data++ = *src++;
                             w[0] -= 1;
                             PC_HOOK(cpu_copy_byte);
                         } while (w[0] != 0);
@@ -2741,7 +2740,7 @@ void func_8001BB4C(void) {
                 rect = &D_8009BE48;
                 rect->x = D_800C5604[6] + ((u32)D_800C5604[12] << 5);
                 D_8009BE48.y = D_800C5604[7] + ((u32)D_800C5604[13] << 5);
-                LoadImage(rect, (D_800987A8 << 11) + ring);
+                LoadImage(rect, Cd_sector_ring.sectors[D_800987A8].data);
                 D_800C5604[12] += 1;
                 if (D_800C5604[12] == (s32)((u32)D_800C5604[8] >> 5)) {
                     D_800C5604[12] = 0;
@@ -2755,7 +2754,7 @@ void func_8001BB4C(void) {
                 rect = &D_8009BE48;
                 rect->x = q[0] + ((u32)q[10] << 5);
                 D_8009BE48.y = q[1] + ((u32)q[11] << 5);
-                LoadImage(rect, (D_800987A8 << 11) + ring);
+                LoadImage(rect, Cd_sector_ring.sectors[D_800987A8].data);
                 q[10] += 1;
                 if (q[10] == q[2]) {
                     q[10] = 0;
@@ -2772,16 +2771,16 @@ void func_8001BB4C(void) {
                         D_800989C8 = 0;
                     }
                 } else if (r[-2] >= 0x800) {
-                    func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, r[-1]), 0x40);
+                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, r[-1]), 0x40);
                     PC_HOOK(cpu_sector_copy);
                     r[-1] += 0x800;
                     r[-2] -= 0x800;
                 } else if (r[-2] != 0) {
-                    func_80017684((s32 *)((D_800987A8 << 11) + ring), PS1_P(s32, r[-1]), r[-2] / 4);
+                    func_80017684((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, r[-1]), r[-2] / 4);
                     r[-2] = 0;
                     D_800C1CC8[r[-5]].v = SsVabOpenHeadSticky(PS1_P(u8, r[-5] * 0x1820 + VAB_AREA), r[-5], r[-3]);
                 } else {
-                    if (SsVabTransBodyPartly((D_800987A8 << 11) + ring, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
+                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[D_800987A8].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
                         D_800989C8 = 0;
                     }
                     SsVabTransCompleted(1);
@@ -2791,18 +2790,18 @@ void func_8001BB4C(void) {
             case 8: /* sequence data (type 7): w[0] bytes to the address in w[4], when w[5] says so */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[5] != 0) {
-                        func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[4]), 0x40);
+                        func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[4]), 0x40);
                         PC_HOOK(cpu_sector_copy);
                     }
                     w[0] -= 0x800;
                     w[4] += 0x800;
                 } else {
                     if (*(u8 *)&w[5] != 0) {
-                        dst = PS1_P(u8, w[4]);
-                        src = (D_800987A8 << 11) + ring;
+                        data = PS1_P(u8, w[4]);
+                        src = Cd_sector_ring.sectors[D_800987A8].data;
                         if (w[0] != 0) {
                             do {
-                                *dst++ = *src++;
+                                *data++ = *src++;
                                 w[0] -= 1;
                                 PC_HOOK(cpu_copy_byte);
                             } while (w[0] != 0);
@@ -2814,18 +2813,18 @@ void func_8001BB4C(void) {
             case 9: /* the same for type 8: address w[5], flag w[6] */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[6] != 0) {
-                        func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[5]), 0x40);
+                        func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[5]), 0x40);
                         PC_HOOK(cpu_sector_copy);
                     }
                     w[0] -= 0x800;
                     w[5] += 0x800;
                 } else {
                     if (*(u8 *)&w[6] != 0) {
-                        dst = PS1_P(u8, w[5]);
-                        src = (D_800987A8 << 11) + ring;
+                        data = PS1_P(u8, w[5]);
+                        src = Cd_sector_ring.sectors[D_800987A8].data;
                         if (w[0] != 0) {
                             do {
-                                *dst++ = *src++;
+                                *data++ = *src++;
                                 w[0] -= 1;
                                 PC_HOOK(cpu_copy_byte);
                             } while (w[0] != 0);
@@ -3067,8 +3066,8 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
 
     D_80098828 = 0;
     if (intr == 1) {
-        CdGetSector(Cd_sector_ring[0].data, 3);
-        pos = CdPosToInt(Cd_sector_ring[0].data);
+        CdGetSector(Cd_sector_ring.sectors[0].data, 3);
+        pos = CdPosToInt(Cd_sector_ring.sectors[0].data);
         if (pos != D_80098A7C) {
             flags = Cd_error_flags | 0x40;
             goto fail;
@@ -3092,8 +3091,8 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
                 D_800987A4 += 0x800;
             }
         } else {
-            CdGetSector(Cd_sector_ring[0].data, 0x200);
-            src = Cd_sector_ring[0].data;
+            CdGetSector(Cd_sector_ring.sectors[0].data, 0x200);
+            src = Cd_sector_ring.sectors[0].data;
             for (bytes_left = D_8009881C; bytes_left != 0; bytes_left--) {
                 *PS1_P(u8, D_800987A4) = *src++;
                 D_800987A4 += 1;
@@ -3149,14 +3148,14 @@ void Cd_ready_cb_ring(u8 intr, u8 *result) {
     D_80098828 = 0;
     if (intr == 1) {
         if (Cd_ring_flags[Cd_ring_write_idx] == 0) {
-            CdGetSector(Cd_sector_ring[Cd_ring_write_idx].data, 3);
-            pos = CdPosToInt(Cd_sector_ring[Cd_ring_write_idx].data);
+            CdGetSector(Cd_sector_ring.sectors[Cd_ring_write_idx].data, 3);
+            pos = CdPosToInt(Cd_sector_ring.sectors[Cd_ring_write_idx].data);
             if (pos != D_80098A7C) {
                 flags = Cd_error_flags | 0x40;
                 goto fail;
             }
             D_80098A7C = pos + 1;
-            CdGetSector(Cd_sector_ring[Cd_ring_write_idx].data, 0x200);
+            CdGetSector(Cd_sector_ring.sectors[Cd_ring_write_idx].data, 0x200);
             Cd_ring_flags[Cd_ring_write_idx] = 1;
             Cd_ring_write_idx += 1;
             if (Cd_ring_write_idx == 10) {
