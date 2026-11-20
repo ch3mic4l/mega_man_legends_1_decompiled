@@ -1690,7 +1690,7 @@ static inline void StgFx_fill_spray_entry(u32 *entry, u32 *table, u32 phase) {
 
 /* Refills the per-type tables of the stage effects from the phase (the scratchpad halfword at +2, which it also remembers in D_800986D0): word j of the entry of type k (D_8009A6C0, 0x14
  * bytes per type, types 0..3) is word (phase + 10 * j) & 31 of the k-th table of 32 words (D_8008A378); then the six entries of D_8009A710 (four words each) repeat the six words of
- * D_8008A578, each four times (the asm loads the source word again for every store: the stores may alias it). One entry pointer walks both tables. */
+ * D_8008A578, each four times (the asm loads the source word again before every store; the six source words and the 24 stores do not overlap). One entry pointer walks both tables. */
 void StgFx_refill_spray_entries(void) {
     u32 phase = *(u16 *)MEMMAP_PTR(SCRATCHPAD(2));
     u32 *entry;
