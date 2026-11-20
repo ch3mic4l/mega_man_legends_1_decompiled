@@ -1972,7 +1972,7 @@ def test_d17_ps1_split_keeps_other_devices_flagged():
 
 def test_d17_ps1_split_pair_store_macros_set_their_field_arguments():
     # m7-ps1split2: an identity MATRIX local written word-wise through PS1_SET_HALF_PAIR_WORD; its field arguments are sets
-    body = ("    MATRIX m;\n\n    PS1_SET_HALF_PAIR_WORD(m.m[0][0], m.m[0][1], 0x1000);\n    PS1_SET_HALF_PAD_WORD(m.m[2][2], 0x1000);\n"
+    body = ("    MATRIX m;\n\n    PS1_SET_HALF_PAIR_WORD(m.m[0][0], m.m[0][1], 0x1000);\n    PS1_SET_MATRIX_PAD_WORD(m, 0x1000);\n"
             "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + m.m[0][1] + m.m[2][2];")
     src = marked("ps1-split, edited body", body)
     assert sorted({h[2] for h in devicelint.lint_source(None, src, include_dir=devicelint.DEFAULT_INCLUDE)}) == []
