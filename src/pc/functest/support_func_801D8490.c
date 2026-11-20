@@ -92,11 +92,11 @@ typedef struct {
     u8 rot, ha, hb; /* the table's rotation, the handlers forced at the two selected entries */
 } Case;
 
-/* what the stand-ins do: they log their number and write poison (a different, valid buffer and display buffer); the last one writes the case's values */
+/* what the stand-ins do: they log their number and write poison (the other valid buffer, case->buf ^ 1, and a distinct display buffer per call); the last one writes the case's values.
+ * The poison selector stays in the two-table extent (include/support.h), so an early read forms only in-object addresses and the final compare catches it */
 static const Case *cur;
 static int log_n;
 static int log_v[8];
-static const u8 POISON_BUF[4] = {5, 2, 7, 3};
 static const u32 POISON_DB[4] = {0x00190000u, 0x001A0000u, 0x001B0000u, 0x001C0000u};
 
 static void put_inputs(u8 b, u32 db) {
@@ -106,7 +106,7 @@ static void put_inputs(u8 b, u32 db) {
 static void standin(int k) {
     log_v[log_n++] = k;
     if (k < 5)
-        put_inputs(POISON_BUF[k - 1], POISON_DB[k - 1]);
+        put_inputs((u8)(cur->buf ^ 1), POISON_DB[k - 1]);
     else
         put_inputs(cur->buf, cur->db);
 }
@@ -178,7 +178,7 @@ static void asm_model(u8 *img, const u8 *sc, u8 *scout, int early) {
 
     (void)scout;
     if (g_wrong == 5 && early)
-        b = POISON_BUF[3]; /* the input read after the fourth event only (before the last) */
+        b ^= 1; /* the input read after the fourth event only (before the last): the poison selector, the other valid buffer */
     d = rd32(img, OFF_PTR) & 0x1FFFFFFFu;
     o = OFF_BIG + (b << (g_wrong == 1 ? 13 : 14));
     h = o + (g_wrong == 2 ? 0x3FF8u : HEAD);
@@ -236,7 +236,7 @@ static int run_case(const Case *c, int controls) {
      * selectors away from those entries, and these words are written after the table */
     for (k = 0; k < 7; k++)
         wr32(ps1ram, OFF_VEC + 4u * (u32)k, fixture(c, k));
-    put_inputs(POISON_BUF[0], POISON_DB[0]);
+    put_inputs((u8)(c->buf ^ 1), POISON_DB[0]);
     memcpy(sc_before, g_scratch, PS1_SCRATCH_SIZE);
 
     /* the model: the stand-ins' final inputs on the image, then the asm */
@@ -356,12 +356,14 @@ void functest_support_func_801D8490(void) {
     for (w = 1; w <= 11; w++) {
         unsigned rejected = 0;
 
-        for (i = 0; i < ncase && !rejected; i++) {
+        for (i = 0; i < ncase && (!rejected || getenv("FT_COUNTS") != NULL); i++) {
             g_wrong = w;
             if (!run_case(&cases[i], 1))
                 rejected++;
             g_wrong = 0;
         }
+        if (getenv("FT_COUNTS") != NULL)
+            fprintf(stderr, "support func_801D8490: wrong model %u rejected in %u of %u cases\n", w, rejected, ncase);
         if (rejected == 0)
             fprintf(stderr, "support func_801D8490: the wrong model %u is not rejected\n", w);
         FT_CHECK(rejected > 0);
