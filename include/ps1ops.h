@@ -153,11 +153,17 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * them (a MATRIX view over game memory, st00 func_80112F70, keeps the record's bytes). A real 2-byte field only, word-aligned,
  * followed by two bytes of padding of its own struct (no field).
  *
+ * PS1_SET_WORD_HALF(word, n, v) and PS1_SET_WORD_BYTE(word, n, v): the halfword (one `sh`) or byte (one `sb`) store the original
+ * makes into half n (0 low, 1 high) or byte n (0..3) of a declared 32-bit field that this record kind uses at narrower widths (the
+ * "partial-field-store" form, R1). PC: the word with only that lane replaced (the PS1's little-endian order). A real u32/s32 field
+ * only; n a constant.
+ *
  * An unset local (R2) uses PS1_RESIDUE(lv) (include/ps1ptr.h): nothing on the PS1, where the original leaves the slot
  * unwritten; 0 on the PC, the value the FUNCTIONAL bodies and functests use.
  *
  * ps1-split macros: PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
- * PS1_AND_WORD_LO_U16, PS1_OR_WORD_VIA, PS1_SET_HALF_PAD_WORD, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
+ * PS1_AND_WORD_LO_U16, PS1_OR_WORD_VIA, PS1_SET_HALF_PAD_WORD, PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE,
+ * PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
 #ifdef VERSION_PC
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) ((u32)*PS1_HALF_FIELD_(lo) | (u32)*PS1_HALF_FIELD_(hi) << 16)
 #define PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3) \
@@ -169,6 +175,11 @@ static inline void ps1_or_half_pair_word_(u16 *lo, u16 *hi, u32 mask) { *lo |= (
 #define PS1_AND_WORD_LO_U16(word, mask) ((word) &= (u32)(u16)(mask) | 0xFFFF0000u + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
 #define PS1_OR_WORD_VIA(base, off, word, mask) ((void)(base), (word) |= (u32)(mask) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
 static inline void ps1_set_pad_after_half_(void *half, u32 word) { ((u8 *)half)[2] = (u8)(word >> 16); ((u8 *)half)[3] = (u8)(word >> 24); }
+static inline u32 ps1_word_put_(u32 w, u32 shift, u32 mask, u32 v) { return (w & ~(mask << shift)) | ((v & mask) << shift); }
+#define PS1_SET_WORD_HALF(word, n, v) \
+    ((word) = ps1_word_put_((u32)(word), 16u * (n), 0xFFFFu, (u32)(v)) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4 || (n) > 1)]))
+#define PS1_SET_WORD_BYTE(word, n, v) \
+    ((word) = ps1_word_put_((u32)(word), 8u * (n), 0xFFu, (u32)(v)) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4 || (n) > 3)]))
 #define PS1_SET_HALF_PAD_WORD(half, word) \
     ((half) = (u16)(u32)(word) + 0 * sizeof(char[1 - 2 * (sizeof(half) != 2)]), ps1_set_pad_after_half_(&(half), (u32)(word)))
 #else
@@ -180,6 +191,8 @@ static inline void ps1_set_pad_after_half_(void *half, u32 word) { ((u8 *)half)[
 #define PS1_AND_WORD_LO_U16(word, mask) (*(u16 *)&(word) &= (mask))
 #define PS1_OR_WORD_VIA(base, off, word, mask) (*(u32 *)((u8 *)(base) + (off)) |= (u32)(mask))
 #define PS1_SET_HALF_PAD_WORD(half, word) (*(u32 *)&(half) = (u32)(word))
+#define PS1_SET_WORD_HALF(word, n, v) (((u16 *)&(word))[n] = (v))
+#define PS1_SET_WORD_BYTE(word, n, v) (((u8 *)&(word))[n] = (v))
 #endif
 
 #if !defined(VERSION_PC) && !defined(PERMUTER) && !defined(M2CTX)
