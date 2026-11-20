@@ -19,7 +19,7 @@ void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
-void Stg_script_cursors_advance();
+void Stg_script_cursors_advance(void);
 extern s32 D_800C4C58;
 void func_8001DEE4(void);
 extern s32 D_800989FC;
@@ -1534,7 +1534,6 @@ void func_8011251C(StgHdlRec *h) {
     }
 }
 
-void Stg_script_cursors_advance();
 
 /* When f10 is 0xA: func_80111E84(2). When f10 is 0x19: func_80111EC0(2) and D_800B55F8 = 0x83. In
  * every case Stg_script_cursors_advance. */
