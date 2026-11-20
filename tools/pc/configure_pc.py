@@ -239,8 +239,8 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_8006259C.c", "Island_map_marker_draw", "real"),
                     # the seven update and draw routines of the HUD records, called by func_8005C2B8 in its own unit (that test records the calls: wraps.c, FTG_5C868 .. FTG_5D0FC)
                     ("src/main/game_800485E4.c", "func_8005C868", "real"), ("src/main/game_800485E4.c", "func_8005C720", "real"), ("src/main/game_800485E4.c", "Hud_draw_life_gauge", "real"),
-                    ("src/main/game_800485E4.c", "func_8005CCF4", "real"), ("src/main/game_800485E4.c", "func_8005C978", "real"), ("src/main/game_800485E4.c", "func_8005CEFC", "real"),
-                    ("src/main/game_800485E4.c", "func_8005D0FC", "real"),
+                    ("src/main/game_800485E4.c", "func_8005CCF4", "real"), ("src/main/game_800485E4.c", "func_8005C978", "real"), ("src/main/game_800485E4.c", "Hud_draw_object_bar", "real"),
+                    ("src/main/game_800485E4.c", "Hud_draw_stage_health_bar", "real"),
     # mainretry5 fixture entries retained from lane4.
     ('src/main/game_800203A8.c', 'func_80020A4C', 'real'),
     ('src/main/game_800203A8.c', 'func_80020BB4', 'real'),

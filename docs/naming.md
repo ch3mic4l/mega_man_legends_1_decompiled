@@ -593,6 +593,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8005D0FC` | `Hud_draw_stage_health_bar` | func | Code: HUD record 5 in func_8005C2B8; st17/text_8011552C.c caps D_800C1B6C at D_800C1B6E and uses their ratio in a stage controller. |
+| `0x80059728` | `Moji_cmd_E2_answer_branch` | func | Code: command table word 0x8008ACA4 (opcode E2); pad input selects one of two message starts via func_8005382C. |
+| `0x80057E50` | `Moji_draw_CD_write_number_glyphs` | func | Code: draw table word 0x8008ADF8 (opcode CD); Timer_write_glyphs and the cached clock template write the digits in place. |
+| `0x80059B44` | `Moji_cmd_E6_build_stock_choices` | func | Behaviour and dispatch position (m7-mainname1 r1). Moji command table at 0x8008ACB4, immediately before E7; func_80059D20 uses the selected stock deficit and st06 func_8010E4C4 replenishes the six counters during purchase. |
 | `0x800207F8` | `Debug_text_format_number` | func (proposed) | Behaviour (m7-mainname1 r1). The numeric conversion branch of func_8001FE38 supplies the encoded base, prefix, width and destination cursor. The call is in the FAKEMATCH(ps1-varargs) body, which keeps its original tokens. |
 | `0x80019760` | `Load_screen_transform_points` | func | Code: the loading spin step func_80018534 sets angle and scale and consumes the transformed quad corners from D_80099190. |
 | `0x8001AC58` | `Sound_command_start_sep` | func | Behaviour (m7-mainname1 r1). D_80082C64[1] handles sound command rows of kind 1. It resolves a bank and SEP, compares the slot priority, and calls SsSepOpen and SsSepPlay. |
@@ -1319,7 +1323,7 @@ Six functions converted by m7-card-t9zn got their comments and readable locals (
 | `st05 0x80101C24` | same | func | kept: a title state handler in three steps (the st0b overlay has its own different `func_80101C24`) |
 | `main 0x8005D620` | same | func | kept: takes a free row of the three rows at `D_800BBD78 + 0x48`; `D_80098AF0` counts the rows taken |
 | `main 0x8005C978` | same | func | kept: the update dispatch of a HUD record through `D_8008D7C4` (one entry: `func_8005C9B4`) |
-| `main 0x8005CEFC` | same | func | kept: the bar of a HUD record (capacity at +0x6E and value at +0xB0 of the object behind the record, shifted down by the scale in the high nibble of +0xC); locals `cap`, `units`, `filled`, `left` |
+| `0x8005CEFC` | `Hud_draw_object_bar` | func | Behaviour (m7-mainname1 r1).  func_8005C2B8 sends active HUD records 2 through 4. The handler reads the linked object, scales its values with the HUD record shift, and selects outline and fill sprites. |
 | `D_800C356E`, `D_800C356F` | same | data | the one declaration of the pair is in `include/stgreq_ids.h` (13 files lost their own) |
 
 Six functions converted by m7-card-t9zo got their comments and readable locals ("The naming pass" above). **None is renamed**: no Capcom name is attested and the objects behind them are identified only by behaviour.

@@ -1083,7 +1083,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zm/` (not committed
 
 **Next stop.** `st05:func_8011EFF8` (1,448 B, `src/ovl/st05/text_8011A194.c`; reached on the T9zk poke pair once `func_801024FC` is C and `func_800384A4` has a body; FUNCTIONAL-first with a functest). `main:func_800384A4` (76 B, `game_80037534.c`) is on the way and belongs to the lane that owns that file.
 
-### T9zn: the camera aim, the second state handler's animation step, the title state handler and the HUD stops (m7-card-t9zn: `main:func_800384A4`, `st05:func_8011EFF8`, `st05:func_80101C24`, `main:Hud_row_take`, `main:func_8005C978`, `main:func_8005CEFC`; six of the six allowed; the tenth amendment's `-G0` cut around `func_8002037C`; the `D_800C356E/F` declarations)
+### T9zn: the camera aim, the second state handler's animation step, the title state handler and the HUD stops (m7-card-t9zn: `main:func_800384A4`, `st05:func_8011EFF8`, `st05:func_80101C24`, `main:Hud_row_take`, `main:func_8005C978`, `main:Hud_draw_object_bar`; six of the six allowed; the tenth amendment's `-G0` cut around `func_8002037C`; the `D_800C356E/F` declarations)
 
 Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed): `run.sh NAME build/t9zn/cnt4.gdb` (the T9zm recipe with the same counters).
 
@@ -1095,8 +1095,8 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed
 | `func_8011EFF8` | `st05:func_80101C24` (684 B) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
 | `func_80101C24` | `main:Hud_row_take` (200 B, `game_800485E4.c`; called from `func_80101C24` through `func_8001D990`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
 | `Hud_row_take` | `main:func_8005C978` (60 B, `game_800485E4.c`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
-| `func_8005C978` | `main:func_8005CEFC` (512 B, index 206, reached from `func_8005C2B8`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
-| `func_8005CEFC` | `main:func_8005D39C` (292 B, index 207, the sprite call with an extra word) | 1 | 10,320 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
+| `func_8005C978` | `main:Hud_draw_object_bar` (512 B, index 206, reached from `func_8005C2B8`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
+| `Hud_draw_object_bar` | `main:func_8005D39C` (292 B, index 207, the sprite call with an extra word) | 1 | 10,320 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
 
 `game_800485E4.c` has no `decomp` commit since `c8456ca5` (checked with `git -C ~/MML1-decomp log --oneline c8456ca5..decomp -- src/main/game_800485E4.c`, empty), so the three HUD stops were takeable.
 
@@ -1107,13 +1107,13 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed
 | 3 | `st05:func_80101C24` | 684 B | MATCHING (permuting the statement order: `f00 \|= 2`, the saved position, `f09++`, `fBD \|= 0x10`) | none | a title state handler, three steps (step 0 falls into step 1); the unguarded `fB0 = 0; f6E = 0` after `if (obj != NULL)` is the asm's | kept |
 | 4 | `main:Hud_row_take` | 200 B | FUNCTIONAL (30 differing lines, same size, score 405 on the final tree, a register allocation; permuter 16 min, best 310; `docs/hard.md`) | `src/pc/functest/Hud_row_take.c`: 2,156 checks, 13 flawed models all rejected, 15 hand mutations all rejected (140 to 594 failing checks each) | takes a free row of the three rows at `D_800BBD78 + 0x48` | kept |
 | 5 | `main:func_8005C978` | 60 B | MATCHING | none | `D_8008D7C4`, `HudRowFn` (`u8 *`); the table has one entry (kind 0: `func_8005C9B4`) | kept |
-| 6 | `main:func_8005CEFC` | 512 B | MATCHING (permuter, 3 min: the pointer to the capacity halfword before the `D_80098B18` update; `x - units` repeated rather than assigned) | none | the bar of a HUD record, calls `func_8005D298` / `func_8005D39C` | kept |
+| 6 | `main:Hud_draw_object_bar` | 512 B | MATCHING (permuter, 3 min: the pointer to the capacity halfword before the `D_80098B18` update; `x - units` repeated rather than assigned) | none | the bar of a HUD record, calls `func_8005D298` / `func_8005D39C` | kept |
 
 **The `D_800C356E/F` declarations [M].** The one declaration is in `include/stgreq_ids.h`; 12 st05 files lost the unused pair (`text_8012AB24.c`, `text_8010AECC.c`, `text_80111F80.c`, `text_80116F7C.c`, `text_8012B314.c`, `text_8011A194.c`, `text_80110214.c`, `text_80113E6C.c`, `text_80110D38.c`, `text_8010C8A0.c`, `text_8012BD2C.c`, `text_801060D4.c`: 24 lines) and `text.c` (the user, `func_801028D0`) includes the header (13 files, 26 lines). `make check` byte-identical.
 
 **The tenth amendment (the second `-G0` block) [M].** Measured with `tools/diff.py FUNC -G N --nonmatching` on the current source: `func_8002037C` 6 lines at `-G0` (relocation-name lines only, the same size) against 7 lines and 32 against 44 B at `-G32`: the only gain, now a 44 B `-G0` file `game_8002037C.c` (the cut: `game_8001F23C.c` 0x8001F23C..0x8002037C, `game_8002037C.c`, `game_800203A8.c` 0x800203A8..0x8002C794, then `game_8002C794.c`, `game_8002D004.c`). `func_8002EE90` 148 lines (1,304 B) at `-G0` against 152 (1,280 against 1,304 B) at `-G32`, `func_8002F420` 99 against 94 (1,124 against 1,100 B), `Pool_free_below_entry_area` 30 against 30 (640 against 620 B): no cut. The earlier "MATCH at `-G0`" came from `diff.py -G 0` without `--nonmatching`, which compares the assembly with itself; the proof is the build and `make check`. Details in `docs/compiler.md` (tenth amendment).
 
-**Next stop.** `main:func_8005D39C` (292 B, `game_800485E4.c`, the sprite draw of the HUD with a fifth word; reached after `func_8005CEFC`). Beyond it the run goes on through the HUD records' draw calls of `func_8005C2B8`.
+**Next stop.** `main:func_8005D39C` (292 B, `game_800485E4.c`, the sprite draw of the HUD with a fifth word; reached after `Hud_draw_object_bar`). Beyond it the run goes on through the HUD records' draw calls of `func_8005C2B8`.
 
 ### T9zo: the HUD sprite with a colour word, the door transition's second phase, the damage step and the handler chain of the stage object (m7-card-t9zo: `main:func_8005D39C`, `func_80048A40`, `st05:func_8011DA0C`, `func_8011B3CC`, `func_8011D6F8`, `main:func_80030418`; six of the six allowed, plus the T9zn review fixes)
 

@@ -995,8 +995,8 @@ FTG_D(FTG_5C720, func_8005C720, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5C9BC, Hud_draw_life_gauge, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5CCF4, func_8005CCF4, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5C978, func_8005C978, (u8 * rec), (rec), rec, 0, 0)
-FTG_D(FTG_5CEFC, func_8005CEFC, (u8 * rec), (rec), rec, 0, 0)
-FTG_D(FTG_5D0FC, func_8005D0FC, (u8 * rec), (rec), rec, 0, 0)
+FTG_D(FTG_5CEFC, Hud_draw_object_bar, (u8 * rec), (rec), rec, 0, 0)
+FTG_D(FTG_5D0FC, Hud_draw_stage_health_bar, (u8 * rec), (rec), rec, 0, 0)
 
 /* func_8003AD14's first callee (func_8003AD14.c): the stage 5 and 6 timers' set-up, C in game_8003B5B4.c (--wrap; its own test calls it with the hook NULL) */
 FTG_V(FTG_B5B4, Stage_choice_setup, (void), (), 0, 0, 0)
@@ -1449,8 +1449,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_8005C720, func_8005C720), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__real_Hud_draw_life_gauge, Hud_draw_life_gauge), "__real_Hud_draw_life_gauge vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005CCF4, func_8005CCF4), "__real_func_8005CCF4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005C978, func_8005C978), "__real_func_8005C978 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8005CEFC, func_8005CEFC), "__real_func_8005CEFC vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8005D0FC, func_8005D0FC), "__real_func_8005D0FC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Hud_draw_object_bar, Hud_draw_object_bar), "__real_Hud_draw_object_bar vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Hud_draw_stage_health_bar, Hud_draw_stage_health_bar), "__real_Hud_draw_stage_health_bar vs its declaration");
 
 /* the doubles, wrappers and real aliases of the weapon tests (support_Support_roll_change_weapon.c, support_Support_roll_enhance_weapon.c): the SUPPORT routines have support.h's Support_step_fn type (the doubles of the
  * overlay's C functions and the --wrap functions of its asm ones), the main routines and the CD query the type of their shared declaration (gamehelpers.h, cdqueue.h) */

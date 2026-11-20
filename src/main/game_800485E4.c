@@ -6944,42 +6944,42 @@ s32 func_80057DF4(MojiSlot *slot) {
 
 extern s32 D_800989E0;
 extern s32 D_800989EC[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern u8 D_80097FF4[], D_80097FF5[], D_80097FF6[], D_80097FF7[], D_80097FF8[], D_80097FF9[], D_80097FFA[], D_80097FFB[]; /* eight bytes, copied to the text by the kind 4 of func_80057E50 ([]: lui addressing) */
+extern u8 D_80097FF4[], D_80097FF5[], D_80097FF6[], D_80097FF7[], D_80097FF8[], D_80097FF9[], D_80097FFA[], D_80097FFB[]; /* eight bytes, copied to the text by the kind 4 of Moji_draw_CD_write_number_glyphs ([]: lui addressing) */
 void Timer_write_glyphs(u32 value, u8 *out);
 void func_8005C0E4(u32 value, u8 *out);
 
-/* A MojiDrawFn: the text command at the draw position (+0x14 of the slot) is a selector byte (+1) and a number-to-glyphs template: case 0 and 1 write a number through Timer_write_glyphs (D_800989E0, or the
- * first word of the record D_800C1B94[byte +2]) to the bytes after the three of the command, cases 2 and 3 write one through func_8005C0E4 (the record's word or D_800989EC) to +8 and fill +3..+7
- * with 0xC6, case 4 copies the eight bytes at D_80097FF4 to +3..+10. It steps the draw position by 3. */
-void func_80057E50(MojiSlot *slot) {
-    u8 *text = PS1_P(u8, slot->draw);
-    /* PS1-layout: the command bytes: +1 the kind, +2 the record index */
-    s32 kind = text[1];
+/* Replaces opcode CD's numeric template with glyphs in the draw stream.
+ * Kinds 0 and 1 format a timer, 2 and 3 use the other numeric format with
+ * five filler bytes, and 4 copies the cached clock glyphs. */
+void Moji_draw_CD_write_number_glyphs(MojiSlot *slot) {
+    u8 *command = PS1_P(u8, slot->draw);
+    /* PS1-layout: the command bytes: +1 the number_kind, +2 the record index */
+    s32 number_kind = command[1];
     u32 value;
 
-    if (kind == 0) {
+    if (number_kind == 0) {
         /* PS1-layout: the template starts at +3 */
-        Timer_write_glyphs(D_800989E0, text + 3);
-    } else if (kind == 1) {
-        /* PS1-layout: as kind 0, the record index at +2 */
-        Timer_write_glyphs(D_800C1B94[text[2]].a, text + 3);
-    } else if (kind == 2) {
+        Timer_write_glyphs(D_800989E0, command + 3);
+    } else if (number_kind == 1) {
+        /* PS1-layout: as number_kind 0, the record index at +2 */
+        Timer_write_glyphs(D_800C1B94[command[2]].a, command + 3);
+    } else if (number_kind == 2) {
         /* PS1-layout: the record index at +2 */
-        value = D_800C1B94[text[2]].a;
+        value = D_800C1B94[command[2]].a;
         goto fill;
-    } else if (kind == 3) {
+    } else if (number_kind == 3) {
         value = D_800989EC[0];
 fill:
         /* PS1-layout: the template at +8, the five filler bytes +3..+7 */
-        func_8005C0E4(value, text + 8);
+        func_8005C0E4(value, command + 8);
         PS1_P(u8, slot->draw)[3] = 0xC6;
         PS1_P(u8, slot->draw)[4] = 0xC6;
         PS1_P(u8, slot->draw)[5] = 0xC6;
         PS1_P(u8, slot->draw)[6] = 0xC6;
         PS1_P(u8, slot->draw)[7] = 0xC6;
-    } else if (kind == 4) {
+    } else if (number_kind == 4) {
         /* PS1-layout: the eight copied bytes +3..+10 */
-        text[3] = D_80097FF4[0];
+        command[3] = D_80097FF4[0];
         PS1_P(u8, slot->draw)[4] = D_80097FF5[0];
         PS1_P(u8, slot->draw)[5] = D_80097FF6[0];
         PS1_P(u8, slot->draw)[6] = D_80097FF7[0];
@@ -7647,11 +7647,10 @@ void Moji_draw_E1_call_by_scenario_list(MojiSlot *slot) {
 extern s8 D_800BB7ED[]; /* unsized: not $gp-relative in the asm */
 extern u8 D_800BB8B9[]; /* unsized: not $gp-relative in the asm */
 
-/* A MojiCmdFn of a two-way answer (which command it is: not identified; always returns 0). The first call sets flag 0x1000000, clears 0x8000, sets the delay counter to 5 and keeps the cursor byte +0x79
- * as +0x71. Every call sets the shade 0x80, clears flag 0x400000 and sets the pad word D_80098B30 to D_800B5600[D_800BB7ED[0]] | D_800B5604[D_8009899C + D_800BB8B9[0]] << 8 | 0x10000.
- * While the counter is above 0 it counts down; then pad bits 0x1008 of +0xBA (the word at +0xB8 and 0x10080000): sound 0x83, flag 0x1000000 cleared, +0x79 = +0x71 and the text starter
- * func_8005382C gets the command's bytes +3 and +4 with the slot's data (+0x44); else bit 0x4000 of +0xBA: sound 0x82, flag cleared, the starter gets the bytes +1 and +2, D_80098A58 |= 0x28000 and +0x79 = +0x71. */
-s32 func_80059728(MojiSlot *slot) {
+/* Opcode E2 waits five ticks, then starts one of two messages on the pad input.
+ * The command holds the slot and entry for each answer, and the prompt keeps
+ * the original cursor byte across the choice. */
+s32 Moji_cmd_E2_answer_branch(MojiSlot *slot) {
     s32 pad_low; /* the low byte of the pad word */
 
     if (!(slot->flags & 0x1000000)) {
@@ -7687,7 +7686,7 @@ s32 func_80059728(MojiSlot *slot) {
 
 extern s8 D_800BB8B1[]; /* unsized: not $gp-relative in the asm (the +0x71 byte of the third slot, Moji_work + 2 * 0xC4 + 0x71) */
 
-/* A MojiCmdFn of a two-way answer with the swap of two list entries (the sibling of func_80059728, which command it is: not identified; always returns 0). The first call sets flag 0x1000000, clears 0x8000, sets the
+/* A MojiCmdFn of a two-way answer with the swap of two list entries (the sibling of Moji_cmd_E2_answer_branch, which command it is: not identified; always returns 0). The first call sets flag 0x1000000, clears 0x8000, sets the
  * delay counter to 5 and keeps the cursor byte +0x79 as +0x71. Every call clears flag 0x400000 and sets the pad word D_80098B30 to D_800B5600[D_800BB7ED[0]] | D_800B5604[D_8009899C + D_800BB8B1[0]] << 8. While the
  * counter is above 0 it counts down. Then both screen-effect slots are stopped (func_80063F28), and a pad button decides: bits 0x1008 of +0xBA (the word at +0xB8 and 0x10080000) sound 0x83, bit 0x4000 sound 0x82 and swap the
  * entry D_800B5604[+0x71 + D_8009899C] with the entry D_800B5600[byte 1 of the answer word D_80098B2C] (then func_80061320, which takes no argument); both end by clearing flag 0x1000000, keeping +0x79 = +0x71, clearing 0x28000 in D_80098A58,
@@ -7768,51 +7767,50 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800598C8);
 extern s32 D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[];
 extern u8 D_800C1B76[], D_800C1B77[];
 
-/* Builds the byte list D_800BE2F8 of the entries a menu page offers: 0, 1, 2, 3 for the flags 0x23D..0x240 (Sce_flag_test) while the words D_800C1B38 / 3C / 40 / 44 are not
- * 500 / 200 / 250 / 200, then 5 when D_800C1B76 * 150 differs from D_800C1B48 and 4 when D_800C1B77 * 180 differs from D_800C1B4C, and 6 last. Then (PS1-layout, on the menu record `menu`) the
- * record's cursor +0xC2 is the count of the table list +0x6C (its byte 1) plus 6 less the entries found, its +0x3C / +0x3E / +0x72 are cleared and +0x48 / +0x6C become the table +0x44 entry
- * picked by that cursor (a halfword offset from the table). Returns 1. */
-s32 func_80059B44(u8 *menu) {
-    s32 n = 0;
-    s32 left;
-    u32 tab;
-    u32 ent;
+/* Moji command E6 builds a menu of stock counters whose stock differs from the refill target.
+ * Adds the eligible entries to D_800BE2F8 followed by the final entry 6, clears
+ * the choice state, and selects the script variant for the number of entries. */
+s32 Moji_cmd_E6_build_stock_choices(u8 *menu) {
+    s32 count = 0;
+    s32 script_index;
+    u32 script_table;
+    u32 script_offset;
 
     if (Sce_flag_test(0x23D) != 0 && D_800C1B38[0] != 0x1F4) {
         D_800BE2F8[0] = 0;
-        n = 1;
+        count = 1;
     }
     if (Sce_flag_test(0x23E) != 0 && D_800C1B3C[0] != 0xC8) {
-        D_800BE2F8[n] = 1;
-        n++;
+        D_800BE2F8[count] = 1;
+        count++;
     }
     if (Sce_flag_test(0x23F) != 0 && D_800C1B40[0] != 0xFA) {
-        D_800BE2F8[n] = 2;
-        n++;
+        D_800BE2F8[count] = 2;
+        count++;
     }
     if (Sce_flag_test(0x240) != 0 && D_800C1B44[0] != 0xC8) {
-        D_800BE2F8[n] = 3;
-        n++;
+        D_800BE2F8[count] = 3;
+        count++;
     }
     if (D_800C1B76[0] * 0x96 != D_800C1B48[0]) {
-        D_800BE2F8[n] = 5;
-        n++;
+        D_800BE2F8[count] = 5;
+        count++;
     }
     if (D_800C1B77[0] * 0xB4 != D_800C1B4C[0]) {
-        D_800BE2F8[n] = 4;
-        n++;
+        D_800BE2F8[count] = 4;
+        count++;
     }
-    D_800BE2F8[n] = 6;
-    left = PS1_P(u8, *(u32 *)(menu + 0x6C))[1] + 6; /* PS1-layout */
-    left -= n;
+    D_800BE2F8[count] = 6;
+    script_index = PS1_P(u8, *(u32 *)(menu + 0x6C))[1] + 6; /* PS1-layout */
+    script_index -= count;
     /* codegen: the cast is needed: without it 4 differing lines, 476 -> 468 B */
-    *(s16 *)(menu + 0xC2) = (u8)left; /* PS1-layout */
-    tab = *(u32 *)(menu + 0x44); /* PS1-layout */
-    ent = *(u16 *)(PS1_P(u8, tab) + (u8)left * 2); /* PS1-layout */
+    *(s16 *)(menu + 0xC2) = (u8)script_index; /* PS1-layout */
+    script_table = *(u32 *)(menu + 0x44); /* PS1-layout */
+    script_offset = *(u16 *)(PS1_P(u8, script_table) + (u8)script_index * 2); /* PS1-layout */
     menu[0x3E] = 0; /* PS1-layout */
     menu[0x3C] = 0; /* PS1-layout */
     menu[0x72] = 0; /* PS1-layout */
-    *(u32 *)(menu + 0x6C) = *(u32 *)(menu + 0x48) = tab + ent; /* PS1-layout */
+    *(u32 *)(menu + 0x6C) = *(u32 *)(menu + 0x48) = script_table + script_offset; /* PS1-layout */
     return 1;
 }
 
@@ -8912,11 +8910,11 @@ void func_8005C2B8(void) {
             func_8005C978((u8 *)&D_800BBD78[0].rec[2 + i]);
         }
         if (D_800BBD78[0].rec[2 + i].flags & 2) {
-            func_8005CEFC((u8 *)&D_800BBD78[0].rec[2 + i]);
+            Hud_draw_object_bar((u8 *)&D_800BBD78[0].rec[2 + i]);
         }
     }
     if (HREC(5)->flags & 2) {
-        func_8005D0FC((u8 *)HREC(5));
+        Hud_draw_stage_health_bar((u8 *)HREC(5));
     }
 }
 
@@ -9166,30 +9164,27 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005CCF4);
 extern u8 D_8008D688[], D_8008D6BA[], D_8008D6CE[], D_8008D6E2[]; /* sprite records (PS1-layout, 0x14 bytes each; 5 per block, 100 bytes a block) and the 16-bit words after them */
 void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra);
 
-/* Draws the bar of a HUD record (called by func_8005C2B8 for the records 2..4 with bit 1 set; PS1-layout: +0xC the scale shift in the high nibble and the
- * sprite block 0..n in the low one, +0xD set: +0x18/+0x1A offset the position, +0xE set: the position is at +0x14/+0x16, else (0x120, 0x10), +0x10 a word
- * handed to the sprite calls, +0x20 the PS1 address of the object whose halfwords +0x6E (capacity) and +0xB0 (value) the bar shows). Sets bit 2 of
- * D_80098B18; both are shifted down by the scale, the capacity rounded up. Draws the block D_8008D688 + 100 * block: its first sprite at the position,
- * the second (+0x14) at the end of the filled part, then, when the capacity is not zero, the two sprites +0x3C / +0x50 at the left end of the capacity
- * (given the capacity and the 1 as the size words) and last the sprite +0x28 at the end of the filled part (size word: its table entry and the value). */
-void func_8005CEFC(u8 *rec) {
-    s32 cap, mask, x, y, sh, type, units, filled, left, ys;
-    s32 off;
-    u8 *capp;
+/* Draw the HUD bar for the object linked by this record. Read the two
+ * halfwords from the linked object, scale to bar units and draw the outline
+ * and fill at the default position or the offsets provided by the record. */
+void Hud_draw_object_bar(u8 *rec) {
+    s32 capacity, mask, x, y, unit_shift, sprite_block, units, filled, left, screen_y;
+    s32 sprite_offset;
+    u8 *capacity_ptr;
 
     /* PS1-layout: the HUD record rec as bytes: +0xC scale and block, +0xD and +0xE flags, +0x10 word, +0x14..+0x1A halfwords, +0x20 object address */
-    capp = PS1_P(u8, *(u32 *)(rec + 0x20)) + 0x6E; /* PS1-layout */
+    capacity_ptr = PS1_P(u8, *(u32 *)(rec + 0x20)) + 0x6E; /* PS1-layout */
     D_80098B18 |= 4;
-    cap = *(s16 *)capp;
-    sh = rec[0xC] >> 4; /* PS1-layout */
-    mask = (1 << sh) - 1;
-    if (cap > 0) {
-        units = (u32)(cap + mask) >> sh;
+    capacity = *(s16 *)capacity_ptr;
+    unit_shift = rec[0xC] >> 4; /* PS1-layout */
+    mask = (1 << unit_shift) - 1;
+    if (capacity > 0) {
+        units = (u32)(capacity + mask) >> unit_shift;
     } else {
         units = 0;
     }
-    filled = *(s16 *)(PS1_P(u8, *(u32 *)(rec + 0x20)) + 0xB0) >> sh; /* PS1-layout */
-    type = rec[0xC] & 0xF; /* PS1-layout */
+    filled = *(s16 *)(PS1_P(u8, *(u32 *)(rec + 0x20)) + 0xB0) >> unit_shift; /* PS1-layout */
+    sprite_block = rec[0xC] & 0xF; /* PS1-layout */
     if (rec[0xE] != 0) { /* PS1-layout */
         x = *(s16 *)(rec + 0x14); /* PS1-layout */
         y = *(s16 *)(rec + 0x16); /* PS1-layout */
@@ -9201,58 +9196,57 @@ void func_8005CEFC(u8 *rec) {
         x += *(s16 *)(rec + 0x18); /* PS1-layout */
         y += *(s16 *)(rec + 0x1A); /* PS1-layout */
     }
-    off = type * 100;
-    ys = (s16)y;
-    func_8005D298(D_8008D688 + off, (s16)x, ys, 0);
-    left = (s16)(x - filled);
-    func_8005D298(D_8008D688 + 0x14 + off, left, ys, 0);
+    sprite_offset = sprite_block * 100;
+    screen_y = (s16)y; /* Needed: removing the cast differs by 13 lines and reduces 512 B to 504 B. */
+    func_8005D298(D_8008D688 + sprite_offset, (s16)x, screen_y, 0);
+    left = (s16)(x - filled); /* Needed: removing the cast differs by 11 lines and reduces 512 B to 504 B. */
+    func_8005D298(D_8008D688 + 0x14 + sprite_offset, left, screen_y, 0);
     if (units > 0) {
-        func_8005D39C(D_8008D688 + 0x3C + off, (s16)(x - units + 1), ys, (u16)((*(u16 *)(D_8008D6CE + off) << 8) | units), *(u32 *)(rec + 0x10)); /* PS1-layout */
-        func_8005D39C(D_8008D688 + 0x50 + off, (s16)(x - units), ys, ((*(u16 *)(D_8008D6E2 + off) << 8) | 1) & 0xFF01, *(u32 *)(rec + 0x10)); /* PS1-layout */
+        func_8005D39C(D_8008D688 + 0x3C + sprite_offset, (s16)(x - units + 1), screen_y, (u16)((*(u16 *)(D_8008D6CE + sprite_offset) << 8) | units), *(u32 *)(rec + 0x10)); /* PS1-layout */
+        func_8005D39C(D_8008D688 + 0x50 + sprite_offset, (s16)(x - units), screen_y, ((*(u16 *)(D_8008D6E2 + sprite_offset) << 8) | 1) & 0xFF01, *(u32 *)(rec + 0x10)); /* PS1-layout */
     }
-    func_8005D298(D_8008D688 + 0x28 + off, left, ys, (u16)((*(u16 *)(D_8008D6BA + off) << 8) | filled));
+    func_8005D298(D_8008D688 + 0x28 + sprite_offset, left, screen_y, (u16)((*(u16 *)(D_8008D6BA + sprite_offset) << 8) | filled));
 }
 
 extern u8 D_8008D750[];
 extern u16 D_8008D782[], D_8008D796[], D_8008D7AA[];
 extern s16 D_800C1B6C[], D_800C1B6E[];
 
-/* Draws the bar of the HUD record 5 (the twin of func_8005CEFC for the two values D_800C1B6C (capacity) and D_800C1B6E (value) instead of an object's; PS1-layout: +0xC the scale shift, +0xD set:
- * +0x18/+0x1A offset the position, +0xE set: the position is at +0x14/+0x16, else (0, 0x18)). Sets bit 2 of D_80098B18; both values are shifted down by the scale, the capacity rounded up. Draws the block
- * D_8008D750: its first sprite at the position, the second (+0x14) at the end of the filled part, then, when the capacity is not zero, the two sprites +0x3C / +0x50 at the ends of the capacity (given the
- * capacity and the 1 as the size words) and last the sprite +0x28 at the position (size word: its table entry and the value). */
-void func_8005D0FC(u8 *rec) {
-    s32 cap, mask, x, y, sh, units, filled, ys;
+/* Draws the HUD bar for stage health using record 5. Round up the scaled
+ * current health for the two markers and use the maximum for the bar width.
+ * The record can override the anchor and apply an offset. */
+void Hud_draw_stage_health_bar(u8 *row) {
+    s32 health, rounding_mask, x, y, scale_shift, health_width, bar_width, draw_y;
 
     D_80098B18 |= 4;
-    sh = rec[0xC]; /* PS1-layout */
-    mask = (1 << sh) - 1;
-    cap = D_800C1B6C[0];
-    if (cap > 0) {
-        units = (u32)(cap + mask) >> sh;
+    scale_shift = row[0xC]; /* PS1-layout */
+    rounding_mask = (1 << scale_shift) - 1;
+    health = D_800C1B6C[0];
+    if (health > 0) {
+        health_width = (u32)(health + rounding_mask) >> scale_shift;
     } else {
-        units = 0;
+        health_width = 0;
     }
-    filled = D_800C1B6E[0] >> sh;
-    if (rec[0xE] != 0) { /* PS1-layout */
-        x = *(s16 *)(rec + 0x14); /* PS1-layout */
-        y = *(s16 *)(rec + 0x16); /* PS1-layout */
+    bar_width = D_800C1B6E[0] >> scale_shift;
+    if (row[0xE] != 0) { /* PS1-layout */
+        x = *(s16 *)(row + 0x14); /* PS1-layout */
+        y = *(s16 *)(row + 0x16); /* PS1-layout */
     } else {
         x = 0;
         y = 0x18;
     }
-    if (rec[0xD] != 0) { /* PS1-layout */
-        x += *(s16 *)(rec + 0x18); /* PS1-layout */
-        y += *(s16 *)(rec + 0x1A); /* PS1-layout */
+    if (row[0xD] != 0) { /* PS1-layout */
+        x += *(s16 *)(row + 0x18); /* PS1-layout */
+        y += *(s16 *)(row + 0x1A); /* PS1-layout */
     }
-    ys = (s16)y; /* codegen: the cast is needed: without it 10 differing lines, 412 -> 404 B */
-    func_8005D298(D_8008D750, (s16)x, ys, 0);
-    func_8005D298(D_8008D750 + 0x14, (s16)(x + filled), ys, 0);
-    if (units > 0) {
-        func_8005D298(D_8008D750 + 0x3C, (s16)(x - 1), ys, (u16)((D_8008D796[0] << 8) | units));
-        func_8005D298(D_8008D750 + 0x50, (s16)(x + units - 1), ys, ((D_8008D7AA[0] << 8) | 1) & 0xFF01);
+    draw_y = (s16)y; /* codegen: the cast is needed: without it 10 differing lines, 412 -> 404 B */
+    func_8005D298(D_8008D750, (s16)x, draw_y, 0);
+    func_8005D298(D_8008D750 + 0x14, (s16)(x + bar_width), draw_y, 0);
+    if (health_width > 0) {
+        func_8005D298(D_8008D750 + 0x3C, (s16)(x - 1), draw_y, (u16)((D_8008D796[0] << 8) | health_width));
+        func_8005D298(D_8008D750 + 0x50, (s16)(x + health_width - 1), draw_y, ((D_8008D7AA[0] << 8) | 1) & 0xFF01);
     }
-    func_8005D298(D_8008D750 + 0x28, (s16)x, ys, (u16)((D_8008D782[0] << 8) | filled));
+    func_8005D298(D_8008D750 + 0x28, (s16)x, draw_y, (u16)((D_8008D782[0] << 8) | bar_width));
 }
 
 /* Draws the 2D sprite record `rec` as a textured quad (POLY_FT4) at offset (x, y), linked into layer 2 of the display buffer's table. The
