@@ -2773,9 +2773,9 @@ add rows of the table above here.
 | `shl_0c func_800D8D74` | `Shl_update_player_effect_contact` | func | behaviour (m7-shlname1 r1, the earlier proposal applied): two func_800341BC areas ahead of the fixed position use D_800D90AC[f0F], then clears their results. The s16 casts removed (formlint plain form). |
 | `shl_0c func_800D8E8C` | `Shl_test_nearby_record_bearing` | func | behaviour (m7-shlname1 r1, the earlier proposal applied): scans D_8009CF88 live records with squared distance <=999999 and an open bearing interval around player yaw, half-angle from the variant table. |
 | `shl_0c D_800D90CC` | `Shl_record_bearing_half_angles` | data | behaviour: nearby-record query selects the open bearing-window half-angle by f0F. All users are in this file; same-address symbols in shl_06/08 belong to separate overlays. |
-| `shl_0d 0x800D8840` | `Shl_initialize_segmented_beam` | func | proposed; state 0 seeds player-slot 0xD beam; named-row extent finding defers it. |
+| `shl_0d 0x800D8840` | `Shl_initialize_segmented_beam` | func | behaviour (m7-shlname1 r1, the earlier proposal applied): state 0 seeds the beam from the player's slot-0xD variant, builds transform and contact segments and plays sound 0x136. The extentlint finding fixed: the row view goes through `PL_WORK.f4F4` (tools/diff.py MATCH). |
 | `shl_0d 0x800D8988` | `Shl_update_segmented_beam` | func | proposed; FUNCTIONAL: grow level, probe path, expire on player gate/timer. |
-| `shl_0d 0x800D8AB8` | `Shl_update_beam_transform` | func | proposed; aim/origin matrix and beam length; initializer extent finding defers it. |
+| `shl_0d 0x800D8AB8` | `Shl_update_beam_transform` | func | behaviour (m7-shlname1 r1, the earlier proposal applied): aim/origin matrix from D_800B5578, path step and level-dependent beam length. |
 | `shl_0d 0x800D8D08` | `Shl_update_beam_contact` | func | proposed; FUNCTIONAL: register full/short beam segments, clear contacts. |
 | `shl_0d 0x800D9010` | `Shl_probe_beam_path` | func | behaviour: first path hit index plus one; optional effect 0x8A at start. |
 | `shl_0d 0x800D91FC` | `Shl_test_beam_contact` | func | behaviour: any full-segment contact word has flags outside address mask. |
