@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80033A28` | `Actor_anim_unpack_pose` | func (proposed) | Behaviour (m7-mainname1 r1). Called when `func_800322A8` or `func_80032304` selects an animation frame. `func_80017684` copies the packed pose, then this routine decodes 25 scratchpad vectors including the signed root. Symbol deferred because references reach active overlay code. |
 | `0x80065AA8` | `Game_restore_saved_work` | func | Behaviour (m7-mainname1 r1). Restore path of `func_80015634` when mask 0x01 of Game_work byte 0x82 is set. Copies the saved fields from the backing globals at 0x800B5ED8 and 0x800B7AB0, bounds the saved counters and resets transient requests. |
 | `0x80043A8C` | `Projectile_step_homing` | func (proposed) | behaviour: func_800437A8 dispatches slot 1 of D_8008A0D8; uses func_80033F04 to steer toward the target. The existing StgPos view of a local SVECTOR and its fourth halfword need a layout review before renaming. |
 | `0x8002AB70` | `Stg_model_draw_colour_attributes` | func | Behaviour (m7-mainname1 r1). Slot 4 in `D_800898D0`. Projects the model position, selects a list by depth, builds the camera-relative matrix and calls `func_8002AEE4`; the drawer uses supplied colour attributes. |

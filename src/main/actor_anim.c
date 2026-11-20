@@ -890,79 +890,79 @@ void Actor_joint_pose_build(u8 *rec, MATRIX *m) {
 
 void func_80017684(s32 *src, s32 *dst, s32 count);
 
-/* Unpacks the animation frame the record selects (the table of tables at +0xA0 indexed by its byte +0xAC, then the entry its byte at +0x98's
- * target picks: 0x20 words, copied to scratchpad 0x180) into 25 vectors of three halfwords and a skipped pad halfword at scratchpad 0x120:
- * the frame is a stream of 75 little-endian 12-bit fields; the first vector (the root) is then sign-extended. */
+/* Decode the packed pose selected by the animation record. Copy the frame to scratchpad 0x180,
+ * unpack 75 little-endian 12-bit fields into 25 vectors at scratchpad 0x120 and sign-extend the root.
+ * Each output vector retains its unused pad halfword. */
 void func_80033A28(u8 *rec) {
     /* PS1-layout: byte offsets into the record and the packed frame words */
-    u32 *sets = PS1_P(u32, *(u32 *)(rec + 0xA0)); /* PS1-layout */
-    u32 *frames = PS1_P(u32, sets[rec[0xAC]]);
-    u16 *out;
-    u32 *packed;
+    u32 *anim_frame_tables = PS1_P(u32, *(u32 *)(rec + 0xA0)); /* PS1-layout */
+    u32 *frame_addresses = PS1_P(u32, anim_frame_tables[rec[0xAC]]);
+    u16 *pose_out;
+    u32 *packed_words;
     SVECTOR *root;
-    s32 pass;
+    s32 groups_left;
 
     /* PS1-layout: byte offsets into the record and the packed frame words */
-    func_80017684(PS1_P(s32, frames[*PS1_P(u8, *(u32 *)(rec + 0x98))]), MEMMAP_PTR(SCRATCHPAD(0x180)), 0x20);
-    out = MEMMAP_PTR(SCRATCHPAD(0x120));
-    packed = MEMMAP_PTR(SCRATCHPAD(0x180));
-    /* each pass unpacks nine words (24 fields, eight vectors); the pattern repeats every three words */
-    for (pass = 3; pass != 0; pass--) {
+    func_80017684(PS1_P(s32, frame_addresses[*PS1_P(u8, *(u32 *)(rec + 0x98))]), MEMMAP_PTR(SCRATCHPAD(0x180)), 0x20);
+    pose_out = MEMMAP_PTR(SCRATCHPAD(0x120));
+    packed_words = MEMMAP_PTR(SCRATCHPAD(0x180));
+    /* Each group uses nine packed words for eight vectors. The bit pattern repeats every three words. */
+    for (groups_left = 3; groups_left != 0; groups_left--) {
         /* PS1-layout: byte offsets into the record and the packed frame words */
-        *out++ = *packed & 0xFFF;
-        *out++ = (*packed & 0xFFF000) >> 12;
-        *out = ((*packed & 0xFF000000) >> 24) | ((packed[1] & 0xF) << 8);
-        packed++;
-        out += 2;
-        *out++ = (*packed & 0xFFF0) >> 4;
-        *out++ = (*packed & 0xFFF0000) >> 16;
-        *out = ((*packed & 0xF0000000) >> 28) | (((u8 *)packed)[4] << 4);
-        packed++;
-        out += 2;
-        *out++ = (*packed & 0xFFF00) >> 8;
-        *out = (*packed & 0xFFF00000) >> 20;
-        packed++;
-        out++;
-        *out = *packed & 0xFFF;
-        out += 2;
-        *out++ = (*packed & 0xFFF000) >> 12;
-        *out = ((*packed & 0xFF000000) >> 24) | ((packed[1] & 0xF) << 8);
-        packed++;
-        out++;
-        *out = (*packed & 0xFFF0) >> 4;
-        out += 2;
-        *out++ = (*packed & 0xFFF0000) >> 16;
-        *out = ((*packed & 0xF0000000) >> 28) | (((u8 *)packed)[4] << 4);
-        packed++;
-        out++;
-        *out = (*packed & 0xFFF00) >> 8;
-        out += 2;
-        *out = (*packed & 0xFFF00000) >> 20;
-        packed++;
-        out++;
-        *out++ = *packed & 0xFFF;
-        *out = (*packed & 0xFFF000) >> 12;
-        out += 2;
-        *out = ((*packed & 0xFF000000) >> 24) | ((packed[1] & 0xF) << 8);
-        packed++;
-        out++;
-        *out++ = (*packed & 0xFFF0) >> 4;
-        *out = (*packed & 0xFFF0000) >> 16;
-        out += 2;
-        *out = ((*packed & 0xF0000000) >> 28) | (((u8 *)packed)[4] << 4);
-        packed++;
-        out++;
-        *out++ = (*packed & 0xFFF00) >> 8;
-        *out = (*packed & 0xFFF00000) >> 20;
-        packed++;
-        out += 2;
+        *pose_out++ = *packed_words & 0xFFF;
+        *pose_out++ = (*packed_words & 0xFFF000) >> 12;
+        *pose_out = ((*packed_words & 0xFF000000) >> 24) | ((packed_words[1] & 0xF) << 8);
+        packed_words++;
+        pose_out += 2;
+        *pose_out++ = (*packed_words & 0xFFF0) >> 4;
+        *pose_out++ = (*packed_words & 0xFFF0000) >> 16;
+        *pose_out = ((*packed_words & 0xF0000000) >> 28) | (((u8 *)packed_words)[4] << 4);
+        packed_words++;
+        pose_out += 2;
+        *pose_out++ = (*packed_words & 0xFFF00) >> 8;
+        *pose_out = (*packed_words & 0xFFF00000) >> 20;
+        packed_words++;
+        pose_out++;
+        *pose_out = *packed_words & 0xFFF;
+        pose_out += 2;
+        *pose_out++ = (*packed_words & 0xFFF000) >> 12;
+        *pose_out = ((*packed_words & 0xFF000000) >> 24) | ((packed_words[1] & 0xF) << 8);
+        packed_words++;
+        pose_out++;
+        *pose_out = (*packed_words & 0xFFF0) >> 4;
+        pose_out += 2;
+        *pose_out++ = (*packed_words & 0xFFF0000) >> 16;
+        *pose_out = ((*packed_words & 0xF0000000) >> 28) | (((u8 *)packed_words)[4] << 4);
+        packed_words++;
+        pose_out++;
+        *pose_out = (*packed_words & 0xFFF00) >> 8;
+        pose_out += 2;
+        *pose_out = (*packed_words & 0xFFF00000) >> 20;
+        packed_words++;
+        pose_out++;
+        *pose_out++ = *packed_words & 0xFFF;
+        *pose_out = (*packed_words & 0xFFF000) >> 12;
+        pose_out += 2;
+        *pose_out = ((*packed_words & 0xFF000000) >> 24) | ((packed_words[1] & 0xF) << 8);
+        packed_words++;
+        pose_out++;
+        *pose_out++ = (*packed_words & 0xFFF0) >> 4;
+        *pose_out = (*packed_words & 0xFFF0000) >> 16;
+        pose_out += 2;
+        *pose_out = ((*packed_words & 0xF0000000) >> 28) | (((u8 *)packed_words)[4] << 4);
+        packed_words++;
+        pose_out++;
+        *pose_out++ = (*packed_words & 0xFFF00) >> 8;
+        *pose_out = (*packed_words & 0xFFF00000) >> 20;
+        packed_words++;
+        pose_out += 2;
     }
     /* the 25th vector */
     /* PS1-layout: byte offsets into the record and the packed frame words */
-    *out = *packed & 0xFFF;
-    out++;
-    *out = (*packed << 8) >> 20;
-    out[1] = ((u8 *)packed)[3] | ((packed[1] & 0xF) << 8);
+    *pose_out = *packed_words & 0xFFF;
+    pose_out++;
+    *pose_out = (*packed_words << 8) >> 20;
+    pose_out[1] = ((u8 *)packed_words)[3] | ((packed_words[1] & 0xF) << 8);
     root = MEMMAP_PTR(SCRATCHPAD(0x120));
     /* the root vector's fields are 12-bit signed: sign-extend them; NEEDED: (u16) reads (alt: s16 reads, 3 differing lines, same size) */
     root->vx = (s32)((u32)(u16)root->vx << 20) >> 20;
