@@ -8210,7 +8210,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005AB78);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: not matched (docs/hard-ptrorder.md, docs/hard-m7-lane6.md: cc1 keeps the address of D_80098934 in a saved register, the original
- * loads it absolutely at each of its three reads); equivalence test: src/pc/functest/func_8005ACA8.c. */
+ * loads it absolutely at each of its three reads); equivalence test: src/pc/functest/func_8005ACA8.c. m7-bigcodegen2 (docs/hard-m7-bigcodegen2.md):
+ * the first DR_MODE in a block of its own, 77 -> 26 linked lines (the rest is that saved address); with the Q35 setting (absolute_externs
+ * [D_80098934], measure only) 10 lines: the D_80098934 load comes before the mode's tag read in two links. */
 extern u8 D_8008AF18[]; /* the background's colour entry (func_8005BCE4's argument), by the end index */
 
 /* A MojiDrawFn: the background of a message window. The right edges of the corner array are rebuilt from the window width (quad[2] and quad[6] =
@@ -8275,12 +8277,14 @@ void func_8005ACA8(MojiSlot *r) {
     PS1_P(POLY_F4, r->prim[0])->x3 = r->x + r->quad[6];
     PS1_P(POLY_F4, r->prim[0])->y3 = r->y + r->quad[7];
     addPrim(&db->ot[r->layer], PS1_P(POLY_F4, r->prim[0]));
-    pp = *prim_ptr;
-    *prim_ptr = pp + 0xC;
-    mode = PS1_P(DR_MODE, pp);
-    SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
+    {
+    u32 at = *prim_ptr; /* this packet's own block: local-alloc then gives it s1, as the asm */
+    DR_MODE *opaque = PS1_P(DR_MODE, at);
+    *prim_ptr = at + 0xC;
+    SetDrawMode(opaque, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
     db = PS1_P(MojiDB, D_80098934[0]);
-    addPrim(&db->ot[r->layer], mode);
+    addPrim(&db->ot[r->layer], opaque);
+    }
     PS1_P(POLY_F4, r->prim[1])->x0 = r->x + r->quad[0];
     PS1_P(POLY_F4, r->prim[1])->y0 = r->y + r->quad[1];
     PS1_P(POLY_F4, r->prim[1])->x1 = r->x + r->quad[2];
