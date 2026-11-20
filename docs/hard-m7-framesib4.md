@@ -119,3 +119,20 @@ The seven exclusions satisfy the brief's `branch-changed` test. Each cited branc
 | `st19:func_801039B8` | 388 | excluded | branch-changed, farmhits `44af96fec` in `src/ovl/st19/text.c`. [Census source](hard-m7-union1.md#L46) |
 | `st00:func_80112F70` | 160 | excluded | branch-changed, lane3 `81d4e18dc` in `src/ovl/st00/text_80111718.c`. [Census source](hard-m7-frc4.md#L9) |
 | `st00:func_801164A8` | 432 | excluded | branch-changed, lane3 `81d4e18dc` in `src/ovl/st00/text_80111718.c`. [Census source](hard-m7-fakematch6.md#L16) |
+
+## m7-codegen6 r1
+
+| Function | Target bytes | Disposition | Evidence |
+|---|---:|---|---|
+| `main:func_800329D4` | 1996 | FUNCTIONAL | 474 stock, 476 with the per-frame resolution trial |
+| `st00:func_80112568` | 372 | FUNCTIONAL | 45 differing lines with both extents checked, a scalar count and signed vector fields |
+| `st05:func_8011D1E0` | 928 | FUNCTIONAL | 73 differing lines with the named state-byte pair |
+| `st05:func_80125880` | 980 | FUNCTIONAL | 59 differing lines with bounded dispatch, a hit-status word copy and the phase-byte address |
+| `st0a:func_80110AC4` | 668 | FUNCTIONAL | 132 differing lines with signed vector fields and a local `u16` row counter |
+| `st0b:func_801102A4` | 668 | FUNCTIONAL | 132 differing lines with the same ring form |
+| `st0b:func_80115BCC` | 660 | FUNCTIONAL | 118 differing lines with halfword extraction from the coordinate words |
+| `st0d:func_80108040` | 1064 | FUNCTIONAL | 200 differing lines with a defined fourth camera word |
+| `st0d:func_8010B29C` | 620 | FUNCTIONAL | 129 differing lines with an initialized vector |
+| `st0d:func_8010B6E8` | 660 | FUNCTIONAL | 80 differing lines with an initialized vector |
+
+[Census starting rows, linked comparisons and farm results](hard-m7-codegen6.md). Counts in the evidence column are linked differing lines.
