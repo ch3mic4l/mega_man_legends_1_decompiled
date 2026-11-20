@@ -115,7 +115,7 @@ resolved whole-unit NON_MATCHING lines / score / built:original bytes.
 | `func_80063BC8` | 5 / 125 / 100:104 | Fresh miss above. No negative subscript or new extern alias. |
 | `func_80062CF0` | 5 / 265 / 872:872 | Fresh misses above. Early row read across a clear is not an opaque-call load. |
 | `func_8001E4C4` | 6 / 38 / 140:140 | Fresh miss in the resumed pass below: second cursor/counter saved registers still swap. Earlier sentinel, loop, counter width, cursor, goto and complete update arms are logged in `hard-m7-retry12c.md`, `hard-m7-solsw29.md`, `hard-m7-solsw50.md`. |
-| `func_8003B5B4` | 13 / 710 / 764:764 | Fresh resumed miss below: real multi-field Game_work views avoid the scalar alias; complete clean views still miss. The exact request-only diagnostic retains the old backward/raw accesses and is not eligible. `hard-m7-retry10a.md`, `hard-m7-solsw27.md`, `hard-m7-solsw65.md`. No D1 or game-variable memmap workaround. |
+| `Stage_choice_setup` | 13 / 710 / 764:764 | Fresh resumed miss below: real multi-field Game_work views avoid the scalar alias; complete clean views still miss. The exact request-only diagnostic retains the old backward/raw accesses and is not eligible. `hard-m7-retry10a.md`, `hard-m7-solsw27.md`, `hard-m7-solsw65.md`. No D1 or game-variable memmap workaround. |
 | `func_8001DD88` | 15 / 1275 / 56:56 | Untried: absolute stream-byte access versus configured -G32 and required overlapping-stream order. `hard-m7-mainrule1.md`, `hard-m7-solsw64.md`. No compiler-setting change. |
 | `func_80035724` | 17 / 1000 / 432:452 | Fresh resumed miss below: real effect fields, complete arms and consumed parameters still miss; no qualifying same-offset frame witness established. Earlier typed coordinates, complete arms, widths and hit-slot placements: `hard-m7-retry12b.md`, `hard-m7-solsw53.md`, `hard-m7-solsw59.md`. |
 | `Title_menu_tabs_draw` | 25 / 1115 / 1360:1364 | Fresh resumed miss: best 5 / 35 / 1364:1364; the CLUT branch shape now matches, but palette-index registers still differ. Complete tab/plate-link arms were already measured. `hard-m7-maintwelfth1.md`, `hard-m7-solsw51.md`, `hard-m7-solsw69.md`. |
@@ -551,7 +551,7 @@ not a score. No source view, mask, helper, declaration or exception is retained.
 | `whole_row_and_player_views` | 105 | 3410 | 824 / 872 |
 
 
-## Resumed conversion pass: func_8003B5B4
+## Resumed conversion pass: Stage_choice_setup
 
 About 10 focused minutes (23:20–23:30 PST). A documented Game_work prefix
 through +0x67 uses actual stage-window count words, timer words, stage byte,

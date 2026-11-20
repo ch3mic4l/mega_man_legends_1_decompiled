@@ -143,7 +143,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_8003AD14` | `main/game_80037534` | 49 | 1068 / 1068 | `hard-m7-lane6.md:203` | excluded: over 1,000 B |
 | `Stage_choice_increment` | `main/game_80037534` | 21 | 132 / 132 | `hard-m7-mainbig4.md:16` | eligible |
 | `Stage_choice_set` | `main/game_80037534` | 10 | 116 / 116 | `hard-m7-functd7.md:29` | excluded: device-bound: negated index (docs/hard-m7-functd7.md:29) |
-| `func_8003B5B4` | `main/game_8003B5B4` | 43 | 764 / 764 | `hard.md:731` | eligible |
+| `Stage_choice_setup` | `main/game_8003B5B4` | 43 | 764 / 764 | `hard.md:731` | eligible |
 | `Actor_stage_reset` | `main/game_8003BE40` | 5 | 528 / 528 | `hard-m7-mainsecond1.md:20` | eligible |
 | `func_8003EEC0` | `main/game_8003BE40` | 6 | 712 / 712 | `hard-m7-maintwentythird1.md:9` | eligible |
 | `func_80040818` | `main/game_8003BE40` | 125 | 760 / 724 | `hard.md:716` | eligible |
@@ -266,7 +266,7 @@ The measured inventory above is the immutable starting snapshot; end figures bel
 | `func_8001A968` | 38 | 35 | 288 / 292 | Decode voice/count before calculating the tone address; read the real bank halfword field. Loop saved-register assignment remains. Independent callback-mutation fixture committed first, 96,428 checks; voice-limit, tone-stride and bank-reload mutants killed. Typed command alone ties; rotated loop is 45 / 292 B. |
 | `func_80012BC4` | 39 | 29 | 192 / 188 | Reload the kernel TCB-base word on each slot, as the asm does. Existing fixture passes 804 checks. Remaining gp/TCB-base register choices and initialization scheduling; a source-table cursor is 40 / 180 B. |
 | `func_800414F0` | 39 | 39 | 596 / 604 | Baseline retained. Removing the dead vector, with defined fixed-point arithmetic and high-half field reads, gives 64 / 580 B; typed scratch facing vector 74 / 588 B. Stack layout and bound-comparison registers differ. |
-| `func_8003B5B4` | 43 | 43 | 764 / 764 | Baseline retained. Natural nested answer ranges give 68 / 764 B, negative-first 72 / 764 B, unsigned answer range 64 / 756 B; loading units before tag ties. Answer compare tree and loop registers differ. |
+| `Stage_choice_setup` | 43 | 43 | 764 / 764 | Baseline retained. Natural nested answer ranges give 68 / 764 B, negative-first 72 / 764 B, unsigned answer range 64 / 756 B; loading units before tag ties. Answer compare tree and loop registers differ. |
 | `func_8002D320` | 44 | 44 | 232 / 228 | Baseline retained. Typed 12-byte delta records with unsigned wrapping sums tie; typed keyframe fields give 46 / 240 B, record-count loop 54 / 208 B. Packed count decoding and loop-register allocation differ. |
 | `func_8005AB78` | 46 | 46 | 300 / 304 | Baseline retained. Direct argument fields and margin-before-flag stores tie; if/else state form 51 / 296 B, advancing the parse cursor first 47 / 300 B. Repeated state/cursor loads in the target are folded by the compiler. |
 | `func_8002C8CC` | 47 | 47 | 320 / 324 | Baseline retained. Typed queue record is 66 / 268 B, queue plus actor fields 67 / 268 B. Target keeps index and byte offset live across the probe and forms field addresses separately. |
@@ -331,7 +331,7 @@ No compiler setting, real signature, or excluded function is changed.
 | 23 | `func_8001A968` | 38 | 288 / 292 |
 | 24 | `func_80012BC4` | 39 | 180 / 188 |
 | 25 | `func_800414F0` | 39 | 596 / 604 |
-| 26 | `func_8003B5B4` | 43 | 764 / 764 |
+| 26 | `Stage_choice_setup` | 43 | 764 / 764 |
 | 27 | `func_8002D320` | 44 | 232 / 228 |
 | 28 | `func_8005AB78` | 46 | 300 / 304 |
 | 29 | `func_8002C8CC` | 47 | 320 / 324 |

@@ -115,7 +115,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_80033F04` | `actor_anim.c` | 696 | 40 near-match (mainsecond4) | mainsecond4,lane6gap1 | single-member scalar view; gp_rel vs absolute extern | - | n | excluded: extern form / D1 |
 | `func_80027678` | `game_800203A8.c` | 500 | 41 (mainretry5) | mainretry5,mainretry4,mainuntried2,swfix27 | frame, timer address load, relocations | - | n | excluded: no ruling covers it |
 | `Map_cells_around_point` | `game_800485E4.c` | 480 | 42 (measured, 488 vs 480 B) | mainretry3,mainseventh1,functd7 | 13-line form uses unexplained store reorder plus do-while(0) around list assignment | R1 any-order independent stores (drop do-while) | y | in: **MATCH** (was `func_8004B1E0`) |
-| `func_8003B5B4` | `game_8003B5B4.c` | 764 | 43 lines | swfix20,mainmid1 | -G0 block absolute addressing, strength reduction | - | n | excluded: D1 -G0 |
+| `Stage_choice_setup` | `game_8003B5B4.c` | 764 | 43 lines | swfix20,mainmid1 | -G0 block absolute addressing, strength reduction | - | n | excluded: D1 -G0 |
 | `func_800514FC` | `game_800485E4.c` | 1140 | 43 mainfifth1 | mainfifth1 | original passes a0 only, callee reads a1: R2 not allowed | R2 empty-paren call (rejected) | n | excluded: callee reads missing param, R2 fails |
 | `func_80016E90` | `game_800155A4.c` | 324 | 44 (mainleast1) | mainleast1 | D1 scalar-vs-array lifetime | - | n | excluded: D1 compiler setting |
 | `func_8005AB78` | `game_800485E4.c` | 304 | 46 mainretry3 | mainretry3,hard-ptrorder | repeated state/cursor loads (same field twice) | - | y | excluded: same field twice, D7 still applies |

@@ -34,7 +34,7 @@ Rule applied: skip when the blocker is not a pointer/struct shape that D7 or a r
 | `func_8001A274` | 77 lines (57 real), 936 vs 968 B |
 | `func_80011C90` | 59 lines (28 real), 620 vs 628 B |
 | `func_800414F0` | 39 lines (32 real), 596 vs 604 B |
-| `func_8003B5B4` | 43 lines (35 real); -G0 block: the original addresses `D_8015C006` / `D_8015C008` absolutely (docs/hard.md) |
+| `Stage_choice_setup` | 43 lines (35 real); -G0 block: the original addresses `D_8015C006` / `D_8015C008` absolutely (docs/hard.md) |
 | `func_80017C30` | 119 lines (43 real), 532 vs 612 B |
 
 ## Skipped, large gaps (more than 60 differing lines)

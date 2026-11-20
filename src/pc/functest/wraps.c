@@ -999,7 +999,7 @@ FTG_D(FTG_5CEFC, func_8005CEFC, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5D0FC, func_8005D0FC, (u8 * rec), (rec), rec, 0, 0)
 
 /* func_8003AD14's first callee (func_8003AD14.c): the stage 5 and 6 timers' set-up, C in game_8003B5B4.c (--wrap; its own test calls it with the hook NULL) */
-FTG_V(FTG_B5B4, func_8003B5B4, (void), (), 0, 0, 0)
+FTG_V(FTG_B5B4, Stage_choice_setup, (void), (), 0, 0, 0)
 /* func_80038894.c: the camera steps it hands over to */
 FTG_V(FTG_1E550, func_8001E550, (void), (), 0, 0, 0)
 FTG_D(FTG_392CC, func_800392CC, (void), (), 0, 0, 0) /* C in func_80038894's own unit: a FUNCTEST_DOUBLES entry */
@@ -1685,33 +1685,33 @@ s32 __real_Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3);
 s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3) {
     return ft_hook_Actor_turn_accel != NULL ? ft_hook_Actor_turn_accel(rec, a1, a2, a3) : __real_Actor_turn_accel(rec, a1, a2, a3);
 }
-/* func_8003B5B4's four callees (wraps.h, FTT_*), C in game_80037534.c and game_8003B8B0.c (FUNCTEST_DOUBLES): the hook when a test sets one, else the production function */
-FtTimerHook *ft_hook_func_8003B5B4;
+/* Stage_choice_setup's four callees (wraps.h, FTT_*), C in game_80037534.c and game_8003B8B0.c (FUNCTEST_DOUBLES): the hook when a test sets one, else the production function */
+FtTimerHook *ft_hook_Stage_choice_setup;
 s32 __real_func_8003B360(s32 rec);
 s32 __real_Stage_choice_set(s32 stage, s32 rec, s32 state);
 void __real_func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void __real_func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
 
 s32 func_8003B360(s32 rec) {
-    return ft_hook_func_8003B5B4 != NULL ? (s32)ft_hook_func_8003B5B4(FTT_B360, rec, 0, 0, 0, 0) : __real_func_8003B360(rec);
+    return ft_hook_Stage_choice_setup != NULL ? (s32)ft_hook_Stage_choice_setup(FTT_B360, rec, 0, 0, 0, 0) : __real_func_8003B360(rec);
 }
 s32 Stage_choice_set(s32 stage, s32 rec, s32 state) {
-    if (ft_hook_func_8003B5B4 != NULL) {
-        ft_hook_func_8003B5B4(FTT_B540, stage, rec, state, 0, 0);
+    if (ft_hook_Stage_choice_setup != NULL) {
+        ft_hook_Stage_choice_setup(FTT_B540, stage, rec, state, 0, 0);
         return 1;
     }
     return __real_Stage_choice_set(stage, rec, state);
 }
 void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag) {
-    if (ft_hook_func_8003B5B4 != NULL) {
-        ft_hook_func_8003B5B4(FTT_B8B0, FTG_ARG(rec), limit, tag, stage, flag);
+    if (ft_hook_Stage_choice_setup != NULL) {
+        ft_hook_Stage_choice_setup(FTT_B8B0, FTG_ARG(rec), limit, tag, stage, flag);
     } else {
         __real_func_8003B8B0(rec, limit, tag, stage, flag);
     }
 }
 void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage) {
-    if (ft_hook_func_8003B5B4 != NULL) {
-        ft_hook_func_8003B5B4(FTT_BA58, FTG_ARG(rec), limit, tag, stage, 0);
+    if (ft_hook_Stage_choice_setup != NULL) {
+        ft_hook_Stage_choice_setup(FTT_BA58, FTG_ARG(rec), limit, tag, stage, 0);
     } else {
         __real_func_8003BA58(rec, limit, tag, stage);
     }
