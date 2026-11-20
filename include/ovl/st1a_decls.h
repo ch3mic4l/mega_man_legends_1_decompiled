@@ -413,7 +413,7 @@ extern u32 D_80132A58[];
 extern u32 D_80132A98[];
 extern u32 D_80132AD4[];
 extern u8 D_80132AE0[];
-extern u32 D_80132AEC[];
+extern u32 D_80132AEC[7];
 extern u32 D_80132B08[];
 extern u32 D_80132B2C[];
 extern u32 D_80132C18[];

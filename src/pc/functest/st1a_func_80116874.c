@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80116874` of the st1a overlay (src/ovl/st1a/text_80113460.c; the C symbol of the PC build is st1a__func_80116874): the per-frame step of an actor
+/* Equivalence test of the FAKEMATCH `func_80116874` of the st1a overlay (src/ovl/st1a/text_80113460.c; the C symbol of the PC build is st1a__func_80116874): the per-frame step of an actor
  * record. The asm (func_80116874.s of the matching build's split, 316 bytes), in order, s0 = the record:
  *   - the motion block is saved with unaligned word copies: 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C;
  *   - v1 = lbu 0xAC, a1 = lbu 0x74, halfword 0x15E = 0x4210, byte 0xAD = v1, byte 0x75 = a1 (in the delay slot of the jal); func_801169B0(rec);
@@ -33,7 +33,8 @@ void st1a__func_80116874(StgRec *arg0);
 
 #define REC 0x001F0000u
 #define SZ_R 0x600u
-#define TAB 0x00132AECu /* D_80132AEC: the handler table, 8 entries */
+#define TAB 0x00132AECu /* D_80132AEC */
+#define TAB_COUNT 7u
 #define NH 3
 #define HADDR(n) (PS1_KSEG0_BASE + 0x11000u + 0x100u * (n))
 #define NFLAW 15
@@ -217,16 +218,16 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
         s = s * 1664525u + 1013904223u;
         ps1ram[REC + k] = (u8)(s >> 16);
     }
-    /* the bytes the function reads: f0C in {0, small, negative}, f09 in 0..7, f08 in 0..3, f00 any */
+    /* the bytes the function reads: f0C in {0, small, negative}, f09 in 0..6, f08 in 0..3, f00 any */
 #define RB() (s = s * 1664525u + 1013904223u, (u8)(s >> 20))
     switch (t % 3u) {
     case 0: ps1ram[REC + 0xC] = 0; break;
     case 1: ps1ram[REC + 0xC] = (u8)(1 + RB() % 5); break;
     default: ps1ram[REC + 0xC] = (u8)(0x80 + RB() % 4); break;
     }
-    ps1ram[REC + 9] = (u8)(RB() & 7);
+    ps1ram[REC + 9] = (u8)(RB() % TAB_COUNT);
     ps1ram[REC + 8] = (u8)(RB() & 3);
-    for (k = 0; k < 8; k++)
+    for (k = 0; k < TAB_COUNT; k++)
         wr32(ps1ram + TAB + 4 * k, HADDR(k % NH));
     ret3648 = (s32)(RB() * 0x01010101u);
     nmut = 0;
@@ -243,7 +244,7 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
                 u8 val = v;
 
                 if (cand[c].off == 9)
-                    val = (u8)(v & 7);
+                    val = (u8)(v % TAB_COUNT);
                 if (cand[c].off == 8)
                     val = (u8)(v & 3);
                 if (cand[c].off == 0xC)

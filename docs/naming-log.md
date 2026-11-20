@@ -7145,6 +7145,11 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
   `pos` (the picked point, lowered). The function keeps its `func_` name: ten st17 files declare it and its role (a per-frame step of
   the cursor effect group) has no attested name. New types `St17CursorRec` and `St17PointPick` (rows in `docs/naming.md`).
 
+## m7-censusready1 r1
+
+- st09 `func_801131FC` documents `f0D` as projectile age. The handler uses it to gate the flicker and removal at 30 updates. The public symbol stays address-based.
+- st19 keeps `St19_fire_muzzle`. The dispatch table identifies kind `0x41`.
+- st1a `func_80111E44` calls its `ObjHdr` parameter `header`. The kind `0x5A` dispatch and the initialization sequence establish the header and motion fields. The public symbol stays address-based pending object identification.
 ### m7-retry45o
 
 | Symbol | Name | Evidence |
@@ -7165,6 +7170,10 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 - st1d `func_8010CF78` (MATCHING, frame R2): parameter `rec_bytes` (the table's `u8 *` argument), locals `owner` (the object id f0C
   names) and `links[2]` (the objects ids f0D and f0E name). The function keeps its `func_` name: it is state 1 of the step table
   `D_80114E2C` (state 0 `func_8010CDE4`, state 2 the release `func_8010D084`) and the objects' identities are unknown.
+
+## m7-censusnear4 r1
+
+- st1c `func_80102E3C` names its parameter `actor` and local `motion`. It is state 0 of `D_80104478`. State 2 releases the actor to the 0x3C0-byte pool. The kind's identity is unresolved, so the function keeps its machine name.
 ## m7-retry44m r1
 - main `Moji_draw_DD_list_cursor` (was `func_80058F18`, MATCHING in this task): the proposed name taken now that the function is plain C
   (symbols file, the C, `include/mojislot.h`, the test file `src/pc/functest/Moji_draw_DD_list_cursor.c` and its registry row). Short
