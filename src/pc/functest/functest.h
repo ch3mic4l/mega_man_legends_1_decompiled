@@ -419,6 +419,7 @@ void functest_st05_St05_actor_shadow_step(void);
 void functest_st05_func_80122C54(void);
 void functest_st05_func_80118FF8(void);
 void functest_st05_func_80115430(void);
+void functest_st05_func_801157E4(void);
 void functest_st05_func_80116A2C(void);
 void functest_st05_func_8011B0B4(void);
 void functest_st17_St17_apply_first_hit(void);

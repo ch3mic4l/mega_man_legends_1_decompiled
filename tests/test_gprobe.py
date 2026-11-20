@@ -218,12 +218,22 @@ def test_probe_path_mirrors_the_build_path():
         configure.probe_path("expected/us/x.o", "us")
 
 
-def test_config_marks_main_only_and_starts_with_no_acknowledgements():
+def test_config_marks_main_only_and_pins_the_d1_acknowledgements():
     compilers = configure.load_yaml("config/compilers.yaml")
-    assert configure.unit_compiler(compilers, "main")["g_provisional"] is True
+    main = configure.unit_compiler(compilers, "main")
+    assert main["g_provisional"] is True
     for unit in ("overlays", "logo"):
         assert not configure.unit_compiler(compilers, unit).get("g_provisional")
-    assert gprobe.acknowledgements(configure.unit_compiler(compilers, "main")) == {}
+    # docs/compiler.md, "-G for the main EXE": the structural1 memory-viewer measurement.
+    assert len(main[gprobe.ACK_KEY]) == 6
+    assert gprobe.acknowledgements(main) == {
+        "Title_menu_step": "game.c byte-row format moves to small data at -G64 and shifts local labels",
+        "Debug_mem_view_draw": "byte-row format is in rodata at -G32 and small data at -G64",
+        "func_800136B8": "game.c byte-row format moves to small data at -G64 and shifts local labels",
+        "func_80013CA0": "game.c byte-row format moves to small data at -G64 and shifts local labels",
+        "main/game:.rodata": "retains the 45-byte byte-row format and its alignment at -G32",
+        "main/game:.sdata": "receives the 45-byte byte-row format only at -G64",
+    }
     assert configure.PROBE_G == 64 and gprobe.PROBE_G == 64
 
 
