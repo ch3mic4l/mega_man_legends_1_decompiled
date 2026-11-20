@@ -762,6 +762,7 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
     u32 uv_cell = 0;
     TilePacket *head = 0;
     SVECTOR *V = SPAD(0x1A0);
+    u32 (*projected)[4] = sub ? SPAD(0x150) : NULL;
 
     if (flags & 0x80) {
         SW(0x13C) = tile->clutPage;
@@ -827,9 +828,9 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
             gte_swc2(13, p, 0x10);
             gte_swc2(14, p, 0x18);
             if (sub) {
-                gte_swc2(12, SPAD(0x150), 0);
-                gte_swc2(13, SPAD(0x154), 0);
-                gte_swc2(14, SPAD(0x158), 0);
+                gte_swc2(12, projected, 0);
+                gte_swc2(13, projected, 4);
+                gte_swc2(14, projected, 8);
             }
             if (face_flags & 0x20000000) {
                 len = 7;
@@ -847,7 +848,7 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
                 SW(0x144) = (face_flags & 0x3FFFFFF) | 0x2C000000;
                 gte_swc2(14, p, 0x20);
                 if (sub) {
-                    gte_swc2(14, SPAD(0x15C), 0);
+                    gte_swc2(14, projected, 12);
                 }
                 zs[0] = gte_mfc2(16);
                 zs[1] = gte_mfc2(17);
