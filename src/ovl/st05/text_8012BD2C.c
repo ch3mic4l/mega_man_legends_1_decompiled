@@ -11,6 +11,7 @@
 #include "ovl/titlectl.h"
 #include "plwork.h"
 #include "ps1ptr.h"
+#include "rec16.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
 #include "stgmove.h"
@@ -864,14 +865,27 @@ PS1_LAYOUT(StgCountRec, 0x30);
 extern StgCountRec D_800C1BA0[];
 #endif
 
+/* The st05 timed-trial kind (func_8012BD2C, func_8012BF74; table row f0E, entry index f0F): its word at +0x48 is a 32-bit timer, cleared
+ * as one word in state 3, counted up each frame while f0D is 0 (otherwise f0D itself counts down) and compared unsigned with
+ * D_801379E4[f0F].limit[count] (m7-union1 R1). */
+typedef struct St05TrialRec {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;         /* 0x0F, the entry index, read as a signed byte */
+    STG_REC_010_A
+    u32 timer;      /* 0x48 */
+} St05TrialRec;
+PS1_LAYOUT(St05TrialRec, 0x4C);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(St05TrialRec, timer) == 0x48, st05trialrec_off_timer);
+#endif
+
 /* Sequence step of the st05 record (state byte +0xA, table row f0E, entry index f0F as a signed byte): state 0 requests the row's first message D_801378BC[f0E * 5];
  * state 1 waits for the message window (D_80098A58 bit 0x08000000) and reads the next entry from the row (D_801378BD + f0E * 5, indexed by the window word's low byte),
  * 0xFF ends the sequence (f09 cleared, state 0, f08 counted up), else it becomes f0F and sound 9 starts; state 2 waits for D_80098A72, then func_8002EE90(0x18, 0x80)
  * and func_8012B680; state 3 starts sound 1, func_8012B544 and clears f0C, the word at +0x48 and f0D; state 4 requests message index * 4 + count + 0x4E (count
  * from D_800C1BA0) once D_80098A72 and D_80098788 are 0; state 5 requests messages 0x39 and index * 4 + count + 0x64, queues the disc job 0x2001000D, goes back to
  * state 0 and counts f09 up. States 0 to 4 advance the state in every arm (the advance is written in each arm).
- * FUNCTIONAL: reads D_800C1BA0, a view that starts 8 bytes into a Row16 element (D8, refused); the PS1 build is INCLUDE_ASM. */
-#ifdef NON_MATCHING
+ * The count is the zero word of record f0F * 3 of D_800C1B94 (three Rec16 records per entry; f0F is 0..2, the entries of D_801378BD's rows). */
 void func_8012BD2C(StgRec *obj) {
     switch (obj->state) {
     case 0:
@@ -885,20 +899,20 @@ void func_8012BD2C(StgRec *obj) {
         if (!(D_80098A58 & 0x08000000)) {
             /* the low byte is taken into a local before the row address is formed: written inside the index the compiler masks it after the adds (the original masks in the branch's delay slot) */
             /* NEEDED (formlint): mask `& 0xFF` removed: 1 differing line. */
-            u32 k = D_80098A58 & 0xFF;
+            u32 pick = D_80098A58 & 0xFF;
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             u8 *row = (s8)obj->f0E * 5 + D_801378BD;
-            /* NEEDED (formlint): local `e`: u8 -> u32: 22 differing lines, size 584 -> 580 B. */
-            /* NEEDED (formlint): local `e`: u8 -> s32: 22 differing lines, size 584 -> 580 B. */
-            u8 e = row[k]; /* narrow: a u32 or s32 local drops the `andi` that narrows the entry before the 0xFF test (22 differing lines, 584 -> 580 B) */
+            /* NEEDED (formlint): local `entry`: u8 -> u32: 22 differing lines, size 584 -> 580 B. */
+            /* NEEDED (formlint): local `entry`: u8 -> s32: 22 differing lines, size 584 -> 580 B. */
+            u8 entry = row[pick]; /* narrow: a u32 or s32 local drops the `andi` that narrows the entry before the 0xFF test (22 differing lines, 584 -> 580 B) */
 
-            if (e == 0xFF) {
+            if (entry == 0xFF) {
                 obj->f09 = 0;
                 obj->state = 0;
                 obj->f08 += 1;
                 return;
             }
-            obj->f0F = e;
+            obj->f0F = entry;
             func_80017C30(9);
             obj->state += 1;
         }
@@ -914,7 +928,7 @@ void func_8012BD2C(StgRec *obj) {
         func_80017C30(1);
         func_8012B544(obj);
         obj->f0C = 0;
-        *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: f48 and f4A cleared as one word */
+        ((St05TrialRec *)obj)->timer = 0;
         obj->f0D = 0;
         obj->state += 1;
         break;
@@ -922,8 +936,7 @@ void func_8012BD2C(StgRec *obj) {
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
             {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 17 differing lines, size 584 -> 588 B. */
-                /* device: mid-record extern view (D8), refused */
-                u32 msg = D_800C1BA0[(s8)obj->f0F].count + 0x4E; /* summed first: in one expression the compiler adds index * 4 + 0x4E before the count */
+                u32 msg = D_800C1B94[(s8)obj->f0F * 3].zero + 0x4E; /* summed first: in one expression the compiler adds index * 4 + 0x4E before the count */
 
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 21 differing lines, size 584 -> 588 B. */
                 func_80053A08(0, (s8)obj->f0F * 4 + msg);
@@ -938,8 +951,7 @@ void func_8012BD2C(StgRec *obj) {
             func_80053A08(2, 0x39);
             {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 7 differing lines, size 584 -> 588 B. */
-                /* device: mid-record extern view (D8), refused */
-                u32 msg = D_800C1BA0[(s8)obj->f0F].count + 0x64; /* same split as in state 4 */
+                u32 msg = D_800C1B94[(s8)obj->f0F * 3].zero + 0x64; /* same split as in state 4 */
 
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 11 differing lines, size 584 -> 588 B. */
                 func_80053A08(3, (s8)obj->f0F * 4 + msg);
@@ -951,30 +963,26 @@ void func_8012BD2C(StgRec *obj) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012BD2C);
-#endif
 
 extern u8 D_80138018;
 void func_80053AA4(s32 slot);
 u8 func_8012B788(StgRec *r);
 s32 func_8012BA14(StgRec *r);
-/* When f0D (signed byte) is 0 adds 1 to the word at +0x48; otherwise (when it is a multiple of 7: func_8001A050(0x169, player pos)) subtracts 1
- * from it. Then switches on func_8012B788(record). Result 1: state = 0, f09 += 1. Result 2: func_8001A050(0x16A, player pos),
- * D_80138018 = func_8012BA14(record), f09 += 1, and state = 3 if D_80138018 is nonzero and D_800C1BA0[f0F].count is 3 and
+/* When f0D (signed byte) is 0 adds 1 to the word at +0x48; otherwise subtracts 1 from f0D itself (first, when f0D is a multiple of 7:
+ * func_8001A050(0x169, player pos)). Then switches on func_8012B788(record). Result 1: state = 0, f09 += 1. Result 2: func_8001A050(0x16A, player pos),
+ * D_80138018 = func_8012BA14(record), f09 += 1, and state = 3 if D_80138018 is nonzero and the count of entry f0F is 3 and
  * Sce_flag_test(f0F + 0x201) is 0 (else 2); with D_80138018 0 the same test gives 5 (else 4). Result 3: func_8001A050(0x167, ...), then as 0.
- * Result 0: when the word at +0x48 is at least D_801379E4[f0F].limit[D_800C1BA0[f0F].count], state = 1 and f09 += 1. Last, when f09 is 2:
+ * Result 0: when the word at +0x48 is at least D_801379E4[f0F].limit[count], state = 1 and f09 += 1. Last, when f09 is 2:
  * func_80053AA4(2), func_80053AA4(3), func_8001D854(0x40).
- * FUNCTIONAL: reads D_800C1BA0, a view that starts 8 bytes into a Row16 element (D8, refused); the PS1 build is INCLUDE_ASM. */
-#ifdef NON_MATCHING
+ * The count is the zero word of record f0F * 3 of D_800C1B94 (three Rec16 records per entry; f0F is 0..2, the entries of D_801378BD's rows). */
 void func_8012BF74(StgRec *obj) {
-    s32 idx;
+    s32 entry;
     /* NEEDED (formlint): local `count`: s8 -> s32: 22 differing lines, size 640 -> 632 B. */
     s8 count; /* stays s8 like the field f0D: widening it to s32 changes 23 lines */
 
     count = obj->f0D;
     if (count == 0) {
-        *(u32 *)((u8 *)obj + 0x48) += 1; /* PS1-layout */
+        ((St05TrialRec *)obj)->timer += 1;
     } else {
         if (count % 7 == 0) {
             func_8001A050(0x169, &((PL_WORK *)D_800B51B0)->pos);
@@ -992,18 +1000,16 @@ void func_8012BF74(StgRec *obj) {
         obj->f09 += 1;
         if (D_80138018 != 0) {
             /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
-            idx = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-            /* device: mid-record extern view (D8), refused */
-            if (D_800C1BA0[idx].count == 3 && Sce_flag_test(idx + 0x201) == 0) {
+            entry = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
+            if (D_800C1B94[entry * 3].zero == 3 && Sce_flag_test(entry + 0x201) == 0) {
                 obj->state = 3;
             } else {
                 obj->state = 2;
             }
         } else {
             /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
-            idx = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-            /* device: mid-record extern view (D8), refused */
-            if (D_800C1BA0[idx].count == 3 && Sce_flag_test(idx + 0x201) == 0) {
+            entry = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
+            if (D_800C1B94[entry * 3].zero == 3 && Sce_flag_test(entry + 0x201) == 0) {
                 obj->state = 5;
             } else {
                 obj->state = 4;
@@ -1015,9 +1021,8 @@ void func_8012BF74(StgRec *obj) {
         /* fall through */
     case 0:
         /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
-        idx = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-        /* device: mid-record extern view (D8), refused */
-        if (*(u32 *)((u8 *)obj + 0x48) >= D_801379E4[idx].limit[D_800C1BA0[idx].count]) { /* PS1-layout */
+        entry = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
+        if (((St05TrialRec *)obj)->timer >= D_801379E4[entry].limit[D_800C1B94[entry * 3].zero]) {
             obj->state = 1;
             obj->f09 += 1;
         }
@@ -1029,9 +1034,6 @@ void func_8012BF74(StgRec *obj) {
         func_8001D854(0x40);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012BF74);
-#endif
 
 /* Sequence step of the st05 record (state byte f0B): state 0 waits for the player check func_80042238, requests message 0x32 and advances; state 1 waits for
  * the message window (D_80098A58 bit 0x08000000) and sound slot 0 to finish, then func_8012B8FC resets the record. */
@@ -1182,10 +1184,9 @@ void func_8012C4F4(StgRec *obj) {
  * (func_8012B948), starts sound 7 and message 0x37 and counts D_800C1BA0[index].count up to 3; states 1 and 2 request message 2 (after func_8005C24C(index * 3 + D_80138018))
  * and message index + 3 once the window (D_80098A58 bit 0x08000000) is free; state 3 waits for the window and sound slot 0, then func_8012B8FC resets the record.
  * The request and the advance of f0B are written in every arm (cc1 merges the tails).
- * FUNCTIONAL: reads D_800C1BA0, a view that starts 8 bytes into a Row16 element (D8, refused); the PS1 build is INCLUDE_ASM. */
-#ifdef NON_MATCHING
+ * The count is the zero word of record f0F * 3 of D_800C1B94 (three Rec16 records per entry; f0F is 0..2, the entries of D_801378BD's rows). */
 void func_8012C6A0(StgRec *obj) {
-    u32 n;
+    u32 count;
 
     switch (obj->f0B) {
     case 0:
@@ -1194,12 +1195,10 @@ void func_8012C6A0(StgRec *obj) {
             func_8001E3F0(7);
             func_80053A08(0, 0x37);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 23 differing lines, size 400 -> 420 B. */
-            /* device: mid-record extern view (D8), refused */
-            n = D_800C1BA0[(s8)obj->f0F].count;
-            if (n < 3) {
+            count = D_800C1B94[(s8)obj->f0F * 3].zero;
+            if (count < 3) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 25 differing lines, size 400 -> 416 B. */
-                /* device: mid-record extern view (D8), refused */
-                D_800C1BA0[(s8)obj->f0F].count = n + 1;
+                D_800C1B94[(s8)obj->f0F * 3].zero = count + 1;
             }
             obj->f0B += 1;
         }
@@ -1226,9 +1225,6 @@ void func_8012C6A0(StgRec *obj) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012C6A0);
-#endif
 
 
 /* Sequence step of the st05 record (state byte f0B, entry index f0F as a signed byte): state 0 waits for func_80042238, sets flag 0x201 + index, starts

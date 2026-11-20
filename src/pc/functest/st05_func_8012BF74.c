@@ -9,7 +9,7 @@
  * func_80053AA4(2), func_80053AA4(3), func_8001D854(0x40). All callees are recording doubles (order, arguments, the record, the count
  * rows and D_80138018 at each call); each rewrites +9, +0xD, +0xF, +0x48, a count and D_80138018, so a read hoisted above a call or
  * a store sunk below one shows. Cases: every f0D sign and residue, every func_8012B788 result, byte-truncated func_8012BA14 results,
- * Sce_flag_test results, signed indexes at both ends, counts 0..3, +0x48 below, at and above the limit; branch coverage is checked. */
+ * Sce_flag_test results, the entry indexes 0..2, counts 0..3, +0x48 below, at and above the limit; branch coverage is checked. */
 #include "ftcov.h"
 #include "common.h"
 #include "memmap.h"
@@ -26,14 +26,14 @@ void st05__func_8012BF74(StgRec *);
 
 enum { K_SND = FTG_N, K_FLAG };
 
-static const u8 ixs[] = {0, 1, 0x7f, 0x80};
+static const u8 ixs[] = {0, 1, 2}; /* the game's entry indexes (D_801379E4 has three rows; the counts are D_800C1B94[f0F * 3], Rec16[15]) */
 static u32 lim0;          /* the case's base limit */
 static unsigned seed;     /* varies the effects per case */
 static u32 r788, rba14, rflag;
 
 /* the effect of call n on a record image, a count-row image and D_80138018 (used live and to build the expectation) */
 static void apply(unsigned n, u8 *r, u8 *c, u8 *d18) {
-    u8 ix = ixs[(seed + n) & 3];
+    u8 ix = ixs[(seed + n) % 3];
     r[9] = (u8)((seed / 4 + n) & 3); /* PS1-layout */
     r[0xD] = (u8)(0x31 + 0x1D * n + seed); /* PS1-layout */
     r[0xF] = ix; /* PS1-layout */
@@ -155,7 +155,7 @@ static void model(void) {
 
 static u8 saved[FTC_SNAP], csave[CLEN], lsave[4][16], dsave;
 
-/* the limit words of entry ixs[i] (only the four used entries are touched: D_80138018 lies inside entry 30) */
+/* the limit words of entry ixs[i] (only the three used entries are touched: D_80138018 lies inside entry 30) */
 static u8 *lim(unsigned i) { return ps1ram + LIM + (s8)ixs[i] * 0x34; }
 
 void functest_st05_func_8012BF74(void) {
@@ -169,7 +169,7 @@ void functest_st05_func_8012BF74(void) {
     unsigned a, b, d, f, s, l, i, j, k, n = 0;
     memcpy(saved, r, sizeof saved);
     memcpy(csave, ps1ram + CLO, CLEN);
-    for (i = 0; i < 4; i++) memcpy(lsave[i], lim(i), 16);
+    for (i = 0; i < 3; i++) memcpy(lsave[i], lim(i), 16);
     dsave = ps1ram[D18];
     ft_st05_collision_wrap = 1;
     ft_hook_Sce_flag_test = h_flag;
@@ -184,10 +184,10 @@ void functest_st05_func_8012BF74(void) {
         rflag = rflags[f];
         ftc_fill(init, sizeof init, n);
         init[0xD] = f0ds[a]; /* PS1-layout */
-        init[0xF] = ixs[(s + 1) & 3];
+        init[0xF] = ixs[(s + 1) % 3];
         ftc_fill(cinit, sizeof cinit, n + 5);
         /* the limits: words around lim0 at the four indexes; the counts 0..3 there */
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < 3; i++) {
             s8 ix = (s8)ixs[i];
             ftc_put32(cinit, 0x1800 + ix * 0x30, (i + s) & 3);
             for (k = 0; k < 4; k++) ftc_put32(linit[i], k * 4, lim0 + (i + k + s / 3) % 3 - 1);
@@ -219,7 +219,7 @@ void functest_st05_func_8012BF74(void) {
         FT_CHECK(memcmp(r, ex, sizeof ex) == 0);
         FT_CHECK(memcmp(ps1ram + CLO, cex, CLEN) == 0);
         FT_CHECK(ps1ram[D18] == ed);
-        for (i = 0; i < 4; i++) FT_CHECK(memcmp(lim(i), linit[i], 16) == 0);
+        for (i = 0; i < 3; i++) FT_CHECK(memcmp(lim(i), linit[i], 16) == 0);
     }
     for (i = 0; i < 15; i++) FT_CHECK(cov[i] != 0);
     ft_hook_func_8001A050 = NULL;
@@ -227,6 +227,6 @@ void functest_st05_func_8012BF74(void) {
     ft_st05_collision_wrap = 0;
     memcpy(r, saved, sizeof saved);
     memcpy(ps1ram + CLO, csave, CLEN);
-    for (i = 0; i < 4; i++) memcpy(lim(i), lsave[i], 16);
+    for (i = 0; i < 3; i++) memcpy(lim(i), lsave[i], 16);
     ps1ram[D18] = dsave;
 }
