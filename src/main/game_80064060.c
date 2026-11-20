@@ -698,22 +698,22 @@ void Save_image_build(void) {
 #undef GW
 #undef PW
 
-/* Seals the save image in Cd_sector_ring (PS1-layout word indices): six blocks [first, end), each with a random seed word at end and three result words
- * after it: (seed ^ m0) + the rotate-16 sum, (seed ^ m1) + the odd-index sum and (seed ^ m2) + the even-index sum of word ^ (seed + index); then the four
- * combined words at 0x7BC..0x7BF. Proposed name: Save_image_seal. */
-void func_80065384(void) {
+/* Before a card write, seal the image in Cd_sector_ring. Seed each of its six
+ * blocks with two rand() calls, store three checksums after each seed, and write
+ * four combined words at 0x7BC..0x7BF (PS1-layout word indices). */
+void Save_image_seal(void) {
     u32 sum[3];
     u32 *ring = Cd_sector_ring.words;
-    u32 i;
-    u32 word;
+    u32 index;
+    u32 payload;
     u32 seed_hi;
     u32 seed_lo;
 
-#define SAVE_SEED(n)        \
-    seed_hi = rand();       \
-    seed_lo = rand();       \
-    seed_hi <<= 16;         \
-    seed_hi |= seed_lo;     \
+#define SAVE_SEED(n)    \
+    seed_hi = rand();   \
+    seed_lo = rand();   \
+    seed_hi <<= 16;     \
+    seed_hi |= seed_lo; \
     Cd_sector_ring.words[n] = seed_hi
     SAVE_SEED(0x5C);
     SAVE_SEED(0x6C);
@@ -722,25 +722,25 @@ void func_80065384(void) {
     SAVE_SEED(0x74C);
 #undef SAVE_SEED
     {
-        u32 high = rand();
-        u32 low = rand();
-        Cd_sector_ring.words[0x7B8] = (high << 16) | low;
+        u32 seed_high = rand();
+        u32 seed_low = rand();
+        Cd_sector_ring.words[0x7B8] = (seed_high << 16) | seed_low;
     }
-#define SAVE_SEAL(first, end, m0, m1, m2)        \
-    for (i = 0; i < 3; i++) {                    \
-        sum[i] = 0;                              \
-    }                                            \
-    for (i = first; i < end; i++) {              \
-        word = ring[i];                          \
-        sum[0] += (word << 16) | (word >> 16);   \
-        if (i & 1) {                             \
-            sum[1] += word ^ (ring[end] + i);    \
-        } else {                                 \
-            sum[2] += word ^ (ring[end] + i);    \
-        }                                        \
-    }                                            \
-    ring[end + 1] = (ring[end] ^ m0) + sum[0];   \
-    ring[end + 2] = (ring[end] ^ m1) + sum[1];   \
+#define SAVE_SEAL(first, end, m0, m1, m2)            \
+    for (index = 0; index < 3; index++) {            \
+        sum[index] = 0;                              \
+    }                                                \
+    for (index = first; index < end; index++) {      \
+        payload = ring[index];                       \
+        sum[0] += (payload << 16) | (payload >> 16); \
+        if (index & 1) {                             \
+            sum[1] += payload ^ (ring[end] + index); \
+        } else {                                     \
+            sum[2] += payload ^ (ring[end] + index); \
+        }                                            \
+    }                                                \
+    ring[end + 1] = (ring[end] ^ m0) + sum[0];       \
+    ring[end + 2] = (ring[end] ^ m1) + sum[1];       \
     ring[end + 3] = (ring[end] ^ m2) + sum[2]
     SAVE_SEAL(0x00, 0x5C, 0x00000000, 0xE1E1E1E1, 0x57575757);
     SAVE_SEAL(0x60, 0x6C, 0xFFFFFFFF, 0x33333333, 0xCCCCCCCC);
@@ -837,7 +837,7 @@ void func_80065AA8(void) {
     D_800C356A[0] = D_800B5F78[0];
 }
 
-/* Checks the save image's checksums in Cd_sector_ring (func_80065384 made them; the layout is described above it): for each of the six blocks the
+/* Checks the save image's checksums in Cd_sector_ring (Save_image_seal made them; the layout is described above it): for each of the six blocks the
  * three sums are taken again from its words and seed word and compared with the three result words after the seed, then the four combined words; 3 at the
  * first one that differs, else 0. Called by Card_slot_save_load after a load that read the file. The blocks are written out, one SAVE_CHECK each. */
 s32 Save_image_check(void) {
@@ -1373,7 +1373,7 @@ s32 Save_image_check(void);
  * choice the record's 13- and 8-byte buffers go to the selected slot's pair, the byte before the 13-byte one comes from D_8008D029, the texts follow,
  * step 2, the sound 0x82; without one the wait counts down and at 0 the card is polled (Card_probe, 0 = no card: sub-state 2); step 2 waits for bit 30
  * (a nonzero choice leaves for sub-state 5; 0 shows the next text with the timer 0xF and step 3 (state 1) or step 10), else polls as step 1 does;
- * step 3 counts the timer down, packs and saves (Save_image_build, func_80065384, Card_file_write): 0 copies the ring's record buffers, step 4 and its
+ * step 3 counts the timer down, packs and saves (Save_image_build, Save_image_seal, Card_file_write): 0 copies the ring's record buffers, step 4 and its
  * text; 1, 2 and 4 leave for sub-states 2, 3 and 4 (and return 0); -1 and the rest show the failure text, step 4; step 4 leaves for sub-state 0 on
  * bit 19; step 10 counts down and loads (Card_file_read, then on 0 the checksums of Save_image_check): 0 is the text and step 11, 1 and 4 leave for
  * sub-states 2 and 4 (and return 0), -1, 3 (a read error or a bad checksum) and the rest show the failure text, step 4; step 11 sets state 3 and bit 0
@@ -1471,7 +1471,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
         w->timer--;
         if (w->timer == 0) {
             Save_image_build();
-            func_80065384();
+            Save_image_seal();
             rec = Cd_sector_ring.bytes;
             result = Card_file_write(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), rec, 0x1F00);
             switch (result) {

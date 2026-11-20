@@ -485,7 +485,7 @@ static const struct {
     {"func_8005382C", functest_func_8005382C},
     {"Card_choose_card", functest_Card_choose_card},
     {"Card_load_slots", functest_Card_load_slots},
-    {"func_80065384", functest_func_80065384},
+    {"Save_image_seal", functest_Save_image_seal},
     {"Save_image_check", functest_Save_image_check},
     {"Card_slot_save_load", functest_Card_slot_save_load},
     {"func_8005AB78", functest_func_8005AB78},

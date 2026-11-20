@@ -1394,7 +1394,7 @@ at life 33 of 80, so the forest card's Continue gave +47. m7-pcplay70 puts a det
   passes for yaw 1152 -> 1280, then UP 1 and DOWN+RIGHT 1) bring the player through the old saved pose (-1903, -1537, 9695) yaw 1280
   at 30476, with the Woods trigger (flag 0x7E1, set near x -2200) still clear. The card is saved there.
 - The new card differs from the old (`build/pc/cards/release-run-a2apv3kj-card-road-stage10.mcd`) only in life (+0x1CC, 32 -> 80),
-  play time (+0x37, +0x108, +0x180/+0x181) and the seal's random seed and sum words (`func_80065384`: +0x170, +0x1B0, +0x1F0, +0x370,
+  play time (+0x37, +0x108, +0x180/+0x181) and the seal's random seed and sum words (`Save_image_seal`: +0x170, +0x1B0, +0x1F0, +0x370,
   +0x1D30, +0x1EE0 blocks).
 - All eight children (`route-woods_boss_gauge`, `-mines`, `-after_boss`, `card-woods-boss-won`, `route-woods_exit_license`,
   `card-forest-entrance`, `card-earned-woods-license`, `card-earned-road-604-survey`) replay every state line identically from either

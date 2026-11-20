@@ -7256,3 +7256,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   the row; was `k`), `entry` (the row entry that becomes f0F, and in func_8012BF74 the signed entry index; were `e` / `idx`) and
   `count` (the entry's count of the D_800C1B94 group; was `n`). New type `St05TrialRec` (the timed-trial kind: `u32 timer` at +0x48).
   The functions keep their `func_` names: the trial (which minigame, what the count measures) is not established.
+
+## m7-bigcodegen3 r1
+
+- Main `func_80065384` → `Save_image_seal`. The card writer calls it after the image is packed and before it writes the file. Named the current word index, payload word, and the sixth seed’s two random halves.

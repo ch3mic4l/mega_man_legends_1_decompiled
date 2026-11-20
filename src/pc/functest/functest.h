@@ -530,7 +530,7 @@ void functest_st00_func_80102C9C(void);
 void functest_func_8005382C(void);
 void functest_Card_choose_card(void);
 void functest_Card_load_slots(void);
-void functest_func_80065384(void);
+void functest_Save_image_seal(void);
 void functest_Save_image_check(void);
 void functest_Card_slot_save_load(void);
 void functest_func_8005AB78(void);
