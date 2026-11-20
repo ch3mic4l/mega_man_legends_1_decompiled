@@ -268,7 +268,7 @@ FUNCTEST_DOUBLES entry now (a recording double that scrambles what the callee cl
 after the two copies. Renamed in a `[sym]` commit.
 
 **Next.** The same sequences should reach `Model_draw_jointed_st17` and `func_8002DEEC` (`INCLUDE_ASM`, the frame question above),
-`func_80034EB8` (14,978), `func_8002CBDC` (9,445), `func_80035508` (3,030), `func_8002BD48` (21,388), `func_8002AB70` and `func_8002B2C8`.
+`func_80034EB8` (14,978), `Effect_draw_queued_billboard` (9,445), `func_80035508` (3,030), `func_8002BD48` (21,388), `func_8002AB70` and `func_8002B2C8`.
 Not attempted: `func_8001BB4C` (21,838), `func_8002466C` (14,544), `func_8002D50C` (14,298).
 
 ## m7-lane6big12 r1 (2026-10-25): the jointed drawers and the inline-GTE family
@@ -282,7 +282,7 @@ Base: the merge of master d458a8a41. Figures are `tools/diff.py` (plain for MATC
 | `func_8002DEEC` | `INCLUDE_ASM` (645) | 6 lines, 125, 1,248 B against 1,252 | FUNCTIONAL, functest (27 rows, 3,000 cases, 23 flawed models; hand mutant: 239 of 3,055 checks fail) |
 | `func_8002B2C8`, `func_8002BD48` | 220 lines, 21,388 each | MATCH | MATCHING (one family: the asm differs only in the callee); tests kept |
 | `func_8002AB70` | `INCLUDE_ASM` | MATCH | MATCHING: the same step, `func_8002AEE4` takes two arguments (its asm reads only a0, a1) |
-| `func_8002CBDC` | 160 lines, 9,445 | MATCH | MATCHING: POLY_FT4, SVECTOR[4] corners, `gte_ldv0` of the record |
+| `Effect_draw_queued_billboard` | 160 lines, 9,445 | MATCH | MATCHING: POLY_FT4, SVECTOR[4] corners, `gte_ldv0` of the record |
 | `func_80035508` | 55 lines, 3,030 | byte-identical | FUNCTIONAL: only with a pad word (`s32 sxy[2]`) no sibling shares |
 | `func_80034EB8` | 271 lines, 14,978 | 241 lines, 12,763, 1,352 B against 1,444 | FUNCTIONAL; its test passes (228 lines, 12,332 before its walkers were typed `PL_WORK *`) |
 
@@ -300,7 +300,7 @@ per-file aspsx setting would be a D1 question, not taken here.
 **The model draw steps.** `func_8002B2C8` matched once the list address is stored in each depth branch (cc1's cross-jump makes the
 original's single store) and `rec->lists` is read in each branch. `func_8002BD48` and `func_8002AB70` are the same body.
 
-**func_8002CBDC.** The depth goes through one stack word (SZ3 / 4, later AVSZ4's OTZ), the write pointer is bumped by
+**Effect_draw_queued_billboard.** The depth goes through one stack word (SZ3 / 4, later AVSZ4's OTZ), the write pointer is bumped by
 `*SPAD(0x70) = (w = *SPAD(0x70)) + 0x28` (16 lines -> the size), the OT slot is a local (the macro's argument is evaluated twice),
 and `gte_ldv0(rec)` instead of two `gte_lwc2` gave `rec` and `a` their registers (fp and s7).
 
@@ -312,14 +312,14 @@ SXY2 (sp+0) and the depth (sp+8); no other function stores SXY2 and SZ3 / 4 this
 SXY2 matches too: the same pad).
 
 **Next.** `func_80034EB8`: its locals in the frame (the original keeps the kept vectors and both depths on the stack). Names for the
-model draw steps (`Stg_model_draw_start*` proposed in their comments) and `func_8002CBDC` in a naming pass. Not attempted:
+model draw steps (`Stg_model_draw_start*` proposed in their comments) and `Effect_draw_queued_billboard` in a naming pass. Not attempted:
 `func_8001BB4C` (21,838), `func_8002466C` (14,544), `func_8002D50C` (14,298).
 
-## m7-lane6big13 r1 (2026-10-25): the older-aspsx count, func_8002CBDC back to FUNCTIONAL
+## m7-lane6big13 r1 (2026-10-25): the older-aspsx count, Effect_draw_queued_billboard back to FUNCTIONAL
 
 Base: the merge of master c272ca1ab (5b32a8279).
 
-**func_8002CBDC (review P2).** Its four `SVECTOR` pads are never written and are read by the word loads (LWC2): an unset-local read, so not
+**Effect_draw_queued_billboard (review P2).** Its four `SVECTOR` pads are never written and are read by the word loads (LWC2): an unset-local read, so not
 MATCHING. With the pads set to 0 it is 984 B against 968 B (7 differing lines, score 433: the four stores); that form is FUNCTIONAL again
 (its functest passes, 9,197 checks) and the PS1 build takes the asm.
 

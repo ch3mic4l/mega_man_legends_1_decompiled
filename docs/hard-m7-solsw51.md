@@ -28,7 +28,7 @@ promotion: both zeroes retain refused D7 pointers. Size is generated / expected 
 | st1d | `func_8010D27C` | 9 / 45 | 424 / 424 | Untried: rejected ReactionTail/VariantTail promotion does not supply a second honest saved-pointer use. `hard-m7-solsw16`, `hard-m7-stagesingle4`. |
 | main | `func_8002C794` | 64 / 2170 | 304 / 312 | Fresh complete-arm duplication, real first field, count union and disjoint reuse; miss. `hard-m7-mainretry3`, `hard-m7-mainsecond2`. |
 | main | `func_8002C8CC` | 47 / 1858 | 320 / 324 | Fresh height-store and complete-tail arm duplication; miss. `hard-m7-mainretry3`. |
-| main | `func_8002CBDC` | 7 / 433 | 984 / 968 | Untried: four original GTE-input padding halfwords are unwritten; deleting their initialization is UB. `hard-m7-retry4a`. |
+| main | `Effect_draw_queued_billboard` | 7 / 433 | 984 / 968 | Untried: four original GTE-input padding halfwords are unwritten; deleting their initialization is UB. `hard-m7-retry4a`. |
 | st1d | `Stg_actor_reaction_begin` | 0 / 0 | 180 / 180 | Untried: matching body retains a one-use reaction address across the animation call. Earlier manufactured two-field view was rejected. `hard-m7-solsw16`. |
 | st1d | `func_8010E278` | 5 / 25 | 268 / 268 | Untried: early +0x348 pointer serves only f382. `hard-m7-solsw16`, `hard-m7-solsw32`. |
 | st08 | `func_80103ED0` | 38 / 704 | 540 / 552 | Untried: wait-table address survives opaque calls for one read; duplicated address assignment does not remove D7/F354. `hard-m7-retry7c`, `hard-m7-solsw20`. |

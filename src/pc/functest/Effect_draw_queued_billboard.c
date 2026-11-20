@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, screen words, colours and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `func_8002CBDC` (src/main/game_8002C794.c), pattern T of the ptrorder audit: draws one queued record as a semi-transparent textured
+/* Equivalence test of `Effect_draw_queued_billboard` (src/main/game_8002C794.c), pattern T of the ptrorder audit: draws one queued record as a semi-transparent textured
  * quad (a 0x28-byte POLY_FT4, code 0x2E) from the write pointer at scratchpad 0x70, linked into the ordering table at scratchpad 0x3C at OTZ / 2 of its four corners.
  * Stage21 fixture rule (rendtest.h): complete images, literal rows, the asm model, random sweeps, controls.
  *
- * The asm (func_8002CBDC.s), transcribed as `model_one()`: the camera rotation (the five words at scratchpad 0x08) and translation (0x30) go into the GTE, the record's
+ * The asm (Effect_draw_queued_billboard.s), transcribed as `model_one()`: the camera rotation (the five words at scratchpad 0x08) and translation (0x30) go into the GTE, the record's
  * point (the words at +0 and +4: x, y in the first, z in the low half of the second; the high half is the texture-window flag f6) goes through RTPS, depth = SZ3 / 4
  * (arithmetic); the record is dropped, before anything else, when the halfword at scratchpad 6 is below the depth or the depth is below 0x30; otherwise the write pointer
  * moves on by 0x28 and, with the fifth argument d >= 0x241 (signed), nothing more happens; the colour word (+4) is 0x2E808080 for d < 0x40 and else 0x2E000000 | f * 0x010101
@@ -39,7 +39,7 @@ typedef struct {
     s16 fA;
 } QueueRec;
 PS1_LAYOUT(QueueRec, 12);
-void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d);
+void Effect_draw_queued_billboard(QueueRec *rec, s32 a, s32 b, s32 c, s32 d);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it, and it is zero in the test's RAM until filled */
 
@@ -212,7 +212,7 @@ static void run_c(void) {
     u32 i;
 
     for (i = 0; i < g_nrec; i++)
-        func_8002CBDC((QueueRec *)(ps1ram + REC + i * RECSZ), g_arg[i].a, g_arg[i].b, g_arg[i].c, g_arg[i].d);
+        Effect_draw_queued_billboard((QueueRec *)(ps1ram + REC + i * RECSZ), g_arg[i].a, g_arg[i].b, g_arg[i].c, g_arg[i].d);
 }
 static const RtTest test = {model, run_c, M_NMUT - 1};
 
@@ -516,7 +516,7 @@ static void sweep_scene(Counts *ct) {
     ct->scaled += scale != 0;
 }
 
-void functest_func_8002CBDC(void) {
+void functest_Effect_draw_queued_billboard(void) {
     static Counts ct;
     static char what[40];
     static s16 old_table[1025];

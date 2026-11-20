@@ -189,7 +189,7 @@ void functest_Tile_faces(void);
 void functest_func_80029C18(void);
 void functest_func_8002A6E8(void);
 void functest_func_8002CB18(void);
-void functest_func_8002CBDC(void);
+void functest_Effect_draw_queued_billboard(void);
 void functest_func_8002D50C(void);
 void functest_func_8002466C(void);
 void functest_func_8002626C(void);

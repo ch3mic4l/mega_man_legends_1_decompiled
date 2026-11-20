@@ -51,7 +51,7 @@ Baseline figures include relocation differences as reported by the tool. A basel
 | `src/ovl/st14/text_8010CB98.c` | `func_801115E0` | 75 differing lines, size 728 vs 772 bytes (score 4176) | Frame gap / dead SVECTOR; no single original sibling covers the gap. | `hard-m7-stagebig1.md` |
 | `src/main/game_8002C794.c` | `func_8002C794` | 64 differing lines, size 304 vs 312 bytes (score 2170) | Typed queue and packed-value forms already tried; register/alias scheduling remains. | `hard-m7-mainretry3.md` |
 | `src/main/game_8002C794.c` | `func_8002C8CC` | 47 differing lines, size 320 vs 324 bytes (score 1858) | Typed queue/cursor forms already tried; index and byte offset allocation remains. | `hard-m7-mainretry3.md` |
-| `src/main/game_8002C794.c` | `func_8002CBDC` | 7 differing lines, size 984 vs 968 bytes (score 433) | Defined SVECTOR padding initialization is required; removing it reads uninitialized data. | `hard-m7-retry4a.md` |
+| `src/main/game_8002C794.c` | `Effect_draw_queued_billboard` | 7 differing lines, size 984 vs 968 bytes (score 433) | Defined SVECTOR padding initialization is required; removing it reads uninitialized data. | `hard-m7-retry4a.md` |
 | `src/ovl/st09/text_80115014.c` | `func_80116104` | MATCH | D7 one-field +0xCC pointer across call; typed view has no second existing use. | `hard-m7-stagefam2.md` |
 | `src/ovl/st09/text_80115014.c` | `func_801161E0` | MATCH | D7 flags field only; repeated accesses to that field count once. | `hard-m7-stagefam2.md` |
 | `src/ovl/st09/text_80115014.c` | `func_8011661C` | MATCH | D7 heading field read twice still counts once under 11-02. | `hard-m7-retry2a.md` |
