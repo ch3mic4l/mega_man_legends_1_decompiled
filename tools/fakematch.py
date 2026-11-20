@@ -57,6 +57,7 @@ ALLOWED = {
     "F354": ("the F354 early table pointer (refused 2026-11-03)", {"D13"}),
     "addr-across-call": ("a global's or record's address held across a call (refused 2026-11-02 / 11-09)", {"D7"}),
     "volatile": ("a forcing `volatile` (refused 2026-11-03)", {"D3"}),
+    "ps1-varargs": ("the PS1-only variadic start in func_8001FE38 (user ruling 2026-11-19)", set()),
 }
 # Never a FAKEMATCH: forms a ruling calls UB. These stay FUNCTIONAL.
 EXCLUDED = {

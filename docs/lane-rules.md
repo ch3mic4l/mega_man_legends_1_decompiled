@@ -55,6 +55,7 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
   `F354` (the F354 early pointer), `addr-across-call` (an address across a call), `volatile` (a forcing `volatile`),
   `F1` (a one-statement `do { S; } while (0);` boundary) and `D12` (F2 duplicate identical if/else arms).
   The 2026-11-18 ruling requires the corresponding marker for F1 and F2. Both forms stay out of plain MATCHING.
+- `ps1-varargs` (user 2026-11-19) allows `(char *)&format + 4` for main `func_8001FE38` on PS1. The PC build uses `va_start` and `va_arg`.
 - Never a FAKEMATCH, these stay FUNCTIONAL (a ruling calls them UB): cast word stores or reads over narrower fields (`D14`, `D16`,
   `cast-read`) and the StgRec +0x15C union (`f15C-union`); a scalar extern for an array object (`scalar-extern`), an unset local
   (`unset-local`), an array bound overrun (`bound-overrun`); extra arguments through an unprototyped declaration
