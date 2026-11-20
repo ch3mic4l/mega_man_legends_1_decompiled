@@ -1466,11 +1466,7 @@ void Moji_work_stop_all(void);
 /* Test the lowered object position and advance the scene-flag transition.
  * Stop the message display when activated, play sound 0x17A once, and shrink the vertical scale.
  * On completion advance both objects; cancellation clears the player bit and scene flag. */
-/* FUNCTIONAL pending the post-promotion PC-macro ruling (m7-castread1fix2): D7 R2 (user 2026-11-11 11:25) allows exactly one
- * intervening call; the &f2C member address crosses up to five calls before its use here. The child word at 0x48 is
- * StgChildLinkRec.child (form 2, 2026-11-18 19:45), followed with PS1_P_LOW (no null test in the asm). Linked identity
- * proven with this body (tools/diff.py MATCH). Test: src/pc/functest/st14_func_80103B10.c. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, edited body): the &f2C member address is formed at entry and used after up to five calls (D7 R2 covers one call, 2026-11-11 11:25); the child word at 0x48 is StgChildLinkRec.child (form 2, 2026-11-18 19:45). */
 void func_80103B10(u8 *rec_raw) {
     StgRec *rec = (StgRec *)rec_raw; /* table handler type */
     StgPos marker_pos;
@@ -1537,9 +1533,6 @@ void func_80103B10(u8 *rec_raw) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80103B10);
-#endif
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80103D84(u8 *rec) {
