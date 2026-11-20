@@ -261,6 +261,22 @@ def _split_registry(include_dir):
             out[mode] = toks
         if out["ps1"] == out["pc"]:
             return "the same expansion on PS1 and PC (identical arms, no split)"
+        sites = {m: _mode_sites(path, include_dir, m) for m in ("ps1", "pc")}
+        own = {m: sites[m].get(name) for m in sites}
+        if any(o is None or o[0] != os.path.abspath(path) for o in own.values()):
+            return f"its active PS1 or PC definition is not in its registering header {rel(path)} (a forwarded split is refused)"
+        if own["ps1"][1] == own["pc"][1]:
+            return ("one definition serves PS1 and PC (a single-definition wrapper: the split must be the registered macro's own "
+                    "two definitions in its header; m7-checkhard1, fix3 review 5)")
+        if _positional(own["ps1"][2], own["ps1"][3]) == _positional(own["pc"][2], own["pc"][3]):
+            return ("its own PS1 and PC replacement lists are identical (the difference comes from a helper: a forwarded split is "
+                    "refused; m7-checkhard1, fix3 review 5)")
+        for mode in ("ps1", "pc"):
+            label = "PS1" if mode == "ps1" else "PC"
+            pasted = _pasting(sites[mode], name)
+            if pasted:
+                return (f"its {label} arm reaches token pasting (`##` in {pasted}): the name it forms cannot be proven, so a call "
+                        "through it is refused (m7-checkhard1, fix3 review 6)")
         return None
 
     return {name: (rel(home[name]), resolve(name)) for name in reg}
@@ -301,6 +317,59 @@ def _mode_defs(path, include_dir, mode):
     return {m[1]: re.sub(r"\s+", "", m[2]) for m in re.finditer(r"^#define (\w+)\(([^)]*)\)", r.stdout, re.M)}
 
 
+@functools.lru_cache(maxsize=None)
+def _mode_sites(path, include_dir, mode):
+    """{macro: (file, line, parameter list or None, replacement text)} of the macros active after preprocessing header `path` on
+    PS1 or PC, each with the place of its active `#define` (cpp -dD with line markers; an `#undef` drops it). {} when it does not
+    preprocess."""
+    r = subprocess.run([*_cpp_cmd(include_dir, mode), "-dD", "-E", path], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if r.returncode != 0:
+        return {}
+    out, cur, line = {}, path, 1
+    for raw in r.stdout.split("\n"):
+        mk = re.match(r'# (\d+) "((?:[^"\\]|\\.)*)"', raw)
+        if mk:
+            line, cur = int(mk.group(1)), mk.group(2)
+            continue
+        m = re.match(r"#define (\w+)(?:\(([^)]*)\))? ?(.*)$", raw)
+        if m:
+            out[m.group(1)] = (os.path.abspath(cur) if not cur.startswith("<") else cur, line,
+                               None if m.group(2) is None else re.sub(r"\s+", "", m.group(2)), m.group(3))
+        else:
+            u = re.match(r"#undef (\w+)", raw)
+            if u:
+                out.pop(u.group(1), None)
+        line += 1
+    return out
+
+
+def _positional(params, body):
+    """A replacement list's tokens with each parameter named by its position (`__p0__`, ...)."""
+    names = [q for q in (params or "").split(",") if q]
+    if names and names[-1].endswith("..."):
+        names[-1] = names[-1][:-3] or "__VA_ARGS__"         # `...` names __VA_ARGS__, `args...` names args
+    pos = {n: f"__p{i}__" for i, n in enumerate(names)}
+    return tuple(pos.get(t, t) for t in pp_tokens(body))
+
+
+def _pasting(sites, name, seen=None):
+    """The first macro, `name` or one its replacement list reaches through other active macros, whose replacement list pastes
+    tokens (`##`), or None."""
+    seen = set() if seen is None else seen
+    if name in seen or name not in sites:
+        return None
+    seen.add(name)
+    toks = pp_tokens(sites[name][3])
+    if "##" in toks or "%:%:" in toks:
+        return name
+    for t in toks:
+        if re.fullmatch(r"[A-Za-z_]\w*", t):
+            hit = _pasting(sites, t, seen)
+            if hit:
+                return hit
+    return None
+
+
 def _probe_args(params):
     """The probe call's arguments for a parameter list: one positional name per parameter, two for a variadic tail."""
     ps = [p for p in params.split(",") if p]
@@ -327,7 +396,8 @@ def _probe(path, include_dir, mode, name, params, others):
 def split_initializers(include_dir):
     """frozenset of the valid split macros that initialize their first argument: the PC probe expansion is a plain `=` store
     to it (`((lv) = 0)`: opening parentheses, the first argument, closing parentheses, `=`). devicelint counts only these as
-    setting a local (r2 review 3); aliases are refused by the registry, so there is no chain to follow."""
+    setting a local (r2 review 3); aliases are refused by the registry, so there is no chain to follow. The expansion names the
+    first argument once (the store reads nothing of its destination: fix3 review 4, m7-checkhard1)."""
     reg = _split_registry(include_dir)
     root = os.path.dirname(include_dir.rstrip("/"))
     names = tuple(sorted(reg))
@@ -347,7 +417,9 @@ def split_initializers(include_dir):
             i += 1
             while i < len(toks) and toks[i] == ")":
                 i += 1
-            if i < len(toks) and toks[i] == "=":
+            # the store must not read its destination: no other use of the first argument anywhere in the expansion
+            # (`((v) = ((v) + 1))`, `((v) = 0, (v) += (v))` are not initializers; m7-checkhard1, fix3 review 4)
+            if i < len(toks) and toks[i] == "=" and toks.count("__fm_arg0__") == 1:
                 out.add(name)
     return frozenset(out)
 

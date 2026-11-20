@@ -121,14 +121,14 @@ BODY = [
     case("macro/initializer-reads-its-destination", "body", False,
          "    TPair p;\n\n    T_UNSET(p.vy, p.vy + 1);\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "reads `p.vy`",
          pp={"pc": "((p.vy) = (p.vy + 1))"}),                                         # fix3 review 4, form 1 (fixed in ps1split2fix)
+    # fixed in m7-checkhard1, was: fix3 review 4 (devicelint 2639, fakematch 336): a PC arm `((v) = ((v) + 1))` counts as an initializer
     case("macro/initializer-arm-reads-its-destination", "body", False,
          "    TPair p;\n\n    T_INC(p.vy);\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`",
-         gap="fix3 review 4 (devicelint 2639, fakematch 336): a PC arm `((v) = ((v) + 1))` counts as an initializer",
          header=HDR + "/* ps1-split macros: T_INC (test) */\n#ifdef VERSION_PC\n#define T_INC(v) ((v) = ((v) + 1))\n#else\n"
          "#define T_INC(v) ((void)0)\n#endif\n", pp={"pc": "((p.vy) = ((p.vy) + 1))"}),
+    # fixed in m7-checkhard1, was: fix3 review 4 (devicelint 2639, fakematch 336): a PC arm that reads its destination after the store
     case("macro/initializer-arm-comma-reads-its-destination", "body", False,
          "    TPair p;\n\n    T_INC2(p.vy);\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`",
-         gap="fix3 review 4 (devicelint 2639, fakematch 336): a PC arm that reads its destination after the store",
          header=HDR + "/* ps1-split macros: T_INC2 (test) */\n#ifdef VERSION_PC\n#define T_INC2(v) ((v) = 0, (v) += (v))\n#else\n"
          "#define T_INC2(v) ((void)0)\n#endif\n"),
     case("macro/initializer-value-other-member", "body", True,
@@ -330,30 +330,30 @@ REGISTRY = [
         '/* ps1-split macros: T_LIT (test) */\n#define L\n#ifdef VERSION_PC\n#define T_LIT(x) ((x) + sizeof(L"abc"))\n#else\n'
         '#define T_LIT(x) ((x) + sizeof(L "abc"))\n#endif\n', "T_LIT"),
     # single-definition wrappers: the registered name must have its own two active definitions in its header (fix3 review 5)
+    # fixed in m7-checkhard1, was: fix3 review 5 (fakematch 234): a single-definition wrapper around an unregistered split helper registers
     reg("wrap/single-definition", False,
         "#ifdef VERSION_PC\n#define HELPER(x) ((x) + 1)\n#else\n#define HELPER(x) ((x) + 2)\n#endif\n"
-        "/* ps1-split macros: T_WRAP (test) */\n#define T_WRAP(x) HELPER(x)\n", "T_WRAP", "T_WRAP",
-        gap="fix3 review 5 (fakematch 234): a single-definition wrapper around an unregistered split helper registers"),
+        "/* ps1-split macros: T_WRAP (test) */\n#define T_WRAP(x) HELPER(x)\n", "T_WRAP", "single-definition wrapper"),
+    # fixed in m7-checkhard1, was: fix3 review 5 (fakematch 234): two identical own arms forward the split to a helper
     reg("wrap/forwarded-two-arms", False,
         "#ifdef VERSION_PC\n#define HELPER(x) ((x) + 1)\n#else\n#define HELPER(x) ((x) + 2)\n#endif\n"
         "/* ps1-split macros: T_FWD (test) */\n#ifdef VERSION_PC\n#define T_FWD(x) HELPER(x)\n#else\n#define T_FWD(x) HELPER(x)\n#endif\n",
-        "T_FWD", "T_FWD",
-        gap="fix3 review 5 (fakematch 234): two identical own arms forward the split to a helper"),
+        "T_FWD", "a forwarded split is refused"),
     reg("wrap/definition-in-another-header", False,
         "/* ps1-split macros: T_ELSEWHERE (test) */\n#include \"other.h\"\n", "T_ELSEWHERE", "T_ELSEWHERE"),
     reg("wrap/own-arms-call-helper", True,
         "#define HELPER(x) ((x) + 1)\n/* ps1-split macros: T_OWN (test) */\n#ifdef VERSION_PC\n#define T_OWN(x) HELPER(x)\n#else\n"
         "#define T_OWN(x) (*(u32 *)&(x))\n#endif\n", "T_OWN"),
     # token pasting (fix3 review 6): a registered arm, or a helper it reaches, that pastes an argument into a name
+    # fixed in m7-checkhard1, was: fix3 review 6 (fakematch 244): a pasted name escapes the probe
     reg("paste/registered-arm", False,
         "/* ps1-split macros: T_PA (test) */\n#ifdef VERSION_PC\n#define T_PA(x) T_ ## x(0, 0)\n#else\n#define T_PA(x) (0)\n#endif\n",
-        "T_PA", "T_PA", call="T_PA(GET_WORD)",
-        gap="fix3 review 6 (fakematch 244): a pasted name escapes the probe",
+        "T_PA", "token pasting (`##` in T_PA)", call="T_PA(GET_WORD)",
         pp={"pc": "((u32)(0) |"}),
+    # fixed in m7-checkhard1, was: fix3 review 6 (fakematch 244): a pasted name through a helper escapes the probe
     reg("paste/helper", False,
         "#define PASTE(a, b) a ## b\n/* ps1-split macros: T_PH (test) */\n#ifdef VERSION_PC\n#define T_PH(x) PASTE(T_, x)(0, 0)\n#else\n"
-        "#define T_PH(x) (0)\n#endif\n", "T_PH", "T_PH", call="T_PH(GET_WORD)",
-        gap="fix3 review 6 (fakematch 244): a pasted name through a helper escapes the probe"),
+        "#define T_PH(x) (0)\n#endif\n", "T_PH", "token pasting (`##` in PASTE)", call="T_PH(GET_WORD)"),
     reg("paste/stringify-only", True,
         "/* ps1-split macros: T_STR (test) */\n#ifdef VERSION_PC\n#define T_STR(x) ((x) + sizeof(#x))\n#else\n"
         "#define T_STR(x) (*(u32 *)&(x))\n#endif\n", "T_STR"),
