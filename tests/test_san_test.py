@@ -545,8 +545,11 @@ def test_functest_farm_mode_runs_the_farm_script_and_judges_its_summary_line(san
     build = san_root(["a"])
     calls = []
 
+    totals = []
+
     def fake_run(argv, env, timeout):
         calls.append(argv)
+        totals.append(timeout)
         return 0, "pc-functest FARM: PASS (15 checks, 3 function(s); 2 job(s), 9 s wall, peak 60 MB)\n", "", 9.0
     monkeypatch.setattr(san_test, "run", fake_run)
     rep = san_test.Report()
@@ -556,9 +559,20 @@ def test_functest_farm_mode_runs_the_farm_script_and_judges_its_summary_line(san
     assert calls[0][1].endswith("functest_farm.py") and "--san" in calls[0] and "functest_par.py" not in " ".join(calls[0])
     assert calls[0][calls[0].index("--cap-times") + 1] == "build/pc/functest-farm-times.json"    # caps from the plain run's times
     # m7-fttimeout4: on the farm a function's cap is 4x the per-program timeout (3600 s at the default 900), the whole run 32x (8 h), the farm's own
-    # --deadline 0.9 of that; the local run keeps 2x and 4x
+    # --deadline all of it (review r1: 8 h, not 0.9 x), the process limit that plus FUNCTEST_FARM_HEADROOM; the local run keeps 2x and 4x
     assert calls[0][calls[0].index("--timeout") + 1] == str(30 * 4)
-    assert calls[0][calls[0].index("--deadline") + 1] == str(int(30 * 32 * 0.9))
+    assert calls[0][calls[0].index("--deadline") + 1] == str(30 * 32)
+    assert totals == [30 * 32 + san_test.FUNCTEST_FARM_HEADROOM] and san_test.FUNCTEST_FARM_HEADROOM > 0
+    assert "--local-in-window" not in calls[0] and "--local-timeout" not in calls[0]
+    assert san_test.TIMEOUT * san_test.FUNCTEST_FARM_FACTOR == 28800      # the effective default deadline
+    # the local fallback (make pc-san-test-farm): the pre-change local policy, 2x the timeout (1800 s at 900) and caps at most 0.9 x 16 x (12960 s)
+    calls.clear(), totals.clear()
+    san_test.run_functest(san_test.Report(), build, san_test.environment(), 900, 2, farm=True, local_in_window=True)
+    argv = calls[0]
+    assert argv[argv.index("--timeout") + 1] == "3600" and argv[argv.index("--deadline") + 1] == "28800"
+    assert "--local-in-window" in argv and argv[argv.index("--local-timeout") + 1] == "1800" and argv[argv.index("--local-deadline") + 1] == "12960"
+    assert totals == [28800 + san_test.FUNCTEST_FARM_HEADROOM]
+    capsys.readouterr()
     assert san_test.TIMEOUT * san_test.FUNCTEST_FARM_CHILD_FACTOR == 3600 and san_test.TIMEOUT * san_test.FUNCTEST_FARM_FACTOR == 8 * 3600
     assert san_test.TIMEOUT * san_test.FUNCTEST_CHILD_FACTOR == 1800 and san_test.FUNCTEST_FACTOR == 4
     # a local run's PASS line is not a farm PASS

@@ -70,6 +70,8 @@ TIMEOUT = 900
 FUNCTEST_FACTOR = 4  # the whole parallel pc_functest run may take this many times the per-program timeout (it took 1038 s as one serial process, 145 functions, 23.6 million checks)
 FUNCTEST_FARM_FACTOR = 32  # on the farm the whole run may take this many (8 h at the default; 4 h before m7-fttimeout4, user 2026-11-19): a busy farm or a queue must not fail it (user 2026-10-24: longer runs are fine)
 FUNCTEST_CHILD_FACTOR = 2   # one sanitized function's own timeout, in per-program timeouts (functest_par's default, 1800 s, at the default --timeout)
+FUNCTEST_FARM_HEADROOM = 1800  # seconds beyond functest_farm's own --deadline (the whole 32x) for its setup (--list, upload) and cleanup (review r1 of m7-fttimeout4)
+FUNCTEST_FALLBACK_FACTOR = 16  # the local fallback (--local-in-window): its caps at most 0.9 x this x the timeout (12960 s), the pre-m7-fttimeout4 policy
 FUNCTEST_FARM_CHILD_FACTOR = 4  # the same on the farm: 3600 s at the default (m7-fttimeout4, user 2026-11-19: a loaded newfarm node ran func_80038894 over 3600 s)
 FUNCTEST_JOBS = JOBS_MAX   # sanitized pc_functest children at once: the PC_JOBS cap (16); a child peaks at 40-65 MB RSS (docs/pc-port.md, "Sanitizers"), so memory does not limit it, the CPU does (children run at nice 19)
 CUE = "disks/us/MML.cue"
@@ -292,10 +294,12 @@ def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=Fal
             "--fail-on", SANITIZER_REPORT.pattern]
     if farm:        # the same verdict rules, computed from the result files of jobs on the compute farm (tools/pc/functest_farm.py: --san sets the options and pattern above)
         argv = [PYTHON, str(ROOT / "tools" / "pc" / "functest_farm.py"), "--san", "--binary", f"{rel}/pc_functest",
-                "--timeout", str(int(timeout * FUNCTEST_FARM_CHILD_FACTOR)), "--cap-times", "build/pc/functest-farm-times.json", "--deadline", str(int(timeout * FUNCTEST_FARM_FACTOR * 0.9))]
-        if local_in_window:     # inside the local window, with the farm unreachable or its wait over 2 h, the same functions here (the line says LOCAL)
-            argv.append("--local-in-window")
-    total = timeout * (FUNCTEST_FARM_FACTOR if farm else FUNCTEST_FACTOR)
+                "--timeout", str(int(timeout * FUNCTEST_FARM_CHILD_FACTOR)), "--cap-times", "build/pc/functest-farm-times.json", "--deadline", str(int(timeout * FUNCTEST_FARM_FACTOR))]
+        if local_in_window:     # inside the local window, with the farm unreachable or its wait over 2 h, the same functions here (the line says LOCAL),
+            # with the local run's own timeout (2x, 1800 s at the default) and its old cap ceiling, never the farm's raised ones
+            argv += ["--local-in-window", "--local-timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)),
+                     "--local-deadline", str(int(timeout * FUNCTEST_FALLBACK_FACTOR * 0.9))]
+    total = timeout * FUNCTEST_FARM_FACTOR + FUNCTEST_FARM_HEADROOM if farm else timeout * FUNCTEST_FACTOR
     code, out, err, secs = run(argv, env, total)
     line = last_line(out)
     if code == 0 and re.match(r"pc-functest (?:FARM|LOCAL)(?: QUICK)?: PASS" if farm else r"pc-functest: PASS", line):
