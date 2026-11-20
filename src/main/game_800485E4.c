@@ -4863,7 +4863,7 @@ typedef struct {
 PS1_LAYOUT(MojiDB, 0x80); /* the view's extent (up to the last entry used), not the size of the display buffer */
 #ifdef NON_MATCHING
 /* FUNCTIONAL; equivalence test: src/pc/functest/func_80053B40.c (m7-lane6big5 brought it to 1,976 of 1,980 bytes, the scheduling around the two clip rectangles apart;
- * docs/hard-m7-lane6.md). The message windows, once a frame: for each active record, run the text script (a byte below
+ * docs/hard-m7-lane6.md; m7-bigcodegen2: each link's buffer pointer in a block of its own, 68 -> 44 linked lines, docs/hard-m7-bigcodegen2.md). The message windows, once a frame: for each active record, run the text script (a byte below
  * 0x84 is a glyph, the rest index the handler table) up to the next glyph pause, then draw the glyphs of that stretch as SPRTs inside a
  * clip rectangle. */
 /* The three handler tables hold code addresses (C1, PS1_FN); the code indexes the first two by the opcode itself, from a base
@@ -4875,9 +4875,10 @@ extern RECT D_80097F50[]; /* the clip rectangle, per buffer */
 extern s32 D_80098824[];
 s32 func_8001D878(void);
 
-/* link a primitive into layer `layer` of the current DispBuf's ordering table, through the function's local `db` (the buffer's address
- * read once per link) */
-#define MOJI_LINK(layer, p) (db = PS1_P(MojiDB, D_80098934[0]), addPrim(&db->ot[layer], p))
+/* link a primitive into layer `layer` of the current DispBuf's ordering table, the buffer's address read once per link into a pointer
+ * of the link's own block (cc1 then reads the primitive's tag before the address, as the original does; a plain block, as
+ * `do { } while (0)` gives cc1 a loop and 104 differing lines) */
+#define MOJI_LINK_OWN(layer, p) { MojiDB *link_db = PS1_P(MojiDB, D_80098934[0]); addPrim(&link_db->ot[layer], p); }
 
 /* the next free primitive (scratchpad 0x70) and the display buffer's number (scratchpad 0) */
 #define MOJI_NEXT (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
@@ -4885,7 +4886,6 @@ s32 func_8001D878(void);
 
 void func_80053B40(void) {
     MojiSlot *r;
-    MojiDB *db;
     DR_AREA *area;
     DR_MODE *mode;
     SPRT *spr;
@@ -4950,7 +4950,7 @@ void func_80053B40(void) {
             clip = &D_80097F50[MOJI_BUF];
             *next = PS1_A(area + 1);
             SetDrawArea(area, clip);
-            MOJI_LINK(r->layer, area);
+            MOJI_LINK_OWN(r->layer, area)
             r->shade = 0x80;
             r->draw = r->w48;
             r->cx = r->x;
@@ -4978,7 +4978,7 @@ void func_80053B40(void) {
                         spr->clut = D_80097F30[r->color];
                         spr->u0 = (*PS1_P(u8, r->draw) % 21) * 12;
                         spr->v0 = (*PS1_P(u8, r->draw) / 21) * 12;
-                        MOJI_LINK(r->layer, spr);
+                        MOJI_LINK_OWN(r->layer, spr)
                         r->cx += D_8008AE7C[*PS1_P(u8, r->draw)];
                     }
                     r->draw++;
@@ -4995,7 +4995,7 @@ void func_80053B40(void) {
             rect.h = r->hcells * 12;
             *next = PS1_A(area + 1);
             SetDrawArea(area, &rect);
-            MOJI_LINK(r->layer, area);
+            MOJI_LINK_OWN(r->layer, area)
             if (r->flags & 0x4000000) {
                 PS1_FN(MojiDrawFn, D_8008AAE4[r->endIdx])(r);
             }
@@ -5010,7 +5010,7 @@ void func_80053B40(void) {
     mode = PS1_P(DR_MODE, MOJI_NEXT);
     MOJI_NEXT = PS1_A(mode + 1);
     SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
-    MOJI_LINK(3, mode);
+    MOJI_LINK_OWN(3, mode)
     D_80098960++;
 }
 #else
