@@ -294,18 +294,23 @@ def mcd(path, poke=None, seal=True):
     return path
 
 
-def ruling_inputs(tmp_path, kids=("child-a", "child-b"), passed=None, dirty=(), poke_b=None, seal_b=True):
+def ruling_inputs(tmp_path, kids=("child-a", "child-b"), passed=None, dirty=(), poke_b=None, seal_b=True, start=None):
+    """`start` {child: "old" | "none"}: that child's row records the old card's sha256, or no start-card identity."""
+    import hashlib
     import json
     import yaml
     old = mcd(tmp_path / "old.mcd")
     new = mcd(tmp_path / "new.mcd", {0x1CC: 0x50, **(poke_b or {})}, seal=seal_b)     # life differs; outside the piece block
+    digest = {c: hashlib.sha256(p.read_bytes()).hexdigest() for c, p in (("new", new), ("old", old))}
     man = tmp_path / "m.yaml"
     man.write_text(yaml.safe_dump({"milestones": [{"id": "the-card", "start": "card-x"}] +
                                    [{"id": k, "start": "the-card"} for k in kids] + [{"id": "other", "start": "card-x"}]}))
     passed = {k: True for k in kids} if passed is None else passed
     res = tmp_path / "results.json"
     res.write_text(json.dumps({"revision": "abc123", "dirty": list(dirty),
-                               "results": [{"id": k, "pass": v} for k, v in passed.items()]}))
+                               "results": [{"id": k, "pass": v, **({} if (start or {}).get(k) == "none" else
+                                                                         {"start_card_sha256": digest[(start or {}).get(k, "new")]})}
+                                           for k, v in passed.items()]}))
     a = capture(tmp_path / "a/probe.log", (10, 20), hp=62, pieces=PIECES_A)
     b = capture(tmp_path / "b/probe.log", (10, 20), pieces=PIECES_B)
     flags = ["--cards", str(old), str(new), "--children", str(res), "--card", "the-card", "--manifest", str(man)]
@@ -318,6 +323,7 @@ def test_pieces_ruling_allows_the_wear_with_equal_saved_bytes_and_children(tmp_p
     out = capsys.readouterr().out
     assert "State identity: holds (differences only in the allowed set: hp, pass, rand_calls, pieces)" in out
     assert "pieces ruling (user 2026-11-19): holds: saved piece bytes +0x480..+0x127f equal in both cards; all 2 children" in out
+    assert "each started from NEW (sha256 " in out
     assert sc.main(["checkpoints", str(a), str(b), "--pass", "12", "--pass", "18", *flags]) == 0
     assert "| holds |" in capsys.readouterr().out
 
@@ -339,6 +345,10 @@ def test_pieces_without_the_ruling_inputs_still_fails(tmp_path, capsys):
     ({"passed": {"child-a": True}}, "children not replayed: not run: child-b"),
     ({"kids": ()}, "no entry of"),
     ({"dirty": ("docs/x.md",)}, "the run's tree was dirty (docs/x.md)"),
+    # m7-e7retire1fix: a clean run with every child passing, but from the old card (or recording no start card), grants nothing
+    ({"start": {"child-a": "old", "child-b": "old"}}, "children not replays of NEW (new.mcd, sha256 "),
+    ({"start": {"child-b": "old"}}, "started from another card: child-b ("),
+    ({"start": {"child-a": "none"}}, "no start-card identity recorded: child-a"),
 ])
 def test_pieces_ruling_refused_cases(tmp_path, capsys, case, why):
     a, b, flags = ruling_inputs(tmp_path, **case)

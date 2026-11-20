@@ -37,7 +37,8 @@ The live `pieces` wear (user 2026-11-19, m7-e7retire1): `pieces` may differ too,
 every child card replays. `state` and `checkpoints` allow it only with all of `--cards OLD.mcd NEW.mcd` (the two cards' save
 images, sealed and valid, must be byte-equal over the stage window records' saved states, image +0x480..+0x127F, `D_800BD3B8`:
 docs/playthrough/README.md, E3) and `--children RESULTS.json --card ID` (a release-check results.json, clean tree, in which every
-entry of the manifest, `--manifest`, default config/release_milestones.yaml, whose `start` is ID passed; at least one). Without
+entry of the manifest, `--manifest`, default config/release_milestones.yaml, whose `start` is ID passed; at least one; and
+each such row's `start_card_sha256` is NEW.mcd's sha256, so the children are replays of the new card: m7-e7retire1fix). Without
 them, or with a condition unmet (named), a differing `pieces` fails the identity as before; `--allow pieces` is a usage error.
 
 No verdict without evidence (m7-retrolint4fix review, finding 4): a compared state line must hold at least one field outside
@@ -185,7 +186,8 @@ def pieces_ruling(a):
     res = json.loads(Path(a.children).read_text())
     if res.get("dirty"):
         return None, f"{a.children}: the run's tree was dirty ({', '.join(res['dirty'][:3])})"
-    passed = {r["id"]: r.get("pass") is True for r in res.get("results", [])}
+    rows = {r["id"]: r for r in res.get("results", [])}
+    passed = {k: r.get("pass") is True for k, r in rows.items()}
     kids = [m["id"] for m in yaml.safe_load(Path(a.manifest).read_text())["milestones"] if m.get("start") == a.card]
     if not kids:
         return None, f"no entry of {a.manifest} starts from {a.card}"
@@ -194,8 +196,18 @@ def pieces_ruling(a):
     if missing or failing:
         return None, "children not replayed: " + "; ".join(x for x in (
             f"not run: {', '.join(missing)}" if missing else "", f"failed: {', '.join(failing)}" if failing else "") if x)
+    # m7-e7retire1fix: the children must be replays of NEW itself. Each result row records the sha256 of the start card it loaded
+    # (tools/pc/release_check.py, `start_card_sha256`); a run of the old card, or one from before that field, grants nothing.
+    import hashlib
+    want = hashlib.sha256(Path(a.cards[1]).read_bytes()).hexdigest()
+    unbound = [k for k in kids if not rows[k].get("start_card_sha256")]
+    other = [k for k in kids if rows[k].get("start_card_sha256") and rows[k]["start_card_sha256"] != want]
+    if unbound or other:
+        return None, "children not replays of NEW (" + Path(a.cards[1]).name + f", sha256 {want[:12]}): " + "; ".join(x for x in (
+            f"no start-card identity recorded: {', '.join(unbound)}" if unbound else "",
+            "started from another card: " + ", ".join(f"{k} ({rows[k]['start_card_sha256'][:12]})" for k in other) if other else "") if x)
     return (f"saved piece bytes +{lo:#x}..+{hi - 1:#x} equal in both cards; all {len(kids)} children of {a.card} pass in "
-            f"{a.children} (revision {str(res.get('revision', '?'))[:12]})"), None
+            f"{a.children} (revision {str(res.get('revision', '?'))[:12]}), each started from NEW (sha256 {want[:12]})"), None
 
 
 def allowed(a):

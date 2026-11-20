@@ -534,6 +534,7 @@ def test_generated_survey_card_gets_its_equipment(isolated, monkeypatch):
     assert rc.story_card.flag_value(image, 30) and rc.story_card.flag_value(image, 0x53A)
     assert int.from_bytes(image[0x1CC:0x1CE], 'little') == 96 and image[0x1D6] == 3
     assert rc.card_error(path, 1) is None
+    assert result['card_sha256'] == hashlib.sha256(path.read_bytes()).hexdigest()       # the forged card as it was left
 
 
 @pytest.mark.parametrize('equipment', [None, 'maingate'])
@@ -635,6 +636,42 @@ def test_actual_subprocess_false_pass_mutants(isolated, text, code, expected):
     with rc.gr.smoke.terminate_guard() as guard:
         r = rc.run_one(e, args(fake_program(root, text, code)), work, {}, guard)
     assert r['pass'] is expected
+
+
+def test_results_bind_each_entry_to_its_start_card_and_its_own_card(isolated):
+    # m7-e7retire1fix: each row records the sha256 of the card it started from (and, with a card, of the card it left), which
+    # tools/statecmp.py's pieces ruling checks against the new card; a New Game entry records neither
+    root, work, e = isolated
+    with rc.gr.smoke.terminate_guard() as guard:
+        r = rc.run_one(e, args(fake_program(root, GOOD)), work, {}, guard)
+    assert r['pass'] and 'start_card_sha256' not in r and 'card_sha256' not in r
+    parent = root / 'build/pc/cards/parent.mcd'
+    parent.parent.mkdir(parents=True, exist_ok=True)
+    parent.write_bytes(b'the parent card' * 64)
+    e['start'] = 'parent'
+    with rc.gr.smoke.terminate_guard() as guard:
+        r = rc.run_one(e, args(fake_program(root, GOOD)), work, {'parent': parent}, guard)
+    assert r['pass'], r
+    assert r['start_card_sha256'] == hashlib.sha256(parent.read_bytes()).hexdigest() and 'card_sha256' not in r
+    parent.unlink()                                                      # a missing parent card records None, never a stale digest
+    with rc.gr.smoke.terminate_guard() as guard:
+        r = rc.run_one(e, args(fake_program(root, GOOD)), work, {'parent': parent}, guard)
+    assert r['start_card_sha256'] is None
+
+
+def test_farm_script_keeps_captures_only_when_asked():
+    a = args(ROOT / 'build/pc/pc_game')
+    assert 'captures' not in rf.script(a, '--chd')
+    text = rf.script(a, '--chd', captures=True)
+    assert 'build/pc/release-check/run-* build/pc/cards/release-run-*.mcd' in text and '"$D/captures.sha256"' in text
+    assert text.index('captures.tar.zst') < text.index('> "$D/status"\nexit')
+    assert subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
+
+
+def test_keep_captures_needs_farm(capsys):
+    with pytest.raises(SystemExit):
+        rc.main(['--keep-captures'])
+    assert '--keep-captures needs --farm' in capsys.readouterr().err
 
 
 def test_overlay_window_must_actually_load(isolated):
