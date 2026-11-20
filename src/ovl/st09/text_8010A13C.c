@@ -97,7 +97,8 @@ s32 func_8010AA1C(StgRec *);
  * (func_80063BC8, func_8005C150, func_8001DA8C(f0C + 0x400)); state 10 calls func_80042314 on the player, clears f184 and sets bit 1 of its f00.
  * Ends with func_80051B68 and one func_800341BC call. What the object is is not known. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: The state 7 multiply followed by division only recreates scheduling. */
+/* FUNCTIONAL: the matching form needs the state 7 multiply followed by division (it only recreates scheduling) and the carry
+ * temporary `next` holding the state byte across the f00 and f06 stores (carry-temp, refused 2026-11-02). */
 void func_8010A13C(StgRec *rec, s32 unused) {
     StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -580,7 +581,7 @@ void Stg_actor_variant_init(u8 *obj) {
     actor->f1DC = 0;
     actor->f1D8 = 0;
     actor->f1DD = 0x1E;
-    ((u8 *)&actor->f66)[1] = 0;
+    ((u8 *)&actor->f66)[1] = 0; /* PS1-layout: the high byte of f66 (+0x67) */
     actor->fCA = 0;
     actor->fC8 = type_flags;
     func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
