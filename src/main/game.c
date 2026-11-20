@@ -369,28 +369,29 @@ void Debug_mem_view_draw(u32 addr, u32 mode);
 /* The crash screen, handler of event 0xF0000010: copies the 16 exception-code names and the faulting thread's 48 TCB words, resets
  * both display buffers, then loops forever drawing the register page (cause, EPC, registers) or, on pages 1-3, a memory dump; pad bit 0 turns the
  * page, bit 0x1000 switches the dump between RAM and scratchpad. FUNCTIONAL (test src/pc/functest/func_8001246C.c); PC_HOOK(frame)
- * at the loop top is the PC build's bounded exit (empty on PS1); the TCB and frame buffers are reached as PS1 addresses (C1). */
+ * at the loop top is the PC build's bounded exit (empty on PS1); the TCB and frame buffers are reached as PS1 addresses (C1).
+ * Proposed name: Debug_show_crash_report. */
 s32 func_8001246C(void) {
     u32 names[16];
     u32 cursors[2];
     u32 regs[48];
     u32 *tcb;
-    u32 cause, epc, code, toggle, page, buf, pad, hi, col;
-    s32 i;
-    CrashRow *t;
-    u8 *cur_buf;
+    u32 cause, epc, code, memory_region, page, buffer_index, pad, break_code, column;
+    s32 index;
+    CrashRow *title_rows;
+    u8 *active_buffer;
 
-    for (i = 0; i < 16; i++) {
-        names[i] = D_80010000[i];
+    for (index = 0; index < 16; index++) {
+        names[index] = D_80010000[index];
     }
     tcb = PS1_P(u32, *PS1_P(u32, *(u32 *)MEMMAP_PTR(PS1_KSEG0_BASE + PS1_KVAR_PCB)));
-    for (i = 0; i < 48; i++) {
-        regs[i] = tcb[i];
+    for (index = 0; index < 48; index++) {
+        regs[index] = tcb[index];
     }
     cause = tcb[0x98 / 4];
     epc = tcb[0x88 / 4];
     ExitCriticalSection();
-    toggle = 0;
+    memory_region = 0;
     cursors[0] = PS1_KSEG0_BASE;
     cursors[1] = PS1_SCRATCH_BASE;
     D_800C0C48[0].draw.ofs[1] = 0;
@@ -408,9 +409,9 @@ s32 func_8001246C(void) {
     D_80098824[0] = 0;
     func_80020A40();
     page = 0;
-    t = D_80080858;
+    title_rows = D_80080858;
     code = (cause >> 2) & 0xF;
-    cur_buf = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    active_buffer = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     for (;;) {
         PC_HOOK(frame);
         VSync(0);
@@ -418,51 +419,51 @@ s32 func_8001246C(void) {
         PutDrawEnv(&PS1_P(GameDB, D_80098934)->draw);
         DrawOTag(&PS1_P(GameDB, D_80098934)->ot[7]);
         Pads_update();
-        buf = *cur_buf ^ 1;
-        D_80098934 = PS1_A(&D_800C0C48[buf]);
-        *cur_buf = buf;
-        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + (buf << 12));
-        ClearOTagR(D_800C0C48[buf].ot, 8);
-        ClearOTagR(D_800A4D40 + ((u32)*cur_buf << 12), 0x1000);
-        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = CRASH_PRIM_BUF + ((u32)*cur_buf << 17);
+        buffer_index = *active_buffer ^ 1;
+        D_80098934 = PS1_A(&D_800C0C48[buffer_index]);
+        *active_buffer = buffer_index;
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + (buffer_index << 12));
+        ClearOTagR(D_800C0C48[buffer_index].ot, 8);
+        ClearOTagR(D_800A4D40 + ((u32)*active_buffer << 12), 0x1000);
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = CRASH_PRIM_BUF + ((u32)*active_buffer << 17);
         func_800203A8();
         D_800987D4[0] = 0;
-        func_8001FE38(CRASH_POS(t[0]), PS1_P(u8, t[0].str), (s32)names[code]);
+        func_8001FE38(CRASH_POS(title_rows[0]), PS1_P(u8, title_rows[0].str), (s32)names[code]);
         pad = D_800C0D92[0];
         if (pad & 1) {
             page = (page + 1) & 3;
         }
         if (pad & 0x1000) {
-            toggle ^= 1;
+            memory_region ^= 1;
         }
         if (page != 0) {
-            func_80012988(&cursors[toggle]);
-            Debug_mem_view_draw(cursors[toggle], page - 1);
+            func_80012988(&cursors[memory_region]);
+            Debug_mem_view_draw(cursors[memory_region], page - 1);
             continue;
         }
         if (code == 9) { /* break: the code field of the instruction at epc */
-            hi = *PS1_P(u32, epc) >> 6;
-            if (hi == 0x1800) {
-                func_8001FE38(CRASH_POS(t[2]), PS1_P(u8, t[2].str));
-            } else if (hi == 0x1C00) {
-                func_8001FE38(CRASH_POS(t[1]), PS1_P(u8, t[1].str));
+            break_code = *PS1_P(u32, epc) >> 6;
+            if (break_code == 0x1800) {
+                func_8001FE38(CRASH_POS(title_rows[2]), PS1_P(u8, title_rows[2].str));
+            } else if (break_code == 0x1C00) {
+                func_8001FE38(CRASH_POS(title_rows[1]), PS1_P(u8, title_rows[1].str));
             } else {
-                func_8001FE38(0x3010, D_800979A4, (s32)hi);
+                func_8001FE38(0x3010, D_800979A4, (s32)break_code);
             }
         }
         func_8001FE38(0x20B0, D_800979A4, (s32)epc);
-        for (i = 0; i < 37; i++) {
-            func_8001FE38(CRASH_POS(D_80080730[i]), PS1_P(u8, D_80080730[i].str));
+        for (index = 0; index < 37; index++) {
+            func_8001FE38(CRASH_POS(D_80080730[index]), PS1_P(u8, D_80080730[index].str));
         }
-        col = 0;
-        for (i = 0; i < 32; i++) { /* r0..r31: 20 rows in the first column, the rest in the second */
-            if (i >= 20) {
-                col = 1;
+        column = 0;
+        for (index = 0; index < 32; index++) { /* r0..r31: 20 rows in the first column, the rest in the second */
+            if (index >= 20) {
+                column = 1;
             }
-            func_8001FE38(((col * 20 + 7) << 3) | ((i - col * 20 + 4) << 12), D_800979A4, (s32)regs[2 + i]);
+            func_8001FE38(((column * 20 + 7) << 3) | ((index - column * 20 + 4) << 12), D_800979A4, (s32)regs[2 + index]);
         }
-        for (i = 0; i < 5; i++) { /* epc, hi, lo, sr, cause */
-            func_8001FE38(0x100D8 + i * 0x1000, D_800979A4, (s32)regs[0x22 + i]);
+        for (index = 0; index < 5; index++) { /* epc, break_code, lo, sr, cause */
+            func_8001FE38(0x100D8 + index * 0x1000, D_800979A4, (s32)regs[0x22 + index]);
         }
     }
 }
