@@ -5,7 +5,7 @@
 ## m7-swfix11 (swfix lane, r1): main's next easiest functions
 
 Converted (MATCHING, 12 functions): `func_800629F0`, `func_80062A50`, `func_80062C6C` (`game_8006259C.c`), `func_80068290`, `func_80068BE4` (`game_envelope.c`), `func_80047CD8` (`game_80047318.c`),
-`func_800130D0` (`game.c`), `func_800459C0`, `StgFx_spray_tumble`, `StgFx_spray_test_reach` (`game_80043F34.c`), `Stage_set_apple_market_sound_ids` (`game_8001F23C.c`), `func_80042A40` (`game_800426F8.c`).
+`func_800130D0` (`game.c`), `StgFx_spray_hop`, `StgFx_spray_tumble`, `StgFx_spray_test_reach` (`game_80043F34.c`), `Stage_set_apple_market_sound_ids` (`game_8001F23C.c`), `func_80042A40` (`game_800426F8.c`).
 
 What made the matches:
 
@@ -21,7 +21,7 @@ What made the matches:
 - **`StgFx_spray_test_reach`**: the comparisons are written with the *player-side sum on the left*: `(u32)(dx + reach + 0x32) <= (u32)(reach * 2 + 0x64)`. The mirrored `(u32)(reach * 2 + 0x64) >= (u32)(...)` gives the same
   instructions in another order (37 differing lines, 40 after dropping the `twice` local), and `reach` has to be an `s32` (a `u16` local adds an `andi`). `reach * 2` is written at each use, not kept in a local.
   This is probably the missing piece of the FUNCTIONAL `Stage_effect_pickup_test` (same test, `game_80043F34.c`, best 10 differing lines): not tried here (the cap was 12), worth one go.
-- **`StgFx_spray_tumble`** is `func_80046890`'s body (same matrix copy, `rand()` turn, `ScaleMatrix`) and matched with that function's text, including its `int ystep` local. **`func_800459C0`** is the twin of `func_8004678C`
+- **`StgFx_spray_tumble`** is `func_80046890`'s body (same matrix copy, `rand()` turn, `ScaleMatrix`) and matched with that function's text, including its `int ystep` local. **`StgFx_spray_hop`** is the twin of `func_8004678C`
   (an `s32` angle local, as formlint wants).
 - **`func_800130D0`** (`PCopen`/`PCread`/`PCclose` development loader): matched at the first try; the incoming `a0` is the file name (`char *name`), so there is no move before the call, and the thread slot is re-read from
   `D_801F8300` for the last call (the symbol), after being read through `MEMMAP_PTR(THREAD_CURRENT)` earlier (the literal).

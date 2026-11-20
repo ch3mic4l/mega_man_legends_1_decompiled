@@ -325,3 +325,7 @@ StgFx_move_shot_effect = 0x8004548C; // type:func
 StgFx_prepare_shot_effect = 0x80045338; // type:func
 StgFx_launch_shot_effect = 0x80045400; // type:func
 StgFx_shot_effect_handlers = 0x8008A290;
+StgFx_spray_hop = 0x800459C0; // type:func
+StgFx_spray_start = 0x800456D8; // type:func
+StgFx_spray_finish = 0x80045A7C; // type:func
+StgFx_spray_start_hop = 0x800459A0; // type:func

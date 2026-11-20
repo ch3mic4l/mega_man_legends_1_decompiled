@@ -7375,3 +7375,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80045400` → `StgFx_launch_shot_effect`. behaviour: kind 0x85 state 2 sets 16 steps of motion, sets velocity from the stored angle and a random Y component, and supplies vertical acceleration.
 - `func_80045238` → `StgFx_dispatch_shot_effect` (proposed). behaviour: object dispatch kind 0x85 routes here; `Stg_shot_fx_spawn` in `st05/text_8011A194.c` and its peer in `shl_02/text.c` set that kind. The outer main dispatch at `func_800173B4` calls this entry as `ObjCall(ObjHdr *)`; the C body is `void(u8 *)`. The name stays proposed pending typed dispatch review.
 - `D_8008A290` → `StgFx_shot_effect_handlers`. behaviour: `func_80045238` indexes the kind 0x85 handlers with the byte at +8.
+
+### `game_80043F34.c`
+
+- `func_800459C0` → `StgFx_spray_hop`. behaviour: state 6 in `StgFx_spray_handlers` advances only the vertical component, shrinks the effect and advances to state 7 at nonnegative vertical speed.
+- `func_800456D8` → `StgFx_spray_start`. behaviour: state 0 registers the kind 0x86 record with the stage bank, plays sound 0x9B, advances the state and prepares the tumble and contact test.
+- `func_8004569C` → `StgFx_spray_dispatch` (proposed). behaviour: main object table `D_80089858[0x86]` selects this function, which dispatches `StgFx_spray_handlers` by the object's byte at +8. The outer main dispatch at `func_800173B4` calls this entry as `ObjCall(ObjHdr *)`; the C body is `void(u8 *)`. The name stays proposed pending typed dispatch review.
+- `func_80045A7C` → `StgFx_spray_finish`. behaviour: state 7 of the kind 0x86 spray plays positional sound 0xCF and then releases the effect record.
+- `func_800459A0` → `StgFx_spray_start_hop`. behaviour: contact sends the spray record to state 5, which sets initial vertical velocity and acceleration for `StgFx_spray_hop` and advances to it.

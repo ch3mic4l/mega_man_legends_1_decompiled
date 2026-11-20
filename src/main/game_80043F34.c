@@ -23,7 +23,7 @@ extern u32 D_8008A208[]; /* per record byte, PS1 code address of its handler */
  * 0x80045238 and 0x8004569C, one at 0x8004602C, and the three of game_80047318.c); what reads that table is not identified, so how the record
  * types relate is unknown. */
 void func_80043F34(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A208[rec[8]])(rec); /* PS1-layout: PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, D_8008A208[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
 typedef struct {
@@ -911,9 +911,9 @@ void func_80045650(u8 *rec) {
 
 extern u32 StgFx_spray_handlers[]; /* per record byte, PS1 code address of its handler */
 
-/* Dispatcher of another effect record: calls StgFx_spray_handlers[state] (byte 8 of `rec`). Eight entries: 0 func_800456D8 and 1 StgFx_spray_move,
- * 2 StgFx_countdown_skip and 3 StgFx_countdown_next (count byte 0xB down, then step the state by 2 or by 1), 4 func_80045980 (frees the record), 5 func_800459A0
- * (sets two halfwords, steps the state), 6 func_800459C0 (asm), 7 func_80045A7C (starts effect 0xCF at the record's position and frees it). */
+/* Dispatcher for the kind 0x86 spray record: calls StgFx_spray_handlers[state] (byte 8 of `rec`). Eight entries: 0 StgFx_spray_start and 1 StgFx_spray_move,
+ * 2 StgFx_countdown_skip and 3 StgFx_countdown_next (count byte 0xB down, then step the state by 2 or by 1), 4 func_80045980 (frees the record), 5 StgFx_spray_start_hop
+ * (sets two halfwords, steps the state), 6 StgFx_spray_hop, 7 StgFx_spray_finish (plays sound 0xCF at the record's position and frees it). */
 void func_8004569C(u8 *rec) {
     PS1_FN(ObjFn, StgFx_spray_handlers[rec[8]])(rec); /* PS1-layout: PS1-layout: byte 8 of the record */
 }
@@ -923,7 +923,7 @@ void StgFx_spray_test_reach(u8 *rec);
 
 /* A handler step: sets bit 1 of the record's first byte at random (one in two), registers the record in the stage bank (func_8002F9C4), steps its state byte (+8), plays the sound 0x9B at the
  * position at +0x38 and runs the two record handlers StgFx_spray_tumble and StgFx_spray_test_reach. */
-void func_800456D8(u8 *rec) {
+void StgFx_spray_start(u8 *rec) {
     /* PS1-layout: the record's first byte, the position at +3, the state byte +8 and the position at +0x38 */
     if (rand() & 1) {
         rec[0] |= 2; /* PS1-layout */
@@ -1008,7 +1008,7 @@ void func_80045980(u8 *rec) {
 }
 
 /* Sets the record's halfwords at +0x2E = -0x28 and +0x34 = 5 and moves to the next state (byte +8 up by 1). Stage_pickup_take_hop does the same. */
-void func_800459A0(u8 *rec) {
+void StgFx_spray_start_hop(u8 *rec) {
     *(s16 *)(rec + 0x2E) = -0x28;
     *(s16 *)(rec + 0x34) = 5;
     rec[8]++;
@@ -1018,8 +1018,8 @@ extern u16 StgFx_spray_scales[]; /* extent unknown; incomplete array preserves a
 
 /* State 6 of the dispatcher func_8004569C (PS1-layout): clears the halfwords +0x1A..+0x26 of the record's matrix block, sets +0x18 and +0x28 to half of the signed halfword at +0x3E and +0x20 to the halfword itself, builds
  * the Y rotation 0x180 into the matrix at +0x18, then adds the halfword +0x34 to +0x2E and that sum to +0x3A, takes StgFx_spray_scales[byte +0xA] >> 3 off +0x3E and steps the state (byte +8) once +0x2E is not negative. */
-void func_800459C0(u8 *rec) {
-    s32 turn;
+void StgFx_spray_hop(u8 *rec) {
+    s32 half_scale;
 
     /* PS1-layout: matrix block +0x18..+0x28, halfwords +0x2E, +0x34, +0x3A, +0x3E, count +0xA, state +8 */
     *(s16 *)(rec + 0x26) = 0;
@@ -1028,9 +1028,9 @@ void func_800459C0(u8 *rec) {
     *(s16 *)(rec + 0x1E) = 0;
     *(s16 *)(rec + 0x1C) = 0;
     *(s16 *)(rec + 0x1A) = 0;
-    turn = *(s16 *)(rec + 0x3E) >> 1;
-    *(s16 *)(rec + 0x28) = turn;
-    *(s16 *)(rec + 0x18) = turn;
+    half_scale = *(s16 *)(rec + 0x3E) >> 1;
+    *(s16 *)(rec + 0x28) = half_scale;
+    *(s16 *)(rec + 0x18) = half_scale;
     *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x3E);
     RotMatrixY(0x180, (MATRIX *)(rec + 0x18));
     *(u16 *)(rec + 0x2E) += *(u16 *)(rec + 0x34);
@@ -1041,8 +1041,8 @@ void func_800459C0(u8 *rec) {
     }
 }
 
-/* Starts the effect 0xCF at the record's own position (+0x38, a StgPos) with func_8001A050, then frees the record (func_80031988). */
-void func_80045A7C(u8 *rec) {
+/* Plays sound 0xCF at the record's own position (+0x38, a StgPos) with func_8001A050, then frees the record (func_80031988). */
+void StgFx_spray_finish(u8 *rec) {
     func_8001A050(0xCF, (StgPos *)(rec + 0x38)); /* PS1-layout: the record's own f38 (StgPos) */
     func_80031988(rec);
 }
@@ -1407,7 +1407,7 @@ void Stage_pickup_free(u8 *rec) {
     func_80031988(rec);
 }
 
-/* Sets the record's halfwords at +0x2E = -0x28 and +0x34 = 5 and moves to the next state (byte +8 up by 1). func_800459A0 does the same. */
+/* Sets the record's halfwords at +0x2E = -0x28 and +0x34 = 5 and moves to the next state (byte +8 up by 1). StgFx_spray_start_hop does the same. */
 void Stage_pickup_take_hop(u8 *rec) {
     *(s16 *)(rec + 0x2E) = -0x28;
     *(s16 *)(rec + 0x34) = 5;
