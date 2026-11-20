@@ -182,6 +182,7 @@ void func_801003A0(StgHdlRec *handler_record) {
         child = PS1_P(StgRec, scene->f38);
         child->f09 = 1;
         child->f00 &= clear_lock;
+        /* kept as written: reread `scene->obj` x2 cached in a local changes 23 lines */
         linked_obj = PS1_P(StgRec, scene->obj);
         linked_obj->f1C = 0xFF380000;
         linked_obj->f09 = 0;
