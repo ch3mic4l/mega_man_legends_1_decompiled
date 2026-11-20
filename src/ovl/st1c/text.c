@@ -888,16 +888,16 @@ void func_8010194C(StgRec *r) {
     /* matching form: separate locals per axis, and the clamp arm written twice (cc1 would otherwise share it and change the registers) */
     s16 lo;
     s16 half;
-    s16 cur;
+    s32 cur;
     /* NEEDED (formlint): local `lo2`: s16 -> s32: 18 differing lines, size 416 -> 412 B. */
     s16 lo2;
     /* NEEDED (formlint): local `half2`: s16 -> s32: 17 differing lines, size 416 -> 412 B. */
     s16 half2;
-    s16 cur2;
+    s32 cur2;
 
-    if (Stg_player_in_front_box(r, 0x40, 0x64) & 0xFF) {
+    if (Stg_player_in_front_box(r, 0x40, 0x64)) {
         if (r->f02 == 0x2A) {
-            u8 old = r->state;
+            u32 old = r->state;
 
             r->state = 6;
             r->f360 = old;

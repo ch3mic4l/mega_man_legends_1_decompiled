@@ -1362,16 +1362,16 @@ void func_8010E964(StgRec *obj) {
     s16 lo;
     /* NEEDED (formlint): local `half`: s16 -> s32: 18 differing lines, size 416 -> 412 B. */
     s16 half;
-    s16 cur;
+    s32 cur;
     /* NEEDED (formlint): local `lo2`: s16 -> s32: 18 differing lines, size 416 -> 412 B. */
     s16 lo2;
     /* NEEDED (formlint): local `half2`: s16 -> s32: 17 differing lines, size 416 -> 412 B. */
     s16 half2;
-    s16 cur2;
+    s32 cur2;
 
-    if (Stg_player_in_front_box(obj, 0x40, 0x64) & 0xFF) {
+    if (Stg_player_in_front_box(obj, 0x40, 0x64)) {
         if (obj->f02 == 0x2A) {
-            u8 old = obj->state;
+            u32 old = obj->state;
 
             obj->state = 6;
             obj->f360 = old;
