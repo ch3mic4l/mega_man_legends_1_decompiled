@@ -993,18 +993,12 @@ void func_80018BB8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018BB8);
 #endif
 
-/* Loading-screen step (entry 5 of the step table D_800821BC that the loading task Load_screen_task runs): two grey bands close over the picture, one from the top and one
- * from the bottom edge of the screen, and when they meet the fade overlay is switched on and the task goes to its next step. No arguments, no result.
- * Runs once per frame while the loading task is in this step; the sub-step byte D_80098A6B says which half (0: set up, 1: animate). It reads the frame's buffer byte at
- * scratchpad 0 and the drawing environment D_80098934[0], and writes the four POLY_G4 bands per buffer (D_800991D8), the draw-mode packets D_80098160 and the counter
- * D_80098A6C (0x3C frames). What the loading task's phase and step bytes (D_80098A69, D_80098A6A) mean outside this task is not traced, so those keep their D_ names.
- * Proposed name `Load_screen_bands_close` (behaviour: the two bands' edges move 3 rows per frame towards the middle for 60 frames); the rename waits for a match. */
-/* Sub-state 0 sets up two POLY_G4 per buffer in the ring D_800991D8 (semi-transparent 0x3A, black above, grey 0x30 below) and both draw-mode packets and sets the counter
- * D_80098A6C to 0x3C. Sub-state 1 puts the upper band's lower edge (buf_or_edge: the buffer number in sub-state 0, the edge's y in sub-state 1) at 3 * (0x3C - counter) and
- * the lower band's upper edge at 240 minus that, links both and the mode packet into the third ordering-table entry, and counts the counter down; at 0 it turns the fade overlay
- * on (D_80098A70, colour 0xFF), clears the mode and advances the step. */
+/* Loading task step 5 (D_800821BC). Sets up two Gouraud bands and a draw mode per display buffer,
+ * then moves the bands inward three rows per frame and links the active packets to the draw buffer.
+ * When the 60-frame counter expires, enables the fade overlay and advances the loading task.
+ * Name source: the step table and the two bands' screen coordinates. */
 /* FAKEMATCH(D7, edited body): the one-use display_address puts the display-buffer load and ring offset in the original registers (refused 2026-11-02). */
-void func_80019210(void) {
+void Load_screen_bands_close(void) {
     s32 buf_or_edge;
     s32 band_no;
     POLY_G4 *active_band;

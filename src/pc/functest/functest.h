@@ -108,7 +108,7 @@ void functest_func_8002D0D0(void);
 void functest_func_8002D004(void);
 void functest_func_80017B24(void);
 void functest_func_80018BB8(void);
-void functest_func_80019210(void);
+void functest_Load_screen_bands_close(void);
 void functest_Load_screen_end_step(void);
 void functest_func_8003A538(void);
 void functest_func_8003A918(void);

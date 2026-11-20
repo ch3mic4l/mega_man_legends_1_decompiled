@@ -7256,3 +7256,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   the row; was `k`), `entry` (the row entry that becomes f0F, and in func_8012BF74 the signed entry index; were `e` / `idx`) and
   `count` (the entry's count of the D_800C1B94 group; was `n`). New type `St05TrialRec` (the timed-trial kind: `u32 timer` at +0x48).
   The functions keep their `func_` names: the trial (which minigame, what the count measures) is not established.
+
+## m7-mainfresh2 r1
+
+Named `Load_screen_bands_close` at 0x80019210 from entry 5 of D_800821BC and the screen band coordinates. The existing ModeFn signature and the equivalence fixture follow the new name. The shared ring, draw-mode, display-buffer and loading-state globals keep their address names across the other steps.
