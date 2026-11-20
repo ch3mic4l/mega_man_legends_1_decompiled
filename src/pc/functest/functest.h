@@ -546,7 +546,7 @@ void functest_func_80049C54(void);
 void functest_func_80049470(void);
 void functest_Moji_sub_00_frame_unfold(void);
 void functest_Moji_cmd_A4_wait_frames(void);
-void functest_Game_restore_saved_work(void);
+void functest_func_80065AA8(void);
 void functest_func_8001E4C4(void);
 void functest_func_8003AC9C(void);
 void functest_func_800364B0(void);

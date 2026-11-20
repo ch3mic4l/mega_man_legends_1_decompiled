@@ -9,7 +9,7 @@ no coordinate taken from the disc is written in this file.
 ## Where Continue puts the player
 
 The save keeps the player's position and angle. `Save_image_build` copies Player_work `+0x14` (x, y, z and the fourth halfword,
-eight bytes) to the image's `+0x1C0` and `rot.y` (`+0x56`) to `+0x1C8`. On a load the unpacker `Game_restore_saved_work` copies them into the
+eight bytes) to the image's `+0x1C0` and `rot.y` (`+0x56`) to `+0x1C8`. On a load the unpacker `func_80065AA8` copies them into the
 spawn record `D_800C3558`: the point `D_800C3560..64` (from the image's `+0x1C0`, `D_800B5F70`), the angle `D_800C356A` (from
 `+0x1C8`), the stage `D_800C356E` and the area `D_800C356F` (the save's `Game_stage` and `D_800C1B61[0]`). It also clears
 `D_800C356D`. Main state 2 (`func_80015840`, step 0) then puts the player at the spawn record's point and angle
