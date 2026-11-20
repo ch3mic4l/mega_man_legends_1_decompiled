@@ -395,6 +395,9 @@ PROOF, SYM = "Name the fields", "[sym] Name the fields"
     ("refused_member_inserted", "Rec { int f10; }", "Rec { int lead; int count; }", "actor->f10", "actor->count", PROOF, 1),
     ("refused_member_inserted_before_index", "Sub { int f10; }|Rec { Sub sub[4]; }",
      "Sub { int count; }|Rec { int lead; Sub sub[4]; }", "actor->sub[i].f10", "actor->sub[i].count", PROOF, 1),  # fix P2
+    ("refused_member_inserted_sym", "Rec { int f10; }", "Rec { int lead; int count; }", "actor->f10", "actor->count", SYM, 1),
+    ("refused_member_inserted_before_index_sym", "Sub { int f10; }|Rec { Sub sub[4]; }",
+     "Sub { int count; }|Rec { int lead; Sub sub[4]; }", "actor->sub[i].f10", "actor->sub[i].count", SYM, 1),  # fix6 P3
     ("refused_stride_change", "Sub { int f10; }|Rec { Sub sub[4]; }", "Sub { int count; int tail; }|Rec { Sub sub[4]; }",
      "actor->sub[i].f10", "actor->sub[i].count", PROOF, 1),
     ("refused_width_change", "Rec { int f10; }", "Rec { short count; }", "actor->f10", "actor->count", PROOF, 1),
@@ -451,6 +454,8 @@ def test_rename_only_proof_case_table(tmp_path, case, old_h, new_h, old_use, new
         assert "differs from the body promoted" in r.stdout, r.stdout
         if case != "refused_body_token_change":
             assert "split the rename into its own commit" in r.stdout, r.stdout
+        if subject == SYM:      # fix6 P3: the [sym] exception does not cover a shared member
+            assert "the [sym] default-name exception does not cover the member, tag or typedef name(s) f10" in r.stdout, r.stdout
 
 
 
@@ -475,6 +480,9 @@ LOCAL = "int func_A(Shared *s) {\n    struct { int left; int right; } local = {1
 SELECT = "#define SELECT_A 1\ntypedef struct Shared {\n#if defined(%s)\n    int lead;\n#endif\n    int %s;\n} Shared;\n"
 VERSION = "typedef struct Shared {\n#ifdef %s\n    int lead;\n#endif\n    int %s;\n} Shared;\n"
 USE = "int func_A(Shared *s) { return s->%s; }\n"
+PICK = "#ifdef VERSION_PC\n#define SELECT(x) (x)\n#else\n#define SELECT(x) 0\n#endif\n" + SHARED
+PICK_USE = "int func_A(Shared *s) { return s->%s + SELECT(%s); }\n"
+CALLBACK = "typedef int Callback(int {0}, int n);\nextern int {0}(int);\n"
 
 
 # m7-renamefm1fix5 r1 review, its three probes as written there, then the variants this design adds. Each refusal names its reason.
@@ -504,6 +512,25 @@ USE = "int func_A(Shared *s) { return s->%s; }\n"
     # A name renamed in the header but still used unrenamed in the unit (a local of the old name): no bijection.
     ("old_name_left_in_unit", SHARED % "f10", SHARED % "count", "int func_A(Shared *s) {\n    int f10 = 1;\n    return s->f10 + f10;\n}\n",
      "int func_A(Shared *s) {\n    int f10 = 1;\n    return s->count + f10;\n}\n", "f10 -> count: f10 is still a name in the new unit"),
+    # fix6 P1: a header rename (Rec.left -> right) does not cover a body edit inside an argument PS1 erases (SELECT(x) is 0 on
+    # PS1, (x) on PC): the units match on PS1, but the body is not the header map applied. The second probe used to crash
+    # (KeyError) on a changed name the map does not hold.
+    ("fix6_p1_erased_arg_mapped_name", PICK % "left", PICK % "right", PICK_USE % ("left", "left"), PICK_USE % ("right", "other"),
+     "the body is not the header rename applied: `+ SELECT ( right ) ; }` -> `+ SELECT ( other ) ; }`"),
+    ("fix6_p1_erased_arg_unmapped_name", PICK % "left", PICK % "right", PICK_USE % ("left", "foo"), PICK_USE % ("right", "bar"),
+     "the body is not the header rename applied: `+ SELECT ( foo ) ; }` -> `+ SELECT ( bar ) ; }`"),
+    # fix7: any other body edit outside the header map is refused by the same rule, before the unit comparison.
+    ("fix7_body_edit_outside_map", SHARED % "left", SHARED % "right", "int func_A(Shared *s, int n, int m) { return s->left + n; }\n",
+     "int func_A(Shared *s, int n, int m) { return s->right + m; }\n",
+     "the body is not the header rename applied: `-> right + n ; }` -> `-> right + m ; }`"),
+    # fix6 P2: a function type's parameter name is no typedef name, so the link symbol of its spelling stays ordinary.
+    ("fix6_p2_typedef_param_link_symbol", CALLBACK.format("left"), CALLBACK.format("right"), "int func_A(int n) { return left(n); }\n",
+     "int func_A(int n) { return right(n); }\n",
+     "left -> right: left is not a member, tag or typedef name (an ordinary identifier at include/rec.h:"),
+    # fix6 P2: a real typedef name declared again as a local is ordinary there: the typedef does not cover the variable.
+    ("fix6_p2_typedef_shadowed_by_local", "typedef int Val;\n", "typedef int Lvl;\n",
+     "int func_A(int x) {\n    int Val = x;\n    return Val;\n}\n", "int func_A(int x) {\n    int Lvl = x;\n    return Lvl;\n}\n",
+     "Val -> Lvl: Val is not a member, tag or typedef name (an ordinary identifier at src/ovl/st05/text.c:"),
     # A pad entry used without its zero index (`*s->pad`, the array decayed) is no ruling-8 collapse.
     ("pad_used_without_zero_index", "typedef struct Shared { char pad[1]; } Shared;\n", "typedef struct Shared { char f0; } Shared;\n",
      "int func_A(Shared *s) { return s->pad[0] + *s->pad; }\n", "int func_A(Shared *s) { return s->f0 + *s->f0; }\n",
@@ -662,10 +689,15 @@ def test_body_check_allows_a_later_consistent_rename_of_default_names_only_in_sy
     before = WRAP.format(body=FUNC_A, name="func_A")
     _promote(tmp_path, before, MARK + FUNC_A)
     src = tmp_path / "src/ovl/st05/text.c"
-    src.write_text(MARK + FUNC_A.replace("var_s0", "count").replace("f4D", "level"))     # a [sym] naming pass
+    src.write_text(MARK + FUNC_A.replace("var_s0", "count"))     # a [sym] naming pass of a local
     _commit(tmp_path, "[sym] names")
     assert _range(tmp_path).returncode == 0, _range(tmp_path).stdout
-    src.write_text(MARK + FUNC_A.replace("var_s0", "count").replace("f4D", "level").replace("sel", "mode"))
+    # fix6 P3: a member (`rec->f4D`) is a shared-header name; the [sym] exception does not cover it (it needs the whole-unit proof)
+    src.write_text(MARK + FUNC_A.replace("var_s0", "count").replace("f4D", "level"))
+    _commit(tmp_path, "[sym] member names")
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "does not cover the member, tag or typedef name(s) f4D" in r.stdout, r.stdout
+    src.write_text(MARK + FUNC_A.replace("var_s0", "count").replace("sel", "mode"))
     _commit(tmp_path, "[sym] more names")          # `sel` was no default name: a change, not a naming pass
     r = _range(tmp_path)
     assert r.returncode == 1 and "body differs" in r.stdout, r.stdout

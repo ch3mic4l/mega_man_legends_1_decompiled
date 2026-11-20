@@ -675,24 +675,46 @@ def header_rename_map(before, commit, headers):
     return forward, None
 
 
-def name_kinds(toks):
-    """{identifier: (file, line)} of the first place in a preprocessed unit where an identifier is used as an ordinary identifier:
-    not a member (declared in a struct or union body, or after `.`/`->`), not a tag (after struct/union/enum) and not a typedef
-    name. Functions, objects (globals and locals), parameters and enumerators are ordinary."""
-    typedefs, depth, in_typedef = set(), 0, False
+def typedef_declarators(toks):
+    """{token index} of the typedef declarators of a preprocessed unit: in a file-scope `typedef` declaration, outside every
+    record or enum body, the identifier declared at parenthesis depth 0 (followed by `;`, `,` or `[`) or the `(*Name)` form at
+    depth 1. A parameter name inside a function type's parentheses is no typedef name (m7-renamefm1fix6 review P2); the name of
+    a function type (`typedef int Fn(int);`) is not counted either, as before, so its rename stays refused."""
+    out, depth, parens, in_typedef = set(), 0, 0, False
     for k, (kind, text, *_) in enumerate(toks):
         if text == "{":
             depth += 1
         elif text == "}":
             depth -= 1
         elif depth == 0 and text == "typedef":
-            in_typedef = True
+            in_typedef, parens = True, 0
         elif depth == 0 and text == ";":
             in_typedef = False
-        elif in_typedef and depth == 0 and kind == "id" and k + 1 < len(toks):
+        elif in_typedef and depth == 0 and text == "(":
+            parens += 1
+        elif in_typedef and depth == 0 and text == ")":
+            parens -= 1
+        elif in_typedef and depth == 0 and kind == "id" and text not in FIXED_IDS and k + 1 < len(toks):
             nxt, prev = toks[k + 1][1], toks[k - 1][1]
-            if nxt in (";", ",", "[") or (prev == "*" and nxt == ")"):
-                typedefs.add(text)
+            if (parens == 0 and nxt in (";", ",", "[") and prev not in ("struct", "union", "enum")) or \
+                    (parens == 1 and prev == "*" and nxt == ")"):
+                out.add(k)
+    return out
+
+
+TYPE_PREV = {"(", ",", ";", "{", "}", "const", "volatile", "static", "extern", "register", "typedef", "inline", ""}
+
+
+def name_kinds(toks):
+    """{identifier: (file, line)} of the first place in a preprocessed unit where an identifier is used as an ordinary identifier:
+    not a member (declared in a struct or union body, or after `.`/`->`), not a tag (after struct/union/enum) and not a typedef
+    name. Functions, objects (globals and locals), parameters and enumerators are ordinary. A typedef name counts as one only at
+    its declarators (typedef_declarators) and where it can only be a type: after `(`, `,`, `;`, a brace, a qualifier or a storage
+    class, and before an identifier or `*`, or alone in parentheses (a cast or sizeof). Any other place of the same spelling (a
+    call, a declarator, an operand) is ordinary, so a typedef name never covers a link symbol or variable of its spelling
+    (m7-renamefm1fix6 review P2)."""
+    declarators = typedef_declarators(toks)
+    typedefs = {toks[k][1] for k in declarators}
     ordinary, stack = {}, []
     for k, (kind, text, where, line) in enumerate(toks):
         if text == "{":
@@ -700,12 +722,33 @@ def name_kinds(toks):
             stack.append("record" if {"struct", "union"} & set(head) else "enum" if "enum" in head else "block")
         elif text == "}" and stack:
             stack.pop()
-        elif kind == "id" and text not in FIXED_IDS and text not in typedefs:
+        elif kind == "id" and text not in FIXED_IDS:
             prev = toks[k - 1][1] if k else ""
             if (stack and stack[-1] == "record") or prev in (".", "->", "struct", "union", "enum"):
                 continue
+            if text in typedefs:
+                nxt = toks[k + 1] if k + 1 < len(toks) else ("", "")
+                if k in declarators:
+                    continue
+                if prev in TYPE_PREV and (nxt[0] == "id" or nxt[1] == "*" or (nxt[1] == ")" and prev == "(")):
+                    continue
             ordinary.setdefault(text, (where, line))
     return ordinary
+
+
+def apply_header_map(m, old_def):
+    """OLD's body tokens with the header map M applied to every identifier (a pad entry's use `x[0]` collapsed to `y`)."""
+    out, i = [], 0
+    while i < len(old_def):
+        kind, text = old_def[i]
+        if kind == "id" and text in m:
+            new, pad, _ = m[text]
+            out.append(("id", new))
+            i += 4 if pad and _index_is(old_def, i + 1, 0) else 1
+            continue
+        out.append(old_def[i])
+        i += 1
+    return out
 
 
 def shared_header_renames(old_def, new_def, old_path, path, before, commit):
@@ -736,6 +779,11 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit):
         if a in ordinary:
             return (), (f"{a} -> {b}: {a} is not a member, tag or typedef name (an ordinary identifier at {':'.join(map(str, ordinary[a]))}"
                         "; a link symbol or variable is no shared-header rename)")
+    mapped = apply_header_map(m, old_def)
+    if mapped != list(new_def):
+        _, was, now = first_difference(mapped, list(new_def))
+        return (), (f"the body is not the header rename applied: `{was}` -> `{now}` (a body edit outside the header map; "
+                    "m7-renamefm1fix6 review P1)")
     i = j = 0
     while i < len(old_toks) and j < len(new_toks):
         a, b = old_toks[i], new_toks[j]
@@ -763,6 +811,23 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit):
     return sorted(explained), None
 
 
+def sym_shared_names(renames, old_def, old_path, before):
+    """The old names of a [sym] rename map that are no ordinary identifiers: used after `.`/`->` in OLD's body, or no ordinary
+    identifier in OLD's PS1-preprocessed unit (a member, tag or typedef name). Such a rename is a shared-header edit and
+    needs the whole-unit proof (m7-renamefm1fix6 review P3). A unit that does not preprocess is judged by the body alone."""
+    if not renames:
+        return []
+    found = {old_def[k + 1][1] for k in range(len(old_def) - 1) if old_def[k][1] in (".", "->") and old_def[k + 1][0] == "id"}
+    try:
+        _, toks = preprocessed_unit(before, old_path)
+    except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+        toks = ()
+    if toks:
+        ordinary, present = name_kinds(toks), {t[1] for t in toks if t[0] == "id"}
+        found |= {a for a in renames if a in present and a not in ordinary}
+    return sorted(a for a in renames if a in found)
+
+
 def body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name, base):
     """(sym renames, rewrite, hint) of one post-promotion commit: the [sym] renames to apply, a proven rewrite (old, new, note) or
     None, and the reason a rename-shaped edit got no shared-header proof (None otherwise)."""
@@ -780,6 +845,13 @@ def body_change(subject, old_def, new_def, old_text, text, old_path, path, paren
         return {}, (old_def, new_def, f"shared-header rename at {commit[:12]}: {names}"), None
     hint = f"no shared-header rename proof at {commit[:12]}: {why}; split the rename into its own commit" if why else None
     renames = sym_renames(subject, old_def, new_def, old_text, text, old_path, path, parent, commit)
+    shared_names = sym_shared_names(renames, old_def, old_path, before)
+    if shared_names:
+        # m7-renamefm1fix6 review P3: a member, tag or typedef name is declared in a shared header, so its rename needs the
+        # whole-unit proof above; the [sym] default-name exception never covers it.
+        return {}, None, (f"no shared-header rename proof at {commit[:12]}: {why or 'none'}; the [sym] default-name exception "
+                          f"does not cover the member, tag or typedef name(s) {', '.join(shared_names)}; split the rename into "
+                          "its own commit")
     if renames or old != name:
         return renames, None, hint
     # The path history skips commits that only changed headers. Use the real parent on the selected lineage.
