@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, request bytes and values derived by hand from the asm. */
-/* Coverage of `func_80063C30` (src/main/game_80063BA8.c, FUNCTIONAL: its active byte D_800987B0[0] is a separate lui+lb in the original, which no defined C
- * reproduces). It steps the two-phase request in the block at D_800987B0 (+0 active, +1 flags, +2 phase, +4/+5 the arguments of func_80053A08) on the first player's record:
+/* Coverage of `func_80063C30` (src/main/game_80063BA8.c, MATCHING since m7-ubfree2 with D_800987B0 absolute, the D1 amendment of 2026-11-19; the test is
+ * kept). It steps the two-phase request in the block at D_800987B0 (+0 active, +1 flags, +2 phase, +4/+5 the arguments of func_80053A08) on the first player's record:
  *   - active byte 0 (a signed lb): nothing happens; phase (a signed lb) 0 / 1 / 2 / 3 select the four steps, any other value does nothing;
  *   - phase 0: record +9 = 0x10, +0xA = 0, +0x184 = 0 (a word), +0x44D = 0, phase = 1, func_80053A08(+4, +5), then +0x449 = 1 when flag 0x10;
  *   - phase 2: +0x184 = 0, +0x44D = 0, phase = 3, func_80053A08(+4, +5);
