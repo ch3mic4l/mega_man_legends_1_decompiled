@@ -2527,31 +2527,92 @@ def _norm_parts(text):
     return re.sub(r"\[\s*(0[xX][0-9A-Fa-f]+|\d+)\s*\]", one, re.sub(r"\s+", "", text))
 
 
-def _unset_parts(body, lc, set_lvalues):
-    """[(pos, `name.part`)] of the members / constant-index elements of a local record or array that the body reads but never
-    sets (no store to that part, no store to the whole local, no address taken, no initializer, no initializer macro on it)."""
+_RMW = r"(?:\+\+|--|<<=|>>=|[-+*/%&|^]=)"
+
+
+def _split_stmt_end(body, pos):
+    """The end of the statement (or `for` clause) holding body[pos]: the next `;`, else the body's end."""
+    end = body.find(";", pos)
+    return len(body) if end < 0 else end
+
+
+def _unset_uses(body, lc, init_sets, decl=None):
+    """[(pos, text, why)] of the uses of local `lc` in a FAKEMATCH(ps1-split) body that the split rule refuses (fix3: refuse,
+    don't extend). Each textual use of the local, in order, is one of:
+    - a set: a plain `=` store of the whole local or of a whole member / constant-index element (it takes effect at the end of
+      its statement, so `p.vy = p.vy + 1` reads first), the declaration's initializer (or a `static` local), an initializer split
+      macro's first argument (`init_sets`: (pos, lvalue)), or an address taken (`&p`, `&p.vx`, an array name passed bare: the
+      callee may store through it);
+    - a read: any other use; a compound assignment or an increment (`+=`, `|=`, `++`, ...) is a read (then a set);
+    - unclassified: a member or element through a variable index (`w[i]`), anything else the scan cannot name: a finding.
+    A read of a part (or of the whole local) that no earlier set covers is a finding. Pointer locals are tracked whole only.
+    `decl` is the declaration statement's (start, end) in `body`: its first use of the name is the declarator."""
     name = re.escape(lc.name)
-    if lc.init or lc.addr or lc.name in set_lvalues:
-        return []                                   # (a member's read-modify-write is a `modify` of the local: judged per part below)
-    if re.search(r"(?<![\w.>])" + name + r"\s*(?:=(?!=)|\[\s*[A-Za-z_(])", body):
-        return []                                   # a whole store, or an element through a variable index: any part may be set
-    reads, written = [], set()
-    for m in re.finditer(r"(?<![\w.>])" + name + r"\s*(" + _PART + r")", body):
-        part = _norm_parts(m.group(1))
-        key = lc.name + part
+    parts_ok = lc.is_arr or not lc.is_ptr
+    whole_set = None                                # position from which every part counts as set
+    part_set = {}                                   # part -> earliest set position
+    out = []
+    if lc.init or "static" in (lc.quals or "").split():
+        return []
+    for pos, lv in init_sets:
+        if lv == lc.name:
+            whole_set = pos if whole_set is None else min(whole_set, pos)
+        elif lv.startswith(lc.name) and re.fullmatch(_PART + "+", lv[len(lc.name):]):
+            part_set[lv[len(lc.name):]] = min(part_set.get(lv[len(lc.name):], pos), pos)
+    skip = {pos for pos, _ in init_sets}            # the initializer macro's own argument is its set, not a read
+
+    def is_set(part, pos):
+        if whole_set is not None and whole_set < pos:
+            return True
+        if part is None:
+            return False
+        return any(p < pos for k, p in part_set.items() if part == k or part.startswith(k))
+
+    uses, declared = [], False
+    for m in re.finditer(r"(?<![\w.>])" + name + r"\b", body):
         before, after = body[:m.start()].rstrip(), body[m.end():]
-        last = re.search(r"([A-Za-z_]\w*)$", before)
-        if last and last.group(1) not in ("return", "sizeof", "case", "else", "do"):
-            continue                                # the declaration (`s32 w[4];`, `StgPos p`)
-        if re.match(r"\s*(?:" + _PART + r")*\s*(?:\+\+|--|[-+*/%&|^]=|<<=|>>=)", after) or before.endswith(("++", "--")):
-            if key not in set_lvalues:              # a read-modify-write reads the old value: a read, never a set (fix2 review 3)
-                reads.append((m.start(), part))
-        elif (re.match(r"\s*(?:" + _PART + r")*\s*=(?!=)", after)
-                or (before.endswith("&") and not before.endswith("&&"))):
-            written.add(part)
-        elif key not in set_lvalues:
-            reads.append((m.start(), part))
-    return [(pos, lc.name + part) for pos, part in reads if part not in written and lc.name + part not in set_lvalues]
+        if decl is not None:
+            if not declared and decl[0] <= m.start() < decl[1]:
+                declared = True
+                continue                            # the declarator (`s32 w[4];`, `StgFx *e;`)
+        else:
+            last = re.search(r"([A-Za-z_]\w*)$", before)
+            if last and last.group(1) not in ("return", "sizeof", "case", "else", "do"):
+                continue                            # the declaration (`s32 w[4];`, `StgPos p`)
+        if re.search(r"\bsizeof\s*\(?\s*$", before):
+            continue                                # sizeof reads no value
+        uses.append(m)
+    for m in uses:
+        before, after = body[:m.start()].rstrip(), body[m.end():]
+        chain = re.match(r"(?:\s*" + _PART + r")*", after).group(0) if parts_ok else ""
+        rest = after[len(chain):]
+        if parts_ok and re.match(r"\s*\[", rest):
+            out.append((m.start(), lc.name + re.sub(r"\s+", "", chain + rest[:rest.find("]") + 1]),
+                        "uses a member or element through a variable index, which the split rule cannot classify"))
+            continue
+        part = _norm_parts(chain) or None
+        text = lc.name + (part or "")
+        if m.start() in skip:
+            continue
+        addr = before.endswith("&") and not before.endswith("&&")
+        if addr or (lc.is_arr and not part and not re.match(r"\s*(?:=(?!=)|" + _RMW + ")", rest)):
+            if part:
+                part_set.setdefault(part, m.start())
+            elif whole_set is None:
+                whole_set = m.start()
+            continue
+        rmw = re.match(r"\s*" + _RMW, rest) or before.endswith(("++", "--"))
+        store = not rmw and re.match(r"\s*=(?!=)", rest)
+        if store:
+            end = _split_stmt_end(body, m.end())
+            if part:
+                part_set[part] = min(part_set.get(part, end), end)
+            elif whole_set is None:
+                whole_set = end
+            continue
+        if not is_set(part, m.start()):
+            out.append((m.start(), text, "a read-modify-write reads it before any set" if rmw else "reads it before any set"))
+    return out
 
 
 def split_hits(fn, macros, with_ub=True, inits=frozenset()):
@@ -2559,7 +2620,8 @@ def split_hits(fn, macros, with_ub=True, inits=frozenset()):
     the UB-class sites of ub_sites, the hand casts of SPLIT_CASTS, a local (or a member / constant-index element of a local record or
     array) read but never set, and a body that calls no split macro at all. Only an initializer macro (`inits`, fakematch.split_initializers:
     its PC branch assigns its first argument) sets the exact lvalue it names; a read macro's arguments are reads (r2 review 3).
-    Limits: textual; any store to a part anywhere in the body counts as setting it (no order)."""
+    Uses are taken in text order (_unset_uses): a set must come before the read; a read-modify-write is a read; a use the scan
+    cannot classify is a finding (fix3: refuse, don't extend)."""
     body = fn.src.lit[fn.lo:fn.hi]
     out = [(line, site, f"holds the UB-class form {cls} ({msg}) outside a split macro")
            for line, cls, site, msg in (ub_sites(fn) if with_ub else ())]
@@ -2568,20 +2630,24 @@ def split_hits(fn, macros, with_ub=True, inits=frozenset()):
             out.append((fn.src.line(fn.lo + m.start()), re.sub(r"\s+", " ", m.group(0)),
                         f"holds a hand cast, {what}: the cast belongs in a split macro's PS1 branch"))
     calls = [m for m in re.finditer(r"(?<![\w.])([A-Z][A-Z0-9_]*)\s*\(", body) if m.group(1) in macros]
-    set_lvalues = set()
+    init_sets = []                                  # (pos of the first argument, lvalue) of each initializer macro call
     for m in calls:
         if m.group(1) in inits:
             args = _macro_args(body, m.end() - 1)
             if args and args[0]:
-                set_lvalues.add(_norm_parts(args[0]))
+                arg0 = re.match(r"\s*", body[m.end():]).end() + m.end()
+                init_sets.append((arg0, _norm_parts(args[0])))
     msg = "an unset local goes through a split macro that initializes it (PS1 leaves the store out, PC sets the value)"
     for lc in fn.locals:
-        if lc.init or lc.writes or lc.modifies or lc.addr or not lc.reads or lc.name in set_lvalues:
-            if lc.reads and (lc.is_arr or not lc.is_ptr):
-                for pos, part in _unset_parts(body, lc, set_lvalues):
-                    out.append((fn.src.line(fn.lo + pos), part, f"reads `{part}`, which is never set: {msg}"))
-            continue
-        out.append((fn.line_of(lc.reads[0]), lc.name, f"reads the local `{lc.name}`, which is never set: {msg}"))
+        s0, _, t0 = fn.stmts[lc.stmt_idx]
+        decl = (s0 - fn.lo, s0 - fn.lo + len(t0))
+        for pos, text, why in _unset_uses(body, lc, init_sets, decl):
+            if "cannot classify" in why:
+                out.append((fn.src.line(fn.lo + pos), text, f"`{text}` {why}: set each part by a plain `=` store or {msg}"))
+            elif text == lc.name:
+                out.append((fn.src.line(fn.lo + pos), text, f"reads the local `{text}`, which is never set ({why}): {msg}"))
+            else:
+                out.append((fn.src.line(fn.lo + pos), text, f"reads `{text}`, which is never set ({why}): {msg}"))
     if not calls:
         out.append((fn.src.line(fn.lo), fn.name, "calls no ps1-split macro (the class names a macro of the record's header or include/ps1ops.h)"))
     return sorted(set(out))

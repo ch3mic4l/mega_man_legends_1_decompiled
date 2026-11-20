@@ -69,9 +69,10 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
   The marker is `/* FAKEMATCH(ps1-split[, <other classes>], edited body): ... */`, the functest stays registered and passes (it runs
   the PC branch). The body holds **no hand cast**: no access through a pointer cast (`*(T *)&x`, `*(T *)(p + K)`, T not
   char/void; also through a named pointer local, `*(T *)p`), no scalar pointer cast of an address (`(u32 *)&x`, a width view), no
-  D14/D16/`cast-read` site and no local, record member or constant-index element read but never set (only an initializer macro such
-  as `PS1_RESIDUE` sets the exact lvalue it names; a read macro's arguments are reads), and calls at least one (devicelint D17,
-  `tools/fakematch.py --check`). A typed sub-record view
+  D14/D16/`cast-read` site and no local, record member or constant-index element read before it is set (in text order, a set is a
+  plain `=` store of the whole local or member, an address taken, or an initializer macro such as `PS1_RESIDUE` on the exact lvalue;
+  a compound assignment or `++`/`--` is a read; a read macro's arguments are reads; a use the scan cannot classify, such as `w[i]`,
+  is a finding), and calls at least one (devicelint D17, `tools/fakematch.py --check`). A typed sub-record view
   (`(StgSub *)((u8 *)r + K)`, `(SVECTOR *)&rec->pos`) is left to the view rulings. Macros so far (`include/ps1ops.h`):
   `PS1_GET_HALF_PAIR_WORD`, `PS1_GET_BYTE_QUAD_WORD`, `PS1_OR_HALF_PAIR_WORD`, `PS1_GET_WORD_HI_S16`, `PS1_GET_WORD_HI_U16`,
   `PS1_AND_WORD_LO_U16`, `PS1_OR_WORD_VIA` (an OR into a declared word through a base the original formed earlier: PC uses the

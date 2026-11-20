@@ -600,6 +600,19 @@ def test_split_acceptance_a_hand_cast_is_rejected_and_the_macro_form_accepted(tm
     # an octal subscript names the same element as its decimal spelling (fix2 review 4)
     ("    s16 w[4];\n\n    w[3] = 1;\n    rec->f40 = T_GET_WORD(w[3], w[02]);\n", "reads `w[2]`, which is never set"),
     ("    s16 w[4];\n\n    w[2] = 1;\n    rec->f40 = T_GET_WORD(w[2], w[03]);\n", "reads `w[3]`, which is never set"),
+    # a read-modify-write is the only read of an unset member, with no later read of it (fix3 review 1)
+    ("    SVECTOR p;\n\n    p.vy++;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n", "reads `p.vy`, which is never set"),
+    ("    SVECTOR p;\n\n    ++p.vy;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n", "reads `p.vy`, which is never set"),
+    ("    SVECTOR p;\n\n    p.vy += 1;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n", "reads `p.vy`, which is never set"),
+    # rule: a compound assignment or an increment of a whole scalar local is a read
+    ("    s32 v;\n\n    v |= 1;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n", "reads the local `v`, which is never set"),
+    ("    s32 v;\n\n    v--;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n", "reads the local `v`, which is never set"),
+    # rule: the plain store must come before the read (text order; `x = x + 1` reads first)
+    ("    SVECTOR p;\n\n    rec->f40 = T_GET_WORD(p.vx, rec->f46);\n    p.vx = 1;\n", "reads `p.vx`, which is never set"),
+    ("    s32 v;\n\n    v = v + 1;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n", "reads the local `v`, which is never set"),
+    ("    SVECTOR p;\n\n    p.vx = p.vx + 1;\n    rec->f40 = T_GET_WORD(p.vx, rec->f46);\n", "reads `p.vx`, which is never set"),
+    # rule: what the scan cannot classify is a finding (an element through a variable index)
+    ("    s16 w[4];\n    s32 i = 2;\n\n    w[i] = 1;\n    rec->f40 = T_GET_WORD(w[2], rec->f46);\n", "which the split rule cannot classify"),
 ])
 def test_split_body_findings(tmp_path, body, shows):
     _split_repo(tmp_path, body)
@@ -626,6 +639,13 @@ def test_split_residue_initializer_on_the_member_passes(tmp_path):
     "    SVECTOR p;\n\n    p.vx = 1;\n    p.vy = 0;\n    p.vy += 1;\n    rec->f40 = T_GET_WORD(p.vx, p.vy);\n",
     "    s16 w[4];\n\n    w[03] = 1;\n    w[2] = 1;\n    rec->f40 = T_GET_WORD(w[3], w[2]);\n",
     "    s16 w[4];\n\n    w[3] = 1;\n    T_UNSET(w[02], 0);\n    rec->f40 = T_GET_WORD(w[03], w[2]);\n",
+    # the controls of fix3 review 1: the member set by a plain store before its read-modify-write, with no later read
+    "    SVECTOR p;\n\n    p.vy = 0;\n    p.vy++;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n",
+    "    SVECTOR p;\n\n    p.vy = 0;\n    ++p.vy;\n    p.vy += 1;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n",
+    # a scalar set before its increment, a whole local set before its member read, an address taken before the read
+    "    s32 v;\n\n    v = 0;\n    v++;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46) + v;\n",
+    "    SVECTOR p;\n\n    p = h();\n    rec->f40 = T_GET_WORD(p.vx, p.vy);\n",
+    "    SVECTOR p;\n\n    g(&p);\n    rec->f40 = T_GET_WORD(p.vx, p.vy);\n",
 ])
 def test_split_set_members_pass(tmp_path, body):
     _split_repo(tmp_path, body)
