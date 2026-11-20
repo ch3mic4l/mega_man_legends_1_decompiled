@@ -645,6 +645,16 @@ def test_split_registry_problem_fails_the_check(tmp_path):
      {"T_A": "alias cycle", "T_B": "alias cycle"}),
     # a split with a PC branch only
     ("/* ps1-split macros: T_PC (test) */\n#ifdef VERSION_PC\n#define T_PC(x) (x)\n#endif\n", {"T_PC": "no PS1 definition"}),
+    # arms that differ only in formatting: the same tokens, the same width cast (fix2 review 1)
+    ("/* ps1-split macros: T_FMT (test) */\n#ifdef VERSION_PC\n#define T_FMT(x) ( *(u32 *)&(x) )\n#else\n"
+     "#define T_FMT(x) (*(u32 *)&(x))\n#endif\n", {"T_FMT": "identical arms"}),
+    # a same-arm alias that calls itself beside a valid split (fix2 review 2: a self-edge)
+    ("/* ps1-split macros: T_SELF (test) */\n#define T_SELF(x) (T_SELF(x) + T_GET_WORD(x, x))\n",
+     {"T_SELF": "alias cycle on PS1 (T_SELF -> T_SELF)"}),
+    # two macros with differing arms that call each other on PC only (fix2 review 2)
+    ("/* ps1-split macros: T_P, T_Q (test) */\n#ifdef VERSION_PC\n#define T_P(x) (T_Q(x) + 1)\n#define T_Q(x) (T_P(x) + 2)\n"
+     "#else\n#define T_P(x) (*(u32 *)&(x))\n#define T_Q(x) (*(u16 *)&(x))\n#endif\n",
+     {"T_P": "alias cycle on PC (T_P -> T_Q -> T_P)", "T_Q": "alias cycle on PC (T_Q -> T_P -> T_Q)"}),
 ])
 def test_split_registry_resolves_the_active_definitions(tmp_path, header, bad):
     inc = tmp_path / "include"

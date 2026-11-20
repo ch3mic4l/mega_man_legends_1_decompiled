@@ -224,9 +224,13 @@ def _split_registry(include_dir):
         ps1, pc = (_mode_defs(path, include_dir, m).get(name) for m in ("ps1", "pc"))
         if ps1 is None or pc is None:
             return "no " + ("PS1" if ps1 is None else "PC") + " definition when preprocessed"
-        if ps1 != pc:
+        for mode in ("ps1", "pc"):                  # a macro that reaches itself in either mode stays unexpanded (fix2 review 2)
+            loop = _call_cycle(name, mode, path)
+            if loop:
+                return f"an alias cycle on {'PS1' if mode == 'ps1' else 'PC'} (" + " -> ".join(loop) + ")"
+        if _def_tokens(ps1) != _def_tokens(pc):     # tokens, not spelling: formatting alone is no split (fix2 review 1)
             return None
-        targets = [o for o in reg if o != name and re.search(r"\b" + o + r"\s*\(", ps1[1])]
+        targets = [o for o in reg if o != name and o in _called(ps1)]
         if not targets:
             return "the same definition on PS1 and PC (identical arms, no split) and no registered macro called (not an alias)"
         for t in targets:
@@ -235,7 +239,44 @@ def _split_registry(include_dir):
                 return f"an alias of {t}, which has no valid split: {why}" if "cycle" not in why else why
         return None
 
+    def body_of(n, mode, path):
+        d = _mode_defs(path, include_dir, mode).get(n)
+        if d is None and n in home:
+            d = _mode_defs(home[n], include_dir, mode).get(n)
+        return d
+
+    def _call_cycle(name, mode, path):
+        """The call chain from `name` back to a macro already on it (a self-edge included), following the function-like
+        macros each active definition calls in this mode, or None."""
+        def walk(n, chain):
+            d = body_of(n, mode, path)
+            if d is None:
+                return None
+            full = (*chain, n)
+            for t in _called(d):
+                if t in full:
+                    return [*full[full.index(t):], t]
+                loop = walk(t, full)
+                if loop:
+                    return loop
+            return None
+        return walk(name, ())
+
     return {name: (rel(home[name]), resolve(name, ())) for name in reg}
+
+
+def _def_tokens(d):
+    """A macro definition (params, body) as tokens: the parameter list and the replacement list's tokens with comments and
+    whitespace dropped, literals and operators kept whole (`( *(u32 *)&(x) )` and `(*(u32 *)&(x))` are one definition)."""
+    return (d[0], tuple(m.group(0) for m in LEX_RE.finditer(d[1]) if m.lastgroup not in ("ws", "com", "cont")))
+
+
+def _called(d):
+    """The names a macro definition's replacement list calls (`NAME (`), its own parameters left out."""
+    params = set(d[0].split(","))
+    toks = [m for m in LEX_RE.finditer(d[1]) if m.lastgroup not in ("ws", "com", "cont")]
+    return [a.group(0) for a, b in zip(toks, toks[1:])
+            if a.lastgroup == "id" and b.group(0) == "(" and a.group(0) not in params]
 
 
 @functools.lru_cache(maxsize=None)
