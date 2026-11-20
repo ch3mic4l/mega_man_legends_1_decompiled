@@ -7,7 +7,7 @@
 # cd:32+K as cd:61+ and cd:62+(K+6): CD read index +30, every cd:62 press 6 passes later, which takes no flyer hit at doors 1 and 2
 # and picks up an energy drop: 55 -> 52 -> 68 -> 56), then doorroute.py walk live from pass 40400 to the intro wall (479, -817),
 # CIRCLE facing 3176 (segroute15's legs). Intro and arena entry: seg_stage8_arena's cd:63..cd:69+18 presses (START / Special Items /
-# Energy Canteen / Yes: life 56 -> 96, the canteen's (life & 0xF0) + 3 * 16, Start_choice_refill_life).
+# Energy Canteen / Yes: life 56 -> 96, the canteen's (life & 0xF0) + 3 * 16, func_8005F3D0).
 # Phase 1 (doorroute.py walk live from pass 45074): WAIT 5 decisions, then FIGHT with L1+R2+TRIANGLE every 6 passes (the beam sweep);
 # 16 variants tried (L1/R1, delays 0..7), this one ends phase 1 with 32 (96 84 72 56 44 32). Phase 2 (walk live from pass 47790, the
 # return to area 15): KITE near 1500, turn 700, TRIANGLE held; 17 variants tried, the others die. The boss's HUD life goes to 0, the
