@@ -179,9 +179,9 @@ def final_state_reads(monkeypatch, state, active):
 
 
 @pytest.mark.parametrize("state, active", [
-    pytest.param("paused", False, marks=gap(G6), id="unknown-inactive"),
-    pytest.param("paused", True, marks=gap(G6), id="unknown-active"),
-    pytest.param("failed", True, marks=gap(G6), id="terminal-but-active"),
+    pytest.param("paused", False, id="unknown-inactive"),
+    pytest.param("paused", True, id="unknown-active"),
+    pytest.param("failed", True, id="terminal-but-active"),
 ])
 def test_an_unrecognized_final_state_keeps_the_run_folder(fenv, capsys, monkeypatch, state, active):
     """permsweep1fix3 P3: only a recognized terminal state (cancelled, failed, lost) with no active flag lets the cleanup delete."""

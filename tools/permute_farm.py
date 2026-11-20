@@ -75,6 +75,7 @@ FILES = ("base.c", "compile.sh", "settings.toml", "target.o")
 MAXBYTES = 4 << 20
 MAX_CORES = 16
 WAIT_SECS = 300
+FINAL_DELETABLE = frozenset(("cancelled", "failed", "lost"))      # the terminal states after which cleanup() may delete a rescued run's folders
 STALE_RUN_SECS = 12 * 3600
 RESULT_KEEP_SECS = 14 * 86400         # a run folder whose job has ended (pkg/job.txt) stays this long for `--collect`
 JOB_RE = re.compile(r"^[0-9a-z]{6,12}$")
@@ -511,7 +512,7 @@ class Run:
         """After a signal whose rescue() found the job still active (or ended another way): the job may have ended `done` since that read (it finished
         before cleanup()'s cancel reached it, so that cancel had nothing to do). Its state is read again here, after the cancel and before anything is
         deleted: `done`, a record that cannot be read, an active state or a job the records no longer show keep the run folders for `--collect` (`kept_done`); only a job
-        the farm shows ended another way (cancelled, failed, lost) lets cleanup() delete them."""
+        the farm shows ended another way (cancelled, failed, lost: FINAL_DELETABLE) with no active flag lets cleanup() delete them; an unknown state keeps them too."""
         try:
             rec = self.record(self.job)
         except ff.FarmError as e:
@@ -519,10 +520,20 @@ class Run:
             self.say(f"interrupted; job {self.job}'s final state cannot be read ({e}): its run folder stays for `--collect`: {collect_line(self.a, self.job)}")
             return
         st = rec.get("state")
-        if st == "done" or not st or st in ff.FARM_ACTIVE:
-            self.keep = self.kept_done = True
-            why = {"done": "ended done after the signal", None: "is not in the farm's records"}.get(st or None, f"is still {st} by its record")
-            self.say(f"interrupted; job {self.job} {why}: its run folder stays for `--collect`: {collect_line(self.a, self.job)}")
+        if st in FINAL_DELETABLE and not rec.get("active"):
+            return
+        # anything else keeps the folders (m7-checkhard2, permsweep1fix3 P3): done, no record, an active state or flag, or a state this
+        # client does not know (it proves nothing about the result's safety)
+        self.keep = self.kept_done = True
+        if st == "done":
+            why = "ended done after the signal"
+        elif not st:
+            why = "is not in the farm's records"
+        elif st in ff.FARM_ACTIVE:
+            why = f"is still {st} by its record"
+        else:
+            why = f"has the state {st!r}{' (marked active)' if rec.get('active') else ''}, not a recognized terminal state"
+        self.say(f"interrupted; job {self.job} {why}: its run folder stays for `--collect`: {collect_line(self.a, self.job)}")
 
     def cleanup(self):
         """Cancel this run's active job, delete the run folder, check it is gone. Returns a list of problems."""
