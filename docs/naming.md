@@ -593,6 +593,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80063C30` | `Player_step_request` (proposed) | func | behaviour: starts each half of the posted request on the first player, waits on the message flags and applies the completion flags. FUNCTIONAL, with a registered equivalence fixture and caller in decomp's `game_800155A4.c`. Lane6's `34da81314` owns the current change to the request handler, so the local names stay as they are. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x80063F28` | `Screen_fx_stop` (proposed) | func | behaviour: stops one screen effect or clears all four slots and notifies the sound/effect handler when a slot had started; callers include decomp's `game_8005ECE0.c`. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x80063EF0` | `Screen_fx_clear_slots` (proposed) | func | behaviour: clears all three words in each screen effect slot; callers include decomp's `game_800155A4.c`. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x8004441C` | `Stage_fade_step` (proposed) | func | behaviour: the effect-step table drives the record's fade counter, grey colour and rotated scale, advancing the state on completion. Existing FUNCTIONAL proposal retained. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x80043F70` | `StgFx_init_effect` | func | behaviour: handler 0 in the stage-effect dispatcher `func_80043F34` initializes the fade rates and matrix, selects the starting mode and advances the 0x48-byte record to step 1. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x800441CC` | `StgFx_step_effect` (proposed) | func | behaviour: handler 1 in `func_80043F34` runs the record's effect callback and either appends a near-object effect or updates the proximity counter. FUNCTIONAL, with a registered equivalence fixture. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
