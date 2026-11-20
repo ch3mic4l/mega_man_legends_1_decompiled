@@ -1684,6 +1684,7 @@ typedef void StgEntryFn(StgRec *, u32, s32);
 /* FAKEMATCH(D12, edited body): identical handler calls in the two arms of the state-byte test (F2, 2026-11-18 ruling). */
 void func_80107D40(StgRec *area) {
     if (area->state != 0) {
+        /* NEEDED (formlint): reread area->f09 x4 cached in a new local of the field's own type: 8 differing lines, size 96 -> 100 B; reread area->f0C x2 cached in a new local of the field's own type: 15 differing lines, size 96 -> 108 B. */
         PS1_FN(StgEntryFn, D_80117828[area->f09])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, area->f09 * 4);
     } else {
         PS1_FN(StgEntryFn, D_80117828[area->f09])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, area->f09 * 4);
