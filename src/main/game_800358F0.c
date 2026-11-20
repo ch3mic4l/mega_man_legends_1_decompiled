@@ -94,18 +94,18 @@ u32 Nearobj_pick_nearest(u8 *actor) {
             nearest_d2 = dist2;
         }
     }
-    if (D_80098568 != 0) {
-        D_80098568--;
+    if (Nearobj_switch_cooldown != 0) {
+        Nearobj_switch_cooldown--;
     }
     if (nearest_index >= 0) {
         id = D_800A2F48[nearest_index].link >> 24;
         if (id >= 0x80) {
             return 0;
         }
-        if (D_80098568 == 0 && id != D_80098564) {
-            D_80098568 = 0x18;
-            D_80098564 = id;
-        } else if (id != D_80098564) {
+        if (Nearobj_switch_cooldown == 0 && id != Nearobj_selected_id) {
+            Nearobj_switch_cooldown = 0x18;
+            Nearobj_selected_id = id;
+        } else if (id != Nearobj_selected_id) {
             return 0;
         }
         p = func_80036294(id);

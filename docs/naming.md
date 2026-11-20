@@ -593,6 +593,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80098568` | `Nearobj_switch_cooldown` | data | behaviour: Nearobj_pick_nearest sets 0x18 frames on a change, counts down and rejects a different candidate while nonzero; Nearobj_state_clear zeros it. |
+| `0x80098564` | `Nearobj_selected_id` | data | behaviour: Nearobj_pick_nearest holds the selected record's ID here for its switch cooldown; Nearobj_state_clear zeros it. |
 | `0x80063334` | `Dbg_menu_step_headgear` | func | behaviour: D_8008DBE0 slot 2; the two labels at D_8008DCF8 identify the headgear option; syncs f16A with sound entry selection. |
 | `0x80063604` | `Dbg_menu_step_pad_layout` | func | behaviour: D_8008DBE0 slot 3; D_8008DD18 has two layout rows and Actor_pad_masks_load applies the selected row. |
 | `0x80063058` | `Dbg_menu_step_normal_weapon` | func | behaviour: D_8008DBE0 slot 0; the two rows at D_8008DCD8 select the mode used for normal weapon dispatch at func_80042734. |

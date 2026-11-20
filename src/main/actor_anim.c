@@ -1004,8 +1004,8 @@ void Nearobj_state_clear(void) {
     D_8009A32E[0] = 0;
     D_8009A342[0] = 0;
     D_80098560 = 0;
-    D_80098564 = 0;
-    D_80098568 = 0;
+    Nearobj_selected_id = 0;
+    Nearobj_switch_cooldown = 0;
 }
 
 #ifdef NON_MATCHING
