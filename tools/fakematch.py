@@ -42,6 +42,7 @@ import difflib
 import functools
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -240,11 +241,10 @@ def _split_registry(include_dir):
 @functools.lru_cache(maxsize=None)
 def _mode_defs(path, include_dir, mode):
     """{macro: (params, body)} of the function-like macros active after preprocessing header `path` on PS1 or PC."""
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    import configure
     inc = "-I" + include_dir
     if mode == "ps1":
-        cpp = os.path.abspath(configure.CPP) if "/" in configure.CPP else configure.CPP
+        # configure.CPP's choice, without importing configure (make hygiene runs this tool under the system python3)
+        cpp = os.environ.get("MML_CPP") or next((c for c in ("mipsel-linux-gnu-cpp", "cpp-12") if shutil.which(c)), "mipsel-linux-gnu-cpp")
         cmd = [cpp, "-undef", "-nostdinc", inc, "-DVERSION_US", "-dM", "-E", path]
     else:
         cmd = ["gcc", inc, "-DVERSION_PC", "-DNON_MATCHING", "-dM", "-E", path]
