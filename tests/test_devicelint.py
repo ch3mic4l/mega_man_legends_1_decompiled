@@ -1940,10 +1940,29 @@ def test_d17_ps1_split_accepts_the_macro_form():
     ("    u32 *w = (u32 *)&a->f1D8;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + *w;", "a scalar pointer cast of an address"),
     ("    s32 v;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);\n    if (v) {\n        a->f04 = 1;\n    }", "never set"),
     ("    a->f04 = 1;", "calls no ps1-split macro"),
+    # r2 review 2: the wide access through a named byte-pointer local, beside a legitimate split call
+    ("    u8 *p = &a->f74;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);\n    a->f08 = *(u32 *)p;",
+     "an access through a pointer cast"),
+    # r2 review 3: a read macro's argument is a read, not an initialization (a whole local, and a member of a local record)
+    ("    s16 v;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(v, a->f1DA);", "reads the local `v`, which is never set"),
+    ("    StgPos p;\n\n    p.x = 1;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, p.y);", "reads `p.y`, which is never set"),
+    ("    s32 w[4];\n\n    w[0] = 1;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + w[3];", "reads `w[3]`, which is never set"),
 ])
 def test_d17_ps1_split_flags_what_is_left_by_hand(body, shows):
     hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
     assert hits and any(shows in h[3] for h in hits), hits
+
+
+def test_d17_ps1_split_residue_initializer_clears_the_member_finding():
+    # the promoted packet functions' shape: PS1_RESIDUE on the exact member, then the read macro over it
+    body = "    StgPos p;\n\n    p.x = 1;\n    PS1_RESIDUE(p.y);\n    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, p.y);"
+    assert rules(marked("ps1-split, edited body", body)) == []
+    body = "    s32 w[4];\n\n    w[0] = 1;\n    PS1_RESIDUE(w[3]);\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + w[3];"
+    assert rules(marked("ps1-split, edited body", body)) == []
+    # the initializer clears only the lvalue it names
+    body = "    StgPos p;\n\n    p.x = 1;\n    PS1_RESIDUE(p.z);\n    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, p.y);"
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert any("reads `p.y`" in h[3] for h in hits) and not any("`p.z`" in h[3] for h in hits), hits
 
 
 def test_d17_ps1_split_keeps_other_devices_flagged():

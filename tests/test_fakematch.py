@@ -579,7 +579,7 @@ def test_split_acceptance_a_hand_cast_is_rejected_and_the_macro_form_accepted(tm
                                                   "    rec->f40 = *(s32 *)&rec->f44 + T_GET_WORD(rec->f44, rec->f46);\n}\n")
     r = _check(tmp_path)
     assert r.returncode == 1, r.stdout + r.stderr
-    assert ("func_8010F9F4: FAKEMATCH(ps1-split) holds a hand cast, an access through a pointer cast (`*(T *)&x`, `*(T *)(p + K)`): "
+    assert ("func_8010F9F4: FAKEMATCH(ps1-split) holds a hand cast, an access through a pointer cast (`*(T *)&x`, `*(T *)(p + K)`, `*(T *)p`): "
             "the cast belongs in a split macro's PS1 branch: `*(s32 *)&`") in r.stdout
     assert "FAKEMATCH function holds an excluded UB-class form (cast-read" in r.stdout
 
@@ -591,6 +591,10 @@ def test_split_acceptance_a_hand_cast_is_rejected_and_the_macro_form_accepted(tm
     ("    s32 v;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n    if (v) {\n        rec->f48 = 1;\n    }\n",
      "reads the local `v`, which is never set"),
     ("    rec->f40 = rec->f44;\n", "calls no ps1-split macro"),
+    ("    u8 *p = &rec->f4C;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n    rec->f48 = *(u32 *)p;\n",
+     "an access through a pointer cast"),                                   # r2 review 2
+    ("    s16 v;\n    rec->f40 = T_GET_WORD(v, rec->f46);\n", "reads the local `v`, which is never set"),   # r2 review 3
+    ("    SVECTOR p;\n\n    p.vx = 1;\n    rec->f40 = T_GET_WORD(p.vx, p.vy);\n", "reads `p.vy`, which is never set"),
 ])
 def test_split_body_findings(tmp_path, body, shows):
     _split_repo(tmp_path, body)
@@ -601,6 +605,12 @@ def test_split_body_findings(tmp_path, body, shows):
 def test_split_unset_local_through_the_macro_and_an_alias_pass(tmp_path):
     _split_repo(tmp_path, "    s32 v;\n\n    T_UNSET(v, 0);\n    if (v) {\n        rec->f48 = 1;\n    }\n"
                           "    rec->f40 = T_ALIAS(rec->f44, rec->f46);\n")
+    r = _check(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_split_residue_initializer_on_the_member_passes(tmp_path):
+    _split_repo(tmp_path, "    SVECTOR p;\n\n    p.vx = 1;\n    T_UNSET(p.vy, 0);\n    rec->f40 = T_GET_WORD(p.vx, p.vy);\n")
     r = _check(tmp_path)
     assert r.returncode == 0, r.stdout + r.stderr
 

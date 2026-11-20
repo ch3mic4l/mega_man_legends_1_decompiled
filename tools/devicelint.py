@@ -2490,16 +2490,65 @@ _PTR_CAST = (r"\(\s*" + _CHARLIKE + r"(?:const\s+|volatile\s+)*(?:(?:unsigned|si
 _SCALAR_CAST = (r"\(\s*(?:const\s+|volatile\s+)*(?:(?:unsigned|signed)\s+)?(?:u16|s16|u32|s32|u64|s64|int|short|long|unsigned|signed|"
                 r"float|double)(?:\s+(?:int|long))?(?:\s+(?:const|volatile))?\s*\*+\s*\)")
 SPLIT_CASTS = [
-    (re.compile(r"(?<![\w)\]])\*\s*" + _PTR_CAST + r"\s*[&(]"), "an access through a pointer cast (`*(T *)&x`, `*(T *)(p + K)`)"),
+    # the operand may be an address (`&x`), an expression (`(p + K)`) or a named pointer local (`u8 *p = &rec->f74; *(u32 *)p`, r2 review 2)
+    (re.compile(r"(?<![\w)\]])\*\s*" + _PTR_CAST + r"\s*(?:[&(]|[A-Za-z_]\w*)"),
+     "an access through a pointer cast (`*(T *)&x`, `*(T *)(p + K)`, `*(T *)p`)"),
     (re.compile(r"(?:^|[=(,?:])\s*" + _SCALAR_CAST + r"\s*&", re.M), "a scalar pointer cast of an address (`(u32 *)&x`, a width view)"),
 ]
 
 
-def split_hits(fn, macros, with_ub=True):
+def _macro_args(text, pos):
+    """The top-level arguments (stripped text) of the call whose `(` is at text[pos]."""
+    depth, args, cur = 0, [], pos + 1
+    for i in range(pos, len(text)):
+        c = text[i]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+            if depth == 0:
+                args.append(text[cur:i])
+                break
+        elif c == "," and depth == 1:
+            args.append(text[cur:i])
+            cur = i + 1
+    return [re.sub(r"\s+", "", a) for a in args]
+
+
+_PART = r"(?:\.\s*\w+|\[\s*(?:0[xX][0-9A-Fa-f]+|\d+)\s*\])"
+
+
+def _unset_parts(body, lc, set_lvalues):
+    """[(pos, `name.part`)] of the members / constant-index elements of a local record or array that the body reads but never
+    sets (no store to that part, no store to the whole local, no address taken, no initializer, no initializer macro on it)."""
+    name = re.escape(lc.name)
+    if lc.init or lc.addr or lc.modifies or lc.name in set_lvalues:
+        return []
+    if re.search(r"(?<![\w.>])" + name + r"\s*(?:=(?!=)|\[\s*[A-Za-z_(])", body):
+        return []                                   # a whole store, or an element through a variable index: any part may be set
+    reads, written = [], set()
+    for m in re.finditer(r"(?<![\w.>])" + name + r"\s*(" + _PART + r")", body):
+        part = re.sub(r"\s+", "", m.group(1))
+        part = "[%d]" % int(part[1:-1], 0) if part.startswith("[") else part
+        key = lc.name + part
+        before, after = body[:m.start()].rstrip(), body[m.end():]
+        last = re.search(r"([A-Za-z_]\w*)$", before)
+        if last and last.group(1) not in ("return", "sizeof", "case", "else", "do"):
+            continue                                # the declaration (`s32 w[4];`, `StgPos p`)
+        if (re.match(r"\s*(?:" + _PART + r")*\s*(?:\+\+|--|[-+*/%&|^]=|<<=|>>=|=(?!=))", after)
+                or before.endswith(("++", "--")) or (before.endswith("&") and not before.endswith("&&"))):
+            written.add(part)
+        elif key not in set_lvalues:
+            reads.append((m.start(), part))
+    return [(pos, lc.name + part) for pos, part in reads if part not in written and lc.name + part not in set_lvalues]
+
+
+def split_hits(fn, macros, with_ub=True, inits=frozenset()):
     """[(line, text, message)] of the forms a FAKEMATCH(ps1-split) body may not hold outside a named split macro (fakematch.split_macros):
-    the UB-class sites of ub_sites, the hand casts of SPLIT_CASTS, a local read but never set (a split macro's first argument counts as
-    set: its PC branch sets it), and a body that calls no split macro at all. Limits: a struct local with one member never set is not
-    seen (only a local set nowhere)."""
+    the UB-class sites of ub_sites, the hand casts of SPLIT_CASTS, a local (or a member / constant-index element of a local record or
+    array) read but never set, and a body that calls no split macro at all. Only an initializer macro (`inits`, fakematch.split_initializers:
+    its PC branch assigns its first argument) sets the exact lvalue it names; a read macro's arguments are reads (r2 review 3).
+    Limits: textual; any store to a part anywhere in the body counts as setting it (no order)."""
     body = fn.src.lit[fn.lo:fn.hi]
     out = [(line, site, f"holds the UB-class form {cls} ({msg}) outside a split macro")
            for line, cls, site, msg in (ub_sites(fn) if with_ub else ())]
@@ -2507,13 +2556,21 @@ def split_hits(fn, macros, with_ub=True):
         for m in rx.finditer(body):
             out.append((fn.src.line(fn.lo + m.start()), re.sub(r"\s+", " ", m.group(0)),
                         f"holds a hand cast, {what}: the cast belongs in a split macro's PS1 branch"))
-    calls = [m for m in re.finditer(r"(?<![\w.])([A-Z][A-Z0-9_]*)\s*\(\s*([A-Za-z_]\w*)?", body) if m.group(1) in macros]
-    set_by_macro = {m.group(2) for m in calls if m.group(2)}
+    calls = [m for m in re.finditer(r"(?<![\w.])([A-Z][A-Z0-9_]*)\s*\(", body) if m.group(1) in macros]
+    set_lvalues = set()
+    for m in calls:
+        if m.group(1) in inits:
+            args = _macro_args(body, m.end() - 1)
+            if args and args[0]:
+                set_lvalues.add(re.sub(r"\[(0[xX][0-9A-Fa-f]+|\d+)\]", lambda d: "[%d]" % int(d.group(1), 0), args[0]))
+    msg = "an unset local goes through a split macro that initializes it (PS1 leaves the store out, PC sets the value)"
     for lc in fn.locals:
-        if lc.init or lc.writes or lc.modifies or lc.addr or not lc.reads or lc.name in set_by_macro:
+        if lc.init or lc.writes or lc.modifies or lc.addr or not lc.reads or lc.name in set_lvalues:
+            if lc.reads and (lc.is_arr or not lc.is_ptr):
+                for pos, part in _unset_parts(body, lc, set_lvalues):
+                    out.append((fn.src.line(fn.lo + pos), part, f"reads `{part}`, which is never set: {msg}"))
             continue
-        out.append((fn.line_of(lc.reads[0]), lc.name, f"reads the local `{lc.name}`, which is never set: an unset local goes through a "
-                                                      "split macro (PS1 leaves the store out, PC sets the value)"))
+        out.append((fn.line_of(lc.reads[0]), lc.name, f"reads the local `{lc.name}`, which is never set: {msg}"))
     if not calls:
         out.append((fn.src.line(fn.lo), fn.name, "calls no ps1-split macro (the class names a macro of the record's header or include/ps1ops.h)"))
     return sorted(set(out))
@@ -2528,7 +2585,7 @@ def split_sites(text, names, include_dir=None):
     out = {}
     for name in src.funcs:
         if name in names:
-            hits = split_hits(Fn(src, name, cbl), macros)
+            hits = split_hits(Fn(src, name, cbl), macros, inits=fakematch.split_initializers(include_dir or DEFAULT_INCLUDE))
             if hits:
                 out[name] = hits
     return out
@@ -2633,7 +2690,8 @@ def lint_source(old, new, include_dir=None, only=None):
                 hits.append((ln, name, "D17", "FAKEMATCH marker names no device class"))
             if fakematch.SPLIT in classes:
                 # ps1-split (user 2026-11-19, R1/R2): every access-width form and unset local goes through a named split macro.
-                for line, site, msg in split_hits(fn, fakematch.split_macros(include_dir or DEFAULT_INCLUDE), with_ub=False):
+                for line, site, msg in split_hits(fn, fakematch.split_macros(include_dir or DEFAULT_INCLUDE), with_ub=False,
+                                                  inits=fakematch.split_initializers(include_dir or DEFAULT_INCLUDE)):
                     hits.append((line, name, "D17", f"FAKEMATCH({fakematch.SPLIT}) {msg}: `{site}`"))
         out += hits
     if checked and re.search(r"^extern\b", src.lit, re.M):

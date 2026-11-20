@@ -255,6 +255,27 @@ def _mode_defs(path, include_dir, mode):
             for m in re.finditer(r"^#define (\w+)\(([^)]*)\) ?(.*)$", r.stdout, re.M)}
 
 
+@functools.lru_cache(maxsize=None)
+def split_initializers(include_dir):
+    """frozenset of the valid split macros that initialize their first argument: the PC definition assigns it (`((lv) = 0)`),
+    or calls an initializer with that argument first (an alias). devicelint counts only these as setting a local (r2 review 3)."""
+    reg = _split_registry(include_dir)
+    pcdef = {}
+    for name, (h, why) in reg.items():
+        if not why:
+            pcdef[name] = _mode_defs(os.path.join(os.path.dirname(include_dir.rstrip("/")), h), include_dir, "pc").get(name)
+    out = set()
+    for _ in range(len(pcdef) + 1):                 # aliases: a fixed point over the chain
+        for name, d in pcdef.items():
+            if not d or not d[0] or name in out:
+                continue
+            first = re.escape(d[0].split(",")[0])
+            if re.match(r"\(*\s*\(\s*" + first + r"\s*\)\s*=(?!=)", d[1]) or any(
+                    re.match(r"\(*\s*" + t + r"\s*\(\s*\(?\s*" + first + r"\s*\)?\s*[,)]", d[1]) for t in out):
+                out.add(name)
+    return frozenset(out)
+
+
 def split_macro_problems(include_dir):
     """[message] for each registered split macro that has no valid PS1/PC split (nor is an alias of one)."""
     return [f"{h}: {name}: registered as a ps1-split macro but not defined twice (a PS1 and a PC branch) nor as an alias: {why}"
