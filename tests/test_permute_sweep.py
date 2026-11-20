@@ -53,6 +53,8 @@ d = work / "nonmatchings" / func
 d.mkdir(parents=True, exist_ok=True)
 print(f"permute: {func} (main/game): permuter directory {d}", flush=True)
 job = f"jx{n:04d}{func[-1].lower()}"
+time.sleep(cfg.get("stage", 0))
+log({"job": func, "t": time.time()})
 print(f"permute_farm: job {job} submitted (8 cores, 1G, 60 s); waiting", file=sys.stderr, flush=True)
 t0 = time.time()
 while time.time() - t0 < cfg.get("sleep", 0.3) or (mode in ("slow", "unclean-slow") and not stop):
@@ -304,3 +306,34 @@ def test_bad_arguments(tmp_path, bad):
     argv = ([] if bad == [] else [str(tmp_path / "pool")]) + ["--ledger", str(tmp_path / "l.tsv")] + bad
     with pytest.raises(SystemExit):
         ps.parse(argv)
+
+
+def test_slots_hold_until_the_job_id(env):
+    env.write_pool(*[f"main:func_{i}" for i in range(4)])
+    env.cfg(modes={}, stage=0.3, sleep=0.1)
+    assert env.run("--prepare-slots", "1") == 0
+    start = {e["start"]: e["t"] for e in env.events() if "start" in e}
+    job = {e["job"]: e["t"] for e in env.events() if "job" in e}
+    assert len(start) == len(job) == 4
+    for f, t in start.items():                  # no other client is between its start and its job line when one starts
+        assert sum(1 for g in start if g != f and start[g] <= t < job[g]) == 0
+
+
+def test_adopts_a_live_client_from_a_dead_sweep(env):
+    import subprocess
+    env.write_pool("main:func_A")
+    env.cfg(modes={"func_A": "hit"}, sleep=0.8)
+    w = ps.Sweep.workdir(type("S", (), {"work": env.tmp / "work"})(), "main:func_A#1")
+    w.mkdir(parents=True)
+    with open(w / "client.log", "w") as log:
+        p = subprocess.Popen([sys.executable, str(env.bin / "client.py"), "func_A", "--workdir", str(w)], stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    led = ps.Ledger(env.ledger)
+    r = {k: "" for k in ps.FIELDS}
+    r.update(row="main:func_A#1", unit="main", func="func_A", seed="1", objunit="main/game", state="running", pid=str(p.pid), attempts="1")
+    led.rows[r["row"]] = r
+    led.save()
+    assert env.run() == 0
+    p.wait()
+    r = env.rows()["main:func_A#1"]
+    assert r["state"] == "done" and r["score"] == "0" and r["job"] == "jx0000a"
+    assert len(env.launches()) == 1                  # only the adopted client ran
