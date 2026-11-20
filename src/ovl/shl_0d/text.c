@@ -45,6 +45,11 @@ void Shl_initialize_segmented_beam(StgRec *rec) {
     u8 *row_byte;
 
     Nearobj_mask_clear(rec->f0D);
+    /* Byte 2 of the player's slot-0xD row (+0x55E; the per-slot rows of Player_work, actorhelpers.h), its declared field. The original forms
+     * this address right after Nearobj_mask_clear (lui/addiu 0x800B570E at +0x70, in a0) and holds it across the record stores to the load at
+     * +0xA4, then derives func_800375D4's argument from it (addiu -0x55E): the one-use pointer of D7 R1 (11-02/11-11), set once after the call
+     * with no call before its use. Set at the read instead it also matches, but not early; a direct field read is 8 lines off (score 675). */
+    row_byte = &((PL_WORK *)D_800B51B0)->f4F4.pad53D[0x21];
     rec->f08 = 1;
     rec->f09 = 0;
     rec->state = 0;
@@ -55,11 +60,6 @@ void Shl_initialize_segmented_beam(StgRec *rec) {
     rec->f0F = 0;
     rec->f00 |= 6;
     rec->f06 |= 0x20;
-    /* Byte 2 of the player's slot-0xD row (+0x55E; the per-slot rows of Player_work, actorhelpers.h), read as its declared field. The original
-     * forms this byte's address early in its own register (lui/addiu 0x800B570E at +0x6C, no call before the load) and derives the record's address
-     * for func_800375D4 from it (addiu -0x55E): the one-use pointer of the 11-11 D7 R1 ruling. A direct `pl->f4F4.pad53D[0x21]` read folds both
-     * into symbol references (8 lines off). */
-    row_byte = &((PL_WORK *)D_800B51B0)->f4F4.pad53D[0x21];
     variant = *row_byte;
     *((u8 *)rec + 0xBD) = 8; /* PS1-layout */
     *((u8 *)rec + 0xBE) = D_800D9260[variant]; /* PS1-layout */
