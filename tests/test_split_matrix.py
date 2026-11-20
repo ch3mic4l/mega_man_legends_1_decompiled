@@ -378,24 +378,24 @@ SCOPED = [
     scoped("scope/definition-elsewhere", False, "#define PL_BASE_FROM_F09(a, b) (a)\n",
            "defines PL_BASE_FROM_F09 outside its registered header include/plwork.h"),
     # C preprocessing rules for the wrapper scan (ps1split2fix2 review 1, t173)
+    # fixed in m7-checkhard1, was: ps1split2fix2 review 1 (fakematch 354): `//` inside a string literal starts a comment
     scoped("scope/string-with-slashes", False,
-           '#define OTHER(p, q) ((void)"https://example.invalid", PL_BASE_FROM_F09(p, q))\n', "macro OTHER's replacement list",
-           gap="ps1split2fix2 review 1 (fakematch 354): `//` inside a string literal starts a comment"),
+           '#define OTHER(p, q) ((void)"https://example.invalid", PL_BASE_FROM_F09(p, q))\n', "macro OTHER's replacement list"),
+    # fixed in m7-checkhard1, was: ps1split2fix2 review 1 (fakematch 354): a block comment across lines ends the directive early
     scoped("scope/block-comment-across-lines", False,
            "#define OTHER(p, q) /* a\n   b */ PL_BASE_FROM_F09(p, q)\nvoid use(void) {\n    g(OTHER(1, 0));\n}\n",
            "macro OTHER's replacement list",
-           gap="ps1split2fix2 review 1 (fakematch 354): a block comment across lines ends the directive early",
            pp={"pc": "g(((void)(0), (u8 *)(1)))"}),
-    scoped("scope/line-comment-continued", True, "// a note \\\n#define W PL_BASE_FROM_F09(1, 2)\n#ifdef W\n#error W\n#endif\nint z;\n",
-           gap="ps1split2fix2 review 1 (fakematch 354): a `//` comment ending in a backslash swallows the next line"),
+    # fixed in m7-checkhard1, was: ps1split2fix2 review 1 (fakematch 354): a `//` comment ending in a backslash swallows the next line
+    scoped("scope/line-comment-continued", True, "// a note \\\n#define W PL_BASE_FROM_F09(1, 2)\n#ifdef W\n#error W\n#endif\nint z;\n"),
+    # fixed in m7-checkhard1, was: ps1split2fix2 review 1 (fakematch 354, 380): a name split by a backslash-newline escapes the scan
     scoped("scope/name-split-by-splice", False,
            "#define OTHER(p, q) PL_BASE_\\\nFROM_F09(p, q)\nvoid use(void) {\n    g(OTHER(1, 0));\n}\n", "macro OTHER's replacement list",
-           gap="ps1split2fix2 review 1 (fakematch 354, 380): a name split by a backslash-newline escapes the scan",
            pp={"pc": "g(((void)(0), (u8 *)(1)))"}),
     scoped("scope/define-spacing", False, "  #  define\tOTHER(p, q) PL_BASE_FROM_F09(p, q)\n", "macro OTHER's replacement list"),
+    # fixed in m7-checkhard1, was: ps1split2fix2 review 1 (fakematch 380): the whole-word prefilter misses a name split by a backslash-newline
     scoped("scope/function-split-by-splice", False, "void other(u8 *pl, u8 *b) {\n    g(PL_BASE_\\\nFROM_F09(pl, b));\n}\n",
-           "other: uses PL_BASE_FROM_F09",
-           gap="ps1split2fix2 review 1 (fakematch 380): the whole-word prefilter misses a name split by a backslash-newline"),
+           "other: uses PL_BASE_FROM_F09"),
 ]
 
 
@@ -506,7 +506,7 @@ def _range_repo(tmp_path, committed, worktree):
     return _run(FAKEMATCH, tmp_path, "--check", "--range", "HEAD~1", "src")
 
 
-@pytest.mark.xfail(strict=True, reason="ps1split2fix2 review 2 (fakematch 376): the home is read from the working tree")
+# fixed in m7-checkhard1, was: ps1split2fix2 review 2 (fakematch 376): the home is read from the working tree
 def test_split_matrix_range_home_from_the_reviewed_revision_moved_in_worktree(tmp_path):
     # committed: registered and defined in include/plwork.h; working tree: the registration moved to include/new.h
     r = _range_repo(tmp_path, {"include/plwork.h": PLWORK},
@@ -515,7 +515,7 @@ def test_split_matrix_range_home_from_the_reviewed_revision_moved_in_worktree(tm
     assert r.returncode == 0, r.stdout + r.stderr
 
 
-@pytest.mark.xfail(strict=True, reason="ps1split2fix2 review 2 (fakematch 376): the home is read from the working tree")
+# fixed in m7-checkhard1, was: ps1split2fix2 review 2 (fakematch 376): the home is read from the working tree
 def test_split_matrix_range_home_from_the_reviewed_revision_registered_only_in_worktree(tmp_path):
     # committed: plwork.h registers it, other.h defines it again (a finding); the working tree registers it in other.h instead
     other = "#define PL_BASE_FROM_F09(a, b) (a)\n"
