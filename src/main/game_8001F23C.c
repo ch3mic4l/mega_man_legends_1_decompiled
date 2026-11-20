@@ -177,16 +177,16 @@ s32 func_8001F3C8(void) {
     return 0;
 }
 
-/* Queues the sound/CD entry `id` with Cd_enqueue_6, first running the pools' clean-up when `free_pool` is set and remembering the id as Game_work's second id
- * (D_800C1B7A) when `remember` is set. `id` is a halfword (the asm narrows the register for the store and the call). */
-void func_8001F580(s16 id, s32 free_pool, s32 remember) {
-    if (free_pool) {
+/* Queues the stage entry file with Cd_enqueue_6. With the corresponding flags set, frees entry-area pools first and records the ID at
+ * Game_work +0x6A. The halfword parameter agrees with the original's narrowing before the store and the call. */
+void func_8001F580(s16 sound_id, s32 free_entry_pools, s32 remember_entry) {
+    if (free_entry_pools) {
         Pool_free_below_entry_area();
     }
-    if (remember) {
-        D_800C1B7A[0] = id;
+    if (remember_entry) {
+        D_800C1B7A[0] = sound_id;
     }
-    Cd_enqueue_6(id);
+    Cd_enqueue_6(sound_id);
 }
 
 extern s8 D_800B531A[], D_800B5322[]; /* Player_work bytes (outside the gp window: []) */
@@ -437,8 +437,8 @@ extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addres
 extern u16 D_80098208, D_8009820A, D_8009820C, D_8009820E; /* four consecutive halfwords, set to the same value */
 /* MATCHING (m7-swfix19; was FUNCTIONAL, 6 lines off): each branch stores its own constant four times, and cc1 merges the two tails of stores
  * into one (the value in v0). One value local stored once (a ?:, if/else or a switch) keeps the value in a0 instead: 6 differing lines. */
-/* Sets the four halfwords to 0x67 while the Game_work byte at +0x52 is 6, else to 0x66. */
-void func_8001FB24(ObjHdr *h) {
+/* Sets sound file IDs for attract-demo entry indices 5 through 8 to 0x67 when the saved selector at Game_work +0x52 is 6, else to 0x66. */
+void func_8001FB24(ObjHdr *unused) {
     if (D_800C1B62[0] == 6) {
         D_8009820E = 0x67;
         D_8009820C = 0x67;
@@ -453,9 +453,9 @@ void func_8001FB24(ObjHdr *h) {
 }
 
 extern s16 D_80098212;
-/* Sets D_80098212 from the Game_work byte at +0x52 (signed, also read by the neighbouring setters of this group; the argument is unused): 0..5 gives 0x69, 6 and 7 give 0x6A, anything else (negative, 8 and up) 0x6B. */
-void func_8001FB54(ObjHdr *h) {
-    s32 value;
+/* Chooses Uptown's first entry file ID from the saved selector at Game_work +0x52: 0..5 gives 0x69, 6 and 7 give 0x6A, anything else (negative, 8 and up) 0x6B. */
+void func_8001FB54(ObjHdr *unused) {
+    s32 sound_id;
 
     switch (D_800C1B62[0]) {
     case 0:
@@ -464,40 +464,40 @@ void func_8001FB54(ObjHdr *h) {
     case 3:
     case 4:
     case 5:
-        value = 0x69;
+        sound_id = 0x69;
         break;
     case 6:
     case 7:
-        value = 0x6A;
+        sound_id = 0x6A;
         break;
     default:
-        value = 0x6B;
+        sound_id = 0x6B;
         break;
     }
-    D_80098212 = value;
+    D_80098212 = sound_id;
 }
 
 extern s16 D_80098236;
-/* Sets D_80098236 from the Game_work byte at +0x52 (signed, also read by the neighbouring setters of this group; the argument is unused): 0 and 1 give 0x76, 2..5 give 0x77, anything else 0x78. */
-void func_8001FB8C(ObjHdr *h) {
-    s32 value;
+/* Chooses the Clozer Woods sub-gate's first entry file ID from the saved selector at Game_work +0x52: 0 and 1 give 0x76, 2..5 give 0x77, anything else 0x78. */
+void func_8001FB8C(ObjHdr *unused) {
+    s32 sound_id;
 
     switch (D_800C1B62[0]) {
     case 0:
     case 1:
-        value = 0x76;
+        sound_id = 0x76;
         break;
     case 2:
     case 3:
     case 4:
     case 5:
-        value = 0x77;
+        sound_id = 0x77;
         break;
     default:
-        value = 0x78;
+        sound_id = 0x78;
         break;
     }
-    D_80098236 = value;
+    D_80098236 = sound_id;
 }
 
 extern s16 D_8009823A, D_8009823E, D_80098240; /* the first, third and fourth Lake Jyun entry file IDs */
@@ -553,9 +553,9 @@ void func_8001FC50(ObjHdr *unused) {
 }
 
 extern s16 D_8009825A;
-/* Sets D_8009825A from the Game_work byte at +0x52 (signed, also read by the neighbouring setters of this group; the argument is unused): 0..4 give 0x85, 5 gives 0x86, anything else 0x87. */
-void func_8001FCA4(ObjHdr *h) {
-    s32 value;
+/* Chooses the Boat Shop's first entry file ID from the saved selector at Game_work +0x52: 0..4 give 0x85, 5 gives 0x86, anything else 0x87. */
+void func_8001FCA4(ObjHdr *unused) {
+    s32 sound_id;
 
     switch (D_800C1B62[0]) {
     case 0:
@@ -563,16 +563,16 @@ void func_8001FCA4(ObjHdr *h) {
     case 2:
     case 3:
     case 4:
-        value = 0x85;
+        sound_id = 0x85;
         break;
     case 5:
-        value = 0x86;
+        sound_id = 0x86;
         break;
     default:
-        value = 0x87;
+        sound_id = 0x87;
         break;
     }
-    D_8009825A = value;
+    D_8009825A = sound_id;
 }
 
 extern s16 D_80098276;
