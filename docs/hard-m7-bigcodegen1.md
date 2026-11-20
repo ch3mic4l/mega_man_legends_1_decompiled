@@ -59,5 +59,21 @@ writes.
 - The brief allows the unset `vec[3]` only as the last difference. With the frame still
   differing, it is not the last, so no FAKEMATCH device was used.
 
-Permuter: not run. Both remaining differences are frame layout (the 16 B no instruction uses)
-and an unwritten word. A permuter randomizes expressions, and neither of those is one. The cap was lifted on 2026-11-19 21:10 and the decision was reconsidered then; it stands. No job ids.
+## Farm permuter (m7-bigcodegen1fix r1, 2026-11-19)
+
+The review asked for the runs (the permuter also mutates local declaration types). Five jobs
+started at once with `tools/permute_farm.py func_80038894 --time 1500s --cores 8 --where any`,
+each from its own start form. The permuter score is not the line count: the 26-line form scores
+150 and the 14-line form (frame only) 40.
+
+| Job | Start form | Base score | Best score | Iterations | What the best does |
+|---|---|---:|---:|---:|---|
+| ojhg6rkw | the committed 26-line form | 150 | 40 | 31,834 | moves `vec[3] = 0` after the `return` (dead: the unset-local form) |
+| ojieie6s | the committed 26-line form (second seed) | 150 | 40 | 56,320 | the same as ojhg6rkw |
+| ojix3xy3 | the 28-line form (speed as `if (speed < 0) speed = -speed`) | 370 | 180 | 55,925 | a copy of the speed through `total` |
+| ojj6e3bw | measure only: no `vec[3]` store (14 lines, frame only) | 40 | none better | 31,654 | - |
+| ojjfs0q0 | measure only: `s32 vec[8]` (8 relocation-name lines) | 40 | none better | 22,815 | - |
+
+No job scored 0. The best scores, 40, are what you get by not writing `vec[3]` (refused as an
+unset-local read, UB), and neither 40-score start got below 40: the frame (0x30 against 0x40)
+is beyond what the permuter can reach from these forms. The function stays FUNCTIONAL.
