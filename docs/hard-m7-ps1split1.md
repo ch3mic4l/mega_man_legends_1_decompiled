@@ -11,7 +11,7 @@ figure (`functriage4.tsv`, 2026-11-19) for a row not reached. Macros: `include/p
 | `st00:func_80112F70` | 160 | not reached | MATCH (triage4) | not reached in the time box; triage4: The exact store covers the declared MATRIX padding. The 11-10 refusal stands. |
 | `st0b:func_8010179C` | 200 | FUNCTIONAL (kept) | MATCH (historical) (triage4) | f24 is a real u32 field: the +0x24 read is the alias-class cast (Small Q4), not an access-width form a split macro covers |
 | `st05:func_8012B948` | 204 | FUNCTIONAL (kept) | MATCH (triage4) | the matching form reads through the mid-record extern D_800C1BA0 (D8) or indexes past Rec16[15]: scalar-extern / bound-overrun (R3, still refused) |
-| `st13:func_8010103C` | 248 | FAKEMATCH(ps1-split) | MATCH; functest PASS 20,608 checks | StgRec f4F4 (stored-lane [sym]), PS1_GET_WORD_HI_S16, STG_SET_HALF_PAIR_WORD, PS1_OR_HALF_PAIR_WORD; ps1-split, D7 |
+| `st13:func_8010103C` | 248 | FAKEMATCH(ps1-split) | MATCH; functest PASS 20,608 checks | StgRec f4F4 (stored-lane [sym]), PS1_GET_WORD_HI_S16, STG_SET_HALF_PAIR_WORD, PS1_OR_HALF_PAIR_WORD (since m7-ps1split1fix r1: PS1_OR_WORD_VIA on the declared f4F4, review finding 1); ps1-split, D7 |
 | `st14:func_8010BCD8` | 248 | FAKEMATCH(ps1-split) | MATCH; functest PASS 41,400 checks | STG_SET_HALF_PAIR, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16; classes ps1-split, D7 |
 | `st0e:func_80100BAC` | 252 | FUNCTIONAL (kept) | MATCH (triage4) | the 0x18-entry 0x4210 loop from +0x186 runs past f180[11]: bound-overrun (R3, still refused); the +0x15C/+0x22E stores alone would split |
 | `st14:func_8010E0B0` | 252 | FUNCTIONAL (kept) | MATCH (triage4) | st0e func_80100BAC's twin: the same f180[11] bound-overrun (R3, still refused) |
@@ -21,7 +21,7 @@ figure (`functriage4.tsv`, 2026-11-19) for a row not reached. Macros: `include/p
 | `st0a:func_80111680` | 264 | FAKEMATCH(ps1-split) | MATCH; functest PASS 1,755 checks | PS1_GET_WORD_HI_U16 (added), STG_SET_BYTE_PAIR_HALF; ps1-split, parked-const |
 | `st14:func_8010A02C` | 268 | FAKEMATCH(ps1-split) | MATCH; functest PASS 98,400 checks | PS1_GET_BYTE_QUAD_WORD; ps1-split, D7 |
 | `st1d:func_8010965C` | 268 | FAKEMATCH(ps1-split) | MATCH; functest PASS 98,400 checks | PS1_GET_BYTE_QUAD_WORD; ps1-split, D7 |
-| `st13:func_80103C20` | 268 | FAKEMATCH(ps1-split) | MATCH; functest PASS 33,600 checks (a `u32 *` to fEC first: 3 differing lines) | PS1_GET_WORD_HI_S16, STG_SET_HALF_PAIR_WORD, StgSubCC f20 (stored-lane [sym]); ps1-split, D7 |
+| `st13:func_80103C20` | 268 | FAKEMATCH(ps1-split) | MATCH; functest PASS 33,600 checks (a `u32 *` to fEC first: 3 differing lines) | PS1_GET_WORD_HI_S16, STG_SET_HALF_PAIR_WORD, StgSubCC f20 (stored-lane [sym]; since m7-ps1split1fix r1: PS1_OR_WORD_VIA on the declared fEC, StgSubCC f20 back to pad, review finding 1); ps1-split, D7 |
 | `st17:func_8010F600` | 292 | not reached | MATCH (triage4) | not reached in the time box; triage4: The exact store covers the declared MATRIX padding. The 11-10 refusal stands. |
 | `main:Stage_effect_pickup_test` | 296 | not reached | MATCH (linked as written) (triage4) | not reached in the time box; triage4: Separate byte tables and intervening address uses prevent the halfword-array model. An enclosing type needs independent layout evidence. |
 | `st1d:func_80111C1C` | 304 | not reached | 24 lines (typed row) (triage4) | not reached in the time box; triage4: The exact byte-offset reads use the wrong declared width. Keep the six-row physical extent and real field types. |

@@ -66,11 +66,15 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
   the ruling. One macro per access shape, reused (a record-specific name is an alias of a `ps1ops.h` shape), not one per function.
   The marker is `/* FAKEMATCH(ps1-split[, <other classes>], edited body): ... */`, the functest stays registered and passes (it runs
   the PC branch). The body holds **no hand cast**: no access through a pointer cast (`*(T *)&x`, `*(T *)(p + K)`, T not
-  char/void), no scalar pointer cast of an address (`(u32 *)&x`, a width view), no D14/D16/`cast-read` site and no local read but
-  never set outside a split macro, and calls at least one (devicelint D17, `tools/fakematch.py --check`). A typed sub-record view
+  char/void; also through a named pointer local, `*(T *)p`), no scalar pointer cast of an address (`(u32 *)&x`, a width view), no
+  D14/D16/`cast-read` site and no local, record member or constant-index element read but never set (only an initializer macro such
+  as `PS1_RESIDUE` sets the exact lvalue it names; a read macro's arguments are reads), and calls at least one (devicelint D17,
+  `tools/fakematch.py --check`). A registered macro must resolve, preprocessed, to different PS1 and PC definitions (or be an alias
+  whose chain reaches only such macros; identical arms and alias cycles are refused). A typed sub-record view
   (`(StgSub *)((u8 *)r + K)`, `(SVECTOR *)&rec->pos`) is left to the view rulings. Macros so far (`include/ps1ops.h`):
   `PS1_GET_HALF_PAIR_WORD`, `PS1_GET_BYTE_QUAD_WORD`, `PS1_OR_HALF_PAIR_WORD`, `PS1_GET_WORD_HI_S16`, `PS1_GET_WORD_HI_U16`,
-  `PS1_AND_WORD_LO_U16`; an unset local uses the existing `PS1_RESIDUE` (`include/ps1ptr.h`, registered there). Reuse one before
+  `PS1_AND_WORD_LO_U16`, `PS1_OR_WORD_VIA` (an OR into a declared word through a base the original formed earlier: PC uses the
+  declared field); an unset local uses the existing `PS1_RESIDUE` (`include/ps1ptr.h`, registered there). Reuse one before
   adding one. A pad lane a word store proves becomes a named field first (stored-lane ruling). The PC build never compiles the UB; `make check` proves the
   PS1 bytes. Other allowed classes combine with it (each named in the marker).
 - Never a FAKEMATCH, these stay FUNCTIONAL (a ruling calls them UB): any form above written by hand (cast word stores or reads over
