@@ -369,3 +369,6 @@ Moji_cmd_C1_call = 0x800576C4; // type:func
 Moji_cmd_EC_swap_answers = 0x8005A634; // type:func
 Contact_carry_position = 0x800534E0; // type:func
 Moji_answer_marked_index = 0x80098851;
+Start_menu_state = 0x80015FE8; // type:func
+Island_map_screen_state = 0x8001663C; // type:func
+Map_view_state = 0x80016528; // type:func

@@ -9827,7 +9827,7 @@ void Map_view_reset(void) {
     Map_pan_y = 0;
 }
 
-/* The map view of the SELECT screen, one frame (func_80016528 step 1; the map: the gate is bit 1 of D_80098004, the bit Map_stage_marker_draw draws the stage marker for): the D-pad (D_800C0C26 bits 0x10 up, 0x40 down,
+/* The map view of the SELECT screen, one frame (Map_view_state step 1; the map: the gate is bit 1 of D_80098004, the bit Map_stage_marker_draw draws the stage marker for): the D-pad (D_800C0C26 bits 0x10 up, 0x40 down,
  * 0x80 left, 0x20 right) pans the view offsets Map_pan_x / Map_pan_y by 2 a frame, each clamped to +-0x20; the scale D_80098034 is set to 6, and the map's size in cells (the stage table row D_80098794 at
  * +2 / +3) times the scale, centred in the 320 x 240 screen plus the pan, is the rectangle func_8005E144 draws (clip: the whole screen, Map_backdrop_draw). */
 void Map_view_update(void) {
@@ -10244,7 +10244,7 @@ s32 func_8005EBD4(void) {
 extern u8 D_800A38F8[];
 extern u32 D_800A38F0[];
 
-/* Step 1 of main state 4 (func_80015FE8) runs this: it clears the state word D_800A38F0 (func_8005EC34 dispatches on its first byte) and copies four bytes
+/* Step 1 of main state 4 (Start_menu_state) runs this: it clears the state word D_800A38F0 (func_8005EC34 dispatches on its first byte) and copies four bytes
  * into D_800A38F8..D_800A38FB: the three scenario-flag list bytes D_800B5600..D_800B5602 and the mode byte D_800B5320. What the copy is for is not known (a snapshot of the world
  * the screen reads), so the name stays. */
 void func_8005EBE4(void) {
@@ -10257,7 +10257,7 @@ void func_8005EBE4(void) {
 
 extern u32 D_8008DBB0[]; /* per step number: PS1 code address of the step routine (no bounds check) */
 
-/* The step of main state 4's step 2 (func_80015FE8 adds its answer to the step number): runs func_80062368 (the frame's display work) and then the routine D_8008DBB0 gives for the signed first
+/* The step of main state 4's step 2 (Start_menu_state adds its answer to the step number): runs func_80062368 (the frame's display work) and then the routine D_8008DBB0 gives for the signed first
  * byte of the state word D_800A38F0 (the routine gets the word's address), returning its answer. Which routines the table holds is not known (the screen is not identified), so the name stays. */
 s32 func_8005EC34(void) {
     func_80062368();

@@ -1836,8 +1836,8 @@ void func_80062368(void) {
     addPrims(&buf->ot, head, p - 5);
 }
 
-/* The player's sound requests on the return to play (main state 3, step 1), made by each screen that hands back to it: func_80015FE8 (state 4, from START),
- * func_80016528 (state 7, the map view) and func_8001663C (state 8, the SELECT menu). Sound 0x8C when +9 is 3 and
+/* The player's sound requests on the return to play (main state 3, step 1), made by each screen that hands back to it: Start_menu_state (state 4, from START),
+ * Map_view_state (state 7, the map view) and Island_map_screen_state (state 8, the SELECT menu). Sound 0x8C when +9 is 3 and
  * +0xA is 4; and, when the bits 0xC0 of +0x174 are exactly 0x40 and +0x178 is 2, one sound at the player's position +0x3C8 by the player mode
  * +0x170: 4 -> 0x123, 7 -> 0x12B, 0xC -> 0x134, 0xD -> 0x136. */
 void Player_resume_sounds(u8 *player) {

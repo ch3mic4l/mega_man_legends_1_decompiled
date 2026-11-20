@@ -40,10 +40,10 @@ void func_8005EBE4(void);
 s32 func_8005EC34(void);
 
 /* The player's sound requests on the return to play (src/main/game_8005ECE0.c, C): each screen that hands back to play (main state 3, step 1) calls it,
- * func_80015FE8 (state 4, START), func_80016528 (state 7, the map view) and func_8001663C (state 8, SELECT). It takes the player's record (D_800B51B0; a host pointer on the PC). */
+ * Start_menu_state (state 4, START), Map_view_state (state 7, the map view) and Island_map_screen_state (state 8, SELECT). It takes the player's record (D_800B51B0; a host pointer on the PC). */
 void Player_resume_sounds(u8 *player);
 
-/* The two per-frame helpers of the SELECT screen's func_80016528 (src/main/game_800485E4.c): the first runs when the screen opens, the second every frame after it */
+/* The two per-frame helpers of the SELECT screen's Map_view_state (src/main/game_800485E4.c): the first runs when the screen opens, the second every frame after it */
 void Map_view_reset(void);
 void Map_view_update(void);
 

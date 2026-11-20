@@ -593,6 +593,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80015FE8` | `Start_menu_state` (was `func_80015FE8`) | func | D_80082114[4] is the START path out of Game_play_state. Its per-frame dispatcher func_8005EC34 reaches Start_choice_list_step through D_8008DBB0. |
+| `0x80016528` | `Map_view_state` (was `func_80016528`) | func | D_80082114[7] is the SELECT path when the stage map flag is set. Calls Map_view_reset and Map_view_update, then resumes play on a close input. |
+| `0x8001663C` | `Island_map_screen_state` (was `func_8001663C`) | func | D_80082114[8] is the other SELECT path out of Game_play_state. Stages CD files and runs Island_map_reset and Island_map_step. |
 | `0x800534E0` | `Contact_carry_position` (was `func_800534E0`) | func | Contact_move_target and func_80051F08 call it to apply object translation and the rotated offset to the previous position. |
 | `0x8005A634` | `Moji_cmd_EC_swap_answers` (was `func_8005A634`) | func | Parse table D_8008A91C slot 0xEC. Marks one answer, exchanges it with the next answer confirmed in D_800B5604, and rebuilds the Buster levels. |
 | `0x80098851` | `Moji_answer_marked_index` (was `D_80098851`) | data | Moji_cmd_EC_swap_answers stores the marked answer index (0xFF for none). The answer draw handler tests it to shade that row. |
@@ -882,6 +885,7 @@ Three globals named in M5 that are not CD-loader names (their users are other un
 | `0x800320B8` | `Actor_anim_start` | func | behaviour: starts animation `anim_id` (entry `entry_idx`) of an actor record: picks the animation's table from the number (high nibble, two record flags), stores the table, the entry, the number and the entry's first word in the record, then rebuilds the pose (`func_800329D4`) and draws it (`func_800325D4`) |
 | `0x800321C8` | `Actor_anim_select` | func | behaviour: the same choice of table and entry as `Actor_anim_start` (stores table, entry, number and the entry's first word in the record) without the pose rebuild; the second parameter is unused |
 | `0x80016E90` | `Screen_curtain_draw` | func | proposed (FUNCTIONAL, `func_80016E90`): behaviour: two black flat quads across the screen, the top one over y 0..0x78 - `D_800C1B18`, the bottom one over `D_800C1B18` + 0x77..0xF0, linked into entry 1 of the display buffer; no rename until it matches |
+| `0x80016798` | `Game_over_state` | func (proposed) | D_80082114[9]. Loads and draws the game-over screen. Step 2 calls func_8001A008 with only its command, leaving two queued words undefined. |
 | `0x80016DAC` | `Game_over_draw` | func | behaviour: one gray-modulated textured quad (256 x 128 texels from texture page (0x140, 0x100), CLUT (0, 0x1F0)) over x 0x20..0x11F, y 0x38..0xB8, linked into the current display buffer's small-OT entry 2; run every frame by steps 3-5 of the game-over actor handler `func_80016798`. Evidence: a PC run with it made a no-op leaves the frame black where the red GAME OVER lettering is (2026-10-12) |
 | `0x800354E0` | `Nearobj_mask_clear` | func | behaviour (MATCHING since the -G0 cut of m7-userpath30, renamed): clears bit (31 - n) of the near-object mask word `D_80098798` (n the signed byte it is given, low 5 bits used); func_800341BC reads that mask to pick the objects it joins, and the stage-effect start-up `func_800433FC` and `func_800437F8` call it with the record's byte +0xD; it matches only at -G0, in `game_8003545C.c` |
 | `st0d 0x80108468`, `st0a 0x80108334`, `st0b 0x80109CB0`, `st17 0x80101A14` | `Stg_rowtab_create` | func | behaviour: allocates a record with `func_80031418`, initialises it as a table of 1..6 rows: a contiguous tag-byte array (record + 0x8C + row) and, 0x80 bytes apart from record + 0x9C, eight 0x10-byte entries per row whose bytes +0..+7 are written (the table's reader is not identified), returns it or NULL |
@@ -1255,7 +1259,7 @@ Six functions converted to C by m7-userpath48 got their comments and readable lo
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `main 0x8004678C` | same | func | kept: rising phase of an effect record's hop (size shrinks by `D_80097EE0[type] / 8`, speed += gravity, state + 1 at the top of the arc); which effect is unknown |
-| `main 0x8001663C`, `main 0x800169AC` | same | func | kept: main states 8 (SELECT menu, `func_8006259C` / `func_800625DC` asm) and 10 (twin of state 9, game-over scene) |
+| `main 0x8001663C`, `main 0x800169AC` | `Island_map_screen_state`, `Game_over_alt_state` | func | State 8 now has named island map callees. State 10 remains a proposal because the game-over handler queues a sound without defining two of its command words. |
 | `st00 0x801126DC`, `st00 0x801127A0`, `st00 0x801128CC` | same | func | kept: the door object's states 2 to 4 (timer f0B = 0x10 in each phase, matrix scale coefficient at +0x18 plus rotation about Y from f0C; state 2 ends with sound 0x185 and clears event 0x7B2, state 3 plays 0x106 and sets 0x7B2, state 4 ends with 0x186 and clears 0x7B2; 0x105 belongs to state 1) |
 | `D_800C356E`, `D_800C356F` | same | data | kept: the request record's stage index and entry point bytes; `s8 []` in `include/stgreq_ids.h` (was `u8 []` until m7-userpath48 r2); every overlay except st05 takes it from there since m7-headers18 |
 
