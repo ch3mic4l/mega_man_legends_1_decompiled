@@ -7307,3 +7307,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `D_8008A358` → `StgFx_spray_handlers`. behaviour: the dispatcher for effect kind 0x86 indexes this table with the state byte at +8. Slots 0 and 1 start and move the spray record.
 - `D_80097E64` → `StgFx_spray_scales`. behaviour: `StgFx_spray` uses this halfword table to initialize the scale for each effect type. The hop update uses one eighth of the same scale for its per-frame decrease.
 - `D_80097E70` → `StgFx_spray_reaches`. behaviour: the contact check reads one halfword per effect type to set the extent of the test box for both target positions.
+
+### `game_8003B8B0.c`
+
+- `func_8003BA58` → `Stage_apply_city_hall_level` (proposed). behaviour: in the City Hall stage, applies the seven choices for the counter-derived level, with scene flags 0x243 and 0x23D. Its callers reach main files in the decomp pass. The seven record IDs depend on all slots being supplied by the stage records.
+- `func_8003B8B0` → `Stage_apply_record_level` (proposed). behaviour: applies the counter-derived level to records with the requested tag, updates the counter and sets or clears the supplied scene flags. Its callers reach main files in the decomp pass.
+- `func_8003BC44` → `Stage_prepare_downtown_city_hall` (proposed). behaviour: initializes counts and tagged records only in Downtown and City Hall, from `game_80037534.c` in the decomp pass.
+- `func_8003BD0C` → `Stage_reset_tagged_counter` (proposed). behaviour: the Downtown and City Hall setup resets the supplied counter when an active stage record passes the tag and choice checks. The inherited cursor walks between struct members and needs a layout ruling before rename.
+- `func_8003BDC0` → `Stage_count_tagged_records` (proposed). behaviour: the Downtown and City Hall setup counts records with a zero status halfword and either of the two supplied object tags. The inherited cursor walks between struct members and needs a layout ruling before rename.
