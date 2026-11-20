@@ -1934,8 +1934,9 @@ def test_d17_ps1_split_accepts_the_macro_form():
 
 
 @pytest.mark.parametrize("body, shows", [
-    ("    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + *(s32 *)&a->f1D8;", "a pointer cast of an address"),
-    ("    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + *(u32 *)((u8 *)a + 0x1D8);", "byte-offset view"),
+    ("    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + *(s32 *)&a->f1D8;", "an access through a pointer cast"),
+    ("    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + *(u32 *)((u8 *)a + 0x1D8);", "an access through a pointer cast"),
+    ("    func_8002F9C4((s32 *)&a->f1D8);\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);", "a pointer cast of an address"),
     ("    s32 v;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);\n    if (v) {\n        a->f04 = 1;\n    }", "never set"),
     ("    a->f04 = 1;", "calls no ps1-split macro"),
 ])

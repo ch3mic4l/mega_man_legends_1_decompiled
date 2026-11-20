@@ -131,19 +131,31 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3): the u32 the original loads over four adjacent byte fields. PC: b0 | b1 << 8 |
  * b2 << 16 | b3 << 24. The same terms.
  *
+ * PS1_OR_HALF_PAIR_WORD(lo, hi, mask): the word read-modify-write `|= mask` the original makes (lw, or, sw) over two adjacent
+ * halfword fields. PC: lo |= the mask's low half, hi |= its high half (the same bits). The pair terms as above.
+ *
+ * PS1_GET_WORD_HI_S16(word): the signed halfword the original loads (one `lh` at +2) from the high half of a 32-bit field. PC:
+ * (s16)(word >> 16), the PS1's little-endian order. A real u32/s32 field only.
+ *
  * PS1_UNSET_LOCAL(var, pc_value): the original reads `var` on a path where nothing set it (the value is never observable in
  * the PS1 code the function compiles to, which `make check` proves). PS1: nothing (no store, as the original); PC: var =
  * pc_value, the value the functest's expectations assume. Only a local of the function, set nowhere else before the read.
  *
- * ps1-split macros: PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_UNSET_LOCAL (user 2026-11-19, R1/R2) */
+ * ps1-split macros: PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_UNSET_LOCAL
+ * (user 2026-11-19, R1/R2) */
 #ifdef VERSION_PC
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) ((u32)*PS1_HALF_FIELD_(lo) | (u32)*PS1_HALF_FIELD_(hi) << 16)
 #define PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3) \
     ((u32)*PS1_BYTE_FIELD_(b0) | (u32)*PS1_BYTE_FIELD_(b1) << 8 | (u32)*PS1_BYTE_FIELD_(b2) << 16 | (u32)*PS1_BYTE_FIELD_(b3) << 24)
+static inline void ps1_or_half_pair_word_(u16 *lo, u16 *hi, u32 mask) { *lo |= (u16)mask; *hi |= (u16)(mask >> 16); }
+#define PS1_OR_HALF_PAIR_WORD(lo, hi, mask) ps1_or_half_pair_word_(PS1_HALF_FIELD_(lo), PS1_HALF_FIELD_(hi), (u32)(mask))
+#define PS1_GET_WORD_HI_S16(word) ((s16)((u32)(word) >> 16 + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)])))
 #define PS1_UNSET_LOCAL(var, pc_value) ((var) = (pc_value))
 #else
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) (*(u32 *)&(lo))
 #define PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3) (*(u32 *)&(b0))
+#define PS1_OR_HALF_PAIR_WORD(lo, hi, mask) (*(u32 *)&(lo) |= (u32)(mask))
+#define PS1_GET_WORD_HI_S16(word) (((s16 *)&(word))[1])
 #define PS1_UNSET_LOCAL(var, pc_value) ((void)0)
 #endif
 
