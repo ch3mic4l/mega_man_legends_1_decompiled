@@ -1669,22 +1669,20 @@ void func_80107C48(StgRec *area, u32 entry, s32 mode_offset) {
 extern u32 D_80117828[];
 typedef void StgEntryFn(StgRec *, u32, s32);
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st13_func_80107D40.c). The matching form needs a test of a never-assigned
- * local: two identical calls under `if (unset) {...} else {...}` that the compiler merges into one call whose argument set-up is scheduled as the original's (9 differing
- * lines, 100 -> 96 B for the plain single call below; a test of a parameter that is set, of the pointer or of f09 < 0x100 did not match either: the sll for f0C * 10 lands
- * after the load of the table entry and the delay slot holds a nop; in the two-call form, caching f09 in a local: 8 differing lines, 96 -> 100 B). Reading an unset
- * local is undefined C and the PC build compiles at -O2, so that form stays out (docs/hard-m7-sweep68.md). Proposed name: Stg_area_dispatch.
- *
- * The step of an area record after func_801078D4 has found the entry the player stands in (f0C = the entry's index, f09 = its mode byte): calls the mode's handler
+/* The step of an area record after func_801078D4 has found the entry the player stands in (f0C = the entry's index, f09 = its mode byte): calls the mode's handler
  * D_80117828[f09] with the record, the address of that entry in the stage's table (D_801177FC[D_800C1B61[0]] + f0C * 10) and the byte offset of the mode in the handler
- * table (f09 * 4). What the handlers do is not read. */
-#ifdef NON_MATCHING
+ * table (f09 * 4). What the handlers do is not read. Proposed name: Stg_area_dispatch. Equivalence test kept: src/pc/functest/st13_func_80107D40.c.
+ * The two arms are the same call: cc1 merges them into one call whose argument set-up is scheduled as the original's (the plain single call: 6 differing lines,
+ * 100 vs 96 B; the test of the state byte is dropped with the merge). The earlier matching form tested a never-assigned local (docs/hard-m7-sweep68.md). */
+/* FAKEMATCH(D12, edited body): identical handler calls in the two arms of the state-byte test (F2, 2026-11-18 ruling). */
 void func_80107D40(StgRec *area) {
-    PS1_FN(StgEntryFn, D_80117828[area->f09])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, area->f09 * 4);
+    if (area->state != 0) {
+        /* NEEDED (formlint): reread area->f09 x4 cached in a new local of the field's own type: 8 differing lines, size 96 -> 100 B; reread area->f0C x2 cached in a new local of the field's own type: 15 differing lines, size 96 -> 108 B. */
+        PS1_FN(StgEntryFn, D_80117828[area->f09])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, area->f09 * 4);
+    } else {
+        PS1_FN(StgEntryFn, D_80117828[area->f09])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, area->f09 * 4);
+    }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107D40);
-#endif
 
 extern u32 D_80117838[];
 
