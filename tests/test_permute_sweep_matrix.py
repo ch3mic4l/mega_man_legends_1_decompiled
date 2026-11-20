@@ -2,13 +2,14 @@
 client retained as uncertain, unknown terminal states and adoption, through the real entry points (`permute_farm.main` against the fake ssh/farm
 of tests/test_permute_farm.py; `permute_sweep.main` with the fake client, ssh, farm and /proc of tests/test_permute_sweep.py). Every bad input the
 permsweep1 reviews (r1, fix1-fix3) cited has its own case: here, or as its own test in those files (CITED below; the test must still exist).
-No real farm, no signal sent to another process: the signals are flags set inside fakes, or SIGTERM to this test process (the sweep's own
-handler). Synthetic data only."""
+No real farm and no real signal (m7-checkhard2 r1 P6): the client-side signals are flags set inside fakes; the sweep's stop calls its own
+SIGTERM handler directly (fake_stop) and its stop of a client writes a stop file the fake client polls. Synthetic data only."""
 import importlib.util
 import json
 import re
 import signal
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -215,13 +216,14 @@ CLIENT = tps.FAKE_CLIENT.replace(
     'else:\n'
     '    print(f"permute_farm: job {job} submitted (8 cores, 1G, 60 s); waiting", file=sys.stderr, flush=True)').replace(
     '"kept-slow", "kept-resub")', '"kept-slow", "kept-resub", "key-kept")').replace(
+    '    if stop:\n        break', '    if (work / "stop").exists():\n        stop.append(1)\n    if stop:\n        break').replace(
     '    if mode == "kept-slow":',
     '    if mode == "key-kept":\n'
     '        print(f"permute_farm: interrupted while submitting attempt 1; key mml-pm-x-a1 cannot be resolved: the run folder stays", file=sys.stderr)\n'
     '        print("permute_farm: interrupted; the submit of key mml-pm-x-a1 is unconfirmed: its run folder is kept; not cancelled; exit 2", file=sys.stderr)\n'
     '        sys.exit(2)\n'
     '    if mode == "kept-slow":')
-assert CLIENT.count("key-kept") == 3
+assert CLIENT.count("key-kept") == 3 and CLIENT.count('(work / "stop").exists()') == 1
 
 # The fake farm, plus `ls -a --json` from cfg["records"] (a key resolves to its job there).
 FARM = tps.FAKE_FARM.replace(
@@ -231,6 +233,26 @@ FARM = tps.FAKE_FARM.replace(
     '        print("farm: redis timeout", file=sys.stderr); sys.exit(5)\n'
     '    print(json.dumps(cfg.get("records", []))); sys.exit(0)\n'
     'if a[0] == "status":')
+
+
+def fake_stop(monkeypatch, after=1.0):
+    """A stop without a real signal (m7-checkhard2 r1 P6): main() installs the sweep's handler through a fake `signal.signal` that records it
+    (nothing reaches the process's signal table), a timer calls that handler directly after `after` s, and the sweep's stop of a client
+    (Client.term) touches `stop` in the client's work folder, which the fake client polls. Any real signal send fails the test."""
+    handlers = {}
+
+    def install(num, handler):
+        old = handlers.get(num, signal.SIG_DFL)
+        handlers[num] = handler
+        return old
+
+    def forbid(*a, **kw):
+        raise AssertionError(f"a real signal was sent: {a}")
+    monkeypatch.setattr(ps.signal, "signal", install)
+    monkeypatch.setattr(ps.subprocess.Popen, "send_signal", forbid)
+    monkeypatch.setattr(ps, "signal_pinned", forbid)
+    monkeypatch.setattr(ps.Client, "term", lambda self: (Path(self.work) / "stop").touch())
+    threading.Timer(after, lambda: handlers[signal.SIGTERM](signal.SIGTERM, None)).start()
 
 
 @pytest.fixture
@@ -243,12 +265,12 @@ def senv(tmp_path, monkeypatch):
     return e
 
 
-def test_a_kept_job_with_an_unreadable_status_is_never_cancelled_at_shutdown(senv):
+def test_a_kept_job_with_an_unreadable_status_is_never_cancelled_at_shutdown(senv, monkeypatch):
     """permsweep1fix3 P2: the client kept its run folder (`kept for --collect`) and the sweep's own status read fails: zero cancels, the row
     keeps its job and the reason, and the next run collects it."""
     senv.write_pool("main:func_A")
     senv.cfg(modes={"func_A": "kept-slow"}, statusfail=["jx0000a"])
-    tps.stop_soon(1.0)
+    fake_stop(monkeypatch, 1.0)
     assert senv.run() == 130
     r = senv.rows()["main:func_A#1"]
     assert senv.cancels() == []
@@ -259,11 +281,11 @@ def test_a_kept_job_with_an_unreadable_status_is_never_cancelled_at_shutdown(sen
     assert r["state"] == "done" and r["score"] == "0" and len(senv.launches()) == 1
 
 
-def test_a_kept_job_with_a_readable_done_status_is_kept_too(senv):
+def test_a_kept_job_with_a_readable_done_status_is_kept_too(senv, monkeypatch):
     """Control (permsweep1fix2 P2's shape): status readable and `done`: kept, collected on the next run."""
     senv.write_pool("main:func_A")
     senv.cfg(modes={"func_A": "kept-slow"}, farmstate={"jx0000a": "done"})
-    tps.stop_soon(1.0)
+    fake_stop(monkeypatch, 1.0)
     assert senv.run() == 130
     assert senv.cancels() == [] and senv.rows()["main:func_A#1"]["state"] == "running"
 
@@ -272,12 +294,12 @@ def _records(senv, job="jkey0001"):
     return [{"id": job, "key": "mml-pm-x-a1", "cwd": str(senv.rundir), "state": "done", "active": False}]
 
 
-def test_an_unconfirmed_submit_key_is_resolved_and_collected_on_the_next_run(senv):
+def test_an_unconfirmed_submit_key_is_resolved_and_collected_on_the_next_run(senv, monkeypatch):
     """permsweep1fix3 P1, ledger side: the client was stopped during its submit and could not resolve its key. The row keeps the key (no job
     id yet), nothing is cancelled, and the next run resolves the key from the farm's records and collects that job."""
     senv.write_pool("main:func_A")
     senv.cfg(modes={"func_A": "key-kept"}, rundir=str(senv.rundir))
-    tps.stop_soon(1.0)
+    fake_stop(monkeypatch, 1.0)
     assert senv.run() == 130
     r = senv.rows()["main:func_A#1"]
     assert r["state"] == "running" and r["job"] == "" and "mml-pm-x-a1" in r["key"] and senv.cancels() == []
