@@ -596,12 +596,18 @@ def body_rename_edits(old_def, new_def):
 
 
 @functools.lru_cache(maxsize=64)
-def preprocessed_unit(rev, path, mode="ps1"):
+def preprocessed_unit(rev, path, mode="ps1", edits=()):
     """(headers, tokens, macros) of `path`'s translation unit at `rev`, preprocessed with the PS1 build's cpp and flags (`mode` "ps1") or
     the PC build's view (`mode` "pc", pp_command): the headers the preprocessor read (repo paths), the C tokens of its output
     [(kind, text, file, line)], line markers dropped (they place a token only; a string or character literal is one token), and every
-    macro definition it saw ({name: ((params or None, replacement tokens), ...)}, all definitions of a name: m7-checkhard2)."""
+    macro definition it saw ({name: ((params or None, replacement tokens), ...)}, all definitions of a name: m7-checkhard2). `edits`:
+    ((header, ((start, end, text), ...)), ...) replacements made in the headers at `rev` before preprocessing (_changes_land's markers)."""
     with cpp_tree(rev, path) as (root, pair):
+        for header, spans in edits:
+            text = (root / header).read_text()
+            for start, end, repl in sorted(spans, reverse=True):
+                text = text[:start] + repl + text[end:]
+            (root / header).write_text(text)
         pp = subprocess.run([*pp_command(pair, mode), "-E", "-dD", path], cwd=root, text=True, capture_output=True, check=True).stdout
     headers, toks, where, line, macros = set(), [], path, 1, {}
     for row in pp.split("\n"):
@@ -628,10 +634,10 @@ def preprocessed_unit(rev, path, mode="ps1"):
     return frozenset(headers), tuple(toks), {k: tuple(v) for k, v in macros.items()}
 
 
-def flat_tokens(text):
+def flat_tokens(text, spans=None):
     """[(kind, text)] of C text with comments, whitespace and line splices dropped. A preprocessor directive is not one token here:
     its `#` (kind "pp") and its tokens are listed like the rest, closed by an ("eol", "") token, so a member declared in a macro is compared
-    token by token too."""
+    token by token too. `spans`, a list, gets each token's (start, end) offset in `text` (None for an "eol")."""
     out, bol, in_pp = [], True, False
     for m in LEX_RE.finditer(text):
         kind, t = m.lastgroup, m[0]
@@ -639,6 +645,8 @@ def flat_tokens(text):
             if "\n" in t:
                 if in_pp:
                     out.append(("eol", ""))
+                    if spans is not None:
+                        spans.append(None)
                 in_pp, bol = False, True
             continue
         if kind in ("com", "cont"):
@@ -647,8 +655,12 @@ def flat_tokens(text):
             in_pp, kind = True, "pp"
         bol = False
         out.append((kind, t))
+        if spans is not None:
+            spans.append(m.span())
     if in_pp:
         out.append(("eol", ""))
+        if spans is not None:
+            spans.append(None)
     return out
 
 
@@ -761,23 +773,25 @@ def _header_roles(toks, spans):
 
 @functools.lru_cache(maxsize=256)
 def header_map(before, commit, path):
-    """The identifier pairs of one header's diff: [(old, new, pad)] at every place where the new text has another identifier
+    """The identifier pairs of one header's diff: [(old, new, pad, spans)] at every place where the new text has another identifier
     (pad: the one-element array declarator `x[1]` became the scalar `y`, ruling 8's pad386[0] -> f386), [] for an unchanged
     header, or a reason string when any other token changed, was added or was removed, or when a changed identifier is no
     struct or union member declarator (m7-renamefm1fix8: an extern, typedef, macro name or parameter, function, enum
-    constant, tag, conditional or parenthesized declarator is refused)."""
+    constant, tag, conditional or parenthesized declarator is refused). spans: the changed token's (start, end) offsets in the old and
+    the new text, None for an unchanged one (m7-checkhard2 r1 P4: each changed token is checked where it lands, _changes_land)."""
     old, new = git_show(before, path), git_show(commit, path)
     if old is None or new is None:
         return f"{path} added or removed"
     if old == new:
         return []
-    old, new = flat_tokens(old), flat_tokens(new)
+    old_at, new_at = [], []
+    old, new = flat_tokens(old, old_at), flat_tokens(new, new_at)
     pairs, places, i, j = [], [], 0, 0
     while i < len(old) and j < len(new):
         a, b = old[i], new[j]
         if a[0] == "id" and b[0] == "id" and not ({a[1], b[1]} & FIXED_IDS):
             pad = a != b and _index_is(old, i + 1, 1) and new[j + 1:j + 2] != [("op", "[")]
-            pairs.append((a[1], b[1], pad))
+            pairs.append((a[1], b[1], pad, (old_at[i], new_at[j]) if a != b else None))
             if a != b:
                 places.append((i, j))
             i, j = i + (4 if pad else 1), j + 1
@@ -798,25 +812,70 @@ def header_map(before, commit, path):
 
 
 def header_rename_map(before, commit, headers):
-    """({old: (new, pad, header)}, None) from the diffs of the unit's headers, or ({}, reason). One old name has one new name and one
-    new name one old name across every changed header; an old name also kept as itself in a changed header is no rename."""
-    forward, backward, kept = {}, {}, set()
+    """({old: (new, pad, header)}, [(header, old span, new span, old, new)], None) from the diffs of the unit's headers, or ({}, [], reason).
+    One old name has one new name and one new name one old name across every changed header; an old name also kept as itself in a changed
+    header is no rename. The list holds every changed token's place (_changes_land)."""
+    forward, backward, kept, changes = {}, {}, set(), []
     for header in sorted(headers):
         got = header_map(before, commit, header)
         if isinstance(got, str):
-            return {}, got
-        for a, b, pad in got:
+            return {}, [], got
+        for a, b, pad, spans in got:
+            if spans:
+                changes.append((header, *spans, a, b))
             if a == b:
                 kept.add(a)
             elif forward.setdefault(a, (b, pad, header))[:2] != (b, pad):
-                return {}, f"{a} -> {b} and {a} -> {forward[a][0]} (an inconsistent rename)"
+                return {}, [], f"{a} -> {b} and {a} -> {forward[a][0]} (an inconsistent rename)"
             elif backward.setdefault(b, a) != a:
-                return {}, f"{a} -> {b} and {backward[b]} -> {b} (an inconsistent rename)"
+                return {}, [], f"{a} -> {b} and {backward[b]} -> {b} (an inconsistent rename)"
     for a in sorted(kept & forward.keys()):
-        return {}, f"{a} -> {forward[a][0]}, but {a} is kept in a header (a partial rename)"
+        return {}, [], f"{a} -> {forward[a][0]}, but {a} is kept in a header (a partial rename)"
     if not forward:
-        return {}, "no identifier is renamed in a header the unit includes"
-    return forward, None
+        return {}, [], "no identifier is renamed in a header the unit includes"
+    return forward, changes, None
+
+
+SENTINEL = "__fakematch_changed_{}"
+SENTINEL_RE = re.compile(r"__fakematch_changed_(\d+)")
+
+
+def _changes_land(before, commit, old_path, path, changes):
+    """Why a changed header token is not shown to be a member declarator where it lands, or None (m7-checkhard2 r1 P4: one declaration's
+    evidence never covers another token of the same spelling, such as an unused `#define UNUSED left` or a declarator under `#if 0`). Each
+    changed token, in the old headers and in the new alike, is replaced by a marker of its own and the unit preprocessed again under the PS1
+    and the PC build's preprocessor: every place a marker lands must be a struct or union member declarator, and each must land at least once."""
+    for side, rev, upath, k in (("old", before, old_path, 1), ("new", commit, path, 2)):
+        by_header = {}
+        for n, change in enumerate(changes):
+            start, end = change[k]
+            by_header.setdefault(change[0], []).append((start, end, SENTINEL.format(n)))
+        edits = tuple((h, tuple(v)) for h, v in sorted(by_header.items()))
+        landed = set()
+        for mode in PP_MODES:
+            note = _mode_note(mode)
+            try:
+                _, toks, _ = preprocessed_unit(rev, upath, mode, edits)
+            except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+                return f"the {side} unit does not preprocess with its changed header tokens marked{note}"
+            roles = token_roles(toks)
+            for i, t in enumerate(toks):
+                m = SENTINEL_RE.fullmatch(t[1]) if t[0] == "id" else None
+                if not m:
+                    continue
+                n = int(m[1])
+                header, _, _, a, b = changes[n]
+                if roles.get(i) != "member":
+                    return (f"`{a}` -> `{b}` in {header}: the {side} token lands as a{'n' if roles.get(i) in ('ordinary', 'access') else ''} "
+                            f"{roles.get(i)} name at {t[2]}:{t[3]}, not a struct or union member declarator (each changed token must "
+                            f"declare a member; m7-checkhard2 r1 P4){note}")
+                landed.add(n)
+        for n, (header, _, _, a, b) in enumerate(changes):
+            if n not in landed:
+                return (f"`{a}` -> `{b}` in {header}: the {side} token does not land as a struct or union member declarator in the "
+                        "preprocessed unit (an unused macro text, or a declaration the preprocessor drops: another declaration of the "
+                        "same name proves nothing for it; m7-checkhard2 r1 P4)")
+    return None
 
 
 def unit_function(toks, name):
@@ -1006,6 +1065,8 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_
       declarator or a member access (never an extern, typedef, macro, function, enum constant, tag or variable);
     - each pair of M is a member declarator in OLD's unit (its old name) and in NEW's (its new name) alike, and in at least one of the
       two: a changed macro text that no unit expands into a member declarator proves no member rename (renamefm1fix8 review P3);
+    - every changed header token, old and new, lands in the preprocessed unit at least once and only as a member declarator: one
+      declaration's evidence never covers another token of the same spelling (m7-checkhard2 r1 P4; _changes_land);
     - the body is OLD's with M applied, and every use of a renamed name in either body is a `.x`/`->x` member access in the
       source and in the preprocessed body alike, as many times, each from its own source access: no macro the body expands holds a
       renamed name, and a macro argument holding one is used exactly once, as is (renamefm1fix8 review P2; _macro_provenance);
@@ -1021,7 +1082,7 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_
         except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
             return (), f"the unit does not preprocess{_mode_note(mode)}"
     headers = frozenset().union(*(o[0] | n[0] for o, n in units.values()))
-    m, why = header_rename_map(before, commit, headers)
+    m, changes, why = header_rename_map(before, commit, headers)
     if why:
         return (), why
     declared = {a: False for a in m}
@@ -1045,6 +1106,9 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_
         if not declared[a]:
             return (), (f"`{a}` -> `{m[a][0]}` in {m[a][2]}: neither name is a struct or union member declarator in the preprocessed unit "
                         "(a changed macro text no unit expands into a member proves no member rename; renamefm1fix8 review P3)")
+    why = _changes_land(before, commit, old_path, path, changes)
+    if why:
+        return (), why
     explained = {(a + ("[0]" if m[a][1] else ""), b, m[a][2]) for _, _, a, b, _, _ in body_rename_edits(old_def, new_def)}
     return sorted(explained), None
 
