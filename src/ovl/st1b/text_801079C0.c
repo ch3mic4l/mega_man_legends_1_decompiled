@@ -688,20 +688,20 @@ void func_80108E2C(StgRec *obj) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL for one commit (m7-ps1split2 r1): the naming pass and formlint's plain forms go in before the re-promotion. */
 void func_80108EDC(StgRec *obj) {
-    StgMove *m;
+    StgMove *move;
     /* NEEDED (formlint plain variants): local animation: u8 -> u32: 2 differing lines. local
      * animation: u8 -> s32: 2 differing lines.
      */
     u8 animation;
-    u8 *t; /* the flag halfword at f4E0, read again after the calls */
+    u8 *tab; /* the flag halfword at f4E0, read again after the calls */
 
     obj->fAD = (u8)obj->fAC;
-    m = (StgMove *)obj;
-    PS1_COPY_BYTES8(m->pos2, m->pos);
-    m->fix2 = m->fix;
-    PS1_COPY_BYTES8(m->rot2, m->rot);
-    t = obj->f4E0;
-    if (PS1_GET_BYTES_HALF(t) & 2) {
+    move = (StgMove *)obj;
+    PS1_COPY_BYTES8(move->pos2, move->pos);
+    move->fix2 = move->fix;
+    PS1_COPY_BYTES8(move->rot2, move->rot);
+    tab = obj->f4E0;
+    if (PS1_GET_BYTES_HALF(tab) & 2) {
         func_801093EC((s32)PS1_A(obj));
     }
     PS1_FN(StgFn, D_8010E908[obj->f09])(obj);
@@ -714,7 +714,7 @@ void func_80108EDC(StgRec *obj) {
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
     }
-    if (!(PS1_GET_BYTES_HALF(t) & 4)) {
+    if (!(PS1_GET_BYTES_HALF(tab) & 4)) {
         func_80051B68((u8 *)obj, 1, -1, 0);
     }
 }
