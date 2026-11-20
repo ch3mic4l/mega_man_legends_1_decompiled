@@ -62,20 +62,20 @@ extern u8 D_800C4C48[];
 /* FUNCTIONAL for one commit (m7-ps1split2 r1): the naming pass and formlint's plain forms go in before the re-promotion. */
 void func_80106B70(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    StgTabRec *t;
-    SceneRec *sc;
-    /* NEEDED (formlint plain variants): local a: u8 -> u32: 1 differing lines. local a: u8 -> s32:
+    StgTabRec *tab;
+    SceneRec *scene;
+    /* NEEDED (formlint plain variants): local anim: u8 -> u32: 1 differing lines. local anim: u8 -> s32:
      * 1 differing lines.
      */
-    u8 a;
-    s32 v;
+    u8 anim;
+    s32 counter;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    sc = (SceneRec *)D_800C4C48;
+    scene = (SceneRec *)D_800C4C48;
     obj->fAD = obj->fAC;
-    t = (StgTabRec *)((u8 *)obj + 0x4E0) /* PS1-layout */;
+    tab = (StgTabRec *)((u8 *)obj + 0x4E0) /* PS1-layout */;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
@@ -86,64 +86,64 @@ void func_80106B70(ObjHdr *h) {
         obj->fAC = 4;
         obj->f78 = 0;
         obj->fAD = 0xFF;
-        t->f02 = 0;
-        func_80106E94(obj, (StgInitA *)t, 0);
-        func_80106EBC(obj, (StgInitB *)t, 0);
+        tab->f02 = 0;
+        func_80106E94(obj, (StgInitA *)tab, 0);
+        func_80106EBC(obj, (StgInitB *)tab, 0);
         obj->f08 += 1;
         break;
     case 1:
         obj->fAD = 0xFF;
-        if (sc->f09 == 3 && sc->f10 == 0xA) {
-            func_80106EBC(obj, (StgInitB *)t, 2);
+        if (scene->f09 == 3 && scene->f10 == 0xA) {
+            func_80106EBC(obj, (StgInitB *)tab, 2);
             obj->f08 += 1;
         }
         break;
     case 2:
-        if (sc->f09 == 3 && sc->f10 == 0x2D) {
-            func_80106E94(obj, (StgInitA *)t, 2);
-            func_80106EBC(obj, (StgInitB *)t, 0);
-        } else if (sc->f09 == 4 && sc->f10 == 1) {
-            func_80106E94(obj, (StgInitA *)t, 1);
-            func_80106EBC(obj, (StgInitB *)t, 1);
+        if (scene->f09 == 3 && scene->f10 == 0x2D) {
+            func_80106E94(obj, (StgInitA *)tab, 2);
+            func_80106EBC(obj, (StgInitB *)tab, 0);
+        } else if (scene->f09 == 4 && scene->f10 == 1) {
+            func_80106E94(obj, (StgInitA *)tab, 1);
+            func_80106EBC(obj, (StgInitB *)tab, 1);
             obj->fAC = 5;
             obj->f08 += 1;
         }
         break;
     case 3:
         obj->fAD = 0xFF;
-        if (sc->f09 == 4 && sc->f10 == 0xA) {
+        if (scene->f09 == 4 && scene->f10 == 0xA) {
             obj->f08 += 1;
         }
         break;
     case 4:
-        if (sc->f09 == 5) {
-            v = sc->f10;
-            if (v == 1) {
-                func_80106EBC(obj, (StgInitB *)t, 3);
-            } else if (v == 0x1E) {
-                func_80106E94(obj, (StgInitA *)t, 3);
+        if (scene->f09 == 5) {
+            counter = scene->f10;
+            if (counter == 1) {
+                func_80106EBC(obj, (StgInitB *)tab, 3);
+            } else if (counter == 0x1E) {
+                func_80106E94(obj, (StgInitA *)tab, 3);
             }
         }
         switch (obj->fA4) {
         case 3:
-            PS1_SET_WORD_BYTE(sc->f04, 3, 1); /* scene byte +7: the state word's top byte */
+            PS1_SET_WORD_BYTE(scene->f04, 3, 1); /* scene byte +7: the state word's top byte */
             break;
         case 0x11:
-            PS1_SET_WORD_BYTE(sc->f04, 3, 2); /* scene byte +7: the state word's top byte */
+            PS1_SET_WORD_BYTE(scene->f04, 3, 2); /* scene byte +7: the state word's top byte */
             break;
         case 0x19:
-            PS1_SET_WORD_BYTE(sc->f04, 3, 3); /* scene byte +7: the state word's top byte */
+            PS1_SET_WORD_BYTE(scene->f04, 3, 3); /* scene byte +7: the state word's top byte */
             break;
         case 0x20:
-            PS1_SET_WORD_BYTE(sc->f04, 3, 4); /* scene byte +7: the state word's top byte */
+            PS1_SET_WORD_BYTE(scene->f04, 3, 4); /* scene byte +7: the state word's top byte */
             break;
         }
         break;
     }
-    func_80106EE4((u8 *)obj, t);
-    a = obj->fAC;
-    if (a != obj->fAD) {
-        func_800322A8((u8 *)obj, a, t->f02);
+    func_80106EE4((u8 *)obj, tab);
+    anim = obj->fAC;
+    if (anim != obj->fAD) {
+        func_800322A8((u8 *)obj, anim, tab->f02);
         return;
     }
     func_80032488(obj);
