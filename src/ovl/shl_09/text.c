@@ -309,7 +309,8 @@ extern ShlScaleRow Shl09_attachment_scales[8];
 /* Proposed Shl09_register_attached_effect; deferred because the rename selects lint that needs a body edit.
  * FUNCTIONAL: the asm stores one word over m[2][2] and the MATRIX padding at +0x12; a store into MATRIX padding is refused (user
  * 2026-11-10). This C was byte-identical before the demotion (commit da24eac77), and the PC body keeps it; the PS1 build is INCLUDE_ASM. */
-/* FAKEMATCH(ps1-split, edited body): the player's attachment level through PS1_GET_S8_SCALAR (a scalar-view read of PL_WORK f53C, R1), the matrix's m[2][2] word over its padding through PS1_SET_HALF_PAD_WORD (matrix-padding, R1), the player's matrix as PL_WORK f248, the +0xBC word through STG_SET_HALF_PAIR; offset.pad / vector.pad stay PS1_RESIDUE (R2); no hand casts; functest shl_09_func_800D8F50 */
+#ifdef NON_MATCHING
+/* FUNCTIONAL for one commit (m7-ps1split2 r1): the naming pass and formlint's plain forms go in before the re-promotion. */
 void func_800D8F50(StgRec *rec) {
     MATRIX player_matrix;
     SVECTOR offset;
@@ -364,6 +365,9 @@ void func_800D8F50(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     rec->fC0 = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D8F50);
+#endif
 
 extern s32 Shl09_flying_contact_values[];
 extern s32 Shl09_forward_radii[];
