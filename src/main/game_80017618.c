@@ -2525,10 +2525,8 @@ void func_8001BB4C(void) {
     s32 *w;
     s32 *q; /* the record's parameters, w[2..] */
     s32 *r; /* the sound bank's words around its flag byte, w[7] */
-    u8 *ring;
     u8 *data;
     u32 *rec;
-    u8 *dst;
     u8 *src;
     u32 type;
     u32 x;
@@ -2565,13 +2563,12 @@ void func_8001BB4C(void) {
             return;
         }
         while (Cd_ring_flags[D_800987A8] == 1) {
-            ring = Cd_sector_ring[0].data;
             w = D_800C5604;
             q = w + 2;
             r = w + 7;
             switch (D_800989C8) {
             case 0:
-                data = (D_800987A8 << 11) + ring;
+                data = Cd_sector_ring[D_800987A8].data;
                 type = *(u32 *)data;
                 D_80098A54 = type;
                 if (type == (u32)-1) {
@@ -2716,16 +2713,16 @@ void func_8001BB4C(void) {
                 break;
             case 1: /* plain data: w[0] bytes to the address in w[2] */
                 if ((u32)w[0] >= 0x800) {
-                    func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[2]), 0x40);
+                    func_800176DC(Cd_sector_ring[D_800987A8].data, PS1_P(u8, w[2]), 0x40);
                     PC_HOOK(cpu_sector_copy);
                     w[0] -= 0x800;
                     w[2] += 0x800;
                 } else {
-                    dst = PS1_P(u8, w[2]);
-                    src = (D_800987A8 << 11) + ring;
+                    data = PS1_P(u8, w[2]);
+                    src = Cd_sector_ring[D_800987A8].data;
                     if (w[0] != 0) {
                         do {
-                            *dst++ = *src++;
+                            *data++ = *src++;
                             w[0] -= 1;
                             PC_HOOK(cpu_copy_byte);
                         } while (w[0] != 0);
@@ -2741,7 +2738,7 @@ void func_8001BB4C(void) {
                 rect = &D_8009BE48;
                 rect->x = D_800C5604[6] + ((u32)D_800C5604[12] << 5);
                 D_8009BE48.y = D_800C5604[7] + ((u32)D_800C5604[13] << 5);
-                LoadImage(rect, (D_800987A8 << 11) + ring);
+                LoadImage(rect, Cd_sector_ring[D_800987A8].data);
                 D_800C5604[12] += 1;
                 if (D_800C5604[12] == (s32)((u32)D_800C5604[8] >> 5)) {
                     D_800C5604[12] = 0;
@@ -2755,7 +2752,7 @@ void func_8001BB4C(void) {
                 rect = &D_8009BE48;
                 rect->x = q[0] + ((u32)q[10] << 5);
                 D_8009BE48.y = q[1] + ((u32)q[11] << 5);
-                LoadImage(rect, (D_800987A8 << 11) + ring);
+                LoadImage(rect, Cd_sector_ring[D_800987A8].data);
                 q[10] += 1;
                 if (q[10] == q[2]) {
                     q[10] = 0;
@@ -2772,16 +2769,16 @@ void func_8001BB4C(void) {
                         D_800989C8 = 0;
                     }
                 } else if (r[-2] >= 0x800) {
-                    func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, r[-1]), 0x40);
+                    func_800176DC(Cd_sector_ring[D_800987A8].data, PS1_P(u8, r[-1]), 0x40);
                     PC_HOOK(cpu_sector_copy);
                     r[-1] += 0x800;
                     r[-2] -= 0x800;
                 } else if (r[-2] != 0) {
-                    func_80017684((s32 *)((D_800987A8 << 11) + ring), PS1_P(s32, r[-1]), r[-2] / 4);
+                    func_80017684((s32 *)(Cd_sector_ring[D_800987A8].data), PS1_P(s32, r[-1]), r[-2] / 4);
                     r[-2] = 0;
                     D_800C1CC8[r[-5]].v = SsVabOpenHeadSticky(PS1_P(u8, r[-5] * 0x1820 + VAB_AREA), r[-5], r[-3]);
                 } else {
-                    if (SsVabTransBodyPartly((D_800987A8 << 11) + ring, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
+                    if (SsVabTransBodyPartly(Cd_sector_ring[D_800987A8].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
                         D_800989C8 = 0;
                     }
                     SsVabTransCompleted(1);
@@ -2791,18 +2788,18 @@ void func_8001BB4C(void) {
             case 8: /* sequence data (type 7): w[0] bytes to the address in w[4], when w[5] says so */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[5] != 0) {
-                        func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[4]), 0x40);
+                        func_800176DC(Cd_sector_ring[D_800987A8].data, PS1_P(u8, w[4]), 0x40);
                         PC_HOOK(cpu_sector_copy);
                     }
                     w[0] -= 0x800;
                     w[4] += 0x800;
                 } else {
                     if (*(u8 *)&w[5] != 0) {
-                        dst = PS1_P(u8, w[4]);
-                        src = (D_800987A8 << 11) + ring;
+                        data = PS1_P(u8, w[4]);
+                        src = Cd_sector_ring[D_800987A8].data;
                         if (w[0] != 0) {
                             do {
-                                *dst++ = *src++;
+                                *data++ = *src++;
                                 w[0] -= 1;
                                 PC_HOOK(cpu_copy_byte);
                             } while (w[0] != 0);
@@ -2814,18 +2811,18 @@ void func_8001BB4C(void) {
             case 9: /* the same for type 8: address w[5], flag w[6] */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[6] != 0) {
-                        func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[5]), 0x40);
+                        func_800176DC(Cd_sector_ring[D_800987A8].data, PS1_P(u8, w[5]), 0x40);
                         PC_HOOK(cpu_sector_copy);
                     }
                     w[0] -= 0x800;
                     w[5] += 0x800;
                 } else {
                     if (*(u8 *)&w[6] != 0) {
-                        dst = PS1_P(u8, w[5]);
-                        src = (D_800987A8 << 11) + ring;
+                        data = PS1_P(u8, w[5]);
+                        src = Cd_sector_ring[D_800987A8].data;
                         if (w[0] != 0) {
                             do {
-                                *dst++ = *src++;
+                                *data++ = *src++;
                                 w[0] -= 1;
                                 PC_HOOK(cpu_copy_byte);
                             } while (w[0] != 0);
