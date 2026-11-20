@@ -18,7 +18,7 @@ typedef void ObjFn(u8 *rec);
 extern u32 D_8008A208[]; /* per record byte, PS1 code address of its handler */
 
 /* Dispatcher of one kind of stage effect record: calls the handler that the table D_8008A208 holds for the record's state (byte 8, `rec` is the
- * 0x48-byte record). The table has three entries: 0 func_80043F70 (set-up, moves the state to 1), 1 func_800441CC (per-step), 2 func_8004493C
+ * 0x48-byte record). The table has three entries: 0 StgFx_init_effect (set-up, moves the state to 1), 1 func_800441CC (per-step), 2 func_8004493C
  * (frees the record); the code that picks the state is not in this file. It is one of 11 consecutive code addresses at 0x80089A58 (this file's dispatchers at 0x80043F34, 0x8004495C, 0x80044AB0, 0x80044C58, 0x80045074,
  * 0x80045238 and 0x8004569C, one at 0x8004602C, and the three of game_80047318.c); what reads that table is not identified, so how the record
  * types relate is unknown. */
@@ -53,7 +53,7 @@ typedef struct {
     u32 f40;
     s16 f44;
     s16 f46;
-} StgInitRec; /* PS1-layout: the stage effect record func_80043F70 sets up (offsets as the field names) */
+} StgInitRec; /* PS1-layout: the stage effect record StgFx_init_effect sets up (offsets as the field names) */
 STATIC_ASSERT(sizeof(StgInitRec) == 0x48, stginitrec_size);
 
 extern u8 D_8008A138[]; /* two halfword tables (+0 and +2 of every four bytes), indexed by 16 * (f03 & 0xF) + 4 * f0D */
@@ -68,12 +68,12 @@ void func_8002F9C4(u8 *rec, u8 *arg1);
  * child records from func_80031618 (codes 5 and 6 at the position) and mode 2, else the low nibble itself when it is 4..6, otherwise 0 when the
  * ground height func_8004920C gives at the position minus the record's y is less than 0x1E, else 1. Finally f02 = D_80097DE0[f0E] for the call func_8002F9C4(rec, &mode), then f02 = 0x80,
  * f0B = 0, f08 up by 1, and effect 0xA1 when f0C is set. */
-void func_80043F70(u8 *rec) {
+void StgFx_init_effect(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
     u32 mode;
-    u32 nibble;
+    u32 kind;
     u32 flags;
-    u32 table_b;
+    u32 fade_accel;
     StgInitRec *child;
 
     if (fx->f03 == 0xFE) {
@@ -87,11 +87,11 @@ void func_80043F70(u8 *rec) {
     } else {
         fx->f00 |= 2;
     }
-    nibble = fx->f03 & 0xF;
-    mode = nibble;
+    kind = fx->f03 & 0xF;
+    mode = kind;
     /* f0D is read for each table (the original rereads it; a local for it gives 23 differing lines) */
-    fx->f44 = *(u16 *)(D_8008A138 + fx->f0D * 4 + nibble * 16);
-    table_b = *(u16 *)(D_8008A13A + fx->f0D * 4 + nibble * 16);
+    fx->f44 = *(u16 *)(D_8008A138 + fx->f0D * 4 + kind * 16);
+    fade_accel = *(u16 *)(D_8008A13A + fx->f0D * 4 + kind * 16);
     flags = fx->f03;
     fx->f40 = 0x02808080;
     fx->f0A = 0;
@@ -107,7 +107,7 @@ void func_80043F70(u8 *rec) {
     *(s16 *)&fx->f28 = 0;
     *(s16 *)&fx->f20 = 0;
     *(s16 *)&fx->f18 = 0;
-    fx->f46 = table_b;
+    fx->f46 = fade_accel;
     if (!(flags & 0x80)) {
         if (flags & 0x20) {
             func_8001A050(0xA4, &fx->f38);
@@ -165,53 +165,54 @@ extern u8 D_800986C0[];  /* the area func_800341BC links the new near-object rec
 #ifdef NON_MATCHING
 /* FUNCTIONAL: native test src/pc/functest/func_800441CC.c.
  * The kind switch's compare order, the D_800B5338 addressing and the distance registers still differ (m7-cgen1a: 37 lines, 576 / 592 B, score 1300). */
-/* The per-step handler of the stage effect record (the one func_80043F70 sets up): runs the record's own handler D_8008A214[+9], then, by the kind +0xE and
+/* The per-step handler of the stage effect record (the one StgFx_init_effect sets up): runs the record's own handler D_8008A214[+9], then, by the kind +0xE and
  * the flags +3 (read after the handler), starts a near-object effect at the record's position +0x38 with func_800341BC (the half of the halfword +0x3E as
  * its radius argument, the byte +1, the area D_800986C0, the colour word from the byte table D_80097DDC[+0xD]: the shape 0xA000 for flag 0x40, 0x4000 for kind
  * 1, 0xC000 otherwise, and for the kind-0 flags value 6 with +0xF zero the fixed word 0x31000000 instead of the table's), or, for the flags value 6 with +0xF
  * nonzero, only when the player (D_800B51C4..C8) is within half the halfword +0x3E of the position (the squared distance, unsigned) and D_800B5224 is zero: sets
- * bit 28 of D_800B5338 (the bits it had in the top byte stay), adds 0x20 (0x30 for +0xF == 2, 0x40 for 3) to its low 24 bits and ORs bit 24 in. */
+ * bit 28 of D_800B5338 (the bits it had in the top byte stay), adds 0x20 (0x30 for +0xF == 2, 0x40 for 3) to its low 24 bits and ORs bit 24 in.
+ * Proposed name: StgFx_step_effect. */
 void func_800441CC(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
-    s32 value;
-    s32 dx, dy, dz, half_w;
+    s32 color_or_increment;
+    s32 dx, dy, dz, radius;
 
     PS1_FN(ObjFn, D_8008A214[fx->f09])(rec);
-    value = D_80097DDC[fx->f0D];
+    color_or_increment = D_80097DDC[fx->f0D];
     switch (fx->f0E) {
     case 0:
         if (fx->f03 & 0x40) {
-            func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0xA000, fx->f01, D_800986C0, value | 0x10000000, 0, 0x80);
+            func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0xA000, fx->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
         } else if (fx->f03 == 6) {
             if (fx->f0F != 0) {
                 dx = D_800B51C4[0] - fx->f38.x;
                 dy = D_800B51C6[0] - fx->f38.y;
                 dz = D_800B51C8[0] - fx->f38.z;
-                half_w = fx->f38.w / 2;
-                if ((u32)(half_w * half_w) >= ((u32)dx * dx + (u32)dy * dy + (u32)dz * dz) && D_800B5224[0] == 0) {
+                radius = fx->f38.w / 2;
+                if ((u32)(radius * radius) >= ((u32)dx * dx + (u32)dy * dy + (u32)dz * dz) && D_800B5224[0] == 0) {
                     D_800B5338[0] |= 0x10000000;
                     switch (fx->f0F) {
                     case 2:
-                        value = 0x30;
+                        color_or_increment = 0x30;
                         break;
                     case 3:
-                        value = 0x40;
+                        color_or_increment = 0x40;
                         break;
                     default:
-                        value = 0x20;
+                        color_or_increment = 0x20;
                         break;
                     }
-                    D_800B5338[0] = (D_800B5338[0] & ~0x00FFFFFFu) | ((D_800B5338[0] & 0x00FFFFFFu) + value) | 0x01000000;
+                    D_800B5338[0] = (D_800B5338[0] & ~0x00FFFFFFu) | ((D_800B5338[0] & 0x00FFFFFFu) + color_or_increment) | 0x01000000;
                 }
             } else {
                 func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0xC000, fx->f01, D_800986C0, 0x31000000, 0, 0x80);
             }
         } else {
-            func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0xC000, fx->f01, D_800986C0, value | 0x10000000, 0, 0x80);
+            func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0xC000, fx->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
         }
         break;
     case 1:
-        func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0x4000, fx->f01, D_800986C0, value | 0x10000000, 0, 0x80);
+        func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0x4000, fx->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
         break;
     }
 }
@@ -258,26 +259,26 @@ static inline u32 Stg_fx_color(s32 level) {
  * but the end turn the scale matrix (Stg_fx_matrix). A zero divisor of the default kind is the original's `break 7` trap; not run (-1 only traps with the dividend
  * 0x80000000, `break 6`, which the 16-bit operands shifted by 7 cannot reach). FUNCTIONAL: test src/pc/functest/func_8004441C.c. m7-lane6big8 brought it from
  * 327 differing lines, 1,008 of 1,296 bytes, score 24,658 to 105 lines, 1,308 bytes, score 1,300 (tools/diff.py --nonmatching): the asm's case order (the
- * default first, the end block in kind 2), f44/f46 through one pointer, the limit and the level in one variable, the matrix and the colour word inline.
+ * default first, the end block in kind 2), f44/f46 through `fade_rates`, the limit and the level in one variable, the matrix and the colour word inline.
  * The residue is the register choice (the asm keeps the f44 pointer in a0 and the level in a2, the C the other way round) and kind 2's delay slot. Proposed name: Stage_fade_step. */
 void func_8004441C(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
-    s16 *step = (s16 *)((u8 *)fx + 0x44); /* PS1-layout: f44, then f46 */
-    s32 level, value;
+    s16 *fade_rates = (s16 *)((u8 *)fx + 0x44); /* PS1-layout: f44, then f46 */
+    s32 level, intensity_nibble;
 
     switch (fx->f03 & 0xF) {
     case 0:
     default:
-        step[0] += step[1];
-        fx->f38.w += step[0];
+        fade_rates[0] += fade_rates[1];
+        fx->f38.w += fade_rates[0];
         level = 0x80;
-        if (step[0] <= 0) {
+        if (fade_rates[0] <= 0) {
             level = D_8008A1A8[fx->f0D * 4]; /* first the limit */
             if (fx->f38.w < level) {
                 goto effect_end;
             }
-            step[1] = 0;
-            step[0] = D_8008A1AA[fx->f0D * 4];
+            fade_rates[1] = 0;
+            fade_rates[0] = D_8008A1AA[fx->f0D * 4];
             if (fx->f38.w <= D_8008A1AC[fx->f0D * 4]) {
                 level = (s32)((u32)(fx->f38.w - level) << 7) / fx->f38.w;
             } else {
@@ -290,13 +291,13 @@ void func_8004441C(u8 *rec) {
         fx->f40 = Stg_fx_color(level);
         break;
     case 1:
-        step[0] += step[1];
-        fx->f38.w += step[0];
+        fade_rates[0] += fade_rates[1];
+        fx->f38.w += fade_rates[0];
         if (fx->f38.w <= 0) {
             goto effect_end;
         }
         level = D_8008A1C8[fx->f0D * 4]; /* first the bound */
-        if (step[0] <= 0 && fx->f38.w <= level) {
+        if (fade_rates[0] <= 0 && fx->f38.w <= level) {
             level = 0x60 - (s32)((u32)(level - fx->f38.w) << 7) / level;
         } else {
             level = 0x80;
@@ -310,9 +311,9 @@ void func_8004441C(u8 *rec) {
         fx->f40 = Stg_fx_color(level);
         break;
     case 2:
-        step[0] += step[1];
-        fx->f38.w += step[0];
-        if (step[0] <= 0) {
+        fade_rates[0] += fade_rates[1];
+        fx->f38.w += fade_rates[0];
+        if (fade_rates[0] <= 0) {
         effect_end: /* the shared end of the kinds that finish: no colour, no matrix */
             fx->f38.w = 0;
             fx->f08++;
@@ -327,16 +328,16 @@ void func_8004441C(u8 *rec) {
         fx->f40 = Stg_fx_color(level);
         break;
     case 4:
-        step[0] += step[1];
-        fx->f38.w += step[0];
+        fade_rates[0] += fade_rates[1];
+        fx->f38.w += fade_rates[0];
         level = 0x80;
-        if (step[0] <= 0) {
+        if (fade_rates[0] <= 0) {
             if (fx->f38.w < 0x64) {
                 fx->f38.w = 0;
                 fx->f08++;
             }
-            step[1] = 0;
-            step[0] = -0x14;
+            fade_rates[1] = 0;
+            fade_rates[0] = -0x14;
             level = fx->f38.w >> 3;
             if (fx->f38.w > 0x400) {
                 level = 0x80;
@@ -345,21 +346,21 @@ void func_8004441C(u8 *rec) {
         fx->f40 = Stg_fx_color(level);
         break;
     case 5:
-        step[0] += step[1];
-        fx->f38.w += step[0];
-        if (step[0] < 0x82) {
+        fade_rates[0] += fade_rates[1];
+        fx->f38.w += fade_rates[0];
+        if (fade_rates[0] < 0x82) {
             fx->f0A++;
         }
         if (fx->f0A >= 8) {
             fx->f0A = 8;
             fx->f08++;
         }
-        value = 8 - fx->f0A;
-        fx->f40 = ((u32)value << 12) | (0x02000000 | ((u32)value << 4)) | ((u32)value << 20);
+        intensity_nibble = 8 - fx->f0A;
+        fx->f40 = ((u32)intensity_nibble << 12) | (0x02000000 | ((u32)intensity_nibble << 4)) | ((u32)intensity_nibble << 20);
         break;
     case 6:
-        step[0] += step[1];
-        fx->f38.w += step[0];
+        fade_rates[0] += fade_rates[1];
+        fx->f38.w += fade_rates[0];
         if (fx->f38.w > 0x800) {
             fx->f0A += 0xA;
             level = fx->f0A <= 0x80 ? 0x80 - fx->f0A : 0;

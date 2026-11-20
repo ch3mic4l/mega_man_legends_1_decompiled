@@ -593,6 +593,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8004441C` | `Stage_fade_step` (proposed) | func | behaviour: the effect-step table drives the record's fade counter, grey colour and rotated scale, advancing the state on completion. Existing FUNCTIONAL proposal retained. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x80043F70` | `StgFx_init_effect` | func | behaviour: handler 0 in the stage-effect dispatcher `func_80043F34` initializes the fade rates and matrix, selects the starting mode and advances the 0x48-byte record to step 1. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x800441CC` | `StgFx_step_effect` (proposed) | func | behaviour: handler 1 in `func_80043F34` runs the record's effect callback and either appends a near-object effect or updates the proximity counter. FUNCTIONAL, with a registered equivalence fixture. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x80068DAC` | `Scene_step_flutter_takeoff` | func | Behaviour. Scene start object runs this handler from its table at 0x800890E4. It queues the opening read, starts and drives the scene script, then sets flags 0x2EB and 0x55 for the transfer. The stage-18 chapter-6 route identifies scene 30 as Flutter takeoff (docs/pc-playthrough.md). [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x8006854C` | `Scene_step_color_ramp` | func | Behaviour. The scene script table D_8009039C selects this frame handler. It sets up the sub-records, steps ten entries and raises the three overlay colour channels to 0xFF. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x80068120` | `Scene_draw_color_overlay` | func | Behaviour. The takeoff step passes the script RGB channels and draw mode. This helper queues a full-screen semitransparent tile and its draw mode in the active ordering table. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |

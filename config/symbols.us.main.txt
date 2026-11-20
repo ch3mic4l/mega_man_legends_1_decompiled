@@ -304,3 +304,4 @@ StgFx_refill_spray_entries = 0x80046F38; // type:func
 Scene_step_flutter_takeoff = 0x80068DAC; // type:func
 Scene_step_color_ramp = 0x8006854C; // type:func
 Scene_draw_color_overlay = 0x80068120; // type:func
+StgFx_init_effect = 0x80043F70; // type:func

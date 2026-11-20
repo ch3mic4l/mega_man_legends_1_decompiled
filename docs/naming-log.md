@@ -7277,3 +7277,9 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80068120` → `Scene_draw_color_overlay`. The takeoff step passes the script RGB channels and draw mode. This helper queues a full-screen semitransparent tile and its draw mode in the active ordering table.
 - `func_80068388` keeps its address name. The scene table selects this sub-record state sequence, including its final palette writes. The specific actor or event remains unverified.
 - `func_80068BE4` keeps its address name. The scene table selects this two-step sub-record handler. The actor and purpose of its states 9 and 0xA remain unverified.
+
+### `game_80043F34.c`
+
+- `func_8004441C` → `Stage_fade_step` (proposed). behaviour: the effect-step table drives the record's fade counter, grey colour and rotated scale, advancing the state on completion. Existing FUNCTIONAL proposal retained.
+- `func_80043F70` → `StgFx_init_effect`. behaviour: handler 0 in the stage-effect dispatcher `func_80043F34` initializes the fade rates and matrix, selects the starting mode and advances the 0x48-byte record to step 1.
+- `func_800441CC` → `StgFx_step_effect` (proposed). behaviour: handler 1 in `func_80043F34` runs the record's effect callback and either appends a near-object effect or updates the proximity counter. FUNCTIONAL, with a registered equivalence fixture.
