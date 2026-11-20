@@ -1773,6 +1773,17 @@ def test_d17_a_marker_accepts_only_its_own_class():
     assert rules(marked("D7", both)) == ["D1"]
 
 
+def test_d17_accepts_ps1_varargs_without_suppressing_other_findings():
+    def fe38(body):
+        return "/* FAKEMATCH(ps1-varargs, edited body): test device (user 2026-11-19) */\n" + fn(body, "void func_8001FE38(StgRec *a)")
+    assert rules(fe38("    a->f00 = 1;")) == []
+    assert rules(fe38(D1_BODY)) == ["D1"]
+
+
+def test_d17_ps1_varargs_on_another_function_is_a_finding():
+    assert rules(marked("ps1-varargs, edited body", "    a->f00 = 1;")) == ["D17"]
+
+
 @pytest.mark.parametrize("cls", ["D14", "D16", "cast-read", "f15C-union", "scalar-extern", "unset-local", "bound-overrun",
                                  "unprototyped-args", "narrow-param"])
 def test_d17_an_excluded_class_is_flagged_even_when_marked(cls):

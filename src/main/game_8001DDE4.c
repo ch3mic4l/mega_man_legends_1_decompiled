@@ -254,8 +254,10 @@ void func_8001E460(s32 slot, s32 set, s32 set_both) {
     func_8001DCD0(slot + 0x7C0);
 }
 
-/* Applies the eight pairs of bytes (a, b) of two tables to func_8001E460 (a, b & 1, (b >> 1) & 1) for b != 0xFF, up to the first zero byte of the
- * first table. Equivalence test: src/pc/functest/func_8001E4C4.c (kept). */
+/* Walks up to eight byte pairs and passes each first byte and the
+ * second byte's low two bits to func_8001E460. Stops at a zero first
+ * byte and skips pairs with a second byte of 0xFF.
+ * Equivalence test: src/pc/functest/func_8001E4C4.c. */
 /* FAKEMATCH(F1, edited body): the counter and first-table steps each in a one-statement do { } while (0) (refused 2026-11-03; F1 class 2026-11-18) */
 void func_8001E4C4(u8 *tab_a, u8 *tab_b) {
     s32 i = 0;
@@ -422,10 +424,9 @@ u8 *func_80031498(void);
 u8 *func_80031518(void);
 u8 *func_80031734(void);
 
-/* Allocates an actor of class c (0x20, 0x40, 0x60 or 0xE0; anything else gives 0) from its pool, marks it live (byte +0 = 1, byte +2 = b, flag
- * 0x20 of +6) and fills it from the spawn extra block d: the classes 0x20/0x40/0x60 take the word +0 to +0x14, the halfwords +4 and +6 to +0x18
- * and +0x56, clear +0x54 and +0x58 and make the 16.16 position +0x1C/+0x20/+0x24 from the halfwords +0, +2 and +4; class 0xE0 copies the two
- * words to +0x38 and +0x3C. The actor's address goes to the slot a of the table D_800C4C6C. Returns the actor (0 if the pool is full). */
+/* Allocates from the pool for the requested actor class and sets the
+ * live flags. Initializes the actor from the spawn data according to
+ * its class, stores it in the requested slot of D_800C4C6C and returns it. */
 /* FAKEMATCH(F1, D12, edited body): case 0x20 calls func_80031418 in two identical arms of an `if (d)` (F2), and the class 0x20/0x40/0x60 fill sits in a one-statement do { } while (0) (refused 2026-11-02 / 11-03; F1 and F2 classes 2026-11-18) */
 u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d) {
     u8 *act = 0;

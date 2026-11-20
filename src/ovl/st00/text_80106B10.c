@@ -285,21 +285,14 @@ extern u32 D_80098A58;
  * else func_8005C150 / func_80063BC8 (+0xC = 0x40 or 0x42) and scene flag 0x400 + byte +0xC and the player's animation 0x35; zero: func_8005C150(2, 2, 0, 0); 8 (unless
  * D_80098A58 has bit 0x08000000) animation 2 and sound 0x104 until the group flag 2; 6 and 9 step the animation, moving on when the signed byte +0xA7 goes negative; 10
  * releases the player (func_8002EE90(0x3FE, 2), func_80042314, f184 = 0, his flag 2) and clears group flag 2, back to state 1. Every call ends with func_80051B68 and the
- * effect func_800341BC (0x28) with the group's word at +0x320, cleared afterwards.
- * MATCHING (m7-swfix16; was FUNCTIONAL): the jump table jtbl_801000D4, the blocker the FUNCTIONAL comment recorded, is this object's .rodata since
- * m7-ovljtbl. The group is a pointer of its own (declared before the player's: the original keeps it in s2 and the word +0x320 is its +0x18), state 3
- * takes the next state into a byte local before the two flag bytes, state 7's kind byte is an s8 local, and the parameter of state 7's
- * func_8005C150 is multiplied by 10 in a statement of its own (in one expression cc1 folds the `* 10 / 10` the original keeps). Measured in
- * place with tools/diff.py func_80106B10 --unit st00/text_80106B10: the FUNCTIONAL form, 112 differing lines, 956 vs 1080 B; the group
- * pointer, 80 lines, 1036 B; the multiply apart, 59 lines, 1076 B; the group declared first, 47; with the s8 kind, 11 (same size; state 3's
- * stores); state 3's three updates in the other five orders, 8 to 34; the next state in an s32 local, 11; in a byte or s16 local, MATCH.
- * Equivalence test (kept): src/pc/functest/st00_func_80106B10.c. */
-/* FUNCTIONAL: the player word +0xC is cleared by a cast word store over the u8 fields f0C..f0F (refused 2026-11-04, a UB-class cast store; re-tiered m7-fakematch3); the body also keeps the next carry temp; equivalence test src/pc/functest/st00_func_80106B10.c. */
+ * effect func_800341BC (0x28) with the group's word at +0x320, cleared afterwards. */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: the matching form needs the state 7 multiply followed by division (it only recreates scheduling) and the carry
+ * temporary `next` holding the state byte across the f00 and f06 stores (carry-temp, refused 2026-11-02). */
 void func_80106B10(StgRec *obj) {
-    u8 *grp = (u8 *)obj + 0x308; /* PS1-layout: the group, flags at +0 and the effect word at +0x18 */
+    StgEffect308 *grp = (StgEffect308 *)((u8 *)obj + 0x308); /* PS1-layout: group flags and effect vector */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 next; /* a byte (or s16): as an s32, 11 differing lines */
+    u8 next;
 
     switch (obj->f08) {
     case 0:
@@ -311,7 +304,7 @@ void func_80106B10(StgRec *obj) {
             func_800322A8((u8 *)obj, 0, 0);
         } else {
             func_800322A8((u8 *)obj, 2, 0x10);
-            *(u16 *)grp |= 2;
+            grp->f308 |= 2;
         }
         obj->f08 = obj->f08 + 1;
         /* fallthrough */
@@ -330,7 +323,7 @@ void func_80106B10(StgRec *obj) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
-            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the word +0xC */
+            PS1_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             func_8002EE90(0x3FE, 1);
             next = obj->f08 + 1;
             obj->f00 = obj->f00 | 1;
@@ -342,7 +335,7 @@ void func_80106B10(StgRec *obj) {
         obj->f08 = obj->f08 + 1;
         break;
     case 5:
-        if (!(*(u16 *)grp & 2)) {
+        if (!(grp->f308 & 2)) {
             func_800322A8((u8 *)obj, 1, 0);
             func_8001A050(0x103, &obj->pos);
         } else {
@@ -361,8 +354,7 @@ void func_80106B10(StgRec *obj) {
             } else if (v & 0x80) {
                 s32 n = ((v & 0x7F) << 8) | obj->f0E;
 
-                n = n * 10;
-                func_8005C150(2, 1, n / 10, 0);
+                func_8005C150(2, 1, n, 0);
                 func_8001DA8C((s8)obj->f0C + 0x400);
             } else if ((s8)obj->f0E == -1) {
                 func_8005C150(2, 2, 0, 0);
@@ -386,7 +378,7 @@ void func_80106B10(StgRec *obj) {
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        if (!(*(u16 *)grp & 2)) {
+        if (!(grp->f308 & 2)) {
             func_800322A8((u8 *)obj, 2, 0);
             func_8001A050(0x104, &obj->pos);
         } else {
@@ -406,13 +398,13 @@ void func_80106B10(StgRec *obj) {
         func_80042314((u8 *)pl);
         pl->f184 = 0;
         pl->f00 = pl->f00 | 2;
-        *(u16 *)grp &= 0xFFFD;
+        grp->f308 &= 0xFFFD;
         obj->f08 = 1;
         break;
     }
     func_80051B68((u8 *)obj, 1, 0, 0);
-    func_800341BC((u8 *)&obj->pos, 0x28, 0, 0x8000, obj->f01, grp + 0x18, 0x04000000, 0, 0x80); /* PS1-layout */
-    *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
+    func_800341BC((u8 *)&obj->pos, 0x28, 0, 0x8000, obj->f01, (u8 *)&grp->f320, 0x04000000, 0, 0x80); /* PS1-layout */
+    STG_SET_HALF_PAIR(grp->f320.vx, grp->f320.vy, 0, 0);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80106B10);

@@ -2571,6 +2571,8 @@ def lint_source(old, new, include_dir=None, only=None):
                                                   "the function stays FUNCTIONAL"))
                 elif c not in fakematch.ALLOWED:
                     hits.append((ln, name, "D17", f"FAKEMATCH({c}): unknown device class"))
+                elif fakematch.scope_problem(c, name):
+                    hits.append((ln, name, "D17", fakematch.scope_problem(c, name)))
             if not classes:
                 hits.append((ln, name, "D17", "FAKEMATCH marker names no device class"))
         out += hits
