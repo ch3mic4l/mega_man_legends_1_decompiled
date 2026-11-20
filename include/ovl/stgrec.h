@@ -702,6 +702,39 @@ STATIC_ASSERT(STG_OFF(StgLeashRec, home_dist) == 0x350, stgleashrec_off_home_dis
 STATIC_ASSERT(STG_OFF(StgLeashRec, home) == 0x364, stgleashrec_off_home);
 #endif
 
+/* The child-link kind (st0e kind 7 of D_80110604; st13 and st14 copies): its update (st0e func_8010B810) runs the states
+ * D_8011068C (st13 D_801177A8, st14 D_80115568). State 0, Stg_obj_init_child, creates a child object and stores its address at
+ * 0x48 as one word; state 1 (st0e func_8010B9D0) reads that word back and sets the child's f08. */
+typedef struct StgChildLinkRec {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;         /* 0x0F */
+    STG_REC_010_A
+    u32 child;      /* 0x48, address of the child object (a StgRec) */
+} StgChildLinkRec;
+PS1_LAYOUT(StgChildLinkRec, 0x4C);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(StgChildLinkRec, child) == 0x48, stgchildlinkrec_off_child);
+#endif
+
+/* The turning-gate kind (st0e kind 0 of D_80110604; st13 and st14 copies), an 0x50-byte actor (D_800BF118 pool): its state 0
+ * (st0e func_80109DEC) stores 0 at +0x30 and +0x34 and the heading f0F << 24 >> 20 at +0x32, passes +0x30 to RotMatrixYXZ as an
+ * SVECTOR, and later stores a ground height word at +0x2C; the f09 handlers (D_80110630) read the heading at +0x32 back. */
+typedef struct StgTurnGate2C {
+    u32 ground_y;   /* +0x0 (0x2C) */
+    SVECTOR rot;    /* +0x4 (0x30): rot.vy the heading */
+} StgTurnGate2C;
+typedef struct StgTurnGateRec {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;         /* 0x0F */
+    STG_REC_010_B
+    StgTurnGate2C gate; /* 0x2C */
+} StgTurnGateRec;
+PS1_LAYOUT(StgTurnGate2C, 0xC);
+PS1_LAYOUT(StgTurnGateRec, 0x38);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(StgTurnGateRec, gate) == 0x2C, stgturngaterec_off_gate);
+#endif
+
 /* A kind that copies one of f180[0..2] into +0xC4 as one eight-byte SVECTOR copy: the st0a/st0c/st10/st11 shooters and their
  * walking kin. The reader of those +0xC4 positions is func_80030418 (it subtracts the record's +0xC4/+0xC6/+0xC8 from the
  * player's); the walker (st0a func_8010A6C0) calls it right after the f180[0] copy. The probe func_80030628 these kinds also call

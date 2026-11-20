@@ -660,11 +660,10 @@ extern u32 D_80098A58;
  * starts the use animation (sound 0x178, the byte +0x0E set to +-0xC or 4/0xC and the sub-state +0x09 to 1, 2 or 5, and for +0x05 & 0xF == 2 it
  * puts the player in mode 3 with its position saved at +0x428..+0x442); otherwise it clears bit 6 of the player's +0xBD and goes back to state 0.
  */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof; functest st13_func_80105F14 (src/pc/functest/st13_func_80105F14.c) is registered. */
+/* FAKEMATCH(D7, edited body): the &gate sub-record address (StgTurnGateRec form 2, 2026-11-18 19:45) is formed at entry and read once, for the heading, after the flag calls (D7, refused 2026-10-26 / 11-02). */
 void func_80105F14(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *p2c = (u8 *)obj + 0x2C; /* PS1-layout: the halfword at +0x32 */
+    StgTurnGate2C *gate = &((StgTurnGateRec *)obj)->gate;
     s32 msg_flags;
     s32 heading_sfx; /* matching form: one local for the heading and for the sound number (separate locals change the temporaries of the player copy: 12 listing lines) */
     StgPos *snd_pos;
@@ -679,7 +678,7 @@ void func_80105F14(StgRec *obj) {
             msg_flags = 0;
         }
         if (obj->state == 0) {
-            heading_sfx = *(s16 *)(p2c + 6); /* PS1-layout */
+            heading_sfx = gate->rot.vy;
             if (((heading_sfx + 0x620) & 0xFFF) < pl->rot.y && pl->rot.y < ((heading_sfx + 0x9E0) & 0xFFF) && pl->f184 == PS1_A(obj)) {
                 obj->state = 1;
                 pl->f184 = 0;
@@ -762,9 +761,6 @@ void func_80105F14(StgRec *obj) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80105F14);
-#endif
 
 extern u8 D_800B526D;
 
@@ -1446,9 +1442,10 @@ void Stg_obj_init_child(u8 *obj_raw) {
  * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
 /* Runs the scene-flag wait and timer step, updating the player and child on completion.
  * The owning scripted object is unidentified, so its offset name stays. */
-/* FUNCTIONAL: D7 R2 (user 2026-11-11 11:25) allows exactly one intervening call;
- * the saved member address crosses up to 5 calls before its use here. The word read at +0x48 is a cast over f48/f4A
- * (cast-read, a UB class, so it cannot be promoted). Test: src/pc/functest/st13_func_80107640.c. */
+/* FUNCTIONAL pending the post-promotion PC-macro ruling (m7-castread1fix2): D7 R2 (user 2026-11-11 11:25) allows exactly one
+ * intervening call; the &f2C member address crosses up to five calls before its use here. The child word at 0x48 is
+ * StgChildLinkRec.child (form 2, 2026-11-18 19:45), followed with PS1_P_LOW (no null test in the asm). Linked identity
+ * proven with this body (tools/diff.py MATCH). Test: src/pc/functest/st13_func_80107640.c. */
 #ifdef NON_MATCHING
 void func_80107640(u8 *header) {
     StgRec *rec = (StgRec *)header; /* table handler type */
@@ -1494,7 +1491,7 @@ void func_80107640(u8 *header) {
                 } else {
                     func_8001DA8C(0x27);
                 }
-                PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x48))->f08 = 2; /* PS1-layout: the word at 0x48 is an object address */
+                PS1_P_LOW(StgRec, ((StgChildLinkRec *)rec)->child)->f08 = 2; /* no null test in the asm: a zero link (func_80031734 full) stores to low RAM +8 */
                 func_80017C30(8);
                 return;
             }
