@@ -6168,8 +6168,8 @@ void func_80115E9C(StgRec *rec) {
 /* Builds a position: x = f1C + ((rsin((s16)arg1) * 0x1E * arg2) >> 12), z = f20 +
  * ((rcos((s16)arg1) * 0x1E * arg2) >> 12), y = f1E + arg2 * 4. Takes a packet from
  * func_8002D464() and fills words 1, 3, 5, 7, 9 with constants, words 2 and 4 with the position,
- * word 6 = 0x40 - arg2 * 4 and word 8 = 0. */
-#ifdef NON_MATCHING
+ * word 6 = 0x40 - arg2 * 4 and word 8 = 0. Functest st0b_func_8011602C (st0d func_8010BB48's twin). */
+/* FAKEMATCH(ps1-split, carry-temp, edited body): p's two words read through PS1_GET_HALF_PAIR_WORD and its never-set p.w through PS1_RESIDUE (R1/R2, user 2026-11-19); the two words carried across the packet stores (refused 2026-11-02) */
 void func_8011602C(StgRec *rec, s32 angle, s8 dist) {
     StgFx *fx = (StgFx *)rec;
     StgPos p;
@@ -6194,17 +6194,14 @@ void func_8011602C(StgRec *rec, s32 angle, s8 dist) {
     packet[9] = 0x5F9F;
     PS1_RESIDUE(p.w); /* the word copy below also reads p.w, which the original never writes (stack residue on the PS1) */
     /* device: carry temp across a store, refused 2026-11-02 */
-    px = ((u32 *)&p)[0]; /* PS1-layout */
+    px = PS1_GET_HALF_PAIR_WORD(p.x, p.y);
     /* device: carry temp across a store, refused 2026-11-02 */
-    pz = ((u32 *)&p)[1]; /* PS1-layout */
+    pz = PS1_GET_HALF_PAIR_WORD(p.z, p.w);
     packet[6] = 0x40 - step;
     packet[8] = 0;
     packet[2] = px;
     packet[4] = pz;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8011602C);
-#endif
 
 extern u32 D_8011BE94[];
 
