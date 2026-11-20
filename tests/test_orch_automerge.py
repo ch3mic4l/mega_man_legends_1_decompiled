@@ -51,8 +51,13 @@ class Fake:
         self.launched = getattr(self, "launched", []) + [(queue, jtype, dict(args))]
         return (None, "servbot: refused") if self.launch_fails else (f"j{900 + len(self.launched)}", "")
 
+    edit_fails = 0                                            # this many `tip edit`s fail first
+
     def set_job(self, tip, job):
         self.edits = getattr(self, "edits", []) + [(tip, job)]
+        if self.edit_fails:
+            self.edit_fails -= 1
+            return False, "servbot: database is locked"
         return True, ""
 
     def load_retests(self):
@@ -221,6 +226,30 @@ def test_a_failed_launch_is_said_and_tried_again_next_poll():
     sh.launch_fails = True
     assert am.retest(sh, "mml", say=said.append) is None and "the retest launch failed" in said[0]
     assert sh.retests == {"t9": {"jobs": [], "said": False}}                    # nothing counted
+
+
+def test_an_unattached_replacement_is_pending_and_counted_only_once_the_retry_attaches_it():
+    sh, said = nv_shell(), []
+    sh.edit_fails = 2                                         # the first attachment and its first retry fail
+    am.retest(sh, "mml", say=said.append)
+    assert sh.retests == {"t9": {"jobs": [], "pending": "j901", "said": False}} and "kept as pending" in said[-1]
+    am.retest(sh, "mml", say=said.append)                    # the tip is still on j100: attach again, launch nothing
+    assert len(sh.launched) == 1 and sh.retests["t9"]["pending"] == "j901" and "failed again" in said[-1]
+    am.retest(sh, "mml", say=said.append)                    # the retry is accepted: counted now, once
+    assert len(sh.launched) == 1 and sh.edits == [("t9", "j901")] * 3
+    assert sh.retests == {"t9": {"jobs": ["j901"], "said": False}} and "attached the pending retest j901 (1/3)" in said[-1]
+    sh.edit_fails = 99                                        # every later attachment fails: three polls launch one job only
+    for _ in range(3):
+        assert am.retest(sh, "mml", say=said.append) is None
+    assert len(sh.launched) == 2 and sh.retests["t9"] == {"jobs": ["j901"], "pending": "j902", "said": False}
+
+
+def test_a_pending_replacement_found_attached_is_counted_then_judged():
+    sh = nv_shell()
+    sh.retests = {"t9": {"jobs": ["j1", "j2"], "pending": "j100", "said": False}}
+    ev = am.retest(sh, "mml", say=lambda m: None)             # j100 is the pending one, attached and ended: 3/3, so the event
+    assert ev.startswith("AUTOMERGE tip t9 (swfix 111111111) test j100: NO VERDICT 4 times")
+    assert sh.retests["t9"] == {"jobs": ["j1", "j2", "j100"], "said": True} and not getattr(sh, "launched", [])
 
 
 def test_dry_run_launches_nothing():
