@@ -82,7 +82,7 @@ best 1340), `func_8004AC8C` (31 lines, 500 vs 508 B; 97,065 iterations, best 108
 - `func_8003A744` / `func_8003A538`: tried at length before (`docs/hard-m7-swfix19.md`).
 - `func_800317AC`, `func_80031824`, `func_8003187C`: the `-G` question of `game_80031618.c` (`docs/hard-m7-swfix19.md`): not mine to
   change (a decision gate).
-- `func_8005A634`, `func_8001C95C`, `func_80019210`, `func_80015DB4`, `func_800175FC` / `func_800175D8`: as in `docs/hard-m7-swfix19.md`.
+- `Moji_cmd_EC_swap_answers`, `func_8001C95C`, `func_80019210`, `func_80015DB4`, `func_800175FC` / `func_800175D8`: as in `docs/hard-m7-swfix19.md`.
 
 ### For the next round
 

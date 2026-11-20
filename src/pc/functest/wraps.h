@@ -614,7 +614,7 @@ extern FtSt0eAngleTarget *ft_hook_st0e_func_80106288;
  * other test, so the wrapper calls the production function): the three asm helpers, func_800301A8 (game_8002D004.c) and the library's RotMatrixYXZ. func_80030150 goes through the
  * generic hook (FTG_30150); func_800536B0 (C now), func_8004B3C0 and func_8002FE74 run for real (the test reads the scratchpad words the first one writes). */
 typedef s32 FtHitProbe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);            /* Contact_probe_floor */
-typedef void FtHitPre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);     /* func_800534E0 */
+typedef void FtHitPre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);     /* Contact_carry_position */
 typedef s32 FtHitMove(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);      /* func_80052B04 */
 typedef void FtRotYXZ(SVECTOR *r, MATRIX *m);                                         /* RotMatrixYXZ */
 typedef void FtApplyRot(MATRIX *m, VECTOR *a, VECTOR *b);                             /* func_800301A8 */
@@ -635,7 +635,7 @@ extern FtRotY *ft_hook_RotMatrixY;
 /* st05_func_80128FC8: inactive outside its fixture. */
 extern FtRotY *ft_hook_RotMatrixZ;
 extern FtHitProbe *ft_hook_Contact_probe_floor;
-extern FtHitPre *ft_hook_func_800534E0;
+extern FtHitPre *ft_hook_Contact_carry_position;
 extern FtHitMove *ft_hook_func_80052B04;
 /* func_8004BDC8 as func_80052B04 calls it (src/pc/functest/func_80052B04.c; NULL in every other test: the production function) */
 typedef s32 FtBdc8(s16 *box, u32 type, s32 res);

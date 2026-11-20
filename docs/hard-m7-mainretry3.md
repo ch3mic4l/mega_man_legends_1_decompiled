@@ -190,7 +190,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_80051F08` | `main/game_800485E4` | 66 | 1568 / 1568 | `hard-m7-maintwentythird1.md:12` | excluded: over 1,000 B |
 | `Contact_move_target` | `main/game_800485E4` | 5 | 404 / 404 | `hard-m7-devsweep2.md:86` | excluded: recorded device: docs/hard-m7-devsweep2.md:86 |
 | `func_80052B04` | `main/game_800485E4` | 79 | 1620 / 1620 | `hard-m7-mainuntried3.md:17` | excluded: over 1,000 B |
-| `func_800534E0` | `main/game_800485E4` | 0 | 464 / 464 | `hard-m7-devsweep1.md:54` | excluded: recorded device: docs/hard-m7-devsweep1.md:54 |
+| `Contact_carry_position` | `main/game_800485E4` | 0 | 464 / 464 | `hard-m7-devsweep1.md:54` | excluded: recorded device: docs/hard-m7-devsweep1.md:54 |
 | `func_8005382C` | `main/game_800485E4` | 22 | 476 / 476 | `hard-ptrorder.md:106` | excluded: recent retry: hard-m7-mainnear1.md:29 |
 | `func_80053B40` | `main/game_800485E4` | 110 | 1976 / 1980 | `hard-m7-mainfifteenth1.md:10` | excluded: over 1,000 B |
 | `Moji_cmd_87_wait_color` | `main/game_800485E4` | 20 | 204 / 204 | `hard-m7-mainnineteenth1.md:11` | excluded: recent retry: hard-m7-mainleast1.md:11 |
@@ -201,7 +201,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_80058F18` | `main/game_800485E4` | 25 | 988 / 996 | `hard-ptrorder.md:486` | eligible |
 | `func_800598C8` | `main/game_800485E4` | 35 | 628 / 636 | `hard-m7-maintwentythird1.md:10` | eligible |
 | `Moji_cmd_E9_number_entry` | `main/game_800485E4` | 179 | 1832 / 1828 | `hard-m7-mainbig2.md:10` | excluded: over 1,000 B |
-| `func_8005A634` | `main/game_800485E4` | 16 | 548 / 548 | `hard-m7-farmhits26.md:22` | excluded: recent retry: hard-m7-mainnear1.md:35 |
+| `Moji_cmd_EC_swap_answers` | `main/game_800485E4` | 16 | 548 / 548 | `hard-m7-farmhits26.md:22` | excluded: recent retry: hard-m7-mainnear1.md:35 |
 | `func_8005AB78` | `main/game_800485E4` | 46 | 300 / 304 | `hard-ptrorder.md:115` | eligible |
 | `func_8005ACA8` | `main/game_800485E4` | 78 | 1964 / 1964 | `hard-ptrorder.md:163` | excluded: over 1,000 B |
 | `func_8005B5D8` | `main/game_800485E4` | 6 | 648 / 644 | `hard-m7-farmhits26.md:23` | excluded: recent retry: hard-m7-mainnear1.md:34 |

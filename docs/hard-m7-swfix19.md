@@ -54,21 +54,21 @@ measure on the other `-G32` main units whose expected object has no `$gp` reloca
 changes by more than one line), `game_80014AC0.c` (its one block, `func_80014BCC`, no change); `game_80047318.c`, `game_800426F8.c`, `game_8003B8B0.c`,
 `game_envelope.c` have no `NON_MATCHING` block.
 
-### `func_8005A634` (`game_800485E4.c`, 548 B): 3 differing lines (score 20), in place
+### `Moji_cmd_EC_swap_answers` (`game_800485E4.c`, 548 B): 3 differing lines (score 20), in place
 
 The answer-list MojiCmdFn with the swap. The committed C is 3 lines off: the unmarked path's sum `+0x71 + D_8009899C` stored in
-`D_80098851` is formed in `a0`/`v1` (the original: `v0`). The original loads the byte into `v0` there; ours keeps `v0` free of it. Tried, in
+`Moji_answer_marked_index` is formed in `a0`/`v1` (the original: `v0`). The original loads the byte into `v0` there; ours keeps `v0` free of it. Tried, in
 place (each with the rest of the C unchanged):
 
 | Form of the sum (in the unmarked path) | Result |
 |---|---|
-| committed: `old = (u8)slot->b71; D_80098851 = old + D_8009899C;` | 3 lines (score 20) |
-| `D_80098851 = D_8009899C + (u8)slot->b71;` | 4 lines |
-| `old = slot->b71 + D_8009899C; D_80098851 = old;` | 3 lines |
+| committed: `old = (u8)slot->b71; Moji_answer_marked_index = old + D_8009899C;` | 3 lines (score 20) |
+| `Moji_answer_marked_index = D_8009899C + (u8)slot->b71;` | 4 lines |
+| `old = slot->b71 + D_8009899C; Moji_answer_marked_index = old;` | 3 lines |
 | the byte in `other` instead of `old` | 15 lines |
 | the byte in `fx` instead of `old` | 3 lines |
-| `fx = (u8)slot->b71 + D_8009899C; D_80098851 = fx;` | 3 lines |
-| `D_80098851 = *(u8 *)&slot->b71 + D_8009899C;` | 4 lines |
+| `fx = (u8)slot->b71 + D_8009899C; Moji_answer_marked_index = fx;` | 3 lines |
+| `Moji_answer_marked_index = *(u8 *)&slot->b71 + D_8009899C;` | 4 lines |
 | the byte through the pointer local `entry` | 8 lines |
 
 The farm permuter's earlier run (m7-farmperm3) stopped at the same score (NOCHANGE 20). Not tried: restructuring the swap path that

@@ -366,3 +366,6 @@ Moji_draw_C0_write_price = 0x80057574; // type:func
 Moji_cmd_BD_apply_shop_price = 0x800572C8; // type:func
 Moji_cmd_C3_branch_on_funds = 0x800577FC; // type:func
 Moji_cmd_C1_call = 0x800576C4; // type:func
+Moji_cmd_EC_swap_answers = 0x8005A634; // type:func
+Contact_carry_position = 0x800534E0; // type:func
+Moji_answer_marked_index = 0x80098851;

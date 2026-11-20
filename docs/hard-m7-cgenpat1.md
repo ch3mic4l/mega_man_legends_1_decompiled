@@ -88,7 +88,7 @@ figure shows the block boundary itself improving that function's own codegen are
 measurements; only st14 reaches MATCH through the boundary alone.
 
 The other 31 rows of the tally are dropped as evidence for this mechanism:
-- the zero or best needs other devices as well, so the boundary's own share is not measured (9): main `func_8005A634`
+- the zero or best needs other devices as well, so the boundary's own share is not measured (9): main `Moji_cmd_EC_swap_answers`
   (`new_var` sum + block), `func_8002C8CC` (block + scalar probe seed), `func_80031D5C` (block + `short r`),
   `func_8001CC7C` (a zero temp + `do {} while (new_var)`), `func_80038894` (block + dead copy); st1a `func_80118270`
   (`new_var` copy, parked constant, block), `func_80122DEC` (changed callee return type + block), `func_801066A0`

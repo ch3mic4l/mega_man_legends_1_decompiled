@@ -198,7 +198,7 @@ FUNCTEST_DOUBLES = [
                     # func_80038894's other camera step (C in its own unit since m7-lastasm1; src/pc/functest/func_80038894.c observes it through FTG_392CC)
                     ("src/main/game_80037534.c", "func_800392CC", "real"),
                     ("src/main/game_800485E4.c", "Contact_probe_floor", "real"), ("src/main/game_800485E4.c", "func_8004A060", "real"),
-                    ("src/main/game_800485E4.c", "func_800534E0", "real"), ("src/main/game_800485E4.c", "func_80052B04", "real"),
+                    ("src/main/game_800485E4.c", "Contact_carry_position", "real"), ("src/main/game_800485E4.c", "func_80052B04", "real"),
                     ("src/main/game_800485E4.c", "func_8004BDC8", "real"),
                     # func_8003A918 (the lit item), called by func_8003A744 in its own unit (its test records the calls: wraps.c, FTG_3A918)
                     ("src/main/game_80037534.c", "func_8003A918", "real"),
@@ -416,7 +416,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "func_8
                       "__real_st14__func_8010F888",
                       "func_8005D4E8"]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
-# game_800485E4.c except func_800534E0 and func_80052B04, which are C in func_80051F08's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
+# game_800485E4.c except Contact_carry_position and func_80052B04, which are C in func_80051F08's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
 FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
                       # st1a_func_8011BDD8.c: radial packet allocator.
                       "func_8002D464",

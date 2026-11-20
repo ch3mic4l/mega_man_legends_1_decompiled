@@ -4080,7 +4080,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BE4);
 /* The contact test of the target actor record against the object (both PS1 addresses; the records are accessed at raw byte offsets, PS1-layout). The probe Contact_probe_floor first says
  * whether the target (at its 16.16 position +0x1C..) touches the object. Without a contact (0): a target that is held (+0x76 set by this object, +0xC0 = obj2) is released by moving it
  * along the object's displacement (+0x44..+0x48), turned by the relative angles (the target's own +0x114.. when it is class zero) through func_800301A8; the result is 0x4000. With a
- * contact: both position vectors and the working vectors (func_800536B0) are set up, func_800534E0 and func_80052B04 move the position (cur, written back to +0x1C/+0x24); a positive
+ * contact: both position vectors and the working vectors (func_800536B0) are set up, Contact_carry_position and func_80052B04 move the position (cur, written back to +0x1C/+0x24); a positive
  * result tests the three axis gaps (the saved-to-current distance against the probe's gap less 0x80000), and when one passes, a class-zero target (+1) with no hold byte (scratchpad
  * +0xF7) adds val into +0x188 and takes the direction of the object from it (+0x71 = 0x80 | (((obj.ang - target.ang + ceiling) & 0xFFF) + 0x200 >> 10 & 3) + 1); a scratchpad mode
  * byte (+0xF6) of 0 with a hold byte (+0xF7) sets the hold (+0x74 = 0, +0xC0 = obj2, +0x76). A negative result returns 0 with nothing else written. Then the probe runs again: with a
@@ -4167,7 +4167,7 @@ s32 func_80051F08(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 flag) {
     rel[2] = (u32)v1[2] - (u32)v2[2];
     SPAD8(0xF6) = t[0x74];
     SPAD8(0xF7) = t[0x76];
-    func_800534E0(PS1_A(o), PS1_A(t), v1, v2, &cur.vx, &sav.vx);
+    Contact_carry_position(PS1_A(o), PS1_A(t), v1, v2, &cur.vx, &sav.vx);
     r = func_80052B04(PS1_A(o), v1, &cur.vx, &sav.vx, flag, flip);
     if (r > 0) {
         if (HIT_AXIS(gap[0], rel[0]) || HIT_AXIS(gap[1], rel[1]) || HIT_AXIS(gap[2], rel[2])) {
@@ -4371,7 +4371,7 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
     if (Contact_probe_floor(target, object, object_pos, probe_mode, flip) != 0) {
         *(Words4 *)current_pos = *(Words4 *)(target_rec + 0x1C); /* PS1-layout */
         *(Words4 *)previous_pos = *(Words4 *)(target_rec + 0x34); /* PS1-layout */
-        func_800534E0(object, target, object_pos, object_prev, current_pos, previous_pos);
+        Contact_carry_position(object, target, object_pos, object_prev, current_pos, previous_pos);
         result = func_80052B04(object, object_pos, current_pos, previous_pos, probe_mode, flip);
         if (result != 0) {
             s32 *p = ((StgMotionArr *)target_rec)->fix.values; /* PS1-layout */
@@ -4635,7 +4635,7 @@ void func_8005331C(u8 *actor, u8 *carrier) {
 /* Carries previous_pos with the object's translation, then with its change of rotation.
  * Reads the PS1 object record; rotation helpers turn current_pos about object_pos.
  * Used by func_80051F08 and Contact_move_target. The target argument is unused. */
-void func_800534E0(u32 object, u32 target, s32 *object_pos, s32 *object_prev, s32 *current_pos, s32 *previous_pos) {
+void Contact_carry_position(u32 object, u32 target, s32 *object_pos, s32 *object_prev, s32 *current_pos, s32 *previous_pos) {
     MATRIX rotation;
     VECTOR turned_pos;
     SVECTOR turn;
@@ -7401,9 +7401,9 @@ void Moji_draw_DF_answer_list_build(MojiSlot *slot) {
     slot->draw++;
 }
 
-extern u8 D_80098851;
+extern u8 Moji_answer_marked_index;
 
-/* A message command (a MojiCmdFn): ends the window's stretch of text with the flags 0x402800 set, steps the position counter b72 and the parse position by 5, stores 0xFF in D_80098851 and clears the
+/* A message command (a MojiCmdFn): ends the window's stretch of text with the flags 0x402800 set, steps the position counter b72 and the parse position by 5, stores 0xFF in Moji_answer_marked_index and clears the
  * window's bit (0x20000 << window number) of the pad word D_80098B30. Which command this is: not identified. */
 /* MATCHING (m7-swfix21; was FUNCTIONAL, 12 differing lines): b72 stepped with `++` (as in func_80058788) and the flags stored before it (with `++`, the one
  * order of the five stores of 120 that matches). Native test src/pc/functest/func_80058EA0.c (kept). */
@@ -7412,14 +7412,14 @@ s32 func_80058EA0(MojiSlot *slot) {
     slot->flags |= 0x402800;
     slot->b72++;
     slot->w6C += 5;
-    D_80098851 = 0xFF;
+    Moji_answer_marked_index = 0xFF;
     D_80098B30 &= ~(0x20000u << (slot - Moji_work));
     return 1;
 }
 
 
 /* MojiDrawFn of opcode 0xDD (draw table D_8008AAC4), the list-scrolling twin of Moji_draw_D7_choice_cursor: sets the record's draw byte +5 and
- * shade (marked entry D_80098851), and for the slot's own cursor moves byte +0x71 by the pad bits from the record's bytes +1..+4; an up/down move
+ * shade (marked entry Moji_answer_marked_index), and for the slot's own cursor moves byte +0x71 by the pad bits from the record's bytes +1..+4; an up/down move
  * that stays put scrolls the list instead (D_8009899C by 2, sound 0x81). Updates D_80098B30's slot bit; steps the draw position by 5. */
 void Moji_draw_DD_list_cursor(MojiSlot *slot) {
     s16 old;
@@ -7429,7 +7429,7 @@ void Moji_draw_DD_list_cursor(MojiSlot *slot) {
     u32 edge;
 
     /* NEEDED: +0x73 read here and again below, each (s8) (one cached s8 local: 22 differing lines, 1000 B) */
-    if (D_80098851 == (s8)slot->b73 + D_8009899C && (D_80098960 & 1)) {
+    if (Moji_answer_marked_index == (s8)slot->b73 + D_8009899C && (D_80098960 & 1)) {
         PS1_P(u8, slot->draw)[5] = 0x60;
         slot->shade = 0x10;
     } else {
@@ -8000,15 +8000,15 @@ s32 func_8005A598(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiCmdFn of the answer list with a swap, the sibling of func_800598C8 (which command it is: not identified; always returns 0). The first call sets flag 0x1000000, clears 0x8000, sets the delay
- * counter to 5, keeps the cursor byte +0x79 as +0x71 and stores 0xFF in D_80098851 (the marked entry; 0xFF = none). Every call clears flag 0x400000. While the counter is above 0 it counts down. Then both
+/* Moji command 0xEC marks the selected answer or swaps it with the marked entry. Always returns 0. The first call sets flag 0x1000000, clears 0x8000, sets the delay
+ * counter to 5, keeps the cursor byte +0x79 as +0x71 and stores 0xFF in Moji_answer_marked_index (the marked entry; 0xFF = none). Every call clears flag 0x400000. While the counter is above 0 it counts down. Then both
  * screen-effect slots are stopped (func_80063F28), and a pad button decides: bits 0x1008 of +0xBA (the word at +0xB8 and 0x10080000) sound 0x83, keep +0x79 = +0x71, clear flag 0x1000000, start the text of the
- * slot's data (+0x44) with the command's bytes +1 and +2 (func_8005382C) and unmark; bit 0x4000 sounds 0x82 and, with no entry marked, marks the entry at +0x71 + D_8009899C (D_80098851), else swaps that
+ * slot's data (+0x44) with the command's bytes +1 and +2 (func_8005382C) and unmark; bit 0x4000 sounds 0x82 and, with no entry marked, marks the entry at +0x71 + D_8009899C (Moji_answer_marked_index), else swaps that
  * entry of D_800B5604 with the marked one, calls func_80061320, keeps +0x79 = +0x71 and unmarks. With no button, by the list position x = D_8009899C and the limit y = D_800989D4 (both bytes): x not 0 and
  * below y starts the screen effect 0x20018 in slot 0 and 0x20019 in slot 1; x not 0 and not below y only the first; x = 0 and y above 0 starts 0x20019 in slot 0.
- * Equivalence test: src/pc/functest/func_8005A634.c (kept). */
-/* FAKEMATCH(F1, edited body): the mark store D_80098851 = +0x71 + D_8009899C sits in a one-statement do { } while (0) block (refused 2026-11-03; F1 class 2026-11-18) */
-s32 func_8005A634(MojiSlot *slot) {
+ * Equivalence test: src/pc/functest/Moji_cmd_EC_swap_answers.c (kept). */
+/* FAKEMATCH(F1, edited body): the mark store Moji_answer_marked_index = +0x71 + D_8009899C sits in a one-statement do { } while (0) block (refused 2026-11-03; F1 class 2026-11-18) */
+s32 Moji_cmd_EC_swap_answers(MojiSlot *slot) {
     u8 *entry;
     u8 *list;
     u32 other;
@@ -8019,7 +8019,7 @@ s32 func_8005A634(MojiSlot *slot) {
         slot->flags = (slot->flags | 0x1000000) & 0xFFFF7FFF;
         slot->cnt = 5;
         slot->b71 = slot->b79;
-        D_80098851 = 0xFF;
+        Moji_answer_marked_index = 0xFF;
     }
     slot->flags &= 0xFFBFFFFF;
     if (slot->cnt <= 0) {
@@ -8037,22 +8037,22 @@ s32 func_8005A634(MojiSlot *slot) {
         }
         if (slot->pad.h.hBA & 0x4000) {
             func_8001A008(0x82, 1, 0);
-            if (D_80098851 != 0xFF) {
+            if (Moji_answer_marked_index != 0xFF) {
                 list = D_800B5604;
                 entry = list;
                 entry += slot->b71 + D_8009899C;
                 old = *entry;
-                other = D_800B5604[D_80098851];
+                other = D_800B5604[Moji_answer_marked_index];
                 *entry = other;
-                D_800B5604[D_80098851] = old;
+                D_800B5604[Moji_answer_marked_index] = old;
                 func_80061320();
                 slot->b79 = slot->b71;
             picked:
-                D_80098851 = 0xFF;
+                Moji_answer_marked_index = 0xFF;
                 return 0;
             }
             do {
-                D_80098851 = slot->b71 + D_8009899C;
+                Moji_answer_marked_index = slot->b71 + D_8009899C;
             } while (0);
             return 0;
         }

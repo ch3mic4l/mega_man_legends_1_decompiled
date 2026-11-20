@@ -243,7 +243,7 @@ void functest_func_800598C8(void);
 void functest_Moji_cmd_B8_answer_list_build(void);
 void functest_Moji_cmd_CE_name_entry(void);
 void functest_Moji_cmd_E9_number_entry(void);
-void functest_func_8005A634(void);
+void functest_Moji_cmd_EC_swap_answers(void);
 void functest_func_80046A0C(void);
 void functest_Model_draw_jointed(void);
 void functest_func_8002DEEC(void);

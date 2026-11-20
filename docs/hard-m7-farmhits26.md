@@ -19,7 +19,7 @@ or only matches with a device. None got a new run.
 | `Actor_seek_target` (23 -> 56) | permuter runs logged |
 | `func_8003EEC0` (1 line) | 161k iterations, best 175 |
 | `func_8002DD1C` | 270k iterations; only a device form scores 0 |
-| `func_8005A634` | the hit needs `do {} while (0)` |
+| `Moji_cmd_EC_swap_answers` | the hit needs `do {} while (0)` |
 | `func_8005B5D8` | 141k iterations |
 | `Stage_choice_set` | 18 min run, best 15 |
 | `func_80031F84` | the hit reads a never-assigned local (UB) |

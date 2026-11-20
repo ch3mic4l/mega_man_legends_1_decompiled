@@ -3,11 +3,11 @@
  * matching build's split. With slot = the argument, an address in the Moji_work array Moji_work (0xC4 bytes per slot):
  *
  *   - i = (slot - Moji_work) / 0xC4 (the asm: the exact division by the multiplicative inverse 0x1A1F58D1 and an arithmetic shift of 2); b72 = the byte slot +0x72, flags = the word slot +0, w6C = the word slot +0x6C;
- *   - the halfword slot +0xBC = 0; slot +0 = flags | 0x402800; slot +0x6C = w6C + 5; slot +0x72 = b72 + 1 (the byte wraps); the byte D_80098851 = 0xFF;
+ *   - the halfword slot +0xBC = 0; slot +0 = flags | 0x402800; slot +0x6C = w6C + 5; slot +0x72 = b72 + 1 (the byte wraps); the byte Moji_answer_marked_index = 0xFF;
  *   - the word D_80098B30 &= ~(0x20000 << (i & 31)); the result is 1.
  *
  * Expectations: the literal rows below (complete expected images of the whole RAM and the scratchpad: the entry image plus exactly the row's words; the far-store controls), the model against the C on 3000
- * seeded cases (slots 0 .. 31, random flags, b72 including 0xFF, w6C including the 32-bit wrap, random D_80098B30 and D_80098851, the whole RAM and the scratchpad compared), and the flawed models, each of
+ * seeded cases (slots 0 .. 31, random flags, b72 including 0xFF, w6C including the 32-bit wrap, random D_80098B30 and Moji_answer_marked_index, the whole RAM and the scratchpad compared), and the flawed models, each of
  * which must differ from the C on at least three runs. */
 #include "fullmem.h"
 #include "chain.h"
@@ -33,7 +33,7 @@ enum {
     F_B72_PLUS2,   /* b72 + 2 */
     F_FLAGS_2000,  /* flags | 0x402000 */
     F_W6C_PLUS4,   /* w6C + 4 */
-    F_B51_FE,      /* D_80098851 = 0xFE */
+    F_B51_FE,      /* Moji_answer_marked_index = 0xFE */
     F_SHIFT_PLUS1, /* the bit of the next slot */
     F_HBC_KEPT,    /* hBC not cleared */
     F_BASE_10000,  /* bit 0x10000 << i */
@@ -42,7 +42,7 @@ enum {
     F_B72_SAT,     /* b72 saturates at 0xFF */
     F_NFLAW
 };
-static const char *const flawname[F_NFLAW] = {NULL, "b72 + 2", "flags | 0x402000", "w6C + 4", "D_80098851 = 0xFE", "the next slot's bit", "hBC kept", "bit 0x10000 << i", "D_80098B30 |= bit", "result 0", "b72 saturates"};
+static const char *const flawname[F_NFLAW] = {NULL, "b72 + 2", "flags | 0x402000", "w6C + 4", "Moji_answer_marked_index = 0xFE", "the next slot's bit", "hBC kept", "bit 0x10000 << i", "D_80098B30 |= bit", "result 0", "b72 saturates"};
 
 static FmImg im_base, im_entry, im_c, im_m, im_want, saved;
 static unsigned fail, rej[F_NFLAW], runs[F_NFLAW], n_far, n_far_ok, n_cases, n_bad, cls[3];

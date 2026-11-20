@@ -78,7 +78,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 
 Not tried, with the reason:
 - `func_80039A60` (`game_80037534.c`): its jump table sits at 4 mod 8 of the file's `.rodata` (docs/rodata.md), so it can't match yet.
-- `func_8001B33C`, `func_80012BC4`, `func_8005A634`, `Moji_cmd_87_wait_color`, `func_8005B5D8`, `func_8001E4C4`, `Stage_choice_set`,
+- `func_8001B33C`, `func_80012BC4`, `Moji_cmd_EC_swap_answers`, `Moji_cmd_87_wait_color`, `func_8005B5D8`, `func_8001E4C4`, `Stage_choice_set`,
   `func_8001782C`, `func_80025874`: worked through in m7-swfix18..23 and farmperm3 / 4 (their hard docs); no new lead.
 - `game_80031618.c`'s functions: the file's `-G` question is a decision gate, not this lane's.
 
