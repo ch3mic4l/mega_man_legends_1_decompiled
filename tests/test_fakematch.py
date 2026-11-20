@@ -799,3 +799,27 @@ def test_scoped_split_macro_only_in_its_ruled_function():
                                                   "src/ovl/st05/text.c": body.format(name="func_80101330")})
     assert len(hits) == 2 and all("allows only in src/ovl/st05/text.c:func_80101420" in h for h in hits), hits
     assert "PL_BASE_FROM_F09" in fakematch.split_macros("include/")
+
+
+def test_scoped_split_macro_through_a_wrapper_macro():
+    # m7-ps1split2fix r1 review finding 3: a wrapper's replacement list carries the scoped name into any function
+    direct = "void other(void) {\n    PL_BASE_FROM_F09(0, 0);\n}\n"
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st06/text.c": direct})
+    assert len(hits) == 1 and "other: uses PL_BASE_FROM_F09" in hits[0], hits
+    wrapped = "#define OTHER(p, q) PL_BASE_FROM_F09(p, q)\nvoid other(void) {\n    OTHER(0, 0);\n}\n"
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st06/text.c": wrapped})
+    assert len(hits) == 1 and "src/ovl/st06/text.c:1: macro OTHER's replacement list uses PL_BASE_FROM_F09" in hits[0], hits
+    # the same in the ruled file, an object-like wrapper continued over two lines, and a wrapper in a header: still findings
+    cont = "#define OTHER \\\n    PL_BASE_FROM_F09\n"
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st05/text.c": wrapped.replace("other", "func_80101420"),
+                                                  "src/ovl/st06/text.c": cont, "include/plwork2.h": cont})
+    assert len(hits) == 3 and all("replacement list uses PL_BASE_FROM_F09" in h for h in hits), hits
+    # a static inline function in a header is a function like any other
+    hits = fakematch.scoped_split_problems(texts={"include/y.h": "static inline u8 *g(PL_WORK *p) { return PL_BASE_FROM_F09(p, 0); }\n"})
+    assert len(hits) == 1 and "g: uses PL_BASE_FROM_F09" in hits[0], hits
+    # the defining directives: allowed in the registered header only; a mention in a comment is no use
+    home = (ROOT / "include/plwork.h").read_text()
+    assert fakematch.scoped_split_problems(texts={"include/plwork.h": home}) == []
+    hits = fakematch.scoped_split_problems(texts={"include/other.h": "#define PL_BASE_FROM_F09(a, b) (a)\n",
+                                                  "src/ovl/st06/text.c": "/* #define W PL_BASE_FROM_F09(1, 2) */\n"})
+    assert len(hits) == 1 and "defines PL_BASE_FROM_F09 outside its registered header include/plwork.h" in hits[0], hits

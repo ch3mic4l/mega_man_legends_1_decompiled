@@ -347,25 +347,55 @@ SCOPED_SPLIT = {
 }
 
 
+def define_directives(text):
+    """[(line, name, replacement tokens)] of each `#define` directive in C text: backslash continuations joined, comments
+    dropped, the parameter list of a function-like macro left out of the replacement tokens."""
+    out = []
+    text = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
+    text = re.sub(r"//[^\n]*", "", text)
+    lines = text.split("\n")
+    i = 0
+    while i < len(lines):
+        start, logical = i + 1, lines[i]
+        while logical.endswith("\\") and i + 1 < len(lines):
+            i += 1
+            logical = logical[:-1] + " " + lines[i]
+        i += 1
+        m = re.match(r"[ \t]*#[ \t]*define[ \t]+(\w+)(\([^)]*\))?(.*)$", logical)
+        if m:
+            out.append((start, m.group(1), pp_tokens(m.group(3))))
+    return out
+
+
 def scoped_split_problems(head=None, texts=None):
     """[message] for each use of a SCOPED_SPLIT macro outside the functions its ruling names (HEAD's tree with `head`, else the
-    working tree; `texts` {path: C text} in place of the tree, for tests)."""
+    working tree; `texts` {path: C text} in place of the tree, for tests). A use is the name in a function definition, or in
+    any macro's replacement list (a wrapper `#define OTHER(p, q) NAME(p, q)` would carry it into any function, review
+    m7-ps1split2fix r1 finding 3); the name's own defining directives are allowed in its registered header only."""
     out = []
+    homes = _split_registry("include/")
     for macro, (allowed, ruling) in sorted(SCOPED_SPLIT.items()):
+        home = homes.get(macro, (None, None))[0]
         if texts is not None:
             hits = [(p, t) for p, t in sorted(texts.items()) if re.search(r"\b" + macro + r"\b", t)]
         else:
-            cmd = ["git", "grep", "-l", "-w", macro] + ([head] if head else []) + ["--", *SOURCE_DIRS]
+            cmd = ["git", "grep", "-l", "-w", macro] + ([head] if head else []) + ["--", *SOURCE_DIRS, "include"]
             hits = [(h.split(":", 1)[1] if head else h, None)
                     for h in subprocess.run(cmd, capture_output=True, text=True).stdout.split()]
+        where = ", ".join(f"{a}:{b}" for a, b in sorted(allowed))
         for path, text in hits:
             if text is None:
                 text = (git_show(head, path) if head else open(path, encoding="utf-8", errors="replace").read()) or ""
             for name, defs in sorted(definitions(text).items()):
                 for toks, line, _ in defs:
                     if any(k == "id" and t == macro for k, t in toks) and (path, name) not in allowed:
-                        out.append(f"{path}:{line}: {name}: uses {macro}, which the ruling allows only in "
-                                   f"{', '.join(f'{a}:{b}' for a, b in sorted(allowed))} ({ruling})")
+                        out.append(f"{path}:{line}: {name}: uses {macro}, which the ruling allows only in {where} ({ruling})")
+            for line, name, toks in define_directives(text):
+                if name == macro and path != home:
+                    out.append(f"{path}:{line}: defines {macro} outside its registered header {home} ({ruling})")
+                elif name != macro and macro in toks:
+                    out.append(f"{path}:{line}: macro {name}'s replacement list uses {macro}, which the ruling allows only "
+                               f"in {where} ({ruling})")
     return out
 
 
