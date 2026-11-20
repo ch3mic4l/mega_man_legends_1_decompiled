@@ -7928,7 +7928,7 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
         slot->hBC = 0;
         slot->h86++;
         func_8001A008(0x81, 1, 0);
-    } else if (((slot->pad.h.hB8 | ((u32)slot->pad.h.hBA << 16)) & 0x100010) == 0x10) {
+    } else if ((slot->pad.h.hB8 & 0x10) && !(slot->pad.h.hBA & 0x10)) {
         if (slot->hBC >= 0xD) {
             slot->hBC = 0xC;
             slot->h86++;
@@ -7940,7 +7940,7 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
         slot->hBC = 0;
         slot->h86--;
         func_8001A008(0x81, 1, 0);
-    } else if (((slot->pad.h.hB8 | ((u32)slot->pad.h.hBA << 16)) & 0x400040) == 0x40) {
+    } else if ((slot->pad.h.hB8 & 0x40) && !(slot->pad.h.hBA & 0x40)) {
         if (slot->hBC >= 0xD) {
             slot->hBC = 0xC;
             slot->h86--;
