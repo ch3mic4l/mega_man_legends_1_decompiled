@@ -25,7 +25,7 @@ typedef struct {
     u32 handle;     /* 0x08, the OpenTh handle */
     u32 tcb;        /* 0x0C, the thread's TCB */
     u32 sp;         /* 0x10 */
-    u32 entry;      /* 0x14, the routine address a development loader reads in (func_80012FEC, func_800130D0) */
+    u32 entry;      /* 0x14, the routine address a development loader reads in (Thread_load_slot_program, Thread_reload_current_program) */
     u8 pad18[4];
     u32 image;      /* 0x1C, where the loader puts the program */
     u8 pad20[0x24];
@@ -698,47 +698,48 @@ void func_80012FC8(s32 slot) {
 
 typedef void LoadedFn(void);
 
-/* The development loader for slot `idx`: reads the program file `name` into that slot: the fields from +0x14 (the entry, 0x3C bytes), the first 0x7B4 bytes of the image, then the rest in 0x800-byte blocks,
- * and starts it in the slot (func_80012E10). The sibling of func_800130D0, which loads into the running thread's slot. */
-void func_80012FEC(s32 idx, char *name) {
+/* Opens a development program and reads its entry and metadata into the chosen thread slot.
+ * Reads 0x7B4 bytes at the image base, then reads 0x800-byte blocks starting again at that base.
+ * Closes the file, flushes the cache and starts the slot at the loaded entry. */
+void Thread_load_slot_program(s32 slot_index, char *filename) {
     u8 header[0x10];
-    s32 fd;
+    s32 file;
     ThreadSlot *slot;
-    u8 *dst;
+    u8 *image;
 
-    fd = PCopen(name, 0, 0);
-    PCread(fd, header, 0x10);
-    slot = (ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS) + idx;
-    PCread(fd, PS1_P(u8, THREAD_SLOTS) + idx * 0x80 + 0x14, 0x3C); /* PS1-layout: the read spans the fields from +0x14 (as func_800130D0; &slot->entry gives a 232-byte version) */
-    PCread(fd, PS1_P(void, slot->image), 0x7B4);
-    dst = PS1_P(u8, slot->image); /* read again, not cached in a local with the first read's pointer: the plain form (one local for both) is 220 B against 228, 5 lines differing */
-    while (PCread(fd, dst, 0x800) == 0x800) {
-        dst += 0x800;
+    file = PCopen(filename, 0, 0);
+    PCread(file, header, 0x10);
+    slot = (ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS) + slot_index;
+    PCread(file, PS1_P(u8, THREAD_SLOTS) + slot_index * 0x80 + 0x14, 0x3C); /* PS1-layout: the read spans the fields from +0x14 (as Thread_reload_current_program; &slot->entry gives a 232-byte version) */
+    PCread(file, PS1_P(void, slot->image), 0x7B4);
+    image = PS1_P(u8, slot->image); /* read again, not cached in a local with the first read's pointer: the plain form (one local for both) is 220 B against 228, 5 lines differing */
+    while (PCread(file, image, 0x800) == 0x800) {
+        image += 0x800;
     }
-    PCclose(fd);
+    PCclose(file);
     FlushCache();
-    func_80012E10(idx, PS1_FN(LoadedFn, ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS) + idx)->entry));
+    func_80012E10(slot_index, PS1_FN(LoadedFn, ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS) + slot_index)->entry));
 }
 
-/* Development loader: opens the file `name` over the PC link, skips a 16-byte header, reads 0x3C bytes into the running thread's slot (the one THREAD_CURRENT names) from +0x14,
- * then the program (0x7B4 bytes, then 0x800-byte blocks, each read at the slot's load address +0), flushes the code cache and reopens the thread on the routine word read into +0x14
- * (func_80012F78). func_80012FEC is the same for slot `idx`. */
-void func_800130D0(char *name) {
+/* Reads a development program into the running thread. Copies 0x3C bytes of metadata to slot +0x14.
+ * Reads 0x7B4 bytes at the image base, then reads 0x800-byte blocks starting again at that base.
+ * Flushes the code cache and requests a thread reopen at the loaded entry. */
+void Thread_reload_current_program(char *filename) {
     u8 header[0x10];
-    s32 fd;
-    u32 *curp;
-    u8 *dst;
+    s32 file;
+    u32 *current_slot_address;
+    u8 *image;
 
-    fd = PCopen(name, 0, 0);
-    PCread(fd, header, 0x10);
-    curp = (u32 *)MEMMAP_PTR(THREAD_CURRENT);
-    PCread(fd, PS1_P(u8, *curp) + 0x14, 0x3C); /* PS1-layout: the read spans the fields from +0x14 */
-    PCread(fd, PS1_P(void, PS1_P(ThreadSlot, *curp)->image), 0x7B4);
-    dst = PS1_P(u8, PS1_P(ThreadSlot, *curp)->image);
-    while (PCread(fd, dst, 0x800) == 0x800) {
-        dst += 0x800;
+    file = PCopen(filename, 0, 0);
+    PCread(file, header, 0x10);
+    current_slot_address = (u32 *)MEMMAP_PTR(THREAD_CURRENT);
+    PCread(file, PS1_P(u8, *current_slot_address) + 0x14, 0x3C); /* PS1-layout: the read spans the fields from +0x14 */
+    PCread(file, PS1_P(void, PS1_P(ThreadSlot, *current_slot_address)->image), 0x7B4);
+    image = PS1_P(u8, PS1_P(ThreadSlot, *current_slot_address)->image);
+    while (PCread(file, image, 0x800) == 0x800) {
+        image += 0x800;
     }
-    PCclose(fd);
+    PCclose(file);
     FlushCache();
     func_80012F78(PS1_FN(LoadedFn, PS1_P(ThreadSlot, D_801F8300[0])->entry));
 }
@@ -945,13 +946,13 @@ void func_8002CFA4(void);
 void func_800371A0(u8 *a, u8 *b);
 void func_80015428(u8 *arg0);
 
-/* The scene start object: step 0 (once D_80098A72 is 0) resets the actor pools and the scratchpad state and installs the scene's tables,
+/* Starts the title backdrop: step 0 (once D_80098A72 is 0) resets the actor pools and the scratchpad state and installs the scene's tables,
  * step 1 starts the scene (kind 2). The step is the byte at +1.
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
  * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. */
-void func_800135DC(u8 *obj) {
+void Title_start_scene(u8 *task) {
     /* the step is read as a signed byte: without the (s8) cast, 1 differing line (formlint) */
-    switch ((s8)obj[1]) { /* PS1-layout */
+    switch ((s8)task[1]) { /* PS1-layout */
     case 0:
         if (D_80098A72[0] == 0) {
             D_80098810[0] = 1;
@@ -961,16 +962,16 @@ void func_800135DC(u8 *obj) {
             func_8002CFA4();
             func_800371A0(D_800808D0, D_800808A8);
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_800808A4);
-            obj[1]++; /* PS1-layout */
+            task[1]++; /* PS1-layout */
         }
         break;
     case 1:
         D_80098810[0] = 0;
-        *(s16 *)(obj + 0xA) = 0; /* PS1-layout */
-        func_80015428(obj);
+        *(s16 *)(task + 0xA) = 0; /* PS1-layout */
+        func_80015428(task);
         func_80017C30(2);
-        obj[0] = 2; /* PS1-layout */
-        obj[1] = 1; /* PS1-layout */
+        task[0] = 2; /* PS1-layout */
+        task[1] = 1; /* PS1-layout */
         break;
     }
 }
@@ -980,44 +981,44 @@ void Title_draw_lower_quads(void);
 void func_80013F8C(u8 *arg0);
 void func_80013F60(u8 *arg0);
 
-/* The scene's fade-in/hold/fade-out object: step 0 waits for D_80098A72 to be 0, steps 1, 2 and 4 run the shared updates, step 3 counts
+/* The title backdrop's fade-in, hold and fade-out step: step 0 waits for D_80098A72 to be 0, steps 1, 2 and 4 run the shared updates, step 3 counts
  * the hold timer (u16 at +4, 0x384 frames) down and moves on. The step is the byte at +1.
  * MATCHING (m7-farmperm3: the farm permuter's base score was 0, and the object's jump table is placed as the original's; make check proves the rodata). */
-void func_800136B8(u8 *obj) {
-    u32 timer;
+void Title_step_scene_hold(u8 *task) {
+    u32 hold_left;
 
-    switch ((s8)obj[1]) { /* PS1-layout */
+    switch ((s8)task[1]) { /* PS1-layout */
     case 0:
         if (D_80098A72[0] != 0) {
             break;
         }
         func_80017C30(2);
-        obj[1]++; /* PS1-layout */
+        task[1]++; /* PS1-layout */
         /* fall through */
     case 1:
         Moji_work_stop_all();
-        *(u16 *)(obj + 4) = 0x384; /* PS1-layout */
-        obj[1]++; /* PS1-layout */
+        *(u16 *)(task + 4) = 0x384; /* PS1-layout */
+        task[1]++; /* PS1-layout */
         Title_draw_backdrop();
         break;
     case 2:
         Title_draw_backdrop();
-        func_80013F60(obj);
+        func_80013F60(task);
         break;
     case 3:
         Title_draw_backdrop();
         Title_draw_lower_quads();
-        timer = *(u16 *)(obj + 4) - 1; /* PS1-layout */
-        *(u16 *)(obj + 4) = timer; /* PS1-layout */
-        if ((timer << 16) == 0) {
-            obj[1]++; /* PS1-layout */
+        hold_left = *(u16 *)(task + 4) - 1; /* PS1-layout */
+        *(u16 *)(task + 4) = hold_left; /* PS1-layout */
+        if ((hold_left << 16) == 0) {
+            task[1]++; /* PS1-layout */
             func_80017C30(10);
         }
         break;
     case 4:
         Moji_work_stop_all();
         Title_draw_backdrop();
-        func_80013F8C(obj);
+        func_80013F8C(task);
         break;
     }
 }

@@ -5,7 +5,7 @@
 ## m7-swfix11 (swfix lane, r1): main's next easiest functions
 
 Converted (MATCHING, 12 functions): `func_800629F0`, `func_80062A50`, `func_80062C6C` (`game_8006259C.c`), `func_80068290`, `func_80068BE4` (`game_envelope.c`), `func_80047CD8` (`game_80047318.c`),
-`func_800130D0` (`game.c`), `StgFx_spray_hop`, `StgFx_spray_tumble`, `StgFx_spray_test_reach` (`game_80043F34.c`), `Stage_set_apple_market_sound_ids` (`game_8001F23C.c`), `func_80042A40` (`game_800426F8.c`).
+`Thread_reload_current_program` (`game.c`), `StgFx_spray_hop`, `StgFx_spray_tumble`, `StgFx_spray_test_reach` (`game_80043F34.c`), `Stage_set_apple_market_sound_ids` (`game_8001F23C.c`), `func_80042A40` (`game_800426F8.c`).
 
 What made the matches:
 
@@ -23,13 +23,13 @@ What made the matches:
   This is probably the missing piece of the FUNCTIONAL `Stage_effect_pickup_test` (same test, `game_80043F34.c`, best 10 differing lines): not tried here (the cap was 12), worth one go.
 - **`StgFx_spray_tumble`** is `func_80046890`'s body (same matrix copy, `rand()` turn, `ScaleMatrix`) and matched with that function's text, including its `int ystep` local. **`StgFx_spray_hop`** is the twin of `func_8004678C`
   (an `s32` angle local, as formlint wants).
-- **`func_800130D0`** (`PCopen`/`PCread`/`PCclose` development loader): matched at the first try; the incoming `a0` is the file name (`char *name`), so there is no move before the call, and the thread slot is re-read from
+- **`Thread_reload_current_program`** (`PCopen`/`PCread`/`PCclose` development loader): matched at the first try; the incoming `a0` is the file name (`char *name`), so there is no move before the call, and the thread slot is re-read from
   `D_801F8300` for the last call (the symbol), after being read through `MEMMAP_PTR(THREAD_CURRENT)` earlier (the literal).
 - `Stage_set_apple_market_sound_ids` (a jump-table switch) and `func_80042A40` (a phase switch with a fall-through pair) matched at the first try.
 
 The ones that stay `INCLUDE_ASM`:
 
-- **`func_80012FEC`** (`game.c`, 228 B, the loader of `func_800130D0` for slot `idx`): on the final tree **7 differing lines (score 50)**: the three `addu at` of the slot-indexed reads come out `addu at, at, s0` where the original has
+- **`Thread_load_slot_program`** (`game.c`, 228 B, the loader of `Thread_reload_current_program` for slot `idx`): on the final tree **7 differing lines (score 50)**: the three `addu at` of the slot-indexed reads come out `addu at, at, s0` where the original has
   `addu at, s0, at` (the index register first). Tried: `D_801F8100[idx].image`, the same through a `(u8 *)&D_801F8100[0].image` cast with the index on either side, `(D_801F8100 + idx)->image`, `idx[D_801F8100]`, two separate byte
   symbols `D_801F811C`/`D_801F8114`, a named `off = idx << 7` (worse: 18 lines, 232 B), and an 8 min permuter run at `-j 6` (37,000 iterations, nothing below the start). The rest of the function is identical.
 - **`func_80012988`** (`game.c`, 212 B, a memory-viewer cursor): the front half (step 1/0x10/0x100/0x1000 by the pad bits) matches; the range check does not. Best **12 differing lines, score 785, 192 B against 212**:

@@ -7414,3 +7414,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80031BEC` → `Bearing_step_yaw` (proposed). behaviour: uses `func_80031198` for the yaw toward the second position and returns a signed turn step. Overlay callers cross lanes.
 - `func_80031CA4` → `Bearing_step_pitch` (proposed). behaviour: uses `func_8003129C` for elevation and returns a signed turn step, the pitch twin of `func_80031BEC`. Overlay callers cross lanes. The inherited signed shift of the step limit also needs a ruling or approved form.
 - `func_80031618` → `Pool_take_small_effect` (proposed). behaviour: takes the first free 0x48-byte record of the two effect banks and clears its header. `StgFx_spray` and the effect-spawn paths in `game_8002D004.c` and `game_800426F8.c` initialize these slots. Active callers cross lanes.
+
+### `game.c`
+
+- `func_800136B8` → `Title_step_scene_hold`. behaviour: `Title_state_handlers[2]`; runs the backdrop and fade-in, draws `Title_draw_lower_quads` during the 0x384-frame hold, then starts and runs fade-out.
+- `func_80012FEC` → `Thread_load_slot_program`. behaviour: opens a program over the development link, loads the named thread slot and its image, flushes the cache, and starts that thread via `func_80012E10`. Its linked word at 0x8008088C is copied to the RAM thread jump table by func_80012BC4.
+- `func_800135DC` → `Title_start_scene`. behaviour: `Title_state_handlers[1]`; clears the pools and ordering scratch, installs the title tables, then starts kind 2 (`Title_step_scene_hold`).
+- `func_80012988` → `Debug_move_memory_cursor` (proposed). behaviour: called by the 0xF0000010 crash viewer to move the current memory page by a pad-selected stride within its original RAM or scratchpad region. `actor_anim.c` and `game_80017618.c` cite the shared frame and are active in decomp.
+- `func_800130D0` → `Thread_reload_current_program`. behaviour: reads the program into the running slot over the development link, flushes the cache, and requests a reopen via `func_80012F78`. Its linked word at 0x80080890 is copied to the RAM thread jump table by func_80012BC4.
