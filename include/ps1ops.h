@@ -169,6 +169,10 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * + 0xA4) = v`, the "cast-read" form's store, R1): cc1 2.x schedules a non-struct memory reference differently from a field one, so the
  * field store `sub->fA4 = v` moves the store sequence (st0b func_801045F8). PC: word = v. A real u32/s32 field only.
  *
+ * PS1_GET_S8_SCALAR(field): the signed byte the original loads (one `lb`) through a scalar view of a declared s8 field (`*(s8 *)(base
+ * + 0x53C)`, the "cast-read" form, R1): cc1 2.x treats a non-struct memory reference differently from a field one (shl_09
+ * func_800D8F50: the field read reloads the record address for the next call). PC: the field. A real 1-byte field only.
+ *
  * PS1_COPY_BYTES8_VIEW(dst, src): PS1_COPY_BYTES8 between two 8-byte objects of different types with one layout (four s16: an
  * SVECTOR into a StgPos; the overlays' `*(P8 *)&dst = *(P8 *)&src`, the "incompatible-view" form, R1). PC: the 8 bytes copied in
  * order. Both objects exactly 8 bytes.
@@ -182,7 +186,7 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  *
  * ps1-split macros: PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
  * PS1_AND_WORD_LO_U16, PS1_OR_WORD_VIA, PS1_SET_HALF_PAD_WORD, PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE,
- * PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_SET_WORD_SCALAR, PS1_COPY_BYTES8_VIEW, PS1_SET_BYTE_QUAD_WORD, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
+ * PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_SET_WORD_SCALAR, PS1_COPY_BYTES8_VIEW, PS1_SET_BYTE_QUAD_WORD, PS1_GET_S8_SCALAR, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
 #ifdef VERSION_PC
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) ((u32)*PS1_HALF_FIELD_(lo) | (u32)*PS1_HALF_FIELD_(hi) << 16)
 #define PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3) \
@@ -197,6 +201,7 @@ static inline void ps1_set_pad_after_half_(void *half, u32 word) { ((u8 *)half)[
 #define PS1_COPY_BYTES8(dst, src) ((dst) = (src), (void)sizeof(char[1 - 2 * (sizeof(dst) != 8)]))
 #define PS1_GET_BYTES_HALF(p) ((u16)((u32)((const u8 *)(p))[0] | (u32)((const u8 *)(p))[1] << 8))
 #define PS1_SET_WORD_SCALAR(word, v) ((word) = (v) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
+#define PS1_GET_S8_SCALAR(field) ((s8)(field) + 0 * sizeof(char[1 - 2 * (sizeof(field) != 1)]))
 static inline void ps1_copy_bytes8_(void *dst, const void *src) {
     u32 i_;
     for (i_ = 0; i_ < 8; i_++) {
@@ -229,6 +234,7 @@ typedef struct { u8 b[8]; } Ps1Bytes8_;
 #define PS1_COPY_BYTES8(dst, src) (*(Ps1Bytes8_ *)&(dst) = *(Ps1Bytes8_ *)&(src))
 #define PS1_GET_BYTES_HALF(p) (*(u16 *)(p))
 #define PS1_SET_WORD_SCALAR(word, v) (*(u32 *)&(word) = (u32)(v))
+#define PS1_GET_S8_SCALAR(field) (*(s8 *)&(field))
 #define PS1_COPY_BYTES8_VIEW(dst, src) (*(Ps1Bytes8_ *)&(dst) = *(Ps1Bytes8_ *)&(src))
 #define PS1_SET_BYTE_QUAD_WORD(b0, b1, b2, b3, word) (*(u32 *)&(b0) = (u32)(word))
 #define PS1_SET_WORD_BYTE(word, n, v) (((u8 *)&(word))[n] = (v))
