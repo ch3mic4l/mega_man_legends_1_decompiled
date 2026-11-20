@@ -52,8 +52,8 @@ G3 = "fix8-P3"      # an unrelated macro edit riding along with a member rename
 
 # (id, review, category, validity, old header, new header, old body, new body, subject, reason substring or None, arm, gap)
 # arm: (old arm, new arm, neutral) macro definitions at the top of the header, wrapped per mode; None: the header as written, one run.
-# gap: the carried gap a still-accepted invalid case belongs to (xfail strict until its fix), as (gap, modes) when only some modes accept
-# it (a PC-only arm the PS1-only checks never saw), else None.
+# gap: the carried gap an invalid case belongs to, as (gap, modes) when only some modes accepted it before the fix (a PC-only arm the PS1-only
+# checks never saw), else None. They were xfail (strict) in the matrix commit; m7-checkhard2's rename-proof fix flipped them.
 CASES = [
     # --- member versus non-member renames --------------------------------------------------------------------------------------------
     ("member_leaf_rename", "control", "member", VALID, rec("int f10;"), rec("int count;"), USE % "r->f10", USE % "r->count", PROOF,
@@ -122,6 +122,11 @@ CASES = [
     ("macro_arg_doubled", "checkhard2 pair", "macro-expanded", INVALID, rec("int f10;"), rec("int count;"),
      USE % "TWICE(r->f10)", USE % "TWICE(r->count)", PROOF, "macro",
      ("#define TWICE(x) ((x) + (x))\n", "#define TWICE(x) ((x) + (x))\n", "#define TWICE(x) (x)\n"), (G2, ("pc",))),
+    ("macro_args_balanced_drop_and_double", "checkhard2 pair (provenance, equal counts)", "macro-expanded", INVALID, rec("int f10;"),
+     rec("int count;"), USE % "DROP(r->f10) + TWICE(r->f10)", USE % "DROP(r->count) + TWICE(r->count)", PROOF,
+     "and its definition uses that parameter 0 times",
+     ("#define DROP(x) 0\n#define TWICE(x) ((x) + (x))\n", "#define DROP(x) 0\n#define TWICE(x) ((x) + (x))\n",
+      "#define DROP(x) (x)\n#define TWICE(x) (x)\n"), (G2, ("ps1", "pc"))),
     ("fix8_p1_sym_member_from_new_macro", "renamefm1fix8 P1", "macro-expanded", INVALID, rec("int count;"), rec("int count;"),
      "int func_A(Rec *r) { int f10 = 0; return PICK(f10); }\n", "int func_A(Rec *r) { int count = 0; return PICK(count); }\n", SYM,
      "the [sym] default-name exception does not cover", ("#define PICK(x) x\n", "#define PICK(x) r->x\n", "#define PICK(x) x\n"), G1),
@@ -188,9 +193,7 @@ def _params():
     for c in CASES:
         modes = ("ps1", "pc") if c[10] is not None else ("both",)
         for mode in modes:
-            gap, where = (c[11], modes) if isinstance(c[11], str) else (c[11] or (None, ()))
-            marks = [pytest.mark.xfail(strict=True, reason=f"carried gap {gap} (m7-checkhard2)")] if mode in where else []
-            out.append(pytest.param(c, mode, id=f"{c[2]}-{c[3]}-{c[0]}-{mode}", marks=marks))
+            out.append(pytest.param(c, mode, id=f"{c[2]}-{c[3]}-{c[0]}-{mode}"))
     return out
 
 
