@@ -262,7 +262,7 @@ FUNCTEST_DOUBLES = [
     ("src/main/game_80017618.c", "func_80017B24", "real"),
     ("src/main/game_80017618.c", "func_8001A110", "real"),
     # func_80018534's transform, called in its own unit: its test logs the call in order with the ten GetClut calls (src/pc/functest/func_80018534.c)
-    ("src/main/game_80017618.c", "func_80019760", "real"),
+    ("src/main/game_80017618.c", "Load_screen_transform_points", "real"),
     ("src/main/game_80017618.c", "Cd_supervise", "real"),
     ("src/main/game_800203A8.c", "func_800203A8", "real"),
     ("src/main/game_800485E4.c", "func_80053B40", "real"),

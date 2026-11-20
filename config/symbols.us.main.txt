@@ -339,3 +339,6 @@ Actor_step_scripted_pose = 0x80041B8C; // type:func
 Actor_action_jump = 0x8003DA34; // type:func
 Actor_action_choose_idle = 0x8003F5D8; // type:func
 Actor_action_clear_obstruction = 0x8003E4A8; // type:func
+Sound_command_start_sep = 0x8001AC58; // type:func
+Load_screen_step_grey_overlay = 0x800194C4; // type:func
+Load_screen_transform_points = 0x80019760; // type:func

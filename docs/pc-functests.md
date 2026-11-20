@@ -282,7 +282,7 @@ pokes, KSEG1 aliases), a goto/register model in the asm's load/store order, hand
 collateral-store control, 18 flawed models, 50,000 seeded cases (each compares the whole image and handler log) with path counters above 150; 46 checks (the
 assertions over the rows, controls and sweep, not the cases); 44 mutants of the C, 35 caught by a check, 9 by a crash or address abort, none survived. Not covered:
 target pointers outside the three modelled areas. `func_80036D40`'s test now runs the real `func_80036294` (matched) and counts its two calls; 28 checks. Both paths
-now stop at `pc_missing_lib: SsSepOpen` (from `func_8001AC58`, matched).
+now stop at `pc_missing_lib: SsSepOpen` (from `Sound_command_start_sep`, matched).
 
 m7-sndsep (after the sequence-player stubs, "libsnd/libspu stubs"): three `st00` functions FUNCTIONAL, each after a short match attempt and a permuter run
 (`docs/hard-ptrorder.md`). `func_80115B64` (116 bytes, one line short: the assembler's operand order of `addu at,v0,at`): hand rows incl. the queue written over the
