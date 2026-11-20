@@ -810,7 +810,6 @@ s32 Stg_selected_react(StgRec *);
 void func_80127E64(StgRec *arg0);
 extern u32 D_80137664[];
 void func_80127F1C(StgRec *arg0);
-u8 Stg_player_in_reach(StgRec *arg0, StgRec *pl);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_80137690[];
 void func_80128AD0(ObjHdr *arg0);
