@@ -5012,7 +5012,7 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
     u32 n = head[0];
     u16 *rec = PS1_P(u16, *(u32 *)(head + 4));
     u32 last = (u32)w2C;
-    u32 code = ((u32)w2C & 0xFF000000u) | 0x34000000u;
+    u32 code = ((u32)w2C & (0xFFu << 24)) | 0x34000000u;
     SVECTOR *sv = SPAD(0x100);
     u32 *slot;
     u32 *p;
@@ -5063,7 +5063,7 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
 
     n = head[1];
     rec = PS1_P(u16, *(u32 *)(head + 8));
-    code = (last & 0xFF000000u) | 0x3C000000u;
+    code = (last & (0xFFu << 24)) | 0x3C000000u;
     gte_lwc2(6, &code, 0);
     while (n != 0) {
         idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
