@@ -505,7 +505,7 @@ flag. None of these matches changes the lower bound `-G >= 32`, rules out 64, or
 - `Pad_update`, `Pads_update`, `Pad_double_tap_update`, `Pad_double_tap_button` (keep): typed pad records, accessed through record pointers; no
   scalar-extern flag dodge.
 - `func_80012938`, `func_80012F78` (keep): scalar stores are gp-relative. `func_80012F78`'s PC blocker is resolved (entry below).
-- `Stage_refresh_entry_tables` (keep, note): `Game_stage` is a member of the known `Game_work`; the dispatch table is genuinely indexed. The absolute
+- `func_8001F740` (keep, note): `Game_stage` is a member of the known `Game_work`; the dispatch table is genuinely indexed. The absolute
   access of an aggregate member alone does not locate a new file boundary.
 - `func_800133D8`, `func_80013420`, `func_80013578`, `func_8002037C`, `func_80067E18`: back to `INCLUDE_ASM` in the matching build, FUNCTIONAL
   in the `NON_MATCHING` build (entry below).

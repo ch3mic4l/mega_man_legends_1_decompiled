@@ -56,7 +56,7 @@ extern s16 D_800C1B7A[]; /* Game_work's sound_entry (+0x6A) by its own symbol, a
 extern u16 D_800896D4[]; /* per stage */
 extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 extern u32 D_80089714[]; /* per stage: PS1 code address of the stage's step */
-void Stage_refresh_entry_tables(void);
+void func_8001F740(void);
 void func_80019F94(s32 arg0);
 void func_800177CC(void *first, void *last);
 void func_8001D888(s32 arg0);
@@ -80,7 +80,7 @@ s32 Stage_main_step(void) {
     u8 mode; /* the mode byte, read once for both tests (as s32 or u32: 15 differing lines, formlint) */
     StepWork *w = &D_800C1B10;
 
-    Stage_refresh_entry_tables();
+    func_8001F740();
     func_80019F94(D_800896D4[stage]);
     last = D_800C1B10.sound_bank;
     id = PS1_P(s16, D_800893BC[stage])[0];
@@ -134,7 +134,7 @@ s32 func_8001F3C8(void) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 sound_id;
 
-    Stage_refresh_entry_tables();
+    func_8001F740();
     if (D_800C356C[0] != -1) {
         sound_id = PS1_P(s16, D_800893BC[stage])[entry + 1];
         if (sound_id >= 0 && work->sound_entry != sound_id) {
@@ -248,7 +248,7 @@ void Stage_copy_halfwords(s32 stage);
 
 /* Refreshes the stage's configured halfword lists before running the stage-specific callback in D_8008980C.
  * Both variants of the main stage step call this before their scene logic. */
-void Stage_refresh_entry_tables(void) {
+void func_8001F740(void) {
     Stage_copy_halfwords(Game_stage[0]);
     PS1_FN(StageFn, D_8008980C[Game_stage[0]])();
 }
@@ -283,7 +283,7 @@ extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addres
 extern s16 D_800981BC, D_800981BE, D_800981C0, D_800981C2; /* the Cardon Forest bank and first three entry file IDs */
 /* Chooses the Cardon Forest bank and first three entry file IDs by the saved selector at Game_work +0x52: 0 stores 0x32 or, with scenario flag 0xC clear, 0x31 in the first halfword and
  * leaves the other three; 1 stores 0x32 and 0x36 in the three; 2..5 0x32 and 0x34; anything else (negative, 6 and up) 0x32 and 0x35.
- * A switch, as its sibling Stage_set_city_hall_sound_ids (an if-chain lays the arms out in another order: 18 differing lines). */
+ * A switch, as its sibling func_8001FA94 (an if-chain lays the arms out in another order: 18 differing lines). */
 void Stage_set_cardon_forest_sound_ids(void) {
     switch (D_800C1B62[0]) {
     case 0:
@@ -363,7 +363,7 @@ extern s16 D_800981E2;
  * 0x200 is set; else by the s8 D_800C1B62[0]: 0 gives 0x4B when flag 2 is set and flag 1 is clear,
  * otherwise 0x4A; 1 gives 0x4D; 2 to 5 give 0x50; 6 and 7 give 0x51; 11 gives 0x53; any other
  * value gives 0x52. */
-void Stage_set_downtown_entry_sound_id(void) {
+void func_8001F9AC(void) {
     s32 sound_id;
 
     if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
@@ -408,7 +408,7 @@ void Stage_set_downtown_entry_sound_id(void) {
 extern s16 D_800981EE, D_800981F2; /* the first and third City Hall entry file IDs */
 /* Chooses the first and third City Hall entry file IDs by the saved selector at Game_work +0x52: 0 stores 0x59 in the first and, by scenario flag 0x630, 0x61 or 0x5F in the second; 1 stores 0x5A in the
  * first; 2..5 0x5B; anything else (negative, 6 and up) 0x5C. */
-void Stage_set_city_hall_sound_ids(void) {
+void func_8001FA94(void) {
     switch (D_800C1B62[0]) {
     case 0:
         D_800981EE = 0x59;
@@ -503,7 +503,7 @@ void func_8001FB8C(ObjHdr *h) {
 extern s16 D_8009823A, D_8009823E, D_80098240; /* the first, third and fourth Lake Jyun entry file IDs */
 /* Chooses three Lake Jyun entry file IDs by the saved selector at Game_work +0x52 and the scenario flags 0x1C and 0x1B. With the byte 5: flag 0x1C stores 0x7A, 0x7C and -1 in the
  * three; else flag 0x1B stores -1 in all three; else the last two get 0x7A. Any other byte stores 0x7B in the last two and leaves the first. */
-void Stage_set_lake_jyun_sound_ids(void) {
+void func_8001FBC4(void) {
     s32 sound_id;
 
     if (D_800C1B62[0] == 5) {

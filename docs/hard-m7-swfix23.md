@@ -38,7 +38,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   - `w` declared after `pl`: 19 lines.
 
   New fields: `StepWork.b7E` and `PL_WORK.f172` / `f173` / `f44F` (`[sym]` commits).
-- `Stage_set_cardon_forest_sound_ids` (`game_8001F23C.c`): a `switch` on the Game_work byte +0x52 (case 0, 1, 2..5, default), as its sibling `Stage_set_city_hall_sound_ids`.
+- `Stage_set_cardon_forest_sound_ids` (`game_8001F23C.c`): a `switch` on the Game_work byte +0x52 (case 0, 1, 2..5, default), as its sibling `func_8001FA94`.
   The if-chain laid the arms out in another order: 18 lines, 172 of 180 B. Both forms match: each arm writing its four stores, or one value
   local stored after the switch. The first, the sibling's form, is applied.
 - `func_800179FC` (`game_80017618.c`), 53 lines before. The run table `D_80097A38` is typed as `PalRun {u16 x, y}` and read per field, so
@@ -72,7 +72,7 @@ Improved, still FUNCTIONAL:
   8002CB18. A pointer local is right when the asm keeps the address in a saved register (func_8001F3C8's `w`).
 - **Declare a pointer in the scope where it is used.** A loop-invariant pointer declared at the top changes what cc1 hoists out of the
   loops (func_800179FC). Try the narrowest scope before scheduling devices.
-- **An if-chain on one byte may be a `switch`** (Stage_set_cardon_forest_sound_ids next to Stage_set_city_hall_sound_ids, func_80023C08 with its default first).
+- **An if-chain on one byte may be a `switch`** (Stage_set_cardon_forest_sound_ids next to func_8001FA94, func_80023C08 with its default first).
 - **The signedness of a byte load** (`lb` against `lbu`) shows in the asm. Write the signed read (`*(s8 *)&pl->f44E`, or an `s8` field)
   instead of a cast of the unsigned value.
 
