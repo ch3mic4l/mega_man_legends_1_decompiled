@@ -768,7 +768,7 @@ typedef struct {
     s32 f5C;        /* 0x5C, the hit mask */
 } Stg1dGrp328E;
 PS1_LAYOUT(Stg1dGrp328E, 0x60);
-s32 func_80103170(StgRec *arg0);
+s32 Stg_branch_pick_weighted(StgRec *arg0);
 /* The same function as st1d's func_80103920 (identical asm: tools/families.py). */
 void func_801017F0(StgRec *r) {
     Stg1dGrp328E *g = (Stg1dGrp328E *)((u8 *)r + 0x328); /* PS1-layout */
@@ -828,7 +828,7 @@ void func_801017F0(StgRec *r) {
         }
         if ((r->f03 == 0) && (g->f36 == 0)) {
             if (func_80031DCC((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x100, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x100) != 0) {
-                switch (func_80103170(r)) {
+                switch (Stg_branch_pick_weighted(r)) {
                 case 0:
                     g->flags |= 0x40;
                 case 1:
@@ -1656,7 +1656,7 @@ slide:
 extern u8 D_8011DE30[];
 
 /* Sets f64 = 0 and f4C of the group at +0x328 to 0, then loops while f4C < 2: adds D_8011DE30[f4C] to f64 and stops when f64 > (f02 of the group & 0xF). Returns f4C. */
-s32 func_80103170(StgRec *r) {
+s32 Stg_branch_pick_weighted(StgRec *r) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout */
 
     r->f64 = 0;

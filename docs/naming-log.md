@@ -7289,3 +7289,4 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   comments, checked against the bodies (the two pickers are siblings of `Stg_turn_pick_weighted`); locals already had role names.
 - `Stg_actor_damage_take` (2 copies; locals renamed), `Stg_player_in_reach` (4), `Stg_flag_681_set` (4), `Stg_fx_matrix_build` (2),
   `Stg_flag_1FF_set` (8; comment now says what the flag switches; st10's two same-unit copies keep `func_`).
+- `Stg_step_sine_height` (2 copies; the name st18's comment proposed, that note now replaced by a short comment), `Stg_branch_pick_weighted` (2).

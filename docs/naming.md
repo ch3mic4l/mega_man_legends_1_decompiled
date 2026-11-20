@@ -2705,6 +2705,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st05 0x80128A90`, `st08 0x8010DFE8`, `st10 0x8010CBD0`, `st19 0x8010D6D8` | `Stg_flag_681_set` (was `func_`) | func | m7-stgname1 r1: behaviour: on Downtown area 1 (`STAGE_AREA(STAGE_DOWNTOWN, 1)`) sets scene flag group * 4 + 0x681 + index (`func_8001DA8C`) |
 | `st06 0x80120A2C`, `st08 0x8010BCBC` | `Stg_fx_matrix_build` (was `func_`) | func | m7-stgname1 r1: behaviour: copies the 8 bytes at +0x14 to +0xAC and builds the matrix at +0x8C from the angles at +0x54 (`RotMatrixYXZ`), scaled by the factor on each axis |
 | `st03 0x801018F8`, `st04 0x80101B24`, `st06 0x801010C4`, `st08 0x80101404`, `st0c 0x80101330`, `st0f 0x80100F54`, `st13 0x80100968`, `st1b 0x8010155C` | `Stg_flag_1FF_set` (was `func_`) | func | m7-stgname1 r1: behaviour: an area handler that sets scene flag 0x1FF (the flag `Stg_area_handler_run` switches tables on) and returns 0. st10's two copies (`func_80100B94`, `func_80100BB4`) keep `func_`: one name cannot cover two functions of one unit |
+| `st18 0x80101AE4`, `st1b 0x80105178` | `Stg_step_sine_height` (was `func_`) | func | m7-stgname1 r1: behaviour (the name the earlier st18 pass proposed): state 0 clears the phase f0C; later frames step it and set the height f20 = rsin(phase << 6) * 0x140 + 0xFC180000, a bob. st1b local `temp` -> `phase`. [log](naming-log.md#m7-stgname1-r1) |
+| `st09 0x80103170`, `st1d 0x801052A0` | `Stg_branch_pick_weighted` (was `func_`) | func | m7-stgname1 r1: behaviour: picks one of two branches (the group index f4C, returned) from the low nibble of +0x32A against the running sums of a two-entry weight table; the caller switches on it. Sibling of `Stg_turn_pick_weighted` |
 
 
 ## Per-task naming notes

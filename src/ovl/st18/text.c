@@ -1042,10 +1042,8 @@ void func_80101A40(StgRec *rec) {
 s32 rsin(s32);
 /* When state is 0, clears f0C and adds 1 to state and returns. Otherwise increments the byte f0C
  * and sets f20 = rsin(f0C as a signed byte, scaled by 64) * 0x140 + 0xFC180000. */
-/* Proposed Stg_step_sine_height: initializes the phase counter, then writes fixed-point height from a
- * signed-byte sine phase. Other overlay copies defer the family rename.
- */
-void func_80101AE4(StgRec *r) {
+/* A bobbing step: f0C is the phase and f20 the fixed-point height it gives (st1b has the same function). */
+void Stg_step_sine_height(StgRec *r) {
     u8 phase;
 
     if (r->state == 0) {

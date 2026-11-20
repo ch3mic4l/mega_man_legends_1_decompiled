@@ -8,3 +8,4 @@ Stg_near_actor_step = 0x801026E0; // type:func
 Stg_leash_obj_init = 0x80107334; // type:func
 Stg_intro_step = 0x80107DCC; // type:func
 Stg_flag_1FF_set = 0x8010155C; // type:func
+Stg_step_sine_height = 0x80105178; // type:func
