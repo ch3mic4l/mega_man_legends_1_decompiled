@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8002AB70` | `Stg_model_draw_colour_attributes` | func | Behaviour (m7-mainname1 r1). Slot 4 in `D_800898D0`. Projects the model position, selects a list by depth, builds the camera-relative matrix and calls `func_8002AEE4`; the drawer uses supplied colour attributes. |
 | `main 0x800364B0` | kept, proposal `Chase_step_toward_player` | func | Behaviour (m7-mainname1 r1). func_8003648C and stage callers supply the actor and yaw. func_80033F04 steers toward the player, func_80049C54 checks the move, and func_8005EBD4 gates the arrival result. Shared declarations, stage callers and fixtures defer the symbol rename. |
 | `main 0x80036D40` | kept, proposal `Chase_step_toward_object` | func | Behaviour (m7-mainname1 r1). The four-slot caller supplies near-object chase records. The routine steers toward each target, frees the slot on termination, and sets the stored flag on arrival. Shared PC fixtures defer the symbol rename. |
 | `0x8005ED9C` | `Start_choice_list_step` | func | Behaviour (m7-mainname1 r1). Entry 2 in D_8008DBB0. Opens the START choice list, prompts for the selected choice, dispatches its action on confirmation and clears the screen state on exit. |
@@ -1053,7 +1054,7 @@ Six functions got their comments, readable locals and honest names ("The naming 
 | `0x80056558` | `Moji_draw_DE_list_text_request` (was `func_80056558`) | func | behaviour: MojiDrawFn of opcode 0xDE (slot 0x8008AE3C: (0x8008AE3C − 0x8008AAC4) / 4 = 0xDE), the answer-list twin of `Moji_draw_D6_text_request` (was `func_800564C8`): the entry or text is picked by the command byte plus the answer `D_800BE2F8[b71 + D_8009899C]` |
 | `0x80056610` | `Moji_draw_E3_scenario_text_request` (was `func_80056610`) | func | behaviour: MojiDrawFn of opcode 0xE3 (slot 0x8008AE50: (0x8008AE50 − 0x8008AAC4) / 4 = 0xE3), the scenario-list twin of `Moji_draw_DE_list_text_request`: the entry or text is picked by the command byte plus the list entry `D_800B5604[b71 + D_8009899C]` (the E1 command's list) |
 | `0x80060E64` | same | func | kept: the START screen's answer-wait helper (pad halfword `D_800C0C2A` bit 0x8 or 0x1000: sound 0x83, windows closed, effects stopped, CD command 0x16, returns 1); the screen is not identified, so the name stays |
-| `0x8002B2C8` | `Stg_model_draw_start` (proposed; the name `func_8002B2C8` kept: its test and doubles carry it) | func (proposed) | behaviour: FUNCTIONAL, the draw start of a stage model (RTPS of its point with the scene camera, the depth picks the draw list +0x70 / +0x74 / +0x78 of the record's table, the model's rotation and the camera's translation are built in the scratchpad, then `func_8002B644` draws the list) |
+| `0x8002B2C8` | `Stg_model_draw_indexed_colours` | func | Behaviour (m7-mainname1 r1). Slot 5 in `D_800898D0`. Projects the model position, selects a list by depth, builds the camera-relative matrix and calls `func_8002B644`; the drawer scales colours indexed by vertex. |
 | `0x8004622C` | same | func | kept: the move step of a stage effect record (velocities into speeds into the position at +0x38, the collision move `func_8004B5CC`, the vertical speed halved on a floor hit and a restart below 2); what the effect is is unknown |
 | `0x8004B5CC` | same | func | kept: the collision move of that record's position (the table entry of its kind as the box-test vector, `func_8004B6AC`, the corrected coordinates from the scratchpad); a general name needs the other callers read |
 
@@ -1064,7 +1065,7 @@ Seven functions got their comments and readable locals; none of the effects is i
 |---|---|---|---|
 | `0x80046890` | same | func | kept: the random turn and scale of a stage effect record's matrix (the arm of `func_800461A4` / `func_8004622C` for byte +3 not 0); the effect is unknown |
 | `0x8002D464` | same | func | kept: takes the next 0x28-byte primitive of a queued effect record; the queue is drawn by `func_8002D50C` |
-| `0x8002BD48` | `Stg_model_draw_start2` (proposed; the name `func_8002BD48` kept: its test and doubles carry it) | func (proposed) | behaviour: the twin of `func_8002B2C8` (proposed `Stg_model_draw_start`) for the list drawer `func_8002C0C4`; both call the static `stg_model_draw` |
+| `0x8002BD48` | `Stg_model_draw_sequential_colours` | func | Behaviour (m7-mainname1 r1). Slot 6 in `D_800898D0`. Projects the model position, selects a list by depth, builds the camera-relative matrix and calls `func_8002C0C4`; the drawer scales colours read in primitive order. |
 | `0x8002C0C4` | `Stg_model_draw_flat_colours` (proposed; kept) | func (proposed) | behaviour: the twin of `func_8002B644` (proposed `Stg_model_draw_gouraud`) that reads its colour table in order and uses the constant codes 0x36 / 0x3E |
 | `0x8003F7F0` | same | func | kept: the standing actor's action chooser, the second one next to `func_8003F5D8` |
 | `0x8005F210` | same | func | kept: a step of a START sub-screen (L2 then CROSS); the screen is not identified |
@@ -1148,7 +1149,7 @@ Three functions got their comments and readable locals; the effects they belong 
 |---|---|---|---|
 | `0x80046438` | same | func | kept: the falling-height step of a stage effect record with a `rand()` restart of its countdown; the effect is unknown |
 | `0x800465C8` | same | func | kept: its blinking twin (flag bit 1 flips, no restart) |
-| `0x8002B644` | `Stg_model_draw_gouraud` (proposed; the name `func_8002B644` kept: its test and doubles carry it) | func (proposed) | behaviour: FUNCTIONAL, the shaded list drawer that `func_8002B2C8` (proposed `Stg_model_draw_start`) calls; same head as `func_8002A6E8` (flat), one POLY_GT3 / POLY_GT4 per record; rename when it matches |
+| `0x8002B644` | `Stg_model_draw_gouraud` (proposed; the name `func_8002B644` kept: its test and doubles carry it) | func (proposed) | behaviour: FUNCTIONAL, the shaded list drawer that `func_8002B2C8` calls; same head as `func_8002A6E8` (flat), one POLY_GT3 / POLY_GT4 per record; rename when it matches |
 
 ### The header pass 12 (m7-headers12 r1, 2026-10-16)
 Functions converted to C by m7-headers12 got their comments and readable locals and parameters ("The naming pass" above). **None is renamed**: each is a per-frame step or state handler of a stage object whose kind the code does not identify.
@@ -1977,7 +1978,7 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 ### The placed model drawer (m7-lane6big11 r1, 2026-10-25)
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `0x8002A160` | `Model_draw_placed` (was `func_8002A160`) | func | behaviour: MATCHING; draws one placed model (the record's +0 head address, its own rotation at +4 and position at +0x24): the position through the camera (RTPS), dropped outside the depth limit (scratchpad 6, the floor 0x30 >> the scale byte at 0x74) or the screen window unless flags bit 6 keeps it, the mesh list picked by depth (head +0x70 / +0x74 / +0x78), the fog word, the camera times the model's matrix and the moved translation loaded into the GTE, then the mesh drawer `func_8002A6E8`. The first entry of the model draw table `D_800898D0` (st00 note) and the call of the support overlay's `func_801D9C74`. Its three siblings `func_8002AB70` / `func_8002B2C8` / `func_8002BD48` keep their names |
+| `0x8002A160` | `Model_draw_placed` (was `func_8002A160`) | func | behaviour: MATCHING; draws one placed model (the record's +0 head address, its own rotation at +4 and position at +0x24): the position through the camera (RTPS), dropped outside the depth limit (scratchpad 6, the floor 0x30 >> the scale byte at 0x74) or the screen window unless flags bit 6 keeps it, the mesh list picked by depth (head +0x70 / +0x74 / +0x78), the fog word, the camera times the model's matrix and the moved translation loaded into the GTE, then the mesh drawer `func_8002A6E8`. Entries 1 and 3 of the model draw table `D_800898D0` (words at 0x800898D4 and 0x800898DC) and the call of the support overlay's `func_801D9C74`. Its three siblings `func_8002AB70` / `func_8002B2C8` / `func_8002BD48` keep their names |
 
 ### m7-farmhits13 r1 (2026-10-25): st1d, names kept
 | Unit addr | Name | Kind | Source |

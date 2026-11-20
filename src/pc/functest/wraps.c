@@ -409,8 +409,8 @@ void __wrap_func_80031824(u8 *rec) {
 FtDrawList *ft_hook_func_8002B644;
 void __real_func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags);
 
-/* func_8002B644 is C in its caller func_8002B2C8's unit now (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition is what every caller reaches, the recording hook of
- * func_8002B2C8's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002B644.c) */
+/* func_8002B644 is C in its caller Stg_model_draw_indexed_colours's unit now (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition is what every caller reaches, the recording hook of
+ * Stg_model_draw_indexed_colours's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002B644.c) */
 void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
     if (ft_hook_func_8002B644 != NULL) {
         ft_hook_func_8002B644(list, w30, w2C, flags);
@@ -462,8 +462,8 @@ void func_8002DEEC(u8 *obj) {
     }
 }
 
-/* func_8002C0C4 is C in its caller func_8002BD48's unit now (a FUNCTEST_DOUBLES entry, as func_8002B644 above): this strong definition is what every caller reaches, the recording hook of
- * func_8002BD48's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002C0C4.c) */
+/* func_8002C0C4 is C in its caller Stg_model_draw_sequential_colours's unit now (a FUNCTEST_DOUBLES entry, as func_8002B644 above): this strong definition is what every caller reaches, the recording hook of
+ * Stg_model_draw_sequential_colours's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002C0C4.c) */
 void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
     if (ft_hook_func_8002C0C4 != NULL) {
         ft_hook_func_8002C0C4(list, w30, w2C, flags);

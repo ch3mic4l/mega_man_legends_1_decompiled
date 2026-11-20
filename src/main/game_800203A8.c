@@ -4725,15 +4725,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002A6E8);
 void func_8002AB68(void) {
 }
 
-/* The list drawer of func_8002AB70 (asm): the list and the colour table only. */
+/* The list drawer of Stg_model_draw_colour_attributes (asm): the list and the colour table only. */
 void func_8002AEE4(u32 list, s32 w30);
 
-/* The third of the model draw steps (func_8002B2C8, func_8002BD48): the same camera, depth, list and matrix work, the list drawn by
- * func_8002AEE4 with the colour table only (no shade word, no flags). Proposed name Stg_model_draw_start0. */
+/* Model draw table slot 4. Select a mesh by depth and load the camera-relative model matrix.
+ * func_8002AEE4 draws the resulting mesh with its supplied colour attributes. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-void func_8002AB70(StgModelRec *rec, s32 flags) {
-    s32 tv[3];
-    s32 z;
+void Stg_model_draw_colour_attributes(StgModelRec *rec, s32 flags) {
+    s32 rotated_position[3];
+    s32 depth;
 
     gte_ctc2_rt(SPAD(0x08));
     gte_ctc2_tr(SPAD(0x08));
@@ -4741,21 +4741,21 @@ void func_8002AB70(StgModelRec *rec, s32 flags) {
     gte_lwc2(1, &rec->pos, 4);
     gte_ld_wait();
     gte_rtps();
-    gte_mfc2_sz3q(&z);
-    if (*(u16 *)SPAD(6) < z) {
+    gte_mfc2_sz3q(&depth);
+    if (*(u16 *)SPAD(6) < depth) {
         return;
     }
-    if (z < 0x30) {
+    if (depth < 0x30) {
         return;
     }
-    if (z >= 0x709) { /* rec->lists read again in each branch: the asm loads it in all three (a local is 20 B shorter) */
+    if (depth >= 0x709) { /* rec->lists read again in each branch: the asm loads it in all three (a local is 20 B shorter) */
         *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x78 / 4] + 0x14;
-    } else if (z >= 0x2BD) {
+    } else if (depth >= 0x2BD) {
         *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x74 / 4] + 0x14;
     } else {
         *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x70 / 4] + 0x14;
     }
-    *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
+    *(u32 *)SPAD(0xE0) = D_800C0DC0[(depth / 128) & 0x1F] << 16;
     gte_ctc2_rt(SPAD(0x08));
     gte_mtc2_ircol(&rec->rot.m[0][0]);
     gte_ld_wait();
@@ -4774,12 +4774,12 @@ void func_8002AB70(StgModelRec *rec, s32 flags) {
     gte_lwc2(1, &rec->pos, 4);
     gte_ld_wait();
     gte_rtv0();
-    gte_swc2(25, tv, 0);
-    gte_swc2(26, tv, 4);
-    gte_swc2(27, tv, 8);
-    *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + tv[0];
-    *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + tv[1];
-    *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
+    gte_swc2(25, rotated_position, 0);
+    gte_swc2(26, rotated_position, 4);
+    gte_swc2(27, rotated_position, 8);
+    *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + rotated_position[0];
+    *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + rotated_position[1];
+    *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + rotated_position[2];
     gte_ctc2_rt(SPAD(0xC0));
     gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {
@@ -4922,16 +4922,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002AEE4);
 #endif
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-/* The model draw step whose list func_8002B644 draws (Gouraud); func_8002BD48 below is its twin for func_8002C0C4. Proposed name
- * Stg_model_draw_start (name source: behaviour). The model's point is turned by the scene's camera (scratchpad 0x08) and its depth (SZ3 / 4)
- * picks the draw: beyond the halfword at scratchpad 6 or under 0x30 nothing happens; else the list +0x78 / +0x74 / +0x70 (from depth 0x709,
- * from 0x2BD, nearer) of the record's table, + 0x14, goes to scratchpad 0xE8 and the fog word D_800C0DC0[(depth / 128) & 0x1F] << 16 to 0xE0.
- * The model's own rotation is turned by the camera column by column into scratchpad 0xC0, its point (turned, no translation) plus the camera's
- * translation into 0xD4..0xDC; that matrix goes to the GTE and the list is drawn (skipping 0x14 bytes times the point's pad halfword when
- * bit 0x20 of the flags is set). */
-void func_8002B2C8(StgModelRec *rec, s32 flags) {
-    s32 tv[3];
-    s32 z;
+/* Model draw table slot 5. Project the model position with the scene camera and select a mesh list by depth.
+ * Load the camera-relative model matrix and pass the mesh, vertex colours and shade scales to func_8002B644. */
+void Stg_model_draw_indexed_colours(StgModelRec *rec, s32 flags) {
+    s32 rotated_position[3];
+    s32 depth;
 
     gte_ctc2_rt(SPAD(0x08));
     gte_ctc2_tr(SPAD(0x08));
@@ -4939,21 +4934,21 @@ void func_8002B2C8(StgModelRec *rec, s32 flags) {
     gte_lwc2(1, &rec->pos, 4);
     gte_ld_wait();
     gte_rtps();
-    gte_mfc2_sz3q(&z);
-    if (*(u16 *)SPAD(6) < z) {
+    gte_mfc2_sz3q(&depth);
+    if (*(u16 *)SPAD(6) < depth) {
         return;
     }
-    if (z < 0x30) {
+    if (depth < 0x30) {
         return;
     }
-    if (z >= 0x709) { /* rec->lists read again in each branch: the asm loads it in all three (a local is 20 B shorter) */
+    if (depth >= 0x709) { /* rec->lists read again in each branch: the asm loads it in all three (a local is 20 B shorter) */
         *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x78 / 4] + 0x14;
-    } else if (z >= 0x2BD) {
+    } else if (depth >= 0x2BD) {
         *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x74 / 4] + 0x14;
     } else {
         *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x70 / 4] + 0x14;
     }
-    *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
+    *(u32 *)SPAD(0xE0) = D_800C0DC0[(depth / 128) & 0x1F] << 16;
     gte_ctc2_rt(SPAD(0x08));
     gte_mtc2_ircol(&rec->rot.m[0][0]);
     gte_ld_wait();
@@ -4972,12 +4967,12 @@ void func_8002B2C8(StgModelRec *rec, s32 flags) {
     gte_lwc2(1, &rec->pos, 4);
     gte_ld_wait();
     gte_rtv0();
-    gte_swc2(25, tv, 0);
-    gte_swc2(26, tv, 4);
-    gte_swc2(27, tv, 8);
-    *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + tv[0];
-    *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + tv[1];
-    *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
+    gte_swc2(25, rotated_position, 0);
+    gte_swc2(26, rotated_position, 4);
+    gte_swc2(27, rotated_position, 8);
+    *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + rotated_position[0];
+    *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + rotated_position[1];
+    *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + rotated_position[2];
     gte_ctc2_rt(SPAD(0xC0));
     gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {
@@ -4993,7 +4988,7 @@ void func_8002B2C8(StgModelRec *rec, s32 flags) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002B644.c); the build keeps the asm. A handwritten function (GTE), the family of func_8002A6E8 (the same head: counts, two record
- * lists, +0xC word, vertex table), called by func_8002B2C8 with the list pointer, the colour table (w30) and the shade word (w2C). */
+ * lists, +0xC word, vertex table), called by Stg_model_draw_indexed_colours with the list pointer, the colour table (w30) and the shade word (w2C). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 /* The Gouraud-shaded sibling of func_8002A6E8: draws a mesh into the ordering table at scratchpad 0x3C from the write pointer at scratchpad 0x70, one POLY_GT3 (0x28 bytes, tag length 9, code 0x34) per triangle
  * record and one POLY_GT4 (0x34 bytes, length 12, code 0x3C) per quad record; no face is culled (NCLIP runs, its result is not read). Each vertex's colour is the word w30[vertex index], each channel scaled
@@ -5116,11 +5111,12 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002B644);
 #endif
 
-/* func_8002B2C8's twin, word for word but the list drawer: the list goes to func_8002C0C4. Proposed name Stg_model_draw_start2. */
+/* Model draw table slot 6. Select a mesh by depth and load the camera-relative model matrix.
+ * func_8002C0C4 draws the mesh with shade scales and a colour sequence in primitive order. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-void func_8002BD48(StgModelRec *rec, s32 flags) {
-    s32 tv[3];
-    s32 z;
+void Stg_model_draw_sequential_colours(StgModelRec *rec, s32 flags) {
+    s32 rotated_position[3];
+    s32 depth;
 
     gte_ctc2_rt(SPAD(0x08));
     gte_ctc2_tr(SPAD(0x08));
@@ -5128,21 +5124,21 @@ void func_8002BD48(StgModelRec *rec, s32 flags) {
     gte_lwc2(1, &rec->pos, 4);
     gte_ld_wait();
     gte_rtps();
-    gte_mfc2_sz3q(&z);
-    if (*(u16 *)SPAD(6) < z) {
+    gte_mfc2_sz3q(&depth);
+    if (*(u16 *)SPAD(6) < depth) {
         return;
     }
-    if (z < 0x30) {
+    if (depth < 0x30) {
         return;
     }
-    if (z >= 0x709) { /* rec->lists read again in each branch: the asm loads it in all three (a local is 20 B shorter) */
+    if (depth >= 0x709) { /* rec->lists read again in each branch: the asm loads it in all three (a local is 20 B shorter) */
         *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x78 / 4] + 0x14;
-    } else if (z >= 0x2BD) {
+    } else if (depth >= 0x2BD) {
         *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x74 / 4] + 0x14;
     } else {
         *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x70 / 4] + 0x14;
     }
-    *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
+    *(u32 *)SPAD(0xE0) = D_800C0DC0[(depth / 128) & 0x1F] << 16;
     gte_ctc2_rt(SPAD(0x08));
     gte_mtc2_ircol(&rec->rot.m[0][0]);
     gte_ld_wait();
@@ -5161,12 +5157,12 @@ void func_8002BD48(StgModelRec *rec, s32 flags) {
     gte_lwc2(1, &rec->pos, 4);
     gte_ld_wait();
     gte_rtv0();
-    gte_swc2(25, tv, 0);
-    gte_swc2(26, tv, 4);
-    gte_swc2(27, tv, 8);
-    *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + tv[0];
-    *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + tv[1];
-    *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
+    gte_swc2(25, rotated_position, 0);
+    gte_swc2(26, rotated_position, 4);
+    gte_swc2(27, rotated_position, 8);
+    *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + rotated_position[0];
+    *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + rotated_position[1];
+    *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + rotated_position[2];
     gte_ctc2_rt(SPAD(0xC0));
     gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {
@@ -5178,7 +5174,7 @@ void func_8002BD48(StgModelRec *rec, s32 flags) {
 #undef SPAD
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002C0C4.c); the build keeps the asm. The sibling of func_8002B644 for func_8002BD48 (the same head, vertex copies and GTE
+/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002C0C4.c); the build keeps the asm. The sibling of func_8002B644 for Stg_model_draw_sequential_colours (the same head, vertex copies and GTE
  * sequence), flat in what it takes: the colour table w30 is read in order, three words per triangle record and four per quad record (not by vertex index), shaded by the same three scale bytes of w2C; the
  * codes are the constants 0x36000000 (triangles) and 0x3E000000 (quads); the head word at +0xC is not masked, and the word at +0x18 carries 0x200000; no face is culled. The fourth argument is never read. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))

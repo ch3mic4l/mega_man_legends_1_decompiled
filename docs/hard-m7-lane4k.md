@@ -1,7 +1,7 @@
 # Hard functions of m7-lane4k (lane 4, r1, 2026-10-24)
 
 Main's plain `INCLUDE_ASM` functions of 850 B and more, smallest first, MATCHING only, no devices (2026-10-23 ruling), 45 minutes each plus one farm permuter run on a near miss.
-Skipped: `func_800272D0`, `func_8002AB70`, `func_8002AEE4`, `func_80026B04` and the other functions of `game_800203A8.c` (the card lane's files, `docs/claims.md`), `func_8002E3D0` and `func_8002DEEC` (`game_8002D004.c`, claimed by the card lanes; `func_8002E3D0` also stops m2c on the K&R header of `func_80030628` in that file's context), `Effect_draw_radial_lines` (lane4h's 56-line draft, no new idea).
+Skipped: `func_800272D0`, `Stg_model_draw_colour_attributes`, `func_8002AEE4`, `func_80026B04` and the other functions of `game_800203A8.c` (the card lane's files, `docs/claims.md`), `func_8002E3D0` and `func_8002DEEC` (`game_8002D004.c`, claimed by the card lanes; `func_8002E3D0` also stops m2c on the K&R header of `func_80030628` in that file's context), `Effect_draw_radial_lines` (lane4h's 56-line draft, no new idea).
 
 ## Converted
 - `func_80035C90` (`game_800358F0.c`, 988 B): **back to `INCLUDE_ASM`** (the lane4jk review's P2: the match below needed two pad locals, a device; without them the diff is 80 lines, score 3,462, all of it the 0x30-byte frame offset, see "lane4jk fix" at the end). It picks, among the live records of the two actor pools (16 x 0x3C0, 4 x 0x5A4), the one in the half plane of the heading turned by `turn` and with the largest dot product with the heading (a `limit` on the +0x80 distance word, a `min_dot`); two copies of the same loop, the winner's position copied into a dead local with `pad = 1`. Findings that took it from 113 differing lines (score 4,774) to 0 (relocation names only):

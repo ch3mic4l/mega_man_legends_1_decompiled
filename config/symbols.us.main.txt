@@ -310,3 +310,6 @@ Start_choice_toggle_setting = 0x8005F608; // type:func
 Start_choice_flag_offsets = 0x8008DAF4;
 Nearobj_pick_nearest = 0x800358F0; // type:func
 Effect_draw_radial_lines = 0x80047EC8; // type:func
+Stg_model_draw_indexed_colours = 0x8002B2C8; // type:func
+Stg_model_draw_sequential_colours = 0x8002BD48; // type:func
+Stg_model_draw_colour_attributes = 0x8002AB70; // type:func

@@ -258,7 +258,7 @@ pointer local is kept in a saved register (5,047 for `Model_draw_jointed`).
 **Model_draw_jointed (FUNCTIONAL, functest).** 297 lines, 23,431, 1,496 B -> 31 lines, 215, 1,656 B (the size equal). Left: the frame, 0x50
 against 0x58, the screen word and the depth 8 bytes higher. An unused 8-byte local between the turned offset and the screen word makes it
 byte-identical (measured, plain `tools/diff.py`: MATCH), but a local only for the frame is not a MATCHING form. The same empty 8 bytes are in
-the frames of `Model_draw_jointed_st17` and `func_8002DEEC` (both still `INCLUDE_ASM`); `func_8002AB70`, `func_8002B2C8` and `func_8002BD48` have
+the frames of `Model_draw_jointed_st17` and `func_8002DEEC` (both still `INCLUDE_ASM`); `Stg_model_draw_colour_attributes`, `Stg_model_draw_indexed_colours` and `Stg_model_draw_sequential_colours` have
 none. The functest (`src/pc/functest/Model_draw_jointed.c`): the asm as a model on the PC GTE, 31 literal rows, 3,000 random cases (RAM,
 scratchpad, all 64 GTE registers at the end and at every call), 21 flawed models each rejected at least 3 times; `func_80029608` is a
 FUNCTEST_DOUBLES entry now (a recording double that scrambles what the callee clobbers). Hand mutants of the C: 4 of 4 caught.
@@ -268,7 +268,7 @@ FUNCTEST_DOUBLES entry now (a recording double that scrambles what the callee cl
 after the two copies. Renamed in a `[sym]` commit.
 
 **Next.** The same sequences should reach `Model_draw_jointed_st17` and `func_8002DEEC` (`INCLUDE_ASM`, the frame question above),
-`func_80034EB8` (14,978), `func_8002CBDC` (9,445), `func_80035508` (3,030), `func_8002BD48` (21,388), `func_8002AB70` and `func_8002B2C8`.
+`func_80034EB8` (14,978), `func_8002CBDC` (9,445), `func_80035508` (3,030), `Stg_model_draw_sequential_colours` (21,388), `Stg_model_draw_colour_attributes` and `Stg_model_draw_indexed_colours`.
 Not attempted: `func_8001BB4C` (21,838), `func_8002466C` (14,544), `func_8002D50C` (14,298).
 
 ## m7-lane6big12 r1 (2026-10-25): the jointed drawers and the inline-GTE family
@@ -280,8 +280,8 @@ Base: the merge of master d458a8a41. Figures are `tools/diff.py` (plain for MATC
 | `Model_draw_jointed` (was `func_80028F90`) | 31 lines, 215 | MATCH | MATCHING: `s32 tv[6]`, the frame slot the two siblings share (docs/compiler.md section 7) |
 | `Model_draw_jointed_st17` (was `func_8002831C`) | `INCLUDE_ASM` | MATCH | MATCHING: Model_draw_jointed's body, func_800289A0, IR0 = the scratchpad address 0x1F8000EC |
 | `func_8002DEEC` | `INCLUDE_ASM` (645) | 6 lines, 125, 1,248 B against 1,252 | FUNCTIONAL, functest (27 rows, 3,000 cases, 23 flawed models; hand mutant: 239 of 3,055 checks fail) |
-| `func_8002B2C8`, `func_8002BD48` | 220 lines, 21,388 each | MATCH | MATCHING (one family: the asm differs only in the callee); tests kept |
-| `func_8002AB70` | `INCLUDE_ASM` | MATCH | MATCHING: the same step, `func_8002AEE4` takes two arguments (its asm reads only a0, a1) |
+| `Stg_model_draw_indexed_colours`, `Stg_model_draw_sequential_colours` | 220 lines, 21,388 each | MATCH | MATCHING (one family: the asm differs only in the callee); tests kept |
+| `Stg_model_draw_colour_attributes` | `INCLUDE_ASM` | MATCH | MATCHING: the same step, `func_8002AEE4` takes two arguments (its asm reads only a0, a1) |
 | `func_8002CBDC` | 160 lines, 9,445 | MATCH | MATCHING: POLY_FT4, SVECTOR[4] corners, `gte_ldv0` of the record |
 | `func_80035508` | 55 lines, 3,030 | byte-identical | FUNCTIONAL: only with a pad word (`s32 sxy[2]`) no sibling shares |
 | `func_80034EB8` | 271 lines, 14,978 | 241 lines, 12,763, 1,352 B against 1,444 | FUNCTIONAL; its test passes (228 lines, 12,332 before its walkers were typed `PL_WORK *`) |
@@ -297,8 +297,8 @@ joint's own colour (most likely a value-taking IR0 load handed the address).
 same object has `lui/ori` pairs of the same kind (docs/hard-m7-lane4d.md), so the object was most likely assembled by an older aspsx. A
 per-file aspsx setting would be a D1 question, not taken here.
 
-**The model draw steps.** `func_8002B2C8` matched once the list address is stored in each depth branch (cc1's cross-jump makes the
-original's single store) and `rec->lists` is read in each branch. `func_8002BD48` and `func_8002AB70` are the same body.
+**The model draw steps.** `Stg_model_draw_indexed_colours` matched once the list address is stored in each depth branch (cc1's cross-jump makes the
+original's single store) and `rec->lists` is read in each branch. `Stg_model_draw_sequential_colours` and `Stg_model_draw_colour_attributes` are the same body.
 
 **func_8002CBDC.** The depth goes through one stack word (SZ3 / 4, later AVSZ4's OTZ), the write pointer is bumped by
 `*SPAD(0x70) = (w = *SPAD(0x70)) + 0x28` (16 lines -> the size), the OT slot is a local (the macro's argument is evaluated twice),

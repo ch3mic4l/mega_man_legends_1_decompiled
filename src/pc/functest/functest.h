@@ -249,10 +249,10 @@ void functest_Model_draw_jointed(void);
 void functest_func_8002DEEC(void);
 void functest_func_8002DE5C(void); /* func_8002DEEC.c */
 void functest_func_8002E3D0(void);
-void functest_func_8002B2C8(void);
+void functest_Stg_model_draw_indexed_colours(void);
 void functest_func_8002B644(void);
 void functest_func_8002C0C4(void);
-void functest_func_8002BD48(void);
+void functest_Stg_model_draw_sequential_colours(void);
 void functest_Moji_draw_DD_list_cursor(void);
 void functest_func_8006430C(void);
 void functest_func_8005ECE0(void);
