@@ -97,7 +97,7 @@ zero errors and zero midpass samples. Their one same-card Redux attempt each:
   difference in that truncated interval. Redux paused at frame17977,
   PC0x80072948/RA0x80072660 and timed out300s. This does not validate the battle.
 
-Evidence: `takeoff/`, `boat1-final-replay/`, `takeoff-redux/`, `boat1-redux/` under
+Note: `takeoff/`, `boat1-final-replay/`, `takeoff-redux/`, `boat1-redux/` under
 `build/pc/segroute67/`. No repeat Redux run was made for either file.
 The all-entry release run at31311e1b3e03ac071c022e455346ccbc41606ca4 passed257/257;
 `build/pc/release-check/run-5rg6mmr7/results.json` records that exact revision.

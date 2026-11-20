@@ -22,6 +22,7 @@
 #include "ovl/shlrec.h"
 #include "ovl/st19ent.h"
 #include "ovl/st19_rec14.h"
+#include "ovl/st19_scriptcur.h"
 #include "ovl/st08_subhit.h"
 #include "scene.h"
 #include "islandmap.h"
@@ -580,13 +581,13 @@ FTG_D(FTG_ST06_7290, st06__func_80117290, (u8 *p), (p), p, 0, 0)
 FTG_D(FTG_ST05_7490, st05__func_80117490, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST05_BD0C, st05__func_8010BD0C, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST05_C37C, st05__func_8010C37C, (StgRec *p), (p), p, 0, 0)
-/* func_8010A9EC and func_8012B948 have functests of their own that set ft_gen_hook: their doubles answer only while
+/* St05_actor_shadow_step and func_8012B948 have functests of their own that set ft_gen_hook: their doubles answer only while
  * ft_st05_callee_dbl is set (st05_func_8010A860 / 8012C6A0), else the self-tests would run the double. */
 int ft_st05_callee_dbl;
-void __real_st05__func_8010A9EC(StgRec *p);
-void st05__func_8010A9EC(StgRec *p) {
+void __real_st05__St05_actor_shadow_step(StgRec *p);
+void st05__St05_actor_shadow_step(StgRec *p) {
     if (ft_st05_callee_dbl && ft_gen_hook != NULL) ft_gen_hook(FTG_ST05_A9EC, FTG_ARG(p), 0, 0);
-    else __real_st05__func_8010A9EC(p);
+    else __real_st05__St05_actor_shadow_step(p);
 }
 FTG_D(FTG_ST05_B8FC, st05__func_8012B8FC, (StgRec *p), (p), p, 0, 0)
 void __real_st05__func_8012B948(StgRec *p);
@@ -820,7 +821,7 @@ FTG_V(FTG_53AA4, func_80053AA4, (s32 slot), (slot), slot, 0, 0)
 FTG_V(FTG_5C224, func_8005C224, (s32 value), (value), value, 0, 0)
 FTG_R(FTG_4327C, func_8004327C, (s32 cost), (cost), cost, 0, 0)
 
-/* func_8010A9EC's two callees that no test replaced before (st05_func_8010A9EC.c; its other callees have their hooks above): main's effect starter, whose fourth argument rides in the upper half of the
+/* St05_actor_shadow_step's two callees that no test replaced before (st05_func_8010A9EC.c; its other callees have their hooks above): main's effect starter, whose fourth argument rides in the upper half of the
  * hook's third (the generic hook has three), and the overlay's damage handler func_8010B5BC (C now, called inside its overlay: a double like FTG_D's, but returning s32; with the hook set it records the call and returns 1) */
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void __real_func_8002C8CC(u8 *a, s32 b, s32 c, s32 d);
@@ -2508,22 +2509,22 @@ FTG_D(FTG_ST19_7DD4, st19__func_80107DD4, (StgRec * a), (a), a, 0, 0)
 void func_80107DD4(StgRec *);
 _Static_assert(FT_SAME_TYPE(st19__func_80107DD4, func_80107DD4), "st19 step double type");
 /* st19's callees of func_801141F4 and func_801158C4 (the two scene-script steps, own overlay: FUNCTEST_OVL_DOUBLES) */
-FTG_D(FTG_ST19_4668, st19__func_80114668, (void * a, StgInitA * b, s32 c), (a, b, c), a, b, c)
-FTG_D(FTG_ST19_4690, st19__func_80114690, (void * a, StgInitB * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_4668, st19__func_80114668, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_4690, st19__func_80114690, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_41B8, st19__func_801141B8, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST19_46B8, st19__func_801146B8, (u8 * a, void * b), (a, b), a, b, 0)
-FTG_D(FTG_ST19_6060, st19__func_80116060, (void * a, StgInitA * b, s32 c), (a, b, c), a, b, c)
-FTG_D(FTG_ST19_6038, st19__func_80116038, (void * a, StgInitB * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_46B8, st19__func_801146B8, (StgRec * a, St19ScriptCur * b), (a, b), a, b, 0)
+FTG_D(FTG_ST19_6060, st19__func_80116060, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_6038, st19__func_80116038, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_5888, st19__func_80115888, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST19_6088, st19__func_80116088, (u8 * a, StgTabRec * b), (a, b), a, b, 0)
-void func_80114668(void *, StgInitA *, s32);
-void func_80114690(void *, StgInitB *, s32);
+FTG_D(FTG_ST19_6088, st19__func_80116088, (StgRec * a, St19ScriptCur * b), (a, b), a, b, 0)
+void func_80114668(void *, St19ScriptCur *, s32);
+void func_80114690(void *, St19ScriptCur *, s32);
 void func_801141B8(StgRec *);
-void func_801146B8(u8 *, void *);
-void func_80116060(void *, StgInitA *, s32);
-void func_80116038(void *, StgInitB *, s32);
+void func_801146B8(StgRec *, St19ScriptCur *);
+void func_80116060(void *, St19ScriptCur *, s32);
+void func_80116038(void *, St19ScriptCur *, s32);
 void func_80115888(StgRec *);
-void func_80116088(u8 *, StgTabRec *);
+void func_80116088(StgRec *, St19ScriptCur *);
 _Static_assert(FT_SAME_TYPE(st19__func_80114668, func_80114668), "st19 init A double type");
 _Static_assert(FT_SAME_TYPE(st19__func_80114690, func_80114690), "st19 init B double type");
 _Static_assert(FT_SAME_TYPE(st19__func_801141B8, func_801141B8), "st19 dispatch double type");

@@ -2658,7 +2658,7 @@ extern u8 D_80130ACC[]; /* data whose address goes to +0x78 */
 
 /* Init of a stage object: flag bit 1, size words 0x200, colour 0x4210, work pairs cleared, group flags 0x10E, func_80036478 on +0x36C, f37E = 0x12C,
  * f6E/fB0/fB2 = descriptor byte 0x18, f78 row D_80130ACC. The kind f03 (0..2) picks f09 and animation 0 (kind 1 also clears group flag 0x100). Then
- * func_8010A9EC. */
+ * St05_actor_shadow_step. */
 void func_8010A860(StgRec *obj) {
     StgTail348 *sub;
 
@@ -2710,73 +2710,66 @@ void func_8010A860(StgRec *obj) {
         func_800322A8((u8 *)obj, 0, 0);
         break;
     }
-    func_8010A9EC(obj);
+    St05_actor_shadow_step(obj);
 }
 
 extern u32 D_80130AB8[];
-#ifdef NON_MATCHING
-/* The per-frame step of the object func_8010A860 sets up (the twin of func_80107E08 for the mode table D_80130AAC; the mode handler here is chosen by f09 through D_80130AB8): the previous position, fixed
- * position and heading are saved to +0x2C/+0x34/+0x5C, the colour halfword is 0x4210 and a random halfword is stored at +0x34A. With bits 2 and 8 of the sub-record's flags func_8010B5BC runs, then
- * D_80130AB8[f09]. A handler that set bit 0 of the flags sends a mode below 3 or 4 to 4, clears the state and the bit. The object is given back (func_80031824) when its countdown +0x37E is 0, the word
- * +0x80 is above 0x800000 and bit 7 of the byte +6 is clear; the countdowns +0x352 and +0x37E step down; the animation is advanced (func_80032488) or restarted when the handler changed the number
- * (func_800322A8); bit 1 of f00 starts the sound/effect func_8002C8CC and bit 0 with flags bit 1 queues the shadow primitive (func_800341BC). */
-void func_8010A9EC(StgRec *obj) {
-    u8 *sub;
-
-    obj->fAD = obj->fAC;
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->f15E = 0x4210;
-    *(u16 *)((u8 *)obj + 0x34A) = rand(); /* PS1-layout */
-    sub = (u8 *)obj + 0x348; /* PS1-layout */
-    if ((*(u16 *)sub & 0x104) == 0x104) {
-        func_8010B5BC(obj);
-    }
-    PS1_FN(StgFn, D_80130AB8[obj->f09])(obj);
-    if (*(u16 *)sub & 1) {
-        s32 mode = obj->f09;
-        if (mode >= 0 && (mode < 3 || mode == 4)) {
-            obj->f09 = 4;
+/* Per-frame step for the actor initialized by func_8010A860. Saves its transform, runs the damage handler
+ * and the current D_80130AB8 mode, and updates the countdowns and animation. Releases the actor when its
+ * timer and flags allow it, and starts the effect or queues the shadow when their flags are set. */
+/* FAKEMATCH(D12, edited body): duplicate shadow updates selected by f01 (F2, 2026-11-18 ruling). */
+void St05_actor_shadow_step(StgRec *actor) {
+    StgEffectStepTail *tail = (StgEffectStepTail *)((u8 *)actor + 0x348); /* PS1-layout */
+    actor->fAD = actor->fAC;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->f15E = 0x4210;
+    tail->control.random = rand();
+    if ((tail->control.flags & 0x104) == 0x104)
+        func_8010B5BC(actor);
+    PS1_FN(StgFn, D_80130AB8[actor->f09])(actor);
+    if (tail->control.flags & 1) {
+        /* Read f09 after the state handler, which can change it. Caching here changes 15 lines. */
+        switch (actor->f09) {
+        case 0: case 1: case 2: case 4:
+            actor->f09 = 4;
         }
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
-        *(u16 *)sub &= 0xFFFE;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+        tail->control.flags &= 0xfffe;
     }
-    if (*(u16 *)(sub + 0x36) == 0 && (u32)obj->f80 > 0x800000 && !(obj->f06 & 0x80)) { /* PS1-layout */
-        func_80031824((u8 *)obj);
-    }
-    if (*(s16 *)(sub + 0xA) != 0) { /* PS1-layout */
-        *(s16 *)(sub + 0xA) -= 1; /* PS1-layout */
-    }
-    if (*(u16 *)(sub + 0x36) != 0) { /* PS1-layout */
-        *(u16 *)(sub + 0x36) -= 1; /* PS1-layout */
-    }
-    if (obj->fAD != *(u8 *)&obj->fAC) {
-        func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
-    } else {
-        func_80032488(obj);
-    }
-    if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
-    }
-    if ((obj->f00 & 1) && (*(u16 *)sub & 2)) {
-        *(P8 *)(sub + 0xC) = *(P8 *)((u8 *)obj + 0x14); /* PS1-layout */
-        *(u16 *)(sub + 0xE) -= 0x28; /* PS1-layout */
-        /* PS1-layout: the sub-record's +0xC position copy and +0x14 flag word, by address */
-        func_800341BC(sub + 0xC, 0x28, 0, 0x8000, ((u8 *)obj)[1], sub + 0x14, 0x4000000, 0x800000, 0x80);
+    if ((u16)tail->timer == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
+        func_80031824((u8 *)actor);
+    if ((s16)tail->countdown != 0)
+        tail->countdown--;
+    if ((u16)tail->timer != 0)
+        tail->timer = (u16)tail->timer - 1;
+    if (actor->fAD != (u8)actor->fAC)
+        func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
+    else
+        func_80032488(actor);
+    if (actor->f00 & 2)
+        func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
+    if ((actor->f00 & 1) && (tail->control.flags & 2)) {
+        /* Keep the position read in each F2 arm. Hoisting it changes 20 lines and grows 644 B to 676 B. */
+        if (actor->f01) {
+            tail->shadow = actor->pos;
+            tail->shadow.y = (u16)tail->shadow.y - 0x28;
+        } else {
+            tail->shadow = actor->pos;
+            tail->shadow.y = (u16)tail->shadow.y - 0x28;
+        }
+        func_800341BC((u8 *)&tail->shadow, 0x28, 0, 0x8000, actor->f01, (u8 *)tail->effect_words, 0x04000000, 0x800000, 0x80);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010A9EC);
-#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010AC70(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* Mode 0 of D_80130AB8 (the mode handler table of func_8010A9EC, entry 0) of the object func_8010A860 sets up: it waits for a hit. State 0 becomes state 1 and clears the byte +0xAC; from then on, when bit 4 of the
- * sub-record's flags (+0x348) is set or the low 24 bits of the word at +0x35C (the damage taken this frame, func_8010B5BC reads the same word) are not zero, it sets bit 0 of the flags, which func_8010A9EC answers by
+/* Mode 0 of D_80130AB8 (the mode handler table of St05_actor_shadow_step, entry 0) of the object func_8010A860 sets up: it waits for a hit. State 0 becomes state 1 and clears the byte +0xAC; from then on, when bit 4 of the
+ * sub-record's flags (+0x348) is set or the low 24 bits of the word at +0x35C (the damage taken this frame, func_8010B5BC reads the same word) are not zero, it sets bit 0 of the flags, which St05_actor_shadow_step answers by
  * sending the mode (0) to 4 and clearing the state. Reached by a poke (f09 := 0 on the throw's object, T9zk), not by the game's own throw, whose mode is 1 or 2 from the start. */
 void func_8010AC90(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
@@ -2795,7 +2788,7 @@ void func_8010AC90(StgRec *obj) {
     }
 }
 
-/* Sub-state 1 of D_80130AB8 (the mode handler table of func_8010A9EC) of the object func_8010A860 sets up: the twin of func_8010AECC's hop with other constants (a shorter, flatter one). State 0 sets the animation 0x21,
+/* Sub-state 1 of D_80130AB8 (the mode handler table of St05_actor_shadow_step) of the object func_8010A860 sets up: the twin of func_8010AECC's hop with other constants (a shorter, flatter one). State 0 sets the animation 0x21,
  * the offset pair +0x44 / +0x46 (0xD, -0x18), +0x110 = 7, the countdown +4 = 4, clears the sub-record's +8 and flags bit 3. State 1 counts down (at 1 and 0 the record is moved by the pair), below 0 the countdown
  * is 7 and the animation 0x22. State 2 moves it by f44 * 0x10 and a rise of (4 - countdown) * 8, stopping the forward step on a wall hit; on the floor hit (bit 12) with the countdown spent the countdown is 0x12 and
  * the animation 0x23. State 3 counts the countdown down and below 0 sets +0x110 = 6 and the flags bits 0, 3 and 8. */

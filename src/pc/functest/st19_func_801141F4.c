@@ -14,11 +14,22 @@
 #include "runtime.h"
 #include "ovl/stgrec.h"
 #include "objhdr.h"
+#include "st19_scriptcur_real.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 void st19__func_801141F4(ObjHdr *);
+void __real_st19__func_80114668(void *, St19ScriptCur *, s32);
+void __real_st19__func_80114690(void *, St19ScriptCur *, s32);
+void __real_st19__func_801146B8(StgRec *, St19ScriptCur *);
+extern u32 D_80119CCC[], D_80119D00[]; /* the initialisers' tables, in the synthetic RAM */
+#define TABA 0x119CCCu        /* D_80119CCC, the first script's table */
+#define TABB 0x119D00u        /* D_80119D00, the second script's */
+#define NTABA 13
+/* the stepper's sound ids (first, second script) and func_8002D404's constant arguments */
+static const u32 SNDK[5] = {0x10000F, 0x120011, 0x33, 0x37, 5};
+#define NTABB 8
 #define ACT 0x1B0000u            /* the record; its sub-record at +0x4E0 */
 #define SUB (ACT + 0x4E0u)
 #define SCENE 0x000C4C48u        /* D_800C4C48 */
@@ -63,10 +74,13 @@ static int hits[NCASE][10], init_hits, none_hits; /* model(0) coverage: every ar
 /* The log entry, then the double's side effect (the same in the model and the run): an
  * init call sets a new scene word and changes f08, the dispatch sets the switch byte and
  * the word, the tail call changes the halfword the function increments after it. */
+static int real; /* 1: the real-callee mode (real_cases) */
+static void real_callee(int kind, u32 a, u32 b, u32 c);
 static void call(int kind, u32 a, u32 b, u32 c) {
     Event ev = {kind, a, b, c, hash()};
     if (nlog < NLOG) logs[which][nlog] = ev;
     nlog++;
+    if (real && (kind == KA || kind == KB || kind == KEND)) { real_callee(kind, a, b, c); return; }
     if (kind == KA || kind == KB) { sw(W, wseq[wpos++ & 15]); ram[ACT + 8] += 0x35; }
     else if (kind == KDISP) { ram[SEL] = (u8)sel_after; sw(W, wseq[wpos++ & 15]); }
     else if (kind == KEND) sh(SUB, h(SUB) * 5u + 0x1234u);
@@ -135,6 +149,92 @@ static void fixture(u32 i) {
         else wseq[j] = cases[rnd() % NCASE].arm[0].cmp;
     }
 }
+/* The real-callee mode (m7-incview1fix2): the run forwards the initialisers and the stepper to their production bodies,
+ * the model runs st19_scriptcur_real.h's; several frames per fixture on the same RAM, so the cursors walk their scripts. */
+static void real_callee(int kind, u32 a, u32 b, u32 c) {
+    rc_which = which;
+    if (which == 1) {
+        if (kind == KA) __real_st19__func_80114668(ps1ram + a, (St19ScriptCur *)(ps1ram + b), (s32)c);
+        else if (kind == KB) __real_st19__func_80114690(ps1ram + a, (St19ScriptCur *)(ps1ram + b), (s32)c);
+        else __real_st19__func_801146B8((StgRec *)(ps1ram + a), (St19ScriptCur *)(ps1ram + b));
+    } else if (kind == KA) rc_init(ram, b, 0, TABA, c);
+    else if (kind == KB) rc_init(ram, b, 1, TABB, c);
+    else rc_step(ram, a, b, SNDK);
+}
+#define NFRAME 12
+#define NRFLAW 4
+static void real_fixture(u32 i) {
+    fixture(i);
+    rc_scripts(initial, rnd, TABA, NTABA, TABB, NTABB);
+    if (ram[ACT + 8] != 0) rc_cursor(initial, SUB, rnd);
+}
+/* One frame of the model (which 0 or 2) or of the run (which 1). */
+static void real_frame(int w) {
+    which = w; rc_which = w; nlog = 0;
+    if (w == 1) {
+        ram = ps1ram; ft_gen_hook = hook; ft_hook_anim = rc_anim;
+        st19__func_801141F4((ObjHdr *)(ps1ram + ACT));
+        ft_gen_hook = NULL; ft_hook_anim = NULL;
+    } else model(0);
+}
+static void real_cases(void) {
+    u32 i, k, w0, w1; int fr, f, want, seen[NRFLAW + 1] = {0};
+    real = 1;
+    for (i = 0; i < 240; i++) {
+        real_fixture(i);
+        memcpy(expected, initial, PS1_RAM_SIZE); memcpy(ps1ram, initial, PS1_RAM_SIZE);
+        memset(rc_alog, 0, sizeof rc_alog); memset(rc_nalog, 0, sizeof rc_nalog); rc_flaw = 0; wpos = 0;
+        for (fr = 0; fr < NFRAME; fr++) {
+            memset(logs, 0, sizeof logs);
+            w0 = wpos; ram = expected; real_frame(0); want = nlog; w1 = wpos;
+            wpos = w0; real_frame(1);
+            FT_CHECK(want <= NLOG); FT_CHECK(nlog == want); FT_CHECK(wpos == w1); FT_CHECK(memcmp(logs[0], logs[1], sizeof logs[0]) == 0);
+            FT_CHECK(rc_nalog[0] <= RC_NALOG); FT_CHECK(rc_nalog[1] == rc_nalog[0]); FT_CHECK(memcmp(rc_alog[0], rc_alog[1], sizeof rc_alog[0]) == 0);
+            k = 0; while (k < PS1_RAM_SIZE && expected[k] == ps1ram[k]) k++;
+            if (k != PS1_RAM_SIZE) printf("  real case %u frame %d: first difference at ram 0x%X: got %02X, want %02X\n", i, fr, k, ps1ram[k], expected[k]);
+            FT_CHECK(k == PS1_RAM_SIZE);
+        }
+        for (f = 1; f <= NRFLAW; f++) { /* controls on the cursor model: each must be caught */
+            memcpy(flawed, initial, PS1_RAM_SIZE); memset(rc_alog[2], 0, sizeof rc_alog[2]); rc_nalog[2] = 0; wpos = 0; rc_flaw = f;
+            for (fr = 0; fr < NFRAME; fr++) { ram = flawed; real_frame(2); }
+            rc_flaw = 0;
+            if (rc_nalog[2] != rc_nalog[0] || memcmp(rc_alog[0], rc_alog[2], sizeof rc_alog[0]) != 0 || memcmp(flawed, expected, PS1_RAM_SIZE) != 0) seen[f]++;
+        }
+    }
+    for (f = 1; f <= NRFLAW; f++) { if (seen[f] < 3) printf("  real control %d caught %d times\n", f, seen[f]); FT_CHECK(seen[f] >= 3); }
+    printf("  real callees: %d first-script inits, %d second, %d advances, %d holds (0x7E), %d wraps (0x7F), %d sounds, %d quiet\n",
+           rc_inita, rc_initb, rc_adv, rc_hold, rc_wrap, rc_snd, rc_quiet);
+    FT_CHECK(rc_inita >= 20); FT_CHECK(rc_initb >= 20); FT_CHECK(rc_adv >= 20); FT_CHECK(rc_hold >= 20);
+    FT_CHECK(rc_wrap >= 20); FT_CHECK(rc_snd >= 20); FT_CHECK(rc_quiet >= 20);
+    real = 0;
+}
+/* A hand-derived case through the production callees: the set-up frame loads script A = 05 06 7F into the first cursor
+ * (table entry 0) and script B = 09 7E into the second (entry 0); no case arm runs (selector 0x12). The cursor at
+ * +0x4E0 (f00, f04, f08, fC, fD, fE, fF, f10, f11) and the sound calls after each of three frames. */
+static void real_explicit(void) {
+    static const u8 want[3][7] = {{1, 6, 6, 1, 9, 9, 0}, {2, 5, 5, 0, 9, 9, 0}, {3, 6, 6, 1, 9, 9, 0}};
+    static const int nsnd[3] = {4, 6, 8};
+    int fr;
+    real = 1; fixture(0);
+    sel_after = 0x12; ram[SEL] = 0; ram[ACT + 8] = 0; sw(ACT + 0x88, 0x1234);
+    memcpy(ram + RC_SCR, "\x05\x06\x7F", 3); memcpy(ram + RC_SCR + 0x40, "\x09\x7E", 2);
+    sw(TABA + 0 * 4, (u32)PS1_KSEG0_BASE | RC_SCR); sw(TABB + 0 * 4, (u32)PS1_KSEG0_BASE | (RC_SCR + 0x40));
+    memcpy(ps1ram, initial, PS1_RAM_SIZE); memset(rc_nalog, 0, sizeof rc_nalog); memset(rc_alog, 0, sizeof rc_alog); wpos = 0;
+    for (fr = 0; fr < 3; fr++) {
+        real_frame(1); ram = ps1ram;
+        FT_CHECK(h(SUB) == want[fr][0]); FT_CHECK(h(SUB + 2) == 0);
+        FT_CHECK(w(SUB + 4) == ((u32)PS1_KSEG0_BASE | RC_SCR)); FT_CHECK(w(SUB + 8) == ((u32)PS1_KSEG0_BASE | (RC_SCR + 0x40)));
+        FT_CHECK(ram[SUB + 0xC] == want[fr][1]); FT_CHECK(ram[SUB + 0xD] == want[fr][2]); FT_CHECK(ram[SUB + 0xE] == want[fr][3]);
+        FT_CHECK(ram[SUB + 0xF] == want[fr][4]); FT_CHECK(ram[SUB + 0x10] == want[fr][5]); FT_CHECK(ram[SUB + 0x11] == want[fr][6]);
+        FT_CHECK(rc_nalog[1] == nsnd[fr]);
+    }
+    FT_CHECK(rc_alog[1][0].kind == FTA_D404 && rc_alog[1][0].a == 6 && rc_alog[1][0].b == SNDK[2] && rc_alog[1][0].c == SNDK[3] && rc_alog[1][0].d == SNDK[4]);
+    FT_CHECK(rc_alog[1][1].kind == FTA_D320 && rc_alog[1][1].a == 0x1234 && rc_alog[1][1].b == SNDK[0] && rc_alog[1][1].c == rc_snd_id(6, SNDK[2], SNDK[3], SNDK[4]));
+    FT_CHECK(rc_alog[1][2].kind == FTA_D404 && rc_alog[1][2].a == 9);
+    FT_CHECK(rc_alog[1][3].kind == FTA_D320 && rc_alog[1][3].b == SNDK[1] && rc_alog[1][3].c == rc_snd_id(9, SNDK[2], SNDK[3], SNDK[4]));
+    FT_CHECK(rc_alog[1][4].kind == FTA_D404 && rc_alog[1][4].a == 5); FT_CHECK(rc_alog[1][6].kind == FTA_D404 && rc_alog[1][6].a == 6);
+    real = 0;
+}
 void functest_st19_func_801141F4(void) {
     u8 *save = malloc(PS1_RAM_SIZE), saved_scratch[PS1_SCRATCH_SIZE];
     u32 i, k; int want, f, seen[NFLAW + 1] = {0};
@@ -166,6 +266,8 @@ void functest_st19_func_801141F4(void) {
         FT_CHECK(hits[f][k] >= 2);
     }
     FT_CHECK(init_hits >= 20); FT_CHECK(none_hits >= 20);
+    FT_CHECK((u8 *)D_80119CCC == ps1ram + TABA); FT_CHECK((u8 *)D_80119D00 == ps1ram + TABB);
+    real_cases(); real_explicit();
     FT_CHECK(ft_gen_hook == NULL);
     memcpy(ps1ram, save, PS1_RAM_SIZE); memcpy(g_scratch, saved_scratch, sizeof saved_scratch); free(save);
 }

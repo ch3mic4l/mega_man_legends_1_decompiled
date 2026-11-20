@@ -2,6 +2,8 @@
 """Report lint: what reviews kept finding by reading in a coder's report, checked against the tree and the brief instead.
 
   .venv/bin/python tools/reportlint.py REPORT [--brief BRIEF] [--tree DIR]
+  .venv/bin/python tools/reportlint.py --brief BRIEF
+  .venv/bin/python tools/reportlint.py --review-packet BRIEF REPORT [--tree DIR] [--review-rev REV]
 
 REPORT is the task's report (`.team/<task>-report.md`); the tree is the worktree it lies in unless --tree names one. One line per
 finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exit 0 clean, 1 findings, 2 usage.
@@ -36,8 +38,10 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         the function inventory under a heading with those words), in the report and in every doc the review range
                         changed (m7-bytepair1 r1: rollups that no longer summed; m7-retry33a r1: 20 / 11 / 10 against tables of 19 / 12 / 9).
 
-  [P1] retry pool        With a Retry pool section in the brief, reconcile its explicit function IDs and allowed exclusion reasons
-                        with the report's Retry dispositions table (tools/retrypool.py).
+  [P1-P5] retry pool    Reconcile IDs and exclusions, require measured evidence or an explicit pending reason and check subtotals
+                        against expected function symbol sizes for briefs with `Retry evidence: required` (tools/retrypool.py).
+  [B1-B2] brief only    Check the pool's syntax, known exclusion codes and evidence requirement.
+  [Q1-Q4] review packet Check the packet files, task names and Tested commit before running report lint at that revision.
 
 Tests: tests/test_reportlint.py. The coder runs it last, before the STATUS line stays; reviewers take its output as findings.
 
@@ -67,6 +71,8 @@ UNDONE_RE = re.compile(r"\b(?:not|never|nothing) (?:\w+ ){0,2}?(?:done|reached|c
 TIME_RE = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")
 RANGE_IN_RE = re.compile(r"[0-9A-Za-z_./^~-]+\.\.[0-9A-Za-z_./^~-]+")
 BOX_RE = re.compile(r"\*\*Time box:\*\*\s*(\d+(?:\.\d+)?)\s*h", re.I)
+TASK_RE = re.compile(r"\bm7-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b")
+ATTEMPT_SUFFIX_RE = re.compile(r"-r\d+(?:fix\d*)?$")
 
 
 def git(tree, *args):
@@ -216,6 +222,11 @@ def elapsed_hours(lines):
 def lint(report_path, brief_path=None, tree=None):
     """-> [(rule, line number, text)]."""
     text = Path(report_path).read_text(errors="replace")
+    brief = Path(brief_path).read_text(errors="replace") if brief_path else None
+    return lint_text(text, brief, tree)
+
+
+def lint_text(text, brief, tree, revision=None):
     lines = text.splitlines()
     out = [("N1", n, x) for n, x in tablesum.check(text, summary=True, summary_rows=summary_lines(lines))]
     body = [(i + 1, x) for i, x in enumerate(lines) if x.strip()]
@@ -223,7 +234,7 @@ def lint(report_path, brief_path=None, tree=None):
     if not status:
         out.append(("S1", body[-1][0] if body else 1, "the last line is not exactly `STATUS: DONE` or `STATUS: BLOCKED`"))
     tested = [(i + 1, m.group(1)) for i, x in enumerate(lines) if (m := TESTED_RE.match(x))]
-    head = git(tree, "rev-parse", "HEAD") if tree else None
+    head = revision or (git(tree, "rev-parse", "HEAD") if tree else None)
     full = None
     if not tested:
         out.append(("T1", len(lines) or 1, "no line `Tested: <full sha of HEAD> (...)`"))
@@ -275,6 +286,7 @@ def lint(report_path, brief_path=None, tree=None):
     if tree:
         out += [("V1", n, x) for n, x in evidence.check(text, tree, logs)]
     rng = report_range(text)
+    rbase = None
     if tree and rng:
         rline = next(i for i, x in enumerate(lines, 1) if re.search(r"review range", x, re.I) and RANGE_IN_RE.search(x.replace("`", " ")))
         rbase = git(tree, "rev-parse", "--verify", "--quiet", rng[0] + "^{commit}")
@@ -297,9 +309,10 @@ def lint(report_path, brief_path=None, tree=None):
                     out += [("V1", rline, f"{f}:{n}: {x}") for n, x in evidence.check(body_at, tree, logs)]
                     if f.endswith(".md"):
                         out += [("N1", rline, f"{f}:{n}: {x}") for n, x in tablesum.check(body_at)]
-    brief = Path(brief_path).read_text(errors="replace") if brief_path else ""
-    out += [("P1", n, message) for n, message in retrypool.check(text, brief)]
-    if brief_path:
+    read_at = (lambda path: show_strict(tree, f"{head}:{path}")[0]) if head else None
+    read_base = (lambda path: show_strict(tree, f"{rbase}:{path}")[0]) if rbase else None
+    out += retrypool.check_report(text, brief or "", summary_lines(lines), tree, read_at, read_base)
+    if brief is not None:
         low = text.lower()
         for cmd, words in brief_checks(brief):
             if not all(w.lower() in low for w in words):
@@ -322,26 +335,87 @@ def lint(report_path, brief_path=None, tree=None):
     return sorted(out, key=lambda f: (f[1], f[0]))
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=ADVISORY)
-    ap.add_argument("report")
-    ap.add_argument("--brief")
-    ap.add_argument("--tree", help="the worktree the report speaks of (default: the one the report lies in)")
-    a = ap.parse_args(argv)
-    print(f"reportlint: {ADVISORY}")
-    for p in (a.report, a.brief):
-        if p and not Path(p).is_file():
-            print(f"reportlint: no such file: {p}", file=sys.stderr)
-            return 2
-    tree = Path(a.tree) if a.tree else find_tree(a.report)
-    if tree is None or git(tree, "rev-parse", "HEAD") is None:
-        print(f"reportlint: no git tree for {a.report} (give --tree DIR)", file=sys.stderr)
-        return 2
-    found = lint(a.report, a.brief, tree)
-    for rule, line, text in found:
-        print(f"reportlint: [{rule}] {a.report}:{line}: {text}")
+def task_name(text, report_path=None):
+    heading = next((line for line in text.splitlines() if line.startswith("# ")), "")
+    match = TASK_RE.search(heading)
+    if not heading and report_path:
+        # Some older reports begin with the summary. Their canonical filename supplies the task name.
+        filename = Path(report_path).name
+        stem = filename.removesuffix("-report.md")
+        if stem != filename and ATTEMPT_SUFFIX_RE.search(stem):
+            match = TASK_RE.fullmatch(stem)
+    return ATTEMPT_SUFFIX_RE.sub("", match[0]) if match else None
+
+
+def review_packet(brief, report, report_path, tree, tip, review_rev):
+    """Validate the handoff against the tested commit, even when the lane has advanced."""
+    brief_name = task_name(brief)
+    report_name = task_name(report, report_path)
+    if not brief_name or brief_name != report_name:
+        return None, [("Q2", 1, f"report task {report_name or '(missing)'} does not match brief task {brief_name or '(missing)'}")]
+    stamps = [(n, match[1]) for n, line in enumerate(report.splitlines(), 1) if (match := TESTED_RE.match(line))]
+    if len(stamps) != 1:
+        return None, [("Q3", 1, "review packet needs exactly one Tested commit")]
+    number, sha = stamps[0]
+    tested = git(tree, "rev-parse", "--verify", "--quiet", sha + "^{commit}")
+    if not tested:
+        return None, [("Q3", number, f"Tested commit {sha} does not exist in {tree}")]
+    if git(tree, "merge-base", tested, tip) != tested:
+        return None, [("Q4", number, f"Tested commit {tested[:12]} is outside lane HEAD {tip[:12]}'s ancestry")]
+    if review_rev and git(tree, "rev-parse", "--verify", "--quiet", "--end-of-options", review_rev + "^{commit}") != tested:
+        return None, [("Q4", number, f"requested review revision {review_rev} differs from Tested commit {tested[:12]}")]
+    if (bounds := report_range(report)) and not all(
+        git(tree, "rev-parse", "--verify", "--quiet", "--end-of-options", rev + "^{commit}") for rev in bounds
+    ):
+        return None, [("Q4", number, f"review range {'..'.join(bounds)} contains an unresolved commit")]
+    return tested, []
+
+
+def print_findings(path, found):
+    for rule, line, message in found:
+        print(f"reportlint: [{rule}] {path}:{line}: {message}")
     print(f"reportlint: {len(found)} finding{'s' if len(found) != 1 else ''}")
     return 1 if found else 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=ADVISORY)
+    ap.add_argument("report", nargs="?")
+    ap.add_argument("--brief")
+    ap.add_argument("--tree", help="the worktree the report speaks of (default: the one the report lies in)")
+    ap.add_argument("--review-packet", nargs=2, metavar=("BRIEF", "REPORT"))
+    ap.add_argument("--review-rev", help="require this exact dispatch revision in --review-packet mode")
+    a = ap.parse_args(argv)
+    if (a.review_packet and (a.report or a.brief)
+            or a.review_rev and not a.review_packet
+            or not (a.report or a.brief or a.review_packet)):
+        ap.error("use REPORT [--brief BRIEF], --brief BRIEF, or --review-packet BRIEF REPORT")
+    if a.review_packet:
+        a.brief, a.report = a.review_packet
+    print(f"reportlint: {ADVISORY}")
+    inputs = {}
+    for kind, path in (("brief", a.brief), ("report", a.report)):
+        if not path:
+            continue
+        try:
+            inputs[kind] = Path(path).read_text(errors="replace")
+        except OSError as error:
+            print(f"reportlint: [Q1] {path}: cannot read {kind}: {error.strerror}", file=sys.stderr)
+            return 2
+    if not a.report:
+        return print_findings(a.brief, retrypool.check_brief(inputs["brief"]))
+    tree = Path(a.tree) if a.tree else find_tree(a.report)
+    head = git(tree, "rev-parse", "HEAD") if tree else None
+    if head is None:
+        print(f"reportlint: no git tree for {a.report} (give --tree DIR)", file=sys.stderr)
+        return 2
+    revision = head
+    if a.review_packet:
+        revision, found = review_packet(inputs["brief"], inputs["report"], a.report, tree, head, a.review_rev)
+        if found:
+            return print_findings(a.report, found)
+        print(f"reportlint: review packet Tested {revision}")
+    return print_findings(a.report, lint_text(inputs["report"], inputs.get("brief"), tree, revision))
 
 
 if __name__ == "__main__":
