@@ -820,15 +820,15 @@ void func_80108504(u8 *arg0, u8 *arg1);
 /* FAKEMATCH(D7, edited body): sc, the scene base, is formed before the switch and read after its calls (D7, refused 2026-11-02); the +0x15C word goes through STG_SET_SCALEZ_COLOUR (11-07), the scene word as SceneRec f10, t as the f4E0 area (no hand casts); functest st17_func_80108668 */
 void func_80108668(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    u8 *tab;
-    SceneRec *scene; /* the scene base, formed before the switch's calls and read after them */
-    s32 counter;
+    u8 *t;
+    SceneRec *sc; /* the scene base, formed before the switch's calls and read after them */
+    s32 v;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    tab = obj->f4E0;
-    scene = (SceneRec *)D_800C4C48; /* the scene base is formed before the first switch in the original; reading it at the use site changes the code */
+    t = obj->f4E0;
+    sc = (SceneRec *)D_800C4C48; /* the scene base is formed before the first switch in the original; reading it at the use site changes the code */
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
@@ -842,8 +842,8 @@ void func_80108668(ObjHdr *h) {
         obj->f48 = 0;
         obj->f0C = 0;
         obj->f0D = 0;
-        func_801084C4(tab, 0);
-        func_801084E4(tab, 0);
+        func_801084C4(t, 0);
+        func_801084E4(t, 0);
         func_800322A8((u8 *)obj, 3, 0);
         obj->f08 += 1;
         break;
@@ -855,24 +855,24 @@ void func_80108668(ObjHdr *h) {
         break;
     }
     /* the gotos into the shared case bodies are kept for matching: the structured condition chain changes nine lines */
-    counter = scene->f10;
-    if (counter == 0xA) {
+    v = sc->f10;
+    if (v == 0xA) {
         goto set_first;
     }
-    if (counter == 0x55) {
-        func_801084E4(tab, 0);
+    if (v == 0x55) {
+        func_801084E4(t, 0);
         goto set_second;
     }
-    if (counter == 0x69) {
+    if (v == 0x69) {
 set_first:
-        func_801084E4(tab, 1);
-    } else if (counter == 0x96) {
-        func_801084E4(tab, 0);
-    } else if (counter == 0xA0 || counter == 0xAA) {
+        func_801084E4(t, 1);
+    } else if (v == 0x96) {
+        func_801084E4(t, 0);
+    } else if (v == 0xA0 || v == 0xAA) {
 set_second:
-        func_801084C4(tab, 1);
+        func_801084C4(t, 1);
     }
-    func_80108504((u8 *)obj, tab);
+    func_80108504((u8 *)obj, t);
 }
 
 /* State handler of a stage object (kind not known): copies pos/fix/rot to their previous-frame copies, then by mode f08: 0 sets

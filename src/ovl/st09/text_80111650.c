@@ -886,73 +886,73 @@ extern u16 D_8011E278[], D_8011E27A[], D_8011E290[], D_8011E292[];
 
 /* Projectile-style handler reading the hit flags in f9C. Mask 0x20000000: velocity (f44/f46/f48) from the player's rot.y with rsin/rcos, f46 = -0x1000, state = 1. A hit (when mask 0x20000000 is clear: state != 0 with mask 0x1C000000, or state 0 with mask 0x1A000000; with or without that mask: f03 mask 1 clear and f7C != 0) clears f9C, asks func_80031618 for an effect record (func_8011396C only when it gets one), and in any case f00 = 0 and frees the record with func_800318D8. Otherwise (f7C is first set to 0 when f03 mask 1 is set; f9C is cleared in every case): pos and fix copied to pos2/fix2, f8C = 0x2C808080, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or the D_8011E290 pair when f03 mask 0x80 is set), Stg_integrate_clamped_velocity, func_80030150 on both position pairs; func_801135DC nonzero (as s16) gives f08 = 3, f0D = 0; then, separately, f0C >= 0x96 (as byte) gives the same, else f0C + 1; the position is stored to +0x90/+0x92/+0x94 (y - 0x10) and byte +0x76 cleared. */
 /* FAKEMATCH(ps1-split, frame-pad, edited body): this kind's halfwords at +0x90/+0x92/+0x94 and bytes at +0x96/+0x97 go into the s32 fields f90/f94 through PS1_SET_WORD_HALF / PS1_SET_WORD_BYTE (UB-class cast stores over other fields, refused 2026-11-04; R1, user 2026-11-19); unused_frame_words are the frame slots of the same-file siblings func_801012B4 / func_801037E4 (frame-pad); functest st09_func_80112E7C */
-void func_80112E7C(StgRec *rec) {
+void func_80112E7C(StgRec *r) {
     /* unused frame slot shared with the sibling functions func_801012B4, func_801037E4 (in this unit): the same 56 B frame, registers saved at sp+40/44/48, unused local area sp+16..39, sp+52..55 */
     s32 unused_frame_words[6]; /* unused: the original's frame has these 24 bytes */
-    u32 flags = rec->f9C;
+    u32 f = r->f9C;
     StgFx *fx;
     s16 *yaw; /* the player's heading, held in a pointer: the field read twice directly changes the code */
 
-    if (flags & 0x20000000) {
+    if (f & 0x20000000) {
         yaw = &((PL_WORK *)D_800B51B0)->rot.y;
-        rec->f44 = (s32)((u32)-rsin(*yaw) << 5) >> 4;
-        rec->f46 = -0x1000;
-        rec->f48 = (s32)((u32)-rcos(*yaw) << 5) >> 4;
-        rec->state = 1;
-        rec->f9C = 0;
-    } else if (rec->state != 0) {
-        if (!(flags & 0x1C000000)) {
+        r->f44 = (s32)((u32)-rsin(*yaw) << 5) >> 4;
+        r->f46 = -0x1000;
+        r->f48 = (s32)((u32)-rcos(*yaw) << 5) >> 4;
+        r->state = 1;
+        r->f9C = 0;
+    } else if (r->state != 0) {
+        if (!(f & 0x1C000000)) {
             goto cont;
         }
         goto hit;
-    } else if (flags & 0x1A000000) {
+    } else if (f & 0x1A000000) {
         goto hit;
     }
 cont:
-    rec->f9C = 0;
-    if (!(rec->f03 & 1)) {
-        if (rec->f7C != 0) {
+    r->f9C = 0;
+    if (!(r->f03 & 1)) {
+        if (r->f7C != 0) {
 hit:
-            rec->f9C = 0;
+            r->f9C = 0;
             fx = (StgFx *)func_80031618();
             if (fx != 0) {
-                func_8011396C(rec, fx);
+                func_8011396C(r, fx);
             }
-            rec->f00 = 0;
-            func_800318D8((u8 *)rec);
+            r->f00 = 0;
+            func_800318D8((u8 *)r);
             return;
         }
     } else {
-        rec->f7C = 0;
+        r->f7C = 0;
     }
-    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    rec->f8C = 0x2C808080;
-    if (rec->f03 & 0x80) {
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    r->f8C = 0x2C808080;
+    if (r->f03 & 0x80) {
         /* kept as written: reread `r->f0F` x4 cached in a local changes 36 lines (628 -> 636 B) */
-        *((u8 *)rec + 0x96) = D_8011E290[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_8011E292[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)r + 0x96) = D_8011E290[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        *((u8 *)r + 0x97) = D_8011E292[*(s8 *)&r->f0F * 2]; /* PS1-layout */
     } else {
-        *((u8 *)rec + 0x96) = D_8011E278[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_8011E27A[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)r + 0x96) = D_8011E278[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        *((u8 *)r + 0x97) = D_8011E27A[*(s8 *)&r->f0F * 2]; /* PS1-layout */
     }
-    Stg_integrate_clamped_velocity(rec);
-    func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
-    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    if ((s16)func_801135DC(rec)) { /* kept as written: cast `(s16)` removed changes 6 lines (628 -> 624 B) */
-        rec->f08 = 3;
-        rec->f0D = 0;
+    Stg_integrate_clamped_velocity(r);
+    func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values);
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
+    if ((s16)func_801135DC(r)) { /* kept as written: cast `(s16)` removed changes 6 lines (628 -> 624 B) */
+        r->f08 = 3;
+        r->f0D = 0;
     }
-    if ((u8)rec->f0C >= 0x96) {
-        rec->f08 = 3;
-        rec->f0D = 0;
+    if ((u8)r->f0C >= 0x96) {
+        r->f08 = 3;
+        r->f0D = 0;
     } else {
-        rec->f0C++;
+        r->f0C++;
     }
-    PS1_SET_WORD_HALF(rec->f90, 0, rec->pos.x);
-    PS1_SET_WORD_HALF(rec->f90, 1, rec->pos.y - 0x10);
-    PS1_SET_WORD_HALF(rec->f94, 0, rec->pos.z);
-    rec->f76 = 0;
+    PS1_SET_WORD_HALF(r->f90, 0, r->pos.x);
+    PS1_SET_WORD_HALF(r->f90, 1, r->pos.y - 0x10);
+    PS1_SET_WORD_HALF(r->f94, 0, r->pos.z);
+    r->f76 = 0;
 }
 
 /* Removal step: copies the halfwords at +0x1E/+0x22/+0x26 into pos and the +0x90/+0x92/+0x94 halfwords, f88 = 0x3D48000E, f8C = 0x2C808080, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, asks func_80031618 for an effect record (func_8011396C only when it gets one), then in any case f00 = 0 and frees the record with func_800318D8. */
