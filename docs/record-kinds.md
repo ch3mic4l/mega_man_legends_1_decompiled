@@ -182,3 +182,15 @@ is only honest when every handler of that kind uses the bytes that way: read the
   at least 0x514 bytes). `func_8010B7A4` (MATCHING) uses form 2 at each kind access; `func_8010B68C` (FUNCTIONAL) keeps its
   `StgEffectPoints` view. The pick table `D_8011BCC8` is `St17PointPick[4]` (`point`, `drop`); splat's `D_8011BCC9` is `.drop` of
   entry 0.
+
+## st0e kinds 0 and 7: the turning gate and the child link (m7-castread1, lane6)
+
+- `StgChildLinkRec` (0x4C, shared: st0e, st13, st14): kind 7 of st0e `D_80110604` (update `func_8010B810`, states `D_8011068C`; st13
+  `D_801177A8`, st14 `D_80115568`). State 0 `Stg_obj_init_child` stores the new child's address at 0x48 as one word; state 1
+  (`func_8010B9D0` and copies, FAKEMATCH(D7)) reads `child` and sets the child's f08.
+- `StgTurnGateRec` (0x38, shared: st0e, st13, st14): kind 0 of st0e `D_80110604` (`func_80109DB0` runs `D_80110624[f08]`; state 1
+  `func_8010A228` runs `D_80110630[f09]`), an actor of the 0x50-byte `D_800BF118` pool. `StgTurnGate2C gate` at 0x2C: `u32 ground_y`,
+  then `SVECTOR rot` at 0x30 (state 0 `func_80109DEC` stores 0 / the heading / 0 and hands it to `RotMatrixYXZ`); `func_8010A2A4`
+  and copies (FAKEMATCH(D7)) read `gate.rot.vy`. `func_80109DEC` itself stays FUNCTIONAL (a narrow copy).
+- Both are built on swfix's region macros (`STG_REC_010_B`, `STG_REC_02C_GENERIC`, `STG_REC_038`, `STG_REC_048_GENERIC`), taken verbatim
+  so the branches merge cleanly.

@@ -2820,15 +2820,12 @@ void func_8011D2B4(StgRec *r) {
  * 0x1C000000 (other states), or a nonzero f7C while f03 bit 0 is clear, end the object: func_8011DF9C(rec, ...) is called with the object func_80031618 returns (when there is one), f00
  * is cleared and the record is released (func_800318D8). Otherwise it saves the fixed-point position and position (fix2, pos2), picks the two bytes at +0x96 and +0x97 from a table
  * (D_8012B690/92, or D_8012B6A8/AA with f03 bit 7), runs Stg_integrate_clamped_velocity and func_80030150 on both copies, and ends the object by f08 = 3 when func_8011DC0C reports a hit
- * or the counter f0C (a frame count) reaches 0x96; the last stores copy the position to +0x90..+0x94 with y lowered by 0x10.
- * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
-#ifdef NON_MATCHING
+ * or the counter f0C (a frame count) reaches 0x96; the last stores copy the position to +0x90..+0x94 with y lowered by 0x10. */
+/* FAKEMATCH(frame-pad, D12, edited body): unused local sizes the original frame (2026-11-07), and both contact-test arms jump to kill (2026-11-02). */
 void func_8011D4AC(StgRec *rec) {
     u32 contact = rec->f9C;
     StgFx *effect;
-    /* unused frame slot shared with the sibling functions st00:func_80102600, st00:func_8010F674, st05:func_80121D68 (in other stage overlays): the same 56 B frame, registers saved at sp+40/44/48, unused local area sp+16..39, sp+52..55 */
-    s32 pad[6]; /* unused: the original frame is 0x10 bytes larger than the locals need */
+    s32 pad[6]; /* unused: the original frame is 0x18 bytes larger than the locals need */
 
     if (contact & 0x20000000) {
         rec->f44 = (s32)((u32)-rsin(D_800B5206[0]) << 5) >> 4;
@@ -2869,11 +2866,11 @@ kill:
     rec->f8C = 0x2C808080;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 36 lines (628 -> 636 B) */
-        *(u8 *)((u8 *)rec + 0x96) = D_8012B6A8[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *(u8 *)((u8 *)rec + 0x97) = D_8012B6AA[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = D_8012B6A8[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = D_8012B6AA[(s8)rec->f0F * 2];
     } else {
-        *(u8 *)((u8 *)rec + 0x96) = D_8012B690[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *(u8 *)((u8 *)rec + 0x97) = D_8012B692[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = D_8012B690[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = D_8012B692[(s8)rec->f0F * 2];
     }
     Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
@@ -2888,14 +2885,11 @@ kill:
     } else {
         rec->f0C++;
     }
-    *(u16 *)((u8 *)rec + 0x90) = ((StgMove *)rec)->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x92) = ((StgMove *)rec)->pos.y - 0x10; /* PS1-layout */
-    *(u8 *)((u8 *)rec + 0x76) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x94) = ((StgMove *)rec)->pos.z; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_x = ((StgMove *)rec)->pos.x;
+    ((StgEffectMotionRec *)rec)->effect_y = ((StgMove *)rec)->pos.y - 0x10;
+    rec->f76 = 0;
+    ((StgEffectMotionRec *)rec)->effect_z = ((StgMove *)rec)->pos.z;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011D4AC);
-#endif
 
 /* pos and the halfwords at +0x90/+0x92/+0x94 = the halfwords at +0x1E, +0x22, +0x26; f88 = 0x3D48000E, f8C = 0x2C808080. The bytes at +0x96/+0x97 come from D_8012B6A8/D_8012B6AA (when f03 has mask 0x80) or D_8012B690/D_8012B692, indexed by f0F * 2; the halfword at +0x98 = 0x20. A record from func_80031618() (when non-NULL) goes to func_8011DF9C(r, it). Then f00 = 0, func_800318D8(r). */
 void func_8011D720(StgRec *r) {
@@ -2941,10 +2935,8 @@ void func_8011D720(StgRec *r) {
  * positions, Stg_integrate_clamped_velocity steps, func_8011DC0C may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
  * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
  * The same function as st00's func_8010F9F4 (identical asm: tools/families.py). */
-/* FUNCTIONAL: the speed test reads the s16 fields f44/f46 as one word through an s32 cast at +0x44 (a UB-class cast read, refused 2026-11-03), and the body copies the positions through StgPos32/StgPos views over the u32 fields +0x2C..+0x43 and stores halfwords into the s32 fields f90/f94 (UB-class views and cast stores; as st00 func_8010F9F4, re-tiered m7-fakematch3fix); re-tiered m7-fakematch4; equivalence test src/pc/functest/st06_func_8011D82C.c. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_8011D82C(StgRec *r) {
-    /* unused frame slot shared with the sibling functions st03:func_80105694, st05:func_80108324, st05:func_80111F80 (in other stage overlays): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
     s32 unused_frame_words[4]; /* unused: the original's frame has these 16 bytes */
     StgFx *fx;
     s16 m;
@@ -2981,25 +2973,25 @@ void func_8011D82C(StgRec *r) {
         return;
     }
     r->f9C = 0;
-    if (*(s32 *)((u8 *)r + 0x44) != 0 || r->f48 != 0) { /* PS1-layout: the words +0x44/+0x46 */
+    if (r->f44 != 0 || r->f46 != 0 || r->f48 != 0) {
         if (r->f03 & 0x80) {
             /* kept as written: reread `arg0->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
-            *((u8 *)r + 0x96) = D_8012B6A8[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-            *((u8 *)r + 0x97) = D_8012B6AA[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+            ((StgEffectMotionRec *)r)->shape_u = D_8012B6A8[(s8)r->f0F * 2];
+            ((StgEffectMotionRec *)r)->shape_v = D_8012B6AA[(s8)r->f0F * 2];
         } else {
-            *((u8 *)r + 0x96) = D_8012B690[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-            *((u8 *)r + 0x97) = D_8012B692[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+            ((StgEffectMotionRec *)r)->shape_u = D_8012B690[(s8)r->f0F * 2];
+            ((StgEffectMotionRec *)r)->shape_v = D_8012B692[(s8)r->f0F * 2];
         }
     }
-    *(StgPos32 *)((u8 *)r + 0x34) = *(StgPos32 *)((u8 *)r + 0x1C); /* PS1-layout */
-    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout */
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->pos2 = r->pos;
     Stg_integrate_clamped_velocity(r);
     func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
     func_8011DC0C(r);
-    *(u16 *)((u8 *)r + 0x90) = r->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x92) = r->pos.y - 0x10; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x94) = r->pos.z; /* PS1-layout */
+    ((StgEffectMotionRec *)r)->effect_x = r->pos.x;
+    ((StgEffectMotionRec *)r)->effect_y = r->pos.y - 0x10;
+    ((StgEffectMotionRec *)r)->effect_z = r->pos.z;
     if (r->f0D < 0x1E) {
         if (r->f0D < 0xF) {
             m = 1;
@@ -3023,9 +3015,6 @@ void func_8011D82C(StgRec *r) {
         func_800318D8((u8 *)r);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011D82C);
-#endif
 
 /* f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, the byte at +0x76 = 0; func_80030150 turns fix into pos; the halfwords at +0x90/+0x92/+0x94 = pos.x, pos.y - 0x10, pos.z; fix2 = fix, pos2 = pos. The bytes at +0x96/+0x97 come from D_8012B6A8/D_8012B6AA (when f03 has mask 0x80) or D_8012B690/D_8012B692, indexed by f0F * 2; the halfword at +0x98 = 0x20; f00 |= 2. */
 void func_8011DAC0(StgRec *r) {

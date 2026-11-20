@@ -7181,3 +7181,6 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
   bit of `D_80098B30`, `held` / `edge` the pad words); unchanged.
 - main `func_8005A634` and `func_80030D30` are FAKEMATCH (no naming pass needed); `func_8005A634`'s new local `script` is the command
   script word +0x6C read once (formlint).
+## m7-partstore1 r1
+
+- st0d `func_80109944` → `St0d_animation_preview_init`. Kind 0x55 dispatches this stage setup handler. It initializes and starts preview animation 0, which the update handler cycles on input. The existing PC fixture follows the renamed overlay symbol.
