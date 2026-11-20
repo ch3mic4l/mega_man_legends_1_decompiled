@@ -2456,7 +2456,7 @@ void Stg_turn_step(StgRec *obj) {
         obj->state = 1;
     } else if (--tail->f8 == 0) {
         obj->state = 1;
-    } else if (Stg_player_in_front_box(obj, 0x40, 0x64) & 0xFF) {
+    } else if (Stg_player_in_front_box(obj, 0x40, 0x64)) {
         obj->fAC = func_8010A44C(obj->f02);
         tail->f8 = 0x3C;
         obj->state = 6;
@@ -2612,17 +2612,17 @@ void func_80108EC0(StgRec *enemy) {
  * Then syncs f1C/f20/f24 to pos << 16 and counts f350 down; at 0 sets state = 1. */
 void func_801090E8(StgRec *rec) {
     StgSubTail *t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
-    /* matching form: separate narrow locals per axis, and the clamp arm written twice (cc1 would otherwise share it and change the registers) */
+    /* matching form: separate locals per axis, and the clamp arm written twice (cc1 would otherwise share it and change the registers) */
     s16 lo;
     s16 half;
-    s16 cur;
+    s32 cur;
     s16 lo2;
     s16 half2;
-    s16 cur2;
+    s32 cur2;
 
-    if (Stg_player_in_front_box(rec, 0x40, 0x64) & 0xFF) {
+    if (Stg_player_in_front_box(rec, 0x40, 0x64)) {
         if (rec->f02 == 0x2A) {
-            u8 old = rec->state;
+            u32 old = rec->state;
 
             rec->state = 6;
             rec->f360 = old;
@@ -2951,7 +2951,7 @@ void func_80109AB4(StgRec *obj) {
  * = 4, k = f0C + 1. Then calls func_80063BC8(&pos, 0, 0, k). */
 void func_80109AF0(StgRec *rec) {
     StgSub *sub;
-    u8 r;
+    u32 r;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 k;
 
@@ -3060,7 +3060,7 @@ void func_80109E94(StgRec *rec) {
         func_80063BC8((s32)PS1_A(&rec->pos), 0xD, 0, (u8)rec->f0C);
         rec->sub.cnt++;
     }
-    rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->sub.f6)) & 0xFFF;
+    rec->f56 = (rec->f56 +  func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->sub.f6)) & 0xFFF;
 }
 
 s32 Camera_move_end_scene_restore(void);
@@ -3171,16 +3171,16 @@ extern u32 D_800B5334;
  * sub.flags. */
 void Stg_near_selected_mode_set(StgRec *rec) {
     StgRec *obj;
-    StgSub *sub;
+    StgSub *sub; __typeof__(obj->f02) _fl1;
 
     obj = PS1_P(StgRec, D_800B5334);
     sub = &rec->sub;
     if (obj == rec) {
-        if (obj->f02 == 0x34) {
+        _fl1 = obj->f02; if (_fl1 == 0x34) {
             obj->f09 = 6;
-        } else if (obj->f02 == 0x11) {
+        } else if (_fl1 == 0x11) {
             obj->f09 = 7;
-        } else if (obj->f02 == 0x49) {
+        } else if (_fl1 == 0x49) {
             obj->f09 = 8;
         } else {
             obj->f09 = 4;

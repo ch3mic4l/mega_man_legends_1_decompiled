@@ -2725,7 +2725,7 @@ extern u8 D_80118340[];
 void func_80109BEC(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_80118350[0];
-    u8 sel = D_80118340[rand() & 0xF];
+    s32 sel = D_80118340[rand() & 0xF];
 
     t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
@@ -2831,7 +2831,7 @@ void Stg_turn_step(StgRec *obj) {
         obj->state = 1;
     } else if (--tail->f8 == 0) {
         obj->state = 1;
-    } else if (Stg_player_in_front_box(obj, 0x40, 0x64) & 0xFF) {
+    } else if (Stg_player_in_front_box(obj, 0x40, 0x64)) {
         obj->fAC = func_8010B7DC(obj->f02);
         tail->f8 = 0x3C;
         obj->state = 6;
@@ -2988,7 +2988,7 @@ void func_8010A250(StgRec *rec) {
  * == 0 sets state = 1. */
 void func_8010A478(StgRec *rec) {
     StgSubTail *t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
-    /* matching form: separate narrow locals per axis, and the clamp arm written twice (cc1 would otherwise share it and change the registers) */
+    /* matching form: separate locals per axis, and the clamp arm written twice (cc1 would otherwise share it and change the registers) */
     s16 lo;
     s16 half;
     s32 cur;

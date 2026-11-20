@@ -882,7 +882,7 @@ void func_80101724(StgRec *r) {
  * state becomes 1 when --f350 reaches 0. */
 void func_8010194C(StgRec *r) {
     StgSubTail *t = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout */
-    /* matching form: separate narrow locals per axis, and the clamp arm written twice (cc1 would otherwise share it and change the registers) */
+    /* matching form: separate locals per axis, and the clamp arm written twice (cc1 would otherwise share it and change the registers) */
     s16 lo;
     s16 half;
     s16 cur;
@@ -1442,16 +1442,16 @@ extern u32 D_800B5334;
  * 8 for 0x49, else 4; then set sub.cnt = 0, set mask 0x04 and clear mask 0x02 of sub.flags. */
 void Stg_near_selected_mode_set(StgRec *r) {
     StgRec *obj;
-    StgSub *sub;
+    StgSub *sub; __typeof__(obj->f02) _fl1;
 
     obj = PS1_P(StgRec, D_800B5334);
     sub = &r->sub;
     if (obj == r) {
-        if (obj->f02 == 0x34) {
+        _fl1 = obj->f02; if (_fl1 == 0x34) {
             obj->f09 = 6;
-        } else if (obj->f02 == 0x11) {
+        } else if (_fl1 == 0x11) {
             obj->f09 = 7;
-        } else if (obj->f02 == 0x49) {
+        } else if (_fl1 == 0x49) {
             obj->f09 = 8;
         } else {
             obj->f09 = 4;
