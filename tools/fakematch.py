@@ -601,19 +601,33 @@ def member_slots(ctx, table, member, other, prefix):
     for record, fields in records.items():
         if fields is not owner:
             continue
-        layout = d._type_layout(record, bodies, aliases)
-        if layout and layout[2]:
-            hits = [field for field in layout[2] if field.name == member]
-            if len(hits) == 1 and hits[0].type is not None:
-                field = hits[0]
-                slots.add((record, field.off, field.size, owner.declared_types.get(member), owner[member], path))
+        field = direct_member(record, member, bodies, aliases)
+        if field is not None and field.type is not None:
+            slots.add((record, field.off, field.size, owner.declared_types.get(member), owner[member], path))
     return slots or None
 
 
+def direct_member(ty, name, bodies, aliases, depth=0):
+    """The `LayoutField` of the member `name` declared in the record `ty` itself (a by-value record member is one field, never
+    its flattened inner fields, which could share the name: renamefm1fix2 review P1), or None when it is not there or not sized."""
+    import devicelint as d
+
+    if depth > 8:
+        return None
+    if ty in bodies:
+        layout = d._record_layout(*bodies[ty], bodies, aliases, 1, name=ty, direct=True)
+        hits = [f for f in (layout[2] or ()) if f.name == name] if layout else []
+        return hits[0] if len(hits) == 1 else None
+    if ty in aliases and isinstance(aliases[ty][0], str) and not aliases[ty][1] and not aliases[ty][2]:
+        return direct_member(aliases[ty][0], name, bodies, aliases, depth + 1)
+    return None
+
+
 def chain_layout(atom, table, tables, bodies):
-    """The PS1 layout along an object chain (`actor->sub[i]`): for each member step its record, offset and size, for each
-    subscript the element stride. None when a step cannot be sized (an anonymous or opaque record, a nested struct member,
-    a multi-dimensional array), so the access counts as unresolved (renamefm1fix review P2)."""
+    """The PS1 layout along an object chain (`actor->sub[i]`): for each member step its kind (`.` or `->`), the offset and size
+    of the member it resolves to in the current step's record, for each subscript the element stride. Member spellings stay out
+    (two renames along one access keep the path: renamefm1fix2 review P2). None when a step cannot be sized (an anonymous or
+    opaque record, a nested struct member, a multi-dimensional array), so the access counts as unresolved (renamefm1fix review P2)."""
     import devicelint as d
 
     records, aliases, _ = tables
@@ -640,11 +654,10 @@ def chain_layout(atom, table, tables, bodies):
             path.append(("[]", stride))
         else:
             name = step.lstrip(".->").strip()
-            layout = d._type_layout(ty, bodies, aliases) if isinstance(ty, str) else None
-            hits = [f for f in (layout[2] or ()) if f.name == name] if layout else []
-            if len(hits) != 1:
+            field = direct_member(ty, name, bodies, aliases) if isinstance(ty, str) else None
+            if field is None:
                 return None
-            path.append((name, hits[0].off, hits[0].size))
+            path.append(("->" if step.startswith("->") else ".", field.off, field.size))
         prefix += step
     return tuple(path)
 
