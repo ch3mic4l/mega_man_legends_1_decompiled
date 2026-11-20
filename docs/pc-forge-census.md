@@ -42,7 +42,7 @@ now has no loader on any revision (0/0).
 | 3 | `card-attack-boss` | 11 flags + `uptown` loadout | absent on all four | **retired** everywhere (decomp's chained line re-rooted on master's earned cards, segroute88, merged `718b35321`) | lane6 `card-attack-unforged-win` -> `card-road-stage10` (pcplay47) | lane6 | none | 1.0 |
 | 4 | `card-woods-boss-604` | flag 0x604 | absent on all four | **retired** everywhere (as row 3) | lane3 `card-earned-woods-license` / `card-earned-forest-604-survey` | lane6 | none | 1.0 |
 | 5 | `card-earned-road-604-survey` (all) | flag 0x604 on the earned road survey | all 0/0 | forges on all four, no loader (back on lane3 through its master merges; pcplay69 `453be203f` moved `card-earned-forest-604-survey` off it) | `card-earned-forest-604-survey` (earned from `card-road-stage10`, pcplay69) | lane3 | none (retire candidate) | 1.0 |
-| 6 | `card-forest-entrance` (all) | `uptown_nolife` loadout | all 3/51: `forest-chained-chapter3`, `card-cardon-chapter4`, `museum-open` | forges on all four (decomp's too, since segroute88 re-rooted its line on it) | lane3 `card-earned-forest-604-survey` (earned HP80 loadout, no forge) | lane6 | none | fixture |
+| 6 | `card-forest-entrance` (all) | `uptown_nolife` loadout | all 3/51: `forest-chained-chapter3`, `card-cardon-chapter4`, `museum-open` | forges on all four (decomp's too: its chained line now hangs under it, started from the earned `card-road-stage10` and the earned Woods win, but with the retained `uptown_nolife` equipment forge, merge `2dbe5e0d2`) | lane3 `card-earned-forest-604-survey` (earned HP80 loadout, no forge) | lane6 | none | fixture |
 | 7 | `seg_forest_chapter2_card` (all) | stage 3, entry 2, pos, chapter 2, flags 0x2C, 0x52B | all 19/19 (the `seg_forest_*` / `seg_cardon_*` segments) | forges on all four | lane3 `card-earned-forest-604-survey` -> `card-earned-cardon-arrival-survey` | lane3 | none | fixture |
 | 8 | `seg_cardon_springs_owned_card`, `seg_cardon_springs_active_card` | row 7's card + flag 0x521 / `jump-springs` | absent on all four | **retired** everywhere (pcplay56 `b92ed6c5e`, merged) | none needed | lane3 | none | fixture |
 | 9 | `seg_cardon_yellow_card` (all) | stage 14, chapter 3, flags 0x43, 0x1E, `maingate` loadout | all 1/1: `seg_cardon_yellow_finish` | forges on all four | lane3 `card-earned-cardon-chapter4-survey` | lane3 | none | fixture |
@@ -55,7 +55,7 @@ now has no loader on any revision (0/0).
 | 16 | `seg_air_battle_card` (all) | stage 23, chapter 7, `maingate` | all 1/1: `seg_air_battle_win` | forges on all four | lane3 `card-lake-earned-life-clozer-air-first-survey`, `-air-win-survey` | lane3 | none | fixture |
 | 17 | `seg_clozer_gen_boss_join_card`, `seg_clozer_boss_join_card` | stage 19, entry 8, pos | absent on all four | **retired** everywhere (pcplay44 `1ea4096fa`, pcplay45 `fd1c29e9f`; decomp since `718b35321`) | lane6 `seg_clozer_boss_card` (no forge) | lane3 | none | **1.0** |
 | 18 | `seg_clozer_console_join_card`, `seg_clozer_gen_console_join_card` (all) | stage 19, entry 2, pos | `seg_clozer_console_join_card` all 1/1: `seg_clozer_console_keys` · `seg_clozer_gen_console_join_card` all 0/0 (decomp's 2/2 gone) | forges on all four; the gen-console card has no loader | lane3 `card-lake-earned-life-clozer-console-survey` | lane3 | none (gen-console: retire candidate) | fixture |
-| 19 | `card-clozer-chained-gen-boss-join` (all); `card-clozer-chained-boss-join` | stage 19, entry 8, pos | gen-boss-join all 2/23: `seg_clozer_chained_boss`, `card-clozer-chained-boss` (to `seg_ch9_chained_mb_ending`); boss-join absent on all four | gen-boss-join forges on all four, **off the release chain**; boss-join **retired** everywhere (pcplay56) | the earned chain (lane3 `card-lake-earned-life-clozer-boss-survey` on it) | lane3 | none for the release chain | 1.0 |
+| 19 | `card-clozer-chained-gen-boss-join` (all); `card-clozer-chained-boss-join` | stage 19, entry 8, pos | gen-boss-join all 2/23: `seg_clozer_chained_boss`, `card-clozer-chained-boss` (to `seg_ch9_chained_mb_ending`); boss-join absent on all four | gen-boss-join forges on all four, **not on the release chain** (it roots the separate chained Main Gate line, `seg_ch9_chained_mb_ending`, which the release chain never used); boss-join **retired** everywhere (pcplay56) | the earned chain (its Clozer boss card is `card-lake-earned-mb-clozer-boss`, no forge) | lane3 | none for the release chain | 1.0 |
 | 20 | `seg_ch9_heal_subcity1_card` (all) | was: stage 29, entry 0, pos | all 3/6 | **unforged** everywhere (segroute64 `e88fa0f65`, merged `718b35321`) | its own entry, no override | decomp | none | **1.0** |
 | 21 | `seg_heal_stage8_card` (all) | was: stage 8, entry 0, pos | all 1/1: `seg_heal_stage8_ending` | **unforged** everywhere (as row 20) | its own entry, no override | decomp | none | **1.0** |
 | 22 | `seg_maingate_front_card`, `seg_maingate_front2_card` (all) | stage 26, entry 9 / 0, pos, chapter 8 (+ flag 0x56), `maingate` | each all 1/1 | forges on all four | the earned chain's Main Gate (`seg_lake_earned_mb_maingate_through`) | decomp | none | fixture |
@@ -82,7 +82,8 @@ the Downtown attack, the woods and Forest (chapter 2), Cardon (3), the Lake and 
   manifests now hold the same forges with the same loaders.
 - Rows 3 and 4 (`card-attack-boss`, `card-woods-boss-604`) and row 17 (`seg_clozer_boss_join_card`,
   `seg_clozer_gen_boss_join_card`) are gone from decomp too: decomp's segroute60-92 (merged on master `718b35321`) re-rooted its
-  `seg_ch9_chained_*` line on master's earned `card-forest-entrance` (segroute88, `1386af7af`); the rows were retired on master by
+  `seg_ch9_chained_*` line on master's `card-forest-entrance` (segroute88, `1386af7af`; earned road and Woods win, but the card keeps
+  its `uptown_nolife` equipment forge, row 6); the rows were retired on master by
   pcplay47 (`0e07ad730`), pcplay44 (`1ea4096fa`) and pcplay45 (`fd1c29e9f`).
 - Rows 8 and 19's `card-clozer-chained-boss-join`: pcplay56's retirement (`b92ed6c5e`) is now on every revision.
 - Rows 20 and 21: decomp's unforged `seg_ch9_heal_subcity1_card` and `seg_heal_stage8_card` (segroute64, `e88fa0f65`) reached
@@ -91,10 +92,14 @@ the Downtown attack, the woods and Forest (chapter 2), Cardon (3), the Lake and 
   the survey lost its loader (0/0 everywhere, was master 1/31, lane6 1/32); it is back on lane3 (was absent) through lane3's
   master merges, still forging.
 - Row 6 (`card-forest-entrance`): 3/51 on every revision (was 3/32, decomp 2/38 unforged): decomp's chained line now hangs under it.
-- Row 18: `seg_clozer_gen_console_join_card` 0/0 everywhere (decomp's two loaders went with the re-rooting).
+- Row 18: `seg_clozer_gen_console_join_card` 0/0 everywhere: pcplay45 (`fd1c29e9f`) moved its two loaders,
+  `seg_clozer_flutter_return` and `seg_clozer_air_battle_win`, to `seg_clozer_boss_card`; that reached decomp in merge `2dbe5e0d2`.
 - Row 19's `card-clozer-chained-gen-boss-join`: 2/23 on every revision (was 2/12, decomp 2/23).
 - The release chain: m7-segroute109 (`e154eef41`, `63df4af99`) made the earned chain the release chain with 0 forges; the
-  heal chain (row 11's 28 descendants) is historical (`docs/playthrough/README.md`, "The heal chain"), so rows 11 and 19 left it.
+  heal chain (row 11's 28 descendants) is historical (`docs/playthrough/README.md`, "The heal chain"), so row 11 left it. Row 19
+  was never on it: before segroute109 (`63df4af99^`) the release leaf `seg_heal_stage8_ending` reached row 11 but not row 19, whose
+  `card-clozer-chained-gen-boss-join` roots the separate `seg_ch9_chained_mb_ending` line; segroute109 superseded the heal chain and
+  bypasses that line. The release chain's Clozer boss card is `card-lake-earned-mb-clozer-boss` (no forge).
 
 ## Changes since pcplay55 (m7-pcplay56)
 
