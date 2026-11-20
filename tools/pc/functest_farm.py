@@ -1415,9 +1415,12 @@ def parse(argv):
         ap.error(f"--mem {a.mem[:20]!r}: expected a size such as 256M, at most {MEM_CAP}")
     if a.gc is not None and a.gc < 1:
         ap.error("--gc N: N must be at least 1")
-    if a.min_job <= 0 or a.max_jobs < 1 or a.max_jobs > 64 or a.timeout <= 0 or a.deadline <= 0 or a.scale <= 0 or a.mem_gb < 0 or a.cap_factor <= 0 \
-            or a.local_timeout <= 0 or a.local_deadline <= 0:
-        ap.error("--min-job, --timeout, --deadline, --local-timeout, --local-deadline, --scale and --cap-factor must be positive, --max-jobs 1..64, --mem-gb not negative")
+    # finite as well as positive (review r1 of m7-fttimeout4fix): `inf` would disable a timeout, `nan` passes `<= 0` and breaks caps_for
+    positive = (a.min_job, a.timeout, a.deadline, a.local_timeout, a.local_deadline, a.scale, a.cap_factor)
+    if not all(math.isfinite(v) and v > 0 for v in positive) or a.max_jobs < 1 or a.max_jobs > 64 \
+            or not (math.isfinite(a.mem_gb) and a.mem_gb >= 0):
+        ap.error("--min-job, --timeout, --deadline, --local-timeout, --local-deadline, --scale and --cap-factor must be finite and positive, "
+                 "--max-jobs 1..64, --mem-gb finite and not negative")
     a.ssh = shlex.split(a.ssh)
     return a
 

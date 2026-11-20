@@ -1554,12 +1554,21 @@ def test_the_sanitized_local_fallback_gets_its_own_timeout_and_cap_ceiling(env, 
 
 
 @pytest.mark.parametrize("opt", ["--local-timeout", "--local-deadline"])
-@pytest.mark.parametrize("bad", ["0", "-1"])
+@pytest.mark.parametrize("bad", ["0", "-1", "inf", "nan"])
 def test_local_fallback_limits_must_be_positive(env, capsys, opt, bad):
     with pytest.raises(SystemExit) as e:
         env.run("--local-in-window", opt, bad)
     assert e.value.code == 2
-    assert "--local-timeout, --local-deadline" in capsys.readouterr().err
+    assert "--local-timeout, --local-deadline, --scale and --cap-factor must be finite and positive" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("opt", ["--timeout", "--deadline", "--min-job", "--scale", "--cap-factor", "--mem-gb"])
+@pytest.mark.parametrize("bad", ["inf", "nan"])
+def test_float_limits_must_be_finite(env, capsys, opt, bad):
+    with pytest.raises(SystemExit) as e:
+        env.run(opt, bad)
+    assert e.value.code == 2
+    assert "must be finite and positive" in capsys.readouterr().err
 
 
 def test_forced_wait_outside_the_window_stays_on_the_farm(env, capsys, monkeypatch):
