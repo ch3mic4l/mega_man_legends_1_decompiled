@@ -20,7 +20,7 @@ void functest_func_8002196C(void);
 void functest_func_80037CD8(void);
 void functest_func_80038648(void);
 void functest_func_800133D8(void);
-void functest_func_80013578(void);
+void functest_Title_toggle_stage(void);
 void functest_func_80019DE0(void);
 void functest_Cd_supervise(void);
 void functest_func_800433FC(void);

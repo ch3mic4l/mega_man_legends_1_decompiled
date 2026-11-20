@@ -7432,3 +7432,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80044AB0` → `StgFx_dispatch_animated_sprite` (proposed). behaviour: main's kind 0x82 reaches this dispatcher at 0x80089A60. It selects the animated sprite's setup and frame handlers by byte +8. The outer `ObjCall(ObjHdr *)` expects a different parameter type from this function's `u8 *`.
 - `D_8008A250` → `StgFx_animated_sprite_handlers`. behaviour: two addresses for kind 0x82, indexed by `func_80044AB0` using byte +8, with setup at state 0 and the animation loop at state 1.
 - `D_8008A288` → `StgFx_scaled_sprite_handlers`. behaviour: two addresses for kind 0x84, indexed by `func_80045074` using byte +8, with setup at state 0 and the scaled animation loop at state 1.
+
+### `game.c`
+
+- `func_800137D4` → `Title_update_scene_frame` (proposed). behaviour: per-frame helper called by the title menu and continue handlers and `Title_draw_backdrop`. Runs the title scene update and links its large ordering table behind slot 4 in the current display buffer. Lane3's 27fd50557 updates this function's source comment with Support_draw_frame, so the name stays a proposal.
+- `func_80013578` → `Title_toggle_stage`. behaviour: `Title_state_handlers[0]`; toggles between the title and attract-demo stage, clears the entry index, sets the transition byte and restarts the main task. `main_task_controls.c` exercises both selectors.
+- `func_80013F8C` → `Title_advance_kind_after_fade`. behaviour: called after drawing the title backdrop during the title hold. Once the fade countdown is zero, advances the task kind and clears its step.
+- `func_80013F60` → `Title_advance_step_after_fade`. behaviour: title fade waits call this to advance the task step once `D_80098A72` reaches zero.
+- `func_80013890` → `Title_reset_task_state`. behaviour: `Title_state_handlers[3]` resets the title task kind and step, which sends it back to kind 0 on the next scheduler iteration.

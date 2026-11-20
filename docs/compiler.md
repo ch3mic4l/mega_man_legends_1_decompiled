@@ -621,7 +621,7 @@ how its function boundary was confirmed. Sources are our own C under `tools/comp
 
 | Unit | Entries (address, size in bytes; tag) |
 |---|---|
-| main (10) | `func_80013890` 12, `func_80050b68` 12 (leaf-arithmetic); `func_8005ece0` 188 (jump-table-switch); `func_800310cc` 204 (signed-division); `func_8001ddc0` 36, `func_8001fde4` 84 (gp-relative); `func_80030cf0` 64 (many-args); `func_8001dee4` 44 (loop); `func_8005d528` 76 (uchar-compare); `func_80037440` 244 (g-threshold) |
+| main (10) | `Title_reset_task_state` 12, `func_80050b68` 12 (leaf-arithmetic); `func_8005ece0` 188 (jump-table-switch); `func_800310cc` 204 (signed-division); `func_8001ddc0` 36, `func_8001fde4` 84 (gp-relative); `func_80030cf0` 64 (many-args); `func_8001dee4` 44 (loop); `func_8005d528` 76 (uchar-compare); `func_80037440` 244 (g-threshold) |
 | overlays (6) | st00 `func_80106218` 212 (signed-division, struct-field); support `func_801d8e84` 228 and st17 `func_80100778` 176 (jump-table-switch); shl_0d `func_800d91fc` 92 (loop); st03 `func_8010a49c` 80 (uchar-compare); st1a `func_8012b440` 188 (many-args, struct-field) |
 | logo (8) | `func_80010c18` 40 (small-global); `func_800109f8` 204 (many-args); `func_80010ac4` 80 (struct-field); `func_80011680` 176 (loop); `func_800118cc` 116, `func_80012094` 324 (uchar-compare, small-global); `func_80010b14` 204 (struct-field, uchar-compare); `func_80011004` 224 (loop, small-global) |
 

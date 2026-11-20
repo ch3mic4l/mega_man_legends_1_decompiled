@@ -97,7 +97,7 @@ static const struct {
     {"func_80037CD8", functest_func_80037CD8},
     {"func_80038648", functest_func_80038648},
     {"func_800133D8", functest_func_800133D8},
-    {"func_80013578", functest_func_80013578},
+    {"Title_toggle_stage", functest_Title_toggle_stage},
     {"func_80019DE0", functest_func_80019DE0},
     {"Cd_supervise", functest_Cd_supervise},
     {"func_800433FC", functest_func_800433FC},

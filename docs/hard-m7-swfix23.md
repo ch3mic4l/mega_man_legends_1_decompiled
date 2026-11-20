@@ -111,8 +111,8 @@ The honest version needs two things:
 - `func_8001E550`: reads an uninitialised stack word (`a[3]`). By the 2026-10-23 ruling that form stays FUNCTIONAL.
 - `func_8001E4C4`: a `for` loop with the steps in the comma list (8 lines), indexed (13), pointer copies (11). The swfix21 form stays the
   best: 6 lines, register numbering.
-- `func_8001A968`, `func_8001782C`, `func_80013578`, `func_8005A634`, `Moji_cmd_87_wait_color`, `func_8005B5D8`: worked through by
-  swfix19-22 (figures there). `func_80013578`'s gap is the scheduler; the only form that matches uses a `do { } while (0)` device.
+- `func_8001A968`, `func_8001782C`, `Title_toggle_stage`, `func_8005A634`, `Moji_cmd_87_wait_color`, `func_8005B5D8`: worked through by
+  swfix19-22 (figures there). `Title_toggle_stage`'s gap is the scheduler; the only form that matches uses a `do { } while (0)` device.
 - `func_8002196C`: GTE. Its externs are declared only in guarded blocks further down the file; not attempted.
 - `func_80017734`: 38 lines in place (120 against 152 B). The asm is not cc1 output: absolute addresses as `lui`/`ori` pairs, only `t`
   registers, an inlined 32-byte block copy, and `ra` saved in a 0x10 frame without a call. Probably hand-written asm (as its callee

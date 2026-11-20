@@ -507,17 +507,17 @@ flag. None of these matches changes the lower bound `-G >= 32`, rules out 64, or
 - `func_80012938`, `func_80012F78` (keep): scalar stores are gp-relative. `func_80012F78`'s PC blocker is resolved (entry below).
 - `func_8001F740` (keep, note): `Game_stage` is a member of the known `Game_work`; the dispatch table is genuinely indexed. The absolute
   access of an aggregate member alone does not locate a new file boundary.
-- `func_800133D8`, `func_80013420`, `func_80013578`, `func_8002037C`, `func_80067E18`: back to `INCLUDE_ASM` in the matching build, FUNCTIONAL
+- `func_800133D8`, `func_80013420`, `Title_toggle_stage`, `func_8002037C`, `func_80067E18`: back to `INCLUDE_ASM` in the matching build, FUNCTIONAL
   in the `NON_MATCHING` build (entry below).
 
 ### Boot-rung FUNCTIONAL functions: the Z tail of `game.c`, `func_8002037C`, `func_80067E18`
 FUNCTIONAL (committed `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`); **matching needs the D1 file-boundary decision**.
-- `func_800133D8`, `func_80013420`, `func_80013578` (`src/main/game.c`). They lie after `func_80012F78` in the Z tail whose cut window is
+- `func_800133D8`, `func_80013420`, `Title_toggle_stage` (`src/main/game.c`). They lie after `func_80012F78` in the Z tail whose cut window is
   `0x80012fa4..0x800131fc` (boundaries 0x80012fa4, 0x80012fc8, 0x80012fec, 0x800130d0, 0x8001319c, 0x800131fc; nothing picks one; `docs/compiler.md`,
   "D1 amendment, 2026-10-02", "Not adopted"). The d1trial measured `func_800133D8` as a MATCH at `-G0` with plain scalar externs and 6 differing
   lines at `-G32` plain; the unsized-extern form reached a byte match at `-G32` only by keeping the absolute address, which is the file-boundary
   question, not a source fact. The C: clear the 12-byte task record, start the main state loop at `func_80013420` (it dispatches on a state byte
-  through a code-address table with `PS1_FN`); `func_80013578` is the title/stage toggle that stores `Game_stage`. Objects inside the gp window are
+  through a code-address table with `PS1_FN`); `Title_toggle_stage` is the title/stage toggle that stores `Game_stage`. Objects inside the gp window are
   plain scalars; the ones beyond it (`Game_stage`, `D_800C1B61/62/63/92`, `D_800C0C2A`) are incomplete arrays only so the `NON_MATCHING` build
   links (a scalar is gp-relative and overflows `R_MIPS_GPREL16`).
 - `func_8002037C` (**MATCHING since the tenth D1 amendment, 2026-10-19: `game_8002037C.c` at `-G0`**, `docs/compiler.md`) and `func_80067E18` (`game_80064060.c`): scalar-only models (one-word objects, and in the first a code-less
@@ -525,7 +525,7 @@ FUNCTIONAL (committed `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`); **ma
   objects. Neither claims a new `-G0` boundary. Matching needs independent object/aggregate evidence or the D1 decision.
   **`func_80067E18` is MATCHING since m7-farmperm3 (2026-10-23)**: the farm permuter's base score was 0, and with the four words as unsized `[]` externs (the
   2026-10-23 ruling, `docs/compiler.md` "Extern redeclaration") the plain build matches at the file's own `-G` with no boundary claim.
-  `func_80013578` stays FUNCTIONAL too: the farm permuter's hit (m7-farmperm3) put the `D_800C1B92` store in a `do { } while (0)` block (8 differing lines without it), a
+  `Title_toggle_stage` stays FUNCTIONAL too: the farm permuter's hit (m7-farmperm3) put the `D_800C1B92` store in a `do { } while (0)` block (8 differing lines without it), a
   scheduling device that is not accepted as MATCHING C (review 2026-10-23).
 - Equivalence for all five: `make nonmatching-check` (main built with `-DNON_MATCHING`, the Redux boot smoke reaches the first stage); final by the
   boot-rung RAM compare (M7).
@@ -968,7 +968,7 @@ Written up in `docs/hard-m7-swfix20.md`, with the 11-line form of `func_8005382C
 ## m7-swfix21 (swfix lane, r1)
 
 Written up in `docs/hard-m7-swfix21.md`, with three lessons (`++` steps, base-first addresses, the conditional abs) and the
-forms that bring `func_8001DA8C` (14 lines), `func_8001B33C` (6), `func_80013578` (6) and `func_80019210` (15) closer.
+forms that bring `func_8001DA8C` (14 lines), `func_8001B33C` (6), `Title_toggle_stage` (6) and `func_80019210` (15) closer.
 
 ## m7-swfix22 (swfix lane, r1)
 

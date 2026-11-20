@@ -139,7 +139,7 @@ and the display area at the same `pass:P` moments as `pc_game --dump-at`. Pictur
 - **Stop 1 (stages 1, 2, 7): not play stages.** None has a player spawn record or a door in or out (also counting doors whose
   destination point is all zero, which `stage_spawns.py` skips); the game enters each by code that fills the request record
   `D_800C3558` itself (stage `D_800C356E`, area `D_800C356F`, point and angle 0):
-  - Stage 1 (`st01`) is the title screen. Only the title task `func_80013578` (`src/main/game.c`) sets it (it toggles `Game_stage`
+  - Stage 1 (`st01`) is the title screen. Only the title task `Title_toggle_stage` (`src/main/game.c`) sets it (it toggles `Game_stage`
     between 1 and 7, area 0). A New Game run goes from stage 1 straight to stage 0.
   - Stage 7 (`st07`, 8 areas) runs the title controller (`TitleCtl`), not stage records: the attract demo from the title task, and
     the story scenes that stage 10 (`st0a` `text_80114268.c`, area 5) and stage 25 (`st19` `func_80111FE4`, area = its argument)

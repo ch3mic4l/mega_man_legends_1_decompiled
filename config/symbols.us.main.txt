@@ -345,3 +345,7 @@ StgFx_init_scaled_sprite = 0x800450B0; // type:func
 StgFx_init_animated_sprite = 0x80044AEC; // type:func
 StgFx_animated_sprite_handlers = 0x8008A250;
 StgFx_scaled_sprite_handlers = 0x8008A288;
+Title_toggle_stage = 0x80013578; // type:func
+Title_advance_kind_after_fade = 0x80013F8C; // type:func
+Title_advance_step_after_fade = 0x80013F60; // type:func
+Title_reset_task_state = 0x80013890; // type:func

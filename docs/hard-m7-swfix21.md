@@ -80,7 +80,7 @@ Its 14 absolute values written as conditional expressions: 31 lines (the same); 
 `t0` / `t1` / `a3` for the two words and the mask, skipping `v1`. Not fixed by an index loop (cc1 folds `(a & b) ^ -1` and `b` into one
 `nor`: 11 lines), the mask kept in its own variable, or `src++` before the mask (7 each).
 
-### `func_80013578` (`game.c`): 8 -> 6 differing lines, not applied
+### `Title_toggle_stage` (`game.c`): 8 -> 6 differing lines, not applied
 
 The original keeps source order: `D_800C1B61` cleared, then `-0x80` loaded and stored to `D_800C1B92`, then the address of
 `func_800155A4` formed for the call. cc1's scheduler lifts the `-0x80` and the function address above the stores. The two stores

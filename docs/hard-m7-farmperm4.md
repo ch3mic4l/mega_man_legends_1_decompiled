@@ -5,7 +5,7 @@ Task: a fourth farm round on the farmperm3 IMPROVED rows (best first): the three
 this file keeps what stays FUNCTIONAL and why.
 
 Ruling used (farmperm3 review, 2026-10-23): a `do { } while (0)` wrapper, a `p++; p--` pair, a `x * 0` operand or any other dead statement that only steers the scheduler is not MATCHING C.
-A local that holds a value for a loop or a copy through a differently typed local is accepted when measured and commented. `func_80013578`, `func_8001A6DC` (farmperm3) and `func_8001B33C`
+A local that holds a value for a loop or a copy through a differently typed local is accepted when measured and commented. `Title_toggle_stage`, `func_8001A6DC` (farmperm3) and `func_8001B33C`
 (farmperm4's own first conversion) went back to FUNCTIONAL for the empty-`do` device.
 
 ## Farm hits that are only a trick (stay FUNCTIONAL)

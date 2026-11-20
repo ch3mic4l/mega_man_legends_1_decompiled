@@ -12,7 +12,7 @@ Measured on the master-merged tree with `tools/diff.py FUNC --nonmatching`. All 
 | `func_800123FC` | 7 | 7 | FUNCTIONAL | 36 / 40 | No fixture. mainretry3/hard.md: volatile counter -G0 cut not authorized. |
 | `func_800131FC` | 7 | 7 | FUNCTIONAL | 112 / 112 | No fixture; endless coroutine dispatcher. mainretry3/devsweep1: parked zero index search already run. |
 | `func_800133D8` | 9 | 9 | FUNCTIONAL | 52 / 64 | No fixture. mainretry3/hard.md: D1 absolute stores after cut. |
-| `func_80013578` | 10 | 10 | FUNCTIONAL | 100 / 100 | No fixture. mainretry3/mainsixteenth1: store reordering and empty-do hit rejected. |
+| `Title_toggle_stage` | 10 | 10 | FUNCTIONAL | 100 / 100 | No fixture. mainretry3/mainsixteenth1: store reordering and empty-do hit rejected. |
 | `func_80019DE0` | 39 | 39 | FUNCTIONAL | 436 / 436 | No fixture. mainretry3/mainthird1: 0x7F/0xF scheduling, parked constants in earlier searches. |
 | `Cd_supervise` | 31 | 31 | FUNCTIONAL | 340 / 336 | No fixture. mainretry3/d1lane1: forbidden scalar alias for result buffer, D1 cut not adopted. |
 | `func_800203A8` | 131 | 131 | FUNCTIONAL | 1048 / 1104 | No fixture. mainretry3/mainsixth1: glyph switch, byte reads, scalar vs [] and -G experiments. |
@@ -40,7 +40,7 @@ The ten other previously untested pool functions receive independent assembly-de
 - `func_8003450C`: pc-functest: PASS (1695 checks, 1 function(s)).
 - `func_800123FC`: pc-functest: PASS (17 checks, 1 function(s)).
 - `func_800133D8`: pc-functest: PASS (19 checks, 1 function(s)).
-- `func_80013578`: pc-functest: PASS (4099 checks, 1 function(s)).
+- `Title_toggle_stage`: pc-functest: PASS (4099 checks, 1 function(s)).
 - `func_80019DE0`: pc-functest: PASS (63 checks, 1 function(s)).
 - `Cd_supervise`: pc-functest: PASS (3395 checks, 1 function(s)).
 - `func_800203A8`: pc-functest: PASS (718 checks, 1 function(s)).

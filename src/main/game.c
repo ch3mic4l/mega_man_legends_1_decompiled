@@ -920,11 +920,10 @@ void func_80013420(void) {
 }
 
 /* Title task kind 0 toggles byte 3 and selects stage 1 or 7. It clears the
- * stage sub-index, sets the transition byte to -0x80 and restarts the main task.
- * Title_toggle_stage remains proposed because its PC fixture is outside this pool. */
+ * stage sub-index, sets the transition byte to -0x80 and restarts the main task. */
 /* Keep the sub-index clear in each complete stage-selection arm (11-02 ruling).
  * Sharing it after the branch gives 10 differing lines; this form is 100 B. */
-void func_80013578(u8 *task) {
+void Title_toggle_stage(u8 *task) {
     task[3] ^= 1; /* PS1-layout */
     if (task[3] != 0) { /* PS1-layout */
         Game_stage[0] = STAGE_TITLE;
@@ -978,8 +977,8 @@ void Title_start_scene(u8 *task) {
 
 void Title_draw_backdrop(void);
 void Title_draw_lower_quads(void);
-void func_80013F8C(u8 *arg0);
-void func_80013F60(u8 *arg0);
+void Title_advance_kind_after_fade(u8 *arg0);
+void Title_advance_step_after_fade(u8 *arg0);
 
 /* The title backdrop's fade-in, hold and fade-out step: step 0 waits for D_80098A72 to be 0, steps 1, 2 and 4 run the shared updates, step 3 counts
  * the hold timer (u16 at +4, 0x384 frames) down and moves on. The step is the byte at +1.
@@ -1003,7 +1002,7 @@ void Title_step_scene_hold(u8 *task) {
         break;
     case 2:
         Title_draw_backdrop();
-        func_80013F60(task);
+        Title_advance_step_after_fade(task);
         break;
     case 3:
         Title_draw_backdrop();
@@ -1018,7 +1017,7 @@ void Title_step_scene_hold(u8 *task) {
     case 4:
         Moji_work_stop_all();
         Title_draw_backdrop();
-        func_80013F8C(task);
+        Title_advance_kind_after_fade(task);
         break;
     }
 }
@@ -1049,10 +1048,10 @@ void func_800137D4(void) {
     addPrims(&db->ot[4], (D_800A4D40 + buffer_index * 0x1000 + 0x1000) - 1, D_800A4D40 + buffer_index * 0x1000);
 }
 
-/* Clears the first two bytes (kind and step) of an object record. */
-void func_80013890(u8* rec) {
-    rec[0] = 0;
-    rec[1] = 0;
+/* Clears the task kind and step so the next title update runs kind 0. */
+void Title_reset_task_state(u8* rec) {
+    rec[0] = 0; /* PS1-layout: task kind */
+    rec[1] = 0; /* PS1-layout: task step */
 }
 
 extern u8 D_800C1B10[]; /* Game_work, read here by byte offset (PS1-layout); [] keeps lui addressing (outside the gp window) */
@@ -1095,7 +1094,7 @@ void Title_menu_step(u8 *obj) {
     case 2:
         Title_draw_backdrop();
         Title_menu_tabs_draw((s8)obj[0xC]); /* PS1-layout */
-        func_80013F60(obj);
+        Title_advance_step_after_fade(obj);
         break;
     case 3:
         Title_draw_backdrop();
@@ -1191,7 +1190,7 @@ void Title_menu_step(u8 *obj) {
  * byte at +0xC). Step 0 waits for the fade-in countdown D_80098A72 (meanwhile it runs Title_draw_backdrop and Title_menu_tabs_draw with the cursor), then
  * starts fade 1 (func_80017C30) and steps on; step 1 runs Moji_work_stop_all, sets the hold timer to 0x384 and steps on; step 2 clears the pad edge
  * and state words, opens the card screens (func_800665FC(0), the load screen's state machine), runs the shared update func_800137D4 and steps
- * on once the fade is done (func_80013F60); step 3 steps the card screens until they are done (the step byte moves by what func_800665FC
+ * on once the fade is done (Title_advance_step_after_fade); step 3 steps the card screens until they are done (the step byte moves by what func_800665FC
  * returns); step 4 calls func_80017C30(0x16) and leaves for func_800155A4 when D_800C1B92 is 1, otherwise starts fade 9 and goes back to kind 4
  * step 0. Every call ends in func_80062368. */
 s32 func_800665FC(s32 arg0);
@@ -1217,7 +1216,7 @@ void Title_continue_step(u8 *task) {
         D_800C0C26[0] = 0;
         func_800665FC(0);
         func_800137D4();
-        func_80013F60(task);
+        Title_advance_step_after_fade(task);
         break;
     case 3:
         task[1] = task[1] + func_800665FC(0); /* PS1-layout: step at +1 */
@@ -1278,17 +1277,17 @@ void Title_message_step(u8 *task) {
     func_80062368();
 }
 
-/* Once the fade-in countdown D_80098A72 is 0: on to the next step of the object (the step is the byte at +1). */
-void func_80013F60(u8 *obj) {
+/* When the fade countdown reaches zero, advances the title task's step byte at +1. */
+void Title_advance_step_after_fade(u8 *task) {
     if (D_80098A72[0] == 0) {
-        obj[1]++;
+        task[1]++; /* PS1-layout: task step */
     }
 }
 
-/* Once the fade-in countdown D_80098A72 is 0: back to step 0 of the next kind (the kind is the byte at +0, the step the byte at +1). */
-void func_80013F8C(u8 *obj) {
+/* When the fade countdown reaches zero, advances the title task kind and resets its step. */
+void Title_advance_kind_after_fade(u8 *task) {
     if (D_80098A72[0] == 0) {
-        obj[1] = 0;
-        obj[0]++;
+        task[1] = 0; /* PS1-layout: task step */
+        task[0]++; /* PS1-layout: task kind */
     }
 }
