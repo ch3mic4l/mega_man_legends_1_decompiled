@@ -1012,12 +1012,7 @@ void Load_screen_bands_close(void) {
         for (buf_or_edge = 0; buf_or_edge < 2; buf_or_edge++) {
             for (band_no = 0; band_no < 2; band_no++) {
                 band = &D_800991D8[buf_or_edge][band_no];
-#ifdef VERSION_PC
-                setaddr(&band->tag, 0);
-                setlen(&band->tag, 8);
-#else
-                PSX_TAG_WORD(&band->tag) = 8u << PSX_TAG_LEN_SHIFT;
-#endif
+                setTagLen(&band->tag, 8u);
                 PS1_SET_BYTE_QUAD(band->r0, band->g0, band->b0, band->code, 0, 0, 0, 0x3A);
                 PS1_SET_BYTE_QUAD(band->r1, band->g1, band->b1, band->pad0, 0, 0, 0, 0);
                 PS1_SET_BYTE_QUAD(band->r2, band->g2, band->b2, band->pad1, 0x30, 0x30, 0x30, 0);
