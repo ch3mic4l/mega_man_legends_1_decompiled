@@ -2268,16 +2268,16 @@ void func_80024F30(u32 *pair) {
         gte_swc2(12, p, 8);
         gte_swc2(13, p, 0x10);
         gte_swc2(14, p, 0x18);
-        gte_swc2(12, wk->sxy[0], 0);
-        gte_swc2(13, wk->sxy[0], 4);
-        gte_swc2(14, wk->sxy[0], 8);
+        gte_swc2(12, &wk->sxy, 0);
+        gte_swc2(13, &wk->sxy, 4);
+        gte_swc2(14, &wk->sxy, 8);
         gte_lwc2(0, wk->v[3], 0);
         gte_lwc2(1, wk->v[3], 4);
         gte_ld_wait();
         gte_rtps();
         wk->code = (fl & 0x2FFFFFF) | 0x2C000000;
         gte_swc2(14, p + 8, 0);
-        gte_swc2(14, wk->sxy[3], 0);
+        gte_swc2(14, &wk->sxy, 12);
         gte_swc2_sz4(&z0, &z1, &z2, &z3);
         if (z0 < z1) {
             n2 = z0;
