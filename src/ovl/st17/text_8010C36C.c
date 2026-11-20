@@ -1987,34 +1987,34 @@ extern u8 D_8011BEE8[];
 #ifdef NON_MATCHING
 /* FUNCTIONAL for one commit (m7-ps1split2 r1): the naming pass and formlint's plain forms go in before the re-promotion. */
 void func_8010F600(StgRec *obj, u8 *record_bytes) {
-    MATRIX m;
+    MATRIX matrix;
     StgPos32 scale;
     /* NEEDED (formlint plain variants): local i: s8 -> s32: 27 differing lines, size 292 -> 296 B.
      */
     s8 i;
-    s32 off;
-    SVECTOR *v;
+    s32 offset;
+    SVECTOR *vec;
 
     scale = D_801003B0;
-    PS1_SET_HALF_PAIR_WORD(m.m[0][0], m.m[0][1], 0x1000);
-    PS1_SET_HALF_PAIR_WORD(m.m[0][2], m.m[1][0], 0);
-    PS1_SET_HALF_PAIR_WORD(m.m[1][1], m.m[1][2], 0x1000);
-    PS1_SET_HALF_PAIR_WORD(m.m[2][0], m.m[2][1], 0);
-    PS1_SET_HALF_PAD_WORD(m.m[2][2], 0x1000);
-    m.t[0] = 0;
-    m.t[1] = 0;
-    m.t[2] = 0;
-    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, &m);
-    ScaleMatrix(&m, (VECTOR *)&scale);
+    PS1_SET_HALF_PAIR_WORD(matrix.m[0][0], matrix.m[0][1], 0x1000);
+    PS1_SET_HALF_PAIR_WORD(matrix.m[0][2], matrix.m[1][0], 0);
+    PS1_SET_HALF_PAIR_WORD(matrix.m[1][1], matrix.m[1][2], 0x1000);
+    PS1_SET_HALF_PAIR_WORD(matrix.m[2][0], matrix.m[2][1], 0);
+    PS1_SET_HALF_PAD_WORD(matrix.m[2][2], 0x1000);
+    matrix.t[0] = 0;
+    matrix.t[1] = 0;
+    matrix.t[2] = 0;
+    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, &matrix);
+    ScaleMatrix(&matrix, (VECTOR *)&scale);
     i = 0;
     do {
-        off = (s32)((u32)i << 0x18) >> 0x15;
-        ApplyMatrixSV(&m, (SVECTOR *)(D_8011BEE8 + off), (SVECTOR *)(record_bytes + (off + 8))); /* PS1-layout */
-        v = (SVECTOR *)(record_bytes + off); /* PS1-layout: v[1] is the vector just written */
-        v[1].vx = v[1].vx + obj->pos.x;
-        v[1].vy = v[1].vy + obj->pos.y;
+        offset = (s32)((u32)i << 0x18) >> 0x15;
+        ApplyMatrixSV(&matrix, (SVECTOR *)(D_8011BEE8 + offset), (SVECTOR *)(record_bytes + (offset + 8))); /* PS1-layout */
+        vec = (SVECTOR *)(record_bytes + offset); /* PS1-layout: v[1] is the vector just written */
+        vec[1].vx = vec[1].vx + obj->pos.x;
+        vec[1].vy = vec[1].vy + obj->pos.y;
         i = (s8)(i + 1);
-        v[1].vz = v[1].vz + obj->pos.z;
+        vec[1].vz = vec[1].vz + obj->pos.z;
     } while (i < 0x12);
 }
 #else
