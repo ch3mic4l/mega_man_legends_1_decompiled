@@ -7,7 +7,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st0d__func_80109944(StgRec *);
+void st0d__St0d_animation_preview_init(StgRec *);
 #define REC 0x140000u
 #define WIN 0x400u
 static u8 expected[WIN];
@@ -43,7 +43,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
     phase++;
     return (s32)height;
 }
-void functest_st0d_func_80109944(void) {
+void functest_st0d_St0d_animation_preview_init(void) {
     static const u32 heights[] = {0,1,0x7FFF,0x8000,0xFFFF,0x12345678,0xFFFFFEDCu};
     u8 saved[WIN];
     FtGenHook *old = ft_gen_hook;
@@ -53,7 +53,7 @@ void functest_st0d_func_80109944(void) {
         height = heights[j]; phase = 0;
         for (i = 0; i < WIN; i++) expected[i] = (u8)(seed * 31 + i * 43);
         memcpy(ps1ram + REC, expected, WIN); expected[0] |= 2;
-        st0d__func_80109944((StgRec *)(ps1ram + REC));
+        st0d__St0d_animation_preview_init((StgRec *)(ps1ram + REC));
         FT_CHECK(phase == 3 && memcmp(expected, ps1ram + REC, WIN) == 0);
     }
     ft_gen_hook = old; memcpy(ps1ram + REC, saved, WIN);

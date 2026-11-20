@@ -95,3 +95,199 @@ The pool is the brief's nine census rows of ruled UB classes; the figures and th
 | `main:func_8002466C` | 1344 | FUNCTIONAL | [Unwritten pad, allocation](hard-m7-ubfree1.md) |
 | `main:func_80026B04` | 1988 | FUNCTIONAL | triage measured: the UB form is 198 lines, not the blocker ([log](hard-m7-ubfree1.md)) |
 | `main:func_80038894` | 2616 | FUNCTIONAL | triage measured: the UB form is 165 lines, not the blocker ([log](hard-m7-ubfree1.md)) |
+
+## Named-store retries
+
+m7-ubalt1-r1 retained all 26 rows as FUNCTIONAL. See the [linked trials and layout reasons](hard-m7-ubalt1.md).
+
+| Function | PS1 bytes | Census trail | Retry |
+| --- | ---: | --- | --- |
+| `st0e:func_80100BAC` | 252 | `hard-m7-retry23c.md:10` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st14:func_8010E0B0` | 252 | `hard-m7-retry28b.md:35` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st1a:func_80110090` | 356 | `hard-m7-retry26b.md:6` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st09:Stg_actor_variant_init` | 408 | `hard-m7-union1.md:65` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st0e:Stg_actor_variant_init` | 408 | `hard-m7-union1.md:66` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st13:Stg_actor_variant_init` | 408 | `hard-m7-union1.md:67` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st1a:func_8010FDE0` | 504 | `hard-m7-union1.md:68` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st17:func_80108668` | 508 | `hard-m7-ptrpass3.md:26` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st1d:func_80107AF0` | 968 | `hard-m7-typefields2.md:61` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st05:Stg_init_animation_block` | 152 | `hard-m7-scalez2e.md:27` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st00:func_8010648C` | 248 | `hard-m7-union1.md:73` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st09:func_8010DB84` | 248 | `hard-m7-solsw128.md:63` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st13:func_8010103C` | 248 | `hard-m7-retry28b.md:81` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st14:func_8010BCD8` | 248 | `hard-m7-solsw128.md:57` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st1a:func_8010DDAC` | 248 | `hard-m7-retry28b.md:40` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st09:func_80105870` | 356 | `hard-m7-union1.md:78` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st1d:func_8010B988` | 356 | `hard-m7-typefields2.md:65` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st00:Stg_entry_setup` | 524 | `hard-m7-heldmatch1.md:17` | [Layout triage](hard-m7-ubalt1.md#layout-triage) |
+| `shl_05:Shl05_initialize_shot` | 616 | `hard-m7-union1.md:72` | [Layout triage](hard-m7-ubalt1.md#layout-triage) |
+| `st19:func_8010556C` | 684 | `hard-m7-remb3.md:80` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st0b:func_801045F8` | 772 | `hard-m7-union1.md:79` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st09:func_80107334` | 968 | `hard-m7-typefields2.md:11` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st1d:func_80113238` | 1080 | `hard-m7-union1.md:84` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st00:func_80106B10` | 1080 | `hard-m7-fakematch3.md:21` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st09:func_8010A13C` | 1080 | `hard-m7-fakematch3.md:22` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st1a:func_8010CBD4` | 1080 | `hard-m7-fakematch3.md:23` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+
+## m7-censusready1 r1 — functriage4 retry dispositions
+
+The merge baseline is `1afb92d2f65d5adee0b1dbb2dd68aebef9f04ce9` on `farmhits`. The task started at `c851e4fd368cf7bf5555de8fb29a8c8818336d47`, two census documentation commits later. The retry covers the six ready rows and nine nearest rows assigned from [functriage4](hard-m7-functriage4.md). Target sizes come from the census. See [the retry measurements](hard-m7-censusready1.md) for every FUNCTIONAL row.
+
+| Function | Target bytes | Disposition | Evidence |
+|---|---:|---|---|
+| `st09:func_801131FC` | 660 | FAKEMATCH | Normal linked MATCH, edited D12 under the F2 ruling. The kind-6 spawn uses the 0x10C-byte pool and the two position tracks and draw position fit in 0x98 bytes. The wrapper dispatches through `D_8011E2A8[3]`. The initializer clears the frame and the wrapper wraps at six. The two 12-halfword banks use indices 0 through 11. Using both complete banks matches without an explicit frame pad. The first trial with only the pad removed was off by eight instructions. The fixture covers both banks through frame 5. Starting row [matchsweep1](hard-m7-matchsweep1.md#refused-forms-stay-functional). |
+| `main:func_8001DA8C` | 580 | branch-changed | `swfix:caf37b04d` changes `src/main/game_80017618.c` relative to master. |
+| `st19:St19_fire_muzzle` | 540 | FAKEMATCH | Normal linked MATCH, edited D12 under the F2 ruling. The kind-0x41 dispatch identifies the 0x3C0 actor slot. The selected point is 4 or 7, and the side and shot arrays each have two entries. The branch checks side before the array reads and the intervening calls preserve it. The moving piece uses the actual first 0x2C bytes of the 0x10C allocation. The effect uses the 0x48-byte effect record and preserves the original low-RAM origin when allocation fails. The starting row is [cgen2b](hard-m7-cgen2b.md) at line 14. |
+| `st01:Stg_entry_setup` | 340 | branch-changed | Normal linked MATCH in the withdrawn F354 trials. Lane6 acquired `f77317a18` during this retry and the test merge then conflicted in this file. `b3a4eb23f` withdrew both entry setups. The effective area is always 0. The first three tables have one entry each. The area selector at `D_80100EF8[0]` is zero and the block and record extents are 54 words at `D_80100E20` and 30 words at `D_80100DA8`. The existing rectangle access uses the first eight-byte record. The starting rows are [retry37a](hard-m7-retry37a.md) and [retry34d](hard-m7-retry34d.md). |
+| `st02:Stg_entry_setup` | 340 | branch-changed | Normal linked MATCH in the withdrawn F354 trials. Lane6 acquired `f77317a18` during this retry and the test merge then conflicted in this file. `b3a4eb23f` withdrew both entry setups. Areas 0 through 3 select one of four entries in each indexed table. Block selectors 0, 16, 32 and 48 use an eight-byte stride in a 512-byte bank. Four 40-byte records occupy the 160-byte table. The existing rectangle access uses four eight-byte records. The starting rows are [retry37a](hard-m7-retry37a.md) and [retry34d](hard-m7-retry34d.md). |
+| `st1a:func_80111E44` | 252 | MATCHING | Normal linked MATCH. A named adjacent-byte store clears f74 through f77. Kind 0x5A selects the motion layout within the 0x3C0 actor slot. The view ends at 0x44, with fixed coordinates at 0x1C and 0x34. This function reads no tables. The starting row is [remb3](hard-m7-remb3.md) at line 75. |
+| `main:func_8003EEC0` | 712 | FUNCTIONAL | The target-gate form and farm search are recorded in the measurements. |
+| `st1a:func_80117B0C` | 76 | FUNCTIONAL | One linked line, score 5. The phase load still uses the saved register. |
+| `st1a:func_801066A0` | 668 | FUNCTIONAL | Two linked lines, score 20. The remaining instructions materialize two constants in a different order. |
+| `st19:func_80106238` | 616 | FUNCTIONAL | Two linked lines, score 400, with and without the flat 44-byte declaration. Twelve address-resolved lines, score 450. The sized direction table trial increased the difference. |
+| `st09:func_80114A18` | 836 | FUNCTIONAL | Three linked lines, score 65. The position-address schedule survives the typed player-field trial. |
+| `main:func_800177F8` | 40 | branch-changed | `swfix:caf37b04d` changes `src/main/game_80017618.c` relative to master. |
+| `st0b:func_801048FC` | 2,076 | FUNCTIONAL | Four linked lines, score 30. The named adjacent-byte store and sized handler banks tied the baseline. |
+| `main:func_80065384` | 1,828 | FUNCTIONAL | Four linked lines, score 120. The save checksum still uses a raw word view of the sector ring. |
+| `st0a:func_8010DD20` | 1,092 | FUNCTIONAL | The baseline is four linked lines, score 420. A full-width unused argument matches in the normal link while retaining incompatible coordinate views. The named source fields give 12 linked lines, score 1,155. |
+
+The trial fixture restricted st01 and st02 to their real area ranges. The fixture change was withdrawn with the overlapping entry setups.
+
+## m7-censusnear4 r1
+
+The merge baseline is `d59f3bf3d2fdf9610f943e50772b57edba22f1e3` on `farmhits`. The 24 rows below are the assigned `near` rows from [functriage4](hard-m7-functriage4.md). See the [retry measurements and farm evidence](hard-m7-censusnear4.md).
+
+| Function | Target bytes | Census lines | Starting row | Disposition | Evidence |
+|---|---:|---:|---|---|---|
+| `main:func_8001AEF0` | 1024 | 13 | [hard-m7-retry35b:8](hard-m7-retry35b.md#L8) | branch-changed | `decomp:b17d31d9a` changes `src/main/game_80017618.c` relative to master. |
+| `main:func_800176A4` | 56 | 18 | [hard-m7-retry31a:16](hard-m7-retry31a.md#L16) | branch-changed | `decomp:b17d31d9a` changes `src/main/game_80017618.c` relative to master. |
+| `st1c:func_80102E3C` | 276 | 19 | [hard-m7-union1:83](hard-m7-union1.md#L83) | MATCHING | Normal linked MATCH with named stores in a kind-2 motion record. |
+| `main:func_800267AC` | 416 | 20 | [hard-m7-retry34f:13](hard-m7-retry34f.md#L13) | FUNCTIONAL | See the retry measurements. |
+| `main:func_80048EA4` | 872 | 20 | [hard-m7-retry33b:36](hard-m7-retry33b.md#L36) | branch-changed | `decomp:2e15f6b59`, `lane6:3e6fb9dbc` changes `src/main/game_800485E4.c` relative to master. |
+| `main:func_80017B24` | 268 | 21 | [hard-m7-retry34d:16](hard-m7-retry34d.md#L16) | branch-changed | `decomp:b17d31d9a` changes `src/main/game_80017618.c` relative to master. |
+| `main:func_8005B5D8` | 644 | 21 | [hard-m7-retry35b:18](hard-m7-retry35b.md#L18) | branch-changed | `decomp:2e15f6b59`, `lane6:3e6fb9dbc` changes `src/main/game_800485E4.c` relative to master. |
+| `st13:func_80103B44` | 220 | 21 | [hard-m7-retry28b:41](hard-m7-retry28b.md#L41) | branch-changed | `swfix:b98afa50f` changes `src/ovl/st13/text.c` relative to master. |
+| `st1a:func_80116874` | 316 | 21 | [hard-m7-retry33a:47](hard-m7-retry33a.md#L47) | FAKEMATCH | Normal linked MATCH with one D7 address held across the call, a kind-0x11 motion record and a seven-entry handler table. |
+| `st0d:func_801042D0` | 372 | 22 | [hard-m7-cgen1c:15](hard-m7-cgen1c.md#L15) | FUNCTIONAL | See the retry measurements. |
+| `st1a:func_80121ED4` | 300 | 22 | [hard-m7-solsw28:25](hard-m7-solsw28.md#L25) | FUNCTIONAL | See the retry measurements. |
+| `main:func_8001CC7C` | 228 | 23 | [hard-m7-cgenpat1:14](hard-m7-cgenpat1.md#L14) | branch-changed | `decomp:b17d31d9a` changes `src/main/game_80017618.c` relative to master. |
+| `main:func_8004B414` | 440 | 23 | [hard-m7-retry34f:17](hard-m7-retry34f.md#L17) | branch-changed | `decomp:2e15f6b59`, `lane6:3e6fb9dbc` changes `src/main/game_800485E4.c` relative to master. |
+| `st0b:func_80105DF4` | 748 | 23 | [hard-m7-typefields2:51](hard-m7-typefields2.md#L51) | FUNCTIONAL | See the retry measurements. |
+| `st17:func_80111AB8` | 668 | 23 | [hard-m7-retry8b:37](hard-m7-retry8b.md#L37) | FUNCTIONAL | See the retry measurements. |
+| `main:func_8005B85C` | 304 | 24 | [hard-m7-retry34d:51](hard-m7-retry34d.md#L51) | branch-changed | `decomp:2e15f6b59`, `lane6:3e6fb9dbc` changes `src/main/game_800485E4.c` relative to master. |
+| `main:func_80060618` | 1256 | 24 | [hard-m7-cgenpat1:84](hard-m7-cgenpat1.md#L84) | FUNCTIONAL | See the retry measurements. |
+| `st09:Stg_actor_init` | 300 | 24 | [hard-m7-retry28b:49](hard-m7-retry28b.md#L49) | FUNCTIONAL | One shared proof and search for st09 and st1a. |
+| `st1a:Stg_actor_init` | 300 | 24 | [hard-m7-union1:82](hard-m7-union1.md#L82) | FUNCTIONAL | One shared proof and search for st09 and st1a. |
+| `st0b:func_801058E4` | 1252 | 25 | [hard-m7-typefields2:51](hard-m7-typefields2.md#L51) | FUNCTIONAL | See the retry measurements. |
+| `st17:func_80115C24` | 1096 | 25 | [hard-m7-retry8b:23](hard-m7-retry8b.md#L23) | FUNCTIONAL | See the retry measurements. |
+| `st00:func_8011917C` | 540 | 26 | [hard-m7-typefields2:12](hard-m7-typefields2.md#L12) | FUNCTIONAL | See the retry measurements. |
+| `st1d:func_8010D27C` | 424 | 27 | [hard-m7-union1:71](hard-m7-union1.md#L71) | FUNCTIONAL | See the retry measurements. |
+| `main:func_800176DC` | 88 | 28 | [hard-m7-cgenpat1:13](hard-m7-cgenpat1.md#L13) | branch-changed | `decomp:b17d31d9a` changes `src/main/game_80017618.c` relative to master. |
+
+## m7-exclretry3 r1 branch exclusions
+
+All 29 pool functions (12,236 expected PS1 bytes) are FUNCTIONAL on `8485d6afaf36f6d2f537aa0907b975a8f5da6bfa`. Each is excluded as branch-changed, so there are no new codegen measurements or promotions.
+
+Master comparison revision: `beced4fbc6245aac3583e048010d1e50db30b6a5`. For every file below, at least one listed branch differs from that master revision and has a non-merge commit on the path in its range since master. The table lists the newest qualifying commit for each branch and the starting row from functriage4.
+
+Branch tips checked: `decomp:5d973f6687518a2f29df586534426e3ba2ef457b`, `lane3:ba0d4ce3f9d81e514a97d2972dcfccba07664d77`, `lane4:edb51835b708c61cf33dbcda518d8ad2635b53ab`, `lane6:e263bc5faa90ddbc9d5fd52fc762b6e78c3c38eb`, `swfix:206ab2025ee776a3c141381e444b274c0be0ce51`.
+
+| Function | Target bytes | File | Census source | Branch and qualifying commit |
+| --- | ---: | --- | --- | --- |
+| `main:func_800137D4` | 188 | `src/main/game.c` | [`hard-m7-cgenpat1.md:12`](hard-m7-cgenpat1.md#L12) | `lane4:27b761310ec5` |
+| `main:func_800176A4` | 56 | `src/main/game_80017618.c` | [`hard-m7-retry31a.md:16`](hard-m7-retry31a.md#L16) | `decomp:b17d31d9ae3e` |
+| `main:func_800176DC` | 88 | `src/main/game_80017618.c` | [`hard-m7-cgenpat1.md:13`](hard-m7-cgenpat1.md#L13) | `decomp:b17d31d9ae3e` |
+| `main:func_800177E0` | 24 | `src/main/game_80017618.c` | [`hard-m7-cgenpat1.md:18`](hard-m7-cgenpat1.md#L18) | `decomp:b17d31d9ae3e` |
+| `main:func_800177F8` | 40 | `src/main/game_80017618.c` | [`hard-m7-cgenpat1.md:15`](hard-m7-cgenpat1.md#L15) | `decomp:b17d31d9ae3e` |
+| `main:func_80017B24` | 268 | `src/main/game_80017618.c` | [`hard-m7-retry34d.md:16`](hard-m7-retry34d.md#L16) | `decomp:b17d31d9ae3e` |
+| `main:func_8001AEF0` | 1,024 | `src/main/game_80017618.c` | [`hard-m7-retry35b.md:8`](hard-m7-retry35b.md#L8) | `decomp:b17d31d9ae3e` |
+| `main:func_8001CC7C` | 228 | `src/main/game_80017618.c` | [`hard-m7-cgenpat1.md:14`](hard-m7-cgenpat1.md#L14) | `decomp:b17d31d9ae3e` |
+| `main:func_80048EA4` | 872 | `src/main/game_800485E4.c` | [`hard-m7-retry33b.md:36`](hard-m7-retry33b.md#L36) | `lane6:3e6fb9dbc34e` |
+| `main:func_80049C54` | 1,036 | `src/main/game_800485E4.c` | [`hard-m7-cgenpat1.md:83`](hard-m7-cgenpat1.md#L83) | `lane6:3e6fb9dbc34e` |
+| `main:func_8004B414` | 440 | `src/main/game_800485E4.c` | [`hard-m7-retry34f.md:17`](hard-m7-retry34f.md#L17) | `lane6:3e6fb9dbc34e` |
+| `main:func_8005382C` | 476 | `src/main/game_800485E4.c` | [`hard-m7-cgenpat1.md:108`](hard-m7-cgenpat1.md#L108) | `lane6:3e6fb9dbc34e` |
+| `main:func_8005B5D8` | 644 | `src/main/game_800485E4.c` | [`hard-m7-retry35b.md:18`](hard-m7-retry35b.md#L18) | `lane6:3e6fb9dbc34e` |
+| `main:func_8005B85C` | 304 | `src/main/game_800485E4.c` | [`hard-m7-retry34d.md:51`](hard-m7-retry34d.md#L51) | `lane6:3e6fb9dbc34e` |
+| `st00:func_8010F9F4` | 660 | `src/ovl/st00/text_8010A9C8.c` | [`hard-m7-fakematch3.md:16`](hard-m7-fakematch3.md#L16) | `swfix:35b9c7583b77` |
+| `st05:func_8010B438` | 388 | `src/ovl/st05/text_8010AECC.c` | [`hard-m7-retry16e.md:34`](hard-m7-retry16e.md#L34) | `swfix:116c91e6f64d` |
+| `st05:func_8011B534` | 956 | `src/ovl/st05/text_8011A194.c` | [`hard-m7-cgenpat1.md:107`](hard-m7-cgenpat1.md#L107) | `swfix:a0ae9795a322` |
+| `st05:func_8012114C` | 456 | `src/ovl/st05/text_8011A194.c` | [`hard-m7-retry43o.md:17`](hard-m7-retry43o.md#L17) | `swfix:a0ae9795a322` |
+| `st05:func_8012A16C` | 572 | `src/ovl/st05/text_8011A194.c` | [`hard-m7-retry43o.md:19`](hard-m7-retry43o.md#L19) | `swfix:a0ae9795a322` |
+| `st06:func_8011A59C` | 572 | `src/ovl/st06/text_80117290.c` | [`hard-m7-retry43o.md:20`](hard-m7-retry43o.md#L20) | `swfix:b98afa50f68d` |
+| `st06:func_8011EEBC` | 760 | `src/ovl/st06/text_80117290.c` | [`hard-m7-retry43o.md:24`](hard-m7-retry43o.md#L24) | `swfix:b98afa50f68d` |
+| `st0a:func_80111680` | 264 | `src/ovl/st0a/text_8010F1F0.c` | [`hard-m7-retry16d.md:18`](hard-m7-retry16d.md#L18) | `swfix:b98afa50f68d` |
+| `st0b:func_8010B118` | 368 | `src/ovl/st0b/text_8010A110.c` | [`hard-m7-fakematch2.md:42`](hard-m7-fakematch2.md#L42) | `swfix:b98afa50f68d` |
+| `st0b:func_8011602C` | 264 | `src/ovl/st0b/text_8010A110.c` | [`hard-m7-typefields2.md:58`](hard-m7-typefields2.md#L58) | `swfix:b98afa50f68d` |
+| `st0d:func_8010BB48` | 264 | `src/ovl/st0d/text_80104C9C.c` | [`hard-m7-matchsweep1.md:32`](hard-m7-matchsweep1.md#L32) | `swfix:aefa668798ec` |
+| `st13:func_80103B44` | 220 | `src/ovl/st13/text.c` | [`hard-m7-retry28b.md:41`](hard-m7-retry28b.md#L41) | `swfix:b98afa50f68d` |
+| `st13:func_80103C20` | 268 | `src/ovl/st13/text.c` | [`hard-m7-retry28b.md:41`](hard-m7-retry28b.md#L41) | `swfix:b98afa50f68d` |
+| `st14:func_8010A02C` | 268 | `src/ovl/st14/text_80108290.c` | [`hard-m7-matchsweep1.md:32`](hard-m7-matchsweep1.md#L32) | `swfix:6325ec133f67` |
+| `st1d:func_8010965C` | 268 | `src/ovl/st1d/text_80105FB0.c` | [`hard-m7-fakematch3.md:20`](hard-m7-fakematch3.md#L20) | `swfix:6325ec133f67` |
+
+## m7-partstore1 r1
+
+| Function | Target bytes | Disposition | Evidence |
+|---|---:|---|---|
+| `st00:func_8010F674` | 628 | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st05:func_80121D68` | 628 | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st05:func_801220E8` | 660 | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st06:func_8011D4AC` | 628 | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D12). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st06:func_8011D82C` | 660 | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st09:func_80112E7C` | 628 | excluded | branch-changed: farmhits `c070e1a72` in `src/ovl/st09/text_80111650.c`. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st09:func_80116104` | 220 | FAKEMATCH | Kind 0x13 hit countdown and bearing (D7). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st09:func_801161E0` | 268 | FAKEMATCH | Kind 0x13 ground flags (D7); typed member address retained. linked MATCH. Direct form: 11 differing lines (score 453), 260/268 B. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st0a:func_80111C3C` | 628 | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st0a:func_80111FBC` | 660 | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st0b:func_80110B5C` | 628 | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st0b:func_80110EDC` | 660 | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st0d:func_80109944` | 244 | MATCHING | Kind 0x55 selector; renamed `St0d_animation_preview_init`. linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st0e:func_80106380` | 220 | FAKEMATCH | Kind 0x13 hit countdown and bearing (D7). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st13:func_80102600` | 660 | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st14:Stg_actor_variant_init` | 408 | FAKEMATCH | Kind 0x37 colour/latch and damage store (D7). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st14:func_8010FDB0` | 628 | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st14:func_80110130` | 660 | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st17:func_80106B70` | 804 | FUNCTIONAL | Question 5: overlapping byte and scene-state word at +0x07. historical cast-store MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st19:func_801039B8` | 388 | excluded | branch-changed: farmhits `44af96fec` in `src/ovl/st19/text.c`. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st1d:Stg_actor_variant_init` | 408 | FAKEMATCH | Kind 0x37 colour/latch and damage store (D7). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+
+## m7-codegen4 r1
+
+The 20 retry rows below remain FUNCTIONAL. The detailed log gives the held and new
+comparisons for each function.
+
+| Function | Retry evidence |
+| --- | --- |
+| `st09:func_801179AC` | [Measured retry](hard-m7-codegen4.md#L13) |
+| `st1a:func_80124158` | [Measured retry](hard-m7-codegen4.md#L14) |
+| `st1d:func_801109A4` | [Measured retry](hard-m7-codegen4.md#L15) |
+| `main:func_80027BE0` | [Measured retry](hard-m7-codegen4.md#L16) |
+| `main:func_8003AD14` | [Measured retry](hard-m7-codegen4.md#L17) |
+| `main:func_8001E550` | [Measured retry](hard-m7-codegen4.md#L18) |
+| `main:func_80047354` | [Measured retry](hard-m7-codegen4.md#L19) |
+| `main:func_8002D50C` | [Measured retry](hard-m7-codegen4.md#L20) |
+| `main:func_800477A0` | [Measured retry](hard-m7-codegen4.md#L21) |
+| `st19:func_8010FCD4` | [Measured retry](hard-m7-codegen4.md#L22) |
+| `main:func_80016E90` | [Measured retry](hard-m7-codegen4.md#L23) |
+| `main:func_80061E0C` | [Measured retry](hard-m7-codegen4.md#L24) |
+| `st1a:func_801226E4` | [Measured retry](hard-m7-codegen4.md#L25) |
+| `main:func_80061C50` | [Measured retry](hard-m7-codegen4.md#L26) |
+| `st0b:func_80117F30` | [Measured retry](hard-m7-codegen4.md#L27) |
+| `main:func_800238B4` | [Measured retry](hard-m7-codegen4.md#L28) |
+| `main:func_8002E7A8` | [Measured retry](hard-m7-codegen4.md#L29) |
+| `main:func_8006430C` | [Measured retry](hard-m7-codegen4.md#L30) |
+| `st05:func_80113E6C` | [Measured retry](hard-m7-codegen4.md#L31) |
+| `st1d:func_80100920` | [Measured retry](hard-m7-codegen4.md#L32) |
+
+## m7-exclretry2 r1
+
+| Function | Target bytes | Disposition | Evidence |
+|---|---:|---|---|
+| `st05:func_8010BBFC` | 272 | MATCHING | Linked MATCH as `St05_init_offset_actor`. [Typed motion and fixture](hard-m7-exclretry2.md#record-extent-and-fixture-paths) |
+| `st05:func_8011ADB4` | 492 | FUNCTIONAL | [Question 5](hard-m7-exclretry2.md#question-5), mixed widths at +0x444. |
+| `st05:func_8011CE1C` | 368 | FUNCTIONAL | [Question 5](hard-m7-exclretry2.md#question-5), child coordinate store and readback schedule. |
+| `st05:func_8011DE74` | 352 | FAKEMATCH | Linked MATCH with real kind-9 fields and F1. [Typed tail and fixture](hard-m7-exclretry2.md#record-extent-and-fixture-paths) |
+| `st13:func_8010EFD4` | 828 | excluded | branch-changed, lane6 `29ede1717` in `src/ovl/st13/text_80104F90.c`. [Census source](hard-m7-fakematch3.md#L30) |
+| `st09:func_80112E7C` | 628 | excluded | branch-changed, farmhits `c070e1a72` in `src/ovl/st09/text_80111650.c`. [Census source](hard-m7-matchsweep1.md#L32) |
+| `st19:func_801039B8` | 388 | excluded | branch-changed, farmhits `44af96fec` in `src/ovl/st19/text.c`. [Census source](hard-m7-union1.md#L46) |
+| `st00:func_80112F70` | 160 | excluded | branch-changed, lane3 `81d4e18dc` in `src/ovl/st00/text_80111718.c`. [Census source](hard-m7-frc4.md#L9) |
+| `st00:func_801164A8` | 432 | excluded | branch-changed, lane3 `81d4e18dc` in `src/ovl/st00/text_80111718.c`. [Census source](hard-m7-fakematch6.md#L16) |

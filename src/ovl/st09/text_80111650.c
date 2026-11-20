@@ -822,9 +822,10 @@ void func_80112B5C(ObjHdr *h) {
 }
 
 void func_80030150(s32 *, s16 *);
-extern u16 D_8011E290[];
+/* Six animation frames, each with a pair of texture coordinates. */
+extern u16 D_8011E290[12];
 extern u16 D_8011E292[];
-extern u16 D_8011E278[];
+extern u16 D_8011E278[12];
 extern u16 D_8011E27A[];
 s32 func_801135DC(StgRec *arg0);
 /* State 0 of the record's handler row: clears the state bytes and the animation frame, sets the velocity words +0x44/+0x48 from the yaw +0x64
@@ -993,16 +994,43 @@ void func_801130F0(StgRec *r) {
     func_800318D8((u8 *)r);
 }
 
-/* Projectile-style handler like func_80112E7C. Mask 0x20000000 in f9C: velocity from the player's rot.y, f46 = -0x1000, state = 1, f08 = 1, f4C = 0, f4E = 0x200, f50 = 0. A hit (when mask 0x20000000 is clear: state != 0 with mask 0x1C000000, or state 0 with mask 0x1A000000) removes the record the same way (func_80031618 effect record, func_8011396C only when it gets one; f00 = 0, func_800318D8 in any case). Without such a hit: when the word at +0x44 or the halfword f48 is non-zero, bytes +0x96/+0x97 are looked up by f0F; pos copied to pos2, Stg_integrate_clamped_velocity, func_80030150 on both pairs, func_801135DC, the position stored to +0x90/+0x92/+0x94 (y - 0x10); while f0D < 0x1E, f8C is set to 0x2C808080 (byte +0x8C == 0xFF) or 0x2CFFFFFF on frames where f0D is odd (below 0xF) or nonzero (from 0xF), and f0D + 1 (in every pass with f0D < 0x1E); with f0D >= 0x1E, after all those steps, the record is removed the same way.
- * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
-#ifdef NON_MATCHING
+/* Kind 6 uses the 0x10C-byte projectile slots. The motion arrays and draw position are in the first 0x98 bytes. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    s8 frame;
+    s32 f10;
+    StgPosArr pos;
+    StgPos32Arr fix;
+    StgPosArr pos2;
+    StgPos32Arr fix2;
+    s16 f44, f46, f48, f4A, f4C, f4E, f50, f52;
+    s16 f54, f56, f58, f5A, f5C, f5E, f60, f62, f64, f66;
+    u8 pad68[6];
+    s16 f6E;
+    u8 f70, f71, f72, f73, f74, f75, f76, f77;
+    s32 f78;
+    s16 f7C;
+    u8 pad7E[2];
+    s32 f80;
+    u8 pad84[4];
+    s32 f88, f8C;
+    StgPosUV draw_pos;
+} St09ProjectileRec;
+
+PS1_LAYOUT(St09ProjectileRec, 0x98);
+STATIC_ASSERT(STG_OFF(St09ProjectileRec, frame) == 0x0F, st09_projectile_frame);
+STATIC_ASSERT(STG_OFF(St09ProjectileRec, pos) == 0x14, st09_projectile_pos);
+STATIC_ASSERT(STG_OFF(St09ProjectileRec, fix) == 0x1C, st09_projectile_fix);
+STATIC_ASSERT(STG_OFF(St09ProjectileRec, pos2) == 0x2C, st09_projectile_pos2);
+STATIC_ASSERT(STG_OFF(St09ProjectileRec, fix2) == 0x34, st09_projectile_fix2);
+STATIC_ASSERT(STG_OFF(St09ProjectileRec, draw_pos) == 0x90, st09_projectile_draw_pos);
+
+/* Responds to incoming hit flags, updates the projectile's motion and draw position, and flickers before timing out. */
+/* FAKEMATCH(D12, edited body): identical hit arms preserve the cross-jump order (refused 2026-11-02, F2 ruling 2026-11-18). */
 void func_801131FC(StgRec *r) {
-    /* unused frame slot shared with the sibling functions st00:func_8010F9F4, st03:func_80105694, st05:func_80108324 (in other stage overlays): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
-    s32 unused_frame_words[4]; /* unused: the original's frame has these 16 bytes */
     u32 f = r->f9C;
     StgFx *fx;
-    s32 c;
+    s32 c; /* projectile age from f0D */
     s16 m; /* holds a state byte and later a small signed selector as a halfword: an s32 local changes the code and the size */
     s16 *yaw; /* the player's heading, held in a pointer: the field read twice directly changes the code */
 
@@ -1025,8 +1053,6 @@ void func_801131FC(StgRec *r) {
                 goto hit;
             }
         } else if (f & 0x1A000000) {
-            /* both arms alike: the shape that makes the cross-jumped tail of the two mask tests come out in the original's order */
-            /* device: identical if/else arms (D12), refused 2026-11-02 */
             if (r->f0B) {
                 r->f9C = 0;
                 goto hit;
@@ -1037,30 +1063,30 @@ void func_801131FC(StgRec *r) {
         }
     }
     r->f9C = 0;
-    if (*(s32 *)((u8 *)r + 0x44) != 0 || r->f48 != 0) { /* PS1-layout: the words +0x44/+0x46 */
+    if (r->f44 != 0 || r->f46 != 0 || r->f48 != 0) {
+        /* The initializer clears frame and func_80112B5C wraps it at six. */
         if (r->f03 & 0x80) {
-            /* kept as written: reread `r->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
-            *((u8 *)r + 0x96) = D_8011E290[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-            *((u8 *)r + 0x97) = D_8011E292[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+            ((St09ProjectileRec *)r)->draw_pos.u = D_8011E290[((St09ProjectileRec *)r)->frame * 2];
+            ((St09ProjectileRec *)r)->draw_pos.v = D_8011E290[((St09ProjectileRec *)r)->frame * 2 + 1];
         } else {
-            *((u8 *)r + 0x96) = D_8011E278[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-            *((u8 *)r + 0x97) = D_8011E27A[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+            ((St09ProjectileRec *)r)->draw_pos.u = D_8011E278[((St09ProjectileRec *)r)->frame * 2];
+            ((St09ProjectileRec *)r)->draw_pos.v = D_8011E278[((St09ProjectileRec *)r)->frame * 2 + 1];
         }
     }
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    ((St09ProjectileRec *)r)->fix2.point = ((St09ProjectileRec *)r)->fix.point;
+    ((St09ProjectileRec *)r)->pos2.point = ((St09ProjectileRec *)r)->pos.point;
     Stg_integrate_clamped_velocity(r);
-    func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values);
-    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
+    func_80030150(((St09ProjectileRec *)r)->fix2.values, ((St09ProjectileRec *)r)->pos2.values);
+    func_80030150(((St09ProjectileRec *)r)->fix.values, ((St09ProjectileRec *)r)->pos.values);
     func_801135DC(r);
     c = r->f0D;
-    *(u16 *)((u8 *)r + 0x90) = r->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x94) = r->pos.z; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x92) = r->pos.y - 0x10; /* PS1-layout */
+    ((St09ProjectileRec *)r)->draw_pos.x = r->pos.x;
+    ((St09ProjectileRec *)r)->draw_pos.z = r->pos.z;
+    ((St09ProjectileRec *)r)->draw_pos.y = r->pos.y - 0x10;
     if (c < 0x1E) {
         m = c < 0xF ? 1 : -1;
         if (c & m) {
-            if (*((u8 *)r + 0x8C) == 0xFF) { /* PS1-layout */
+            if ((u8)r->f8C == 0xFF) {
                 r->f8C = 0x2C808080;
             } else {
                 r->f8C = 0x2CFFFFFF;
@@ -1077,9 +1103,6 @@ hit:
     r->f00 = 0;
     func_800318D8((u8 *)r);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_801131FC);
-#endif
 
 /* Setup step: f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, byte +0x76 = 0, func_80030150 on the fix/pos pair, the position stored to +0x90/+0x92/+0x94 (y - 0x10), pos and fix copied to pos2/fix2, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or the D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, f00 |= 2. */
 void func_80113490(StgRec *r) {

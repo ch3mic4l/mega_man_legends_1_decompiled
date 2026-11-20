@@ -2907,6 +2907,16 @@ c3:
 
 
 
+/* The chunk being streamed: the id Cd_enqueue_4_id queued last and the range (arg8/argC) of the request that was current then.
+ * Written only together, by Cd_enqueue_4_id; Cd_supervise reads id and end (bit 30, the re-queue flag); start is
+ * never read back. 12 bytes from 0x800989B8, between D_800989B0's two words and D_800989C8. */
+typedef struct CdChunkRange {
+    u32 id;
+    u32 start;
+    u32 end;
+} CdChunkRange;
+extern CdChunkRange D_800989B8;
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
  * Matches only under -fno-expensive-optimizations (docs/hard.md). The per-frame CD supervisor (once per frame from game.c): after an
@@ -2916,7 +2926,7 @@ c3:
  * and mutant checks in src/pc/functest/Cd_supervise.c. */
 extern u8 D_80098A9D[]; /* the position bytes of the last result */
 extern u32 D_80087680[]; /* per request kind: code address of its state handler */
-extern u32 D_800989D8, D_800989B8, D_800989C0;
+extern u32 D_800989D8;
 void Cd_enqueue_4_id(u32 id);
 
 void Cd_supervise(void) {
@@ -2938,8 +2948,8 @@ void Cd_supervise(void) {
             Cd_control_b_retry(0x11, NULL, D_80098A98);
             D_800989D8 = CdPosToInt(D_80098A9D);
             if (D_800989D8 >= D_800989B0) {
-                if (D_800989C0 & 0x40000000) {
-                    Cd_enqueue_4_id(D_800989B8);
+                if (D_800989B8.end & 0x40000000) {
+                    Cd_enqueue_4_id(D_800989B8.id);
                 } else {
                     Cd_pause_drive();
                 }
@@ -3291,40 +3301,27 @@ void Cd_enqueue_2(s32 file, s32 routine, s32 extra) {
  * indexed by bits 16..27 of the id. */
 extern u32 D_80088F9C[];
 extern u32 D_80088EF8[];
-extern u32 D_800989B8;
-extern u32 D_800989BC;
-extern u32 D_800989C0;
 
-/* Appends a kind-4 request for chunk id `id` (bits 28..29 pick the tables D_80088F9C / D_80088EF8, bits 16..27 the entry, the low 16 bits the record; bit 30 is kept as a flag in the end offset), and remembers the id in D_800989B8 and the range of the current request in D_800989BC / D_800989C0. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Appends a kind-4 request for chunk id `id` (bits 28..29 pick the tables D_80088F9C / D_80088EF8, bits 16..27 the entry, the low 16 bits the record; bit 30 is kept as a flag in the end offset), and remembers the id and the range of the current request in D_800989B8. */
 void Cd_enqueue_4_id(u32 id) {
-    /* word accesses, not CdRequest fields: with fields cc1 schedules the D_800989B8/BC/C0 stores differently */
-    u32 *node = (u32 *)CD_TAIL();
+    CdRequest *node = CD_TAIL();
     u32 sel = (id >> 28) & 3;
     u32 idx = (id << 4) >> 20;
     u32 flag = id & 0x40000000;
     u32 *words;
-    u32 current_range_start;
-    u32 current_range_end;
 
-    D_800989B8 = id;
-    node[0] = 4;
+    D_800989B8.id = id;
+    node->kind = 4;
     id &= 0xFFFF;
     words = PS1_P(u32, D_80088F9C[sel]);
-    node[1] = words[idx];
+    node->file = words[idx];
     words = PS1_P(u32, PS1_P(u32, D_80088EF8[sel])[idx]);
-    node[2] = words[id * 2];
-    node[3] = words[id * 2 + 1] | flag;
-    current_range_start = *(u32 *)((u8 *)CD_CUR() + 8);
-    D_800989BC = current_range_start;
-    current_range_end = *(u32 *)((u8 *)CD_CUR() + 12);
-    Cd_request_tail = PS1_A(node + 4);
-    D_800989C0 = current_range_end;
+    node->arg8 = words[id * 2];
+    node->argC = words[id * 2 + 1] | flag;
+    D_800989B8.start = CD_CUR()->arg8;
+    Cd_request_tail = PS1_A(node + 1);
+    D_800989B8.end = CD_CUR()->argC;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_enqueue_4_id);
-#endif
 
 
 void Cd_enqueue_7(s32 arg0);
