@@ -306,7 +306,7 @@ main, unsigned char) and vary one axis.
     `jtbl_8001124C`..`jtbl_8001134C`, 0x8001124C..0x8001136C; `jtbl_8001136C` goes with the tail), the shift-census entries were split by `tools/absrefs.py --update` (bss 269 + 68 + 76
     = 413, data 42 + 30 + 4 = 76, sdata 28 in the first; the old entry said 415 bss), and the three globals both halves read (`D_80098934`, `D_800B5600`, `D_800B5320`) moved to `include/startscr.h`.
   - Mechanism: `units.main.files: {src/main/game_8005ECE0.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
-  - Unblocked by the cut (not converted here): the START-screen group `func_8005ED9C`, `func_80060C70`, `Start_buster_screen_step`, `func_80060618`.
+  - Unblocked by the cut (not converted here): the START-screen group `Start_choice_list_step`, `func_80060C70`, `Start_buster_screen_step`, `func_80060618`.
 - *D1 amendment, 2026-10-18 (ninth): `src/main/game_8002C794.c` (`func_8002C794`..`func_8002CFA4`, six functions, 0x8002C794..0x8002D004) is compiled at `-G0`, the rest of main
   stays `-G32` (provisional).* Approved by the user (the finding of m7-card-t9zl, put to them after it), adopted in m7-card-t9zm. Evidence, measured on the binary and the C:
   - The shadow-record queue (`func_8002C794`, `func_8002C8CC`, `func_8002CA10` append a 12-byte record, `func_8002CB18` drains it into `func_8002CBDC`) reads and writes the queue length

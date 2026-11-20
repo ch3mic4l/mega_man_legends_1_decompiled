@@ -83,8 +83,8 @@ s32 Start_cancel_check(void);
  * waiting it asks Start_cancel_check (non-zero jumps to sub-step 7) or Start_choice_cycle. Sub-step 3 opens the message for the choice (0x40 to 0x43, anything else by its value; the 0x41 choice
  * looks the player's slot up in the table row D_8008D7EC first), 4 waits for that message's answer and starts the action of the choice (func_8005D9C4, func_80037594, func_8005EBB4,
  * func_8005EBA4) when the answer is 0, 5 and 6 wait until the window closes (6 also plays the sound the choice stored at byte 0xC) and return to sub-step 2, 7 waits for the CD queue and
- * ends the screen by clearing the state word. Always returns 0. The screen is not identified (the choices are items of the START menu), so the name stays. */
-s32 func_8005ED9C(u32 *state_word) {
+ * ends the screen by clearing the state word. Always returns 0. The specific menu choices remain unidentified. */
+s32 Start_choice_list_step(u32 *state_word) {
     u8 *player = D_800B51B0;
 
     switch ((s8)ST(1)) {
@@ -103,11 +103,11 @@ s32 func_8005ED9C(u32 *state_word) {
         break;
     case 2:
         if (D_80098A58 & 0x40000000) {
-            /* u8 kept: widening `pick` to u32/s32 gives 1 differing line (formlint) */
-            u8 pick = D_80098B30;
+            /* u8 kept: widening `answer` to u32/s32 gives 1 differing line (formlint) */
+            u8 answer = D_80098B30;
 
-            ST(4) = pick;
-            if ((pick & 0xFF) != 0xFF) {
+            ST(4) = answer;
+            if ((answer & 0xFF) != 0xFF) {
                 func_8001A008(0x82, 1, 0);
                 D_80098A58 |= 0x4000;
                 ST(1)++;
@@ -133,17 +133,17 @@ s32 func_8005ED9C(u32 *state_word) {
             break;
         case 0x41: {
             /* (s8) kept: without it 44 differing lines (1140 -> 1144 B) (formlint) */
-            s32 slot = (s8)((PL_WORK *)player)->f172;
-            s32 n = D_8008DB08[slot] * 20; /* PS1-layout: the byte offset of the slot's row of D_8008D7EC (20 bytes a row) */
-            u8 *row;
-            u8 *tbl;
+            s32 slot_index = (s8)((PL_WORK *)player)->f172;
+            s32 table_offset = D_8008DB08[slot_index] * 20; /* PS1-layout: the byte offset of the slot's row of D_8008D7EC (20 bytes a row) */
+            u8 *player_row;
+            u8 *list_table;
 
-            row = player + Player_row_offset(slot); /* PS1-layout: per-player words 8 bytes apart */
-            tbl = D_8008D7EC;
-            if ((tbl + n)[(s8)row[0x4F5]] == 0xFF) {
+            player_row = player + Player_row_offset(slot_index); /* PS1-layout: per-player words 8 bytes apart */
+            list_table = D_8008D7EC;
+            if ((list_table + table_offset)[(s8)player_row[0x4F5]] == 0xFF) {
                 func_8005382C(0, START_TEXT, 0x3B);
                 ST(1) += 2;
-            } else if (func_80037604(player, slot) == *(s16 *)(row + 0x4FA)) {
+            } else if (func_80037604(player, slot_index) == *(s16 *)(player_row + 0x4FA)) {
                 func_8005382C(0, START_TEXT, 0x3A);
                 ST(1) += 2;
             } else {
