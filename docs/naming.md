@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80043A8C` | `Projectile_step_homing` | func (proposed) | behaviour: func_800437A8 dispatches slot 1 of D_8008A0D8; uses func_80033F04 to steer toward the target. The existing StgPos view of a local SVECTOR and its fourth halfword need a layout review before renaming. |
 | `0x8002AB70` | `Stg_model_draw_colour_attributes` | func | Behaviour (m7-mainname1 r1). Slot 4 in `D_800898D0`. Projects the model position, selects a list by depth, builds the camera-relative matrix and calls `func_8002AEE4`; the drawer uses supplied colour attributes. |
 | `main 0x800364B0` | kept, proposal `Chase_step_toward_player` | func | Behaviour (m7-mainname1 r1). func_8003648C and stage callers supply the actor and yaw. func_80033F04 steers toward the player, func_80049C54 checks the move, and func_8005EBD4 gates the arrival result. Shared declarations, stage callers and fixtures defer the symbol rename. |
 | `main 0x80036D40` | kept, proposal `Chase_step_toward_object` | func | Behaviour (m7-mainname1 r1). The four-slot caller supplies near-object chase records. The routine steers toward each target, frees the slot on termination, and sets the stored flag on arrival. Shared PC fixtures defer the symbol rename. |

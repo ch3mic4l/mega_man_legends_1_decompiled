@@ -641,19 +641,9 @@ void func_800437F8(u8 *rec) {
 extern s8 D_800B56AE[]; /* not $gp in the asm: size over 32 or unsized */
 void func_80043E00(u8 *rec, s32 flag);
 
-/* Per frame. r = func_80037694(rec, 0). When r is nonzero or the halfword at +0x7C is nonzero:
- * func_80043E00(rec, 0) if r is 0x7FFF, else func_80043E00(rec, 1); then func_80031930(rec),
- * Nearobj_mask_clear(s8 at +0xD) if the byte at +3 is >= 0x80, and return. Otherwise copies +0x1C to
- * +0x34 and +0x14 to +0x2C. When the byte at +0xB (post-incremented) was < func_80037634(D_800B51B0, 1):
- * if the byte at +3 is >= 0x80 and the words +0xBC, +0xC0 are not both zero, d = (halfwords +0xBC..+0xC0 minus
- * +0x14..+0x18), each axis shifted right by 2 when any lies outside -0x687E..0x687E; then VectorNormalS(d) and
- * func_80033F04 on it with constants chosen by the new byte at +0xB (below 4, below 9, else; the else case also clears
- * the mask and zeroes the byte at +3), the result is stored at +0xA4 and the halfwords +0x44..+0x48 = (result
- * D_80097DD4[D_800B56AE[0]]) >> 4; with both words zero it clears the mask and zeroes the byte at +3 instead. Then,
- * whether or not the byte at +3 was >= 0x80, it adds 256 times the halfwords +0x44..+0x48 to the words +0x1C..+0x24,
- * copies the
- * halfwords +0x1E/+0x22/+0x26 to +0x14..+0x18 and +0x90..+0x94, adds 5 to the halfword +0x9A and calls
- * func_80043E78(rec). Otherwise func_80031930(rec), the same mask clear, and return. */
+/* Step 1 of D_8008A0D8. Retires on collision or when the frame limit expires.
+ * Steers toward the tracked target with func_80033F04, integrates the velocity into the
+ * fixed-point position and refreshes the collision probes. Proposed: Projectile_step_homing. */
 void func_80043A8C(u8 *rec) {
     SVECTOR a;
     SVECTOR b;
