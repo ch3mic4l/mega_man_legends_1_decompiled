@@ -315,7 +315,7 @@ void func_80036478(u8 *rec, u8 kind, u32 height) {
     rec[7] = 0; /* PS1-layout */
 }
 
-/* PS1-layout: func_800364B0 on the chase record blk and the actor record obj, with obj's halfword +0x56 as check_arg */
+/* PS1-layout: func_800364B0 on the chase record blk and the actor record obj, with obj's yaw at +0x56. */
 s32 func_8003648C(void *blk, u8 *obj) {
     return func_800364B0(blk, obj, *(s16 *)(obj + 0x56) /* PS1-layout */);
 }
@@ -325,66 +325,66 @@ s32 func_8003648C(void *blk, u8 *obj) {
 extern u8 D_800899AC[], D_800899AD[], D_800899AE[]; /* 4-byte rows per record kind: +0 the first timer, +1 the reload, +2 the activity limit >> 20 (the asm addresses the three bytes as symbols of their own) */
 extern s32 D_80097D0C[3]; /* the three vector words func_80049C54 takes; the real size, not [], keeps the asm's lui/addiu at each call (with [] cc1 keeps the address in s2) */
 
-#define BX(i) (*(s16 *)(blk + (i)))
+#define BX(i) (*(s16 *)(chase + (i)))
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
-#define KIND_ROW(sym) (sym[blk[6] * 4])
+#define KIND_ROW(sym) (sym[chase[6] * 4])
 
 /* One 0x10-byte chase record of the family of func_80036D40 (PS1-layout: +0..+4 position, +6 kind, +7 state, +8..+0xC velocity, +0xE timer, +0xF a signed
- * height step in 16ths) following the actor record obj (word +0x80 below the kind's limit, else the state is cleared and 0 returned). State 0: func_80030628
- * (obj, the player work D_800B51B0, a zero vector, the sign-extended check_arg) with bit 4 of its result set returns 0; otherwise the record starts at obj's position
+ * height step in 16ths) following the actor record (word +0x80 below the kind's limit, else the state is cleared and 0 returned). State 0: func_80030628
+ * (actor, the player work D_800B51B0, a zero vector, the sign-extended actor_yaw) with bit 4 of its result set returns 0; otherwise the record starts at the actor's position
  * (y plus 16 times the signed +0xF) in state 1 with the velocity player position - record position and the first timer of the kind's row. State 1: the vector
- * to the player position (an axis delta beyond +-0x6782 clears the state) is normalised, func_80033F04 steers the velocity (0x165, 0xFF069DA), the position moves by
+ * to the player position (an axis delta beyond +-0x687E clears the state) is normalised, func_80033F04 steers the velocity (0x165, 0xFF069DA), the position moves by
  * 25/1024 of it, func_80049C54 checks the move (twice, the second time at the half step; a failure clears the state), the timer counts down (zero clears the state);
  * with the position within 100 of the player's on every axis the record goes to state 2 (the kind's reload as timer; sound 0x9C when scratchpad 0x75 is 2) and the
  * result is func_8005EBD4() < 1, else 0 with the state kept. State 2: func_8005EBD4() above 0 clears timer and state; otherwise func_8005D4C0() and func_80030628
  * with a vector of nines: bit 4 set counts the timer down (zero clears the state, else 1 is returned), bit 4 clear reloads the timer and returns 1.
- * Called through func_8003648C with the actor's halfword +0x56 as check_arg. The name stays func_: what the chasing record stands for in the game (a shot, a
+ * Called by func_8003648C and stage code with the actor's yaw at +0x56. The name stays func_: what the chasing record stands for in the game (a shot, a
  * pickup drawn to the player) is not known, nor what func_8005EBD4 decides on arrival. */
-s32 func_800364B0(u8 *blk, u8 *obj, s32 check_arg) {
-    SVECTOR step, dir, target; /* step: the steered velocity, then the move (also the offset vector func_80030628 takes); dir: the normalised direction, then the half-step point */
+s32 func_800364B0(u8 *chase, u8 *actor, s32 actor_yaw) {
+    SVECTOR step, dir, player_pos; /* step: the steered velocity, then the move (also the offset vector func_80030628 takes); dir: the normalised direction, then the half-step point */
     VECTOR delta;
     s32 state;
 
-    if (!(*(u32 *)(obj + 0x80) < ((u32)KIND_ROW(D_800899AE) << 20))) { /* PS1-layout */
+    if (!(*(u32 *)(actor + 0x80) < ((u32)KIND_ROW(D_800899AE) << 20))) { /* PS1-layout */
     clear:
-        blk[7] = 0;
+        chase[7] = 0; /* PS1-layout */
     } else {
-        state = blk[7]; /* PS1-layout */
+        state = chase[7]; /* PS1-layout */
         switch (state) {
         case 0:
         default:
             step.vz = 0;
             step.vy = 0;
             step.vx = 0;
-            if (func_80030628(obj, D_800B51B0, &step, &delta, (s16)check_arg) & 0x10) {
+            if (func_80030628(actor, D_800B51B0, &step, &delta, (s16)actor_yaw) & 0x10) {
                 return 0;
             }
-            blk[7] = 1; /* PS1-layout */
-            BX(0) = *(u16 *)(obj + 0x14); /* PS1-layout */
-            BX(2) = *(u16 *)(obj + 0x16) + ((u32)(s8)blk[0xF] << 4); /* PS1-layout */
-            BX(4) = *(u16 *)(obj + 0x18); /* PS1-layout */
+            chase[7] = 1; /* PS1-layout */
+            BX(0) = *(u16 *)(actor + 0x14); /* PS1-layout */
+            BX(2) = *(u16 *)(actor + 0x16) + ((u32)(s8)chase[0xF] << 4); /* PS1-layout */
+            BX(4) = *(u16 *)(actor + 0x18); /* PS1-layout */
             BX(8) = D_800B51C4[0] - BX(0);
             BX(0xA) = D_800B51C6[0] - BX(2);
             BX(0xC) = D_800B51C8[0] - BX(4);
-            blk[0xE] = KIND_ROW(D_800899AC); /* PS1-layout */
+            chase[0xE] = KIND_ROW(D_800899AC); /* PS1-layout */
             break;
         case 1:
-            target = *(SVECTOR *)D_800B51C4; /* PS1-layout: the player's x, y, z and the pad halfword, copied as two words */
-            delta.vx = target.vx - BX(0);
+            player_pos = *(SVECTOR *)D_800B51C4; /* PS1-layout: the player's x, y, z and the pad halfword, copied as two words */
+            delta.vx = player_pos.vx - BX(0);
             if ((u32)(delta.vx + 0x687E) > 0xD0FC) {
                 goto clear;
             }
-            delta.vy = target.vy - BX(2);
+            delta.vy = player_pos.vy - BX(2);
             if ((u32)(delta.vy + 0x687E) > 0xD0FC) {
                 goto clear;
             }
-            delta.vz = target.vz - BX(4);
+            delta.vz = player_pos.vz - BX(4);
             if ((u32)(delta.vz + 0x687E) > 0xD0FC) {
                 goto clear;
             }
             /* PS1-layout: the record's raw byte offsets */
             VectorNormalS(&delta, &dir);
-            func_80033F04(&step, &dir, (SVECTOR *)(blk + 8), 0x165, 0xFF069DA);
+            func_80033F04(&step, &dir, (SVECTOR *)(chase + 8), 0x165, 0xFF069DA);
             BX(8) = step.vx;
             BX(0xA) = step.vy;
             BX(0xC) = step.vz;
@@ -397,7 +397,7 @@ s32 func_800364B0(u8 *blk, u8 *obj, s32 check_arg) {
             BX(0) = (u16)dir.vx + step.vx;
             BX(2) = (u16)dir.vy + step.vy;
             BX(4) = (u16)dir.vz + step.vz;
-            if (func_80049C54((u8 *)blk, (u8 *)blk, D_80097D0C, 0xFFFF) != 0) {
+            if (func_80049C54((u8 *)chase, (u8 *)chase, D_80097D0C, 0xFFFF) != 0) {
                 goto clear;
             }
             dir.vx = (u16)dir.vx + (step.vx >> 1);
@@ -406,43 +406,43 @@ s32 func_800364B0(u8 *blk, u8 *obj, s32 check_arg) {
             if (func_80049C54((u8 *)&dir, (u8 *)&dir, D_80097D0C, 0xFFFF) != 0) {
                 goto clear;
             }
-            blk[0xE]--;
-            if (blk[0xE] == 0) {
+            chase[0xE]--; /* PS1-layout */
+            if (chase[0xE] == 0) { /* PS1-layout */
                 goto clear;
             }
-            if ((u16)(BX(0) - target.vx + 0x64) >= 0xC8) {
+            if ((u16)(BX(0) - player_pos.vx + 0x64) >= 0xC8) {
                 return 0;
             }
-            if ((u16)(BX(2) - target.vy + 0x64) >= 0xC8) {
+            if ((u16)(BX(2) - player_pos.vy + 0x64) >= 0xC8) {
                 return 0;
             }
-            if ((u16)(BX(4) - target.vz + 0x64) >= 0xC8) {
+            if ((u16)(BX(4) - player_pos.vz + 0x64) >= 0xC8) {
                 return 0;
             }
             if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) == 2) {
                 func_8001A008(0x9C, 0, 0);
             }
-            blk[7] = 2;
-            blk[0xE] = KIND_ROW(D_800899AD); /* PS1-layout */
+            chase[7] = 2; /* PS1-layout */
+            chase[0xE] = KIND_ROW(D_800899AD); /* PS1-layout */
             return func_8005EBD4() < 1;
         case 2:
             if (func_8005EBD4() > 0) {
-                blk[0xE] = 0;
-                blk[7] = 0;
+                chase[0xE] = 0; /* PS1-layout */
+                chase[7] = 0; /* PS1-layout */
                 return 0;
             }
             func_8005D4C0();
             step.vz = 9;
             step.vy = 9;
             step.vx = 9;
-            if (func_80030628(obj, D_800B51B0, &step, &delta, (s16)check_arg) & 0x10) {
-                blk[0xE]--;
-                if (blk[0xE] == 0) {
+            if (func_80030628(actor, D_800B51B0, &step, &delta, (s16)actor_yaw) & 0x10) {
+                chase[0xE]--; /* PS1-layout */
+                if (chase[0xE] == 0) { /* PS1-layout */
                     goto clear;
                 }
                 return 1;
             }
-            blk[0xE] = KIND_ROW(D_800899AD); /* PS1-layout */
+            chase[0xE] = KIND_ROW(D_800899AD); /* PS1-layout */
             return 1;
         }
     }
@@ -601,7 +601,7 @@ void Nearobj_list_add(u32 id, u32 addr) {
 extern s32 D_800A39F0[], D_800A39F4[], D_800A39F8[], D_800B5206[]; /* D_800B5206: a halfword (the [] link) */
 extern s32 D_80097D18[3]; /* the same kind of vector as D_80097D0C, sized for the same reason */
 
-#define BX(i) (*(s16 *)(blk + (i)))
+#define BX(i) (*(s16 *)(chase + (i)))
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
 
 /* One 0x14-byte chase record (PS1-layout: +0..+4 position, +6 object id, +7 state, +8..+0xC velocity, +0xE timer, +0xF flag, +0x10 the address
@@ -609,32 +609,32 @@ extern s32 D_80097D18[3]; /* the same kind of vector as D_80097D0C, sized for th
  * the slot; one whose word +0x80 is above 0x2EFFFFF frees it too, resetting the state. State 0: when func_8003081C reports bit 1 for the
  * object's position seen from the scratch camera vectors and the object is flagged (+6 bit 7) or has a +1 byte of 0x60 or more, the record starts
  * at the player's position (x, y - 0x64, z; the player record D_800B51B0 +0x14) in state 1 with a velocity toward the object (timer 0x32) or,
- * with the flag byte +0xF clear, straight up (timer 0xF). State 1: the vector to the object (an axis delta beyond +-0x6782 frees the slot) is
+ * with the flag byte +0xF clear, straight up (timer 0xF). State 1: the vector to the object (an axis delta beyond +-0x687E frees the slot) is
  * normalised, func_80033F04 steers the velocity (0x424, 0xF746EA4), the position moves by 25/1024 of it, func_80049C54 checks the move (twice,
  * the second time at the half step); a failure or an exhausted timer frees the slot; when the position is within 100 of the object on all axes
  * the slot is freed and bit 0 of the word at +4 of the stored address is set. Returns 1 only in that last case. The caller (the near-object
  * picker above) runs it on four records each time. The name stays func_: what the record stands for and what the flag bit means are not known. */
-s32 func_80036D40(u8 *blk) {
+s32 func_80036D40(u8 *chase) {
     u8 *obj;
-    PL_WORK *pl;
-    s32 id;
-    SVECTOR step, dir, target; /* step: the steered velocity, then the move (first the nines vector func_8003081C takes); dir: the camera point, the normalised direction, then the half-step point */
+    PL_WORK *player;
+    s32 object_id;
+    SVECTOR step, dir, object_pos; /* step: the steered velocity, then the move (first the nines vector func_8003081C takes); dir: the camera point, the normalised direction, then the half-step point */
     VECTOR delta;
 
-    id = blk[6];
-    if (id == 0) {
+    object_id = chase[6]; /* PS1-layout */
+    if (object_id == 0) {
         return 0;
     }
-    obj = func_80036294(id);
+    obj = func_80036294(object_id);
     if (*(s8 *)obj == 0) {
         goto free_id;
     }
-    pl = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)D_800B51B0;
     if (*(u32 *)(obj + 0x80) > 0x2EFFFFF) {
         goto free_all;
     }
     /* PS1-layout: the record's raw byte offsets */
-    switch (blk[7]) { /* PS1-layout: the state byte */
+    switch (chase[7]) { /* PS1-layout: the state byte */
     case 0:
     default:
         step.vz = 9;
@@ -649,41 +649,41 @@ s32 func_80036D40(u8 *blk) {
         if ((obj[6] & 0x80) == 0 && obj[1] < 0x60) {
             return 0;
         }
-        blk[7] = 1;
-        BX(0) = pl->pos.x;
-        BX(2) = pl->pos.y - 0x64;
-        BX(4) = pl->pos.z;
-        if (*(s8 *)(blk + 0xF) != 0) {
+        chase[7] = 1; /* PS1-layout */
+        BX(0) = player->pos.x;
+        BX(2) = player->pos.y - 0x64;
+        BX(4) = player->pos.z;
+        if (*(s8 *)(chase + 0xF) != 0) { /* PS1-layout */
             BX(8) = OBJ_POS(0) - BX(0);
             BX(0xA) = OBJ_POS(2) - BX(2);
             BX(0xC) = OBJ_POS(4) - BX(4);
-            blk[0xE] = 0x32;
+            chase[0xE] = 0x32; /* PS1-layout */
         } else {
             BX(0xA) = -0x1000;
             BX(8) = 0;
             BX(0xC) = 0;
-            blk[0xE] = 0xF;
+            chase[0xE] = 0xF; /* PS1-layout */
         }
         return 0;
     case 1:
         break;
     }
-    target = *(SVECTOR *)(obj + 0x14); /* PS1-layout */
-    delta.vx = target.vx - BX(0);
+    object_pos = *(SVECTOR *)(obj + 0x14); /* PS1-layout */
+    delta.vx = object_pos.vx - BX(0);
     if ((u32)(delta.vx + 0x687E) > 0xD0FC) {
         goto free_all;
     }
-    delta.vy = target.vy - BX(2);
+    delta.vy = object_pos.vy - BX(2);
     if ((u32)(delta.vy + 0x687E) > 0xD0FC) {
         goto free_all;
     }
-    delta.vz = target.vz - BX(4);
+    delta.vz = object_pos.vz - BX(4);
     if ((u32)(delta.vz + 0x687E) > 0xD0FC) {
         goto free_all;
     }
     /* PS1-layout: the record's raw byte offsets */
     VectorNormalS(&delta, &dir);
-    func_80033F04(&step, &dir, (SVECTOR *)(blk + 8), 0x424, 0xF746EA4);
+    func_80033F04(&step, &dir, (SVECTOR *)(chase + 8), 0x424, 0xF746EA4);
     BX(8) = step.vx;
     BX(0xA) = step.vy;
     BX(0xC) = step.vz;
@@ -696,7 +696,7 @@ s32 func_80036D40(u8 *blk) {
     BX(0) = (u16)dir.vx + step.vx;
     BX(2) = (u16)dir.vy + step.vy;
     BX(4) = (u16)dir.vz + step.vz;
-    if (func_80049C54((u8 *)blk, (u8 *)blk, D_80097D18, 0xFFFF) != 0) {
+    if (func_80049C54((u8 *)chase, (u8 *)chase, D_80097D18, 0xFFFF) != 0) {
         goto free_all;
     }
     dir.vx = (u16)dir.vx + (step.vx >> 1);
@@ -705,29 +705,29 @@ s32 func_80036D40(u8 *blk) {
     if (func_80049C54((u8 *)&dir, (u8 *)&dir, D_80097D18, 0xFFFF) != 0) {
         goto free_all;
     }
-    blk[0xE]--;
-    if (blk[0xE] == 0) {
+    chase[0xE]--; /* PS1-layout */
+    if (chase[0xE] == 0) { /* PS1-layout */
     free_all:
-        blk[7] = 0; /* PS1-layout */
+        chase[7] = 0; /* PS1-layout */
     free_id:
-        blk[6] = 0; /* PS1-layout */
+        chase[6] = 0; /* PS1-layout */
         D_80098560--;
         return 0;
     }
-    if ((u16)(BX(0) - target.vx + 0x64) < 0xC8 && (u16)(BX(2) - target.vy + 0x64) < 0xC8) {
-        if ((u16)(BX(4) - target.vz + 0x64) < 0xC8) {
-            u32 *w = PS1_KUSEG_P(u32, *(u32 *)(blk + 0x10)); /* PS1-layout; Nearobj_list_add stored the address masked with 0x7FFFFF */
-            s32 cnt;
+    if ((u16)(BX(0) - object_pos.vx + 0x64) < 0xC8 && (u16)(BX(2) - object_pos.vy + 0x64) < 0xC8) {
+        if ((u16)(BX(4) - object_pos.vz + 0x64) < 0xC8) {
+            u32 *flag_words = PS1_KUSEG_P(u32, *(u32 *)(chase + 0x10)); /* PS1-layout; Nearobj_list_add stored the address masked with 0x7FFFFF */
+            s32 remaining;
             u32 flags;
 
-            blk[7] = 0;
-            blk[6] = 0;
-            cnt = D_80098560;
-            flags = w[1]; /* both loads come before the counter's store (w + 4 can be the counter) */
-            PS1_ORDER();  /* the host compiler would move the load of w[1] below the store: it takes w for no alias of the named counter */
-            D_80098560 = cnt - 1;
+            chase[7] = 0; /* PS1-layout */
+            chase[6] = 0; /* PS1-layout */
+            remaining = D_80098560;
+            flags = flag_words[1]; /* both loads come before the counter's store (flag_words + 4 can be the counter) */
+            PS1_ORDER();  /* the host compiler would move the load of flag_words[1] below the store: it takes flag_words for no alias of the named counter */
+            D_80098560 = remaining - 1;
             PS1_ORDER();
-            w[1] = flags | 1;
+            flag_words[1] = flags | 1;
             return 1;
         }
     }
