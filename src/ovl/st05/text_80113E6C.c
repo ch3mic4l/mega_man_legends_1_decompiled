@@ -1201,7 +1201,7 @@ move:
         break;
     case 4:
 wait:
-        route->timer = (u16)route->timer - 1;
+        route->timer = (u16)route->timer - 1; /* the test reloads the stored halfword: a cached local of its type gives 3 differing lines */
         if (route->timer < 0) {
             rec->f09 = 5;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
@@ -1304,7 +1304,7 @@ move:
         break;
     case 4:
 wait:
-        route->timer = (u16)route->timer - 1;
+        route->timer = (u16)route->timer - 1; /* the test reloads the stored halfword: a cached local of its type gives 3 differing lines */
         if (route->timer < 0) {
             rec->f09 = 5;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
