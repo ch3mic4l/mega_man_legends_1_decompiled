@@ -151,7 +151,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_8004ECD0` | `game_800485E4.c` | 704 | 77 mainretry4 | mainretry4,mainretry3 | clip-edge registers | - | n | excluded: regalloc dead end |
 | `func_80052B04` | `game_800485E4.c` | 1620 | 79 mainuntried3 | mainuntried3,lane6 | cc1 keeps addresses of 0xC4/0xC2 in registers | - | n | excluded: regalloc dead end |
 | `func_80035C90` | `game_800358F0.c` | 988 | 80 lines | lane4k,maintwelfth1,mainbig4 | frame 0xA8 vs 0x78 only with pad locals | - | n | excluded: pad locals device |
-| `func_80047EC8` | `game_80047318.c` | 928 | 81 (mainretry4) | mainretry4,mainbig4,mainasm3,lane4h | address and trig registers remain | - | y | excluded: regalloc |
+| `Effect_draw_radial_lines` | `game_80047318.c` | 928 | 81 (mainretry4) | mainretry4,mainbig4,mainasm3,lane4h | address and trig registers remain | - | y | excluded: regalloc |
 | `func_80018BB8` | `game_80017618.c` | 1624 | 85-162 (lane6) | lane6 | register choice in draw loops | - | n | excluded: regalloc dead end |
 | `func_8002AEE4` | `game_800203A8.c` | 996 | 86 device form (mainretry5) | mainretry5,maintwelfth1,mainbig4 | GTE loads, packet stores, hoisted constants, frame 0x18 vs 0x10 | - | n | excluded: parked constants / frame, no ruling |
 | `func_8004EF90` | `game_800485E4.c` | 448 | 87 mainretry5 | mainretry5,mainretry4 | offsets hoisted up front (not R7), registers | - | y | excluded: scheduling/regalloc, not R7 |

@@ -127,7 +127,7 @@ serially on eight cores, with automatic placement. Every collector returned 0 an
 | 51 | `st19:func_8010ABC0` | retry37b |
 | 52 | `main:func_8003A918` | retry37b |
 | 55 | `main:func_80037FB4` | retry37b |
-| 56 | `main:func_80047EC8` | retry37b |
+| 56 | `main:Effect_draw_radial_lines` | retry37b |
 | 58 | `main:func_8006430C` | retry37b |
 | 61 | `st1d:func_80111D78` | retry37b |
 | 63 | `main:func_80034EB8` | retry37b |

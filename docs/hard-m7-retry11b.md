@@ -130,7 +130,7 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 | `main/game_800485E4` | `func_8004ECD0` | 77 lines, score 2360, 704/704 B | Unchanged FUNCTIONAL: clip-edge registers; excluded: regalloc dead end. |
 | `main/game_8002D004` | `func_8002D50C` | 78 lines, score 1884, 1176/1172 B | Unchanged FUNCTIONAL: unwritten vector halves; over 1000 B; excluded: size and setting gap. |
 | `main/game_800485E4` | `func_8005ACA8` | 78 lines, score 1635, 1964/1964 B | Unchanged FUNCTIONAL: absolute scalar vs gp-relative; excluded: D1 gp-relative gap. |
-| `main/game_80047318` | `func_80047EC8` | 79 lines, score 3785, 924/928 B | Unchanged FUNCTIONAL: address and trig registers remain; excluded: regalloc. |
+| `main/game_80047318` | `Effect_draw_radial_lines` | 79 lines, score 3785, 924/928 B | Unchanged FUNCTIONAL: address and trig registers remain; excluded: regalloc. |
 | `main/game_800485E4` | `func_80052B04` | 79 lines, score 1126, 1620/1620 B | Additional named FUNCTIONAL in assigned main file; inspect original frame evidence. |
 | `main/game_800485E4` | `func_8004EF90` | 87 lines, score 4895, 428/448 B | Unchanged FUNCTIONAL: offsets hoisted up front (not R7), registers; excluded: scheduling/regalloc, not R7. |
 | `main/game_800485E4` | `func_800497CC` | 87 lines, score 1097, 1120/1112 B | Unchanged FUNCTIONAL: register roles differ; excluded: regalloc dead end. |

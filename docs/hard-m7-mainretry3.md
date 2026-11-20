@@ -161,7 +161,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `StgFx_refill_spray_entries` | `main/game_80043F34` | 131 | 208 / 528 | `hard-m7-functd7.md:41` | excluded: D1: -G boundary (docs/hard-m7-functd7.md:41) |
 | `func_80047354` | `main/game_80047318` | 204 | 668 / 848 | `hard-m7-mainbig4.md:24` | eligible |
 | `func_800477A0` | `main/game_80047318` | 261 | 680 / 1064 | `hard-m7-mainbig3.md:18` | excluded: over 1,000 B |
-| `func_80047EC8` | `main/game_80047318` | 128 | 860 / 928 | `hard-m7-mainbig4.md:25` | eligible |
+| `Effect_draw_radial_lines` | `main/game_80047318` | 128 | 860 / 928 | `hard-m7-mainbig4.md:25` | eligible |
 | `func_80048EA4` | `main/game_800485E4` | 87 | 940 / 872 | `hard-m7-maintwentyfirst1.md:8` | eligible |
 | `func_8004920C` | `main/game_800485E4` | 84 | 596 / 572 | `hard.md:691` | eligible |
 | `func_80049470` | `main/game_800485E4` | 116 | 780 / 764 | `hard-m7-maintwentyfirst1.md:7` | eligible |
@@ -374,7 +374,7 @@ No compiler setting, real signature, or excluded function is changed.
 | 66 | `func_8004FF14` | 120 | 768 / 724 |
 | 67 | `func_8002D9A0` | 125 | 824 / 740 |
 | 68 | `func_80040818` | 125 | 760 / 724 |
-| 69 | `func_80047EC8` | 128 | 860 / 928 |
+| 69 | `Effect_draw_radial_lines` | 128 | 860 / 928 |
 | 70 | `func_8004EA10` | 134 | 660 / 704 |
 | 71 | `func_8003A918` | 136 | 724 / 780 |
 | 72 | `func_8003606C` | 138 | 212 / 552 |
@@ -422,7 +422,7 @@ The device-bound launch-pitch function is excluded; the remaining eligible funct
 | 26 | `func_8004FF14` | 120 | 768 / 724 |
 | 27 | `func_8002D9A0` | 125 | 824 / 740 |
 | 28 | `func_80040818` | 125 | 760 / 724 |
-| 29 | `func_80047EC8` | 128 | 860 / 928 |
+| 29 | `Effect_draw_radial_lines` | 128 | 860 / 928 |
 | 30 | `func_8004EA10` | 134 | 660 / 704 |
 | 31 | `func_8003A918` | 136 | 724 / 780 |
 | 32 | `func_8003606C` | 138 | 212 / 552 |

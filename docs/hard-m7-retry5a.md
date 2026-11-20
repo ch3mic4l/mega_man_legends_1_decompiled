@@ -54,7 +54,7 @@ Figures below are the unmodified base's `--nonmatching --context 0` display afte
 | `main/game_80031618` | `func_80031F84` | 13 differing lines (score 96) | Unchanged FUNCTIONAL. Prologue save order / zero result scheduling; refused empty-arm or unset-local forms not repeated. |
 | `main/game_80047318` | `func_80047354` | 153 differing lines, size 768 vs 848 bytes (score 9548) | Unchanged FUNCTIONAL. Second-switch tail merging; no newly opened form. |
 | `main/game_80047318` | `func_800477A0` | 88 differing lines (score 3270) | Unchanged FUNCTIONAL. Typed forms already tried; register/branch differences remain. |
-| `main/game_80047318` | `func_80047EC8` | 79 differing lines, size 924 vs 928 bytes (score 3785) | Unchanged FUNCTIONAL. Address / trigonometric register allocation remains. |
+| `main/game_80047318` | `Effect_draw_radial_lines` | 79 differing lines, size 924 vs 928 bytes (score 3785) | Unchanged FUNCTIONAL. Address / trigonometric register allocation remains. |
 | `main/game_80063BA8` | `func_80063BC8` | 5 differing lines, size 100 vs 104 bytes (score 125) | Unchanged FUNCTIONAL. Matching negative subscript precedes the array object: refused UB. |
 | `main/game_80063BA8` | `func_80063C30` | 31 differing lines (score 823) | Unchanged FUNCTIONAL. No frame gap in the current body; early global read and pointers across calls remain. |
 
