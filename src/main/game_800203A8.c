@@ -2796,11 +2796,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80025900);
  * Its caller path is not identified. Proposed: Model_emit_grid. */
 #ifdef NON_MATCHING
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-/* FUNCTIONAL: asm-identical to func_8002466C; vector padding is zeroed
- * rather than reading the original's unwritten stack halfwords. */
+/* FUNCTIONAL: asm-identical to func_8002466C; equivalence test in src/pc/functest/func_8002626C.c. */
 u32 func_8002626C(void) {
     SplitWork *work = SPAD(0x100);
-    s16 vectors[12]; /* V0 at 0, V1 at 4, V2 at 8 (halfword indices); the pad halves 3, 7, 11 are zeroed (the GTE ignores a VZ word's upper half) */
+    /* VZ0..VZ2 take only the low half of each Z word, leaving halfwords 3, 7 and 11 unused. */
+    s16 vectors[12];
     s32 clip_area;
     s32 corner_ax, corner_ay, corner_az, corner_bx, corner_by, corner_bz, corner_cx, corner_cy, corner_cz, corner_dx, corner_dy, corner_dz;
     s32 left_x, left_y, left_z, right_x, right_y, right_z;
@@ -2811,7 +2811,6 @@ u32 func_8002626C(void) {
     u32 corner0, index0, index1, index2;
     u32 *prim;
 
-    vectors[3] = vectors[7] = vectors[11] = 0; /* the original leaves the pad halves as they were on the stack */
     *(u32 *)SPAD(0x150) = *(u32 *)SPAD(0x154) & 0xF7FFFFFF;
     corner_ax = *(s16 *)SPAD(0x198);
     corner_ay = *(s16 *)SPAD(0x19A);
@@ -2906,10 +2905,11 @@ u32 func_8002626C(void) {
         prim[9] = work->uv[index2];
     }
     last_prim = last_quad;
-    for (list_offset = 16; list_offset < 28; list_offset += 3) {
+    for (list_offset = 16; list_offset < 28;) {
         index0 = indices[list_offset];
         index1 = indices[list_offset + 1];
         index2 = indices[list_offset + 2];
+        list_offset += 3;
         gte_mtc2_sxy3(work->sxy[index0], work->sxy[index1], work->sxy[index2]);
         gte_ld_wait();
         gte_nclip();
