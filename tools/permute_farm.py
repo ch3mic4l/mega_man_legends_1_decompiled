@@ -12,7 +12,8 @@ output written ...`. `--out DIR` puts the answer in DIR instead (default: the pr
 
 What goes where (user's decisions of 2026-10-23, as `functest_farm.py`): the run's files (the four package files, the job script) are in a folder of their own on
 the container, `<runs dir>/pf-<token>/` (default /farm/home/chris/ftruns), made for this run and deleted, with the check that it is gone, on every exit path
-(success, error, Ctrl-C, SIGTERM). The compilers, maspsx, the permuter and its venv are the game-free toolchain folder `/farm/home/chris/mml` (built by
+(success, error, Ctrl-C, SIGTERM; a signal after the job ended `done` first fetches its result, else keeps the folder for `--collect` and exits 2,
+not `cancelled`). The compilers, maspsx, the permuter and its venv are the game-free toolchain folder `/farm/home/chris/mml` (built by
 `.team/swarm-next/permfarm3.sh cluster-setup` / `permfarm.sh cluster-setup`); this tool compares the hashes of maspsx and the permuter with this tree's first and
 refuses (exit 2) when they differ. Nothing is stored on the container's own disk. The package holds game code (target.o), so it lives only on the farm NFS.
 
@@ -225,6 +226,8 @@ class Run:
         self.created = False
         self.submitting = False
         self.keep = False                   # the job ended but its results could not be fetched: the run folders stay for `--collect`
+        self.job = None                     # the id of the job this run submitted last (rescue() after a signal)
+        self.kept_done = False              # a signal came after that job ended `done` and its result could not be fetched: the folders stay
         self.where = a.where                # what the submit says (`any`, `nfs`, `local`); `any` becomes `nfs` when the node cannot be used
         self.node = None                    # the ff.Node whose copy of the folder this run uses (None: the lab machines only)
         self.node_cwd = self.node_tool = None
@@ -467,6 +470,40 @@ class Run:
             raise ff.FarmError(f"cannot fetch the results: {cwd}/pkg is {'empty' if got == {} else 'gone'}")
         return got
 
+    def rescue(self, dest):
+        """After a signal (Cancelled): the result of a job that already ended `done` (the signal came while this client waited for its end or fetched it)
+        is never deleted by cleanup(). Fetched into `dest` when it can be ({name: bytes} returned, the run then ends as a success); else the run folders
+        are kept for `--collect` (`kept_done`) and the exit says so instead of `cancelled`. None for a job still active or ended another way (cancelled
+        by cleanup() as before), and when no job was submitted."""
+        if not self.job:
+            return None
+        remotes = [self.rem] + ([self.node.rem] if self.node else [])
+        was = [r.cancellable for r in remotes]
+        for r in remotes:
+            r.cancellable = False
+        try:
+            try:
+                rec = self.record(self.job)
+            except ff.FarmError as e:
+                self.keep = self.kept_done = True       # unknown: it may have ended done; the folders stay (they expire after RESULT_KEEP_SECS)
+                self.say(f"interrupted; job {self.job}'s record cannot be read ({e}): its run folder stays for `--collect`: {collect_line(self.a, self.job)}")
+                return None
+            if rec.get("state") != "done":
+                return None
+            try:
+                got = self.fetch(dest, node=bool(self.node) and rec.get("node") == self.node.name)
+            except ff.FarmError:
+                got = {}
+            if "job.txt" in got:
+                self.say(f"interrupted after job {self.job} ended done: its result was fetched")
+                return got
+            self.keep = self.kept_done = True
+            self.say(f"interrupted after job {self.job} ended done; its result could not be fetched: the run folder stays for `--collect`: {collect_line(self.a, self.job)}")
+            return None
+        finally:
+            for r, c in zip(remotes, was):
+                r.cancellable = c
+
     def cleanup(self):
         """Cancel this run's active job, delete the run folder, check it is gone. Returns a list of problems."""
         problems = []
@@ -587,7 +624,7 @@ class Run:
         self.expire_stale()
         self.stage()
         mem = a.mem
-        job = self.submit(1, mem)
+        job = self.job = self.submit(1, mem)
         self.note_job(job, 1)
         self.say(f"job {job} submitted ({a.cores} cores, {mem}, {self.seconds} s); waiting")
         self.say(f"collect it later, even if this client is gone: {collect_line(a, job)}")
@@ -606,7 +643,7 @@ class Run:
                     raise ff.FarmError(f"cannot clear {cwd}/pkg for the retry (exit {rc}: {(err or out).strip()[:120]}): no retry")
             if self.hard_end - time.monotonic() < self.seconds:
                 raise ff.FarmError(f"job {job} {rec.get('state', 'ended')} ({reason[:100] or 'no reason'}) and the run budget has {max(0, int(self.hard_end - time.monotonic()))} s left, less than --time {self.seconds} s: no retry")
-            job = self.submit(2, mem)
+            job = self.job = self.submit(2, mem)
             self.note_job(job, 2)
             self.say(f"resubmitted once: job {job}, {mem}; collect it later: {collect_line(a, job)}")
             if self.wait(job) != 0:
@@ -1004,6 +1041,9 @@ def main(argv=None, root=ROOT):
             code = 0
         except ff.Cancelled:
             code = 130
+            got = run.rescue(dest) or {}
+            if got:
+                code = 0                    # the job had ended done: its result is in `dest`, reported as a normal end
         except ff.FarmError as e:
             print(f"permute_farm: {e}", file=sys.stderr)
         finally:
@@ -1013,6 +1053,9 @@ def main(argv=None, root=ROOT):
     if problems:
         if code == 130:
             print("permute_farm: interrupted, and NOT everything was cleaned up (see above); exit 2", file=sys.stderr)
+        return 2
+    if code == 130 and run.kept_done:
+        print(f"permute_farm: interrupted; job {run.job}'s run folder is kept for `--collect` (its job ended done, or its record could not be read): not cancelled; exit 2", file=sys.stderr)
         return 2
     if code == 130:
         print("permute_farm: cancelled", file=sys.stderr)

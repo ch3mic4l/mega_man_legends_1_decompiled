@@ -25,12 +25,16 @@ folder, the attempts, a note and the attempt folder. States: `pending`, `running
 Resumable: a rerun skips `done` rows and rows out of attempts. A `running` row from a sweep that died (kill -9) is adopted: its client, still
 alive in its own session, is watched through its log until it ends; a client that is gone leaves its log: the result line decides, else the
 recorded job is collected (`permute_farm.py --collect JOB --out <result>`: `partial` = no job.txt yet, asked again while the farm shows the job
-active, settled from the partial package once it ended; gone and ended = `failed`, run again; exit 2 = no answer: the job id stays, asked again). A
-row recorded without its pid (the sweep died at the launch) has its gated client stopped and runs again in a new folder.
+active, settled from the partial package once it ended; gone and ended = `failed`, run again; exit 2, or a farm status that cannot be read = no
+answer: the job id stays, asked again, at most `--collect-tries` times). A client is known by its exact argv (`[gate] [nice -n 10] python CLIENT ...
+--workdir ATTEMPT`, a relative `--workdir` of an older launcher resolved against the process's cwd) and this user's uid, never by a substring. A
+row recorded without its pid (the sweep died at the launch) has its gated client stopped (only that exact gate, pinned by its start time and a
+pidfd; other processes that name the folder are reported and left alone) and runs again in a new folder.
 
 Safe to stop: SIGINT/SIGTERM stops new launches and sends SIGTERM to every client (each cancels its own job and deletes its folders); a client
 that ends without a confirmed cleanup, or one adopted job, is cancelled here (`farm cancel --wait --timeout 60 ID`, then `farm status` must show
-it `cancelled`: `stopped`); a job that ended another way first is
+it `cancelled`: `stopped`); a client whose job had already ended done fetches its result (`done`) or keeps its folder (not `cancelled`); a job that
+ended another way first is
 left `running` with its id for the next run to collect. A row whose job could not be confirmed ended stays `running` with its job id (the ledger keeps it until a terminal state), and the
 exit is 2. `--status` prints the counts per state, the hits and the active jobs.
 
@@ -219,47 +223,142 @@ def legacy_workdir(base, row):
     return Path(base) / re.sub(r"[^A-Za-z0-9_.-]", "_", row)
 
 
-def marker(work):
-    """What a client's command line holds: its folder as a whole argument (`.../a1` never matches `.../a10`)."""
-    return f"{work} "
+PROC = Path("/proc")     # the process table (tests point it at a fake one)
 
 
-def find_pids(work):
-    """Live processes whose command line holds the folder `work` (a launch gate or its client)."""
-    out, mark = [], marker(work)
-    for d in Path("/proc").iterdir():
+def proc_argv(pid):
+    """The argument list of `pid` (its NUL-separated /proc cmdline, never flattened), or None when it cannot be read."""
+    try:
+        raw = (PROC / str(int(pid)) / "cmdline").read_bytes()
+    except (OSError, ValueError):
+        return None
+    if not raw:
+        return None
+    return [x.decode("utf-8", "surrogateescape") for x in raw.removesuffix(b"\0").split(b"\0")]
+
+
+def proc_ident(pid):
+    """(real uid, start time in clock ticks) of `pid`, or None when it is gone: the pair pins one process (a reused pid has another start time)."""
+    try:
+        status = (PROC / str(int(pid)) / "status").read_text(errors="replace")
+        stat = (PROC / str(int(pid)) / "stat").read_text(errors="replace")
+    except (OSError, ValueError):
+        return None
+    uid = re.search(r"^Uid:\s+(\d+)", status, re.M)
+    fields = stat.rpartition(")")[2].split()           # field 22 (starttime) is the 20th after the `(comm)` field
+    if not uid or len(fields) < 20 or not fields[19].isdigit():
+        return None
+    return int(uid.group(1)), int(fields[19])
+
+
+def proc_cwd(pid):
+    try:
+        return os.readlink(PROC / str(int(pid)) / "cwd")
+    except (OSError, ValueError):
+        return None
+
+
+def workdir_arg(argv, cwd):
+    """The client's `--workdir` (the last one, as argparse takes it) as a normalised absolute path: a relative one (a launcher from before the absolute
+    attempt folders passed `--work` verbatim) is resolved against the process's own cwd. None without one, or relative with no cwd known."""
+    v = None
+    for i, x in enumerate(argv[:-1]):
+        if x == "--workdir":
+            v = argv[i + 1]
+    if v is None:
+        return None
+    if not os.path.isabs(v):
+        if not cwd:
+            return None
+        v = os.path.join(cwd, v)
+    return os.path.normpath(v)
+
+
+PYTHON_RE = re.compile(r"^python[0-9.]*$")
+
+
+def launcher_matches(argv, cwd, work, client, gated):
+    """True when `argv` is exactly this sweep's launcher shape for the attempt folder `work`, element by element: [`sh -c GATE sh WORK/go N`]
+    [`nice -n 10`] `python CLIENT FUNC ... --workdir WORK ...`. `gated`: the gate prefix is required and CLIENT must be the sweep's `client` path
+    (a launch held at its gate: the unrecorded-launch recovery); else the prefixes are optional (the gate and nice exec the client in the same pid,
+    and a ledger from before the gate launched without one) and CLIENT's file name must be the client's."""
+    if argv[:4] == ["sh", "-c", GATE, "sh"]:
+        if len(argv) < 6 or argv[4] != str(Path(work) / "go") or not argv[5].isdigit():
+            return False
+        argv = argv[6:]
+    elif gated:
+        return False
+    if argv[:3] == ["nice", "-n", "10"]:
+        argv = argv[3:]
+    if len(argv) < 2 or not PYTHON_RE.match(Path(argv[0]).name):
+        return False
+    if (argv[1] != str(client)) if gated else (Path(argv[1]).name != Path(client).name):
+        return False
+    return workdir_arg(argv, cwd) == os.path.normpath(os.path.abspath(str(work)))
+
+
+def is_launcher(pid, work, client, gated=False):
+    """(uid, start time) of `pid` when it is this user's process and its argv is the launcher of `work` (launcher_matches), else None."""
+    ident = proc_ident(pid)
+    if ident is None or ident[0] != os.getuid():
+        return None
+    argv = proc_argv(pid)
+    if not argv or not launcher_matches(argv, proc_cwd(pid), work, client, gated):
+        return None
+    return ident if proc_ident(pid) == ident else None      # the same process from the first read to the last
+
+
+def find_launchers(work, client):
+    """([(pid, ident)], [(pid, why)]): the live processes held at the gate of the attempt folder `work` (is_launcher, gated), and the other processes
+    whose arguments name that folder (an editor, a shell, a diagnosis command, another user's process): those are reported, never signalled."""
+    hits, refused, w = [], [], str(work)
+    for d in PROC.iterdir():
         if not d.name.isdigit() or int(d.name) == os.getpid():
             continue
-        try:
-            cmd = (d / "cmdline").read_bytes().replace(b"\0", b" ").decode("utf-8", "replace")
-        except OSError:
+        pid = int(d.name)
+        argv = proc_argv(pid)
+        if not argv or not any(w in x for x in argv):
             continue
-        if mark in cmd:
-            out.append(int(d.name))
-    return out
+        ident = is_launcher(pid, work, client, gated=True)
+        if ident:
+            hits.append((pid, ident))
+            continue
+        owner = proc_ident(pid)
+        if owner is None:
+            continue                                    # gone meanwhile
+        refused.append((pid, f"uid {owner[0]}, not this user's" if owner[0] != os.getuid() else "not the launcher's exact command line"))
+    return hits, refused
 
 
-def job_ids(text):
-    return [m.group(1) for m in JOB_SUBMIT_RE.finditer(text)] + [m.group(1) for m in JOB_RESUB_RE.finditer(text)]
-
-
-def pid_alive(pid, marker):
-    """True when `pid` runs and its command line holds `marker` (the row's work folder: never another program that got the pid)."""
+def signal_pinned(pid, check, sig):
+    """Send `sig` to `pid` only while check() still holds, through a pidfd opened first (a pid reused after the check never gets it). True when sent,
+    False when the process is gone or no longer passes the check; OSError when the signal cannot be sent."""
     try:
-        cmd = Path(f"/proc/{int(pid)}/cmdline").read_bytes().replace(b"\0", b" ").decode("utf-8", "replace")
-    except (OSError, ValueError):
+        fd = os.pidfd_open(pid)
+    except ProcessLookupError:
         return False
-    return marker in cmd
+    try:
+        if not check():
+            return False
+        try:
+            signal.pidfd_send_signal(fd, sig)
+        except ProcessLookupError:
+            return False
+        return True
+    finally:
+        os.close(fd)
 
 
-def stop_pid(pid, wait=5.0):
-    """SIGTERM, then SIGKILL after `wait`: True when the process is gone."""
+def stop_launcher(pid, ident, work, client, wait=5.0):
+    """SIGTERM, then SIGKILL after `wait`, to a held launcher found by find_launchers: each signal only while `pid` is still the process `ident` pinned
+    with the same exact argv. True when it is gone (or the pid now holds another process), False when it could not be stopped."""
+    def same():
+        return is_launcher(pid, work, client, gated=True) == ident
     for sig in (signal.SIGTERM, signal.SIGKILL):
         try:
-            os.kill(pid, sig)
-        except ProcessLookupError:
-            return True
-        except PermissionError:
+            if not signal_pinned(pid, same, sig):
+                return proc_ident(pid) != ident      # gone (or reused): done; still the same process but its argv changed: refused
+        except OSError:
             return False
         t0 = time.monotonic()
         while time.monotonic() - t0 < wait:
@@ -267,18 +366,24 @@ def stop_pid(pid, wait=5.0):
                 os.waitpid(pid, os.WNOHANG)
             except ChildProcessError:
                 pass
+            if proc_ident(pid) != ident:
+                return True
             try:
-                if "State:\tZ" in Path(f"/proc/{pid}/status").read_text(errors="replace"):
+                if "State:\tZ" in (PROC / str(pid) / "status").read_text(errors="replace"):
                     return True             # a zombie (not our child): it does nothing more
             except OSError:
-                return True                 # gone
+                return True
             time.sleep(0.05)
     return False
 
 
+def job_ids(text):
+    return [m.group(1) for m in JOB_SUBMIT_RE.finditer(text)] + [m.group(1) for m in JOB_RESUB_RE.finditer(text)]
+
+
 class Client:
-    def __init__(self, row, work, proc=None, pid=None):
-        self.row, self.work, self.proc = row, Path(work), proc
+    def __init__(self, row, work, proc=None, pid=None, client=None):
+        self.row, self.work, self.proc, self.client = row, Path(work), proc, client
         self.pid = proc.pid if proc else int(pid)
         self.prepared = False
         self.started = False        # its job id is known (or it was adopted): out of the local preparation and the staging over ssh
@@ -298,12 +403,15 @@ class Client:
         """None while running, else the exit code (-1 for an adopted client: unknown)."""
         if self.proc:
             return self.proc.poll()
-        return None if pid_alive(self.pid, marker(self.work)) else -1
+        return None if is_launcher(self.pid, self.work, self.client) else -1
 
     def term(self):
         try:
-            os.kill(self.pid, signal.SIGTERM)
-        except (ProcessLookupError, PermissionError):
+            if self.proc:
+                self.proc.send_signal(signal.SIGTERM)
+            else:                       # adopted: only while the pid is still that client (its exact argv), pinned by a pidfd
+                signal_pinned(self.pid, lambda: is_launcher(self.pid, self.work, self.client), signal.SIGTERM)
+        except (ProcessLookupError, PermissionError, OSError):
             pass
 
 
@@ -373,7 +481,7 @@ class Sweep:
             p = subprocess.Popen(gate + cmd, cwd=self.root, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
         finally:
             log.close()
-        self.clients[row] = Client(row, w, proc=p)
+        self.clients[row] = Client(row, w, proc=p, client=a.client)
         self.record(row, p.pid)
         (w / "go").touch()
 
@@ -386,20 +494,23 @@ class Sweep:
             if r["state"] != "running":
                 continue
             w = self.rowwork(row)
-            if r["pid"] and pid_alive(r["pid"], marker(w)):
+            if r["pid"] and is_launcher(r["pid"], w, self.a.client):
                 if r["work"]:
                     (w / "go").touch()          # its pid is recorded: release it if the sweep died before it did
-                self.clients[row] = Client(row, w, pid=r["pid"])
+                self.clients[row] = Client(row, w, pid=r["pid"], client=self.a.client)
                 self.clients[row].prepared = self.clients[row].started = True
                 say(f"{row}: adopted the running client {r['pid']}")
             elif not r["pid"] and r["work"] and not r["job"] and not (w / "go").exists():
                 # the sweep died between the process creation and its record: the client never passed the gate (no work done, no job)
-                left = [pid for pid in find_pids(w) if not stop_pid(pid)]
+                held, refused = find_launchers(w, self.a.client)
+                left = [pid for pid, ident in held if not stop_launcher(pid, ident, w, self.a.client)]
                 note = "launch interrupted before its pid was recorded" + (f"; gated pid(s) {left} could not be stopped (they give up at the gate)" if left else "")
+                if refused:
+                    note += "; left alone (not the launcher): " + ", ".join(f"pid {pid} ({why})" for pid, why in refused)
                 self.ledger.set(row, state="stopped", pid="", end=now(), note=note)
                 say(f"{row}: {note}")
             else:
-                self.finish(row, Client(row, w, pid=r["pid"] or 0), rc=-1)
+                self.finish(row, Client(row, w, pid=r["pid"] or 0, client=self.a.client), rc=-1)
 
     def check_log(self, c):
         t = c.text()
@@ -444,6 +555,15 @@ class Sweep:
                            cwd=self.root, stdin=subprocess.DEVNULL, capture_output=True, text=True)
         m = COLLECT_RE.search(p.stdout)
 
+        def unsure(why):
+            # no answer (a side not searched, a transport error, an unreadable farm status): the job id stays, asked again, at most --collect-tries times
+            k = self.inconclusive[row] = self.inconclusive.get(row, 0) + 1
+            if k >= a.collect_tries:
+                self.ledger.set(row, note=f"job {r['job']}: collect inconclusive {k} times ({why}); kept `running`: rerun the sweep to collect it")
+                return True
+            self.ledger.set(row, note=f"job {r['job']}: collect inconclusive ({why}), asked again")
+            return False
+
         def settle_done(note):
             best = sorted(out.glob("output-*-*"), key=lambda d: int(d.name.split("-")[1]) if d.name.split("-")[1].isdigit() else 1 << 30)
             self.ledger.set(row, state="done", pid="", end=now(), score=m.group(2), result=str(best[0]) if best else str(out), note=note)
@@ -454,7 +574,9 @@ class Sweep:
         if p.returncode == 0 and m:
             # partial = the package has no job.txt: the job still runs, or it ended before writing it (a staging package that survived). The farm decides.
             ended = self.farm().ended(r["job"])
-            if ended is not True:
+            if ended is None:
+                return unsure("partial, and the farm status cannot be read")
+            if ended is False:
                 self.partial_ended.pop(row, None)
                 return False
             k = self.partial_ended[row] = self.partial_ended.get(row, 0) + 1
@@ -466,18 +588,16 @@ class Sweep:
             return True
         if p.returncode == 1:
             # gone or unknown (permute_farm --collect exit 1: every side searched): failed once the farm shows the job ended
-            if self.farm().ended(r["job"]) is True:
+            ended = self.farm().ended(r["job"])
+            if ended is True:
                 self.ledger.set(row, state="failed", pid="", end=now(), note=f"job {r['job']} ended without a result to collect (collect exit 1)")
                 return True
+            if ended is None:
+                return unsure("gone, and the farm status cannot be read")
             return False
         # exit 2 (a side not searched, a transport error) or anything else: no answer; the job id stays, asked again later
-        k = self.inconclusive[row] = self.inconclusive.get(row, 0) + 1
         tail = " | ".join((p.stderr or p.stdout).strip().splitlines()[-1:])[:200]
-        if k >= a.collect_tries:
-            self.ledger.set(row, note=f"job {r['job']}: collect inconclusive {k} times (exit {p.returncode}: {tail}); kept `running`: rerun the sweep to collect it")
-            return True
-        self.ledger.set(row, note=f"job {r['job']}: collect inconclusive (exit {p.returncode}), asked again")
-        return False
+        return unsure(f"exit {p.returncode}: {tail}")
 
     def cancel_row(self, row):
         """Stop a recorded job at a stop: True when nothing is left unconfirmed. `stopped` only for a confirmed cancellation; a job that ended another

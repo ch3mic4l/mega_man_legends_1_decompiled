@@ -12,6 +12,7 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import stat
 import subprocess
 import tarfile
@@ -1513,3 +1514,59 @@ def test_a_relative_workdir_reaches_prepare_absolute(env, tmp_path, monkeypatch)
     monkeypatch.chdir(tmp_path)
     assert env.run("--workdir", "rel/w1") == 0
     assert env.prepared == [str(tmp_path / "rel/w1")]
+
+
+def signal_during_fetch(monkeypatch, fail_again=False):
+    """SIGTERM arrives while the client fetches the result of a job that has already ended `done` (permsweep1fix review finding 2): the first fetch
+    sees the signal and raises Cancelled; with `fail_again` the rescue's fetch fails too."""
+    orig, calls = pf.Run.fetch, []
+
+    def fetch(self, dest, node=False):
+        calls.append(self.rem.cancellable)
+        if len(calls) == 1:
+            self.rem.sig.num = signal.SIGTERM
+            raise ff.Cancelled()
+        if fail_again:
+            raise ff.FarmError("cannot fetch the results: ssh dropped")
+        return orig(self, dest, node)
+    monkeypatch.setattr(pf.Run, "fetch", fetch)
+    return calls
+
+
+def test_a_signal_after_the_job_ended_done_keeps_its_result(env, capsys, monkeypatch):
+    env.cfg(scores=[12, 0])
+    calls = signal_during_fetch(monkeypatch)
+    assert env.run() == 0
+    err, out = capsys.readouterr()[::-1]
+    assert "ended done: its result was fetched" in err and "permute_farm: cancelled" not in err
+    assert "permuter score 0" in out and (env.pkg / "output-0-1/source.c").exists()
+    st = env.st()
+    assert st["cancels"] == [] and st["jobs"][0]["state"] == "done"
+    assert calls == [True, False]                       # the rescue's fetch is not cut short by the signal
+    assert list(env.runs.iterdir()) == []               # the result is safe: the run folder goes as on any end
+
+
+def test_a_signal_after_the_job_ended_done_and_a_failed_fetch_keeps_the_folder(env, capsys, monkeypatch):
+    env.cfg(scores=[0])
+    signal_during_fetch(monkeypatch, fail_again=True)
+    assert env.run() == 2
+    err = capsys.readouterr().err
+    assert "run folder is kept for `--collect`" in err and "permute_farm: cancelled" not in err
+    assert env.st()["cancels"] == []
+    (run,) = list(env.runs.iterdir())
+    assert (run / "pkg/job.txt").exists() and (run / "pkg/output-0-1/source.c").exists()
+
+
+def test_a_signal_while_the_job_is_active_still_cancels_it(env, capsys, monkeypatch):
+    env.cfg(hold=True)
+    orig = pf.Run.wait
+
+    def wait(self, job):
+        self.rem.sig.num = signal.SIGTERM
+        return orig(self, job)
+    monkeypatch.setattr(pf.Run, "wait", wait)
+    assert env.run() == 130
+    err = capsys.readouterr().err
+    assert "permute_farm: cancelled" in err and "kept" not in err
+    st = env.st()
+    assert st["cancels"] == [st["jobs"][0]["id"]] and list(env.runs.iterdir()) == []

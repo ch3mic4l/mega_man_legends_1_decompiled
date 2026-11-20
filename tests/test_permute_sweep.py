@@ -63,12 +63,15 @@ time.sleep(cfg.get("stage", 0))
 log({"job": func, "t": time.time()})
 print(f"permute_farm: job {job} submitted (8 cores, 1G, 60 s); waiting", file=sys.stderr, flush=True)
 t0 = time.time()
-while time.time() - t0 < cfg.get("sleep", 0.3) or (mode in ("slow", "unclean-slow") and not stop):
+while time.time() - t0 < cfg.get("sleep", 0.3) or (mode in ("slow", "unclean-slow", "kept-slow") and not stop):
     if stop:
         break
     time.sleep(0.02)
 log({"end": func, "t": time.time()})
 if stop or mode == "unclean":
+    if mode == "kept-slow":
+        print(f"permute_farm: interrupted; job {job}'s run folder is kept for `--collect` (its job ended done, or its record could not be read): not cancelled; exit 2", file=sys.stderr)
+        sys.exit(2)
     if mode in ("unclean", "unclean-slow"):
         print("permute_farm: cleanup: cannot confirm the job ended", file=sys.stderr)
         print("permute_farm: interrupted, and NOT everything was cleaned up (see above); exit 2", file=sys.stderr); sys.exit(2)
@@ -100,6 +103,8 @@ if a[0] == "cancel":
         f.write(a[-1] + "\n")
     sys.exit(0)
 if a[0] == "status":
+    if a[1] in cfg.get("statusfail", []):
+        print("farm: redis timeout", file=sys.stderr); sys.exit(5)
     cancelled = (state / "cancels").read_text().split() if (state / "cancels").exists() else []
     if a[1] in cfg.get("farmstate", {}):
         st = cfg["farmstate"][a[1]]
@@ -333,14 +338,19 @@ def test_slots_hold_until_the_job_id(env):
         assert sum(1 for g in start if g != f and start[g] <= t < job[g]) == 0
 
 
-def test_adopts_a_live_client_from_a_dead_sweep(env):
+@pytest.mark.parametrize("relative", [False, True])
+def test_adopts_a_live_client_from_a_dead_sweep(env, relative):
+    """permsweep1fix2 finding 3: a pre-upgrade launcher passed `--work` verbatim, so a relative `--workdir` (resolved against the client's cwd, the
+    sweep's root) is still that row's client when the new sweep runs with an absolute `--work`."""
     import subprocess
     env.write_pool("main:func_A")
     env.cfg(modes={"func_A": "hit"}, sleep=0.8)
     w = ps.legacy_workdir(env.tmp / "work", "main:func_A#1")      # a ledger from before the `work` column still resumes
     w.mkdir(parents=True)
+    arg = os.path.relpath(w, env.tmp) if relative else str(w)
     with open(w / "client.log", "w") as log:
-        p = subprocess.Popen([sys.executable, str(env.bin / "client.py"), "func_A", "--workdir", str(w)], stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+        p = subprocess.Popen([sys.executable, str(env.bin / "client.py"), "func_A", "--workdir", arg], cwd=env.tmp, stdout=log, stderr=subprocess.STDOUT,
+                             start_new_session=True)
     led = ps.Ledger(env.ledger)
     r = {k: "" for k in ps.FIELDS}
     r.update(row="main:func_A#1", unit="main", func="func_A", seed="1", objunit="main/game", state="running", pid=str(p.pid), attempts="1")
@@ -423,13 +433,14 @@ def test_launch_interrupted_before_the_pid_record(env):
     r = env.rows()["main:func_A#1"]
     assert r["state"] == "running" and r["pid"] == "" and r["work"].endswith("/a1")
     first = Path(r["work"])
-    gated = ps.find_pids(first)
+    client = env.bin / "client.py"
+    gated, _ = ps.find_launchers(first, client)
     assert gated and env.launches() == []            # alive, held at the gate
     (first / "client.log").write_text("first attempt\n")
     assert env.run() == 0
     r = env.rows()["main:func_A#1"]
     assert r["state"] == "done" and r["score"] == "0" and r["work"].endswith("/a2") and r["attempts"] == "2", r["note"]
-    assert ps.find_pids(first) == [] and len(env.launches()) == 1
+    assert ps.find_launchers(first, client)[0] == [] and len(env.launches()) == 1
     assert (first / "client.log").read_text() == "first attempt\n"
 
 
@@ -522,3 +533,141 @@ def test_an_active_orphan_at_sigterm_is_cancelled(env):
         ps.Farm.state = orig
     r = env.rows()["main:func_A#1"]
     assert r["state"] == "stopped" and env.cancels() == ["jobact01"]
+
+
+def gate_argv(work, client, go=None, wait="3000"):
+    return ["sh", "-c", ps.GATE, "sh", str(go or Path(work) / "go"), wait, "nice", "-n", "10", sys.executable, str(client), "func_A", "--unit", "main/game",
+            "--workdir", str(work), "--remote", "me@fake"]
+
+
+def test_unrecorded_launch_recovery_signals_only_the_exact_launcher(env):
+    """permsweep1fix2 finding 1: processes that only name the attempt folder (an editor on its log, a shell command with the path in an argument, a
+    look-alike gate of another client program) are reported and left alone; only the gate with the launcher's exact argv is stopped."""
+    import subprocess
+    env.write_pool("main:func_A")
+    env.cfg(modes={"func_A": "hit"})
+    w = env.tmp / "work" / ps.ledger_space(env.ledger) / ps.row_folder("main:func_A#1") / "a1"
+    w.mkdir(parents=True)
+    running_row(env, "func_A")
+    led = ps.Ledger(env.ledger)
+    led.set("main:func_A#1", work=w)
+    client = env.bin / "client.py"
+    other = env.bin / "other.py"
+    other.write_text((env.bin / "client.py").read_text())
+    procs = {
+        "gate": subprocess.Popen(gate_argv(w, client), stdin=subprocess.DEVNULL, start_new_session=True),
+        "editor": subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", str(w / "client.log")], start_new_session=True),
+        "shell": subprocess.Popen(["sh", "-c", f"sleep 60; echo {w} ", "sh"], start_new_session=True),
+        "lookalike": subprocess.Popen(gate_argv(w, other), stdin=subprocess.DEVNULL, start_new_session=True),
+        "subfolder": subprocess.Popen(gate_argv(w / "x", client, go=w / "go"), stdin=subprocess.DEVNULL, start_new_session=True),
+    }
+    try:
+        time.sleep(0.3)
+        hits, refused = ps.find_launchers(w, client)
+        assert [pid for pid, _ in hits] == [procs["gate"].pid]
+        assert {pid for pid, _ in refused} == {procs[k].pid for k in ("editor", "shell", "lookalike", "subfolder")}
+        assert env.run() == 0
+        procs["gate"].wait(timeout=10)                       # (reaped by the sweep's waitpid here: the test is its parent too)
+        assert ps.proc_ident(procs["gate"].pid) is None
+        for k in ("editor", "shell", "lookalike", "subfolder"):
+            assert procs[k].poll() is None, k                 # never signalled
+        r = env.rows()["main:func_A#1"]
+        assert r["state"] == "done" and r["work"].endswith("/a2") and len(env.launches()) == 1
+        assert not (w / "go").exists()
+    finally:
+        for p in procs.values():
+            if p.poll() is None:
+                p.kill()
+                p.wait()
+
+
+def fake_proc(root, pid, argv, uid, start=1234, cwd=None):
+    d = root / str(pid)
+    d.mkdir(parents=True)
+    (d / "cmdline").write_bytes(b"\0".join(x.encode() for x in argv) + b"\0")
+    (d / "status").write_text(f"Name:\tsh\nState:\tS (sleeping)\nUid:\t{uid}\t{uid}\t{uid}\t{uid}\n")
+    (d / "stat").write_text(f"{pid} (sh) S 1 " + " ".join(["0"] * 17) + f" {start} 0 0\n")
+    if cwd:
+        (d / "cwd").symlink_to(cwd)
+
+
+def test_launcher_identity_on_a_fake_proc(tmp_path, monkeypatch):
+    """The exact-argv identity: this user's exact gate is a launcher; another user's exact gate, a flattened-substring look-alike, and a relative
+    `--workdir` resolved against the wrong cwd are not."""
+    proc = tmp_path / "proc"
+    work = tmp_path / "work" / "a1"
+    client = tmp_path / "client.py"
+    me = os.getuid()
+    fake_proc(proc, 101, gate_argv(work, client), me)
+    fake_proc(proc, 102, gate_argv(work, client), me + 1)
+    fake_proc(proc, 103, ["vim", f"{work} ", "--workdir", str(work)], me)                       # names the folder, not the launcher
+    rel = [sys.executable, str(client), "func_A", "--workdir", "work/a1"]
+    fake_proc(proc, 104, rel, me, cwd=tmp_path)
+    fake_proc(proc, 105, rel, me, cwd=tmp_path / "elsewhere")
+    monkeypatch.setattr(ps, "PROC", proc)
+    hits, refused = ps.find_launchers(work, client)
+    assert hits == [(101, (me, 1234))]
+    assert dict(refused) == {102: f"uid {me + 1}, not this user's", 103: "not the launcher's exact command line"}
+    assert ps.is_launcher(104, work, client) == (me, 1234)            # a pre-upgrade client: relative --workdir from its own cwd
+    assert ps.is_launcher(105, work, client) is None
+    assert ps.is_launcher(101, work, client, gated=True) and not ps.is_launcher(104, work, client, gated=True)
+
+
+def test_a_reused_pid_is_never_signalled(env):
+    """stop_launcher pins the process by its start time: a pid that now holds another process (another start time) gets no signal."""
+    import subprocess
+    w = env.tmp / "a1"
+    w.mkdir()
+    client = env.bin / "client.py"
+    p = subprocess.Popen(gate_argv(w, client), stdin=subprocess.DEVNULL, start_new_session=True)
+    try:
+        time.sleep(0.2)
+        ident = ps.is_launcher(p.pid, w, client, gated=True)
+        assert ident
+        assert ps.stop_launcher(p.pid, (ident[0], ident[1] + 1), w, client) is True     # "gone": not the pinned process
+        time.sleep(0.2)
+        assert p.poll() is None
+        assert ps.stop_launcher(p.pid, ident, w, client) is True
+        p.wait(timeout=5)
+        assert ps.proc_ident(p.pid) is None
+    finally:
+        if p.poll() is None:
+            p.kill()
+            p.wait()
+
+
+def test_a_client_stopped_after_its_job_ended_keeps_the_row_for_collection(env):
+    """permsweep1fix2 finding 2: SIGTERM reaches a client whose job has already ended done; the client keeps its run folder (permute_farm's rescue)
+    and says so instead of `cancelled`: the row keeps its job id, nothing is cancelled, and the next run collects the result."""
+    env.write_pool("main:func_A")
+    env.cfg(modes={"func_A": "kept-slow"}, farmstate={"jx0000a": "done"})
+    stop_soon(1.0)
+    assert env.run() == 130
+    r = env.rows()["main:func_A#1"]
+    assert r["state"] == "running" and r["job"] == "jx0000a" and "collected on the next run" in r["note"]
+    assert env.cancels() == []
+    env.cfg(modes={}, collect={"jx0000a": "hit"}, farmstate={"jx0000a": "done"})
+    assert env.run() == 0
+    r = env.rows()["main:func_A#1"]
+    assert r["state"] == "done" and r["score"] == "0" and r["job"] == "jx0000a" and len(env.launches()) == 1
+
+
+@pytest.mark.parametrize("answer", ["partial", "gone"])
+def test_unreadable_farm_status_counts_toward_the_collect_tries(env, answer):
+    """permsweep1fix2 finding 4: a partial (or gone) collect followed by a farm status that cannot be read is an inconclusive answer: it uses the
+    --collect-tries budget and the row stays `running` with its job, instead of polling forever."""
+    env.write_pool("main:func_A")
+    running_row(env, "func_A", job="jobblind1")
+    env.cfg(modes={}, collect={"jobblind1": answer}, statusfail=["jobblind1"])
+    t = guard(15)
+    try:
+        assert env.run("--collect-tries", "3") == 2
+    finally:
+        t.cancel()
+    r = env.rows()["main:func_A#1"]
+    assert r["state"] == "running" and r["job"] == "jobblind1" and "inconclusive 3 times" in r["note"] and "cannot be read" in r["note"]
+    assert sum(1 for e in env.events() if e.get("collect") == "jobblind1") == 3
+    env.cfg(modes={}, collect={"jobblind1": "partial"}, farmstate={"jobblind1": "done"})
+    assert env.run() == 0                                # readable again: settled from the partial package
+    r = env.rows()["main:func_A#1"]
+    assert r["state"] == "done" and r["score"] == "7" and env.launches() == []
