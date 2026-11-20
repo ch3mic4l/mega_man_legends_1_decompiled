@@ -2829,6 +2829,32 @@ def split_hits(fn, macros, with_ub=True, inits=frozenset()):
         for m in rx.finditer(body):
             out.append((fn.src.line(fn.lo + m.start()), re.sub(r"\s+", " ", m.group(0)),
                         f"holds a hand cast, {what}: the cast belongs in a split macro's PS1 branch"))
+    # a hand cast inside a macro the C file defines itself reaches the body through the call (m7-checkhard1: the cast scan reads
+    # the body as written, so the macro's replacement list is scanned too, through the file's other macros it names)
+    local = {}
+    for _, mname, toks in fakematch.define_directives(fn.src.raw):
+        local.setdefault(mname, []).append(" ".join(toks))
+
+    def local_cast(mname, seen):
+        if mname in seen or mname not in local or mname in macros:
+            return None
+        seen.add(mname)
+        for repl in local[mname]:
+            for rx, what in SPLIT_CASTS:
+                if rx.search(repl):
+                    return what
+            for ident in re.findall(r"[A-Za-z_]\w*", repl):
+                hit = local_cast(ident, seen)
+                if hit:
+                    return hit
+        return None
+
+    for m in re.finditer(r"(?<![\w.])[A-Za-z_]\w*", body):
+        what = local.get(m.group(0)) and local_cast(m.group(0), set())
+        if what:
+            out.append((fn.src.line(fn.lo + m.start()), m.group(0),
+                        f"uses the file's own macro `{m.group(0)}`, whose replacement list holds a hand cast, {what}: "
+                        "the cast belongs in a split macro's PS1 branch"))
     calls = [m for m in re.finditer(r"(?<![\w.])([A-Z][A-Z0-9_]*)\s*\(", body) if m.group(1) in macros]
     init_sets = []                                  # (pos of a destination argument, end of the call, lvalue) of each setting macro call
     for m in calls:

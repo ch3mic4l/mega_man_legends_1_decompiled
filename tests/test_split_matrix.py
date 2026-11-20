@@ -145,9 +145,9 @@ BODY = [
          extra={"PREPEND": "#define VY(s) ((s).vy)\n"}),
     case("macro/local-accessor-set", "body", True,
          "    SVECTOR p;\n\n    p = h();\n    rec->f40 = T_GET_WORD(VY(p), rec->f46);\n", extra={"PREPEND": "#define VY(s) ((s).vy)\n"}),
+    # fixed in m7-checkhard1, was: new in m7-checkhard1: a hand cast inside a file-local macro the body calls escapes the cast scan
     case("macro/local-cast-wrapper", "body", False, "    rec->f40 = W32(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
-         "W32", extra={"PREPEND": "#define W32(x) (*(u32 *)&(x))\n"}, pp={"ps1": "(*(u32 *)&(rec->f44))"},
-         gap="new in m7-checkhard1: a hand cast inside a file-local macro the body calls escapes the cast scan"),
+         "the file's own macro `W32`", extra={"PREPEND": "#define W32(x) (*(u32 *)&(x))\n"}, pp={"ps1": "(*(u32 *)&(rec->f44))"}),
     case("macro/local-macro-no-cast", "body", True, "    rec->f40 = PLUS1(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
          extra={"PREPEND": "#define PLUS1(x) ((x) + 1)\n"}),
 
