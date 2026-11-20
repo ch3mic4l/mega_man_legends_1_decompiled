@@ -131,14 +131,14 @@ static int model_one(u32 rec, const Args *g) {
     if (MUT(M_VB))
         sth(0x1C, (u32)(v + s4));
     if (MUT(M_VC)) {
-        sth(0x20, (u32)(s2 << 1) - ldhu(0x18));
-        sth(0x22, (u32)(s1 << 1) - ldhu(0x1A));
-        sth(0x24, (u32)(s4 << 1) - ldhu(0x1C));
+        sth(0x20, ((u32)s2 << 1) - ldhu(0x18));
+        sth(0x22, ((u32)s1 << 1) - ldhu(0x1A));
+        sth(0x24, ((u32)s4 << 1) - ldhu(0x1C));
     }
     if (MUT(M_VD)) {
-        sth(0x28, (u32)(s2 << 1) - ldhu(0x10));
-        sth(0x2A, (u32)(s1 << 1) - ldhu(0x12));
-        sth(0x2C, (u32)(s4 << 1) - ldhu(0x14));
+        sth(0x28, ((u32)s2 << 1) - ldhu(0x10));
+        sth(0x2A, ((u32)s1 << 1) - ldhu(0x12));
+        sth(0x2C, ((u32)s4 << 1) - ldhu(0x14));
     }
     if (MUT(M_TR2))
         for (k = 0; k < 3; k++)
@@ -372,9 +372,9 @@ static void build(const Row *r, const RtImg *before, RtImg *w, int old) {
 
             col = 0x2E000000u | (f << 16) | (f << 8) | f;
         }
-        X = (s32)c->x << sc;
-        Y = (s32)c->y << sc;
-        Z = (s32)c->z << sc;
+        X = (u32)c->x << sc;
+        Y = (u32)c->y << sc;
+        Z = (u32)c->z << sc;
         P[0][0] = (s16)(((lit_sin(r->name, g->a, sa) * g->a) >> (12 - sc)) + X);
         P[0][1] = (s16)Y;
         P[0][2] = (s16)(((lit_sin(r->name, g->a, sa + 0x400) * g->a) >> (12 - sc)) + Z);
