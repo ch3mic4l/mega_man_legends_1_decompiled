@@ -453,17 +453,17 @@ void func_8010B0C4(StgRec *obj) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL for one commit (m7-ps1split2 r1): the naming pass and formlint's plain forms go in before the re-promotion. */
 void func_8010B438(StgRec *rec) {
-    StgSub *s2 = &rec->sub;
+    StgSub *sub = &rec->sub;
     s32 hit;
-    s16 d;
-    u8 st;
-    PL_WORK *pl;
-    StgPos *v;
+    s16 ground;
+    u8 state;
+    PL_WORK *player;
+    StgPos *player_pos;
 
-    st = rec->state;
-    pl = (PL_WORK *)D_800B51B0; /* read after st: matching order */
-    if (st != 0) {
-        if (st == 1) {
+    state = rec->state;
+    player = (PL_WORK *)D_800B51B0; /* read after state: matching order */
+    if (state != 0) {
+        if (state == 1) {
             goto steer;
         }
         return;
@@ -473,13 +473,13 @@ void func_8010B438(StgRec *rec) {
     rec->f66 = 0x18;
     rec->fAC = 9;
 steer: /* shared tail of the first-call setup and state 1 */
-    v = &pl->pos;
-    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)v, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
+    player_pos = &player->pos;
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)player_pos, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     hit = func_8004B414((u8 *)rec);
-    d = func_80048E6C((u8 *)rec);
-    rec->pos.y = d;
-    rec->f20 = (u32)(s32)d << 16;
+    ground = func_80048E6C((u8 *)rec);
+    rec->pos.y = ground;
+    rec->f20 = (u32)(s32)ground << 16;
     if ((hit & 0xF00) == 0) {
         if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0) {
             if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0x11) {
@@ -494,7 +494,7 @@ turn: /* shared: snap back to the saved position and half-turn */
         ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         rec->f56 = (rec->f56 + 0x800) & 0xFFF;
     }
-    if ((PS1_GET_BYTE_PAIR_HALF(s2->f2, s2->cnt) & 0x1FF) == 0) {
+    if ((PS1_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 0x1FF) == 0) {
         rec->f09 = 1;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     }
