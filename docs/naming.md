@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x800150E0` | `Motion_step_object` | func (proposed) | Behaviour (m7-mainname1 r1). Active state from `func_80014AC0` and slot 1 of `D_80082104`. Steps `Motion_script_run`, applies velocity and handles sound and animation. The coordinate update shifts signed velocity values; reviewing that expression is outside the naming pass. |
 | `0x80021548` | `Map_scan_rows` | func | behaviour: alternate yaw path of func_80020BB4; walks rows, clips column spans and sends nonzero tiles to Map_cell_cull. |
 | `0x8005C9BC` | `Hud_draw_life_gauge` | func | Behaviour (m7-mainname1 r1). Called by `func_8005C2B8` when HUD bit 1 is set. Selects the gauge frame, uses the maximum-life halfword at 0x800B5260 for its height and the current-life halfword at 0x800B521E for the fill. Draws each part with `func_8005D298`. |
 | `0x80033A28` | `Actor_anim_unpack_pose` | func (proposed) | Behaviour (m7-mainname1 r1). Called when `func_800322A8` or `func_80032304` selects an animation frame. `func_80017684` copies the packed pose, then this routine decodes 25 scratchpad vectors including the signed root. Symbol deferred because references reach active overlay code. |
