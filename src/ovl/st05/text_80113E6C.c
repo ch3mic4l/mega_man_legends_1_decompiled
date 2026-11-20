@@ -1116,11 +1116,12 @@ void func_801151E8(StgRec *obj) {
 /* Steps a route-following actor: selects the next row near a waypoint, turns
  * while approaching it, and retreats before a wrapping pause countdown. Updates
  * route links/flags and calls the direction, movement and cleanup helpers. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(parked-const, edited body): `value` parks the constant -1 for one test with no loop (refused 2026-11-04) and is then reused for the distance. */
 void func_80115430(StgRec *rec) {
     /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings func_801143D8 and func_801144D4
      * (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
     s32 unused[2];
+    s32 value = -1; /* -1 (no link) for the link test of case 0, then the squared distance of cases 2 and 3: the asm holds -1 in a1 from the prologue and sums the distance into a1 */
     St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
     St05WalkRow *row;
     s32 dx, dz;
@@ -1133,8 +1134,7 @@ void func_80115430(StgRec *rec) {
         rec->f4C = (s16)D_801317A4[rec->f03] >> 1;
         route->flags |= 0x100;
         if (route->flags & 0x40) {
-            row = PS1_P(St05WalkRow, route->previous);
-            if (row->links[(route->direction + 2) & 3] != -1) {
+            if (PS1_P(St05WalkRow, route->previous)->links[(route->direction + 2) & 3] != value) {
                 rec->f0B = 3;
                 route->blocked |= 0x8000 >> ((route->old_direction + 2) & 3);
                 goto retreat;
@@ -1147,7 +1147,8 @@ void func_80115430(StgRec *rec) {
         dx = rec->pos.x - row->x;
         dz = rec->pos.z - row->z;
         /* MULT/ADDU keep the low word, even for extreme s16 coordinates. */
-        if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) <= 0x1FFFFF) {
+        value = (u32)dx * (u32)dx + (u32)dz * (u32)dz;
+        if (value <= 0x1FFFFF) {
             direction = func_801160F8(rec);
             if (direction != 4) {
                 rec->f0B = 3;
@@ -1156,7 +1157,7 @@ void func_80115430(StgRec *rec) {
                 direction = func_80115E98(rec);
                 if (route->direction != direction) {
                     rec->f09 = 4;
-                    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+                    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                     route->flags |= 0x40;
                     PS1_P(u8, route->companion)[0xE] |= 4;
                 }
@@ -1167,8 +1168,12 @@ void func_80115430(StgRec *rec) {
             route->target.vx = PS1_P(St05WalkRow, route->current)->x;
             route->target.vy = 0;
             route->target.vz = PS1_P(St05WalkRow, route->current)->z;
-            route->old_direction = route->direction;
-            route->direction = direction & 3;
+            {
+                s8 old = route->direction; /* the asm stores the new direction first, so the old one is read before that store */
+                direction &= 3;
+                route->direction = direction;
+                route->old_direction = old;
+            }
         } else {
             s32 heading = rec->f56;
             s32 turn = func_80031BEC((SVECTOR *)&rec->pos, &route->target, (heading + 0x800) & 0xFFF, 0x800);
@@ -1180,7 +1185,8 @@ retreat:
         row = PS1_P(St05WalkRow, route->previous);
         dx = rec->pos.x - row->x;
         dz = rec->pos.z - row->z;
-        if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) > 0x200000) {
+        value = (u32)dx * (u32)dx + (u32)dz * (u32)dz;
+        if (value > 0x200000) {
             rec->f0B = 4;
             rec->fAC = 6;
             rec->f44 = 0;
@@ -1198,7 +1204,7 @@ wait:
         route->timer = (u16)route->timer - 1;
         if (route->timer < 0) {
             rec->f09 = 5;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             route->flags &= ~0x20;
             if (!(route->flags & 0x40)) {
                 route->blocked |= 0x8000 >> ((route->direction + 2) & 3);
@@ -1210,17 +1216,15 @@ wait:
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80115430);
-#endif
 
 /* Identical route step at another handler-table entry: selects/turns/moves,
  * retreats, then expires the pause through the same route flags and helpers. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(parked-const, edited body): `value` parks the constant -1 for one test with no loop (refused 2026-11-04) and is then reused for the distance. */
 void func_801157E4(StgRec *rec) {
     /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings func_801143D8 and func_801144D4
      * (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
     s32 unused[2];
+    s32 value = -1; /* -1 (no link) for the link test of case 0, then the squared distance of cases 2 and 3: the asm holds -1 in a1 from the prologue and sums the distance into a1 */
     St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
     St05WalkRow *row;
     s32 dx, dz;
@@ -1233,8 +1237,7 @@ void func_801157E4(StgRec *rec) {
         rec->f4C = (s16)D_801317A4[rec->f03] >> 1;
         route->flags |= 0x100;
         if (route->flags & 0x40) {
-            row = PS1_P(St05WalkRow, route->previous);
-            if (row->links[(route->direction + 2) & 3] != -1) {
+            if (PS1_P(St05WalkRow, route->previous)->links[(route->direction + 2) & 3] != value) {
                 rec->f0B = 3;
                 route->blocked |= 0x8000 >> ((route->old_direction + 2) & 3);
                 goto retreat;
@@ -1247,7 +1250,8 @@ void func_801157E4(StgRec *rec) {
         dx = rec->pos.x - row->x;
         dz = rec->pos.z - row->z;
         /* MULT/ADDU keep the low word, even for extreme s16 coordinates. */
-        if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) <= 0x1FFFFF) {
+        value = (u32)dx * (u32)dx + (u32)dz * (u32)dz;
+        if (value <= 0x1FFFFF) {
             direction = func_801160F8(rec);
             if (direction != 4) {
                 rec->f0B = 3;
@@ -1256,7 +1260,7 @@ void func_801157E4(StgRec *rec) {
                 direction = func_80115E98(rec);
                 if (route->direction != direction) {
                     rec->f09 = 4;
-                    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+                    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                     route->flags |= 0x40;
                     PS1_P(u8, route->companion)[0xE] |= 4;
                 }
@@ -1267,8 +1271,12 @@ void func_801157E4(StgRec *rec) {
             route->target.vx = PS1_P(St05WalkRow, route->current)->x;
             route->target.vy = 0;
             route->target.vz = PS1_P(St05WalkRow, route->current)->z;
-            route->old_direction = route->direction;
-            route->direction = direction & 3;
+            {
+                s8 old = route->direction; /* the asm stores the new direction first, so the old one is read before that store */
+                direction &= 3;
+                route->direction = direction;
+                route->old_direction = old;
+            }
         } else {
             s32 heading = rec->f56;
             s32 turn = func_80031BEC((SVECTOR *)&rec->pos, &route->target, (heading + 0x800) & 0xFFF, 0x800);
@@ -1280,7 +1288,8 @@ retreat:
         row = PS1_P(St05WalkRow, route->previous);
         dx = rec->pos.x - row->x;
         dz = rec->pos.z - row->z;
-        if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) > 0x200000) {
+        value = (u32)dx * (u32)dx + (u32)dz * (u32)dz;
+        if (value > 0x200000) {
             rec->f0B = 4;
             rec->fAC = 6;
             rec->f44 = 0;
@@ -1298,7 +1307,7 @@ wait:
         route->timer = (u16)route->timer - 1;
         if (route->timer < 0) {
             rec->f09 = 5;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             route->flags &= ~0x20;
             if (!(route->flags & 0x40)) {
                 route->blocked |= 0x8000 >> ((route->direction + 2) & 3);
@@ -1310,9 +1319,6 @@ wait:
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_801157E4);
-#endif
 
 /* sub = the halfwords at +0x308 (flags at +0, counter at +0x30C). State 0: state = 1, fAC = 6, f44 = 0, f30C = 0xA, f310 = 0, byte 0xE of the record at f33C |= 5, f308 &= 0xFEFF; runs on into state 1. State 1: the counter at +0x30C counts down;
  * below 0: state = 2 and the counter = 0x78 and on into state 2 at once. State 2: counts down again; below 0: state = 3 and on into state 3 at once. State 3: when (u32)f80 > 0x120000: f308 |= 1 and byte 0xE of the record at f33C &= 0xFA. */
