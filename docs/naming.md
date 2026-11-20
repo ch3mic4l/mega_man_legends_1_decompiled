@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80056820` | `Moji_draw_B7_scroll_choice_cursor` | func | Behaviour (m7-mainname1 r1). Moji draw table D_8008AAC4 entry 0xB7. Moves the scripted cursor, adjusts and draws scroll arrows at the list edges, and starts the selected entry through func_8005382C. |
 | `0x8003D1E0` | `Actor_action_steer_forward` | func | Behaviour (m7-mainname1 r1). Entry 3 of the D_80089FA4 action table in Actor_action_step. Reads current and previous held buttons, requests animation and pool commands, and steers local movement before slowing and clearing the action. |
 | `st14 0x801023E4` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 | `st0e 0x8010A2A4` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |

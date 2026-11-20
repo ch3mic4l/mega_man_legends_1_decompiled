@@ -303,3 +303,4 @@ Pickup_reach = 0x80097EEC;
 Pickup_amounts = 0x8008A678;
 StgFx_refill_spray_entries = 0x80046F38; // type:func
 Actor_action_steer_forward = 0x8003D1E0; // type:func
+Moji_draw_B7_scroll_choice_cursor = 0x80056820; // type:func
