@@ -1,0 +1,96 @@
+# M7 overlay codegen leads
+
+Base `778b008706220ce5237a7bf43237431e4124bff8`. All eight rows remain FUNCTIONAL. Each measured trial was compiled into its overlay ELF, then compared with `tools/diff.py FUNC --unit UNIT --nonmatching`. The trials were reverted. The baseline figures describe the retained C, including any existing layout assumptions.
+
+## Pool results
+
+| Function | Original bytes | Linked baseline | Sweep at hand-pass close | Remaining gap |
+| --- | ---: | --- | --- | --- |
+| `shl_0d:func_800D8D08` | 776 | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 4 differing lines, size 768 vs 776 bytes (score 210)` | Both sweep seeds pending. | The current 4-line form is still closest. The remaining changes are two HI/LO hazard nops and the register chosen for the step OR. The earlier hoisted read across a call and constant branches were refused (D7 and the dead-code ruling). See [codegen3](hard-m7-codegen3.md#L19). |
+| `st0a:func_8010B444` | 260 | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 6 differing lines (score 30)` | Sweep jobs `p33d5otw` and `p37v1yii` both finished with score `none`. Neither work directory held an improved output. | The target uses s0 as the record base for six tail accesses, while the current C uses a0. The vector copies and named resets added differences. See [codegen3](hard-m7-codegen3.md#L14). |
+| `st1a:func_8011C080` | 480 | `diff: func_8011C080 (st1a/text_80117BCC) (nonmatching): 36 differing lines (score 445)` | Sweep jobs `p781nc1m` and `p78kh520` running. | Selecting a default bank and clearing the state with a named byte pair improved this tree from 36 to 29 lines. Codegen3 had a 23-line bank-selection form. The 17-line form parked a constant, which the 2026-11-01 ruling refused. See [codegen3](hard-m7-codegen3.md#L15). |
+| `st1a:func_80121968` | 684 | `diff: func_80121968 (st1a/text_8011C870) (nonmatching): 45 differing lines, size 680 vs 684 bytes (score 2325)` | Both sweep seeds pending. | Grouping signed halfword products in the alternate-kind arm improved this tree from 45 to 39 lines while preserving the logical right shift. Solsw28 previously measured 34 lines. The 2026-10-26 early-address ruling and D7 leave the fabricated +0x88 matrix prefix out. See [solsw28](hard-m7-solsw28.md#L27) and [codegen3](hard-m7-codegen3.md#L20). |
+| `st00:func_80112568` | 372 | `diff: func_80112568 (st00/text_80111718) (nonmatching): 26 differing lines, size 376 vs 372 bytes (score 1092)` | No row in the sweep. | Bounds checks, guest address fallback and vector representations cost more instructions. The 2026-10-22 and 2026-10-28 declaration rulings refuse the scalar view of the count array. The earlier close form also left stack residue unresolved. See [stagerule1](hard-m7-stagerule1.md#L232) and [codegen6](hard-m7-codegen6.md#L12). |
+| `st02:func_8010348C` | 360 | `diff: func_8010348C (st02/text) (nonmatching): 46 differing lines, size 356 vs 360 bytes (score 3693)` | Sweep jobs `p4erubpn` and `p4jtcjhi` running. | Computing the next entry via the guest cursor preserved the linked result. The target keeps an early counter address under D7. Treating the separate cursor and counter globals as one object was also refused. See [cgen1d](hard-m7-cgen1d.md#L17). |
+| `st06:func_80103438` | 728 | `diff: func_80103438 (st06/text_80103438) (nonmatching): 47 differing lines, size 708 vs 728 bytes (score 950)` | Both sweep seeds pending. | The target uses two absolute player field addresses alongside a record pointer. The typed player view in `plwork.h` and the 2026-11-04 fixed-address ruling rule out separate symbols or a memmap spelling for those fields. Named timer reset and a byte copy for the timer update left the player scheduling gap. See [codegen3](hard-m7-codegen3.md#L21). |
+| `st05:func_80125880` | 980 | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 75 differing lines, size 960 vs 980 bytes (score 1281)` | Both sweep seeds pending. | The bounded dispatch and word-read forms stayed off target. Localizing the phase variable yielded 52 lines with a larger linked score than the current form. The 59-line codegen6 form used a named phase-byte address. The frame-only extra locals in prior work had no justified live slot. See [codegen6](hard-m7-codegen6.md#L14) and [remb7](hard-m7-remb7.md#L92). |
+
+Sweep evidence comes from `/home/chris/MML1-swfix/.team/permsweep1-results.tsv`. No separate permuter jobs were submitted.
+
+## Linked trials
+
+### shl_0d `func_800D8D08`
+
+| Change | Linked result |
+| --- | --- |
+| copy clears | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 37 differing lines, size 836 vs 776 bytes (score 2520)` |
+| tail index at use | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 38 differing lines, size 836 vs 776 bytes (score 2525)` |
+| bitwise offsets | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 39 differing lines, size 836 vs 776 bytes (score 2540)` |
+| countbybits | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 46 differing lines, size 848 vs 776 bytes (score 3835)` |
+| narrow tail offset | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 37 differing lines, size 836 vs 776 bytes (score 2520)` |
+| local tail start | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 37 differing lines, size 836 vs 776 bytes (score 2520)` |
+| store clears together | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 34 differing lines, size 824 vs 776 bytes (score 2500)` |
+| declared width and color | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 53 differing lines, size 824 vs 776 bytes (score 3280)` |
+| bounded beam byte view | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 54 differing lines, size 844 vs 776 bytes (score 3505)` |
+
+### st0a `func_8010B444`
+
+| Change | Linked result |
+| --- | --- |
+| named reset and vector copy | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 23 differing lines, size 228 vs 260 bytes (score 2435)` |
+| nonzero kind arm first | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 28 differing lines, size 224 vs 260 bytes (score 2990)` |
+| guard return | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 28 differing lines, size 224 vs 260 bytes (score 2990)` |
+| copy vector components | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 52 differing lines, size 268 vs 260 bytes (score 4835)` |
+| scope effect record | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 52 differing lines, size 268 vs 260 bytes (score 4835)` |
+| shift copied coordinates | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 23 differing lines, size 228 vs 260 bytes (score 2450)` |
+
+### st1a `func_8011C080`
+
+| Change | Linked result |
+| --- | --- |
+| default bank | `diff: func_8011C080 (st1a/text_80117BCC) (nonmatching): 29 differing lines (score 390)` |
+| invert bank predicate | `diff: func_8011C080 (st1a/text_80117BCC) (nonmatching): 36 differing lines (score 780)` |
+| loop local prefix | `diff: func_8011C080 (st1a/text_80117BCC) (nonmatching): 29 differing lines (score 390)` |
+| life bank conditional | `diff: func_8011C080 (st1a/text_80117BCC) (nonmatching): 29 differing lines (score 390)` |
+| remainder before prefix | `diff: func_8011C080 (st1a/text_80117BCC) (nonmatching): 45 differing lines (score 845)` |
+
+### st1a `func_80121968`
+
+| Change | Linked result |
+| --- | --- |
+| group alternate velocity | `diff: func_80121968 (st1a/text_8011C870) (nonmatching): 39 differing lines, size 680 vs 684 bytes (score 2035)` |
+| position before write | `diff: func_80121968 (st1a/text_8011C870) (nonmatching): 71 differing lines, size 680 vs 684 bytes (score 2995)` |
+
+### st00 `func_80112568`
+
+| Change | Linked result |
+| --- | --- |
+| extent and packed vector | `diff: func_80112568 (st00/text_80111718) (nonmatching): 49 differing lines, size 360 vs 372 bytes (score 3462)` |
+| extent and signed fields | `diff: func_80112568 (st00/text_80111718) (nonmatching): 49 differing lines, size 388 vs 372 bytes (score 2665)` |
+| extent and count paths | `diff: func_80112568 (st00/text_80111718) (nonmatching): 49 differing lines, size 360 vs 372 bytes (score 3462)` |
+
+### st02 `func_8010348C`
+
+| Change | Linked result |
+| --- | --- |
+| next entry by cursor | `diff: func_8010348C (st02/text) (nonmatching): 46 differing lines, size 356 vs 360 bytes (score 3693)` |
+| exact zero duration | `diff: func_8010348C (st02/text) (nonmatching): 56 differing lines, size 372 vs 360 bytes (score 3508)` |
+| trigger id local | Compiler rejected a declaration after statements. The C89 version below puts the declaration first and assigns it at the original read. |
+| trigger id local c89 | `diff: func_8010348C (st02/text) (nonmatching): 46 differing lines, size 356 vs 360 bytes (score 3693)` |
+
+### st06 `func_80103438`
+
+| Change | Linked result |
+| --- | --- |
+| record timer byte copy | `diff: func_80103438 (st06/text_80103438) (nonmatching): 57 differing lines, size 712 vs 728 bytes (score 1119)` |
+| case local player | `diff: func_80103438 (st06/text_80103438) (nonmatching): 79 differing lines, size 752 vs 728 bytes (score 2996)` |
+
+### st05 `func_80125880`
+
+| Change | Linked result |
+| --- | --- |
+| bounded dispatch and byte copy | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 69 differing lines (score 1946)` |
+| rotation phase scope | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 52 differing lines, size 976 vs 980 bytes (score 1886)` |
+| extent predicate inverted | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 69 differing lines (score 1946)` |
+| bounded dispatch and half pair | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 81 differing lines, size 960 vs 980 bytes (score 1706)` |
+| cooldown second read (discarded because no intervening operation can change the byte) | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 81 differing lines, size 960 vs 980 bytes (score 1706)` |
