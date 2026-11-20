@@ -1,11 +1,11 @@
 /* Equivalence test of the FUNCTIONAL `Support_draw_frame` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__Support_draw_frame): the SUPPORT
  * screen's draw. The expectation comes from the original asm, read instruction by instruction (Support_draw_frame.s of the matching build's split):
  *
- *   - four calls in this order: Support_call_handler_a, Support_call_handler_b, func_801D8524, Support_draw_models. All four are C and run for real (Support_call_handler_a and Support_call_handler_b call the
- *     handler of the table D_801DC19C for the byte D_801EE008 and that of D_801DC1A8 for D_801EE808, the test's tables lead to four test handlers registered with the R4 table;
- *     func_801D8524 calls Scene_view_draw in main, C and tested on its own; Support_draw_models hands main's Model_draw_jointed the two command buffers, 0x801EE000 then 0x801EE800). The test replaces
+ *   - four calls in this order: Support_call_handler_a, Support_call_handler_b, Support_draw_view, Support_draw_models. All four are C and run for real (Support_call_handler_a and Support_call_handler_b call the
+ *     handler of the table Support_model_a_handlers for the byte D_801EE008 and that of Support_model_b_handlers for D_801EE808, the test's tables lead to four test handlers registered with the R4 table;
+ *     Support_draw_view calls Scene_view_draw in main, C and tested on its own; Support_draw_models hands main's Model_draw_jointed the two command buffers, 0x801EE000 then 0x801EE800). The test replaces
  *     Scene_view_draw and Model_draw_jointed by `ld --wrap` hooks (wraps.h) and the table handlers by registered test handlers; each of these five events records itself and moves the two inputs below,
- *     so that reading an input too early is seen. The hook for Scene_view_draw also records its four arguments (the asm of func_801D8524 loads
+ *     so that reading an input too early is seen. The hook for Scene_view_draw also records its four arguments (the asm of Support_draw_view loads
  *     a0 = the address 0x801DC214 and a1, a2, a3 from the words at 0x801DC224, 0x801DC228, 0x801DC22C) and each case checks them against distinct fixture words;
  *   - then, after the last call: b = the byte at scratchpad +0 (unsigned; only 0 or 1 in the game, the two buffers of D_800A4D40, so the cases use those), D = the word D_80098934 (the address of a display buffer), O = D_800A4D40 + (b << 14) (bytes),
  *     H = O + 0x3FFC; the word at O keeps its top byte and takes the low 24 bits of the word at D + 0x80 (v1 = [O], v0 = [D + 0x80], [O] = v1 & 0xFF000000 | v0 & 0xFFFFFF);
@@ -46,12 +46,12 @@ _Static_assert(FT_SAME_TYPE(support__Support_draw_frame, Support_draw_frame), "t
 _Static_assert(FT_SAME_TYPE(support__Support_draw_models, Support_draw_models), "the draw's last routine: Support_draw_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_draw_frame, Support_draw_fn), "Support_draw_fn");
 
-#define OFF_TAB 0x001DC19Cu /* D_801DC19C: the handler table Support_call_handler_a reads (code addresses, one per value of the byte below) */
+#define OFF_TAB 0x001DC19Cu /* Support_model_a_handlers: the handler table Support_call_handler_a reads (code addresses, one per value of the byte below) */
 #define OFF_HSEL 0x001EE008u /* D_801EE008: its low byte selects the entry */
-#define OFF_TABB 0x001DC1A8u /* D_801DC1A8: the table Support_call_handler_b reads: 12 bytes after the first one, so the two overlap (entry j of this one is entry j + 3 of the first) */
+#define OFF_TABB 0x001DC1A8u /* Support_model_b_handlers: the table Support_call_handler_b reads: 12 bytes after the first one, so the two overlap (entry j of this one is entry j + 3 of the first) */
 #define OFF_HSELB 0x001EE808u /* D_801EE808: its low byte selects the entry */
 #define NTAB 262
-#define OFF_VEC 0x001DC214u /* D_801DC214: the first of the three words func_801D8524 hands Scene_view_draw by address (D_801DC218, D_801DC21C follow) */
+#define OFF_VEC 0x001DC214u /* D_801DC214: the first of the three words Support_draw_view hands Scene_view_draw by address (D_801DC218, D_801DC21C follow) */
 #define OFF_A1 0x001DC224u  /* D_801DC224, D_801DC228, D_801DC22C: the three words it hands by value (the asm loads a1, a2, a3 from them) */
 #define OFF_A2 0x001DC228u
 #define OFF_A3 0x001DC22Cu
@@ -139,7 +139,7 @@ static const Ps1FnEntry r4_e[] = {
 };
 static const char *const r4_n[] = {"h0", "h1", "h2", "h3"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 4, NULL, 0};
-/* the callee of func_801D8524, which is C and runs for real (a main function, MATCHING C, no test of its own; here an `ld --wrap` hook, wraps.h, replaces it
+/* the callee of Support_draw_view, which is C and runs for real (a main function, MATCHING C, no test of its own; here an `ld --wrap` hook, wraps.h, replaces it
  * so that the call's interface is what this test observes): it records its pointer and its three scalars */
 static struct {
     int n;
@@ -272,7 +272,7 @@ static int run_case(const Case *c, int controls) {
     ft_gen_hook = NULL;
     if (log_n != 5 || hook_n != 2 || bad_arg != 0 || hid[0] != tabidx[c->sel + (g_wrong == 7 ? 1 : 0)] || hid[1] != tabidx[c->selb + 3 + (g_wrong == 8 ? 1 : 0)])
         ok = 0;
-    /* Scene_view_draw's arguments, from the asm of func_801D8524: a0 = the address 0x801DC214, a1, a2, a3 = the words at 0x801DC224, 0x801DC228, 0x801DC22C (as the fixtures above set them).
+    /* Scene_view_draw's arguments, from the asm of Support_draw_view: a0 = the address 0x801DC214, a1, a2, a3 = the words at 0x801DC224, 0x801DC228, 0x801DC22C (as the fixtures above set them).
      * The controls are expectations of the wrong shape: the pointer taken from D_801DC224, a1 and a2 swapped, a3 zero. */
     {
         u32 exp_a1 = fixture(c, g_wrong == 10 ? 5 : 4), exp_a2 = fixture(c, g_wrong == 10 ? 4 : 5), exp_a3 = g_wrong == 11 ? 0 : fixture(c, 6);

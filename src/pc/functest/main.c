@@ -914,7 +914,7 @@ static const struct {
     {"st06_func_80116D28", functest_st06_func_80116D28},
     {"st06_func_801144DC", functest_st06_func_801144DC},
     {"st0f_func_801043CC", functest_st0f_func_801043CC},
-    {"support_func_801D8704", functest_support_func_801D8704},
+    {"support_Support_model_b_init", functest_support_Support_model_b_init},
     {"st12_Stg_near_actor_init", functest_st12_Stg_near_actor_init},
 
     {"st1a_func_80116EBC", functest_st1a_func_80116EBC},

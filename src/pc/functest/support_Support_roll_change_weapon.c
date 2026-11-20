@@ -12,7 +12,7 @@
  *   - 2: D_801DC26C (halfword) = -0xD0, D_801DC26E (halfword) = 8, D_801DC274 = 0x1000, D_801DC270 = 0, D_801DC278 = 0, D_801DC280 = D_801DC284 = D_801DC288 = 0x100, the halfwords D_801DC294,
  *     D_801DC292, D_801DC290 = 0; func_801D9388(); D_801DC212 = 0x10; D_801DC20B (read AFTER the call) counts up.
  *   - 3: D_801DC270 += 0x100 (word); D_801DC278 += 0x100 (word); the halfword D_801DC26C += 0xD (stored as a halfword); when the stored halfword is not negative: D_801DC20B counts up, then
- *     func_8005382C(0, 0x801E4000, 0x64), D_801DC29C (halfword) = 8, D_801DC298 (halfword) = 0; then, in both cases, func_801D9504().
+ *     func_8005382C(0, 0x801E4000, 0x64), Support_model_b_anim_request (halfword) = 8, D_801DC298 (halfword) = 0; then, in both cases, func_801D9504().
  *   - 4: when Cd_is_busy() returns 0: the halfword D_801DC298 (read AFTER the call) equal to 1 stores 6 in D_801DC20B, equal to 2 stores 7, else func_801D952C() is called; then, in every case (also when
  *     the CD is busy), func_801D9504().
  *   - 6: func_801D9504(); when the word D_80098A58 (read AFTER the call) is negative, nothing more; else as step 5. 5: D_801DC20B counts up.
