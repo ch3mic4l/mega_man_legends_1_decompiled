@@ -211,9 +211,7 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_801053BC(s32 arg0);
 s32 func_8010545C(s32 arg0);
-s32 Stg_near_walk_anim(u8 arg0);
 extern u8 D_801137F8[];
-s16 Stg_near_move_speed(StgRec *arg0, s32 arg1);
 extern u32 D_80113AAC[];
 void func_80105B60(StgRec *arg0);
 typedef struct {

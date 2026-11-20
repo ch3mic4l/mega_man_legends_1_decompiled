@@ -382,7 +382,6 @@ void func_80100964(StgRec *obj) {
     PS1_FN(StgFn, D_801042A8[obj->state])(obj);
 }
 
-s16 Stg_near_move_speed(StgRec *, s32);
 
 /* Sets f35C to 0, f35E and f366 to f0E * 8, f44 to Stg_near_move_speed(rec, 1), f46 and f48 to 0, and
  * increments state. */
@@ -507,7 +506,6 @@ void func_80100D60(StgRec *r) {
     }
 }
 
-s32 Stg_near_walk_anim(u8);
 /* When the s8 fA7 is negative and f02 is not 0x49, sets fAC to func_80102CB0(f02). Then, if
  * --f350 is 0: with f02 == 0x49 it sets fAC to 9 and state to 10, else fAC = Stg_near_walk_anim(f02)
  * and state++; in both cases then f64 = f352 when f35C is nonzero else (f352 + 0x800) & 0xFFF,
@@ -553,7 +551,6 @@ void func_80100EAC(StgRec *r) {
 }
 
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-s32 Stg_near_walk_anim(u8);
 /* When --f350 is 0: if Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero then (f35E >= f366 - 5: f350 =
  * 0x3C; else fAC = Stg_near_walk_anim(f02), state = 4, f64 = (f56 + 0x800) & 0xFFF); if it is zero,
  * state = 1. */
@@ -573,7 +570,6 @@ void func_80100F68(StgRec *r) {
     }
 }
 
-s32 Stg_near_walk_anim(u8);
 
 /* When the s8 fA7 is negative, sets state to 8 and fAC to Stg_near_walk_anim(f02). */
 void func_8010100C(StgRec *r) {

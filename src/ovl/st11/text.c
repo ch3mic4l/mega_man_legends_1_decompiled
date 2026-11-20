@@ -978,7 +978,6 @@ void func_80101B70(StgRec *obj) {
     PS1_FN(StgFn, D_8010A23C[obj->state])(obj);
 }
 
-s16 Stg_near_move_speed(StgRec *, s32);
 
 /* Sets f35C to 0, sets f35E and f366 to f0E * 8, sets f44 to Stg_near_move_speed(rec, 1), clears f46 and
  * f48 and increments the state byte. */
@@ -1110,7 +1109,6 @@ void func_80101F6C(StgRec *obj) {
     }
 }
 
-s32 Stg_near_walk_anim(u8);
 /* When the signed byte fA7 is negative and f02 is not 0x49, sets fAC to func_80103EBC(f02). Then
  * decrements the sub-record halfword f8; when it reaches 0, if f02 is 0x49 sets fAC to 9 and the
  * state byte to 10, otherwise sets fAC to Stg_near_walk_anim(f02) and increments the state byte. Still
@@ -1160,7 +1158,6 @@ void func_801020B8(StgRec *obj) {
     }
 }
 
-s32 Stg_near_walk_anim(u8);
 /* Decrements f350; when it reaches 0 calls Stg_player_in_front_box(rec, 0x40, 0x64). If that is nonzero and
  * f35E is at least f366 - 5, sets f350 to 0x3C; if nonzero and f35E is smaller, sets fAC to
  * Stg_near_walk_anim(f02), the state byte to 4 and f64 to (f56 + 0x800) & 0xFFF. If it returns 0, sets
@@ -1181,7 +1178,6 @@ void func_80102174(StgRec *obj) {
     }
 }
 
-s32 Stg_near_walk_anim(u8);
 
 /* When the signed byte fA7 is negative, sets the state byte to 8 and fAC to Stg_near_walk_anim(f02). */
 void func_80102218(StgRec *obj) {
@@ -1872,7 +1868,7 @@ void func_80103524(StgRec *obj) {
 void func_80103560(StgRec *rec) {
     StgSub *sub;
     u8 r;
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 k;
 
     rec->sub.f4 = rec->f56;
@@ -1881,12 +1877,12 @@ void func_80103560(StgRec *rec) {
     sub = &rec->sub;
     if (r) {
         rec->fAC = func_80103EBC(rec->f02);
-        sub->f6 = ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl[0x14], rec->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl[0x14], rec->f56, 0x800) >> 3)
-                                                                      : ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl[0x14], rec->f56, 0x800) >> 3);
+        sub->f6 = ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 3)
+                                                                      : ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 3);
         sub->cnt++;
         k = (u8)rec->f0C;
     } else {
-        s32 g = (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl[0x14], rec->f56, 0x20) > 0;
+        s32 g = (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x20) > 0;
 
         sub->f6 = g;
         rec->fAC = g ? 3 : 4;
@@ -1977,13 +1973,13 @@ void func_80063BC8(s32, s32, s32, s32);
  * In every case it then sets f56 to (f56 plus the halfword result of func_80031BEC(pos, player
  * record +0x14, f56, sub.f6)) & 0xFFF. */
 void func_80103904(StgRec *rec) {
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (func_8003A13C() == 0) {
         func_80063BC8((s32)PS1_A(&rec->pos), 0xD, 0, (u8)rec->f0C);
         rec->sub.cnt++;
     }
-    rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl[0x14], rec->f56, rec->sub.f6)) & 0xFFF;
+    rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->sub.f6)) & 0xFFF;
 }
 
 s32 Camera_move_end_scene_restore(void);

@@ -1257,7 +1257,6 @@ void func_801026D8(StgRec *obj) {
     PS1_FN(StgFn, D_8010C7BC[obj->state])(obj);
 }
 
-s16 Stg_near_move_speed(StgRec *, s32);
 
 /* Sets f35C = 0, f35E and f366 both to f0E * 8, f44 = Stg_near_move_speed(obj, 1), f46 = 0 and f48 = 0, then state++. */
 void func_80102714(StgRec *obj) {
@@ -1384,7 +1383,6 @@ void func_80102AD4(StgRec *obj) {
     }
 }
 
-s32 Stg_near_walk_anim(u8);
 /* When fA7 < 0 and f02 != 0x49 sets fAC = func_80104A24(f02). Then when --f350 == 0: if f02 == 0x49 sets fAC = 9
  * and state = 10, else fAC = Stg_near_walk_anim(f02) and state++; in both cases also sets f64 = f352 if f35C != 0 else
  * (f352 + 0x800) & 0xFFF, and f35E = f366. */
@@ -1429,7 +1427,6 @@ void func_80102C20(StgRec *obj) {
     }
 }
 
-s32 Stg_near_walk_anim(u8);
 /* Decrements f350; when it reaches 0, a nonzero Stg_player_in_front_box(obj, 0x40, 0x64) either reloads f350 with 0x3C
  * (when f35E >= f366 - 5) or sets fAC = Stg_near_walk_anim(f02), state 4 and f64 = (f56 + 0x800) & 0xFFF; a zero result
  * sets state 1. */
@@ -1449,7 +1446,6 @@ void func_80102CDC(StgRec *obj) {
     }
 }
 
-s32 Stg_near_walk_anim(u8);
 
 /* When the signed byte fA7 is negative, sets state to 8 and fAC to Stg_near_walk_anim(f02). */
 void func_80102D80(StgRec *obj) {
@@ -2109,7 +2105,7 @@ void func_8010408C(StgRec *obj) {
 void func_801040C8(StgRec *obj) {
     StgSub *sub;
     u8 r;
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 k;
 
     obj->sub.f4 = obj->f56;
@@ -2118,12 +2114,12 @@ void func_801040C8(StgRec *obj) {
     sub = &obj->sub;
     if (r) {
         obj->fAC = func_80104A24(obj->f02);
-        sub->f6 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl[0x14], obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl[0x14], obj->f56, 0x800) >> 3)
-                                                                      : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl[0x14], obj->f56, 0x800) >> 3);
+        sub->f6 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) >> 3)
+                                                                      : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) >> 3);
         sub->cnt++;
         k = (u8)obj->f0C;
     } else {
-        s32 g = (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl[0x14], obj->f56, 0x20) > 0;
+        s32 g = (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x20) > 0;
 
         sub->f6 = g;
         obj->fAC = g ? 3 : 4;
@@ -2213,13 +2209,13 @@ void func_80063BC8(s32, s32, s32, s32);
 /* When func_8003A13C() == 0, calls func_80063BC8(&pos, 0xD, 0, f0C) and increments sub.cnt. In every case adds the
  * (s16) result of func_80031BEC(&pos, player position, f56, sub.f6) to f56 (mod 0x1000). */
 void func_8010446C(StgRec *obj) {
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (func_8003A13C() == 0) {
         func_80063BC8((s32)PS1_A(&obj->pos), 0xD, 0, (u8)obj->f0C);
         obj->sub.cnt++;
     }
-    obj->f56 = (obj->f56 + (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl[0x14], obj->f56, obj->sub.f6)) & 0xFFF;
+    obj->f56 = (obj->f56 + (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->sub.f6)) & 0xFFF;
 }
 
 s32 Camera_move_end_scene_restore(void);
