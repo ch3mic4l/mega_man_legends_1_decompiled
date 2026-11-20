@@ -353,7 +353,7 @@ def test_post_promotion_shared_member_rename(tmp_path, old_decl, new_decl, old_u
     assert r.returncode == 0, r.stdout + r.stderr
     header.write_text(declaration.format(prefix=(new_prefix + "\\\n    " if new_prefix else ""), field=new_decl))
     src.write_text(include + MARK + body % new_use)
-    _commit(tmp_path, "[sym] follow shared member rename")
+    _commit(tmp_path, "follow shared member rename")
     r = _range(tmp_path)
     assert r.returncode == status, r.stdout + r.stderr
     if status:
@@ -363,72 +363,18 @@ def test_post_promotion_shared_member_rename(tmp_path, old_decl, new_decl, old_u
         assert f"{old_use} -> f386 (include/rec.h)" in r.stdout
 
 
-@pytest.mark.parametrize("access, old_decl, new_decl, status", [
-    ("actor->sub[i].%s", "int f10", "int count", 0),          # indexed chain: resolved, same slot
-    ("(*actor).sub[0].%s", "int f10", "int count", 0),        # a chain the parse cannot read: unresolved
-    ("get_sub()->%s", "int f10", "int count", 0),             # a call chain: unresolved
-    ("actor->sub[i].%s", "int f10", "short count", 1),        # resolved, the slot differs
-    ("actor->sub[i].%s", "int f10", "int lead; int count", 1),  # resolved, the offset differs
-])
-def test_sym_member_rename_through_other_chains(tmp_path, access, old_decl, new_decl, status):
-    # renamefm1 review P2: only a layout that resolves and differs refutes a [sym] default-name rename
-    _overlay_cpp_config(tmp_path)
-    (tmp_path / "include").mkdir()
-    header = tmp_path / "include/rec.h"
-    src = tmp_path / "src/ovl/st05/text.c"
-    include = '#include "rec.h"\n'
-    declaration = ("typedef struct Sub {{ {field}; }} Sub;\ntypedef struct Rec {{ Sub sub[4]; }} Rec;\n"
-                   "extern Sub *get_sub(void);\n")
-    body = "int func_A(Rec *actor, int i) { return %s; }\n"
-    header.write_text(declaration.format(field=old_decl))
-    before = body % (access % "f10")
-    r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
-    assert r.returncode == 0, r.stdout + r.stderr
-    header.write_text(declaration.format(field=new_decl))
-    src.write_text(include + MARK + body % (access % "count"))
-    _commit(tmp_path, "[sym] Name the Sub count field")
-    r = _range(tmp_path)
-    assert r.returncode == status, r.stdout + r.stderr
-    if status:
-        assert "differs from the body promoted" in r.stdout
-
-
-@pytest.mark.parametrize("old_rec, new_rec, old_sub, new_sub, subject", [
-    ("Sub sub[4];", "int lead; Sub sub[4];", "int f10;", "int count;", "[sym] Name the Sub count field"),   # Rec.sub moves
-    ("Sub sub[4];", "int lead; Sub sub[4];", "int f10;", "int count;", "Name the Sub count field"),         # no [sym] either
-    ("Sub sub[4];", "Sub sub[4];", "int f10;", "int count; int tail;", "[sym] Name the Sub count field"),  # Sub grows: stride
-])
-def test_shared_rename_checks_every_offset_along_the_access(tmp_path, old_rec, new_rec, old_sub, new_sub, subject):
-    # renamefm1fix review P2: the offsets of the members before the field and the stride of each subscript count too
-    _overlay_cpp_config(tmp_path)
-    (tmp_path / "include").mkdir()
-    header = tmp_path / "include/rec.h"
-    src = tmp_path / "src/ovl/st05/text.c"
-    include = '#include "rec.h"\n'
-    declaration = "typedef struct Sub {{ {sub} }} Sub;\ntypedef struct Rec {{ {rec} }} Rec;\n"
-    body = "int func_A(Rec *actor, int i) { return actor->sub[i].%s; }\n"
-    header.write_text(declaration.format(sub=old_sub, rec=old_rec))
-    before = body % "f10"
-    r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
-    assert r.returncode == 0, r.stdout + r.stderr
-    header.write_text(declaration.format(sub=new_sub, rec=new_rec))
-    src.write_text(include + MARK + body % "count")
-    _commit(tmp_path, subject)
-    r = _range(tmp_path)
-    assert r.returncode == 1, r.stdout + r.stderr
-    assert "differs from the body promoted" in r.stdout
-    assert "shared-header rename at" not in r.stdout
-
-
-# renamefm1fix2 review: each step resolves to the member declared in its own record (by-value records too) and the slots
-# compare kinds and layouts, never spellings. One header line per record, so each rename has its declaration pair.
+# The rename-only proof (user 2026-11-19 21:05): each header the unit includes, and the .c file outside its function bodies, must be
+# the old text with identifiers replaced, and the body the old body with those names replaced at member accesses or type names.
+# One header line per record (`Name { members }`, `|` between records; a line before a newline is copied as is). PROOF subjects
+# carry no [sym], so a pass must come from the shared-header proof; SYM cases keep the naming-pass rule as it was before renamefm1.
 WRAP_REC = "typedef struct Wrap { int sub; } Wrap;\n"
-LEAD_REC = "typedef struct Wrap { int count; } Wrap;\n"
-PROOF, UNRESOLVED, REFUTED = "Name the fields", "[sym] Name the fields", "[sym] Name the fields"
+PROOF, SYM = "Name the fields", "[sym] Name the fields"
 
 
 @pytest.mark.parametrize("case, old_h, new_h, old_use, new_use, subject, status", [
-    ("proof_leaf_rename_same_layout", "Rec { int f10; }", "Rec { int count; }", "actor->f10", "actor->count", PROOF, 0),
+    ("proof_leaf_rename", "Rec { int f10; }", "Rec { int count; }", "actor->f10", "actor->count", PROOF, 0),
+    ("proof_pad_index_to_field", "Rec { char pad386[1]; }", "Rec { char f386; }", "actor->pad386[0]", "actor->f386",
+     PROOF, 0),
     ("proof_indexed_leaf_rename", "Sub { int f10; }|Rec { Sub sub[4]; }", "Sub { int count; }|Rec { Sub sub[4]; }",
      "actor->sub[i].f10", "actor->sub[i].count", PROOF, 0),
     ("proof_two_renames_one_access", "Sub { int f10; }|Rec { Sub *f0; }", "Sub { int count; }|Rec { Sub *sub; }",
@@ -437,34 +383,44 @@ PROOF, UNRESOLVED, REFUTED = "Name the fields", "[sym] Name the fields", "[sym] 
      "actor->f0.f10", "actor->sub.count", PROOF, 0),
     ("proof_embedded_by_value_rename", "Sub { int f10; }|Rec { Sub sub; }", "Sub { int count; }|Rec { Sub sub; }",
      "actor->sub.f10", "actor->sub.count", PROOF, 0),
-    ("proof_embedded_beside_colliding_name", WRAP_REC + "Sub { int f10; }|Rec { Wrap wrap; Sub sub; }",
-     WRAP_REC + "Sub { int count; }|Rec { Wrap wrap; Sub sub; }", "actor->sub.f10", "actor->sub.count", PROOF, 0),
-    ("proof_leaf_named_like_a_nested_member", LEAD_REC + "Sub { Wrap w; int f10; }|Rec { Sub sub[4]; }",
-     LEAD_REC + "Sub { Wrap w; int count; }|Rec { Sub sub[4]; }", "actor->sub[i].f10", "actor->sub[i].count", PROOF, 0),
-    ("proof_pad_index_to_field", "Rec { char pad386[1]; }", "Rec { char f386; }", "actor->pad386[0]", "actor->f386",
-     PROOF, 0),
-    ("unresolved_deref_paren_keeps_sym_rule", "Rec { int f10; }", "Rec { int count; }", "(*actor).f10", "(*actor).count",
-     UNRESOLVED, 0),
-    ("unresolved_call_chain_keeps_sym_rule", "Rec { int f10; }", "Rec { int count; }", "get()->f10", "get()->count",
-     UNRESOLVED, 0),
-    ("unresolved_without_sym_is_not_proof", "Rec { int f10; }", "Rec { int count; }", "(*actor).f10", "(*actor).count",
-     PROOF, 1),
-    ("refuted_earlier_member_inserted", "Rec { int f10; }", "Rec { int lead; int count; }", "actor->f10", "actor->count",
-     REFUTED, 1),
-    ("refuted_stride_change", "Sub { int f10; }|Rec { Sub sub[4]; }", "Sub { int count; int tail; }|Rec { Sub sub[4]; }",
-     "actor->sub[i].f10", "actor->sub[i].count", REFUTED, 1),
-    ("refuted_leaf_width_change", "Rec { int f10; }", "Rec { short count; }", "actor->f10", "actor->count", REFUTED, 1),
-    ("refuted_colliding_flattened_name", WRAP_REC + "Sub { int f10; }|Rec { Wrap wrap; Sub sub; }",
+    ("proof_in_anonymous_struct", "Rec { int lead; struct { int f10; short h; }; }",
+     "Rec { int lead; struct { int count; short h; }; }", "actor->f10", "actor->count", PROOF, 0),
+    ("proof_in_anonymous_union", "Rec { union { int f10; short h; }; int tail; }",
+     "Rec { union { int count; short h; }; int tail; }", "actor->f10", "actor->count", PROOF, 0),
+    ("proof_through_deref_paren", "Rec { int f10; }", "Rec { int count; }", "(*actor).f10", "(*actor).count", PROOF, 0),
+    ("proof_through_call_chain", "Rec { int f10; }", "Rec { int count; }", "get()->f10", "get()->count", PROOF, 0),
+    ("sym_default_name_through_index", "Sub { int f10; }|Rec { Sub sub[4]; }", "Sub { int count; }|Rec { Sub sub[4]; }",
+     "actor->sub[i].f10", "actor->sub[i].count", SYM, 0),       # renamefm1 review P2
+    ("refused_member_inserted", "Rec { int f10; }", "Rec { int lead; int count; }", "actor->f10", "actor->count", PROOF, 1),
+    ("refused_member_inserted_before_index", "Sub { int f10; }|Rec { Sub sub[4]; }",
+     "Sub { int count; }|Rec { int lead; Sub sub[4]; }", "actor->sub[i].f10", "actor->sub[i].count", PROOF, 1),  # fix P2
+    ("refused_stride_change", "Sub { int f10; }|Rec { Sub sub[4]; }", "Sub { int count; int tail; }|Rec { Sub sub[4]; }",
+     "actor->sub[i].f10", "actor->sub[i].count", PROOF, 1),
+    ("refused_width_change", "Rec { int f10; }", "Rec { short count; }", "actor->f10", "actor->count", PROOF, 1),
+    ("refused_flattened_name_collision", WRAP_REC + "Sub { int f10; }|Rec { Wrap wrap; Sub sub; }",
      WRAP_REC + "Sub { int count; }|Rec { Wrap wrap; int lead; Sub sub; }", "actor->sub.f10", "actor->sub.count",
-     REFUTED, 1),
-    ("refuted_colliding_flattened_name_without_sym", WRAP_REC + "Sub { int f10; }|Rec { Wrap wrap; Sub sub; }",
-     WRAP_REC + "Sub { int count; }|Rec { Wrap wrap; int lead; Sub sub; }", "actor->sub.f10", "actor->sub.count",
-     PROOF, 1),
-    ("refuted_two_renames_intermediate_moved", "Sub { int f10; }|Rec { Sub *f0; }",
-     "Sub { int count; }|Rec { int lead; Sub *sub; }", "actor->f0[i].f10", "actor->sub[i].count", REFUTED, 1),
-    ("refuted_real_token_change", "Rec { int f10; }", "Rec { int count; }", "actor->f10", "actor->count + 1", REFUTED, 1),
+     PROOF, 1),                                                  # fix2 P1
+    ("refused_two_renames_intermediate_moved", "Sub { int f10; }|Rec { Sub *f0; }",
+     "Sub { int count; }|Rec { int lead; Sub *sub; }", "actor->f0[i].f10", "actor->sub[i].count", PROOF, 1),
+    ("refused_union_tail_edit", "typedef union U { int word; char bytes[5]; } U;\nSub { char f10; }|Rec { char pad[5]; Sub sub; }",
+     "typedef union U { int word; char bytes[5]; } U;\nSub { char count; }|Rec { U pad; Sub sub; }", "actor->sub.f10",
+     "actor->sub.count", PROOF, 1),                              # fix3 P1
+    ("refused_anonymous_struct_insert", WRAP_REC + "Sub { int f10; }|Rec { Wrap extra; struct { Wrap wrap; Sub sub; }; }",
+     WRAP_REC + "Sub { int count; }|Rec { Wrap extra; struct { Wrap wrap; int lead; Sub sub; }; }", "actor->sub.f10",
+     "actor->sub.count", PROOF, 1),                              # fix3 P2
+    ("refused_union_member_appended", "Rec { union { int f10; short h; }; int tail; }",
+     "Rec { union { int count; short h; int more[2]; }; int tail; }", "actor->f10", "actor->count", PROOF, 1),
+    ("refused_body_token_change", "Rec { int f10; }", "Rec { int count; }", "actor->f10", "actor->count + 1", PROOF, 1),
+    ("refused_inconsistent_map", "Rec { int f10; }|Two { int f10; }", "Rec { int count; }|Two { int total; }",
+     "actor->f10", "actor->count", PROOF, 1),                    # f10 became count and total
+    ("proof_name_declared_in_another_record", "typedef struct Wrap { int count; } Wrap;\nRec { int f10; }",
+     "typedef struct Wrap { int count; } Wrap;\nRec { int count; }", "actor->f10", "actor->count", PROOF, 0),
+    ("refused_old_name_kept_elsewhere", "typedef struct Wrap { int f10; } Wrap;\nRec { int f10; }",
+     "typedef struct Wrap { int f10; } Wrap;\nRec { int count; }", "actor->f10", "actor->count", PROOF, 1),
+    ("refused_rename_not_in_header", "Rec { int f10; int count; }", "Rec { int f10; int count; }", "actor->f10",
+     "actor->count", PROOF, 1),
 ])
-def test_member_rename_case_table(tmp_path, case, old_h, new_h, old_use, new_use, subject, status):
+def test_rename_only_proof_case_table(tmp_path, case, old_h, new_h, old_use, new_use, subject, status):
     _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
     header = tmp_path / "include/rec.h"
@@ -488,31 +444,92 @@ def test_member_rename_case_table(tmp_path, case, old_h, new_h, old_use, new_use
     assert r.returncode == status, case + "\n" + r.stdout + r.stderr
     if case.startswith("proof_"):
         assert "shared-header rename at" in r.stdout, r.stdout
-    else:
+    elif case.startswith("refused_"):
         assert "shared-header rename at" not in r.stdout, r.stdout
     if status:
         assert "differs from the body promoted" in r.stdout, r.stdout
+        if case != "refused_body_token_change":
+            assert "split the rename into its own commit" in r.stdout, r.stdout
 
 
-def test_post_promotion_shared_type_and_symbol_renames(tmp_path):
+def test_rename_split_into_its_own_commit_is_proven(tmp_path):
+    # The refusal's advice works: the member insert in one commit (with its body unchanged), the rename alone in the next.
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/rec.h"
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "rec.h"\n'
+    body = "int func_A(Rec *actor) { return actor->%s; }\n"
+    header.write_text("typedef struct Rec { int f10; } Rec;\n")
+    before = body % "f10"
+    r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text("typedef struct Rec { int lead; int f10; } Rec;\n")
+    _commit(tmp_path, "Add the lead field")
+    header.write_text("typedef struct Rec { int lead; int count; } Rec;\n")
+    src.write_text(include + MARK + body % "count")
+    _commit(tmp_path, "Name the count field")
+    r = _range(tmp_path)
+    assert r.returncode == 0 and "f10 -> count (include/rec.h)" in r.stdout, r.stdout + r.stderr
+
+
+def test_rename_proof_covers_the_c_file_outside_function_bodies(tmp_path):
+    # A record of the .c file itself counts like a header: an inserted member there gets no proof.
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    (tmp_path / "include/rec.h").write_text("typedef struct Rec { int f10; } Rec;\n")
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "rec.h"\n'
+    local = "typedef struct Loc { %s } Loc;\n"
+    body = "int func_A(Rec *actor, Loc *loc) { return actor->%s + loc->v; }\n"
+    before = body % "f10"
+    head = include + local % "int v;"
+    r = _promote(tmp_path, head + WRAP.format(body=before, name="func_A"), head + MARK + before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    (tmp_path / "include/rec.h").write_text("typedef struct Rec { int count; } Rec;\n")
+    src.write_text(include + local % "int lead; int v;" + MARK + body % "count")
+    _commit(tmp_path, "Name the count field")
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "split the rename into its own commit" in r.stdout, r.stdout + r.stderr
+
+
+def test_post_promotion_shared_type_rename(tmp_path):
     _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
     header = tmp_path / "include/value.h"
     src = tmp_path / "src/ovl/st05/text.c"
     include = '#include "value.h"\n'
-    declaration = "typedef int %s;\nextern int %s(int x);\n"
-    body = "%s func_A(int x) { return %s(x); }\n"
-    header.write_text(declaration % ("Value", "read_value"))
-    before = body % ("Value", "read_value")
+    body = "%s func_A(int x) { return (%s)x; }\n"
+    header.write_text("typedef int Value;\n")
+    before = body % ("Value", "Value")
     r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
     assert r.returncode == 0, r.stdout + r.stderr
-    header.write_text(declaration % ("Level", "read_level"))
-    src.write_text(include + MARK + body % ("Level", "read_level"))
-    _commit(tmp_path, "follow shared type and symbol renames")
+    header.write_text("typedef int Level;\n")
+    src.write_text(include + MARK + body % ("Level", "Level"))
+    _commit(tmp_path, "follow shared type rename")
     r = _range(tmp_path)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "Value -> Level (include/value.h)" in r.stdout
-    assert "read_value -> read_level (include/value.h)" in r.stdout
+
+
+def test_shared_symbol_rename_is_not_a_member_or_type_rename(tmp_path):
+    # The rename-only proof takes member accesses and typedef/tag names only: a renamed extern is a [sym] matter.
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/value.h"
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "value.h"\n'
+    body = "int func_A(int x) { return %s(x); }\n"
+    header.write_text("extern int read_value(int x);\n")
+    before = body % "read_value"
+    r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text("extern int read_level(int x);\n")
+    src.write_text(include + MARK + body % "read_level")
+    _commit(tmp_path, "follow shared symbol rename")
+    r = _range(tmp_path)
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "neither a member access nor a typedef/tag name" in r.stdout
 
 
 def test_shared_header_rename_must_be_in_the_reviewed_range(tmp_path):
@@ -521,12 +538,12 @@ def test_shared_header_rename_must_be_in_the_reviewed_range(tmp_path):
     header = tmp_path / "include/value.h"
     src = tmp_path / "src/ovl/st05/text.c"
     include = '#include "value.h"\n'
-    before = "int func_A(void) { return value; }\n"
-    header.write_text("extern int value;\n")
+    before = "int func_A(Rec *r) { return r->value; }\n"
+    header.write_text("typedef struct Rec { int value; } Rec;\n")
     r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
     assert r.returncode == 0, r.stdout + r.stderr
-    header.write_text("extern int count;\n")
-    _commit(tmp_path, "rename header symbol")
+    header.write_text("typedef struct Rec { int count; } Rec;\n")
+    _commit(tmp_path, "rename header member")
     src.write_text(include + MARK + before.replace("value", "count"))
     _commit(tmp_path, "update use")
     r = _check(tmp_path, "--range", "HEAD~2")

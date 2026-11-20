@@ -1847,13 +1847,11 @@ LayoutField = collections.namedtuple("LayoutField", "off size name plain path ty
 REAL_PAD_MEMBERS = {"SVECTOR": ("pad",)}
 
 
-def _record_layout(kind, body, bodies, aliases, depth=0, name=None, direct=False):
+def _record_layout(kind, body, bodies, aliases, depth=0, name=None):
     """(size, alignment, fields) of a struct or union body; the walk stops at the first member it cannot size (the fields before it keep their offsets,
     the size is then None). A union is one opaque field. Fields are `LayoutField`s: `plain` False for a pad or opaque member, `path` the member expression
     from this record (`pos.x`; None for an array, which has no single lvalue), `type` the declared type (None for a nested or opaque member). `name` is
-    the record's own type name, when known: an `SVECTOR`'s scalar member `pad` is a real field (REAL_PAD_MEMBERS). `direct`: a named by-value record
-member stays one field (its own offset and size, `type` its declared type name, None for an inline body) instead of its flattened fields, so a lookup by
-name finds the record's own member (fakematch's member paths, renamefm1fix2 review P1); an anonymous member is still flattened."""
+    the record's own type name, when known: an `SVECTOR`'s scalar member `pad` is a real field (REAL_PAD_MEMBERS)."""
     rec_name = name
     fields, off, align = [], 0, 1
     sizes = []
@@ -1875,9 +1873,7 @@ name finds the record's own member (fakematch's member paths, renamefm1fix2 revi
                 return None if kind == "union" else (None, align, fields)
             name = m.group(2) if m else "(anonymous)"
             off2 = _align_up(off, al)
-            if kind == "struct" and direct and m and count == 1:
-                fields.append(LayoutField(off2, size, name, False, name, None))
-            elif kind == "struct" and count == 1 and head.group(2) == "struct":
+            if kind == "struct" and count == 1 and head.group(2) == "struct":
                 fields += [f._replace(off=off2 + f.off, path=f"{name}.{f.path}" if m and f.path else f.path) for f in flat]
             elif kind == "struct":
                 fields.append(LayoutField(off2, size * count, name, False, None, None))
@@ -1910,9 +1906,7 @@ name finds the record's own member (fakematch's member paths, renamefm1fix2 revi
             declared = True
             off2 = _align_up(off, al)
             if kind == "struct":
-                if flat and count == 1 and not array and direct:
-                    fields.append(LayoutField(off2, size, name, False, name, m.group(1)))
-                elif flat and count == 1 and not array:
+                if flat and count == 1 and not array:
                     fields += [f._replace(off=off2 + f.off, path=f"{name}.{f.path}" if f.path else None) for f in flat]
                 else:
                     ty = None if flat is not None else "*" if dm and dm.group(1) or fp else m.group(1)

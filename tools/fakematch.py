@@ -31,8 +31,10 @@ checked against the promoted body in either path. A later `[sym]` commit's consi
 `argN`/`unkNN`/`fNN`) into names that are neither default names nor symbols the file already has is applied before the comparison.
 A changed declaration or statement, a promotion straight from INCLUDE_ASM and a lineage
 that cannot be traced through a parent are findings. A post-promotion swap of PC-side macros is allowed when the PS1
-preprocessor emits identical function tokens before and after the swap (user 2026-11-19). Shared-header renames may also account
-for post-promotion edits, including a one-element array access replaced by a scalar at the same offset and width.
+preprocessor emits identical function tokens before and after the swap (user 2026-11-19). A shared-header rename may also account
+for a post-promotion edit, proven rename-only (user 2026-11-19 21:05): the included headers and the file outside its function bodies
+are the old text with identifiers replaced, and the body changes only those names at member accesses or type names (a one-element
+array access `x[0]` may become the scalar `y` declared from `x[1]`).
 It also checks the functest rule:
 every marked function needs a row in `src/pc/functest/main.c`'s registry (`name`, `<unit>_name` or `main_name`);
 without a range, the working tree's markers against the working tree's registry. With `--range BASE [--head HEAD]` (HEAD by
@@ -40,6 +42,7 @@ default), every marked function of the HEAD tree against HEAD's registry (a row 
 clean, 1 findings, 2 usage error.
 """
 import argparse
+import collections
 import difflib
 import functools
 import os
@@ -545,123 +548,6 @@ def macro_swap(old_def, new_def, old_path, path, parent, commit, name):
     return sorted(swaps)
 
 
-@functools.lru_cache(maxsize=128)
-def header_edits(before, after):
-    """Replaced declaration lines of modified shared headers, grouped by diff hunk."""
-    edits = []
-    for path in git_lines("diff", "--name-only", "--diff-filter=M", before, after, "--", "*.h"):
-        rows = []
-        for rev in (before, after):
-            lines = "".join((" " + "\n" * m[0].count("\n")) if m.lastgroup == "com" else m[0]
-                            for m in LEX_RE.finditer(git_show(rev, path)))
-            rows.append([line.rstrip().removesuffix("\\").strip() for line in lines.splitlines()])
-        old, new = rows
-        for tag, i, j, k, l in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
-            if tag != "equal":
-                edits.append((path, old[i:j], new[k:l]))
-    return edits
-
-
-@functools.lru_cache(maxsize=32)
-def rename_context(rev, path):
-    import devicelint
-    from xdeclcheck import decls
-
-    with cpp_tree(rev, path) as (root, ps1):
-        pp = subprocess.run([*ps1, "-E", path], cwd=root, text=True, capture_output=True, check=True).stdout
-    headers = {os.path.normpath(p) for p in re.findall(r'^# \d+ "([^"]+\.h)"', pp, re.M)}
-    code = re.sub(r"^#.*$", "", pp, flags=re.M)
-    return headers, devicelint.type_table(code), devicelint.record_bodies(code), dict(decls(code))
-
-
-def member_slots(ctx, table, member, other, prefix):
-    """Find the record layouts for the member expression immediately before the edit.
-    None: the access is not resolved (a chain this parse cannot read, a union, no layout). A set, possibly
-    empty: the resolved slots of the field."""
-    import devicelint as d
-
-    # Read object/member chains with flat subscripts (`a->b[i].c`) using the function's own declarations.
-    chain = re.search(r"\b([A-Za-z_]\w*(?: (?:\.|->) [A-Za-z_]\w*| \[(?: [^\[\]\s]+)* \])* (?:\.|->))$", prefix)
-    if chain is None:
-        return None
-    _, tables, bodies, _ = ctx
-    records, aliases, _ = tables
-    owners = []
-    if d.chain_shape(chain[1].replace(" ", "") + member, table, tables, owners) is None or not owners:
-        return None
-    owner, _ = owners[-1]
-    if owner.is_union or member in owner.union_members:
-        return None
-    path = chain_layout(chain[1].replace(" ", "")[:-2 if chain[1].endswith("->") else -1], table, tables, bodies)
-    if path is None:
-        return None
-    if other in owner:
-        return set()
-    slots = set()
-    for record, fields in records.items():
-        if fields is not owner:
-            continue
-        field = direct_member(record, member, bodies, aliases)
-        if field is not None and field.type is not None:
-            slots.add((record, field.off, field.size, owner.declared_types.get(member), owner[member], path))
-    return slots or None
-
-
-def direct_member(ty, name, bodies, aliases, depth=0):
-    """The `LayoutField` of the member `name` declared in the record `ty` itself (a by-value record member is one field, never
-    its flattened inner fields, which could share the name: renamefm1fix2 review P1), or None when it is not there or not sized."""
-    import devicelint as d
-
-    if depth > 8:
-        return None
-    if ty in bodies:
-        layout = d._record_layout(*bodies[ty], bodies, aliases, 1, name=ty, direct=True)
-        hits = [f for f in (layout[2] or ()) if f.name == name] if layout else []
-        return hits[0] if len(hits) == 1 else None
-    if ty in aliases and isinstance(aliases[ty][0], str) and not aliases[ty][1] and not aliases[ty][2]:
-        return direct_member(aliases[ty][0], name, bodies, aliases, depth + 1)
-    return None
-
-
-def chain_layout(atom, table, tables, bodies):
-    """The PS1 layout along an object chain (`actor->sub[i]`): for each member step its kind (`.` or `->`), the offset and size
-    of the member it resolves to in the current step's record, for each subscript the element stride. Member spellings stay out
-    (two renames along one access keep the path: renamefm1fix2 review P2). None when a step cannot be sized (an anonymous or
-    opaque record, a nested struct member, a multi-dimensional array), so the access counts as unresolved (renamefm1fix review P2)."""
-    import devicelint as d
-
-    records, aliases, _ = tables
-    m = d.CHAIN.fullmatch(atom)
-    if m is None:
-        return None
-    path, prefix = [], m[1]
-    for step in re.findall(r"\.\s*\w+|->\s*\w+|\[[^\]]*\]", m[2]):
-        shape = d.chain_shape(prefix, table, tables)
-        if shape is None:
-            return None
-        ty, npt, nd = shape
-        if step.startswith("["):
-            if nd > 1 or (nd == 0 and npt == 0):
-                return None
-            elem_ptr = npt if nd else npt - 1
-            if elem_ptr:
-                stride = 4
-            else:
-                layout = d._type_layout(ty, bodies, aliases) if isinstance(ty, str) else None
-                if not layout or layout[0] is None:
-                    return None
-                stride = layout[0]
-            path.append(("[]", stride))
-        else:
-            name = step.lstrip(".->").strip()
-            field = direct_member(ty, name, bodies, aliases) if isinstance(ty, str) else None
-            if field is None:
-                return None
-            path.append(("->" if step.startswith("->") else ".", field.off, field.size))
-        prefix += step
-    return tuple(path)
-
-
 def body_rename_edits(old_def, new_def):
     """Yield the identifier substitutions, including the optional removal of a member's zero index."""
     from devicelint import c_int
@@ -685,151 +571,209 @@ def body_rename_edits(old_def, new_def):
     return edits if i == len(old_def) and j == len(new_def) else ()
 
 
-def header_declaration_pairs(hunks, old, new, collapse):
-    """Pair declarations in a changed header with identical tokens around the renamed identifier."""
+@functools.lru_cache(maxsize=32)
+def rename_context(rev, path):
+    """(headers, type names) of `path`'s PS1 translation unit at `rev`: the headers the preprocessor read (repo paths) and the
+    typedef and tag names it declares."""
+    import devicelint
+
+    with cpp_tree(rev, path) as (root, ps1):
+        pp = subprocess.run([*ps1, "-E", path], cwd=root, text=True, capture_output=True, check=True).stdout
+    headers = {os.path.normpath(p) for p in re.findall(r'^# \d+ "([^"]+\.h)"', pp, re.M)}
+    records, aliases, _ = devicelint.type_table(re.sub(r"^#.*$", "", pp, flags=re.M))
+    return frozenset(headers), frozenset(records.keys() | aliases.keys())
+
+
+def flat_tokens(text):
+    """[(kind, text)] of C text with comments, whitespace and line splices dropped. A preprocessor directive is not one token here:
+    its `#` (kind "pp") and its tokens are listed like the rest, closed by an ("eol", "") token, so a member declared in a macro is compared
+    token by token too."""
+    out, bol, in_pp = [], True, False
+    for m in LEX_RE.finditer(text):
+        kind, t = m.lastgroup, m[0]
+        if kind == "ws":
+            if "\n" in t:
+                if in_pp:
+                    out.append(("eol", ""))
+                in_pp, bol = False, True
+            continue
+        if kind in ("com", "cont"):
+            continue
+        if bol and t == "#":
+            in_pp, kind = True, "pp"
+        bol = False
+        out.append((kind, t))
+    if in_pp:
+        out.append(("eol", ""))
+    return out
+
+
+def file_scope_tokens(text):
+    """flat_tokens of a .c file without the bodies of its function definitions (a `{` at file scope right after a `)`): its
+    record, typedef, macro and declaration text, which the layout of a body's accesses can depend on."""
+    out, depth, skip = [], 0, None
+    for tok in flat_tokens(text):
+        if skip is not None:
+            depth += (tok == ("op", "{")) - (tok == ("op", "}"))
+            if depth == skip:
+                skip = None
+                out.append(tok)
+            continue
+        if tok == ("op", "{"):
+            if depth == 0 and out and out[-1] == ("op", ")"):
+                skip = depth
+                depth += 1
+                out.append(tok)
+                continue
+            depth += 1
+        elif tok == ("op", "}"):
+            depth -= 1
+        out.append(tok)
+    return out
+
+
+def one_element(toks, i):
+    """True when toks[i:i + 3] is `[ 1 ]` (any spelling of 1)."""
     from devicelint import c_int
 
-    for path, removed, added in hunks:
-        new_lines = {tuple((k, t) for k, t, _ in tokens(line)) for line in added if new in line}
-        for line in removed:
-            if old not in line or not line.endswith((";", "{")):
-                continue
-            raw = [(k, t) for k, t, _ in tokens(line)]
-            replaced = [(k, new if (k, t) == ("id", old) else t) for k, t in raw]
-            if raw == replaced:
-                continue
-            if collapse:
-                i = replaced.index(("id", new)) + 1
-                suffix = replaced[i:i + 3]
-                if (len(suffix) != 3 or suffix[0] != ("op", "[") or suffix[1][0] != "num"
-                        or c_int(suffix[1][1]) != 1 or suffix[2] != ("op", "]")):
-                    continue
-                del replaced[i:i + 3]
-            if tuple(replaced) in new_lines:
-                yield path, line
+    return (len(toks) >= i + 3 and toks[i] == ("op", "[") and toks[i + 1][0] == "num" and c_int(toks[i + 1][1]) == 1
+            and toks[i + 2] == ("op", "]"))
 
 
-def rename_scopes(old_path, path, before, commit, old, name):
-    """The preprocessed contexts and the function scopes on both sides of an edit, or None."""
-    import devicelint as d
-
-    try:
-        contexts = rename_context(before, old_path), rename_context(commit, path)
-    except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
-        return None
-    scopes = []
-    for rev, source, func in ((before, old_path, old), (commit, path, name)):
-        src = d.Src(git_show(rev, source) or "")
-        if func not in src.funcs:
-            return None
-        scopes.append(d.fn_scope(d.Fn(src, func, {})))
-    return contexts, scopes
-
-
-def edit_slots(contexts, scopes, old_def, new_def, edit):
-    """The old and new slots of one member rename (None for a side that does not resolve)."""
-    i, j, a, b, _, collapse = edit
-    old_slots, new_slots = (
-        member_slots(ctx, scope, field, other, " ".join(t for _, t in body[:index]))
-        for ctx, scope, body, index, field, other in
-        ((contexts[0], scopes[0], old_def, i, a, b), (contexts[1], scopes[1], new_def, j, b, a))
-    )
-    if collapse and old_slots is not None:
-        old_slots = {(*key, (ty, ptr, 0), path) for *key, (ty, ptr, dims), path in old_slots if dims == 1}
-    return old_slots, new_slots
-
-
-def member_layout_refuted(old_def, new_def, old_path, path, before, commit, old, name, edits):
-    """True when a member rename resolves on both sides to slots that differ (a layout change, not a rename)."""
-    resolved = rename_scopes(old_path, path, before, commit, old, name)
-    if resolved is None:
-        return False
-    contexts, scopes = resolved
-    for edit in edits:
-        old_slots, new_slots = edit_slots(contexts, scopes, old_def, new_def, edit)
-        if old_slots is not None and new_slots is not None and not old_slots & new_slots:
-            return True
-    return False
+def rename_pairs(old, new, where):
+    """Align two token lists that may differ only by identifiers: [(scope, old id, new id, collapsed)] for every identifier
+    (unchanged ones too), or a reason string. A scope is the innermost `{...}`, `(...)` or directive around the identifier (else
+    the file). `collapsed`: a one-element array declarator `x[1]` that became the scalar `y` (ruling 8's pad386[0] -> f386)."""
+    pairs, stack, pp_depth = [], [], None
+    i = j = 0
+    while i < len(old) and j < len(new):
+        a, b = old[i], new[j]
+        if a == ("pp", "#"):
+            pp_depth = len(stack)
+            stack.append((where, "#", i))
+        elif a[0] == "eol" and pp_depth is not None:
+            del stack[pp_depth:]
+            pp_depth = None
+        elif a in (("op", "{"), ("op", "(")):
+            stack.append((where, a[1], i))
+        elif a in (("op", "}"), ("op", ")")) and len(stack) > (pp_depth or 0) + (pp_depth is not None):
+            stack.pop()
+        scope = stack[-1] if stack else (where, "file", 0)
+        if a[0] == "id" and b[0] == "id" and not ({a[1], b[1]} & FIXED_IDS):
+            collapsed = a != b and old[i + 1:i + 2] != new[j + 1:j + 2] and one_element(old, i + 1)
+            pairs.append((scope, a[1], b[1], collapsed))
+            i, j = i + (4 if collapsed else 1), j + 1
+            continue
+        if a != b:
+            return f"`{a[1]}` -> `{b[1]}` in {where} (not an identifier replacement)"
+        i, j = i + 1, j + 1
+    if i < len(old) or j < len(new):
+        return f"tokens {'removed from' if i < len(old) else 'added to'} {where}"
+    return pairs
 
 
-def shared_header_renames(old_def, new_def, old_path, path, before, commit, old, name):
-    """Prove every edit through an active shared declaration, and check the layout of renamed fields."""
-    import devicelint as d
-    from xdeclcheck import decls
+@functools.lru_cache(maxsize=256)
+def header_pairs(before, commit, path):
+    old, new = git_show(before, path), git_show(commit, path)
+    if old is None or new is None:
+        return f"{path} added or removed"
+    if old == new:
+        return [((path, "file", 0), t, t, False) for k, t in flat_tokens(old) if k == "id" and t not in FIXED_IDS]
+    return rename_pairs(flat_tokens(old), flat_tokens(new), path)
 
+
+def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_text, text):
+    """A rename-only proof (user 2026-11-19 21:05): ([(old, new, header)], None) when the body edit is the old body with only
+    identifiers replaced, each at a member access (after `.`/`->`) or a renamed typedef/tag name, and every header the unit
+    includes (and the .c file outside its function bodies) is, token for token, the old text with identifiers replaced
+    consistently in each struct, union, parenthesis or directive. Every old spelling of a body pair, anywhere in that text, must
+    have become the new one: with both trees compiling (`make check`), an access then names the same declaration before and
+    after (a new name that already meant another member of the same record would be a duplicate member), and with no other
+    token changed no layout can move. Else ((), reason) for a body edit that is an identifier substitution, ((), None) for any
+    other edit."""
     if old_def is None:
-        return ()
+        return (), None
     edits = body_rename_edits(old_def, new_def)
     if not edits:
-        return ()
-    hunks = header_edits(before, commit)
-    evidence = {(a, b, collapse): list(header_declaration_pairs(hunks, a, b, collapse))
-                for _, _, a, b, _, collapse in edits}
-    if not all(evidence.values()):
-        return ()
-    resolved = rename_scopes(old_path, path, before, commit, old, name)
-    if resolved is None:
-        return ()
-    contexts, scopes = resolved
+        return (), None
+    try:
+        (old_headers, old_types), (new_headers, new_types) = rename_context(before, old_path), rename_context(commit, path)
+    except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+        return (), "the unit does not preprocess"
+    pool = []
+    for header in sorted(old_headers | new_headers):
+        got = header_pairs(before, commit, header)
+        if isinstance(got, str):
+            return (), got
+        pool += got
+    got = rename_pairs(file_scope_tokens(old_text or ""), file_scope_tokens(text or ""), path)
+    if isinstance(got, str):
+        return (), got
+    pool += got
+    by_scope = collections.defaultdict(lambda: (collections.defaultdict(set), collections.defaultdict(set)))
+    for scope, a, b, _ in pool:
+        forward, backward = by_scope[scope]
+        forward[a].add(b)
+        backward[b].add(a)
+    for (where, *_), (forward, backward) in by_scope.items():
+        for a, targets in forward.items():
+            if len(targets) > 1:
+                return (), f"{a} -> {' / '.join(sorted(targets))} in one scope of {where} (an inconsistent rename)"
+        for b, sources in backward.items():
+            if len(sources) > 1:
+                return (), f"{' / '.join(sorted(sources))} -> {b} in one scope of {where} (an inconsistent rename)"
+    old_ids = {t for k, t in old_def if k == "id"}
+    new_ids = {t for k, t in new_def if k == "id"}
     explained = set()
-    for i, j, a, b, member, collapse in edits:
-        candidates = [(p, line) for p, line in evidence[a, b, collapse]
-                      if all(p in ctx[0] for ctx in contexts)]
-        if not candidates:
-            return ()
-        if member:
-            old_slots, new_slots = edit_slots(contexts, scopes, old_def, new_def, (i, j, a, b, member, collapse))
-            if old_slots is None or new_slots is None or not old_slots & new_slots:
-                return ()
-        else:
-            if any(a in scope or b in scope for scope in scopes):
-                return ()
-            (_, (old_records, old_types, _), _, old_symbols), (_, (new_records, new_types, _), _, new_symbols) = contexts
-            old_type, new_type = old_records.keys() | old_types.keys(), new_records.keys() | new_types.keys()
-            is_type = (a in old_type - new_type and b in new_type - old_type
-                       and any(line.startswith(("typedef ", "struct ", "union ", "}")) for _, line in candidates))
-            is_symbol = (a in old_symbols.keys() - new_symbols.keys() and b in new_symbols.keys() - old_symbols.keys()
-                         and old_symbols[a] == new_symbols[b] and any(a in dict(decls(line)) for _, line in candidates))
-            if not (is_type or is_symbol):
-                return ()
-        explained.add((a + ("[0]" if collapse else ""), b, candidates[0][0]))
-    return sorted(explained)
+    for _, _, a, b, member, collapse in edits:
+        is_type = a in old_types - new_types and b in new_types - old_types
+        if not (member or is_type):
+            return (), f"{a} -> {b} is neither a member access nor a typedef/tag name"
+        if is_type and not member and (b in old_ids or a in new_ids):
+            return (), f"{a} -> {b} is not a rename inside the body"     # a local of the new name would shadow the type
+        uses = [(where, x, y, c) for (where, *_), x, y, c in pool if x == a]
+        if not uses:
+            return (), f"{a} -> {b} is not declared in a header the unit includes"
+        for where, x, y, c in uses:
+            if (x, y, c) != (a, b, collapse):
+                shown = f"{x}[1] -> {y}" if c else f"{x} -> {y}"
+                return (), f"{a}{'[0]' if collapse else ''} -> {b} in the body, but {shown} in {where}"
+        changed = sorted({where for where, x, y, _ in uses if x != y})
+        if not changed:
+            return (), f"{a} -> {b} is not renamed in a header the unit includes"
+        explained.add((a + ("[0]" if collapse else ""), b, changed[0]))
+    return sorted(explained), None
 
 
 def body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name, base):
+    """(sym renames, rewrite, hint) of one post-promotion commit: the [sym] renames to apply, a proven rewrite (old, new, note) or
+    None, and the reason a rename-shaped edit got no shared-header proof (None otherwise)."""
     if old_def == new_def:
-        return {}, None
+        return {}, None, None
     # The simplified path history spans any header-only commits between source edits.
     # For an edit in the reviewed range, start no earlier than its base.
     before = parent
     if (base and git_show(base, old_path) == old_text
             and is_ancestor(parent, base) and is_ancestor(base, commit) and base != commit):
         before = base
-    shared = shared_header_renames(old_def, new_def, old_path, path, before, commit, old, name)
+    shared, why = shared_header_renames(old_def, new_def, old_path, path, before, commit, old_text, text)
     if shared:
         names = ", ".join(f"{a} -> {b} ({header})" for a, b, header in shared)
-        return {}, (old_def, new_def, f"shared-header rename at {commit[:12]}: {names}")
+        return {}, (old_def, new_def, f"shared-header rename at {commit[:12]}: {names}"), None
+    hint = f"no shared-header rename proof at {commit[:12]}: {why}; split the rename into its own commit" if why else None
     renames = sym_renames(subject, old_def, new_def, old_text, text, old_path, path, parent, commit)
-    if renames:
-        member_edits = [edit for edit in body_rename_edits(old_def, new_def) if edit[4]]
-        if member_edits:
-            # A shared-header member edit must not fail its layout check, even on a [sym] commit. An access
-            # the check cannot resolve (`(*p).f`, `get()->f`) keeps the [sym] renames, as before.
-            changed_ids = {t for _, removed, added in header_edits(before, commit)
-                           for line in removed + added for k, t, _ in tokens(line) if k == "id"}
-            touched = [e for e in member_edits if e[2] in changed_ids or e[3] in changed_ids]
-            if touched and member_layout_refuted(old_def, new_def, old_path, path, before, commit, old, name, touched):
-                return {}, None
     if renames or old != name:
-        return renames, None
+        return renames, None, hint
     # The path history skips commits that only changed headers. Use the real parent on the selected lineage.
     parents = git_lines("rev-parse", f"{commit}^@")
     candidates = [p for p in parents if git_show(p, old_path) == old_text and is_ancestor(parent, p)]
     if len(candidates) != 1:
-        return {}, None
+        return {}, None, hint
     swaps = macro_swap(old_def, new_def, old_path, path, candidates[0], commit, name)
     names = ", ".join(f"{a} -> {b}" for a, b in swaps)
-    return {}, (old_def, new_def, f"PC macro swap at {commit[:12]}: {names} (identical PS1 preprocessed tokens)") if swaps else None
+    if swaps:
+        return {}, (old_def, new_def, f"PC macro swap at {commit[:12]}: {names} (identical PS1 preprocessed tokens)"), None
+    return {}, None, hint
 
 
 @functools.lru_cache(maxsize=1024)
@@ -851,7 +795,7 @@ def promotion_finding(func, final, c, opath, old, old_def, changes, name, promot
                 f"-> `{now}`; only the wrapper, the marker and comments may change"]
     want = promoted
     accepted = []
-    for renames, rewrite in reversed(changes):
+    for renames, rewrite, _ in reversed(changes):
         if renames:
             want = [(k, renames.get(t, t) if k == "id" else t) for k, t in want]
         if rewrite and want == rewrite[0]:
@@ -862,8 +806,10 @@ def promotion_finding(func, final, c, opath, old, old_def, changes, name, promot
             notices.extend(accepted)
         return []
     i, was, now = first_difference(want, final)
+    hints = "".join(f"; {hint}" for _, _, hint in changes if hint)
     return [f"{func}: FAKEMATCH body differs from the body promoted in {c[:12]} ({where}): `{was}` -> `{now}`; after the "
-            "promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change"]
+            "promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change"
+            + hints]
 
 
 def body_findings(path, func, text, rev, hops=8, notices=None, base=None):
