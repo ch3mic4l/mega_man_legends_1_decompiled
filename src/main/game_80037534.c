@@ -610,8 +610,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038648);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by its functest (src/pc/functest/func_80038894.c).
- * Has a jump table (the switch on the camera's state byte). m7-bigcodegen1 (docs/hard-m7-bigcodegen1.md; the linked diff, 208 lines at the
+/* FUNCTIONAL: equivalence checked against the asm by hand and by its functest (src/pc/functest/func_80038894.c); the body compiles in the PS1
+ * build (the linked diff below), but make nonmatching-check stops at the link on another unit, so it gives no verdict for it.
+ * Has a jump table (the switch on the camera's state byte). m7-bigcodegen1 (docs/hard-m7-bigcodegen1.md; the linked diff, 160 lines at the
  * start): the block as typed CameraWork fields (the asm's scheduler keeps the follow stores apart from the scalar D_80098668, which only a
  * struct access gives), Camera_yaw_distance's second argument, +0x10 stored in each arm of the follow, the tail's results and the case 4 /
  * short-way temps as block locals (local-alloc ties them as the asm does), the short way as Camera_yaw_distance's near/far pair, the speed as
