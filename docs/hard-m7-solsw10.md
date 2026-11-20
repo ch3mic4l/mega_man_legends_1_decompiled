@@ -15,7 +15,7 @@ An exact diff of a FUNCTIONAL body does not establish that its form is allowed.
 
 | Function | Initial lines / score | C / original bytes | Disposition |
 |---|---:|---:|---|
-| `func_800331A0` | 0 / 0 | 512 / 512 | Untried: unused frame local; no qualifying single sibling in the earlier audit. |
+| `Actor_bone_pose_build` | 0 / 0 | 512 / 512 | Untried: unused frame local; no qualifying single sibling in the earlier audit. |
 | `func_80035508` | 0 / 0 | 232 / 232 | Untried: unused `sxy[1]`; the vector spelling is the same refused pad. |
 | `func_8001E4C4` | 6 / 38 | 140 / 140 | Fresh miss: named skip value and independent loop steps. |
 | `func_8001E968` | 26 / 143 | 384 / 384 | Fresh miss: typed spawn-extra record. |

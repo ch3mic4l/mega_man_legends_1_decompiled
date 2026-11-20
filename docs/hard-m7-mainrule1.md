@@ -35,7 +35,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_800177E0` | `game_80017618.c` | 24 | 4 (mainretry3) | mainretry3 | post-inc copy plus parked -1 hoist | - | y | excluded: parked constant device |
 | `func_80057A24` | `game_800485E4.c` | 112 | 4 mainbig4 | mainbig4,maintenth1,maintwentieth1 | parked constant and single-use pointer | - | y | excluded: device: parked constant, not a loop const |
 | `func_800221E0` | `game_800203A8.c` | 380 | 4 (mainfourth1) | mainfourth1,lane6,farmhits26 | unset local read; aspsx patch declined | - | n | excluded: unset local read UB |
-| `func_800331A0` | `actor_anim.c` | 512 | 4 (mainsecond2) | devsweep2,mainsecond2 | unused 8-byte frame pad with no sibling | - | n | excluded: device (unused frame pad, D5) |
+| `Actor_bone_pose_build` | `actor_anim.c` | 512 | 4 (mainsecond2) | devsweep2,mainsecond2 | unused 8-byte frame pad with no sibling | - | n | excluded: device (unused frame pad, D5) |
 | `func_8005B5D8` | `game_800485E4.c` | 644 | 4 mainmid1 | mainmid1,mainnear1,farmhits26 | display pointer loaded once for two reads | - | y | excluded: two reads of one field, no R9/R10 fit |
 | `Dbg_menu_step_headgear` | `game_80063058.c` | 720 | 4 lines | statefam1 | constant 2 parked (i = 2) after loops, not before a loop | - | y | excluded: parked constant outside R7 |
 | `Camera_move_start_scene_hold` | `game_80037534.c` | 80 | 5 (devsweep1) | devsweep1,mainsecond1 | parked 0xFF constant int local plus address register sharing | - | n | excluded: parked constant outside R7 (no loop) |

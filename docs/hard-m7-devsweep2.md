@@ -76,7 +76,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8003234C | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e5ee529a2 |
 | func_800323FC | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e5ee529a2 |
 | func_80032538 | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e5ee529a2 |
-| func_800331A0 | main | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | e5ee529a2 |
+| Actor_bone_pose_build | main | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | e5ee529a2 |
 | Sce_flag_test | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a3dac45ba |
 | func_80037CD8 | main | c FUNCTIONAL | kept at r2: `12 * rec` formed as a local inside the loop (a value parked in a local) besides the pad | b621e071e |
 | func_80038370 | main | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | b621e071e |
@@ -667,7 +667,7 @@ the `shl_*` shells or the `st*` stages. The formlint findings of the restored fu
 
 ### Kept FUNCTIONAL
 
-D10: 92 (device named in each table row above). D5: 22, of which 17 have no sibling (`func_800331A0`, `func_80038370`, `func_800433FC`, `Contact_move_target`, `func_80067D10`, `func_800D8A7C`,
+D10: 92 (device named in each table row above). D5: 22, of which 17 have no sibling (`Actor_bone_pose_build`, `func_80038370`, `func_800433FC`, `Contact_move_target`, `func_80067D10`, `func_800D8A7C`,
 `func_800D8894`, `func_800D8AE4`, `func_800D8854`, `func_80112E80`, `func_80112F70`, `func_801164A8`, `func_80105AB8`, `func_8010AFC0`, `func_80105D20`, `func_80114988`, `func_801019EC`) and 5 have another device or a lint conflict
 (`func_80037CD8`, `func_801061D8`, `func_80102280`, `func_80102600`; `func_80119580`: its signed palette shifts cannot take the `(u32)` form extentlint asks for without changing the code).
 

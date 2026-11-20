@@ -114,7 +114,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_80031D5C` | `main/game_80031618` | 9 | 112 / 112 | `hard-m7-mainseventeenth1.md:12` | excluded: recent retry: hard-m7-mainnear1.md:31 |
 | `func_80031F84` | `main/game_80031618` | 13 | 308 / 308 | `hard-m7-functd7.md:35` | excluded: UB: never-assigned local read (docs/hard-m7-mainsecond4.md:13; docs/hard-m7-functd7.md:35) |
 | `func_800329D4` | `main/actor_anim` | 522 | 344 / 1996 | `hard.md:645` | excluded: over 1,000 B |
-| `func_800331A0` | `main/actor_anim` | 0 | 512 / 512 | `hard-m7-devsweep2.md:79` | excluded: recorded device: docs/hard-m7-devsweep2.md:79 |
+| `Actor_bone_pose_build` | `main/actor_anim` | 0 | 512 / 512 | `hard-m7-devsweep2.md:79` | excluded: recorded device: docs/hard-m7-devsweep2.md:79 |
 | `func_80033F04` | `main/actor_anim` | 108 | 780 / 696 | `hard-ptrorder.md:690` | excluded: device/D1: one-member scalar view for absolute extern access (docs/hard-m7-mainsecond4.md:12) |
 | `func_8003450C` | `main/game_8003450C` | 51 | 416 / 416 | `hard-m7-mainthird1.md:9` | excluded: recent retry: hard-m7-maintwentyfifth1.md:11 |
 | `func_800346AC` | `main/game_8003450C` | 368 | 2368 / 2060 | `hard-m7-maintwentyfifth1.md:11` | excluded: over 1,000 B; recent retry: hard-m7-maintwentyfifth1.md:11 |
