@@ -8225,8 +8225,9 @@ void func_8005ACA8(MojiSlot *r) {
     MojiDB *db;
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 pp;
-    s16 yv;
+    s16 yv; /* s16: as s32 one line differs */
 
+    /* both corners compute the edge from the fields again (one local for it: 12..19 lines differ, 4..12 B shorter) */
     r->quad[2] = r->hB4 + r->wcells * 12;
     r->quad[6] = r->hB4 + r->wcells * 12;
     func_8005BCE4(r, D_8008AF18[r->endIdx]);
