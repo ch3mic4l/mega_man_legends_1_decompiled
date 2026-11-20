@@ -593,6 +593,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8004E304` | `Map_classify_wall_box` | func (proposed) | Behaviour (m7-mainname1 r1). D_8008AA24 slots 0 and 1. The classifier's code selects two diagonal comparison bits after a bounds test. Rename reaches shared collision fixtures. |
+| `0x80053158` | `Contact_carry_actor (proposed)` | func (proposed) | Code: Actor_frame_update actions 1 and 2 apply translation and yaw change from the stage record at actor +0xC0. Overlay callers remain on the address name. |
 | `0x80030628` | `Actor_probe_player_direction (proposed)` | func (proposed) | Code: func_80030604 supplies actor yaw; RotTrans and the axis comparisons produce the direction bits. Callers include shl_09 and other overlays. The shared overlay callers retain the address name. The old-style definition needs separate form-lint support before a body edit. |
 | `0x80060B00` | `Start_pad_layout_step` | func | Code: D_8008DBB0[6], reached via L1 from START; it applies D_800C1B64 with Actor_pad_masks_load. |
 | `0x80060248` | `Start_buster_bars_begin_blend` | func | Behaviour (m7-mainname1 r1). The START routines call it before Start_buster_bars_blend. It stores the displayed values in the blend's source cells and starts the timer. |
@@ -1292,7 +1294,7 @@ The earlier "kept" rows for `func_8001663C`, `func_8006259C` and `func_800625DC`
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `0x80048704` | `Scene_door_phase1` | func | Behaviour (m7-mainname1 r1). Slot 1 of the door table `D_8008A778` through `func_800485E4`. Places the player at the source and destination in the request record, sequences the camera and fade steps through `func_80048A9C`, then advances to `func_80048A40`. |
-| `main 0x80048A9C` | same | func | kept: the fade wait of steps 3 / 11 (a four-step wait on the record's byte +0xA: the frame count from `D_8008AA04` by the stage number, the player's flag byte +0xBD bit 0x20 set while it runs and replaced by 0x40 at the end, `D_800C0F96` copied from the player's halfword +0x124) |
+| `0x80048A9C` | `Scene_door_wait_fade (proposed)` | func (proposed) | Code: Scene_door_phase1 uses this in steps 3 and 11 and reads the stage-indexed duration table. Widening the inherited flag local matches and caching the fade-field reread changes 13 lines. The existing body stays out of this rename. |
 | `st00 0x801068A8` | same | func | kept: the per-frame actor wrapper (motion block copy, handler row `D_8011C020[f03]`, `func_8002C8CC` when flag 2 of byte +0 is set) |
 | `st00 0x80106B10` | same | func | kept: the interactive stage object's state handler (FUNCTIONAL, `st00_func_80106B10.c`); proposed `Door_object_state` when the object is confirmed to be the door |
 | `st0e 0x8010148C` | same | func | kept (m7-sweep70): the same interactive stage object state handler as `st00 0x80106B10`, also `st09 0x8010A13C`, `st13 0x8010BB8C`, `st14 0x80108290` (identical asm under masking of the relocations, checked). MATCHING, the C of the st00 copy; header comment, `obj`, `player`, `nextState`, `kind`, `amount`, `flagIdx` for its parameter and locals. The family would take one name (`Door_object_state` proposed) when the object is confirmed to be the door |
@@ -2241,7 +2243,7 @@ Three more functions became MATCHING (`ba7aaf632`, typed `StgPosUV` for the size
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
-| `0x8005331C` | same | func | kept (MATCHING): moves the player's second position along with the record `o` (see the comment) |
+| `0x8005331C` | `Contact_carry_actor_saved_pose (proposed)` | func (proposed) | Code: Actor_frame_update action 3 uses the same carry for the secondary pose at +0x428/+0x438. Overlay callers remain on the address name. |
 | `0x8001AA8C` | same | func | kept (MATCHING): starts a plain SEQ for a sound request; twin of `func_8001AC58` (SEP) |
 | `0x80043F70` | same | func | kept (MATCHING): the init handler of the stage effect dispatcher `func_80043F34` (comment above it); locals, parameter and fields already named by the earlier pass |
 | `0x80065064` | `Save_image_build` | func | kept (MATCHING): packs the save image in `Cd_sector_ring` from Game_work and Player_work (comment above it); PL_WORK gained `f454`/`f474`/`f4F4` for the three copy sources (`f4F4` is the `PlTail` sub-record, 0x100 bytes, whose `words`/`f4FC`..`f4FF` replace the old 8-byte array, so the 256-byte copy reads inside one object; m7-mainmid1-r2); locals `pw`, `gw`, `sv`, `i` already named |

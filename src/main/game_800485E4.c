@@ -2314,33 +2314,32 @@ s32 func_8004BDC8(s16 *box, u32 type, s32 res) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004BDC8);
 #endif
 
-/* Clips the box box[0..1] (x range), box[2..3] (y range) after moving it by the scratchpad offsets (0x126, 0x124, 0x12A, 0x128, subtracted in
- * place) against the point (scratchpad halfwords 0xC0, 0xC4): 0 when the point is outside, else 1 + 2 * (the point is right of the box's left
- * edge's line at its height) + (the same for the right edge), the two edge x positions found by interpolating over the point's height; the
- * four coordinates also go to the scratchpad (0xF0, 0xF8, 0xF4, 0xFC). `type` (the part's type, D_8008AA24's argument) is not read. */
-s32 func_8004E304(s16 *box, s32 type) {
+/* Wall box slots 0 and 1 subtract the scratchpad offsets in place and test
+ * the point from the scratchpad. Returns 0 outside. Inside, stores the
+ * box bounds and returns 1 plus the comparison bits for the two diagonals. */
+s32 func_8004E304(s16 *box, s32 unused_type) {
     s32 x0, x1, y0, y1;
-    s32 px, py;
-    s32 sides;
-    s16 *sp = MEMMAP_PTR(SCRATCHPAD(0)); /* the head reads through one base, as the asm schedules them */
+    s32 point_x, point_y;
+    s32 diagonal_bits;
+    s16 *scratch = MEMMAP_PTR(SCRATCHPAD(0)); /* the head reads through one base, as the asm schedules them */
 
-    x0 = box[0] -= sp[0x126 / 2];
-    x1 = box[1] -= sp[0x124 / 2];
-    y0 = box[2] -= sp[0x12A / 2];
-    y1 = box[3] -= sp[0x128 / 2];
-    px = sp[0xC0 / 2];
-    if (x0 < px && px < x1) {
-        py = sp[0xC4 / 2];
-        if (y0 < py && py < y1) {
-            sp[0xF0 / 2] = x0;
-            sp[0xF8 / 2] = x1;
-            sp[0xF4 / 2] = y0;
-            sp[0xFC / 2] = y1;
-            sides = (px < x0 + ((py - y0) * (x1 - x0)) / (y1 - y0)) * 2;
-            if (px < x0 + ((y1 - py) * (x1 - x0)) / (y1 - y0)) {
-                sides |= 1;
+    x0 = box[0] -= scratch[0x126 / 2];
+    x1 = box[1] -= scratch[0x124 / 2];
+    y0 = box[2] -= scratch[0x12A / 2];
+    y1 = box[3] -= scratch[0x128 / 2];
+    point_x = scratch[0xC0 / 2];
+    if (x0 < point_x && point_x < x1) {
+        point_y = scratch[0xC4 / 2];
+        if (y0 < point_y && point_y < y1) {
+            scratch[0xF0 / 2] = x0;
+            scratch[0xF8 / 2] = x1;
+            scratch[0xF4 / 2] = y0;
+            scratch[0xFC / 2] = y1;
+            diagonal_bits = (point_x < x0 + ((point_y - y0) * (x1 - x0)) / (y1 - y0)) * 2;
+            if (point_x < x0 + ((y1 - point_y) * (x1 - x0)) / (y1 - y0)) {
+                diagonal_bits |= 1;
             }
-            return sides + 1;
+            return diagonal_bits + 1;
         }
     }
     return 0;
@@ -4562,76 +4561,74 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052B04);
 #endif
 
-/* Moves the player record `rec` along with the record `o` it is attached to (called with the word +0xC0 by Actor_frame_update in actions 1 and 2 with +0x76 set; o is skipped when its byte +1 is 0x80 or more): rec's fixed-point position
- * (+0x1C) becomes the old one plus o's (+0x1C) minus o's (+0x34), where, when o's word +0x54 has bits in 0x0FFF0FFF, the old position is first turned about o's point +0x34 by the inverse of o's angles
- * (+0x5C, RotMatrix) and then by o's angles (+0x54, RotMatrixYXZ) through func_800301A8; func_80030150 rounds it to the halfwords (+0x14), and rec's angle (+0x56) takes up o's turn (+0x56 minus +0x5E). */
-void func_80053158(u8 *rec, u8 *o) {
-    /* PS1-layout: rec and o are raw records; rec +0x14 (position), +0x1C (fixed-point position), +0x56 (angle); o +0x1C, +0x34 (vectors), +0x54..+0x60 (angles) */
-    MATRIX m;
-    VECTOR a;
-    VECTOR b;
-    VECTOR c;
-    SVECTOR r1;
-    SVECTOR r2;
+/* Carries the actor with the contacted object's translation and change of turn.
+ * Actor_frame_update uses this path for actions 1 and 2. It rounds the result
+ * into the actor's short position and adds the object's yaw delta. */
+void func_80053158(u8 *actor, u8 *carrier) {
+    /* PS1-layout: actor and carrier are raw records; actor +0x14 (position), +0x1C (fixed-point position), +0x56 (angle); carrier +0x1C, +0x34 (vectors), +0x54..+0x60 (angles) */
+    MATRIX rotation;
+    VECTOR position;
+    VECTOR carrier_pos;
+    VECTOR carrier_prev;
+    SVECTOR turn;
+    SVECTOR inverse_turn;
 
-    if (o[1] < 0x80) { /* PS1-layout */
-        a = *(VECTOR *)(rec + 0x1C); /* PS1-layout */
-        b = *(VECTOR *)(o + 0x1C); /* PS1-layout */
-        c = *(VECTOR *)(o + 0x34); /* PS1-layout */
-        if (*(u32 *)(o + 0x54) & 0x0FFF0FFF) { /* PS1-layout */
-            r2.vx = -*(u16 *)(o + 0x5C); /* PS1-layout */
-            r2.vy = -*(u16 *)(o + 0x5E); /* PS1-layout */
-            r2.vz = -*(u16 *)(o + 0x60); /* PS1-layout */
-            RotMatrix(&r2, &m);
-            func_800301A8(&m, &a, &c);
-            r1.vx = *(u16 *)(o + 0x54); /* PS1-layout */
-            r1.vy = *(u16 *)(o + 0x56); /* PS1-layout */
-            r1.vz = *(u16 *)(o + 0x58); /* PS1-layout */
-            RotMatrixYXZ(&r1, &m);
-            func_800301A8(&m, &a, &c);
+    if (carrier[1] < 0x80) { /* PS1-layout */
+        position = *(VECTOR *)(actor + 0x1C); /* PS1-layout */
+        carrier_pos = *(VECTOR *)(carrier + 0x1C); /* PS1-layout */
+        carrier_prev = *(VECTOR *)(carrier + 0x34); /* PS1-layout */
+        if (*(u32 *)(carrier + 0x54) & 0x0FFF0FFF) { /* PS1-layout */
+            inverse_turn.vx = -*(u16 *)(carrier + 0x5C); /* PS1-layout */
+            inverse_turn.vy = -*(u16 *)(carrier + 0x5E); /* PS1-layout */
+            inverse_turn.vz = -*(u16 *)(carrier + 0x60); /* PS1-layout */
+            RotMatrix(&inverse_turn, &rotation);
+            func_800301A8(&rotation, &position, &carrier_prev);
+            turn.vx = *(u16 *)(carrier + 0x54); /* PS1-layout */
+            turn.vy = *(u16 *)(carrier + 0x56); /* PS1-layout */
+            turn.vz = *(u16 *)(carrier + 0x58); /* PS1-layout */
+            RotMatrixYXZ(&turn, &rotation);
+            func_800301A8(&rotation, &position, &carrier_prev);
         }
-        *(s32 *)(rec + 0x1C) = a.vx + b.vx - c.vx; /* PS1-layout */
-        *(s32 *)(rec + 0x20) = a.vy + b.vy - c.vy; /* PS1-layout */
-        *(s32 *)(rec + 0x24) = a.vz + b.vz - c.vz; /* PS1-layout */
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        *(u16 *)(rec + 0x56) += *(u16 *)(o + 0x56) - *(u16 *)(o + 0x5E); /* PS1-layout */
+        *(s32 *)(actor + 0x1C) = position.vx + carrier_pos.vx - carrier_prev.vx; /* PS1-layout */
+        *(s32 *)(actor + 0x20) = position.vy + carrier_pos.vy - carrier_prev.vy; /* PS1-layout */
+        *(s32 *)(actor + 0x24) = position.vz + carrier_pos.vz - carrier_prev.vz; /* PS1-layout */
+        func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
+        *(u16 *)(actor + 0x56) += *(u16 *)(carrier + 0x56) - *(u16 *)(carrier + 0x5E); /* PS1-layout */
     }
 }
 
-/* The same carry as func_80053158 for the second position of the player record `rec` (called with the word +0xC0 by Actor_frame_update in action 3 with +0x76 set; o is skipped when its byte +1 is
- * 0x80 or more): the fixed-point position at +0x428 becomes the old one plus o's (+0x1C) minus o's (+0x34), turned about o's point first when o's word +0x54 has bits in 0x0FFF0FFF (the inverse of
- * o's angles at +0x5C by RotMatrix, then o's angles at +0x54 by RotMatrixYXZ, through func_800301A8); func_80030150 rounds it to the halfwords at +0x438, and the halfword +0x442 takes up o's turn
- * (+0x56 minus +0x5E). */
-void func_8005331C(u8 *rec, u8 *o) {
-    /* PS1-layout: rec and o are raw records; rec +0x428 (fixed-point position), +0x438 (position), +0x442 (angle); o +0x1C, +0x34 (vectors), +0x54..+0x60 (angles) */
-    MATRIX m;
-    VECTOR pos;
-    VECTOR o_pos;
-    VECTOR o_pivot;
+/* Carries the actor's saved position and yaw with the contacted object.
+ * Actor_frame_update uses the saved pose in action 3. */
+void func_8005331C(u8 *actor, u8 *carrier) {
+    /* PS1-layout: actor and carrier are raw records; actor +0x428 (fixed-point position), +0x438 (position), +0x442 (angle); carrier +0x1C, +0x34 (vectors), +0x54..+0x60 (angles) */
+    MATRIX rotation;
+    VECTOR saved_pos;
+    VECTOR carrier_pos;
+    VECTOR carrier_prev;
     SVECTOR turn;
-    SVECTOR turn_back;
+    SVECTOR inverse_turn;
 
-    if (o[1] < 0x80) { /* PS1-layout */
-        pos = *(VECTOR *)(rec + 0x428); /* PS1-layout */
-        o_pos = *(VECTOR *)(o + 0x1C); /* PS1-layout */
-        o_pivot = *(VECTOR *)(o + 0x34); /* PS1-layout */
-        if (*(u32 *)(o + 0x54) & 0x0FFF0FFF) { /* PS1-layout */
-            turn_back.vx = -*(u16 *)(o + 0x5C); /* PS1-layout */
-            turn_back.vy = -*(u16 *)(o + 0x5E); /* PS1-layout */
-            turn_back.vz = -*(u16 *)(o + 0x60); /* PS1-layout */
-            RotMatrix(&turn_back, &m);
-            func_800301A8(&m, &pos, &o_pivot);
-            turn.vx = *(u16 *)(o + 0x54); /* PS1-layout */
-            turn.vy = *(u16 *)(o + 0x56); /* PS1-layout */
-            turn.vz = *(u16 *)(o + 0x58); /* PS1-layout */
-            RotMatrixYXZ(&turn, &m);
-            func_800301A8(&m, &pos, &o_pivot);
+    if (carrier[1] < 0x80) { /* PS1-layout */
+        saved_pos = *(VECTOR *)(actor + 0x428); /* PS1-layout */
+        carrier_pos = *(VECTOR *)(carrier + 0x1C); /* PS1-layout */
+        carrier_prev = *(VECTOR *)(carrier + 0x34); /* PS1-layout */
+        if (*(u32 *)(carrier + 0x54) & 0x0FFF0FFF) { /* PS1-layout */
+            inverse_turn.vx = -*(u16 *)(carrier + 0x5C); /* PS1-layout */
+            inverse_turn.vy = -*(u16 *)(carrier + 0x5E); /* PS1-layout */
+            inverse_turn.vz = -*(u16 *)(carrier + 0x60); /* PS1-layout */
+            RotMatrix(&inverse_turn, &rotation);
+            func_800301A8(&rotation, &saved_pos, &carrier_prev);
+            turn.vx = *(u16 *)(carrier + 0x54); /* PS1-layout */
+            turn.vy = *(u16 *)(carrier + 0x56); /* PS1-layout */
+            turn.vz = *(u16 *)(carrier + 0x58); /* PS1-layout */
+            RotMatrixYXZ(&turn, &rotation);
+            func_800301A8(&rotation, &saved_pos, &carrier_prev);
         }
-        *(s32 *)(rec + 0x428) = pos.vx + o_pos.vx - o_pivot.vx; /* PS1-layout */
-        *(s32 *)(rec + 0x42C) = pos.vy + o_pos.vy - o_pivot.vy; /* PS1-layout */
-        *(s32 *)(rec + 0x430) = pos.vz + o_pos.vz - o_pivot.vz; /* PS1-layout */
-        func_80030150(((PlSavedMotionArr *)rec)->savedFix.values, ((PlSavedMotionArr *)rec)->savedPos.values);
-        *(u16 *)(rec + 0x442) += *(u16 *)(o + 0x56) - *(u16 *)(o + 0x5E); /* PS1-layout */
+        *(s32 *)(actor + 0x428) = saved_pos.vx + carrier_pos.vx - carrier_prev.vx; /* PS1-layout */
+        *(s32 *)(actor + 0x42C) = saved_pos.vy + carrier_pos.vy - carrier_prev.vy; /* PS1-layout */
+        *(s32 *)(actor + 0x430) = saved_pos.vz + carrier_pos.vz - carrier_prev.vz; /* PS1-layout */
+        func_80030150(((PlSavedMotionArr *)actor)->savedFix.values, ((PlSavedMotionArr *)actor)->savedPos.values);
+        *(u16 *)(actor + 0x442) += *(u16 *)(carrier + 0x56) - *(u16 *)(carrier + 0x5E); /* PS1-layout */
     }
 }
 
