@@ -58,6 +58,15 @@ Support_step_fn func_801DB800; /* step 2 of Support_roll_car_menu ("Support Car"
 #define STG_OFF(T, f) ((long)&((T *)0)->f)
 #endif
 
+/* Main's globals the SUPPORT draw reads (sized to their real extent, main's game.c):
+ * - D_800A4D40: the big ordering tables, two buffers of 0x1000 words (0x8000 bytes up to the next label D_800ACD40; the label
+ *   D_800A4F50 at +0x210 is only an inner reference, slot 0x84, from func_80013FB8). Main clears each with ClearOTagR(.., 0x1000).
+ *   The buffer index is the scratchpad byte 0, which only Game_system_init (= 0) and the two frame loops' `^= 1` write (and the
+ *   LOGO program's twins): always 0 or 1.
+ * - D_80098934: one word, the address of the current display buffer (main's game.c declares it a scalar u32). */
+extern u32 D_800A4D40[2 * 0x1000];
+extern u32 D_80098934[1];
+
 /* The display buffer D_80098934 points at (PS1-layout, partial; main's GameDB): the eight-entry ordering table starts at 0x70. */
 typedef struct {
     u8 pad0[0x70];

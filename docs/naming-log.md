@@ -7192,3 +7192,8 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 ## m7-partstore1 r1
 
 - st0d `func_80109944` → `St0d_animation_preview_init`. Kind 0x55 dispatches this stage setup handler. It initializes and starts preview animation 0, which the update handler cycles on input. The existing PC fixture follows the renamed overlay symbol.
+## m7-exclretry1 r1
+- support `func_801D8490` (MATCHING): locals `buffer_index` (scratchpad byte 0) and `display` (the `GameDB` that `D_80098934`
+  points at), as in main's `Game_step_frame`; comment shortened. The name `Support_draw_frame` stays a proposal: a rename reaches
+  the functest doubles and wrap tables (`src/pc/functest/wraps.c`, `support_func_801D8490.c`) and `tools/pc/configure_pc.py`'s
+  double list, beyond this task's game C.
