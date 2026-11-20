@@ -2946,3 +2946,4 @@ add rows of the table above here.
 | `st17` record kind of `func_8010B7A4` / `func_8010B68C` | `St17CursorRec` (`points` 0x180, `cursor` 0x4E0) | type | layout (m7-matchsweep5 r1): fifteen 8-byte effect points read by index 0..14 and the cursor block whose words 0x24..0x30 hold the four effect records; offsets asserted. |
 | `st17 0x8011BCC8` (`D_8011BCC8`) | `St17PointPick` (`point`, `drop`) | type | layout (m7-matchsweep5 r1): four 2-byte picks; splat's `D_8011BCC9` is `.drop` of entry 0. The table keeps its `D_` name (data only, no source name). |
 | `st04 0x801067A8` | `St04_init_kind_13` | func | Kind 0x13 initializer. [Evidence](hard-m7-foundwork1.md) |
+| `st0d 0x80109944` | `St0d_animation_preview_init` | func | behaviour (m7-partstore1 r1, MATCHING): initializes the kind 0x55 preview actor and its selector. [Dispatch and field proof](hard-m7-partstore1.md#st0d-animation-preview) |

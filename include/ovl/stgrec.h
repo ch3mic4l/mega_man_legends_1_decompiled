@@ -167,24 +167,45 @@ PS1_LAYOUT(StgArea308, 0x8);
     s8 f0D;         /* 0x0D */ \
     u8 f0E;         /* 0x0E */
 
-/* StgRec 0x010..0x0C3. */
-#define STG_REC_010 \
+/* StgRec 0x010..0x02B. */
+#define STG_REC_010_B \
     s32 f10;        /* 0x10 */ \
     StgPos pos;     /* 0x14 */ \
     s32 f1C;        /* 0x1C */ \
     u32 f20;        /* 0x20 */ \
     u32 f24;        /* 0x24, address of an object (a StgRec) */ \
-    u32 f28;        /* 0x28, address of an object (a StgRec) */ \
+    u32 f28;        /* 0x28, address of an object (a StgRec) */
+/* StgRec 0x02C..0x037 in the generic layout. */
+#define STG_REC_02C_GENERIC \
     u32 f2C;        /* 0x2C, address of an object (a StgRec) */ \
     u32 f30;        /* 0x30, address of an object (a StgRec) */ \
-    u32 f34;        /* 0x34, address of an object (a StgRec) */ \
+    u32 f34;        /* 0x34, address of an object (a StgRec) */
+/* StgRec 0x038..0x047. */
+#define STG_REC_038 \
     StgPos f38;     /* 0x38 */ \
     u32 f40;        /* 0x40 */ \
     s16 f44;        /* 0x44 */ \
-    s16 f46;        /* 0x46 */ \
+    s16 f46;        /* 0x46 */
+/* StgRec 0x010..0x047. */
+#define STG_REC_010_A \
+    STG_REC_010_B \
+    STG_REC_02C_GENERIC \
+    STG_REC_038
+/* StgRec 0x048..0x04B in the generic layout. */
+#define STG_REC_048_GENERIC \
     s16 f48;        /* 0x48 */ \
-    s16 f4A;        /* 0x4A */ \
+    s16 f4A;        /* 0x4A */
+/* StgRec 0x04C..0x0C3. */
+#define STG_REC_04C \
     s16 f4C;        /* 0x4C */ \
+    STG_REC_04E_TO_090 \
+    STG_REC_090_GENERIC
+#define STG_REC_04E_TO_090 \
+    STG_REC_04E_TO_064 \
+    s16 f64;        /* 0x64 */ \
+    s16 f66;        /* 0x66 */ \
+    STG_REC_068_TO_090
+#define STG_REC_04E_TO_064 \
     s16 f4E;        /* 0x4E */ \
     s16 f50;        /* 0x50 */ \
     s16 f52;        /* 0x52, cleared with f50 as one word (st14 func_8010C70C); st1a reads the word at 0x50 as an address */ \
@@ -195,9 +216,8 @@ PS1_LAYOUT(StgArea308, 0x8);
     s16 f5C;        /* 0x5C */ \
     s16 f5E;        /* 0x5E */ \
     s16 f60;        /* 0x60 */ \
-    s16 f62;        /* 0x62 */ \
-    s16 f64;        /* 0x64 */ \
-    s16 f66;        /* 0x66 */ \
+    s16 f62;        /* 0x62 */
+#define STG_REC_068_TO_090 \
     u8 pad68[0x6]; \
     s16 f6E;        /* 0x6E */ \
     u8 f70;         /* 0x70 */ \
@@ -214,7 +234,8 @@ PS1_LAYOUT(StgArea308, 0x8);
     s32 f80;        /* 0x80 */ \
     u8 pad84[0x4]; \
     s32 f88;        /* 0x88 */ \
-    s32 f8C;        /* 0x8C */ \
+    s32 f8C;        /* 0x8C */
+#define STG_REC_090_GENERIC \
     s32 f90;        /* 0x90 */ \
     s32 f94;        /* 0x94 */ \
     u32 f98;        /* 0x98, address of another object record (PS1_P) */ \
@@ -235,6 +256,12 @@ PS1_LAYOUT(StgArea308, 0x8);
     s16 fBC;        /* 0xBC */ \
     s16 fBE;        /* 0xBE */ \
     s32 fC0;        /* 0xC0 */
+/* StgRec 0x010..0x0C3. */
+#define STG_REC_010 \
+    STG_REC_010_A \
+    STG_REC_048_GENERIC \
+    STG_REC_04C
+
 /* StgRec 0x0C4..0x0CB in the generic layout. */
 #define STG_REC_0C4_GENERIC \
     s32 fC4;        /* 0xC4 */ \
@@ -690,6 +717,99 @@ typedef struct StgProbeRec {
     STG_REC_308
 } StgProbeRec;
 PS1_LAYOUT(StgProbeRec, 0x350);
+
+/* Sprite coordinates and shape bytes of kind 6 in the scratchpad +0x60 pool. */
+typedef struct StgEffectMotionRec {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010_A
+    STG_REC_048_GENERIC
+    s16 f4C;
+    STG_REC_04E_TO_090
+    s16 effect_x;
+    s16 effect_y;
+    s16 effect_z;
+    u8 shape_u;
+    u8 shape_v;
+} StgEffectMotionRec;
+PS1_LAYOUT(StgEffectMotionRec, 0x98);
+STATIC_ASSERT(STG_OFF(StgEffectMotionRec, effect_x) == 0x90, effect_motion_x);
+STATIC_ASSERT(STG_OFF(StgEffectMotionRec, effect_y) == 0x92, effect_motion_y);
+STATIC_ASSERT(STG_OFF(StgEffectMotionRec, effect_z) == 0x94, effect_motion_z);
+STATIC_ASSERT(STG_OFF(StgEffectMotionRec, shape_u) == 0x96, effect_motion_u);
+STATIC_ASSERT(STG_OFF(StgEffectMotionRec, shape_v) == 0x97, effect_motion_v);
+
+/* Kind 0x37 in st14 and st1d uses three colour bytes and a sound latch at 0x64..0x67. */
+typedef struct {
+    StgPos position;
+    u32 damage;
+} StgVariantHit;
+
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010_A
+    STG_REC_048_GENERIC
+    s16 f4C;
+    STG_REC_04E_TO_064
+    u8 colour_r;
+    u8 colour_g;
+    u8 colour_b;
+    u8 sound_latch;
+    STG_REC_068_TO_090
+    STG_REC_090_GENERIC
+    s32 fC4;
+    u16 descriptor_flags;
+    u8 fCA;
+    u8 padCB[0x1];
+    STG_REC_0CC
+    STG_REC_180_GENERIC
+    STG_REC_2C8
+    STG_REC_308_HEAD
+    StgVariantHit hit;
+} StgVariantRec;
+PS1_LAYOUT(StgVariantRec, 0x354);
+STATIC_ASSERT(STG_OFF(StgVariantRec, colour_r) == 0x64, stgvariant_off_colour);
+STATIC_ASSERT(STG_OFF(StgVariantRec, sound_latch) == 0x67, stgvariant_off_sound);
+STATIC_ASSERT(STG_OFF(StgVariantRec, descriptor_flags) == 0xC8, stgvariant_off_flags);
+STATIC_ASSERT(STG_OFF(StgVariantRec, hit) == 0x348, stgvariant_off_hit);
+STATIC_ASSERT(STG_OFF(StgVariantHit, damage) == 8, stgvariant_hit_off_damage);
+
+/* Kind 0x13 in st09 and st0e. The hit timer and target heading are independent halfwords. */
+typedef struct {
+    u8 phase;
+    u8 turn_direction;
+    u16 wander_timer;
+    u16 pause_timer;
+    u16 approach_timer;
+    u16 hit_countdown;
+    s16 target_heading;
+    u8 chase[0x10]; /* chase record passed to func_8003648C */
+    s32 chase_result;
+    u32 ground_flags;
+    StgPos hit_position;
+    u32 hit;
+    u32 fFC;
+    SVECTOR hit_bearing;
+    u16 proximity_flags;
+    s16 turn_step;
+} StgTurnMotionCC;
+
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    StgTurnMotionCC motion;
+} StgTurnMotionRec;
+
+PS1_LAYOUT(StgTurnMotionRec, 0x10C);
+STATIC_ASSERT(STG_OFF(StgTurnMotionRec, motion) == 0xCC, turn_motion_off_motion);
+STATIC_ASSERT(STG_OFF(StgTurnMotionRec, motion.hit_countdown) == 0xD4, turn_motion_off_hit_countdown);
+STATIC_ASSERT(STG_OFF(StgTurnMotionRec, motion.target_heading) == 0xD6, turn_motion_off_target_heading);
+STATIC_ASSERT(STG_OFF(StgTurnMotionRec, motion.ground_flags) == 0xEC, turn_motion_off_ground_flags);
+STATIC_ASSERT(STG_OFF(StgTurnMotionRec, motion.hit_bearing) == 0x100, turn_motion_off_hit_bearing);
+STATIC_ASSERT(STG_OFF(StgTurnMotionRec, motion.proximity_flags) == 0x108, turn_motion_off_proximity_flags);
 
 /* The shooter's 0x308..0x36F as one region (the handlers keep its address in a register and reach the burst bytes from it):
  * the generic fields to 0x347, the shooter's own probe vectors at 0x348..0x363 (the kind's state table D_801161BC in st0a:
