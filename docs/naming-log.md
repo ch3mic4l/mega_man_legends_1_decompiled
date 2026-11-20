@@ -7298,3 +7298,12 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 ### `game_80014394.c`
 
 - `func_80014394` → `Title_draw_lower_quads`. behaviour: after `Title_draw_backdrop`, step 3 of the title hold object in `game.c` queues this pair of opaque quads at y 176 and 208. The name describes their screen placement.
+
+### `game_80043F34.c`
+
+- `func_80045750` → `StgFx_spray_move`. behaviour: step 1 of the kind 0x86 effect spawned by `StgFx_spray` (`D_80089858[0x86]` dispatches through `StgFx_spray_handlers` at 0x8008A358). Integrates the effect's movement, resolves stage collisions and advances the state once the bounce slows.
+- `func_80045BC8` → `StgFx_spray_test_reach`. behaviour: called by steps 0 and 1 of kind 0x86. Tests the two target positions against the effect's box and selects the hop state 5 on contact.
+- `func_80045AB4` → `StgFx_spray_tumble`. behaviour: kind 0x86's start and move steps call this to add two randomized turns, rebuild the rotation matrix and scale it uniformly. The rotation and scale operations match `Stage_pickup_tumble`.
+- `D_8008A358` → `StgFx_spray_handlers`. behaviour: the dispatcher for effect kind 0x86 indexes this table with the state byte at +8. Slots 0 and 1 start and move the spray record.
+- `D_80097E64` → `StgFx_spray_scales`. behaviour: `StgFx_spray` uses this halfword table to initialize the scale for each effect type. The hop update uses one eighth of the same scale for its per-frame decrease.
+- `D_80097E70` → `StgFx_spray_reaches`. behaviour: the contact check reads one halfword per effect type to set the extent of the test box for both target positions.
