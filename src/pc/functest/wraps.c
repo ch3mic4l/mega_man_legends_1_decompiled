@@ -602,9 +602,9 @@ u8 st05__func_8012B788(StgRec *p) {
     return ft_gen_hook != NULL ? (u8)ft_gen_hook(FTG_ST05_B788, FTG_ARG(p), 0, 0) : __real_st05__func_8012B788(p);
 }
 FTG_V(FTG_5D7C0, func_8005D7C0, (void), (), 0, 0, 0)
-FTG_D(FTG_SHL02_8F08, shl_02__func_800D8F08, (StgRec *p, s32 mode), (p, mode), p, mode, 0)
+FTG_D(FTG_SHL02_8F08, shl_02__Stg_shot_fx_spawn, (StgRec *p, s32 mode), (p, mode), p, mode, 0)
 FTG_D(FTG_SHL02_REGISTER, shl_02__Stg_near_obj_register, (StgRec *p), (p), p, 0, 0)
-_Static_assert(FT_SAME_TYPE(shl_02__func_800D8F08, __real_shl_02__func_800D8F08), "projectile setup signature");
+_Static_assert(FT_SAME_TYPE(shl_02__Stg_shot_fx_spawn, __real_shl_02__Stg_shot_fx_spawn), "projectile setup signature");
 _Static_assert(FT_SAME_TYPE(shl_02__Stg_near_obj_register, __real_shl_02__Stg_near_obj_register), "projectile register signature");
 FTG_D(FTG_SHL03_8C6C, shl_03__Shl03_spawn_impact, (u8 *p), (p), p, 0, 0)
 FTG_D(FTG_SHL03_8CF4, shl_03__Shl_spawn_trail_effect, (ShlSrc *p), (p), p, 0, 0)
