@@ -1125,7 +1125,7 @@ milestones:
   cd_timing: cpu
   evidence: docs/pc-playthrough-segroute52.md, ordinary copied attack win; original
     unforged route through its endpoint, no flag, loadout, position or chapter override
-  press_file: config/pc_play_attack_unforged.press
+  press_file: config/pc_play_attack_unforged_win.press
   input_sha256: 6d20725f7450ee148c22e12d59a6ee41196566ed7bd71803e5905734d85ccb80
   checks:
   - facts:

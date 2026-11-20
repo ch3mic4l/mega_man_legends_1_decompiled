@@ -1084,6 +1084,8 @@ def test_unforged_attack_win_card_copies_the_earned_route():
     route, card = by_id['route-attack_unforged'], by_id['card-attack-unforged-win']
     assert card['start'] == route['start'] == 'card-attack'
     assert card['_presses'] == route['_presses']
+    # m7-e7retire1fix: E7 replays its own press file (as E6 does); the twin keeps the route's, with the same presses
+    assert (card['press_file'], route['press_file']) == ('config/pc_play_attack_unforged_win.press', 'config/pc_play_attack_unforged.press')
     assert card['card'] == {'generate': True, 'at': route['frames'] + 1, 'files': 1, 'chain': 'copy'}
     assert card['checks'] == route['checks']
     assert card['checks'][-1]['pass'] < card['card']['at'] < card['frames']
