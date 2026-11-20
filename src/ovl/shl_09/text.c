@@ -14,7 +14,7 @@ u8 *func_80031598(void);
 /* Clears mask 0x80 from the effect selector and runs the selected Shl09_mode_handlers handler.
  * Called by the shell overlay entry table. */
 void Shl09_dispatch_effect(StgFx *effect) {
-    u8 mode;
+    u32 mode;
 
     mode = effect->f3 & 0x7F;
     effect->f3 = mode;
