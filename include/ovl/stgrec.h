@@ -1077,8 +1077,7 @@ typedef struct {
     s16 f16;        /* 0x16 (0xE2) */
     u8 pad18[0x4];
     u32 f1C;        /* 0x1C (fE8) */
-    u32 f20;        /* 0x20 (fEC), a flag word (st13 func_80103C20 ORs 2 into it through this view: a word read-modify-write, the stored-lane ruling of 2026-11-19) */
-    u8 pad24[0x1];
+    u8 pad20[0x5];
     u8 f25;         /* 0x25 (0xF1) */
     u8 f26;         /* 0x26 (0xF2) */
 } StgSubCC;
