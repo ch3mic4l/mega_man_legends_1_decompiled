@@ -39,7 +39,9 @@ that ends without a confirmed cleanup, or one adopted job, is cancelled here (`f
 it `cancelled`: `stopped`); a client whose job had already ended done fetches its result (`done`) or keeps its folder (not `cancelled`: such a row is never cancelled here, whatever the farm status says, and keeps its job id for collection); a job that
 ended another way first is
 left `running` with its id for the next run to collect. A row whose job could not be confirmed ended stays `running` with its job id (the ledger keeps it until a terminal state), and the
-exit is 2. `--status` prints the counts per state, the hits and the active jobs.
+exit is 2. A client gone during its submit (its log names the attempt's key, announced before `farm run`, and no id for it) leaves the key in the
+row (`key`: KEY RUNFOLDER): its job is found by the key in the farm's records before it is collected or cancelled, never run again while unresolved.
+`--status` prints the counts per state, the hits and the active jobs.
 
 Exit 0 every row reached `done` or `failed` (see the ledger), 2 setup error, a stop that left a recorded job unconfirmed, or rows left `running` after
 `--collect-tries` inconclusive collects, 130 stopped cleanly.
@@ -65,10 +67,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 
-FIELDS = ["row", "unit", "func", "seed", "objunit", "state", "pid", "job", "jobs", "start", "end", "score", "result", "attempts", "note", "work"]
+FIELDS = ["row", "unit", "func", "seed", "objunit", "state", "pid", "job", "jobs", "start", "end", "score", "result", "attempts", "note", "work", "key"]
 POOL_RE = re.compile(r"^\s*-?\s*([A-Za-z0-9_]+):([A-Za-z_][A-Za-z0-9_]*)\s*$")
 JOB_SUBMIT_RE = re.compile(r"permute_farm: job (\S+) submitted")
 JOB_RESUB_RE = re.compile(r"permute_farm: resubmitted once: job (\S+)[,;]")
+# the key a client announces before each `farm run` (m7-checkhard2): a submit whose reply a signal cut short is found by it
+KEY_RE = re.compile(r"^permute_farm: submitting attempt (\d+) as key (\S+) in (\S+)$", re.M)
 BEST_RE = re.compile(r"^permute: best result: (\S+)/source\.c \(permuter score (\d+)\)", re.M)
 NONE_RE = re.compile(r"^permute: no output written", re.M)
 # the client kept its run folder for `--collect` after a signal (its job ended done, its state was uncertain, or its submit is unconfirmed): never
@@ -177,6 +181,16 @@ class Farm:
 
     def ended(self, job):
         return self.state(job)[0]
+
+    def resolve(self, key, cwd):
+        """The one job the farm's records hold under `key` in the run folder `cwd`, or None (none, several, or the records cannot be read)."""
+        try:
+            recs = self.rem.ls_all("/")
+        except self.ff.FarmError as e:
+            say(f"farm ls (key {key}): {e}")
+            return None
+        ids = sorted({r.get("id") for r in recs if r.get("key") == key and r.get("cwd") == cwd and r.get("id")})
+        return ids[0] if len(ids) == 1 else None
 
     def cancel(self, job):
         """Cancel `job`: `cancelled` (the farm shows it cancelled), `ended` (it ended another way before the cancel took: done, failed or forgotten; its
@@ -496,7 +510,7 @@ class Sweep:
         while w.exists():                       # never reuse a folder: a client of a lost launch may still write there
             k += 1
             w = self.work / row_folder(row) / f"a{n}-{k}"
-        self.ledger.set(row, state="running", pid="", work=w, job="", jobs="", start=now(), end="", score="", result="", note="launching", attempts=n)
+        self.ledger.set(row, state="running", pid="", work=w, job="", jobs="", key="", start=now(), end="", score="", result="", note="launching", attempts=n)
         w.mkdir(parents=True)
         a = self.a
         log = open(w / "client.log", "w")
@@ -557,6 +571,11 @@ class Sweep:
         if ids and ids != c.jobs:
             c.jobs = ids
             self.ledger.set(c.row, job=ids[-1], jobs=" ".join(ids))
+        keys = KEY_RE.findall(t)
+        # a key whose attempt has no job id yet: the submit is unconfirmed (its reply may have been cut short); the row keeps `KEY RUNFOLDER`
+        pending = f"{keys[-1][1]} {keys[-1][2]}" if keys and int(keys[-1][0]) > len(ids) else ""
+        if pending != self.ledger.rows[c.row]["key"] and (pending or ids):
+            self.ledger.set(c.row, key=pending)
 
     def finish(self, row, c, rc):
         t = c.text()
@@ -570,18 +589,19 @@ class Sweep:
             self.ledger.set(row, state="done", pid="", end=now(), score=score, result=str(res), note="")
         elif outcome == "stopped":
             self.ledger.set(row, state="stopped", pid="", end=now(), note="cancelled; the client confirmed its cleanup")
-        elif outcome == "kept" and r["job"]:
+        elif outcome == "kept" and (r["job"] or r["key"]):
             # the client kept the run folder on purpose (done, or its state uncertain): the sweep never cancels it, whatever its own status read
             # says (permsweep1fix3 P2); the job id stays and the job is collected now, or on the next run after a stop
             self.retained.add(row)
-            note = f"job {r['job']}: kept by its client (ended done, or its state uncertain): collected, never cancelled"
+            what = f"the submit of key {r['key'].split()[0]} (unconfirmed)" if r["key"] else f"job {r['job']}"
+            note = f"{what}: kept by its client (ended done, its state uncertain, or its submit unconfirmed): collected, never cancelled"
             if self.stop:
                 self.kept.add(row)
                 note += "; collected on the next run"
             else:
                 self.orphans[row] = 0.0
             self.ledger.set(row, pid="", note=note)
-        elif r["job"]:
+        elif r["job"] or r["key"]:          # a key: a job may exist under it (a client gone during its submit); resolved, never run twice
             if self.stop:
                 self.cancel_row(row)
             else:
@@ -597,18 +617,25 @@ class Sweep:
         out = self.rowwork(row) / "collected"
         out.mkdir(parents=True, exist_ok=True)
         a = self.a
+        m = None
+
+        def unsure(why):
+            # no answer (a side not searched, a transport error, an unreadable farm status, a key not resolved): the job id (or key) stays,
+            # asked again, at most --collect-tries times
+            k = self.inconclusive[row] = self.inconclusive.get(row, 0) + 1
+            what = f"job {r['job']}" if not r["key"] else f"the submit of key {r['key'].split()[0]}"
+            if k >= a.collect_tries:
+                self.ledger.set(row, note=f"{what}: collect inconclusive {k} times ({why}); kept `running`: rerun the sweep to collect it")
+                return True
+            self.ledger.set(row, note=f"{what}: collect inconclusive ({why}), asked again")
+            return False
+
+        if r["key"] and not self.resolve_key(row):
+            return unsure("its job is not found under the key: the farm's records cannot be read, or name no single job")
+        r = self.ledger.rows[row]
         p = subprocess.run([sys.executable, str(a.client), "--collect", r["job"], "--out", str(out), "--remote", a.remote, "--ssh", a.ssh],
                            cwd=self.root, stdin=subprocess.DEVNULL, capture_output=True, text=True)
         m = COLLECT_RE.search(p.stdout)
-
-        def unsure(why):
-            # no answer (a side not searched, a transport error, an unreadable farm status): the job id stays, asked again, at most --collect-tries times
-            k = self.inconclusive[row] = self.inconclusive.get(row, 0) + 1
-            if k >= a.collect_tries:
-                self.ledger.set(row, note=f"job {r['job']}: collect inconclusive {k} times ({why}); kept `running`: rerun the sweep to collect it")
-                return True
-            self.ledger.set(row, note=f"job {r['job']}: collect inconclusive ({why}), asked again")
-            return False
 
         def settle_done(note):
             best = sorted(out.glob("output-*-*"), key=lambda d: int(d.name.split("-")[1]) if d.name.split("-")[1].isdigit() else 1 << 30)
@@ -645,9 +672,27 @@ class Sweep:
         tail = " | ".join((p.stderr or p.stdout).strip().splitlines()[-1:])[:200]
         return unsure(f"exit {p.returncode}: {tail}")
 
+    def resolve_key(self, row):
+        """A row's unconfirmed submit (`key` = KEY RUNFOLDER): its job found in the farm's records becomes the row's job (True), else False."""
+        r = self.ledger.rows[row]
+        key, _, cwd = r["key"].partition(" ")
+        job = self.farm().resolve(key, cwd)
+        if not job:
+            return False
+        jobs = r["jobs"].split()
+        self.ledger.set(row, job=job, jobs=" ".join(jobs + [job] if job not in jobs else jobs), key="",
+                        note=f"job {job} found by its submit key {key}")
+        return True
+
     def cancel_row(self, row):
         """Stop a recorded job at a stop: True when nothing is left unconfirmed. `stopped` only for a confirmed cancellation; a job that ended another
-        way keeps the row `running` with its id, and the next run collects it."""
+        way keeps the row `running` with its id, and the next run collects it. An unconfirmed submit is resolved by its key first; a key that names
+        no single job leaves the row `running` with the key (never a cancel of an older job)."""
+        r = self.ledger.rows[row]
+        if r["key"] and not self.resolve_key(row):
+            self.ledger.set(row, pid="", note=f"the submit of key {r['key'].split()[0]} is unconfirmed and its job not found: kept `running`; "
+                                              "the next run resolves and collects it")
+            return False
         r = self.ledger.rows[row]
         got = self.farm().cancel(r["job"])
         if got == "cancelled":

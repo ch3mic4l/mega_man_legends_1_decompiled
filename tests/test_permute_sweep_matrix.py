@@ -30,7 +30,8 @@ tpf = _load("test_permute_farm", "tests/test_permute_farm.py")
 tps = _load("test_permute_sweep", "tests/test_permute_sweep.py")
 pf, ff, ps = tpf.pf, tpf.ff, tps.ps
 
-# The six carried gaps (carried-findings.md, the swfix and t163 rows): the sweep's three.
+# The six carried gaps (carried-findings.md, the swfix and t163 rows): the sweep's three, fixed in m7-checkhard2 (their cases below were xfail
+# strict in the matrix commit).
 G4 = "permsweep1fix3-P1"    # an accepted submit can lose its job id
 G5 = "permsweep1fix3-P2"    # shutdown cancels a job the client retained as uncertain
 G6 = "permsweep1fix3-P3"    # an unrecognized final state authorizes deletion
@@ -95,8 +96,8 @@ def cut_submit_reply(monkeypatch, attempt):
 
 
 @pytest.mark.parametrize("attempt", [
-    pytest.param(1, marks=gap(G4), id="first-attempt"),
-    pytest.param(2, marks=gap(G4), id="retry"),
+    pytest.param(1, id="first-attempt"),
+    pytest.param(2, id="retry"),
 ])
 def test_an_accepted_submit_whose_reply_is_cut_keeps_its_job_and_result(fenv, capsys, monkeypatch, attempt):
     """permsweep1fix3 P1: the job id is resolved from the attempt's key (announced before the submit) and published; the job that ended done
@@ -113,7 +114,6 @@ def test_an_accepted_submit_whose_reply_is_cut_keeps_its_job_and_result(fenv, ca
     assert line in err and "permuter score 0" in out, err
 
 
-@gap(G4)
 def test_an_accepted_submit_of_an_active_job_publishes_its_id_before_the_cancel(fenv, capsys, monkeypatch):
     fenv.cfg(hold=True)
     cut_submit_reply(monkeypatch, 1)
@@ -124,7 +124,6 @@ def test_an_accepted_submit_of_an_active_job_publishes_its_id_before_the_cancel(
     assert fenv.st()["cancels"] == [job] and list(fenv.runs.iterdir()) == []
 
 
-@gap(G4)
 def test_an_unresolved_submit_key_keeps_the_run_folder_and_names_the_key(fenv, capsys, monkeypatch):
     """The key cannot be resolved (the farm's records cannot be read after the cut reply): nothing is deleted, the exit names the key."""
     fenv.cfg(scores=[0])
@@ -273,7 +272,6 @@ def _records(senv, job="jkey0001"):
     return [{"id": job, "key": "mml-pm-x-a1", "cwd": str(senv.rundir), "state": "done", "active": False}]
 
 
-@gap(G4)
 def test_an_unconfirmed_submit_key_is_resolved_and_collected_on_the_next_run(senv):
     """permsweep1fix3 P1, ledger side: the client was stopped during its submit and could not resolve its key. The row keeps the key (no job
     id yet), nothing is cancelled, and the next run resolves the key from the farm's records and collects that job."""
@@ -289,7 +287,6 @@ def test_an_unconfirmed_submit_key_is_resolved_and_collected_on_the_next_run(sen
     assert r["state"] == "done" and r["job"] == "jkey0001" and r["key"] == "" and len(senv.launches()) == 1
 
 
-@gap(G4)
 def test_a_client_that_died_in_its_submit_has_its_key_resolved(senv):
     """A client killed during its submit (a key, no job id, no end line): the row is not failed and run again (a job may exist under the
     key): the key is resolved and collected, no second launch."""
@@ -300,7 +297,6 @@ def test_a_client_that_died_in_its_submit_has_its_key_resolved(senv):
     assert r["state"] == "done" and r["job"] == "jkey0001" and len(senv.launches()) == 1
 
 
-@gap(G4)
 def test_an_adopted_row_whose_client_died_in_its_submit_resolves_the_key(senv, monkeypatch):
     """Adoption: a dead sweep left the row `running` with a recorded pid that is gone (an empty fake /proc) and a log that ends at the submit
     key: adopt() settles it from the log, resolves the key from the farm's records and collects that job; nothing is launched."""
@@ -324,7 +320,6 @@ def test_an_adopted_row_whose_client_died_in_its_submit_resolves_the_key(senv, m
     assert r["state"] == "done" and r["job"] == "jkey0001" and senv.launches() == [] and senv.cancels() == []
 
 
-@gap(G4)
 def test_an_unresolvable_key_stays_running_after_the_collect_tries(senv):
     """The farm's records cannot be read: the key stays, the row stays `running` after --collect-tries inconclusive answers, nothing runs twice."""
     senv.write_pool("main:func_A")

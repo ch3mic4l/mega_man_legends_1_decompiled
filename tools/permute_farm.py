@@ -229,6 +229,8 @@ class Run:
         self.keep = False                   # the job ended but its results could not be fetched: the run folders stay for `--collect`
         self.job = None                     # the id of the job this run submitted last (rescue() after a signal)
         self.kept_done = False              # a signal came after that job ended `done` and its result could not be fetched: the folders stay
+        self.pending = None                 # (key, attempt) of a `farm run` sent and not yet answered with its id (m7-checkhard2: resolved by its key after a signal)
+        self.unconfirmed_key = None         # the key of a submit a signal cut short whose job could not be resolved: the folders stay, the exit names the key
         self.rescued = False                # rescue() ran (a signal) without fetching a result: cleanup() reads the job's final state again before it deletes anything
         self.where = a.where                # what the submit says (`any`, `nfs`, `local`); `any` becomes `nfs` when the node cannot be used
         self.node = None                    # the ff.Node whose copy of the folder this run uses (None: the lab machines only)
@@ -369,6 +371,9 @@ class Run:
         key = self.job_key(attempt)
         secs = self.seconds
         cmd = (f"run -d --key {ff.q(key)} -c {a.cores} -m {mem} -t {secs + 300}s --where {self.where}{' --avx2' if a.avx2 else ''} -n mml-pm -e PF_TOOL={ff.q(self.job_tool)} bash pfjob.sh {secs}")
+        # the key goes out before the command (the sweep's ledger reads it): a signal that cuts the reply short leaves a job only its key names
+        self.say(f"submitting attempt {attempt} as key {key} in {self.cwd}")
+        self.pending = (key, attempt)
         self.submitting = True
         for k in range(4):
             rc, out, err = self.rem.farm(self.cwd, cmd, timeout=120)
@@ -376,13 +381,41 @@ class Run:
                 raise ff.FarmError(f"`farm run` was rejected (exit {rc}): {(err or out).strip()[:300]}")
             ids = re.findall(r"^[0-9a-z]{6,12}$", out, re.M)
             if rc == 0 and ids:
+                self.pending = None         # the caller prints the id before its next remote call
                 return ids[-1]
             self.say(f"doubtful reply to `farm run` (exit {rc}); sending the identical command again (same key {key})")
             time.sleep(0 if os.environ.get("PERMUTE_FARM_FAST") else min(2 ** k, 5))
         recs = self.rem.records(self.cwd, key)
         if len({r["id"] for r in recs}) != 1:
+            if recs:
+                self.keep = True            # a job under this key may hold a result: the folders stay
             raise ff.FarmError(f"submit not confirmed (the farm's records show {len(recs)} job(s) for key {key})")
+        self.pending = None
         return recs[0]["id"]
+
+    def resolve_pending(self):
+        """After a signal cut a `farm run` short (pending): the job the farm accepted under its key, published like a normal submit (the sweep's
+        ledger reads the line), or, when the farm's records do not name exactly one job under the key, the run folders kept and the key said."""
+        key, attempt = self.pending
+        try:
+            recs = self.rem.records(self.cwd, key)
+            ids = sorted({r.get("id") for r in recs if r.get("key") == key and r.get("id")})
+            why = f"names {len(ids)} jobs in the farm's records"
+        except ff.FarmError as e:
+            ids, why = [], f"cannot be resolved (the farm's records cannot be read: {e})"
+        if len(ids) == 1:
+            self.pending, self.job = None, ids[0]
+            if attempt == 1:
+                self.say(f"job {self.job} submitted (found by its key {key} after a signal cut the reply short)")
+            else:
+                self.say(f"resubmitted once: job {self.job}, found by its key {key} after a signal cut the reply short")
+            self.say(f"collect it later, even if this client is gone: {collect_line(self.a, self.job)}")
+            return True
+        self.keep = self.kept_done = True
+        self.unconfirmed_key = key
+        self.say(f"interrupted while submitting attempt {attempt}; key {key} {why}: the run folder {self.cwd} stays (a job under this key may "
+                 "exist; it is never deleted unseen)")
+        return False
 
     def note_job(self, job, attempt):
         """`job=ID attempt=N` appended to run.txt in the run folder (both copies): `--collect` finds the folder by it once the farm's records are gone. Not fatal."""
@@ -477,14 +510,16 @@ class Run:
         is never deleted by cleanup(). Fetched into `dest` when it can be ({name: bytes} returned, the run then ends as a success); else the run folders
         are kept for `--collect` (`kept_done`) and the exit says so instead of `cancelled`. None for a job still active or ended another way (cancelled
         by cleanup() as before), and when no job was submitted."""
-        if not self.job:
-            return None
-        self.rescued = True
         remotes = [self.rem] + ([self.node.rem] if self.node else [])
         was = [r.cancellable for r in remotes]
         for r in remotes:
             r.cancellable = False
         try:
+            if self.pending and not self.resolve_pending():
+                return None
+            if not self.job:
+                return None
+            self.rescued = True
             try:
                 rec = self.record(self.job)
             except ff.FarmError as e:
@@ -1087,6 +1122,9 @@ def main(argv=None, root=ROOT):
     if problems:
         if code == 130:
             print("permute_farm: interrupted, and NOT everything was cleaned up (see above); exit 2", file=sys.stderr)
+        return 2
+    if code == 130 and run.unconfirmed_key:
+        print(f"permute_farm: interrupted; the submit of key {run.unconfirmed_key} is unconfirmed: its run folder is kept; not cancelled; exit 2", file=sys.stderr)
         return 2
     if code == 130 and run.kept_done:
         print(f"permute_farm: interrupted; job {run.job}'s run folder is kept for `--collect` (its job ended done, or its record could not be read): not cancelled; exit 2", file=sys.stderr)
