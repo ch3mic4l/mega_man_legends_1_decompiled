@@ -2518,25 +2518,36 @@ def _macro_args(text, pos):
 _PART = r"(?:\.\s*\w+|\[\s*(?:0[xX][0-9A-Fa-f]+|\d+)\s*\])"
 
 
+def _norm_parts(text):
+    """An lvalue's constant subscripts as C values (`w[03]`, `w[0x3]` and `w[3]` are one element): the one normalizer of member
+    tracking and macro arguments (c_int, C's octal; a token that is no C integer, `08`, stays as written; fix2 review 4)."""
+    def one(d):
+        v = c_int(d.group(1))
+        return "[%d]" % v if v is not None else "[" + d.group(1) + "]"
+    return re.sub(r"\[\s*(0[xX][0-9A-Fa-f]+|\d+)\s*\]", one, re.sub(r"\s+", "", text))
+
+
 def _unset_parts(body, lc, set_lvalues):
     """[(pos, `name.part`)] of the members / constant-index elements of a local record or array that the body reads but never
     sets (no store to that part, no store to the whole local, no address taken, no initializer, no initializer macro on it)."""
     name = re.escape(lc.name)
-    if lc.init or lc.addr or lc.modifies or lc.name in set_lvalues:
-        return []
+    if lc.init or lc.addr or lc.name in set_lvalues:
+        return []                                   # (a member's read-modify-write is a `modify` of the local: judged per part below)
     if re.search(r"(?<![\w.>])" + name + r"\s*(?:=(?!=)|\[\s*[A-Za-z_(])", body):
         return []                                   # a whole store, or an element through a variable index: any part may be set
     reads, written = [], set()
     for m in re.finditer(r"(?<![\w.>])" + name + r"\s*(" + _PART + r")", body):
-        part = re.sub(r"\s+", "", m.group(1))
-        part = "[%d]" % int(part[1:-1], 0) if part.startswith("[") else part
+        part = _norm_parts(m.group(1))
         key = lc.name + part
         before, after = body[:m.start()].rstrip(), body[m.end():]
         last = re.search(r"([A-Za-z_]\w*)$", before)
         if last and last.group(1) not in ("return", "sizeof", "case", "else", "do"):
             continue                                # the declaration (`s32 w[4];`, `StgPos p`)
-        if (re.match(r"\s*(?:" + _PART + r")*\s*(?:\+\+|--|[-+*/%&|^]=|<<=|>>=|=(?!=))", after)
-                or before.endswith(("++", "--")) or (before.endswith("&") and not before.endswith("&&"))):
+        if re.match(r"\s*(?:" + _PART + r")*\s*(?:\+\+|--|[-+*/%&|^]=|<<=|>>=)", after) or before.endswith(("++", "--")):
+            if key not in set_lvalues:              # a read-modify-write reads the old value: a read, never a set (fix2 review 3)
+                reads.append((m.start(), part))
+        elif (re.match(r"\s*(?:" + _PART + r")*\s*=(?!=)", after)
+                or (before.endswith("&") and not before.endswith("&&"))):
             written.add(part)
         elif key not in set_lvalues:
             reads.append((m.start(), part))
@@ -2562,7 +2573,7 @@ def split_hits(fn, macros, with_ub=True, inits=frozenset()):
         if m.group(1) in inits:
             args = _macro_args(body, m.end() - 1)
             if args and args[0]:
-                set_lvalues.add(re.sub(r"\[(0[xX][0-9A-Fa-f]+|\d+)\]", lambda d: "[%d]" % int(d.group(1), 0), args[0]))
+                set_lvalues.add(_norm_parts(args[0]))
     msg = "an unset local goes through a split macro that initializes it (PS1 leaves the store out, PC sets the value)"
     for lc in fn.locals:
         if lc.init or lc.writes or lc.modifies or lc.addr or not lc.reads or lc.name in set_lvalues:

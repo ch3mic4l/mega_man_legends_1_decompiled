@@ -595,6 +595,12 @@ def test_split_acceptance_a_hand_cast_is_rejected_and_the_macro_form_accepted(tm
      "an access through a pointer cast"),                                   # r2 review 2
     ("    s16 v;\n    rec->f40 = T_GET_WORD(v, rec->f46);\n", "reads the local `v`, which is never set"),   # r2 review 3
     ("    SVECTOR p;\n\n    p.vx = 1;\n    rec->f40 = T_GET_WORD(p.vx, p.vy);\n", "reads `p.vy`, which is never set"),
+    # a read-modify-write reads the unset member: it neither sets it nor hides the later macro read (fix2 review 3)
+    ("    SVECTOR p;\n\n    p.vx = 1;\n    p.vy += 1;\n    rec->f40 = T_GET_WORD(p.vx, p.vy);\n", "reads `p.vy`, which is never set"),
+    ("    SVECTOR p;\n\n    p.vx = 1;\n    p.vy++;\n    rec->f40 = T_GET_WORD(p.vx, p.vy);\n", "reads `p.vy`, which is never set"),
+    # an octal subscript names the same element as its decimal spelling (fix2 review 4)
+    ("    s16 w[4];\n\n    w[3] = 1;\n    rec->f40 = T_GET_WORD(w[3], w[02]);\n", "reads `w[2]`, which is never set"),
+    ("    s16 w[4];\n\n    w[2] = 1;\n    rec->f40 = T_GET_WORD(w[2], w[03]);\n", "reads `w[3]`, which is never set"),
 ])
 def test_split_body_findings(tmp_path, body, shows):
     _split_repo(tmp_path, body)
@@ -611,6 +617,19 @@ def test_split_unset_local_through_the_macro_and_an_alias_pass(tmp_path):
 
 def test_split_residue_initializer_on_the_member_passes(tmp_path):
     _split_repo(tmp_path, "    SVECTOR p;\n\n    p.vx = 1;\n    T_UNSET(p.vy, 0);\n    rec->f40 = T_GET_WORD(p.vx, p.vy);\n")
+    r = _check(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("body", [
+    # the controls of fix2 reviews 3 and 4: the member set before the read-modify-write, an element set under one spelling
+    # and read (or initialized) under the other
+    "    SVECTOR p;\n\n    p.vx = 1;\n    p.vy = 0;\n    p.vy += 1;\n    rec->f40 = T_GET_WORD(p.vx, p.vy);\n",
+    "    s16 w[4];\n\n    w[03] = 1;\n    w[2] = 1;\n    rec->f40 = T_GET_WORD(w[3], w[2]);\n",
+    "    s16 w[4];\n\n    w[3] = 1;\n    T_UNSET(w[02], 0);\n    rec->f40 = T_GET_WORD(w[03], w[2]);\n",
+])
+def test_split_set_members_pass(tmp_path, body):
+    _split_repo(tmp_path, body)
     r = _check(tmp_path)
     assert r.returncode == 0, r.stdout + r.stderr
 
