@@ -228,9 +228,9 @@ static int model_one(u32 rec, u32 flags) {
     if (MUT(M_C10))
         m_swc2(13, a3 + 0x10);
     if (MUT(M_C18))
-        mw32(a3 + 0x18, ((u32)((ldh(0x52) << 1) - ldh(0x4E)) << 16) | (((u32)(ldh(0x50) << 1) - ldhu(0x4C)) & 0xFFFFu));
+        mw32(a3 + 0x18, ((u32)(ldh(0x52) * 2 - ldh(0x4E)) << 16) | (((u32)(ldh(0x50) * 2) - ldhu(0x4C)) & 0xFFFFu));
     if (MUT(M_C20))
-        mw32(a3 + 0x20, ((u32)((ldh(0x52) << 1) - ldh(0x4A)) << 16) | (((u32)(ldh(0x50) << 1) - ldhu(0x48)) & 0xFFFFu));
+        mw32(a3 + 0x20, ((u32)(ldh(0x52) * 2 - ldh(0x4A)) << 16) | (((u32)(ldh(0x50) * 2) - ldhu(0x48)) & 0xFFFFu));
     return 1;
 }
 static void model(void) {

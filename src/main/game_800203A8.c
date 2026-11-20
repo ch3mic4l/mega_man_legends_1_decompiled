@@ -4374,9 +4374,9 @@ void func_80029C18(u8 *rec, s32 flags) {
         gte_ctc2(5, ((u32 *)SPAD(8))[5]);
         gte_ctc2(6, ((u32 *)SPAD(8))[6]);
         gte_ctc2(7, ((u32 *)SPAD(8))[7]);
-        vh[0] = *(s16 *)(rec + 8) << shift;
-        vh[1] = *(s16 *)(rec + 0xA) << shift;
-        vh[2] = *(s16 *)(rec + 0xC) << shift;
+        vh[0] = (u32)(s32)*(s16 *)(rec + 8) << shift;
+        vh[1] = (u32)(s32)*(s16 *)(rec + 0xA) << shift;
+        vh[2] = (u32)(s32)*(s16 *)(rec + 0xC) << shift;
         gte_lwc2(0, vh, 0);
         gte_lwc2(1, vh, 4);
         gte_ld_wait();
@@ -4387,7 +4387,7 @@ void func_80029C18(u8 *rec, s32 flags) {
         if (mac[2] < 0) {
             return;
         }
-        size = *(u16 *)(rec + 0x10) << *(u8 *)SPAD(0x74);
+        size = (u32)*(u16 *)(rec + 0x10) << *(u8 *)SPAD(0x74);
     }
     id[0] = 0x1000;
     id[1] = 0;
@@ -4455,8 +4455,8 @@ void func_80029C18(u8 *rec, s32 flags) {
     gte_swc2(14, &sxy[2], 0);
     gte_swc2(12, p, 8);
     gte_swc2(13, p, 0x10);
-    p[6] = ((u32)(((s16)(sxy[2] >> 16) << 1) - (s16)(sxy[1] >> 16)) << 16) | (u16)(((s16)sxy[2] << 1) - (u16)sxy[1]);
-    p[8] = ((u32)(((s16)(sxy[2] >> 16) << 1) - (s16)(sxy[0] >> 16)) << 16) | (u16)(((s16)sxy[2] << 1) - (u16)sxy[0]);
+    p[6] = ((u32)((s16)(sxy[2] >> 16) * 2 - (s16)(sxy[1] >> 16)) << 16) | (u16)((s16)sxy[2] * 2 - (u16)sxy[1]);
+    p[8] = ((u32)((s16)(sxy[2] >> 16) * 2 - (s16)(sxy[0] >> 16)) << 16) | (u16)((s16)sxy[2] * 2 - (u16)sxy[0]);
 }
 #undef SPAD
 #undef LOAD_CTRL8
