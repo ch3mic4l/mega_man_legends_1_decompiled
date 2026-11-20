@@ -42,6 +42,7 @@ extern u8 D_800D92A8[12];
 void Shl_initialize_segmented_beam(StgRec *rec) {
     u8 variant; /* narrow, as the original (lbu then andi 0xFF): a u32/s32 index changes 12 lines and shrinks the function from 328 to 324 bytes */
     u8 i; /* narrow loop count, as the original (andi 0xFF, sltiu 0x10): a u32 changes 13 lines and shrinks the function from 328 to 316 bytes */
+    u8 *row_byte;
 
     Nearobj_mask_clear(rec->f0D);
     rec->f08 = 1;
@@ -54,10 +55,12 @@ void Shl_initialize_segmented_beam(StgRec *rec) {
     rec->f0F = 0;
     rec->f00 |= 6;
     rec->f06 |= 0x20;
-    /* Byte 2 of the player's slot-0xD row: the per-slot rows of Player_work, 32 of 8 bytes from +0x4F4 to the record's end (actorhelpers.h, Player_row_offset).
-     * The two-level view on the symbol itself is kept for the match: the original forms this byte's address in a register and derives the record's
-     * address for func_800375D4 from it (addiu -0x55E); a `(u8 *)pl + 0x55E` read or a call with `(u8 *)pl` folds both into direct symbol references (8 lines off). */
-    variant = (*(u8 (*)[32][8])&((PL_WORK *)D_800B51B0)->f4F4)[0xD][2]; /* PS1-layout */
+    /* Byte 2 of the player's slot-0xD row (+0x55E; the per-slot rows of Player_work, actorhelpers.h), read as its declared field. The original
+     * forms this byte's address early in its own register (lui/addiu 0x800B570E at +0x6C, no call before the load) and derives the record's address
+     * for func_800375D4 from it (addiu -0x55E): the one-use pointer of the 11-11 D7 R1 ruling. A direct `pl->f4F4.pad53D[0x21]` read folds both
+     * into symbol references (8 lines off). */
+    row_byte = &((PL_WORK *)D_800B51B0)->f4F4.pad53D[0x21];
+    variant = *row_byte;
     *((u8 *)rec + 0xBD) = 8; /* PS1-layout */
     *((u8 *)rec + 0xBE) = D_800D9260[variant]; /* PS1-layout */
     *((u8 *)rec + 0xBF) = D_800D9258[variant]; /* PS1-layout */
