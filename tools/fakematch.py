@@ -626,23 +626,126 @@ def _index_is(toks, i, value):
             and toks[i + 2][1] == "]")
 
 
+MEMBER_ROLES = {"member", "access"}
+
+
+def token_roles(toks):
+    """{token index: role} of every identifier (no keyword or base type) in a list of C tokens (kind, text, ...) without directives:
+    "member" a struct or union member declarator (in a record body, outside every parenthesis the body opened, before `;`, `,`,
+    `[` or `:`), "access" a member after `.` or `->`, "tag" after struct/union/enum, "typedef" any other identifier of a
+    file-scope typedef declaration outside a record body (conservative: a function type's parameter names count too), and
+    "parenthesized" any identifier inside parentheses of a record body (a parenthesized declarator like `int (*cb)(int);` or
+    `int (f);`, and its parameter names), and "ordinary" everything else (functions, objects, parameters, enumerators, a type
+    name where it is used)."""
+    out, stack, paren, in_typedef = {}, [], 0, False
+    for k, tok in enumerate(toks):
+        kind, text = tok[0], tok[1]
+        if text == "{":
+            head = [t[1] for t in toks[max(0, k - 2):k]]
+            stack.append(("record" if {"struct", "union"} & set(head) else "enum" if "enum" in head else "block", paren))
+        elif text == "}":
+            if stack:
+                stack.pop()
+        elif text == "(":
+            paren += 1
+        elif text == ")":
+            paren -= 1
+        elif text == "typedef" and not stack:
+            in_typedef = True
+        elif text == ";" and not stack:
+            in_typedef = False
+        elif kind == "id" and text not in FIXED_IDS:
+            prev = toks[k - 1][1] if k else ""
+            nxt = toks[k + 1][1] if k + 1 < len(toks) else ""
+            if prev in (".", "->"):
+                out[k] = "access"
+            elif (stack and stack[-1][0] == "record" and paren == stack[-1][1] and prev not in ("struct", "union", "enum")
+                  and nxt in (";", ",", "[", ":")):
+                out[k] = "member"
+            elif stack and stack[-1][0] == "record" and paren > stack[-1][1]:
+                out[k] = "parenthesized"
+            elif prev in ("struct", "union", "enum"):
+                out[k] = "tag"
+            elif in_typedef and not stack:
+                out[k] = "typedef"
+            else:
+                out[k] = "ordinary"
+    return out
+
+
+def name_roles(toks):
+    """{identifier: {role: first token}} of a preprocessed unit (token_roles by name)."""
+    out = {}
+    for k, role in token_roles(toks).items():
+        out.setdefault(toks[k][1], {}).setdefault(role, toks[k])
+    return out
+
+
+def _directive_spans(toks):
+    """[(start, end)] of the directives of flat_tokens output: the `#` token up to and including its ("eol", "") token."""
+    out, start = [], None
+    for k, (kind, _) in enumerate(toks):
+        if kind == "pp":
+            start = k
+        elif kind == "eol" and start is not None:
+            out.append((start, k))
+            start = None
+    return out
+
+
+def _header_place(toks, i, roles, spans):
+    """Why the identifier at toks[i] of a header (flat_tokens) is no member declarator a rename may change, or None. Outside a
+    directive it must be a member declarator (token_roles on the header without its directives). Inside one it must stand in the
+    replacement text of a `#define`: never the macro's name, a parameter, or a conditional, #include or #undef (where it lands
+    in the unit is checked on the preprocessed tokens)."""
+    for start, end in spans:
+        if start < i < end:
+            word = toks[start + 1][1] if start + 1 < end else ""
+            if word != "define":
+                return f"a #{word} directive"
+            if i == start + 2:
+                return "a macro name"
+            if toks[start + 3:start + 4] == [("op", "(")]:
+                k = start + 4
+                while k < end and toks[k][1] != ")":
+                    k += 1
+                if i <= k:
+                    return "a macro parameter"
+            return None
+    role = roles.get(i)
+    if role != "member":
+        return f"a{'n' if role in ('ordinary', 'access') else ''} {role} name, not a struct or union member declarator"
+    return None
+
+
+def _header_roles(toks, spans):
+    """token_roles of a header's flat tokens with its directives left out, keyed by the index in the full list."""
+    inside = {k for start, end in spans for k in range(start, end + 1)}
+    keep = [k for k in range(len(toks)) if k not in inside]
+    return {keep[k]: role for k, role in token_roles([toks[k] for k in keep]).items()}
+
+
 @functools.lru_cache(maxsize=256)
 def header_map(before, commit, path):
     """The identifier pairs of one header's diff: [(old, new, pad)] at every place where the new text has another identifier
     (pad: the one-element array declarator `x[1]` became the scalar `y`, ruling 8's pad386[0] -> f386), [] for an unchanged
-    header, or a reason string when any other token changed, was added or was removed."""
+    header, or a reason string when any other token changed, was added or was removed, or when a changed identifier is no
+    struct or union member declarator (m7-renamefm1fix8: an extern, typedef, macro name or parameter, function, enum
+    constant, tag, conditional or parenthesized declarator is refused)."""
     old, new = git_show(before, path), git_show(commit, path)
     if old is None or new is None:
         return f"{path} added or removed"
     if old == new:
         return []
     old, new = flat_tokens(old), flat_tokens(new)
-    pairs, i, j = [], 0, 0
+    pairs, places, i, j = [], [], 0, 0
     while i < len(old) and j < len(new):
         a, b = old[i], new[j]
         if a[0] == "id" and b[0] == "id" and not ({a[1], b[1]} & FIXED_IDS):
             pad = a != b and _index_is(old, i + 1, 1) and new[j + 1:j + 2] != [("op", "[")]
             pairs.append((a[1], b[1], pad))
+            if a != b:
+                places.append((i, j))
             i, j = i + (4 if pad else 1), j + 1
             continue
         if a != b:
@@ -650,6 +753,13 @@ def header_map(before, commit, path):
         i, j = i + 1, j + 1
     if i < len(old) or j < len(new):
         return f"tokens {'removed from' if i < len(old) else 'added to'} {path}"
+    old_spans, new_spans = _directive_spans(old), _directive_spans(new)
+    old_roles, new_roles = _header_roles(old, old_spans), _header_roles(new, new_spans)
+    for i, j in places:
+        why = _header_place(old, i, old_roles, old_spans) or _header_place(new, j, new_roles, new_spans)
+        if why:
+            return (f"`{old[i][1]}` -> `{new[j][1]}` in {path}: {why} (the rename-only proof takes struct or union member "
+                    "renames only)")
     return pairs
 
 
@@ -675,65 +785,58 @@ def header_rename_map(before, commit, headers):
     return forward, None
 
 
-def typedef_declarators(toks):
-    """{token index} of the typedef declarators of a preprocessed unit: in a file-scope `typedef` declaration, outside every
-    record or enum body, the identifier declared at parenthesis depth 0 (followed by `;`, `,` or `[`) or the `(*Name)` form at
-    depth 1. A parameter name inside a function type's parentheses is no typedef name (m7-renamefm1fix6 review P2); the name of
-    a function type (`typedef int Fn(int);`) is not counted either, as before, so its rename stays refused."""
-    out, depth, parens, in_typedef = set(), 0, 0, False
-    for k, (kind, text, *_) in enumerate(toks):
+def unit_function(toks, name):
+    """The tokens of the one definition of `name` in a preprocessed unit, from the start of its declaration (after the previous
+    `;` or `}` at file scope) to its closing brace, or None when the unit has no such definition or more than one."""
+    found, depth, k, n = [], 0, 0, len(toks)
+    while k < n:
+        text = toks[k][1]
         if text == "{":
             depth += 1
         elif text == "}":
-            depth -= 1
-        elif depth == 0 and text == "typedef":
-            in_typedef, parens = True, 0
-        elif depth == 0 and text == ";":
-            in_typedef = False
-        elif in_typedef and depth == 0 and text == "(":
-            parens += 1
-        elif in_typedef and depth == 0 and text == ")":
-            parens -= 1
-        elif in_typedef and depth == 0 and kind == "id" and text not in FIXED_IDS and k + 1 < len(toks):
-            nxt, prev = toks[k + 1][1], toks[k - 1][1]
-            if (parens == 0 and nxt in (";", ",", "[") and prev not in ("struct", "union", "enum")) or \
-                    (parens == 1 and prev == "*" and nxt == ")"):
-                out.add(k)
-    return out
-
-
-TYPE_PREV = {"(", ",", ";", "{", "}", "const", "volatile", "static", "extern", "register", "typedef", "inline", ""}
-
-
-def name_kinds(toks):
-    """{identifier: (file, line)} of the first place in a preprocessed unit where an identifier is used as an ordinary identifier:
-    not a member (declared in a struct or union body, or after `.`/`->`), not a tag (after struct/union/enum) and not a typedef
-    name. Functions, objects (globals and locals), parameters and enumerators are ordinary. A typedef name counts as one only at
-    its declarators (typedef_declarators) and where it can only be a type: after `(`, `,`, `;`, a brace, a qualifier or a storage
-    class, and before an identifier or `*`, or alone in parentheses (a cast or sizeof). Any other place of the same spelling (a
-    call, a declarator, an operand) is ordinary, so a typedef name never covers a link symbol or variable of its spelling
-    (m7-renamefm1fix6 review P2)."""
-    declarators = typedef_declarators(toks)
-    typedefs = {toks[k][1] for k in declarators}
-    ordinary, stack = {}, []
-    for k, (kind, text, where, line) in enumerate(toks):
-        if text == "{":
-            head = [t[1] for t in toks[max(0, k - 2):k]]
-            stack.append("record" if {"struct", "union"} & set(head) else "enum" if "enum" in head else "block")
-        elif text == "}" and stack:
-            stack.pop()
-        elif kind == "id" and text not in FIXED_IDS:
-            prev = toks[k - 1][1] if k else ""
-            if (stack and stack[-1] == "record") or prev in (".", "->", "struct", "union", "enum"):
+            depth = max(0, depth - 1)
+        elif depth == 0 and text == name and toks[k][0] == "id" and k + 1 < n and toks[k + 1][1] == "(":
+            j, par = k + 1, 0
+            while j < n:
+                par += {"(": 1, ")": -1}.get(toks[j][1], 0)
+                if par == 0:
+                    break
+                j += 1
+            if j + 1 < n and toks[j + 1][1] == "{":
+                e, b = j + 1, 0
+                while e < n:
+                    b += {"{": 1, "}": -1}.get(toks[e][1], 0)
+                    if b == 0:
+                        break
+                    e += 1
+                h = k
+                while h > 0 and toks[h - 1][1] not in (";", "}"):
+                    h -= 1
+                found.append(toks[h:e + 1])
+                k = e + 1
                 continue
-            if text in typedefs:
-                nxt = toks[k + 1] if k + 1 < len(toks) else ("", "")
-                if k in declarators:
-                    continue
-                if prev in TYPE_PREV and (nxt[0] == "id" or nxt[1] == "*" or (nxt[1] == ")" and prev == "(")):
-                    continue
-            ordinary.setdefault(text, (where, line))
-    return ordinary
+        k += 1
+    return found[0] if len(found) == 1 else None
+
+
+def _member_uses(names, source, unit, side):
+    """Why the renamed names are not used in a body only as source-level member accesses, or None. In the source body (`source`)
+    every use must follow `.` or `->`; in the PS1-preprocessed body (`unit`) too, and as many times, so no use of a renamed name
+    is produced, moved into or dropped from a macro expansion (m7-renamefm1fix7 review P2)."""
+    for x in sorted(names):
+        raw = [k for k, t in enumerate(source) if t[0] == "id" and t[1] == x]
+        for k in raw:
+            if not k or source[k - 1][1] not in (".", "->"):
+                was = " ".join(t[1] for t in source[max(0, k - 3):k + 3])
+                return f"the {side} body uses {x} other than as a member access `.{x}`/`->{x}` (at `{was}`)"
+        pp = [k for k, t in enumerate(unit) if t[0] == "id" and t[1] == x]
+        bad = [unit[k] for k in pp if not k or unit[k - 1][1] not in (".", "->")]
+        if bad:
+            return f"the {side} preprocessed body uses {x} other than as a member access at {bad[0][2]}:{bad[0][3]}"
+        if len(pp) != len(raw):
+            return (f"the {side} body has {len(raw)} use(s) of {x} and its preprocessed body {len(pp)} (a member name produced or "
+                    "dropped by macro expansion)")
+    return None
 
 
 def apply_header_map(m, old_def):
@@ -751,14 +854,18 @@ def apply_header_map(m, old_def):
     return out
 
 
-def shared_header_renames(old_def, new_def, old_path, path, before, commit):
-    """The rename-only proof (user rulings 8/9, 2026-11-19: the header diff only a consistent identifier rename, the body only
-    those identifiers): ([(old, new, header)], None) when OLD's whole PS1-preprocessed unit, with the map M of the header diff's
-    identifier pairs applied to every token, is NEW's preprocessed unit token for token. Each new name must be absent from OLD's
-    unit and each old name from NEW's, so the substitution is a bijection on the unit (no collision, no shadowing, no partial
-    rename), and each name must be a member, tag or typedef name (never a link symbol or another ordinary identifier). The only
-    other edit allowed is ruling 8's pad collapse of an M pad entry: the declarator `x[1]` -> `y` and the use `.x[0]`/`->x[0]` -> `y`.
-    Else ((), reason) for a body edit that is an identifier substitution, ((), None) for any other edit."""
+def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_name, new_name):
+    """The rename-only proof (user rulings 8/9, 2026-11-19), member renames only since m7-renamefm1fix8: ([(old, new, header)],
+    None) when
+    - the header diffs only rename struct or union member declarators (header_map), into a consistent one-to-one map M;
+    - every new name is absent from OLD's PS1-preprocessed unit and every old name from NEW's (a bijection on the unit: no collision,
+      no shadowing, no partial rename), and every place of an old name in OLD's unit and of a new name in NEW's is a member
+      declarator or a member access (never an extern, typedef, macro, function, enum constant, tag or variable);
+    - the body is OLD's with M applied, and every use of a renamed name in either body is a `.x`/`->x` member access in the
+      source and in the preprocessed body alike (none produced by a macro expansion);
+    - OLD's whole preprocessed unit with M applied is NEW's token for token.
+    The only other edit allowed is ruling 8's pad collapse of an M pad entry: the declarator `x[1]` -> `y` and the use
+    `.x[0]`/`->x[0]` -> `y`. Else ((), reason) for a body edit that is an identifier substitution, ((), None) for any other edit."""
     if old_def is None or not body_rename_edits(old_def, new_def):
         return (), None
     try:
@@ -768,22 +875,32 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit):
     m, why = header_rename_map(before, commit, old_headers | new_headers)
     if why:
         return (), why
-    old_ids = {t[1]: t for t in reversed(old_toks) if t[0] == "id"}
-    new_ids = {t[1]: t for t in reversed(new_toks) if t[0] == "id"}
-    ordinary = name_kinds(old_toks)
+    old_roles, new_roles = name_roles(old_toks), name_roles(new_toks)
     for a, (b, _, header) in sorted(m.items()):
-        if b in old_ids:
-            return (), f"{a} -> {b}: {b} is already a name in the old unit ({old_ids[b][2]}:{old_ids[b][3]})"
-        if a in new_ids:
-            return (), f"{a} -> {b}: {a} is still a name in the new unit ({new_ids[a][2]}:{new_ids[a][3]})"
-        if a in ordinary:
-            return (), (f"{a} -> {b}: {a} is not a member, tag or typedef name (an ordinary identifier at {':'.join(map(str, ordinary[a]))}"
-                        "; a link symbol or variable is no shared-header rename)")
+        if b in old_roles:
+            t = next(iter(old_roles[b].values()))
+            return (), f"{a} -> {b}: {b} is already a name in the old unit ({t[2]}:{t[3]})"
+        if a in new_roles:
+            t = next(iter(new_roles[a].values()))
+            return (), f"{a} -> {b}: {a} is still a name in the new unit ({t[2]}:{t[3]})"
+        for x, roles, side in ((a, old_roles, "old"), (b, new_roles, "new")):
+            other = {r: t for r, t in roles.get(x, {}).items() if r not in MEMBER_ROLES}
+            if other:
+                role, t = sorted(other.items())[0]
+                return (), (f"{a} -> {b}: {x} is not only a struct or union member in the {side} unit (a{'n' if role == 'ordinary' else ''}"
+                            f" {role} name at {t[2]}:{t[3]}); the rename-only proof takes member renames only")
     mapped = apply_header_map(m, old_def)
     if mapped != list(new_def):
         _, was, now = first_difference(mapped, list(new_def))
         return (), (f"the body is not the header rename applied: `{was}` -> `{now}` (a body edit outside the header map; "
                     "m7-renamefm1fix6 review P1)")
+    old_body, new_body = unit_function(old_toks, old_name), unit_function(new_toks, new_name)
+    if old_body is None or new_body is None:
+        return (), f"{old_name if old_body is None else new_name} has no single definition in the preprocessed unit"
+    why = (_member_uses(set(m), old_def, old_body, "old")
+           or _member_uses({b for b, _, _ in m.values()}, new_def, new_body, "new"))
+    if why:
+        return (), why
     i = j = 0
     while i < len(old_toks) and j < len(new_toks):
         a, b = old_toks[i], new_toks[j]
@@ -812,9 +929,11 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit):
 
 
 def sym_shared_names(renames, old_def, old_path, before):
-    """The old names of a [sym] rename map that are no ordinary identifiers: used after `.`/`->` in OLD's body, or no ordinary
-    identifier in OLD's PS1-preprocessed unit (a member, tag or typedef name). Such a rename is a shared-header edit and
-    needs the whole-unit proof (m7-renamefm1fix6 review P3). A unit that does not preprocess is judged by the body alone."""
+    """The old names of a [sym] rename map that are used anywhere as a member, tag or typedef name: after `.`/`->` in OLD's body,
+    or in any such role anywhere in OLD's PS1-preprocessed unit (its expanded tokens, so a member access a macro produces counts),
+    even when the same spelling is also an ordinary identifier elsewhere (m7-renamefm1fix7 review P2). Such a rename gets no
+    [sym] default-name exception: only the member-rename proof can accept it. A unit that does not preprocess is judged by the
+    body alone."""
     if not renames:
         return []
     found = {old_def[k + 1][1] for k in range(len(old_def) - 1) if old_def[k][1] in (".", "->") and old_def[k + 1][0] == "id"}
@@ -823,8 +942,8 @@ def sym_shared_names(renames, old_def, old_path, before):
     except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
         toks = ()
     if toks:
-        ordinary, present = name_kinds(toks), {t[1] for t in toks if t[0] == "id"}
-        found |= {a for a in renames if a in present and a not in ordinary}
+        roles = name_roles(toks)
+        found |= {a for a in renames if set(roles.get(a, {})) - {"ordinary"}}
     return sorted(a for a in renames if a in found)
 
 
@@ -839,7 +958,7 @@ def body_change(subject, old_def, new_def, old_text, text, old_path, path, paren
     if (base and git_show(base, old_path) == old_text
             and is_ancestor(parent, base) and is_ancestor(base, commit) and base != commit):
         before = base
-    shared, why = shared_header_renames(old_def, new_def, old_path, path, before, commit)
+    shared, why = shared_header_renames(old_def, new_def, old_path, path, before, commit, old, name)
     if shared:
         names = ", ".join(f"{a} -> {b} ({header})" for a, b, header in shared)
         return {}, (old_def, new_def, f"shared-header rename at {commit[:12]}: {names}"), None

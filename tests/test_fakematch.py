@@ -1,4 +1,5 @@
 """tools/fakematch.py: the FAKEMATCH marker (user ruling 2026-11-16)."""
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -493,14 +494,14 @@ CALLBACK = "typedef int Callback(int {0}, int n);\nextern int {0}(int);\n"
     # P1, its second probe: a tag rename (struct left -> struct right) does not authorize renaming an ordinary local variable.
     ("fix5_p1_tag_rename_local", "struct left { int v; };\n", "struct right { int v; };\n",
      "int func_A(int x) {\n    int left = x;\n    return left;\n}\n", "int func_A(int x) {\n    int right = x;\n    return right;\n}\n",
-     "left -> right: left is not a member, tag or typedef name (an ordinary identifier at src/ovl/st05/text.c:"),
+     "`left` -> `right` in include/rec.h: a tag name, not a struct or union member declarator"),
     # P2: a conditional switch (SELECT_A -> SELECT_B, SELECT_A still defined) with a real member rename: `int lead;` drops out.
     ("fix5_p2_conditional_switch", SELECT % ("SELECT_A", "left"), SELECT % ("SELECT_B", "right"), USE % "left", USE % "right",
-     "SELECT_A -> SELECT_B, but SELECT_A is kept in a header (a partial rename)"),
+     "`SELECT_A` -> `SELECT_B` in include/rec.h: a #if directive"),
     # P2 variant: a consistent macro-name map whose old name is defined outside the headers (cpp's -DVERSION_US): the
     # substitution is consistent, but the preprocessed units differ (`int lead;` drops out), so step 4 refuses.
     ("conditional_switch_command_line", VERSION % ("VERSION_US", "left"), VERSION % ("VERSION_JP", "right"), USE % "left",
-     USE % "right", "`lead` -> `right` at include/rec.h:"),
+     USE % "right", "`VERSION_US` -> `VERSION_JP` in include/rec.h: a #ifdef directive"),
     # P3: one name in two independent records: renamed in one and kept in the other is a partial rename; renamed to two
     # names, an inconsistent map. Both are refusals by design (rename the name everywhere, or split the commits).
     ("fix5_p3_independent_record_kept", SHARED % "f10" + "typedef struct Wrap { int f10; } Wrap;\n",
@@ -526,11 +527,47 @@ CALLBACK = "typedef int Callback(int {0}, int n);\nextern int {0}(int);\n"
     # fix6 P2: a function type's parameter name is no typedef name, so the link symbol of its spelling stays ordinary.
     ("fix6_p2_typedef_param_link_symbol", CALLBACK.format("left"), CALLBACK.format("right"), "int func_A(int n) { return left(n); }\n",
      "int func_A(int n) { return right(n); }\n",
-     "left -> right: left is not a member, tag or typedef name (an ordinary identifier at include/rec.h:"),
+     "`left` -> `right` in include/rec.h: a typedef name, not a struct or union member declarator"),
     # fix6 P2: a real typedef name declared again as a local is ordinary there: the typedef does not cover the variable.
     ("fix6_p2_typedef_shadowed_by_local", "typedef int Val;\n", "typedef int Lvl;\n",
      "int func_A(int x) {\n    int Val = x;\n    return Val;\n}\n", "int func_A(int x) {\n    int Lvl = x;\n    return Lvl;\n}\n",
-     "Val -> Lvl: Val is not a member, tag or typedef name (an ordinary identifier at src/ovl/st05/text.c:"),
+     "`Val` -> `Lvl` in include/rec.h: a typedef name, not a struct or union member declarator"),
+    # fix7 review P1: a parenthesized extern of a typedef's spelling (block scope, it shadows the typedef) and its call.
+    ("fix7_p1_parenthesized_extern", "typedef int Val;\n", "typedef int Lvl;\n",
+     "int func_A(int x) {\n    extern int (Val)(int);\n    return (Val)(x);\n}\n",
+     "int func_A(int x) {\n    extern int (Lvl)(int);\n    return (Lvl)(x);\n}\n",
+     "`Val` -> `Lvl` in include/rec.h: a typedef name, not a struct or union member declarator"),
+    # fix8: the proof takes struct or union member renames only; one row per refused kind of header name.
+    ("fix8_typedef_rename", "typedef int Value;\n" + SHARED % "f10", "typedef int Level;\n" + SHARED % "f10",
+     "Value func_A(Shared *s) { return (Value)s->f10; }\n", "Level func_A(Shared *s) { return (Level)s->f10; }\n",
+     "`Value` -> `Level` in include/rec.h: a typedef name, not a struct or union member declarator"),
+    ("fix8_extern_object", "extern int left;\n", "extern int right;\n", "int func_A(int x) { return left + x; }\n",
+     "int func_A(int x) { return right + x; }\n", "`left` -> `right` in include/rec.h: an ordinary name, not a struct or union"),
+    ("fix8_function_prototype", "int left(int v);\n", "int right(int v);\n", "int func_A(int x) { return left(x); }\n",
+     "int func_A(int x) { return right(x); }\n", "`left` -> `right` in include/rec.h: an ordinary name, not a struct or union"),
+    ("fix8_enum_constant", "enum { left };\n", "enum { right };\n", "int func_A(int x) { return left + x; }\n",
+     "int func_A(int x) { return right + x; }\n", "`left` -> `right` in include/rec.h: an ordinary name, not a struct or union"),
+    ("fix8_macro_name", "#define LEFT_ON 1\n" + SELECT % ("LEFT_ON", "left"), "#define RIGHT_ON 1\n" + SELECT % ("RIGHT_ON", "right"),
+     USE % "left", USE % "right", "`LEFT_ON` -> `RIGHT_ON` in include/rec.h: a macro name"),
+    ("fix8_macro_parameter", "#define GET(r, m) ((r)->m)\n" + SHARED % "left", "#define GET(r, n) ((r)->n)\n" + SHARED % "right",
+     USE % "left", USE % "right", "`m` -> `n` in include/rec.h: a macro parameter"),
+    ("fix8_parenthesized_member", "typedef struct Shared { int (left); } Shared;\n", "typedef struct Shared { int (right); } Shared;\n",
+     USE % "left", USE % "right", "`left` -> `right` in include/rec.h: a parenthesized name, not a struct or union member"),
+    ("fix8_function_pointer_member", "typedef struct Shared { int (*left)(int); } Shared;\n",
+     "typedef struct Shared { int (*right)(int); } Shared;\n", "int func_A(Shared *s) { return s->left(1); }\n",
+     "int func_A(Shared *s) { return s->right(1); }\n", "`left` -> `right` in include/rec.h: a parenthesized name"),
+    # A member spelling in a #define's text passes the header check, but where it lands in the unit is checked too.
+    ("fix8_macro_text_lands_outside_a_record", SHARED % "left" + "#define NAME left\nextern int NAME;\n",
+     SHARED % "right" + "#define NAME right\nextern int NAME;\n", USE % "left", USE % "right",
+     "left -> right: left is not only a struct or union member in the old unit (an ordinary name at include/rec.h:"),
+    # The body may change a renamed name only as a member access, in the source and in the expanded tokens alike.
+    ("fix8_body_macro_argument", "#define GET(r, m) ((r)->m)\n" + SHARED % "left", "#define GET(r, m) ((r)->m)\n" + SHARED % "right",
+     "int func_A(Shared *s) { return GET(s, left); }\n", "int func_A(Shared *s) { return GET(s, right); }\n",
+     "the old body uses left other than as a member access"),
+    ("fix8_body_macro_expansion", SHARED % "left" + "#define OTHER(s) ((s)->left)\n",
+     SHARED % "right" + "#define OTHER(s) ((s)->right)\n",
+     "int func_A(Shared *s) { return s->left + OTHER(s); }\n", "int func_A(Shared *s) { return s->right + OTHER(s); }\n",
+     "the old body has 1 use(s) of left and its preprocessed body 2 (a member name produced or dropped by macro expansion)"),
     # A pad entry used without its zero index (`*s->pad`, the array decayed) is no ruling-8 collapse.
     ("pad_used_without_zero_index", "typedef struct Shared { char pad[1]; } Shared;\n", "typedef struct Shared { char f0; } Shared;\n",
      "int func_A(Shared *s) { return s->pad[0] + *s->pad; }\n", "int func_A(Shared *s) { return s->f0 + *s->f0; }\n",
@@ -544,20 +581,55 @@ def test_rename_only_proof_refusals(tmp_path, case, old_h, new_h, old_body, new_
 
 
 def test_rename_only_proof_controls(tmp_path):
-    for sub in ("p1", "p2", "macro", "type"):
+    for sub in ("p1", "p2", "define"):
         (tmp_path / sub).mkdir()
     # The same shapes renamed consistently and freshly are proven: P1 without the colliding local member, P2 with the
-    # conditional untouched, a macro renamed with its every use, and a typedef name.
+    # conditional untouched, and a member declared in a #define's text (the StgRec layout macros).
     r = _rename_probe(tmp_path / "p1", SHARED % "left", SHARED % "right", USE % "left", USE % "right")
     assert r.returncode == 0 and "left -> right (include/rec.h)" in r.stdout, r.stdout + r.stderr
     r = _rename_probe(tmp_path / "p2", SELECT % ("SELECT_A", "left"), SELECT % ("SELECT_A", "right"), USE % "left", USE % "right")
     assert r.returncode == 0 and "left -> right (include/rec.h)" in r.stdout, r.stdout + r.stderr
-    r = _rename_probe(tmp_path / "macro", "#define LEFT_ON 1\n" + SELECT % ("LEFT_ON", "left"),
-                      "#define RIGHT_ON 1\n" + SELECT % ("RIGHT_ON", "right"), USE % "left", USE % "right")
+    fields = "#define FIELDS \\\n    int lead; \\\n    int %s;\ntypedef struct Shared { FIELDS } Shared;\n"
+    r = _rename_probe(tmp_path / "define", fields % "left", fields % "right", USE % "left", USE % "right")
     assert r.returncode == 0 and "left -> right (include/rec.h)" in r.stdout, r.stdout + r.stderr
-    r = _rename_probe(tmp_path / "type", "typedef int Value;\n" + SHARED % "f10", "typedef int Level;\n" + SHARED % "f10",
-                      "Value func_A(Shared *s) { return (Value)s->f10; }\n", "Level func_A(Shared *s) { return (Level)s->f10; }\n")
-    assert r.returncode == 0 and "Value -> Level (include/rec.h)" in r.stdout, r.stdout + r.stderr
+
+
+def test_rename_only_proof_sym_macro_member(tmp_path):
+    # fix7 review P2: under [sym], a member reached through a macro argument (GET(r, f10)) with an unrelated parameter of the
+    # same spelling elsewhere in the unit: the moved member (an inserted `lead`) and the plain rename are both refused.
+    head = "#define GET(r, m) ((r)->m)\nint helper(int f10) { return f10; }\n"
+    body = "int func_A(Rec *r) { return GET(r, %s); }\n"
+    for sub, new_h in (("moved", "typedef struct Rec { int lead; int count; } Rec;\n"),
+                       ("renamed", "typedef struct Rec { int count; } Rec;\n")):
+        (tmp_path / sub).mkdir()
+        r = _rename_probe(tmp_path / sub, "typedef struct Rec { int f10; } Rec;\n", new_h, body % "f10", body % "count",
+                          head=head, subject=SYM)
+        assert r.returncode == 1 and "shared-header rename at" not in r.stdout, sub + "\n" + r.stdout + r.stderr
+        assert "the [sym] default-name exception does not cover the member, tag or typedef name(s) f10" in r.stdout, r.stdout
+    # The proof's own reason for the plain rename: the helper's parameter keeps the spelling f10 (the macro-argument form alone
+    # is fix8_body_macro_argument).
+    assert "f10 -> count: f10 is still a name in the new unit" in r.stdout, r.stdout
+
+
+def test_rename_only_proof_real_stgrec_pad386(tmp_path):
+    # Ruling 8's own case on the real header: StgRec `s8 pad386[0x1]` (declared in the STG_REC_370 macro) -> `s8 f386`,
+    # the body's `actor->pad386[0]` -> `actor->f386`.
+    _overlay_cpp_config(tmp_path)
+    shutil.copytree(ROOT / "include", tmp_path / "include")
+    header = tmp_path / "include/ovl/stgrec.h"
+    text = header.read_text()
+    assert text.count("s8 pad386[0x1];") == 1
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "ovl/stgrec.h"\n'
+    body = "int func_A(StgRec *actor) { return actor->%s; }\n"
+    before = body % "pad386[0]"
+    r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text(text.replace("s8 pad386[0x1];", "s8 f386;"))
+    src.write_text(include + MARK + body % "f386")
+    _commit(tmp_path, "Name the 0x386 countdown")
+    r = _range(tmp_path)
+    assert r.returncode == 0 and "pad386[0] -> f386 (include/ovl/stgrec.h)" in r.stdout, r.stdout + r.stderr
 
 def test_rename_split_into_its_own_commit_is_proven(tmp_path):
     # The refusal's advice works: the member insert in one commit (with its body unchanged), the rename alone in the next.
@@ -600,7 +672,8 @@ def test_rename_proof_covers_the_c_file_outside_function_bodies(tmp_path):
     assert r.returncode == 1 and "split the rename into its own commit" in r.stdout, r.stdout + r.stderr
 
 
-def test_post_promotion_shared_type_rename(tmp_path):
+def test_post_promotion_shared_type_rename_is_refused(tmp_path):
+    # m7-renamefm1fix8: the proof takes member renames only; a typedef rename is refused (it was accepted before).
     _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
     header = tmp_path / "include/value.h"
@@ -615,8 +688,8 @@ def test_post_promotion_shared_type_rename(tmp_path):
     src.write_text(include + MARK + body % ("Level", "Level"))
     _commit(tmp_path, "follow shared type rename")
     r = _range(tmp_path)
-    assert r.returncode == 0, r.stdout + r.stderr
-    assert "Value -> Level (include/value.h)" in r.stdout
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "`Value` -> `Level` in include/value.h: a typedef name, not a struct or union member declarator" in r.stdout
 
 
 def test_shared_symbol_rename_is_not_a_member_or_type_rename(tmp_path):
@@ -636,7 +709,7 @@ def test_shared_symbol_rename_is_not_a_member_or_type_rename(tmp_path):
     _commit(tmp_path, "follow shared symbol rename")
     r = _range(tmp_path)
     assert r.returncode == 1, r.stdout + r.stderr
-    assert "read_value is not a member, tag or typedef name" in r.stdout, r.stdout
+    assert "`read_value` -> `read_level` in include/value.h: an ordinary name, not a struct or union member" in r.stdout, r.stdout
 
 
 def test_shared_header_rename_must_be_in_the_reviewed_range(tmp_path):
