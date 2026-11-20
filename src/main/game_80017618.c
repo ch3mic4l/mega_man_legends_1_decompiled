@@ -1025,9 +1025,9 @@ void func_80019210(void) {
                 PSX_TAG_WORD(&band->tag) = 8u << PSX_TAG_LEN_SHIFT;
 #endif
                 PS1_SET_BYTE_QUAD(band->r0, band->g0, band->b0, band->code, 0, 0, 0, 0x3A);
-                PS1_SET_BYTE_QUAD(band->r1, band->g1, band->b1, band->pad1, 0, 0, 0, 0);
-                PS1_SET_BYTE_QUAD(band->r2, band->g2, band->b2, band->pad2, 0x30, 0x30, 0x30, 0);
-                PS1_SET_BYTE_QUAD(band->r3, band->g3, band->b3, band->pad3, 0x30, 0x30, 0x30, 0);
+                PS1_SET_BYTE_QUAD(band->r1, band->g1, band->b1, band->pad0, 0, 0, 0, 0);
+                PS1_SET_BYTE_QUAD(band->r2, band->g2, band->b2, band->pad1, 0x30, 0x30, 0x30, 0);
+                PS1_SET_BYTE_QUAD(band->r3, band->g3, band->b3, band->pad2, 0x30, 0x30, 0x30, 0);
             }
             SetDrawMode(&D_80098160[buf_or_edge], 1, 1, 0x140, NULL);
         }
