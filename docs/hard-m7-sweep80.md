@@ -12,12 +12,12 @@ The 25 stages 1-8, 10-13, 15-19, 21-25, 27, 28, 30 (100 walks), then stage 29 (s
 |---|---|---|
 | 1, 2, 4-8, 10-13, 15-17, 22-24, 28, 30 (19 stages, 76 walks) | 9-12 | **60,000 frames reached** in all |
 | 3 (10, 12), 18 (10, 12), 21 (10, 12), 27 (12) | | stopped at `main:func_8003E224` (644 B): **converted MATCHING** (below); all seven re-walked: 60,000 frames |
-| 19 (10), 29 (10) | | stopped at `main:func_8003EB08` (864 B): not converted (below) |
+| 19 (10), 29 (10) | | stopped at `main:Actor_action_step_ledge` (864 B): not converted (below) |
 | 25 (9, 10, 11, 12) | | stopped at `st19:Stg_entry_setup` (436 B): not converted (below) |
 | 29 (5, 9, 11, 12) | | stopped at `st1d:func_8010E384` (272 B): made FUNCTIONAL (below); the re-walk then stops elsewhere (end of this file) |
 | the other walks of 3, 18, 19, 21, 27 (seeds 9, 11, ...) | | 60,000 frames reached |
 
-Why three new stops: the device audit (`docs/hard-dwaudit.md`, m7-dwaudit2) sent `func_8003E224`, `func_8003EB08` and `st19:Stg_entry_setup` back to `INCLUDE_ASM` because each matched only with
+Why three new stops: the device audit (`docs/hard-dwaudit.md`, m7-dwaudit2) sent `func_8003E224`, `Actor_action_step_ledge` and `st19:Stg_entry_setup` back to `INCLUDE_ASM` because each matched only with
 a `do { } while (0)`; the walks of sweeps 78/79 passed them as C, these walks reach them as asm again.
 
 ## Conversions
@@ -36,10 +36,10 @@ a `do { } while (0)`; the walks of sweeps 78/79 passed them as C, these walks re
 
 | function | size | state | what differs / tried |
 |---|---|---|---|
-| `main:func_8003EB08` | 864 B | INCLUDE_ASM; plain form 9 differing lines | the device wrapped the inner `if (pad & +0x124)`; without it the compare `gap >= 0 ? gap < 0x20 : floor - height < 0x20` branches the other way (`bnez` to the body then `j else` in the target; `beqz` to the else then `j body` ours). `if (gap < 0) gap = floor - height; if (gap < 0x20)` is worse (32 lines, 848 B). The farm permuter (60 min) **gave no result**: the job was still queued behind other lanes' jobs at the tool's deadline (exit 2). Stops stage 19 seed 10 and stage 29 seeds 6, 10. |
+| `main:Actor_action_step_ledge` | 864 B | INCLUDE_ASM; plain form 9 differing lines | the device wrapped the inner `if (pad & +0x124)`; without it the compare `gap >= 0 ? gap < 0x20 : floor - height < 0x20` branches the other way (`bnez` to the body then `j else` in the target; `beqz` to the else then `j body` ours). `if (gap < 0) gap = floor - height; if (gap < 0x20)` is worse (32 lines, 848 B). The farm permuter (60 min) **gave no result**: the job was still queued behind other lanes' jobs at the tool's deadline (exit 2). Stops stage 19 seed 10 and stage 29 seeds 6, 10. |
 | `st19:Stg_entry_setup` | 436 B | INCLUDE_ASM; plain form 15 differing lines, 440 B | the switch on `D_800C1B61[0]` (cases 0, 3, default): without the dead `do { } while (0)` after case 0's `break` the player pointer `pl` (`D_800B51B0`) is rematerialised at each use (`a0`, and a `lui at` for case 3's `f44E` since the address folds with `D_800B55FE`) instead of one saved register (`s0`) held across the `func_8001DA8C` call. Tried: if/else (424 B, 22 lines), default-first case order (432 B, 19 lines). The farm permuter (60 min): no result, the job never left the queue (exit 2). Stops stage 25 seeds 9-12. |
 | `st07:func_8010036C` | 556 B | INCLUDE_ASM; plain form 20 differing lines, same size | the device wrapped the halfword copy in the title records' copy loop; without it cc1 hoists the two `lhu` loads above the first byte store (the target interleaves load and store: lbu, sb, lhu, sh, lhu, sh). A struct-typed loop (`TitleRec` / `TitleSrc` rows, one pointer-free form) is 528 B, 42 lines. Stops stage 29 seeds 5, 11, 12. |
 | `main:func_80046438` (400 B), `func_800465C8` (388 B) | | INCLUDE_ASM; plain form 12 / 13 differing lines, 4 B short | the speed update `if` (device wrapper in the old form): compound assignments (`+=`) for the two stores do not change it. The target loads the halfword +0x3A after the `subu` of `floor - lim` (with a load-delay `nop`), ours hoists it above the `addiu` of `lim + 1`. Stops stage 29 seeds 7, 8 (`func_80046438`). |
 
-Stage 29 after `func_8010E384` (seeds 5-12, 60,000 frames): seed 9 reaches 60,000; the others stop at `func_8003EB08` (6, 10), `st07:func_8010036C` (5, 11, 12) and `main:func_80046438` (7, 8): each of them a function the device audit
+Stage 29 after `func_8010E384` (seeds 5-12, 60,000 frames): seed 9 reaches 60,000; the others stop at `Actor_action_step_ledge` (6, 10), `st07:func_8010036C` (5, 11, 12) and `main:func_80046438` (7, 8): each of them a function the device audit
 sent back to `INCLUDE_ASM` (`docs/hard-dwaudit.md`), reached now that the audit made them asm again. They are the next tasks (honest forms, or FUNCTIONAL with functests).

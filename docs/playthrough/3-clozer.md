@@ -652,7 +652,7 @@ The held Springs jump on area 7's ground is the same frame by frame, peaking at 
 
 **The game's way up: the false panel and the ledge grab.** pcplay40's list missed one move. `func_80040818` (`game_8003BE40.c`,
 from the jump states 7/8 via `D_80089FF8`) grabs a ledge when the player is falling (+0x46 > 0) with a wall within 0x40 ahead whose
-top is 0x68..0x98 above the feet. It sets state 13 (`func_8003EB08`), where UP (+0x124 0x10) climbs and DOWN (+0x126 0x40) lets go.
+top is 0x68..0x98 above the feet. It sets state 13 (`Actor_action_step_ledge`), where UP (+0x124 0x10) climbs and DOWN (+0x126 0x40) lets go.
 Area 6's roof slab (-577..-543) has one breakable tile, 278 (x 512..1024, z -1536..-1024, IDX hit points 1, shift 0): the "false
 wall" of Roll's hint (MSG 0x10). With that tile's cell flags cleared (gdb, diagnostic only) and the player at (768,-1,-1490) facing 0,
 CROSS held 40 peaks at -493 (5421), grabs the hole's north edge at 5427 (state 13, feet -425), and UP held 20 from 5450 climbs. The

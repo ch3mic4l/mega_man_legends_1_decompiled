@@ -1733,11 +1733,11 @@ void func_8003E860(u8 *rec) {
 
 void Actor_fall_start(u8 *rec);
 
-/* The step of an actor record's phase byte +0xA (0 and 1 start animation 0x1D and wait for +0xA7, 2 looks for a ledge one unit ahead of the record along the direction
- * ((+0x56 - +0x116 + 0x200) >> 10, the block at +0x78 gives the offsets) and either steps up to it or hands over to Actor_fall_start, 3 to 6 play the animations). PS1-layout: raw byte offsets. Locals: `pad` the pad word +0x11C, `ahead` the probe position (the record's
- * position moved one unit along the quadrant `quadrant` by the block's offset, 0x98 lower), `edge` that position's moving axis +-1, `floor` the ground found there (+0x98), `gap` its distance from the record's height. */
-void func_8003EB08(u8 *rec) {
-    u16 pad = *(u16 *)(rec + 0x11C); /* PS1-layout */
+/* Actor action 13, entered by func_80040818 on reaching a ledge. Wait for the initial animation,
+ * then probe ahead of the actor with func_80048EA4. Step onto a valid floor or start a fall.
+ * Held buttons select the follow-up animation or drop. Record accesses use the PS1 layout. */
+void Actor_action_step_ledge(u8 *rec) {
+    u16 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout */
     struct {
         u16 vx, vy, vz, vpad; /* unsigned halfwords: the asm zero-extends them (lhu) and a wider field changes 40+ lines (formlint) */
     } ahead;
@@ -1764,7 +1764,7 @@ void func_8003EB08(u8 *rec) {
         }
         break;
     case 2:
-        if (*(u16 *)(rec + 0x126) & pad) { /* PS1-layout */
+        if (*(u16 *)(rec + 0x126) & held_buttons) { /* PS1-layout */
             rec[0xA] = 6; /* PS1-layout */
             break;
         }
@@ -1791,7 +1791,7 @@ void func_8003EB08(u8 *rec) {
         floor = func_80048EA4((u8 *)&ahead, NULL, 0, rec[1]) + 0x98; /* PS1-layout */
         height = *(s16 *)(rec + 0x16); /* PS1-layout */
         gap = height - floor;
-        /* the step-up stores are written in both arms of the sign test (one copy per arm is the form that matches; the test of the pad word follows them) */
+        /* the step-up stores are written in both arms of the sign test (one copy per arm is the form that matches; the test of the held buttons follows them) */
         if (gap >= 0) {
             if (gap < 0x20) {
                 *(s16 *)(rec + 0x16) = floor; /* PS1-layout */
@@ -1809,7 +1809,7 @@ void func_8003EB08(u8 *rec) {
                 break;
             }
         }
-        if (*(u16 *)(rec + 0x124) & pad) { /* PS1-layout */
+        if (*(u16 *)(rec + 0x124) & held_buttons) { /* PS1-layout */
             rec[0x75] = 2; /* PS1-layout */
             rec[0x74] = 2; /* PS1-layout */
             rec[0x76] = 0; /* PS1-layout */

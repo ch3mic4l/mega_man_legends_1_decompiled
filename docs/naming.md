@@ -1354,7 +1354,7 @@ Five functions converted by m7-userpath54 got their comments and readable locals
 
 | Old | New | Kind | Why |
 |---|---|---|---|
-| `main 0x8003EB08` | same | func | kept: the phase step (byte +0xA) of an actor record that looks one unit ahead for a ledge and climbs or falls; locals `pad`, `ahead` (the probe position), `quadrant`, `edge`, `floor`, `height`, `gap` |
+| `0x8003EB08` | `Actor_action_step_ledge` | func | Behaviour (m7-mainname1 r1). `func_80040818` enters action 13 in `D_80089FA4` after its ledge probes agree. The handler probes the floor ahead with `func_80048EA4`, adjusts the actor height when it can step up and invokes `Actor_fall_start` on the drop path. |
 | `main 0x80040178` | same | func | kept: starts the fall of a record in phase 1 when the floor under it drops below the block's height at +0xA; locals `height`, `floor` |
 | `main 0x8003EE68` | same | func | kept: starts the fall (mode 7, phase 4, animation 0x12); the common tail of `func_8003EB08` and `func_80040178`-style handlers |
 | `st00 0x8010A68C` | same | func | kept: per-frame wrapper of a slot whose group sits at +0x4E0 (twin of `func_8010226C`); parameter `obj`, local `grp` |
@@ -1791,7 +1791,7 @@ Thirty-seven main functions converted to MATCHING by m7-lane4d r1 got their comm
 | `0x80014BCC` | `Motion_script_run` (was `func_80014BCC`) | func | behaviour (m7-lane6big7, MATCHING): runs a stage object's motion script (the state `MotionSub` at +0x348 of the record) until a step ends it: opcodes 1..25 set the position, angle, speed, offset, sound and delta fields of the record and the state, 26 jumps, 27 puts the record in state 2, 0 ends the step with the countdown; called by `func_800150E0` when the countdown is 0 |
 | `0x8001EC0C` | `Camera_run_script` | func (proposed) | behaviour (m7-lane6big2, MATCHING): runs the camera object `D_800BC730`'s script (the PS1 address in its word +0xC0) until a command blocks: waits on the scene record's frame word, bytes and words, sets object bytes, loads the position / rate / camera vectors, calls the fog set-ups, stops at 0xFF; then advances the three position vectors by their rates. Not applied: overlay files declare it (`src/ovl/*`, the overlays' `_decls.h`); deferred to a coordinated rename. The local command word and per-frame stop condition are named in m7-mainname1 |
 | `0x8003DC5C` | same | func | kept (m7-lane6big2, MATCHING): the second scripted action of a player record by its phase byte +0xA, the sibling of `func_8003DA34` (stick steps, a turn in place in phase 6 by the facing byte +0x112, animations 0x14, 0x15, 0x17, 0x2A..0x2D, 0x3B); which action it is (the animations are not identified) is not read |
-| `0x8003F97C` | `Actor_action_choose_by_facing` | func | Behaviour (m7-mainname1 r1). Entry 2 of `D_80089FF8` in the alternate action dispatcher. Uses the actor's facing to order the action starters, tests held buttons for the run transition and newly pressed buttons for facing 2's special case, and defaults to the stand action or clamps the delay. The actor kind remains unverified. |
+| `0x8003F97C` | `Actor_action_choose_by_facing` | func | Behaviour (m7-mainname1 r1). Entry 2 of `D_80089FF8` through `Actor_action_step`. Uses the actor's facing to order the action starters, tests held buttons for the run transition and newly pressed buttons for facing 2's special case, and defaults to the stand action or clamps the delay. The actor kind remains unverified. |
 
 
 ### m7-lane4e r1 (2026-10-24): names kept
