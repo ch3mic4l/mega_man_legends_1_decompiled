@@ -822,13 +822,11 @@ PS1_LAYOUT(SinCos, 4); /* cos at +0, sin at +2 (the asm's `sh` pairs with a 4-by
 extern SinCos D_80099AD8[]; /* cos at +0 */
 
 #define RING_WHITE (0xFFu * 0x010101u) /* the colour word of a white corner: r = g = b = 0xFF, the code byte 0 */
-/* Stage-load step (a ModeFn; the fade ring's twin of func_80018BB8). Sub-state 0 (D_80098A6B) fills the cos/sin table D_80099AD8 and
- * sets up both buffers' 32 white quads and draw-mode packets; sub-state 1 draws the ring with its outer edge at 4 * the counter D_80098A6C
- * pixels around (0xA0, 0x78) into the current buffer's ordering table and counts up; at 0x40 it sets the fade overlay D_80098A70, clears
- * the mode D_80098A68 and the sub-state and advances D_80098A6A. Name source: behaviour. */
-void func_80018850(void) {
+/* Loading-screen step 3. Set up 32 quads per buffer and draw the ring around the screen centre.
+ * Expand the outer radius four pixels per frame, then enable the fade overlay and advance at frame 0x40. */
+void Load_screen_expand_ring(void) {
     s32 i;
-    s32 next;
+    s32 next_vertex;
     s32 buf_idx;
     s32 scale;
     POLY_G4 *quad;
@@ -860,7 +858,7 @@ void func_80018850(void) {
         scale = D_80098A6C * 4;
         D_80098810 = 0;
         for (i = 0; i < 32; i++) {
-            next = i + 1;
+            next_vertex = i + 1;
             buf_idx = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
             quad = &D_800991D8[buf_idx][i];
             quad->x0 = 0xA0;
@@ -869,8 +867,8 @@ void func_80018850(void) {
             quad->y1 = 0x78;
             quad->x2 = ((D_80099AD8[i].cos * scale) >> 12) + 0xA0;
             quad->y2 = ((D_80099AD8[i].sin * scale) >> 12) + 0x78;
-            quad->x3 = ((D_80099AD8[next & 0x1F].cos * scale) >> 12) + 0xA0;
-            quad->y3 = ((D_80099AD8[next & 0x1F].sin * scale) >> 12) + 0x78;
+            quad->x3 = ((D_80099AD8[next_vertex & 0x1F].cos * scale) >> 12) + 0xA0;
+            quad->y3 = ((D_80099AD8[next_vertex & 0x1F].sin * scale) >> 12) + 0x78;
             addPrim(&ot_head->ot2, quad);
         }
         ot_end = PS1_P(ShadeDB, D_80098934[0]);

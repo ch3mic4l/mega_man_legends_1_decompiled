@@ -2345,7 +2345,7 @@ with the cut; its comment now says where it is called from.
 ### m7-maintwentyfirst1 (2026-10-28)
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
-| `main 0x80018850` | same | func | kept (MATCHING, m7-maintwentyfirst1): the stage-load ring step (a ModeFn; sub-state 0 builds the cos/sin table and both buffers' quads, sub-state 1 draws the growing ring and counts `D_80098A6C` to 0x40); which load step it belongs to is unread, so `func_` stays. Locals: `i`, `next`, `buf_idx`, `scale` (also the case-0 buffer counter), `quad`, `init_quad`, `ot_head`, `ot_end` |
+| `0x80018850` | `Load_screen_expand_ring` | func | Behaviour (m7-mainname1 r1). Slot 3 of `D_800821BC`, dispatched by `Load_screen_task`. Sets up the sine/cosine table and 32 quads per buffer, grows the ring four pixels per frame, then enables the fade overlay and advances the step. |
 
 ### m7-mainfourteenth1 (2026-10-28)
 | Address | Kept name | Kind | Source |
