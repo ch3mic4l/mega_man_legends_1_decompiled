@@ -298,11 +298,13 @@ static u32 model_run(u8 *s2, u16 *pos, s16 *ang, u32 owner) {
 
 /* both from the same seeded GTE state: results in *vm / *vc, the states after in gte_m / gte_c */
 static void run_both(u8 *rec, u16 *pos, s16 *ang, u32 owner, u32 *vm, u32 *vc) {
+    SVECTOR rotation = {ang[0], ang[1], ang[2], 0};
+
     pc_gte_set_regs(gte_init);
     *vm = model_run(rec, pos, ang, owner);
     pc_gte_get_regs(gte_m);
     pc_gte_set_regs(gte_init);
-    *vc = func_800414F0((SeekRec *)rec, pos, ang, owner);
+    *vc = func_800414F0((SeekRec *)rec, pos, &rotation, owner);
     pc_gte_get_regs(gte_c);
 }
 

@@ -2,6 +2,7 @@
 #define SEEKREC_H
 
 #include "common.h"
+#include "psyq/libgte.h"
 #include "ps1ptr.h"
 
 /* The part of an actor record (PS1-layout) the target search reads and writes. */
@@ -27,6 +28,6 @@ typedef struct {
 PS1_LAYOUT(SeekRec, 0x188);
 
 /* The reach test of src/main/game_8003BE40.c; shared with its native tests (src/pc/functest) so that every declaration is the one type. */
-u32 func_800414F0(SeekRec *rec, u16 *pos, s16 *ang, u32 owner);
+u32 func_800414F0(SeekRec *rec, u16 *pos, SVECTOR *ang, u32 owner);
 
 #endif

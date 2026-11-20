@@ -241,8 +241,10 @@ static s32 model(void) {
                 memset(ang, 0, sizeof(ang));
                 cov[(flag & 4) ? C_BIT2 : C_NOBIT2]++;
             }
+            SVECTOR rotation = {ang[0], ang[1], ang[2], 0};
+
             lz_before = pc_gte_mfc2(G_LZCS);
-            d = func_800414F0((SeekRec *)r, pos, ang, owner);
+            d = func_800414F0((SeekRec *)r, pos, &rotation, owner);
             m_calls++;
             memcpy(m_ang, ang, sizeof(m_ang));
             if (d != 0 || pc_gte_mfc2(G_LZCS) != lz_before) { /* a hit: SquareRoot0 left its operand in LZCS (a hit at distance 0 returns 0 but changes LZCS) */
