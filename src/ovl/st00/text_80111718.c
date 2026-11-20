@@ -1282,34 +1282,32 @@ void func_80112E80(StgRec *rec) {
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL (functest st00_func_80112F70; the PS1 build is INCLUDE_ASM): this body builds the original byte for byte (m7-frc4), but the word
- * stores mat[6..13] over the MATRIX at +0x18 include mat[10], which writes m[2][2] and the MATRIX padding together (refused 11-10). */
+/* FUNCTIONAL (m7-ps1split2fix r1, review finding 1): the identity words go over a MATRIX view at record +0x18, which overlaps pos and the declared fields f1C..f34 (include/ovl/stgrec.h); an overlapping view stays FUNCTIONAL (R3) until this kind has a real record layout with a declared matrix at +0x18. The body built byte-identical with the ps1-split and frame-pad devices marked at 6dd2882b0. functest st00_func_80112F70 */
 void func_80112F70(StgRec *rec) {
-    /* PS1-layout: the words at 0x18..0x34 of the record hold a MATRIX; the actor's halfword position at 0x180..0x184 */
-    s32 *mat = (s32 *)rec;
-    u8 *actor = PS1_P(u8, D_800C4C6C[0]);
+    MATRIX *matrix = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout: the record's MATRIX at 0x18..0x37 (func_80112E80 builds it with MulMatrix0) */
+    StgRec *actor = PS1_P(StgRec, D_800C4C6C[0]);
     /* sc, res, rot and mul are unused: frame slots of the same-file sibling func_80112D14, whose asm frame holds its sc, res, rot and mul at
      * the same sp+0x10, sp+0x28, sp+0x30 and sp+0x50, around the same ang at sp+0x20 (local area sp+0x10..0x6F in both) */
-    VECTOR sc;
-    SVECTOR ang;
-    SVECTOR res;
+    VECTOR scale;
+    SVECTOR angle;
+    SVECTOR result;
     MATRIX rot;
     MATRIX mul;
-    mat[6] = 0x1000;
-    mat[8] = 0x1000;
-    mat[10] = 0x1000;
-    mat[7] = 0;
-    mat[9] = 0;
-    mat[11] = 0;
-    mat[12] = 0;
-    mat[13] = 0;
-    ang.vx = 0x400;
-    ang.vy = 0;
-    ang.vz = 0;
-    RotMatrix(&ang, (MATRIX *)&mat[6]);
-    rec->f38.x = *(u16 *)(actor + 0x180) - 0x14;
-    rec->f38.y = *(u16 *)(actor + 0x182);
-    rec->f38.z = *(u16 *)(actor + 0x184);
+    PS1_SET_HALF_PAIR_WORD(matrix->m[0][0], matrix->m[0][1], 0x1000);
+    PS1_SET_HALF_PAIR_WORD(matrix->m[1][1], matrix->m[1][2], 0x1000);
+    PS1_SET_MATRIX_PAD_WORD(*matrix, 0x1000);
+    PS1_SET_HALF_PAIR_WORD(matrix->m[0][2], matrix->m[1][0], 0);
+    PS1_SET_HALF_PAIR_WORD(matrix->m[2][0], matrix->m[2][1], 0);
+    matrix->t[0] = 0;
+    matrix->t[1] = 0;
+    matrix->t[2] = 0;
+    angle.vx = 0x400;
+    angle.vy = 0;
+    angle.vz = 0;
+    RotMatrix(&angle, matrix);
+    rec->f38.x = actor->f180[0].vx - 0x14;
+    rec->f38.y = actor->f180[0].vy;
+    rec->f38.z = actor->f180[0].vz;
     rec->f40 = 0x02808080;
 }
 #else

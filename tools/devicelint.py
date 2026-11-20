@@ -2541,7 +2541,9 @@ def _unset_uses(body, lc, init_sets, decl=None):
     don't extend). Each textual use of the local, in order, is one of:
     - a set: a plain `=` store of the whole local or of a whole member / constant-index element (it takes effect at the end of
       its statement, so `p.vy = p.vy + 1` reads first), the declaration's initializer (or a `static` local), an initializer split
-      macro's first argument (`init_sets`: (pos, lvalue)), or an address taken (`&p`, `&p.vx`, an array name passed bare: the
+      macro's first argument or a field store macro's field arguments (`init_sets`: (pos, effect, lvalue): the argument at `pos` is
+      the destination, never a read, and the set takes effect at `effect`, the end of the macro call, so a value argument of the same
+      call that reads the destination still reads it unset; m7-ps1split2fix r1, review finding 4), or an address taken (`&p`, `&p.vx`, an array name passed bare: the
       callee may store through it);
     - a read: any other use; a compound assignment or an increment (`+=`, `|=`, `++`, ...) is a read (then a set);
     - unclassified: a member or element through a variable index (`w[i]`), anything else the scan cannot name: a finding.
@@ -2554,12 +2556,12 @@ def _unset_uses(body, lc, init_sets, decl=None):
     out = []
     if lc.init or "static" in (lc.quals or "").split():
         return []
-    for pos, lv in init_sets:
+    for _, eff, lv in init_sets:
         if lv == lc.name:
-            whole_set = pos if whole_set is None else min(whole_set, pos)
+            whole_set = eff if whole_set is None else min(whole_set, eff)
         elif lv.startswith(lc.name) and re.fullmatch(_PART + "+", lv[len(lc.name):]):
-            part_set[lv[len(lc.name):]] = min(part_set.get(lv[len(lc.name):], pos), pos)
-    skip = {pos for pos, _ in init_sets}            # the initializer macro's own argument is its set, not a read
+            part_set[lv[len(lc.name):]] = min(part_set.get(lv[len(lc.name):], eff), eff)
+    skip = {pos for pos, _, _ in init_sets}         # the macro's destination argument is its set, not a read
 
     def is_set(part, pos):
         if whole_set is not None and whole_set < pos:
@@ -2615,6 +2617,54 @@ def _unset_uses(body, lc, init_sets, decl=None):
     return out
 
 
+# The field store macros of the pair rulings (FIELD_MACROS' SET_ names, PS1_ and STG_ prefixed; user 2026-11-08, 11-10): each stores
+# every one of its field arguments on both arms (PS1: one wide store; PC: a plain store of each named field) and reads only its
+# value arguments. In a ps1-split body their field arguments are sets, never reads (m7-ps1split2). The read twin GET_BYTE_PAIR_HALF
+# is not one.
+def _field_setter_count(name):
+    """How many leading field arguments the named store macro sets, or 0 (not a field store macro)."""
+    for prefix in ("PS1_", "STG_"):
+        if name.startswith(prefix) and name[len(prefix):].startswith("SET_") and name[len(prefix):] in FIELD_MACROS:
+            return len(FIELD_MACROS[name[len(prefix):]][0])
+    return 0
+
+
+# A split macro whose first argument is a whole object and which sets only one named part of it (m7-ps1split2fix r1):
+# PS1_SET_MATRIX_PAD_WORD(mat, w) sets mat.m[2][2] (and the padding after it, which no C names).
+PART_SETTERS = {"PS1_SET_MATRIX_PAD_WORD": ".m[2][2]"}
+
+
+def _macro_call_end(text, pos):
+    """The position just past the `)` that closes the call whose `(` is at text[pos] (the text's end when unclosed)."""
+    depth = 0
+    for i in range(pos, len(text)):
+        if text[i] in "([{":
+            depth += 1
+        elif text[i] in ")]}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+    return len(text)
+
+
+def _macro_arg_starts(text, pos):
+    """The start position (first non-space character) of each top-level argument of the call whose `(` is at text[pos]."""
+    depth, starts, cur = 0, [], pos + 1
+    for i in range(pos, len(text)):
+        c = text[i]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+            if depth == 0:
+                starts.append(cur)
+                break
+        elif c == "," and depth == 1:
+            starts.append(cur)
+            cur = i + 1
+    return [st + re.match(r"\s*", text[st:]).end() for st in starts]
+
+
 def split_hits(fn, macros, with_ub=True, inits=frozenset()):
     """[(line, text, message)] of the forms a FAKEMATCH(ps1-split) body may not hold outside a named split macro (fakematch.split_macros):
     the UB-class sites of ub_sites, the hand casts of SPLIT_CASTS, a local (or a member / constant-index element of a local record or
@@ -2630,13 +2680,26 @@ def split_hits(fn, macros, with_ub=True, inits=frozenset()):
             out.append((fn.src.line(fn.lo + m.start()), re.sub(r"\s+", " ", m.group(0)),
                         f"holds a hand cast, {what}: the cast belongs in a split macro's PS1 branch"))
     calls = [m for m in re.finditer(r"(?<![\w.])([A-Z][A-Z0-9_]*)\s*\(", body) if m.group(1) in macros]
-    init_sets = []                                  # (pos of the first argument, lvalue) of each initializer macro call
+    init_sets = []                                  # (pos of a destination argument, end of the call, lvalue) of each setting macro call
     for m in calls:
         if m.group(1) in inits:
             args = _macro_args(body, m.end() - 1)
             if args and args[0]:
                 arg0 = re.match(r"\s*", body[m.end():]).end() + m.end()
-                init_sets.append((arg0, _norm_parts(args[0])))
+                init_sets.append((arg0, _macro_call_end(body, m.end() - 1), _norm_parts(args[0])))
+    for m in re.finditer(r"(?<![\w.])([A-Z][A-Z0-9_]*)\s*\(", body):
+        n = _field_setter_count(m.group(1))
+        if n:                                       # a pair/quad store: its field arguments are sets
+            args, starts = _macro_args(body, m.end() - 1), _macro_arg_starts(body, m.end() - 1)
+            end = _macro_call_end(body, m.end() - 1)
+            for a, st in list(zip(args, starts))[:n]:
+                if a:
+                    init_sets.append((st, end, _norm_parts(a)))
+        elif m.group(1) in PART_SETTERS and m.group(1) in macros and m.group(1) not in inits:
+            args = _macro_args(body, m.end() - 1)
+            if args and args[0]:
+                st = _macro_arg_starts(body, m.end() - 1)[0]
+                init_sets.append((st, _macro_call_end(body, m.end() - 1), _norm_parts(args[0]) + PART_SETTERS[m.group(1)]))
     msg = "an unset local goes through a split macro that initializes it (PS1 leaves the store out, PC sets the value)"
     for lc in fn.locals:
         s0, _, t0 = fn.stmts[lc.stmt_idx]
