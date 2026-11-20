@@ -450,7 +450,8 @@ void func_8010B0C4(StgRec *obj) {
  * left 16). If any of the hit mask bits 0xF00 is set, or pos.y differs from the saved pos2.y by more than 0x10, it copies the saved pos2
  * and fix2 back over pos and fix and adds 0x800 to f56. When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and
  * clears the state and f0B. */
-/* FAKEMATCH(D7, edited body): s2 (&rec->sub) is formed at the top and read once after the calls (D7, refused 2026-11-02); the +2 halfword over f2 and cnt goes through PS1_GET_BYTE_PAIR_HALF and the +0xA halfword clear over state and f0B through STG_SET_BYTE_PAIR (the pair rulings 2026-11-08/11-10); functest st05_func_8010B438 */
+#ifdef NON_MATCHING
+/* FUNCTIONAL for one commit (m7-ps1split2 r1): the naming pass and formlint's plain forms go in before the re-promotion. */
 void func_8010B438(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s32 hit;
@@ -500,6 +501,9 @@ turn: /* shared: snap back to the saved position and half-turn */
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010B438);
+#endif
 
 extern u32 D_80098844;
 /* The damage handler of the object func_8010A860 sets up (called by St05_actor_shadow_step when sub flags bits 2 and 8 are set): the low 24 bits of +0x35C are the damage taken this frame, bits 27..29 mark it as a
