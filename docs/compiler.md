@@ -427,6 +427,8 @@ main, unsigned char) and vary one axis.
 
 - *D1 amendment, 2026-11-18 (twenty-sixth): one extern addressed absolutely, `D_80098B60` in `game_8001DD88.c`.* User Q35 (2026-11-10) approved measuring `absolute_externs: [D_80098B60]` at the unit's provisional `-G32`. The setting restores the stream pointer's `lui`/`%lo` load and store in `func_8001DD88`. The byte-pair read and the F1 boundary on the high-byte store complete the match at 56 bytes. The form was kept as FAKEMATCH (carry-temp, F1) under ruling (a) on 2026-11-18. The other function in the file, `func_8001DDC0`, remains byte-identical.
 
+- *D1 amendment, 2026-11-20, Q35 (debug text): two externs addressed absolutely in `game_800203A8.c`.* The debug-text drawer accesses the cursor `D_800987DC` and the queue end `D_8009893C` by `lui` and `%lo`. Under the user's 2026-11-10 Q35 ruling, the file keeps its provisional `-G32` and sets `absolute_externs: [D_800987DC, D_8009893C]`. It matches at 1,104 bytes with the repeat-threshold branches and glyph setup written in plain C. The full disc comparison verifies unchanged neighbours.
+
 ### -fno-expensive-optimizations, observed and not adopted
 
 Observation for `src/main/game_80017618.c` (2026-09-30). **Not adopted**: the user decided (2026-09-30) to keep the

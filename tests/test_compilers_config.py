@@ -99,6 +99,7 @@ TASKREC = "src/main/game.c"               # D1 amendments 2026-11-04, twenty-fir
 TABLEREC = "src/main/game_80043F34.c"     # D1 amendment 2026-11-10, twenty-second (D_80098844 absolute: func_80047148, func_80047228)
 QUEUECNT = "src/main/game_8002D004.c"     # D1 amendment 2026-11-11, twenty-third (D_800988FC absolute: func_8002D464, func_8002D4B8)
 STREAM = "src/main/game_8001DD88.c"       # D1 amendment, user approval 2026-11-10 Q35 (D_80098B60 absolute: func_8001DD88)
+TEXTDRAW = "src/main/game_800203A8.c"     # D1 amendment, user approval 2026-11-10 Q35 (debug cursor and queue end)
 LOGOCUT = "src/logo/main_80011940.c"     # D1 amendment 2026-11-02 (logo func_80011940, its own opt)
 
 
@@ -110,10 +111,11 @@ def test_the_g0_files_are_the_only_overrides_and_only_set_g():
                                                   TASKREC: {"absolute_externs": ["D_80098B1C", "Frame_vsync_count", "D_80098934"]},
                                                   TABLEREC: {"absolute_externs": ["D_80098844"]},
                                                   QUEUECNT: {"absolute_externs": ["D_800988FC"]},
-                                                  STREAM: {"absolute_externs": ["D_80098B60"]}}
+                                                  STREAM: {"absolute_externs": ["D_80098B60"]},
+                                                  TEXTDRAW: {"absolute_externs": ["D_800987DC", "D_8009893C"]}}
     assert "files" not in CONFIG["units"]["overlays"]
     assert CONFIG["units"]["logo"]["files"] == {LOGOCUT: {"opt": "-O2 -fno-expensive-optimizations"}}
-    assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ, NEARMASK, STARTSCR, TIMERS, QUEUE, DEBUGQ, LOADER2, DEBUGFMT, POOLFREE, TITLEBG, DBGMENU, TWOQUAD, TASKREC, TABLEREC, QUEUECNT, STREAM, LOGOCUT))
+    assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ, NEARMASK, STARTSCR, TIMERS, QUEUE, DEBUGQ, LOADER2, DEBUGFMT, POOLFREE, TITLEBG, DBGMENU, TWOQUAD, TASKREC, TABLEREC, QUEUECNT, STREAM, TEXTDRAW, LOGOCUT))
 
 
 def test_unit_compiler_resolves_a_files_g_and_leaves_the_rest_alone():

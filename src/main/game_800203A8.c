@@ -30,21 +30,14 @@
 extern s32 D_80098824[];
 
 extern u32 D_80098934[];
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
- * matched (docs/hard-m7-lane6.md): 138 differing lines at 1,040 B against 1,104, score 4,065 (m7-lane6big3; 207 lines, score 8,590 before), most of
- * them D_800987DC and D_80098824, which the asm reaches by lui per access (the -G0 form) in a function that reaches D_80097C40, D_80098340 ..
- * through $gp, so no -G of the file fits. The debug text: once a frame, draw the strings queued in the buffer at D_800BEAD8 (each a
- * record of x (2 bytes), y, colour, then text up to a 0 byte; D_8009893C is the end) as 8x8 SPRT_8 glyphs, then empty the queue. Control
- * codes: 7 toggles the cycling colour, 8/9 move x by -8/+0x20, 0xA is CR+LF, 0xB LF, 0xC/0xD are skipped, 0x20 is a space. The pad bits
- * step a cursor, D_800987DC, through 0..0x1E with auto-repeat. */
-/* m7-mainfix1: 131 differing lines, 1048/1104 B; independent assembly model
- * and mutant checks in src/pc/functest/func_800203A8.c. */
+/* Draw each queued debug string as 8x8 glyphs and empty the queue. A record holds two x bytes (high byte first),
+ * y, colour and a NUL-terminated string. Control codes 7 through 13 toggle cycling colour, adjust the pen, or
+ * skip a byte. The pad steps the debug cursor with auto-repeat. */
 extern s32 D_80098A58[];
 extern s8 D_800987DC;
 extern u32 D_8009893C;
-extern s8 D_800BEAD8[]; /* beyond the gp window: an incomplete array only so the NON_MATCHING build links */
-extern u16 D_800C0D8E[], D_800C0D92[]; /* inside Game_work; [] for the NON_MATCHING link only (outside the gp window) */
+extern s8 D_800BEAD8[]; /* debug text buffer, outside the gp window */
+extern u16 D_800C0D8E[], D_800C0D92[]; /* pad state inside Game_work, outside the gp window */
 extern s8 D_80097C40, D_80098340, D_80098344;
 extern u8 D_80098348, D_8009834C;
 extern u8 D_80089888[]; /* colours of the cycling palette (5) */
@@ -59,7 +52,7 @@ PS1_LAYOUT(TextDB, 0x74); /* the view's extent (up to the entry used), not the s
 #define PRIM_PTR (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
 
 void func_800203A8(void) {
-    u16 held, press;
+    u32 held, press;
     u8 *p;
     s32 x, x0, y, col0, col;
     SPRT_8 *spr;
@@ -76,19 +69,19 @@ void func_800203A8(void) {
             D_80097C40 = 0;
             D_800987DC++;
         } else if (held & 0x10) {
-            if (D_80097C40 < 0x10) {
-                D_80097C40++;
-            } else {
+            if (D_80097C40 >= 0x10) {
                 D_800987DC++;
+            } else {
+                D_80097C40++;
             }
         } else if (press & 0x40) {
             D_80097C40 = 0;
             D_800987DC--;
         } else if (held & 0x40) {
-            if (D_80097C40 < 0x10) {
-                D_80097C40++;
-            } else {
+            if (D_80097C40 >= 0x10) {
                 D_800987DC--;
+            } else {
+                D_80097C40++;
             }
         }
         if (D_800987DC >= 0x1F) {
@@ -101,6 +94,7 @@ void func_800203A8(void) {
     if (D_8009893C == PS1_A(D_800BEAD8)) {
         return;
     }
+    /* Removing either signed counter cast changes 53 linked lines (1,104 -> 1,100 B). */
     D_80098348++;
     if ((s8)D_80098348 == 10) {
         D_80098348 = 0;
@@ -111,8 +105,8 @@ void func_800203A8(void) {
     }
     p = (u8 *)D_800BEAD8;
     while (p < PS1_P(u8, D_8009893C)) {
-        x = *p++;
-        x = *p++ | ((u32)x << 8);
+        u32 hi = *p++;
+        x = *p++ | (hi << 8);
         x0 = x;
         y = *p++;
         col0 = *p++;
@@ -162,7 +156,7 @@ void func_800203A8(void) {
                 }
                 spr = PS1_P(SPRT_8, PRIM_PTR);
                 PRIM_PTR = PS1_A(spr + 1);
-                ((u8 *)spr)[3] = 3;
+                setlen(spr, 3);
                 spr->code = 0x74;
                 spr->r0 = 0x80;
                 spr->g0 = 0x80;
@@ -171,8 +165,9 @@ void func_800203A8(void) {
                 spr->y0 = y;
                 spr->u0 = ((*p & 1) << 3) - 0x10;
                 spr->v0 = (*p & 0xFE) << 2;
-                spr->clut = D_80097C44[col & 0xFF];
                 ot = &PS1_P(TextDB, D_80098934[0])->ot0;
+                /* The palette uses the low byte (without the mask: 15 linked lines differ, 1,104 -> 1,100 B). */
+                spr->clut = D_80097C44[col & 0xFF];
                 addPrim(ot, spr);
                 x += 8;
                 break;
@@ -188,9 +183,6 @@ void func_800203A8(void) {
     addPrim(ot, mode);
     D_8009893C = PS1_A(D_800BEAD8);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800203A8);
-#endif
 
 /* The number formatter (the debug text's %d %x ...): writes value in base (flags & 0xF) + 1 at buf, least significant digit first into a 32-byte stack buffer
  * (so at most 32 digits and prefix: a longer number overruns the buffer, in the original too), then the prefix character (flags bits 4..11, flag 0x4000000 set) after the
