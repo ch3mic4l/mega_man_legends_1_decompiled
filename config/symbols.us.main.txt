@@ -349,3 +349,5 @@ Title_toggle_stage = 0x80013578; // type:func
 Title_advance_kind_after_fade = 0x80013F8C; // type:func
 Title_advance_step_after_fade = 0x80013F60; // type:func
 Title_reset_task_state = 0x80013890; // type:func
+StgFx_finish_effect = 0x8004493C; // type:func
+StgFx_effect_handlers = 0x8008A208;

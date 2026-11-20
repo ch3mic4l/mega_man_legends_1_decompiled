@@ -15,15 +15,12 @@
 
 typedef void ObjFn(u8 *rec);
 
-extern u32 D_8008A208[]; /* per record byte, PS1 code address of its handler */
+extern u32 StgFx_effect_handlers[]; /* kind 0x80 effect state handlers */
 
-/* Dispatcher of one kind of stage effect record: calls the handler that the table D_8008A208 holds for the record's state (byte 8, `rec` is the
- * 0x48-byte record). The table has three entries: 0 StgFx_init_effect (set-up, moves the state to 1), 1 func_800441CC (per-step), 2 func_8004493C
- * (frees the record); the code that picks the state is not in this file. It is one of 11 consecutive code addresses at 0x80089A58 (this file's dispatchers at 0x80043F34, 0x8004495C, 0x80044AB0, 0x80044C58, 0x80045074,
- * 0x80045238 and 0x8004569C, one at 0x8004602C, and the three of game_80047318.c); what reads that table is not identified, so how the record
- * types relate is unknown. */
+/* Dispatches the kind 0x80 effect using its state byte at +8. The three handlers initialize, step and release the record.
+ * The stage object loop reaches this function through D_80089858[0x80]. */
 void func_80043F34(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A208[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, StgFx_effect_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
 typedef struct {
@@ -391,7 +388,7 @@ void func_80044934(void) {
 void func_80031988(u8 *rec);
 
 /* Handler that frees its record (func_80031988 returns it to its 0x48-byte pool). */
-void func_8004493C(u8 *rec) {
+void StgFx_finish_effect(u8 *rec) {
     func_80031988(rec);
 }
 
@@ -918,7 +915,7 @@ extern u32 StgFx_spray_handlers[]; /* per record byte, PS1 code address of its h
  * 2 StgFx_countdown_skip and 3 StgFx_countdown_next (count byte 0xB down, then step the state by 2 or by 1), 4 func_80045980 (frees the record), 5 StgFx_spray_start_hop
  * (sets two halfwords, steps the state), 6 StgFx_spray_hop, 7 StgFx_spray_finish (plays sound 0xCF at the record's position and frees it). */
 void func_8004569C(u8 *rec) {
-    PS1_FN(ObjFn, StgFx_spray_handlers[rec[8]])(rec); /* PS1-layout: PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, StgFx_spray_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
 void StgFx_spray_tumble(u8 *rec);

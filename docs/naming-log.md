@@ -7440,3 +7440,9 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80013F8C` → `Title_advance_kind_after_fade`. behaviour: called after drawing the title backdrop during the title hold. Once the fade countdown is zero, advances the task kind and clears its step.
 - `func_80013F60` → `Title_advance_step_after_fade`. behaviour: title fade waits call this to advance the task step once `D_80098A72` reaches zero.
 - `func_80013890` → `Title_reset_task_state`. behaviour: `Title_state_handlers[3]` resets the title task kind and step, which sends it back to kind 0 on the next scheduler iteration.
+
+### `game_80043F34.c`
+
+- `func_80043F34` → `StgFx_dispatch_effect` (proposed). behaviour: kind 0x80 reaches the first word of the stage effect dispatch row at 0x80089A58. This handler selects its setup, update and release callbacks by byte +8. The outer ObjCall accepts ObjHdr *, while this handler has a u8 * parameter.
+- `func_8004493C` → `StgFx_finish_effect`. behaviour: state 2 in the kind 0x80 table. Returns the effect record to its 0x48-byte pool as the release counterpart to StgFx_init_effect.
+- `D_8008A208` → `StgFx_effect_handlers`. behaviour: three PS1 addresses at 0x8008A208, selected by the kind 0x80 dispatcher. StgFx_init_effect, func_800441CC and StgFx_finish_effect take u8 * as the ObjFn call expects.
