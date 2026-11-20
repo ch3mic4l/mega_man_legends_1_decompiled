@@ -7137,6 +7137,9 @@ The st06 ground-slope helper keeps `func_8011CEB4`, as do its st05 and st08 sibl
 - `StgProbeRec.probe` (+0xC4): its reader is `func_80030418` (record and player +0xC4/+0xC6/+0xC8), not the probe `func_80030628`,
   which reads +0x14/+0x16/+0x18 and writes its turned offset through its fourth argument.
 
+## m7-framesib3 r1
+
+- st05 `func_8010A9EC` → `St05_actor_shadow_step`. Entry 1 of `D_80130AAC` saves the actor’s previous transform, dispatches its mode, and queues a shadow when enabled.
 ## m7-matchsweep5 r1
 - st17 `func_8010B7A4` (MATCHING): parameter `record_bytes`, locals `cursor` (the 0x4E0 block), `point` (the random effect point),
   `pos` (the picked point, lowered). The function keeps its `func_` name: ten st17 files declare it and its role (a per-frame step of

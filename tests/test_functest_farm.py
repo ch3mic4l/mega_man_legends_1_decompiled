@@ -375,6 +375,8 @@ rc=$?
 elapsed=200000000
 if [ "$rc" -eq 124 ]; then
     elapsed=$((cap * 1000000000))
+elif [ "$3" = f_e ] && [ -n "$FAKE_FUNCTEST_F_E_SECONDS" ]; then
+    elapsed=$((FAKE_FUNCTEST_F_E_SECONDS * 1000000000))
 fi
 printf '%s\n' "$elapsed" > .fake-functest-elapsed
 exit "$rc"
@@ -483,7 +485,7 @@ def test_a_timeout_reruns_once_alone_without_host_constraints(env, capsys):
     assert "--avx2" not in r and "--node" not in r
     assert r[r.index("--where") + 1] == "nfs" and r[r.index(":::") + 1:] == ["b004"]     # alone, after b001..b003
     assert r[r.index("--key") + 1].endswith("-a2")
-    assert json.loads((env.work / "functest-farm-times.json").read_text())["f_e"] == 0.2  # the rerun's seconds are the next estimate
+    assert ff.load_farm_estimates(env.work / "functest-farm-times.json")["f_e"] == 0.2
     assert runs_left(env) == []
 
 
@@ -496,29 +498,102 @@ def test_a_timeout_twice_is_still_that_functions_failure(env, capsys):
     assert re.search(r"rerun of f_e: FAIL \(\d+ s on fake-node; timeout after 2 s\)", cap.err), cap.err
     assert "rerun caps: f_e 2 s (was 1 s; -t 302s)" in cap.err, cap.err
     assert len(env.calls("map")) == 2
-    assert "f_e" not in json.loads((env.work / "functest-farm-times.json").read_text())   # a timeout's seconds never become its estimate
+    times = env.work / "functest-farm-times.json"
+    assert json.loads(times.read_text())["f_e"] == {"timed_out": {"seconds": 2.0, "cap": 2}}
+    assert "f_e" not in ff.load_farm_estimates(times)
 
 
 def test_rerun_caps_double_the_cap_and_fit_the_deadline():
     """m7-fttimeout2: a clean timeout reruns at RERUN_CAP_FACTOR times its own cap, -t that cap plus RERUN_MARGIN (no estimate term)."""
-    caps = ff.rerun_caps(["a", "b"], {"b": 2500}, 1800, 10000)
+    first = {"a": 1800, "b": 2500}
+    caps = ff.rerun_caps(first, 10000)
     assert caps == {"a": 3600, "b": 5000}
     assert ff.rerun_seconds(caps) == {"a": 3900, "b": 5300}
-    assert ff.rerun_caps(["a", "b"], {"b": 2500}, 1800, 4000) == {"a": 3600, "b": 3700}  # lowered to what fits, still above each first cap
-    assert ff.rerun_caps(["a"], {}, 1800, 2000) is None                                 # no room above the first cap: no rerun
+    assert ff.rerun_caps(first, 4000) == {"a": 3600, "b": 3700}
+    assert ff.rerun_caps(first, 2000) == {}
 
 
-def test_a_poisoned_estimate_no_longer_inflates_the_rerun():
+def test_a_poisoned_estimate_no_longer_inflates_the_rerun(tmp_path):
     """Gate 149: the times file held a timeout's 1800.1 s; job_seconds then asked ~18,900 s for a one-function rerun. The entry is dropped at load and
     the rerun's -t comes from the raised cap alone, inside a 10,000 s remaining deadline."""
-    farm = {"f": 1800.1, "g": 40.0, "h": 2600.0}
-    real = ff.real_times(farm, {"h": 3000}, 1800)
-    assert real == {"g": 40.0, "h": 2600.0}                                             # h is under its own --cap-times cap: a real time
+    times = tmp_path / "functest-farm-times.json"
+    times.write_text(json.dumps({"f": 1800.1, "g": 40.0}))
+    real = ff.load_farm_estimates(times)
+    assert real == {"g": 40.0}
     est = ff.load_estimates(["f", "g"], real, {}, 0.03)
     assert est["f"] == 40.0                                                             # falls back as a new function (the others' median)
     assert ff.job_seconds(["f"], {"f": 1800.1}, 1800, ff.MIXED_CPU_SLOWDOWN) > 10000      # the old rerun -t never fitted
-    tsecs = max(ff.rerun_seconds(ff.rerun_caps(["f"], {}, 1800, 10000)).values())
+    tsecs = ff.rerun_seconds(ff.rerun_caps({"f": 1800}, 10000))["f"]
     assert tsecs == 3600 + ff.RERUN_MARGIN and tsecs <= 10000
+
+
+@pytest.mark.usefixtures("fake_timeout")
+def test_completed_rerun_sample_survives_on_a_lower_first_cap(env, monkeypatch):
+    monkeypatch.setenv("FAKE_FUNCTEST_F_E_SECONDS", "2400")
+    env.cfg(names=["f_e"], behaviour={"f_e": "hang_off_ryzen"}, retry_node="big-box")
+    assert env.run("--timeout", "1800", "--deadline", "4100") == 0
+    times = env.work / "functest-farm-times.json"
+    assert json.loads(times.read_text())["f_e"]["completed"] == {"seconds": 2400.0, "cap": 3600}
+
+    planned = {}
+    plan = ff.plan
+
+    def capture_plan(names, estimates, *args):
+        planned.update(estimates)
+        return plan(names, estimates, *args)
+
+    monkeypatch.setattr(ff, "plan", capture_plan)
+    env.cfg(behaviour={"f_e": "hang"})
+    assert env.run("--timeout", "1800", "--deadline", "4100") == 1
+    assert planned == {"f_e": 2400.0}
+    assert json.loads(times.read_text())["f_e"]["timed_out"] == {"seconds": 3600.0, "cap": 3600}
+    assert ff.load_farm_estimates(times) == {"f_e": 2400.0}
+
+
+@pytest.mark.usefixtures("fake_timeout")
+def test_raising_first_cap_excludes_legacy_and_tagged_timeouts(env, monkeypatch):
+    env.cfg(names=["f_a", "f_b", "f_e"])
+    times = env.work / "functest-farm-times.json"
+    times.write_text(json.dumps({
+        "f_a": 1800.1,
+        "f_b": {"timed_out": {"seconds": 1800.1, "cap": 1800}},
+        "f_e": 40.0,
+    }))
+    plain = env.work / "plain-times.json"
+    plain.write_text(json.dumps({n: {"completed": {"seconds": 300.0, "cap": 1800}} for n in ("f_a", "f_b")}))
+    plan = ff.Run.plan_batches
+
+    def check_plan(run, names):
+        assert run.a.caps["f_a"] == run.a.caps["f_b"] == 2400
+        assert run.est == {"f_a": 40.0, "f_b": 40.0, "f_e": 40.0}
+        return plan(run, names)
+
+    monkeypatch.setattr(ff.Run, "plan_batches", check_plan)
+    assert env.run("--timeout", "1800", "--cap-times", str(plain), "--deadline", "4100") == 0
+
+
+@pytest.mark.usefixtures("fake_timeout")
+def test_mixed_caps_retry_only_the_function_that_fits(env, capsys, monkeypatch):
+    Clock(monkeypatch)
+    env.cfg(names=["f_a", "f_e"], behaviour={"f_a": "hang", "f_e": "hang_off_ryzen"}, retry_node="big-box")
+    plain = env.work / "plain-times.json"
+    plain.write_text(json.dumps({"f_a": 500.0}))
+    submitted = []
+    stage = ff.Run.stage
+
+    def capture_stage(run, batches, first_index):
+        submitted.append([run.batch_line(n) for batch in batches for n in batch])
+        return stage(run, batches, first_index)
+
+    monkeypatch.setattr(ff.Run, "stage", capture_stage)
+    assert env.run("--timeout", "1800", "--cap-times", str(plain), "--deadline", "4100") == 1
+    cap = capsys.readouterr()
+    assert "f_a: no rerun: --deadline leaves less than the minimum -t 4301s; its timeout stands" in cap.err
+    assert "failed: f_a (timeout after 4000 s)" in cap.out
+    assert "rerun of f_e: PASS" in cap.err
+    assert submitted == [["f_a 4000", "f_e"], ["f_e 3600"]]
+    _, retry_map = env.calls("map")
+    assert retry_map[retry_map.index("-t") + 1] == "3900s"
 
 
 @pytest.mark.usefixtures("fake_timeout")
@@ -534,7 +609,18 @@ def test_a_timeout_rerun_gets_the_raised_cap_in_its_batch_line(env, capsys, monk
     r = env.calls("map")[1]
     assert r[r.index("-t") + 1] == "306s", r
     assert "f_e" in lines and lines[-1] == "f_e 6", lines                               # the first run at --timeout, the rerun's line carries its cap
-    assert json.loads(times.read_text())["f_e"] == 0.2                                  # the rerun's real seconds are the next estimate
+    assert json.loads(times.read_text())["f_e"] == {"completed": {"seconds": 0.2, "cap": 6}}
+
+
+@pytest.mark.usefixtures("fake_timeout")
+def test_rerun_without_a_result_keeps_the_first_timeout_sample(env, capsys):
+    env.cfg(names=["f_e"], behaviour={"f_e": "hang"}, broken=["b002"])
+    assert env.run("--timeout", "1800", "--deadline", "4100") == 1
+    cap = capsys.readouterr()
+    assert "rerun of f_e: no result; its timeout stands" in cap.err
+    assert "failed: f_e (timeout after 1800 s)" in cap.out
+    times = env.work / "functest-farm-times.json"
+    assert json.loads(times.read_text())["f_e"] == {"timed_out": {"seconds": 1800.0, "cap": 1800}}
 
 
 @pytest.mark.usefixtures("fake_timeout")
@@ -619,7 +705,7 @@ def test_a_failure_that_is_not_a_timeout_is_not_rerun(env, capsys):
 @pytest.mark.usefixtures("fake_timeout")
 def test_no_rerun_when_the_deadline_has_no_room(env, capsys):
     env.cfg(behaviour={"f_e": "hang_off_ryzen"})
-    assert env.run("--no-avx2", "--timeout", "1") == 1        # Env's --deadline 60: the rerun's -t (1 + 4 x est + 120) does not fit
+    assert env.run("--no-avx2", "--timeout", "1") == 1        # Env's --deadline 60 is below any rerun's -t.
     assert "no rerun: --deadline leaves less than" in capsys.readouterr().err and len(env.calls("map")) == 1
 
 
@@ -1356,7 +1442,8 @@ def test_quick_merges_the_farm_times_and_results(env, capsys, monkeypatch):
     quick_select(monkeypatch)
     assert env.run("--quick") == 0
     t = json.loads((env.work / "functest-farm-times.json").read_text())
-    assert t["f_b"] == 300.0 and t["old"] == 5.0 and {"f_a", "f_c", "f_d", "f_e", "f_f"} <= t.keys()
+    assert t["f_b"] == {"legacy": 300.0} and t["old"] == {"legacy": 5.0}
+    assert {"f_a", "f_c", "f_d", "f_e", "f_f"} <= t.keys()
     r = json.loads((env.work / "functest-farm-results.json").read_text())
     assert r["old"] == [True, 1] and r["f_a"] == [True, 4]
 
