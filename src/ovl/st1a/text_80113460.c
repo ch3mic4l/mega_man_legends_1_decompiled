@@ -1863,10 +1863,9 @@ void func_80116B78(StgRec *rec) {
     }
 }
 
-/* Ground-contact step: clears the flag word at +0x4F4, sets bit 0 when the hit mask (func_8004B414) has any of the 0xF00 bits, and
- * when byte +0x74 is 0 takes the ground height (func_80048E6C). A height that differs from the s16 at +0x2E (with byte +0x75 clear) restores
- * pos/fix from the saved copies pos2/fix2 and sets bit 2; an equal height becomes pos.y and, shifted left 16, fix2.y. In the +0x74 == 0
- * case it finally sets bit 1 of the flag word. */
+/* Updates ground_flags from the collision mask and ground height.
+ * When ground checking is enabled, copies the measured height or
+ * restores the saved position if the height differs and restoration is enabled. */
 /* FAKEMATCH(D7, edited body): the typed actor-tail address &((St1aActorRec *)rec)->work is formed before func_8004B414 and used once (ground_flags |= 2) after func_8004B414 and func_80048E6C; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
 void func_80116C10(StgRec *rec) {
     StgMove *motion;
