@@ -975,7 +975,7 @@ void func_800135DC(u8 *obj) {
 }
 
 void Title_draw_backdrop(void);
-void func_80014394(void);
+void Title_draw_lower_quads(void);
 void func_80013F8C(u8 *arg0);
 void func_80013F60(u8 *arg0);
 
@@ -1005,7 +1005,7 @@ void func_800136B8(u8 *obj) {
         break;
     case 3:
         Title_draw_backdrop();
-        func_80014394();
+        Title_draw_lower_quads();
         timer = *(u16 *)(obj + 4) - 1; /* PS1-layout */
         *(u16 *)(obj + 4) = timer; /* PS1-layout */
         if ((timer << 16) == 0) {

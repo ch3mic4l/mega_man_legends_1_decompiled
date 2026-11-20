@@ -32,7 +32,7 @@ both stores.
 ### `func_8005B5D8` (`game_800485E4.c`): 3 differing lines (score 305), unchanged
 
 The original reads `D_80098934` once for the last link. Every form with a `db` variable (a: 729; b, c: 689; d: 1544) puts the array
-address in `s5`. The form that would fit is a `D_80098934[zero]`-style index (as in `game.c`'s `func_80014394`), a device that is not
+address in `s5`. The form that would fit is a `D_80098934[zero]`-style index (as in `game.c`'s `Title_draw_lower_quads`), a device that is not
 accepted.
 
 ### `func_8001A6DC` (`game_80017618.c`): 11 -> 8 differing lines, not applied

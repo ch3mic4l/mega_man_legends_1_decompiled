@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80014394` | `Title_draw_lower_quads` | func | behaviour: after `Title_draw_backdrop`, step 3 of the title hold object in `game.c` queues this pair of opaque quads at y 176 and 208. The name describes their screen placement. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x8003430C` | `Nearobj_append_pair` (proposed) | func | behaviour: appends two linked near-object entries and copies the midpoint to selected objects. `game_800426F8.c` and overlay callers cross lane boundaries. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x800341BC` | `Nearobj_append_single` (proposed) | func | behaviour: appends one linked near-object entry and copies its source to selected objects. `game_8003BE40.c`, `game_80047318.c` and overlay callers cross lane boundaries. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x80063C30` | `Player_step_request` (proposed) | func | behaviour: starts each half of the posted request on the first player, waits on the message flags and applies the completion flags. FUNCTIONAL, with a registered equivalence fixture and caller in decomp's `game_800155A4.c`. Lane6's `34da81314` owns the current change to the request handler, so the local names stay as they are. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |

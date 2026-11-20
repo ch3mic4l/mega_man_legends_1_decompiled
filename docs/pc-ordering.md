@@ -60,7 +60,7 @@ function, stored back at the end). The OT entry (`a0`) is a literal-based addres
 | `Title_draw_backdrop` | 1 | `0x800A4F50` + (scratch byte `0x1F800000` << 14) | **big OT**, entry 132 (byte `0x210`) of the current buffer |
 | `Title_draw_backdrop` | 3 | `D_80098934` (the display-state pointer) + `0x8C` | small OT entry 7 (the head) |
 | `Title_draw_backdrop` | 2 | `D_80098934` + `0x88` | small OT entry 6 |
-| `func_80014394` | 2 | `D_80098934` + `0x78` | small OT entry 2 |
+| `Title_draw_lower_quads` | 2 | `D_80098934` + `0x78` | small OT entry 2 |
 | `Title_menu_tabs_draw` | 5 | `D_80098934` + `0x78` | small OT entry 2 |
 | `Game_over_draw` | 1 | `D_80098934` + `0x78` | small OT entry 2 |
 | `func_80016E90` | 2 | `D_80098934` + `0x74` | small OT entry 1 |

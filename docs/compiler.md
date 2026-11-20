@@ -402,9 +402,9 @@ main, unsigned char) and vary one axis.
     the original unit, `-G32`). `config/splat.us.main.yaml` has the code starts 0x53858 and 0x543a8. The shift census gives each of the three objects its own acknowledged `abs-sym` counts
     (`config/shift_acknowledged.us.yaml`). `tests/test_expected.py` and `tests/test_compilers_config.py` follow. No MATCHING function moved into the -G0 file.
   - Mechanism: `units.main.files: {src/main/game_80063058.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
-- *D1 amendment, 2026-10-28 (sixteenth): `src/main/game_80014394.c` (`func_80014394`, the two-quad overlay, 120 B asm, and `Title_menu_tabs_draw`, the title menu's tab strip, still FUNCTIONAL; 0x80014394..0x80014AC0) is compiled at `-G0`.*
+- *D1 amendment, 2026-10-28 (sixteenth): `src/main/game_80014394.c` (`Title_draw_lower_quads`, the two-quad overlay, 120 B asm, and `Title_menu_tabs_draw`, the title menu's tab strip, still FUNCTIONAL; 0x80014394..0x80014AC0) is compiled at `-G0`.*
   Approved by the user (2026-10-28), adopted in m7-cut80014394-r1. Evidence, measured on the binary and the C (`docs/hard-m7-mainuntried3.md`, `docs/hard-m7-devsweep2.md`):
-  - `func_80014394` reads the display-buffer pointer `D_80098934` by an absolute `lui`/`lw` before each of its two `AddPrim`s. At `-G32` every device-free form is 27 lines off (a scalar goes through `$gp`, a `[]`
+  - `Title_draw_lower_quads` reads the display-buffer pointer `D_80098934` by an absolute `lui`/`lw` before each of its two `AddPrim`s. At `-G32` every device-free form is 27 lines off (a scalar goes through `$gp`, a `[]`
     extern keeps its address in a saved register); at `-G0` with a scalar extern it MATCHES (`tools/diff.py`).
   - `Title_menu_tabs_draw` (FUNCTIONAL) is closer at `-G0` too: 25 differing lines, score 1115, against 51 lines, score 2550 at `-G32`; so the whole file moves, no split (the rest of the original unit after the
     fourteenth amendment's `game_80013FB8.c`). The shift census needs no change (the file's 4 `abs-sym.bss` sites stay as acknowledged). `tests/test_expected.py` and `tests/test_compilers_config.py` follow.

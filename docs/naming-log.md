@@ -7294,3 +7294,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 
 - `func_8003430C` → `Nearobj_append_pair` (proposed). behaviour: appends two linked near-object entries and copies the midpoint to selected objects. `game_800426F8.c` and overlay callers cross lane boundaries.
 - `func_800341BC` → `Nearobj_append_single` (proposed). behaviour: appends one linked near-object entry and copies its source to selected objects. `game_8003BE40.c`, `game_80047318.c` and overlay callers cross lane boundaries.
+
+### `game_80014394.c`
+
+- `func_80014394` → `Title_draw_lower_quads`. behaviour: after `Title_draw_backdrop`, step 3 of the title hold object in `game.c` queues this pair of opaque quads at y 176 and 208. The name describes their screen placement.
