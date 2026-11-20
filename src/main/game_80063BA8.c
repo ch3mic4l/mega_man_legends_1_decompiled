@@ -2,6 +2,7 @@
 #include "gamehelpers.h"
 #include "memmap.h"
 #include "ps1ptr.h"
+#include "ps1ops.h"
 #include "psyq/libc.h"
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
@@ -21,48 +22,49 @@
 #include "cornerrec.h"
 
 
-extern s32 D_800987B0[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s32 D_800987B4[];
-extern s32 D_800987B8[];
+/* The request record D_800987B0 (PS1-layout, 12 bytes) that func_80063BC8 posts and func_80063C30 steps: the active byte (+0), the request
+ * flags (+1), the phase (+2; func_80063C30 steps its low byte), the two arguments of func_80053A08 (+4, +5), a halfword cleared with the
+ * post (+6) and the posted value (+8). */
+typedef struct {
+    u8 active;  /* 0x00 */
+    u8 flags;   /* 0x01 */
+    s16 phase;  /* 0x02 */
+    u8 arg_a;   /* 0x04 */
+    u8 arg_b;   /* 0x05 */
+    s16 f06;    /* 0x06 */
+    s32 value;  /* 0x08 */
+} ReqRec;
+PS1_LAYOUT(ReqRec, 12);
+extern ReqRec D_800987B0; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1, user 2026-11-19) */
 
-/* Clears the three words of the 12-byte request record at D_800987B0. */
+/* Clears the three words of the 12-byte request record at D_800987B0 (the named field macros: one word store each on PS1). */
 void func_80063BA8(void) {
-    D_800987B0[0] = 0;
-    D_800987B4[0] = 0;
-    D_800987B8[0] = 0;
+    PS1_SET_BYTE_BYTE_HALF(D_800987B0.active, D_800987B0.flags, D_800987B0.phase, 0, 0, 0);
+    PS1_SET_BYTE_BYTE_HALF(D_800987B0.arg_a, D_800987B0.arg_b, D_800987B0.f06, 0, 0, 0);
+    D_800987B0.value = 0;
 }
 
 extern s8 D_800C1B10[]; /* Game_work: the state byte */
-extern u8 D_800987B1[];
-extern s16 D_800987B2[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the original stores the active byte D_800987B0[0] with its own lui+sb, while cc1 stores every defined form (rec[0], D_800987B0[0] as a byte,
- * after the other stores) through the register rec holds: this form 5 lines differ (score 125), built 100 B vs 104 B; the best defined variant 3 lines (score 115)
- * (tools/diff.py --nonmatching, docs/hard-m7-mainseventh1.md). Only the store
- * D_800987B1[-1], before the start of its array object (undefined C), matched. No functest: kept as device C (device sweep rule). */
-/* Posts a request into the 12-byte record at D_800987B0 while the state byte of Game_work is 3: the flag byte at +1 is flags, bit 1 of it sets the
- * halfword at +2 to 2 (else 0), arg_a and arg_b go to the bytes at +4 and +5, value to the word at +8 (PS1-layout). */
+/* Posts a request into the record D_800987B0 while the state byte of Game_work is 3: the flags byte, the phase 2 when flags bit 1 is set
+ * (else 0), the two arguments, the halfword +6 cleared, the value; the active byte is set first. */
 void func_80063BC8(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
-    u8 *rec = (u8 *)D_800987B0;
+    ReqRec *req = &D_800987B0; /* the record address the asm holds in $t0 from the top, for the four later fields */
 
     if (D_800C1B10[0] == 3) {
-        rec[0] = 1;
-        D_800987B1[0] = flags;
+        D_800987B0.active = 1;
+        D_800987B0.flags = flags;
         if (flags & 2) {
-            D_800987B2[0] = 2;
+            D_800987B0.phase = 2;
         } else {
-            D_800987B2[0] = 0;
+            D_800987B0.phase = 0;
         }
-        rec[4] = arg_a;
-        rec[5] = arg_b;
-        *(s16 *)(rec + 6) = 0;
-        *(s32 *)(rec + 8) = value;
+        req->arg_a = arg_a;
+        req->arg_b = arg_b;
+        req->f06 = 0;
+        req->value = value;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80063BA8", func_80063BC8);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the active byte D_800987B0[0] is loaded by its own lui+lb in the original, while cc1 shares the register req holds for any defined read of it
@@ -79,7 +81,7 @@ extern s32 D_80098A58[];
  * D_80098A58 no longer holds the request off, then apply the flags (4, 8, 0x10: bit 1, +0xA, +0x449) and clear the active byte. */
 void func_80063C30(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *req = (u8 *)D_800987B0; /* PS1-layout */
+    u8 *req = (u8 *)&D_800987B0; /* PS1-layout */
 
     if ((s8)req[0] == 0) {
         return;
