@@ -954,6 +954,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane3 | m7-censusnear2 r1 (from c78a21e6c): the functriage4 census's next 15 near rows (`docs/hard-m7-censusnear2.md`): 6 excluded (branch-changed: st05 x3 swfix, st0c/st10 lane6, main decomp); 9 stay FUNCTIONAL; st00 `func_801129D4` body without its D16 word view (`PS1_SET_HALF_PAIR` + real fields, same 6 / 80); st0b `func_80117B14` byte-identical only with a narrow `hit` flag (question, not committed) | done; farm test: lane tip (orchestrator) |
 | lane4 | m7-mainbig1 r1: eight main FUNCTIONAL matching retries (11,424 B), all held at FUNCTIONAL. Figures in `docs/hard-m7-mainbig1.md` and `docs/hard-m7-framesib4.md`. Farm test: lane tip (orchestrator) | in review |
 | farmhits (lane1) | m7-exclretry3 r1: 29 FUNCTIONAL rows (12,236 B) excluded by the current branch-change test. See `docs/hard-m7-framesib4.md`. Farm test: lane tip (orchestrator) | in review |
+| farmhits (lane1) | m7-codegen4 r1: 20 FUNCTIONAL retries (17,672 B), including three assigned watch-family copies; see `docs/hard-m7-codegen4.md` | in review: 0 promotions, 20 measured FUNCTIONAL, 0 excluded. Farm test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
