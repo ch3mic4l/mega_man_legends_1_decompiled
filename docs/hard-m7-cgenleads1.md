@@ -131,3 +131,26 @@ Both st1a `func_8011C080` sweep seeds finished with permuter score 120. Job `p78
 | `st1a:func_8011C080` | Select the bank in three arms and share the flag toggle | `diff: func_8011C080 (st1a/text_80117BCC) (nonmatching): 76 differing lines, size 508 vs 480 bytes (score 3245)` |
 
 The zero-sum fallback remains a scratch trial as above. The best hand score is still 29 lines at 390. The motion sweep jobs `pclbp6l1` and `pclqlxbx` were running when this batch was recorded. The shl_0d, st06 and st05 sweep seeds were pending.
+
+## Final hand forms
+
+Six sweep seeds failed before submitting to the farm. The two seeds each for `shl_0d:func_800D8D08`, `st06:func_80103438` and `st05:func_80125880` reported exit 2 because expected assembly in the sweep worktree was older than `symbols.us.main.txt`. No candidates came from those seeds.
+
+| Function | Change | Linked result |
+| --- | --- | --- |
+| `st0a:func_8010B444` | Initialize a typed position from each source vector and copy it to the destination | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 84 differing lines, size 412 vs 260 bytes (score 4264)` |
+| `st0a:func_8010B444` | Use that typed position to derive the fixed-point coordinates | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 79 differing lines, size 416 vs 260 bytes (score 5284)` |
+| `st1a:func_80121968` | Signed velocity products in the original C order with named lane stores | `diff: func_80121968 (st1a/text_8011C870) (nonmatching): 45 differing lines, size 680 vs 684 bytes (score 2325)` |
+| `st1a:func_80121968` | Also place the independent fixed-point z store before y | `diff: func_80121968 (st1a/text_8011C870) (nonmatching): 50 differing lines, size 680 vs 684 bytes (score 2485)` |
+| `shl_0d:func_800D8D08` | Read the declared width and color fields and clear both words with one byte copy | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 50 differing lines, size 812 vs 776 bytes (score 3540)` |
+| `shl_0d:func_800D8D08` | Scope the start and end step declarations to each segment arm | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 50 differing lines, size 812 vs 776 bytes (score 3540)` |
+| `st02:func_8010348C` | Keep the guest cursor local across each track's backstep and advance | `diff: func_8010348C (st02/text) (nonmatching): 47 differing lines, size 320 vs 360 bytes (score 3315)` |
+| `st02:func_8010348C` | Express the backstep as an unsigned distance subtracted from the cursor | `diff: func_8010348C (st02/text) (nonmatching): 47 differing lines, size 320 vs 360 bytes (score 3315)` |
+| `st06:func_80103438` | Read and write the timer through named byte lanes | `diff: func_80103438 (st06/text_80103438) (nonmatching): 56 differing lines, size 732 vs 728 bytes (score 1770)` |
+| `st06:func_80103438` | Also scope the typed player pointer to the cases using it | `diff: func_80103438 (st06/text_80103438) (nonmatching): 85 differing lines, size 772 vs 728 bytes (score 3702)` |
+| `st00:func_80112568` | Compute the queue word's guest address for every index | `diff: func_80112568 (st00/text_80111718) (nonmatching): 52 differing lines, size 356 vs 372 bytes (score 3002)` |
+| `st05:func_80125880` | Fetch the dispatch handler by guest address and use named hit-status lanes | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 78 differing lines, size 960 vs 980 bytes (score 1301)` |
+| `st05:func_80125880` | Also keep the phase and sound local to each kind arm, with playback in each arm | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 61 differing lines, size 972 vs 980 bytes (score 1586)` |
+| `st1a:func_8011C080` | Read the random halfword through its two named array lanes and reuse the selected weight | `diff: func_8011C080 (st1a/text_80117BCC) (nonmatching): 41 differing lines, size 488 vs 480 bytes (score 1735)` |
+
+The st02 cursor form lowered score from 3693 to 3315 while adding one differing line and widening the size gap from 4 to 40 bytes. The st05 split sound form improved on the companion guest-dispatch trial, but remained behind the earlier phase-scope trial by differing lines and behind the baseline by score. The weight-bank form kept the trial-only zero-sum fallback, whose original behavior is unresolved. No production changes resulted.
