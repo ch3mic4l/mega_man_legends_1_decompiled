@@ -1899,9 +1899,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80023EA8);
  * the address of the last quad (the first plus 0x78). The texture bytes of the last midpoint overwrite corner A's x (a shared scratchpad area). */
 u32 func_8002466C(void) {
     SplitWork *w = SPAD(0x100);
-    /* V0 at 0, V1 at 4, V2 at 8 (halfword indices). The pad halves 3, 7, 11 are never written (as in the original) and never read:
-     * the only reader is gte_lwc2 into VZ0..VZ2, which copies the word (pc_gte_lwc2's memcpy) and keeps only its low half
-     * (pc_gte_mtc2 sign-extends registers 1, 3, 5), so the upper half never reaches RTPT or any other value (m7-ubfree1). */
+    /* V0 at 0, V1 at 4, V2 at 8 (halfword indices). The pad halves 3, 7, 11 are zeroed: the original leaves them as they were on the
+     * stack, but gte_lwc2 into VZ0..VZ2 reads the whole word (pc_gte_lwc2 builds the register from all four bytes before the sign
+     * extension drops the upper half), so they must be defined; the unwritten-pad rule covers only a slot nothing reads (m7-ubfree1fix). */
     s16 sv[12];
     s32 mac0;
     s32 ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz;
@@ -1913,6 +1913,7 @@ u32 func_8002466C(void) {
     u32 j, i0, i1, i2;
     u32 *p;
 
+    sv[3] = sv[7] = sv[11] = 0; /* the original leaves the pad halves as they were on the stack */
     *(u32 *)SPAD(0x150) = *(u32 *)SPAD(0x154) & 0xF7FFFFFF;
     ax = *(s16 *)SPAD(0x198);
     ay = *(s16 *)SPAD(0x19A);
