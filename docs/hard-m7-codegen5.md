@@ -26,7 +26,7 @@ as a `static inline` helper with its own `group_depth[3]`: 130 lines, frame unch
 | function | disposition | figure (linked) | note |
 |---|---|---|---|
 | main `func_80046F38` | MATCHING | MATCH | as above; functest kept (`StgFx_refill_spray_entries.c`) |
-| main `func_800289A0` | FUNCTIONAL | 130 lines, 1076 / 1088 B (function-scope face locals) | frame 0x30 against 0x48; the inline projection helper did not move it |
+| main `func_800289A0` | FUNCTIONAL | 130 lines, 1076 / 1088 B (function-scope face locals) | frame 0x30 against 0x48; the inline projection helper did not move it; farm permuter `oetgpba8` (1500 s): best 27070, no zero |
 | main `func_800203A8` | FUNCTIONAL | not attempted | |
 | main `func_80022A94` | FUNCTIONAL | not attempted | |
 | main `func_80023144` | FUNCTIONAL | not attempted | |
@@ -46,5 +46,7 @@ as a `static inline` helper with its own `group_depth[3]`: 130 lines, frame unch
 | st1d `func_801113A4` | FUNCTIONAL | not attempted | |
 | support `func_801DA7DC` | FUNCTIONAL | not attempted | |
 
-No farm permuter job ran: every row's earlier permuter runs (retry38a, cgen1g/1h, frc4, solsw94) ended without a zero,
-and the time went to the inline-footprint idea instead.
+m7-codegen5 r1 ran no farm permuter job (every row's earlier permuter runs, retry38a, cgen1g/1h, frc4, solsw94, ended
+without a zero). m7-codegen5fix r1 ran it on `func_800289A0`: farm job `oetgpba8` (servbot j1565), 8 cores, 1500 s search
+(`--time 25m --where nfs --deadline 1800`), 117,708 iterations, no zero; best score 27070 (`output-27070-1`). No seed:
+`tools/permute_farm.py` passes the permuter no `--seed` and logs none. The row stays FUNCTIONAL.
