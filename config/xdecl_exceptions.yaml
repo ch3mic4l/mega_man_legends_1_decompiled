@@ -47,7 +47,7 @@ exceptions:
       - src/main/game_800155A4.c
       - src/main/game_8001DDE4.c
     reason: >-
-      the pad edge halfword, a halfword of the gp window: game_80037534.c is a -G32 unit, where Camera_step_behind_player needs the unsized-array form
+      the pad edge halfword, a halfword of the gp window: game_80037534.c is a -G32 unit, where func_800392CC needs the unsized-array form
       (startscr.h's) to reach it absolutely; the scalar there is $gp-relative (`lhu %gp_rel`): 19 differing lines, 460 vs 464 B (2026-11-03,
       m7-lastasm1-r1fix); the -G0 units game_800155A4.c and game_8001DDE4.c reach it absolutely as the plain u16 scalar (D1 amendments
       2026-10-02 and 2026-10-21)

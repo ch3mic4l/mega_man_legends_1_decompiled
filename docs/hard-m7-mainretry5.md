@@ -19,7 +19,7 @@ also inherit the earlier attempts cited in the retry log below.
 | `func_80027678` | 41 | 500 / 500 | mainretry4: Typed PL_WORK for both players, selector reload after projection, unsigned timer wrap; frame, timer address load and relocations remain. |
 | `func_800441CC` | 65 | 572 / 592 | mainretry4: Nested kind dispatch and unsigned squared-distance sum; kind branches, distance registers and drawing tails remain. |
 | `func_800394AC` | 67 | 316 / 316 | mainretry4: Direct transition byte at use; camera/vector snapshots did not improve register and load order. |
-| `Light_stage_models` | 25 | 520 / 524 | mainretry4: Typed HED records and column RGB, KUSEG header; item/counter registers, a four-byte body gap and relocations remain. |
+| `func_8003A538` | 25 | 520 / 524 | mainretry4: Typed HED records and column RGB, KUSEG header; item/counter registers, a four-byte body gap and relocations remain. |
 | `func_8004E750` | 71 | 704 / 704 | mainretry4: 16 typed bounds/guard/product forms; no improvement; original retained. |
 | `Moji_cmd_B8_answer_list_build` | 55 | 928 / 928 | mainretry4: 16 flag, loop, height and nested-condition forms; no improvement; original retained. |
 | `func_80027D94` | 67 | 460 / 484 | mainretry4: KUSEG record/vertex translation; typed fog and counter forms rejected; primitive registers and GTE masks remain. |
@@ -29,7 +29,7 @@ also inherit the earlier attempts cited in the retry log below.
 | `func_80027BE0` | 70 | 396 / 436 | mainretry4: Same KUSEG record/vertex form as quad; typed fog forms rejected; primitive registers and GTE masks remain. |
 | `func_8004920C` | 58 | 592 / 572 | mainretry4: Typed cell, chain, box and parts plus complete eight-byte point snapshot; copy/loop registers and frame remain. |
 | `func_80048EA4` | 66 | 904 / 872 | mainretry4: Typed cells, bounds and parts, KUSEG chain and aligned-independent point snapshot; copy/loop registers and frame remain. |
-| `Camera_update_aim_pitch` | 38 | 440 / 440 | mainretry4: Shared camera block; global references and final follow-player loads remain. |
+| `func_80039630` | 38 | 440 / 440 | mainretry4: Shared camera block; global references and final follow-player loads remain. |
 | `func_80067E6C` | 75 | 372 / 396 | mainretry4: Actual b/c sub-record of each complete 16-byte parent; table and destination address registers remain. |
 | `func_800501E8` | 88 | 532 / 536 | mainretry4: Explicit signs and inclusive magnitude comparison; mode dispatch and vector registers remain. |
 | `func_80061C50` | 96 | 412 / 444 | mainretry4: 16 typed vertex/packet/advance forms; no improvement; original retained. |
@@ -75,9 +75,9 @@ The Start column retains the original Step 0 figures for provenance.
 | `func_8002E3D0` | 214 | 214 | FUNCTIONAL | 992 / 984 | Complete 0x100 control block with byte-indexed projected buffers; unsigned depth keeps the right shift logical. Standard addPrimLen retained. Global references and GTE/loop registers remain; score 14910 to 14197 with equal lines and size 980 to 992 B. |
 | `func_8002AEE4` | 251 | 217 | FUNCTIONAL | 864 / 996 | Separate triangle/quad loops; complete per-vertex coordinate snapshots and standard addPrimLen. GTE loads, packet stores and registers remain. |
 | `func_80024BAC` | 22 | 22 | FUNCTIONAL | 416 / 416 | Four new counted bitmap-group/distance-band forms all remain 22 lines, 416 B. Original restored; owned twin 267AC unchanged. Body restored exactly; final 22 lines / score 683 includes neighboring-function relocation changes. |
-| `Light_stage_models` | 25 | 25 | FUNCTIONAL | 520 / 524 | Typed item traversal gave a provisional 12-line stale-ELF result; fresh ELF is unchanged 25 / 520, score 230. Original restored; no gain. |
+| `func_8003A538` | 25 | 25 | FUNCTIONAL | 520 / 524 | Typed item traversal gave a provisional 12-line stale-ELF result; fresh ELF is unchanged 25 / 520, score 230. Original restored; no gain. |
 | `func_8003A264` | 28 | 28 | FUNCTIONAL | 336 / 336 | Low-word unsigned arc-length and unsigned-yaw forms give 43 / 44 lines, 336 B; original 28-line form restored. |
-| `Camera_update_aim_pitch` | 38 | 38 | FUNCTIONAL | 440 / 440 | State switch gives 77 lines, 448 B; original 38-line / 440 B form restored. |
+| `func_80039630` | 38 | 38 | FUNCTIONAL | 440 / 440 | State switch gives 77 lines, 448 B; original 38-line / 440 B form restored. |
 | `func_80027678` | 41 | 43 | FUNCTIONAL | 500 / 500 | Combined guards and unsigned flags give 25 / 500 but score 734 versus 424; rejected despite fewer lines. Body restored exactly; final 43 lines / score 434 includes neighboring-function relocation changes. |
 | `func_8005BCE4` | 51 | 50 | FUNCTIONAL | 552 / 556 | Four explicit gradient rows give 304 / 1404 (score 24665); original restored. Body restored exactly; final 50 lines / score 2965 includes neighboring-function relocation changes. |
 | `func_8004920C` | 58 | 58 | FUNCTIONAL | 592 / 572 | Independent two-word and word-array point snapshots both give 66 / 616 (score 2147); original restored. |
@@ -216,9 +216,9 @@ bodies can have different distances when neighboring code moves local callees.
 | Rank | Function | Lines | C / expected B | This round |
 |---:|---|---:|---:|---|
 | 1 | `func_80024BAC` | 22 | 416 / 416 | retried, restored; relocation context shifted |
-| 2 | `Light_stage_models` | 25 | 520 / 524 | retried, restored |
+| 2 | `func_8003A538` | 25 | 520 / 524 | retried, restored |
 | 3 | `func_8003A264` | 28 | 336 / 336 | retried, restored |
-| 4 | `Camera_update_aim_pitch` | 38 | 440 / 440 | retried, restored |
+| 4 | `func_80039630` | 38 | 440 / 440 | retried, restored |
 | 5 | `func_80027678` | 43 | 500 / 500 | retried, restored; relocation context shifted |
 | 6 | `func_8005BCE4` | 50 | 552 / 556 | retried, restored; relocation context shifted |
 | 7 | `func_8004920C` | 58 | 592 / 572 | retried, restored |

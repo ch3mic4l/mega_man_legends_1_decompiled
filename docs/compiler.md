@@ -331,7 +331,7 @@ main, unsigned char) and vary one axis.
 - *D1 amendment, 2026-10-18 (eighth): `src/main/game_8003B5B4.c` (`Stage_choice_setup` alone, 764 B, 0x8003B5B4..0x8003B8B0) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user
   (2026-10-18), adopted in m7-userpath51. Evidence, measured on the binary and the C:
   - `Stage_choice_setup` (the stage 5 and 6 timers' set-up) reads the request bytes `D_800C1B74` / `D_800C1B75`, the stage tags `D_80089F64`.. and the record table `D_8015C008` by `lui`/`lw` per access
-    (the TARGET at `-G32` differs in 86 lines, at `-G0` in 82: the cut alone does not make it match, the C does the rest); the functions of the same file up to `Light_fixed_models` (3 `$gp` references) are the
+    (the TARGET at `-G32` differs in 86 lines, at `-G0` in 82: the cut alone does not make it match, the C does the rest); the functions of the same file up to `func_8003A744` (3 `$gp` references) are the
     `-G32` unit. The 19 functions from `func_8003A918` to the end of the file have no `$gp` reference (`objdump` of the expected object): they are neutral at either `-G`, and the one that was measured
     (`Stage_choice_set`, 8 lines at `-G32`, 10 at `-G0`) fits `-G32` better, so the block is **the one function**, the smallest contiguous range; the others join it only when one of them needs `-G0`.
   - The cut is three files: `game_80037534.c` (0x80037534..0x8003B5B4, `-G32`), `game_8003B5B4.c` (the block, `-G0`) and `game_8003B8B0.c` (0x8003B8B0..0x8003BE40, `-G32`; `func_8003B8B0` and `func_8003BA58`),

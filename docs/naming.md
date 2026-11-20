@@ -206,8 +206,8 @@ get it when they match (the three `proposed` rows). No global or field was named
 | `0x80019210` | `Load_screen_bands_close` (was `func_80019210`) | func | behaviour: entry 5 of the loading task step table D_800821BC. Two Gouraud bands close in three rows per frame over 60 frames, then the step enables the fade overlay and advances. FAKEMATCH in m7-mainfresh2; fixture `src/pc/functest/Load_screen_bands_close.c` |
 | `0x800194C4` | `Load_screen_step_grey_overlay` | func | Behaviour (m7-mainname1 r1). Slot 6 of `D_800821BC` via `Load_screen_task`. Builds two full-screen grey tiles, submits the current display buffer pair and advances the loading step when the timer expires. |
 | `0x8001840C` | `Load_screen_end_step` | func (proposed) | behaviour: entry 8, the last step: waits for the buffer byte, resets the two display records' offsets and clip flags, clears the busy flags and ends the loading task (`func_80012ECC`). FUNCTIONAL, `src/pc/functest/func_8001840C.c` |
-| `0x8003A538` | `Light_stage_models` | func | Behaviour (m7-mainname1 r1). `Stage_idx_hed_init` resets the lighting first. Loads GTE scene lighting and passes the eight-byte items of six tagged headers in each `STAGE_HED` block to `func_8003A918`. |
-| `0x8003A744` | `Light_fixed_models` | func | Behaviour (m7-mainname1 r1). `Support_screen_state` invokes the walk of the six tagged headers at `DRAW_LIST_FIRST`. Each eight-byte item goes to `func_8003A918` after the GTE lighting is loaded. |
+| `0x8003A538` | `Light_stage_models` | func (proposed) | Behaviour (m7-mainname1 r1). Stage_idx_hed_init resets lighting. Walks six tagged headers per STAGE_HED block and passes their eight-byte items to func_8003A918. The current camera unit overlaps ongoing master work. |
+| `0x8003A744` | `Light_fixed_models` | func (proposed) | Behaviour (m7-mainname1 r1). Support_screen_state invokes the walk of six tagged headers at DRAW_LIST_FIRST after GTE lighting is loaded. The current camera unit overlaps ongoing master work. |
 
 ### The card screens' route through the SUPPORT overlay (m7-card-t9q, 2026-10-12)
 The six stops of the `--support-at` path in the SUPPORT overlay (`docs/pc-card-t9.md` T9q). Two MATCHING functions are renamed; `func_801D85D4`, `func_801D82DC` stay `func_` (the entry of
@@ -593,7 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `0x800392CC` | `Camera_step_behind_player` | func | Behaviour (m7-mainname1 r1). func_80038894 calls it when the camera hold byte is set. It aims through func_80037FB4 using the player's position and reverse yaw and blends to the selected distance. |
+| `0x800392CC` | `Camera_step_behind_player` | func (proposed) | Behaviour (m7-mainname1 r1). func_80038894 calls it in hold mode. It aims from the player's position and reverse yaw and blends toward the selected distance. The rename conflicts with ongoing camera and fixture changes in master. |
 | `0x80042DF8` | `Weapon_step_special_lunge` | func | Behaviour (m7-mainname1 r1). Slot 9 of the special-weapon handler table (0x8008A0B0), advances against the equipped row's animation thresholds and passes +0x44 as Actor_move_local's forward component. |
 | `0x800437F8` | `Projectile_init_homing` | func (proposed) | Behaviour (m7-mainname1 r1). Slot 0 of `D_8008A0D8` sets up the projectile before the homing step `func_80043A8C`. The eight-byte SVECTOR copy includes its unwritten pad, and the colour-table value is carried across unrelated stores before use (D15). |
 | `0x8008A0C4` | `Weapon_normal_handlers` | data | Behaviour (m7-mainname1 r1). Two linked handler addresses indexed by the normal weapon request in `Weapon_dispatch_normal`. Both select `func_80042F78`. |
@@ -2685,7 +2685,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st13 0x8011465C` | kept; `rec`, `record_bytes`, `first_node`, `second_node` | func | Loads two HED nodes, resets animation row counters and seeds countdowns. The stage object kind and table ownership are unknown (m7-solsw18). |
 | `st1a 0x80122A24` | kept; `rec`, `heading`, `effect_count`, `effect_index`, `effect` | func | Starts a countdown, emits direction effects and packs the countdown into the draw color. FUNCTIONAL after review round 1; the stage object kind is unknown (m7-solsw18). |
 
-| `0x80039630` | `Camera_update_aim_pitch` | func | Code: the actor passes signed aim pitch from +0x108 in func_8003EEC0; +0x44 is the pitch input of Camera_move_start. |
+| `0x80039630` | `Camera_update_aim_pitch` | func (proposed) | Behaviour (m7-mainname1 r1). func_8003EEC0 passes the signed aim pitch at actor +0x108. The current camera unit overlaps ongoing master work. |
 
 | `st03 0x80113DB8` | kept; `rec`, `record_bytes`, `first_node`, `second_node` | func | Loads two HED nodes, resets animation row counters and seeds countdowns; stage object kind and table ownership unknown (m7-solsw42 r1). |
 | `0x80065384` | `Save_image_seal` (proposed; was `func_80065384`) | func | behaviour (m7-solsw53, FUNCTIONAL): seals the save image in Cd_sector_ring with six random seeds, three checksums per block and four combined words before Card_slot_save_load writes the card file. The rename needs PC callers and fixture files outside this task's source pool. |

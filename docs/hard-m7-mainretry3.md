@@ -131,14 +131,14 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_80038648` | `main/game_80037534` | 83 | 628 / 588 | `hard-m7-farmhits26.md:10` | excluded: device-bound: scalar asm alias for array (docs/hard-m7-farmhits26.md:10) |
 | `func_80038894` | `main/game_80037534` | 207 | 2628 / 2616 | `hard-m7-maintwentysecond1.md:8` | excluded: over 1,000 B |
 | `func_800394AC` | `main/game_80037534` | 71 | 316 / 316 | `hard-m7-maineighth1.md:9` | eligible |
-| `Camera_update_aim_pitch` | `main/game_80037534` | 89 | 440 / 440 | `hard-m7-maineighth1.md:12` | eligible |
+| `func_80039630` | `main/game_80037534` | 89 | 440 / 440 | `hard-m7-maineighth1.md:12` | eligible |
 | `func_80039A60` | `main/game_80037534` | 70 | 256 / 288 | `hard-m7-mainsecond1.md:15` | excluded: D1: switch-table alignment / section layout unresolved (docs/hard-m7-swfix24.md:80) |
 | `func_80039B80` | `main/game_80037534` | None | 36 / 36 | `hard-m7-devsweep1.md:52` | excluded: recorded device: docs/hard-m7-devsweep1.md:52 |
 | `func_80039E50` | `main/game_80037534` | 23 | 348 / 348 | `hard-m7-mainninth1.md:13` | excluded: recent retry: hard-m7-mainnear1.md:11 |
 | `Camera_move_start_scene_hold` | `main/game_80037534` | 5 | 80 / 80 | `hard-m7-devsweep1.md:53` | excluded: recorded device: docs/hard-m7-devsweep1.md:53 |
 | `func_8003A264` | `main/game_80037534` | 78 | 332 / 336 | `hard-m7-mainbig4.md:20` | eligible |
-| `Light_stage_models` | `main/game_80037534` | 71 | 536 / 524 | `hard-m7-mainuntried2.md:15` | eligible |
-| `Light_fixed_models` | `main/game_80037534` | 34 | 464 / 468 | `hard-ptrorder.md:753` | eligible |
+| `func_8003A538` | `main/game_80037534` | 71 | 536 / 524 | `hard-m7-mainuntried2.md:15` | eligible |
+| `func_8003A744` | `main/game_80037534` | 34 | 464 / 468 | `hard-ptrorder.md:753` | eligible |
 | `func_8003A918` | `main/game_80037534` | 136 | 724 / 780 | `hard-m7-mainuntried2.md:17` | eligible |
 | `func_8003AD14` | `main/game_80037534` | 49 | 1068 / 1068 | `hard-m7-lane6.md:203` | excluded: over 1,000 B |
 | `Stage_choice_increment` | `main/game_80037534` | 21 | 132 / 132 | `hard-m7-mainbig4.md:16` | eligible |
@@ -260,7 +260,7 @@ The measured inventory above is the immutable starting snapshot; end figures bel
 | `func_80042094` | 29 | 29 | 184 / 192 | Baseline retained. Typed controls view, signed held value and right-first declarations tie. Inline left condition is 32 / 192 B. Target holds the dead held-mask register across calls; no scheduling lifetime extension added. |
 | `StgFx_spray` | 29 | 29 | 764 / 764 | Baseline retained. Typed particle view ties; direct odds argument 31 / 764 B, decrementing count 71 / 752 B. Prologue saved-argument order and relocations remain. |
 | `func_8004AC8C` | 31 | 31 | 500 / 508 | Baseline retained. Nested z-group condition is 24 / 476 B, reducing line count but enlarging the size gap from 8 to 32 bytes; ternary abs is 55 / 476 B. Compiler folds/merges negative absolute-value branches unlike the target. |
-| `Light_fixed_models` | 34 | 34 | 464 / 468 | Baseline retained. Typed eight-byte light rows, four-byte color columns and word-strided item lists tie; zero-based list loop is 36 / 464 B. Matrix stores and loop-register order differ. |
+| `func_8003A744` | 34 | 34 | 464 / 468 | Baseline retained. Typed eight-byte light rows, four-byte color columns and word-strided item lists tie; zero-based list loop is 36 / 464 B. Matrix stores and loop-register order differ. |
 | `func_800598C8` | 35 | 35 | 628 / 636 | Baseline retained. Typed five-byte answer record is 51 / 628 B; local text block and signed old index tie. Text-slot pointer load timing and effect-branch scheduling differ. |
 | `func_80015DB4` | 37 | 18 | 308 / 308 | Snapshot the real frame buffer after the final callback and address the ordering-table tail as a 4096-word row. Address-register choices and call scheduling remain. Independent 24-call fixture committed first, 39,168 checks; tail, scratch selector and call-order mutants killed. |
 | `func_8001A968` | 38 | 35 | 288 / 292 | Decode voice/count before calculating the tone address; read the real bank halfword field. Loop saved-register assignment remains. Independent callback-mutation fixture committed first, 96,428 checks; voice-limit, tone-stride and bank-reload mutants killed. Typed command alone ties; rotated loop is 45 / 292 B. |
@@ -325,7 +325,7 @@ No compiler setting, real signature, or excluded function is changed.
 | 17 | `func_80042094` | 29 | 184 / 192 |
 | 18 | `StgFx_spray` | 29 | 764 / 764 |
 | 19 | `func_8004AC8C` | 31 | 500 / 508 |
-| 20 | `Light_fixed_models` | 34 | 464 / 468 |
+| 20 | `func_8003A744` | 34 | 464 / 468 |
 | 21 | `func_800598C8` | 35 | 628 / 636 |
 | 22 | `func_80015DB4` | 37 | 312 / 308 |
 | 23 | `func_8001A968` | 38 | 288 / 292 |
@@ -349,7 +349,7 @@ No compiler setting, real signature, or excluded function is changed.
 | 41 | `func_80027678` | 70 | 476 / 500 |
 | 42 | `func_800441CC` | 70 | 560 / 592 |
 | 43 | `func_800394AC` | 71 | 316 / 316 |
-| 44 | `Light_stage_models` | 71 | 536 / 524 |
+| 44 | `func_8003A538` | 71 | 536 / 524 |
 | 45 | `func_8004E750` | 71 | 704 / 704 |
 | 46 | `Moji_cmd_B8_answer_list_build` | 74 | 928 / 928 |
 | 47 | `func_80027D94` | 75 | 472 / 484 |
@@ -359,7 +359,7 @@ No compiler setting, real signature, or excluded function is changed.
 | 51 | `func_80027BE0` | 80 | 408 / 436 |
 | 52 | `func_8004920C` | 84 | 596 / 572 |
 | 53 | `func_80048EA4` | 87 | 940 / 872 |
-| 54 | `Camera_update_aim_pitch` | 89 | 440 / 440 |
+| 54 | `func_80039630` | 89 | 440 / 440 |
 | 55 | `func_80067E6C` | 89 | 388 / 396 |
 | 56 | `func_800501E8` | 92 | 532 / 536 |
 | 57 | `func_8001B89C` | 93 | 676 / 688 |
@@ -397,7 +397,7 @@ The device-bound launch-pitch function is excluded; the remaining eligible funct
 | 1 | `func_80027678` | 70 | 476 / 500 |
 | 2 | `func_800441CC` | 70 | 560 / 592 |
 | 3 | `func_800394AC` | 71 | 316 / 316 |
-| 4 | `Light_stage_models` | 71 | 536 / 524 |
+| 4 | `func_8003A538` | 71 | 536 / 524 |
 | 5 | `func_8004E750` | 71 | 704 / 704 |
 | 6 | `Moji_cmd_B8_answer_list_build` | 74 | 928 / 928 |
 | 7 | `func_80027D94` | 75 | 472 / 484 |
@@ -407,7 +407,7 @@ The device-bound launch-pitch function is excluded; the remaining eligible funct
 | 11 | `func_80027BE0` | 80 | 408 / 436 |
 | 12 | `func_8004920C` | 84 | 596 / 572 |
 | 13 | `func_80048EA4` | 87 | 940 / 872 |
-| 14 | `Camera_update_aim_pitch` | 89 | 440 / 440 |
+| 14 | `func_80039630` | 89 | 440 / 440 |
 | 15 | `func_80067E6C` | 89 | 388 / 396 |
 | 16 | `func_800501E8` | 92 | 532 / 536 |
 | 17 | `func_8001B89C` | 93 | 676 / 688 |

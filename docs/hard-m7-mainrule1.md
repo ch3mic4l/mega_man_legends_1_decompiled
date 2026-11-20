@@ -89,11 +89,11 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_80050400` | `game_800485E4.c` | 1032 | 22 mainbig5 | mainbig5 | baseline best, no form helps | - | n | excluded: regalloc dead end |
 | `func_8002196C` | `game_800203A8.c` | 424 | 23 (mainninth1) | mainretry3,mainfix1,mainninth1,lane6 | unset pad read; negative offset; -G32 extern | - | n | excluded: unset local read UB |
 | `func_80019DE0` | `game_80017618.c` | 436 | 23-25 (mainthird1) | mainthird1 | 0x7F/0xF load order; parked constants | - | y | excluded: parked constant device |
-| `Light_fixed_models` | `game_80037534.c` | 468 | 23 (mainuntried2) | mainuntried2,swfix19 | +4+ item address needs a literal address | - | n | excluded: literal address (C5), no ruling |
+| `func_8003A744` | `game_80037534.c` | 468 | 23 (mainuntried2) | mainuntried2,swfix19 | +4+ item address needs a literal address | - | n | excluded: literal address (C5), no ruling |
 | `func_800664BC` | `game_80064060.c` | 300 | 24 (measured, 296 vs 300 B) | mainretry1,hard | flag read order vs asm | Q2 (one-use pointer local, no call) | n | in (Q2): **MATCH** `25501f231`, `[sym]` `2cb345d08` |
 | `Moji_cmd_A5_aim_camera` | `game_800485E4.c` | 528 | 24 devsweep2 | devsweep2 | stack-residue word needed (PS1_RESIDUE) | - | n | excluded: UB: stack residue |
 | `func_800598C8` | `game_800485E4.c` | 636 | 24 swfix28 | swfix28,maintwentythird1 | s3/s0 slot and frame 0x38 vs 0x30 | - (r2 re-scan: not a gap, an extra saved s3) | y | excluded: regalloc dead end (r2: 22 lines in place, pad[4] 26) |
-| `Light_stage_models` | `game_80037534.c` | 524 | 25 (mainretry5) | mainretry5,mainretry4,mainuntried2 | item/counter registers; 21-line form needs literal address | - | n | excluded: regalloc; literal address (C5) |
+| `func_8003A538` | `game_80037534.c` | 524 | 25 (mainretry5) | mainretry5,mainretry4,mainuntried2 | item/counter registers; 21-line form needs literal address | - | n | excluded: regalloc; literal address (C5) |
 | `func_80031734` | `game_80031618.c` | 120 | 26 lines | swfix19,swfix23 | D1 -G boundary: in-use word absolute vs gp_rel | - | n | excluded: D1 boundary |
 | `func_8001AEF0` | `game_80017618.c` | 1024 | 26 (mainfourteenth1) | mainfourteenth1 | voice-loop register roles | - | n | excluded: regalloc dead end |
 | `Hud_draw_life_gauge` | `game_800485E4.c` | 824 | 27 mainninth2 | mainninth2 | move s5,zero solely for a delay slot | - | n | excluded: device: unset local / early reset |
@@ -108,7 +108,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `Cd_enqueue_4_id` | `game_80017618.c` | 188 | 37 (devsweep2) | devsweep2,mainsecond4,mainretry3 | field forms schedule stores differently; word view fake | - | n | excluded: fake raw-word view |
 | `func_8002786C` | `game_800203A8.c` | 884 | 37 (mainninth2) | mainninth2,mainmid1,lane6,hard | frame 0x68 vs 0x58; unused 16 B at sp+0x10 | Q4 not proven (r2) | n | excluded: Q4 not proven: func_800534E0 has frame 0x68 / saved 0x50 and uses sp+0x10..0x2F as a live MATRIX; no main frame 0x68 / saved 0x40 has gaps 0x10-1F, 0x2C-2F, 0x34-3F |
 | `func_80017734` | `game_80017618.c` | 152 | 38 (mainretry2) | mainretry2 | hand-written asm shape | - | n | excluded: hand asm |
-| `Camera_update_aim_pitch` | `game_80037534.c` | 440 | 38 (mainretry5) | mainretry5,mainretry4 | global references and final follow-player loads | - | n | excluded: regalloc/scheduling |
+| `func_80039630` | `game_80037534.c` | 440 | 38 (mainretry5) | mainretry5,mainretry4 | global references and final follow-player loads | - | n | excluded: regalloc/scheduling |
 | `func_800414F0` | `game_8003BE40.c` | 604 | 39 (mainuntried2) | mainuntried2,mainmid1,ptrorder | loop regs a3/t0 and early loads; X,Z,Y read order tried | R10 tried | n | excluded: ruling form tried hard-m7-mainuntried2.md:63 |
 | `func_8005BFC0` | `game_800485E4.c` | 292 | 40 mainretry3 | mainretry3,mainbig4 | quotient order and registers | - | n | excluded: regalloc dead end |
 | `func_8005B85C` | `game_800485E4.c` | 304 | 40 mainretry1 | mainretry1,hard-ptrorder | slot kept in a1; b7D/w6C read twice | - | y | excluded: same field twice, D7 still applies |

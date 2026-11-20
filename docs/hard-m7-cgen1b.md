@@ -43,8 +43,8 @@ Base `5da1faf77` (no master merge). No other open branch (farmhits, lane3, lane4
   field symbols, all inside 0xE4); `D_8009A478` is 0x120 bytes of bss up to `D_8009A598`, and only `func_80039A60` uses it, as this
   record. `CameraWork` holds no pointer type (the target object's address at +0xE0 sits in a `u8` pad), so C8 needs no native
   definition. The copies are plain assignments (`D_8009A478 = D_800A3958;` and back). The `CameraWork *camera = &D_800A3958;` users
-  (`func_800394AC`, `Camera_update_aim_pitch`, FUNCTIONAL `func_8003A264`) lose their casts. The PS1-layout byte-offset macros of the FUNCTIONAL
-  camera functions and of MATCHING `Camera_step_behind_player` address `(u8 *)&D_800A3958` and are otherwise unchanged. No other file declares either
+  (`func_800394AC`, `func_80039630`, FUNCTIONAL `func_8003A264`) lose their casts. The PS1-layout byte-offset macros of the FUNCTIONAL
+  camera functions and of MATCHING `func_800392CC` address `(u8 *)&D_800A3958` and are otherwise unchanged. No other file declares either
   symbol. Result: `func_80039A60` MATCH; `make check` all 251 files byte-identical (`cd7c99923`). It stays MATCHING; its functest stays
   removed.
 - **`func_8002D9A0`, `addPrimLen` (P2).** Both ordering-table sites are `addPrimLen(slot, rec, 9)` (`640f061a9`). The macro puts the length
@@ -54,13 +54,13 @@ Base `5da1faf77` (no master merge). No other open branch (farmhits, lane3, lane4
   or a flat word index is refused (11-03 cast word read, 11-04 cast word store), so the byte-identical flat-index form is not MATCHING.
   It stays FUNCTIONAL with its functest; no user question.
 
-r2 left the functests of the MATCHING `func_800394AC` and `Camera_update_aim_pitch` in place (the r2 review's P2).
+r2 left the functests of the MATCHING `func_800394AC` and `func_80039630` in place (the r2 review's P2).
 
 ## r3 (review of r2)
 
-- **`func_800394AC`, `Camera_update_aim_pitch`: functests dropped (P2).** Both are MATCHING, so they have no functest (the brief's rule, the
-  orchestrator's decision). `src/pc/functest/func_800394AC.c` and `Camera_update_aim_pitch.c` are deleted, with their declarations in
-  `functest.h` and registrations in `main.c`; `func_800394AC`'s comment no longer says the test was kept. The `Camera_update_aim_pitch` callee
+- **`func_800394AC`, `func_80039630`: functests dropped (P2).** Both are MATCHING, so they have no functest (the brief's rule, the
+  orchestrator's decision). `src/pc/functest/func_800394AC.c` and `func_80039630.c` are deleted, with their declarations in
+  `functest.h` and registrations in `main.c`; `func_800394AC`'s comment no longer says the test was kept. The `func_80039630` callee
   double in `wraps.c` (`FTE_39630`, used by `func_8003EEC0`'s test) and its `configure_pc.py` wrap entry stay: they belong to
   `func_8003EEC0`'s fixture, which still passes (6,047 checks). Every FUNCTIONAL fixture stays (`func_8002D9A0` included). `make check`
   all 251 files byte-identical (`62f8d3c80`).

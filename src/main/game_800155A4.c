@@ -531,7 +531,7 @@ void func_80015FE8(GameRec *rec) {
 /* Main state 5, the SUPPORT screen (the request byte +0x81 = 1 sends Game_play_state here; nine stage-overlay functions write the 1; that they are the support car's terminal is a hypothesis, untraced). Step 0 sets
  * bit 0x40 of the player's flag byte +0xBD, and once the CD is quiet loads file 0xCF (the stage words 0x603, 0xB13 and 0x61B) or 0xCE, plays 0x17 / 0x10 and runs the
  * frame; 1 runs the frame until D_80098810 is set; 2 waits for D_80098788, closes the windows and queues the same file again (Cd_enqueue_6); 3 waits for the CD and starts the
- * overlay (Support_init, Light_fixed_models); 4 waits for D_80098A72 and plays 1; 4 and 5 run the overlay's frame (func_801D816C): a positive answer is the destination
+ * overlay (Support_init, func_8003A744); 4 waits for D_80098A72 and plays 1; 4 and 5 run the overlay's frame (func_801D816C): a positive answer is the destination
  * (file 0x17, func_80016434, sounds 0x10 and 0x15) and steps on, a negative one goes back to step 2; 6 waits for D_80098788 and queues file 0x17; 7 waits for the CD
  * and returns to state 3 (step 1, or step 6 when D_800C356C is set). */
 void Support_screen_state(GameRec *rec) {
@@ -586,7 +586,7 @@ void Support_screen_state(GameRec *rec) {
 #else
             Support_init();
 #endif
-            Light_fixed_models();
+            func_8003A744();
             rec->sub = (u8)rec->sub + 1;
         }
         break;

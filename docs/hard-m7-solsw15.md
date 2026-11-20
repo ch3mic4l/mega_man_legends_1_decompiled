@@ -138,7 +138,7 @@ A zero here is not a promotion; the body must also satisfy the rulings.
 | `func_80038648` | 86 | 3778 | 628/588 |
 | `func_80038894` | 209 | 2185 | 2628/2616 |
 | `func_800394AC` | 67 | 5665 | 316/316 |
-| `Camera_update_aim_pitch` | 38 | 650 | 440/440 |
+| `func_80039630` | 38 | 650 | 440/440 |
 | `func_80039A60` | 68 | 5615 | 256/288 |
 | `func_80039B80` | 4 | 20 | 36/36 |
 | `func_80039E50` | 25 | 505 | 348/348 |

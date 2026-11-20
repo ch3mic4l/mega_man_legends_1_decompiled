@@ -627,7 +627,7 @@ extern u8 D_80097D5C[], D_80097D60[];
 extern s16 D_80098660, D_80098662, D_80098664;
 void func_8001E550(void);
 void func_80039A60(void);
-void Camera_step_behind_player(void);
+void func_800392CC(void);
 s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
 s32 Camera_yaw_distance(s32 yaw); /* reads the camera block's word D_800A3968 itself */
 
@@ -646,7 +646,7 @@ s32 Camera_yaw_distance(s32 yaw); /* reads the camera block's word D_800A3968 it
     CAMW(0x50) = CAM_TGT(0x18)
 
 /* The scene camera's step (the block D_800A3958, PS1-layout; +4 mode, +5 state, +6 a hold flag): after func_80039A60 it does nothing but
- * func_8001E550 unless the mode byte is 1, and Camera_step_behind_player while the hold flag is set. Else the state byte picks a follow behaviour: 0 blends
+ * func_8001E550 unless the mode byte is 1, and func_800392CC while the hold flag is set. Else the state byte picks a follow behaviour: 0 blends
  * the position / angle words (+0xC, +0x10, +0x14 and +0x48..+0x50 from the two goal sets at +0x24.. / +0x3C.. and +0x68.. / +0x88..) by the
  * blend byte +0xA toward the player (stepped by +9; -1 = settled) or, settled and not locked (+1), follows the player with a speed-dependent
  * turn (D_80097D28, from D_800B5264 and Camera_yaw_limit / Camera_yaw_distance) and a distance word D_80097D2C (0x200..0x300, grown by 10 while the
@@ -672,7 +672,7 @@ void func_80038894(void) {
     }
     D_80098668++;
     if (CAMG(6) != 0) {
-        Camera_step_behind_player();
+        func_800392CC();
         D_8009866C = CAMG(6);
         return;
     }
@@ -905,11 +905,11 @@ extern s32 D_80097D4C, D_80097D50, D_80097D54;
  * addressed from the block symbol (one lui per access, as the original); through `cam` the address is CSE'd into a register. */
 #define CAMW4(o) (*(s32 *)((u8 *)&D_800A3958 + (o))) /* PS1-layout: a word of the 0xE4-byte camera block */
 #define CAMB4(o) (*((u8 *)&D_800A3958 + (o))) /* PS1-layout: a byte of the camera block */
-/* Update the camera behind the player while the camera hold mode is set.
- * Aim above the player's position, facing their yaw plus half a turn. One pad bit
- * toggles near and far distances and blends over 16 frames. The vertical shake
- * decays after each aim update. */
-void Camera_step_behind_player(void) {
+/* The scene camera's step while the hold byte +6 is set (func_80038894 calls it): the camera sits behind the player (+0x48 vector from
+ * Player_work's position, 0xD2 up; yaw +0x10 = the player's + 0x800). Pad bit 1 of D_800C0C2A cycles +6 between 1 and 2, which blends the
+ * distance word +0xC over 16 frames to 0x4B0 or 0x190 (counter D_80097D50, goal D_80097D54, busy flag D_80097D4C). Then it aims with
+ * func_80037FB4, the shake byte +7 taken off the height and counted down by 10, as the caller's plain aim does. */
+void func_800392CC(void) {
     u8 *cam = (u8 *)&D_800A3958; /* PS1-layout */
 
     D_800A39A0[0] = D_800B51C4[0];
@@ -917,11 +917,11 @@ void Camera_step_behind_player(void) {
     D_800A39A8[0] = D_800B51C8[0];
     D_800A3968[0] = D_800B5206[0] + 0x800;
     if (D_80097D4C != 0) {
-        s32 blend_frames = --D_80097D50;
-        if (blend_frames == 0) {
+        s32 n = --D_80097D50;
+        if (n == 0) {
             D_80097D4C = 0;
         }
-        CAMW4(0xC) = (CAMW4(0xC) * blend_frames + D_80097D54 * (16 - blend_frames)) >> 4;
+        CAMW4(0xC) = (CAMW4(0xC) * n + D_80097D54 * (16 - n)) >> 4;
     } else if (D_800C0C2A[0] & 1) {
         if (++CAMB4(6) >= 3) {
             CAMB4(6) = 1;
@@ -1003,7 +1003,7 @@ void func_800394AC(void) {
         camera->f44 = 0x30;
         camera->target = camera->home;
         camera->height = 0x96;
-        camera->target.w[1] = D_800B51C6[0] - 0x96; /* through D_800A39E0 (as in Camera_update_aim_pitch): the copy above must stay ahead of it */
+        camera->target.w[1] = D_800B51C6[0] - 0x96; /* through D_800A39E0 (as in func_80039630): the copy above must stay ahead of it */
         camera->state = 0;
         camera->transition = -8;
         heading = camera->heading;
@@ -1027,14 +1027,14 @@ void func_800395E8(void) {
     D_800A3959[0] = 0;
 }
 
-/* Updates camera pitch while the actor aims. In mode zero, it can enter
- * the aim-follow state and track a point above the player once the timer
- * expires. The second argument is unused. */
-void Camera_update_aim_pitch(s32 aim_pitch, s32 unused) {
+/* Updates the locked camera's distance. In mode zero, initializes its home/target
+ * state or follows the player's position with the stored height offset.
+ * The second argument is unused; the wider role of these camera states is unknown. */
+void func_80039630(s32 cam_dist, s32 unused) {
     CameraWork *camera = &D_800A3958;
     s32 heading;
     if (camera->lock != 0) {
-        camera->cameraDistance = aim_pitch;
+        camera->cameraDistance = cam_dist;
     } else if ((u8)camera->mode == 0) {
         if (camera->state == 0) {
             camera->ticks = 0x40;
@@ -1044,7 +1044,7 @@ void Camera_update_aim_pitch(s32 aim_pitch, s32 unused) {
             /* NEEDED: caching camera->home differs by 61 lines, 440 -> 484 B. */
             camera->position = camera->home;
             camera->distance = 0x190;
-            camera->f44 = aim_pitch;
+            camera->f44 = cam_dist;
             camera->target = camera->home;
             camera->height = 0xD2;
             camera->target.w[1] = D_800B51C6[0] - 0xD2; /* through D_800A39E0: the copy above must stay ahead of it */
@@ -1054,8 +1054,8 @@ void Camera_update_aim_pitch(s32 aim_pitch, s32 unused) {
             camera->goal = heading;
             camera->yaw = heading;
         } else if (camera->state == 3) {
-            camera->cameraDistance = aim_pitch;
-            camera->f44 = aim_pitch;
+            camera->cameraDistance = cam_dist;
+            camera->f44 = cam_dist;
             if (camera->ticks <= 0) {
                 camera->home.w[0] = D_800B51C4[0];
                 camera->home.w[1] = D_800B51C6[0] - camera->height;
@@ -1541,7 +1541,7 @@ void Camera_reset_behind_player(void) {
 
 extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfword (set below), +4 a stored address; outside the gp window: [] */
 extern u8 D_8013A004[];               /* 0x200 entries of 8 bytes: +4 a word naming an object (0 ends the search) */
-void Light_stage_models(void);
+void func_8003A538(void);
 void Light_reset_defaults(void);
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the records indexed by number at their literal addresses (IdxRecord from STAGE_IDX, HedRecord
@@ -1551,7 +1551,7 @@ void Light_reset_defaults(void);
  * the same byte-offset loops over the literal addresses 26 lines, 176 B (in place, temporary edits, `tools/diff.py Stage_idx_hed_init`). */
 /* For each of the 0x800 IDX records whose node word is set, looks that address (low 24 bits) up in the stage's HED records (up to 0x200, a
  * zero node word ends them); on a hit the IDX record's halfword d (+6) is set to the halfword at +2 of the node's first sublist (sub[0]).
- * Then runs Light_reset_defaults and Light_stage_models. */
+ * Then runs Light_reset_defaults and func_8003A538. */
 void Stage_idx_hed_init(void) {
     s32 i, j;
 
@@ -1572,19 +1572,19 @@ void Stage_idx_hed_init(void) {
         }
     }
     Light_reset_defaults();
-    Light_stage_models();
+    func_8003A538();
 }
 
 extern u8 D_80098858, D_80098859[], D_8009885A[], D_8009885C[], D_8009885D[], D_8009885E[], D_80098860[], D_80098861[], D_80098862[];
 extern s16 D_80098870, D_80098872[], D_80098874[], D_80098878[], D_8009887A[], D_8009887C[], D_80098880[], D_80098882[], D_80098884[];
 extern s32 D_80098900, D_80098904[], D_80098908[];
 
-/* Loads the default scene lighting that Light_stage_models hands to the GTE: the light matrix (nine halfwords from D_80098870: light 0 along
+/* Loads the default scene lighting that func_8003A538 hands to the GTE: the light matrix (nine halfwords from D_80098870: light 0 along
  * (0x93C, 0x93C, 0x93C), light 1 along (0x93C, 0x93C, -0x93C), light 2 zero), the colour matrix bytes from D_80098858 (light 0 grey 0xA0,
- * light 1 grey 0x60, light 2 black; Light_stage_models scales them by 16) and the back colour words from D_80098900 (0xA0 each). The [] externs
+ * light 1 grey 0x60, light 2 black; func_8003A538 scales them by 16) and the back colour words from D_80098900 (0xA0 each). The [] externs
  * are objects outside the -G32 gp window that the original reaches through lui.
  * MATCHING (m7-swfix17; was FUNCTIONAL): the one differing line was the bytes' type (s8 loads 0xA0 as -0x60); the colour bytes are u8,
- * as Light_stage_models reads them, and the [] externs are the form docs/compiler.md ("Extern redeclaration") prescribes. */
+ * as func_8003A538 reads them, and the [] externs are the form docs/compiler.md ("Extern redeclaration") prescribes. */
 void Light_reset_defaults(void) {
     D_80098870 = 0x93C;
     D_80098872[0] = 0x93C;
@@ -1612,8 +1612,8 @@ void Light_reset_defaults(void) {
 /* Loads GTE lighting from the scene's colour and coefficient globals, then walks STAGE_HED.
  * Each linked block supplies six tagged headers; their eight-byte items go to func_8003A918.
  * The globals and item handler keep address names pending evidence of their wider roles.
- * The assembly-derived Light_stage_models fixture remains as a regression check. */
-void Light_stage_models(void) {
+ * The assembly-derived func_8003A538 fixture remains as a regression check. */
+void func_8003A538(void) {
     MATRIX matrix;
     HedRecord *entry;
     u32 slot_index;
@@ -1662,8 +1662,8 @@ void Light_stage_models(void) {
 /* Loads GTE scene lighting and walks the six fixed lists at DRAW_LIST_FIRST.
  * Each tagged header supplies eight-byte items passed to func_8003A918.
  * Support_screen_state calls it; the lighting globals' wider ownership is unknown.
- * The assembly-derived Light_fixed_models fixture remains as a regression check. */
-void Light_fixed_models(void) {
+ * The assembly-derived func_8003A744 fixture remains as a regression check. */
+void func_8003A744(void) {
     MATRIX matrix;
     u32 slot_index = 6;
     u32 address_mask = PSX_TAG_ADDR_MASK; /* Header address bits; const: 6 differing lines, 468 -> 468 B. */

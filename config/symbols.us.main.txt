@@ -355,7 +355,3 @@ Weapon_dispatch_normal = 0x80042734; // type:func
 Weapon_special_handlers = 0x8008A08C;
 Weapon_normal_handlers = 0x8008A0C4;
 Weapon_step_special_lunge = 0x80042DF8; // type:func
-Light_stage_models = 0x8003A538; // type:func
-Light_fixed_models = 0x8003A744; // type:func
-Camera_step_behind_player = 0x800392CC; // type:func
-Camera_update_aim_pitch = 0x80039630; // type:func
