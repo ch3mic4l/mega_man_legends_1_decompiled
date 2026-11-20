@@ -59,13 +59,14 @@ typedef struct {
 } StgSpawnFlags2C;
 PS1_LAYOUT(StgSpawnFlags2C, 0xC);
 
-/* The walker (MATCHING in the three overlays; the functest src/pc/functest/st13_Stg_row_spawn_walk.c runs all three). `rec` is the stage record whose words +0x2C, +0x30 and +0x34 are the
+/* The walker (FUNCTIONAL in the three overlays, PS1 build INCLUDE_ASM; the functest src/pc/functest/st13_Stg_row_spawn_walk.c runs all three). `rec` is the stage record whose words +0x2C, +0x30 and +0x34 are the
  * three scene flag numbers of its stage (set by its caller, func_80107DDC and its copies), `table` the address of the row list. For each row, by its kind:
- *   - 0x20: a spawn from func_80031418. A row of sub-kind 0x35 is skipped, and so is every later 0x20 row up to the next row of another kind, when the scene flag f34 is set; before the
+ *   - 0x20: a spawn from func_80031418. A row of sub-kind 0x35 sets the latch when the scene flag f34 is set, and a 0x20 row with the latch set is skipped; before the
  *     object is made scene flag 0x60C is cleared if it is set;
- *   - 0x60: a spawn from func_80031518. A row of sub-kind 0x2A is skipped when its selector f08 is 2 and the flag f2C is set, or f08 is 1 and the flag f30 is set (the skip of the last
- *     0x20 row does not carry over: any other kind starts with it cleared);
+ *   - 0x60: a spawn from func_80031518. A row of sub-kind 0x2A is skipped when its selector f08 is 2 and the flag f2C is set, or f08 is 1 and the flag f30 is set;
  *   - 0xE0: a spawn from func_80031734, no flags.
+ * The skip is one latch: a 0x20 row inherits the latch of the row before it, whatever its kind; every other kind clears it on entry, and a 0x60 row that a flag blocks sets it again,
+ * so it then also skips the 0x20 rows that follow (up to the next row of another kind).
  * The new object (when the pool had one) gets the row's bytes 0, 2..5 and 8..0xB and its halfwords 0xC, 0xE, 0x10: the pool slots of the kinds 0x20 and 0x60 take them at +0x14, +0x16, +0x18
  * and as 16.16 words at +0x1C, +0x20, +0x24 and the byte 7 shifted left by 4 at +0x56; the records of 0xE0 at +0x38, +0x3A and +0x3C. */
 

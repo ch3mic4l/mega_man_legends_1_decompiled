@@ -1633,15 +1633,22 @@ void func_80103DA4(ObjHdr *h) {
 
 /* Makes one object per row of the spawn-row list at `table` (0x14-byte rows, ended by a row whose first byte is -1), copying the
  * row's fields in: kinds 0x20 and 0x60 from the actor pools (func_80031418 / func_80031518), kind 0xE0 from func_80031734. Scene flags
- * skip rows: rec f34 for a 0x20 row of sub-kind 0x35 (latched until a row of another kind), f2C / f30 for a 0x60 row of sub-kind 0x2A.
+ * skip rows: rec f34 for a 0x20 row of sub-kind 0x35 (latched: see below), f2C / f30 for a 0x60 row of sub-kind 0x2A.
  * Runs on stage 0xE from the stage's setup function. The same asm as the copies in st0e and st13 (include/ovl/stgrowspawn.h).
- * Codegen: the 0x20 and 0x60 arms each write the row-to-actor copy (arm duplication, user 2026-11-02); cc1 cross-jumps the two copies
- * after allocation. The latch is `s8`: its QImode register gives the asm's `move v0, <latch>` before each test (formlint: `s32` gives 15
- * differing lines, 688 of 700 B). Declared in the prologue's order (row, flags, latch). Functest: src/pc/functest/st13_Stg_row_spawn_walk.c. */
+ * Skip latch: a 0x20 row inherits the latch of the row before it, whatever its kind; every other kind clears it on entry, and a 0x60
+ * row of sub-kind 0x2A sets it again when its f2C / f30 flag blocks the spawn, which then also skips the 0x20 rows that follow.
+ * FUNCTIONAL (m7-cgenfam2fix): this body builds byte-identical only with a narrow latch (`s8`, also `s16`: linked MATCH); `s32`, `u32`,
+ * `int` and `unsigned` give 15 differing lines (score 1585, 688:700 B), `u8` / `u16` 7 lines (score 1400). The asm shows no width for
+ * the latch: s2 is only set (addu zero, addiu 1, the sltu result) and copied to v0 by addu, never stored, loaded or extended
+ * (Stg_row_spawn_walk.s, was func_80104058.s: lines 10, 22-29, 46-71), so the narrow-counter ruling does not cover the
+ * `s8`; the form is a lead (docs/hard-m7-cgenfam2.md).
+ * The 0x20 and 0x60 arms each write the row-to-actor copy (arm duplication, user 2026-11-02). The PS1 build is INCLUDE_ASM.
+ * Functest: src/pc/functest/st13_Stg_row_spawn_walk.c (all three copies). */
+#ifdef NON_MATCHING
 void Stg_row_spawn_walk(StgRec *rec, s32 table) {
     StgSpawnRow14 *row = PS1_P(StgSpawnRow14, table);
     StgSpawnFlags2C *flags = (StgSpawnFlags2C *)((u8 *)rec + 0x2C); /* PS1-layout */
-    s8 skip = 0; /* kept from row to row only across 0x20 rows */
+    s8 skip = 0; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
 
     do {
         StgRowObj *obj;
@@ -1731,6 +1738,9 @@ void Stg_row_spawn_walk(StgRec *rec, s32 table) {
         }
     } while ((++row)->f00 != -1);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_row_spawn_walk);
+#endif
 
 typedef struct {
     s8 f00;

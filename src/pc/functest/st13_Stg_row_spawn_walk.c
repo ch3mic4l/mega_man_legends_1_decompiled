@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, row and record offsets, and values derived by hand from the asm. */
-/* Equivalence test of the spawn-row walker (MATCHING since m7-cgenfam2; the test is kept): `Stg_row_spawn_walk` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_row_spawn_walk), `func_8010C968` of st0e
+/* Equivalence test of the spawn-row walker (FUNCTIONAL: MATCHING in m7-cgenfam2, demoted in m7-cgenfam2fix for its unproven `s8` latch; the PS1 build is INCLUDE_ASM): `Stg_row_spawn_walk` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_row_spawn_walk), `func_8010C968` of st0e
  * (st0e__Stg_row_spawn_walk) and `Stg_row_spawn_walk` of st14 (st14__Stg_row_spawn_walk): three 700-byte functions with the same asm under masking of the relocations (the normalised splits are identical), so the same C body in each overlay
  * (records in include/ovl/stgrowspawn.h) and one test that runs each of the three on the same scenes. The asm (Stg_row_spawn_walk.s of the matching build's split), step by step, with R the stage record in a0 and T the
  * row list in a1: s1 = T, s0 = T + 0x10 (so the row's byte n is at s0 + n - 0x10), s3 = R + 0x2C, s2 = 0 (skip):
