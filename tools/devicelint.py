@@ -2480,17 +2480,18 @@ def source_ub_sites(text, names=None, include_dir=None):
 
 
 # ps1-split (user 2026-11-19, R1/R2): the hand casts a split body may not hold: an access through a pointer cast (`*(T *)&x`,
-# `*(T *)((u8 *)x + K)`, `*(T *)(p + K)`) and a pointer cast of an address (`(T *)&x`, a view of one object as another type),
-# T not a character type or void (byte access is defined C). The ruling moves these into a named macro of the record's header
+# `*(T *)((u8 *)x + K)`, `*(T *)(p + K)`; T not a character type or void: byte access is defined C) and a scalar pointer cast of
+# an address (`(u32 *)&x`, a width view of a field). A struct view passed on (`(SVECTOR *)&rec->pos`) is the view rulings' business. The ruling moves these into a named macro of the record's header
 # (the cast lives only in the macro's PS1 branch). A typed sub-record pointer (`(StgSub *)((u8 *)rec + K)`) is judged by the
 # D7 / view rulings, not here.
 _CHARLIKE = r"(?!(?:const\s+|volatile\s+)*(?:(?:unsigned|signed)\s+)?(?:u8|s8|char|void)\s*\*\s*\))"
 _PTR_CAST = (r"\(\s*" + _CHARLIKE + r"(?:const\s+|volatile\s+)*(?:(?:unsigned|signed)\s+)?(?:struct\s+)?[A-Za-z_]\w*"
              r"(?:\s+(?:const|volatile))?\s*\*+\s*\)")
+_SCALAR_CAST = (r"\(\s*(?:const\s+|volatile\s+)*(?:(?:unsigned|signed)\s+)?(?:u16|s16|u32|s32|u64|s64|int|short|long|unsigned|signed|"
+                r"float|double)(?:\s+(?:int|long))?(?:\s+(?:const|volatile))?\s*\*+\s*\)")
 SPLIT_CASTS = [
     (re.compile(r"(?<![\w)\]])\*\s*" + _PTR_CAST + r"\s*[&(]"), "an access through a pointer cast (`*(T *)&x`, `*(T *)(p + K)`)"),
-    (re.compile(r"(?<![*\s])\s*" + _PTR_CAST + r"\s*&|^\s*" + _PTR_CAST + r"\s*&|[=(,]\s*" + _PTR_CAST + r"\s*&", re.M),
-     "a pointer cast of an address (`(T *)&x`, a view)"),
+    (re.compile(r"(?:^|[=(,?:])\s*" + _SCALAR_CAST + r"\s*&", re.M), "a scalar pointer cast of an address (`(u32 *)&x`, a width view)"),
 ]
 
 

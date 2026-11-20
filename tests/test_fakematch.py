@@ -586,7 +586,7 @@ def test_split_acceptance_a_hand_cast_is_rejected_and_the_macro_form_accepted(tm
 @pytest.mark.parametrize("body, shows", [
     ("    rec->f40 = *(u32 *)((u8 *)rec + 0x48) + T_GET_WORD(rec->f44, rec->f46);\n", "an access through a pointer cast"),
     ("    u8 *p = (u8 *)rec + 0x44;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46) + *(s32 *)(p + 4);\n", "an access through a pointer cast"),
-    ("    f((s32 *)&rec->f44);\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n", "a pointer cast of an address"),
+    ("    f((s32 *)&rec->f44);\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n", "a scalar pointer cast of an address"),
     ("    s32 v;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n    if (v) {\n        rec->f48 = 1;\n    }\n",
      "reads the local `v`, which is never set"),
     ("    rec->f40 = rec->f44;\n", "calls no ps1-split macro"),
@@ -607,7 +607,7 @@ def test_split_unset_local_through_the_macro_and_an_alias_pass(tmp_path):
 def test_split_allows_byte_access_and_typed_views(tmp_path):
     # a byte read through a u8 cast, a typed sub-record pointer and a whole-record view are not split findings
     _split_repo(tmp_path, "    StgRec *v = (StgRec *)((u8 *)rec + 0x40);\n    u8 *b = (u8 *)&rec->f44;\n"
-                          "    rec->f40 = T_GET_WORD(rec->f44, rec->f46) + *(u8 *)(b + 1) + v->f40;\n")
+                          "    rec->f40 = T_GET_WORD(rec->f44, rec->f46) + *(u8 *)(b + 1) + v->f40;\n    g((SVECTOR *)&rec->f44);\n")
     r = _check(tmp_path)
     assert r.returncode == 0, r.stdout + r.stderr
 
