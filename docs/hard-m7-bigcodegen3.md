@@ -47,7 +47,7 @@ The region-restricted local runs completed 30,536 iterations on the renderer and
 ## Further source trials
 
 - Brush bookkeeping and split emission were compared over 8192 generated scenes using the real GTE. The scratch UBSan differential checked 49,207 observations against the earlier body with PS1 shifts and checked extents. The trial drew 2304 scenes and exceeded three standard packets in 1408. A 165-line trial moved a scratch address calculation earlier solely to influence scheduling and was refused under R3.
-- Two typed collision tails measured 125 lines / 2725 / 1824 bytes and 128 / 2660 / 1820. Both independently passed the 21,584-check scratch UBSan fixture. They remain post-commit scratch alternatives for the FUNCTIONAL row.
+- Two typed collision tails measured 125 lines / 2725 / 1824 bytes and 128 / 2660 / 1820. Both independently passed the 21,584-check scratch UBSan fixture. m7-bigcodegen3b kept the 128-line form in the FUNCTIONAL collision walk, down from 138 lines / 2835 / 1824 bytes and at the expected 1820 bytes. The typed records retain the PS1 address conversions and the per-part type read. The rebuilt native fixture passed 21,584 checks.
 - The CD loader kept 237 lines / 3890 / 3232 bytes. Using the common ring word view measured 242 / 3920 / 3232. A directly scaled type-8 sequence slot gave 241 / 3200 / 3236.
 - In the stage trigger, retaining both coordinate caches gave 195 / 1430 / 2248 at the current linked address. Caching only X gave 204 / 1180 / 2252, and only Z 200 / 1295 / 2252. Coordinate differences and guard arrangements failed to improve the kept line metric.
 

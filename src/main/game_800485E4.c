@@ -1573,7 +1573,8 @@ s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, void *tab) {
  * from 237 differing lines, score 8,243 to 168 lines, 1,824 bytes, score 5,278 (tools/diff.py --nonmatching): the passes and the cells as the asm's gotos (a cell loop
  * written as a for or a do-while 1,844 bytes, 5,965), `flag ^ 0x8000` once per pass, the part's top read at part + 2, the adjustment written out plainly (in one block
  * with its reads first 5,588). The residue: cc1 keeps the addresses of 0xC2, 0xD2 and 0xC4 in registers across the function (the asm builds each access from lui; y read
- * at each test, the deltas as s16 or the cell and tile declared at the top: no change). */
+ * at each test, the deltas as s16 or the cell and tile declared at the top: no change). m7-bigcodegen3b: typed cell, chain, box and part records
+ * bring the linked comparison from 138 to 128 differing lines (score 2835 to 2660) and from 1824 to the expected 1820 B. */
 /* The collision move of an actor: pushes the working position (the 8 bytes at `pos` copied to scratchpad 0xC0, x y z) out of the floor, ceiling and
  * boxes of the cells around it (Map_cells_around_point lists them; the target position `dst` is copied to 0xC8 and the byte `mode` to 0xF6). A pass visits the cells
  * from the last listed to the first: a cell with a height tile (tile <= 0, only the cell Map_cell_index names for the point) lowers y to the
@@ -1594,6 +1595,14 @@ s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, void *tab) {
 #define B6_ABS(x) ((x) < 0 ? -(x) : (x))
 
 s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
+    typedef struct { u16 x, y, z, flags; u32 chain; } Cell;
+    typedef struct { u32 tag, normal, alternate; } Chain;
+    typedef struct { u16 x0, x1, z0, z1; u32 parts; s32 count; } Box;
+    typedef struct { u16 y0, y1, type, flags; } Part;
+    PS1_LAYOUT(Cell, 12);
+    PS1_LAYOUT(Chain, 12);
+    PS1_LAYOUT(Box, 16);
+    PS1_LAYOUT(Part, 8);
     u16 org[3];
     s16 box[6];
     s32 pass = 0;
@@ -1674,29 +1683,30 @@ retry: /* a pass over the cells; after a hit the corrections move on and the nex
                         }
                     }
                 } else {
-                    u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
-                    u8 *ent = PS1_KUSEG_P(u8, *(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK); /* PS1-layout: the record's list at +8, the masked address read through KUSEG, as the asm */
+                    Cell *rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+                    Chain *chain = PS1_KUSEG_P(Chain, rec->chain & PSX_TAG_ADDR_MASK);
+                    Box *ent;
 
-                    if (*(u16 *)(rec + 6) & 0xFFF) {
-                        ent = PS1_P(u8, *(u32 *)(ent + 4));
+                    if (rec->flags & 0xFFF) {
+                        ent = PS1_P(Box, chain->normal);
                     } else {
-                        ent = PS1_P(u8, *(u32 *)(ent + 8));
+                        ent = PS1_P(Box, chain->alternate);
                     }
-                    org[0] = *(u16 *)(rec + 0);
-                    org[1] = *(u16 *)(rec + 2);
-                    org[2] = *(u16 *)(rec + 4);
-                    if (*(u32 *)(ent + 8) != 0) {
+                    org[0] = rec->x;
+                    org[1] = rec->y;
+                    org[2] = rec->z;
+                    if (ent->parts != 0) {
                         do {
-                            u8 *part;
-                            u16 type;
+                            Part *part;
+                            u32 type;
                             s32 res;
 
-                            box[0] = org[0] + *(u16 *)(ent + 0);
-                            box[1] = org[0] + *(u16 *)(ent + 2);
-                            box[2] = org[2] + *(u16 *)(ent + 4);
-                            box[3] = org[2] + *(u16 *)(ent + 6);
-                            part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout: the box entry's part list at +8 */
-                            type = *(u16 *)(part + 4); /* PS1-layout: a part record's type at +4 */
+                            box[0] = org[0] + ent->x0;
+                            box[1] = org[0] + ent->x1;
+                            box[2] = org[2] + ent->z0;
+                            box[3] = org[2] + ent->z1;
+                            part = PS1_P(Part, ent->parts);
+                            type = part->type;
                             if (type >= 0x100) {
                                 moved = 0;
                             } else {
@@ -1704,25 +1714,23 @@ retry: /* a pass over the cells; after a hit the corrections move on and the nex
                                 if (res == 0) {
                                     moved = 0;
                                 } else {
-                                    u8 *q = part + 4;
-                                    s32 cnt = *(s32 *)(ent + 0xC);
+                                    s32 cnt = ent->count;
 
                                     do {
-                                        if (!((*(u16 *)(q + 2) & skip) & 0x8000)) { /* PS1-layout: a sub-part's flags at +6 */
-                                            box[4] = org[1] + *(u16 *)(part + 0);
-                                            box[5] = org[1] + *(u16 *)(part + 2); /* PS1-layout */
-                                            moved = func_8004BDC8(box, *(u16 *)q, res);
+                                        if (!((part->flags & skip) & 0x8000)) {
+                                            box[4] = org[1] + part->y0;
+                                            box[5] = org[1] + part->y1;
+                                            moved = func_8004BDC8(box, part->type, res);
                                             if (moved != 0) {
                                                 goto adjust;
                                             }
                                         }
-                                        part += 8; /* PS1-layout */
-                                        q += 8; /* PS1-layout */
+                                        part++;
                                     } while (--cnt != 0);
                                 }
                             }
-                            ent += 0x10;
-                        } while (*(u32 *)(ent + 8) != 0);
+                            ent++;
+                        } while (ent->parts != 0);
                     }
                 }
             }
