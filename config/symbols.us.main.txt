@@ -347,3 +347,6 @@ Moji_cmd_E6_build_stock_choices = 0x80059B44; // type:func
 Moji_draw_CD_write_number_glyphs = 0x80057E50; // type:func
 Moji_cmd_E2_answer_branch = 0x80059728; // type:func
 Hud_draw_stage_health_bar = 0x8005D0FC; // type:func
+Start_step_choice_menu = 0x8005F210; // type:func
+Start_choice_open_support = 0x8005FBB4; // type:func
+Start_choice_find_support_destination = 0x8005FDE4; // type:func

@@ -224,16 +224,14 @@ extern u8 D_80098B2E; /* the byte at +2 of the START screen's answer halfword pa
 void Start_choice_refill_life(u32 *state_word);
 void Start_choice_toggle_setting(u32 *state_word);
 void func_8005FAE4(u32 *state_word);
-void func_8005FBB4(u32 *state_word);
+void Start_choice_open_support(u32 *state_word);
 void func_8005FFBC(u32 *state_word);
 
-/* A step of the START screen (L2 then CROSS; a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1),
- * Cd_enqueue_6(0xCC)), 1 starts the file 0x16 once the CD queue is idle with message 0x19 and the screen effect 0x20002, 2 waits for an answer (D_80098A58 bit 30: the byte D_80098B2E is stored at
- * byte 4 and the step goes to 3; with no answer Start_cancel_check non-zero clears the state word, else Start_choice_cycle runs), 3 handles the choice in byte 4 (0 Start_choice_refill_life, 1 to 4 Start_choice_toggle_setting,
- * 5 to 13 func_8005FAE4 with the code 0x45 (5), 0x46 (6 to 8) or 0x47 (9 to 11 and 13) in byte 5, 12 func_8005FBB4, 14 to 17 func_8005FFBC, any other choice nothing). Always returns 0. The
- * screen is not identified, so the name stays. */
-s32 func_8005F210(u32 *state_word) {
-    s32 code;
+/* Runs the START choice menu entered with L2 and CROSS. Queues the menu, waits for a text answer
+ * while allowing cancel, then sends the selected entry to its handler. Byte 1 is the menu step
+ * and byte 4 holds the selected entry. */
+s32 Start_step_choice_menu(u32 *state_word) {
+    s32 message;
 
     switch ((s8)ST(1)) {
     case 0:
@@ -274,26 +272,26 @@ choice:
         case 4:
             Start_choice_toggle_setting(state_word);
             return 0;
-        /* codegen: the three arms that call func_8005FAE4 share one tail (`code` into ST(5), then the call and the return); direct stores and calls in each arm differ by 20 lines (score 410) */
+        /* codegen: the three arms that call func_8005FAE4 share one tail (`message` into ST(5), then the call and the return); direct stores and calls in each arm differ by 20 lines (score 410) */
         case 5:
-            code = 0x45;
+            message = 0x45;
             goto code_set;
         case 6:
         case 7:
         case 8:
-            code = 0x46;
+            message = 0x46;
             goto code_set;
         case 9:
         case 10:
         case 11:
         case 13:
-            code = 0x47;
+            message = 0x47;
 code_set:
-            ST(5) = code;
+            ST(5) = message;
             func_8005FAE4(state_word);
             return 0;
         case 12:
-            func_8005FBB4(state_word);
+            Start_choice_open_support(state_word);
             return 0;
         case 14:
         case 15:
@@ -364,7 +362,7 @@ extern u8 D_800B531B[]; /* modes 10 (mask 0x02) and 11 (mask 0x01) */
 extern s8 D_800B531C[]; /* mode 12's byte */
 extern u8 Start_choice_flag_offsets[]; /* a byte table: the scene flag base (the flag is +0x520) of each choice */
 
-/* The choice handler of func_8005F210 for the choices 1 to 4 (the four player settings; its own step in byte 2): 0 asks the scene flag 0x520 + Start_choice_flag_offsets[choice] (Sce_flag_test): clear sounds the
+/* The choice handler of Start_step_choice_menu for the choices 1 to 4 (the four player settings; its own step in byte 2): 0 asks the scene flag 0x520 + Start_choice_flag_offsets[choice] (Sce_flag_test): clear sounds the
  * error cue 0x83 and goes on by 2; set opens the START_TEXT message that tells the setting (choice 1 D_800B531A: 0x32 off, 0x33 on; 2 bit 1 of D_800B531B: 0x38, 0x39; 3 bit 0 of D_800B531B: 0x34, 0x35;
  * 4 D_800B531C: 0x48, 0x49) and goes on by 1. Step 1, when a window has an answer (D_80098A58 bit 30; with the low byte zero) turns the setting round with a message (choice 1 toggles D_800B531A with
  * 0x3C / 0x3D, 2 bit 1 of D_800B531B with 0x3E / 0x3F, 3 bit 0 of D_800B531B with 0x36 / 0x37, 4 clears D_800B531C with 0x4B or sets it from the sum of the scene flags 0x53A..0x53C with 0x4A) and
@@ -494,7 +492,7 @@ void func_8005F9E8(u32 *state_word) {
 }
 
 
-/* The choice handler of func_8005F210 for the choices 5 to 13 (byte 5 of the state word is the text entry the caller stored, byte 4 the choice): its own step (byte 2): 0 asks the scene flag
+/* The choice handler of Start_step_choice_menu for the choices 5 to 13 (byte 5 of the state word is the text entry the caller stored, byte 4 the choice): its own step (byte 2): 0 asks the scene flag
  * 0x520 + Start_choice_flag_offsets[choice] (Sce_flag_test): set sounds the accept cue 0x82 and opens the START_TEXT message of entry byte 5, clear sounds the error cue 0x83; then goes to 1, which waits
  * until the window's answer bit 27 of D_80098A58 is gone and sends the screen back to its sub-step 2. Returns nothing. */
 void func_8005FAE4(u32 *state_word) {
@@ -523,14 +521,12 @@ void func_80016D64(void);
 void func_80019C20(void);
 void func_8003B140(void);
 void func_8001B314(void);
-s32 func_8005FDE4(u8 *game);
+s32 Start_choice_find_support_destination(u8 *game);
 
-/* The choice handler of func_8005F210 for the choice 12 (its own step in byte 2): 0 asks the scene flag 0x520 + Start_choice_flag_offsets[choice] (Sce_flag_test): set sounds the accept cue 0x82 and opens the
- * START_TEXT message 0x4C and goes on by 1, clear sounds the error cue 0x83 and sends the screen back to its sub-step 2. Step 1 runs func_8005FDE4 on Game_work and opens the message 0x4D (result 0,
- * goes on by 2), 0x4E (1) or 0x4F (2) and goes on by 1. Step 2 waits until the window's answer bit 27 of D_80098A58 is gone and sends the screen back to its sub-step 2. Step 3 waits the same,
- * then runs func_8003B140, copies Game_work's bytes +0x79 and +0x7A to +0x50 and +0x51, calls func_80017C30(0x17) and func_8001D854(0x10) and goes on by 1. Step 4 leaves the screen: func_80016D64,
- * func_8001B33C, func_8001B314, bit 11 of D_80098958 set, func_80019C20, Stage_main_step, func_8001F3C8, and Game_work's state becomes 5, sub-state 2. Returns nothing. */
-void func_8005FBB4(u32 *state_word) {
+/* START choice 12 opens the support screen when the unlock flag and destination allow it.
+ * Replies use START_TEXT entries 0x4C to 0x4F. On acceptance, save the old stage choices,
+ * install the destination stage and area, then enter Support_screen_state at sub-step 2. */
+void Start_choice_open_support(u32 *state_word) {
     u8 *game = (u8 *)D_800C1B10; /* PS1-layout: Game_work as bytes */
 
     switch ((s8)ST(2)) {
@@ -546,7 +542,7 @@ void func_8005FBB4(u32 *state_word) {
         }
         break;
     case 1:
-        switch (func_8005FDE4(game)) {
+        switch (Start_choice_find_support_destination(game)) {
         case 0:
             func_8005382C(0, START_TEXT, 0x4D);
             ST(2) += 2;
@@ -591,11 +587,11 @@ void func_8005FBB4(u32 *state_word) {
     }
 }
 
-/* Which message the choice 12 opens (func_8005FBB4, step 1), from Game_work: 2 (nothing to say) while the byte +0x78 is 0; otherwise the byte +0x50, less 3, picks a case: it asks a scene flag
- * (0x318, 0x319, 0x31A, 0x31B, 0x31C, 0x31F, 0x31D), some also want a range of the byte +0x51, and when they hold the bytes +0x79 / +0x7A get a pair (3 or 0x1B / 1, 5 / 0, 6 / 0, 8 / 0, 0xC / 0,
- * 0x12 / 0, 0x19 / 3) and the result is 0; a failed ask returns 2, a value of +0x50 outside the listed ones returns 1. */
-s32 func_8005FDE4(u8 *game) {
-    s32 ret; /* codegen: the 0 is set before the stores, so each case keeps its own `move v0,zero` and only the two byte stores are cross-jumped into one tail */
+/* Checks for an active support car and a destination allowed by the current stage, area and flags.
+ * On success, writes the destination stage and area at Game_work +0x79 and +0x7A and returns 0.
+ * Returns 1 for an unlisted stage and 2 when the car or a destination is unavailable. */
+s32 Start_choice_find_support_destination(u8 *game) {
+    s32 result; /* codegen: the 0 is set before the stores, so each case keeps its own `move v0,zero` and only the two byte stores are cross-jumped into one tail */
 
     if (((s8 *)game)[0x78] == 0) { /* PS1-layout: Game_work bytes */
         return 2;
@@ -615,50 +611,50 @@ s32 func_8005FDE4(u8 *game) {
         return 2;
     case 2:
         if (Sce_flag_test(0x319) != 0) {
-            ret = 0;
+            result = 0;
             game[0x79] = 5; /* PS1-layout */
             game[0x7A] = 0; /* PS1-layout */
-            return ret;
+            return result;
         }
         return 2;
     case 3:
         if (Sce_flag_test(0x31A) != 0) {
-            ret = 0;
+            result = 0;
             game[0x79] = 6; /* PS1-layout */
             game[0x7A] = 0; /* PS1-layout */
-            return ret;
+            return result;
         }
         return 2;
     case 5:
         if (Sce_flag_test(0x31B) != 0 && (((s8 *)game)[0x51] < 3 || ((s8 *)game)[0x51] == 5)) { /* PS1-layout */
-            ret = 0;
+            result = 0;
             game[0x79] = 8; /* PS1-layout */
             game[0x7A] = 0; /* PS1-layout */
-            return ret;
+            return result;
         }
         return 2;
     case 9:
         if (Sce_flag_test(0x31C) != 0 && ((s8 *)game)[0x51] == 0) { /* PS1-layout */
-            ret = 0;
+            result = 0;
             game[0x79] = 0xC; /* PS1-layout */
             game[0x7A] = 0; /* PS1-layout */
-            return ret;
+            return result;
         }
         return 2;
     case 12:
         if (Sce_flag_test(0x31A) != 0) {
-            ret = 0;
+            result = 0;
             game[0x79] = 6; /* PS1-layout */
             game[0x7A] = 0; /* PS1-layout */
-            return ret;
+            return result;
         }
         return 2;
     case 15:
         if (Sce_flag_test(0x31F) != 0) {
-            ret = 0;
+            result = 0;
             game[0x79] = 0x12; /* PS1-layout */
             game[0x7A] = 0; /* PS1-layout */
-            return ret;
+            return result;
         }
         return 2;
     case 22:
@@ -673,7 +669,7 @@ s32 func_8005FDE4(u8 *game) {
     }
 }
 
-/* The choice handler of func_8005F210 for the choices 14 to 17 (its own step in byte 2): 0 asks the three scene flags 0x520 + Start_choice_flag_offsets[choice] and the two after it (Sce_flag_test): any set sounds the
+/* The choice handler of Start_step_choice_menu for the choices 14 to 17 (its own step in byte 2): 0 asks the three scene flags 0x520 + Start_choice_flag_offsets[choice] and the two after it (Sce_flag_test): any set sounds the
  * accept cue 0x82 and opens the START_TEXT message 0x47, none sounds the error cue 0x83; goes on by 1. Step 1 waits until the window's answer bit 27 of D_80098A58 is gone and sends the screen
  * back to its sub-step 2. Returns nothing. */
 void func_8005FFBC(u32 *state_word) {

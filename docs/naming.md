@@ -1097,7 +1097,7 @@ Seven functions got their comments and readable locals; none of the effects is i
 | `0x8002BD48` | `Stg_model_draw_sequential_colours` | func | Behaviour (m7-mainname1 r1). Slot 6 in `D_800898D0`. Projects the model position, selects a list by depth, builds the camera-relative matrix and calls `func_8002C0C4`; the drawer scales colours read in primitive order. |
 | `0x8002C0C4` | `Stg_model_draw_flat_colours` (proposed; kept) | func (proposed) | behaviour: the twin of `func_8002B644` (proposed `Stg_model_draw_gouraud`) that reads its colour table in order and uses the constant codes 0x36 / 0x3E |
 | `0x8003F7F0` | same | func | kept: the standing actor's action chooser, the second one next to `func_8003F5D8` |
-| `0x8005F210` | same | func | kept: a step of a START sub-screen (L2 then CROSS); the screen is not identified |
+| `0x8005F210` | `Start_step_choice_menu` | func | Behaviour (m7-mainname1 r1). D_8008DBB0[3] via func_8005EC34; opens START_TEXT 0x19, handles cancel or records the answer and dispatches choices 0 through 17. |
 | `0x80043340` | same | func | kept: adds an amount to a player record's halfword +0x6E, capped at +0xB0; probably the life, not confirmed |
 
 ### The stops of m7-userpath45 (m7-userpath45 r1, 2026-10-16)
@@ -1150,7 +1150,7 @@ Nine functions got their comments and readable locals; none is renamed (the stag
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `0x8005FDE4` | same | func | kept: picks the message of the START choice 12 from `Game_work` (+0x78, +0x50, +0x51) and sets the +0x79 / +0x7A pairs; the meaning of the pairs is not identified |
+| `0x8005FDE4` | `Start_choice_find_support_destination` | func | Behaviour (m7-mainname1 r1). Start_choice_open_support consumes Game_work +0x79/+0x7A on success. The active/parked car triple is documented in docs/playthrough/3-clozer.md; flags 0x318 through 0x31F also drive Support_roll_car_menu. |
 | `0x8003B360` | same | func | kept: the choice (0..3) recorded for a stage window record in the bitmap `D_800BD3B8`; "stage window" is the working name of the comment, not a Capcom name |
 | `0x8003B540` | same | func | kept: FUNCTIONAL; the setter of that choice (`Stage_choice_set` proposed in m7-solsw2, below) |
 | `0x8003B8B0`, `0x8003BA58` | same | func | kept: arm a stage-window record from a word counter for the scene flags `flag`..`flag + 6` (stage 5) / 0x243, 0x23D (stage 6) |
@@ -1168,7 +1168,7 @@ Six functions got their comments and readable locals; one is renamed by its opco
 | `0x8005F608` | `Start_choice_toggle_setting` | func | Behaviour (m7-mainname1 r1). START choices 1 to 4 in `func_8005F210`: queries the scene flag for the chosen player setting, displays its state, then changes it after a confirmed reply and waits for the window to close. |
 | `0x8008DAF4` | `Start_choice_flag_offsets` | data | Behaviour (m7-mainname1 r1). Indexed by the START choice byte in `game_8005ECE0.c`. The handlers add each entry to 0x520 for `Sce_flag_test`; choices 14 to 17 test the next two flags as well. |
 | `0x8005FFBC` | same | func | kept: the handler for the choices 14 to 17 (three scene flags, message 0x47) |
-| `0x8005FBB4` | same | func | kept: the handler for the choice 12 (scene flag 0x53D, `func_8005FDE4`'s answer picks the message, then `Game_work` state 5 sub 2) |
+| `0x8005FBB4` | `Start_choice_open_support` | func | Behaviour (m7-mainname1 r1). Start_step_choice_menu choice 12 copies the selected stage and area into Game_work +0x50 and +0x51 and enters Support_screen_state (mode 5) at sub-step 2. |
 | `0x8005B98C` | `Moji_sub_08_frame_open_close` (proposed; the name `func_8005B98C` kept: it calls `func_8005A874`) | func (proposed) | behaviour: FUNCTIONAL; entry 8 of `D_8008AAC0` (`0x8008AAE0 - 0x8008AAC0 = 0x20`), the same asm as entry 0 (`func_8005A874`, proposed `Moji_sub_00_frame_open_close`): the window frame's open / close animation step; rename both when `func_8005A874` matches |
 
 ### The START-screen and play-path stops of m7-userpath43 (m7-userpath43 r1, 2026-10-15)
