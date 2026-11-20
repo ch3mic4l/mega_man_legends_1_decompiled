@@ -1986,3 +1986,36 @@ def test_d17_ps1_split_pair_store_macros_set_their_field_arguments():
     body = ("    StgPos p;\n\n    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, p.y);\n    STG_SET_HALF_PAIR(p.x, p.y, 1, 2);")
     hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
     assert any("reads `p.x`" in h[3] for h in hits), hits
+
+
+def test_d17_pair_store_value_argument_reads_its_destination_unset():
+    # m7-ps1split2fix r1 (review finding 4): a pair store's field arguments are its destinations, but the store takes effect at the
+    # end of the call: a value argument of the same call that reads a destination field reads it unset (either arm)
+    body = ("    StgPos p;\n\n    PS1_SET_HALF_PAIR_WORD(p.x, p.y, p.x);\n"
+            "    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, p.y);")
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert any("reads `p.x`" in h[3] for h in hits), hits
+    # the same through the four-argument stage alias
+    body = ("    StgPos p;\n\n    STG_SET_HALF_PAIR(p.x, p.y, 1, p.y);\n"
+            "    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, p.y);")
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert any("reads `p.y`" in h[3] for h in hits), hits
+
+
+def test_d17_pair_store_valid_value_sets_its_destinations():
+    # the valid twin: a value that reads no destination; the fields count as set from the end of the call on, so the later
+    # registered read is clean, and a value read of an earlier-set field is clean too
+    body = ("    StgPos p;\n\n    PS1_SET_HALF_PAIR_WORD(p.x, p.y, 0x10);\n    STG_SET_HALF_PAIR(p.z, p.w, p.x, 0);\n"
+            "    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, p.y) + p.z;")
+    assert [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"] == []
+
+
+def test_d17_matrix_pad_word_sets_only_m22():
+    # PS1_SET_MATRIX_PAD_WORD takes the whole MATRIX (review finding 3) and sets its m[2][2] (plus the padding no C names)
+    body = ("    MATRIX m;\n\n    PS1_SET_HALF_PAIR_WORD(m.m[0][0], m.m[0][1], 0x1000);\n    PS1_SET_MATRIX_PAD_WORD(m, 0x1000);\n"
+            "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + m.m[2][2] + m.m[0][0];")
+    assert [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"] == []
+    body = ("    MATRIX m;\n\n    PS1_SET_MATRIX_PAD_WORD(m, 0x1000);\n"
+            "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + m.m[1][1];")
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert any("reads `m.m[1][1]`" in h[3] for h in hits), hits
