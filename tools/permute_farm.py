@@ -228,6 +228,7 @@ class Run:
         self.keep = False                   # the job ended but its results could not be fetched: the run folders stay for `--collect`
         self.job = None                     # the id of the job this run submitted last (rescue() after a signal)
         self.kept_done = False              # a signal came after that job ended `done` and its result could not be fetched: the folders stay
+        self.rescued = False                # rescue() ran (a signal) without fetching a result: cleanup() reads the job's final state again before it deletes anything
         self.where = a.where                # what the submit says (`any`, `nfs`, `local`); `any` becomes `nfs` when the node cannot be used
         self.node = None                    # the ff.Node whose copy of the folder this run uses (None: the lab machines only)
         self.node_cwd = self.node_tool = None
@@ -477,6 +478,7 @@ class Run:
         by cleanup() as before), and when no job was submitted."""
         if not self.job:
             return None
+        self.rescued = True
         remotes = [self.rem] + ([self.node.rem] if self.node else [])
         was = [r.cancellable for r in remotes]
         for r in remotes:
@@ -495,6 +497,7 @@ class Run:
             except ff.FarmError:
                 got = {}
             if "job.txt" in got:
+                self.rescued = False            # settled: the result is here, the run folders go as on any end
                 self.say(f"interrupted after job {self.job} ended done: its result was fetched")
                 return got
             self.keep = self.kept_done = True
@@ -503,6 +506,23 @@ class Run:
         finally:
             for r, c in zip(remotes, was):
                 r.cancellable = c
+
+    def final_state(self):
+        """After a signal whose rescue() found the job still active (or ended another way): the job may have ended `done` since that read (it finished
+        before cleanup()'s cancel reached it, so that cancel had nothing to do). Its state is read again here, after the cancel and before anything is
+        deleted: `done`, a record that cannot be read, an active state or a job the records no longer show keep the run folders for `--collect` (`kept_done`); only a job
+        the farm shows ended another way (cancelled, failed, lost) lets cleanup() delete them."""
+        try:
+            rec = self.record(self.job)
+        except ff.FarmError as e:
+            self.keep = self.kept_done = True
+            self.say(f"interrupted; job {self.job}'s final state cannot be read ({e}): its run folder stays for `--collect`: {collect_line(self.a, self.job)}")
+            return
+        st = rec.get("state")
+        if st == "done" or not st or st in ff.FARM_ACTIVE:
+            self.keep = self.kept_done = True
+            why = {"done": "ended done after the signal", None: "is not in the farm's records"}.get(st or None, f"is still {st} by its record")
+            self.say(f"interrupted; job {self.job} {why}: its run folder stays for `--collect`: {collect_line(self.a, self.job)}")
 
     def cleanup(self):
         """Cancel this run's active job, delete the run folder, check it is gone. Returns a list of problems."""
@@ -526,6 +546,8 @@ class Run:
                         problems.append(f"job still active: {', '.join(still)}")
             except ff.FarmError as e:
                 problems.append(f"cannot list or cancel this run's job: {e}")
+            if self.rescued and not self.keep and not problems:
+                self.final_state()
             if self.keep and not problems:
                 pass
             elif self.created:
@@ -625,9 +647,10 @@ class Run:
         self.stage()
         mem = a.mem
         job = self.job = self.submit(1, mem)
-        self.note_job(job, 1)
+        # the id goes out first (the sweep's ledger reads it from this line): note_job() is a remote call a signal can cut short
         self.say(f"job {job} submitted ({a.cores} cores, {mem}, {self.seconds} s); waiting")
         self.say(f"collect it later, even if this client is gone: {collect_line(a, job)}")
+        self.note_job(job, 1)
         rc = self.wait(job)
         rec = self.record(job)
         if rc != 0 or rec.get("state") not in ("done", None):
@@ -644,8 +667,8 @@ class Run:
             if self.hard_end - time.monotonic() < self.seconds:
                 raise ff.FarmError(f"job {job} {rec.get('state', 'ended')} ({reason[:100] or 'no reason'}) and the run budget has {max(0, int(self.hard_end - time.monotonic()))} s left, less than --time {self.seconds} s: no retry")
             job = self.job = self.submit(2, mem)
-            self.note_job(job, 2)
             self.say(f"resubmitted once: job {job}, {mem}; collect it later: {collect_line(a, job)}")
+            self.note_job(job, 2)
             if self.wait(job) != 0:
                 rec = self.record(job)
                 raise ff.FarmError(f"job {job} {rec.get('state', 'failed')} again: {str(rec.get('reason') or '')[:200]}")

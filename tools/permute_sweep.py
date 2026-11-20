@@ -26,10 +26,13 @@ Resumable: a rerun skips `done` rows and rows out of attempts. A `running` row f
 alive in its own session, is watched through its log until it ends; a client that is gone leaves its log: the result line decides, else the
 recorded job is collected (`permute_farm.py --collect JOB --out <result>`: `partial` = no job.txt yet, asked again while the farm shows the job
 active, settled from the partial package once it ended; gone and ended = `failed`, run again; exit 2, or a farm status that cannot be read = no
-answer: the job id stays, asked again, at most `--collect-tries` times). A client is known by its exact argv (`[gate] [nice -n 10] python CLIENT ...
---workdir ATTEMPT`, a relative `--workdir` of an older launcher resolved against the process's cwd) and this user's uid, never by a substring. A
-row recorded without its pid (the sweep died at the launch) has its gated client stopped (only that exact gate, pinned by its start time and a
-pidfd; other processes that name the folder are reported and left alone) and runs again in a new folder.
+answer: the job id stays, asked again, at most `--collect-tries` times). An adopted client is known by its argv (`[gate] [nice -n 10] python CLIENT
+... --workdir ATTEMPT`, CLIENT the sweep's client file by its real path, a relative CLIENT or `--workdir` of an older launcher resolved against the
+process's cwd), this user's uid and the (uid, start time) it had when adopted (a pid reused since is never polled as it nor signalled), never by a
+substring. A row recorded without its pid (the sweep died at the launch) has its gated client stopped only when its whole argv is the one this sweep
+builds for that row (the gate, nice, python, client, function and every option; pinned by its start time and a pidfd); other processes that name the
+folder, a gate with another function or other options among them, are reported in the row's note and left alone (a gate gives up on its own), and
+the row runs again in a new folder.
 
 Safe to stop: SIGINT/SIGTERM stops new launches and sends SIGTERM to every client (each cancels its own job and deletes its folders); a client
 that ends without a confirmed cleanup, or one adopted job, is cancelled here (`farm cancel --wait --timeout 60 ID`, then `farm status` must show
@@ -277,40 +280,54 @@ def workdir_arg(argv, cwd):
 PYTHON_RE = re.compile(r"^python[0-9.]*$")
 
 
-def launcher_matches(argv, cwd, work, client, gated):
-    """True when `argv` is exactly this sweep's launcher shape for the attempt folder `work`, element by element: [`sh -c GATE sh WORK/go N`]
-    [`nice -n 10`] `python CLIENT FUNC ... --workdir WORK ...`. `gated`: the gate prefix is required and CLIENT must be the sweep's `client` path
-    (a launch held at its gate: the unrecorded-launch recovery); else the prefixes are optional (the gate and nice exec the client in the same pid,
-    and a ledger from before the gate launched without one) and CLIENT's file name must be the client's."""
+def client_path(arg, cwd):
+    """The client script an argv names, as a real absolute path: a relative one (a launcher started with a relative `--client`) is resolved against the
+    process's own cwd. None when it is relative and no cwd is known."""
+    if not os.path.isabs(arg):
+        if not cwd:
+            return None
+        arg = os.path.join(cwd, arg)
+    return os.path.realpath(arg)
+
+
+def launcher_matches(argv, cwd, work, client, expected=None):
+    """True when `argv` is this sweep's launcher of the attempt folder `work`.
+    With `expected` (the unrecorded-launch recovery: a launch held at its gate): `argv` must equal `expected`, the whole argv this sweep builds for
+    that row (Sweep.launch_argv: the gate, its wait, nice, the python, the client, the function and every option), element by element; any
+    difference (another function, other options, another gate wait, another python) is not this launch.
+    Without it (adoption of a recorded pid): [`sh -c GATE sh WORK/go N`] [`nice -n 10`] `python CLIENT ... --workdir WORK ...`, the prefixes optional
+    (the gate and nice exec the client in the same pid, and a ledger from before the gate launched without one), CLIENT the sweep's `client` file
+    (its real path, a relative argv resolved against the process's cwd: never only its file name, so another checkout's client is not this one)."""
+    if expected is not None:
+        return list(argv) == [str(x) for x in expected]
     if argv[:4] == ["sh", "-c", GATE, "sh"]:
         if len(argv) < 6 or argv[4] != str(Path(work) / "go") or not argv[5].isdigit():
             return False
         argv = argv[6:]
-    elif gated:
-        return False
     if argv[:3] == ["nice", "-n", "10"]:
         argv = argv[3:]
     if len(argv) < 2 or not PYTHON_RE.match(Path(argv[0]).name):
         return False
-    if (argv[1] != str(client)) if gated else (Path(argv[1]).name != Path(client).name):
+    if client_path(argv[1], cwd) != os.path.realpath(str(client)):
         return False
     return workdir_arg(argv, cwd) == os.path.normpath(os.path.abspath(str(work)))
 
 
-def is_launcher(pid, work, client, gated=False):
+def is_launcher(pid, work, client, expected=None):
     """(uid, start time) of `pid` when it is this user's process and its argv is the launcher of `work` (launcher_matches), else None."""
     ident = proc_ident(pid)
     if ident is None or ident[0] != os.getuid():
         return None
     argv = proc_argv(pid)
-    if not argv or not launcher_matches(argv, proc_cwd(pid), work, client, gated):
+    if not argv or not launcher_matches(argv, proc_cwd(pid), work, client, expected):
         return None
     return ident if proc_ident(pid) == ident else None      # the same process from the first read to the last
 
 
-def find_launchers(work, client):
-    """([(pid, ident)], [(pid, why)]): the live processes held at the gate of the attempt folder `work` (is_launcher, gated), and the other processes
-    whose arguments name that folder (an editor, a shell, a diagnosis command, another user's process): those are reported, never signalled."""
+def find_launchers(work, client, expected):
+    """([(pid, ident)], [(pid, why)]): the live processes held at the gate of the attempt folder `work` whose whole argv is `expected` (is_launcher),
+    and the other processes whose arguments name that folder (an editor, a shell, a diagnosis command, another user's process, a gate of the same
+    folder with another function or other options): those are reported, never signalled."""
     hits, refused, w = [], [], str(work)
     for d in PROC.iterdir():
         if not d.name.isdigit() or int(d.name) == os.getpid():
@@ -319,7 +336,7 @@ def find_launchers(work, client):
         argv = proc_argv(pid)
         if not argv or not any(w in x for x in argv):
             continue
-        ident = is_launcher(pid, work, client, gated=True)
+        ident = is_launcher(pid, work, client, expected)
         if ident:
             hits.append((pid, ident))
             continue
@@ -349,11 +366,11 @@ def signal_pinned(pid, check, sig):
         os.close(fd)
 
 
-def stop_launcher(pid, ident, work, client, wait=5.0):
+def stop_launcher(pid, ident, work, client, expected, wait=5.0):
     """SIGTERM, then SIGKILL after `wait`, to a held launcher found by find_launchers: each signal only while `pid` is still the process `ident` pinned
-    with the same exact argv. True when it is gone (or the pid now holds another process), False when it could not be stopped."""
+    with the same exact argv `expected`. True when it is gone (or the pid now holds another process), False when it could not be stopped."""
     def same():
-        return is_launcher(pid, work, client, gated=True) == ident
+        return is_launcher(pid, work, client, expected) == ident
     for sig in (signal.SIGTERM, signal.SIGKILL):
         try:
             if not signal_pinned(pid, same, sig):
@@ -382,9 +399,10 @@ def job_ids(text):
 
 
 class Client:
-    def __init__(self, row, work, proc=None, pid=None, client=None):
+    def __init__(self, row, work, proc=None, pid=None, client=None, ident=None):
         self.row, self.work, self.proc, self.client = row, Path(work), proc, client
         self.pid = proc.pid if proc else int(pid)
+        self.ident = ident          # an adopted client: (uid, start time) when it was adopted; a pid that holds another process since is not it
         self.prepared = False
         self.started = False        # its job id is known (or it was adopted): out of the local preparation and the staging over ssh
         self.jobs = []
@@ -399,18 +417,22 @@ class Client:
         except OSError:
             return ""
 
+    def same(self):
+        """An adopted client is still the process adopted: its (uid, start time) and the launcher's argv (a reused pid is not, whatever it runs)."""
+        return self.ident is not None and is_launcher(self.pid, self.work, self.client) == self.ident
+
     def poll(self):
         """None while running, else the exit code (-1 for an adopted client: unknown)."""
         if self.proc:
             return self.proc.poll()
-        return None if is_launcher(self.pid, self.work, self.client) else -1
+        return None if self.same() else -1
 
     def term(self):
         try:
             if self.proc:
                 self.proc.send_signal(signal.SIGTERM)
-            else:                       # adopted: only while the pid is still that client (its exact argv), pinned by a pidfd
-                signal_pinned(self.pid, lambda: is_launcher(self.pid, self.work, self.client), signal.SIGTERM)
+            else:                       # adopted: only while the pid is still the process adopted (its identity and argv), pinned by a pidfd
+                signal_pinned(self.pid, self.same, signal.SIGTERM)
         except (ProcessLookupError, PermissionError, OSError):
             pass
 
@@ -471,19 +493,24 @@ class Sweep:
         self.ledger.set(row, state="running", pid="", work=w, job="", jobs="", start=now(), end="", score="", result="", note="launching", attempts=n)
         w.mkdir(parents=True)
         a = self.a
-        cmd = ["nice", "-n", "10", sys.executable, str(a.client), r["func"], "--unit", r["objunit"], "--time", a.time, "--deadline", str(int(a.deadline)),
-               "--cores", str(a.cores), "--mem", a.mem, "--where", a.where, "--workdir", str(w), "--remote", a.remote, "--ssh", a.ssh]
-        if a.queue_wait:
-            cmd += ["--queue-wait", str(int(a.queue_wait))]
-        gate = ["sh", "-c", GATE, "sh", str(w / "go"), str(max(1, int(a.gate_wait * 10)))]
         log = open(w / "client.log", "w")
         try:
-            p = subprocess.Popen(gate + cmd, cwd=self.root, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+            p = subprocess.Popen(self.launch_argv(row, w), cwd=self.root, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
         finally:
             log.close()
         self.clients[row] = Client(row, w, proc=p, client=a.client)
         self.record(row, p.pid)
         (w / "go").touch()
+
+    def launch_argv(self, row, w):
+        """The whole argv of a row's launch in the attempt folder `w`: the gate, then the client under nice. The unrecorded-launch recovery accepts
+        only a process with exactly this argv (launcher_matches), so a rerun with other options leaves an older gate alone (it gives up on its own)."""
+        r, a = self.ledger.rows[row], self.a
+        cmd = ["nice", "-n", "10", sys.executable, str(a.client), r["func"], "--unit", r["objunit"], "--time", a.time, "--deadline", str(int(a.deadline)),
+               "--cores", str(a.cores), "--mem", a.mem, "--where", a.where, "--workdir", str(w), "--remote", a.remote, "--ssh", a.ssh]
+        if a.queue_wait:
+            cmd += ["--queue-wait", str(int(a.queue_wait))]
+        return ["sh", "-c", GATE, "sh", str(w / "go"), str(max(1, int(a.gate_wait * 10)))] + cmd
 
     def record(self, row, pid):
         self.ledger.set(row, pid=pid, note="")
@@ -494,16 +521,18 @@ class Sweep:
             if r["state"] != "running":
                 continue
             w = self.rowwork(row)
-            if r["pid"] and is_launcher(r["pid"], w, self.a.client):
+            ident = is_launcher(r["pid"], w, self.a.client) if r["pid"] else None
+            if ident:
                 if r["work"]:
                     (w / "go").touch()          # its pid is recorded: release it if the sweep died before it did
-                self.clients[row] = Client(row, w, pid=r["pid"], client=self.a.client)
+                self.clients[row] = Client(row, w, pid=r["pid"], client=self.a.client, ident=ident)
                 self.clients[row].prepared = self.clients[row].started = True
                 say(f"{row}: adopted the running client {r['pid']}")
             elif not r["pid"] and r["work"] and not r["job"] and not (w / "go").exists():
                 # the sweep died between the process creation and its record: the client never passed the gate (no work done, no job)
-                held, refused = find_launchers(w, self.a.client)
-                left = [pid for pid, ident in held if not stop_launcher(pid, ident, w, self.a.client)]
+                want = self.launch_argv(row, w)
+                held, refused = find_launchers(w, self.a.client, want)
+                left = [pid for pid, ident in held if not stop_launcher(pid, ident, w, self.a.client, want)]
                 note = "launch interrupted before its pid was recorded" + (f"; gated pid(s) {left} could not be stopped (they give up at the gate)" if left else "")
                 if refused:
                     note += "; left alone (not the launcher): " + ", ".join(f"pid {pid} ({why})" for pid, why in refused)
