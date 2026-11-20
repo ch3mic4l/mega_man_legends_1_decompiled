@@ -3270,7 +3270,9 @@ u32 Actor_probe_reach_box(SeekRec *actor, u16 *object_pos, SVECTOR *rotation, u3
     s32 mid_x, mid_z;
     s32 min_x, max_x, min_z, max_z;
     s32 step, probe_distance, margin;
-    s16 center_x, center_y, center_z, axis; /* Reuse axis after each coordinate has passed its bounds. */
+    s32 center_x, center_y, center_z;
+    s16 axis; /* Reuse axis after each coordinate has passed its bounds. */
+    s16 probe_y, probe_z, probe_x;
 
     /* Convert to 16.16 before adding the box midpoint with word wrap. */
     object_origin.vx = (s16)object_pos[0] * 65536;
@@ -3282,6 +3284,7 @@ u32 Actor_probe_reach_box(SeekRec *actor, u16 *object_pos, SVECTOR *rotation, u3
     mid_x = (box->x0 + box->x1) / 2;
     min_x = box->x0 - mid_x;
     max_x = box->x1 - mid_x;
+    /* NEEDED: caching z0 changes 19 lines and caching z1 changes 16, each shrinking 604 B to 600 B. */
     mid_z = (box->z0 + box->z1) / 2;
     min_z = box->z0 - mid_z;
     max_z = box->z1 - mid_z;
@@ -3300,10 +3303,13 @@ u32 Actor_probe_reach_box(SeekRec *actor, u16 *object_pos, SVECTOR *rotation, u3
         rotated_pos[0] = center_x;
         rotated_pos[1] = center_y;
         rotated_pos[2] = center_z;
-        if (((axis = center_x) >= probe.vx - margin - max_x) && probe.vx + margin - min_x >= axis &&
-            ((axis = center_z) >= probe.vz - margin - max_z) && probe.vz + margin - min_z >= axis &&
-            ((axis = center_y) >= probe.vy - box->y1)) {
-            if (probe.vy - box->y0 >= axis) {
+        probe_y = probe.vy;
+        probe_z = probe.vz;
+        probe_x = probe.vx;
+        if (((axis = center_x) >= probe_x - margin - max_x) && probe_x + margin - min_x >= axis &&
+            ((axis = center_z) >= probe_z - margin - max_z) && probe_z + margin - min_z >= axis &&
+            ((axis = center_y) >= probe_y - box->y1)) {
+            if (probe_y - box->y0 >= axis) {
                 return func_80030374(actor->pos, rotated_pos);
             }
         }
