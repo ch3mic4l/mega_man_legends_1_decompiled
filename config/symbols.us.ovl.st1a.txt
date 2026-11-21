@@ -284,3 +284,5 @@ MainGate_wait_for_panel_motion = 0x80129648; // type:func
 MainGate_init_quad_actor_transform = 0x80124B18; // type:func
 MainGate_move_and_reattach_foe_part = 0x80123C00; // type:func
 MainGate_step_panel_row_motion = 0x80129670; // type:func
+MainGate_opening_cue_07_clear_linked_actor_flags = 0x8010158C; // type:func
+MainGate_opening_cue_21_step_linked_actor_z = 0x80101BF0; // type:func

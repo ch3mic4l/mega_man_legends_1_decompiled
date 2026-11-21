@@ -547,22 +547,22 @@ typedef struct {
 } MainGateOpeningCtl;
 PS1_LAYOUT(MainGateOpeningCtl, 0x54);
 
-/* When f10 == 0, clears mask 0x02 of the first byte of each object whose address is the word
- * at 0x24 + 4 * i, for i = 4 to 9. */
-void func_8010158C(StgRec *rec) {
-    MainGateOpeningCtl *ctl = (MainGateOpeningCtl *)rec;
-    s8 i; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
+/* On opening cue 07 entry, clears flag mask 0x02 on scene actors
+ * in link slots 4 through 9. */
+void MainGate_opening_cue_07_clear_linked_actor_flags(StgRec *scene) {
+    MainGateOpeningCtl *controller = (MainGateOpeningCtl *)scene;
+    s8 actor_index; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
     s32 mask;
 
-    if (ctl->f10 == 0) {
-        i = 4;
+    if (controller->f10 == 0) {
+        actor_index = 4;
         mask = ~2;
         do {
-            u8 *p = PS1_P(u8, ctl->links[i]);
+            u8 *actor_flags = PS1_P(u8, controller->links[actor_index]);
 
-            i++;
-            *p &= mask;
-        } while (i < 0xA);
+            actor_index++;
+            *actor_flags &= mask;
+        } while (actor_index < 0xA);
     }
 }
 
@@ -833,14 +833,14 @@ void MainGate_cue_20_spawn_flash_effect(StgRec *rec) {
     St1a_draw_screen_flash((s32)PS1_A(rec), 0);
 }
 
-/* On the StgMove at the word at +0x50, sets pos.z = (u16)(pos.z + 3) and fix.z = (u16)pos.z <<
- * 16. */
-void func_80101BF0(StgRec *rec) {
-    TitleCtl *ctl = (TitleCtl *)rec;
+/* Advances the actor at controller offset 0x50 by three units along Z.
+ * Updates both the integer and fixed-point position. */
+void MainGate_opening_cue_21_step_linked_actor_z(StgRec *scene) {
+    TitleCtl *controller = (TitleCtl *)scene;
     u16 next_z;
     StgMove *linked_motion;
 
-    linked_motion = PS1_P(StgMove, ctl->f50);
+    linked_motion = PS1_P(StgMove, controller->f50);
     next_z = linked_motion->pos.z + 3;
     linked_motion->pos.z = next_z;
     linked_motion->fix.z = (s32)((u32)next_z << 0x10);
