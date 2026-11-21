@@ -736,8 +736,8 @@ void St17_step_air_battle_hp_messages(StgRec *battle) {
  * records' formation slots and updates the linked record's count.
  * Signals completion with sound 0x183 when the count reaches zero. */
 s32 St17_update_air_battle_remaining_targets(StgRec *battle) {
-    s8 slot; /* signed-byte loop counter and count: widening either changes the code (86 and 12 lines); asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
-    s8 remaining;
+    s8 slot; /* The loop bound uses sll/sra by 24 to sign-extend the slot. Widening changes 94 lines (568 to 500 B). */
+    s8 remaining; /* The switch uses sll/sra by 24 to sign-extend the count. Widening changes 20 lines (568 to 560 B). */
     s32 formation_index;
     s32 defeated_mask;
 
@@ -777,9 +777,9 @@ s32 St17_update_air_battle_remaining_targets(StgRec *battle) {
         do {
             if (!((battle->f0C >> slot) & 1)) {
                 u32 *target_slot = &D_80122B54[slot];
-                StgRec *target = PS1_P(StgRec, *target_slot); /* the table entry is reloaded for each store; one pointer compiles differently */
-                if (*(s8 *)&target->f0F == 0) {
-                    target->f0D = formation_index;
+                StgRec *formation_target = PS1_P(StgRec, *target_slot); /* the table entry is reloaded for each store; one pointer compiles differently */
+                if (*(s8 *)&formation_target->f0F == 0) {
+                    formation_target->f0D = formation_index;
                     PS1_P(StgRec, *target_slot)->f0E = 2;
                     formation_index += 1;
                     PS1_P(StgRec, *target_slot)->f0F = 1;
