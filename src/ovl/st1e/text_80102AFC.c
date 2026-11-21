@@ -77,7 +77,7 @@ void Ending_start_actor_anim_02_at_3B(StgRec *arg0);
 void func_80101D44(StgRec *arg0);
 void func_80101D90(StgRec *arg0);
 void func_80101DDC(StgRec *arg0);
-void func_80101E28(StgRec *arg0);
+void Ending_step_actor_z_rotation(StgRec *actor);
 extern u32 D_80104A38[];
 void func_80101EA4(StgRec *h);
 void func_800334C4(StgRec *);

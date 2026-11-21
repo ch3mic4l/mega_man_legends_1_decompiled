@@ -1232,6 +1232,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle7 r1: src/ovl/st17/text_8011552C.c func_801170D4 only | in progress |
 | lane4 | m7-stgsingle7 r1: src/ovl/st17/text_8010C36C.c func_8010C994 and its point-work field declarations outside the adjacent farmhits callbacks | in progress |
 | lane4 | m7-stgsingle7 r1: src/ovl/st1e/text.c func_80101E28 and its declaration in text_80102AFC.c | in progress |
+| lane4 | m7-stgsingle7 r1: st14 80100D00 scene data load phase in text_80100D00.c | in progress |
 
 ## Coordination point: `game_80037534.c`
 
