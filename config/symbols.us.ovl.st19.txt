@@ -181,3 +181,4 @@ Stg_route_actor_step = 0x8010B158; // type:func
 Stg_homing_orb_init = 0x8010A0F8; // type:func
 Stg_homing_orb_grow = 0x8010A1EC; // type:func
 Stg_homing_orb_fly = 0x8010A298; // type:func
+Stg_homing_orb_fade = 0x8010A6D8; // type:func

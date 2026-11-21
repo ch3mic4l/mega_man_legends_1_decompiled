@@ -31,7 +31,7 @@ argument 540 B. What matched: four explicit calls, the height as an `s16` local 
 loop on an `s8` counter (the `for` form hoists `i - 1` into the delay slot of the pool-null test). The fragment's `pos` / `fix` words go through
 `StgMove` so the 12-byte `fix` argument of `func_8002FFC4` is a real object (extentlint).
 
-### 3. The 180 B family (`st0a:func_80110878`, copies in `st0b`, `st17`, `st19`)
+### 3. The 180 B family (`st0a:Stg_homing_orb_fade`, copies in `st0b`, `st17`, `st19`)
 
 Matched after a farm permuter run (10 min, 94,463 iterations) showed the right operand order: the colour word is
 `0x2E000000 | (c << 16) | ((g & 0xFF) << 8) | c` with `c` a `u8` and `g` an `s32` masked where it is used. As a `u8`, `g` makes gcc fold
