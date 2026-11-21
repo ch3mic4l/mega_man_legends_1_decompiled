@@ -399,7 +399,7 @@ void Nearobj_collide_pairs(void);
 void func_80037F60(void);
 void func_8005DCB4(void);
 void Scene_draw_step(void);
-void func_80023144(void);
+void Backdrop_draw_layers(void);
 void Actor_draw_all(void);
 void func_800175FC(void);
 void Model_draw_jointed_pools(void);
@@ -433,7 +433,7 @@ void Game_step_frame(void) {
     func_80037F60();
     func_8005DCB4();
     Scene_draw_step();
-    func_80023144();
+    Backdrop_draw_layers();
     Actor_draw_all();
     func_800175FC();
     Model_draw_jointed_pools();

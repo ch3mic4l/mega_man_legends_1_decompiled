@@ -160,16 +160,15 @@ extern s8 D_800B5224[];  /* a flag byte (outside the gp window) */
 extern u8 D_800986C0[];  /* the area func_800341BC links the new near-object record to */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: native test src/pc/functest/func_800441CC.c.
+/* FUNCTIONAL: native test src/pc/functest/StgFx_step_effect.c.
  * The kind switch's compare order, the D_800B5338 addressing and the distance registers still differ (m7-cgen1a: 37 lines, 576 / 592 B, score 1300). */
 /* The per-step handler of the stage effect record (the one StgFx_init_effect sets up): runs the record's own handler D_8008A214[+9], then, by the kind +0xE and
  * the flags +3 (read after the handler), starts a near-object effect at the record's position +0x38 with func_800341BC (the half of the halfword +0x3E as
  * its radius argument, the byte +1, the area D_800986C0, the colour word from the byte table D_80097DDC[+0xD]: the shape 0xA000 for flag 0x40, 0x4000 for kind
  * 1, 0xC000 otherwise, and for the kind-0 flags value 6 with +0xF zero the fixed word 0x31000000 instead of the table's), or, for the flags value 6 with +0xF
  * nonzero, only when the player (D_800B51C4..C8) is within half the halfword +0x3E of the position (the squared distance, unsigned) and D_800B5224 is zero: sets
- * bit 28 of D_800B5338 (the bits it had in the top byte stay), adds 0x20 (0x30 for +0xF == 2, 0x40 for 3) to its low 24 bits and ORs bit 24 in.
- * Proposed name: StgFx_step_effect. */
-void func_800441CC(u8 *rec) {
+ * bit 28 of D_800B5338 (the bits it had in the top byte stay), adds 0x20 (0x30 for +0xF == 2, 0x40 for 3) to its low 24 bits and ORs bit 24 in. */
+void StgFx_step_effect(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
     s32 color_or_increment;
     s32 dx, dy, dz, radius;
@@ -214,7 +213,7 @@ void func_800441CC(u8 *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800441CC);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", StgFx_step_effect);
 #endif
 
 extern s16 D_8008A1A8[]; /* 8-byte entries per f0D, the first of three tables 0x20 bytes apart: the limit of the default kind */

@@ -55,7 +55,7 @@ jobs: about 45 seconds.
 
 - **24/24 for 12 configurations:** cc1 2.7.2-psx, unsigned char, aspsx {2.56, 2.67, 2.77} × main-`-G`
   {16, 24, 32, 64}. The decision rule (adopt the leader if it matches at least 90%) is met with 100%.
-- **23/24 for six:** the same cc1, char and aspsx trio at `-G` 4 or 8. Only `func_80037440` fails
+- **23/24 for six:** the same cc1, char and aspsx trio at `-G` 4 or 8. Only `Actor_test_pool_room` fails
   there.
 - **21/24 for fifteen:** unsigned char at `-G0` (three aspsx versions), and signed char at
   `-G` 16–64 (three aspsx versions × four values). Signed char loses the three entries that separate
@@ -80,9 +80,9 @@ main, unsigned char) and vary one axis.
 
   | Alternative | main (of 10) | overlays (of 6) | logo (of 8) |
   |---|---|---|---|
-  | 2.6.3-psx | `func_800310cc`, `func_80030cf0`, `func_80037440` | `func_80106218`, `func_801d8e84` | `func_80012094` |
-  | 2.7.2-cdk | `func_8005ece0`, `func_8001fde4`, `func_8001dee4`, `func_8005d528`, `func_80037440` | 5 of 6 (all but `func_800d91fc`) | 7 of 8 (all but `func_80010ac4`) |
-  | 2.8.1-psx | `func_8005ece0`, `func_8001fde4`, `func_8001dee4`, `func_8005d528`, `func_80037440` | all 6 | all 8 |
+  | 2.6.3-psx | `func_800310cc`, `func_80030cf0`, `Actor_test_pool_room` | `func_80106218`, `func_801d8e84` | `func_80012094` |
+  | 2.7.2-cdk | `func_8005ece0`, `func_8001fde4`, `func_8001dee4`, `func_8005d528`, `Actor_test_pool_room` | 5 of 6 (all but `func_800d91fc`) | 7 of 8 (all but `func_80010ac4`) |
+  | 2.8.1-psx | `func_8005ece0`, `func_8001fde4`, `func_8001dee4`, `func_8005d528`, `Actor_test_pool_room` | all 6 | all 8 |
 
   Each of the three alternatives is excluded by at least one entry in each unit, so no unit needs a
   cc1 override. `func_8001fde4` (against 2.7.2-cdk) and `func_8005d528` (against 2.7.2-cdk and
@@ -105,7 +105,7 @@ main, unsigned char) and vary one axis.
 - *Measured, 2.34.* Excluded: 18 of 24 entries fail under it (6 of 10 main, 5 of 6 overlay, 7 of 8
   LOGO). maspsx models versions before 2.50 as expanding constant loads, which changes word counts.
 - *Measured, 2.56 vs 2.67 vs 2.77.* A tie: every corpus entry that matches under one matches under
-  all three. The one place the corpus could separate them would be `func_80037440` declared as a
+  all three. The one place the corpus could separate them would be `Actor_test_pool_room` declared as a
   `.comm` object (it then matches only under 2.77), but the binary does not say which linkage the
   original had, so that variant is recorded as an unscored note (§3).
 - *Measured, the main-EXE site at 0x8003545c* (a 0x84-byte function). It compares an unsigned value
@@ -119,15 +119,15 @@ main, unsigned char) and vary one axis.
 - *Interpretation.* Aspsx 2.56 is the only one of the three tied versions that produces that site,
   so 2.56 is chosen. Supporting context, not proof: every Psy-Q library that resolves a version is
   4.0 (`docs/psyq.md`), and the Mega Man X4 decompilation, which this project's toolchain follows, also
-  uses 2.56 (`docs/PLAN.md`). The choice also implies that `func_80037440`'s histogram buffer was not a
+  uses 2.56 (`docs/PLAN.md`). The choice also implies that `Actor_test_pool_room`'s histogram buffer was not a
   `.comm` object, since only aspsx 2.77 matches that linkage.
 
 ### -G for the main EXE
 
-- *Measured, 0/4/8 are out.* `func_80037440` reaches a 16-byte buffer through the global pointer; it
+- *Measured, 0/4/8 are out.* `Actor_test_pool_room` reaches a 16-byte buffer through the global pointer; it
   fails at `-G` 0, 4 and 8 and matches at 16, 24, 32 and 64. `-G0` additionally fails `func_8001ddc0`
   and `func_8001fde4` (small objects reached through the global pointer), three failures in all. Both
-  of the linkage models the binary allows for `func_80037440` give the same answer on this axis.
+  of the linkage models the binary allows for `Actor_test_pool_room` give the same answer on this axis.
 - *Measured, 16 and 24 are out.* Two spans of 32 bytes in `.sdata`, each a **minimum extent** (the
   declaration that contains it may be larger, which would only strengthen the bound):
   - 0x80097cd4: an initialized span read as eight consecutive words through one address-take, which
@@ -307,9 +307,9 @@ main, unsigned char) and vary one axis.
     = 413, data 42 + 30 + 4 = 76, sdata 28 in the first; the old entry said 415 bss), and the three globals both halves read (`D_80098934`, `D_800B5600`, `D_800B5320`) moved to `include/startscr.h`.
   - Mechanism: `units.main.files: {src/main/game_8005ECE0.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
   - Unblocked by the cut (not converted here): the START-screen group `Start_choice_list_step`, `Start_confirm_return_to_title`, `Start_buster_screen_step`, `func_80060618`.
-- *D1 amendment, 2026-10-18 (ninth): `src/main/game_8002C794.c` (`func_8002C794`..`Stage_reset_low_work`, six functions, 0x8002C794..0x8002D004) is compiled at `-G0`, the rest of main
+- *D1 amendment, 2026-10-18 (ninth): `src/main/game_8002C794.c` (`Shadow_queue_actor_unclamped`..`Stage_reset_low_work`, six functions, 0x8002C794..0x8002D004) is compiled at `-G0`, the rest of main
   stays `-G32` (provisional).* Approved by the user (the finding of m7-card-t9zl, put to them after it), adopted in m7-card-t9zm. Evidence, measured on the binary and the C:
-  - The shadow-record queue (`func_8002C794`, `func_8002C8CC`, `func_8002CA10` append a 12-byte record, `func_8002CB18` drains it into `Shadow_draw_queued_quad`) reads and writes the queue length
+  - The shadow-record queue (`Shadow_queue_actor_unclamped`, `func_8002C8CC`, `func_8002CA10` append a 12-byte record, `func_8002CB18` drains it into `Shadow_draw_queued_quad`) reads and writes the queue length
     `D_800987D8` by `lui`/`lw` (`lui at`/`sw`) per access, three times in each appender, where a scalar `extern s32` of a `-G32` file is `$gp`-relative and the `[]` form keeps one address
     register (`func_8002CA10`, the committed T9zl spelling with `QueueRec` fields: 49 differing lines, 236 bytes against 264, score 3227, at `-G32` and at `-G0` alike; its field-array respelling with
     the scalar count: 15 lines, 252 bytes against 264, score 375 at `-G32`, MATCH at `-G0`). `Stage_reset_low_work` (which clears the count and a second word) matches at `-G32` only with the `[]` form.
@@ -320,7 +320,7 @@ main, unsigned char) and vary one axis.
     in that mode the matching functions of the block show `i` lines of unresolved `%hi`/`%lo` names, not source differences), which stay at `-G32` here: a second block would need its own file on each
     side and its own approval.
   - The boundaries: none of the six functions (nor any function of 0x8002B000..0x80031418) has a `$gp` reference (`grep` of the asm), so the cut costs nothing. The block is the smallest
-    contiguous range that holds `func_8002CA10` with its siblings `func_8002C794`, `func_8002C8CC`, `func_8002CB18` (the same queue) and `Stage_reset_low_work` (matches at `-G0` with a plain extern);
+    contiguous range that holds `func_8002CA10` with its siblings `Shadow_queue_actor_unclamped`, `func_8002C8CC`, `func_8002CB18` (the same queue) and `Stage_reset_low_work` (matches at `-G0` with a plain extern);
     `Shadow_draw_queued_quad`, the drawer of a record, sits between them.
   - The cut is three files: `game_8001F23C.c` (up to 0x8002C794, `-G32`), `game_8002C794.c` (the block, `-G0`) and `game_8002D004.c` (0x8002D004..0x80031418, `-G32`, the rest of the original unit), named
     by their first function. `config/splat.us.main.yaml` has the code starts 0x1cf94 and 0x1d804 (no `.rodata` moved: the block and the tail have no rodata of their own; the jump tables are all earlier),
@@ -505,7 +505,7 @@ mechanism (below) and to enable the flag on no file; the loader file stays at th
   file-local common symbol, an initialized definition, or an `extern` defined elsewhere. An entry
   counts on an axis only if every linkage model the binary allows gives the same answer on that axis.
   Where the models disagree, the entry is scored on the axes where they agree and is neutral on the
-  rest. Example: `func_80037440` is scored as `static`, which matches at aspsx 2.56/2.67/2.77 ×
+  rest. Example: `Actor_test_pool_room` is scored as `static`, which matches at aspsx 2.56/2.67/2.77 ×
   `-G` 16–64 (24 of 224 configurations); as an external common symbol it matches only under aspsx 2.77
   (8 of 224), because maspsx allows a nonzero-offset global-pointer access into a common symbol only
   from aspsx 2.70. Both models agree that `-G` >= 16 and cc1 is 2.7.2-psx, so those are what it
@@ -577,7 +577,7 @@ the incomplete type, not an invented extent.
 |---|---|
 | `func_8001fde4` | status byte as a member of `Game_work` (0x800c1b10, 0x210) at +0x52 |
 | `func_8005d528` | three bytes as one anonymous object `D_800BBD81` (lowest address), incomplete array type, extent unknown; membership in `Moji_work` not established |
-| `func_80037440` | three globals as members of `Player_work` (0x800b51b0, 0x5f4) at +0x170, +0x4f7, +0x528 |
+| `Actor_test_pool_room` | three globals as members of `Player_work` (0x800b51b0, 0x5f4) at +0x170, +0x4f7, +0x528 |
 | `func_8005ece0`, `func_8001dee4` | one 32-bit and one 16-bit global, in no known aggregate: incomplete array types, extent unknown |
 
 All five match again at every `-G` they matched at before, at the leading cc1/aspsx/char. The 19 other
@@ -611,9 +611,9 @@ a nonzero `-G` through the unpatched maspsx, which is not a `-G0` build:
   `-G`. The models agree on everything but `-G`, so these two entries separate no `-G` value. The `-G0`
   exclusion (§2) comes from other entries.
 
-`func_80037440` gives identical results under every model tried, except the old three scalars, which
+`Actor_test_pool_room` gives identical results under every model tried, except the old three scalars, which
 now match nowhere. None of this touches the `-G` result: the leading configurations still tie at 24/24 (cc1 2.7.2-psx, unsigned char, aspsx
-2.56/2.67/2.77, `-G` 16/24/32/64), `-G0` is still three entries short, `func_80037440` still needs
+2.56/2.67/2.77, `-G` 16/24/32/64), `-G0` is still three entries short, `Actor_test_pool_room` still needs
 `-G` >= 16, and D1's `-G` >= 32 bound comes from the initialized `.sdata` definitions, not from these
 declarations.
 
@@ -624,7 +624,7 @@ how its function boundary was confirmed. Sources are our own C under `tools/comp
 
 | Unit | Entries (address, size in bytes; tag) |
 |---|---|
-| main (10) | `Title_reset_task_state` 12, `func_80050b68` 12 (leaf-arithmetic); `func_8005ece0` 188 (jump-table-switch); `func_800310cc` 204 (signed-division); `func_8001ddc0` 36, `func_8001fde4` 84 (gp-relative); `func_80030cf0` 64 (many-args); `func_8001dee4` 44 (loop); `func_8005d528` 76 (uchar-compare); `func_80037440` 244 (g-threshold) |
+| main (10) | `Title_reset_task_state` 12, `func_80050b68` 12 (leaf-arithmetic); `func_8005ece0` 188 (jump-table-switch); `func_800310cc` 204 (signed-division); `func_8001ddc0` 36, `func_8001fde4` 84 (gp-relative); `func_80030cf0` 64 (many-args); `func_8001dee4` 44 (loop); `func_8005d528` 76 (uchar-compare); `Actor_test_pool_room` 244 (g-threshold) |
 | overlays (6) | st00 `func_80106218` 212 (signed-division, struct-field); support `func_801d8e84` 228 and st17 `func_80100778` 176 (jump-table-switch); shl_0d `func_800d91fc` 92 (loop); st03 `func_8010a49c` 80 (uchar-compare); st1a `func_8012b440` 188 (many-args, struct-field) |
 | logo (8) | `func_80010c18` 40 (small-global); `func_800109f8` 204 (many-args); `func_80010ac4` 80 (struct-field); `func_80011680` 176 (loop); `func_800118cc` 116, `func_80012094` 324 (uchar-compare, small-global); `func_80010b14` 204 (struct-field, uchar-compare); `func_80011004` 224 (loop, small-global) |
 

@@ -248,7 +248,7 @@ site). Functions with the `0x00FFFFFF` and `0xFF000000` masks together: main 39 
 the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_marker_frame` is C (already `addPrim`).
 
 - **Main, linking into the small OT through `D_80098934`:** `Title_update_scene_frame`, `func_80015DB4` (the big OT's head into entry 4),
-  `func_80017B24`, `func_80018534`, `Load_screen_expand_ring`, `Load_screen_close_ring`, `Debug_draw_text`, `func_80023144`, `Effect_draw_radial_mesh`,
+  `func_80017B24`, `func_80018534`, `Load_screen_expand_ring`, `Load_screen_close_ring`, `Debug_draw_text`, `Backdrop_draw_layers`, `Effect_draw_radial_mesh`,
   `func_80053B40`, `Moji_draw_window_background`, `func_8005B5D8`, `func_8005D298`, `func_8005D39C`, `Map_view_draw_cells`, `Map_backdrop_draw`,
   `func_80061A2C`, `func_80061C50`, `func_80061E0C`, `func_80062118`, `func_80062368`, `func_800640F0`, `Fx_grid_draw`, `Scene_draw_color_overlay`.
 - **Main, 512-entry-OT path:** `Player_draw_prepare` (the splice into the big OT: GTE with the scratch matrix, no `0x3C`/`0x70`),
@@ -259,8 +259,8 @@ the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_m
 - **Main, link math plus scratch `0x3C`:** `Model_draw_entry_mode1`, `Mesh_draw_indexed_colours`. **Functions that only name scratch `0x3C` / `0x70` without both masks in the scan** (they may link by another form): `Tile_draw`, `Tile_draw_subdivided`,
   `Model_draw_entry_mode0`, `Model_draw_entry_mode2`, `Model_draw_entry_mode3`, `Model_draw_block_bounded`, `Model_draw_jointed_block`, `Model_draw_billboard`, `Mesh_draw_textured`, `Mesh_draw_colour_attributes`,
   `Mesh_draw_sequential_colours`, `Shadow_draw_queued_quad`, `func_8002D50C`, `func_8002D9A0`, `Model_block_draw`, `func_8002D464`, `func_8002D4B8`, `func_8005BCE4`.
-- **Main, link math through scratch `0x70` only, or with no recognised buffer word:** `Tile_split_quad`, `Model_split_quad`, `func_8002626C`
-  (scratch `0x70`), `func_8003A918`, `func_800441CC` (none).
+- **Main, link math through scratch `0x70` only, or with no recognised buffer word:** `Tile_split_quad`, `Model_split_quad`, `Model_split_quad_copy`
+  (scratch `0x70`), `func_8003A918`, `StgFx_step_effect` (none).
 - **Overlays (all `INCLUDE_ASM`):** st00 `80100614`; st01 `80100A70`; st02 `8010032C`, `8010469C`, `8010592C`; st05 `80102944`; st09
   `801174E0`; st0a `80101BB4`; st0b `80101110`, `80101E90`, `80117F30`; st0e `8010E424`; st11 `801090A8`; st14 `80112868`; st17
   `80114250`, `801189F0`, `80119A78`; st1a `801022DC`, `801025F4`, `80103B9C`, `80107110`, `8012AE60`; st1e `8010320C`; support

@@ -30,7 +30,7 @@ void __real_Nearobj_collide_pairs(void);
 void __real_func_80037F60(void);
 void __real_func_8005DCB4(void);
 void __real_Scene_draw_step(void);
-void __real_func_80023144(void);
+void __real_Backdrop_draw_layers(void);
 void __real_Actor_draw_all(void);
 void Game_step_frame(void);
 static u8 saved[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];
@@ -119,8 +119,8 @@ void __wrap_func_8005DCB4(void) {
 void __wrap_Scene_draw_step(void) {
     if (!ft_game_frame_call(19)) __real_Scene_draw_step();
 }
-void __wrap_func_80023144(void) {
-    if (!ft_game_frame_call(20)) __real_func_80023144();
+void __wrap_Backdrop_draw_layers(void) {
+    if (!ft_game_frame_call(20)) __real_Backdrop_draw_layers();
 }
 void __wrap_Actor_draw_all(void) {
     if (!ft_game_frame_call(21)) __real_Actor_draw_all();

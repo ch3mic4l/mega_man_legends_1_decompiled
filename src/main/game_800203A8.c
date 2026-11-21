@@ -1141,7 +1141,7 @@ typedef struct {
 } TitleRec;
 PS1_LAYOUT(TitleRec, 0x38);
 
-/* two halfwords copied as one 2-byte-aligned block (func_80023144's +0xC to +0x18) */
+/* two halfwords copied as one 2-byte-aligned block (Backdrop_draw_layers's +0xC to +0x18) */
 typedef struct {
     s16 x, y;
 } TitleXY;
@@ -1198,7 +1198,7 @@ void func_80022FD4(u32 *tables) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_80023144.c (an asm model over the whole RAM, literal cases; it found the step halfwords
+/* FUNCTIONAL; equivalence test: src/pc/functest/Backdrop_draw_layers.c (an asm model over the whole RAM, literal cases; it found the step halfwords
  * +0x20/+0x22 zero-extended, m7-lane6big9: the asm loads them signed). m7-lane6big9 also took it from 282 differing lines, score 20,481,
  * 1,416 B to 180 lines, score 4,715, 1,316 of 1,320 B (tools/diff.py --nonmatching on a built tree): a pointer walk over the records, the camera fields all from
  * D_800A39F0, byte reads of the flags and the slot, the tag set as a word before its link (the mode's command word read in between), w and h
@@ -1209,7 +1209,7 @@ s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
 void func_8002366C(u8 *bg);
 
-/* The title screen's scrolling backgrounds, unless D_80098824 is set: times the frame (D_800D9BD8 = VSync(1)) and moves D_80098A78 by the speed
+/* The scrolling backdrop layers (Game_step_frame calls it each frame), unless D_80098824 is set: times the frame (D_800D9BD8 = VSync(1)) and moves D_80098A78 by the speed
  * between the two position blocks (their x/z difference, its length by the library's square root plus one Newton step, times the sine of the
  * heading difference, over 24). Then, for each of the eleven 0x38-byte records of D_800BBA90: with bit 0 set it advances the scroll words at +4/+8
  * (from the record's own steps at +0x20/+0x22 when the byte at +1 is set, else from D_80098A78, D_80098970 and the camera halfwords) and wraps them
@@ -1224,7 +1224,7 @@ void func_8002366C(u8 *bg);
 #define REC_S16(o) (*(s16 *)((u8 *)rec + (o))) /* PS1-layout: a signed halfword of the 0x38-byte record */
 #define CURSOR (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
 
-void func_80023144(void) {
+void Backdrop_draw_layers(void) {
     TitleRec *rec;
     u8 *pp, *chain;
     s32 dx, dz, sq, dist;
@@ -1326,7 +1326,7 @@ void func_80023144(void) {
 #undef REC_S16
 #undef CURSOR
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80023144);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Backdrop_draw_layers);
 #endif
 
 /* Wraps a scrolling background's two 32-bit coordinates (at +4 and +8) into [0, size << 21), the sizes being the halfwords at +0x24 and
@@ -2790,8 +2790,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_entry_mode2);
  * The same asm as Model_split_quad, but no caller is known (every entry draw calls Model_split_quad), so it keeps func_. */
 #ifdef NON_MATCHING
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-/* FUNCTIONAL: asm-identical to Model_split_quad; equivalence test in src/pc/functest/func_8002626C.c. */
-u32 func_8002626C(void) {
+/* FUNCTIONAL: asm-identical to Model_split_quad; equivalence test in src/pc/functest/Model_split_quad_copy.c.
+ * An unreferenced copy: no jal and no table word in main or an overlay names it, so the name says only that. */
+u32 Model_split_quad_copy(void) {
     SplitWork *work = SPAD(0x100);
     /* VZ0..VZ2 take only the low half of each Z word, leaving halfwords 3, 7 and 11 unused. */
     s16 vectors[12];
@@ -2929,7 +2930,7 @@ u32 func_8002626C(void) {
 }
 #undef SPAD
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002626C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_split_quad_copy);
 #endif
 
 #ifdef NON_MATCHING

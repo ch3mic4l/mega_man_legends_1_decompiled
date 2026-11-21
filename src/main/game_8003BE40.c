@@ -288,7 +288,7 @@ s32 func_8004B414(u8 *rec);
 u16 Stage_trigger_test(u8 *rec);
 void func_80053158(u8 *rec, u8 *o);
 void func_8005331C(u8 *rec, u8 *o);
-void func_8002C794(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Actor_texture_select_cells(s32 rec, u32 cell_a, u32 cell_b);
 void Actor_anim_decode_frames(void *rec);
 void Actor_pose_build(void *rec);
@@ -362,7 +362,7 @@ void Actor_frame_update(u8 *rec) {
     Actor_anim_decode_frames(rec);
     Actor_pose_build(rec);
     if (rec[0] & 2) {
-        func_8002C794(rec, 0x32, 0x2AB, 0);
+        Shadow_queue_actor_unclamped(rec, 0x32, 0x2AB, 0);
     }
 }
 
@@ -2945,19 +2945,19 @@ typedef struct {
 } ActRow12;
 PS1_LAYOUT(ActRow12, 12);
 extern ActRow12 D_80089A88[];
-s32 func_80037440(void);
+s32 Actor_test_pool_room(void);
 s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3);
 void func_80040E9C(u8 *rec, s16 sel);
 
-/* Matching; the native test src/pc/functest/Actor_try_weapon_request.c (pc_functest, over the real func_80040E00 / func_80040E9C / func_80037440 chain) pins it too.
+/* Matching; the native test src/pc/functest/Actor_try_weapon_request.c (pc_functest, over the real func_80040E00 / func_80040E9C / Actor_test_pool_room chain) pins it too.
  * Two forms make it match: the table is an array of 12-byte rows (an unsized byte table indexed * 12 leaves an unused stack slot), and the
  * request is narrowed once to an s16 local (the asm's a1 -> a2 -> s2 copies).
  * Of an actor record (PS1-layout): the signed bytes +0x170 / +0x171 pick rows of D_80089A88 (kind_a, kind_b their first bytes),
  * held = the halfword +0x11C (the bit set func_80041044 also tests against +0x13A / +0x13C), req the request narrowed to a halfword. While the byte +0x174 has neither bit 6 nor 7: with the signed byte +0x177 = 1 and (halfword +0x13A & held, or the low two bits of +0x176 = 2)
- * and bits 0 and 2 of +0x175 set, func_80040E00(rec, 0, request, kind_b) answering nonzero accepts; with +0x177 = 2 and (+0x13C & held, or +0x176 & 3 = 1) and +0x175 & 3 = 3 and func_80037440()
+ * and bits 0 and 2 of +0x175 set, func_80040E00(rec, 0, request, kind_b) answering nonzero accepts; with +0x177 = 2 and (+0x13C & held, or +0x176 & 3 = 1) and +0x175 & 3 = 3 and Actor_test_pool_room()
  * nonzero, func_80040E00(rec, 2, request, kind_a) nonzero accepts. An accept sets the halfword +0x178 to 1, the bytes +0x177 and +0x176 to 0 and answers 1. Else: (+0x13A & held or +0x176 & 3 = 2)
  * with the halfword at rec + (+0x171) * 8 + 0x4FA above 0 and +0x175 & 5 = 5 clears +0x176 and answers func_80040E00(rec, 4, request, kind_b); (+0x13C & held or +0x176 & 3 = 1) with the halfword
- * at rec + (+0x170) * 8 + 0x4FA above 0, +0x175 & 3 = 3 and func_80037440() nonzero clears +0x176 and answers func_80040E00(rec, 6, request, kind_a). Otherwise clears +0x176 and answers 0. */
+ * at rec + (+0x170) * 8 + 0x4FA above 0, +0x175 & 3 = 3 and Actor_test_pool_room() nonzero clears +0x176 and answers func_80040E00(rec, 6, request, kind_a). Otherwise clears +0x176 and answers 0. */
 s32 Actor_try_weapon_request(u8 *rec, s32 request) {
     /* PS1-layout: the record's raw byte offsets */
     s32 kind_a = D_80089A88[*(s8 *)(rec + 0x170)].b0;
@@ -2968,7 +2968,7 @@ s32 Actor_try_weapon_request(u8 *rec, s32 request) {
     if ((*(s8 *)(rec + 0x174) & 0xC0) == 0) {
         if ((*(s8 *)(rec + 0x177) == 1 && ((*(u16 *)(rec + 0x13A) & held) != 0 || (rec[0x176] & 3) == 2) && (rec[0x175] & 5) == 5 && /* PS1-layout */
              func_80040E00(rec, 0, req, kind_b) != 0) ||
-            (*(s8 *)(rec + 0x177) == 2 && ((*(u16 *)(rec + 0x13C) & held) != 0 || (rec[0x176] & 3) == 1) && (rec[0x175] & 3) == 3 && func_80037440() != 0 && /* PS1-layout */
+            (*(s8 *)(rec + 0x177) == 2 && ((*(u16 *)(rec + 0x13C) & held) != 0 || (rec[0x176] & 3) == 1) && (rec[0x175] & 3) == 3 && Actor_test_pool_room() != 0 && /* PS1-layout */
              func_80040E00(rec, 2, req, kind_a) != 0)) {
             *(s16 *)(rec + 0x178) = 1;
             rec[0x177] = 0;
@@ -2982,7 +2982,7 @@ s32 Actor_try_weapon_request(u8 *rec, s32 request) {
             }
         }
         if ((*(u16 *)(rec + 0x13C) & held) != 0 || (rec[0x176] & 3) == 1) { /* PS1-layout */
-            if (*(s16 *)(rec + (s32)((u32)*(s8 *)(rec + 0x170) << 3) + 0x4FA) > 0 && (rec[0x175] & 3) == 3 && func_80037440() != 0) { /* PS1-layout */
+            if (*(s16 *)(rec + (s32)((u32)*(s8 *)(rec + 0x170) << 3) + 0x4FA) > 0 && (rec[0x175] & 3) == 3 && Actor_test_pool_room() != 0) { /* PS1-layout */
                 rec[0x176] = 0;
                 return func_80040E00(rec, 6, req, kind_a);
             }

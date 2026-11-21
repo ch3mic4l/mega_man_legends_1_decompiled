@@ -51,7 +51,7 @@ extern s32 D_800987D8_view[] __asm__("D_800987D8");
  * at the halfword +0x16) unless the byte +0x76 is set, then that halfword: actor's halfword +0x14, the height, +0x18, flags8 with top2 in bits 14.., the
  * low 12 bits of (+0x56 - +0x116) with div64 / 64 above them, and the height's difference from +0x16. Not matched (docs/hard.md): 63 differing lines, 316
  * bytes against 312; the target keeps n and n * 12 live across the probe call. */
-void func_8002C794(u8 *actor, s32 flags8, s32 div64, s32 top2) {
+void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
     u32 n = D_800987D8_view[0];
     s32 h, cnt;
     u32 w56, w116, w16;
@@ -69,7 +69,7 @@ void func_8002C794(u8 *actor, s32 flags8, s32 div64, s32 top2) {
          * of +8, the count read before the store of +6, +0x16 read after it and before the count's store */
         w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
         w116 = *(u16 *)(actor + 0x116); /* PS1-layout */
-        D_800ACE08[n * 6] = flags8 | (top2 << 14);
+        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14);
         cnt = D_800987D8_view[0];
         D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
         w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
@@ -78,7 +78,7 @@ void func_8002C794(u8 *actor, s32 flags8, s32 div64, s32 top2) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002C794);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", Shadow_queue_actor_unclamped);
 #endif
 
 #ifdef NON_MATCHING
