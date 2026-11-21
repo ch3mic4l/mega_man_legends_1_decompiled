@@ -37,6 +37,7 @@ static void put_face(u32 off, u32 fl, const u8 a[4], const u8 b[4], const u8 c[4
     u8 *r = ps1ram + off;
 
     lt_wr(r, 0, fl);
+    /* PS1-layout: a face record image: flags word +0, three 4-byte corner/uv words at +4, +8, +12 */
     memcpy(r + 4, a, 4);
     memcpy(r + 8, b, 4);
     memcpy(r + 12, c, 4);
