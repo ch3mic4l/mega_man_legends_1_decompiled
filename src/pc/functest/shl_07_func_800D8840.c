@@ -12,7 +12,7 @@
 
 void shl_07__func_800D8840(StgRec *rec);
 #define REC 0x140000u
-#define SIZE 0x400u
+#define SIZE sizeof(StgRec) /* the whole record (0x574 bytes), so a stray write anywhere in it fails */
 static int events[4], nevents;
 static s8 want_mask;
 static long long hook(int kind, long long a, long long b, long long c) {
