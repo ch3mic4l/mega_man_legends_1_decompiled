@@ -620,10 +620,10 @@ void func_80117094(StgFx *a);
 void func_801171CC(StgFx *a);
 void func_801172DC(StgFx *a);
 void func_801172FC(ObjHdr *a);
-void func_80117368(StgFx *a);
+void Stg_emit_jittered_sprites(StgFx *emitter);
 /* Lowers the effect by 6 (f1E), takes the byte f22 from the table D_8011CDA8 (u16 entries) at the index f0A, steps f0A and, when the
  * next entry is -1, advances f08. */
-void func_801174CC(StgFx *a);
+void Stg_step_jittered_sprite(StgFx *sprite);
 void func_80117538(StgFx *h);
 void func_80117558(ObjHdr *a);
 void Stg_spawn_effect_rows(StgFx *a);

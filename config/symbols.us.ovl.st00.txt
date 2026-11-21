@@ -16,3 +16,5 @@ Stg_ruin_scene_replace_effects = 0x80101DE4; // type:func
 Stg_step_area_clear_dialog = 0x80114AAC; // type:func
 Stg_spawn_effect_rows = 0x80117740; // type:func
 Stg_watch_update = 0x80111810; // type:func
+Stg_emit_jittered_sprites = 0x80117368; // type:func
+Stg_step_jittered_sprite = 0x801174CC; // type:func

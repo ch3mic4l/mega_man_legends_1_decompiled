@@ -3482,47 +3482,47 @@ void func_801172FC(ObjHdr *h) {
     }
 }
 
-/* Every fourth call (f09 counts them) spawns a kind-3 effect near the position (f1C/f1E/f20, x and z spread by a random -3..4, y
- * lowered by 0x30 or 0x18 by f0F), then, from the fifth call on, advances f08/f0D; f09 counts up.
+/* Emit kind-3 sprites on ticks 0 and 4, with random X/Z offsets of -3..4 and a Y offset of 0x30 or 0x18.
+ * At tick 4, advance the emitter to the next step and dispatcher phase.
  * codegen: f20 is set before the two word constants (set after them: 11 differing lines), f22 before f23 (the other way: 3 lines,
  * 340 -> 344 B), and f24 by an if/else (a `?:`: 7 lines). */
-void func_80117368(StgFx *a) {
-    StgFx *e;
-    if ((a->f09 & 3) == 0) {
-        e = (StgFx *)func_80031618();
-        if (e == NULL) {
+void Stg_emit_jittered_sprites(StgFx *emitter) {
+    StgFx *sprite;
+    if ((emitter->f09 & 3) == 0) {
+        sprite = (StgFx *)func_80031618();
+        if (sprite == NULL) {
             return;
         }
-        e->kind = 3;
-        e->f2 = 3;
-        e->f0C = 3;
-        e->f3 = 0;
-        e->f0D = 1;
-        e->f0E = 0;
-        e->f1C = a->f1C + (rand() & 7) - 3;
-        if (a->f0F == 0) { /* f1E read in each arm (read once into a local: 11 differing lines, 340 -> 320 B) */
-            e->f1E = a->f1E + 0x30;
+        sprite->kind = 3;
+        sprite->f2 = 3;
+        sprite->f0C = 3;
+        sprite->f3 = 0;
+        sprite->f0D = 1;
+        sprite->f0E = 0;
+        sprite->f1C = emitter->f1C + (rand() & 7) - 3;
+        if (emitter->f0F == 0) { /* f1E read in each arm (read once into a local: 11 differing lines, 340 -> 320 B) */
+            sprite->f1E = emitter->f1E + 0x30;
         } else {
-            e->f1E = a->f1E + 0x18;
+            sprite->f1E = emitter->f1E + 0x18;
         }
-        e->f20 = a->f20 + (rand() & 7) - 3;
-        e->f14 = 0x3D080026;
-        e->f18 = 0x2C804040;
-        e->f22 = D_8011CDA8[0];
-        e->f23 = 0;
-        if (a->f0F == 0) {
-            e->f24 = 0x30;
+        sprite->f20 = emitter->f20 + (rand() & 7) - 3;
+        sprite->f14 = 0x3D080026;
+        sprite->f18 = 0x2C804040;
+        sprite->f22 = D_8011CDA8[0];
+        sprite->f23 = 0;
+        if (emitter->f0F == 0) {
+            sprite->f24 = 0x30;
         } else {
-            e->f24 = 0x18;
+            sprite->f24 = 0x18;
         }
-        e->f08 = 0;
-        e->f0A = 1;
+        sprite->f08 = 0;
+        sprite->f0A = 1;
     }
-    if (a->f09 >= 4) {
-        a->f08++;
-        a->f0D++;
+    if (emitter->f09 >= 4) {
+        emitter->f08++;
+        emitter->f0D++;
     }
-    a->f09++;
+    emitter->f09++;
 }
 
 /* Empty: the body does nothing. */
@@ -3531,14 +3531,13 @@ void func_801174BC(StgFx *fx) {}
 /* Empty effect handler; the record is unused. */
 void func_801174C4(StgFx *fx) {}
 
-/* Effect step: raises f1E by 6, takes the low byte of the u16 table D_8011CDA8 at the index f0A into f22 and steps
- * f0A; when the next entry is the -1 terminator it advances the state f08. */
-void func_801174CC(StgFx *fx) {
-    fx->f1E += 6;
-    fx->f22 = D_8011CDA8[fx->f0A];
-    fx->f0A++;
-    if ((s16)D_8011CDA8[fx->f0A] == -1) {
-        fx->f08++;
+/* Move the sprite vertically and advance its texture U coordinate. The -1 terminator advances to the release step. */
+void Stg_step_jittered_sprite(StgFx *sprite) {
+    sprite->f1E += 6;
+    sprite->f22 = D_8011CDA8[sprite->f0A];
+    sprite->f0A++;
+    if ((s16)D_8011CDA8[sprite->f0A] == -1) {
+        sprite->f08++;
     }
 }
 
