@@ -8056,12 +8056,12 @@ The placeholders m7-fnname1fix left (its review's findings 1-5), renamed (identi
 - The naming pass on the stage overlays' FUNCTIONAL functions still called `func_` (census: `tools/functriage.py` with
   `tools/families.py`, 168 such functions at BASE), largest first and families first. 104 functions named under 62 names
   (61,228 B of asm); one name per family of identical asm, one commit per unit. Rows: `docs/naming.md`, "m7-stgfn1 r1".
-- 49 take an earlier proposal (its `docs/naming.md` row or its comment); the comment's "Proposed" wording is dropped. Changed
+- 47 take an earlier proposal (its `docs/naming.md` row or its comment); the comment's "Proposed" wording is dropped. Changed
   on the way: st1a `Stage_intro_effect_step` became `Stg_intro_effect_step` (the overlay prefix); st0b `func_80117B14` got
   the new `Stg_lake_trigger_row_reached` (the row found by address was its caller's); st02 `func_80103704` got the new
   `Stg_init_sequence_actor_cd` (the comment proposal `Stg_scene_dispatch_sequence_actor_cd` sits above the dispatcher
   `func_80103CDC`, which keeps it as its proposal).
-- 55 take new names from their bodies, comments, callers and functests (`docs/naming.md` rows say what each one rests on).
+- 57 take new names from their bodies, comments, callers and functests (`docs/naming.md` rows say what each one rests on).
   `Stg_interactive_object_state` replaces the conditional `Door_object_state` idea: the code does not show a door.
 - Locals and parameters were already readable in all 104 (no m2c defaults left); comments were present and stay as written.
 - Undone after `tools/branchclash.py` (comments or declarations next to lines another lane changes): st06 `func_80103438`
