@@ -1639,8 +1639,9 @@ void func_8001A110(void) {
 
 extern u8 D_800C1CCA[]; /* PS1-layout: 5 records of 8 bytes, id byte first */
 
-/* Find the loaded VAB slot for a command's bank ID.
- * Key-on handlers use the slot to fetch its VAB handle. */
+/* Find the loaded VAB slot for a command's bank ID. Return its index
+ * (0..4), or -1 if no slot matches. Key-on handlers use the slot to fetch
+ * its VAB handle. */
 s32 func_8001A1FC(s32 bank_id) {
     s32 slot;
     s32 slot_offset;

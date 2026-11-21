@@ -2086,10 +2086,10 @@ s32 Actor_seek_target(u8 *rec);
 s32 Actor_weapon_blocks_idle_starters(u8 *actor);
 s32 Actor_try_jump(u8 *actor);
 s32 Actor_test_weapon_start_frame(u8 *rec);
-s32 Actor_try_turn_forward(u8 *actor);
-s32 Actor_try_turn_left(u8 *actor, s32 use_edge);
-s32 Actor_try_turn_right(u8 *actor, s32 use_edge);
-s32 Actor_try_turn_back(u8 *actor, s32 use_edge);
+s32 Actor_try_move_forward(u8 *actor);
+s32 Actor_try_move_left(u8 *actor, s32 use_edge);
+s32 Actor_try_move_right(u8 *actor, s32 use_edge);
+s32 Actor_try_move_back(u8 *actor, s32 use_edge);
 s32 Actor_try_walk_forward(u8 *rec);
 s32 Actor_try_side_step(u8 *actor, s32 use_edge);
 s32 Actor_try_walk_backward(u8 *rec, s32 use_edge);
@@ -2121,8 +2121,8 @@ void Actor_action_choose_idle(u8 *rec) {
             }
             /* PS1-layout: actor action argument at +0xB. */
             if (func_80041044(rec) != 0 || Actor_test_weapon_start_frame(rec) == 0 || rec[0xB] != 0 ||
-                (Actor_try_turn_forward(rec) == 0 && Actor_try_turn_left(rec, rec[0xB]) == 0 && Actor_try_turn_right(rec, rec[0xB]) == 0 &&
-                 Actor_try_turn_back(rec, rec[0xB]) == 0)) {
+                (Actor_try_move_forward(rec) == 0 && Actor_try_move_left(rec, rec[0xB]) == 0 && Actor_try_move_right(rec, rec[0xB]) == 0 &&
+                 Actor_try_move_back(rec, rec[0xB]) == 0)) {
                 if ((*(s8 *)(rec + 0x174) & 0xC0) == 0 && *(s8 *)(rec + 0x177) == 0) {
                     /* PS1-layout: +0xB is the current movement direction byte. */
                     if (Actor_try_walk_forward(rec) != 0 || Actor_try_side_step(rec, rec[0xB]) != 0 || Actor_try_walk_backward(rec, rec[0xB]) != 0) {
@@ -2165,7 +2165,7 @@ typedef struct {
 PS1_LAYOUT(ActStand, 0x178);
 
 /* The action chooser of an actor record while it stands (the second one next to Actor_action_choose_idle): unless Actor_seek_target answers, a pad word +0x11C that shares a bit with the masks
- * +0x124/+0x126/+0x12C/+0x12E/+0x138/+0x13A/+0x13C runs Actor_try_weapon_request(rec, 0) and the action starters Actor_try_jump, Actor_try_turn_forward, Actor_try_turn_back(rec, 0) (the first to answer non-zero ends it),
+ * +0x124/+0x126/+0x12C/+0x12E/+0x138/+0x13A/+0x13C runs Actor_try_weapon_request(rec, 0) and the action starters Actor_try_jump, Actor_try_move_forward, Actor_try_move_back(rec, 0) (the first to answer non-zero ends it),
  * then (byte +0x174 & 0xC0 and byte +0x177 clear) Actor_try_walk_forward and Actor_try_walk_backward(rec, 0). Any that leaves it standing sets the state: with byte +0xB set the mask +0x124, else +0x126, picks
  * the next step (byte +9 = 2, halfword +0xA = 0, byte +0x112 = 0 or 2) unless the mask +0x134 also matches; no matching mask (or no button at all) puts byte +9 and halfword +0xA to 0. */
 void Actor_action_choose_standing(u8 *rec) {
@@ -2175,7 +2175,7 @@ void Actor_action_choose_standing(u8 *rec) {
     if (Actor_seek_target(rec) == 0) {
         if ((held & (a->f138 | ((a->f124 | a->f126) | (a->f12C | a->f12E)) | (a->f13A | a->f13C))) &&
             Actor_try_weapon_request(rec, 0) == 0) {
-            if (Actor_try_jump(rec) == 0 && Actor_try_turn_forward(rec) == 0 && Actor_try_turn_back(rec, 0) == 0) {
+            if (Actor_try_jump(rec) == 0 && Actor_try_move_forward(rec) == 0 && Actor_try_move_back(rec, 0) == 0) {
                 if ((a->f174 & 0xC0) == 0 && a->f177 == 0) {
                     if (Actor_try_walk_forward(rec) == 0 && Actor_try_walk_backward(rec, 0) == 0) {
                         if (rec[0xB] != 0) { /* PS1-layout: the high byte of the halfword +0xA (f0A) */
@@ -2217,7 +2217,7 @@ s32 Actor_try_jump_with_recovery(u8 *actor);
 /* The walk/stand step of an actor record (PS1-layout; word 2 of the action table D_80089FF8), by the facing byte +0x112 (0..3; any other value only
  * raises the delay byte +0xA to 5). The held word +0x11C against the button masks +0x124 .. +0x13C: no button of the facing's set ends in the default
  * (+9 = 0 and Actor_action_flags_reset for the facing 0); a button starts Actor_try_weapon_request(rec, 1) and then the action starters Actor_try_jump_with_recovery, Actor_try_walk_backward,
- * Actor_try_turn_back, Actor_try_turn_forward, Actor_try_turn_left, Actor_try_turn_right in the facing's order, the first to answer non-zero ending it.
+ * Actor_try_move_back, Actor_try_move_forward, Actor_try_move_left, Actor_try_move_right in the facing's order, the first to answer non-zero ending it.
  * MATCHING (m7-lane6big2; FUNCTIONAL before, docs/hard-ptrorder.md): each facing ends in `break` to the delay clamp after the switch and keeps
  * its own copy of the run start (+9 = 5), which gcc's cross-jumping folds into facing 3's (the asm's shared tails); the facings are in order
  * 0..3 and facings 1 and 3 test their button pair in full twice (CSE shares it). Equivalence test: src/pc/functest/Actor_action_choose_by_facing.c. */
@@ -2236,7 +2236,7 @@ void Actor_action_choose_by_facing(u8 *rec) {
             if (Actor_try_walk_backward(rec, 0) != 0) {
                 return;
             }
-            if (Actor_try_turn_back(rec, 0) != 0) {
+            if (Actor_try_move_back(rec, 0) != 0) {
                 return;
             }
             if (held_buttons & H16(0x124)) {
@@ -2264,13 +2264,13 @@ void Actor_action_choose_by_facing(u8 *rec) {
             return;
         }
         if ((held_buttons & H16(0x134)) == 0) {
-            if (Actor_try_turn_forward(rec) != 0) {
+            if (Actor_try_move_forward(rec) != 0) {
                 return;
             }
-            if (Actor_try_turn_back(rec, 0) != 0) {
+            if (Actor_try_move_back(rec, 0) != 0) {
                 return;
             }
-            if (Actor_try_turn_right(rec, 0) != 0) {
+            if (Actor_try_move_right(rec, 0) != 0) {
                 return;
             }
             if (held_buttons & H16(0x12C)) {
@@ -2309,13 +2309,13 @@ void Actor_action_choose_by_facing(u8 *rec) {
             if (held_buttons & H16(0x126)) {
                 return;
             }
-            if (Actor_try_turn_forward(rec) != 0) {
+            if (Actor_try_move_forward(rec) != 0) {
                 return;
             }
-            if (Actor_try_turn_left(rec, 0) != 0) {
+            if (Actor_try_move_left(rec, 0) != 0) {
                 return;
             }
-            if (Actor_try_turn_right(rec, 0) != 0) {
+            if (Actor_try_move_right(rec, 0) != 0) {
                 return;
             }
         } else {
@@ -2357,13 +2357,13 @@ void Actor_action_choose_by_facing(u8 *rec) {
                 return;
             }
         } else {
-            if (Actor_try_turn_forward(rec) != 0) {
+            if (Actor_try_move_forward(rec) != 0) {
                 return;
             }
-            if (Actor_try_turn_left(rec, 0) != 0) {
+            if (Actor_try_move_left(rec, 0) != 0) {
                 return;
             }
-            if (Actor_try_turn_back(rec, 0) != 0) {
+            if (Actor_try_move_back(rec, 0) != 0) {
                 return;
             }
             if (held_buttons & H16(0x12E)) {
@@ -2395,7 +2395,7 @@ void Actor_action_check_steer_release(u8 *actor) {
 }
 
 /* The action chooser of an actor record (PS1-layout): when func_80041158 answers 0 and the pad word +0x11C meets one of +0x124, +0x126, +0x12C, +0x12E, +0x138, +0x13A, +0x13C, +0x128, +0x12A it tries the
- * starters in turn (Actor_try_weapon_request, Actor_try_jump, func_80041044, then Actor_try_turn_left, Actor_try_turn_right, Actor_try_turn_forward and Actor_try_turn_back, or the second group Actor_try_walk_forward, Actor_try_side_step, Actor_try_walk_backward, which is
+ * starters in turn (Actor_try_weapon_request, Actor_try_jump, func_80041044, then Actor_try_move_left, Actor_try_move_right, Actor_try_move_forward and Actor_try_move_back, or the second group Actor_try_walk_forward, Actor_try_side_step, Actor_try_walk_backward, which is
  * left out when one of the bits 0xC0 of +0x174 or the byte +0x177 is set) and stops at the first that answers nonzero; with none, or when the word meets +0x128 / +0x12A at the end, it keeps the mode;
  * otherwise (and when the first test fails) it sets the mode byte +9 and the halfword +0xA to 0. */
 void Actor_action_choose_followup(u8 *rec) {
@@ -2408,13 +2408,13 @@ void Actor_action_choose_followup(u8 *rec) {
             return;
         }
         if (func_80041044(rec) == 0) {
-            if (Actor_try_turn_left(rec, 0) != 0 || Actor_try_turn_right(rec, 0) != 0 || Actor_try_turn_forward(rec) != 0) {
+            if (Actor_try_move_left(rec, 0) != 0 || Actor_try_move_right(rec, 0) != 0 || Actor_try_move_forward(rec) != 0) {
                 return;
             }
             if ((*(s8 *)(rec + 0x174) & 0xC0) != 0) {
                 goto pad;
             }
-            if (Actor_try_turn_back(rec, 0) != 0) {
+            if (Actor_try_move_back(rec, 0) != 0) {
                 return;
             }
         }
@@ -2449,7 +2449,7 @@ void Actor_action_choose_after_side_step(u8 *actor) {
         Actor_try_weapon_request(actor, 0) == 0) {
         u32 opposed_buttons;
 
-        if (Actor_try_jump(actor) != 0 || Actor_try_walk_forward(actor) != 0 || Actor_try_walk_backward(actor, 0) != 0 || Actor_try_turn_back(actor, 0) != 0) {
+        if (Actor_try_jump(actor) != 0 || Actor_try_walk_forward(actor) != 0 || Actor_try_walk_backward(actor, 0) != 0 || Actor_try_move_back(actor, 0) != 0) {
             return;
         }
         /* PS1-layout: opposing-button pair at +0x130 and +0x132 and turn mask at +0x134. */
@@ -2597,9 +2597,9 @@ s32 Actor_try_walk_backward(u8 *rec, s32 use_edge) {
     return 0;
 }
 
-/* Start a turn to the forward direction when its button is held and
- * the modifier is clear. Save the previous direction and return 1. */
-s32 Actor_try_turn_forward(u8 *actor) {
+/* Start forward movement when its button is held and the modifier is clear.
+ * Save the previous movement direction and return 1. */
+s32 Actor_try_move_forward(u8 *actor) {
     /* NEEDED: u16 (as s32 or u32: 2 differing lines) */
     u16 held = *(u16 *)(actor + 0x11C); /* PS1-layout */
     u32 previous_direction;
@@ -2615,10 +2615,9 @@ s32 Actor_try_turn_forward(u8 *actor) {
     return 0;
 }
 
-/* Start a left turn when the chosen buttons select that side alone
- * and the modifier is clear. Save the previous direction for the turn
- * handler and return 1. */
-s32 Actor_try_turn_left(u8 *actor, s32 use_edge) {
+/* Start a left strafe when the chosen buttons select left alone and the
+ * modifier is clear. Save the previous movement direction and return 1. */
+s32 Actor_try_move_left(u8 *actor, s32 use_edge) {
     u16 buttons;
     u16 left_mask; /* NEEDED: s32 or u32 changes 7 linked lines. */
     u32 side_mask;
@@ -2642,10 +2641,9 @@ s32 Actor_try_turn_left(u8 *actor, s32 use_edge) {
     return 0;
 }
 
-/* Start a right turn when the chosen buttons select that side alone
- * and the modifier is clear. Save the previous direction for the turn
- * handler and return 1. */
-s32 Actor_try_turn_right(u8 *actor, s32 use_edge) {
+/* Start a right strafe when the chosen buttons select right alone and the
+ * modifier is clear. Save the previous movement direction and return 1. */
+s32 Actor_try_move_right(u8 *actor, s32 use_edge) {
     u16 buttons;
     u16 right_mask; /* NEEDED: s32 or u32 changes 1 linked line. */
     u16 side_mask; /* NEEDED: s32 or u32 changes 1 linked line. */
@@ -2670,9 +2668,9 @@ s32 Actor_try_turn_right(u8 *actor, s32 use_edge) {
     return 0;
 }
 
-/* Start a turn to the back when the chosen buttons include its mask
- * and the modifier is clear. Save the previous direction and return 1. */
-s32 Actor_try_turn_back(u8 *actor, s32 use_edge) {
+/* Start backward movement when the chosen buttons include its mask and
+ * the modifier is clear. Save the previous movement direction and return 1. */
+s32 Actor_try_move_back(u8 *actor, s32 use_edge) {
     u16 buttons; /* NEEDED: s32 or u32 changes 2 linked lines. */
     u32 previous_direction;
 

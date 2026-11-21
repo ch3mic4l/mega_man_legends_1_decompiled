@@ -1330,9 +1330,9 @@ void func_80023144(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80023144);
 #endif
 
-/* Wrap the layer's scroll words by its width and height. The layer flag
- * gates the horizontal wrap. Copy the upper halfwords to the integer
- * positions consumed by the title draw loops. */
+/* Wrap each scroll word into [0, size << 21), using the width and height
+ * halfwords at +0x24 and +0x26. The layer flag gates the horizontal wrap.
+ * Copy the upper halfwords to the integer positions used by the draw loops. */
 void Title_wrap_background_scroll(u8 *bg) {
     s32 limit;
     s32 scroll_x, scroll_y;
