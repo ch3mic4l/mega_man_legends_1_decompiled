@@ -641,7 +641,7 @@ void func_8010DA68(StgRec *arg0);
 void func_8010DAA4(StgRec *arg0);
 void func_8010DAE0(StgRec *arg0);
 void func_8010E0E0(StgRec *arg0);
-void Stg_city_hall_begin_contribution_dialogue(StgRec *actor);
+void func_8010EA84(StgRec *actor);
 void func_8010EF94(StgRec *);
 void func_8010F490(StgRec *arg0);
 void func_8010F7E8(StgRec *arg0);
