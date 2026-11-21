@@ -30,3 +30,4 @@ Stg_breakable_tip_over = 0x801164A8; // type:func
 Stg_jump_toward_player_step = 0x8011085C; // type:func
 Stg_step_sprite_sequences = 0x8010D9A8; // type:func
 Stg_step_sprite_sequences_alt = 0x8010E6E0; // type:func
+Stg_tile_trigger_wait = 0x80112568; // type:func

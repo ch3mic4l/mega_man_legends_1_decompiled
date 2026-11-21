@@ -649,7 +649,7 @@ extern u32 D_800BE6D8[];
 extern u8 D_8011E4B0[];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_func_80118704.c). Same function as st00 func_80112568 (docs/hard-ptrorder.md; its
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_func_80118704.c). Same function as st00 Stg_tile_trigger_wait (docs/hard-ptrorder.md; its
  * table here is D_8011E4B0): the C is 376 bytes against the asm's 372. The upper half of the word at +0x10 of the effect record (bytes +0x12 and +0x13) is stack residue
  * in the original; here it is 0. */
 /* A state handler of a stage-object record (the door). Event 0x7B1 set, the tile of the player's point equal to the word +0x44 and the flag 0x7E0 + (signed byte +0xD)

@@ -470,7 +470,7 @@ s32 Map_cell_tile(s16 *);
 void func_801124B0(StgRec *rec);
 extern u32 D_800BE6D8[];
 extern u8 D_8011C918[];
-void func_80112568(StgRec *rec);
+void Stg_tile_trigger_wait(StgRec *rec);
 void func_80112B9C(ObjHdr *h);
 void func_80112BDC(StgRec *rec);
 void func_80112C70(StgRec *rec);
