@@ -141,3 +141,4 @@ Stg_talk_npc_step = 0x80106D50; // type:func
 Stg_talk_npc_wait_select = 0x80107050; // type:func
 Stg_walker_init = 0x8010876C; // type:func
 Stg_walker_step = 0x8010890C; // type:func
+Stg_chance_event_step = 0x8010D908; // type:func

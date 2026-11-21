@@ -8061,8 +8061,9 @@ s32 func_8004324C(s8 *);
 extern s16 D_80137680[4][2];
 extern u32 D_8008CE0C;
 void Stg_flags_220_advance(void);
-/* The same function as st10's func_8010C4F0 (identical asm: tools/families.py). */
-void func_801283B0(StgRec *obj) {
+/* The same function as st10's Stg_chance_event_step (identical asm: tools/families.py).
+ * Slot 3 of the event object's four-entry handler table D_80137664. */
+void Stg_chance_event_step(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *p;
     u32 *m;

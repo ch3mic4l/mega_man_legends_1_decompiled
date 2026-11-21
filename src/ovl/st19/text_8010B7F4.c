@@ -1182,8 +1182,9 @@ extern u16 D_80118280[8];
  * mask 8, pl f09 = 0x10, pl byte 0x0A = 2, pl f184 = 0, pl fBD &= 0xBF; state++. 41: f08 = 1, f09 = 0, state = 0,
  * and func_80031A4C(rec) if f0C has mask 4.
  * After the switch, if pl f09 is 0xB or 0xC: Moji_work_stop_all(), pl f184 = 0, pl fBD &= 0xBF, f08 = 1, f09 = 0,
- * state = 0, and func_80031A4C(rec) if f0C has mask 4. */
-void func_8010CFF8(StgRec *r) {
+ * state = 0, and func_80031A4C(rec) if f0C has mask 4.
+ * Slot 3 of the event object's four-entry handler table D_80118264. */
+void Stg_chance_event_step(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgFx *fx;
 
