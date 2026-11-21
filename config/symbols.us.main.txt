@@ -804,3 +804,5 @@ Actor_try_turn_left = 0x800403D4; // type:func
 Actor_try_turn_right = 0x80040468; // type:func
 Actor_try_turn_forward = 0x80040380; // type:func
 Actor_try_turn_back = 0x800404FC; // type:func
+Projectile_dispatch_homing = 0x800437A8; // type:func
+Projectile_homing_handlers = 0x8008A0D8;

@@ -536,13 +536,14 @@ void Weapon_kick_spawn_hit_effect(u8 *kick) {
     }
 }
 
-extern u32 D_8008A0D8[]; /* per record byte 8, PS1 code address of its handler */
+extern u32 Projectile_homing_handlers[]; /* per record byte 8, PS1 code address of its handler */
 void func_80051BAC(u8 *rec);
 
-/* Runs the handler D_8008A0D8[byte 8] on the record, then func_80051BAC on it. */
-void func_800437A8(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A0D8[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
-    func_80051BAC(rec);
+/* Initialize or step a homing projectile according to its phase byte,
+ * then give the record to the live-object queue. */
+void Projectile_dispatch_homing(u8 *projectile) {
+    PS1_FN(ObjFn, Projectile_homing_handlers[projectile[8]])(projectile); /* PS1-layout: projectile phase */
+    func_80051BAC(projectile);
 }
 
 extern u8 D_80097DCC[], D_80097DD4[];
@@ -630,7 +631,7 @@ void func_800437F8(u8 *rec) {
 extern s8 D_800B56AE[]; /* not $gp in the asm: size over 32 or unsized */
 void Projectile_spawn_homing_end_effect(u8 *projectile, s32 variant);
 
-/* Step 1 of D_8008A0D8. Retires on collision or when the frame limit expires.
+/* Step 1 of Projectile_homing_handlers. Retires on collision or when the frame limit expires.
  * Steers toward the tracked target with func_80033F04, integrates the velocity into the
  * fixed-point position and refreshes the collision probes. */
 void Projectile_step_homing(u8 *rec) {
