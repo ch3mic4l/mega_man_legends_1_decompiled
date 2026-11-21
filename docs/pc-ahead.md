@@ -377,7 +377,7 @@ All these probes exit normally with zero probe errors. The st14 boss and st13 ac
 
 | Stage / area / chapter | Table fact | Observed result | Reach limit |
 | --- | --- | --- | --- |
-| 26 / 0 / 9,10 | `D_8012E8DC[8..10]` share `D_8012E854`; area 0 handler is `func_801009E0`, whose story branch requires chapter 8 | Loaded, green hall and bounded walk; passive read confirms chapters 9/10; no crash or missing-function stop | No later event is established just by changing chapter |
+| 26 / 0 / 9,10 | `D_8012E8DC[8..10]` share `D_8012E854`; area 0 handler is `MainGate_step_area_00_raise_pending_chapter`, whose story branch requires chapter 8 | Loaded, green hall and bounded walk; passive read confirms chapters 9/10; no crash or missing-function stop | No later event is established just by changing chapter |
 | 26 / 0,15,16 / 11 | Chapter 11 selects `D_8012E898`, the dummy controller table | Loads (hall/empty arena/black-picture categories respectively) | Negative control, not late-story progress |
 | 26 / 15,16 / 9,10 | Active chapter table but direct arena/other saved positions | Loads; area 15 empty, area 16 black-picture category | No second-form activation established |
 | 29 / 0 / 9,10 (st1d) | `D_80114A28[9,10]` select six-area `D_801149F8`, area 0 `func_801004C4` | Interior/enemies; player HP 80→-32; passive chapter-10 load confirmed; nonzero audio tail | First area only, no full six-area traversal |

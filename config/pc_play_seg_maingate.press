@@ -7,6 +7,7 @@
 # starts scene 0x44 (area 14 at pass 6554, 10 at 7694, 13 at 7844, 15 at 8594). Without the CIRCLE nothing starts.
 # End at pass 9560: stage 26 / area 15, (0,-1,0), yaw 2048, HP 80; the arena boss's HUD life bar 10240 (C40 kind 0x13).
 # Replay --end-pass 9560; the last press ends at pass 5544. The fight itself: config/pc_play_seg_maingate_fight.press.
+# Inherited forges: seg_maingate_card (stage, entry, pos, chapter)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

@@ -8,6 +8,7 @@
 # case 2); scenes through areas 13, 12, 15, 13, 12, 14, 15, 16, 2, 16, 2, then stage 27 (st1b) area 1 at pass 21696
 # (chapter 9), where the screen stays black (P-S7.1: the forged chapter; pc_play_seg_maingate_to_ending.press goes on from a
 # chapter-10 card). Replay --end-pass 22000: stage 27, window 0x2e.
+# Inherited forges: seg_maingate_eq_card (stage, entry, pos, chapter, equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

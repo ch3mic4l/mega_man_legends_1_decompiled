@@ -7882,3 +7882,18 @@ signed shift. The pickup scale proposal stays open because type 4 in
 `func_80046B34` reads past the four-halfword linked extent into the
 sprite radii. The pickup horizontal speed lookup likewise reads type 4
 from its neighboring vertical speed table.
+
+## m7-stgsingle2 r1
+
+Named 177 single-copy stage functions covering 42,188 PS1 bytes: st1e 34 (4,876 B),
+st1d 8 (1,628 B), st1c 7 (2,152 B), st1b 34 (5,952 B), and st1a 94 (27,580 B).
+The sources for each name and the 65 proposals are in the names table.
+The stage table and caller evidence distinguish Main Gate actor cues, terminal handlers,
+Flutter room effects, and the City Hall and ending events. Left 860 cross-overlay
+family entries to lane6. Three Flutter declarations conflicted with lane6 and their
+renames were reverted. The next pass starts with 56 remaining census singles in
+st1a and rechecks current claims before moving down to st19.
+
+Restored the main quadrant and takeoff comments first. Updated the renamed PC fixture
+registrations and the symbol references in route comments and milestone evidence. The
+two Main Gate press headers now record inherited card provenance.
