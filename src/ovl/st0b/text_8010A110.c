@@ -2264,40 +2264,36 @@ void func_8010DC28(StgRec *rec, u8 *blk) {
 
 s32 func_8010DB7C(StgRec *);
 
-/* When state is 0: the halfword at state_data +0x18 = 0x40 if f0C == 1, else (halfword at +0x16 &
- * 0x1F) + 0x40; state++. Then func_8002FEA4(rec, 0x120, 0, 0). If f0C == 1 or (s8)f0F == 1:
- * func_80036470(state_data + 0x40), and when the +0x18 halfword is 0, f0C = 0 and the flags halfword
- * at +0x14 gets mask 0x18 cleared and mask 0x01 set. Else if f0C == 2: func_8003648C(state_data +
- * 0x40, rec), and the same flag update when func_8010DB7C(rec) is nonzero or the +0x18
- * halfword is 0. Ends by decrementing the +0x18 halfword. */
-void func_8010DDD8(StgRec *rec, u8 *state_data) {
+/* Advances while the contact timer runs. The selected contact mode
+ * determines whether contact can finish the step early. */
+void St0b_step_timed_contact_advance(StgRec *rec, u8 *contact_state) {
     if (rec->state == 0) {
         /* the store is written in each arm: a shared local or a ?: puts the 0x40 in a0 (3 lines differ) or grows the function */
         if (rec->f0C == 1) {
-            *(s16 *)((u8 *)state_data + 0x18) = 0x40; /* PS1-layout */
+            *(s16 *)((u8 *)contact_state + 0x18) = 0x40; /* PS1-layout */
         } else {
-            *(s16 *)((u8 *)state_data + 0x18) = (*(u16 *)((u8 *)state_data + 0x16) & 0x1F) + 0x40; /* PS1-layout */
+            *(s16 *)((u8 *)contact_state + 0x18) = (*(u16 *)((u8 *)contact_state + 0x16) & 0x1F) + 0x40; /* PS1-layout */
         }
         rec->state = rec->state + 1;
     }
     func_8002FEA4((u8 *)rec, 0x120, 0, 0);
     if ((rec->f0C == 1) || (*(s8 *)&rec->f0F == 1)) {
-        func_80036470((u8 *)state_data + 0x40); /* PS1-layout */
-        if (*(s16 *)((u8 *)state_data + 0x18) /* PS1-layout */ == 0) {
+        func_80036470((u8 *)contact_state + 0x40); /* PS1-layout */
+        if (*(s16 *)((u8 *)contact_state + 0x18) /* PS1-layout */ == 0) {
             rec->f0C = 0;
             goto set_flag;
         }
     } else if (rec->f0C == 2) {
-        func_8003648C((u8 *)state_data + 0x40, (u8 *)rec); /* PS1-layout */
+        func_8003648C((u8 *)contact_state + 0x40, (u8 *)rec); /* PS1-layout */
         if (func_8010DB7C(rec) != 0) {
             goto set_flag;
         }
-        if (*(s16 *)((u8 *)state_data + 0x18) /* PS1-layout */ == 0) {
+        if (*(s16 *)((u8 *)contact_state + 0x18) /* PS1-layout */ == 0) {
 set_flag:
-            *(u16 *)((u8 *)state_data + 0x14) = (*(u16 *)((u8 *)state_data + 0x14) & 0xFFE7) | 1; /* PS1-layout */
+            *(u16 *)((u8 *)contact_state + 0x14) = (*(u16 *)((u8 *)contact_state + 0x14) & 0xFFE7) | 1; /* PS1-layout */
         }
     }
-    *(s16 *)((u8 *)state_data + 0x18) = (u16)*(s16 *)((u8 *)state_data + 0x18) - 1; /* PS1-layout */
+    *(s16 *)((u8 *)contact_state + 0x18) = (u16)*(s16 *)((u8 *)contact_state + 0x18) - 1; /* PS1-layout */
 }
 
 typedef struct {
