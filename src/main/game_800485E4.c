@@ -9175,15 +9175,15 @@ void Hud_draw_weapon_gauge(u8 *rec) {
 
     D_80098B18 |= 2;
     x = 0x118;
-    if (rec[0xE] != 0) {
+    if (rec[0xE] != 0) { /* PS1-layout */
         x = *(s16 *)(rec + 0x14); /* PS1-layout */
-        y = *(s16 *)(rec + 0x16);
+        y = *(s16 *)(rec + 0x16); /* PS1-layout */
     } else {
         y = 0xBE;
     }
     h = 0;
-    if (rec[0xD] != 0) {
-        h = *(s16 *)(rec + 0x1A);
+    if (rec[0xD] != 0) { /* PS1-layout */
+        h = *(s16 *)(rec + 0x1A); /* PS1-layout */
     }
     x2 = x;
     func_8005D298(D_8008D610, x2, y, 0);
