@@ -5121,3 +5121,4 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st12 0x80100A84` | `St12_request_3_and_switch_to_linked_pair` | func | Behaviour (m7-stgsingle10 r1). D_80108AF0 request-3 cue 0 at 0x80108B1C. The linked group is replaced by scene slots 0 and 1. |
 | `st12 0x80100BF8` | `St12_request_4_and_enable_linked_trio` | func | Behaviour (m7-stgsingle10 r1). D_80108AF0 request-4 cue 0 at 0x80108B24. |
 | `st12 0x80100C7C` | `St12_set_request_4_linked_trio_states` | func | Behaviour (m7-stgsingle10 r1). D_80108AF0 request-4 cue 1 at 0x80108B2C. Writes slots 9, 10 and 11. |
+| `st14 0x80111E7C` | `St14_step_player_scene_and_restore_control` | func | Behaviour (m7-stgsingle10 r1). Lake Ruins group dispatch D_80115EC0 slot 2. The four phases call the player readiness check, scene start, camera restore and player release in that order. |
