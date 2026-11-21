@@ -2,11 +2,11 @@
  * after reservation and coordinate stores. Both the register model and the
  * independent literal-image builder preserve those partial writes. */
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, screen words and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `func_800289A0` (src/main/game_800203A8.c), pattern T of the ptrorder audit: draws one model block (a head with a triangle list, a quad
+/* Equivalence test of the FUNCTIONAL `Model_draw_block_bounded` (src/main/game_800203A8.c), pattern T of the ptrorder audit: draws one model block (a head with a triangle list, a quad
  * list and a vertex table) into the ordering table at scratchpad 0x3C from the primitive pointer at scratchpad 0x70. Stage21 fixture rule (rendtest.h): complete images,
  * literal rows, the asm model, random sweeps, controls.
  *
- * The asm (func_800289A0.s of the matching build's split), read instruction by instruction and transcribed as `model()` below:
+ * The asm (Model_draw_block_bounded.s of the matching build's split), read instruction by instruction and transcribed as `model()` below:
  *   - head: +0 the triangle count, +1 the quad count, +2 the vertex count, +4 / +8 the triangle / quad lists (12-byte records), +0xC the word w, +0x10 the vertex table
  *     (8 bytes an entry, three entries 0x18 bytes); every group of three vertices goes through RTPT (count 0: none), the screen words SXY0..2 are stored at scratchpad
  *     0x100 + 4 i and the depths SZ1..3 as halfwords at 0x300 + 2 i (sh, three stores per group, the group's loop running while i < count, i += 3);
@@ -31,7 +31,7 @@
 #include "rendtest.h"
 #include "jointdraw.h"
 
-void func_800289A0(ModelHead *head);
+void Model_draw_block_bounded(ModelHead *head);
 
 #define HEAD 0x00153000u
 #define TRIL 0x00153100u
@@ -237,7 +237,7 @@ quad_next:
     }
 }
 static void run_c(void) {
-    func_800289A0((ModelHead *)(ps1ram + HEAD));
+    Model_draw_block_bounded((ModelHead *)(ps1ram + HEAD));
 }
 static const RtTest test = {model, run_c, M_NMUT - 1};
 
@@ -498,7 +498,7 @@ static void sweep_scene(Counts *ct) {
     ct->nv0 += nvert == 0;
 }
 
-void functest_func_800289A0(void) {
+void functest_Model_draw_block_bounded(void) {
     static Counts ct;
     static char what[40];
     unsigned i;

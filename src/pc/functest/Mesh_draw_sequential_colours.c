@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, colour words and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `func_8002C0C4` (src/main/game_800203A8.c, 1,744 bytes, a handwritten GTE function: the second list drawer, called by Stg_model_draw_sequential_colours; m7-userpath44). The sibling of
- * func_8002C0C4 (its test is the model of this one): the same head (a triangle list, a quad list, a word at +0xC, a vertex table of 8-byte vertices), the same vertex copies and GTE sequence, one
+/* Equivalence test of the FUNCTIONAL `Mesh_draw_sequential_colours` (src/main/game_800203A8.c, 1,744 bytes, a handwritten GTE function: the second list drawer, called by Stg_model_draw_sequential_colours; m7-userpath44). The sibling of
+ * Mesh_draw_sequential_colours (its test is the model of this one): the same head (a triangle list, a quad list, a word at +0xC, a vertex table of 8-byte vertices), the same vertex copies and GTE sequence, one
  * POLY_GT3 (0x28 bytes, tag length 9) per triangle record, one POLY_GT4 (0x34 bytes, length 12) per quad record into the ordering table at scratchpad 0x3C from the write pointer at scratchpad 0x70,
- * and NO face is culled. What differs from func_8002C0C4, read from the asm (func_8002C0C4.s) and transcribed as `model()` (a0 the head, a1 the colour table T, a2 the shade word S, a3 never read):
+ * and NO face is culled. What differs from Mesh_draw_sequential_colours, read from the asm (Mesh_draw_sequential_colours.s) and transcribed as `model()` (a0 the head, a1 the colour table T, a2 the shade word S, a3 never read):
  *   - the colour table is read IN ORDER, three words per triangle record and then four per quad record (not by vertex index); a colour is shade(T[k]) = (((c & 0xFF) * R >> 7) & 0xFF) | (((c & 0xFF00) * G >> 7)
  *     & 0xFF00) | (((c & 0xFF0000) * B >> 7) & 0xFF0000) with R, G, B the bytes 0, 1, 2 of S, the products unsigned and the shifts logical;
  *   - the codes are the constants 0x36000000 (triangles) and 0x3E000000 (quads), stored on the stack and loaded into the GTE colour register 6 before each loop (also when it has no record): S's top byte is never used;
@@ -132,7 +132,7 @@ static void model(void) {
     }
 }
 static void run_c(void) {
-    func_8002C0C4(PS1_KSEG0_BASE + HEAD, (s32)(PS1_KSEG0_BASE + CTAB), (s32)g_w2C, (s32)g_flags);
+    Mesh_draw_sequential_colours(PS1_KSEG0_BASE + HEAD, (s32)(PS1_KSEG0_BASE + CTAB), (s32)g_w2C, (s32)g_flags);
 }
 static const RtTest test = {model, run_c, M_NMUT - 1};
 
@@ -382,7 +382,7 @@ static void sweep_scene(Counts *ct) {
     ct->ntri0 += ntri != 0 && nquad != 0;
 }
 
-void functest_func_8002C0C4(void) {
+void functest_Mesh_draw_sequential_colours(void) {
     static Counts ct;
     static char what[40];
     unsigned i;

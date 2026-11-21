@@ -14,13 +14,13 @@
  *   - control 0..4 again; V0 again; MVMVA(sf 1, mx 0, v 0, cv 3, lm 0); MAC1..3 (data registers 25..27) are the point rotated without translation: sp(0xD4) = sp(0x1C) + MAC1, sp(0xD8) =
  *     sp(0x20) + MAC2, sp(0xDC) = sp(0x24) + MAC3;
  *   - control 0..7 = the eight words sp(0xC0..0xDC) (the rotation built above, then the point); the list pointer sp(0xE8) (+ the SIGNED halfword at rec+0x2A times 0x14 when flags & 0x20 is set)
- *     goes to func_8002C0C4(list, the word at rec+0x30, the word at rec+0x2C, flags) and the function returns.
+ *     goes to Mesh_draw_sequential_colours(list, the word at rec+0x30, the word at rec+0x2C, flags) and the function returns.
  *
  * Expectations: (1) the literal rows `rows`: the whole RAM and scratchpad after the call = the entry image plus exactly the stores of the row (all of them hand-derived), the call log literal,
  * the far-store controls rejected; (2) `model()` (the asm's accesses on copies of the scratchpad and of the GTE register file) against the C on seeded random cases: the whole RAM and
  * scratchpad at the call and at the end, the GTE registers (but IR0, the SXY FIFO and MAC0, which RTPS writes with its division and the test does not model, the IRGB / ORGB registers
  * and the flag register) and the call log; (3) the flawed models F_* (each reads or tests the way a careless reading of the asm would), each differing from the C on at least three runs.
- * func_8002C0C4 is asm (its stub is undefined in this unit: `ld --wrap`, FUNCTEST_FIXED_WRAPS): a recording hook (wraps.c, ft_hook_func_8002C0C4, set by this test) that saves the RAM, the scratchpad and the GTE registers at the call. Neither expectation calls the C. */
+ * Mesh_draw_sequential_colours is asm (its stub is undefined in this unit: `ld --wrap`, FUNCTEST_FIXED_WRAPS): a recording hook (wraps.c, ft_hook_Mesh_draw_sequential_colours, set by this test) that saves the RAM, the scratchpad and the GTE registers at the call. Neither expectation calls the C. */
 #include "chain.h"
 #include "fullmem.h"
 #include "gte_state.h"
@@ -273,7 +273,7 @@ static int same_call(const Call *a, const Call *b) {
     return a->n == b->n && (a->n == 0 || (a->list == b->list && a->w30 == b->w30 && a->w2C == b->w2C && a->flags == b->flags));
 }
 
-/* ---- the recording double of func_8002C0C4 ---- */
+/* ---- the recording double of Mesh_draw_sequential_colours ---- */
 static void drawlist_hook(u32 list, s32 w30, s32 w2C, s32 flags) {
     if (got_call.n == 0) {
         got_call.list = list;
@@ -317,9 +317,9 @@ static int call_c(const Case *c, const Res *want, const char *what, int quiet) {
     fm_load(&im_entry);
     pc_gte_set_regs(g_entry);
     memset(&got_call, 0, sizeof(got_call));
-    ft_hook_func_8002C0C4 = drawlist_hook;
+    ft_hook_Mesh_draw_sequential_colours = drawlist_hook;
     Stg_model_draw_sequential_colours((StgModelRec *)(ps1ram + OFF_REC), c->flags);
-    ft_hook_func_8002C0C4 = NULL;
+    ft_hook_Mesh_draw_sequential_colours = NULL;
     fm_save(&im_c);
     pc_gte_get_regs(g_c);
     ok = memcmp(im_c.ram, im_entry.ram, PS1_RAM_SIZE) == 0 && memcmp(im_c.scr, want->scr, PS1_SCRATCH_SIZE) == 0 && gte_equal(g_c, want->g) && same_call(&got_call, &want->call) &&
@@ -415,9 +415,9 @@ static void row_run(const Row *r, unsigned idx) {
             wrh(im_want.scr, r->wr[i].off, (u16)r->wr[i].val);
     }
     memset(&got_call, 0, sizeof(got_call));
-    ft_hook_func_8002C0C4 = drawlist_hook;
+    ft_hook_Mesh_draw_sequential_colours = drawlist_hook;
     Stg_model_draw_sequential_colours((StgModelRec *)(ps1ram + OFF_REC), c.flags);
-    ft_hook_func_8002C0C4 = NULL;
+    ft_hook_Mesh_draw_sequential_colours = NULL;
     fm_save(&im_c);
     ok = !fm_cmp(r->name, "the C", &im_want, &im_c);
     ok = ok && got_call.n == (u32)r->calls && (!r->calls || same_row_call(&got_call, &r->call));

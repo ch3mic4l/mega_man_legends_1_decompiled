@@ -119,11 +119,11 @@ extern FtVoidHook *ft_hook_camera_end_restore;
 typedef void FtCamHoldHook(s32 *target, s32 dist, s32 yaw, s32 pitch);
 extern FtCamHoldHook *ft_hook_camera_hold;
 
-/* the list drawer func_8002B644 (asm), called by Stg_model_draw_indexed_colours in its own unit (Stg_model_draw_indexed_colours.c); NULL outside that test */
+/* the list drawer Mesh_draw_indexed_colours (asm), called by Stg_model_draw_indexed_colours in its own unit (Stg_model_draw_indexed_colours.c); NULL outside that test */
 typedef void FtDrawList(u32 list, s32 w30, s32 w2C, s32 flags);
-extern FtDrawList *ft_hook_func_8002B644;
-/* the second list drawer func_8002C0C4 (asm), called by Stg_model_draw_sequential_colours (Stg_model_draw_sequential_colours.c); NULL outside that test */
-extern FtDrawList *ft_hook_func_8002C0C4;
+extern FtDrawList *ft_hook_Mesh_draw_indexed_colours;
+/* the second list drawer Mesh_draw_sequential_colours (asm), called by Stg_model_draw_sequential_colours (Stg_model_draw_sequential_colours.c); NULL outside that test */
+extern FtDrawList *ft_hook_Mesh_draw_sequential_colours;
 /* the model block drawer func_80029608, called by Model_draw_jointed in its own unit (Model_draw_jointed.c); NULL outside that test */
 typedef void FtModelBlock(void *head);
 extern FtModelBlock *ft_hook_func_80029608;

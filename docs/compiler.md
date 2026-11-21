@@ -352,7 +352,7 @@ main, unsigned char) and vary one axis.
   - The cut is four files with the ninth amendment's: `game_8001F23C.c` (0x8001F23C..0x8002037C, `-G32`), `game_8002037C.c` (the block, `-G0`), `game_800203A8.c` (0x800203A8..0x8002C794, `-G32`), then `game_8002C794.c` and
     `game_8002D004.c` as before. `config/splat.us.main.yaml` has the code starts 0x10b7c and 0x10ba8 and one new `.rodata` start, 0x1210 (`jtbl_80010A10`, the table of `Debug_draw_text`, up to 0x80010A94; the tables
     of `Stage_set_apple_market_sound_ids`, `func_8001F9AC` and `func_8001FE38` and the blob `D_800102B0` stay in `game_8001F23C`'s `.rodata`); the shift-census entry was split by `tools/absrefs.py --update` (bss 85 + 40 = the old 125; the block has
-    no site). `tests/test_expected.py` (28 main C files) and `tests/test_compilers_config.py` follow, `FUNCTEST_DOUBLES` names `game_800203A8.c` for `func_800207F8`, `func_8002B644`, `func_8002C0C4`, `Model_split_quad` and
+    no site). `tests/test_expected.py` (28 main C files) and `tests/test_compilers_config.py` follow, `FUNCTEST_DOUBLES` names `game_800203A8.c` for `func_800207F8`, `Mesh_draw_indexed_colours`, `Mesh_draw_sequential_colours`, `Model_split_quad` and
     `func_80024E94`, and the comments of the moved functions' tests name the new files.
   - Mechanism: `units.main.files: {src/main/game_8002037C.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". `func_8002037C` is MATCHING with plain `s8` scalars for `D_800987D4` / `D_800987DC` and the array
     `D_800BEAD8`.

@@ -3768,7 +3768,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027F78);
 #endif
 
 extern u8 D_800C0DC0[]; /* a 32-entry byte table (outside the gp window) */
-void func_800289A0(ModelHead *head);
+void Model_draw_block_bounded(ModelHead *head);
 void func_80029608(ModelHead *head);
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
@@ -3781,7 +3781,7 @@ typedef struct {
 PS1_LAYOUT(JointOfs, 0x1E8);
 
 /* The stage-0x17 twin of Model_draw_jointed (func_80028DE0 picks it there; the record layout is the same, see the comment at Model_draw_jointed): the
- * same projection, depth and window tests, block pick and joint turns, but each block goes to func_800289A0 instead of func_80029608, and a
+ * same projection, depth and window tests, block pick and joint turns, but each block goes to Model_draw_block_bounded instead of func_80029608, and a
  * joint's own colour is mixed with IR0 set to the scratchpad address 0x1F8000EC itself (its low half, 0xEC), not to the word stored there (the
  * position's IR0 from RTPS): most likely a value-taking IR0 load handed the address. */
 void Model_draw_jointed_st17(u8 *obj) {
@@ -3860,7 +3860,7 @@ void Model_draw_jointed_st17(u8 *obj) {
                 gte_mtc2(8, SCRATCHPAD(0xEC)); /* IR0 = the scratchpad ADDRESS (low half 0xEC), not the word stored there */
                 JOINT_COLOR_DPCS();
             }
-            func_800289A0(PS1_P(ModelHead, *(u32 *)SPAD(0xE8)) + obj[0xF8 + i * 4]);
+            Model_draw_block_bounded(PS1_P(ModelHead, *(u32 *)SPAD(0xE8)) + obj[0xF8 + i * 4]);
         }
     }
 }
@@ -3869,10 +3869,10 @@ void Model_draw_jointed_st17(u8 *obj) {
 
 /* Draws a ModelHead block for Model_draw_jointed_st17 using scratchpad colour,
  * fog and OT state. Writes projected vertices and textured triangles/quads;
- * depth-rejected faces still consume primitive space. Proposed: Model_draw_block_bounded. */
+ * depth-rejected faces still consume primitive space. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: model-block projection with an ordering-table depth bound. */
-void func_800289A0(ModelHead *head) {
+void Model_draw_block_bounded(ModelHead *head) {
     u32 vertex_count = head->nvert;
     u32 texture_bits = head->w;
     u32 i, faces_left;
@@ -3973,7 +3973,7 @@ void func_800289A0(ModelHead *head) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800289A0);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_block_bounded);
 #endif
 
 #ifdef NON_MATCHING
@@ -4471,10 +4471,10 @@ void func_8002A158(void) {
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 
-void func_8002A6E8(u8 *mesh, s32 colour, s32 flags);
+void Mesh_draw_textured(u8 *mesh, s32 colour, s32 flags);
 
 /* Draws one placed model rec (+0 the address of its head, +4 a 3 x 3 halfword matrix, +0x24 its position, +0x2A a mesh index, +0x2C a colour) with
- * func_8002A6E8. The position is rotated into view (RTPS; its depth / 4 and screen xy decide): it is dropped when deeper than the halfword at scratchpad 6 or
+ * Mesh_draw_textured. The position is rotated into view (RTPS; its depth / 4 and screen xy decide): it is dropped when deeper than the halfword at scratchpad 6 or
  * nearer than 0x30 >> (the scale byte at 0x74), or when its screen x / y is more than 0x400 outside the -0x160 / -0x88 origin; flags bit 6 draws it
  * unchecked while it is nearer than the limit. The matrix and position are shifted up by the scale byte, the mesh chosen by depth (the head's words +0x70 /
  * +0x74 / +0x78 under 0x2BD / under 0x709 / beyond, plus 0x14, in scratchpad 0xE8), the fog word of scratchpad 0xE0 made from the table at D_800C0DC0 (none with
@@ -4570,16 +4570,16 @@ void Model_draw_placed(u8 *rec, s32 flags) {
     gte_ctc2_rt(SPAD(0xC0));
     gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {
-        func_8002A6E8(PS1_P(u8, SW(0xE8) + *(s16 *)(rec + 0x2A) * 20), *(u32 *)(rec + 0x2C) & 0x2FFFFFF, flags);
+        Mesh_draw_textured(PS1_P(u8, SW(0xE8) + *(s16 *)(rec + 0x2A) * 20), *(u32 *)(rec + 0x2C) & 0x2FFFFFF, flags);
     } else {
-        func_8002A6E8(PS1_P(u8, SW(0xE8)), *(u32 *)(rec + 0x2C) & 0x2FFFFFF, flags);
+        Mesh_draw_textured(PS1_P(u8, SW(0xE8)), *(u32 *)(rec + 0x2C) & 0x2FFFFFF, flags);
     }
 }
 #undef SW
 #undef SPAD
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the native test src/pc/functest/func_8002A6E8.c; the title-rung
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the native test src/pc/functest/Mesh_draw_textured.c; the title-rung
  * RAM compare (M7) is pending. Not matched (docs/hard-m7-lane6.md): 137 differing lines, 1,128 vs 1,152 bytes, score 3,561 (m7-lane6big2; 177, 1,124 B,
  * 7,458 before): cc1 leaves the tag constants 0x07000000 / 0x09000000 and the link mask 0xFFFFFF in the loops, where the asm holds them in t8 / t9. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
@@ -4590,7 +4590,7 @@ void Model_draw_placed(u8 *rec, s32 flags) {
  * unless flags mask 0x40 is set; a kept one is coloured by DPCS from colour (RGBC code 0x24 / 0x2C) and becomes a POLY_FT3 (0x20 bytes) or POLY_FT4 (0x28), linked
  * at its average depth / 2. flags mask 0x08 keeps the plain colour; without it each face's colour is the one DPCS made (RGB2), which the next face then also
  * stores. The fog word at scratchpad 0xE0 is or-ed into the first uv word. */
-void func_8002A6E8(u8 *mesh, s32 colour, s32 flags) {
+void Mesh_draw_textured(u8 *mesh, s32 colour, s32 flags) {
     u32 n = mesh[0]; /* PS1-layout */
     u16 *uv = PS1_P(u16, *(u32 *)(mesh + 4)); /* PS1-layout */
     u32 w = *(u32 *)(mesh + 0xC); /* PS1-layout */
@@ -4709,7 +4709,7 @@ void func_8002A6E8(u8 *mesh, s32 colour, s32 flags) {
 }
 #undef SPAD
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002A6E8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_textured);
 #endif
 
 /* Does nothing. */
@@ -4717,10 +4717,10 @@ void func_8002AB68(void) {
 }
 
 /* The list drawer of Stg_model_draw_colour_attributes (asm): the list and the colour table only. */
-void func_8002AEE4(u32 list, s32 w30);
+void Mesh_draw_colour_attributes(u32 list, s32 w30);
 
 /* Model draw table slot 4. Select a mesh by depth and load the camera-relative model matrix.
- * func_8002AEE4 draws the resulting mesh with its supplied colour attributes. */
+ * Mesh_draw_colour_attributes draws the resulting mesh with its supplied colour attributes. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 void Stg_model_draw_colour_attributes(StgModelRec *rec, s32 flags) {
     s32 rotated_position[3];
@@ -4774,21 +4774,21 @@ void Stg_model_draw_colour_attributes(StgModelRec *rec, s32 flags) {
     gte_ctc2_rt(SPAD(0xC0));
     gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {
-        func_8002AEE4(*(u32 *)SPAD(0xE8) + rec->pos.pad * 0x14, rec->w30);
+        Mesh_draw_colour_attributes(*(u32 *)SPAD(0xE8) + rec->pos.pad * 0x14, rec->w30);
     } else {
-        func_8002AEE4(*(u32 *)SPAD(0xE8), rec->w30);
+        Mesh_draw_colour_attributes(*(u32 *)SPAD(0xE8), rec->w30);
     }
 }
 #undef SPAD
 
-/* Model_draw_gouraud_attributes (proposed). Projects indexed triangles and quads with their supplied color attributes.
+/* The mesh draw of Stg_model_draw_colour_attributes. Projects indexed triangles and quads with their supplied color attributes.
  * Culls nonpositive winding, allocates visible Gouraud packets and links
  * them by GTE depth through the scratchpad ordering table. */
 #ifdef NON_MATCHING
 #include "psyq/libc.h"
 /* FUNCTIONAL: 151 differing lines, 996 / 996 B (the original keeps the header in t6 and the tag and link mask words in t7/t8 across the
- * loops; addPrimLen (C6) builds them in place, and register allocation follows); equivalence test: src/pc/functest/func_8002AEE4.c. */
-void func_8002AEE4(u32 list, s32 w30) {
+ * loops; addPrimLen (C6) builds them in place, and register allocation follows); equivalence test: src/pc/functest/Mesh_draw_colour_attributes.c. */
+void Mesh_draw_colour_attributes(u32 list, s32 w30) {
     u8 *head = PS1_P(u8, list);
     u32 *attr = PS1_P(u32, (u32)w30);
     /* the scratchpad addresses are named locals, not const (cc1 folds a const local back into its use): the asm holds each in its own
@@ -4909,12 +4909,12 @@ void func_8002AEE4(u32 list, s32 w30) {
 }
 
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002AEE4);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_colour_attributes);
 #endif
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 /* Model draw table slot 5. Project the model position with the scene camera and select a mesh list by depth.
- * Load the camera-relative model matrix and pass the mesh, vertex colours and shade scales to func_8002B644. */
+ * Load the camera-relative model matrix and pass the mesh, vertex colours and shade scales to Mesh_draw_indexed_colours. */
 void Stg_model_draw_indexed_colours(StgModelRec *rec, s32 flags) {
     s32 rotated_position[3];
     s32 depth;
@@ -4967,9 +4967,9 @@ void Stg_model_draw_indexed_colours(StgModelRec *rec, s32 flags) {
     gte_ctc2_rt(SPAD(0xC0));
     gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {
-        func_8002B644(*(u32 *)SPAD(0xE8) + rec->pos.pad * 0x14, rec->w30, rec->w2C, flags);
+        Mesh_draw_indexed_colours(*(u32 *)SPAD(0xE8) + rec->pos.pad * 0x14, rec->w30, rec->w2C, flags);
     } else {
-        func_8002B644(*(u32 *)SPAD(0xE8), rec->w30, rec->w2C, flags);
+        Mesh_draw_indexed_colours(*(u32 *)SPAD(0xE8), rec->w30, rec->w2C, flags);
     }
 }
 #undef SPAD
@@ -4978,15 +4978,15 @@ void Stg_model_draw_indexed_colours(StgModelRec *rec, s32 flags) {
     (((((c) & 0xFF) * (rs) >> 7) & 0xFF) | (((((c) & 0xFF00) * (gs)) >> 7) & 0xFF00) | (((((c) & 0xFF0000) * (bs)) >> 7) & 0xFF0000))
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002B644.c); the build keeps the asm. A handwritten function (GTE), the family of func_8002A6E8 (the same head: counts, two record
+/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/Mesh_draw_indexed_colours.c); the build keeps the asm. A handwritten function (GTE), the family of Mesh_draw_textured (the same head: counts, two record
  * lists, +0xC word, vertex table), called by Stg_model_draw_indexed_colours with the list pointer, the colour table (w30) and the shade word (w2C). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-/* The Gouraud-shaded sibling of func_8002A6E8: draws a mesh into the ordering table at scratchpad 0x3C from the write pointer at scratchpad 0x70, one POLY_GT3 (0x28 bytes, tag length 9, code 0x34) per triangle
+/* The Gouraud-shaded sibling of Mesh_draw_textured: draws a mesh into the ordering table at scratchpad 0x3C from the write pointer at scratchpad 0x70, one POLY_GT3 (0x28 bytes, tag length 9, code 0x34) per triangle
  * record and one POLY_GT4 (0x34 bytes, length 12, code 0x3C) per quad record; no face is culled (NCLIP runs, its result is not read). Each vertex's colour is the word w30[vertex index], each channel scaled
  * by a byte of w2C (bits 0..7, 8..15, 16..23) and shifted right by 7; the code byte of the first colour word is the top byte of w2C | 0x34, and of the quads the top byte of the last triangle's third
  * colour (0 when a triangle was drawn, as the colour has no top byte) or else of w2C, | 0x3C. The halfwords of the record go to +0xC (with the high half of the head's +0xC word, bits 5 and 6 cleared,
  * and the fog word at scratchpad 0xE0), +0x18 (with that word's low half in the top), +0x24 and, for a quad, +0x30. */
-void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
+void Mesh_draw_indexed_colours(u32 list, s32 w30, s32 w2C, s32 flags) {
     u8 *head = PS1_P(u8, list);
     u32 *ctab = PS1_P(u32, w30);
     u8 *vtab = PS1_P(u8, *(u32 *)(head + 0x10)); /* PS1-layout: 8-byte vertex records (SVECTOR), indexed by byte in the loops below */
@@ -5099,11 +5099,11 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
 }
 #undef SPAD
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002B644);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_indexed_colours);
 #endif
 
 /* Model draw table slot 6. Select a mesh by depth and load the camera-relative model matrix.
- * func_8002C0C4 draws the mesh with shade scales and a colour sequence in primitive order. */
+ * Mesh_draw_sequential_colours draws the mesh with shade scales and a colour sequence in primitive order. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 void Stg_model_draw_sequential_colours(StgModelRec *rec, s32 flags) {
     s32 rotated_position[3];
@@ -5157,19 +5157,19 @@ void Stg_model_draw_sequential_colours(StgModelRec *rec, s32 flags) {
     gte_ctc2_rt(SPAD(0xC0));
     gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {
-        func_8002C0C4(*(u32 *)SPAD(0xE8) + rec->pos.pad * 0x14, rec->w30, rec->w2C, flags);
+        Mesh_draw_sequential_colours(*(u32 *)SPAD(0xE8) + rec->pos.pad * 0x14, rec->w30, rec->w2C, flags);
     } else {
-        func_8002C0C4(*(u32 *)SPAD(0xE8), rec->w30, rec->w2C, flags);
+        Mesh_draw_sequential_colours(*(u32 *)SPAD(0xE8), rec->w30, rec->w2C, flags);
     }
 }
 #undef SPAD
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002C0C4.c); the build keeps the asm. The sibling of func_8002B644 for Stg_model_draw_sequential_colours (the same head, vertex copies and GTE
+/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/Mesh_draw_sequential_colours.c); the build keeps the asm. The sibling of Mesh_draw_indexed_colours for Stg_model_draw_sequential_colours (the same head, vertex copies and GTE
  * sequence), flat in what it takes: the colour table w30 is read in order, three words per triangle record and four per quad record (not by vertex index), shaded by the same three scale bytes of w2C; the
  * codes are the constants 0x36000000 (triangles) and 0x3E000000 (quads); the head word at +0xC is not masked, and the word at +0x18 carries 0x200000; no face is culled. The fourth argument is never read. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
+void Mesh_draw_sequential_colours(u32 list, s32 w30, s32 w2C, s32 flags) {
     u8 *head = PS1_P(u8, list);
     u32 *ctab = PS1_P(u32, w30);
     u8 *vtab = PS1_P(u8, *(u32 *)(head + 0x10)); /* PS1-layout: 8-byte vertex records, indexed by byte in the loops below */
@@ -5280,5 +5280,5 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
 }
 #undef SPAD
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002C0C4);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_sequential_colours);
 #endif

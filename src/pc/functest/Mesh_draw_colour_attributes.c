@@ -9,7 +9,7 @@
 #include "../gte/gte_state.h"
 #include <stdint.h>
 #include <string.h>
-void func_8002AEE4(u32,s32);
+void Mesh_draw_colour_attributes(u32,s32);
 #define SP ((u8 *)MEMMAP_PTR(SCRATCHPAD(0)))
 #define HDR 0x150000u
 #define TRI 0x151000u
@@ -55,7 +55,7 @@ static void compare(void) {
  memcpy(before,ps1ram,sizeof(before));memcpy(sp_before,SP,sizeof(sp_before));
  oracle();expected=pc_gte;memcpy(want,ps1ram,sizeof(want));memcpy(sp_want,SP,sizeof(sp_want));
  memcpy(ps1ram,before,sizeof(before));memcpy(SP,sp_before,sizeof(sp_before));pc_gte=original;
- func_8002AEE4(PS1_KSEG0_BASE|HDR,(s32)(PS1_KSEG0_BASE|attributes));
+ Mesh_draw_colour_attributes(PS1_KSEG0_BASE|HDR,(s32)(PS1_KSEG0_BASE|attributes));
  FT_CHECK(memcmp(ps1ram,want,sizeof(want))==0);FT_CHECK(memcmp(SP,sp_want,sizeof(sp_want))==0);
  FT_CHECK(memcmp(&pc_gte,&expected,sizeof(expected))==0);
 }
@@ -81,7 +81,7 @@ static void setup(unsigned n,unsigned q,unsigned variant,int literal) {
  }
  if(variant&4)attributes=REC;
 }
-void functest_func_8002AEE4(void) {
+void functest_Mesh_draw_colour_attributes(void) {
  unsigned n,q,i;
  setup(1,1,0,1);compare();
  FT_CHECK(rd(SP+0x70)==(PS1_KSEG0_BASE|REC)+64);

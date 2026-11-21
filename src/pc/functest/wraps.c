@@ -406,27 +406,27 @@ void __wrap_func_80031824(u8 *rec) {
     }
 }
 
-FtDrawList *ft_hook_func_8002B644;
-void __real_func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags);
+FtDrawList *ft_hook_Mesh_draw_indexed_colours;
+void __real_Mesh_draw_indexed_colours(u32 list, s32 w30, s32 w2C, s32 flags);
 
-/* func_8002B644 is C in its caller Stg_model_draw_indexed_colours's unit now (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition is what every caller reaches, the recording hook of
- * Stg_model_draw_indexed_colours's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002B644.c) */
-void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
-    if (ft_hook_func_8002B644 != NULL) {
-        ft_hook_func_8002B644(list, w30, w2C, flags);
+/* Mesh_draw_indexed_colours is C in its caller Stg_model_draw_indexed_colours's unit now (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition is what every caller reaches, the recording hook of
+ * Stg_model_draw_indexed_colours's test when it is set, else the production function (the equivalence test of src/pc/functest/Mesh_draw_indexed_colours.c) */
+void Mesh_draw_indexed_colours(u32 list, s32 w30, s32 w2C, s32 flags) {
+    if (ft_hook_Mesh_draw_indexed_colours != NULL) {
+        ft_hook_Mesh_draw_indexed_colours(list, w30, w2C, flags);
     } else {
-        __real_func_8002B644(list, w30, w2C, flags);
+        __real_Mesh_draw_indexed_colours(list, w30, w2C, flags);
     }
 }
 
-FtDrawList *ft_hook_func_8002C0C4;
-void __real_func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags);
+FtDrawList *ft_hook_Mesh_draw_sequential_colours;
+void __real_Mesh_draw_sequential_colours(u32 list, s32 w30, s32 w2C, s32 flags);
 
 FtModelBlock *ft_hook_func_80029608;
 void __real_func_80029608(void *head);
 void func_80029608(void *head);
 
-/* func_80029608 is C in its caller Model_draw_jointed's unit (a FUNCTEST_DOUBLES entry, as func_8002B644 above): this strong definition is what every caller reaches, the recording hook of
+/* func_80029608 is C in its caller Model_draw_jointed's unit (a FUNCTEST_DOUBLES entry, as Mesh_draw_indexed_colours above): this strong definition is what every caller reaches, the recording hook of
  * Model_draw_jointed's test when it is set, else the production function (the equivalence test of src/pc/functest/func_80029608.c) */
 void func_80029608(void *head) {
     if (ft_hook_func_80029608 != NULL) {
@@ -462,13 +462,13 @@ void func_8002DEEC(u8 *obj) {
     }
 }
 
-/* func_8002C0C4 is C in its caller Stg_model_draw_sequential_colours's unit now (a FUNCTEST_DOUBLES entry, as func_8002B644 above): this strong definition is what every caller reaches, the recording hook of
- * Stg_model_draw_sequential_colours's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002C0C4.c) */
-void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
-    if (ft_hook_func_8002C0C4 != NULL) {
-        ft_hook_func_8002C0C4(list, w30, w2C, flags);
+/* Mesh_draw_sequential_colours is C in its caller Stg_model_draw_sequential_colours's unit now (a FUNCTEST_DOUBLES entry, as Mesh_draw_indexed_colours above): this strong definition is what every caller reaches, the recording hook of
+ * Stg_model_draw_sequential_colours's test when it is set, else the production function (the equivalence test of src/pc/functest/Mesh_draw_sequential_colours.c) */
+void Mesh_draw_sequential_colours(u32 list, s32 w30, s32 w2C, s32 flags) {
+    if (ft_hook_Mesh_draw_sequential_colours != NULL) {
+        ft_hook_Mesh_draw_sequential_colours(list, w30, w2C, flags);
     } else {
-        __real_func_8002C0C4(list, w30, w2C, flags);
+        __real_Mesh_draw_sequential_colours(list, w30, w2C, flags);
     }
 }
 
@@ -1331,12 +1331,12 @@ _Static_assert(FT_SAME_TYPE(__real_func_8001A050, func_8001A050), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8001A050, func_8001A050), "__wrap_func_8001A050 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80031BEC, func_80031BEC), "__real_func_80031BEC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031BEC, func_80031BEC), "__wrap_func_80031BEC vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8002B644, func_8002B644), "__real_func_8002B644 vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_8002B644, func_8002B644), "the list drawer's hook vs the declaration of func_8002B644");
+_Static_assert(FT_SAME_TYPE(__real_Mesh_draw_indexed_colours, Mesh_draw_indexed_colours), "__real_Mesh_draw_indexed_colours vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Mesh_draw_indexed_colours, Mesh_draw_indexed_colours), "the list drawer's hook vs the declaration of Mesh_draw_indexed_colours");
 _Static_assert(FT_SAME_TYPE(__real_func_80029608, func_80029608), "__real_func_80029608 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80029608, func_80029608), "the block drawer's hook vs the declaration of func_80029608");
-_Static_assert(FT_SAME_TYPE(__real_func_8002C0C4, func_8002C0C4), "__real_func_8002C0C4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_8002C0C4, func_8002C0C4), "the second list drawer's hook vs the declaration of func_8002C0C4");
+_Static_assert(FT_SAME_TYPE(__real_Mesh_draw_sequential_colours, Mesh_draw_sequential_colours), "__real_Mesh_draw_sequential_colours vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Mesh_draw_sequential_colours, Mesh_draw_sequential_colours), "the second list drawer's hook vs the declaration of Mesh_draw_sequential_colours");
 void func_800319F4(u8 *rec);
 _Static_assert(FT_SAME_TYPE(__real_func_800319F4, func_800319F4), "__real_func_800319F4 type");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800319F4, func_800319F4), "__wrap_func_800319F4 type");

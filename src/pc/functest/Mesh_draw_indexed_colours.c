@@ -1,10 +1,10 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, colour words and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `func_8002B644` (src/main/game_800203A8.c, 1,796 bytes, a handwritten GTE function: the Gouraud list drawer Stg_model_draw_indexed_colours calls, m7-userpath43). Like
- * func_8002A6E8 it draws a mesh (a head with a triangle list, a quad list, a word at +0xC and a vertex table of 8-byte vertices) into the ordering table at scratchpad 0x3C from the write
+/* Equivalence test of the FUNCTIONAL `Mesh_draw_indexed_colours` (src/main/game_800203A8.c, 1,796 bytes, a handwritten GTE function: the Gouraud list drawer Stg_model_draw_indexed_colours calls, m7-userpath43). Like
+ * Mesh_draw_textured it draws a mesh (a head with a triangle list, a quad list, a word at +0xC and a vertex table of 8-byte vertices) into the ordering table at scratchpad 0x3C from the write
  * pointer at scratchpad 0x70, but shaded: one POLY_GT3 (0x28 bytes, tag length 9) per triangle record, one POLY_GT4 (0x34 bytes, length 12) per quad record, and NO face is culled.
  * Stage21 fixture rule (rendtest.h): complete images, literal rows, the asm model, random sweeps, controls.
  *
- * The asm (func_8002B644.s), read instruction by instruction and transcribed as `model()` (a0 the head, a1 the colour table T, a2 the shade word S, a3 the flags, which it never reads):
+ * The asm (Mesh_draw_indexed_colours.s), read instruction by instruction and transcribed as `model()` (a0 the head, a1 the colour table T, a2 the shade word S, a3 the flags, which it never reads):
  *   - head: +0 / +1 the triangle / quad counts, +4 / +8 the record lists (12 bytes), +0xC the word w (the function uses w & ~0x60), +0x10 the vertex table (8 bytes an entry);
  *   - the shades: R = S & 0xFF, G = (S >> 8) & 0xFF, B = (S >> 16) & 0xFF; a vertex colour is shade(T[index]) = (((c & 0xFF) * R >> 7) & 0xFF) | (((c & 0xFF00) * G >> 7) & 0xFF00) |
  *     (((c & 0xFF0000) * B >> 7) & 0xFF0000), the products unsigned and the shifts logical;
@@ -147,7 +147,7 @@ static void model(void) {
     }
 }
 static void run_c(void) {
-    func_8002B644(PS1_KSEG0_BASE + HEAD, (s32)(PS1_KSEG0_BASE + CTAB), (s32)g_w2C, (s32)g_flags);
+    Mesh_draw_indexed_colours(PS1_KSEG0_BASE + HEAD, (s32)(PS1_KSEG0_BASE + CTAB), (s32)g_w2C, (s32)g_flags);
 }
 static const RtTest test = {model, run_c, M_NMUT - 1};
 
@@ -395,7 +395,7 @@ static void sweep_scene(Counts *ct) {
     ct->ntri0 += ntri == 0 && nquad != 0 && (g_w2C >> 24) != 0;
 }
 
-void functest_func_8002B644(void) {
+void functest_Mesh_draw_indexed_colours(void) {
     static Counts ct;
     static char what[40];
     unsigned i;
