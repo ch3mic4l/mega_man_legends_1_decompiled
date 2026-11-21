@@ -88,3 +88,5 @@ Stg_step_lake_actor_rise_fade = 0x8010C8C0; // type:func
 Stg_step_lake_actor_rise = 0x8010C69C; // type:func
 Stg_step_lake_actor_sweeping_shot = 0x8010C3B0; // type:func
 Stg_step_lake_disc_transition = 0x801019B0; // type:func
+St0b_step_homing_trail = 0x80112F18; // type:func
+St0b_init_homing_trail = 0x80112D10; // type:func

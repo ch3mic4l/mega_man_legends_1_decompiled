@@ -4528,14 +4528,13 @@ typedef struct { u8 u, v; } StgUvPair; /* a texture-page (u, v) corner */
 STATIC_ASSERT(sizeof(StgUvPair) == 2, stguvpair_size);
 extern StgUvPair D_8011BC4C[]; /* (u, v) pairs; splat labels the v of entry 0 as D_8011BC4D */
 
-/* Initialisation: sets f78 and the words f88 and f8C, sets bit 1 of f00, copies pos into the five-entry position trail (+0xCC to +0xEC),
- * sets f44 and f48 from -rsin/-rcos of f56 times 5 >> 1 (f46 and f4C..f50 to 0), the state to 0 and f0B to 0xB4, increments f08 and calls
- * func_801131F0. */
-void func_80112D10(StgRec *rec) {
+/* Initializes the trail texture and head pose, fills all five saved positions from the spawn
+ * position, and starts the initial motion and 180-tick lifetime. */
+void St0b_init_homing_trail(StgRec *rec) {
     /* unused frame slot shared with the sibling function func_80113120 (in this unit; both run under func_80112CA8, this one
      * through D_8011BC58): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
-    StgPosUV *p90 = (StgPosUV *)((u8 *)rec + 0x90); /* PS1-layout */
+    StgPosUV *trail_head = (StgPosUV *)((u8 *)rec + 0x90); /* PS1-layout */
 
     rec->f78 = PS1_A(D_8011BC40);
     rec->f88 = 0x3DC8002A; /* store order f88, f8C kept for the match */
@@ -4544,11 +4543,11 @@ void func_80112D10(StgRec *rec) {
     rec->f1C = (u32)(s32)rec->pos.x << 0x10; /* matching form: pos.x read twice (a cached local: 32 differing lines, 520 -> 516 B) */
     rec->fC4 = 0;
     *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
-    p90->y = rec->pos.y; /* matching form: pos.y read twice (a cached local: 15 differing lines, 520 -> 516 B) */
-    p90->z = rec->pos.z; /* matching form: pos.z read twice (a cached local: 20 differing lines, 520 -> 516 B) */
+    trail_head->y = rec->pos.y; /* matching form: pos.y read twice (a cached local: 15 differing lines, 520 -> 516 B) */
+    trail_head->z = rec->pos.z; /* matching form: pos.z read twice (a cached local: 20 differing lines, 520 -> 516 B) */
     rec->f20 = (u32)(s32)rec->pos.y << 0x10;
     rec->f24 = (u32)(s32)rec->pos.z << 0x10;
-    p90->x = rec->pos.x;
+    trail_head->x = rec->pos.x;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     /* trail of position copies, each from the previous one (PS1-layout) */
@@ -4557,8 +4556,8 @@ void func_80112D10(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0xDC) = *(StgPos *)((u8 *)rec + 0xD4); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xE4) = *(StgPos *)((u8 *)rec + 0xDC); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xEC) = *(StgPos *)((u8 *)rec + 0xE4); /* PS1-layout */
-    p90->u = D_8011BC4C[0].u;
-    p90->v = D_8011BC4C[0].v;
+    trail_head->u = D_8011BC4C[0].u;
+    trail_head->v = D_8011BC4C[0].v;
     *(u16 *)&rec->f98 = 0x64; /* PS1-layout */
     rec->f44 = (u32)(-rsin(rec->f56) * 5) >> 1;
     rec->f46 = 0;
@@ -4577,13 +4576,9 @@ void func_80113324(StgRec *);
 extern u8 D_800B5558[];
 void func_8011325C(StgRec *arg0);
 
-/* Shifts the StgPos history at +0xCC, +0xD4, +0xDC, +0xE4, +0xEC down one slot and stores pos at
- * +0xCC; f1C, f20, f24 += f44, f46, f48 << 8; pos.x, y, z = the upper halfwords at +0x1E, +0x22,
- * +0x26, copied to the halfwords at +0x90, +0x92, +0x94; f56 += func_80031BEC(pos, D_800B5558,
- * f56 & 0xFFF, 0x40); f44 = (-rsin(f56) * 5) >> 1, f46 = 0, f48 = (-rcos(f56) * 5) >> 1; f0B--.
- * When f0B reaches 0: func_8011325C(rec), func_800318D8(rec), return. When f0B < 0x9D: state++,
- * and at state >= 0xA state = 0 and func_8001A050(0x14B, &pos). Then func_80113324(rec). */
-void func_80112F18(StgRec *rec) {
+/* Shifts the five saved positions, moves the trail object and turns it toward the target. Updates
+ * the trail geometry until the lifetime expires, then bursts and releases the object. */
+void St0b_step_homing_trail(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0xEC) = *(StgPos *)((u8 *)rec + 0xE4); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xE4) = *(StgPos *)((u8 *)rec + 0xDC); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xDC) = *(StgPos *)((u8 *)rec + 0xD4); /* PS1-layout */
