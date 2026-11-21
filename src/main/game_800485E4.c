@@ -3851,15 +3851,13 @@ s32 func_8004324C(s8 *arg0);
 /* Allow a trigger when the actor is unbound, in action 0, 1 or 4, and
  * has newly pressed its interaction button while free to act. */
 s32 Stage_trigger_actor_can_use(u8 *actor) {
-    /* PS1-layout: action at +0x9, pressed input at +0x11E,
-     * interaction mask at +0x136 and bound object at +0x184. */
     if (actor != NULL) {
-        u32 action = actor[9];
-        u16 pressed = *(u16 *)(actor + 0x11E);
+        u32 action = actor[9]; /* PS1-layout */
+        u16 pressed = *(u16 *)(actor + 0x11E); /* PS1-layout */
 
-        if (*(s32 *)(actor + 0x184) == 0) {
+        if (*(s32 *)(actor + 0x184) == 0) { /* PS1-layout */
             if (action < 2 || action == 4) {
-                if ((*(u16 *)(actor + 0x136) & pressed) != 0) {
+                if ((*(u16 *)(actor + 0x136) & pressed) != 0) { /* PS1-layout */
                     if (func_8004324C((s8 *)actor) == 0) {
                         return 1;
                     }
