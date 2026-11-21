@@ -32,3 +32,4 @@ St17_step_table_roll_actor = 0x80102D3C;
 St17_step_scene_cued_actor_roll = 0x80102B28;
 St17_group_06_step_motion_and_timed_text = 0x8010761C;
 St17_group_09_step_early_scene_scripts = 0x80107C38;
+St17_step_phase_05_player_and_effect_setup = 0x8011A030;

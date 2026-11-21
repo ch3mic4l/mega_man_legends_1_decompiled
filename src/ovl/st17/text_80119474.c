@@ -608,59 +608,57 @@ void func_80119EB8(StgRec *record) {
 
 u8 *func_80031618(void);
 
-/* Start-up of the stage-17 object. Step 0 places the player (kind 3, the saved position, angle and fixed-point position), sets its
- * flags, binds it to the object at f28, runs func_801198BC/func_801198F4 with 0 and spawns ten effects (kind 1: one of type 0x12, then
- * nine of type 0x16 numbered 0..8 in f0C), then advances; step 1 waits until D_80098A72 is 0, clears bit 0x80 of D_80122B98 and
- * advances; step 2 does nothing. Every step ends in func_8011992C. Argument: the object record. No return value. */
-void func_8011A030(StgRec *obj) {
-    StgFx *fx;
-    s32 i;
+/* Places and links the player, then creates one 0x12 effect and nine 0x16 effects.
+ * Waits for CD setup before clearing the scene hold bit. */
+void St17_step_phase_05_player_and_effect_setup(StgRec *scene) {
+    StgFx *effect;
+    s32 effect_index;
 
-    switch (obj->f06) {
+    switch (scene->f06) {
     case 0: {
-        PL_WORK *pl = (PL_WORK *)D_800B51B0;
+        PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-        pl->kind = 3;
-        pl->f09 = 1; /* stored here, not where the asm stores it (after savedRot.y): that order changes 10 lines (the 1 loads after 0x800) */
-        pl->savedPos.x = 0xA40;
-        pl->savedPos.y = -0x186B;
-        pl->savedPos.z = -0xB3C;
-        pl->savedFix.x = 0x0A400000;
-        pl->savedFix.y = 0xE7950000;
-        pl->savedFix.z = 0xF4C40000;
-        pl->savedRot.y = 0x800;
-        pl->savedRot.x = 0;
-        pl->savedRot.z = 0;
-        pl->f448 = 0x84;
-        pl->f76 = 1;
-        pl->f74 = 0;
-        pl->f00 |= 3;
-        pl->fBD |= 0x10;
+        player->kind = 3;
+        player->f09 = 1; /* stored here, not where the asm stores it (after savedRot.y): that order changes 10 lines (the 1 loads after 0x800) */
+        player->savedPos.x = 0xA40;
+        player->savedPos.y = -0x186B;
+        player->savedPos.z = -0xB3C;
+        player->savedFix.x = 0x0A400000;
+        player->savedFix.y = 0xE7950000;
+        player->savedFix.z = 0xF4C40000;
+        player->savedRot.y = 0x800;
+        player->savedRot.x = 0;
+        player->savedRot.z = 0;
+        player->f448 = 0x84;
+        player->f76 = 1;
+        player->f74 = 0;
+        player->f00 |= 3;
+        player->fBD |= 0x10;
         /* fixed store order: f170 first changes 7 lines (its store moves above the f00 read) */
-        pl->fC0 = obj->f28;
-        pl->f170 = 0;
+        player->fC0 = scene->f28;
+        player->f170 = 0;
         func_801198BC(0);
         func_801198F4(0);
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0x12;
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 1;
+            effect->f2 = 0x12;
         }
-        for (i = 0; i < 9; i++) {
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0x16;
-                fx->f0C = i;
+        for (effect_index = 0; effect_index < 9; effect_index++) {
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                effect->kind = 1;
+                effect->f2 = 0x16;
+                effect->f0C = effect_index;
             }
         }
-        obj->f06++;
+        scene->f06++;
         break;
     }
     case 1:
         if (D_80098A72 == 0) {
             D_80122B98 &= ~0x80;
-            obj->f06++;
+            scene->f06++;
         }
         break;
     case 2: /* kept: without it the compare tree takes case 0 as its root (22 lines) */
