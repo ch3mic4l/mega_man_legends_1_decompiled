@@ -3183,3 +3183,9 @@ add rows of the table above here.
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `main 0x8005D574` | `Hud_row_take_keep_word` (was `func_8005D574`) | func | Same rows and allocator test as `Hud_row_take`, with four arguments and no write to its row word at +0x10. |
+
+### Weapon start-frame test (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x80040FA8` | `Actor_test_weapon_start_frame` (was `func_80040FA8`) | func | Gate in `Actor_action_choose_idle`; compares the animation frame with byte +0 of the weapon table row. The phase machines in `game_800426F8.c` use that byte as their first frame threshold. |

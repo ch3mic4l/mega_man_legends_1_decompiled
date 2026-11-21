@@ -2094,7 +2094,7 @@ s32 func_80040B68(u8 *rec, s32 request);
 s32 Actor_seek_target(u8 *rec);
 s32 func_800410D4(u8 *rec);
 s32 func_800406A8(u8 *rec);
-s32 func_80040FA8(u8 *rec);
+s32 Actor_test_weapon_start_frame(u8 *rec);
 s32 func_80040380(u8 *rec);
 s32 func_800403D4(u8 *rec, s32 use_edge);
 s32 func_80040468(u8 *rec, s32 use_edge);
@@ -2128,7 +2128,7 @@ void Actor_action_choose_idle(u8 *rec) {
             if (func_800406A8(rec) != 0) {
                 return;
             }
-            if (func_80041044(rec) != 0 || func_80040FA8(rec) == 0 || rec[0xB] != 0 ||
+            if (func_80041044(rec) != 0 || Actor_test_weapon_start_frame(rec) == 0 || rec[0xB] != 0 ||
                 (func_80040380(rec) == 0 && func_800403D4(rec, rec[0xB]) == 0 && func_80040468(rec, rec[0xB]) == 0 &&
                  func_800404FC(rec, rec[0xB]) == 0)) {
                 if ((*(s8 *)(rec + 0x174) & 0xC0) == 0 && *(s8 *)(rec + 0x177) == 0) {
@@ -3066,15 +3066,16 @@ void func_80040E9C(u8 *rec, s16 sel) {
     }
 }
 
-extern u8 D_80089A84[], D_80089A89[]; /* the same 12-byte rows as D_80089A88, bytes +4 and +1 */
+extern u8 D_80089A84[], D_80089A89[]; /* weapon table row bytes +0 and +5; D_80089A88 reaches byte +4 */
 
-/* Answers 1 when the actor's byte +0x100 is past the limit in the D_80089A84 row of the entry (+0x170 or +0x171) that the bits 0xC0 of +0x174
- * select, or when neither bit is set; else 0. */
-s32 func_80040FA8(u8 *rec) {
-    s32 a = *(s8 *)(rec + 0x174) & 0xC0;
+/* Idle action checks this before it can start certain moves. Returns 1 when no
+ * weapon entry is active, or when the active entry's animation frame at +0x100
+ * exceeds its first frame threshold. With both selector bits set it returns 0. */
+s32 Actor_test_weapon_start_frame(u8 *rec) {
+    s32 active_weapon = *(s8 *)(rec + 0x174) & 0xC0;
 
-    if (a == 0 || (a == 0x40 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x170) * 12]) ||
-        (a == 0x80 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x171) * 12])) {
+    if (active_weapon == 0 || (active_weapon == 0x40 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x170) * 12]) ||
+        (active_weapon == 0x80 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x171) * 12])) {
         return 1;
     }
     return 0;
