@@ -244,7 +244,7 @@ void functest_Moji_cmd_B8_answer_list_build(void);
 void functest_Moji_cmd_CE_name_entry(void);
 void functest_Moji_cmd_E9_number_entry(void);
 void functest_func_8005A634(void);
-void functest_func_80046A0C(void);
+void functest_Stage_effect_pickup_test(void);
 void functest_Model_draw_jointed(void);
 void functest_func_8002DEEC(void);
 void functest_func_8002DE5C(void); /* func_8002DEEC.c */
@@ -840,7 +840,7 @@ void functest_func_80028DE0(void);
 void functest_st13_func_80105F14(void);
 void functest_func_8001B89C(void);
 void functest_func_8001CC7C(void);
-void functest_func_80012A5C(void);
+void functest_Debug_mem_view_draw(void);
 void functest_func_8001246C(void);
 void functest_func_80018534(void);
 void functest_func_80011C90(void);

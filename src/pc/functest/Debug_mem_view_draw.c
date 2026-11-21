@@ -86,7 +86,7 @@ static int same(const NumLog *g) {
     return g->n == want.n && memcmp(g->a, want.a, sizeof(want.a[0]) * (want.n < NLOG ? want.n : NLOG)) == 0 &&
            memcmp(ps1ram, expected, PS1_RAM_SIZE) == 0 && memcmp(g_scratch, expected_s, PS1_SCRATCH_SIZE) == 0;
 }
-void functest_func_80012A5C(void) {
+void functest_Debug_mem_view_draw(void) {
     static const s32 modes[] = {0, 1, 2, 3, -1, 7};
     static const u32 addrs[] = {PS1_KSEG0_BASE + 0x100000u, PS1_KSEG0_BASE + 0x1FFF80u, PS1_SCRATCH_BASE + 0x380u, PS1_KSEG0_BASE + 0x8000u};
     static const u8 d4s[][2] = {{0, 7}, {5, 7}, {7, 7}};
