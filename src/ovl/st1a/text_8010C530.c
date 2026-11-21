@@ -256,7 +256,7 @@ void func_8010CA38(StgRec *obj) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the matching form needs the state 7 multiply followed by division (it only recreates scheduling) and the carry
  * temporary `next` holding the state byte across the f00 and f06 stores (carry-temp, refused 2026-11-02). */
-void func_8010CBD4(StgRec *rec) {
+void Stg_interactive_object_state(StgRec *rec) {
     StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 next;
@@ -374,7 +374,7 @@ void func_8010CBD4(StgRec *rec) {
     STG_SET_HALF_PAIR(grp->f320.vx, grp->f320.vy, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010CBD4);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_interactive_object_state);
 #endif
 
 /* Per frame: fAD = fAC and f15E = 0x4210. When f08 is nonzero mask 0x1 of the halfword f308 is
@@ -537,7 +537,7 @@ void func_8010D448(StgRec *obj) {
 }
 
 /* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
- * signed byte f0E is set (not -1), else 0. States 1 and 7 of func_8010CBD4 wait on it; they
+ * signed byte f0E is set (not -1), else 0. States 1 and 7 of Stg_interactive_object_state wait on it; they
  * test only the low byte. Written as an early return: a single `return a && b` form turns
  * into gcc's store-flag tail. */
 s32 func_8010D468(StgRec *obj) {
