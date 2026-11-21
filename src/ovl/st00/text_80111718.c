@@ -57,7 +57,7 @@ s32 func_8002D404(u32, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
-extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of func_8011381C */
+extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
@@ -1632,28 +1632,27 @@ void func_80113804(StgRec *rec) {
     rec->state++;
 }
 
-/* Every third call (fD counts to 3) it takes two 8-byte entries (Model_table_entry with the word at 0x14, x and y) and fills their four (u, v) pairs
- * from the pair D_8011CA94[2 * f0E] of the base offsets; at the sixth round (f0E) it clears fD and goes on (state++). The round counter is
- * read as signed (the record's f0E is u8: lb here, and the `<< 1` index keeps gcc from spilling the repeated address). */
-void func_8011381C(StgRec *rec) {
-    u8 *p;
+/* Advances two model texture quads every third call and moves to the next state after six frames.
+ * The signed f0E read and shift by one keep cc1 from spilling the repeated address. */
+void St00_step_model_texture_frames(StgRec *rec) {
+    u8 *uv;
     rec->f0D++;
     if (rec->f0D == 3) {
         rec->f0D = 0;
-        p = Model_table_entry(*(u32 *)&rec->pos, 0x10001); /* PS1-layout: the word at 0x14 */
-        p[0] = p[2] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 1; /* PS1-layout */
-        p[4] = p[6] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 0x1F; /* PS1-layout */
-        p[1] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x2F; /* PS1-layout */
-        p[3] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x10; /* PS1-layout */
-        p[5] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x3E; /* PS1-layout */
-        p[7] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 1; /* PS1-layout */
-        p = Model_table_entry(*(u32 *)&rec->pos, 0x10000); /* PS1-layout: the word at 0x14 */
-        p[0] = p[2] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 0x1F; /* PS1-layout */
-        p[4] = p[6] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 0x3E; /* PS1-layout */
-        p[1] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x3E; /* PS1-layout */
-        p[3] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 1; /* PS1-layout */
-        p[5] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x2F; /* PS1-layout */
-        p[7] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x10; /* PS1-layout */
+        uv = Model_table_entry(*(u32 *)&rec->pos, 0x10001); /* PS1-layout: the word at 0x14 */
+        uv[0] = uv[2] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 1; /* PS1-layout */
+        uv[4] = uv[6] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 0x1F; /* PS1-layout */
+        uv[1] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x2F; /* PS1-layout */
+        uv[3] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x10; /* PS1-layout */
+        uv[5] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x3E; /* PS1-layout */
+        uv[7] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 1; /* PS1-layout */
+        uv = Model_table_entry(*(u32 *)&rec->pos, 0x10000); /* PS1-layout: the word at 0x14 */
+        uv[0] = uv[2] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 0x1F; /* PS1-layout */
+        uv[4] = uv[6] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 0x3E; /* PS1-layout */
+        uv[1] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x3E; /* PS1-layout */
+        uv[3] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 1; /* PS1-layout */
+        uv[5] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x2F; /* PS1-layout */
+        uv[7] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x10; /* PS1-layout */
         (*(s8 *)&rec->f0E)++;
         if ((*(s8 *)&rec->f0E) == 6) {
             rec->f0D = 0;
@@ -1664,7 +1663,7 @@ void func_8011381C(StgRec *rec) {
 
 void func_80113D64(StgRec *rec);
 
-/* A tick of the state family after func_8011381C: every seventh call (fD) it clears fD, state++ and moves the scroll word D_800BC744[0] by 0x100000;
+/* A tick of the state family after St00_step_model_texture_frames: every seventh call (fD) it clears fD, state++ and moves the scroll word D_800BC744[0] by 0x100000;
  * f38.z goes down by 0x49 each call, and one call in four (rand() & 3) runs func_80113D64. */
 void func_80113A6C(StgRec *rec) {
     rec->f0D++;
@@ -2622,25 +2621,23 @@ void func_801156C8(StgRec *obj, u8 *entry) {
 extern u32 D_8011CCC0[];
 extern u32 D_8011CCE0;
 
-/* Script step with five states in entry[8], run only while scene flag 0x608 is clear. State 0 sets the 0x40 bit of the player's flags and falls into
- * state 1, which counts D_8011CCE0 up to 0x3D frames and then waits for func_801159F8 to accept the record. State 2 waits for D_80098A72 to clear,
- * starts func_80053A08 and the 0x2FF hold; state 3 (once the 0x08000000 bit of D_80098A58 is clear) queues the CD request picked from the table
- * D_8011CCC0 by the low byte of D_80098A58 + 1 (kept in player->f170), waits for the queue and holds again; state 4 clears the flag bit and scene flag 0x608. */
-void func_80115848(StgRec *rec, u8 *entry) {
+/* Processes a disc cue while flag 0x608 is clear. Waits for the cue's trigger, queues the
+ * selected CD request and releases the player flag before setting 0x608. */
+void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
     PL_WORK *player;
     s32 track;
 
     if (Sce_flag_test(0x608) == 0) {
         player = (PL_WORK *)D_800B51B0;
-        switch ((s8)entry[8]) { /* PS1-layout */
+        switch ((s8)cue[8]) { /* PS1-layout */
         case 0:
-            entry[8] = 1; /* PS1-layout */
+            cue[8] = 1; /* PS1-layout */
             player->fBD |= 0x40;
             /* fall through */
         case 1:
             if (D_8011CCE0 >= 0x3D) {
-                if (func_801159F8(rec, entry) != 0) {
-                    entry[8] = 2; /* PS1-layout */
+                if (func_801159F8(rec, cue) != 0) {
+                    cue[8] = 2; /* PS1-layout */
                     func_80017C30(0xA);
                 }
             } else {
@@ -2649,14 +2646,14 @@ void func_80115848(StgRec *rec, u8 *entry) {
             break;
         case 2:
             if (D_80098A72 == 0) {
-                entry[8] = 3; /* PS1-layout */
-                func_80053A08(0, (s8)entry[1]); /* PS1-layout */
+                cue[8] = 3; /* PS1-layout */
+                func_80053A08(0, (s8)cue[1]); /* PS1-layout */
                 func_8002EE90(0x2FF, 5);
             }
             break;
         case 3:
             if (!(D_80098A58 & 0x08000000)) {
-                entry[8] = 4; /* PS1-layout */
+                cue[8] = 4; /* PS1-layout */
                 track = D_80098A58 + 1;
                 Cd_enqueue_6(*(u32 *)((u8 *)D_8011CCC0 + ((s32)((u32)track << 24) >> 22))); /* PS1-layout */
                 Cd_wait_idle();

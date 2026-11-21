@@ -28,3 +28,5 @@ Stg_anim_update = 0x801198D8; // type:func
 Stg_anim_advance = 0x80119B34; // type:func
 Stg_emit_jittered_sprites = 0x80117368; // type:func
 Stg_step_jittered_sprite = 0x801174CC; // type:func
+St00_step_model_texture_frames = 0x8011381C; // type:func
+St00_step_script_disc_cue = 0x80115848; // type:func
