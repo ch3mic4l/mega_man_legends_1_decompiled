@@ -1267,7 +1267,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AC8C);
 /* Use the two flag pairs to reflect a 12-bit heading about its axes.
  * Within each pair, the lower flag selects one side and takes priority.
  * Return 1 if either pair was enabled. */
-s32 func_8004AE88(u16 *angle, s32 flags) {
+s32 Map_reflect_collision_heading(u16 *angle, s32 flags) {
     s32 heading = *angle & 0xFFF;
     s32 reflect_enabled = 0;
 

@@ -3074,11 +3074,11 @@ void func_80106F9C(StgRec *r) {
     }
 }
 
-s32 func_8004AE88(u16 *angle, s32 flags);
+s32 Map_reflect_collision_heading(u16 *angle, s32 flags);
 /* Per-frame flight step of a stage record (r) with its sub-record at +0xCC: the vertical speed f46 steps toward the player's height (PL_WORK fix.y)
  * (clamped to 0xA0) and moves the sub-record's offset up to its cap; f20 = base + offset plus a sine bob. Both headings advance
  * and wrap to 12 bits (f56 spins, f66 turns toward the player via func_80031BEC); f44 speeds up to 0xA0 and func_8002FFC4 moves r.
- * With no hit (func_8004B414) the base follows the ground height (func_80048E6C), else func_8004AE88 reacts to the hit on f66. */
+ * With no hit (func_8004B414) the base follows the ground height (func_80048E6C), else Map_reflect_collision_heading reacts to the hit on f66. */
 /* The same function in st03 (func_801125F8), st05 (func_8012478C), st14 (func_801115E0), st1a (func_80120950) is in other files (refused as a frame sibling 2026-11-07). */
 /* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F (unused pad locals, refused 2026-11-03; no same-file frame sibling covers the gap, refused 2026-11-07) */
 void func_8010714C(StgRec *r) {
@@ -3146,7 +3146,7 @@ void func_8010714C(StgRec *r) {
             func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
         }
     } else {
-        func_8004AE88((u16 *)&r->f66, hit);
+        Map_reflect_collision_heading((u16 *)&r->f66, hit);
     }
 }
 

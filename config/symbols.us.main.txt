@@ -950,3 +950,4 @@ Stage_apply_city_hall_level = 0x8003BA58; // type:func
 Stage_city_hall_level_choices = 0x80097D74;
 Contact_move_effect = 0x8004B5CC; // type:func
 Nearobj_project_and_clear_vertices = 0x80035508; // type:func
+Map_reflect_collision_heading = 0x8004AE88; // type:func

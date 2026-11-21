@@ -6059,11 +6059,11 @@ void func_801245DC(StgRec *r) {
     }
 }
 
-s32 func_8004AE88(u16 *angle, s32 flags);
+s32 Map_reflect_collision_heading(u16 *angle, s32 flags);
 /* Steps the record's vertical offset and movement while turning f56.
  * f66 turns toward the player; func_8004B414 supplies collision flags.
  * Without a collision, the saved height approaches the floor probe; otherwise
- * func_8004AE88 updates f66. The object identity is unknown. */
+ * Map_reflect_collision_heading updates f66. The object identity is unknown. */
 /* The same function in st03 (func_801125F8), st0e (func_8010714C), st14 (func_801115E0), st1a (func_80120950) is in other files (refused as a frame sibling 2026-11-07). */
 /* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F (unused pad locals, refused 2026-11-03; no same-file frame sibling covers the gap, refused 2026-11-07) */
 void func_8012478C(StgRec *rec) {
@@ -6131,7 +6131,7 @@ void func_8012478C(StgRec *rec) {
             func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         }
     } else {
-        func_8004AE88((u16 *)&rec->f66, collision_flags);
+        Map_reflect_collision_heading((u16 *)&rec->f66, collision_flags);
     }
 }
 
