@@ -1134,6 +1134,10 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle5 r1: st14 text_8010CB98.c 8010F5E8, 8010F660 and 8010F6C8 boss jump callbacks | in progress |
 | lane4 | m7-stgsingle5 r1: st17 text_8010C36C.c 8010E660 point message queue | in progress |
 | lane4 | m7-stgsingle5 r1: st1d text_8010A570.c 8010B5D4 clip selector, outside the linked-part and fade sections | in progress |
+| lane4 | m7-stgsingle5 r1: st19 text_801141F4.c 80114864/801149BC/80114A38/80114AEC and text_80112D00.c 80113C30 clips | in progress |
+| lane4 | m7-stgsingle5 r1: st1b text_801079C0.c 80109748 and text.c 801021BC scene track and cue setup | in progress |
+| lane4 | m7-stgsingle5 r1: st1a text_8010C530.c 80112284 and 80112AA0 track and actor cues outside the 80111658 section | in progress |
+| lane4 | m7-stgsingle5 r1: st15 text.c 80101524/80101638/80101C90/80101E80 epilogue track and actor callbacks | in progress |
 
 ## Coordination point: `game_80037534.c`
 
