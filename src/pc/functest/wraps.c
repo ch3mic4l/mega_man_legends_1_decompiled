@@ -2966,7 +2966,7 @@ FTG_D(FTG_ST1B_93EC, st1b__func_801093EC, (s32 a), (a), a, 0, 0)
 
 FTG_D(FTG_ST05_B680, st05__func_8012B680, (StgRec * a), (a), a, 0, 0)
 
-FTG_D(FTG_ST05_B544, st05__func_8012B544, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST05_B544, st05__St05_spawn_kind_1F_rows, (StgRec * a), (a), a, 0, 0)
 
 /* The shared gate of the st1b and st09 boundaries below (its st1d joint-pose wrapper retired with st1d_func_8010ADCC, m7-matchsweep1). */
 int ft_solsw122_wrap;

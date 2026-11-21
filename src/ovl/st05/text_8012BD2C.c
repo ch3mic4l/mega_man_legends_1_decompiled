@@ -848,7 +848,7 @@ extern s16 D_80098A72;
 extern s16 D_800AD146;
 void func_8012BBF8(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
-void func_8012B544(StgRec *);
+void St05_spawn_kind_1F_rows(StgRec *);
 extern u8 D_801378BC[];
 extern u8 D_801378BD[];
 #ifdef NON_MATCHING
@@ -919,7 +919,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
         break;
     case 3:
         func_80017C30(1);
-        func_8012B544(obj);
+        St05_spawn_kind_1F_rows(obj);
         obj->f0C = 0;
         ((St05TrialRec *)obj)->timer = 0;
         obj->f0D = 0;

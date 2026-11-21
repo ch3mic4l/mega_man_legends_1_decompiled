@@ -938,36 +938,34 @@ typedef struct {
 PS1_LAYOUT(Ent6, 6);
 
 
-/* For the record's signed byte f0F (the row of D_801379E4, whose list and pairs words hold
- * addresses). Walks the Ent6 list from the row's list until an entry with x == 0, calling
- * St05_spawn_kind_1F(r, x, z, sub, flat (0 when the entry's flat is 0), index) for each; then walks
- * the halfword pairs (x, z) from the row's pairs until a 0 x, calling St05_spawn_kind_1F(r, x, z, 4, 0, 0)
- * for each. */
-void func_8012B544(StgRec *r) {
+/* Spawns kind 0x1F objects from the selected scene row. The first
+ * terminated list supplies full placements; the second supplies
+ * coordinate pairs for variant 4. */
+void St05_spawn_kind_1F_rows(StgRec *parent) {
     Ent6 *e;
     s16 *rec;
     s32 i;
     u16 x; /* the entry's x as the original keeps it, a halfword loaded unsigned: a u32/s32 local changes 29 lines and shrinks the function from 316 to 308 bytes */
 
-    e = PS1_P(Ent6, D_801379E4[*(s8 *)&r->f0F].list);
+    e = PS1_P(Ent6, D_801379E4[*(s8 *)&parent->f0F].list);
     x = e->x;
     i = 0;
     if (e->x != 0) {
         do {
             /* the call is repeated in both arms: one call with a shared flat argument compiles differently (the original stores 0 or the flag at 0x10(sp) per arm, and the first arm passes the cached x) */
             if (e->flat == 0) {
-                St05_spawn_kind_1F(r, (s16)x, e->z, e->sub, 0, i & 0xFF);
+                St05_spawn_kind_1F(parent, (s16)x, e->z, e->sub, 0, i & 0xFF);
             } else {
-                St05_spawn_kind_1F(r, e->x, e->z, e->sub, e->flat, i & 0xFF);
+                St05_spawn_kind_1F(parent, e->x, e->z, e->sub, e->flat, i & 0xFF);
             }
             i++;
             e++;
             x = e->x;
         } while (e->x != 0);
     }
-    rec = PS1_P(s16, D_801379E4[*(s8 *)&r->f0F].pairs);
+    rec = PS1_P(s16, D_801379E4[*(s8 *)&parent->f0F].pairs);
     while (*rec != 0) {
-        St05_spawn_kind_1F(r, (s16)(u16)*rec, rec[1], 4, 0, 0);
+        St05_spawn_kind_1F(parent, (s16)(u16)*rec, rec[1], 4, 0, 0);
         rec += 2;
     }
 }
