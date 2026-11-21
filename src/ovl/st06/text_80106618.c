@@ -130,36 +130,40 @@ void func_8010687C(StgHdlRec *h) {
  * func_8001F070; if still at step 4 moves to 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), D_800A395C = 1,
  * func_80039820, func_8001DA8C(0x52B), step. 11: func_80042314(Player_work), D_800A395C = 1, Camera_reset_behind_player, D_800989FD = 1,
  * clears byte 0, func_8001E3F0(0x16), func_8001D974. */
-/* Run the selected City Hall script once the player is ready.
- * Dispatch its handler and restore the behind-player camera when it ends. */
-void Stg_city_hall_step_scene_controller(StgHdlRec *controller) {
-    switch (controller->pad0[4]) {
+/* Switch on the step byte f04 (+0x04). 0: when func_80042238(Player_work) is non-zero calls func_801067CC and
+ * func_8001EC0C and steps. 1, 2: step. 3: steps if the first byte of the fA4 (+0xA4) table is 0xFF; jumps to step 10 if
+ * func_8001DE84() is non-zero; falls into 4. 4: runs func_8010687C, func_80106720(Player_work), func_8001EC0C and
+ * func_8001F070; if still at step 4 moves to 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), D_800A395C = 1,
+ * func_80039820, func_8001DA8C(0x52B), step. 11: func_80042314(Player_work), D_800A395C = 1, Camera_reset_behind_player, D_800989FD = 1,
+ * clears byte 0, func_8001E3F0(0x16), func_8001D974. */
+void func_801068BC(StgHdlRec *h) {
+    switch (h->pad0[4]) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_801067CC(controller);
+            func_801067CC(h);
             func_8001EC0C();
-            controller->pad0[4] += 1;
+            h->pad0[4] += 1;
         }
         break;
     case 1:
     case 2:
-        controller->pad0[4] += 1;
+        h->pad0[4] += 1;
         break;
     case 3:
-        if (*PS1_P(u8, controller->fA4) == 0xFF) {
-            controller->pad0[4] += 1;
+        if (*PS1_P(u8, h->fA4) == 0xFF) {
+            h->pad0[4] += 1;
         }
         if (func_8001DE84() != 0) {
-            controller->pad0[4] = 0xA;
+            h->pad0[4] = 0xA;
         }
         /* fallthrough */
     case 4:
-        func_8010687C(controller);
+        func_8010687C(h);
         func_80106720(D_800B51B0);
         func_8001EC0C();
         func_8001F070();
-        if (controller->pad0[4] == 4) {
-            controller->pad0[4] = 0xB;
+        if (h->pad0[4] == 4) {
+            h->pad0[4] = 0xB;
         }
         break;
     case 10:
@@ -168,14 +172,14 @@ void Stg_city_hall_step_scene_controller(StgHdlRec *controller) {
         D_800A395C = 1;
         func_80039820();
         func_8001DA8C(0x52BU);
-        controller->pad0[4] += 1;
+        h->pad0[4] += 1;
         break;
     case 11:
         func_80042314(D_800B51B0);
         D_800A395C = 1;
         Camera_reset_behind_player();
         D_800989FD = 1;
-        controller->pad0[0] = 0;
+        h->pad0[0] = 0;
         func_8001E3F0(0x16);
         func_8001D974();
         break;
