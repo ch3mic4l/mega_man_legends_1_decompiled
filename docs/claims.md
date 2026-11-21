@@ -1019,6 +1019,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle3 r1: st19 `text_801141F4.c` group 09 and 0B cue dispatch at `func_801141F4` and `func_801158C4`, including their PC fixtures | in progress |
 | lane4 | m7-stgsingle3 r1: st19 `text_801106C4.c` CD-scene and timed linked-actor cue singles, outside other lanes' declaration and structure hunks | in progress |
 | lane4 | m7-stgsingle3 r1: st19 `text_8010F628.c` kind-3 particle callbacks at `func_801100AC` and `func_80110220` | in progress |
+| lane4 | m7-stgsingle3 r1: st19 `text.c` singles at `func_80100820`, `func_80100B2C`, `func_801046A0` and `func_80107724`; declarations and fixture name references as needed | in progress |
+| lane4 | m7-stgsingle3 r1: st19 `text_80107898.c` jump handlers `func_80108374` and `func_801085A4` | in progress |
 
 ## Coordination point: `game_80037534.c`
 
