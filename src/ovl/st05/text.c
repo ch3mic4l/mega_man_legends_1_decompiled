@@ -1000,13 +1000,11 @@ extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
 
-/* Handler step on f10. At 0: the record at f24 gets f09 = 0; D_800B55E8/EA/EC halfwords = (0x400, -1, 0x1F00) with the
-   matching words D_800B55D8/DC/E0 = (0x04000000, -0x10000, 0x1F000000); D_800B55F2 = 0xC00, D_800B55F8 = 0x80,
-   D_800B55F0 and D_800B55F4 = 0; D_80137DBC = 1; the bytes D_80137DC4..6 and D_80137DD4..6 = 8; sets mask 0x02 of Player_work
-   f00. For f10 below 0x1A (other than 0), those six bytes grow by 3 per call. Every call: D_800B5318 and D_800B5319 = 0
-   while f10 < 0x41, else 0xC. */
-void func_801021F4(TitleCtl *h) {
-    StgHdlRec *ctl = (StgHdlRec *)h;
+/* Initializes the linked actor and scene settings at timer zero.
+ * Ramps the three paired channel bytes during the opening timer window,
+ * then switches the two output bytes when the timer reaches 0x41. */
+void St05_step_title_scene_channel_ramp(TitleCtl *header) {
+    StgHdlRec *ctl = (StgHdlRec *)header;
     s32 timer;
     PL_WORK *player;
     StgRec *linked_obj;
