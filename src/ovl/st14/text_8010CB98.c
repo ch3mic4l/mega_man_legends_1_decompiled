@@ -403,71 +403,74 @@ s32 func_80031198(SVECTOR *, SVECTOR *);
  * f330 (pos.x between (s16)f368 and (s16)f370, f56 between f360 and f362, divided by f332); when
  * f330 == 0: pos = the copy at +0x370, fAC = 0x13, f0B = 3, f1C, f20 and f24 = pos x, y, z << 16,
  * f56 = (u16)f362 & 0xFFF. Case 3: when fA7 == -1: mask 0x0001 set in f32C. */
-void func_8010D374(StgRec *rec) {
-    u8 *g = (u8 *)rec + 0x328; /* PS1-layout: the group at 0x328 */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Choose a destination and yaw, then wait for the takeoff animation.
+ * Integrate vertical speed and interpolate X and yaw across 30 frames.
+ * Snap to the destination and signal the parent after the landing animation. */
+void Stg_step_timed_jump_turn(StgRec *actor) {
+    u8 *group = (u8 *)actor + 0x328; /* PS1-layout: the group at 0x328 */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (rec->f0B) {
+    switch (actor->f0B) {
     case 0:
-        *(StgPos *)((u8 *)rec + 0x370) = rec->pos; /* PS1-layout */
-        *(StgPos *)((u8 *)rec + 0x368) = *(StgPos *)((u8 *)rec + 0x370); /* PS1-layout */
-        rec->f360 = *(u16 *)&rec->f56; /* the angle copied unsigned (lhu) */
-        if ((rec->f32C & 0x80) && rec->f366 < 3) {
-            rec->f362 = func_80031198((SVECTOR *)((u8 *)rec + 0x370) /* PS1-layout */, (SVECTOR *)&pl->pos);
+        *(StgPos *)((u8 *)actor + 0x370) = actor->pos; /* PS1-layout */
+        *(StgPos *)((u8 *)actor + 0x368) = *(StgPos *)((u8 *)actor + 0x370); /* PS1-layout */
+        actor->f360 = *(u16 *)&actor->f56; /* the angle copied unsigned (lhu) */
+        if ((actor->f32C & 0x80) && actor->f366 < 3) {
+            actor->f362 = func_80031198((SVECTOR *)((u8 *)actor + 0x370) /* PS1-layout */, (SVECTOR *)&player->pos);
         } else {
-            s16 v = 0xC00;
+            s16 fixed_yaw = 0xC00;
 
-            if (*(u16 *)(g + 6) & 1) { /* PS1-layout */
-                v = 0x400;
+            if (*(u16 *)(group + 6) & 1) { /* PS1-layout */
+                fixed_yaw = 0x400;
             }
-            *(s16 *)(g + 0x3A) = v; /* PS1-layout */
-            *(s16 *)(g + 0x48) = -0x200; /* PS1-layout */
+            *(s16 *)(group + 0x3A) = fixed_yaw; /* PS1-layout */
+            *(s16 *)(group + 0x48) = -0x200; /* PS1-layout */
         }
         {
-            s16 a = *(s16 *)(g + 0x3A); /* PS1-layout */
-            s16 b = *(s16 *)(g + 0x38); /* PS1-layout */
+            s16 end_yaw = *(s16 *)(group + 0x3A); /* PS1-layout */
+            s16 start_yaw = *(s16 *)(group + 0x38); /* PS1-layout */
 
-            if (a - b >= 0x800) {
-                *(s16 *)(g + 0x38) = b + 0x1000; /* PS1-layout */
-            } else if (b - a >= 0x800) {
-                *(s16 *)(g + 0x3A) = a + 0x1000; /* PS1-layout */
+            if (end_yaw - start_yaw >= 0x800) {
+                *(s16 *)(group + 0x38) = start_yaw + 0x1000; /* PS1-layout */
+            } else if (start_yaw - end_yaw >= 0x800) {
+                *(s16 *)(group + 0x3A) = end_yaw + 0x1000; /* PS1-layout */
             }
         }
-        *(s16 *)(g + 0xA) = 0x1E; /* PS1-layout */
-        *(s16 *)(g + 8) = 0x1E; /* PS1-layout */
-        rec->fAC = 0x10;
-        rec->f0B = 1;
+        *(s16 *)(group + 0xA) = 0x1E; /* PS1-layout */
+        *(s16 *)(group + 8) = 0x1E; /* PS1-layout */
+        actor->fAC = 0x10;
+        actor->f0B = 1;
         return;
     case 1:
-        if (rec->fA7 == -1) {
-            rec->fAC = 0x11;
-            rec->f46 = -0x400;
-            rec->f0B = 2;
-            func_8001A050(0x194, &rec->pos);
+        if (actor->fA7 == -1) {
+            actor->fAC = 0x11;
+            actor->f46 = -0x400;
+            actor->f0B = 2;
+            func_8001A050(0x194, &actor->pos);
         }
         return;
     case 2:
-        if (rec->f46 >= 0) {
-            rec->fAC = 0x12;
+        if (actor->f46 >= 0) {
+            actor->fAC = 0x12;
         }
-        rec->f330 = rec->f330 - 1;
-        rec->f46 = rec->f46 + 0x40;
-        func_8002FEA4((u8 *)rec, 0, rec->f46, 0);
-        rec->pos.x = (rec->f330 * (s16)rec->f368 + (rec->f332 - rec->f330) * (s16)rec->f370) / rec->f332;
-        rec->f56 = (rec->f330 * rec->f360 + (rec->f332 - rec->f330) * rec->f362) / rec->f332;
-        if (rec->f330 == 0) {
-            rec->pos = *(StgPos *)((u8 *)rec + 0x370); /* PS1-layout */
-            rec->fAC = 0x13;
-            rec->f0B = 3;
-            rec->f1C = (u32)(s32)rec->pos.x << 16;
-            rec->f20 = (u32)(s32)rec->pos.y << 16;
-            rec->f24 = (u32)(s32)rec->pos.z << 16;
-            rec->f56 = (u16)rec->f362 & 0xFFF;
+        actor->f330 = actor->f330 - 1;
+        actor->f46 = actor->f46 + 0x40;
+        func_8002FEA4((u8 *)actor, 0, actor->f46, 0);
+        actor->pos.x = (actor->f330 * (s16)actor->f368 + (actor->f332 - actor->f330) * (s16)actor->f370) / actor->f332;
+        actor->f56 = (actor->f330 * actor->f360 + (actor->f332 - actor->f330) * actor->f362) / actor->f332;
+        if (actor->f330 == 0) {
+            actor->pos = *(StgPos *)((u8 *)actor + 0x370); /* PS1-layout */
+            actor->fAC = 0x13;
+            actor->f0B = 3;
+            actor->f1C = (u32)(s32)actor->pos.x << 16;
+            actor->f20 = (u32)(s32)actor->pos.y << 16;
+            actor->f24 = (u32)(s32)actor->pos.z << 16;
+            actor->f56 = (u16)actor->f362 & 0xFFF;
         }
         break;
     case 3:
-        if (rec->fA7 == -1) {
-            rec->f32C |= 1;
+        if (actor->fA7 == -1) {
+            actor->f32C |= 1;
         }
         break;
     }
