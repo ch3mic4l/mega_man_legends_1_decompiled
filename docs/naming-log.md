@@ -8450,3 +8450,23 @@ Named 98 single-copy overlay functions (39,760 original bytes) from st00 through
 - The pass carried forward 108 earlier proposal rows. 18 now have committed names, and 90 retain their proposals.
 - Kept shared callbacks in the lane6 pool. Restored the Old City introduction and first-tick actor setup the Uptown entry request, and the epilogue vertex initializer after reviewing cross-overlay evidence.
 - Kept the selected PS1 bytes and the PC fixture registrations. The task report records the measured trials and the checks on the review tip.
+## m7-stgname5 r1
+Scope: the next shared stage families after m7-stgname4 (code repeated across overlays), MATCHING first, then FAKEMATCH copies of
+named functions (2026-11-21). Each copy keeps its comment, with one purpose line added (the table slot that holds it, or whose copy
+it is); locals and parameters were already readable. 41 rows in the names table (`m7-stgname5 r1:`): 237 copies, 119,456 B.
+- Modules named slot by slot from the table that dispatches them (checked per overlay): the route actor's f09 modes 0, 1, 3, 4
+  (`Stg_route_aim_point`, `_walk_to_point`, `_point_event`, `_curve_to_point`), the sprite effect (`Stg_sprite_fx_init`,
+  `_fade_grow`, `_brighten`, `_fade_shrink`, `_fade_spread`), the homing projectile (`Stg_homing_shot_init`, `_step`), the sprite
+  drop (`Stg_sprite_drop_init`, `_step`, `_end`), the enemy shot (`Stg_enemy_shot_init`, `_fly_aimed`, `_fly_kind1`, `_fly_kind2`,
+  `_release`), the walking object (`Stg_walker_init`, `_step`), the watch record (`Stg_watch_init`, `Stg_watch_spawn_list`),
+  `Stg_actor_variant_step`, `Stg_talk_npc_step` with its select wait `Stg_talk_npc_wait_select`, the throwable object
+  (`Stg_throwable_launch`, `Stg_throwable_hit_bounce`), `Stg_chance_event_step` and `Stg_turning_actor_step`.
+- Copies of named functions: MATCHING `Stg_idle_anim_wait` (st08), `Stg_state_tint_step` (st09), `Stg_effect_fade_step` (st0e);
+  FAKEMATCH, rename only, one unit per commit: `Stg_intro_step` (st08, st12, st13), `Stg_actor_shadow_step` (st0c),
+  `Stg_chase_player_timed` (st14), `Stg_entry_setup` (st11), `Stg_route_check_separation` (st08), `Stg_ground_check_flags` (st14).
+- Left out (proposals for the owners): st09's and st14's watch copies (swfix edits the lines beside them), st11's
+  `Stg_actor_shadow_step` copy (farmhits edits st11/text.c), st00's throwable copies func_8010F47C and func_8010FDD4 (lane3 edits
+  st00/text_8010A9C8.c), st1d func_8010965C (`Stg_chase_player_timed` is taken in that unit), st1b func_80109104 (a different
+  table from `Stg_idle_anim_wait`'s), and the 1,088-byte family whose comment records that the actor stays unnamed.
+- Two `git revert` commits (314a1342eb, 3fc9873cd7) undo the first watch commits (the swfix clash); their subjects are git's default
+  text. 0ba7e09961 renamed `Stg_sprite_fx_fade_shrink` without its comments; 570bedb411 adds them and the row.
