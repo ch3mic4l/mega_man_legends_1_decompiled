@@ -1092,8 +1092,9 @@ void Stg_tile_cube_init(StgRec *r) {
 }
 
 s32 Map_cell_tile(s16 *);
-/* When Map_cell_tile of the record's f38 position equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18 and f08++. */
-void func_8010CE6C(StgRec *r) {
+/* When Map_cell_tile of the record's f38 position equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18 and f08++.
+ * Slot 1 of the tile cube's handler table D_801140FC: waits until the player stands on the cube's tile with event 0x7B1 set. */
+void Stg_tile_cube_wait_event_set(StgRec *r) {
     s32 a = Map_cell_tile((s16 *)&r->f38);
     s32 b = Map_cell_tile(D_800B51C4);
 

@@ -130,3 +130,4 @@ Stg_walker_step = 0x80108C68; // type:func
 Stg_chance_event_step = 0x8010C4F0; // type:func
 Stg_turning_actor_step = 0x80106680; // type:func
 Stg_tile_cube_init = 0x8010B79C; // type:func
+Stg_tile_cube_wait_event_set = 0x8010BA54; // type:func

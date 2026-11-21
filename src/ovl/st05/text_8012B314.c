@@ -738,7 +738,7 @@ u8 *Model_table_entry(u32, u32);
 /* Sets up the record: bit 1 and 2 of its first byte, the bank wrapper on +3, an identity matrix turned about Y by the byte at +0xC, the colour 0x808080 at +0x40, and
  * (after the counter at +8 goes up by one) the table entry of the model at +0x14, whose words are filled with the colour pattern of kind +3 (0..3). */
 void Stg_tile_cube_init(StgRec *arg0);
-void func_801275A4(StgRec *arg0);
+void Stg_tile_cube_wait_event_set(StgRec *arg0);
 void func_801278C8(StgRec *arg0);
 void func_801278D0(StgRec *arg0);
 extern u32 D_80137644[];

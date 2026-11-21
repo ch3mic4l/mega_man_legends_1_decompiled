@@ -144,3 +144,4 @@ Stg_walker_step = 0x8010890C; // type:func
 Stg_chance_event_step = 0x8010D908; // type:func
 Stg_finish_uptown_reload_scene = 0x801021D8; // type:func
 Stg_tile_cube_init = 0x8010CBB4; // type:func
+Stg_tile_cube_wait_event_set = 0x8010CE6C; // type:func
