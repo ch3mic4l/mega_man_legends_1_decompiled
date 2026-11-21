@@ -1079,6 +1079,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle4 r1: st0a/text_80103168.c 80107428 rising scene actor | in progress |
 | farmhits (lane1) | m7-stgsingle4 r1: st0a/text_80108794.c 8010BCC0 turning scene actor | in progress |
 | farmhits (lane1) | m7-stgsingle4 r1: st0b/text_8010A110.c 8010BBA0, 8010E36C, 8010E574 dash and sway steps, their declarations and tables | in progress |
+| farmhits (lane1) | m7-stgsingle4 r1: st0b/text_80101270.c 801035D0 and 80103A1C actor setup and timed table cues (D_8011A75C) | in progress |
+| farmhits (lane1) | m7-stgsingle4 r1: st0c/text.c 80101000 Sub-Gate flag transition and declaration references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
