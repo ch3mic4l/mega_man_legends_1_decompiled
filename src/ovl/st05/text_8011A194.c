@@ -33,7 +33,7 @@ s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_801168C0(StgRec *);
-void St05_spawn_timed_offset_effect(StgRec *, s32);
+void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
@@ -6336,10 +6336,10 @@ void func_80125124(StgRec *obj) {
     obj->f09++;
 }
 
-/* Spins and moves the launched actor with vertical acceleration.
- * Copies its position to the rendering work area, then advances the
- * actor and clears motion when the collision routine reports a hit. */
-void St05_step_slot_actor_tumble(StgRec *rec) {
+/* Per-frame step. It saves pos2, fix2 and rot2, adds 0x200 to rot.x and 0x100 to rot.y, calls func_80124E28(rec, 0x200), adds f4E to f46,
+ * then adds f44, f48 and f46 shifted left by 12 to the fixed-point x, z and y words, calls func_80030150 and copies pos to +0xAC. If
+ * func_8004B414 returns nonzero it clears f44, f46, f48, f4C, f4E and f50 and adds 1 to f08. */
+void func_801251FC(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
@@ -6612,7 +6612,7 @@ void Stg_hit_spin_step(StgRec *obj) {
         } else {
             if (cooldown >= 9) {
                 obj->f56 = (u16)obj->f56 + D_80132390[cooldown & 7];
-                St05_spawn_timed_offset_effect(obj, 0);
+                func_801267B0(obj, 0);
             }
             obj->f0E--;
         }
@@ -6779,7 +6779,7 @@ void func_80125FF8(StgRec *obj) {
 void func_80126034(StgRec *obj) {}
 
 /* Takes f44 (v). If v is below 0x20 it adds 1 to f0B and clears f44 and f4C, else f44 becomes v - 0x20. When f44 is then below 0x100 and v was
- * at least 0x101 it plays sound 0x18B at the position. Ends with St05_spawn_timed_offset_effect(rec, 1). */
+ * at least 0x101 it plays sound 0x18B at the position. Ends with func_801267B0(rec, 1). */
 void func_8012603C(StgRec *obj) {
     /* NEEDED (formlint): local `v`: s16 -> s32: 14 differing lines, size 148 -> 136 B. */
     s16 v = obj->f44;
@@ -6796,13 +6796,13 @@ void func_8012603C(StgRec *obj) {
             func_8001A050(0x18B, &obj->pos);
         }
     }
-    St05_spawn_timed_offset_effect(obj, 1);
+    func_801267B0(obj, 1);
 }
 
 
 /* When the word fBC has the value 0x08000000 in the bits of the mask 0x08FFFFFF, it clears f44 and f4C of the record at the address fB8 and
  * sets its f08 to 4, sets f44 to 0x300, clears f4C, f4E and f50, adds 1 to f0B and plays sound 0x18A at the position. Ends with
- * St05_spawn_timed_offset_effect(rec, 1). */
+ * func_801267B0(rec, 1). */
 void func_801260D0(StgRec *rec) {
     StgRec *target;
 
@@ -6819,7 +6819,7 @@ void func_801260D0(StgRec *rec) {
         rec->f0B = rec->f0B + 1;
         func_8001A050(0x18A, &rec->pos);
     }
-    St05_spawn_timed_offset_effect(rec, 1);
+    func_801267B0(rec, 1);
 }
 
 extern u8 D_80132354[];
@@ -6869,7 +6869,7 @@ void Stg_step_downtown_object_burst(StgRec *obj) {
         obj->f56 = (obj->f56 + 0x40) & 0xFFF;
         obj->f44 = obj->f44 - 0x20;
     }
-    St05_spawn_timed_offset_effect(obj, 1);
+    func_801267B0(obj, 1);
 }
 
 void func_80039820(void);
@@ -6918,45 +6918,44 @@ s32 func_80030604(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b);
 extern u16 D_800C0F96[];
 extern s16 D_800C0F9A;
 
-/* Feeds the player a scripted pad input. The side test picks one of
- * two masks, which the sequence repeats through the player's timer.
- * When it finishes, advances the scene actor's phase. */
-void St05_step_player_pad_sequence(StgRec *obj) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+/* A scripted player sequence stepped by the player's f0C: clears the pad rows D_800C0F9A / D_800C0F96, then 0 and 1 advance, 2 picks the pad mask (f128 or f12A,
+ * or-ed with f138) by the side func_80030604 reports and jumps to 10 or 20, which keep feeding it; f0D counts, and above 10 the sequence ends and obj's f0C advances. */
+void func_8012656C(StgRec *obj) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR v;
     VECTOR out;
 
     D_800C0F9A = 0;
     D_800C0F96[0] = 0;
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-    switch ((s8)player->f0C) {
+    switch ((s8)pl->f0C) {
     case 0:
-        player->f09++;
-        player->f0C++;
+        pl->f09++;
+        pl->f0C++;
         break;
     case 1:
-        player->fBD |= 0x20;
-        player->f0C++;
+        pl->fBD |= 0x20;
+        pl->f0C++;
         break;
     case 2:
         v.vx = 2;
         v.vy = 9;
         v.vz = 2;
-        if (func_80030604((u8 *)obj, (u8 *)player, &v, &out) & 1) {
+        if (func_80030604((u8 *)obj, (u8 *)pl, &v, &out) & 1) {
             /* f128 and f138 read again in each case: caching f128 in a local changes 54 lines (388 -> 404 B), f138 45 lines */
-            /* NEEDED (formlint): reread `player->f128` x2 cached in a new local of the field's own type: 54 differing
+            /* NEEDED (formlint): reread `pl->f128` x2 cached in a new local of the field's own type: 54 differing
              * lines, size 388 -> 404 B. */
-            /* NEEDED (formlint): reread `player->f138` x4 cached in a new local of the field's own type: 45 differing
+            /* NEEDED (formlint): reread `pl->f138` x4 cached in a new local of the field's own type: 45 differing
              * lines. */
-            s32 held = player->f128 | player->f138;
+            s32 held = pl->f128 | pl->f138;
 
-            player->f0C = 10;
+            pl->f0C = 10;
             D_800C0F9A = held;
             D_800C0F96[0] = held;
         } else {
-            s32 held = player->f12A | player->f138;
+            s32 held = pl->f12A | pl->f138;
 
-            player->f0C = 20;
+            pl->f0C = 20;
             D_800C0F9A = held;
             D_800C0F96[0] = held;
         }
@@ -6964,33 +6963,33 @@ void St05_step_player_pad_sequence(StgRec *obj) {
     case 10: {
         /* NEEDED (formlint): local `held`: u16 -> u32: 29 differing lines, size 388 -> 400 B. */
         /* NEEDED (formlint): local `held`: u16 -> s32: 29 differing lines, size 388 -> 400 B. */
-        u16 held = player->f128 | player->f138; /* stays u16: s32 or u32 changes 29 lines (388 -> 400 B) */
+        u16 held = pl->f128 | pl->f138; /* stays u16: s32 or u32 changes 29 lines (388 -> 400 B) */
 
         D_800C0F9A = held;
         D_800C0F96[0] = held;
-        player->f0C++;
+        pl->f0C++;
     }
         /* fall through */
     case 11:
-        player->f0D++;
+        pl->f0D++;
         break;
     case 20: {
         /* NEEDED (formlint): local `held`: u16 -> u32: 32 differing lines, size 388 -> 400 B. */
         /* NEEDED (formlint): local `held`: u16 -> s32: 32 differing lines, size 388 -> 400 B. */
-        u16 held = player->f12A | player->f138; /* stays u16: s32 or u32 changes 32 lines (388 -> 400 B) */
+        u16 held = pl->f12A | pl->f138; /* stays u16: s32 or u32 changes 32 lines (388 -> 400 B) */
 
         D_800C0F9A = held;
         D_800C0F96[0] = held;
-        player->f0C++;
+        pl->f0C++;
     }
         /* fall through */
     case 21:
-        player->f0D++;
+        pl->f0D++;
         break;
     }
     /* NEEDED (formlint): cast `(s8)` removed (expression): 2 differing lines. */
-    if ((s8)player->f0D >= 11) {
-        PS1_SET_BYTE_QUAD(player->f0C, player->f0D, player->f0E, player->f0F, 0, 0, 0, 0);
+    if ((s8)pl->f0D >= 11) {
+        PS1_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
         obj->f0C++;
     }
 }
@@ -7019,11 +7018,11 @@ void func_801266F0(StgRec *obj) {
     }
 }
 
-/* Counts down the actor's effect timer and allocates a new effect
- * when it expires. The low-byte variant selects a player-relative or
- * fixed offset and sets that variant's cooldown. */
-void St05_spawn_timed_offset_effect(StgRec *obj, s32 variant) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+/* If f0D is not 0, counts it down and returns. Otherwise allocates an effect record (func_80031618) and, when the low byte of variant is 0, sets it to kind 3 / 0x83
+ * at the record's x and z plus a per-axis offset (the 16-bit player-minus-record difference when it is 0..15, else 0x64, or -0x64 when the difference is negative)
+ * and y - 0x50, with f0D = 2. For any other variant it sets kind 1 / 0xB, f3 3, f0E 0x14 and f0F 8 at x, y - 0x50 and z - 0x28, with f0D = 8. */
+void func_801267B0(StgRec *obj, s32 variant) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgFx *fx;
     /* NEEDED (formlint): local `dx`: s16 -> s32: 12 differing lines, size 400 -> 396 B. */
     s16 dx;
@@ -7042,7 +7041,7 @@ void St05_spawn_timed_offset_effect(StgRec *obj, s32 variant) {
             s16 d; /* narrow local: the difference is truncated to 16 bits before the test and the sign check, as the asm does */
             /* NEEDED (formlint): reread `obj->pos.x` x3 cached in a new local of the field's own type: 19
              * differing lines, size 400 -> 384 B. */
-            d = player->pos.x - obj->pos.x;
+            d = pl->pos.x - obj->pos.x;
             dx = d;
             if ((d >> 4) != 0) {
                 dx = 0x64;
@@ -7052,7 +7051,7 @@ void St05_spawn_timed_offset_effect(StgRec *obj, s32 variant) {
             }
             /* NEEDED (formlint): reread `obj->pos.z` x3 cached in a new local of the field's own type: 27
              * differing lines, size 400 -> 380 B. */
-            d = player->pos.z - obj->pos.z;
+            d = pl->pos.z - obj->pos.z;
             dz = d;
             if ((d >> 4) != 0) {
                 dz = 0x64;
