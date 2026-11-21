@@ -168,23 +168,22 @@ u8 *func_8001EAE8(u8 *rec);
 extern u8 D_8011004C[];
 extern u8 D_801101B4[];
 
-/* While f04 == 0: func_8001DF10(D_8011004C); when scene flag 0x48 is clear, func_8001DDE4(0x63)
- * and sets that flag, else clears mask 0x20 of byte +6 of the record func_8001EAE8(D_801101B4)
- * returns; then f04 += 1. */
-void func_8010079C(TitleCtl *h) {
-    StgRec *obj = (StgRec *)h;
-    u8 *linked_record;
+/* Spawns the entry actor list and runs cue 0x63 if flag 0x48 is clear.
+ * On later visits, spawns the alternate record and clears its flag bit 5. */
+void Stg_setup_yass_entry_flag_48(TitleCtl *entry) {
+    StgRec *controller = (StgRec *)entry;
+    u8 *actor_bytes;
 
-    if (obj->f04 == 0) {
+    if (controller->f04 == 0) {
         func_8001DF10(D_8011004C);
         if (Sce_flag_test(0x48U) == 0) {
             func_8001DDE4(0x63);
             func_8001DA8C(0x48U);
         } else {
-            linked_record = func_8001EAE8(D_801101B4);
-            linked_record[6] = linked_record[6] & 0xDF; /* PS1-layout: the flag byte +6 */
+            actor_bytes = func_8001EAE8(D_801101B4);
+            actor_bytes[6] = actor_bytes[6] & 0xDF; /* PS1-layout: the flag byte +6 */
         }
-        obj->f04 = obj->f04 + 1;
+        controller->f04 = controller->f04 + 1;
     }
 }
 
