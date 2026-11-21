@@ -3177,3 +3177,9 @@ add rows of the table above here.
 | `main 0x8002F884` | `Pool_shift_dual_positions` (was `func_8002F884`) | func | `Pool_free_or_shift` dispatches here for masks 0x02–0x10. Updates two short X/Z pairs and both corresponding 16.16 pairs by the camera offset. |
 | `main 0x8002F928` | `Pool_shift_selected_position` (was `func_8002F928`) | func | `Pool_free_or_shift` dispatches here for masks 0x20, 0x40 and 0x100. The first-byte flag 0x04 selects which short X/Z pair to move. |
 | `main 0x8002F998` | `Pool_shift_short_position` (was `func_8002F998`) | func | `Pool_free_or_shift` mask 0x80 retains 0x24-byte slots through this helper. Moves the single short X/Z position at +0x14/+0x18. |
+
+### HUD row allocation (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x8005D574` | `Hud_row_take_keep_word` (was `func_8005D574`) | func | Same rows and allocator test as `Hud_row_take`, with four arguments and no write to its row word at +0x10. |
