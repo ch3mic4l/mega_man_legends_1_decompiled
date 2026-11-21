@@ -365,30 +365,30 @@ void func_8010B7DC(StgRec *rec) {
 
 s32 func_8001A050(s32, StgPos *);
 
-/* When f44 != 0: every 8th frame (scratchpad halfword at +0x2, low three bits clear) func_8001A050(0x10D, &pos); then func_8002FEA4(rec, f44, 0, 0), and
- * pos.y = func_80048E6C(rec) with f20 = pos.y << 16. When f44 == 0: func_80051B68(rec, 1, -1, 0). Then, with f0D == 0, func_80032488(rec); otherwise
- * func_800322A8(rec, (s8)f0E, 0) and f0D = 0. Always ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_8010B858(StgRec *rec) {
-    s32 temp;
+/* After scene 0x1F starts, moves the actor along its heading and samples
+ * ground height. While moving, plays cue 0x10D every eight ticks.
+ * Applies any pending animation before drawing the actor. */
+void Stg_step_forest_actor_footsteps(StgRec *actor) {
+    s32 ground_y;
 
-    if (rec->f44 != 0) {
+    if (actor->f44 != 0) {
         if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7)) {
-            func_8001A050(0x10D, &rec->pos);
+            func_8001A050(0x10D, &actor->pos);
         }
-        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-        temp = func_80048E6C((u8 *)rec);
-        rec->pos.y = temp;
-        rec->f20 = (u32)temp << 16;
+        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+        ground_y = func_80048E6C((u8 *)actor);
+        actor->pos.y = ground_y;
+        actor->f20 = (u32)ground_y << 16;
     } else {
-        func_80051B68((u8 *)rec, 1, -1, 0);
+        func_80051B68((u8 *)actor, 1, -1, 0);
     }
-    if (rec->f0D == 0) {
-        func_80032488(rec);
+    if (actor->f0D == 0) {
+        func_80032488(actor);
     } else {
-        func_800322A8((u8 *)rec, (s8)rec->f0E, 0);
-        rec->f0D = 0;
+        func_800322A8((u8 *)actor, (s8)actor->f0E, 0);
+        actor->f0D = 0;
     }
-    func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+    func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
 }
 
 extern u32 D_801170B8[];

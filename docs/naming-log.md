@@ -8084,6 +8084,9 @@ Each applied name and proposal has evidence in [naming.md](naming.md#names).
 - Preserved body forms. The proposal rows record the extent, form, scheduling-device and branch-overlap findings that kept those address names in use.
 - Added short summaries where actor or scene identity remains open.
 
+## m7-stgsingle4 r1
+
+Named 98 single-copy overlay functions (39,760 original bytes) from st00 through st12. The naming ledger records the linked tables, callers and body evidence for each symbol and preserves the proposed names for deferred forms. Cross-overlay counterparts remain with the family pass.
 ## m7-shlname2 r1
 - SUPPORT: the weapon screens' cursors and list frame calls (`Support_roll_change_weapon_cursor`,
   `Support_roll_enhance_weapon_cursor`, `Support_weapon_list_frame` / `_2`), Item Development's "OK" and its scan
@@ -8429,3 +8432,9 @@ Named 98 single-copy overlay functions (39,760 original bytes) from st00 through
 - The pass carried forward 108 earlier proposal rows. 18 now have committed names, and 90 retain their proposals.
 - Kept shared callbacks in the lane6 pool. Restored the Old City introduction and first-tick actor setup the Uptown entry request, and the epilogue vertex initializer after reviewing cross-overlay evidence.
 - Kept the selected PS1 bytes and the PC fixture registrations. The task report records the measured trials and the checks on the review tip.
+## m7-stgsingle6 r1
+
+- Second pass over st00–st0f. Named 32 single-overlay MATCHING or FAKEMATCH functions (9,868 linked bytes). Each source is in the symbol's `docs/naming.md` row. Kept the st02 scene link initializer's D7 FAKEMATCH and existing fixture. No comments-only functions.
+- Deferred `Title_finish_player_handoff` (st05 `80101420`, FAKEMATCH audit cannot track the rename past the st02 homonym); `Stg_step_tracking_fire` (st05 `80112B58`, lane6 declaration overlap); and `Stg_request_lake_entry` (st0b `80101070`, other lanes' overlapping scene hunk). The Uptown initializer at `8010BDC0` was also reverted after confirming its st1c family peer in `docs/hard-m7-sweep65.md`. All four were byte-identical before their reverts. Master took the Cardon departure controller under `Stg_step_cardon_entry_3_gate` while this pass was open.
+- Raid proposals for st05 `80104250`, `80104E08` and `80104FFC`: `Stg_step_raid_deploy_actor_2`, `Stg_step_raid_dialogue_actor_2` and `Stg_step_raid_dialogue_actor_3`. Their record accesses need layout work before the names land. Retained the st07 title-confirmation proposal (`80100598`), where a local replacing the reread matched. Other deferred proposals are `Title_step_glyph_cues` (st05 `80100E08`, interleaved scalar externs) and `Stg_scene_step_actor_ascent` (st02 `80102538`, incompatible argument to an unprototyped callee).
+- Family leads for lane6 include the st07 `801046A0` effect variant dispatcher and the st00 `801172FC` sprite dispatcher. The st04 `801053BC` and st0f `80103E08` dialogue selectors have equivalent roles under closely related player-turn dispatchers. The report lists their peers and the larger masked-body families.

@@ -1,10 +1,10 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `func_80100694` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__func_80100694): when the word at record +0x10
- * is 0 it sets up a state and starts an effect. The expectation comes from the original asm (func_80100694.s of the matching build's split), read instruction by instruction and
+/* Equivalence test of the FAKEMATCH(D7) `Stg_scene_link_flags_init` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__Stg_scene_link_flags_init): when the word at record +0x10
+ * is 0 it sets up a state and starts an effect. The expectation comes from the original asm (the st02 split function at 0x80100694), read instruction by instruction and
  * written as `model()` over an image of ps1ram, independent of the C:
  *   byte D_8010A5E4 := 0; the byte at +0x0D of the record whose address is the word D_8010A5D4 := 0; halfwords D_800BBC3A := 0x80 and D_800BBCE2 := 0x100;
  *   bytes D_800BBAC8 := 0, D_800BBA90 := 0, D_800BBC18 := 3, D_800BBCC0 := 3, D_800BBCF0 := 1;
- *   then func_80105884(the word at record +0x30, 0x3E8, 0, -0x1F4): it takes the first free record of the 0x48-byte pool at D_800A3B40 (two banks of 32; in-use words
+ *   then Stg_fx_follow_spawn(the word at record +0x30, 0x3E8, 0, -0x1F4): it takes the first free record of the 0x48-byte pool at D_800A3B40 (two banks of 32; in-use words
  *   D_80098838 and D_8009883C; func_80031618: the record's bit is set, +2 halfword, +4, +8, +0xC and +0x10 words zeroed, byte +6 := 3), and when there is one sets byte +0 := 1,
  *   +2 := 7, +3 := 2, +6 |= 0x20, +0xC := 7, the words +0x28 := arg0, +0x2C := 0x3E8, +0x30 := 0, +0x34 := the sign-extended -0x1F4.
  * Both callees run for real (the allocator has its own test); the whole of ps1ram and the scratchpad are compared after each call. NOT covered: a record at D_8010A5D4 that overlaps
@@ -21,7 +21,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st02__func_80100694(StgHdlRec *h);
+void st02__Stg_scene_link_flags_init(StgHdlRec *h);
 
 #define REC 0x00170000u
 #define R2 0x00172000u /* the record at D_8010A5D4 */
@@ -79,7 +79,7 @@ static void wr32(u8 *ram, u32 a, u32 v) {
     memcpy(ram + (a & PSMASK), &v, 4); /* PS1-layout */
 }
 
-/* func_80031618 + func_80105884's tail, from the asm; returns nothing, writes the effect record when a slot is free */
+/* func_80031618 + Stg_fx_follow_spawn's tail, from the asm; returns nothing, writes the effect record when a slot is free */
 static void alloc_fx(u8 *ram, int flaw, u32 a0, u32 a1, u32 a2, u32 a3) {
     unsigned bank, i;
 
@@ -170,7 +170,7 @@ static void run_case(void) {
 
     memcpy(init_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(init_scr, g_scratch, PS1_SCRATCH_SIZE);
-    st02__func_80100694((StgHdlRec *)(ps1ram + REC));
+    st02__Stg_scene_link_flags_init((StgHdlRec *)(ps1ram + REC));
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     FT_CHECK(memcmp(g_scratch, init_scr, PS1_SCRATCH_SIZE) == 0);
 
@@ -230,7 +230,7 @@ static void sweep(unsigned count) {
     }
 }
 
-void functest_st02_func_80100694(void) {
+void functest_st02_Stg_scene_link_flags_init(void) {
     u32 i;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
@@ -242,7 +242,7 @@ void functest_st02_func_80100694(void) {
     }
     literal_rows();
     sweep(500);
-    printf("func_80100694: %d cases (%d literal rows, %d run, %d with the pool full); flawed models rejected:", ncases, nlit, nrun, nfull);
+    printf("Stg_scene_link_flags_init: %d cases (%d literal rows, %d run, %d with the pool full); flawed models rejected:", ncases, nlit, nrun, nfull);
     for (i = 0; i < F_NFLAW; i++) {
         printf(" %u", rejected[i]);
     }
@@ -250,7 +250,7 @@ void functest_st02_func_80100694(void) {
     FT_CHECK(nrun > 0 && nfull > 0);
     for (i = 0; i < F_NFLAW; i++) {
         if (rejected[i] == 0) {
-            fprintf(stderr, "func_80100694: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "Stg_scene_link_flags_init: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }

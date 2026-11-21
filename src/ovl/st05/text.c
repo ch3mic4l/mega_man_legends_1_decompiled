@@ -273,10 +273,10 @@ void func_80100E08(TitleCtl *ctl) {
     }
 }
 
-/* The title's first frames (f10 counts them): the player is flagged and f448 set, the object at +0x24 is nudged by -0x80 in x and its f56 rotated by 0xB4 per
- * frame until frame 10, when it is reset; the player's savedRot.y is the bearing of the player to that object. The record pointers are re-read from
- * ctl->f24 and D_80137DA0 at every use (the original reloads them; a local would be shared by cc1). */
-void func_8010105C(TitleCtl *ctl) {
+/* Turn the title's display actor through the opening ten ticks of this cue.
+ * Start from the shifted pose, then set the final yaw and actor mode.
+ * Each tick also turns the player to face the display actor. */
+void Title_step_display_actor_turn(TitleCtl *ctl) {
     /* NEEDED (formlint): reread `ctl->f10` x3 cached in a new local of the field's own type: 13 differing lines,
      * size 324 -> 312 B. */
     if (ctl->f10 == 0) {
@@ -1409,13 +1409,13 @@ void func_80102AA8(StgRec *obj) {
 extern u8 D_8012F154[];
 extern u8 D_8012F3B8[];
 
-void func_8010301C(StgRec *arg0);
+void Stg_step_intro_player_walk(StgRec *scene);
 void Stg_step_intro_actor_motion(StgRec *record);
 void func_8001F1DC(void);
 void func_8005D7C0(void);
 
 /* Phase handler of the intro scene (record phase f04, sub-phase f05): 0 steps the player record's phase, 1 resets the scene state and sets mask 0x20 of the player's fBD,
- * 2 runs the script step (func_8010301C) and the move step (Stg_step_intro_actor_motion) every call and goes on once the scene's f06 is 1, 3 waits for func_8001D878() to be nonzero, then stands the player and the part
+ * 2 runs the script step (Stg_step_intro_player_walk) and the move step (Stg_step_intro_actor_motion) every call and goes on once the scene's f06 is 1, 3 waits for func_8001D878() to be nonzero, then stands the player and the part
  * at their start positions (the player at (-0x200, -1, 0x1900) facing 0x940, the part at (-0x1C0, -1, 0x1978)), 4 calls the function at
  * +4 of the block at +0xA4 with the scene, only when f08 is not 0xFF, and goes on once its f06 is 1 (when f08 is 0xFF it skips the call and goes on at once). A nonzero func_8001DE84() sets f06 = 1 at entry, which the step functions read. */
 void func_80102BDC(StgRec *scene) {
@@ -1440,7 +1440,7 @@ void func_80102BDC(StgRec *scene) {
         scene->f05 += 1;
         break;
     case 2:
-        func_8010301C(scene);
+        Stg_step_intro_player_walk(scene);
         Stg_step_intro_actor_motion(scene);
         if (scene->f06 == 1) {
             scene->f05 = 0;
@@ -1567,14 +1567,12 @@ finish:
 
 extern u16 D_800C0F96[];
 
-/* The intro-sequence step that follows func_80102BDC's hand-over (record phase f05 = 4's handler: the counter f10 and the state f0A pick the case). MATCHING (m7-swfix15): each
- * case counts the state up itself (the `goto` into one shared increment of the FUNCTIONAL C made cc1 join the three save-position blocks' tails, which the original keeps apart),
- * and state 1 stores the position x first, as states 3 and 4 do. Equivalence test (kept): src/pc/functest/st05_func_8010301C.c. State 0 waits 0x3C frames, 1 waits for the player to face (heading below 0x400) and then saves the position (0x400, -1, 0x1900), 2 waits 0x82 frames,
- * 3 waits for the player's x below -0x1C0, 4 for the heading above 0x800, 5 steps the player record's phase, 6 waits for that phase to reach 0 and the object's f0B to be 5, then
- * sets fBD (mask 0x20 cleared, mask 0x40 set), queues the CD command 0x20000006 and steps f05. The pad halfword D_800C0F96 gets the player's pad mask of the direction the state
- * wants (f128 in state 1, f124 in 3, f12A in 4) and 0 elsewhere. */
-void func_8010301C(StgRec *scene) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Phase 2 of func_80102BDC steers the player with scripted pad masks.
+ * Save the pose at each waypoint, then wait for the player and the linked actor
+ * to finish before queuing the next CD chunk. Each waypoint advances its own
+ * state so cc1 keeps the three pose-save blocks separate. */
+void Stg_step_intro_player_walk(StgRec *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     D_800C0F96[0] = 0;
     switch (scene->state) {
@@ -1586,21 +1584,21 @@ void func_8010301C(StgRec *scene) {
         break;
     case 1:
         /* the heading is read in each state that tests it, as the asm does (one local for both reads: 17 differing lines, 636 vs 644 B) */
-        if ((pl->rot.y & 0xFFF) < 0x400) {
-            pl->savedPos.x = 0x400;
-            pl->savedPos.y = -1;
-            pl->savedPos.z = 0x1900;
-            pl->savedRot.y = 0x400;
-            pl->savedRot.x = 0;
-            pl->savedRot.z = 0;
-            pl->fBD |= 0x10;
-            pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
-            pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
-            pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
+        if ((player->rot.y & 0xFFF) < 0x400) {
+            player->savedPos.x = 0x400;
+            player->savedPos.y = -1;
+            player->savedPos.z = 0x1900;
+            player->savedRot.y = 0x400;
+            player->savedRot.x = 0;
+            player->savedRot.z = 0;
+            player->fBD |= 0x10;
+            player->savedFix.x = (s32)((u32)player->savedPos.x << 0x10);
+            player->savedFix.y = (s32)((u32)player->savedPos.y << 0x10);
+            player->savedFix.z = (s32)((u32)player->savedPos.z << 0x10);
             scene->state += 1;
             break;
         }
-        D_800C0F96[0] = pl->f128;
+        D_800C0F96[0] = player->f128;
         break;
     case 2:
         D_800C0F96[0] = 0;
@@ -1609,46 +1607,46 @@ void func_8010301C(StgRec *scene) {
         }
         break;
     case 3:
-        if (pl->pos.x < -0x1C0) {
-            pl->savedPos.x = -0x1C0;
-            pl->savedPos.y = -1;
-            pl->savedPos.z = 0x1900;
-            pl->savedRot.y = 0x400;
-            pl->savedRot.x = 0;
-            pl->savedRot.z = 0;
-            pl->fBD |= 0x10;
-            pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
-            pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
-            pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
+        if (player->pos.x < -0x1C0) {
+            player->savedPos.x = -0x1C0;
+            player->savedPos.y = -1;
+            player->savedPos.z = 0x1900;
+            player->savedRot.y = 0x400;
+            player->savedRot.x = 0;
+            player->savedRot.z = 0;
+            player->fBD |= 0x10;
+            player->savedFix.x = (s32)((u32)player->savedPos.x << 0x10);
+            player->savedFix.y = (s32)((u32)player->savedPos.y << 0x10);
+            player->savedFix.z = (s32)((u32)player->savedPos.z << 0x10);
             scene->state += 1;
             break;
         }
-        D_800C0F96[0] = pl->f124;
+        D_800C0F96[0] = player->f124;
         break;
     case 4:
-        if ((pl->rot.y & 0xFFF) > 0x800) {
-            pl->savedPos.x = -0x1C0;
-            pl->savedPos.y = -1;
-            pl->savedPos.z = 0x1900;
-            pl->savedRot.y = 0x800;
-            pl->savedRot.x = 0;
-            pl->savedRot.z = 0;
-            pl->fBD |= 0x10;
-            pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
-            pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
-            pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
+        if ((player->rot.y & 0xFFF) > 0x800) {
+            player->savedPos.x = -0x1C0;
+            player->savedPos.y = -1;
+            player->savedPos.z = 0x1900;
+            player->savedRot.y = 0x800;
+            player->savedRot.x = 0;
+            player->savedRot.z = 0;
+            player->fBD |= 0x10;
+            player->savedFix.x = (s32)((u32)player->savedPos.x << 0x10);
+            player->savedFix.y = (s32)((u32)player->savedPos.y << 0x10);
+            player->savedFix.z = (s32)((u32)player->savedPos.z << 0x10);
             scene->state += 1;
             break;
         }
-        D_800C0F96[0] = pl->f12A;
+        D_800C0F96[0] = player->f12A;
         break;
     case 5:
-        pl->f09 += 1;
+        player->f09 += 1;
         scene->state += 1;
         break;
     case 6:
-        if (pl->f09 == 0 && scene->f0B == 5) {
-            pl->fBD = (pl->fBD & 0xDF) | 0x40;
+        if (player->f09 == 0 && scene->f0B == 5) {
+            player->fBD = (player->fBD & 0xDF) | 0x40;
             Cd_enqueue_4_id(0x20000006);
             scene->f05 += 1;
         }
@@ -1882,29 +1880,28 @@ void func_801037CC(u8 *record_bytes) {
 
 void func_8001DCD0(u32 n);
 
-/* Per-frame function, switch on f06. 0: once func_80042238(Player_work) is nonzero, func_8001F1DC, f06 = 1 and falls into 1.
-   1: Player_work kind = 3, f09 = 1, mask 0x10 of fBD set, saved pos/fix/rot copied from the current pos/fix/rot,
-   f448 = 0x35, func_8001DCD0(0x60A), f0C = 0x2D, f06 = 2, func_8005D7C0, func_80053A08(0, 0x28).
-   2: when D_80098A58 >= 0, f06 = 3. 3: func_80042314(Player_work), this record's f00 = 0, func_8001DA8C(0x620) and (0x52D). */
-void func_801038C4(TitleCtl *ctl) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* D_8012F458[2], the attack item scene. Waits for the player to be ready, then
+ * saves the player pose and requests message 0x28. Once that message clears, it
+ * returns player control, retires the scene slot and sets flags 0x620 and 0x52D. */
+void Stg_step_attack_item_scene(TitleCtl *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (ctl->f06) {
+    switch (scene->f06) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (func_80042238((u8 *)player) != 0) {
             func_8001F1DC();
-            ctl->f06 += 1;
+            scene->f06 += 1;
         case 1:
-            pl->kind = 3;
-            pl->f09 = 1;
-            pl->fBD |= 0x10;
-            pl->savedPos = pl->pos;
-            pl->savedFix = pl->fix;
-            pl->savedRot = pl->rot;
-            pl->f448 = 0x35;
+            player->kind = 3;
+            player->f09 = 1;
+            player->fBD |= 0x10;
+            player->savedPos = player->pos;
+            player->savedFix = player->fix;
+            player->savedRot = player->rot;
+            player->f448 = 0x35;
             func_8001DCD0(0x60A);
-            ctl->f0C = 0x2D;
-            ctl->f06 += 1;
+            scene->f0C = 0x2D;
+            scene->f06 += 1;
             func_8005D7C0();
             func_80053A08(0, 0x28);
             return;
@@ -1912,13 +1909,13 @@ void func_801038C4(TitleCtl *ctl) {
         return;
     case 2:
         if ((s32)D_80098A58 >= 0) {
-            ctl->f06 += 1;
+            scene->f06 += 1;
             return;
         }
         break;
     case 3:
-        func_80042314((u8 *)pl);
-        ctl->f00 = 0;
+        func_80042314((u8 *)player);
+        scene->f00 = 0;
         func_8001DA8C(0x620);
         func_8001DA8C(0x52D);
         break;
@@ -2088,24 +2085,21 @@ typedef struct {
 } StepTimer;
 PS1_LAYOUT(StepTimer, 0xA);
 
-/* Per-frame function, switch on the state (timer counts down). 0: Player_work saved fix = (0x03F80000, 0xFFFF0000,
-   0x17EA0000), func_80030150 converts it into the saved pos, saved rot.y = 0x800, f448 = 1, timer = 0xA0. 1: timer 0xA0 frames,
-   then state 2 with the timer reloaded to 0xA0. 2: func_8002FF34(Player_work, 0x200, 0, 0) on every frame except the one where
-   the timer reaches 0x7C: there state 3, f448 = 0x30 and it falls into 3 (the timer counts down once more). 3: at timer 0x64
-   state 4, f448 = 0xC and it falls into 4. 4: func_8002FF34(Player_work, 0x50, 0, 0) on every frame except the one at timer
-   0x1E: there state 5, f448 = 0x30 and func_8010602C(1, 9). 5: nothing. */
-void func_80103E68(StgHdlRec *h) {
-    StepTimer *sequence = (StepTimer *)h; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Place the player for the raid approach and wait for the opening cue.
+ * The timer sets the movement rate and pose. The last step starts
+ * the first actor's deployment (raid handler 9). */
+void Stg_step_raid_player_approach(StgHdlRec *handler) {
+    StepTimer *sequence = (StepTimer *)handler; /* PS1-layout */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     switch (sequence->state) {
     case 0:
-        pl->savedFix.x = 0x03F80000;
-        pl->savedFix.y = 0xFFFF0000;
-        pl->savedFix.z = 0x17EA0000;
-        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
-        pl->savedRot.y = 0x800;
-        pl->f448 = 1;
+        player->savedFix.x = 0x03F80000;
+        player->savedFix.y = 0xFFFF0000;
+        player->savedFix.z = 0x17EA0000;
+        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        player->savedRot.y = 0x800;
+        player->f448 = 1;
         sequence->timer = 0xA0;
         sequence->state += 1;
         return;
@@ -2120,25 +2114,25 @@ void func_80103E68(StgHdlRec *h) {
     case 2:
         sequence->timer -= 1;
         if (sequence->timer != 0x7C) {
-            func_8002FF34(pl, 0x200, 0, 0);
+            func_8002FF34(player, 0x200, 0, 0);
             return;
         }
         sequence->state += 1;
-        pl->f448 = 0x30;
+        player->f448 = 0x30;
     case 3:
         sequence->timer -= 1;
         if (sequence->timer == 0x64) {
             sequence->state += 1;
-            pl->f448 = 0xC;
+            player->f448 = 0xC;
         case 4:
             sequence->timer -= 1;
             if (sequence->timer == 0x1E) {
                 sequence->state += 1;
-                pl->f448 = 0x30;
+                player->f448 = 0x30;
                 func_8010602C(1, 9);
                 return;
             }
-            func_8002FF34(pl, 0x50, 0, 0);
+            func_8002FF34(player, 0x50, 0, 0);
         }
         break;
     case 5:
@@ -2161,16 +2155,13 @@ extern u32 D_80138044;
 extern u32 D_80138040;
 extern u32 D_80138038[];
 
-/* Per-frame function, switch on step (timer counts down). 0: D_8013804C record f0F |= 8, timer 0x23. 1: at 0 func_8001F158,
-   func_8010602C(2, 0xA). 2: when Sce_flag_test(0x607) is set, func_8001DCD0(0x607), D_8013804C f0F |= 0x10, timer 0x10.
-   3: at 0 the D_80138038[0] record gets state 1, pos/fix copied from the D_8013804C record with pos.y lowered by 0x18C (fix.y
-   follows), f56 = func_80031198(its pos, Player_work pos); timer 0x10. 4: at 0 func_80053A08(0, 0). 5: once mask 0x08000000
-   of D_80098A58 is clear, func_8001F158 and func_8001DA8C(0x608). 6: when Sce_flag_test(0x607) is set, D_80138038[0] state = 4,
-   D_8013804C f0F |= 0x10, func_80106074(1). */
-void func_80104000(StgHdlRec *h) {
-    StgStepRec *step_record = (StgStepRec *)h; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgRec *s0;
+/* Deploys the first raid actor after cue 0x607. The actor takes the
+ * source record's position, drops by 0x18C, and faces the player.
+ * Signals the second deployment through cue 0x608. */
+void Stg_step_raid_deploy_actor_1(StgHdlRec *handler) {
+    StgStepRec *step_record = (StgStepRec *)handler; /* PS1-layout */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgRec *actor;
 
     switch (step_record->step) {
     case 0:
@@ -2199,17 +2190,17 @@ void func_80104000(StgHdlRec *h) {
         step_record->timer--;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 1 differing line. */
         if ((s16)step_record->timer == 0) { /* signed test: the original compares the shifted halfword, not a masked one */
-            StgMove *src;
-            StgMove *dst;
-            s0 = PS1_P(StgRec, D_80138038[0]);
-            src = PS1_P(StgMove, D_8013804C);
-            dst = (StgMove *)s0; /* PS1-layout: the motion block of the record */
-            s0->state = 1;
-            dst->pos = src->pos;
-            dst->fix = src->fix;
-            dst->pos.y -= 0x18C;
-            dst->fix.y = (u32)(s32)dst->pos.y << 0x10;
-            s0->f56 = func_80031198((SVECTOR *)&dst->pos, (SVECTOR *)&pl->pos);
+            StgMove *source_motion;
+            StgMove *actor_motion;
+            actor = PS1_P(StgRec, D_80138038[0]);
+            source_motion = PS1_P(StgMove, D_8013804C);
+            actor_motion = (StgMove *)actor; /* PS1-layout: the motion block of the record */
+            actor->state = 1;
+            actor_motion->pos = source_motion->pos;
+            actor_motion->fix = source_motion->fix;
+            actor_motion->pos.y -= 0x18C;
+            actor_motion->fix.y = (u32)(s32)actor_motion->pos.y << 0x10;
+            actor->f56 = func_80031198((SVECTOR *)&actor_motion->pos, (SVECTOR *)&player->pos);
             step_record->timer = 0x10;
             step_record->step++;
         }
@@ -2245,7 +2236,7 @@ typedef struct {
 } StgWords4;
 PS1_LAYOUT(StgWords4, 0x10);
 
-/* Per-frame function, switch on step (timer counts down); same shape as func_80104000 with the D_80138044 record as source and
+/* Per-frame function, switch on step (timer counts down); same shape as Stg_step_raid_deploy_actor_1 with the D_80138044 record as source and
    the D_8013803C record as target. 0: timer 0xF and falls into 1. 1: at 0 D_80138044 f0F |= 8 and timer 0x14. 2: at 0 func_8001F158,
    func_8010602C(3, 0xB). 3: when Sce_flag_test(0x608) is set, func_8001DCD0(0x608), D_80138044 f0F |= 0x10, timer 0x10.
    4: at 0 the D_8013803C record gets state 1, pos and the words f1C..f28 copied from D_80138044, pos.y lowered by 0x18C
@@ -2344,16 +2335,13 @@ void func_80104250(StgHdlRec *h) {
 
 extern u32 D_80138048;
 
-/* Per-frame function, switch on step (timer counts down); third of the func_80104000 / func_80104250 series, source record
-   D_80138048, target record D_80138040. 0: source f0F |= 8. 1: when Sce_flag_test(0x609) is set, func_8001DCD0(0x609), source
-   f0F |= 0x10, timer 0x10. 2: at 0 the target gets state 1, pos/fix copied from the source with pos.y lowered by 0x18C,
-   f56 = func_80031198(its pos, Player_work pos); timer 0x10. 3: at 0 func_80053A08(0, 2). 4: once mask 0x08000000 of D_80098A58
-   is clear, func_8001F158 and func_80053A08(0, 3). 5: same condition, func_8001DA8C(0x607), (0x608), (0x609). 6: when
-   Sce_flag_test(0x609) is set, timer 0xF. 7: at 0 target state = 4, source f0F |= 0x10, func_80106074(3), func_8001DA8C(0x60F). */
-void func_801044F4(StgHdlRec *h) {
-    StgStepRec *step_record = (StgStepRec *)h; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgRec *dst;
+/* Deploys the third raid actor after cue 0x609. The actor takes the
+ * source record's position and faces the player. Once the group is
+ * in place, signals the next sequence through cue 0x60F. */
+void Stg_step_raid_deploy_actor_3(StgHdlRec *handler) {
+    StgStepRec *step_record = (StgStepRec *)handler; /* PS1-layout */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgRec *actor;
 
     switch (step_record->step) {
     case 0:
@@ -2372,17 +2360,17 @@ void func_801044F4(StgHdlRec *h) {
         step_record->timer--;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 1 differing line. */
         if ((s16)step_record->timer == 0) { /* signed test: the original compares the shifted halfword, not a masked one */
-            StgMove *src;
-            StgMove *mv;
-            dst = PS1_P(StgRec, D_80138040);
-            src = PS1_P(StgMove, D_80138048);
-            mv = (StgMove *)dst; /* PS1-layout: the motion block of the record */
-            dst->state = 1;
-            mv->pos = src->pos;
-            mv->fix = src->fix;
-            mv->pos.y -= 0x18C;
-            mv->fix.y = (u32)(s32)mv->pos.y << 0x10;
-            dst->f56 = func_80031198((SVECTOR *)&mv->pos, (SVECTOR *)&pl->pos);
+            StgMove *source_motion;
+            StgMove *actor_motion;
+            actor = PS1_P(StgRec, D_80138040);
+            source_motion = PS1_P(StgMove, D_80138048);
+            actor_motion = (StgMove *)actor; /* PS1-layout: the motion block of the record */
+            actor->state = 1;
+            actor_motion->pos = source_motion->pos;
+            actor_motion->fix = source_motion->fix;
+            actor_motion->pos.y -= 0x18C;
+            actor_motion->fix.y = (u32)(s32)actor_motion->pos.y << 0x10;
+            actor->f56 = func_80031198((SVECTOR *)&actor_motion->pos, (SVECTOR *)&player->pos);
             step_record->timer = 0x10;
             step_record->step++;
         }
@@ -2590,94 +2578,90 @@ void Stg_step_raid_intro_player(StgHdlRec *handler) {
 }
 
 
-/* Per-frame function, switch on f02 (advanced by one per step). Acts on the D_80138038[0] record s0: each step waits for
-   Sce_flag_test(0x60B) (steps 0, 2, 3, 5, 8) or for mask 0x08000000 of D_80098A58 to clear (steps 1, 4, 7; step 6 needs it clear and
-   Sce_flag_test(0x61F) set), then (except in steps 2 and 7) sets s0 f09 and clears s0 f0A/f0B (0: f09 = 1, func_8001DCD0(0x60B), func_80053A08(0, 6); 1: f09 = 0, func_8001F158,
-   func_8001DA8C(0x60C) and (0x60D); 2: s0 f56 = 0xE08, func_8001DCD0(0x60B); 3: f09 = 4, func_8001DCD0(0x60B),
-   func_80053A08(0, 0x16); 4: f09 = 0, func_8001DA8C(0x60A); 5: f09 = 2, func_8001DCD0 of 0x60B, 0x619, 0x61F,
-   func_80053A08(0, 0x18); 6: f09 = 3, func_80053A08(0, 0x19), func_8001DCD0(0x61F); 7: func_8001DA8C(0x60A) and (0x60C);
-   8: f09 = 5; 9: nothing). */
-void func_80104BD0(StgHdlRec *h) {
-    StgRec *obj = (StgRec *)h; /* PS1-layout */
-    StgRec *s0 = PS1_P(StgRec, D_80138038[0]);
+/* Steps the first raid actor's dialogue poses. Cues 0x60B and 0x61F
+ * and the message-completion bit advance the sequence, which sets
+ * the actor's mode and starts the next message. */
+void Stg_step_raid_dialogue_actor_1(StgHdlRec *handler) {
+    StgRec *step_record = (StgRec *)handler; /* PS1-layout */
+    StgRec *actor = PS1_P(StgRec, D_80138038[0]);
 
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-    switch ((s8)obj->f02) {
+    switch ((s8)step_record->f02) {
     case 0:
         if (Sce_flag_test(0x60B) != 0) {
-            s0->f09 = 1;
-            STG_SET_BYTE_PAIR(s0->state, s0->f0B, 0, 0);
+            actor->f09 = 1;
+            STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
             func_8001DCD0(0x60B);
             func_80053A08(0, 6);
-            obj->f02++;
+            step_record->f02++;
         }
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            s0->f09 = 0;
-            STG_SET_BYTE_PAIR(s0->state, s0->f0B, 0, 0);
+            actor->f09 = 0;
+            STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
             func_8001F158();
             func_8001DA8C(0x60C);
             func_8001DA8C(0x60D);
-            obj->f02++;
+            step_record->f02++;
         }
         break;
     case 2:
         if (Sce_flag_test(0x60B) != 0) {
-            s0->f56 = 0xE08;
+            actor->f56 = 0xE08;
             func_8001DCD0(0x60B);
-            obj->f02++;
+            step_record->f02++;
         }
         break;
     case 3:
         if (Sce_flag_test(0x60B) != 0) {
-            s0->f09 = 4;
-            STG_SET_BYTE_PAIR(s0->state, s0->f0B, 0, 0);
+            actor->f09 = 4;
+            STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
             func_8001DCD0(0x60B);
             func_80053A08(0, 0x16);
-            obj->f02++;
+            step_record->f02++;
         }
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            s0->f09 = 0;
-            STG_SET_BYTE_PAIR(s0->state, s0->f0B, 0, 0);
+            actor->f09 = 0;
+            STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
             func_8001DA8C(0x60A);
-            obj->f02++;
+            step_record->f02++;
         }
         break;
     case 5:
         if (Sce_flag_test(0x60B) != 0) {
-            s0->f09 = 2;
-            STG_SET_BYTE_PAIR(s0->state, s0->f0B, 0, 0);
+            actor->f09 = 2;
+            STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
             func_8001DCD0(0x60B);
             func_8001DCD0(0x619);
             func_8001DCD0(0x61F);
             func_80053A08(0, 0x18);
-            obj->f02++;
+            step_record->f02++;
         }
         break;
     case 6:
         if (!(D_80098A58 & 0x08000000) && Sce_flag_test(0x61F) != 0) {
-            s0->f09 = 3;
-            STG_SET_BYTE_PAIR(s0->state, s0->f0B, 0, 0);
+            actor->f09 = 3;
+            STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
             func_80053A08(0, 0x19);
             func_8001DCD0(0x61F);
-            obj->f02++;
+            step_record->f02++;
         }
         break;
     case 7:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001DA8C(0x60A);
             func_8001DA8C(0x60C);
-            obj->f02++;
+            step_record->f02++;
         }
         break;
     case 8:
         if (Sce_flag_test(0x60B) != 0) {
-            s0->f09 = 5;
-            STG_SET_BYTE_PAIR(s0->state, s0->f0B, 0, 0);
-            obj->f02++;
+            actor->f09 = 5;
+            STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+            step_record->f02++;
         }
         break;
     case 9:

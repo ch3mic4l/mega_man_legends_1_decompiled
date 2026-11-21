@@ -16,6 +16,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane3 | m7-ps1split1 r2: the ps1-split FAKEMATCH class (R1/R2): rule, tooling, first conversions; from f769506e4 | review: tooling + 11 FAKEMATCH(ps1-split) promotions (3,484 B); 33 rows not reached (pending, docs/hard-m7-ps1split1.md); farm test: lane tip (orchestrator) |
 | lane3 | m7-ps1split1fix r1: the six P2 findings of the ps1split1 r2 review (st13 declared-word OR, devicelint named-pointer cast + exact initializers, fakematch active-definition registry, packet fixtures); from d9c251da7 | review: 2 st13 FAKEMATCH re-promotions (MATCH), tooling + tests; farm test: lane tip (orchestrator) |
 | lane3 | m7-ps1split2 r1: the 33 ps1-split rows r2 did not reach; from 88ce3739c; no master merge | review: 10 promotions (5,768 B: 8 FAKEMATCH(ps1-split), 2 FAKEMATCH(D7)), 9 new split macros, 23 kept FUNCTIONAL with R3 or other blockers (docs/hard-m7-ps1split1.md, m7-ps1split2); farm test: lane tip (orchestrator) |
+| farmhits | m7-stgsingle6 r1: st05 `text.c`, title player handoff `func_80101420` | released: FAKEMATCH history audit collision |
 | lane3 | m7-ps1split2fix r1: the m7-ps1split2 review's 5 findings + Q1-Q3; from 6dd2882b0; no master merge | review: st00 func_80112F70 to FUNCTIONAL; st09 func_80112E7C, st17 func_8010F600, shl_09 func_800D8F50 re-promoted; PS1_SET_MATRIX_PAD_WORD replaces PS1_SET_HALF_PAD_WORD; devicelint D17 set timing; st15 func_801003A0 MATCHING (Q1); st05 func_80101420 FAKEMATCH ps1-split (Q3); shl_05 Shl05_initialize_shot kept FUNCTIONAL (Q2 not proven); farm test: lane tip (orchestrator) |
 | lane3 | m7-ps1split2fix2 r1: the m7-ps1split2fix r1 review's 3 findings; from 91bcde7ce; no master merge | review: shl_09 func_800D8F50 to FUNCTIONAL (R3 overlap); PS1_SET_MATRIX_PAD_WORD PC arm a typed helper with offsetof asserts, word once; fakematch flags scoped split macros in wrapper macros; farm test: lane tip (orchestrator) |
 | lane3 | m7-checkhard1 r1: harden the ps1-split checks (carried t161, t173), regression matrix first; base 24b7982fd (master merge) | review: tests/test_split_matrix.py (110 cases through fakematch/devicelint, both preprocessors); devicelint member alias, unary `&`, flow-proven sets, file-local macro casts; fakematch initializer shape, own two definitions, no token pasting, scoped scan by C phases from the checked revision; farm test: lane tip (orchestrator) |
@@ -1247,6 +1248,36 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle5 r1: st14 text_8010CB98.c 80113084 cell box test and its three signed index wrappers | in progress |
 | lane4 | m7-stgsingle5 r1: st1e text.c 80101350, 801013FC, 801014A8, 80101554, 80101600, 801016EC, 80101798 and 80101844 ending effect handlers | in progress |
 | lane4 | m7-stgsingle5 r1: st1a text_80124060.c 80126288 and text_80127AE4.c 801283CC Main Gate effect phases outside farmhits and swfix sections | in progress |
+| orchestrator | m7-names2's LOGO and main claim (row "names cleanup, task names2") released: the match lane is retired | released 2026-11-21 (orchestrator, task m7-shlname2fix) |
+| swfix | m7-fnname1 r1: naming pass on the FUNCTIONAL functions still `func_`, largest first, in main files no open lane branch changes (`game_800485E4.c`, `game_800203A8.c`, `game_80017618.c`, `game_8002D004.c`, `game_8005ECE0.c`, `game_80037534.c`, ...); first the functest label `st05_Stg_near_obj_register` | in review: 58 FUNCTIONAL functions named (92,672 B), 11 proposals and 9 kept on address names in docs/naming-log.md; farm test: lane tip (orchestrator) |
+| farmhits (lane1) | m7-stgsingle6 r1: st05/text_80111F80.c 80112B58 tracking-fire step and its declaration in include/ovl/st05obj.h | released: lane6 declaration overlap |
+| farmhits (lane1) | m7-stgsingle6 r1: st07/text.c 80100598 title fade and confirmation step | released: plain form matches, naming deferred |
+| farmhits (lane1) | m7-stgsingle6 r1: st0e/text_80109094.c 8010E8A0 trigger-zone selector | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st06/text_801142A8.c 801142A8 City Hall actor reposition step | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st07/text.c 8010205C scene actor dispatcher, 801047E0 expanding effect step and the linked comments | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 8010301C intro player input, its forward declaration and call in 80102BDC | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st0e/text_8010148C.c 80102104 Cardon scene actor initializer and the adjacent ruling comment | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st02/text.c 80100694 flight scene 2 linked flags | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st0a/text.c 80101A78 Woods scene height step and its two calls in Stg_step_woods_fade_scene_cue | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st01/text.c 801002E4 title intro sprite cues | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st02/text_80103D8C.c 80105884 following-effect spawn and 80103F5C, 80103FEC, 80104070 motion steps, plus their specific declarations and calls in st02/text.c | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st00/text_80111718.c 80117368 sprite emitter and 801174CC sprite step, with their st00 declarations | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st0d/text.c 80101034 Boat Shop repair finish step and its forward declaration in text_80104C9C.c | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 801038C4 attack item scene callback | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st09/text_801059D4.c 801067E4 actor hop state | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st04/text.c 801053BC actor dialogue selector and its declaration and call in 8010506C | released: companion dialogue selector for lane6 |
+| farmhits (lane1) | m7-stgsingle6 r1: st0a/text_80108794.c 8010EB40 Woods boss spawn, its call in Stg_finish_woods_entry_scene and seven st0a declaration lines | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st06/text_8010FF90.c 801107A0 actor mode selector, its call in text_8010EE38.c and declaration in st06_decls.h | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st03/text.c 801007B4 area lock setup, its call in Stg_entry_setup and the existing PC test double | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st0b/text.c 80100D74 Lake Jyun scene effect pair | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st08/text.c 801021D8 Uptown area reload callback | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st0e/text.c 80100370 Cardon departure controller | released: overlapping Cardon rename already on master |
+| farmhits (lane1) | m7-stgsingle6 r1: st03/text.c 80100F54 Forest scene trigger | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st0b/text_80101270.c 80106E4C timed effect emitter with its declaration and two calls | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st04/text.c 80100890 Junk Shop area setup and its four st04 declarations | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 80104000, 801044F4, 80104BD0 raid deployment and dialogue callbacks; st03/text_8010B444.c 8010B858 Forest actor step and its declaration lines | in review: rename and source evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 80103E68 raid player approach, st08/text_8010B248.c 8010BDC0 scene object initializer, st0b/text.c 80101070 entry request and its st0b declarations and calls | in review: raid approach; Uptown and Lake Jyun entry sections released |
+| farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 8010105C title display actor turn | in review: rename and source evidence in docs/naming.md |
 
 ## Coordination point: `game_80037534.c`
 
