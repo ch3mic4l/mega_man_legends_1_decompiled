@@ -318,22 +318,22 @@ s32 Map_tile_by_index(s32 cell) {
     return PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)))[cell];
 }
 
-/* The map value at the position pos (halfwords x at +0 and z at +4, in 512ths after a 0x8000 bias) in the entry n of the table at STAGE_RECT_TABLE (include/ovl/stgrect.h: x origin, z origin, width
- * and height in tiles, and a word, the PS1 address of the map's halfwords): 0 when the tile lies outside the entry's width or height, else the halfword of its row-major cell. */
-s32 func_80048D08(s32 n, s16 *pos) {
-    s32 o = (u32)n << 3;
-    u32 w = STAGE_RECT_W(o);
-    u32 dx = ((pos[0] + 0x8000) >> 9) - STAGE_RECT_X(o);
-    u32 h;
-    u32 dz;
+/* Convert X and Z to tile coordinates relative to the stage rectangle.
+ * Return its row-major tile value or zero outside the rectangle. */
+s32 func_80048D08(s32 rectangle, s16 *position) {
+    s32 rect_offset = (u32)rectangle << 3;
+    u32 width = STAGE_RECT_W(rect_offset);
+    u32 column = ((position[0] + 0x8000) >> 9) - STAGE_RECT_X(rect_offset);
+    u32 height;
+    u32 row;
 
-    if (dx >= w) {
+    if (column >= width) {
         return 0;
     }
-    h = STAGE_RECT_H(o);
-    dz = ((pos[2] + 0x8000) >> 9) - STAGE_RECT_Y(o);
-    if (dz < h) {
-        return PS1_P(s16, STAGE_RECT_WORD(o) + dx * 2)[dz * w];
+    height = STAGE_RECT_H(rect_offset);
+    row = ((position[2] + 0x8000) >> 9) - STAGE_RECT_Y(rect_offset);
+    if (row < height) {
+        return PS1_P(s16, STAGE_RECT_WORD(rect_offset) + column * 2)[row * width];
     } else {
         return 0;
     }
@@ -1264,36 +1264,37 @@ s32 func_8004AC8C(SVECTOR *spd, s32 mask) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AC8C);
 #endif
 
-/* Reflects a 12-bit angle (0x1000 to the turn) in place by the flag bits. With 0x100 or 0x200 set: 0x100 reflects an angle in 0x401..0xBFF, 0x200 one outside 0x400..0xC00, to 0x1000 - angle.
- * With 0x400 or 0x800 set: 0x400 reflects an angle above 0x800 to 0x1800 - angle, 0x800 one below 0x800 to 0x800 - angle. Returns 1 when any of the bits 0xF00 was set, else 0. */
+/* Use the two flag pairs to reflect a 12-bit heading about its axes.
+ * Within each pair, the lower flag selects one side and takes priority.
+ * Return 1 if either pair was enabled. */
 s32 func_8004AE88(u16 *angle, s32 flags) {
-    s32 a = *angle & 0xFFF;
-    s32 changed = 0;
+    s32 heading = *angle & 0xFFF;
+    s32 reflect_enabled = 0;
 
     if (flags & 0x300) {
-        changed = 1;
+        reflect_enabled = 1;
         if (flags & 0x100) {
-            if ((u32)(a - 0x401) < 0x7FF) {
-                a = 0x1000 - a;
+            if ((u32)(heading - 0x401) < 0x7FF) {
+                heading = 0x1000 - heading;
             }
         } else {
-            if ((u32)(a - 0x400) >= 0x801) {
-                a = 0x1000 - a;
+            if ((u32)(heading - 0x400) >= 0x801) {
+                heading = 0x1000 - heading;
             }
         }
     }
     if (flags & 0xC00) {
-        changed = 1;
+        reflect_enabled = 1;
         if (flags & 0x400) {
-            if (a >= 0x801) {
-                a = 0x1800 - a;
+            if (heading >= 0x801) {
+                heading = 0x1800 - heading;
             }
-        } else if (a < 0x800) {
-            a = 0x800 - a;
+        } else if (heading < 0x800) {
+            heading = 0x800 - heading;
         }
     }
-    *angle = a;
-    return changed;
+    *angle = heading;
+    return reflect_enabled;
 }
 
 extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
@@ -3868,21 +3869,22 @@ s32 func_80051970(u8 *rec) {
 
 void func_80063BC8(s32 a0, s32 a1, s32 a2, s32 a3);
 
-/* The check of a trigger entry: 1 unless neither flag 0x7E0 nor the one 0x7E0 plus the entry's low five bits is set (then 0); with neither of
- * 0x7C0 and 0x7C0 plus those bits set, it also posts the entry's halfword at +4 through func_80063BC8. */
-s32 func_800519E4(Stg_ent *ent) {
+/* A global or entry-specific scene flag can block the transfer.
+ * On a lock, use the second flag group to decide whether to post the
+ * entry's message. Return 1 to tell Stage_trigger_test to stop. */
+s32 func_800519E4(Stg_ent *entry) {
     if (Sce_flag_test(0x7E0) == 0) {
-        if (Sce_flag_test((ent->flags & 0x1F) | 0x7E0) == 0) {
+        if (Sce_flag_test((entry->flags & 0x1F) | 0x7E0) == 0) {
             return 0;
         }
     }
     if (Sce_flag_test(0x7C0) != 0) {
         return 1;
     }
-    if (Sce_flag_test((ent->flags & 0x1F) | 0x7C0) != 0) {
+    if (Sce_flag_test((entry->flags & 0x1F) | 0x7C0) != 0) {
         return 1;
     }
-    func_80063BC8(0, 0, 0, ent->h4);
+    func_80063BC8(0, 0, 0, entry->h4);
     return 1;
 }
 
@@ -4698,25 +4700,26 @@ void Contact_carry_position(u32 object, u32 target, s32 *object_pos, s32 *object
     }
 }
 
-/* The two position vectors of the contact test (Contact_test_object): arg < 0 copies the record's current position (+0x1C..0x28) to a and its previous one (+0x34..0x40)
- * to b (four words each); otherwise a is the position in the record's table of 8-byte entries at +0x180 (three halfwords, shifted up into the high half), and b
- * is the previous position moved by the same offset (b = prev + (a - current)); the fourth words are left alone. */
-void func_800536B0(u32 obj, s32 *a, s32 *b, s32 arg) {
-    u8 *o = PS1_P(u8, obj);
-    u8 *e;
+/* Contact tests use the object's current and previous positions for
+ * a negative part index. Otherwise read the indexed part into the high
+ * halfwords and add its displacement from the object to the previous XYZ.
+ * The part path writes only three words to each output. */
+void func_800536B0(u32 object_addr, s32 *current_pos, s32 *previous_pos, s32 part_index) {
+    u8 *object = PS1_P(u8, object_addr);
+    u8 *part_base;
 
-    if (arg < 0) {
-        *(Words4 *)a = *(Words4 *)(o + 0x1C);
-        *(Words4 *)b = *(Words4 *)(o + 0x34);
+    if (part_index < 0) {
+        *(Words4 *)current_pos = *(Words4 *)(object + 0x1C); /* PS1-layout */
+        *(Words4 *)previous_pos = *(Words4 *)(object + 0x34); /* PS1-layout */
         return;
     }
-    e = o + arg * 8;
-    a[0] = (u32)*(s16 *)(e + 0x180) << 16;
-    a[1] = (u32)*(s16 *)(e + 0x182) << 16;
-    a[2] = (u32)*(s16 *)(e + 0x184) << 16;
-    b[0] = *(s32 *)(o + 0x34) + (a[0] - *(s32 *)(o + 0x1C));
-    b[1] = *(s32 *)(o + 0x38) + (a[1] - *(s32 *)(o + 0x20));
-    b[2] = *(s32 *)(o + 0x3C) + (a[2] - *(s32 *)(o + 0x24));
+    part_base = object + part_index * 8;
+    current_pos[0] = (u32)*(s16 *)(part_base + 0x180) << 16; /* PS1-layout */
+    current_pos[1] = (u32)*(s16 *)(part_base + 0x182) << 16; /* PS1-layout */
+    current_pos[2] = (u32)*(s16 *)(part_base + 0x184) << 16; /* PS1-layout */
+    previous_pos[0] = *(s32 *)(object + 0x34) + (current_pos[0] - *(s32 *)(object + 0x1C)); /* PS1-layout */
+    previous_pos[1] = *(s32 *)(object + 0x38) + (current_pos[1] - *(s32 *)(object + 0x20)); /* PS1-layout */
+    previous_pos[2] = *(s32 *)(object + 0x3C) + (current_pos[2] - *(s32 *)(object + 0x24)); /* PS1-layout */
 }
 
 extern MojiSlot Moji_work[]; /* unsized: absolute addressing */
@@ -8708,22 +8711,22 @@ void Moji_write_two_digits(u32 value, u8 *glyphs) {
 }
 
 extern u16 D_8008AF40[];
-/* Starts a message of the stage text starter func_8005382C in a message slot (arguments: the table row kind, the mode, a value, the slot): the halfword D_8008AF40[kind]
- * selects the text in the address table D_8008CACC (mode 0: the entry after it, and the byte D_80098830 gets the value; mode 1: two after, and the word D_80098AF4 gets the value;
- * mode 2: the entry itself); the text is started with the entry 0xFF (the text itself). Any other mode does nothing. The stage door/object handler of st00 calls it with kind 2.
- * mode is a u32 on purpose: as an s32 the switch gets a range test (slti) and the function is 212 bytes instead of 200. */
-void func_8005C150(s32 kind, u32 mode, u32 arg, s32 slot) {
+/* Start the message selected by the table row and mode. Modes 0 and 1
+ * preload the byte or word substitution value and use the next two
+ * text entries. Mode 2 uses the base entry.
+ * NEEDED: signed mode adds a range test and grows 200 B to 212 B. */
+void func_8005C150(s32 text_row, u32 mode, u32 value, s32 window) {
     switch (mode) {
     case 0:
-        D_80098830 = arg;
-        func_8005382C(slot, D_8008CACC[D_8008AF40[kind] + 1], 0xFF);
+        D_80098830 = value;
+        func_8005382C(window, D_8008CACC[D_8008AF40[text_row] + 1], 0xFF);
         break;
     case 1:
-        D_80098AF4 = arg;
-        func_8005382C(slot, D_8008CACC[D_8008AF40[kind] + 2], 0xFF);
+        D_80098AF4 = value;
+        func_8005382C(window, D_8008CACC[D_8008AF40[text_row] + 2], 0xFF);
         break;
     case 2:
-        func_8005382C(slot, D_8008CACC[D_8008AF40[kind]], 0xFF);
+        func_8005382C(window, D_8008CACC[D_8008AF40[text_row]], 0xFF);
         break;
     }
 }
