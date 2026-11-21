@@ -1903,8 +1903,9 @@ void func_801091E4(ObjHdr *h) {
 }
 
 /* pos2 = pos, fix2 = fix, rot2 = rot; calls D_8010D704[f08](fx). RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C) and ScaleMatrix by (0x200, 0x200, 0x200); the position at 0xAC = pos.
- * When mask 1 of f00 is set: func_80051B68(fx, 1, -1, 0x01000008); when mask 2 is set: func_8002C8CC(fx, 0x104, 0x200, 1). */
-void func_80109220(StgFx *fx) {
+ * When mask 1 of f00 is set: func_80051B68(fx, 1, -1, 0x01000008); when mask 2 is set: func_8002C8CC(fx, 0x104, 0x200, 1).
+ * Kind 0 of the two-entry kind table D_8010D6FC (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+void Stg_route_actor_run(StgFx *fx) {
     s32 scale[3];
 
     ((StgMove *)fx)->pos2 = ((StgMove *)fx)->pos;
@@ -1926,7 +1927,7 @@ void func_80109220(StgFx *fx) {
 }
 
 /* Init: the position at 0xAC = pos; f54 = f56 = f58 = 0; the words at 0x44, 0x48, 0x64 = 0; f70 = 0; the word at 0x74 = 0; f4C = 2; func_8002F9C4(rec, 0); the byte at 0xEC = 1; the halfword at 0xEA = 0x140.
- * RotMatrixYXZ + ScaleMatrix by 0x200 as in func_80109220; f6E = 0x400; f78 = the address of D_8010D7AC; f10 = the address of D_8010D7B8; f08 = 1, f09 = 0; fB4 = 0x808080;
+ * RotMatrixYXZ + ScaleMatrix by 0x200 as in Stg_route_actor_run; f6E = 0x400; f78 = the address of D_8010D7AC; f10 = the address of D_8010D7B8; f08 = 1, f09 = 0; fB4 = 0x808080;
  * the byte at 0xEE = 0xF, the bytes at 0xEF..0xF2 = 0; then Stg_route_actor_step(rec).
  * Slot 0 of the route actor's four-entry f08 table D_8010D704; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(StgRec *rec) {

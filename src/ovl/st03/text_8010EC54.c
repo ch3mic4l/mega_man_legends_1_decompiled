@@ -1308,8 +1308,9 @@ void func_80110BEC(ObjHdr *h) {
 extern u32 D_80117354[];
 typedef void StgFnU8(u8 *);
 
-/* An effect handler (D_8011734C entry 2): the slot is viewed as a StgRec. */
-void func_80110C28(StgFx *fx) {
+/* An effect handler (D_8011734C entry 2): the slot is viewed as a StgRec.
+ * Kind 0 of the two-entry kind table D_8011734C (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+void Stg_route_actor_run(StgFx *fx) {
     VECTOR scale;
     MATRIX *mat;
 

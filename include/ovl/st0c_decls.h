@@ -351,7 +351,7 @@ void Stg_sprite_drop_step(StgRec *arg0);
 void func_80109174(StgRec *arg0, StgFx *arg1);
 void func_801091B4(StgRec *arg0, StgFx *arg1);
 void func_801091E4(ObjHdr *arg0);
-void func_80109220(StgFx *arg0);
+void Stg_route_actor_run(StgFx *arg0);
 void Stg_route_actor_init(StgRec *arg0);
 void Stg_route_actor_step(StgRec *arg0);
 void func_80109648(StgRec *arg0);

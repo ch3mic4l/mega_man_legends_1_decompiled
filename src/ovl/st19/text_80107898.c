@@ -1691,8 +1691,9 @@ typedef void StgRawFn(u8 *);
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and calls the handler D_8011816C[f08]. Then
  * builds the matrix at +0x8C from rot (RotMatrixYXZ, ScaleMatrix with 0x200 on each axis) and
  * copies pos to +0xAC. If f00 has mask 1 calls func_80051B68(rec, 1, -1, 0x01000008), and if it
- * has mask 2 calls func_8002C8CC(rec, 0x104, 0x200, 1). */
-void func_8010AEF8(StgFx *h) {
+ * has mask 2 calls func_8002C8CC(rec, 0x104, 0x200, 1).
+ * Kind 0 of the two-entry kind table D_80118164 (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+void Stg_route_actor_run(StgFx *h) {
     s32 scale[3];
     MATRIX *m;
 

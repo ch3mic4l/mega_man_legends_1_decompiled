@@ -3738,8 +3738,9 @@ void func_8011F504(ObjHdr *h) {
     PS1_FN(StgFn, D_8012B848[fx_rec->f3])((StgRec *)fx_rec); /* the same record seen as an effect (its kind byte) */
 }
 
-/* +0x2C = the 8 bytes at +0x14, fix2 = fix, f40 = f28, +0x5C = the 8 bytes at +0x54; calls the handler D_8012B850[f08](r); RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, ScaleMatrix(matrix, (0x200, 0x200, 0x200)); +0xAC = the 8 bytes at +0x14. When f00 has mask 1: func_80051B68(r, 1, -1, 0x01000008). When f00 has mask 2: func_8002C8CC(r, 0x104, 0x200, 1). */
-void func_8011F540(StgRec *r) {
+/* +0x2C = the 8 bytes at +0x14, fix2 = fix, f40 = f28, +0x5C = the 8 bytes at +0x54; calls the handler D_8012B850[f08](r); RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, ScaleMatrix(matrix, (0x200, 0x200, 0x200)); +0xAC = the 8 bytes at +0x14. When f00 has mask 1: func_80051B68(r, 1, -1, 0x01000008). When f00 has mask 2: func_8002C8CC(r, 0x104, 0x200, 1).
+ * Kind 0 of the two-entry kind table D_8012B848 (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+void Stg_route_actor_run(StgRec *r) {
     VECTOR scale;
     MATRIX *mtx;
     u32 saved_f28;

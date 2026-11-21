@@ -5333,8 +5333,9 @@ void func_801230E8(ObjHdr *h) {
 extern u32 D_801321BC[];
 
 /* Per-frame step of a stage effect (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler D_801321BC[f08], rebuilds the
- * matrix at +0x8C from the angles at +0x54 scaled to 0x200 in all three axes, copies the position to +0xAC, and queues the hit test (bit 0 of the flags) and the draw (bit 1). */
-void func_80123124(StgFx *h) {
+ * matrix at +0x8C from the angles at +0x54 scaled to 0x200 in all three axes, copies the position to +0xAC, and queues the hit test (bit 0 of the flags) and the draw (bit 1).
+ * Kind 0 of the two-entry kind table D_801321B4 (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+void Stg_route_actor_run(StgFx *h) {
     MATRIX *orient;
     s32 scale_xyz[3];
 

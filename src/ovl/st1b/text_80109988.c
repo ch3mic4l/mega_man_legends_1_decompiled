@@ -98,8 +98,9 @@ void func_80109BF0(ObjHdr *h) {
     PS1_FN(StgFxFn, D_8010EA5C[obj->f3])(obj);
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010EA64[f08](rec). RotMatrixYXZ(the angles at +0x54, the matrix at +0x8C); ScaleMatrix(that matrix, (0x200, 0x200, 0x200)); pos is copied to +0xAC. If f00 mask 0x01 is set: func_80051B68(rec, 1, -1, 0x01000008). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x104, 0x200, 1). */
-void func_80109C2C(StgFx *fx) {
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010EA64[f08](rec). RotMatrixYXZ(the angles at +0x54, the matrix at +0x8C); ScaleMatrix(that matrix, (0x200, 0x200, 0x200)); pos is copied to +0xAC. If f00 mask 0x01 is set: func_80051B68(rec, 1, -1, 0x01000008). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x104, 0x200, 1).
+ * Kind 0 of the two-entry kind table D_8010EA5C (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+void Stg_route_actor_run(StgFx *fx) {
     s32 scale[3];
 
     ((StgMove *)fx)->pos2 = ((StgMove *)fx)->pos;

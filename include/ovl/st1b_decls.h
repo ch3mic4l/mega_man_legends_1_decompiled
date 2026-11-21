@@ -494,7 +494,7 @@ void Stg_start_animation_5(StgRec *arg0);
 void Stg_start_animation_6(StgRec *arg0);
 void func_80109B14(StgRec *arg0);
 void func_80109BF0(ObjHdr *arg0);
-void func_80109C2C(StgFx *arg0);
+void Stg_route_actor_run(StgFx *arg0);
 void Stg_route_actor_init(StgRec *arg0);
 void Stg_route_actor_step(StgRec *arg0);
 void func_8010A054(StgRec *arg0);
