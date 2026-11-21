@@ -6333,10 +6333,10 @@ void func_80125124(StgRec *obj) {
     obj->f09++;
 }
 
-/* Per-frame step. It saves pos2, fix2 and rot2, adds 0x200 to rot.x and 0x100 to rot.y, calls func_80124E28(rec, 0x200), adds f4E to f46,
- * then adds f44, f48 and f46 shifted left by 12 to the fixed-point x, z and y words, calls func_80030150 and copies pos to +0xAC. If
- * func_8004B414 returns nonzero it clears f44, f46, f48, f4C, f4E and f50 and adds 1 to f08. */
-void func_801251FC(StgRec *rec) {
+/* Spins and moves the launched actor with vertical acceleration.
+ * Copies its position to the rendering work area, then advances the
+ * actor and clears motion when the collision routine reports a hit. */
+void St05_step_slot_actor_tumble(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
