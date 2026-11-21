@@ -599,6 +599,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x800400B8` | `Actor_action_choose_jump_followup` (was `func_800400B8`) | func | Linked action table `D_80089FF8[7]` and `[8]` at `0x8008A014` and `0x8008A018`. It tries a ledge step, a grounded phase-1 leap and then weapon request 2 if the facing byte allows it. |
+| `main 0x80040710` | `Actor_try_steered_leap` (was `func_80040710`) | func | The jump follow-up calls it to select action 9 from the held steering bits. Left and right choose phase words 0 and 0x100, respectively. `Actor_action_leap_sideways` runs action 9. |
 | `main 0x80030604` | `Actor_probe_player_from_heading` (was `func_80030604`) | func | The linked st05 call at `0x8012661C` uses bit 0 to choose the side of a scripted input sequence. The wrapper takes the heading from actor +0x56 and passes it to the player-offset probe. |
 | `main 0x8001D888` | `Cd_yield_until_idle` (was `func_8001D888`) | func | Linked calls at `0x80013474`, `0x8001F2FC` and `0x8001F468` after CD enqueues in title and stage loading. It yields to the scheduler until `Cd_is_busy` clears. |
 | `main 0x80019F94` | `Sound_select_reverb_preset` (was `func_80019F94`) | func | The linked call at `0x8001F27C` passes `Stage_reverb_presets[stage]`. The routine stores the corresponding record address in the `SndCtl.reverb` alias used by `Sound_mixer_step`. |

@@ -2469,13 +2469,13 @@ void Actor_action_choose_after_side_step(u8 *actor) {
 }
 
 s32 func_80040818(u8 *rec);
-s32 func_80040710(u8 *actor);
+s32 Actor_try_steered_leap(u8 *actor);
 
-/* Jump follow-up for actions 7 and 8. Try the ledge transition first.
+/* Jump follow-up for actions 7 and 8 in D_80089FF8. Try the ledge step first.
  * Phase 1 on the ground may start a sideways leap. Otherwise try weapon
  * request 2 when the facing byte permits it. */
-void func_800400B8(u8 *actor) {
-    if (func_80040818(actor) == 0 && (*(s8 *)(actor + 0x74) != 0 || actor[0xA] != 1 || func_80040710(actor) == 0) && *(s8 *)(actor + 0x112) != 2) { /* PS1-layout */
+void Actor_action_choose_jump_followup(u8 *actor) {
+    if (func_80040818(actor) == 0 && (*(s8 *)(actor + 0x74) != 0 || actor[0xA] != 1 || Actor_try_steered_leap(actor) == 0) && *(s8 *)(actor + 0x112) != 2) { /* PS1-layout */
         Actor_try_weapon_request(actor, 2);
     }
 }
@@ -2772,7 +2772,7 @@ s32 Actor_try_jump_with_recovery(u8 *actor) {
 
 /* Select the left or right sideways leap when the masked steering input
  * equals the left or right direction mask. Return 1 when the action starts. */
-s32 func_80040710(u8 *actor) {
+s32 Actor_try_steered_leap(u8 *actor) {
     u32 left = *(u16 *)(actor + 0x128); /* PS1-layout */
     u32 right = *(u16 *)(actor + 0x12A); /* PS1-layout */
     u32 steer_buttons = *(u16 *)(actor + 0x11C) & (left | right); /* PS1-layout */
