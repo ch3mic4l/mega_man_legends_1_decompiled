@@ -1197,11 +1197,11 @@ void func_8011B3CC(StgRec *obj) {
     }
 }
 
-s32 func_8011D580(StgRec *);
+s32 St05_select_actor_response(StgRec *);
 void func_8011D6F8(StgRec *);
 
 /* A three-state handler (PS1-layout: a halfword counter at +0x444). State 0 counts it down and at 0 or below clears fAC and moves on. State 1 moves on and sets the counter to 0x96 and the
- * halfword +0x448 to 0. State 2 with the flag 0x200 of f440 set steps on when the byte +0x52D is 1 and cancels otherwise; without it, a nonzero func_8011D580(rec) sets the flag 1 of f440,
+ * halfword +0x448 to 0. State 2 with the flag 0x200 of f440 set steps on when the byte +0x52D is 1 and cancels otherwise; without it, a nonzero St05_select_actor_response(rec) sets the flag 1 of f440,
  * else the counter runs down and at 0 or below cancels. A cancel sets the byte +0x52E to 1 and the flag 1 of f440; a step calls func_8011D6F8(rec). */
 void func_8011B3FC(StgRec *obj) {
     switch (obj->state) {
@@ -1225,7 +1225,7 @@ void func_8011B3FC(StgRec *obj) {
             }
             goto step;
         }
-        if (func_8011D580(obj) != 0) {
+        if (St05_select_actor_response(obj) != 0) {
             obj->f440 = obj->f440 | 1;
             break;
         }
@@ -2311,12 +2311,10 @@ void Stg_route_choose_move_state(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_choose_move_state);
 #endif
 
-/* Looks at the record's bytes +0x52D (a kind, 0 to 3) and +0x52C (a current value) and the low 2 bits of the halfword
- * +0x442. For a matching pair it stores 0 to 3 in the byte +0x52E and returns 1, else returns 0. Kind 0 stores 1 for
- * values 1, 5 and 8 (or 4 with the low bits 0). Kind 1 stores 0 for 0 (or 4 with the low bits 0), 2 for 2 (or 5 with the
- * low bits 0) and 3 for 3 and 0xE (or 8 with the low bits 0). Kind 2 stores 1 for 1, 4 and 8 (or 5 with the low bits 0).
- * Kind 3 stores 1 for 1, 4 and 5 (or 8 with the low bits 0). */
-s32 func_8011D580(StgRec *obj) {
+/* Selects the response slot used by the waiting actor. The actor kind,
+ * input value and low mode bits decide when a response is available.
+ * Returns 1 and writes the slot only for an accepted combination. */
+s32 St05_select_actor_response(StgRec *obj) {
     u8 *p = (u8 *)obj + 0x440; /* PS1-layout */
     s32 ret = 0;
     s32 kind = *(u8 *)((u8 *)obj + 0x52D); /* PS1-layout */

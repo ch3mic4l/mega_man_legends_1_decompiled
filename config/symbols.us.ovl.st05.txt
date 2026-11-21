@@ -208,3 +208,4 @@ St05_step_route_walk = 0x80114FF4; // type:func
 St05_step_route_walk_with_range_gate = 0x801151E8; // type:func
 St05_step_delayed_waypoint_walk = 0x8011777C; // type:func
 St05_step_tron_paprika_area = 0x80106CCC; // type:func
+St05_select_actor_response = 0x8011D580; // type:func
