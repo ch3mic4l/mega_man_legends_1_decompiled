@@ -70,11 +70,11 @@ void func_801032E0(StgFx *arg0);
 extern u32 D_80115544[];
 void Stg_player_contact_state_run(StgFx *h);
 void func_801035DC(StgRec *arg0);
-void func_801035E4(StgFx *h);
+void Stg_player_contact_release(StgFx *h);
 void func_80103604(StgFx *arg0);
 void func_801037E8(u8 *arg0);
 void func_80103808(StgRec *arg0);
-void func_80103D84(u8 *arg0);
+void Stg_obj_child_release(u8 *arg0);
 void func_801047EC(StgRec *arg0);
 extern u32 D_801159E0[];
 void func_80104EDC(ObjHdr *arg0);
@@ -105,7 +105,7 @@ void func_8010C39C(StgRec *);
 void func_8010C41C(StgRec *);
 void func_8010C35C(StgRec *arg0);
 void func_8010C504(StgRec *arg0);
-void func_8010C5B4(StgRec *arg0);
+void Stg_actor_release(StgRec *arg0);
 typedef struct {
     u8 pad0[4];
     u16 f4;
@@ -202,7 +202,7 @@ void func_8010CB98(StgRec *rec) {
  * and interpolate its heading; requests animation/state changes and updates
  * the group record. The actor kind and group flag meanings remain unknown. */
 #ifdef NON_MATCHING
-void func_8010CDB0(StgRec *rec) {
+void St14_step_walk_and_turn(StgRec *rec) {
     StgGrp14 *group = (StgGrp14 *)((u8 *)rec + 0x328); /* PS1-layout: the group at 0x328 */
     s32 direction;
 
@@ -326,7 +326,7 @@ void func_8010CDB0(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010CDB0);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", St14_step_walk_and_turn);
 #endif
 
 
@@ -593,7 +593,7 @@ void func_8010D8FC(StgRec *rec) {
  * func_8001A050(0x195 when bit 0 of arg is set, else 0x192, &pos). The asm body runs on into
  * func_8010D9F8 (its first word stores f38.z), so on the PS1 side both symbols stay asm. */
 #ifdef NON_MATCHING
-void func_8010D984(StgRec *rec, s32 arg) {
+void St14_spawn_crossing_fx(StgRec *rec, s32 arg) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -613,11 +613,11 @@ void func_8010D984(StgRec *rec, s32 arg) {
     func_8001A050((arg & 1) ? 0x195 : 0x192, &rec->pos);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010D984);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", St14_spawn_crossing_fx);
 #endif
 
 #ifdef NON_MATCHING
-/* Not a function: the PS1 symbol is the tail of func_8010D984 (whose C above covers it), code that runs on that
+/* Not a function: the PS1 symbol is the tail of St14_spawn_crossing_fx (whose C above covers it), code that runs on that
  * function's s0/s1 and pops its frame. Its only callers are the 16 calls func_8010D9F8(0, k, 1, &p) in func_80102F6C
  * (text_801011D4.c), a stale copy of st0e code meant for st0e's spark ring at the same address. 1.0 is the unchanged game, so the
  * PC build stops here with the missing-function report (pc_hooks.h, pc_hook_stale_tail). */
@@ -1998,7 +1998,7 @@ void func_80110024(StgRec *rec) {
     s32 y;
     s32 z;
     u8 *fx;
-    /* unused frame slot shared with the sibling functions func_8010A138, func_8010FBB8, func_801103C4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_state_tint_step, func_8010FBB8, func_801103C4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
     x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
@@ -2033,7 +2033,7 @@ extern s16 D_800B5206[];
 /* Updates an object that a hit can launch along the player's heading.
  * Steps clamped velocity and flashes the colour while active. On a hit
  * or expiry, starts the effect and releases the record.
- * Same body as st00's func_8010F9F4 (tools/families.py). */
+ * Same body as st00's Stg_step_launched_object_blink_out (tools/families.py). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_80110130(StgRec *rec) {
     s32 unused_frame[4]; /* unused: the original's frame has these 16 bytes */
@@ -2121,7 +2121,7 @@ void func_80110130(StgRec *rec) {
  * D_80115E4A when f03 has mask 0x80, else D_80115E30 and D_80115E32, indexed by (s8)f0F * 2. The
  * halfword at +0x98 = 0x20, f00 |= 2. */
 void func_801103C4(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions func_8010A138, func_8010FBB8, func_80110024 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_state_tint_step, func_8010FBB8, func_80110024 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
     rec->f88 = 0x3D48000E;

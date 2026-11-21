@@ -19,7 +19,7 @@ void __real_Title_step_scene_objects(u8 *arg);
 void __real_func_80016FD4(void);
 void __real_func_80038370(s32 *eye, s32 *target);
 void __real_func_800175FC(void);
-void __real_func_80028DE0(void);
+void __real_Model_draw_jointed_pools(void);
 
 static u8 saved[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];
 static u8 saved_sp[PS1_SCRATCH_SIZE];
@@ -72,9 +72,9 @@ void func_800175FC(void) {
     if (!active) { __real_func_800175FC(); return; }
     call(4);
 }
-void __wrap_func_80028DE0(void) {
+void __wrap_Model_draw_jointed_pools(void) {
     if (ft_game_frame_call(23)) return;
-    if (!active) { __real_func_80028DE0(); return; }
+    if (!active) { __real_Model_draw_jointed_pools(); return; }
     call(5);
 }
 

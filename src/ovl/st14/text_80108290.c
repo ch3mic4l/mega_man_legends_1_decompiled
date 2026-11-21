@@ -67,11 +67,11 @@ void func_801032E0(StgFx *arg0);
 extern u32 D_80115544[];
 void Stg_player_contact_state_run(StgFx *h);
 void func_801035DC(StgRec *arg0);
-void func_801035E4(StgFx *h);
+void Stg_player_contact_release(StgFx *h);
 void func_80103604(StgFx *arg0);
 void func_801037E8(u8 *arg0);
 void func_80103808(StgRec *arg0);
-void func_80103D84(u8 *arg0);
+void Stg_obj_child_release(u8 *arg0);
 void func_801047EC(StgRec *arg0);
 extern u32 D_801159E0[];
 void func_80104EDC(ObjHdr *arg0);
@@ -1096,12 +1096,13 @@ void func_8010A02C(StgRec *rec) {
 }
 
 extern u32 D_80115B84[];
-/* An object-loop step: runs the record's per-state handler D_80115B84[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
+/* The copy of st0e/st13 Stg_state_tint_step.
+ * An object-loop step: runs the record's per-state handler D_80115B84[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
  * zero it packs the three 5-bit channels in the bytes +0x64, +0x65, +0x66 into the halfword f15E with the top bit set, raises the +0x66 channel by one and,
  * once that reaches 0x10, clears the top bit, pins it at 0x10 and raises the other two by four (until the +0x64 one is 0x10); while f387 is non-zero it
  * counts it down and resets the tint to the bare top bit with the three channels cleared. What f15E colours is not read.
  * The same function as st13's Stg_state_tint_step (identical asm: tools/families.py). */
-void func_8010A138(StgRec *obj) {
+void Stg_state_tint_step(StgRec *obj) {
     u8 *ramp;
     s8 hold; /* s32: 10 differing lines, 272 -> 268 B */
     s32 tint;
@@ -2440,8 +2441,9 @@ void func_8010C584(StgRec *rec) {
     rec->state = 0;
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
-void func_8010C5B4(StgRec *rec) {
+/* State 2 of the actor's table (slot 0 Stg_actor_init, slot 1 its step): the release.
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void Stg_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -2537,7 +2539,7 @@ void Stg_init_lake_group_actor(StgRec *actor) {
     STG_SET_HALF_PAIR(actor->f50, actor->f52, 0, 0);
 }
 
-void func_8010D984(StgRec *, s32);
+void St14_spawn_crossing_fx(StgRec *, s32);
 void func_8010DB28(StgRec *);
 s32 func_8010DEF8(StgRec *);
 extern u32 D_80115C2C[];
@@ -2546,7 +2548,7 @@ extern u32 D_80115C2C[];
  * is set: func_8010DEF8(rec). Calls D_80115C2C[f09](rec). Then cross = 0, and from pos2.x and
  * pos.x: cross = (pos.x >= -0x500) when pos2.x < -0x500; cross = 2 when pos2.x >= -0x2FF and
  * pos.x < -0x2FF; cross = 3 when pos2.x >= 0x101 and pos.x < 0x101; cross = 4 when pos2.x <
- * -0x100 and pos.x >= -0x100 (later tests override earlier). When cross != 0: func_8010D984(rec,
+ * -0x100 and pos.x >= -0x100 (later tests override earlier). When cross != 0: St14_spawn_crossing_fx(rec,
  * cross - 1). When mask 0x01 of f32C is set: func_8010DB28(rec), the halfword at +0xA = 0, and
  * that mask is cleared. Then the halfword at +0x336 counts down when nonzero, and the word at
  * +0x340 = 0. */
@@ -2580,7 +2582,7 @@ void func_8010C830(StgRec *rec) {
         cross = 4;
     }
     if (cross != 0) {
-        func_8010D984(rec, cross - 1);
+        St14_spawn_crossing_fx(rec, cross - 1);
     }
     if (*(u16 *)(sub + 4) /* PS1-layout */ & 1) {
         func_8010DB28(rec);

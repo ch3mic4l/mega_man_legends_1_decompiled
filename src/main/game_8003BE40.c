@@ -87,11 +87,11 @@ extern u8 D_80097D90[];
 extern s8 D_800C1B92[]; /* inside Game_work; [] keeps it outside the gp window */
 void func_800177CC(void *first, void *last);
 void func_800176DC(void *src, void *dst, s32 blocks);
-void func_80037534(u8 *arg0);
+void Player_reset_weapon_slots(u8 *player);
 
-/* Reset an actor for a new stage; copy row D_800C1B64 of D_8008A04C into it with Actor_pad_masks_load.
+/* Reset an actor for a new stage; copy row D_800C1B64 of Actor_pad_mask_rows into it with Actor_pad_masks_load.
  * Use defaults when restore_save is zero; otherwise read Cd_sector_ring.
- * Call func_80037534 for defaults or func_80037594 after restoration. */
+ * Call Player_reset_weapon_slots for defaults or func_80037594 after restoration. */
 void Actor_stage_reset(void *actor, s32 restore_save) {
     SaveStage *save_image;
 
@@ -139,7 +139,7 @@ void Actor_stage_reset(void *actor, s32 restore_save) {
         ((ActorInit *)actor)->w450 = 0;
         func_800177CC(&((ActorInit *)actor)->w454[0], &((ActorInit *)actor)->w454[1]);
         func_800177CC(&((ActorInit *)actor)->w474[0], &((ActorInit *)actor)->w474[15]); /* inclusive: the last word cleared is +0x4B0 */
-        func_80037534((u8 *)actor);
+        Player_reset_weapon_slots((u8 *)actor);
     } else {
         ((ActorInit *)actor)->h6E = ((ActorInit *)actor)->hB0 = save_image->h1CE;
         ((ActorInit *)actor)->b16A = save_image->b1D4;
@@ -254,7 +254,7 @@ typedef struct {
 PS1_LAYOUT(ActRec, 0x175);
 typedef void ActFn(ActRec *r);
 extern u32 D_80089F94[]; /* per mode: PS1 code address of the handler; unsized, so not gp-relative */
-void func_8003234C(u8 *, u8);
+void Actor_anim_step_primary(u8 *actor, u8 unused);
 void Actor_anim_step_secondary(void *, s32, s32);
 s32 func_8004324C(s8 *rec);
 
@@ -278,7 +278,7 @@ void Actor_mode_step(void *rec) {
     if (actor->fAC != actor->fAD) {
         Actor_anim_start(actor, actor->fAC, actor->fA4);
     } else {
-        func_8003234C((u8 *)actor, actor->fAC);
+        Actor_anim_step_primary((u8 *)actor, actor->fAC);
     }
 }
 
@@ -288,7 +288,7 @@ s32 func_8004B414(u8 *rec);
 u16 Stage_trigger_test(u8 *rec);
 void func_80053158(u8 *rec, u8 *o);
 void func_8005331C(u8 *rec, u8 *o);
-void func_8002C794(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Actor_texture_select_cells(s32 rec, u32 cell_a, u32 cell_b);
 void Actor_anim_decode_frames(void *rec);
 void Actor_pose_build(void *rec);
@@ -322,7 +322,7 @@ void Actor_frame_update(u8 *rec) {
         if (actor_height < floor_height - 0x20) {
             if (*(s8 *)(rec + 0x75) == 0) {
                 if (rec[9] == 0xE) {
-                    func_800394AC();
+                    Camera_reset_aim_view();
                     *(u16 *)(rec + 0x108) = 0;
                 }
                 if (rec[9] == 3 && rec[0xA] < 5) {
@@ -362,7 +362,7 @@ void Actor_frame_update(u8 *rec) {
     Actor_anim_decode_frames(rec);
     Actor_pose_build(rec);
     if (rec[0] & 2) {
-        func_8002C794(rec, 0x32, 0x2AB, 0);
+        Shadow_queue_actor_unclamped(rec, 0x32, 0x2AB, 0);
     }
 }
 
@@ -799,7 +799,7 @@ void Actor_turn_by_buttons(u8 *rec, s16 idx) {
 u8 *func_80031618(void);
 struct PosSrc;
 struct PosDst;
-void func_80042528(struct PosSrc *src, struct PosDst *dst, s16 mode);
+void Actor_init_effect_83(struct PosSrc *actor, struct PosDst *effect, s16 position_mode);
 
 /* An actor record's step machine on the phase byte +0xA (the button-held halfword +0x11C, the press edges +0x11E): phase 0 starts animation 0x38; 1 sends
  * the pool command 0x89 for the buttons of +0x128 / +0x12A; 2, 3 wait for the byte +0xA6 and the end of the move (+0xA7 = -1, cue 0x8C); 4 picks the
@@ -875,11 +875,11 @@ void Actor_action_steer_forward(u8 *rec) {
                 *(u16 *)(rec + 0x48) = 0x140; /* PS1-layout */
                 command = func_80031618();
                 if (command != 0) {
-                    func_80042528((struct PosSrc *)rec, (struct PosDst *)command, 1);
+                    Actor_init_effect_83((struct PosSrc *)rec, (struct PosDst *)command, 1);
                 }
                 command = func_80031618();
                 if (command != 0) {
-                    func_80042528((struct PosSrc *)rec, (struct PosDst *)command, 2);
+                    Actor_init_effect_83((struct PosSrc *)rec, (struct PosDst *)command, 2);
                 }
             }
         } else {
@@ -1100,7 +1100,7 @@ void Actor_action_side_step(u8 *rec) {
 
 void Actor_stick_step(u8 *rec, s16 idx);
 
-/* Actor action 7, started by func_800406A8 on the jump button. Wait for the take-off animation,
+/* Actor action 7, started by Actor_try_jump on the jump button. Wait for the take-off animation,
  * then set upward speed and steer with Actor_stick_step. Releasing the button shortens the rise.
  * The seven jump-table slots include an explicit empty case 6. */
 /* PS1-layout */
@@ -1187,23 +1187,15 @@ void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
     *(s16 *)(rec + 0xA) = 2;              \
     Actor_anim_request(rec, 0x17, 0, 0)
 
-/* Steps action 8 from takeoff to landing and returns the actor to idle.
- * func_800406DC starts it on the jump edge. Actor_stick_step updates movement,
- * and the landing phases choose animations from the actor's facing. */
-/* The phase byte +0xA indexes an eight-entry table (held buttons at +0x11C). Phase 0: +0x74 = +0x44D = 1, the phase + 2, +0xAD = +0xAC, +0x46 = -0x320 or -0x1C0 by bit 0 of +0x16B, +0x48 = 0 unless the mask meets the halfword at
- * +0x148 + 8 * (the signed byte +0x112), func_800423C8, animation 0x14 (forced), one stick step (Actor_stick_step) and sound 0x92. Phases 1 and 2: stick step, then with the mask
- * meeting +0x138 add 0x30 to +0x46 and, when that is not negative, animation 0x15 (forced) and the phase + 3; with it clear the phase + 1. Phase 3: stick step, then +0x46 += 0x240
- * while -vertical_speed >= 0x241, else animation 0x15 (forced), +0x46 = 0 and the phase + 2. Phase 4: animation 0x12 (forced), +0x44 = 0x200, the phase + 1 and phase 5's code; phase 5: stick
- * step and +0x46 += 0x30. Phase 6, once the signed byte +0xA7 is -1: Actor_action_flags_reset, then by the signed byte +0x112 (0..3 pick a direction word at +0x124, +0x12C, +0x126 or +0x12E
- * and an animation 0x2A, 0x2B, 0x2D, 0x2C; anything else takes the "turn" arm): the mask meeting +0x134 starts the animation (not forced) and the phase + 1, except for the byte 0 with
- * +0x44A >= 0x11 (+9 = 3, the halfword +0xA = 1, +0x44 = 0x300, +0x48 = 0, animation 0x3B); the mask clear of +0x134 but meeting the direction word takes the "turn" arm (+0x44 = 0x200,
- * +9 = 2, +0x46 = 0, the halfword +0xA = 2, animation 0x17), else starts the animation. Phase 7, once +0xA7 is -1: resets +9, the halfword +0xA, +0x44, +0x48, +0x44A, func_800423C8,
- * animation 0 (not forced), the halfword +0x116, the byte +0x112 and the halfword +0xB4. Above 7: nothing.
- * MATCHING (m7-lane6big2; FUNCTIONAL before, docs/hard-ptrorder.md): phase 6 is a switch on +0x112 whose facings each keep their own start and
+/* Step action 8 from takeoff through landing. The jump edge in
+ * Actor_try_jump_with_recovery selects it. Held input affects airborne deceleration.
+ * The final phases choose recovery animations from facing and input,
+ * then clear the action and phase to return to idle. */
+/* MATCHING (m7-lane6big2; FUNCTIONAL before, docs/hard-ptrorder.md): phase 6 is a switch on +0x112 whose facings each keep their own start and
  * turn endings (gcc's cross-jumping folds the copies into the asm's shared tails; facings 1..3 as one `&&` test), phase 3 reads +0x46 again for
- * the step (`+=`), and phase 0 indexes the stick table with a shift. Equivalence test: src/pc/functest/func_8003DC5C.c. */
+ * the step (`+=`), and phase 0 indexes the stick table with a shift. Equivalence test: src/pc/functest/Actor_action_jump_land.c. */
 /* PS1-layout */
-void func_8003DC5C(u8 *rec) {
+void Actor_action_jump_land(u8 *rec) {
     u16 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout; a halfword, as the asm keeps it (as u32 or s32: 10 differing lines) */
     s16 vertical_speed; /* the phase 1/2 sum is truncated to 16 bits before its sign test (as s32: 37 lines, 1,032 B) */
 
@@ -1536,7 +1528,7 @@ void Actor_action_clear_obstruction(u8 *rec) {
         }
         effect_record = func_80031618();
         if (effect_record != 0) {
-            func_80042528((struct PosSrc *)rec, (struct PosDst *)effect_record, 0);
+            Actor_init_effect_83((struct PosSrc *)rec, (struct PosDst *)effect_record, 0);
         }
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
         Actor_anim_request(rec, 0x12, 0, 0);
@@ -1557,7 +1549,7 @@ void Actor_action_clear_obstruction(u8 *rec) {
     }
 }
 
-void func_800395E8(void);
+void Camera_reset_follow_state(void);
 
 /* Play the light hit reaction selected by Actor_hit_reaction_start.
  * Start the animation and slide in the direction set by the hit. Slow to a stop
@@ -1582,7 +1574,7 @@ void Actor_action_slide_from_hit(u8 *rec) {
         Actor_move_local(rec, *(s16 *)(rec + 0x44) /* PS1-layout */, *(s16 *)(rec + 0x46) /* PS1-layout */, *(s16 *)(rec + 0x48) /* PS1-layout */);
         func_8001B2F0(0x16);
         func_8001A008(0x97, 0, 0);
-        func_800395E8();
+        Camera_reset_follow_state();
         *(s16 *)(rec + 0x108) = 0;
         rec[0xA]++;
         break;
@@ -1617,7 +1609,7 @@ void Actor_action_slide_from_hit(u8 *rec) {
 }
 
 extern u8 D_80097D9C[];
-void func_80039A38(s32 arg0);
+void Camera_replace_queued_command(s32 command_address);
 s32 Hud_check_or_open_life_gauge(s32 request_open);
 #include "distbyte.h"
 
@@ -1641,7 +1633,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
         Actor_move_local(rec, *(s16 *)(rec + 0x44) /* PS1-layout */, *(s16 *)(rec + 0x46) /* PS1-layout */, *(s16 *)(rec + 0x48) /* PS1-layout */);
         func_8001B2F0(0x16);
         func_8001A008(0x98, 0, 0);
-        func_800395E8();
+        Camera_reset_follow_state();
         *(s16 *)(rec + 0x108) = 0;
         rec[0xA]++;
         break;
@@ -1665,7 +1657,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
                 rec[0x112] = 0;
                 *(u16 *)(rec + 0x56) -= *(u16 *)(rec + 0x116);
                 *(u16 *)(rec + 0x116) = 0;
-                func_80039A38(PS1_A(D_80097D9C));
+                Camera_replace_queued_command(PS1_A(D_80097D9C));
                 Hud_life_gauge_close();
                 rec[9] = 8;
                 rec[0xA] = 6;
@@ -1703,7 +1695,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
                 rec[0x112] = 0;
                 *(u16 *)(rec + 0x56) -= *(u16 *)(rec + 0x116);
                 *(u16 *)(rec + 0x116) = 0;
-                func_80039A38(PS1_A(D_80097D9C));
+                Camera_replace_queued_command(PS1_A(D_80097D9C));
                 Hud_life_gauge_close();
                 rec[9] = 8;
                 rec[0xA] = 6;
@@ -1848,7 +1840,7 @@ void Actor_action_step_ledge(u8 *rec) {
     }
 }
 
-/* Starts the fall of an actor record (PS1-layout: raw byte offsets): mode 7, phase 4, +0x74 = +0x75 = 1, animation 0x12 (the tail of func_80040178 without the turn halfwords). */
+/* Starts the fall of an actor record (PS1-layout: raw byte offsets): mode 7, phase 4, +0x74 = +0x75 = 1, animation 0x12 (the tail of Actor_check_floor_drop without the turn halfwords). */
 void Actor_fall_start(u8 *rec) {
     rec[9] = 7; /* PS1-layout */
     *(s16 *)(rec + 0xA) = 4; /* PS1-layout */
@@ -1860,14 +1852,14 @@ void Actor_fall_start(u8 *rec) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_8003EEC0.c (pc_functest); the boot-rung RAM compare (M7) is pending. One line off a match
- * after the 45-minute box and a 20-minute permuter run: the target fills the delay slot of the call to func_8003F224 with `move a0,s0` (its `li a1,2` went into the slot of the branch
+ * after the 45-minute box and a 20-minute permuter run: the target fills the delay slot of the call to Actor_manual_aim_requested with `move a0,s0` (its `li a1,2` went into the slot of the branch
  * before it), this C with `li a1,2`; everything else, the frame included, is the asm's. A step of the play path's player record (PS1-layout; byte +0xA the phase, +0x174 the
  * lock-on/target bits 0xC0): the first call sets the phase to 1 and clears the three position halfwords (+0x44..+0x48) and +0x108, +0x10A, +0x10E. With a target record
- * (the PS1 address D_80097D08, 0 for none), bit 1 of D_80098B18 and func_8003F224(rec, 2) == 0, it aims at the target: the bearing of the record's position (+0x14) to the target's
- * (func_80031268, & 0xFFF) goes to +0x10A, the turn needed against the heading +0x56 (wrapped into -0x800..0x800) goes to Actor_turn_heading with the lock-on test (flag 1 when no
+ * (the PS1 address D_80097D08, 0 for none), bit 1 of D_80098B18 and Actor_manual_aim_requested(rec, 2) == 0, it aims at the target: the bearing of the record's position (+0x14) to the target's
+ * (Math_bearing_between_positions, & 0xFFF) goes to +0x10A, the turn needed against the heading +0x56 (wrapped into -0x800..0x800) goes to Actor_turn_heading with the lock-on test (flag 1 when no
  * lock-on bit, else 0 unless func_80041044 says the button is held), and the pitch +0x108 follows the elevation (func_8003129C - 0xC00) with an acceleration +0x10E that grows by 4 up
- * to 0x40 (or -4 down to -0x40) while the pitch is below (above) the elevation and drops to 0 on a reversal; the pitch stays within +-0x1C0, then func_80039630(pitch, 0x15E). Without
- * a target: func_80041EF4(rec, 2, 0x40), func_80039630(pitch, 0x15E), +0x10E = 0, and func_80042094(rec, 4, 0x48, 1) when no lock-on bit, else (func_80041158 == 0) the same with 0, else
+ * to 0x40 (or -4 down to -0x40) while the pitch is below (above) the elevation and drops to 0 on a reversal; the pitch stays within +-0x1C0, then Camera_set_aim_pitch(pitch, 0x15E). Without
+ * a target: Actor_aim_pitch_from_input(rec, 2, 0x40), Camera_set_aim_pitch(pitch, 0x15E), +0x10E = 0, and func_80042094(rec, 4, 0x48, 1) when no lock-on bit, else (func_80041158 == 0) the same with 0, else
  * the halfword +0xB4 = 0. */
 extern s32 D_80097D08[]; /* the PS1 address of the target record (0 for none) */
 extern u32 D_80098B18[];
@@ -1887,9 +1879,9 @@ void func_8003EEC0(u8 *rec) {
         *(s16 *)(rec + 0x10E) = 0;
     }
     tgt = D_80097D08[0];
-    if (tgt == 0 || !(D_80098B18[0] & 2) || func_8003F224(rec, 2) != 0) {
-        func_80041EF4(rec, 2, 0x40);
-        func_80039630(*(s16 *)(rec + 0x108), 0x15E);
+    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
+        Actor_aim_pitch_from_input(rec, 2, 0x40);
+        Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
         *(s16 *)(rec + 0x10E) = 0;
         if (!(*(s8 *)(rec + 0x174) & 0xC0)) {
             func_80042094(rec, 4, 0x48, 1);
@@ -1899,7 +1891,7 @@ void func_8003EEC0(u8 *rec) {
             *(s16 *)(rec + 0xB4) = 0;
         }
     } else {
-        *(s16 *)(rec + 0x10A) = func_80031268(rec + 0x14, PS1_P(u8, tgt) + 0x14) & 0xFFF;
+        *(s16 *)(rec + 0x10A) = Math_bearing_between_positions(rec + 0x14, PS1_P(u8, tgt) + 0x14) & 0xFFF; /* PS1-layout */
         aim = *(s16 *)(rec + 0x56) - *(s16 *)(rec + 0x10A);
         if (aim > 0x800) {
             aim -= 0x1000;
@@ -1953,7 +1945,7 @@ void func_8003EEC0(u8 *rec) {
                 *(s16 *)(rec + 0x108) = -0x1C0;
             }
         }
-        func_80039630(*(s16 *)(rec + 0x108), 0x15E);
+        Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
     }
 }
 #else
@@ -1989,16 +1981,17 @@ void Actor_turn_heading(u8 *rec, s32 turn, s32 flag) {
 extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
 extern s8 D_800C1B66[]; /* inside Game_work (+0x56): a signed flag byte */
 
-/* Whether the actor record's lock-on holds (the caller passes 2 in the second argument, which is not read): 1 when Game_work+0x56 is nonzero, else by Game_work+0x83: 0 -> 1 when the
- * pad words +0x11C and +0x13E share a bit; 1 -> 1 unless +0x11C and +0x140 share a bit; any other value -> 0. */
-s32 func_8003F224(u8 *rec, s32 unused) {
-    u32 held = *(u16 *)(rec + 0x11C);
-    s32 mode;
+/* A nonzero return selects manual aim even with a target available.
+ * Game_work +0x56 forces manual aim. In mode 0, the +0x13E button
+ * requests it. In mode 1, it stays active unless +0x140 is held. */
+s32 Actor_manual_aim_requested(u8 *actor, s32 unused) {
+    u32 held_buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
+    s32 lock_mode;
 
     if (D_800C1B66[0] == 0) {
-        mode = D_800C1B93[0];
-        if (mode != 0 || (held & *(u16 *)(rec + 0x13E)) == 0) {
-            if (mode != 1 || (held & *(u16 *)(rec + 0x140)) != 0) {
+        lock_mode = D_800C1B93[0];
+        if (lock_mode != 0 || (held_buttons & *(u16 *)(actor + 0x13E)) == 0) { /* PS1-layout */
+            if (lock_mode != 1 || (held_buttons & *(u16 *)(actor + 0x140)) != 0) { /* PS1-layout */
                 return 0;
             }
         }
@@ -2032,26 +2025,24 @@ void Actor_action_hold_saved_pose(u8 *rec) {
     }
 }
 
-/* Entry 0x10 of the action table D_80089FA4: Actor_action_step (the per-frame step of a player record) runs D_80089FA4[+9] after the collision update, so this one runs while the action
- * byte +9 is 0x10. The position in the table is the evidence; the action's purpose is not known, so the name stays func_.
- * By the step byte +0xA: step 0 starts animation 0x30, step 2 animation 0x31 (each moves on to the next step); step 3 ends the action (bytes +9 and +0xA cleared) when the signed byte
- * +0xA7 is -1; step 1 does nothing. */
-void func_8003F3E8(u8 *rec) {
-    switch (rec[0xA]) { /* PS1-layout: the action step byte +0xA of the actor record */
+/* Enter the hold animation when a scene request starts. Phase 1 waits
+ * for the scene to advance it. Play the exit animation, then go idle. */
+void Actor_action_hold_for_scene(u8 *actor) {
+    switch (actor[0xA]) { /* PS1-layout: the action step byte +0xA of the actor record */
     case 0:
-        Actor_anim_request(rec, 0x30, 0, 1);
-        rec[0xA]++; /* PS1-layout */
+        Actor_anim_request(actor, 0x30, 0, 1);
+        actor[0xA]++; /* PS1-layout */
         break;
     case 1:
         break;
     case 2:
-        Actor_anim_request(rec, 0x31, 0, 1);
-        rec[0xA]++; /* PS1-layout */
+        Actor_anim_request(actor, 0x31, 0, 1);
+        actor[0xA]++; /* PS1-layout */
         break;
     case 3:
-        if ((s8)rec[0xA7] == -1) { /* PS1-layout */
-            rec[9] = 0; /* PS1-layout */
-            rec[0xA] = 0; /* PS1-layout */
+        if ((s8)actor[0xA7] == -1) { /* PS1-layout */
+            actor[9] = 0; /* PS1-layout */
+            actor[0xA] = 0; /* PS1-layout */
         }
         break;
     }
@@ -2089,20 +2080,20 @@ void func_8003F588(u8 *rec) {
     }
 }
 
-s32 func_80040AEC(u8 *rec);
+s32 Actor_try_enter_aim(u8 *actor);
 s32 Actor_try_weapon_request(u8 *rec, s32 request);
 s32 Actor_seek_target(u8 *rec);
-s32 func_800410D4(u8 *rec);
-s32 func_800406A8(u8 *rec);
+s32 Actor_weapon_blocks_idle_starters(u8 *actor);
+s32 Actor_try_jump(u8 *actor);
 s32 Actor_test_weapon_start_frame(u8 *rec);
-s32 func_80040380(u8 *rec);
-s32 func_800403D4(u8 *rec, s32 use_edge);
-s32 func_80040468(u8 *rec, s32 use_edge);
-s32 func_800404FC(u8 *rec, s32 use_edge);
+s32 Actor_try_move_forward(u8 *actor);
+s32 Actor_try_move_left(u8 *actor, s32 use_edge);
+s32 Actor_try_move_right(u8 *actor, s32 use_edge);
+s32 Actor_try_move_back(u8 *actor, s32 use_edge);
 s32 Actor_try_walk_forward(u8 *rec);
-s32 func_80040630(u8 *rec, s32 use_edge);
+s32 Actor_try_side_step(u8 *actor, s32 use_edge);
 s32 Actor_try_walk_backward(u8 *rec, s32 use_edge);
-s32 func_800405F4(u8 *rec);
+s32 Actor_try_turn(u8 *actor);
 s32 Actor_try_steer_forward(u8 *rec);
 
 /* Choose an action from idle (slot 0 of D_80089FF8). Track the target, then check weapon
@@ -2112,7 +2103,7 @@ void Actor_action_choose_idle(u8 *rec) {
     u32 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout */
     u32 pressed_buttons = *(u16 *)(rec + 0x11E); /* PS1-layout */
 
-    if (func_80040AEC(rec) != 0 || Actor_seek_target(rec) != 0) {
+    if (Actor_try_enter_aim(rec) != 0 || Actor_seek_target(rec) != 0) {
         rec[0x44A] = 0;
         return;
     }
@@ -2123,18 +2114,18 @@ void Actor_action_choose_idle(u8 *rec) {
                  (*(u16 *)(rec + 0x13A) | *(u16 *)(rec + 0x13C)) | (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) ||
         (rec[0x176] & 3) != 0) {
         rec[0x44A] = 0;
-        if (func_800410D4(rec) == 0) {
+        if (Actor_weapon_blocks_idle_starters(rec) == 0) {
             Actor_try_weapon_request(rec, 0);
-            if (func_800406A8(rec) != 0) {
+            if (Actor_try_jump(rec) != 0) {
                 return;
             }
             /* PS1-layout: actor action argument at +0xB. */
             if (func_80041044(rec) != 0 || Actor_test_weapon_start_frame(rec) == 0 || rec[0xB] != 0 ||
-                (func_80040380(rec) == 0 && func_800403D4(rec, rec[0xB]) == 0 && func_80040468(rec, rec[0xB]) == 0 &&
-                 func_800404FC(rec, rec[0xB]) == 0)) {
+                (Actor_try_move_forward(rec) == 0 && Actor_try_move_left(rec, rec[0xB]) == 0 && Actor_try_move_right(rec, rec[0xB]) == 0 &&
+                 Actor_try_move_back(rec, rec[0xB]) == 0)) {
                 if ((*(s8 *)(rec + 0x174) & 0xC0) == 0 && *(s8 *)(rec + 0x177) == 0) {
                     /* PS1-layout: +0xB is the current movement direction byte. */
-                    if (Actor_try_walk_forward(rec) != 0 || func_80040630(rec, rec[0xB]) != 0 || Actor_try_walk_backward(rec, rec[0xB]) != 0) {
+                    if (Actor_try_walk_forward(rec) != 0 || Actor_try_side_step(rec, rec[0xB]) != 0 || Actor_try_walk_backward(rec, rec[0xB]) != 0) {
                         return;
                     }
                 }
@@ -2143,7 +2134,7 @@ void Actor_action_choose_idle(u8 *rec) {
             }
         }
         if (func_80041158(rec) == 0) {
-            func_800405F4(rec);
+            Actor_try_turn(rec);
         }
     }
     Actor_try_steer_forward(rec);
@@ -2174,7 +2165,7 @@ typedef struct {
 PS1_LAYOUT(ActStand, 0x178);
 
 /* The action chooser of an actor record while it stands (the second one next to Actor_action_choose_idle): unless Actor_seek_target answers, a pad word +0x11C that shares a bit with the masks
- * +0x124/+0x126/+0x12C/+0x12E/+0x138/+0x13A/+0x13C runs Actor_try_weapon_request(rec, 0) and the action starters func_800406A8, func_80040380, func_800404FC(rec, 0) (the first to answer non-zero ends it),
+ * +0x124/+0x126/+0x12C/+0x12E/+0x138/+0x13A/+0x13C runs Actor_try_weapon_request(rec, 0) and the action starters Actor_try_jump, Actor_try_move_forward, Actor_try_move_back(rec, 0) (the first to answer non-zero ends it),
  * then (byte +0x174 & 0xC0 and byte +0x177 clear) Actor_try_walk_forward and Actor_try_walk_backward(rec, 0). Any that leaves it standing sets the state: with byte +0xB set the mask +0x124, else +0x126, picks
  * the next step (byte +9 = 2, halfword +0xA = 0, byte +0x112 = 0 or 2) unless the mask +0x134 also matches; no matching mask (or no button at all) puts byte +9 and halfword +0xA to 0. */
 void Actor_action_choose_standing(u8 *rec) {
@@ -2184,7 +2175,7 @@ void Actor_action_choose_standing(u8 *rec) {
     if (Actor_seek_target(rec) == 0) {
         if ((held & (a->f138 | ((a->f124 | a->f126) | (a->f12C | a->f12E)) | (a->f13A | a->f13C))) &&
             Actor_try_weapon_request(rec, 0) == 0) {
-            if (func_800406A8(rec) == 0 && func_80040380(rec) == 0 && func_800404FC(rec, 0) == 0) {
+            if (Actor_try_jump(rec) == 0 && Actor_try_move_forward(rec) == 0 && Actor_try_move_back(rec, 0) == 0) {
                 if ((a->f174 & 0xC0) == 0 && a->f177 == 0) {
                     if (Actor_try_walk_forward(rec) == 0 && Actor_try_walk_backward(rec, 0) == 0) {
                         if (rec[0xB] != 0) { /* PS1-layout: the high byte of the halfword +0xA (f0A) */
@@ -2221,12 +2212,12 @@ clear:
 
 #define H16(o) (*(u16 *)(rec + (o)))
 
-s32 func_800406DC(u8 *rec);
+s32 Actor_try_jump_with_recovery(u8 *actor);
 
 /* The walk/stand step of an actor record (PS1-layout; word 2 of the action table D_80089FF8), by the facing byte +0x112 (0..3; any other value only
  * raises the delay byte +0xA to 5). The held word +0x11C against the button masks +0x124 .. +0x13C: no button of the facing's set ends in the default
- * (+9 = 0 and Actor_action_flags_reset for the facing 0); a button starts Actor_try_weapon_request(rec, 1) and then the action starters func_800406DC, Actor_try_walk_backward,
- * func_800404FC, func_80040380, func_800403D4, func_80040468 in the facing's order, the first to answer non-zero ending it.
+ * (+9 = 0 and Actor_action_flags_reset for the facing 0); a button starts Actor_try_weapon_request(rec, 1) and then the action starters Actor_try_jump_with_recovery, Actor_try_walk_backward,
+ * Actor_try_move_back, Actor_try_move_forward, Actor_try_move_left, Actor_try_move_right in the facing's order, the first to answer non-zero ending it.
  * MATCHING (m7-lane6big2; FUNCTIONAL before, docs/hard-ptrorder.md): each facing ends in `break` to the delay clamp after the switch and keeps
  * its own copy of the run start (+9 = 5), which gcc's cross-jumping folds into facing 3's (the asm's shared tails); the facings are in order
  * 0..3 and facings 1 and 3 test their button pair in full twice (CSE shares it). Equivalence test: src/pc/functest/Actor_action_choose_by_facing.c. */
@@ -2239,13 +2230,13 @@ void Actor_action_choose_by_facing(u8 *rec) {
     case 0:
         if (held_buttons & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) {
             Actor_try_weapon_request(rec, 1);
-            if (func_800406DC(rec) != 0) {
+            if (Actor_try_jump_with_recovery(rec) != 0) {
                 return;
             }
             if (Actor_try_walk_backward(rec, 0) != 0) {
                 return;
             }
-            if (func_800404FC(rec, 0) != 0) {
+            if (Actor_try_move_back(rec, 0) != 0) {
                 return;
             }
             if (held_buttons & H16(0x124)) {
@@ -2269,17 +2260,17 @@ void Actor_action_choose_by_facing(u8 *rec) {
             break;
         }
         Actor_try_weapon_request(rec, 1);
-        if (func_800406DC(rec) != 0) {
+        if (Actor_try_jump_with_recovery(rec) != 0) {
             return;
         }
         if ((held_buttons & H16(0x134)) == 0) {
-            if (func_80040380(rec) != 0) {
+            if (Actor_try_move_forward(rec) != 0) {
                 return;
             }
-            if (func_800404FC(rec, 0) != 0) {
+            if (Actor_try_move_back(rec, 0) != 0) {
                 return;
             }
-            if (func_80040468(rec, 0) != 0) {
+            if (Actor_try_move_right(rec, 0) != 0) {
                 return;
             }
             if (held_buttons & H16(0x12C)) {
@@ -2311,20 +2302,20 @@ void Actor_action_choose_by_facing(u8 *rec) {
             }
             break;
         }
-        if (func_800406DC(rec) != 0) {
+        if (Actor_try_jump_with_recovery(rec) != 0) {
             return;
         }
         if ((held_buttons & H16(0x134)) == 0) {
             if (held_buttons & H16(0x126)) {
                 return;
             }
-            if (func_80040380(rec) != 0) {
+            if (Actor_try_move_forward(rec) != 0) {
                 return;
             }
-            if (func_800403D4(rec, 0) != 0) {
+            if (Actor_try_move_left(rec, 0) != 0) {
                 return;
             }
-            if (func_80040468(rec, 0) != 0) {
+            if (Actor_try_move_right(rec, 0) != 0) {
                 return;
             }
         } else {
@@ -2350,7 +2341,7 @@ void Actor_action_choose_by_facing(u8 *rec) {
             break;
         }
         Actor_try_weapon_request(rec, 1);
-        if (func_800406DC(rec) != 0) {
+        if (Actor_try_jump_with_recovery(rec) != 0) {
             return;
         }
         if (held_buttons & H16(0x134)) {
@@ -2366,13 +2357,13 @@ void Actor_action_choose_by_facing(u8 *rec) {
                 return;
             }
         } else {
-            if (func_80040380(rec) != 0) {
+            if (Actor_try_move_forward(rec) != 0) {
                 return;
             }
-            if (func_800403D4(rec, 0) != 0) {
+            if (Actor_try_move_left(rec, 0) != 0) {
                 return;
             }
-            if (func_800404FC(rec, 0) != 0) {
+            if (Actor_try_move_back(rec, 0) != 0) {
                 return;
             }
             if (held_buttons & H16(0x12E)) {
@@ -2387,23 +2378,24 @@ void Actor_action_choose_by_facing(u8 *rec) {
 }
 #undef H16
 
-/* An action starter of an actor record (PS1-layout: the bytes +9, +0xA and +0x44A, the halfwords +0xA, +0x11C and +0x134): when the mode byte +0xA is below 3 and the held buttons (+0x11C) do not meet the mask at +0x134, clears the byte +0x44A, requests
- * sound 0x8F and, unless func_800406A8 starts an action, sets the mode byte +9 and the halfword +0xA to 0. */
-void func_8003FDA8(u8 *rec) {
-    u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
+/* Before phase 3 of steering, releasing the held steering mask clears
+ * the modifier counter and plays sound 0x8F. If a jump cannot start,
+ * return the actor to idle. */
+void Actor_action_check_steer_release(u8 *actor) {
+    u16 held_buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
 
-    if (rec[0xA] < 3 && (held & *(u16 *)(rec + 0x134)) == 0) { /* PS1-layout */
-        rec[0x44A] = 0; /* PS1-layout */
+    if (actor[0xA] < 3 && (held_buttons & *(u16 *)(actor + 0x134)) == 0) { /* PS1-layout */
+        actor[0x44A] = 0; /* PS1-layout */
         func_8001A008(0x8F, 0, 0);
-        if (func_800406A8(rec) == 0) {
-            rec[9] = 0; /* PS1-layout */
-            *(s16 *)(rec + 0xA) = 0; /* PS1-layout */
+        if (Actor_try_jump(actor) == 0) {
+            actor[9] = 0; /* PS1-layout */
+            *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         }
     }
 }
 
 /* The action chooser of an actor record (PS1-layout): when func_80041158 answers 0 and the pad word +0x11C meets one of +0x124, +0x126, +0x12C, +0x12E, +0x138, +0x13A, +0x13C, +0x128, +0x12A it tries the
- * starters in turn (Actor_try_weapon_request, func_800406A8, func_80041044, then func_800403D4, func_80040468, func_80040380 and func_800404FC, or the second group Actor_try_walk_forward, func_80040630, Actor_try_walk_backward, which is
+ * starters in turn (Actor_try_weapon_request, Actor_try_jump, func_80041044, then Actor_try_move_left, Actor_try_move_right, Actor_try_move_forward and Actor_try_move_back, or the second group Actor_try_walk_forward, Actor_try_side_step, Actor_try_walk_backward, which is
  * left out when one of the bits 0xC0 of +0x174 or the byte +0x177 is set) and stops at the first that answers nonzero; with none, or when the word meets +0x128 / +0x12A at the end, it keeps the mode;
  * otherwise (and when the first test fails) it sets the mode byte +9 and the halfword +0xA to 0. */
 void Actor_action_choose_followup(u8 *rec) {
@@ -2412,22 +2404,22 @@ void Actor_action_choose_followup(u8 *rec) {
     if (func_80041158(rec) == 0 && (held & (((*(u16 *)(rec + 0x138) | ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E)))) |
                                              (*(u16 *)(rec + 0x13A) | *(u16 *)(rec + 0x13C))) |
                                             (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) != 0) {
-        if (Actor_try_weapon_request(rec, 0) != 0 || func_800406A8(rec) != 0) {
+        if (Actor_try_weapon_request(rec, 0) != 0 || Actor_try_jump(rec) != 0) {
             return;
         }
         if (func_80041044(rec) == 0) {
-            if (func_800403D4(rec, 0) != 0 || func_80040468(rec, 0) != 0 || func_80040380(rec) != 0) {
+            if (Actor_try_move_left(rec, 0) != 0 || Actor_try_move_right(rec, 0) != 0 || Actor_try_move_forward(rec) != 0) {
                 return;
             }
             if ((*(s8 *)(rec + 0x174) & 0xC0) != 0) {
                 goto pad;
             }
-            if (func_800404FC(rec, 0) != 0) {
+            if (Actor_try_move_back(rec, 0) != 0) {
                 return;
             }
         }
         if ((*(s8 *)(rec + 0x174) & 0xC0) == 0 && *(s8 *)(rec + 0x177) == 0) {
-            if (Actor_try_walk_forward(rec) != 0 || func_80040630(rec, 0) != 0 || Actor_try_walk_backward(rec, 0) != 0) {
+            if (Actor_try_walk_forward(rec) != 0 || Actor_try_side_step(rec, 0) != 0 || Actor_try_walk_backward(rec, 0) != 0) {
                 return;
             }
         }
@@ -2444,38 +2436,42 @@ pad:
 void func_8003FFA8(void) {
 }
 
-/* The idle check of an actor record (PS1-layout; the START-RIGHT variant of the play path reaches it): when none of the held buttons (+0x11C) is one of the button masks at
- * +0x124..+0x13C, or Actor_try_weapon_request(rec, 0) answers 0, and no action starter answers (func_800406A8, Actor_try_walk_forward, Actor_try_walk_backward, func_800404FC) and the held buttons are not
- * exactly the pair at +0x130/+0x132 while one of +0x134's is held, it ends the move: +9 = 0 and the halfword +0xA = 0. Any answer or held button that keeps the action leaves them. */
-void func_8003FFB0(u8 *rec) {
-    /* The original loads with lhu. Widening this local changes one instruction. */
-    u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
+/* Action 6 in D_80089FF8. Try weapon and movement requests for the
+ * held inputs. If they do not keep the actor moving and the turn mask
+ * permits it, reset the action and phase to idle. */
+void Actor_action_choose_after_side_step(u8 *actor) {
+    /* NEEDED: u16 stays an lhu. Widening to u32 or s32 differs by one instruction. */
+    u16 held = *(u16 *)(actor + 0x11C); /* PS1-layout */
 
-    if ((held & ((*(u16 *)(rec + 0x138) | ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E)))) |
-                 (*(u16 *)(rec + 0x13A) | *(u16 *)(rec + 0x13C)) | (*(u16 *)(rec + 0x130) | *(u16 *)(rec + 0x132)))) != 0 &&
-        Actor_try_weapon_request(rec, 0) == 0) {
-        u32 both;
+    /* PS1-layout: held-input masks at +0x124 through +0x13C. */
+    if ((held & ((*(u16 *)(actor + 0x138) | ((*(u16 *)(actor + 0x124) | *(u16 *)(actor + 0x126)) | (*(u16 *)(actor + 0x12C) | *(u16 *)(actor + 0x12E)))) |
+                 (*(u16 *)(actor + 0x13A) | *(u16 *)(actor + 0x13C)) | (*(u16 *)(actor + 0x130) | *(u16 *)(actor + 0x132)))) != 0 &&
+        Actor_try_weapon_request(actor, 0) == 0) {
+        u32 opposed_buttons;
 
-        if (func_800406A8(rec) != 0 || Actor_try_walk_forward(rec) != 0 || Actor_try_walk_backward(rec, 0) != 0 || func_800404FC(rec, 0) != 0) {
+        if (Actor_try_jump(actor) != 0 || Actor_try_walk_forward(actor) != 0 || Actor_try_walk_backward(actor, 0) != 0 || Actor_try_move_back(actor, 0) != 0) {
             return;
         }
-        both = *(u16 *)(rec + 0x130) | *(u16 *)(rec + 0x132);
-        if ((held & both) != both && (held & *(u16 *)(rec + 0x134)) != 0) {
+        /* PS1-layout: opposing-button pair at +0x130 and +0x132 and turn mask at +0x134. */
+        opposed_buttons = *(u16 *)(actor + 0x130) | *(u16 *)(actor + 0x132);
+        if ((held & opposed_buttons) != opposed_buttons && (held & *(u16 *)(actor + 0x134)) != 0) {
             return;
         }
     }
-    rec[9] = 0;
-    *(s16 *)(rec + 0xA) = 0;
+    /* PS1-layout: action and phase at +9 and +0xA. */
+    actor[9] = 0;
+    *(s16 *)(actor + 0xA) = 0;
 }
 
 s32 func_80040818(u8 *rec);
-s32 func_80040710(u8 *rec);
+s32 func_80040710(u8 *actor);
 
-/* An action handler of an actor record (PS1-layout; D_80089FF8 entries 7 and 8): when func_80040818 answers 0, and the mode byte +0x74 is not 0, or +0xA is
- * not 1, or func_80040710 answers 0, and the byte +0x112 is not 2, starts Actor_try_weapon_request(rec, 2). func_80040818 takes the record too (a0 is still it). */
-void func_800400B8(u8 *rec) {
-    if (func_80040818(rec) == 0 && (*(s8 *)(rec + 0x74) != 0 || rec[0xA] != 1 || func_80040710(rec) == 0) && *(s8 *)(rec + 0x112) != 2) {
-        Actor_try_weapon_request(rec, 2);
+/* Jump follow-up for actions 7 and 8. Try the ledge transition first.
+ * Phase 1 on the ground may start a sideways leap. Otherwise try weapon
+ * request 2 when the facing byte permits it. */
+void func_800400B8(u8 *actor) {
+    if (func_80040818(actor) == 0 && (*(s8 *)(actor + 0x74) != 0 || actor[0xA] != 1 || func_80040710(actor) == 0) && *(s8 *)(actor + 0x112) != 2) { /* PS1-layout */
+        Actor_try_weapon_request(actor, 2);
     }
 }
 
@@ -2488,10 +2484,11 @@ void func_80040138(void) {
 }
 
 
-/* Runs func_80040764 on the actor record, but only in step 2 of its current mode. */
-void func_80040140(u8 *rec) {
-    if (rec[0xA] == 2) { /* PS1-layout: byte 0xA of the record */
-        func_80040764(rec);
+/* Post-collision hook for action 11. Try a sideways leap when that
+ * action has reached phase 2. */
+void func_80040140(u8 *actor) {
+    if (actor[0xA] == 2) { /* PS1-layout: byte 0xA of the record */
+        Actor_try_sideways_leap(actor);
     }
 }
 
@@ -2499,40 +2496,44 @@ void func_80040140(u8 *rec) {
 void func_80040170(void) {
 }
 
-/* An action handler of an actor record (PS1-layout: raw byte offsets): in phase 1, once the floor func_80048E6C finds, less 0x20 and the halfword at +0xA of the block
- * at +0x78, is above the height +0x16, it starts the fall (mode 7, phase 4, +0x74 = +0x75 = 1, animation 0x12). */
-void func_80040178(u8 *rec) {
-    s32 height;
-    s32 floor;
+/* During phase 1, compare the actor height with the probed floor less the
+ * collision clearance. If it crosses that threshold, enter the fall phase
+ * of the jump action and request the falling animation. */
+void Actor_check_floor_drop(u8 *actor) {
+    s32 actor_height;
+    s32 floor_height;
 
-    if (rec[0xA] == 1) { /* PS1-layout */
-        height = *(s16 *)(rec + 0x16); /* PS1-layout */
-        floor = func_80048E6C(rec) - 0x20;
-        if (floor - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA) < height) { /* PS1-layout */
-            rec[9] = 7; /* PS1-layout */
-            *(s16 *)(rec + 0xA) = 4; /* PS1-layout */
-            rec[0x75] = 1; /* PS1-layout */
-            rec[0x74] = 1; /* PS1-layout */
-            *(s16 *)(rec + 0x44) = -0x2A; /* PS1-layout */
-            *(s16 *)(rec + 0x46) = 0; /* PS1-layout */
-            *(s16 *)(rec + 0x48) = 0; /* PS1-layout */
-            func_800423C8(rec);
-            Actor_anim_request(rec, 0x12, 0, 1);
+    if (actor[0xA] == 1) { /* PS1-layout */
+        actor_height = *(s16 *)(actor + 0x16); /* PS1-layout */
+        floor_height = func_80048E6C(actor) - 0x20;
+        if (floor_height - *PS1_P(s16, *(u32 *)(actor + 0x78) + 0xA) < actor_height) { /* PS1-layout */
+            actor[9] = 7; /* PS1-layout */
+            *(s16 *)(actor + 0xA) = 4; /* PS1-layout */
+            actor[0x75] = 1; /* PS1-layout */
+            actor[0x74] = 1; /* PS1-layout */
+            *(s16 *)(actor + 0x44) = -0x2A; /* PS1-layout */
+            *(s16 *)(actor + 0x46) = 0; /* PS1-layout */
+            *(s16 *)(actor + 0x48) = 0; /* PS1-layout */
+            func_800423C8(actor);
+            Actor_anim_request(actor, 0x12, 0, 1);
         }
     }
 }
 
-/* An action handler of an actor record (PS1-layout): starts Actor_try_weapon_request(rec, 0); then, unless Game_work+0x83 is 1 or the pad word +0x11C (read before the call)
- * shares a bit with +0x140, it sets the mode byte +9 and the halfword +0xA to 0, calls func_800394AC and clears the halfword +0x108. */
-void func_80040224(u8 *rec) {
-    u16 held = *(u16 *)(rec + 0x11C);
+/* Offer a weapon request first. When the aim hold condition ends, clear
+ * the action and phase, then reset the camera and actor aim pitch. The
+ * button test uses the held input sampled before the weapon request. */
+void Actor_action_check_aim_exit(u8 *actor) {
+    /* PS1-layout: held input +0x11C, aim mask +0x140, action +9, phase +0xA and aim pitch +0x108. */
+    /* NEEDED: u16 held_buttons; widening to u32 or s32 changes one instruction. */
+    u16 held_buttons = *(u16 *)(actor + 0x11C);
 
-    Actor_try_weapon_request(rec, 0);
-    if (D_800C1B93[0] != 1 && (*(u16 *)(rec + 0x140) & held) == 0) {
-        rec[9] = 0;
-        *(s16 *)(rec + 0xA) = 0;
-        func_800394AC();
-        *(s16 *)(rec + 0x108) = 0;
+    Actor_try_weapon_request(actor, 0);
+    if (D_800C1B93[0] != 1 && (*(u16 *)(actor + 0x140) & held_buttons) == 0) { /* PS1-layout */
+        actor[9] = 0; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        Camera_reset_aim_view();
+        *(s16 *)(actor + 0x108) = 0; /* PS1-layout */
     }
 }
 
@@ -2596,93 +2597,94 @@ s32 Actor_try_walk_backward(u8 *rec, s32 use_edge) {
     return 0;
 }
 
-/* Starts the actor's mode-2 action when the held buttons press the mask +0x124 without the mask +0x134, keeping the old direction in +0x113;
- * returns whether it started. */
-s32 func_80040380(u8 *rec) {
+/* Start forward movement when its button is held and the modifier is clear.
+ * Save the previous movement direction and return 1. */
+s32 Actor_try_move_forward(u8 *actor) {
     /* NEEDED: u16 (as s32 or u32: 2 differing lines) */
-    u16 held = *(u16 *)(rec + 0x11C);
-    u8 t;
+    u16 held = *(u16 *)(actor + 0x11C); /* PS1-layout */
+    u32 previous_direction;
 
-    if ((held & *(u16 *)(rec + 0x124)) && !(held & *(u16 *)(rec + 0x134))) {
-        t = rec[0x112];
-        rec[9] = 2;
-        *(u16 *)(rec + 0xA) = 0;
-        rec[0x112] = 0;
-        rec[0x113] = t;
+    if ((held & *(u16 *)(actor + 0x124)) && !(held & *(u16 *)(actor + 0x134))) { /* PS1-layout */
+        previous_direction = actor[0x112]; /* PS1-layout */
+        actor[9] = 2; /* PS1-layout */
+        *(u16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor[0x112] = 0; /* PS1-layout */
+        actor[0x113] = previous_direction; /* PS1-layout */
         return 1;
     }
     return 0;
 }
 
-/* Like func_800404FC for the pad word of Actor_try_walk_backward, but with m = the halfwords +0x12C | +0x12E: answers 0 when the word holds all of m, or lacks +0x12C, or meets
- * +0x134; else +9 = 2, +0xA = 0, the byte +0x112 = 1 and +0x113 = the old +0x112; 1. */
-s32 func_800403D4(u8 *rec, s32 use_edge) {
-    u16 pad;
-    u16 a;
-    u16 m;
-    u8 t;
+/* Start a left strafe when the chosen buttons select left alone and the
+ * modifier is clear. Save the previous movement direction and return 1. */
+s32 Actor_try_move_left(u8 *actor, s32 use_edge) {
+    u16 buttons;
+    u16 left_mask; /* NEEDED: s32 or u32 changes 7 linked lines. */
+    u32 side_mask;
+    u32 previous_direction;
 
     if (D_800C4C48[0] != 0 || use_edge == 0) {
-        pad = *(u16 *)(rec + 0x11C);
+        buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
     } else {
-        pad = *(u16 *)(rec + 0x11E);
+        buttons = *(u16 *)(actor + 0x11E); /* PS1-layout */
     }
-    a = *(u16 *)(rec + 0x12C);
-    m = a | *(u16 *)(rec + 0x12E);
-    if ((pad & m) != m && (pad & a) && !(pad & *(u16 *)(rec + 0x134))) {
-        t = rec[0x112];
-        rec[9] = 2;
-        *(u16 *)(rec + 0xA) = 0;
-        rec[0x112] = 1;
-        rec[0x113] = t;
+    left_mask = *(u16 *)(actor + 0x12C); /* PS1-layout */
+    side_mask = left_mask | *(u16 *)(actor + 0x12E); /* PS1-layout */
+    if ((buttons & side_mask) != side_mask && (buttons & left_mask) && !(buttons & *(u16 *)(actor + 0x134))) { /* PS1-layout */
+        previous_direction = actor[0x112]; /* PS1-layout */
+        actor[9] = 2; /* PS1-layout */
+        *(u16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor[0x112] = 1; /* PS1-layout */
+        actor[0x113] = previous_direction; /* PS1-layout */
         return 1;
     }
     return 0;
 }
 
-/* func_800403D4 with the test on +0x12E instead of +0x12C and the byte +0x112 = 3. */
-s32 func_80040468(u8 *rec, s32 use_edge) {
-    u16 pad;
-    u16 b;
-    u16 m;
-    u8 t;
+/* Start a right strafe when the chosen buttons select right alone and the
+ * modifier is clear. Save the previous movement direction and return 1. */
+s32 Actor_try_move_right(u8 *actor, s32 use_edge) {
+    u16 buttons;
+    u16 right_mask; /* NEEDED: s32 or u32 changes 1 linked line. */
+    u16 side_mask; /* NEEDED: s32 or u32 changes 1 linked line. */
+    u32 previous_direction;
 
     if (D_800C4C48[0] != 0 || use_edge == 0) {
-        pad = *(u16 *)(rec + 0x11C);
+        buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
     } else {
-        pad = *(u16 *)(rec + 0x11E);
+        buttons = *(u16 *)(actor + 0x11E); /* PS1-layout */
     }
-    m = *(u16 *)(rec + 0x12C);
-    b = *(u16 *)(rec + 0x12E);
-    m = m | b;
-    if ((pad & m) != m && (pad & b) && !(pad & *(u16 *)(rec + 0x134))) {
-        t = rec[0x112];
-        rec[9] = 2;
-        *(u16 *)(rec + 0xA) = 0;
-        rec[0x112] = 3;
-        rec[0x113] = t;
+    side_mask = *(u16 *)(actor + 0x12C); /* PS1-layout */
+    right_mask = *(u16 *)(actor + 0x12E); /* PS1-layout */
+    side_mask = side_mask | right_mask;
+    if ((buttons & side_mask) != side_mask && (buttons & right_mask) && !(buttons & *(u16 *)(actor + 0x134))) { /* PS1-layout */
+        previous_direction = actor[0x112]; /* PS1-layout */
+        actor[9] = 2; /* PS1-layout */
+        *(u16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor[0x112] = 3; /* PS1-layout */
+        actor[0x113] = previous_direction; /* PS1-layout */
         return 1;
     }
     return 0;
 }
 
-/* An action starter of an actor record: the pad word as in Actor_try_walk_backward; when it meets +0x126 and not +0x134 it sets +9 = 2, +0xA = 0, the byte +0x112 = 2 and +0x113 = the old
- * +0x112, and answers 1; else 0. */
-s32 func_800404FC(u8 *rec, s32 use_edge) {
-    u16 pad;
-    u8 t;
+/* Start backward movement when the chosen buttons include its mask and
+ * the modifier is clear. Save the previous movement direction and return 1. */
+s32 Actor_try_move_back(u8 *actor, s32 use_edge) {
+    u16 buttons; /* NEEDED: s32 or u32 changes 2 linked lines. */
+    u32 previous_direction;
 
     if (D_800C4C48[0] != 0 || use_edge == 0) {
-        pad = *(u16 *)(rec + 0x11C);
+        buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
     } else {
-        pad = *(u16 *)(rec + 0x11E);
+        buttons = *(u16 *)(actor + 0x11E); /* PS1-layout */
     }
-    if ((pad & *(u16 *)(rec + 0x126)) && !(pad & *(u16 *)(rec + 0x134))) {
-        t = rec[0x112];
-        rec[9] = 2;
-        *(u16 *)(rec + 0xA) = 0;
-        rec[0x112] = 2;
-        rec[0x113] = t;
+    if ((buttons & *(u16 *)(actor + 0x126)) && !(buttons & *(u16 *)(actor + 0x134))) { /* PS1-layout */
+        previous_direction = actor[0x112]; /* PS1-layout */
+        actor[9] = 2; /* PS1-layout */
+        *(u16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor[0x112] = 2; /* PS1-layout */
+        actor[0x113] = previous_direction; /* PS1-layout */
         return 1;
     }
     return 0;
@@ -2709,105 +2711,107 @@ s32 Actor_try_steer_forward(u8 *rec) {
     return 0;
 }
 
-/* Of an actor record (PS1-layout): while a button of the masks +0x128 / +0x12A is held, +9 = 4, +0xA = 0 and the answer is 1. */
-s32 func_800405F4(u8 *rec) {
-    if (*(u16 *)(rec + 0x11C) & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A))) {
-        rec[9] = 4;
-        *(s16 *)(rec + 0xA) = 0;
+/* Enter action 4 and clear its phase when either turn mask is held. */
+s32 Actor_try_turn(u8 *actor) {
+    if (*(u16 *)(actor + 0x11C) & (*(u16 *)(actor + 0x128) | *(u16 *)(actor + 0x12A))) { /* PS1-layout */
+        actor[9] = 4; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         return 1;
     }
     return 0;
 }
 
-/* Like Actor_try_walk_forward for the pad word of Actor_try_walk_backward: answers 0 unless the word meets +0x134 and one of the halfwords +0x130 | +0x132; then
- * +9 = 6, +0xA = 0 and 1. */
-s32 func_80040630(u8 *rec, s32 use_edge) {
-    u16 pad;
+/* Enter action 6 when the modifier and a side direction are present.
+ * Use the edge mask if requested and the held-input override is clear. */
+s32 Actor_try_side_step(u8 *actor, s32 use_edge) {
+    u16 buttons;
 
     if (D_800C4C48[0] != 0 || use_edge == 0) {
-        pad = *(u16 *)(rec + 0x11C);
+        buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
     } else {
-        pad = *(u16 *)(rec + 0x11E);
+        buttons = *(u16 *)(actor + 0x11E); /* PS1-layout */
     }
-    if ((pad & *(u16 *)(rec + 0x134)) == 0) {
+    if ((buttons & *(u16 *)(actor + 0x134)) == 0) { /* PS1-layout */
         return 0;
     }
-    if ((pad & (*(u16 *)(rec + 0x130) | *(u16 *)(rec + 0x132))) == 0) {
+    if ((buttons & (*(u16 *)(actor + 0x130) | *(u16 *)(actor + 0x132))) == 0) { /* PS1-layout */
         return 0;
     }
-    rec[9] = 6;
-    *(u16 *)(rec + 0xA) = 0;
+    actor[9] = 6; /* PS1-layout */
+    *(u16 *)(actor + 0xA) = 0; /* PS1-layout */
     return 1;
 }
 
-/* Starts the actor's mode-7 action when a button of the mask +0x138 has just been pressed; returns whether it started. */
-s32 func_800406A8(u8 *rec) {
-    if (*(u16 *) (rec + 0x11E) & *(u16 *) (rec + 0x138)) { /* PS1-layout */
-        rec[9] = 7; /* PS1-layout */
-        *(s16 *) (rec + 0xA) = 0; /* PS1-layout */
+/* The jump button edge starts action 7 and resets its phase. The caller
+ * stops looking for other actions when this returns 1. */
+s32 Actor_try_jump(u8 *actor) {
+    if (*(u16 *) (actor + 0x11E) & *(u16 *) (actor + 0x138)) { /* PS1-layout */
+        actor[9] = 7; /* PS1-layout */
+        *(s16 *) (actor + 0xA) = 0; /* PS1-layout */
         return 1;
     }
     return 0;
 }
 
-/* The edge word +0x11E against the mask +0x138: a hit sets the mode byte +9 to 8 and the halfword +0xA to 0 and answers 1; else 0. */
-s32 func_800406DC(u8 *rec) {
-    if (*(u16 *)(rec + 0x11E) & *(u16 *)(rec + 0x138)) {
-        rec[9] = 8;
-        *(u16 *)(rec + 0xA) = 0;
+/* The jump button edge starts action 8, whose last phases handle landing
+ * recovery. Returns 1 if this selected the action. */
+s32 Actor_try_jump_with_recovery(u8 *actor) {
+    /* PS1-layout: pressed buttons +0x11E, jump mask +0x138, action +9 and phase +0xA. */
+    if (*(u16 *)(actor + 0x11E) & *(u16 *)(actor + 0x138)) {
+        actor[9] = 8; /* PS1-layout */
+        *(u16 *)(actor + 0xA) = 0; /* PS1-layout */
         return 1;
     }
     return 0;
 }
 
-/* With a = the halfword at +0x128, b = the one at +0x12A and m = the halfword at +0x11C masked with a | b: m == a sets the mode byte +9 to 9 and the
- * halfword +0xA to 0 and answers 1; else m == b sets +9 to 9 and +0xA to 0x100 and answers 1; else 0. */
-s32 func_80040710(u8 *rec) {
-    u16 a = *(u16 *)(rec + 0x128);
-    u16 b = *(u16 *)(rec + 0x12A);
-    u16 m = *(u16 *)(rec + 0x11C) & (a | b);
+/* Select the left or right sideways leap when the masked steering input
+ * equals the left or right direction mask. Return 1 when the action starts. */
+s32 func_80040710(u8 *actor) {
+    u32 left = *(u16 *)(actor + 0x128); /* PS1-layout */
+    u32 right = *(u16 *)(actor + 0x12A); /* PS1-layout */
+    u32 steer_buttons = *(u16 *)(actor + 0x11C) & (left | right); /* PS1-layout */
 
-    if (m == a) {
-        rec[9] = 9;
-        *(s16 *)(rec + 0xA) = 0;
+    if (steer_buttons == left) {
+        actor[9] = 9; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         return 1;
     }
-    if (m == b) {
-        rec[9] = 9;
-        *(s16 *)(rec + 0xA) = 0x100;
+    if (steer_buttons == right) {
+        actor[9] = 9; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0x100; /* PS1-layout */
         return 1;
     }
     return 0;
 }
 
-/* The turn picker of an actor record's action handler (PS1-layout; called from func_80040140 in mode 2): when the edge word +0x11E meets the mask +0x138 it
- * tests the held word +0x11C against the two masks +0x128|+0x12C (left) and +0x12A|+0x12E (right). If exactly one is held the mode byte +9 becomes 9 and
- * the halfword +0xA 0 (left) or 0x100 (right); if both or neither are, rand() & 1 picks between the same two; then the counters +0x168/+0x169 are cleared and
- * the answer is 1. Without the edge: 0. */
-s32 func_80040764(u8 *rec) {
-    u16 m = *(u16 *)(rec + 0x11C);
+/* Start a sideways leap on the input edge. The held direction selects
+ * the side. When both sides or neither are held, choose randomly.
+ * Clear the two movement counters for the new action. */
+s32 Actor_try_sideways_leap(u8 *actor) {
+    u32 held = *(u16 *)(actor + 0x11C); /* PS1-layout */
 
-    if (*(u16 *)(rec + 0x11E) & *(u16 *)(rec + 0x138)) {
-        u32 right = m & (*(u16 *)(rec + 0x12A) | *(u16 *)(rec + 0x12E));
-        u32 left = m & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12C));
+    if (*(u16 *)(actor + 0x11E) & *(u16 *)(actor + 0x138)) { /* PS1-layout */
+        u32 right = held & (*(u16 *)(actor + 0x12A) | *(u16 *)(actor + 0x12E)); /* PS1-layout */
+        u32 left = held & (*(u16 *)(actor + 0x128) | *(u16 *)(actor + 0x12C)); /* PS1-layout */
 
         if ((right == 0) != (left == 0)) {
             if (left != 0) {
-                rec[9] = 9;
-                *(s16 *)(rec + 0xA) = 0;
+                actor[9] = 9; /* PS1-layout */
+                *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
             } else {
-                rec[9] = 9;
-                *(s16 *)(rec + 0xA) = 0x100;
+                actor[9] = 9; /* PS1-layout */
+                *(s16 *)(actor + 0xA) = 0x100; /* PS1-layout */
             }
         } else if (rand() & 1) {
-            rec[9] = 9;
-            *(s16 *)(rec + 0xA) = 0;
+            actor[9] = 9; /* PS1-layout */
+            *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         } else {
-            rec[9] = 9;
-            *(s16 *)(rec + 0xA) = 0x100;
+            actor[9] = 9; /* PS1-layout */
+            *(s16 *)(actor + 0xA) = 0x100; /* PS1-layout */
         }
-        rec[0x168] = 0;
-        rec[0x169] = 0;
+        actor[0x168] = 0; /* PS1-layout */
+        actor[0x169] = 0; /* PS1-layout */
         return 1;
     }
     return 0;
@@ -2823,7 +2827,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
  * onto the wall by that distance (plus or minus one, by the direction's bit 1, and the block's offsets halfwords 0..3 at +0x78), the other axis by the
  * block's halfwords 2 / 3 (x) or 0 / 1 (z), both 0x98 below the height; func_80048EA4 must find the same floor for both, between 0x98 and 0x68 below the height.
  * Then the record steps: +0x14 / +0x18 move by the distance along the axis (0 on the other), the height +0x16 is that floor + 0x98 (+0x20 its 16.16 form),
- * +0x56 becomes the direction & 3 turns, +0x116 and +0x112 are cleared, func_80039A38 is called with the record D_80097D9C, the mode byte +9 becomes 0xD and
+ * +0x56 becomes the direction & 3 turns, +0x116 and +0x112 are cleared, Camera_replace_queued_command is called with the record D_80097D9C, the mode byte +9 becomes 0xD and
  * +0xA the direction & 3 as a high byte; returns 1. Any failed test returns 0 and leaves the record.
  * FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80040818.c (pc_functest: the truth table of every test and boundary, a model of the asm
  * over the real callee chain, random scenes; 61 mutations of this C all rejected but two equivalent ones: the logical shift of the direction (only its low two
@@ -2907,7 +2911,7 @@ s32 func_80040818(u8 *rec) {
     *(s16 *)(rec + 0x116) = 0;
     rec[0x112] = 0;
     *(s16 *)(rec + 0x18) += d.vz;
-    func_80039A38(PS1_A(D_80097D9C));
+    Camera_replace_queued_command(PS1_A(D_80097D9C));
     rec[9] = 0xD;
     *(s16 *)(rec + 0xA) = (u32)turn << 8; /* PS1-layout: actor mode angle */
     return 1;
@@ -2917,24 +2921,25 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040818);
 #endif
 
 
-/* Whether the actor record stops here (mode 0xE): the byte Game_work+0x83 is 1, or the pad words +0x140 and +0x11C share a bit; it then sets the mode
- * byte +9 to 0xE and the halfword +0xA to 0. */
-s32 func_80040AEC(u8 *rec) {
-    u16 held = *(u16 *)(rec + 0x11C);
+/* Enter action 0xE with its phase cleared when the aim button is held
+ * or the aim mode byte is 1. Return 1 when aim starts. */
+s32 Actor_try_enter_aim(u8 *actor) {
+    u16 held_buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
 
-    if (D_800C1B93[0] == 1 || (held & *(u16 *)(rec + 0x140)) != 0) {
-        rec[9] = 0xE;
-        *(s16 *)(rec + 0xA) = 0;
+    if (D_800C1B93[0] == 1 || (held_buttons & *(u16 *)(actor + 0x140)) != 0) { /* PS1-layout */
+        actor[9] = 0xE; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         return 1;
     }
     return 0;
 }
 
-/* Whether the actor record stops here (mode 5): the pad words +0x11C and +0x13E share a bit; it then sets the mode byte +9 to 5 and the halfword +0xA to 0. */
-s32 func_80040B34(u8 *rec) {
-    if ((*(u16 *)(rec + 0x11C) & *(u16 *)(rec + 0x13E)) != 0) { /* PS1-layout: the pad words +0x11C and +0x13E */
-        rec[9] = 5; /* PS1-layout: the mode byte */
-        *(s16 *)(rec + 0xA) = 0; /* PS1-layout: the step halfword */
+/* Enter the snap-turn action when the +0x13E input mask is held.
+ * The snap-turn handler uses the direction already selected by the actor. */
+s32 Actor_try_snap_turn(u8 *actor) {
+    if ((*(u16 *)(actor + 0x11C) & *(u16 *)(actor + 0x13E)) != 0) { /* PS1-layout: the pad words +0x11C and +0x13E */
+        actor[9] = 5; /* PS1-layout: the mode byte */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout: the step halfword */
         return 1;
     }
     return 0;
@@ -2948,19 +2953,19 @@ typedef struct {
 } ActRow12;
 PS1_LAYOUT(ActRow12, 12);
 extern ActRow12 D_80089A88[];
-s32 func_80037440(void);
+s32 Actor_test_pool_room(void);
 s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3);
 void func_80040E9C(u8 *rec, s16 sel);
 
-/* Matching; the native test src/pc/functest/Actor_try_weapon_request.c (pc_functest, over the real func_80040E00 / func_80040E9C / func_80037440 chain) pins it too.
+/* Matching; the native test src/pc/functest/Actor_try_weapon_request.c (pc_functest, over the real func_80040E00 / func_80040E9C / Actor_test_pool_room chain) pins it too.
  * Two forms make it match: the table is an array of 12-byte rows (an unsized byte table indexed * 12 leaves an unused stack slot), and the
  * request is narrowed once to an s16 local (the asm's a1 -> a2 -> s2 copies).
  * Of an actor record (PS1-layout): the signed bytes +0x170 / +0x171 pick rows of D_80089A88 (kind_a, kind_b their first bytes),
  * held = the halfword +0x11C (the bit set func_80041044 also tests against +0x13A / +0x13C), req the request narrowed to a halfword. While the byte +0x174 has neither bit 6 nor 7: with the signed byte +0x177 = 1 and (halfword +0x13A & held, or the low two bits of +0x176 = 2)
- * and bits 0 and 2 of +0x175 set, func_80040E00(rec, 0, request, kind_b) answering nonzero accepts; with +0x177 = 2 and (+0x13C & held, or +0x176 & 3 = 1) and +0x175 & 3 = 3 and func_80037440()
+ * and bits 0 and 2 of +0x175 set, func_80040E00(rec, 0, request, kind_b) answering nonzero accepts; with +0x177 = 2 and (+0x13C & held, or +0x176 & 3 = 1) and +0x175 & 3 = 3 and Actor_test_pool_room()
  * nonzero, func_80040E00(rec, 2, request, kind_a) nonzero accepts. An accept sets the halfword +0x178 to 1, the bytes +0x177 and +0x176 to 0 and answers 1. Else: (+0x13A & held or +0x176 & 3 = 2)
  * with the halfword at rec + (+0x171) * 8 + 0x4FA above 0 and +0x175 & 5 = 5 clears +0x176 and answers func_80040E00(rec, 4, request, kind_b); (+0x13C & held or +0x176 & 3 = 1) with the halfword
- * at rec + (+0x170) * 8 + 0x4FA above 0, +0x175 & 3 = 3 and func_80037440() nonzero clears +0x176 and answers func_80040E00(rec, 6, request, kind_a). Otherwise clears +0x176 and answers 0. */
+ * at rec + (+0x170) * 8 + 0x4FA above 0, +0x175 & 3 = 3 and Actor_test_pool_room() nonzero clears +0x176 and answers func_80040E00(rec, 6, request, kind_a). Otherwise clears +0x176 and answers 0. */
 s32 Actor_try_weapon_request(u8 *rec, s32 request) {
     /* PS1-layout: the record's raw byte offsets */
     s32 kind_a = D_80089A88[*(s8 *)(rec + 0x170)].b0;
@@ -2971,7 +2976,7 @@ s32 Actor_try_weapon_request(u8 *rec, s32 request) {
     if ((*(s8 *)(rec + 0x174) & 0xC0) == 0) {
         if ((*(s8 *)(rec + 0x177) == 1 && ((*(u16 *)(rec + 0x13A) & held) != 0 || (rec[0x176] & 3) == 2) && (rec[0x175] & 5) == 5 && /* PS1-layout */
              func_80040E00(rec, 0, req, kind_b) != 0) ||
-            (*(s8 *)(rec + 0x177) == 2 && ((*(u16 *)(rec + 0x13C) & held) != 0 || (rec[0x176] & 3) == 1) && (rec[0x175] & 3) == 3 && func_80037440() != 0 && /* PS1-layout */
+            (*(s8 *)(rec + 0x177) == 2 && ((*(u16 *)(rec + 0x13C) & held) != 0 || (rec[0x176] & 3) == 1) && (rec[0x175] & 3) == 3 && Actor_test_pool_room() != 0 && /* PS1-layout */
              func_80040E00(rec, 2, req, kind_a) != 0)) {
             *(s16 *)(rec + 0x178) = 1;
             rec[0x177] = 0;
@@ -2985,7 +2990,7 @@ s32 Actor_try_weapon_request(u8 *rec, s32 request) {
             }
         }
         if ((*(u16 *)(rec + 0x13C) & held) != 0 || (rec[0x176] & 3) == 1) { /* PS1-layout */
-            if (*(s16 *)(rec + (s32)((u32)*(s8 *)(rec + 0x170) << 3) + 0x4FA) > 0 && (rec[0x175] & 3) == 3 && func_80037440() != 0) { /* PS1-layout */
+            if (*(s16 *)(rec + (s32)((u32)*(s8 *)(rec + 0x170) << 3) + 0x4FA) > 0 && (rec[0x175] & 3) == 3 && Actor_test_pool_room() != 0) { /* PS1-layout */
                 rec[0x176] = 0;
                 return func_80040E00(rec, 6, req, kind_a);
             }
@@ -3098,24 +3103,25 @@ s32 func_80041044(u8 *rec) {
     return 0;
 }
 
-/* Answers 1 when the entry (+0x170 or +0x171) that the bits 0xC0 of +0x174 select has a zero D_80089A89 byte in its row; else 0, also when
- * neither bit is set. */
-s32 func_800410D4(u8 *rec) {
-    s32 a = *(s8 *)(rec + 0x174) & 0xC0;
+/* The idle chooser skips its weapon and movement starter block when
+ * the active weapon's row has zero at byte +5. */
+s32 Actor_weapon_blocks_idle_starters(u8 *actor) {
+    s32 active_weapon = *(s8 *)(actor + 0x174) & 0xC0; /* PS1-layout */
 
-    if ((a == 0x40 && D_80089A89[*(s8 *)(rec + 0x170) * 12] == 0) || (a == 0x80 && D_80089A89[*(s8 *)(rec + 0x171) * 12] == 0)) {
+    if ((active_weapon == 0x40 && D_80089A89[*(s8 *)(actor + 0x170) * 12] == 0) || (active_weapon == 0x80 && D_80089A89[*(s8 *)(actor + 0x171) * 12] == 0)) { /* PS1-layout */
         return 1;
     }
     return 0;
 }
 
-extern u8 D_80089A8A[]; /* the same 12-byte rows as D_80089A88, byte +2 */
+extern u8 D_80089A8A[]; /* the same 12-byte rows as D_80089A84, byte +6 */
 
-/* func_800410D4 with D_80089A8A in place of D_80089A89. */
-s32 func_80041158(u8 *rec) {
-    s32 a = *(s8 *)(rec + 0x174) & 0xC0;
+/* The idle and turn follow-up choosers skip their turn or movement
+ * paths when the active weapon's row has zero at byte +6. */
+s32 func_80041158(u8 *actor) {
+    s32 active_weapon = *(s8 *)(actor + 0x174) & 0xC0; /* PS1-layout */
 
-    if ((a == 0x40 && D_80089A8A[*(s8 *)(rec + 0x170) * 12] == 0) || (a == 0x80 && D_80089A8A[*(s8 *)(rec + 0x171) * 12] == 0)) {
+    if ((active_weapon == 0x40 && D_80089A8A[*(s8 *)(actor + 0x170) * 12] == 0) || (active_weapon == 0x80 && D_80089A8A[*(s8 *)(actor + 0x171) * 12] == 0)) { /* PS1-layout */
         return 1;
     }
     return 0;
@@ -3586,23 +3592,22 @@ void Actor_move_local(u8 *rec, s16 forward, s16 up, s16 side) {
 
 extern s8 D_800C1B65[]; /* a game_work byte: the mode selector of the pad words below (see game.c, where it is cleared) */
 
-/* The R2 step of an actor record (PS1-layout): when the record's pad word +0x11C meets either of the two halfwords +0x124 / +0x126 (the pad words of a button pair) in some bit, it hands the
- * halfword to Actor_aim_pitch_step as the selector, +0x124 when the byte D_800C1B65 is zero and +0x126 otherwise (accel_step and speed_limit pass through as they came: the increment of the signed halfword +0x10C and its magnitude limit); with no common bit it clears the halfword +0x10C.
- * What D_800C1B65 selects (the pad layout of the two players?) is not known, so the name stays. */
-void func_80041EF4(u8 *rec, s32 accel_step, s32 speed_limit) {
-    u16 first = *(u16 *)(rec + 0x124); /* PS1-layout */
+/* Manual aim. If either pitch button is held, use the direction selected
+ * by Game_work +0x55 for Actor_aim_pitch_step. Otherwise clear pitch speed. */
+void Actor_aim_pitch_from_input(u8 *actor, s32 accel_step, s32 speed_limit) {
+    u16 first_pitch_mask = *(u16 *)(actor + 0x124); /* PS1-layout */
     /* PS1-layout */
-    u16 second = *(u16 *)(rec + 0x126); /* u16: as u32 or s32, 4 differing lines */
+    u16 second_pitch_mask = *(u16 *)(actor + 0x126); /* u16: as u32 or s32, 4 differing lines */
 
-    if (*(u16 *)(rec + 0x11C) & (first | second)) {
-        Actor_aim_pitch_step(rec, accel_step, speed_limit, D_800C1B65[0] == 0 ? first : second);
+    if (*(u16 *)(actor + 0x11C) & (first_pitch_mask | second_pitch_mask)) { /* PS1-layout */
+        Actor_aim_pitch_step(actor, accel_step, speed_limit, D_800C1B65[0] == 0 ? first_pitch_mask : second_pitch_mask);
     } else {
-        *(u16 *)(rec + 0x10C) = 0;
+        *(u16 *)(actor + 0x10C) = 0; /* PS1-layout */
     }
 }
 
-/* The pitch step of an actor record by one button (PS1-layout; the signed halfword +0x108 is the pitch of the aim, +-0x200 at most, func_8003EEC0 passes it to func_80039630; +0x10C its speed;
- * the caller func_80041EF4 is the R2 step). With the pad word +0x11C meeting `sel` (one of the two button halfwords) the speed is set to 0 when it is negative, else it grows by accel_step up to
+/* The pitch step of an actor record by one button (PS1-layout; the signed halfword +0x108 is the pitch of the aim, +-0x200 at most, func_8003EEC0 passes it to Camera_set_aim_pitch; +0x10C its speed;
+ * the caller Actor_aim_pitch_from_input is the R2 step). With the pad word +0x11C meeting `sel` (one of the two button halfwords) the speed is set to 0 when it is negative, else it grows by accel_step up to
  * speed_limit; without a hit it is set to 0 when positive, else it falls by accel_step down to -speed_limit. The pitch then changes by the speed and is clamped to +-0x200. */
 void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel) {
     s16 speed;
@@ -3643,20 +3648,20 @@ void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel) {
     }
 }
 
-/* The turn step: with the buttons +0x11C meeting the word pair +0x128 / +0x12A in some but not all of its bits Actor_turn_accel steps +0xB4 by turn_step up to turn_limit (returns 1 or 2), else +0xB4 = 0
- * (returns 0). */
+/* Apply input-driven turn acceleration when some but not all turn mask
+ * bits are held. Otherwise clear the actor turn step and return 0. */
 /* PS1-layout */
-s32 func_80042044(u8 *rec, s32 turn_step, s32 turn_limit) {
-    u32 turn_mask = *(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A); /* PS1-layout */
-    u32 held_turn = *(u16 *)(rec + 0x11C) & turn_mask; /* PS1-layout */
-    s32 result = 0;
+s32 func_80042044(u8 *actor, s32 turn_step, s32 turn_limit) {
+    u32 turn_mask = *(u16 *)(actor + 0x128) | *(u16 *)(actor + 0x12A); /* PS1-layout */
+    u32 held_turn = *(u16 *)(actor + 0x11C) & turn_mask; /* PS1-layout */
+    s32 turn_side = 0;
 
     if (held_turn != 0 && held_turn != turn_mask) {
-        result = Actor_turn_accel(rec, turn_step, turn_limit, *(u16 *)(rec + 0x12A)); /* PS1-layout */
+        turn_side = Actor_turn_accel(actor, turn_step, turn_limit, *(u16 *)(actor + 0x12A)); /* PS1-layout */
     } else {
-        *(s16 *)(rec + 0xB4) = 0;
+        *(s16 *)(actor + 0xB4) = 0; /* PS1-layout */
     }
-    return result;
+    return turn_side;
 }
 
 #ifdef NON_MATCHING /* FUNCTIONAL: the original keeps the buttons +0x11C in a saved register across the calls, stores a zero in the else branch and has a 0x28 frame (192 B): no source form found that keeps both (the best was 1 line off); equiv: src/pc/functest/func_80042094.c */
@@ -3918,61 +3923,62 @@ typedef struct PosDst {
 } PosDst;
 PS1_LAYOUT(PosDst, 0x22);
 
-/* Fills the command header dst (kind 3, flag 0x83, count 0) and a position at dst+0x1C: x, y + 0x10 and z of the position in src picked by mode (0 the
- * record's own at +0x14, 1 the one at +0x418, 2 the one at +0x400); any other mode leaves the position alone. What the command is for is not known. */
-void func_80042528(PosSrc *src, PosDst *dst, s16 mode) {
-    dst->kind = 3;
-    dst->flag = 0x83;
-    dst->count = 0;
-    switch (mode) {
+/* Prepare the kind-3, flag-0x83 effect command for the actor action.
+ * Mode 0 uses the actor position and modes 1 and 2 use its two alternate
+ * positions. Raise Y by 0x10 for a recognized mode. */
+void Actor_init_effect_83(PosSrc *actor, PosDst *effect, s16 position_mode) {
+    effect->kind = 3;
+    effect->flag = 0x83;
+    effect->count = 0;
+    switch (position_mode) {
     case 0:
-        dst->pos.x = src->pos.x;
-        dst->pos.y = src->pos.y + 0x10;
-        dst->pos.z = src->pos.z;
+        effect->pos.x = actor->pos.x;
+        effect->pos.y = actor->pos.y + 0x10;
+        effect->pos.z = actor->pos.z;
         break;
     case 1:
-        dst->pos.x = src->pos418.x;
-        dst->pos.y = src->pos418.y + 0x10;
-        dst->pos.z = src->pos418.z;
+        effect->pos.x = actor->pos418.x;
+        effect->pos.y = actor->pos418.y + 0x10;
+        effect->pos.z = actor->pos418.z;
         break;
     case 2:
-        dst->pos.x = src->pos400.x;
-        dst->pos.y = src->pos400.y + 0x10;
-        dst->pos.z = src->pos400.z;
+        effect->pos.x = actor->pos400.x;
+        effect->pos.y = actor->pos400.y + 0x10;
+        effect->pos.z = actor->pos400.z;
         break;
     }
 }
 
 
-extern u16 D_8008A04C[]; /* rows of 16 halfwords; extent unknown */
+extern u16 Actor_pad_mask_rows[]; /* rows of 16 halfwords; extent unknown */
 
-/* Loads row `row` of the pad-mask table D_8008A04C into the actor's 16 mask words (+0x124, which the action starters test) and derives
- * the 16 combined masks that follow (+0x144) from four of them. The stage reset loads row D_800C1B64. */
-void Actor_pad_masks_load(CornerRec *rec, s32 row) {
-    u16 *p;
-    u16 *base;
-    u32 i;
+/* Copy the layout row to the actor input masks, then use four of its
+ * masks to build sixteen combined masks for the movement handlers. */
+void Actor_pad_masks_load(CornerRec *actor, s32 row) {
+    u16 *row_masks;
+    u16 *table;
+    u32 mask_index;
 
-    i = 0;
-    base = D_8008A04C;
-    p = (u16 *)((u8 *)base + row * 32);
-    for (; i < 16; i++) {
-        rec->src[i] = *p++;
+    mask_index = 0;
+    table = Actor_pad_mask_rows;
+    row_masks = (u16 *)((u8 *)table + row * 32);
+    for (; mask_index < 16; mask_index++) {
+        actor->src[mask_index] = *row_masks++;
     }
-    rec->out[0] = rec->src[0] | rec->src[1];
-    rec->out[1] = rec->src[0];
-    rec->out[2] = rec->src[4] | rec->src[5];
-    rec->out[3] = rec->src[5];
-    rec->out[4] = rec->src[4] | rec->src[5];
-    rec->out[5] = rec->src[4];
-    rec->out[6] = rec->src[0] | rec->src[1];
-    rec->out[7] = rec->src[0];
-    rec->out[8] = rec->src[0] | rec->src[1];
-    rec->out[9] = rec->src[1];
-    rec->out[10] = rec->src[4] | rec->src[5];
-    rec->out[11] = rec->src[4];
-    rec->out[12] = rec->src[4] | rec->src[5];
-    rec->out[13] = rec->src[5];
-    rec->out[14] = rec->src[0] | rec->src[1];
-    rec->out[15] = rec->src[1];
+    actor->out[0] = actor->src[0] | actor->src[1];
+    actor->out[1] = actor->src[0];
+    actor->out[2] = actor->src[4] | actor->src[5];
+    actor->out[3] = actor->src[5];
+    actor->out[4] = actor->src[4] | actor->src[5];
+    actor->out[5] = actor->src[4];
+    actor->out[6] = actor->src[0] | actor->src[1];
+    actor->out[7] = actor->src[0];
+    actor->out[8] = actor->src[0] | actor->src[1];
+    actor->out[9] = actor->src[1];
+    actor->out[10] = actor->src[4] | actor->src[5];
+    actor->out[11] = actor->src[4];
+    actor->out[12] = actor->src[4] | actor->src[5];
+    actor->out[13] = actor->src[5];
+    actor->out[14] = actor->src[0] | actor->src[1];
+    actor->out[15] = actor->src[1];
 }

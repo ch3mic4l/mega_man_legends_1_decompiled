@@ -316,7 +316,7 @@ void func_801029F4(StgRec *h);
 void func_80102A84(StgRec *h);
 void func_80102B08(StgRec *arg0);
 void func_80102864(StgRec *h);
-void func_80102B54(StgRec *h);
+void St1d_step_burst_then_fade(StgRec *h);
 /* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
  * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */
 void func_80102D5C(u8 *arg0);
@@ -332,7 +332,7 @@ void func_8010738C(StgRec *arg0);
 s32 func_801074C4(StgRec *arg0);
 void func_80107EB8(StgRec *arg0);
 s32 Stg_actor_damage_take(StgRec *arg0);
-void func_8010911C(StgRec *arg0);
+void Stg_actor_variant_release(StgRec *arg0);
 void func_8010944C(StgRec *arg0);
 void func_80109590(StgRec *arg0);
 void func_801095C0(StgRec *arg0);
@@ -349,7 +349,7 @@ void func_8010B5B4(u8 *arg0);
 void func_8010B6BC(StgRec *arg0);
 void func_8010B6F8(StgRec *arg0);
 void func_8010B75C(StgRec *arg0);
-void func_8010B77C(StgRec *o);
+void St1d_step_countdown_point_fx(StgRec *o);
 /* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,
  * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at D_80114DC0[byte +8] runs on the record, and
  * the word at +0x350 is cleared. */
@@ -381,7 +381,7 @@ void func_8010FEBC(ObjHdr *arg0);
 void func_80110850(StgRec *arg0);
 void func_80110870(ObjHdr *arg0);
 void Subcity_wait_key_door_transfer(StgRec *door);
-void func_80111C1C(StgRec *arg0);
+void Subcity_request_area_reentry(StgRec *arg0);
 void func_80111D4C(StgRec *arg0);
 void func_80111D6C(StgRec *arg0);
 void func_80112258(ObjHdr *arg0);

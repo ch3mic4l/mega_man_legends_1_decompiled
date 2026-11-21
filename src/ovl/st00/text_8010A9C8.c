@@ -88,8 +88,8 @@ void func_80118960(StgRec *);
 void func_80118814(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
-void func_801181E4(StgFx *);
-void func_80117B88(StgRec *);
+void StgFx_step_growing_fade(StgFx *);
+void StgFx_step_radial_fall(StgRec *);
 void func_80116B7C(StgRec *);
 void func_80116BB8(StgRec *);
 void func_80116A9C(StgRec *);
@@ -246,7 +246,7 @@ void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
 void func_80104BE4(StgRec *rec);
-void func_80104DC8(StgRec *rec);
+void Stg_kind_actor_release(StgRec *rec);
 void func_80105740(StgRec *rec);
 extern u32 D_8011C000[];
 /* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
@@ -1765,7 +1765,7 @@ void func_8010D934(StgRec *obj, s32 idx) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm (functest st00_func_8010D9A8). Best device-free form: 31 differing lines, 316 B against
+/* FUNCTIONAL: equivalence checked against the asm (functest st00_Stg_step_sprite_sequences). Best device-free form: 31 differing lines, 316 B against
  * the 312 B symbol (PS1_P_LOW reads, so a cursor of 0 needs no guard). Not reached: the original keeps each counter's address in a3
  * for its three accesses and reads the next entry's ticks after the cursor store; a `u16 *cnt = &counter` local reaches that
  * (22 lines, 312 B) but is the early-address device. */
@@ -1773,7 +1773,7 @@ void func_8010D934(StgRec *obj, s32 idx) {
  * D_80122478 / D_80122480 stays on an entry for `ticks` calls (counter D_8012247C / D_80122484), then moves to the next entry
  * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. A cursor of 0
  * reads the bottom of RAM, as the original does (PS1_P_LOW); a step adds to the stored address, keeping its alias. */
-void func_8010D9A8(StgRec *obj) {
+void Stg_step_sprite_sequences(StgRec *obj) {
     StgSeq *p;
     u32 c, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from p */
     s16 t;
@@ -1809,13 +1809,13 @@ void func_8010D9A8(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010D9A8);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sprite_sequences);
 #endif
 
 extern u32 D_80122488;
 void func_8010D8C0(StgRec *, s32);
 extern u32 D_8012248C;
-void func_8010D9A8(StgRec *);
+void Stg_step_sprite_sequences(StgRec *);
 void func_8010D934(StgRec *, s32);
 /* The two cursors D_80122488 / D_8012248C walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
@@ -1833,7 +1833,7 @@ void func_8010DAE0(StgRec *a) {
         func_8010D934(a, t->f4);
         D_8012248C += 6;
     }
-    func_8010D9A8(a);
+    Stg_step_sprite_sequences(a);
 }
 
 extern u32 D_8011C630[], D_8011C684[];
@@ -2159,7 +2159,7 @@ void func_8010E66C(StgRec *obj, s32 idx) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm (functest st00_func_8010E6E0). Best device-free form: 31 differing lines, 316 B against
+/* FUNCTIONAL: equivalence checked against the asm (functest st00_Stg_step_sprite_sequences_alt). Best device-free form: 31 differing lines, 316 B against
  * the 312 B symbol (PS1_P_LOW reads, so a cursor of 0 needs no guard). Not reached: the original keeps each counter's address in a3
  * for its three accesses and reads the next entry's ticks after the cursor store; a `u16 *cnt = &counter` local reaches that
  * (22 lines, 312 B) but is the early-address device. */
@@ -2167,7 +2167,7 @@ void func_8010E66C(StgRec *obj, s32 idx) {
  * D_80122490 / D_80122498 stays on an entry for `ticks` calls (counter D_80122494 / D_8012249C), then moves to the next entry
  * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. A cursor of 0
  * reads the bottom of RAM, as the original does (PS1_P_LOW); a step adds to the stored address, keeping its alias. */
-void func_8010E6E0(StgRec *obj) {
+void Stg_step_sprite_sequences_alt(StgRec *obj) {
     StgSeq *p;
     u32 c, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from p */
     s16 t;
@@ -2203,13 +2203,13 @@ void func_8010E6E0(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E6E0);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sprite_sequences_alt);
 #endif
 
 extern u32 D_801224A0;
 void func_8010E5F8(StgRec *, s32);
 extern u32 D_801224A4;
-void func_8010E6E0(StgRec *);
+void Stg_step_sprite_sequences_alt(StgRec *);
 void func_8010E66C(StgRec *, s32);
 /* The two cursors D_801224A0 / D_801224A4 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
@@ -2227,7 +2227,7 @@ void func_8010E818(StgRec *a) {
         func_8010E66C(a, t->f4);
         D_801224A4 += 6;
     }
-    func_8010E6E0(a);
+    Stg_step_sprite_sequences_alt(a);
 }
 
 extern u32 D_8011C798[], D_8011C7B0[];
@@ -2414,8 +2414,9 @@ void func_8010EF7C(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7F0[obj->state])(obj);
 }
 
-/* When state is 0: func_800322A8(rec, 0x13, 0) and state += 1. */
-void func_8010EFB8(StgRec *rec) {
+/* The copy of st18 Stg_start_animation_13: animation 0x13 once at state 0.
+ * When state is 0: func_800322A8(rec, 0x13, 0) and state += 1. */
+void Stg_start_animation_13(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x13, 0);
         rec->state++;
@@ -2720,15 +2721,13 @@ void func_8010F8E8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* State 1 of the record's other handler row (see func_8010F674, of which this is the variant without the +0x7C and flag-1 test): the flags +0x9C decide.
- * Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48 = -sin/-cos * 32 >> 4, +0x46 = -0x1000, states +8 and +0xA = 1, +0x4E = 0x200).
- * Else any hit flag (0x1C000000 in state 1, 0x1A000000 in state 0) ends the record: effect func_80110164, byte +0 = 0 and func_800318D8. Otherwise
- * the shape bytes +0x96/+0x97 come from the frame tables (as in func_8010F47C) while the speeds +0x44/+0x48 are not both 0, +0x34/+0x2C take the
- * positions, Stg_integrate_clamped_velocity steps, func_8010FDD4 may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
- * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match). */
-/* FUNCTIONAL: the speed test reads the s16 fields f44/f46 as one word through an s32 cast at +0x44 (a UB-class cast read, refused 2026-11-03), and the body also copies the positions through StgPos32/StgPos views over the u32 fields +0x2C..+0x43 and stores halfwords into the s32 fields f90/f94 (UB-class views and cast stores); the `pad[4]` frame pad (siblings in other overlays) stays as written; re-tiered m7-fakematch3fix from the frame-pad marker; equivalence test src/pc/functest/st00_func_8010F9F4.c. */
+/* State 3 of the f08 row D_8011C84C (func_8010F674 enters it on landing or timeout). A hit with mask 0x20000000 relaunches the record
+ * along the player's yaw (f08 = 1); a hit with 0x1C000000 (moving) or 0x1A000000 (still) ends it (func_80110164, func_800318D8).
+ * Otherwise it integrates (Stg_integrate_clamped_velocity, func_8010FDD4), copies pos to +0x90..+0x94 and blinks the colour word
+ * +0x8C (odd ticks, every tick from f0D 0xF), ending the record at f0D 0x1E. */
+/* FUNCTIONAL: the speed test reads the s16 fields f44/f46 as one word through an s32 cast at +0x44 (a UB-class cast read, refused 2026-11-03), and the body also copies the positions through StgPos32/StgPos views over the u32 fields +0x2C..+0x43 and stores halfwords into the s32 fields f90/f94 (UB-class views and cast stores); the `pad[4]` frame pad (siblings in other overlays) stays as written; re-tiered m7-fakematch3fix from the frame-pad marker; equivalence test src/pc/functest/st00_Stg_step_launched_object_blink_out.c. */
 #ifdef NON_MATCHING
-void func_8010F9F4(StgRec *rec) {
+void Stg_step_launched_object_blink_out(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st03:func_80105694, st05:func_80108324, st05:func_80111F80 (in other stage overlays): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
     s32 pad[4]; /* unused: the original's frame has these 16 bytes */
     StgFx *fx;
@@ -2809,7 +2808,7 @@ void func_8010F9F4(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F9F4);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_launched_object_blink_out);
 #endif
 
 /* The same function as st05's func_8012237C (identical asm: tools/families.py). */
@@ -3121,13 +3120,13 @@ typedef struct {
     u32 f14;        /* 0x14 (0xD0), hit word */
 } StgTail114D5C;
 PS1_LAYOUT(StgTail114D5C, 0x18);
-/* Same function as st09's func_80114A18 (identical asm). FUNCTIONAL: 3 lines off (19 with the relocation lines), the order of two prologue addiu. The player is thrown aside by func_8002FEA4 and put
+/* Same function as st09's Stg_jump_toward_player_step (identical asm). FUNCTIONAL: 3 lines off (19 with the relocation lines), the order of two prologue addiu. The player is thrown aside by func_8002FEA4 and put
  * back: phase 0 stores the heading both ways, the step toward the player /32; phase 1 flies the record up and across, phase 2 spawns a kind 7 effect. */
 #ifdef NON_MATCHING
 extern StgPos D_801224C4;
 extern StgPos32 D_801224CC;
 extern s32 D_800B51CC[];
-void func_8011085C(StgRec *rec) {
+void Stg_jump_toward_player_step(StgRec *rec) {
     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
     SVECTOR *plpos;
     StgFx *mypos;
@@ -3190,7 +3189,7 @@ void func_8011085C(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8011085C);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_jump_toward_player_step);
 #endif
 /* The same function as st09's func_80114D5C (identical asm: tools/families.py). */
 /* Updates the actor's vertical position and countdown using the linked record's

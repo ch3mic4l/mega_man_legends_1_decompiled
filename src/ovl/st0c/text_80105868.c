@@ -1408,7 +1408,7 @@ void Stg_effect_bind_pos(void *, void *);
 static __inline__ void Stg_copy_position(StgPos *dst, const SVECTOR *src) {
     memcpy(dst, src, sizeof(*dst));
 }
-void func_801083C4(StgRec *rec) {
+void Stg_launch_from_third_point(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != NULL) {
@@ -1435,7 +1435,7 @@ void func_801083C4(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_801083C4);
+INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", Stg_launch_from_third_point);
 #endif
 
 #ifdef NON_MATCHING
@@ -1658,8 +1658,9 @@ reset_state:
     func_80108B10(rec);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
-void func_80108AF0(StgRec *rec) {
+/* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void Stg_leash_obj_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 

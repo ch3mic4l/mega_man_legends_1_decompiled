@@ -1257,8 +1257,9 @@ void func_801035A8(StgRec *rec) {
  * The owning object is unidentified. */
 void func_801035DC(StgRec *unused) {}
 
-/* func_80031A4C(rec). */
-void func_801035E4(StgFx *h) {
+/* State 2 of the player-contact object's table (slot 1 Stg_player_contact_state_run): the release.
+ * func_80031A4C(rec). */
+void Stg_player_contact_release(StgFx *h) {
     u8 *effect_bytes = (u8 *)h;
     func_80031A4C(effect_bytes);
 }
@@ -1535,8 +1536,9 @@ void func_80103B10(u8 *rec_raw) {
     }
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
-void func_80103D84(u8 *rec) {
+/* State 2 of the child object's table (slot 0 Stg_obj_init_child): the release.
+ * Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void Stg_obj_child_release(u8 *rec) {
     func_80031A4C(rec);
 }
 

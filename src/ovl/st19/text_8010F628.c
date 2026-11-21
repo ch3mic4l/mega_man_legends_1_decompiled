@@ -96,32 +96,32 @@ void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_80117814[];
 void Stg_near_mode1_run(StgRec *arg0);
-void func_8010142C(StgRec *arg0);
+void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_80117880[][16];
 extern u8 D_80117840[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_801178A0[];
-void func_80101484(StgRec *arg0);
+void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void func_801015E8(StgRec *arg0);
+void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
-void func_801016F4(StgRec *arg0);
-void func_80101770(StgRec *arg0);
-void func_801017EC(StgRec *arg0);
-void func_80101850(StgRec *arg0);
-void func_80101938(StgRec *arg0);
-void func_801019F4(StgRec *arg0);
-void func_80101A98(StgRec *arg0);
+void Stg_near_mode1_turn_around(StgRec *arg0);
+void Stg_near_mode1_leg_end_turn(StgRec *arg0);
+void Stg_near_mode1_action_start(StgRec *arg0);
+void Stg_near_mode1_action_wait(StgRec *arg0);
+void Stg_near_mode1_turn_home(StgRec *arg0);
+void Stg_near_mode1_blocked_wait(StgRec *arg0);
+void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 D_801178B0[];
 void Stg_near_mode2_run(StgRec *arg0);
-void func_80101B18(StgRec *arg0);
+void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_801178DC[][16];
 extern u8 D_801178CC[];
-void func_80101B4C(StgRec *arg0);
+void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
-void func_80101FE4(StgRec *arg0);
-void func_8010208C(StgRec *arg0);
+void Stg_near_mode2_turn_around(StgRec *arg0);
+void Stg_near_mode2_blocked_wait(StgRec *arg0);
 extern u32 D_8011790C[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
@@ -769,7 +769,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8001F1DC(void);
 void func_8002EE90(s32, s32);
-void func_80111C08(s32);
+void Stg_select_script_pair(s32);
 s32 func_80042238(u8 *);
 u8 *func_8001EAE8(u8 *);
 extern s8 D_800B51B8;
@@ -796,7 +796,7 @@ extern u32 D_80118DA8[];
 /* Switch on f05. 0: func_8002EE90(0x7E, 0x80), func_8001B314(), func_8001E6C0(0, 0, 0), state = 0x80, clears the word at +0x0C and f0B, sets
  * D_800BC7F0 and fA4 to the addresses of D_8011856C and D_80118D98, calls func_8001EAE8 on D_80118544[0] and [0x14], f05 += 1. 1: when
  * func_80042238(player) is nonzero, sets D_800B51B8 = 3, D_800B51B9 = 1, D_800B55F8 = 0x30, clears D_800B5224/D_800B5226/D_800B55D8..E0/
- * D_800B55E8..EC/D_800B55F0..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, func_80111C08(0), f05 += 1. 2: when
+ * D_800B55E8..EC/D_800B55F0..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, Stg_select_script_pair(0), f05 += 1. 2: when
  * D_80098A72 is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when func_8001D878() is nonzero: func_8001F1DC(), D_800BC7F0 and fA4 set to the
  * addresses of D_801185BC and D_80118DA8, f05, f06, f07 cleared, state &= 3, f04 += 1. After the switch in every case: state |= 1 when
  * func_8001DE84() is nonzero, then func_8001EC0C() and func_8001F070(). */
@@ -835,7 +835,7 @@ void func_801103DC(StgRec *r) {
             D_800B55F4 = 0;
             D_800B526D |= 0x10;
             ((PL_WORK *)player)->f00 &= 0xFD;
-            func_80111C08(0);
+            Stg_select_script_pair(0);
             r->f05++;
         }
         break;

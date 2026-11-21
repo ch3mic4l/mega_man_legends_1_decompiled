@@ -86,8 +86,8 @@ void func_80118960(StgRec *);
 void func_80118814(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
-void func_801181E4(StgFx *);
-void func_80117B88(StgRec *);
+void StgFx_step_growing_fade(StgFx *);
+void StgFx_step_radial_fall(StgRec *);
 void func_80116B7C(StgRec *);
 void func_80116BB8(StgRec *);
 void func_80116A9C(StgRec *);
@@ -244,7 +244,7 @@ void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
 void func_80104BE4(StgRec *rec);
-void func_80104DC8(StgRec *rec);
+void Stg_kind_actor_release(StgRec *rec);
 /* A state handler of an actor slot whose group sits at +0x348 (PS1-layout; the byte +0xA is the phase, 0 falls into 1, 1 into 2, 2 into 3, 3 into 4). Phase 0 sets +0xAC = 7,
  * the group's +0x4 = 0xC and +0x8 = 0 and clears the block at +0x36C (func_80036470). Phase 1 counts +0x4 down: from 3 up the record is moved (func_8002FEA4 -0x50) and takes its height
  * from func_80048E6C (a height more than 0x20 from +0x2E restores the motion block from its second copy); below 0 it goes on to phase 2 with +0xAC = 0xC + the low bit of the
@@ -555,7 +555,7 @@ s32 Stg_react_pick_weighted(StgRec *rec) {
  * origin when group +0x22 bit 0 is clear) as the new yaw +0x56 (its opposite when the bearing is more than a quarter turn from the current yaw), +0x9 = 4 and +0xA, +0x352 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 at or above the length). Then +0x15E = 0x7FFF. The twin of func_801041B0 for the group at +0x348. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a pointer to a local, taken at the start only to keep &origin in a saved register (D7, D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
+/* FUNCTIONAL: this C was MATCHING with a pointer to a local, taken at the start only to keep &origin in a saved register (D7, D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the historical equivalence proof; the functest st00_Stg_slot_hit_reaction (src/pc/functest/st00_Stg_slot_hit_reaction.c) now models the asm. */
 s32 Stg_slot_hit_reaction(StgRec *rec) {
     SVECTOR origin = {0, 0, 0, 0};
     SVECTOR *to_origin = &origin; /* the pointer keeps &origin in a register (s2) from the start, as the original does; passing &origin directly rebuilds it at the call */

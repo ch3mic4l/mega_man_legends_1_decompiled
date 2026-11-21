@@ -828,9 +828,9 @@ void func_80107788(ObjHdr *h) {
  * a failed take gives everything back here too. Then it clears the motion words and the group's words, sets the hit points f6E / fB0 / fB2 from byte +8 of
  * the per-kind record D_80098844[byte +2] shifted left 4, the height from the ground (func_80048E6C), f08 = 1, f09 = 2 with flag 0x40 else 0, and the colour
  * f15E = 0x4210. What the slots stand for is not decoded.
- * The same function as st09's func_80107334 (identical asm: tools/families.py). */
+ * The same function as st09's Stg_init_actor_with_children (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
-void func_80107AF0(StgRec *rec) {
+void Stg_init_actor_with_children(StgRec *rec) {
     s32 k;
     u8 *g;
     u8 *row;
@@ -929,7 +929,7 @@ void func_80107AF0(StgRec *rec) {
     rec->f15E = 0x4210;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80107AF0);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", Stg_init_actor_with_children);
 #endif
 
 /* Calls Stg_actor_damage_take(rec) if f328 has mask 2, then D_80114C88[f09](rec). Decrements f332 if nonzero. If f328 lacks mask 8, calls func_80051B68(rec, 3, -1, 0). */
@@ -1434,8 +1434,9 @@ void func_80108808(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
-void func_8010911C(StgRec *rec) {
+/* State 2 of the actor variant's table (slot 0 Stg_actor_variant_init): the release.
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void Stg_actor_variant_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 

@@ -54,7 +54,7 @@ void func_80070974(s32 arg0);
 s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num);
 void SsSepPlay(s16 access_num, s16 seq_num, s8 play_mode, s16 l_count);
 void SsSepClose(s16 access_num);
-/* SEQ twin, types from func_8001AA8C: a table address, bank halfword,
+/* SEQ twin, types from Sound_command_start_sequence: a table address, bank halfword,
  * access halfword, play mode 1, repeat count 0 or 1. */
 s16 SsSeqOpen(u32 addr, s16 vab_id);
 void SsSeqPlay(s16 access_num, s8 play_mode, s16 l_count);

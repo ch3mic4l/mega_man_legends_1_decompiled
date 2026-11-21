@@ -14,21 +14,19 @@
 #include "stage_id.h"
 
 extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
-void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
+void Stage_apply_record_level(u32 *counter, u32 limit, u32 tag, s32 stage, s32 level_flag);
 void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 func_8003B360(s32 rec);
 s32 Stage_choice_set(s32 stage, s32 rec, s32 state);
-s32 func_8003B420(s32 arg0);
+s32 Stage_choice_get_packed(s32 record_index);
 extern s8 Game_stage[], D_80089F04[];
 extern u8 D_80097D74[][7]; /* seven states for each of the four levels, used by func_8003BA58; the rows are seven bytes wide (`[level][i]`) because that is the form the permuter found at score 0 for the last loop */
 extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
-/* Arms the stage-window record `counter` (a word counter) for the scene flags `level_flag`..`level_flag + 6`: the counter's size against the limit gives a level (0 empty, 1 up to half the limit, 2 below the limit,
- * 3 the limit or more), and the walk over the records of D_8015C008 from 1 (it stops at the first record without an object address) hands Stage_choice_set the level for each record whose object's word
- * has the tag. The first such record asks func_8003B360 and the answer moves the level: 1 caps it at 2, 2 caps it at 3 (when it was 3 takes the limit off the counter and sets the scene flag
- * level_flag + 6), 3 ends everything, any other lowers a non-zero level to 1. After the walk sets the scene flag `level_flag` for the levels below 3, else clears it.
- * Proposed name: Stage_apply_record_level. */
-void func_8003B8B0(u32 *counter, u32 limit, u32 tag, s32 stage, s32 level_flag) {
+/* Derive a level from the counter and limit, then apply it to matching IDX records.
+ * The first tagged record can cap the level, debit the counter, or end the scan.
+ * Stop at an empty record; if the scan reaches its limit, update the level flag. */
+void Stage_apply_record_level(u32 *counter, u32 limit, u32 tag, s32 stage, s32 level_flag) {
     s32 record_offset, answer, answer_pending;
     u32 record_index, level, count, object_addr;
 
@@ -96,7 +94,7 @@ void func_8003B8B0(u32 *counter, u32 limit, u32 tag, s32 stage, s32 level_flag) 
     }
 }
 
-/* The stage 6 twin of func_8003B8B0 for the record `counter` and the scene flags 0x243 (counter taken off) / 0x23D (set below level 3, else cleared): the same level from the counter against `limit`, the
+/* The stage 6 twin of Stage_apply_record_level for the record `counter` and the scene flags 0x243 (counter taken off) / 0x23D (set below level 3, else cleared): the same level from the counter against `limit`, the
  * same walk with the first tagged record asking func_8003B360, but the walk ends at the first record without an object address and then goes on, and a tagged record's object also names a slot (bits
  * 15..8 of its word) in a seven-entry list of records; the first record whose object's first word is 0x40400 asks. After the walk Stage_choice_set gets each listed record with the level's seven states of
  * D_80097D74. Proposed name: Stage_apply_city_hall_level. */
@@ -129,7 +127,7 @@ void func_8003BA58(u32 *counter, u32 limit, u32 tag, s32 stage) {
             record_ids[(object_word >> 8) & 0xFF] = index;
             if (*PS1_P(u32, *node_word) == 0x40400 && answer_pending) {
                 answer_pending = 0;
-                /* The same goto dispatch as func_8003B8B0 (the asm's order of tests and arms). */
+                /* The same goto dispatch as Stage_apply_record_level (the asm's order of tests and arms). */
                 answer = func_8003B360(index);
                 if (answer == 1) {
                     goto one;
@@ -178,9 +176,10 @@ extern s32 Stage_downtown_reset_tag[], Stage_downtown_count_tag[], Stage_city_ha
 void func_8003BD0C(u8 *out, s32 tag);
 void func_8003BDC0(u8 *count, s32 tagA, u32 tagB);
 
-/* Stage 5 and 6 set-up: in stage 5 passes Stage_downtown_reset_tag to func_8003BD0C at Game_stage - 0x1C and Stage_downtown_count_tag to func_8003BDC0 at Game_stage + 0x16 (mask 0x8FFF0000);
- * in stage 6 three words to func_8003BD0C at Game_stage - 0x28, - 0x24, - 0x20 and one to func_8003BDC0 at Game_stage + 0x17. Proposed name: Stage_prepare_downtown_city_hall. */
-void func_8003BC44(void) {
+/* Reset eligible tagged counters and count matching IDX records when entering
+ * Downtown or City Hall. City Hall has three counters to reset. */
+void Stage_prepare_downtown_city_hall(void) {
+    /* NEEDED: dropping the u8 stage cast changes 18 lines and shrinks 200 B to 192 B. */
     if ((u32)((u8)Game_stage[0] - 5) < 2) {
         if (Game_stage[0] == STAGE_DOWNTOWN) {
             func_8003BD0C((u8 *)Game_stage - 0x1C, Stage_downtown_reset_tag[0]);
@@ -196,7 +195,7 @@ void func_8003BC44(void) {
 }
 
 /* Walks the records from 1 (the walk of func_8003B140; it stops at the first record whose address word is 0): the first record whose object's flag word
- * (the word at the stored address) has the high half `tag` and whose halfword (+6) is 0 and for which func_8003B420 answers positive stores 0 at `out` and ends.
+ * (the word at the stored address) has the high half `tag` and whose halfword (+6) is 0 and for which Stage_choice_get_packed answers positive stores 0 at `out` and ends.
  * Proposed name: Stage_reset_tagged_counter. */
 void func_8003BD0C(u8 *out, s32 tag) {
     u32 record_index;
@@ -212,7 +211,7 @@ void func_8003BD0C(u8 *out, s32 tag) {
             break;
         }
         if ((*PS1_P(u32, node) & mask) == tag && *status_word == 0) {
-            if (func_8003B420(record_index) > 0) {
+            if (Stage_choice_get_packed(record_index) > 0) {
                 *(s32 *)out = 0;
                 break;
             }

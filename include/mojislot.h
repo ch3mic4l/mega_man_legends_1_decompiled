@@ -82,11 +82,11 @@ s32 Moji_cmd_D7_choice(MojiSlot *slot);
 /* The draw handler of opcode 0xDD, the list-scrolling answer cursor (START-CROSS path; MATCHING, test src/pc/functest/Moji_draw_DD_list_cursor.c). */
 void Moji_draw_DD_list_cursor(MojiSlot *slot);
 
-/* The frame command's step of src/main/game_800485E4.c (FUNCTIONAL, test src/pc/functest/func_8005B85C.c). */
-void func_8005B85C(MojiSlot *slot);
+/* The frame command's step of src/main/game_800485E4.c (FUNCTIONAL, test src/pc/functest/Moji_frame_step.c). */
+void Moji_frame_step(MojiSlot *slot);
 
-/* The window frame's flash, the draw handler D_8008AAC0[10] of src/main/game_800485E4.c (FUNCTIONAL, test src/pc/functest/func_8005B5D8.c). */
-void func_8005B5D8(MojiSlot *slot);
+/* The window frame's flash, the draw handler D_8008AAC0[10] of src/main/game_800485E4.c (FUNCTIONAL, test src/pc/functest/Moji_sub_0A_frame_flash.c). */
+void Moji_sub_0A_frame_flash(MojiSlot *slot);
 
 /* The text-request draw command (opcode 0xD6) of src/main/game_800485E4.c (MATCHING, test src/pc/functest/Moji_draw_D6_text_request.c). */
 void Moji_draw_D6_text_request(MojiSlot *slot);

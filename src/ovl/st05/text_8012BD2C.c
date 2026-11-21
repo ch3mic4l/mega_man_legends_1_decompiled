@@ -267,7 +267,7 @@ u8 *func_80031734(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
-void func_8010AC70(StgRec *h);
+void Stg_actor_shadow_release(StgRec *h);
 extern u32 D_80130AF0[];
 void func_8010B814(ObjHdr *arg0);
 extern u8 D_800C4C4F;
@@ -305,32 +305,32 @@ void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_80131168[];
 void Stg_near_mode1_run(StgRec *arg0);
-void func_8010D9B8(StgRec *arg0);
+void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_801311D4[][16];
 extern u8 D_80131194[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_801311F4[];
-void func_8010DA10(StgRec *arg0);
+void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void func_8010DB74(StgRec *arg0);
+void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
-void func_8010DC80(StgRec *arg0);
-void func_8010DCFC(StgRec *arg0);
-void func_8010DD78(StgRec *arg0);
-void func_8010DDDC(StgRec *arg0);
-void func_8010DEC4(StgRec *arg0);
-void func_8010DF80(StgRec *arg0);
-void func_8010E024(StgRec *arg0);
+void Stg_near_mode1_turn_around(StgRec *arg0);
+void Stg_near_mode1_leg_end_turn(StgRec *arg0);
+void Stg_near_mode1_action_start(StgRec *arg0);
+void Stg_near_mode1_action_wait(StgRec *arg0);
+void Stg_near_mode1_turn_home(StgRec *arg0);
+void Stg_near_mode1_blocked_wait(StgRec *arg0);
+void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 D_80131204[];
 void Stg_near_mode2_run(StgRec *arg0);
-void func_8010E0A4(StgRec *arg0);
+void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_80131230[][16];
 extern u8 D_80131220[];
-void func_8010E0D8(StgRec *arg0);
+void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
-void func_8010E570(StgRec *arg0);
-void func_8010E618(StgRec *arg0);
+void Stg_near_mode2_turn_around(StgRec *arg0);
+void Stg_near_mode2_blocked_wait(StgRec *arg0);
 extern u32 D_80131260[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
@@ -427,7 +427,7 @@ void func_80115DD8(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
 void func_80116768(StgRec *arg0);
-void func_801168A0(StgRec *arg0);
+void Stg_leash_obj_release(StgRec *arg0);
 void func_8011699C(StgRec *arg0);
 extern u32 D_801317FC[];
 void func_801169F0(ObjHdr *arg0);
@@ -619,7 +619,7 @@ void func_8011B8F0(StgRec *arg0);
 void func_8011C9B0(StgRec *);
 s32 func_8011D0E8(StgRec *, s32, s32);
 void func_8011BCF4(StgRec *arg0);
-void func_8011CC64(StgRec *);
+void St05_step_ground_wave(StgRec *);
 void func_8011BF0C(StgRec *arg0);
 extern u32 D_80131A5C[];
 void func_8011DDF8(ObjHdr *h);
@@ -962,10 +962,10 @@ void func_8012BD2C(StgRec *obj) {
 
 extern u8 D_80138018;
 void func_80053AA4(s32 slot);
-u8 func_8012B788(StgRec *r);
+u8 St05_test_gate_crossed(StgRec *r);
 s32 func_8012BA14(StgRec *r);
 /* When f0D (signed byte) is 0 adds 1 to the word at +0x48; otherwise subtracts 1 from f0D itself (first, when f0D is a multiple of 7:
- * func_8001A050(0x169, player pos)). Then switches on func_8012B788(record). Result 1: state = 0, f09 += 1. Result 2: func_8001A050(0x16A, player pos),
+ * func_8001A050(0x169, player pos)). Then switches on St05_test_gate_crossed(record). Result 1: state = 0, f09 += 1. Result 2: func_8001A050(0x16A, player pos),
  * D_80138018 = func_8012BA14(record), f09 += 1, and state = 3 if D_80138018 is nonzero and the count of entry f0F is 3 and
  * Sce_flag_test(f0F + 0x201) is 0 (else 2); with D_80138018 0 the same test gives 5 (else 4). Result 3: func_8001A050(0x167, ...), then as 0.
  * Result 0: when the word at +0x48 is at least D_801379E4[f0F].limit[count], state = 1 and f09 += 1. Last, when f09 is 2:
@@ -985,7 +985,7 @@ void func_8012BF74(StgRec *obj) {
         }
         obj->f0D -= 1;
     }
-    switch (func_8012B788(obj)) {
+    switch (St05_test_gate_crossed(obj)) {
     case 1:
         obj->state = 0;
         obj->f09 += 1;
@@ -1075,21 +1075,21 @@ void func_8001E3F0(s32 which);
 void func_8005C218(s32 value);
 void func_8005C24C(s32 value);
 
-void func_8012B948(StgRec *);
+void St05_set_message_value_by_count(StgRec *);
 
 /* Sequence step of the st05 record like func_8012C6A0 (state f0B, entry index f0F as a signed byte), with message 0x35: state 0 waits for func_80042238, sets the
- * record up (func_8012B948), starts sound 7 and counts D_800C1BA0[index].count up to 3; state 1 jumps to state 3 when D_80138018 is 3 or more, otherwise (and once
+ * record up (St05_set_message_value_by_count), starts sound 7 and counts D_800C1BA0[index].count up to 3; state 1 jumps to state 3 when D_80138018 is 3 or more, otherwise (and once
  * the message window D_80098A58 bit 0x08000000 is free) requests message 2 after func_8005C24C(index * 3 + D_80138018); state 2 requests message index + 3;
  * state 3 waits for the window and sound slot 0, then func_8012B8FC resets the record.
  * FUNCTIONAL: reads D_800C1BA0, a view that starts 8 bytes into a Row16 element (D8, refused); the PS1 build is INCLUDE_ASM. */
 #ifdef NON_MATCHING
-void func_8012C344(StgRec *rec) {
+void St05_step_message_35(StgRec *rec) {
     u32 count;
 
     switch (rec->f0B) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_8012B948(rec);
+            St05_set_message_value_by_count(rec);
             func_8001E3F0(7);
             func_80053A08(0, 0x35);
             /* device: mid-record extern view (D8), refused */
@@ -1126,7 +1126,7 @@ void func_8012C344(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012C344);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", St05_step_message_35);
 #endif
 
 /* Switch on f0B (index = f0F as a signed byte). 0: when func_80042238(player) is nonzero, calls func_8001DA8C(index + 0x201),
@@ -1177,7 +1177,7 @@ void func_8012C4F4(StgRec *obj) {
 }
 
 /* Sequence step of the st05 record like func_8012C830 (state f0B, entry index f0F as a signed byte): state 0 waits for func_80042238, sets the record up
- * (func_8012B948), starts sound 7 and message 0x37 and counts D_800C1BA0[index].count up to 3; states 1 and 2 request message 2 (after func_8005C24C(index * 3 + D_80138018))
+ * (St05_set_message_value_by_count), starts sound 7 and message 0x37 and counts D_800C1BA0[index].count up to 3; states 1 and 2 request message 2 (after func_8005C24C(index * 3 + D_80138018))
  * and message index + 3 once the window (D_80098A58 bit 0x08000000) is free; state 3 waits for the window and sound slot 0, then func_8012B8FC resets the record.
  * The request and the advance of f0B are written in every arm (cc1 merges the tails).
  * The count is the zero word of record f0F * 3 of D_800C1B94 (three Rec16 records per entry; f0F is 0..2, the entries of D_801378BD's rows). */
@@ -1187,7 +1187,7 @@ void func_8012C6A0(StgRec *obj) {
     switch (obj->f0B) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_8012B948(obj);
+            St05_set_message_value_by_count(obj);
             func_8001E3F0(7);
             func_80053A08(0, 0x37);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 23 differing lines, size 400 -> 420 B. */

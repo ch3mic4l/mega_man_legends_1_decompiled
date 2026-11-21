@@ -268,7 +268,7 @@ u8 *func_80031734(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
-void func_8010AC70(StgRec *h);
+void Stg_actor_shadow_release(StgRec *h);
 extern u32 D_80130AF0[];
 void func_8010B814(ObjHdr *arg0);
 extern u8 D_800C4C4F;
@@ -306,32 +306,32 @@ void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_80131168[];
 void Stg_near_mode1_run(StgRec *arg0);
-void func_8010D9B8(StgRec *arg0);
+void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_801311D4[][16];
 extern u8 D_80131194[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_801311F4[];
-void func_8010DA10(StgRec *arg0);
+void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void func_8010DB74(StgRec *arg0);
+void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
-void func_8010DC80(StgRec *arg0);
-void func_8010DCFC(StgRec *arg0);
-void func_8010DD78(StgRec *arg0);
-void func_8010DDDC(StgRec *arg0);
-void func_8010DEC4(StgRec *arg0);
-void func_8010DF80(StgRec *arg0);
-void func_8010E024(StgRec *arg0);
+void Stg_near_mode1_turn_around(StgRec *arg0);
+void Stg_near_mode1_leg_end_turn(StgRec *arg0);
+void Stg_near_mode1_action_start(StgRec *arg0);
+void Stg_near_mode1_action_wait(StgRec *arg0);
+void Stg_near_mode1_turn_home(StgRec *arg0);
+void Stg_near_mode1_blocked_wait(StgRec *arg0);
+void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 D_80131204[];
 void Stg_near_mode2_run(StgRec *arg0);
-void func_8010E0A4(StgRec *arg0);
+void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_80131230[][16];
 extern u8 D_80131220[];
-void func_8010E0D8(StgRec *arg0);
+void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
-void func_8010E570(StgRec *arg0);
-void func_8010E618(StgRec *arg0);
+void Stg_near_mode2_turn_around(StgRec *arg0);
+void Stg_near_mode2_blocked_wait(StgRec *arg0);
 extern u32 D_80131260[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
@@ -428,7 +428,7 @@ void func_80115DD8(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
 void func_80116768(StgRec *arg0);
-void func_801168A0(StgRec *arg0);
+void Stg_leash_obj_release(StgRec *arg0);
 void func_8011699C(StgRec *arg0);
 extern u32 D_801317FC[];
 void func_801169F0(ObjHdr *arg0);
@@ -619,7 +619,7 @@ void func_8011B8F0(StgRec *arg0);
 void func_8011C9B0(StgRec *);
 s32 func_8011D0E8(StgRec *, s32, s32);
 void func_8011BCF4(StgRec *arg0);
-void func_8011CC64(StgRec *);
+void St05_step_ground_wave(StgRec *);
 void func_8011BF0C(StgRec *arg0);
 extern u32 D_80131A5C[];
 void func_8011DDF8(ObjHdr *h);
@@ -994,11 +994,11 @@ void func_8012B680(StgRec *obj) {
     pl->f448 = 0;
 }
 
-/* Walks the Ent6 list of the stage entry r->f0F up to x == 0: the first entry whose band (n * 64 around the player's midpoint on the other axis) holds the player and
- * whose edge lies between the player's two positions (a * b < 0 or a == 0) is the hit. The hit is the next one (f0C == i) -> f0C = i + 1 and 3 (a further entry) or 2 (the
- * last), else 1. */
+/* Walks the Ent6 line list of stage entry r->f0F up to x == 0: the first line whose band (n * 64 around the player's midpoint) holds
+ * the player and which lies between pl->pos2 and r->pos is the hit. Returns 0 for no hit, 1 when it is not the next gate f0C, else
+ * f0C++ and 3 (more gates follow) or 2 (the last). func_8012BF74 switches on the result. */
 #ifdef NON_MATCHING
-u8 func_8012B788(StgRec *r) {
+u8 St05_test_gate_crossed(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     Ent6 *e = PS1_P(Ent6, D_801379E4[(s8)r->f0F].list);
     StgPos *pos = &r->pos;
@@ -1034,7 +1034,7 @@ u8 func_8012B788(StgRec *r) {
     return e[1].x != 0 ? 3 : 2;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B788);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", St05_test_gate_crossed);
 #endif
 
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
@@ -1062,14 +1062,14 @@ extern StgCountRec D_800C1BA0[];
 
 void func_8005C224(s32 value);
 
-/* Reads the signed entry index and its count/row tables, then sends one value
- * to func_8005C224. At count 3 it uses the record word and squared distance.
- * The value purpose and caller state are unknown, so func_ and D_ names stay.
+/* Sets the number a message prints (func_8005C224 -> D_80098AF4) for entry f0F: D_801379E4[f0F].f18[count] with count =
+ * D_800C1BA0[f0F].count, or at count 3 f18[3] plus a squared term of the time left. Called by the message steps
+ * (St05_step_message_35 and its siblings) before they start their message.
  * FUNCTIONAL: this C was MATCHING through the extern D_800C1BA0, which starts 8 bytes into a Row16 element of D_800C1B98 (D8, refused);
  * the honest read D_800C1B94[index * 3].zero matched but indexes past Rec16[15] for the bytes the asm accepts (UBSan, functest indices
- * -128..127). Kept as the PC body, the PS1 build is INCLUDE_ASM; the functest st05_func_8012B948 is the equivalence proof. */
+ * -128..127). Kept as the PC body, the PS1 build is INCLUDE_ASM; the functest st05_St05_set_message_value_by_count is the equivalence proof. */
 #ifdef NON_MATCHING
-void func_8012B948(StgRec *rec) {
+void St05_set_message_value_by_count(StgRec *rec) {
     /* NEEDED: original unused sp+0x10..0x17, shared in the original asm of
      * sibling st03 func_80110148 (0x20 frame, ra at 0x18). Without it: four frame
      * instructions differ (204/204 B, score 26 before relocation display noise). */
@@ -1086,7 +1086,7 @@ void func_8012B948(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B948);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", St05_set_message_value_by_count);
 #endif
 
 /* The same 15 sixteen-byte records as Rec16 (D_800C1B94), seen from the halfwords at +4 (D_800C1B98 = D_800C1B94 + 4): the original keeps this second symbol in a register. */

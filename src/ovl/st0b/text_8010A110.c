@@ -196,32 +196,32 @@ void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_8011B1F0[];
 void Stg_near_mode1_run(StgRec *arg0);
-void func_80107858(StgRec *arg0);
+void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_8011B25C[][16];
 extern u8 D_8011B21C[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_8011B27C[];
-void func_801078B0(StgRec *arg0);
+void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void func_80107A14(StgRec *arg0);
+void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
-void func_80107B20(StgRec *arg0);
-void func_80107B9C(StgRec *arg0);
-void func_80107C18(StgRec *arg0);
-void func_80107C7C(StgRec *arg0);
-void func_80107D64(StgRec *arg0);
-void func_80107E20(StgRec *arg0);
-void func_80107EC4(StgRec *arg0);
+void Stg_near_mode1_turn_around(StgRec *arg0);
+void Stg_near_mode1_leg_end_turn(StgRec *arg0);
+void Stg_near_mode1_action_start(StgRec *arg0);
+void Stg_near_mode1_action_wait(StgRec *arg0);
+void Stg_near_mode1_turn_home(StgRec *arg0);
+void Stg_near_mode1_blocked_wait(StgRec *arg0);
+void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 D_8011B28C[];
 void Stg_near_mode2_run(StgRec *arg0);
-void func_80107F44(StgRec *arg0);
+void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_8011B2B8[][16];
 extern u8 D_8011B2A8[];
-void func_80107F78(StgRec *arg0);
+void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
-void func_80108410(StgRec *arg0);
-void func_801084B8(StgRec *arg0);
+void Stg_near_mode2_turn_around(StgRec *arg0);
+void Stg_near_mode2_blocked_wait(StgRec *arg0);
 extern u32 D_8011B2E8[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
@@ -3626,7 +3626,7 @@ extern s16 D_800B5206[];
 /* Updates an object that a hit can launch along the player's heading.
  * Steps clamped velocity and flashes the colour while active. On a hit
  * or expiry, starts the effect and releases the record.
- * Same body as st00's func_8010F9F4 (tools/families.py). */
+ * Same body as st00's Stg_step_launched_object_blink_out (tools/families.py). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_80110EDC(StgRec *rec) {
     s32 frame_pad[4]; /* unused: the original's frame has these 16 bytes */
@@ -5900,7 +5900,7 @@ void func_80115530(StgRec *rec) {
     } while (i < 0x10U);
 }
 
-void func_80115780(StgRec *arg0, s32 arg1, s8 arg2);
+void Stg_draw_slot_pair_spiral(StgRec *arg0, s32 arg1, s8 arg2);
 extern s32 D_8011BE30[];
 extern s32 D_8011BE40[];
 
@@ -5916,15 +5916,15 @@ PS1_LAYOUT(Stg115570Slot, 2);
  * while < 0x40; copies the x/y/z halfwords of t's pos to +0x1C/+0x1E/+0x20, then x += (rsin(a) *
  * k) >> 12, z += (rcos(a) * k) >> 12 with a = (rot.y + 0x800) & 0xFFF and k = D_8011BE30[f0D],
  * and y -= D_8011BE40[f0D]. For six byte-pair slots from +0x28: a slot with mask 0x01 of its
- * first byte set calls func_80115780(rec, a, step), step++ and wraps to 0 at 0x19; an unset slot
+ * first byte set calls Stg_draw_slot_pair_spiral(rec, a, step), step++ and wraps to 0 at 0x19; an unset slot
  * i gets that mask set when i < (signed f0F >> 2). */
 void func_80115570(StgRec *rec) {
     StgMove *t;
     Stg115570Slot *base;
     s32 k;
     u32 i;
-    s8 f0F;
-    s8 d;
+    s8 f0F; /* NEEDED: s8; as s32, 23 differing lines, 496 -> 492 B. */
+    s32 d;
 
     t = (StgMove *)func_80036294(rec->f0C);
     base = (Stg115570Slot *)((u8 *)rec + 0x28); /* PS1-layout */
@@ -5954,7 +5954,7 @@ void func_80115570(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x1E) -= D_8011BE40[rec->f0D]; /* PS1-layout */
     for (i = 0; i < 6; i++) {
         if (base[i].flags & 1) {
-            func_80115780(rec, ((u16)t->rot.y + 0x800) & 0xFFF, base[i].step);
+            Stg_draw_slot_pair_spiral(rec, ((u16)t->rot.y + 0x800) & 0xFFF, base[i].step);
             base[i].step += 1;
             if (base[i].step >= 0x19) {
                 base[i].step = 0;
@@ -5991,8 +5991,8 @@ static void Stg115780_fill(u32 *packet, u16 x, u16 y, u16 z, s32 w6) {
 /* Draws two packets for slot `slot` of the record, a = (angle + 16 * step + 0x400) & 0xFFF and k = 15 * step. The first is at
  * (f1C + (rsin(a) * k >> 12), f1E - (step < 0x11 ? rsin((step << 7) & 0xFFF) * 40 >> 12 : 0), f20 + (rcos(a) * k >> 12));
  * the second has the angle (a - 0x800 - 32 * step) & 0xFFF, k as a halfword and the same y. FUNCTIONAL, functest
- * st0b_func_80115780; 145 differing lines, 408 B against 620 (docs/hard-m7-stageasm2.md). */
-void func_80115780(StgRec *rec, s32 angle, s8 slot) {
+ * st0b_Stg_draw_slot_pair_spiral; 145 differing lines, 408 B against 620 (docs/hard-m7-stageasm2.md). */
+void Stg_draw_slot_pair_spiral(StgRec *rec, s32 angle, s8 slot) {
     s32 step = slot;
     s32 k = step * 15;
     s32 a = (angle + step * 16 + 0x400) & 0xFFF;
@@ -6017,7 +6017,7 @@ void func_80115780(StgRec *rec, s32 angle, s8 slot) {
     Stg115780_fill(packet, x, y, z, D_8011BE38[rec->f0D] - step * 2);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115780);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_draw_slot_pair_spiral);
 #endif
 
 extern u32 D_8011BE60[];
@@ -6027,13 +6027,13 @@ void func_801159EC(StgRec *obj) {
     PS1_FN(StgFn, D_8011BE60[obj->f08])(obj);
 }
 
-void func_80115BCC(StgRec *, s32, s8);
+void Stg_draw_slot_pair_spread(StgRec *, s32, s8);
 
 /* Looks up t = func_80036294(f0C); with mask 0x01 of its first byte clear: f08++ and return.
  * Otherwise f0F (signed) += 1 while < 0x40; copies the x/y/z halfwords of t's pos to
  * +0x1C/+0x1E/+0x20, then x += (rsin(a) * 0x1F4) >> 12, z += (rcos(a) * 0x1F4) >> 12 with a =
  * rot.y & 0xFFF, and y -= 0x60. For six byte-pair slots from +0x28: a slot with mask 0x01 of its
- * first byte set calls func_80115BCC(rec, a, step), step++ and wraps to 0 at 0xD; an unset slot
+ * first byte set calls Stg_draw_slot_pair_spread(rec, a, step), step++ and wraps to 0 at 0xD; an unset slot
  * i gets that mask set when i < (signed f0F >> 1). */
 void func_80115A28(StgRec *rec) {
     StgMove *t;
@@ -6061,7 +6061,7 @@ void func_80115A28(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x1E) -= 0x60; /* PS1-layout */
     do {
         if (base[i].flags & 1) {
-            func_80115BCC(rec, (u16)t->rot.y & 0xFFF, base[i].step);
+            Stg_draw_slot_pair_spread(rec, (u16)t->rot.y & 0xFFF, base[i].step);
             base[i].step += 1;
             if (base[i].step >= 0xD) {
                 base[i].step = 0;
@@ -6077,9 +6077,9 @@ void func_80115A28(StgRec *rec) {
 /* Draws two packets for slot `slot` of the record at the angle angle (as a signed halfword), k = 30 * step: the first is at
  * (f1C + (rsin(angle) * k >> 12) + (rsin(a) * 100 >> 12), f1E + 4 * step, f20 + (rcos(angle) * k >> 12) + (rcos(a) * 100 >> 12))
  * with a = (angle + 0x400) & 0xFFF, the second has the angle (a - 0x800) & 0xFFF in place of a and the same y. Word 6 of both is
- * 0x80 - 4 * step. Like func_80115780 the asm builds word 4 from the stack vector's word, whose high half (sp+0x16) is never
- * written; this form stores 0 there. FUNCTIONAL, functest st0b_func_80115BCC; 118 differing lines, 484 B against 660 (docs/hard-m7-stageasm2.md). */
-void func_80115BCC(StgRec *rec, s32 angle, s8 slot) {
+ * 0x80 - 4 * step. Like Stg_draw_slot_pair_spiral the asm builds word 4 from the stack vector's word, whose high half (sp+0x16) is never
+ * written; this form stores 0 there. FUNCTIONAL, functest st0b_Stg_draw_slot_pair_spread; 118 differing lines, 484 B against 660 (docs/hard-m7-stageasm2.md). */
+void Stg_draw_slot_pair_spread(StgRec *rec, s32 angle, s8 slot) {
     s32 step = slot;
     s32 ang = (s16)angle;
     s32 a = (angle + 0x400) & 0xFFF;
@@ -6104,7 +6104,7 @@ void func_80115BCC(StgRec *rec, s32 angle, s8 slot) {
     Stg115780_fill(packet, x, y, z, 0x80 - step * 4);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115BCC);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_draw_slot_pair_spread);
 #endif
 
 extern u32 D_8011BE6C[];

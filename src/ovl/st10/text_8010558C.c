@@ -61,7 +61,7 @@ void func_80100BD4(StgRec *arg0);
 void func_80100E38(StgHdlRec *arg0);
 void func_80100E60(StgHdlRec *arg0);
 void func_80101178(StgHdlRec *arg0);
-void func_80101794(u8 *arg0);
+void Stg_actor_shadow_release(u8 *arg0);
 extern u32 D_80114424[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
@@ -76,32 +76,32 @@ void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_801144A4[];
 void Stg_near_mode1_run(StgRec *arg0);
-void func_801028F0(StgRec *arg0);
+void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_80114510[][16];
 extern u8 D_801144D0[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_80114530[];
-void func_80102948(StgRec *arg0);
+void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void func_80102AAC(StgRec *arg0);
+void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
-void func_80102BB8(StgRec *arg0);
-void func_80102C34(StgRec *arg0);
-void func_80102CB0(StgRec *arg0);
-void func_80102D14(StgRec *arg0);
-void func_80102DFC(StgRec *arg0);
-void func_80102EB8(StgRec *arg0);
-void func_80102F5C(StgRec *arg0);
+void Stg_near_mode1_turn_around(StgRec *arg0);
+void Stg_near_mode1_leg_end_turn(StgRec *arg0);
+void Stg_near_mode1_action_start(StgRec *arg0);
+void Stg_near_mode1_action_wait(StgRec *arg0);
+void Stg_near_mode1_turn_home(StgRec *arg0);
+void Stg_near_mode1_blocked_wait(StgRec *arg0);
+void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 D_80114540[];
 void Stg_near_mode2_run(StgRec *arg0);
-void func_80102FDC(StgRec *arg0);
+void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_8011456C[][16];
 extern u8 D_8011455C[];
-void func_80103010(StgRec *arg0);
+void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
-void func_801034A8(StgRec *arg0);
-void func_80103550(StgRec *arg0);
+void Stg_near_mode2_turn_around(StgRec *arg0);
+void Stg_near_mode2_blocked_wait(StgRec *arg0);
 extern u32 D_8011459C[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
@@ -1562,7 +1562,7 @@ void Stg_effect_bind_pos(void *, void *);
 static __inline__ void Stg_copy_position(StgPos *dst, const SVECTOR *src) {
     memcpy(dst, src, sizeof(*dst));
 }
-void func_801080E8(StgRec *rec) {
+void Stg_launch_from_third_point(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != NULL) {
@@ -1589,7 +1589,7 @@ void func_801080E8(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801080E8);
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", Stg_launch_from_third_point);
 #endif
 
 void Stg_step_angle_away(StgRec *, s16, s16);
@@ -1820,8 +1820,9 @@ reset_state:
     func_80108834(obj);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
-void func_80108814(StgRec *rec) {
+/* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void Stg_leash_obj_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 

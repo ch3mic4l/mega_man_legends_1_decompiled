@@ -364,7 +364,7 @@ void func_8003697C(void);
 void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80042314(u8 *);
-s32 func_8010EB40(void);
+s32 Stg_spawn_woods_boss(void);
 void func_8003187C(u8 *);
 extern u8 D_80098788;
 extern s8 D_800A395C;
@@ -425,7 +425,7 @@ void Stg_finish_woods_entry_scene(StgRec *scene) {
         } else {
             Camera_reset_behind_player();
         }
-        func_8010EB40();
+        Stg_spawn_woods_boss();
         func_8003187C(PS1_P(u8, scene->f24));
         func_80053A08(0, 0xA);
         scene->f05 = scene->f05 + 1;
@@ -738,7 +738,7 @@ void func_801015D4(StgRec *r) {
 }
 
 s32 Stg_draw_woods_scene_fade(s32 arg0);
-s32 func_80101A78(s32 arg0);
+s32 Stg_step_woods_scene_height(s32 direction);
 extern s8 D_8011B604;
 
 /* Places the three scene actors and steps the fade and timed height cues.
@@ -771,7 +771,7 @@ void Stg_step_woods_fade_scene_cue(StgRec *scene) {
         StgRec *actor;
 
         Stg_draw_woods_scene_fade(1);
-        if (func_80101A78(0) != 0) {
+        if (Stg_step_woods_scene_height(0) != 0) {
             scene->f06++;
         }
         height = (u16)D_8011B5FC - 0x54;
@@ -800,7 +800,7 @@ void Stg_step_woods_fade_scene_cue(StgRec *scene) {
         StgRec *actor;
 
         Stg_draw_woods_scene_fade(1);
-        if (func_80101A78(1) != 0) {
+        if (Stg_step_woods_scene_height(1) != 0) {
             scene->f06++;
         }
         height = (u16)D_8011B5FC; /* (u16): D_8011B5FC is s16 and the original reads it with lhu; without the cast one line differs (formlint) */
@@ -945,11 +945,11 @@ void func_801019B0(StgRec *r) {
     }
 }
 
-/* Steps D_8011B5FC by the speed D_8011B600 and returns 1 when done, else 0. With direction 0 it picks the speed from D_8011B5FC (0 at -1 or more, 2 down to -0x3C,
- * 4 down to -0xB4, 6 down to -0x168, else unchanged) and adds it while it is above 0, otherwise it sets D_8011B5FC to -1 and returns 1. With a non-zero
- * direction it picks 6, 4 or 2 by thresholds (-0x169, -0xB5, -0x3D and 0 as upper bounds) and subtracts it while D_8011B5FC is -0x258 or more, else returns 1. */
-s32 func_80101A78(s32 direction) {
-    s32 ret = 0;
+/* Raise or lower the linked actors during the Woods fade scene.
+ * The current height selects the speed. Return 1 when the height reaches
+ * the end of the chosen movement. */
+s32 Stg_step_woods_scene_height(s32 direction) {
+    s32 finished = 0;
 
     if (direction == 0) {
         if (D_8011B5FC >= -1) {
@@ -965,9 +965,9 @@ s32 func_80101A78(s32 direction) {
             D_8011B5FC = (u16) D_8011B5FC + D_8011B600;
         } else {
             D_8011B5FC = -1;
-            ret = 1;
+            finished = 1;
         }
-        return ret;
+        return finished;
     }
     if (D_8011B5FC < -0x169) {
         D_8011B600 = 6;
@@ -981,9 +981,9 @@ s32 func_80101A78(s32 direction) {
     if (D_8011B5FC >= -0x258) {
         D_8011B5FC -= D_8011B600;
     } else {
-        ret = 1;
+        finished = 1;
     }
-    return ret;
+    return finished;
 }
 
 #include "psyq/libgpu.h"
@@ -1199,8 +1199,9 @@ void Stg_actor_shadow_step(u8 *object) {
 }
 
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
-void func_80102204(u8 *rec) {
+/* State 2 of the shadow actor's table (slot 1 Stg_actor_shadow_step): the release.
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void Stg_actor_shadow_release(u8 *rec) {
     func_80031824(rec);
 }
 

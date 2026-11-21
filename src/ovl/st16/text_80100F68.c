@@ -738,7 +738,7 @@ void func_8010225C(ObjHdr *h) {
 }
 
 void func_80031988(u8 *arg0);
-/* The same function as st02's func_801048C0 (identical asm: tools/families.py). */
+/* The same function as st02's StgFx_step_radial_fall (identical asm: tools/families.py). */
 /* Integrates radial speed with acceleration -0x147A, frees a
  * negative-radius effect, or rotates its radial position about the parent. Other overlay copies defer
  * the family rename. */
@@ -931,7 +931,7 @@ typedef struct {
 } StgFxFrame;
 extern StgFxFrame D_80103C80[4];
 /* Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle.
- * The same function as st02's func_80104D88 (identical asm: tools/families.py). */
+ * The same function as st02's StgFx_step_attached_sprite (identical asm: tools/families.py). */
 /* Rotates the local offset about the parent heading and advances
  * the four-frame sprite cycle. */
 void StgFx_step_attached_sprite(StgRec *r) {
@@ -981,7 +981,7 @@ void func_801028C8(StgRec *r) {
 }
 
 extern s32 D_80103C90[];
-/* Step of an effect record that fades out (the same code as st00's func_801181E4; the table here is D_80103C90): counts f0F up; at 8 frees the record (func_80031988),
+/* Step of an effect record that fades out (the same code as st00's StgFx_step_growing_fade; the table here is D_80103C90): counts f0F up; at 8 frees the record (func_80031988),
  * otherwise loads f18 from the table indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by func_8010299C. Argument: the effect record. No return value. */
 /* Steps the eight-tick tint table, grows f24 to at most 0x120 and
  * frees the effect at tick eight. */

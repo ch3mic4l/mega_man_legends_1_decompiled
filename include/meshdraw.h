@@ -5,7 +5,7 @@
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 
-/* The mesh drawing functions of src/main/game_8001F23C.c (func_80027BE0, func_80027D94 and their caller func_8002786C) and the layout of a part's mesh,
+/* The mesh drawing functions of src/main/game_800203A8.c (Mesh_draw_gouraud_tris, Mesh_draw_gouraud_quads and their caller func_8002786C) and the layout of a part's mesh,
  * shared by the definitions and the tests (src/pc/functest/): a declaration of a function in another file equals its definition (cross-file rule). */
 
 /* The mesh of one part (the word at scratchpad 0xE8 points at it): the counts of its triangles and quads, the addresses of the two record lists and of the
@@ -33,8 +33,8 @@ PS1_LAYOUT(MeshHdr, 0x10);
 PS1_LAYOUT(MeshTriRec, 0x44);
 PS1_LAYOUT(MeshQuadRec, 0x54);
 
-void func_80027BE0(MeshHdr *mesh, u32 *ot, u32 *verts);
-void func_80027D94(MeshHdr *mesh, u32 *ot, u32 *verts);
+void Mesh_draw_gouraud_tris(MeshHdr *mesh, u32 *ot, u32 *verts);
+void Mesh_draw_gouraud_quads(MeshHdr *mesh, u32 *ot, u32 *verts);
 void func_8002786C(u8 *pl, u32 *ot);
 
 #endif

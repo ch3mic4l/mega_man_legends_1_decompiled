@@ -569,20 +569,19 @@ void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
 
-/* Switch on f05. Case 0 calls func_8002EE90(0x56, 0x80), func_8003697C() and Cd_enqueue_2(0, 1,
- * 0), then f05 += 1. Case 1, when D_800C356C is 2, calls func_80042314(D_800B51B0), sets
- * D_800A395C to 1, calls func_80039820() and func_8001D974(), clears f00 and does D_800C356C += 1. */
-void func_80101034(StgRec *rec) {
+/* Start the Boat Shop repair exit. Once the stage request reaches phase 2, hand back player control,
+ * end the scene record and advance the request to phase 3. */
+void Stg_finish_boat_shop_repair(StgRec *scene) {
     s8 *phase_ptr;
-    u32 state;
+    u32 step;
 
-    state = rec->f05;
-    switch (state) {
+    step = scene->f05;
+    switch (step) {
     case 0:
         func_8002EE90(0x56, 0x80);
         func_8003697C();
         Cd_enqueue_2(0, 1, 0);
-        rec->f05++;
+        scene->f05++;
         break;
     case 1:
         phase_ptr = &D_800C356C;
@@ -591,7 +590,7 @@ void func_80101034(StgRec *rec) {
             D_800A395C = 1;
             func_80039820();
             func_8001D974();
-            rec->f00 = 0;
+            scene->f00 = 0;
             (*phase_ptr)++;
         }
         break;

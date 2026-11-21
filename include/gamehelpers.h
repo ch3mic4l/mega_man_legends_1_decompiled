@@ -47,8 +47,8 @@ void Player_resume_sounds(u8 *player);
 void Map_view_reset(void);
 void Map_view_update(void);
 
-/* The message-window helpers (src/main/game_800485E4.c, game_8005ECE0.c and game_8006259C.c; Moji_work_stop_all is C in the first, func_80061E0C asm in the second, Screen_fx_start C in the third, func_8005382C asm in the first): Moji_work_stop_all closes the message windows, func_8005382C (declared where it is defined) starts the text
- * request `text` (a PS1 address of message data) in a slot, Screen_fx_start (slot, preset and mode) is called by the START screen's first step with (0, 0x20006), func_80061E0C with nothing */
+/* The message-window helpers (src/main/game_800485E4.c, game_8005ECE0.c and game_8006259C.c; Moji_work_stop_all is C in the first, Start_status_strip_draw asm in the second, Screen_fx_start C in the third, func_8005382C asm in the first): Moji_work_stop_all closes the message windows, func_8005382C (declared where it is defined) starts the text
+ * request `text` (a PS1 address of message data) in a slot, Screen_fx_start (slot, preset and mode) is called by the START screen's first step with (0, 0x20006), Start_status_strip_draw with nothing */
 void Moji_work_stop_all(void);
 void Screen_fx_start(s32 slot, s32 preset_mode);
 void Buster_sort_parts_by_stat1(u8 *unused); /* the siblings of Buster_sort_parts_by_stat4 sorting by the row byte +4, +5, +6 (game_8005ECE0.c; the argument is not used) */
@@ -100,13 +100,13 @@ PS1_LAYOUT(FxItemEntry, 16);
 void Fx_strip_draw(EffectRec *rec);
 /* The screen-effect handler of the item grid (kind 1 of D_8008DD64; src/main/game_80064060.c, FUNCTIONAL): draws the item table `rec->word` points at. */
 void Fx_grid_draw(EffectRec *rec);
-void func_80061E0C(void);
-/* The number drawer func_80061E0C calls (src/main/game_8005ECE0.c, asm): writes up to `flags & 0xFF` digit sprites of `value` (a 5-word primitive each: the digit i from the left at
+void Start_status_strip_draw(void);
+/* The number drawer Start_status_strip_draw calls (src/main/game_8005ECE0.c, asm): writes up to `flags & 0xFF` digit sprites of `value` (a 5-word primitive each: the digit i from the left at
  * `xy` + 7 * i, y in the high halfword) into the primitive chain at the PS1 address `prim` and returns the PS1 address after the last one; flag bit 0x100 skips leading zeros, 0x200
  * also the last digit of a zero */
-u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags);
-/* The second digit drawer (src/main/game_8005ECE0.c, asm): same arguments and result as func_80062028; func_80062118 calls it for the two status numbers */
-u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags);
+u32 Start_strip_digits_draw(u32 prim, u32 xy, s32 value, s32 flags);
+/* The second digit drawer (src/main/game_8005ECE0.c, asm): same arguments and result as Start_strip_digits_draw; func_80062118 calls it for the two status numbers */
+u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags);
 
 /* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; Title_continue_step and func_8005EC34 call it */
 void func_80062368(void);
@@ -119,7 +119,7 @@ typedef s32 StateStepFn(u32 *state_word);
 StateStepFn Start_select_main_step;
 StateStepFn func_80060618; /* the START-DOWN step (src/main/game_8005ECE0.c, FUNCTIONAL; test src/pc/functest/func_80060618.c) */
 
-/* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */
+/* The type of the stage-load step routines (the tables Fade_task_handlers and D_800821BC, called through PS1_FN) */
 typedef void ModeFn(void);
 
 /* Three loading-screen steps (entries 4, 5 and 8 of D_800821BC; src/main/game_80017618.c; Load_screen_close_ring FUNCTIONAL, Load_screen_bands_close FAKEMATCH, Load_screen_end_step MATCHING; their tests include this header and compare the types) */
@@ -139,7 +139,7 @@ u32 Tile_split_quad(void);
 void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
 
 /* Runs a model block of the form [header, n words, pairs...] (src/main/game_8001F23C.c; an entry of the ModelFn table D_80089890, depth is unused): Scene_view_draw runs the one at SCENE_MODEL_BLOCK */
-void func_80024E94(u8 *data, s32 depth);
+void Model_draw_block_mode1(u8 *data, s32 depth);
 
 /* Draws one jointed model record (src/main/game_8001F23C.c, FUNCTIONAL); the SUPPORT screen's Support_draw_models hands it each of its two command buffers */
 void Model_draw_jointed(u8 *obj);

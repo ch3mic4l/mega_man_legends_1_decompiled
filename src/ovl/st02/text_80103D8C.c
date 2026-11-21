@@ -15,8 +15,8 @@
 #include "stage_id.h"
 void func_80105250(StgRec *);
 void func_80104F9C(StgRec *);
-void func_80104F1C(StgRec *);
-void func_801048C0(StgRec *);
+void StgFx_step_growing_fade(StgRec *);
+void StgFx_step_radial_fall(StgRec *);
 void func_80104264(StgRec *);
 void func_801042A0(StgRec *emitter);
 void func_80104184(StgRec *);
@@ -137,14 +137,14 @@ void func_80102ED4(StgRec *r);
 void func_80102F14(StgRec *arg0);
 extern u32 D_801076FC[];
 void func_80102F1C(StgRec *arg0);
-void func_80102F58(StgRec *arg0);
-void func_80102FA4(StgRec *arg0);
-void func_80102FF0(StgRec *arg0);
+void Stg_start_animation_12(StgRec *arg0);
+void Stg_start_animation_13(StgRec *arg0);
+void Stg_start_animation_14(StgRec *arg0);
 void func_8010303C(StgRec *arg0);
 void func_80103088(StgRec *arg0);
-void func_801030D4(StgRec *arg0);
-void func_80103120(StgRec *arg0);
-void func_8010316C(StgRec *arg0);
+void Stg_start_animation_17(StgRec *arg0);
+void Stg_start_animation_18(StgRec *arg0);
+void Stg_start_animation_19(StgRec *arg0);
 void func_801031B8(StgRec *arg0);
 void func_801031F8(StgRec *arg0);
 void func_80103230(StgRec *arg0);
@@ -171,10 +171,10 @@ void func_801039CC(StgRec *arg0);
 void func_80103A74(StgRec *arg0);
 extern u32 D_801079A0[];
 void func_80103A7C(StgRec *arg0);
-void func_80103AB8(StgRec *arg0);
-void func_80103B04(StgRec *arg0);
+void Stg_start_animation_5(StgRec *arg0);
+void Stg_start_animation_6(StgRec *arg0);
 void func_80103B50(StgRec *arg0);
-void func_80103B9C(StgRec *arg0);
+void Stg_start_animation_8(StgRec *arg0);
 void func_80103BE8(StgRec *h);
 void func_80103C28(StgRec *arg0);
 void func_80103C58(StgRec *arg0);
@@ -271,9 +271,9 @@ void func_80103F08(StgRec *rec) {
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80030150(s32 *fix, s16 *pos);
 
-/* First motion phase selected by D_80107AAC: starts sequence 1, waits 30 ticks,
- * then selects phase 1. Updates the sequence and converts fixed position to halfwords; object identity is unknown. */
-void func_80103F5C(StgRec *rec) {
+/* D_80107AAC[0]. Start motion sequence 1 and switch to phase 1 after 30 ticks.
+ * Update the halfword position from the fixed-point coordinates. */
+void Stg_step_flight_motion_sequence_1(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 1, 0);
         rec->f0C = 0;
@@ -289,9 +289,9 @@ void func_80103F5C(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
-/* Second motion phase selected by D_80107AAC: starts sequence 2 and returns to phase 0
- * at frame 0x47. Updates the sequence and position; object identity is unknown. */
-void func_80103FEC(StgRec *rec) {
+/* D_80107AAC[1]. Start motion sequence 2 and return to phase 0 at frame 0x47.
+ * Update the halfword position from the fixed-point coordinates. */
+void Stg_step_flight_motion_sequence_2(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 2, 0);
         rec->state++;
@@ -305,9 +305,9 @@ void func_80103FEC(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
-/* Motion phase selected by D_80107AAC: converts position, starts sequence 3 once,
- * then updates it through func_80032488. The object identity is unknown. */
-void func_80104070(StgRec *rec) {
+/* D_80107AAC[2]. Convert the fixed-point position and start motion sequence 3
+ * on entry. Advance the sequence on subsequent ticks. */
+void Stg_step_flight_motion_sequence_3(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 3, 0);
@@ -608,11 +608,11 @@ void Stg_glow_update(ObjHdr *header) {
  * (rcos(pos2.x) * pos2.y >> 12, rsin(pos2.x) * pos2.y >> 12, 0), rotates it by RotMatrixY(pos2.z)
  * / ApplyMatrixSV, and sets the halfwords f1C, f1E, f20 to the same fields of the record whose
  * address is in f28 plus the rotated x, y, z. */
-/* Proposed name: Stg_fx_orbit_step (copies outside pool). */
-void func_801048C0(StgRec *rec) {
+/* The stage copy of st16 StgFx_step_radial_fall: radial motion under acceleration. */
+void StgFx_step_radial_fall(StgRec *rec) {
     StgMove *motion = (StgMove *)rec;
     StgFx *fx = (StgFx *)rec;
-    s32 yaw_matrix[8]; /* the MATRIX, built by word stores like func_80104FF8's */
+    s32 yaw_matrix[8]; /* the MATRIX, built by word stores like StgFx_spawn_sprite_pair's */
     SVECTOR local_offset;
     SVECTOR world_offset;
     s32 radial_velocity;
@@ -658,14 +658,15 @@ void func_80104A04(StgRec *rec) {
         rec->f00 |= 2;
         rec->f08++;
     }
-    func_801048C0(rec);
+    StgFx_step_radial_fall(rec);
 }
 
 extern s8 Game_stage;
 
-/* Initializes the kind-6 trail source: stage-selected texture, grey colour, frame and
- * motion accumulators. Called by func_80104CCC; proposed name: Stg_fx_trail_init (copies outside pool). */
-void func_80104A4C(StgFx *fx) {
+/* The stage copy of st16 StgFx_init_particle_emitter: sets up the emitter sprite.
+ * Initializes the kind-6 trail source: stage-selected texture, grey colour, frame and
+ * motion accumulators. Called by func_80104CCC. */
+void StgFx_init_particle_emitter(StgFx *fx) {
     fx->f0E = 0;
     fx->kind |= 2;
     if (Game_stage == STAGE_FLUTTER_FLIGHT) {
@@ -754,7 +755,7 @@ void func_80104AB8(StgFx *fx) {
 void func_80104CCC(StgRec *rec) {
     if (rec->f0D == 0) {
         if (rec->f08 == 0) {
-            func_80104A4C((StgFx *)rec);
+            StgFx_init_particle_emitter((StgFx *)rec);
         }
         func_80104AB8((StgFx *)rec);
         return;
@@ -762,9 +763,9 @@ void func_80104CCC(StgRec *rec) {
     func_80104A04(rec);
 }
 
-/* Initializes stage-selected texture, grey colour and frame zero for func_80104EC8.
- * Proposed name: Stg_fx_parent_sprite_init (copies outside pool). */
-void func_80104D30(StgFx *fx) {
+/* The stage copy of st16 StgFx_init_attached_sprite: sets up the attached sprite.
+ * Initializes stage-selected texture, grey colour and frame zero for func_80104EC8. */
+void StgFx_init_attached_sprite(StgFx *fx) {
     fx->kind |= 2;
     if (Game_stage == STAGE_FLUTTER_FLIGHT) {
         fx->f14 = 0x3CC80027;
@@ -776,7 +777,7 @@ void func_80104D30(StgFx *fx) {
     fx->f08++;
 }
 
-/* One frame of the 4-entry sprite table at Stg_fx_parent_sprite_frames (4 bytes each, PS1-layout), as func_80104D88 copies it into the effect: two bytes and a halfword. */
+/* One frame of the 4-entry sprite table at Stg_fx_parent_sprite_frames (4 bytes each, PS1-layout), as StgFx_step_attached_sprite copies it into the effect: two bytes and a halfword. */
 typedef struct {
     u8 f0;
     u8 f1;
@@ -785,10 +786,11 @@ typedef struct {
 PS1_LAYOUT(StgFxFrame, 4);
 extern StgFxFrame Stg_fx_parent_sprite_frames[4];
 
-/* Places a kind-6 sprite at its parent plus a yaw-rotated offset, then advances the
- * four-frame Stg_fx_parent_sprite_frames texture cycle. Proposed name: Stg_fx_parent_sprite_step (copies outside pool). */
-void func_80104D88(StgRec *rec) {
-    s32 yaw_matrix[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
+/* The stage copy of st16 StgFx_step_attached_sprite: follows the parent, four-frame cycle.
+ * Places a kind-6 sprite at its parent plus a yaw-rotated offset, then advances the
+ * four-frame Stg_fx_parent_sprite_frames texture cycle. */
+void StgFx_step_attached_sprite(StgRec *rec) {
+    s32 yaw_matrix[8]; /* the MATRIX, built by word stores: matching (see StgFx_spawn_sprite_pair) */
     SVECTOR local_offset;
     SVECTOR world_offset;
     StgMove *parent;
@@ -827,17 +829,18 @@ void func_80104D88(StgRec *rec) {
 void func_80104EC8(StgRec *rec) {
     if (rec->f0D == 0) {
         if (rec->f08 == 0) {
-            func_80104D30((StgFx *)rec);
+            StgFx_init_attached_sprite((StgFx *)rec);
         }
-        func_80104D88(rec);
+        StgFx_step_attached_sprite(rec);
     }
 }
 
 extern s32 D_80107AE4[];
 
-/* Advances a kind-6 child through D_80107AE4 colours, expands its size up to 0x120,
- * and releases it on frame 8. Proposed name: Stg_fx_expand_step (copies outside pool). */
-void func_80104F1C(StgRec *rec) {
+/* The stage copy of st16 StgFx_step_growing_fade: grows and fades the sprite.
+ * Advances a kind-6 child through D_80107AE4 colours, expands its size up to 0x120,
+ * and releases it on frame 8. */
+void StgFx_step_growing_fade(StgRec *rec) {
     s32 frame;
 
     ((StgFx *)rec)->f0F = ((StgFx *)rec)->f0F + 1;
@@ -853,14 +856,14 @@ void func_80104F1C(StgRec *rec) {
     }
 }
 
-/* Sets mask 0x02 once, then runs func_80104F1C on a kind-6 expanding child.
+/* Sets mask 0x02 once, then runs StgFx_step_growing_fade on a kind-6 expanding child.
  * Proposed name: Stg_fx_child_update; structurally equal orbit wrappers have different callees. */
 void func_80104F9C(StgRec *rec) {
     if (rec->f08 == 0) {
         rec->f00 |= 2;
         rec->f08++;
     }
-    func_80104F1C(rec);
+    StgFx_step_growing_fade(rec);
 }
 
 /* Advances byte f08 for the kind-6 source handled by func_801051EC.
@@ -876,8 +879,8 @@ void func_80104FE4(u8 *record) {
  * f14 = 0x3CC80027 (Game_stage 0x16) or 0x3C880026, f22 = 0xA0, f23 = 0x20, f18 = 0x2E808080, and
  * f1C, f1E, f20 = the rotated x, y, z plus the upper halves of that record's fix.x, fix.y, fix.z.
  * The first node has f0E = 0 and f24 = 0x90, the second f0E = 1 and f24 = 0x24. */
-/* Proposed name: Stg_fx_expand_spawn_pair (copies outside pool). */
-void func_80104FF8(StgRec *rec) {
+/* The stage copy of st16 StgFx_spawn_sprite_pair: spawns two parent-relative sprites. */
+void StgFx_spawn_sprite_pair(StgRec *rec) {
     s32 yaw_matrix[8]; /* the MATRIX, built by word stores: matching (a typed MATRIX with equivalent component stores changes 16 listing lines and grows the function by 20 bytes) */
     SVECTOR local_offset;
     SVECTOR world_offset;
@@ -953,7 +956,7 @@ void func_801051EC(StgRec *rec) {
         if (rec->f08 == 0) {
             func_80104FE4((u8 *)rec);
         }
-        func_80104FF8(rec);
+        StgFx_spawn_sprite_pair(rec);
         return;
     }
     func_80104F9C(rec);
@@ -1133,7 +1136,7 @@ void func_801056E8(ObjHdr *h) {
 /* Allocates a kind-7 effect by subtype: a parent gives yaw-rotated random x/z spread,
  * otherwise the coordinates are absolute. Returns NULL when full; proposed name: Stg_fx7_spawn (callers outside pool). */
 StgFx *func_80105724(u32 parent_address, s32 offset_x, s32 offset_y, s32 offset_z, u8 subtype) {
-    s32 yaw_matrix[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
+    s32 yaw_matrix[8]; /* the MATRIX, built by word stores: matching (see StgFx_spawn_sprite_pair) */
     SVECTOR local_offset;
     SVECTOR world_offset;
     StgMove *parent;
@@ -1183,8 +1186,9 @@ StgFx *func_80105724(u32 parent_address, s32 offset_x, s32 offset_y, s32 offset_
 }
 
 /* Allocates a kind-7 subtype-2 parent-following sprite, stores its offset and sets
- * mask 0x20. Returns NULL when full; proposed name: Stg_fx_follow_spawn (callers outside pool). */
-StgFx *func_80105884(s32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z) {
+ * mask 0x20. Stg_fx_follow_parent consumes the parent and offsets.
+ * Return NULL when the pool is full. */
+StgFx *Stg_fx_follow_spawn(s32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -1262,7 +1266,7 @@ void func_8002CA10(void *, s32, s32, s32);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: unused frame locals remain D5. The new fixture checks 801 assertions
  * in a bounded, non-overflowing motion domain; removing the pads differs 27 lines. */
-void func_80105AB8(ObjHdr *fx) {
+void St02_step_tumbling_arc_fx(ObjHdr *fx) {
     VECTOR scale;
     s32 padA[2]; /* unused frame local, see padB */
     MATRIX matrix;
@@ -1306,7 +1310,7 @@ void func_80105AB8(ObjHdr *fx) {
     func_8002CA10(&((StgFx *)fx)->f38, 0x1F4, 0x200, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105AB8);
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", St02_step_tumbling_arc_fx);
 #endif
 
 u8 *func_80031734(void);
@@ -1376,7 +1380,7 @@ void Stg_anim_start(StgRec *rec) {
     ((StgAnim *)rec)->f08 = 1;
 }
 
-void func_80105E60(StgRec *);
+void Stg_anim_palette_step(StgRec *);
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
  * Counts displayed ticks, advances an expired animation command and releases an ended
  * record, then steps its palette. Proposed name: Stg_anim_update (copies outside pool). */
@@ -1387,16 +1391,16 @@ void Stg_anim_update(StgRec *rec) {
             func_800319F4((u8 *)rec);
         }
     }
-    func_80105E60(rec);
+    Stg_anim_palette_step(rec);
 }
 
 extern u16 Stg_anim_palette_bases[], Stg_anim_palette_counts[], Stg_anim_palette_fades[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 
 /* Updates the script-selected palette in D_800AD168: interpolates RGB channels for a
- * fade, otherwise copies the previous image on tick zero. Called after animation stepping.
- * Proposed name: Stg_anim_palette_step (established family name; copies outside pool). */
-/* The record is viewed through rec at each use: a StgAnim *a local copy compiles the argument register differently (12 differing lines). */
-void func_80105E60(StgRec *rec) {
+ * fade, otherwise copies the previous image on tick zero. Called after animation stepping. */
+/* The palette step of the animation record (called by Stg_anim_update).
+ * The record is viewed through rec at each use: a StgAnim *a local copy compiles the argument register differently (12 differing lines). */
+void Stg_anim_palette_step(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st03:Stg_anim_palette_step, st05:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[4]; /* unused locals: the original frame is larger */
     s32 palette_base = Stg_anim_palette_bases[((StgAnim *)rec)->script_id * 3];

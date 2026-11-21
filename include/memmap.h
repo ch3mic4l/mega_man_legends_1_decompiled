@@ -71,7 +71,7 @@
 /* Six words at the stage's fixed draw list (the +0x18 words of the record at 0x801F6030): each the address of a header (size byte, then the count in units of two and
  * the eight-byte items) that Light_fixed_models lights. Who writes the words is not traced. */
 #define DRAW_LIST_FIRST 0x801F6048
-/* The model block (form [header, n words, pairs...], run by func_80024E94) that the scene set-up Scene_view_draw runs after copying its two scratchpad blocks; contents not identified. Name tentative. */
+/* The model block (form [header, n words, pairs...], run by Model_draw_block_mode1) that the scene set-up Scene_view_draw runs after copying its two scratchpad blocks; contents not identified. Name tentative. */
 #define SCENE_MODEL_BLOCK 0x801F6080
 #define PS1_STAGE_WINDOW 0x80100000
 
@@ -104,7 +104,7 @@
 #define THREAD_CURRENT 0x801F8300
 #define THREAD_STACKS 0x801FEC00
 
-/* The stage archive's STG chunk (include/stagedata.h) at its fixed load address; func_800221E0 reads a pointer from its word +0x18. */
+/* The stage archive's STG chunk (include/stagedata.h) at its fixed load address; Map_draw_queued_tiles reads a pointer from its word +0x18. */
 #define STAGE_STG 0x80194000
 
 /* An address outside the PS1's memory (a store there faults): func_8002FA38 writes zero to it when its entry lookup finds nothing, a
@@ -144,7 +144,7 @@
  * identified; the other two wrappers use 0x80190000 and 0x801F2000). Name tentative. */
 #define ENTRY_TABLE_STAGE 0x8016C000
 
-/* The same lookup's table for the wrapper func_8002F9EC, whose only caller found so far is st05's func_8011ADB4 (a stage object whose byte +3 is 1). Name tentative. */
+/* The same lookup's table for the wrapper func_8002F9EC, whose only caller found so far is st05's St05_init_landing_actor (a stage object whose byte +3 is 1). Name tentative. */
 #define ENTRY_TABLE_ALT 0x80190000
 #define ENTRY_AREA_BELOW 0x8018FFFF /* the last address below the entry area that starts at ENTRY_TABLE_ALT: Pool_free_below_entry_area tests the pointer words of the pool records against it */
 

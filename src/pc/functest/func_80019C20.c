@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived symbol offsets, table entries, indices and the expected values of the truth table. */
 /* Equivalence test of `func_80019C20` (MATCHING since m7-swfix27) (src/main/game_80017618.c): the per-frame music hook of the area D_800C356E. Stage rung of
- * `build/pc/fncov/default.json` (the stop after func_80027F78). The callee `func_8001D854` runs for real (C); it is also what the hook entries point at.
+ * `build/pc/fncov/default.json` (the stop after Player_draw_prepare). The callee `func_8001D854` runs for real (C); it is also what the hook entries point at.
  * The expectation comes from the original asm, read instruction by instruction (func_80019C20.s of the matching build's split). A = the byte D_800C356E,
  * E = the byte D_800C356F (both unsigned), S = the signed byte Game_stage, P = the signed byte D_800C1B61 (= Game_stage + 1), H = D_800823A0[A] (a word), T = D_80082320[A],
  * U = D_80082320[S] (words, each a PS1 address of a halfword table, 0 = none):

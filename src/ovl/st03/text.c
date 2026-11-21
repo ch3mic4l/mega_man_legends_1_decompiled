@@ -68,9 +68,9 @@ extern s8 D_800C356D[], D_800B55FE[];
 extern u32 D_801146C4[], D_80114918[], D_80114B7C[], D_80114F08[];
 extern u32 D_80114BA0[], D_80114D08[]; /* 40-byte and 8-byte records, passed on by address */
 s32 Sce_flag_test(u32);
-void func_801007B4(void);
+void Stg_setup_area_locks(void);
 
-/* Draw set-up of the title entry D_800C1B61 selects (the st03 copy of the Stg_entry_setup family, docs/naming.md; it ends in func_801007B4, the controller's next step; the rectangle table is addressed as the constant it is, include/ovl/stgrect.h: the
+/* Draw set-up of the title entry D_800C1B61 selects (the st03 copy of the Stg_entry_setup family, docs/naming.md; it ends in Stg_setup_area_locks, the controller's next step; the rectangle table is addressed as the constant it is, include/ovl/stgrect.h: the
  * operand order of the original's `addu at,index,at`). The entry's rectangle goes to scratchpad 0x40..0x47, its word to 0x48, 0x8015C000 at 0x4C and a table word at 0x50. Then, with
  * D_800C1B62 zero: entry 1 asks flag 0x1A (set: Game_work 0x89..0x8B = 3, 1, 0 and D_800B55FE = 1; clear and flag 3 clear: D_800B55FE = 0 and the player's byte 0 |= 3), entries 0 and 2
  * store whether flag 0x1A is set in the player's byte 0x44E (which is D_800B55FE, the same byte), the others 0; with D_800C1B62 nonzero no flag is asked: entry 1 sets the three
@@ -141,7 +141,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_80114918[D_800C1B61[0]]), D_800C356D[0]);
     func_800371A0((u8 *)&D_80114D08[D_80114F08[D_800C1B61[0]] * 2], (u8 *)&D_80114BA0[D_800C1B61[0] * 10]);
     func_8005DC10(0);
-    func_801007B4();
+    Stg_setup_area_locks();
 }
 
 extern s32 D_801152E0;
@@ -151,9 +151,10 @@ extern s32 D_800989FC;
 void func_8001DEE4(void);
 void func_80101B2C(void);
 
-/* func_8001DEE4(); func_8001E4C4(D_801152E4, entry D_800C1B62[0] of D_801152EC, 8 bytes each). When D_800C1B62[0] is 0, one more call follows with entry 14 when Sce_flag_test(2),
- * else 13 when Sce_flag_test(0xE), else 12 when Sce_flag_test(0). Then D_800989FC = 0; when D_801152E0 is 1, func_80101B2C(); D_801152E0 = 0 regardless. */
-void func_801007B4(void) {
+/* Applies the area's lock table at the end of Stg_entry_setup.
+ * Area 0 also applies the first story override for flags 2, 0xE and 0, in that order.
+ * Runs the deferred landing-effect step when D_801152E0 is set to 1. */
+void Stg_setup_area_locks(void) {
     func_8001DEE4();
     func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
@@ -289,12 +290,12 @@ extern u32 D_800C4C6C[];
 /* FUNCTIONAL: title-controller state handler. Direct literal tail calls and a typed
  * actor used for its flag and free call reduce the strict diff from 68 to 37 lines.
  * The C is 728 B against 724 B: register allocation, the actor-slot base reload and
- * delay-slot scheduling still differ. Equivalence: src/pc/functest/st03_func_80100BF8.c. */
+ * delay-slot scheduling still differ. Equivalence: src/pc/functest/st03_St03_step_area_2_scene_select.c. */
 void func_80103CC4(s8);
 void func_8001DA8C(u32 arg0);
 extern u8 D_80116754[];
 
-void func_80100BF8(TitleCtl *ctl) {
+void St03_step_area_2_scene_select(TitleCtl *ctl) {
     u8 *spawned; /* the object func_8001EAE8 returns for the table at D_80116754 */
     ObjHdr *actor;
     u32 val; /* the first actor slot saved across the scene change in state 4 */
@@ -383,7 +384,7 @@ void func_80100BF8(TitleCtl *ctl) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80100BF8);
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", St03_step_area_2_scene_select);
 #endif
 
 /* When f04 is 0: calls func_80103AB0(0x16), then sets f04 = 0xFF. */
@@ -411,11 +412,12 @@ extern u8 D_80114F33;
 void func_8001DDE4(s32 arg0);
 void func_8001DA8C(u32 arg0);
 
-/* Title state: state 0 starts the script 0x14 and goes to state 1; state 1 ends the state (f04 = 0xFF) unless the flags 0x2C is set and 0x2D, 0x26, 0x2E clear,
- * and then, while the player stands in the window (D_80114F30.., x and z in 256-unit cells), runs func_8001DDE4(0x1C) and sets the flag 0x2E. */
-void func_80100F54(TitleCtl *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 state = ((StgRec *)h)->f04; /* signed: the range test is slti */
+/* Chapter 1, Forest area 2. Loads object list 0x14 on entry. With
+ * flag 0x2C set and 0x2D, 0x26 and 0x2E clear, waits for the player
+ * to stand inside the trigger rectangle, then starts scene 0x1C and sets 0x2E. */
+void Stg_check_forest_scene_trigger(TitleCtl *controller) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 state = ((StgRec *)controller)->f04; /* signed: the range test is slti */
     s32 dx;
     s32 dz;
 
@@ -427,18 +429,18 @@ void func_80100F54(TitleCtl *h) {
             return;
         }
         func_80103AB0(0x14);
-        ((StgRec *)h)->f04 = 1;
+        ((StgRec *)controller)->f04 = 1;
     }
     if (Sce_flag_test(0x2C) != 0 && Sce_flag_test(0x2D) == 0 && Sce_flag_test(0x26) == 0 && Sce_flag_test(0x2E) == 0) {
         /* the halfwords read unsigned and sign-extended by the shift (lhu; sll 16; sra 24): a plain s16 read becomes lh; sra 8 */
-        dx = ((s32)((u32)*(u16 *)&pl->pos.x << 16) >> 24) - D_80114F30;
-        dz = ((s32)((u32)*(u16 *)&pl->pos.z << 16) >> 24) - D_80114F31;
+        dx = ((s32)((u32)*(u16 *)&player->pos.x << 16) >> 24) - D_80114F30;
+        dz = ((s32)((u32)*(u16 *)&player->pos.z << 16) >> 24) - D_80114F31;
         if ((u32)dx < D_80114F32 && (u32)dz < D_80114F33) {
             func_8001DDE4(0x1C);
             func_8001DA8C(0x2E);
         }
     } else {
-        ((StgRec *)h)->f04 = 0xFF;
+        ((StgRec *)controller)->f04 = 0xFF;
     }
 }
 

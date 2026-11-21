@@ -46,7 +46,7 @@ extern u8 D_800989F8[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
 void func_8010207C(s8);
-void func_80100890(StgRec *arg0);
+void Stg_setup_junk_shop_area(StgRec *arg0);
 void func_80100948(StgRec *arg0);
 void func_8010098C(StgRec *arg0);
 void func_801009D0(StgRec *arg0);
@@ -134,32 +134,32 @@ void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_8010C7BC[];
 void Stg_near_mode1_run(StgRec *arg0);
-void func_80102714(StgRec *arg0);
+void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_8010C828[][16];
 extern u8 D_8010C7E8[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_8010C848[];
-void func_8010276C(StgRec *arg0);
+void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void func_801028D0(StgRec *arg0);
+void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
-void func_801029DC(StgRec *arg0);
-void func_80102A58(StgRec *arg0);
-void func_80102AD4(StgRec *arg0);
-void func_80102B38(StgRec *arg0);
-void func_80102C20(StgRec *arg0);
-void func_80102CDC(StgRec *arg0);
-void func_80102D80(StgRec *arg0);
+void Stg_near_mode1_turn_around(StgRec *arg0);
+void Stg_near_mode1_leg_end_turn(StgRec *arg0);
+void Stg_near_mode1_action_start(StgRec *arg0);
+void Stg_near_mode1_action_wait(StgRec *arg0);
+void Stg_near_mode1_turn_home(StgRec *arg0);
+void Stg_near_mode1_blocked_wait(StgRec *arg0);
+void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 D_8010C858[];
 void Stg_near_mode2_run(StgRec *arg0);
-void func_80102E00(StgRec *arg0);
+void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_8010C884[][16];
 extern u8 D_8010C874[];
-void func_80102E34(StgRec *arg0);
+void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
-void func_801032CC(StgRec *arg0);
-void func_80103374(StgRec *arg0);
+void Stg_near_mode2_turn_around(StgRec *arg0);
+void Stg_near_mode2_blocked_wait(StgRec *arg0);
 extern u32 D_8010C8B4[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
@@ -867,7 +867,7 @@ extern u8 D_800B526D;
 /* Runs a four-state interaction: faces the player, waits for the flag to clear,
  * then restores the saved global values and player flag. Calls the turn and
  * sound helpers and updates the object timer and state. */
-void func_80107264(StgRec *obj) {
+void St04_step_face_player_message(StgRec *obj) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgSub64 *tail = (StgSub64 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
@@ -942,7 +942,7 @@ void func_80107264(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107264);
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", St04_step_face_player_message);
 #endif
 
 
