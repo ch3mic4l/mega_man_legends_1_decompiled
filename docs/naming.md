@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1d 0x8010101C` | `Stg_path_step_by_position` | func | Behaviour. `D_80114AA8` row 0, dispatched by `func_80100E58`; compares X or Z against route rows, advances the row and restarts the linked actor's animation. |
+| `st1d 0x80101904` | `Stg_path_step_by_angle` | func | Behaviour. `D_80114AA8` row 1; turns by a signed yaw increment until the current route row's heading permits the next row and animation. |
+| `st1d 0x80102070` | `Stg_path_spawn_linked_actor` | func | Behaviour. `D_80114A94` row 2; counts kinds 0x37 and 3 and allocates one actor of the less common kind below the cap, positioning it relative to the selected anchor. |
+| `st1d 0x80100E58` | `Stg_path_step_population_gate` | func | Behaviour. Dispatches `D_80114AA8` until the count of active types 0x37 and 3 is below the limit for 60 ticks, then routes to `D_80114A94`. |
+| `st1d 0x80102614` | `Stg_path_step_clear_link` | func | Behaviour. `D_80114A94` row 4; waits for the selected record's status byte or detects a stale link, then clears the link state and updates actor flags. |
 | `st0a 0x8010C0A0` | `Stg_woods_boss_step` | func | Behaviour. Called by `func_8010BECC` at the end of initialization. Steps damage, animation, state and contact registration. The carrier-return damage path identifies this actor in [Woods hit classes](playthrough/woods-hit-classes.md). |
 | `st0a 0x8010D6C0` | `Stg_woods_boss_step_spread_attack` | func | Behaviour. Row 4 of `D_80116218`. Allocates four attack records at the transformed emitter position with randomized yaw offsets, then waits through recovery. |
 | `st0a 0x8010D2F4` | `Stg_woods_boss_step_single_attack` | func | Behaviour. Row 3 of `D_80116218`. Allocates one attack record, then waits on its signal and a timer before closing the attack. |
