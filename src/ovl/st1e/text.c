@@ -415,54 +415,54 @@ void Ending_cue_13_set_actor_flags(StgRec *ctl) {
     }
 }
 
-/* Two independent tests on f10. At 0 the record at +0x50 gets mask 0x02 set in f00, and the record
- * at +0x44 gets f56 = 0x800, f1C = 0xF4480000 and mask 0x02 set in f00. At 0xD2 both of those
- * records get f09 = 1 and state = 0. */
-void func_80100998(StgRec *r) {
-    StgRec *obj;
+/* Ending cue 0x14 sets the flags for two actors and places the f44 actor
+ * at frame zero. At 0xD2 it starts mode 1 on both actors. */
+void Ending_cue_14_start_actor_pair(StgRec *ctl) {
+    StgRec *actor;
 
-    /* NEEDED: caching r->f10 changes 6 listing lines, unchanged 124 B (formlint). */
-    if (r->f10 == 0) {
-        obj = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x50) /* PS1-layout */);
-        obj->f00 |= 2;
-        obj = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x44) /* PS1-layout */);
-        obj->f56 = 0x800;
-        obj->f1C = 0xF4480000;
-        obj->f00 |= 2;
+    /* NEEDED: caching ctl->f10 changes 6 listing lines, unchanged 124 B (formlint). */
+    if (ctl->f10 == 0) {
+        actor = PS1_P(StgRec, *(u32 *)((u8 *)ctl + 0x50) /* PS1-layout */);
+        actor->f00 |= 2;
+        actor = PS1_P(StgRec, *(u32 *)((u8 *)ctl + 0x44) /* PS1-layout */);
+        actor->f56 = 0x800;
+        actor->f1C = 0xF4480000;
+        actor->f00 |= 2;
     }
-    if (r->f10 == 0xD2) {
-        obj = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x50) /* PS1-layout */);
-        obj->f09 = 1;
-        obj->state = 0;
-        obj = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x44) /* PS1-layout */);
-        obj->f09 = 1;
-        obj->state = 0;
+    if (ctl->f10 == 0xD2) {
+        actor = PS1_P(StgRec, *(u32 *)((u8 *)ctl + 0x50) /* PS1-layout */);
+        actor->f09 = 1;
+        actor->state = 0;
+        actor = PS1_P(StgRec, *(u32 *)((u8 *)ctl + 0x44) /* PS1-layout */);
+        actor->f09 = 1;
+        actor->state = 0;
     }
 }
 
-/* Two independent tests on f10. At 0 the record at f44 gets f56 = 0x4B0 and f1C = 0xF1DC0000, and
- * the record at f24 gets f09 = 2, f1C = 0xFC180000, f20 = 0xE8900000, its own f24 = 0xD5080000,
- * state = 0 and f56 = 0xF0A. At 0x59 the f24 record gets f09 = 0 and state = 0. */
-void func_80100A14(StgRec *r) {
-    StgRec *obj;
-    StgRec *obj24;
+/* At frame zero of ending cue 0x15, places and turns two actors and
+ * starts mode 2 on the f24 actor. That actor returns to mode 0 at 0x59. */
+void Ending_cue_15_reposition_actors(StgRec *ctl) {
+    StgRec *actor;
+    StgRec *actor24;
 
-    if (r->f10 == 0) {
-        obj = PS1_P(StgRec, *(u32 *)&r->f44);
-        obj->f56 = 0x4B0;
-        obj->f1C = 0xF1DC0000; /* PS1-layout: the word at 0x1C, not named in StgRec */
-        obj24 = PS1_P(StgRec, r->f24);
-        obj24->f09 = 2;
-        obj24->f1C = 0xFC180000; /* PS1-layout: the word at 0x1C, not named in StgRec */
-        obj24->f20 = 0xE8900000;
-        obj24->f24 = 0xD5080000;
-        obj24->state = 0;
-        obj24->f56 = 0xF0A;
+    /* NEEDED: caching ctl->f10 changes 6 listing lines, 124 -> 120 B (formlint). */
+    if (ctl->f10 == 0) {
+        actor = PS1_P(StgRec, *(u32 *)&ctl->f44); /* PS1-layout: actor link at 0x44 */
+        actor->f56 = 0x4B0;
+        actor->f1C = 0xF1DC0000; /* PS1-layout: fixed-point X at 0x1C */
+        /* NEEDED: caching ctl->f24 changes 11 listing lines, 124 -> 112 B (formlint). */
+        actor24 = PS1_P(StgRec, ctl->f24);
+        actor24->f09 = 2;
+        actor24->f1C = 0xFC180000; /* PS1-layout: fixed-point X at 0x1C */
+        actor24->f20 = 0xE8900000;
+        actor24->f24 = 0xD5080000;
+        actor24->state = 0;
+        actor24->f56 = 0xF0A;
     }
-    if (r->f10 == 0x59) {
-        obj = PS1_P(StgRec, r->f24);
-        obj->f09 = 0;
-        obj->state = 0;
+    if (ctl->f10 == 0x59) {
+        actor = PS1_P(StgRec, ctl->f24);
+        actor->f09 = 0;
+        actor->state = 0;
     }
 }
 
@@ -617,25 +617,24 @@ void Stg_reset_linked_records(StgRec *rec) {
     }
 }
 
-/* When f10 is 0, calls Stg_request_entry(3), then the record at f24 gets f09 = 2, f15C and both
- * halfwords of f158 = 0x200, f20 = 0xFEA20000, state = 0, f1C = 0, its own f24 = 0x0FA00000 and
- * f56 = 0. */
-void func_80100E60(StgRec *r) {
-    StgRec *obj24;
+/* Ending cue 0x1B requests entry 3 and sets the f24 actor's position,
+ * heading and scale before starting mode 2. */
+void Ending_cue_1B_set_actor_pose(StgRec *ctl) {
+    StgRec *actor;
 
-    if (r->f10 == 0) {
+    if (ctl->f10 == 0) {
         Stg_request_entry(3);
-        obj24 = PS1_P(StgRec, r->f24);
-        obj24->f09 = 2;
-        obj24->f15C = 0x200;
-        /* NEEDED: caching obj24->f158 changes 11 listing lines, 116 -> 128 B (formlint). */
-        ((u16 *)&obj24->f158)[1] = 0x200; /* PS1-layout: the half-word at 0x15A, the top half of f158 */
-        ((u16 *)&obj24->f158)[0] = 0x200; /* PS1-layout: the half-word at 0x158, the bottom half of f158 */
-        obj24->f20 = 0xFEA20000;
-        obj24->state = 0;
-        obj24->f1C = 0;
-        obj24->f24 = 0x0FA00000;
-        obj24->f56 = 0;
+        actor = PS1_P(StgRec, ctl->f24);
+        actor->f09 = 2;
+        actor->f15C = 0x200;
+        /* NEEDED: caching actor->f158 changes 11 listing lines, 116 -> 128 B (formlint). */
+        ((u16 *)&actor->f158)[1] = 0x200; /* PS1-layout: the half-word at 0x15A, the top half of f158 */
+        ((u16 *)&actor->f158)[0] = 0x200; /* PS1-layout: the half-word at 0x158, the bottom half of f158 */
+        actor->f20 = 0xFEA20000;
+        actor->state = 0;
+        actor->f1C = 0;
+        actor->f24 = 0x0FA00000;
+        actor->f56 = 0;
     }
 }
 

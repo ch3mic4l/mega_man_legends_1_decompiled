@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1e 0x80100998` | `Ending_cue_14_start_actor_pair` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x14]`; flag, coordinate and delayed mode writes in `text.c`. |
+| `st1e 0x80100A14` | `Ending_cue_15_reposition_actors` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x15]`; coordinate, heading and mode stores in `text.c`. |
+| `st1e 0x80100E60` | `Ending_cue_1B_set_actor_pose` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x1B]`; entry request and actor stores in `text.c`. |
+| `st1e:func_801005B0` (proposed) | `Ending_cue_0C_set_actor_modes` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x0C]`; initial mode assignments and later state advance in `text.c`. Removing either of two existing `(u8)` casts is a PLAIN MATCH (formlint). |
+| `st1e 0x80101E3C` | `Ending_run_actor_entry_mode` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104A4C[1]` and call from the initial state; `func_8002F9C4` uses `ENTRY_TABLE_STAGE` in `src/main/game_8002D004.c`. The existing call passes the address of the first byte where the callee expects the record (extentlint); the form needs a separate change. |
 | `st1e 0x801008F0` | `Ending_cue_13_set_actor_flags` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x13]`; six flag writes at frame zero in `text.c`. |
 | `st1e 0x801003A0` | `Ending_cue_07_place_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x07]`; entry request, fixed-point coordinate stores and actor flag writes in `text.c`. |
 | `st1e 0x801022F0` | `Ending_step_actor_anim_10` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104E1C[0]`; `func_80102698` gates the actor position and animation updates on the f0D byte. |

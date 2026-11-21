@@ -27,3 +27,6 @@ Ending_cue_13_set_actor_flags = 0x801008F0; // type:func
 Ending_cue_07_place_actor = 0x801003A0; // type:func
 Ending_step_actor_anim_10 = 0x801022F0; // type:func
 Ending_step_actor_pose = 0x80101EC4; // type:func
+Ending_cue_14_start_actor_pair = 0x80100998; // type:func
+Ending_cue_15_reposition_actors = 0x80100A14; // type:func
+Ending_cue_1B_set_actor_pose = 0x80100E60; // type:func
