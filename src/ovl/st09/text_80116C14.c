@@ -424,31 +424,33 @@ void func_80117300(StgRec *r) {
 
 #define IDX_ROW(i) (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i])
 
+/* Drives three tile offsets between their lower and upper limits.
+ * Each tile keeps its own direction and delay. */
 /* Walks the three entries (bytes 5 and 8 per entry, the tile index at 0xC + 2 * i). The tile index is read as `((u16 *)r + i)[6]` and the
  * state tested by a switch: a stepped 2-byte cursor folds the 0xC into its base register, and an if/else chain puts the state-1 test between
  * the two bodies. */
-void func_80117354(StgRec *rec) {
+void St09_step_three_tile_offsets(StgRec *rec) {
     u8 *r = (u8 *)rec;
     u32 i;
 
     for (i = 0; i < 3; i++) {
-        u8 *e = r + i; /* PS1-layout: per-entry bytes at 5 (delay) and 8 (state) */
+        u8 *entry = r + i; /* PS1-layout: per-entry bytes at 5 (delay) and 8 (state) */
 
-        if (e[5] != 0) { /* PS1-layout */
-            e[5] -= 1; /* PS1-layout */
+        if (entry[5] != 0) { /* PS1-layout */
+            entry[5] -= 1; /* PS1-layout */
             continue;
         }
-        switch (*(s8 *)(e + 8)) { /* PS1-layout */
+        switch (*(s8 *)(entry + 8)) { /* PS1-layout */
         case 0:
             IDX_ROW(((u16 *)r + i)[6]).b -= 3; /* PS1-layout */
             if ((s16)IDX_ROW(((u16 *)r + i)[6]).b < -0x2FF) { /* PS1-layout */
-                e[8] = 1; /* PS1-layout */
+                entry[8] = 1; /* PS1-layout */
             }
             break;
         case 1:
             IDX_ROW(((u16 *)r + i)[6]).b += 3; /* PS1-layout */
             if ((s16)IDX_ROW(((u16 *)r + i)[6]).b >= -0x180) { /* PS1-layout */
-                e[8] = 0; /* PS1-layout */
+                entry[8] = 0; /* PS1-layout */
             }
             break;
         }
