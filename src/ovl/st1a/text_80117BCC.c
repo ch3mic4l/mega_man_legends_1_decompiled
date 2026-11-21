@@ -1518,6 +1518,7 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
         }
         break;
     case 3:
+        /* NEEDED: Caching the two f0F reads changes 33 lines and shrinks 1056 to 1048 bytes. */
         if (record->f0F & 0x10) {
             record->f0F &= 0xEF;
             record->fAC = 8;
