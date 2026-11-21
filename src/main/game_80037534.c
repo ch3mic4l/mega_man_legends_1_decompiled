@@ -428,10 +428,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037FB4);
 
 extern s32 D_800A39A0[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Copies the 16-byte vector to D_800A39A0 and passes all four arguments on to func_80037FB4. */
-void func_80038324(s32 *vec, s32 dist, s32 yaw, s32 pitch) {
-    memcpy(D_800A39A0, vec, 16);
-    func_80037FB4(vec, dist, yaw, pitch);
+/* Save the four-word orbit origin, then rebuild the view at the supplied
+ * distance, yaw and pitch. The scene camera uses this path when its script
+ * supplies angles instead of a target point. */
+void Camera_set_orbit_view(s32 *origin, s32 distance, s32 yaw, s32 pitch) {
+    memcpy(D_800A39A0, origin, 16);
+    func_80037FB4(origin, distance, yaw, pitch);
 }
 
 s32 SquareRoot0(s32 x);

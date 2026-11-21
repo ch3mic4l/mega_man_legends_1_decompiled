@@ -306,8 +306,8 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         # the five library calls of the loader's chunk dispatcher Cd_state_read_chunks (src/pc/functest/Cd_state_read_chunks.c, ft_hook_ldr)
                         "LoadImage", "SsVabClose", "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabTransCompleted",
                         "Hud_row_take",
-                        # the two camera calls of func_8001E550 (game_80037534.c, cross-object; src/pc/functest/func_8001E550.c, ft_hook_func_80038324 / ft_hook_func_800384A4)
-                        "func_80038324", "func_800384A4",
+                        # the two camera calls of func_8001E550 (game_80037534.c, cross-object; src/pc/functest/func_8001E550.c, ft_hook_Camera_set_orbit_view / ft_hook_func_800384A4)
+                        "Camera_set_orbit_view", "func_800384A4",
                         # the ten clut calls of func_80018534 (src/pc/psyq/libgpu.c: another object), logged in order with its transform; the wrap forwards (src/pc/functest/func_80018534.c)
                         "GetClut"]
 # the callees of st05's Stg_step_title_continue that pc_functest reaches through the one generic hook of src/pc/functest/wraps.c (`ft_gen_hook`, FTG_ numbers in wraps.h): `ld --wrap`

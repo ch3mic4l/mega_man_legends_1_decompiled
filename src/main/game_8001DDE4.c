@@ -299,11 +299,11 @@ void func_8001E4C4(u8 *tab_a, u8 *tab_b) {
 extern u8 D_800BC730[], D_800BC733, D_800BC739; /* D_800BC730: an object record (PS1-layout) */
 extern u32 D_800C4C6C[];
 extern s32 D_800BC740, D_800BC748, D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC7E0, D_800BC7E4, D_800BC7E8;
-void func_80038324(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void Camera_set_orbit_view(s32 *origin, s32 distance, s32 yaw, s32 pitch);
 void func_800384A4(s32 *arg0, s32 *arg1, s32 arg2, void *arg3);
 
 void func_8001E550(void) {
-    s32 eye[4]; /* VECTOR: the callees copy/read four words (func_80038324, func_80037FB4's vec[3]) */
+    s32 eye[4]; /* VECTOR: the callees copy/read four words (Camera_set_orbit_view, func_80037FB4's vec[3]) */
     s32 target[3];
     s32 eye_z_fixed, target_z_offset;
     u8 *obj = D_800BC730;
@@ -331,7 +331,7 @@ void func_8001E550(void) {
     }
     eye[2] = eye_z_fixed >> 16;
     if (obj[8] == 0) {
-        func_80038324(eye, *(s16 *)(obj + 0x4A), *(s16 *)(obj + 0x42), *(s16 *)(obj + 0x46)); /* PS1-layout */
+        Camera_set_orbit_view(eye, *(s16 *)(obj + 0x4A), *(s16 *)(obj + 0x42), *(s16 *)(obj + 0x46)); /* PS1-layout */
         return;
     }
     target[0] = (*(s32 *)(obj + 0x70) + *(s32 *)(obj + 0xA0)) >> 16;
