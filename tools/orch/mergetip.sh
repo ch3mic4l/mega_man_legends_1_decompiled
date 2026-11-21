@@ -1,5 +1,5 @@
 # Merge one tested lane tip into master (user 2026-11-11, change C): the lane tip passed its farm test (pc-check + pc-test-farm);
-# here make check + make pc-check + make pc on the merged tree, then commit. No push: the full gate (with pc-san) runs twice a day and pushes.
+# here make check + make pc-check + make pc + the pytest files it touches (tools/orch/mergetests.py) on the merged tree, then commit. No push: the full gate (with pc-san) runs twice a day and pushes.
 # usage: bash tools/orch/mergetip.sh LANE SHA "what it contains"
 # exit 3: a gate holds .team/orch/gate.lock (nothing touched); 2: usage; 1: a conflict left open or a failed check
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
@@ -123,6 +123,10 @@ check_failed() {
   || check_failed
 # The pc target caps Ninja and SDL3 at 16 jobs and builds pc_game for the release tests below.
 nice make pc >> "$L" 2>&1 || check_failed "make pc"
+# the pytest files the merge touches (m7-mergetests1, gate 155: two automerged tips broke tests the gate found later): changed test files and
+# the tests naming a changed path or module, capped (MERGETESTS_CAP, default 600 s); a failure leaves the merge staged, not committed
+nice .venv/bin/python tools/orch/mergetests.py --base "$RB" --failed "$S/mt.failed" >> "$L" 2>&1 < /dev/null \
+  || check_failed "pytest: $(tr '\n' ' ' < "$S/mt.failed" 2>/dev/null | cut -c1-300)"
 if [ "$rel" != 0 ]; then
   python3 tools/mml_temp.py run --timeout 1500 pytest nice .venv/bin/python -m pytest -q tests/test_release_check.py tests/test_pc_frame.py tests/test_story_card.py tests/test_jev_play.py tests/test_doorroute.py >> "$L" 2>&1 \
     || check_failed
@@ -131,4 +135,4 @@ fi
 [ -n "$note" ] && note="
 $note"
 git commit -q -m "Merge $LANE at $SHA: $MSG$note$TR" || exit 1
-echo "$(date '+%F %T') merged $LANE $SHA as $(git rev-parse --short HEAD) (make check + pc-check + pc; push at the next full gate)" | tee -a .team/orch/merge.log
+echo "$(date '+%F %T') merged $LANE $SHA as $(git rev-parse --short HEAD) (make check + pc-check + pc + mergetests; push at the next full gate)" | tee -a .team/orch/merge.log
