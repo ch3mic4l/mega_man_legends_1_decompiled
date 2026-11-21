@@ -170,7 +170,7 @@ One rename, five kept names (the START screen's helpers and the stage effect it 
 | `0x80058DB4` | `Moji_cmd_DF_answer_list_clear` (was `func_80058DB4`) | func | the scheme of the message script engine (`Moji_cmd_XX_what`, XX the opcode): an entry of the command table `D_8008A91C` at opcode 0xDF (`MojiCmdFn`) that fills the cursor menu's answer list `D_800BE2F8` (read by `Moji_cmd_C9_call_by_answer` and its draw twin, and by the menu command that sets bit 30 of `D_80098A58`) with 0xFF = no answer and clears `D_8009899C`; renamed with `tools/rename.py` |
 | `0x8006147C` | same | func | kept: the L2+START step of the START screen (hands each player's entry byte to `func_80061640` / `func_80061740`); the screen is not identified |
 | `0x80060EC0` | same | func | kept: the START screen's pad step (the choice up or down, 2..6); the screen is not identified |
-| `0x80061840` | `Start_load_bar_targets (proposed)` | func | Behaviour (m7-mainname1 r1). The START-DOWN handler calls it before Start_buster_bars_blend in mode 1. The table gives five widths and empty flags; their individual meanings remain unresolved. |
+| `0x80061840` | `Start_load_bar_targets` (applied in m7-mainname3 r1) | func | Behaviour (m7-mainname1 r1). The START-DOWN handler calls it before Start_buster_bars_blend in mode 1. The table gives five widths and empty flags; their individual meanings remain unresolved. |
 | `0x800602A4` | same | func | kept: blends the five cell pairs and draws them (`func_80061A2C` / `func_80061C50`); the screen is not identified |
 | `0x80046B34` | same (proposed `Stage_effect_spray`, in its comment) | func (FUNCTIONAL) | kept: sprays two bursts of 0x48-byte records around a position; which effect (sparks, debris) is not seen. Test `src/pc/functest/func_80046B34.c` |
 
@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80061840` | `Start_load_bar_targets` (was `func_80061840`) | func | The START-DOWN handler func_80060618 loads widths before Start_buster_bars_blend draws mode 1. The five picks in Player_work +0x4F4..0x4F8 select columns in D_8008D7E8, with 0xFF marking an empty bar. |
 | `0x800485E4` | `Scene_door_dispatch` (was `func_800485E4`) | func | Door transition in the second-door trace recorded in docs/naming.md. The linked D_80089024 points here, then scene byte +4 selects a phase from D_8008A778. |
 | `0x80048620` | `Scene_door_phase0` (was `func_80048620`) | func | Linked D_8008A778[0]. Sets player flags, waits for readiness, selects the transfer camera script and advances to Scene_door_phase1. |
 | `0x8002D004` | `Actor_texture_select_cells` (was `func_8002D004`) | func | m7-mainname3 r1. Actor_frame_update supplies the signed cell bytes at actor offsets +0x168 and +0x169. The six-column grid supplies the U/V offsets for the two texture blocks. |

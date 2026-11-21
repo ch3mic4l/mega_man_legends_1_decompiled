@@ -837,11 +837,11 @@ void Start_buster_bars_draw(void) {
 #ifdef NON_MATCHING
 /* The START screen's step for the D-pad down press (the START-DOWN variant; a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1, jump table jtbl_8001134C): 0 prepares
  * (closes the windows, stops the screen effects, queues the CD read 0xCD); 1 waits for the CD, queues file 0x16, opens the first message (0x5C or 0x5D by player byte +0x170), and unless a window
- * is up (D_80098A58 bit 26) the second (0x2F), starts the four screen effects (0x2001C only when player byte +0x172 is 0, 0x20009, 0x20017, 0x20008) and draws (func_80061840); 2 reads the
+ * is up (D_80098A58 bit 26) the second (0x2F), starts the four screen effects (0x2001C only when player byte +0x172 is 0, 0x20009, 0x20017, 0x20008) and draws (Start_load_bar_targets); 2 reads the
  * window's answer (D_80098A58 bit 30, low byte): 0 and 2 sound and go on (2 also re-queues the CD read 0x16), 1 starts the message of the player's slot (0x61, 0x60, 0x5E or 0x5F, toggling
  * player bytes +0x44F and +0x170), no answer runs Start_choice_cycle; 3 is the choice list (D_80098B2D picks the entry, Sce_flag_test asks whether it exists, the effects 0x2000x / 0x2001C / 0x20016
  * are its cursor, D_80098B30 bit 18 runs Start_buster_bars_begin_blend, an answer starts the entry's message 0xE4 + choice, the pad buttons 0x1008 leave); 4 and 5 wait for window bit 27 to clear and go back to
- * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. FUNCTIONAL: 24 differing lines of the asm (score 220, 1,252 B against 1,256: case 3's one func_80061840(state_word, list_pos) call after the f172 test, the asm's shared tail, puts pl in s1; the asm copies the choice byte into a second register, this C does not; m7-regperm2); typed player fields, no second player pointer; the form with 16 lines (score 135) wrapped case 1 in a one-iteration do-while, a scheduling device, and was dropped by m7-dwaudit; docs/hard-ptrorder.md,
+ * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. FUNCTIONAL: 24 differing lines of the asm (score 220, 1,252 B against 1,256: case 3's one Start_load_bar_targets(state_word, list_pos) call after the f172 test, the asm's shared tail, puts pl in s1; the asm copies the choice byte into a second register, this C does not; m7-regperm2); typed player fields, no second player pointer; the form with 16 lines (score 135) wrapped case 1 in a one-iteration do-while, a scheduling device, and was dropped by m7-dwaudit; docs/hard-ptrorder.md,
  * "The START-DOWN step"); test src/pc/functest/func_80060618.c. The screen is not identified, so the name stays. */
 extern u8 D_80098B2D;
 
@@ -877,7 +877,7 @@ s32 func_80060618(u32 *state_word) {
             Screen_fx_start(1, 0x20009);
             Screen_fx_start(2, 0x20017);
             Screen_fx_start(3, 0x20008);
-            func_80061840(state_word, 0);
+            Start_load_bar_targets(state_word, 0);
         }
         Start_buster_bars_blend(state_word, 1);
         ST(1)++;
@@ -942,12 +942,12 @@ s32 func_80060618(u32 *state_word) {
             } else {
                 func_80063F28(0);
             }
-            func_80061840(state_word, list_pos);
+            Start_load_bar_targets(state_word, list_pos);
         } else {
             ST(5) = 0;
             Screen_fx_start(1, 0x20016);
             func_80063F28(0);
-            func_80061840(state_word, -1);
+            Start_load_bar_targets(state_word, -1);
         }
         if (D_80098B30 & 0x40000) {
             Start_buster_bars_begin_blend(state_word);
@@ -1413,17 +1413,17 @@ static inline u8 *Table_add(s32 offset, u8 *base) {
 
 extern u8 D_8008D7E8[]; /* the table D_8008D7EC starts at +4 of: rows of 20 bytes (five 4-byte columns), indexed by D_8008DB08[slot] and a signed byte of the player record */
 
-/* Fill the five START-DOWN bar targets for the selected slot before Start_buster_bars_blend.
- * Each of the five player pick bytes selects a value from that slot's row in D_8008D7E8.
- * A table value of 0xFF marks the bar empty. A negative slot clears all five values and flags. */
-void func_80061840(u32 *state_word, s32 slot) {
+/* Loads the selected slot's five target widths for the START-DOWN bars.
+ * A table value of 0xFF marks that bar empty and uses width 0x58.
+ * A negative slot clears the targets and empty flags before blending. */
+void Start_load_bar_targets(u32 *state_word, s32 selected_slot) {
     u8 *player = D_800B51B0;
     u16 *row_index;
     u8 *picks;
     u8 *bar_table;
     s32 row_offset;
 
-    if (slot < 0) {
+    if (selected_slot < 0) {
         ST(0x16) = 0;
         ST(0x11) = 0;
         ST(0x1E) = 0;
@@ -1436,11 +1436,11 @@ void func_80061840(u32 *state_word, s32 slot) {
         ST(0x31) = 0;
         return;
     }
-    row_index = &D_8008DB08[slot];
+    row_index = &D_8008DB08[selected_slot];
     row_offset = *row_index * 20; /* artificial local: with the product inline in the first column the registers differ */
-    picks = player + slot * 8; /* PS1-layout: per-player words 8 bytes apart */
+    picks = player + selected_slot * 8; /* PS1-layout: per-player words 8 bytes apart */
     bar_table = D_8008D7E8;
-    /* PS1-layout: D_8008D7E8 is rows of 20 bytes (row_offset = slot's row * 20) of five columns 4 bytes apart (bar_table + 0 .. 16); each column is read by the signed pick byte of the player */
+    /* PS1-layout: D_8008D7E8 is rows of 20 bytes (row_offset = selected_slot's row * 20) of five columns 4 bytes apart (bar_table + 0 .. 16); each column is read by the signed pick byte of the player */
     ST(0x11) = Table_add(row_offset, bar_table)[(s8)picks[0x4F4]];
     ST(0x19) = Table_add(*row_index * 20, bar_table + 4)[(s8)picks[0x4F5]];
     ST(0x21) = Table_add(*row_index * 20, bar_table + 8)[(s8)picks[0x4F6]];

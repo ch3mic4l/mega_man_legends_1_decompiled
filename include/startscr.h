@@ -25,7 +25,7 @@ typedef struct {
 void Start_buster_bars_begin_blend(u32 *state_word);
 void Start_buster_bars_blend(u32 *state_word, s32 arg1);
 void Start_choice_cycle(u32 *state_word);
-void func_80061840(u32 *state_word, s32 slot);
+void Start_load_bar_targets(u32 *state_word, s32 slot);
 void Start_buster_bars_add_equipped(u32 *state_word, s32 part_row);
 void Start_buster_bars_add_preview(u32 *state_word, s32 part_row);
 /* The two cell draws of Start_buster_bars_blend (src/main/game_8005ECE0.c, FUNCTIONAL, tests func_80061A2C.c / func_80061C50.c): a packet chain from the scratchpad's packet pointer, linked into the display
