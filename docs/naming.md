@@ -5029,3 +5029,4 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05:func_8012BD2C` | `St05_step_timed_trial_setup` | func | Behaviour (m7-stgsingle9 r1). D_80137A98[0]; dialogue choice selects the course entry, then the callback clears the frame timer and queues the trial intro. |
 | `st05:func_8012BF74` | `St05_step_timed_trial` | func | Behaviour (m7-stgsingle9 r1). D_80137A98[1]; frame count vs. D_801379E4 and St05_test_gate_crossed select the follow-up state. |
 | `st05:func_8012C6A0` | `St05_step_message_37` | func | Behaviour (m7-stgsingle9 r1). D_80137A80[4]; requests message 0x37, advances the capped course count and sequences the follow-up messages, like St05_step_message_35. |
+| `st06:func_80114988` | `Stg_init_contact_approach` | func | Behaviour (m7-stgsingle9 r1). D_8012551C[0] before Stg_step_contact_approach; initializes position, heading toward D_800B5558, and the transformed contact vector. Existing frame-pad class. |

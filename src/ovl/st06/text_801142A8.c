@@ -240,7 +240,7 @@ extern u8 D_800B5558[];
  * with 0xFFF first), copies pos to f2C8.pos, zeroes f2C8.f08/f0C/f10/f14 and f0B, adds 1 to f08 and calls func_80032304(rec, 0, 0) and func_800334C4(rec).
  * Finally the vector (0, 0, -0x1000) goes through ApplyMatrix with the matrix at f160 and VectorNormalS stores the result at +0x44. */
 /* FAKEMATCH(frame-pad): the unused pad[4] covers the 0x10 bytes between the SVECTOR and the VECTOR, with no same-file sibling (refused 2026-11-01 / 11-07); functest st06_func_80114988 */
-void func_80114988(StgRec *rec) {
+void Stg_init_contact_approach(StgRec *rec) {
     SVECTOR dir;
     s32 pad[4]; /* unused: the original's VECTOR sits 0x10 bytes above the SVECTOR */
     VECTOR dir_world;
