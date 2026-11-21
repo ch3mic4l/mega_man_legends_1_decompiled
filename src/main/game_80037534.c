@@ -463,8 +463,10 @@ typedef struct {
     u32 w[8];
 } Words32;
 
-/* Sets the camera view from the eye position `eye` (three words) and the angles pitch and yaw: stores the angles (yaw negated) in D_800A3A10, builds the rotation in the scratchpad (0xC0) and its transpose
- * (0xE0), rotates the negated eye by it into 0xF4, keeps the result as halfwords at 0x28..0x2C and as words in the camera block D_800A39F0, and copies the transpose to the matrix at 0x08. */
+/* Builds a camera rotation and its transpose from pitch and negated yaw in D_800A3A10.
+ * Applies the transpose to the negated eye vector, storing the result at scratchpad +0xF4.
+ * The original eye coordinates are narrowed into scratchpad +0x28 and D_800A39F0.
+ * Copies the scratchpad matrix at +0xE0 to +0x08 after writing the translation. */
 void func_800384F0(s32 *eye, s32 pitch, s32 yaw) {
     VECTOR pos;
     s32 x, y, z;
