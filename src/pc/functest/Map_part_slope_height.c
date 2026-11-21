@@ -57,6 +57,7 @@ static void run_case(const char *what, u8 *box, u32 b4, u32 b5, u32 o12e, u32 o1
     if (!on_scratch)
         ok = ok && g_scratch[0xFE] == 0;
     if (!ok)
+        /* PS1-layout: box +8 / +10 are the halfwords box[4] / box[5] the message names */
         fprintf(stderr, "Map_part_slope_height(%s): box[4] 0x%04X want 0x%04X, box[5] 0x%04X want 0x%04X, marker 0x%02X\n", what, (unsigned)get16(box + 8), (unsigned)((b4 - o12e) & 0xFFFFu),
                 (unsigned)get16(box + 10), (unsigned)((b5 - o12c) & 0xFFFFu), g_scratch[0xFE]);
     FT_CHECK(ok);
