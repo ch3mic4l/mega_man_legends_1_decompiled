@@ -5011,7 +5011,7 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05:func_80100E08` | `Title_step_glyph_cues` (proposed) | func | m7-stgsingle8 r1. D_8012E740 and D_8012E790 are the glyph tables; the interleaved declarations need review. |
 | `st02:func_80102538` | `Stg_scene_step_actor_ascent` (proposed) | func | m7-stgsingle8 r1. Ascent at D_801074F4[1]; the declared argument to func_80105C28 disagrees with its definition. |
 | `st05:func_8012AB24` | `St05_step_scene_670` (proposed) | func | m7-stgsingle8 r1. The inherited wide store at PL_WORK +0xC hit D16. |
-| `st06:func_8011EA08` | `Stg_step_city_hall_bobbing_path` (proposed) | func | m7-stgsingle8 r1. Lane3 changes the same call site. |
+| `st06:func_8011EA08` | `Stg_step_city_hall_bobbing_path` | func | Behaviour (m7-stgsingle9 r1). Slot 1 of D_8012B7CC calls St06_step_damage_and_death_fx, then moves the record along straight legs and an arc while D_800BBCF8 supplies its height. |
 | `st0b:func_80101070` | `Stg_request_lake_entry` (proposed) | func | m7-stgsingle8 r1. Leading player-table callback through func_80100AF8; five inherited extent findings need body work. |
 | `st04:func_80106F90` | `Stg_step_turn_and_move` (proposed) | func | m7-stgsingle8 r1. A D_8010CA4C handler turns a quarter turn, moves until a timeout or hit, then undoes the turn. Mandatory plain forms need body work. |
 | `st04:func_80106E84` | `Stg_step_timed_pose_cues` (proposed) | func | m7-stgsingle8 r1. Handler 3 in D_8010CA4C advances through three timed pose cues and signals completion. Five plain cast removals need body work. |
@@ -5025,3 +5025,4 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05:func_801183FC` | `St05_step_paprika_voice_cue` (proposed) | func | m7-stgsingle8 r1. D_801318D8[3]; mandatory counter width and cast changes stay for body review. |
 | `st05:func_80118640` | `St05_step_paprika_scene_flag` (proposed) | func | m7-stgsingle8 r1. D_801318D8[5] signals 0x641. Its mandatory plain cast removal stays for body review. |
 | `st05:func_80118684` | `St05_finish_paprika_scene` (proposed) | func | m7-stgsingle8 r1. D_801318D8[6] returns to the idle handler. Its mandatory plain cast removal stays for body review. |
+| `st06:func_8011E7E8` | `Stg_wait_city_hall_bobbing_path` | func | Behaviour (m7-stgsingle9 r1). Slot 0 of D_8012B7CC seeds the path buffer and uses D_800BBCF8 for height while waiting for D_800C4C48 to clear. |

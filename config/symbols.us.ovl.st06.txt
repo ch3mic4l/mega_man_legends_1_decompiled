@@ -124,3 +124,5 @@ Stg_step_city_hall_linked_slots = 0x801197D0; // type:func
 Stg_select_city_hall_linked_slots = 0x80119C8C; // type:func
 Stg_step_city_hall_terrain_probe = 0x8010FD0C; // type:func
 Stg_step_city_hall_kind29_path = 0x80120AAC; // type:func
+Stg_step_city_hall_bobbing_path = 0x8011EA08; // type:func
+Stg_wait_city_hall_bobbing_path = 0x8011E7E8; // type:func

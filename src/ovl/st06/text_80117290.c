@@ -3395,121 +3395,122 @@ void func_8011E75C(ObjHdr *h) {
 extern u8 D_8012B7D8[];
 void func_8011F1B4(StgRec *arg0);
 
-/* buf is the buffer at +0xCC (halfwords h[0..2], words buf[2], buf[3]). f09 0: pos = (0x870, -0x610, -0x328), rot = (0, 0x400, 0), f00 |= 6, +0xAC = pos, func_8002F9C4(r, NULL), fB4 = 0x808080, f78 = the address of D_8012B7D8, f0D = f0C = 0, h[0] = 1, h[2] = 0, buf[3] = buf[2] = 0x180, state = 0, f09 += 1. f09 1: pos2 = pos, fix2 = fix, rot2 = rot; pos.y = (the halfword D_800BBCF8[h[2]] >> 8) - 0x610; h[2] = (h[2] + 1) & 0x3F; when *D_800C4C48 is 0: f09 = 0, state = 0, f08 += 1. Then fix = pos << 16, func_8011F1B4(r), +0xAC = pos, func_8002C8CC(r, 0x12C, 0x200, 0). */
-void func_8011E7E8(StgRec *r, s32 *buf) {
-    s16 *h = (s16 *)buf;
-    u32 bob;
+/* Slot 0 of D_8012B7CC. Initializes the actor and the path buffer at
+ * +0xCC, then steps the height table while D_800C4C48 is nonzero. */
+void Stg_wait_city_hall_bobbing_path(StgRec *actor, s32 *path) {
+    s16 *path_halves = (s16 *)path;
+    u32 height_sample;
 
-    switch (r->f09) {
+    switch (actor->f09) {
     case 0:
-        r->pos.x = 0x870;
-        r->pos.y = -0x610;
-        r->pos.z = -0x328;
-        ((StgMove *)r)->rot.x = 0;
-        ((StgMove *)r)->rot.y = 0x400;
-        ((StgMove *)r)->rot.z = 0;
-        r->f00 |= 6;
-        *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
-        func_8002F9C4((u8 *)r, NULL);
-        r->fB4 = 0x808080;
-        r->f78 = PS1_A(D_8012B7D8);
-        r->f0D = 0;
-        r->f0C = 0;
-        h[0] = 1;
-        h[2] = 0;
-        buf[3] = 0x180; /* the original stores +0xC before +8; the other order changes 2 lines */
-        buf[2] = 0x180;
-        r->state = 0;
-        r->f09++;
+        actor->pos.x = 0x870;
+        actor->pos.y = -0x610;
+        actor->pos.z = -0x328;
+        ((StgMove *)actor)->rot.x = 0;
+        ((StgMove *)actor)->rot.y = 0x400;
+        ((StgMove *)actor)->rot.z = 0;
+        actor->f00 |= 6;
+        *(StgPos *)((u8 *)actor + 0xAC) = actor->pos; /* PS1-layout */
+        func_8002F9C4((u8 *)actor, NULL);
+        actor->fB4 = 0x808080;
+        actor->f78 = PS1_A(D_8012B7D8);
+        actor->f0D = 0;
+        actor->f0C = 0;
+        path_halves[0] = 1;
+        path_halves[2] = 0;
+        path[3] = 0x180; /* the original stores +0xC before +8; the other order changes 2 lines */
+        path[2] = 0x180;
+        actor->state = 0;
+        actor->f09++;
         break;
     case 1:
-        ((StgMove *)r)->pos2 = r->pos;
-        ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-        ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
+        ((StgMove *)actor)->pos2 = actor->pos;
+        ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+        ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
         /* the original loads the table entry as a signed halfword through this word; a plain s16 expression gives lhu + sll/sra, 4 bytes more */
-        bob = D_800BBCF8[h[2]];
-        r->pos.y = ((s16)bob >> 8) - 0x610;
-        h[2] = (h[2] + 1) & 0x3F;
+        height_sample = D_800BBCF8[path_halves[2]];
+        actor->pos.y = ((s16)height_sample >> 8) - 0x610;
+        path_halves[2] = (path_halves[2] + 1) & 0x3F;
         if (*D_800C4C48 == 0) {
-            r->f09 = 0;
-            r->state = 0;
-            r->f08 += 1;
+            actor->f09 = 0;
+            actor->state = 0;
+            actor->f08 += 1;
         }
         break;
     }
 
-    ((StgMove *)r)->fix.x = (u32)(s32)r->pos.x << 16;
-    ((StgMove *)r)->fix.y = (u32)(s32)r->pos.y << 16;
-    ((StgMove *)r)->fix.z = (u32)(s32)r->pos.z << 16;
-    func_8011F1B4(r);
-    *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
-    func_8002C8CC((u8 *)r, 0x12C, 0x200, 0);
+    ((StgMove *)actor)->fix.x = (u32)(s32)actor->pos.x << 16;
+    ((StgMove *)actor)->fix.y = (u32)(s32)actor->pos.y << 16;
+    ((StgMove *)actor)->fix.z = (u32)(s32)actor->pos.z << 16;
+    func_8011F1B4(actor);
+    *(StgPos *)((u8 *)actor + 0xAC) = actor->pos; /* PS1-layout */
+    func_8002C8CC((u8 *)actor, 0x12C, 0x200, 0);
 }
 
 void St06_step_damage_and_death_fx(StgRec *, void *);
 
-/* Moves r along a fixed path stepped on f09: saves pos/fix/rot into pos2/fix2/rot2 and calls St06_step_damage_and_death_fx(r, sub), then slides
- * along x, arcs round with rsin/rcos, slides along z and resets (f08 += 1), bobbing pos.y from the D_800BBCF8 table (index in sub).
- * Ends by rebuilding fix from pos, calling func_8011F1B4(r) and copying pos to the StgPos at +0xAC. */
-void func_8011EA08(StgRec *r, s32 *sub) {
-    s16 *h = (s16 *)sub;
-    u32 bob; /* the original loads the table entry as a signed halfword through this word (as in func_8011E7E8); a plain s16 expression gives lhu + sll/sra */
+/* Slot 1 of D_8012B7CC. Saves the previous transform and handles damage
+ * before following the straight legs and turn. The path buffer holds
+ * the turn angle and the index into the height table D_800BBCF8. */
+void Stg_step_city_hall_bobbing_path(StgRec *actor, s32 *path) {
+    s16 *path_halves = (s16 *)path;
+    u32 height_sample; /* the original loads the table entry as a signed halfword through this word (as in Stg_wait_city_hall_bobbing_path); a plain s16 expression gives lhu + sll/sra */
 
-    ((StgMove *)r)->pos2 = r->pos;
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-    St06_step_damage_and_death_fx(r, sub);
-    switch (r->f09) {
+    ((StgMove *)actor)->pos2 = actor->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    St06_step_damage_and_death_fx(actor, path);
+    switch (actor->f09) {
     case 0:
-        r->pos.y = -0xC00;
-        r->f09++;
+        actor->pos.y = -0xC00;
+        actor->f09++;
         break;
     case 1:
-        r->pos.x -= 0xC;
-        bob = D_800BBCF8[h[2]];
-        r->pos.y = ((s16)bob >> 8) - 0xC00;
-        h[2] = (h[2] + 1) & 0x3F;
-        if (r->pos.x < 0) {
-            r->pos.x = 0;
-            h[1] = 0x800;
-            r->f09++;
+        actor->pos.x -= 0xC;
+        height_sample = D_800BBCF8[path_halves[2]];
+        actor->pos.y = ((s16)height_sample >> 8) - 0xC00;
+        path_halves[2] = (path_halves[2] + 1) & 0x3F;
+        if (actor->pos.x < 0) {
+            actor->pos.x = 0;
+            path_halves[1] = 0x800;
+            actor->f09++;
         }
         break;
     case 2:
-        h[1] = (h[1] + 2) & 0xFFF;
-        r->f56 = (r->f56 + 2) & 0xFFF;
-        r->pos.x = (u32)(rsin(h[1]) * 0xB) >> 4;
-        r->pos.z = ((rcos(h[1]) * 0xB00) >> 0xC) + 0x7D8;
-        bob = D_800BBCF8[h[2]];
-        r->pos.y = ((s16)bob >> 8) - 0xC00;
-        h[2] = (h[2] + 1) & 0x3F;
-        if (r->f56 == 0x800) {
-            r->f09++;
+        path_halves[1] = (path_halves[1] + 2) & 0xFFF;
+        actor->f56 = (actor->f56 + 2) & 0xFFF;
+        actor->pos.x = (u32)(rsin(path_halves[1]) * 0xB) >> 4;
+        actor->pos.z = ((rcos(path_halves[1]) * 0xB00) >> 0xC) + 0x7D8;
+        height_sample = D_800BBCF8[path_halves[2]];
+        actor->pos.y = ((s16)height_sample >> 8) - 0xC00;
+        path_halves[2] = (path_halves[2] + 1) & 0x3F;
+        if (actor->f56 == 0x800) {
+            actor->f09++;
         }
         break;
     case 3:
-        r->pos.z += 0xC;
-        bob = D_800BBCF8[h[2]];
-        r->pos.y = ((s16)bob >> 8) - 0xC00;
-        h[2] = (h[2] + 1) & 0x3F;
-        if (r->pos.z > 0x1000) {
-            r->pos.x = -0xB00;
-            r->pos.y = -0xC00;
-            r->pos.z = 0x1000;
-            r->f56 = 0x800;
-            r->f54 = 0;
-            r->f58 = 0;
-            h[1] = 0xC00;
-            r->f09 = 0;
-            r->f08 += 1;
+        actor->pos.z += 0xC;
+        height_sample = D_800BBCF8[path_halves[2]];
+        actor->pos.y = ((s16)height_sample >> 8) - 0xC00;
+        path_halves[2] = (path_halves[2] + 1) & 0x3F;
+        if (actor->pos.z > 0x1000) {
+            actor->pos.x = -0xB00;
+            actor->pos.y = -0xC00;
+            actor->pos.z = 0x1000;
+            actor->f56 = 0x800;
+            actor->f54 = 0;
+            actor->f58 = 0;
+            path_halves[1] = 0xC00;
+            actor->f09 = 0;
+            actor->f08 += 1;
         }
         break;
     }
-    r->f1C = (u32)(s32)r->pos.x << 16;
-    r->f20 = (u32)(s32)r->pos.y << 16;
-    r->f24 = (u32)(s32)r->pos.z << 16;
-    func_8011F1B4(r);
-    *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
+    actor->f1C = (u32)(s32)actor->pos.x << 16;
+    actor->f20 = (u32)(s32)actor->pos.y << 16;
+    actor->f24 = (u32)(s32)actor->pos.z << 16;
+    func_8011F1B4(actor);
+    *(StgPos *)((u8 *)actor + 0xAC) = actor->pos; /* PS1-layout */
 }
 
 /* pos2, fix2, rot2 = pos, fix, rot; St06_step_damage_and_death_fx(r, sub). With h = sub as halfwords: h[1] and f56 = (+ 2) & 0xFFF, pos.x = (u32)(rsin(h[1]) * 0xB)
@@ -3527,7 +3528,7 @@ void func_8011ED24(StgRec *r, s32 *sub) {
     r->f56 = (r->f56 + 2) & 0xFFF;
     r->pos.x = (u32)(rsin(h[1]) * 0xB) >> 4;
     r->pos.z = ((rcos(h[1]) * 0xB00) >> 0xC) + 0x1000;
-    /* the original loads the table entry as a signed halfword through this word (as in func_8011E7E8); a plain s16 expression gives lhu + sll/sra */
+    /* the original loads the table entry as a signed halfword through this word (as in Stg_wait_city_hall_bobbing_path); a plain s16 expression gives lhu + sll/sra */
     bob = D_800BBCF8[h[2]];
     r->pos.y = ((s16)bob >> 8) - 0xC00;
     h[2] = (h[2] + 1) & 0x3F;
