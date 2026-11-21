@@ -724,24 +724,14 @@ void Stg_turn_shoot_substate(StgRec *obj) {
 
 extern u32 D_801313C8[];
 extern u8 D_801313D8[];
-/* Sub-state 6 of the sub-record at +0x328 (D_80131398[6], f09 = 6; the second turn-and-shoot part). No store of 6 into f09 comes from outside func_80111F80's hand-over
- * (from sub-state 0, 6, 7 or 8 when a hit is pending), and the set-up St05_init_near_object_with_companion forces 1, 3 or 4 [A]; it was reached by setting f09 = 6 with gdb on a live object of mode 1 (docs/pc-card-t9.md, T9zf). As in sub-state 3 the
- * sub-record's word +0x54 is set to the address of the player's record first. Steps 0 to 3 of the byte +0xA: 0 starts it (state 1, counter +8 cleared, flags bit 2, func_80036470 on the block at +0x34C, the halfword
- * +6 = 0x5A); 1 picks the side by the turn toward the player (vector index 3, angle +0x40, or 5, angle +0x42); 2 turns the heading (limit 0x20) and that angle (limit 0x10) toward the player's vector +0x3E8 and, when
- * the counter +0x38 is 0 and both turns came to less than their limits, goes to 3 with the countdown +4 from the byte table D_801313D8 by the byte +3; 3 keeps turning the angle and, when +0x38 is 0 and the
- * word +0x80 is below D_801313C8[byte +3], makes a shot object like sub-state 3's (func_80031518: byte +0 = 1, +2 = 0x2E, +3 = 0x40 or 0x41 by the side, +0x64 = the heading, +0x66 = the angle + 0x400, the vector
- * as its position, sound 0xE3, +0x38 = 5); the countdown +4 steps down and below 0 the step goes back to 1, +0x38 = 0x2D and, unless the flags have bit 8, bit 0 of the flags is set. Then, whatever the step, unless bit 6 of the
- * byte +0xF or bit 9 of the flags is set or the halfword +6 is not 0, the phase byte +0xB (0 to 4) runs: 0 waits until the word +0x80 is at most 0x200000 and func_80031DCC (main) says 0 (object, near-object heading, 0x600,
- * player, player heading, 0x800), then phase 1 with bits 3 and 7 of the byte +0xE, the 8 bytes +0x54 of the object copied to the companion (+0x44), its height +0x16 = the object's +0x182 - 0xD0 (and the word +0x20 from it);
- * 1 sound 0xDF, phase 2, the counter +0xC = 8, +0xAC = 1; 2 counts +0xC down and at 0 goes to phase 3 with the companion's byte +9 = 0x11 and halfword +0xA = 0; 3 waits for the companion's byte +0xD to be 1, then phase 4,
- * +0xC = 8, +0xAC = 2; 4 counts +0xC down and at 0 goes to phase 0 with +0xAC = 0, bit 7 of the byte +0xE cleared, the halfword +6 = 0x5A and bit 3 of the byte +0xE cleared. Last, the halfword +6 counts down to 0.
- * The companion link (sub-record +0x44, the word at +0x36C) is 0 when St05_init_near_object_with_companion found the 16-slot pool full (seen on Redux and the PC on the uptown
- * attack, m7-lowram2); the original follows it untested into low RAM, so the PC does too (PS1_P_LOW). */
-void func_80112B58(StgRec *obj) {
+/* Chooses a firing side, tracks the player and fires a burst. Starts the companion
+ * sequence when the player enters the view cone. A full companion pool leaves a
+ * zero link, which the original follows into low RAM (PS1_P_LOW, m7-lowram2). */
+void Stg_step_tracking_fire(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     s32 yaw;
     u16 pitch; /* NEEDED: `pitch` stays u16: as u32 it changes 23 differing lines, size 1448 -> 1444 B */
-    u16 *ang;
+    u16 *pitch_field;
     u8 *shot;
 
     sub->f54 = PS1_A(D_800B51B0);
@@ -766,8 +756,8 @@ void func_80112B58(StgRec *obj) {
         yaw = func_80031BEC(F180_AT(obj, sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x20);
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
         pitch = func_80031CA4(F180_AT(obj, sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
-        ang = PS1_P(u16, sub->f3C);
-        *ang = (*ang + pitch) & 0xFFF;
+        pitch_field = PS1_P(u16, sub->f3C);
+        *pitch_field = (*pitch_field + pitch) & 0xFFF;
         if (sub->f38 == 0) {
             if ((s16)yaw >= 0 ? (s16)yaw < 0x20 : -(s16)yaw < 0x20) {
                 if ((s16)pitch >= 0 ? (s16)pitch < 0x10 : -(s16)pitch < 0x10) {
@@ -779,8 +769,8 @@ void func_80112B58(StgRec *obj) {
         break;
     case 3:
         pitch = func_80031CA4(F180_AT(obj, sub->f3A), (SVECTOR *)(D_800B51B0 + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
-        ang = PS1_P(u16, sub->f3C);
-        *ang = (*ang + pitch) & 0xFFF;
+        pitch_field = PS1_P(u16, sub->f3C);
+        *pitch_field = (*pitch_field + pitch) & 0xFFF;
         if (sub->f38 == 0 && (u32)obj->f80 < D_801313C8[obj->f03]) {
             shot = func_80031518();
             sub->f50 = PS1_A(shot);
