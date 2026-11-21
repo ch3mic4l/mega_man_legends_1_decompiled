@@ -3195,3 +3195,10 @@ add rows of the table above here.
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `main 0x8006471C` | `Stage_select_kind_tables` (was `func_8006471C`) | func | `Game_init_state` calls it to select four tables by the mode byte. The tables' consumers, `func_80047148` and `func_80047228`, select among them by animation-set class 0x20, 0x40, 0x60 or 0xE0. |
+
+### Save screen and SUPPORT result (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x80016434` | `Game_request_flutter_takeoff` (was `func_80016434`) | func | Called by `Support_screen_state` with the result returned by the SUPPORT overlay. Result 2 requests stage 0x18, area 0, where the tracked route starts takeoff scene 0x30. See [PC playthrough, takeoff gate](pc-playthrough.md#segments). |
+| `main 0x800164B4` | `Game_save_state` (was `func_800164B4`) | func | Linked `D_80082114[6]`. Calls the card screen with save mode 1 and returns the game record to state 3, step 2 after that screen exits. Mode 1 was confirmed in [Card T9k's in-game measurement](pc-card-t9.md). |

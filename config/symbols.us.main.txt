@@ -490,3 +490,5 @@ Pool_shift_short_position = 0x8002F998; // type:func
 Hud_row_take_keep_word = 0x8005D574; // type:func
 Actor_test_weapon_start_frame = 0x80040FA8; // type:func
 Stage_select_kind_tables = 0x8006471C; // type:func
+Game_request_flutter_takeoff = 0x80016434; // type:func
+Game_save_state = 0x800164B4; // type:func
