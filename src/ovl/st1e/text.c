@@ -149,7 +149,7 @@ void Stg_request_entry(s32 value) {
     D_800C3570 = 0xFF;
 }
 
-/* Scene-script step (like func_8010043C): at f10 == 0 calls Stg_request_entry(3), puts the object at ctl->obj in mode f09 = 4 (state 0, flag 2 set)
+/* Scene-script step (like Ending_cue_08_set_actor_modes): at f10 == 0 calls Stg_request_entry(3), puts the object at ctl->obj in mode f09 = 4 (state 0, flag 2 set)
  * at the fixed position (0, 0, 0x06500000) and clears the flag 2 of the objects at f28 and f2C. */
 void func_801003A0(StgRec *ctl) {
     StgRec *obj;
@@ -172,33 +172,31 @@ void func_801003A0(StgRec *ctl) {
     }
 }
 
-/* Scene-script step (handler-table caller not visible in C): at f10 == 0 calls
- * Stg_request_entry(1), puts the objects at ctl->f28 and f2C into mode f09 = 0 and the object at
- * f30 into mode f09 = 2 (state 0, flag 2 set on all three); at f10 == 0xBA advances the
- * state of the object at f2C. */
-void func_8010043C(StgRec *ctl) {
-    StgRec *obj;
-    StgRec *last;
+/* Ending-script cue 0x08 requests entry 1 and sets the three linked
+ * actor modes. At frame 0xBA it advances the f2C actor's state. */
+void Ending_cue_08_set_actor_modes(StgRec *ctl) {
+    StgRec *actor;
+    StgRec *last_actor;
 
     if (ctl->f10 == 0) {
         Stg_request_entry(1);
-        obj = PS1_P(StgRec, ctl->f28);
-        obj->f09 = 0;
-        obj->state = 0;
-        obj->f00 |= 2;
+        actor = PS1_P(StgRec, ctl->f28);
+        actor->f09 = 0;
+        actor->state = 0;
+        actor->f00 |= 2;
         /* NEEDED: caching ctl->f2C changes 13 listing lines, 188 -> 184 B (formlint) */
-        obj = PS1_P(StgRec, ctl->f2C);
-        obj->f09 = 0;
-        obj->state = 0;
-        obj->f00 |= 2;
-        last = PS1_P(StgRec, ctl->f30);
-        last->f09 = 2;
-        last->state = 0;
-        last->f00 |= 2;
+        actor = PS1_P(StgRec, ctl->f2C);
+        actor->f09 = 0;
+        actor->state = 0;
+        actor->f00 |= 2;
+        last_actor = PS1_P(StgRec, ctl->f30);
+        last_actor->f09 = 2;
+        last_actor->state = 0;
+        last_actor->f00 |= 2;
     }
     if (ctl->f10 == 0xBA) {
-        obj = PS1_P(StgRec, ctl->f2C);
-        obj->state++;
+        actor = PS1_P(StgRec, ctl->f2C);
+        actor->state++;
     }
 }
 
@@ -537,50 +535,48 @@ void func_80100C64(StgRec *r) {
     }
 }
 
-/* Independent tests on f10, each acting on the records at f2C and f30. At 0 they get f09 = 5 and
- * 3, state = 0 and f0D = 1. At 0x3C f0D = 0 on both. At 0x55 f0D = 1 on both. At 0x67 f0D = 0 on
- * the f30 record only, and at 0x69 on the f2C record only. At 0x71 the f30 record gets f0E = 0 and
- * f09 = 4. */
-void func_80100C9C(StgRec *r) {
-    StgRec *obj;
+/* Ending-script cue 0x19 sets the two actors' modes and times changes to f0D.
+ * At frame 0x71 it switches the f30 actor to mode 4. */
+void Ending_cue_19_toggle_actor_motion(StgRec *ctl) {
+    StgRec *actor;
 
-    /* NEEDED: caching r->f10 changes 20 listing lines, 232 -> 204 B (formlint). */
-    if (r->f10 == 0) {
-        /* NEEDED: caching r->f2C changes 12 listing lines, 232 -> 208 B (formlint). */
-        obj = PS1_P(StgRec, r->f2C);
-        obj->f09 = 5;
-        obj->state = 0;
-        obj->f0D = 1;
-        /* NEEDED: caching r->f30 changes 14 listing lines, 232 -> 204 B (formlint). */
-        obj = PS1_P(StgRec, r->f30);
-        obj->f09 = 3;
-        obj->state = 0;
-        obj->f0D = 1;
+    /* NEEDED: caching ctl->f10 changes 20 listing lines, 232 -> 204 B (formlint). */
+    if (ctl->f10 == 0) {
+        /* NEEDED: caching ctl->f2C changes 12 listing lines, 232 -> 208 B (formlint). */
+        actor = PS1_P(StgRec, ctl->f2C);
+        actor->f09 = 5;
+        actor->state = 0;
+        actor->f0D = 1;
+        /* NEEDED: caching ctl->f30 changes 14 listing lines, 232 -> 204 B (formlint). */
+        actor = PS1_P(StgRec, ctl->f30);
+        actor->f09 = 3;
+        actor->state = 0;
+        actor->f0D = 1;
     }
-    if (r->f10 == 0x3C) {
-        obj = PS1_P(StgRec, r->f2C);
-        obj->f0D = 0;
-        obj = PS1_P(StgRec, r->f30);
-        obj->f0D = 0;
+    if (ctl->f10 == 0x3C) {
+        actor = PS1_P(StgRec, ctl->f2C);
+        actor->f0D = 0;
+        actor = PS1_P(StgRec, ctl->f30);
+        actor->f0D = 0;
     }
-    if (r->f10 == 0x55) {
-        obj = PS1_P(StgRec, r->f2C);
-        obj->f0D = 1;
-        obj = PS1_P(StgRec, r->f30);
-        obj->f0D = 1;
+    if (ctl->f10 == 0x55) {
+        actor = PS1_P(StgRec, ctl->f2C);
+        actor->f0D = 1;
+        actor = PS1_P(StgRec, ctl->f30);
+        actor->f0D = 1;
     }
-    if (r->f10 == 0x67) {
-        obj = PS1_P(StgRec, r->f30);
-        obj->f0D = 0;
+    if (ctl->f10 == 0x67) {
+        actor = PS1_P(StgRec, ctl->f30);
+        actor->f0D = 0;
     }
-    if (r->f10 == 0x69) {
-        obj = PS1_P(StgRec, r->f2C);
-        obj->f0D = 0;
+    if (ctl->f10 == 0x69) {
+        actor = PS1_P(StgRec, ctl->f2C);
+        actor->f0D = 0;
     }
-    if (r->f10 == 0x71) {
-        obj = PS1_P(StgRec, r->f30);
-        obj->f0E = 0;
-        obj->f09 = 4;
+    if (ctl->f10 == 0x71) {
+        actor = PS1_P(StgRec, ctl->f30);
+        actor->f0E = 0;
+        actor->f09 = 4;
     }
 }
 
@@ -1356,11 +1352,9 @@ set:
     }
 }
 
-/* State handler of a stage object (indexed by f09; caller not visible in C): plays
- * animation 0x11 in state 0, sets f0D = 1 when the animation byte at f98 reads 9 (state 1),
- * clears it and waits for 0x14 (state 3), then moves the object by adding 0x28000 to f1C
- * until the byte reads 0x3D (state 4); states 2 and 5 idle. */
-void func_8010238C(StgRec *rec) {
+/* Slot 1 of D_80104E1C starts animation 0x11, gates motion with f0D
+ * and adds to the actor's X coordinate in state 4. */
+void Ending_step_actor_anim_11(StgRec *rec) {
     switch (rec->state) {
     case 0:
         func_800322A8((u8 *)rec, 0x11, 0);
@@ -1430,10 +1424,9 @@ void Ending_step_actor_anim_12(StgRec *rec) {
     }
 }
 
-/* State handler of a stage object (indexed by f09; caller not visible in C): chains
- * animations 0x13 (state 0), 0x14 when the animation byte at f98 reads 0x18 (state 1), and
- * 0x15 when it reads 0xB (state 3); states 2 and 4 idle. */
-void func_8010258C(StgRec *rec) {
+/* Slot 3 of D_80104E1C starts animation 0x13 and chains animations
+ * 0x14 and 0x15 at the specified animation ticks. */
+void Ending_step_actor_anim_13(StgRec *rec) {
     switch (rec->state) {
     case 0:
         func_800322A8((u8 *)rec, 0x13, 0);

@@ -592,6 +592,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1e 0x80100C9C` | `Ending_cue_19_toggle_actor_motion` | func | Behaviour (m7-stgsingle2 r1). Cue 0x19 of D_8010496C times motion flag f0D in the two linked actors and switches the f30 actor to mode 4. |
+| `st1e 0x8010238C` | `Ending_step_actor_anim_11` | func | Behaviour (m7-stgsingle2 r1). Slot 1 of D_80104E1C starts animation 0x11 and uses the animation byte to time motion gating and X movement. |
+| `st1e 0x8010258C` | `Ending_step_actor_anim_13` | func | Behaviour (m7-stgsingle2 r1). Slot 3 of D_80104E1C chains animations 0x13 to 0x15 at animation-byte values 0x18 and 0x0B. |
+| `st1e 0x8010043C` | `Ending_cue_08_set_actor_modes` | func | Behaviour (m7-stgsingle2 r1). Cue 0x08 of D_8010496C requests entry 1 and sets linked modes 0, 0 and 2 before advancing the f2C actor at frame 0xBA. |
 | `st1e 0x80100ED4` | `Ending_step_script_close` | func | Behaviour (m7-stgsingle2 r1). Final cue 0x1C of D_8010496C sequences CD work and effects through f05, then advances f04. |
 | `st1e 0x80100A90` | `Ending_cue_16_set_actor_modes` | func | Behaviour (m7-stgsingle2 r1). Cue 0x16 of D_8010496C requests entry 1, sets three linked actors' modes and advances the f28 actor at frame 0x78. |
 | `st1e 0x801007B8` | `Ending_cue_12_spawn_effects` | func | Behaviour (m7-stgsingle2 r1). Cue 0x12 of D_8010496C requests entry 2 and attempts eleven kind 0x2A effect allocations. |

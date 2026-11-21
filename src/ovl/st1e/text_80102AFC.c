@@ -51,7 +51,7 @@ void func_801008F0(StgRec *arg0);
 void func_80100A14(StgRec *arg0);
 void func_80100C2C(StgRec *arg0);
 void func_80100C64(StgRec *arg0);
-void func_80100C9C(StgRec *arg0);
+void Ending_cue_19_toggle_actor_motion(StgRec *arg0);
 void Stg_request_entry(s32);
 void func_80100E60(StgRec *arg0);
 void func_8001E6C0(s32, s32, s32);

@@ -15,3 +15,7 @@ Ending_step_script_close = 0x80100ED4; // type:func
 Ending_cue_16_set_actor_modes = 0x80100A90; // type:func
 Ending_cue_12_spawn_effects = 0x801007B8; // type:func
 Ending_step_actor_anim_12 = 0x80102468; // type:func
+Ending_cue_19_toggle_actor_motion = 0x80100C9C; // type:func
+Ending_step_actor_anim_11 = 0x8010238C; // type:func
+Ending_step_actor_anim_13 = 0x8010258C; // type:func
+Ending_cue_08_set_actor_modes = 0x8010043C; // type:func
