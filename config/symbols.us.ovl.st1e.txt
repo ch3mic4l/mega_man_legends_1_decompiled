@@ -51,3 +51,6 @@ Ending_refresh_model_and_step_actor = 0x80101E3C; // type:func
 Ending_step_kind_09_effect = 0x80101350; // type:func
 Ending_step_kind_13_effect = 0x801013FC; // type:func
 Ending_step_kind_17_effect = 0x801014A8; // type:func
+Ending_step_kind_26_effect = 0x80101554; // type:func
+Ending_step_kind_34_effect = 0x801016EC; // type:func
+Ending_step_kind_38_effect = 0x80101798; // type:func

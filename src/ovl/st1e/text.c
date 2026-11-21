@@ -887,22 +887,21 @@ void Ending_step_kind_17_effect(ObjHdr *effect) {
     }
 }
 
-/* Same body as Ending_step_kind_09_effect. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200
- * and the word over f15C and f15E = 0x42100200, calls func_800322A8(rec, 1, 0) and does f08++.
- * Every call then runs func_80030150 and func_80032488, and calls func_8002C8CC(rec, 0x32, 0x2AB,
- * 0) when mask 0x02 of f00 is set. */
-void func_80101554(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0x4210);
-        func_800322A8((u8 *)h, 1, 0);
-        ((StgRec *)h)->f08++;
+/* Initializes the ending's kind 0x26 effect and starts clip 1.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_26_effect(ObjHdr *effect) {
+    if (((StgRec *)effect)->f08 == 0) {
+        func_8002F9C4((u8 *)effect, 0);
+        ((StgRec *)effect)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
+        func_800322A8((u8 *)effect, 1, 0);
+        ((StgRec *)effect)->f08++;
     }
-    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
-    func_80032488((void *)h);
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488((void *)effect);
+    if (((StgRec *)effect)->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
@@ -937,41 +936,39 @@ void func_80101600(ObjHdr *h) {
     }
 }
 
-/* Same body as Ending_step_kind_09_effect. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200
- * and the word over f15C and f15E = 0x42100200, calls func_800322A8(rec, 1, 0) and does f08++.
- * Every call then runs func_80030150 and func_80032488, and calls func_8002C8CC(rec, 0x32, 0x2AB,
- * 0) when mask 0x02 of f00 is set. */
-void func_801016EC(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0x4210);
-        func_800322A8((u8 *)h, 1, 0);
-        ((StgRec *)h)->f08++;
+/* Initializes the ending's kind 0x34 effect and starts clip 1.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_34_effect(ObjHdr *effect) {
+    if (((StgRec *)effect)->f08 == 0) {
+        func_8002F9C4((u8 *)effect, 0);
+        ((StgRec *)effect)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
+        func_800322A8((u8 *)effect, 1, 0);
+        ((StgRec *)effect)->f08++;
     }
-    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
-    func_80032488((void *)h);
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488((void *)effect);
+    if (((StgRec *)effect)->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
-/* Same body as Ending_step_kind_09_effect. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200
- * and the word over f15C and f15E = 0x42100200, calls func_800322A8(rec, 1, 0) and does f08++.
- * Every call then runs func_80030150 and func_80032488, and calls func_8002C8CC(rec, 0x32, 0x2AB,
- * 0) when mask 0x02 of f00 is set. */
-void func_80101798(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0x4210);
-        func_800322A8((u8 *)h, 1, 0);
-        ((StgRec *)h)->f08++;
+/* Initializes the ending's kind 0x38 effect and starts clip 1.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_38_effect(ObjHdr *effect) {
+    if (((StgRec *)effect)->f08 == 0) {
+        func_8002F9C4((u8 *)effect, 0);
+        ((StgRec *)effect)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
+        func_800322A8((u8 *)effect, 1, 0);
+        ((StgRec *)effect)->f08++;
     }
-    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
-    func_80032488((void *)h);
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488((void *)effect);
+    if (((StgRec *)effect)->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 

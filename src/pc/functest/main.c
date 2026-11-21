@@ -859,7 +859,7 @@ static const struct {
     {"st0e_func_80106380", functest_st0e_func_80106380},
     {"st1e_Ending_init_forward_actor", functest_st1e_Ending_init_forward_actor},
     {"st1e_Ending_step_kind_09_effect", functest_st1e_Ending_step_kind_09_effect},
-    {"st1e_func_801016EC", functest_st1e_func_801016EC},
+    {"st1e_Ending_step_kind_34_effect", functest_st1e_Ending_step_kind_34_effect},
     {"st15_St15_init_vertex_tracks_10_13", functest_st15_St15_init_vertex_tracks_10_13},
     {"st15_func_801019D0", functest_st15_func_801019D0},
     {"st15_Stg_step_kind_0a_epilogue_actor", functest_st15_Stg_step_kind_0a_epilogue_actor},
@@ -963,8 +963,8 @@ static const struct {
 
     {"st1e_Ending_step_kind_13_effect", functest_st1e_Ending_step_kind_13_effect},
     {"st1e_Ending_step_kind_17_effect", functest_st1e_Ending_step_kind_17_effect},
-    {"st1e_func_80101554", functest_st1e_func_80101554},
-    {"st1e_func_80101798", functest_st1e_func_80101798},
+    {"st1e_Ending_step_kind_26_effect", functest_st1e_Ending_step_kind_26_effect},
+    {"st1e_Ending_step_kind_38_effect", functest_st1e_Ending_step_kind_38_effect},
     {"st1d_func_80100720", functest_st1d_func_80100720},
     {"st09_func_801131FC", functest_st09_func_801131FC},
 

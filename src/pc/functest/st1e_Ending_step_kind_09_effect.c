@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include <string.h>
 void st1e__Ending_step_kind_09_effect(ObjHdr *);
-void st1e__func_801016EC(ObjHdr *);
+void st1e__Ending_step_kind_34_effect(ObjHdr *);
 #define REC 0x140000u
 #define P(o) ((long long)(uintptr_t)(ps1ram + REC + (o)))
 static u8 expected[sizeof(StgRec)];
@@ -72,4 +72,4 @@ static void run(void (*fn)(ObjHdr *)) {
     memcpy(ps1ram + REC, saved, sizeof(saved));
 }
 void functest_st1e_Ending_step_kind_09_effect(void) { run(st1e__Ending_step_kind_09_effect); }
-void functest_st1e_func_801016EC(void) { run(st1e__func_801016EC); }
+void functest_st1e_Ending_step_kind_34_effect(void) { run(st1e__Ending_step_kind_34_effect); }
