@@ -11,7 +11,7 @@
 extern u8 D_800C356E[], D_800C356F[]; /* the request bytes (include/stgreq_ids.h declares them as u8 scalars): unsized here, a scalar goes gp-relative under -G32 and the bytes lie out of the gp window */
 
 /* Prefix of an actor record that the state handlers below touch (PS1-layout): a word at +0x10 that is zero while the handler may change the
- * state (func_8006849C tests the word at +0xC instead), the addresses of four sub-records at +0x24, +0x28, +0x2C, +0x30, and a word at +0x64 and one at +0xA4. */
+ * state (Scene_prepare_takeoff_entry_2 tests the word at +0xC instead), the addresses of four sub-records at +0x24, +0x28, +0x2C, +0x30, and a word at +0x64 and one at +0xA4. */
 typedef struct {
     u8 pad0[0xC];
     s32 word0C;
@@ -240,7 +240,7 @@ void Scene_step_takeoff_row_03(StateRec *rec) {
 }
 
 /* In script row 4, selects request entry 2 while word0C is zero and clears flag mask 0x02 on actor slots 1 and 2. */
-void func_8006849C(StateRec *rec) {
+void Scene_prepare_takeoff_entry_2(StateRec *rec) {
     StateSub *sub;
     s32 clear_visibility_mask = ~2; /* Reuse the same word mask for both actor flag bytes. */
 
@@ -446,7 +446,7 @@ void Scene_step_takeoff_row_0C(StateRec *rec) {
 
 /* On entry to takeoff row 0x0D, selects request 0 and starts actor slot 0 in phase 1.
  * Sets flag mask 0x02 on slot 0 and clears it on slots 1 and 2. */
-void func_8006890C(StateRec *rec) {
+void Scene_step_takeoff_row_0D(StateRec *rec) {
     StateSub *sub;
     s32 clear_visibility_mask = ~2; /* Reuse the same word mask for both actor flag bytes. */
     StateSub *first;
@@ -481,8 +481,8 @@ void Scene_step_takeoff_row_0E(StateRec *rec) {
     }
 }
 
-/* Same as func_8006890C. */
-void func_80068A24(StateRec *rec) {
+/* Same as Scene_step_takeoff_row_0D. */
+void Scene_step_takeoff_row_0F(StateRec *rec) {
     StateSub *sub;
     s32 clear_visibility_mask = ~2; /* Reuse the same word mask for both actor flag bytes. */
     StateSub *first;
@@ -520,7 +520,7 @@ void Scene_step_takeoff_row_10(StateRec *rec) {
 
 /* On entry to takeoff row 0x11, selects request entry 0 and sets both low flags on actor slot 0.
  * Clears flag mask 0x02 on actor slots 1 and 2. */
-void func_80068B3C(StateRec *rec) {
+void Scene_step_takeoff_row_11(StateRec *rec) {
     StateSub *actor;
     s32 clear_visibility_mask = ~2; /* Reuse the same word mask for both actor flag bytes. */
 
