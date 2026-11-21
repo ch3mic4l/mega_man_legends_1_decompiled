@@ -313,7 +313,7 @@ void Motion_release_object(u8 *obj, u8 *motion) {
 typedef void ActFn(u8 *rec, u8 *sub);
 extern u32 D_80082104[]; /* motion-state handler addresses (PS1-layout: code addresses are u32) */
 
-/* ObjCall entry in D_800808A0. Selects the motion handler by state byte +8
+/* ObjCall entry in Title_scene_motion_handlers. Selects the motion handler by state byte +8
  * and passes it the object and its motion state at +0x348. */
 void Motion_dispatch_object(ObjHdr *obj) {
     /* PS1-layout: dispatch state byte +8 and motion state at +0x348 */

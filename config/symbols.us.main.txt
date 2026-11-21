@@ -396,3 +396,6 @@ StgFx_spray_phase_words = 0x8008A378;
 StgFx_idle_growing_model_3 = 0x80044AA0; // type:func
 StgFx_idle_growing_model_4 = 0x80044AA8; // type:func
 Stage_pickup_handlers = 0x8008A6A8;
+Title_scene_environment = 0x800808A8;
+Title_scene_kind_handlers = 0x800808A4;
+Title_scene_motion_handlers = 0x800808A0;

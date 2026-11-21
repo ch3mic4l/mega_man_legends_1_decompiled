@@ -7625,3 +7625,9 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80044934` → `StgFx_idle_effect_substate_2` (8 B, proposal). `D_8008A214` row 2 at 0x8008A21C is empty. The dispatcher passes the effect record as an ObjFn argument while the definition takes no arguments.
 - `D_8008A378` → `StgFx_spray_phase_words` (512 B, data). The 128 words in main .data at 0x8008A378 form four 32-word tables. StgFx_refill_spray_entries selects five words per table with the scratchpad phase and a stride of ten, as checked by its PC fixture.
 - `D_8008A6A8` → `Stage_pickup_handlers` (32 B, data). Stage_pickup_update indexes eight linked words by the pickup state at +8. The rows point to start, move, wait, blink, free, take hop, take rise and take end.
+
+### `game.c`
+
+- `D_800808A8` → `Title_scene_environment` (40 B, data). Title_start_scene passes the full 0x28-byte record to func_800371A0. The callee copies the record and uses +0x20..+0x22 for the far colour, +0x23 for scratchpad +0x78 and +0x24 for fog start.
+- `D_800808A4` → `Title_scene_kind_handlers` (4 B, data). Title_start_scene installs this one-word list of handler-table addresses at scratchpad +0x58. Its sole word points to Title_scene_motion_handlers; the stage object dispatcher indexes it by kind before selecting the handler by substate.
+- `D_800808A0` → `Title_scene_motion_handlers` (4 B, data). The sole word at 0x800808A0 is the address of Motion_dispatch_object. The kind table at 0x800808A4 points here.
