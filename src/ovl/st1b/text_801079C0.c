@@ -850,26 +850,25 @@ void Flutter_step_talk_actor_anim_09(StgRec *actor) {
     }
 }
 
-/* Turns back toward the saved heading. When the turn finishes or
- * scene flag 0x4E is set, restores the animation saved at talk entry. */
-void Flutter_restore_talk_actor_heading(StgRec *actor) {
+/* d = func_80031D5C(the halfword at +0x4E4, f56, the halfword at +0x4E6). If (d << 16) == 0 or Sce_flag_test(0x4E) != 0: f09 = 1, fAC = the byte at +0x4E2, the halfword at +0x4E0 |= 2, return. Else f56 = (f56 + d) & 0xFFF. */
+void func_80109358(StgRec *obj) {
     s32 turn;
     u32 saved_animation;
     u32 flags;
-    /* u16 kept: widening `heading` to u32/s32 gives 1 differing line (formlint) */
-    u16 heading;
+    /* u16 kept: widening `pos` to u32/s32 gives 1 differing line (formlint) */
+    u16 pos;
 
-    turn = func_80031D5C(*(s16 *)&actor->f4E0[4] /* PS1-layout */, actor->f56, *(s16 *)&actor->f4E0[6] /* PS1-layout */);
+    turn = func_80031D5C(*(s16 *)&obj->f4E0[4] /* PS1-layout */, obj->f56, *(s16 *)&obj->f4E0[6] /* PS1-layout */);
     if ((((u32)turn << 0x10) == 0) || (Sce_flag_test(0x4EU) != 0)) {
-        saved_animation = actor->f4E0[2];
-        flags = *(u16 *)&actor->f4E0[0]; /* PS1-layout */
-        actor->f09 = 1;
-        actor->fAC = saved_animation;
-        *(u16 *)&actor->f4E0[0] = flags | 2; /* PS1-layout */
+        saved_animation = obj->f4E0[2];
+        flags = *(u16 *)&obj->f4E0[0]; /* PS1-layout */
+        obj->f09 = 1;
+        obj->fAC = saved_animation;
+        *(u16 *)&obj->f4E0[0] = flags | 2; /* PS1-layout */
         return;
     }
-    heading = actor->f56;
-    actor->f56 = ((heading + turn) & 0xFFF);
+    pos = obj->f56;
+    obj->f56 = ((pos + turn) & 0xFFF);
 }
 
 /* If D_800B5334 == object_addr: obj = the record at D_800B5334; obj f09 = 1, the byte at +0x4E3 = 0, the halfword at +0x4E0 = (it | 4) & 0xFFFD. */
