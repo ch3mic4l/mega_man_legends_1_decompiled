@@ -433,14 +433,14 @@ void Scene_step_takeoff_row_0B(StateRec *rec) {
     }
 }
 
-/* Sets the sub-record at +0x28 to state 7, while the record is idle. */
-void func_800688E4(StateRec *rec) {
-    StateSub *sub;
+/* Starts actor slot 1 in phase 7 on entry to takeoff row 0x0C. */
+void Scene_step_takeoff_row_0C(StateRec *rec) {
+    StateSub *actor;
 
     if (rec->busy == 0) {
-        sub = PS1_P(StateSub, rec->sub28);
-        sub->b9 = 7;
-        sub->bA = 0;
+        actor = PS1_P(StateSub, rec->sub28);
+        actor->b9 = 7;
+        actor->bA = 0;
     }
 }
 
@@ -532,8 +532,8 @@ void func_80068B3C(StateRec *rec) {
     }
 }
 
-/* Sets the state byte +0xA of the sub-record at +0x24 to 2, while the record is idle. */
-void func_80068BC0(StateRec *rec) {
+/* Sets the step byte of actor slot 0 on entry to takeoff row 0x12. */
+void Scene_step_takeoff_row_12(StateRec *rec) {
     if (rec->busy == 0) {
         PS1_P(StateSub, rec->sub24)->bA = 2;
     }
@@ -568,14 +568,14 @@ void Scene_step_takeoff_row_13(StateRec *rec) {
     }
 }
 
-/* Sets the sub-record at +0x2C to state 7, while the record is idle. */
-void func_80068CB8(StateRec *rec) {
-    StateSub *sub;
+/* Starts actor slot 2 in phase 7 on entry to takeoff row 0x14. */
+void Scene_step_takeoff_row_14(StateRec *rec) {
+    StateSub *actor;
 
     if (rec->busy == 0) {
-        sub = PS1_P(StateSub, rec->sub2C);
-        sub->b9 = 7;
-        sub->bA = 0;
+        actor = PS1_P(StateSub, rec->sub2C);
+        actor->b9 = 7;
+        actor->bA = 0;
     }
 }
 
@@ -610,8 +610,8 @@ void Scene_run_takeoff_handler(u8 *scene) {
     }
 }
 
-/* Does nothing (an empty handler slot). */
-void func_80068DA4(void) {
+/* Empty hook called by the takeoff scene when its word at +0x14 is 0x4680. */
+void Scene_idle_takeoff_hook(void) {
 }
 
 extern s16 D_80098A72[]; /* the fade-in countdown; extent unknown, an incomplete array preserves absolute addressing */
@@ -673,7 +673,7 @@ void Scene_step_flutter_takeoff(u8 *rec) {
         func_8001EC0C();
         func_8001F070();
         if (*(s32 *)(rec + 0x14) == 0x4680) { /* PS1-layout */
-            func_80068DA4();
+            Scene_idle_takeoff_hook();
         }
         if (rec[4] == 5 && D_80098A72[0] == 0) { /* PS1-layout */
             D_800C356C[0] = 2;

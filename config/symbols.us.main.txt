@@ -380,3 +380,7 @@ Scene_step_takeoff_row_09 = 0x8006885C; // type:func
 Scene_step_takeoff_row_0B = 0x800688BC; // type:func
 Title_step_scene_objects = 0x80015428; // type:func
 Motion_script_rows = 0x800820E0;
+Scene_step_takeoff_row_0C = 0x800688E4; // type:func
+Scene_step_takeoff_row_14 = 0x80068CB8; // type:func
+Scene_step_takeoff_row_12 = 0x80068BC0; // type:func
+Scene_idle_takeoff_hook = 0x80068DA4; // type:func

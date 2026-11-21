@@ -7585,3 +7585,10 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 
 - `func_80015428` → `Title_step_scene_objects` (380 B). `Title_start_scene` starts this substate and the shared title backdrop frame helper `func_800137D4` steps it. It attempts to allocate 16 actor records, supplies their motion-script kind and advances that kind when the counter expires.
 - `D_800820E0` → `Motion_script_rows` (36 B, data). The nine words in main .data at 0x800820E0 are PS1 row addresses. `Motion_init_object` chooses the row by kind (+0xC), then finds the script by actor index (+3).
+
+### `game_envelope.c`
+
+- `func_800688E4` → `Scene_step_takeoff_row_0C` (40 B). Takeoff row 0x0C at 0x800903FC starts actor slot 1 at phase 7 with its step byte cleared.
+- `func_80068CB8` → `Scene_step_takeoff_row_14` (40 B). Takeoff row 0x14 at 0x8009043C starts actor slot 2 at phase 7 with its step byte cleared.
+- `func_80068BC0` → `Scene_step_takeoff_row_12` (36 B). Takeoff row 0x12 at 0x8009042C sets the step byte of actor slot 0 to 2 on entry.
+- `func_80068DA4` → `Scene_idle_takeoff_hook` (8 B). `Scene_step_flutter_takeoff` calls this empty hook when the scene word at +0x14 is 0x4680.
