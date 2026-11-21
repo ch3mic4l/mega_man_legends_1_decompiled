@@ -438,7 +438,7 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "Weapon_dispatch_normal", "Weapon_dispatch
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
 # st05_func_8012114C.c: retain its next-cell recording double after the callee becomes C (st05, and since m7-lastasm3 st06 and st08 for the two copies).
 # st05_func_80113E6C.c: paired actor helpers; st05_func_80125880.c: hit/spin helpers.
-FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_animation", "func_80103080", "func_80102CCC", "Stg_step_scheduled_actor", "Stg_step_scheduled_actor_alt", "Stg_reset_byte_scripts", "Stg_step_byte_scripts"]), ("st02", ["func_801002C8", "func_80104448", "Stg_scene_init_script", "func_80101C80", "func_8010032C"]), ("st06", ["func_8010BC60", "func_8010BC20", "func_8010BC10", "Stg_cell_select_next", "func_8010338C", "func_801033F8", "func_80116AD4",
+FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_animation", "func_80103080", "func_80102CCC", "Stg_step_scheduled_actor", "Stg_step_scheduled_actor_alt", "Stg_reset_byte_scripts", "Stg_step_byte_scripts"]), ("st02", ["func_801002C8", "func_80104448", "Stg_scene_init_script", "func_80101C80", "func_8010032C"]), ("st06", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BC10", "Stg_cell_select_next", "func_8010338C", "func_801033F8", "func_80116AD4",
                                     "func_80105C3C",
                                     "func_80105CE0",
                                     "func_80116A8C",
@@ -453,8 +453,8 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80120348",
                                   "Stg_near_actor_step",
                                   "func_8012B680",
-                                  "func_8012B544", "func_80117490", "func_8010BD0C", "func_8010C37C", "St05_actor_shadow_step", "func_8012B8FC", "func_8012B948", "func_8012B788", "func_8012BA14", "func_8010FD18", "func_8010FCD8"]), ("st03", ["func_8010B2CC", "func_8010A788", "func_8010C7E8", "func_8010D268", "func_8010DAE8", "func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4", "func_80111524", "func_80111A50", "func_80112324",
-                                  "Stg_near_actor_step", "func_8010A49C", "func_8010A45C", "func_8010A44C"]), ("st00", ["Stg_integrate_clamped_velocity", "func_8010FDD4", "func_80110164", "func_801074F0", "func_80106974", "func_801073A4", "func_801073F0"]),
+                                  "func_8012B544", "func_80117490", "func_8010BD0C", "func_8010C37C", "St05_actor_shadow_step", "func_8012B8FC", "func_8012B948", "func_8012B788", "func_8012BA14", "Stg_near_move_speed", "Stg_near_walk_anim"]), ("st03", ["func_8010B2CC", "func_8010A788", "func_8010C7E8", "func_8010D268", "func_8010DAE8", "func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4", "func_80111524", "func_80111A50", "func_80112324",
+                                  "Stg_near_actor_step", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010A44C"]), ("st00", ["Stg_integrate_clamped_velocity", "func_8010FDD4", "func_80110164", "func_801074F0", "func_80106974", "func_801073A4", "func_801073F0"]),
                         # st09_func_8010E248.c: transition handlers.
                         ("st09", ["func_8010A9D0", "func_8010AB1C", "func_8010E33C", "func_8010E360",
                                   "func_8011600C",
@@ -470,7 +470,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_801135DC",
                                   "func_8011396C", "func_80112918"]),
                         # st13_func_80100CA0.c: actor handlers.
-                        ("st13", ["func_8010C56C", "func_80100DDC", "func_8010103C", "func_80100FA4", "Stg_integrate_clamped_velocity", "func_80102D70", "func_801029E0", "func_80103A4C", "func_8010B9F0", "func_8010C46C", "func_8011043C", "func_8010B82C", "func_8010B7DC", "func_8010B7EC", "func_8010CAD4", "func_80107640",
+                        ("st13", ["func_8010C56C", "func_80100DDC", "func_8010103C", "func_80100FA4", "Stg_integrate_clamped_velocity", "func_80102D70", "func_801029E0", "func_80103A4C", "func_8010B9F0", "func_8010C46C", "func_8011043C", "Stg_near_move_speed", "func_8010B7DC", "Stg_near_walk_anim", "func_8010CAD4", "func_80107640",
                                   "func_80101B28",
                                   "func_80101BF8",
                                   "func_80101C4C",
@@ -497,19 +497,19 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         ("st12", ["func_801070D0", "func_801075FC",
                                   "Stg_near_actor_step"]),
                         # st03_func_8010885C.c (st06, st0c, st1a, st1b copies): each copy's speed/walk/idle helpers, recorded in call order (st06/st0c/st1a/st1b tuples).
-                        ("st1b", ["func_80104DFC", "func_80104DBC", "func_80104DAC", "func_8010A528", "func_8010AA54",
+                        ("st1b", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_80104DAC", "func_8010A528", "func_8010AA54",
                                   "func_801093EC", "Stg_near_actor_step"]),
                         # st19 St19_setup_stage_entry and func_80111458 (src/pc/functest/st19_St19_setup_stage_entry.c, st19_func_80111458.c): the spawn routine and the sound-slot setter, C in their own translation unit
                         # st03_func_8010885C.c (st19 copy func_80101B4C): its helpers func_8010373C, func_8010374C, func_8010378C.
                         ("st19", ["func_801139E4", "func_8010B7F4", "func_8010BD20", "func_80114FC4", "func_80111C08", "func_80111C6C", "St19_load_stage_request", "func_80113A2C", "func_80115008",
                                     "Stg_near_actor_step", "func_80107DD4", "func_80114668", "func_80114690", "func_801141B8", "func_801146B8", "func_80116060", "func_80116038", "func_80115888", "func_80116088",
-                                  "func_8010373C", "func_8010374C", "func_8010378C"]),
+                                  "func_8010373C", "Stg_near_walk_anim", "Stg_near_move_speed"]),
                         # st1a_func_80103ECC.c: intro bursts; st1a_func_801226E4.c: homing tail;
                         # st1a_func_80116874.c: actor steps; st1a_actor_init.c and st1a_func_80118270.c: entry;
                         # st1a_func_80122268.c: attachment; st1a_func_80102DD8.c: fade;
                         # st1a_func_8010441C.c: camera; st1a_func_801066A0.c: track;
                         # st1a_func_80121968.c and st1a_func_80121C14.c: scaled motion.
-                        ("st1a", ["func_8010D468", "func_8010E564", "func_8010E588", "func_8010BE58", "func_8010BE18", "func_8010BE08", "func_8010D5B4", "func_80114610", "func_80119714", "func_801169B0", "func_80116B78", "func_80116C10", "func_8012067C", "func_80117AB4", "func_80118138", "func_80117910", "func_80117930", "func_80122CC8", "func_8010282C", "func_801025F4", "func_80103B34", "func_80103A14", "func_801039DC", "func_80103A4C", "Stg_sequence_pair_select_first", "Stg_sequence_pair_select_second", "func_80106F38", "func_80122000", "func_80122BC8", "func_8012B320", "func_8012B440", "func_80107110", "func_8010CA38", "func_8010D4B4", "func_8010FB10", "func_8010DA60", "func_8010DDAC", "func_8010DD24",
+                        ("st1a", ["func_8010D468", "func_8010E564", "func_8010E588", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BE08", "func_8010D5B4", "func_80114610", "func_80119714", "func_801169B0", "func_80116B78", "func_80116C10", "func_8012067C", "func_80117AB4", "func_80118138", "func_80117910", "func_80117930", "func_80122CC8", "func_8010282C", "func_801025F4", "func_80103B34", "func_80103A14", "func_801039DC", "func_80103A4C", "Stg_sequence_pair_select_first", "Stg_sequence_pair_select_second", "func_80106F38", "func_80122000", "func_80122BC8", "func_8012B320", "func_8012B440", "func_80107110", "func_8010CA38", "func_8010D4B4", "func_8010FB10", "func_8010DA60", "func_8010DDAC", "func_8010DD24",
                                     "func_80119114",
                                     "func_80114B20",
                                     "func_80114B48",
@@ -564,7 +564,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_8010B8D4",
                                     "func_801048FC",
                                     # st03_func_8010885C.c: func_80107F78's speed/walk/idle helpers, recorded in call order
-                                    "func_80109BB8", "func_80109B78", "func_80109B68"]),
+                                    "Stg_near_move_speed", "Stg_near_walk_anim", "func_80109B68"]),
                         ("st14", ["Stg_integrate_clamped_velocity", "func_80110510", "func_801108A0", "func_80108C70", "func_8011130C", "func_8010E5DC", "func_8010F888", "func_8010DDD0", "func_8010E594", "func_801091D8", "func_80103B10", "func_801080F4", "func_80108B70", "func_8010B98C", "func_8010BCD8", "func_8010BC50",
                                   "func_8010F934",
                                   "func_8010F900",
@@ -578,19 +578,19 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         ("st1d", ["func_80113C18", "func_8011309C", "func_80113B18", "func_8010D424", "func_80108808", "func_80113ACC", "func_80100460"]),
                         # st08_func_80105F1C.c: move step; st08_func_801018CC.c: score-scene helpers (same overlay).
                         ("st08", ["Stg_cell_select_next", "Stg_fx_matrix_build", "func_8010BD3C", "func_80105B9C", "func_8010B248", "func_8010B774", "func_80101508", "func_8010159C", "func_80101604", "func_80101798", "func_80101858",
-                                  "Stg_near_actor_step", "func_801054AC", "func_8010546C", "func_8010545C"]),
+                                  "Stg_near_actor_step", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010545C"]),
                         ("st04", ["func_80104CB8",
                                   "func_801055F0",
-                                  "Stg_near_actor_step", "func_80104A74", "func_80104A34", "func_80104A24"]),
+                                  "Stg_near_actor_step", "Stg_near_move_speed", "Stg_near_walk_anim", "func_80104A24"]),
                         ("st0a", ["Stg_integrate_clamped_velocity", "func_8011239C", "func_8011272C", "func_801004E4", "func_8010A6C0", "func_80104154",
                                   "func_8010FA0C", "func_8010FBD0",
                                   "Stg_near_actor_step",
                                   "Stg_actor_shadow_step"]),
-                        ("st0c", ["func_801055D0", "func_80105590", "func_80105580", "func_80107640", "func_80109B1C", "func_8010A048", "func_80102A60", "func_80100DE8",
+                        ("st0c", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_80105580", "func_80107640", "func_80109B1C", "func_8010A048", "func_80102A60", "func_80100DE8",
                                   "func_80101E90",
                                   "Stg_near_actor_step"]), ("st10", ["func_80107364", "func_801020E0",
                                   "Stg_actor_shadow_step",
-                                  "func_80104EC4"]), ("st11", ["func_80100284", "func_80105F7C", "func_8010139C", "func_80103F0C", "func_80103EBC", "func_80103ECC", "func_80107DBC", "Stg_near_obj_register",
+                                  "func_80104EC4"]), ("st11", ["func_80100284", "func_80105F7C", "func_8010139C", "Stg_near_move_speed", "func_80103EBC", "Stg_near_walk_anim", "func_80107DBC", "Stg_near_obj_register",
                                   "func_801007CC",
                                   "Stg_near_actor_step"]),
                         ("st17", ["func_8010ECD4", "func_8010EE0C", "func_8010EFC8", "func_8010971C", "func_80109744", "func_8010976C",

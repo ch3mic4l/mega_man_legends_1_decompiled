@@ -97,7 +97,7 @@ or ported because no form became MATCHING. Other pool functions have no family r
 |---:|---|---|
 | 424 | st1b:func_8010A380 | st03:func_8011137C, st05:func_80123878, st06:func_8011FC94, st08:func_8010B0A0, st0c:func_80109974, st12:func_80106F28, st19:func_8010B64C |
 | 644 | st05:func_8010A9EC | st06:Stg_actor_shadow_step, st0a:Stg_actor_shadow_step, st0c:func_80101E90, st10:Stg_actor_shadow_step, st11:func_801007CC |
-| 552 | st05:func_8010E73C | st03:func_80108EC0, st04:func_80103498, st06:func_8010A684, st08:func_80103ED0, st12:func_80102E44 |
+| 552 | st05:Stg_wander_pick | st03:Stg_wander_pick, st04:Stg_wander_pick, st06:Stg_wander_pick, st08:Stg_wander_pick, st12:Stg_wander_pick |
 | 716 | st0a:func_8010B0A8 | st0c:func_80108028, st10:func_80107D4C, st11:func_80106964 |
 | 456 | st0a:func_8010B548 | st0c:func_801084C8, st10:func_801081EC, st11:func_80106E04 |
 | 316 | st0a:func_8010AC9C | st0c:func_80107C1C, st10:func_80107940, st11:func_80106558 |

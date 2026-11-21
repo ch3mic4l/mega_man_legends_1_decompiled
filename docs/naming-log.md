@@ -7335,6 +7335,24 @@ Named `Load_screen_bands_close` at 0x80019210 from entry 5 of D_800821BC and the
 - `Stg_step_sine_height` (2 copies; the name st18's comment proposed, that note now replaced by a short comment), `Stg_branch_pick_weighted` (2).
 - `Stg_move_arc_timed`, `Stg_move_straight_timed`, `Stg_approach_player`, `Stg_script_cursors_advance` (2 copies each): behaviour names from the
   existing comments; locals already had role names.
+
+## m7-stgname2 r1
+- The near-actor module (`Stg_near_actor_init` / `Stg_near_actor_step`; the mode f09 = f0D & 7 picks one of nine mode handlers, each with
+  its own state table) is the same code in 18 stage overlays (st03..st1c). Its helpers: `Stg_player_in_front_box` (the 14 copies still
+  `func_`; the earlier proposals were held for callers' formlint findings, applied in this range where it printed any),
+  `Stg_near_walk_anim`, `Stg_near_move_speed`, `Stg_near_selected_mode_set` (18 copies each). Existing mechanical comments kept, one
+  purpose line added. Renamed with `tools/rename.py batch`; the unit decl headers (`include/ovl/stXX_decls.h`) fixed by hand.
+- Mode 3 of the near actor (the wander mode, all 18 overlays): `Stg_wander_run` (its dispatcher, found per overlay through the table it
+  reads), `Stg_wander_init`, `Stg_wander_pick` (comment replaced: the old one had the home-box test the wrong way round and called the
+  actor "the st05 enemy"), `Stg_wander_walk`, `Stg_wander_circle`.
+- Mode 3, the rest: `Stg_wander_turn`, `Stg_wander_turn_away` (18 copies each). Mode 0 (stand and idle action): `Stg_idle_run` (dispatcher,
+  17 overlays), `Stg_idle_wait_start` (17), `Stg_idle_wait` (18). The stand-animation helper (`func_801072E0` in st0a) is under the
+  families tool's 4-word floor, so it keeps `func_` in every overlay.
+- Mode 0, the rest: `Stg_idle_action_end`, and the helper `Stg_near_action_anim` (18 copies each). The state 3 animation-end wait
+  (`func_80104F78` in st0a) belongs to a family with two copies in some units, so it keeps `func_`.
+- The dispatchers of modes 1, 2, 6, 7 and 8 (18 copies each): `Stg_near_mode1_run` .. `Stg_near_mode8_run`, names that spell the mode
+  number while the modes' meanings are open (modes 6, 7, 8 are the ones `Stg_near_selected_mode_set` picks for kinds 0x34, 0x11, 0x49).
+  Modes 4 and 5 (`Stg_near_mode4_run`, `Stg_near_mode5_run`) were found as entries 4 and 5 of each overlay's mode table (their state tables start with one family, two copies per unit).
 ## m7-nearperm1 r1
 - st1d `func_8010CF78` (MATCHING): locals were already role names (`owner`, `links[2]` the two linked records, `rec_bytes` the
   record); the comment says what it reads, writes and calls. It keeps its `func_` name: which st1d object kind owns state 1 of

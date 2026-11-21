@@ -512,7 +512,7 @@ static const struct {
     {"st03_Stg_entry_setup", functest_st03_Stg_entry_setup},
     {"st03_func_80100BF8", functest_st03_func_80100BF8},
     {"st03_func_80111F98", functest_st03_func_80111F98},
-    {"st03_func_8010A4EC", functest_st03_func_8010A4EC},
+    {"st03_Stg_player_in_front_box", functest_st03_Stg_player_in_front_box},
     {"st03_func_8010D3E4", functest_st03_func_8010D3E4},
     {"st13_func_80107D40", functest_st13_func_80107D40},
     {"st13_func_80107640", functest_st13_func_80107640},

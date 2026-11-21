@@ -69,7 +69,7 @@ was under one active minute each, excluding shared setup/history and measurement
 | st1a func_80122268 | 13 / 205; 480/480 | Untried: single-sibling ruling explicitly refuses union coverage of sp+0x10..0x37; singlerule1, prior solsw28/49. |
 | main Stage_choice_setup | 13 / 710; 764/764 | Untried: scalar-byte extern contradicts canonical array storage; retry10a/mainrule1, prior solsw2/41. Compatible bounded-array trial already logged. |
 | st1e Stg_reset_linked_records | 23 / 512; 204/220 | Untried: write-only vector is D5, not cured by mask ruling; retry10b, prior solsw26/44. |
-| st06 func_8010A684 | 38 / 714; 540/552 | Untried: wait-table address across calls is explicitly refused; retry7c/stagerule1, prior solsw38. Loads-only rule does not apply. |
+| st06 Stg_wander_pick | 38 / 714; 540/552 | Untried: wait-table address across calls is explicitly refused; retry7c/stagerule1, prior solsw38. Loads-only rule does not apply. |
 | st00 func_8010C6B8 | 40 / 3943; 356/360 | Untried: earlier closest path also needs volatile cursor; typed cursor/width trials exhausted; stagefam6/swfix14/stagerule1, prior solsw36. |
 | st1a func_80121968 | 52 / 2370; 680/684 | Miss above. |
 | st1a func_80121C14 | 56 / 2356; 704/704 | Miss above. |
@@ -89,7 +89,7 @@ are outside this pool and untouched. No successful form was available to port.
 | 360 | st00 func_8010C6B8 | st02 func_80102ADC |
 | 388 | st06 func_80108F6C | st05 func_8010B438; st0a func_801029CC; st0c func_801028DC; st10 func_80101F5C; st11 func_80101218 |
 | 436 | st1a func_80122DEC; st1a func_80122FA0 | none |
-| 552 | st06 func_8010A684 | st03 func_80108EC0; st04 func_80103498; st05 func_8010E73C; st08 func_80103ED0; st12 func_80102E44 |
+| 552 | st06 Stg_wander_pick | st03 Stg_wander_pick; st04 Stg_wander_pick; st05 Stg_wander_pick; st08 Stg_wander_pick; st12 Stg_wander_pick |
 | 772 | st1a func_80120950 | st03 func_801125F8; st05 func_8012478C; st0e func_8010714C; st14 func_801115E0 |
 
 Questions: none. No uncertain form is proposed for MATCHING. Final checks and
