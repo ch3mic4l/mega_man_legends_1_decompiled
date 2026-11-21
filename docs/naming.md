@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st0a 0x801043F8` | `Stg_step_servbot_bomb_throw` | func | Behaviour. `D_8011597C[2]` at 0x80115984. The P22 woods boss sections in `docs/pc-playthrough.md` identify the Servbot, hull-top approach, throw (group mask 0x20 clears) and return. |
 | `st09 0x80100788` | `Stg_step_junk_shop_husband_scene` | func | Behaviour. `D_8011DD64` points at the scene handler. `docs/pc-playthrough.md` P12 identifies it as scene 0x17 following the junk shop husband's event 0x60C, with flag 0xC releasing the player. |
 | `st1a 0x8012A374` | `Stg_step_scaled_fade_effect` | func | Behaviour. `D_80138EF4[0]` at 0x80138EF4. Phases select brightness and scale parameters, then the handler builds the rotated matrix. A finished scale or phase advances its step. `docs/stages.md` places st1a at Main Gate. |
 | `st04 0x801061D8` | `Stg_step_north_gate_camera` | func | Behaviour. Both entries of `D_8010CA2C`; shares flag 0x60F, release flag 0x20 and the stored destination with the actor handler at 0x80105C08. Cancel marks 0x618, which advances that handler to its exit. `docs/pc-playthrough.md` P12 ties 0x60F and 0x20 to the Apple Market north-gate sequence. |
