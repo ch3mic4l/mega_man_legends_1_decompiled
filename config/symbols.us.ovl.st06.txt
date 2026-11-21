@@ -127,5 +127,3 @@ Stg_step_city_hall_kind29_path = 0x80120AAC; // type:func
 Stg_step_city_hall_bobbing_path = 0x8011EA08; // type:func
 Stg_wait_city_hall_bobbing_path = 0x8011E7E8; // type:func
 Stg_init_contact_approach = 0x80114988; // type:func
-St06_init_texture_u_scroll = 0x8011AD8C; // type:func
-St06_step_texture_u_scroll = 0x8011ADD0; // type:func
