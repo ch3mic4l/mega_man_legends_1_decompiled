@@ -574,10 +574,10 @@ void Stg_idle_wait_start(StgRec *rec) {
     rec->state++;
 }
 
-s32 func_80107BF4(s32);
+s32 Stg_near_action_anim(s32);
 
 /* State 1 of the idle mode: counts the wait f350 down, then starts the kind's idle action animation (state 2; f350 = 0x78 for kind 0x49, else 1).
- * f350--; when it reaches 0: f350 = 0x78 when f02 == 0x49, else 1; fAC = func_80107BF4(f02);
+ * f350--; when it reaches 0: f350 = 0x78 when f02 == 0x49, else 1; fAC = Stg_near_action_anim(f02);
  * state++. */
 void Stg_idle_wait(StgRec *rec) {
     rec->f350--;
@@ -587,14 +587,15 @@ void Stg_idle_wait(StgRec *rec) {
         } else {
             rec->f350 = 1;
         }
-        rec->fAC = func_80107BF4(rec->f02);
+        rec->fAC = Stg_near_action_anim(rec->f02);
         rec->state++;
     }
 }
 
-/* When f350 == 0 or --f350 == 0 (the decrement runs only when f350 was nonzero) and (s8)fA7 < 0,
+/* State 2 of the idle mode: after the countdown f350, waits for the animation's end mark (fA7 < 0): kind 0x49 then plays animation 9 (state 3), the others start over (state 0).
+ * When f350 == 0 or --f350 == 0 (the decrement runs only when f350 was nonzero) and (s8)fA7 < 0,
  * with f02 == 0x49 fAC = 9 and state++, otherwise state = 0. */
-void func_801058C4(StgRec *rec) {
+void Stg_idle_action_end(StgRec *rec) {
     if (rec->f350 == 0 || --rec->f350 == 0) {
         if (rec->fA7 < 0) {
             if (rec->f02 == 0x49) {
@@ -735,13 +736,13 @@ void func_80105CC8(StgRec *rec) {
     rec->f56 = (rec->f56 + delta) & 0xFFF;
 }
 
-s32 func_80107BF4(s32);
+s32 Stg_near_action_anim(s32);
 
-/* f350--; when it reaches 0: fAC = func_80107BF4(f02), f350 = 0x46, state++. */
+/* f350--; when it reaches 0: fAC = Stg_near_action_anim(f02), f350 = 0x46, state++. */
 void func_80105D44(StgRec *rec) {
     rec->f350--;
     if (rec->f350 == 0) {
-        rec->fAC = func_80107BF4(rec->f02);
+        rec->fAC = Stg_near_action_anim(rec->f02);
         rec->f350 = 0x46;
         rec->state++;
     }
@@ -1302,7 +1303,7 @@ void func_80106D7C(StgRec *obj) {
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
         if (D_80098A58 & 0x200000) {
-            obj->fAC = func_80107BF4(obj->f02);
+            obj->fAC = Stg_near_action_anim(obj->f02);
             sub->cnt++;
         }
     }
@@ -1435,7 +1436,7 @@ void func_80107164(StgRec *obj) {
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
         if (D_80098A58 & 0x200000) {
-            obj->fAC = func_80107BF4(obj->f02);
+            obj->fAC = Stg_near_action_anim(obj->f02);
             sub->cnt++;
         }
     }
@@ -1725,9 +1726,10 @@ void Stg_near_selected_mode_set(StgRec *rec) {
     }
 }
 
-/* Switch on x & 0xFF: 0, 0x39 and 0x50 return 0; 0x11 returns 1; 0x2A returns 9; 0x53 returns
+/* The action animation of a near actor of kind f02, which the idle and other mode handlers play after a wait (stored in fAC).
+ * Switch on x & 0xFF: 0, 0x39 and 0x50 return 0; 0x11 returns 1; 0x2A returns 9; 0x53 returns
  * (rand() & 1) | 8; anything else returns 8. */
-s32 func_80107BF4(s32 kind) {
+s32 Stg_near_action_anim(s32 kind) {
     switch (kind & 0xFF) {
     case 0:
     case 0x39:

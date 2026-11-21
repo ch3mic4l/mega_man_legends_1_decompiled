@@ -7305,3 +7305,5 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - Mode 3, the rest: `Stg_wander_turn`, `Stg_wander_turn_away` (18 copies each). Mode 0 (stand and idle action): `Stg_idle_run` (dispatcher,
   17 overlays), `Stg_idle_wait_start` (17), `Stg_idle_wait` (18). The stand-animation helper (`func_801072E0` in st0a) is under the
   families tool's 4-word floor, so it keeps `func_` in every overlay.
+- Mode 0, the rest: `Stg_idle_action_end`, and the helper `Stg_near_action_anim` (18 copies each). The state 3 animation-end wait
+  (`func_80104F78` in st0a) belongs to a family with two copies in some units, so it keeps `func_`.

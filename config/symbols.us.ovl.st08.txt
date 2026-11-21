@@ -53,3 +53,5 @@ Stg_wander_circle = 0x801042C0; // type:func
 Stg_wander_turn = 0x80104368; // type:func
 Stg_wander_turn_away = 0x801043CC; // type:func
 Stg_idle_wait = 0x80103018; // type:func
+Stg_idle_action_end = 0x8010308C; // type:func
+Stg_near_action_anim = 0x801053BC; // type:func

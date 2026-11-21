@@ -30,3 +30,5 @@ Stg_wander_turn_away = 0x801093BC; // type:func
 Stg_idle_run = 0x80107F5C; // type:func
 Stg_idle_wait_start = 0x80107F98; // type:func
 Stg_idle_wait = 0x80108008; // type:func
+Stg_idle_action_end = 0x8010807C; // type:func
+Stg_near_action_anim = 0x8010A3AC; // type:func
