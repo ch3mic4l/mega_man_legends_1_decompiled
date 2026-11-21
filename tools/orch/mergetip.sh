@@ -29,6 +29,13 @@ stages() {
   git show ":1:$1" > "$S/mt.base" 2>> "$L" && git show ":2:$1" > "$S/mt.u" 2>> "$L" && git show ":3:$1" > "$S/mt.theirs" 2>> "$L" \
     || { echo "MERGE CONFLICT in $LANE: $1 (a merge stage is missing: deleted or added on one side; merge left open for the orchestrator)"; exit 1; }
 }
+# true when conflicted file $1 has all three index stages as regular blobs (mode 100644 or 100755) and its worktree copy is a regular
+# file, not a symlink (m7-renamemerge1fix): `git show :N:` of a symlink stage prints the link target, and `cp` onto a worktree link
+# writes through it to its target; a submodule (160000) or a missing stage is refused the same way
+regular_stages() {
+  [ -f "$1" ] && [ ! -L "$1" ] || return 1
+  [ "$(git ls-files -u -- "$1" | awk -F '\t' -v p="$1" '$2 == p { split($1, m, " "); if (m[1] == "100644" || m[1] == "100755") s = s m[3] } END { print s }')" = 123 ]
+}
 if ! git merge --no-ff --no-commit $SHA >> $L 2>&1; then
   u=$(git diff --name-only --diff-filter=U)
   for f in $u; do
@@ -80,7 +87,21 @@ $f: release list appends merged (relmerge.py: both sides' entries by id, count, 
         fi
         note="$note
 $f: hub merged three ways; monolithic segment edits, if any, routed into docs/playthrough/ (tools/playthrough_split.py merge)." ;;
-      *) echo "MERGE CONFLICT in $LANE: $f (merge left open for the orchestrator)"; exit 1 ;;
+      *)
+        # any other file (m7-renamemerge1): a conflict that is only the two sides' renames is merged on renamed texts
+        # (tools/orch/renamemerge.py: each side's symbols-file rename map applied to the other side's text, both to the base);
+        # refused (a rename clash, a new name with another meaning, a missing or non-regular stage (symlink, submodule) or worktree
+        # file, or a conflict left) leaves Git's conflict open; the resolution is noted only once it is installed and staged
+        if regular_stages "$f" \
+          && git show ":1:$f" > "$S/mt.base" 2>> "$L" && git show ":2:$f" > "$S/mt.u" 2>> "$L" && git show ":3:$f" > "$S/mt.theirs" 2>> "$L" \
+          && .venv/bin/python tools/orch/renamemerge.py --ours HEAD --theirs "$SHA" --path "$f" "$S/mt.base" "$S/mt.u" "$S/mt.theirs" "$S/mt.out" >> "$L" 2>&1; then
+          cp "$S/mt.out" "$f" && git add "$f" \
+            || { echo "MERGE CONFLICT in $LANE: $f (could not install or stage the renamed merge; merge left open for the orchestrator)"; exit 1; }
+          note="$note
+$f: renames merged (renamemerge.py: each side's renames applied to the other side's text)."
+        else
+          echo "MERGE CONFLICT in $LANE: $f (merge left open for the orchestrator)"; exit 1
+        fi ;;
     esac
   done
 fi
