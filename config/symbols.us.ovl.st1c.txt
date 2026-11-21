@@ -77,3 +77,4 @@ Stg_near_mode2_walk = 0x8010122C; // type:func
 Stg_near_mode2_turn_around = 0x80101558; // type:func
 Stg_near_mode2_blocked_wait = 0x80101600; // type:func
 Stg_near_mode2_pick = 0x801010C0; // type:func
+Stg_near_mode7_camera_begin = 0x80102598; // type:func

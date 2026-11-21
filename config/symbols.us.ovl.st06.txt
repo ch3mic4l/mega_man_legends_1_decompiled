@@ -102,3 +102,4 @@ Stg_near_mode2_blocked_wait = 0x8010A560; // type:func
 Stg_leash_obj_release = 0x80115DE4; // type:func
 Stg_actor_shadow_release = 0x801087A4; // type:func
 Stg_near_mode2_pick = 0x8010A020; // type:func
+Stg_near_mode7_camera_begin = 0x8010B4F8; // type:func
