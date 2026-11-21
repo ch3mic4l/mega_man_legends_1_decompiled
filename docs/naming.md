@@ -592,6 +592,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st0a 0x8010F1F0` | `Stg_step_timed_scene_actor` | func | Behaviour. `D_801162B0` row 0; switches animation, movement and cue rows using the scene owner's phase and tick counters. |
+| `st0a 0x8010F774` | `Stg_step_scene_actor_reply` | func | Behaviour. `D_801162B0` row 1; plays early cues, advances on the owner’s f7 handshake and releases the linked record at the end. |
 | `st08 0x80102498` | `Stg_step_painter_scene` | func | Behaviour. `D_8011330C` row 1; stages the camera, dialogue and positions for the painter scene in `docs/pc-playthrough.md`, including the skip path. |
 | `st08 0x80102A24` | `Stg_finish_painter_scene` | func | Propose. `D_8011330C` row 2; cleans up the skipped scene, consumes Lipstick (0x549) and sets museum flag 0x37 as traced in `docs/pc-playthrough.md`. Rename deferred because range lint flags the existing Player_work +0xA byte view. |
 | `st08 0x80105718` | `Stg_step_looping_scene_actor` | func | Behaviour. `D_80113AAC` row 1, paired with `Stg_init_paired_mover`; follows two straight legs and two half turns in scene state 5. Contact adjusts `D_800C4C48[0xA]` by actor index. |

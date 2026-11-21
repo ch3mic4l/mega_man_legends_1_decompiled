@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * st0a func_8010F1F0(r, arg1 owner, arg2 timer) (asm, jtbl_8010024C). Switch on f08 (0..16, else nothing); arg1 f9
+ * st0a Stg_step_timed_scene_actor(r, arg1 owner, arg2 timer) (asm, jtbl_8010024C). Switch on f08 (0..16, else nothing); arg1 f9
  * is a byte, arg1 f10 a signed word, fA7 signed, fA4 unsigned. Each FA0C call is (r, arg2, row). The asm is modelled
  * as resumable steps on expected[]. Every hook checks the whole image, then changes f08, the stored fields and (by mode)
  * fA7 and arg1 f9/f10. That proves which reads follow a call, which stores come before it, and that f08 advances
@@ -11,7 +11,7 @@
 #include "ovl/st0a_decls.h"
 #include <stdint.h>
 #include <string.h>
-void st0a__func_8010F1F0(StgRec *, StgOwnerRec *, StgTimerRec *);
+void st0a__Stg_step_timed_scene_actor(StgRec *, StgOwnerRec *, StgTimerRec *);
 #define REC 0x140000u
 #define WIN 0x2A0u
 #define A1 0x200u
@@ -169,7 +169,7 @@ static void exercise(unsigned f08, u8 a1f9, s32 a1f10, u8 fa7, u8 fa4, unsigned 
     memcpy(ps1ram + REC, expected, WIN);
     mode = m; kase = f08; step = 0;
     if (f08 < 17) model(); else pending = P_END;
-    st0a__func_8010F1F0((StgRec *)(ps1ram + REC), (StgOwnerRec *)(ps1ram + REC + A1),
+    st0a__Stg_step_timed_scene_actor((StgRec *)(ps1ram + REC), (StgOwnerRec *)(ps1ram + REC + A1),
                         (StgTimerRec *)(ps1ram + REC + A2));
     FT_CHECK(pending == P_END && image_ok());
 }
