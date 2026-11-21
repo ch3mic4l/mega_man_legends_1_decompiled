@@ -977,15 +977,9 @@ extern s16 D_80118620[];
 extern s16 D_80118624[];
 extern SVECTOR D_80118D2C[];
 
-/* State 0 sets state 1, fAC = 4, D_80118D2C[0] = (vx = D_80118620[0] + D_80118624[0] / 2, vy =
- * 0, vz = D_80118620[1] + D_80118624[1] / 2), timer (+0x04) = 0x10, f08 = 0 and clears mask 0x04
- * of f00. State 1 decrements the timer; while it is >= 0, f56 = (f56 + func_80031BEC(&pos,
- * D_80118D2C, f56, 0x80)) & 0xFFF and returns; else state 2, fAC = 3, f08 = 0, timer = 0x12C.
- * State 2 does the same f56 update with limit 0x20, calls func_8002FEA4(rec, 0x70, 0, 0) and
- * func_8004B414(rec), calls func_8001A050(0xD5, &pos) when fA6 is nonzero, decrements the timer,
- * and when it is negative or (pos.x - D_80118620[0]) < D_80118624[0] and (pos.z - D_80118620[1])
- * < D_80118624[1] (unsigned compares) sets mask 0x05 and clears mask 0x40 of f00. */
-void func_801131F8(StgRec *rec) {
+/* Entry 11 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init) (the stage 0 leash in Stg_actor4e0_step): turns toward the centre
+ * of the home box and walks there (0x70 a frame) until inside or 0x12C frames pass; then flags 5. Also in st00. */
+void Stg_actor4e0_return_to_area(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)((u8 *)rec + 0x4E0) /* PS1-layout */;
     s32 dx;
     s32 dy;

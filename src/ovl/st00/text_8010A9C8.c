@@ -989,12 +989,9 @@ void Stg_actor4e0_hop_to_player(StgRec *obj) {
 
 extern s16 D_8011C1C8[], D_8011C1CC[];
 extern SVECTOR D_80122458[1];
-/* A state handler of the +0x4E0 actor slot that walks to a spot (PS1-layout; byte +0xA is the phase, 0 falls into 1 and 1 into 2): phase 0 sets the animation 4, takes the
- * middle of the box D_8011C1C8 (x and z origin, then extents) as the target D_80122458 (y 0), counter +0x4E4 = 0x10 and clears group flag 4. Phase 1 counts it down, turning
- * +0x56 toward the target (func_80031BEC, limit 0x80); below 0 it goes to phase 2 with the animation 3 and the counter 0x12C. Phase 2 turns toward the target (limit 0x20),
- * moves the record (func_8002FEA4 with 0x70), asks func_8004B414, plays 0xD5 while +0xA6 is set, and counts down: below 0, or once the record is inside the box, group flag
- * 4 and 1 are set and 0x40 cleared. */
-void func_8010C070(StgRec *obj) {
+/* Entry 11 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init) (the stage 0 leash in Stg_actor4e0_step): turns toward the centre
+ * of the home box and walks there (0x70 a frame) until inside or 0x12C frames pass; then flags 5. Also in st13. */
+void Stg_actor4e0_return_to_area(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     s32 count;
     u32 dx, dz;
