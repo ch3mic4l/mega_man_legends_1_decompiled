@@ -387,22 +387,22 @@ void func_8012838C(StgRec *record) {
     PS1_FN(StgFn2, D_801336C0[record->f09])(record, (s32 *)D_800C4C48);
 }
 
-/* When (s8)f0F == 0x66: f0E = 0, f0C = -1. Otherwise, when it is 0x76: f0C = 0, f0D = 0, state =
- * 0, f09++. Always after that: f0F++. */
-void func_801283CC(StgRec *rec, s32 *scene) {
+/* Runs the opening motion phase of kind 0x3B. Starts a negative step at
+ * tick 0x66, then clears the motion and advances the phase at tick 0x76. */
+void MainGate_step_kind_3B_initial_vertical_motion(StgRec *actor, s32 *scene) {
     s8 timer;
 
-    timer = rec->f0F;
+    timer = actor->f0F;
     if (timer == 0x66) {
-        rec->f0E = 0;
-        rec->f0C = -1;
+        actor->f0E = 0;
+        actor->f0C = -1;
     } else if (timer == 0x76) {
-        rec->f0C = 0;
-        rec->f0D = 0;
-        rec->state = 0;
-        rec->f09 = (u8) (rec->f09 + 1);
+        actor->f0C = 0;
+        actor->f0D = 0;
+        actor->state = 0;
+        actor->f09 = actor->f09 + 1;
     }
-    rec->f0F = (s8) ((u8) rec->f0F + 1);
+    actor->f0F = (u8) actor->f0F + 1;
 }
 
 /* Starts the vertical step on cue 0x0F frame 0x258.

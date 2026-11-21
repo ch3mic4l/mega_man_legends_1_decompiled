@@ -253,3 +253,4 @@ St1a_actor_init_with_owner = 0x80117B0C; // type:func
 Stg_fx_sparks_update = 0x80128F2C; // type:func
 Stg_ground_check_flags = 0x8010DDAC; // type:func
 Stg_init_actor_record = 0x80110090; // type:func
+MainGate_step_kind_3B_initial_vertical_motion = 0x801283CC; // type:func

@@ -985,7 +985,7 @@ void func_801280DC(StgRec *arg0);
 void func_8012814C(ObjHdr *h);
 void func_801281F8(ObjHdr *obj);
 void func_8012838C(StgRec *arg0);
-void func_801283CC(StgRec *arg0, s32 *arg1);
+void MainGate_step_kind_3B_initial_vertical_motion(StgRec *actor, s32 *scene);
 void func_801284A4(ObjHdr *arg0);
 void func_801288B8(StgRec *arg0);
 void func_8012897C(ObjHdr *arg0);
