@@ -1235,7 +1235,7 @@ What happens elsewhere (measured on the loader rename):
 | `st02/text` | [93 proposals](naming-log.md#m7-solsw87-r1) | names | These proposed names follow the behaviour documented for each symbol in the linked log (m7-solsw87 r1). |
 | `st02 0x80106108` | `Stg_texture_spawn_set` | func | proposed; m7-solsw88 r1: Allocates five stage-selected texture animators and releases the source. |
 | `st02 0x801066E4` | `Stg_texture_update` | func | proposed; m7-solsw88 r1: Creates the texture-animator set on f0F == 0; otherwise dispatches by f03. |
-| `st02 0x8010A628` | `Stg_glow_entries` | data | m7-solsw88 r1: Stg_glow_init seeds ten entries; func_8010469C draws them. |
+| `st02 0x8010A628` | `Stg_glow_entries` | data | m7-solsw88 r1: Stg_glow_init seeds ten entries; Stg_glow_draw draws them. |
 | `st02 0x80107AD4` | `Stg_fx_parent_sprite_frames` | data | m7-solsw88 r1: func_80104D88 copies four texture frames into f22/f23/f24. |
 | `st02 0x80107B14` | `Stg_burst_entries` | data | m7-solsw88 r1: Four quad records supply offsets and dimensions for Stg_burst_step. |
 | `st02 0x80107B04` | `Stg_fx6_handlers` | data | m7-solsw88 r1: func_80105298 dispatches this table by f03. |
@@ -1278,8 +1278,8 @@ What happens elsewhere (measured on the loader rename):
 | `st02 0x80104F9C` | `Stg_fx_child_update` | func | proposed; m7-solsw88 r1: Sets mask 0x02 once, then calls the expanding-child step. |
 | `st02 0x80104FF8` | `Stg_fx_expand_spawn_pair` | func | proposed; m7-solsw88 r1: Spawns two differently sized children at a yaw-rotated parent offset. |
 | `st02 0x80104550` | `Stg_glow_init` | func | m7-solsw88 r1: Seeds ten glow entries and advances f08. |
-| `st02 0x8010469C` | `Stg_glow_draw` | func | proposed; m7-solsw88 r1: When f0D != 0, draws scaled glow entries into the ordering table. |
-| `st02 0x80104870` | `Stg_glow_update` | func | proposed; m7-solsw88 r1: When f0D != 0, initializes glow state once, then draws the glow. |
+| `st02 0x8010469C` | `Stg_glow_draw` | func | m7-solsw88 r1 proposal confirmed by the st02_Stg_glow_draw fixture and caller Stg_glow_update. Draws scaled textured glow entries into the ordering table. |
+| `st02 0x80104870` | `Stg_glow_update` | func | m7-solsw88 r1 proposal confirmed by the object-loop slot at 0x8010686C. Dispatches to Stg_glow_init on the first enabled step and Stg_glow_draw on later steps. |
 | `st02 0x801048C0` | `Stg_fx_orbit_step` | func | proposed; m7-solsw88 r1: Steps radius/angle, rotates by yaw and adds the parent position. |
 | `st02 0x80104A04` | `Stg_fx_child_update` | func | proposed; m7-solsw88 r1: Sets mask 0x02 once, then calls the detached-child orbit step. |
 | `st1e St1eScroll +0x06` | `St1eScroll.line_in_row` (keeps `h`) | field | proposed (m7-solsw91 fix 1): within-row line counter read/reset/advanced by `func_80102FD8`; member spelling unchanged. |

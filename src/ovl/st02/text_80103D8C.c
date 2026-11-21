@@ -488,7 +488,7 @@ extern u32 D_8010A660;
 extern u32 D_8010A664;
 
 /* Initializes the ten glow entries at Stg_glow_entries and advances the record state.
- * Called once by func_80104870 before the glow drawing phase. */
+ * Called once by Stg_glow_update before the glow drawing phase. */
 void Stg_glow_init(StgRec *rec) {
     s32 offset;
 
@@ -522,7 +522,7 @@ typedef struct {
     u8 size;
     u8 r, g, b;
 } StgGlowEnt;
-void func_8010469C(StgRec *);
+void Stg_glow_draw(StgRec *);
 
 extern u32 D_80098934[];
 
@@ -534,9 +534,9 @@ typedef struct {
 
 /* Draws active Stg_glow_entries glow entries while f0D is set, using scaled record x/y,
  * entry colour/size/tile, SCRATCHPAD(0x70) primitives and the display-buffer ordering table.
- * Proposed name: Stg_glow_draw (functest st02_func_8010469C). */
+ * Covered by the st02_Stg_glow_draw equivalence fixture. */
 /* FAKEMATCH(carry-temp): the display buffer's OT address is read into ot before the unrelated clut and tpage stores and linked after them (refused 2026-11-02, hard-m7-stageasm19) */
-void func_8010469C(StgRec *object) {
+void Stg_glow_draw(StgRec *object) {
     StgFx *fx = (StgFx *)object;
     s32 i;
     StgGlowEnt *entry;
@@ -592,13 +592,13 @@ void func_8010469C(StgRec *object) {
 void Stg_glow_init(StgRec *);
 
 /* Object-loop handler for the glow: while f0D is set, initializes the table once,
- * then draws it through func_8010469C. Proposed name: Stg_glow_update; main calls this slot outside the pool. */
-void func_80104870(ObjHdr *h) {
-    if (((StgRec *)h)->f0D != 0) {
-        if (((StgRec *)h)->f08 == 0) {
-            Stg_glow_init((StgRec *)h);
+ * then draws it through Stg_glow_draw. Main calls this slot outside the object pool. */
+void Stg_glow_update(ObjHdr *header) {
+    if (((StgRec *)header)->f0D != 0) {
+        if (((StgRec *)header)->f08 == 0) {
+            Stg_glow_init((StgRec *)header);
         } else {
-            func_8010469C((StgRec *)h);
+            Stg_glow_draw((StgRec *)header);
         }
     }
 }
