@@ -734,6 +734,7 @@ Scene_door_phase2 = 0x80048A40; // type:func
 Sound_voice_distance = 0x800C1CF0; // size:0x30 // one signed distance halfword per SPU voice
 Camera_set_motion_position = 0x8001E7E4; // type:func
 Camera_set_motion_angles = 0x8001E810; // type:func
+Math_heading_xz = 0x8001E83C; // type:func
 Math_heading_quadrant_bases = 0x800891F0;
 Scene_prepare_takeoff_entry_2 = 0x8006849C; // type:func
 Scene_step_takeoff_row_0D = 0x8006890C; // type:func

@@ -2233,7 +2233,7 @@ void func_80120C54(StgRec *r) {
     func_8004B414((u8 *)r);
 }
 
-/* When fE8 is nonzero: mask 0x20000000 sets f0C to 1, f09 to 2 and f66 to func_8001E83C(0, 0,
+/* When fE8 is nonzero: mask 0x20000000 sets f0C to 1, f09 to 2 and f66 to Math_heading_xz(0, 0,
  * the halfwords at fF0 and fF4); mask 0x02000000 sets f09 to 2; mask 0x08000000 together with a
  * nonzero low 24 bits sets f09 to 2. Then calls the handler D_801330B8[f09] and
  * func_800341BC(&pos, 0x20, 0, 0x8000, f01, the word at offset 0xE8, 0x04080000, 0x800000, 0),
@@ -2248,7 +2248,7 @@ void func_80120D40(StgRec *record) {
         if (hit_flags & 0x20000000) {
             record->f0C = 1;
             record->f09 = 2;
-            record->f66 = func_8001E83C(0, 0, *(s16 *)&record->fF0, *(s16 *)&record->fF4); /* PS1-layout */
+            record->f66 = Math_heading_xz(0, 0, *(s16 *)&record->fF0, *(s16 *)&record->fF4); /* PS1-layout */
         }
         if (record->fE8 & 0x02000000) {
             record->f09 = 2;

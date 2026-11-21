@@ -405,27 +405,27 @@ extern s32 Math_heading_quadrant_bases[]; /* the four base angles, 0x800 = half 
 /* Computes the 12-bit XZ heading from signed halfword coordinates. The signs
  * of dx and dz select the quadrant and whether to add or subtract catan of the
  * scaled absolute slope. With dx == 0, returns 0x800 for dz >= 0, else 0. */
-s32 func_8001E83C(s32 x0, s32 z0, s32 x1, s32 z1) {
+s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1) {
     s32 dx = (s16)x1 - (s16)x0;
     s32 dz = (s16)z1 - (s16)z0;
-    s32 num = dz * 4096;
-    s32 q = 0;
+    s32 scaled_dz = dz * 4096;
+    s32 quadrant = 0;
 
     if (dx < 0) {
         dx = -dx;
-        q = 2;
+        quadrant = 2;
     }
-    if (num < 0) {
-        num = -num;
-        q++;
+    if (scaled_dz < 0) {
+        scaled_dz = -scaled_dz;
+        quadrant++;
     }
     if (dx == 0) {
-        return (1 - q) * 2048;
+        return (1 - quadrant) * 2048;
     }
-    if (q == 0 || q == 3) {
-        return Math_heading_quadrant_bases[q] - catan(num / dx);
+    if (quadrant == 0 || quadrant == 3) {
+        return Math_heading_quadrant_bases[quadrant] - catan(scaled_dz / dx);
     }
-    return catan(num / dx) + Math_heading_quadrant_bases[q];
+    return catan(scaled_dz / dx) + Math_heading_quadrant_bases[quadrant];
 }
 
 /* Equivalence test: src/pc/functest/func_8001E968.c (kept). */
