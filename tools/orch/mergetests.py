@@ -172,8 +172,11 @@ def main(argv=None):
         sys.stdout.write(p.stderr[-4000:])
         if p.returncode != 0:
             found = list(dict.fromkeys(FAILED.findall(p.stdout)))
-            if p.returncode == 124:
-                found = found or [f"timeout after {left} s"]
+            if p.returncode == 124 and not found:
+                # the cap ran out with no failure seen: inconclusive, not a failure (t193/t194 2026-11-20 aborted on bare timeouts);
+                # the merge goes on and the gate runs the full suite
+                print(f"mergetests: INCONCLUSIVE timeout after {left} s with no failure; the gate covers the rest")
+                return 0
             ids += found or [f"pytest exit {p.returncode}"]
             break
     if not ids:

@@ -79,7 +79,7 @@ units:
       # which only -G0 produces; it cannot match at -G32. D1 amendment 2026-09-30, docs/compiler.md "-G for the main
       # EXE".
       src/main/game_80017618.c: {g: 0}
-      # The rest of the loader file after the -G32 block game_8001DD88.c (func_8001DD88, func_8001DDC0): the same -G0 file as before, D1 amendment 2026-10-21 (eleventh), docs/compiler.md.
+      # The rest of the loader file after the -G32 block game_8001DD88.c (func_8001DD88, Load_copy_halfword): the same -G0 file as before, D1 amendment 2026-10-21 (eleventh), docs/compiler.md.
       src/main/game_8001DDE4.c: {g: 0}
       # Zone-absolute globals only (0 gp references), the same arrangement as the loader file: the 7 functions tried
       # match at -G0 with plain scalar externs and none at -G32. D1 amendment 2026-10-02, docs/compiler.md.
@@ -96,9 +96,9 @@ units:
       src/main/game_8003B5B4.c: {g: 0}
       # func_8001FE38 (the debug-text formatter) reaches the cursor D_8009893C and the switches D_800987D4/D_800987DC (scalars of the gp window at -G32) by lui/%lo per access, while func_8001FDE4 before it uses $gp: D1 amendment 2026-10-25 (twelfth, user), docs/compiler.md.
       src/main/game_8001FE38.c: {g: 0}
-      # func_8002037C stores D_800987D4/D_800987DC (scalars of the gp window at -G32, lui/sb at -G0) next to the arrays D_800BEAD8 and D_8009893C, while the functions around it use $gp or are neutral: D1 amendment 2026-10-19 (tenth), docs/compiler.md.
+      # Debug_clear_text_queue stores D_800987D4/D_800987DC (scalars of the gp window at -G32, lui/sb at -G0) next to the arrays D_800BEAD8 and D_8009893C, while the functions around it use $gp or are neutral: D1 amendment 2026-10-19 (tenth), docs/compiler.md.
       src/main/game_8002037C.c: {g: 0}
-      # func_8002C794..func_8002CFA4 (the shadow-record queue) read the queue length D_800987D8 by lui/lw per access, and they have no $gp reference: D1 amendment 2026-10-18 (ninth), docs/compiler.md.
+      # func_8002C794..Stage_reset_low_work (the shadow-record queue) read the queue length D_800987D8 by lui/lw per access, and they have no $gp reference: D1 amendment 2026-10-18 (ninth), docs/compiler.md.
       src/main/game_8002C794.c: {g: 0}
       # func_80031824, func_8003187C, func_800319F4 and func_80031A4C (and 3 more of the unit) reach their globals by lui/lw per access, which only -G0 produces: D1 amendment 2026-10-26 (thirteenth, user), docs/compiler.md.
       src/main/game_80031618.c: {g: 0}
@@ -108,7 +108,7 @@ units:
       src/main/game_80063058.c: {g: 0}
       # Title_draw_lower_quads (the two-quad overlay) reads the display-buffer pointer D_80098934 by an absolute lui/lw before each of its two AddPrims, which at -G32 cc1 only reaches through $gp (scalar) or a saved register ([] extern); Title_menu_tabs_draw next to it is closer at -G0 too: D1 amendment 2026-10-28 (sixteenth, user), docs/compiler.md.
       src/main/game_80014394.c: {g: 0}
-      # func_800131FC (the task thread's state loop) clears its two-byte record D_80098B1C by lui/sb, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of game.c unchanged): D1 amendment 2026-11-04 (twenty-first, user approval 2026-11-03), docs/compiler.md.
+      # Boot_run_task (the task thread's state loop) clears its two-byte record D_80098B1C by lui/sb, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of game.c unchanged): D1 amendment 2026-11-04 (twenty-first, user approval 2026-11-03), docs/compiler.md.
       # Frame_vsync_cb (the VSync callback) adds 1 to the interrupt counter Frame_vsync_count (extern volatile s32) by lui/%lo: added to the same list (D1 amendment 2026-11-11, twenty-fourth, user approval 2026-11-11 small Q1), docs/compiler.md.
       # func_80011C90 reads the scalar display-buffer address D_80098934 by lui/lw per access: D1 amendment 2026-11-11 (twenty-fifth, user 2026-11-11 11:25 Q-F1); every game.c neighbour remains byte-identical.
       src/main/game.c: {absolute_externs: [D_80098B1C, Frame_vsync_count, D_80098934]}

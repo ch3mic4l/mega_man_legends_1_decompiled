@@ -55,7 +55,7 @@ STATIC_ASSERT(sizeof(StgInitRec) == 0x48, stginitrec_size);
 
 extern u8 D_8008A138[]; /* two halfword tables (+0 and +2 of every four bytes), indexed by 16 * (f03 & 0xF) + 4 * f0D */
 extern u8 D_8008A13A[];
-extern u8 D_80097DE0[]; /* f02 per f0E */
+extern u8 StgFx_entry_lookup_kinds[]; /* four stage entry lookup kinds indexed by f0E */
 void func_800398E0(s32 arg0);
 void func_8002F9C4(u8 *rec, u8 *arg1);
 
@@ -63,7 +63,7 @@ void func_8002F9C4(u8 *rec, u8 *arg1);
  * else 1), flag 0x82 (0x2 without f0E) in byte 0, two halfwords picked from the tables D_8008A138/D_8008A13A by (f03 & 0xF) and f0D go to f44 and
  * f46, f40 = 0x02808080, the scale words f18..f2C are reset. Then it picks a mode: 0 when f03 has bit 0x80, with bit 0x20 effect 0xA4 plus two
  * child records from func_80031618 (codes 5 and 6 at the position) and mode 2, else the low nibble itself when it is 4..6, otherwise 0 when the
- * ground height func_8004920C gives at the position minus the record's y is less than 0x1E, else 1. Finally f02 = D_80097DE0[f0E] for the call func_8002F9C4(rec, &mode), then f02 = 0x80,
+ * ground height func_8004920C gives at the position minus the record's y is less than 0x1E, else 1. Finally f02 = StgFx_entry_lookup_kinds[f0E] for the call func_8002F9C4(rec, &mode), then f02 = 0x80,
  * f0B = 0, f08 up by 1, and effect 0xA1 when f0C is set. */
 void StgFx_init_effect(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
@@ -143,7 +143,7 @@ clear_state:
     } else {
         goto clear_state;
     }
-    fx->f02 = D_80097DE0[fx->f0E];
+    fx->f02 = StgFx_entry_lookup_kinds[fx->f0E];
     func_8002F9C4((u8 *)fx, (u8 *)&mode);
     fx->f02 = 0x80;
     fx->f0B = 0;
@@ -444,12 +444,12 @@ void StgFx_finish_growing_model(u8 *effect) {
     func_80031988(effect);
 }
 
-/* Does nothing (an empty handler slot). */
-void func_80044AA0(u8 *rec) {
+/* Empty handler for growing-model state 3. */
+void StgFx_idle_growing_model_3(u8 *unused) {
 }
 
-/* Does nothing (an empty handler slot). */
-void func_80044AA8(u8 *rec) {
+/* Empty handler for growing-model state 4. */
+void StgFx_idle_growing_model_4(u8 *unused) {
 }
 
 /* Runs the kind 0x82 sprite's handler indexed by byte +8. State 0 initializes the texture and timing.
@@ -458,7 +458,7 @@ void func_80044AB0(u8 *rec) {
     PS1_FN(ObjFn, StgFx_animated_sprite_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
-extern u8 D_8008A234[], D_8008A235[], D_8008A240[], D_8008A248[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
+extern u8 D_8008A234[], D_8008A235[], StgFx_animated_sprite_frame_holds[], StgFx_animated_sprite_radii[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
 
 /* Starts the kind 0x82 billboard animation. Sets the first texture coordinates, radius and hold,
  * picks a random angle, zeroes the elapsed and frame counters and advances the state.
@@ -471,9 +471,9 @@ void StgFx_init_animated_sprite(u8 *rec) {
     rec[0] |= 0x22;
     rec[0x22] = D_8008A234[0];
     rec[0x23] = D_8008A235[0];
-    *(u16 *)(rec + 0x24) = D_8008A248[0];
+    *(u16 *)(rec + 0x24) = StgFx_animated_sprite_radii[0];
     *(u16 *)(rec + 0x26) = rand() & 0x3F;
-    rec[0xB] = D_8008A240[0];
+    rec[0xB] = StgFx_animated_sprite_frame_holds[0];
     rec[0xA] = 0;
     rec[9] = 0;
     rec[8]++;
@@ -483,7 +483,7 @@ void StgFx_init_animated_sprite(u8 *rec) {
 }
 
 /* The per-frame step of the stage effect StgFx_init_animated_sprite starts (184 bytes): elapsed byte +9 counts up and hold byte +0xB counts down; at zero byte +0xA counts up and, below 6, the next entry of the
- * defaults is loaded (D_8008A240[n] to +0xB, the pair D_8008A234/35[2n] to +0x22/+0x23, D_8008A248[byte +9] to the halfword +0x24), else func_80031988 frees the record (the asm leaves a0 as it was: the record). */
+ * defaults is loaded (StgFx_animated_sprite_frame_holds[n] to +0xB, the pair D_8008A234/35[2n] to +0x22/+0x23, StgFx_animated_sprite_radii[byte +9] to the halfword +0x24), else func_80031988 frees the record (the asm leaves a0 as it was: the record). */
 void func_80044BA0(u8 *rec) {
     u32 frame_index;
     /* unused frame slot shared with the sibling functions func_80032538, Load_screen_end_step1, Load_screen_end_step (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
@@ -506,10 +506,10 @@ void func_80044BA0(u8 *rec) {
             func_80031988(rec);
         } else {
             /* PS1-layout: hold at +0xB, U/V at +0x22/+0x23 and radius at +0x24. */
-            rec[0xB] = D_8008A240[frame_index];
+            rec[0xB] = StgFx_animated_sprite_frame_holds[frame_index];
             rec[0x22] = D_8008A234[frame_index * 2];
             rec[0x23] = D_8008A235[frame_index * 2];
-            *(u16 *)(rec + 0x24) = D_8008A248[rec[9]];
+            *(u16 *)(rec + 0x24) = StgFx_animated_sprite_radii[rec[9]];
         }
     }
 }
@@ -676,11 +676,11 @@ void func_80045074(u8 *rec) {
     PS1_FN(StgFxFn, StgFx_scaled_sprite_handlers[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
 }
 
-extern u8 D_8008A26C[], D_8008A26D[], D_8008A278[], D_8008A280[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
+extern u8 D_8008A26C[], D_8008A26D[], StgFx_scaled_sprite_frame_holds[], StgFx_scaled_sprite_radii[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
 
 /* State 0 of the effect record that StgFx_scaled_sprite_handlers dispatches (func_80045074), the twin of StgFx_init_animated_sprite: fills the record with the defaults (the words +0x14 and +0x18, the
- * bits 0x22 of the flags, +0x22 and +0x23 from D_8008A26C/6D), sets +0xC to 0xC when the byte +3 is 0, the signed +0x24 = D_8008A280 * (signed +0xC) >> 4, +0x26 = rand() & 0x3F,
- * the counter +0xB = D_8008A278, clears +0xA and +9 and moves on to the next state (+8 + 1). */
+ * bits 0x22 of the flags, +0x22 and +0x23 from D_8008A26C/6D), sets +0xC to 0xC when the byte +3 is 0, the signed +0x24 = StgFx_scaled_sprite_radii * (signed +0xC) >> 4, +0x26 = rand() & 0x3F,
+ * the counter +0xB = StgFx_scaled_sprite_frame_holds, clears +0xA and +9 and moves on to the next state (+8 + 1). */
 void StgFx_init_scaled_sprite(StgFx *fx) {
     fx->f14 = 0x3D48002E;
     fx->f18 = 0x2E208080;
@@ -690,16 +690,16 @@ void StgFx_init_scaled_sprite(StgFx *fx) {
     if (fx->f3 == 0) {
         fx->f0C = 0xC;
     }
-    fx->f24 = (D_8008A280[0] * (s8)fx->f0C) >> 4;
+    fx->f24 = (StgFx_scaled_sprite_radii[0] * (s8)fx->f0C) >> 4;
     fx->f26 = rand() & 0x3F;
-    fx->f0B = D_8008A278[0];
+    fx->f0B = StgFx_scaled_sprite_frame_holds[0];
     fx->f0A = 0;
     fx->f09 = 0;
     fx->f08++;
 }
 
 /* State 1 of the effect record that StgFx_scaled_sprite_handlers dispatches (func_80045074), after StgFx_init_scaled_sprite: each frame +9 counts up and the counter +0xB down; at 0 the step +0xA moves on and,
- * for the steps 0..5, +0xB = D_8008A278[step], +0x22 and +0x23 = the byte pair D_8008A26C/6D[step * 2] and the signed +0x24 = D_8008A280[+9] * (signed +0xC) >> 4; past step 5 the
+ * for the steps 0..5, +0xB = StgFx_scaled_sprite_frame_holds[step], +0x22 and +0x23 = the byte pair D_8008A26C/6D[step * 2] and the signed +0x24 = StgFx_scaled_sprite_radii[+9] * (signed +0xC) >> 4; past step 5 the
  * record is freed with func_80031988. Reached on the play path with TRIANGLE held in the first stage (the st00-TRIANGLE variant). */
 void func_80045170(StgFx *fx) {
     u32 step;
@@ -713,10 +713,10 @@ void func_80045170(StgFx *fx) {
         if (step >= 6) {
             func_80031988((u8 *)fx);
         } else {
-            fx->f0B = D_8008A278[step];
+            fx->f0B = StgFx_scaled_sprite_frame_holds[step];
             fx->f22 = D_8008A26C[step * 2];
             fx->f23 = D_8008A26D[step * 2];
-            fx->f24 = (D_8008A280[fx->f09] * (s8)fx->f0C) >> 4;
+            fx->f24 = (StgFx_scaled_sprite_radii[fx->f09] * (s8)fx->f0C) >> 4;
         }
     }
 }
@@ -1100,9 +1100,9 @@ void StgFx_spray_test_reach(u8 *rec) {
     }
 }
 
-extern u16 D_80097E7A[]; /* angle step per count (4096 / count) */
-extern u8 D_8008A2B0[][16]; /* rows of 16 bytes: record types picked by rand() & 0xF */
-extern s16 D_80097E9C[]; /* per type: the horizontal speed */
+extern u16 StgFx_spray_angle_steps[]; /* angle step per count (4096 / count) */
+extern u8 StgFx_spray_type_rows[][16]; /* rows of 16 bytes: record types picked by rand() & 0xF */
+extern s16 StgFx_spray_horizontal_speeds[]; /* per type: the horizontal speed */
 extern u16 D_80097EA8[]; /* per type: the vertical speed */
 extern u32 D_8009A5A0[]; /* the five entries picked by the odds bytes */
 extern u32 D_8009A5D0[];
@@ -1111,8 +1111,8 @@ extern u32 D_8009A630[];
 extern u32 D_8009A660[];
 
 #ifdef NON_MATCHING
-/* Sprays `count` (max 16) StgFx records from the pool (func_80031618) round `pos`: angle steps from D_80097E7A, the type from row `row`
- * (max 5) of D_8008A2B0, speeds from rcos/rsin times D_80097E9C[type], a random colour. Each odds byte (top first) is the chance of one of
+/* Sprays `count` (max 16) StgFx records from the pool (func_80031618) round `pos`: angle steps from StgFx_spray_angle_steps, the type from row `row`
+ * (max 5) of StgFx_spray_type_rows, speeds from rcos/rsin times StgFx_spray_horizontal_speeds[type], a random colour. Each odds byte (top first) is the chance of one of
  * the five entries D_8009A5A0..D_8009A660 at +0x44. func_80047354 calls it with count 3, odds 0x40404040, row 1.
  * FUNCTIONAL: test src/pc/functest/StgFx_spray.c (docs/hard-m7-mainbig2.md). */
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
@@ -1132,7 +1132,7 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
     if (row > 5) {
         row = 5;
     }
-    step = D_80097E7A[count];
+    step = StgFx_spray_angle_steps[count];
     angle = rand() & 0xFFF;
     for (i = 0; i < count; i++, angle += step) {
         rec = func_80031618();
@@ -1163,14 +1163,14 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
         }
         memcpy(rec + 0x38, pos, 8); /* PS1-layout */
         r = rand();
-        type = D_8008A2B0[row][r & 0xF];
+        type = StgFx_spray_type_rows[row][r & 0xF];
         rec[0xA] = type; /* PS1-layout */
         *(u16 *)(rec + 0x3E) = StgFx_spray_scales[type]; /* PS1-layout */
         *(u16 *)(rec + 0xC) = r & 0xFFF; /* PS1-layout */
         *(u16 *)(rec + 0xE) = r >> 4; /* PS1-layout */
-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097E9C[type] + (r & 3))) >> 12; /* PS1-layout */
+        *(u16 *)(rec + 0x2C) = (rcos(angle) * (StgFx_spray_horizontal_speeds[type] + (r & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x2E) = D_80097EA8[type] + (r & 3); /* PS1-layout */
-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097E9C[type] + (r & 3))) >> 12; /* PS1-layout */
+        *(u16 *)(rec + 0x30) = (rsin(angle) * (StgFx_spray_horizontal_speeds[type] + (r & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x32) = 0; /* PS1-layout */
         *(u16 *)(rec + 0x36) = 0; /* PS1-layout */
         *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
@@ -1222,17 +1222,17 @@ s32 func_80046008(u8 *record) {
     }
 }
 
-extern u32 D_8008A6A8[]; /* per record byte 8: PS1 code address of its handler (eight entries) */
+extern u32 Stage_pickup_handlers[]; /* per record byte 8: PS1 code address of its handler (eight entries) */
 extern u32 D_800986D0;   /* compared with the scratchpad halfword at +2 */
 extern u16 D_80097EC0[]; /* four halfword tables of 4 entries, 8 bytes apart (one frame of the animation each): the halfwords of the packet's words +0x0C, +0x14, +0x1C, +0x24 */
 extern u16 D_80097EC2[];
 extern u16 D_80097EC4[];
 extern u16 D_80097EC6[];
-extern u8 D_80097EE8[]; /* per type (byte +0xA): the packet's word +0x18 */
+extern u8 Stage_pickup_sprite_radii[]; /* per pickup type: radius consumed by the effect queue renderer */
 void StgFx_refill_spray_entries(void);
 u32 *func_8002D464(void);
 
-/* Dispatcher of one more kind of stage effect record (one of the 11 dispatchers listed at func_80043F34): calls the handler of the record's state (byte 8, D_8008A6A8, eight entries), after StgFx_refill_spray_entries when
+/* Dispatcher of one more kind of stage effect record (one of the 11 dispatchers listed at func_80043F34): calls the handler of the record's state (byte 8, Stage_pickup_handlers, eight entries), after StgFx_refill_spray_entries when
  * D_800986D0 differs from the scratchpad halfword at +2. Then, for a record with byte +3 set and flag 2, in the states 0..4, steps the animation frame (byte +9, 0..3) and puts one textured
  * quad (code 0x2C) into the packet func_8002D464 returns: the record's position words +0x38 / +0x3C, the four texture words from the frame tables D_80097EC0.. and the word of the type (+0xA). */
 void Stage_pickup_update(u8 *rec) {
@@ -1243,7 +1243,7 @@ void Stage_pickup_update(u8 *rec) {
     if (D_800986D0 != *(u16 *)MEMMAP_PTR(SCRATCHPAD(2))) {
         StgFx_refill_spray_entries();
     }
-    PS1_FN(ObjFn, D_8008A6A8[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, Stage_pickup_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
     if (rec[3] != 0 && (rec[0] & 2) && rec[8] < 5) {
         rec[9]++;
         if (rec[9] >= 4) {
@@ -1262,7 +1262,7 @@ void Stage_pickup_update(u8 *rec) {
         packet[5] = uv1 | 0xE0000;
         packet[7] = uv2;
         packet[9] = uv3;
-        packet[6] = D_80097EE8[rec[0xA]];
+        packet[6] = Stage_pickup_sprite_radii[rec[0xA]]; /* PS1-layout: pickup size index at +0xA */
         packet[8] = 0;
     }
 }
@@ -1560,7 +1560,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_effect_pickup_test);
 #endif
 
 
-extern u8 D_8008A5A8[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
+extern u8 Stage_pickup_spray_type_rows[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
 extern u16 D_80097EFA[]; /* angle step per count (4096 / count) */
 extern s16 D_80097F1C[]; /* per type: the horizontal speed */
 extern u16 D_80097F24[]; /* per type: the vertical speed */
@@ -1598,7 +1598,7 @@ void func_80046B34(void *pos, u32 spec) {
     }
     step = D_80097EFA[count];
     angle = rand() & 0xFFF;
-    types_a = D_8008A5A8 + row_a * 16; /* PS1-layout: the type rows of D_8008A5A8 are 16 bytes apart */
+    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
     for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
         rec = func_80031618();
         if (rec == NULL) {
@@ -1644,7 +1644,7 @@ void func_80046B34(void *pos, u32 spec) {
     }
     step = D_80097EFA[count];
     angle = (angle + 0x800) & 0xFFF;
-    types_b = D_8008A5A8 + row_b * 16; /* PS1-layout */
+    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
     for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
         rec = func_80031618();
         if (rec == NULL) {
@@ -1681,7 +1681,7 @@ void func_80046B34(void *pos, u32 spec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046B34);
 #endif
 
-extern u32 D_8008A378[]; /* four tables of 32 words, 0x80 bytes apart */
+extern u32 StgFx_spray_phase_words[]; /* four tables of 32 words, 0x80 bytes apart */
 extern u32 D_8008A578[]; /* six words */
 
 /* One entry of D_8009A6C0 (five words) from one table of 32 words: word j is word (phase + 10 * j) & 31.
@@ -1696,7 +1696,7 @@ static inline void StgFx_fill_spray_entry(u32 *entry, u32 *table, u32 phase) {
 }
 
 /* Refills the per-type tables of the stage effects from the phase (the scratchpad halfword at +2, which it also remembers in D_800986D0): word j of the entry of type k (D_8009A6C0, 0x14
- * bytes per type, types 0..3) is word (phase + 10 * j) & 31 of the k-th table of 32 words (D_8008A378); then the six entries of D_8009A710 (four words each) repeat the six words of
+ * bytes per type, types 0..3) is word (phase + 10 * j) & 31 of the k-th table of 32 words (StgFx_spray_phase_words); then the six entries of D_8009A710 (four words each) repeat the six words of
  * D_8008A578, each four times (the asm loads the source word again before every store; the six source words and the 24 stores do not overlap). One entry pointer walks both tables. */
 void StgFx_refill_spray_entries(void) {
     u32 phase = *(u16 *)MEMMAP_PTR(SCRATCHPAD(2));
@@ -1705,13 +1705,13 @@ void StgFx_refill_spray_entries(void) {
 
     D_800986D0 = phase;
     entry = D_8009A6C0;
-    StgFx_fill_spray_entry(entry, D_8008A378, phase);
+    StgFx_fill_spray_entry(entry, StgFx_spray_phase_words, phase);
     entry += 5;
-    StgFx_fill_spray_entry(entry, D_8008A378 + 0x20, phase);
+    StgFx_fill_spray_entry(entry, StgFx_spray_phase_words + 0x20, phase);
     entry += 5;
-    StgFx_fill_spray_entry(entry, D_8008A378 + 0x40, phase);
+    StgFx_fill_spray_entry(entry, StgFx_spray_phase_words + 0x40, phase);
     entry += 5;
-    StgFx_fill_spray_entry(entry, D_8008A378 + 0x60, phase);
+    StgFx_fill_spray_entry(entry, StgFx_spray_phase_words + 0x60, phase);
     entry = D_8009A710;
     for (i = 0; i < 6; i++) {
         entry[0] = D_8008A578[i];

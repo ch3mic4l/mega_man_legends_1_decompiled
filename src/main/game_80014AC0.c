@@ -5,50 +5,55 @@
 #include "objhdr.h"
 #include "actoranim.h"
 
-extern u32 D_800820E0[]; /* per-kind tables (rows of addresses, indexed by the record's byte at +3) */
-extern u8 D_800979FC[];  /* a block whose address is stored at +0x78 (extent unknown) */
-void func_800150E0(u8 *rec, u8 *sub);
+extern u32 Motion_script_rows[]; /* per-kind tables (rows of addresses, indexed by the record's byte at +3) */
+extern u8 Motion_object_collision_bounds[];  /* six signed halfwords with the object collision bounds */
+void Motion_step_object(u8 *rec, u8 *sub);
 void func_8002F9C4(u8 *rec, u8 *arg1);
 
-/* Sets up a stage object record: marks it live (bit 1 of byte 0), loads the stage bank, clears the position/velocity words and looks
- * up the record's data pointer in the table of its kind (s8 at +0xC) by its index (+3). A record without data goes straight to step 2;
- * otherwise the flag group is cleared and the record steps to 1 and runs func_800150E0. */
-void func_80014AC0(u8 *rec, u8 *sub) {
+/* Marks the stage object live, looks up its stage entry and clears the motion fields.
+ * Looks up the script by object kind and instance index. An object without a
+ * script goes directly to release. Otherwise, advance to the first motion step. */
+void Motion_init_object(u8 *obj, u8 *motion) {
     u32 *script_row;
     u32 script;
 
-    rec[0] |= 2;
-    func_8002F9C4(rec, 0);
-    *(u32 *)(rec + 0x158) = 0x4000400; /* PS1-layout */
-    *(u32 *)(rec + 0x15C) = 0x42100400;
-    *(u32 *)(rec + 0x78) = PS1_A(D_800979FC);
-    *(s16 *)(rec + 0x54) = 0;
-    *(s16 *)(rec + 0x58) = 0;
-    *(s32 *)(rec + 0x64) = 0;
-    *(s32 *)(rec + 0x44) = 0;
-    *(s32 *)(rec + 0x48) = 0;
-    *(s32 *)(rec + 0x4C) = 0;
-    *(s32 *)(rec + 0x50) = 0;
-    *(s32 *)(rec + 0x54) = 0;
-    *(s32 *)(rec + 0x58) = 0;
-    *(s32 *)(rec + 0x10) = 0;
-    script_row = PS1_P(u32, D_800820E0[(s8)rec[0xC]]);
-    script = script_row[rec[3]];
-    *(u32 *)sub = script;
+    /* PS1-layout: object live byte +0, motion constants +0x158/+0x15C and pointer field +0x78 */
+    obj[0] |= 2;
+    func_8002F9C4(obj, 0);
+    *(u32 *)(obj + 0x158) = 0x4000400; /* PS1-layout */
+    *(u32 *)(obj + 0x15C) = 0x42100400;
+    *(u32 *)(obj + 0x78) = PS1_A(Motion_object_collision_bounds);
+    /* PS1-layout: object motion fields +0x44..+0x64 and word +0x10 */
+    *(s16 *)(obj + 0x54) = 0;
+    *(s16 *)(obj + 0x58) = 0;
+    *(s32 *)(obj + 0x64) = 0;
+    *(s32 *)(obj + 0x44) = 0;
+    *(s32 *)(obj + 0x48) = 0;
+    *(s32 *)(obj + 0x4C) = 0;
+    *(s32 *)(obj + 0x50) = 0;
+    *(s32 *)(obj + 0x54) = 0;
+    *(s32 *)(obj + 0x58) = 0;
+    *(s32 *)(obj + 0x10) = 0;
+    /* PS1-layout: object kind +0xC and script index +3 */
+    script_row = PS1_P(u32, Motion_script_rows[(s8)obj[0xC]]);
+    script = script_row[obj[3]];
+    *(u32 *)motion = script;
     if (script == 0) {
-        rec[8] = 2;
+        /* PS1-layout: object dispatch state at +8 */
+        obj[8] = 2;
     } else {
-        *(s16 *)(sub + 4) = 0;
-        *(s16 *)(sub + 6) = 0;
-        *(s16 *)(sub + 8) = 0;
-        sub[0x12] = 0;
-        rec[0xAC] = 0xFF;
-        sub[0x13] = 0xFF;
-        *(s16 *)(sub + 0xA) = 0;
-        *(s16 *)(sub + 0xC) = 0;
-        *(s16 *)(sub + 0xE) = 0;
-        rec[8]++;
-        func_800150E0(rec, sub);
+        /* PS1-layout: script index and wait at +4/+6, deltas at +8..+0xE and flags at +0x12/+0x13 */
+        *(s16 *)(motion + 4) = 0;
+        *(s16 *)(motion + 6) = 0;
+        *(s16 *)(motion + 8) = 0;
+        motion[0x12] = 0;
+        obj[0xAC] = 0xFF; /* PS1-layout: current animation selector */
+        motion[0x13] = 0xFF;
+        *(s16 *)(motion + 0xA) = 0;
+        *(s16 *)(motion + 0xC) = 0;
+        *(s16 *)(motion + 0xE) = 0;
+        obj[8]++;
+        Motion_step_object(obj, motion);
     }
 }
 
@@ -59,7 +64,7 @@ void func_80014AC0(u8 *rec, u8 *sub) {
  * at +0x158, a jump (26) and a stop that puts the record in state 2 (27). Opcode 0 ends the step: the countdown becomes the operand - 1.
  * An opcode outside 0..27 loops on the same word. The script address and the index are read again at every use, as the asm does, and case 27 comes
  * before case 26 as the asm lays them out (case 26's index store is the one the other cases' stores cross-jump into). */
-/* The start of the object's motion state (sub, at +0x348 of the record; it goes on: +0x14 keeps the previous +0x13, see func_800150E0): the script address,
+/* The start of the object's motion state (sub, at +0x348 of the record; it goes on: +0x14 keeps the previous +0x13, see Motion_step_object): the script address,
  * the read index in halfwords, the countdown, the deltas, the move-by-angle flag. */
 typedef struct {
     u32 code;       /* the script (a PS1 address) */
@@ -215,7 +220,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 /* Updates an active stage object in slot 1 of D_80082104. Takes a snapshot, advances Motion_script_run
  * when the countdown expires, and applies velocity and motion deltas. Services sound requests and
  * refreshes animation when the motion state or facing changes. sub is the object's motion state. */
-void func_800150E0(u8 *rec, u8 *sub) {
+void Motion_step_object(u8 *rec, u8 *sub) {
     s32 x, y, z;
 
     rec[0xAD] = rec[0xAC];
@@ -295,18 +300,20 @@ void func_800150E0(u8 *rec, u8 *sub) {
 }
 
 
-/* A stage-object handler that only frees the record's slot of the 0x3C0-byte pool (func_80031824); the flag group `sub` is not used. */
-void func_800153CC(u8 *rec, u8 *sub) {
-    func_80031824(rec);
+/* Releases the object through the 0x3C0-byte pool's deferred free path.
+ * The motion state argument is part of the handler signature. */
+void Motion_release_object(u8 *obj, u8 *motion) {
+    func_80031824(obj);
 }
 
 typedef void ActFn(u8 *rec, u8 *sub);
-extern u32 D_80082104[]; /* per-kind handler addresses (PS1-layout: code addresses are u32) */
+extern u32 D_80082104[]; /* motion-state handler addresses (PS1-layout: code addresses are u32) */
 
-/* Runs the handler for the record's kind (byte at +8), passing the record and its flag group at +0x348. */
-/* An ObjCall handler (D_800808A0[0], the +0x58 table): the slot is viewed as bytes inside. */
-void func_800153EC(ObjHdr *h) {
-    PS1_FN(ActFn, D_80082104[((u8 *)h)[8]])((u8 *)h, (u8 *)h + 0x348); /* PS1-layout: the group at +0x348 */
+/* ObjCall entry in Title_scene_motion_handlers. Selects the motion handler by state byte +8
+ * and passes it the object and its motion state at +0x348. */
+void Motion_dispatch_object(ObjHdr *obj) {
+    /* PS1-layout: dispatch state byte +8 and motion state at +0x348 */
+    PS1_FN(ActFn, D_80082104[((u8 *)obj)[8]])((u8 *)obj, (u8 *)obj + 0x348);
 }
 
 extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on */
@@ -319,47 +326,47 @@ void func_8002EE90(s32 a, s32 b);
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared scalar D_80098A72 (outside the gp
  * window), the form docs/compiler.md ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only
  * for that declaration. */
-void func_80015428(u8 *obj) {
-    s32 i;
-    u8 *rec;
+void Title_step_scene_objects(u8 *task) {
+    s32 slot_index;
+    u8 *actor;
     s32 kind;
 
-    switch (*(s16 *)(obj + 0xA)) { /* PS1-layout */
+    switch (*(s16 *)(task + 0xA)) { /* PS1-layout */
     case 0:
         if (D_80098A72[0] == 0) {
-            for (i = 0; i < 16; i++) {
-                rec = func_80031418();
-                if (rec != 0) {
-                    rec[0] = 1; /* PS1-layout */
-                    rec[3] = i; /* PS1-layout */
-                    rec[2] = 0; /* PS1-layout */
-                    *(u16 *)(rec + 4) = 0; /* PS1-layout */
-                    *(s32 *)(rec + 0xC) = 0; /* PS1-layout */
-                    rec[0xC] = *(u16 *)(obj + 8); /* PS1-layout */
+            for (slot_index = 0; slot_index < 16; slot_index++) {
+                actor = func_80031418();
+                if (actor != 0) {
+                    actor[0] = 1; /* PS1-layout */
+                    actor[3] = slot_index; /* PS1-layout */
+                    actor[2] = 0; /* PS1-layout */
+                    *(u16 *)(actor + 4) = 0; /* PS1-layout */
+                    *(s32 *)(actor + 0xC) = 0; /* PS1-layout */
+                    actor[0xC] = *(u16 *)(task + 8); /* PS1-layout */
                 }
             }
-            *(s16 *)(obj + 6) = 0x12C; /* PS1-layout */
-            *(s16 *)(obj + 0xA) += 1; /* PS1-layout */
+            *(s16 *)(task + 6) = 0x12C; /* PS1-layout */
+            *(s16 *)(task + 0xA) += 1; /* PS1-layout */
         }
         break;
     case 1:
-        if (*(s16 *)(obj + 6) == 0) { /* PS1-layout */
+        if (*(s16 *)(task + 6) == 0) { /* PS1-layout */
             func_8002EE90(2, 0x80);
-            *(s16 *)(obj + 8) += 1; /* PS1-layout */
-            if (*(s16 *)(obj + 8) >= 9) { /* PS1-layout */
-                *(s16 *)(obj + 8) = 0; /* PS1-layout */
+            *(s16 *)(task + 8) += 1; /* PS1-layout */
+            if (*(s16 *)(task + 8) >= 9) { /* PS1-layout */
+                *(s16 *)(task + 8) = 0; /* PS1-layout */
             }
-            *(s16 *)(obj + 0xA) += 1; /* PS1-layout */
+            *(s16 *)(task + 0xA) += 1; /* PS1-layout */
         } else {
-            *(s16 *)(obj + 6) -= 1; /* PS1-layout */
+            *(s16 *)(task + 6) -= 1; /* PS1-layout */
         }
         break;
     case 2:
         if (D_80098A72[0] == 0) {
-            kind = obj[0]; /* PS1-layout */
+            kind = task[0]; /* PS1-layout */
             /* kind 6 tested as a signed byte: without the (s8) cast, 8 differing lines, size 380 -> 372 B (formlint) */
             if ((u32)(kind - 4) < 2 || (s8)kind == 6) {
-                *(s16 *)(obj + 0xA) = 0; /* PS1-layout */
+                *(s16 *)(task + 0xA) = 0; /* PS1-layout */
             }
         }
         break;

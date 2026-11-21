@@ -974,23 +974,19 @@ void func_80033A28(u8 *rec) {
     root->vz = (s32)((u32)(u16)root->vz << 20) >> 20;
 }
 
-typedef struct {
-    u32 w[8];
-} Words32; /* aligned 32-byte copy unit: a whole MATRIX rotation part and translation */
-
 /* Composes a pose: copies `src` to the scratch matrix POSE_MAT, moves its translation by `offs` rotated by it, then turns it by the rotation `rot` (RotMatrix, MulMatrix) and copies the result to `dst`. */
-void func_80033D80(MATRIX *src, MATRIX *dst, SVECTOR *rot, SVECTOR *offs) {
+void Actor_pose_compose(MATRIX *src, MATRIX *dst, SVECTOR *rot, SVECTOR *offs) {
     VECTOR moved;
     MATRIX rotm;
 
-    *(Words32 *)POSE_MAT = *(Words32 *)src;
+    *POSE_MAT = *src;
     ApplyMatrix(POSE_MAT, offs, &moved);
     POSE_MAT->t[0] += moved.vx;
     POSE_MAT->t[1] += moved.vy;
     POSE_MAT->t[2] += moved.vz;
     RotMatrix(rot, &rotm);
     MulMatrix(POSE_MAT, &rotm);
-    *(Words32 *)dst = *(Words32 *)POSE_MAT;
+    *dst = *POSE_MAT;
 }
 
 extern s32 D_800988E0[], D_80098798[]; /* [] keeps lui addressing (outside the gp window) */

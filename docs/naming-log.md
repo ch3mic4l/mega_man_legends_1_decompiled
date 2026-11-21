@@ -7674,3 +7674,256 @@ The placeholders m7-fnname1fix left (its review's findings 1-5), renamed (identi
 - `Stg_watch_update` (st00, st09, st0e, st13, st14, st1a, st1d alike) `e` -> `entry_addr`, `s0`/`s1` -> `code`/`slot` (the cursors over the
   byte pairs), `v0`..`v3` -> `pad_word_20`/`pad_word_40`/`pad_word_60`/`pad_word_e0` (the pad word of each object class, copied at the end).
 - main `Map_draw_tiles` `w0`/`w1`/`r0`/`r1` -> `x_lo`/`x_hi`/`z_lo`/`z_hi` (the clamped scan bounds).
+## m7-mainname4 r1
+
+### `game_80014AC0.c`
+
+- `func_800150E0` → `Motion_step_object` (748 B, proposal). The second entry of D_80082104 saves the transform, runs `Motion_script_run` when its countdown expires, and updates motion, scripted sound and animation. The staged rename conflicted with the motion update already on master (`fbe878c97`).
+- `func_80015428` → `Title_step_scene_objects` (380 B). `Title_start_scene` starts this substate and the shared title backdrop frame helper `func_800137D4` steps it. It attempts to allocate 16 actor records, supplies their motion-script kind and advances that kind when the counter expires.
+- `func_80014AC0` → `Motion_init_object` (268 B). The first entry of D_80082104 looks up the object’s stage entry and selects its script, then begins motion or selects the release state.
+- `func_800153EC` → `Motion_dispatch_object` (60 B). Title_scene_motion_handlers dispatches through it to D_80082104 using the object's state byte and motion record.
+- `func_800153CC` → `Motion_release_object` (32 B). State 2 of D_80082104 invokes the slot release helper `func_80031824`.
+- `D_800820E0` → `Motion_script_rows` (36 B, data). The nine words in main .data at 0x800820E0 are PS1 row addresses. `Motion_init_object` chooses the row by kind (+0xC), then finds the script by actor index (+3).
+- `D_80082104` → `Motion_object_handlers` (16 B, proposal). Motion_dispatch_object indexes the first three linked words to initialize, step or release the motion object. The fourth word is D_80097A08 and needs its own extent before the callback table is named.
+- `D_800979FC` → `Motion_object_collision_bounds` (12 B, data). Motion_init_object stores this linked six-halfword box (-32, 32, -32, 32, -32, 0) in the record pointer at +0x78. The collision code reads the X and Z pairs and the last halfword at +0xA from that pointer.
+
+### `game_80063058.c`
+
+- `func_800638D8` → `Dbg_menu_step_size_choice` (720 B, proposal). The fifth debug menu dispatcher row controls SMALL and BIG. The apply step writes Player_work+0x16B, refreshes the setting and waits for CD idle. The dispatcher and definition disagree on the callback type, and b0c9084ba edits the same definition.
+
+### `game_8001DDE4.c`
+
+- `func_8001E068` → `Scene_release_spawned_actors` (420 B, proposal with comments and locals). Walks `Scene_spawned_actor_mask` and releases each tracked actor through its class-specific handler. The st19 and st1b callers are in overlay units.
+- `func_8001E20C` → `Scene_release_spawned_actor` (388 B, proposal with comments and locals). Releases one actor tracked by `Scene_spawned_actor_mask` and clears its bit. Callers include the st08, st11, st12, st19 and st1b overlays.
+- `func_8001E83C` → `Math_heading_between_xz` (300 B, proposal). Computes the heading from two XZ pairs using the quadrant table and catan. Its signed shifts need a ruled form and a byte comparison before renaming.
+- `func_8001E6C0` → `Camera_init_scene_motion` (292 B, comments/locals only). Captures the current camera eye and angles and initializes the fixed-point offsets and rates for mode 3. The camera worker func_8001E550 adds the supplied offsets to the eye before building the view when the follow-target byte is clear. Decomp's game_800485E4.c passes coordinates from request records, and the stage overlays and PC wraps also reference the name.
+- `func_8001F070` → `Scene_step_script_record` (232 B, comments/locals only). The scene step in game_envelope.c and the st19 script handler call it once per frame. It advances at the duration halfword and tracks the two selector bytes. The rename reaches decomp's game_800485E4.c and overlay callers.
+- `func_8001DF10` → `Scene_spawn_list` (220 B, proposal). Spawns the entire list, tracks each new slot and clears its actor's mask 0x20. The assignment in its loop test is a documented register-allocation device.
+- `func_8001EAE8` → `Scene_spawn_record` (176 B, comments/locals only). Spawns one record, with slot at byte 0 and kind at byte 1. Shared overlay callers keep the name proposed.
+- `func_8001DDE4` → `Scene_start_transition` (160 B, comments/locals only). The st00 flag dispatcher and st18 transition routine pass a mode to publish in the active transition record. The rename reaches decomp's game_800485E4.c and many overlays.
+- `func_8001F158` → `Scene_advance_script_record` (132 B, comments/locals only). The st17 and st19 scene handlers call it to advance the active eight-byte record immediately. A rename reaches overlay declarations, calls and the PC wrapper.
+- `func_8001DFEC` → `Scene_spawn_list_entry` (124 B). Calls `func_8001EAE8` for the selected spawn entry and records the actor in the table and mask consumed by `func_8001E068`.
+- `func_8001EB98` → `Scene_spawn_preserving_slot` (116 B, comments/locals only). The st0f caller uses the returned actor while st13 uses the spawn side effect. The helper restores the overwritten PS1 address for the specified slot. The rename reaches those and other overlays.
+- `func_8001E3F0` → `Scene_add_fade_step` (112 B, comments/locals only). Adds a table step to the fade level, clamps it and refreshes the darkened palette. The function has overlay callers and PC wraps.
+- `func_8001E460` → `Scene_update_paired_slot_flags` (100 B, comments/locals only). Sets the flag at slot + 0x7E0 if the primary enable is set and the flag at slot + 0x7C0 if both enables are set, clearing the corresponding flags otherwise. A textual rename would reach FAKEMATCH func_8001E4C4.
+- `func_8001E390` → `Scene_select_flag` (96 B, comments/locals only). The st0d caller selects flag 0x2EA and the takeoff path selects 0x2EB. The branch within the loop sets the chosen flag and clears every other flag in the group. The rename reaches multiple overlay callers.
+- `func_8001DE84` → `Scene_check_skip_request` (88 B, comments/locals only). Scene handlers test the pad press and the override or scene-specific flag before taking their skip path. Several stage overlays call this entry.
+- `func_8001F1DC` → `Scene_reset_script_counters` (48 B, comments only). Clears the per-record frame count and both selector bytes and counters. The st03 and st0a callers reset them when starting scenes. Stage-overlay callers and the PC wrap keep the name proposed.
+- `func_8001F20C` → `Scene_start_script` (48 B, proposal). Installs the first 8-byte script record and the stop-word address, then copies the first record's two selector bytes. Callers include st15, st1b and st1e.
+- `func_8001DEE4` → `Scene_clear_spawn_tracking` (44 B, comments/locals only). Clears the tracked slot mask and the 32 saved actor words. Shared overlay callers keep the name proposed.
+- `func_8001E7E4` → `Camera_set_motion_position` (44 B, proposal). Stores the position triple that the camera worker `func_8001E550` reads and that `func_8001E6C0` initializes. The signed left shifts flagged by extentlint need a separate body edit.
+- `func_8001E810` → `Camera_set_motion_angles` (44 B, proposal). Stores the three words that `func_8001E6C0` initializes from the camera’s 12-bit angles. The signed left shifts flagged by extentlint need a separate body edit.
+- `func_8001DEDC` → `Scene_idle_handler` (8 B). The empty body is the filler at address 0x8001DEDC in overlay handler tables. The title dispatcher uses the TitleCtl signature and the Stage and s32 dispatchers use the PC typed twins described in docs/pc-port.md.
+- `D_800ACD40` → `Scene_spawned_actor_addresses` (124 B, proposal). The spawn, release and clear routines use 32 PS1 address words. The last word has its own linked symbol D_800ACDBC. A bounded declaration must cover the pair.
+- `D_800891B4` → `Scene_fade_level_steps` (60 B, data). func_8001E3F0 adds the selected halfword as a signed step, clamps to 0..255 and refreshes the palette. The linked label spans 30 halfwords.
+- `D_800988E8` → `Scene_spawned_actor_mask` (4 B, data). One word at 0x800988E8. Scene_spawn_list_entry records the actor in bit 31 minus its slot; func_8001E068 and func_8001E20C clear the bit after dispatching the corresponding actor.
+
+### `game_envelope.c`
+
+- `func_80068388` → `Scene_step_takeoff_row_03` (276 B). Row 0x03 of `Scene_takeoff_handler_rows` sequences actor slot 1 by the row timer and writes its final palette and part bytes.
+- `func_80068BE4` → `Scene_step_takeoff_row_13` (212 B). Row 0x13 of `Scene_takeoff_handler_rows` selects request 1 and changes actor slot 1 from phase 9 to phase 0xA.
+- `func_8006890C` → `Scene_step_takeoff_row_0D` (140 B, proposal). Row 0x0D of `Scene_takeoff_handler_rows` selects request 0 and resets actor slot 0 to phase 1 on entry. The table has a separate handler with the same body in row 0x0F. The inherited signed temporary copies the actor's current flag byte before clearing mask 0x02. That form needs a ruling or a separate body edit.
+- `func_80068998` → `Scene_step_takeoff_row_0E` (140 B). Takeoff handler row 0x0E at 0x8009040C selects request 1 and starts actor slot 2 in phase 6.
+- `func_80068A24` → `Scene_step_takeoff_row_0F` (140 B, proposal). Row 0x0F of `Scene_takeoff_handler_rows` repeats row 0x0D’s request 0 and actor visibility changes via a distinct handler address. The inherited signed temporary copies the actor's current flag byte before clearing mask 0x02. That form needs a ruling or a separate body edit.
+- `func_80068AB0` → `Scene_step_takeoff_row_10` (140 B). Row 0x10 of `Scene_takeoff_handler_rows` selects request 1, clears slot 0’s low flags, starts slot 1 in phase 8 and enables slots 1 and 2.
+- `func_800687D8` → `Scene_step_takeoff_row_08` (132 B). Takeoff handler row 0x08 at 0x800903DC starts slot 1 in phase 6 and switches slot 2 to phase 3 at tick 0x66.
+- `func_80068B3C` → `Scene_step_takeoff_row_11` (132 B, proposal). Takeoff handler row 0x11 at 0x80090424 selects request 0 and moves the visibility mask to actor slot 0. The inherited signed temporary copies the actor's current flag byte before clearing mask 0x02. That form needs a ruling or a separate body edit.
+- `func_80068760` → `Scene_step_takeoff_row_07` (120 B). Takeoff handler row 0x07 at 0x800903D4 initializes actor slots 2 and 1, then returns slot 2 to phase 0 at tick 0x11.
+- `func_8006849C` → `Scene_prepare_takeoff_entry_2` (108 B, proposal). Takeoff handler row 0x04 at 0x800903BC selects request 2 when the scene word at +0xC is zero and clears the visibility mask on actor slots 1 and 2. The inherited signed temporary copies the actor's current flag byte before clearing mask 0x02. That form needs a ruling or a separate body edit.
+- `func_80068344` → `Scene_step_takeoff_row_02` (68 B). Takeoff handler row 0x02 at 0x800903AC puts actor slot 2 in phase 1 on its first tick.
+- `func_80068728` → `Scene_step_takeoff_row_06` (56 B). Takeoff handler row 0x06 at 0x800903CC starts actor slot 2 in phase 1, clears +0x64 and sets slot 3's byte +0xE.
+- `func_8006885C` → `Scene_step_takeoff_row_09` (48 B). Takeoff handler row 0x09 at 0x800903E4 starts actor slot 2 in phase 4 on its first tick.
+- `func_8006888C` → `Scene_make_takeoff_pool_slot` (48 B). Takeoff handler row 0x0A at 0x800903EC calls st18's func_80101D94 at tick 0x0A to allocate and initialize a kind-1 pool slot. The PC build calls the st18_pool_slot_make hook.
+- `func_800688BC` → `Scene_step_takeoff_row_0B` (40 B). Takeoff handler row 0x0B at 0x800903F4 starts actor slot 2 in phase 5 on its first tick.
+- `func_800688E4` → `Scene_step_takeoff_row_0C` (40 B). Takeoff row 0x0C at 0x800903FC starts actor slot 1 at phase 7 with its step byte cleared.
+- `func_80068CB8` → `Scene_step_takeoff_row_14` (40 B). Takeoff row 0x14 at 0x8009043C starts actor slot 2 at phase 7 with its step byte cleared.
+- `func_80068BC0` → `Scene_step_takeoff_row_12` (36 B). Takeoff row 0x12 at 0x8009042C sets the step byte of actor slot 0 to 2 on entry.
+- `func_80068DA4` → `Scene_idle_takeoff_hook` (8 B). `Scene_step_flutter_takeoff` calls this empty hook when the scene word at +0x14 is 0x4680.
+
+### `game_8003545C.c`
+
+- `func_80035508` → `Nearobj_project_and_clear_vertices` (232 B, proposal). Projects object +0xBC for each occupied near slot selected by D_80098798 and clears both words at +0xBC and +0xC0. The FAKEMATCH definition has an inherited frame pad and FUNCTIONAL func_80034EB8 calls it.
+
+### `game.c`
+
+- `func_800137D4` → `Title_update_scene_frame` (188 B, proposal). The title menu, continue states and Title_draw_backdrop call this per-frame helper. It steps the active title objects and camera, then links the large ordering table behind slot 4 of the active display buffer. The live master comment update from 27fd50557 conflicts with renaming the adjacent definition in game.c.
+- `func_80012E10` → `Thread_open_slot` (136 B, proposal). Opens a BIOS thread with the supplied entry and the selected slot's stack and global pointers, then marks the slot ready. FAKEMATCH func_80011C90 calls it.
+- `func_800131FC` → `Boot_run_task` (112 B, proposal). Initializes the two-byte task record and dispatches Boot_task_handlers, yielding after each step. FAKEMATCH func_80011C90 installs it in the boot thread slot.
+- `func_80012ECC` → `Thread_exit` (88 B, proposal). Frees the running slot, closes its BIOS thread and switches to thread 0. The loading and fade tasks in active game_80017618.c call it.
+- `func_80012424` → `Debug_toggle_trap_flag` (72 B). When pad 1 holds mask 0x0F00 and pad 2 holds mask 0x2000, it toggles the low bit of D_80097864. The frame loop checks that flag before entering the debug break 1,0 path. The caller is unverified.
+- `func_80012E98` → `Thread_yield_to_scheduler` (52 B, proposal). Publishes the yield value and state 1 in the running slot and switches to thread 0. Active game_800155A4.c and game_80017618.c call it.
+- `func_80012F78` → `Thread_request_reopen` (44 B, proposal). Sets Thread_reopen_pending and switches to the main thread. The scheduler consumes the pending flag and the saved entry. The source and fixture references include active main and overlay callers.
+- `func_80012FA4` → `Thread_set_slot_flag_40` (36 B). Thread routine table word 5 at 0x80080884 sets the selected slot's state mask 0x40. The scheduler's ready, running and blocked checks compare the entire state, so the mask changes eligibility.
+- `func_80012FC8` → `Thread_clear_slot_flag_40` (36 B). Thread routine table word 6 at 0x80080888 clears the same state mask as Thread_set_slot_flag_40, preserving the other bits.
+- `func_80013418` → `Boot_idle_task_state` (8 B). Boot_task_handlers row 2 at 0x8008089C returns without reading the task record or advancing its state. The boot task yields after the call.
+- `D_800808D0` → `Title_scene_tile_uvs` (128 B, proposal). Title_start_scene passes this to func_800371A0. The linked prefix holds 16 UV/CLUT pairs, and Tile_faces reads such pairs from D_800BADB0. The callee copies 256 bytes through the adjoining title state table. Resolve the bounded source of the whole copy before renaming.
+- `D_800808A8` → `Title_scene_environment` (40 B, data). Title_start_scene passes the full 0x28-byte record to func_800371A0. The callee copies the record and uses +0x20..+0x22 for the far colour, +0x23 for scratchpad +0x78 and +0x24 for fog start.
+- `D_80080870` → `Thread_routine_defaults` (36 B, proposal). The nine linked words are routine addresses copied to THREAD_ROUTINES by FUNCTIONAL func_80012BC4. Renaming the source would alter that body.
+- `D_800979BC` → `Debug_memory_halfword_row_format` (28 B, data). Debug_mem_view_draw passes the linked %08x %04x %04x %04x %04x format with one memory row address and four halfwords. The linked string and its padding occupy 28 bytes, and the PC fixture injects distinct formats at the symbols and checks the resulting text.
+- `D_80097864` → `Debug_trap_enabled` (24 B, proposal). Debug_toggle_trap_flag toggles bit 0 of the first word. The FAKEMATCH frame loop reads that word before break 1,0. The linked symbol spans more than the word used here.
+- `D_800979AC` → `Debug_memory_word_row_format` (16 B, data). Debug_mem_view_draw passes the linked %08x %08x %08x format to the text formatter with one memory row address and two words. The linked string and its padding occupy 16 bytes, and the PC fixture injects distinct formats at the symbols and checks the resulting text.
+- `D_800979DC` → `Title_scene_camera_eye` (16 B, data). func_800137D4 passes this linked four-word vector (0, -224, 512, 0) as the eye. func_80038370 copies all 16 bytes to the camera state and uses the first three words in the view calculation.
+- `D_800979EC` → `Title_scene_camera_target` (16 B, data). func_800137D4 passes this linked four-word vector (0, -448, -512, 0) as the target. func_80038370 uses the first three words to compute the view direction from Title_scene_camera_eye.
+- `D_80098158` → `Thread_reopen_entry` (8 B, proposal). The scheduler uses the first word as the saved PS1 entry address for a reopen. The label is also at BSS_START and spans a second word.
+- `D_800808A0` → `Title_scene_motion_handlers` (4 B, data). The sole word at 0x800808A0 is the address of Motion_dispatch_object. The kind table at 0x800808A4 points here.
+- `D_800808A4` → `Title_scene_kind_handlers` (4 B, data). Title_start_scene installs this one-word list of handler-table addresses at scratchpad +0x58. Its sole word points to Title_scene_motion_handlers; the stage object dispatcher indexes it by kind before selecting the handler by substate.
+- `D_800979D8` → `Thread_reopen_pending` (4 B, data). func_80012F78 sets this request before switching to the main thread. The scheduler in func_80012C80 clears it and reopens the running slot with the saved entry address.
+- `D_800988D8` → `Debug_exception_event_handle` (4 B, data). The word at 0x800988D8 receives the OpenEvent handle for exception event 0xF0000010 in func_80012938. The next call enables the same handle.
+- `D_80098B1C` → `Boot_task_state` (1 B, proposal). func_800131FC clears both bytes of TaskStateRec and passes it to the dispatch handler. The linked label covers the first byte and the D1 absolute-extern configuration names that label.
+
+### `game_8002C794.c`
+
+- `func_8002CFA4` → `Stage_reset_low_work` (96 B). `Title_start_scene` and the alternate stage frame step call it to clear low stage work and the quad queue count, then restore scratchpad state.
+
+### `game_80043F34.c`
+
+- `func_80045074` → `StgFx_dispatch_scaled_sprite` (60 B, proposal). D_80089858[0x84] at 0x80089A68 dispatches here. The outer ObjCall takes ObjHdr *, while the C definition takes u8 *. The inner StgFxFn uses the typed StgFx record.
+- `func_8004492C` → `StgFx_idle_effect_substate_1` (8 B, proposal). `D_8008A214` row 1 at 0x8008A218 is empty. The dispatcher passes the effect record as an ObjFn argument while the definition takes no arguments.
+- `func_80044934` → `StgFx_idle_effect_substate_2` (8 B, proposal). `D_8008A214` row 2 at 0x8008A21C is empty. The dispatcher passes the effect record as an ObjFn argument while the definition takes no arguments.
+- `func_80044AA0` → `StgFx_idle_growing_model_3` (8 B). `StgFx_growing_model_handlers` state 3 at 0x8008A22C takes the effect record and returns without changing it.
+- `func_80044AA8` → `StgFx_idle_growing_model_4` (8 B). `StgFx_growing_model_handlers` state 4 at 0x8008A230 takes the effect record and returns without changing it.
+- `D_8008A378` → `StgFx_spray_phase_words` (512 B, data). The 128 words in main .data at 0x8008A378 form four 32-word tables. StgFx_refill_spray_entries selects five words per table with the scratchpad phase and a stride of ten, as checked by its PC fixture.
+- `D_8008A578` → `StgFx_spray_repeat_words` (48 B, proposal). StgFx_refill_spray_entries duplicates each of the first six source words four times. The purpose of the latter six linked words is unverified.
+- `D_8008A6A8` → `Stage_pickup_handlers` (32 B, data). Stage_pickup_update indexes eight linked words by the pickup state at +8. The rows point to start, move, wait, blink, free, take hop, take rise and take end.
+- `D_8008A240` → `StgFx_animated_sprite_frame_holds` (8 B, data). StgFx_init_animated_sprite takes the first hold, and func_80044BA0 selects later holds by frame index for byte +0xB. The six active frames each hold for one tick.
+- `D_8008A248` → `StgFx_animated_sprite_radii` (8 B, data). StgFx_init_animated_sprite sets the radius halfword at +0x24 from entry zero. func_80044BA0 selects subsequent radii by the elapsed tick byte +9.
+- `D_8008A278` → `StgFx_scaled_sprite_frame_holds` (8 B, data). StgFx_init_scaled_sprite starts with entry zero, and func_80045170 loads the next hold into f0B by step. The six active frames each hold for one tick.
+- `D_8008A280` → `StgFx_scaled_sprite_radii` (8 B, data). StgFx_init_scaled_sprite and func_80045170 select a base radius by elapsed tick, multiply by the signed scale byte f0C, then shift right four for f24.
+- `D_80097EE0` → `Stage_pickup_base_scales` (8 B, proposal). The four halfwords supply pickup field +0x3E by type. The shrink step subtracts one eighth of the same value. FUNCTIONAL pickup bodies reference it.
+- `D_800986D0` → `StgFx_cached_spray_phase` (8 B, proposal). StgFx_refill_spray_entries stores the scratchpad phase in the first word. The spray update compares that word with scratchpad +2. The second word's use is unverified.
+- `D_80097DE0` → `StgFx_entry_lookup_kinds` (4 B, data). The four linked bytes are 0x80, 0x8B, 0x8C and 0x80. StgFx_init_effect selects one by f0E as the entry lookup kind at +2. The stage entry lookup func_8002FA38 compares this record byte with the entry kind, then the initializer restores 0x80.
+- `D_80097DF0` → `StgFx_shot_effect_defaults` (4 B, proposal). The initializer reads two 12-byte variant rows through the typed defaults declaration. The linked label covers the first word of the split rows.
+- `D_80097EE8` → `Stage_pickup_sprite_radii` (4 B, data). Stage_pickup_update selects one of the four linked bytes (12, 16, 24, 32) by the pickup type at +0xA and stores it in the queued quad at +0x18. The queue renderer func_8002D50C uses the word at +0x18 to offset both projected axes.
+- `D_8008A138` → `StgFx_effect_fade_defaults` (2 B, proposal). StgFx_init_effect selects a pair of halfwords for f44 and f46 by effect kind and f0D. The first halfword is a separate linked label and the other label covers the remaining 110 bytes.
+- `D_80097EC0` → `Stage_pickup_frame_uvs` (2 B, proposal). The pickup renderer loads four texture halfwords per frame from D_80097EC0, D_80097EC2, D_80097EC4 and D_80097EC6. The 32 bytes span four linked labels, with three two-byte extents.
+- `D_8008A234` → `StgFx_animated_sprite_uvs` (1 B, proposal). The kind 0x82 sprite reads six pairs via two labels at D_8008A234 and D_8008A235. The split needs a bounded six-pair declaration.
+- `D_8008A26C` → `StgFx_scaled_sprite_uvs` (1 B, proposal). The kind 0x84 sprite reads six pairs via two labels at D_8008A26C and D_8008A26D. The split needs a bounded six-pair declaration.
+- `D_80097DE4` → `StgFx_sprite_phase_holds` (1 B, proposal). The setup and later countdown reads use three four-byte rows by variant. The first byte is a separate label and needs a bounded table view with the adjoining labels.
+
+### `game_8002037C.c`
+
+- `func_8002037C` → `Debug_clear_text_queue` (44 B, proposal). `Game_system_init` calls this after the display and trigonometry setup. It resets the queue end to the start of the text buffer, clears its first byte and clears the two debug state bytes. Renaming the adjacent definition conflicts with the two comment updates in master 0905f5a89.
+
+### `game_8001DD88.c`
+
+- `func_8001DD88` → `Load_read_stream_halfword` (56 B, proposal). Reads the next two bytes from the saved stream address, advances that address, stores the shared byte pair and returns the signed halfword. The inherited FAKEMATCH form preserves store order for overlaps.
+- `func_8001DDC0` → `Load_copy_halfword` (36 B). Copies two source bytes into the shared pair used by the loader's stream reader `func_8001DD88` and returns the signed halfword.
+
+### `game_80063BA8.c`
+
+- `func_80063BA8` → `Scene_clear_player_request` (32 B, proposal). Clears the three words of the request record stepped by func_80063C30. Active callers include game_800155A4.c and game_8005ECE0.c, and master changes the same definition to use ReqRec.
+
+### `game_8001F23C.c`
+
+- `func_8001F820` → `Stage_idle_entry_setup` (8 B, proposal). Raw table words at 0x8008980C, 0x80089810 and 0x80089814 target the empty handler through StageFn. The word at 0x80089830 targets it through ObjCall. Its C definition takes ObjHdr *.
+- `D_800893BC` → `Stage_sound_id_lists` (792 B, proposal). Stage_main_step and the entry routines index the first 31 words to find the halfword sound-bank ID and entry IDs. The linked extent includes other data.
+- `D_80089714` → `Stage_overlay_init_handlers` (124 B, data). The 31 words at 0x80089714 are overlay code addresses indexed by Game_stage in Stage_main_step, including st00 func_80100324 and st18 Stg_install_object_tables. Those two handlers install pointers for the current stage in scratchpad.
+- `D_80089790` → `Stage_overlay_entry_handlers` (124 B, data). The 31 words at 0x80089790 are overlay code addresses indexed by Game_stage in func_8001F3C8. Slots 0, 1 and 0x18 point to their overlays’ Stg_entry_setup routines, which set up the selected entry.
+- `D_800896D4` → `Stage_reverb_presets` (64 B, data). Stage_main_step passes the halfword indexed by Game_stage to func_80019F94, which selects the four-byte reverb settings record used by the sound worker. Main .data contains 32 halfwords including the final zero.
+- `D_80089208` → `Stage_player_slot_sound_ids` (28 B, data). The linked table holds 14 halfword sound IDs. func_8001F5E4 selects by the player slot at +0x172 when it is at least 2; func_80062CF0 stores the selected slot from the corresponding 14-row menu.
+- `D_8008980C` → `Stage_entry_setup_handlers` (20 B, proposal). func_8001F740 selects by Game_stage. The 31 logical words span linked slots 0–4 here, slots 5–18 at D_80089820 and slots 19–30 at D_80089858. The symbols also serve object callbacks with different dispatch types.
+- `D_80089200` → `Stage_player_headwear_sound_ids` (4 B, data). The linked halfwords are 0x1C and 0x1B. func_8001F5E4 indexes them by Player_work +0x16A and queues a changed ID. The second debug menu selector func_80063334 writes that byte from the HELMET and HAIR rows at 0x8008DCF4.
+- `D_80089204` → `Stage_player_mode_sound_ids` (4 B, data). The linked halfwords are 0x1F and 0x20. func_8001F5E4 indexes the pair by the signed Player_work +0x16B byte shifted right by one. The setting handler func_8005F9E8 toggles that byte’s bit 1.
+- `D_80089248` → `Stage_halfword_copy_rows` (4 B, proposal). Stage_copy_halfwords reads a 12-byte count/source/destination row per stage. The first linked symbol covers only the initial count word. A bounded view requires reconciling the split labels.
+- `D_800981BC` → `Stage_cardon_forest_bank_id` (2 B, data). The stage sound pointer at 0x800893C8 selects the Cardon Forest halfword list at 0x800981BC. Stage_set_cardon_forest_sound_ids writes its first halfword, and Stage_main_step reads it as the bank ID.
+- `D_800981BE` → `Stage_cardon_forest_entry_0_sound_id` (2 B, data). The first entry sound ID, one halfword after the Cardon Forest bank ID. Stage_set_cardon_forest_sound_ids writes it, and Stage_main_step reads list[entry + 1] for entry 0.
+- `D_800981C0` → `Stage_cardon_forest_entry_1_sound_id` (2 B, data). The entry 1 sound ID, two halfwords after the Cardon Forest bank ID. Stage_set_cardon_forest_sound_ids writes it, and Stage_main_step reads list[entry + 1] for entry 1.
+- `D_800981D0` → `Stage_apple_market_bank_id` (2 B, data). The stage sound pointer at 0x800893CC selects the Apple Market halfword list at 0x800981D0. Stage_set_apple_market_sound_ids writes its first halfword, and Stage_main_step reads it as the bank ID.
+- `D_80098208` → `Stage_attract_demo_entry_5_sound_id` (2 B, data). In the linked sound table’s stage 0x07 row, func_8001FB24 writes the halfword at index 6. Stage_main_step uses that index for the entry 5 sound ID.
+- `D_8009820A` → `Stage_attract_demo_entry_6_sound_id` (2 B, data). In the linked sound table’s stage 0x07 row, func_8001FB24 writes the halfword at index 7. Stage_main_step uses that index for the entry 6 sound ID.
+- `D_8009820C` → `Stage_attract_demo_entry_7_sound_id` (2 B, data). In the linked sound table’s stage 0x07 row, func_8001FB24 writes the halfword at index 8. Stage_main_step uses that index for the entry 7 sound ID.
+- `D_8009820E` → `Stage_attract_demo_entry_8_sound_id` (2 B, data). In the linked sound table’s stage 0x07 row, func_8001FB24 writes the halfword at index 9. Stage_main_step uses that index for the entry 8 sound ID.
+- `D_80098236` → `Stage_clozer_woods_sub_gate_entry_0_sound_id` (2 B, data). In the linked sound table’s stage 0x0A row, func_8001FB8C writes the halfword at index 1. Stage_main_step uses that index for the entry 0 sound ID.
+- `D_8009823E` → `Stage_lake_jyun_entry_2_sound_id` (2 B, data). In the linked sound table’s stage 0x0B row, func_8001FBC4 writes the halfword at index 3. Stage_main_step uses that index for the entry 2 sound ID.
+- `D_8009827C` → `Stage_yass_plateau_bank_id` (2 B, data). The linked sound table’s stage 0x10 row points to this halfword list. func_8001FD3C writes the first halfword, used by Stage_main_step as the bank ID.
+- `D_8009828C` → `Stage_clozer_woods_bank_id` (2 B, data). The linked sound table’s stage 0x11 row points to this halfword list. func_8001FD90 writes the first halfword, used by Stage_main_step as the bank ID.
+- `D_8009828E` → `Stage_clozer_woods_entry_0_sound_id` (2 B, data). The linked stage 0x11 sound row at 0x80089400 points to the halfword list at 0x8009828C. func_8001FD90 selects 0x9F, 0xA0 or 0xA1 for index 1, which Stage_main_step reads as entry 0’s sound ID.
+- `D_800982FA` → `Stage_cardon_forest_flutter_entry_0_sound_id` (2 B, data). In the linked sound table’s stage 0x1B row, func_8001FDE4 writes the halfword at index 1. Stage_main_step uses that index for the entry 0 sound ID.
+- `D_800982FC` → `Stage_cardon_forest_flutter_entry_1_sound_id` (2 B, data). In the linked sound table’s stage 0x1B row, func_8001FDE4 writes the halfword at index 2. Stage_main_step uses that index for the entry 1 sound ID.
+
+### `game_80031618.c`
+
+- `D_80097CF4` → `Bearing_default_target` (8 B, proposal). The linked eight bytes are an all-zero SVECTOR. FUNCTIONAL func_80031F84 uses it for the fallback bearing.
+
+### `game_8003B8B0.c`
+
+- `D_80089F04` → `Stage_choice_groups` (32 B, proposal). Stage_choice_set in active game_80037534.c uses the signed byte for the stage as the packed choice group and checks the negative sentinel. Renaming reaches that unit.
+- `D_80097D74` → `Stage_city_hall_level_choices` (28 B, proposal). func_8003BA58 selects seven choices from one of four rows by City Hall's computed level. Active game_80037534.c also declares this linked label.
+- `D_80089F7C` → `Stage_downtown_reset_tag` (4 B, data). The linked word is 0x00040000. In Downtown, func_8003BC44 passes it as the object tag to func_8003BD0C for the counter at Game_stage -0x1C.
+- `D_80089F80` → `Stage_downtown_count_tag` (4 B, data). The linked word is 0x81000000. In Downtown, func_8003BC44 passes it as the first object tag to func_8003BDC0 for the count byte at Game_stage +0x16.
+- `D_80089F84` → `Stage_city_hall_reset_tag_0` (4 B, data). The linked word is 0x00040000. In City Hall, func_8003BC44 passes it as the object tag to func_8003BD0C for the counter at Game_stage -0x28.
+- `D_80089F88` → `Stage_city_hall_reset_tag_1` (4 B, data). The linked word is 0x00020000. In City Hall, func_8003BC44 passes it as the object tag to func_8003BD0C for the counter at Game_stage -0x24.
+- `D_80089F8C` → `Stage_city_hall_reset_tag_2` (4 B, data). The linked word is 0x00030000. In City Hall, func_8003BC44 passes it as the object tag to func_8003BD0C for the counter at Game_stage -0x20.
+- `D_80089F90` → `Stage_city_hall_count_tag` (4 B, data). The linked word is 0x81000000. In City Hall, func_8003BC44 passes it as the first object tag to func_8003BDC0 for the count byte at Game_stage +0x17.
+
+## m7-mainname6 r1
+
+The three deferred merge-preflight retries and three boot and scheduler names
+cover six MATCHING functions (1,572 B). The names follow the linked dispatch
+tables and the code that calls or is called by each function.
+
+- `game_80014AC0.c`: `func_800150E0` → `Motion_step_object` (748 B).
+  State 1 in `D_80082104` advances the motion script on countdown expiry
+  and updates position, sound and animation. The parameter spellings
+  `rec` and `sub` preserve the inherited layout annotations.
+- `game.c`: `func_80012C80` → `Thread_slots_run` (400 B).
+  The frame loop invokes a pass over four slots. The pass checks
+  each slot's state and countdown and handles pending reopens.
+- `game.c`: `func_800137D4` → `Title_update_scene_frame` (188 B).
+  The title screen states call the helper to step objects, update
+  the camera and link the large ordering table to display slot 4.
+  The PC equivalence fixture and its registrations use the new name.
+- `game.c`: `func_800131FC` → `Boot_run_task` (112 B).
+  The frame entry starts it in slot 0. It clears the two-byte task
+  state, dispatches `Boot_task_handlers` and yields between steps.
+- `game.c`: `func_80012938` → `Debug_install_crash_handler` (80 B).
+  The boot system initialization registers and enables the BIOS
+  exception event with `func_8001246C` as handler.
+- `game_8002037C.c`: `func_8002037C` → `Debug_clear_text_queue` (44 B).
+  System initialization invokes it to reset the queue end to the
+  text buffer and to clear the first byte and two debug state bytes.
+
+The data names and their recorded extents come from the same linked layout.
+
+- `game.c`: `Debug_crash_header_rows` contains three eight-byte crash
+  header records. `Debug_crash_hex_format` is the eight-byte linked
+  extent containing the `%08x` format. `Debug_exception_name_table`
+  contains sixteen PS1 string addresses. `Thread_routine_defaults`
+  contains nine routine addresses that scheduler setup copies to RAM.
+- `game_8001DDE4.c`: `Scene_script_record_address`, `Scene_script_total_frames`
+  and `Scene_script_first_selector_frames` are three separate four-byte
+  state words. `func_8001F20C` stores the record address. The step and advance
+  helpers maintain the total and first-selector durations.
+- `game_80043F34.c`: `StgFx_spray_angle_steps` contains seventeen halfwords
+  indexed by the capped count. `StgFx_spray_type_rows` contains six rows of
+  sixteen type bytes, ranging from zero through five. Those types index the
+  six halfwords of `StgFx_spray_horizontal_speeds`. Both bursts in
+  `func_80046B34` choose from seven linked rows in `Stage_pickup_spray_type_rows`.
+- `game_8001F23C.c`: seven two-byte stage bank IDs name the first halfword
+  at their respective linked stage sound pointers. The corresponding
+  `Stage_main_step` bank lookup reads that halfword. The following entry
+  IDs and adjoining extents keep their current declarations.
+
+Comment and local-name work covers the FAKEMATCH frame loop and actor
+allocator, and the FUNCTIONAL crash screen, scene camera and boot title
+starter. Their proposed names stay in the registry. The heading table
+name is a proposal because its use in `func_8001E83C` exposes an inherited
+signed shift. The pickup scale proposal stays open because type 4 in
+`func_80046B34` reads past the four-halfword linked extent into the
+sprite radii. The pickup horizontal speed lookup likewise reads type 4
+from its neighboring vertical speed table.
+
+## m7-restorename1 r1
+
+Named 14 main functions (4,452 B) and one data symbol, including the save restore routine with its
+documented adjacent-byte store. Matched plain local forms in actor dispatch,
+door fade and message commands, typed matrix and homing vector copies, and typed HUD and sound position reads.
+Used unsigned word arithmetic for the homing position updates and squared sound distance.
+`Status_pair_draw` remains a proposal under the same-file frame sibling rule.
+## m7-mainform2 r1
+
+Lane1's m7-mainname4 r1 identified the camera position and angle setters from the triples consumed by the camera motion worker. The setters at 0x8001E7E4 and 0x8001E810 match with unsigned fixed-point shifts.
+
+Lane1's m7-mainname6 r1 identified the 16-byte quadrant base angle table at 0x800891F0. The linked heading calculation selects a 32-bit base angle from the signs of the X and Z deltas, then adjusts it by the calculated angle. The table's consumer matches after defining its signed fixed-point arithmetic. The heading function name remains a proposal because its st1a caller is under a lane1 claim.
+
+Lane1's m7-mainname4 r1 identified takeoff rows 0x04, 0x0D, 0x0F and 0x11 by the linked handler table and actor flag stores. Row 0x04 requests entry 2, and the other three request entry 0. The distinct handler addresses, including the equal bodies in rows 0x0D and 0x0F, match with a word mask shared by the two visibility-flag stores.

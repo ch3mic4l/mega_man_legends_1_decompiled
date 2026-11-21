@@ -2645,10 +2645,10 @@ void __real_Game_system_init(void);
 void Game_system_init(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_INIT,0,0,0);else __real_Game_system_init(); }
 void __real_Pads_update(void);
 void Pads_update(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_PADS,0,0,0);else __real_Pads_update(); }
-void __real_func_80012938(void);
-void func_80012938(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STARTUP,0,0,0);else __real_func_80012938(); }
-void __real_func_80012C80(void);
-void func_80012C80(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP12C80,0,0,0);else __real_func_80012C80(); }
+void __real_Debug_install_crash_handler(void);
+void Debug_install_crash_handler(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STARTUP,0,0,0);else __real_Debug_install_crash_handler(); }
+void __real_Thread_slots_run(void);
+void Thread_slots_run(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP12C80,0,0,0);else __real_Thread_slots_run(); }
 void __real_func_80017734(void);
 void func_80017734(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP17734,0,0,0);else __real_func_80017734(); }
 void __real_func_800178FC(void);

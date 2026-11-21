@@ -32,7 +32,7 @@ their numbers.
 | 12 | word parameters copied into narrower locals (`s16`, `u8`) before a call | 11-04 | 1 | 276 | 1 | 276 | style | a narrow-local form: MATCHING or a FAKEMATCH class; needs a functest first |
 | 13 | local word/halfword union for a 16.16 value | 11-09 | 1 | 244 | 1 | 244 | layout | a FAKEMATCH class `local-union` |
 | 14 | record copied through a pair of locals | 11-02 | 1 | 76 | 1 | 76 | style | a FAKEMATCH class `pair-copy` |
-| Q1 | `func_80012A5C` rodata place (retry32a Q1) | none yet | 1 | 360 | 0 | 0 | tooling | split `D_80010000` (a) or wait for `func_8001246C` (b) |
+| Q1 | `func_80012A5C` rodata place (retry32a Q1) | none yet | 1 | 360 | 0 | 0 | tooling | split `Debug_exception_name_table` (a) or wait for `func_8001246C` (b) |
 | Q2 | `[]` declarations of scalar counters (retry32a Q2) | xdecl rule | 1 | 680 | 0 | 0 | layout | an `xdecl_exceptions` entry |
 | Q3 | scalar externs the original reloads (retry32a Q3) | 10-28 / 11-03 | 2 | 864 | 0 | 0 | none | close the class (nothing matches) |
 | Q4 | scalar extern for an array object | 10-28 | 1 | 372 | 0 | 0 | UB | none (26 lines even with it) |
@@ -159,7 +159,7 @@ defines union punning, so this is milder than the casts, but it is still a layou
 ## The questions already put to the user
 
 - **Q1** (farmhits retry32a): main `func_80012A5C`, 360 B. Its new body on farmhits is 5 lines. It fails `make check` only because
-  the format literal lands ahead of the `D_80010000` blob, which is still-asm `func_8001246C`'s `names[16]` initializer. Option (a)
+  the format literal lands ahead of the `Debug_exception_name_table` blob, which is still-asm `func_8001246C`'s `names[16]` initializer. Option (a)
   splits the blob (tooling plus `INCLUDE_RODATA`). Option (b) waits for `func_8001246C`, which measures 201 lines today.
 - **Q2**: main `func_8002E7A8`, 680 B (116 lines as written here). The swfix23 probe matches with the seven pools typed as record
   arrays and the eight counters declared `[]`. The counters are scalars in `game_80031618.c`, so the probe needs an `xdecl_exceptions`

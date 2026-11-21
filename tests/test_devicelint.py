@@ -1736,6 +1736,30 @@ def test_d16_refuses_the_pair_read_and_pads_outside_the_limits(body, why):
     assert len(hits) == 1 and why in hits[0][3], hits
 
 
+@pytest.mark.parametrize("pair,why", [
+    ("D_80010000[0], D_80010001[0]", None),
+    ("D_80010002, D_80010003", None),
+    ("D_80010000[0], D_80010003", "not adjacent"),
+    ("D_80010001[0], D_80010000[0]", "reverse address order"),
+    ("D_80010004, D_80010005", "declared u8"),
+    ("D_80010001[0], D_80010002", "not aligned"),
+    ("D_80010006[0], D_80010007", "declared u8"),
+    ("D_80010008, D_80010009", "not a byte object"),
+    ("D_80010000[0], a->b1", "not a member"),
+    ("D_80010002, unknown_address", "address"),
+])
+def test_d16_global_byte_pair_store(pair, why):
+    decls = ("extern u8 D_80010000[], D_80010001[], D_80010002, D_80010003, D_80010005;\n"
+             "extern s8 D_80010004;\n"
+             "extern u8 *D_80010006, D_80010007, D_80010009, unknown_address;\n"
+             "extern u16 D_80010008;\n")
+    hits = [h for h in lint(WIDE + decls + fn(f"    PS1_SET_BYTE_PAIR({pair}, 0, 0);", "void f(WideRec *a)")) if h[2] == "D16"]
+    if why is None:
+        assert hits == []
+    else:
+        assert len(hits) == 1 and why in hits[0][3], hits
+
+
 def test_matrix_padding_stays_refused_with_svector_pad_allowed():
     hits = [h for h in lint(WIDE + QUAD + fn("    STG_SET_HALF_PAIR(m->m[2][2], m->m[2][3], 0x1000, 0);", QUAD_HEADER)) if h[2] == "D16"]
     assert len(hits) == 1 and "out of bounds" in hits[0][3]

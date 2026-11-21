@@ -142,7 +142,8 @@ RULES = [
      "+0x15C word casts are D14's. A named macro call is flagged when it breaks the macros' limits: argument count, fields not on one base or named "
      "twice, a base with a side effect, a non-constant value for a four-field macro, fields not adjacent, aligned and of the macro's widths "
      "(a pad-named member is padding, except SVECTOR's `pad`). The read twin PS1_GET_BYTE_PAIR_HALF / STG_GET_BYTE_PAIR_HALF gets the same limits; "
-     "over two global byte objects (`X[0]`, `Y[0]`) their addresses must be adjacent, the first aligned",
+     "over two global byte objects (`X[0]`, `Y[0]`) their addresses must be adjacent, the first aligned. "
+     "PS1_SET_BYTE_PAIR may also name two adjacent, aligned global objects declared u8 (2026-11-20, question 17)",
      "hand-written cast store over two typed fields, refused 2026-11-08 (retry18 / pairstudy1 / retry20c rulings; named macros allowed; "
      "four-field constant and computed-pair macros allowed 2026-11-10; the three-field computed word PS1_SET_HALF_BYTE_BYTE_WORD 2026-11-10, question 21; "
      "the byte-pair read PS1_GET_BYTE_PAIR_HALF and SVECTOR.pad as a pair field 2026-11-10, questions 31 and 33)", None),
@@ -1983,7 +1984,8 @@ def field_macro_misuses(fn):
     arguments that are not members of one base (`X->f` / `X.f`, the same X), a field named twice, a base with a side effect (the PC form evaluates it once per
     field), a value that is not a constant where the macro takes constants only, and, where the declarations tell, fields that are not the adjacent, aligned,
     unpadded fields of the macro's widths. A layout the lint cannot read is not checked (as for D16 itself), except in a call that names an array element:
-    each element is resolved to its own offset and width, and a call the lint cannot resolve is refused (`_field_macro_elements`)."""
+    each element is resolved to its own offset and width, and a call the lint cannot resolve is refused (`_field_macro_elements`). The byte-pair read
+    and PS1_SET_BYTE_PAIR also support two globals, whose types and addresses must resolve."""
     body = fn.src.lit[fn.lo:fn.hi]
     if not FIELD_MACRO_CALL.search(body):
         return []
@@ -2003,10 +2005,11 @@ def field_macro_misuses(fn):
             continue
         fields = [re.sub(r"\s+", " ", _unwrap(a)).strip() for a in args[:len(widths)]]
         parts = [LAST_MEMBER.match(f) for f in fields]
-        if m.group(1) == "GET_BYTE_PAIR_HALF" and not any(parts):
+        global_store = name == "PS1_SET_BYTE_PAIR"
+        if (m.group(1) == "GET_BYTE_PAIR_HALF" or global_store) and not any(parts):
             if scope is None:
                 scope, tables = fn_scope(fn), file_tables(fn.src)
-            why = _global_byte_pair(fields, scope, tables)
+            why = _global_byte_pair(fields, scope, tables, store=global_store)
             if why:
                 out.append((ln, text, why))
             continue
@@ -2046,7 +2049,7 @@ def field_macro_misuses(fn):
     return out
 
 
-GLOBAL_BYTE = re.compile(r"([A-Za-z_]\w*)\s*(?:\[\s*0\s*\])?\Z")
+GLOBAL_BYTE = re.compile(r"([A-Za-z_]\w*)\s*(\[\s*0\s*\])?\Z")
 SYMBOL_LINE = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*(0x[0-9A-Fa-f]+)\s*;", re.M)
 _SYMBOLS = None
 
@@ -2067,10 +2070,9 @@ def global_address(name):
     return _SYMBOLS.get(name)
 
 
-def _global_byte_pair(fields, scope, tables):
-    """Why a PS1_GET_BYTE_PAIR_HALF call over two global objects is outside the limits, or None (ruling 2026-11-10, question 31: Game_stage and
-    D_800C1B61). Each argument is a global byte object (`X` or `X[0]`, not a local or parameter), declared `s8`/`u8`, the two at adjacent addresses (from
-    their names or the symbol files), the first aligned to the halfword. A call the lint cannot resolve is refused, never passed."""
+def _global_byte_pair(fields, scope, tables, *, store=False):
+    """Check a global byte pair. Q31 permits reading two byte objects. Ruling 2026-11-20 #17 permits storing into two u8 objects,
+    spelled as scalars or as `X[0]` with the absolute-address array declaration. Both addresses must resolve and form an aligned pair."""
     units = []
     for f in fields:
         g = GLOBAL_BYTE.match(f)
@@ -2084,14 +2086,19 @@ def _global_byte_pair(fields, scope, tables):
             return f"the lint cannot read the type of `{f}` (a global pair is resolved, never assumed)"
         if shape[1:] != (0, 0) or PRIM_SIZE.get(shape[0]) != 1:
             return f"`{f}` is not a byte object"
+        if store and tables[2].get(name) != ("u8", 0, int(g.group(2) is not None)):
+            return f"`{f}` is not a global object declared u8"
         addr = global_address(name)
         if addr is None:
             return f"the address of `{name}` is unknown (no D_ name, no symbol file entry)"
         units.append((f, addr))
     if units[0][0] == units[1][0] or units[0][1] == units[1][1]:
         return "a field is named twice"
+    if store and units[1][1] < units[0][1]:
+        return "the global byte objects are in reverse address order"
     if units[0][1] % 2:
-        return f"`{units[0][0]}` is at {units[0][1]:#x}, not aligned to the 2-byte load"
+        operation = "store" if store else "load"
+        return f"`{units[0][0]}` is at {units[0][1]:#x}, not aligned to the 2-byte {operation}"
     if units[1][1] != units[0][1] + 1:
         return f"`{units[1][0]}` is at {units[1][1]:#x}, not right after `{units[0][0]}` (at {units[0][1] + 1:#x}): not adjacent"
     return None

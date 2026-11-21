@@ -1,4 +1,4 @@
-/* Test of the MATCHING `func_8005851C` (src/main/game_800485E4.c), a message command that patches the 8 bytes after itself with one of three templates. It is
+/* Test of the MATCHING `Moji_cmd_D1_patch_weapon_text` (src/main/game_800485E4.c), a message command that patches the 8 bytes after itself with one of three templates. It is
  * C and matches on the PS1; the test is about the PC side of its table reads: the picked byte is SIGNED and is a displacement into the halfword row (row[pick])
  * and into the byte table D_8008D029 (D_8008D029[pick]), so a byte of 0x80..0xFF reads BEFORE the table. The reviewer's finding (T9x): those reads must be PS1
  * address arithmetic, not native array indexes that leave the array. The expectation is the asm, read instruction by instruction, as a model that does not call the C:
@@ -25,7 +25,7 @@
 #include <string.h>
 
 /* the target has the production type (include/mojislot.h) and the dispatch type of the command tables */
-_Static_assert(FT_SAME_TYPE(func_8005851C, MojiCmdFn), "func_8005851C vs MojiCmdFn");
+_Static_assert(FT_SAME_TYPE(Moji_cmd_D1_patch_weapon_text, MojiCmdFn), "Moji_cmd_D1_patch_weapon_text vs MojiCmdFn");
 
 #define TAB_A 0x8D8EC
 #define TAB_LO (TAB_A - 0x100)
@@ -83,7 +83,7 @@ static void restore(const Img *m) {
 }
 static u32 rd16(const Img *m, u32 a) { /* a: an address inside the table window (offset from RAM start) */
     if (a < TAB_LO || a - TAB_LO + 1 >= TAB_LEN) {
-        fprintf(stderr, "func_8005851C test: the model reads the table at 0x%X, outside the image\n", a);
+        fprintf(stderr, "Moji_cmd_D1_patch_weapon_text test: the model reads the table at 0x%X, outside the image\n", a);
         FT_CHECK(0);
         return 0;
     }
@@ -168,7 +168,7 @@ static void run_case(u32 bank, u32 entry, u32 pickval, u32 zmode) {
     model(&mu, entry, 0);
     slot.w6C = (s32)(PS1_KSEG0_BASE + SCR_A);
 
-    r = func_8005851C(&slot);
+    r = Moji_cmd_D1_patch_weapon_text(&slot);
 
     snap(&before);
     ncases++;
@@ -178,7 +178,7 @@ static void run_case(u32 bank, u32 entry, u32 pickval, u32 zmode) {
     if (memcmp(&mu, &want, sizeof(Img)) != 0)
         ndiff_unsigned++;
     if (memcmp(&before, &want, sizeof(Img)) != 0 || r != 1 || slot.w6C != (s32)(PS1_KSEG0_BASE + SCR_A + 2)) {
-        fprintf(stderr, "func_8005851C(bank %u, entry %u, pick 0x%02X, zmode %u): result %d, w6C 0x%X; memory %s the expected image\n", bank, entry, pickval, zmode, r,
+        fprintf(stderr, "Moji_cmd_D1_patch_weapon_text(bank %u, entry %u, pick 0x%02X, zmode %u): result %d, w6C 0x%X; memory %s the expected image\n", bank, entry, pickval, zmode, r,
                 (unsigned)slot.w6C, memcmp(&before, &want, sizeof(Img)) ? "differs from" : "is");
         FT_CHECK(0);
         return;
@@ -186,7 +186,7 @@ static void run_case(u32 bank, u32 entry, u32 pickval, u32 zmode) {
     FT_CHECK(1);
 }
 
-void functest_func_8005851C(void) {
+void functest_Moji_cmd_D1_patch_weapon_text(void) {
     static const u32 BANKS[] = {0, 1, 2, 5, 255};
     u32 b, e, p, z, i, tail_nonzero = 0, outside;
 
@@ -226,7 +226,7 @@ void functest_func_8005851C(void) {
     for (i = 0; i < PS1_RAM_SIZE; i++)
         outside += ps1ram[i] != ram_seeded[i];
     if (outside)
-        fprintf(stderr, "func_8005851C test: %u byte(s) of ps1ram differ from the seeded state after the restoration\n", outside);
+        fprintf(stderr, "Moji_cmd_D1_patch_weapon_text test: %u byte(s) of ps1ram differ from the seeded state after the restoration\n", outside);
     FT_CHECK(outside == 0);
     /* then the entry state back, and the whole of ps1ram against the copy taken before the first write: the seeding itself is covered */
     restore(&entry_img);
@@ -234,7 +234,7 @@ void functest_func_8005851C(void) {
     for (i = 0; i < PS1_RAM_SIZE; i++)
         outside += ps1ram[i] != ram_entry[i];
     if (outside)
-        fprintf(stderr, "func_8005851C test: %u byte(s) of ps1ram differ from the entry state on return\n", outside);
+        fprintf(stderr, "Moji_cmd_D1_patch_weapon_text test: %u byte(s) of ps1ram differ from the entry state on return\n", outside);
     FT_CHECK(outside == 0);
     free(ram_seeded);
     free(ram_entry);

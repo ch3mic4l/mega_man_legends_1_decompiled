@@ -16,7 +16,7 @@ What made the matches:
 - **`func_8001FC50` keeps the expanded test** `if (c != 0 && c >= 0) { if (c < 4) ... }` (the original's branch shape, measured): the outer test as `c > 0` gives 3 differing lines (80 B against 84),
   the range flattened to `c > 0 && c < 4` gives 7 differing lines (76 B against 84). The comment at the function says so.
 - **`func_8001DFEC`**: the record base is kept in a pointer variable (`recs`), the slot byte read through `(recs + idx * 0x14)[0]` and the call made with `recs + idx * 0x14` again, and the table word (`D_800C4C6C[slot]`) read
-  *before* the `|=` on `D_800988E8`. Every form with one `rec` pointer ends with a `move a0, v0` too few (size 120 against 124 B). Found by the permuter (score 0 after about 6 minutes at `-j 6`).
+  *before* the `|=` on `Scene_spawned_actor_mask`. Every form with one `rec` pointer ends with a `move a0, v0` too few (size 120 against 124 B). Found by the permuter (score 0 after about 6 minutes at `-j 6`).
 - **`func_8006849C`** is `func_8006890C`'s sibling; the record tests the word at +0xC, not the one at +0x10 (a field `word0C` in `StateRec`).
 - **`Scene_start_takeoff_script`**: `D_800BC7F0` has to be declared as an incomplete array: as a scalar the store goes through `$gp` (the file is `-G32`).
   `StateRec` grew a field at +0xA4 (`wordA4`, layout size 0xA8: it is a prefix of the actor record).

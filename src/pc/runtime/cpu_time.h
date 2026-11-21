@@ -15,9 +15,9 @@
                                                   * turn included: 3,725 cycles (m7-inphase4: Main Gate's card, 41 of 55 Redux turns; 14 at 3,784) */
 #define PC_CPU_VAB_BODY_DECICYCLES 66380u        /* Cd_state_read_chunks: a sector of a sound bank's body (SsVabTransBodyPartly of 0x800 bytes, then
                                                   * SsVabTransCompleted(1)), the loop's turn included: 6,638 cycles (m7-inphase4: 82 of 110; 26 at 6,697) */
-#define PC_CPU_THREADS_PASS_DECICYCLES 26342u    /* func_80012C80, the game threads' work in a quiet pass: 0.7 ticks (2,634.2 cycles) */
+#define PC_CPU_THREADS_PASS_DECICYCLES 26342u    /* Thread_slots_run, the game threads' work in a quiet pass: 0.7 ticks (2,634.2 cycles) */
 #define PC_CPU_RTPT_DECICYCLES 6840u             /* the game threads' work per GTE RTPT run in the pass (m7-inphase2): 684 cycles, a
-                                                  * least-squares fit of Redux's func_80012C80 time per pass on the PC's RTPT count over
+                                                  * least-squares fit of Redux's Thread_slots_run time per pass on the PC's RTPT count over
                                                   * the tree route (passes 5000-6869, 0.7-tick base kept); the RTPT stands for the whole
                                                   * polygon pipeline (transform, NCLIP, OT insert, primitive), not the command itself */
 /* The library calls of the main loop (m7-inphase5: Redux, scene 2's card, from the call site's jal to its return, passes 40-140 and

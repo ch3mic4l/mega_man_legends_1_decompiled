@@ -68,13 +68,13 @@ segments:
       - [0x52c0, c, game_80014AC0]
       - [0x5da4, c, game_800155A4]
       - [0x7e18, c, game_80017618]       # up to func_8001DD88, -G0
-      - [0xe588, c, game_8001DD88]       # func_8001DD88 and func_8001DDC0 (0x8001DD88..0x8001DDE4), the only functions of the unit that read globals through $gp: -G32 (D1 amendment 2026-10-21, eleventh)
+      - [0xe588, c, game_8001DD88]       # func_8001DD88 and Load_copy_halfword (0x8001DD88..0x8001DDE4), the only functions of the unit that read globals through $gp: -G32 (D1 amendment 2026-10-21, eleventh)
       - [0xe5e4, c, game_8001DDE4]       # the rest of the original game_80017618 unit up to 0x8001F23C, -G0
       - [0xfa3c, c, game_8001F23C]       # up to func_8001FE38, -G32
       - [0x10638, c, game_8001FE38]       # func_8001FE38 alone (0x8001FE38..0x8002037C): -G0 (D1 amendment 2026-10-25, twelfth)
-      - [0x10b7c, c, game_8002037C]       # func_8002037C alone (0x8002037C..0x800203A8): -G0 (D1 amendment 2026-10-19, tenth)
+      - [0x10b7c, c, game_8002037C]       # Debug_clear_text_queue alone (0x8002037C..0x800203A8): -G0 (D1 amendment 2026-10-19, tenth)
       - [0x10ba8, c, game_800203A8]       # the rest of the original game_8001F23C unit up to 0x8002C794, -G32
-      - [0x1cf94, c, game_8002C794]       # func_8002C794..func_8002CFA4 (0x8002C794..0x8002D004), the shadow-record queue: -G0 (D1 amendment 2026-10-18, ninth)
+      - [0x1cf94, c, game_8002C794]       # func_8002C794..Stage_reset_low_work (0x8002C794..0x8002D004), the shadow-record queue: -G0 (D1 amendment 2026-10-18, ninth)
       - [0x1d804, c, game_8002D004]       # the rest of the original game_8001F23C unit up to 0x80031418, -G32
       - [0x21c18, c, pool_alloc]       # the pool allocators func_80031418..func_80031598: -G0 (D1 amendment 2026-10-11)
       - [0x21e18, c, game_80031618]       # the rest of the original game_8001F23C unit up to 0x800320B8, -G32

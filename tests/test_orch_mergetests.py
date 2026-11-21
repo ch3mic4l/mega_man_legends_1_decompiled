@@ -237,3 +237,20 @@ def test_over_the_cap_without_times_skips_and_merges(repo):
     res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"), MERGETESTS_CAP="5")
     assert res.returncode == 0, res.stdout + res.stderr
     assert "mergetests: skipped tests/test_value.py (cap 5 s; the gate covers it)" in (r / ".team/orch/mergetip.log").read_text()
+
+
+def test_a_bare_timeout_is_inconclusive_but_a_failure_before_it_fails(monkeypatch, tmp_path):
+    """t193/t194 2026-11-20: a run killed at the cap with no FAILED line lets the merge go on (the gate covers the rest);
+    a FAILED line seen before the timeout still fails the merge."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests/test_a.py").write_text("x\n")
+    monkeypatch.setattr(mt, "changed_paths", lambda base: ["tests/test_a.py"])
+    monkeypatch.setattr(mt, "git", lambda *a: "tests/test_a.py")
+    out = {"stdout": ""}
+    monkeypatch.setattr(mt.subprocess, "run", lambda cmd, **kw: subprocess.CompletedProcess(cmd, 124, out["stdout"], ""))
+    assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 0
+    assert (tmp_path / "f").read_text() == ""
+    out["stdout"] = "FAILED tests/test_a.py::test_x - assert 0\n"
+    assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 1
+    assert "tests/test_a.py::test_x" in (tmp_path / "f").read_text()

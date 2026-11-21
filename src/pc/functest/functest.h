@@ -28,7 +28,7 @@ void functest_func_8003450C(void);
 void functest_st0a_func_8010B548(void);
 void functest_st0c_Stg_entry_setup(void);
 void functest_st00_Stg_entry_setup(void);
-void functest_func_800137D4(void);
+void functest_Title_update_scene_frame(void);
 void functest_Game_step_frame(void);
 void functest_Scene_draw_step(void);
 void functest_func_80051BE4(void);
@@ -138,7 +138,7 @@ void functest_Contact_probe_floor(void);
 void functest_Contact_push_out(void);
 void functest_Stage_set_cardon_forest_sound_ids(void);
 void functest_func_8001DA8C(void);
-void functest_func_8005851C(void);
+void functest_Moji_cmd_D1_patch_weapon_text(void);
 void functest_func_8001F5E4(void);
 void functest_func_8002E7A8(void);
 void functest_func_80033A28(void);
@@ -546,7 +546,7 @@ void functest_func_80049C54(void);
 void functest_func_80049470(void);
 void functest_Moji_sub_00_frame_unfold(void);
 void functest_Moji_cmd_A4_wait_frames(void);
-void functest_func_80065AA8(void);
+void functest_Game_restore_saved_work(void);
 void functest_func_8001E4C4(void);
 void functest_func_8003AC9C(void);
 void functest_func_800364B0(void);
@@ -671,7 +671,7 @@ void functest_st05_func_80110214(void);
 
 void functest_st0a_func_801099DC(void);
 
-void functest_func_8005D528(void);
+void functest_Hud_life_gauge_close(void);
 
 void functest_st11_func_80101218(void);
 void functest_st0a_func_801029CC(void);
