@@ -585,7 +585,7 @@ def c_files(paths):
 
 
 # --- The body check (m7-retrolint1): compare with the FUNCTIONAL body and allow edits declared at promotion (2026-11-18).
-# Cases: m7-fakematch1 r1 review #2 (st13 Stg_near_mode2_pick, `u8 sel` -> `s32 sel`), m7-fakematch6 r1 review #1 (st0c func_801028DC
+# Cases: m7-fakematch1 r1 review #2 (st13 Stg_near_mode2_pick, `u8 sel` -> `s32 sel`), m7-fakematch6 r1 review #1 (st0c Stg_hopper_chase_player
 # family, `s32 entry, rec;` -> `s32 rec;`).
 # One lexer for comments, literals and directives together (m7-retrolint1fix, review #4): a comment delimiter inside a string or
 # character literal is literal text, and a directive keeps its literals as written (only the whitespace outside them is folded).
