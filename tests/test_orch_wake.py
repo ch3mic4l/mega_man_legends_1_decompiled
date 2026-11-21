@@ -486,3 +486,42 @@ def test_merge_open_wakes_once_per_merge_head_then_one_reminder_and_again_for_a_
     assert w2.poll() is None
     (root / ".git/MERGE_HEAD").write_text("b" * 40 + "\n")                       # resolved, then the same tip conflicts again: a new wake
     assert w2.poll().startswith("MERGE OPEN ")
+
+
+# --- m7-tiptest1: a NO VERDICT tip test that tools/orch_automerge.py tests again does not wake ------------------------------------------------
+
+NV = "farmtest 131961073abcdef: NO VERDICT: pc-farm-build: queued 14400 s (job x never started) (exit 3) (logs: /w)"
+
+
+def nv_world(world, automerging=True, retests=None):
+    sh, w, root, clock, review, brief = world
+    (root / ".team/orch/held-tips.txt").write_text("")
+    sh.automerging = automerging
+    if retests is not None:
+        (root / ".team/orch/retests.json").write_text(json.dumps(retests))
+    sh.jobs["j1328"].update(state="failed", result=NV)
+    return sh, w, root
+
+
+def test_a_no_verdict_tip_test_with_a_retest_due_is_logged_not_woken(world):
+    sh, w, root = nv_world(world)
+    sh.tips = [a_tip(status="failed", test="failed", why="test j1328 failed: " + NV, test_result=NV)]
+    assert w.poll() is None
+    assert "j1328 NO VERDICT (131961073): tip t7 of lane6: the automerge tests it again" in (root / ".team/orch/wake-events.log").read_text()
+
+
+def test_a_no_verdict_tip_test_already_relaunched_is_logged_not_woken(world):
+    sh, w, root = nv_world(world, retests={"t7": {"jobs": ["j1400"], "said": False}})
+    sh.tips = [a_tip(job="j1400", status="waiting", test="pending", why="test j1400 is running")]
+    assert w.poll() is None
+    assert "tip t7 of lane6 is being tested again as j1400" in (root / ".team/orch/wake-events.log").read_text()
+
+
+@pytest.mark.parametrize("automerging,retests", [(False, None), (True, {"t7": {"jobs": ["a", "b", "c"], "said": True}}),
+                                                  (False, {"t7": {"jobs": ["a", "b", "j1328"], "said": False}}),   # the final attached
+                                                  (True, {"t7": {"jobs": ["a", "b", "j1328"], "said": True}})])    # retest, used up
+def test_a_no_verdict_with_no_automerge_or_no_retest_left_wakes(world, automerging, retests):
+    sh, w, root = nv_world(world, automerging, retests)
+    sh.tips = [a_tip(status="failed", test="failed", why="test j1328 failed", test_result=NV)]
+    text = w.poll()
+    assert text.startswith("JOB FINISHED ") and "j1328: did not PASS (tip t7 of lane6)" in text and "NO VERDICT" in text

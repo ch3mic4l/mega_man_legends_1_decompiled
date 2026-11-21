@@ -649,6 +649,19 @@ CALLMAP_FLAGS = ["-finstrument-functions", "-fno-inline", "-fno-optimize-sibling
 SAN_SDL_DIR = "build/pc/sdl3"      # SDL3 is not instrumented and not rebuilt: the san tree links the normal tree's install
 
 
+def game_cflags(unit_flags, pc_flags=PC_FLAGS):
+    """The gcc flags a game source of the PC build compiles with, before -c: PC_FLAGS (or the sanitizer build's), GAME_WARN, then the
+    unit's own preprocessor flags (`unit_flags`, pc_check.gcc_flags form). The one construction: generate() and game_cpp_command()."""
+    return pc_flags + GAME_WARN + unit_flags
+
+
+def game_cpp_command(cpp_flags):
+    """The PC build's gcc command (no -c, -o or input) for a game unit whose compilers.yaml cpp flags are `cpp_flags`: tools/fakematch.py's
+    PC preprocessor view, so a branch the build selects through its flags (-O2's __OPTIMIZE__, -funsigned-char's __CHAR_UNSIGNED__,
+    -std=gnu17's __STDC_VERSION__, VERSION_PC, NON_MATCHING) is the branch the proof sees (m7-checkhard2 r1 P5)."""
+    return ["gcc", *game_cflags(pc_check.host_cpp_flags(cpp_flags))]
+
+
 class SetupError(Exception):
     """Environment or usage error (exit status 2)."""
 
@@ -915,12 +928,12 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     problems = check_wrap_reach(root, game)
     if problems:
         raise SetupError("the functest link wraps a function that is C and called where --wrap cannot reach it:\n  " + "\n  ".join(problems))
-    game_objs = objects(main_game, lambda rel: pc_flags + GAME_WARN + flags_of(rel) + (CALLMAP_FLAGS if callmap else []))
+    game_objs = objects(main_game, lambda rel: game_cflags(flags_of(rel), pc_flags) + (CALLMAP_FLAGS if callmap else []))
     # the overlays: the same flags, one linked object per overlay with its symbols prefixed (the 2,947 names the windows share cannot
     # clash), all in libpcovl.a; the closure's tables and stubs name them by the prefixed symbols
     ovl_objs, ovl_elfs = [], []
     for oid in sorted(overlay_game):
-        src_objs = objects(overlay_game[oid], lambda rel: pc_flags + GAME_WARN + flags_of(rel))
+        src_objs = objects(overlay_game[oid], lambda rel: game_cflags(flags_of(rel), pc_flags))
         ovl_elf = f"{ovl_dir}/{oid}.elf"
         ovl_elfs.append(ovl_elf)
         ovl_objs.append(edge(f"{b}/ovl/{oid}.o", "ovlink", src_objs, implicit=[ovl_elf, "tools/pc/ovl_link.py"],

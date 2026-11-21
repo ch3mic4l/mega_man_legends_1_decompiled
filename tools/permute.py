@@ -524,7 +524,9 @@ def prepare(root, func, unit_name=None, version="us", workdir=None):
     refuse_if_asm(c_file.read_text(), func, unit["source"])
     _, stages = unit_stages(unit["name"], unit["source"], version)
     asm = expected_asm(root, unit["name"], version)
-    workdir = Path(workdir) if workdir else permute_root(root, func, version)
+    # absolute: import.py runs with this folder as its cwd, and the settings and target paths below are built from it (a relative folder
+    # would resolve twice)
+    workdir = Path(os.path.abspath(workdir if workdir else permute_root(root, func, version)))
     workdir.mkdir(parents=True, exist_ok=True)
     (workdir / "prelude.inc").write_text(PRELUDE)
     (workdir / "target-src.s").write_text(target_source(asm, expected_paths(root, unit["name"])[2], func))

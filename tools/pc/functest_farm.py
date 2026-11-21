@@ -847,7 +847,13 @@ class Run:
         errors = 0
         while True:
             if time.monotonic() > deadline_at:
-                raise FarmError(f"deadline: the jobs had not ended after {self.a.deadline:g} s (they are cancelled)")
+                try:                            # m7-tiptest1: say how many never left the queue (a full farm, not a hung one)
+                    recs = [r for r in self.rem.records(self.cwd, self.prefix, ids=self.job_ids) if not jobs or r.get("id") in set(jobs)]
+                    queued = sum(1 for r in recs if r.get("state") == "queued")
+                    more = f"; {queued} of {len(recs)} job(s) still queued" if recs else ""
+                except FarmError:
+                    more = ""
+                raise FarmError(f"deadline: the jobs had not ended after {self.a.deadline:g} s (they are cancelled{more})")
             left = max(1, min(WAIT_SECS, int(deadline_at - time.monotonic())))
             target = q(group) if group else " ".join(q(j) for j in jobs)
             rc, out, err = self.rem.farm(self.cwd, f"wait {target} --timeout {left}", timeout=left + 60)
@@ -1521,7 +1527,7 @@ def main(argv=None):
     with sig_:
         rem = Remote(a.ssh, a.remote, sig_, None)
         run = Run(a, rem, sig_, names, binary, sha, kind, est, fail_on, san_env, tag=tag, quick=quick, full=full)
-        full_why, code, line = None, 2, None
+        full_why, code, line, why = None, 2, None, None
         try:
             code, line = run.execute()
         except Cancelled:
@@ -1530,7 +1536,7 @@ def main(argv=None):
             full_why = str(e)
         except FarmError as e:
             print(f"functest_farm: {e}", file=sys.stderr)
-            code = 2
+            code, why = 2, str(e)
         finally:
             problems = run.cleanup()
     for p in problems:
@@ -1540,7 +1546,7 @@ def main(argv=None):
             print("functest_farm: interrupted, and NOT everything was cleaned up (see above); exit 2", file=sys.stderr)
         if line:
             print(f"functest_farm: the verdict was: {line}", file=sys.stderr)
-        code, line = 2, None
+        code, line, why = 2, None, "cleanup not confirmed: " + "; ".join(problems)
     elif full_why is not None:          # this run's jobs are cancelled (the cleanup above): the same functions here, if the window is still open
         try:
             inside, reason = window()
@@ -1550,7 +1556,7 @@ def main(argv=None):
             code, line = run_local(a, names, binary, mem, quick, fail_on, san_env, full, full_why)
         else:
             print(f"functest_farm: {full_why}, but the window closed before the local run ({reason}): no local run", file=sys.stderr)
-            code, line = 2, None
+            code, line, why = 2, None, f"{full_why}, the local window closed"
     if code == 130:
         print("functest_farm: cancelled", file=sys.stderr)
         return 130
@@ -1566,6 +1572,8 @@ def main(argv=None):
                   "(docs/lane-rules.md, \"Farm first\"); else retry the farm", file=sys.stderr)
         else:
             print(f"functest_farm: no verdict; {reason}: no local run, retry the farm later", file=sys.stderr)
+        # m7-tiptest1: the stdout line tools/ci_local.sh reads (neither PASS nor FAIL: the orchestrator's automerge tests the tip again)
+        print(f"pc-functest FARM: NO VERDICT: {' '.join(str(why or 'see the lines above').split())[:300]}", flush=True)
     return code
 
 
