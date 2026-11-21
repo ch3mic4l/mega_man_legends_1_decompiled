@@ -168,6 +168,8 @@ extern u8 D_8005A8F8[];
 
 extern u8 D_8001DFA4[];
 
+/* Called once by Logo_main after the system set-up, before its frame loop. Proposed Logo_fade_setup (FUNCTIONAL, renamed
+ * when it matches). */
 #ifdef NON_MATCHING
 /* Sets up the logo fade: scene 2 at step 0 with level and hold 0, loads two images from D_8001DFA4 into VRAM, then builds
  * both buffers' 80 sprites (5 rows of 4x4 cells of 32x64) and 5 draw-mode packets each (D_8005A8F8, tpages 10..14).
