@@ -1572,7 +1572,7 @@ void func_8001A008(u16 id, s32 word_a, s32 word_b) {
 }
 
 /* Appends a kind-1 command to the sound command queue: command number `id` (+2, stored as a halfword by `sh`: the function never extends it, and callers hand it over as a full word, e.g. st19's func_80108D18 passes an `lhu` result unextended, hence `s32` and not `s16`) and the position `at` (two words, +4 and +8); dropped when the queue is full.
- * Declared s32 because the stage overlays hand its v0 on (st14's func_8010D984 returns the call's result). The original leaves v0 as it happens to be (1 when
+ * Declared s32 because the stage overlays hand its v0 on (st14's St14_spawn_crossing_fx returns the call's result). The original leaves v0 as it happens to be (1 when
  * the queue was full, the address after the new record otherwise) and nothing is known to read it, so no value is returned on purpose: the function ends without a
  * `return`, the same code as a void function (a bare `return;` is an error on the host compiler, `make pc-check`). */
 s32 func_8001A050(s32 id, StgPos *at) {

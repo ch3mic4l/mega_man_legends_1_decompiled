@@ -99,3 +99,7 @@ Stg_fx_spawn_radial_burst = 0x80115068; // type:func
 Stg_aim_state_start = 0x80111E90; // type:func
 Stg_emit_lake_scene_effect_pair = 0x80100D74; // type:func
 Stg_emit_lake_actor_effect = 0x80106E4C; // type:func
+Stg_draw_slot_pair_spread = 0x80115BCC; // type:func
+Stg_draw_slot_pair_spiral = 0x80115780; // type:func
+St0b_step_turret_sweep_fire = 0x80105DF4; // type:func
+St0b_step_cued_jitter = 0x8010179C; // type:func

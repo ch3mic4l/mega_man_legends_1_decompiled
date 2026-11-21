@@ -270,3 +270,6 @@ MainGate_step_key_shutter_2 = 0x80126CCC; // type:func
 MainGate_cue_04_switch_track_actor_pose = 0x80112284; // type:func
 MainGate_step_actor_cue_02 = 0x80112AA0; // type:func
 MainGate_init_kind_31_vertical_effect = 0x80126288; // type:func
+Stg_enemy_hit_step = 0x8010FB10; // type:func
+St1a_step_table_object = 0x8010FDE0; // type:func
+St1a_draw_packet_row = 0x80129714; // type:func

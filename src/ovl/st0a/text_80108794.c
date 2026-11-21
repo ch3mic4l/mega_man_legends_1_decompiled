@@ -1631,8 +1631,8 @@ void func_8010B374(StgRec *r) {
 /* Like func_8010A5B0 but from the third point f180[2] and without the func_80052528 call: asks func_80031618 for an effect record (kind 5, f2 0x80, f3 0x40, f38 copied
  * from f180[2], handed to func_80047148 with the record and f180); when f03 is 0 it sets f00 = 1, f02 = 0, f03 = 1, f04 = 1, clears the words at 0x08 and 0x0C, copies f180[2] to
  * pos, sets f1C, f20 and f24 to its three halfwords shifted left by 16 and calls func_8002FEA4(rec, -0x300, -0x400, 0); otherwise it sets f08 to 2. */
-/* FUNCTIONAL: device-free form is 260 B against 260 B and 7 lines off (the tail addresses the record through a0 instead of s0; no permuter run was spent on it); covered by functest st0a_func_8010B444. The PS1 build is INCLUDE_ASM. */
-void func_8010B444(StgRec *rec) {
+/* FUNCTIONAL: device-free form is 260 B against 260 B and 7 lines off (the tail addresses the record through a0 instead of s0; no permuter run was spent on it); covered by functest st0a_Stg_launch_from_third_point. The PS1 build is INCLUDE_ASM. */
+void Stg_launch_from_third_point(StgRec *rec) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -1660,7 +1660,7 @@ void func_8010B444(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B444);
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", Stg_launch_from_third_point);
 #endif
 
 #ifdef NON_MATCHING
@@ -2569,7 +2569,7 @@ void func_8010CE0C(StgRec *rec) {
     }
 }
 
-/* The record's block from 0x440 as func_8010DD20 uses it (PS1-layout): the flag word, the counter, the working copy of the position (0x4A8) and of the
+/* The record's block from 0x440 as Stg_woods_boss_step_circle uses it (PS1-layout): the flag word, the counter, the working copy of the position (0x4A8) and of the
  * fixed-point position (0x4B0), and the flag halfword at 0x532. */
 typedef struct {
     u16 f0;         /* 0x440 */
@@ -2986,7 +2986,7 @@ void func_8010DC08(StgRec *r) {
  * direction: height difference under 0x200 and turn to the player under 0x80 gives f0D = 2 (f80 as unsigned <= 0x1FFFFF) or 0xB (f80 as unsigned <= 0x11FFFFF); a larger height difference and a turn
  * under 0x600 (step 0x600) gives f0D = 1. When one is picked, f44 = (f56 + f42) & 0xFFF and mask 1 of r->f0 is set. Last, when fA6 is not 0: sound 0xF6. */
 #ifdef NON_MATCHING
-void func_8010DD20(StgRec *rec) {
+void Stg_woods_boss_step_circle(StgRec *rec) {
     StgRecC440 *r = (StgRecC440 *)((u8 *)rec + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -3080,7 +3080,7 @@ void func_8010DD20(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010DD20);
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", Stg_woods_boss_step_circle);
 #endif
 
 extern s16 D_800B5206[];

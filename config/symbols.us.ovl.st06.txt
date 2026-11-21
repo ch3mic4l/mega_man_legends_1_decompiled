@@ -119,3 +119,4 @@ Stg_route_turn_advance = 0x8011FC94; // type:func
 Stg_track_place_record = 0x8011CA58; // type:func
 Stg_step_scene_actor_reposition = 0x801142A8; // type:func
 Stg_select_actor_mode = 0x801107A0; // type:func
+St06_step_damage_and_death_fx = 0x8011EEBC; // type:func
