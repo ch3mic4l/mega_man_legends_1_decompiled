@@ -1436,6 +1436,15 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle9 r1: st03 text_8010EC54.c 801103F0, St03_step_timed_actor_fall and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st05 text_80113E6C.c 80114B8C, St05_step_actor_brake_forward and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st05 text_80113E6C.c 80114CA0, St05_step_actor_brake_reverse and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st00 text_80111718.c 80114C88, St00_step_scene_flag_616_prompt and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st00 text_80111718.c 80114D90, St00_step_scene_flag_617_prompt and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st00 text_80111718.c 801171CC, St00_step_pulse_effect_piece and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_8011A194.c 80124E88, St05_init_actor_at_floor and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_8011A194.c 80125400, St05_init_actor_at_player_position and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_8011A194.c 8011FC88, St05_step_actor_animated_advance and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_80113E6C.c 80115B98, St05_step_actor_timed_release_gate and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0d text.c 80100DF0, St0d_step_boat_repair_scene_start and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st00 text_801053B8.c 80106584, St00_step_actor_contact_dispatch and direct references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
