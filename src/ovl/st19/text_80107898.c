@@ -262,6 +262,12 @@ static inline u32 Scr_next(StgScr348 *sc) {
 }
 #define SCR_NEXT(sc) Scr_next(sc)
 
+/* Script interpreter over the group at +0x348. Each pass takes the opcode byte at the cursor and steps the cursor; an opcode with mask 0x80 clear
+ * is also stored in f09. A switch then reads that opcode's operand bytes into fAC, f44, the timer, the target and entry words, plays sounds
+ * 0x1AD and 0x1AE at the position (opcode 5), jumps by a signed byte (0x90) or through the table by rand() & 3 (0x91), sets or clears the
+ * status word and flags mask 2 (0x92 to 0x94) or turns f56 by 0x800 (0x95). Opcode 3 skips 5 bytes and calls itself again when the player is
+ * inside func_80108CAC's 0x64 box of the record. The loop ends when the next byte has mask 0x40: the cursor steps over it, f08 goes up by 1
+ * and func_80107DD4 is called. */
 /* Read actor script commands for movement, sound and control flow.
  * Advance to the timed handler when the cursor reaches the end-of-block flag. */
 void St19_read_actor_script_commands(StgRec *actor) {
@@ -300,7 +306,8 @@ void St19_read_actor_script_commands(StgRec *actor) {
             break;
         }
         case 3:
-            if (func_80108CAC(player->pos, actor->pos, 0x64, 0x64) & 0xFF) {
+            /* The mask keeps the original branch sequence (165 differing lines without it, 1340 -> 1336 B). */
+        if (func_80108CAC(player->pos, actor->pos, 0x64, 0x64) & 0xFF) {
                 script->cur += 5;
                 St19_read_actor_script_commands(actor);
                 return;
