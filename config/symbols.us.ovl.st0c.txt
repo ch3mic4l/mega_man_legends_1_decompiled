@@ -39,3 +39,5 @@ Stg_near_mode4_run = 0x80104540; // type:func
 Stg_near_mode5_run = 0x80104928; // type:func
 Stg_step_subgate_entry_scene = 0x80100168; // type:func
 Stg_finish_subgate_entry_scene = 0x80100A40; // type:func
+Stg_track_player_pitch = 0x801084C8; // type:func
+Stg_route_turn_advance = 0x80109974; // type:func

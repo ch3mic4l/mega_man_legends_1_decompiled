@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 void st0a__Stg_track_player_pitch(StgRec *);
-void st0c__func_801084C8(StgRec *);
+void st0c__Stg_track_player_pitch(StgRec *);
 void st10__func_801081EC(StgRec *);
 void st11__func_80106E04(StgRec *);
 #define REC 0x1d0000u
@@ -43,7 +43,7 @@ static void model(u8 *r, u8 *pl, int different, unsigned pitch) {
 }
 void functest_st0a_Stg_track_player_pitch(void) {
     static const u16 values[]={0,1,0x1f,0x20,0x21,0x7ff,0x800,0x801,0xffe,0xfff,0x1000,0xffff};
-    void (*const funcs[])(StgRec *)={st0a__Stg_track_player_pitch,st0c__func_801084C8,st10__func_801081EC,st11__func_80106E04};
+    void (*const funcs[])(StgRec *)={st0a__Stg_track_player_pitch,st0c__Stg_track_player_pitch,st10__func_801081EC,st11__func_80106E04};
     u8 *saved=malloc(PS1_RAM_SIZE), want[SIZE], player[0x100]; unsigned f,i,j,d,k,p;
     FT_CHECK(saved!=NULL); if(!saved) return;
     memcpy(saved,ps1ram,PS1_RAM_SIZE);

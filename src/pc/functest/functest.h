@@ -404,7 +404,7 @@ void functest_st0d_func_801042D0(void);
 void functest_st0d_func_801060A4(void);
 void functest_st0d_Stg_row_table_alloc(void);
 void functest_st12_func_80106F28(void);
-void functest_st0c_func_80109974(void);
+void functest_st0c_Stg_route_turn_advance(void);
 void functest_st0d_func_80108040(void);
 void functest_st1b_func_8010A380(void);
 void functest_st05_Stg_route_turn_advance(void);

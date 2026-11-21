@@ -368,7 +368,7 @@ STATIC_ASSERT(STG_OFF(StgEffect308, f320) == 0x18, stg_effect_308_off_18);
 
 #define STG_REC_308_HEAD \
     STG_REC_308_EFFECT \
-    u16 f328;       /* 0x328, unsigned flags (lhu); st0c func_801084C8 and others read it as (s16)r->f328 (lh) and compare it with the signed (s16)r->f368. Its address is also handed on (a sub-record): pass (u8 *)r + 0x328 */ \
+    u16 f328;       /* 0x328, unsigned flags (lhu); st0c Stg_track_player_pitch and others read it as (s16)r->f328 (lh) and compare it with the signed (s16)r->f368. Its address is also handed on (a sub-record): pass (u8 *)r + 0x328 */ \
     u16 f32A;       /* 0x32A */ \
     u16 f32C;       /* 0x32C, unsigned: st06 flag bits (lhu); signed uses read it as (s16)r->f32C (lh), e.g. st11 func_801058E8 and func_80105F7C */ \
     u16 f32E;       /* 0x32E */ \
@@ -412,7 +412,7 @@ STATIC_ASSERT(STG_OFF(StgEffect308, f320) == 0x18, stg_effect_308_off_18);
 #define STG_REC_364_GENERIC \
     s16 f364;       /* 0x364 */ \
     s16 f366;       /* 0x366 */ \
-    u16 f368;       /* 0x368, unsigned for masking (lhu); st11 func_80106E04 and st0c func_801084C8 read it as (s16)r->f368 (lh) and compare it with the signed halfword at 0x328 ((s16)r->f328) */ \
+    u16 f368;       /* 0x368, unsigned for masking (lhu); st11 func_80106E04 and st0c Stg_track_player_pitch read it as (s16)r->f368 (lh) and compare it with the signed halfword at 0x328 ((s16)r->f328) */ \
     u8 f36A;        /* 0x36A, a flag byte in st0a/st0c/st10/st11 (masks 4, 8, 0x10); st04/st05 keep a rand() seed halfword in f36A and f36B, read with one lhu (STG_GET_BYTE_PAIR_HALF; user 2026-11-10, question 31) */ \
     u8 f36B;        /* 0x36B, a counter byte in st0a/st0c/st10/st11 */
 /* StgRec 0x36C..0x36F in the generic layout. */
