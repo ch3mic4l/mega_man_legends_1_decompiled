@@ -2103,8 +2103,8 @@ void func_80113154(StgRec *rec) {
 
 extern u32 D_8011656C[];
 
-/* ObjCallR handler (objhdr.h): no result. */
-void func_80113174(ObjHdr *h) {
+/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C. */
+void Stg_dispatch_and_queue_contact(ObjHdr *h) {
     PS1_FN(StgFn, D_8011656C[((StgRec *)h)->f08])((StgRec *)h);
     func_80051BAC((u8 *)(StgRec *)h);
 }

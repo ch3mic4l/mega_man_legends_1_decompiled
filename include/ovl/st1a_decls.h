@@ -966,7 +966,7 @@ void func_801273A0(StgRec *);
 void func_8012742C(StgRec *arg0);
 void func_8012748C(StgRec *);
 void func_8012751C(StgRec *);
-void func_801277C4(ObjHdr *h);
+void Stg_dispatch_and_queue_contact(ObjHdr *h);
 void func_80127814(StgRec *h);
 void func_80127850(StgFx *arg0);
 void func_8012788C(StgFx *arg0);

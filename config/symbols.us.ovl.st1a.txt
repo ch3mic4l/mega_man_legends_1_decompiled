@@ -64,3 +64,4 @@ Stg_near_mode1_wait = 0x80109D98; // type:func
 Stg_near_mode2_wait = 0x8010A688; // type:func
 Stg_wander_wait = 0x8010AC44; // type:func
 Stg_idle_anim_wait = 0x80109AA0; // type:func
+Stg_dispatch_and_queue_contact = 0x801277C4; // type:func

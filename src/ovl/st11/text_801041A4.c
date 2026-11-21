@@ -1870,8 +1870,9 @@ void func_80107678(StgRec *obj, StgFx *fx) {
 void func_80051BAC(u8 *rec);
 extern u32 D_8010A490[];
 
-/* Calls D_8010A490[f08](rec), then func_80051BAC(rec). */
-void func_801076A8(ObjHdr *obj) {
+/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C.
+ * Calls D_8010A490[f08](rec), then func_80051BAC(rec). */
+void Stg_dispatch_and_queue_contact(ObjHdr *obj) {
     StgRec *r = (StgRec *)obj;
 
     PS1_FN(StgFn, D_8010A490[r->f08])(r);

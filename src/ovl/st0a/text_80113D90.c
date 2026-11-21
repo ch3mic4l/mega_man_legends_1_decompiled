@@ -312,7 +312,7 @@ void func_801127C0(ObjHdr *arg0);
 void func_80113154(StgRec *arg0);
 void func_80051BAC(u8 *rec);
 extern u32 D_8011656C[];
-void func_80113174(ObjHdr *h);
+void Stg_dispatch_and_queue_contact(ObjHdr *h);
 void func_80113A14(StgRec *arg0);
 void func_80113A48(StgRec *arg0);
 extern u32 D_80116574[];

@@ -678,7 +678,7 @@ void func_801140DC(StgRec *arg0);
 void func_801140FC(ObjHdr *obj);
 void func_80114430(StgRec *arg0, s32 arg1);
 void func_80114450(ObjHdr *arg0);
-void func_8011448C(StgFx *h);
+void Stg_dispatch_and_queue_contact(StgFx *h);
 void func_801144DC(StgRec *r);
 void func_80114648(StgRec *r);
 void func_80114798(StgRec *r);

@@ -706,7 +706,7 @@ void func_80042314(u8 *arg0);
 void func_8012649C(StgRec *arg0);
 void func_80051BAC(u8 *rec);
 extern u32 D_80132400[];
-void func_80126940(ObjHdr *h);
+void Stg_dispatch_and_queue_contact(ObjHdr *h);
 extern u32 D_80132408[];
 void func_80127154(ObjHdr *arg0);
 void func_801272A0(StgRec *arg0);

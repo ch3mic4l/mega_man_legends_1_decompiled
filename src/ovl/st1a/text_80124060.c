@@ -1863,8 +1863,9 @@ void func_8012751C(StgRec *record) {
     record->f40 = 0x808080;
 }
 
-/* Calls D_8013366C[f08](rec), then func_80127F3C(rec). */
-void func_801277C4(ObjHdr *h) {
+/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C.
+ * Calls D_8013366C[f08](rec), then func_80127F3C(rec). */
+void Stg_dispatch_and_queue_contact(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     PS1_FN(StgFn, D_8013366C[record->f08])(record);
     func_80127F3C(record);

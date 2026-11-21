@@ -3411,8 +3411,9 @@ void func_80112748(StgRec *obj, u8 *sub_bytes) {
 void func_80051BAC(u8 *rec);
 extern u32 D_8011C248[];
 
-/* Calls the handler D_8011C248[f08] with the record, then func_80051BAC on it. */
-void func_80112874(ObjHdr *h) {
+/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C.
+ * Calls the handler D_8011C248[f08] with the record, then func_80051BAC on it. */
+void Stg_dispatch_and_queue_contact(ObjHdr *h) {
     PS1_FN(StgFn, D_8011C248[((StgRec *)h)->f08])((StgRec *)h);
     func_80051BAC((u8 *)h);
 }
