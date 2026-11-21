@@ -501,21 +501,19 @@ void Stg_step_reverse_facing_flight_actor(ObjHdr *header) {
     func_80032488(header);
 }
 
-/* When state is 0: func_800322A8(rec, 1, 0) and state += 1. Then only when D_800C4C50 == 1: if
- * D_800C4C51 == 1, func_80032488(rec) and return; otherwise func_80033A28(rec) and
- * func_8003346C(rec). */
-void func_80101C4C(StgRec *r) {
-    if (r->state == 0) {
-        func_800322A8((u8 *)r, 1, 0);
-        r->state = (u8) (r->state + 1);
+/* Selects the flight animation update for the current scene variant. */
+void Stg_step_flight_variant_animation(StgRec *actor) {
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 1, 0);
+        actor->state = actor->state + 1;
     }
     if (D_800C4C50 == 1) {
         if (D_800C4C51 == D_800C4C50) {
-            func_80032488(r);
+            func_80032488(actor);
             return;
         }
-        func_80033A28((u8 *)r);
-        func_8003346C((u8 *)r);
+        func_80033A28((u8 *)actor);
+        func_8003346C((u8 *)actor);
     }
 }
 

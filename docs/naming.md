@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st16 0x80101C4C` | `Stg_step_flight_variant_animation` | func | Behaviour (m7-stgsingle5 r1). Both entries of the linked phase table `D_80103C5C` resolve to this callback. |
 | `st16 0x80102190` | `Stg_select_flight_model_B_clip` | func | Behaviour (m7-stgsingle5 r1). The slot `D_80103C64[1]` follows `Stg_init_flight_model_B`, which also calls it directly. |
 | `st16 0x801016B0` | `Stg_select_flight_model_A_clip` | func | Behaviour (m7-stgsingle5 r1). The slot `D_80103BB8[1]` follows `Stg_init_flight_model_A`, which also calls it directly. |
 | `st1e 0x80101E3C` | `Ending_refresh_model_and_step_actor` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80104A4C[1]` in `Ending_step_actor_pose`. Entry mode setup also calls it directly. |
