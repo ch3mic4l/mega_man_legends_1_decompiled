@@ -7556,3 +7556,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_8001DFEC` → `Scene_spawn_list_entry` (124 B). Calls `func_8001EAE8` for the selected spawn entry and records the actor in the table and mask consumed by `func_8001E068`.
 - `func_8001E7E4` → `Camera_set_motion_position` (44 B, proposal). Stores the position triple that the camera worker `func_8001E550` reads and that `func_8001E6C0` initializes. The signed left shifts flagged by extentlint need a separate body edit.
 - `func_8001E810` → `Camera_set_motion_angles` (44 B, proposal). Stores the three words that `func_8001E6C0` initializes from the camera’s 12-bit angles. The signed left shifts flagged by extentlint need a separate body edit.
+
+### `game_envelope.c`
+
+- `func_80068388` → `Scene_step_takeoff_row_03` (276 B). Row 0x03 of `Scene_takeoff_handler_rows` sequences actor slot 1 by the row timer and writes its final palette and part bytes.
+- `func_80068BE4` → `Scene_step_takeoff_row_13` (212 B). Row 0x13 of `Scene_takeoff_handler_rows` selects request 1 and changes actor slot 1 from phase 9 to phase 0xA.
+- `func_8006890C` → `Scene_step_takeoff_row_0D` (140 B, proposal). Row 0x0D of `Scene_takeoff_handler_rows` selects request 0 and resets actor slot 0 to phase 1 on entry. The table has a separate handler with the same body in row 0x0F. The inherited signed temporaries hold the clear mask in a register and need a ruling.
+- `func_80068A24` → `Scene_step_takeoff_row_0F` (140 B, proposal). Row 0x0F of `Scene_takeoff_handler_rows` repeats row 0x0D’s request 0 and actor visibility changes via a distinct handler address. The inherited signed temporaries hold the clear mask in a register and need a ruling.
+- `func_80068AB0` → `Scene_step_takeoff_row_10` (140 B). Row 0x10 of `Scene_takeoff_handler_rows` selects request 1, clears slot 0’s low flags, starts slot 1 in phase 8 and enables slots 1 and 2.

@@ -367,3 +367,6 @@ Motion_init_object = 0x80014AC0; // type:func
 Motion_dispatch_object = 0x800153EC; // type:func
 Motion_release_object = 0x800153CC; // type:func
 Scene_spawn_list_entry = 0x8001DFEC; // type:func
+Scene_step_takeoff_row_03 = 0x80068388; // type:func
+Scene_step_takeoff_row_13 = 0x80068BE4; // type:func
+Scene_step_takeoff_row_10 = 0x80068AB0; // type:func
