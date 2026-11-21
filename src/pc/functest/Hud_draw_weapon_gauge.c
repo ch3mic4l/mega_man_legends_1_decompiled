@@ -41,7 +41,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void Hud_draw_weapon_gauge(u8 *arg0);
+void Hud_draw_weapon_gauge(u8 *rec);
 
 #define SGN (1u << 31) /* KSEG0 base: the address is set by the sign bit, no literal 0x80... in this file */
 #define K(x) (SGN + (x))

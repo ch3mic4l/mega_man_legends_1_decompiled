@@ -9163,7 +9163,7 @@ extern u16 D_8008D640[], D_8008D668[];
  * added to y): sets bit 1 of D_80098B18, draws D_8008D610, then, from Player_work (+0x170 selects the record,
  * its byte +0x4F5 the entry of D_80089EAC's table, its halfword +0x4FA the second quantity) the filled part of the bar: D_8008D638 and its successor for the
  * remainder, D_8008D660 for the value, D_8008D674 when the entry is 0x7FFF; and D_8008D624 at the end. */
-void Hud_draw_weapon_gauge(u8 *arg0) {
+void Hud_draw_weapon_gauge(u8 *rec) {
     s32 unused[2]; /* Original sibling: func_80062118 (same file, the same 0x38 frame) leaves exactly sp+0x10..0x17 unused,
                     * this function's slot; the twin Hud_draw_life_gauge leaves it unused too. */
     s32 x, y, h, v, x2;
@@ -9175,15 +9175,15 @@ void Hud_draw_weapon_gauge(u8 *arg0) {
 
     D_80098B18 |= 2;
     x = 0x118;
-    if (arg0[0xE] != 0) {
-        x = *(s16 *)(arg0 + 0x14); /* PS1-layout */
-        y = *(s16 *)(arg0 + 0x16);
+    if (rec[0xE] != 0) {
+        x = *(s16 *)(rec + 0x14); /* PS1-layout */
+        y = *(s16 *)(rec + 0x16);
     } else {
         y = 0xBE;
     }
     h = 0;
-    if (arg0[0xD] != 0) {
-        h = *(s16 *)(arg0 + 0x1A);
+    if (rec[0xD] != 0) {
+        h = *(s16 *)(rec + 0x1A);
     }
     x2 = x;
     func_8005D298(D_8008D610, x2, y, 0);
