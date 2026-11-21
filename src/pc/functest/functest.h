@@ -25,7 +25,7 @@ void functest_func_80019DE0(void);
 void functest_Cd_supervise(void);
 void functest_func_800433FC(void);
 void functest_func_8003450C(void);
-void functest_st0a_func_8010B548(void);
+void functest_st0a_Stg_track_player_pitch(void);
 void functest_st0c_Stg_entry_setup(void);
 void functest_st00_Stg_entry_setup(void);
 void functest_Title_update_scene_frame(void);
@@ -654,8 +654,8 @@ void functest_shl_07_func_800D8840(void);
 
 void functest_st0a_func_8010B0A8(void);
 void functest_st0a_func_8010A02C(void);
-void functest_st0a_func_80110AC4(void);
-void functest_st0a_func_80110D60(void);
+void functest_st0a_Stg_ring_rows_emit_expand(void);
+void functest_st0a_Stg_ring_rows_emit_fade(void);
 void functest_st0a_Stg_actor_shadow_step(void);
 
 

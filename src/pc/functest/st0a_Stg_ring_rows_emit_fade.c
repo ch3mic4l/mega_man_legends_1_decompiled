@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st0a__func_80110D60(u8 *);
+void st0a__Stg_ring_rows_emit_fade(u8 *);
 void st0b__func_80110540(u8 *);
 void st17__func_80111780(u8 *);
 void st19__func_8010ABC0(u8 *);
@@ -24,8 +24,8 @@ static long long trig(int kind,long long a,long long b,long long c) {
 }
 static void w16(u8 *p,unsigned n) { u16 v=(u16)n; memcpy(p,&v,2); }
 static void w32(u8 *p,u32 n) { memcpy(p,&n,4); }
-void functest_st0a_func_80110D60(void) {
-    void (*const f[])(u8 *)={st0a__func_80110D60,st0b__func_80110540,st17__func_80111780,st19__func_8010ABC0};
+void functest_st0a_Stg_ring_rows_emit_fade(void) {
+    void (*const f[])(u8 *)={st0a__Stg_ring_rows_emit_fade,st0b__func_80110540,st17__func_80111780,st19__func_8010ABC0};
     const u32 tables[]={0x116420,0x11b668,0x11c138,0x1180a4};
     const u32 times[]={0,1,7,8,9,10,15,16,17,20,25,26,100,2015,2016,0xffffffff};
     const s16 entries[4][4]={{0,64,0,48},{0,-48,100,-32},{10,80,200,64},{-8,-48,10,32}};

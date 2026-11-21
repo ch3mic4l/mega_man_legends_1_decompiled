@@ -871,8 +871,8 @@ void func_80110298(StgRec *r) {
 }
 
 StgPos *func_8011092C(StgPos *arg0, StgRec *arg1);
-void func_80110AC4(StgRec *, u16, u8);
-/* fCC counts up; the halfwords at +0x90, +0x92 and +0x94 = pos x, y, z. When f0B is 0: f0C = 1, f08 advances, func_8011092C gives a vector stored at +0xA4, func_8001A050 (0xF1, pos). Otherwise func_80110AC4 (record, pos.z, f0B). */
+void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
+/* fCC counts up; the halfwords at +0x90, +0x92 and +0x94 = pos x, y, z. When f0B is 0: f0C = 1, f08 advances, func_8011092C gives a vector stored at +0xA4, func_8001A050 (0xF1, pos). Otherwise Stg_ring_rows_emit_expand (record, pos.z, f0B). */
 void func_8011038C(StgRec *r) {
     StgPos out;
     u16 pos_z;
@@ -890,7 +890,7 @@ void func_8011038C(StgRec *r) {
         func_8001A050(0xF1, &r->pos);
         return;
     }
-    func_80110AC4(r, pos_z, r->f0B);
+    Stg_ring_rows_emit_expand(r, pos_z, r->f0B);
 }
 
 extern u32 D_801163F8[3];
@@ -959,7 +959,7 @@ void func_80110438(StgRec *r) {
     r->f9C = 0;
 }
 
-void func_80110D60(u8 *);
+void Stg_ring_rows_emit_fade(u8 *);
 
 /* A fade-out step of an actor's colour word (the 0x2E polygon code over three bytes): while the counter fCC is below 4 the colour fades by 0x10
  * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
@@ -980,7 +980,7 @@ void func_80110878(StgRec *r) {
     if (r->f0B == 0) {
         func_800318D8((u8 *)r);
     } else {
-        func_80110D60((u8 *)r);
+        Stg_ring_rows_emit_fade((u8 *)r);
     }
 }
 
@@ -1038,7 +1038,7 @@ void Stg_row_prims_emit(u8 *obj) {
 extern s16 D_80116420[][4];
 #ifdef NON_MATCHING
 /* Emit packets for the active rows of the expanding ring. */
-void func_80110AC4(StgRec *r, u16 unused_z, u8 unused_count) {
+void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
     s32 i;
     (void)unused_z;
     (void)unused_count;
@@ -1080,13 +1080,13 @@ void func_80110AC4(StgRec *r, u16 unused_z, u8 unused_count) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110AC4);
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", Stg_ring_rows_emit_expand);
 #endif
 
 
 #ifdef NON_MATCHING
 /* Emit and fade the active rows of the packet ring. */
-void func_80110D60(u8 *obj) {
+void Stg_ring_rows_emit_fade(u8 *obj) {
     StgRec *r = (StgRec *)obj;
     u8 i;
     for (i = 0; i < 24; i++) {
@@ -1135,7 +1135,7 @@ void func_80110D60(u8 *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110D60);
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", Stg_ring_rows_emit_fade);
 #endif
 
 

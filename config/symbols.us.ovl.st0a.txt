@@ -45,3 +45,6 @@ Stg_woods_boss_step_wait_for_parts = 0x8010E590; // type:func
 Stg_step_timed_scene_actor = 0x8010F1F0; // type:func
 Stg_step_scene_actor_reply = 0x8010F774; // type:func
 Stg_step_servbot_bomb_throw = 0x801043F8; // type:func
+Stg_ring_rows_emit_fade = 0x80110D60; // type:func
+Stg_ring_rows_emit_expand = 0x80110AC4; // type:func
+Stg_track_player_pitch = 0x8010B548; // type:func
