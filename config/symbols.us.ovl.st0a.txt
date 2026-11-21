@@ -91,3 +91,4 @@ Stg_track_player_pitch = 0x8010B548; // type:func
 Stg_step_woods_scene_height = 0x80101A78; // type:func
 Stg_spawn_woods_boss = 0x8010EB40; // type:func
 Stg_step_servbot_hit_reaction = 0x80104740; // type:func
+Stg_step_woods_homing_object = 0x801114D0; // type:func

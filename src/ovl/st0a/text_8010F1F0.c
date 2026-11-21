@@ -1268,45 +1268,44 @@ void func_801113CC(StgRec *r) {
     }
 }
 
-/* A homing step: turns +0x56 toward the player (func_80031BEC, limit 0x20), sets the velocity (+0x44, +0x48) from that heading, moves the fixed-point
- * position and rounds it into pos and the saved copy at +0xAC; when the timer +0x0B runs out or the squared distance +0x80 drops below (4 * +0x0C)^2
- * (compared unsigned) it stops, rearms the timer (0xF0), sets +0x4E = 0x180, advances the mode and plays sound 0xFB. Cycles +0x0A through 0..2 and
- * plays 0xFA while bit 1 of scratchpad +0x2 is set. */
-void func_801114D0(StgRec *r) {
+/* Steers the object toward the player and updates its X/Z velocity and rounded position. On
+ * timeout or when the player is close enough, resets the timer and advances the object to its
+ * next mode. */
+void Stg_step_woods_homing_object(StgRec *obj) {
     s32 radius;
 
-    r->f56 += func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, r->f56 & 0xFFF, 0x20);
-    r->f44 = (u32)(-rsin(r->f56) * 5) >> 2;
-    r->f46 = 0;
-    r->f48 = (u32)(-rcos(r->f56) * 5) >> 2;
-    r->f1C += (u32)(s32)r->f44 << 8;
-    r->f20 += (u32)(s32)r->f46 << 8;
-    r->f24 += (u32)(s32)r->f48 << 8;
-    r->pos.x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout */
-    *(u16 *)((u8 *)r + 0xAC) = r->pos.x; /* PS1-layout */
-    r->pos.y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-    r->fAE = r->pos.y;
-    r->pos.z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
-    r->fB0 = r->pos.z;
-    r->f0B--;
-    radius = r->f0C * 4;
-    if (r->f0B == 0 || (u32)r->f80 < (u32)(radius * radius)) {
-        r->f0B = 0xF0;
-        r->f44 = 0;
-        r->f46 = 0;
-        r->f48 = 0;
-        r->f4C = 0;
-        r->f4E = 0x180;
-        r->f50 = 0;
-        r->f08++;
-        func_8001A050(0xFB, &r->pos);
+    obj->f56 += func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, obj->f56 & 0xFFF, 0x20);
+    obj->f44 = (u32)(-rsin(obj->f56) * 5) >> 2;
+    obj->f46 = 0;
+    obj->f48 = (u32)(-rcos(obj->f56) * 5) >> 2;
+    obj->f1C += (u32)(s32)obj->f44 << 8;
+    obj->f20 += (u32)(s32)obj->f46 << 8;
+    obj->f24 += (u32)(s32)obj->f48 << 8;
+    obj->pos.x = *(u16 *)((u8 *)obj + 0x1E); /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0xAC) = obj->pos.x; /* PS1-layout */
+    obj->pos.y = *(u16 *)((u8 *)obj + 0x22); /* PS1-layout */
+    obj->fAE = obj->pos.y;
+    obj->pos.z = *(u16 *)((u8 *)obj + 0x26); /* PS1-layout */
+    obj->fB0 = obj->pos.z;
+    obj->f0B--;
+    radius = obj->f0C * 4;
+    if (obj->f0B == 0 || (u32)obj->f80 < (u32)(radius * radius)) {
+        obj->f0B = 0xF0;
+        obj->f44 = 0;
+        obj->f46 = 0;
+        obj->f48 = 0;
+        obj->f4C = 0;
+        obj->f4E = 0x180;
+        obj->f50 = 0;
+        obj->f08++;
+        func_8001A050(0xFB, &obj->pos);
     }
-    r->state++;
-    if (r->state >= 3) {
-        r->state = 0;
+    obj->state++;
+    if (obj->state >= 3) {
+        obj->state = 0;
     }
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 2) {
-        func_8001A050(0xFA, &r->pos);
+        func_8001A050(0xFA, &obj->pos);
     }
 }
 
