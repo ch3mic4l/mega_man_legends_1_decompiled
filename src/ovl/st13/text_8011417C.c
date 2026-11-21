@@ -141,7 +141,7 @@ void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
 void Stg_near_mode1_action_wait(StgRec *arg0);
 void Stg_near_mode1_turn_home(StgRec *arg0);
-void func_80109A94(StgRec *arg0);
+void Stg_near_mode1_blocked_wait(StgRec *arg0);
 void func_80109B38(StgRec *arg0);
 extern u32 D_80118324[];
 void Stg_near_mode2_run(StgRec *arg0);

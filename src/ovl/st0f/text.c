@@ -990,10 +990,11 @@ void Stg_near_mode1_turn_home(StgRec *r) {
     }
 }
 
-/* When decrementing f350 gives 0: if Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero, then when f35E
+/* State 9 of near-actor mode 1 (the table of Stg_near_mode1_run): waits while the player blocks the way.
+ * When decrementing f350 gives 0: if Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero, then when f35E
  * >= f366 - 5 sets f350 to 0x3C, otherwise sets fAC from Stg_near_walk_anim(f02), the state to 4 and
  * f64 to (f56 + 0x800) & 0xFFF; if Stg_player_in_front_box returns 0, sets the state to 1. */
-void func_80101AF4(StgRec *r) {
+void Stg_near_mode1_blocked_wait(StgRec *r) {
     if (--r->f350 == 0) {
         if (Stg_player_in_front_box(r, 0x40, 0x64)) {
             if (r->f35E >= r->f366 - 5) {
