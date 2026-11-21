@@ -1429,6 +1429,22 @@ def test_an_unreadable_result_on_the_node_is_no_verdict(env, capsys, rewrite, wh
     assert "FAIL" not in cap.out and run_dirs(env) == [] and node_dirs(env) == []
 
 
+@needs_zstd
+@pytest.mark.parametrize("record", ["ok", "ok 3 120 notanumber 1,2,3 4,5,6", "ok 3 120 1048576 1,2,3"])
+def test_an_incomplete_ok_status_record_is_no_verdict(env, capsys, record):
+    env["fake"].on_node = 1
+    env["fake"].rewrites.append((r"^cd -- \S+ && \{ head -n1 -- status.*$", f"echo '{record}'; echo; echo {pfb.GCC_SEP}; echo 12.2.0"))
+    assert env["main"]("--where", "any") == 2
+    cap = capsys.readouterr()
+    assert re.search(r"^pc-farm-build: NO VERDICT: job job0001 ended OK, but \S+ holds an incomplete `ok` status record ", cap.out, re.M), cap.out
+    assert "FAIL" not in cap.out and "Traceback" not in cap.err and run_dirs(env) == [] and node_dirs(env) == []
+
+
+def test_ok_record():
+    assert pfb.ok_record("ok 3 120 1048576 1,2,3 4,5,6".split())
+    assert not pfb.ok_record(["ok"]) and not pfb.ok_record("ok 3 120 x 1 2".split()) and not pfb.ok_record("fail 3 120 1 1 2".split())
+
+
 def test_a_recorded_build_failure_on_the_node_stays_fail(env, capsys):
     env["fake"].on_node, env["fake"].fail_jobs = 1, 1
     assert env["main"]("--where", "any") == 1
