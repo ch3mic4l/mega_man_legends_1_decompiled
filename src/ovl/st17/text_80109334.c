@@ -1390,9 +1390,9 @@ void func_8010B968(StgRec *obj) {
     s16 cnt;
 
     if ((u32)obj->f80 <= 0xF42400U) {
-        cnt = *(s16 *)((u8 *)obj + 0x4E4); /* PS1-layout */
+        cnt = ((StgCursor *)((u8 *)obj + 0x4E0))->f04; /* PS1-layout */
         if (cnt == 0) {
-            *(s16 *)((u8 *)obj + 0x4E4) = 2; /* PS1-layout */
+            ((StgCursor *)((u8 *)obj + 0x4E0))->f04 = 2; /* PS1-layout */
             /* store first, then a fresh unsigned read of the word: kept for the match (no fold with the compare above) */
             hp = (u32)obj->f80;
             spawn_value = hp <= 0x53EC60U;
@@ -1407,7 +1407,7 @@ void func_8010B968(StgRec *obj) {
             func_8001A008(0x1A5, 0, 0);
             return;
         }
-        *(s16 *)((u8 *)obj + 0x4E4) = (s16)(cnt - 1); /* PS1-layout */
+        ((StgCursor *)((u8 *)obj + 0x4E0))->f04 = cnt - 1; /* PS1-layout */
     }
 }
 
@@ -1445,7 +1445,7 @@ void func_8010BA40(StgRec *obj, s32 slot, s32 angle_idx) {
         o->f1C = (u32)(s32)o->pos.x << 0x10;
         o->f20 = (u32)(s32)o->pos.y << 0x10;
         o->f24 = (u32)(s32)o->pos.z << 0x10;
-        func_8002FFC4((s16 *)&o->pos, (s32 *)((u8 *)o + 0x1C) /* PS1-layout */, obj->f56, D_8011BD6C[slot * 2], 0, D_8011BD6E[slot * 2]);
+        func_8002FFC4(((StgMotionArr *)o)->pos.values, ((StgMotionArr *)o)->fix.values, obj->f56, D_8011BD6C[slot * 2], 0, D_8011BD6E[slot * 2]);
         o->f44 = (u32)(s32)pt.point.x << 8;
         o->f46 = 0x3000;
         o->f48 = (u32)(s32)pt.point.z << 8;
