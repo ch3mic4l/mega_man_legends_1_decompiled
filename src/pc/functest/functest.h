@@ -91,7 +91,7 @@ void functest_Sound_mixer_step(void);
 void functest_func_8001B33C(void);
 void functest_func_80031418(void);
 void functest_func_80031734(void);
-void functest_func_800316BC(void);
+void functest_Pool_take_classC0_object(void);
 void functest_func_80031498(void);
 void functest_func_80031618(void);
 void functest_func_8001DCD0(void);

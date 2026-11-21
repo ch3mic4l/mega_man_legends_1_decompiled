@@ -1131,7 +1131,7 @@ void func_801019DC(StgHdlRec *scene) {
 
 void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
-u8 *func_800316BC(void);
+u8 *Pool_take_classC0_object(void);
 extern u32 D_800BC7F0;
 extern u32 D_80106C30[];
 extern u8 D_80107328[5 * 0x14];
@@ -1139,7 +1139,7 @@ extern u32 D_8010738C[];
 
 /* Calls func_8001E6C0(0, 0, 0); D_800BC7F0 = the PS1 address of D_80106C30; func_8001EAE8 on the five 0x14-byte entries of D_80107328. The record
  * from func_80031618 (when not NULL) is kept as D_8010A5D4 and gets kind = 1, f2 = 1, f0C = f0D = 1, f1C = 0x50, f1E = 0x40. The record from
- * func_800316BC (when not NULL) gets kind = 1, f2 = 6, f0F = 0 and mask 0x20 of f06 set; four more from func_800316BC get kind = 1, f2 = 4, f3 = 0xA..0xD
+ * Pool_take_classC0_object (when not NULL) gets kind = 1, f2 = 6, f0F = 0 and mask 0x20 of f06 set; four more from Pool_take_classC0_object get kind = 1, f2 = 4, f3 = 0xA..0xD
  * and mask 0x20 of f06 set. Then D_8010A5E0 = 0 and fA4 = the PS1 address of D_8010738C. */
 void Stg_scene_init_script(StgHdlRec *scene) {
     s32 effect_index;
@@ -1165,7 +1165,7 @@ void Stg_scene_init_script(StgHdlRec *scene) {
         fx->f1C = 0x50;
         fx->f1E = 0x40;
     }
-    node = (StgFxNode *)func_800316BC();
+    node = (StgFxNode *)Pool_take_classC0_object();
     if (node != NULL) {
         node->kind = 1;
         node->f2 = 6;
@@ -1173,7 +1173,7 @@ void Stg_scene_init_script(StgHdlRec *scene) {
         node->f06 |= 0x20;
     }
     for (effect_index = 0; effect_index < 4; effect_index++) {
-        node = (StgFxNode *)func_800316BC();
+        node = (StgFxNode *)Pool_take_classC0_object();
         if (node != NULL) {
             node->kind = 1;
             node->f2 = 4;

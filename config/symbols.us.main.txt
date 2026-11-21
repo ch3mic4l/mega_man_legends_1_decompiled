@@ -715,3 +715,4 @@ Player_step_request = 0x80063C30; // type:func
 Actor_pools_update_distances = 0x8003606C; // type:func
 Thread_init_slots = 0x80012BC4; // type:func
 Boot_start_title_task = 0x800133D8; // type:func
+Pool_take_classC0_object = 0x800316BC; // type:func

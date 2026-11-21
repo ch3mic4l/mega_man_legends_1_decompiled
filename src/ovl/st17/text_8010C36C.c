@@ -4366,7 +4366,7 @@ s32 func_801146A8(StgAnim *a) {
 
 extern s8 Game_stage;
 extern u32 D_8011C590[];
-/* With base = 5 when Game_stage is not 2, else 0: five times (i = 0..4) calls func_800316BC(); when
+/* With base = 5 when Game_stage is not 2, else 0: five times (i = 0..4) calls Pool_take_classC0_object(); when
  * it returns non-NULL sets f2 = 6, kind = 1, f3 = i, f0D = 0, f0C = 0, f0F = 1 and f1C =
  * func_8003AC24(D_8011C590[i + base]), and copies the mask 0x20 of f06 from obj into the new
  * record's f06 only when obj's f06 has it. After the loop calls func_800319F4(obj). */
@@ -4378,7 +4378,7 @@ void func_8011475C(StgRec *obj) {
 
     base = -(Game_stage != STAGE_OPENING_FLIGHT) & 5;
     for (i = 0; i < 5; i++) {
-        fx = (StgFxNode *)func_800316BC();
+        fx = (StgFxNode *)Pool_take_classC0_object();
         if (fx != NULL) {
             fx->f2 = 6;
             fx->kind = 1;

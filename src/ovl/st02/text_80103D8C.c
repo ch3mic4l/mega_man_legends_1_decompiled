@@ -1469,7 +1469,7 @@ void func_80106108(StgRec *rec) {
 
     stage_base = -(Game_stage != STAGE_OPENING_FLIGHT) & 5;
     for (i = 0; i < 5; i++) {
-        fx = (StgFxNode *)func_800316BC();
+        fx = (StgFxNode *)Pool_take_classC0_object();
         if (fx != NULL) {
             fx->f2 = 6;
             fx->kind = 1;
