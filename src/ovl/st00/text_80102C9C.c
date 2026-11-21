@@ -1012,15 +1012,15 @@ void func_80104544(StgRec *rec) {
     rec->f20 += 0xFFFCF8B0;
 }
 
-/* Decrements the halfword at offset 0xC. At 0x1C the records at D_80122450 and D_80122454 get f08 = 2 and the results of
- * func_801185BC(record, +-0x14A, 0xA, 0x244, 1) replace them; at 4 it calls func_801185BC(record, +-0x14A, 0xA, 0x208, 2) twice; at 0 the records
- * at D_80122450 and D_80122454 get f08 = 2 and state is incremented. Every call adds 0xFFFEF8B0 to f20 and 3 to f56. */
-void func_801045EC(StgRec *rec) {
-    s32 t;
+/* Replaces the two attached effects on the first timer cue and emits
+ * a second pair on the next. Retires the attached pair when the timer
+ * expires while advancing the parent position and facing. */
+void St00_step_paired_effect_cues(StgRec *rec) {
+    s32 remaining;
 
-    t = *(u16 *)((u8 *)rec + 0xC) - 1; /* PS1-layout: halfword over f0C/f0D */
-    STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, t);
-    if ((s16)t == 0x1C) {
+    remaining = *(u16 *)((u8 *)rec + 0xC) - 1; /* PS1-layout: halfword over f0C/f0D */
+    STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, remaining);
+    if ((s16)remaining == 0x1C) {
         PS1_P(StgRec, D_80122450)->f08 = 2;
         PS1_P(StgRec, D_80122454)->f08 = 2;
         D_80122450 = PS1_A(func_801185BC(PS1_A(rec), 0x14A, 0xA, 0x244, 1));
