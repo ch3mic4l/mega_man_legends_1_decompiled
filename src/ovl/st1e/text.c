@@ -1129,7 +1129,7 @@ void func_80101C74(ObjHdr *h) {
     func_80101C0C((StgRec *)h);
 }
 
-void func_80101E3C(StgRec *arg0);
+void Ending_refresh_model_and_step_actor(StgRec *arg0);
 
 /* Sets the actor's scale and colour, advances its update state, and
  * runs the entry-mode driver for its first tick. */
@@ -1137,7 +1137,7 @@ void Ending_init_entry_mode_actor(StgRec *actor) {
     actor->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
     actor->f08 += 1;
-    func_80101E3C(actor);
+    Ending_refresh_model_and_step_actor(actor);
 }
 
 /* Starts animation 2 at entry 0x3B on the first update of mode 0,
@@ -1180,14 +1180,14 @@ void func_80101E28(StgRec *r) {
 
 extern u32 D_80104A38[];
 
-/* When f0E and f0F differ as s8, runs func_8002F9C4(&f00, &f0E). Regardless, copies f0E to f0F,
- * then calls the handler at D_80104A38[f09] with the record. */
-void func_80101E3C(StgRec *r) {
-    if ((s8) r->f0E != (s8) r->f0F) {
-        func_8002F9C4(&r->f00, &r->f0E);
+/* Refreshes the actor's model when the model selector changes.
+ * Saves the selector and runs the f09 phase handler. */
+void Ending_refresh_model_and_step_actor(StgRec *actor) {
+    if ((s8) actor->f0E != (s8) actor->f0F) {
+        func_8002F9C4((u8 *)actor, &actor->f0E);
     }
-    r->f0F = r->f0E;
-    PS1_FN(StgFn, D_80104A38[r->f09])(r);
+    actor->f0F = actor->f0E;
+    PS1_FN(StgFn, D_80104A38[actor->f09])(actor);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */

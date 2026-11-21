@@ -47,3 +47,4 @@ Ending_cue_18_place_actor = 0x80100C64; // type:func
 Ending_move_actor_forward_slow = 0x80101B5C; // type:func
 Ending_cue_0C_set_modes_and_advance_actor = 0x801005B0; // type:func
 Ending_cue_0E_set_modes_and_advance_actor = 0x80100664; // type:func
+Ending_refresh_model_and_step_actor = 0x80101E3C; // type:func

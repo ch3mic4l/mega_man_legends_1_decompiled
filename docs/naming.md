@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1e 0x80101E3C` | `Ending_refresh_model_and_step_actor` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80104A4C[1]` in `Ending_step_actor_pose`. Entry mode setup also calls it directly. |
 | `st1e 0x801005B0` | `Ending_cue_0C_set_modes_and_advance_actor` | func | Behaviour (m7-stgsingle5 r1). Linked words 0x80104994 and 0x80104998 in the `D_8010496C` cue table. |
 | `st1e 0x80100664` | `Ending_cue_0E_set_modes_and_advance_actor` | func | Behaviour (m7-stgsingle5 r1). Linked words 0x801049A4 and 0x801049A8 in `D_8010496C`. |
 | `st1b 0x80104EF4` | `Flutter_step_group_actor_animation` | func | Behaviour (m7-stgsingle5 r1). Linked callback at 0x8010C5A4 in `D_8010C584`. The callback dispatches through `D_8010E6EC[f08]` with the address of the saved height at f328. |

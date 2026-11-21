@@ -71,7 +71,7 @@ void func_80032488(void *);
 extern u32 D_80104A24[];
 void func_80101C0C(StgRec *arg0);
 void func_80101C74(ObjHdr *h);
-void func_80101E3C(StgRec *arg0);
+void Ending_refresh_model_and_step_actor(StgRec *arg0);
 void Ending_init_entry_mode_actor(StgRec *arg0);
 void Ending_start_actor_anim_02_at_3B(StgRec *arg0);
 void func_80101D44(StgRec *arg0);
