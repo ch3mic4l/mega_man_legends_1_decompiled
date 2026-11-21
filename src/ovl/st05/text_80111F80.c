@@ -551,17 +551,10 @@ void func_80112284(StgRec *obj) {
 extern u32 D_80138094;
 void func_8002FEA4(u8 *, s32, s32, s32);
 u8 *func_80031618(void);
-/* Sub-state 2 of the sub-record at +0x328 (D_80131398[2], so StgFn; f09 = 2): the throw. No store of 2 into f09 of this object class exists in the overlay's C or asm, and the set-up St05_init_near_object_with_companion
- * overwrites any creation value with 1, 3 or 4 [A]; it was reached by setting f09 = 2 with gdb on a live object of mode 1 (docs/pc-card-t9.md, T9zf). State 0: state 1, the animation byte +0xAC = 0xA, the sub-record's
- * countdown +4 = 0x3C and +8 = 0, bit 6 of the flags, the heading +0x56 = the heading of the object linked at +0x35C, func_80052528 on the object, and the byte +9 = 0xF in the object linked at +0x36C.
- * State 1 (also the rest of state 0): when the countdown is 0x2B the flags' bit 7 is cleared and the companion (sub-record +0x44) is restarted: mode 0, bytes +3 and +4 = 1, the heading of the near-object
- * entry at sub-record +0x34, its position the vector +0x188 of the object (and the fixed-point words +0x1C..+0x24 from it), func_8002FEA4 with -0x300, -0x400, and the effect 0xE4 at the object. Each frame the
- * countdown steps down; below 0: with bit 6 of the byte +0xF the record D_80138094 names gets the byte +9 = 3, the halfword +0xA = 0, the object's position (+0x14, 8 bytes) and the four words +0x1C..+0x28;
- * a new object (func_80031618: byte +0 = 5, +2 = 0x80, +3 = 0x42, its position the vector +0x180 of the object) is linked at sub-record +0x4C (none free: nothing); with bit 9 of the flags the
- * object is given back (func_80031824); the byte +0xF is cleared and the bits 0 and 1 of the byte +0.
- * The companion link (sub-record +0x44, the word at +0x36C) is 0 when St05_init_near_object_with_companion found the 16-slot pool full (seen on Redux and the PC on the uptown
- * attack, m7-lowram2); the original follows it untested into low RAM, so the PC does too (PS1_P_LOW). */
-void func_80112444(StgRec *obj) {
+/* Starts the throw animation and releases the linked companion when the countdown reaches 0x2B.
+ * On expiry it tries to spawn a follow-up effect and may release the source actor. A full
+ * companion pool leaves a zero link, which the original follows into low RAM (PS1_P_LOW). */
+void Stg_step_companion_throw(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     u16 heading; /* NEEDED: `heading` stays u16: as u32 or s32 it changes 1 differing line */
 

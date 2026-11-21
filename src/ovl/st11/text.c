@@ -216,7 +216,7 @@ extern u32 D_80098844;
 extern u8 D_80109C3C[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
 void func_801007CC(u8 *obj);
-/* Entry 0 of the mode table D_80109C1C: set-up of the stage object the throw makes (st05 func_80112444). Sets mask 0x02 of f00, the draw
+/* Entry 0 of the mode table D_80109C1C: set-up of the stage object the throw makes (st05 Stg_step_companion_throw). Sets mask 0x02 of f00, the draw
  * words and colour 0x4210, clears the work pairs, sets the sub-record flags to 0x10E and f37E to 0x12C, calls func_80036478 on +0x36C and
  * copies byte +0x18 of the type's D_80098844 entry to f6E/fB0/fB2. Kind f03 0..2 picks f09 and animation 0 (kind 1 also clears flags
  * mask 0x100); then func_801007CC. The same function as st05 func_8010A860 (tools/families.py). */
