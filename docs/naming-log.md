@@ -7592,3 +7592,8 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80068CB8` → `Scene_step_takeoff_row_14` (40 B). Takeoff row 0x14 at 0x8009043C starts actor slot 2 at phase 7 with its step byte cleared.
 - `func_80068BC0` → `Scene_step_takeoff_row_12` (36 B). Takeoff row 0x12 at 0x8009042C sets the step byte of actor slot 0 to 2 on entry.
 - `func_80068DA4` → `Scene_idle_takeoff_hook` (8 B). `Scene_step_flutter_takeoff` calls this empty hook when the scene word at +0x14 is 0x4680.
+
+### `game_8001F23C.c`
+
+- `D_80089714` → `Stage_overlay_init_handlers` (124 B, data). The 31 words at 0x80089714 are overlay code addresses indexed by Game_stage in Stage_main_step, including st00 func_80100324 and st18 Stg_install_object_tables. Those two handlers install pointers for the current stage in scratchpad.
+- `D_80089790` → `Stage_overlay_entry_handlers` (124 B, data). The 31 words at 0x80089790 are overlay code addresses indexed by Game_stage in func_8001F3C8. Slots 0, 1 and 0x18 point to their overlays’ Stg_entry_setup routines, which set up the selected entry.

@@ -384,3 +384,5 @@ Scene_step_takeoff_row_0C = 0x800688E4; // type:func
 Scene_step_takeoff_row_14 = 0x80068CB8; // type:func
 Scene_step_takeoff_row_12 = 0x80068BC0; // type:func
 Scene_idle_takeoff_hook = 0x80068DA4; // type:func
+Stage_overlay_init_handlers = 0x80089714;
+Stage_overlay_entry_handlers = 0x80089790;

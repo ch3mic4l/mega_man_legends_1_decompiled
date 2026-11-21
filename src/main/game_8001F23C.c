@@ -55,7 +55,7 @@ extern u8 D_800C1B92[]; /* inside Game_work (+0x82) */
 extern s16 D_800C1B7A[]; /* Game_work's sound_entry (+0x6A) by its own symbol, as func_8001F3C8 reads it */
 extern u16 D_800896D4[]; /* per stage */
 extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
-extern u32 D_80089714[]; /* per stage: PS1 code address of the stage's step */
+extern u32 Stage_overlay_init_handlers[]; /* per stage: PS1 code address of the stage's step */
 void func_8001F740(void);
 void func_80019F94(s32 arg0);
 void func_800177CC(void *first, void *last);
@@ -97,7 +97,7 @@ s32 Stage_main_step(void) {
         Stage_idx_hed_init();
         func_8003AD14();
     }
-    PS1_FN(StepFn, D_80089714[stage])();
+    PS1_FN(StepFn, Stage_overlay_init_handlers[stage])();
     func_8001D928(D_800C1B92[0] & 1);
     w->frames++;
     mode = w->mode;
@@ -115,7 +115,7 @@ s32 Stage_main_step(void) {
 
 extern s8 D_800C356C[]; /* beyond the gp window: an incomplete array only so the NON_MATCHING build links */
 extern u8 D_800C4C48[];
-extern u32 D_80089790[]; /* per stage: PS1 code address of the stage's step */
+extern u32 Stage_overlay_entry_handlers[]; /* per stage: PS1 code address of the stage's step */
 void func_8002EE90(s32 a, s32 b);
 void func_80031AA4(void);
 void Stage_reset_low_work(void);
@@ -146,7 +146,7 @@ s32 func_8001F3C8(void) {
         func_8002EE90(0x3FE, 0x80);
         func_80031AA4();
     }
-    PS1_FN(StepFn, D_80089790[stage])();
+    PS1_FN(StepFn, Stage_overlay_entry_handlers[stage])();
     if (D_800C4C48[0] == 0) {
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 0;
         if (D_800C356C[0] != -1) {
