@@ -6810,12 +6810,12 @@ void Moji_draw_C5_write_count_fee(MojiSlot *slot) {
     Moji_write_number(1, (D_800C1B8D[0] - D_800C1B8C[0]) * 10, ++slot->draw); /* codegen: the step and the argument in one expression; a statement before the call loads the position first (12 lines, 80 B) */
 }
 
-/* Moji_cmd_call_selected (proposed). Pushes the next message selector onto the slot stack and sets its flag.
+/* Pushes the next message selector onto the slot stack and sets its flag.
  * Reloads the selected table entry after the flag helper returns. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: saves the parse position and switches to the script selected by
- * D_80098830 after setting its scene flag. Test: src/pc/functest/func_80057A24.c. */
-s32 func_80057A24(MojiSlot *slot) {
+ * D_80098830 after setting its scene flag. Test: src/pc/functest/Moji_cmd_call_selected.c. */
+s32 Moji_cmd_call_selected(MojiSlot *slot) {
     u16 depth = slot->hC0++;
     /* PS1-layout: the unchecked depth addresses words from +0x4C, including beyond stack2. */
     *PS1_P(s32, PS1_A(slot) + 0x4C + (u32)depth * 4) = (s32)((u32)slot->w6C + 1);
@@ -6824,7 +6824,7 @@ s32 func_80057A24(MojiSlot *slot) {
     return 1;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057A24);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_call_selected);
 #endif
 
 /* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CBA4 that D_80098830 selects. */

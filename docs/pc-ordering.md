@@ -258,7 +258,7 @@ the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_m
   `Load_screen_expand_ring` and `Load_screen_close_ring` above; all three of those also use `D_800991D8`).
 - **Main, link math plus scratch `0x3C`:** `Model_draw_entry_mode1`, `Mesh_draw_indexed_colours`. **Functions that only name scratch `0x3C` / `0x70` without both masks in the scan** (they may link by another form): `Tile_draw`, `Tile_draw_subdivided`,
   `Model_draw_entry_mode0`, `Model_draw_entry_mode2`, `Model_draw_entry_mode3`, `Model_draw_block_bounded`, `Model_draw_jointed_block`, `Model_draw_billboard`, `Mesh_draw_textured`, `Mesh_draw_colour_attributes`,
-  `Mesh_draw_sequential_colours`, `Shadow_draw_queued_quad`, `func_8002D50C`, `func_8002D9A0`, `Model_block_draw`, `func_8002D464`, `func_8002D4B8`, `func_8005BCE4`.
+  `Mesh_draw_sequential_colours`, `Shadow_draw_queued_quad`, `func_8002D50C`, `Effect_draw_queued_squares`, `Model_block_draw`, `func_8002D464`, `func_8002D4B8`, `func_8005BCE4`.
 - **Main, link math through scratch `0x70` only, or with no recognised buffer word:** `Tile_split_quad`, `Model_split_quad`, `Model_split_quad_copy`
   (scratch `0x70`), `func_8003A918`, `StgFx_step_effect` (none).
 - **Overlays (all `INCLUDE_ASM`):** st00 `80100614`; st01 `80100A70`; st02 `8010032C`, `8010469C`, `8010592C`; st05 `80102944`; st09

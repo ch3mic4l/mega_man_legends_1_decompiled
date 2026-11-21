@@ -8,7 +8,7 @@
 #include "snd.h"
 #include "psyq/libsnd.h"
 #include <string.h>
-void func_8001AA8C(u8*);
+void Sound_command_start_sequence(u8*);
 #define ARG 0x120000u
 #define SLOTS 0x98AF8u
 #define CMDS 0x8241Cu
@@ -78,12 +78,12 @@ static void run(unsigned id,unsigned seqbyte,unsigned variant){
  p=ps1ram+SLOTS+slot*8;wh(p,(variant&8)?-1:(s16)(variant%4));p[2]=modes[variant%4];p[3]=priorities[(variant/4)%8];p[4]=(u8)variant;p[5]=variant&2;wh(p+6,(variant&4)?(s16)id:(s16)(id+1));wh(ps1ram+FADE,23);
  for(i=0;i<PC_SND_COUNT;i++)expected[i]=*pc_snd_record((PcSndFn)i);
  for(i=0;i<6;i++){memcpy(want+regions[i][0],ps1ram+regions[i][0],regions[i][1]);}oracle();
- func_8001AA8C(ps1ram+ARG);
+ Sound_command_start_sequence(ps1ram+ARG);
  for(i=0;i<6;i++)FT_CHECK(memcmp(ps1ram+regions[i][0],want+regions[i][0],regions[i][1])==0);
  for(i=0;i<PC_SND_COUNT;i++)FT_CHECK(memcmp(pc_snd_record((PcSndFn)i),&expected[i],sizeof(expected[i]))==0);
  for(i=0;i<4;i++){FT_CHECK(pc_snd_seq_open(i)==opened[i]);FT_CHECK(pc_snd_seq_playing(i,0)==(opened[i]&&((playing[i]&1)!=0)));FT_CHECK(pc_snd_seq_playing(i,2)==(opened[i]&&((playing[i]&4)!=0)));}
 }
-void functest_func_8001AA8C(void){
+void functest_Sound_command_start_sequence(void){
  unsigned id,b,v;
  for(id=0;id<16;id++)for(b=0;b<256;b++)for(v=0;v<64;v++)run(id,b,v);
  /* New native APIs: allocation exhaustion, invalid bank, pause and close. */
