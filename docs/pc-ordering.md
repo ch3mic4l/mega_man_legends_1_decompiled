@@ -83,21 +83,21 @@ Library functions are linked objects, not game code; every game function named h
 |---|---|---|---|---|---|---|---|
 | **Small OT** in the display state | `D_80098934` + `0x70` (`0x800C0CB8`, `0x800C0D48`) | 8 | reverse | double (two states of `0x90` bytes at `0x800C0C48`, `0x800C0CD8`; index = scratch byte `0x1F800000`) | `func_80011C90` each frame | `DrawOTag(db + 0x8C)` (the head, entry 7: `0x800C0D64`, `0x800C0CD4`); `AddPrim` links into entries 1, 2, 6, 7 (table above), open-coded math into every entry but 5 | [M][S] |
 | **Big OT** | `0x800A4D40` + idx x `0x4000` (to `0x800ACD40`, `.bss`) | 4096 | reverse | double | `func_80011C90` (`ClearOTagR(base, 4096)`), base also kept in scratch `0x1F80003C` | never drawn directly: its head is linked into small-OT entry 4 by open-coded math (`Title_update_scene_frame`, `func_80015DB4`); `AddPrim` also links into its entry 132 (`Title_draw_backdrop`); other tables are spliced into it (next row) | [M][S] |
-| **512-entry OTs** (4) | `0x8009BF88` and `0x8009AE48` (idx 0), `0x8009C788` and `0x8009B648` (idx 1), `0x800` bytes each | 512 | reverse | double | `func_80011C90` | spliced into the big OT by `func_80027F78`, filled by `func_80027BE0`/`func_80027D94` (flow below) | [S]; **absent from the drawn chain in the measured run** [M] |
+| **512-entry OTs** (4) | `0x8009BF88` and `0x8009AE48` (idx 0), `0x8009C788` and `0x8009B648` (idx 1), `0x800` bytes each | 512 | reverse | double | `func_80011C90` | spliced into the big OT by `Player_draw_prepare`, filled by `Mesh_draw_gouraud_tris`/`Mesh_draw_gouraud_quads` (flow below) | [S]; **absent from the drawn chain in the measured run** [M] |
 | Small OT 8 entries, LOGO | `D_8005B5A8` (`.bss`, two states of `0x90` = `0x120`) | 8 | forward (`ClearOTag(buf + 0x70, 8)`) | double | `Logo_main`, `Logo_buf_reset` | `DrawOTag(buf + 0x70)`; LOGO links its polygons into entry 0 | [S] |
 
-**Consumer flow of the 512-entry OTs ([S]).** `func_80027678` (a per-frame routine that also reads `VSync` around five other
+**Consumer flow of the 512-entry OTs ([S]).** `Actor_draw_all` (a per-frame routine that also reads `VSync` around five other
 routines, apparently a timing harness) does nothing if `D_80098824` (a four-byte word of main's data) is non-zero. Otherwise, for two work records (`Player_work`,
 `0x800B51B0`, and the record at `0x800B57A4`, `0x5F4` bytes after it), when `(byte +0) & (byte +6) & 2` it calls
-`func_80027F78(record, table)` with table = `0x8009BF88` (record 1) or `0x8009AE48` (record 2) + (scratch byte << 11), and if that
+`Player_draw_prepare(record, table)` with table = `0x8009BF88` (record 1) or `0x8009AE48` (record 2) + (scratch byte << 11), and if that
 returns non-zero `func_8002786C(record, table)`.
 
-- `func_80027F78` runs the record's position through the GTE with the scratchpad matrix (`0x1F800008`), derives a depth, and returns 0
+- `Player_draw_prepare` runs the record's position through the GTE with the scratchpad matrix (`0x1F800008`), derives a depth, and returns 0
   if it is beyond the limit in scratch `0x1F800006`. Otherwise it stores the depth base in the gp-relative word at gp + `0xCEC`
   (`3308(gp)`) and **splices the table into the big OT**: for a run of entries it re-points big-OT entry (`0x800A4D40` + (scratch byte
   << 14) + 4k) at the table's entry and gives the table entry the big-OT entry's old link (open-coded `0x00FFFFFF`/`0xFF000000` math).
-- `func_8002786C(record, table)` walks the record's model lists and, per list, calls `func_80027BE0` (tag length 7; a count byte at
-  +0 and the block pointer at +4 of the list entry) and `func_80027D94` (tag length 9; count at +1, pointer at +8) with `a1 = table`.
+- `func_8002786C(record, table)` walks the record's model lists and, per list, calls `Mesh_draw_gouraud_tris` (tag length 7; a count byte at
+  +0 and the block pointer at +4 of the list entry) and `Mesh_draw_gouraud_quads` (tag length 9; count at +1, pointer at +8) with `a1 = table`.
   Each polygon is one record of the block: `0x44` bytes (two `0x20`-byte primitive slots, one per double-buffer index, and a 4-byte
   vertex-index word) or `0x54` bytes (two `0x28` slots and the word). The function builds the primitive in the slot of the current
   index and links it into **table entry (depth - 3308(gp))** by open-coded math. So these primitives live in the object's own data,
@@ -105,8 +105,8 @@ returns non-zero `func_8002786C(record, table)`.
 
 Conditional linkage: the splice and the fills happen only when the guard on the record's flag bytes holds and the depth is in range.
 In the measured run no OT tag lay in the four tables and no primitive lay in a model block: they are **absent from the drawn
-chains** [M, this run only]. Whether the `D_80098824` guard held, whether `func_80027678` and its callees ran at all, and whether
-`func_80027F78` rejected the object on depth after the guard passed is **unknown**: the probe samples neither the guard word nor
+chains** [M, this run only]. Whether the `D_80098824` guard held, whether `Actor_draw_all` and its callees ran at all, and whether
+`Player_draw_prepare` rejected the object on depth after the guard passed is **unknown**: the probe samples neither the guard word nor
 these function entries. Whether any stage or state uses the path is open. A native replacement must keep
 the four tables (`0x2000` bytes) and the model-block primitives `ps1ram`-backed while this path exists.
 
@@ -150,7 +150,7 @@ Static and per-object primitives (not in the frame buffers). The probe's `static
 | `D_80098178` (`0x20`) | two, 3 words at +0 and +`0x10` (16-byte rectangles [A]) | same frames as `D_80098160` (`0x80098178`/`0x80098188`: 28 each in LIVE, 56 frames together) | `Load_screen_step_grey_overlay` only (the only function that names its address) | [M][S] |
 | `D_80098A10` (`0x18`) and `D_80098A28` (`0x20` by use; the ELF symbol is 4 bytes) | two draw-mode packets (+0, +`0xC`) and two 3-word primitives (+0, +`0x10`) | MENU (150 of 255 frames), STAGE (9 of 23), LIVE (149 of 594): per buffer slot 76/74, 4/5 and 75/74 (`0x80098A10`/`0x80098A1C`; `0x80098A28`/`0x80098A38` the same) | `Boot_init_task`, `func_80017B24`, `func_80017C30` | [M][S] |
 | `D_800991D8` (`0x900`, ELF extent) | two banks of 32 records of `0x24` bytes (tag length 8), bank stride `0x480`, bank = the scratch byte `0x1F800000` | **not seen**: no primitive of it in any drawn chain of the measured run | `Load_screen_expand_ring` and `Load_screen_close_ring` (initialise the 2 x 32 records and link the selected bank into small-OT entry 2); `func_80019210` (the first two records of each bank) | [S]; not-drawn [M] |
-| model polygon blocks (512-OT path) | 2 slots per record: `0x20` bytes (tag length 7) or `0x28` (length 9), record stride `0x44` / `0x54` | **not seen** in the measured run | `func_80027BE0`, `func_80027D94` | [S] |
+| model polygon blocks (512-OT path) | 2 slots per record: `0x20` bytes (tag length 7) or `0x28` (length 9), record stride `0x44` / `0x54` | **not seen** in the measured run | `Mesh_draw_gouraud_tris`, `Mesh_draw_gouraud_quads` | [S] |
 
 The counts above are *chain encounters* (the probe's `static` lines: one per primitive per chain walk), so a packet pair that is
 selected by the buffer index is met in disjoint frames and its two addresses add up; each frame is counted once. The remaining
@@ -251,8 +251,8 @@ the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_m
   `func_80017B24`, `func_80018534`, `Load_screen_expand_ring`, `Load_screen_close_ring`, `Debug_draw_text`, `func_80023144`, `Effect_draw_radial_mesh`,
   `func_80053B40`, `Moji_draw_window_background`, `func_8005B5D8`, `func_8005D298`, `func_8005D39C`, `Map_view_draw_cells`, `Map_backdrop_draw`,
   `func_80061A2C`, `func_80061C50`, `func_80061E0C`, `func_80062118`, `func_80062368`, `func_800640F0`, `Fx_grid_draw`, `Scene_draw_color_overlay`.
-- **Main, 512-entry-OT path:** `func_80027F78` (the splice into the big OT: GTE with the scratch matrix, no `0x3C`/`0x70`),
-  `func_80027BE0`, `func_80027D94` (per-polygon link into the table passed in `a1`); `func_8002786C` and `func_80027678` call
+- **Main, 512-entry-OT path:** `Player_draw_prepare` (the splice into the big OT: GTE with the scratch matrix, no `0x3C`/`0x70`),
+  `Mesh_draw_gouraud_tris`, `Mesh_draw_gouraud_quads` (per-polygon link into the table passed in `a1`); `func_8002786C` and `Actor_draw_all` call
   them (flow above).
 - **Main, static packets:** `func_80019210`, `Load_screen_step_grey_overlay` (consumers of `D_80098160`; `Load_screen_step_grey_overlay` also of `D_80098178`; with
   `Load_screen_expand_ring` and `Load_screen_close_ring` above; all three of those also use `D_800991D8`).
@@ -274,8 +274,8 @@ the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_m
 ### Open questions
 
 1. Prim use in mode 1 and with SUPPORT resident (the pause menu was not reached), other stages, and SHL states: [A] only.
-2. Whether the 512-entry-OT path (`func_80027678`) is ever taken: its guard (`D_80098824`, flag bits of the two records), the
-   states that set it, and the depth test in `func_80027F78`; its tables and blocks are absent from the drawn chains of the
+2. Whether the 512-entry-OT path (`Actor_draw_all`) is ever taken: its guard (`D_80098824`, flag bits of the two records), the
+   states that set it, and the depth test in `Player_draw_prepare`; its tables and blocks are absent from the drawn chains of the
    measured frames, but nothing sampled the guard or these functions, so whether it ran is unknown.
 3. Which subsystem owns which small-OT slot; why slot 0 always links to the library terminator and slots 1/2 sometimes to the prim buffer.
 4. The `0x801F8000`..`0x801FFF80` work area at the top of RAM.

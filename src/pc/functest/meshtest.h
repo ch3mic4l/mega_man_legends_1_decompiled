@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, GTE command words, scratchpad offsets and masks of the asm.
- * Shared by the equivalence tests of the mesh drawing functions of src/main/game_8001F23C.c: func_80027BE0 (triangles), func_80027D94 (quads) and
+ * Shared by the equivalence tests of the mesh drawing functions of src/main/game_8001F23C.c: Mesh_draw_gouraud_tris (triangles), Mesh_draw_gouraud_quads (quads) and
  * func_8002786C (their caller). The model below is the asm of the two callees, instruction by instruction, over `ps1ram` and the GTE register interface
- * (the same `pc_gte_*` calls the game's compiled code reaches through include/gte.h), read from func_80027BE0.s / func_80027D94.s of the matching build's split. */
+ * (the same `pc_gte_*` calls the game's compiled code reaches through include/gte.h), read from Mesh_draw_gouraud_tris.s / Mesh_draw_gouraud_quads.s of the matching build's split. */
 #ifndef MESHTEST_H
 #define MESHTEST_H
 
@@ -165,7 +165,7 @@ static inline int mt_ot_ok(s32 idx) {
     return idx >= -0x100 && idx < (s32)((MT_OTR_LEN - 0x400u) / 4u);
 }
 
-/* func_80027BE0 (kind 3: records of 0x44, count at +0, list at +4, prims 0x20 apart, length 7, colour as is) and func_80027D94 (kind 4: records of 0x54,
+/* Mesh_draw_gouraud_tris (kind 3: records of 0x44, count at +0, list at +4, prims 0x20 apart, length 7, colour as is) and Mesh_draw_gouraud_quads (kind 4: records of 0x54,
  * count at +1, list at +8, prims 0x28 apart, a fourth vertex by RTPS, AVSZ4, length 9, colour | 0x08000000), from the asm. a0 = the mesh's address, a2 = the
  * address of the word holding the vertex table's address, a1 = `ot`; the stack words are locals. */
 static inline void mt_model(int kind, u32 a0, u32 a1, u32 a2, MtPath *pth) {
@@ -638,7 +638,7 @@ static inline int mt_expect(int kind, const MtFx *x, const MtImg *before, MtImg 
     return mt_spec_gte(kind, x, before, want->gte);
 }
 
-typedef void MtFn(MeshHdr *mesh, u32 *ot, u32 *verts); /* the type of func_80027BE0 / func_80027D94 */
+typedef void MtFn(MeshHdr *mesh, u32 *ot, u32 *verts); /* the type of Mesh_draw_gouraud_tris / Mesh_draw_gouraud_quads */
 
 /* run the model on the live state, restore, run the C, compare; `want` (if not NULL) is the literal expectation of the memory image */
 static inline int mt_run(int kind, MtFn *fn, const char *what, const MtImg *want, MtPath *pth, MtCounts *ct) {

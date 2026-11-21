@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic pool flags, stage values and timer responses.
- * Model: main/game_800203A8/func_80028DE0.s. Word-wide early gate, both
+ * Model: main/game_800203A8/Model_draw_jointed_pools.s. Word-wide early gate, both
  * descending pools, both flag tests/routes per pool, loop ends and timer
  * differences. Every call and final result compare the entire RAM image. */
 #include "functest.h"
@@ -7,7 +7,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void func_80028DE0(void);
+void Model_draw_jointed_pools(void);
 extern s32 (*ft_scene_vsync)(s32);
 static u8 saved[PS1_RAM_SIZE],expected[PS1_RAM_SIZE];
 typedef struct{unsigned sync,off;}Event;
@@ -31,7 +31,7 @@ static long long draw(int kind,long long a,long long b,long long c){
     return 0;
 }
 static void event(unsigned sync,unsigned off){events[count++]=(Event){sync,off};}
-void functest_func_80028DE0(void){
+void functest_Model_draw_jointed_pools(void){
     static const u32 gates[]={0,1,0x100,0xFFFFFFFFu};
     static const u8 stages[]={0,0x17,0x80,0xFF},flags[]={0,2,0x80,0x82,0xFF};
     static const u32 clocks[][4]={{0,1,0xFFFF,0x10001},{0xFFFFFFF0u,0x20,0xFFFF8000u,0x7FFF}};
@@ -51,7 +51,7 @@ void functest_func_80028DE0(void){
             for(i=16;i>0;i--){unsigned off=0x9F108+(i-1)*0x3C0;if(expected[off]&expected[off+6]&2)event(0,off);}
             event(1,0);
         }
-        memcpy(ps1ram,expected,PS1_RAM_SIZE);func_80028DE0();
+        memcpy(ps1ram,expected,PS1_RAM_SIZE);Model_draw_jointed_pools();
         FT_CHECK(cursor==count && sync_count==(gates[g]==0?4u:0u));FT_CHECK(memcmp(ps1ram,expected,PS1_RAM_SIZE)==0);
     }
     ft_gen_hook=oldgen;ft_hook_solsw105=oldprivate;ft_scene_vsync=oldsync;memcpy(ps1ram,saved,PS1_RAM_SIZE);

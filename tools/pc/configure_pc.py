@@ -169,7 +169,7 @@ FUNCTEST_DOUBLES = [
                     # Player draw/timing sequence; same-object doubles forward outside its fixture.
                     ("src/main/game_800203A8.c", "Tile_draw", "real"),
                     ("src/main/game_800203A8.c", "Tile_draw_subdivided", "real"), # func_800221E0's callee: src/pc/functest/func_800221E0.c logs its calls
-                    ("src/main/game_800203A8.c", "func_80027F78", "real"),
+                    ("src/main/game_800203A8.c", "Player_draw_prepare", "real"),
                     ("src/main/game_800203A8.c", "func_8002786C", "real"),
                     ("src/main/game_800203A8.c", "Actor_draw_pools_10C", "real"),
                     ("src/main/game_800203A8.c", "Actor_draw_pool_48", "real"),
@@ -271,7 +271,7 @@ FUNCTEST_DOUBLES = [
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
 # the callees pc_functest replaces by `ld --wrap` besides the three lists below (the rule of `linkfunctest` links them all; see the comment there for who uses which)
-FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SpuSetEnv", "SsStart", "CdSyncCallback", "CdReadyCallback", "CdReset", "CdPosToInt", "Nearobj_pick_nearest", "VSync", "func_8002CB18", "func_8002D50C", "pc_gte_cmd", "Game_format_play_time", "Player_step_input", "Actor_pools_update_distances", "Hud_step", "func_80051BE4", "Player_records_update", "Camera_scene_step", "Nearobj_collide_pairs", "func_80037F60", "func_8005DCB4", "Scene_draw_step", "func_80023144", "func_80027678", "Title_step_scene_objects", "func_80038370", "func_80028DE0", "func_80048D08", "func_80030968", "StgFx_spray", "func_8004920C", "func_80049C54", "func_80030628", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
+FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SpuSetEnv", "SsStart", "CdSyncCallback", "CdReadyCallback", "CdReset", "CdPosToInt", "Nearobj_pick_nearest", "VSync", "func_8002CB18", "func_8002D50C", "pc_gte_cmd", "Game_format_play_time", "Player_step_input", "Actor_pools_update_distances", "Hud_step", "func_80051BE4", "Player_records_update", "Camera_scene_step", "Nearobj_collide_pairs", "func_80037F60", "func_8005DCB4", "Scene_draw_step", "func_80023144", "Actor_draw_all", "Title_step_scene_objects", "func_80038370", "Model_draw_jointed_pools", "func_80048D08", "func_80030968", "StgFx_spray", "func_8004920C", "func_80049C54", "func_80030628", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
                         "func_800371A0", "func_8005DC10", "func_8001E4C4", "func_8002FEA4", "func_8001A050", "func_80031518", "func_80031418", "Offset_rotate_y",
                         # func_8002CA10's height probe (game_8002C794.c calls game_800485E4.c: cross-object; src/pc/functest/func_8002CA10.c)
                         "func_80048EA4",

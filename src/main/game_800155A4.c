@@ -400,9 +400,9 @@ void func_80037F60(void);
 void func_8005DCB4(void);
 void Scene_draw_step(void);
 void func_80023144(void);
-void func_80027678(void);
+void Actor_draw_all(void);
 void func_800175FC(void);
-void func_80028DE0(void);
+void Model_draw_jointed_pools(void);
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x4000 bytes each, one per buffer */
 extern u32 D_80098934[]; /* address of the current display buffer (its ordering table slots start at +0x70) */
 
@@ -434,9 +434,9 @@ void Game_step_frame(void) {
     func_8005DCB4();
     Scene_draw_step();
     func_80023144();
-    func_80027678();
+    Actor_draw_all();
     func_800175FC();
-    func_80028DE0();
+    Model_draw_jointed_pools();
     buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     display = PS1_P(GameDB, D_80098934[0]);
     addPrims(&display->ot[4], (D_800A4D40 + buffer_index * 0x1000 + 0x1000) - 1,

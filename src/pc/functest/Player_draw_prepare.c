@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, scratchpad offsets, ordering-table indices, colours and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `func_80027F78` (src/main/game_800203A8.c): projects a player record's vertex, derives the fog byte and the depth
+/* Equivalence test of the FUNCTIONAL `Player_draw_prepare` (src/main/game_800203A8.c): projects a player record's vertex, derives the fog byte and the depth
  * colour, and hooks a small ordering table (0x200 words, the argument `ot`) into the current buffer of the big one (D_800A4D40, 0x1000 words a buffer). Stage
  * rung of `build/pc/fncov/default.json` (the stop after func_80019C20's row of the survey). The callees run for real: func_8005EBC4 and func_8005EBD4 (C:
  * two halfword reads) and the GTE (`src/pc/gte`, tested by its own programs; the model below runs the same commands through the same register interface).
- * The expectation comes from the original asm, read instruction by instruction (func_80027F78.s of the matching build's split), P the record (a byte pointer),
+ * The expectation comes from the original asm, read instruction by instruction (Player_draw_prepare.s of the matching build's split), P the record (a byte pointer),
  * S the scratchpad, B the base of the current big table (D_800A4D40 + (byte S+0 << 14)):
  *
  *   - the vertex (the halfwords P+0x3A8, +0x3AA, +0x3AC, the fourth lane zero) goes through the GTE after the control registers 0..7 are loaded from the words S+8..S+0x24
@@ -36,7 +36,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_80027F78(u8 *pl, u32 *ot);
+s32 Player_draw_prepare(u8 *pl, u32 *ot);
 
 #define PL 0x00124000u
 #define PL_LEN 0x400u
@@ -136,8 +136,8 @@ typedef struct {
 static s32 model(Path *pth) {
     u8 *pl = ps1ram + PL;
     u32 s1 = PS1_KSEG0_BASE + OT;
-    u32 vxy = (u32)(rd16u(pl + 0x3A8) | (rd16u(pl + 0x3AA) << 16));
-    u32 vz = rd16u(pl + 0x3AC);
+    u32 vxy = (u32)(rd16u(pl + 0x3A8) | (rd16u(pl + 0x3AA) << 16)); /* PS1-layout */
+    u32 vz = rd16u(pl + 0x3AC); /* PS1-layout */
     s32 z, t0, t1, t2, t6, j, r0 = 0, r1 = 0;
     u32 buf, a3, bigbase;
     int i;
@@ -159,7 +159,7 @@ static s32 model(Path *pth) {
             if (r0 != 0) {
                 s32 c = (s16)rd16u(ps1ram + TAB_SIN + ((rd16u(g_scratch + 2) & 0x1F) << 2));
 
-                c = (c << 16 >> 22) + 0xBF;
+                c = ((s32)((u32)c << 16) >> 22) + 0xBF;
                 wr32(g_scratch, 0xE4, ((u32)c << 8) | 0x24000000u | (u32)c | ((u32)c << 16));
                 pth->colour_r0++;
             }
@@ -471,7 +471,7 @@ static void check_row(const Fx *x, const Img *before, const Img *after, const ch
         (void)newpos;
     }
     if (!ok) {
-        fprintf(stderr, "func_80027F78 fixture \"%s\" (%s): %s\n", x->name, tag, why);
+        fprintf(stderr, "Player_draw_prepare fixture \"%s\" (%s): %s\n", x->name, tag, why);
         fx_fail++;
     }
     FT_CHECK(ok);
@@ -530,12 +530,12 @@ static void run_checked(const Fx *x, const char *what, int fixture) {
     via_model.ret = model(&pth);
     grab(&via_model);
     put(&before);
-    via_c.ret = func_80027F78(ps1ram + PL, (u32 *)(ps1ram + OT));
+    via_c.ret = Player_draw_prepare(ps1ram + PL, (u32 *)(ps1ram + OT));
     grab(&via_c);
     d = diff_img(&via_c, &via_model);
     ok = d == NULL && via_c.ret == via_model.ret;
     if (!ok)
-        fprintf(stderr, "func_80027F78 %s: result %d model %d; %s differs\n", what, via_c.ret, via_model.ret, d != NULL ? d : "nothing");
+        fprintf(stderr, "Player_draw_prepare %s: result %d model %d; %s differs\n", what, via_c.ret, via_model.ret, d != NULL ? d : "nothing");
     FT_CHECK(ok);
     if (fixture) {
         check_row(x, &before, &via_model, "asm model");
@@ -605,7 +605,7 @@ static void run_case(int mode) {
     }
 }
 
-void functest_func_80027F78(void) {
+void functest_Player_draw_prepare(void) {
     int i;
     static Img saved;
 

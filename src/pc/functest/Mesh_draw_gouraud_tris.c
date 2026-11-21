@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, screen words, depths and masks of the truth table. */
-/* Equivalence test of the FUNCTIONAL `func_80027BE0` (src/main/game_800203A8.c): queues the Gouraud triangles of one mesh (a header of counts and three addresses, a
+/* Equivalence test of the FUNCTIONAL `Mesh_draw_gouraud_tris` (src/main/game_800203A8.c): queues the Gouraud triangles of one mesh (a header of counts and three addresses, a
  * list of 0x44-byte records, a vertex table of 8-byte entries) into an ordering table. Stage rung of `build/pc/fncov/default.json`, the callee of `func_8002786C`.
  * The GTE is the PC's (`src/pc/gte`, tested by its own programs); the asm model and the C run the same commands through the same register interface.
  *
- * The expectation comes from the original asm, read instruction by instruction (func_80027BE0.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Mesh_draw_gouraud_tris.s of the matching build's split):
  *   - the header's byte +0 is the count n, the word +4 the address of the record list L, the word at the third argument the vertex table V; a record is two
  *     primitives of 0x20 bytes (one per buffer, scratchpad byte 0 selects) then the index word (+0x40): bytes 0, 1 and 2 index V (8 bytes an entry), byte 3 is not used;
  *   - before the count is looked at, the first record's three vertices go through RTPT (also for a count of 0: the list address 0 reads low RAM on the console);
@@ -64,17 +64,17 @@ static const MtFx fixtures[] = {
              {.idx = 0x00020100, .drawn = 1, .xy = {0, 0x00000100, 0x01000000}, .otz = 0x300}}},
 };
 
-void functest_func_80027BE0(void) {
+void functest_Mesh_draw_gouraud_tris(void) {
     static MtImg saved;
     static MtCounts ct;
     unsigned i;
 
     mt_grab(&saved);
     for (i = 0; i < sizeof(fixtures) / sizeof(fixtures[0]); i++)
-        mt_fixture(3, func_80027BE0, fixtures[i].name, &fixtures[i]);
+        mt_fixture(3, Mesh_draw_gouraud_tris, fixtures[i].name, &fixtures[i]);
     FT_CHECK(mt_fx_fail == 0);
     for (i = 0; i < 3000; i++)
-        mt_random(3, func_80027BE0, &ct);
+        mt_random(3, Mesh_draw_gouraud_tris, &ct);
     FT_CHECK(ct.drawn > 1000 && ct.back > 1000 && ct.n0 > 200 && ct.list0 > 50 && ct.buf1 > 800 && ct.rec > 5000);
     FT_CHECK(ct.oob_skipped < 300);
     mt_put(&saved);

@@ -3371,13 +3371,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Effect_draw_radial_mesh);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: src/pc/functest/func_80027678.c models the assembly calls and RAM.
+/* FUNCTIONAL: src/pc/functest/Actor_draw_all.c models the assembly calls and RAM.
  * m7-retry10d: 43 -> 33 differing lines, 500 / 500 B, with the frame slot shared with its siblings. What is left is the
  * timer address: the original loads D_800D9BE4 as a constant (lui/ori), which only a memmap.h constant would give (question). */
 extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
 extern u32 D_8009BF88[], D_8009AE48[]; /* ordering tables, two buffers of 0x800 bytes each */
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
-s32 func_80027F78(u8 *pl, u32 *ot);
+s32 Player_draw_prepare(u8 *pl, u32 *ot);
 void func_8002CB18(void);
 void func_8002D50C(void);
 void Actor_draw_pools_10C(void);
@@ -3385,11 +3385,11 @@ void Actor_draw_pool_48(void);
 void Actor_draw_pool_50(void);
 
 /* Unless D_80098824 is set: for each of the two players' records whose flag byte (+0) and mask byte (+6) both have bit 1 set, calls
- * func_80027F78 with the record and the ordering table of the current buffer (scratchpad byte 0 selects the 0x800-byte half of D_8009BF88 /
+ * Player_draw_prepare with the record and the ordering table of the current buffer (scratchpad byte 0 selects the 0x800-byte half of D_8009BF88 /
  * D_8009AE48) and, when it returns nonzero, func_8002786C with the record and the freshly selected ordering table. Then runs the five step routines Actor_draw_pools_10C, Actor_draw_pool_48,
  * Actor_draw_pool_50, func_8002CB18 and func_8002D50C, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
  * BF8, BEC and BE8; D_800D9BE4 holds the last reading. */
-void func_80027678(void) {
+void Actor_draw_all(void) {
     PL_WORK *pl;
     /* unused frame slot shared with the sibling functions func_80024E94, func_80015428 and func_80017ED0 (their asm): the same 40 B frame,
      * unused local area sp+16..23 */
@@ -3400,13 +3400,13 @@ void func_80027678(void) {
     }
     pl = (PL_WORK *)D_800B51B0;
     if (((s8)pl->f00 & pl->f06 & 2) != 0) {
-        if (func_80027F78((u8 *)pl, D_8009BF88 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
+        if (Player_draw_prepare((u8 *)pl, D_8009BF88 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
             func_8002786C((u8 *)pl, D_8009BF88 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
         }
     }
     pl = (PL_WORK *)D_800B57A4;
     if (((s8)pl->f00 & pl->f06 & 2) != 0) {
-        if (func_80027F78((u8 *)pl, D_8009AE48 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
+        if (Player_draw_prepare((u8 *)pl, D_8009AE48 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
             func_8002786C((u8 *)pl, D_8009AE48 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
         }
     }
@@ -3427,12 +3427,12 @@ void func_80027678(void) {
     D_800D9BE8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027678);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Actor_draw_all);
 #endif
 
-extern s32 D_80098550; /* the ordering-table index bias (func_80027F78 sets it) */
+extern s32 D_80098550; /* the ordering-table index bias (Player_draw_prepare sets it) */
 #ifdef NON_MATCHING
-/* Shared by the mesh drawing functions func_80027BE0 and func_80027D94 and their caller func_8002786C (below). */
+/* Shared by the mesh drawing functions Mesh_draw_gouraud_tris and Mesh_draw_gouraud_quads and their caller func_8002786C (below). */
 PS1_LAYOUT(SVECTOR, 8);
 
 #endif
@@ -3450,7 +3450,7 @@ PS1_LAYOUT(MATRIX, 32);
  * at scratchpad 0xE8 is set to the primitive-buffer address D_800898EC[row * 5 + k]; then for each of the D_80089928[row * 5 + k] parts, taking the next
  * index i of D_80089938 (one counter across the groups): the matrix at scratchpad 0xC0 is the product of the matrix at scratchpad 0x08 (the parent) with
  * the part's matrix i, its translation the parent's translation plus the parent's rotation applied to the part's short vector i; both become the GTE's
- * rotation and translation, then func_80027BE0 and func_80027D94 get the primitive at the word 0xE8 (an address; the vertex table pointer is the word at
+ * rotation and translation, then Mesh_draw_gouraud_tris and Mesh_draw_gouraud_quads get the primitive at the word 0xE8 (an address; the vertex table pointer is the word at
  * its +0xC), and the word advances by 0x10. */
 #define PAR ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0x08))) /* the parent's matrix */
 #define OUT ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0))) /* the part's matrix */
@@ -3496,8 +3496,8 @@ void func_8002786C(u8 *pl, u32 *ot) {
             gte_ctc2_rt(OUT);
             gte_ctc2_tr(OUT);
             j++;
-            func_80027BE0(PS1_P(MeshHdr, CUR), ot, &PS1_P(MeshHdr, CUR)->verts);
-            func_80027D94(PS1_P(MeshHdr, CUR), ot, &PS1_P(MeshHdr, CUR)->verts);
+            Mesh_draw_gouraud_tris(PS1_P(MeshHdr, CUR), ot, &PS1_P(MeshHdr, CUR)->verts);
+            Mesh_draw_gouraud_quads(PS1_P(MeshHdr, CUR), ot, &PS1_P(MeshHdr, CUR)->verts);
             CUR += 0x10;
         }
     }
@@ -3525,7 +3525,7 @@ void func_8002786C(u8 *pl, u32 *ot) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 49 differing lines, 416 / 436 B (the original walks the index word and the primitive as two cursors of one record stride, copies mesh to t1
  * in the prologue, recomputes &t[1] in the loop and loads the bias again after the tag store; register allocation follows); equivalence test:
- * src/pc/functest/func_80027BE0.c. */
+ * src/pc/functest/Mesh_draw_gouraud_tris.c. */
 /* the same with the index word's bytes masked in place (m2: the mask of byte 2) */
 #define MESH_RTPT3M(vt, w, m2) \
     do { \
@@ -3547,7 +3547,7 @@ void func_8002786C(u8 *pl, u32 *ot) {
  * RTPT (the first record's before the count is looked at); a triangle whose NCLIP result is positive gets its three screen points stored, its second colour
  * word's bits 16 to 18 replaced by the fog word (scratchpad 0xE0), the average depth (AVSZ3) minus D_80098550 as the index into `ot`, the length 7 and the
  * old entry's word in the tag, becomes the entry, and its first colour word is the colour word at scratchpad 0xE4. */
-void func_80027BE0(MeshHdr *mesh, u32 *ot, u32 *verts) {
+void Mesh_draw_gouraud_tris(MeshHdr *mesh, u32 *ot, u32 *verts) {
     MeshTriRec *rec = PS1_KUSEG_P(MeshTriRec, mesh->tris);
     s32 n = mesh->ntri;
     s32 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
@@ -3608,16 +3608,16 @@ void func_80027BE0(MeshHdr *mesh, u32 *ot, u32 *verts) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027BE0);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_gouraud_tris);
 #endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 31 differing lines, 464 / 484 B (the original walks the index word and the primitive as two cursors of one record stride, copies mesh to t0
- * in the prologue and loads the bias again after the tag store); equivalence test: src/pc/functest/func_80027D94.c. */
-/* As func_80027BE0 for the mesh's Gouraud quads (the list at +8, the count at +1): the fourth vertex (byte 3 of the index word) goes through RTPS after the
+ * in the prologue and loads the bias again after the tag store); equivalence test: src/pc/functest/Mesh_draw_gouraud_quads.c. */
+/* As Mesh_draw_gouraud_tris for the mesh's Gouraud quads (the list at +8, the count at +1): the fourth vertex (byte 3 of the index word) goes through RTPS after the
  * first three, its screen point is stored too, the depth is AVSZ4 and the length 9; the first colour word is the colour word at scratchpad 0xE4 with 0x08000000
  * or'ed in (the quad code). */
-void func_80027D94(MeshHdr *mesh, u32 *ot, u32 *verts) {
+void Mesh_draw_gouraud_quads(MeshHdr *mesh, u32 *ot, u32 *verts) {
     MeshQuadRec *rec = PS1_KUSEG_P(MeshQuadRec, mesh->quads);
     s32 n = mesh->nquad;
     s32 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
@@ -3682,7 +3682,7 @@ void func_80027D94(MeshHdr *mesh, u32 *ot, u32 *verts) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027D94);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_gouraud_quads);
 #endif
 
 #ifdef NON_MATCHING
@@ -3702,7 +3702,7 @@ s32 func_8005EBC4(void);
  * `ot`), t0 = z - 0x100 stored in D_80098550; D_80098554 is cleared; the result is 1. Not matched (docs/hard.md): 118 differing lines (m7-mainuntried3, from 176;
  * the gte_ctc2_rt / _tr, gte_ldv0 and gte_mfc2_sz3q sequences fix the head), 864 bytes against 932; the original is handwritten (named temporaries,
  * the scratchpad base held across the whole body, t0 spilled to the stack). */
-s32 func_80027F78(u8 *pl, u32 *ot) {
+s32 Player_draw_prepare(u8 *pl, u32 *ot) {
     u16 v[4];
     u32 *m = MEMMAP_PTR(SCRATCHPAD(0x08));
     u32 *big;
@@ -3764,7 +3764,7 @@ s32 func_80027F78(u8 *pl, u32 *ot) {
     return 1;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027F78);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Player_draw_prepare);
 #endif
 
 extern u8 D_800C0DC0[]; /* a 32-entry byte table (outside the gp window) */
@@ -3780,7 +3780,7 @@ typedef struct {
 } JointOfs;
 PS1_LAYOUT(JointOfs, 0x1E8);
 
-/* The stage-0x17 twin of Model_draw_jointed (func_80028DE0 picks it there; the record layout is the same, see the comment at Model_draw_jointed): the
+/* The stage-0x17 twin of Model_draw_jointed (Model_draw_jointed_pools picks it there; the record layout is the same, see the comment at Model_draw_jointed): the
  * same projection, depth and window tests, block pick and joint turns, but each block goes to Model_draw_block_bounded instead of Model_draw_jointed_block, and a
  * joint's own colour is mixed with IR0 set to the scratchpad address 0x1F8000EC itself (its low half, 0xEC), not to the word stored there (the
  * position's IR0 from RTPS): most likely a value-taking IR0 load handed the address. */
@@ -3986,7 +3986,7 @@ void Model_draw_jointed_st17(u8 *obj);
 /* Steps the two record pools (the 4 of D_800C3580 from the last down, then the 16 of D_8009F108) unless D_80098824 is set: each record whose
  * byte +0 and +6 share bit 1 gets Model_draw_jointed_st17 (stage 0x17) or Model_draw_jointed; the frame counts the two passes took (VSync(1) differences,
  * low 16 bits) go to D_800D9BFC and D_800D9C00, D_800D9BE4 holds the last reading. */
-void func_80028DE0(void) {
+void Model_draw_jointed_pools(void) {
     s32 i;
     u8 *obj;
 
@@ -4019,7 +4019,7 @@ void func_80028DE0(void) {
     D_800D9C00[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80028DE0);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_jointed_pools);
 #endif
 
 /* Draws one jointed model record (PS1-layout, 0x5A4 or 0x3C0 bytes; byte +0 bit 6 = always draw, +1 = kind, +6 bit 7 = on screen, +0x14 the
