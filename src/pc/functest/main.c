@@ -303,7 +303,7 @@ static const struct {
     {"func_800497CC", functest_func_800497CC},
     {"func_80040818", functest_func_80040818},
     {"func_80037440", functest_func_80037440},
-    {"func_80040E9C", functest_func_80040E9C},
+    {"Actor_select_weapon_state", functest_Actor_select_weapon_state},
     {"func_80040E00", functest_func_80040E00},
     {"func_80040B68", functest_func_80040B68},
     {"func_8004BDC8", functest_func_8004BDC8},

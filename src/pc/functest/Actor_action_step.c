@@ -18,9 +18,9 @@
  *   PRODUCTION (the rows and random cases marked `prod`, and half of the random cases): the 42 words hold the game's own addresses; the production C handlers run for real,
  *     func_800400B8 (entries 7 and 8) included; each asm handler's address is bound to a labelled stand-in (`st_N`, the table `st_addr`) that only logs "x<index>" (before
  *     table) or "y<index>" (after table), with no effect on the record: THE EFFECTS OF THE 30 ASM HANDLERS ARE NOT COVERED, only which entry the table read selected.
- *     The three helpers func_800400B8 calls (func_80040818, func_80040710, func_80040B68, and behind the last func_80040E00, func_80040E9C, func_800423DC, func_80042458,
+ *     The three helpers func_800400B8 calls (func_80040818, func_80040710, func_80040B68, and behind the last func_80040E00, Actor_select_weapon_state, func_800423DC, func_80042458,
  *     func_80037440, Actor_anim_request) are production C, run for real: the PRODUCTION rows of action 7 and 8 pin their effects through func_800400B8 with complete literal
- *     images (func_80040710's two answers 1 and its 0; func_80040B68's four accepts and refusals, the +0x174 / +0x178 / +0x104 stores of func_80040E9C behind them, the gate of
+ *     images (func_80040710's two answers 1 and its 0; func_80040B68's four accepts and refusals, the +0x174 / +0x178 / +0x104 stores of Actor_select_weapon_state behind them, the gate of
  *     func_80037440 through D_800899E0[0] and the zero row of D_80089A88; each helper's reach shown by a byte it alone changes), and the random cases of these two actions
  *     (a vector block for func_80040818 behind R+0x78, the fields func_80040B68 reads biased) compare the model and the C over the whole chain. NOT COVERED here: func_80040818's
  *     success path (its wall scene: the rows use its two early answers 0, +0x74 = 0 and the halfword +0x46 not above 0; the random cases never reach it, counted: 0; its own test
@@ -637,7 +637,7 @@ static const Fx fixtures[] = {
     {.name = "PRODUCTION action 14: func_80040224 is asm (x14 y14)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 14}}, .expect = {{6, 1, 3}, Z}, .log = "x14 y14", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 20: func_800402BC (C), y20", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 20}}, .expect = {{6, 1, 3}, Z}, .log = "y20", .calls = CALL_DIRECT},
     /* func_800400B8 (entries 7 and 8) through its three helpers, all production C now (func_80040818, func_80040710, func_80040B68, the last through the real func_80040E00 /
-     * func_80040E9C / func_80037440): each row's expected bytes are derived by hand from the asm (the helpers' own tests pin the details). The tables: D_80089A88's row 0 first byte
+     * Actor_select_weapon_state / func_80037440): each row's expected bytes are derived by hand from the asm (the helpers' own tests pin the details). The tables: D_80089A88's row 0 first byte
      * is 1 (so s3 = s4 = 1 for the +0x170 / +0x171 bytes 0 and func_80040E00 gets a nonzero third argument; row 1 is 0, a refusal), D_800899E0[0] = the row's `gate` (1: func_80037440
      * answers 1 for the mode 0 with empty slots, 0: it answers 0). R+0x176 starts as 0x55 in most rows: func_80040B68 clears it whenever it is reached, so the byte shows whether it
      * ran. The request argument of func_800400B8's call is the constant 2, so func_80040E00 only ever sees request 2. Not run: func_80040818's success path (a wall scene; its own
@@ -656,10 +656,10 @@ static const Fx fixtures[] = {
      .scene = S_EMPTY, .init = {B1, {9, 1, 8}, {0xA, 1, 1}, {0x128, 2, 1}, {0x12A, 2, 2}, {0x11C, 2, 4}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y8", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 8: func_80040710 answers 0 and +0x112 = 2: func_80040B68 skipped (+0x176 stays)", .prod = 1, .scene = S_EMPTY,
      .init = {B1, {9, 1, 8}, {0xA, 1, 1}, {0x128, 2, 1}, {0x12A, 2, 2}, {0x11C, 2, 4}, {0x112, 1, 2}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, Z}, .log = "y8", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 7 through func_80040B68 (a): +0x177 = 1, +0x13A & +0x11C, +0x175 = 5, func_80040E00(R, 0, 2, 1) -> func_80040E9C(R, 0): +0x174 = 0x86; accept", .prod = 1,
+    {.name = "PRODUCTION action 7 through func_80040B68 (a): +0x177 = 1, +0x13A & +0x11C, +0x175 = 5, func_80040E00(R, 0, 2, 1) -> Actor_select_weapon_state(R, 0): +0x174 = 0x86; accept", .prod = 1,
      .scene = S_EMPTY, .init = {B1, {9, 1, 7}, {0x177, 1, 1}, {0x13A, 2, 0x10}, {0x11C, 2, 0x10}, {0x175, 1, 5}, {0x176, 1, 0x57}, {0x178, 2, 0x1234}},
      .expect = {{6, 1, 3}, {0x174, 1, 0x86}, {0x178, 2, 1}, {0x177, 1, 0}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 7 through func_80040B68 (b): +0x177 = 2, +0x13C & +0x11C, +0x175 = 3, func_80037440 answers 1, func_80040E9C(R, 2): +0x174 = 0x45; accept", .prod = 1,
+    {.name = "PRODUCTION action 7 through func_80040B68 (b): +0x177 = 2, +0x13C & +0x11C, +0x175 = 3, func_80037440 answers 1, Actor_select_weapon_state(R, 2): +0x174 = 0x45; accept", .prod = 1,
      .scene = S_EMPTY, .gate = 1, .cnt0 = 1, .init = {B1, {9, 1, 7}, {0x177, 1, 2}, {0x13C, 2, 0x20}, {0x11C, 2, 0x20}, {0x175, 1, 3}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}},
      .expect = {{6, 1, 3}, {0x174, 1, 0x45}, {0x178, 2, 1}, {0x177, 1, 0}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 7 through func_80040B68 (b), two live slots of the class 0x80 and the limit 3: counter 0 = 2 < 3, func_80037440 answers 1: accept (+0x174 = 0x45)", .prod = 1,
@@ -671,10 +671,10 @@ static const Fx fixtures[] = {
     {.name = "PRODUCTION action 7 through func_80040B68 (b) with func_80037440 answering 0: no accept; (d) fails the same test: only +0x176 cleared", .prod = 1,
      .scene = S_EMPTY, .gate = 0, .cnt0 = 1, .init = {B1, {9, 1, 7}, {0x177, 1, 2}, {0x13C, 2, 0x20}, {0x11C, 2, 0x20}, {0x175, 1, 3}, {0x4FA, 2, 0x100}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}},
      .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 8 through func_80040B68 (c): +0x13A & +0x11C, +0x4FA > 0, +0x175 = 7, func_80040E00(R, 4, 2, 1) -> func_80040E9C(R, 4): +0x174 = 0x86, +0x104 = 0x62 (mode 8, +0x112 = 3), tail clears", .prod = 1,
+    {.name = "PRODUCTION action 8 through func_80040B68 (c): +0x13A & +0x11C, +0x4FA > 0, +0x175 = 7, func_80040E00(R, 4, 2, 1) -> Actor_select_weapon_state(R, 4): +0x174 = 0x86, +0x104 = 0x62 (mode 8, +0x112 = 3), tail clears", .prod = 1,
      .scene = S_EMPTY, .init = {B1, {9, 1, 8}, {0x112, 1, 3}, {0x13A, 2, 8}, {0x11C, 2, 8}, {0x4FA, 2, 0x100}, {0x175, 1, 7}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}, {0x105, 1, 7}, {0x100, 1, 9}},
      .expect = {{6, 1, 3}, {0x176, 1, 0}, {0x174, 1, 0x86}, {0x104, 1, 0x62}, {0x178, 2, 0}, {0x105, 1, 0}, {0x100, 1, 0}, Z}, .log = "y8", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 7 through func_80040B68 (d): +0x13C & +0x11C, +0x4FA > 0, +0x175 = 3, func_80037440 answers 1, func_80040E00(R, 6, 2, 1) -> func_80040E9C(R, 6): +0x174 = 0x45, +0x104 = 0x40", .prod = 1,
+    {.name = "PRODUCTION action 7 through func_80040B68 (d): +0x13C & +0x11C, +0x4FA > 0, +0x175 = 3, func_80037440 answers 1, func_80040E00(R, 6, 2, 1) -> Actor_select_weapon_state(R, 6): +0x174 = 0x45, +0x104 = 0x40", .prod = 1,
      .scene = S_EMPTY, .gate = 1, .cnt0 = 1, .init = {B1, {9, 1, 7}, {0x112, 1, 1}, {0x13C, 2, 2}, {0x11C, 2, 2}, {0x4FA, 2, 0x100}, {0x175, 1, 3}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}, {0x105, 1, 7}, {0x100, 1, 9}},
      .expect = {{6, 1, 3}, {0x176, 1, 0}, {0x174, 1, 0x45}, {0x104, 1, 0x40}, {0x178, 2, 0}, {0x105, 1, 0}, {0x100, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 7 through func_80040B68, row 1 of D_80089A88 is 0: func_80040E00 refuses (a), (c): no accept, +0x174 and +0x178 unchanged, +0x176 cleared", .prod = 1,
@@ -1006,7 +1006,7 @@ static void run_case(void) {
     start.rec[0x5F0] = (u8)rng();
     if (prod && (start.rec[9] == 7 || start.rec[9] == 8)) {
         /* func_800400B8 runs its helpers on this record: a vector block for func_80040818 (random halfwords), and in half of these cases the fields func_80040B68 reads set so that its
-         * branches, func_80040E00 / func_80040E9C / func_80037440 behind them, run (the byte rows -1..2 of D_80089A88 and the limit D_800899E0[0] random in 0..2) */
+         * branches, func_80040E00 / Actor_select_weapon_state / func_80037440 behind them, run (the byte rows -1..2 of D_80089A88 and the limit D_800899E0[0] random in 0..2) */
         u32 q, nlive;
 
         wr32(start.rec, 0x78, PS1_KSEG0_BASE + VEC);
