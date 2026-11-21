@@ -401,16 +401,16 @@ void func_80100970(s8 id) {
     D_800C3570 = 0xFF;
 }
 
-/* When f10 == 0: the record at f24 gets f09 = 1, state = 0 and f00 |= 3. */
-void func_801009D4(StgStepHdl *h) {
-    StgRec *rec = (StgRec *)h;
-    StgRec *rec24;
+/* On the first tick, enables the linked actor and starts its phase 1. */
+void Stg_cue_enable_second_flight_link(StgStepHdl *step) {
+    StgRec *scene = (StgRec *)step;
+    StgRec *linked;
 
-    if (rec->f10 == 0) {
-        rec24 = PS1_P(StgRec, rec->f24);
-        rec24->f09 = 1;
-        rec24->state = 0;
-        rec24->f00 = rec24->f00 | 3;
+    if (scene->f10 == 0) {
+        linked = PS1_P(StgRec, scene->f24);
+        linked->f09 = 1;
+        linked->state = 0;
+        linked->f00 = linked->f00 | 3;
     }
 }
 
@@ -491,21 +491,21 @@ extern u8 D_801038F8[];
 extern u8 D_80103934[];
 extern u8 D_80103AD4[];
 
-/* D_800BC7F0 = the address of D_80103934 and fA4 = the address of D_80103AD4; then three times
- * func_8001EAE8(script_record) with script_record starting at D_801038F8 and advancing by 0x14 each time. */
-void func_80100BDC(StgStepHdl *h) {
-    s32 i;
+/* Selects the second flight scene's record and cue tables.
+ * Loads the three scene records from D_801038F8. */
+void Stg_load_second_flight_scene_records(StgStepHdl *scene) {
+    s32 index;
     u8 *script_record;
 
-    i = 0;
+    index = 0;
     script_record = D_801038F8;
     D_800BC7F0 = PS1_A(D_80103934);
-    h->fA4 = PS1_A(D_80103AD4);
+    scene->fA4 = PS1_A(D_80103AD4);
     do {
         func_8001EAE8(script_record);
-        i++;
+        index++;
         script_record += 0x14;
-    } while (i < 3);
+    } while (index < 3);
 }
 
 /* When f08 != 0xFF: calls the handler whose address is word 1 of the table at the address in fA4,
