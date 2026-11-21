@@ -509,4 +509,3 @@ Music_set_stage0C_sequence = 0x800199A4; // type:func
 Actor_anim_step_secondary = 0x800323FC; // type:func
 Stage_choice_init = 0x8003B278; // type:func
 Map_visit_init = 0x8005DBB4; // type:func
-Map_wall_probe_direction_y = 0x80050AFC; // type:func

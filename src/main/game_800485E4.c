@@ -2838,7 +2838,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F44C);
 
 /* MATCHING since m7-lane6big16 (pc_functest Map_wall_resolve_yz.c still checks it against the asm's model). A callee of func_8004F44C; the z-axis twin of Map_wall_resolve_xy. */
 s32 func_80050A90(s16 *arg0);
-s32 Map_wall_probe_direction_y(s16 *move);
+s32 func_80050AFC(s16 *arg0);
 void func_80050BB4(s16 *arg0);
 s32 func_80050BF4(s16 *arg0);
 s32 func_80050A24(s16 *arg0);
@@ -2862,7 +2862,7 @@ s32 Map_wall_resolve_yz(s16 *pos, s16 *dst, s32 edge_sel) {
         push[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     }
     wall_z = func_80050A90(push);
-    wall_y = Map_wall_probe_direction_y(push);
+    wall_y = func_80050AFC(push);
     if (wall_z != 0 || wall_y != 0) {
         if (wall_y != 0) {
             if ((push[1] < 0 ? -push[1] : push[1]) < (push[2] < 0 ? -push[2] : push[2])) {
@@ -2927,7 +2927,7 @@ s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel) {
         push[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     }
     wall_x = func_80050A24(push);
-    wall_y = Map_wall_probe_direction_y(push);
+    wall_y = func_80050AFC(push);
     if (wall_x != 0 || wall_y != 0) {
         if (wall_y != 0) {
             if ((push[1] < 0 ? -push[1] : push[1]) < (push[0] < 0 ? -push[0] : push[0])) {
@@ -3338,10 +3338,8 @@ s32 func_80050A90(s16 *move) {
     return result;
 }
 
-/* Tests a Y push against scratchpad +0xD2 and the direction mask
- * (0x20/0x10 for positive/nonpositive). Any nonzero distance
- * qualifies if the direction is allowed. */
-s32 Map_wall_probe_direction_y(s16 *move) {
+/* As func_80050A24 for y: S+0xD2, move[1], bits 5 / 4. */
+s32 func_80050AFC(s16 *move) {
     s32 result = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) != 0;
 
     if (result != 0) {

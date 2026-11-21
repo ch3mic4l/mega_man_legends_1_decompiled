@@ -1,7 +1,7 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
 /* Equivalence test of Map_wall_resolve_yz (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/Map_wall_resolve_yz.s): moves the position
  * arg0 (and, when no wall is touched, arg1) along z or y against the contact edges of the scratchpad. The harness is wmtest.h (literal images, the model, the
- * collateral-store control, sweeps, the model-only control); the callees run for real (func_80050A90, Map_wall_probe_direction_y, func_80050B74/BB4/BF4 are C): the function does not
+ * collateral-store control, sweeps, the model-only control); the callees run for real (func_80050A90, func_80050AFC, func_80050B74/BB4/BF4 are C): the function does not
  * reach the asm functions func_8004F44C or func_80050400, so no path is uncovered for that reason. Paths the random cases must reach (model path id): 0 z wall without the y
  * probe, 1 z wall with the y probe set but |e1| >= |e2|, 2 y wall, 3 no wall, y move, 4 no wall, z move. arg0 and arg1 are never the same record (the function reads arg1
  * only to add to it; the aliased call is not made by any caller known). Hand mutations of the C this test fails are listed in the commit. */
