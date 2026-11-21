@@ -1419,6 +1419,12 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle9 r1: st0e text_8010148C.c 80108820, St0e_apply_burst_actor_damage and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st0e text_8010148C.c 80108980, St0e_step_cardon_proximity_bursts and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st0e text_8010148C.c 80108D30, St0e_init_cardon_interaction_prompt and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st07 text.c 80104AB4, Stg_init_bobbing_effect and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st07 text.c 80104B34, Stg_step_bobbing_effect and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0d text.c 80101C64, St0d_step_boat_shop_entry_fade and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0d text.c 80101D3C, St0d_step_boat_shop_entry_short_fade and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0c text.c 801010AC, St0c_step_flag_28_transition and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0f text.c 801004AC, St0f_step_finish_scene_phase and direct references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
