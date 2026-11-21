@@ -592,6 +592,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80066D60` | `Card_show_unavailable_step` (was `func_80066D60`) | func | D_8008FD20 slot 2, entered on a missing card from Card_probe or the card file operations. Displays the D_8008CB04 message for the current card. |
+| `0x8006779C` | `Card_show_no_saves_step` (was `func_8006779C`) | func | D_8008FD20 slot 6, selected for the load screen after five missing-file results. Displays the D_8008CAD8 message for the current card. |
+| `0x80066E48` | `Card_show_no_space_step` (was `func_80066E48`) | func | Slot 3 of D_8008FD20. Card_slot_save_load selects it for Card_file_write result 2. The slot scan selects it if all five reads return 2, which Card_file_read uses for a missing file without enough free blocks. |
+| `0x80067884` | `Save_slots_init` (was `func_80067884`) | func | The save screen calls it at entry and Card_load_slots calls it before loading. Calls Save_header_build and restores the five 0x180-byte slot records and their display buffers to defaults. |
 | `0x80047318` | `Effect_88_dispatch` (was `func_80047318`) | func | func_800173B4 indexes D_80089858 by the effect kind. Kind 0x88 resolves to 0x80089A78. Byte +8 of the record selects the handler from D_8008A708. |
 | `0x80047D9C` | `Effect_radial_dispatch` (was `func_80047D9C`) | func | Kind 0x89 of D_80089858 resolves to 0x80089A7C. The three phase entries in D_8008A724 initialize, draw or release the radial effect. |
 | `0x80047DD8` | `Effect_radial_init` (was `func_80047DD8`) | func | Entry 0 of D_8008A724. Loads eight randomized arm yaws relative to the player, then advances to Effect_draw_radial_lines. |

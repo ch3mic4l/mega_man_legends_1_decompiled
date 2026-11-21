@@ -395,3 +395,7 @@ Effect_radial_dispatch = 0x80047D9C; // type:func
 Effect_radial_init = 0x80047DD8; // type:func
 Effect_radial_release = 0x80048268; // type:func
 Effect_radial_check_gate = 0x800482A8; // type:func
+Save_slots_init = 0x80067884; // type:func
+Card_show_no_space_step = 0x80066E48; // type:func
+Card_show_unavailable_step = 0x80066D60; // type:func
+Card_show_no_saves_step = 0x8006779C; // type:func
