@@ -131,6 +131,15 @@ BODY = [
     case("macro/pair-store-in-typeof", "body", False,
          "    SVECTOR p;\n    __typeof__(PS1_SET_HALF_PAIR_WORD(p.vx, p.vy, 1)) *q = 0;\n\n    (void)q;\n"
          "    rec->f40 = T_GET_WORD(p.vx, p.vy);\n", "`p.vx`"),
+    # m7-lintharden1 (checkhard3 r1 review 2): a bare `sizeof` operand is its unary expression, never the rest of the statement
+    case("macro/read-after-bare-sizeof", "body", False,
+         "    s16 v;\n\n    rec->f40 = sizeof rec->f44 + T_GET_WORD(v, rec->f46);\n", "reads the local `v`, which is never set"),
+    case("macro/read-after-parenthesized-sizeof", "body", False,
+         "    s16 v;\n\n    rec->f40 = sizeof(rec->f44) + T_GET_WORD(v, rec->f46);\n", "reads the local `v`, which is never set"),
+    case("macro/read-in-bare-sizeof", "body", True,
+         "    s16 v;\n\n    v = 1;\n    rec->f40 = sizeof v + T_GET_WORD(v, rec->f46);\n"),
+    case("macro/store-in-bare-sizeof-subscript", "body", False,
+         "    s16 v;\n    s32 a[2];\n\n    rec->f48 = sizeof (a)[v = 1];\n    rec->f40 = T_GET_WORD(v, rec->f46);\n", "`v`"),
     case("macro/initializer-beside-sizeof", "body", True,
          "    TPair p;\n\n    T_UNSET(p.vy, sizeof(p));\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n"),
     # fixed in m7-checkhard1, was: fix3 review 4 (devicelint 2639, fakematch 336): a PC arm `((v) = ((v) + 1))` counts as an initializer
@@ -183,6 +192,29 @@ BODY = [
     case("def/cast-macro-redefined-before-the-call", "body", False, "    rec->f48 = W(rec) + T_GET_WORD(rec->f44, rec->f46);\n",
          "the file's own macro `W`",
          extra={"PREPEND": "#define W(r) ((r)->f48)\n#undef W\n#define W(r) (*(u32 *)&(r)->f44)\n"}),
+    # m7-lintharden1 (checkhard3 r1 review 1): the definition in force at the use, in each preprocessor's view
+    case("def/registered-name-replaced-in-the-body", "body", False,
+         "#undef T_GET_WORD\n#define T_GET_WORD(lo, hi) (*(u32 *)&(lo))\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n",
+         "redefines the registered split macro T_GET_WORD", pp={"pc": "(*(u32 *)&(rec->f44))"}),
+    case("def/cast-macro-pc-view-only", "body", False, "    rec->f40 = W(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         "`*(T *)p`) (PC side): the cast belongs",
+         extra={"PREPEND": "#ifdef VERSION_PC\n#define W(x) (*(u32 *)&(x))\n#else\n#define W(x) (x)\n#endif\n"},
+         pp={"pc": "(*(u32 *)&(rec->f44))"}),
+    case("def/cast-macro-ps1-view-only", "body", False, "    rec->f40 = W(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         "`*(T *)p`): the cast belongs",
+         extra={"PREPEND": "#ifndef VERSION_PC\n#define W(x) (*(u32 *)&(x))\n#else\n#define W(x) (x)\n#endif\n"},
+         pp={"ps1": "(*(u32 *)&(rec->f44))"}),
+    case("def/plain-macro-both-views", "body", True, "    rec->f40 = W(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         extra={"PREPEND": "#ifdef VERSION_PC\n#define W(x) ((x) + 0)\n#else\n#define W(x) (x)\n#endif\n"}),
+    # m7-lintharden1 (checkhard3 r1 review 4): the walk crosses the file/header boundary both ways
+    case("def/local-wrapper-of-header-cast-macro", "body", False, "    rec->f40 = W(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         "the file's own macro `W`, whose replacement list holds a hand cast (through `HW`, include/split.h)",
+         header=HDR + "#define HW(x) (*(u32 *)&(x))\n", extra={"PREPEND": "#define W(o) HW(o)\n"}, pp={"ps1": "(*(u32 *)&(rec->f44))"}),
+    case("def/header-wrapper-of-local-cast-macro", "body", False, "    rec->f40 = HWRAP(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         "the header macro `HWRAP` (include/split.h), whose replacement list holds a hand cast (through `LC`)",
+         header=HDR + "#define HWRAP(x) LC(x)\n", extra={"PREPEND": "#define LC(x) (*(u32 *)&(x))\n"}, pp={"ps1": "(*(u32 *)&(rec->f44))"}),
+    case("def/local-wrapper-of-plain-header-macro", "body", True, "    rec->f40 = W(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         header=HDR + "#define HPLUS(x) ((x) + 1)\n", extra={"PREPEND": "#define W(o) HPLUS(o)\n"}),
 
     # conditional and read-modify-write initialisation: a set counts only where it provably runs before the read
     # fixed in m7-checkhard1, was: fix3 review 3 (devicelint 2605): a conditional store authorises a later unconditional read
