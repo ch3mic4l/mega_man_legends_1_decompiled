@@ -234,7 +234,7 @@ static void hp_step(u8 *R, s32 idx) {
 static void model(void) {
     u8 *R = ps1ram + recoff, *fx;
     s32 index = cur.index, side = cur.side, idx, r, sd, k;
-    u32 pb, pre_r1 = R[1], pre_r56 = rd16u(R + 0x56), pre_pos[3]; /* PS1-layout */
+    u32 pb, pre_r1 = R[1] /* PS1-layout */, pre_r56 = rd16u(R + 0x56) /* PS1-layout */, pre_pos[3];
     s32 pre_idx;
 
     sd = FL(F_SIDE_SWAP) ? side == 0 : side != 0;
@@ -270,7 +270,7 @@ static void model(void) {
         wr16(fx, 0x1A, (u32)side);
     fx[0xC] = FL(F_REC1_EARLY) ? (u8)pre_r1 : R[1]; /* PS1-layout */
     for (k = 0; k < 3; k++)
-        wr32(fx + 0x1C + 4 * k, FL(F_NO_SHIFT) ? (u32)rd16s(fx + 0x14 + 2 * k) : (u32)rd16s(fx + 0x14 + 2 * k) << 16); /* PS1-layout */
+        wr32(fx + 0x1C + 4 * k /* PS1-layout */, FL(F_NO_SHIFT) ? (u32)rd16s(fx + 0x14 + 2 * k) : (u32)rd16s(fx + 0x14 + 2 * k) << 16); /* PS1-layout */
     wr16(fx, 0x64, FL(F_R56_EARLY) ? pre_r56 : rd16u(R + 0x56)); /* PS1-layout */
 }
 
