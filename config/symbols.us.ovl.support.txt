@@ -30,3 +30,7 @@ Support_model_b_anim_request = 0x801DC29C;
 Support_interpolate_view = 0x801D8B68; // type:func
 Support_start_view_move = 0x801D8CC8; // type:func
 Support_set_player_start = 0x801DBC5C; // type:func
+Support_roll_change_weapon_cursor = 0x801D952C; // type:func
+Support_roll_enhance_weapon_cursor = 0x801D9794; // type:func
+Support_weapon_list_frame = 0x801D9504; // type:func
+Support_weapon_list_frame_2 = 0x801DB1C0; // type:func

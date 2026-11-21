@@ -718,9 +718,9 @@ presses, from the Continue presses:
 5. DOWN, CROSS (Special Weapons), CROSS (Change Weapon), UP to slot 8, CROSS (take it). This sets the chosen byte +0x172 to 8.
 6. TRIANGLE; DOWN, DOWN, CROSS; UP, CROSS; UP, CROSS ("Leave"): the field at 7016.
 
-The Flutter allows no weapons (`D_800B55FE` 0), so `func_801D952C` does not copy the weapon to +0x170 there. Area 6's entry does
+The Flutter allows no weapons (`D_800B55FE` 0), so `Support_roll_change_weapon_cursor` does not copy the weapon to +0x170 there. Area 6's entry does
 (trace `mode=8`). On Redux, the same card and presses set the weapon byte `0x800B5322` from 0x0D to 0x08 at 6648. The
-cross-check from 5180 to 7400 differs on 1 of 556 state lines, in the rand() call count alone. `func_801D952C` takes only an owned
+cross-check from 5180 to 7400 differs on 1 of 556 state lines, in the rand() call count alone. `Support_roll_change_weapon_cursor` takes only an owned
 weapon, so 0x4C8 is set on PS1 as well. The support car's Roll is at stage 27 / area 1 on this chain, so it is not on the way.
 
 **The panel with slot 8.** The Active Buster homes (shl_08 `func_800D8AE0` steers each shot to its stored target). So

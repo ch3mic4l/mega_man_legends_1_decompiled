@@ -11,15 +11,15 @@
  *   - 2: D_801DC26C (halfword) = -0xD0, D_801DC26E (halfword) = 8, D_801DC274 = 0x1000, D_801DC270 = 0, D_801DC278 = 0, D_801DC280 = D_801DC284 = D_801DC288 = 0x100, the halfwords D_801DC294,
  *     D_801DC292, D_801DC290 = 0; func_801D9388(); D_801DC212 = 0x10; D_801DC20B (read AFTER the call) counts up.
  *   - 3: D_801DC270 += 0x100 (word); D_801DC278 += 0x100 (word); the halfword D_801DC26C += 0xD (stored as a halfword); when the stored halfword is not negative: D_801DC20B counts up, then
- *     func_8005C24C(D_801DC268 as a word), func_8005382C(0, 0x801E4000, 0x83), func_8005382C(1, 0x801E4000, 0x82), Support_model_b_anim_request (halfword) = 8, D_801DC298 (halfword) = 0; then, in both cases, func_801D9504().
- *   - 4: func_8005382C(3, 0x801E4000, 2), func_801D9794(), func_801DB1C0(); then the halfword D_801DC298 (read AFTER the calls): 1: func_8005382C(1, 0x801E4000, 0x84), D_801DC20B = 5, D_801DC298 = 0,
+ *     func_8005C24C(D_801DC268 as a word), func_8005382C(0, 0x801E4000, 0x83), func_8005382C(1, 0x801E4000, 0x82), Support_model_b_anim_request (halfword) = 8, D_801DC298 (halfword) = 0; then, in both cases, Support_weapon_list_frame().
+ *   - 4: func_8005382C(3, 0x801E4000, 2), Support_roll_enhance_weapon_cursor(), Support_weapon_list_frame_2(); then the halfword D_801DC298 (read AFTER the calls): 1: func_8005382C(1, 0x801E4000, 0x84), D_801DC20B = 5, D_801DC298 = 0,
  *     D_801DC29E = 0, D_801DC2A4 = 1 (halfwords); 2: D_801DC20B = 0xA, D_801DC298 = 0; else nothing.
- *   - 5: Support_roll_enhance_choice(); D_801DC2A4 = 0; func_801DB1C0(); then the halfword D_801DC298 (read AFTER): 1: D_801DC298 = 0, D_801DC20B = 6, func_80053AA4(1); 2: func_8005C24C(D_801DC268), the two texts of
+ *   - 5: Support_roll_enhance_choice(); D_801DC2A4 = 0; Support_weapon_list_frame_2(); then the halfword D_801DC298 (read AFTER): 1: D_801DC298 = 0, D_801DC20B = 6, func_80053AA4(1); 2: func_8005C24C(D_801DC268), the two texts of
  *     step 3 (0x83, 0x82), Support_model_b_anim_request = 8, D_801DC298 = 0, D_801DC20B = 4; 3: D_801DC298 = 0, D_801DC20B = 7, func_80053AA4(1); else nothing.
- *   - 6 and 9: func_801DB1C0(); the word D_80098A58 (read AFTER): when bit 0x08000000 is set nothing more; else func_8005382C(1, 0x801E4000, 0x84), D_801DC20B = 5, D_801DC2A4 = 1.
- *   - 7: func_801DB1C0(); the word D_80098A58 (read once, AFTER): bit 0x08000000 set: nothing more; low byte not 0: as 6 and 9 from the text start on; else D_801DC20B = 8.
+ *   - 6 and 9: Support_weapon_list_frame_2(); the word D_80098A58 (read AFTER): when bit 0x08000000 is set nothing more; else func_8005382C(1, 0x801E4000, 0x84), D_801DC20B = 5, D_801DC2A4 = 1.
+ *   - 7: Support_weapon_list_frame_2(); the word D_80098A58 (read once, AFTER): bit 0x08000000 set: nothing more; low byte not 0: as 6 and 9 from the text start on; else D_801DC20B = 8.
  *   - 8: the byte at D_800B56A4 + (D_801DC0C8[D_801DC268] << 3) + (the halfword D_801DC29E, sign-extended) counts up (the table is 16 bits an entry, the row eight bytes); Game_zenny_add(-D_801DC2A0, 0, 0);
- *     func_801DB1C0(); func_80037594(); func_8005382C(0, 0x801E4000, 0x87); func_8001A008(0x89, 0, 0); D_801DC20B (read AFTER the calls) counts up.
+ *     Support_weapon_list_frame_2(); func_80037594(); func_8005382C(0, 0x801E4000, 0x87); func_8001A008(0x89, 0, 0); D_801DC20B (read AFTER the calls) counts up.
  *   - 12: the WORD D_801DC208 = 0x503.
  *
  * Two independent expectations per case: (1) `construct()`, step by step from the description (final image and call kinds); (2) `asm_model()`, the asm's loads and stores in order on a shadow image
@@ -44,8 +44,8 @@
 void support__Support_roll_enhance_weapon(void);
 _Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, Support_roll_enhance_weapon), "the step: Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, Support_step_fn), "Support_step_fn");
-_Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, func_801D9794), "the callees are step functions too");
-_Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, func_801DB1C0), "func_801DB1C0: Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, Support_roll_enhance_weapon_cursor), "the callees are step functions too");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, Support_weapon_list_frame_2), "Support_weapon_list_frame_2: Support_step_fn");
 
 #define O_IDX 0x001DC208u  /* D_801DC208: the state block's first word */
 #define O_B 0x001DC20Bu    /* D_801DC20B: u8 */

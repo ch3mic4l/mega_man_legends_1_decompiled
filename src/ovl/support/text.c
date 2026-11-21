@@ -301,7 +301,7 @@ void Support_model_b_animate(void *rec) {
 /* Empty: the body does nothing. */
 void func_801D881C(void *rec) {}
 
-extern s16 D_801DC212[]; /* an array on purpose: func_801D952C reaches D_801DC29A (+0x88) from its address, and the compiler then keeps that address in a register */
+extern s16 D_801DC212[]; /* an array on purpose: Support_roll_change_weapon_cursor reaches D_801DC29A (+0x88) from its address, and the compiler then keeps that address in a register */
 extern s32 D_801DC218;
 extern s32 D_801DC21C;
 extern s32 D_801DC230;
@@ -525,8 +525,8 @@ extern s32 D_801DC270, D_801DC274, D_801DC278, D_801DC280, D_801DC284, D_801DC28
  * step 0 to D_801EE814 - 0x40 and the camera's own words with 0xE0, step 7 to D_801EE814 with 0x100), steps 1 and 8 run it (the byte counts up when the counter is 0; the +0x56 halfword moves by +0x24 in
  * step 1 and -0x24 in step 8); step 2 sets up a scroll (the halfwords D_801DC26C = -0xD0, D_801DC26E = 8, the words D_801DC270.. D_801DC288, three more halfwords cleared), calls func_801D9388
  * and starts the 16-frame count; step 3 advances the scroll (+0x100 on two words, +0xD on the halfword D_801DC26C) and, once that halfword is not negative, counts the byte up and starts the text
- * at SUPPORT_TEXT (slot 0, entry 0x64) with Support_model_b_anim_request = 8 and D_801DC298 = 0, and calls func_801D9504 every frame; step 4 calls func_801D9504 too and, while the CD is idle (Cd_is_busy), takes
- * D_801DC298: 1 makes the byte 6, 2 makes it 7, anything else runs func_801D952C; step 6 calls func_801D9504 and falls into step 5 (the byte counts up) when the text state D_80098A58 is not negative; step 9 puts
+ * at SUPPORT_TEXT (slot 0, entry 0x64) with Support_model_b_anim_request = 8 and D_801DC298 = 0, and calls Support_weapon_list_frame every frame; step 4 calls Support_weapon_list_frame too and, while the CD is idle (Cd_is_busy), takes
+ * D_801DC298: 1 makes the byte 6, 2 makes it 7, anything else runs Support_roll_change_weapon_cursor; step 6 calls Support_weapon_list_frame and falls into step 5 (the byte counts up) when the text state D_80098A58 is not negative; step 9 puts
  * the word 0x503 into the state block's first word (index 3, step 5: back to the weapons menu). No arguments, no result. Named Support_roll_change_weapon since m7-swfix16 (the "Change Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu;
  * a run goes through steps 0..2 and stops at func_801D9388). MATCHING (m7-swfix15): in steps 0 and 7 the three copies come before the
  * D_801DC24C store and the step byte is counted up last, as a post-increment (the original's two tails then schedule alike and share their code); step 3 adds to D_801DC270 through a
@@ -586,14 +586,14 @@ void Support_roll_change_weapon(void) {
             Support_model_b_anim_request = 8;
             D_801DC298 = 0;
         }
-        func_801D9504();
+        Support_weapon_list_frame();
         break;
     case 4:
         if (Cd_is_busy() == 0) {
             switch (D_801DC298) {
             case 0:
             default:
-                func_801D952C();
+                Support_roll_change_weapon_cursor();
                 break;
             case 1:
                 D_801DC20B = 6;
@@ -603,10 +603,10 @@ void Support_roll_change_weapon(void) {
                 break;
             }
         }
-        func_801D9504();
+        Support_weapon_list_frame();
         break;
     case 6:
-        func_801D9504();
+        Support_weapon_list_frame();
         if (D_80098A58 < 0) {
             break;
         }
@@ -709,8 +709,10 @@ void func_801D9388(void) {
     D_801DC268 = selection;
 }
 
-/* One-call wrapper: calls func_801D9C74(). */
-void func_801D9504(void) {
+/* The weapon list's per-frame call: runs func_801D9C74 (the list's record update and draw), no arguments, no result.
+ * Support_roll_change_weapon calls it in its list steps and Support_roll_enhance_weapon in its step 3;
+ * Support_weapon_list_frame_2 has the same body. */
+void Support_weapon_list_frame(void) {
     func_801D9C74();
 }
 
@@ -729,8 +731,8 @@ extern u8 D_800B5320;
  * (D_801DC0C8[position]) is not owned (scene flag 0x4C0 + it clear) the scroll counter is just set to 16 * direction; otherwise, on a move, the counter is set the same way, the direction is cleared, the sound
  * func_80053AA4(0) plays, the line's text starts (slot 0, entry D_801DC088[position] low byte) and the view angles D_801DC290..294 are cleared. Then the pad halfword D_800C0C2A: bit 0x1000 sets D_801DC298 = 2 (sound
  * 0); bits 0x4008 take the weapon: sound 0, text entry 0x65, sound 0x88, Support_model_b_anim_request = 8, D_801DC298 = 1, the player's weapon byte D_800B5322 = the entry, func_80037594, and, when D_800B55FE is positive, func_8002EE90(8, 0x80),
- * D_800B5320 = the weapon byte and D_800B55FF = 1 if that byte is positive, else 0, then func_8001F5E4. No result. The name stays `func_` (the screen's other steps have none either). */
-void func_801D952C(void) {
+ * D_800B5320 = the weapon byte and D_800B55FF = 1 if that byte is positive, else 0, then func_8001F5E4. No result. Name: behaviour (the list cursor of Support_roll_change_weapon's step 4). */
+void Support_roll_change_weapon_cursor(void) {
     u16 *weapon_ptr; /* the locals' types and order are the ones that match (permuter) */
     int pad;
     u32 position;
@@ -794,15 +796,15 @@ void func_801D952C(void) {
 extern u16 D_8008D8EC[];
 extern u8 D_800B56A4[];
 
-/* The cursor step of the weapon list of Roll's "Enhance Weapon" screen (step 4's helper of Support_roll_enhance_weapon; the twin of func_801D952C, which serves "Change Weapon"). Only while the scroll counter D_801DC212 is
+/* The cursor step of the weapon list of Roll's "Enhance Weapon" screen (step 4's helper of Support_roll_enhance_weapon; the twin of Support_roll_change_weapon_cursor, which serves "Change Weapon"). Only while the scroll counter D_801DC212 is
  * 0: the pad halfword D_800C0C26 (bit 0x10 up, 0x40 down) sets the direction D_801DC29A to -1 or +1 and moves the list position D_801DC268 (wrapping 0..12). If the weapon at the new position (scene flag
  * 0x4C0 + D_801DC0C8[position]) is not owned the scroll counter is just set to 16 * direction. Otherwise, on a move, the counter is set the same way, the direction cleared, sound 0 played, the position
- * given to func_8005C24C and the text entry 0x83 started in slot 0 (func_801D952C starts a per-weapon entry instead), and the view angles D_801DC290..294 cleared. Then the pad halfword D_800C0C2A: bit 0x1000
+ * given to func_8005C24C and the text entry 0x83 started in slot 0 (Support_roll_change_weapon_cursor starts a per-weapon entry instead), and the view angles D_801DC290..294 cleared. Then the pad halfword D_800C0C2A: bit 0x1000
  * sets D_801DC298 = 2, steps D_801DC20B and plays sounds 0 and 1; bits 0x4008 take the weapon: sound 0, ten times a halfword (picked from the table D_8008D8EC by the position
  * and the weapon's byte in D_800B56A4; what func_8005C224 does with it was not read) is passed to func_8005C224, the text entry 0x99 starts, Support_model_b_anim_request = 8 and D_801DC298 = 1. No result; the name stays `func_` (the screen's other steps have none).
  * The position is reached from the state block's address (as the original does: the first half through +0x56 of D_801DC212, the rest through the global) and func_8005C24C is called without its s8 prototype
  * (the original passes the whole word). */
-void func_801D9794(void) {
+void Support_roll_enhance_weapon_cursor(void) {
     int pad;
     u32 position;
 
@@ -1533,11 +1535,11 @@ extern s16 D_801DC2A4;
 
 /* The "Enhance Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 3, run every frame): a state machine on the second sub-step byte D_801DC20B (thirteen steps; any
  * other value does nothing). Steps 0, 1, 2, 3 are Support_roll_change_weapon's (camera move out, the scroll set-up and advance) with other texts (entries 0x83 and 0x82 in slots 0 and 1, after func_8005C24C(D_801DC268));
- * step 4 starts the text in slot 3 (entry 2), runs func_801D9794 and func_801DB1C0 and takes the halfword D_801DC298: 1 starts slot 1's entry 0x84, goes to step 5 and clears D_801DC298 and D_801DC29E and
- * sets D_801DC2A4 to 1, 2 goes to step 10 and clears D_801DC298; step 5 runs Support_roll_enhance_choice, clears D_801DC2A4, runs func_801DB1C0 and takes D_801DC298: 1 goes to step 6 (func_80053AA4(1)), 2 starts both
- * texts again (as step 3) and goes to step 4, 3 goes to step 7 (func_80053AA4(1)); steps 6 and 9 run func_801DB1C0 and, unless the text state D_80098A58 has bit 0x08000000, start slot 1's entry 0x84, go
+ * step 4 starts the text in slot 3 (entry 2), runs Support_roll_enhance_weapon_cursor and Support_weapon_list_frame_2 and takes the halfword D_801DC298: 1 starts slot 1's entry 0x84, goes to step 5 and clears D_801DC298 and D_801DC29E and
+ * sets D_801DC2A4 to 1, 2 goes to step 10 and clears D_801DC298; step 5 runs Support_roll_enhance_choice, clears D_801DC2A4, runs Support_weapon_list_frame_2 and takes D_801DC298: 1 goes to step 6 (func_80053AA4(1)), 2 starts both
+ * texts again (as step 3) and goes to step 4, 3 goes to step 7 (func_80053AA4(1)); steps 6 and 9 run Support_weapon_list_frame_2 and, unless the text state D_80098A58 has bit 0x08000000, start slot 1's entry 0x84, go
  * to step 5 and set D_801DC2A4 = 1; step 7 does the same but, when the low byte of D_80098A58 is 0, goes to step 8 instead; step 8 adds one to a byte of the table D_800B56A4 (the row D_801DC0C8[D_801DC268],
- * eight bytes a row, the column D_801DC29E), calls Game_zenny_add with the cost D_801DC2A0 taken off, runs func_801DB1C0 and func_80037594, starts slot 0's entry 0x87, requests the sound 0x89 and goes on;
+ * eight bytes a row, the column D_801DC29E), calls Game_zenny_add with the cost D_801DC2A0 taken off, runs Support_weapon_list_frame_2 and func_80037594, starts slot 0's entry 0x87, requests the sound 0x89 and goes on;
  * step 10 calls func_80053AA4(3) and starts the move back (as step 7 of Support_roll_change_weapon); step 11 runs it (-0x24 on the second command buffer's +0x56 halfword); step 12 puts the word 0x503 into the state
  * block's first word (back to the weapons menu). No arguments, no result. Named Support_roll_enhance_weapon since m7-swfix16 (the "Enhance Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu;
  * a run goes through steps 0..2 and stops at func_801D9388). MATCHING (m7-swfix15): steps 0 and 10 have Support_roll_change_weapon's order (the copies before the
@@ -1600,14 +1602,14 @@ void Support_roll_enhance_weapon(void) {
             Support_model_b_anim_request = 8;
             D_801DC298 = 0;
         }
-        func_801D9504();
+        Support_weapon_list_frame();
         break;
     case 4: {
         s16 *sel = &D_801DC298;
 
         func_8005382C(3, SUPPORT_TEXT, 2);
-        func_801D9794();
-        func_801DB1C0();
+        Support_roll_enhance_weapon_cursor();
+        Support_weapon_list_frame_2();
         switch (*sel) {
         case 0:
             break;
@@ -1628,7 +1630,7 @@ void Support_roll_enhance_weapon(void) {
     case 5:
         Support_roll_enhance_choice();
         D_801DC2A4 = 0;
-        func_801DB1C0();
+        Support_weapon_list_frame_2();
         switch (D_801DC298) {
         case 0:
             break;
@@ -1653,7 +1655,7 @@ void Support_roll_enhance_weapon(void) {
         }
         break;
     case 7:
-        func_801DB1C0();
+        Support_weapon_list_frame_2();
         if (D_80098A58 & 0x08000000) {
             break;
         }
@@ -1665,7 +1667,7 @@ void Support_roll_enhance_weapon(void) {
     case 8:
         D_800B56A4[(D_801DC0C8[D_801DC268] << 3) + D_801DC29E] += 1; /* PS1-layout: eight-byte rows */
         Game_zenny_add(-D_801DC2A0, 0, 0);
-        func_801DB1C0();
+        Support_weapon_list_frame_2();
         func_80037594();
         func_8005382C(0, SUPPORT_TEXT, 0x87);
         func_8001A008(0x89, 0, 0);
@@ -1673,7 +1675,7 @@ void Support_roll_enhance_weapon(void) {
         break;
     case 6:
     case 9:
-        func_801DB1C0();
+        Support_weapon_list_frame_2();
         if (D_80098A58 & 0x08000000) {
             break;
         }
@@ -1711,8 +1713,9 @@ void Support_roll_enhance_weapon(void) {
     }
 }
 
-/* One-call wrapper: calls func_801D9C74(). */
-void func_801DB1C0(void) {
+/* The second copy of Support_weapon_list_frame (the same body: runs func_801D9C74 once), called by
+ * Support_roll_enhance_weapon's list steps. No arguments, no result. */
+void Support_weapon_list_frame_2(void) {
     func_801D9C74();
 }
 

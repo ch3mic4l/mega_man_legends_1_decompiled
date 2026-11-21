@@ -38,15 +38,15 @@ Support_step_fn Support_roll_menu_talk;
 Support_step_fn Support_roll_weapons_menu;
 Support_step_fn Support_roll_change_weapon; /* steps 2 and 3 of Support_roll_weapons_menu ("Special Weapons") */
 Support_step_fn Support_roll_enhance_weapon;
-Support_step_fn func_801D9C74; /* the weapon list's draw and update, called by func_801D9504 and func_801DB1C0 (FUNCTIONAL) */
+Support_step_fn func_801D9C74; /* the weapon list's draw and update, called by Support_weapon_list_frame and Support_weapon_list_frame_2 (FUNCTIONAL) */
 /* The three routines under Support_roll_change_weapon ("Change Weapon"): the weapon list's set-up (step 2), the per-frame draw / pad routine (steps 3, 4, 6; C, it calls func_801D9C74) and the one step 4 runs when the CD is idle and no choice was made */
 Support_step_fn func_801D9388;
-Support_step_fn func_801D9504;
-Support_step_fn func_801D952C;
-/* The three more under Support_roll_enhance_weapon ("Enhance Weapon"): the second list's set-up (step 4), its rest routine (step 5) and the thin wrapper func_801DB1C0 (C, calls func_801D9C74) every step but 0..3 runs */
-Support_step_fn func_801D9794;
+Support_step_fn Support_weapon_list_frame;
+Support_step_fn Support_roll_change_weapon_cursor;
+/* The three more under Support_roll_enhance_weapon ("Enhance Weapon"): the second list's set-up (step 4), its rest routine (step 5) and the thin wrapper Support_weapon_list_frame_2 (C, calls func_801D9C74) every step but 0..3 runs */
+Support_step_fn Support_roll_enhance_weapon_cursor;
 Support_step_fn Support_roll_enhance_choice;
-Support_step_fn func_801DB1C0;
+Support_step_fn Support_weapon_list_frame_2;
 /* The draw of one line of the weapon list (C on the PC build only): `len` is the gauge's length (0xFF: the full gauge with a box; the original compares the whole register), `y_off` the line's y step, `lit` 1 for the highlighted line (func_801D9C74 calls it five times with 0 and once with 1). */
 void func_801DA7DC(s32 len, s32 y_off, s32 lit);
 Support_step_fn Support_roll_item_menu;
