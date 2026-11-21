@@ -171,9 +171,9 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800203A8.c", "func_8002235C", "real"), # func_800221E0's callee: src/pc/functest/func_800221E0.c logs its calls
                     ("src/main/game_800203A8.c", "func_80027F78", "real"),
                     ("src/main/game_800203A8.c", "func_8002786C", "real"),
-                    ("src/main/game_800203A8.c", "func_80029A38", "real"),
-                    ("src/main/game_800203A8.c", "func_80029B10", "real"),
-                    ("src/main/game_800203A8.c", "func_80029B94", "real"),
+                    ("src/main/game_800203A8.c", "Actor_draw_pools_10C", "real"),
+                    ("src/main/game_800203A8.c", "Actor_draw_pool_48", "real"),
+                    ("src/main/game_800203A8.c", "Actor_draw_pool_50", "real"),
 
     ("src/main/game_800203A8.c", "func_80022A94", "real"),
                     ("src/main/game_8002D004.c", "func_8002F884", "real"), ("src/main/game_8002D004.c", "func_8002F928", "real"), ("src/main/game_8002D004.c", "func_8002F998", "real"),

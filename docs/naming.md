@@ -592,6 +592,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80029A38` | `Actor_draw_pools_10C` (was `func_80029A38`) | func | The frame renderer func_80027678 calls it for the two 0x10C-byte actor pools. Dispatches visible slots through D_800898D0, whose targets draw their primitives from the supplied position. |
+| `0x80029B10` | `Actor_draw_pool_48` (was `func_80029B10`) | func | The next pass of func_80027678, using the same renderer table for the 64 0x48-byte slots at D_800A3B40. |
+| `0x80029B94` | `Actor_draw_pool_50` (was `func_80029B94`) | func | The next pass of func_80027678, using the same renderer table for the 32 0x50-byte slots at D_800BF118. |
 | `0x80051A78` | `Stage_trigger_request_scene` (was `func_80051A78`) | func | Called by func_80050C2C on matching stage triggers before preparing the normal transfer. Dispatches scene requests 0x1B, 0x18 and 0x27 by kind and event flag. |
 | `0x80023C08` | `Map_draw_visible_models` (was `func_80023C08`) | func | func_800238B4 calls it at linked address 0x80023BC8 after preparing the view. Map_cell_cull sets the bits in the two 64-word maps. func_80024BAC and func_800267AC visit the set bits and dispatch the model draws by scaled depth. |
 | `0x80042A40` | `Weapon_step_special_recoil` (was `func_80042A40`) | func | Weapon_special_handlers slot 3 at linked entry 0x8008A098. Starts negative forward speed at the row attack frame and passes the decaying speed to Actor_move_local. Clears the weapon request when its animation ends. |

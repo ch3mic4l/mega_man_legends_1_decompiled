@@ -361,7 +361,7 @@ for the current release criteria.
    save at `pass:54590` after the earned Machine Buster win adds the ending camera and rolling credits. Both sides replay the
    same inputs from each save. P9 records the individual passes and the route divergence on the uninterrupted ending trial.
 5. **P5, solved by m7-p5wall1: the barrier in area 2 is the game's gate.** The "garbage texel" wall at z 14592 is drawn by
-   the placed-model pool `D_800BF118` (32 slots of 0x50 B; `func_80029B94` -> `Model_draw_placed` -> `func_8002A6E8`, found with
+   the placed-model pool `D_800BF118` (32 slots of 0x50 B; `Actor_draw_pool_50` -> `Model_draw_placed` -> `func_8002A6E8`, found with
    a gdb watchpoint on the packet words): additive (abr 1) quads from texture page (640, 256) 4 bpp with CLUT (0, 502), whose texels
    (u 148..211, v 192..254) are a lightning pattern beside the room's own tiles in VRAM, mirrored over the wall. Nothing in that
    VRAM is garbage. The slot is an st00 stage object spawned from the area's entry list (`Stg_entry_setup` -> `Spawn_head`) and run by

@@ -449,3 +449,6 @@ Chase_step_toward_object = 0x80036D40; // type:func
 Weapon_step_special_recoil = 0x80042A40; // type:func
 Map_draw_visible_models = 0x80023C08; // type:func
 Stage_trigger_request_scene = 0x80051A78; // type:func
+Actor_draw_pools_10C = 0x80029A38; // type:func
+Actor_draw_pool_48 = 0x80029B10; // type:func
+Actor_draw_pool_50 = 0x80029B94; // type:func
