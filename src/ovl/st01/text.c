@@ -58,7 +58,7 @@ void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(StgRec *, s32, s32);
 void func_800319F4(u8 *);
 
-void Stg_title_install_callbacks(TitleCtl *);
+void func_80100400(TitleCtl *);
 void func_8010045C(TitleCtl *);
 void func_80100A70(StgRec *, s32, s32, u32);
 
@@ -178,10 +178,10 @@ void func_801002E4(TitleCtl *ctl) {
 
 /* Calls func_8001E6C0(0, 0, 0), stores the address of D_80100F30 in D_800BC7F0 and the address of the record D_80100F7C in the
  * controller's callback field cb, then calls func_8001EAE8 with D_80100F1C. */
-void Stg_title_install_callbacks(TitleCtl *ctl) {
+void func_80100400(TitleCtl *c) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80100F30);
-    ctl->cb = PS1_A(D_80100F7C);
+    c->cb = PS1_A(D_80100F7C);
     func_8001EAE8((u8 *)D_80100F1C);
 }
 
@@ -192,13 +192,12 @@ void func_8010045C(TitleCtl *c) {
     }
 }
 
-/* Prepares the stage-1 title sequence and hands control to the main title task.
- * The controller's state machine, states 0..10 (6..9 do nothing). States 0..3 wait for the player's record and the CD, 4 sets the
+/* The controller's state machine, states 0..10 (6..9 do nothing). States 0..3 wait for the player's record and the CD, 4 sets the
  * callbacks up, 5 waits for the callback to finish or the sound to end, and 10 (also reached from 5) runs the per-frame code and,
  * once the vsync counter is zero, hands the game over to the main task loop. Matching: D_80098AA8 is counted as an array element (its
  * address in a register, as in st07's func_801006D8); as a scalar the last block is 14 lines off, 520 vs 516 B. The relocation of the
  * last call names D_80013420 in the original; the function's name is used so the PC build passes a native function (as in st07). */
-void Stg_title_handoff_step(TitleCtl *ctl) {
+void func_8010049C(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
@@ -224,7 +223,7 @@ void Stg_title_handoff_step(TitleCtl *ctl) {
         return;
     case 4:
         func_80017C30(2);
-        Stg_title_install_callbacks(ctl);
+        func_80100400(ctl);
         ctl->state++;
         /* fall through */
     case 5:

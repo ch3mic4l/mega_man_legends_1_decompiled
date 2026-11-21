@@ -3289,14 +3289,12 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 
 | `main 0x800331A0` | `Actor_bone_pose_build` (was `func_800331A0`) | func | Behaviour in `actor_anim.c`. `Actor_pose_build` passes a bone index, rotation, and position. This routine composes the scratchpad transform and writes the bone matrix and point. |
 | `main 0x80097CFC` | `Actor_pose_scale` (was `D_80097CFC`) | data | `Actor_bone_pose_build` applies the shifted value to all three axes of each stored bone matrix. `Actor_anim_select` and `Actor_pose_build` fixtures seed the same scalar. |
-| `st01 0x8010049C` | `Stg_title_handoff_step` | func | behaviour: stage-1 `TitleCtl` waits for player and CD, runs the `D_80100F7C` callbacks, then passes `func_80013420` to `func_80012F78`. Stage 1 is the title in `docs/pc-playthrough.md`, milestone 1. |
 | `st01 0x801006A8` | `Stg_title_sprite_slide` | func | behaviour: `D_80100F8C[1]` moves the title sprite left and down on separate countdowns, then left offscreen before requesting its release. |
 | `st01 0x80100920` | `Stg_title_picture_scroll` | func | behaviour: `D_80101094[1]` draws 176 textured strips with greyscale ramps at the ends, advances their source depth every three frames and retires the record at depth `0x400`. |
 | `st01 0x80100A70` | `Stg_title_draw_strip` (proposed) | func | behaviour: emits one textured strip for `Stg_title_picture_scroll` and links it into display-buffer entry `0x78`. The inherited wide store through `r0` must be resolved before the symbol can move. |
 | `st00 0x80106218` | `Stg_step_bobbing_object` | func | behaviour: `func_8010602C` calls this after `Stg_init_bobbing_object`. It uses the same `StgWave` to bob vertically, advances yaw and steps the animation. |
 | `st01 0x8010080C` | `Stg_title_sprite_update` | func | behaviour: the object-loop slot at `0x80100C84` initializes the sprite on its first tick, dispatches through `D_80100F8C` and steps its animation. |
 | `st01 0x8010022C` | `Stg_title_start_sound` | func | behaviour: `D_80100F08[0]` starts sound state 8 and waits for the vsync counter before playing cue 0x47. |
-| `st01 0x80100400` | `Stg_title_install_callbacks` | func | behaviour: state 4 of `Stg_title_handoff_step` installs `D_80100F7C` in the title controller and sets up the paired sound data. |
 | `st01 0x801001EC` | `Stg_title_run_entry` | func | behaviour: dispatches the selected title entry from `D_80100F08` on the shared controller `D_800989F8`. |
 | `st01 0x801008FC` | `Stg_title_picture_init` | func | behaviour: `D_80101094[0]` resets the title picture counters and sets the starting strip depth consumed by the scroll callback in entry 1. |
 
