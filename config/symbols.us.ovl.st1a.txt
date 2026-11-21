@@ -36,3 +36,4 @@ Stg_foe_step_fade_reappear = 0x8011A080; // type:func
 Stg_foe_step_idle_bob = 0x80119B18; // type:func
 Stg_step_maingate_intro = 0x80127AE4; // type:func
 Stg_step_spinning_sprite = 0x8012AE60; // type:func
+Stg_step_part_drop_and_rise = 0x801236A4; // type:func

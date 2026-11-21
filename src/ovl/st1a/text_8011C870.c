@@ -3364,12 +3364,15 @@ void func_8012369C(StgRec *unused) {}
  * ground (func_80048E6C) and plays sound 0x1E0; then the counter is set to 16. State 2 counts the counter at 0xC0 down, then sets the rise step f46 to a 60th of the
  * way back to the owner's joint f0D, the counter to 60 and the owner's f0F bit 4. State 3 rises by f46 until the counter runs out, then snaps to the joint and sets the
  * block flags 0x11. */
-void func_801236A4(StgRec *part) {
-    StgBlockBC *blk;
-    StgFx *fx;
-    u16 y; /* stays u16: a u32 or s32 local changes 1 line (formlint) */
+/* Drop the linked part when its owner signals and scatter sparks as it falls.
+ * Cue the first impact and wait on the ground, then rise back to the
+ * owner's attachment point and signal completion. */
+void Stg_step_part_drop_and_rise(StgRec *part) {
+    StgBlockBC *part_state;
+    StgFx *effect;
+    u16 joint_y; /* stays u16: a u32 or s32 local changes 1 line (formlint) */
 
-    blk = (StgBlockBC *)((u8 *)part + 0xBC); /* PS1-layout */
+    part_state = (StgBlockBC *)((u8 *)part + 0xBC); /* PS1-layout */
     switch (part->state) {
     case 0:
         if (!(PS1_P(StgRec, part->fF0)->f0F & 8)) {
@@ -3383,44 +3386,44 @@ void func_801236A4(StgRec *part) {
         part->f00 |= 2;
         part->state++;
     case 1:
-        blk->angle -= part->f46;
+        part_state->angle -= part->f46;
         if ((u32)part->fB4 < 0x2E808080) {
             part->fB4 += 0x80808;
         } else {
             part->fB4 = 0x808080;
         }
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x1D;
-            fx->f3 = 0x42;
-            fx->f0D = 3;
-            fx->f0E = 0;
-            fx->f38 = part->pos;
-            fx->f38.x = (u16)(fx->f38.x - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
-            fx->f38.y = (u16)(fx->f38.y - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
-            fx->f38.z = (u16)(fx->f38.z - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 5;
+            effect->f2 = 0x1D;
+            effect->f3 = 0x42;
+            effect->f0D = 3;
+            effect->f0E = 0;
+            effect->f38 = part->pos;
+            effect->f38.x = (u16)(effect->f38.x - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
+            effect->f38.y = (u16)(effect->f38.y - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
+            effect->f38.z = (u16)(effect->f38.z - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
         }
-        *(s16 *)((u8 *)blk + 4) += 1; /* PS1-layout: the halfword counter at 0xC0 */
-        if (blk->angle < 0) {
-            if (!(PS1_P(StgRec, blk->owner)->f0F & 0x20)) {
-                PS1_P(StgRec, blk->owner)->f0F |= 0x20;
+        *(s16 *)((u8 *)part_state + 4) += 1; /* PS1-layout: the halfword counter at 0xC0 */
+        if (part_state->angle < 0) {
+            if (!(PS1_P(StgRec, part_state->owner)->f0F & 0x20)) {
+                PS1_P(StgRec, part_state->owner)->f0F |= 0x20;
                 func_800398F8(0x10, 0x400, 0x2000, (s16 *)&part->pos);
                 if (part->f0D == 5) {
-                    fx = (StgFx *)func_80031618();
-                    if (fx != NULL) {
-                        fx->kind = 5;
-                        fx->f2 = 0x80;
-                        fx->f3 = 6;
-                        fx->f0F = 2;
-                        fx->f38 = PS1_P(StgRec, blk->owner)->pos;
-                        fx->f38.y = func_80048E6C((u8 *)part);
+                    effect = (StgFx *)func_80031618();
+                    if (effect != NULL) {
+                        effect->kind = 5;
+                        effect->f2 = 0x80;
+                        effect->f3 = 6;
+                        effect->f0F = 2;
+                        effect->f38 = PS1_P(StgRec, part_state->owner)->pos;
+                        effect->f38.y = func_80048E6C((u8 *)part);
                         func_8001A050(0x1E0, &part->pos);
                     }
                 }
             }
             part->state++;
-            *(s16 *)((u8 *)blk + 4) = 0x10; /* PS1-layout: the halfword counter at 0xC0 */
+            *(s16 *)((u8 *)part_state + 4) = 0x10; /* PS1-layout: the halfword counter at 0xC0 */
             return;
         }
         part->pos.y += part->f46;
@@ -3437,10 +3440,10 @@ void func_801236A4(StgRec *part) {
         return;
     case 3:
         if (--*(s16 *)((u8 *)part + 0xC0) < 0) { /* PS1-layout: the halfword counter at 0xC0 */
-            y = PS1_P(StgJointRec, part->fF0)->pos[part->f0D].vy; /* PS1-layout */
-            part->pos.y = y;
+            joint_y = PS1_P(StgJointRec, part->fF0)->pos[part->f0D].vy; /* PS1-layout */
+            part->pos.y = joint_y;
             part->fBC |= 0x11;
-            part->f20 = (u32)y << 16;
+            part->f20 = (u32)joint_y << 16;
             return;
         }
         part->pos.y += part->f46;

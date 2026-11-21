@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x801236A4` | `Stg_step_part_drop_and_rise` | func | Behaviour. A handler for `Stg_step_owner_driven_part`; waits for the owner signal, drops with sparks, cues the first impact, then rises to `StgJointRec.pos[f0D]`. `docs/stages.md` places st1a at Main Gate. |
 | `st04 0x80105C08` | `Stg_step_north_gate_actor` | func | Behaviour. Handler at `0x8010C9CC`; initializes with `func_80106048`, moves the camera to the actor on flag 0x610, accepts a marker on 0x60F and walks away on story flag 0x20. `docs/pc-playthrough.md` P12 records the north-gate sequence with flags 0x60F and 0x20. |
 | `st06 0x8010D2E8` | `Stg_step_city_hall_conversation` | func | Behaviour. `D_80125184` entry 0, called through `text_8010C698.c`; turns toward the player, queues messages 0x2A–0x36 and 0x59, and waits for dialogue and scene markers before switching the actor to kind 0x14. `docs/stages.md` verifies st06 is City Hall. |
 | `st05 0x80103B10` | `Stg_step_title_continue` | func | Behaviour. `D_8012F458` state 1; installs callbacks for Continue, waits for the CD and callback, then restores the player at the scripted entry position. See `docs/pc-card-t9.md` T9c–T9d. |
