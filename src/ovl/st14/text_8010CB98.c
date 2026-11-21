@@ -1853,8 +1853,9 @@ s32 func_80110510(StgRec *arg0);
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
  * shape bytes +0x96/+0x97 from the frame table (D_80115E48 with flag 0x80 of byte +3, else D_80115E30), and starts the motion: func_80110510 may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped.
- * The same function as st00's func_8010F47C (identical asm: tools/families.py). */
-void func_8010FBB8(StgRec *rec) {
+ * The same function as st00's func_8010F47C (identical asm: tools/families.py).
+ * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
+void Stg_throwable_launch(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original's frame has these 16 bytes */
 
@@ -2002,7 +2003,7 @@ void func_80110024(StgRec *rec) {
     s32 y;
     s32 z;
     u8 *fx;
-    /* unused frame slot shared with the sibling functions Stg_state_tint_step, func_8010FBB8, func_801103C4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_state_tint_step, Stg_throwable_launch, func_801103C4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
     x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
@@ -2125,7 +2126,7 @@ void func_80110130(StgRec *rec) {
  * D_80115E4A when f03 has mask 0x80, else D_80115E30 and D_80115E32, indexed by (s8)f0F * 2. The
  * halfword at +0x98 = 0x20, f00 |= 2. */
 void func_801103C4(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_state_tint_step, func_8010FBB8, func_80110024 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_state_tint_step, Stg_throwable_launch, func_80110024 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
     rec->f88 = 0x3D48000E;

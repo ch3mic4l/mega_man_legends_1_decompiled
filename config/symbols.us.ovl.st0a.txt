@@ -121,3 +121,4 @@ Stg_enemy_shot_fly_kind2 = 0x80112F3C; // type:func
 Stg_enemy_shot_release = 0x80113154; // type:func
 Stg_talk_npc_step = 0x80107C14; // type:func
 Stg_talk_npc_wait_select = 0x80107F14; // type:func
+Stg_throwable_launch = 0x80111A44; // type:func

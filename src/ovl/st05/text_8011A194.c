@@ -4630,8 +4630,9 @@ s32 func_801224C8(StgRec *arg0);
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
  * shape bytes +0x96/+0x97 from the frame table (D_80132158 with flag 0x80 of byte +3, else D_80132140), and starts the motion: func_801224C8 may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped.
- * The same function as st00's func_8010F47C (identical asm: tools/families.py). */
-void func_80121B70(StgRec *rec) {
+ * The same function as st00's func_8010F47C (identical asm: tools/families.py).
+ * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
+void Stg_throwable_launch(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original's frame has these 16 bytes */
 
@@ -4780,7 +4781,7 @@ void func_80121FDC(StgRec *obj) {
     s32 y;
     s32 z;
     StgFx *fx;
-    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, func_80121B70 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
     x = *(u16 *)((u8 *)obj + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
@@ -4912,7 +4913,7 @@ void func_801220E8(StgRec *rec) {
  * the mask 2 in f00. */
 void func_8012237C(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
-    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, func_80121B70 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
     rec->f88 = 0x3D48000E;
@@ -8338,7 +8339,7 @@ extern u8 D_801376B4[];
 /* Sets up the record like func_80127D08 (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
  * +0x10, the counter +8 up by one), but first, when +3 is zero, moves the halfword +0x3E into the word +0x44 and clears it. */
 void Stg_award_a_init(StgRec *obj) {
-    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, func_80121B70 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 h;
 
@@ -8759,7 +8760,7 @@ extern u8 D_801376E0[];
 void Stg_award_b_init(StgRec *obj) {
     s32 scene_flag;
     u8 *r = (u8 *)obj;
-    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, func_80121B70 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: keeps the original's 0x28-byte frame */
 
     obj->f00 |= 6;

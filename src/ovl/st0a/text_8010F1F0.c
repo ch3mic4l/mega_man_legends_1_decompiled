@@ -1437,8 +1437,9 @@ s32 func_8011239C(StgRec *arg0);
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
  * shape bytes +0x96/+0x97 from the frame table (D_80116518 with flag 0x80 of byte +3, else D_80116500), and starts the motion: func_8011239C may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped.
- * The same function as st00's func_8010F47C (identical asm: tools/families.py). */
-void func_80111A44(StgRec *r) {
+ * The same function as st00's func_8010F47C (identical asm: tools/families.py).
+ * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
+void Stg_throwable_launch(StgRec *r) {
     /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame has these 16 bytes */
 
@@ -1576,7 +1577,7 @@ void func_80111EB0(StgRec *r) {
     s32 ty;
     s32 tz;
     StgFx *spawned;
-    /* unused frame slot shared with the sibling functions Stg_step_woods_partner_descent, func_80111A44, func_80112250 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_step_woods_partner_descent, Stg_throwable_launch, func_80112250 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
     tx = *(u16 *)((u8 *)r + 0x1E) /* PS1-layout */;
@@ -1700,7 +1701,7 @@ PS1_LAYOUT(Words16, 0x10);
 
 /* Init. f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, the byte at +0x76 = 0; func_80030150 (+0x1C, pos); the view at +0x8C gets f90, f92 and f94 = pos x, y - 0x10 and z; the 16 bytes at +0x1C are copied to +0x34 and pos to +0x2C; f96 and f97 come from D_80116518 and D_8011651A (mask 0x80 set in f03) else from D_80116500 and D_80116502, indexed by (s8) f0F * 2; f98 = 0x20; mask 2 set in f00. */
 void func_80112250(StgRec *r) {
-    /* unused frame slot shared with the sibling functions Stg_step_woods_partner_descent, func_80111A44, func_80111EB0 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_step_woods_partner_descent, Stg_throwable_launch, func_80111EB0 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
 
     r->f88 = 0x3D48000E;
