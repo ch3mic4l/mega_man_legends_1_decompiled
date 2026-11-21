@@ -16,17 +16,10 @@
 #include "actorhelpers.h"
 #include "ovl/st1d_decls.h"
 
-/* Per-frame step. Sets or clears mask 0x100 of the flags at 0x328 by func_800364B0(record + 0x34C,
- * record, (f56 + (u16)f364) & 0xFFF); func_80105318(record) when flags mask 0x02; f64 =
- * func_80031BEC(pos, player pos, (f56 + f3C) & 0xFFF, 0x40), added to the heading at 0x328+0x3C
- * when ((heading + (s16)f64 + 0x500) & 0xFFF) < 0xA00. Calls D_80114BB4[f09](record). When flags
- * mask 0x01: remaps f09 (6 to 8, 7 to 9, 4 to 1, 12 to 3, 8 and 9 to 4, 0/3/11/13 to 4 if flags
- * mask 0x100 else 0, other to 0), zeroes the halfword over state and f0B, clears mask 0x01. Counts
- * f34, f0A and f36 down while nonzero. When flags mask 0x800: f38 -= 1 and, once (s16)f38 < 0,
- * stores func_80031618() in f50, fills that effect record (kind 5, f2 0x80, f3 0x41, f38 = record
- * pos) if non-NULL, then func_80031824(record), func_80031988 on the objects at f44 and f48, f0F
- * |= 2 on the object at f40, func_80047228(record, f180, 0) and func_8001A050(0xA1, f180). */
-void func_801033E4(StgRec *rec) {
+/* Mode 1 step of the linked-object actor (init Stg_obj_init_links): contact flag 0x100 (func_800364B0), the hit test on group flag 2, a head turn
+ * toward the player (group f3C, limit 0x40, kept inside a window), the f09 handler, then on the done flag the next f09;
+ * counts its timers down and on group flag 0x800 a timed effect. Also in st09. */
+void Stg_obj_links_step_head_track(StgRec *rec) {
     PL_WORK *pl;
     Stg1dGrp328D *s = (Stg1dGrp328D *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 step;

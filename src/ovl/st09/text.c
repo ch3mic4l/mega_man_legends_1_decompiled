@@ -583,8 +583,10 @@ typedef struct {
 } Stg09Grp328;
 PS1_LAYOUT(Stg09Grp328, 0x54);
 
-/* Per-frame record handler (group at +0x328). Sets mask 0x100 of the flags at +0x328 when func_800364B0 (at +0x34C) returns nonzero, else clears it; calls func_801031E8 when mask 2 is set, turns f3C of the group toward the player (func_80031BEC, step limit 0x40; only applied while (f3C + turn + 0x500) & 0xFFF < 0xA00), calls the f09 handler D_8011DDE8[f09], and when mask 1 is set remaps f09 (6 to 8, 7 to 9, 4 to 1, 12 to 3; 0, 3, 11, 13 to 4 if mask 0x100 else 0; 8 and 9 to 4; any other f09 to 0), clears the halfword at +0xA and mask 1. Counts down f34, fA and f36 while nonzero. When mask 0x800 is set it counts f38 down and, below 0, asks func_80031618 for a record (when it gets one: kind 5, f2 = 0x80, f3 = 0x41, f38 = pos), then in any case frees the record and the records at f44 and f48, ORs 2 into byte +0xF of the record at f40, and calls func_80047228 and func_8001A050(0xA1, ...) on f180. */
-void func_801012B4(StgRec *r) {
+/* Mode 1 step of the linked-object actor (init Stg_obj_init_links): contact flag 0x100 (func_800364B0), the hit test on group flag 2, a head turn
+ * toward the player (group f3C, limit 0x40, kept inside a window), the f09 handler, then on the done flag the next f09;
+ * counts its timers down and on group flag 0x800 a timed effect. Also in st1d. */
+void Stg_obj_links_step_head_track(StgRec *r) {
     Stg09Grp328 *g = (Stg09Grp328 *)((u8 *)r + 0x328); /* PS1-layout */
     StgFx *fx;
     s32 base;
