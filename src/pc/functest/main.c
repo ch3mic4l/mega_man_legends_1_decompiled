@@ -731,7 +731,7 @@ static const struct {
     {"st06_Stg_advance_player_entry1", functest_st06_Stg_advance_player_entry1},
     {"st06_Stg_advance_player_entry4", functest_st06_Stg_advance_player_entry4},
     {"st06_func_8011EEBC", functest_st06_func_8011EEBC},
-    {"st0e_func_8010E8A0", functest_st0e_func_8010E8A0},
+    {"st0e_St0e_select_prompt_zone", functest_st0e_St0e_select_prompt_zone},
     {"shl_0b_Shl_update_timed_effect", functest_shl_0b_Shl_update_timed_effect},
     {"st12_func_801019EC", functest_st12_func_801019EC},
     {"shl_02_Shl_initialize_aimed_shot", functest_shl_02_Shl_initialize_aimed_shot},

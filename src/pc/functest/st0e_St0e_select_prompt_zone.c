@@ -10,7 +10,7 @@
 #include "ovl/st0e_decls.h"
 #include <stdint.h>
 #include <string.h>
-void st0e__func_8010E8A0(StgRec *);
+void st0e__St0e_select_prompt_zone(StgRec *);
 extern u32 D_80110C78[], D_80110CA8[];
 #define REC 0x1e0000u
 #define HANDLER 0x1d854u
@@ -38,7 +38,7 @@ static s32 flag_hook(u32 n) {
 static const Ps1FnEntry entries[] = {{PS1_KSEG0_BASE + HANDLER, (void (*)(void))handler}};
 static const char *const names[] = {"st0e_condition"};
 static const Ps1FnTable table = {entries, names, 1, NULL, 0};
-void functest_st0e_func_8010E8A0(void) {
+void functest_st0e_St0e_select_prompt_zone(void) {
     u8 saved[sizeof(StgRec)]; u32 save_table[6];
     s8 stage = D_800C1B62[0]; u16 mask = D_800C1C84;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -69,7 +69,7 @@ void functest_st0e_func_8010E8A0(void) {
                 }
             }
         }
-        st0e__func_8010E8A0(r);
+        st0e__St0e_select_prompt_zone(r);
         FT_CHECK(memcmp(r, &want, sizeof want) == 0);
         FT_CHECK(nbox == (bad ? 0 : h < 0 ? 6 : h + 1));
         FT_CHECK(nh == (!bad && h >= 0 && !block));

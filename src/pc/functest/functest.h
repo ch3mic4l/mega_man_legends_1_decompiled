@@ -613,7 +613,7 @@ void functest_st19_func_80113460(void);
 void functest_st06_Stg_advance_player_entry1(void);
 void functest_st06_Stg_advance_player_entry4(void);
 void functest_st06_func_8011EEBC(void);
-void functest_st0e_func_8010E8A0(void);
+void functest_st0e_St0e_select_prompt_zone(void);
 void functest_shl_02_Shl_initialize_aimed_shot(void);
 void functest_shl_0b_Shl_update_timed_effect(void);
 void functest_shl_06_Shl06_update_shot(void);
