@@ -9,7 +9,7 @@
 typedef struct {
     u8 words[0x8];  /* 0x4F4, the per-player words (8 bytes per slot, actorhelpers.h) */
     s8 f4FC;        /* 0x4FC, signed: indexes tables (D_80097DAC, D_80097DCC) */
-    s8 f4FD;        /* 0x4FD, signed: capped at 7 with the other three by func_80061320 */
+    s8 f4FD;        /* 0x4FD, signed: capped at 7 with the other three by Buster_levels_rebuild */
     s8 f4FE;        /* 0x4FE, signed: indexes D_80097DD4 */
     s8 f4FF;        /* 0x4FF */
     u8 pad500[0xF4];

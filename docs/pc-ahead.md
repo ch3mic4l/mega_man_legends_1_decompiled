@@ -54,14 +54,14 @@ proposals (Capcom style, `docs/naming.md`); `include/plwork.h` is not renamed he
 | +0x1DE | +0x44E | `special_allowed` | Signed; above 0 allows the special weapon. Each stage's entry set-up writes it (st1a `Stg_entry_setup`: 1, or -1 in three scene entries) | `src/ovl/st1a/text.c:51` |
 | +0x1DF | +0x44F | `special_armed` | START-screen choice 1 toggles it (armed: +0x170 = +0x172) | `func_80060618` step 2 |
 | +0x1D9, +0x1DB | +0x171, +0x173 | (unnamed) | +0x171 is copied from +0x173 at each stage step; New Game sets +0x173 to 1 | `game_8001F23C.c:163`, `Actor_stage_reset` |
-| +0x208..0x20B | +0x450..0x453 | `buster_part[3]` | The equipped buster parts, each part flag − 0x4FF (0 empty): two slots, three with flag 0x526. The fourth byte is saved with them but not summed | `func_80061320` (`game_8005ECE0.c:1273`) |
+| +0x208..0x20B | +0x450..0x453 | `buster_part[3]` | The equipped buster parts, each part flag − 0x4FF (0 empty): two slots, three with flag 0x526. The fourth byte is saved with them but not summed | `Buster_levels_rebuild` (`game_8005ECE0.c:1273`) |
 | +0x20C | +0x454 | (`f454`, existing) | The owned parts list, part flag − 0x4FF in the first free byte | `func_8001DA8C`, `func_8001DCD0` |
 | +0x22C + 8k | +0x4F4 + 8k | `slot[k]` | 16 eight-byte slots: four levels (bytes 0..3) index halfwords 0..3 of the rows of `D_80089EAC[k]`; the s16 at +6 is the slot's energy, filled to halfword 1 (`func_80037534`); shl_0d counts it down unless it is 0x7FFF | `func_80037534`..`func_80037664` (`game_80037534.c`); shl_0d `text.c:112` |
 | +0x234 | +0x4FC | `buster_attack` | Slot 1 level 0: shot damage (halfword 0 of the buster rows), also the shot colour | shl_0a `text.c:230`; `func_800437F8` (`game_800426F8.c:574`) |
 | +0x236 | +0x4FE | `buster_speed` | Slot 1 level 2: the shot speed (`D_80097DD4[level]` scales the velocity) | `func_800437F8` |
-| +0x235, +0x237 | +0x4FD, +0x4FF | (unnamed) | Slot 1 levels 1 and 3, rebuilt with the other two | `func_80061320` |
+| +0x235, +0x237 | +0x4FD, +0x4FF | (unnamed) | Slot 1 levels 1 and 3, rebuilt with the other two | `Buster_levels_rebuild` |
 
-The four buster levels are rebuilt by `func_80061320` whenever the parts change: the sum of bytes +4..+7 of each equipped
+The four buster levels are rebuilt by `Buster_levels_rebuild` whenever the parts change: the sum of bytes +4..+7 of each equipped
 part's row of the 32-row table at 0x8008FE60 (row = part flag − 0x500), each capped at 7. Flags: 0x500..0x51F a part owned (and
 flag + 0x80), 0x523 the life item bought, 0x526 the third parts slot, 0x53A..0x53C the damage cut, 0x4C0 + k special weapon k
 owned (`func_80060618` step 3). On the pad, TRIANGLE fires the armed special weapon (measured: one press took 128, slot 13's
@@ -129,7 +129,7 @@ live route reaches the Main Gate with it. It reads the parts table and the slot 
 
 | Part | What is written |
 | --- | --- |
-| Buster | Parts 0x502, 0x505 and 0x514 owned and equipped in three slots (flag 0x526); the levels rebuilt as `func_80061320` does (attack 7, so 90 a shot against New Game's 24) |
+| Buster | Parts 0x502, 0x505 and 0x514 owned and equipped in three slots (flag 0x526); the levels rebuilt as `Buster_levels_rebuild` does (attack 7, so 90 a shot against New Game's 24) |
 | Life | Flag 0x523 and the maximum (and life) 80 + 16 = 96 |
 | Damage cut | Flags 0x53A..0x53C, +0x16C = 3: the arena boss's 48-point hit becomes 12 |
 | Special weapon | Flag 0x4CD; slot 13 (shl_0d, a beam) at levels 3/3/3/0 with its energy filled (0x7FFF, never counted down); +0x172 = +0x170 = 13, armed, allowed |

@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80061320` | `Buster_levels_rebuild` (was `func_80061320`) | func | Moji shop and inventory swap commands call it after changes to equipped parts. Reads the same part rows as Start_buster_bars_sum and writes the four capped sums in Player_work. |
 | `0x8002694C` | `Model_draw_sections_mode3` (was `func_8002694C`) | func | Handler 2 of mode 3 in D_80089890, at slot 14. Uses the scratchpad coordinate comparisons to select side sections, gates section 6 at the depth limit and calls func_80026B04 for each selected entry. |
 | `0x80025748` | `Model_draw_sections_mode2` (was `func_80025748`) | func | Handler 2 of mode 2 in D_80089890, at slot 10. Uses the scratchpad coordinate comparisons to select side sections, gates section 6 at the depth limit and calls func_80025900 for each selected entry. |
 | `0x80024D4C` | `Model_draw_sections_mode1` (was `func_80024D4C`) | func | Handler 2 of mode 1 in D_80089890, at slot 6. Uses the scratchpad coordinate comparisons to select side sections, gates section 6 at the depth limit and calls func_80024F30 for each selected entry. |

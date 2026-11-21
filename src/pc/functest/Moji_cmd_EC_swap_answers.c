@@ -9,7 +9,7 @@
  *       func_8005382C(p[1], text, p[2]) (bytes), Moji_answer_marked_index = 0xFF, returns 0;
  *       else if the halfword +0xBA & 0x4000: func_8001A008(0x82, 1, 0), THEN m = Moji_answer_marked_index is read:
  *         m == 0xFF: Moji_answer_marked_index = the byte +0x71 + D_8009899C (bytes, the low byte kept);
- *         else the signed byte +0x71 and D_8009899C are read: e = &L4[(s8)(+0x71) + D_8009899C] (L4 = D_800B5604); old = *e; *e = L4[m] (m unsigned); L4[Moji_answer_marked_index read again] = old; func_80061320() (no
+ *         else the signed byte +0x71 and D_8009899C are read: e = &L4[(s8)(+0x71) + D_8009899C] (L4 = D_800B5604); old = *e; *e = L4[m] (m unsigned); L4[Moji_answer_marked_index read again] = old; Buster_levels_rebuild() (no
  *         argument); the byte +0x79 = the byte +0x71 (read now); Moji_answer_marked_index = 0xFF; returns 0;
  *       else, x = D_8009899C, y = D_800989D4 (bytes, unsigned compares): x != 0 and x < y: Screen_fx_start(0, 0x20018), Screen_fx_start(1, 0x20019); x != 0 otherwise: Screen_fx_start(0, 0x20018);
  *       x == 0 and 0 < y: Screen_fx_start(0, 0x20019); the call returns 0.

@@ -383,3 +383,4 @@ Model_draw_sections_mode2 = 0x80025748; // type:func
 Model_draw_sections_mode3 = 0x8002694C; // type:func
 Actor_texture_select_cells = 0x8002D004; // type:func
 Actor_texture_apply_uv_offset = 0x8002D0D0; // type:func
+Buster_levels_rebuild = 0x80061320; // type:func

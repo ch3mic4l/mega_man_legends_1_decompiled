@@ -2033,7 +2033,7 @@ the laser is the only way to win, nor what other tactics, survival times or heal
 
 ## P-S72 — the buster's parts and the chain's money for phase 2 (m7-segroute72-r1)
 
-**The buster's levels** (read at run time from the user's own executable; nothing stored). `func_80061320` adds bytes +4..+7 of each
+**The buster's levels** (read at run time from the user's own executable; nothing stored). `Buster_levels_rebuild` adds bytes +4..+7 of each
 equipped part's row of the parts table (0x8008FE60, row = part flag - 0x500) and caps each level at 7. The buster's slot table
 (slot 1 of `D_80089EAC`, row = level) turns each level into a value:
 

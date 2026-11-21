@@ -1825,7 +1825,7 @@ section); none of the benches below is one.
 | 12 | Shield Arm | 0x4CC / 0x55C, 0x55D | - | inapplicable | inapplicable (no damage) | - | - | inapplicable |
 | 13 | Shining Laser | 0x4CD / 0x569, 0x56A, 0x56B (m7-pcplay51/52, off the critical line) | 0/0/0/0 | 0 | 12 a tick | held | not measured (tick rate) | 15,388 (46328) |
 
-Buster parts (`0x8008FE60` via `func_80061320`, prices `D_8008FD3C`): attack 7 (90 a shot) already comes from 0x502 + 0x505, and
+Buster parts (`0x8008FE60` via `Buster_levels_rebuild`, prices `D_8008FD3C`): attack 7 (90 a shot) already comes from 0x502 + 0x505, and
 the third slot's Omni-Unit 0x514 gives the only rapid level; no rapid part is sold. The buster is at its shop maximum on the chain.
 
 - **Result (only the configurations benched).** With the levels and fire presses in the table, on decomp's one leg, none of the

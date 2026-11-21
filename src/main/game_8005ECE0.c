@@ -1266,41 +1266,41 @@ void Player_order_swap(u8 *base, s32 i, s32 j) {
     elem_j[0x454] = saved;
 }
 
-/* Rebuilds the four stat bytes at player record + 0x4FC..0x4FF (signed, each capped at 7 at the end): clears the four bytes (f4FC..f4FF), then for each player (two, or three when
- * scene flag 0x526 is set) whose byte at player record + 0x450 + n is not 0 adds the row (that byte minus 1) of the 8-byte table at 0x8008FE60, its bytes +4 to +7, into them. The
- * list byte is the entry that is picked (see Start_buster_bars_sum); what the four stats are is not identified, so the name stays. Proposed name Buster_levels_rebuild (m7-callmap1 call map, docs/naming-log.md). */
-void func_80061320(void) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 count = Sce_flag_test(0x526) != 0 ? 3 : 2;
-    s32 n;
+/* Recomputes the four Buster levels after a shop purchase or parts swap.
+ * Sums the equipped parts' levels, with a third slot under scene flag 0x526,
+ * and caps each result at 7 in Player_work. */
+void Buster_levels_rebuild(void) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 part_count = Sce_flag_test(0x526) != 0 ? 3 : 2;
+    s32 part_slot;
 
     ((PL_WORK *)D_800B51B0)->f4F4.f4FC = 0;
     ((PL_WORK *)D_800B51B0)->f4F4.f4FD = 0;
     ((PL_WORK *)D_800B51B0)->f4F4.f4FE = 0;
     ((PL_WORK *)D_800B51B0)->f4F4.f4FF = 0;
-    for (n = 0; n < count; n++) {
-        s32 entry = ((u8 *)pl + n)[0x450]; /* PS1-layout: the picked entry of player n */
+    for (part_slot = 0; part_slot < part_count; part_slot++) {
+        s32 part = ((u8 *)player + part_slot)[0x450]; /* PS1-layout: the picked part of player part_slot */
 
-        if (entry != 0) {
-            s32 ofs = (entry - 1) * 8;
+        if (part != 0) {
+            s32 part_offset = (part - 1) * 8;
 
-            pl->f4F4.f4FC += ((u8 *)D_8008FE64)[ofs];
-            pl->f4F4.f4FD += ((u8 *)D_8008FE65)[ofs];
-            pl->f4F4.f4FE += ((u8 *)D_8008FE66)[ofs];
-            pl->f4F4.f4FF += ((u8 *)D_8008FE67)[ofs];
+            player->f4F4.f4FC += ((u8 *)D_8008FE64)[part_offset];
+            player->f4F4.f4FD += ((u8 *)D_8008FE65)[part_offset];
+            player->f4F4.f4FE += ((u8 *)D_8008FE66)[part_offset];
+            player->f4F4.f4FF += ((u8 *)D_8008FE67)[part_offset];
         }
     }
-    if (pl->f4F4.f4FC >= 8) {
-        pl->f4F4.f4FC = 7;
+    if (player->f4F4.f4FC >= 8) {
+        player->f4F4.f4FC = 7;
     }
-    if (pl->f4F4.f4FD >= 8) {
-        pl->f4F4.f4FD = 7;
+    if (player->f4F4.f4FD >= 8) {
+        player->f4F4.f4FD = 7;
     }
-    if (pl->f4F4.f4FE >= 8) {
-        pl->f4F4.f4FE = 7;
+    if (player->f4F4.f4FE >= 8) {
+        player->f4F4.f4FE = 7;
     }
-    if (pl->f4F4.f4FF >= 8) {
-        pl->f4F4.f4FF = 7;
+    if (player->f4F4.f4FF >= 8) {
+        player->f4F4.f4FF = 7;
     }
 }
 
