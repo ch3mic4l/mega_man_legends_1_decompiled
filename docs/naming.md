@@ -5126,3 +5126,5 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st1a 0x8010BF50` | `MainGate_step_scene_14_actor` | func | Behaviour (m7-stgsingle10 r1). Actor callback D_8012D618[0]. D_800C4C51 selects scenes 14 and 15, and D_800C4C58 supplies scene 14 cue numbers. |
 | `st1a 0x8010C1C8` | `MainGate_init_scene_14_actor` | func | Behaviour (m7-stgsingle10 r1). Initialization arm of MainGate_step_scene_14_actor, reached in phase 0. |
 | `st1a 0x8010C254` | `MainGate_step_scene_14_actor_clips` | func | Behaviour (m7-stgsingle10 r1). Called each update by MainGate_step_scene_14_actor after processing the scene 14 cues. |
+| `st1a 0x8011146C` | `MainGate_step_two_cursor_scene_actor` | func | Behaviour (m7-stgsingle10 r1). D_8012D638[0] dispatches this actor. D_80131F80 supplies the state callback and func_80111C40 reads the two cursor strings. |
+| `st1a 0x801115A0` | `MainGate_init_two_cursor_scene_actor` | func | Behaviour (m7-stgsingle10 r1). D_80131F80[0] is the initialization step of the actor selected by D_8012D638[0]. |
