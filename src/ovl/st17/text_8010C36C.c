@@ -3692,101 +3692,107 @@ void func_80113234(StgFx *self) {
     }
 }
 
-/* Effect handler: when the byte f0E (as s8) is a multiple of 5, calls func_80031618(); when it
- * returns non-NULL, sets that record's kind = 5, f2 = 0x80, f3 = 0x41, f0D = 2, copies to its f38
- * the StgPos at the address held in the word at +0x44, and adds to f38.x, .y and .z three offsets
- * built from one rand() word (mask 0x01 selects the form of x, 0x10 that of y, 0x100 that of z).
- * Always then does f0E++ and, when (s8)f0E is 0x29, calls func_80031988(obj). */
-void func_8011338C(StgFx *obj) {
-    StgFx *fx;
-    StgPos *p;
-    u32 r;
-    s16 r2; /* narrow copy of the random word for the bit tests: a second register in the original; with r itself they share one */
+/* The attachment writer supplies the PS1 address of an anchor point. */
+typedef struct {
+    u8 pad00[0x44];
+    u32 anchor;
+} St17SparkEmitter;
+PS1_LAYOUT(St17SparkEmitter, 0x48);
+STATIC_ASSERT(STG_OFF(St17SparkEmitter, anchor) == 0x44, st17_spark_anchor_off);
+
+/* Emits a spark on the negative-X side of the anchor every fifth tick.
+ * One random value supplies the three offsets. Releases at tick 41. */
+void St17_emit_sparks_negative_x(StgFx *emitter) {
+    StgFx *spark;
+    StgPos *position;
+    u32 random_bits;
+    s16 random_half; /* NEEDED: s32 changes 14 lines and shrinks 412 to 400 B. */
     s32 dx;
     s32 dy;
     s32 dz;
 
-    if ((s8)obj->f0E % 5 == 0) {
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
-            fx->f3 = 0x41;
-            fx->f0D = 2;
-            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */);
-            p = &fx->f38; /* set before rand(): the original keeps it in a register across the call */
-            r = rand();
-            r2 = r;
-            if (r & 1) {
-                dx = ((r >> 2) & 0xFF) | 0xFD00;
+    if ((s8)emitter->f0E % 5 == 0) {
+        spark = (StgFx *)func_80031618();
+        if (spark != NULL) {
+            spark->kind = 5;
+            spark->f2 = 0x80;
+            spark->f3 = 0x41;
+            spark->f0D = 2;
+            spark->f38 = *PS1_P(StgPos, ((St17SparkEmitter *)emitter)->anchor);
+            position = &spark->f38; /* set before rand(): the original keeps it in a register across the call */
+            random_bits = rand();
+            random_half = random_bits;
+            if (random_bits & 1) {
+                dx = ((random_bits >> 2) & 0xFF) | 0xFD00;
             } else {
-                dx = -0x300 - (r << 0x15 >> 0x17);
+                dx = -0x300 - (random_bits << 0x15 >> 0x17);
             }
-            if ((r2 >> 4) & 1) {
-                dy = 0x180 - ((r2 >> 6) & 0xFF);
+            if ((random_half >> 4) & 1) {
+                dy = 0x180 - ((random_half >> 6) & 0xFF);
             } else {
-                dy = ((r2 >> 6) & 0xFF) - 0x180;
+                dy = ((random_half >> 6) & 0xFF) - 0x180;
             }
-            if ((r2 >> 8) & 1) {
-                dz = 0x100 - ((r2 >> 10) & 0xFF);
+            if ((random_half >> 8) & 1) {
+                dz = 0x100 - ((random_half >> 10) & 0xFF);
             } else {
-                dz = (r2 >> 10) | 0xFF00;
+                dz = (random_half >> 10) | 0xFF00;
             }
-            p->x += dx;
-            p->y += dy; /* y before z */
-            p->z += dz;
+            position->x += dx;
+            position->y += dy;
+            position->z += dz;
         }
     }
-    obj->f0E++;
-    if ((s8)obj->f0E == 0x29) {
-        func_80031988((u8 *)obj);
+    emitter->f0E++;
+    if ((s8)emitter->f0E == 0x29) {
+        func_80031988((u8 *)emitter);
     }
 }
 
-/* Effect handler: every fifth frame spawns a spark at the position stored at +0x44, jittered by random amounts; after 41 frames calls func_80031988. */
-void func_80113528(StgFx *obj) {
-    StgFx *fx;
-    StgPos *p;
-    u32 r;
-    s16 r2; /* narrow copy of the random word for the three bit tests: a second register in the original; with r itself they share one */
+/* Emits a spark on the positive-X side of the anchor every fifth tick.
+ * One random value supplies the three offsets. Releases at tick 41. */
+void St17_emit_sparks_positive_x(StgFx *emitter) {
+    StgFx *spark;
+    StgPos *position;
+    u32 random_bits;
+    s16 random_half; /* NEEDED: s32 changes 14 lines and shrinks 412 to 400 B. */
     s32 dx;
     s32 dy;
     s32 dz;
 
-    if ((s8)obj->f0E % 5 == 0) {
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
-            fx->f3 = 0x41;
-            fx->f0D = 2;
-            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */);
-            p = &fx->f38; /* set before rand(): the original keeps it in a register across the call */
-            r = rand();
-            r2 = r;
-            if (r & 1) {
-                dx = 0x300 - ((r >> 2) & 0xFF);
+    if ((s8)emitter->f0E % 5 == 0) {
+        spark = (StgFx *)func_80031618();
+        if (spark != NULL) {
+            spark->kind = 5;
+            spark->f2 = 0x80;
+            spark->f3 = 0x41;
+            spark->f0D = 2;
+            spark->f38 = *PS1_P(StgPos, ((St17SparkEmitter *)emitter)->anchor);
+            position = &spark->f38; /* set before rand(): the original keeps it in a register across the call */
+            random_bits = rand();
+            random_half = random_bits;
+            if (random_bits & 1) {
+                dx = 0x300 - ((random_bits >> 2) & 0xFF);
             } else {
-                dx = (r << 0x15 >> 0x17) + 0x300;
+                dx = (random_bits << 0x15 >> 0x17) + 0x300;
             }
-            if ((r2 >> 4) & 1) {
-                dy = 0x180 - ((r2 >> 6) & 0xFF);
+            if ((random_half >> 4) & 1) {
+                dy = 0x180 - ((random_half >> 6) & 0xFF);
             } else {
-                dy = ((r2 >> 6) & 0xFF) - 0x180;
+                dy = ((random_half >> 6) & 0xFF) - 0x180;
             }
-            if ((r2 >> 8) & 1) {
-                dz = 0x100 - ((r2 >> 10) & 0xFF);
+            if ((random_half >> 8) & 1) {
+                dz = 0x100 - ((random_half >> 10) & 0xFF);
             } else {
-                dz = (r2 >> 10) | 0xFF00;
+                dz = (random_half >> 10) | 0xFF00;
             }
-            p->x += dx;
-            p->y += dy; /* y before z */
-            p->z += dz;
+            position->x += dx;
+            position->y += dy;
+            position->z += dz;
         }
     }
-    obj->f0E++;
-    if ((s8)obj->f0E == 0x29) {
-        func_80031988((u8 *)obj);
+    emitter->f0E++;
+    if ((s8)emitter->f0E == 0x29) {
+        func_80031988((u8 *)emitter);
     }
 }
 

@@ -4321,6 +4321,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st15 0x801008BC` | `St15_step_timed_epilogue_transitions` | func | Behaviour (m7-stgsingle7 r1). Linked cue 0x0B in D_80102A78, callback at 0x80102ACC. Switches the title records at two transition boundaries and advances the scene after the last transition. |
 | `st15 0x80100B34` | `St15_step_epilogue_exit` | func | Behaviour (m7-stgsingle7 r1). Main D_80089024[0x4A] at 0x8008914C passes the scene record to this callback. func_80100264 selects mode 0x4A. The callback queues the CD request, starts the title transition and installs func_80013420. |
 | `st12 0x80100D88` | `St12_step_entry_scene` | func | Behaviour (m7-stgsingle7 r1). Main D_80089024[0x33] at 0x800890F0 supplies the TitleCtl scene record. func_80100CC4 installs the cue table, func_80100D48 dispatches it, and the last state sets saved player position and facing and clears the player actor work. |
+| `st17 0x8011338C` | `St17_emit_sparks_negative_x` | func | Behaviour (m7-stgsingle7 r1). D_8011C250[2]. Stg_update_attachment_spawns initializes this slot with a StgPos anchor address. Uses a negative X offset and derives all three offsets from one random word. |
+| `st17 0x80113528` | `St17_emit_sparks_positive_x` | func | Behaviour (m7-stgsingle7 r1). D_8011C250[3]. Stg_update_attachment_spawns initializes this slot with a StgPos anchor address. Uses a positive X offset and derives all three offsets from one random word. |
 
 ## Per-task naming notes
 
