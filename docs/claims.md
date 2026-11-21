@@ -1117,6 +1117,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle5 r1: st1a/text_80124060.c shutter callbacks 80126914, 80126AF0 and 80126CCC outside current watch and effect hunks | in progress |
 | lane4 | m7-stgsingle5 r1: st17/text_8010C36C.c 80115034 player entry, outside farmhits and frame-study sections | in progress |
 | lane4 | m7-stgsingle5 r1: st13/text_80111B50.c 801138C0, 80113910 and 80113958 scene cues | in progress |
+| lane4 | m7-stgsingle5 r1: st14 text_80100D00.c Lake exit phase and HUD actors; text_8010CB98.c timed clip 05–07 | in progress |
+| lane4 | m7-stgsingle5 r1: st1d text_801108AC.c dispatch slots 52–53 | in progress |
+| lane4 | m7-stgsingle5 r1: st10 text.c Yass entry flag setup and 1E record spawning | in progress |
 
 ## Coordination point: `game_80037534.c`
 
