@@ -131,7 +131,7 @@ extern u32 D_80122B50;
 void func_8001D854(u8 arg0);
 void func_8011606C(StgRec *arg0);
 void St17_step_air_battle_lead_in(StgRec *);
-s32 func_801166C8(StgRec *arg0);
+s32 St17_update_air_battle_remaining_targets(StgRec *arg0);
 
 /* Starts the air battle and runs its lead-in and active phases.
  * On the exit path, restores the player's kind and clears the controller
@@ -165,7 +165,7 @@ void St17_step_air_battle_605(StgFx *header) {
     case 3:
         func_80116510(battle);
         if (battle->f0C != battle->f0D) {
-            if (func_801166C8(battle) != 0) {
+            if (St17_update_air_battle_remaining_targets(battle) != 0) {
                 if (func_80116900() != 0) {
                     battle->f09 += 1;
                 } else {
@@ -734,81 +734,78 @@ void func_80116510(StgRec *r) {
 }
 
 
-/* cnt counts which of the masks 0x01, 0x02, 0x04, 0x08 and 0x10 are clear in the s8 f0C. Switch on cnt. Case 0 calls
- * func_8001A008(0x183, 0, 0), clears f0C of the D_80122B4C record and returns 1. Cases 1 and 2
- * walk the clear-bit entries of D_80122B54 and, only for entries whose f0F is 0, set f0D, f0E and
- * f0F = 1 (case 1 f0D = 0, f0E = 1; case 2 f0D = running count, f0E = 2), then set obj f0F = 0 or
- * 2. Other counts (3 to 5) set f0D = running count and f0E = cnt on every clear-mask entry, whatever its f0F. Counts above 0 end
- * with f0C = cnt on the D_80122B4C record and return 0. */
-s32 func_801166C8(StgRec *obj) {
-    s8 i; /* signed-byte loop counter and count: widening either changes the code (86 and 12 lines); asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
-    s8 cnt;
-    s32 n;
-    s32 mask;
+/* Counts clear bits in the five-target mask. Reassigns the surviving
+ * records' formation slots and updates the linked record's count.
+ * Signals completion with sound 0x183 when the count reaches zero. */
+s32 St17_update_air_battle_remaining_targets(StgRec *battle) {
+    s8 slot; /* signed-byte loop counter and count: widening either changes the code (86 and 12 lines); asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
+    s8 remaining;
+    s32 formation_index;
+    s32 defeated_mask;
 
-    i = 0;
-    cnt = 0;
-    mask = obj->f0C;
+    slot = 0;
+    remaining = 0;
+    defeated_mask = battle->f0C;
     do {
-        if (!((mask >> i) & 1)) {
-            cnt += 1;
+        if (!((defeated_mask >> slot) & 1)) {
+            remaining += 1;
         }
-        i += 1;
-    } while (i < 5);
-    switch (cnt) {
+        slot += 1;
+    } while (slot < 5);
+    switch (remaining) {
     case 0:
         func_8001A008(0x183, 0, 0);
         PS1_P(StgRec, D_80122B4C)->f0C = 0;
         return 1;
     case 1:
-        i = 0;
+        slot = 0;
         do {
-            if (!((obj->f0C >> i) & 1)) {
-                u32 *p = &D_80122B54[i];
-                StgRec *e = PS1_P(StgRec, *p); /* the table entry is reloaded for each store; one pointer compiles differently */
-                if (*(s8 *)&e->f0F == 0) {
-                    e->f0D = 0;
-                    PS1_P(StgRec, *p)->f0E = 1;
-                    PS1_P(StgRec, *p)->f0F = 1;
+            if (!((battle->f0C >> slot) & 1)) {
+                u32 *target_slot = &D_80122B54[slot];
+                StgRec *target = PS1_P(StgRec, *target_slot); /* the table entry is reloaded for each store; one pointer compiles differently */
+                if (*(s8 *)&target->f0F == 0) {
+                    target->f0D = 0;
+                    PS1_P(StgRec, *target_slot)->f0E = 1;
+                    PS1_P(StgRec, *target_slot)->f0F = 1;
                 }
             }
-            i += 1;
-        } while (i < 5);
-        obj->f0F = 0;
+            slot += 1;
+        } while (slot < 5);
+        battle->f0F = 0;
         break;
     case 2:
-        i = 0;
-        n = 0;
+        slot = 0;
+        formation_index = 0;
         do {
-            if (!((obj->f0C >> i) & 1)) {
-                u32 *p = &D_80122B54[i];
-                StgRec *e = PS1_P(StgRec, *p); /* the table entry is reloaded for each store; one pointer compiles differently */
-                if (*(s8 *)&e->f0F == 0) {
-                    e->f0D = n;
-                    PS1_P(StgRec, *p)->f0E = 2;
-                    n += 1;
-                    PS1_P(StgRec, *p)->f0F = 1;
+            if (!((battle->f0C >> slot) & 1)) {
+                u32 *target_slot = &D_80122B54[slot];
+                StgRec *target = PS1_P(StgRec, *target_slot); /* the table entry is reloaded for each store; one pointer compiles differently */
+                if (*(s8 *)&target->f0F == 0) {
+                    target->f0D = formation_index;
+                    PS1_P(StgRec, *target_slot)->f0E = 2;
+                    formation_index += 1;
+                    PS1_P(StgRec, *target_slot)->f0F = 1;
                 }
             }
-            i += 1;
-        } while (i < 5);
-        obj->f0F = 2;
+            slot += 1;
+        } while (slot < 5);
+        battle->f0F = 2;
         break;
     default:
-        i = 0;
-        n = 0;
+        slot = 0;
+        formation_index = 0;
         do {
-            if (!((obj->f0C >> i) & 1)) {
-                u32 *p = &D_80122B54[i];
-                PS1_P(StgRec, *p)->f0D = n;
-                n += 1;
-                PS1_P(StgRec, *p)->f0E = cnt;
+            if (!((battle->f0C >> slot) & 1)) {
+                u32 *target_slot = &D_80122B54[slot];
+                PS1_P(StgRec, *target_slot)->f0D = formation_index;
+                formation_index += 1;
+                PS1_P(StgRec, *target_slot)->f0E = remaining;
             }
-            i += 1;
-        } while (i < 5);
+            slot += 1;
+        } while (slot < 5);
         break;
     }
-    PS1_P(StgRec, D_80122B4C)->f0C = cnt;
+    PS1_P(StgRec, D_80122B4C)->f0C = remaining;
     return 0;
 }
 

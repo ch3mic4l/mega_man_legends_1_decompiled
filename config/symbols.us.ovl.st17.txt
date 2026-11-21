@@ -55,3 +55,4 @@ St17_step_actor_z_velocity_limit = 0x8010C6DC;
 St17_step_actor_negative_x = 0x8010130C;
 St17_step_player_entry_pose = 0x80115034; // type:func
 St17_step_air_battle_605 = 0x8011552C; // type:func
+St17_update_air_battle_remaining_targets = 0x801166C8; // type:func

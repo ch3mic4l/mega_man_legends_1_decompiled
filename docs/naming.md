@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st17 0x801166C8` | `St17_update_air_battle_remaining_targets` | func | Behaviour (m7-stgsingle5 r1). Called by `St17_step_air_battle_605` after the mask changes. `func_8011606C` creates the five records in `D_80122B54`. |
 | `st13 0x80100988` | `St13_clear_scene_flags_621_to_63A` | func | Behaviour (m7-stgsingle5 r1). Called by the entry script callback at 0x80100854; consecutive calls to the scene flag clear routine. |
 | `st13 0x80100854` | `St13_start_entry_script_and_clear_scene_flags` | func | Behaviour (m7-stgsingle5 r1). `D_801172A4[12]`; calls the stage flag loop at 0x80100988. |
 | `st15 0x80101B94` | `Stg_step_kind_0a_epilogue_actor` | func | Behaviour (m7-stgsingle5 r1). Linked object dispatch `D_80102480[0x0A][0]` through `D_8010246C`, then `D_80102EB4[f09]`. |
