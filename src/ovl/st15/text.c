@@ -153,11 +153,13 @@ void func_801002B8(s8 value) {
 
 /* If f10 == 0: func_801002B8(1); the flag byte of the records at f34, f2C and f38 |= 2. */
 void func_8010031C(StgRec *r) {
-    if (r->f10 == 0) {
+    TitleCtl *scene = (TitleCtl *)r;
+
+    if (scene->f10 == 0) {
         func_801002B8(1);
-        *PS1_P(u8, r->f34) |= 2;
-        *PS1_P(u8, r->f2C) |= 2;
-        *PS1_P(u8, *(u32 *)&r->f38) |= 2;
+        *PS1_P(u8, scene->f34) |= 2;
+        *PS1_P(u8, scene->f2C) |= 2;
+        *PS1_P(u8, scene->f38) |= 2;
     }
 }
 
