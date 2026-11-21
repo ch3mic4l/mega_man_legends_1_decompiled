@@ -1024,27 +1024,27 @@ void func_8001D854(u8 arg0);
 extern u8 D_80098788;
 extern s16 D_800AD146;
 
-/* A cutscene step on the record's f0B: phase 0 waits for func_80042238 on the player, then puts the player in kind 3 (f09 and f448 cleared), requests music 0x10
- * and sets D_800AD146 = 0x64; phase 1 waits for the music request to clear, plays sound 0xB and steps f09 of the record (f0B back to 0). */
-void func_80117FC4(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Waits until the player can enter the scene, changes the player mode and requests the scene
+ * music. Advances when the request clears and plays the entry sound. */
+void St05_step_paprika_scene_start(StgRec *obj) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (r->f0B) {
+    switch (obj->f0B) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
-            pl->kind = 3;
-            pl->f09 = 0;
-            pl->f448 = 0;
+        if (func_80042238((u8 *)player) != 0) {
+            player->kind = 3;
+            player->f09 = 0;
+            player->f448 = 0;
             func_8001D854(0x10);
             D_800AD146 = 0x64;
-            r->f0B++;
+            obj->f0B++;
         }
         break;
     case 1:
         if (D_80098788 == 0) {
             func_8001A008(0xB, 0, 0);
-            r->f0B = 0;
-            r->f09++;
+            obj->f0B = 0;
+            obj->f09++;
         }
         break;
     }
@@ -1085,41 +1085,40 @@ void func_80118090(StgRec *obj) {
     obj->f09++;
 }
 
-/* Stage object that tracks the player: while the player is more than 0x80 away it flags the object, starts animation D_80131890 and faces
- * away (heading + 0x800). Later, with the func_8003A13C condition, it keeps turning toward the player's bearing, or adds the step fB4 to the
- * heading when the bearing is more than 0x82 off; once within 0x80 it pushes the player's saved position by (D_80138098, D_801380AC) << 8. */
-void func_8011822C(StgRec *r) {
-    PL_WORK *pl;
+/* Turns Paprika toward the player and pushes the saved player position during the close-range
+ * cue. Once the camera settles and the distance reaches 0x80, the next cue starts. */
+void St05_step_paprika_player_spacing(StgRec *obj) {
+    PL_WORK *player;
 
-    pl = (PL_WORK *)D_800B51B0;
-    if (func_8003A13C() == 0 && Stg_distance_3s16(&pl->pos, &r->pos) >= 0x80) {
-        r->f09 = r->f09 + 1;
+    player = (PL_WORK *)D_800B51B0;
+    if (func_8003A13C() == 0 && Stg_distance_3s16(&player->pos, &obj->pos) >= 0x80) {
+        obj->f09 = obj->f09 + 1;
         D_800B55F8 = 0x82;
-        r->f0F = 0;
-        func_800322A8((u8 *)r, D_80131890[0], 0);
-        D_800B55F2 = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos);
-        r->f56 = D_800B55F2 - 0x800;
+        obj->f0F = 0;
+        func_800322A8((u8 *)obj, D_80131890[0], 0);
+        D_800B55F2 = func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
+        obj->f56 = D_800B55F2 - 0x800;
         return;
     }
     if (func_8003A13C() != 0) {
-        if (r->f56 - func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos) < 0) {
-            if (((func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos) - r->f56) & 0xFFF) < 0x83) {
+        if (obj->f56 - func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) < 0) {
+            if (((func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) - obj->f56) & 0xFFF) < 0x83) {
                 goto track; /* the original's two near tests share one arm; a flag or a duplicated arm changes the layout */
             }
-        } else if (((r->f56 - func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos)) & 0xFFF) < 0x83) {
+        } else if (((obj->f56 - func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos)) & 0xFFF) < 0x83) {
             goto track;
         }
-        r->f56 = *(u16 *)&r->f56 + *(u16 *)&r->fB4; /* PS1-layout: halfword views, the original loads both with lhu */
+        obj->f56 = *(u16 *)&obj->f56 + *(u16 *)&obj->fB4; /* PS1-layout: halfword views, the original loads both with lhu */
     } else {
 track:
-        r->f56 = func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos);
+        obj->f56 = func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos);
     }
-    if (Stg_distance_3s16(&pl->pos, &r->pos) < 0x80) {
-        pl->savedFix.x += (s32)((u32)D_80138098 << 8);
-        pl->savedFix.z += (s32)((u32)D_801380AC << 8);
-        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
-        pl->f448 = 0xD;
-        pl->savedRot.y = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos);
+    if (Stg_distance_3s16(&player->pos, &obj->pos) < 0x80) {
+        player->savedFix.x += (s32)((u32)D_80138098 << 8);
+        player->savedFix.z += (s32)((u32)D_801380AC << 8);
+        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        player->f448 = 0xD;
+        player->savedRot.y = func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
     }
 }
 
@@ -1223,8 +1222,8 @@ void func_80118684(StgRec *obj) {
 void func_80032488(void *rec);
 extern u32 D_801318D8[];
 
-/* func_80032488(rec), then calls D_801318D8[f09](rec). */
-void func_801186FC(StgRec *obj) {
+/* Updates Paprika's animation and runs the current scene callback. */
+void St05_run_paprika_scene(StgRec *obj) {
     func_80032488(obj);
     PS1_FN(StgFn, D_801318D8[obj->f09])(obj);
 }
