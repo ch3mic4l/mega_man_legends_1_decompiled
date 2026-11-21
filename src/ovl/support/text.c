@@ -672,7 +672,7 @@ extern u32 Support_weapon_list_pos; /* the weapon list's cursor position (wraps 
 
 /* Builds forty weapon records for Change Weapon and Enhance Weapon, using scene
  * flags to choose icons. Clears the scroll state and selects the current weapon. Run by the set-up steps of
- * Support_roll_change_weapon and Support_roll_enhance_weapon. Proposed Support_build_weapon_list (FAKEMATCH; the rename is left to its own task). */
+ * Support_roll_change_weapon and Support_roll_enhance_weapon. Proposed Support_build_weapon_list (byte-identical through a marked device; the rename is left to its own task). */
 /* FAKEMATCH(parked-const, carry-temp, F1, edited body): park scale (2026-11-01), carry selection across the resets (2026-11-02), and wrap the scroll-count reset to retain store order (2026-11-18). */
 void func_801D9388(void) {
     SupWorkRec *records = MEMMAP_PTR(SUPPORT_WORK_FIRST);
