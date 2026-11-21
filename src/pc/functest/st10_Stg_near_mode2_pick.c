@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table addresses and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80103010` of the st10 overlay (src/ovl/st10/text.c; the C symbol of the PC build is st10__func_80103010) (m7-stageasm15 r1).
+/* Equivalence test of the FUNCTIONAL `Stg_near_mode2_pick` of the st10 overlay (src/ovl/st10/text.c; the C symbol of the PC build is st10__Stg_near_mode2_pick) (m7-stageasm15 r1).
  * 364 bytes of asm, s0 = rec (a0), the tables D_8011455C (16 bytes, the selector), D_8011456C (three rows of 16 bytes) and D_801143A8 (read by Stg_near_move_speed):
  *   sel = byte D_8011455C[rand() & 0xF]; row = D_8011456C[0].
  *   sel == 0: state (+0xA) += 1, or 2 when the halfword +0x35E != 0. If byte +0xD & 8: halfword +0x44 = Stg_near_move_speed(rec, 2), byte +0xAC = 2;
@@ -29,7 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st10__func_80103010(StgRec *rec);
+void st10__Stg_near_mode2_pick(StgRec *rec);
 
 #define REC 0x001F0000u
 #define T_SEL 0x0011455Cu
@@ -232,7 +232,7 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     return ok;
 }
 
-void functest_st10_func_80103010(void) {
+void functest_st10_Stg_near_mode2_pick(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -247,11 +247,11 @@ void functest_st10_func_80103010(void) {
         char name[32];
 
         snprintf(name, sizeof name, "case %u", i);
-        FT_CHECK(run_case(name, "st10 func_80103010", st10__func_80103010, 0x7000u + i * 7u, i, seen));
+        FT_CHECK(run_case(name, "st10 Stg_near_mode2_pick", st10__Stg_near_mode2_pick, 0x7000u + i * 7u, i, seen));
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st10 func_80103010: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st10 Stg_near_mode2_pick: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     FT_CHECK(ft_gen_hook == NULL);

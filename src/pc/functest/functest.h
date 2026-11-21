@@ -410,7 +410,7 @@ void functest_st1b_func_8010A380(void);
 void functest_st05_func_80123878(void);
 void functest_st08_func_8010B0A0(void);
 void functest_st19_func_80111458(void);
-void functest_st10_func_80103010(void);
+void functest_st10_Stg_near_mode2_pick(void);
 void functest_func_8002DC84(void);
 void functest_st03_func_8010D400(void);
 void functest_st05_Stg_step_title_continue(void);
