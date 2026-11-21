@@ -737,14 +737,11 @@ extern u8 D_801313D8[];
  * +0xC = 8, +0xAC = 2; 4 counts +0xC down and at 0 goes to phase 0 with +0xAC = 0, bit 7 of the byte +0xE cleared, the halfword +6 = 0x5A and bit 3 of the byte +0xE cleared. Last, the halfword +6 counts down to 0.
  * The companion link (sub-record +0x44, the word at +0x36C) is 0 when func_80111CEC found the 16-slot pool full (seen on Redux and the PC on the uptown
  * attack, m7-lowram2); the original follows it untested into low RAM, so the PC does too (PS1_P_LOW). */
-/* Leave's firing step selects a side, tracks the player and fires a burst.
- * When the player enters the view cone, it starts and monitors the linked
- * companion's attack sequence. */
-void Stg_step_tracking_fire(StgRec *obj) {
+void func_80112B58(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     s32 yaw;
     u16 pitch; /* NEEDED: `pitch` stays u16: as u32 it changes 23 differing lines, size 1448 -> 1444 B */
-    u16 *pitch_field;
+    u16 *ang;
     u8 *shot;
 
     sub->f54 = PS1_A(D_800B51B0);
@@ -769,8 +766,8 @@ void Stg_step_tracking_fire(StgRec *obj) {
         yaw = func_80031BEC(F180_AT(obj, sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x20);
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
         pitch = func_80031CA4(F180_AT(obj, sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
-        pitch_field = PS1_P(u16, sub->f3C);
-        *pitch_field = (*pitch_field + pitch) & 0xFFF;
+        ang = PS1_P(u16, sub->f3C);
+        *ang = (*ang + pitch) & 0xFFF;
         if (sub->f38 == 0) {
             if ((s16)yaw >= 0 ? (s16)yaw < 0x20 : -(s16)yaw < 0x20) {
                 if ((s16)pitch >= 0 ? (s16)pitch < 0x10 : -(s16)pitch < 0x10) {
@@ -782,8 +779,8 @@ void Stg_step_tracking_fire(StgRec *obj) {
         break;
     case 3:
         pitch = func_80031CA4(F180_AT(obj, sub->f3A), (SVECTOR *)(D_800B51B0 + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
-        pitch_field = PS1_P(u16, sub->f3C);
-        *pitch_field = (*pitch_field + pitch) & 0xFFF;
+        ang = PS1_P(u16, sub->f3C);
+        *ang = (*ang + pitch) & 0xFFF;
         if (sub->f38 == 0 && (u32)obj->f80 < D_801313C8[obj->f03]) {
             shot = func_80031518();
             sub->f50 = PS1_A(shot);

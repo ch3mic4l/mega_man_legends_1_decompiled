@@ -95,4 +95,3 @@ Stg_step_actor_anim_timeline = 0x8011EC1C; // type:func
 Stg_step_intro_actor_motion = 0x801032A0; // type:func
 Stg_step_scene_actor_cues = 0x80102588; // type:func
 Title_finish_player_handoff = 0x80101420; // type:func
-Stg_step_tracking_fire = 0x80112B58; // type:func
