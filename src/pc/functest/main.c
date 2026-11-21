@@ -170,7 +170,7 @@ static const struct {
     {"st16_func_801006A8", functest_st16_func_801006A8},
     {"st07_func_80100ED0", functest_st07_func_80100ED0},
     {"st07_func_80101810", functest_st07_func_80101810},
-    {"st07_func_801047E0", functest_st07_func_801047E0},
+    {"st07_Stg_step_expanding_effect", functest_st07_Stg_step_expanding_effect},
     {"st19_func_8010B64C", functest_st19_func_8010B64C},
     {"st19_func_8010720C", functest_st19_func_8010720C},
     {"Stage_idx_debris", functest_Stage_idx_debris},

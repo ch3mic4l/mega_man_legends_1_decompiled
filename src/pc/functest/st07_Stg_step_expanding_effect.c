@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values read by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL effect handler `func_801047E0(a)` of the st07 overlay (src/ovl/st07/text.c; the C symbol of the PC build is st07__func_801047E0), 292 bytes.
+/* Equivalence test of the effect handler `Stg_step_expanding_effect(a)` of the st07 overlay (src/ovl/st07/text.c; the C symbol of the PC build is st07__Stg_step_expanding_effect), 292 bytes.
  * The asm, in order:
  *   - byte 0 of the record: |= 2 when the byte D_800C4C50 is 1, else &= 0xFD;
  *   - n = the signed byte +0x0E; if n <= 0: func_80031988(rec) (the pool free: the record's pending bit, masked by the in-use word, byte 0 cleared) and return;
@@ -23,7 +23,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-void st07__func_801047E0(StgFx *a);
+void st07__Stg_step_expanding_effect(StgFx *a);
 
 #define REC 0x001F0000u   /* a record outside the pool */
 #define POOL 0x000A3B40u  /* the 0x48-byte record pool of func_80031618 / func_80031988 */
@@ -234,6 +234,6 @@ static void run(const char *name, void (*fn)(StgFx *)) {
     free(old_ram);
 }
 
-void functest_st07_func_801047E0(void) {
-    run("st07 func_801047E0", st07__func_801047E0);
+void functest_st07_Stg_step_expanding_effect(void) {
+    run("st07 Stg_step_expanding_effect", st07__Stg_step_expanding_effect);
 }

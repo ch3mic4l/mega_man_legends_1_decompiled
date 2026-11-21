@@ -80,7 +80,7 @@ void functest_st16_func_80101D24(void);
 void functest_st16_func_801006A8(void);
 void functest_st07_func_80100ED0(void);
 void functest_st07_func_80101810(void);
-void functest_st07_func_801047E0(void);
+void functest_st07_Stg_step_expanding_effect(void);
 void functest_st19_func_8010B64C(void);
 void functest_st19_func_8010720C(void);
 void functest_Stage_idx_debris(void);
