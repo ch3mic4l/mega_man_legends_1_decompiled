@@ -1171,27 +1171,26 @@ void Load_screen_transform_points(s16 cx, s16 cy, s16 angle, s16 scale) {
 
 extern s16 D_8008222A[]; /* the halfwords D_8008222A[0] down to [-5]: not $gp in the asm: [] */
 
-/* Stage hook, entry 4 of the table D_800823A0 (func_80019C20, Music_start_area_sequence and func_80019FB4 call the table through StageHook with 1 or 0; the argument is unused here). Fills six
- * halfwords, from D_8008222A down to [-5], with one value: 2 while scene flag 6 is set and flag 0x2C is clear, else 7. What the halfwords and the values 2 and 7 mean is not known (they may
- * belong to the per-stage u16 tables of D_80082320, indexed by the entry point), so the name stays func_.
- * PS1-layout: the cursor is a PS1 address stepped back by 2 per store, translated at each store (as func_800199F8). */
-void func_800198C0(s32 unused) {
-    s32 value;
+/* Music hook for stage 0x04. Selects sequence 2 while scene flag 6 is set and flag 0x2C is clear. Otherwise fills the six
+ * entries with sequence 7.
+ * PS1-layout: the address cursor walks the entry array backwards. */
+void Music_set_stage04_sequences(s32 unused_request) {
+    s32 sequence_id;
     u32 cursor;
-    s32 left;
+    s32 entry;
 
     if (Sce_flag_test(6) != 0 && Sce_flag_test(0x2C) == 0) {
-        value = 2;
+        sequence_id = 2;
     } else {
-        value = 7;
+        sequence_id = 7;
     }
-    left = 5;
+    entry = 5;
     cursor = PS1_A(D_8008222A);
     do {
-        *PS1_P(s16, cursor) = value;
-        left--;
+        *PS1_P(s16, cursor) = sequence_id;
+        entry--;
         cursor -= 2;
-    } while (left >= 0);
+    } while (entry >= 0);
 }
 
 extern s16 D_8008222C;
@@ -1215,45 +1214,45 @@ void func_80019918(void) {
 extern u8 D_800C1B63[];
 extern s16 D_80082274[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Stage hook (a sibling of func_800199A4, same table; the argument is unused, as the StageHook call type has it). Sets the halfword D_80082274 to 0x108, or to 0x29 when the signed byte D_800C1B63 is 1
- * (the `(s8)` is needed: the plain u8 read differs in 1 line). */
-void func_8001997C(s32 unused) {
+/* Music hook for stage 0x0A. Selects sequence 0x29 in Game_work byte +0x53 value 1 and sequence 0x108 otherwise.
+ * Keeping the assignment through mode preserves the result register. */
+void Music_set_stage0A_sequence(s32 unused_request) {
     s32 mode = (s8)D_800C1B63[0];
-    s32 value;
+    s32 sequence_id;
 
     if (mode == 1) {
-        mode = 0x29; /* same register trick as func_800199A4: the constant goes through mode to value */
-        value = mode;
+        mode = 0x29; /* same register trick as Music_set_stage0C_sequence: the constant goes through mode to sequence_id */
+        sequence_id = mode;
     } else {
-        value = 0x108;
+        sequence_id = 0x108;
     }
-    D_80082274[0] = value;
+    D_80082274[0] = sequence_id;
 }
 
 extern s16 D_80082278[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Stage hook, entry 12 of the table D_800823A0 (called through StageHook with 1 or 0; the argument is unused). Sets the halfword D_80082278 to 0x108, except 0x16 when the signed byte D_800C1B63 (Game_work +0x53,
- * meaning not known; func_800199F8 tests it for 1) is 1..3 and scene flag 0x30 is clear. The name stays func_: what the value 0x16 or 0x108 stands for is not known.
- * Codegen: the constant goes through `mode` to `value` in the flag-set branch (found by the permuter, score 0 after 18 iterations; it gives the result its register). */
-void func_800199A4(s32 unused) {
+/* Music hook for stage 0x0C. Selects sequence 0x16 in Game_work byte +0x53 values 1 through 3 while scene flag 0x30 is clear.
+ * Otherwise selects sequence 0x108.
+ * Keeping the assignment through mode preserves the result register. */
+void Music_set_stage0C_sequence(s32 unused_request) {
     s32 mode = (s8)D_800C1B63[0];
-    s32 value;
+    s32 sequence_id;
 
     if (mode < 4) {
         if (mode > 0) {
             if (Sce_flag_test(0x30) == 0) {
-                value = 0x16;
+                sequence_id = 0x16;
             } else {
-                mode = 0x108; /* permuter: the constant goes through mode to value (the register of the result) */
-                value = mode;
+                mode = 0x108; /* permuter: the constant goes through mode to sequence_id (the register of the result) */
+                sequence_id = mode;
             }
         } else {
-            value = 0x108;
+            sequence_id = 0x108;
         }
     } else {
-        value = 0x108;
+        sequence_id = 0x108;
     }
-    D_80082278[0] = value;
+    D_80082278[0] = sequence_id;
 }
 
 extern s16 D_800822A6[]; /* the halfwords D_800822A6[0] down to [-5]: not $gp in the asm: [] */
