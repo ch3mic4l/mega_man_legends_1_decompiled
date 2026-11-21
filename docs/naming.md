@@ -3637,6 +3637,8 @@ add rows of the table above here.
 | `st0b 0x8010BBA0` | `Stg_step_lake_actor_dash` | func | st0b D_80119070[0] kind 0x2C via func_8010B4BC, D_8011B404[1] and func_8010B914; dash distance, turn and braking states |
 | `st0b 0x8010E36C` | `Stg_step_lake_scene_sway` | func | st0b D_801190DC kind 0x32 via D_80119078[4]; D_8011B4A8 cues select five base heights |
 | `st0b 0x8010E574` | `Stg_init_lake_scene_sway` | func | st0b first-step callee of Stg_step_lake_scene_sway; initializes animation, phase and sway timer |
+| `st0b 0x801035D0` | `Stg_init_lake_cued_actor` | func | st0b D_8011A75C[0] via func_8010355C; selects the scene actor's starting animation, table entry and handler by scene mode |
+| `st0b 0x80103A1C` | `Stg_step_lake_actor_timed_cues` | func | st0b D_8011A75C[6] via func_8010355C; frame cues replace the actor's table entry and gate animation updates |
 | `st04 0x801067A8` | `St04_init_kind_13` | func | Kind 0x13 initializer. [Evidence](hard-m7-foundwork1.md) |
 | `st04 0x80107990` | `Stg_step_north_gate_tutorial_actor` | func | D_8010CAA8[0]. Flags 0x60F and 0x611–0x614 drive the paired north gate tutorial lines 0x49 and 0x4B. Flag 0x20 starts the actor's exit walk. |
 | `st04 0x801085EC` | `Stg_step_thrown_object` | func | D_8010CBB0[1] (slot 0x8010CBB4). Snapshots and integrates motion, spins while airborne, runs the impact step and launches away from the player's heading on hit bit 0x20000000. |

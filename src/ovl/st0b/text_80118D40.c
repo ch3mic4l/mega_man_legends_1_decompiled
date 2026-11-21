@@ -149,7 +149,7 @@ void func_8010355C(ObjHdr *h);
 void func_80103724(StgRec *arg0);
 void func_80103858(StgRec *arg0);
 void func_801038C0(StgRec *arg0);
-void func_80103A1C(StgRec *arg0);
+void Stg_step_lake_actor_timed_cues(StgRec *arg0);
 void func_80103BC0(StgRec *arg0);
 extern s32 D_8011A8D0[];
 extern s32 D_8011A904[];

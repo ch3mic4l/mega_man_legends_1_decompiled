@@ -17,3 +17,5 @@ Stg_lake_step_encounter_branch = 0x80117300; // type:func
 Stg_step_lake_actor_dash = 0x8010BBA0; // type:func
 Stg_step_lake_scene_sway = 0x8010E36C; // type:func
 Stg_init_lake_scene_sway = 0x8010E574; // type:func
+Stg_init_lake_cued_actor = 0x801035D0; // type:func
+Stg_step_lake_actor_timed_cues = 0x80103A1C; // type:func

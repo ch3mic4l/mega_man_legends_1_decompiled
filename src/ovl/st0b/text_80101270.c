@@ -1355,47 +1355,43 @@ void func_8010355C(ObjHdr *h) {
     func_80103C10((StgRec *)h, p);
 }
 
-/* Writes 0x02000200 into f158, 0x200 into f15C and 0x4210 into f15E (one word store), sets mask 0x02 of f00, calls
- * func_8002F9C4(rec, NULL), then switches on D_800C4C50 (tab is the block at +0x4E0). Case 0 calls
- * func_800322A8(rec, 8, 0) and func_80103BC8(rec, tab, 1) and sets f09 to 1. Case 3 calls
- * func_800322A8(rec, 0xC, 0) and func_80103BC8 with 6, sets pos to (0xFF, 0, 0x190), calls
- * func_80032488 and sets f09 to 5. Case 5 does the same with animation 0xD and 8 and sets f09 to
- * 6. Afterwards it sets state to 0 and increments f0D. */
-void func_801035D0(StgRec *rec) {
-    StgTabRec *tab;
+/* Sets up the scene actor, selecting its animation and table entry
+ * from the current scene mode. Places the actor for modes 3 and 5. */
+void Stg_init_lake_cued_actor(StgRec *actor) {
+    StgTabRec *track;
 
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
-    tab = (StgTabRec *)rec->f4E0;
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, NULL);
+    track = (StgTabRec *)actor->f4E0;
     switch (D_800C4C50) {
     case 0:
-        func_800322A8((u8 *)rec, 8, 0);
-        func_80103BC8(rec, tab, 1);
-        rec->f09 = 1;
+        func_800322A8((u8 *)actor, 8, 0);
+        func_80103BC8(actor, track, 1);
+        actor->f09 = 1;
         break;
     case 3:
-        func_800322A8((u8 *)rec, 0xC, 0);
-        func_80103BC8(rec, tab, 6);
-        rec->pos.x = 0xFF;
-        rec->pos.y = 0;
-        rec->pos.z = 0x190;
-        func_80032488(rec);
-        rec->f09 = 5;
+        func_800322A8((u8 *)actor, 0xC, 0);
+        func_80103BC8(actor, track, 6);
+        actor->pos.x = 0xFF;
+        actor->pos.y = 0;
+        actor->pos.z = 0x190;
+        func_80032488(actor);
+        actor->f09 = 5;
         break;
     case 5:
-        func_800322A8((u8 *)rec, 0xD, 0);
-        func_80103BC8(rec, tab, 8);
-        rec->pos.x = 0xFF;
-        rec->pos.y = 0;
-        rec->pos.z = 0x190;
-        func_80032488(rec);
-        rec->f09 = 6;
+        func_800322A8((u8 *)actor, 0xD, 0);
+        func_80103BC8(actor, track, 8);
+        actor->pos.x = 0xFF;
+        actor->pos.y = 0;
+        actor->pos.z = 0x190;
+        func_80032488(actor);
+        actor->f09 = 6;
         break;
     }
-    rec->state = 0;
-    rec->f0D += 1;
+    actor->state = 0;
+    actor->f0D += 1;
 }
 
 /* When state is 0, calls func_800322A8(rec, 8, 0) and func_80103BC8(rec, tab, 1) (tab is the block
@@ -1490,48 +1486,45 @@ void func_8010395C(StgRec *rec) {
 
 extern u8 D_800C4C51;
 
-/* When state is 0, calls func_800322A8(rec, 0xD, 0) and func_80103BC8(rec, tab, 8) (tab is the
- * block at +0x4E0) and increments state. Then, only when the byte D_800C4C51 is 0, switches on
- * D_800C4C58 and calls func_80103BC8 with 0xB at 0x46 and 0x14; with 8 and f0D cleared at 0x32;
- * with 9 at 0x50; with 9 and f0D cleared at 0x10E; with 0xC at 0x172 and 0xF0; with 0xA and f0D
- * cleared at 0x190. At 0x11D and 0x39 it only increments f0D. */
-void func_80103A1C(StgRec *rec) {
-    StgTabRec *tab;
+/* Starts the animation and, in scene phase 0, applies frame cues
+ * that change the actor's table entry or gate animation updates. */
+void Stg_step_lake_actor_timed_cues(StgRec *actor) {
+    StgTabRec *track;
 
-    tab = (StgTabRec *)rec->f4E0;
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0xD, 0);
-        func_80103BC8(rec, tab, 8);
-        rec->state = rec->state + 1;
+    track = (StgTabRec *)actor->f4E0;
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 0xD, 0);
+        func_80103BC8(actor, track, 8);
+        actor->state = actor->state + 1;
     }
     if (D_800C4C51 == 0) {
         switch (D_800C4C58) {
         case 0x46:
         case 0x14:
-            func_80103BC8(rec, tab, 0xB);
+            func_80103BC8(actor, track, 0xB);
             return;
         case 0x32:
-            func_80103BC8(rec, tab, 8);
-            rec->f0D = 0;
+            func_80103BC8(actor, track, 8);
+            actor->f0D = 0;
             break;
         case 0x50:
-            func_80103BC8(rec, tab, 9);
+            func_80103BC8(actor, track, 9);
             return;
         case 0x10E:
-            func_80103BC8(rec, tab, 9);
-            rec->f0D = 0;
+            func_80103BC8(actor, track, 9);
+            actor->f0D = 0;
             break;
         case 0x11D:
         case 0x39:
-            rec->f0D = rec->f0D + 1;
+            actor->f0D = actor->f0D + 1;
             return;
         case 0x172:
         case 0xF0:
-            func_80103BC8(rec, tab, 0xC);
+            func_80103BC8(actor, track, 0xC);
             return;
         case 0x190:
-            func_80103BC8(rec, tab, 0xA);
-            rec->f0D = 0;
+            func_80103BC8(actor, track, 0xA);
+            actor->f0D = 0;
             break;
         }
     }
