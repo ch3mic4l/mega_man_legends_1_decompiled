@@ -625,7 +625,7 @@ void functest_shl_0d_func_800D8D08(void);
 void functest_shl_0d_Shl_initialize_segmented_beam(void);
 void functest_st03_Stg_near_mode2_pick(void);
 void functest_st04_Stg_near_mode2_pick(void);
-void functest_st05_func_8010E0D8(void);
+void functest_st05_Stg_near_mode2_pick(void);
 void functest_st06_func_8010A020(void);
 void functest_st0c_func_80103990(void);
 void functest_st0c_func_801028DC(void);

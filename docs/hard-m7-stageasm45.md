@@ -22,7 +22,7 @@ All 58 FUNCTIONAL functions were measured with `tools/diff.py FUNC --unit UNIT -
 | st02 `func_80105AB8` | 0 | 368 / 368 | FUNCTIONAL | excluded: isolated unused frame local (`hard-m7-devsweep2.md:108`) |
 | st03 `func_80100BF8` | 68 | 700 / 724 | FUNCTIONAL | eligible; existing independent functest |
 | st03 `func_8010641C` | 39 | 276 / 236 | FUNCTIONAL | excluded: active family `st05:Stg_turn_relative_to_player` |
-| st03 `func_8010885C` | 23 | 352 / 364 | FUNCTIONAL | excluded: active family `st04:Stg_near_mode2_pick`, `st05:func_8010E0D8`, `st08:func_8010386C`, `st0a:func_801056F0`, `st0b:func_80107F78`, `st0c:func_80103990`, `st0d:func_801060A4`, `st10:func_80103010`, `st11:func_801022CC`, `st13:func_80109BEC` |
+| st03 `func_8010885C` | 23 | 352 / 364 | FUNCTIONAL | excluded: active family `st04:Stg_near_mode2_pick`, `st05:Stg_near_mode2_pick`, `st08:func_8010386C`, `st0a:func_801056F0`, `st0b:func_80107F78`, `st0c:func_80103990`, `st0d:func_801060A4`, `st10:func_80103010`, `st11:func_801022CC`, `st13:func_80109BEC` |
 | st03 `func_80108EC0` | 43 | 532 / 552 | MATCHING (stagerule1 F18; was FUNCTIONAL) | excluded: active family `st04:Stg_wander_pick`, `st05:Stg_wander_pick`, `st08:Stg_wander_pick`, `st0a:Stg_wander_pick`, `st0b:Stg_wander_pick`, `st0c:Stg_wander_pick`, `st0d:Stg_wander_pick`, `st10:Stg_wander_pick`, `st11:Stg_wander_pick`, `st13:Stg_wander_pick` |
 | st03 `func_8010AA28` | 32 | 352 / 356 | FUNCTIONAL | excluded: single-use pointer held across a call D7 (`hard-m7-devsweep2.md:219`) |
 | st03 `func_8010AB8C` | 29 | 384 / 368 | FUNCTIONAL | excluded: single-use pointer held across a call D7 (`hard-m7-devsweep2.md:220`) |
