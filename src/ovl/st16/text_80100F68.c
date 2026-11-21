@@ -311,22 +311,22 @@ void func_801014F4(u8 *rec, void *cur) {
 
 void func_801016B0(u8 *h);
 
-/* Reads f08 + 1 first, sets f158, the word at +0x15C and f15E, clears f58, f54, f56 and f78, ORs 3
- * into f00, stores f08 = f08 + 1, calls func_801016B0(h), then sets f58 = 0xB4. */
-void func_8010163C(u8 *h) {
-    StgRec *r = (StgRec *)h;
-    u8 next = r->f08 + 1; /* read first, as the original does; incrementing in place at the end schedules the load later */
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f15E = 0x4210;
-    r->f58 = 0;
-    r->f54 = 0;
-    r->f56 = 0;
-    r->f78 = 0;
-    r->f00 |= 3;
-    r->f08 = next;
-    func_801016B0(h);
-    r->f58 = 0xB4;
+/* Sets up the first flight model's scale, grey shade and flags.
+ * Advances its setup step, selects the initial clip and gives the actor a 0xB4 countdown. */
+void Stg_init_flight_model_A(u8 *record) {
+    StgRec *actor = (StgRec *)record;
+    u8 next = actor->f08 + 1; /* read first, as the original does; incrementing in place at the end schedules the load later */
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+    actor->f15E = 0x4210;
+    actor->f58 = 0;
+    actor->f54 = 0;
+    actor->f56 = 0;
+    actor->f78 = 0;
+    actor->f00 |= 3;
+    actor->f08 = next;
+    func_801016B0(record);
+    actor->f58 = 0xB4;
 }
 
 extern s32 D_800C4C58;
@@ -685,22 +685,22 @@ void func_80101FD4(u8 *rec, void *cur) {
 }
 
 void func_80102190(u8 *h);
-/* Reads f08 + 1 first, sets f158, the word at +0x15C and f15E, clears f58, f54, f56 and f78, ORs 3
- * into f00, stores f08 = f08 + 1, calls func_80102190(h), then sets f58 = 0xB4. */
-void func_8010211C(u8 *h) {
-    StgRec *r = (StgRec *)h;
-    u8 next = r->f08 + 1; /* read first, as the original does; incrementing in place at the end schedules the load later; the byte width of next is needed too (a temporary made s32 changes seven listing lines and moves the f08 load later) */
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f15E = 0x4210;
-    r->f58 = 0;
-    r->f54 = 0;
-    r->f56 = 0;
-    r->f78 = 0;
-    r->f00 |= 3;
-    r->f08 = next;
-    func_80102190(h);
-    r->f58 = 0xB4;
+/* Sets up the second flight model's scale, grey shade and flags.
+ * Advances its setup step, selects the initial clip and gives the actor a 0xB4 countdown. */
+void Stg_init_flight_model_B(u8 *record) {
+    StgRec *actor = (StgRec *)record;
+    u8 next = actor->f08 + 1; /* read first, as the original does; incrementing in place at the end schedules the load later; the byte width of next is needed too (a temporary made s32 changes seven listing lines and moves the f08 load later) */
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+    actor->f15E = 0x4210;
+    actor->f58 = 0;
+    actor->f54 = 0;
+    actor->f56 = 0;
+    actor->f78 = 0;
+    actor->f00 |= 3;
+    actor->f08 = next;
+    func_80102190(record);
+    actor->f58 = 0xB4;
 }
 
 /* When f09 == 0: if D_800C4C50 == 1, only when D_800C4C51 == 1 does it set f0C = 1, call

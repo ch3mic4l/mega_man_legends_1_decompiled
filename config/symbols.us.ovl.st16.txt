@@ -14,3 +14,5 @@ Stg_step_vertex_A_actor = 0x801012A0;
 Stg_step_vertex_B_actor = 0x80101D24;
 Stg_step_height_and_flight_phase = 0x801010D4;
 Stg_step_reverse_facing_flight_actor = 0x80101B88;
+Stg_init_flight_model_A = 0x8010163C;
+Stg_init_flight_model_B = 0x8010211C;

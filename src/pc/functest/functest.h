@@ -73,7 +73,7 @@ void functest_st19_func_8010FCD4(void);
 void functest_st19_St19_setup_stage_entry(void);
 void functest_st18_func_801019CC(void);
 void functest_st16_func_80100A7C(void);
-void functest_st16_func_8010163C(void);
+void functest_st16_Stg_init_flight_model_A(void);
 void functest_st16_Stg_step_reverse_facing_flight_actor(void);
 void functest_st16_Stg_step_vertex_A_actor(void);
 void functest_st16_Stg_step_vertex_B_actor(void);
