@@ -69,3 +69,4 @@ Stg_near_mode1_turn_around = 0x80100C68; // type:func
 Stg_near_mode1_leg_end_turn = 0x80100CE4; // type:func
 Stg_near_mode1_action_start = 0x80100D60; // type:func
 Stg_near_mode1_action_wait = 0x80100DC4; // type:func
+Stg_near_mode1_turn_home = 0x80100EAC; // type:func

@@ -3732,10 +3732,11 @@ void Stg_near_mode1_action_wait(StgRec *rec) {
     }
 }
 
-/* Adds the turn func_80031D5C(f64, f56, 0x40) to f56 (masked 0xFFF). When the turn is 0, sets
+/* State 8 of near-actor mode 1 (the table of Stg_near_mode1_run): turns to the leg heading, back at the start when the leg is done.
+ * Adds the turn func_80031D5C(f64, f56, 0x40) to f56 (masked 0xFFF). When the turn is 0, sets
  * state to 1; when f35C is nonzero also copies f354 into pos, sets the fix triple to pos << 16 and
  * f56 from f352; then flips f35C (1 - f35C). */
-void func_80107D64(StgRec *rec) {
+void Stg_near_mode1_turn_home(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     s16 delta = func_80031D5C(rec->f64, rec->f56, 0x40);
 

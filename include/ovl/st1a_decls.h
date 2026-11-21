@@ -754,7 +754,7 @@ void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
 void Stg_near_mode1_action_wait(StgRec *arg0);
-void func_8010A004(StgRec *arg0);
+void Stg_near_mode1_turn_home(StgRec *arg0);
 void func_8010A0C0(StgRec *arg0);
 void func_8010A164(StgRec *arg0);
 void Stg_near_mode2_run(StgRec *arg0);

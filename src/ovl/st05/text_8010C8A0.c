@@ -1041,9 +1041,10 @@ void Stg_near_mode1_action_wait(StgRec *rec) {
     }
 }
 
-/* delta = func_80031D5C(f64, f56, 0x40); f56 = (f56 + delta) & 0xFFF. When delta == 0: state = 1; when f35C != 0
+/* State 8 of near-actor mode 1 (the table of Stg_near_mode1_run): turns to the leg heading, back at the start when the leg is done.
+ * delta = func_80031D5C(f64, f56, 0x40); f56 = (f56 + delta) & 0xFFF. When delta == 0: state = 1; when f35C != 0
  * also pos = f354, the 16.16 position (fix) = each pos halfword << 16, and f56 = f352; then f35C = 1 - f35C. */
-void func_8010DEC4(StgRec *obj) {
+void Stg_near_mode1_turn_home(StgRec *obj) {
     StgMove *m = (StgMove *)obj;
     /* NEEDED (formlint): local `delta`: s16 -> s32: 1 differing line, size 188 -> 184 B. */
     s16 delta = func_80031D5C(obj->f64, obj->f56, 0x40);

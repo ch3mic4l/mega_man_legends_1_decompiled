@@ -1435,10 +1435,11 @@ void Stg_near_mode1_action_wait(StgRec *r) {
     }
 }
 
-/* Turns f56 by delta = func_80031D5C(f64, f56, 0x40), masked with 0xFFF. When delta is 0: state
+/* State 8 of near-actor mode 1 (the table of Stg_near_mode1_run): turns to the leg heading, back at the start when the leg is done.
+ * Turns f56 by delta = func_80031D5C(f64, f56, 0x40), masked with 0xFFF. When delta is 0: state
  * = 1; if f35C is nonzero, pos = f354, fix = pos << 16 on each axis and f56 = f352; then f35C =
  * 1 - f35C. */
-void func_801054DC(StgRec *r) {
+void Stg_near_mode1_turn_home(StgRec *r) {
     StgMove *m = (StgMove *)r;
     s16 delta = func_80031D5C(r->f64, r->f56, 0x40);
 
