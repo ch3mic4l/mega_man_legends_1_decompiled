@@ -855,111 +855,113 @@ void func_80101E04(s8 arg0);
  * then sets the player kind to 3. State 2 plays sound 0x56, sets f0B by whether flag 0x12 was already set (and sets it if not), and queues the scene records.
  * State 3 places the player at (0x700, -0x25C, -0x4AA) with its fixed-point copy, picks the two record lists by f0B, and queues CD command 0x8A on the first
  * visit. State 4 waits for the CD (Cd_is_busy) and queues CD id 0x20000014 / 0x20000015. State 5 waits for func_8001D878, picks the next record lists by f0B
- * and hands over to the next f04 step (f05..f07 cleared). The caller is not known, so no name. */
-void func_80101644(StgRec *rec) {
-    PL_WORK *pl;
-    u32 id;
+ * and hands over to the next f04 step (f05..f07 cleared). */
+/* Stage the player and load the Boat Shop's first- or later-visit scene.
+ * Wait for its CD cues before handing off to the next scene handler. */
+void Stg_step_boat_shop_opening(StgRec *scene) {
+    PL_WORK *player;
+    u32 cd_id;
 
-    pl = (PL_WORK *)D_800B51B0;
-    switch (rec->f05) {
+    player = (PL_WORK *)D_800B51B0;
+    switch (scene->f05) {
     case 0:
         func_8001D854(0x10);
-        rec->f05 = rec->f05 + 1;
+        scene->f05 = scene->f05 + 1;
         /* fallthrough */
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
-            pl->kind = 3;
-            pl->f09 = 0;
-            rec->f05 = rec->f05 + 1;
+        if (func_80042238((u8 *)player) != 0) {
+            player->kind = 3;
+            player->f09 = 0;
+            scene->f05 = scene->f05 + 1;
         }
         break;
     case 2:
         func_8002EE90(0x56, 0x80);
-        rec->state = 0x80;
+        scene->state = 0x80;
         if (Sce_flag_test(0x12) == 0) {
-            rec->f0B = 0;
+            scene->f0B = 0;
             func_8001DA8C(0x12);
         } else {
-            rec->f0B = 1;
+            scene->f0B = 1;
         }
         func_8001DCD0(0x604);
         func_8001EAE8(D_8010CF60);
         func_80101E04(5);
-        rec->f05 = rec->f05 + 1;
+        scene->f05 = scene->f05 + 1;
         break;
     case 3:
-        pl->kind = 3;
-        pl->f09 = 1;
-        pl->savedPos.x = 0x700;
-        pl->savedPos.y = -0x25C;
-        pl->savedPos.z = -0x4AA;
-        pl->f76 = 1;
-        pl->savedRot.x = 0;
-        pl->savedRot.y = 0;
-        pl->savedRot.z = 0;
-        pl->f448 = 0;
-        pl->f74 = 0;
-        pl->fBD |= 0x10;
-        pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
-        pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
-        pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
-        pl->fC0 = rec->f24;
+        player->kind = 3;
+        player->f09 = 1;
+        player->savedPos.x = 0x700;
+        player->savedPos.y = -0x25C;
+        player->savedPos.z = -0x4AA;
+        player->f76 = 1;
+        player->savedRot.x = 0;
+        player->savedRot.y = 0;
+        player->savedRot.z = 0;
+        player->f448 = 0;
+        player->f74 = 0;
+        player->fBD |= 0x10;
+        player->savedFix.x = (u32)(s32)player->savedPos.x << 16;
+        player->savedFix.y = (u32)(s32)player->savedPos.y << 16;
+        player->savedFix.z = (u32)(s32)player->savedPos.z << 16;
+        player->fC0 = scene->f24;
         func_8001E6C0(0, 0, 0);
-        *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
-        if (rec->f0B == 0) {
+        *(u32 *)((u8 *)scene + 0xC) = 0; /* PS1-layout */
+        if (scene->f0B == 0) {
             D_800BC7F0 = PS1_A(D_8010D000);
-            ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010D04C);
+            ((StgHdlRec *)scene)->fA4 = PS1_A(D_8010D04C);
             func_8001EAE8(D_8010CF88);
             func_8001EAE8(D_8010CF88 + 0x14);
             Cd_enqueue_6(0x8A);
         } else {
             D_800BC7F0 = PS1_A(D_8010D278);
-            ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010D04C);
+            ((StgHdlRec *)scene)->fA4 = PS1_A(D_8010D04C);
         }
         func_80017C30(2);
         func_8001EC0C();
         func_8001F070();
-        rec->f05 = rec->f05 + 1;
+        scene->f05 = scene->f05 + 1;
         break;
     case 4:
         if (func_8001DE84() != 0) {
-            rec->state |= 1;
+            scene->state |= 1;
         }
         func_8001EC0C();
         func_8001F070();
-        if (rec->f0B == 0) {
+        if (scene->f0B == 0) {
             if (D_80098A72 == 0 && Cd_is_busy() == 0) {
-                id = 0x20000014;
-                Cd_enqueue_4_id(id);
-                rec->f05 = rec->f05 + 1;
+                cd_id = 0x20000014;
+                Cd_enqueue_4_id(cd_id);
+                scene->f05 = scene->f05 + 1;
             }
         } else if (D_80098A72 == 0) {
-            id = 0x20000015;
-            Cd_enqueue_4_id(id);
-            rec->f05 = rec->f05 + 1;
+            cd_id = 0x20000015;
+            Cd_enqueue_4_id(cd_id);
+            scene->f05 = scene->f05 + 1;
         }
         break;
     case 5:
         if (func_8001DE84() != 0) {
-            rec->state |= 1;
+            scene->state |= 1;
         }
-        pl->fBD |= 0x20;
+        player->fBD |= 0x20;
         func_8001EC0C();
         func_8001F070();
         if (func_8001D878() != 0) {
             func_8001F1DC();
-            if (rec->f0B == 0) {
+            if (scene->f0B == 0) {
                 D_800BC7F0 = PS1_A(D_8010D05C);
-                ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010D258);
+                ((StgHdlRec *)scene)->fA4 = PS1_A(D_8010D258);
             } else {
                 D_800BC7F0 = PS1_A(D_8010D2C4);
-                ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010D430);
+                ((StgHdlRec *)scene)->fA4 = PS1_A(D_8010D430);
             }
-            rec->f05 = 0;
-            rec->f06 = 0;
-            rec->f07 = 0;
-            rec->state &= 0x7F;
-            rec->f04++;
+            scene->f05 = 0;
+            scene->f06 = 0;
+            scene->f07 = 0;
+            scene->state &= 0x7F;
+            scene->f04++;
         }
         break;
     }
@@ -1264,6 +1266,8 @@ void func_80102168(StgRec *rec, s32 scene, StgInitA *init) {
 }
 
 /* Init-state handler: steps rec->f09 through the scripted states (0..10) as the scene record's halfword at +4, byte at +8/+9 and word at +0x10 reach their trigger values. */
+/* Step the actor through animation and motion cues in the scene record.
+ * Keep the address name until the actor's role in the scene is established. */
 void func_80102210(StgRec *rec, s32 scene, StgInitA *init) {
     /* The scene record is re-translated with PS1_P at each access: a `u8 *` local for it changes the prologue's register save order. */
     switch (rec->f09) {
@@ -1645,6 +1649,8 @@ void func_80102B14(StgRec *rec, s32 *scene, StgInitA *init) {
  * Case 7, when the halfword at sc+8 is 1, sets fAC = 5, sets mask 0x02 in f00, sets init->f02 = 0,
  * calls func_80103690(rec, init, 2) and func_801036B8(rec, init, 3), then sets f09 = 0 and does f08 +=
  * 1. */
+/* Move and animate the actor as the first timed scene handler advances.
+ * Keep the address name until the actor's role in the scene is established. */
 void func_80102C00(StgRec *rec, s32 *scene, StgInitA *init) {
     StgRec *sc = (StgRec *)scene;
 
@@ -1784,6 +1790,8 @@ void func_80102C00(StgRec *rec, s32 *scene, StgInitA *init) {
  * calls func_801036B8 with 3 and 0xAF does f09 += 1. Case 11 switches on sc->f10 alone, where
  * 0xB4, 0xFF and 0x140 call func_801036B8 with 0xA, 0x145 calls func_80103690 with 8, and 0x12C,
  * 0xF5 and 0x159 call func_801036B8 with 3. */
+/* Step the later timed motions against the scene's f09 and f10 cues.
+ * Keep the address name until the actor's role in the scene is established. */
 void func_80102F88(StgRec *rec, s32 *scene, StgInitA *init) {
     switch (rec->f09) {
     case 0:

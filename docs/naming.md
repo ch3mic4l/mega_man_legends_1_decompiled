@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st0d 0x80101644` | `Stg_step_boat_shop_opening` | func | Behaviour. `D_8010CF54` row 0; Boat Shop (`docs/stages.md`), branch on first-visit flag 0x12, place the player, load scene rows and wait for their CD cues. |
 | `st06 0x80117290` | `Stg_update_flyer` | func | Behaviour. `D_80125884[1]` via `func_8011710C`; dispatches flyer states, decrements timers and updates movement and contacts. |
 | `st06 0x801177D0` | `Stg_step_flyer_attack` | func | Behaviour. `D_80125890[1]`; plays the approach and attack cues, turns toward the player, moves on a timed arc and chooses a follow-up state. |
 | `st06 0x8011837C` | `Stg_step_flyer_pursuit` | func | Behaviour. `D_80125890[6]`; turns toward the player or alternate position, updates heading, altitude and speed, and selects an attack by proximity and flags. |
