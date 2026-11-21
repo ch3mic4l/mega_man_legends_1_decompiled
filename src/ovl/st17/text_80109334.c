@@ -891,7 +891,7 @@ void func_8010AB3C(StgRec *obj) {
     PS1_FN(StgFn, D_8011BD08[obj->state])(obj);
 }
 
-/* The sub-record at 0x4E0 as St17_step_orbit_to_sound_cue / func_8010AF08 walk it (PS1-layout: offsets in the comments): a countdown at 0x02, a word-sized field at 0x04, a position pair at 0x1A and the yaw at 0x22. */
+/* The sub-record at 0x4E0 as St17_step_orbit_to_sound_cue / St17_step_orbit_to_exit_pause walk it (PS1-layout: offsets in the comments): a countdown at 0x02, a word-sized field at 0x04, a position pair at 0x1A and the yaw at 0x22. */
 typedef struct {
     u8 pad0[0x2];
     s16 f02;        /* 0x02 */
@@ -904,30 +904,29 @@ PS1_LAYOUT(StgCursor, 0x24);
 
 void func_8002FEA4(u8 *, s32, s32, s32);
 
-/* Move the object while its +0x4E2 timer counts down; at zero, save a position
- * and heading, offset that position through func_8002FFC4, reset the timer and advance state.
- * The object kind is not identified. */
-void func_8010AB78(StgRec *obj) {
-    StgCursor *c = (StgCursor *)((u8 *)obj + 0x4E0); /* PS1-layout */
+/* Moves the actor during the approach countdown. At expiry, saves
+ * the orbit center and heading and starts the first 0x40-tick orbit. */
+void St17_step_orbit_approach_and_set_center(StgRec *actor) {
+    StgCursor *cursor = (StgCursor *)((u8 *)actor + 0x4E0); /* PS1-layout */
     StgPos32 fixed_pos;
 
-    func_8002FEA4((u8 *)obj, obj->f44, obj->f46, obj->f48);
-    if (c->f02 == 0) {
-        obj->fAC = 1;
-        c->pos = obj->pos;
-        c->f22 = (obj->f56 - 0x400) & 0xFFF;
-        fixed_pos.x = (u32)(s32)c->pos.x << 0x10;
-        fixed_pos.y = (u32)(s32)c->pos.y << 0x10;
-        fixed_pos.z = (u32)(s32)c->pos.z << 0x10;
+    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
+    if (cursor->f02 == 0) {
+        actor->fAC = 1;
+        cursor->pos = actor->pos;
+        cursor->f22 = (actor->f56 - 0x400) & 0xFFF;
+        fixed_pos.x = (u32)(s32)cursor->pos.x << 0x10;
+        fixed_pos.y = (u32)(s32)cursor->pos.y << 0x10;
+        fixed_pos.z = (u32)(s32)cursor->pos.z << 0x10;
         PS1_RESIDUE(fixed_pos.w);
-        func_8002FFC4((s16 *)&c->pos, (s32 *)&fixed_pos, c->f22, 0x7000, 0, 0);
-        c->f02 = 0x40;
-        c->f04 = 0;
-        c->f22 = (c->f22 + 0x800) & 0xFFF;
-        obj->state++; /* state = state + 1 loads the byte after the halfword and differs by 8 lines */
+        func_8002FFC4((s16 *)&cursor->pos, (s32 *)&fixed_pos, cursor->f22, 0x7000, 0, 0);
+        cursor->f02 = 0x40;
+        cursor->f04 = 0;
+        cursor->f22 = (cursor->f22 + 0x800) & 0xFFF;
+        actor->state++; /* state = state + 1 loads the byte after the halfword and differs by 8 lines */
         return;
     }
-    c->f02 = c->f02 - 1;
+    cursor->f02 = cursor->f02 - 1;
 }
 
 /* Steps the orbit and changes animation while the timer runs. At zero, plays sound 0x1A4 and advances state. */
@@ -990,65 +989,65 @@ void func_8010AE0C(StgRec *obj) {
         func_8002FFC4((s16 *)&c->pos, (s32 *)&fixed_pos, c->f22, 0x7000, 0, 0);
         c->f02 = 0x40;
         c->f22 = (c->f22 + 0x800) & 0xFFF;
-        obj->state++; /* state = state + 1 changes the load order of the byte and the halfword (8 lines in the twin func_8010AB78) */
+        obj->state++; /* state = state + 1 changes the load order of the byte and the halfword (8 lines in the twin St17_step_orbit_approach_and_set_center) */
         return;
     }
     St17_step_kind_01_spread_spawns(obj);
     c->f02 = c->f02 - 1;
 }
 
-/* Update animation and the stored orbit position while the +0x4E2 timer counts down.
- * At zero, reset the timer to 0x18 and advance state. The object kind is unknown. */
-void func_8010AF08(StgRec *obj) {
-    StgCursor *c = (StgCursor *)((u8 *)obj + 0x4E0); /* PS1-layout */
-    StgPos record;
+/* Moves and changes animation on the last orbit arc. The countdown
+ * expiry resets animation, starts a 0x18-tick pause and advances the state. */
+void St17_step_orbit_to_exit_pause(StgRec *actor) {
+    StgCursor *cursor = (StgCursor *)((u8 *)actor + 0x4E0); /* PS1-layout */
+    StgPos position;
     StgPos32 fixed_pos;
 
-    /* NEEDED (formlint plain variants): reread obj->fA7 x2 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread actor->fA7 x2 cached in a new local of the field's own
      * type: 11 differing lines, size 396 -> 384 B.
      */
-    if ((u8)obj->fAC == 1 && obj->fA7 != 0) {
-        obj->fAC = 3;
+    if ((u8)actor->fAC == 1 && actor->fA7 != 0) {
+        actor->fAC = 3;
     }
-    if (c->f02 == 0x14) {
-        obj->fAC = 2;
+    if (cursor->f02 == 0x14) {
+        actor->fAC = 2;
     }
-    if ((u8)obj->fAC == 2 && obj->fA7 != 0) {
-        obj->fAC = 0;
+    if ((u8)actor->fAC == 2 && actor->fA7 != 0) {
+        actor->fAC = 0;
     }
-    if (c->f02 == 0) {
-        obj->fAC = 0;
-        c->f02 = 0x18;
-        obj->state = obj->state + 1;
+    if (cursor->f02 == 0) {
+        actor->fAC = 0;
+        cursor->f02 = 0x18;
+        actor->state = actor->state + 1;
         return;
     }
-    record = c->pos;
-    fixed_pos.x = (u32)(s32)record.x << 0x10;
-    fixed_pos.y = (u32)(s32)record.y << 0x10;
-    fixed_pos.z = (u32)(s32)record.z << 0x10;
+    position = cursor->pos;
+    fixed_pos.x = (u32)(s32)position.x << 0x10;
+    fixed_pos.y = (u32)(s32)position.y << 0x10;
+    fixed_pos.z = (u32)(s32)position.z << 0x10;
     PS1_RESIDUE(fixed_pos.w);
-    func_8002FFC4((s16 *)&record, (s32 *)&fixed_pos, c->f22, 0x7000, 0, 0);
-    c->f22 = (c->f22 - 0x20) & 0xFFF;
-    ((StgMove *)obj)->pos = record;
-    ((StgMove *)obj)->fix = fixed_pos;
-    obj->f56 = (obj->f56 - 0x20) & 0xFFF;
-    c->f02 = c->f02 - 1;
+    func_8002FFC4((s16 *)&position, (s32 *)&fixed_pos, cursor->f22, 0x7000, 0, 0);
+    cursor->f22 = (cursor->f22 - 0x20) & 0xFFF;
+    ((StgMove *)actor)->pos = position;
+    ((StgMove *)actor)->fix = fixed_pos;
+    actor->f56 = (actor->f56 - 0x20) & 0xFFF;
+    cursor->f02 = cursor->f02 - 1;
 }
 
 void func_8010B520(StgRec *arg0);
 
-/* Move the object, decrement its +0x4E2 timer, and call func_8010B520 at zero.
- * The object kind is not identified. */
-void func_8010B094(StgRec *obj) {
+/* Moves the actor during the exit countdown. At expiry, calls
+ * the orbit exit handler in the same tick. */
+void St17_step_orbit_exit_pause(StgRec *actor) {
     s16 timer;
 
-    func_8002FEA4((u8 *)obj, obj->f44, obj->f46, obj->f48);
-    timer = ((StgCursor *)((u8 *)obj + 0x4E0))->f02; /* PS1-layout */
+    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
+    timer = ((StgCursor *)((u8 *)actor + 0x4E0))->f02; /* PS1-layout */
     if (timer == 0) {
-        func_8010B520(obj);
+        func_8010B520(actor);
         return;
     }
-    ((StgCursor *)((u8 *)obj + 0x4E0))->f02 = timer - 1; /* PS1-layout */
+    ((StgCursor *)((u8 *)actor + 0x4E0))->f02 = timer - 1; /* PS1-layout */
 }
 
 extern u32 D_8011BD1C[];

@@ -131,3 +131,6 @@ St17_step_orbit_actor = 0x8010A6D0; // type:func
 St17_step_point_5_spawn_pair = 0x8010BC00; // type:func
 St17_spawn_kind_01_spread_record = 0x8010BA40; // type:func
 St17_step_kind_01_spread_spawns = 0x8010B968; // type:func
+St17_step_orbit_approach_and_set_center = 0x8010AB78; // type:func
+St17_step_orbit_to_exit_pause = 0x8010AF08; // type:func
+St17_step_orbit_exit_pause = 0x8010B094; // type:func

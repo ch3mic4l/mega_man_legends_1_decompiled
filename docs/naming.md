@@ -5131,3 +5131,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st17 0x8010BC00` | `St17_step_point_5_spawn_pair` | func | Behaviour (m7-stgsingle10 r1). The nonzero-timer path of 0x8010B300 calls this step. St17_spawn_at_actor_point_5 takes placement i and i + 4. |
 | `st17 0x8010BA40` | `St17_spawn_kind_01_spread_record` | func | Behaviour (m7-stgsingle10 r1). 0x8010B968 supplies slots 0 and 1 and a bounded D_8011BD64 index. D_8011BD60 selects the attachment. |
 | `st17 0x8010B968` | `St17_step_kind_01_spread_spawns` | func | Behaviour (m7-stgsingle10 r1). The timer branch at 0x8010AE0C calls this step. 0x8010A530 seeds the actor life and the +0x4E4 timer. |
+| `st17 0x8010AB78` | `St17_step_orbit_approach_and_set_center` | func | Behaviour (m7-stgsingle10 r1). D_8011BD08[0]. St17_step_orbit_to_sound_cue uses the center and heading in the next state. |
+| `st17 0x8010AF08` | `St17_step_orbit_to_exit_pause` | func | Behaviour (m7-stgsingle10 r1). D_8011BD08[3]. The next slot is 0x8010B094, which moves until the 0x18-tick pause expires. |
+| `st17 0x8010B094` | `St17_step_orbit_exit_pause` | func | Behaviour (m7-stgsingle10 r1). D_8011BD08[4]. The preceding state at 0x8010AF08 starts the countdown and 0x8010B520 handles expiry. |
