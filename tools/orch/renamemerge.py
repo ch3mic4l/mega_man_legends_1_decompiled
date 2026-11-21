@@ -9,7 +9,9 @@ Names are matched per unit: main names unprefixed (an identifier not after a wor
 only prefixed (`st1d:old`, `st1d_old`), or bare and quoted inside a per-unit list `("st1a", ["old", ...])` (m7-renamemerge2: the
 `tools/pc/configure_pc.py` lists; only that unit's map applies there, main's does not; m7-renamemerge2fix: only a complete
 string element, quotes and escapes parsed, so a quoted fragment inside a longer string is left alone; m7-renamemerge2fix2: a list
-body must be comma-delimited string literals with whitespace and comments between, else the file is refused). The `.psyq` symbol
+body must be comma-delimited string literals with whitespace and comments between, else the file is refused;
+m7-renamemerge2fix3: every list body, `main`'s and a unit's without a symbols file too, is read and checked before any other
+substitution, and inside one only a complete element of that unit's map is renamed). The `.psyq` symbol
 files are not read.
 
 Token pass (m7-renamemerge2): a hunk the normalised merge still conflicts on is merged line by line when its two sides have the
@@ -182,14 +184,28 @@ def apply_plain(text, maps):
     return text
 
 
+def list_bodies(text):
+    """[(start, end, unit, elements)] of every per-unit list body in TEXT (main and units without a symbols file included:
+    m7-renamemerge2fix3), each validated by all_elements() before any substitution; overlapping bodies are Refused."""
+    out, end = [], -1
+    for a, b, unit in list_spans(text):
+        if a <= end:
+            raise Refused(f"overlapping per-unit lists at offset {a}")
+        out.append((a, b, unit, all_elements(text, a, b)))
+        end = b
+    return out
+
+
 def apply(text, maps):
-    """TEXT with MAPS applied: the name forms outside per-unit lists, the list unit's map to quoted bare names inside one."""
+    """TEXT with MAPS applied: the name forms outside per-unit lists; inside one (any unit, main and tableless ones included:
+    m7-renamemerge2fix3) only a complete string element that is a key of that unit's map (a unit without a map keeps its list)."""
     out, at = [], 0
-    for a, b, unit in list_spans(text, maps):
-        mp, body, pos = maps[unit], [], a
-        for s, e in elements(text, a, b):
-            body += [text[pos:s], mp.get(text[s:e], text[s:e])]
-            pos = e
+    for a, b, unit, elems in list_bodies(text):
+        mp, body, pos = maps.get(unit, {}), [], a
+        for s, e in elems:
+            if text[s:e] in mp:
+                body += [text[pos:s], mp[text[s:e]]]
+                pos = e
         out += [apply_plain(text[at:a], maps), "".join(body), text[pos:b]]
         at = b
     return "".join(out) + apply_plain(text[at:], maps)
@@ -222,12 +238,14 @@ TOK = re.compile(r"\w+|\W")
 
 def sane(before, after, maps):
     """True when AFTER is BEFORE with whole-identifier map renames only (checked apart from the regex that made it): outside a
-    per-unit list in the name forms of token_ok, inside one (spans found in BEFORE) a quoted bare name by the list unit's map."""
+    per-unit list in the name forms of token_ok, inside one (every list found in BEFORE, main and tableless ones included:
+    m7-renamemerge2fix3) only a complete string element, renamed by the list unit's map."""
     bm, am = list(TOK.finditer(before)), list(TOK.finditer(after))
     if len(bm) != len(am):
         return False
-    spans = list_spans(before, maps)
-    whole = {se for a, b, _u in spans for se in elements(before, a, b)}
+    bodies = list_bodies(before)
+    spans = [(a, b, u) for a, b, u, _e in bodies]
+    whole = {se for _a, _b, _u, elems in bodies for se in elems}
     bt = [m.group() for m in bm]
     for i, (x, y) in enumerate(zip(bt, (m.group() for m in am))):
         if x == y:
@@ -236,7 +254,7 @@ def sane(before, after, maps):
             return False
         unit = next((u for a, b, u in spans if a <= bm[i].start() < b), None)
         if unit is not None:
-            if not ((bm[i].start(), bm[i].end()) in whole and y == maps[unit].get(x)):
+            if not ((bm[i].start(), bm[i].end()) in whole and y == maps.get(unit, {}).get(x)):
                 return False
         elif not token_ok(([""] * 2 + bt[:i])[-2:], x, y, maps):
             return False

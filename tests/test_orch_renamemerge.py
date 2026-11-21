@@ -290,7 +290,8 @@ def test_list_forms():
     maps = {"main": {"func_80102DD8": "Main_x"}, "st1a": {"func_80102DD8": "Stg_y"}}
     text = '("st1a", ["func_80102DD8",\n  "func_80102DD8x",]) "func_80102DD8" ("st05", ["func_80102DD8"])'
     out = rm.apply(text, maps)
-    assert out == '("st1a", ["Stg_y",\n  "func_80102DD8x",]) "Main_x" ("st05", ["Main_x"])'
+    # m7-renamemerge2fix3: st05 has no map, so its list keeps its element (main's map never applies inside a list of another unit)
+    assert out == '("st1a", ["Stg_y",\n  "func_80102DD8x",]) "Main_x" ("st05", ["func_80102DD8"])'
     assert rm.sane(text, out, maps)
     assert not rm.sane(text, out.replace('"Stg_y"', '"Main_x"'), maps)
     # m7-renamemerge2fix2: a bare name in a list is syntax the scanner cannot read: refused, not left alone
@@ -620,3 +621,35 @@ def test_list_syntax_the_scanner_cannot_read_is_refused(body):
     t_t = table("st1a", {0x80101000: "Old"}, {0x80101000: "Old"})
     with pytest.raises(rm.Refused, match="cannot read"):
         rm.resolve("tools/pc/configure_pc.py", text, text, text + "\n", t_o, t_t)
+
+
+@pytest.mark.parametrize("unit", ["main", "st1c"])
+def test_main_and_tableless_lists_keep_adjacent_literals(unit):
+    """Review P2 (m7-renamemerge2fix3): with an active main map, a `main` list or a list of a unit without a table holding
+    `"func_80012345" "_suffix"` (one element `func_80012345_suffix` to Python) is refused, never rewritten, in apply(), sane()
+    and the resolver."""
+    maps = {"main": {"func_80012345": "Main_step"}}
+    text = 'x = func_80012345\nL = [("' + unit + '", ["func_80012345" "_suffix"])]\n'
+    with pytest.raises(rm.Refused, match="cannot read"):
+        rm.apply(text, maps)
+    with pytest.raises(rm.Refused, match="cannot read"):
+        rm.sane(text, text.replace("func_80012345", "Main_step"), maps)
+    t_o = table("main", {0x80012345: "func_80012345"}, {0x80012345: "Main_step"})
+    t_t = table("main", {0x80012345: "func_80012345"}, {0x80012345: "func_80012345"})
+    with pytest.raises(rm.Refused, match="cannot read"):
+        rm.resolve("tools/pc/configure_pc.py", text, text, text + "\n", t_o, t_t)
+
+
+@pytest.mark.parametrize("unit", ["main", "st1c"])
+def test_main_and_tableless_lists_rename_whole_elements_only(unit):
+    """m7-renamemerge2fix3: a main list renames whole elements of main's map only; a tableless unit's list is left intact; a
+    longer string holding the name is left intact in both."""
+    maps = {"main": {"func_80012345": "Main_step"}}
+    text = 'x = func_80012345\nL = [("' + unit + '", ["func_80012345", "func_80012345_suffix", "a func_80012345"])]\n'
+    out = rm.apply(text, maps)
+    el = "Main_step" if unit == "main" else "func_80012345"
+    assert out == 'x = Main_step\nL = [("' + unit + '", ["' + el + '", "func_80012345_suffix", "a func_80012345"])]\n'
+    assert rm.sane(text, out, maps)
+    assert not rm.sane(text, out.replace('"a func_80012345"', '"a Main_step"'), maps)
+    if unit == "st1c":
+        assert not rm.sane(text, out.replace('["func_80012345"', '["Main_step"'), maps)
