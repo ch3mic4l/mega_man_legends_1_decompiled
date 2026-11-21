@@ -1168,36 +1168,36 @@ typedef struct {
 
 extern u8 D_801164E0[];
 
-/* Init of a stage record: state 0, the four words at 0xCC filled by func_8002F9C4 (index in f03), the 0xAC/0xB4 block
- * seeded from pos, a rotation and a 0x200-scaled matrix, a velocity from the facing f56, two random timers, sound 0xF9. */
-void func_80111118(StgRec *rec) {
-    VECTOR vec;
-    u8 i;
-    u8 *blk;
+/* Initializes the Woods homing object's four animation words, pose and initial velocity. Starts
+ * its movement and proximity timers, then publishes the setup and plays the spawn sound. */
+void Stg_init_woods_homing_object(StgRec *rec) {
+    VECTOR scale;
+    u8 frame_index;
+    u8 *model_block;
 
-    blk = (u8 *)rec + 0x88; /* PS1-layout: the base the target keeps in s1 for the 0x88 word, the matrix and the copy */
+    model_block = (u8 *)rec + 0x88; /* PS1-layout: the base the target keeps in s1 for the 0x88 word, the matrix and the copy */
     rec->f00 |= 6;
     rec->fC4 = 0;
     *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
     rec->f78 = PS1_A(D_801164E0);
-    i = 0;
+    frame_index = 0;
     do {
-        rec->f03 = i;
-        func_8002F9C4((u8 *)rec, &i);
-        *(s32 *)((u8 *)rec + i * 4 + 0xCC) = *(s32 *)blk; /* PS1-layout: the word at 0xCC + 4 * i */
-        i++;
-    } while (i < 4);
+        rec->f03 = frame_index;
+        func_8002F9C4((u8 *)rec, &frame_index);
+        *(s32 *)((u8 *)rec + frame_index * 4 + 0xCC) = *(s32 *)model_block; /* PS1-layout: the word at 0xCC + 4 * frame_index */
+        frame_index++;
+    } while (frame_index < 4);
     rec->pos.w = 0;
     rec->f1C = (u32)(s32)rec->pos.x << 16;
     rec->f20 = (u32)(s32)rec->pos.y << 16;
     rec->f24 = (u32)(s32)rec->pos.z << 16;
-    *(Bytes8 *)(blk + 0x24) = *(Bytes8 *)&rec->pos; /* PS1-layout */
-    *(s32 *)(blk + 0x2C) = 0x808080; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54) /* PS1-layout */, (MATRIX *)(blk + 4) /* PS1-layout */);
-    vec.vz = 0x200;
-    vec.vy = 0x200;
-    vec.vx = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C), &vec); /* PS1-layout */
+    *(Bytes8 *)(model_block + 0x24) = *(Bytes8 *)&rec->pos; /* PS1-layout */
+    *(s32 *)(model_block + 0x2C) = 0x808080; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54) /* PS1-layout */, (MATRIX *)(model_block + 4) /* PS1-layout */);
+    scale.vz = 0x200;
+    scale.vy = 0x200;
+    scale.vx = 0x200;
+    ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C), &scale); /* PS1-layout */
     rec->f44 = (u32)(-rsin(rec->f56) * 5) >> 2;
     rec->f46 = 0;
     rec->f48 = (u32)(-rcos(rec->f56) * 5) >> 2;
@@ -1213,58 +1213,60 @@ void func_80111118(StgRec *rec) {
     func_8001A050(0xF9, &rec->pos);
 }
 
-/* f1C, f20 and f24 += f44, f46 and f48 << 8; f0B counts down; pos x, y, z, +0xAC, fAE and fB0 = the halfwords at +0x1E, +0x22 and +0x26; f44, f46 and f48 += f4C, f4E and f50. When f0B reaches 0: f08 advances and f0B = (rand () & 0xF) + 0x28. state counts up and wraps to 0 at 3. */
-void func_801112C0(StgRec *r) {
-    s32 tx;
-    s32 ty;
-    s32 tz;
-    u8 cnt; /* a u32/s32 local is 26 differing lines, 268 -> 264 B */
+/* Integrates the Woods homing object's launch velocity and gravity and cycles its first three
+ * animation frames. When the launch timer expires, advances to the facing step. */
+void Stg_step_woods_homing_object_launch(StgRec *obj) {
+    s32 pos_x;
+    s32 pos_y;
+    s32 pos_z;
+    u8 ticks_left; /* a u32/s32 local is 26 differing lines, 268 -> 264 B */
 
-    r->f1C += (u32)(s32)r->f44 << 8;
-    r->f20 += (u32)(s32)r->f46 << 8;
-    r->f24 += (u32)(s32)r->f48 << 8;
-    cnt = r->f0B - 1;
-    r->f0B = cnt;
-    tx = *(u16 *)((u8 *)r + 0x1E) /* PS1-layout */;
-    ty = *(u16 *)((u8 *)r + 0x22) /* PS1-layout */;
-    tz = *(u16 *)((u8 *)r + 0x26) /* PS1-layout */;
-    r->pos.x = tx;
-    *(u16 *)((u8 *)r + 0xAC) = tx; /* PS1-layout */
-    r->pos.y = ty;
-    r->fAE = ty;
-    r->pos.z = tz;
-    r->fB0 = tz;
-    r->f44 = r->f44 + r->f4C;
-    r->f46 = r->f46 + r->f4E;
-    r->f48 = r->f48 + r->f50;
-    if (cnt == 0) {
-        r->f08++;
-        r->f0B = (rand() & 0xF) + 0x28;
+    obj->f1C += (u32)(s32)obj->f44 << 8;
+    obj->f20 += (u32)(s32)obj->f46 << 8;
+    obj->f24 += (u32)(s32)obj->f48 << 8;
+    ticks_left = obj->f0B - 1;
+    obj->f0B = ticks_left;
+    pos_x = *(u16 *)((u8 *)obj + 0x1E) /* PS1-layout */;
+    pos_y = *(u16 *)((u8 *)obj + 0x22) /* PS1-layout */;
+    pos_z = *(u16 *)((u8 *)obj + 0x26) /* PS1-layout */;
+    obj->pos.x = pos_x;
+    *(u16 *)((u8 *)obj + 0xAC) = pos_x; /* PS1-layout */
+    obj->pos.y = pos_y;
+    obj->fAE = pos_y;
+    obj->pos.z = pos_z;
+    obj->fB0 = pos_z;
+    obj->f44 = obj->f44 + obj->f4C;
+    obj->f46 = obj->f46 + obj->f4E;
+    obj->f48 = obj->f48 + obj->f50;
+    if (ticks_left == 0) {
+        obj->f08++;
+        obj->f0B = (rand() & 0xF) + 0x28;
     }
-    r->state++;
-    if (r->state >= 3) {
-        r->state = 0;
+    obj->state++;
+    if (obj->state >= 3) {
+        obj->state = 0;
     }
 }
 
-/* f56 += func_80031BEC (pos, player + 0x3A8, f56 & 0xFFF, 0x40); f0B counts down; at 0: f08 advances, f0B = (rand () & 0x1F) + 0x64 and f56 += func_80031BEC (.., 0x800). state counts up and wraps to 0 at 3. When the halfword at scratchpad +2 has mask 2: func_8001A050 (0xFA, pos). */
-void func_801113CC(StgRec *r) {
+/* Turns the Woods homing object toward the player while it cycles its first three animation
+ * frames. On timeout, completes the turn and switches to the homing movement step. */
+void Stg_step_woods_homing_object_turn(StgRec *obj) {
     SVECTOR *pos;
 
-    pos = (SVECTOR *)&r->pos;
-    r->f56 += func_80031BEC(pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, r->f56 & 0xFFF, 0x40);
-    r->f0B--;
-    if (r->f0B == 0) {
-        r->f08++;
-        r->f0B = (rand() & 0x1F) + 0x64;
-        r->f56 += func_80031BEC(pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, r->f56 & 0xFFF, 0x800);
+    pos = (SVECTOR *)&obj->pos;
+    obj->f56 += func_80031BEC(pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, obj->f56 & 0xFFF, 0x40);
+    obj->f0B--;
+    if (obj->f0B == 0) {
+        obj->f08++;
+        obj->f0B = (rand() & 0x1F) + 0x64;
+        obj->f56 += func_80031BEC(pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, obj->f56 & 0xFFF, 0x800);
     }
-    r->state++;
-    if (r->state >= 3) {
-        r->state = 0;
+    obj->state++;
+    if (obj->state >= 3) {
+        obj->state = 0;
     }
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 2) {
-        func_8001A050(0xFA, &r->pos);
+        func_8001A050(0xFA, &obj->pos);
     }
 }
 
