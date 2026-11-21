@@ -3665,9 +3665,10 @@ void Stg_near_mode1_wait(StgRec *hdr) {
 
 s32 func_80031D5C(s32, s32, s32);
 
-/* Takes the turn func_80031D5C(f64, f56, 0x40). When it is 0, sets state to 1, flips f35C (1 -
+/* State 4 of near-actor mode 1 (the table of Stg_near_mode1_run): turns to walk the leg back.
+ * Takes the turn func_80031D5C(f64, f56, 0x40). When it is 0, sets state to 1, flips f35C (1 -
  * f35C) and sets f35E to f366 - f35E. Always adds the turn to f56, masked 0xFFF. */
-void func_80107B20(StgRec *rec) {
+void Stg_near_mode1_turn_around(StgRec *rec) {
     s16 delta;
 
     delta = func_80031D5C(rec->f64, rec->f56, 0x40);

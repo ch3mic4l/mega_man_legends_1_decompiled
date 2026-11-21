@@ -56,3 +56,4 @@ Stg_near_actor_release = 0x8010132C; // type:func
 Stg_near_mode1_begin = 0x8010152C; // type:func
 Stg_near_mode1_pick = 0x80101584; // type:func
 Stg_near_mode1_walk = 0x801016E8; // type:func
+Stg_near_mode1_turn_around = 0x801017F4; // type:func

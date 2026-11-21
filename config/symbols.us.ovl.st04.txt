@@ -78,3 +78,4 @@ Stg_award_a_state_run = 0x80109218; // type:func
 Stg_near_mode1_begin = 0x80102714; // type:func
 Stg_near_mode1_pick = 0x8010276C; // type:func
 Stg_near_mode1_walk = 0x801028D0; // type:func
+Stg_near_mode1_turn_around = 0x801029DC; // type:func

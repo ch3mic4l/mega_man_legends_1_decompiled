@@ -9,7 +9,7 @@
 void st0a__func_801099DC(StgRec *);
 void st0c__func_8010695C(StgRec *);
 void st10__func_80106680(StgRec *);
-void st11__func_80105298(StgRec *);
+void st11__Stg_near_mode1_turn_around(StgRec *);
 #define REC 0x1d0000u
 #define PLAYER 0xb51b0u
 static int nturn, nsound, nmove, nprobe, nground, nstep, flags;
@@ -39,7 +39,7 @@ static void tick(u8 *p,int reload,int id) {
     if(*p==0) { sound_id[nsound++]=id; *p=reload; } else --*p;
 }
 void functest_st0a_func_801099DC(void) {
-    void (*const f[])(StgRec *)={st0a__func_801099DC,st0c__func_8010695C,st10__func_80106680,st11__func_80105298};
+    void (*const f[])(StgRec *)={st0a__func_801099DC,st0c__func_8010695C,st10__func_80106680,st11__Stg_near_mode1_turn_around};
     const int turns[][3]={{0,0,0},{3,4,-2},{-3,4,2},{3,-4,-1}};
     const int collisions[]={0,0xf00,0x3000};
     u8 *saved=malloc(PS1_RAM_SIZE), model[sizeof(StgRec)];

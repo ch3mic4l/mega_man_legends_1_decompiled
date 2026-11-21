@@ -102,3 +102,4 @@ Stg_animated_object_mode1_run = 0x80108540; // type:func
 Stg_near_mode1_begin = 0x8010314C; // type:func
 Stg_near_mode1_pick = 0x801031A4; // type:func
 Stg_near_mode1_walk = 0x80103308; // type:func
+Stg_near_mode1_turn_around = 0x80103414; // type:func

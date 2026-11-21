@@ -76,3 +76,4 @@ Stg_step_servbot_bomb_throw = 0x801043F8; // type:func
 Stg_near_mode1_begin = 0x80104FD0; // type:func
 Stg_near_mode1_pick = 0x80105028; // type:func
 Stg_near_mode1_walk = 0x8010518C; // type:func
+Stg_near_mode1_turn_around = 0x80105298; // type:func

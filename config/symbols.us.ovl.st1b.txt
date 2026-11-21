@@ -93,3 +93,4 @@ Flutter_cue_05_advance_scene_49_actor_0 = 0x8010218C; // type:func
 Stg_near_mode1_begin = 0x80102A9C; // type:func
 Stg_near_mode1_pick = 0x80102AF4; // type:func
 Stg_near_mode1_walk = 0x80102C58; // type:func
+Stg_near_mode1_turn_around = 0x80102D64; // type:func

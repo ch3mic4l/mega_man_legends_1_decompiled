@@ -750,7 +750,7 @@ void func_80109AF8(StgRec *arg0);
 void Stg_near_mode1_pick(StgRec *arg0);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-void func_80109DC0(StgRec *arg0);
+void Stg_near_mode1_turn_around(StgRec *arg0);
 void func_80109E3C(StgRec *arg0);
 void func_80109EB8(StgRec *arg0);
 void func_80109F1C(StgRec *arg0);

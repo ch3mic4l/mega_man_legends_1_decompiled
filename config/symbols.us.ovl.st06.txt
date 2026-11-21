@@ -88,3 +88,4 @@ Stg_step_scene_actor_flight = 0x80116DD4; // type:func
 Stg_near_mode1_begin = 0x80109900; // type:func
 Stg_near_mode1_pick = 0x80109958; // type:func
 Stg_near_mode1_walk = 0x80109ABC; // type:func
+Stg_near_mode1_turn_around = 0x80109BC8; // type:func
