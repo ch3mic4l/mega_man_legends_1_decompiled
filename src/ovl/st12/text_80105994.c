@@ -688,13 +688,13 @@ void func_801067D4(StgFx *h) {
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_801094A4[];
 extern u8 D_801094B0[];
-void func_80106A34(StgRec *);
+void Stg_route_actor_step(StgRec *);
 /* Initialises the record: copies pos to +0xAC; zeroes f54, f56, f58, the words at +0x44, +0x48,
  * +0x64, f70 and +0x74; sets f4C to 2, calls func_8002F9C4(obj, NULL), sets the byte +0xEC to 1
  * and the halfword +0xEA to 0x140. Builds the matrix at +0x8C with RotMatrixYXZ from the vector at
  * +0x54 and scales it by (0x200, 0x200, 0x200). Sets f6E to 0x400, f78 to the address of
  * D_801094A4, f10 to the address of D_801094B0, f08 to 1, f09 to 0, fB4 to 0x808080, the byte +0xEE
- * to 0xF and the bytes +0xEF to +0xF2 to 0, then calls func_80106A34(obj).
+ * to 0xF and the bytes +0xEF to +0xF2 to 0, then calls Stg_route_actor_step(obj).
  * Slot 0 of the route actor's four-entry f08 table D_801093FC; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(StgRec *obj) {
     s32 scale[3];
@@ -729,14 +729,15 @@ void Stg_route_actor_init(StgRec *obj) {
     *(u8 *)((u8 *)obj + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)obj + 0xF1) = 0; /* PS1-layout */
     *(u8 *)((u8 *)obj + 0xF2) = 0; /* PS1-layout */
-    func_80106A34(obj);
+    Stg_route_actor_step(obj);
 }
 
 void func_80107668(StgRec *arg0);
 extern u32 D_8010940C[];
 extern u8 D_801094A0[];
-/* The same function as st05's func_80123384 (identical asm: tools/families.py). */
-void func_80106A34(StgRec *obj) {
+/* The same function as st05's Stg_route_actor_step (identical asm: tools/families.py).
+ * Slot 1 of the route actor's f08 table D_801093FC: runs the f09 route mode and requests its messages from the player's state. */
+void Stg_route_actor_step(StgRec *obj) {
     StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 

@@ -5356,11 +5356,11 @@ void func_80123124(StgFx *h) {
 
 extern u8 D_80132264[];
 extern u8 D_80132270[];
-void func_80123384(StgRec *);
+void Stg_route_actor_step(StgRec *);
 /* Set-up of a stage object. It copies the position to +0xAC, clears f54, f56, f58, the words +0x44, +0x48, +0x64 and +0x74 and f70, sets
  * f4C to 2, calls func_8002F9C4, sets the byte +0xEC to 1 and the halfword +0xEA to 0x140, builds the rotation matrix at +0x8C scaled by
  * 0x200 on every axis, sets f6E to 0x400, +0x78 and f10 to the addresses of D_80132264 and D_80132270, f08 to 1, f09 to 0, fB4 to
- * 0x808080, the byte +0xEE to 0xF and the bytes +0xEF..+0xF2 to 0, then calls func_80123384.
+ * 0x808080, the byte +0xEE to 0xF and the bytes +0xEF..+0xF2 to 0, then calls Stg_route_actor_step.
  * Slot 0 of the route actor's four-entry f08 table D_801321BC; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(StgRec *obj) {
     s32 scale_words[3];
@@ -5395,7 +5395,7 @@ void Stg_route_actor_init(StgRec *obj) {
     *(u8 *)((u8 *)obj + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)obj + 0xF1) = 0; /* PS1-layout */
     *(u8 *)((u8 *)obj + 0xF2) = 0; /* PS1-layout */
-    func_80123384(obj);
+    Stg_route_actor_step(obj);
 }
 
 extern u32 D_801321CC[];
@@ -5407,8 +5407,9 @@ void func_80123FB8(StgRec *arg0);
  * drives the byte +0xF1 of the record: a nonzero value is cleared when f71 is not negative; when f71 is negative, the value is 0 and the mask is
  * clear, func_80053A08(0, D_80132260[+0xF2]) plays, +0xF1 becomes 1 and +0xF2 counts up to 2. When the player's f184 holds this record's
  * address it is cleared and, if the mask is clear, the player's fBD gets the mask 0x40, func_80042238 is called on the player,
- * func_80053A08(0, 0x13) plays and the record goes to f08 3, f09 0. */
-void func_80123384(StgRec *obj) {
+ * func_80053A08(0, 0x13) plays and the record goes to f08 3, f09 0.
+ * Slot 1 of the route actor's f08 table D_801321BC: runs the f09 route mode and requests its messages from the player's state. */
+void Stg_route_actor_step(StgRec *obj) {
     StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 

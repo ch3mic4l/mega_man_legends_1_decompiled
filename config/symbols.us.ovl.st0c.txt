@@ -104,3 +104,4 @@ Stg_talk_npc_wait_select = 0x80105FA8; // type:func
 Stg_turning_actor_step = 0x8010695C; // type:func
 Stg_launch_from_third_point = 0x801083C4; // type:func
 Stg_route_actor_init = 0x80109368; // type:func
+Stg_route_actor_step = 0x80109480; // type:func

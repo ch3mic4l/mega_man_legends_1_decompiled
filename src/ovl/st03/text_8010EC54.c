@@ -1334,10 +1334,10 @@ void func_80110C28(StgFx *fx) {
 
 extern u8 D_801173FC[];
 extern u8 D_80117408[];
-void func_80110E88(u8 *);
+void Stg_route_actor_step(u8 *);
 /* Set-up: pos is copied to +0xAC, f54 = f56 = f58 = 0, the words at +0x44, +0x48, +0x64, +0x74 and f70 are cleared, f4C = 2, func_8002F9C4(rec, NULL), the byte at +0xEC = 1,
  * the halfword at +0xEA = 0x140, RotMatrixYXZ of the rotation at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis, f6E = 0x400, f78 = PS1_A(D_801173FC),
- * f10 = PS1_A(D_80117408), f08 = 1, f09 = 0, fB4 = 0x808080, the byte at +0xEE = 0xF, the bytes +0xEF..+0xF2 = 0; then calls func_80110E88(rec).
+ * f10 = PS1_A(D_80117408), f08 = 1, f09 = 0, fB4 = 0x808080, the byte at +0xEE = 0xF, the bytes +0xEF..+0xF2 = 0; then calls Stg_route_actor_step(rec).
  * Slot 0 of the route actor's four-entry f08 table D_80117354; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(u8 *h) {
     StgRec *rec = (StgRec *)h;
@@ -1372,7 +1372,7 @@ void Stg_route_actor_init(u8 *h) {
     *(u8 *)((u8 *)rec + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)rec + 0xF1) = 0; /* PS1-layout */
     *(u8 *)((u8 *)rec + 0xF2) = 0; /* PS1-layout */
-    func_80110E88((u8 *)rec);
+    Stg_route_actor_step((u8 *)rec);
 }
 
 void func_80111ABC(StgRec *rec);
@@ -1382,8 +1382,9 @@ extern u8 D_801173F8[];
 /* Only when f0C is 0: calls func_80111ABC(rec) and the handler D_80117364[f09]. With pl = the player record: when the byte at +0xF0 is 0, pl->life is below pl->fB0 / 2 and
  * D_80098A58 has no 0x08000000, calls func_80053A08(0, 0x15) and sets that byte to 1. The byte at +0xF1 is cleared once pl->f71 is non-negative; while pl->f71 is negative,
  * that byte is 0 and the flag is clear, func_80053A08(0, D_801173F8[byte +0xF2]) is called, the +0xF1 byte becomes 1 and the +0xF2 byte increments up to 2.
- * When pl->f184 equals this record's PS1 address it is cleared and, if the flag is clear, pl->fBD |= 0x40, func_80042238(pl), func_80053A08(0, 0x13), f08 = 3, f09 = 0. */
-void func_80110E88(u8 *h) {
+ * When pl->f184 equals this record's PS1 address it is cleared and, if the flag is clear, pl->fBD |= 0x40, func_80042238(pl), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
+ * Slot 1 of the route actor's f08 table D_80117354: runs the f09 route mode and requests its messages from the player's state. */
+void Stg_route_actor_step(u8 *h) {
     StgRec *rec = (StgRec *)h;
     u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

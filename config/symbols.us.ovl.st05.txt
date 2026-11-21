@@ -190,3 +190,4 @@ Stg_tile_cube_flatten = 0x80127610; // type:func
 Stg_tile_cube_wait_event_clear = 0x80127738; // type:func
 Stg_tile_cube_restore = 0x801277A4; // type:func
 Stg_route_actor_init = 0x8012326C; // type:func
+Stg_route_actor_step = 0x80123384; // type:func

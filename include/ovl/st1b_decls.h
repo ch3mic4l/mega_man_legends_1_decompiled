@@ -496,7 +496,7 @@ void func_80109B14(StgRec *arg0);
 void func_80109BF0(ObjHdr *arg0);
 void func_80109C2C(StgFx *arg0);
 void Stg_route_actor_init(StgRec *arg0);
-void func_80109E8C(StgRec *arg0);
+void Stg_route_actor_step(StgRec *arg0);
 void func_8010A054(StgRec *arg0);
 void Stg_route_aim_point(StgRec *arg0);
 void Stg_route_walk_to_point(StgRec *arg0);

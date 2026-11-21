@@ -1713,13 +1713,13 @@ void func_8010AEF8(StgFx *h) {
 
 extern u8 D_80118214[];
 extern u8 D_80118220[];
-void func_8010B158(u8 *);
+void Stg_route_actor_step(u8 *);
 /* Setup. Copies pos to +0xAC, zeroes f54, f56, f58, the words at +0x44, +0x48, +0x64 and +0x74
  * and f70, sets f4C = 2, calls func_8002F9C4(rec, NULL), sets the byte at +0xEC to 1 and the
  * halfword at +0xEA to 0x140. Builds the matrix at +0x8C from the angles at +0x54 (RotMatrixYXZ,
  * ScaleMatrix 0x200 on each axis), sets f6E = 0x400, f78 = D_80118214, f10 = D_80118220,
  * f08 = 1, f09 = 0, fB4 = 0x808080, the byte at +0xEE to 0xF and +0xEF..+0xF2 to 0, then
- * calls func_8010B158.
+ * calls Stg_route_actor_step.
  * Slot 0 of the route actor's four-entry f08 table D_8011816C; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(u8 *h) {
     StgRec *r = (StgRec *)h;
@@ -1754,7 +1754,7 @@ void Stg_route_actor_init(u8 *h) {
     *(u8 *)((u8 *)r + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)r + 0xF1) = 0; /* PS1-layout */
     *(u8 *)((u8 *)r + 0xF2) = 0; /* PS1-layout */
-    func_8010B158((u8 *)r);
+    Stg_route_actor_step((u8 *)r);
 }
 
 s32 func_80042238(u8 *);
@@ -1769,8 +1769,9 @@ extern u8 D_80118210[];
  * f25 is 0 and D_80098A58 lacks mask 0x08000000, plays func_80053A08(0, D_80118210[f26]), sets
  * f25 = 1 and adds 1 to f26 unless it is 2. When the player's f184 holds this record's address
  * it is cleared and, if D_80098A58 lacks mask 0x08000000, the player's fBD gets mask 0x40,
- * func_80042238 and func_80053A08(0, 0x13) run and f08 = 3, f09 = 0. */
-void func_8010B158(u8 *h) {
+ * func_80042238 and func_80053A08(0, 0x13) run and f08 = 3, f09 = 0.
+ * Slot 1 of the route actor's f08 table D_8011816C: runs the f09 route mode and requests its messages from the player's state. */
+void Stg_route_actor_step(u8 *h) {
     StgRec *r = (StgRec *)h;
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

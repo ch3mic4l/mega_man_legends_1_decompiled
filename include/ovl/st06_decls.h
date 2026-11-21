@@ -773,7 +773,7 @@ void func_8011E228(StgRec *r);
 void func_8011E2D8(StgRec *);
 void func_8011F2B0(ObjHdr *arg0);
 void func_8011F504(ObjHdr *arg0);
-void func_8011F7A0(StgRec *);
+void Stg_route_actor_step(StgRec *);
 void func_8011F968(StgRec *);
 void Stg_route_point_event(StgRec *r);
 void func_80120368(StgMove *arg0);
