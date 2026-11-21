@@ -194,10 +194,11 @@ void Stage_prepare_downtown_city_hall(void) {
     }
 }
 
-/* Walks the records from 1 (the walk of func_8003B140; it stops at the first record whose address word is 0): the first record whose object's flag word
- * (the word at the stored address) has the high half `tag` and whose halfword (+6) is 0 and for which Stage_choice_get_packed answers positive stores 0 at `out` and ends.
+/* Walk IDX from record 1 until a null node or the end of the table.
+ * Clear the supplied 32-bit counter on the first record whose node tag
+ * matches, whose status halfword is zero and whose packed choice is positive.
  * Proposed name: Stage_reset_tagged_counter. */
-void func_8003BD0C(u8 *out, s32 tag) {
+void func_8003BD0C(u8 *counter, s32 tag) {
     u32 record_index;
     s16 *status_word; /* PS1-layout: the cursor sits on the record's halfword d (+6); its node word (+8) follows it */
     u32 mask;
@@ -212,15 +213,15 @@ void func_8003BD0C(u8 *out, s32 tag) {
         }
         if ((*PS1_P(u32, node) & mask) == tag && *status_word == 0) {
             if (Stage_choice_get_packed(record_index) > 0) {
-                *(s32 *)out = 0;
+                *(s32 *)counter = 0;
                 break;
             }
         }
     }
 }
 
-/* Counts, at `count` (a byte, cleared first), the records from 1 on (up to the first whose address word is 0) whose object's flag word (the word at the stored
- * address) has the high half `first_tag` or `second_tag` and whose halfword (+6) is 0.
+/* Clear the output byte and walk the same IDX range as the counter reset.
+ * Increment the byte for each record with either node tag and zero status.
  * Proposed name: Stage_count_tagged_records. */
 void func_8003BDC0(u8 *count, s32 first_tag, u32 second_tag) {
     u32 record_index;
