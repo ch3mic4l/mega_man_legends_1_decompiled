@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x80118638` | `Stg_step_scene_synced_actor` | func | Behaviour. Row 1 of `D_80132C30` (called by `func_80118440`). Advances animation cursors and transitions using the controlling scene record’s state and frame. |
+| `st1a 0x8011A8A8` | `Stg_foe_step_spin_and_fade` | func | Behaviour. Row 4 of `D_80132DAC`. Spins and fades the actor’s array of vertex colors while emitting effects and stepping the animation. |
+| `st1a 0x8011B4B4` | `Stg_foe_step_sequential_rings` | func | Behaviour. Row 6 of `D_80132DAC`. Runs the radial-band effects through `func_8011BDD8` for slot 0, waits for its signal, then repeats for slot 1. |
+| `st1a 0x8011B000` | `Stg_foe_step_drop_to_ground` | func | Behaviour. Row 5 of `D_80132DAC`. Aims at a drop point, accelerates and snaps to the ground height from `func_80048E6C`, then emits landing effects. |
+| `st1a 0x8011A488` | `Stg_foe_step_spinning_rings` | func | Behaviour. Row 3 of `D_80132DAC`. Uses `func_8011BDD8` to draw radial bands from both slots while the actor spins. |
 | `st1a 0x8011DE9C` | `Stg_boss_step_alternating_quakes` | func | Behaviour. Index 6 of the boss state table `D_80132EF0` used by `func_8011C790`. Carries a glow and alternates its turn bias and the origin of its quake attacks. |
 | `st1a 0x8011D240` | `Stg_boss_step_leap_attack` | func | Behaviour. Index 3 of `D_80132EF0`. Interpolates the boss toward a target with a parabolic height offset and can spawn shots at the end of the leap. |
 | `st1a 0x80123260` | `Stg_step_owner_driven_part` | func | Behaviour. The `D_80133170` callback copies transforms and color from its owner by part index and dispatches the part states through `D_8013317C`. |
