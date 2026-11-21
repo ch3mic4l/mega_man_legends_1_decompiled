@@ -4284,6 +4284,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st1a 0x8012C03C` | `MainGate_step_box_message_07` | func | Behaviour (m7-stgsingle7 r1). Linked callback at `0x801396F0`. Tests the player against `D_801006F4`, requests stage message entry 0x07 through `func_80053A08(4, 7)`, and sets handled bit 0x20. |
 | `st1a 0x8012C228` | `MainGate_step_terminal_screen_effect` | func | Behaviour (m7-stgsingle7 r1). `MainGate_step_south_terminal` phase 4. Starts the effect through `func_800398F8` and waits for its idle byte and a 0x5A-tick minimum before the shutter sequence proceeds. |
 | `st17 0x80108040` | `St17_group_09_step_scene_scripts` | func | Behaviour (m7-stgsingle7 r1). Linked group `D_8011A9CC[9]` selects `D_8011A7E4[2]`. Saves the pose, advances two script cursors on scene cues and starts a new clip when the clip byte changes. |
+| `st1b 0x80104FE4` | `Flutter_init_bobbing_actor` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8010E6EC[0]`, called by `Flutter_step_group_actor_animation`. Initializes the actor and saves its undisturbed Y in the halfword at f328. |
+| `st1b 0x80105078` | `Flutter_step_bobbing_actor` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8010E6EC[1]`. Advances the sine phase, offsets the saved Y and converts fixed-point coordinates through `func_80030150`. |
 
 ## Per-task naming notes
 
