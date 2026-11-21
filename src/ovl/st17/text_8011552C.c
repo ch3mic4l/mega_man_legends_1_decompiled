@@ -1184,10 +1184,10 @@ void func_801170D4(StgRec *obj) {
 
 extern u8 D_80121278[];
 
-/* When f10 == 0: D_800BBA90 = 0, Player_work f00 &= 0xFD (clears flag bit 1), func_8001EAE8(D_80121278),
- * St17_request_entry_2arg(0, 2). */
-void func_80117264(StgRec *rec) {
-    if (rec->f10 == 0) {
+/* Clears the player's bit 0x02 and queues the cue record on the first
+ * tick before requesting entry 2. */
+void St17_cue_02_00_request_entry_2(StgRec *controller) {
+    if (controller->f10 == 0) {
         D_800BBA90 = 0;
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
         func_8001EAE8(D_80121278);
@@ -1195,12 +1195,13 @@ void func_80117264(StgRec *rec) {
     }
 }
 
-/* When f10 == 0: the record at f28 gets f09 = 2, state = 0 and f0D += 1. */
-void func_801172C0(StgRec *obj) {
+/* Selects phase 2, resets state and advances the cue byte of the
+ * actor linked at f28 on the first tick. */
+void St17_cue_02_01_reset_linked_actor(StgRec *controller) {
     StgRec *linked_obj;
 
-    if (obj->f10 == 0) {
-        linked_obj = PS1_P(StgRec, obj->f28);
+    if (controller->f10 == 0) {
+        linked_obj = PS1_P(StgRec, controller->f28);
         linked_obj->f09 = 2;
         linked_obj->state = 0;
         linked_obj->f0D += 1;
@@ -1223,37 +1224,37 @@ void func_801172F4(StgRec *obj) {
     }
 }
 
-/* When f10 == 0: byte 0 of the object at f28 &= 0xFD, func_8001EAE8(D_80121278), St17_request_entry_2arg(0,
- * 2). */
-void func_80117370(StgRec *obj) {
-    u8 *temp;
+/* Clears bit 0x02 on the linked actor, queues the cue record and
+ * requests entry 2 on the first tick. */
+void St17_cue_04_request_entry_2(StgRec *controller) {
+    u8 *linked_flags;
 
-    if (obj->f10 == 0) {
-        temp = PS1_P(u8, obj->f28);
-        *temp &= 0xFD;
+    if (controller->f10 == 0) {
+        linked_flags = PS1_P(u8, controller->f28);
+        *linked_flags &= 0xFD;
         func_8001EAE8(D_80121278);
         St17_request_entry_2arg(0, 2);
     }
 }
 
-/* When f10 == 0: func_8003187C on the object at f24, byte 0 of the object at f28 |= 2,
- * St17_request_entry_2arg(0, 3). */
-void func_801173C4(StgRec *obj) {
-    if (obj->f10 == 0) {
-        func_8003187C(PS1_P(u8, obj->f24));
-        *PS1_P(u8, obj->f28) |= 2;
+/* Deactivates the actor linked at f24 and sets bit 0x02 on f28
+ * before requesting entry 3 on the first tick. */
+void St17_cue_05_00_release_link_and_request_entry_3(StgRec *controller) {
+    if (controller->f10 == 0) {
+        func_8003187C(PS1_P(u8, controller->f24));
+        *PS1_P(u8, controller->f28) |= 2;
         St17_request_entry_2arg(0, 3);
     }
 }
 
-/* When f10 == 0: D_800BBA90 = 0, St17_copy_title_record_entry(2, 1), D_800BBAC8[0] = 3, func_80031824 on the
- * object at f28, func_8001EAE8(D_8012123C). */
-void func_80117420(StgRec *obj) {
-    if (obj->f10 == 0) {
+/* Loads title record 2 row 1, sets status 3 and activates the
+ * linked actor before queuing the cue record on the first tick. */
+void St17_cue_05_01_load_title_actor(StgRec *controller) {
+    if (controller->f10 == 0) {
         D_800BBA90 = 0;
         St17_copy_title_record_entry(2, 1);
         D_800BBAC8[0] = 3;
-        func_80031824(PS1_P(u8, obj->f28));
+        func_80031824(PS1_P(u8, controller->f28));
         func_8001EAE8(D_8012123C);
     }
 }

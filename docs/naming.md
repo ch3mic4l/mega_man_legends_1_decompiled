@@ -4294,6 +4294,11 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st1a 0x80126328` | `MainGate_lower_kind_31_effect_on_cue_19` | func | Behaviour (m7-stgsingle7 r1). Linked `D_801335C8[0]` handler under `func_801262EC`. Starts at cue 0x19, frame 5, then lowers the effect by 0x20 until Y reaches zero. |
 | `st17 0x8010C0C0` | `St17_step_scene_actor_approach` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8011BDBC[1]` in the `func_8010BF20` dispatcher. Moves after scene tick 0x3C, releases the address in the work slot following scene phase 1 tick 1, and advances to the next actor handler in scene phase 5. |
 | `st17 0x8010C1C4` | `St17_step_scene_actor_brake_and_descend` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8011BDBC[2]` under `func_8010BF20`. Lowers the movement steps by 0xC per tick, changes animation, and applies Y step -0x400 at scene tick 0x97. |
+| `st17 0x80117264` | `St17_cue_02_00_request_entry_2` | func | Behaviour (m7-stgsingle7 r1). Cue 2 step 0 in linked `D_801218E0` at 0x801218F4. On tick zero clears the player flag, queues the record at D_80121278 and requests entry 2. |
+| `st17 0x801172C0` | `St17_cue_02_01_reset_linked_actor` | func | Behaviour (m7-stgsingle7 r1). Cue 2 step 1 in linked `D_801218E0` at 0x801218FC. Selects phase 2, clears state and increments the linked actor cue byte. |
+| `st17 0x80117370` | `St17_cue_04_request_entry_2` | func | Behaviour (m7-stgsingle7 r1). Cue 4 step 0 in linked `D_801218E0` at 0x8012190C. Clears the linked actor flag and requests entry 2. |
+| `st17 0x801173C4` | `St17_cue_05_00_release_link_and_request_entry_3` | func | Behaviour (m7-stgsingle7 r1). Cue 5 step 0 in linked `D_801218E0` at 0x80121914. Deactivates f24, sets the flag on f28 and requests entry 3. |
+| `st17 0x80117420` | `St17_cue_05_01_load_title_actor` | func | Behaviour (m7-stgsingle7 r1). Cue 5 step 1 in linked `D_801218E0` at 0x8012191C. Copies title record 2 row 1, marks status 3 and activates the linked actor. |
 
 ## Per-task naming notes
 
