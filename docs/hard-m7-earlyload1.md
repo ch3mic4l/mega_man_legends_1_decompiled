@@ -30,7 +30,7 @@ device.
 | st09, st1a | `Stg_ground_obj_init` | | already MATCHING | |
 | main | `Cd_enqueue_4_id` | `game_80017618.c` | unchanged | raw-word view of the request node; no call in the function |
 | main | `func_80019DE0` | `game_80017618.c` | unchanged | parked constants 0x7F / 0xF (mainthird1) |
-| main | `func_80058EA0` | | already MATCHING (swfix21) | |
+| main | `Moji_cmd_DD_list_choice` | | already MATCHING (swfix21) | |
 
 Busy files, not tried: st08 `Stg_react_with_periodic_effect` (`text_8010B248.c`), st0b `func_8010B6D8` / `func_8010D118`
 (`text_8010A110.c`), st10 `func_80108AC8` (`text_8010558C.c`), st13 `Stg_ground_obj_init` (`text_80104F90.c`), st1a

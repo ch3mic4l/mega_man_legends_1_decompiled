@@ -1539,7 +1539,7 @@ void Camera_reset_behind_player(void) {
 
 extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfword (set below), +4 a stored address; outside the gp window: [] */
 extern u8 D_8013A004[];               /* 0x200 entries of 8 bytes: +4 a word naming an object (0 ends the search) */
-void func_8003A538(void);
+void Light_stage_models(void);
 void Light_reset_defaults(void);
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the records indexed by number at their literal addresses (IdxRecord from STAGE_IDX, HedRecord
@@ -1549,7 +1549,7 @@ void Light_reset_defaults(void);
  * the same byte-offset loops over the literal addresses 26 lines, 176 B (in place, temporary edits, `tools/diff.py Stage_idx_hed_init`). */
 /* For each of the 0x800 IDX records whose node word is set, looks that address (low 24 bits) up in the stage's HED records (up to 0x200, a
  * zero node word ends them); on a hit the IDX record's halfword d (+6) is set to the halfword at +2 of the node's first sublist (sub[0]).
- * Then runs Light_reset_defaults and func_8003A538. */
+ * Then runs Light_reset_defaults and Light_stage_models. */
 void Stage_idx_hed_init(void) {
     s32 i, j;
 
@@ -1570,19 +1570,19 @@ void Stage_idx_hed_init(void) {
         }
     }
     Light_reset_defaults();
-    func_8003A538();
+    Light_stage_models();
 }
 
 extern u8 D_80098858, D_80098859[], D_8009885A[], D_8009885C[], D_8009885D[], D_8009885E[], D_80098860[], D_80098861[], D_80098862[];
 extern s16 D_80098870, D_80098872[], D_80098874[], D_80098878[], D_8009887A[], D_8009887C[], D_80098880[], D_80098882[], D_80098884[];
 extern s32 D_80098900, D_80098904[], D_80098908[];
 
-/* Loads the default scene lighting that func_8003A538 hands to the GTE: the light matrix (nine halfwords from D_80098870: light 0 along
+/* Loads the default scene lighting that Light_stage_models hands to the GTE: the light matrix (nine halfwords from D_80098870: light 0 along
  * (0x93C, 0x93C, 0x93C), light 1 along (0x93C, 0x93C, -0x93C), light 2 zero), the colour matrix bytes from D_80098858 (light 0 grey 0xA0,
- * light 1 grey 0x60, light 2 black; func_8003A538 scales them by 16) and the back colour words from D_80098900 (0xA0 each). The [] externs
+ * light 1 grey 0x60, light 2 black; Light_stage_models scales them by 16) and the back colour words from D_80098900 (0xA0 each). The [] externs
  * are objects outside the -G32 gp window that the original reaches through lui.
  * MATCHING (m7-swfix17; was FUNCTIONAL): the one differing line was the bytes' type (s8 loads 0xA0 as -0x60); the colour bytes are u8,
- * as func_8003A538 reads them, and the [] externs are the form docs/compiler.md ("Extern redeclaration") prescribes. */
+ * as Light_stage_models reads them, and the [] externs are the form docs/compiler.md ("Extern redeclaration") prescribes. */
 void Light_reset_defaults(void) {
     D_80098870 = 0x93C;
     D_80098872[0] = 0x93C;
@@ -1607,11 +1607,10 @@ void Light_reset_defaults(void) {
     D_80098908[0] = 0xA0;
 }
 
-/* Loads GTE lighting from the scene's colour and coefficient globals, then walks STAGE_HED.
- * Each linked block supplies six tagged headers; their eight-byte items go to func_8003A918.
- * The globals and item handler keep address names pending evidence of their wider roles.
- * The assembly-derived func_8003A538 fixture remains as a regression check. */
-void func_8003A538(void) {
+/* Loads the scene's GTE lighting and walks linked model blocks in STAGE_HED.
+ * Stage_idx_hed_init calls it after resetting the lighting. In each block,
+ * six tagged headers supply the primitive lists lit by func_8003A918. */
+void Light_stage_models(void) {
     MATRIX matrix;
     HedRecord *entry;
     u32 slot_index;
@@ -1657,11 +1656,10 @@ void func_8003A538(void) {
     }
 }
 
-/* Loads GTE scene lighting and walks the six fixed lists at DRAW_LIST_FIRST.
- * Each tagged header supplies eight-byte items passed to func_8003A918.
- * Support_screen_state calls it; the lighting globals' wider ownership is unknown.
- * The assembly-derived func_8003A744 fixture remains as a regression check. */
-void func_8003A744(void) {
+/* Loads the scene's GTE lighting and walks six fixed model lists.
+ * Support_screen_state calls it for the lists at DRAW_LIST_FIRST. Each
+ * tagged header supplies primitive lists lit by func_8003A918. */
+void Light_fixed_models(void) {
     MATRIX matrix;
     u32 slot_index = 6;
     u32 address_mask = PSX_TAG_ADDR_MASK; /* Header address bits; const: 6 differing lines, 468 -> 468 B. */

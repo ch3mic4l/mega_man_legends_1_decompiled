@@ -26,7 +26,7 @@ Rule applied: skip when the blocker is not a pointer/struct shape that D7 or a r
 | `Map_scan_columns` | 22 lines (16 real), 744 vs 752 B; farmperm4 near miss |
 | `func_80019210` | 43 lines (17 real); a1 / a2 register assignment |
 | `Actor_action_step` | 39 lines (17 real), 696 vs 660 B |
-| `func_80040B68` | 40 lines (15 real), 660 vs 664 B, score 356 |
+| `Actor_try_weapon_request` | 40 lines (15 real), 660 vs 664 B, score 356 |
 | `func_800598C8` | 38 lines (9 real), 628 vs 636 B (s3 save frame word) |
 | `func_80063C30` | 52 lines (23 real), 692 vs 704 B; frame 0x28 against 0x20 |
 | `func_8001B89C` | 98 lines (39 real), 676 vs 688 B |

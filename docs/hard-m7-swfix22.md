@@ -57,7 +57,7 @@ A farm permuter job (`mmhuhc6c`) was cancelled after 2,700 s in the queue and ne
 The original puts `move a0,s0` in the delay slot of the call to `func_8003F224`, after setting `a1 = 2` in the slot of the branch before;
 cc1 here does it the other way round. A farm permuter job (`mmk3i2yz`) was cancelled after 2,700 s in the queue and never ran.
 
-### `func_8005A634` (`game_800485E4.c`): the `goto`s are needed
+### `Moji_cmd_EC_swap_answers` (`game_800485E4.c`): the `goto`s are needed
 
 The function reaches two shared tails with `goto picked` and `goto start`. Written without them, each arm with its own tail for cc1 to
 cross-jump, it gets worse (scratch, against 11 lines / score 65 with the 4-line store form):

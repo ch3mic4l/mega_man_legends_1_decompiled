@@ -2,16 +2,16 @@
 
 Figures are in-place measurements unless marked otherwise: a temporary edit of the source (the `#ifdef NON_MATCHING` guard dropped, the
 body swapped), `ninja`, `tools/diff.py FUNC`, then the source restored. Matched this task (each in its commit and at its definition):
-`func_80051A78` (kind 0 as a case of its own beside the default; each case's own call and `return 1`, merged by cc1's cross-jumping),
+`Stage_trigger_request_scene` (kind 0 as a case of its own beside the default; each case's own call and `return 1`, merged by cc1's cross-jumping),
 `Actor_turn_heading` (was `func_8003F188`; the abs as `turn < 0 ? -turn : turn` in the test), `Load_screen_end_step` (was `func_8001840C`),
-`func_80058788` and `func_80058EA0` (a step written `x++`, not `x += 1`: cc1 2.7 expands the two differently, and `++` gave the original's
-early load; `func_80058EA0` also needed one order of its five stores), and `func_8001DCD0` (the flag byte's address formed base first:
+`Moji_cmd_D7_choice` and `Moji_cmd_DD_list_choice` (a step written `x++`, not `x += 1`: cc1 2.7 expands the two differently, and `++` gave the original's
+early load; `Moji_cmd_DD_list_choice` also needed one order of its five stores), and `func_8001DCD0` (the flag byte's address formed base first:
 `u8 *flag = Sce_flag; flag += arg0 >> 3;`, where `&Sce_flag[arg0 >> 3]` adds the two the other way round). `func_8001DCD0` keeps its name for now:
 `Sce_flag_clear` is proposed in `docs/naming.md`, for one commit with its test and set siblings, since the rename alone touched 95 files.
 
 Three lessons for other blocks:
 - Write a step of 1 as `++` / `--` before trying store orders. A sweep of the main FUNCTIONALs with a `+= 1` or `-= 1` statement,
-  after `Load_screen_end_step`, found `func_80058788` among eight.
+  after `Load_screen_end_step`, found `Moji_cmd_D7_choice` among eight.
 - Form an element's address as the base, then `+=` the index, when the asm loads the base first. This gave `func_8001DCD0`, and
   takes `func_8001DA8C` from 47 to 14 lines (below).
 - Write an absolute value as a conditional expression rather than `if (x < 0) x = -x;`.
@@ -52,9 +52,9 @@ and `entry` sit in `s0` / `s1` swapped (13 lines, score 575). With `arg0` reused
 140 bytes. A 15-min farm permuter run (`tools/permute_farm.py`, job `makxygrf`) from the shared-variable form reached permuter score 185,
 with a source the same as the input apart from the order of three statements: no match.
 
-### `func_8005A634` (`game_800485E4.c`): 10 -> 4 differing lines, not applied
+### `Moji_cmd_EC_swap_answers` (`game_800485E4.c`): 10 -> 4 differing lines, not applied
 
-The sum `+0x71 + D_8009899C` written straight into the store (`D_80098851 = slot->b71 + D_8009899C;`, no shared `old` local): 4
+The sum `+0x71 + D_8009899C` written straight into the store (`Moji_answer_marked_index = slot->b71 + D_8009899C;`, no shared `old` local): 4
 lines (score 30); what is left is its registers (`v1` / `a0` where the original has `v0` / `v1`). Not changed by a casted or swapped sum,
 a byte or word local, or `other` declared in the inner block. A 15-min farm permuter run (job `mbuc2yc4`) from the 4-line form reached
 score 0 only with the swap block inside a `do { } while (0)`: a device.

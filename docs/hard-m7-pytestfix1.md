@@ -57,7 +57,7 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/main/game_80017618.c:470 | `func_80017C30` | `*(s32 *)&D_80098A68.b4` |
 | src/main/game_800485E4.c:9287 | `func_8005D298` | `*(u32 *)&p->r0` |
 | src/main/game_800485E4.c:9288 | `func_8005D298` | `*(u32 *)&p->u0` |
-| src/main/game_800485E4.c:10181 | `func_8005E9F8` | `*(u32 *)&poly->r0` |
+| src/main/game_800485E4.c:10181 | `Map_draw_marker_frame` | `*(u32 *)&poly->r0` |
 | src/main/game_800485E4.c:10215 | `Map_backdrop_draw` | `*(u32 *)&quad->r0` |
 | src/main/game_800485E4.c:10216 | `Map_backdrop_draw` | `*(u32 *)&quad->r0` |
 | src/main/game_800485E4.c:10217 | `Map_backdrop_draw` | `*(u32 *)&quad->r1` |
@@ -74,8 +74,8 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/main/game_80064060.c:1205 | `Card_load_slots` | `*(s16 *)((u8 *)w + 6)` |
 | src/main/game_80064060.c:1216 | `Card_load_slots` | `*(s16 *)((u8 *)w + 6)` |
 | src/main/game_80064060.c:1222 | `Card_load_slots` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1248 | `func_80066D60` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1275 | `func_80066E48` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/game_80064060.c:1248 | `Card_show_unavailable_step` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/game_80064060.c:1275 | `Card_show_no_space_step` | `*(s16 *)((u8 *)w + 6)` |
 | src/main/game_80064060.c:1318 | `Card_format_step` | `*(s16 *)((u8 *)w + 6)` |
 | src/main/game_80064060.c:1326 | `Card_format_step` | `*(s16 *)((u8 *)w + 6)` |
 | src/main/game_80064060.c:1353 | `Card_format_step` | `*(s16 *)((u8 *)w + 6)` |
@@ -89,7 +89,7 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/main/game_80064060.c:1507 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
 | src/main/game_80064060.c:1524 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
 | src/main/game_80064060.c:1534 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1567 | `func_8006779C` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/game_80064060.c:1567 | `Card_show_no_saves_step` | `*(s16 *)((u8 *)w + 6)` |
 
 ## shl_02
 

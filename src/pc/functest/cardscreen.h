@@ -20,7 +20,7 @@
 #include "savesum.h"
 
 void Moji_work_stop_all(void);
-void func_80067884(void);
+void Save_slots_init(void);
 
 #define WORK 0x00098910u
 #define W8(o) (ps1ram[WORK + (o)])

@@ -7858,3 +7858,12 @@ signed shift. The pickup scale proposal stays open because type 4 in
 `func_80046B34` reads past the four-halfword linked extent into the
 sprite radii. The pickup horizontal speed lookup likewise reads type 4
 from its neighboring vertical speed table.
+## m7-mainname3 r1
+
+106 main functions named, 23,708 B. 4 data symbols named. Evidence for each applied name is in [naming.md](naming.md#names).
+
+- Documented the two game-over steps, the jump-landing action and the special-weapon debug step.
+  The existing sound calls, contact record accesses and debug table signatures keep those functions on their address names.
+- A camera naming trial was reverted after branchclash found overlaps in `src/main/game_80037534.c`.
+- Kept the clip type 3 and type 5 names as proposals pending the D7 pointer and signed-division rulings.
+  The save-restore byte layout and weapon request widths remain separate layout work.

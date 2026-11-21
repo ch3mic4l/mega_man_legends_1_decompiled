@@ -8,13 +8,13 @@
  *     RotMatrixYXZ of the relative angles (flag 0: o+0x54.. minus t+0x54.., plus t+0x114.. for a class-zero target (t[1] == 0); flag 1: only for t[1] == 0, the angles t+0x114..) and
  *     func_800301A8 (matrix, the displacement, a zero vector), added into t+0x44, t+0x48 and t+0x46 (less 0x200 when the mode byte +0x74 is 0), +0x76 and +0xC0 cleared, result 0x4000;
  *   - probe nonzero: cur = words t+0x1C..0x28, sav = t+0x34..0x40, gaps d = cur - sav (three words), e = v1 - v2 (three words); scratchpad bytes 0xF6/0xF7 = t[0x74]/t[0x76];
- *     func_800534E0(o, t, v1, v2, cur, sav); r = func_80052B04(o, v1, cur, sav, flag, flip); r > 0: when one axis passes (d == 0 or d and e differ in sign, and |d| < |e - d| - 0x80000),
+ *     Contact_carry_position(o, t, v1, v2, cur, sav); r = func_80052B04(o, v1, cur, sav, flag, flip); r > 0: when one axis passes (d == 0 or d and e differ in sign, and |d| < |e - d| - 0x80000),
  *     a class-zero target (t[1] == 0) whose scratchpad byte 0xF7 is 0 gets +0x188 += val & 0xFF | val & ~0xFF and +0x71 = 0x80 | ((((o.ang - t.ang + t+0x116) & 0xFFF) + 0x200 >> 10 & 3) + 1);
  *     then a scratchpad byte 0xF6 of 0 with 0xF7 nonzero sets t[0x74] = 0, +0xC0 = obj2, t[0x76] = scratchpad 0xF7; r < 0 returns 0; then +0x1C and +0x24 take cur[0] and cur[2], and the
  *     probe runs again: nonzero: if D_80098AC4 - 0x40000 < t+0x20 < D_80098AC4 + 0x200000 and t[0x74] == 0: +0x20 = D_80098AC4, +0x76 = 1, +0xC0 = obj2, else +0x20 = cur[1];
  *     zero: +0x20 = cur[1] and, with +0x76 nonzero, +0x74 = fp, +0x76 = 0, +0xC0 = 0; func_80030150(t+0x1C, t+0x14); returns r.
  *
- * Every callee that is asm or in another unit is a **recording double** (wraps.h: own hooks for Contact_probe_floor, func_800534E0, func_80052B04, RotMatrixYXZ and
+ * Every callee that is asm or in another unit is a **recording double** (wraps.h: own hooks for Contact_probe_floor, Contact_carry_position, func_80052B04, RotMatrixYXZ and
  * func_800301A8, the generic hook for func_80030150; test doubles of pc_functest only). func_8004B3C0 and func_8002FE74 run for real: the first one's effect is read on the
  * scratchpad (the doubles' snapshots see the words, so its position in the order is observed), the second is a pure function. A double logs one record at entry: its arguments (a
  * PS1 address as the word, a stack array as a role number: the array the first helper that defines it received, so a call with the wrong array shows), a snapshot of the target
@@ -92,16 +92,16 @@ typedef struct {
     s32 arg, flag;
     s32 pr[2];         /* what the probe returns, first and second call */
     s32 v1[4], v2[4];  /* the object's current / previous position when arg < 0 (what func_800536B0 then returns) */
-    s32 cur1[4];       /* func_800534E0's new cur (cur1_w) */
+    s32 cur1[4];       /* Contact_carry_position's new cur (cur1_w) */
     int cur1_w;
     s32 cur2[4];       /* func_80052B04's new cur (cur2_w) */
     int cur2_w;
     s32 mvret;
     int f67_w;         /* func_80052B04 overwrites the scratchpad bytes 0xF6 / 0xF7 */
     u8 f6, f7;
-    int pre_w;         /* func_800534E0 does it */
+    int pre_w;         /* Contact_carry_position does it */
     u8 pf6, pf7;
-    int vw;            /* 1: func_800534E0 overwrites v1, 2: it overwrites v2, 4: func_80052B04 overwrites v1 */
+    int vw;            /* 1: Contact_carry_position overwrites v1, 2: it overwrites v2, 4: func_80052B04 overwrites v1 */
     s32 vwv[4];
     s32 out[3];        /* func_800301A8's moved vector */
     s32 g;             /* D_80098AC4 */
@@ -467,7 +467,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
 
 static void install(void) {
     ft_hook_Contact_probe_floor = d_probe;
-    ft_hook_func_800534E0 = d_pre;
+    ft_hook_Contact_carry_position = d_pre;
     ft_hook_func_80052B04 = d_move;
     ft_hook_RotMatrixYXZ = d_rot;
     ft_hook_func_800301A8 = d_apply;
@@ -475,7 +475,7 @@ static void install(void) {
 }
 static void uninstall(void) {
     ft_hook_Contact_probe_floor = NULL;
-    ft_hook_func_800534E0 = NULL;
+    ft_hook_Contact_carry_position = NULL;
     ft_hook_func_80052B04 = NULL;
     ft_hook_RotMatrixYXZ = NULL;
     ft_hook_func_800301A8 = NULL;
@@ -1451,7 +1451,7 @@ void functest_func_80051F08(void) {
         memcpy(base_ram + i, &w, 4);
     }
     sweep(6000);
-    FT_CHECK(ft_gen_hook == NULL && ft_hook_Contact_probe_floor == NULL && ft_hook_func_800534E0 == NULL && ft_hook_func_80052B04 == NULL &&
+    FT_CHECK(ft_gen_hook == NULL && ft_hook_Contact_probe_floor == NULL && ft_hook_Contact_carry_position == NULL && ft_hook_func_80052B04 == NULL &&
              ft_hook_RotMatrixYXZ == NULL && ft_hook_func_800301A8 == NULL);
     printf("func_80051F08: %d cases (%d literal rows); %d stray-byte controls; %d input-restore controls (%d rows); flawed models rejected:", ncases, nlit, ncontrols, nctl, nctl_rows);
     for (i = F_NO_3C0; i < F_NFLAW; i++) {

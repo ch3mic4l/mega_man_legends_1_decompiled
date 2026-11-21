@@ -40,6 +40,7 @@ rulings, FUNCTIONAL tests, the naming pass, the time box, the lints before each 
 - Your task decompiles, matches, promotes or names functions, or you are about to edit game C (`src/` outside `src/pc/`, or `include/`):
   read that file whole first, once. Its rules bind you exactly as they did inside this sheet; a refused form is a review finding
   whether or not you read it.
+  - Alongside Q31 and Q34 in that sheet, user 2026-11-20 #17 allows `PS1_SET_BYTE_PAIR` over two documented `u8` globals at adjacent symbol addresses with an even first address, using one halfword store on PS1 and two byte stores on PC.
 - A route, press-file, tooling, test or docs task (`tools/`, `tests/`, `config/`, `docs/`, `src/pc/`): do not read it.
 
 **FAKEMATCH (user 2026-11-16).** Tiers: ASM → FUNCTIONAL → FAKEMATCH → MATCHING. A FAKEMATCH is byte-identical plain C kept through a

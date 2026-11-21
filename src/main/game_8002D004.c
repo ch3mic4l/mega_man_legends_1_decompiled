@@ -27,57 +27,57 @@
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
-void func_8002D0D0(u8 *block, u32 offset);
+void Actor_texture_apply_uv_offset(u8 *block, u32 offset);
 
-/* Offsets the two shift blocks by the cells cell_a and cell_b (the actor's signed bytes +0x168 and +0x169 in Actor_frame_update): a cell is a place in
- * a grid six columns wide, its row (cell / 6) giving 0x33 << 8 of the offset and its column (cell % 6) 0x2A. rec, the caller's actor record, is
- * not used. */
-void func_8002D004(s32 rec, u32 cell_a, u32 cell_b) {
-    u32 row, col;
+/* Selects an atlas cell for each of the actor's two texture blocks.
+ * Actor_frame_update supplies the pair of cell indices. Each step to the right
+ * adds 0x2A to U and each step down adds 0x33 to V in the six-column grid. */
+void Actor_texture_select_cells(s32 unused_actor_addr, u32 cell_a, u32 cell_b) {
+    u32 row, column;
 
     row = cell_a / 6;
-    col = cell_a % 6;
+    column = cell_a % 6;
     row *= 0x33;
-    col *= 0x2A;
-    func_8002D0D0(MEMMAP_PTR(SHIFT_BLOCK_A), row << 8 | col);
+    column *= 0x2A;
+    Actor_texture_apply_uv_offset(MEMMAP_PTR(SHIFT_BLOCK_A), row << 8 | column);
     row = cell_b / 6;
-    col = cell_b % 6;
+    column = cell_b % 6;
     row *= 0x33;
-    col *= 0x2A;
-    func_8002D0D0(MEMMAP_PTR(SHIFT_BLOCK_B), row << 8 | col);
+    column *= 0x2A;
+    Actor_texture_apply_uv_offset(MEMMAP_PTR(SHIFT_BLOCK_B), row << 8 | column);
 }
 
-/* Adds `offset` to the position words of two arrays of records, copying them from the pristine copies stored behind each array. The block is
- * { header word, pointer A, pointer B }: the header's low byte n1 counts the 0x44-byte records at A (each two groups of three words at +0xC,
- * +0x14, +0x1C, 0x20 bytes apart), the next byte n2 the 0x54-byte records at B (two groups of four words, +0x24 too, 0x28 bytes apart); the originals lie
- * n1 * 0x44 + n2 * 0x54 bytes after the array they belong to. */
-void func_8002D0D0(u8 *block, u32 offset) {
-    u32 hdr = ((u32 *)block)[0]; /* PS1-layout */
-    u32 aw = ((u32 *)block)[1];
-    u32 n1 = hdr & 0xFF;
-    u32 n2 = (hdr >> 8) & 0xFF;
-    u32 saw = aw + n1 * 0x44 + n2 * 0x54; /* the pristine copies behind each array */
-    u32 bw, sbw;
-    u32 i;
+/* Applies a packed U/V offset to the texture words in two packet lists.
+ * Each entry holds a pair of flat-textured triangles or quads. The two counts
+ * and list addresses come from the block. Reads base coordinates from the
+ * original copies stored behind the lists. */
+void Actor_texture_apply_uv_offset(u8 *block, u32 uv_offset) {
+    u32 header_or_packet = ((u32 *)block)[0]; /* PS1-layout */
+    u32 triangles_addr = ((u32 *)block)[1];
+    u32 triangle_pairs = header_or_packet & 0xFF;
+    u32 quad_pairs = (header_or_packet >> 8) & 0xFF;
+    u32 base_triangles_addr = triangles_addr + triangle_pairs * 0x44 + quad_pairs * 0x54; /* the pristine copies behind each array */
+    u32 quads_addr, base_quads_addr;
+    u32 pair;
 
-    /* NEEDED: the inner loops count in hdr, dead once n1 and n2 are taken from it (a separate counter: the header word in v0 instead of a2,
+    /* NEEDED: the inner loops count in header_or_packet, dead once triangle_pairs and quad_pairs are taken from it (a separate counter: the header word in v0 instead of a2,
      * 3 differing lines). The word index is written out at each access, and each array is translated where it is used (PS1_P), so nothing is
      * dereferenced for a count of 0. */
-    for (i = 0; i < n1; i++) {
-        for (hdr = 0; hdr < 2; hdr++) {
-            PS1_P(u32, aw)[i * 0x11 + hdr * 8 + 3] = PS1_P(u32, saw)[i * 0x11 + hdr * 8 + 3] + offset;
-            PS1_P(u32, aw)[i * 0x11 + hdr * 8 + 5] = PS1_P(u32, saw)[i * 0x11 + hdr * 8 + 5] + offset;
-            PS1_P(u32, aw)[i * 0x11 + hdr * 8 + 7] = PS1_P(u32, saw)[i * 0x11 + hdr * 8 + 7] + offset;
+    for (pair = 0; pair < triangle_pairs; pair++) {
+        for (header_or_packet = 0; header_or_packet < 2; header_or_packet++) {
+            PS1_P(u32, triangles_addr)[pair * 0x11 + header_or_packet * 8 + 3] = PS1_P(u32, base_triangles_addr)[pair * 0x11 + header_or_packet * 8 + 3] + uv_offset;
+            PS1_P(u32, triangles_addr)[pair * 0x11 + header_or_packet * 8 + 5] = PS1_P(u32, base_triangles_addr)[pair * 0x11 + header_or_packet * 8 + 5] + uv_offset;
+            PS1_P(u32, triangles_addr)[pair * 0x11 + header_or_packet * 8 + 7] = PS1_P(u32, base_triangles_addr)[pair * 0x11 + header_or_packet * 8 + 7] + uv_offset;
         }
     }
-    bw = ((u32 *)block)[2]; /* PS1-layout: read AFTER loop A, as the asm does (loop A's stores may land on this word) */
-    sbw = bw + n1 * 0x44 + n2 * 0x54;
-    for (i = 0; i < n2; i++) {
-        for (hdr = 0; hdr < 2; hdr++) {
-            PS1_P(u32, bw)[i * 0x15 + hdr * 0xA + 3] = PS1_P(u32, sbw)[i * 0x15 + hdr * 0xA + 3] + offset;
-            PS1_P(u32, bw)[i * 0x15 + hdr * 0xA + 5] = PS1_P(u32, sbw)[i * 0x15 + hdr * 0xA + 5] + offset;
-            PS1_P(u32, bw)[i * 0x15 + hdr * 0xA + 7] = PS1_P(u32, sbw)[i * 0x15 + hdr * 0xA + 7] + offset;
-            PS1_P(u32, bw)[i * 0x15 + hdr * 0xA + 9] = PS1_P(u32, sbw)[i * 0x15 + hdr * 0xA + 9] + offset;
+    quads_addr = ((u32 *)block)[2]; /* PS1-layout: read AFTER loop A, as the asm does (loop A's stores may land on this word) */
+    base_quads_addr = quads_addr + triangle_pairs * 0x44 + quad_pairs * 0x54;
+    for (pair = 0; pair < quad_pairs; pair++) {
+        for (header_or_packet = 0; header_or_packet < 2; header_or_packet++) {
+            PS1_P(u32, quads_addr)[pair * 0x15 + header_or_packet * 0xA + 3] = PS1_P(u32, base_quads_addr)[pair * 0x15 + header_or_packet * 0xA + 3] + uv_offset;
+            PS1_P(u32, quads_addr)[pair * 0x15 + header_or_packet * 0xA + 5] = PS1_P(u32, base_quads_addr)[pair * 0x15 + header_or_packet * 0xA + 5] + uv_offset;
+            PS1_P(u32, quads_addr)[pair * 0x15 + header_or_packet * 0xA + 7] = PS1_P(u32, base_quads_addr)[pair * 0x15 + header_or_packet * 0xA + 7] + uv_offset;
+            PS1_P(u32, quads_addr)[pair * 0x15 + header_or_packet * 0xA + 9] = PS1_P(u32, base_quads_addr)[pair * 0x15 + header_or_packet * 0xA + 9] + uv_offset;
         }
     }
 }
