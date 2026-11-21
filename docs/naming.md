@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1b 0x80101400` | `Flutter_check_entry_7_story` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D950[7]`; flags 0x238/0x239 and 0x2A/0x249 select `D_8010D988` and `D_8010DA8C` respectively. |
+| `st1b 0x80100E64` | `Flutter_setup_area_6_scene` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D12C`, `D_8010D150`, `D_8010D174` and `D_8010D198` slot 6, selected by `func_80100A6C` via `D_8010D204[7..10]`. |
+| `st1b 0x80100C68` | `Flutter_setup_story_area_2` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D1BC[2]` in the chapter 4 and 11 table; list `D_8010D948` and tracked actor release `func_8001E20C` in `src/main/game_8001DDE4.c`. |
+| `st1b 0x801014E4` | `Flutter_check_entry_8_story` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D950[8]`; clears 0x22D or calls the actor-row selector `func_8010157C`, then sets flag 0x1FF. |
+| `st1b 0x80100CFC` | `Flutter_check_story_area_6_scene` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D1BC[6]` in the chapter 4 and 11 table; the one-time gate is scene flag 0x33. |
 | `st1b 0x80100B84` | `Flutter_step_area_1_story` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D1BC[1]`; chapter 4 and 11 area 1 table, with Roll and flag 0x4E traced for chapter 11 in `docs/playthrough/4-maingate-ending.md`, “Stage 27 in chapter 11”. |
 | `st1b:func_801021BC` (proposed) | `Flutter_begin_ending_departure` | func | Behaviour (m7-stgsingle2 r1). `func_801022D4` state 4; installs `st1b:D_8010DF28` and its actor rows. The scene-to-ending transfer is traced in `docs/playthrough/4-maingate-ending.md`. Its only caller, `func_801022D4`, has a refused D16 wide store at `StgRec+0x0C`. The reference rename would pull that function into the changed-range device gate. |
 | `st1b 0x80101B30` | `Flutter_cue_0E_place_scene_48_actors` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68`, cue 0x0E at 0x8010DDB8; links at 0x28–0x34, with delayed mode changes on frames 5, 0x3C and 0x41. |

@@ -373,16 +373,17 @@ void Flutter_step_area_1_story(StgRec *entry) {
     }
 }
 
-/* If f04 == 0: func_8001DF10(D_8010D948); if Sce_flag_test(0x6F) == 0: func_8001E20C(0), (1), (2); f04++ either way. */
-void func_80100C68(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Spawns the area 2 story list on entry. If flag 0x6F is clear,
+ * releases the actors tracked in scene slots 0 through 2. */
+void Flutter_setup_story_area_2(StgRec *entry) {
+    if (entry->f04 == 0) {
         func_8001DF10(D_8010D948);
         if (Sce_flag_test(0x6F) == 0) {
             func_8001E20C(0);
             func_8001E20C(1);
             func_8001E20C(2);
         }
-        obj->f04++;
+        entry->f04++;
     }
 }
 
@@ -395,14 +396,15 @@ void func_80100CEC(StgRec *unused) {}
 /* Empty handler; the argument is unused. */
 void func_80100CF4(StgRec *unused) {}
 
-/* If f04 == 0: if Sce_flag_test(0x33) == 0 and Sce_flag_test(0x21) != 0: func_8001DDE4(0x56), func_8001DA8C(0x33). f04 = 0xFF. */
-void func_80100CFC(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Starts scene 0x56 on area 6 entry when flag 0x21 is set
+ * and the scene has yet to play. */
+void Flutter_check_story_area_6_scene(StgRec *entry) {
+    if (entry->f04 == 0) {
         if ((Sce_flag_test(0x33) == 0) && (Sce_flag_test(0x21) != 0)) {
             func_8001DDE4(0x56);
             func_8001DA8C(0x33U);
         }
-        obj->f04 = 0xFF;
+        entry->f04 = 0xFF;
     }
 }
 
@@ -439,16 +441,17 @@ void func_80100E10(StgRec *obj) {
 /* Empty handler; the argument is unused. */
 void func_80100E5C(StgRec *unused) {}
 
-/* If f04 == 0: if Sce_flag_test(0x33) == 0 and Sce_flag_test(0x21) != 0: func_8001DDE4(0x56), func_8001DA8C(0x33); else func_8001DF10(D_8010D920). f04 = 0xFF. */
-void func_80100E64(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Runs scene 0x56 once after flag 0x21. On other visits,
+ * spawns the regular area 6 actors. */
+void Flutter_setup_area_6_scene(StgRec *entry) {
+    if (entry->f04 == 0) {
         if ((Sce_flag_test(0x33) == 0) && (Sce_flag_test(0x21) != 0)) {
             func_8001DDE4(0x56);
             func_8001DA8C(0x33);
         } else {
             func_8001DF10(D_8010D920);
         }
-        obj->f04 = 0xFF;
+        entry->f04 = 0xFF;
     }
 }
 
@@ -599,9 +602,10 @@ s32 func_801013A0(StgRec *obj) {
 extern u8 D_8010D988[];
 extern u8 D_8010DA8C[];
 
-/* Switch on f04. 0: if Sce_flag_test(0x239) != 0: func_8010157C(). If Sce_flag_test(0x2A) != 0 and Sce_flag_test(0x249) == 0: func_8001EB98(D_8010DA8C); func_8001DA8C(0x249); f04 = 0xFF. Else if Sce_flag_test(0x238) != 0 and Sce_flag_test(0x239) == 0: func_8001DA8C(0x239); func_8001EB98(D_8010D988). 0xFF: returns 1. Otherwise func_8001DA8C(0x1FF); returns 0. */
-s32 func_80101400(StgRec *obj) {
-    switch (obj->f04) {
+/* Queues entry 7 actor rows when the story flags advance. Sets
+ * the area-handler flag and reports completion if already latched. */
+s32 Flutter_check_entry_7_story(StgRec *entry) {
+    switch (entry->f04) {
     case 0:
         if (Sce_flag_test(0x239U) != 0) {
             func_8010157C();
@@ -609,7 +613,7 @@ s32 func_80101400(StgRec *obj) {
         if ((Sce_flag_test(0x2AU) != 0) && (Sce_flag_test(0x249U) == 0)) {
             func_8001EB98(D_8010DA8C);
             func_8001DA8C(0x249U);
-            obj->f04 = 0xFFU;
+            entry->f04 = 0xFFU;
         } else if ((Sce_flag_test(0x238U) != 0) && (Sce_flag_test(0x239U) == 0)) {
             func_8001DA8C(0x239U);
             func_8001EB98(D_8010D988);
@@ -622,9 +626,10 @@ s32 func_80101400(StgRec *obj) {
     return 0;
 }
 
-/* If f04 == 0: if Sce_flag_test(0x2A) != 0 and Sce_flag_test(0x249) == 0: func_8001DCD0(0x22D); else if Sce_flag_test(0x239) != 0: func_8010157C(). Then, whether or not f04 was 0, func_8001DA8C(0x1FF); returns 0. */
-s32 func_801014E4(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Uses the entry 8 story flags to clear the Uptown departure flag
+ * or refresh the staged actor list. Then sets the area-handler flag. */
+s32 Flutter_check_entry_8_story(StgRec *entry) {
+    if (entry->f04 == 0) {
         if ((Sce_flag_test(0x2AU) != 0) && (Sce_flag_test(0x249U) == 0)) {
             func_8001DCD0(0x22D);
         } else if (Sce_flag_test(0x239U) != 0) {
