@@ -514,13 +514,13 @@ void St04_init_kind_13(StgRec *obj) {
 
 extern u32 D_8010CA4C[];
 s32 func_80107850(StgRec *arg0);
-/* Per frame: func_80107850 if sub flags & 0x10; call D_8010CA4C[f09]; count f352 down when non-zero. When sub flags & 1: f09 is remapped 1 -> 4, 2 and 4 -> 2, 0 -> 0, the state halfword
- * and mask 0x01 of the sub flags are cleared. */
-void func_80106918(StgRec *obj) {
+/* Updates the current action and cooldown. When the sub-record
+ * signals a change, remaps the action and resets its step counters. */
+void St04_step_actor_action_dispatch(StgRec *obj) {
     StgSub *sub = &obj->sub;
     /* NEEDED (formlint): local `countdown`: s16 -> s32: 16 differing lines, size 268 -> 264 B. */
     s16 countdown; /* codegen: an s32 countdown gives 16 differing lines, 268 -> 264 B */
-    s32 mode;
+    s32 action;
 
     if (sub->flags & 0x10) {
         func_80107850(obj);
@@ -532,9 +532,9 @@ void func_80106918(StgRec *obj) {
         obj->f352 = countdown - 1;
     }
     if (sub->flags & 1) {
-        mode = obj->f09;
+        action = obj->f09;
         /* the halfword store is written in each arm, as the original has it (a single store after the switch compiles differently) */
-        switch (mode) {
+        switch (action) {
         case 1:
             obj->f09 = 4;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);

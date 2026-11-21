@@ -98,3 +98,4 @@ Stg_near_mode7_camera_begin = 0x8010430C; // type:func
 St04_step_face_player_message = 0x80107264; // type:func
 Stg_step_waypoint_box_tour = 0x80106C5C; // type:func
 Stg_step_face_tour_waypoint = 0x8010754C; // type:func
+St04_step_actor_action_dispatch = 0x80106918; // type:func
