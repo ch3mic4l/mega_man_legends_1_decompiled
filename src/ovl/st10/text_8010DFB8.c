@@ -184,7 +184,7 @@ void Stg_award_a_run(ObjHdr *arg0);
 void func_80031A4C(u8 *);
 void Stg_award_a_end(StgRec *arg0);
 extern u32 D_80114964[];
-void func_8010CE48(StgRec *arg0);
+void Stg_award_a_state_run(StgRec *arg0);
 void Stg_award_b_end(StgRec *arg0);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);

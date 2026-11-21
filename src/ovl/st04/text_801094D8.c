@@ -239,7 +239,7 @@ void Stg_award_a_update(StgRec *arg0);
 void func_80031A4C(u8 *);
 void Stg_award_a_end(StgRec *arg0);
 extern u32 D_80111C9C[];
-void func_80109218(StgRec *arg0);
+void Stg_award_a_state_run(StgRec *arg0);
 extern s16 D_80111CB4[8];
 
 /* Step handler (a state machine on the byte `state`, cases 0 to 3 fall through to the next) of a turning object: state 0 starts

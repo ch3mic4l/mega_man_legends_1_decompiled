@@ -265,7 +265,7 @@ void Stg_award_a_update(StgRec *arg0);
 void func_80031A4C(u8 *);
 void Stg_award_a_end(StgRec *arg0);
 extern u32 D_801182A8[];
-void func_8010D950(StgRec *arg0);
+void Stg_award_a_state_run(StgRec *arg0);
 void Stg_award_b_update(ObjHdr *h);
 void Stg_award_b_end(StgRec *arg0);
 void func_8010E764(StgRec *arg0);

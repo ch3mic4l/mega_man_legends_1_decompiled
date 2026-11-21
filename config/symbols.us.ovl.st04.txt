@@ -74,3 +74,4 @@ Stg_near_actor_release = 0x80102514; // type:func
 Stg_award_a_run = 0x80108FE0; // type:func
 Stg_step_north_gate_actor = 0x80105C08; // type:func
 Stg_step_north_gate_camera = 0x801061D8; // type:func
+Stg_award_a_state_run = 0x80109218; // type:func

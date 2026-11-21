@@ -7949,3 +7949,6 @@ Each applied name and proposal has evidence in [naming.md](naming.md#names).
 Fix round of m7-stgname3 r1 (review finding 1, 2026-11-21): the families its brief named, by the table slot or state table each copy fills.
 - st10's two `Stg_flag_1FF_set` copies (m7-stgname1 r1 kept them as `func_`: one name cannot cover two functions of one unit) take
   the area-table slots each fills: `Stg_flag_1FF_set_areas_2_3` (`func_80100B94`), `Stg_flag_1FF_set_areas_4_5` (`func_80100BB4`).
+- The 60-byte "run the handler at f09" family (`tools/families.py`: 49 copies, every one in a stage overlay; st05 `func_80128D08` the
+  example): copies whose table (or holding table) has named entries take a name from it. Award object A's state step, 6 copies:
+  `Stg_award_a_state_run`.

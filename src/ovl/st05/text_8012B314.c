@@ -821,7 +821,7 @@ extern u32 D_8013769C[];
 void Stg_award_a_update(StgRec *arg0);
 void Stg_award_a_end(StgRec *arg0);
 extern u32 D_801376A8[];
-void func_80128D08(StgRec *arg0);
+void Stg_award_a_state_run(StgRec *arg0);
 s32 Stg_award_a_ready(StgRec *);
 void Stg_award_a_part_spawn(StgRec *);
 /* A stage object's state 0 of its kind-8 table: the player's grab target (D_800B5334) being this object sets mode 1 and clears +0xA; otherwise the word at +0x48 with bit 29

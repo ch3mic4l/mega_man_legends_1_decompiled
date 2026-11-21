@@ -1847,8 +1847,9 @@ void Stg_award_a_end(StgRec *r) {
 
 extern u32 D_80114178[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80114178 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010E260(StgRec *obj) {
+/* Kind 0 of award object A (slot 0 of the kind table Stg_award_a_update runs by +3): runs the state by f09 (Stg_award_a_wait, _give, _turn).
+ * Runs the state handler of a stage record: calls the function that the table D_80114178 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void Stg_award_a_state_run(StgRec *obj) {
     PS1_FN(StgFn, D_80114178[obj->f09])(obj);
 }
 

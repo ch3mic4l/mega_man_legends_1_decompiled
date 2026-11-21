@@ -94,3 +94,4 @@ Stg_step_painter_scene = 0x80102498; // type:func
 Stg_step_looping_scene_actor = 0x80105718; // type:func
 Stg_setup_painter_scene = 0x801023A4; // type:func
 Stg_step_timed_trial = 0x801105AC; // type:func
+Stg_award_a_state_run = 0x8010E260; // type:func
