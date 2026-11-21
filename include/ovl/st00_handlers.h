@@ -7,6 +7,6 @@
  * the definition includes this header, so the compiler rejects a definition of another type, and the test includes it under the PC build's overlay prefix (`#define func_80102C9C
  * st00__func_80102C9C` before the include) so that the symbol it calls has the same declaration. */
 StgFn func_80102C9C;
-StgFn func_8010324C; /* the launch and bounce state handler of an actor slot (FUNCTIONAL, test src/pc/functest/st00_func_8010324C.c) */
+StgFn Stg_bounce_update; /* the launch and bounce state handler of an actor slot (FUNCTIONAL, test src/pc/functest/st00_Stg_bounce_update.c) */
 
 #endif

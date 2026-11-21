@@ -43,7 +43,7 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 | `func_8004FF14` | `main/game_800485E4` | 120 | 120 | 768 / 724 | eligible; existing fixture |
 | `func_8002D9A0` | `main/game_8002D004` | 125 | 125 | 824 / 740 | eligible; existing fixture |
 | `func_80040818` | `main/game_8003BE40` | 125 | 125 | 760 / 724 | eligible; existing fixture |
-| `func_80047EC8` | `main/game_80047318` | 128 | 128 | 860 / 928 | eligible; existing fixture |
+| `Effect_draw_radial_lines` | `main/game_80047318` | 128 | 128 | 860 / 928 | eligible; existing fixture |
 | `func_8004EA10` | `main/game_800485E4` | 134 | 134 | 660 / 704 | eligible; existing fixture |
 | `func_8003A918` | `main/game_80037534` | 136 | 136 | 724 / 780 | eligible; fixture required before retry |
 | `func_8003606C` | `main/game_800358F0` | 138 | 138 | 212 / 552 | eligible; fixture required before retry |
@@ -88,7 +88,7 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 | `func_8004FF14` | 120 | 114 | FUNCTIONAL | 744 / 724 | Typed Point6 and unsigned low-word products; mode, division and vector registers remain. |
 | `func_8002D9A0` | 125 | 125 | FUNCTIONAL | 824 / 740 | 16 queue/packet/snapshot forms; lower-line loop has a worse score and was rejected; original retained. |
 | `func_80040818` | 125 | 125 | FUNCTIONAL | 760 / 724 | Complete byte-aligned point snapshots and defined fixed-point shifts; typed variants worse; retained code generation. |
-| `func_80047EC8` | 128 | 81 | FUNCTIONAL | 924 / 928 | Assembly-supported byte arm/segment and halfword radius/step; phase/amplitudes stay full width; address and trig registers remain. |
+| `Effect_draw_radial_lines` | 128 | 81 | FUNCTIONAL | 924 / 928 | Assembly-supported byte arm/segment and halfword radius/step; phase/amplitudes stay full width; address and trig registers remain. |
 | `func_8004EA10` | 134 | 134 | FUNCTIONAL | 660 / 704 | Eight raw/typed sum/product forms; typed form has fewer lines but worse score and was rejected; original retained. |
 | `func_8003A918` | 136 | 122 | FUNCTIONAL | 808 / 780 | Typed Prim16, KUSEG pointer and natural maximum-absolute-component form; normal/scaling registers and frame remain. |
 | `func_8003606C` | 138 | 78 | FUNCTIONAL | 452 / 552 | Complete typed pool records and inline loops with player snapshot, unsigned squared sum and strict cutoff; player/loop addresses and flag branch remain. |
@@ -283,7 +283,7 @@ The following ranking uses the final full-diff measurements, including relocatio
 | `func_80067E6C` | 75 | 372 / 396 | retried |
 | `func_8004ECD0` | 77 | 704 / 704 | retried |
 | `func_8003606C` | 78 | 452 / 552 | retried |
-| `func_80047EC8` | 81 | 924 / 928 | retried |
+| `Effect_draw_radial_lines` | 81 | 924 / 928 | retried |
 | `func_800501E8` | 88 | 532 / 536 | retried |
 | `func_80061E0C` | 90 | 552 / 540 | retried |
 | `func_8004EF90` | 93 | 412 / 448 | retried |

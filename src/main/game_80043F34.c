@@ -1196,27 +1196,31 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", StgFx_spray);
 
 /* Actor_record_anim_class (proposed). Looks up the animation class of the unsigned record byte at +1.
  * Delegates to func_8002FE74 and preserves its full return value. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: returns the animation class of the record's unsigned byte +1.
- * Equivalence test: src/pc/functest/func_80045FE4.c. */
+/* Equivalence test: src/pc/functest/func_80045FE4.c. */
+/* FAKEMATCH(D12, edited body): identical return arms preserve the result copy in the epilogue (F2, 2026-11-18). */
 s32 func_80045FE4(u8 *record) {
-    return func_8002FE74(record[1]); /* PS1-layout: animation-set byte +1. */
+    s32 anim_class = func_8002FE74(record[1]); /* PS1-layout: animation-set byte +1. */
+
+    if (anim_class >= 0) {
+        return anim_class;
+    } else {
+        return anim_class;
+    }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045FE4);
-#endif
 
 /* Actor_record_anim_class_twin (proposed). Looks up the animation class of the unsigned record byte at +1.
  * This entry is the identical twin of func_80045FE4. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: returns the animation class of the record's unsigned byte +1.
- * Equivalence test: src/pc/functest/func_80045FE4.c. */
+/* Equivalence test: src/pc/functest/func_80045FE4.c. */
+/* FAKEMATCH(D12, edited body): identical return arms preserve the result copy in the epilogue (F2, 2026-11-18). */
 s32 func_80046008(u8 *record) {
-    return func_8002FE74(record[1]); /* PS1-layout: animation-set byte +1. */
+    s32 anim_class = func_8002FE74(record[1]); /* PS1-layout: animation-set byte +1. */
+
+    if (anim_class >= 0) {
+        return anim_class;
+    } else {
+        return anim_class;
+    }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046008);
-#endif
 
 extern u32 Stage_pickup_handlers[]; /* per record byte 8: PS1 code address of its handler (eight entries) */
 extern u32 D_800986D0;   /* compared with the scratchpad halfword at +2 */
@@ -1517,7 +1521,7 @@ extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp wind
  * mode byte D_800C1B6B (signed) times 8 leaves Pickup_amounts (four halfwords; mode 1 reads 0x8008A688) and the fixture's mode -2 reads
  * before D_8008A680; the entry f0A is not bounded (kind 1 entry 4 reads 0x80097EFC, inside the angle-step table D_80097EFA). No linked
  * object covers those reads, so the flat tables are not an honest extent (m7-retry41m r1 review, finding 1).
- * The assembly-derived fixture is src/pc/functest/func_80046A0C.c. */
+ * The assembly-derived fixture is src/pc/functest/Stage_effect_pickup_test.c. */
 /* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of Pickup_reach for the kind f03 and the entry f0A, the player (D_800B51C4/C6/C8) is
  * inside the record's box (+0x38 StgPos) when, as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96.
  * Then the state byte f08 is 5 and the kind 0 takes the amount Pickup_amounts[row D_800C1B6B * 8 + f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of D_8008A680

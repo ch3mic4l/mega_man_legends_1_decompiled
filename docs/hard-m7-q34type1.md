@@ -4,7 +4,7 @@ Base `edb0d82bf` (decomp, no master merge). From the settings study (setstudy1, 
 
 | function | file | before | after | result |
 | --- | --- | --- | --- | --- |
-| `func_8003B5B4` (`Stage_choice_setup` proposed) | `game_8003B5B4.c` (G0) | 13 lines, score 710 | MATCH | MATCHING with the u8 scalars |
+| `Stage_choice_setup` (`Stage_choice_setup` proposed) | `game_8003B5B4.c` (G0) | 13 lines, score 710 | MATCH | MATCHING with the u8 scalars |
 | `func_80065AA8` (save loader) | `game_80064060.c` (G32) | MATCH | MATCH | `PS1_SET_BYTE_PAIR` on the two `[]` bytes |
 | `func_8003AD14` | `game_80037534.c` (G32) | 50 lines (cast halfword read) | 64 lines, 1,088 vs 1,068 B | stays FUNCTIONAL |
 
@@ -12,7 +12,7 @@ Base `edb0d82bf` (decomp, no master merge). From the settings study (setstudy1, 
 
 The ruling makes the two request bytes separate u8 objects. Declared form, measured:
 
-| form | func_8003B5B4 (G0) | func_80065AA8 (G32) |
+| form | Stage_choice_setup (G0) | func_80065AA8 (G32) |
 | --- | --- | --- |
 | `extern u8 D_800C1B74[], D_800C1B75[];` everywhere | 13 lines (the address stays in v1) | MATCH |
 | `extern u8 D_800C1B74, D_800C1B75;` everywhere | MATCH | 12 lines, 860 vs 864 B, link fails (`R_MIPS_GPREL16`: the scalar is `$gp`-relative) |

@@ -12,9 +12,15 @@ untracked ones. If git cannot answer, the runner runs every function.
 What a function depends on (`BuildGraph`): the compiler's own dependency information, not a parse of the includes. `build/pc/build.ninja` says which
 translation units (source files) are linked into `pc_functest`, `ninja -t deps` gives every object's source and headers. A test depends on
   - its own translation unit (`src/pc/functest/<test>.c` and every header it pulls in, transitively), and
-  - the translation unit(s) of the production function under test (the `src/main`, `src/logo` or `src/ovl/<stage>` file that defines
-    `func_XXXXXXXX`, `st05_func_XXXXXXXX` looks in `src/ovl/st05` only, `_dbl` suffix ignored) and every header that pulls in.
-A test not named for a function (`fntwins`, `card_pack`, `st05_orb_shift`) has no known production file: it depends on every non-test file.
+  - the translation unit(s) of the production function under test and every header that pulls in. The test is named for the function's C
+    name, an address name or a descriptive one: `func_XXXXXXXX` or `Camera_reset_behind_player` is looked up in `src/main` and `src/logo`,
+    `<dir>_<name>` (`st05_func_XXXXXXXX`, `support_Support_open_step`, `shl_02_Shl_initialize_aimed_shot`) in `src/ovl/<dir>` only
+    (`main_<name>`, `logo_<name>` in `src/main`, `src/logo`), with a `_dbl` suffix ignored; a definition must exist there. A test that
+    keeps the address name of a function renamed since (`st05_func_8010A9EC`) finds its new C name in the directory's symbol list
+    (`config/symbols.us.ovl.st05.txt`: `St05_actor_shadow_step = 0x8010A9EC`).
+A test not named for a function (`fntwins`, `card_pack`, `st05_orb_shift`: no such definition) has no known production file: it depends on
+every non-test file. `python3 tools/pc/functest_select.py --unmapped [--binary B]` lists the registered tests (`B --list`, default
+`build/pc/pc_functest`) that map to no definition.
 A changed file selects the tests that depend on it. If it belongs to shared code linked into every test (anything outside the test files and the
 production directories: the runtime, the harness `wraps.c`/`main.c`, the generated closure stubs), or the graph cannot be read while a code file
 changed, EVERY function runs and the QUICK line says why. A header that only production files no test names include (or such a production
@@ -27,9 +33,34 @@ from pathlib import Path
 
 FUNCTEST_DIR = "src/pc/functest"
 BUILD_NINJA = "build/pc/build.ninja"
-PREFIXED_RE = re.compile(r"^([a-z0-9]+)_(func_[0-9A-Fa-f]{8})(?:_dbl)?$")
-PLAIN_RE = re.compile(r"^(func_[0-9A-Fa-f]{8})(?:_dbl)?$")
-DEFINED_RE = re.compile(r"^[A-Za-z_][\w \t\*]*[ \t\*](func_[0-9A-Fa-f]{8})[ \t]*\(", re.M)
+DEFINED_RE = re.compile(r"^[A-Za-z_][\w \t\*]*[ \t\*]([A-Za-z_]\w*)[ \t]*\(", re.M)
+NOT_NAMES = {"if", "while", "for", "switch", "return", "sizeof", "else", "do", "case", "goto"}
+SKIP_RE = re.compile(r"(?:\s+|/\*.*?\*/|//[^\n]*)*", re.S)  # whitespace and comments between a definition's `)` and its `{`
+
+
+def defined_names(text):
+    """The names of the functions `text` defines: a DEFINED_RE line whose balanced parameter list is followed (after whitespace and
+    comments) by a body `{`. A prototype (`;`), a call or an initializer is not a definition (m7-shlname1fix review: st05
+    `Stg_entry_setup` is declared in 12 other units)."""
+    names = set()
+    for m in DEFINED_RE.finditer(text):
+        if m.group(1) in NOT_NAMES:
+            continue
+        depth, i = 0, m.end() - 1
+        while i < len(text):
+            if text[i] == "(":
+                depth += 1
+            elif text[i] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        j = SKIP_RE.match(text, i + 1).end()
+        if j < len(text) and text[j] == "{":
+            names.add(m.group(1))
+    return names
+ADDRESS_RE = re.compile(r"^func_([0-9A-Fa-f]{8})$")
+SYMBOL_RE = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*0x([0-9A-Fa-f]{8})\s*;.*type:func", re.M)
 PRODUCTION_DIRS = ("src/main/", "src/logo/", "src/ovl/")
 CODE_SUFFIXES = (".c", ".h", ".inc", ".s", ".S", ".ld")
 NOTES = ("docs/", "tests/", ".team/", "handoffs/")
@@ -62,16 +93,44 @@ def changed_files(root, ref):
     return sorted(files)
 
 
-def production_dirs(name):
-    """(function name, [source directories]) of the test `name`: `func_X` is in src/main and src/logo, `stNN_func_X` in src/ovl/stNN,
-    `support_func_X` in src/ovl/support... A test not named for a function (`fntwins`, `card_pack`) gives (None, [])."""
-    m = PREFIXED_RE.match(name)
-    if m:
-        return m.group(2), ["src/ovl/" + m.group(1)]
-    m = PLAIN_RE.match(name)
-    if m:
-        return m.group(1), ["src/main", "src/logo"]
-    return None, []
+def production_dirs(name, overlays=()):
+    """[(function name, [source directories])] the test `name` may be named for, most specific first: `<dir>_<rest>` for each overlay
+    directory name in `overlays` (`st05`, `shl_02`, `support`) gives (`rest`, [src/ovl/<dir>]), `main_<rest>` / `logo_<rest>` give
+    (`rest`, [src/main] / [src/logo]), and the whole name gives (`name`, [src/main, src/logo]). A `_dbl` suffix is dropped first. Which
+    candidate is real is decided by the definitions (`BuildGraph.production_units`); `fntwins` or `card_pack` match none."""
+    if name.endswith("_dbl"):
+        name = name[:-4]
+    out = []
+    for d in sorted(overlays, key=len, reverse=True):
+        if name.startswith(d + "_") and len(name) > len(d) + 1:
+            out.append((name[len(d) + 1:], ["src/ovl/" + d]))
+    for d in ("main", "logo"):
+        if name.startswith(d + "_") and len(name) > len(d) + 1:
+            out.append((name[len(d) + 1:], ["src/" + d]))
+    out.append((name, ["src/main", "src/logo"]))
+    return out
+
+
+def symbol_file(d):
+    """The symbol list (`config/symbols.us.*.txt`) of the production directory `d` (`src/main`, `src/logo`, `src/ovl/st05`)."""
+    if d.startswith("src/ovl/"):
+        return "config/symbols.us.ovl." + d[len("src/ovl/"):] + ".txt"
+    return "config/symbols.us." + d[len("src/"):] + ".txt"
+
+
+def renamed(root, func, dirs, cache):
+    """The C names a test's address name `func_XXXXXXXX` now has in `dirs` (the symbol lists name a renamed function by its address), or []."""
+    m = ADDRESS_RE.match(func)
+    if not m:
+        return []
+    out = []
+    for d in dirs:
+        if d not in cache:
+            cache[d] = {}
+            for name, addr in SYMBOL_RE.findall(_read(Path(root) / symbol_file(d))):
+                cache[d].setdefault(addr.upper(), []).append(name)
+        out += [n for n in cache[d].get(m.group(1).upper(), []) if n != func]
+    return out
 
 
 def _read(path):
@@ -168,12 +227,19 @@ class BuildGraph:
         for src in self.tus:
             if src.startswith(FUNCTEST_DIR + "/") or not src.endswith(".c"):
                 continue
-            for name in set(DEFINED_RE.findall(_read(Path(root) / src))):
+            for name in defined_names(_read(Path(root) / src)):
                 defined.setdefault(name, set()).add(src)
-        out = {}
+        overlays = {Path(s).parts[2] for s in self.tus if s.startswith("src/ovl/") and len(Path(s).parts) > 3}
+        out, symbols = {}, {}
         for t in tests:
-            func, dirs = production_dirs(t)
-            out[t] = {s for s in defined.get(func, ()) if any(s.startswith(d + "/") for d in dirs)} if func else set()
+            out[t] = set()
+            for func, dirs in production_dirs(t, overlays):
+                found = set()
+                for name in [func] + renamed(root, func, dirs, symbols):
+                    found |= {s for s in defined.get(name, ()) if any(s.startswith(d + "/") for d in dirs)}
+                if found:
+                    out[t] = found
+                    break
         return out
 
 
@@ -230,3 +296,33 @@ def select(names, times, changed_names, slow_over):
         else:
             skipped.append((n, times[n]))
     return run, skipped
+
+
+def registered_names(binary):
+    """The registered test names, as the quick runners see them: `binary --list` (one name per line)."""
+    out = subprocess.run([str(binary), "--list"], capture_output=True, text=True, timeout=60, check=True).stdout
+    return [n.strip() for n in out.splitlines() if n.strip()]
+
+
+def unmapped_tests(root, graph=None, names=None):
+    """(the tests, sorted; those whose name maps to no production definition). `names` are the registered names (`pc_functest --list`,
+    what the quick runners select by; m7-shlname1fix2 review: several tests per source and names that differ from their file stems);
+    without them, the stems of the linked test units (`src/pc/functest/<name>.c`, the harness `main`/`wraps` left out)."""
+    graph = graph or BuildGraph(root)
+    if names is None:
+        names = (Path(s).stem for s in graph.tus if Path(s).parent == Path(FUNCTEST_DIR) and Path(s).stem not in ("main", "wraps"))
+    tests = sorted(set(names))
+    prod = graph.production_units(root, tests)
+    return tests, [t for t in tests if not prod[t]]
+
+
+if __name__ == "__main__":
+    import sys
+    args = sys.argv[1:]
+    if args[:1] != ["--unmapped"] or len(args) not in (1, 3) or (len(args) == 3 and args[1] != "--binary"):
+        sys.exit("usage: functest_select.py --unmapped [--binary build/pc/pc_functest]   (run from the repo root after make pc; the\n"
+                 "registered names of the binary's --list, default build/pc/pc_functest)")
+    tests, bad = unmapped_tests(Path("."), names=registered_names(args[2] if len(args) == 3 else "build/pc/pc_functest"))
+    for t in bad:
+        print(t)
+    print(f"functest_select: {len(tests)} tests, {len(tests) - len(bad)} mapped to a definition, {len(bad)} unmapped")

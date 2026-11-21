@@ -747,12 +747,12 @@ typedef struct {
  * 0xFFFFFF / 0xFF000000 are hoisted before the four index pointers); this C is the honest form of docs/hard-m7-maineleventh1.md's defined
  * candidate and docs/hard-m7-solsw55.md's record reading: the points through their real base, the quads as [set][i]; the corner table has no symbol of its own (the asm addresses it as
  * D_80082197 - 3), so it is read as the bytes after D_8008214C's 18 points. */
-extern Pt16 D_80099190[]; /* the 18 points func_80019760 rotates and scales */
+extern Pt16 D_80099190[]; /* the 18 points Load_screen_transform_points rotates and scales */
 extern POLY_FT4 D_80098E70[][10]; /* two sets of ten textured quads, one per display buffer */
 extern u32 D_80097A60[][2]; /* per picture, two colour words (r, g, b, code): the first every fourth step, the second otherwise */
 extern u32 D_80097A78[];    /* per picture, the texture-page bits */
 extern Pt16 D_8008214C[];  /* the 18 source points; the ten quads' corner indices (4 bytes each, into D_80099190) follow them */
-void func_80019760(s16 cx, s16 cy, s16 angle, s16 scale);
+void Load_screen_transform_points(s16 cx, s16 cy, s16 angle, s16 scale);
 
 /* One step of the spinning picture: rotates and scales the 18 points about (0xA0, 0x78) by the step counter (no turn for picture 1),
  * fills the buffer's ten quads with the picture's colour, page and the points' corners and links them into the buffer's table; after
@@ -778,9 +778,9 @@ void func_80018534(void) {
     }
     page = D_80097A78[pic];
     if (pic == 1) {
-        func_80019760(0xA0, 0x78, 0, step * 200 + 0x100);
+        Load_screen_transform_points(0xA0, 0x78, 0, step * 200 + 0x100);
     } else {
-        func_80019760(0xA0, 0x78, step * 32, step * 200 + 0x100);
+        Load_screen_transform_points(0xA0, 0x78, step * 32, step * 200 + 0x100);
     }
     for (i = 0; i < 10; i++, p++) {
         setlen(p, 9);
@@ -823,13 +823,11 @@ PS1_LAYOUT(SinCos, 4); /* cos at +0, sin at +2 (the asm's `sh` pairs with a 4-by
 extern SinCos D_80099AD8[]; /* cos at +0 */
 
 #define RING_WHITE (0xFFu * 0x010101u) /* the colour word of a white corner: r = g = b = 0xFF, the code byte 0 */
-/* Stage-load step (a ModeFn; the fade ring's twin of func_80018BB8). Sub-state 0 (D_80098A6B) fills the cos/sin table D_80099AD8 and
- * sets up both buffers' 32 white quads and draw-mode packets; sub-state 1 draws the ring with its outer edge at 4 * the counter D_80098A6C
- * pixels around (0xA0, 0x78) into the current buffer's ordering table and counts up; at 0x40 it sets the fade overlay D_80098A70, clears
- * the mode D_80098A68 and the sub-state and advances D_80098A6A. Name source: behaviour. */
-void func_80018850(void) {
+/* Loading-screen step 3. Set up 32 quads per buffer and draw the ring around the screen centre.
+ * Expand the outer radius four pixels per frame, then enable the fade overlay and advance at frame 0x40. */
+void Load_screen_expand_ring(void) {
     s32 i;
-    s32 next;
+    s32 next_vertex;
     s32 buf_idx;
     s32 scale;
     POLY_G4 *quad;
@@ -861,7 +859,7 @@ void func_80018850(void) {
         scale = D_80098A6C * 4;
         D_80098810 = 0;
         for (i = 0; i < 32; i++) {
-            next = i + 1;
+            next_vertex = i + 1;
             buf_idx = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
             quad = &D_800991D8[buf_idx][i];
             quad->x0 = 0xA0;
@@ -870,8 +868,8 @@ void func_80018850(void) {
             quad->y1 = 0x78;
             quad->x2 = ((D_80099AD8[i].cos * scale) >> 12) + 0xA0;
             quad->y2 = ((D_80099AD8[i].sin * scale) >> 12) + 0x78;
-            quad->x3 = ((D_80099AD8[next & 0x1F].cos * scale) >> 12) + 0xA0;
-            quad->y3 = ((D_80099AD8[next & 0x1F].sin * scale) >> 12) + 0x78;
+            quad->x3 = ((D_80099AD8[next_vertex & 0x1F].cos * scale) >> 12) + 0xA0;
+            quad->y3 = ((D_80099AD8[next_vertex & 0x1F].sin * scale) >> 12) + 0x78;
             addPrim(&ot_head->ot2, quad);
         }
         ot_end = PS1_P(ShadeDB, D_80098934[0]);
@@ -994,38 +992,30 @@ void func_80018BB8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018BB8);
 #endif
 
-/* Loading-screen step (entry 5 of the step table D_800821BC that the loading task Load_screen_task runs): two grey bands close over the picture, one from the top and one
- * from the bottom edge of the screen, and when they meet the fade overlay is switched on and the task goes to its next step. No arguments, no result.
- * Runs once per frame while the loading task is in this step; the sub-step byte D_80098A6B says which half (0: set up, 1: animate). It reads the frame's buffer byte at
- * scratchpad 0 and the drawing environment D_80098934[0], and writes the four POLY_G4 bands per buffer (D_800991D8), the draw-mode packets D_80098160 and the counter
- * D_80098A6C (0x3C frames). What the loading task's phase and step bytes (D_80098A69, D_80098A6A) mean outside this task is not traced, so those keep their D_ names.
- * Proposed name `Load_screen_bands_close` (behaviour: the two bands' edges move 3 rows per frame towards the middle for 60 frames); the rename waits for a match. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_80019210.c (pc_functest: every sub-state byte, the counter edges and its whole range, both buffers, the entry's link and length edges, KSEG0 and KSEG1 display buffer). Not matched: 13 register-differing lines at the best form (the lower band's y2/x3/y3 stores now match; the permuter's best was 90 after 37 minutes): a register swap between the display buffer pointer and the ring offset (docs/hard-ptrorder.md, docs/hard-m7-mainninth2.md). */
-/* Sub-state 0 sets up two POLY_G4 per buffer in the ring D_800991D8 (semi-transparent 0x3A, black above, grey 0x30 below) and both draw-mode packets and sets the counter
- * D_80098A6C to 0x3C. Sub-state 1 puts the upper band's lower edge (buf_or_edge: the buffer number in sub-state 0, the edge's y in sub-state 1) at 3 * (0x3C - counter) and
- * the lower band's upper edge at 240 minus that, links both and the mode packet into the third ordering-table entry, and counts the counter down; at 0 it turns the fade overlay
- * on (D_80098A70, colour 0xFF), clears the mode and advances the step. */
-void func_80019210(void) {
-    POLY_G4 *band_alias;
+/* Loading task step 5 (D_800821BC). Sets up two Gouraud bands and a draw mode per display buffer,
+ * then moves the bands inward three rows per frame and links the active packets to the draw buffer.
+ * When the 60-frame counter expires, enables the fade overlay and advances the loading task.
+ * Name source: the step table and the two bands' screen coordinates. */
+/* FAKEMATCH(D7, edited body): the one-use display_address puts the display-buffer load and ring offset in the original registers (refused 2026-11-02). */
+void Load_screen_bands_close(void) {
     s32 buf_or_edge;
     s32 band_no;
-    POLY_G4 *band_lower;
+    POLY_G4 *active_band;
     s32 disp_buf;
     POLY_G4 *band;
     ShadeDB *shade_db;
+    u32 *display_address;
 
     switch (D_80098A6B) {
     case 0:
         for (buf_or_edge = 0; buf_or_edge < 2; buf_or_edge++) {
             for (band_no = 0; band_no < 2; band_no++) {
                 band = &D_800991D8[buf_or_edge][band_no];
-                ((u32 *)band)[0] = 0x08000000;
-                ((u32 *)band)[1] = 0x3A000000;
-                band_alias = band;
-                ((u32 *)band_alias)[3] = 0;
-                ((u32 *)band_alias)[5] = 0x303030;
-                ((u32 *)band_alias)[7] = 0x303030;
+                setTagLen(&band->tag, 8u);
+                PS1_SET_BYTE_QUAD(band->r0, band->g0, band->b0, band->code, 0, 0, 0, 0x3A);
+                PS1_SET_BYTE_QUAD(band->r1, band->g1, band->b1, band->pad0, 0, 0, 0, 0);
+                PS1_SET_BYTE_QUAD(band->r2, band->g2, band->b2, band->pad1, 0x30, 0x30, 0x30, 0);
+                PS1_SET_BYTE_QUAD(band->r3, band->g3, band->b3, band->pad2, 0x30, 0x30, 0x30, 0);
             }
             SetDrawMode(&D_80098160[buf_or_edge], 1, 1, 0x140, NULL);
         }
@@ -1035,30 +1025,30 @@ void func_80019210(void) {
     case 1:
         disp_buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
         buf_or_edge = (0x3C - D_80098A6C) * 3;
-        shade_db = PS1_P(ShadeDB, D_80098934[0]);
+        display_address = D_80098934;
+        shade_db = PS1_P(ShadeDB, *display_address);
         D_80098810 = 0;
-        band_lower = &D_800991D8[disp_buf][0];
-        band = band_lower;
-        band->x0 = 0;
-        band->y0 = buf_or_edge;
-        band->x1 = 0x140;
-        band->y1 = buf_or_edge;
-        band->x2 = 0;
-        band->y2 = 0;
-        band->x3 = 0x140;
-        band->y3 = 0;
-        addPrim(&shade_db->ot2, band);
-        band_lower = &D_800991D8[disp_buf][1];
-        band_lower->y1 = band_lower->y0 = 0xF0 - buf_or_edge;
-        band_lower->x0 = 0;
-        band_lower->x1 = 0x140;
-        band_lower->x2 = 0;
-        band_lower->y2 = 0xF0;
-        band_lower->x3 = 0x140;
-        band_lower->y3 = 0xF0;
-        addPrim(&shade_db->ot2, band_lower);
+        active_band = &D_800991D8[disp_buf][0];
+        active_band->x0 = 0;
+        active_band->y0 = buf_or_edge;
+        active_band->x1 = 0x140;
+        active_band->y1 = buf_or_edge;
+        active_band->x2 = 0;
+        active_band->y2 = 0;
+        active_band->x3 = 0x140;
+        active_band->y3 = 0;
+        addPrim(&shade_db->ot2, active_band);
+        active_band = &D_800991D8[disp_buf][1];
+        active_band->y1 = active_band->y0 = 0xF0 - buf_or_edge;
+        active_band->x0 = 0;
+        active_band->x1 = 0x140;
+        active_band->x2 = 0;
+        active_band->y2 = 0xF0;
+        active_band->x3 = 0x140;
+        active_band->y3 = 0xF0;
+        addPrim(&shade_db->ot2, active_band);
         addPrim(&shade_db->ot2, &D_80098160[disp_buf]);
-        D_80098A6C = *(u8 *)&D_80098A6C - (disp_buf = 1);
+        D_80098A6C = *(u8 *)&D_80098A6C - 1;
         if (D_80098A6C == 0) {
             D_80098A70[0] = 1;
             D_80098A68.kind = 0;
@@ -1069,26 +1059,23 @@ void func_80019210(void) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019210);
-#endif
 
 extern TILE D_80098178[];
 
-/* Stage-load step: sub-step 0 builds the two full-screen grey TILEs (with their draw modes) and sets the frame counter to 0x3F;
- * sub-step 1 links the current buffer's pair into the table (layer 2) and counts down, then shows the fade overlay and advances the step. */
-void func_800194C4(void) {
-    s32 i;
+/* Loading-screen step 6. Initialize each display buffer's full-screen grey tile and draw mode.
+ * Add the current buffer's pair to ordering layer 2, then advance once the effect timer expires. */
+void Load_screen_step_grey_overlay(void) {
+    s32 buffer_index;
 
     switch (D_80098A6B) {
     case 0:
-        for (i = 0; i < 2; i++) {
-            u32 *words = (u32 *)&D_80098178[i]; /* PS1-layout: the TILE's tag, rgb+code, xy and wh words, written as the asm does */
+        for (buffer_index = 0; buffer_index < 2; buffer_index++) {
+            u32 *words = (u32 *)&D_80098178[buffer_index]; /* PS1-layout: the TILE's tag, rgb+code, xy and wh words, written as the asm does */
             words[0] = 0x03000000;
             words[1] = 0x62080808;
             words[2] = 0;
             words[3] = 0x00F00140;
-            SetDrawMode(&D_80098160[i], 1, 1, 0x140, NULL);
+            SetDrawMode(&D_80098160[buffer_index], 1, 1, 0x140, NULL);
         }
         D_80098A6C = 0x3F;
         D_80098A6B = D_80098A6B + 1;
@@ -1163,21 +1150,22 @@ void Load_screen_quads_init(void) {
 
 extern Pt16 D_8008214C[], D_80099190[]; /* the 18 source points and the rotated copies */
 
-/* Rotates the 18 points of D_8008214C around the centre (cx, cy) by `angle` (4096 per turn) and scales them by `scale` (16.16 fixed point), writing the results to D_80099190. */
-void func_80019760(s16 cx, s16 cy, s16 angle, s16 scale) {
-    s32 i;
-    s32 dx;
-    s32 dy;
-    s32 c;
-    s32 s;
+/* Rotates and scales the loading picture's 18 points about (cx, cy).
+ * The spin step reads the transformed points to fill ten quads. */
+void Load_screen_transform_points(s16 cx, s16 cy, s16 angle, s16 scale) {
+    s32 point_index;
+    s32 relative_x;
+    s32 relative_y;
+    s32 cosine;
+    s32 sine;
 
-    for (i = 0; i < 18; i++) {
-        dx = D_8008214C[i].x - cx;
-        dy = D_8008214C[i].y - cy;
-        c = rcos(angle);
-        D_80099190[i].x = cx + ((scale * ((dx * c - dy * rsin(angle)) >> 8)) >> 16);
-        s = rsin(angle);
-        D_80099190[i].y = cy + ((scale * ((dx * s + dy * rcos(angle)) >> 8)) >> 16);
+    for (point_index = 0; point_index < 18; point_index++) {
+        relative_x = D_8008214C[point_index].x - cx;
+        relative_y = D_8008214C[point_index].y - cy;
+        cosine = rcos(angle);
+        D_80099190[point_index].x = cx + ((scale * ((relative_x * cosine - relative_y * rsin(angle)) >> 8)) >> 16);
+        sine = rsin(angle);
+        D_80099190[point_index].y = cy + ((scale * ((relative_x * sine + relative_y * rcos(angle)) >> 8)) >> 16);
     }
 }
 
@@ -1972,56 +1960,56 @@ s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num);
 void SsSepPlay(s16 access_num, s16 seq_num, s8 play_mode, s16 l_count);
 extern u8 D_800AD140[];
 
-/* Starts the SEP of the sound command sreq (D_8008241C[halfword at +2]): the record names the bank slot (func_8001A1FC of byte 0), the
- * SEP (func_8001A238 of byte 1) and in bytes 2..3 the player slot and its priority, and the sequence number. A command with no argument
- * that is already playing in its slot only resets the fade. A slot in use is closed first. */
-void func_8001AC58(u8 *sreq) {
-    u8 *cmd = D_8008241C + *(s16 *)(sreq + 2) * 4; /* PS1-layout */
-    s32 bank;
-    s32 sep;
-    SepSlot *sl;
-    s32 off;
-    u8 *snd;
+/* Queued sound command kind 1. Look up the bank and SEP, respect the
+ * player's priority, then replace its sequence using SsSepOpen and SsSepPlay.
+ * If the same command is already playing and carries no argument, reset its fade. */
+void Sound_command_start_sep(u8 *request) {
+    u8 *cmd = D_8008241C + *(s16 *)(request + 2) * 4; /* PS1-layout */
+    s32 bank_index;
+    s32 sep_index;
+    SepSlot *slot;
+    s32 sep_offset;
+    u8 *sound_work;
 
-    snd = D_800AD140;
-    bank = func_8001A1FC(cmd[0] & 0x3F);
-    if (bank == -1) {
+    sound_work = D_800AD140;
+    bank_index = func_8001A1FC(cmd[0] & 0x3F);
+    if (bank_index == -1) {
         return;
     }
-    sep = func_8001A238(cmd[1] & 0x7F);
-    if (sep == -1) {
+    sep_index = func_8001A238(cmd[1] & 0x7F);
+    if (sep_index == -1) {
         return;
     }
-    sl = (SepSlot *)D_80098AF8 + (cmd[2] >> 4);
-    if (*(s32 *)(sreq + 4) == 0 && sl->played != 0 && sl->cmd == *(s16 *)(sreq + 2)) { /* PS1-layout */
+    slot = (SepSlot *)D_80098AF8 + (cmd[2] >> 4);
+    if (*(s32 *)(request + 4) == 0 && slot->played != 0 && slot->cmd == *(s16 *)(request + 2)) { /* PS1-layout */
         D_800AD152[0] = 0x7F;
         return;
     }
-    if ((cmd[2] & 0xF) < sl->prio) {
+    if ((cmd[2] & 0xF) < slot->prio) {
         return;
     }
-    if (sl->acc != -1 && sl->mode != -1) { /* sl->mode is read twice: a cached local is 10 differing lines (formlint) */
-        if (sl->mode == 0) {
-            func_80070114(sl->acc);
-            SsSeqClose(sl->acc);
+    if (slot->acc != -1 && slot->mode != -1) { /* slot->mode is read twice: a cached local is 10 differing lines (formlint) */
+        if (slot->mode == 0) {
+            func_80070114(slot->acc);
+            SsSeqClose(slot->acc);
         } else {
-            _SsSndPlay_8007013c(sl->acc, sl->seq);
-            SsSepClose(sl->acc);
+            _SsSndPlay_8007013c(slot->acc, slot->seq);
+            SsSepClose(slot->acc);
         }
     }
-    off = sep * 8;
-    sl->acc = SsSepOpen(*(u32 *)(D_80098AD4 + off), D_800C1CC8[bank].v, D_80098AD1[off]);
-    sl->prio = cmd[2] & 0xF;
-    sl->mode = 1;
-    if (sl->acc != -1) {
-        sl->seq = cmd[3] & 0x1F;
+    sep_offset = sep_index * 8;
+    slot->acc = SsSepOpen(*(u32 *)(D_80098AD4 + sep_offset), D_800C1CC8[bank_index].v, D_80098AD1[sep_offset]);
+    slot->prio = cmd[2] & 0xF;
+    slot->mode = 1;
+    if (slot->acc != -1) {
+        slot->seq = cmd[3] & 0x1F;
         if (cmd[1] & 0x80) {
-            SsSepPlay(sl->acc, sl->seq, 1, 0);
+            SsSepPlay(slot->acc, slot->seq, 1, 0);
         } else {
-            SsSepPlay(sl->acc, sl->seq, 1, 1);
+            SsSepPlay(slot->acc, slot->seq, 1, 1);
         }
-        *(s16 *)(snd + 0x12) = 0x7F;
-        sl->cmd = *(u16 *)(sreq + 2); /* PS1-layout */
+        *(s16 *)(sound_work + 0x12) = 0x7F;
+        slot->cmd = *(u16 *)(request + 2); /* PS1-layout */
     }
 }
 

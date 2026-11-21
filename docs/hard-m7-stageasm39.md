@@ -82,7 +82,7 @@ Foreign overlay membership is treated conservatively: any family member outside 
 | `st0e func_8010B21C` | 1 | 224 / 224 | st13; st14 |
 | `st0e func_8010B6D0` | 2 | 208 / 208 | st13; st14 |
 | `st0e func_8010B9D0` | 15 | 628 / 628 | st13; st14 |
-| `st0e func_8010C968` | 100 | 688 / 700 | st13; st14 |
+| `st0e Stg_row_spawn_walk` | 100 | 688 / 700 | st13; st14 |
 | `st0e func_8010D448` | 185 | 860 / 932 | st09; st13; st14; st1a |
 | `st0e func_8010D9F8` | 72 | 540 / 520 | st0b |
 | `st0e func_8010DC00` | 74 | 540 / 520 | st0b |

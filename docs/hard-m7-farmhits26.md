@@ -33,4 +33,4 @@ or only matches with a device. None got a new run.
 | `func_8002F420` | 94 lines |
 | `func_80020A4C` | handwritten asm |
 | `func_8002466C` | reads an unset local (UB) |
-| `func_80018850`, `func_8002CBDC`, `func_80037CD8` | not MATCHING: each is FUNCTIONAL with devices (`#ifdef NON_MATCHING`, PS1 build `INCLUDE_ASM`) |
+| `Load_screen_expand_ring`, `Shadow_draw_queued_quad`, `func_80037CD8` | not MATCHING: each is FUNCTIONAL with devices (`#ifdef NON_MATCHING`, PS1 build `INCLUDE_ASM`) |

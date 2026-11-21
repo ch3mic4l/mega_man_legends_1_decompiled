@@ -562,33 +562,33 @@ void Fog_third_setup(void);
 void func_8001EC0C(void) {
     u8 *scene = D_800C4C48;
     u8 *obj = D_800BC730;
-    s32 done;
+    s32 stop_this_frame;
 
     if (PS1_P(s32, D_800BC7F0[0])[0] != -1) {
-        done = 0;
+        stop_this_frame = 0;
         do {
-            u32 w = SCRIPT[0];
+            u32 command = SCRIPT[0];
 
-            switch (w >> 24) {
+            switch (command >> 24) {
             case 0:
                 if (SCENE_W(0x14) >= (SCRIPT[0] & ((1u << 24) - 1))) { /* a 24-bit frame count, not a tag address */
                     *(u32 *)(obj + 0xC0) += 4;
                 } else {
-                    done = 1;
+                    stop_this_frame = 1;
                 }
                 break;
             case 1:
-                if (scene[8] == ((w & 0xFF0000) >> 16) && SCENE_W(0x18) == (w & 0xFFFF)) {
+                if (scene[8] == ((command & 0xFF0000) >> 16) && SCENE_W(0x18) == (command & 0xFFFF)) {
                     *(u32 *)(obj + 0xC0) += 4;
                 } else {
-                    done = 1;
+                    stop_this_frame = 1;
                 }
                 break;
             case 2:
-                if (scene[9] == ((w & 0xFF0000) >> 16) && SCENE_W(0x1C) == (w & 0xFFFF)) {
+                if (scene[9] == ((command & 0xFF0000) >> 16) && SCENE_W(0x1C) == (command & 0xFFFF)) {
                     *(u32 *)(obj + 0xC0) += 4;
                 } else {
-                    done = 1;
+                    stop_this_frame = 1;
                 }
                 break;
             case 3:
@@ -644,12 +644,12 @@ void func_8001EC0C(void) {
                 *(u32 *)(obj + 0xC0) += 4;
                 break;
             case 0xFF:
-                done = 1;
+                stop_this_frame = 1;
                 break;
             default:
                 break; /* an unlisted opcode neither advances nor stops: the original spins on it */
             }
-        } while (done == 0);
+        } while (stop_this_frame == 0);
     }
     OW(0x10) += OW(0x20);
     OW(0x14) += OW(0x24);

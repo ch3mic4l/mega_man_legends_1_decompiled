@@ -396,6 +396,12 @@ fi
         path.chmod(0o755)
 
 
+def no_verdict_only(out):
+    """An exit 2's stdout (m7-tiptest1): one `pc-functest FARM: NO VERDICT: <why>` line, never a PASS or FAIL."""
+    lines = [x for x in out.splitlines() if x.startswith("pc-functest FARM")]
+    return len(lines) == 1 and re.fullmatch(r"pc-functest FARM: NO VERDICT: \S.*", lines[0]) is not None
+
+
 def runs_left(env):
     return sorted(p.name for p in env.runs.glob("*")) if env.runs.exists() else []
 
@@ -919,7 +925,7 @@ def test_lost_twice_is_an_error_not_a_third_submit(env, capsys):
     assert env.run("--max-jobs", "3") == 2
     assert len(env.calls("map")) == 2
     cap = capsys.readouterr()
-    assert "no result for" in cap.err and "pc-functest FARM" not in cap.out
+    assert "no result for" in cap.err and no_verdict_only(cap.out)
     assert runs_left(env) == []
 
 
@@ -989,7 +995,9 @@ def test_deadline_cancels_the_jobs_and_cleans_up(env, capsys):
     assert st["jobs"] and all(not j["active"] and j["state"] == "cancelled" for j in st["jobs"])
     assert sorted(st["cancels"]) == sorted(j["id"] for j in st["jobs"])
     cap = capsys.readouterr()
-    assert "deadline" in cap.err and "pc-functest FARM" not in cap.out
+    assert "deadline" in cap.err and no_verdict_only(cap.out)
+    assert re.search(r"^pc-functest FARM: NO VERDICT: deadline: the jobs had not ended after 1 s \(they are cancelled; \d+ of \d+ job\(s\) still queued\)$",
+                     cap.out, re.M), cap.out                                     # m7-tiptest1: the queue count names a full farm
     assert runs_left(env) == []
     assert all("--all" not in c for c in env.calls("cancel"))                   # only ids found in the records, never --all
     assert all("--wait" in c for c in env.calls("cancel"))
@@ -1392,7 +1400,7 @@ def test_a_stale_result_on_the_node_does_not_hide_a_missing_one_on_the_lab_side(
     plant_stale_after_wait(monkeypatch, env, "f_a", stale_side="node", selected_side="nfs")
     assert env.run(*env.node_args(), "-v") == 2
     cap = capsys.readouterr()
-    assert "no result and no retry for: f_a" in cap.err and "pc-functest FARM" not in cap.out
+    assert "no result and no retry for: f_a" in cap.err and no_verdict_only(cap.out)
     assert node_runs_left(env) == [] and runs_left(env) == []
 
 
@@ -1401,7 +1409,7 @@ def test_a_stale_result_on_the_lab_side_does_not_hide_a_missing_one_on_the_node(
     plant_stale_after_wait(monkeypatch, env, "f_a", stale_side="nfs", selected_side="node")
     assert env.run(*env.node_args(), "-v") == 2
     cap = capsys.readouterr()
-    assert "no result and no retry for: f_a" in cap.err and "pc-functest FARM" not in cap.out
+    assert "no result and no retry for: f_a" in cap.err and no_verdict_only(cap.out)
     assert node_runs_left(env) == [] and runs_left(env) == []
 
 
@@ -1414,7 +1422,7 @@ def test_a_batch_the_farm_has_no_record_of_is_resubmitted_once_then_an_error(env
     keys = [m[m.index("--key") + 1] for m in maps]
     assert keys[0].endswith("-a1") and keys[1].endswith("-a2") and keys[0][:-3] == keys[1][:-3]
     cap = capsys.readouterr()
-    assert "no result for" in cap.err and "pc-functest FARM" not in cap.out
+    assert "no result for" in cap.err and no_verdict_only(cap.out)
 
 
 # ---- m7-farmfirst1: --quick (functest_par's selection) and --local-in-window (inside the local window only: the same functions here) ----
@@ -1622,7 +1630,7 @@ def test_the_window_closing_during_the_cleanup_means_no_local_run(env, capsys, m
     assert env.run("--local-in-window", "--avx2") == 2
     cap = capsys.readouterr()
     assert "window + farm wait 2.0h, but the window closed before the local run (outside the local window" in cap.err, cap.err
-    assert "running locally" not in cap.err and "pc-functest" not in cap.out
+    assert "running locally" not in cap.err and no_verdict_only(cap.out)
     assert "no local run, retry the farm later" in cap.err
     assert runs_left(env) == [] and not any(x["active"] for x in env.st()["jobs"])
 
@@ -1635,7 +1643,8 @@ def test_queued_jobs_outside_the_window_wait_on_until_the_deadline(env, capsys, 
     env.cfg(queue=True)
     assert env.run("--local-in-window", "--avx2", "--deadline", "8") == 2
     cap = capsys.readouterr()
-    assert "staying on the farm" in cap.err and "deadline" in cap.err and "running locally" not in cap.err and "pc-functest" not in cap.out
+    assert "staying on the farm" in cap.err and "deadline" in cap.err and "running locally" not in cap.err and no_verdict_only(cap.out)
+    assert re.search(r"^pc-functest FARM: NO VERDICT: deadline: .*\d+ of \d+ job\(s\) still queued\)$", cap.out, re.M), cap.out     # m7-tiptest1
     assert "no local run, retry the farm later" in cap.err
     assert not any(x["active"] for x in env.st()["jobs"])
 
@@ -1711,7 +1720,7 @@ def test_an_ssh_setup_error_inside_the_window_is_exit_2_not_a_local_run(env, cap
     assert env.run("--local-in-window") == 2
     cap = capsys.readouterr()
     assert f"not an outage (ssh config, key or host key?): no local run" in cap.err and "running locally" not in cap.err
-    assert "pc-functest" not in cap.out and probes(env) == 1               # no retries either: a setup error does not heal by waiting
+    assert no_verdict_only(cap.out) and probes(env) == 1               # no retries either: a setup error does not heal by waiting
 
 
 def test_an_unreachable_farm_outside_the_window_keeps_exit_2(env, capsys, monkeypatch):
@@ -1720,7 +1729,7 @@ def test_an_unreachable_farm_outside_the_window_keeps_exit_2(env, capsys, monkey
     assert env.run("--local-in-window") == 2
     cap = capsys.readouterr()
     assert "farm unreachable (exit 255" in cap.err and "4 tries" in cap.err and "outside the local window" in cap.err and "running locally" not in cap.err
-    assert "pc-functest" not in cap.out and "no local run, retry the farm later" in cap.err
+    assert no_verdict_only(cap.out) and "no local run, retry the farm later" in cap.err
 
 
 def test_without_local_in_window_an_unreachable_farm_is_exit_2(env, capsys, monkeypatch):

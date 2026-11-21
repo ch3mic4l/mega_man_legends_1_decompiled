@@ -89,8 +89,8 @@ Lane column: the files a running lane's worktree changes against its merge base 
 | `ovl/st0a/text_80103168.c:1913` | `func_801070B8` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `ovl/st0d/text_80104C9C.c:1292` | `func_80107764` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st0d/text_80104C9C.c:1358` | `func_80107A6C` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
-| `main/game_8003BE40.c:1320` | `func_8003E224` | MATCHING | one store `*(s16 *)(rec + 0x48) = vz` | yes | 0 → 4 | coder5,coder6 | left for coder5,coder6 |
-| `main/game_8003BE40.c:1567` | `func_8003EB08` | MATCHING | an `if` setting record bytes +0x74..0x76 | yes | 0 → 9 | coder5,coder6 | left for coder5,coder6 |
+| `main/game_8003BE40.c:1320` | `Actor_action_leap_sideways` | MATCHING | one store `*(s16 *)(rec + 0x48) = vz` | yes | 0 → 4 | coder5,coder6 | left for coder5,coder6 |
+| `main/game_8003BE40.c:1567` | `Actor_action_step_ledge` | MATCHING | an `if` setting record bytes +0x74..0x76 | yes | 0 → 9 | coder5,coder6 | left for coder5,coder6 |
 | `main/game_80043F34.c:1249` | `func_80046438` | MATCHING | an `if` with the speed update | yes | 0 → 12 (400→396 B) | coder5,coder6 | left for coder5,coder6 |
 | `main/game_80043F34.c:1282` | `func_800465C8` | MATCHING | an `if` with the speed update | yes | 0 → 12 (388→384 B) | coder5,coder6 | left for coder5,coder6 |
 | `main/game_800485E4.c:5867` | `Moji_draw_AE_var_shade` | MATCHING | the compare and the shade store | no | 0 → 0 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
@@ -146,8 +146,8 @@ The 72 overlay files and 4 stage headers that declared the scalar changed in one
 
 | file | function | outcome |
 |---|---|---|
-| `main/game_8003BE40.c` | `func_8003E224` | back to `INCLUDE_ASM` (figures in the table above) (file also in swfix's diff, other functions: merge conflict mine) |
-| `main/game_8003BE40.c` | `func_8003EB08` | back to `INCLUDE_ASM` (figures in the table above) (file also in swfix's diff, other functions: merge conflict mine) |
+| `main/game_8003BE40.c` | `Actor_action_leap_sideways` | back to `INCLUDE_ASM` (figures in the table above) (file also in swfix's diff, other functions: merge conflict mine) |
+| `main/game_8003BE40.c` | `Actor_action_step_ledge` | back to `INCLUDE_ASM` (figures in the table above) (file also in swfix's diff, other functions: merge conflict mine) |
 | `main/game_80043F34.c` | `func_80046438` | back to `INCLUDE_ASM` (figures in the table above) |
 | `main/game_80043F34.c` | `func_800465C8` | back to `INCLUDE_ASM` (figures in the table above) |
 | `main/game_800485E4.c` | `func_800564C8` | left: swfix (its dirty tree converts it) |

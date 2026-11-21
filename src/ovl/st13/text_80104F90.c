@@ -58,7 +58,7 @@ void func_80100808(TitleCtl *);
 void func_80100988(void);
 extern s32 D_8011729C;
 void func_80100854(TitleCtl *);
-s32 func_80100968(TitleCtl *);
+s32 Stg_flag_1FF_set(TitleCtl *);
 void func_8001DCD0(u32 arg0);
 extern u32 D_80117500[];
 void func_80100B70(ObjHdr *arg0);
@@ -1692,7 +1692,7 @@ void func_80107DA0(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80117838[obj->f08])(obj);
 }
 
-void func_80108090(StgRec *, u32);
+void Stg_row_spawn_walk(StgRec *, u32);
 void func_8010834C(StgRec *, u32);
 extern u32 D_80117944[3];
 extern u32 D_80117950[5];
@@ -1700,7 +1700,7 @@ extern u32 D_80117950[5];
 /* Picks flag numbers by Game_stage[0] (0xE, 0x14, else) and stores three of them in f2C/f30/f34.
  * If Sce_flag_test(a) is 0: counts how many of those three flags are set and calls func_8001DA8C
  * for the first 1/2/3 of e0..e2; for stage 0x13 and n == 1 may also set flag 0x4B
- * (func_80053A08(4, 0xE), f08++). Stage 0xE then calls func_80108090 + func_80031A4C, stage 0x14
+ * (func_80053A08(4, 0xE), f08++). Stage 0xE then calls Stg_row_spawn_walk + func_80031A4C, stage 0x14
  * calls func_8010834C once (f09 = 1). If flag a is set, only func_80031A4C(r). */
 void func_80107DDC(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -1775,7 +1775,7 @@ void func_80107DDC(ObjHdr *h) {
             table = D_80117950[D_800C1B61[0]];
         }
         if (Game_stage[0] == STAGE_CARDON_RUINS) {
-            func_80108090(rec, table);
+            Stg_row_spawn_walk(rec, table);
             func_80031A4C((u8 *)rec);
         } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
             if (rec->f09 == 0) {
@@ -1788,27 +1788,24 @@ void func_80107DDC(ObjHdr *h) {
     }
 }
 
-/* The three scene-flag words at +0x2C, +0x30 and +0x34 of the stage record (StgRec f2C, f30, f34; PS1-layout), as func_80108090 reads them
- * through one pointer. */
-typedef struct {
-    u32 f0; /* 0x00 (StgRec f2C) */
-    u32 f4; /* 0x04 (StgRec f30) */
-    u32 f8; /* 0x08 (StgRec f34) */
-} StgSpawnFlags2C;
-PS1_LAYOUT(StgSpawnFlags2C, 0xC);
-
-/* Walks the spawn rows, preserving the skip latch only across kind-0x20 rows.
- * Actor pools share the field-copy path; kind 0xE0 initializes a separate record layout. */
+/* Makes one object per row of the spawn-row list at `table` (0x14-byte rows, ended by a row whose first byte is -1), copying the
+ * row's fields in: kinds 0x20 and 0x60 from the actor pools (func_80031418 / func_80031518), kind 0xE0 from func_80031734. Scene flags
+ * skip rows: rec f34 for a 0x20 row of sub-kind 0x35 (latched: see below), f2C / f30 for a 0x60 row of sub-kind 0x2A.
+ * Runs on stage 0xE from the stage's setup function. The same asm as the copies in st0e and st14 (include/ovl/stgrowspawn.h).
+ * Skip latch: a 0x20 row inherits the latch of the row before it, whatever its kind; every other kind clears it on entry, and a 0x60
+ * row of sub-kind 0x2A sets it again when its f2C / f30 flag blocks the spawn, which then also skips the 0x20 rows that follow.
+ * FUNCTIONAL (m7-cgenfam2fix): this body builds byte-identical only with a narrow latch (`s8`, also `s16`: linked MATCH); `s32`, `u32`,
+ * `int` and `unsigned` give 15 differing lines (score 1585, 688:700 B), `u8` / `u16` 7 lines (score 1400). The asm shows no width for
+ * the latch: s2 is only set (addu zero, addiu 1, the sltu result) and copied to v0 by addu, never stored, loaded or extended
+ * (Stg_row_spawn_walk.s, was func_80108090.s: lines 10, 22-29, 46-71), so the narrow-counter ruling does not cover the
+ * `s8`; the form is a lead (docs/hard-m7-cgenfam2.md).
+ * The 0x20 and 0x60 arms each write the row-to-actor copy (arm duplication, user 2026-11-02). The PS1 build is INCLUDE_ASM.
+ * Functest: src/pc/functest/st13_Stg_row_spawn_walk.c (all three copies). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 21 differing lines (score 110), 700/700 B at -G0: only s1/s2 swapped (row cursor, latch). The s8 latch gives the
- * asm's copy into v0 before each test (no sign-extension pair: an open question, docs/hard-m7-retry26c.md); the flag words are
- * read through one StgSpawnFlags2C pointer, as the asm keeps rec + 0x2C in s3.
- * Equivalence fixture: src/pc/functest/st13_func_80108090.c runs all three family copies.
- * The st0e/st14 copies keep Stg_row_spawn_walk; no foreign body changes without a match. */
-void func_80108090(StgRec *rec, u32 table) {
-    s8 skip = 0; /* kept from row to row only across 0x20 rows */
-    StgSpawnFlags2C *flags = (StgSpawnFlags2C *)((u8 *)rec + 0x2C); /* PS1-layout */
+void Stg_row_spawn_walk(StgRec *rec, u32 table) {
     StgSpawnRow14 *row = PS1_P(StgSpawnRow14, table);
+    StgSpawnFlags2C *flags = (StgSpawnFlags2C *)((u8 *)rec + 0x2C); /* PS1-layout */
+    s8 skip = 0; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
 
     do {
         StgRowObj *obj;
@@ -1824,7 +1821,24 @@ void func_80108090(StgRec *rec, u32 table) {
                 func_8001DCD0(0x60C);
             }
             obj = (StgRowObj *)func_80031418();
-            goto copy_actor;
+            if (obj != NULL) {
+                obj->f00 = row->f00;
+                obj->f02 = row->f02;
+                obj->f03 = row->f03;
+                obj->f04 = row->f04;
+                obj->f05 = row->f05;
+                obj->f56 = row->f07 << 4;
+                obj->f0C = row->f08;
+                obj->f0D = row->f09;
+                obj->f0E = row->f0A;
+                obj->f0F = row->f0B;
+                obj->f14 = row->f0C;
+                obj->f16 = row->f0E;
+                obj->f18 = row->f10;
+                obj->f1C = (s32)((u32)(s32)obj->f14 << 16);
+                obj->f20 = (s32)((u32)(s32)obj->f16 << 16);
+                obj->f24 = (s32)((u32)(s32)obj->f18 << 16);
+            }
         } else {
             skip = 0;
             if (row->kind == 0x60) {
@@ -1842,8 +1856,6 @@ void func_80108090(StgRec *rec, u32 table) {
                 }
                 obj = (StgRowObj *)func_80031518();
 
-                /* Both actor pools use the same row-to-actor field copy. */
-copy_actor:
                 if (obj != NULL) {
                     obj->f00 = row->f00;
                     obj->f02 = row->f02;
@@ -1862,33 +1874,29 @@ copy_actor:
                     obj->f20 = (s32)((u32)(s32)obj->f16 << 16);
                     obj->f24 = (s32)((u32)(s32)obj->f18 << 16);
                 }
-                continue;
             } else if (row->kind == 0xE0) {
-                StgRowRec *r = (StgRowRec *)func_80031734();
+                StgRowRec *slot = (StgRowRec *)func_80031734();
 
-                if (r != NULL) {
-                    r->f00 = row->f00;
-                    r->f02 = row->f02;
-                    r->f03 = row->f03;
-                    r->f04 = row->f04;
-                    r->f05 = row->f05;
-                    r->f0C = row->f08;
-                    r->f0D = row->f09;
-                    r->f0E = row->f0A;
-                    r->f0F = row->f0B;
-                    r->f38 = row->f0C;
-                    r->f3A = row->f0E;
-                    r->f3C = row->f10;
+                if (slot != NULL) {
+                    slot->f00 = row->f00;
+                    slot->f02 = row->f02;
+                    slot->f03 = row->f03;
+                    slot->f04 = row->f04;
+                    slot->f05 = row->f05;
+                    slot->f0C = row->f08;
+                    slot->f0D = row->f09;
+                    slot->f0E = row->f0A;
+                    slot->f0F = row->f0B;
+                    slot->f38 = row->f0C;
+                    slot->f3A = row->f0E;
+                    slot->f3C = row->f10;
                 }
-                continue;
-            } else {
-                continue;
             }
         }
     } while ((++row)->f00 != -1);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80108090);
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_row_spawn_walk);
 #endif
 
 typedef struct {

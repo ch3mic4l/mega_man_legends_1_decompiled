@@ -122,12 +122,12 @@ StateStepFn func_80060618; /* the START-DOWN step (src/main/game_8005ECE0.c, FUN
 /* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */
 typedef void ModeFn(void);
 
-/* Three loading-screen steps (entries 4, 5 and 8 of D_800821BC; src/main/game_80017618.c; func_80018BB8 and func_80019210 FUNCTIONAL, Load_screen_end_step MATCHING; their tests include this header and compare the types) */
+/* Three loading-screen steps (entries 4, 5 and 8 of D_800821BC; src/main/game_80017618.c; func_80018BB8 FUNCTIONAL, Load_screen_bands_close FAKEMATCH, Load_screen_end_step MATCHING; their tests include this header and compare the types) */
 ModeFn func_80018BB8;
-ModeFn func_80019210;
+ModeFn Load_screen_bands_close;
 ModeFn Load_screen_end_step;
 
-/* The scene's view set-up (Scene_view_draw; src/main/game_800203A8.c, MATCHING) that the SUPPORT screen's func_801D8524 calls every frame:
+/* The scene's view set-up (Scene_view_draw; src/main/game_800203A8.c, MATCHING) that the SUPPORT screen's Support_draw_view calls every frame:
  * the camera focus (a pointer to four words, D_801DC214 there), the distance (D_801DC224), the yaw (D_801DC228) and the pitch (D_801DC22C); no result */
 void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch);
 
@@ -171,7 +171,7 @@ static inline s32 Zenny_spent_sub(s32 total, s32 cost) {
 }
 /* The sibling of Game_zenny_add for the other pick-up kinds (game_800426F8.c, asm): an amount (a halfword, loaded unsigned) and a mode word (0 in the call); Stage_effect_pickup_test calls it. */
 void func_80043340(s32 amount, s32 mode);
-/* The pick-up test of a stage effect record (src/main/game_80043F34.c, FUNCTIONAL; test src/pc/functest/func_80046A0C.c): rec is the host pointer of the record. */
+/* The pick-up test of a stage effect record (src/main/game_80043F34.c, FUNCTIONAL; test src/pc/functest/Stage_effect_pickup_test.c): rec is the host pointer of the record. */
 void Stage_effect_pickup_test(u8 *rec);
 /* The model draw (game_8001F23C.c, FUNCTIONAL): draws the record at rec (the block at +0x14 of a SUPPORT work record) with the flag byte; and the 64-entry sine table (game.c fills it, step 0x40 of 0x1000). */
 void Model_draw_placed(u8 *rec, s32 flags);

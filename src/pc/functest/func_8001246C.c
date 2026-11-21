@@ -3,11 +3,11 @@
  * 0x108, then its first word) to the frame, takes cause (+0x98) and epc (+0x88), calls ExitCriticalSection, makes the 12 display-buffer stores, clears
  * D_80098824, calls func_80020A40, then loops: VSync(0); PutDispEnv/PutDrawEnv/DrawOTag of the current GameDB (D_80098934 reloaded each call);
  * Pads_update; the buffer flip (scratch +0 toggled, D_80098934, +0x3C); ClearOTagR of the db's 8 entries, then of the 0x1000-entry table chosen by the
- * scratch byte read again; scratch +0x70 = 0x801B8000 + (byte << 17); func_800203A8; D_800987D4 = 0; the title row with the name of the cause's code;
+ * scratch byte read again; scratch +0x70 = 0x801B8000 + (byte << 17); Debug_draw_text; D_800987D4 = 0; the title row with the name of the cause's code;
  * pad bit 1 pages ((page + 1) & 3), bit 0x1000 toggles the cursor; a page other than 0 steps and dumps the cursor (func_80012988, Debug_mem_view_draw(page - 1))
  * and loops; page 0 prints the break code's row (0x1800 / 0x1C00, else the code at 0x3010) when the code is 9, epc, the 37 labels, r0..r31 in two
  * columns (split at 20) and the 5 rows of epc/hi/lo/sr/cause. The model makes the same calls itself, through the same real func_8001FE38, func_80012988,
- * Debug_mem_view_draw and func_80020A40; every wrapped call (VSync, the four GPU calls, Pads_update, func_800203A8) is an event checked in order with a hash of
+ * Debug_mem_view_draw and func_80020A40; every wrapped call (VSync, the four GPU calls, Pads_update, Debug_draw_text) is an event checked in order with a hash of
  * the state at it (ps1ram areas, scratch, the number log of ft_hook_numfmt). The events change state behind the C: the name words and TCB change after the
  * first VSync (the copies must be the start's), the instruction at epc changes after frame 3 (it is read each frame), D_80098934 moves at each GPU call
  * (reloaded each call), the scratch byte flips inside ClearOTagR (read again after it), and the pads walk pages 0,1,2,3,3,0 with the toggle set in frames

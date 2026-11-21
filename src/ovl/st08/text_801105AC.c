@@ -51,7 +51,7 @@ extern u8 D_800989F8[];
 extern u32 D_801130D0[];
 extern u32 D_80113110[];
 typedef s32 StgFnR(StgRec *);
-void func_801005F0(void);
+void Stg_area_handler_run(void);
 void func_80100690(StgRec *arg0);
 void func_80100708(StgRec *arg0);
 extern s16 D_800C3560;
@@ -81,7 +81,7 @@ extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
 s32 func_80101360(StgRec *arg0);
-s32 func_80101404(StgRec *arg0);
+s32 Stg_flag_1FF_set(StgRec *arg0);
 void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
 typedef struct {
     u8 f0;   /* 0x00 */
@@ -302,18 +302,18 @@ extern u32 D_80114128[];
 void func_8010D1A0(ObjHdr *h);
 extern u32 D_80114134[];
 void func_8010D474(StgRec *arg0);
-void func_8010DFE8(u8 arg0, u8 arg1);
+void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_80114160[];
 void func_8010E028(ObjHdr *arg0);
 extern u32 D_8011416C[];
-void func_8010E114(StgRec *arg0);
+void Stg_award_a_update(StgRec *arg0);
 void func_80031A4C(u8 *);
-void func_8010E1E4(StgRec *arg0);
+void Stg_award_a_end(StgRec *arg0);
 extern u32 D_80114178[];
 void func_8010E260(StgRec *arg0);
 extern u32 D_801141A0[];
-void func_8010EB70(ObjHdr *h);
-void func_8010EF00(StgRec *arg0);
+void Stg_award_b_update(ObjHdr *h);
+void Stg_award_b_end(StgRec *arg0);
 extern u32 D_80114214[];
 void func_8010EFE8(ObjHdr *arg0);
 extern StgCountEnt D_801141BC[];
@@ -577,7 +577,7 @@ PS1_LAYOUT(St08Rec, 0x50);
 /* Init: ORs mask 6 into f00, calls func_8002F9C4 with the record and &f03, sets the six words m[0..5] to 0x1000,0,0x1000,0,0x1000,0, clears f30/f34, builds a Y rotation matrix at +0x18 from f0F << 10, sets f40 = 0x808080, f10 = address of D_801143A8, clears f48/f4C and advances f08. */
 void func_80110C28(StgRec *r) {
     St08Rec *o = (St08Rec *)r;
-    /* unused frame slot shared with the sibling functions func_8010E064, func_8010EC30 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_award_a_init, Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused frame-size local: the original's frame is 0x10 bytes larger */
 
     o->f00 |= 6;

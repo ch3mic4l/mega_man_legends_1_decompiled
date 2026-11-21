@@ -1,6 +1,6 @@
 # Hard functions of m7-lane4e (lane 4, r1, 2026-10-24)
 
-Plain `INCLUDE_ASM` functions of main tried after lane4d's; three were converted to MATCHING in this round (`func_8001E068`, `func_8001E20C`, `func_80042B58`), these were not. Both lane4d review fixes (the `<<16` shifts, the `st1b` declaration) are in the history.
+Plain `INCLUDE_ASM` functions of main tried after lane4d's; three were converted to MATCHING in this round (`func_8001E068`, `func_8001E20C`, `Weapon_step_sustained_special`), these were not. Both lane4d review fixes (the `<<16` shifts, the `st1b` declaration) are in the history.
 
 | Function | Unit | Result | What was tried |
 |---|---|---|---|

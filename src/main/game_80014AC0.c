@@ -217,15 +217,11 @@ void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void Motion_script_run(u8 *rec, u8 *sub);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-/* One step of a stage object's motion record (rec, with its flag group sub at +0x348): copies the previous values (the angle byte +0xAC to +0xAD,
- * sub +0x13 to +0x14, the 8-byte groups at +0x14 and +0x54 and the vector at +0x1C), runs the script step Motion_script_run when the countdown
- * (s16 at sub +6) is 0 and counts it down otherwise, adds the speeds (+0x4C..+0x50) to the velocity (+0x44..+0x48) and either moves the position
- * words (+0x1C..+0x24, 12-bit fixed) and the angles (+0x14..+0x18 from +0x1E..+0x26) when sub +0x12 is set or rotates the offset through
- * func_8002FEA4. Adds the deltas in sub +8..+0xE to +0x56 and +0x158..+0x15C. A live sound request (s8 +0xD, kind s8 +0xE 0..4) plays a
- * sound: kinds 0..2 once the countdown (s8 +0xF) is 0 (restarting it at 0x12, 0xA, 8), kinds 3 and 4 at once and clear the request. Last, copies
- * sub +0x13 to the record's +0x110 when it changed and refreshes the animation with func_80032488 (or func_800322A8 when the angle byte changed). */
+/* Updates an active stage object in slot 1 of D_80082104. Takes a snapshot, advances Motion_script_run
+ * when the countdown expires, and applies velocity and motion deltas. Services sound requests and
+ * refreshes animation when the motion state or facing changes. sub is the object's motion state. */
 void func_800150E0(u8 *rec, u8 *sub) {
-    s32 ax, ay, az;
+    s32 x, y, z;
 
     rec[0xAD] = rec[0xAC];
     sub[0x14] = sub[0x13];
@@ -244,12 +240,12 @@ void func_800150E0(u8 *rec, u8 *sub) {
         *(s32 *)(rec + 0x1C) += *(s16 *)(rec + 0x44) << 12;
         *(s32 *)(rec + 0x20) += *(s16 *)(rec + 0x46) << 12;
         *(s32 *)(rec + 0x24) += *(s16 *)(rec + 0x48) << 12;
-        ax = *(s16 *)(rec + 0x1E);
-        ay = *(s16 *)(rec + 0x22);
-        az = *(s16 *)(rec + 0x26);
-        *(s16 *)(rec + 0x14) = ax;
-        *(s16 *)(rec + 0x16) = ay;
-        *(s16 *)(rec + 0x18) = az;
+        x = *(s16 *)(rec + 0x1E); /* PS1-layout */
+        y = *(s16 *)(rec + 0x22); /* PS1-layout */
+        z = *(s16 *)(rec + 0x26); /* PS1-layout */
+        *(s16 *)(rec + 0x14) = x; /* PS1-layout */
+        *(s16 *)(rec + 0x16) = y; /* PS1-layout */
+        *(s16 *)(rec + 0x18) = z; /* PS1-layout */
     } else {
         func_8002FEA4(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
     }

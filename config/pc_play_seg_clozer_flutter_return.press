@@ -9,6 +9,7 @@
 # surface?", "Yes" (CROSS): area 12, the Flutter's corridor (12000); to area 12 door 2 and CIRCLE: area 11 (12300); to
 # (-113,221), then pcplay37's Roll talk (CIRCLE, CROSS, RIGHT, DOWN, DOWN, CROSS; seg_clozer_air_battle's presses + 7120): stage 22
 # (12686), stage 23 / area 3, the air battle (13747). End 14000: stage 23 / area 3, HP 80, chapter 7.
+# Inherited forges: card-clozer-chained-gen-boss-join (stage, entry, pos); card-forest-entrance (equipment)
 pass:9000 DOWN,6
 pass:9006 DOWN,6
 pass:9012 DOWN,6

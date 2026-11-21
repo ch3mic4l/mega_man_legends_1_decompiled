@@ -4,7 +4,7 @@
 
 m7-retry10c r1 (decomp lane) retried the FUNCTIONALs of main `game_80064060.c`, `game_800358F0.c` and `game_8003450C.c`, and
 st15 `func_801003A0` with an honest f38 read. Figures are `tools/diff.py FUNC --nonmatching`. Two functions matched,
-`func_80067B7C` and its twin `func_800679B8` (the h:mm:ss clocks). Each reuses one digit local, as plain C. In 800679B8 each digit's
+`func_80067B7C` and its twin `Game_format_play_time` (the h:mm:ss clocks). Each reuses one digit local, as plain C. In 800679B8 each digit's
 glyph store comes before its digit store (11-01 store-order ruling: independent stores, no read or call between them). The rest
 stay as they were.
 

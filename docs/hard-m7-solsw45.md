@@ -61,7 +61,7 @@ No fixture or declaration was altered. Entries with a historic device remain FUN
 | `func_8011CEB4` (st06) | 21 / 780 / 304:308 B | Callee copies eight bytes. Six-byte probes are invalid, complete-copy/pad-value probes already logged. `hard-m7-stagefam2.md`, `hard-m7-stageasm6.md`, prior Sol swarm 22. |
 | `func_800D8D08` (shl_0d) | 45 / 443 / 768:776 B | Register rotation and hazard nops; goto/while, offset type, reversed clears and real segment-view forms already tried in prior Sol swarm 14. |
 | `func_80103438` (st06) | 47 / 950 / 708:728 B | Closer mixed player views are a device; `hard-m7-stagesingle1.md`, `hard-m7-retry2a.md`, prior Sol swarm 17. |
-| `func_80047EC8` (main) | 79 / 3785 / 924:928 B | Complete radial-record, loop widths and arithmetic reassociations already logged; trig/primitive allocation remains. `hard-m7-mainretry5.md`, `hard-m7-maintwentieth1.md`, prior Sol swarm 19. |
+| `Effect_draw_radial_lines` (main) | 79 / 3785 / 924:928 B | Complete radial-record, loop widths and arithmetic reassociations already logged; trig/primitive allocation remains. `hard-m7-mainretry5.md`, `hard-m7-maintwentieth1.md`, prior Sol swarm 19. |
 | `func_800477A0` (main) | 88 / 3270, 1064 B | Complete motion/matrix and per-case forms already logged; branch/register choices remain. `hard-m7-mainbig5.md`, `hard-m7-stageasm48.md`, prior Sol swarm 19. |
 | `func_80047354` (main) | 153 / 9548 / 768:848 B | Mode-specific stores and duplicated switch arms already tried; tail merging remains. `hard-m7-mainretry5.md`, `hard-m7-maintwentieth1.md`, prior Sol swarm 19. |
 

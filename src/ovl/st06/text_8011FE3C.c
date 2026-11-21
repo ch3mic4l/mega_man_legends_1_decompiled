@@ -419,7 +419,7 @@ void func_80120A0C(StgRec *rec) {
 }
 
 /* The pair at +0xAC = the pair at +0x14; RotMatrixYXZ(rot at +0x54, matrix at +0x8C); ScaleMatrix(matrix, scale_val on each axis). */
-void func_80120A2C(StgFx *fx_rec, s16 scale_val) {
+void Stg_fx_matrix_build(StgFx *fx_rec, s16 scale_val) {
     VECTOR scale;
     MATRIX *mtx;
 
@@ -435,7 +435,7 @@ void func_80120A2C(StgFx *fx_rec, s16 scale_val) {
 extern s16 D_8012B91C[];
 extern s16 D_8012B91E[];
 
-/* Switch on f08. Case 0: clears f0C, f0D, the word at +0x64, f54, f58, f70, the word at +0x74; fB4 = 0x808080; f00 |= 6; func_80120A2C(r, 0x200); f02 = 4, f03 = 8, func_8002F9C4(r, r + 3), f02 = 0x29, f08 += 1. Case 1: while f0D is 0 compares pos.z (f56 == 0x800) or pos.x (f56 == 0x400) with D_8012B91C[f0C * 2] and sets f0D = 8 on reaching it; when f0D is then 8: if D_8012B91E[f0C * 2] is 0, func_800318D8(r) and return, else f0C += 1. While f0D is nonzero: f56 += D_8012B91E[(f0C - 1) * 2], f0D -= 1. Then func_8002FEA4(r, f44, 0, 0), pos.y = func_80048E6C(r), f20 = pos.y << 16, func_80120A2C(r, 0x200). */
+/* Switch on f08. Case 0: clears f0C, f0D, the word at +0x64, f54, f58, f70, the word at +0x74; fB4 = 0x808080; f00 |= 6; Stg_fx_matrix_build(r, 0x200); f02 = 4, f03 = 8, func_8002F9C4(r, r + 3), f02 = 0x29, f08 += 1. Case 1: while f0D is 0 compares pos.z (f56 == 0x800) or pos.x (f56 == 0x400) with D_8012B91C[f0C * 2] and sets f0D = 8 on reaching it; when f0D is then 8: if D_8012B91E[f0C * 2] is 0, func_800318D8(r) and return, else f0C += 1. While f0D is nonzero: f56 += D_8012B91E[(f0C - 1) * 2], f0D -= 1. Then func_8002FEA4(r, f44, 0, 0), pos.y = func_80048E6C(r), f20 = pos.y << 16, Stg_fx_matrix_build(r, 0x200). */
 void func_80120AAC(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
 
@@ -451,7 +451,7 @@ void func_80120AAC(ObjHdr *h) {
         STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
         r->fB4 = 0x808080;
         r->f00 |= 6;
-        func_80120A2C((StgFx *)r, 0x200);
+        Stg_fx_matrix_build((StgFx *)r, 0x200);
         r->f02 = 4;
         r->f03 = 8;
         func_8002F9C4((u8 *)r, (u8 *)r + 3); /* PS1-layout: the byte pair at 0x03 */
@@ -485,7 +485,7 @@ void func_80120AAC(ObjHdr *h) {
         func_8002FEA4((u8 *)r, r->f44, 0, 0);
         r->pos.y = func_80048E6C((u8 *)r);
         r->f20 = (u32)r->pos.y << 16;
-        func_80120A2C((StgFx *)r, 0x200);
+        Stg_fx_matrix_build((StgFx *)r, 0x200);
         return;
     }
 }

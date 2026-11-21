@@ -104,7 +104,7 @@ exceptions:
     reason: >-
       bytes of the gp window, declared as unsized arrays in the -G32 units (absolute lui addressing); the -G0 block game_80063058.c (the debug-menu
       cursor steps, D1 amendment 2026-10-28) needs the plain scalar, whose every access is its own lui/lb|sb: at -G0 the [] form keeps one address
-      register across the compare and the store (func_80063058 18 lines differ, func_80063334 45, func_80063604 29, func_800638D8 35)
+      register across the compare and the store (Dbg_menu_step_normal_weapon 18 lines differ, Dbg_menu_step_headgear 45, Dbg_menu_step_pad_layout 29, func_800638D8 35)
   - globals: [D_800C1B10]
     files:
       - src/main/game_80063BA8.c
@@ -144,6 +144,6 @@ exceptions:
       - src/main/game_80037534.c
     reason: >-
       the stage 5 / stage 6 timer set-up request bytes (Game_work +0x64 / +0x65), two u8 objects (user ruling 2026-11-10, question 34; scene.h):
-      the -G0 unit game_8003B5B4.c (func_8003B5B4, D1 amendment 2026-10-18, eighth) matches only with the u8 scalars, whose every access is its own
+      the -G0 unit game_8003B5B4.c (Stage_choice_setup, D1 amendment 2026-10-18, eighth) matches only with the u8 scalars, whose every access is its own
       lui (the [] form keeps the address in v1: 13 lines differ); the -G32 units game_80064060.c (func_80065AA8) and game_80037534.c need the
       unsized form for absolute addressing (the scalar is $gp-relative: 12 lines differ, 860 vs 864 B, and the link fails on R_MIPS_GPREL16)

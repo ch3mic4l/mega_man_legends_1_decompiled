@@ -84,7 +84,7 @@ void func_801006B8(void) {
 }
 
 /* When Sce_flag_test(0x1FF) is 0, calls D_80122650[D_800C1B61[0]](&D_800989F8). When it is nonzero, calls the handler D_80122610[D_800C1B62[0]][D_800C1B61[0]](&D_800989F8). */
-void func_80100764(void) {
+void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FFU) == 0) {
         PS1_FN(TitleFnR, D_80122650[D_800C1B61[0]])(&D_800989F8);
     }
@@ -405,8 +405,8 @@ s32 func_80101084(TitleCtl *ctl) {
     return 0;
 }
 
-/* func_8001DA8C(0x1FF), returns 0. */
-s32 func_801010C4(TitleCtl *ctl) {
+/* An area handler (TitleCtl): sets scene flag 0x1FF (func_8001DA8C), which switches Stg_area_handler_run to its second table, and returns 0. */
+s32 Stg_flag_1FF_set(TitleCtl *ctl) {
     func_8001DA8C(0x1FF);
     return 0;
 }

@@ -58,7 +58,7 @@ Main uses -G32 except `game_80063058.c` at its configured -G0; overlays use -G0.
 | st0e `func_8010645C` | 0 / 0 | Held +0xCC pointer accesses only fEC. `stagefam2`, `devsweep2`, prior `solsw11`. |
 | st0e `func_80106898` | 2 / 210 | +0xD6 is still one distinct field, read twice; no new D7 exemption. `devsweep2`, `stagerule1`, prior `solsw11`. |
 | st0a `func_801029CC` | 3 / 15 | Display drift plus one-field tail hold; loads-only clarification does not cover it. `stagefam3`, `retry2a`, prior `solsw17`. |
-| main `func_80063334` | 4 / 275 | Named const/nonconst hold-mode scopes already tried in `retry11a`; no repeat of the dead counter/device. Prior `solsw4`/`solsw22`. |
+| main `Dbg_menu_step_headgear` | 4 / 275 | Named const/nonconst hold-mode scopes already tried in `retry11a`; no repeat of the dead counter/device. Prior `solsw4`/`solsw22`. |
 | st05 `func_8010A9EC` | 6 / 280; 640/644 | Argument setup around dependent shadow copy/y adjustment. Real typed shadow already tried. `stagefam3`, prior `solsw5`. |
 | st0a `Stg_actor_shadow_step` | 7 / 285; 640/644 | Same 644 B shadow family; no dependent-store reorder or empty reload block. `retry2a`, `stagefam3`, prior `solsw17`. |
 | main `func_8001DD88` | 15 / 1275 | Absolute stream addressing versus configured -G32, plus alias-sensitive stores; no D1 setting or private alias change. `mainrule1`, `retry4a`, prior `solsw17`. |

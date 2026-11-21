@@ -182,7 +182,7 @@ typedef s32 TitleFnR(TitleCtl *);
 
 /* When Sce_flag_test(0x1FF) is zero, calls the handler D_80115124[D_800C1B61[0]] with D_800989F8. When it is non-zero (re-tested after the first call), calls handler
  * D_800C1B61[0] of the table that D_801150E4[D_800C1B62[0]] points to, with D_800989F8. */
-void func_8010089C(void) {
+void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FF) == 0) {
         PS1_FN(TitleFnR, D_80115124[D_800C1B61[0]])(&D_800989F8);
     }
@@ -749,8 +749,8 @@ s32 func_801018B0(TitleCtl *h) {
     return 0;
 }
 
-/* func_8001DA8C(0x1FF); returns 0. */
-s32 func_801018F8(TitleCtl *h) {
+/* An area handler (TitleCtl): sets scene flag 0x1FF (func_8001DA8C), which switches Stg_area_handler_run to its second table, and returns 0. */
+s32 Stg_flag_1FF_set(TitleCtl *h) {
     func_8001DA8C(0x1FF);
     return 0;
 }
