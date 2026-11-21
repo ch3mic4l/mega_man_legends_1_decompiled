@@ -404,7 +404,7 @@ void func_80101330(StgRec *);
 void func_8001D854(u8);
 void func_80053AA4(s32);
 s32 Camera_move_end_scene_restore(void);
-void func_80039C54(VECTOR *, s32, s32, s32);
+void Camera_set_move_start(VECTOR *, s32, s32, s32);
 
 /* Advance title setup through player creation, CD completion and scene gates.
  * The final state places the player, restores the camera and frees owned
@@ -476,9 +476,9 @@ void func_80101420(StgRec *rec) {
         camera_position.vx = D_800B51C4[0];
         camera_position.vy = D_800B51C6[0] - 0x96;
         camera_position.vz = D_800B51C8[0];
-        PS1_RESIDUE(camera_position.pad); /* the fourth word is PS1 stack residue (func_80039C54 copies all 16 bytes) */
+        PS1_RESIDUE(camera_position.pad); /* the fourth word is PS1 stack residue (Camera_set_move_start copies all 16 bytes) */
         Camera_move_end_scene_restore();
-        func_80039C54(&camera_position, 0x258, ((s16)(u16)D_800B5206[0] - 0x824) & 0xFFF, 0);
+        Camera_set_move_start(&camera_position, 0x258, ((s16)(u16)D_800B5206[0] - 0x824) & 0xFFF, 0);
         rec->f00 = 0;
         if (!(rec->state & 0x10)) {
             func_8003187C(PS1_P(u8, rec->f24));

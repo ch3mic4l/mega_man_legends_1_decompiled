@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80039C54` | `Camera_set_move_start` (was `func_80039C54`) | func | st05 title setup `func_80101420` passes the starting position, distance and yaw for the player handoff. These values are the move's starting pose in `Camera_scene_step`. |
 | `main 0x8003F498` | `Actor_action_start_anim_33` (was `func_8003F498`) | func | Linked `D_80089FA4[0x11]` in `Actor_action_step`. Requests animation 0x33 at action step 0 and advances it to 1. |
 | `main 0x8003F4E8` | `Actor_action_start_anim_34` (was `func_8003F4E8`) | func | Linked `D_80089FA4[0x12]` in `Actor_action_step`. Requests animation 0x34 at action step 0 and advances it to 1. |
 | `main 0x8003F538` | `Actor_action_start_anim_35` (was `func_8003F538`) | func | Linked `D_80089FA4[0x13]` in `Actor_action_step`. Requests animation 0x35 at action step 0 and advances it to 1. |

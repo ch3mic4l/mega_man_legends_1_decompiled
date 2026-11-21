@@ -1201,6 +1201,8 @@ void Camera_run_queued_command(void) {
 
 extern s8 D_800A395A[], D_800A395B[];
 
+/* Return the camera word used as shot pitch by the shell spawn routines.
+ * When the camera flag at +8 is clear, the shot pitch is zero. */
 /* FAKEMATCH(parked-const): the local one supplies the always-true guard on the enabled return path (refused 2026-11-04). */
 s32 func_80039B80(void) {
     s32 v;
@@ -1255,9 +1257,9 @@ extern s32 D_800A397C[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800A3980[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3984[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Copy the starting pose used for camera movement.
- * The st05 gate scene calls this to set its starting position and yaw. */
-void func_80039C54(VECTOR *position, s32 distance, s32 yaw, s32 pitch) {
+/* Copy the starting position and set the distance, yaw and pitch for
+ * the camera move. The st05 title setup calls this at player handoff. */
+void Camera_set_move_start(VECTOR *position, s32 distance, s32 yaw, s32 pitch) {
     memcpy(D_800A39C0, position, 16);
     D_800A397C[0] = distance;
     D_800A3980[0] = yaw;

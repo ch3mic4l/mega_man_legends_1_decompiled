@@ -851,3 +851,4 @@ Actor_action_start_anim_33 = 0x8003F498; // type:func
 Actor_action_start_anim_34 = 0x8003F4E8; // type:func
 Actor_action_start_anim_35 = 0x8003F538; // type:func
 Actor_action_start_anim_36 = 0x8003F588; // type:func
+Camera_set_move_start = 0x80039C54; // type:func
