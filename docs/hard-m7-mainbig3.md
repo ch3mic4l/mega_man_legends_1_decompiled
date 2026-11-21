@@ -114,7 +114,7 @@ The 133-line allocation/scheduling gap remains FUNCTIONAL; no permuter run.
 ### func_800477A0 (`src/main/game_80047318.c`, 1,064 bytes)
 
 Proposed name: `Effect_step_scale_fade`. The exact `void (u8 *)` handler is
-dispatched by `func_800476A4` through `D_8008A718`; its effect kind is unknown.
+dispatched by `Effect_scale_draw_step` through `D_8008A718`; its effect kind is unknown.
 The C consolidates the common velocity and size additions using unsigned
 halfword wrapping, then reloads signed halfwords for branch comparisons.
 It preserves six fade rules (mode 0/3/default, 1, 2, 4, 5, 6), unmasked grey

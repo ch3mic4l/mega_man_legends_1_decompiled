@@ -164,20 +164,21 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047354);
 extern u32 D_8008A718[]; /* per record byte, PS1 code address of its handler */
 extern u8 D_800986D8[];
 
-/* The draw step of a stage effect record (252 bytes): the handler for the state in byte 9 (table D_8008A718 of PS1 code addresses) runs, then func_800341BC appends one near-object record at the position +0x38
- * with half the scale +0x3E, the kind in byte 1 and the shape D_800986D8; the flag word 0x10000008 is 0x30000000 for the type 6, and the fourth argument is 0xA000 instead of 0xC000 when bit 0x40 of byte 3 is set. */
-void func_800476A4(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A718[rec[9]])(rec); /* PS1-layout */
-    if (rec[3] & 0x40) { /* PS1-layout */
-        func_800341BC(rec + 0x38 /* PS1-layout */, *(s16 *)(rec + 0x3E) /* PS1-layout */ / 2, 0, 0xA000, rec[1] /* PS1-layout */, D_800986D8, 0x10000008, 0, 0x80); /* PS1-layout */
-    } else if (rec[3] == 6) { /* PS1-layout */
-        func_800341BC(rec + 0x38 /* PS1-layout */, *(s16 *)(rec + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, rec[1] /* PS1-layout */, D_800986D8, 0x30000000, 0, 0x80); /* PS1-layout */
+/* Runs the scale effect's substate from byte +9. Queues its positioned
+ * shape at half the stored scale, selecting the flag and depth from the
+ * effect's mode byte. */
+void Effect_scale_draw_step(u8 *effect) {
+    PS1_FN(ObjFn, D_8008A718[effect[9]])(effect); /* PS1-layout */
+    if (effect[3] & 0x40) { /* PS1-layout */
+        func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xA000, effect[1] /* PS1-layout */, D_800986D8, 0x10000008, 0, 0x80); /* PS1-layout */
+    } else if (effect[3] == 6) { /* PS1-layout */
+        func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, effect[1] /* PS1-layout */, D_800986D8, 0x30000000, 0, 0x80); /* PS1-layout */
     } else {
-        func_800341BC(rec + 0x38 /* PS1-layout */, *(s16 *)(rec + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, rec[1] /* PS1-layout */, D_800986D8, 0x10000008, 0, 0x80); /* PS1-layout */
+        func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, effect[1] /* PS1-layout */, D_800986D8, 0x10000008, 0, 0x80); /* PS1-layout */
     }
 }
 
-/* Steps the effect record dispatched by func_800476A4 through D_8008A718.
+/* Steps the effect record dispatched by Effect_scale_draw_step through D_8008A718.
  * Updates scale/velocity, grey colour and state bytes, rebuilds its matrix
  * and calls RotMatrixY. Effect kind unknown. Proposed: Effect_step_scale_fade. */
 #ifdef NON_MATCHING
@@ -326,9 +327,10 @@ void func_80047BD0(void) {
 
 void func_80031988(u8 *rec);
 
-/* Handler that frees its record: calls func_80031988 (returns the record to its 0x48-byte pool). */
-void func_80047BD8(u8 *rec) {
-    func_80031988(rec);
+/* Releases effect kind 0x88 during phase 2.
+ * Returns its 0x48-byte record to the pool. */
+void Effect_scale_release(u8 *effect) {
+    func_80031988(effect);
 }
 
 /* The distance between two points of three halfwords each: SquareRoot0 of the sum of the squared differences. */

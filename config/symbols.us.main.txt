@@ -435,3 +435,5 @@ Scene_door_phase0 = 0x80048620; // type:func
 Start_load_bar_targets = 0x80061840; // type:func
 Actor_mode_step = 0x8003C418; // type:func
 Actor_mode_init = 0x8003C7B0; // type:func
+Effect_scale_draw_step = 0x800476A4; // type:func
+Effect_scale_release = 0x80047BD8; // type:func
