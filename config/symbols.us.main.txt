@@ -399,3 +399,4 @@ Save_slots_init = 0x80067884; // type:func
 Card_show_no_space_step = 0x80066E48; // type:func
 Card_show_unavailable_step = 0x80066D60; // type:func
 Card_show_no_saves_step = 0x8006779C; // type:func
+Sound_voice_start = 0x8001A744; // type:func

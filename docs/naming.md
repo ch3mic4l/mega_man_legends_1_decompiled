@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8001A744` | `Sound_voice_start` (was `func_8001A744`) | func | Sound_command_start_voices calls it for each eligible voice. Sets volume and tone attributes, records priority and calls SpuSetKeyOnWithAttr. |
 | `0x80066D60` | `Card_show_unavailable_step` (was `func_80066D60`) | func | D_8008FD20 slot 2, entered on a missing card from Card_probe or the card file operations. Displays the D_8008CB04 message for the current card. |
 | `0x8006779C` | `Card_show_no_saves_step` (was `func_8006779C`) | func | D_8008FD20 slot 6, selected for the load screen after five missing-file results. Displays the D_8008CAD8 message for the current card. |
 | `0x80066E48` | `Card_show_no_space_step` (was `func_80066E48`) | func | Slot 3 of D_8008FD20. Card_slot_save_load selects it for Card_file_write result 2. The slot scan selects it if all five reads return 2, which Card_file_read uses for a missing file without enough free blocks. |

@@ -1802,23 +1802,22 @@ void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist);
 extern s16 D_800C1CF0[];
 extern u8 Sound_voice_priority[];
 
-/* Starts a sound voice: the voice number is the low 5 bits of cmd's byte 3; the volumes come from Sound_calc_volume, the pitch from
- * func_8001A6DC, the sample address from VAB `vab` and the tone number at tone[0x16], the envelope from tone[0x10]/[0x12]; the voice's priority
- * (low nibble of cmd's byte 2) is noted in Sound_voice_priority. tone is the 0x18-byte tone record. */
-void func_8001A744(u16 vab, u8 *cmd, u8 *tone, u8 *sreq) {
-    VoiceAttr attr;
+/* Keys on the voice selected by the command. Sets volume, pitch, sample
+ * address and envelope from the source and tone, then stores the voice's priority. */
+void Sound_voice_start(u16 vab, u8 *cmd, u8 *tone, u8 *request) {
+    VoiceAttr attributes;
     s32 voice = cmd[3] & 0x1F; /* PS1-layout */
 
-    Sound_calc_volume(sreq, tone[2], &attr.left, &attr.right, D_800C1CF0[voice]); /* PS1-layout */
-    attr.voice = 1 << voice;
-    attr.mask = 0x60093;
-    attr.addr = SsUtGetVagAddr((s16)vab, *(s16 *)(tone + 0x16)); /* PS1-layout */
+    Sound_calc_volume(request, tone[2], &attributes.left, &attributes.right, D_800C1CF0[voice]); /* PS1-layout */
+    attributes.voice = 1 << voice;
+    attributes.mask = 0x60093;
+    attributes.addr = SsUtGetVagAddr((s16)vab, *(s16 *)(tone + 0x16)); /* PS1-layout */
     /* PS1-layout */
-    attr.pitch = func_8001A6DC(tone[6] - tone[4], tone[5]);
-    attr.adsr1 = *(u16 *)(tone + 0x10); /* PS1-layout */
-    attr.adsr2 = *(u16 *)(tone + 0x12); /* PS1-layout */
+    attributes.pitch = func_8001A6DC(tone[6] - tone[4], tone[5]);
+    attributes.adsr1 = *(u16 *)(tone + 0x10); /* PS1-layout */
+    attributes.adsr2 = *(u16 *)(tone + 0x12); /* PS1-layout */
     Sound_voice_priority[voice] = cmd[2] & 0xF; /* PS1-layout */
-    SpuSetKeyOnWithAttr(&attr);
+    SpuSetKeyOnWithAttr(&attributes);
 }
 
 s32 SpuGetKeyStatus(s32 voice_bit);
@@ -1862,14 +1861,14 @@ s32 func_8001A834(u8 *cmd, u8 *arg0);
 /* Sound_command_start_voices: the handler of queued sound commands of kind 2 (entry 2 of D_80082C64, run by the per-frame sound step).
  * Reads the command's table record (D_8008241C[halfword at +2]): bank slot (func_8001A1FC of byte 0, mask 0x3F), tone block (bytes 1..2),
  * first voice (byte 3, mask 0x1F) and further voices (mask 0x60). Each voice below 24 that func_8001A834 accepts is started by
- * func_8001A744 on the next 0x20-byte tone record of the bank. */
+ * Sound_voice_start on the next 0x20-byte tone record of the bank. */
 void Sound_command_start_voices(u8 *sreq) {
     u8 *cmd = D_8008241C + *(s16 *)(sreq + 2) * 4; /* PS1-layout */
     s32 slot = func_8001A1FC(cmd[0] & 0x3F);
     u8 *tone;
     u16 voice; /* a halfword counter: the asm masks it with andi 0xffff at the 0x18 test */
     s32 extra;
-    u16 vab; /* func_8001A744 takes the bank id as u16 (s32/u32 here: 1 differing line, formlint) */
+    u16 vab; /* Sound_voice_start takes the bank id as u16 (s32/u32 here: 1 differing line, formlint) */
 
     if (slot == -1) {
         return;
@@ -1883,7 +1882,7 @@ void Sound_command_start_voices(u8 *sreq) {
             break;
         }
         if (func_8001A834(cmd, sreq) != 0) {
-            func_8001A744(vab, cmd, tone, sreq);
+            Sound_voice_start(vab, cmd, tone, sreq);
         }
     }
 }
