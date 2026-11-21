@@ -1046,6 +1046,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle4 r1: st00 `text_801053B8.c`, largest eligible single-copy MATCHING/FAKEMATCH functions | in progress |
 | farmhits (lane1) | m7-stgsingle4 r1: st00 `text_801010C4.c`, single-copy scene handlers | in progress |
 | farmhits (lane1) | m7-stgsingle4 r1: st01 `text.c`, single-copy title handlers | in progress |
+| farmhits (lane1) | m7-stgsingle4 r1: st02 `text_80103D8C.c`, single-copy glow renderer and update callback | in progress |
 
 ## Coordination point: `game_80037534.c`
 
