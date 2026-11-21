@@ -112,3 +112,5 @@ St17_step_type_1A_effect_group_setup = 0x80104F98; // type:func
 St17_place_player_for_entry_mode_2 = 0x80115274; // type:func
 St17_place_player_for_entry_mode_3 = 0x801153D0; // type:func
 St17_step_actor_axis_motion = 0x80100978; // type:func
+St17_step_timeline_cue_00_signal_links = 0x80118310; // type:func
+St17_step_timeline_cue_02_player_scripts = 0x801184CC; // type:func

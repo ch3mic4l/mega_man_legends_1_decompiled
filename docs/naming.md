@@ -5073,3 +5073,5 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st17 0x80115274` | `St17_place_player_for_entry_mode_2` | func | Behaviour (m7-stgsingle10 r1). func_80114DD0 selects D_8011C630[1] when the entry selector is 2. |
 | `st17 0x801153D0` | `St17_place_player_for_entry_mode_3` | func | Behaviour (m7-stgsingle10 r1). func_80114DD0 selects D_8011C630[2] when the entry selector is 3. |
 | `st17 0x80100978` | `St17_step_actor_axis_motion` | func | Behaviour (m7-stgsingle10 r1). D_8011AEE4[0], reached through D_8011A74C[9] and the func_8010093C dispatcher. |
+| `st17 0x80118310` | `St17_step_timeline_cue_00_signal_links` | func | Behaviour (m7-stgsingle10 r1). D_80121F08 cue 00, callback at 0x80121F0C. |
+| `st17 0x801184CC` | `St17_step_timeline_cue_02_player_scripts` | func | Behaviour (m7-stgsingle10 r1). D_80121F08 cue 02, callback at 0x80121F1C. |
