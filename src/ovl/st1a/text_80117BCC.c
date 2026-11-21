@@ -742,7 +742,7 @@ void func_80119114(StgRec *rec, void *cursors) {
 extern u32 D_80132DA0[];
 extern s16 D_800B521E;
 /* The head of the sub-record at 0x440 (PS1-layout): `flags.w` is the packed view of the flags halfword (+0x440) and the random
- * halfword (+0x442, `s->f02 = rand()` in func_80119714), read whole; `flags.h` is the flags halfword written alone. Word +0x18. */
+ * halfword (+0x442, `s->f02 = rand()` in Stg_foe_step_combat_actor), read whole; `flags.h` is the flags halfword written alone. Word +0x18. */
 typedef struct {
     union {
         u32 w;
@@ -780,7 +780,7 @@ void func_8011925C(ObjHdr *h) {
 
 extern s32 D_80139738[5];
 
-/* The sub-record at 0x440 of the record as func_80119320 initialises it (PS1-layout: offsets from 0x440 in the comments). */
+/* The sub-record at 0x440 of the record as Stg_foe_init_combat_actor initialises it (PS1-layout: offsets from 0x440 in the comments). */
 typedef struct {
     u16 f00;         /* 0x00 */
     u8 pad02[0x2];
@@ -825,7 +825,7 @@ typedef struct {
 } StgFoeEff;
 PS1_LAYOUT(StgFoeEff, 0xE);
 
-void func_80119714(StgRec *arg0);
+void Stg_foe_step_combat_actor(StgRec *arg0);
 
 /* Sets the colour halfword (the pad of the 16 vectors from 0x180) of a foe record to c. */
 static inline void Foe_set_tint(StgRec *rec, u16 c) {
@@ -836,150 +836,138 @@ static inline void Foe_set_tint(StgRec *rec, u16 c) {
     }
 }
 
-/* Set-up of a foe record: f00 mask 0x02, the model (func_8002F9C4) and scale, the grey tint 0x4210 on the 16 vectors from 0x180, and
- * clears of the record and its block at +0x440. Takes four effect objects (func_80031518) into the block, hit points from byte 8 of
- * D_8009884C[f02] (<< 7) into f6E/fB0/fB2 and their 90/60/40/10 % thresholds into D_80139738 (block f74); sets f08 = 1, then calls
- * func_800322A8, Hud_row_take and func_80119714. The caller is not in C yet; the foe kind is unknown, so the name stays. */
-void func_80119320(StgRec *rec) {
-    StgFoeInit *blk = (StgFoeInit *)((u8 *)rec + 0x440); /* PS1-layout */
+/* Initialize the foe's model and tint, allocate its four effects, * set its HP thresholds, and register the HUD row before its first update. */
+void Stg_foe_init_combat_actor(StgRec *foe) {
+    StgFoeInit *combat = (StgFoeInit *)((u8 *)foe + 0x440); /* PS1-layout */
     u8 *effect;
     s32 hit_points;
 
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
-    rec->f15E = 0; /* the original clears f15E again after the pair store (without it: ten listing lines differ, 4 bytes shorter) */
-    Foe_set_tint(rec, 0x4210);
-    rec->f54 = 0;
-    rec->f58 = 0;
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
-    blk->f00 = 0x26;
-    blk->f04 = 0;
-    blk->f08 = 0;
-    blk->f18 = 0;
-    blk->f1C = 0;
-    func_80036478((u8 *)blk + 0x28 /* PS1-layout */, 0, -0x60);
-    blk->fC = 0;
-    blk->f52 = 0;
-    blk->f53 = 0;
-    blk->f54 = 0;
-    blk->f70 = 0;
-    blk->f72 = 0;
-    blk->f73 = 0;
-    blk->f7A = -1;
-    blk->f78 = 0;
-    blk->f7E = 0;
-    blk->f7C = 0;
-    blk->f7D = 0;
-    blk->f7F = 0;
+    foe->f00 |= 2;
+    func_8002F9C4((u8 *)foe, NULL);
+    foe->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(foe, 0x200, 0);
+    foe->f15E = 0; /* the original clears f15E again after the pair store (without it: ten listing lines differ, 4 bytes shorter) */
+    Foe_set_tint(foe, 0x4210);
+    foe->f54 = 0;
+    foe->f58 = 0;
+    STG_SET_HALF_PAIR(foe->f64, foe->f66, 0, 0);
+    STG_SET_HALF_PAIR(foe->f44, foe->f46, 0, 0);
+    STG_SET_HALF_PAIR(foe->f48, foe->f4A, 0, 0);
+    combat->f00 = 0x26;
+    combat->f04 = 0;
+    combat->f08 = 0;
+    combat->f18 = 0;
+    combat->f1C = 0;
+    func_80036478((u8 *)combat + 0x28 /* PS1-layout */, 0, -0x60);
+    combat->fC = 0;
+    combat->f52 = 0;
+    combat->f53 = 0;
+    combat->f54 = 0;
+    combat->f70 = 0;
+    combat->f72 = 0;
+    combat->f73 = 0;
+    combat->f7A = -1;
+    combat->f78 = 0;
+    combat->f7E = 0;
+    combat->f7C = 0;
+    combat->f7D = 0;
+    combat->f7F = 0;
     effect = func_80031518();
-    blk->f58 = PS1_A(effect);
+    combat->f58 = PS1_A(effect);
     if (effect != NULL) {
         *effect = 1;
-        /* blk->f58 read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
-        PS1_P(StgFoeEff, blk->f58)->f02 = 0x34;
-        PS1_P(StgFoeEff, blk->f58)->fC = rec->f01;
-        PS1_P(StgFoeEff, blk->f58)->fD = 5;
-        *(s8 *)((u8 *)rec + 0x10F) = -1; /* PS1-layout */
-        PS1_P(StgFoeEff, blk->f58)->f06 |= 0x20;
+        /* combat->f58 read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
+        PS1_P(StgFoeEff, combat->f58)->f02 = 0x34;
+        PS1_P(StgFoeEff, combat->f58)->fC = foe->f01;
+        PS1_P(StgFoeEff, combat->f58)->fD = 5;
+        *(s8 *)((u8 *)foe + 0x10F) = -1; /* PS1-layout */
+        PS1_P(StgFoeEff, combat->f58)->f06 |= 0x20;
     }
     effect = func_80031518();
-    blk->f5C = PS1_A(effect);
+    combat->f5C = PS1_A(effect);
     if (effect != NULL) {
         *effect = 1;
-        /* blk->f5C read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
-        PS1_P(StgFoeEff, blk->f5C)->f02 = 0x34;
-        PS1_P(StgFoeEff, blk->f5C)->fC = rec->f01;
-        PS1_P(StgFoeEff, blk->f5C)->fD = 0xA;
-        *(s8 *)((u8 *)rec + 0x123) = -1; /* PS1-layout */
-        PS1_P(StgFoeEff, blk->f5C)->f06 |= 0x20;
+        /* combat->f5C read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
+        PS1_P(StgFoeEff, combat->f5C)->f02 = 0x34;
+        PS1_P(StgFoeEff, combat->f5C)->fC = foe->f01;
+        PS1_P(StgFoeEff, combat->f5C)->fD = 0xA;
+        *(s8 *)((u8 *)foe + 0x123) = -1; /* PS1-layout */
+        PS1_P(StgFoeEff, combat->f5C)->f06 |= 0x20;
     }
     effect = func_80031518();
-    blk->f60 = PS1_A(effect);
+    combat->f60 = PS1_A(effect);
     if (effect != NULL) {
         *effect = 1;
-        /* blk->f60 read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
-        PS1_P(StgFoeEff, blk->f60)->f02 = 0x34;
-        PS1_P(StgFoeEff, blk->f60)->fC = rec->f01;
-        PS1_P(StgFoeEff, blk->f60)->fD = 6;
-        *(s8 *)((u8 *)rec + 0x113) = -1; /* PS1-layout */
-        PS1_P(StgFoeEff, blk->f60)->f06 |= 0x20;
+        /* combat->f60 read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
+        PS1_P(StgFoeEff, combat->f60)->f02 = 0x34;
+        PS1_P(StgFoeEff, combat->f60)->fC = foe->f01;
+        PS1_P(StgFoeEff, combat->f60)->fD = 6;
+        *(s8 *)((u8 *)foe + 0x113) = -1; /* PS1-layout */
+        PS1_P(StgFoeEff, combat->f60)->f06 |= 0x20;
     }
     effect = func_80031518();
-    blk->f64 = PS1_A(effect);
+    combat->f64 = PS1_A(effect);
     if (effect != NULL) {
         *effect = 1;
-        /* blk->f64 read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
-        PS1_P(StgFoeEff, blk->f64)->f02 = 0x34;
-        PS1_P(StgFoeEff, blk->f64)->fC = rec->f01;
-        PS1_P(StgFoeEff, blk->f64)->fD = 0xB;
-        *(s8 *)((u8 *)rec + 0x127) = -1; /* PS1-layout */
-        PS1_P(StgFoeEff, blk->f64)->f06 |= 0x20;
+        /* combat->f64 read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
+        PS1_P(StgFoeEff, combat->f64)->f02 = 0x34;
+        PS1_P(StgFoeEff, combat->f64)->fC = foe->f01;
+        PS1_P(StgFoeEff, combat->f64)->fD = 0xB;
+        *(s8 *)((u8 *)foe + 0x127) = -1; /* PS1-layout */
+        PS1_P(StgFoeEff, combat->f64)->f06 |= 0x20;
     }
-    hit_points = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8] << 7; /* PS1-layout: entry of the table, byte +8 */
-    rec->f6E = hit_points;
-    rec->f78 = 0;
-    rec->f10 = 0;
-    rec->fB0 = hit_points;
-    rec->fB2 = hit_points;
-    /* rec->f6E read again for each threshold: cached in a local, 75 differing lines (1012 -> 884 B) */
-    D_80139738[0] = rec->f6E / 10 * 9;
-    D_80139738[1] = rec->f6E / 10 * 6;
-    D_80139738[2] = rec->f6E / 10 * 4;
-    D_80139738[3] = rec->f6E / 10;
+    hit_points = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + foe->f02 * 4))[8] << 7; /* PS1-layout: entry of the table, byte +8 */
+    foe->f6E = hit_points;
+    foe->f78 = 0;
+    foe->f10 = 0;
+    foe->fB0 = hit_points;
+    foe->fB2 = hit_points;
+    /* foe->f6E read again for each threshold: cached in a local, 75 differing lines (1012 -> 884 B) */
+    D_80139738[0] = foe->f6E / 10 * 9;
+    D_80139738[1] = foe->f6E / 10 * 6;
+    D_80139738[2] = foe->f6E / 10 * 4;
+    D_80139738[3] = foe->f6E / 10;
     D_80139738[4] = -1;
-    blk->f74 = PS1_A(D_80139738);
-    rec->f08 = 1;
-    rec->f09 = 0;
-    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-    func_800322A8((u8 *)rec, 0, 0);
-    Hud_row_take((u8 *)rec, 0, 0, 0x81, 0x805058);
-    func_80119714(rec);
+    combat->f74 = PS1_A(D_80139738);
+    foe->f08 = 1;
+    foe->f09 = 0;
+    STG_SET_BYTE_PAIR(foe->state, foe->f0B, 0, 0);
+    func_800322A8((u8 *)foe, 0, 0);
+    Hud_row_take((u8 *)foe, 0, 0, 0x81, 0x805058);
+    Stg_foe_step_combat_actor(foe);
 }
 
-/* Per-tick update of a foe record: copies fAC to fAD and pos/fix/rot to pos2/fix2/rot2, sets the pad halfwords of the 16 vectors from 0x180
- * to 0x4210, stores rand() in f02 of the block at +0x440, calls func_8005D4C0, calls func_8011C260 when bit 2 of the block's f00 is set and
- * runs the handler D_80132DAC[f09]. It then sets the record's f78 from D_80132DE4[block f53] and the block's fC to func_8004B414 when that
- * f78 is nonzero, else to 0. When bit 0 of the block's f00 is set it updates f09 according to its current value (calling func_8011C080 or
- * setting 7 depending on the life f6E), zeroes the state/f0B halfword and clears the bit. It decrements the block's fA and f78 while they
- * are nonzero (f7A = -1 when f78 is 0). When bit 5 of the block's f00 is set it calls func_800322A8(rec, fAC, 0) if fAC differs from fAD,
- * else func_80032488(rec); when the bit is clear it calls func_80033A28 and func_8003346C. It sets f44/f46/f48 to 16 times the change of
- * pos.x/y/z since pos2, calls func_8002C8CC when bit 1 of f00 is set and the first pad halfword is 0x4210, and, when bit 0 of f00 and bit 1
- * of the block's f00 are set, rotates a vector (0, +-0x200, 0) by the matrix at +0x240 and calls func_800341BC with the first pad vector
- * plus the result. */
-void func_80119714(StgRec *rec) {
-    StgFoeSub *s = (StgFoeSub *)((u8 *)rec + 0x440); /* PS1-layout */
+/* Update the foe once per tick. Dispatch its attack, consume hit flags * and advance its movement, animation and attached effects. */
+void Stg_foe_step_combat_actor(StgRec *foe) {
+    StgFoeSub *combat = (StgFoeSub *)((u8 *)foe + 0x440); /* PS1-layout */
     s32 entry;
     u8 anim; /* matching: u8, the type of fAC (u32 or s32 changes 2 lines) */
 
-    rec->fAD = rec->fAC;
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    Foe_set_tint(rec, 0x4210);
-    s->f02 = rand();
+    foe->fAD = foe->fAC;
+    ((StgMove *)foe)->pos2 = ((StgMove *)foe)->pos;
+    ((StgMove *)foe)->fix2 = ((StgMove *)foe)->fix;
+    ((StgMove *)foe)->rot2 = ((StgMove *)foe)->rot;
+    Foe_set_tint(foe, 0x4210);
+    combat->f02 = rand();
     func_8005D4C0();
-    rec->f0E &= 0xF8;
-    rec->f0F &= 0x11;
-    if (s->f00 & 4) {
-        func_8011C260(rec);
+    foe->f0E &= 0xF8;
+    foe->f0F &= 0x11;
+    if (combat->f00 & 4) {
+        func_8011C260(foe);
     }
-    PS1_FN(StgFn, D_80132DAC[rec->f09])(rec);
-    entry = D_80132DE4[s->f53];
-    rec->f78 = entry;
+    PS1_FN(StgFn, D_80132DAC[foe->f09])(foe);
+    entry = D_80132DE4[combat->f53];
+    foe->f78 = entry;
     if (entry != 0) {
-        s->fC = func_8004B414((u8 *)rec);
+        combat->fC = func_8004B414((u8 *)foe);
     } else {
-        s->fC = 0;
+        combat->fC = 0;
     }
-    if (s->f00 & 1) {
-        switch (rec->f09) {
+    if (combat->f00 & 1) {
+        switch (foe->f09) {
         case 5:
             /* rec->f6E read again in each test: cached in a local, 40 differing lines (996 -> 1004 B) */
-            if (rec->f6E > 0 && --s->f70 != 0) {
+            if (foe->f6E > 0 && --combat->f70 != 0) {
                 break;
             }
             /* fallthrough */
@@ -988,61 +976,61 @@ void func_80119714(StgRec *rec) {
         case 3:
         case 4:
         case 6:
-            if (rec->f6E > 0) {
-                func_8011C080(rec);
+            if (foe->f6E > 0) {
+                func_8011C080(foe);
             } else {
-                rec->f09 = 7;
+                foe->f09 = 7;
             }
             break;
         case 1:
-            rec->f09 = 2;
+            foe->f09 = 2;
             break;
         default:
-            rec->f09 = 0;
+            foe->f09 = 0;
             break;
         }
-        ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: state and f0B */
-        s->f00 &= 0xFFFE;
+        ((StgStateHw *)foe)->state_f0B = 0; /* PS1-layout: state and f0B */
+        combat->f00 &= 0xFFFE;
     }
-    if (s->fA != 0) {
-        s->fA = s->fA - 1;
+    if (combat->fA != 0) {
+        combat->fA = combat->fA - 1;
     }
-    if (s->f78 != 0) {
-        s->f78 = s->f78 - 1;
+    if (combat->f78 != 0) {
+        combat->f78 = combat->f78 - 1;
     } else {
-        s->f7A = -1;
+        combat->f7A = -1;
     }
-    if (s->f00 & 0x20) {
-        anim = rec->fAC;
-        if (rec->fAD != anim) {
-            func_800322A8((u8 *)rec, anim, 0);
+    if (combat->f00 & 0x20) {
+        anim = foe->fAC;
+        if (foe->fAD != anim) {
+            func_800322A8((u8 *)foe, anim, 0);
         } else {
-            func_80032488(rec);
+            func_80032488(foe);
         }
     } else {
-        func_80033A28((u8 *)rec);
-        func_8003346C((u8 *)rec);
+        func_80033A28((u8 *)foe);
+        func_8003346C((u8 *)foe);
     }
-    rec->f44 = ((u16)((StgMove *)rec)->pos.x - (u16)((StgMove *)rec)->pos2.x) * 0x10;
-    rec->f46 = ((u16)((StgMove *)rec)->pos.y - (u16)((StgMove *)rec)->pos2.y) * 0x10;
-    rec->f48 = ((u16)((StgMove *)rec)->pos.z - (u16)((StgMove *)rec)->pos2.z) * 0x10;
-    if ((rec->f00 & 2) && rec->f180[0].pad == 0x4210) {
-        func_8002C8CC((u8 *)rec, 0x80, 0x200, 0);
+    foe->f44 = ((u16)((StgMove *)foe)->pos.x - (u16)((StgMove *)foe)->pos2.x) * 0x10;
+    foe->f46 = ((u16)((StgMove *)foe)->pos.y - (u16)((StgMove *)foe)->pos2.y) * 0x10;
+    foe->f48 = ((u16)((StgMove *)foe)->pos.z - (u16)((StgMove *)foe)->pos2.z) * 0x10;
+    if ((foe->f00 & 2) && foe->f180[0].pad == 0x4210) {
+        func_8002C8CC((u8 *)foe, 0x80, 0x200, 0);
     }
-    if ((rec->f00 & 1) && (s->f00 & 2)) {
-        s->f38.vx = 0;
-        if (s->f00 & 0x400) {
-            s->f38.vy = -0x200;
+    if ((foe->f00 & 1) && (combat->f00 & 2)) {
+        combat->f38.vx = 0;
+        if (combat->f00 & 0x400) {
+            combat->f38.vy = -0x200;
         } else {
-            s->f38.vy = 0x200;
+            combat->f38.vy = 0x200;
         }
-        s->f38.vz = 0;
-        ApplyMatrix((MATRIX *)((u8 *)rec + 0x240), &s->f38, &s->f40); /* PS1-layout */
-        s->f10 = rec->f180[0].vx + s->f40.vx;
-        s->f12 = rec->f180[0].vy + s->f40.vy;
-        s->f14 = rec->f180[0].vz + s->f40.vz;
-        func_800341BC((u8 *)s + 0x10 /* PS1-layout: the 8-byte source */, 0x68, 0, 0x8000, rec->f01,
-                      (u8 *)s + 0x18 /* PS1-layout: the object's record */, D_80132DF0[s->f52] | s->f08, 0, 0);
+        combat->f38.vz = 0;
+        ApplyMatrix((MATRIX *)((u8 *)foe + 0x240), &combat->f38, &combat->f40); /* PS1-layout */
+        combat->f10 = foe->f180[0].vx + combat->f40.vx;
+        combat->f12 = foe->f180[0].vy + combat->f40.vy;
+        combat->f14 = foe->f180[0].vz + combat->f40.vz;
+        func_800341BC((u8 *)combat + 0x10 /* PS1-layout: the 8-byte source */, 0x68, 0, 0x8000, foe->f01,
+                      (u8 *)combat + 0x18 /* PS1-layout: the object's record */, D_80132DF0[combat->f52] | combat->f08, 0, 0);
     }
 }
 
@@ -1051,7 +1039,7 @@ void func_80119AF8(StgRec *rec) {
     func_8003187C((u8 *)rec);
 }
 
-/* The sub-record at 0x440 of the record as func_80119B18 uses it (PS1-layout: offsets from 0x440 in the comments). */
+/* The sub-record at 0x440 of the record as Stg_foe_step_idle_bob uses it (PS1-layout: offsets from 0x440 in the comments). */
 typedef struct {
     u16 f00;        /* 0x00 (0x440) */
     u8 pad02[2];
@@ -1064,7 +1052,7 @@ typedef struct {
     u8 f53;         /* 0x53 (0x493) */
 } StgBobSub;
 PS1_LAYOUT(StgBobSub, 0x54);
-/* The head of the effect object func_80031518 hands out, as func_80119B18 fills it (PS1-layout). */
+/* The head of the effect object func_80031518 hands out, as Stg_foe_step_idle_bob fills it (PS1-layout). */
 typedef struct {
     u8 f00;         /* 0x00 */
     u8 pad01;
@@ -1087,58 +1075,54 @@ typedef struct {
 PS1_LAYOUT(StgBobEff, 0x34);
 extern s16 D_800BBCF8[];
 
-/* State switch on the sub-record at +0x440. State 0 sets up the sub-record (f50 = -0x60, f04 =
- * 0, mask 0x20 into f00, f08 from byte +0xA of the D_8009884C entry for f02), takes a slot from
- * func_80031518() and fills it when non-NULL, then falls into state 1: sets f4E from f50 +
- * func_80048E6C(rec) - pos.y, calls func_8002FEA4 with the D_800BBCF8[f04] bob, sets mask 0x01
- * in f00 when f04 is 0x3F, then f04 = (f04 + 1) & 0x3F. */
-void func_80119B18(StgRec *record) {
-    StgBobSub *s = (StgBobSub *)((u8 *)record + 0x440); /* PS1-layout */
-    StgBobEff *o;
-    s16 y; /* narrow on purpose: the original sign-extends the sum (sll/sra 16) before it adds the table entry; an s32 local changes 14 lines and shrinks the function from 392 to 384 bytes */
+/* Allocate the idle effect on entry and follow the height curve. * Set the ready flag once the bob completes a cycle. */
+void Stg_foe_step_idle_bob(StgRec *foe) {
+    StgBobSub *bob = (StgBobSub *)((u8 *)foe + 0x440); /* PS1-layout */
+    StgBobEff *effect;
+    s16 height_delta; /* narrow on purpose: the original sign-extends the sum (sll/sra 16) before it adds the table entry; an s32 local changes 14 lines and shrinks the function from 392 to 384 bytes */
 
-    switch (record->state) {
+    switch (foe->state) {
     case 0:
-        record->state++;
-        s->f50 = -0x60;
-        record->fAC = 0;
-        s->f04 = 0;
-        s->f00 |= 0x20;
-        s->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
-        s->f53 = 0;
-        s->f52 = 0;
-        o = (StgBobEff *)func_80031518();
-        if (o != NULL) {
-            o->f00 = 1;
-            o->f02 = 0x33;
-            o->f03 = 0xFD;
-            o->f2C = 0xC8;
-            o->f2E = 0xC8;
-            o->f30 = 0xC8;
-            o->f32 = 0x700;
-            o->f16 = 0x10;
-            o->f18 = 0x10;
-            o->f1A = 0x500;
-            o->f14 = 0;
-            o->fB = 0x3C;
-            o->fA = 0;
+        foe->state++;
+        bob->f50 = -0x60;
+        foe->fAC = 0;
+        bob->f04 = 0;
+        bob->f00 |= 0x20;
+        bob->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + foe->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
+        bob->f53 = 0;
+        bob->f52 = 0;
+        effect = (StgBobEff *)func_80031518();
+        if (effect != NULL) {
+            effect->f00 = 1;
+            effect->f02 = 0x33;
+            effect->f03 = 0xFD;
+            effect->f2C = 0xC8;
+            effect->f2E = 0xC8;
+            effect->f30 = 0xC8;
+            effect->f32 = 0x700;
+            effect->f16 = 0x10;
+            effect->f18 = 0x10;
+            effect->f1A = 0x500;
+            effect->f14 = 0;
+            effect->fB = 0x3C;
+            effect->fA = 0;
         }
         /* fallthrough */
     case 1:
-        y = s->f50 + func_80048E6C((u8 *)record) - record->pos.y;
-        record->f4E = y;
-        func_8002FEA4((u8 *)record, 0, (D_800BBCF8[s->f04] * 0x100 >> 16) + y, 0); /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
-        if (s->f04 == 0x3F) {
-            s->f00 |= 1;
+        height_delta = bob->f50 + func_80048E6C((u8 *)foe) - foe->pos.y;
+        foe->f4E = height_delta;
+        func_8002FEA4((u8 *)foe, 0, (D_800BBCF8[bob->f04] * 0x100 >> 16) + height_delta, 0); /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
+        if (bob->f04 == 0x3F) {
+            bob->f00 |= 1;
         }
-        s->f04 = ((u16)s->f04 + 1) & 0x3F;
+        bob->f04 = ((u16)bob->f04 + 1) & 0x3F;
         break;
     }
 }
 
 extern s16 D_800BBD38[];
 
-/* The sub-record at 0x440 of the record as func_80119CA0 uses it (PS1-layout: offsets from 0x440 in the comments). */
+/* The sub-record at 0x440 of the record as Stg_foe_step_hop_attack uses it (PS1-layout: offsets from 0x440 in the comments). */
 typedef struct {
     u16 f00;        /* 0x00 (0x440) */
     u16 f02;        /* 0x02 */
@@ -1158,92 +1142,86 @@ typedef struct {
 } StgHopSub;
 PS1_LAYOUT(StgHopSub, 0x7C);
 
-/* State switch on the sub-record at +0x440. 0 sets fAC = 0xD and f08 from byte +0xB of the
- * D_8009884C entry, and when f7A <= 0 and (f02 & 3) == 0 sets f7A and f78 and calls
- * func_8001A050(0x1E4). 1 waits for fA7 < 0, then fAC = 0xE, f04 = 0x10. 2 turns f56 toward the
- * player, bobs with D_800BBD38[f04] while f04 counts down, and on f04 < 0 sets fAC = 0xF, f54 =
- * 0x78, mask 0x400 in f00. 3 bobs with D_800BBCF8, f04 += 2 (mod 0x40) and counts f54 down while
- * (fC & 0xF00) == 0; once f54 < 0 or (fC & 0xF00) != 0 it sets fAC = 0x10, f08 from byte +0xA
- * and func_8001A050(0x1D4). 4 bobs down; on f04 < 0 sets mask 0x01 and clears mask 0x400 in f00. */
-void func_80119CA0(StgRec *record) {
-    StgHopSub *t = (StgHopSub *)((u8 *)record + 0x440); /* PS1-layout */
-    s16 y; /* narrow on purpose: the original sign-extends the sum (sll/sra 16) before it uses it */
+/* Turn toward the player and follow the hop curves. Start the landing * phase when the countdown expires or the collision flags are set. */
+void Stg_foe_step_hop_attack(StgRec *foe) {
+    StgHopSub *hop = (StgHopSub *)((u8 *)foe + 0x440); /* PS1-layout */
+    s16 height_delta; /* narrow on purpose: the original sign-extends the sum (sll/sra 16) before it uses it */
 
-    switch (record->state) {
+    switch (foe->state) {
     case 0:
-        record->fAC = 0xD;
-        record->state++;
-        t->f04 = 0;
-        t->f00 |= 0x20;
-        t->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xB]; /* PS1-layout: entry of the table, byte +0xB */
-        t->f53 = 1;
-        t->f52 = 0;
-        if (t->f7A <= 0 && (t->f02 & 3) == 0) {
-            t->f7A = 1;
-            t->f78 = 0x3C;
-            func_8001A050(0x1E4, &record->pos);
+        foe->fAC = 0xD;
+        foe->state++;
+        hop->f04 = 0;
+        hop->f00 |= 0x20;
+        hop->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + foe->f02 * 4))[0xB]; /* PS1-layout: entry of the table, byte +0xB */
+        hop->f53 = 1;
+        hop->f52 = 0;
+        if (hop->f7A <= 0 && (hop->f02 & 3) == 0) {
+            hop->f7A = 1;
+            hop->f78 = 0x3C;
+            func_8001A050(0x1E4, &foe->pos);
         }
         break;
     case 1:
-        if (record->fA7 < 0) {
-            record->fAC = 0xE;
-            record->state++;
-            t->f04 = 0x10;
-            t->f50 = -0x100;
-            t->f52 = 1;
+        if (foe->fA7 < 0) {
+            foe->fAC = 0xE;
+            foe->state++;
+            hop->f04 = 0x10;
+            hop->f50 = -0x100;
+            hop->f52 = 1;
         }
         break;
     case 2:
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, 0x100)) & 0xFFF;
-        y = record->pos.y - (t->f50 + func_80048E6C((u8 *)record));
-        record->f4E = y;
-        func_8002FEA4((u8 *)record, 0, D_800BBD38[t->f04] * y >> 12, 0);
-        t->f04 -= 1;
-        if (t->f04 < 0) {
-            record->fAC = 0xF;
-            record->state++;
-            t->f54 = 0x78;
-            t->f50 = 0xC0;
-            t->f04 = 0;
-            t->f06 = 0;
-            t->f52 = 1;
-            func_8001A050(0x1D3, &record->pos);
-            t->f00 |= 0x400;
+        foe->f56 = (foe->f56 + func_80031BEC((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, foe->f56, 0x100)) & 0xFFF;
+        height_delta = foe->pos.y - (hop->f50 + func_80048E6C((u8 *)foe));
+        foe->f4E = height_delta;
+        func_8002FEA4((u8 *)foe, 0, D_800BBD38[hop->f04] * height_delta >> 12, 0);
+        hop->f04 -= 1;
+        if (hop->f04 < 0) {
+            foe->fAC = 0xF;
+            foe->state++;
+            hop->f54 = 0x78;
+            hop->f50 = 0xC0;
+            hop->f04 = 0;
+            hop->f06 = 0;
+            hop->f52 = 1;
+            func_8001A050(0x1D3, &foe->pos);
+            hop->f00 |= 0x400;
         }
         break;
     case 3:
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, 8)) & 0xFFF;
-        y = ((PL_WORK *)D_800B51B0)->f3AA + t->f50 - record->pos.y; /* the Player_work cast is inline at each use, as in Stg_foe_step_spinning_rings (a PL_WORK *pl local grows the frame by 8 bytes) */
-        record->f4E = y;
-        func_8002FEA4((u8 *)record, record->f4C, (D_800BBCF8[t->f04] * 0x400 >> 16) + y, 0); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
-        if (record->f4C < 0x600) {
-            record->f4C += 0x60;
+        foe->f56 = (foe->f56 + func_80031BEC((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, foe->f56, 8)) & 0xFFF;
+        height_delta = ((PL_WORK *)D_800B51B0)->f3AA + hop->f50 - foe->pos.y; /* the Player_work cast is inline at each use, as in Stg_foe_step_spinning_rings (a PL_WORK *pl local grows the frame by 8 bytes) */
+        foe->f4E = height_delta;
+        func_8002FEA4((u8 *)foe, foe->f4C, (D_800BBCF8[hop->f04] * 0x400 >> 16) + height_delta, 0); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
+        if (foe->f4C < 0x600) {
+            foe->f4C += 0x60;
         }
-        t->f04 = (t->f04 + 2) & 0x3F;
-        if (t->f06 < 0x40) {
-            t->f06 += 4;
+        hop->f04 = (hop->f04 + 2) & 0x3F;
+        if (hop->f06 < 0x40) {
+            hop->f06 += 4;
         }
-        if ((t->fC & 0xF00) == 0) {
-            t->f54 -= 1;
-            if (t->f54 >= 0) {
+        if ((hop->fC & 0xF00) == 0) {
+            hop->f54 -= 1;
+            if (hop->f54 >= 0) {
                 break;
             }
         }
-        record->fAC = 0x10;
-        record->state++;
-        t->f04 = 0x10;
-        t->f50 = -0x180;
-        t->f52 = 0;
-        t->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
-        func_8001A050(0x1D4, &record->pos);
+        foe->fAC = 0x10;
+        foe->state++;
+        hop->f04 = 0x10;
+        hop->f50 = -0x180;
+        hop->f52 = 0;
+        hop->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + foe->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
+        func_8001A050(0x1D4, &foe->pos);
         break;
     case 4:
-        y = record->pos.y - (t->f50 + func_80048E6C((u8 *)record));
-        record->f4E = y;
-        func_8002FEA4((u8 *)record, 0, D_800BBD38[t->f04] * y >> 12, 0);
-        t->f04 -= 1;
-        if (t->f04 < 0) {
-            t->f00 = (t->f00 | 1) & 0xFBFF;
+        height_delta = foe->pos.y - (hop->f50 + func_80048E6C((u8 *)foe));
+        foe->f4E = height_delta;
+        func_8002FEA4((u8 *)foe, 0, D_800BBD38[hop->f04] * height_delta >> 12, 0);
+        hop->f04 -= 1;
+        if (hop->f04 < 0) {
+            hop->f00 = (hop->f00 | 1) & 0xFBFF;
         }
         break;
     }
@@ -1288,93 +1266,86 @@ typedef struct {
 } StgTail440B;
 PS1_LAYOUT(StgTail440B, 0x52);
 
-/* State switch with the sub-record at +0x440. 0 sets fAC = 0xD, f66 = func_80031BEC(...) toward
- * the player, f64 and f66 = +-0x40 by its sign, and sub-record f490, f444, f448 and f493, then
- * func_8001A050(0x1DC). 1 spins f56 by f66, bobs, writes 16 halfword colours at +0x186 (stride
- * 8) from f04 & 0x1F, counts f04 down and on f04 < 0 goes to state 2 with f04 = 0xF. 2 counts
- * f444 down; at < 0 it sets f480 and fAC = 0, calls func_80030150 and func_8002FFC4, copies
- * f478/f480 to pos/fix, aims f56 at the player, plays func_8001A050(0x20B) and falls into state
- * 3, which bobs, fades the colours by (0x10 - f04) & 0x1F, and on f04 < 0 sets mask 0x03 in the
- * sub-record f00. */
-void func_8011A080(StgRec *record) {
-    StgRecFade *r = (StgRecFade *)record; /* PS1-layout */
-    StgTail440B *t = (StgTail440B *)((u8 *)record + 0x440); /* PS1-layout */
-    s32 i;
-    s16 v; /* narrow on purpose: the halfword arithmetic keeps the 0x8000 colour flag as li -0x8000 and the sign test as sll 16 */
-    s16 y; /* narrow on purpose: the original sign-extends the sum (sll/sra 16) before it adds the table entry */
-    u8 next; /* matching form: the state is read before the stores and written after them */
+/* Spin out and fade the foe, then move it to the saved destination. * Turn it toward the player and restore the tint as it reappears. */
+void Stg_foe_step_fade_reappear(StgRec *foe) {
+    StgRecFade *fade = (StgRecFade *)foe; /* PS1-layout */
+    StgTail440B *tint = (StgTail440B *)((u8 *)foe + 0x440); /* PS1-layout */
+    s32 part_index;
+    s16 value; /* narrow on purpose: the halfword arithmetic keeps the 0x8000 colour flag as li -0x8000 and the sign test as sll 16 */
+    s16 height_delta; /* narrow on purpose: the original sign-extends the sum (sll/sra 16) before it adds the table entry */
+    u8 next_state; /* matching form: the state is read before the stores and written after them */
 
-    switch (record->state) {
+    switch (foe->state) {
     case 0:
-        record->state++;
-        record->fAC = 0xD;
-        record->f66 = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, 0x800);
-        v = 0x40;
-        if (record->f66 < 0) {
-            v = -0x40;
+        foe->state++;
+        foe->fAC = 0xD;
+        foe->f66 = func_80031BEC((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, foe->f56, 0x800);
+        value = 0x40;
+        if (foe->f66 < 0) {
+            value = -0x40;
         }
-        record->f64 = v >> 2;
-        record->f66 = v;
-        r->f490 = 0x60;
-        r->f444 = 0x10;
-        r->f440 |= 0x20;
-        r->f448 = PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xA]; /* stored before f493/f492/f440 on purpose: the original loads the table entry first */
-        r->f493 = 2;
-        r->f492 = 0;
-        r->f440 &= 0xFFFD;
-        func_8001A050(0x1DC, &record->pos);
+        foe->f64 = value >> 2;
+        foe->f66 = value;
+        fade->f490 = 0x60;
+        fade->f444 = 0x10;
+        fade->f440 |= 0x20;
+        fade->f448 = PS1_P(u8, *PS1_P(u32, D_8009884C + foe->f02 * 4))[0xA]; /* stored before f493/f492/f440 on purpose: the original loads the table entry first */
+        fade->f493 = 2;
+        fade->f492 = 0;
+        fade->f440 &= 0xFFFD;
+        func_8001A050(0x1DC, &foe->pos);
         break;
     case 1:
-        record->f56 = (record->f56 + record->f66) & 0xFFF;
-        record->f66 = record->f66 + record->f64;
-        y = r->f490 + func_80048E6C((u8 *)record) - record->pos.y;
-        record->f4E = y;
-        func_8002FEA4((u8 *)record, 0, (D_800BBCF8[r->f444] * 0x100 >> 16) + y, 0); /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
-        for (i = 0; i < 0x10; i++) {
-            v = t->f04 & 0x1F; /* 0..0x1F: the products below cannot overflow; they stand for << 5 and << 10 (a shift of the narrow s16 does not compile to the original's li -0x8000 / or) */
-            *(u16 *)((u8 *)record + 0x186 + i * 8) = v | (v * 0x20) | (v * 0x400) | 0x8000; /* PS1-layout */
+        foe->f56 = (foe->f56 + foe->f66) & 0xFFF;
+        foe->f66 = foe->f66 + foe->f64;
+        height_delta = fade->f490 + func_80048E6C((u8 *)foe) - foe->pos.y;
+        foe->f4E = height_delta;
+        func_8002FEA4((u8 *)foe, 0, (D_800BBCF8[fade->f444] * 0x100 >> 16) + height_delta, 0); /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
+        for (part_index = 0; part_index < 0x10; part_index++) {
+            value = tint->f04 & 0x1F; /* 0..0x1F: the products below cannot overflow; they stand for << 5 and << 10 (a shift of the narrow s16 does not compile to the original's li -0x8000 / or) */
+            *(u16 *)((u8 *)foe + 0x186 + part_index * 8) = value | (value * 0x20) | (value * 0x400) | 0x8000; /* PS1-layout */
         }
-        record->f0F |= 2;
-        t->f04 -= 1;
-        if (t->f04 < 0) {
-            record->state += 1;
-            record->f00 &= 0xFD;
-            t->f04 = 0xF;
+        foe->f0F |= 2;
+        tint->f04 -= 1;
+        if (tint->f04 < 0) {
+            foe->state += 1;
+            foe->f00 &= 0xFD;
+            tint->f04 = 0xF;
         }
         break;
     case 2:
-        r->f444 -= 1;
-        if (r->f444 >= 0) {
+        fade->f444 -= 1;
+        if (fade->f444 >= 0) {
             break;
         }
-        next = record->state + 1;
-        r->f444 = 0x10;
-        r->f490 = -0x60;
-        r->f480.y = (s32)0xFF3F0000;
-        r->f480.z = 0x04000000;
-        record->fAC = 0;
-        r->f480.x = 0;
-        record->f00 |= 2;
-        record->state = next;
-        func_80030150(((StgRecFadeMotionArr *)r)->fix.values, ((StgRecFadeMotionArr *)r)->pos.values);
-        func_8002FFC4((s16 *)&r->f478, (s32 *)&r->f480, func_80031198((SVECTOR *)&r->f478, (SVECTOR *)&((StgMove *)record)->pos2) & 0xFFF, 0x3000, 0, 0);
-        ((StgMove *)record)->pos = r->f478;
-        ((StgMove *)record)->fix = r->f480;
-        record->f56 = func_80031198((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) & 0xFFF;
-        func_8001A050(0x20B, &record->pos);
+        next_state = foe->state + 1;
+        fade->f444 = 0x10;
+        fade->f490 = -0x60;
+        fade->f480.y = (s32)0xFF3F0000;
+        fade->f480.z = 0x04000000;
+        foe->fAC = 0;
+        fade->f480.x = 0;
+        foe->f00 |= 2;
+        foe->state = next_state;
+        func_80030150(((StgRecFadeMotionArr *)fade)->fix.values, ((StgRecFadeMotionArr *)fade)->pos.values);
+        func_8002FFC4((s16 *)&fade->f478, (s32 *)&fade->f480, func_80031198((SVECTOR *)&fade->f478, (SVECTOR *)&((StgMove *)foe)->pos2) & 0xFFF, 0x3000, 0, 0);
+        ((StgMove *)foe)->pos = fade->f478;
+        ((StgMove *)foe)->fix = fade->f480;
+        foe->f56 = func_80031198((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) & 0xFFF;
+        func_8001A050(0x20B, &foe->pos);
         /* fall through */
     case 3:
-        y = t->f50 + func_80048E6C((u8 *)record) - record->pos.y;
-        record->f4E = y;
-        func_8002FEA4((u8 *)record, 0, (D_800BBCF8[t->f04] * 0x100 >> 16) + y, 0); /* matching form, as in case 1 */
-        for (i = 0; i < 0x10; i++) {
-            v = (0x10 - t->f04) & 0x1F;
-            *(u16 *)((u8 *)record + 0x186 + i * 8) = v | (v * 0x20) | (v * 0x400) | 0x8000; /* PS1-layout */
+        height_delta = tint->f50 + func_80048E6C((u8 *)foe) - foe->pos.y;
+        foe->f4E = height_delta;
+        func_8002FEA4((u8 *)foe, 0, (D_800BBCF8[tint->f04] * 0x100 >> 16) + height_delta, 0); /* matching form, as in case 1 */
+        for (part_index = 0; part_index < 0x10; part_index++) {
+            value = (0x10 - tint->f04) & 0x1F;
+            *(u16 *)((u8 *)foe + 0x186 + part_index * 8) = value | (value * 0x20) | (value * 0x400) | 0x8000; /* PS1-layout */
         }
-        record->f0F |= 2;
-        t->f04 -= 1;
-        if (t->f04 < 0) {
-            t->f00 |= 3;
+        foe->f0F |= 2;
+        tint->f04 -= 1;
+        if (tint->f04 < 0) {
+            tint->f00 |= 3;
         }
         break;
     }
@@ -2062,7 +2033,7 @@ void func_8011BA74(StgRec *record) {
         ground = func_80048E6C((u8 *)record);
         height = (u32)actor->f50 + (u32)ground - (u32)(s32)((StgMove *)record)->pos.y;
         record->f4E = height;
-        func_8002FEA4((u8 *)record, 0, (D_800BBCF8[actor->f04] * 0x100 >> 16) + height, 0); /* the sine entry scaled by 0x100 / 0x10000, as in func_80119B18 */
+        func_8002FEA4((u8 *)record, 0, (D_800BBCF8[actor->f04] * 0x100 >> 16) + height, 0); /* the sine entry scaled by 0x100 / 0x10000, as in Stg_foe_step_idle_bob */
         if (actor->f04 == 0x3F) {
             if (actor->f00 & 0x80) {
                 PS1_P(u8, actor->f68)[0xE] = 1;

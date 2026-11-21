@@ -3084,10 +3084,10 @@ void st1a__func_80114610(u8 *a, void *b) {
     if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_14610, FTG_ARG(a), FTG_ARG(b), 0);
     else __real_st1a__func_80114610(a, b);
 }
-void __real_st1a__func_80119714(StgRec *a);
-void st1a__func_80119714(StgRec *a) {
+void __real_st1a__Stg_foe_step_combat_actor(StgRec *a);
+void st1a__Stg_foe_step_combat_actor(StgRec *a) {
     if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_19714, FTG_ARG(a), 0, 0);
-    else __real_st1a__func_80119714(a);
+    else __real_st1a__Stg_foe_step_combat_actor(a);
 }
 typedef struct ActAnimColor ActAnimColor;
 void __real_func_80033500(ActAnimColor *a);

@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x80119320` | `Stg_foe_init_combat_actor` | func | Behaviour. `D_80132DA0` row 0; prepares the model, four effect actors, HP thresholds and the HUD row before the first update. |
+| `st1a 0x80119714` | `Stg_foe_step_combat_actor` | func | Behaviour. `D_80132DA0` row 1; consumes hit flags, dispatches the attack state, updates pose and animation, and drives the attached effects. |
+| `st1a 0x80119CA0` | `Stg_foe_step_hop_attack` | func | Behaviour. `D_80132DAC` row 1; turns toward the player, follows the hop curves and lands after its countdown or a collision. |
+| `st1a 0x8011A080` | `Stg_foe_step_fade_reappear` | func | Behaviour. `D_80132DAC` row 2; spins and fades, moves to the new position, then faces the player and restores the tint. |
+| `st1a 0x80119B18` | `Stg_foe_step_idle_bob` | func | Behaviour. `D_80132DAC` row 0; creates the idle effect, bobs on the height curve and sets the ready flag at a full cycle. |
 | `st06 0x8010E4C4` | `Stg_city_hall_step_contribution_dialogue` | func | Behaviour. `D_801251CC` row 3; handles six project choices and their limits, deducts zenny and records the payment, and restores the camera on exit. |
 | `st06 0x8010EA84` | `Stg_city_hall_begin_contribution_dialogue` | func | Behaviour. `D_801251CC` row 4; turns the actor and waits for the camera before clearing contribution flags 0x23D through 0x242 and selecting the dialogue mode. |
 | `st06 0x8010EB68` | `Stg_city_hall_flag_contribution_options` | func | Behaviour. Called by `func_8010E34C` to choose dialogue; sets flags 0x23D through 0x242 for projects whose progress and payment checks still permit a contribution. |
