@@ -8312,3 +8312,9 @@ Named 98 single-copy overlay functions (39,760 original bytes) from st00 through
   (`Stg_interactive_object_state`), st08 `func_8010F6C4` (`Stg_route_check_separation`), st14 `func_8010BCD8`
   (`Stg_ground_check_flags`), st14 `func_8010A02C` and st1d `func_8010965C` (`Stg_chase_player_timed`).
 - Ruling records and `docs/hard*.md`, `docs/fakematch-census.md` and old `docs/claims.md` rows keep the address names.
+
+## m7-stgsingle7 r1
+
+Named 59 single-copy stage functions, covering 17,616 original bytes. The new entries in `docs/naming.md` cite the dispatch tables, callers and body evidence. Corrected two matching-form comments in the epilogue and punctuation in the earlier naming entry.
+
+The lane report records all 90 prior proposals, linked trials, and candidates held for record layout, branch overlap, or shared-family review.
