@@ -11,3 +11,5 @@ Stg_actor_update_fade = 0x80103CDC; // type:func
 Stg_state_tint_step = 0x8010381C; // type:func
 Stg_row_spawn_walk = 0x8010C968; // type:func
 Stg_step_flagged_model_effect = 0x8010C1C0; // type:func
+St0e_step_zone_dialogue = 0x8010EA14; // type:func
+St0e_step_zone_notice = 0x8010EB78; // type:func
