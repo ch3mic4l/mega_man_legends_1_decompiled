@@ -6966,14 +6966,17 @@ typedef struct {
 } Rec16Halves;
 PS1_LAYOUT(Rec16Halves, 0x10);
 
-/* A MojiCmdFn: copies three halfwords (the low bytes are kept) of the record D_800C1B94[D_800989D4], from +4, to the three bytes after the command, and steps the parse position by 1. Returns 1. */
+/* Moji opcode CC copies the low bytes of three stored name glyphs into
+ * the stream immediately after the opcode. The parse cursor moves one byte
+ * so subsequent steps can read the copied glyphs.
+ * Proposed name: Moji_cmd_CC_copy_name_glyphs. */
 s32 func_80057DF4(MojiSlot *slot) {
-    Rec16Halves *rows;
-    u32 i;
+    Rec16Halves *name_rows;
+    u32 glyph_index;
 
-    for (i = 0; i < 3; i++) {
-        rows = (Rec16Halves *)D_800C1B94; /* codegen: the base pointer is set inside the loop (found by the permuter); without it the +4 folds into the symbol (3 differing lines) */
-        PS1_P(u8, slot->w6C)[i + 1] = rows[D_800989D4].h[i];
+    for (glyph_index = 0; glyph_index < 3; glyph_index++) {
+        name_rows = (Rec16Halves *)D_800C1B94; /* codegen: the base pointer is set inside the loop (found by the permuter); without it the +4 folds into the symbol (3 differing lines) */
+        PS1_P(u8, slot->w6C)[glyph_index + 1] = name_rows[D_800989D4].h[glyph_index];
     }
     slot->w6C += 1;
     return 1;
