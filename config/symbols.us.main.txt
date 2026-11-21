@@ -842,3 +842,6 @@ StgFx_dispatch_shot_effect = 0x80045238; // type:func
 Camera_set_follow_pose = 0x80039BBC; // type:func
 Camera_set_follow_blend_origin = 0x80039C08; // type:func
 Camera_set_follow_blend_weights = 0x80039BA4; // type:func
+StgFx_step_sprite_phase_one = 0x80044D5C; // type:func
+StgFx_dispatch_sprite = 0x80044C58; // type:func
+StgFx_dispatch_animated_sprite = 0x80044AB0; // type:func

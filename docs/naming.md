@@ -53,6 +53,9 @@ The SELECT screen of the play path (main state 7, `Map_view_state`) shows the st
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80044D5C` | `StgFx_step_sprite_phase_one` (was `func_80044D5C`) | func | Linked StgFx_sprite_handlers slot 1. Adjusts Y, radius and packed color by variant until the timer reloads and the state advances. |
+| `main 0x80044C58` | `StgFx_dispatch_sprite` (was `func_80044C58`) | func | Indexes the five-entry StgFx_sprite_handlers table by the effect state byte. The handlers initialize the billboard, run three timed phases and free it. |
+| `main 0x80044AB0` | `StgFx_dispatch_animated_sprite` (was `func_80044AB0`) | func | Uses state byte +8 to index the kind 0x82 two-entry table StgFx_animated_sprite_handlers. |
 | `main 0x80097D6C` | `Camera_command_head` (was `D_80097D6C`) | data | `Camera_replace_queued_command` clears it. The enqueue and dispatch functions use it as their base slot. |
 | `main 0x80097D70` | `Camera_command_count` (was `D_80097D70`) | data | The replacement function clears it, enqueue increments it and dispatch decrements it. |
 | `main 0x8009869C` | `Camera_command_addresses` (was `D_8009869C`) | data | Eight PS1 addresses written by `Camera_queue_command`. `Camera_run_queued_command` reads the head address and acts on its first word. |
