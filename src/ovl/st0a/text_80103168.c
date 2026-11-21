@@ -951,9 +951,9 @@ void Stg_step_servbot_bomb_throw(StgRec *servbot) {
     }
 }
 
-/* Four-step state machine on a stage object (state byte at +0x0A): reads the partner objects at +0x364 and +0x368,
- * plays sound 0xDA, counts down f32C / f32E, then sets bits in the partner's byte +0x0F (0x04, later 0x02) and in f328. */
-void func_80104740(StgRec *rec) {
+/* Plays the Servbot's hit and recovery animations and backs away. Releases the linked child when
+ * present, then signals the linked actor that the reaction is complete. */
+void Stg_step_servbot_hit_reaction(StgRec *rec) {
     switch (rec->state) {
     case 0:
         rec->state++;
