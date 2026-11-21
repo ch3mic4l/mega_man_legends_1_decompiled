@@ -8080,3 +8080,25 @@ The placeholders m7-fnname1fix left (its review's findings 1-5), renamed (identi
 - `Stg_watch_update` (st00, st09, st0e, st13, st14, st1a, st1d alike) `e` -> `entry_addr`, `s0`/`s1` -> `code`/`slot` (the cursors over the
   byte pairs), `v0`..`v3` -> `pad_word_20`/`pad_word_40`/`pad_word_60`/`pad_word_e0` (the pad word of each object class, copied at the end).
 - main `Map_draw_tiles` `w0`/`w1`/`r0`/`r1` -> `x_lo`/`x_hi`/`z_lo`/`z_hi` (the clamped scan bounds).
+
+## m7-stgname4 r1
+Scope: the next shared stage families after m7-stgname3 (code repeated across overlays), MATCHING first, then FAKEMATCH
+(2026-11-21). Each copy keeps its comment, with one purpose line added (the table slot that holds it, or whose copy it is); locals
+and parameters were already readable. Rows in the names table (`m7-stgname4 r1:`).
+- The near-actor module's modes 1 and 2: every state of `Stg_near_mode1_run` (slots 0..10: `_begin`, `_pick`, `_walk`, the m7-stgname3
+  `_wait`, `_turn_around`, `_leg_end_turn`, `_action_start`, `_action_wait`, `_turn_home`, `_blocked_wait`, `_anim_wait`) and of
+  `Stg_near_mode2_run` (`_begin`, the FAKEMATCH `_pick`, `_walk`, `Stg_turn_step`, `_wait`, `_turn_around`, `_blocked_wait`), checked
+  per overlay against the table each dispatcher reads (all 18 overlays put each family at the same slot). st04's mode-2 walk
+  (`func_80102FA0`) is a one-copy variant (no family): left to the singles lanes as a proposal.
+- The 32-byte release family: copies named by the table that holds them (slot 2 after an init and a step), only where the table's
+  init or step is named: `Stg_leash_obj_release`, `Stg_kind_actor_release`, `Stg_actor_variant_release`, `Stg_actor_release`,
+  `Stg_obj_child_release`, `Stg_actor_shadow_release`, `Stg_player_contact_release`. The callee (the pool) was checked per copy:
+  func_80031824 (the 0x3C0-byte actor pool) or func_80031A4C (the 0x50-byte D_800BF118 pool).
+- Copies of named functions: the animation-record module in st07, st13 and st1e (`Stg_anim_run`, `_start`, `_update`, `_advance`,
+  `_palette_step`, plus st02's palette step), the st00/st02 copies of st16's `StgFx_*` effect functions, the st1b/st1e copies of st18's
+  vertex-pair steps, the st09/st14 copies of `Stg_state_tint_step`, and st18's `Stg_start_animation_N` in the overlays that hold one
+  copy of that N (an overlay with two or more copies of one N keeps `func_`: they need names by their tables).
+- FAKEMATCH, rename only (one unit per commit): the mode-2 pick (`Stg_near_mode2_pick`, 18 copies, FAKEMATCH(countdown-row)).
+  The redo of m7-stgname3's reverted `Stg_near_mode7_camera_begin` (18 copies): farmhits no longer changes its functest.
+- Left out: st09's copies (a farmhits clash in st09's shared declarations), st14's `Stg_actor_variant_release` copy (u8 * where
+  st0e's header has StgRec *), the claimed files of st00 and st1a.
