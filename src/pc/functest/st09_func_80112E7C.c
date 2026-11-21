@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic PS1-layout records, lookup rows and callee replies.
- * Model: st00/text_8010A9C8/func_8010F674.s, the same asm as st06 func_8011D4AC (the 628 B family): a copy of that
+ * Model: st00/text_8010A9C8/func_8010F674.s, the same asm as st06 Stg_throwable_idle (the 628 B family): a copy of that
  * one's test with st00's tables and its three same-overlay callees doubled in wraps.c (ft_hook_st00_fm3). Contact priority, state masks,
  * flags, lifetime, allocation, both size tables, signed low-halfword result,
  * byte timer threshold, copied motion and every ordered call/store. */

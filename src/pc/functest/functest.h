@@ -955,7 +955,7 @@ void functest_st19_func_80113134(void);
 void functest_st08_func_80107AE4(void);
 void functest_st08_Stg_leash_obj_init(void);
 void functest_st01_Stg_title_sprite_update(void);
-void functest_st06_func_8011D4AC(void);
+void functest_st06_Stg_throwable_idle(void);
 void functest_st00_Stg_throwable_idle(void);
 void functest_st00_Stg_step_launched_object_blink_out(void);
 

@@ -2831,7 +2831,7 @@ FTG_D(FTG_ST1A_65FC, st1a__func_801165FC, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST1A_NEAR_STEP, st1a__Stg_near_actor_step, (StgRec *a), (a), a,0,0)
 
-/* st06_func_8011D4AC: private doubles; inactive for each callee's own test. */
+/* st06_Stg_throwable_idle: private doubles; inactive for each callee's own test. */
 FtGenHook *ft_hook_st06_d4;
 void __real_st06__Stg_integrate_clamped_velocity(StgRec *a);
 s32 __real_st06__Stg_throwable_hit_bounce(StgRec *a);
