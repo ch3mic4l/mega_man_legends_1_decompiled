@@ -829,9 +829,9 @@ def script(tmp_path, body):
 
 
 def test_game_run_classifies_the_ways_a_run_can_end(tmp_path):
-    abort_line = 'echo "pc_missing_func: func_80012938 (0x80012938, 80 bytes asm)" >&2\nkill -ABRT $$\n'
+    abort_line = 'echo "pc_missing_func: Debug_install_crash_handler (0x80012938, 80 bytes asm)" >&2\nkill -ABRT $$\n'
     ok, msg = game_run.run(script(tmp_path, abort_line), 10, tmp_path / "log", [])
-    assert ok and msg == "pc-game: stopped at pc_missing_func: func_80012938 (0x80012938, 80 bytes asm)"
+    assert ok and msg == "pc-game: stopped at pc_missing_func: Debug_install_crash_handler (0x80012938, 80 bytes asm)"
     ok, msg = game_run.run(script(tmp_path, 'echo "pc_missing_lib: __main (0x80067FF8, x)" >&2\nkill -ABRT $$\n'), 10, tmp_path / "log", [])
     assert ok and "pc_missing_lib: __main" in msg
     ok, msg = game_run.run(script(tmp_path, "exit 0\n"), 10, tmp_path / "log", [])

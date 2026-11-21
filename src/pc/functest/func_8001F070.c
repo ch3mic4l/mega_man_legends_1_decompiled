@@ -1,15 +1,15 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the globals and of synthetic records, derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_8001F070` (src/main/game_8001DDE4.c), called as __real_ (wraps.c doubles it for the st1a tests). The model
- * follows the asm (func_8001F070.s, 232 bytes): the words D_800C4C5C, D_800C4C60, D_800C4C64 are incremented (cur := D_800C4CEC read once, after the
- * D_800C4C5C store), n := ++D_800C4C58; then h := the signed halfword at cur+2 (read after all four stores). Only when h != -1 and h == n: D_800C4C50 is
- * read, D_800C4CEC := cur + 8, then cur[8] is read (after that store); when they differ D_800C4C60 and D_800C4C64 := 0; cur[8] is read again, D_800C4C51
+ * follows the asm (func_8001F070.s, 232 bytes): the words Scene_script_total_frames, Scene_script_first_selector_frames, D_800C4C64 are incremented (cur := Scene_script_record_address read once, after the
+ * Scene_script_total_frames store), n := ++D_800C4C58; then h := the signed halfword at cur+2 (read after all four stores). Only when h != -1 and h == n: D_800C4C50 is
+ * read, Scene_script_record_address := cur + 8, then cur[8] is read (after that store); when they differ Scene_script_first_selector_frames and D_800C4C64 := 0; cur[8] is read again, D_800C4C51
  * is read, D_800C4C50 := that cur[8]; cur[9] is read; when it differs from the D_800C4C51 read, D_800C4C64 := 0; cur[9] is read again, D_800C4C58 := 0
- * and D_800C4C51 := that cur[9]. Records outside the globals and records overlapping them (cur+2 on D_800C4C58's halves, D_800C4C50/51 or D_800C4C5C's
- * high half; cur[8], cur[9] on D_800C4C50/51, D_800C4C58, D_800C4C60, D_800C4C64 or D_800C4CEC itself) prove every read order. After the call the whole
- * of ps1ram and the scratchpad must equal the model's. On the record whose cur[8] is D_800C4CEC's low byte, D_800C4C50 is set to that byte's value after the
- * store, or before it. PC alias gap (a reported mismatch, unreachable in game data): PC gcc caches cur[8]/cur[9] across the D_800C4C60/64 stores that the
- * asm re-reads, so records whose cur[8] lies on D_800C4C60/64 get bytes equal to D_800C4C50/51 after the increments (no clear path runs on them).
- * Hand mutant killed and reverted (30 of 773 checks fail): cur[8] read before the D_800C4CEC store. */
+ * and D_800C4C51 := that cur[9]. Records outside the globals and records overlapping them (cur+2 on D_800C4C58's halves, D_800C4C50/51 or Scene_script_total_frames's
+ * high half; cur[8], cur[9] on D_800C4C50/51, D_800C4C58, Scene_script_first_selector_frames, D_800C4C64 or Scene_script_record_address itself) prove every read order. After the call the whole
+ * of ps1ram and the scratchpad must equal the model's. On the record whose cur[8] is Scene_script_record_address's low byte, D_800C4C50 is set to that byte's value after the
+ * store, or before it. PC alias gap (a reported mismatch, unreachable in game data): PC gcc caches cur[8]/cur[9] across the Scene_script_first_selector_frames/64 stores that the
+ * asm re-reads, so records whose cur[8] lies on Scene_script_first_selector_frames/64 get bytes equal to D_800C4C50/51 after the increments (no clear path runs on them).
+ * Hand mutant killed and reverted (30 of 773 checks fail): cur[8] read before the Scene_script_record_address store. */
 #include "functest.h"
 
 #include "common.h"
@@ -27,7 +27,7 @@ void __real_func_8001F070(void);
 #define G5C 0x000C4C5Cu
 #define G60 0x000C4C60u
 #define G64 0x000C4C64u
-#define GCEC 0x000C4CECu /* D_800C4CEC: the current record's PS1 address */
+#define GCEC 0x000C4CECu /* Scene_script_record_address: the current record's PS1 address */
 #define OUTSIDE 0x001F4000u
 
 static u8 base_ram[PS1_RAM_SIZE], exp_ram[PS1_RAM_SIZE], exp_scr[PS1_SCRATCH_SIZE];
@@ -100,7 +100,7 @@ static int run_case(u32 seed, u32 cur, unsigned mode, int eq50, int eq51, int *m
         ps1ram[OUTSIDE + j] = (u8)(s >> 16);
     }
     wr32(ps1ram + GCEC, PS1_KSEG0_BASE + cur);
-    if (cur == GCEC - 8) { /* on the address word: D_800C4C50 equals cur[8] after the D_800C4CEC store, or before it */
+    if (cur == GCEC - 8) { /* on the address word: D_800C4C50 equals cur[8] after the Scene_script_record_address store, or before it */
         ps1ram[G50] = eq50 ? (u8)(cur + 8) : (u8)cur;
         ps1ram[G50 + 1] = eq51 ? ps1ram[GCEC + 1] : (u8)(ps1ram[GCEC + 1] ^ (1u << (seed / 8 % 8)));
     } else {
@@ -148,8 +148,8 @@ static int run_case(u32 seed, u32 cur, unsigned mode, int eq50, int eq51, int *m
 }
 
 void functest_func_8001F070(void) {
-    /* OUTSIDE; cur+2 on D_800C4C58's low half; cur[8], cur[9] = D_800C4C50/51; cur+2 on D_800C4C58's high half, cur[8] = D_800C4C60; cur+2 on
-     * D_800C4C5C's high half, cur[8] = D_800C4C64; cur[8], cur[9] = D_800C4CEC's low bytes; cur[8] = D_800C4C58; cur+2 on D_800C4C5C's low half;
+    /* OUTSIDE; cur+2 on D_800C4C58's low half; cur[8], cur[9] = D_800C4C50/51; cur+2 on D_800C4C58's high half, cur[8] = Scene_script_first_selector_frames; cur+2 on
+     * Scene_script_total_frames's high half, cur[8] = D_800C4C64; cur[8], cur[9] = Scene_script_record_address's low bytes; cur[8] = D_800C4C58; cur+2 on Scene_script_total_frames's low half;
      * cur+2 on D_800C4C4C; cur+2 on D_800C4C50/51 */
     static const u32 curs[] = {OUTSIDE, 0xC4C56u, 0xC4C48u, 0xC4C58u, 0xC4C5Cu, 0xC4CE4u, 0xC4C50u, 0xC4C5Au, 0xC4C4Au, 0xC4C4Eu};
     unsigned per_cur[sizeof curs / sizeof curs[0]] = {0};

@@ -2,12 +2,12 @@
 /* Equivalence test of the FUNCTIONAL `StgFx_spray` (src/main/game_80043F34.c): the spray of spark records around a position. The asm is StgFx_spray.s of the matching
  * build's split. With pos (a0, 8 bytes read unaligned), count (a1), odds (a2) and row (a3): a count above 0x10 is 0x10 (sltiu 0x11), a row above 5 is 5 (sltiu 6). In words:
  *
- *   - step = the halfword D_80097E7A[count] (zero-extended), angle = rand() & 0xFFF (called even when count is 0), types = D_8008A2B0 + row * 16.
+ *   - step = the halfword StgFx_spray_angle_steps[count] (zero-extended), angle = rand() & 0xFFF (called even when count is 0), types = StgFx_spray_type_rows + row * 16.
  *   - count times: rec = func_80031618() (the 0x48-byte pool allocator, run for real); none: the step is skipped but the angle still grows by step. Else: byte 0 = 5, byte 3 = 0,
  *     byte 2 = 0x86; r = rand() & 0xFF compared unsigned (sltu) with the running sums of the odds bytes from the top (odds >> 24, + byte 2, + byte 1, + byte 0): the first sum above r
  *     picks bucket 0..3, none bucket 4 (which also sets byte 3 = 1); the word +0x44 = the address D_8009A5A0 / 5D0 / 600 / 630 / 660 of the bucket, byte 9 = the bucket.
  *     The 8 bytes of pos to +0x38, r = rand(), type = types[r & 0xF]: byte +0xA = type, +0xC = r & 0xFFF, +0xE = r >> 4, +0x3E = the halfword StgFx_spray_scales[type],
- *     +0x2C = (rcos(angle) * (D_80097E9C[type] (signed) + (r & 3))) >> 12, +0x2E = D_80097EA8[type] + (r & 3), +0x32 = +0x36 = 0, +0x34 = 5, +0x30 = (rsin(angle) * (the same
+ *     +0x2C = (rcos(angle) * (StgFx_spray_horizontal_speeds[type] (signed) + (r & 3))) >> 12, +0x2E = D_80097EA8[type] + (r & 3), +0x32 = +0x36 = 0, +0x34 = 5, +0x30 = (rsin(angle) * (the same
  *     factor)) >> 12; then rand() & 3 picks the word +0x40: 0x606060, 0x8080, 0x20, 0x200000. angle += step after each.
  *
  * The memory the test works on is one image of six windows (the type rows, the made-up tables, the in-use words, the pending words, the pool with a margin, the position) plus the whole
@@ -38,10 +38,10 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it
 #define SGN (1u << 31) /* KSEG0 base: the address is set by the sign bit, no literal 0x80... in this file */
 #define K(x) (SGN + (x))
 
-#define TAB 0x0008A2B0u    /* D_8008A2B0: rows of 16 type bytes */
+#define TAB 0x0008A2B0u    /* StgFx_spray_type_rows: rows of 16 type bytes */
 #define TAB_64 0x00097E64u /* StgFx_spray_scales */
-#define TAB_7A 0x00097E7Au /* D_80097E7A */
-#define TAB_9C 0x00097E9Cu /* D_80097E9C */
+#define TAB_7A 0x00097E7Au /* StgFx_spray_angle_steps */
+#define TAB_9C 0x00097E9Cu /* StgFx_spray_horizontal_speeds */
 #define TAB_A8 0x00097EA8u /* D_80097EA8 */
 #define ENT0 0x0009A5A0u   /* D_8009A5A0 */
 #define ENT1 0x0009A5D0u   /* D_8009A5D0 */
@@ -369,7 +369,7 @@ static const Row rows[] = {
     {.name = "one free record, count 2", .sc = {2, ODDS, 0, 0, 0xFFFFFFFE, 0xFFFFFFFF, 0, 0}, .nr = 4, .r = {0x0000, 0x0010, 0x0001, 0x0001}, .row = 4},
     /* 6: the first free record is in bank 1 (record 32); angle 0xC00; 0x50: bucket 1; r = 6: row0[6] = 0, r & 3 = 2 */
     {.name = "free record in bank 1", .sc = {1, ODDS, 0, 0, 0xFFFFFFFF, 0x7FFFFFFF, 0, 0}, .nr = 4, .r = {0x0C00, 0x0050, 0x0006, 0x0000}, .row = 5},
-    /* 7: the count clamp: 17 records free, 16 taken, angles 0x400 apart (D_80097E7A[16] = 0x400 in the test) */
+    /* 7: the count clamp: 17 records free, 16 taken, angles 0x400 apart (StgFx_spray_angle_steps[16] = 0x400 in the test) */
     {.name = "count 0x11 is 0x10", .sc = {0x11, ODDS, 0, 0, 0x00007FFF, 0xFFFFFFFF, 0, 0}, .nr = 49, .r = {0}, .row = 6},
     {.name = "count 0xFF is 0x10", .sc = {0xFF, ODDS, 0, 0, 0x00007FFF, 0xFFFFFFFF, 0, 0}, .nr = 49, .r = {0}, .row = 6},
     {.name = "count 0xFFFFFFFF is 0x10", .sc = {0xFFFFFFFFu, ODDS, 0, 0, 0x00007FFF, 0xFFFFFFFF, 0, 0}, .nr = 49, .r = {0}, .row = 6},

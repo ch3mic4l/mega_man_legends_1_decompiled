@@ -5,7 +5,7 @@
  *
  *   - step1 = the halfword D_80097EFA[count1] (zero-extended), angle = rand() & 0xFFF (called even when count1 is 0).
  *   - spray 1, count1 times: rec = func_80031618() (the 0x48-byte pool allocator, run for real); none: the step is skipped but the angle still grows by step1. Else: byte 0 = 0x15, byte 3 = 0,
- *     byte 2 = 0x87, a rand() thrown away, byte 9 = 0, the 8 bytes of pos to +0x38, the halfword +0x3A lowered by 0x14, r = rand(), type = D_8008A5A8[row1 * 16 + (r & 0xF)]; type >= 5:
+ *     byte 2 = 0x87, a rand() thrown away, byte 9 = 0, the 8 bytes of pos to +0x38, the halfword +0x3A lowered by 0x14, r = rand(), type = Stage_pickup_spray_type_rows[row1 * 16 + (r & 0xF)]; type >= 5:
  *     func_80031988(rec) frees the record again (its pending bit, byte 0 cleared); else byte +0xA = type, the word +0x44 = the address D_8009A6C0 + 0x14 * type, +0x3E = the halfword D_80097EE0[type],
  *     +0xC = r & 0xFFF, +0xE = r >> 4, +0x2C = (rcos(angle) * (D_80097F1C[type] (signed) + (r & 3))) >> 12, +0x2E = D_80097F24[type] + (r & 3), +0x34 = 5, +0x32 = +0x36 = 0, the word +0x40 = 0x02808080,
  *     the halfwords +0x1A, +0x1C, +0x1E, +0x22, +0x24, +0x26 = 0, +0x18, +0x20, +0x28 = the halfword at +0x3E, +0x30 = (rsin(angle) * (the same factor)) >> 12. angle += step1 after each.
@@ -41,7 +41,7 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it
 #define SGN (1u << 31) /* KSEG0 base: the address is set by the sign bit, no literal 0x80... in this file */
 #define K(x) (SGN + (x))
 
-#define TAB1 0x0008A5A8u   /* D_8008A5A8: rows of 16 type bytes (256 rows) */
+#define TAB1 0x0008A5A8u   /* Stage_pickup_spray_type_rows: fixture maps 256 synthetic rows of 16 type bytes */
 #define TAB_E0 0x00097EE0u /* D_80097EE0 */
 #define TAB_FA 0x00097EFAu /* D_80097EFA */
 #define TAB_1C 0x00097F1Cu /* D_80097F1C */
