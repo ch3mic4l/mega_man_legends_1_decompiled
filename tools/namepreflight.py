@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Naming preflight: did a rename in this range reach a file another lane had claimed? (retro 2026-11-21, proposal 1)
 
-    .venv/bin/python tools/namepreflight.py BASE..TIP [--skipped REPORT] [--master REF] [--lane NAME] [--all] [--repo DIR]
+    .venv/bin/python tools/namepreflight.py BASE..TIP [--skipped REPORT] [--master REF] [--lane NAME] [--all] [--table-only] [--repo DIR]
 
 For every symbol rename the lane made in `BASE..TIP` (old -> new) it lists each file the rename changed and, for each file,
 every `docs/claims.md` row that covered the file **at the rename commit's parent, whatever its state** (in progress, in
@@ -13,7 +13,8 @@ replay a past review). Each row gets a disposition:
   the claim: the one that brought in the row's closed line (a row already closed at the parent, or closed on master now), or
   that removed the row, or, for a row master still shows open, the first master merge from the row's arrival on whose
   subject names the row's task (`m7-stgsingle1 r1` -> "...: lane1 stgsingle1 + fix"), else the one that brought in the
-  newest master commit naming the task. `after the rename` when SHA is not an ancestor of the rename commit.
+  newest master commit naming the task (`--table-only` drops these two: only the claims table releases a row).
+  `after the rename` when SHA is not an ancestor of the rename commit.
 - `UNRELEASED`: none of those. Counted (exit 1), unless a later commit in the range renamed it back in that file
   (`UNRELEASED, reverted in SHA` on the rename, `UNRELEASED, reverts SHA` on the revert: listed, not counted).
 - `unclaimed`: no row covers the file; `no open claim`: only rows closed before the rename or the lane's own cover it.
@@ -171,8 +172,8 @@ def cell(text, limit=70):
 
 
 class Repo:
-    def __init__(self, path, master):
-        self.path, self.master = path, master
+    def __init__(self, path, master, task_merges=True):
+        self.path, self.master, self.task_merges = path, master, task_merges
         self._claims, self._release = {}, {}
         self._added = self._removed = self._subjects = None
         self._anc = {}
@@ -282,7 +283,7 @@ class Repo:
                 merge = max(gone)[1] if gone else None
                 if merge:
                     res = ("released", merge, "removed")
-            if res[0] == "open":
+            if res[0] == "open" and self.task_merges:
                 merge = self.task_merge(scope, now[0][4] if now else (at[1] if at else ""))
                 if merge:
                     res = ("released", merge, "task merged")
@@ -404,7 +405,7 @@ def run(a):
         if git(a.repo, "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}", check=False).strip() == "":
             raise Error(f"{rev}: not a commit")
     own = a.lane or git(a.repo, "branch", "--show-current").strip()
-    r = Repo(a.repo, a.master)
+    r = Repo(a.repo, a.master, not a.table_only)
     short = lambda c: c[:10]  # noqa: E731
 
     events = []  # (commit, path, base path, old, new)
@@ -532,6 +533,7 @@ def main(argv=None):
     ap.add_argument("--master", default="master")
     ap.add_argument("--lane")
     ap.add_argument("--all", action="store_true")
+    ap.add_argument("--table-only", action="store_true")
     ap.add_argument("--repo", default=".")
     a = ap.parse_args(argv)
     try:

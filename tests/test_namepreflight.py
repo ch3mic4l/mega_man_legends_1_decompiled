@@ -127,6 +127,8 @@ def test_an_open_row_whose_task_merged_is_released(tmp_path, capsys):
     assert code == 0, out
     (row,) = rows_for(table, FILE)
     assert row.endswith(f"| released at {merge[:10]} (task merged) |")  # the merge precedes the rename
+    code, _out, table = check(repo, base, capsys, "--table-only")
+    assert code == 1 and rows_for(table, FILE)[0].endswith("| UNRELEASED |")
 
 
 def test_a_closed_row_is_counted_not_listed(tmp_path, capsys):
