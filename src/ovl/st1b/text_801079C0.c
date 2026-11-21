@@ -686,39 +686,37 @@ void Flutter_init_talk_actor(StgRec *actor) {
     actor->f08 = actor->f08 + 1;
 }
 
-/* Samples the interaction latch, runs the current talk mode and
- * refreshes animation. Updates collision and queues a hit test
- * when the actor flags allow them. */
-/* FAKEMATCH(ps1-split, D7, edited body): the 8-byte pos/rot copies through PS1_COPY_BYTES8 (an incompatible Bytes8 view, R1) and the f4E0 flag halfword through PS1_GET_BYTES_HALF (a cast read over the byte area, R1; user 2026-11-19); talk_flags, the f4E0 address, is formed before the calls and read after them (D7, refused 2026-11-02); functest st1b_Flutter_step_talk_actor */
-void Flutter_step_talk_actor(StgRec *actor) {
+/* fAD = the byte at +0xAC. Copies pos, fix and rot to pos2, fix2 and rot2. If the halfword at +0x4E0 has mask 0x02: func_801093EC(rec). Calls D_8010E908[f09](rec). Then if fAD != the byte at +0xAC: func_800322A8(rec, the byte at +0xAC, 0); else func_80032488(rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x32, 0x2AB, 0). If the halfword at +0x4E0 has mask 0x04 clear: func_80051B68(rec, 1, -1, 0). */
+/* FAKEMATCH(ps1-split, D7, edited body): the 8-byte pos/rot copies through PS1_COPY_BYTES8 (an incompatible Bytes8 view, R1) and the f4E0 flag halfword through PS1_GET_BYTES_HALF (a cast read over the byte area, R1; user 2026-11-19); t, the f4E0 address, is formed before the calls and read after them (D7, refused 2026-11-02); functest st1b_func_80108EDC */
+void func_80108EDC(StgRec *obj) {
     StgMove *move;
     /* NEEDED (formlint plain variants): local animation: u8 -> u32: 2 differing lines. local
      * animation: u8 -> s32: 2 differing lines.
      */
     u8 animation;
-    u8 *talk_flags; /* the flag halfword at f4E0, read again after the calls */
+    u8 *tab; /* the flag halfword at f4E0, read again after the calls */
 
-    actor->fAD = actor->fAC;
-    move = (StgMove *)actor;
+    obj->fAD = obj->fAC;
+    move = (StgMove *)obj;
     PS1_COPY_BYTES8(move->pos2, move->pos);
     move->fix2 = move->fix;
     PS1_COPY_BYTES8(move->rot2, move->rot);
-    talk_flags = actor->f4E0;
-    if (PS1_GET_BYTES_HALF(talk_flags) & 2) {
-        func_801093EC((s32)PS1_A(actor));
+    tab = obj->f4E0;
+    if (PS1_GET_BYTES_HALF(tab) & 2) {
+        func_801093EC((s32)PS1_A(obj));
     }
-    PS1_FN(StgFn, D_8010E908[actor->f09])(actor);
-    animation = actor->fAC;
-    if (actor->fAD != animation) {
-        func_800322A8((u8 *)actor, (s32)animation, 0);
+    PS1_FN(StgFn, D_8010E908[obj->f09])(obj);
+    animation = obj->fAC;
+    if (obj->fAD != animation) {
+        func_800322A8((u8 *)obj, (s32)animation, 0);
     } else {
-        func_80032488(actor);
+        func_80032488(obj);
     }
-    if (actor->f00 & 2) {
-        func_8002C8CC((u8 *)actor, 0x32, 0x2AB, 0);
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
     }
-    if (!(PS1_GET_BYTES_HALF(talk_flags) & 4)) {
-        func_80051B68((u8 *)actor, 1, -1, 0);
+    if (!(PS1_GET_BYTES_HALF(tab) & 4)) {
+        func_80051B68((u8 *)obj, 1, -1, 0);
     }
 }
 

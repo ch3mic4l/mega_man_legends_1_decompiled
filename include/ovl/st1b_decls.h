@@ -470,7 +470,7 @@ void func_80108CCC(StgRec *arg0);
 void func_80108D3C(ObjHdr *h);
 void Flutter_update_talk_actor(ObjHdr *h);
 void Flutter_init_talk_actor(StgRec *arg0);
-void Flutter_step_talk_actor(StgRec *arg0);
+void func_80108EDC(StgRec *arg0);
 void func_80109028(StgRec *h);
 void func_80109048(StgRec *arg0);
 void func_80109084(StgRec *arg0);

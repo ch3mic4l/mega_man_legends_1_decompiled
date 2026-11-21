@@ -9,7 +9,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st1b__Flutter_step_talk_actor(StgRec *);
+void st1b__func_80108EDC(StgRec *);
 #define REC 0x140000u
 #define WIN 0x600u
 #define TABLE 0x10E908u
@@ -54,7 +54,7 @@ static void model(void) {
     if(ram[0]&2) event(FTG_C8CC,REC,0x32,0x2AB);
     if(!(lh(0x4E0)&4)) event(FTG_51B68,REC,1,(u32)-1);
 }
-void functest_st1b_Flutter_step_talk_actor(void) {
+void functest_st1b_func_80108EDC(void) {
     static const u16 masks[]={0,1,2,3,4,6,7,0x8000,0xFFFD,0xFFFF};
     u8 saved[WIN]; u32 saved_table[256],values[256];
     FtGenHook *old=ft_gen_hook; unsigned a,b,i;
@@ -66,7 +66,7 @@ void functest_st1b_Flutter_step_talk_actor(void) {
         expected[9]=(u8)a; expected[0xAC]=(u8)(a+b); expected[0]=(u8)(a^b);
         ram=expected; sh(0x4E0,masks[b]); memcpy(ps1ram+REC,expected,WIN);
         model_run=1; count=0; model(); model_run=0; cursor=0; ram=ps1ram+REC;
-        st1b__Flutter_step_talk_actor((StgRec *)(ps1ram+REC));
+        st1b__func_80108EDC((StgRec *)(ps1ram+REC));
         FT_CHECK(cursor==count && memcmp(expected,ps1ram+REC,WIN)==0 && memcmp(values,ps1ram+TABLE,sizeof(values))==0);
     }
     ft_gen_hook=old; pc_r4_install(NULL); memcpy(ps1ram+REC,saved,WIN); memcpy(ps1ram+TABLE,saved_table,sizeof(saved_table));

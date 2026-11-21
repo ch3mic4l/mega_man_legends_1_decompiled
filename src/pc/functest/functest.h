@@ -1033,7 +1033,7 @@ void functest_st0d_St0d_animation_preview_init(void);
 void functest_st09_func_8010F780(void);
 void functest_st13_func_801102D4(void);
 void functest_st1a_func_8010F9A8(void);
-void functest_st1b_Flutter_step_talk_actor(void);
+void functest_st1b_func_80108EDC(void);
 void functest_st05_func_8012BD2C(void);
 void functest_st1d_func_80107AF0(void);
 
