@@ -410,13 +410,13 @@ void func_80100A70(TitleCtl *c) {
     }
 }
 
-/* Title controller, by its counter f10: at 0 it takes three records from Pool_take_classC0_object (kind 1; f2/f3 = 3/2, 3/3 and 4/0; f4 and f5 0);
- * at 0x1A, 0x21 and 0x28 the records at f44, f48 and f40 take f09 = 1, state 0; at 0x31 the object takes f09 = 9, state 0 and
- * D_80122424 is set to 1. */
-void func_80100A94(TitleCtl *c) {
+/* Allocates three title actors at timer zero. Starts them at three
+ * staggered ticks, then advances the controller to state 9 and signals
+ * the next part of the sequence. */
+void St00_step_title_actor_cues(TitleCtl *ctl) {
     StgPoolSlot *p;
 
-    if (c->f10 == 0) {
+    if (ctl->f10 == 0) {
         p = (StgPoolSlot *)Pool_take_classC0_object();
         p->kind = 1;
         p->f2 = 3;
@@ -436,21 +436,21 @@ void func_80100A94(TitleCtl *c) {
         p->f3 = 0;
         p->f5 = 0;
     }
-    if (c->f10 == 0x1A) {
-        PS1_P(StgRec, c->f44)->f09 = 1; /* f44 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
-        PS1_P(StgRec, c->f44)->state = 0;
+    if (ctl->f10 == 0x1A) {
+        PS1_P(StgRec, ctl->f44)->f09 = 1; /* f44 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
+        PS1_P(StgRec, ctl->f44)->state = 0;
     }
-    if (c->f10 == 0x21) {
-        PS1_P(StgRec, c->f48)->f09 = 1; /* f48 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
-        PS1_P(StgRec, c->f48)->state = 0;
+    if (ctl->f10 == 0x21) {
+        PS1_P(StgRec, ctl->f48)->f09 = 1; /* f48 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
+        PS1_P(StgRec, ctl->f48)->state = 0;
     }
-    if (c->f10 == 0x28) {
-        PS1_P(StgRec, c->f40)->f09 = 1; /* f40 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
-        PS1_P(StgRec, c->f40)->state = 0;
+    if (ctl->f10 == 0x28) {
+        PS1_P(StgRec, ctl->f40)->f09 = 1; /* f40 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
+        PS1_P(StgRec, ctl->f40)->state = 0;
     }
-    if (c->f10 == 0x31) {
-        PS1_P(StgRec, c->obj)->f09 = 9; /* obj read twice: one cached local gives 7 differing lines, 340 -> 332 B (formlint) */
-        PS1_P(StgRec, c->obj)->state = 0;
+    if (ctl->f10 == 0x31) {
+        PS1_P(StgRec, ctl->obj)->f09 = 9; /* obj read twice: one cached local gives 7 differing lines, 340 -> 332 B (formlint) */
+        PS1_P(StgRec, ctl->obj)->state = 0;
         D_80122424 = 1;
     }
 }
