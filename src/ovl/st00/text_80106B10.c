@@ -1018,13 +1018,10 @@ typedef struct {
     u32 f14;
 } Stg4E0;
 
-/* A patrol step of a stage object (PS1-layout: the group at +0x4E0, its counter at +0x4E4 and pause at +0x4E6), phase byte +0xA. Phase 0 sets animation +0xAC = 1 and the counter
- * +0x4E4 = 0x50, +0x4E8 = 0, and falls into phase 1. Phase 1: with the distance word +0x80 at most 0xC7FFF the object is close, takes its animation from +0xAD and asks func_80031DCC
- * whether the player lies within 0x800 of its heading (mode +9 = 6; else +9 = 3 with +0xD = 6) and ends the phase. Otherwise the counter counts down (negative: the same bearing
- * test gives mode 2, or 3 with +0xD = 2, and the pause +0x4E6 = 0x3C), the heading +0x56 turns toward the player (func_80031BEC, limit 0x20), the object moves (func_8002FEA4 with
- * 0x100), takes func_8004B414's hit mask, plays sound 0xC8 every fourth frame (+0xA4) and drops to the ground (func_80048E6C into +0x16 and the fixed-point +0x20). A height more
- * than 0x20 from +0x2E restores the motion block from its second copy, and that or a hit in the mask 0xF00 gives mode +9 = 3, +0xD = 1 and ends the phase. */
-void func_80107FAC(StgRec *obj) {
+/* Entry 1 of the two-child actor's f09 table: for up to 0x50 frames turns toward the player and walks to it on the ground
+ * (footstep 0xC8); close, it picks f09 6 when the player is in its bearing window (else the turn, f09 3); on time-out f09 2
+ * the same way; a height step or a wall sends it to f09 3 with f0D 1. Also in st09. */
+void Stg_approach_player_step(StgRec *obj) {
     Stg4E0 *t = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 hit;

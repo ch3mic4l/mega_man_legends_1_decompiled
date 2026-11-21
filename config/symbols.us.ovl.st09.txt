@@ -59,3 +59,4 @@ Stg_two_child_actor_step_hud = 0x80110018; // type:func
 Stg_two_child_actor_release = 0x801103D0; // type:func
 Stg_idle_until_contact_or_hit = 0x80110410; // type:func
 Stg_walk_in_arena = 0x801106F0; // type:func
+Stg_approach_player_step = 0x8011047C; // type:func

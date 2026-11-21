@@ -3487,8 +3487,10 @@ PS1_LAYOUT(Stg4E0, 0x40);
 #ifndef VERSION_PC /* checked on the PS1 build, as in ovl/stgrec.h */
 STATIC_ASSERT(STG_OFF(Stg4E0, f3C) == 0x3C, stg4e0_off_f3c);
 #endif
-/* The same function as st00's func_80107FAC (identical asm: tools/families.py). */
-void func_8011047C(StgRec *obj) {
+/* Entry 1 of the two-child actor's f09 table: for up to 0x50 frames turns toward the player and walks to it on the ground
+ * (footstep 0xC8); close, it picks f09 6 when the player is in its bearing window (else the turn, f09 3); on time-out f09 2
+ * the same way; a height step or a wall sends it to f09 3 with f0D 1. Also in st00. */
+void Stg_approach_player_step(StgRec *obj) {
     Stg4E0 *t = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 hit;
