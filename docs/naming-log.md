@@ -8183,7 +8183,7 @@ The placeholders m7-fnname1fix left (its review's findings 1-5), renamed (identi
 
 - Named 77 stage-overlay singles (st10 2, st11 1, st12 1, st13 5, st14 7, st15 4, st16 5, st17 7, st18 2, st19 13, st1a 13, st1b 3, st1d 3, st1e 11). The Names table records the linked callback word or the C call site for each name.
 - The pass carried forward 108 earlier proposal rows. 18 now have committed names, and 90 retain their proposals.
-- Kept shared callbacks in the lane6 pool. Restored the Old City introduction and first-tick actor setup the Uptown entry request, and the epilogue vertex initializer after reviewing cross-overlay evidence.
+- Kept shared callbacks in the lane6 pool. Restored the Old City introduction and first-tick actor setup, the Uptown entry request and the epilogue vertex initializer after reviewing cross-overlay evidence.
 - Kept the selected PS1 bytes and the PC fixture registrations. The task report records the measured trials and the checks on the review tip.
 ## m7-mainname5 r1
 

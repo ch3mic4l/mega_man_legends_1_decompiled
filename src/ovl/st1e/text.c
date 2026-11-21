@@ -253,7 +253,7 @@ void Ending_cue_0B_advance_actor(StgRec *ctl) {
 void Ending_cue_0C_set_modes_and_advance_actor(StgRec *controller) {
     StgRec *actor;
 
-    /* Reloading the tick preserves the cue schedule (5 differing lines, 108 to 104 bytes if cached). */
+    /* Reloading the tick preserves the match (5 differing lines, 108 to 104 bytes if cached). */
     if (controller->f10 == 0) {
         /* Reloading f2C preserves the match (7 differing lines, 108 to 92 bytes if cached). */
         actor = PS1_P(StgRec, controller->f2C);
@@ -291,7 +291,7 @@ void Ending_cue_0E_set_modes_and_advance_actor(StgRec *controller) {
     StgRec *actor;
     StgRec *actor30;
 
-    /* Reloading the tick preserves the cue schedule (6 differing lines at 124 bytes if cached). */
+    /* Reloading the tick preserves the match (6 differing lines at 124 bytes if cached). */
     if (controller->f10 == 0) {
         actor = PS1_P(StgRec, controller->f2C);
         actor->f09 = 1;
