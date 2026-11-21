@@ -34,3 +34,4 @@ St0e_step_hit_swing_decay = 0x801081AC; // type:func
 Stg_draw_cardon_stacked_billboards = 0x801079BC; // type:func
 Stg_spawn_cardon_scattered_bursts = 0x80108AE4; // type:func
 Stg_step_cardon_interaction_prompt = 0x80108E00; // type:func
+Stg_step_cardon_burst_actor = 0x80108694; // type:func
