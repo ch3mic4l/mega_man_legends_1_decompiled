@@ -1011,6 +1011,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle2 r1: st1a `text_80107D68.c` from `func_8010BF50` onwards (after lane6 touched sections), single-copy scene actors | in progress |
 | lane4 | m7-stgsingle2 r1: st1a `text_80123C00.c` only `func_80123F24`, layout proposal | in progress |
 | lane4 | m7-stgsingle3 r1: remaining eligible Main Gate singles in st1a `text.c` and `text_80105278.c`, outside other lanes' claimed sections | in progress |
+| lane4 | m7-stgsingle3 r1: st1a `text_80124060.c` kind-0x36 and kind-0x37 singles, outside swfix and lane6 hunks | in progress |
+| lane4 | m7-stgsingle3 r1: st1a `text_80127AE4.c` kind-0x3B motion and sprite frame handlers, outside farmhits and lane6 hunks | in progress |
 
 ## Coordination point: `game_80037534.c`
 
