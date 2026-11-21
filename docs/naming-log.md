@@ -7690,3 +7690,16 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_8001F158` → `Scene_advance_script_record` (132 B, comments/locals only). The st17 and st19 scene handlers call it to advance the active eight-byte record immediately. A rename reaches overlay declarations, calls and the PC wrapper.
 - `func_8001EB98` → `Scene_spawn_preserving_slot` (116 B, comments/locals only). The st0f caller uses the returned actor while st13 uses the spawn side effect. The helper restores the overwritten PS1 address for the specified slot. The rename reaches those and other overlays.
 - `func_8001E390` → `Scene_select_flag` (96 B, comments/locals only). The st0d caller selects flag 0x2EA and the takeoff path selects 0x2EB. The branch within the loop sets the chosen flag and clears every other flag in the group. The rename reaches multiple overlay callers.
+
+### `game_8001F23C.c`
+
+- `D_80098208` → `Stage_attract_demo_entry_5_sound_id` (2 B, data). In the linked sound table’s stage 0x07 row, func_8001FB24 writes the halfword at index 6. Stage_main_step uses that index for the entry 5 sound ID.
+- `D_8009820A` → `Stage_attract_demo_entry_6_sound_id` (2 B, data). In the linked sound table’s stage 0x07 row, func_8001FB24 writes the halfword at index 7. Stage_main_step uses that index for the entry 6 sound ID.
+- `D_8009820C` → `Stage_attract_demo_entry_7_sound_id` (2 B, data). In the linked sound table’s stage 0x07 row, func_8001FB24 writes the halfword at index 8. Stage_main_step uses that index for the entry 7 sound ID.
+- `D_8009820E` → `Stage_attract_demo_entry_8_sound_id` (2 B, data). In the linked sound table’s stage 0x07 row, func_8001FB24 writes the halfword at index 9. Stage_main_step uses that index for the entry 8 sound ID.
+- `D_80098236` → `Stage_clozer_woods_sub_gate_entry_0_sound_id` (2 B, data). In the linked sound table’s stage 0x0A row, func_8001FB8C writes the halfword at index 1. Stage_main_step uses that index for the entry 0 sound ID.
+- `D_8009823E` → `Stage_lake_jyun_entry_2_sound_id` (2 B, data). In the linked sound table’s stage 0x0B row, func_8001FBC4 writes the halfword at index 3. Stage_main_step uses that index for the entry 2 sound ID.
+- `D_8009827C` → `Stage_yass_plateau_bank_id` (2 B, data). The linked sound table’s stage 0x10 row points to this halfword list. func_8001FD3C writes the first halfword, used by Stage_main_step as the bank ID.
+- `D_8009828C` → `Stage_clozer_woods_bank_id` (2 B, data). The linked sound table’s stage 0x11 row points to this halfword list. func_8001FD90 writes the first halfword, used by Stage_main_step as the bank ID.
+- `D_800982FA` → `Stage_cardon_forest_flutter_entry_0_sound_id` (2 B, data). In the linked sound table’s stage 0x1B row, func_8001FDE4 writes the halfword at index 1. Stage_main_step uses that index for the entry 0 sound ID.
+- `D_800982FC` → `Stage_cardon_forest_flutter_entry_1_sound_id` (2 B, data). In the linked sound table’s stage 0x1B row, func_8001FDE4 writes the halfword at index 2. Stage_main_step uses that index for the entry 1 sound ID.
