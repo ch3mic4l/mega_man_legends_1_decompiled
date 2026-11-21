@@ -450,14 +450,9 @@ void func_80111F88(StgRec *rec) {
     }
 }
 
-/* State 0 sets state 1, fAC = 3, timer = 0x5A, f08 = 0 and continues into state 1. State 1 first
- * checks f80 <= 0x1FFFF or the low 24 bits of the word at f14 nonzero; if so sets f09 = 4,
- * clears the state/f0B halfword, fAC = fAD and returns. Otherwise timer--, sets mask 0x01 of the
- * flags at timer <= 0, f56 = (f56 + f66) & 0xFFF, func_8002FEA4(rec, 0x70, 0, 0), and adds 0x800
- * to f56 (& 0xFFF) when func_8004B414(rec) & 0xF00. When pos.y differs from pos2.y by at least
- * 0x21, copies pos2 to pos and fix2 to fix and adds 0x800 to f56 again. With fA6 nonzero,
- * func_8001A050(0xD5, &pos). */
-void func_80112180(StgRec *rec) {
+/* Entry 2 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): walks forward (0x70 a frame) for 0x5A frames while turning by f66,
+ * turning back from walls and height steps; a close player or a hit sends it to f09 4. Also in st00. */
+void Stg_actor4e0_wander(StgRec *rec) {
     StgLiftSub *sub;
     u32 state;
     s32 y;

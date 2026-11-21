@@ -481,12 +481,9 @@ void func_8010AE00(StgRec *obj) {
     }
 }
 
-/* A walking state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 falls into 1): phase 0 sets the animation 3 and the counter +0x4E4 = 0x5A.
- * Phase 1 leaves for state 4 (phase 0, animation taken back from +0xAD) when the record is within 0x1FFFF of its mark (+0x80) or has a damage word (low 24 bits of +0x4F4);
- * otherwise it counts +0x4E4 down (group flag 1 at or below 0), turns +0x56 by +0x66, moves the record (func_8002FEA4 with 0x70), turns it half round when func_8004B414
- * reports a blocked cell (bits 0xF00), and, when the height has moved more than 0x20 from its second copy, restores the motion block from that copy and turns half round
- * again. Sound 0xD5 plays while +0xA6 is set. */
-void func_8010AFF8(StgRec *obj) {
+/* Entry 2 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): walks forward (0x70 a frame) for 0x5A frames while turning by f66,
+ * turning back from walls and height steps; a close player or a hit sends it to f09 4. Also in st13. */
+void Stg_actor4e0_wander(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     s32 y;
 
