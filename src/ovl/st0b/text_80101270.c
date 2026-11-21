@@ -267,13 +267,13 @@ void func_80101524(StgRec *r) {
 
 extern s32 D_800BC7D4;
 extern s16 D_8011A2C0[4];
-void func_80101E90(u8 r, u8 g, u8 b, u16 t);
+void Stg_draw_color_overlay_b(u8 r, u8 g, u8 b, u16 t);
 
 /* Switch on f10. At 0x1E it clears f0D of the records at f24, f28 and the word at +0x3C, and
  * increments f06. At 0x23, 0x3A and 0x3E it increments f07; at 0x37, 0x3B and 0x3F it clears f07.
  * While f06 is nonzero it sets D_800BC7D4 to the halfword of D_8011A2C0 indexed by the low two
  * bits of the scratchpad halfword at +2, shifted left 16. While f07 is nonzero it calls
- * func_80101E90(0x80, 0x80, 0x80, 2). */
+ * Stg_draw_color_overlay_b(0x80, 0x80, 0x80, 2). */
 void func_801016A4(StgHdlRec *h) {
     switch (((StgRec *)h)->f10) {
     case 0x1E:
@@ -298,7 +298,7 @@ void func_801016A4(StgHdlRec *h) {
         D_800BC7D4 = D_8011A2C0[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] << 16;
     }
     if (((StgRec *)h)->f07) {
-        func_80101E90(0x80, 0x80, 0x80, 2);
+        Stg_draw_color_overlay_b(0x80, 0x80, 0x80, 2);
     }
 }
 
@@ -611,11 +611,12 @@ typedef struct {
 } StgDB;
 PS1_LAYOUT(StgDB, 0x78);
 extern u32 D_80098934[];
-/* Takes the next primitive slot from the pointer at scratchpad +0x70, makes it a full-screen
+/* main's Scene_draw_color_overlay is the same code (st0b's other copy is Stg_draw_color_overlay_a).
+ * Takes the next primitive slot from the pointer at scratchpad +0x70, makes it a full-screen
  * (0x140 by 0xF0 at 0, 0) TILE coloured r, g, b with the mask 0x02 set in its code byte, then
  * makes a DR_MODE packet from (t << 5) | 0xF in the 0x28 bytes after it, and links both into the
  * ordering table of D_80098934[0] with addPrim. */
-void func_80101E90(u8 r, u8 g, u8 b, u16 t) {
+void Stg_draw_color_overlay_b(u8 r, u8 g, u8 b, u16 t) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     TILE *tile = PS1_P(TILE, *prim_ptr);
     DR_MODE *dm; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */
