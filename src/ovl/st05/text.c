@@ -2658,16 +2658,11 @@ void Stg_step_raid_dialogue_actor_1(StgHdlRec *handler) {
     }
 }
 
-/* Per-frame function, switch on f2 (advanced by one per step). Acts on the D_8013803C record cb: each step waits for
-   Sce_flag_test(0x60C) (steps 1, 3, 4, 6) or for mask 0x08000000 of D_80098A58 to clear (2, 5, 7) and sets cb f09 and clears
-   cb f0A/f0B. 1: f09 = 1, func_8001DCD0(0x60C), func_80053A08(0, 7). 2: f09 = 0, func_8001DA8C(0x60B). 3: f09 = 2, f0C halfword
-   = 0x20, mask 0x02 of f0F cleared, func_8001DCD0(0x60C). 4: f09 = 2, f0C halfword = 0x800, mask 0x02 of f0F set, func_8001DCD0(0x60C),
-   func_80053A08(0, 0xC). 5: f09 = 0, func_8001DA8C(0x60A). 6: f09 = 2, f0C halfword = 0x20, mask 0x02 of f0F set,
-   func_8001DCD0(0x60C), func_80053A08(0, 0xE). 7: f09 = 2, f0C halfword = 0x20, mask 0x02 of f0F cleared, func_8001DA8C(0x61D).
-   0 and 8: only step 0 advances. */
-void func_80104E08(StgHdlRec *h) {
+/* Advances the linked raid actor between dialogue and pose cues.
+ * Steps wait for flag 0x60C or for the previous message to close. */
+void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
     StgFx *effect = (StgFx *)h; /* PS1-layout */
-    TitleCtl *cb = PS1_P(TitleCtl, D_8013803C);
+    TitleCtl *actor = PS1_P(TitleCtl, D_8013803C);
 
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
     switch ((s8)effect->f2) {
@@ -2676,8 +2671,8 @@ void func_80104E08(StgHdlRec *h) {
         break;
     case 1:
         if (Sce_flag_test(0x60C) != 0) {
-            cb->f09 = 1;
-            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
+            actor->f09 = 1;
+            STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             func_8001DCD0(0x60C);
             func_80053A08(0, 7);
             effect->f2++;
@@ -2685,28 +2680,28 @@ void func_80104E08(StgHdlRec *h) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            cb->f09 = 0;
-            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
+            actor->f09 = 0;
+            STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             func_8001DA8C(0x60B);
             effect->f2++;
         }
         break;
     case 3:
         if (Sce_flag_test(0x60C) != 0) {
-            cb->f09 = 2;
-            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
-            *(u16 *)((u8 *)cb + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
-            *((u8 *)cb + 0xF) &= 0xFD; /* PS1-layout: top byte of f0C */
+            actor->f09 = 2;
+            STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
+            *(u16 *)((u8 *)actor + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
+            *((u8 *)actor + 0xF) &= 0xFD; /* PS1-layout: top byte of f0C */
             func_8001DCD0(0x60C);
             effect->f2++;
         }
         break;
     case 4:
         if (Sce_flag_test(0x60C) != 0) {
-            cb->f09 = 2;
-            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
-            *(u16 *)((u8 *)cb + 0xC) = 0x800; /* PS1-layout: halfword view of f0C */
-            *((u8 *)cb + 0xF) |= 2; /* PS1-layout: top byte of f0C */
+            actor->f09 = 2;
+            STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
+            *(u16 *)((u8 *)actor + 0xC) = 0x800; /* PS1-layout: halfword view of f0C */
+            *((u8 *)actor + 0xF) |= 2; /* PS1-layout: top byte of f0C */
             func_8001DCD0(0x60C);
             func_80053A08(0, 0xC);
             effect->f2++;
@@ -2714,18 +2709,18 @@ void func_80104E08(StgHdlRec *h) {
         break;
     case 5:
         if (!(D_80098A58 & 0x08000000)) {
-            cb->f09 = 0;
-            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
+            actor->f09 = 0;
+            STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             func_8001DA8C(0x60A);
             effect->f2++;
         }
         break;
     case 6:
         if (Sce_flag_test(0x60C) != 0) {
-            cb->f09 = 2;
-            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
-            *(u16 *)((u8 *)cb + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
-            *((u8 *)cb + 0xF) |= 2; /* PS1-layout: top byte of f0C */
+            actor->f09 = 2;
+            STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
+            *(u16 *)((u8 *)actor + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
+            *((u8 *)actor + 0xF) |= 2; /* PS1-layout: top byte of f0C */
             func_8001DCD0(0x60C);
             func_80053A08(0, 0xE);
             effect->f2++;
@@ -2733,10 +2728,10 @@ void func_80104E08(StgHdlRec *h) {
         break;
     case 7:
         if (!(D_80098A58 & 0x08000000)) {
-            cb->f09 = 2;
-            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
-            *(u16 *)((u8 *)cb + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
-            *((u8 *)cb + 0xF) &= 0xFD; /* PS1-layout: top byte of f0C */
+            actor->f09 = 2;
+            STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
+            *(u16 *)((u8 *)actor + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
+            *((u8 *)actor + 0xF) &= 0xFD; /* PS1-layout: top byte of f0C */
             func_8001DA8C(0x61D);
             effect->f2++;
         }

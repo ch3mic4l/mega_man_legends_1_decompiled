@@ -220,3 +220,4 @@ St05_step_slot_actor_tumble = 0x801251FC; // type:func
 St05_step_wait_for_actor_response = 0x8011B3FC; // type:func
 St05_insert_trial_time = 0x8012BA14; // type:func
 St05_step_actor_response_transition = 0x8011D6F8; // type:func
+Stg_step_raid_dialogue_actor_2 = 0x80104E08; // type:func
