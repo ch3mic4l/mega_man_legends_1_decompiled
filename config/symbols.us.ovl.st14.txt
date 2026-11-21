@@ -25,3 +25,4 @@ Stg_spawn_pass = 0x80104B38; // type:func
 Stg_init_entry_object = 0x80101F2C; // type:func
 Stg_fx_spark_line = 0x80105D28; // type:func
 Stg_fx_sparks_update = 0x801059A8; // type:func
+Stg_title_controller_init = 0x8010E0B0; // type:func

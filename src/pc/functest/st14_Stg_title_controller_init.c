@@ -9,7 +9,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st14__func_8010E0B0(StgRec *);
+void st14__Stg_title_controller_init(StgRec *);
 #define BASE 0x140000u
 #define SIZE (sizeof(StgRec) + 32)
 static u8 expected[SIZE];
@@ -27,7 +27,7 @@ static long long record_call(int kind, long long a, long long b, long long c) {
     }
     calls++; return 0;
 }
-void functest_st14_func_8010E0B0(void) {
+void functest_st14_Stg_title_controller_init(void) {
     static const u8 flags[]={0,2,0x80,0xFF}, counters[]={0,1,127,128,254,255};
     u8 saved[SIZE]; unsigned k,f,n,i,j;
     memcpy(saved,ps1ram+BASE,SIZE); ft_gen_hook=record_call;
@@ -39,7 +39,7 @@ void functest_st14_func_8010E0B0(void) {
         p32(0x158,0x02000200); p32(0x15C,0x200);
         for(j=0;j<24;j++) p16(0x186+8*j,0x4210);
         p16(0x22E,0xC210); calls=0;
-        st14__func_8010E0B0((StgRec *)(ps1ram+BASE+16));
+        st14__Stg_title_controller_init((StgRec *)(ps1ram+BASE+16));
         expected[16+0x10B]=expected[16+0x117]=0;
         expected[16+0x143]=expected[16+0x147]=expected[16+0x14B]=expected[16+0x14F]=255;
         expected[16+0xA]=0; expected[16+0xD]++;
