@@ -1116,6 +1116,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle6 r1: st07/text.c 8010205C scene actor dispatcher, 801047E0 expanding effect step and the linked comments | in progress |
 | farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 8010301C intro player input, its forward declaration and call in 80102BDC | in progress |
 | farmhits (lane1) | m7-stgsingle6 r1: st0e/text_8010148C.c 80102104 Cardon scene actor initializer and the adjacent ruling comment | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st02/text.c 80100694 flight scene 2 linked flags | in progress |
 
 
 ## Coordination point: `game_80037534.c`
