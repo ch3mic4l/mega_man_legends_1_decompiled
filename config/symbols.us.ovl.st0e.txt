@@ -33,3 +33,4 @@ St0e_init_scene_actor = 0x80102104; // type:func
 St0e_step_hit_swing_decay = 0x801081AC; // type:func
 Stg_lift_carry_player = 0x8010A798; // type:func
 Stg_lift_slide_to_limit = 0x8010A5D8; // type:func
+Stg_set_camera_by_stage = 0x8010AA3C; // type:func

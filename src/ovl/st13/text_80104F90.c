@@ -894,11 +894,9 @@ extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern s8 D_800C356C;
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 
-/* Sets D_800C356C = 1, calls func_8001A050(0x179, &f38), then sets
- * D_800C356E/356F/3560/3562/3564/356A to one of four value sets chosen by Game_stage[0] == STAGE_CARDON_RUINS,
- * Game_stage[0] == STAGE_LAKE_RUINS, (s8)D_800C1B8B[0] != 0, else. Then writes req->b19 = 0xFF, b15 = 0, b18 =
- * 2 (req = D_800C3558) and f09 += 1. */
-void func_801066AC(StgRec *rec) {
+/* Plays sound 0x179 and loads a fixed camera entry (D_800C3560..D_800C3571, D_800C356C = 1) chosen by the stage, then
+ * f09++. Also in st0e, st14. */
+void Stg_set_camera_by_stage(StgRec *rec) {
     St13Req *req = (St13Req *)D_800C3558;
 
     D_800C356C = 1;

@@ -934,11 +934,9 @@ extern s16 D_800C3560[];
 extern s16 D_800C3562[];
 extern s16 D_800C3564[];
 extern s16 D_800C356A[];
-/* D_800C356C = 1; func_8001A050(0x179, &f38). Then D_800C356E, D_800C356F, D_800C3560[0], D_800C3562[0], D_800C3564[0], D_800C356A[0] by Game_stage[0]:
- * 0xE: 0xC, 0, 0xBEC, -1, 0x13FD, 0. 0x14: 0xB, 2, -0x200, -0x101, -0x271, 0.
- * else if the signed byte D_800C1B8B[0] != 0: 0x13, 0xC, 0, -1, -0x1C0, 0x800. Otherwise: 0xA, 0, -0x1A00, -0x601, 0x17E0, 0.
- * Then the request at D_800C3558 gets b19 = 0xFF, b15 = 0, b18 = 2; f09++. */
-void func_80102B7C(StgRec *rec) {
+/* Plays sound 0x179 and loads a fixed camera entry (D_800C3560..D_800C3571, D_800C356C = 1) chosen by the stage, then
+ * f09++. Also in st0e, st13. */
+void Stg_set_camera_by_stage(StgRec *rec) {
     St13Req *req = (St13Req *)D_800C3558;
 
     D_800C356C = 1;
