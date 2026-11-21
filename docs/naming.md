@@ -4287,6 +4287,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st1b 0x80104FE4` | `Flutter_init_bobbing_actor` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8010E6EC[0]`, called by `Flutter_step_group_actor_animation`. Initializes the actor and saves its undisturbed Y in the halfword at f328. |
 | `st1b 0x80105078` | `Flutter_step_bobbing_actor` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8010E6EC[1]`. Advances the sine phase, offsets the saved Y and converts fixed-point coordinates through `func_80030150`. |
 | `st17 0x801130C4` | `St17_step_twelve_frame_fade` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8011C250[0]`; the phase dispatcher is at `0x8011AB28`. Uses six byte pairs from `D_8011C264` and reduces the packed colour each tick. |
+| `st17 0x801033E4` | `St17_init_model_actor_work` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8011B030[0]` is the initializer called by `func_80103108` with actor work at +0x308. Clears the work block and seeds it with stage-bank data. |
 
 ## Per-task naming notes
 

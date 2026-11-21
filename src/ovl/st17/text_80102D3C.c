@@ -245,7 +245,7 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 extern u8 D_8011B054[];
 
-/* The sub-record at 0x308 of the stage record (PS1-layout), as func_801033E4 clears it. */
+/* The sub-record at 0x308 of the stage record (PS1-layout), as St17_init_model_actor_work clears it. */
 typedef struct {
     u8 pad00[0x4];
     s16 f04;
@@ -272,51 +272,51 @@ typedef struct {
 } Stg17Sub308;
 PS1_LAYOUT(Stg17Sub308, 0x34);
 
-/* Resets a freshly created st17 record and its Stg17Sub308 block: the block's counters go to 0 (f0C to -1), f08 takes
- * byte 0xA and the record's f6E/fB0/fB2 take byte 0xC << 4 from the D_80098844[rec->f02] entry; flag bit 2 is set and the
- * word fields get their start values. Runs when the record is set up (caller unknown). */
-void func_801033E4(StgRec *rec, s32 *blk) {
-    Stg17Sub308 *sub = (Stg17Sub308 *)blk;
-    s32 scaled;
+/* Initializes the actor and its work block for the f08 dispatcher.
+ * Loads the model and the initial values for f6E, fB0 and fB2 from the
+ * stage-bank entry, then advances to phase 1. */
+void St17_init_model_actor_work(StgRec *actor, s32 *state_words) {
+    Stg17Sub308 *work = (Stg17Sub308 *)state_words;
+    s32 scaled_value;
 
-    sub->f04 = 0;
-    sub->f0E = 0;
-    sub->f10 = 0;
-    sub->f0A = 0;
-    sub->f0C = -1;
-    sub->f08 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA];
-    sub->f18 = 0;
-    sub->f16 = 0;
-    sub->f14 = 0;
-    sub->f12 = 0;
-    sub->f1A = 0;
-    sub->f1C = 0;
-    sub->f1E = 0;
-    sub->f24 = 0;
-    sub->f22 = 0;
-    sub->f20 = 0;
-    sub->f28 = 0;
-    sub->f2C = 0;
-    func_80036478(sub->f30, 0, 0);
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, 0);
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
-    rec->fAD = 0xFF;
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    rec->fAC = 0;
-    rec->f48 = 0;
-    rec->f46 = 0;
-    rec->f44 = 0;
-    scaled = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xC] << 4;
-    rec->f78 = PS1_A(D_8011B054);
-    rec->f08 = 1;
-    rec->f09 = 0;
-    rec->state = 0;
-    rec->f0B = 0;
-    rec->f6E = scaled;
-    rec->fB0 = scaled;
-    rec->fB2 = scaled;
+    work->f04 = 0;
+    work->f0E = 0;
+    work->f10 = 0;
+    work->f0A = 0;
+    work->f0C = -1;
+    work->f08 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA];
+    work->f18 = 0;
+    work->f16 = 0;
+    work->f14 = 0;
+    work->f12 = 0;
+    work->f1A = 0;
+    work->f1C = 0;
+    work->f1E = 0;
+    work->f24 = 0;
+    work->f22 = 0;
+    work->f20 = 0;
+    work->f28 = 0;
+    work->f2C = 0;
+    func_80036478(work->f30, 0, 0);
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, 0);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    actor->fAD = 0xFF;
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
+    actor->fAC = 0;
+    actor->f48 = 0;
+    actor->f46 = 0;
+    actor->f44 = 0;
+    scaled_value = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xC] << 4;
+    actor->f78 = PS1_A(D_8011B054);
+    actor->f08 = 1;
+    actor->f09 = 0;
+    actor->state = 0;
+    actor->f0B = 0;
+    actor->f6E = scaled_value;
+    actor->fB0 = scaled_value;
+    actor->fB2 = scaled_value;
 }
 
 void func_8010483C(StgRec *, u8 *);

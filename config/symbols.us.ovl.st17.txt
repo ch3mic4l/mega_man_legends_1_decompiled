@@ -72,3 +72,4 @@ St17_step_point_motion_phases = 0x8010CC54; // type:func
 St17_step_timed_path_to_left_offset = 0x8010CE88; // type:func
 St17_group_09_step_scene_scripts = 0x80108040; // type:func
 St17_step_twelve_frame_fade = 0x801130C4; // type:func
+St17_init_model_actor_work = 0x801033E4; // type:func
