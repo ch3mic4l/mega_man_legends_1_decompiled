@@ -399,6 +399,7 @@ The script engine of the message windows (`src/main/game_800485E4.c`, from `func
 | `0x80053788` | `Moji_work_reset` | func | behaviour: waits for the CD queue, then clears the flags and parse position of the five windows of `Moji_work`, numbers them, and clears the request words |
 | `0x80048BEC` | `Map_cell_index` | func | behaviour: the cell number of a point (halfwords x, z; 512-unit cells from the map origin at scratchpad 0x40) or 0 outside the map |
 | `0x80048CEC` | `Map_tile_by_index` | func | behaviour: the halfword `cell` of the table at scratchpad 0x48 |
+| `0x80048D08` | `Map_tile_in_stage_rect` (was `func_80048D08`) | func | Linked calls in st0e at 0x80107D74 and st12 at 0x80100BA8 pass a rectangle index and a position. Converts X/Z to tile coordinates, bounds-checks against the rectangle's byte dimensions, and returns a signed tile halfword (`lh` at 0x80048DA0) or zero outside. |
 
 ### The main program's pad and display start-up (m7-names2, 2026-10-13)
 

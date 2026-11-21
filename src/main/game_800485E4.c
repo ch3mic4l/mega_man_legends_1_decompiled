@@ -320,7 +320,7 @@ s32 Map_tile_by_index(s32 cell) {
 
 /* Convert X and Z to tile coordinates relative to the stage rectangle.
  * Return its row-major tile value or zero outside the rectangle. */
-s32 func_80048D08(s32 rectangle, s16 *position) {
+s32 Map_tile_in_stage_rect(s32 rectangle, s16 *position) {
     s32 rect_offset = (u32)rectangle << 3;
     u32 width = STAGE_RECT_W(rect_offset);
     u32 column = ((position[0] + 0x8000) >> 9) - STAGE_RECT_X(rect_offset);

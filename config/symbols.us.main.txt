@@ -956,3 +956,4 @@ Weapon_dispatch_attack_request = 0x80040E00; // type:func
 Sound_command_handlers = 0x80082C64;
 Sound_command_records = 0x8008241C;
 Contact_read_part_positions = 0x800536B0; // type:func
+Map_tile_in_stage_rect = 0x80048D08; // type:func

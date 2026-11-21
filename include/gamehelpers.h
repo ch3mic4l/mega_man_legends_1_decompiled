@@ -188,6 +188,6 @@ void Light_fixed_models(void);
 void func_8002EE90(s32 a, s32 b);
 
 /* Map halfword at a position in stage-rectangle entry n (game_800485E4.c). */
-s32 func_80048D08(s32 n, s16 *pos);
+s32 Map_tile_in_stage_rect(s32 n, s16 *pos);
 
 #endif

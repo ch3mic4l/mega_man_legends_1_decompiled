@@ -2199,16 +2199,16 @@ void __wrap_func_800334C4(u8 *rec) {
 _Static_assert(FT_SAME_TYPE(__wrap_func_800334C4, __real_func_800334C4), "pose wrapper signature");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_800334C4, __real_func_800334C4), "pose hook signature");
 
-FtMapValue *ft_hook_func_80048D08;
-s32 __real_func_80048D08(s32, s16 *);
-s32 __wrap_func_80048D08(s32 n, s16 *pos) {
-    if (ft_hook_func_80048D08 != NULL) return ft_hook_func_80048D08(n, pos);
-    return __real_func_80048D08(n, pos);
+FtMapValue *ft_hook_Map_tile_in_stage_rect;
+s32 __real_Map_tile_in_stage_rect(s32, s16 *);
+s32 __wrap_Map_tile_in_stage_rect(s32 n, s16 *pos) {
+    if (ft_hook_Map_tile_in_stage_rect != NULL) return ft_hook_Map_tile_in_stage_rect(n, pos);
+    return __real_Map_tile_in_stage_rect(n, pos);
 }
-_Static_assert(FT_SAME_TYPE(__wrap_func_80048D08, __real_func_80048D08), "map lookup wrapper type");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_80048D08, __real_func_80048D08), "map lookup hook type");
+_Static_assert(FT_SAME_TYPE(__wrap_Map_tile_in_stage_rect, __real_Map_tile_in_stage_rect), "map lookup wrapper type");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Map_tile_in_stage_rect, __real_Map_tile_in_stage_rect), "map lookup hook type");
 
-_Static_assert(FT_SAME_TYPE(__real_func_80048D08, func_80048D08), "map production prototype");
+_Static_assert(FT_SAME_TYPE(__real_Map_tile_in_stage_rect, Map_tile_in_stage_rect), "map production prototype");
 _Static_assert(FT_SAME_TYPE(__real_func_800334C4, func_800334C4), "pose production prototype");
 
 FtOuterProduct *ft_hook_OuterProduct0;
