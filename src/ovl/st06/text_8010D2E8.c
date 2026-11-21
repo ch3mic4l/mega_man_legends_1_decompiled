@@ -579,10 +579,10 @@ void func_8010E234(StgRec *rec) {
     rec->f08 = rec->f08 + 1;
 }
 
-s32 func_8010EB68(void);
+s32 Stg_city_hall_flag_contribution_options(void);
 
 /* Turns f56 (+0x56) by func_80031D5C(D_8012BA38, f56, f64) (mask 0xFFF); while the turn is non-zero or func_8003A13C() is
- * non-zero calls func_80032488(record). Otherwise picks by mask 0x80 of f03 and by func_8010EB68() (narrowed to s16): bit set,
+ * non-zero calls func_80032488(record). Otherwise picks by mask 0x80 of f03 and by Stg_city_hall_flag_contribution_options() (narrowed to s16): bit set,
  * non-zero: func_80053A08(0, 0x48), f09 = 0xA; bit set, zero: func_80053A08(0, 0x7C), f09 = 0xFF; bit clear, non-zero:
  * func_80053A08(0, 0x66) when Sce_flag_test(0x232) is set and Sce_flag_test(0x233) is not, else 0x65, f09 = 0; bit clear,
  * zero: the same test with 0x61 / 0x60, f09 = 8. Then func_800322A8(record, 8, 0), f0E = 8, f0D = 1, f0B = 1 and next mode
@@ -595,7 +595,7 @@ void func_8010E34C(StgRec *r) {
     if ((((u32)n << 0x10) == 0) && (func_8003A13C() == 0)) {
         if (r->f03 & 0x80) {
             /* the (s16) narrows the result like the original (sll 16); widening it changes 7 lines and shrinks the function from 376 to 372 bytes */
-            if ((s16)func_8010EB68() != 0) {
+            if ((s16)Stg_city_hall_flag_contribution_options() != 0) {
                 func_80053A08(0, 0x48);
                 r->f09 = 0xA;
             } else {
@@ -603,7 +603,7 @@ void func_8010E34C(StgRec *r) {
                 r->f09 = 0xFF;
             }
         /* same (s16) narrowing as above */
-        } else if ((s16)func_8010EB68() != 0) {
+        } else if ((s16)Stg_city_hall_flag_contribution_options() != 0) {
             /* one call per arm: a shared a1 local or ?: moves the a0 load out of the branch delay slots */
             if (Sce_flag_test(0x232) != 0 && Sce_flag_test(0x233) == 0) {
                 func_80053A08(0, 0x66);

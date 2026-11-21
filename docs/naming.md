@@ -592,6 +592,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st06 0x8010E4C4` | `Stg_city_hall_step_contribution_dialogue` | func | Behaviour. `D_801251CC` row 3; handles six project choices and their limits, deducts zenny and records the payment, and restores the camera on exit. |
+| `st06 0x8010EA84` | `Stg_city_hall_begin_contribution_dialogue` | func | Behaviour. `D_801251CC` row 4; turns the actor and waits for the camera before clearing contribution flags 0x23D through 0x242 and selecting the dialogue mode. |
+| `st06 0x8010EB68` | `Stg_city_hall_flag_contribution_options` | func | Behaviour. Called by `func_8010E34C` to choose dialogue; sets flags 0x23D through 0x242 for projects whose progress and payment checks still permit a contribution. |
 | `st06 0x80101470` | `Stg_city_hall_step_sprite_dialogue` | func | Behaviour. Called by `func_801012CC` after setup. Runs the two sprite participants, switches speaker and cue, and handles scene exit or skip. |
 | `st06 0x8010130C` | `Stg_city_hall_setup_sprite_dialogue` | func | Behaviour. Called by `func_801012CC` on entry. Installs the opening dialogue records and sprite references, then places the player for the scene. |
 | `st06 0x80101AF4` | `Stg_city_hall_step_three_actor_scene` | func | Behaviour. `D_801228A8` row 0; starts scene cues, creates and releases slots 0 through 2, and restores the player at completion or skip. |
