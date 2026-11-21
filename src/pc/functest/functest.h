@@ -44,7 +44,7 @@ void functest_Start_pair_digits_draw(void);
 void functest_Camera_reset_behind_player(void);
 void functest_func_80067B7C(void);
 void functest_func_80030D30(void);
-void functest_func_80035C90(void);
+void functest_Actor_select_forward_target(void);
 void functest_Effect_scale_start(void);
 void functest_Effect_draw_queued_squares(void);
 void functest_Effect_draw_radial_mesh(void);
@@ -57,7 +57,7 @@ void functest_func_80017734(void);
 void functest_func_8001782C(void);
 void functest_Map_window_draw(void);
 void functest_Map_draw_tiles(void);
-void functest_func_800179FC(void);
+void functest_Fade_build_darkened_palettes(void);
 void functest_Stage_copy_halfwords(void);
 void functest_func_800176A4(void);
 void functest_func_800177CC(void);
@@ -591,10 +591,10 @@ void functest_st19_St19_step_group_0B_actor_cues(void);
 
 void functest_st14_func_8010AF40(void);
 void functest_famport1_angles_toward(void);
-
 void functest_st11_Stg_launch_from_third_point(void);
 void functest_st10_Stg_launch_from_third_point(void);
 void functest_st0c_Stg_launch_from_third_point(void);
+
 
 
 void functest_famport1_angles(void);
@@ -724,29 +724,29 @@ void functest_st00_Stg_slot_hit_reaction(void);
 void functest_st06_func_80108F6C(void);
 
 void functest_st06_func_80114988(void);
-
 void functest_st00_Stg_breakable_tip_over(void);
+
 
 void functest_st00_func_80114170(void);
 
 
 void functest_st0b_func_80103858(void);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 void functest_st0b_St0b_step_cued_jitter(void);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 void functest_st0b_func_801028E8(void);
 

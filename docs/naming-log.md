@@ -8493,3 +8493,9 @@ Scope: the naming pass on the stage overlays' FUNCTIONAL functions still called 
 - Kept st02 `text.c`'s cross-reference to `st09:func_8010D838` (`Stg_take_hit_stun_threshold`) for the same reason.
 - History docs (`docs/hard*.md`, `docs/fakematch-census.md`, old `docs/claims.md` rows) keep the address names.
 - The stgfn2 FUNCTIONAL leftovers are unchanged: st13 and st14 `func_8010D9F8` are stale st0e tails, and st03 `func_8010D3E4` hits the ptrorder file-growth stop.
+## m7-mainname8 r1
+
+Named 44 finished main functions (6,016 B) and 15 data symbols. Clarified comments or local identifiers in 21 more functions.
+The [Names table](naming.md#names) records linked callers, dispatch entries, and the body or field evidence. The task report
+records deferred names and the relevant lane sections or existing source forms. See `.team/m7-mainname8-r1-report.md`
+for the applied names, proposals and tested revision.

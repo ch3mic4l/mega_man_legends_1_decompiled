@@ -6165,10 +6165,10 @@ void func_80124A90(StgRec *r) {
     func_8004B414((u8 *)r);
 }
 
-s32 func_8001E83C(s32, s32, s32, s32);
+s32 Math_heading_xz(s32, s32, s32, s32);
 extern u32 D_80132288[];
 
-/* Per-frame step of a stage object. When fE8 is nonzero: the mask 0x20000000 sets f0C 1, f09 2 and f66 from func_8001E83C(0, 0, fF0, fF4); the
+/* Per-frame step of a stage object. When fE8 is nonzero: the mask 0x20000000 sets f0C 1, f09 2 and f66 from Math_heading_xz(0, 0, fF0, fF4); the
  * mask 0x02000000 sets f09 2; the mask 0x08000000 together with a nonzero low 24 bits sets f09 2. It then runs the handler D_80132288[f09], registers
  * the record with func_800341BC (0x20 and the position at +0x14) and clears the word +0xE8. */
 void func_80124B7C(StgRec *obj) {
@@ -6181,7 +6181,7 @@ void func_80124B7C(StgRec *obj) {
         if (hit_flags & 0x20000000) {
             obj->f0C = 1;
             obj->f09 = 2;
-            obj->f66 = func_8001E83C(0, 0, *(s16 *)&obj->fF0, *(s16 *)&obj->fF4); /* PS1-layout */
+            obj->f66 = Math_heading_xz(0, 0, *(s16 *)&obj->fF0, *(s16 *)&obj->fF4); /* PS1-layout */
         }
         if (obj->fE8 & 0x02000000) {
             obj->f09 = 2;

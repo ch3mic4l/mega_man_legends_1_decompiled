@@ -2233,7 +2233,7 @@ void func_80120C54(StgRec *r) {
     func_8004B414((u8 *)r);
 }
 
-/* When fE8 is nonzero: mask 0x20000000 sets f0C to 1, f09 to 2 and f66 to func_8001E83C(0, 0,
+/* When fE8 is nonzero: mask 0x20000000 sets f0C to 1, f09 to 2 and f66 to Math_heading_xz(0, 0,
  * the halfwords at fF0 and fF4); mask 0x02000000 sets f09 to 2; mask 0x08000000 together with a
  * nonzero low 24 bits sets f09 to 2. Then calls the handler D_801330B8[f09] and
  * func_800341BC(&pos, 0x20, 0, 0x8000, f01, the word at offset 0xE8, 0x04080000, 0x800000, 0),
@@ -2248,7 +2248,7 @@ void func_80120D40(StgRec *record) {
         if (hit_flags & 0x20000000) {
             record->f0C = 1;
             record->f09 = 2;
-            record->f66 = func_8001E83C(0, 0, *(s16 *)&record->fF0, *(s16 *)&record->fF4); /* PS1-layout */
+            record->f66 = Math_heading_xz(0, 0, *(s16 *)&record->fF0, *(s16 *)&record->fF4); /* PS1-layout */
         }
         if (record->fE8 & 0x02000000) {
             record->f09 = 2;
@@ -2779,14 +2779,14 @@ void func_8012222C(ObjHdr *h) {
     PS1_FN(StgFn, D_80133134[record->f08])(record);
 }
 
-/* The 8-byte record func_80036B00 (src/main/game_800358F0.c) fills: four halfwords, the same type as its definition. */
+/* The 8-byte record Fog_get_far_color_and_near (src/main/game_800358F0.c) fills: four halfwords, the same type as its definition. */
 typedef struct {
     s16 w0;
     s16 w2;
     s16 w4;
     u16 w6;
 } CopyRec;
-void func_80036B00(CopyRec *arg0);
+void Fog_get_far_color_and_near(CopyRec *arg0);
 extern u8 D_8013311C[];
 void func_80122CC8(StgRec *arg0);
 
@@ -2809,7 +2809,7 @@ void St1a_init_carrier_attachment(StgRec *rec) {
     } else if (rec->f03 == 0xFD) {
         rec->f08 = 9;
     } else if (rec->f03 == 0xFC) {
-        func_80036B00((CopyRec *)((u8 *)rec + 0x2C)); /* PS1-layout */
+        Fog_get_far_color_and_near((CopyRec *)((u8 *)rec + 0x2C)); /* PS1-layout */
         rec->f08 = 0xA;
     } else {
         motion = (StgMove *)rec;
@@ -3140,10 +3140,10 @@ typedef struct {
 } StgFade;
 PS1_LAYOUT(StgFade, 0x34);
 
-void func_80036A88(s32 r, s32 g, s32 b, s32 near);
+void Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near);
 
 #ifdef NON_MATCHING
-/* Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
+/* Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to Fog_set_far_color_and_near; frees the record after the last step. */
 void Stg_colour_fade_step(StgRec *rec) {
     StgFade *fade = (StgFade *)rec; /* PS1-layout: the fade view of the record */
     s32 step = fade->step;
@@ -3151,7 +3151,7 @@ void Stg_colour_fade_step(StgRec *rec) {
 
     if (fade->steps != 0) {
         left = fade->steps - step;
-        func_80036A88((fade->to.x * left + fade->from.x * step) / fade->steps,
+        Fog_set_far_color_and_near((fade->to.x * left + fade->from.x * step) / fade->steps,
                        (fade->to.y * left + fade->from.y * step) / fade->steps,
                        (fade->to.z * left + fade->from.z * step) / fade->steps,
                        (fade->to.w * left + fade->from.w * step) / fade->steps);
@@ -3168,7 +3168,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_colour_fade_step);
 #endif
 
 #ifdef NON_MATCHING
-/* Identical to Stg_colour_fade_step (family of two). Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
+/* Identical to Stg_colour_fade_step (family of two). Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to Fog_set_far_color_and_near; frees the record after the last step. */
 void Stg_colour_fade_step_alt(StgRec *rec) {
     StgFade *fade = (StgFade *)rec; /* PS1-layout: the fade view of the record */
     s32 step = fade->step;
@@ -3176,7 +3176,7 @@ void Stg_colour_fade_step_alt(StgRec *rec) {
 
     if (fade->steps != 0) {
         left = fade->steps - step;
-        func_80036A88((fade->to.x * left + fade->from.x * step) / fade->steps,
+        Fog_set_far_color_and_near((fade->to.x * left + fade->from.x * step) / fade->steps,
                        (fade->to.y * left + fade->from.y * step) / fade->steps,
                        (fade->to.z * left + fade->from.z * step) / fade->steps,
                        (fade->to.w * left + fade->from.w * step) / fade->steps);
