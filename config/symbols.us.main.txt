@@ -847,3 +847,7 @@ Contact_clear_carry_link = 0x80052644; // type:func
 Hud_life_gauge_open = 0x8005D4F8; // type:func
 Fog_set_far_color_and_near = 0x80036A88; // type:func
 Fog_get_far_color_and_near = 0x80036B00; // type:func
+Actor_action_start_anim_33 = 0x8003F498; // type:func
+Actor_action_start_anim_34 = 0x8003F4E8; // type:func
+Actor_action_start_anim_35 = 0x8003F538; // type:func
+Actor_action_start_anim_36 = 0x8003F588; // type:func

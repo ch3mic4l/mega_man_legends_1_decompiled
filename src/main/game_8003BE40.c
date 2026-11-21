@@ -2048,35 +2048,39 @@ void Actor_action_hold_for_scene(u8 *actor) {
     }
 }
 
-/* Step 0 of an actor record's action state (the byte +0xA still 0): starts animation 0x33 and moves to step 1. */
-void func_8003F498(u8 *rec) {
-    if (rec[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
-        Actor_anim_request(rec, 0x33, 0, 1);
-        rec[0xA]++; /* PS1-layout */
+/* Actor_action_step dispatches action 0x11 here. On entry, request
+ * animation 0x33 and advance the actor's action step to 1. */
+void Actor_action_start_anim_33(u8 *actor) {
+    if (actor[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
+        Actor_anim_request(actor, 0x33, 0, 1);
+        actor[0xA]++; /* PS1-layout */
     }
 }
 
-/* Step 0 of an actor record's action state (the byte +0xA still 0): starts animation 0x34 and moves to step 1. */
-void func_8003F4E8(u8 *rec) {
-    if (rec[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
-        Actor_anim_request(rec, 0x34, 0, 1);
-        rec[0xA]++; /* PS1-layout */
+/* Actor_action_step dispatches action 0x12 here. On entry, request
+ * animation 0x34 and advance the actor's action step to 1. */
+void Actor_action_start_anim_34(u8 *actor) {
+    if (actor[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
+        Actor_anim_request(actor, 0x34, 0, 1);
+        actor[0xA]++; /* PS1-layout */
     }
 }
 
-/* Step 0 of an actor record's action state (the byte +0xA still 0): starts animation 0x35 and moves to step 1. */
-void func_8003F538(u8 *rec) {
-    if (rec[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
-        Actor_anim_request(rec, 0x35, 0, 1);
-        rec[0xA]++; /* PS1-layout */
+/* Actor_action_step dispatches action 0x13 here. On entry, request
+ * animation 0x35 and advance the actor's action step to 1. */
+void Actor_action_start_anim_35(u8 *actor) {
+    if (actor[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
+        Actor_anim_request(actor, 0x35, 0, 1);
+        actor[0xA]++; /* PS1-layout */
     }
 }
 
-/* Step 0 of an actor record's action state (the byte +0xA still 0): starts animation 0x36 and moves to step 1. */
-void func_8003F588(u8 *rec) {
-    if (rec[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
-        Actor_anim_request(rec, 0x36, 0, 1);
-        rec[0xA]++; /* PS1-layout */
+/* Actor_action_step dispatches action 0x14 here. On entry, request
+ * animation 0x36 and advance the actor's action step to 1. */
+void Actor_action_start_anim_36(u8 *actor) {
+    if (actor[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
+        Actor_anim_request(actor, 0x36, 0, 1);
+        actor[0xA]++; /* PS1-layout */
     }
 }
 

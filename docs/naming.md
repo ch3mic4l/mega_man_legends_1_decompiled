@@ -599,6 +599,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8003F498` | `Actor_action_start_anim_33` (was `func_8003F498`) | func | Linked `D_80089FA4[0x11]` in `Actor_action_step`. Requests animation 0x33 at action step 0 and advances it to 1. |
+| `main 0x8003F4E8` | `Actor_action_start_anim_34` (was `func_8003F4E8`) | func | Linked `D_80089FA4[0x12]` in `Actor_action_step`. Requests animation 0x34 at action step 0 and advances it to 1. |
+| `main 0x8003F538` | `Actor_action_start_anim_35` (was `func_8003F538`) | func | Linked `D_80089FA4[0x13]` in `Actor_action_step`. Requests animation 0x35 at action step 0 and advances it to 1. |
+| `main 0x8003F588` | `Actor_action_start_anim_36` (was `func_8003F588`) | func | Linked `D_80089FA4[0x14]` in `Actor_action_step`. Requests animation 0x36 at action step 0 and advances it to 1. |
 | `main 0x80036A88` | `Fog_set_far_color_and_near` (was `func_80036A88`) | func | behaviour: st1a colour fades pass interpolated far RGB and fog start to the GTE and cache the values in D_8009A370..74. |
 | `main 0x80036B00` | `Fog_get_far_color_and_near` (was `func_80036B00`) | func | behaviour: st1a carrier setup for kind 0xFC reads the cached far RGB and fog start into its fade record. |
 | `main 0x8005D4F8` | `Hud_life_gauge_open` (was `func_8005D4F8`) | func | behaviour: starts opening a closed gauge with 28 steps. Called by the HUD hit-reaction request and hold helpers. |
