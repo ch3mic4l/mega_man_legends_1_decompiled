@@ -255,6 +255,7 @@ hygiene:
 pc-check:
 	$(PYTHON) tools/pc/pc_check.py
 	$(PYTHON) tools/xdeclcheck.py --all --no-pc --allow config/xdecl_allow.txt
+	$(PYTHON) tools/pc/functest_names.py
 	$(PYTHON) tools/pc/signidx.py
 	$(PYTHON) tools/pc/nullslot.py
 
