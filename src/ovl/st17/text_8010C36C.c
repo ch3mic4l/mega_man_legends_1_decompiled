@@ -717,110 +717,104 @@ void func_8010D04C(StgRec *obj, StgSubTail *h) {
     obj->f24 = (u32)obj->pos.z << 0x10;
 }
 
-/* When state is 0, zeroes sub f18, f4C, f4E and f50 and does state++. Counts sub f18 up while it is
- * below 0x2F8 and sets steps on it (0 gives f4C = 0 and f4E = -1; 0x74 gives f4C = 1 if f09 is 1,
- * else -1; 0x16C gives f4E = 1; 0x17C sets mask 0x04 in sub f14; 0x10 and 0x18C give f4E = 0; 0x274
- * gives f4C = -1 if f09 is 1, else 1; 0x84 and 0x284 give f4C = 0; 0x2E8 gives f4E = -1); at 0x2F8
- * it zeroes sub f18, ORs sub f14 with 5 and zeroes f4C and f4E. Always then adds f4C, f4E, f50 to
- * f44, f46, f48 and those to pos. When sub f14 has mask 0x04 set, pos.x and pos.y become 0 and
- * -0x1A00 with state++ if state is 1, else pos.x = 0x1000 if f09 is 1 (else -0x1000) and pos.y =
- * -0x340, and the mask is cleared. Last f1C, f20 and f24 get pos.x, pos.y and pos.z << 16. */
-void func_8010D2CC(StgRec *obj, StgSubTail *sub) {
-    s16 counter;
+/* Steps the actor's movement along the timed path. Variant 1 mirrors
+ * the X acceleration and later reset X. Copies position to fixed point. */
+void St17_step_mirrored_actor_path(StgRec *actor, StgSubTail *motion) {
+    s32 tick;
     s16 accel_x; /* the narrow -1/1 value: widening it to s32 changes four lines */
 
-    if (obj->state == 0) {
-        sub->f18 = 0;
-        obj->f4C = 0;
-        obj->f4E = 0;
-        obj->f50 = 0;
-        obj->state += 1;
+    if (actor->state == 0) {
+        motion->f18 = 0;
+        actor->f4C = 0;
+        actor->f4E = 0;
+        actor->f50 = 0;
+        actor->state += 1;
     }
-    counter = sub->f18;
-    if (counter < 0x2F8) {
-        switch (counter) {
+    tick = motion->f18;
+    if (tick < 0x2F8) {
+        switch (tick) {
         case 0x0:
-            obj->f4C = 0;
-            obj->f4E = -1;
+            actor->f4C = 0;
+            actor->f4E = -1;
             break;
         case 0x74:
             accel_x = -1;
-            /* NEEDED (formlint plain variants): reread obj->f09 x3 cached in a new local of the
+            /* NEEDED (formlint plain variants): reread actor->f09 x3 cached in a new local of the
              * field's own type: 13 differing lines, size 616 -> 608 B.
              */
-            if (obj->f09 == 1) {
+            if (actor->f09 == 1) {
                 accel_x = 1;
             }
-            obj->f4C = accel_x;
+            actor->f4C = accel_x;
             break;
         case 0x16C:
-            obj->f4E = 1;
+            actor->f4E = 1;
             break;
         case 0x17C:
-            sub->f14 = sub->f14 | 4;
+            motion->f14 = motion->f14 | 4;
             break;
         case 0x10:
         case 0x18C:
-            obj->f4E = 0;
+            actor->f4E = 0;
             break;
         case 0x274:
             accel_x = 1;
-            if (obj->f09 == 1) {
+            if (actor->f09 == 1) {
                 accel_x = -1;
             }
-            obj->f4C = accel_x;
+            actor->f4C = accel_x;
             break;
         case 0x84:
         case 0x284:
-            obj->f4C = 0;
+            actor->f4C = 0;
             break;
         case 0x2E8:
-            obj->f4E = -1;
+            actor->f4E = -1;
             break;
         }
-        sub->f18 = sub->f18 + 1;
+        motion->f18 = motion->f18 + 1;
     } else {
-        sub->f18 = 0;
-        sub->f14 = sub->f14 | 5;
-        obj->f4C = 0;
-        obj->f4E = 0;
+        motion->f18 = 0;
+        motion->f14 = motion->f14 | 5;
+        actor->f4C = 0;
+        actor->f4E = 0;
     }
-    /* NEEDED (formlint plain variants): reread obj->f44 x2 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread actor->f44 x2 cached in a new local of the field's own
      * type: 9 differing lines, size 616 -> 612 B.
      */
-    obj->f44 = obj->f44 + obj->f4C;
-    /* NEEDED (formlint plain variants): reread obj->f46 x2 cached in a new local of the field's own
+    actor->f44 = actor->f44 + actor->f4C;
+    /* NEEDED (formlint plain variants): reread actor->f46 x2 cached in a new local of the field's own
      * type: 15 differing lines, size 616 -> 612 B.
      */
-    obj->f46 = obj->f46 + obj->f4E;
-    /* NEEDED (formlint plain variants): reread obj->f48 x2 cached in a new local of the field's own
+    actor->f46 = actor->f46 + actor->f4E;
+    /* NEEDED (formlint plain variants): reread actor->f48 x2 cached in a new local of the field's own
      * type: 16 differing lines, size 616 -> 612 B.
      */
-    obj->f48 = obj->f48 + obj->f50;
-    obj->pos.x = obj->pos.x + obj->f44;
-    obj->pos.y = obj->pos.y + obj->f46;
-    /* NEEDED (formlint plain variants): reread obj->pos.z x2 cached in a new local of the field's
+    actor->f48 = actor->f48 + actor->f50;
+    actor->pos.x = actor->pos.x + actor->f44;
+    actor->pos.y = actor->pos.y + actor->f46;
+    /* NEEDED (formlint plain variants): reread actor->pos.z x2 cached in a new local of the field's
      * own type: 23 differing lines, size 616 -> 612 B.
      */
-    obj->pos.z = obj->pos.z + obj->f48;
-    if (sub->f14 & 4) {
-        if (obj->state == 1) {
-            obj->pos.x = 0;
-            obj->pos.y = -0x1A00;
-            obj->state += 1;
+    actor->pos.z = actor->pos.z + actor->f48;
+    if (motion->f14 & 4) {
+        if (actor->state == 1) {
+            actor->pos.x = 0;
+            actor->pos.y = -0x1A00;
+            actor->state += 1;
         } else {
-            s16 reset_x = -0x1000;
-            if (obj->f09 == 1) {
+            s32 reset_x = -0x1000;
+            if (actor->f09 == 1) {
                 reset_x = 0x1000;
             }
-            obj->pos.x = reset_x;
-            obj->pos.y = -0x340;
+            actor->pos.x = reset_x;
+            actor->pos.y = -0x340;
         }
-        sub->f14 = sub->f14 & 0xFFFB;
+        motion->f14 = motion->f14 & 0xFFFB;
     }
-    obj->f1C = (u32)obj->pos.x << 0x10;
-    obj->f20 = (u32)obj->pos.y << 0x10;
-    obj->f24 = (u32)obj->pos.z << 0x10;
+    actor->f1C = (u32)actor->pos.x << 0x10;
+    actor->f20 = (u32)actor->pos.y << 0x10;
+    actor->f24 = (u32)actor->pos.z << 0x10;
 }
 
 /* When state is 0, zeroes sub f18, f4C, f4E and f50 and does state++. Calls func_8010E7F8(obj,

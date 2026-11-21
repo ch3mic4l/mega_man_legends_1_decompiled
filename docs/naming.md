@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st17 0x8010D2CC` | `St17_step_mirrored_actor_path` | func | Behaviour (m7-stgsingle5 r1). Linked `D_8011BE14[1]` and `[3]`; timed motion resets at ticks 0x17C and 0x2F8. |
 | `st11 0x80100578` | `Stg_spawn_clozer_entry_flag_records` | func | Behaviour (m7-stgsingle5 r1). Linked callback word 0x80109944. The PS1 load reads the low byte of `D_800989FC`, a byte view of the shared entry word. |
 | `st1b 0x801051F4` | `Flutter_step_group_actor_vertical_drop` | func | Behaviour (m7-stgsingle5 r1). Linked handler `D_8010E6F8[1]`, called through the group dispatcher at 0x80105290. Updates f20 and f46, the fixed-point position and speed. |
 | `st17 0x80116510` | `St17_step_air_battle_hp_messages` | func | Behaviour (m7-stgsingle5 r1). Called by `St17_step_air_battle_605` and the two adjacent battle controllers. Text bank 4 messages 0x0D through 0x0F are selected using `D_800C1B6C` and `D_800C1B6E`. |
@@ -3955,7 +3956,6 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st17 0x8011338C` | `St17_emit_sparks_left_of_link` (proposed) | func | Behaviour (m7-stgsingle3 r1). `D_8011C250[2]`; samples one random word and places the effect at a negative X offset every fifth tick, using an unresolved address overlay at +0x44. |
 | `st17 0x80113528` | `St17_emit_sparks_right_of_link` (proposed) | func | Behaviour (m7-stgsingle3 r1). `D_8011C250[3]`; positive X counterpart, with the same unresolved address overlay at +0x44. |
 | `st17 0x80113894` | `St17_init_effect_at_rotated_model_slot` (proposed) | func | Behaviour (m7-stgsingle3 r1). `D_8011C290[0]`; rotates the selected offset and adds the model slot position. The indexed matrix and position views need layout proof. |
-| `st17 0x8010D2CC` | `St17_step_mirrored_actor_path` (proposed) | func | Behaviour (m7-stgsingle3 r1). `D_8011BE14[1]` and `[3]`; changes X acceleration and the reset X by variant, with positional resets at 0x17C and 0x2F8 ticks. Byte-identical rename measured. `formlint` found byte-identical s32 replacements for `tick` and `reset_x`; the body changes require a separate patch. |
 | `st17 0x8010EE0C` | `St17_spawn_kind_07_at_selected_point` (proposed) | func | Behaviour (m7-stgsingle3 r1). `St17_step_timed_effect_bob` supplies a slot. The allocation uses kind 7 and plays sound 0x1A2. The offset-indexed source view and the raw count update at +0x144 need layout work. |
 | `st17 0x80113C84` | `St17_activate_delayed_random_effect` (proposed) | func | Behaviour (m7-stgsingle3 r1). Dispatch at 0x8011C2B4. The countdown initializes the random offset and 12 paired slots, with unsigned alias loads from the model position still present. |
 | `st17 0x8010B7A4` | `St17_step_cursor_effect_group` (proposed) | func | Behaviour (m7-stgsingle3 r1). Advances the local script cursor and dispatches the effect linked from its four slots. Applying the name would update declarations and callers across other units and the PC doubles. Some callers are in active ranges. |
