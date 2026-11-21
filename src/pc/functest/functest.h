@@ -967,7 +967,7 @@ void functest_st14_St14_boss_apply_hits(void);
 void functest_st14_func_8010F110(void);
 void functest_st14_func_8010F268(void);
 void functest_st06_func_8011146C(void);
-void functest_st17_func_8010D6EC(void);
+void functest_st17_St17_step_timed_effect_bob(void);
 void functest_st14_func_80107440(void);
 
 void functest_st0d_func_80102168(void);

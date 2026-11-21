@@ -34,3 +34,4 @@ St17_group_06_step_motion_and_timed_text = 0x8010761C;
 St17_group_09_step_early_scene_scripts = 0x80107C38;
 St17_step_phase_05_player_and_effect_setup = 0x8011A030;
 St17_step_bobbing_linked_effects = 0x8010DA94;
+St17_step_timed_effect_bob = 0x8010D6EC;

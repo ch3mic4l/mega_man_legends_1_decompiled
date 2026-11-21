@@ -913,75 +913,68 @@ void func_8010EFC8(StgRec *arg0, StgRec *arg1, s32 arg2);
 
 extern s16 D_800BBCF8[];
 
-/* Works on the counter buffer at sub. When state is 0, clears the word at +0x144, increments the
- * byte at +0x13C if f09 is 7, else the byte at +0x13D, saves pos.y in +0x1C and clears +0x18; with
- * mask 0x40 set in the halfword at +0x14 it ORs that with 1 and returns, else state++. While the
- * halfword at +0x18 is below 0xC0 it picks sel from it (0x14 and 0x74 give 0, 0x28 and 0x88 give 1,
- * 0x3C and 0x9C give 2) and increments it; otherwise it zeroes it and calls func_8010ECD4(obj,
- * sub). Calls func_8010EE0C(obj, sub, sel) when sel was set. When +0x18 equals 0xC0, sets mask
- * 0x04 in the byte at +0x140 if it is clear and the word at +0x144 is nonzero. With mask 0x40 set
- * in +0x14 and (+0x18 & 0x3F) zero, zeroes +0x18 and sets mask 0x01 in +0x14. Last pos.y = (+0x1C)
- * + (D_800BBCF8[+0x18 & 0x3F] * 0x400 >> 16) and f20 = pos.y << 16. */
-void func_8010D6EC(StgRec *obj, StgSubTail *sub) {
-    StgCounters *ctr = (StgCounters *)sub; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the counter record */
-    s32 sel = -1;
-    s32 y;
+/* Bobs the actor over a 0xC0-tick cycle and advances its counters.
+ * Selects one of three effects at six fixed ticks within each cycle. */
+void St17_step_timed_effect_bob(StgRec *actor, StgSubTail *sub) {
+    StgCounters *ramp = (StgCounters *)sub; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the counter record */
+    s32 effect_index = -1;
+    s32 height;
     s32 flags;
 
-    if (obj->state == 0) {
-        ctr->f144 = 0;
-        if (obj->f09 == 7) {
-            ctr->f13C += 1;
+    if (actor->state == 0) {
+        ramp->f144 = 0;
+        if (actor->f09 == 7) {
+            ramp->f13C += 1;
         } else {
-            ctr->f13D += 1;
+            ramp->f13D += 1;
         }
-        ctr->f1C = obj->pos.y;
-        ctr->f18 = 0;
-        flags = ctr->f14;
+        ramp->f1C = actor->pos.y;
+        ramp->f18 = 0;
+        flags = ramp->f14;
         if (flags & 0x40) {
-            ctr->f14 = flags | 1;
+            ramp->f14 = flags | 1;
             return;
         }
-        obj->state += 1;
+        actor->state += 1;
     }
-    if (ctr->f18 < 0xC0) {
-        switch (ctr->f18) {
+    if (ramp->f18 < 0xC0) {
+        switch (ramp->f18) {
         case 0x74:
         case 0x14:
-            sel = 0;
+            effect_index = 0;
             break;
         case 0x88:
         case 0x28:
-            sel = 1;
+            effect_index = 1;
             break;
         case 0x3C:
         case 0x9C:
-            sel = 2;
+            effect_index = 2;
             break;
         }
-        ctr->f18 = ctr->f18 + 1;
+        ramp->f18 = ramp->f18 + 1;
     } else {
-        ctr->f18 = 0;
-        func_8010ECD4(obj, ctr);
+        ramp->f18 = 0;
+        func_8010ECD4(actor, ramp);
     }
-    if (sel != -1) {
-        func_8010EE0C(obj, (StgRec *)ctr, sel);
+    if (effect_index != -1) {
+        func_8010EE0C(actor, (StgRec *)ramp, effect_index);
     }
-    if (ctr->f18 == 0xC0) {
-        if (!(ctr->f140 & 4) && (ctr->f144 != 0)) {
-            ctr->f140 |= 4;
+    if (ramp->f18 == 0xC0) {
+        if (!(ramp->f140 & 4) && (ramp->f144 != 0)) {
+            ramp->f140 |= 4;
         }
     }
-    if ((ctr->f14 & 0x40) && !(ctr->f18 & 0x3F)) {
-        ctr->f18 = 0;
-        ctr->f14 |= 1;
+    if ((ramp->f14 & 0x40) && !(ramp->f18 & 0x3F)) {
+        ramp->f18 = 0;
+        ramp->f14 |= 1;
     }
-    y = ctr->f1C + (D_800BBCF8[ctr->f18 & 0x3F] * 0x400 >> 16); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
-    obj->pos.y = y;
-    obj->f20 = (u32)y << 0x10;
+    height = ramp->f1C + (D_800BBCF8[ramp->f18 & 0x3F] * 0x400 >> 16); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
+    actor->pos.y = height;
+    actor->f20 = (u32)height << 0x10;
 }
 
-/* Sibling of func_8010D6EC on the same counter record, a 0xC0-step ramp: at state 0 saves pos.y in +0x1C, clears +0x18 and bumps
+/* Sibling of St17_step_timed_effect_bob on the same counter record, a 0xC0-step ramp: at state 0 saves pos.y in +0x1C, clears +0x18 and bumps
  * the byte +0x13E (mask 0x40 of +0x14 set: ORs 1 into it and returns). Then +0x18 counts up; below 0xC0 each multiple of 24
  * calls func_8010EFC8 with its index, at 0x100 it restarts and calls func_8010ECD4. pos.y = +0x1C + a table wave. */
 /* Advances the 0x100-step counter ramp, dispatches its 24-step selections and updates pos.y.
@@ -1023,7 +1016,7 @@ void func_8010D908(StgRec *obj, StgSubTail *sub) {
         ctr->f18 = 0;
         ctr->f14 |= 1;
     }
-    y = ctr->f1C + (D_800BBCF8[ctr->f18 & 0x3F] * 0x400 >> 16); /* matching form: as in func_8010D6EC (lh, sra 6) */
+    y = ctr->f1C + (D_800BBCF8[ctr->f18 & 0x3F] * 0x400 >> 16); /* matching form: as in St17_step_timed_effect_bob (lh, sra 6) */
     obj->pos.y = y;
     obj->f20 = (u32)y << 0x10;
 }
