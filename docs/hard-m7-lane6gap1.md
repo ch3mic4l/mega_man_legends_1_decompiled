@@ -56,7 +56,7 @@ and "best" is the best form found by hand or by the permuter. The best forms are
 | `func_80040818` | 724 B | 4169 | 4169 (three hand variants: 4294, 5724, 5489) | an extra saved register (`s3`: frame 0x40 against 0x38) and the arms' scheduling (the scratchpad load, the stores of d, the merged ±1 tail) |
 | `func_80033F04` | 696 B | 3563 (780 B) | 3563; 40 lines with one single-member struct per scalar, permuter 180 (`docs/hard-ptrorder.md`, not redone) | an extern effect: the asm reaches every field of the scratch globals (`D_8009857C` matrix, `D_800985FC`..`D_8009864C` vectors) `gp_rel`, at its own address; with the real `MATRIX`/`VECTOR` types each field is `sym+offset`, which the maspsx patch keeps absolute (`lui`/`%lo`, 21 extra instructions; `docs/compiler.md`, "`sym+offset`", an assumption no ASPSX fixture covers). Separate scalars match the addressing but split objects the code also passes whole (`ApplyMatrix(&D_8009857C, ...)`) |
 | `func_800371A0` | 672 B | FUNCTIONAL (11050, 328 B) | **MATCH** (af7ff86b) | the three 0x28-byte record copies go through a byte-aligned struct: cc1 then emits the asm's run-time alignment test (an `lwl`/`lwr` loop beside an aligned word loop); a word-aligned struct gives only the aligned loop |
-| `func_80040B68` | 664 B | FUNCTIONAL | **MATCH** (aa5da965) | the 12-byte row struct for `D_80089A88` (an unsized byte table indexed * 12 leaves an unused stack slot) and the request narrowed once to an `s16` local |
+| `Actor_try_weapon_request` | 664 B | FUNCTIONAL | **MATCH** (aa5da965) | the 12-byte row struct for `D_80089A88` (an unsized byte table indexed * 12 leaves an unused stack slot) and the request narrowed once to an `s16` local |
 | `func_80038648` | 588 B | 3763 (628 B) | 395 by hand (permuter 455, only with a duplicated tail) | scheduling at the tail: the asm loads `0x200` into `v1` and all three arguments before the last global stores, ours keeps `0x200` in `v0` behind them (all 24 orders of the four last stores tried). The `gp_rel` store to `D_80098678[0]` needs the extern at its real size (`s32 [4]`); that costs `func_8003A264` one line, so it waits for the match |
 
 **Forms that closed most of the gap** (the same for the whole box-test family, `func_8004E304` to `func_800501E8`):
@@ -66,7 +66,7 @@ and "best" is the best form found by hand or by the permuter. The best forms are
 - the switch arms load x before z, and the shared tail does the subtractions once;
 - the normal path first: the early-return condition is written as the `if`, and the rest follows it.
 
-Outside the family: a table of fixed-size rows as an array of a struct of that size (`func_80040B68`), and record copies as struct
+Outside the family: a table of fixed-size rows as an array of a struct of that size (`Actor_try_weapon_request`), and record copies as struct
 assignments of the record's own alignment (`Actor_action_step`, `func_800371A0`).
 
 **Common cause.** The near misses (below 500) are register allocation and instruction order inside one basic block; no source shape

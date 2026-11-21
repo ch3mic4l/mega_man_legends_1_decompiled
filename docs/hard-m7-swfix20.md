@@ -78,7 +78,7 @@ best 1340), `func_8004AC8C` (31 lines, 500 vs 508 B; 97,065 iterations, best 108
   permuter runs of 30 minutes at 340 to 360; not tried again.
 - `func_8002CB18` (33 lines), `func_800137D4`: their notes (`docs/hard.md` m7-card-t9zm; `docs/hard-m7-swfix18.md`) list the forms
   tried; not tried again.
-- `func_80040B68` (664 B, 29 lines at its best build): too large for the time left.
+- `Actor_try_weapon_request` (664 B, 29 lines at its best build): too large for the time left.
 - `func_8003A744` / `func_8003A538`: tried at length before (`docs/hard-m7-swfix19.md`).
 - `func_800317AC`, `func_80031824`, `func_8003187C`: the `-G` question of `game_80031618.c` (`docs/hard-m7-swfix19.md`): not mine to
   change (a decision gate).
