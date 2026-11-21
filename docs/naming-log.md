@@ -7927,3 +7927,18 @@ Lane1's m7-mainname4 r1 identified the camera position and angle setters from th
 Lane1's m7-mainname6 r1 identified the 16-byte quadrant base angle table at 0x800891F0. The linked heading calculation selects a 32-bit base angle from the signs of the X and Z deltas, then adjusts it by the calculated angle. The table's consumer matches after defining its signed fixed-point arithmetic. The heading function name remains a proposal because its st1a caller is under a lane1 claim.
 
 Lane1's m7-mainname4 r1 identified takeoff rows 0x04, 0x0D, 0x0F and 0x11 by the linked handler table and actor flag stores. Row 0x04 requests entry 2, and the other three request entry 0. The distinct handler addresses, including the equal bodies in rows 0x0D and 0x0F, match with a word mask shared by the two visibility-flag stores.
+
+## m7-fnname2 r1
+
+fnname1fix2's backlog of placeholders in fnname1's bodies, renamed (identifiers and comments only, PS1 bytes unchanged):
+- main `Nearobj_pair_collide`: `fa`/`fb` -> `first_flags`/`second_flags` (the flag halfwords), `sa`/`sb` -> `first_radius`/`second_radius`
+  (their low 9 bits), `ma`/`mb` -> `first_merge`/`second_merge` (bits 10..9), `stepA`/`stepB` -> `first_step`/`second_step`, `gi`/`gj` ->
+  `first_gword`/`second_gword` (the `D_800A32E0[]` words the comment calls G words), `h` -> `hit_pos` (the halfwords stored at +8).
+- main `Map_part_slope_height`: `a2`/`a3` -> `from_h`/`to_h` (box[4], box[5], the slope's two end heights), `t2` -> `height` (the result),
+  `h` -> `rise`, `q` -> `span` (also in the RAMP macro). The register names in the FUNCTIONAL residue note stay.
+- main `Map_edge_move_nearer`: its comment now uses the parameter names `pos`, `pos2`, `flags`.
+- main `Contact_test_object`: `o`/`t` -> `object_rec`/`target_rec`, `m` -> `rot_matrix`, `r` -> `result`, `y` -> `new_height`, `h` -> `height`;
+  `include/actorhit.h` gives `func_800536B0` and `Contact_carry_position` the parameter names their callers use (`object_pos`, `object_prev`,
+  `part_index`, `cur`, `sav`); the functests `Contact_test_object.c` / `Contact_push_out.c` say `object_pos` / `object_prev` for `v1` / `v2`.
+- main `Map_draw_tiles`: `q0`/`q1` -> `yaw_minus`/`yaw_plus` (yaw -/+ 0x100), `sa`/`sb`/`ca`/`cb` -> `sin_minus`/`sin_plus`/`cos_minus`/`cos_plus`.
+- Not done: the `Stg_watch_update` family's `w`/`o` (five of its seven files are changed on the lane4 / lane6 branches).

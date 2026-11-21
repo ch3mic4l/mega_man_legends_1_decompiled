@@ -72,10 +72,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_8003450C);
  * found (docs/hard-ptrorder.md). The two records i = *pi and j = *pj of D_800A2F48 (the second record of a pair is the next one when the flag halfword's bits 10..9
  * are set) are two spheres whose radius is the flag halfword's low 9 bits times 4. When the boxes of the first points do not overlap by the three unsigned
  * compares, each merged record's index is advanced and the function returns. Otherwise the segments (the record and, when merged, the next one) are walked in
- * eighths: first_end_weight (steps of 8 >> bitsA, or 9 for no merge) along the first, second_end_weight (steps of 8 >> bitsB) along the second, the interpolated centres' distance
+ * eighths: first_end_weight (steps of 8 >> the first merge bits, or 9 for no merge) along the first, second_end_weight (steps of 8 >> the second merge bits) along the second, the interpolated centres' distance
  * (each component / 8, truncating) against the interpolated radius (/ 8); the first sample with radius^2 >= distance^2 (32-bit wrapping sums, signed compare)
  * ORs the other record's top byte into the word at the object address of the record (low 23 bits of its link word), adds the other's low halfword unless
- * bit (7 - class of the other) of the third byte of the own object's G word is set, and, when the link has bit 0x800000, stores at +8, +0xA, +0xC the second
+ * bit (7 - class of the other) of the third byte of the own object's G word (D_800A32E0[], first_gword / second_gword) is set, and, when the link has bit 0x800000, stores at +8, +0xA, +0xC the second
  * record's centre difference (merged) or the interpolated centre (halfwords) and at +0xE 0 / 1; then the same for the first record. The interpolated centre of
  * the second half uses the weights (second_start_weight, second_end_weight) of the SECOND record's walk for the first record's two points too, as the asm does. The first record's second point
  * (first_end) lives in stack slots +8..+0xE that the asm writes only when that record is merged and never clears: when it is not merged the slots keep what the
@@ -90,35 +90,35 @@ typedef struct {
 
 void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep) {
     NearPt first_start, first_end, second_start, second_end;
-    u32 fa, fb, ma, mb, lim, link, gi, gj, word, cls;
-    s32 sa, sb, reach, stepA, stepB, first_end_weight, second_end_weight, second_start_weight, first_start_weight, dx, dy, dz, r;
+    u32 first_flags, second_flags, first_merge, second_merge, lim, link, first_gword, second_gword, word, cls;
+    s32 first_radius, second_radius, reach, first_step, second_step, first_end_weight, second_end_weight, second_start_weight, first_start_weight, dx, dy, dz, r;
     u8 *obj;
 
     memcpy(&first_end, keep, sizeof(first_end));
     second_end.x = second_end.y = second_end.z = second_end.w = 0;
     first_start = *(NearPt *)&D_800A2F48[*pi];
     second_start = *(NearPt *)&D_800A2F48[*pj];
-    fa = (u16)first_start.w;
-    fb = (u16)second_start.w;
-    sa = fa & 0x1FF;
-    sb = fb & 0x1FF;
-    reach = (sa + sb) * 4;
+    first_flags = (u16)first_start.w;
+    second_flags = (u16)second_start.w;
+    first_radius = first_flags & 0x1FF;
+    second_radius = second_flags & 0x1FF;
+    reach = (first_radius + second_radius) * 4;
     lim = (u32)reach * 2;
-    ma = (fa & 0x600) >> 9;
-    mb = (fb & 0x600) >> 9;
-    first_start.w = sa * 4;
-    second_start.w = sb * 4;
+    first_merge = (first_flags & 0x600) >> 9;
+    second_merge = (second_flags & 0x600) >> 9;
+    first_start.w = first_radius * 4;
+    second_start.w = second_radius * 4;
     if (lim < (u32)(first_start.x - second_start.x + reach) || lim < (u32)(first_start.y - second_start.y + reach) || lim < (u32)(first_start.z - second_start.z + reach)) {
-        if (ma != 0) {
+        if (first_merge != 0) {
             *pi += 1;
         }
-        if (mb != 0) {
+        if (second_merge != 0) {
             *pj += 1;
         }
         return;
     }
-    stepA = 9;
-    if (ma != 0) {
+    first_step = 9;
+    if (first_merge != 0) {
         first_end.x = D_800A2F48[*pi + 1].x;
         first_end.y = D_800A2F48[*pi + 1].y;
         first_end.z = D_800A2F48[*pi + 1].z;
@@ -127,22 +127,22 @@ void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep) {
         keep[1] = first_end.y;
         keep[2] = first_end.z;
         keep[3] = first_end.w;
-        stepA = 8 >> ma;
+        first_step = 8 >> first_merge;
         *pi += 1;
     }
-    stepB = 9;
-    if (mb != 0) {
+    second_step = 9;
+    if (second_merge != 0) {
         second_end.x = D_800A2F48[*pj + 1].x;
         second_end.y = D_800A2F48[*pj + 1].y;
         second_end.z = D_800A2F48[*pj + 1].z;
         second_end.w = (D_800A2F48[*pj + 1].flags & 0x1FF) * 4;
-        stepB = 8 >> mb;
+        second_step = 8 >> second_merge;
         *pj += 1;
     }
-    for (first_end_weight = 0; first_end_weight < 9; first_end_weight += stepA) {
+    for (first_end_weight = 0; first_end_weight < 9; first_end_weight += first_step) {
         first_start_weight = 8 - first_end_weight;
         second_start_weight = 8;
-        for (second_end_weight = 0; second_end_weight < 9; second_end_weight += stepB, second_start_weight -= stepB) {
+        for (second_end_weight = 0; second_end_weight < 9; second_end_weight += second_step, second_start_weight -= second_step) {
             dx = (first_start.x * first_start_weight + first_end.x * first_end_weight - (second_start.x * second_start_weight + second_end.x * second_end_weight)) / 8;
             dy = (first_start.y * first_start_weight + first_end.y * first_end_weight - (second_start.y * second_start_weight + second_end.y * second_end_weight)) / 8;
             dz = (first_start.z * first_start_weight + first_end.z * first_end_weight - (second_start.z * second_start_weight + second_end.z * second_end_weight)) / 8;
@@ -151,63 +151,63 @@ void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep) {
                 continue;
             }
             link = D_800A2F48[*pi].link;
-            gj = D_800A32E0[*pj];
-            gi = D_800A32E0[*pi];
+            second_gword = D_800A32E0[*pj];
+            first_gword = D_800A32E0[*pi];
             obj = PS1_P(u8, (link & 0x7FFFFF) + PS1_KSEG0_BASE);
             memcpy(&word, obj, 4);
-            word |= gj & (0xFFu << 24);
+            word |= second_gword & (0xFFu << 24);
             cls = D_800A2F48[*pj].flags >> 13;
-            if ((s32)((gi & 0xFF0000) << (cls + 8)) >= 0) {
-                word += gj & 0xFFFF;
+            if ((s32)((first_gword & 0xFF0000) << (cls + 8)) >= 0) {
+                word += second_gword & 0xFFFF;
             }
             PS1_ORDER();
             memcpy(obj, &word, 4);
             PS1_ORDER();
             if ((link & 0x800000) != 0) {
-                s16 h[4];
+                s16 hit_pos[4];
 
-                if (mb != 0) {
-                    h[0] = second_start.x - second_end.x;
-                    h[1] = second_start.y - second_end.y;
-                    h[2] = second_start.z - second_end.z;
-                    h[3] = 0;
+                if (second_merge != 0) {
+                    hit_pos[0] = second_start.x - second_end.x;
+                    hit_pos[1] = second_start.y - second_end.y;
+                    hit_pos[2] = second_start.z - second_end.z;
+                    hit_pos[3] = 0;
                 } else {
-                    h[0] = (second_start.x * second_start_weight + second_end.x * second_end_weight) / 8;
-                    h[1] = (second_start.y * second_start_weight + second_end.y * second_end_weight) / 8;
-                    h[2] = (second_start.z * second_start_weight + second_end.z * second_end_weight) / 8;
-                    h[3] = 1;
+                    hit_pos[0] = (second_start.x * second_start_weight + second_end.x * second_end_weight) / 8;
+                    hit_pos[1] = (second_start.y * second_start_weight + second_end.y * second_end_weight) / 8;
+                    hit_pos[2] = (second_start.z * second_start_weight + second_end.z * second_end_weight) / 8;
+                    hit_pos[3] = 1;
                 }
-                memcpy(obj + 8, h, 8);
+                memcpy(obj + 8, hit_pos, 8);
             }
             PS1_ORDER();
             link = D_800A2F48[*pj].link;
-            gi = D_800A32E0[*pi];
-            gj = D_800A32E0[*pj];
+            first_gword = D_800A32E0[*pi];
+            second_gword = D_800A32E0[*pj];
             obj = PS1_P(u8, (link & 0x7FFFFF) + PS1_KSEG0_BASE);
             memcpy(&word, obj, 4);
-            word |= gi & (0xFFu << 24);
+            word |= first_gword & (0xFFu << 24);
             cls = D_800A2F48[*pi].flags >> 13;
-            if ((s32)((gj & 0xFF0000) << (cls + 8)) >= 0) {
-                word += gi & 0xFFFF;
+            if ((s32)((second_gword & 0xFF0000) << (cls + 8)) >= 0) {
+                word += first_gword & 0xFFFF;
             }
             PS1_ORDER();
             memcpy(obj, &word, 4);
             PS1_ORDER();
             if ((link & 0x800000) != 0) {
-                s16 h[4];
+                s16 hit_pos[4];
 
-                if (ma != 0) {
-                    h[0] = first_start.x - first_end.x;
-                    h[1] = first_start.y - first_end.y;
-                    h[2] = first_start.z - first_end.z;
-                    h[3] = 0;
+                if (first_merge != 0) {
+                    hit_pos[0] = first_start.x - first_end.x;
+                    hit_pos[1] = first_start.y - first_end.y;
+                    hit_pos[2] = first_start.z - first_end.z;
+                    hit_pos[3] = 0;
                 } else {
-                    h[0] = (first_start.x * second_start_weight + first_end.x * second_end_weight) / 8;
-                    h[1] = (first_start.y * second_start_weight + first_end.y * second_end_weight) / 8;
-                    h[2] = (first_start.z * second_start_weight + first_end.z * second_end_weight) / 8;
-                    h[3] = 1;
+                    hit_pos[0] = (first_start.x * second_start_weight + first_end.x * second_end_weight) / 8;
+                    hit_pos[1] = (first_start.y * second_start_weight + first_end.y * second_end_weight) / 8;
+                    hit_pos[2] = (first_start.z * second_start_weight + first_end.z * second_end_weight) / 8;
+                    hit_pos[3] = 1;
                 }
-                memcpy(obj + 8, h, 8);
+                memcpy(obj + 8, hit_pos, 8);
             }
             return;
         }

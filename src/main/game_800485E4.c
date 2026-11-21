@@ -953,14 +953,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049C54);
  * probe's distance `x` along the face, never below the start height; the marker when the far end is reached. Written out at each type, as the asm has it. */
 #define RAMP(lo, hi, d, x, mark)              \
     den = (hi) - (lo);                        \
-    a2 -= ((a3 - a2) * (d)) / den;            \
-    q = a3 - a2;                              \
-    t2 = a2 + (q * (x)) / den;                \
-    if (t2 < start) {                         \
-        t2 = start;                           \
+    from_h -= ((to_h - from_h) * (d)) / den;  \
+    span = to_h - from_h;                     \
+    height = from_h + (span * (x)) / den;     \
+    if (height < start) {                     \
+        height = start;                       \
     }                                         \
-    if (den < q) {                            \
-        marker = mark;                            \
+    if (den < span) {                         \
+        marker = mark;                        \
     }
 
 /* Clips one face's box (halfwords: x0, x1, z0, z1, and the two heights box[4], box[5], the slope's ends along the face) against the probe point
@@ -979,12 +979,12 @@ void Map_part_slope_height(s16 *box, u16 part_type) {
     s32 x_hi = box[1];
     s32 z_lo = box[2];
     s32 z_hi = box[3];
-    s32 a2 = box[4];
-    s32 a3 = box[5];
-    s32 start = a2; /* the start height as read: a ramp moves a2 back */
-    s32 t2 = 0;
+    s32 from_h = box[4];
+    s32 to_h = box[5];
+    s32 start = from_h; /* the start height as read: a ramp moves from_h back */
+    s32 height = 0;
     s32 marker = 0;
-    s32 x, den, h, q;
+    s32 x, den, rise, span;
     u16 hw, off; /* the halfword being adjusted, the offset */
 
     switch (type) {
@@ -1004,23 +1004,23 @@ void Map_part_slope_height(s16 *box, u16 part_type) {
     case 0x13:
         RAMP(x_lo, x_hi, SPH(0x126) - SPH(0x124), x_hi - SPH(0xC0), 4);
     store_ramp:
-        box[4 + ((part_type >> 4) & 1)] = t2;
+        box[4 + ((part_type >> 4) & 1)] = height;
         break;
     case 0xC:
         den = z_hi - z_lo;
         x = SPH(0xC4);
-        t2 = (a2 + (a2 - a3)) - ((a3 - a2) * (SPH(0x12A) - SPH(0x128))) / den;
-        h = a3 - t2;
+        height = (from_h + (from_h - to_h)) - ((to_h - from_h) * (SPH(0x12A) - SPH(0x128))) / den;
+        rise = to_h - height;
         if (z_lo + den / 2 < x) {
-            box[4] = t2 + (h * (x - z_lo)) / den;
-            if (box[4] < a2) {
-                box[4] = a2;
+            box[4] = height + (rise * (x - z_lo)) / den;
+            if (box[4] < from_h) {
+                box[4] = from_h;
             }
             marker = 2;
         } else {
-            box[4] = t2 + (h * (z_hi - x)) / den;
-            if (box[4] < a2) {
-                box[4] = a2;
+            box[4] = height + (rise * (z_hi - x)) / den;
+            if (box[4] < from_h) {
+                box[4] = from_h;
             }
             marker = 1;
         }
@@ -1028,18 +1028,18 @@ void Map_part_slope_height(s16 *box, u16 part_type) {
     case 0xD:
         den = x_hi - x_lo;
         x = SPH(0xC0);
-        t2 = (a2 + (a2 - a3)) - ((a3 - a2) * (SPH(0x126) - SPH(0x124))) / den;
-        h = a3 - t2;
+        height = (from_h + (from_h - to_h)) - ((to_h - from_h) * (SPH(0x126) - SPH(0x124))) / den;
+        rise = to_h - height;
         if (x_lo + den / 2 < x) {
-            box[4] = t2 + (h * (x - x_lo)) / den;
-            if (box[4] < a2) {
-                box[4] = a2;
+            box[4] = height + (rise * (x - x_lo)) / den;
+            if (box[4] < from_h) {
+                box[4] = from_h;
             }
             marker = 3;
         } else {
-            box[4] = t2 + (h * (x_hi - x)) / den;
-            if (box[4] < a2) {
-                box[4] = a2;
+            box[4] = height + (rise * (x_hi - x)) / den;
+            if (box[4] < from_h) {
+                box[4] = from_h;
             }
             marker = 4;
         }
@@ -1053,33 +1053,33 @@ void Map_part_slope_height(s16 *box, u16 part_type) {
         s32 zh = z_hi - zm;
         s32 k;
 
-        t2 = a2 + (a2 - a3);
+        height = from_h + (from_h - to_h);
         k = (xm < x_lo + (zl * w) / zd) * 2;
         if (xm < x_lo + (zh * w) / zd) {
             k |= 1;
         }
         switch (k) {
         case 0:
-            box[4] = t2 + ((a3 - t2) * (xm - x_lo)) / w;
-            if (w < a3 - a2) {
+            box[4] = height + ((to_h - height) * (xm - x_lo)) / w;
+            if (w < to_h - from_h) {
                 marker = 3;
             }
             break;
         case 1:
-            box[4] = t2 + ((a3 - t2) * zh) / zd;
-            if (zd < a3 - a2) {
+            box[4] = height + ((to_h - height) * zh) / zd;
+            if (zd < to_h - from_h) {
                 marker = 1;
             }
             break;
         case 2:
-            box[4] = t2 + ((a3 - t2) * zl) / zd;
-            if (zd < a3 - a2) {
+            box[4] = height + ((to_h - height) * zl) / zd;
+            if (zd < to_h - from_h) {
                 marker = 2;
             }
             break;
         case 3:
-            box[4] = t2 + ((a3 - t2) * (x_hi - xm)) / w;
-            if (w < a3 - a2) {
+            box[4] = height + ((to_h - height) * (x_hi - xm)) / w;
+            if (w < to_h - from_h) {
                 marker = 4;
             }
             break;
@@ -1089,38 +1089,38 @@ void Map_part_slope_height(s16 *box, u16 part_type) {
     case 0x18:
     case 0x24:
         marker = 5;
-        box[4] = a2 + ((a3 - a2) * ((SPH(0xC0) - x_lo) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
+        box[4] = from_h + ((to_h - from_h) * ((SPH(0xC0) - x_lo) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
         break;
     case 0x25:
         marker = 6;
-        box[4] = a3 - ((a3 - a2) * ((SPH(0xC0) - x_lo) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
+        box[4] = to_h - ((to_h - from_h) * ((SPH(0xC0) - x_lo) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
         break;
     case 0x19:
     case 0x34:
         marker = 7;
-        box[4] = a2 + ((a3 - a2) * ((x_hi - SPH(0xC0)) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
+        box[4] = from_h + ((to_h - from_h) * ((x_hi - SPH(0xC0)) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
         break;
     case 0x35:
         marker = 8;
-        box[4] = a3 - ((a3 - a2) * ((x_hi - SPH(0xC0)) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
+        box[4] = to_h - ((to_h - from_h) * ((x_hi - SPH(0xC0)) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
         break;
     case 0x1A:
     case 0x44:
         marker = 8;
-        box[4] = a2 + ((a3 - a2) * ((SPH(0xC0) - x_lo) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
+        box[4] = from_h + ((to_h - from_h) * ((SPH(0xC0) - x_lo) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
         break;
     case 0x45:
         marker = 7;
-        box[4] = a3 - ((a3 - a2) * ((SPH(0xC0) - x_lo) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
+        box[4] = to_h - ((to_h - from_h) * ((SPH(0xC0) - x_lo) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
         break;
     case 0x1B:
     case 0x54:
         marker = 6;
-        box[4] = a2 + ((a3 - a2) * ((x_hi - SPH(0xC0)) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
+        box[4] = from_h + ((to_h - from_h) * ((x_hi - SPH(0xC0)) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
         break;
     case 0x55:
         marker = 5;
-        box[4] = a3 - ((a3 - a2) * ((x_hi - SPH(0xC0)) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
+        box[4] = to_h - ((to_h - from_h) * ((x_hi - SPH(0xC0)) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
         break;
     default:
         break;
@@ -3163,11 +3163,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800501E8);
 /* FUNCTIONAL: equivalence checked against the asm and by pc_functest (Map_edge_move_nearer.c). Listed big stop (1,032 B), user decision 2026-10-06; a callee of
  * Map_edge_move. Not matched: 22 differing lines (1,016 B against 1,032): the last of the three x / z tests, whose branches cc1 lays out as one shared test where
  * the asm keeps a test and a jump per sign of edge_delta[2] (docs/hard-m7-lane6.md). The asm evaluates every |..| and the minimum anew at each use: ABS and MIN macros.
- * Moves the position arg0 (halfwords x y z; arg1 a second record of the same layout, moved alike) against the nearer of two contact edges per axis: edge_delta[0] is S+0xF0 or
- * S+0xF8 (S+0xF0 when its distance from x is less than the distance to S+0xF8), edge_delta[2] is S+0xF4 or S+0xFC the same way from z, edge_delta[1] is S+0xF2 (always when arg2 bit 1 is set)
- * or S+0xFA from y, each minus the coordinate (16 bits). With arg2 bit 0 set, |edge_delta[1]| < the smaller of |edge_delta[0]| and |edge_delta[2]| and S+0xFF & 0x30 clear: the y move,
- * arg0[1] += edge_delta[1], arg1[1] += edge_delta[1], S+0x102 = -edge_delta[1], the result is func_80050BF4(edge_delta). Otherwise the x move (arg0[0], arg1[0] += edge_delta[0], func_80050B74(edge_delta)) when |edge_delta[0]| < |edge_delta[2]|
- * or when neither |edge_delta[2]| < |edge_delta[0]| nor S+0xFF & 3, else the z move (arg0[2], arg1[2] += edge_delta[2], func_80050BB4(edge_delta)); result 0. (The asm also tests S+0xFF & 0xC on the way to
+ * Moves the position pos (halfwords x y z; pos2 a second record of the same layout, moved alike) against the nearer of two contact edges per axis: edge_delta[0] is S+0xF0 or
+ * S+0xF8 (S+0xF0 when its distance from x is less than the distance to S+0xF8), edge_delta[2] is S+0xF4 or S+0xFC the same way from z, edge_delta[1] is S+0xF2 (always when flags bit 1 is set)
+ * or S+0xFA from y, each minus the coordinate (16 bits). With flags bit 0 set, |edge_delta[1]| < the smaller of |edge_delta[0]| and |edge_delta[2]| and S+0xFF & 0x30 clear: the y move,
+ * pos[1] += edge_delta[1], pos2[1] += edge_delta[1], S+0x102 = -edge_delta[1], the result is func_80050BF4(edge_delta). Otherwise the x move (pos[0], pos2[0] += edge_delta[0], func_80050B74(edge_delta)) when |edge_delta[0]| < |edge_delta[2]|
+ * or when neither |edge_delta[2]| < |edge_delta[0]| nor S+0xFF & 3, else the z move (pos[2], pos2[2] += edge_delta[2], func_80050BB4(edge_delta)); result 0. (The asm also tests S+0xFF & 0xC on the way to
  * the third test; it cannot change the outcome, and the C keeps it as the asm has it.) */
 #define SP16(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define ABS(x) ((x) < 0 ? -(x) : (x))
@@ -4103,7 +4103,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BE4);
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Contact_test_object.c (pc_functest: recording doubles for the six callees that are asm or in another
  * unit, a model of the asm in its order, literal rows, boundary and random calls, flawed models and mutants). Not matched: 64 differing lines, 1568 B as the original (score 929; it was
  * 222 lines, 1328 B, score 15349, with the axis test a called helper). Measured in place: the three axis tests written out (HIT_AXIS: the limit computed before |a|, its `?:` on
- * >= 0, the abs on < 0), the two position vectors copied as VECTOR blocks, the locals declared in the original's stack order (m, cur, sav, gaps, object_pos, object_prev, rel, move, zero, rot), the
+ * >= 0, the abs on < 0), the two position vectors copied as VECTOR blocks, the locals declared in the original's stack order (rot_matrix, cur, sav, gaps, object_pos, object_prev, rel, move, zero, rot), the
  * record addresses passed as PS1_A of the pointers (one register for both), the release's two height arms sharing one store. Residue: the original's frame is 0xF8 bytes with 16
  * unused bytes at 0xC0..0xCF (ours 0xF0, 8), which moves every saved-register slot, and a0/v1 swapped in the hold block. */
 /* The contact test of the target actor record against the object (both PS1 addresses; the records are accessed at raw byte offsets, PS1-layout). The probe Contact_probe_floor first says
@@ -4126,115 +4126,115 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BE4);
          ((a) < 0 ? (s32)(0u - (u32)(a)) : (a)))
 
 s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, s32 flag) {
-    u8 *o = PS1_P(u8, obj);
-    u8 *t = PS1_P(u8, target);
-    MATRIX m;
+    u8 *object_rec = PS1_P(u8, obj);
+    u8 *target_rec = PS1_P(u8, target);
+    MATRIX rot_matrix;
     VECTOR cur, sav; /* copies of the target's two position vectors (+0x1C, +0x34), as blocks */
     s32 gap[3], object_pos[4], object_prev[4], rel[3];
     VECTOR move, zero;
     SVECTOR rot;
-    s32 y; /* the new height halfword of the release */
+    s32 new_height; /* the new height halfword of the release */
     u32 vec;
-    s32 mode = *(s8 *)(t + 0x74);
+    s32 mode = *(s8 *)(target_rec + 0x74);
     u32 flip;
-    s32 r;
+    s32 result;
 
-    func_800536B0(PS1_A(o), object_pos, object_prev, part_index);
-    vec = *(u32 *)(t + 0x78);
+    func_800536B0(PS1_A(object_rec), object_pos, object_prev, part_index);
+    vec = *(u32 *)(target_rec + 0x78);
     func_8004B3C0(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
-    flip = (func_8002FE74(t[1]) == 0) << 15;
-    if (Contact_probe_floor(PS1_A(t), PS1_A(o), object_pos, flag, flip) == 0) {
-        if (*(s8 *)(t + 0x76) == 0 || obj2 != *(u32 *)(t + 0xC0)) {
+    flip = (func_8002FE74(target_rec[1]) == 0) << 15;
+    if (Contact_probe_floor(PS1_A(target_rec), PS1_A(object_rec), object_pos, flag, flip) == 0) {
+        if (*(s8 *)(target_rec + 0x76) == 0 || obj2 != *(u32 *)(target_rec + 0xC0)) {
             return 0;
         }
-        move.vx = *(s16 *)(o + 0x44);
-        move.vy = *(s16 *)(o + 0x46);
-        move.vz = *(s16 *)(o + 0x48);
+        move.vx = *(s16 *)(object_rec + 0x44);
+        move.vy = *(s16 *)(object_rec + 0x46);
+        move.vz = *(s16 *)(object_rec + 0x48);
         if (flag == 0) {
-            rot.vx = *(u16 *)(o + 0x54) - *(u16 *)(t + 0x54);
-            rot.vy = *(u16 *)(o + 0x56) - *(u16 *)(t + 0x56);
-            rot.vz = *(u16 *)(o + 0x58) - *(u16 *)(t + 0x58);
-            if (t[1] == 0) {
-                rot.vx = rot.vx + *(u16 *)(t + 0x114);
-                rot.vy = rot.vy + *(u16 *)(t + 0x116);
-                rot.vz = rot.vz + *(u16 *)(t + 0x118);
+            rot.vx = *(u16 *)(object_rec + 0x54) - *(u16 *)(target_rec + 0x54);
+            rot.vy = *(u16 *)(object_rec + 0x56) - *(u16 *)(target_rec + 0x56);
+            rot.vz = *(u16 *)(object_rec + 0x58) - *(u16 *)(target_rec + 0x58);
+            if (target_rec[1] == 0) {
+                rot.vx = rot.vx + *(u16 *)(target_rec + 0x114);
+                rot.vy = rot.vy + *(u16 *)(target_rec + 0x116);
+                rot.vz = rot.vz + *(u16 *)(target_rec + 0x118);
             }
-            RotMatrixYXZ(&rot, &m);
+            RotMatrixYXZ(&rot, &rot_matrix);
             zero.vx = 0;
             zero.vy = 0;
             zero.vz = 0;
-            func_800301A8(&m, &move, &zero);
-        } else if (t[1] == 0) {
-            rot.vx = *(u16 *)(t + 0x114);
-            rot.vy = *(u16 *)(t + 0x116);
-            rot.vz = *(u16 *)(t + 0x118);
-            RotMatrixYXZ(&rot, &m);
+            func_800301A8(&rot_matrix, &move, &zero);
+        } else if (target_rec[1] == 0) {
+            rot.vx = *(u16 *)(target_rec + 0x114);
+            rot.vy = *(u16 *)(target_rec + 0x116);
+            rot.vz = *(u16 *)(target_rec + 0x118);
+            RotMatrixYXZ(&rot, &rot_matrix);
             zero.vx = 0;
             zero.vy = 0;
             zero.vz = 0;
-            func_800301A8(&m, &move, &zero);
+            func_800301A8(&rot_matrix, &move, &zero);
         }
-        *(u16 *)(t + 0x44) = *(u16 *)(t + 0x44) + move.vx;
-        *(u16 *)(t + 0x48) = *(u16 *)(t + 0x48) + move.vz;
-        if (*(s8 *)(t + 0x74) != 0) {
-            y = move.vy + *(u16 *)(t + 0x46); /* PS1-layout */
+        *(u16 *)(target_rec + 0x44) = *(u16 *)(target_rec + 0x44) + move.vx;
+        *(u16 *)(target_rec + 0x48) = *(u16 *)(target_rec + 0x48) + move.vz;
+        if (*(s8 *)(target_rec + 0x74) != 0) {
+            new_height = move.vy + *(u16 *)(target_rec + 0x46); /* PS1-layout */
         } else {
-            y = *(u16 *)(t + 0x46) - 0x200 + move.vy; /* PS1-layout */
+            new_height = *(u16 *)(target_rec + 0x46) - 0x200 + move.vy; /* PS1-layout */
         }
-        *(u16 *)(t + 0x46) = y; /* PS1-layout */
-        *(s8 *)(t + 0x76) = 0;
-        *(u32 *)(t + 0xC0) = 0;
+        *(u16 *)(target_rec + 0x46) = new_height; /* PS1-layout */
+        *(s8 *)(target_rec + 0x76) = 0;
+        *(u32 *)(target_rec + 0xC0) = 0;
         return 0x4000;
     }
-    cur = *(VECTOR *)(t + 0x1C); /* PS1-layout */
-    sav = *(VECTOR *)(t + 0x34); /* PS1-layout */
+    cur = *(VECTOR *)(target_rec + 0x1C); /* PS1-layout */
+    sav = *(VECTOR *)(target_rec + 0x34); /* PS1-layout */
     gap[0] = (u32)cur.vx - (u32)sav.vx;
     gap[1] = (u32)cur.vy - (u32)sav.vy;
     gap[2] = (u32)cur.vz - (u32)sav.vz;
     rel[0] = (u32)object_pos[0] - (u32)object_prev[0];
     rel[1] = (u32)object_pos[1] - (u32)object_prev[1];
     rel[2] = (u32)object_pos[2] - (u32)object_prev[2];
-    SPAD8(0xF6) = t[0x74];
-    SPAD8(0xF7) = t[0x76];
-    Contact_carry_position(PS1_A(o), PS1_A(t), object_pos, object_prev, &cur.vx, &sav.vx);
-    r = Contact_push_out(PS1_A(o), object_pos, &cur.vx, &sav.vx, flag, flip);
-    if (r > 0) {
+    SPAD8(0xF6) = target_rec[0x74];
+    SPAD8(0xF7) = target_rec[0x76];
+    Contact_carry_position(PS1_A(object_rec), PS1_A(target_rec), object_pos, object_prev, &cur.vx, &sav.vx);
+    result = Contact_push_out(PS1_A(object_rec), object_pos, &cur.vx, &sav.vx, flag, flip);
+    if (result > 0) {
         if (HIT_AXIS(gap[0], rel[0]) || HIT_AXIS(gap[1], rel[1]) || HIT_AXIS(gap[2], rel[2])) {
-            if (t[1] == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF7)) == 0) {
-                *(u32 *)(t + 0x188) = (*(u32 *)(t + 0x188) + (val & 0xFF)) | (val & ~0xFFu);
-                t[0x71] = (u8)(((((((*(s16 *)(o + 0x56) - *(s16 *)(t + 0x56) + *(s16 *)(t + 0x116)) & 0xFFF) + 0x200) >> 10) & 3) + 1) | 0x80);
+            if (target_rec[1] == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF7)) == 0) {
+                *(u32 *)(target_rec + 0x188) = (*(u32 *)(target_rec + 0x188) + (val & 0xFF)) | (val & ~0xFFu);
+                target_rec[0x71] = (u8)(((((((*(s16 *)(object_rec + 0x56) - *(s16 *)(target_rec + 0x56) + *(s16 *)(target_rec + 0x116)) & 0xFFF) + 0x200) >> 10) & 3) + 1) | 0x80);
             }
         }
         if (*(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF6)) == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF7)) != 0) {
-            t[0x74] = SPAD8(0xF6); /* PS1-layout: the saved mode byte, 0 here */
-            *(u32 *)(t + 0xC0) = obj2;
-            t[0x76] = SPAD8(0xF7);
+            target_rec[0x74] = SPAD8(0xF6); /* PS1-layout: the saved mode byte, 0 here */
+            *(u32 *)(target_rec + 0xC0) = obj2;
+            target_rec[0x76] = SPAD8(0xF7);
         }
-    } else if (r < 0) {
+    } else if (result < 0) {
         return 0;
     }
-    *(s32 *)(t + 0x1C) = cur.vx; /* PS1-layout */
-    *(s32 *)(t + 0x24) = cur.vz; /* PS1-layout */
-    if (Contact_probe_floor(PS1_A(t), PS1_A(o), object_pos, flag, flip) != 0) {
-        s32 h = *(s32 *)(t + 0x20);
+    *(s32 *)(target_rec + 0x1C) = cur.vx; /* PS1-layout */
+    *(s32 *)(target_rec + 0x24) = cur.vz; /* PS1-layout */
+    if (Contact_probe_floor(PS1_A(target_rec), PS1_A(object_rec), object_pos, flag, flip) != 0) {
+        s32 height = *(s32 *)(target_rec + 0x20);
 
-        if (D_80098AC4[0] - 0x40000 < h && h < D_80098AC4[0] + 0x200000 && *(s8 *)(t + 0x74) == 0) {
-            *(s32 *)(t + 0x20) = D_80098AC4[0];
-            *(s8 *)(t + 0x76) = 1;
-            *(u32 *)(t + 0xC0) = obj2;
+        if (D_80098AC4[0] - 0x40000 < height && height < D_80098AC4[0] + 0x200000 && *(s8 *)(target_rec + 0x74) == 0) {
+            *(s32 *)(target_rec + 0x20) = D_80098AC4[0];
+            *(s8 *)(target_rec + 0x76) = 1;
+            *(u32 *)(target_rec + 0xC0) = obj2;
         } else {
-            *(s32 *)(t + 0x20) = cur.vy; /* PS1-layout */
+            *(s32 *)(target_rec + 0x20) = cur.vy; /* PS1-layout */
         }
     } else {
-        *(s32 *)(t + 0x20) = cur.vy; /* PS1-layout */
-        if (*(s8 *)(t + 0x76) != 0) {
-            *(s8 *)(t + 0x74) = mode;
-            *(s8 *)(t + 0x76) = 0;
-            *(u32 *)(t + 0xC0) = 0;
+        *(s32 *)(target_rec + 0x20) = cur.vy; /* PS1-layout */
+        if (*(s8 *)(target_rec + 0x76) != 0) {
+            *(s8 *)(target_rec + 0x74) = mode;
+            *(s8 *)(target_rec + 0x76) = 0;
+            *(u32 *)(target_rec + 0xC0) = 0;
         }
     }
-    func_80030150(((StgMotionArr *)t)->fix.values, ((StgMotionArr *)t)->pos.values);
-    return r;
+    func_80030150(((StgMotionArr *)target_rec)->fix.values, ((StgMotionArr *)target_rec)->pos.values);
+    return result;
 }
 
 #undef HIT_AXIS
