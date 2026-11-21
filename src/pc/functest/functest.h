@@ -856,7 +856,7 @@ void functest_st1a_func_8010DDAC(void);
 void functest_st0e_func_80106380(void);
 
 void functest_st1e_Ending_init_forward_actor(void);
-void functest_st1e_func_80101350(void);
+void functest_st1e_Ending_step_kind_09_effect(void);
 void functest_st1e_func_801016EC(void);
 void functest_st15_St15_init_vertex_tracks_10_13(void);
 void functest_st15_func_801019D0(void);
@@ -982,8 +982,8 @@ void functest_st0d_func_80102068(void);
 void functest_st0d_func_80103828(void);
 void functest_st0d_func_80103474(void);
 
-void functest_st1e_func_801013FC(void);
-void functest_st1e_func_801014A8(void);
+void functest_st1e_Ending_step_kind_13_effect(void);
+void functest_st1e_Ending_step_kind_17_effect(void);
 void functest_st1e_func_80101554(void);
 void functest_st1e_func_80101798(void);
 void functest_st1d_func_80100720(void);

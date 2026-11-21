@@ -593,6 +593,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1e 0x80101350` | `Ending_step_kind_09_effect` | func | Behaviour (m7-stgsingle5 r1). `D_80103DC8[0x09]` points to `D_80103D98`; word 0 calls this handler. It starts clip 1 and calls `func_8002C8CC` under mask 0x02. |
+| `st1e 0x801013FC` | `Ending_step_kind_13_effect` | func | Behaviour (m7-stgsingle5 r1). `D_80103DC8[0x13]` points to `D_80103DA0`; word 0 calls this handler. It starts clip 1 and calls `func_8002C8CC` under mask 0x02. |
+| `st1e 0x801014A8` | `Ending_step_kind_17_effect` | func | Behaviour (m7-stgsingle5 r1). `D_80103DC8[0x17]` points to `D_80103DA4`; word 0 calls this handler. It starts clip 1 and calls `func_8002C8CC` under mask 0x02. |
 | `st19 0x80115764` | `St19_step_actor_clip_10` | func | Behaviour (m7-stgsingle5 r1). Linked `D_8011A3A8[0x11]`; state zero calls `func_800322A8` with clip 0x10 and falls through to `func_80032488`. |
 | `st17 0x8010D2CC` | `St17_step_mirrored_actor_path` | func | Behaviour (m7-stgsingle5 r1). Linked `D_8011BE14[1]` and `[3]`; timed motion resets at ticks 0x17C and 0x2F8. |
 | `st11 0x80100578` | `Stg_spawn_clozer_entry_flag_records` | func | Behaviour (m7-stgsingle5 r1). Linked callback word 0x80109944. The PS1 load reads the low byte of `D_800989FC`, a byte view of the shared entry word. |
