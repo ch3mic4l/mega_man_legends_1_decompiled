@@ -26,7 +26,7 @@ def repo(tmp_path):
     git(r, "config", "user.name", "Symmerge test")
     git(r, "config", "user.email", "symmerge@example.invalid")
     (r / "tools/orch").mkdir(parents=True)
-    for f in ("mergetip.sh", "symmerge.py"):
+    for f in ("mergetip.sh", "mergetests.py", "symmerge.py"):
         shutil.copyfile(ROOT / "tools/orch" / f, r / "tools/orch" / f)
     (r / ".venv/bin").mkdir(parents=True)
     (r / ".venv/bin/python").symlink_to(sys.executable)
