@@ -454,7 +454,7 @@ void StgFx_idle_growing_model_4(u8 *unused) {
 
 /* Runs the kind 0x82 sprite's handler indexed by byte +8. State 0 initializes the texture and timing.
  * State 1 animates the texture and radius, then frees the record. */
-void StgFx_dispatch_animated_sprite(u8 *rec) {
+void func_80044AB0(u8 *rec) {
     PS1_FN(ObjFn, StgFx_animated_sprite_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
@@ -517,9 +517,9 @@ void func_80044BA0(u8 *rec) {
 extern u32 StgFx_sprite_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 
 /* Dispatcher of the effect record that StgFx_init_sprite sets up: calls StgFx_sprite_handlers[state] (byte 8 of `rec`) with the record as a StgFx. Five entries,
- * the states in order: 0 StgFx_init_sprite (set-up), 1 StgFx_step_sprite_phase_one, 2 StgFx_step_sprite_phase_two, 3 StgFx_step_sprite_phase_three (three phases that each count byte 0xB down
+ * the states in order: 0 StgFx_init_sprite (set-up), 1 func_80044D5C, 2 StgFx_step_sprite_phase_two, 3 StgFx_step_sprite_phase_three (three phases that each count byte 0xB down
  * and step the state), 4 StgFx_countdown_free (counts down once more, then ends and frees the record). */
-void StgFx_dispatch_sprite(u8 *rec) {
+void func_80044C58(u8 *rec) {
     PS1_FN(StgFxFn, StgFx_sprite_handlers[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
 }
 
@@ -572,12 +572,12 @@ void StgFx_init_sprite(StgFx *fx) {
 
 extern u8 D_80097DE5[]; /* f0B reload per f3, a byte every 4 */
 
-/* Phase 1 of the effect set up by StgFx_init_sprite, state 1 of the dispatcher StgFx_dispatch_sprite (`fx` is the effect record, f3 its variant 0, 1 or 2).
+/* Phase 1 of the effect set up by StgFx_init_sprite, state 1 of the dispatcher func_80044C58 (`fx` is the effect record, f3 its variant 0, 1 or 2).
  * Each frame the packed color word f18 has 0x40404 subtracted (added for variant 2) and the halfwords f1E and f24
  * move (f1E -1 and f24 +1 for variant 0, f24 -1 for 1, f1E -5 and f24 +6 for 2). The countdown byte f0B (set by StgFx_init_sprite from
  * D_80097DE4/E8/EC) runs out in f0B frames; then f0B is reloaded from D_80097DE5[4 * f3], the state f08 goes up by 1 and f22 becomes 0x40.
  * The billboard renderer `func_80029C18` receives the record at +0x14 and reads f1E as Y, f24 as radius and f18 as the primitive color. */
-void StgFx_step_sprite_phase_one(StgFx *fx) {
+void func_80044D5C(StgFx *fx) {
     switch (fx->f3) {
     case 0:
         fx->f1E--;
@@ -604,7 +604,7 @@ void StgFx_step_sprite_phase_one(StgFx *fx) {
 
 extern u8 D_80097DE6[]; /* f0B reload per f3, a byte every 4 */
 
-/* Phase 2 of the effect (state 2 of StgFx_dispatch_sprite): as StgFx_step_sprite_phase_one, but variant 2 moves f24 by -2 instead of +6 and lowers f18 like the others.
+/* Phase 2 of the effect (state 2 of func_80044C58): as func_80044D5C, but variant 2 moves f24 by -2 instead of +6 and lowers f18 like the others.
  * At the end of its countdown f0B is reloaded from D_80097DE6[4 * f3], f08 goes up by 1 and f22 becomes 0x60. */
 void StgFx_step_sprite_phase_two(StgFx *fx) {
     switch (fx->f3) {
@@ -633,7 +633,7 @@ void StgFx_step_sprite_phase_two(StgFx *fx) {
 
 extern u8 D_80097DE7[]; /* f0B reload per f3, a byte every 4 */
 
-/* Phase 3 of the effect (state 3 of StgFx_dispatch_sprite): as StgFx_step_sprite_phase_two, but variant 0 moves f1E by -2 instead of -1. At the end of its countdown f0B is
+/* Phase 3 of the effect (state 3 of func_80044C58): as StgFx_step_sprite_phase_two, but variant 0 moves f1E by -2 instead of -1. At the end of its countdown f0B is
  * reloaded from D_80097DE7[4 * f3], f08 goes up by 1 (to StgFx_countdown_free, which ends the record) and f22 becomes 0x80. */
 void StgFx_step_sprite_phase_three(StgFx *fx) {
     switch (fx->f3) {
@@ -671,7 +671,7 @@ void StgFx_countdown_free(StgFx *fx) {
 extern u32 StgFx_scaled_sprite_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 
 /* Dispatcher of another effect record: calls StgFx_scaled_sprite_handlers[state] (byte 8 of `rec`) with the record as a StgFx. Two entries, 0 StgFx_init_scaled_sprite (set-up)
- * and 1 func_80045170 (asm); what the record is for is unknown. Same shape as StgFx_dispatch_sprite. */
+ * and 1 func_80045170 (asm); what the record is for is unknown. Same shape as func_80044C58. */
 void func_80045074(u8 *rec) {
     PS1_FN(StgFxFn, StgFx_scaled_sprite_handlers[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
 }
