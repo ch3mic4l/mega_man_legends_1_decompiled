@@ -248,7 +248,7 @@ extern u8 D_8011B054[];
 /* The sub-record at 0x308 of the stage record (PS1-layout), as St17_init_model_actor_work clears it. */
 typedef struct {
     u8 pad00[0x4];
-    s16 f04;
+    u16 f04;
     u8 pad06[0x2];
     s16 f08;
     s16 f0A;
@@ -322,67 +322,65 @@ void St17_init_model_actor_work(StgRec *actor, s32 *state_words) {
 void func_8010483C(StgRec *, u8 *);
 extern u32 D_8011B03C[];
 
-/* With sub a record of halfword flags at +4: mask 0x02 of them calls func_8010483C(rec, sub). Switch on (u8)fAC. Case 0:
- * mask 0x20 sets fAC = 2, else mask 0x04 sets fAC = 1. Case 1: mask 0x10 clears mask 0x04 of the flags and sets fAC = 0;
- * else mask 0x20 sets fAC = 2; else when fA7 == -1: mask 0x04 gives fAC = 1 and fAD = 0xFF, otherwise fAC = 0. Case 2: when
- * fA7 == -1, fAC = 3. Then D_8011B03C[f09](rec, sub); when mask 0x01 of the flags is set: f09 0 sets f09 = 1, f09 1 sets
- * f08 = 2 and f09 = 0, and every case zeroes the halfword at +0xA; mask 0x01 is then cleared. */
-void func_80103520(StgRec *obj, s32 *sub_words) {
+/* Selects the actor's clip from the work flags, then runs its current
+ * motion phase. Consumes flag 1 to advance the actor's phase. */
+void St17_step_model_actor_flags_and_phase(StgRec *actor, s32 *work_words) {
+    Stg17Sub308 *work = (Stg17Sub308 *)work_words;
     u32 flags;
-    u32 flags0; /* a separate local for case 0: one shared local takes v1 instead of a0 in case 1 */
+    u32 idle_flags; /* a separate local for case 0: one shared local takes v1 instead of a0 in case 1 */
 
-    if (*(u16 *)((u8 *)sub_words + 0x4) & 2) { /* PS1-layout */
-        func_8010483C(obj, (u8 *)sub_words);
+    if (work->f04 & 2) {
+        func_8010483C(actor, (u8 *)work);
     }
-    switch ((u8)obj->fAC) {
+    switch ((u8)actor->fAC) {
     case 0:
-        flags0 = *(u16 *)((u8 *)sub_words + 0x4); /* PS1-layout */
-        if (flags0 & 0x20) {
-            obj->fAC = 2;
-        } else if (flags0 & 4) {
-            obj->fAC = 1;
+        idle_flags = work->f04;
+        if (idle_flags & 0x20) {
+            actor->fAC = 2;
+        } else if (idle_flags & 4) {
+            actor->fAC = 1;
         }
         break;
     case 1:
-        flags = *(u16 *)((u8 *)sub_words + 0x4); /* PS1-layout */
+        flags = work->f04;
         if (flags & 0x10) {
-            *(u16 *)((u8 *)sub_words + 0x4) = flags & 0xFFFB; /* PS1-layout */
-            obj->fAC = 0;
+            work->f04 = flags & 0xFFFB;
+            actor->fAC = 0;
         } else if (flags & 0x20) {
-            obj->fAC = 2;
-        } else if (obj->fA7 == -1) {
+            actor->fAC = 2;
+        } else if (actor->fA7 == -1) {
             if (flags & 4) {
-                obj->fAC = 1;
-                obj->fAD = 0xFF;
+                actor->fAC = 1;
+                actor->fAD = 0xFF;
             } else {
-                obj->fAC = 0;
+                actor->fAC = 0;
             }
         }
         break;
     case 2:
-        if (obj->fA7 == -1) {
-            obj->fAC = 3;
+        if (actor->fA7 == -1) {
+            actor->fAC = 3;
         }
         break;
     }
-    PS1_FN(StgFn2, D_8011B03C[obj->f09])(obj, sub_words);
-    if (*(u16 *)((u8 *)sub_words + 0x4) & 1) { /* PS1-layout */
+    PS1_FN(StgFn2, D_8011B03C[actor->f09])(actor, (s32 *)work);
+    if (work->f04 & 1) {
         /* f09 is read again by the switch: a cached local changes 31 lines (formlint) */
-        switch (obj->f09) {
+        switch (actor->f09) {
         case 0:
-            obj->f09 = 1;
-            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
+            actor->f09 = 1;
+            STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
             break;
         case 1:
-            obj->f08 = 2;
-            obj->f09 = 0;
-            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
+            actor->f08 = 2;
+            actor->f09 = 0;
+            STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
             break;
         default:
-            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
+            STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
             break;
         }
-        *(u16 *)((u8 *)sub_words + 0x4) = *(u16 *)((u8 *)sub_words + 0x4) & 0xFFFE; /* PS1-layout */
+        work->f04 = work->f04 & 0xFFFE;
     }
 }
 
@@ -425,77 +423,73 @@ void func_801036EC(StgRec *obj, s32 *sub_words) {
 void func_8002FEA4(u8 *, s32, s32, s32);
 u8 *func_80031618(void);
 
-/* Switch on state. Case 0: a record from func_80031618, if any, gets kind = 5, f2 = 0x80, f3 = 0x41, f38 = pos;
- * the halfword sub+0xE = 0; when pos.z < 0x400: f44 = -0x100 (pos.x < 0) or 0x100, f46 = 0, f48 = -0x80, state =
- * 1; otherwise sets mask 0x20 of the halfword at sub+4, f46 = 0x80, f48 = -0x200, f44 = 0, state = 2. Case 1:
- * func_8002FEA4(rec, f48, 0, f44); when |pos.x| >= 0x601 or pos.z >= 0x400: the same spawned record as in case 0,
- * then the mask 0x20 / f46 / f48 / f44 / state = 2 stores. Case 2: f46 += 4; f48 = -0x400 when the halfword
- * sub+0xE is 0x3C (tested before it is incremented); func_8002FEA4(rec, f48, f46, 0); when pos.y >= -0x7F sets
- * mask 0x01 of the halfword at sub+4. */
-void func_801037B4(StgRec *obj, s32 *sub_words) {
-    StgFx *fx;
-    s32 dx; /* s32: an s16 local adds a sign extension and a larger frame */
+/* Steps the model actor's flight and emits a kind 5/type 0x80 effect
+ * on entry and at the flight boundary. Signals completion at the Y threshold. */
+void St17_step_model_actor_flight(StgRec *actor, s32 *work_words) {
+    Stg17Sub308 *work = (Stg17Sub308 *)work_words;
+    StgFx *effect;
+    s32 distance_x; /* s32: an s16 local adds a sign extension and a larger frame */
 
-    switch (obj->state) {
+    switch (actor->state) {
     case 0:
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
-            fx->f3 = 0x41;
-            fx->f38 = obj->pos;
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 5;
+            effect->f2 = 0x80;
+            effect->f3 = 0x41;
+            effect->f38 = actor->pos;
         }
-        *(s16 *)((u8 *)sub_words + 0xE) = 0; /* PS1-layout */
-        if (obj->pos.z < 0x400) {
-            obj->f46 = 0;
+        work->f0E = 0;
+        if (actor->pos.z < 0x400) {
+            actor->f46 = 0;
             /* the store is written in each arm: a shared local keeps the value in another register and delays the store */
-            if (obj->pos.x < 0) {
-                obj->f44 = -0x100;
+            if (actor->pos.x < 0) {
+                actor->f44 = -0x100;
             } else {
-                obj->f44 = 0x100;
+                actor->f44 = 0x100;
             }
-            obj->f48 = -0x80;
-            obj->f46 = 0;
-            obj->state = 1;
+            actor->f48 = -0x80;
+            actor->f46 = 0;
+            actor->state = 1;
             return;
         }
-        *(u16 *)((u8 *)sub_words + 0x4) = (u16)(*(u16 *)((u8 *)sub_words + 0x4) | 0x20); /* PS1-layout */
-        obj->f46 = 0x80;
-        obj->f48 = -0x200;
-        obj->f44 = 0;
-        obj->state = 2;
+        work->f04 |= 0x20;
+        actor->f46 = 0x80;
+        actor->f48 = -0x200;
+        actor->f44 = 0;
+        actor->state = 2;
         return;
     case 1:
-        func_8002FEA4((u8 *)obj, obj->f48, 0, obj->f44);
-        dx = obj->pos.x;
-        if (dx < 0) {
-            dx = -dx;
+        func_8002FEA4((u8 *)actor, actor->f48, 0, actor->f44);
+        distance_x = actor->pos.x;
+        if (distance_x < 0) {
+            distance_x = -distance_x;
         }
-        if (dx >= 0x601 || obj->pos.z >= 0x400) {
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
-                fx->f3 = 0x41;
-                fx->f38 = obj->pos;
+        if (distance_x >= 0x601 || actor->pos.z >= 0x400) {
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                effect->kind = 5;
+                effect->f2 = 0x80;
+                effect->f3 = 0x41;
+                effect->f38 = actor->pos;
             }
             /* the same tail as the end of case 0, written again (the asm shares it by a jump; cc1 merges them) */
-            *(u16 *)((u8 *)sub_words + 0x4) = (u16)(*(u16 *)((u8 *)sub_words + 0x4) | 0x20); /* PS1-layout */
-            obj->f46 = 0x80;
-            obj->f48 = -0x200;
-            obj->f44 = 0;
-            obj->state = 2;
+            work->f04 |= 0x20;
+            actor->f46 = 0x80;
+            actor->f48 = -0x200;
+            actor->f44 = 0;
+            actor->state = 2;
         }
         return;
     case 2:
-        obj->f46 = (s16)(obj->f46 + 4);
-        if (*(s16 *)((u8 *)sub_words + 0xE) == 0x3C) { /* PS1-layout */
-            obj->f48 = -0x400;
+        actor->f46 += 4;
+        if (work->f0E == 0x3C) {
+            actor->f48 = -0x400;
         }
-        *(s16 *)((u8 *)sub_words + 0xE) = (s16)(*(u16 *)((u8 *)sub_words + 0xE) + 1); /* PS1-layout */
-        func_8002FEA4((u8 *)obj, obj->f48, obj->f46, 0);
-        if (obj->pos.y >= -0x7F) {
-            *(u16 *)((u8 *)sub_words + 0x4) = (u16)(*(u16 *)((u8 *)sub_words + 0x4) | 1); /* PS1-layout */
+        work->f0E++;
+        func_8002FEA4((u8 *)actor, actor->f48, actor->f46, 0);
+        if (actor->pos.y >= -0x7F) {
+            work->f04 |= 1;
         }
         break;
     }

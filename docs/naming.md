@@ -4305,6 +4305,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st17 0x8010F7DC` | `St17_init_actor_at_entry_position` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8011BF78[0]`. Uses entry numbers 0, 9 and 0xA to select one of three positions and actor phases, then applies the alternate entry-table setup, scale and animation. |
 | `st14 0x8010D1E4` | `St14_step_forward_leap` | func | Behaviour (m7-stgsingle7 r1). Linked `D_80115C2C[3]`. Animation clips 0xC through 0xF bracket a 16-tick forward leap, recovery and chase-state reset before the group completion flag. |
 | `st18 0x80100298` | `St18_init_type_0E_child_effect` | func | Behaviour (m7-stgsingle7 r1). Linked D_80102184[0] initializes the child type 0x0E record selected by f0C == 1 in func_801006C0. Seeds packet words and a random frame variant before calling the phase-1 updater. |
+| `st17 0x80103520` | `St17_step_model_actor_flags_and_phase` | func | Behaviour (m7-stgsingle7 r1). D_8011B030[1] reads the work flags to set the clip, dispatches the motion at D_8011B03C[f09], and advances or clears the phase when work flag 1 is set. |
+| `st17 0x801037B4` | `St17_step_model_actor_flight` | func | Behaviour (m7-stgsingle7 r1). D_8011B03C[1] spawns kind 5/type 0x80 when starting or changing the flight motion, steers by position and timer, and sets the completion flag at the Y threshold. |
 
 ## Per-task naming notes
 

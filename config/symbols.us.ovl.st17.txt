@@ -86,3 +86,5 @@ St17_step_tint_scene_cue_01 = 0x80119BDC; // type:func
 St17_step_tint_scene_cue_02 = 0x80119D28; // type:func
 St17_step_tint_scene_cue_03 = 0x80119DE8; // type:func
 St17_init_actor_at_entry_position = 0x8010F7DC; // type:func
+St17_step_model_actor_flags_and_phase = 0x80103520; // type:func
+St17_step_model_actor_flight = 0x801037B4; // type:func
