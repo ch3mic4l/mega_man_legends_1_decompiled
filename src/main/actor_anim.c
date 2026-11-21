@@ -975,7 +975,7 @@ void func_80033A28(u8 *rec) {
 }
 
 /* Composes a pose: copies `src` to the scratch matrix POSE_MAT, moves its translation by `offs` rotated by it, then turns it by the rotation `rot` (RotMatrix, MulMatrix) and copies the result to `dst`. */
-void func_80033D80(MATRIX *src, MATRIX *dst, SVECTOR *rot, SVECTOR *offs) {
+void Actor_pose_compose(MATRIX *src, MATRIX *dst, SVECTOR *rot, SVECTOR *offs) {
     VECTOR moved;
     MATRIX rotm;
 

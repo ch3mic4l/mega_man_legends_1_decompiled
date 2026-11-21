@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80033D80` | `Actor_pose_compose` | func | Behaviour (m7-restorename1 r1). Copies the input matrix to POSE_MAT, applies the supplied rotation and translation, and copies the composed matrix to the output. |
 | `0x80017210` | `Actor_step_pool_60` | func | Behaviour (m7-restorename1 r1). Dispatches eligible class-0x60 pool records through their kind table from scratchpad +0x60 during Game_step_frame. |
 | `st13 0x80108090`, `st0e 0x8010C968`, `st14 0x80104058` | `Stg_row_spawn_walk` (were `func_80108090`, `func_8010C968`, `func_80104058`); `slot` (the 0xE0 record, was `r`) | func / locals | behaviour (m7-cgenfam2 r1, MATCHING family): walks the spawn-row list of `table` and makes an object per row of kind 0x20 / 0x60 (actor pools) or 0xE0 (func_80031734), the scene flags of rec f2C/f30/f34 skipping rows; the name was the header inline it replaces. [m7-cgenfam2 r1](naming-log.md#m7-cgenfam2-r1) |
 | `0x80047C64` | `Effect_scale_spray_phase` (was `func_80047C64`) | func | Linked D_8008A708[3]. Entered via the scale effect’s 0xFF setup path, and forwards to the timing step. |
