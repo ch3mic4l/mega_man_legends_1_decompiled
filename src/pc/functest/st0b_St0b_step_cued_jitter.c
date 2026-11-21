@@ -8,14 +8,14 @@
 #include "ovl/stgrec.h"
 #include "runtime.h"
 #include <string.h>
-void st0b__func_8010179C(StgHdlRec *);
+void st0b__St0b_step_cued_jitter(StgHdlRec *);
 extern s32 D_800BC7D4;
 extern s16 D_8011A2C8[4];
 #define REC 0x140000u
 #define CHILD 0x141000u
 #define SIZE (sizeof(StgRec)+32)
 static void sw(u8 *p,u32 v) { memcpy(p,&v,4); }
-void functest_st0b_func_8010179C(void) {
+void functest_st0b_St0b_step_cued_jitter(void) {
     static const s32 clocks[]={-2147483647,-1,0,1,179,180,181,249,250,251,2147483647};
     static const u8 flags[]={0,1,127,128,254,255};
     static const s16 values[4]={-32768,-1,0,32767};
@@ -39,7 +39,7 @@ void functest_st0b_func_8010179C(void) {
         else if(clocks[c]==180) r[6]=(u8)(r[6]+1);
         else if(clocks[c]==250) { r[6]=0;global=0; }
         if(r[6]) global=(u32)(s32)values[selector&3]*65536u;
-        st0b__func_8010179C((StgHdlRec *)(ps1ram+REC));
+        st0b__St0b_step_cued_jitter((StgHdlRec *)(ps1ram+REC));
         FT_CHECK(memcmp(ps1ram+REC-16,expected,SIZE)==0);
         FT_CHECK(memcmp(ps1ram+CHILD-16,child_expected,SIZE)==0);
         FT_CHECK((u32)D_800BC7D4==global);

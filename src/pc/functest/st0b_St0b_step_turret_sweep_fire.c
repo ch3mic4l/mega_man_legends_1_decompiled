@@ -7,7 +7,7 @@
 #include "plwork.h"
 #include <string.h>
 
-void st0b__func_80105DF4(StgRec *);
+void st0b__St0b_step_turret_sweep_fire(StgRec *);
 extern u8 D_8011ABC4[8];
 extern s16 D_8011ABCC, D_8011ABCE, D_8011ABD0;
 static u8 *rec, *shot;
@@ -33,7 +33,7 @@ static void sound_hook(s16 id, void *pos) { sounds++; FT_CHECK(id == 0x145); FT_
 static void wr16(u8 *p, s16 v) { memcpy(p, &v, 2); }
 static s16 rd16(u8 *p) { s16 v; memcpy(&v, p, 2); return v; }
 static s32 rd32(u8 *p) { s32 v; memcpy(&v, p, 4); return v; }
-void functest_st0b_func_80105DF4(void) {
+void functest_st0b_St0b_step_turret_sweep_fire(void) {
     u8 save_rec[0x1800], save_shot[0x200], save_player[8], save_tab[8];
     s16 save_a = D_8011ABCC, save_b = D_8011ABCE, save_c = D_8011ABD0;
     u8 *entry; int i, mode;
@@ -60,7 +60,7 @@ void functest_st0b_func_80105DF4(void) {
         aim_result = mode == 4 ? 0 : mode == 7 ? 0x7F : mode == 8 ? 0x80 :
                      mode == 9 ? -0x20 : mode == 10 ? -0x21 : -0x9F;
         alloc_ok = mode != 5 && mode != 10;
-        st0b__func_80105DF4((StgRec *)rec);
+        st0b__St0b_step_turret_sweep_fire((StgRec *)rec);
         if (mode == 0) { FT_CHECK(randoms == 1); FT_CHECK(entry[1] == 1); FT_CHECK(entry[2] == 0); FT_CHECK(entry[3] == 0x2E); FT_CHECK(rd16(entry + 6 /* PS1-layout */) == -2); } /* PS1-layout: turret entry and vertex fields */
         if (mode == 1) FT_CHECK(entry[2] == 1); /* PS1-layout: turret entry and vertex fields */
         if (mode == 2) FT_CHECK(entry[3] == 0); /* PS1-layout: turret entry and vertex fields */
@@ -76,7 +76,7 @@ void functest_st0b_func_80105DF4(void) {
     wr16(rec + 0x1C0, -12); wr16(rec + 0x1C2, -40); wr16(rec + 0x1C4, 7); wr16(rec + 0x1C6, 0x321);
     wr16(rec + 0x16, 100); wr16((u8 *)&((PL_WORK *)D_800B51B0)->pos.y, -100);
     turns = allocs = moves = sounds = 0; aim_result = -0x9F; alloc_ok = 1;
-    st0b__func_80105DF4((StgRec *)rec);
+    st0b__St0b_step_turret_sweep_fire((StgRec *)rec);
     FT_CHECK(turns == 1 && allocs == 1 && moves == 1 && sounds == 1);
     FT_CHECK(entry[2] == 20 && shot[0] == 3 && shot[2] == 6 && shot[3] == 0x80); /* PS1-layout: turret entry and vertex fields */
     FT_CHECK(memcmp(shot + 0x14, rec + 0x1C0, 8) == 0);

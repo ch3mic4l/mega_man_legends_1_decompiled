@@ -83,3 +83,5 @@ Stg_step_lake_actor_timed_cues = 0x80103A1C; // type:func
 Stg_lake_step_run = 0x80116A2C; // type:func
 Stg_draw_slot_pair_spread = 0x80115BCC; // type:func
 Stg_draw_slot_pair_spiral = 0x80115780; // type:func
+St0b_step_turret_sweep_fire = 0x80105DF4; // type:func
+St0b_step_cued_jitter = 0x8010179C; // type:func

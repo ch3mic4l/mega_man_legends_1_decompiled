@@ -561,7 +561,7 @@ void functest_func_80060618(void);
 void functest_Hud_step(void);
 
 void functest_st00_func_80108C18(void);
-void functest_st0b_func_80105DF4(void);
+void functest_st0b_St0b_step_turret_sweep_fire(void);
 void functest_st0b_func_80116728(void);
 void functest_st00_func_80108220(void);
 void functest_st1a_St1a_init_carrier_attachment(void);
@@ -746,7 +746,7 @@ void functest_st0b_func_80103858(void);
 
 
 
-void functest_st0b_func_8010179C(void);
+void functest_st0b_St0b_step_cued_jitter(void);
 
 void functest_st0b_func_801028E8(void);
 
