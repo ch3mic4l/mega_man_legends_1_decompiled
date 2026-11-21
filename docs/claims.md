@@ -1331,6 +1331,11 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle9 r1: st06/text_8010EE38.c 8010F618 timed actor motion | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st05/text_8011A194.c 8011D830 near-object effect projection and its call/declaration | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st0b/text_8010A110.c 80114838, 80114A14, and 8010DC28 effect init, fade, and movement | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st06 text_8010FF90.c 80110514 and 801110D8, the falling actor and timed variant motion callbacks and their direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st06 text_80117290.c 80117F4C, the flyer impact step and its direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0a text_80108794.c 8010E9C8 and 8010EF3C, Woods boss actor model parts and damage intake and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0e text_8010148C.c 80108694, the Cardon burst actor update and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st00 text_80118B1C.c 80118FF4, the first ruin palette-animation initializer and direct references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
