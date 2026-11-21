@@ -4325,6 +4325,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st17 0x80113528` | `St17_emit_sparks_positive_x` | func | Behaviour (m7-stgsingle7 r1). D_8011C250[3]. Stg_update_attachment_spawns initializes this slot with a StgPos anchor address. Uses a positive X offset and derives all three offsets from one random word. |
 | `st17 0x80105D40` | `St17_step_selected_effect_rows` | func | Behaviour (m7-stgsingle7 r1). D_8011B4FC[0], called by func_80105D04 with the +0x88 work record. func_80105A0C allocates the class 0x40 slot and sets nine row age bytes to 7, and the callback updates the rows selected by the low three mask bits. |
 | `st17 0x8010BC84` | `St17_spawn_at_actor_point_5` | func | Behaviour (m7-stgsingle7 r1). Direct callee of func_8010BC00 for placement i and i + 4. Allocates from the moving-record pool and selects height and transformed placement from D_8011BD74, D_8011BD76 and D_8011BD94. |
+| `st19 0x801140E4` | `St19_group_09_step_clips_0A_and_0B` | func | Behaviour (m7-stgsingle7 r1). D_80119D20[11] selects the group 9 actor callback. Entry positions the actor and selects clip 0x0A; the alternate path selects clip 0x0B. |
 
 ## Per-task naming notes
 
