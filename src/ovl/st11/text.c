@@ -1199,8 +1199,9 @@ void Stg_near_mode1_blocked_wait(StgRec *obj) {
 }
 
 
-/* When the signed byte fA7 is negative, sets the state byte to 8 and fAC to Stg_near_walk_anim(f02). */
-void func_80102218(StgRec *obj) {
+/* State 10 of near-actor mode 1 (the table of Stg_near_mode1_run): waits for the animation to end.
+ * When the signed byte fA7 is negative, sets the state byte to 8 and fAC to Stg_near_walk_anim(f02). */
+void Stg_near_mode1_anim_wait(StgRec *obj) {
     if (obj->fA7 < 0) {
         obj->state = 8;
         obj->fAC = Stg_near_walk_anim(obj->f02);

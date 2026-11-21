@@ -1569,8 +1569,9 @@ void Stg_near_mode1_blocked_wait(StgRec *obj) {
 }
 
 
-/* When fA7 < 0 sets state = 8 and fAC = Stg_near_walk_anim(f02). */
-void func_80102F5C(StgRec *obj) {
+/* State 10 of near-actor mode 1 (the table of Stg_near_mode1_run): waits for the animation to end.
+ * When fA7 < 0 sets state = 8 and fAC = Stg_near_walk_anim(f02). */
+void Stg_near_mode1_anim_wait(StgRec *obj) {
     if (obj->fA7 < 0) {
         obj->state = 8;
         obj->fAC = Stg_near_walk_anim(obj->f02);

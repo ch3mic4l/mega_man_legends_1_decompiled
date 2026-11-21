@@ -94,7 +94,7 @@ void Stg_near_mode1_action_start(StgRec *r);
 void Stg_near_mode1_action_wait(StgRec *r);
 void Stg_near_mode1_turn_home(StgRec *r);
 void Stg_near_mode1_blocked_wait(StgRec *r);
-void func_80101B98(StgRec *r);
+void Stg_near_mode1_anim_wait(StgRec *r);
 extern u32 D_80105FD8[];
 void Stg_near_mode2_run(StgRec *obj);
 void func_80101C18(StgRec *r);

@@ -97,3 +97,4 @@ Stg_near_mode1_action_start = 0x80102CB0; // type:func
 Stg_near_mode1_action_wait = 0x80102D14; // type:func
 Stg_near_mode1_turn_home = 0x80102DFC; // type:func
 Stg_near_mode1_blocked_wait = 0x80102EB8; // type:func
+Stg_near_mode1_anim_wait = 0x80102F5C; // type:func
