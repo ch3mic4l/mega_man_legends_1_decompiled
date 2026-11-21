@@ -1532,12 +1532,11 @@ void func_8012A6F4(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80138F3C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* State 0 of an st1a effect record (table D_80138F3C; main's Effect_8A_init_rows is the same code): first row by the variant f3, then state 1.
- * f24 = 0x20; (s8)f0C = -0x80; f14 = 0x3D48002C; f18 = 0x2EC06060; f0D = 0; kind |= 0x22. Then,
+/* f24 = 0x20; (s8)f0C = -0x80; f14 = 0x3D48002C; f18 = 0x2EC06060; f0D = 0; kind |= 0x22. Then,
  * when f3 != 0: f0E = D_80138F1C[0], f22 = D_80138F18[(s8)f0D * 3], f23 = D_80138F1A[(s8)f0D * 3];
  * otherwise the same three from D_80138F04, D_80138F00 and D_80138F02. After that, in both cases:
  * f08 = 1, f0B = 0. */
-void Stg_effect_rows_init(StgRec *h) {
+void func_8012A730(StgRec *h) {
     StgFx *fx = (StgFx *)h;
 
     fx->f24 = 0x20;
