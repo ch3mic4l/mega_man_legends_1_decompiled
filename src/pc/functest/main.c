@@ -615,7 +615,7 @@ static const struct {
     {"st05_Stg_throwable_fly", functest_st05_Stg_throwable_fly},
     {"st09_func_80112E7C", functest_st09_func_80112E7C},
     {"st0a_Stg_throwable_fly", functest_st0a_Stg_throwable_fly},
-    {"st0b_Stg_throwable_idle", functest_st0b_Stg_throwable_idle},
+    {"st0b_Stg_throwable_fly", functest_st0b_Stg_throwable_fly},
     {"st14_Stg_throwable_idle", functest_st14_Stg_throwable_idle},
     {"st05_Stg_step_launched_object_blink_out", functest_st05_Stg_step_launched_object_blink_out},
     {"st06_Stg_step_launched_object_blink_out", functest_st06_Stg_step_launched_object_blink_out},
