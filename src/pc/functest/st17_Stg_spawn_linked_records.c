@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, pool and window addresses and the stored words read off the asm; the pool states and noise are made up. */
-/* Equivalence test of the FUNCTIONAL `func_80115C24` of the st17 overlay (src/ovl/st17/text_8011552C.c; the C symbol of the PC build is st17__func_80115C24).
+/* Equivalence test of the FUNCTIONAL `Stg_spawn_linked_records` of the st17 overlay (src/ovl/st17/text_8011552C.c; the C symbol of the PC build is st17__Stg_spawn_linked_records).
  * The model follows the asm and works on byte images of everything the function and its callees touch (the pool of 0x3C0-byte slots, the pool of 0x5A4-byte
  * records, the Hud rows 2..5, the in-use words, the count D_80098AF0, the globals D_800C1B6C/6E and D_80122B48/4C/50). The callees run for real in the PC
  * build, so the model also does their work: the two pool takers (the first slot whose bit 31 - n of the in-use word is clear: bit set, header words +0x10 +0x78
@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st17__func_80115C24(void *arg0);
+void st17__Stg_spawn_linked_records(void *arg0);
 
 #define ARG 0x00140000u    /* the argument record */
 #define TBLP 0x00160000u   /* the table D_80098844 names */
@@ -313,7 +313,7 @@ static u32 run(int flaw, int report) {
                             exp = in;
                             model(&exp, flaw);
                             put(&in);
-                            st17__func_80115C24(ps1ram + ARG);
+                            st17__Stg_spawn_linked_records(ps1ram + ARG);
                             get(&got);
                             if (memcmp(&got, &exp, sizeof got) != 0) {
                                 if (report && bad < 3) {
@@ -321,7 +321,7 @@ static u32 run(int flaw, int report) {
 
                                     for (k = 0; k < sizeof got; k++)
                                         if (g[k] != x[k]) {
-                                            fprintf(stderr, "st17 func_80115C24 (f03 %u usedA %08X usedB %08X cnt %u rows %u): first difference at image +0x%X: got 0x%02X, want 0x%02X\n",
+                                            fprintf(stderr, "st17 Stg_spawn_linked_records (f03 %u usedA %08X usedB %08X cnt %u rows %u): first difference at image +0x%X: got 0x%02X, want 0x%02X\n",
                                                     F03[c], in.usedA, in.usedB, in.cnt, e, k, g[k], x[k]);
                                             break;
                                         }
@@ -332,7 +332,7 @@ static u32 run(int flaw, int report) {
     return bad;
 }
 
-void functest_st17_func_80115C24(void) {
+void functest_st17_Stg_spawn_linked_records(void) {
     static u8 keep_a[AW], keep_b[BW], keep_h[HW], keep_arg[GW], keep_p[0x30], keep_q[QW], keep_g[0x100];
     u32 bad;
 

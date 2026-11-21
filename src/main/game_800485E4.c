@@ -9549,7 +9549,7 @@ extern s32 D_800BBE2C[], D_800BBE30[], D_800BBE34[], D_800BBE38[], D_800BBE3C[],
 extern s8 D_800BBE39[];
 extern s16 D_800BBE46[];
 
-/* The third parameter is a u8: both callers (st0b func_80116728, st17 func_80115C24) load it with lbu and pass it without a sign extension. */
+/* The third parameter is a u8: both callers (st0b func_80116728, st17 Stg_spawn_linked_records) load it with lbu and pass it without a sign extension. */
 void func_8005D844(s16 x, s16 y, u8 arg2) {
     *(s8 *)D_800BBE2C = 3;
     *(s16 *)D_800BBE44 = x;

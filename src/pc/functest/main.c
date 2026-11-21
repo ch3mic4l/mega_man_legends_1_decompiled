@@ -416,7 +416,7 @@ static const struct {
     {"st00_func_80108220", functest_st00_func_80108220},
     {"st17_func_80114060", functest_st17_func_80114060},
     {"st17_func_80111AB8", functest_st17_func_80111AB8},
-    {"st17_func_80115C24", functest_st17_func_80115C24},
+    {"st17_Stg_spawn_linked_records", functest_st17_Stg_spawn_linked_records},
     {"st17_func_80115274", functest_st17_func_80115274},
     {"st17_func_801153D0", functest_st17_func_801153D0},
     {"st17_func_801136C4", functest_st17_func_801136C4},
