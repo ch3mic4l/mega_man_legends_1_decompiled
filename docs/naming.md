@@ -592,6 +592,12 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a:func_8010189C` (proposed) | `MainGate_cue_19_place_actor_and_spawn_group` | func | Behaviour (m7-stgsingle2 r1). `D_8012F580` cue 0x19 places one actor and starts spawn entries 0x0E through 0x11. The +0x50 address load is a word across halfword members. |
+| `st1a 0x801009E0` | `MainGate_step_area_00_raise_pending_chapter` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012E854[0]`; the live chapter 10 notes in `docs/playthrough/4-maingate-ending.md` trace this flag check to the pending chapter increment. |
+| `st1a 0x801013DC` | `MainGate_cue_02_set_tile_and_spawn_actors` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012F580` cue 0x02, calls `func_8003AC9C` with 0x70000 and visits spawn entries 1 through 10. |
+| `st1a 0x80102C14` | `MainGate_arena_cue_04_step_actor_and_tracks` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012FE48` cue 0x04; changes the linked byte at frame 0x3C and selects track 4 at frame 0x64. |
+| `st1a 0x801030EC` | `MainGate_arena_cue_0C_spawn_seven_actors` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012FE48` cue 0x0C; starts spawn entries 0 through 6 in `D_8012F808`. |
+| `st1a 0x80101AC0` | `MainGate_cue_1D_spawn_flash_actor` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012F580` cue 0x1D; the kind-0x1C effect copies the linked actor ID and `St1a_draw_screen_flash` uses mode 0. |
 | `st1a:func_80105E70` (proposed) | `MainGate_cue_10_enable_actors_and_fade` | func | Behaviour (m7-stgsingle2 r1). `D_80131270` cue 0x10 enables nine linked actors and runs fade mode 2. The indexed reads span distinct record members. |
 | `st1a:func_80105918` (proposed) | `MainGate_cue_06_clear_linked_actor_flags` | func | Behaviour (m7-stgsingle2 r1). `D_80131270` cue 0x06 clears mask 0x02 on nine actors and starts event 0x0C. The indexed reads span distinct record members. |
 | `st1a:func_80105F88` (proposed) | `MainGate_cue_12_change_linked_actor_flags` | func | Behaviour (m7-stgsingle2 r1). `D_80131270` cue 0x12 clears mask 0x02 on ten actors and sets it on the actor at +0x50 before starting event 0x0C. It uses an untyped link array. |

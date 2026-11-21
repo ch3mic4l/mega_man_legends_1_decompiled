@@ -107,26 +107,25 @@ void func_8010098C(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8012E8DC[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-/* When Sce_flag_test(0x7B0) != 0, calls func_8001DDE4(0) and returns. Otherwise switches on
- * f04. Case 0 sets f04 = 1 when D_800C1B62[0] == 8, else f04 = 0xFF. Case 1, when
- * Sce_flag_test(0x56) != 0, calls func_8001D974() and sets f04 = 0xFF. */
-void func_801009E0(StgRec *rec) {
+/* In chapter 8, waits for the terminal's flag 0x56 before raising
+ * the pending chapter. Flag 0x7B0 takes the scene path first. */
+void MainGate_step_area_00_raise_pending_chapter(StgRec *area) {
     if (Sce_flag_test(0x7B0U) != 0) {
         func_8001DDE4(0);
         return;
     }
-    switch (rec->f04) {
+    switch (area->f04) {
     case 0:
         if (D_800C1B62[0] == 8) {
-            rec->f04 = 1;
+            area->f04 = 1;
         } else {
-            rec->f04 = 0xFF;
+            area->f04 = 0xFF;
         }
         break;
     case 1:
         if (Sce_flag_test(0x56U) != 0) {
             func_8001D974();
-            rec->f04 = 0xFF;
+            area->f04 = 0xFF;
         }
         break;
     }
@@ -477,14 +476,14 @@ void MainGate_cue_00_start_cd_sequence(StgRec *scene) {
  * The owning object is unidentified. */
 void func_801013D4(StgRec *unused) {}
 
-/* When f10 == 0, calls func_8003AC9C(D_801396F4, 0x70000), then func_8001EAE8(D_8012E958 + n *
- * 0x14) for n = 1 to 0xA. */
-void func_801013DC(StgRec *rec) {
+/* At entry, updates the tile at D_801396F4 and spawns
+ * ten actors from the D_8012E958 descriptor table. */
+void MainGate_cue_02_set_tile_and_spawn_actors(StgRec *scene) {
     s8 next_index;
     s8 entry_index; /* NEEDED (formlint): local entry_index: s8 -> s32: 9 differing lines, size 136 -> 124 B. */
 
     entry_index = 1;
-    if (rec->f10 == 0) {
+    if (scene->f10 == 0) {
         func_8003AC9C(D_801396F4, 0x70000);
         do {
             func_8001EAE8(D_8012E958 + entry_index * 0x14);
@@ -771,29 +770,27 @@ void func_80101A8C(StgRec *rec) {
     }
 }
 
-/* When f10 == 0, makes a func_80031618() object and, when non-NULL, sets flag = 1, kind =
- * 0x1C, f3 = 2, f0C = byte f01 of the object at f24 and f0D = 0. Always calls
- * St1a_draw_screen_flash(rec, 0). */
-/* The owning stage object is unidentified, so the function keeps its address name. */
-void func_80101AC0(StgRec *rec) {
+/* Spawns a kind-0x1C effect linked to the actor at f24 on entry.
+ * Draws screen flash mode 0 every tick. */
+void MainGate_cue_1D_spawn_flash_actor(StgRec *scene) {
     StgFx *effect;
-    StgRec *linked_record;
+    StgRec *actor;
 
-    if (rec->f10 == 0) {
+    if (scene->f10 == 0) {
         effect = (StgFx *)func_80031618();
         if (effect != NULL) {
-            /* Carry Q2 (2026-11-11): rec and effect (the call result) may alias.
+            /* Carry Q2 (2026-11-11): scene and effect (the call result) may alias.
              * Keep the f24 value before effect stores; the study's pointer-free forms differ by 8 / 12 lines. */
-            linked_record = PS1_P(StgRec, rec->f24);
+            actor = PS1_P(StgRec, scene->f24);
             ((ObjHdr *)effect)->flag = 1;
             ((ObjHdr *)effect)->kind = 0x1C;
             effect->f3 = 2;
-            /* Carry Q1: linked_record and effect may alias; store at the read. */
-            effect->f0C = linked_record->f01;
+            /* Carry Q1: actor and effect may alias; store at the read. */
+            effect->f0C = actor->f01;
             effect->f0D = 0;
         }
     }
-    St1a_draw_screen_flash((s32)PS1_A(rec), 0);
+    St1a_draw_screen_flash((s32)PS1_A(scene), 0);
 }
 
 /* Calls St1a_draw_screen_flash(rec, 1). */
@@ -1461,23 +1458,22 @@ void MainGate_arena_cue_03_place_player_and_effects(StgRec *scene) {
     func_801024A8();
 }
 
-/* Switches on f10. Case 0 sets f09 = 0 on the object at f24 and calls func_80102470(1) and
- * func_80102438(1). Case 0x3C increments that object's f09. Case 0x64 calls func_80102438(4).
- * After the switch it always calls func_801024A8(). */
-void func_80102C14(StgRec *rec) {
-    s32 age;
-    StgRec *linked_record;
+/* Resets the linked actor's cue and selects the two tracks at entry.
+ * Later frames advance the actor's cue and replace its second track. */
+void MainGate_arena_cue_04_step_actor_and_tracks(StgRec *scene) {
+    s32 frame;
+    StgRec *actor;
 
-    age = rec->f10;
-    switch (age) {
+    frame = scene->f10;
+    switch (frame) {
     case 0x0:
-        PS1_P(StgRec, rec->f24)->f09 = 0;
+        PS1_P(StgRec, scene->f24)->f09 = 0;
         func_80102470(1);
         func_80102438(1);
         break;
     case 0x3C:
-        linked_record = PS1_P(StgRec, rec->f24);
-        linked_record->f09 = linked_record->f09 + 1;
+        actor = PS1_P(StgRec, scene->f24);
+        actor->f09 = actor->f09 + 1;
         break;
     case 0x64:
         func_80102438(4);
@@ -1629,11 +1625,10 @@ void func_801030A8(StgRec *rec) {
     }
 }
 
-/* When f10 == 0, calls func_80102590(0xD), sets D_800BBB38 = 3, calls func_8001EAE8 on the six
- * D_8012F808 table entries at offsets 0x00 to 0x64 (step 0x14) and a seventh at 0x78 whose
- * returned object gets byte 9 = 3. */
-void func_801030EC(StgRec *rec) {
-    if (rec->f10 == 0) {
+/* Starts event 0x0D and spawns seven actors at entry.
+ * Sets the last spawn's cue byte to 3. */
+void MainGate_arena_cue_0C_spawn_seven_actors(StgRec *scene) {
+    if (scene->f10 == 0) {
         func_80102590(0xD);
         D_800BBB38 = 3;
         func_8001EAE8(&D_8012F808[0x00]);

@@ -201,7 +201,7 @@ Picture comparison uses `redux_frame`/`frame_run` state checks: chapter selectio
 
 Targets are ordered Cardon, Lake Jyun, Clozer, then Main Gate. Area names follow the game's save-location labels (`docs/stages.md`, "Verified by playthrough"): they separate st0c (South Cardon) from st0e (Cardon Ruins), and name st0d the Boat Shop; the lake itself is st0b (Lake Jyun) and its ruins st14 (Lake Ruins). No later boss room has a sufficiently established name in that stage table to claim a boss survey here. The Ocean Tower boss is earlier than this task's scope. This survey does not cover a boss kill or the later ending.
 
-All four cards use entry 0 and candidate 0 of `stage_spawns.py`, the stage's own player-0 spawn list. Chapter 3/4/6 are valid table selections used as survey hypotheses, not canonical route recipes. Main Gate's controller explicitly distinguishes chapter 8 (`st1a:func_801009E0`). The matching overlay ELF's next symbol bounds each chapter table to 16 rows; its selected area-0 handler is:
+All four cards use entry 0 and candidate 0 of `stage_spawns.py`, the stage's own player-0 spawn list. Chapter 3/4/6 are valid table selections used as survey hypotheses, not canonical route recipes. Main Gate's controller explicitly distinguishes chapter 8 (`st1a:MainGate_step_area_00_raise_pending_chapter`). The matching overlay ELF's next symbol bounds each chapter table to 16 rows; its selected area-0 handler is:
 
 | Target | Stage / chapter | Saved position x,y,z,angle | Chapter table → area table → handler |
 | --- | --- | --- | --- |
