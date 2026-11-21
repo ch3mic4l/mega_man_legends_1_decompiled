@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x80112B58` | `Stg_step_tracking_fire` | func | Behaviour (m7-stgsingle6 r1): Leave sub-state `D_80131398[6]` chooses a firing side and tracks the player for a burst, then manages the companion sequence gated by the view-cone check. See `docs/pc-card-t9.md`, T9zf. |
 | `st1a:func_80123F24` (proposed) | `MainGate_update_scaled_actor_pose` | func | Behaviour (m7-stgsingle2 r1). `D_8012D8FC`'s preceding object callback word at 0x8012D8F0. Updates fixed-point position and the scaled rotation matrix. The `Bytes8` views across the record at 0x14 and 0xAC need a layout ruling. |
 | `st1a:func_8012814C` (proposed) | `MainGate_init_effect_matrix` | func | Behaviour (m7-stgsingle2 r1). `D_8012DA0C` callback at 0x8012DAF4 initializes the effect and passes the matrix at +0x18 to `RotMatrixYXZ` and `ScaleMatrix`. The raw matrix view needs a typed layout. |
 | `st1a:func_80124D94` (proposed) | `MainGate_step_timed_red_quad_and_ramp` | func | Behaviour (m7-stgsingle2 r1). The callback at 0x80133244 runs `MainGate_draw_timed_red_quad` on frames 5 through 0x35, then ramps `sub[3]` to 0x400. The base dispatcher passes raw storage at +0x48. |
