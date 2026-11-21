@@ -3269,3 +3269,10 @@ add rows of the table above here.
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `main 0x8005DBB4` | `Map_visit_init` (was `func_8005DBB4`) | func | `Game_init_state` calls it on new game and load; `Map_clear_near_bits` marks visited cells. The [map visit record](key-facts.md) traces the matching save image range. |
+
+### Stage trigger input and text gates (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x80051970` | `Stage_trigger_test_actor_input` (was `func_80051970`) | func | The trigger dispatcher `func_80050C2C` calls this for its input-gated cases, using the same pressed-button field as the actor action picker. Its fixture exercises the actor state, button and busy checks. |
+| `main 0x800519E4` | `Stage_trigger_handle_text_request` (was `func_800519E4`) | func | The return value stops the dispatcher before its default scene action. The `0x7E0` flags select this path and the `0x7C0` flags suppress the post. `func_80063BC8` writes the request and `func_80063C30` opens the stage text window from it. |
