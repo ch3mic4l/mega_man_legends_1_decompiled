@@ -356,7 +356,8 @@ void St14_step_forward_leap(StgRec *actor) {
     case 2:
         group->f8 = group->f8 - 1;
         func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
-        actor->f46 = (u16)actor->f46 + 0x40;
+        actor->f46 = actor->f46 + 0x40;
+        /* NEEDED: the signed test gives lh; omitting the cast changes one instruction to lhu. */
         if ((s16)group->f8 == 0) {
             actor->fAC = 0xE;
             actor->f0B = 3;
