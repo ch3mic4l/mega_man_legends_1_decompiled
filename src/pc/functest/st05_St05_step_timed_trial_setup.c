@@ -9,7 +9,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st05__func_8012BD2C(StgRec *);
+void st05__St05_step_timed_trial_setup(StgRec *);
 #define REC 0x140000u
 #define WIN 0x400u
 #define ROWS 0x137600u
@@ -71,10 +71,10 @@ static void run(unsigned state,unsigned index,unsigned gate,unsigned entry) {
     memcpy(ps1ram+0x98A58,&w,4); memcpy(ps1ram+0x98A72,&h,2); ps1ram[0x98788]=(u8)(gate%4==1?0x80:0);
     o=0x1378BD+(s8)(u8)index*5+(w&255); ps1ram[o]=(u8)entry;
     memcpy(ps1ram+REC,expected,WIN); ram=expected; model_run=1; count=0; model(); model_run=0; cursor=0; ram=ps1ram+REC;
-    st05__func_8012BD2C((StgRec *)(ps1ram+REC));
+    st05__St05_step_timed_trial_setup((StgRec *)(ps1ram+REC));
     FT_CHECK(cursor==count && memcmp(expected,ps1ram+REC,WIN)==0 && word(0x98A58)==w && half(0x98A72)==h && ps1ram[0x98788]==(gate%4==1?0x80:0));
 }
-void functest_st05_func_8012BD2C(void) {
+void functest_st05_St05_step_timed_trial_setup(void) {
     u8 saved[WIN],rows[RSIZE],counts[CSIZE],globals[0x400];
     FtGenHook *old=ft_gen_hook; int oldflag=ft_st05_collision_wrap;
     unsigned i,state,index,gate;

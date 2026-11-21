@@ -5026,3 +5026,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05:func_80118640` | `St05_step_paprika_scene_flag` (proposed) | func | m7-stgsingle8 r1. D_801318D8[5] signals 0x641. Its mandatory plain cast removal stays for body review. |
 | `st05:func_80118684` | `St05_finish_paprika_scene` (proposed) | func | m7-stgsingle8 r1. D_801318D8[6] returns to the idle handler. Its mandatory plain cast removal stays for body review. |
 | `st06:func_8011E7E8` | `Stg_wait_city_hall_bobbing_path` | func | Behaviour (m7-stgsingle9 r1). Slot 0 of D_8012B7CC seeds the path buffer and uses D_800BBCF8 for height while waiting for D_800C4C48 to clear. |
+| `st05:func_8012BD2C` | `St05_step_timed_trial_setup` | func | Behaviour (m7-stgsingle9 r1). D_80137A98[0]; dialogue choice selects the course entry, then the callback clears the frame timer and queues the trial intro. |
+| `st05:func_8012BF74` | `St05_step_timed_trial` | func | Behaviour (m7-stgsingle9 r1). D_80137A98[1]; frame count vs. D_801379E4 and St05_test_gate_crossed select the follow-up state. |
+| `st05:func_8012C6A0` | `St05_step_message_37` | func | Behaviour (m7-stgsingle9 r1). D_80137A80[4]; requests message 0x37, advances the capped course count and sequences the follow-up messages, like St05_step_message_35. |

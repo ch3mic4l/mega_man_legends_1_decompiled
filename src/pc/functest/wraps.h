@@ -535,7 +535,7 @@ enum {
     FTG_ST05_7490,
     /* st05_St05_init_offset_actor.c, st05_func_8010C1F4.c, st05_func_8010A860.c: the same-overlay routines their set-ups end with */
     FTG_ST05_BD0C, FTG_ST05_C37C, FTG_ST05_A9EC,
-    /* st05_func_8012C6A0.c, st05_St05_step_message_35.c, st05_func_8012BF74.c: the same-overlay helpers of the 8012xxxx machines */
+    /* st05_St05_step_message_37.c, st05_St05_step_message_35.c, st05_St05_step_timed_trial.c: the same-overlay helpers of the 8012xxxx machines */
     FTG_ST05_B8FC, FTG_ST05_B948, FTG_ST05_B788, FTG_ST05_BA14,
 
     FTG_ST0A_80101F80,

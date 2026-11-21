@@ -1035,7 +1035,7 @@ void functest_st09_func_8010F780(void);
 void functest_st13_func_801102D4(void);
 void functest_st1a_func_8010F9A8(void);
 void functest_st1b_Flutter_step_talk_actor(void);
-void functest_st05_func_8012BD2C(void);
+void functest_st05_St05_step_timed_trial_setup(void);
 void functest_st1d_Stg_init_actor_with_children(void);
 
 
@@ -1061,9 +1061,9 @@ void functest_st06_func_80113DE4(void);
 void functest_st06_func_8010D7E8(void);
 void functest_st06_func_8010DAE0(void);
 void functest_st05_St05_init_offset_actor(void);
-void functest_st05_func_8012C6A0(void);
+void functest_st05_St05_step_message_37(void);
 void functest_st05_St05_step_message_35(void);
-void functest_st05_func_8012BF74(void);
+void functest_st05_St05_step_timed_trial(void);
 
 void functest_st0a_func_80102F58(void);
 void functest_st11_Stg_near_actor_init(void);

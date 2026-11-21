@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record images, synthetic count rows, limit words and globals, scripted callee effects, derived by hand from the asm; no game data. */
-/* Equivalence test of st05's func_8012BF74 (text_8012BD2C.c, FUNCTIONAL): the timed step of the st05 record. Modelled from the asm, in
+/* Equivalence test of st05's St05_step_timed_trial (text_8012BD2C.c, FUNCTIONAL): the timed step of the st05 record. Modelled from the asm, in
  * its order: lbu +0xD as a signed byte; zero: lw/+1/sw +0x48; else when it is a multiple of 7 (signed), jal func_8001A050(0x169,
  * &D_800B51C4), then lbu +0xD again, -1, sb. jal St05_test_gate_crossed(rec), andi 0xFF. 1: lbu +9, sb 0 at +0xA, sb f09 + 1. 2: jal
  * func_8001A050(0x16A, &D_800B51C4), jal func_8012BA14(rec), sb v0 to D_80138018, lbu/+1/sb +9, lbu D_80138018; lb +0xF, lw
@@ -15,7 +15,7 @@
 #include "memmap.h"
 #include "ovl/stgrec.h"
 
-void st05__func_8012BF74(StgRec *);
+void st05__St05_step_timed_trial(StgRec *);
 #define REC 0x1a0000u
 #define POS 0x0B51C4u     /* D_800B51C4: the player's position (main data, in ps1ram) */
 #define CNT 0x000C1BA0u   /* D_800C1BA0: rows of 0x30 bytes, the count word first */
@@ -158,7 +158,7 @@ static u8 saved[FTC_SNAP], csave[CLEN], lsave[4][16], dsave;
 /* the limit words of entry ixs[i] (only the three used entries are touched: D_80138018 lies inside entry 30) */
 static u8 *lim(unsigned i) { return ps1ram + LIM + (s8)ixs[i] * 0x34; }
 
-void functest_st05_func_8012BF74(void) {
+void functest_st05_St05_step_timed_trial(void) {
     static const u8 f0ds[] = {0, 7, 14, 1, 0xF9, 0x80};
     static const u32 r788s[] = {0, 1, 2, 3, 4, 0xff};
     static const u32 rba14s[] = {0, 1, 0x100, 0xFFFFFFFFu};
@@ -207,7 +207,7 @@ void functest_st05_func_8012BF74(void) {
         ps1ram[D18] = (u8)(0x5A ^ n);
         ftc_begin(REC);
         ftc_effect = effect;
-        st05__func_8012BF74((StgRec *)r);
+        st05__St05_step_timed_trial((StgRec *)r);
         ftc_end();
         FT_CHECK(ftc_n == xn);
         for (j = 0; j < xn && j < ftc_n; j++) {

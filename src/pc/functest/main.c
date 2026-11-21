@@ -997,7 +997,7 @@ static const struct {
     {"st15_func_80101C40", functest_st15_func_80101C40},
     {"st0d_St0d_animation_preview_init", functest_st0d_St0d_animation_preview_init},
     {"st1b_Flutter_step_talk_actor", functest_st1b_Flutter_step_talk_actor},
-    {"st05_func_8012BD2C", functest_st05_func_8012BD2C},
+    {"st05_St05_step_timed_trial_setup", functest_st05_St05_step_timed_trial_setup},
     {"st1d_Stg_init_actor_with_children", functest_st1d_Stg_init_actor_with_children},
     {"st09_Stg_init_actor_with_children", functest_st09_Stg_init_actor_with_children},
 
@@ -1013,9 +1013,9 @@ static const struct {
     {"st06_func_8010D7E8", functest_st06_func_8010D7E8},
     {"st06_func_8010DAE0", functest_st06_func_8010DAE0},
     {"st05_St05_init_offset_actor", functest_st05_St05_init_offset_actor},
-    {"st05_func_8012C6A0", functest_st05_func_8012C6A0},
+    {"st05_St05_step_message_37", functest_st05_St05_step_message_37},
     {"st05_St05_step_message_35", functest_st05_St05_step_message_35},
-    {"st05_func_8012BF74", functest_st05_func_8012BF74},
+    {"st05_St05_step_timed_trial", functest_st05_St05_step_timed_trial},
 
     {"st0a_func_80102F58", functest_st0a_func_80102F58},
     {"st11_Stg_near_actor_init", functest_st11_Stg_near_actor_init},

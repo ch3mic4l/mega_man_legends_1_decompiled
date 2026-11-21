@@ -996,7 +996,7 @@ void func_8012B680(StgRec *obj) {
 
 /* Walks the Ent6 line list of stage entry r->f0F up to x == 0: the first line whose band (n * 64 around the player's midpoint) holds
  * the player and which lies between pl->pos2 and r->pos is the hit. Returns 0 for no hit, 1 when it is not the next gate f0C, else
- * f0C++ and 3 (more gates follow) or 2 (the last). func_8012BF74 switches on the result. */
+ * f0C++ and 3 (more gates follow) or 2 (the last). St05_step_timed_trial switches on the result. */
 #ifdef NON_MATCHING
 u8 St05_test_gate_crossed(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

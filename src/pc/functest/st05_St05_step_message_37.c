@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record images, synthetic count rows and globals, scripted callee effects, derived by hand from the asm; no game data. */
-/* Equivalence tests of st05's func_8012C6A0 and St05_step_message_35 (text_8012BD2C.c, both FUNCTIONAL): the two sequence steps, which differ
+/* Equivalence tests of st05's St05_step_message_37 and St05_step_message_35 (text_8012BD2C.c, both FUNCTIONAL): the two sequence steps, which differ
  * only in case 0's message (0x37, 0x35) and in St05_step_message_35's case 1 test of D_80138018 (3 or more: sb 3 at +0xB, no calls). Modelled
  * from the asm, switch on lbu +0xB: case 0: jal func_80042238(&D_800B51B0); if nonzero, jal St05_set_message_value_by_count(rec), func_8001E3F0(7),
  * func_80053A08(0, msg); then lb +0xF, lw D_800C1BA0[f0F].count (rows of 0x30), sw count + 1 when below 3 (unsigned), and the common
@@ -14,7 +14,7 @@
 #include "memmap.h"
 #include "ovl/stgrec.h"
 
-void st05__func_8012C6A0(StgRec *);
+void st05__St05_step_message_37(StgRec *);
 void st05__St05_step_message_35(StgRec *);
 #define REC 0x1a0000u
 #define CNT 0x000C1BA0u   /* D_800C1BA0: rows of 0x30 bytes, the count word first (main data, in ps1ram) */
@@ -63,7 +63,7 @@ static void run(void (*fn)(StgRec *), u32 msg0, int is344) {
     static const u8 states[] = {0, 1, 2, 3, 4, 0xff};
     static const u32 wins[] = {0, 0x08000000u, 0xF7FFFFFFu, 0xFFFFFFFFu};
     static const u8 f0fs344[] = {0, 1, 0x7f, 0x80};
-    /* func_8012C6A0 reads the count as D_800C1B94[f0F * 3].zero (Rec16[15]): entries inside the table only (the game uses 0..2) */
+    /* St05_step_message_37 reads the count as D_800C1B94[f0F * 3].zero (Rec16[15]): entries inside the table only (the game uses 0..2) */
     static const u8 f0fs6A0[] = {0, 1, 2, 4};
     const u8 *f0fs = is344 ? f0fs344 : f0fs6A0;
     static const u8 d18s[] = {0, 2, 3, 0xff};
@@ -162,9 +162,9 @@ static void restore(void) {
     ps1ram[D18] = dsave;
 }
 
-void functest_st05_func_8012C6A0(void) {
+void functest_st05_St05_step_message_37(void) {
     save();
-    run(st05__func_8012C6A0, 0x37, 0);
+    run(st05__St05_step_message_37, 0x37, 0);
     restore();
 }
 
