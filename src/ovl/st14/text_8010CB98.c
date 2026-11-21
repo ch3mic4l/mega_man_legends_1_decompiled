@@ -1908,9 +1908,10 @@ void func_801108A0(StgRec *arg0, StgFx *arg1);
 
 /* Launches the object along the player's heading or releases it in
  * response to contact flags. While active, saves the position, steps
- * clamped velocity and updates the effect position until a hit or timeout. */
+ * clamped velocity and updates the effect position until a hit or timeout.
+ * Slot 1 of the throwable's handler row D_80115E60: rests until a hit launches it along the player's heading. */
 /* FAKEMATCH(frame-pad, D7, edited body): unused local sizes the original frame (2026-11-07), and the player yaw address is held across rsin for rcos (2026-10-26). */
-void func_8010FDB0(StgRec *rec) {
+void Stg_throwable_idle(StgRec *rec) {
     s16 *yaw;
     s32 unused_frame[6]; /* unused: the original frame is 0x18 bytes larger */
 

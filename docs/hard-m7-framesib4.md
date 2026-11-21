@@ -244,7 +244,7 @@ Branch tips checked: `decomp:5d973f6687518a2f29df586534426e3ba2ef457b`, `lane3:b
 | `st0e:func_80106380` | 220 | FAKEMATCH | Kind 0x13 hit countdown and bearing (D7). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
 | `st13:func_80102600` | 660 | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
 | `st14:Stg_actor_variant_init` | 408 | FAKEMATCH | Kind 0x37 colour/latch and damage store (D7). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
-| `st14:func_8010FDB0` | 628 | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st14:Stg_throwable_idle` | 628 | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
 | `st14:func_80110130` | 660 | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
 | `st17:func_80106B70` | 804 | FUNCTIONAL | Question 5: overlapping byte and scene-state word at +0x07. historical cast-store MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
 | `st19:func_801039B8` | 388 | excluded | branch-changed: farmhits `44af96fec` in `src/ovl/st19/text.c`. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
