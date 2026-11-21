@@ -5291,3 +5291,5 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st1d 0x8010BAEC` | `Stg_gunner_update` (was `func_8010BAEC`) | func | m7-stgpair2 r1: as the st1a row (identical 904 B asm) |
 | `st1a 0x80110CF4` | `Stg_gunner_pick_attack_no_volley` (was `func_80110CF4`) | func | m7-stgpair2 r1: behaviour: entry 1 of the gunner's attack-pattern table (st1a D_80131F38, st1d D_80114DE4; entry 0 `Stg_gunner_pick_attack`): picks the single or burst pattern; the volley arm never runs (its (f3B2 & 7) < 0xA test is always true) |
 | `st1d 0x8010C5EC` | `Stg_gunner_pick_attack_no_volley` (was `func_8010C5EC`) | func | m7-stgpair2 r1: as the st1a row (identical 152 B asm) |
+| `st1a 0x80110D8C` | `Stg_gunner_pick_attack_mostly_single` (was `func_80110D8C`) | func | m7-stgpair2 r1: behaviour: entry 2 of the gunner's attack-pattern table (st1a D_80131F38, st1d D_80114DE4): from f3B2 & 7 picks single 4 of 8, burst 2 of 8, volley 2 of 8 (entry 0 `Stg_gunner_pick_attack` picks single 1 of 8) |
+| `st1d 0x8010C684` | `Stg_gunner_pick_attack_mostly_single` (was `func_8010C684`) | func | m7-stgpair2 r1: as the st1a row (identical 148 B asm) |

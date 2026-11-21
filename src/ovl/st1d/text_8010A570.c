@@ -1101,10 +1101,9 @@ void Stg_gunner_pick_attack_no_volley(StgRec *rec) {
     }
 }
 
-/* When f0B == 0, sets f1DC = 0 and f0E = 0, then by k = f3B2 & 7. Below 4 gives f0B = 1 with fAC =
- * fAD = 2, below 6 gives f0B = 2 with 3, else f0B = 3 with 6; each calls func_800322A8(rec, fAC,
- * 0). */
-void func_8010C684(StgRec *rec) {
+/* Entry 2 of the gunner's attack-pattern table (by f03; st1d D_80114DE4, called by Stg_gunner_attack_step): with f0B 0, picks from
+ * f3B2 & 7 the single (0-3: f0B 1, animation 2), burst (4-5: f0B 2, animation 3) or volley (6-7: f0B 3, animation 6) pattern. */
+void Stg_gunner_pick_attack_mostly_single(StgRec *rec) {
     u32 k;
 
     if (rec->f0B == 0) {
