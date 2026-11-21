@@ -136,14 +136,11 @@ PS1_LAYOUT(StgSeq4E0, 0x3C);
 extern u16 D_8011E25C[];
 s32 func_80031E60(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 void func_8003187C(u8 *arg0);
-/* State handler of an actor with two linked objects (the sub-record at +0x4E0 holds a frame countdown at +4 and the addresses of the linked objects at +0x34 and
- * +0x38). States 0 and 1 count 0x12 frames down and, every fourth frame, make an effect (kind 5) at the position of the next of the vectors at +0x180: the heading
- * is turned by an entry of D_8011E25C, func_8002FEA4 moves the actor to that vector, the moved position goes to the effect and the actor's position, motion and
- * heading are put back. State 2 counts 4 more frames and sets six byte slots (+0xFB + 4 * i, i = 6..11) to -1. State 3 calls func_8002FEA4 with the angle step f46 (which
- * grows by f4E) while the height sinks by 0x46; when func_8004B414 reports bit 12 it clears bit 1 of the flags, asks func_80031E60 for a turn result, sets byte +9 of
- * each linked object that is not flagged (1 or 2), clears their state halfwords, makes up to six effects (one per vector) and moves to state 4. State 4 waits until bit 0
- * of byte +0xE is set on both linked objects, then calls func_8005D6E8, func_8003187C and func_800318D8 (on the actor and on each linked object) and func_80047228. */
-void func_80111650(StgRec *actor) {
+/* Defeat state (entry 5 of its kind's f09 table) of an actor with two linked child records (+0x4E0 group, +0x34/+0x38):
+ * kind 5 bursts at its f180 points every fourth frame, then it sinks while turning until the ground hit (func_8004B414),
+ * stops the children and bursts again; once both children report done (f0E mask 1) it releases itself and them
+ * (func_8005D6E8, func_8003187C, func_800318D8) and drops a pickup row (func_80047228). Also in st00. */
+void Stg_defeat_bursts_sink_release(StgRec *actor) {
     StgSeq4E0 *seq;
     StgFx *effect;
     StgPos saved_pos;

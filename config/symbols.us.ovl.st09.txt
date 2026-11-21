@@ -43,3 +43,4 @@ Stg_child_actor_step = 0x801144E8; // type:func
 Stg_child_rise_and_detach = 0x80114D5C; // type:func
 Stg_child_stretch_y = 0x80114EE0; // type:func
 Stg_child_take_hit = 0x801157F0; // type:func
+Stg_defeat_bursts_sink_release = 0x80111650; // type:func
