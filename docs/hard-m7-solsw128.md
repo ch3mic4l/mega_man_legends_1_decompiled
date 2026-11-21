@@ -46,13 +46,13 @@ The retained body stores 0x42100200 through a u32 cast over the f15C/f15E pair. 
 
 Family copies outside this function's pool slot, unchanged: none reported by `tools/families.py`.
 
-## st1d: func_8011309C
+## st1d: Stg_interactive_object_setup
 
 Result: unchanged FUNCTIONAL. Baseline: MATCH (412 B).
 
 The +0x15C word store followed by f15E is D14; the word over the typed +0x30C/+0x30E halfwords is a second cast-word obstacle. `hard-m7-retry15c.md` already screens this family under the same 2026-11-04 ruling. No overlapping view, union, or split-store repeat was compiled. The 11-03 early-load ruling cannot authorize either cast store.
 
-Family copies outside this function's pool slot, unchanged: `st00:func_80106974` (FUNCTIONAL); `st09:func_80109FA0` (FUNCTIONAL); `st0e:func_801012F0` (FUNCTIONAL); `st13:func_8010B9F0` (FUNCTIONAL); `st14:func_801080F4` (FUNCTIONAL); `st1a:func_8010CA38` (FUNCTIONAL).
+Family copies outside this function's pool slot, unchanged: `st00:Stg_interactive_object_setup` (FUNCTIONAL); `st09:Stg_interactive_object_setup` (FUNCTIONAL); `st0e:Stg_interactive_object_setup` (FUNCTIONAL); `st13:Stg_interactive_object_setup` (FUNCTIONAL); `st14:Stg_interactive_object_setup` (FUNCTIONAL); `st1a:Stg_interactive_object_setup` (FUNCTIONAL).
 
 ## st14: func_8010BCD8
 

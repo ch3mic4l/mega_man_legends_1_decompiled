@@ -290,3 +290,4 @@ St1a_draw_packet_row = 0x80129714; // type:func
 Stg_interactive_object_run = 0x8010D00C; // type:func
 Stg_interactive_object_talk = 0x8010D124; // type:func
 Stg_interactive_object_countdown = 0x8010D284; // type:func
+Stg_interactive_object_setup = 0x8010CA38; // type:func

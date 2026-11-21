@@ -15,11 +15,11 @@
 #include "mojislot.h"
 s32 func_80042238(u8 *);
 void func_80063BC8(s32, s32, s32, s32);
-void func_8011309C(StgRec *);
+void Stg_interactive_object_setup(StgRec *);
 s32 func_80113ACC(StgRec *);
 s32 func_80113B18(StgRec *);
 
-/* The state handler of an interactive stage object in st1d (PS1-layout: the group flags are the halfword at +0x308), state byte +8: 0 runs func_8011309C and goes on; 1 picks
+/* The state handler of an interactive stage object in st1d (PS1-layout: the group flags are the halfword at +0x308), state byte +8: 0 runs Stg_interactive_object_setup and goes on; 1 picks
  * animation 0, or animation 2 (speed 0x10) with group flag 2 set, by func_80113ACC; 2 waits until the player is bound to the record (PL_WORK f184) and func_80113B18 answers
  * nonzero; 3 takes the player (func_80042238, his state 3, animation 0x30, func_8002EE90(0x3FE, 1)) and marks the record; 5 and 8 play animations 1 and 2 with sounds 0x103 and 0x104
  * until the group flag 2 comes up; 7 acts by the signed bytes +0xD, +0xE and +0xC (func_80063BC8, func_8005C150, scene flag 0x400 + byte +0xC); 6 and 9 step the animation,
@@ -36,7 +36,7 @@ void Stg_interactive_object_state(StgRec *rec) {
     pl = (PL_WORK *)D_800B51B0;
     switch (rec->f08) {
     case 0:
-        func_8011309C(rec);
+        Stg_interactive_object_setup(rec);
         rec->f08 = rec->f08 + 1;
         /* fallthrough */
     case 1:
@@ -181,7 +181,7 @@ void Stg_interactive_object_run(StgRec *h) {
 
 extern u32 D_8008CE74;
 
-/* A timed step handler (state byte +9). 0 runs func_8011309C and animation 0; 1 waits until the player is bound to the record and func_80113B18 answers nonzero (else releases him);
+/* A timed step handler (state byte +9). 0 runs Stg_interactive_object_setup and animation 0; 1 waits until the player is bound to the record and func_80113B18 answers nonzero (else releases him);
  * 3 starts text slot 4, animation 1 and sound 0x103, then 4 releases the player and sets the counter (byte +0xA) to 1; 5 counts it down and at 0 resets to state 1 with
  * counter 0x2D and the group word 0x048C0002. The same function as st09 Stg_interactive_object_talk (identical asm, F164).
  * Slot 0 of the interactive object's f08 table D_801155CC: waits to be the player's selection, then shows text slot 4. */
@@ -191,7 +191,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
 
     switch (rec->f09) {
     case 0:
-        func_8011309C(rec);
+        Stg_interactive_object_setup(rec);
         func_800322A8((u8 *)rec, 0, 0);
         rec->f09 = rec->f09 + 1;
         break;

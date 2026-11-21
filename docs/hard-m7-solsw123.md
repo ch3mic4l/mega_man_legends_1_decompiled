@@ -61,7 +61,7 @@ The 2026-11-03 non-const mask ruling has no applicable repeated-mask site in thi
 
 `tools/families.py --json` found these families. Every other member is outside the pool and was left untouched; no form was ported because there was no promotion.
 
-- `func_8010CA38` (412 B): `st00:func_80106974`, `st09:func_80109FA0`, `st0e:func_801012F0`, `st13:func_8010B9F0`, `st14:func_801080F4`, `st1d:func_8011309C`.
+- `func_8010CA38` (412 B): `st00:Stg_interactive_object_setup`, `st09:Stg_interactive_object_setup`, `st0e:Stg_interactive_object_setup`, `st13:Stg_interactive_object_setup`, `st14:Stg_interactive_object_setup`, `st1d:Stg_interactive_object_setup`.
 - `func_8010D124` (352 B): `st00:Stg_interactive_object_talk`, `st09:Stg_interactive_object_talk`, `st0e:Stg_interactive_object_talk`, `st13:Stg_interactive_object_talk`, `st14:Stg_interactive_object_talk`, `st1d:Stg_interactive_object_talk`.
 - `func_8010FB10` (384 B): `st09:func_8010F8E8`, `st13:func_8011043C`.
 - `Stg_actor_init` (300 B): `st09:Stg_actor_init`, `st14:Stg_actor_init`.

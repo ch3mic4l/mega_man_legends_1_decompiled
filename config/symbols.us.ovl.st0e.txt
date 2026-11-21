@@ -38,3 +38,4 @@ Stg_vram_strip_scroll = 0x8010E424; // type:func
 Stg_interactive_object_run = 0x801018C4; // type:func
 Stg_interactive_object_talk = 0x801019DC; // type:func
 Stg_interactive_object_countdown = 0x80101B3C; // type:func
+Stg_interactive_object_setup = 0x801012F0; // type:func
