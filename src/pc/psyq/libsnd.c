@@ -238,7 +238,7 @@ s16 SsVabTransBodyPartly(u8 *addr, s32 size, s16 vab_id) {
     return vab_id;
 }
 
-/* [M] 1 on all 398 calls (the game calls it after every SsVabTransBodyPartly, ignores the result: [R] a statement in func_8001BB4C;
+/* [M] 1 on all 398 calls (the game calls it after every SsVabTransBodyPartly, ignores the result: [R] a statement in Cd_state_read_chunks;
  * the synchronous native transfer is complete before returning). */
 s16 SsVabTransCompleted(s32 mode) {
     pc_snd_note(PC_SND_SsVabTransCompleted, mode, 0, 0);
@@ -257,7 +257,7 @@ void SsVabClose(s16 vab_id) {
 }
 
 /* [M] returns its argument: SsSetReservedVoice(0xF) returned 15, the only call in 1,200 live frames (the game calls it when the
- * requested count changes, once at start-up). [R] the game ignores the result (func_8001AEF0 overwrites v0 at once; the study's C.4
+ * requested count changes, once at start-up). [R] the game ignores the result (Sound_mixer_step overwrites v0 at once; the study's C.4
  * said it compared it: it does not). [A] for any other argument: the original probably refuses a count above the 24 voices with -1
  * and returns the count it set otherwise; no game call passes more than 15. The count is kept for the tests. */
 s8 SsSetReservedVoice(u8 voices) {
@@ -415,7 +415,7 @@ void func_80070974(s32 arg0) {
 }
 
 /* [R] the set-up calls of func_80019DE0 (`SsInit(); SsSetTableSize(...); SsSetTickMode(1); ... SsSetSerialAttr(0, 0, 1);
- * SsSetSerialVol(0, 0x7F, 0x7F); ... SsStart();`) and the volume calls of func_8001AEF0: void in every declaration, the results
+ * SsSetSerialVol(0, 0x7F, 0x7F); ... SsStart();`) and the volume calls of Sound_mixer_step: void in every declaration, the results
  * unread. The original's v0 after them was a leftover register (0, 0x3C, 5, ...) [M], not a value. The volumes reach the software
  * SPU (SsSetSerialVol, SsSetMVol below); the rest is recorded only. */
 /* [M] (R1, D9 S20) SsInit's reverb stores: vLOUT/vROUT 0, mBASE FFFEh (the 16-byte area), vLOUT/vROUT 0 again. */

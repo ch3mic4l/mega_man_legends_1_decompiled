@@ -136,12 +136,12 @@ No family has a second member inside this pool. No copy was edited.
 - st12 func_80106F28, 424 B: st03 func_8011137C, st05 func_80123878,
   st06 func_8011FC94, st08 func_8010B0A0, st0c func_80109974,
   st19 func_8010B64C, st1b func_8010A380.
-- st04 func_80103498, 552 B: st03 func_80108EC0, st05 func_8010E73C,
-  st06 func_8010A684, st08 func_80103ED0, st0a func_80105D54,
-  st0b func_801085DC, st0c func_80103FF4, st0d func_80106708,
-  st0f func_801022B0, st10 func_80103674, st11 func_80102930,
-  st12 func_80102E44, st13 func_8010A250, st19 func_801021B0,
-  st1a func_8010A87C, st1b func_80103820, st1c func_80101724.
+- st04 Stg_wander_pick, 552 B: st03 Stg_wander_pick, st05 Stg_wander_pick,
+  st06 Stg_wander_pick, st08 Stg_wander_pick, st0a Stg_wander_pick,
+  st0b Stg_wander_pick, st0c Stg_wander_pick, st0d Stg_wander_pick,
+  st0f Stg_wander_pick, st10 Stg_wander_pick, st11 Stg_wander_pick,
+  st12 Stg_wander_pick, st13 Stg_wander_pick, st19 Stg_wander_pick,
+  st1a Stg_wander_pick, st1b Stg_wander_pick, st1c Stg_wander_pick.
 - st17 func_8010787C, 116 B: st06 func_80115F34, st0b func_801028E8,
   st0b func_80102F24, st0b func_8010355C, st17 func_80109CA4.
 

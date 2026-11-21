@@ -118,7 +118,7 @@ void func_800155A4(void) {
 
 void func_8002E7A8(s32);
 void func_800664BC(void);
-void func_80065AA8(void);
+void Game_restore_saved_work(void);
 void Player_stage_reset(s32);
 void func_8001D8C0(s32);
 void func_8003B278(s32);
@@ -147,7 +147,7 @@ void Game_init_state(GameRec *game) {
     if (restore_mode == 0) {
         func_800664BC();
     } else {
-        func_80065AA8();
+        Game_restore_saved_work();
     }
     Player_stage_reset(restore_mode);
     func_8001D8C0(restore_mode);
@@ -384,21 +384,21 @@ void Game_format_play_time(void);
 void Actor_step_pool_C0(void);
 void Player_step_input(void);
 void func_8003606C(void);
-void func_8005C2B8(void);
+void Hud_step(void);
 void func_80017094(void);
 void func_80016FD4(void);
-void func_80017210(void);
+void Actor_step_pool_60(void);
 void func_800172F4(void);
 void Actor_step_pool_E0(void);
 void func_80051BE4(void);
 void Player_records_update(void);
 void Actor_step_pool_10(void);
 void Effect_step_main_pool(void);
-void func_80038894(void);
+void Camera_scene_step(void);
 void func_8003450C(void);
 void func_80037F60(void);
 void func_8005DCB4(void);
-void func_800238B4(void);
+void Scene_draw_step(void);
 void func_80023144(void);
 void func_80027678(void);
 void func_800175FC(void);
@@ -418,21 +418,21 @@ void Game_step_frame(void) {
     Actor_step_pool_C0();
     Player_step_input();
     func_8003606C();
-    func_8005C2B8();
+    Hud_step();
     func_80017094();
     func_80016FD4();
-    func_80017210();
+    Actor_step_pool_60();
     func_800172F4();
     Actor_step_pool_E0();
     func_80051BE4();
     Player_records_update();
     Actor_step_pool_10();
     Effect_step_main_pool();
-    func_80038894();
+    Camera_scene_step();
     func_8003450C();
     func_80037F60();
     func_8005DCB4();
-    func_800238B4();
+    Scene_draw_step();
     func_80023144();
     func_80027678();
     func_800175FC();
@@ -1118,7 +1118,7 @@ void Actor_step_pool_10(void) {
  * for a slot where mask 0x01 is set in both its flag and mask bytes, calls entry [kind] of the table
  * whose address is the scratchpad word at +0x60 when kind is below 0x80, else D_80089820[kind], with
  * the slot. */
-void func_80017210(void) {
+void Actor_step_pool_60(void) {
     /* PS1-layout: D_8009CF88 is 32 slots of 0x10C bytes (up to D_8009F108), an ObjHdr at +0; the cursor D_800988F8
      * holds a slot's address */
     D_800988F8 = PS1_A(D_8009CF88);
@@ -1127,7 +1127,7 @@ void func_80017210(void) {
             ObjHdr *r = PS1_P(ObjHdr, D_800988F8);
 
             if (r->flag & r->mask & 1) {
-                u8 k = r->kind;
+                u32 k = r->kind;
 
                 if (k < 0x80) {
                     PS1_FN(ObjCallR, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[k])(r);

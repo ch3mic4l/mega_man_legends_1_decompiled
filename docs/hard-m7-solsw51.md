@@ -149,7 +149,7 @@ an outside-pool function in a pool file was not changed.
 | st09 `func_8011A09C` | st0e:func_8010D448, st13:func_80108B70, st14:func_80104B38, st1a:func_80125E80 |
 | st1d `Stg_actor_reaction_begin` | st09/st0e/st13/st14:Stg_actor_reaction_begin, st1d:Stg_actor_reaction_begin_alt |
 | st1d `func_8010E278` | st09:func_8010BED8, st0e:func_80103710, st14:func_8010A02C, st1d:func_8010965C |
-| st08 `func_80103ED0` | st03:func_80108EC0, st04:func_80103498, st05:func_8010E73C, st06:func_8010A684, st0a:func_80105D54, st0b:func_801085DC, st0c:func_80103FF4, st0d:func_80106708, st0f:func_801022B0, st10:func_80103674, st11:func_80102930, st12:func_80102E44, st13:func_8010A250, st19:func_801021B0, st1a:func_8010A87C, st1b:func_80103820, st1c:func_80101724 |
+| st08 `func_80103ED0` | st03:Stg_wander_pick, st04:Stg_wander_pick, st05:Stg_wander_pick, st06:Stg_wander_pick, st0a:Stg_wander_pick, st0b:Stg_wander_pick, st0c:Stg_wander_pick, st0d:Stg_wander_pick, st0f:Stg_wander_pick, st10:Stg_wander_pick, st11:Stg_wander_pick, st12:Stg_wander_pick, st13:Stg_wander_pick, st19:Stg_wander_pick, st1a:Stg_wander_pick, st1b:Stg_wander_pick, st1c:Stg_wander_pick |
 | st0e `func_80100BAC` | st14:func_8010E0B0 |
 
 The other eight pool functions have no reported exact family, including the 924 B

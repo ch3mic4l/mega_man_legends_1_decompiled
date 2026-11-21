@@ -204,7 +204,7 @@ void func_80047148(void *, void *);
 s32 func_80048D08(s32 arg0, s16 *arg1);
 s32 func_80048E6C(u8 *);
 s32 func_8004B414(u8 *rec);
-u16 func_80050C2C(u8 *);
+u16 Stage_trigger_test(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void func_80052528(s32);
 s32 func_80053A08(s32, s32);

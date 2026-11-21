@@ -887,7 +887,7 @@ void Load_screen_expand_ring(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80018BB8.c (pc_functest). Not matched: 162
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Load_screen_close_ring.c (pc_functest). Not matched: 162
  * differing lines (score 2,410), register choice and, in sub-state 1, the counter's load, which cc1 schedules above the last link's
  * ordering-table store (the asm keeps it after; docs/hard-m7-lane6.md). */
 
@@ -898,7 +898,7 @@ void Load_screen_expand_ring(void) {
  * counter pixels and the outer at 210, links the quads and counts the counter down; at 0 it sets it to 5 and advances the sub-state.
  * Sub-state 2 counts it down again, inner radius four times the counter, outer sixteen times it plus 16; at 0 it also sets the fade overlay
  * (D_80098A70 = 1, D_80098A76 = 0xFF), clears the mode D_80098A68 and the sub-state and advances the step D_80098A6A. */
-void func_80018BB8(void) {
+void Load_screen_close_ring(void) {
     s32 i;
     s32 j;
     s32 buf;
@@ -989,7 +989,7 @@ void func_80018BB8(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018BB8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Load_screen_close_ring);
 #endif
 
 /* Loading task step 5 (D_800821BC). Sets up two Gouraud bands and a draw mode per display buffer,
@@ -1609,16 +1609,16 @@ extern u8 D_80098AFD[]; /* the sequence-state byte of each 8-byte slot: reached 
 extern u8 D_8008241C[]; /* per command: 4-byte record, the kind in the top two bits of the first byte */
 extern u32 D_80082C64[]; /* per kind: PS1 code address of its handler */
 typedef void CmdFn(u8 *rec);
-void func_8001AEF0(void);
+void Sound_mixer_step(void);
 
-/* Per-frame sound step: when D_80098958 is nonzero, runs func_8001AEF0, stores each of the four slots' func_8001A0A8 result in its state byte (D_80098AFD), runs the handler D_80082C64[kind] on every queued command record (kind = top two bits of its table byte D_8008241C[id * 4]) and empties the queue. */
+/* Per-frame sound step: when D_80098958 is nonzero, runs Sound_mixer_step, stores each of the four slots' func_8001A0A8 result in its state byte (D_80098AFD), runs the handler D_80082C64[kind] on every queued command record (kind = top two bits of its table byte D_8008241C[id * 4]) and empties the queue. */
 void func_8001A110(void) {
     s32 i;
     s32 off;
     u8 *rec;
 
     if (D_80098958 != 0) {
-        func_8001AEF0();
+        Sound_mixer_step();
         for (i = 0, off = 0; i < 4; i++, off += 8) {
             D_80098AFD[off] = func_8001A0A8(i);
         }
@@ -1799,7 +1799,7 @@ typedef struct {
 void SpuSetKeyOnWithAttr(VoiceAttr *attr);
 s32 SsUtGetVagAddr(s16 vab, s16 tone);
 void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist);
-extern s16 D_800C1CF0[];
+extern s16 Sound_voice_distance[];
 extern u8 Sound_voice_priority[];
 
 /* Keys on the voice selected by the command. Sets volume, pitch, sample
@@ -1808,7 +1808,7 @@ void Sound_voice_start(u16 vab, u8 *cmd, u8 *tone, u8 *request) {
     VoiceAttr attributes;
     s32 voice = cmd[3] & 0x1F; /* PS1-layout */
 
-    Sound_calc_volume(request, tone[2], &attributes.left, &attributes.right, D_800C1CF0[voice]); /* PS1-layout */
+    Sound_calc_volume(request, tone[2], &attributes.left, &attributes.right, Sound_voice_distance[voice]); /* PS1-layout */
     attributes.voice = 1 << voice;
     attributes.mask = 0x60093;
     attributes.addr = SsUtGetVagAddr((s16)vab, *(s16 *)(tone + 0x16)); /* PS1-layout */
@@ -1827,40 +1827,44 @@ extern u32 D_80098A50; /* the address of Player_work */
 /* Decides whether the voice of command record `cmd` (byte 3 low 5 bits) may start for the sound source sreq: a voice that is already keyed on
  * is only taken over by a command of at least its priority (low nibble of byte 2 against Sound_voice_priority). A positional source
  * (sreq[0] == 1) is heard only within 5000 units of the player (positions: halfwords at +4 and +8 against the player's +0x14 and
- * +0x18); the distance is kept in D_800C1CF0[voice] and a keyed-on voice of equal or higher priority needs it under 3001. */
-s32 func_8001A834(u8 *cmd, u8 *sreq) {
-    s32 voice = cmd[3] & 0x1F;
-    s32 st = SpuGetKeyStatus(1 << voice);
-    u8 *pl;
-    s32 dx, dz, d, ax, az;
+ * +0x18); the distance is kept in Sound_voice_distance[voice] and a keyed-on voice of equal or higher priority needs it under 3001. */
+s32 Sound_voice_can_start(u8 *cmd, u8 *sreq) {
+    s32 voice = cmd[3] & 0x1F; /* PS1-layout: voice index in the four-byte command record */
+    s32 st = SpuGetKeyStatus((u32)1 << voice);
+    PL_WORK *pl;
+    u32 dx, dz;
+    s32 d, ax, az;
 
+    /* PS1-layout: command byte 2 carries priority in its low nibble. */
     if (st == 1 && (cmd[2] & 0xF) < Sound_voice_priority[voice]) {
         return 0;
     }
     if (sreq[0] != 1) { /* PS1-layout */
         return 1;
     }
-    pl = PS1_P(u8, D_80098A50);
+    pl = PS1_P(PL_WORK, D_80098A50);
     ax = *(s16 *)(sreq + 4); /* PS1-layout */
-    dx = *(s16 *)(pl + 0x14);
+    dx = pl->pos.x;
     dx = dx - ax;
     dx = dx * dx;
     az = *(s16 *)(sreq + 8); /* PS1-layout */
-    dz = *(s16 *)(pl + 0x18) - az;
+    dz = pl->pos.z - az;
     dz = dz * dz;
-    d = SquareRoot0(dx + dz);
+    /* The two squared deltas and their sum wrap to one PS1 word. */
+    d = SquareRoot0((s32)(dx + dz));
+    /* PS1-layout: compare the command priority again for a keyed-on voice. */
     if (d >= 0x1388 || (st == 1 && !(Sound_voice_priority[voice] < (cmd[2] & 0xF)) && !(d < 0xBB9))) {
         return 0;
     }
-    D_800C1CF0[voice] = d;
+    Sound_voice_distance[voice] = d;
     return 1;
 }
 
-s32 func_8001A834(u8 *cmd, u8 *arg0);
+s32 Sound_voice_can_start(u8 *cmd, u8 *arg0);
 
 /* Sound_command_start_voices: the handler of queued sound commands of kind 2 (entry 2 of D_80082C64, run by the per-frame sound step).
  * Reads the command's table record (D_8008241C[halfword at +2]): bank slot (func_8001A1FC of byte 0, mask 0x3F), tone block (bytes 1..2),
- * first voice (byte 3, mask 0x1F) and further voices (mask 0x60). Each voice below 24 that func_8001A834 accepts is started by
+ * first voice (byte 3, mask 0x1F) and further voices (mask 0x60). Each voice below 24 that Sound_voice_can_start accepts is started by
  * Sound_voice_start on the next 0x20-byte tone record of the bank. */
 void Sound_command_start_voices(u8 *sreq) {
     u8 *cmd = D_8008241C + *(s16 *)(sreq + 2) * 4; /* PS1-layout */
@@ -1881,7 +1885,7 @@ void Sound_command_start_voices(u8 *sreq) {
         if (voice >= 0x18) {
             break;
         }
-        if (func_8001A834(cmd, sreq) != 0) {
+        if (Sound_voice_can_start(cmd, sreq) != 0) {
             Sound_voice_start(vab, cmd, tone, sreq);
         }
     }
@@ -2038,7 +2042,7 @@ s32 func_8001AE6C(s32 dir, u16 *vol) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence test src/pc/functest/func_8001AEF0.c (the asm modelled, the library calls logged in order). Not
+/* FUNCTIONAL: equivalence test src/pc/functest/Sound_mixer_step.c (the asm modelled, the library calls logged in order). Not
  * matched (docs/hard-m7-lane6.md): 26 differing lines, 1,028 vs 1,024 bytes, score 270 (m7-lane6big2; 101, 1,036 B, 4,250 before): the
  * voice loop (the asm walks one pointer at +4 of each slot, mode at -2 and sequence at 0, where the C indexes the mode) and the reverb's last
  * store (the asm stores the pointer it read through; storing it back from `rev` is 23 lines but needs PS1_A's round trip). The sound mixer, once a frame while D_80098958 is nonzero: step the four fades the bit pairs
@@ -2065,7 +2069,7 @@ extern u8 D_80098AFC[];
 void func_80070974(s32 arg0);
 void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2);
 
-void func_8001AEF0(void) {
+void Sound_mixer_step(void) {
     SndCtl *s = (SndCtl *)D_800AD140; /* PS1-layout */
     s32 v;
     s32 i;
@@ -2156,7 +2160,7 @@ void func_8001AEF0(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001AEF0);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sound_mixer_step);
 #endif
 
 /* Keys off the SPU voice `voice` (SsUtKeyOffV). */
@@ -2483,7 +2487,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B89C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_8001BB4C.c: an asm model, literal rows, random scenes from every state).
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/Cd_state_read_chunks.c: an asm model, literal rows, random scenes from every state).
  * Matching attempts: docs/hard.md (88 differing lines at best, in a byte-offset form kept outside the repository). m7-lane6big14 put that form's
  * order on the typed names: 470 differing lines, score 21,803, 2,840 B to 252 lines, 3,640, 3,232 B against 3,236 (tools/diff.py --nonmatching):
  * the work block through pointers made at the top of the loop body (w, its parameters q = w + 2, the bank words r = w + 7) and, where the asm uses
@@ -2501,7 +2505,7 @@ extern s32 D_800987A8; /* the ring slot being consumed */
 extern u32 D_80098A54; /* the current record's type */
 void Cd_ring_read_start(s32 file);
 
-void func_8001BB4C(void) {
+void Cd_state_read_chunks(void) {
     RECT *rect;
     s32 *cnt;
     s32 *w;
@@ -2836,7 +2840,7 @@ void func_8001BB4C(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001BB4C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_state_read_chunks);
 #endif
 
 

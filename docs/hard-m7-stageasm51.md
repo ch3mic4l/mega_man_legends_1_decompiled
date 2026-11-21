@@ -45,7 +45,7 @@ Measurements use `tools/diff.py` APIs (`compile_at_g(..., None, nonmatching=True
 | st02 `func_80100A28` | not a defined FUNCTIONAL symbol (MATCHING) |
 | st03 `func_8010641C` | active-lane exact family: st05:Stg_turn_relative_to_player |
 | st03 `func_8010885C` | active-lane exact family: st04:func_80102E34, st05:func_8010E0D8, st08:func_8010386C, st0c:func_80103990, st0d:func_801060A4, st10:func_80103010, st11:func_801022CC, st13:func_80109BEC, st1a:func_8010A218 |
-| st03 `func_80108EC0` | active-lane exact family: st04:func_80103498, st05:func_8010E73C, st08:func_80103ED0, st0c:func_80103FF4, st0d:func_80106708, st10:func_80103674, st11:func_80102930, st13:func_8010A250, st1a:func_8010A87C |
+| st03 `func_80108EC0` | active-lane exact family: st04:Stg_wander_pick, st05:Stg_wander_pick, st08:Stg_wander_pick, st0c:Stg_wander_pick, st0d:Stg_wander_pick, st10:Stg_wander_pick, st11:Stg_wander_pick, st13:Stg_wander_pick, st1a:Stg_wander_pick |
 | st03 `Stg_intro_step` | active-lane exact family: st08:func_80108D18, st10:Stg_intro_step, st13:func_80110E1C |
 | st03 `func_801125F8` | active-lane exact family: st05:func_8012478C, st1a:func_80120950 |
 | st03 `func_801134F4` | active-lane exact family: st05:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0d:Stg_anim_palette_step, st13:func_80113D98, st1a:Stg_anim_palette_step, st1d:Stg_anim_palette_step, st1e:func_801034B8 |

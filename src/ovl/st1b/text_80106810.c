@@ -146,26 +146,25 @@ void func_80106BE0(StgRec *obj) {
     }
 }
 
-/* Switch on state. 0: func_800322A8(rec, 0x18, 0), state++.
- 1: reads the byte at the address in f98; if it is >= 0x31: func_8002FEA4(rec, -0x40, 0, 0); if it == 0x45: func_800322A8(rec, 0x19, 0), state++.
- 2: func_8002FEA4(rec, -0x40, 0, 0). */
-void func_80106C2C(StgRec *obj) {
-    switch (obj->state) {
+/* Starts animation 0x18 and steps backward after the linked
+ * cue reaches 0x31. Switches to 0x19 at 0x45 and keeps moving. */
+void Flutter_step_actor_retreat(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)obj, 0x18, 0);
-        obj->state++;
+        func_800322A8((u8 *)actor, 0x18, 0);
+        actor->state++;
         return;
     case 1:
-        if (*PS1_P(u8, obj->f98) >= 0x31) {
-            func_8002FEA4((u8 *)obj, -0x40, 0, 0);
+        if (*PS1_P(u8, actor->f98) >= 0x31) {
+            func_8002FEA4((u8 *)actor, -0x40, 0, 0);
         }
-        if (*PS1_P(u8, obj->f98) == 0x45) {
-            func_800322A8((u8 *)obj, 0x19, 0);
-            obj->state++;
+        if (*PS1_P(u8, actor->f98) == 0x45) {
+            func_800322A8((u8 *)actor, 0x19, 0);
+            actor->state++;
         }
         return;
     case 2:
-        func_8002FEA4((u8 *)obj, -0x40, 0, 0);
+        func_8002FEA4((u8 *)actor, -0x40, 0, 0);
         break;
     }
 }

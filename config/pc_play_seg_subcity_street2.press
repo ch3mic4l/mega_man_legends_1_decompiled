@@ -1,5 +1,5 @@
 # m7-segroute32-r1: sub-city 1's street 2 (st1d entry 1, stage 29 area 1) cleared by inputs: its records (0x57 and 0x67) killed with
-# the special weapon, so both enemy pools empty and st1d func_801118E0 opens the key-room door (flags 0x67 and 0x617 set, probe),
+# the special weapon, so both enemy pools empty and st1d Subcity_step_key_door opens the key-room door (flags 0x67 and 0x617 set, probe),
 # then the player goes through it to area 4 (key room 2). Start: release entry seg_street2_card (the end of
 # config/pc_play_seg_subcity_roofs1.press forged as a save at street 2's arrival; recipe: docs/pc-playthrough.md, Segments,
 # m7-segroute32-r1).

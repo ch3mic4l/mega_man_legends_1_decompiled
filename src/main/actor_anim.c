@@ -32,12 +32,12 @@ typedef struct {
 PS1_LAYOUT(ActAnimSel1, 0x174);
 
 void Actor_pose_build(void *);
-void func_800329D4(void *);
+void Actor_anim_decode_frames(void *);
 
 /* ORDER: Actor_anim_start must stay before Actor_anim_select in this file (their switch jump tables' .rodata order follows the function order);
  * any reorder needs a passing linked `make check`. */
 /* Starts animation `anim_id` (entry `entry_idx`) of an actor record: the table is chosen as in Actor_anim_select; the entry table, the entry, the number
- * and the entry's first word are stored in the record, then the pose is rebuilt (func_800329D4) and its bone matrices built (Actor_pose_build). Like Actor_anim_select
+ * and the entry's first word are stored in the record, then the pose is rebuilt (Actor_anim_decode_frames) and its bone matrices built (Actor_pose_build). Like Actor_anim_select
  * (ANIM_TABLE_*): tools/diff.py shows only relocation lines (symbols vs numbers), make check the identical bytes. */
 void Actor_anim_start(void *rec, u32 anim_id, s32 entry_idx) {
     ActAnimSel1 *r = rec;
@@ -78,7 +78,7 @@ void Actor_anim_start(void *rec, u32 anim_id, s32 entry_idx) {
     r->id = anim_id;
     /* As in Actor_anim_select, the original reads low RAM for entry zero. */
     r->first = *PS1_P_LOW(u32, entry);
-    func_800329D4(r);
+    Actor_anim_decode_frames(r);
     Actor_pose_build(r);
 }
 
@@ -178,7 +178,7 @@ void func_80032304(u8 *rec, s32 anim_id, s32 entry_idx) {
 
 /* Animation tick of an actor record (PS1-layout; the twin of func_80032488): counts the delay byte +0xA5 down; at 0 reads the control byte (+3) of the entry at +0x98:
  * -1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise the entry 8 bytes on; the
- * entry's first word becomes +0xA4. Then reloads the pose (func_800329D4) and builds its bone matrices (Actor_pose_build). Its caller passes a second argument (`unused`), which is not read; it is declared so the definition and the caller's prototype are one type.
+ * entry's first word becomes +0xA4. Then reloads the pose (Actor_anim_decode_frames) and builds its bone matrices (Actor_pose_build). Its caller passes a second argument (`unused`), which is not read; it is declared so the definition and the caller's prototype are one type.
  * The shape of the locals (`scratch = delay; scratch = scratch == 0`, `word_ptr`, `int entry`, the unused pad; named from the permuter's n, op, new_var) is the permuter's result (a second run found the zero-score form). */
 void func_8003234C(u8 *rec, u8 unused) {
     s32 entry = *(u32 *)(rec + 0x98);
@@ -212,7 +212,7 @@ void func_8003234C(u8 *rec, u8 unused) {
             *(u32 *)(rec + 0xA4) = *PS1_P(u32, next + 8);
         }
     }
-    func_800329D4(rec);
+    Actor_anim_decode_frames(rec);
     Actor_pose_build(rec);
 }
 
@@ -385,7 +385,7 @@ void Actor_bone_pose_build(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos);
 
 /* Builds the pose of an actor record: the matrices of its fifteen bones, stored in the record (Actor_bone_pose_build writes each bone's matrix at +0x1C8 and
  * its point at +0x3A8; nothing is drawn here). The root matrix starts from the record's position (+0x14..+0x18, scaled by the shift byte at
- * scratchpad 0x74) and its turn (+0x56 less +0x116) and is kept at +0x1A8. The bones' rotations come from the two frames func_800329D4 unpacked
+ * scratchpad 0x74) and its turn (+0x56 less +0x116) and is kept at +0x1A8. The bones' rotations come from the two frames Actor_anim_decode_frames unpacked
  * at scratchpad 0x120 and 0x1A0, their offsets from the bone-vector table whose address is the word D_800DD600; Actor_bone_pose_build chains them bone by
  * bone with the matrix stack (Actor_pose_stack_push pushes the matrix at scratchpad 0xC0, Actor_pose_stack_pop pops it). Bones 8..14 always take the first frame;
  * the mode halfword +0x106 (0..3) picks the frame for bones 0..1, 2..4 and 5..7 (0 all first, 3 all second). Bone 1 also turns by five times the
@@ -544,7 +544,7 @@ PS1_LAYOUT(PoseVector8, 8);
 /* Copies both selected frames, then decodes 12-bit fields into scratchpad
  * vectors while preserving their pads. Root coordinates are signed. The last
  * first-frame component retains the original in-place overwrite quirk. */
-void func_800329D4(void *rec) {
+void Actor_anim_decode_frames(void *rec) {
     u8 *r = rec;
     u32 slot1 = Pose_slot(r, 0xAC);
     u32 slot2 = Pose_slot(r, 0x104);
@@ -637,7 +637,7 @@ void func_800329D4(void *rec) {
     out1[0].z = (s16)(out1[0].z << 4) >> 4;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_800329D4);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", Actor_anim_decode_frames);
 #endif
 
 extern s32 Actor_pose_scale; /* a scale (the unit of the pose matrices' 4.12 numbers, in shift-byte steps) */
@@ -649,7 +649,7 @@ extern s32 Actor_pose_scale; /* a scale (the unit of the pose matrices' 4.12 num
 void Actor_bone_pose_build(u8 *actor, s32 bone_index, SVECTOR *rotation, SVECTOR *position) {
     VECTOR offset;
     VECTOR scale;
-    /* Unused sp+0x30..0x37, shared with original pose-decoding sibling func_800329D4:
+    /* Unused sp+0x30..0x37, shared with original pose-decoding sibling Actor_anim_decode_frames:
      * its 0xC8-byte frame has no local access/address in sp+0x10..0x9F;
      * saves begin at sp+0xA0, and its two calls pass only three arguments. */
     SVECTOR frame_pad;
@@ -974,23 +974,19 @@ void func_80033A28(u8 *rec) {
     root->vz = (s32)((u32)(u16)root->vz << 20) >> 20;
 }
 
-typedef struct {
-    u32 w[8];
-} Words32; /* aligned 32-byte copy unit: a whole MATRIX rotation part and translation */
-
 /* Composes a pose: copies `src` to the scratch matrix POSE_MAT, moves its translation by `offs` rotated by it, then turns it by the rotation `rot` (RotMatrix, MulMatrix) and copies the result to `dst`. */
-void func_80033D80(MATRIX *src, MATRIX *dst, SVECTOR *rot, SVECTOR *offs) {
+void Actor_pose_compose(MATRIX *src, MATRIX *dst, SVECTOR *rot, SVECTOR *offs) {
     VECTOR moved;
     MATRIX rotm;
 
-    *(Words32 *)POSE_MAT = *(Words32 *)src;
+    *POSE_MAT = *src;
     ApplyMatrix(POSE_MAT, offs, &moved);
     POSE_MAT->t[0] += moved.vx;
     POSE_MAT->t[1] += moved.vy;
     POSE_MAT->t[2] += moved.vz;
     RotMatrix(rot, &rotm);
     MulMatrix(POSE_MAT, &rotm);
-    *(Words32 *)dst = *(Words32 *)POSE_MAT;
+    *dst = *POSE_MAT;
 }
 
 extern s32 D_800988E0[], D_80098798[]; /* [] keeps lui addressing (outside the gp window) */

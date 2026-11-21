@@ -879,7 +879,7 @@ static void test_spu_key_status(void) {
 
     /* The 4 plain recorded values (docs/pc-port.md, "SpuGetKeyStatus, a proposal"): the menu reads two voices before keying them
      * on (0, 0), one of them 0x20000; the stage load reads another voice (0) and then 0x20000, which nothing keyed off (1). Voices
-     * other than 17 are synthetic; the per-phase call order follows func_8001A834 (status, then the key on). */
+     * other than 17 are synthetic; the per-phase call order follows Sound_voice_can_start (status, then the key on). */
     se_setup();
     {
         static const s32 want[4] = {0, 0, 0, 1};

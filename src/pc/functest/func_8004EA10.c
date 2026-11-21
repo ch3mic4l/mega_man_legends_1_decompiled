@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived coordinates, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_8004EA10` (src/main/game_800485E4.c): the box test of the types 0x40..0x4F (index 4 of the table D_8008AA24 of
- * func_8004B6AC), a right-leaning slanted wall whose right and bottom edges are trimmed. Stage rung of `build/pc/fncov/default.json`. A leaf: nothing is replaced.
+ * Map_collide_move), a right-leaning slanted wall whose right and bottom edges are trimmed. Stage rung of `build/pc/fncov/default.json`. A leaf: nothing is replaced.
  * The harness (boxtest.h) holds the images and the sweeps; this file holds what is specific to the function, read from func_8004EA10.s of the matching build's split:
  *
  *   - the second argument is compared with 0x45 and only then. The box is four halfwords at arg0 (x0 x1 y0 y1, each loaded unsigned, each stored back as the low

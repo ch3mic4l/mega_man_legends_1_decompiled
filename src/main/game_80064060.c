@@ -113,7 +113,7 @@ void Fx_strip_draw(EffectRec *rec) {
     }
 }
 
-#ifdef NON_MATCHING /* FUNCTIONAL (1,040 B asm; m7-lane6big5 structured it, 1,056 B, docs/hard-m7-lane6.md); equiv: src/pc/functest/func_8006430C.c */
+#ifdef NON_MATCHING /* FUNCTIONAL (1,040 B asm; m7-lane6big5 structured it, 1,056 B, docs/hard-m7-lane6.md); equiv: src/pc/functest/Fx_grid_draw.c */
 extern s8 D_800B531A[]; /* mode 9's byte */
 extern u8 D_800B531B[]; /* modes 10 (bit 2) and 11 (bit 1) */
 extern s8 D_800B531C[]; /* mode 12's byte */
@@ -127,9 +127,8 @@ extern s8 D_800B531C[]; /* mode 12's byte */
  * the tens of the count D_800C1B8C / D_800C1B8D (with flag f, from 10 up); 6 and 8 the units of that count (with flag f); 9 to 12 the entry's word when flag f and the byte D_800B531A, bit 2 or bit 1 of
  * D_800B531B, or D_800B531C is set; any other mode is dropped. The record's slot byte is read twice at the end (as in Fx_strip_draw). The original reads the cell and the mode as one halfword
  * (the mode its signed high byte, so the end test is the halfword's sign) and keeps the count n from one entry to the next (a mode 9..12 that sets none would
- * test the one before; none does).
- * Proposed name: Fx_grid_draw. */
-void func_8006430C(EffectRec *rec) {
+ * test the one before; none does). */
+void Fx_grid_draw(EffectRec *rec) {
     FxItemEntry *ent = PS1_P(FxItemEntry, rec->word);
     u32 *prim;
     u32 *start;
@@ -254,7 +253,7 @@ void func_8006430C(EffectRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006430C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", Fx_grid_draw);
 #endif
 
 /* Four pointers (PS1 addresses, kept as words) to one of two sets of data tables, chosen by the mode byte. */
@@ -778,10 +777,10 @@ extern u8 D_800C1B88[];
 extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
 extern s8 D_800C356D[];
 
-/* Restores the saved globals (D_800B5ED8.. and D_800B7AB0..) into Game_work and its neighbours,
- * zeroing the two counters at +0x66/+0x67 when they are out of range, and resets the related
- * state (D_800C3560 copy, D_800C3570 = 2, D_800C356D = 0). */
-void func_80065AA8(void) {
+/* Restores Game_work and related globals from the save buffers when Game_init_state sees mask 0x01
+ * at Game_work +0x82. Clears the two timer setup requests and zeroes the restored counters at
+ * +0x66/+0x67 when they are out of range. */
+void Game_restore_saved_work(void) {
     D_800C1B20[0] = D_800B5ED8[0];
     D_800C1B24[0] = D_800B5EDC[0];
     D_800C1B28[0] = D_800B5EE0[0];
@@ -919,7 +918,7 @@ PS1_LAYOUT(ResetWork, 0x210);
 extern u8 D_800C3558[];      /* a record; byte 0x15 is set (PS1-layout) */
 extern u8 D_800C3570[];      /* the byte at 0x18 of that record */
 
-/* Resets Game_work to its start state (Game_init_state calls it when bit 0 of +0x82 is clear, func_80065AA8 otherwise) and sets the mode
+/* Resets Game_work to its start state (Game_init_state calls it when bit 0 of +0x82 is clear, Game_restore_saved_work otherwise) and sets the mode
  * byte D_800C3570: 0xFF, or 2 outside stage 0 when flag 0x80 is clear; then byte 0x15 of D_800C3558 = 1. `rec` is one local set at the
  * top and used once at the end, with no call between (user 2026-11-02, mainrule1 r1 Q2). */
 void func_800664BC(void) {

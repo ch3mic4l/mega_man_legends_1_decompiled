@@ -134,8 +134,9 @@ def test_one_line_replaced_differently_is_refused():
     # the removed entry's own address counts as the same rename; was merged as C, B, E).
     result, why = merge([h, a, b], [h, "C = 0x30;", b], [h, "C = 0x30;", b, "E = 0x50;"])
     assert result is None and "'A = 0x10;' removed on both sides" in why
-    result, why = merge([h, a, b], [h, "C = 0x30;", b], [h, "C = 0x30;", b])  # the same replacement alone: kept once
-    assert why is None and result == [h, "C = 0x30;", b]
+    # the same replacement alone: refused since m7-orchharden1 (A removed on both sides, entries added: no exemption; was kept once)
+    result, why = merge([h, a, b], [h, "C = 0x30;", b], [h, "C = 0x30;", b])
+    assert result is None and "'A = 0x10;' removed on both sides" in why
 
 
 def test_every_clash_in_the_result_is_refused():
@@ -184,16 +185,54 @@ def test_both_removed_with_additions_is_refused():
     assert why is None and result == [b]
 
 
-def test_identical_rename_beside_an_addition_is_resolved():
-    """m7-symunion1fix2 #2: the same rename at A's address on both sides, an independent addition beside it on one."""
+def test_identical_rename_beside_an_addition_is_refused():
+    """m7-symunion1fix2 #2: the same rename at A's address on both sides, an independent addition beside it on one. Refused since
+    m7-orchharden1 (symunion1fix3 review #1, the brief's step 3: a BASE entry removed on both sides with any addition; was merged
+    as C, D, B)."""
     merge = _merge()
     a, b, c, d = "A = 0x10;", "B = 0x20;", "C = 0x10;", "D = 0x18;"
-    result, why = merge([a, b], [c, b], [c, d, b])
-    assert why is None and result == [c, d, b]
-    result, why = merge([a, b], [c, d, b], [c, b])
-    assert why is None and result == [c, d, b]
-    result, why = merge([a, b], ["E = 0x10;", b], [c, d, b])  # renamed differently at the address: still refused
-    assert result is None and "removed on both sides" in why
+    for ours, theirs in (([c, b], [c, d, b]), ([c, d, b], [c, b]), (["E = 0x10;", b], [c, d, b])):
+        result, why = merge([a, b], ours, theirs)
+        assert result is None and "'A = 0x10;' removed on both sides" in why
+
+
+def test_the_shared_removal_probes_are_refused():
+    """m7-orchharden1: symunion1fix3 review #1's two probes. The same rename with two unmatched additions (was merged with both
+    additions) and the same addition after different removals (was merged as E alone, unlike either side)."""
+    merge = _merge()
+    a, b, c, d, e = "A = 0x10;", "B = 0x20;", "C = 0x10;", "D = 0x30;", "E = 0x40;"
+    result, why = merge([a, b], [c, b, d], [c, b, e])
+    assert result is None and "'A = 0x10;' removed on both sides" in why
+    result, why = merge([a, b, d], [d, e], [b, e])
+    assert result is None and "'A = 0x10;' removed on both sides" in why
+
+
+def test_comment_moves_are_compared_against_the_common_entries():
+    """m7-orchharden1: symunion1fix3 review #2's probes. A comment moved on one side is taken from that side (was lost: BASE's
+    place kept); moved differently on both sides, refused (was OURS's place)."""
+    merge = _merge()
+    a, b, c, d, s = "A = 0x10;", "B = 0x20;", "C = 0x30;", "D = 0x40;", "// section"
+    result, why = merge([a, s, b, c], [a, s, b, c, d], [a, b, s, c])
+    assert why is None and result == [a, b, s, c, d]
+    result, why = merge([a, s, b, c], [a, b, s, c], [a, s, b, c, d])   # the move on OURS's side, the addition on THEIRS's
+    assert why is None and result == [a, b, s, c, d]
+    result, why = merge([a, s, b, c], [s, a, b, c, d], [a, b, s, c])
+    assert result is None and "comment or blank lines changed or moved differently on both sides" in why
+    result, why = merge([a, s, b, c], [a, b, s, c], [a, b, s, c])        # the same move on both sides: merged
+    assert why is None and result == [a, b, s, c]
+
+
+def test_an_addition_without_a_preceding_anchor_goes_at_the_end():
+    """m7-orchharden1: symunion1fix3 review #3's probe: X is ahead of every THEIRS line in the result, so it is appended at the end
+    (was put first by address); the same with no common anchor at all."""
+    merge = _merge()
+    a, b, d, x, y = "A = 0x10;", "B = 0x20;", "D = 0x30;", "X = 0x05;", "Y = 0x50;"
+    result, why = merge([a, b, d], [a, b, d, y], [x, a, b, d])    # a following anchor (A), no preceding one
+    assert why is None and result == [a, b, d, y, x]
+    result, why = merge([], [y], [x])                             # no common anchors at all
+    assert why is None and result == [y, x]
+    result, why = merge([a, d], [a, d, y], [a, b, d])             # an anchored gap still orders by address
+    assert why is None and result == [a, b, d, y]
 
 
 def test_comment_edits_do_not_hide_two_replacements():
@@ -210,11 +249,14 @@ def test_comment_changes_come_from_the_side_that_made_them():
     """m7-symunion1fix3: comments changed on one side are taken from it; changed differently on both, refused."""
     merge = _merge()
     h, a, b = "// h", "A = 0x10;", "B = 0x20;"
+    # m7-orchharden1: OURS's Name_a has no preceding anchor in THEIRS's skeleton (`// h` is gone): appended (was before B)
     result, why = merge([h, a, b], [h, "Name_a = 0x10;", b], ["// new h", a, b, "C = 0x30;"])
-    assert why is None and result == ["// new h", "Name_a = 0x10;", b, "C = 0x30;"]
+    assert why is None and result == ["// new h", b, "C = 0x30;", "Name_a = 0x10;"]
+    # m7-orchharden1: THEIRS's Name_a has no preceding anchor in the result (its `// h` is gone), so it is appended at the end,
+    # never ordered by address (was placed before B)
     result, why = merge([h, a, b], ["// new h", a, b, "C = 0x30;"], [h, "Name_a = 0x10;", b])
-    assert why is None and result == ["// new h", "Name_a = 0x10;", b, "C = 0x30;"]
+    assert why is None and result == ["// new h", b, "C = 0x30;", "Name_a = 0x10;"]
     result, why = merge([h, a, b], ["// new h", a, b], ["// new h", a, "B2 = 0x20;"])  # the same comment change
     assert why is None and result == ["// new h", a, "B2 = 0x20;"]
     result, why = merge([h, a, b], ["// ours", a, b], ["// theirs", a, b])
-    assert result is None and "comment or blank lines changed differently on both sides" in why
+    assert result is None and "comment or blank lines changed or moved differently on both sides" in why

@@ -8,9 +8,9 @@
 #include "fullmem.h"
 #include "ps1ptr.h"
 void func_8003450C(void);
-void __real_func_80034EB8(void);
+void __real_Nearobj_pick_screen_centre(void);
 u32 __real_Nearobj_pick_nearest(u8 *);
-void __real_func_800346AC(u32 *,u32 *,s16 *);
+void __real_Nearobj_pair_collide(u32 *,u32 *,s16 *);
 extern s32 (*ft_scene_vsync)(s32);
 static FmImg saved, initial, want, got, control;
 static struct {u32 i,j;} pairs[64];
@@ -27,8 +27,8 @@ static s32 sync_hook(s32 mode) {
     if(step==3) {step=4;w32(want.ram,0xD9BF4,9);return 3;}
     FT_CHECK(step==4 && cursor==np);step=5;return 19;
 }
-void func_80034EB8(void) {
-    if(!active) {__real_func_80034EB8();return;}
+void Nearobj_pick_screen_centre(void) {
+    if(!active) {__real_Nearobj_pick_screen_centre();return;}
     FT_CHECK(step++==1);w32(want.ram,0xD9BE4,65530);check_image();
     w32(ps1ram,0x988E0,count);w32(want.ram,0x988E0,count);
 }
@@ -36,9 +36,9 @@ u32 __wrap_Nearobj_pick_nearest(u8 *p) {
     if(!active) return __real_Nearobj_pick_nearest(p);
     FT_CHECK(step++==2);FT_CHECK(p==ps1ram+0xB51B0);check_image();w32(want.ram,0x97D08,0x12345678);w32(want.ram,0x988E0,0);return 0x12345678;
 }
-void func_800346AC(u32 *i,u32 *j,s16 *keep) {
+void Nearobj_pair_collide(u32 *i,u32 *j,s16 *keep) {
     unsigned k;
-    if(!active) {__real_func_800346AC(i,j,keep);return;}
+    if(!active) {__real_Nearobj_pair_collide(i,j,keep);return;}
     FT_CHECK(step==4 && cursor<np);
     if(cursor>=np)return;
     FT_CHECK(*i==pairs[cursor].i && *j==pairs[cursor].j);

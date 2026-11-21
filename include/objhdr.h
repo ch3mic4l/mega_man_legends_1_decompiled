@@ -20,7 +20,7 @@ PS1_LAYOUT(ObjHdr, 7);
 /* A handler a dispatch table of those loops holds (called through PS1_FN, which see in ps1ptr.h). */
 typedef void ObjCall(ObjHdr *);
 
-/* The call type of main's one dispatcher whose calls cc1 would otherwise merge with ObjCall's (src/main/game_800155A4.c, func_80017210: the identical
+/* The call type of main's one dispatcher whose calls cc1 would otherwise merge with ObjCall's (src/main/game_800155A4.c, Actor_step_pool_60: the identical
  * indirect calls share one tail). On the PS1 build it is `s32 (ObjHdr *)`, a call whose result is never used, which keeps the two calls apart and the
  * bytes of the original; no handler returns a value, so every handler is defined `void (ObjHdr *)`, and the native build (and tools/tablecheck.py,
  * which preprocesses with M2CTX) sees the same `void (ObjHdr *)` as ObjCall: a call through a function type the handler does not have is undefined. */

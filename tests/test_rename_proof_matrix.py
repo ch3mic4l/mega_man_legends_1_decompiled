@@ -51,6 +51,9 @@ OPT = "#if defined(VERSION_PC) && defined(%s)\n#define OTHER(s) ((s)->%s)\n#else
 ALIAS_CALLEE = ("#define DROP(x) 0\n#define TWICE(x) ((x) + (x))\n#define PICK_DROP() DROP\n#define PICK_TWICE() TWICE\n"
                 "#define A PICK_DROP\n#define B PICK_TWICE\n")
 
+# the same callees formed by `##` (m7-lintharden1, checkhard3 r1 P3): the pasted name is a macro only after the paste
+ALIAS_PASTED = ALIAS_CALLEE.replace("PICK_DROP() DROP", "PICK_DROP() DR ## OP").replace("PICK_TWICE() TWICE", "PICK_TWICE() TWI ## CE")
+
 # The six carried gaps (carried-findings.md, the swfix and t163 rows): the rename proof's three.
 G1 = "fix8-P1"      # [sym] fallback: a macro-expanded member introduced at the new revision
 G2 = "fix8-P2"      # equal occurrence counts hiding a macro-produced member name
@@ -208,6 +211,12 @@ CASES = [
      "trailing argument list", (ALIAS_CALLEE + "#define H(y) A()(y)\n#define K(y) B()(y)\n",
                                 ALIAS_CALLEE + "#define H(y) A()(y)\n#define K(y) B()(y)\n", "#define H(y) (y)\n#define K(y) (y)\n"),
      None),
+    ("lintharden1_pasted_alias_callee", "checkhard3 r1 P3 (a pasted macro-produced callee)", "macro-expanded", INVALID, rec("int f10;"),
+     rec("int count;"), USE % "A()(r->f10) + B()(r->f10)", USE % "A()(r->count) + B()(r->count)", PROOF, "trailing argument list",
+     (ALIAS_PASTED, ALIAS_PASTED, "#define A()\n#define B()\n"), None),
+    ("lintharden1_pasted_name_without_trailing_group_passes", "checkhard3 r1 P3 (control: a pasted name, no trailing group)",
+     "macro-expanded", VALID, rec("int f10;"), rec("int count;"), USE % "A() + r->f10", USE % "A() + r->count", PROOF, None,
+     ("#define DROP 0\n#define A() DR ## OP\n",) * 3, None),
     ("r2fix_p2_call_result_called_passes", "checkhard2fix r1 P2 (control: a function call's result called)", "macro-expanded", VALID,
      rec("int f10;"), rec("int count;"), USE % "GET()(r->f10)", USE % "GET()(r->count)", PROOF, None,
      ("typedef int Fn(int);\nFn *getter(void);\n#define GET() getter()\n",) * 3, None),

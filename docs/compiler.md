@@ -282,10 +282,10 @@ main, unsigned char) and vary one axis.
   - `Nearobj_mask_clear` (`D_80098798 &= ~(0x80000000 >> n)`, 40 bytes) reads and writes the near-object mask by `lui`/`lw` and `lui at`/`sw`. At `-G32` a scalar `extern s32` is
     `$gp`-relative (32 bytes), the `[]` form shares one address register (36 bytes), a wide-struct extern is 36 too; at `-G0` the scalar compiles to the original's 40 bytes and
     the function is MATCHING (the shift needs no mask: `srlv` takes the low 5 bits, as the pool allocators' `(1u << 31) >> i`).
-  - The boundaries: the block is every function between the two nearest neighbours that do use `$gp`. `func_80034EB8` (just before, ends at 0x8003545C) has 2 `$gp` word
+  - The boundaries: the block is every function between the two nearest neighbours that do use `$gp`. `Nearobj_pick_screen_centre` (just before, ends at 0x8003545C) has 2 `$gp` word
     references and `Nearobj_pick_nearest` (just after, from 0x800358F0) has 9, so neither can join; the six functions in between have none (`objdump` of the expected objects), so
     the cut costs them nothing, and no data or rodata sits between. `Nearobj_slot_take`, `func_800355F0` are asm, `func_80035508` and `func_80035724` are FUNCTIONAL (built only on the PC side),
-    `func_800358E8` is the empty function (identical at either `-G`). The cut is three files: `game_8003450C.c` (0x8003450C..0x8003545C: `func_8003450C`, `func_800346AC`, `func_80034EB8`, `-G32`),
+    `func_800358E8` is the empty function (identical at either `-G`). The cut is three files: `game_8003450C.c` (0x8003450C..0x8003545C: `func_8003450C`, `Nearobj_pair_collide`, `Nearobj_pick_screen_centre`, `-G32`),
     `game_8003545C.c` (the block, `-G0`) and `game_800358F0.c` (0x800358F0..0x80037534: the rest of the old file, `-G32`); a block in the middle of a file needs a new file on both sides,
     and the files keep the address name of their first function. `config/splat.us.main.yaml` has the segment starts 0x25c5c and 0x260f0 (no rodata or data moved), the shift-census
     entries were split by `tools/absrefs.py --update` (bss 18 + 6 + 42 = the old 66, data 4 + 4 + 6 = 14, sdata 2 + 0 + 2 = 4).
@@ -294,11 +294,11 @@ main, unsigned char) and vary one axis.
 - *D1 amendment, 2026-10-14 (seventh): `src/main/game_8005ECE0.c` (`Start_select_main_step`..`Player_resume_sounds`, 38 functions, 0x8005ECE0..0x8006259C) is compiled at `-G0`, the rest of main
   stays `-G32` (provisional).* Approved by the user (put to them after m7-userpath33/34), adopted in m7-userpath34 r2. Evidence, measured on the binary and the C:
   - `Start_select_main_step` (the START screen's second step) reads the message-window flags `D_80098A58` by `lui`/`lw` (14 lines of its asm differ at `-G32`, where a scalar `extern s32` is
-    `$gp`-relative), while the functions of the same file before it (`Map_stage_marker_draw`, 31 references, `func_8005E144`, 6) and `Island_map_reset` after it use `$gp` for the same kind
+    `$gp`-relative), while the functions of the same file before it (`Map_stage_marker_draw`, 31 references, `Map_view_draw_cells`, 6) and `Island_map_reset` after it use `$gp` for the same kind
     of global: the original file was compiled as two units, and the split falls in the middle of ours.
-  - The boundaries: `func_8005E144` (0x8005E144, the last function before with a `$gp` reference) and `Island_map_reset` (1 reference, with `Island_map_step` 2 and `func_80062CF0` 5 after
+  - The boundaries: `Map_view_draw_cells` (0x8005E144, the last function before with a `$gp` reference) and `Island_map_reset` (1 reference, with `Island_map_step` 2 and `func_80062CF0` 5 after
     it) cannot join. The block is every function from `Start_select_main_step` to `Player_resume_sounds`: none of the 38 has a `$gp` reference (`objdump` of the expected object), so the cut costs them
-    nothing. `Map_draw_marker_frame`, `func_8005EBA4`..`func_8005EC80` also have none and sit between `func_8005E144` and the block; they stay in the `-G32` file because nothing proves the
+    nothing. `Map_draw_marker_frame`, `func_8005EBA4`..`func_8005EC80` also have none and sit between `Map_view_draw_cells` and the block; they stay in the `-G32` file because nothing proves the
     original unit boundary is before `Start_select_main_step` (they are neutral at either `-G`, and can join the block when one of them needs it). The block has seven C functions
     (`func_80061E0C` and `func_80062028` FUNCTIONAL, `Start_select_main_step` (MATCHING since the cut: its 14 differing lines were this boundary), `func_80060DB8`, `Player_order_swap`, `func_80062368`, `Player_resume_sounds` MATCHING); the rest are asm.
   - The cut is three files: `game_800485E4.c` (0x800485E4..0x8005ECE0, `-G32`), `game_8005ECE0.c` (the block, `-G0`) and `game_8006259C.c` (0x8006259C..0x80064060, `-G32`), named by their
@@ -352,7 +352,7 @@ main, unsigned char) and vary one axis.
   - The cut is four files with the ninth amendment's: `game_8001F23C.c` (0x8001F23C..0x8002037C, `-G32`), `game_8002037C.c` (the block, `-G0`), `game_800203A8.c` (0x800203A8..0x8002C794, `-G32`), then `game_8002C794.c` and
     `game_8002D004.c` as before. `config/splat.us.main.yaml` has the code starts 0x10b7c and 0x10ba8 and one new `.rodata` start, 0x1210 (`jtbl_80010A10`, the table of `Debug_draw_text`, up to 0x80010A94; the tables
     of `Stage_set_apple_market_sound_ids`, `func_8001F9AC` and `func_8001FE38` and the blob `D_800102B0` stay in `game_8001F23C`'s `.rodata`); the shift-census entry was split by `tools/absrefs.py --update` (bss 85 + 40 = the old 125; the block has
-    no site). `tests/test_expected.py` (28 main C files) and `tests/test_compilers_config.py` follow, `FUNCTEST_DOUBLES` names `game_800203A8.c` for `func_800207F8`, `func_8002B644`, `func_8002C0C4`, `func_8002466C` and
+    no site). `tests/test_expected.py` (28 main C files) and `tests/test_compilers_config.py` follow, `FUNCTEST_DOUBLES` names `game_800203A8.c` for `func_800207F8`, `Mesh_draw_indexed_colours`, `Mesh_draw_sequential_colours`, `Model_split_quad` and
     `func_80024E94`, and the comments of the moved functions' tests name the new files.
   - Mechanism: `units.main.files: {src/main/game_8002037C.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". `Debug_clear_text_queue` is MATCHING with plain `s8` scalars for `D_800987D4` / `D_800987DC` and the array
     `D_800BEAD8`.
@@ -676,10 +676,10 @@ reason there.
   `func_80107334`, where the asm sign-extends the counter with a shift pair after each step (only a halfword variable produces them) and no
   `s32` form matches; the comment cites that evidence, not the size difference.
 - **An unused frame slot the siblings share is MATCHING** (user, 2026-10-25): e.g. `s32 tv[6]` where three are used in main `Model_draw_jointed`,
-  when the same empty slot is in the frames of sibling functions (`Model_draw_jointed_st17`, `func_8002DEEC`), so it is most likely a dead local in the
+  when the same empty slot is in the frames of sibling functions (`Model_draw_jointed_st17`, `Model_draw_jointed_unflagged`), so it is most likely a dead local in the
   original source; the comment names the siblings and the slot. A pad local only one function has stays FUNCTIONAL.
-- **No older-aspsx setting** (user, 2026-10-25): main `func_8002DEEC` and `func_8002DE5C` carry sequences maspsx's aspsx 2.56 model does not
+- **No older-aspsx setting** (user, 2026-10-25): main `Model_draw_jointed_unflagged` and `func_8002DE5C` carry sequences maspsx's aspsx 2.56 model does not
   emit (an `ori $at` expansion, `li` as `ori r, $zero, n`); they are the only two in main (count in `docs/hard-m7-lane6.md`, m7-lane6big13).
-  A per-block aspsx 2.34 cut plus a maspsx patch would match only `func_8002DEEC`, so both stay FUNCTIONAL; no per-block assembler versions.
+  A per-block aspsx 2.34 cut plus a maspsx patch would match only `Model_draw_jointed_unflagged`, so both stay FUNCTIONAL; no per-block assembler versions.
 - **A rename resolves the formlint findings it exposes in its callers** (2026-10-23); when that reaches another lane's files, the name stays a
   proposal in `docs/naming.md`.

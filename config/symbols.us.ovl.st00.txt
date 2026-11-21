@@ -15,3 +15,4 @@ Stg_ruin_scene_spawn_effects = 0x80101B9C; // type:func
 Stg_ruin_scene_replace_effects = 0x80101DE4; // type:func
 Stg_step_area_clear_dialog = 0x80114AAC; // type:func
 Stg_spawn_effect_rows = 0x80117740; // type:func
+Stg_watch_update = 0x80111810; // type:func

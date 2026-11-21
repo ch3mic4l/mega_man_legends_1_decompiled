@@ -59,7 +59,7 @@ exceptions:
       - src/ovl/st1a/text_8012B97C.c
     reason: >-
       func_801031C8 (text.c) does `D_800B526D |= 0x10` after a run of other global stores and matches only as the scalar (lui/lbu, lui/sb); the
-      unsized-array form keeps the address in a0 across them (score 635, 16 differing lines) (m7-sweep89). The stage init func_80104EC8
+      unsized-array form keeps the address in a0 across them (score 635, 16 differing lines) (m7-sweep89). The stage init MainGate_step_arena_entry_setup
       (text_80103CB8.c) also ORs a bit into it as a scalar byte (`lui v1; lbu` and a separate `lui at; sb`); the other two files match only with
       the unsized-array form (one address register shared by the load and the store)
   - globals: [D_800B55EA]
@@ -145,5 +145,5 @@ exceptions:
     reason: >-
       the stage 5 / stage 6 timer set-up request bytes (Game_work +0x64 / +0x65), two u8 objects (user ruling 2026-11-10, question 34; scene.h):
       the -G0 unit game_8003B5B4.c (Stage_choice_setup, D1 amendment 2026-10-18, eighth) matches only with the u8 scalars, whose every access is its own
-      lui (the [] form keeps the address in v1: 13 lines differ); the -G32 units game_80064060.c (func_80065AA8) and game_80037534.c need the
+      lui (the [] form keeps the address in v1: 13 lines differ); the -G32 units game_80064060.c (Game_restore_saved_work) and game_80037534.c need the
       unsized form for absolute addressing (the scalar is $gp-relative: 12 lines differ, 860 vs 864 B, and the link fails on R_MIPS_GPREL16)

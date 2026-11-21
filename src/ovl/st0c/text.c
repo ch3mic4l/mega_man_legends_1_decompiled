@@ -1510,7 +1510,7 @@ void Stg_near_actor_init(StgRec *actor) {
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
- * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls func_80105478 when the sub-record's flag 2 is set, runs the
+ * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler D_8010D420[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
  * changed or else steps the current one (func_80032488), draws with the three words of the row D_8010CEB8[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
@@ -1528,7 +1528,7 @@ void Stg_near_actor_step(StgRec *actor) {
         ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
         actor->f15E = 0x4210;
         if (sub->flags & 2) {
-            func_80105478(actor);
+            Stg_near_selected_mode_set(actor);
         }
         PS1_FN(StgFn, D_8010D420[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
@@ -1558,13 +1558,15 @@ void func_80103070(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010D444 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80103090(StgRec *obj) {
+/* Mode 0 of a near actor (the mode table of Stg_near_actor_step): stands, waits and plays its kind's idle action.
+ * Runs the state handler of a stage record: calls the function that the table D_8010D444 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void Stg_idle_run(StgRec *obj) {
     PS1_FN(StgFn, D_8010D444[obj->state])(obj);
 }
 
-/* fAC = func_80105580(f02), f350 = D_8010D454[f0E & 3][rand() & 0xF], state += 1. */
-void func_801030CC(StgRec *rec) {
+/* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
+ * fAC = func_80105580(f02), f350 = D_8010D454[f0E & 3][rand() & 0xF], state += 1. */
+void Stg_idle_wait_start(StgRec *rec) {
     u8 *row = D_8010D454[rec->f0E & 3];
 
     rec->fAC = func_80105580(rec->f02);
@@ -1572,9 +1574,10 @@ void func_801030CC(StgRec *rec) {
     rec->state++;
 }
 
-/* f350 -= 1; when it reaches 0: f350 = 0x78 if f02 is 0x49, else 1; fAC = func_801054E0(f02);
+/* State 1 of the idle mode: counts the wait f350 down, then starts the kind's idle action animation (state 2; f350 = 0x78 for kind 0x49, else 1).
+ * f350 -= 1; when it reaches 0: f350 = 0x78 if f02 is 0x49, else 1; fAC = Stg_near_action_anim(f02);
  * state += 1. */
-void func_8010313C(StgRec *rec) {
+void Stg_idle_wait(StgRec *rec) {
     rec->f350--;
     if (rec->f350 == 0) {
         if (rec->f02 == 0x49) {
@@ -1582,14 +1585,15 @@ void func_8010313C(StgRec *rec) {
         } else {
             rec->f350 = 1;
         }
-        rec->fAC = func_801054E0(rec->f02);
+        rec->fAC = Stg_near_action_anim(rec->f02);
         rec->state++;
     }
 }
 
-/* Decrements f350 unless it is already 0; when it is or becomes 0 and fA7 < 0: if f02 is 0x49, fAC
+/* State 2 of the idle mode: after the countdown f350, waits for the animation's end mark (fA7 < 0): kind 0x49 then plays animation 9 (state 3), the others start over (state 0).
+ * Decrements f350 unless it is already 0; when it is or becomes 0 and fA7 < 0: if f02 is 0x49, fAC
  * = 9 and state += 1; else state = 0. */
-void func_801031B0(StgRec *rec) {
+void Stg_idle_action_end(StgRec *rec) {
     if (rec->f350 == 0 || --rec->f350 == 0) {
         if (rec->fA7 < 0) {
             if (rec->f02 == 0x49) {
@@ -1609,24 +1613,25 @@ void func_80103218(StgRec *rec) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010D494 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80103234(StgRec *obj) {
+/* Mode 1 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk along its path with turns and waits).
+ * Runs the state handler of a stage record: calls the function that the table D_8010D494 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void Stg_near_mode1_run(StgRec *obj) {
     PS1_FN(StgFn, D_8010D494[obj->state])(obj);
 }
 
-/* f35C = 0; f35E and f366 = f0E * 8; f44 = func_801055D0(rec, 1); f46 = 0; f48 = 0; state += 1. */
+/* f35C = 0; f35E and f366 = f0E * 8; f44 = Stg_near_move_speed(rec, 1); f46 = 0; f48 = 0; state += 1. */
 void func_80103270(StgRec *rec) {
     rec->f35C = 0;
     rec->f35E = rec->f366 = rec->f0E * 8;
-    rec->f44 = func_801055D0(rec, 1);
+    rec->f44 = Stg_near_move_speed(rec, 1);
     rec->f46 = 0;
     rec->f48 = 0;
     rec->state++;
 }
 
-/* Picks s = D_8010D4C0[(f0D & 0x30) + (rand() & 0xF)]. 0: fAC = func_80105590(f02), f44 =
- * func_801055D0(rec, 1). 1: fAC = func_80105580(f02) and the row D_8010D500[1]. Otherwise: if sub
- * f16 equals (s16) sub f1E, s = 0xFF; else fAC = func_80105590(f02), f64 = sub fA (when sub f14 !=
+/* Picks s = D_8010D4C0[(f0D & 0x30) + (rand() & 0xF)]. 0: fAC = Stg_near_walk_anim(f02), f44 =
+ * Stg_near_move_speed(rec, 1). 1: fAC = func_80105580(f02) and the row D_8010D500[1]. Otherwise: if sub
+ * f16 equals (s16) sub f1E, s = 0xFF; else fAC = Stg_near_walk_anim(f02), f64 = sub fA (when sub f14 !=
  * 0) or (fA + 0x800) & 0xFFF, row D_8010D520. Always then sub f8 = row[rand() & 0xF] (row
  * D_8010D500[0] unless set above); unless s is 0xFF, state += s + 1. */
 void func_801032C8(StgRec *rec) {
@@ -1640,8 +1645,8 @@ void func_801032C8(StgRec *rec) {
     t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record from +0x348 */
     switch (s) {
     case 0:
-        rec->fAC = func_80105590(rec->f02);
-        rec->f44 = func_801055D0(rec, 1);
+        rec->fAC = Stg_near_walk_anim(rec->f02);
+        rec->f44 = Stg_near_move_speed(rec, 1);
         break;
     case 1:
         rec->fAC = func_80105580(rec->f02);
@@ -1652,7 +1657,7 @@ void func_801032C8(StgRec *rec) {
             s = 0xFF;
             break;
         }
-        rec->fAC = func_80105590(rec->f02);
+        rec->fAC = Stg_near_walk_anim(rec->f02);
         /* matching form: `t->fA` read twice (cached in a local: 19 differing lines, 356 -> 340 B) */
         rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         row = D_8010D520;
@@ -1720,18 +1725,18 @@ void func_801035B4(StgRec *rec) {
     rec->f56 = (rec->f56 + delta) & 0xFFF;
 }
 
-/* f350 -= 1; when it reaches 0: fAC = func_801054E0(f02), f350 = 0x46, state += 1. */
+/* f350 -= 1; when it reaches 0: fAC = Stg_near_action_anim(f02), f350 = 0x46, state += 1. */
 void func_80103630(StgRec *rec) {
     rec->f350--;
     if (rec->f350 == 0) {
-        rec->fAC = func_801054E0(rec->f02);
+        rec->fAC = Stg_near_action_anim(rec->f02);
         rec->f350 = 0x46;
         rec->state++;
     }
 }
 
 /* When fA7 < 0 and f02 is not 0x49: fAC = func_80105580(f02). Then the sub f8 (= f350) -= 1; when
- * it reaches 0: if f02 is 0x49, fAC = 9 and state = 10; else fAC = func_80105590(f02) and state +=
+ * it reaches 0: if f02 is 0x49, fAC = 9 and state = 10; else fAC = Stg_near_walk_anim(f02) and state +=
  * 1; in both cases f64 = sub fA (when sub f14 != 0) or (fA + 0x800) & 0xFFF, and sub f16 = sub
  * f1E. */
 void func_80103694(StgRec *rec) {
@@ -1745,7 +1750,7 @@ void func_80103694(StgRec *rec) {
             rec->fAC = 9;
             rec->state = 10;
         } else {
-            rec->fAC = func_80105590(rec->f02);
+            rec->fAC = Stg_near_walk_anim(rec->f02);
             rec->state++;
         }
         /* matching form: `t->fA` read twice (cached in a local: 12 differing lines, 232 -> 216 B) */
@@ -1776,7 +1781,7 @@ void func_8010377C(StgRec *rec) {
 }
 
 /* f350 -= 1; when it reaches 0: if Stg_player_in_front_box(rec, 0x40, 0x64) != 0: when f35E >=
- * f366 - 5, f350 = 0x3C; else fAC = func_80105590(f02), state = 4, f64 = (f56 + 0x800) & 0xFFF; if
+ * f366 - 5, f350 = 0x3C; else fAC = Stg_near_walk_anim(f02), state = 4, f64 = (f56 + 0x800) & 0xFFF; if
  * the player is not in the box: state = 1. */
 void func_80103838(StgRec *rec) {
     if (--rec->f350 == 0) {
@@ -1784,7 +1789,7 @@ void func_80103838(StgRec *rec) {
             if (rec->f35E >= rec->f366 - 5) {
                 rec->f350 = 0x3C;
             } else {
-                rec->fAC = func_80105590(rec->f02);
+                rec->fAC = Stg_near_walk_anim(rec->f02);
                 rec->state = 4;
                 rec->f64 = (rec->f56 + 0x800) & 0xFFF;
             }
@@ -1794,16 +1799,17 @@ void func_80103838(StgRec *rec) {
     }
 }
 
-/* When fA7 < 0: state = 8, fAC = func_80105590(f02). */
+/* When fA7 < 0: state = 8, fAC = Stg_near_walk_anim(f02). */
 void func_801038DC(StgRec *rec) {
     if (rec->fA7 < 0) {
         rec->state = 8;
-        rec->fAC = func_80105590(rec->f02);
+        rec->fAC = Stg_near_walk_anim(rec->f02);
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010D530 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80103920(StgRec *obj) {
+/* Mode 2 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk to and fro; the meaning of its tail flags is not read).
+ * Runs the state handler of a stage record: calls the function that the table D_8010D530 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void Stg_near_mode2_run(StgRec *obj) {
     PS1_FN(StgFn, D_8010D530[obj->state])(obj);
 }
 
@@ -1825,9 +1831,9 @@ void func_8010395C(StgRec *rec) {
 }
 
 /* sel = D_8010D54C[rand() & 0xF], default row D_8010D55C[0]. 0: state += 1 when f35E is 0, else +=
- * 2; when mask 0x08 of f0D is set f44 = func_801055D0(rec, 2) and fAC = 2, else f44 =
- * func_801055D0(rec, 1) and fAC = func_80105590(f02). 1: fAC = func_80105580(f02), row
- * D_8010D55C[1], state += 3. 2: fAC = func_80105590(f02), row D_8010D55C[2], f364 = (f56 + 0x800)
+ * 2; when mask 0x08 of f0D is set f44 = Stg_near_move_speed(rec, 2) and fAC = 2, else f44 =
+ * Stg_near_move_speed(rec, 1) and fAC = Stg_near_walk_anim(f02). 1: fAC = func_80105580(f02), row
+ * D_8010D55C[1], state += 3. 2: fAC = Stg_near_walk_anim(f02), row D_8010D55C[2], f364 = (f56 + 0x800)
  * & 0xFFF, state += 4. Other values of sel change nothing. Always then sub f8 (= f350) =
  * row[rand() & 0xF]. */
 /* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
@@ -1846,11 +1852,11 @@ void func_80103990(StgRec *rec) {
             rec->state += 2;
         }
         if (rec->f0D & 8) {
-            rec->f44 = func_801055D0(rec, 2);
+            rec->f44 = Stg_near_move_speed(rec, 2);
             rec->fAC = 2;
         } else {
-            rec->f44 = func_801055D0(rec, 1);
-            rec->fAC = func_80105590(rec->f02);
+            rec->f44 = Stg_near_move_speed(rec, 1);
+            rec->fAC = Stg_near_walk_anim(rec->f02);
         }
         row = D_8010D55C[0];
         break;
@@ -1860,7 +1866,7 @@ void func_80103990(StgRec *rec) {
         rec->state += 3;
         break;
     case 2:
-        rec->fAC = func_80105590(rec->f02);
+        rec->fAC = Stg_near_walk_anim(rec->f02);
         row = D_8010D55C[2];
         rec->f364 = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
@@ -1979,11 +1985,11 @@ void func_80103E28(StgRec *rec) {
 }
 
 /* f350 -= 1; when it reaches 0: if Stg_player_in_front_box(rec, 0x40, 0x64) != 0: fAC =
- * func_80105590(f02), f350 = 0x64, state = 5, f364 = (f56 + 0x800) & 0xFFF; else state = 1. */
+ * Stg_near_walk_anim(f02), f350 = 0x64, state = 5, f364 = (f56 + 0x800) & 0xFFF; else state = 1. */
 void func_80103ED0(StgRec *rec) {
     if (--rec->f350 == 0) {
         if (Stg_player_in_front_box(rec, 0x40, 0x64)) {
-            rec->fAC = func_80105590(rec->f02);
+            rec->fAC = Stg_near_walk_anim(rec->f02);
             rec->f350 = 0x64;
             rec->state = 5;
             rec->f364 = (rec->f56 + 0x800) & 0xFFF;
@@ -1993,14 +1999,16 @@ void func_80103ED0(StgRec *rec) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010D58C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80103F5C(StgRec *obj) {
+/* Mode 3 of a near actor (the mode table of Stg_near_actor_step): wanders around its home position inside a box.
+ * Runs the state handler of a stage record: calls the function that the table D_8010D58C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void Stg_wander_run(StgRec *obj) {
     PS1_FN(StgFn, D_8010D58C[obj->state])(obj);
 }
 
-/* f44 = func_801055D0(rec, 1); f46 = f48 = 0; f35C = f0E * 0x10; f35E = f0F * 0x10; state += 1. */
-void func_80103F98(StgRec *rec) {
-    rec->f44 = func_801055D0(rec, 1);
+/* State 0 of the wander mode: the walk speed and the home box size (f35C = f0E * 16, f35E = f0F * 16), then state 1 (Stg_wander_pick).
+ * f44 = Stg_near_move_speed(rec, 1); f46 = f48 = 0; f35C = f0E * 0x10; f35E = f0F * 0x10; state += 1. */
+void Stg_wander_init(StgRec *rec) {
+    rec->f44 = Stg_near_move_speed(rec, 1);
     rec->f46 = 0;
     rec->f48 = 0;
     rec->f35C = rec->f0E * 0x10;
@@ -2021,11 +2029,11 @@ typedef struct {
     u16 f1E;        /* 0x1E (StgRec f366) */
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
-/* Picks the next action of the st05 enemy from a random row (D_8010D5B8 for kind 0x2A, else D_8010D5A8): 0 = walk (toward the player, func_80105590, or
- * away when f0D bit 3 or a second random row says so), 1 = turn (func_80105580), 2 = return to the home position when the object is outside its box
- * (else nothing), 3 = turn to a random heading and set f366; then draws the countdown f350 from D_8010D5E8 and adds the action to the state.
- * The same function as st05's func_8010E73C (identical asm: tools/families.py). */
-void func_80103FF4(StgRec *rec) {
+/* State 1 of the wander mode (Stg_wander_run): draws an action from a random row (one row for kind 0x2A, one for the others): 0 walk
+ * (state 2; animation 2 and Stg_near_move_speed sel 2 when f0D has mask 0x08 or a second random row says so), 1 stand (state 3), 2 walk in a circle
+ * (state 4; only while the actor is inside its home box, f354 +- half of f35C / f35E, else no action this time), 3 turn to a random
+ * heading (state 5, then back to 1). Then draws the countdown f350 from a third row. */
+void Stg_wander_pick(StgRec *rec) {
     StgSubBox *t = (StgSubBox *)((u8 *)rec + 0x348); /* PS1-layout */
     u8 *row;
     u8 *away;
@@ -2050,10 +2058,10 @@ void func_80103FF4(StgRec *rec) {
     case 0:
         if ((rec->f0D & 8) || away[rand() & 0xF] != 0) {
             rec->fAC = 2;
-            rec->f44 = func_801055D0(rec, 2);
+            rec->f44 = Stg_near_move_speed(rec, 2);
         } else {
-            rec->fAC = func_80105590(rec->f02);
-            rec->f44 = func_801055D0(rec, 1);
+            rec->fAC = Stg_near_walk_anim(rec->f02);
+            rec->f44 = Stg_near_move_speed(rec, 1);
         }
         break;
     case 1:
@@ -2065,7 +2073,7 @@ void func_80103FF4(StgRec *rec) {
         dx = rec->pos.x - t->pos.x + ((s16)hx >> 1);
         dz = rec->pos.z - t->pos.z + ((s16)hz >> 1);
         if (dx < (s16)hx && dz < (s16)hz) {
-            rec->f44 = func_801055D0(rec, 1);
+            rec->f44 = Stg_near_move_speed(rec, 1);
             rec->fAC = 2;
         } else {
             s = 0xFF;
@@ -2073,7 +2081,7 @@ void func_80103FF4(StgRec *rec) {
         break;
     default:
         rec->f64 = rand() & 0xFFF;
-        rec->fAC = func_80105590(rec->f02);
+        rec->fAC = Stg_near_walk_anim(rec->f02);
         t->f1E = 1;
         break;
     }
@@ -2085,7 +2093,8 @@ void func_80103FF4(StgRec *rec) {
     }
 }
 
-/* When Stg_player_in_front_box(rec, 0x40, 0x64) != 0: if f02 is 0x2A, f360 = the old state, state
+/* State 2 of the wander mode: walks along the heading, kept inside the home box (at an edge it mirrors the heading and turns, state 5) until the countdown f350 ends; a player in front ends it (state 1, or for kind 0x2A the turn away, state 6).
+ * When Stg_player_in_front_box(rec, 0x40, 0x64) != 0: if f02 is 0x2A, f360 = the old state, state
  * = 6, f362 = (u8)fAC; otherwise state = 1; returns either way. Else func_8002FEA4(rec, f44, 0,
  * 0), then each axis is clamped to a box around its centre. x: centre f354.x, half-width f35C;
  * when pos.x > centre + half it becomes centre + half, else when pos.x < centre - half it becomes
@@ -2093,7 +2102,7 @@ void func_80103FF4(StgRec *rec) {
  * halfword at +0x358, half-width f35E; the same clamp, with state = 5, f64 = (0x800 - f56) &
  * 0xFFF, f366 = 2, f350 += 0xA. Then the fixed-point x, y, z (f1C, f20, f24) = pos << 16; f350 -=
  * 1 and when it reaches 0: state = 1. */
-void func_8010421C(StgRec *rec) {
+void Stg_wander_walk(StgRec *rec) {
     StgSubTail *t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     /* matching form: separate narrow locals per axis, and the clamp arm written twice (cc1 would otherwise share it and change the registers) */
     s16 lo;
@@ -2165,10 +2174,11 @@ void func_801043BC(StgRec *hdr) {
     }
 }
 
-/* When Stg_player_in_front_box(rec, 0x40, 0x64) != 0: f360 = state, f362 = (u8)fAC, state = 6, fAC
+/* State 4 of the wander mode: walks in a circle (heading + 0x80 a frame) until the countdown f350 ends; a player in front starts the turn away (state 6).
+ * When Stg_player_in_front_box(rec, 0x40, 0x64) != 0: f360 = state, f362 = (u8)fAC, state = 6, fAC
  * = func_80105580(f02). Otherwise: f350 -= 1 (state = 1 when it reaches 0), func_8002FEA4(rec,
  * f44, 0, 0), f56 = (f56 + 0x80) & 0xFFF. */
-void func_801043E4(StgRec *rec) {
+void Stg_wander_circle(StgRec *rec) {
     if (Stg_player_in_front_box(rec, 0x40, 0x64)) {
         rec->f360 = rec->state;
         rec->f362 = (u8)rec->fAC; /* matching: the (u8) cast (without it 9 differing lines, 168 -> 176 B) */
@@ -2183,9 +2193,10 @@ void func_801043E4(StgRec *rec) {
     }
 }
 
-/* delta = func_80031D5C(f64, f56, 0x40) (as s16); when it is 0: state = f366. Always f56 = (f56 +
+/* State 5 of the wander mode: turns the heading toward f64 by the step func_80031D5C(f64, f56, 0x40) returns; once there, the state f366 (1, or 2 back to the walk).
+ * delta = func_80031D5C(f64, f56, 0x40) (as s16); when it is 0: state = f366. Always f56 = (f56 +
  * delta) & 0xFFF. */
-void func_8010448C(StgRec *rec) {
+void Stg_wander_turn(StgRec *rec) {
     s16 delta;
 
     delta = func_80031D5C(rec->f64, rec->f56, 0x40);
@@ -2195,16 +2206,18 @@ void func_8010448C(StgRec *rec) {
     rec->f56 = (rec->f56 + delta) & 0xFFF;
 }
 
-/* f64 = (f56 + 0x800) & 0xFFF; fAC = func_80105590(f02); f366 = 1; state = 5. */
-void func_801044F0(StgRec *rec) {
+/* State 6 of the wander mode (the player stood in front): f64 = the heading + 0x800, the walk animation, then the turn (state 5) and back to state 1.
+ * f64 = (f56 + 0x800) & 0xFFF; fAC = Stg_near_walk_anim(f02); f366 = 1; state = 5. */
+void Stg_wander_turn_away(StgRec *rec) {
     rec->f64 = (rec->f56 + 0x800) & 0xFFF;
-    rec->fAC = func_80105590(rec->f02);
+    rec->fAC = Stg_near_walk_anim(rec->f02);
     rec->f366 = 1;
     rec->state = 5;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010D5F8 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
-void func_80104540(StgRec *obj) {
+/* Mode 4 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): its state table starts with a turn to face the player.
+ * Runs the state handler of a stage record: calls the function that the table D_8010D5F8 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void Stg_near_mode4_run(StgRec *obj) {
     PS1_FN(StgFn, D_8010D5F8[obj->sub.cnt])(obj);
 }
 
@@ -2249,7 +2262,7 @@ void func_80104668(StgRec *obj) {
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
         if (D_80098A58 & 0x200000) {
-            obj->fAC = func_801054E0(obj->f02);
+            obj->fAC = Stg_near_action_anim(obj->f02);
             sub->cnt++;
         }
     }
@@ -2332,8 +2345,9 @@ void func_80104864(StgRec *obj) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010D608 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
-void func_80104928(StgRec *obj) {
+/* Mode 5 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): its state table starts with a turn to face the player.
+ * Runs the state handler of a stage record: calls the function that the table D_8010D608 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void Stg_near_mode5_run(StgRec *obj) {
     PS1_FN(StgFn, D_8010D608[obj->sub.cnt])(obj);
 }
 
@@ -2378,7 +2392,7 @@ void func_80104A50(StgRec *obj) {
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
         if (D_80098A58 & 0x200000) {
-            obj->fAC = func_801054E0(obj->f02);
+            obj->fAC = Stg_near_action_anim(obj->f02);
             sub->cnt++;
         }
     }
@@ -2410,8 +2424,9 @@ void func_80104B24(StgRec *obj) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010D614 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
-void func_80104BE8(StgRec *obj) {
+/* Mode 6 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x34 when the player selects the actor.
+ * Runs the state handler of a stage record: calls the function that the table D_8010D614 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void Stg_near_mode6_run(StgRec *obj) {
     PS1_FN(StgFn, D_8010D614[obj->sub.cnt])(obj);
 }
 
@@ -2474,8 +2489,9 @@ void func_80104DC8(StgRec *rec) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010D62C holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
-void func_80104E2C(StgRec *obj) {
+/* Mode 7 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x11 when the player selects the actor.
+ * Runs the state handler of a stage record: calls the function that the table D_8010D62C holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void Stg_near_mode7_run(StgRec *obj) {
     PS1_FN(StgFn, D_8010D62C[obj->sub.cnt])(obj);
 }
 
@@ -2567,8 +2583,9 @@ void func_80105160(StgRec *rec) {
     rec->f56 = (rec->f56 + (s16)delta) & 0xFFF;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010D640 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
-void func_80105234(StgRec *obj) {
+/* Mode 8 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x49 when the player selects the actor.
+ * Runs the state handler of a stage record: calls the function that the table D_8010D640 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void Stg_near_mode8_run(StgRec *obj) {
     PS1_FN(StgFn, D_8010D640[obj->sub.cnt])(obj);
 }
 
@@ -2617,9 +2634,10 @@ void func_801053D8(StgRec *rec) {
     rec->f56 = (rec->f56 + (s16)delta) & 0xFFF;
 }
 
-/* When the record at D_800B5334 is this record: f09 = 6 if f02 is 0x34, 7 if 0x11, 8 if 0x49, else
+/* Called by Stg_near_actor_step when the sub-record's flag 2 is set: switches the actor the player has selected to its mode for the kind.
+ * When the record at D_800B5334 is this record: f09 = 6 if f02 is 0x34, 7 if 0x11, 8 if 0x49, else
  * 4; sub cnt = 0; mask 0x0004 set and mask 0x0002 cleared in sub flags. */
-void func_80105478(StgRec *rec) {
+void Stg_near_selected_mode_set(StgRec *rec) {
     StgRec *obj;
     StgSub *sub;
     s32 kind;
@@ -2642,9 +2660,10 @@ void func_80105478(StgRec *rec) {
     }
 }
 
-/* Switch on the low byte of id: 0, 0x39, 0x50 return 0; 0x11 returns 1; 0x2A returns 9; 0x53
+/* The action animation of a near actor of kind f02, which the idle and other mode handlers play after a wait (stored in fAC).
+ * Switch on the low byte of id: 0, 0x39, 0x50 return 0; 0x11 returns 1; 0x2A returns 9; 0x53
  * returns 8 or 9 ((rand() & 1) | 8); any other value returns 8. */
-s32 func_801054E0(s32 id) {
+s32 Stg_near_action_anim(s32 id) {
     switch (id & 0xFF) {
     case 0:
     case 0x39:
@@ -2666,8 +2685,9 @@ s32 func_80105580(s32 id) {
     return (id & 0xFF) == 0x11;
 }
 
-/* Returns 0 when id is 0x39, 0x4C or 0x4D, else 1. */
-s32 func_80105590(u8 id) {
+/* The walk animation of a near actor of kind f02 (callers store it in fAC beside the walk speed of Stg_near_move_speed).
+ * Returns 0 when id is 0x39, 0x4C or 0x4D, else 1. */
+s32 Stg_near_walk_anim(u8 id) {
     switch (id) {
     case 0x39:
     case 0x4C:
@@ -2677,9 +2697,10 @@ s32 func_80105590(u8 id) {
     return 1;
 }
 
-/* When (u8)mode is not 1: returns 0x40 when f02 is 0x2A, 0x140 when f02 is 5, else 0x180. When
+/* The move speed of a near actor (stored in f44): sel 1 the kind's walk speed from its byte table, else a run speed by kind (0x40, 0x140 or 0x180).
+ * When (u8)mode is not 1: returns 0x40 when f02 is 0x2A, 0x140 when f02 is 5, else 0x180. When
  * (u8)mode is 1: returns D_8010D398[f02]. */
-s16 func_801055D0(StgRec *rec, s32 mode) {
+s16 Stg_near_move_speed(StgRec *rec, s32 mode) {
     if ((u8)mode != 1) {
         /* matching form: `rec->f02` read 3 times (cached in a local: 5 differing lines, same size) */
         if (rec->f02 == 0x2A) {

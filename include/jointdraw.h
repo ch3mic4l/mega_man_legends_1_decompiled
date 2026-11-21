@@ -6,7 +6,7 @@
 #include "memmap.h"
 #include "gte.h"
 
-/* The jointed model drawers Model_draw_jointed_st17, Model_draw_jointed (src/main/game_800203A8.c) and func_8002DEEC (src/main/game_8002D004.c): the head of the
+/* The jointed model drawers Model_draw_jointed_st17, Model_draw_jointed (src/main/game_800203A8.c) and Model_draw_jointed_unflagged (src/main/game_8002D004.c): the head of the
  * model blocks they hand to their block drawers, and the two GTE sequences they share. */
 
 /* The head of a model block (PS1-layout; the view's extent up to the vertex pointer, not the size of the block). */

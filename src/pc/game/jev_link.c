@@ -185,7 +185,7 @@ static void append_route_facts(char *buf, size_t size) {
              (int)pl->fB0, Sce_flag_test(0x523) != 0,   /* m7-pcplay59: max life; 0x523 the Life Gauge */
              Sce_flag_test(0x537) != 0, Sce_flag_test(0x538) != 0, Sce_flag_test(0x539) != 0,   /* m7-pcplay60: the three keys */
              sp_energy,
-             Sce_flag_test(0x68) != 0, Sce_flag_test(0x618) != 0,   /* m7-pcplay63: sub-city 1's street 3 cleared (st1d func_801118E0) */
+             Sce_flag_test(0x68) != 0, Sce_flag_test(0x618) != 0,   /* m7-pcplay63: sub-city 1's street 3 cleared (st1d Subcity_step_key_door) */
              (unsigned)D_800C1B8C[0], (unsigned)D_800C1B8D[0],   /* m7-pcplay64: the Energy Canteen's units and size (Game_work +0x7C/+0x7D) */
              (unsigned)D_800C1B76[0], (unsigned)D_800C1B77[0],   /* m7-segroute113: the stage 5 / 6 unit counts (Game_work +0x66/+0x67, saved) */
              wrcut);

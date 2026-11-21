@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `func_8004AF28` (src/main/game_800485E4.c): the collision probe of a point (stage rung of `build/pc/fncov/default.json`,
  * the callee of Actor_action_step). The callee chain is the production one, nothing is replaced: Map_cells_around_point, Map_tile_by_index, Map_cell_index, the box tests
  * through the table D_8008AA24 as the game has it (the indices 0 and 1 func_8004E304, 2 func_8004E490, 3 func_8004E750, all C; 4..7 the asm functions, not
- * registered: the scenes use only the types 0x00..0x3F, so a call to one would abort) and func_8004A060 (C). The asm is read from func_8004AF28.s of the matching
+ * registered: the scenes use only the types 0x00..0x3F, so a call to one would abort) and Map_part_slope_height (C). The asm is read from func_8004AF28.s of the matching
  * build's split. S is the scratchpad, R the record table at S+0x4C:
  *
  *   - the 8 bytes at the argument are copied to S+0xC0; n = Map_cells_around_point(S+0xC0, 0); then the words S+0x124, 0x128, 0x12C are zeroed (after the call); n == 0
@@ -13,17 +13,17 @@
  *     whose word +4 (when the flags' low 12 bits are nonzero) or +8 addresses the box list; boxes are 0x10 bytes (halfwords x0 x1 z0 z1, the part list address at
  *     +8, the count at +0xC) and the list ends at a box whose +8 is zero (a list with none is skipped). Per box: box[0..1] = record +0 plus x0, x1, box[2..3] =
  *     record +4 plus z0, z1, the type a1 = the first part's halfword +4; the test word D_8008AA24 + ((a1 & 0xF0) >> 2) is called with (box, a1); a zero answer goes on
- *     to the next box; else per part (8 bytes: halfwords y0 y1 type param): box[4] = record +2 plus y0, box[5] = record +2 plus y1, func_8004A060(box, the part's
+ *     to the next box; else per part (8 bytes: halfwords y0 y1 type param): box[4] = record +2 plus y0, box[5] = record +2 plus y1, Map_part_slope_height(box, the part's
  *     type) (a do-while over the box's count), then when the part's param has 0x4000 and the byte D_800B5224 is 0 and the byte S+0xFE is not 0 the result is
  *     that byte (signed); else on;
  *   - after the last cell the result is 0.
  *
- * Two independent expectations: (1) the truth table `fixtures` (literal scenes, the expected result, the marker byte S+0xFE (what func_8004A060 leaves) and the
+ * Two independent expectations: (1) the truth table `fixtures` (literal scenes, the expected result, the marker byte S+0xFE (what Map_part_slope_height leaves) and the
  * complete expected scratchpad window 0x30..0x13F: `build_want` takes the initial window (the 0xA6 fill, the scene's bytes) and applies only the changes the
  * description above lists: the point copy S+0xC0..0xC7, the cell list S+0x118, the three words S+0x124/0x128/0x12C cleared (which also clears the offset halfword
  * S+0x12E: the flat-floor test reads 0 there), the trimmed box S+0xF0/0xF4 = -5, S+0xF8/0xFC = 5 when a box test accepted a box, the marker; every other byte
  * stays as it was, so a collateral store of the C is a difference; the markers of the shapes 0x0C / 0x0D at x = z = 0 of a box [-5, 5]: 1 and 4, and the ramp
- * type 8's marker (1 when 10 < the part's height difference as halfwords, else 0) are derived from func_8004A060's own doc and code); (2) `model()`, the asm's
+ * type 8's marker (1 when 10 < the part's height difference as halfwords, else 0) are derived from Map_part_slope_height's own doc and code); (2) `model()`, the asm's
  * code above with its own registers (the box pointer pair s1/s4, the cell s5, the parts s0/s2/s3) over the bytes of ps1ram and the scratchpad, run on the same
  * input before the C: the result and the whole window; for every fixture row the model must equal the literal row and image, and the C too. The collateral-store
  * control (`fi_control`, fullimg.h) applies one stray store to both results of every fixture row: they stay equal, the literal image must reject them.
@@ -37,7 +37,7 @@
  * What no scene can show, and why: the own cell (list index 0: Map_cells_around_point lists the cell of the point first, the three neighbours after it) is walked
  * LAST, so the flat-floor return of 0 and its conditions (tile <= 0, the cell equals the point's cell, the height formula) make the same result as walking on
  * and ending at 0; they are covered by the model-equals-C comparison only. The records' height is visible only through the wrapped difference of box[4] and box[5]
- * (func_8004A060 works on that difference, and the stack box is not read back): the fixtures above pin it. The random domain's bounds: positions within +-0x3F0
+ * (Map_part_slope_height works on that difference, and the stack box is not read back): the fixtures above pin it. The random domain's bounds: positions within +-0x3F0
  * on a 16 x 16 grid whose origin is 61..63; the records' x / z within 20 of the point, boxes of extent 8..30 (the box tests divide by it); the box test
  * indices 0..3 (the asm tests 4..7 are not reachable: the types are below 0x40); a random part's heights within 100 of 0 or of an end of the halfword. */
 #include "functest.h"
@@ -208,7 +208,7 @@ static s32 model(const u8 *src, Stat *st) {
                         do {
                             sp10[4] = (s16)(sp20[1] + rd16u(at(s2) + 0));
                             sp10[5] = (s16)(sp20[1] + rd16u(at(s0 - 4)));
-                            func_8004A060(sp10, (u16)rd16u(at(s0 - 2)));
+                            Map_part_slope_height(sp10, (u16)rd16u(at(s0 - 2)));
                             st->parts_run++;
                             if ((rd16u(at(s0)) & 0x4000u) != 0) {
                                 if ((s8)ps1ram[F5224] == 0) {

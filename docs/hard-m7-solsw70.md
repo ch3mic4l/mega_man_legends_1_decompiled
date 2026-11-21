@@ -90,7 +90,7 @@ work is shared and is not summed as per-function time.
 | st0a Stg_actor_shadow_step | 7 / 285 | 640 / 644 | Same 644 B family; prior solsw12/17/30/49 and retry2a. No dependent-store reversal or reload barrier. |
 | support Support_draw_frame | 8 / 250 | 148 / 148 | No fresh form; OT base/index operand allocation. Inline, cursor, head/tail and argument-order forms already exhausted: swfix15/18, leftover1, stageasm54, prior solsw36/53. |
 | st03 Stg_turn_relative_to_player | 39 / 2545 | 276 / 236 | No fresh form; solsw30 review explicitly refused manufacturing a second field through the overlapping tail view. Prior solsw27/30/47, retry7c. |
-| st03 func_80108EC0 | 42 / 739 | 540 / 552 | No fresh form; explicit retry7c ruling refuses the one-use wait-table address across calls, including duplicated arms. Prior solsw27/30/47. |
+| st03 Stg_wander_pick | 42 / 739 | 540 / 552 | No fresh form; explicit retry7c ruling refuses the one-use wait-table address across calls, including duplicated arms. Prior solsw27/30/47. |
 | main func_80037440 | 44 / 2560 | 240 / 244 | No fresh form; mixed gp byte/word addressing; earlier structural cut failed. Prior solsw10/17/30, mainretry2/3, mainrule1. |
 | main func_8003606C | 78 / 3795 | 452 / 552 | No fresh form; original strength reduction, cursor/register/frame gaps. Typed array/two-cursor loops already tried: mainuntried1, mainretry4/5, prior solsw10/17/30/48. |
 | main func_80034EB8 | 173 / 7411 | 1420 / 1444 | No fresh form; paired walkers, control flow and unsupported frame gap. Prior solsw10/18/27/52, mainbig5, retry10c. |
@@ -103,11 +103,11 @@ work is shared and is not summed as per-function time.
 
 The current `tools/families.py --json` inventory reports four pool families:
 
-- 552 B: owned st03 func_80108EC0; others st04 func_80103498, st05 func_8010E73C,
-  st06 func_8010A684, st08 func_80103ED0, st0a func_80105D54, st0b func_801085DC,
-  st0c func_80103FF4, st0d func_80106708, st0f func_801022B0, st10 func_80103674,
-  st11 func_80102930, st12 func_80102E44, st13 func_8010A250, st19 func_801021B0,
-  st1a func_8010A87C, st1b func_80103820, st1c func_80101724.
+- 552 B: owned st03 Stg_wander_pick; others st04 Stg_wander_pick, st05 Stg_wander_pick,
+  st06 Stg_wander_pick, st08 Stg_wander_pick, st0a Stg_wander_pick, st0b Stg_wander_pick,
+  st0c Stg_wander_pick, st0d Stg_wander_pick, st0f Stg_wander_pick, st10 Stg_wander_pick,
+  st11 Stg_wander_pick, st12 Stg_wander_pick, st13 Stg_wander_pick, st19 Stg_wander_pick,
+  st1a Stg_wander_pick, st1b Stg_wander_pick, st1c Stg_wander_pick.
 - 644 B: owned st0a Stg_actor_shadow_step and st0c func_80101E90; others st05 func_8010A9EC,
   st06 Stg_actor_shadow_step, st10 Stg_actor_shadow_step, st11 func_801007CC.
 - 388 B: pool-listed st0c func_801028DC, protected by the explicit family exclusion;

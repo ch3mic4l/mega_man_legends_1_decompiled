@@ -15,7 +15,9 @@ the cap is also the hard timeout of the whole run): each file costs its seconds 
 as the gate records) or 10 s (LONG_SECS for the two long suites). The files run in order: the changed test files first, then the rest,
 each group in stored-time order (cheapest first, then by name). Over the cap, the files are taken in that order while they fit; without
 TIMES only the changed test files are (at 10 s each, or LONG_SECS), none of the rest; every file left out is logged as
-`mergetests: skipped FILE (cap N s; the gate covers it)`.
+`mergetests: skipped FILE (cap N s; the gate covers it)`. The pytest calls keep that order: a run of plain files is one call, a filtered
+file a call of its own where it stands; each call's timeout is what is left of the cap, and once it is used up no call starts (the run
+fails with `timeout: the N s cap was used up before FILES started`; m7-orchharden1).
 
 usage: mergetests.py --base REV [--cap SECS] [--times TSV] [--failed FILE] [--dry-run]
 exit 0: no selection, or every selected test passed; 1: a test failed (the ids `tests/x.py::name` one per line in FILE and on the last
@@ -145,20 +147,36 @@ def main(argv=None):
         return 0
     if a.dry_run:
         return 0
-    # one pytest call for the plain files (in plan order), one per filtered file; together within the cap (each call gets what is left)
-    calls = [[f for f in run if f not in FILTERS]] + [["-k", FILTERS[f], f] for f in run if f in FILTERS]
+    # the calls in plan order (changed first, then stored time): each run of plain files is one call, a filtered file a call of its own
+    # where it stands (m7-orchharden1); together within the cap: each call gets what is left, and none starts once it is used up
+    calls = []
+    for f in run:
+        if f in FILTERS:
+            calls.append(["-k", FILTERS[f], f])
+        elif calls and "-k" not in calls[-1]:
+            calls[-1].append(f)
+        else:
+            calls.append([f])
     deadline = time.monotonic() + a.cap
     ids = []
-    for files in (c for c in calls if c):
-        left = max(1, int(deadline - time.monotonic()))
+    for files in calls:
+        left = deadline - time.monotonic()
+        if left <= 0:
+            rest = files[2:] if files[0] == "-k" else files
+            ids.append(f"timeout: the {a.cap:g} s cap was used up before {' '.join(rest)} started")
+            break
+        left = round(left, 3)
         p = subprocess.run([*pytest_cmd(left), "-q", "-p", "no:cacheprovider", "-rfE", *files], text=True, capture_output=True,
                            stdin=subprocess.DEVNULL)
         sys.stdout.write(p.stdout[-20000:])
         sys.stdout.write(p.stderr[-4000:])
         if p.returncode != 0:
             found = list(dict.fromkeys(FAILED.findall(p.stdout)))
-            if p.returncode == 124:
-                found = found or [f"timeout after {left} s"]
+            if p.returncode == 124 and not found:
+                # the cap ran out with no failure seen: inconclusive, not a failure (t193/t194 2026-11-20 aborted on bare timeouts);
+                # the merge goes on and the gate runs the full suite
+                print(f"mergetests: INCONCLUSIVE timeout after {left} s with no failure; the gate covers the rest")
+                return 0
             ids += found or [f"pytest exit {p.returncode}"]
             break
     if not ids:

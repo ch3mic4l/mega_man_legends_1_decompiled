@@ -21,3 +21,6 @@ Stg_branch_pick_weighted = 0x80103170; // type:func
 Stg_approach_player = 0x80102844; // type:func
 Stg_step_husband_area_dialogue = 0x801080B8; // type:func
 Stg_step_husband_dialogue_cue = 0x80108384; // type:func
+Stg_watch_update = 0x801179AC; // type:func
+Stg_spawn_pass = 0x8011A09C; // type:func
+Stg_spawn_pass_class21 = 0x801196C0; // type:func

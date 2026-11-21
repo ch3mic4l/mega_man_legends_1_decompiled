@@ -201,7 +201,7 @@ Picture comparison uses `redux_frame`/`frame_run` state checks: chapter selectio
 
 Targets are ordered Cardon, Lake Jyun, Clozer, then Main Gate. Area names follow the game's save-location labels (`docs/stages.md`, "Verified by playthrough"): they separate st0c (South Cardon) from st0e (Cardon Ruins), and name st0d the Boat Shop; the lake itself is st0b (Lake Jyun) and its ruins st14 (Lake Ruins). No later boss room has a sufficiently established name in that stage table to claim a boss survey here. The Ocean Tower boss is earlier than this task's scope. This survey does not cover a boss kill or the later ending.
 
-All four cards use entry 0 and candidate 0 of `stage_spawns.py`, the stage's own player-0 spawn list. Chapter 3/4/6 are valid table selections used as survey hypotheses, not canonical route recipes. Main Gate's controller explicitly distinguishes chapter 8 (`st1a:func_801009E0`). The matching overlay ELF's next symbol bounds each chapter table to 16 rows; its selected area-0 handler is:
+All four cards use entry 0 and candidate 0 of `stage_spawns.py`, the stage's own player-0 spawn list. Chapter 3/4/6 are valid table selections used as survey hypotheses, not canonical route recipes. Main Gate's controller explicitly distinguishes chapter 8 (`st1a:MainGate_step_area_00_raise_pending_chapter`). The matching overlay ELF's next symbol bounds each chapter table to 16 rows; its selected area-0 handler is:
 
 | Target | Stage / chapter | Saved position x,y,z,angle | Chapter table → area table → handler |
 | --- | --- | --- | --- |
@@ -377,7 +377,7 @@ All these probes exit normally with zero probe errors. The st14 boss and st13 ac
 
 | Stage / area / chapter | Table fact | Observed result | Reach limit |
 | --- | --- | --- | --- |
-| 26 / 0 / 9,10 | `D_8012E8DC[8..10]` share `D_8012E854`; area 0 handler is `func_801009E0`, whose story branch requires chapter 8 | Loaded, green hall and bounded walk; passive read confirms chapters 9/10; no crash or missing-function stop | No later event is established just by changing chapter |
+| 26 / 0 / 9,10 | `D_8012E8DC[8..10]` share `D_8012E854`; area 0 handler is `MainGate_step_area_00_raise_pending_chapter`, whose story branch requires chapter 8 | Loaded, green hall and bounded walk; passive read confirms chapters 9/10; no crash or missing-function stop | No later event is established just by changing chapter |
 | 26 / 0,15,16 / 11 | Chapter 11 selects `D_8012E898`, the dummy controller table | Loads (hall/empty arena/black-picture categories respectively) | Negative control, not late-story progress |
 | 26 / 15,16 / 9,10 | Active chapter table but direct arena/other saved positions | Loads; area 15 empty, area 16 black-picture category | No second-form activation established |
 | 29 / 0 / 9,10 (st1d) | `D_80114A28[9,10]` select six-area `D_801149F8`, area 0 `func_801004C4` | Interior/enemies; player HP 80→-32; passive chapter-10 load confirmed; nonzero audio tail | First area only, no full six-area traversal |

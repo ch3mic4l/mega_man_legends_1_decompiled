@@ -8,7 +8,7 @@
 #include <string.h>
 void func_80051BE4(void);
 s32 __real_Contact_move_target(u32,u32,s32,s32);
-s32 __real_func_80051F08(u32,u32,u32,s32,u32,s32);
+s32 __real_Contact_test_object(u32,u32,u32,s32,u32,s32);
 static u8 saved[PS1_RAM_SIZE], final[PS1_RAM_SIZE];
 static unsigned active, modeling, row, cursor, count;
 static u32 seed = 0x51BE4;
@@ -48,8 +48,8 @@ static s32 observe(u32 kind,u32 a,u32 b,u32 c,u32 d,u32 e,u32 f) {
 s32 Contact_move_target(u32 a,u32 b,s32 c,s32 d) {
     return active?observe(0,a,b,(u32)c,(u32)d,0,0):__real_Contact_move_target(a,b,c,d);
 }
-s32 func_80051F08(u32 a,u32 b,u32 c,s32 d,u32 e,s32 f) {
-    return active?observe(1,a,b,c,(u32)d,e,(u32)f):__real_func_80051F08(a,b,c,d,e,f);
+s32 Contact_test_object(u32 a,u32 b,u32 c,s32 d,u32 e,s32 f) {
+    return active?observe(1,a,b,c,(u32)d,e,(u32)f):__real_Contact_test_object(a,b,c,d,e,f);
 }
 static void work(u32 obj) {
     u32 a,b,c;

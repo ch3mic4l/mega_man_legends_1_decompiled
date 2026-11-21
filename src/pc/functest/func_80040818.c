@@ -5,7 +5,7 @@
  *   - the 8 bytes R+0x14..0x1B are copied to a probe point b2 on the stack and from there to b1 (two 8-byte copies, each loaded before the stores);
  *   - R+0x74 (signed byte) zero, or the halfword R+0x46 not above 0: return 0; y = the halfword R+0x16; V = the word R+0x78 (a PS1 address of six halfwords);
  *     func_80048E6C(R) (real: the ceiling over the record's point) - 0x30 - the halfword V+0xA below y: return 0;
- *   - dist = func_8004976C(R) (real: the wall probe func_800497CC in the direction its own angle rule gives, the callee chain real); dir = (the halfword R+0x56 minus
+ *   - dist = func_8004976C(R) (real: the wall probe Map_wall_probe in the direction its own angle rule gives, the callee chain real); dir = (the halfword R+0x56 minus
  *     the halfword R+0x116 + 0x200) >> 10 (arithmetic; the asm uses R+0x116 whatever the actor's class: func_8004976C leaves it out for the classes of
  *     func_8002FE74 other than 0, so the two can disagree), turn = dir & 3;
  *   - dir odd: dist -= the halfword S+0xC0; b1.z += V+4, b2.z += V+6, the step is (dist, 0); dir & 2: b1.x = b2.x = b2.x + 1 + (V+2 + dist), else b2.x - 1 + (V+0 + dist);
@@ -31,7 +31,7 @@
  * model-only control (`model_controls`): every row through the actual row runner with each of several deliberately wrong models must be rejected. Random cases (seeded):
  * half are scenes built around a wall of the direction (the two probes inside it, a bottom within the window, a ceiling that passes or fails by one), half wild (random
  * tiles, boxes and parts), every field random in its range, the angle and the 0x116 offset agreeing in 70% of the cases and not in the rest. Named paths are counted and
- * asserted. The random domain: box extents are 16..80 before the window halfwords (each -4..4) take at most 8 off, so func_8004A060 never divides by zero; positions
+ * asserted. The random domain: box extents are 16..80 before the window halfwords (each -4..4) take at most 8 off, so Map_part_slope_height never divides by zero; positions
  * within +-0x3F0. What no scene can show: none of the paths is unreachable; the `-0x7FFF` start of the wall probe needs a part to run for the dist test to fail
  * by magnitude (covered by the fixtures with a skipped part). */
 #include "functest.h"
@@ -47,7 +47,7 @@
 
 s32 func_80040818(u8 *rec);
 s32 func_80048E6C(u8 *rec);
-s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3);
+s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 s32 func_8004976C(u8 *rec);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 void func_80039A38(s32 arg0);
@@ -505,7 +505,7 @@ static void img_put(const u8 *img) {
  *   - 0xFE: the marker, 0 (the shape of type 0) when any probe ran a part (a box taken by the wall's range test or the box test, the part's flag not skipped by the class);
  *     the initial byte when none did.
  * All the other bytes are the initial ones. `sc_lit` is derived by hand from the asm of the four callees (Map_cells_around_point's corner walk, the box test func_8004E304,
- * func_8004A060's marker, the two probes) for each row's scene; e.g. row 0: the last probe is b2 = (0, -11), cx0 = 64 - 62 = 2, cz0 = 63 - 62 = 1: cell 18, then cx1 = 1:
+ * Map_part_slope_height's marker, the two probes) for each row's scene; e.g. row 0: the last probe is b2 = (0, -11), cx0 = 64 - 62 = 2, cz0 = 63 - 62 = 1: cell 18, then cx1 = 1:
  * cell 17; cell 17 is tile 2 (records 2's boxes W1 W3: x [-40, -10] and [10, 40] hold no x = 0), cell 18 is tile 1 (W0: x [-20, 20] and z [-40, -10] hold (0, -11): the
  * trimmed box [-20, 20] x [-40, -10]), a part ran: marker 0. */
 static void want_scratch(const Fx *fx, const ScLit *sl, const u8 *init, u8 *want) {

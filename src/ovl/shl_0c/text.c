@@ -19,10 +19,10 @@ void Stg_dispatch_state(StgRec *obj) {
 void func_8002F9C4(u8 *, u8 *);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 void Shl_update_player_effect_contact(StgRec *);
-extern s32 D_800D908C[];
+extern s32 Shl0c_variant_scales[]; /* per variant f0F (the player's byte +0x558): the uniform ScaleMatrix factor of the effect's matrix +0x8C */
 extern u8 D_800D9080[];
 
-/* Init handler (f08 == 0): registers the record, aims it along the player's facing scaled by D_800D908C[f0F], and seeds its position from
+/* Init handler (f08 == 0): registers the record, aims it along the player's facing scaled by Shl0c_variant_scales[f0F], and seeds its position from
  * the player's sound position f3C8 one step ahead, then steps to the next state. */
 void Shl_initialize_player_bound_effect(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -48,7 +48,7 @@ void Shl_initialize_player_bound_effect(StgRec *rec) {
     angles.vz = 0;
     angles.vy = player->rot.y & 0xFFF;
     RotMatrixYXZ(&angles, matrix);
-    direction.vz = D_800D908C[(s8)rec->f0F];
+    direction.vz = Shl0c_variant_scales[(s8)rec->f0F];
     direction.vy = direction.vz;
     direction.vx = direction.vz;
     ScaleMatrix(matrix, &direction);
@@ -90,7 +90,7 @@ s32 Shl_test_player_effect_end(void);
  * of the player work |= 3, else when Shl_test_nearby_record_bearing(rec) is nonzero that byte |= 1; then on the
  * halfword at player +0x55A: 0 does the same func_8001A050/func_80031930 pair, else it counts
  * down unless 0x7FFF, builds the matrix at +0x8C (RotMatrixYXZ of func_80039B80() and the
- * player's rot.y, ScaleMatrix by D_800D908C[f0F]), applies it to (0, 0, -0x1000) for f44/f46/f48
+ * player's rot.y, ScaleMatrix by Shl0c_variant_scales[f0F]), applies it to (0, 0, -0x1000) for f44/f46/f48
  * = (5 * result) >> 1 per axis, sets fix = (the player's f3C8 position << 16) + (f44/f46/f48 << 10) and pos = the
  * upper halves of fix (also stored at +0xAC..+0xB0), copies fix/pos to fix2/pos2 and calls Shl_update_player_effect_contact(rec). */
 /* Follows the player aim and the player's f3C8 position each frame.
@@ -135,7 +135,7 @@ void Shl_update_player_bound_effect(StgRec *rec) {
             angles.vz = 0;
             angles.vy = (u16)((PL_WORK *)D_800B51B0)->rot.y & 0xFFF;
             RotMatrixYXZ(&angles, matrix);
-            work_vec.vz = D_800D908C[(s8)rec->f0F];
+            work_vec.vz = Shl0c_variant_scales[(s8)rec->f0F];
             work_vec.vy = work_vec.vz;
             work_vec.vx = work_vec.vz;
             ScaleMatrix(matrix, &work_vec);

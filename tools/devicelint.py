@@ -2699,18 +2699,65 @@ class _Flow:
 _UNEVALUATED = re.compile(r"\b(?:sizeof|_Alignof|__alignof__|__alignof|typeof|__typeof__|__typeof)\b")
 
 
-def _unevaluated_spans(body):
+_PREFIX_OP = re.compile(r"\s*(?:\+\+|--|[*&+\-!~])")
+_OPERAND_ATOM = re.compile(r"\s*(?:[A-Za-z_]\w*|\d[\w.]*|L?\"(?:\\.|[^\"\\])*\"|L?'(?:\\.|[^'\\])*')")
+_POSTFIX_MEMBER = re.compile(r"\s*(?:\.|->)\s*[A-Za-z_]\w*")
+_POSTFIX_STEP = re.compile(r"\s*(?:\+\+|--)")
+
+
+def _unary_operand_end(body, k):
+    """The end of the unary expression an unparenthesized `sizeof` takes at body[k] (C99 6.5.3: prefix operators, nested
+    `sizeof`/`_Alignof`, then a primary expression with its postfix operators `[...]`, `(...)`, `.m`, `->m`, `++`, `--`), or None
+    when the text there is not one the scan can bound (m7-lintharden1, checkhard3 r1 review 2: `sizeof lo + X(v)` ends at `lo`)."""
+    i = k
+    while True:
+        m = _UNEVALUATED.match(body, i + len(body[i:]) - len(body[i:].lstrip()))
+        if m:
+            i = m.end()
+            continue
+        m = _PREFIX_OP.match(body, i)
+        if m:
+            i = m.end()
+            continue
+        break
+    j = i + len(body[i:]) - len(body[i:].lstrip())
+    if j < len(body) and body[j] == "(":
+        i = _match_close(body, j)
+    else:
+        m = _OPERAND_ATOM.match(body, i)
+        if not m or _UNEVALUATED.fullmatch(m.group(0).strip()):
+            return None
+        i = m.end()
+    while True:
+        j = i + len(body[i:]) - len(body[i:].lstrip())
+        if j < len(body) and body[j] in "[(":
+            i = _match_close(body, j)
+            continue
+        m = _POSTFIX_MEMBER.match(body, i) or _POSTFIX_STEP.match(body, i)
+        if m:
+            i = m.end()
+            continue
+        return i
+
+
+def _unevaluated_spans(body, uncertain=None):
     """[(start, end)] of the operands of `sizeof`, `_Alignof` and `typeof` in `body`: they are never evaluated, so a store, an address
     taken or an initializer macro there sets nothing (m7-checkhard3, checkhard1 r1 review 2) and a use there reads nothing. A
-    parenthesized operand ends at its `)`; an operand without parentheses is taken to the end of its statement (a wider span only
-    credits fewer sets)."""
+    parenthesized operand ends at its `)`; an operand without parentheses is the unary expression after the keyword (m7-lintharden1,
+    checkhard3 r1 review 2: never the rest of the statement, whose reads are evaluated). Where the scan cannot bound that operand, the
+    span to the statement's end goes to the list `uncertain` instead (when given): it withholds credit for sets, but reads there are
+    still checked."""
     out = []
     for m in _UNEVALUATED.finditer(body):
         k = re.compile(r"\s*").match(body, m.end()).end()
-        if k < len(body) and body[k] == "(":
+        if k < len(body) and body[k] == "(" and m.group(0) != "sizeof":
             out.append((m.start(), _match_close(body, k)))
-        else:
-            out.append((m.start(), _split_stmt_end(body, k)))
+            continue
+        end = _unary_operand_end(body, k)       # `sizeof (a)[i]` takes the postfix operators too
+        if end is not None:
+            out.append((m.start(), end))
+        elif uncertain is not None:
+            uncertain.append((m.start(), _split_stmt_end(body, k)))
     return out
 
 
@@ -2739,8 +2786,9 @@ def _unset_uses(body, lc, init_sets, decl=None):
     if lc.init or "static" in (lc.quals or "").split():
         return []
     flow = _Flow(body)
-    unevaluated = _unevaluated_spans(body)
-    init_sets = [x for x in init_sets if not _in_spans(x[0], unevaluated)]
+    uncertain = []
+    unevaluated = _unevaluated_spans(body, uncertain)
+    init_sets = [x for x in init_sets if not _in_spans(x[0], unevaluated + uncertain)]
     for at, eff, lv in init_sets:
         if lv == lc.name:
             whole_sets.append((at, eff))
@@ -2791,11 +2839,15 @@ def _unset_uses(body, lc, init_sets, decl=None):
         if amp and addr is None:
             out.append((m.start(), text, "follows an `&` after a parenthesis (a cast or a binary AND), which the split rule cannot classify"))
             continue
+        unbounded = _in_spans(m.start(), uncertain)    # maybe unevaluated (an operand the scan cannot bound): no set credited
         if addr or (lc.is_arr and not part and not amp and not re.match(r"\s*(?:=(?!=)|" + _RMW + ")", rest)):
-            (part_sets.setdefault(part, []) if part else whole_sets).append((m.start(), m.start()))
+            if not unbounded:
+                (part_sets.setdefault(part, []) if part else whole_sets).append((m.start(), m.start()))
             continue
         rmw = re.match(r"\s*" + _RMW, rest) or before.endswith(("++", "--"))
         store = not rmw and re.match(r"\s*=(?!=)", rest)
+        if store and unbounded:
+            continue
         if store:
             end = _split_stmt_end(body, m.end())
             (part_sets.setdefault(part, []) if part else whole_sets).append((m.start(), end))
@@ -2860,72 +2912,45 @@ RULED_CAST_MACROS = frozenset({p + n for p in ("PS1_", "STG_") for n in FIELD_MA
 
 
 @functools.lru_cache(maxsize=64)
-def _header_macro_defs(raw, include_dir, mode, start_line):
-    """{name: (header, replacement text)} of the macros from the repo's headers (under `include_dir`) active where line `start_line`
-    of the C file `raw` begins, preprocessed with fakematch's PS1 or PC command (`mode`); a name the file itself defines or undefines
-    last is left out (the file's own macros are scanned apart). None when the file does not preprocess."""
+@functools.lru_cache(maxsize=64)
+def _macro_timeline(raw, include_dir, mode):
+    """{name: [(line, origin, replacement)]} of every `#define` and `#undef` the PS1 or the PC preprocessor (fakematch's command,
+    `mode`) takes in the C file `raw`, in order (m7-lintharden1, checkhard3 r1 review 1 and 4: the preprocessor evaluates the
+    conditionals, so each view holds only the definitions its branches take). `line` is the line of the C file from which the
+    directive is in force (a header's directives: the line of its `#include`); `origin` is the header's path (`include/split.h`)
+    for a header under `include_dir`, `<stdin>` for the file's own and "" for any other (system, built-in); `replacement` is the
+    replacement text, None for an `#undef`. None when the file does not preprocess."""
     r = subprocess.run([*fakematch._cpp_cmd(include_dir, mode), "-dD", "-E", "-"], input=raw, capture_output=True, text=True)
     if r.returncode != 0:
         return None
     root = os.path.abspath(include_dir)
-    out, cur, line = {}, "<stdin>", 1
+    out, cur, line, at = {}, "<stdin>", 1, 0
     for row in r.stdout.split("\n"):
         mk = re.match(r'# (\d+) "((?:[^"\\]|\\.)*)"', row)
         if mk:
             line, cur = int(mk.group(1)), mk.group(2)
             continue
-        if cur == "<stdin>" and line >= start_line:
-            break
+        if cur == "<stdin>":
+            at = line
         m = re.match(r"#define (\w+)(?:\([^)]*\))? ?(.*)$", row)
         u = None if m else re.match(r"#undef (\w+)", row)
-        here = os.path.abspath(cur)
-        if m:
-            if cur != "<stdin>" and here.startswith(root + os.sep):
-                out[m.group(1)] = (os.path.relpath(here, os.path.dirname(root)), m.group(2))
-            else:
-                out.pop(m.group(1), None)
-        elif u:
-            out.pop(u.group(1), None)
+        if m or u:
+            here = os.path.abspath(cur)
+            origin = ("<stdin>" if cur == "<stdin>" else
+                      os.path.relpath(here, os.path.dirname(root)) if here.startswith(root + os.sep) else "")
+            out.setdefault((m or u).group(1), []).append((at, origin, m.group(2) if m else None))
         line += 1
     return out
 
 
-def header_cast_macros(fn, body, skip, include_dir):
-    """[(pos, name, header, what)] of the header macros a ps1-split body uses (directly, or through another header macro it names)
-    whose replacement list holds a hand cast of SPLIT_CASTS on the PS1 or the PC side (m7-checkhard3, the checkhard1 question:
-    `*(u32 *)&(x)` in a non-registered header macro reaches the body as a hand cast). Only the macros the body uses are read, never a
-    header wholesale; `skip` (the registered split macros, the ruled named macros RULED_CAST_MACROS, the names the file defines or
-    redefines itself) are not followed. A file that does not
-    preprocess is one finding (the scan refuses what it cannot read)."""
-    out, seen = [], set()
-    start = fn.src.line(fn.lo)
-    for mode in ("ps1", "pc"):
-        defs = _header_macro_defs(fn.src.raw, include_dir or DEFAULT_INCLUDE, mode, start)
-        if defs is None:
-            return [(0, fn.name, "", f"the file does not preprocess for the header macro scan ({mode})")]
-
-        def cast_of(name, trail):
-            if name in trail or name in skip or name not in defs:
-                return None
-            header, repl = defs[name]
-            for rx, what in SPLIT_CASTS:
-                if rx.search(repl):
-                    return header, what
-            for ident in set(re.findall(r"[A-Za-z_]\w*", repl)):
-                hit = cast_of(ident, trail | {name})
-                if hit:
-                    return hit
-            return None
-
-        for m in re.finditer(r"(?<![\w.])[A-Za-z_]\w*", body):
-            name = m.group(0)
-            if name in seen:
-                continue
-            hit = cast_of(name, frozenset())
-            if hit:
-                seen.add(name)
-                out.append((m.start(), name, hit[0], hit[1] + ("" if mode == "ps1" else " (PC side)")))
-    return out
+def _active(timeline, name, line):
+    """(origin, replacement) of the definition of `name` in force at `line` of the C file, or None (never defined, or #undef'd)."""
+    last = None
+    for at, origin, repl in timeline.get(name, ()):
+        if at >= line:
+            break
+        last = (origin, repl) if repl is not None else None
+    return last
 
 
 def split_hits(fn, macros, with_ub=True, inits=frozenset()):
@@ -2942,58 +2967,67 @@ def split_hits(fn, macros, with_ub=True, inits=frozenset()):
         for m in rx.finditer(body):
             out.append((fn.src.line(fn.lo + m.start()), re.sub(r"\s+", " ", m.group(0)),
                         f"holds a hand cast, {what}: the cast belongs in a split macro's PS1 branch"))
-    # a hand cast inside a macro the C file defines itself reaches the body through the call (m7-checkhard1: the cast scan reads
-    # the body as written, so the macro's replacement list is scanned too, through the file's other macros it names)
-    # Only the definitions active where the function starts count (m7-checkhard3, checkhard1 r1 review 3): a `#define` after the
-    # function, or one an `#undef` before it dropped, is no macro of this body; a registered split name the file defines or undefines
-    # itself before the function is no longer the registered macro (its exemption is refused, and it is no split call).
-    local, touched = {}, set()
-    start = fn.src.line(fn.lo)
-    for dline, kind, mname, toks in fakematch.macro_directives(fn.src.raw):
-        if dline >= start:
-            break
-        if mname in macros:
-            touched.add(mname)
-        if kind == "define":
-            local[mname] = [" ".join(toks)]
-        else:
-            local.pop(mname, None)
-    for m in re.finditer(r"(?<![\w.])[A-Za-z_]\w*", body):
-        if m.group(0) in touched:
-            out.append((fn.src.line(fn.lo + m.start()), m.group(0),
-                        f"the file redefines the registered split macro {m.group(0)} (or #undefs it) before this function: the "
-                        "definition active here is not the registered one, so it is no split macro"))
-    macros = {k: v for k, v in macros.items() if k not in touched} if isinstance(macros, dict) else set(macros) - touched
+    # A macro the body uses is read as the preprocessor sees it at that use, in each view (m7-lintharden1, checkhard3 r1 review 1
+    # and 4; it was the file's textual directives before the function start, m7-checkhard1/3): the definition in force at the use's
+    # line, the conditionals evaluated by the PS1 and the PC preprocessor, a `#define` / `#undef` inside the body included. The
+    # names in its replacement list are followed in the same way at the same line (a rescan happens at the call), across the file
+    # and its headers. A registered split name is a split macro at a use only when the definition in force there is its registered
+    # header's in both views (a view with no directive of the name at all, a text without its header, keeps the name rule); a
+    # file's own definition or `#undef` of it, or another header's, refuses the exemption (and it is no split call). Another
+    # macro whose expansion holds a hand cast of SPLIT_CASTS is a finding, unless it is a ruled named macro (RULED_CAST_MACROS).
+    include_dir = getattr(fn.src, "include_dir", None) or DEFAULT_INCLUDE
+    idents = [(m.start(), m.group(0), fn.src.line(fn.lo + m.start())) for m in re.finditer(r"(?<![\w.])[A-Za-z_]\w*", body)]
+    not_split, cast_seen = set(), set()
+    for mode in ("ps1", "pc"):
+        tl = _macro_timeline(fn.src.raw, include_dir, mode)
+        if tl is None:
+            out.append((fn.src.line(fn.lo), fn.name, f"the file does not preprocess for the macro scan ({mode})"))
+            not_split |= {pos for pos, name, _ in idents if name in macros}
+            continue
 
-    def local_cast(mname, seen):
-        if mname in seen or mname not in local or mname in macros:
-            return None
-        seen.add(mname)
-        for repl in local[mname]:
+        def registered(name, line):
+            if name not in tl:
+                return True     # no directive of the name in this view (a snippet without its header): the name rule stands
+            d = _active(tl, name, line)
+            home = macros.get(name) if isinstance(macros, dict) else None
+            return d is not None and d[0] not in ("", "<stdin>") and (home is None or d[0] == home)
+
+        def cast_of(name, line, trail):
+            """(origin of the macro whose replacement holds the cast, its name, what) or None."""
+            if name in trail or name in RULED_CAST_MACROS or (name in macros and registered(name, line)):
+                return None
+            d = _active(tl, name, line)
+            if d is None or not d[0]:
+                return None
             for rx, what in SPLIT_CASTS:
-                if rx.search(repl):
-                    return what
-            for ident in re.findall(r"[A-Za-z_]\w*", repl):
-                hit = local_cast(ident, seen)
+                if rx.search(d[1]):
+                    return d[0], name, what
+            for ident in dict.fromkeys(re.findall(r"[A-Za-z_]\w*", d[1])):
+                hit = cast_of(ident, line, trail | {name})
                 if hit:
                     return hit
-        return None
+            return None
 
-    for m in re.finditer(r"(?<![\w.])[A-Za-z_]\w*", body):
-        what = local.get(m.group(0)) and local_cast(m.group(0), set())
-        if what:
-            out.append((fn.src.line(fn.lo + m.start()), m.group(0),
-                        f"uses the file's own macro `{m.group(0)}`, whose replacement list holds a hand cast, {what}: "
-                        "the cast belongs in a split macro's PS1 branch"))
-    for pos, mname, header, what in header_cast_macros(fn, body, frozenset(macros) | touched | frozenset(local) | RULED_CAST_MACROS,
-                                                        getattr(fn.src, "include_dir", None)):
-        if not header:
-            out.append((fn.src.line(fn.lo), mname, what))
-            continue
-        out.append((fn.src.line(fn.lo + pos), mname,
-                    f"uses the header macro `{mname}` ({header}), whose replacement list holds a hand cast, {what}: the cast belongs in a "
-                    "registered split macro's PS1 branch"))
-    calls = [m for m in re.finditer(r"(?<![\w.])([A-Z][A-Z0-9_]*)\s*\(", body) if m.group(1) in macros]
+        for pos, name, line in idents:
+            if name in macros and not registered(name, line) and pos not in not_split:
+                not_split.add(pos)
+                out.append((line, name, f"the file redefines the registered split macro {name} (or #undefs it) before this use: the "
+                            "definition active here is not the registered one, so it is no split macro"))
+            hit = cast_of(name, line, frozenset())
+            if not hit or (pos, name) in cast_seen:
+                continue
+            cast_seen.add((pos, name))
+            origin, inner, what = hit
+            side = "" if mode == "ps1" else " (PC side)"
+            top = _active(tl, name, line)[0]
+            via = "" if inner == name else f" (through `{inner}`" + ("" if origin == "<stdin>" else f", {origin}") + ")"
+            if top == "<stdin>":
+                out.append((line, name, f"uses the file's own macro `{name}`, whose replacement list holds a hand cast{via}, {what}{side}: "
+                            "the cast belongs in a split macro's PS1 branch"))
+            else:
+                out.append((line, name, f"uses the header macro `{name}` ({top}), whose replacement list holds a hand cast{via}, {what}{side}: "
+                            "the cast belongs in a registered split macro's PS1 branch"))
+    calls = [m for m in re.finditer(r"(?<![\w.])([A-Z][A-Z0-9_]*)\s*\(", body) if m.group(1) in macros and m.start() not in not_split]
     init_sets = []                                  # (pos of a destination argument, end of the call, lvalue) of each setting macro call
     for m in calls:
         if m.group(1) in inits:
@@ -3009,7 +3043,7 @@ def split_hits(fn, macros, with_ub=True, inits=frozenset()):
             for a, st in list(zip(args, starts))[:n]:
                 if a:
                     init_sets.append((st, end, _norm_parts(a)))
-        elif m.group(1) in PART_SETTERS and m.group(1) in macros and m.group(1) not in inits:
+        elif m.group(1) in PART_SETTERS and m.group(1) in macros and m.start() not in not_split and m.group(1) not in inits:
             args = _macro_args(body, m.end() - 1)
             if args and args[0]:
                 st = _macro_arg_starts(body, m.end() - 1)[0]
