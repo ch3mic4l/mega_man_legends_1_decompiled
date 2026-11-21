@@ -425,7 +425,7 @@ void func_80111DC0(StgRec *r) {
 
 s32 func_80031DCC(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 
-/* The sub-record at 0x4E0 of the actors Stg_cue_children_and_wait and func_8011243C step (PS1-layout: only the fields seen): a flag halfword, a frame countdown, a halfword set
+/* The sub-record at 0x4E0 of the actors Stg_cue_children_and_wait and Stg_cue_children_then_midpoint step (PS1-layout: only the fields seen): a flag halfword, a frame countdown, a halfword set
  * at the end, and the addresses of two linked objects (StgRec) and a halfword after them. */
 typedef struct {
     u16 f00;        /* 0x00 */
@@ -543,8 +543,9 @@ count_down:
     }
 }
 
-/* Same sequence as Stg_cue_children_and_wait (states 0 to 3 identical). Only the end of state 4 differs: when the count runs out it sets f09 = 0xA, f0D = 8 without the proximity test, clears the state halfword, sub f06 = 0x3C, sub f3C = 0x78, sub f00 |= 4. */
-void func_8011243C(StgRec *r) {
+/* Entry 12 of the two-child actor's f09 table: the sequence of Stg_cue_children_and_wait (cue both children, wait for
+ * their flags), ending instead in f09 0xA (Stg_turn_to_box_midpoint) with f0D 8. Also in st00. */
+void Stg_cue_children_then_midpoint(StgRec *r) {
     StgSeqDoor *seq;
     PL_WORK *pl;
 

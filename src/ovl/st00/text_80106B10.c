@@ -1948,9 +1948,9 @@ void Stg_cue_children_and_wait(StgRec *obj) {
     }
 }
 
-/* The twin of Stg_cue_children_and_wait with the same four countdown phases (the walk-up, the wait for the two child records, the countdown): the differences are the
- * last phase, which sets the record state 0xA with f0D = 8, the halfwords +6 = 0x3C and +0x3C = 0x78 and group flag 4, without asking the distance. */
-void func_80109F6C(StgRec *obj) {
+/* Entry 12 of the two-child actor's f09 table: the sequence of Stg_cue_children_and_wait (cue both children, wait for
+ * their flags), ending instead in f09 0xA (Stg_turn_to_box_midpoint) with f0D 8. Also in st09. */
+void Stg_cue_children_then_midpoint(StgRec *obj) {
     u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 t;
