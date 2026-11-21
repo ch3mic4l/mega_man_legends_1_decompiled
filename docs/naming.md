@@ -3251,3 +3251,10 @@ add rows of the table above here.
 | `main 0x800198C0` | `Music_set_stage04_sequences` (was `func_800198C0`) | func | Linked `D_800823A0[0x04]` calls this hook and `D_80082320[0x04]` points to `0x80082220`. The hook writes entries 0–5 of the sequence table that `Music_start_area_sequence` indexes by entry point. |
 | `main 0x8001997C` | `Music_set_stage0A_sequence` (was `func_8001997C`) | func | Linked `D_800823A0[0x0A]` calls this hook and `D_80082320[0x0A]` points to `0x80082274`. The hook writes entry 0 of the sequence table that `Music_start_area_sequence` indexes by entry point. |
 | `main 0x800199A4` | `Music_set_stage0C_sequence` (was `func_800199A4`) | func | Linked `D_800823A0[0x0C]` calls this hook and `D_80082320[0x0C]` points to `0x80082278`. The hook writes entry 0 of the sequence table that `Music_start_area_sequence` indexes by entry point. |
+
+### Homing projectile collision and effect (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x80043E78` | `Projectile_queue_homing_contact` (was `func_80043E78`) | func | Called at the end of both linked homing handlers in `D_8008A0D8`. Passes the current and previous position, the probe radius and the player's slot-1 hit value to `func_8003430C`. |
+| `main 0x80043E00` | `Projectile_spawn_homing_end_effect` (was `func_80043E00`) | func | `func_80043A8C` calls this when the hit result or stop flag ends the homing shot. It allocates a 0x48-byte effect slot, stores kind 0x82 and copies the projectile's position. |

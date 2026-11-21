@@ -559,12 +559,12 @@ extern u8 D_80097DCC[], D_80097DD4[];
 extern u32 D_80097DAC[];
 extern u8 D_80097DA0[];
 void func_80043DF8(u8 *rec, MATRIX *m);
-void func_80043E78(u8 *);
+void Projectile_queue_homing_contact(u8 *);
 
 /* Initialises a 0x2E-code (textured quad) effect record, PS1-layout (byte offsets): flag bits |= 0x2A / 0x20, the unit vector (0, 0, -0x1000) turned by the yaw
  * (func_80039B80, the record's +0x64 & 0xFFF) scaled by D_80097DD4[player +0x4FE] / 16 into the velocity +0x44..+0x48, the colour words +0x88 / +0x8C
  * (+0x88 then replaced by D_80097DAC[player +0x4FC]), the position +0x14 (halfwords of +0x1C..+0x26) and its copies, the frame (+0x1A / +0x32 = 0x6208 when +0xA
- * is set, else 0x4208), then func_80043E78 and the sound 0x9A at +0x14. The copy of the 8-byte vector `sv` to +0xA4 takes the stack residue of its pad
+ * is set, else 0x4208), then Projectile_queue_homing_contact and the sound 0x9A at +0x14. The copy of the 8-byte vector `sv` to +0xA4 takes the stack residue of its pad
  * halfword to +0xAA (as the original does). */
 void func_800437F8(u8 *rec) {
     SVECTOR sv;
@@ -633,12 +633,12 @@ void func_800437F8(u8 *rec) {
         Nearobj_mask_clear(*(s8 *)(rec + 0xD));
         rec[3] = 0;
     }
-    func_80043E78(rec);
+    Projectile_queue_homing_contact(rec);
     func_8001A050(0x9A, (StgPos *)(rec + 0x14));
 }
 
 extern s8 D_800B56AE[]; /* not $gp in the asm: size over 32 or unsized */
-void func_80043E00(u8 *rec, s32 flag);
+void Projectile_spawn_homing_end_effect(u8 *rec, s32 flag);
 
 /* Step 1 of D_8008A0D8. Retires on collision or when the frame limit expires.
  * Steers toward the tracked target with func_80033F04, integrates the velocity into the
@@ -653,9 +653,9 @@ void func_80043A8C(u8 *rec) {
     r = func_80037694(rec, 0);
     if (r != 0 || *(s16 *)(rec + 0x7C) != 0) {
         if (r == 0x7FFF) {
-            func_80043E00(rec, 0);
+            Projectile_spawn_homing_end_effect(rec, 0);
         } else {
-            func_80043E00(rec, 1);
+            Projectile_spawn_homing_end_effect(rec, 1);
         }
         func_80031930(rec);
         if (rec[3] >= 0x80) {
@@ -671,6 +671,8 @@ void func_80043A8C(u8 *rec) {
                 d.vx = *(s16 *)(rec + 0xBC) - *(s16 *)(rec + 0x14);
                 d.vy = *(s16 *)(rec + 0xBE) - *(s16 *)(rec + 0x16);
                 d.vz = *(s16 *)(rec + 0xC0) - *(s16 *)(rec + 0x18);
+                /* NEEDED: caching the component rereads changes vx by 17 lines
+                 * (876 -> 864 B), vy by 27 lines (876 -> 864 B) and vz by 27 lines. */
                 if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) {
                     d.vx >>= 2;
                     d.vy >>= 2;
@@ -710,7 +712,7 @@ void func_80043A8C(u8 *rec) {
         }
         return;
     }
-    func_80043E78(rec);
+    Projectile_queue_homing_contact(rec);
 }
 
 /* Empty body: takes (rec, m) and does nothing. */
@@ -720,7 +722,7 @@ void func_80043DF8(u8 *rec, MATRIX *m) {
 /* Starts the kind-0x82 effect in a 0x48-byte slot at the homing
  * projectile's position when it hits or receives a stop flag.
  * The caller selects variant 0 for hit result 0x7FFF, or 1 otherwise. */
-void func_80043E00(u8 *projectile, s32 variant) {
+void Projectile_spawn_homing_end_effect(u8 *projectile, s32 variant) {
     u8 *effect = func_80031618();
 
     if (effect != 0) {
@@ -738,7 +740,7 @@ void func_80043E00(u8 *projectile, s32 variant) {
 /* Queues contact between the homing projectile's current and
  * previous position. Uses the player's slot-1 hit value and selects
  * contact flags 0x4000 or 0x6000 from projectile byte +0x0C. */
-void func_80043E78(u8 *projectile) {
+void Projectile_queue_homing_contact(u8 *projectile) {
     /* PS1-layout: projectile radius at +0x98. */
     s32 radius = *(u16 *)(projectile + 0x98);
     s32 hit_value = func_800375D4(D_800B51B0, 1);
