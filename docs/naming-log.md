@@ -7725,3 +7725,5 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 ### `game_8001F23C.c`
 
 - `D_80089200` → `Stage_player_headwear_sound_ids` (4 B, data). The linked halfwords are 0x1C and 0x1B. func_8001F5E4 indexes them by Player_work +0x16A and queues a changed ID. The second debug menu selector func_80063334 writes that byte from the HELMET and HAIR rows at 0x8008DCF4.
+- `D_80089204` → `Stage_player_mode_sound_ids` (4 B, data). The linked halfwords are 0x1F and 0x20. func_8001F5E4 indexes the pair by the signed Player_work +0x16B byte shifted right by one. The setting handler func_8005F9E8 toggles that byte’s bit 1.
+- `D_80089208` → `Stage_player_slot_sound_ids` (28 B, data). The linked table holds 14 halfword sound IDs. func_8001F5E4 selects by the player slot at +0x172 when it is at least 2; func_80062CF0 stores the selected slot from the corresponding 14-row menu.

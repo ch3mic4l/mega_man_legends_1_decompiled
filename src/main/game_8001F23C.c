@@ -191,7 +191,7 @@ void func_8001F580(s16 sound_id, s32 free_entry_pools, s32 remember_entry) {
 
 extern s8 D_800B531A[], D_800B5322[]; /* Player_work bytes (outside the gp window: []) */
 extern u8 D_800B531B[];
-extern s16 Stage_player_headwear_sound_ids[], D_80089204[], D_80089208[]; /* sound ids by a Player_work setting */
+extern s16 Stage_player_headwear_sound_ids[], Stage_player_mode_sound_ids[], Stage_player_slot_sound_ids[]; /* sound ids by a Player_work setting */
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the three ids last requested are Game_work fields (StepWork.sound_last, +0x70/+0x72/+0x74), not
  * objects of their own: cc1 keeps the address of the first in a register (lui/addiu, its load and the store through it) and reaches the
@@ -207,13 +207,13 @@ void func_8001F5E4(void) {
         D_800C1B10.sound_last[0] = id;
         Cd_enqueue_6(id);
     }
-    id = D_80089204[(s8)D_800B531B[0] >> 1]; /* the setting is a signed byte read as u8 (without the (s8): 11 differing lines, 224 -> 216 B) */
+    id = Stage_player_mode_sound_ids[(s8)D_800B531B[0] >> 1]; /* the setting is a signed byte read as u8 (without the (s8): 11 differing lines, 224 -> 216 B) */
     if (D_800C1B10.sound_last[1] != id) {
         D_800C1B10.sound_last[1] = id;
         Cd_enqueue_6(id);
     }
     if (D_800B5322[0] >= 2) {
-        id = D_80089208[D_800B5322[0]];
+        id = Stage_player_slot_sound_ids[D_800B5322[0]];
         if (D_800C1B10.sound_last[2] != id) {
             D_800C1B10.sound_last[2] = id;
             Cd_enqueue_6(id);
