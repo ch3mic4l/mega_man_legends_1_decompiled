@@ -616,7 +616,7 @@ void func_8011B52C(StgRec *arg0);
 void func_8011B8F0(StgRec *arg0);
 void func_8011C9B0(StgRec *);
 s32 func_8011D0E8(StgRec *, s32, s32);
-void Stg_step_downtown_burst_fire(StgRec *arg0);
+void func_8011BCF4(StgRec *arg0);
 void func_8011CC64(StgRec *);
 void func_8011BF0C(StgRec *arg0);
 extern u32 D_80131A5C[];
