@@ -589,10 +589,11 @@ extern u8 D_8010E89C[];
 extern u8 D_8010E8C0[];
 extern u8 D_8010E8CC[];
 
-/* f00 |= 2, func_8002F9C4(rec, 0). If D_800C4C49 == 0x48: D_80113EA4 = address of D_8010E87C, D_80113EA8 = address of D_8010E89C; otherwise D_8010E8C0 and D_8010E8CC. f158 = 0x02000200, the word at +0x15C = 0x42100200, f08++. */
-void func_80108AEC(StgRec *obj) {
-    obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, NULL);
+/* Initializes the actor model and selects the two vertex cue lists.
+ * Scene 0x48 uses its own list pair. Other scenes use the default pair. */
+void Flutter_init_actor_vertex_cues(StgRec *actor) {
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, NULL);
     if (D_800C4C49 == 0x48) {
         D_80113EA4 = PS1_A(D_8010E87C);
         D_80113EA8 = PS1_A(D_8010E89C);
@@ -600,9 +601,9 @@ void func_80108AEC(StgRec *obj) {
         D_80113EA4 = PS1_A(D_8010E8C0);
         D_80113EA8 = PS1_A(D_8010E8CC);
     }
-    obj->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-    obj->f08 += 1;
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    actor->f08 += 1;
 }
 
 /* The copy of st18 Stg_start_animation_10: animation 0x10 once at state 0.
@@ -651,10 +652,10 @@ void func_80108CCC(StgRec *obj) {
     func_801089A4(obj);
 }
 
-/* If f08 == 0: func_80108AEC(rec). Then func_80108CCC(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */
+/* If f08 == 0: Flutter_init_actor_vertex_cues(rec). Then func_80108CCC(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */
 void func_80108D3C(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80108AEC((StgRec *)h);
+        Flutter_init_actor_vertex_cues((StgRec *)h);
     }
     func_80108CCC((StgRec *)h);
     func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);

@@ -5081,3 +5081,4 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st1b 0x80109228` | `Flutter_step_talk_actor_turn` | func | Behaviour (m7-stgsingle10 r1). D_8010E92C[1]; flag mask 0x200000 selects animation 9. |
 | `st1b 0x801092C8` | `Flutter_step_talk_actor_anim_09` | func | Behaviour (m7-stgsingle10 r1). D_8010E92C[2]; entered by step 1 after selecting clip 9. |
 | `st1b 0x80109358` | `Flutter_restore_talk_actor_heading` | func | Behaviour (m7-stgsingle10 r1). D_8010E92C[3]; restores the heading and clip captured by Flutter_begin_actor_talk_turn. |
+| `st1b 0x80108AEC` | `Flutter_init_actor_vertex_cues` | func | Behaviour (m7-stgsingle10 r1). Called by func_80108D3C, the callback at 0x8010C5FC. Its table cursors feed Stg_apply_slot5_vertex_pair_10 and _12 through func_801089A4. |

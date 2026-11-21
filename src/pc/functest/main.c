@@ -14,7 +14,7 @@ void functest_main_Moji_cmd_A5_aim_camera(void);
 void functest_main_func_80063BA8(void);
 void functest_main_func_80063BC8(void);
 void functest_st1a_MainGate_step_object_kind_5a(void);
-void functest_st1b_func_80108AEC(void);
+void functest_st1b_Flutter_init_actor_vertex_cues(void);
 void functest_st1b_Flutter_init_talk_actor(void);
 void functest_st1b_func_8010706C(void);
 void functest_st1b_Stg_leash_obj_init(void);
@@ -84,7 +84,7 @@ static const struct {
 
     {"st1a_MainGate_step_object_kind_5a", functest_st1a_MainGate_step_object_kind_5a},
 
-    {"st1b_func_80108AEC", functest_st1b_func_80108AEC},
+    {"st1b_Flutter_init_actor_vertex_cues", functest_st1b_Flutter_init_actor_vertex_cues},
     {"st1b_Flutter_init_talk_actor", functest_st1b_Flutter_init_talk_actor},
     {"st1b_func_8010706C", functest_st1b_func_8010706C},
     {"st1b_Stg_leash_obj_init", functest_st1b_Stg_leash_obj_init},
