@@ -236,7 +236,7 @@ extern u16 D_800C0F96[]; /* a row of Game_work: set from the player's halfword +
 void func_80048A9C(u8 *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u16 *p;
-    u8 t;
+    u32 t;
 
     D_800C0F96[0] = 0;
     switch (rec[0xA]) {  /* PS1-layout: the record's step +0xA */
@@ -247,6 +247,7 @@ void func_80048A9C(u8 *rec) {
         /* fallthrough */
     case 1:
         p = D_800C0F96;
+        /* Caching pl->f124 across the switch cases changes 13 linked lines (328 -> 324 B). */
         *p = pl->f124;
         if (*(s32 *)(rec + 0x10) < 0x25) {  /* PS1-layout: the frame counter */
             return;
@@ -7146,8 +7147,8 @@ extern u8 D_80097FEC[];
  * weapon rows) say whether the slot holds anything: row[0] == 0 gives the template at D_80097FEC, a zero halfword at row[picked byte] the one at D_80097FE4, otherwise the one at D_80097FDC, whose seventh byte (D_80097FE2) is first
  * set from D_8008D029[picked byte]. Returns 1. What the three templates say as text was not read, so the opcode name stays unknown (`func_` kept; naming rows in docs/naming.md). */
 s32 func_8005851C(MojiSlot *slot) {
-    u8 bank = D_800989D4;
-    u8 entry = PS1_P(u8, slot->w6C)[1];
+    u32 bank = D_800989D4;
+    u32 entry = PS1_P(u8, slot->w6C)[1];
     u32 row = PS1_A(D_8008D8EC) + bank * 40 + entry * 8; /* PS1-layout: the row of the table, 4 halfwords per entry, 5 entries per bank; an address, since the picked byte below is a signed displacement */
     s8 *pick;
     u8 *src;
@@ -7181,12 +7182,14 @@ s32 func_8005851C(MojiSlot *slot) {
  * bit 0x20000 of D_80098A58, label 4 sets it. It stores the label in the halfword +0xC2, jumps to it (the table at +0x44) and
  * returns 1. What the rows hold in the game's terms was not read, so no name. Locals: bank, entry, row, pick, next. */
 s32 func_8005861C(MojiSlot *slot) {
-    u8 bank;
-    u8 entry;
+    u32 bank;
+    u32 entry;
     u32 row;
     s8 *pick;
-    u8 next;
+    u32 next;
+    s32 label_table;
 
+    /* Caching slot->w6C changes 33 linked lines (292 -> 268 B). */
     slot->stack2[slot->hC0++] = slot->w6C + 5;
     bank = D_800989D4;
     entry = PS1_P(u8, slot->w6C)[1];
@@ -7207,15 +7210,19 @@ s32 func_8005861C(MojiSlot *slot) {
         D_80098A58 |= 0x20000;
     }
     slot->sC2 = next;
-    slot->w6C = slot->w44 + *PS1_P(u16, slot->w44 + next * 2);
+    label_table = slot->w44;
+    slot->w6C = label_table + *PS1_P(u16, label_table + next * 2);
     return 1;
 }
 
 /* Entry 195 of the message command table D_8008AB08 (the table that holds func_8005861C at entry 89 and Moji_draw_C1_call at 176): pushes the draw position + 5 on the slot's stack (index hBE)
  * and jumps the draw position by the label in the halfword +0xC2 (the table at +0x44), which func_8005861C stores. What the command is called in the game's terms is not known. */
 void func_80058740(MojiSlot *slot) {
+    s32 label_table;
+
     slot->stack[slot->hBE++] = slot->draw + 5;
-    slot->draw = slot->w44 + *PS1_P(u16, slot->w44 + slot->sC2 * 2);
+    label_table = slot->w44;
+    slot->draw = label_table + *PS1_P(u16, label_table + slot->sC2 * 2);
 }
 
 extern u32 D_80098B30; /* the pad word (declared the same in game_8005ECE0.c); bit 17 + the window number is cleared by the message commands Moji_cmd_D7_choice and Moji_cmd_DD_list_choice */

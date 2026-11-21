@@ -1127,7 +1127,7 @@ void func_80017210(void) {
             ObjHdr *r = PS1_P(ObjHdr, D_800988F8);
 
             if (r->flag & r->mask & 1) {
-                u8 k = r->kind;
+                u32 k = r->kind;
 
                 if (k < 0x80) {
                     PS1_FN(ObjCallR, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[k])(r);
