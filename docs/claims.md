@@ -1114,6 +1114,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle5 r1: st1a/text_8010C530.c track cues 801123AC and 80112420, outside farmhits' 80111658 section | in progress |
 | lane4 | m7-stgsingle5 r1: st19/text_801141F4.c clip handlers 80114920, 801153DC, 80115480, 8011551C and 80115634 | in progress |
 | lane4 | m7-stgsingle5 r1: st19/text_8010F628.c 801103DC Old City intro step, st19/text_801141F4.c 80114BDC/801155C0/801156B8/80115764 Old City actor handlers, st12/text.c 801007B4/80100828 South Gate entry spawn and request | in progress |
+| lane4 | m7-stgsingle5 r1: st1a/text_80124060.c shutter callbacks 80126914, 80126AF0 and 80126CCC outside current watch and effect hunks | in progress |
+| lane4 | m7-stgsingle5 r1: st17/text_8010C36C.c 80115034 player entry, outside farmhits and frame-study sections | in progress |
+| lane4 | m7-stgsingle5 r1: st13/text_80111B50.c 801138C0, 80113910 and 80113958 scene cues | in progress |
 
 ## Coordination point: `game_80037534.c`
 
