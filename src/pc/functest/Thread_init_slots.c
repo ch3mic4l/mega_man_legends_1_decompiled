@@ -1,7 +1,7 @@
-/* Equivalence test of the FUNCTIONAL `func_80012BC4` (src/main/game.c): initialises the four thread slots of the game's scheduler, copies the nine thread
+/* Equivalence test of the FUNCTIONAL `Thread_init_slots` (src/main/game.c): initialises the four thread slots of the game's scheduler, copies the nine thread
  * routine words and makes slot 0 the running one. Boot rung of `build/pc/fncov/default.json` (a leaf: no call). `pc_threadtest` runs it as part of the
  * kernel HLE; this is its own equivalence test.
- * The expectation comes from the original asm, read instruction by instruction (func_80012BC4.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Thread_init_slots.s of the matching build's split):
  *
  *   - the word at kernel address 0x110 (the base of the BIOS's TCB table; the asm reads it as a word load from that address through the zero-based address space) is loaded first, and the word at +0x78 of
  *     that table is kept: it is the gp every slot gets. Each of the four passes loads the word at 0x110 AGAIN (before its own stores);
@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80012BC4(void);
+void Thread_init_slots(void);
 
 #define KVAR_TCB 0x110u
 #define SLOTS 0x001F8100u   /* 0x801F8100 */
@@ -150,23 +150,23 @@ static void run_case(u32 tcb_lo, u32 form, u32 gp, const u32 routines[9], u32 ta
     if (by_construction) {
         construct(want, tcbs, gp, routines);
         if (differ_at(shadow, want, &bad))
-            fprintf(stderr, "func_80012BC4: case %u: model vs construction at 0x%X: model 0x%02X construction 0x%02X\n", tag, bad, shadow[bad], want[bad]);
+            fprintf(stderr, "Thread_init_slots: case %u: model vs construction at 0x%X: model 0x%02X construction 0x%02X\n", tag, bad, shadow[bad], want[bad]);
         FT_CHECK(!differ_at(shadow, want, &bad));
     } else {
         copy_windows(want, shadow);
     }
 
-    func_80012BC4();
+    Thread_init_slots();
 
     if (differ_at(ps1ram, want, &bad)) {
-        fprintf(stderr, "func_80012BC4: case %u (table 0x%X): 0x%X: got 0x%02X want 0x%02X\n", tag, tcbs, bad, ps1ram[bad], want[bad]);
+        fprintf(stderr, "Thread_init_slots: case %u (table 0x%X): 0x%X: got 0x%02X want 0x%02X\n", tag, tcbs, bad, ps1ram[bad], want[bad]);
         FT_CHECK(0);
     } else {
         FT_CHECK(1);
     }
 }
 
-void functest_func_80012BC4(void) {
+void functest_Thread_init_slots(void) {
     static const u32 GP[] = {0u, 1u, SIGN_BIT, 0xFFFFFFFFu, (PS1_KSEG0_BASE + 0x97864u), 0x12345678u};
     static const u32 TABLES[] = {0x00100000u, 0x00101234u, 0x001F0000u, 0x00080900u, 0x00000400u, 0x0010C0C0u};
     u32 routines[9], tag = 1, i, j, k;

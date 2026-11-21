@@ -38,7 +38,7 @@ Host `gcc -m64` compiles
     virtual gamepad into the pad buffers, SDL3's dummy video driver; linked with `libpcsdl.a`, `libpcrt.a` and the static SDL3);
   * the thread-and-event test program `src/pc/threadtest/` (the coroutines, the kernel HLE and its block in `ps1ram`; no SDL3, no game
     data), linked with `libpcrt.a`, `libgame.a`, `syms.ld` and `arena.ld` under `--gc-sections`: it also runs the FUNCTIONAL
-    `func_80012BC4` (the game's slot set-up) against the HLE's block, the one game function it names;
+    `Thread_init_slots` (the game's slot set-up) against the HLE's block, the one game function it names;
   * the libgte test program `src/pc/libgtetest/` (the set-up calls through the GTE's register path, `rsin`/`rcos` on synthetic tables
     placed at the table's data symbol; its `--real` mode is `make pc-gtelib`'s C side), linked with `libpcrt.a`, `syms.ld` and
     `arena.ld`: no SDL3, no game code in the repository;

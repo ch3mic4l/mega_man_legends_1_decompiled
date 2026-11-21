@@ -200,7 +200,7 @@ void Cd_loader_init(void);
 void Card_init(void);
 void func_80019DE0(void);
 void Game_display_setup(void);
-void func_80012BC4(void);
+void Thread_init_slots(void);
 s32 Frame_vsync_cb(void);
 void Debug_clear_text_queue(void);
 
@@ -228,7 +228,7 @@ void Game_system_init(void) {
     func_80019DE0();
     ChangeClearPAD(0);
     Game_display_setup();
-    func_80012BC4();
+    Thread_init_slots();
     D_80098934 = PS1_A(D_800C0C48);
     D_800D9B00[0] = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = 0;
@@ -543,12 +543,12 @@ void Debug_mem_view_draw(u32 addr, u32 mode) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80012BC4.c (pc_functest: the four slots' fields, the TCBs' status words, the nine routine words and the running-slot word, every other byte kept, TCB table in KSEG0 or KSEG1 form). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/Thread_init_slots.c (pc_functest: the four slots' fields, the TCBs' status words, the nine routine words and the running-slot word, every other byte kept, TCB table in KSEG0 or KSEG1 form). */
 extern u32 Thread_routine_defaults[]; /* the nine thread routine words (code addresses), copied verbatim into THREAD_ROUTINES */
 
 /* Initializes all four thread slots and their BIOS TCB status words. Each gets its own stack and the BIOS gp.
  * Copies nine routine addresses to THREAD_ROUTINES and makes slot 0 current. */
-void func_80012BC4(void) {
+void Thread_init_slots(void) {
     ThreadSlot *slot = (ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS);
     u32 *routine_dst;
     s32 index;
@@ -578,7 +578,7 @@ void func_80012BC4(void) {
     D_801F8300[0] = THREAD_SLOTS;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012BC4);
+INCLUDE_ASM("asm/us/main/nonmatchings/game", Thread_init_slots);
 #endif
 
 typedef void ThreadFn(void);
@@ -773,7 +773,7 @@ void func_8001319C(void) {
 
 /* The body of task 0, installed by func_80011C90 before its frame loop: clears the two-byte record
  * D_80098B1C (TaskStateRec, include/taskrec.h: state +0, sub-step +1), then each frame calls the handler
- * that the state byte selects from Boot_task_handlers (Boot_init_task, func_800133D8 (title), Boot_idle_task_state),
+ * that the state byte selects from Boot_task_handlers (Boot_init_task, Boot_start_title_task (title), Boot_idle_task_state),
  * passing it the record, and yields (func_80012E98(1)). It never returns; the handlers step `state` and `sub` themselves. */
 typedef void TaskStateFn(TaskStateRec *rec);
 extern TaskStateRec D_80098B1C[1]; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1) */
@@ -849,15 +849,15 @@ void func_80013420(void);
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 /* m7-mainfix1: 9 differing lines, 52/64 B; independent assembly model
  * and mutant checks in src/pc/functest/main_task_controls.c. */
-/* Matching needs the D1 file-boundary decision for the Z tail after the cut window (docs/hard.md, func_800133D8). */
-void func_800133D8(TaskStateRec *unused) {
+/* Matching needs the D1 file-boundary decision for the Z tail after the cut window (docs/hard.md, Boot_start_title_task). */
+void Boot_start_title_task(TaskStateRec *unused) {
     *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
     D_80098AAC = 0;
     D_80098AB0 = 0;
     func_80012F78(func_80013420);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800133D8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game", Boot_start_title_task);
 #endif
 
 /* Leaves boot task state 2 idle until the dispatcher yields. */
@@ -883,14 +883,14 @@ void func_80031AA4(void);
 
 typedef void TaskFn(u8 *r);
 
-/* The title screen's task (func_800133D8, state 1 of Boot_run_task's table, installs it; the exits of several screens in main, st01, st07
+/* The title screen's task (Boot_start_title_task, state 1 of Boot_run_task's table, installs it; the exits of several screens in main, st01, st07
  * and st15 start it again through func_80012F78): sets the scratchpad byte 1 to 2, clears D_80098AB4 and three Game_work bytes, queues CD request 0x14 and runs the screen's set-up
  * calls, then each frame runs the handler of the title object's kind (task->b.state, table Title_state_handlers: kind 4 is Title_menu_step) and
  * yields. In kind 2 a confirm press (pad bits 0x4008) plays sound 0x82 and switches to the menu (kind 4), at step 1 when the fade-in
  * countdown D_80098A72 is positive or the countdown and the fade overlay flag D_80098A70 are both 0, else at step 0.
  * MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and D_80098A70 as incomplete arrays (8 differing lines as
  * scalars, the two gp-relative accesses; every main file declares D_80098A70 so since m7-swfix21) and TaskRec moved out
- * of func_800133D8's NON_MATCHING block. Proposed name: Title_task. */
+ * of Boot_start_title_task's NON_MATCHING block. Proposed name: Title_task. */
 void func_80013420(void) {
     TaskRec *task = &D_80098AA8;
 

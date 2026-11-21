@@ -713,3 +713,5 @@ Player_start_hit_effect = 0x80035724; // type:func
 Nearobj_collide_pairs = 0x8003450C; // type:func
 Player_step_request = 0x80063C30; // type:func
 Actor_pools_update_distances = 0x8003606C; // type:func
+Thread_init_slots = 0x80012BC4; // type:func
+Boot_start_title_task = 0x800133D8; // type:func
