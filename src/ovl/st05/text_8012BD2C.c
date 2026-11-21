@@ -1122,48 +1122,46 @@ void St05_step_message_35(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", St05_step_message_35);
 #endif
 
-/* Switch on f0B (index = f0F as a signed byte). 0: when func_80042238(player) is nonzero, calls func_8001DA8C(index + 0x201),
- * func_8005C218(D_801379E4[index].f28), func_8001E3F0(7), func_80053A08(0, 0x36) and f0B += 1. 1: when D_80138018 is below 3 and
- * mask 0x08000000 of D_80098A58 is clear: func_8005C24C(index * 3 + D_80138018), func_80053A08(0, 2), f0B += 1; when it is 3 or more, f0B = 3.
- * 2: when that mask is clear, func_80053A08(0, index + 3) and f0B += 1. 3: when the mask is clear and func_8001A0A8(0) is 0,
- * calls func_8001DA8C(index + 0x201) and func_8012B8FC(record). */
-void func_8012C4F4(StgRec *obj) {
-    switch (obj->f0B) {
+/* Sets the course flag and opens message 0x36 when the player is ready.
+ * The trial result selects whether to queue the course follow-up.
+ * Once the message window and sound are idle, resets the record. */
+void St05_step_message_36(StgRec *trial) {
+    switch (trial->f0B) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8001DA8C((s8)obj->f0F + 0x201);
+            func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8005C218(D_801379E4[(s8)obj->f0F].f28);
+            func_8005C218(D_801379E4[(s8)trial->f0F].f28);
             func_8001E3F0(7);
             func_80053A08(0, 0x36);
-            obj->f0B += 1;
+            trial->f0B += 1;
         }
         break;
     case 1:
         if (D_80138018 < 3U) {
             if (!(D_80098A58 & 0x08000000)) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-                func_8005C24C((s8)obj->f0F * 3 + D_80138018);
+                func_8005C24C((s8)trial->f0F * 3 + D_80138018);
                 func_80053A08(0, 2);
-                obj->f0B += 1;
+                trial->f0B += 1;
             }
         } else {
-            obj->f0B = 3;
+            trial->f0B = 3;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_80053A08(0, (s8)obj->f0F + 3);
-            obj->f0B += 1;
+            func_80053A08(0, (s8)trial->f0F + 3);
+            trial->f0B += 1;
         }
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8001DA8C((s8)obj->f0F + 0x201);
-            func_8012B8FC(obj);
+            func_8001DA8C((s8)trial->f0F + 0x201);
+            func_8012B8FC(trial);
         }
         break;
     }
@@ -1214,41 +1212,40 @@ void St05_step_message_37(StgRec *obj) {
 }
 
 
-/* Sequence step of the st05 record (state byte f0B, entry index f0F as a signed byte): state 0 waits for func_80042238, sets flag 0x201 + index, starts
- * the table entry D_801379E4[index].f28 and sound 7, requests message 0x4D; state 1 waits for the message window (D_80098A58 bit 0x08000000), requests
- * message 2 after func_8005C24C(index * 3 + D_80138018); state 2 requests message index + 3 once the window is free; each advances f0B (the request and the
- * advance are written in every arm: a shared tail goto is what m2c made, cc1 merges the tails itself). State 3 waits for the window and sound slot 0, then func_8012B8FC resets the record. */
-void func_8012C830(StgRec *obj) {
-    switch (obj->f0B) {
+/* Sets the course flag and opens message 0x4D when the player is ready.
+ * Queues the course follow-ups as the window clears, then waits for the
+ * message and sound to finish before resetting the record. */
+void St05_step_message_4D(StgRec *trial) {
+    switch (trial->f0B) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8001DA8C((s8)obj->f0F + 0x201);
+            func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8005C218(D_801379E4[(s8)obj->f0F].f28); /* u8 table byte, widened by the s32 parameter */
+            func_8005C218(D_801379E4[(s8)trial->f0F].f28); /* u8 table byte, widened by the s32 parameter */
             func_8001E3F0(7);
             func_80053A08(0, 0x4D);
-            obj->f0B += 1;
+            trial->f0B += 1;
         }
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8005C24C((s8)obj->f0F * 3 + D_80138018);
+            func_8005C24C((s8)trial->f0F * 3 + D_80138018);
             func_80053A08(0, 2);
-            obj->f0B += 1;
+            trial->f0B += 1;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_80053A08(0, (s8)obj->f0F + 3);
-            obj->f0B += 1;
+            func_80053A08(0, (s8)trial->f0F + 3);
+            trial->f0B += 1;
         }
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
-            func_8012B8FC(obj);
+            func_8012B8FC(trial);
         }
         break;
     }
