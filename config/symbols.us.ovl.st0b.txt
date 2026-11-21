@@ -83,3 +83,4 @@ Stg_fx_spawn_radial_burst = 0x80115068; // type:func
 Stg_aim_state_start = 0x80111E90; // type:func
 Stg_emit_lake_scene_effect_pair = 0x80100D74; // type:func
 Stg_emit_lake_actor_effect = 0x80106E4C; // type:func
+Stg_step_lake_child_spawn = 0x80106278; // type:func

@@ -1887,7 +1887,7 @@ u8 *func_80031418(void);
 extern u8 D_8011AAF0[];
 extern u8 D_8011AB48[];
 
-/* The spawn sequence at +0xBC of the sub-record (record +0x43C), run by func_80106278: the state byte, a byte its first state clears and the
+/* The spawn sequence at +0xBC of the sub-record (record +0x43C), run by Stg_step_lake_child_spawn: the state byte, a byte its first state clears and the
  * countdown halfword of its last state. */
 typedef struct {
     u8 f00;
@@ -1935,7 +1935,7 @@ typedef struct {
     u8 padB0[0x4];
     s32 fB4;
     u8 padB8[0x4];
-    StgSpawnSeq seq; /* +0xBC (record +0x43C): func_80106278's spawn sequence */
+    StgSpawnSeq seq; /* +0xBC (record +0x43C): Stg_step_lake_child_spawn's spawn sequence */
     u8 padC4[0x8];
     s32 fCC;
     u32 fD0;
@@ -2861,11 +2861,10 @@ extern s16 D_8011ABD4;
 extern s16 D_8011ABD6;
 extern s16 D_8011ABD8;
 
-/* Four-step spawn sequence of a stage object (kind unknown), state in seq->step. Steps 0-1 wait until func_80031EF0 sees the player
- * within 0x400 ahead of the record's heading, then spawn a child (kept in sub->f60) placed by D_8011ABD4/6/8 along the heading and set
- * flag 0x800. Step 2 keeps the child there while the flag is set; once its f0C is nonzero it takes 0x80 off it and loads seq->wait
- * from byte 0xD of the table row. Step 3 counts seq->wait down, then resets. */
-void func_80106278(StgRec *rec) {
+/* D_8011AB40[1] waits for the player to come into range, then spawns a child
+ * at an offset along the owner's heading. It keeps the child at that offset while
+ * the spawn flag is set and resets after the descriptor's cooldown. */
+void Stg_step_lake_child_spawn(StgRec *rec) {
     StgSub380 *sub = (StgSub380 *)((u8 *)rec + 0x380); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgSpawnSeq *seq = &sub->seq;
