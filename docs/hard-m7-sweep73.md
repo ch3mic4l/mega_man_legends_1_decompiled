@@ -11,7 +11,7 @@ Range base `19f221e9`. The re-sweep's next stops, then a sweep again. `tools/per
 | `st06:func_8010130C` | 356 | MATCHING | takes the record in `a0` (its one caller now passes it, no unset local). The words +0xA4, +0x24, +0x28 of the record are reached through a byte-offset cast (tagged PS1-layout): the member form lets cc1 hoist the +0xA4 store above the `D_800BC7F0` store and load both words first (12 differing lines) |
 | `st06:func_8011320C`, `st06:func_8010ECE8` | 260 / 260 | MATCHING | one body, two units (table `D_80125404` / `D_801251F0`, radius 0x50 / 0x30): the record step; `fAC` is read into a `u8` local (the field is loaded signed otherwise; formlint: 2 differing lines for `u32`/`s32`) |
 
-Not mine (as the task said): `st14:func_801011D4` (the swarm's working tree has it modified) and `st1d:Subcity_step_spawn_nodes_or_facing_tint` (swarm claim `st1d-text_801108AC`); the families `st09:func_80119A5C`, `st1a:func_80125840` (coder3).
+Not mine (as the task said): `st14:func_801011D4` (the swarm's working tree has it modified) and `st1d:func_8011174C` (swarm claim `st1d-text_801108AC`); the families `st09:func_80119A5C`, `st1a:func_80125840` (coder3).
 
 ## The re-sweep (`ssweep.sh N`, 20,000 frames, forged cards)
 
@@ -23,6 +23,6 @@ Not mine (as the task said): `st14:func_801011D4` (the swarm's working tree has 
 | 18 | still the forged-card abort (`docs/hard-m7-sweep72.md`) |
 | 20 | still `st14:func_801011D4` (248 B, swarm) |
 | 26 | still `st1a:func_80125840` (756 B, family, coder3) |
-| 29 | still `st1d:Subcity_step_spawn_nodes_or_facing_tint` (228 B, swarm) |
+| 29 | still `st1d:func_8011174C` (228 B, swarm) |
 
-Next stops: the swarm's two (`st14:func_801011D4`, `st1d:Subcity_step_spawn_nodes_or_facing_tint`) and coder3's two families; after them a new sweep of stages 1..30 (this task re-ran only the stages whose stop moved).
+Next stops: the swarm's two (`st14:func_801011D4`, `st1d:func_8011174C`) and coder3's two families; after them a new sweep of stages 1..30 (this task re-ran only the stages whose stop moved).

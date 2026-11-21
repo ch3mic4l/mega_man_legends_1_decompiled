@@ -12,7 +12,7 @@ Range base `3b65ccb7`. A fresh sweep of the 30 forged-card stages (`ssweep.sh N`
 | 18 | `pc_ps1_fn: R4: 0x20001300 is not a function entry` | the forged card, not a PC bug (`docs/hard-m7-sweep72.md`) | |
 | 20 | `pc_missing_func` | `st14:func_801011D4` (248 B, ASM here) | the swarm: `queue/*.st14-text_801011D4.patch` is queued; not touched |
 | 26 | `pc_missing_func` | `st1a:func_80125840` (756 B, ASM, family) | coder3 |
-| 29 | `pc_missing_func` | `st1d:Subcity_step_spawn_nodes_or_facing_tint` (228 B, ASM) | mine (below) |
+| 29 | `pc_missing_func` | `st1d:func_8011174C` (228 B, ASM) | mine (below) |
 
 ## Stage 29 (`st1d`), stop by stop
 
