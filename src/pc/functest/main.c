@@ -717,7 +717,7 @@ static const struct {
     {"Hud_step", functest_Hud_step},
     {"st19_func_80104124", functest_st19_func_80104124},
     {"st19_St19_choose_direction", functest_st19_St19_choose_direction},
-    {"st06_St06_step_intro", functest_st06_St06_step_intro},
+    {"st06_func_80103438", functest_st06_func_80103438},
     {"st06_func_80114F48", functest_st06_func_80114F48},
     {"st19_func_80104E94", functest_st19_func_80104E94},
     {"st06_func_80115F34", functest_st06_func_80115F34},
