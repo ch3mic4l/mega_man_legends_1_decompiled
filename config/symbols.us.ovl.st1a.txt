@@ -29,3 +29,7 @@ MainGate_step_arena_start = 0x801036F4; // type:func
 MainGate_draw_red_fan = 0x801025F4; // type:func
 MainGate_step_area_1_player_setup = 0x801010E8; // type:func
 MainGate_step_scene_raising_objects = 0x8010160C; // type:func
+MainGate_step_actor_intro_cues = 0x801131DC; // type:func
+MainGate_step_actor_script_pair = 0x80111F80; // type:func
+MainGate_step_actor_kind_02 = 0x8010C530; // type:func
+MainGate_step_actor_cue_05 = 0x80112DF0; // type:func

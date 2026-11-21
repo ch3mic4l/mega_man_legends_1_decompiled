@@ -24,57 +24,52 @@
 #include "ovl/st1a_decls.h"
 #include "gamehelpers.h"
 
-/* Switch on f08; the step cases compare the other record's f09 and f10 (rec is the first
- * argument, other the second). Case 0 calls func_8010C3CC(rec, state_out) and sets fFC = 0xC, f0D =
- * 0, f0E = 0x1E, f0F = 0. Case 1 sets fAD = 0xFF and f08++ when other f09 == 5 and f10 == 1;
- * case 2 does the same for f09 == 5 and f10 == 0xA; case 3 only steps f08 for f09 == 6 and f10
- * == 1. Case 4, for f09 == 0x10 and f10 == 1, sets fAC = 0x19, *state_out = 0 and steps f08. Case 5
- * (f09 == 0x10, f10 == 0x1E) sets fAD = 0xFF, calls func_8010C8A0(rec) and steps f08; case 6
- * (f09 == 0x11, f10 == 1) calls func_8010C8A0(rec) and steps f08. */
-void func_8010C530(StgRec *obj, StgRec *other, s16 *state_out) {
-    switch (obj->f08) {
+/* Runs actor entry 2 through the scene's timed cues. At cue 0x10
+ * it sets the animation, clears the sub-record state and starts the movement step. */
+void MainGate_step_actor_kind_02(StgRec *actor, StgRec *scene, s16 *state_out) {
+    switch (actor->f08) {
     case 0:
-        func_8010C3CC(obj, state_out);
-        obj->fFC = 0xC;
-        obj->f0D = 0;
-        obj->f0E = 0x1E;
-        obj->f0F = 0;
+        func_8010C3CC(actor, state_out);
+        actor->fFC = 0xC;
+        actor->f0D = 0;
+        actor->f0E = 0x1E;
+        actor->f0F = 0;
         break;
     case 1:
-        obj->fAD = 0xFF;
-        if (other->f09 == 5 && other->f10 == 1) {
-            obj->f08 += 1;
+        actor->fAD = 0xFF;
+        if (scene->f09 == 5 && scene->f10 == 1) {
+            actor->f08 += 1;
         }
         break;
     case 2:
-        obj->fAD = 0xFF;
-        if (other->f09 == 5 && other->f10 == 0xA) {
-            obj->f08 += 1;
+        actor->fAD = 0xFF;
+        if (scene->f09 == 5 && scene->f10 == 0xA) {
+            actor->f08 += 1;
         }
         break;
     case 3:
-        if (other->f09 == 6 && other->f10 == 1) {
-            obj->f08 += 1;
+        if (scene->f09 == 6 && scene->f10 == 1) {
+            actor->f08 += 1;
         }
         break;
     case 4:
-        if (other->f09 == 0x10 && other->f10 == 1) {
-            obj->fAC = 0x19;
+        if (scene->f09 == 0x10 && scene->f10 == 1) {
+            actor->fAC = 0x19;
             *state_out = 0;
-            obj->f08 += 1;
+            actor->f08 += 1;
         }
         break;
     case 5:
-        obj->fAD = 0xFF;
-        func_8010C8A0(obj);
-        if (other->f09 == 0x10 && other->f10 == 0x1E) {
-            obj->f08 += 1;
+        actor->fAD = 0xFF;
+        func_8010C8A0(actor);
+        if (scene->f09 == 0x10 && scene->f10 == 0x1E) {
+            actor->f08 += 1;
         }
         break;
     case 6:
-        func_8010C8A0(obj);
-        if (other->f09 == 0x11 && other->f10 == 1) {
-            obj->f08 += 1;
+        func_8010C8A0(actor);
+        if (scene->f09 == 0x11 && scene->f10 == 1) {
+            actor->f08 += 1;
         }
         break;
     }
@@ -3199,21 +3194,18 @@ void func_80111F60(StgRec *owner, s32 script) {
     tracks->wait1 = 0;
 }
 
-/* Steps two script tracks (tables at +0 and +4, positions at +8 and +0xA, waits at +9 and +0xB).
- * For each, a zero wait reads the table byte at the position and, unless it is 0x7E, resets the
- * position to 0 if it is 0x7F, calls func_8002D320(obj f88, 0x50004 or 0x70006,
- * func_8002D404(byte, 0x3E, 0x3A, 4)), loads the wait from the next byte and advances the
- * position by 2. A nonzero wait is decremented. */
-void func_80111F80(void *rec, void *cur) {
-    StgRec *obj = (StgRec *)rec;
-    StgScriptPair *tracks = (StgScriptPair *)cur;
+/* Advances two actor script tracks and applies their values.
+ * Token 0x7E stops a track and 0x7F restarts it. */
+void MainGate_step_actor_script_pair(void *record, void *script_pair) {
+    StgRec *actor = (StgRec *)record;
+    StgScriptPair *tracks = (StgScriptPair *)script_pair;
 
     if (tracks->wait0 == 0) {
         if (PS1_P(s8, tracks->tab0)[tracks->pos0] != 0x7E) {
             if (PS1_P(s8, tracks->tab0)[tracks->pos0] == 0x7F) {
                 tracks->pos0 = 0;
             }
-            func_8002D320(obj->f88, 0x50004, func_8002D404(PS1_P(s8, tracks->tab0)[tracks->pos0], 0x3E, 0x3A, 4));
+            func_8002D320(actor->f88, 0x50004, func_8002D404(PS1_P(s8, tracks->tab0)[tracks->pos0], 0x3E, 0x3A, 4));
             tracks->wait0 = PS1_P(u8, tracks->tab0)[tracks->pos0 + 1];
             tracks->pos0 = tracks->pos0 + 2;
         }
@@ -3225,7 +3217,7 @@ void func_80111F80(void *rec, void *cur) {
             if (PS1_P(s8, tracks->tab1)[tracks->pos1] == 0x7F) {
                 tracks->pos1 = 0;
             }
-            func_8002D320(obj->f88, 0x70006, func_8002D404(PS1_P(s8, tracks->tab1)[tracks->pos1], 0x3E, 0x3A, 4));
+            func_8002D320(actor->f88, 0x70006, func_8002D404(PS1_P(s8, tracks->tab1)[tracks->pos1], 0x3E, 0x3A, 4));
             tracks->wait1 = PS1_P(u8, tracks->tab1)[tracks->pos1 + 1];
             tracks->pos1 = tracks->pos1 + 2;
         }
@@ -3354,14 +3346,14 @@ void func_801124D0(StgRec *obj, StgRec *tracks) {
     }
 }
 
-/* Calls D_801321F8[f08](rec, tail at +0x348), then func_80111F80(rec, tail). */
+/* Calls D_801321F8[f08](rec, tail at +0x348), then MainGate_step_actor_script_pair(rec, tail). */
 void func_8011259C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     void *tracks;
 
     tracks = (u8 *)obj + 0x348; /* PS1-layout: the sub-record at +0x348 */
     PS1_FN(StgFnRec2, D_801321F8[obj->f08])(obj, (StgRec *)tracks);
-    func_80111F80(obj, tracks);
+    MainGate_step_actor_script_pair(obj, tracks);
 }
 
 /* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80132200 indexed by the mode byte +8): the position, fixed-point
@@ -3567,22 +3559,21 @@ void func_80112D7C(StgRec *obj, StgRec *scene, StgRec *cursor) {
     }
 }
 
-/* State step driven by the scene bytes f09 / f10: state 0 calls func_801130A8(obj, cursor, 0x10 or 2) at f10 0xA / 0x1E and
- * advances at 0x3C; state 1 clears cursor f0B at f09 0x20, f10 0x47, or at f09 0x21, f10 1 sets the scale 0x199, colour 0x4210,
- * fAC = 6, calls func_801130A8(obj, cursor, 5) and moves to f09 = 6, state 0. The object kind is not known, so the name stays. */
-void func_80112DF0(StgRec *obj, StgRec *scene, StgRec *cursor) {
-    switch (obj->state) {
+/* Changes the cursor script on frames 10 and 30. On scene cue
+ * 0x21 it changes the scale and animation, then advances to entry 6. */
+void MainGate_step_actor_cue_05(StgRec *actor, StgRec *scene, StgRec *cursor) {
+    switch (actor->state) {
     case 0:
-        obj->fAD = 0xFF;
+        actor->fAD = 0xFF;
         switch (scene->f10) {
         case 0xA:
-            func_801130A8(obj, cursor, 0x10);
+            func_801130A8(actor, cursor, 0x10);
             break;
         case 0x1E:
-            func_801130A8(obj, cursor, 2);
+            func_801130A8(actor, cursor, 2);
             break;
         case 0x3C:
-            obj->state++;
+            actor->state++;
             break;
         }
         break;
@@ -3591,14 +3582,14 @@ void func_80112DF0(StgRec *obj, StgRec *scene, StgRec *cursor) {
         if (scene->f09 == 0x20 && scene->f10 == 0x47) {
             cursor->f0B = 0;
         } else if (scene->f09 == 0x21 && scene->f10 == 1) {
-            obj->f158 = 0x01990199;
-            STG_SET_SCALEZ_COLOUR(obj, 0x199, 0x4210);
-            obj->fAC = 6;
-            obj->fAD = 0xFF;
+            actor->f158 = 0x01990199;
+            STG_SET_SCALEZ_COLOUR(actor, 0x199, 0x4210);
+            actor->fAC = 6;
+            actor->fAD = 0xFF;
             STG_SET_BYTE_PAIR(cursor->f02, cursor->f03, 0, 0);
-            func_801130A8(obj, cursor, 5);
-            obj->f09 = 6;
-            obj->state = 0;
+            func_801130A8(actor, cursor, 5);
+            actor->f09 = 6;
+            actor->state = 0;
         }
         break;
     }
@@ -3691,72 +3682,71 @@ void func_8011318C(ObjHdr *h) {
     PS1_FN(StgFnArgs, PS1_P(u32, D_80132370[obj->f03])[obj->f08])(obj, D_800C4C48, (u8 *)obj + 0x4E0 /* PS1-layout */);
 }
 
-/* A table state of func_8011318C: scene f09/f10 drive the script reset.
- * Reads cursor f02, writes cursor f12, and restores the object pose/scale.
- * Calls the cursor helpers and func_80114610/func_801144C8, then starts
- * the next action through func_800322A8. */
-void func_801131DC(StgRec *obj, void *scene_record, void *cursors) {
+/* Sets the actor's movement and animation scripts. Changes animation
+ * on the scene's timed cues, then initializes collision and model
+ * state in phase 8 before advancing the actor's mode. */
+void MainGate_step_actor_intro_cues(StgRec *actor, void *scene_record, void *cursors) {
     StgRec *scene = (StgRec *)scene_record;
     s32 scene_event;
 
-    switch (obj->f09) {
+    switch (actor->f09) {
     case 0:
         ((StgInit *)cursors)->f12 = 0; /* PS1-layout */
-        func_80114478(obj, cursors, 0);
-        func_801144A0(obj, cursors, 0);
-        func_80114610((u8 *)obj, cursors);
-        obj->f09 += 1;
+        func_80114478(actor, cursors, 0);
+        func_801144A0(actor, cursors, 0);
+        func_80114610((u8 *)actor, cursors);
+        actor->f09 += 1;
         return;
     case 1:
         if (scene->f09 == 1) {
             scene_event = scene->f10;
             if (scene_event == 1) {
-                func_801144A0(obj, cursors, 0x11);
+                func_801144A0(actor, cursors, 0x11);
             } else if (scene_event == 0x23) {
-                func_801144A0(obj, cursors, 0);
+                func_801144A0(actor, cursors, 0);
             }
         } else if (scene->f09 == 2) {
             switch (scene->f10) {
             case 0xE6:
             case 0x87:
             case 0x41:
-                func_801144A0(obj, cursors, 0);
+                func_801144A0(actor, cursors, 0);
                 break;
             case 0xFF:
             case 0xD2:
             case 0x50:
             case 0x14:
-                func_801144A0(obj, cursors, 0x11);
+                func_801144A0(actor, cursors, 0x11);
                 break;
             case 0x12C:
-                func_801144A0(obj, cursors, 0);
-                obj->f09 += 1;
+                func_801144A0(actor, cursors, 0);
+                actor->f09 += 1;
                 break;
             }
         }
-        func_80114610((u8 *)obj, cursors);
+        func_80114610((u8 *)actor, cursors);
         return;
     case 2:
         if (scene->f09 == 8) {
-            obj->f00 |= 2;
-            func_8002F9C4((u8 *)obj, NULL);
-            obj->f158 = 0x02000200;
-            STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
-            obj->f15E = 0x4210;
-            obj->fAC = 0x10;
-            obj->f78 = 0;
-            obj->fAD = 0xFF;
+            actor->f00 |= 2;
+            func_8002F9C4((u8 *)actor, NULL);
+            actor->f158 = 0x02000200;
+            STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+            actor->f15E = 0x4210;
+            actor->fAC = 0x10;
+            actor->f78 = 0;
+            actor->fAD = 0xFF;
             ((StgInit *)cursors)->f02 = 0; /* PS1-layout */
-            func_80114478(obj, cursors, 1);
-            func_801144A0(obj, cursors, 0);
-            func_801144C8((u8 *)obj, cursors);
+            func_80114478(actor, cursors, 1);
+            func_801144A0(actor, cursors, 0);
+            func_801144C8((u8 *)actor, cursors);
             ((StgInit *)cursors)->f12 = 1; /* PS1-layout */
-            obj->f09 = 0;
-            obj->state = 0;
-            obj->f0B = 0;
-            obj->f08 += 1;
+            actor->f09 = 0;
+            actor->state = 0;
+            actor->f0B = 0;
+            actor->f08 += 1;
             /* lbu at 80113420: removing the u8 value cast changes 1 line. */
-            func_800322A8((u8 *)obj, (u8)obj->fAC, ((StgInit *)cursors)->f02 /* PS1-layout */);
+            func_800322A8((u8 *)actor, (u8)actor->fAC, ((StgInit *)cursors)->f02 /* PS1-layout */);
         }
         return;
     }

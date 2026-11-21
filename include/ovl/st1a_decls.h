@@ -836,7 +836,7 @@ void func_80111C18(void *arg0, StgInitB *arg1, s32 arg2);
 void func_80111C40(StgRec *, u8 *);
 void func_80111F40(StgRec *arg0, s32 arg1);
 void func_80111F60(StgRec *arg0, s32 arg1);
-void func_80111F80(void *, void *);
+void MainGate_step_actor_script_pair(void *, void *);
 void func_801120E4(StgRec *arg0);
 void func_801121AC(StgRec *arg0, StgRec *arg1);
 void func_801123AC(StgRec *arg0, StgRec *arg1);

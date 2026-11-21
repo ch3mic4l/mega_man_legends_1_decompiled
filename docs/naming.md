@@ -592,6 +592,12 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a:func_801125F8` (proposed) | `MainGate_step_actor_text_cursor` | func | Behaviour (m7-stgsingle2 r1). `D_8012D644[0]` dispatches the actor's mode and calls `Stg_text_advance_cursor`. The record tail is used as several incompatible layouts including the hand halfword read at +0x34A. |
+| `st1a 0x801131DC` | `MainGate_step_actor_intro_cues` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80132360[0]`; the scene frame selects animation via `func_801144A0` and `func_80114610`. |
+| `st1a:func_80112AA0` (proposed) | `MainGate_step_actor_cue_02` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80132208[2]`; updates the script via `func_801130A8` and advances the actor to entry 3 at scene 0x1A frame 1. `D_80132208[2]` selects the actor's cursor script and advances at scene 0x1A. Formlint found removing `(u8)` in the state increment matches. Leave that body cleanup to its own task. |
+| `st1a 0x80111F80` | `MainGate_step_actor_script_pair` | func | Behaviour (m7-stgsingle2 r1). Called by `func_8011259C` on the record at +0x348. Updates waits and offsets for both tracks and applies each value via `func_8002D320`. |
+| `st1a 0x8010C530` | `MainGate_step_actor_kind_02` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131DC8[2]`, indexed by the actor kind byte `f03`. The actor advances its mode after scene cues 5, 6, 0x10 and 0x11. |
+| `st1a 0x80112DF0` | `MainGate_step_actor_cue_05` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80132208[5]`; scene cue 0x20 clears the cursor mode and cue 0x21 sets animation 6 and script 5. |
 | `st1a:func_80100DFC` (proposed) | `MainGate_setup_area_1_intro` | func | Behaviour (m7-stgsingle2 r1). Player setup row `D_8012E94C[0]` installs `D_8012F580`. The hand word store at record offset 0x0C spans byte fields. The layout is outside a naming commit. |
 | `st1a:func_80101E54` (proposed) | `MainGate_cue_03_spawn_effects_and_place_actors` | func | Behaviour (m7-stgsingle2 r1). `D_8012F580` group 1 cue 3 at 0x8012F6B4 draws the flash after setting linked poses and spawning effects. Resolving the indexed word read at record offset 0x30 requires proving the four-slot layout. |
 | `st1a 0x801036F4` | `MainGate_step_arena_start` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012FED8[2]`; queues the area 0x0F request and calls `func_8011BC80` before releasing the scene. |
