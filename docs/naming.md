@@ -4311,9 +4311,6 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st17 0x80113A70` | `St17_wait_for_screen_flash` | func | Behaviour (m7-stgsingle7 r1). Linked D_8011C290[1] waits out the current countdown and gives the next step four flash ticks. |
 | `st17 0x80113A9C` | `St17_step_screen_flash` | func | Behaviour (m7-stgsingle7 r1). Linked D_8011C290[2] calls func_80114250 with the countdown; that helper emits a full-screen tile in grey steps of 32. Enables the effect at the end of the countdown. |
 | `st17 0x80113C1C` | `St17_init_timed_sphere_effect` | func | Behaviour (m7-stgsingle7 r1). Linked D_8011C2B0[0] seeds packet fields, UV bytes and a 16-tick timer. The next phases build and draw the 12 angle pairs around a center. |
-| `st1a 0x801295FC` | `MainGate_init_timed_panel_effect` | func | Behaviour (m7-stgsingle7 r1). Linked D_80138D94[0] uses the variant byte to initialize a delay and seeds the xyz fields. |
-| `st1a 0x80129648` | `MainGate_wait_for_panel_motion` | func | Behaviour (m7-stgsingle7 r1). Linked D_80138D94[1] counts down until the low halfword at +0x28 is zero and selects the motion phase. |
-| `st1a 0x80129670` | `MainGate_step_panel_row_motion` | func | Behaviour (m7-stgsingle7 r1). Linked D_80138D94[2] draws nine textured panels via func_80129714 at the cosine-driven Y coordinate and selects release at tick 0x81. |
 
 ## Per-task naming notes
 

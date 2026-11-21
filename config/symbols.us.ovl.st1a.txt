@@ -259,6 +259,3 @@ MainGate_step_box_message_08 = 0x8012BEC4; // type:func
 MainGate_step_box_message_07 = 0x8012C03C; // type:func
 MainGate_step_terminal_screen_effect = 0x8012C228; // type:func
 MainGate_lower_kind_31_effect_on_cue_19 = 0x80126328; // type:func
-MainGate_init_timed_panel_effect = 0x801295FC; // type:func
-MainGate_wait_for_panel_motion = 0x80129648; // type:func
-MainGate_step_panel_row_motion = 0x80129670; // type:func
