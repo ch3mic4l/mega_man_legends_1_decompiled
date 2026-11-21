@@ -2128,6 +2128,7 @@ void Actor_action_choose_idle(u8 *rec) {
             if (func_800406A8(rec) != 0) {
                 return;
             }
+            /* PS1-layout: actor action argument at +0xB. */
             if (func_80041044(rec) != 0 || Actor_test_weapon_start_frame(rec) == 0 || rec[0xB] != 0 ||
                 (func_80040380(rec) == 0 && func_800403D4(rec, rec[0xB]) == 0 && func_80040468(rec, rec[0xB]) == 0 &&
                  func_800404FC(rec, rec[0xB]) == 0)) {
@@ -3072,6 +3073,7 @@ extern u8 D_80089A84[], D_80089A89[]; /* weapon table row bytes +0 and +5; D_800
  * weapon entry is active, or when the active entry's animation frame at +0x100
  * exceeds its first frame threshold. With both selector bits set it returns 0. */
 s32 Actor_test_weapon_start_frame(u8 *rec) {
+    /* PS1-layout: active weapon bits at +0x174, frame at +0x100, and entry indices at +0x170 and +0x171. */
     s32 active_weapon = *(s8 *)(rec + 0x174) & 0xC0;
 
     if (active_weapon == 0 || (active_weapon == 0x40 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x170) * 12]) ||
