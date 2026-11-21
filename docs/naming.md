@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80030604` | `Actor_probe_player_from_heading` (was `func_80030604`) | func | The linked st05 call at `0x8012661C` uses bit 0 to choose the side of a scripted input sequence. The wrapper takes the heading from actor +0x56 and passes it to the player-offset probe. |
 | `main 0x80017994` | `Title_copy_image_blocks` (was `func_80017994`) | func | The title task's linked call at `0x8001349C` copies three 0x100-byte blocks from the image buffer before its state loop begins. |
 | `0x80019AA4` | `Music_set_stage1A_sequences` | func | The linked music hook at `0x80082408` is stage 0x1A. Its sequence table starts at `0x800822F0` and the hook writes entries 1 and 2 based on scene flag 0x35. |
 | `main 0x800981D2` | `Stage_apple_market_entry_0_sound_id` | data | Linked layout (m7-mainname8 r1). `D_800893BC[0x04]` points to the Apple Market list. `Stage_set_apple_market_sound_ids` writes this halfword at +2, which `Stage_main_step` reads for entry 0. |

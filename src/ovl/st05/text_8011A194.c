@@ -6941,12 +6941,12 @@ void func_80126508(StgRec *obj) {
     }
 }
 
-s32 func_80030604(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b);
+s32 Actor_probe_player_from_heading(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b);
 extern u16 D_800C0F96[];
 extern s16 D_800C0F9A;
 
 /* A scripted player sequence stepped by the player's f0C: clears the pad rows D_800C0F9A / D_800C0F96, then 0 and 1 advance, 2 picks the pad mask (f128 or f12A,
- * or-ed with f138) by the side func_80030604 reports and jumps to 10 or 20, which keep feeding it; f0D counts, and above 10 the sequence ends and obj's f0C advances. */
+ * or-ed with f138) by the side Actor_probe_player_from_heading reports and jumps to 10 or 20, which keep feeding it; f0D counts, and above 10 the sequence ends and obj's f0C advances. */
 void func_8012656C(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR v;
@@ -6968,7 +6968,7 @@ void func_8012656C(StgRec *obj) {
         v.vx = 2;
         v.vy = 9;
         v.vz = 2;
-        if (func_80030604((u8 *)obj, (u8 *)pl, &v, &out) & 1) {
+        if (Actor_probe_player_from_heading((u8 *)obj, (u8 *)pl, &v, &out) & 1) {
             /* f128 and f138 read again in each case: caching f128 in a local changes 54 lines (388 -> 404 B), f138 45 lines */
             /* NEEDED (formlint): reread `pl->f128` x2 cached in a new local of the field's own type: 54 differing
              * lines, size 388 -> 404 B. */
