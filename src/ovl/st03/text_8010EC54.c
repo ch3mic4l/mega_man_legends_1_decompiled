@@ -259,7 +259,7 @@ void func_8010DC54(StgRec *rec);
 void func_8010DC74(StgRec *rec);
 void Stg_leash_obj_wander(StgRec *rec);
 void Stg_leash_obj_release(StgRec *rec);
-void func_8010E8FC(StgRec *rec);
+void Stg_leash_obj_pick_wander(StgRec *rec);
 void func_8010EC34(StgRec *rec);
 s32 func_8010F734(StgRec *rec);
 void func_8010F6B8(StgRec *rec, u32 bits);

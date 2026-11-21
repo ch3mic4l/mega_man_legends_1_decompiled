@@ -1861,9 +1861,9 @@ void Stg_leash_obj_wander(StgRec *r) {
 }
 
 s32 func_800302E4(u8 *, u8 *);
-void func_8010BC6C(StgRec *arg0);
+void Stg_leash_obj_pick_wander(StgRec *arg0);
 /* State handler: the distance func_800302E4 gives from pos to the point at 0x364, shifted right by 7, is stored at 0x350. With f09 = 0, f09 becomes 1
- * when that distance is at least f0D (compared as unsigned) and f0D is not 0; otherwise (and in f09 = 1 once the distance is below 2) func_8010BC6C is called, f08 = 1 and
+ * when that distance is at least f0D (compared as unsigned) and f0D is not 0; otherwise (and in f09 = 1 once the distance is below 2) Stg_leash_obj_pick_wander is called, f08 = 1 and
  * f09 = 0. In f09 = 1 f56 is turned towards the point at 0x364 (func_80031BEC, step f64) first. Stg_leash_obj_hover runs last.
  * Slot 3 of the leashed object's state table D_801161D8: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
 void Stg_leash_obj_return_home(StgRec *r) {
@@ -1888,7 +1888,7 @@ void Stg_leash_obj_return_home(StgRec *r) {
             break;
         }
 reset_state:
-        func_8010BC6C(r);
+        Stg_leash_obj_pick_wander(r);
         r->f08 = 1;
         r->f09 = 0;
         break;
@@ -1941,8 +1941,9 @@ void Stg_leash_obj_hover(StgRec *r) {
     r->pos.y = y + jit;
 }
 
-/* Random timers: sub.f4 = (rand() & 0x7F) | 1, f46 = (rand() & 0xF) + 8, f66 = (rand() & 0xF) - 8. */
-void func_8010BC6C(StgRec *r) {
+/* Random timers: sub.f4 = (rand() & 0x7F) | 1, f46 = (rand() & 0xF) + 8, f66 = (rand() & 0xF) - 8.
+ * Called by Stg_leash_obj_return_home: picks a random wander (count, rise step, turn step). */
+void Stg_leash_obj_pick_wander(StgRec *r) {
     r->sub.f4 = (rand() & 0x7F) | 1;
     r->f46 = (rand() & 0xF) + 8;
     r->f66 = (rand() & 0xF) - 8;

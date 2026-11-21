@@ -140,7 +140,7 @@ extern u32 D_80109380[];
 void func_80105070(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
-void func_8010563C(StgRec *arg0);
+void Stg_leash_obj_pick_wander(StgRec *arg0);
 void func_80105974(StgRec *arg0);
 s32 func_80106474(StgRec *arg0);
 void func_801063F8(StgRec *arg0, u32 arg1);

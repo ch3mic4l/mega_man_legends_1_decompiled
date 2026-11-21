@@ -276,7 +276,7 @@ void func_80109958(u8 *arg0);
 void func_8010AEE4(StgRec *);
 void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *);
-void func_8010BC6C(StgRec *arg0);
+void Stg_leash_obj_pick_wander(StgRec *arg0);
 void func_8010CBB4(StgRec *arg0);
 void func_8010E584(StgRec *arg0);
 extern s16 D_800B5206[];

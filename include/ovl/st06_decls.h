@@ -709,7 +709,7 @@ void Stg_leash_obj_run(ObjHdr *obj);
 void Stg_leash_obj_wander(StgRec *arg0, s32 arg1);
 void Stg_leash_obj_release(StgRec *arg0, s32 arg1);
 void Stg_leash_obj_hover(StgRec *);
-void func_80115EE0(StgRec *arg0);
+void Stg_leash_obj_pick_wander(StgRec *arg0);
 void func_80115F34(ObjHdr *h);
 void func_80116048(StgRec *arg0);
 void func_8011620C(StgRec *arg0);

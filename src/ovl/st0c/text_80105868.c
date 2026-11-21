@@ -1629,7 +1629,7 @@ void Stg_leash_obj_wander(StgRec *rec) {
 }
 
 /* d = func_800302E4(&pos, the position at 0x364) >> 7, stored in the word at 0x350. Switch on f09:
- * case 0: when d >= f0D and f0D is non-zero, f09 = 1; otherwise reset (func_80108BEC(rec), f08 = 1, f09 = 0).
+ * case 0: when d >= f0D and f0D is non-zero, f09 = 1; otherwise reset (Stg_leash_obj_pick_wander(rec), f08 = 1, f09 = 0).
  * case 1: f56 = (f56 + func_80031BEC(&pos, the position at 0x364, f56, f64)) & 0xFFF; when d (the word at 0x350) is (unsigned) below 2, reset the same way. Case 0 compares d with f0D unsigned too.
  * Then Stg_leash_obj_hover(rec).
  * Slot 3 of the leashed object's state table D_8010D6B8: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
@@ -1656,7 +1656,7 @@ void Stg_leash_obj_return_home(StgRec *rec) {
             break;
         }
 reset_state:
-        func_80108BEC(rec);
+        Stg_leash_obj_pick_wander(rec);
         rec->f08 = 1;
         rec->f09 = 0;
         break;
@@ -1708,8 +1708,9 @@ void Stg_leash_obj_hover(StgRec *rec) {
     rec->pos.y = y + jit;
 }
 
-/* sub.f4 = (rand() & 0x7F) | 1; f46 = (rand() & 0xF) + 8; f66 = (rand() & 0xF) - 8. */
-void func_80108BEC(StgRec *rec) {
+/* sub.f4 = (rand() & 0x7F) | 1; f46 = (rand() & 0xF) + 8; f66 = (rand() & 0xF) - 8.
+ * Called by Stg_leash_obj_return_home: picks a random wander (count, rise step, turn step). */
+void Stg_leash_obj_pick_wander(StgRec *rec) {
     rec->sub.f4 = (rand() & 0x7F) | 1;
     rec->f46 = (rand() & 0xF) + 8;
     rec->f66 = (rand() & 0xF) - 8;
