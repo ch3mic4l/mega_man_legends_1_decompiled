@@ -185,7 +185,7 @@ extern FtGenHook *ft_hook_solsw118; /* scoped overlay doubles for initializer fi
 extern int ft_st05_collision_wrap; /* st05_func_801188C0 opts into its three main-function doubles */
 extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 opts into the shared tone double */
 extern int ft_st08_wrap; /* st08_func_801018CC opts into FTG_D854 and FTG_E3F0 */
-extern int ft_st05_fade_wrap; /* st05_func_80125880 opts into FTG_E3F0 */
+extern int ft_st05_fade_wrap; /* st05_Stg_hit_spin_step opts into FTG_E3F0 */
 extern int ft_st05_callee_dbl; /* st05_func_8010A860 / 8012C6A0 opt into the St05_actor_shadow_step / func_8012B948 doubles */
 extern int ft_st06_event_wrap; /* st06_func_80103438 / 8011EEBC opt into FTG_E3F0 */
 extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 tests */

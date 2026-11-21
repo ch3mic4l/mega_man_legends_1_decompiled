@@ -2486,7 +2486,7 @@ void func_8010F3DC(StgRec *rec) {
 }
 
 /* Compares two route actors on the same axis cell; a nearer one can lower the target speed (mask 0x02), one closer than 0x3C0 stops it (mask 0x04).
- * Equivalence fixture: src/pc/functest/st05_func_8012A16C.c, shared with the st05 copy (func_8012A16C). */
+ * Equivalence fixture: src/pc/functest/st05_Stg_route_check_separation.c, shared with the st05 copy (func_8012A16C). */
 /* FAKEMATCH(F1, edited body): single-statement boundaries around the speed comparison and the mask 0x02 store (ruling 2026-11-18). */
 void func_8010F6C4(StgRec *obj, StgRec *other) {
     StgSubCC *cell = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */

@@ -432,7 +432,7 @@ STATIC_ASSERT(STG_OFF(St05Ctrl, timer2) == 0x52, st05ctrl_off_timer2);
 /* Once per scratchpad frame, selects a nearby actor pair and starts its actions.
  * Updates this actor through collision, state dispatch and transition handling,
  * then advances the two countdowns. */
-void func_80113E6C(StgRec *obj) {
+void Stg_update_paired_actor(StgRec *obj) {
     int pair, slot;
     StgRec *first, *second;
     u32 dx, dz;
@@ -513,7 +513,7 @@ void func_80113E6C(StgRec *obj) {
     if (ctrl->timer2) ctrl->timer2--;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80113E6C);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", Stg_update_paired_actor);
 #endif
 
 /* Sub-record at +0x308 (flags halfword first). Mask 0x10 of f308 is set when func_8003648C(rec + 0x32C, rec) != 0, else cleared. When f308 & 2: func_80116254(rec). Calls D_801313F8[f09]. When f308 & 1: f09 = 0, state halfword = 0,

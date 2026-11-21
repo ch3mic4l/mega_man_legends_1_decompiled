@@ -1538,8 +1538,8 @@ void func_80109BF8(StgRec *rec, u32 unused) {
     }
 }
 
-/* Checks whether the record has reached its route cell and prepares the next turn (the st05 func_8012114C copy).
- * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_8012114C.c. The st05 copy's C, ported unchanged: 6 differing lines
+/* Checks whether the record has reached its route cell and prepares the next turn (the st05 Stg_route_check_entry copy).
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_route_check_entry.c. The st05 copy's C, ported unchanged: 6 differing lines
  * (score 80): the asm reloads sub->dir into v1, this C into a0 (docs/hard-m7-regperm2.md). */
 #ifdef NON_MATCHING
 s32 func_80109DF4(u8 *record_bytes) {
@@ -1635,7 +1635,7 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109FBC);
 #endif
 
 /* Updates route speed and acceleration toward the target halfword at fDC; the route entry and distance select braking thresholds and masks 0x01/0x10.
- * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_801214A0.c. The st05 copy's C (func_801214A0), ported unchanged (same asm). */
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_route_update_speed.c. The st05 copy's C (func_801214A0), ported unchanged (same asm). */
 #ifdef NON_MATCHING
 void func_8010A148(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;

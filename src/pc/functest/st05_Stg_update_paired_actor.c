@@ -14,7 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st05__func_80113E6C(StgRec *obj);
+void st05__Stg_update_paired_actor(StgRec *obj);
 #define REC 0x1E0000u
 #define HADDR (PS1_KSEG0_BASE + 0x12000u)
 #define KH 900
@@ -121,7 +121,7 @@ static void model(int mutant) {
     t=r16(REC+0x312);if(t)w16(REC+0x312,t-1);
     t=r16(REC+0x35A);if(t)w16(REC+0x35A,t-1);
 }
-void functest_st05_func_80113E6C(void) {
+void functest_st05_Stg_update_paired_actor(void) {
     u8 *save=malloc(PS1_RAM_SIZE),scratch[PS1_SCRATCH_SIZE];
     u32 i,j,k,changed=0;int want;
     FT_CHECK(save!=NULL);if(!save)return;
@@ -150,7 +150,7 @@ void functest_st05_func_80113E6C(void) {
         memcpy(expected,initial,PS1_RAM_SIZE);ram=expected;which=0;nlog=0;memset(logbuf,0,sizeof logbuf);model(0);want=nlog;
         memcpy(alternate,initial,PS1_RAM_SIZE);ram=alternate;which=1;nlog=0;model(1);changed+=memcmp(alternate,expected,PS1_RAM_SIZE)!=0;
         memcpy(ps1ram,initial,PS1_RAM_SIZE);ram=ps1ram;which=1;nlog=0;memset(logbuf[1],0,sizeof logbuf[1]);g_scratch[0]=frame;
-        st05__func_80113E6C((StgRec *)(ps1ram+REC));
+        st05__Stg_update_paired_actor((StgRec *)(ps1ram+REC));
         FT_CHECK(nlog==want);FT_CHECK(memcmp(logbuf[0],logbuf[1],sizeof logbuf[0])==0);
         k=0;while(k<PS1_RAM_SIZE && expected[k]==ps1ram[k])k++;
         FT_CHECK(k==PS1_RAM_SIZE);

@@ -1535,7 +1535,7 @@ void func_8011A2B4(StgRec *rec) {
 }
 
 /* Compares two route actors on the same axis cell; a nearer one can lower the target speed (mask 0x02), one closer than 0x3C0 stops it (mask 0x04).
- * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_8012A16C.c. The st05 copy's C (func_8012A16C), ported unchanged (same asm). */
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_route_check_separation.c. The st05 copy's C (func_8012A16C), ported unchanged (same asm). */
 #ifdef NON_MATCHING
 void func_8011A59C(StgRec *obj, StgRec *other) {
     StgSubCC *cell = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
@@ -2456,8 +2456,8 @@ void func_8011C694(StgRec *rec, u32 dispatch_arg) {
 }
 
 
-/* Checks whether the record has reached its route cell and prepares the next turn (the st05 func_8012114C copy).
- * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_8012114C.c. The st05 copy's C, ported unchanged: 6 differing lines
+/* Checks whether the record has reached its route cell and prepares the next turn (the st05 Stg_route_check_entry copy).
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_route_check_entry.c. The st05 copy's C, ported unchanged: 6 differing lines
  * (score 80): the asm reloads sub->dir into v1, this C into a0 (docs/hard-m7-regperm2.md). */
 #ifdef NON_MATCHING
 s32 func_8011C890(u8 *record_bytes) {
@@ -2558,7 +2558,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CA58);
 #endif
 
 /* Updates route speed and acceleration toward the target halfword at fDC; the route entry and distance select braking thresholds and masks 0x01/0x10.
- * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_801214A0.c. The st05 copy's C (func_801214A0), ported unchanged (same asm). */
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_route_update_speed.c. The st05 copy's C (func_801214A0), ported unchanged (same asm). */
 #ifdef NON_MATCHING
 void func_8011CBE4(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;

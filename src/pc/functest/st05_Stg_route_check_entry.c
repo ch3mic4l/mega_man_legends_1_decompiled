@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets read off the asm and ps1ram offsets of scratch buffers; every value is generated. */
-/* Equivalence test of the FUNCTIONAL `func_8012114C` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__func_8012114C). The expectation is a model written
+/* Equivalence test of the FUNCTIONAL `Stg_route_check_entry` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_route_check_entry). The expectation is a model written
  * from the original asm, instruction by instruction. r = the stage record, sub = r + 0xCC (the word at r+0xCC is the address of a table of 8-byte cells):
  *
  *   - flags = byte r+0xDB: when (flags & 0xE0) == 0x40 the function calls Stg_cell_select_next(r) (a recording double here replaces the weakened production function in pc_functest
@@ -26,7 +26,7 @@
 #include <stdint.h>
 #include <string.h>
 
-s32 st05__func_8012114C(u8 *);
+s32 st05__Stg_route_check_entry(u8 *);
 s32 st06__func_8011C890(u8 *);
 s32 st08__func_80109DF4(u8 *);
 void st05__Stg_cell_select_next(StgRec *);
@@ -230,7 +230,7 @@ static void run(s32 (*fn)(u8 *)) {
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
 }
 
-void functest_st05_func_8012114C(void) { run(st05__func_8012114C); }
+void functest_st05_Stg_route_check_entry(void) { run(st05__Stg_route_check_entry); }
 void functest_st06_func_8011C890(void) {
     g_active = 1;
     run(st06__func_8011C890);

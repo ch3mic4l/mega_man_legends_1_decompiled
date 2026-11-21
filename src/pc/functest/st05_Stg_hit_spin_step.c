@@ -11,7 +11,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st05__func_80125880(StgRec *);
+void st05__Stg_hit_spin_step(StgRec *);
 #define REC 0x1D0000u
 #define HBASE (PS1_KSEG0_BASE+0x12000u)
 #define DISPATCH 900
@@ -108,7 +108,7 @@ moving:
     E(FTG_RSIN,(u32)(s32)(s16)heading,0,0,0);E(FTG_RCOS,(u32)(s32)(s16)heading,0,0,0);
     ev(EFFECT,0,128,0,0x8000,ram[REC+1],REC+0xBC,0x08880000,0,128,pos0,pos1,0);sw(REC+0xBC,0);
 }
-void functest_st05_func_80125880(void){
+void functest_st05_Stg_hit_spin_step(void){
     static const u32 hits[]={0,0x08000000,0x08000001,0x0A000001,0x28000001,0x02000000,0xFFFFFFFF};
     static const u16 halves[]={0,1,0xFF,0x100,0x7FFF,0x8000,0xFFFF};
     static const u8 bytes[]={0,1,2,8,9,24,127,128,255};
@@ -127,7 +127,7 @@ void functest_st05_func_80125880(void){
         sw(REC+0xBC,hits[(i/2)%7]);sw(0x98A58,i&4?0x08000000:0);sh(REC+22,0);sh(0xB51C6,(u32)(s32)dy[(i/13)%9]);
         sh(REC+0x44,halves[(i/5)%7]);sh(REC+0x64,halves[(i/17)%7]);sw(REC+0xCC,i%3?rnd():0xFFFFFF80);mutate=i%4==0;
         memcpy(expected,initial,PS1_RAM_SIZE);ram=expected;which=0;nlog=0;memset(logs,0,sizeof logs);model();want=nlog;
-        memcpy(ps1ram,initial,PS1_RAM_SIZE);ram=ps1ram;which=1;nlog=0;st05__func_80125880((StgRec *)(ps1ram+REC));
+        memcpy(ps1ram,initial,PS1_RAM_SIZE);ram=ps1ram;which=1;nlog=0;st05__Stg_hit_spin_step((StgRec *)(ps1ram+REC));
         FT_CHECK(nlog==want);FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);FT_CHECK(memcmp(expected,ps1ram,PS1_RAM_SIZE)==0);
     }
     ft_gen_hook=old_gen;ft_st05_fade_wrap=old_fade_wrap;ft_hook_debris=NULL;ft_hook_func_8002FEA4=NULL;ft_hook_RotMatrixYXZ=NULL;ft_hook_ScaleMatrix=NULL;ft_hook_func_8001A050=NULL;ft_hook_func_800341BC=NULL;pc_r4_install(NULL);memcpy(ps1ram,save,PS1_RAM_SIZE);free(save);

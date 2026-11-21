@@ -4221,15 +4221,15 @@ void func_80120E9C(StgRec *obj) {
     obj->f09 = obj->f09 + 1;
 }
 
-s32 func_8012114C(u8 *);
+s32 Stg_route_check_entry(u8 *);
 void func_80121314(StgRec *);
-void func_801214A0(u8 *);
+void Stg_route_update_speed(u8 *);
 
-/* Calls func_801214A0(rec). When the low halfword of func_8012114C(rec) is 0 it calls func_8002FEA4(rec, f44, 0, 0) and returns. Otherwise
+/* Calls Stg_route_update_speed(rec). When the low halfword of Stg_route_check_entry(rec) is 0 it calls func_8002FEA4(rec, f44, 0, 0) and returns. Otherwise
  * it sets the byte +9 to 2, adds (f44 * 3) >> 5 to the halfword +0xDE and calls func_80121314(rec). */
 void func_80120ED4(StgRec *obj) {
-    func_801214A0((u8 *)obj);
-    if (((u32)func_8012114C((u8 *)obj) << 0x10) == 0) {
+    Stg_route_update_speed((u8 *)obj);
+    if (((u32)Stg_route_check_entry((u8 *)obj) << 0x10) == 0) {
         /* NEEDED (formlint): reread `obj->f44` x2 cached in a new local of the field's own type: 24 differing
          * lines, size 124 -> 144 B. */
         func_8002FEA4((u8 *)obj, obj->f44, 0, 0); /* f44 read twice: cached in a local it is 24 differing lines, 144 B against 124 */
@@ -4240,7 +4240,7 @@ void func_80120ED4(StgRec *obj) {
     func_80121314(obj);
 }
 
-/* The sub-record at 0xCC as func_8012114C sees it (PS1-layout: offsets from 0xCC, with the StgRec offsets the same bytes have). */
+/* The sub-record at 0xCC as Stg_route_check_entry sees it (PS1-layout: offsets from 0xCC, with the StgRec offsets the same bytes have). */
 typedef struct {
     u32 tbl;        /* 0x00 (fCC), address of the cell table (PS1_P) */
     u8 pad04[0x8];
@@ -4263,7 +4263,7 @@ void func_80120F50(StgRec *rec) {
     u32 cdir;
     StgSubCCCell *cell = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout */
 
-    func_801214A0((u8 *)rec);
+    Stg_route_update_speed((u8 *)rec);
     rec->fE0 = 0x7FFF;
     rec->fDE = rec->fDE + ((rec->f44 * 3) >> 5);
     if (rec->fDE > 0x400) {
@@ -4309,7 +4309,7 @@ void func_80120F50(StgRec *rec) {
  * Mask 0xE0 equal to 0x40 selects the next entry and returns 0; a reached entry returns 1.
  * FUNCTIONAL: 10 differing lines (score 100): the asm reloads sub->dir into v1, this C into a0 (docs/hard-m7-regperm2.md). */
 #ifdef NON_MATCHING
-s32 func_8012114C(u8 *record_bytes) {
+s32 Stg_route_check_entry(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
     StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
     u8 direction;
@@ -4362,7 +4362,7 @@ s32 func_8012114C(u8 *record_bytes) {
     return at_corner;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012114C);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_check_entry);
 #endif
 
 /* Places the record at the point offset from its centre by a (cos, sin) step of its heading, then snaps it with func_80030150. */
@@ -4405,7 +4405,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121314);
  * The route entry and distance select braking thresholds and masks 0x01/0x10
  * in the cell flags; mask 0x04 of fDB raises the acceleration limit. */
 #ifdef NON_MATCHING
-void func_801214A0(u8 *record_bytes) {
+void Stg_route_update_speed(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
     StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     u8 flags = obj->fDB;
@@ -4498,7 +4498,7 @@ void func_801214A0(u8 *record_bytes) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801214A0);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_update_speed);
 #endif
 
 /* Tilts a stage object to the ground slope: samples the ground height (func_8004920C) at two points step apart along x (f56 bit 10 set) or z, centred on the
@@ -6577,7 +6577,7 @@ typedef struct St05Coord {
 PS1_LAYOUT(St05Coord, 0x2C);
 STATIC_ASSERT(STG_OFF(St05Coord, matrix) == 4, st05coord_off_matrix);
 STATIC_ASSERT(STG_OFF(St05Coord, saved) == 0x24, st05coord_off_saved);
-void func_80125880(StgRec *obj) {
+void Stg_hit_spin_step(StgRec *obj) {
     St05Coord *coord;
     PL_WORK *player;
     StgPos effectPos;
@@ -6669,7 +6669,7 @@ void func_80125880(StgRec *obj) {
     *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125880);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_hit_spin_step);
 #endif
 
 /* Calls func_80052528 with the record's address, then frees the record with func_800318D8. */
@@ -9020,7 +9020,7 @@ typedef struct {
     s16 f1C;        /* 0x1C (StgRec fE8) */
 } StgSubCCTimer;
 PS1_LAYOUT(StgSubCCTimer, 0x1E);
-void func_8012A16C(StgRec *, StgRec *);
+void Stg_route_check_separation(StgRec *, StgRec *);
 s16 func_8012A3A8(StgRec *, StgRec *);
 /* The same function as st06's func_8011A2B4 (identical asm: tools/families.py). */
 void func_80129E84(StgRec *obj) {
@@ -9040,7 +9040,7 @@ void func_80129E84(StgRec *obj) {
         sub = (StgSubCCTimer *)((u8 *)r + 0xCC); /* PS1-layout */
         for (j = 0; j < D_801376EC[obj->f03].count; j++) {
             if (i != j) {
-                func_8012A16C(r, (StgRec *)(D_8009CF88 + D_80138008[j] * 0x10C)); /* PS1-layout */
+                Stg_route_check_separation(r, (StgRec *)(D_8009CF88 + D_80138008[j] * 0x10C)); /* PS1-layout */
             }
         }
         if (sub->f0F & 0x20) {
@@ -9081,7 +9081,7 @@ void func_80129E84(StgRec *obj) {
  * A nearer accepted actor can lower the target speed and sets mask 0x02;
  * separation below 0x3C0 sets mask 0x04 and a zero target speed. Saves the accepted distance. */
 #ifdef NON_MATCHING
-void func_8012A16C(StgRec *obj, StgRec *other) {
+void Stg_route_check_separation(StgRec *obj, StgRec *other) {
     StgSubCC *cell = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     StgSubCC *other_cell = (StgSubCC *)((u8 *)other + 0xCC); /* PS1-layout */
     u16 directions; /* four flag bytes combine to at most 0x3FFF */
@@ -9141,7 +9141,7 @@ void func_8012A16C(StgRec *obj, StgRec *other) {
     cell->f14 = signed_distance;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A16C);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_check_separation);
 #endif
 
 /* Four halfwords of a box (PS1-layout, 8 bytes). */

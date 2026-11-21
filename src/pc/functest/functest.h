@@ -435,14 +435,14 @@ void functest_st17_func_8010B68C(void);
 void functest_st17_func_8010B7A4(void);
 void functest_st05_func_80121314(void);
 void functest_st08_func_80109FBC(void);
-void functest_st05_func_8012114C(void);
+void functest_st05_Stg_route_check_entry(void);
 void functest_st06_func_8011C890(void);
 void functest_st08_func_80109DF4(void);
-void functest_st05_func_801214A0(void);
+void functest_st05_Stg_route_update_speed(void);
 void functest_st06_func_8011CBE4(void);
 void functest_st08_func_8010A148(void);
 void functest_st05_func_8012478C(void);
-void functest_st05_func_8012A16C(void);
+void functest_st05_Stg_route_check_separation(void);
 void functest_st06_func_8011A59C(void);
 void functest_st08_func_8010F6C4(void);
 void functest_st05_func_8011B534(void);
@@ -577,7 +577,7 @@ void functest_st1a_MainGate_step_camera_entry(void);
 void functest_st1a_func_80129EC4(void);
 void functest_st0b_func_80117F30(void);
 
-void functest_st05_func_80113E6C(void);
+void functest_st05_Stg_update_paired_actor(void);
 void functest_st0b_func_801048FC(void);
 void functest_st0b_func_801045F8(void);
 void functest_st19_func_801141F4(void);
@@ -586,7 +586,7 @@ void functest_st08_func_801018CC(void);
 
 void functest_st1a_func_801226E4(void);
 void functest_st1a_func_80103ECC(void);
-void functest_st05_func_80125880(void);
+void functest_st05_Stg_hit_spin_step(void);
 void functest_st0b_func_801058E4(void);
 
 void functest_st14_func_8010AF40(void);
