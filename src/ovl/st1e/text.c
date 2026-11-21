@@ -1497,15 +1497,16 @@ void Stg_apply_slot6_vertex_pair_10(StgRec *r) {
     func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80109900), 0x33, 0x37, 5));
 }
 
-/* Clears the halfword D_8010990C, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at
+/* The copy of st18 Stg_apply_slot6_vertex_pair_12.
+ * Clears the halfword D_8010990C, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at
  * the address D_80109908, 0x33, 0x37, 5)). */
-void func_801027BC(StgRec *r) {
+void Stg_apply_slot6_vertex_pair_12(StgRec *r) {
     D_8010990C = 0;
     func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80109908), 0x33, 0x37, 5));
 }
 
 /* Two independent cursor updates, as in func_8010200C but on D_80109900 with counter D_80109904
- * (restart Stg_apply_slot6_vertex_pair_10) and D_80109908 with counter D_8010990C (restart func_801027BC). A zero
+ * (restart Stg_apply_slot6_vertex_pair_10) and D_80109908 with counter D_8010990C (restart Stg_apply_slot6_vertex_pair_12). A zero
  * dur does nothing, a negative one moves the cursor by dur * 4 bytes and restarts it, and a
  * positive one counts up and, on reaching dur, moves the cursor on by 4 and restarts it. */
 /* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
@@ -1539,7 +1540,7 @@ void func_80102818(StgRec *r) {
             u32 *pos = &D_80109908; /* read-modify-write through the global's address, as the original does (plain `D_80109908 += ...` is cached) */
 
             *pos += dur * 4;
-            func_801027BC(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_apply_slot6_vertex_pair_12(r); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *ctr = &D_8010990C; /* through the counter's address, as the original */
 
@@ -1547,7 +1548,7 @@ void func_80102818(StgRec *r) {
             *ctr = cnt;
             if (cnt == PS1_P_LOW(s16, D_80109908)[1]) { /* PS1-layout: duration halfword */
                 D_80109908 += 4;
-                func_801027BC(r);
+                Stg_apply_slot6_vertex_pair_12(r);
             }
         }
     }
@@ -1569,7 +1570,7 @@ void func_80102940(StgRec *rec) {
     entry = PS1_P(SceneEnt, D_80109914);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
         D_80109908 = D_801050EC[entry->f4];
-        func_801027BC(rec);
+        Stg_apply_slot6_vertex_pair_12(rec);
         D_80109914 += 6;
     }
     func_80102818(rec);
