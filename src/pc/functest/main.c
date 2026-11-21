@@ -157,7 +157,7 @@ static const struct {
     {"func_80048A40", functest_func_80048A40},
     {"Stage_idx_damage", functest_Stage_idx_damage},
     {"func_80037818", functest_func_80037818},
-    {"st05_func_8010301C", functest_st05_func_8010301C},
+    {"st05_Stg_step_intro_player_walk", functest_st05_Stg_step_intro_player_walk},
     {"st19_func_80110630", functest_st19_func_80110630},
     {"st19_func_8010FCD4", functest_st19_func_8010FCD4},
     {"st19_St19_setup_stage_entry", functest_st19_St19_setup_stage_entry},

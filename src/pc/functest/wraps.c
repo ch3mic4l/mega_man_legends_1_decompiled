@@ -764,7 +764,7 @@ FTG_R(FTG_49448, func_80049448, (u8 * a), (a), a, 0, 0)
 /* the callees of func_80016798 (src/pc/functest/func_80016798.c) that no other test replaces: the generic hook again */
 FTG_V(FTG_63EF0, func_80063EF0, (void), (), 0, 0, 0)
 FTG_V(FTG_ENQ6, Cd_enqueue_6, (s32 a), (a), a, 0, 0)
-/* st05 func_8010301C (src/pc/functest/st05_func_8010301C.c): the chunk request */
+/* st05 Stg_step_intro_player_walk (src/pc/functest/st05_Stg_step_intro_player_walk.c): the chunk request */
 FTG_D(FTG_ENQ4ID, Cd_enqueue_4_id, (u32 a), (a), a, 0, 0)
 FTG_V(FTG_IDLE, Cd_wait_idle, (void), (), 0, 0, 0)
 FTG_V(FTG_17C30, func_80017C30, (u32 a), (a), a, 0, 0)

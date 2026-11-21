@@ -1409,13 +1409,13 @@ void func_80102AA8(StgRec *obj) {
 extern u8 D_8012F154[];
 extern u8 D_8012F3B8[];
 
-void func_8010301C(StgRec *arg0);
+void Stg_step_intro_player_walk(StgRec *scene);
 void Stg_step_intro_actor_motion(StgRec *record);
 void func_8001F1DC(void);
 void func_8005D7C0(void);
 
 /* Phase handler of the intro scene (record phase f04, sub-phase f05): 0 steps the player record's phase, 1 resets the scene state and sets mask 0x20 of the player's fBD,
- * 2 runs the script step (func_8010301C) and the move step (Stg_step_intro_actor_motion) every call and goes on once the scene's f06 is 1, 3 waits for func_8001D878() to be nonzero, then stands the player and the part
+ * 2 runs the script step (Stg_step_intro_player_walk) and the move step (Stg_step_intro_actor_motion) every call and goes on once the scene's f06 is 1, 3 waits for func_8001D878() to be nonzero, then stands the player and the part
  * at their start positions (the player at (-0x200, -1, 0x1900) facing 0x940, the part at (-0x1C0, -1, 0x1978)), 4 calls the function at
  * +4 of the block at +0xA4 with the scene, only when f08 is not 0xFF, and goes on once its f06 is 1 (when f08 is 0xFF it skips the call and goes on at once). A nonzero func_8001DE84() sets f06 = 1 at entry, which the step functions read. */
 void func_80102BDC(StgRec *scene) {
@@ -1440,7 +1440,7 @@ void func_80102BDC(StgRec *scene) {
         scene->f05 += 1;
         break;
     case 2:
-        func_8010301C(scene);
+        Stg_step_intro_player_walk(scene);
         Stg_step_intro_actor_motion(scene);
         if (scene->f06 == 1) {
             scene->f05 = 0;
@@ -1567,14 +1567,12 @@ finish:
 
 extern u16 D_800C0F96[];
 
-/* The intro-sequence step that follows func_80102BDC's hand-over (record phase f05 = 4's handler: the counter f10 and the state f0A pick the case). MATCHING (m7-swfix15): each
- * case counts the state up itself (the `goto` into one shared increment of the FUNCTIONAL C made cc1 join the three save-position blocks' tails, which the original keeps apart),
- * and state 1 stores the position x first, as states 3 and 4 do. Equivalence test (kept): src/pc/functest/st05_func_8010301C.c. State 0 waits 0x3C frames, 1 waits for the player to face (heading below 0x400) and then saves the position (0x400, -1, 0x1900), 2 waits 0x82 frames,
- * 3 waits for the player's x below -0x1C0, 4 for the heading above 0x800, 5 steps the player record's phase, 6 waits for that phase to reach 0 and the object's f0B to be 5, then
- * sets fBD (mask 0x20 cleared, mask 0x40 set), queues the CD command 0x20000006 and steps f05. The pad halfword D_800C0F96 gets the player's pad mask of the direction the state
- * wants (f128 in state 1, f124 in 3, f12A in 4) and 0 elsewhere. */
-void func_8010301C(StgRec *scene) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Phase 2 of func_80102BDC steers the player with scripted pad masks.
+ * Save the pose at each waypoint, then wait for the player and the linked actor
+ * to finish before queuing the next CD chunk. Each waypoint advances its own
+ * state so cc1 keeps the three pose-save blocks separate. */
+void Stg_step_intro_player_walk(StgRec *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     D_800C0F96[0] = 0;
     switch (scene->state) {
@@ -1586,21 +1584,21 @@ void func_8010301C(StgRec *scene) {
         break;
     case 1:
         /* the heading is read in each state that tests it, as the asm does (one local for both reads: 17 differing lines, 636 vs 644 B) */
-        if ((pl->rot.y & 0xFFF) < 0x400) {
-            pl->savedPos.x = 0x400;
-            pl->savedPos.y = -1;
-            pl->savedPos.z = 0x1900;
-            pl->savedRot.y = 0x400;
-            pl->savedRot.x = 0;
-            pl->savedRot.z = 0;
-            pl->fBD |= 0x10;
-            pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
-            pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
-            pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
+        if ((player->rot.y & 0xFFF) < 0x400) {
+            player->savedPos.x = 0x400;
+            player->savedPos.y = -1;
+            player->savedPos.z = 0x1900;
+            player->savedRot.y = 0x400;
+            player->savedRot.x = 0;
+            player->savedRot.z = 0;
+            player->fBD |= 0x10;
+            player->savedFix.x = (s32)((u32)player->savedPos.x << 0x10);
+            player->savedFix.y = (s32)((u32)player->savedPos.y << 0x10);
+            player->savedFix.z = (s32)((u32)player->savedPos.z << 0x10);
             scene->state += 1;
             break;
         }
-        D_800C0F96[0] = pl->f128;
+        D_800C0F96[0] = player->f128;
         break;
     case 2:
         D_800C0F96[0] = 0;
@@ -1609,46 +1607,46 @@ void func_8010301C(StgRec *scene) {
         }
         break;
     case 3:
-        if (pl->pos.x < -0x1C0) {
-            pl->savedPos.x = -0x1C0;
-            pl->savedPos.y = -1;
-            pl->savedPos.z = 0x1900;
-            pl->savedRot.y = 0x400;
-            pl->savedRot.x = 0;
-            pl->savedRot.z = 0;
-            pl->fBD |= 0x10;
-            pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
-            pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
-            pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
+        if (player->pos.x < -0x1C0) {
+            player->savedPos.x = -0x1C0;
+            player->savedPos.y = -1;
+            player->savedPos.z = 0x1900;
+            player->savedRot.y = 0x400;
+            player->savedRot.x = 0;
+            player->savedRot.z = 0;
+            player->fBD |= 0x10;
+            player->savedFix.x = (s32)((u32)player->savedPos.x << 0x10);
+            player->savedFix.y = (s32)((u32)player->savedPos.y << 0x10);
+            player->savedFix.z = (s32)((u32)player->savedPos.z << 0x10);
             scene->state += 1;
             break;
         }
-        D_800C0F96[0] = pl->f124;
+        D_800C0F96[0] = player->f124;
         break;
     case 4:
-        if ((pl->rot.y & 0xFFF) > 0x800) {
-            pl->savedPos.x = -0x1C0;
-            pl->savedPos.y = -1;
-            pl->savedPos.z = 0x1900;
-            pl->savedRot.y = 0x800;
-            pl->savedRot.x = 0;
-            pl->savedRot.z = 0;
-            pl->fBD |= 0x10;
-            pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
-            pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
-            pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
+        if ((player->rot.y & 0xFFF) > 0x800) {
+            player->savedPos.x = -0x1C0;
+            player->savedPos.y = -1;
+            player->savedPos.z = 0x1900;
+            player->savedRot.y = 0x800;
+            player->savedRot.x = 0;
+            player->savedRot.z = 0;
+            player->fBD |= 0x10;
+            player->savedFix.x = (s32)((u32)player->savedPos.x << 0x10);
+            player->savedFix.y = (s32)((u32)player->savedPos.y << 0x10);
+            player->savedFix.z = (s32)((u32)player->savedPos.z << 0x10);
             scene->state += 1;
             break;
         }
-        D_800C0F96[0] = pl->f12A;
+        D_800C0F96[0] = player->f12A;
         break;
     case 5:
-        pl->f09 += 1;
+        player->f09 += 1;
         scene->state += 1;
         break;
     case 6:
-        if (pl->f09 == 0 && scene->f0B == 5) {
-            pl->fBD = (pl->fBD & 0xDF) | 0x40;
+        if (player->f09 == 0 && scene->f0B == 5) {
+            player->fBD = (player->fBD & 0xDF) | 0x40;
             Cd_enqueue_4_id(0x20000006);
             scene->f05 += 1;
         }

@@ -291,7 +291,7 @@ enum {
     FTG_37890,
     /* Stage_idx_debris.c (the debris bursts): its callees (--wrap) */
     FTG_31618, FTG_398F8, FTG_RCOS, FTG_RSIN,
-    /* st05_func_8010301C.c (an intro step): the CD chunk request (main, C, called across objects from the overlay) */
+    /* st05_Stg_step_intro_player_walk.c (an intro step): the CD chunk request (main, C, called across objects from the overlay) */
     FTG_ENQ4ID,
     /* func_800598C8.c (a message window's two-way answer with a list swap): the argument-less asm routine it calls after the swap (main, asm in game_8005ECE0.c, --wrap); its other callees have kinds above */
     FTG_61320,

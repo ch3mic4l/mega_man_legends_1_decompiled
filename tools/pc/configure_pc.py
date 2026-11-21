@@ -324,7 +324,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
                       "func_80049448",
                       # func_80016798's test (src/pc/functest/func_80016798.c)
                       "func_80063EF0", "Cd_enqueue_6", "Cd_wait_idle", "func_80017C30",
-                      # st05 func_8010301C's test (src/pc/functest/st05_func_8010301C.c): the chunk request
+                      # st05 Stg_step_intro_player_walk's test (src/pc/functest/st05_Stg_step_intro_player_walk.c): the chunk request
                       # Load_screen_end_step's test (src/pc/functest/Load_screen_end_step.c)
                       "func_80012ECC",
                       # Light_fixed_models's test (src/pc/functest/Light_fixed_models.c): the three GTE set-up calls

@@ -67,7 +67,7 @@ void functest_Hud_row_take(void);
 void functest_func_80048A40(void);
 void functest_Stage_idx_damage(void);
 void functest_func_80037818(void);
-void functest_st05_func_8010301C(void);
+void functest_st05_Stg_step_intro_player_walk(void);
 void functest_st19_func_80110630(void);
 void functest_st19_func_8010FCD4(void);
 void functest_st19_St19_setup_stage_entry(void);
