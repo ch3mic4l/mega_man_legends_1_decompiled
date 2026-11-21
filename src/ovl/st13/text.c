@@ -1778,8 +1778,9 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
  * the halfwords at +0x90/+0x92/+0x94) and, only when it is non-NULL, sets f0E = 2; then copies pos.x/y/z into
  * +0x90/+0x92/+0x94. Whichever branch ran: when func_80049C24(rec) is nonzero or f9C has mask 0x02000000, f08 = 4
  * with +0x96 = 0 and +0x97 = 0x40; else when mask 0x01 of f00 is set, calls func_800341BC(&pos, (+0x98 halfword) +
- * 0x10, 0, 0xA000, f01, rec+0x9C, f0D | 0x08000000, 0, 0x80). Always f9C = 0. */
-void func_80103580(StgRec *rec) {
+ * 0x10, 0, 0xA000, f01, rec+0x9C, f0D | 0x08000000, 0, 0x80). Always f9C = 0.
+ * Slot 3 of the enemy shot's state table (by f08) D_80117590. */
+void Stg_enemy_shot_fly_kind2(StgRec *rec) {
     StgFx *fx;
     s32 next;
 

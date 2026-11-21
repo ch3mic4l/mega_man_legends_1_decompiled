@@ -2003,7 +2003,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
 }
 
 
-/* Per-frame handler, same body as func_80112F3C. pos2 and fix2 = pos and fix; f0B counts down and at 0 func_800318D8 (record). Otherwise state steps by 2 and wraps to 0 after 6; the view at +0x8C gets f96 and f97 = D_80116558[state] and D_80116559[state], f9A = (f9A + 8) & 0x3F; func_8002FEA4 (record, f44, f46, f48); the signed byte f0E counts down: when it is 0, or reaches 0 by the decrement, a func_80031618 effect (when not NULL) gets kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E and f20 = the view's f90, f92 and f94, and f0E = 2; then the view's f90, f92 and f94 = pos. When func_80049C24 (record) is not 0 or the word at +0x9C has mask 0x02000000: f08 = 4, the view's f96 = 0 and f97 = 0x40; else when f00 has mask 1: func_800341BC (pos, view f98 + 0x10, 0, 0xA000, f01, +0x9C, f0D | 0x08000000, 0, 0x80). The word at +0x9C = 0.
+/* Per-frame handler, same body as Stg_enemy_shot_fly_kind2. pos2 and fix2 = pos and fix; f0B counts down and at 0 func_800318D8 (record). Otherwise state steps by 2 and wraps to 0 after 6; the view at +0x8C gets f96 and f97 = D_80116558[state] and D_80116559[state], f9A = (f9A + 8) & 0x3F; func_8002FEA4 (record, f44, f46, f48); the signed byte f0E counts down: when it is 0, or reaches 0 by the decrement, a func_80031618 effect (when not NULL) gets kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E and f20 = the view's f90, f92 and f94, and f0E = 2; then the view's f90, f92 and f94 = pos. When func_80049C24 (record) is not 0 or the word at +0x9C has mask 0x02000000: f08 = 4, the view's f96 = 0 and f97 = 0x40; else when f00 has mask 1: func_800341BC (pos, view f98 + 0x10, 0, 0xA000, f01, +0x9C, f0D | 0x08000000, 0, 0x80). The word at +0x9C = 0.
  * Slot 2 of the enemy shot's state table (by f08) D_80116544. */
 void Stg_enemy_shot_fly_kind1(StgRec *r) {
     StgFx *fx;
@@ -2057,8 +2057,9 @@ void Stg_enemy_shot_fly_kind1(StgRec *r) {
     *(u32 *)((u8 *)r + 0x9C) = 0; /* PS1-layout */
 }
 
-/* Per-frame handler, same body as Stg_enemy_shot_fly_kind1: see there. */
-void func_80112F3C(StgRec *r) {
+/* Per-frame handler, same body as Stg_enemy_shot_fly_kind1: see there.
+ * Slot 3 of the enemy shot's state table (by f08) D_80116544. */
+void Stg_enemy_shot_fly_kind2(StgRec *r) {
     StgFx *fx;
     s8 cnt; /* matching: the countdown locals cnt and dec stay signed bytes (widening them separately changes ten or thirteen listing lines and shrinks the function by 4 or 12 bytes) */
     s8 dec; /* matching: the countdown locals cnt and dec stay signed bytes (widening them separately changes ten or thirteen listing lines and shrinks the function by 4 or 12 bytes) */

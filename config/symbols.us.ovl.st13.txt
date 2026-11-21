@@ -126,3 +126,4 @@ Stg_intro_step = 0x80110E1C; // type:func
 Stg_enemy_shot_init = 0x80102E40; // type:func
 Stg_enemy_shot_fly_aimed = 0x8010310C; // type:func
 Stg_enemy_shot_fly_kind1 = 0x80103368; // type:func
+Stg_enemy_shot_fly_kind2 = 0x80103580; // type:func

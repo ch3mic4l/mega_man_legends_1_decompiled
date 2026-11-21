@@ -1458,8 +1458,9 @@ void Stg_enemy_shot_fly_kind1(StgRec *r) {
     r->f9C = 0;
 }
 
-/* Identical in body to Stg_enemy_shot_fly_kind1: Per-frame handler: pos and fix copied to pos2/fix2, f0B - 1 (reaching 0 frees the record with func_800318D8). Otherwise the state steps by 2 (back to 0 from 6), bytes +0x96/+0x97 come from D_8011E2D0/D_8011E2D1 indexed by state, the halfword at +0x9A = (+8) & 0x3F, func_8002FEA4 is called with f44/f46/f48; when f0E is 0, or reaches 0 after its decrement, an effect record is asked for with func_80031618 (when it gets one: kind 1, f2 = 0xF, f3 = 4, f0C = 0, f1C/f1E/f20 = the previous +0x90/+0x92/+0x94, and f0E = 2); the position is stored to +0x90/+0x92/+0x94. Then, in every case (also after the record was freed), func_80049C24 nonzero or f9C mask 0x02000000 gives f08 = 4, +0x96 = 0, +0x97 = 0x40; otherwise, with f00 mask 1 set, func_800341BC is called (mode 0xA000). f9C = 0. */
-void func_8011417C(StgRec *r) {
+/* Identical in body to Stg_enemy_shot_fly_kind1: Per-frame handler: pos and fix copied to pos2/fix2, f0B - 1 (reaching 0 frees the record with func_800318D8). Otherwise the state steps by 2 (back to 0 from 6), bytes +0x96/+0x97 come from D_8011E2D0/D_8011E2D1 indexed by state, the halfword at +0x9A = (+8) & 0x3F, func_8002FEA4 is called with f44/f46/f48; when f0E is 0, or reaches 0 after its decrement, an effect record is asked for with func_80031618 (when it gets one: kind 1, f2 = 0xF, f3 = 4, f0C = 0, f1C/f1E/f20 = the previous +0x90/+0x92/+0x94, and f0E = 2); the position is stored to +0x90/+0x92/+0x94. Then, in every case (also after the record was freed), func_80049C24 nonzero or f9C mask 0x02000000 gives f08 = 4, +0x96 = 0, +0x97 = 0x40; otherwise, with f00 mask 1 set, func_800341BC is called (mode 0xA000). f9C = 0.
+ * Slot 3 of the enemy shot's state table (by f08) D_8011E2BC. */
+void Stg_enemy_shot_fly_kind2(StgRec *r) {
     StgFx *fx;
     u32 v;
     s32 n;

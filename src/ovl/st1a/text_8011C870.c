@@ -1988,8 +1988,9 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
 /* The same function as st09's Stg_enemy_shot_fly_kind1 (identical asm: tools/families.py). */
 /* Saves position and fixed position, counts down f0B and updates movement,
  * texture fields and periodic effects. Collision selects f08 = 4; the expiry
- * path calls func_800318D8. The object identity is unknown. */
-void func_80120420(StgRec *rec) {
+ * path calls func_800318D8. The object identity is unknown.
+ * Slot 3 of the enemy shot's state table (by f08) D_80133090. */
+void Stg_enemy_shot_fly_kind2(StgRec *rec) {
     StgFx *effect;
     u32 current_state;
     s32 next_state;

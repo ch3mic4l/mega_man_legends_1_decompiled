@@ -117,3 +117,4 @@ Stg_sprite_drop_end = 0x80110180; // type:func
 Stg_enemy_shot_init = 0x801127FC; // type:func
 Stg_enemy_shot_fly_aimed = 0x80112AC8; // type:func
 Stg_enemy_shot_fly_kind1 = 0x80112D24; // type:func
+Stg_enemy_shot_fly_kind2 = 0x80112F3C; // type:func
