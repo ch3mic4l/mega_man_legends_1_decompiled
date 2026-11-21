@@ -447,7 +447,7 @@ void functest_st06_Stg_route_check_separation(void);
 void functest_st08_func_8010F6C4(void);
 void functest_st05_func_8011B534(void);
 void functest_st05_func_8011DA0C(void);
-void functest_st05_Stg_route_choose_move_state(void);
+void functest_st05_func_8011D1E0(void);
 void functest_st05_func_8011E92C(void);
 void functest_st05_Stg_step_animation_state(void);
 void functest_st05_Stg_anim_palette_step(void);
@@ -725,7 +725,7 @@ void functest_st06_func_80108F6C(void);
 
 void functest_st06_func_80114988(void);
 
-void functest_st00_Stg_breakable_tip_over(void);
+void functest_st00_func_801164A8(void);
 
 void functest_st00_func_80114170(void);
 

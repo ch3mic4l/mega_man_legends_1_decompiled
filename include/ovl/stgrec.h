@@ -859,11 +859,11 @@ STATIC_ASSERT(STG_OFF(StgTurnMotionRec, motion.proximity_flags) == 0x108, turn_m
 
 /* The shooter's 0x308..0x36F as one region (the handlers keep its address in a register and reach the burst bytes from it):
  * the generic fields to 0x347, the shooter's own probe vectors at 0x348..0x363 (the kind's state table D_801161BC in st0a:
- * the init func_8010AC9C stores the word at 0x348 and the halfwords at 0x34C/0x34E/0x350; func_8010B548 reads and refreshes the word; no
+ * the init func_8010AC9C stores the word at 0x348 and the halfwords at 0x34C/0x34E/0x350; Stg_track_player_pitch reads and refreshes the word; no
  * handler of the kind reads 0x352..0x363), then the generic 0x364.., then the shooter's own bytes at 0x36C..0x36E. */
 typedef struct StgShooter308 {
     STG_REC_308_HEAD
-    s32 prev_f80;   /* 0x40 (StgRec 0x348), f80 as of the previous update: set at init (func_8010AC9C: sw 0x348); func_8010B548
+    s32 prev_f80;   /* 0x40 (StgRec 0x348), f80 as of the previous update: set at init (func_8010AC9C: sw 0x348); Stg_track_player_pitch
                      * compares f80 with it and stores the current f80 back before it returns */
     SVECTOR probe_shift; /* 0x44 (StgRec 0x34C), func_80030628's third argument: vx/vy/vz = 2, 9, 4 from func_8010AC9C */
     VECTOR probe_offset; /* 0x4C (StgRec 0x354), func_80030628's fourth argument: the three words of the turned offset it writes */

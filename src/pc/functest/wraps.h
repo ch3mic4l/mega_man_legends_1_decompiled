@@ -281,7 +281,7 @@ enum {
     FTG_ST00_6974, FTG_ST00_73A4, FTG_ST00_73F0, FTG_EE90, FTG_5C150, FTG_63BC8, FTG_51B68,
     /* func_80048A40.c (phase 2 of the door transition): the camera set-up func_80039820 (main, FUNCTIONAL, called across objects) */
     FTG_39820,
-    /* st05_Stg_route_choose_move_state.c (a stage object's next move): the turn-to-player step func_8011D6F8 (C, in its own overlay: FTG_D) */
+    /* st05_func_8011D1E0.c (a stage object's next move): the turn-to-player step func_8011D6F8 (C, in its own overlay: FTG_D) */
     FTG_ST05_D6F8,
     /* Stage_idx_damage.c (the damage to an IDX record): its two callees, C in its own unit (FTG_D) */
     FTG_37818, FTG_37C50,
@@ -759,7 +759,7 @@ enum { FT_STAGEFIX_SPEED = 6101, FT_STAGEFIX_EBC, FT_STAGEFIX_ECC,
 
 extern FtGenHook *ft_hook_st06_func_8010C408;
 extern FtGenHook *ft_hook_st00_func_80112E80;
-extern FtGenHook *ft_hook_st00_Stg_breakable_tip_over;
+extern FtGenHook *ft_hook_st00_func_801164A8;
 
 enum { FTG_ST0B_3BC8 = 45304 };
 
