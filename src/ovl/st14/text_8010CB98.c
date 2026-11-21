@@ -622,7 +622,7 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", St14_spawn_crossing_fx
 
 #ifdef NON_MATCHING
 /* Not a function: the PS1 symbol is the tail of St14_spawn_crossing_fx (whose C above covers it), code that runs on that
- * function's s0/s1 and pops its frame. Its only callers are the 16 calls func_8010D9F8(0, k, 1, &p) in Stg_spawn_burst_square_and_finish
+ * function's s0/s1 and pops its frame. Its only callers are the 16 calls func_8010D9F8(0, k, 1, &p) in func_80102F6C
  * (text_801011D4.c), a stale copy of st0e code meant for st0e's spark ring at the same address. 1.0 is the unchanged game, so the
  * PC build stops here with the missing-function report (pc_hooks.h, pc_hook_stale_tail). */
 void func_8010D9F8(s32 zero, s32 kind, s32 count, void *pos) {

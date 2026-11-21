@@ -965,7 +965,8 @@ void func_8010ADA4(StgRec *rec) {
 }
 
 /* After the f0D delay, 16 radial bursts (Stg_fx_spawn_radial_burst) on a square around a point 0x301 above the
- * object, func_80052528, scene flag 0x60C when f05 is set; then f08 = 2 and sound 0x114. Also in st13, st14. */
+ * object, func_80052528, scene flag 0x60C when f05 is set; then f08 = 2 and sound 0x114. st13 func_80106A9C and st14
+ * func_80102F6C share the body but call an overlay-local stale tail (func_8010D9F8) in place of the burst. */
 void Stg_spawn_burst_square_and_finish(StgRec *rec) {
     StgPos p;
 

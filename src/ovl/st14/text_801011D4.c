@@ -1058,9 +1058,10 @@ void func_80102EE4(StgRec *rec) {
 
 void func_8010D9F8(s32, s32, s32, void *);
 void func_80052528(s32 arg0);
-/* After the f0D delay, 16 radial bursts (Stg_fx_spawn_radial_burst) on a square around a point 0x301 above the
- * object, func_80052528, scene flag 0x60C when f05 is set; then f08 = 2 and sound 0x114. Also in st0e, st13. */
-void Stg_spawn_burst_square_and_finish(StgRec *rec) {
+/* After the f0D delay, 16 calls of overlay-local func_8010D9F8(0, kind, 1, &p) (a stale instruction tail: the PC
+ * build stops there) on a square around a point 0x301 above the object, func_80052528, scene flag 0x60C when f05
+ * is set; then f08 = 2 and sound 0x114. Same body as st0e Stg_spawn_burst_square_and_finish and st13 func_80106A9C. */
+void func_80102F6C(StgRec *rec) {
     StgPos p;
 
     if (rec->f0D != 0) {

@@ -1023,9 +1023,10 @@ void func_80106A14(StgRec *rec) {
 void func_80052528(s32 arg0);
 void func_8010D9F8(s32, s32, s32, void *);
 
-/* After the f0D delay, 16 radial bursts (Stg_fx_spawn_radial_burst) on a square around a point 0x301 above the
- * object, func_80052528, scene flag 0x60C when f05 is set; then f08 = 2 and sound 0x114. Also in st0e, st14. */
-void Stg_spawn_burst_square_and_finish(StgRec *rec) {
+/* After the f0D delay, 16 calls of overlay-local func_8010D9F8(0, kind, 1, &p) (a stale instruction tail: the PC
+ * build stops there) on a square around a point 0x301 above the object, func_80052528, scene flag 0x60C when f05
+ * is set; then f08 = 2 and sound 0x114. Same body as st0e Stg_spawn_burst_square_and_finish and st14 func_80102F6C. */
+void func_80106A9C(StgRec *rec) {
     StgPos p;
 
     if (rec->f0D != 0) {
@@ -4795,7 +4796,7 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_chase_player_timed
 
 #ifdef NON_MATCHING
 /* Not a function: the PS1 symbol is the tail of Stg_chase_player_timed (whose C above covers it), code that runs on that
- * function's s0/s1 and pops its frame. Its only callers are the 16 calls func_8010D9F8(0, k, 1, &p) in Stg_spawn_burst_square_and_finish
+ * function's s0/s1 and pops its frame. Its only callers are the 16 calls func_8010D9F8(0, k, 1, &p) in func_80106A9C
  * (this file), a stale copy of st0e code meant for st0e's spark ring at the same address. 1.0 is the unchanged game, so the
  * PC build stops here with the missing-function report (pc_hooks.h, pc_hook_stale_tail). */
 void func_8010D9F8(s32 zero, s32 kind, s32 count, void *pos) {
