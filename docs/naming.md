@@ -3202,3 +3202,10 @@ add rows of the table above here.
 | --- | --- | --- | --- |
 | `main 0x80016434` | `Game_request_flutter_takeoff` (was `func_80016434`) | func | Called by `Support_screen_state` with the result returned by the SUPPORT overlay. Result 2 requests stage 0x18, area 0, where the tracked route starts takeoff scene 0x30. See [PC playthrough, takeoff gate](pc-playthrough.md#segments). |
 | `main 0x800164B4` | `Game_save_state` (was `func_800164B4`) | func | Linked `D_80082114[6]`. Calls the card screen with save mode 1 and returns the game record to state 3, step 2 after that screen exits. Mode 1 was confirmed in [Card T9k's in-game measurement](pc-card-t9.md). |
+
+### CD image pages and sound fade (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x8001786C` | `Cd_copy_marked_image_pages` (was `func_8001786C`) | func | The CD sector handlers fill pages of `D_800AD168` and set the page bits in `D_80098868`. This helper consumes those bits and calls `func_800176A4` once for each marked page, copying into the upper half of the buffer. |
+| `main 0x8001AE6C` | `Sound_step_mix_fade` (was `func_8001AE6C`) | func | The sound mixer in `func_8001AEF0` passes one bit pair and one level per fade, then clears the pair when the fade ends. The mixer fixture models all four fade calls. |

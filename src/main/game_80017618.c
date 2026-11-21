@@ -220,14 +220,15 @@ void func_80017860(void) {
 
 void func_800176A4(void *src, void *dst, s32 count);
 
-/* The matching twin of func_80017734: for each of the 32 bits of the page set D_80098868 (low bit first) that is set, copies page n of 0x200 bytes of D_800AD168 to the same offset 0x4000 bytes on
- * (func_800176A4, 0x20 units); the set is shifted out, so it ends 0. */
-void func_8001786C(void) {
-    s32 i;
+/* Copies each marked 0x200-byte image page to its corresponding
+ * page 0x4000 bytes farther into the buffer. Consumes the 32-bit
+ * page mask from low to high. */
+void Cd_copy_marked_image_pages(void) {
+    s32 page;
 
-    for (i = 0; i < 0x20; i++) {
+    for (page = 0; page < 0x20; page++) {
         if (D_80098868 & 1) {
-            func_800176A4(&D_800AD168[i * 0x200], &D_800AD168[0x4000 + i * 0x200], 0x20);
+            func_800176A4(&D_800AD168[page * 0x200], &D_800AD168[0x4000 + page * 0x200], 0x20);
         }
         D_80098868 >>= 1;
     }
@@ -2012,23 +2013,24 @@ void Sound_command_start_sep(u8 *request) {
 
 extern u8 D_80098840;
 
-/* Steps a volume-like halfword down (dir mask 0x01) or up (dir mask 0x02) by D_80098840, clamped to 0..0x7F.
- * Returns 1 while it is still moving, 0 when a bound was reached or no bit was set. */
-s32 func_8001AE6C(s32 dir, u16 *vol) {
+/* Applies one mix fade step, down with bit 0 or up with bit 1.
+ * Clamps the level at 0 or 0x7F respectively. Returns 1 while
+ * the fade is in progress and 0 at an endpoint or with no direction. */
+s32 Sound_step_mix_fade(s32 direction, u16 *level) {
     s32 moving = 0;
 
-    if (dir & 3) {
+    if (direction & 3) {
         moving = 1;
-        if (dir & 1) {
-            *vol -= D_80098840;
-            if ((s16)*vol <= 0) {
-                *vol = 0;
+        if (direction & 1) {
+            *level -= D_80098840;
+            if ((s16)*level <= 0) {
+                *level = 0;
                 moving = 0;
             }
         } else {
-            *vol += D_80098840;
-            if ((s16)*vol >= 0x7F) {
-                *vol = 0x7F;
+            *level += D_80098840;
+            if ((s16)*level >= 0x7F) {
+                *level = 0x7F;
                 moving = 0;
             }
         }
@@ -2074,18 +2076,18 @@ void func_8001AEF0(void) {
     s32 mvol;
     s32 svol;
 
-    if (func_8001AE6C(D_80098788 & 3, &s->fadeC) == 0) {
+    if (Sound_step_mix_fade(D_80098788 & 3, &s->fadeC) == 0) {
         D_80098788 &= 0xFC;
     }
-    if (func_8001AE6C((D_80098788 & 0xC) >> 2, &s->fade10) == 0) {
+    if (Sound_step_mix_fade((D_80098788 & 0xC) >> 2, &s->fade10) == 0) {
         D_80098788 &= 0xF3;
     }
-    if (func_8001AE6C((D_80098788 & 0x30) >> 4, &s->fade12) == 0) {
+    if (Sound_step_mix_fade((D_80098788 & 0x30) >> 4, &s->fade12) == 0) {
         D_80098788 &= 0xCF;
     }
     bits = D_80098788;
     D_80098958 |= 0x400;
-    if (func_8001AE6C(bits >> 6, &s->fadeE) == 0) {
+    if (Sound_step_mix_fade(bits >> 6, &s->fadeE) == 0) {
         if (D_80098788 & 0x40) {
             Cd_enqueue_2(0, 1, 0);
         }
