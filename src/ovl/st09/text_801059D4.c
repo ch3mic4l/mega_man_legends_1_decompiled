@@ -728,14 +728,11 @@ extern s16 D_8011DF30[];
 extern StgPos D_8011E950;
 extern StgPos32 D_8011E958;
 
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (a twin of func_8010870C with the state handler row D_8011DF0C): remembers the animation byte,
- * copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x32A, runs the handler, copies six words
- * from +0x35C to the scratchpad (0x120) and runs func_8003346C and, with record flag bit 2, func_8002C8CC. With record flag bit 1: group flag 4 copies the 8 bytes at
- * +0x188 to +0x334 and starts the effect func_800341BC on them; unless record bit 0x40 of +0xF is set, bit 2 of +0xF runs Stg_obj_links_update on the record at +0x374 and bit 1
- * clears the byte +9 of the two records at +0x378 and +0x37C (unless bit 4); then twice moves the record by the table D_8011DF30 (turning +0x56 by the group's +0x46
- * halfword for the step) and stores the moved position into the two child records at +0x378 and +0x37C (halfwords at their +0x1C..0x20), restoring the position
- * and angle. Clears the word +0x33C. */
-void func_80106FCC(ObjHdr *h) {
+/* The per-frame kind entry of the actor with children (kind table word st09 D_8011CC98): saves the motion block, runs its mode
+ * handler (D_8011DF0C[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (func_8003346C, func_8002C8CC).
+ * With f00 mask 0x02 it queues func_800341BC on +0x188, runs Stg_obj_links_update on the linked record at +0x374 and moves the two
+ * children at +0x378 and +0x37C to the points D_8011DF30 turned by its heading. */
+void Stg_actor_with_children_frame(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *grp;
     s16 i; /* matching form: a halfword loop index (an s32 index changes the extension and the register allocation); asm: `sll s0,s3,16; sra s0,s0,16` narrows the counter (s3/s0) that an addiu steps */
