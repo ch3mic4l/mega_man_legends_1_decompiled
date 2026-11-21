@@ -1,4 +1,4 @@
-/* st09/Stg_interactive_object_state.s has the same asm as st1d func_80113238 (the 1080 B F270 family): a copy of that one's test with the st09 callees
+/* st09/Stg_interactive_object_state.s has the same asm as st1d Stg_interactive_object_state (the 1080 B F270 family): a copy of that one's test with the st09 callees
  * (the same three, by position). */
 /* DATA-OK: synthetic actor and player. Asm's eleven states and default,
  * fallthroughs, low-byte replies, signed byte branches and group/message

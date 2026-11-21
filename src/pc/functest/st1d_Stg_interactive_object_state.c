@@ -14,7 +14,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st1d__func_80113238(StgRec *);
+void st1d__Stg_interactive_object_state(StgRec *);
 #define BASE 0x140000u
 #define SIZE (sizeof(StgRec)+32)
 #define SOUND -1
@@ -129,11 +129,11 @@ static void run(unsigned mode,u16 group,unsigned binding,s32 first,s32 second,s3
     release_flags=(u8)(player[0]^0x80u); memcpy(&D_80098A58,&message,4);
     memcpy(ps1ram+BASE,expected,SIZE); memcpy(D_800B51B0,player,sizeof(player));
     planned=seen=0; model(mode,group,binding,first,second,probe,message);
-    st1d__func_80113238((StgRec *)(ps1ram+BASE+16));
+    st1d__Stg_interactive_object_state((StgRec *)(ps1ram+BASE+16));
     FT_CHECK(seen==planned); FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0 && memcmp(D_800B51B0,player,sizeof(player))==0);
     FT_CHECK((u32)D_80098A58==message);
 }
-void functest_st1d_func_80113238(void) {
+void functest_st1d_Stg_interactive_object_state(void) {
     static const s32 answers[]={0,1,2,4,8,16,32,64,128,0x100,-1,0xFF00,0x10080};
     static const s32 probes[]={0,1,-1,0x100,(-2147483647-1)};
     static const u16 groups[]={0,2,0xFFFD,0xFFFF};

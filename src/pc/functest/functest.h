@@ -820,7 +820,7 @@ void functest_st14_func_8010B840(void);
 
 void functest_st14_func_801023E4(void);
 
-void functest_st1d_func_80113238(void);
+void functest_st1d_Stg_interactive_object_state(void);
 void functest_st09_Stg_interactive_object_state(void);
 void functest_st1a_Stg_interactive_object_state(void);
 
