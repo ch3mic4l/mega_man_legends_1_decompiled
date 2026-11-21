@@ -592,6 +592,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1c 0x80102F50` | `Museum_wait_receptionist_talk` | func | Behaviour (m7-stgsingle2 r1). `st1c:D_8010446C[0]`; interaction target `D_800B5334` and the transitions to slots 1 and 2. |
+| `st1c 0x80100234` | `Museum_setup_entry_gallery` | func | Behaviour (m7-stgsingle2 r1). `st1c:D_80103C3C`; area 0 list traced in `docs/pc-playthrough.md`, “The crystal's visitor”. |
 | `st1c 0x80103178` | `Museum_step_relic_donation` | func | Behaviour (m7-stgsingle2 r1). `st1c:D_8010446C[2]`; flag pair 0x54B+i and 0x38+i; the donation route in `docs/pc-playthrough.md`, “The crystal's visitor”. |
 | `st1c 0x80102FD0` | `Museum_step_receptionist_intro` | func | Behaviour (m7-stgsingle2 r1). `st1c:D_8010446C[1]`; selected by `func_80102F50` while flag 0x40 is clear. |
 | `st1c 0x801034C8` | `Museum_step_relic_display` | func | Behaviour (m7-stgsingle2 r1). `st1c:D_801037E4[0x22]`; upper gallery setup spawns kind 0x22 for each flag at 0x38+i and stores i in f0C. The position, heading and message come from that index. |

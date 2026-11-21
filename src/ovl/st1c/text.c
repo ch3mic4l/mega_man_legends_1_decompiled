@@ -104,17 +104,17 @@ void func_8001E20C(s32);
 s32 St1c_scene_flag_score_band(void);
 extern u8 D_80103C3C[];
 
-/* score_band = St1c_scene_flag_score_band() & 0xFF. When f04 is 0: calls func_8001DF10(D_80103C3C + score_band * 8), calls
- * func_8001E20C(0) when D_800C1B62[0] is below 8, and increments f04. */
-void func_80100234(StgRec *rec) {
+/* Chooses the entry gallery spawn list by donation score and runs
+ * the chapter-gated entry call once. */
+void Museum_setup_entry_gallery(StgRec *ctl) {
     s32 score_band = St1c_scene_flag_score_band() & 0xFF;
 
-    if (rec->f04 == 0) {
+    if (ctl->f04 == 0) {
         func_8001DF10(D_80103C3C + score_band * 8);
         if (D_800C1B62[0] < 8) {
             func_8001E20C(0);
         }
-        rec->f04 = rec->f04 + 1;
+        ctl->f04 = ctl->f04 + 1;
     }
 }
 
@@ -1616,23 +1616,23 @@ void Museum_init_receptionist(StgRec *actor) {
 extern u32 D_800B5334;
 extern u8 D_800B526D;
 
-/* When the record named by D_800B5334 is r itself, set mask 0x40 of D_800B526D and set f09 to
- * 2 if Sce_flag_test(0x40) is set, else f09 + 1. Always call func_80051B68(r, 1, -1, 0). */
-void func_80102F50(StgRec *r) {
-    StgRec *obj;
-    u32 val;
+/* Registers the receptionist for interaction. When selected for talk,
+ * starts the introduction or donation handler according to flag 0x40. */
+void Museum_wait_receptionist_talk(StgRec *receptionist) {
+    StgRec *talk_target;
+    u32 next_mode;
 
-    obj = PS1_P(StgRec, D_800B5334);
-    if (obj == r) {
+    talk_target = PS1_P(StgRec, D_800B5334);
+    if (talk_target == receptionist) {
         D_800B526D |= 0x40;
         if (Sce_flag_test(0x40) == 0) {
-            val = r->f09 + 1;
+            next_mode = receptionist->f09 + 1;
         } else {
-            val = 2;
+            next_mode = 2;
         }
-        r->f09 = val;
+        receptionist->f09 = next_mode;
     }
-    func_80051B68((u8 *)r, 1, -1, 0);
+    func_80051B68((u8 *)receptionist, 1, -1, 0);
 }
 
 /* Holds the camera for the receptionist's first dialogue, plays
