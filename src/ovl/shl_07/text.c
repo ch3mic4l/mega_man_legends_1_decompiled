@@ -24,7 +24,8 @@ void Stg_dispatch_state(StgRec *obj) {
  * Proposed Shl07_initialize_attraction. */
 /* FAKEMATCH(frame-pad): the unused shared_frame_slot[6] gives the original's 48 B frame (sp+16..39 unused); its only witness is shl_04 Shl04_initialize_follow in another overlay, no same-file sibling (refused 2026-11-04, 2026-11-07) */
 void func_800D8840(StgRec *rec) {
-    /* Shl07_attract_effects, the only other framed function in this file, uses all of sp+16..47, so it covers no gap. */
+    /* Stg_dispatch_state's frame is 24 bytes (ra at sp+16), too small to hold the gap; Shl07_attract_effects (112 B frame) is the
+     * only other function with a local area large enough to examine, and it uses the candidate gap sp+16..39, so no sibling witnesses it. */
     s32 shared_frame_slot[6]; /* unused: the original's frame is 0x18 bytes larger than the C needs */
     Nearobj_mask_clear(rec->f0D);
     rec->f0B = 0;
