@@ -681,7 +681,7 @@ with one vblank every 150 ticks and CD delivery before game vsync callbacks
 (`src/pc/runtime/clock.h:8–20`, `:46–65`). The game can request two vsyncs per frame, e.g. game-over
 (`src/main/game_800155A4.c:796`); tying the sequencer to frames would then halve its speed. Probe how the original
 tick behaves across `StopCallback`, critical sections and coroutine waits; add a sound scheduler hook
-without replacing `VSyncCallback(func_800123FC)` (`src/main/game.c:239`). Decide explicitly whether a
+without replacing `VSyncCallback(Frame_vsync_cb)` (`src/main/game.c:239`). Decide explicitly whether a
 suppressed interrupt coalesces sequence ticks while sample rendering continues; the clock's current
 game-callback rule is not proof of libsnd's rule.
 In particular, the existing vblank observer is skipped when callback handling is disabled

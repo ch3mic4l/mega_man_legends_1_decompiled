@@ -21,4 +21,4 @@ static void model(unsigned char *im) {
     fc_event(FTG_22A8, FC_REC, 0, 0, 0); r[8]=1; r[0xb]=0;
 }
 static void step(void) { st1b__Stg_leash_obj_init((StgRec *)(ps1ram+FC_REC)); }
-void functest_st1b_func_80107334(void) { fc_run(model,step); }
+void functest_st1b_Stg_leash_obj_init(void) { fc_run(model,step); }

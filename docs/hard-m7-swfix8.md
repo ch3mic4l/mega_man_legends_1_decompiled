@@ -5,7 +5,7 @@
 ## m7-swfix8 (swfix lane, r1): main's easiest functions
 
 Converted (MATCHING, 12 functions): `func_8001F20C`, `func_80040B34`, the family `func_8003F498` / `func_8003F4E8` / `func_8003F538` / `func_8003F588`,
-`func_80044998`, and the five state handlers of `game_envelope.c` (`func_8006890C` and its copy `func_80068A24`, `func_80068998`, `func_80068AB0`,
+`StgFx_init_growing_model`, and the five state handlers of `game_envelope.c` (`func_8006890C` and its copy `func_80068A24`, `func_80068998`, `func_80068AB0`,
 `func_80068B3C`). Most of the first 40 of `tools/next.py --segment main` were already tried by m7-lane4m2 (`docs/claims.md`: "register choice", "gp halfword",
 "sp load", "lui/addu operand order", "store order"); the ones below stay `INCLUDE_ASM`.
 
@@ -30,4 +30,4 @@ Converted (MATCHING, 12 functions): `func_8001F20C`, `func_80040B34`, the family
 What made the matches: the `game_envelope.c` handlers needed (1) an `s32` temporary for the flag clears (`b0 &= ~2` on the byte folds to `andi 0xFD`; the
 original keeps -3 in a register for two clears), and (2) a separate pointer variable for the first sub-record (one shared `sub` pointer puts all three
 in `a0`; the original has the first in `v1`), for the handlers that touch `+0x24` once the temporary form is not needed, an expression without a variable.
-`func_8003F498` and its three copies, and `func_80044998` (compute the chained word before the byte stores), matched at the first or second try.
+`func_8003F498` and its three copies, and `StgFx_init_growing_model` (compute the chained word before the byte stores), matched at the first or second try.

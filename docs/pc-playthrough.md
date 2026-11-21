@@ -507,7 +507,7 @@ for the current release criteria.
    Stage 12's door 1, the other way into stage 14, is locked until chapter 2 (row 32). The chapter is 0 here (`D_800C1B62`;
    scenes raise the pending byte with `func_8001D974`, and the next stage change copies it).
    *Candidates, not yet tried:* (a) the event that raises the chapter: callers of `func_8001D974` are scene steps in st0e, st0b,
-   st0d, st06, st17, st1a, st1d and main `func_80068DAC` (`game_envelope.c`, flag 0x55); (b) the records that only flag 6 without
+   st0d, st06, st17, st1a, st1d and main `Scene_step_flutter_takeoff` (`game_envelope.c`, flag 0x55); (b) the records that only flag 6 without
    flag 0x2C enables: stage 9 area 2's `D_8011D67B` (st09 `Stg_entry_setup`, entry 2) and the city's `D_8010AABB` (st04): stage 9
    area 2 lies between area 0 (its local door 2) and stage 5, and the city is stage 4; (c) area 1's -1537 network from area 5
    (area 5 door 0 arrives at (-1408, -1537, 256) on area 1's bridges, which run east to the east block); (d) stage 9's records
@@ -1210,17 +1210,17 @@ flags 0x604, 0x10, City Hall and scene 0x1A. Mine explosion reach and homing or 
 ### The woods boss's second phase: the locked shot homes, the same on Redux (P22, m7-pcplay25)
 
 **The target words, PC and Redux.** The lock is the near-object table (`src/main/nearobj_table.c`, `game_8003545C.c`). A shot
-fired with a lock row takes a slot (`func_80035724` -> `func_8003545C`): bit 31-k of `D_80098798`, the shot's PS1 address in
+fired with a lock row takes a slot (`func_80035724` -> `Nearobj_slot_take`): bit 31-k of `D_80098798`, the shot's PS1 address in
 `D_800BE478[k]`, the same bit in the target's mask word (the Servbot's +0x340, the word after its hit word +0x33C), byte +3 =
 0x80. Every frame the Servbot registers its hit sphere (`func_800341BC` at the end of `text_80103168.c`'s frame) and, for each
 slot bit in its mask, copies that sphere's centre into the slot's shot at +0xBC (x, y) / +0xC0 (z). The shot's step
 (`func_80043A8C`) steers toward it while byte +0xB is below 9, and `func_80035508` zeroes both words later in the frame.
 So the words are 0 at every pass boundary on both backends. Measured the same way on both, with no PC bug:
-- PC (gdb breakpoints on `func_80043A8C`, `func_80035508`, `func_8003545C`; a cut of pcplay23's r300 presses, card
+- PC (gdb breakpoints on `func_80043A8C`, `func_80035508`, `Nearobj_slot_take`; a cut of pcplay23's r300 presses, card
   `card-road-stage10`): slot 0 taken at 8169 by the shot at 0x800BFB20 for the row 0x9F444 (the hit word +0x33C of the Servbot at 0x8009F108);
   at the shot's steps 8171 and 8172 +0xBC/+0xC0 = 0xFCF5E320 / 0x00001E2B, the carrier's sphere (-7392, -779, 7723).
 - Redux (`jev_play.py replay --wwatch` on `D_80098798`, `D_800BE478`, the shot slots' +0, +0xBC..+0xC3, the same card, a
-  hold-R2 file firing every 24 passes): at 8571 `func_8003545C` sets `D_80098798` 0x000000FF -> 0x800000FF and
+  hold-R2 file firing every 24 passes): at 8571 `Nearobj_slot_take` sets `D_80098798` 0x000000FF -> 0x800000FF and
   `D_800BE478[0]` = 0x800BFB20 (pc 0x80035490, 0x800354A8), byte +3 = 0x80 (pc 0x8003579C). From 8572, every pass:
   `func_800341BC` (pc 0x800342DC / 0x800342E4, ra 0x801043A0 in the Servbot frame) writes 0xFCF5E0C9 / 0x000019B3, then
   `func_80035508` (pc 0x800355AC / 0x800355B8) writes 0 / 0.
@@ -2848,7 +2848,7 @@ chain, rather than a chapter argument to the increment function (there is none).
 | 3 → 4 | Cardon Ruins, 14 (`st0e`), scene `19`, yellow refractor reward | `text.c`, `func_80100870:310`, finish handler of `func_80100564` / `D_8010FF44[2]`: grants `528`, calls `func_8001E3F0(D)`, increments. Chapter-3 controller `func_80100370` waits for `1E` before starting `19`. |
 | 4 → 5 | Boat Shop, 13 (`st0d`), scene `20`, boat repair | `text.c`, `func_80101034:597`, finish handler of `func_80100DB4` / `D_8010C840[2]`: waits for transition phase `D_800C356C==2`, increments. The repair interaction is gated by `1E`; see Lake routes below. |
 | 5 → 6 | Lake Jyun boat, 11 (`st0b`), scene `21` finish | `text_80101270.c`, `func_80101524:257`, finish handler of `func_80100808` / `D_80119D08[2]`: sends the player to stage 11 / area 2, clears player `f76` and `Game_work+83`, increments. Chapter-5 area-2 controller `func_801005EC` selects `21` on `1B`; later encounter selection uses `1C`/`1F` and scene `26`. This call alone is not proof of winning that later boat encounter. |
-| 6 → 7 | Flutter takeoff, 24 (`st18`) / area 0, scene `30` | **Main** `game_envelope.c`, `func_80068DAC:688`: at scene finish sets `55`, selects `2EB` (clearing the other `2E0..2EA` flags), increments and transfers to stage 27 (`st1b`) / area 6 at `(-64,-1,192)`, yaw 2048. Chapter-6 row of st18's `D_801020E8` starts scene `30`. This is the chapter-6 goal. |
+| 6 → 7 | Flutter takeoff, 24 (`st18`) / area 0, scene `30` | **Main** `game_envelope.c`, `Scene_step_flutter_takeoff:688`: at scene finish sets `55`, selects `2EB` (clearing the other `2E0..2EA` flags), increments and transfers to stage 27 (`st1b`) / area 6 at `(-64,-1,192)`, yaw 2048. Chapter-6 row of st18's `D_801020E8` starts scene `30`. This is the chapter-6 goal. |
 | 7 → 8 | Air battle, 23 (`st17`), scene `37` finish | `text_80119474.c`, `func_8011A574:850`, finish handler of `func_8011A710` / `D_80122A7C[2]`: sets `2A`, increments, transfers to stage 27 / area 8 at `(112,-1,216)`, yaw 3072. Area-3 controller `func_80100778` chains scenes `34→35→36→37` using `605/606/607`. |
 | 8 → 9 | Main Gate, 26 (`st1a`), terminal progression | `text.c`, `func_801009E0:127`: current chapter must be 8; live terminal flag `56` causes the one-shot increment. No numbered scene starts in this caller. |
 | 9 → 10 | Main Gate underground 3, 29 (`st1d`), final key interaction | `text_80112BB0.c`, `func_80112D3C:110`: counts inventory `537/538/539` (`D_801155AC`, three **u32** entries); all three set `2B` and increment. Area enable flags `66/67/68` are a separate table. These are not Clozer's `534/535/536`. |

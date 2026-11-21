@@ -229,8 +229,8 @@ def test_config_marks_main_only_and_pins_the_d1_acknowledgements():
     assert gprobe.acknowledgements(main) == {
         "Title_menu_step": "game.c byte-row format moves to small data at -G64 and shifts local labels",
         "Debug_mem_view_draw": "byte-row format is in rodata at -G32 and small data at -G64",
-        "func_800136B8": "game.c byte-row format moves to small data at -G64 and shifts local labels",
-        "func_80013CA0": "game.c byte-row format moves to small data at -G64 and shifts local labels",
+        "Title_step_scene_hold": "game.c byte-row format moves to small data at -G64 and shifts local labels",
+        "Title_continue_step": "game.c byte-row format moves to small data at -G64 and shifts local labels",
         "main/game:.rodata": "retains the 45-byte byte-row format and its alignment at -G32",
         "main/game:.sdata": "receives the 45-byte byte-row format only at -G64",
     }

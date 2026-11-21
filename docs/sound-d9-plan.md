@@ -50,7 +50,7 @@ No host pointer goes into `ps1ram`, and the core never reads `ps1ram`.
   API event's tick before the event is applied, so an attack is never lost at a frame boundary.
 - The sequencer tick (`SsSetTickMode(1)`, nominal 60/s) runs once per vblank, after the game's vsync callback and before
   the next game-loop poll (the measured order: callback, then the off/on maintenance pair). It is a clock hook. It does
-  not replace `VSyncCallback(func_800123FC)`. The voices render even when game callbacks are suppressed
+  not replace `VSyncCallback(Frame_vsync_cb)`. The voices render even when game callbacks are suppressed
   (`clock.c:83-90`). Whether the sequencer tick is skipped or coalesced while callbacks are suppressed is an
   observation (S2), not an assumption. S2 found that the sequence advances once per `SsSeqCalledTbyT` call: 10 skipped
   calls shift every later event by exactly 10 vblanks, with no catch-up (study, "Fixture observations").

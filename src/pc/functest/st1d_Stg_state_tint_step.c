@@ -284,7 +284,7 @@ static int lits(void) {
     return ok;
 }
 
-void functest_st1d_func_8010E384(void) {
+void functest_st1d_Stg_state_tint_step(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -309,7 +309,7 @@ void functest_st1d_func_8010E384(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st1d_func_8010E384: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st1d_Stg_state_tint_step: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     pc_r4_install(NULL);

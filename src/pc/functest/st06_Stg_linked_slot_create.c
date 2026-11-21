@@ -160,7 +160,7 @@ static int run_case(const char *what, u32 seed, u32 free_at, u32 idx, u32 junk, 
     return ok;
 }
 
-void functest_st06_func_80119B78(void) {
+void functest_st06_Stg_linked_slot_create(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     unsigned i, f, seen[NFLAW + 1] = {0};
     u32 s = 0x3C91A5D7u;

@@ -2,7 +2,7 @@
 
 Task m7-mainrule1 r1 (lane4). Census of every FUNCTIONAL function in `src/main/` outside the exclusions of the brief
 (`func_80017618`/`func_80017668`, `func_8002DEEC`, `func_8002DE5C`, `func_8001FE38`, the 248 B frame family (overlays), and main
-functions of a `tools/families.py` family with a copy outside main: `func_800123FC`). A function is **in** only when a 2026-11-01/11-02
+functions of a `tools/families.py` family with a copy outside main: `Frame_vsync_cb`). A function is **in** only when a 2026-11-01/11-02
 ruling (`docs/lane-rules.md`, "Rulings") allows its recorded blocker. "Lines off" is the best earlier figure from the docs named in
 "Earlier rounds", or `tools/diff.py FUNC --nonmatching` for the in rows (marked "measured"; that is the committed FUNCTIONAL body).
 Sorted by lines off, then size; "?" (no figure recorded) last.
@@ -46,7 +46,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `Actor_stage_reset` | `game_8003BE40.c` | 528 | 5 (mainsecond1) | mainsecond1 | callee-saved store order in prologue; match needs dead new_var copy | - | y | excluded: device (dead copy steering regalloc, D5) |
 | `func_800133D8` | `game.c` | 64 | 6 (hard) | hard | D1 -G0 only | - | y | excluded: D1 compiler setting |
 | `func_8002D4B8` | `game_8002D004.c` | 84 | 6 lines | compiler,mainsixteenth1,functd7 | array extern lui/addiu base sharing | - | y | excluded: D1 array extern addressing (scalar form UB) |
-| `func_80013578` | `game.c` | 100 | 6-8 (mainsixteenth1) | mainsixteenth1 | scheduler lifts constant; R1 swap tried | - | y | excluded: ruling form tried mainsixteenth1 |
+| `Title_toggle_stage` | `game.c` | 100 | 6-8 (mainsixteenth1) | mainsixteenth1 | scheduler lifts constant; R1 swap tried | - | y | excluded: ruling form tried mainsixteenth1 |
 | `func_8001B33C` | `game_80017618.c` | 168 | 6-9 (mainsixteenth1) | mainsixteenth1 | hoisted -1 load order; device | - | y | excluded: parked constant device |
 | `func_8005DE28` | `game_800485E4.c` | 276 | 6 mainsecond1 | mainsecond1,mainfix1,mainleast1 | D_80098034 store scheduled after wrong load | - | y | excluded: scheduling, 13 store orders tried |
 | `func_80031F84` | `game_80031618.c` | 308 | 6 lines | stops9 | prologue store order, result=0 place; permuter used unset local | - | y | excluded: UB/scheduling |

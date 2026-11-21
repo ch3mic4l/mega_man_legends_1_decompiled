@@ -38,7 +38,7 @@ static u8 *allocate(void) { FT_CHECK(step == 3); step = 4; return available ? ps
 /* Instruction-derived model: the 8 bytes of D_800B5558 copied (unaligned), the forward step taken, each of its three halfwords
  * (lh, signed) << 8 added to the source halfword (lh) << 16; then the allocation. With a record: byte +0 = 1, +3 = 2, +2 = the
  * caller's b2, +0xC = its b1, and the upper halfwords of the three sums at +0x90/+0x92/+0x94. Nothing else is written. */
-void functest_shl_09_func_800D947C(void) {
+void functest_shl_09_Shl09_spawn_forward_effect(void) {
     u8 *saved = malloc(PS1_RAM_SIZE), *initial = malloc(PS1_RAM_SIZE), want[FXSIZE];
     FtRotYXZ *old_rot = ft_hook_RotMatrixYXZ; FtScaleMat *old_scale = ft_hook_ScaleMatrix;
     FtApplyMatrix *old_apply = ft_hook_ApplyMatrix; FtFxAlloc *old_alloc = ft_hook_func_80031598;

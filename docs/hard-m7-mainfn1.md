@@ -2,7 +2,7 @@
 
 Range base: the master merge `524cf7a6e`. Candidates: the 228 main functions under `#ifdef NON_MATCHING` (`tools/diff.py FUNC --nonmatching` for all of them, smallest first), minus
 `docs/hard-m7-devsweep{1,2,3}.md`, minus functions already logged in `docs/hard*.md`, minus boot-rung functions whose C was written for the PC build.
-Result of the survey: **no function matched** (only `func_80043F70` MATCHes, and `devsweep` already took it); nearly every small candidate already carries a logged failure.
+Result of the survey: **no function matched** (only `StgFx_init_effect` MATCHes, and `devsweep` already took it); nearly every small candidate already carries a logged failure.
 
 ## func_8001782C (`src/main/game_80017618.c`, 40 B, `-G32`)
 

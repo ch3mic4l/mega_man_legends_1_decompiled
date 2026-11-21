@@ -28,7 +28,7 @@ All other rows are the starting FUNCTIONAL bodies. A zero does not remove a devi
 | `func_8010B29C` | st0d/text_80104C9C | 128 / 11020; 560/620 | Untried. famport1/3/4, retry6a and solsw11: far-off packet/vector path, including the recorded pad/residue issue. No newly opened form identified. |
 | `func_8010B6E8` | st0d/text_80104C9C | 82 / 5052; 644/660 | Untried. families11/retry6a/solsw11: original whole-vector transfer reads an unset stack halfword. The UB prohibition remains decisive. |
 | `func_80011C90` | main/game | 59 / 1934; 620/628 | Untried. mainfix1/mainretry3/solsw9/solsw20: volatile frame-count addressing and the unadopted D1 boundary; no compiler change authorized here. |
-| `func_800123FC` | main/game | 7 / 340; 36/40 | Untried. Same D1 counter-addressing blocker; no false scalar/array declaration or scheduler volatility added. |
+| `Frame_vsync_cb` | main/game | 7 / 340; 36/40 | Untried. Same D1 counter-addressing blocker; no false scalar/array declaration or scheduler volatility added. |
 | `func_80012BC4` | main/game | 29 / 1445; 192/188 | Untried. mainretry3 and solsw9: slot/TCB allocation and reload; cursors, table-base forms and named status-word local already tried. |
 | `func_800131FC` | main/game | 7 / 35; 112/112 | Untried. retry3a/solsw9: parked zero-index local is refused; original asm does not hold zero in a register. Complete task-pointer and goto forms already tried. |
 | `func_800133D8` | main/game | 9 / 345; 52/64 | Untried. mainfix1/mainretry3/solsw20: D1 absolute-store/file-boundary blocker. |

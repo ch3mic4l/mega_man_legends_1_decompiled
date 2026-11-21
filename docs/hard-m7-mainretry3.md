@@ -21,11 +21,11 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | Function | Unit | Start lines | C / expected B | Newest direct hard record | Eligibility / reason |
 |---|---|---:|---:|---|---|
 | `func_80011C90` | `main/game` | 59 | 620 / 628 | `hard.md:588` | excluded: D1: volatile frame count needs unadopted finer -G0 cut (docs/hard.md:454-501) |
-| `func_800123FC` | `main/game` | 7 | 36 / 40 | `hard.md:454` | excluded: D1: volatile frame count needs unadopted finer -G0 cut (docs/hard.md:454-501) |
+| `Frame_vsync_cb` | `main/game` | 7 | 36 / 40 | `hard.md:454` | excluded: D1: volatile frame count needs unadopted finer -G0 cut (docs/hard.md:454-501) |
 | `func_80012BC4` | `main/game` | 39 | 180 / 188 | `hard.md:592` | eligible |
 | `func_800131FC` | `main/game` | 7 | 112 / 112 | `hard-m7-devsweep1.md:49` | excluded: recent retry: hard-m7-mainretry1.md:7; recorded device: docs/hard-m7-devsweep1.md:49 |
 | `func_800133D8` | `main/game` | 9 | 52 / 64 | `hard.md:555` | excluded: D1: boot-rung file boundary / device-only scheduling form (docs/hard.md:559-570) |
-| `func_80013578` | `main/game` | 10 | 100 / 100 | `hard-m7-mainsixteenth1.md:8` | excluded: D1: boot-rung file boundary / device-only scheduling form (docs/hard.md:559-570) |
+| `Title_toggle_stage` | `main/game` | 10 | 100 / 100 | `hard-m7-mainsixteenth1.md:8` | excluded: D1: boot-rung file boundary / device-only scheduling form (docs/hard.md:559-570) |
 | `func_800137D4` | `main/game` | 28 | 184 / 188 | `hard-m7-mainninth1.md:10` | eligible |
 | `Title_menu_tabs_draw` | `main/game_80014394` | 25 | 1360 / 1364 | `hard-m7-maintwelfth1.md:13` | excluded: over 1,000 B |
 | `func_80015DB4` | `main/game_800155A4` | 37 | 312 / 308 | `hard-m7-mainninth1.md:12` | eligible |

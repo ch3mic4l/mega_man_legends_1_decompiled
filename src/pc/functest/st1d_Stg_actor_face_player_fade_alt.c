@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the former FUNCTIONAL, now MATCHING `Stg_actor_face_player_fade` (`func_8010AA10`) of the st14 overlay (src/ovl/st14/text_80108290.c; the C symbol of the PC build is st14__Stg_actor_face_player_fade): the turn of an actor record plus a colour-fade step.
- * The asm (func_8010AA10.s of the matching build's split, 236 bytes), in order, s0 = the record:
+/* Equivalence test of the former FUNCTIONAL, now MATCHING `Stg_actor_face_player_fade_alt` (`func_8010EC50`) of the st1d overlay (the C symbol of the PC build is st1d__Stg_actor_face_player_fade_alt): the turn of an actor record plus a colour-fade step.
+ * The asm (func_8010EC50.s of the matching build's split, 236 bytes), in order, s0 = the record:
  *   - r = func_80031BEC(rec + 0x14, D_800B51C4, lh +0x56, lh +0x382); halfword +0x56 = (lhu +0x56 read AFTER the call, + r) & 0xFFF;
  *   - when the signed byte at +0xA7 is -1: byte +0xA = 0;
  *   - the bytes b0, b1, b2 at +0x64, +0x65, +0x66 are read (unsigned); halfword 0x15E = (b0 & 0x1F) | ((b1 & 0x1F) << 5) | ((b2 & 0x1F) << 10); the halfword is read back and or-ed with 0xFFFF8000
@@ -27,7 +27,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st14__Stg_actor_face_player_fade(StgRec *rec);
+void st1d__Stg_actor_face_player_fade_alt(StgRec *rec);
 
 #define REC 0x001F0000u /* the record */
 #define SZ_R 0x400u
@@ -150,23 +150,23 @@ static int run_case(const char *what, u32 seed, const In *in, unsigned seen[NFLA
 
     clog.n = 0;
     ft_hook_func_80031BEC = h_turn;
-    st14__Stg_actor_face_player_fade((StgRec *)(ps1ram + REC));
+    st1d__Stg_actor_face_player_fade_alt((StgRec *)(ps1ram + REC));
     ft_hook_func_80031BEC = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
-        fprintf(stderr, "st14 Stg_actor_face_player_fade (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
+        fprintf(stderr, "st1d Stg_actor_face_player_fade_alt (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st14 Stg_actor_face_player_fade (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st1d Stg_actor_face_player_fade_alt (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st14 Stg_actor_face_player_fade (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st1d Stg_actor_face_player_fade_alt (%s): a scratchpad store\n", what);
         ok = 0;
     }
 
@@ -216,11 +216,11 @@ static u32 rnd_next(u32 *s) {
     return *s >> 8;
 }
 
-void functest_st14_func_8010AA10(void) {
+void functest_st1d_Stg_actor_face_player_fade_alt(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, b, seen[NFLAW + 2] = {0};
-    u32 k, s = 0x3C6EF35Fu;
+    u32 k, s = 0x5B2E3D84u;
 
     FT_CHECK(old_ram != NULL);
     memcpy(old_ram, ps1ram, PS1_RAM_SIZE);
@@ -234,7 +234,7 @@ void functest_st14_func_8010AA10(void) {
         snprintf(name, sizeof name, "row %u", i);
         FT_CHECK(run_case(name, 0x40u + i, &lits[i].in, NULL));
         if (rd16(r + 0x56) != lits[i].o56 || r[0xA] != lits[i].ost || rd16(r + 0x15E) != lits[i].f15e || r[0x64] != lits[i].o0 || r[0x65] != lits[i].o1 || r[0x66] != lits[i].o2) { /* PS1-layout */
-            fprintf(stderr, "st14 Stg_actor_face_player_fade (%s): by construction: f56 %04X want %04X, state %u want %u, f15E %04X want %04X, bytes %02X %02X %02X want %02X %02X %02X\n", name, /* PS1-layout */
+            fprintf(stderr, "st1d Stg_actor_face_player_fade_alt (%s): by construction: f56 %04X want %04X, state %u want %u, f15E %04X want %04X, bytes %02X %02X %02X want %02X %02X %02X\n", name, /* PS1-layout */
                     /* PS1-layout: r +0x56, 0xA, 0x15E, 0x64..0x66 */
                     rd16(r + 0x56), lits[i].o56, r[0xA], lits[i].ost, rd16(r + 0x15E), lits[i].f15e, r[0x64], r[0x65], r[0x66], lits[i].o0, lits[i].o1, lits[i].o2); /* PS1-layout */
             FT_CHECK(0);
@@ -267,7 +267,7 @@ void functest_st14_func_8010AA10(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st14 Stg_actor_face_player_fade: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st1d Stg_actor_face_player_fade_alt: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

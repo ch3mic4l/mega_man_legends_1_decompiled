@@ -76,7 +76,7 @@ static void exercise(unsigned f0, s32 ra, s32 y, s32 rb, unsigned seed) {
     st0a__Stg_leash_obj_init((StgRec *)(ps1ram + REC));
     FT_CHECK(phase == 5 && image_ok());
 }
-void functest_st0a_func_8010B938(void) {
+void functest_st0a_Stg_leash_obj_init(void) {
     static const s32 rs[] = {0, 1, 7, 8, 0xF, 0x10, 0x7F, 0x80, 0x1234, 0x7FFF};
     static const s32 ys[] = {0, 0x63, 0x64, 0x65, -1, -0x8000, 0x7FFF, 0x80E3, 0x12345, -0x10000};
     u8 saved[WIN];

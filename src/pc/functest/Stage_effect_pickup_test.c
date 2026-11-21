@@ -112,7 +112,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
         n_entry_checks++;
         if (!fm_equal(&im_now, &im_call)) {
             if (entry_bad == 0)
-                (void)fm_cmp("func_80046A0C", "the image at the call", &im_call, &im_now);
+                (void)fm_cmp("Stage_effect_pickup_test", "the image at the call", &im_call, &im_now);
             entry_bad++;
         }
     }
@@ -254,7 +254,7 @@ static int row_run(const Row *r, unsigned idx) {
     ok = ok && same_log(&lg, &r->want) && same_log(&log_m, &r->want) && entry_bad == 0;
     if (!ok) {
         fx_fail++;
-        fprintf(stderr, "func_80046A0C: row %u (%s) failed (calls %u: kind %d amount %d)\n", idx + 1, r->name, lg.n, lg.kind[0], lg.a[0]);
+        fprintf(stderr, "Stage_effect_pickup_test: row %u (%s) failed (calls %u: kind %d amount %d)\n", idx + 1, r->name, lg.n, lg.kind[0], lg.a[0]);
     }
     FT_CHECK(ok);
     n_far_ok += (unsigned)fm_far_controls(&im_want, &im_c, &im_m, &n_far);
@@ -362,7 +362,7 @@ static void run_case(void) {
     fm_save(&im_c);
     ok = fm_equal(&im_c, &im_m) && same_log(&lg, &log_m) && lg.n <= 1;
     if (!ok) {
-        fprintf(stderr, "func_80046A0C: random case %u (k %u a %u reach 0x%X row %d): the C and the model differ (calls %u/%u)\n", n_cases, c.k, c.a, c.reach, c.row, lg.n, log_m.n);
+        fprintf(stderr, "Stage_effect_pickup_test: random case %u (k %u a %u reach 0x%X row %d): the C and the model differ (calls %u/%u)\n", n_cases, c.k, c.a, c.reach, c.row, lg.n, log_m.n);
         (void)fm_cmp("random case", "the C", &im_m, &im_c);
         n_bad++;
     }
@@ -394,7 +394,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_func_80046A0C(void) {
+void functest_Stage_effect_pickup_test(void) {
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
 
@@ -415,10 +415,10 @@ void functest_func_80046A0C(void) {
     FT_CHECK(n_far > 100 && n_far_ok == n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_80046A0C: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Stage_effect_pickup_test: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_80046A0C: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
+    printf("Stage_effect_pickup_test: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

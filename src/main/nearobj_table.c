@@ -6,44 +6,45 @@
 extern s32 D_800988E0, D_80098798; /* -G0 file: reached by lui/lw per access, not $gp-relative */
 
 /* Appends a record to the near-object table D_800A2F48 (the count D_800988E0, at most 0x40; returns 0 and changes nothing at 0x40): the 8 bytes at
- * `a` (loaded as two words before any store), the flags halfword (b >> 2) | c | d, the link word (e << 24) | (the PS1 address f & 0x7FFFFF) | h and
- * the word g in D_800A32E0[n]. The word at f + 4, read after those stores, is ANDed with the mask D_80098798, loses its low byte when bit 7 is set,
- * and is stored with i ORed in (after the count's increment); then for each of the 24 top bits that are set (bit 31 - k) the 8 bytes at `a`, read again,
- * are stored at the object D_800BE478[k] + 0xBC. Returns 1. MATCHING at -G0 (docs/hard-ptrorder.md); its pc_functest test stays as the equivalence test. */
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i) {
-    u32 n = D_800988E0;
-    NearRec *r;
-    u32 bits;
-    u32 k;
-    u32 w4;
+ * `src` (loaded as two words before any store), the flags halfword (radius >> 2) | common_flags | shape_flags, and the link word
+ * (link_high_byte << 24) | (the PS1 address owner & 0x7FFFFF) | link_flags. It stores entry_value in D_800A32E0[entry_index].
+ * The word at owner + 4 is read after those stores and ANDed with D_80098798. After incrementing the count, the function clears the
+ * low byte if mask 0x80 is set and stores the word with owner_bits ORed in. For each of the top 24 mask bits set, the 8 bytes at
+ * `src` are reread and stored at D_800BE478[word_or_slot] + 0xBC. Returns 1. MATCHING at -G0 (docs/hard-ptrorder.md); its pc_functest test stays as the equivalence test. */
+s32 func_800341BC(u8 *src, s32 radius, s32 common_flags, s32 shape_flags, s32 link_high_byte, u8 *owner, s32 entry_value, s32 link_flags, s32 owner_bits) {
+    u32 entry_index = D_800988E0;
+    NearRec *entry;
+    u32 slot_bits;
+    u32 word_or_slot;
+    u32 owner_word;
 
-    if (n >= 0x40) {
+    if (entry_index >= 0x40) {
         return 0;
     }
-    r = &D_800A2F48[n];
-    *(NearSrc8 *)r = *(NearSrc8 *)a;
+    entry = &D_800A2F48[entry_index];
+    *(NearSrc8 *)entry = *(NearSrc8 *)src;
     PS1_ORDER();
-    r->flags = ((u32)b >> 2) | c | d;
-    r->link = ((u32)e << 24) | (PS1_A(f) & 0x7FFFFF) | h;
-    D_800A32E0[n] = g;
+    entry->flags = ((u32)radius >> 2) | common_flags | shape_flags;
+    entry->link = ((u32)link_high_byte << 24) | (PS1_A(owner) & 0x7FFFFF) | link_flags;
+    D_800A32E0[entry_index] = entry_value;
     PS1_ORDER();
-    k = *(u32 *)(f + 4);
-    w4 = k;
-    bits = w4 & D_80098798;
+    word_or_slot = *(u32 *)(owner + 4); /* PS1-layout: owner slot word at +4 */
+    owner_word = word_or_slot;
+    slot_bits = owner_word & D_80098798;
     PS1_ORDER();
     D_800988E0 = D_800988E0 + 1;
     PS1_ORDER();
-    if (bits & 0x80) {
-        bits &= ~0xFFu;
+    if (slot_bits & 0x80) {
+        slot_bits &= ~0xFFu;
     }
-    *(u32 *)(f + 4) = bits | i;
+    *(u32 *)(owner + 4) = slot_bits | owner_bits; /* PS1-layout: owner slot word at +4 */
     PS1_ORDER();
-    if (bits == 0) {
+    if (slot_bits == 0) {
         return 1;
     }
-    for (k = 0; k < 0x18; bits <<= 1, k++) {
-        if (bits > 0x7FFFFFFF) {
-            *(NearSrc8 *)(PS1_P(u8, D_800BE478[k]) + 0xBC) = *(NearSrc8 *)a;
+    for (word_or_slot = 0; word_or_slot < 0x18; slot_bits <<= 1, word_or_slot++) {
+        if (slot_bits > 0x7FFFFFFF) {
+            *(NearSrc8 *)(PS1_P(u8, D_800BE478[word_or_slot]) + 0xBC) = *(NearSrc8 *)src;
             PS1_ORDER();
         }
     }
@@ -51,58 +52,58 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
 }
 
 /* The two-record variant of func_800341BC: appends two records to the near-object table D_800A2F48 (the count D_800988E0; returns 0 and changes nothing
- * from 0x3F on): the 8 bytes at `a` and then at `a2`, the flags halfwords (b >> 2) | c | d and (b2 >> 2) | c | d, the one link word
- * (e << 24) | (the PS1 address f & 0x7FFFFF) | h, and g in D_800A32E0[n] and [n + 1]. The word at f + 4, read after those stores, is ANDed with the mask
- * D_80098798 and stored with i ORed in (after the count's increment by 2); then for each of the 24 top bits that are set (bit 31 - k) the midpoint of the
- * three halfwords at a and a2 (each sum >> 1, arithmetic; read again every time) is stored as the 8 bytes m[0..3] at the object D_800BE478[k] + 0xBC. The
- * fourth halfword m[3] is never written (the original copies the stack slot as it is: stack residue, PS1_RESIDUE zeroes it on the host only).
+ * from 0x3F on): the 8 bytes at `first_src` and then at `second_src`, flags (each radius >> 2) | common_flags | shape_flags, the common link
+ * (link_high_byte << 24) | (the PS1 address owner & 0x7FFFFF) | link_flags, and entry_value in D_800A32E0[entry_index] and [entry_index + 1].
+ * The word at owner + 4 is read after those stores, ANDed with D_80098798 and stored with owner_bits ORed in after incrementing the count by 2.
+ * For each of the top 24 mask bits set, the three source halfwords are reread and averaged (arithmetic shift by 1). The 8 bytes at midpoint[0..3]
+ * are stored at D_800BE478[word_or_slot] + 0xBC. The fourth halfword midpoint[3] is never written (PS1_RESIDUE zeroes it on the host only).
  * MATCHING at -G0 (docs/hard-ptrorder.md); its pc_functest test stays as the equivalence test. */
-s32 func_8003430C(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i) {
-    u32 n = D_800988E0;
-    NearRec *r;
-    u32 bits;
-    u32 k;
+s32 func_8003430C(u8 *first_src, s32 first_radius, u8 *second_src, s32 second_radius, s32 common_flags, s32 shape_flags, s32 link_high_byte, u8 *owner, s32 entry_value, s32 link_flags, s32 owner_bits) {
+    u32 entry_index = D_800988E0;
+    NearRec *entry;
+    u32 slot_bits;
+    u32 word_or_slot;
     u32 link;
-    u32 w4;
-    s16 m[4];
+    u32 owner_word;
+    s16 midpoint[4];
 
-    if (n >= 0x3F) {
+    if (entry_index >= 0x3F) {
         return 0;
     }
-    r = &D_800A2F48[n];
-    *(NearSrc8 *)r = *(NearSrc8 *)a;
+    entry = &D_800A2F48[entry_index];
+    *(NearSrc8 *)entry = *(NearSrc8 *)first_src;
     PS1_ORDER();
-    link = ((u32)e << 24) | (PS1_A(f) & 0x7FFFFF) | h;
-    r->flags = ((u32)b >> 2) | c | d;
-    r->link = link;
-    D_800A32E0[n] = g;
+    link = ((u32)link_high_byte << 24) | (PS1_A(owner) & 0x7FFFFF) | link_flags;
+    entry->flags = ((u32)first_radius >> 2) | common_flags | shape_flags;
+    entry->link = link;
+    D_800A32E0[entry_index] = entry_value;
     PS1_ORDER();
-    n++;
-    r = &D_800A2F48[n];
-    *(NearSrc8 *)r = *(NearSrc8 *)a2;
+    entry_index++;
+    entry = &D_800A2F48[entry_index];
+    *(NearSrc8 *)entry = *(NearSrc8 *)second_src;
     PS1_ORDER();
-    r->flags = ((u32)b2 >> 2) | c | d;
-    r->link = link;
-    D_800A32E0[n] = g;
+    entry->flags = ((u32)second_radius >> 2) | common_flags | shape_flags;
+    entry->link = link;
+    D_800A32E0[entry_index] = entry_value;
     PS1_ORDER();
-    k = *(u32 *)(f + 4);
-    w4 = k;
-    bits = w4 & D_80098798;
+    word_or_slot = *(u32 *)(owner + 4); /* PS1-layout: owner slot word at +4 */
+    owner_word = word_or_slot;
+    slot_bits = owner_word & D_80098798;
     PS1_ORDER();
     D_800988E0 = D_800988E0 + 2;
     PS1_ORDER();
-    *(u32 *)(f + 4) = bits | i;
+    *(u32 *)(owner + 4) = slot_bits | owner_bits; /* PS1-layout: owner slot word at +4 */
     PS1_ORDER();
-    if (bits == 0) {
+    if (slot_bits == 0) {
         return 1;
     }
-    PS1_RESIDUE(m[3]);
-    for (k = 0; k < 0x18; bits <<= 1, k++) {
-        if (bits > 0x7FFFFFFF) {
-            m[0] = (((s16 *)a)[0] + ((s16 *)a2)[0]) >> 1;
-            m[1] = (((s16 *)a)[1] + ((s16 *)a2)[1]) >> 1;
-            m[2] = (((s16 *)a)[2] + ((s16 *)a2)[2]) >> 1;
-            *(NearSrc8 *)(PS1_P(u8, D_800BE478[k]) + 0xBC) = *(NearSrc8 *)m;
+    PS1_RESIDUE(midpoint[3]);
+    for (word_or_slot = 0; word_or_slot < 0x18; slot_bits <<= 1, word_or_slot++) {
+        if (slot_bits > 0x7FFFFFFF) {
+            midpoint[0] = (((s16 *)first_src)[0] + ((s16 *)second_src)[0]) >> 1;
+            midpoint[1] = (((s16 *)first_src)[1] + ((s16 *)second_src)[1]) >> 1;
+            midpoint[2] = (((s16 *)first_src)[2] + ((s16 *)second_src)[2]) >> 1;
+            *(NearSrc8 *)(PS1_P(u8, D_800BE478[word_or_slot]) + 0xBC) = *(NearSrc8 *)midpoint;
             PS1_ORDER();
         }
     }

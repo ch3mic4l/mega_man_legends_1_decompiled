@@ -283,7 +283,7 @@ static u32 rnd_next(u32 *s) {
     return *s >> 8;
 }
 
-void functest_st1d_func_80109C28(void) {
+void functest_st1d_Stg_actor_update_fade(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, b, seen[NFLAW + 2] = {0};
