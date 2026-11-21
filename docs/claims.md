@@ -1226,6 +1226,12 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80116F7C.c` 80118460 hop step, and st0b `text_8010A110.c` 80112F18 trail step | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: st05 `text_8011A194.c` 8011E92C animation-block step and its fixture references | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: comment cross-references to stage 05 `80112444` in st0c, st10 and st11 `text.c` and stage 03 `80110148` in st05 `text_8012B314.c`; leave sibling forms intact | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st0b text_8010A110.c 80112D10 trail initializer and reference comments | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st0a text_8010F1F0.c 80111118, 801112C0 and 801113CC Woods object steps, and their references | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st04 text_801061D8.c 8010754C and 80106E84 sentinel waypoint and pose steps, and their decl lines in text_801094D8.c, text_8010A044.c and text_8010A32C.c | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 text_8011A194.c 8011E750 kind-9 camera callback and references | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 text_801060D4.c 80106E38 Uptown attack step and its st05 TitleCtl declaration lines | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: final ledger, naming-log and historical name references in hard-m7-remh0.md and pc-card-t9.md | in progress |
 
 ## Coordination point: `game_80037534.c`
 
