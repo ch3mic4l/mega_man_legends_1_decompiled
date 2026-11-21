@@ -968,37 +968,36 @@ void func_80115318(StgRec *r) {}
 /* Empty: the body does nothing. */
 void func_80115320(StgRec *r) {}
 
-/* Stage-object handler (table caller not visible in C): state 0 and 2..6 each
- * select an animation (func_800322A8 index 5, 6, 7, 8, 9, 0xA respectively) and
- * set state to 1; then steps the animation with func_80032488. State 1 only steps. */
-void func_80115328(StgRec *rec) {
-    switch (rec->state) {
+/* The group 0B mode 8 handler selects one of clips 5 through 0xA from the requested state.
+ * State 1 continues the selected clip. */
+void St19_group_0B_step_clips_05_to_0A(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)rec, 5, 0);
-        rec->state = 1;
+        func_800322A8((u8 *)actor, 5, 0);
+        actor->state = 1;
         break;
     case 2:
-        func_800322A8((u8 *)rec, 6, 0);
-        rec->state = 1;
+        func_800322A8((u8 *)actor, 6, 0);
+        actor->state = 1;
         break;
     case 3:
-        func_800322A8((u8 *)rec, 7, 0);
-        rec->state = 1;
+        func_800322A8((u8 *)actor, 7, 0);
+        actor->state = 1;
         break;
     case 4:
-        func_800322A8((u8 *)rec, 8, 0);
-        rec->state = 1;
+        func_800322A8((u8 *)actor, 8, 0);
+        actor->state = 1;
         break;
     case 5:
-        func_800322A8((u8 *)rec, 9, 0);
-        rec->state = 1;
+        func_800322A8((u8 *)actor, 9, 0);
+        actor->state = 1;
         break;
     case 6:
-        func_800322A8((u8 *)rec, 0xA, 0);
-        rec->state = 1;
+        func_800322A8((u8 *)actor, 0xA, 0);
+        actor->state = 1;
         break;
     }
-    func_80032488(rec);
+    func_80032488(actor);
 }
 
 /* Empty: the body does nothing. */
@@ -1131,27 +1130,26 @@ void func_80115764(StgRec *r) {
     }
 }
 
-/* Stage-object handler (table caller not visible in C): state 0 sets pos.x and
- * f56 and starts animation 0x11; states 1 and 2 start animation 0x12 / 0x13; each
- * moves to state 3, where only func_80032488 (animation step) runs. */
-void func_801157D0(StgRec *rec) {
-    switch (rec->state) {
+/* The group 0B mode 0x12 handler sets X and yaw on entry and selects clips 0x11 through 0x13.
+ * State 3 continues the selected clip. */
+void St19_group_0B_step_clips_11_to_13(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        rec->pos.x = -0xAF0;
-        rec->f56 = -0x400;
-        func_800322A8((u8 *)rec, 0x11, 0);
-        rec->state = 3;
+        actor->pos.x = -0xAF0;
+        actor->f56 = -0x400;
+        func_800322A8((u8 *)actor, 0x11, 0);
+        actor->state = 3;
         break;
     case 1:
-        func_800322A8((u8 *)rec, 0x12, 0);
-        rec->state = 3;
+        func_800322A8((u8 *)actor, 0x12, 0);
+        actor->state = 3;
         break;
     case 2:
-        func_800322A8((u8 *)rec, 0x13, 0);
-        rec->state = 3;
+        func_800322A8((u8 *)actor, 0x13, 0);
+        actor->state = 3;
         break;
     case 3:
-        func_80032488(rec);
+        func_80032488(actor);
         break;
     }
 }

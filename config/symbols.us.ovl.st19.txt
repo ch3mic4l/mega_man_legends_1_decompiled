@@ -58,3 +58,5 @@ St19_step_phase_03_linked_actor_cues = 0x80111564;
 St19_phase_00_cue_0A_select_player_scripts = 0x80110E44;
 St19_phase_00_cue_04_start_linked_actors = 0x80110BD0;
 St19_step_phase_02_stage_request = 0x80111458;
+St19_group_0B_step_clips_05_to_0A = 0x80115328;
+St19_group_0B_step_clips_11_to_13 = 0x801157D0;
