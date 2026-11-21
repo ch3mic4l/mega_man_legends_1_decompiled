@@ -1256,11 +1256,10 @@ void func_801024C0(StgRec *r) {
     }
 }
 
-/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_801024C0 with a longer run; the byte +0xA is the phase, 0 falls into 1,
- * 1 into 2 and 2 into 3). Phase 0 sets the animation 0x1D and the group timer 0xD; phases 1 and 4 turn (func_8002FEA4 with -0x50 and -0x80), follow the ground
- * (func_80048E6C into y) and, when y is more than 0x20 from the saved y (+0x2E), restore the saved position and set +0x9 = 0xA and clear +0xA. Phases 1, 2, 3 count
- * the timer down into the next phase (timers 3, 8, 4); phase 4 sets the group flags 0x21 on underflow. */
-void func_8010265C(StgRec *r) {
+/* Entry 9 of the f09 table of the linked-object actor (init Stg_obj_init_links): animation 0x1D and a phased countdown that moves it back (-0x50, then
+ * -0x80 a frame) on the ground (a height step over 0x20 restores it and gives f09 0xA); sets group flags 0x21 at the end.
+ * Also in st1d. */
+void Stg_timed_step_back(StgRec *r) {
     Stg02Timer *g = (Stg02Timer *)((u8 *)r + 0x328); /* PS1-layout */
     s16 y; /* kept s16: s32 changes 8 lines */
     s16 y2; /* kept s16: s32 changes 5 lines */

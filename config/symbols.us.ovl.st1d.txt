@@ -73,3 +73,4 @@ Stg_obj_links_spin_16_frames = 0x801040F8; // type:func
 Stg_step_back_on_ground = 0x80104B20; // type:func
 Stg_lunge_then_turn_to_player = 0x80105060; // type:func
 Stg_dash_and_slide_attack = 0x80104C7C; // type:func
+Stg_timed_step_back = 0x8010478C; // type:func
