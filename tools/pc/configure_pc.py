@@ -360,7 +360,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
                       "func_80052528", "func_8003187C", "func_80031930", "func_800318D8", "func_80031988", "func_80031A4C",
                       # st1a: 80036A88 fade callback (ft_hook_fade), 8001D878 CD-ready (ft_hook_cd_ready, 80103CB8); tone is above
                       "func_80036A88", "func_8001D878",
-                      # st05 func_8011E92C's test (src/pc/functest/st05_func_8011E92C.c): the sound-effect starter and the effect-id lookup (ft_hook_anim; rand, func_800322A8 and func_80032488 are above)
+                      # st05 Stg_step_animation_block's test (src/pc/functest/st05_Stg_step_animation_block.c): the sound-effect starter and the effect-id lookup (ft_hook_anim; rand, func_800322A8 and func_80032488 are above)
                       "func_8002D320", "func_8002D404",
                       # Support_draw_weapon_list's test (src/pc/functest/support_Support_draw_weapon_list.c): the line draw (C since m7-card-t9x: a FUNCTEST_OVL_DOUBLES entry, FTG_D), the model draw and the library's ScaleMatrix and RotMatrixY (wrappers written by hand in wraps.c: they return the matrix)
                       "Model_draw_placed", "ScaleMatrix", "RotMatrixY",

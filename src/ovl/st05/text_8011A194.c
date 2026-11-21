@@ -2969,18 +2969,16 @@ extern u32 D_80137F88;
 
 /* Matching: the colour is stored to f15E in each branch (one store of a local after the if: 7 differing lines, the colour in v1 instead of v0). Equivalence
  * test (kept): src/pc/functest/st05_func_8011E92C.c. */
-/* The per-step handler of the object that Stg_init_animation_block sets up (entry 6 of the ObjCall table D_8012D9A4; the slot loop of func_80017094 calls it with the record as an ObjHdr): saves the animation index
- * fAC in fAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour f15E (0x4210, or by the low bit of the scratchpad halfword 2: 0x3126 / 0x3547 while f09 is 0), keeps
- * the previous flags and indices of the block at +0x500 and a random halfword in it, copies the two words D_80137F80 / D_80137F84 to D_80137F88 / D_80137F8C (before the call: EBAC's func_8011F5A0 compares them) and runs the state
- * handler D_80131B10[f08] on the record (the asm also leaves the two words in $a1 / $a2; the three handlers take only the record), restarts the animation when fAC changed (func_800322A8) or steps it (func_80032488 with the block's flag 1, else func_800322A8 with the same index and fA4), and
- * starts the sound effects 0x10000F / 0x120011 of the record's f88 when one of the block's two indices (+0x0C, +0x10) changed. */
-/* ObjCall handler (objhdr.h): the slot loop of func_80017094 calls it with the record as an ObjHdr. */
-void func_8011E92C(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
-    StgAnimBlk *q = (StgAnimBlk *)((u8 *)obj + 0x500); /* PS1-layout */
-    s32 prev;
-    s32 cur;
-    s16 val; /* codegen: s16 (s32: 4 differing lines) */
+/* ObjCall step for the object set up by Stg_init_animation_block.
+ * Snapshots motion, animation and cue state before dispatching the current
+ * state handler. D_80137F88..D_80137F8C must be set before dispatch for
+ * func_8011F5A0. Steps or restarts the animation and plays changed cues. */
+void Stg_step_animation_block(ObjHdr *header) {
+    StgRec *obj = (StgRec *)header;
+    StgAnimBlk *animation = (StgAnimBlk *)((u8 *)obj + 0x500); /* PS1-layout */
+    s32 previous_animation;
+    s32 current_animation;
+    s16 cue; /* codegen: s16 (s32: 4 differing lines) */
 
     obj->fAD = obj->fAC;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
@@ -2995,29 +2993,29 @@ void func_8011E92C(ObjHdr *h) {
     } else {
         obj->f15E = 0x4210;
     }
-    q->f02 = q->f00;
-    q->f14 = rand();
-    q->f0E = q->f0C;
-    q->f12 = q->f10;
+    animation->f02 = animation->f00;
+    animation->f14 = rand();
+    animation->f0E = animation->f0C;
+    animation->f12 = animation->f10;
     D_80137F88 = D_80137F80;
     D_80137F8C = D_80137F84;
     PS1_FN(StgFn, D_80131B10[obj->f08])(obj);
-    prev = obj->fAD;
-    cur = *(u8 *)&obj->fAC;
-    if (prev != cur) {
-        func_800322A8((u8 *)obj, cur, 0);
-    } else if (q->f00 & 1) {
+    previous_animation = obj->fAD;
+    current_animation = *(u8 *)&obj->fAC;
+    if (previous_animation != current_animation) {
+        func_800322A8((u8 *)obj, current_animation, 0);
+    } else if (animation->f00 & 1) {
         func_80032488(obj);
     } else {
-        func_800322A8((u8 *)obj, prev, obj->fA4);
+        func_800322A8((u8 *)obj, previous_animation, obj->fA4);
     }
-    val = q->f0C;
-    if ((s16)q->f0E != val) {
-        func_8002D320(obj->f88, 0x10000F, func_8002D404((u32)val, 0x33, 0x37, 5));
+    cue = animation->f0C;
+    if ((s16)animation->f0E != cue) {
+        func_8002D320(obj->f88, 0x10000F, func_8002D404((u32)cue, 0x33, 0x37, 5));
     }
-    val = q->f10;
-    if ((s16)q->f12 != val) {
-        func_8002D320(obj->f88, 0x120011, func_8002D404((u32)val, 0x33, 0x37, 5));
+    cue = animation->f10;
+    if ((s16)animation->f12 != cue) {
+        func_8002D320(obj->f88, 0x120011, func_8002D404((u32)cue, 0x33, 0x37, 5));
     }
 }
 

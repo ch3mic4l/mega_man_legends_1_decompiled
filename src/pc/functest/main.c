@@ -436,7 +436,7 @@ static const struct {
     {"st05_St05_step_dash_to_point_face_player", functest_st05_St05_step_dash_to_point_face_player},
     {"st05_Stg_actor_apply_hit_damage", functest_st05_Stg_actor_apply_hit_damage},
     {"st05_Stg_route_choose_move_state", functest_st05_Stg_route_choose_move_state},
-    {"st05_func_8011E92C", functest_st05_func_8011E92C},
+    {"st05_Stg_step_animation_block", functest_st05_Stg_step_animation_block},
     {"st05_Stg_step_animation_state", functest_st05_Stg_step_animation_state},
     {"st05_Stg_anim_palette_step", functest_st05_Stg_anim_palette_step},
     {"st0a_func_8010E164", functest_st0a_func_8010E164},

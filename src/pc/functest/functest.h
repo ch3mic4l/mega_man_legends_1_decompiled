@@ -448,7 +448,7 @@ void functest_st08_func_8010F6C4(void);
 void functest_st05_St05_step_dash_to_point_face_player(void);
 void functest_st05_Stg_actor_apply_hit_damage(void);
 void functest_st05_Stg_route_choose_move_state(void);
-void functest_st05_func_8011E92C(void);
+void functest_st05_Stg_step_animation_block(void);
 void functest_st05_Stg_step_animation_state(void);
 void functest_st05_Stg_anim_palette_step(void);
 void functest_st05_orb_shift(void);

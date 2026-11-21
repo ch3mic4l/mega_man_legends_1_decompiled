@@ -870,7 +870,7 @@ void st05__func_8011CF8C(StgRec *obj) {
 _Static_assert(FT_SAME_TYPE(st05__func_8011CF8C, func_8011CF8C), "st05__func_8011CF8C vs func_8011CF8C (include/ovl/st05obj.h)");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8011CF8C, func_8011CF8C), "__real_st05__func_8011CF8C vs func_8011CF8C");
 
-/* func_8011E92C's callees (st05_func_8011E92C.c), through ft_hook_anim */
+/* Stg_step_animation_block's callees (st05_Stg_step_animation_block.c), through ft_hook_anim */
 FtAnimHook *ft_hook_anim;
 void __real_func_8002D320(u32 a, u32 b, s32 c);
 void __wrap_func_8002D320(u32 a, u32 b, s32 c) {
