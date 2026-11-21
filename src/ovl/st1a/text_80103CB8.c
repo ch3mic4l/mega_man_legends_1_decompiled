@@ -135,15 +135,15 @@ void func_80103ECC(StgRec *obj) {
         effectPos[0] = 150;
         effectPos[1] = (u16)-193;
         effectPos[2] = 1500;
-        obj->fA0 = PS1_A(func_8012B320(effectPos, 10, 1, 20, -3, 1, 1));
+        obj->fA0 = PS1_A(MainGate_spawn_warmed_particle_emitter(effectPos, 10, 1, 20, -3, 1, 1));
         effectPos[0] = 0;
         effectPos[1] = (u16)-193;
         effectPos[2] = 2200;
-        obj->f9C = PS1_A(func_8012B320(effectPos, 4, 2, 20, -3, 1, 0));
+        obj->f9C = PS1_A(MainGate_spawn_warmed_particle_emitter(effectPos, 4, 2, 20, -3, 1, 0));
         effectPos[0] = (u16)-150;
         effectPos[1] = (u16)-193;
         effectPos[2] = 2400;
-        obj->f98 = PS1_A(func_8012B320(effectPos, 10, 1, 20, -3, 1, 0));
+        obj->f98 = PS1_A(MainGate_spawn_warmed_particle_emitter(effectPos, 10, 1, 20, -3, 1, 0));
         obj->f06++;
         break;
     case 1:
@@ -162,16 +162,16 @@ void func_80103ECC(StgRec *obj) {
     func_80103A4C();
     switch (obj->f10) {
     case 30:
-        func_8012B440(0, 80, 0, 15, 128, 3);
+        MainGate_spawn_spinning_particle(0, 80, 0, 15, 128, 3);
         break;
     case 40:
-        func_8012B440(0, 40, 3, 20, 96, 4);
+        MainGate_spawn_spinning_particle(0, 40, 3, 20, 96, 4);
         break;
     case 45:
-        func_8012B440(0, 80, 2, 20, 128, 4);
+        MainGate_spawn_spinning_particle(0, 80, 2, 20, 128, 4);
         /* fall through: frame 45 emits both effects. */
     case 65:
-        func_8012B440(0, 50, 1, 20, 128, 6);
+        MainGate_spawn_spinning_particle(0, 50, 1, 20, 128, 6);
         break;
     }
     frame = obj->f10;

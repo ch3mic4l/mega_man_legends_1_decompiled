@@ -2142,13 +2142,13 @@ s16 st19__func_8010378C(StgRec *r,s32 a) {
 /* st1a intro effects: exact production signatures, restored hooks per test. */
 FtSt1aSpawn *ft_hook_st1a_B320;
 FtSt1aBurst *ft_hook_st1a_B440;
-StgFx *__real_st1a__func_8012B320(u16 *,s8,s8,s16,s32,u8,u8);
-StgFx *st1a__func_8012B320(u16 *a,s8 b,s8 c,s16 d,s32 e,u8 f,u8 g) {
-    return ft_hook_st1a_B320 ? ft_hook_st1a_B320(a,b,c,d,e,f,g) : __real_st1a__func_8012B320(a,b,c,d,e,f,g);
+StgFx *__real_st1a__MainGate_spawn_warmed_particle_emitter(u16 *,s8,s8,s16,s32,u8,u8);
+StgFx *st1a__MainGate_spawn_warmed_particle_emitter(u16 *a,s8 b,s8 c,s16 d,s32 e,u8 f,u8 g) {
+    return ft_hook_st1a_B320 ? ft_hook_st1a_B320(a,b,c,d,e,f,g) : __real_st1a__MainGate_spawn_warmed_particle_emitter(a,b,c,d,e,f,g);
 }
-StgFx *__real_st1a__func_8012B440(s16,s16,s8,s16,s32,s32);
-StgFx *st1a__func_8012B440(s16 a,s16 b,s8 c,s16 d,s32 e,s32 f) {
-    return ft_hook_st1a_B440 ? ft_hook_st1a_B440(a,b,c,d,e,f) : __real_st1a__func_8012B440(a,b,c,d,e,f);
+StgFx *__real_st1a__MainGate_spawn_spinning_particle(s16,s16,s8,s16,s32,s32);
+StgFx *st1a__MainGate_spawn_spinning_particle(s16 a,s16 b,s8 c,s16 d,s32 e,s32 f) {
+    return ft_hook_st1a_B440 ? ft_hook_st1a_B440(a,b,c,d,e,f) : __real_st1a__MainGate_spawn_spinning_particle(a,b,c,d,e,f);
 }
 
 /* st1a homing trail: hit/normalization and the two tail helpers. */

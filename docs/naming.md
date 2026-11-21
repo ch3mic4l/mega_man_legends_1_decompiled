@@ -592,6 +592,15 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a:func_801281F8` (proposed) | `MainGate_step_scaled_effect_matrix` | func | Behaviour (m7-stgsingle2 r1). The routine writes the matrix through record-field stores before using a `MATRIX` view. Keep the address name pending a typed layout. |
+| `st1a:func_80127F3C` (proposed) | `MainGate_set_effect_variant_matrix` | func | Behaviour (m7-stgsingle2 r1). The routine accesses a word over adjacent position halfwords and uses a matrix overlay. Keep the address name pending a typed layout. |
+| `st1a:func_8012ABE0` (proposed) | `MainGate_step_fading_particle` | func | Behaviour (m7-stgsingle2 r1). The variant dispatcher `func_8012B284` has an uncommented PLAIN MATCHES argument form. Leave its reference and this function at the address name for a separate form change. |
+| `st1a:func_8012B284` (proposed) | `MainGate_dispatch_particle_variant` | func | Behaviour (m7-stgsingle2 r1). `formlint` found PLAIN MATCHES with the dispatch byte widened to `s32`. Leave the body for a separate form change. |
+| `st1a 0x8012B320` | `MainGate_spawn_warmed_particle_emitter` | func | Behaviour (m7-stgsingle2 r1). The title cue at `80103ECC` invokes this with the position and warmup parameters; `func_8012AD08` advances the variant-0 emitter. |
+| `st1a 0x8012A270` | `MainGate_step_indexed_near_effect` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80138EE8[1]`; the handler steps `D_80138EF4` and queues `func_800341BC` at `f38` with a byte-table colour. |
+| `st1a 0x8012A730` | `MainGate_init_effect_texture_frame` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80138F3C[0]`; chooses the default or alternate texture sequence and sets state 1. |
+| `st1a 0x8012941C` | `MainGate_init_offset_sprite` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80138D88[0]`; indexes the three offset tables by `f0D - 3` and reads the base from the resolved owner's `f38`. |
+| `st1a 0x8012B440` | `MainGate_spawn_spinning_particle` | func | Behaviour (m7-stgsingle2 r1). The title cue at `80103ECC` supplies four sets of starting coordinates and per-axis motion; dispatch variant 2 calls `func_8012AE60`. |
 | `st1a:func_80113E04` (proposed) | `MainGate_begin_actor_anim_1A_tracks` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80132368` initializes animation 0x1A and the script cursors. The callback uses `StgMsgCur` and passes the same storage to `StgInitA` and `StgInitB`; the whole cursor layout needs verification. |
 | `st1a 0x80114610` | `MainGate_step_player_script_cursors` | func | Behaviour (m7-stgsingle2 r1). Called by `MainGate_step_actor_intro_cues`. Advances both script cursors and copies their current cue bytes into the player's `f168` and `f169`. |
 | `st1a 0x80117B58` | `MainGate_begin_actor_anim_11_tracks` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80132BD4[0]`; calls `func_80117910` and `func_80117930` with script index 0 before starting animation 0x11. |
