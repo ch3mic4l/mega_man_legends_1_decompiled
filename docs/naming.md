@@ -592,6 +592,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x800333A0` | `Actor_pose_stack_reset` (was `func_800333A0`) | func | Actor_pose_build resets this before traversing bones. Sets the current stack address to its empty position at D_800BC728. |
+| `0x800333B4` | `Actor_pose_stack_push` (was `func_800333B4`) | func | Actor_pose_build saves the parent transform before visiting child bones. Decrements the pose stack address by the matrix size and copies the matrix. |
+| `0x8003340C` | `Actor_pose_stack_pop` (was `func_8003340C`) | func | Actor_pose_build restores the parent transform between branches. Copies the top matrix then advances the pose stack address. |
+| `0x80098A80` | `Actor_pose_stack_top` (was `D_80098A80`) | data | Actor_pose_stack_reset sets it to the empty stack address. Actor_pose_stack_push and Actor_pose_stack_pop track the current PS1 matrix address here. |
 | `0x800554E4` | `Moji_cmd_9D_scroll_after_delay` (was `func_800554E4`) | func | m7-mainname3 r1. D_8008A91C[0x9D]. Reads the delay from the script and adjusts lineh until the total scroll distance is reached. |
 | `0x80059D20` | `Moji_cmd_E7_call_stock_choice` (was `func_80059D20`) | func | m7-mainname3 r1. D_8008A91C[0xE7]. Uses the stock choices built by opcode 0xE6 to compute the missing amount, write it to the script and call the corresponding text in D_8008CE5C. |
 | `0x80059E24` | `Moji_draw_E7_call_stock_choice` (was `func_80059E24`) | func | m7-mainname3 r1. D_8008AAC4[0xE7]. Pushes the draw return position and calls the same text as the parser handler. |

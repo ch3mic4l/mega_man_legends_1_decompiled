@@ -378,16 +378,16 @@ void func_80032538(void *rec) {
 #define POSE_SHIFT (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)))
 
 extern u32 D_800DD600[]; /* the PS1 address of the table of 8-byte bone vectors */
-void func_800333A0(void);
-void func_800333B4(MATRIX *m);
-void func_8003340C(MATRIX *m);
+void Actor_pose_stack_reset(void);
+void Actor_pose_stack_push(MATRIX *m);
+void Actor_pose_stack_pop(MATRIX *m);
 void Actor_bone_pose_build(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos);
 
 /* Builds the pose of an actor record: the matrices of its fifteen bones, stored in the record (Actor_bone_pose_build writes each bone's matrix at +0x1C8 and
  * its point at +0x3A8; nothing is drawn here). The root matrix starts from the record's position (+0x14..+0x18, scaled by the shift byte at
  * scratchpad 0x74) and its turn (+0x56 less +0x116) and is kept at +0x1A8. The bones' rotations come from the two frames func_800329D4 unpacked
  * at scratchpad 0x120 and 0x1A0, their offsets from the bone-vector table whose address is the word D_800DD600; Actor_bone_pose_build chains them bone by
- * bone with the matrix stack (func_800333B4 pushes the matrix at scratchpad 0xC0, func_8003340C pops it). Bones 8..14 always take the first frame;
+ * bone with the matrix stack (Actor_pose_stack_push pushes the matrix at scratchpad 0xC0, Actor_pose_stack_pop pops it). Bones 8..14 always take the first frame;
  * the mode halfword +0x106 (0..3) picks the frame for bones 0..1, 2..4 and 5..7 (0 all first, 3 all second). Bone 1 also turns by five times the
  * halfword +0xB4, and the point -0x96 up from bone 1 is stored at +0x420. Callers: Actor_anim_start, the tick func_8003234C and Actor_frame_update; which
  * bone is which body part is not read here. */
@@ -402,7 +402,7 @@ void Actor_pose_build(void *rec) {
     u32 bone_table;
     SVECTOR *frame_b0, *frame_b2, *frame_b5;
 
-    func_800333A0();
+    Actor_pose_stack_reset();
     POSE_MAT->t[0] = *(s16 *)(r + 0x14) << POSE_SHIFT; /* PS1-layout */
     POSE_MAT->t[1] = *(s16 *)(r + 0x16) << POSE_SHIFT;
     POSE_MAT->t[2] = *(s16 *)(r + 0x18) << POSE_SHIFT;
@@ -413,18 +413,18 @@ void Actor_pose_build(void *rec) {
     *(MATRIX *)(r + 0x1A8) = *POSE_MAT;
     root_pos = POSE_VEC(0x120);
     bone_table = D_800DD600[0];
-    func_800333B4(POSE_MAT);
+    Actor_pose_stack_push(POSE_MAT);
     Actor_bone_pose_build(r, 0, POSE_VEC(0x128), root_pos);
     Actor_bone_pose_build(r, 8, POSE_VEC(0x168), POSE_BONE(0x40));
-    func_800333B4(POSE_MAT);
+    Actor_pose_stack_push(POSE_MAT);
     Actor_bone_pose_build(r, 9, POSE_VEC(0x170), POSE_BONE(0x48));
     Actor_bone_pose_build(r, 10, POSE_VEC(0x178), POSE_BONE(0x50));
     Actor_bone_pose_build(r, 11, POSE_VEC(0x180), POSE_BONE(0x58));
-    func_8003340C(POSE_MAT);
+    Actor_pose_stack_pop(POSE_MAT);
     Actor_bone_pose_build(r, 12, POSE_VEC(0x188), POSE_BONE(0x60));
     Actor_bone_pose_build(r, 13, POSE_VEC(0x190), POSE_BONE(0x68));
     Actor_bone_pose_build(r, 14, POSE_VEC(0x198), POSE_BONE(0x70));
-    func_8003340C(POSE_MAT);
+    Actor_pose_stack_pop(POSE_MAT);
     switch (*(u16 *)(r + 0x106)) {
     case 0:
     default:
@@ -450,7 +450,7 @@ void Actor_pose_build(void *rec) {
     }
     /* PS1-layout: the frames' 8-byte vectors (bones 0..1 at +8 and +0x10, 2..4 at +0x18..+0x28, 5..7 at +0x30..+0x40), the record's turn +0xB4 and point +0x420..+0x424 */
     Actor_bone_pose_build(r, 0, (SVECTOR *)((u8 *)frame_b0 + 8), root_pos);
-    func_800333B4(POSE_MAT);
+    Actor_pose_stack_push(POSE_MAT);
     rot = frame_b0[2];
     rot.vy += *(s16 *)(r + 0xB4) * 5;
     Actor_bone_pose_build(r, 1, &rot, POSE_BONE(8));
@@ -461,17 +461,17 @@ void Actor_pose_build(void *rec) {
     *(s16 *)(r + 0x420) = POSE_MAT->t[0] + point.vx;
     *(s16 *)(r + 0x422) = POSE_MAT->t[1] + point.vy;
     *(s16 *)(r + 0x424) = POSE_MAT->t[2] + point.vz;
-    func_8003340C(POSE_MAT);
-    func_800333B4(POSE_MAT);
+    Actor_pose_stack_pop(POSE_MAT);
+    Actor_pose_stack_push(POSE_MAT);
     Actor_bone_pose_build(r, 2, (SVECTOR *)((u8 *)frame_b2 + 0x18), POSE_BONE(0x10));
     Actor_bone_pose_build(r, 3, (SVECTOR *)((u8 *)frame_b2 + 0x20), POSE_BONE(0x18));
     Actor_bone_pose_build(r, 4, (SVECTOR *)((u8 *)frame_b2 + 0x28), POSE_BONE(0x20));
-    func_8003340C(POSE_MAT);
-    func_800333B4(POSE_MAT);
+    Actor_pose_stack_pop(POSE_MAT);
+    Actor_pose_stack_push(POSE_MAT);
     Actor_bone_pose_build(r, 5, (SVECTOR *)((u8 *)frame_b5 + 0x30), POSE_BONE(0x28));
     Actor_bone_pose_build(r, 6, (SVECTOR *)((u8 *)frame_b5 + 0x38), POSE_BONE(0x30));
     Actor_bone_pose_build(r, 7, (SVECTOR *)((u8 *)frame_b5 + 0x40), POSE_BONE(0x38));
-    func_8003340C(POSE_MAT);
+    Actor_pose_stack_pop(POSE_MAT);
 }
 
 #ifdef NON_MATCHING
@@ -686,25 +686,28 @@ void Actor_bone_pose_build(u8 *actor, s32 bone_index, SVECTOR *rotation, SVECTOR
 
 
 extern u8 D_800BC728[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern u32 D_80098A80; /* the PS1 address of D_800BC728, read by asm in 3 functions: u32, not `u8 *`, so it keeps its 4 bytes on the PC */
+extern u32 Actor_pose_stack_top; /* the PS1 address of D_800BC728, read by asm in 3 functions: u32, not `u8 *`, so it keeps its 4 bytes on the PC */
 
-/* Resets the matrix stack: its top is set to the address D_800BC728. */
-void func_800333A0(void) {
-    D_80098A80 = PS1_A(D_800BC728);
+/* Starts an empty matrix stack for Actor_pose_build and Actor_joint_pose_build.
+ * The top address starts at D_800BC728 and grows down as matrices are saved. */
+void Actor_pose_stack_reset(void) {
+    Actor_pose_stack_top = PS1_A(D_800BC728);
 }
 
-/* The matrix stack: D_80098A80 is the PS1 address of its top, it grows downwards in 0x20-byte matrices. Push stores a matrix, pop restores it. */
-void func_800333B4(MATRIX *m) {
-    u32 top = D_80098A80;
+/* Saves a parent matrix before descending to child bones. Moves the pose
+ * stack top down one matrix and copies the supplied matrix there. */
+void Actor_pose_stack_push(MATRIX *matrix) {
+    u32 top = Actor_pose_stack_top;
 
-    D_80098A80 = top - 0x20;
-    *PS1_P(MATRIX, top - 0x20) = *m;
+    Actor_pose_stack_top = top - 0x20;
+    *PS1_P(MATRIX, top - 0x20) = *matrix;
 }
 
-/* Pop: copies the matrix at the top D_80098A80 into m and moves the top up by 0x20. */
-void func_8003340C(MATRIX *m) {
-    *m = *PS1_P(MATRIX, D_80098A80);
-    D_80098A80 += 0x20;
+/* Restores a saved parent matrix before processing another bone branch.
+ * Copies the matrix at the pose stack top and advances the top past it. */
+void Actor_pose_stack_pop(MATRIX *matrix) {
+    *matrix = *PS1_P(MATRIX, Actor_pose_stack_top);
+    Actor_pose_stack_top += 0x20;
 }
 
 void Actor_joint_pose_build(u8 *rec, MATRIX *m);
