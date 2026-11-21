@@ -520,3 +520,7 @@ Scene_script_total_frames = 0x800C4C5C;
 Scene_script_first_selector_frames = 0x800C4C60;
 Thread_routine_defaults = 0x80080870;
 Debug_exception_name_table = 0x80010000;
+StgFx_spray_angle_steps = 0x80097E7A;
+StgFx_spray_type_rows = 0x8008A2B0;
+StgFx_spray_horizontal_speeds = 0x80097E9C;
+Stage_pickup_spray_type_rows = 0x8008A5A8;

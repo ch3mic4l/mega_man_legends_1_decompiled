@@ -1100,9 +1100,9 @@ void StgFx_spray_test_reach(u8 *rec) {
     }
 }
 
-extern u16 D_80097E7A[]; /* angle step per count (4096 / count) */
-extern u8 D_8008A2B0[][16]; /* rows of 16 bytes: record types picked by rand() & 0xF */
-extern s16 D_80097E9C[]; /* per type: the horizontal speed */
+extern u16 StgFx_spray_angle_steps[]; /* angle step per count (4096 / count) */
+extern u8 StgFx_spray_type_rows[][16]; /* rows of 16 bytes: record types picked by rand() & 0xF */
+extern s16 StgFx_spray_horizontal_speeds[]; /* per type: the horizontal speed */
 extern u16 D_80097EA8[]; /* per type: the vertical speed */
 extern u32 D_8009A5A0[]; /* the five entries picked by the odds bytes */
 extern u32 D_8009A5D0[];
@@ -1111,8 +1111,8 @@ extern u32 D_8009A630[];
 extern u32 D_8009A660[];
 
 #ifdef NON_MATCHING
-/* Sprays `count` (max 16) StgFx records from the pool (func_80031618) round `pos`: angle steps from D_80097E7A, the type from row `row`
- * (max 5) of D_8008A2B0, speeds from rcos/rsin times D_80097E9C[type], a random colour. Each odds byte (top first) is the chance of one of
+/* Sprays `count` (max 16) StgFx records from the pool (func_80031618) round `pos`: angle steps from StgFx_spray_angle_steps, the type from row `row`
+ * (max 5) of StgFx_spray_type_rows, speeds from rcos/rsin times StgFx_spray_horizontal_speeds[type], a random colour. Each odds byte (top first) is the chance of one of
  * the five entries D_8009A5A0..D_8009A660 at +0x44. func_80047354 calls it with count 3, odds 0x40404040, row 1.
  * FUNCTIONAL: test src/pc/functest/StgFx_spray.c (docs/hard-m7-mainbig2.md). */
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
@@ -1132,7 +1132,7 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
     if (row > 5) {
         row = 5;
     }
-    step = D_80097E7A[count];
+    step = StgFx_spray_angle_steps[count];
     angle = rand() & 0xFFF;
     for (i = 0; i < count; i++, angle += step) {
         rec = func_80031618();
@@ -1163,14 +1163,14 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
         }
         memcpy(rec + 0x38, pos, 8); /* PS1-layout */
         r = rand();
-        type = D_8008A2B0[row][r & 0xF];
+        type = StgFx_spray_type_rows[row][r & 0xF];
         rec[0xA] = type; /* PS1-layout */
         *(u16 *)(rec + 0x3E) = StgFx_spray_scales[type]; /* PS1-layout */
         *(u16 *)(rec + 0xC) = r & 0xFFF; /* PS1-layout */
         *(u16 *)(rec + 0xE) = r >> 4; /* PS1-layout */
-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097E9C[type] + (r & 3))) >> 12; /* PS1-layout */
+        *(u16 *)(rec + 0x2C) = (rcos(angle) * (StgFx_spray_horizontal_speeds[type] + (r & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x2E) = D_80097EA8[type] + (r & 3); /* PS1-layout */
-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097E9C[type] + (r & 3))) >> 12; /* PS1-layout */
+        *(u16 *)(rec + 0x30) = (rsin(angle) * (StgFx_spray_horizontal_speeds[type] + (r & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x32) = 0; /* PS1-layout */
         *(u16 *)(rec + 0x36) = 0; /* PS1-layout */
         *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
@@ -1560,7 +1560,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_effect_pickup_test);
 #endif
 
 
-extern u8 D_8008A5A8[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
+extern u8 Stage_pickup_spray_type_rows[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
 extern u16 D_80097EFA[]; /* angle step per count (4096 / count) */
 extern s16 D_80097F1C[]; /* per type: the horizontal speed */
 extern u16 D_80097F24[]; /* per type: the vertical speed */
@@ -1598,7 +1598,7 @@ void func_80046B34(void *pos, u32 spec) {
     }
     step = D_80097EFA[count];
     angle = rand() & 0xFFF;
-    types_a = D_8008A5A8 + row_a * 16; /* PS1-layout: the type rows of D_8008A5A8 are 16 bytes apart */
+    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
     for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
         rec = func_80031618();
         if (rec == NULL) {
@@ -1644,7 +1644,7 @@ void func_80046B34(void *pos, u32 spec) {
     }
     step = D_80097EFA[count];
     angle = (angle + 0x800) & 0xFFF;
-    types_b = D_8008A5A8 + row_b * 16; /* PS1-layout */
+    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
     for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
         rec = func_80031618();
         if (rec == NULL) {
