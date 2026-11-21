@@ -936,7 +936,7 @@ void functest_st12_Stg_near_actor_init(void);
 
 void functest_st1a_func_80116EBC(void);
 
-void functest_st1a_func_801146D8(void);
+void functest_st1a_MainGate_step_scene_timed_actor(void);
 
 void functest_st1a_func_80114CB8(void);
 

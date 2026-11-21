@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x801146D8` | `MainGate_step_scene_timed_actor` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012D580[6]`; uses scene 0x1B and 0x1D and the `func_80114B20` / `func_80114B48` cue setters. |
 | `st1b:func_80101FBC` (proposed) | `Flutter_cue_02_step_scene_49_actors` | func | Behaviour (m7-stgsingle2 r1). `D_8010DF28` cue 2 changes actors' modes and starts the fade. The scene slot 5 pointer is loaded by casting across the declared `StgPos` halfwords at +0x38. |
 | `st1b:func_8010208C` (proposed) | `Flutter_cue_03_step_scene_49_actors` | func | Behaviour (m7-stgsingle2 r1). `D_8010DF28` cue 3 releases earlier actors and starts new modes. It also reads the slot 5 pointer through a cast across the `StgPos` halfwords at +0x38. |
 | `st1b:func_80101724` (proposed) | `Flutter_cue_01_step_scene_48_actor_2` | func | Behaviour (m7-stgsingle2 r1). `D_8010DD68` cue 1 advances and resets actor slot 2. Its `PS1_P_LOW` access to slot 5 still reads the address by casting across `StgPos` at +0x38. The low-RAM write is documented in `docs/playthrough/4-maingate-ending.md`. |

@@ -621,120 +621,119 @@ void func_80114610(u8 *unused, void *cursor_data) {
     pl->f169 = b2;
 }
 
-/* Per-tick script of an actor driven by the scene record: saves pos/fix/rot and fAC, then steps state f08 (0..7), mostly on the scene
- * counter word (and in states 1 and 2 its byte +9), starting animations through func_80114B20 / func_80114B48. Ends with func_80114B70 and
- * func_800322A8 when the animation changed, else func_80032488.
- */
-void func_801146D8(ObjHdr *header) {
-    StgRec *rec = (StgRec *)header;
-    u8 anim; /* NEEDED: unsigned animation byte; u32 and s32 each differ by 1 line. */
+/* Saves the actor's previous pose, then uses the scene number and frame
+ * to select its movement script and animation. Restarts the animation
+ * when its cue byte changes and advances the current animation otherwise. */
+void MainGate_step_scene_timed_actor(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
+    u8 animation; /* NEEDED: unsigned animation byte; u32 and s32 each differ by 1 line. */
     /* D7 (2026-11-02): f02 access plus typed passes to func_80114B20. */
-    StgInitA *sub_rec;
+    StgInitA *script;
     SceneRec *scene = (SceneRec *)D_800C4C48;
 
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    rec->fAD = rec->fAC;
-    sub_rec = (StgInitA *)rec->f4E0;
-    switch (rec->f08) {
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->fAD = actor->fAC;
+    script = (StgInitA *)actor->f4E0;
+    switch (actor->f08) {
     case 0:
-        func_80114A7C(rec, sub_rec);
+        func_80114A7C(actor, script);
         break;
     case 1:
-        rec->fAD = 0xFF;
+        actor->fAD = 0xFF;
         if (scene->f09 == 0x1B && scene->f10 == 5) {
-            func_80114B48(rec, (StgInitB *)sub_rec, 2);
-            rec->f08++;
+            func_80114B48(actor, (StgInitB *)script, 2);
+            actor->f08++;
         }
         break;
     case 2:
         if (scene->f09 == 0x1B) {
             switch (scene->f10) {
             case 0x64:
-                func_80114B20(rec, sub_rec, 1);
+                func_80114B20(actor, script, 1);
                 /* fallthrough */
             case 0x1E:
-                func_80114B48(rec, (StgInitB *)sub_rec, 2);
+                func_80114B48(actor, (StgInitB *)script, 2);
                 break;
             case 0xD7:
-                func_80114B20(rec, sub_rec, 0);
+                func_80114B20(actor, script, 0);
                 /* fallthrough */
             case 0x32:
             case 0x14:
-                func_80114B48(rec, (StgInitB *)sub_rec, 0);
+                func_80114B48(actor, (StgInitB *)script, 0);
                 break;
             case 0x3C:
             case 0xFA:
-                func_80114B20(rec, sub_rec, 3);
+                func_80114B20(actor, script, 3);
                 break;
             }
         }
         if (scene->f09 == 0x1D && scene->f10 == 1) {
-            func_80114B20(rec, sub_rec, 2);
-            func_80114B48(rec, (StgInitB *)sub_rec, 1);
-            rec->f08++;
+            func_80114B20(actor, script, 2);
+            func_80114B48(actor, (StgInitB *)script, 1);
+            actor->f08++;
         }
         break;
     case 3:
         if (scene->f10 == 0x19) {
-            rec->fAC = 2;
-            sub_rec->f02 = 0;
-            func_80114B48(rec, (StgInitB *)sub_rec, 3);
-            rec->f08++;
+            actor->fAC = 2;
+            script->f02 = 0;
+            func_80114B48(actor, (StgInitB *)script, 3);
+            actor->f08++;
         }
         break;
     case 4:
-        if (rec->fA4 == 0xF) {
-            sub_rec->f02 = 0xF;
-            rec->f08++;
+        if (actor->fA4 == 0xF) {
+            script->f02 = 0xF;
+            actor->f08++;
         }
         break;
     case 5:
-        rec->fAD = 0xFF;
+        actor->fAD = 0xFF;
         switch (scene->f10) {
         case 0x82:
-            func_80114B48(rec, (StgInitB *)sub_rec, 3);
-            rec->f08++;
+            func_80114B48(actor, (StgInitB *)script, 3);
+            actor->f08++;
             break;
         case 0x5F:
-            func_80114B48(rec, (StgInitB *)sub_rec, 1);
+            func_80114B48(actor, (StgInitB *)script, 1);
             break;
         case 0x6E:
-            func_80114B20(rec, sub_rec, 4);
+            func_80114B20(actor, script, 4);
             break;
         }
         break;
     case 6:
         switch (scene->f10) {
         case 0x91:
-            func_80114B48(rec, (StgInitB *)sub_rec, 1);
+            func_80114B48(actor, (StgInitB *)script, 1);
             break;
         case 0xA0:
-            func_80114B48(rec, (StgInitB *)sub_rec, 3);
+            func_80114B48(actor, (StgInitB *)script, 3);
             break;
         case 0xC6:
-            func_80114B48(rec, (StgInitB *)sub_rec, 1);
-            rec->f08++;
+            func_80114B48(actor, (StgInitB *)script, 1);
+            actor->f08++;
             break;
         case 0xF0:
-            func_80114B20(rec, sub_rec, 4);
+            func_80114B20(actor, script, 4);
             break;
         }
         break;
     case 7:
         break;
     }
-    func_80114B70(rec, sub_rec);
-    anim = rec->fAC;
-    if (anim != rec->fAD) {
-        func_800322A8((u8 *)rec, (s32)anim, (s32)sub_rec->f02);
+    func_80114B70(actor, script);
+    animation = actor->fAC;
+    if (animation != actor->fAD) {
+        func_800322A8((u8 *)actor, (s32)animation, (s32)script->f02);
     } else {
-        func_80032488(rec);
+        func_80032488(actor);
     }
 }
 
-/* Init step of a stage object, called from func_801146D8 in its f08 == 0 case: sets
+/* Init step of a stage object, called from MainGate_step_scene_timed_actor in its f08 == 0 case: sets
  * mask 0x2 of f00, the scale (f158, f15C) to 0x200, the colour f15E to 0x4210, fAC = 1, fAD = 0xFF, f78 = 0; clears
  * sub->f02 and primes the two message cursors in sub (the +0x4E0 sub-record) with
  * func_80114B20 / func_80114B48 entry 0; clears f09 and advances f08. */
