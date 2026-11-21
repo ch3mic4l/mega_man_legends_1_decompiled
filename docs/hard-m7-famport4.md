@@ -28,9 +28,9 @@ Step 0: all 25 famport3 ranked bodies remeasured with `tools/diff.py FUNC --unit
 | `func_80106680` | st10 | 182 | 1216/1328 | `st0a:func_801099DC`, `st0c:func_8010695C`, `st10:func_80106680`, `st11:func_80105298` | famport1..3: Turn timers; see prior retry notes below |
 | `func_80105298` | st11 | 182 | 1216/1328 | `st0a:func_801099DC`, `st0c:func_8010695C`, `st10:func_80106680`, `st11:func_80105298` | famport1..3: Turn timers; see prior retry notes below |
 | `func_80108040` | st0d | 200 | 1000/1064 | No exact family in survey | famport1..3: Camera; see prior retry notes below |
-| `func_80106FAC` | st0c | 255 | 1248/804 | `st0a:func_8010A02C`, `st0c:func_80106FAC`, `st10:func_80106CD0`, `st11:func_801058E8` | famport1..3: Attack; see prior retry notes below |
-| `func_80106CD0` | st10 | 255 | 1248/804 | `st0a:func_8010A02C`, `st0c:func_80106FAC`, `st10:func_80106CD0`, `st11:func_801058E8` | famport1..3: Attack; see prior retry notes below |
-| `func_801058E8` | st11 | 255 | 1248/804 | `st0a:func_8010A02C`, `st0c:func_80106FAC`, `st10:func_80106CD0`, `st11:func_801058E8` | famport1..3: Attack; see prior retry notes below |
+| `func_80106FAC` | st0c | 255 | 1248/804 | `st0a:Stg_turning_actor_fire_burst`, `st0c:Stg_turning_actor_fire_burst`, `st10:Stg_turning_actor_fire_burst`, `st11:Stg_turning_actor_fire_burst` | famport1..3: Attack; see prior retry notes below |
+| `func_80106CD0` | st10 | 255 | 1248/804 | `st0a:Stg_turning_actor_fire_burst`, `st0c:Stg_turning_actor_fire_burst`, `st10:Stg_turning_actor_fire_burst`, `st11:Stg_turning_actor_fire_burst` | famport1..3: Attack; see prior retry notes below |
+| `func_801058E8` | st11 | 255 | 1248/804 | `st0a:Stg_turning_actor_fire_burst`, `st0c:Stg_turning_actor_fire_burst`, `st10:Stg_turning_actor_fire_burst`, `st11:Stg_turning_actor_fire_burst` | famport1..3: Attack; see prior retry notes below |
 
 Prior rejected forms and searches: `docs/hard-m7-famport1.md`, `docs/hard-m7-famport2.md`, and `docs/hard-m7-famport3.md` (Fresh probes and rejected forms). Rows already searched in j451: zero requires unexplained store reordering/counter timing. Entry j450 and Spark devsweep2 searches are not repeated. Aim retains its actual three-argument row allocator. Effects previously rejected memset and named-byte variants; actor init previously rejected broad memset.
 

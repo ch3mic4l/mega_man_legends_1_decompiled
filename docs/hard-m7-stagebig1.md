@@ -149,6 +149,6 @@ Lines off on the base tree (census above); none had a by-hand pass this round.
    sign-extends each result). Permuter not needed.
 7. 804 B (st0a `func_8010A02C` + 3 copies): 255 lines, 1248/804.
    **stagebig2 r1: MATCH** in all four copies (committed dabee1bae, lint fixes 944bbb804, naming b60a4d027; functest
-   `st0a_func_8010A02C` 2305 checks PASS). What fixed it: no memcpy locals, the record fields go straight to the callees,
+   `st0a_Stg_turning_actor_fire_burst` 2305 checks PASS). What fixed it: no memcpy locals, the record fields go straight to the callees,
    and the +0x2E8 tail is typed as `StgBurstTail` (from the old st0c FUNCTIONAL). One NEEDED reread of `shot->pos`
    (cached in a local it is 39 differing lines). Permuter not needed.

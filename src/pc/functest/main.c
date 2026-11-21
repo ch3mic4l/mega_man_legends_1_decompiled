@@ -567,7 +567,7 @@ static const struct {
     {"st14_Stg_actor_init", functest_st14_Stg_actor_init},
     {"st0a_Stg_track_player_pitch", functest_st0a_Stg_track_player_pitch},
     {"st0a_func_8010B0A8", functest_st0a_func_8010B0A8},
-    {"st0a_func_8010A02C", functest_st0a_func_8010A02C},
+    {"st0a_Stg_turning_actor_fire_burst", functest_st0a_Stg_turning_actor_fire_burst},
     {"st0a_Stg_ring_rows_emit_expand", functest_st0a_Stg_ring_rows_emit_expand},
     {"st0a_Stg_ring_rows_emit_fade", functest_st0a_Stg_ring_rows_emit_fade},
     {"st0a_Stg_actor_shadow_step", functest_st0a_Stg_actor_shadow_step},

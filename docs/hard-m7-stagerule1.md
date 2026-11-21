@@ -317,11 +317,11 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F270 (932 x5) | st14 func_80104B38 | text_801011D4 | FUNCTIONAL | 185 | families5, stagefam2, stageasm33/45/49/52/53/55, farmhits23, sweep71 | far off (control flow + regalloc), no MATCHING copy | - | n | OUT: far off, no sibling and no ruling that applies |
 | F270 (932 x5) | st09 func_8011A09C | text_801178B4 | FUNCTIONAL | 186 | families5, stagefam2, stageasm33/45/49/52/53/55, farmhits23, sweep71 | far off (control flow + regalloc), no MATCHING copy | - | n | OUT: far off, no sibling and no ruling that applies |
 | F270 (932 x5) | st13 func_80108B70 | text_80104F90 | FUNCTIONAL | 186 | families5, stagefam2, stageasm33/45/49/52/53/55, farmhits23, sweep71 | far off (control flow + regalloc), no MATCHING copy | - | n | OUT: far off, no sibling and no ruling that applies |
-| F340 (804 x4) | st0c func_80106FAC | text_80105868 | FUNCTIONAL | 212 | same + stagefam3:76 | regalloc | as above | y | OUT: regalloc, no form left |
+| F340 (804 x4) | st0c Stg_turning_actor_fire_burst | text_80105868 | FUNCTIONAL | 212 | same + stagefam3:76 | regalloc | as above | y | OUT: regalloc, no form left |
 | F337 (1328 x4) | st0a func_801099DC | text_80108794 | FUNCTIONAL | 239 | families4/5/7, famport1-4 | far off (turn timers), no MATCHING copy | - | n | OUT: far off, no sibling and no ruling that applies |
-| F340 (804 x4) | st0a func_8010A02C | text_80108794 | FUNCTIONAL | 255 | families5/6/7/14, stageasm34/44/56, famport3/4, stagefam3 | regalloc is the whole diff (hard.md:760) | prototypes-follow-callers clears func_80030628 arg5 only | y | OUT: regalloc, no form left |
-| F340 (804 x4) | st10 func_80106CD0 | text_8010558C | FUNCTIONAL | 255 | same | regalloc | as above | y | OUT: regalloc, no form left |
-| F340 (804 x4) | st11 func_801058E8 | text_801041A4 | FUNCTIONAL | 255 | same | regalloc | as above | y | OUT: regalloc, no form left |
+| F340 (804 x4) | st0a Stg_turning_actor_fire_burst | text_80108794 | FUNCTIONAL | 255 | families5/6/7/14, stageasm34/44/56, famport3/4, stagefam3 | regalloc is the whole diff (hard.md:760) | prototypes-follow-callers clears func_80030628 arg5 only | y | OUT: regalloc, no form left |
+| F340 (804 x4) | st10 Stg_turning_actor_fire_burst | text_8010558C | FUNCTIONAL | 255 | same | regalloc | as above | y | OUT: regalloc, no form left |
+| F340 (804 x4) | st11 Stg_turning_actor_fire_burst | text_801041A4 | FUNCTIONAL | 255 | same | regalloc | as above | y | OUT: regalloc, no form left |
 
 ## Results
 

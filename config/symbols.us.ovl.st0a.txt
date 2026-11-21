@@ -142,3 +142,4 @@ Stg_leash_obj_hover = 0x8010BB90; // type:func
 Stg_leash_obj_pick_wander = 0x8010BC6C; // type:func
 Stg_turning_actor_wait = 0x80109978; // type:func
 Stg_turning_actor_approach = 0x80109F0C; // type:func
+Stg_turning_actor_fire_burst = 0x8010A02C; // type:func

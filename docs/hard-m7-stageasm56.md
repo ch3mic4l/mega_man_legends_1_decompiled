@@ -52,9 +52,9 @@ Sorted closest first. Prior keys refer to the experiment summaries below; the co
 | st10 `func_80106680` | 182 | 182 | FUNCTIONAL | 1216 / 1328 | Turn timers: families14, stageasm34, famport3/4; defined copies, timer scheduling | Excluded: foreign family: `st0a:func_801099DC` |
 | st11 `func_80105298` | 182 | 182 | FUNCTIONAL | 1216 / 1328 | Turn timers: families14, stageasm34, famport3/4; defined copies, timer scheduling | Excluded: foreign family: `st0a:func_801099DC` |
 | st0d `func_80108040` | 200 | 200 | FUNCTIONAL | 1000 / 1064 | Camera: sw29, stageasm17/26, famport2/3/4; vector/argument bridges and call scheduling | Excluded: prior exhausted camera search; no fresh angle |
-| st0c `func_80106FAC` | 255 | 255 | FUNCTIONAL | 1248 / 804 | Attack: families14, stageasm34, famport3/4; defined vector bridges and frame | Excluded: foreign family: `st0a:func_8010A02C` |
-| st10 `func_80106CD0` | 255 | 255 | FUNCTIONAL | 1248 / 804 | Attack: families14, stageasm34, famport3/4; defined vector bridges and frame | Excluded: foreign family: `st0a:func_8010A02C` |
-| st11 `func_801058E8` | 255 | 255 | FUNCTIONAL | 1248 / 804 | Attack: families14, stageasm34, famport3/4; defined vector bridges and frame | Excluded: foreign family: `st0a:func_8010A02C` |
+| st0c `func_80106FAC` | 255 | 255 | FUNCTIONAL | 1248 / 804 | Attack: families14, stageasm34, famport3/4; defined vector bridges and frame | Excluded: foreign family: `st0a:Stg_turning_actor_fire_burst` |
+| st10 `func_80106CD0` | 255 | 255 | FUNCTIONAL | 1248 / 804 | Attack: families14, stageasm34, famport3/4; defined vector bridges and frame | Excluded: foreign family: `st0a:Stg_turning_actor_fire_burst` |
+| st11 `func_801058E8` | 255 | 255 | FUNCTIONAL | 1248 / 804 | Attack: families14, stageasm34, famport3/4; defined vector bridges and frame | Excluded: foreign family: `st0a:Stg_turning_actor_fire_burst` |
 
 ## Prior attempts controlling eligibility
 
@@ -78,7 +78,7 @@ The new row-step pair shares an independent byte-offset assembly model, includin
 | st0c `func_80101E90` | `src/pc/functest/st0a_Stg_actor_shadow_step.c` |
 | st0c `func_801028DC` | `src/pc/functest/stagefix1_rows.c` |
 | st0c `func_8010695C` | `src/pc/functest/st0a_func_801099DC.c` |
-| st0c `func_80106FAC` | `src/pc/functest/st0a_func_8010A02C.c` |
+| st0c `func_80106FAC` | `src/pc/functest/st0a_Stg_turning_actor_fire_burst.c` |
 | st0c `func_80107C1C` | `src/pc/functest/st0a_func_8010AC9C.c` |
 | st0c `func_80108028` | `src/pc/functest/st0a_func_8010B0A8.c` |
 | st0c `func_801083C4` | `src/pc/functest/st0c_func_801083C4.c` |
@@ -95,7 +95,7 @@ The new row-step pair shares an independent byte-offset assembly model, includin
 | st10 `func_80101F5C` | `src/pc/functest/st10_func_80101F5C.c` |
 | st10 `func_80103010` | `src/pc/functest/st10_func_80103010.c` |
 | st10 `func_80106680` | `src/pc/functest/st0a_func_801099DC.c` |
-| st10 `func_80106CD0` | `src/pc/functest/st0a_func_8010A02C.c` |
+| st10 `func_80106CD0` | `src/pc/functest/st0a_Stg_turning_actor_fire_burst.c` |
 | st10 `func_80107940` | `src/pc/functest/st0a_func_8010AC9C.c` |
 | st10 `func_80107D4C` | `src/pc/functest/st0a_func_8010B0A8.c` |
 | st10 `func_801080E8` | `src/pc/functest/st10_func_801080E8.c` |
@@ -106,7 +106,7 @@ The new row-step pair shares an independent byte-offset assembly model, includin
 | st11 `func_80101218` | `src/pc/functest/stagefix1_rows.c` |
 | st11 `func_801022CC` | `src/pc/functest/st11_func_801022CC.c` |
 | st11 `func_80105298` | `src/pc/functest/st0a_func_801099DC.c` |
-| st11 `func_801058E8` | `src/pc/functest/st0a_func_8010A02C.c` |
+| st11 `func_801058E8` | `src/pc/functest/st0a_Stg_turning_actor_fire_burst.c` |
 | st11 `func_80106558` | `src/pc/functest/st0a_func_8010AC9C.c` |
 | st11 `func_80106964` | `src/pc/functest/st0a_func_8010B0A8.c` |
 | st11 `func_80106D00` | `src/pc/functest/st11_func_80106D00.c` |

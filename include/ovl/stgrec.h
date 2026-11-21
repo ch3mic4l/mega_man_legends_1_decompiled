@@ -370,7 +370,7 @@ STATIC_ASSERT(STG_OFF(StgEffect308, f320) == 0x18, stg_effect_308_off_18);
     STG_REC_308_EFFECT \
     u16 f328;       /* 0x328, unsigned flags (lhu); st0c Stg_track_player_pitch and others read it as (s16)r->f328 (lh) and compare it with the signed (s16)r->f368. Its address is also handed on (a sub-record): pass (u8 *)r + 0x328 */ \
     u16 f32A;       /* 0x32A */ \
-    u16 f32C;       /* 0x32C, unsigned: st06 flag bits (lhu); signed uses read it as (s16)r->f32C (lh), e.g. st11 func_801058E8 and func_80105F7C */ \
+    u16 f32C;       /* 0x32C, unsigned: st06 flag bits (lhu); signed uses read it as (s16)r->f32C (lh), e.g. st11 Stg_turning_actor_fire_burst and func_80105F7C */ \
     u16 f32E;       /* 0x32E */ \
     s16 f330;       /* 0x330 */ \
     s16 f332;       /* 0x332 */ \
