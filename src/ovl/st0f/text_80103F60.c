@@ -136,7 +136,7 @@ void Stg_near_mode7_run(StgRec *obj);
 u32 func_8003A13C(void);
 void Stg_near_mode7_request_post(StgRec *r);
 s32 Camera_move_end_scene_restore(void);
-void func_8010330C(StgRec *r);
+void Stg_near_mode7_face_track(StgRec *r);
 void func_801033C4(StgRec *r);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;

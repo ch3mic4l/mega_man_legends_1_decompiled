@@ -51,3 +51,4 @@ Stg_near_mode6_behind_wait = 0x80106AD8; // type:func
 Stg_near_mode6_behind_end = 0x80106B28; // type:func
 Stg_near_mode7_camera_begin = 0x80106BC8; // type:func
 Stg_near_mode7_request_post = 0x80106D28; // type:func
+Stg_near_mode7_face_track = 0x80106DB0; // type:func

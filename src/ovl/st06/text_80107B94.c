@@ -1952,10 +1952,11 @@ void Stg_near_mode7_request_post(StgRec *r) {
     r->f56 = (r->f56 + (s16)func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->sub.f6)) & 0xFFF;
 }
 
-/* Sets f56 to (f56 + func_80031BEC(&pos, D_800B51C4, f56, sub f6)) & 0xFFF. When D_800987B0[0] is 0,
+/* State 2 of near-actor mode 7: faces the player; request done: camera back and state 4; main state 6 entered: state 3.
+ * Sets f56 to (f56 + func_80031BEC(&pos, D_800B51C4, f56, sub f6)) & 0xFFF. When D_800987B0[0] is 0,
  * clears the sub flags mask 0x0004, adds 2 to sub cnt, sets fAC = func_8010BC10(f02) and calls
  * Camera_move_end_scene_restore(). Otherwise, when D_800C1B10 is 6, increments sub cnt. */
-void func_8010B6E0(StgRec *r) {
+void Stg_near_mode7_face_track(StgRec *r) {
     r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->sub.f6)) & 0xFFF;
     if (D_800987B0[0] == 0) {
         r->sub.flags &= 0xFFFB;
