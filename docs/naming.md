@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st19 0x801103DC` | `St19_step_intro_camera_sequence` | func | Behaviour (m7-stgsingle5 r1). Linked first entry of `D_80118510`, dispatched by the controller using `f04`; phase in `f05` switches from camera script `D_8011856C` to `D_801185BC` before advancing that index. |
 | `st19 0x801153DC` | `St19_step_actor_clip_0B` | func | Behaviour (m7-stgsingle5 r1). At `D_8011A3A8[0xA]`, selects clip 0x0B and initializes yaw to -0x200 before the two update branches. |
 | `st19 0x8011551C` | `St19_step_actor_clip_0D` | func | Behaviour (m7-stgsingle5 r1). At `D_8011A3A8[0xC]`, selects clip 0x0D and initializes yaw to -0x300. |
 | `st19 0x80114920` | `St19_step_actor_clip_03_walk_left` | func | Behaviour (m7-stgsingle5 r1). At `D_80119D50[2]`, selects clip 3 and moves left two units after each animation tick. |
