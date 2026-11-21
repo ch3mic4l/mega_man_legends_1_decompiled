@@ -705,7 +705,7 @@ chain's reach. The Guidance Unit (0x563) is the item byte 0x63 of area 5's raise
 beside area 3 door 4's arrival, where `seg_clozer_area3_door` ends (107022). st13's chests hold no other weapon part. The Cannon Kit
 (0x559), the Blunted Drill (0x562) and 0x566..0x568 are in none of them, and the Bomb Schematic (0x561) comes from a st03 message.
 The chain owns none of these parts and has 10 Zenny (60 on the heal card). Roll develops the weapon in the landed Flutter (area 11)
-for 0 Zenny: Zenny stays 10, but the development consumes the Guidance Unit (`func_801DB43C` clears each required part flag through
+for 0 Zenny: Zenny stays 10, but the development consumes the Guidance Unit (`Support_develop_items` clears each required part flag through
 `func_8001DCD0`, which clears scenario bit 0x563). The part flag was not recorded before and after on the captures.
 
 These presses were shown on a diagnostic card, not a route: the landed-Flutter survey card with the part 0x563 **forged**. Its

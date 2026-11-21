@@ -668,7 +668,7 @@ extern u16 D_801DBF4E[][4];
 extern u16 D_801DC0AE[], D_801DC0A4[];
 extern s8 D_800B5322[];
 extern s16 D_801DC29A;
-extern u32 D_801DC268; /* the entry of the weapon list that D_801DC0A4 gives the player slot (func_801D9388 sets it; the weapon steps and func_801DB800 read it) */
+extern u32 D_801DC268; /* the entry of the weapon list that D_801DC0A4 gives the player slot (func_801D9388 sets it; the weapon steps and Support_roll_car_leave read it) */
 
 /* Builds forty weapon records for Change Weapon and Enhance Weapon, using scene
  * flags to choose icons. Clears the scroll state and selects the current weapon. */
@@ -1721,7 +1721,7 @@ void Support_weapon_list_frame_2(void) {
 
 /* The "Item Development" choice of Roll's menu (step 6 of Support_roll_talk_step): a state machine on the sub-step byte D_801DC20A. Sub-step 0 starts the text at SUPPORT_TEXT (slot 0, entry 0x14: "OK, I'll take a
  * look, all right?" with the menu "OK / Never Mind", seen on screen in the PC build) and sets the halfword Support_model_b_anim_request to 8; sub-step 1 waits until the text state D_80098A58 is not negative and takes 2 + it as
- * the next sub-step (2: "OK", which runs func_801DB2AC every frame; 3: "Never Mind", the word 0x203 goes into the state block's first word, back to Roll's menu). No arguments, no result.
+ * the next sub-step (2: "OK", which runs Support_roll_item_ok every frame; 3: "Never Mind", the word 0x203 goes into the state block's first word, back to Roll's menu). No arguments, no result.
  * Name source: behaviour (docs/naming.md, m7-card-t9u). */
 void Support_roll_item_menu(void) {
     u8 *sub_step = &D_801DC20A;
@@ -1738,7 +1738,7 @@ void Support_roll_item_menu(void) {
         }
         break;
     case 2:
-        func_801DB2AC();
+        Support_roll_item_ok();
         break;
     case 3:
         *(s32 *)D_801DC208 = 0x203; /* PS1-layout: the index and the step bytes as one word */
@@ -1749,14 +1749,13 @@ void Support_roll_item_menu(void) {
 extern s8 D_801DC2A9; /* the 0x3C-frame counter of its "OK" (state block + 0xA1) */
 extern s8 D_801DC2AA;
 extern s16 D_80098A72;
-s32 func_801DB43C(void);
+s32 Support_develop_items(void);
 
-/* The "OK" of Roll's Item Development choice (Support_roll_item_menu's sub-step 2, run every frame): a state machine on the second sub-step byte D_801DC20B (state block + 3, written here through the block's array).
- * 0 and 1: func_80017C30(9), then (when the halfword D_80098A72 is 0) a counter D_801DC2A9 (state block + 0xA1) is set to 0x3C; 2 counts it down to 0; 3 stores func_801DB43C's answer in D_801DC2AA and runs
- * func_80017C30(1); 4 waits for D_80098A72 to be 0; 5 starts the text at SUPPORT_TEXT (slot 0, entry 0x15 when D_801DC2AA is not 0, else 0x17) and sets Support_model_b_anim_request to 8; 6 waits for the text state D_80098A58; 7 puts the
- * word 0x203 into the state block's first word (back to Roll's menu). What func_80017C30 and func_801DB43C stand for is not known (the PC run stops at func_801DB43C), so this function keeps its name.
- * No arguments, no result. */
-void func_801DB2AC(void) {
+/* The "OK" of Roll's Item Development (Support_roll_item_menu's sub-step 2, every frame): steps on D_801DC20B call
+ * func_80017C30 (9, later 1), wait for the halfword D_80098A72 and a 0x3C-frame counter D_801DC2A9, run Support_develop_items once (its
+ * answer in D_801DC2AA picks text entry 0x15 or 0x17), then write the word 0x203 into the state block (back to Roll's menu).
+ * What func_80017C30 does is not read. No arguments, no result. Name: behaviour (the menu's "OK" choice). */
+void Support_roll_item_ok(void) {
     switch (D_801DC20B) {
     case 0:
         func_80017C30(9);
@@ -1774,7 +1773,7 @@ void func_801DB2AC(void) {
         }
         break;
     case 3:
-        D_801DC2AA = func_801DB43C();
+        D_801DC2AA = Support_develop_items();
         func_80017C30(1);
         D_801DC20B += 1;
         break;
@@ -1803,22 +1802,23 @@ next:
     }
 }
 
-/* One table of 8-byte records: the first word holds up to three scene flags (bytes 0..2, 0xFF = unused; byte 0 == 0xFF ends the table), the second the number func_8001DA8C gets (0x2F4 added). */
+/* Roll's development recipes, 8-byte records: the first word holds up to three part flags (bytes 0..2, 0xFF = unused; byte 0 == 0xFF ends the table), the second the number func_8001DA8C gets (0x2F4 added). */
 typedef struct {
     u32 word, other;
 } SupFlagRec;
 PS1_LAYOUT(SupFlagRec, 8);
-extern SupFlagRec D_801DBE90[];
+extern SupFlagRec Support_develop_recipes[];
 
-/* Scans the table D_801DBE90 (records of up to three scene flags, 0x500 + byte, 0xFF = unused; a record whose first byte is 0xFF ends it): each record whose flags are all set (Sce_flag_test) has them
- * cleared (func_8001DCD0, last flag first) and hands its second word + 0x2F4 to func_8001DA8C (which sets the scene flag of that number). Then requests the sound 0x8A when any record fired, else 0x8B,
- * and returns whether one did. Called by step 3 of func_801DB2AC ("OK" of the Item Development choice). Name: unknown. */
-s32 func_801DB43C(void) {
+/* Roll's item development: for each record of Support_develop_recipes whose part flags (0x500 + byte) are all set
+ * (Sce_flag_test), clears them (func_8001DCD0) and sets the record's flag word + 0x2F4 (func_8001DA8C; Roll's message
+ * file turns it into the item, docs/pc-playthrough.md). Plays sound 0x8A if any record fired, else 0x8B; returns 1 or 0.
+ * Run by Support_roll_item_ok. */
+s32 Support_develop_items(void) {
     u8 flag[4];
     s32 got = 0;
     s32 i;
 
-    for (i = 0, *(u32 *)flag = D_801DBE90[0].word; flag[0] != 0xFF; i += 1, *(u32 *)flag = D_801DBE90[i].word) {
+    for (i = 0, *(u32 *)flag = Support_develop_recipes[0].word; flag[0] != 0xFF; i += 1, *(u32 *)flag = Support_develop_recipes[i].word) {
         if (flag[2] == 0xFF) {
             if (flag[1] == 0xFF) {
                 if (Sce_flag_test(flag[0] | 0x500)) {
@@ -1843,7 +1843,7 @@ s32 func_801DB43C(void) {
     clear0:
         func_8001DCD0(flag[0] | 0x500);
         got = 1;
-        func_8001DA8C(D_801DBE90[i].other + 0x2F4);
+        func_8001DA8C(Support_develop_recipes[i].other + 0x2F4);
     }
     func_8001A008(got ? 0x8A : 0x8B, 0, 0);
     return got;
@@ -1856,7 +1856,7 @@ void func_8003B140(void);
  * text at SUPPORT_TEXT (slot 0, entry 0x19: the list of destinations; its text command Moji_cmd_CA_flag_count_jump builds the list from the set flags 0x318..0x31F); sub-step 1 waits for the text state D_80098A58 (not negative),
  * sets the current stage's flag again, keeps the answer (its low byte) in D_801DC268 and goes to sub-step 3 when it is 8 ("Never Mind"), else runs func_8003B140 and goes on; sub-step 2 maps the answer 0..7 to a
  * stage and an entry point (Game_stage's low byte and D_800C1B61: answer 0 gives stage 3, or 0x1B when scene flag 0x55 is set, entry 1; 1: stage 5; 2: stage 6; 3: stage 8; 4: stage 0xC; 5: stage 0x19 entry 3;
- * 6: stage 0x19 entry 2; 7: stage 0x12; entry 0 where not given), copies both into the bytes D_800C1B89 / D_800C1B8A and runs func_801DB800; sub-step 3 puts the word 0x203 into the state block's first word
+ * 6: stage 0x19 entry 2; 7: stage 0x12; entry 0 where not given), copies both into the bytes D_800C1B89 / D_800C1B8A and runs Support_roll_car_leave; sub-step 3 puts the word 0x203 into the state block's first word
  * (back to Roll's menu). The stage numbers are read from the code, not seen on screen (the PC run stops at Moji_cmd_C9_call_by_answer after the destination list is built). No arguments, no result.
  * Name source: behaviour (docs/naming.md, m7-card-t9u). */
 void Support_roll_car_menu(void) {
@@ -1926,7 +1926,7 @@ void Support_roll_car_menu(void) {
         }
         D_800C1B89[0] = *(u8 *)&Game_stage; /* PS1-layout */
         D_800C1B8A[0] = D_800C1B61[0];
-        func_801DB800();
+        Support_roll_car_leave();
         break;
     case 3:
         *(s32 *)D_801DC208 = 0x203; /* PS1-layout: the index and the step bytes as one word */
@@ -1938,14 +1938,11 @@ void func_80016D64(void);
 void func_80019C20(void);
 extern u32 D_80098958;
 
-/* The hand-over from the SUPPORT screen to the stage Roll's "Support Car" menu picked (the caller, Support_roll_car_menu sub-step 2, has just copied the stage and
- * entry bytes into D_800C1B89 / D_800C1B8A). Two steps on the byte D_801DC20B (any other value does nothing). Step 0 calls func_80017C30 with 0x17 and func_8001D854 with 0x10
- * (their effect is not read: assumed the fade-out / sound set-up) and moves to step 1. Step 1 calls func_80016D64, func_8001B33C and func_8001B314, sets bit 0x800 in the
- * flag word D_80098958, writes the current stage byte (Game_stage's low byte) and the entry byte D_800C1B61 into the request bytes D_800C356E / D_800C356F, runs
- * func_80019C20, Stage_main_step and func_8001F3C8, sets up the player's start values for the stage (Support_set_player_start, given the signed byte of the table D_801DC138 at the
- * stage byte) and sets the screen's result D_801DC210 to -1 (leave the SUPPORT screen). No arguments, no result.
- * Name kept: what the calls of step 0, func_80016D64 and func_80019C20 do is not read, so an honest `Subsys_verb_noun` is not available. */
-void func_801DB800(void) {
+/* The hand-over from the SUPPORT screen to the stage the Support Car menu picked (Support_roll_car_menu sub-step 2, after it
+ * wrote D_800C1B89 / D_800C1B8A). Step 0 calls func_80017C30(0x17) and func_8001D854(0x10); step 1 runs the stage start
+ * (func_80016D64, func_80019C20, Stage_main_step, ...), writes the stage and entry request bytes, sets the player start
+ * (Support_set_player_start, table D_801DC138) and the screen result D_801DC210 = -1. Name: behaviour (leaves for the stage). */
+void Support_roll_car_leave(void) {
     u8 *step = &D_801DC20B;
 
     switch (*step) {
