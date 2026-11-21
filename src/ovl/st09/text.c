@@ -562,7 +562,7 @@ void Stg_obj_init_links(StgRec *obj) {
 s32 func_801031E8(StgRec *);
 extern u32 D_8011DDE8[];
 
-/* The group at 0x328 of the record as the wrapper func_80101580 sees it (PS1-layout, offsets from 0x328): the flags at the start, a countdown halfword at +0xA,
+/* The group at 0x328 of the record as the wrapper Stg_obj_links_step_spin sees it (PS1-layout, offsets from 0x328): the flags at the start, a countdown halfword at +0xA,
  * countdowns at +0x34 and +0x36, the heading at +0x3C, the halfword at +0x38, the addresses of three objects at +0x40, +0x44 and +0x48 and of the effect record at +0x50. */
 typedef struct {
     u16 flags;      /* 0x00 */
@@ -668,11 +668,10 @@ void Stg_obj_links_step_head_track(StgRec *r) {
     }
 }
 
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of st00 func_80102600 with the state handler row D_8011DDE8): group flag 2
- * runs func_801031E8; +0x364 = (+0x364 - 0x80 - the byte +0x32A) & 0xFFF; the handler runs; group flag 1 (state done) turns state 6 into 8, 7 into 9 and any
- * other into 2, clears +0xA and the flag. Counts the group halfword +0xA down; with group flag 0x800 counts +0x36 down and on underflow starts an effect record
- * (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180. */
-void func_80101580(StgRec *r) {
+/* Mode 4 step of the linked-object actor (init Stg_obj_init_links): the hit test on group flag 2, turns its part angle (+0x364) each frame, runs the f09
+ * handler and on the done flag goes on to f09 8, 9 or 2; on group flag 0x800 a timed kind 5 effect with sound 0xA1.
+ * Also in st1d. */
+void Stg_obj_links_step_spin(StgRec *r) {
     Stg09Grp328 *g = (Stg09Grp328 *)((u8 *)r + 0x328); /* PS1-layout */
     StgFx *fx;
     StgPos *pos;
@@ -1857,7 +1856,7 @@ typedef struct {
 } Stg09Grp328BB;
 PS1_LAYOUT(Stg09Grp328BB, 0x44);
 
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80101580 with the state handler row D_8011DE48): flag 0x10 is set
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_obj_links_step_spin with the state handler row D_8011DE48): flag 0x10 is set
  * when func_8003648C finds the +0x34C record in contact (unless +3 has 0x20), group flag 2 runs func_80105394; the handler runs; group flag 1 (state done) moves the phase
  * +9 (1 to +0xE, 6 to 5 when +0x6E is below 0x33, else 9 with flag 0x10 or Stg_turn_pick_weighted; any other the same without the 5), clears +0xA, bit 0x40 of +3 and the flag.
  * Counts the group halfwords +0x34, +0x36 and +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record (kind 5, 0x80, 0x41, the position)

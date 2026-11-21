@@ -64,3 +64,4 @@ Stg_gunner_pick_attack = 0x8010C55C; // type:func
 Stg_gunner_turn_home = 0x8010C024; // type:func
 Stg_walk_chase_player = 0x80103920; // type:func
 Stg_obj_links_step_head_track = 0x801033E4; // type:func
+Stg_obj_links_step_spin = 0x801036B0; // type:func

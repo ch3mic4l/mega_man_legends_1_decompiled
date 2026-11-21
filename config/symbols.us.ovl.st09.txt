@@ -65,3 +65,4 @@ Stg_follow_four_point_route = 0x80110CA0; // type:func
 Stg_ground_slam_with_children = 0x80111B08; // type:func
 Stg_ground_slam_then_midpoint = 0x80111DC0; // type:func
 Stg_obj_links_step_head_track = 0x801012B4; // type:func
+Stg_obj_links_step_spin = 0x80101580; // type:func

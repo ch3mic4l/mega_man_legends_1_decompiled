@@ -111,11 +111,10 @@ void Stg_obj_links_step_head_track(StgRec *rec) {
     }
 }
 
-/* Per-frame step of an object driven by the state-handler table D_80114BB4. Runs func_80105318 when flag 2 is set, advances the heading word
- * (f364), then calls the handler of the current state. When flag 1 is set the state moves on (6 -> 8, 7 -> 9, else 2) and the flag clears.
- * Counts down f0A; when the countdown at f36 (flag 0x800) goes negative it spawns an effect record (kind 5), releases the records at f44 and
- * f48 and the object itself, marks the record at f40 and starts sound 0xA1. */
-void func_801036B0(StgRec *rec) {
+/* Mode 4 step of the linked-object actor (init Stg_obj_init_links): the hit test on group flag 2, turns its part angle (+0x364) each frame, runs the f09
+ * handler and on the done flag goes on to f09 8, 9 or 2; on group flag 0x800 a timed kind 5 effect with sound 0xA1.
+ * Also in st09. */
+void Stg_obj_links_step_spin(StgRec *rec) {
     Stg1dGrp328D *grp = (Stg1dGrp328D *)((u8 *)rec + 0x328); /* PS1-layout */
 
     if (grp->flags & 2) {
