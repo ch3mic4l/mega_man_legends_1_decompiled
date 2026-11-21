@@ -83,7 +83,7 @@ No member below was edited. These are exact unit/name memberships, not same-addr
 | 244 | `st00:func_80110070`, `st06:func_8011DEA8`, `st09:func_80113878`, `shl_05:func_800D935C` | `st05:func_80122764`, `st0a:func_80112638`, `st0b:func_80111558`, `st13:func_80102C7C`, `st14:func_801107AC` |
 | 424 | `st06:func_8011FC94`, `st1b:func_8010A380` | `st03:func_8011137C`, `st05:func_80123878`, `st08:func_8010B0A0`, `st0c:func_80109974`, `st12:func_80106F28`, `st19:func_8010B64C` |
 | 644 | `st11:func_801007CC` | `st05:func_8010A9EC`, `st06:Stg_actor_shadow_step`, `st0a:Stg_actor_shadow_step`, `st0c:func_80101E90`, `st10:Stg_actor_shadow_step` |
-| 388 | `st11:Stg_hopper_chase_player` | `st05:Stg_hopper_chase_player`, `st06:Stg_hopper_chase_player`, `st0a:Stg_hopper_chase_player`, `st0c:Stg_hopper_chase_player`, `st10:Stg_hopper_chase_player` |
+| 388 | `st11:func_80101218` | `st05:func_8010B438`, `st06:func_80108F6C`, `st0a:func_801029CC`, `st0c:func_801028DC`, `st10:func_80101F5C` |
 | 224 | `st06:func_8011C0CC` | `st0b:func_8010F3B8`, `st10:func_8010A584`, `st17:func_801105F8`, `st19:func_80109A38` |
 | 360 | `st11:func_8010011C` | `st0a:Stg_entry_setup`, `st17:Stg_entry_setup`, `st1d:Stg_entry_setup` |
 | 280 | `st06:func_8010DD70`, `st06:func_8010E234` | `st06:func_8010C0F4`, `st06:func_80112F34` |

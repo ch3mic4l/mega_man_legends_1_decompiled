@@ -106,7 +106,7 @@ Screened rows took less than one active minute each, excluding shared census.
 | Unit/function | Baseline lines / score / bytes | Result and remaining reason |
 |---|---|---|
 | st06 func_8010C0F4 | 2 / 10 / 280:280 | Untried: overlapping word/halfword store device; `hard-m7-devsweep2.md`, `hard-m7-stagefam6.md`, prior solsw22/19 reports. Independent-store order does not cover overlapping bytes. |
-| st06 Stg_hopper_chase_player | 3 / 15 / 388:388 | Untried: saved sub-record pointer accesses only one distinct halfword; D7. `hard-m7-retry7a.md`, `hard-m7-retry7b.md`, prior solsw5/19 reports. |
+| st06 func_80108F6C | 3 / 15 / 388:388 | Untried: saved sub-record pointer accesses only one distinct halfword; D7. `hard-m7-retry7a.md`, `hard-m7-retry7b.md`, prior solsw5/19 reports. |
 | st08 func_80101604 | 3 / 65 / 404:404 | Miss: fresh forms above; baseline kept. |
 | st06 Stg_actor_shadow_step | 7 / 285 / 640:644 | Miss: fresh aggregate-output form above; baseline kept. |
 | st19 func_80106238 | 12 / 450 / 616:616 | Miss: fresh plain forms above; s16 selector refusal unchanged. |

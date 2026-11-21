@@ -12,7 +12,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st00 func_80104A08` | 74 | 74 | FUNCTIONAL unchanged | 492 / 476 | Foreign family: st09 |
 | `st00 func_80105DEC` | 0 | 0 | FUNCTIONAL unchanged | 576 / 576 | Foreign family: st09; Recorded exclusion: early saved origin pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st00 Stg_init_bobbing_object` | 0 | 0 | FUNCTIONAL unchanged | 428 / 428 | Recorded exclusion: scale store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
-| `st00 Stg_interactive_object_talk` | 21 | 21 | FUNCTIONAL unchanged | 344 / 352 | Foreign family: st09, st13, st14, st1a, st1d (includes conservative unverified candidate) |
+| `st00 func_80107060` | 21 | 21 | FUNCTIONAL unchanged | 344 / 352 | Foreign family: st09, st13, st14, st1a, st1d (includes conservative unverified candidate) |
 | `st00 func_80108220` | 41 | 41 | FUNCTIONAL unchanged (MATCHING since stagerule1 F687) | 684 / 692 | Foreign family: st09 |
 | `st00 func_8010C35C` | 4 | 4 | FUNCTIONAL unchanged | 628 / 628 | Foreign family: st13 (includes conservative unverified candidate) |
 | `st00 func_8010C6B8` | 74 | 74 | FUNCTIONAL unchanged | 392 / 360 | Foreign family: st02 |
@@ -36,7 +36,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st06 func_80105D20` | 0 | 0 | FUNCTIONAL unchanged | 2296 / 2296 | Recorded exclusion: unused frame local (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_801067CC` | 5 | 5 | FUNCTIONAL unchanged | 180 / 176 | Eligible; Typed row index stays 5; pointer loop worsens to 11; j427 best adds duplicate branches and an empty loop, rejected; initialization/loop scheduling differs |
 | `st06 Stg_actor_shadow_step` | 92 | 92 | FUNCTIONAL unchanged | 684 / 644 | Foreign family: st05, st0a, st0c, st10, st11 (includes conservative unverified candidate) |
-| `st06 Stg_hopper_chase_player` | 4 | 4 | FUNCTIONAL unchanged | 388 / 388 | Foreign family: st05, st0a, st0c, st10, st11 |
+| `st06 func_80108F6C` | 4 | 4 | FUNCTIONAL unchanged | 388 / 388 | Foreign family: st05, st0a, st0c, st10, st11 |
 | `st06 func_8010C0F4` | 2 | 2 | FUNCTIONAL unchanged | 280 / 280 | Recorded exclusion: overlapping store (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_8010DD70` | 0 | 0 | FUNCTIONAL unchanged | 280 / 280 | Recorded exclusion: overlapping store (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_8010E234` | 0 | 0 | FUNCTIONAL unchanged | 280 / 280 | Recorded exclusion: overlapping store (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
@@ -55,7 +55,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st06 func_8011FC94` | 30 | 30 | FUNCTIONAL unchanged | 420 / 424 | Foreign family: st03, st05, st08, st0c, st12, st1b |
 | `st06 func_80120968` | 9 | 9 | FUNCTIONAL unchanged | 164 / 164 | Recorded exclusion: D7 scheduling history (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st0e func_80100BAC` | 0 | 0 | FUNCTIONAL unchanged | 252 / 252 | Foreign family: st14 |
-| `st0e Stg_interactive_object_talk` | 0 | 0 | FUNCTIONAL unchanged | 352 / 352 | Foreign family: st09, st13, st14, st1a, st1d (includes conservative unverified candidate) |
+| `st0e func_801019DC` | 0 | 0 | FUNCTIONAL unchanged | 352 / 352 | Foreign family: st09, st13, st14, st1a, st1d (includes conservative unverified candidate) |
 | `st0e func_80102104` | 17 | 17 | FUNCTIONAL unchanged | 216 / 208 | Recorded exclusion: ABI/signature bound: target leaves a1/a2 unset for the real three-argument handler; hard-m7-stageasm22 and hard-m7-farmhits6 |
 | `st0e Stg_actor_variant_init` | 10 | 10 | FUNCTIONAL unchanged | 408 / 408 | Foreign family: st09, st13, st14, st1d |
 | `st0e func_80103710` | 6 | 6 | FUNCTIONAL unchanged | 268 / 268 | Foreign family: st09, st14, st1d |

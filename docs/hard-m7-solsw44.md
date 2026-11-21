@@ -158,7 +158,7 @@ Other copies listed below are outside this pool and untouched; no other pool fam
 | B | Pool members | Other members |
 | ---: | --- | --- |
 | 644 | `st11:func_801007CC` | `st05:func_8010A9EC`, `st06:Stg_actor_shadow_step`, `st0a:Stg_actor_shadow_step`, `st0c:func_80101E90`, `st10:Stg_actor_shadow_step` |
-| 388 | `st11:Stg_hopper_chase_player` | `st05:Stg_hopper_chase_player`, `st06:Stg_hopper_chase_player`, `st0a:Stg_hopper_chase_player`, `st0c:Stg_hopper_chase_player`, `st10:Stg_hopper_chase_player` |
+| 388 | `st11:func_80101218` | `st05:func_8010B438`, `st06:func_80108F6C`, `st0a:func_801029CC`, `st0c:func_801028DC`, `st10:func_80101F5C` |
 | 360 | `st11:func_8010011C` | `st0a:Stg_entry_setup`, `st17:Stg_entry_setup`, `st1d:Stg_entry_setup` |
 | 280 | `st06:func_8010DD70`, `st06:func_8010E234` | `st06:func_8010C0F4`, `st06:func_80112F34` |
 | 316 | `st1a:func_80116874` | `st13:func_80100CA0` |

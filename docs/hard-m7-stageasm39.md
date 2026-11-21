@@ -59,7 +59,7 @@ Foreign overlay membership is treated conservatively: any family member outside 
 | Function | Fresh guarded lines | Bytes / expected | Reason and family |
 |---|---:|---:|---|
 | `st06 Stg_actor_shadow_step` | 92 | 684 / 644 | st05; st0a; st0c; st10; st11 |
-| `st06 Stg_hopper_chase_player` | 4 | 388 / 388 | st05; st0a; st0c; st10; st11 |
+| `st06 func_80108F6C` | 4 | 388 / 388 | st05; st0a; st0c; st10; st11 |
 | `st06 func_80115F34` | 11 | 108 / 116 | st0b; st17 |
 | `st06 func_80119EFC` | 0 | 536 / 536 | st05; st08 |
 | `st06 func_8011C0CC` | 20 | 224 / 224 | st0b; st10; st17 |
@@ -69,7 +69,7 @@ Foreign overlay membership is treated conservatively: any family member outside 
 | `st06 func_8011FC94` | 30 | 420 / 424 | st03; st05; st08; st0c; st12; st1b |
 | `st0e Stg_obj_init_child` | 7 | 308 / 308 | st13; st14 |
 | `st0e func_80100BAC` | 0 | 252 / 252 | st14 |
-| `st0e Stg_interactive_object_talk` | 0 | 352 / 352 | st00; st09; st13; st14; st1a; st1d |
+| `st0e func_801019DC` | 0 | 352 / 352 | st00; st09; st13; st14; st1a; st1d |
 | `st0e Stg_actor_variant_init` | 10 | 408 / 408 | st09; st13; st14; st1d |
 | `st0e func_80103710` | 6 | 268 / 268 | st09; st14; st1d |
 | `st0e Stg_actor_reaction_begin` | 1 | 180 / 180 | st09; st13; st14; st1d |

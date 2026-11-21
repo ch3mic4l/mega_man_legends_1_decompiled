@@ -14,13 +14,13 @@ The retained body uses a cast word store at +0x15C followed by a halfword store 
 
 Family copies outside this function's pool slot, unchanged: `st06:func_80113DE4` (FUNCTIONAL).
 
-## st14: Stg_interactive_object_talk
+## st14: func_801087E0
 
 Result: unchanged FUNCTIONAL. Baseline: MATCH (352 B).
 
 The raw +0x308 pointer names only the word at +0x30C. Making that pointer typed would still leave one distinct field, and the word itself covers two declared halfwords. Neither the 10-26 two-field rule nor the 11-03 early-load rule licenses this address. The documented inline form is not repeated. See `hard-m7-retry5a.md`, `hard-m7-retry8c.md` and `hard-m7-stageasm52.md`. No fresh candidate was compiled.
 
-Family copies outside this function's pool slot, unchanged: `st00:Stg_interactive_object_talk` (FUNCTIONAL); `st09:Stg_interactive_object_talk` (FUNCTIONAL); `st0e:Stg_interactive_object_talk` (FUNCTIONAL); `st13:Stg_interactive_object_talk` (FUNCTIONAL); `st1a:Stg_interactive_object_talk` (FUNCTIONAL); `st1d:Stg_interactive_object_talk` (FUNCTIONAL).
+Family copies outside this function's pool slot, unchanged: `st00:func_80107060` (FUNCTIONAL); `st09:func_8010A68C` (FUNCTIONAL); `st0e:func_801019DC` (FUNCTIONAL); `st13:func_8010C0DC` (FUNCTIONAL); `st1a:func_8010D124` (FUNCTIONAL); `st1d:func_80113788` (FUNCTIONAL).
 
 ## st14: func_8010A02C
 
@@ -46,13 +46,13 @@ The retained body stores 0x42100200 through a u32 cast over the f15C/f15E pair. 
 
 Family copies outside this function's pool slot, unchanged: none reported by `tools/families.py`.
 
-## st1d: Stg_interactive_object_setup
+## st1d: func_8011309C
 
 Result: unchanged FUNCTIONAL. Baseline: MATCH (412 B).
 
 The +0x15C word store followed by f15E is D14; the word over the typed +0x30C/+0x30E halfwords is a second cast-word obstacle. `hard-m7-retry15c.md` already screens this family under the same 2026-11-04 ruling. No overlapping view, union, or split-store repeat was compiled. The 11-03 early-load ruling cannot authorize either cast store.
 
-Family copies outside this function's pool slot, unchanged: `st00:Stg_interactive_object_setup` (FUNCTIONAL); `st09:Stg_interactive_object_setup` (FUNCTIONAL); `st0e:Stg_interactive_object_setup` (FUNCTIONAL); `st13:Stg_interactive_object_setup` (FUNCTIONAL); `st14:Stg_interactive_object_setup` (FUNCTIONAL); `st1a:Stg_interactive_object_setup` (FUNCTIONAL).
+Family copies outside this function's pool slot, unchanged: `st00:func_80106974` (FUNCTIONAL); `st09:func_80109FA0` (FUNCTIONAL); `st0e:func_801012F0` (FUNCTIONAL); `st13:func_8010B9F0` (FUNCTIONAL); `st14:func_801080F4` (FUNCTIONAL); `st1a:func_8010CA38` (FUNCTIONAL).
 
 ## st14: func_8010BCD8
 

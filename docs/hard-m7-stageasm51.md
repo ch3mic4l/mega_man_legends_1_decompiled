@@ -75,7 +75,7 @@ Measurements use `tools/diff.py` APIs (`compile_at_g(..., None, nonmatching=True
 | st14 `func_80103B10` | active-lane exact family: st13:func_80107640 |
 | st14 `func_80104058` | active-lane exact family: st13:Stg_row_spawn_walk |
 | st14 `func_80108090` | not a defined FUNCTIONAL symbol |
-| st14 `func_801087E0` | active-lane exact family: st09:Stg_interactive_object_talk, st13:Stg_interactive_object_talk, st1a:Stg_interactive_object_talk, st1d:Stg_interactive_object_talk |
+| st14 `func_801087E0` | active-lane exact family: st09:func_8010A68C, st13:func_8010C0DC, st1a:func_8010D124, st1d:func_80113788 |
 | st14 `func_80109040` | active-lane exact family: st09:Stg_actor_variant_init, st13:Stg_actor_variant_init, st1d:Stg_actor_variant_init |
 | st14 `func_8010A5F8` | active-lane exact family: st09:func_8010C4A4, st13:func_8010DEF4, st1d:func_80109C28 |
 | st14 `func_8010A948` | active-lane exact family: st09:func_8010C7F4, st13:func_8010E244, st1d:func_80109F78, st1d:func_8010EB88 |

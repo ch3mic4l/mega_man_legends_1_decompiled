@@ -56,7 +56,7 @@ was introduced. ID213 needs an honest per-kind layout for +F4/+FA before a
 full retry; R1 alone does not answer that layout question.
 
 The remb5f review addendum replaced the duplicate comments on
-Stg_turn_relative_to_player, st05 func_80111CEC and st08 Stg_talk_npc_setup with one
+Stg_turn_relative_to_player, st05 func_80111CEC and st08 func_8010683C with one
 short behaviour summary each, in its own first [sym] commit.
 
 ## remh0 review fix (m7-remh0b r1)
