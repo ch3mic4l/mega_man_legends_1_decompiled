@@ -2720,12 +2720,10 @@ void func_8010F8E8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* State 1 of the record's other handler row (see func_8010F674, of which this is the variant without the +0x7C and flag-1 test): the flags +0x9C decide.
- * Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48 = -sin/-cos * 32 >> 4, +0x46 = -0x1000, states +8 and +0xA = 1, +0x4E = 0x200).
- * Else any hit flag (0x1C000000 in state 1, 0x1A000000 in state 0) ends the record: effect func_80110164, byte +0 = 0 and func_800318D8. Otherwise
- * the shape bytes +0x96/+0x97 come from the frame tables (as in func_8010F47C) while the speeds +0x44/+0x48 are not both 0, +0x34/+0x2C take the
- * positions, Stg_integrate_clamped_velocity steps, func_8010FDD4 may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
- * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match). */
+/* State 3 of the f08 row D_8011C84C (func_8010F674 enters it on landing or timeout). A hit with mask 0x20000000 relaunches the record
+ * along the player's yaw (f08 = 1); a hit with 0x1C000000 (moving) or 0x1A000000 (still) ends it (func_80110164, func_800318D8).
+ * Otherwise it integrates (Stg_integrate_clamped_velocity, func_8010FDD4), copies pos to +0x90..+0x94 and blinks the colour word
+ * +0x8C (odd ticks, every tick from f0D 0xF), ending the record at f0D 0x1E. */
 /* FUNCTIONAL: the speed test reads the s16 fields f44/f46 as one word through an s32 cast at +0x44 (a UB-class cast read, refused 2026-11-03), and the body also copies the positions through StgPos32/StgPos views over the u32 fields +0x2C..+0x43 and stores halfwords into the s32 fields f90/f94 (UB-class views and cast stores); the `pad[4]` frame pad (siblings in other overlays) stays as written; re-tiered m7-fakematch3fix from the frame-pad marker; equivalence test src/pc/functest/st00_func_8010F9F4.c. */
 #ifdef NON_MATCHING
 void func_8010F9F4(StgRec *rec) {
