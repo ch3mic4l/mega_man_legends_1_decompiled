@@ -39,3 +39,7 @@ Stg_path_spawn_linked_actor = 0x80102070; // type:func
 Stg_path_step_population_gate = 0x80100E58; // type:func
 Stg_path_step_clear_link = 0x80102614; // type:func
 Stg_step_linked_part_damage = 0x8010AF10; // type:func
+Stg_interactive_object_state = 0x80113238; // type:func
+Stg_chase_player_timed = 0x8010E278; // type:func
+Stg_init_actor_record = 0x8010B988; // type:func
+Stg_init_object_with_children = 0x8010CDE4; // type:func

@@ -104,7 +104,7 @@ void func_80104FB4(StgHdlRec *scene);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8010D400(StgRec *);
+void Stg_face_near_obj_step(StgRec *);
 extern u32 D_80116864[];
 extern u16 Game_stage;
 void func_80105178(StgRec *rec);
@@ -209,10 +209,9 @@ extern u8 D_80117090[];
 void func_8002F9C4(u8 *, u8 *);
 void func_8010A788(StgRec *rec);
 
-/* The initialiser of this stage's object record: sets the colour words, saves the position and the 16 bytes at +0x1C (to D_8011CA98) and moves the saved
- * position by the angle (func_8002FFC4), then by the kind in +3 (0..4) sets the state byte +9 (0, 2, 3, 4, 5 for the kinds 0, 1, 2, 3, 4; the animation 0x10
- * with sound 0x1D for kind 2, animation 0 for the rest) and starts it, and runs the update func_8010A788. */
-void func_8010A5D0(StgRec *rec) {
+/* Saves the actor's starting pose, then sets its script and animation by kind.
+ * Ends by running the actor update, which dispatches through D_8011706C. */
+void Stg_init_forest_script_actor(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x1D701D7;
@@ -364,14 +363,13 @@ void func_8010A9A8(StgRec *r) {
 
 extern SVECTOR D_8011709C[];
 
-/* Six-step script: 0 arms the step byte; 1 waits for scene flag 0x609, clears it, sets fAC = 0x14 and the sub timer 0x46; 2 waits for fA7 to go
- * negative (fAC = 0x15); 3 waits for 0x609 again (fAC = 0x11, heading 0x800); 4 waits for 0x609 once more (fAC = 1); 5 turns the object
- * toward D_8011709C (0x40 per step) and, once it faces it, sets scene flag 0x607 and fAC = 0x11. Each step advances the step byte. */
+/* Advances animation on cues from scene flag 0x609, then turns toward D_8011709C.
+ * Sets flag 0x607 when the turn completes. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s1 at entry (addiu s1, s0, 0x348) and keeps it across Sce_flag_test /
  * func_8001DCD0 for its one store; sub is a real member's own type, set at its declaration. */
-/* Equivalence test (kept): src/pc/functest/st03_func_8010AA28.c (every step, the re-reads after func_8001DCD0 and func_80031BEC, the call order). */
+/* Equivalence test (kept): src/pc/functest/st03_Stg_forest_script_turn_on_cue.c (every step, the re-reads after func_8001DCD0 and func_80031BEC, the call order). */
 /* FAKEMATCH(D7): the &rec->sub pointer formed at entry is held across Sce_flag_test and func_8001DCD0 (two calls) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
-void func_8010AA28(StgRec *rec) {
+void Stg_forest_script_turn_on_cue(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s32 turn;
 
@@ -425,15 +423,13 @@ s32 func_8004B414(u8 *rec);
 extern SVECTOR D_801170A4;
 extern s16 D_801170A8;
 
-/* Scripted walk on scene flag 0x609. State 0 advances to 1; state 1 waits for the flag (Sce_flag_test), clears it (func_8001DCD0), sets fAC
- * = 2, advances the state and sets sub.f4 = 0x5A. State 2 adds the step from func_80031BEC(own pos, D_801170A4, f56, 0x50) to f56, moves by
- * 0x140 (func_8002FEA4), calls func_8004B414 and, once the squared x/z distance to D_801170A4 is under 0x800, sets scene flag 0x607
- * (func_8001DA8C) and advances the state; it also plays sound 0x10B when fA6 is 1. */
+/* Waits for scene flag 0x609, then walks toward D_801170A4.
+ * Signals arrival with flag 0x607 and plays sound 0x10B on the marked animation frame. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s0 at entry and keeps it across Sce_flag_test / func_8001DCD0 for its one store;
  * sub is a real member's own type, set at its declaration. */
-/* Equivalence test (kept): src/pc/functest/st03_func_8010AB8C.c (both steps, the signed distance compare, the re-reads after each call, the call order). */
+/* Equivalence test (kept): src/pc/functest/st03_Stg_forest_script_walk_on_cue.c (both steps, the signed distance compare, the re-reads after each call, the call order). */
 /* FAKEMATCH(D7): the &rec->sub pointer formed at entry is held across Sce_flag_test and func_8001DCD0 (two calls) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
-void func_8010AB8C(StgRec *rec) {
+void Stg_forest_script_walk_on_cue(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s32 turn;
     s32 dx;
@@ -469,68 +465,65 @@ void func_8010AB8C(StgRec *rec) {
     }
 }
 
-/* Player-bound object script: 0 waits for message flag 0x200000 of D_80098A58 (fAC = 8, step 1), 1 drops back to 0 when fA7 goes negative; from either,
- * once the player is bound to this record (PL_WORK f184) it releases him and jumps to 2, which sets scene flag 0x604, f0B = 0x10, fAC = 0, clears the
- * 16.16 angles and takes an eighth of the turn toward the player as the turn speed f64 (the three calls are the abs() of the turn, as in
- * st03:text_8010CD68); 3 and 4 then turn toward the player at that speed: 3 waits for the message flag (fAC = 8, step 4), 4 drops back to 3 when fA7 goes
- * negative. */
-void func_8010ACFC(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Signals the next scene when the player talks to Roll in area 2.
+ * As dialogue runs, Roll turns toward the player and switches her animation. */
+void Stg_step_roll_dialog(StgRec *actor) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 turn;
 
-    switch (r->state) {
+    switch (actor->state) {
     case 0:
         if (D_80098A58 & 0x200000) {
-            r->fAC = 8;
-            r->state++;
+            actor->fAC = 8;
+            actor->state++;
         }
-        if (pl->f184 != PS1_A(r)) {
+        if (player->f184 != PS1_A(actor)) {
             break;
         }
-        pl->f184 = 0;
-        r->state = 2;
+        player->f184 = 0;
+        actor->state = 2;
         /* fallthrough */
     case 1:
-        if (r->fA7 < 0) {
-            r->fAC = 0;
-            r->state--;
+        if (actor->fA7 < 0) {
+            actor->fAC = 0;
+            actor->state--;
         }
-        if (pl->f184 != PS1_A(r)) {
+        if (player->f184 != PS1_A(actor)) {
             break;
         }
-        pl->f184 = 0;
-        r->state = 2;
+        player->f184 = 0;
+        actor->state = 2;
         /* fallthrough */
     case 2:
         func_8001DA8C(0x604);
-        r->f0B = 0x10;
-        r->fAC = 0;
-        r->state++;
+        actor->f0B = 0x10;
+        actor->fAC = 0;
+        actor->state++;
         /* Required for matching: the angle call is repeated in the test and in the arms; caching one call before the sign test changes 44 listing lines and shrinks the function from 496 to 444 bytes. */
-        if (func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x800) < 0) {
-            turn = -func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x800);
+        if (func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x800) < 0) {
+            turn = -func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x800);
         } else {
-            turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x800);
+            turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x800);
         }
-        r->f64 = (u32)turn >> 3;
-        r->f44 = 0;
-        r->f46 = 0;
-        r->f48 = 0;
+        actor->f64 = (u32)turn >> 3;
+        actor->f44 = 0;
+        actor->f46 = 0;
+        actor->f48 = 0;
         break;
     case 3:
-        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
-        r->f56 = (r->f56 + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
         if (D_80098A58 & 0x200000) {
-            r->fAC = 8;
-            r->state++;
+            actor->fAC = 8;
+            actor->state++;
         }
         break;
     case 4:
-        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
-        r->f56 = (r->f56 + turn) & 0xFFF;
-        if (r->fA7 < 0) {
-            r->fAC = 0;
-            r->state--;
+        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
+        if (actor->fA7 < 0) {
+            actor->fAC = 0;
+            actor->state--;
         }
         break;
     case 5:
@@ -538,8 +531,8 @@ void func_8010ACFC(StgRec *r) {
     }
 }
 
-void func_8010AFC0(StgRec *);
-/* Per-frame update: copies 8 bytes from +0x14 to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C, calls func_8010AFC0(rec), and with f00
+void Stg_player_dialog_step(StgRec *);
+/* Per-frame update: copies 8 bytes from +0x14 to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C, calls Stg_player_dialog_step(rec), and with f00
  * mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0). On the first pass (f09 == 0) it only does f09++, afterwards it calls func_80032488(rec). */
 void func_8010AEEC(ObjHdr *obj) {
     u8 *r = (u8 *)obj;
@@ -547,7 +540,7 @@ void func_8010AEEC(ObjHdr *obj) {
     *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */
     *(Quad4 *)(r + 0x34) = *(Quad4 *)(r + 0x1C); /* PS1-layout */
     *(Bytes8 *)(r + 0x5C) = *(Bytes8 *)(r + 0x54); /* PS1-layout */
-    func_8010AFC0((StgRec *)r);
+    Stg_player_dialog_step((StgRec *)r);
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC(r, 0x30, 0x200, 0);
     }
@@ -568,7 +561,7 @@ s32 func_8001A050(s32 id, StgPos *pos);
 /* Runs an actor's player-bound dialogue sequence: messages, turns and animation changes.
  * Scene flag 0x1A releases the actor; every call ends with the common actor update.
  * The actor's identity and the fixed turn target's purpose are unknown. */
-void func_8010AFC0(StgRec *actor) {
+void Stg_player_dialog_step(StgRec *actor) {
     /* Shared unused sibling slot at sp+0x10..0x1F: original st03 func_8010F248 has
      * a 0x30 frame, saves at 0x20..0x2C, and no access or address into this interval. */
     s32 unused[4];
@@ -712,8 +705,8 @@ void func_8010B2CC(StgRec *rec) {
     rec->state = 0;
 }
 
-void func_8010B444(u8 *);
-/* Per-frame update like func_8010AEEC, but it calls func_8010B444(rec) between the copies and the f00 test: copies 8 bytes from +0x14 to +0x2C, 16 bytes from
+void Stg_step_forest_dialog_partner(u8 *);
+/* Per-frame update like func_8010AEEC, but it calls Stg_step_forest_dialog_partner(rec) between the copies and the f00 test: copies 8 bytes from +0x14 to +0x2C, 16 bytes from
  * +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C, with f00 mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0); on the first pass (f09 == 0) it only does f09++,
  * afterwards it calls func_80032488(rec). */
 void func_8010B370(ObjHdr *obj) {
@@ -722,7 +715,7 @@ void func_8010B370(ObjHdr *obj) {
     *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */
     *(Quad4 *)(r + 0x34) = *(Quad4 *)(r + 0x1C); /* PS1-layout */
     *(Bytes8 *)(r + 0x5C) = *(Bytes8 *)(r + 0x54); /* PS1-layout */
-    func_8010B444(r);
+    Stg_step_forest_dialog_partner(r);
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC(r, 0x30, 0x200, 0);
     }

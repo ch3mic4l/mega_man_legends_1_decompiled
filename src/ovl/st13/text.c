@@ -152,13 +152,12 @@ extern s16 D_800C1CA6;
 extern s16 D_800C1CA8;
 extern s16 D_800C1CAA;
 
-/* Switch on h->state. Case 0: clears D_800C1CA4[0]; when Sce_flag_test(0x642) is 0, clears D_800C1CA6, D_800C1CA8
- * and D_800C1CAA and sets flag 0x642 with func_8001DA8C; then state += 1. Case 1: when Sce_flag_test(0x7B0) is
- * nonzero, calls func_8001DDE4(0). */
-void func_801005BC(TitleCtl *h) {
-    u32 v = h->state;
+/* Clears the area counter on entry and initializes three shared counters once under flag 0x642.
+ * Later starts scene 0 if flag 0x7B0 is set. */
+void St13_init_area_0_counters(TitleCtl *area) {
+    u32 state = area->state;
 
-    switch (v) {
+    switch (state) {
     case 0:
         D_800C1CA4[0] = 0;
         if (Sce_flag_test(0x642) == 0) {
@@ -167,7 +166,7 @@ void func_801005BC(TitleCtl *h) {
             D_800C1CAA = 0;
             func_8001DA8C(0x642);
         }
-        h->state = (h->state + 1);
+        area->state = (area->state + 1);
         break;
     case 1:
         if (Sce_flag_test(0x7B0) != 0) {
@@ -179,48 +178,45 @@ void func_801005BC(TitleCtl *h) {
 
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 
-/* When Sce_flag_test(0x7B0) is nonzero: func_8001DDE4(0) and return. Otherwise, when state is 0 and
- * Sce_flag_test(0x4C) is 0: func_8001E460(3, 1, 0) and state = 0xFF. */
-void func_80100664(TitleCtl *h) {
+/* Enables entry 3 once if flag 0x4C is clear. Flag 0x7B0 selects scene 0. */
+void St13_enable_area_1_entry_3(TitleCtl *area) {
     if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
         return;
     }
-    if ((h->state == 0) && (Sce_flag_test(0x4C) == 0)) {
+    if ((area->state == 0) && (Sce_flag_test(0x4C) == 0)) {
         func_8001E460(3, 1, 0);
-        h->state = 0xFF;
+        area->state = 0xFF;
     }
 }
 
-/* When Sce_flag_test(0x7B0) is nonzero: func_8001DDE4(0) and return. Otherwise switch on the byte at +4. Case 0:
- * if flag 0x21 is clear, func_8001E460(2, 1, 0) and the byte += 1, else the byte = 0xFF. Case 1: when flag 0x4C is
- * set, func_8001E460(2, 0, 0) and the byte += 1. Case 2: when flag 0x44 is set, func_8001DDE4(0x38) and the byte
- * += 1. */
-void func_801006DC(TitleCtl *h) {
-    StgRec *rec = (StgRec *)h;
+/* Enables the console entry and disables it once flag 0x4C is set.
+ * Starts scene 0x38 once flag 0x44 is set. */
+void St13_step_console_exit_gate(TitleCtl *area) {
+    StgRec *controller = (StgRec *)area;
     if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
         return;
     }
-    switch (rec->f04) {
+    switch (controller->f04) {
     case 0:
         if (Sce_flag_test(0x21) == 0) {
             func_8001E460(2, 1, 0);
-            rec->f04 = rec->f04 + 1;
+            controller->f04 = controller->f04 + 1;
         } else {
-            rec->f04 = 0xFF;
+            controller->f04 = 0xFF;
         }
         break;
     case 1:
         if (Sce_flag_test(0x4C) != 0) {
             func_8001E460(2, 0, 0);
-            rec->f04 = rec->f04 + 1;
+            controller->f04 = controller->f04 + 1;
         }
         break;
     case 2:
         if (Sce_flag_test(0x44) != 0) {
             func_8001DDE4(0x38);
-            rec->f04 = rec->f04 + 1;
+            controller->f04 = controller->f04 + 1;
         }
         break;
     }

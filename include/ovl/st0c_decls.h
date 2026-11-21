@@ -234,7 +234,7 @@ void func_80100F58(StgRec *arg0);
 void func_80100FA4(StgRec *arg0);
 void func_80100FAC(StgRec *arg0);
 void func_80100FF8(StgRec *arg0);
-void func_80101000(StgRec *arg0);
+void Stg_step_subgate_flag_transition(StgRec *arg0);
 void func_801010AC(StgRec *arg0);
 void func_801010DC(StgRec *arg0);
 void func_80101130(StgRec *arg0);

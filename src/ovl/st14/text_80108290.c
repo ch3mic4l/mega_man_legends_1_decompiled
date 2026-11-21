@@ -89,7 +89,7 @@ void func_801080F4(StgRec *);
 s32 func_80108B24(StgRec *);
 s32 func_80108B70(StgRec *arg0);
 
-/* The state handler of an interactive stage object (PS1-layout: the group flags are the halfword at +0x308), state byte +8: the same machine as st00:func_80106B10. */
+/* The state handler of an interactive stage object (PS1-layout: the group flags are the halfword at +0x308), state byte +8: the same machine as st00:Stg_interactive_object_state. */
 void func_80108290(StgRec *obj, s32 *unused) /* the handler table passes a second argument */ {
     PL_WORK *pl; /* assigned after st, see below */
     u16 *grp = (u16 *)((u8 *)obj + 0x308); /* PS1-layout: the group flags */
@@ -1071,7 +1071,7 @@ void func_80109F90(StgRec *h) {
 
 /* Turns f56 toward the player position D_800B51C4 (func_80031BEC, with f382) and moves by f44 (func_8002FEA4). When f03 is 2, f09 is 0 and
  * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in fCB, then clears the counter and the
- * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 func_8010BED8, st0e func_80103710,
+ * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 Stg_chase_player_timed, st0e Stg_chase_player_timed,
  * st14 func_8010A02C, st1d func_8010965C and func_8010E278. */
 /* FAKEMATCH(ps1-split, D7, edited body): the mode test reads f08..f0B as one word through PS1_GET_BYTE_QUAD_WORD (a cast word read over byte fields, refused 2026-11-03; R1, user 2026-11-19); the tail pointer is formed at the top and read after the calls on the last path (D7, refused 2026-11-02); functest st14_func_8010A02C */
 void func_8010A02C(StgRec *rec) {
@@ -2487,7 +2487,7 @@ void func_80036478(u8 *, u8, u32);
 extern u8 D_80115C4C[];
 
 /* The group at 0x350 of the record (PS1-layout, 0x18 bytes seen): StgRec f350, f352, a word at +4 (StgRec f354.x/.y, which
- * func_8010C70C clears as one word) and, at +0x16, f366. */
+ * Stg_init_lake_group_actor clears as one word) and, at +0x16, f366. */
 typedef struct {
     s16 f00;
     u16 f02;
@@ -2497,45 +2497,44 @@ typedef struct {
 } StgGrp350;
 PS1_LAYOUT(StgGrp350, 0x18);
 
-/* Init of a stage object (kind not known): f0F = 1, mask 0x02 of f00, func_8002F9C4 (key &f03), the scale words and colour 0x4210,
- * f32C = 0x5A, the group at +0x350 set up by func_80036478 with the kind descriptor's byte 0xF, life (f6E/fB0/fB2) = descriptor
- * byte 8 << 4, f78 = D_80115C4C, mode 1/1, animation 1, f44 = 0x180; the links f340/f344 and the work fields cleared. */
-void func_8010C70C(StgRec *rec) {
-    StgGrp350 *group = (StgGrp350 *)((u8 *)rec + 0x350); /* PS1-layout */
+/* Initializes the model and group work, taking the group size and life from the kind descriptor.
+ * Starts animation 1 and forward motion with the attachment links cleared. */
+void Stg_init_lake_group_actor(StgRec *actor) {
+    StgGrp350 *group = (StgGrp350 *)((u8 *)actor + 0x350); /* PS1-layout */
     s32 life;
 
-    rec->f0F = 1;
-    rec->f54 = 0;
-    rec->f58 = 0;
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, &rec->f03);
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set again below */
-    rec->f32C = 0x5A;
-    STG_SET_HALF_PAIR(rec->f330, rec->f332, 0, 0);
-    STG_SET_HALF_PAIR(rec->f334, rec->f336, 0, 0);
+    actor->f0F = 1;
+    actor->f54 = 0;
+    actor->f58 = 0;
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, &actor->f03);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* f15E is set again below */
+    actor->f32C = 0x5A;
+    STG_SET_HALF_PAIR(actor->f330, actor->f332, 0, 0);
+    STG_SET_HALF_PAIR(actor->f334, actor->f336, 0, 0);
     /* NEEDED: the descriptor bytes read rec->f02 again at each use (a cached local: 22 differing lines) */
-    func_80036478((u8 *)group, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xF] /* PS1-layout: descriptor byte +0xF */, -0x60);
-    rec->f340 = 0;
-    rec->f344 = 0;
+    func_80036478((u8 *)group, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF] /* PS1-layout: descriptor byte +0xF */, -0x60);
+    actor->f340 = 0;
+    actor->f344 = 0;
     group->f04 = 0;
     group->f16 = 0;
-    life = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] /* PS1-layout: descriptor byte +8 */ << 4;
-    rec->f78 = PS1_A(D_80115C4C);
-    rec->f08 = 1;
-    rec->f09 = 1;
-    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-    rec->f6E = life;
-    rec->fB0 = life;
-    rec->fB2 = life;
-    func_800322A8((u8 *)rec, 1, 0);
-    rec->f15E = 0x4210;
-    rec->f44 = 0x180;
-    rec->f48 = 0;
-    rec->f46 = 0;
-    STG_SET_HALF_PAIR(rec->f4C, rec->f4E, 0, 0);
-    STG_SET_HALF_PAIR(rec->f50, rec->f52, 0, 0);
+    life = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] /* PS1-layout: descriptor byte +8 */ << 4;
+    actor->f78 = PS1_A(D_80115C4C);
+    actor->f08 = 1;
+    actor->f09 = 1;
+    STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+    actor->f6E = life;
+    actor->fB0 = life;
+    actor->fB2 = life;
+    func_800322A8((u8 *)actor, 1, 0);
+    actor->f15E = 0x4210;
+    actor->f44 = 0x180;
+    actor->f48 = 0;
+    actor->f46 = 0;
+    STG_SET_HALF_PAIR(actor->f4C, actor->f4E, 0, 0);
+    STG_SET_HALF_PAIR(actor->f50, actor->f52, 0, 0);
 }
 
 void func_8010D984(StgRec *, s32);

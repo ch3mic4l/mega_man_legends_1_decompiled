@@ -5,7 +5,7 @@
  *   2: if (s8)+0xE != 0 and the u16 at scratchpad +2 & 3 == 0: byte +3 += 1; if f0C * 4 + 3 < byte +3: byte +3 = f0C * 4, byte +0xE = 0; func_8002F9C4(rec, rec + 3).
  *   3: by the word at +0xBC: 0x20000000: +0xCC = (rand() & 3) * 10 + 300, aim at the player (D_800B51C4); 0x02000000: aim at the player; 0x08000000: func_8001A050(f0C ? 0x16B : 0x16C, rec + 0x14);
  *      if f0D == 2: (f0C ? s1[0xC] += 1 : (word s1 + 0x48 += 0x1E, func_80053A08(4, 0x2C))), func_800318D8(rec), return; else f0D += 1, +0xE = 1, +0x78 = the D_801140D0 table + f0D * 0xC,
- *      bearing = func_80031198(rec + 0x14, player), +0x44 = rsin(bearing + 0x400) * fCC >> 12, +0x48 = rcos(..) likewise, func_8010C544(rec, bearing) (a new record from func_80031518);
+ *      bearing = func_80031198(rec + 0x14, player), +0x44 = rsin(bearing + 0x400) * fCC >> 12, +0x48 = rcos(..) likewise, Stg_spawn_trial_split_object(rec, bearing) (a new record from func_80031518);
  *      0x04000000: aim at rec + 0xC4; else no aim. Aim: bearing = func_80031198(rec + 0x14, target), +0x44 = rsin(bearing) * fCC >> 12, +0x48 = rcos(bearing) * fCC >> 12, +0xE = 1.
  *   4: +0x56 = (+0x56 + 8) & 0xFFF; +0x46 += +0x4E; the words +0x1C += +0x44 * 0x1000, +0x24 += +0x48 * 0x1000, +0x20 += +0x46 * 0x1000; func_80030150(rec + 0x1C, rec + 0x14);
  *      hit = func_8004B414(rec); if hit: +0xE = 1, func_8004AC8C(rec + 0x44, hit); func_8010C3D8 (8 bytes +0x14 to +0xAC, RotMatrixYXZ(rec + 0x54, rec + 0x8C), ScaleMatrix by 0x300, 0x240, 0x180
@@ -190,7 +190,7 @@ static u32 mulq(s32 t, s32 fcc) { return (u32)(t * fcc) >> 12; }
 
 #define FL(n) (flaw == (n))
 
-/* func_8010C544 (rec, b): a new record */
+/* Stg_spawn_trial_split_object (rec, b): a new record */
 static void m_c544(u8 *im, s32 b, unsigned flaw) {
     u8 *r = im + REC, *n = im + ALLOC;
     s32 a, fcc;

@@ -65,7 +65,7 @@ void func_80107CDC(ObjHdr *h);
 void func_80108098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
-void func_80108384(StgRec *arg0);
+void Stg_step_husband_dialogue_cue(StgRec *arg0);
 void func_80108C70(u8 *arg0);
 extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
@@ -99,7 +99,7 @@ void func_8010E2C8(StgRec *);
 void func_8010E208(StgRec *arg0);
 void func_8010E3B0(StgRec *arg0);
 void func_8010E460(StgRec *arg0);
-s32 func_8010F8E8();
+s32 Stg_enemy_hit_step(StgRec *);
 extern u32 D_8011E110[];
 void func_8010EA34(StgRec *arg0);
 s8 func_8010FA68();
@@ -834,7 +834,7 @@ s32 func_801135DC(StgRec *arg0);
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped.
  * The same function as st00's func_8010F47C (identical asm: tools/families.py). */
 void func_80112C84(StgRec *r) {
-    /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_enemy_hit_step, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame_words[4]; /* unused: the original's frame has these 16 bytes */
 
     r->f0B = 0;

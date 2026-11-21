@@ -864,8 +864,8 @@ void func_8010E03C(ObjHdr *object) {
 #ifdef NON_MATCHING
 /* Title-controller init: sets the flag bits and the facing (f56: 0xC00 or 0x800 by f03), loads the words at +0x158/+0x15C, writes the 0x4210 brightness halfword into each of the 0x18 entries from +0x186
  * (stride 8), sets bit 15 of the halfword at +0x22E, clears the bytes at +0x10B and +0x117, sets the four slot bytes to -1 (+0x143, +0x147, +0x14B, +0x14F) and steps to the next state.
- * The same function as st0e's func_80100BAC (identical asm: tools/families.py). */
-void func_8010E0B0(StgRec *rec) {
+ * The same function as st0e's Stg_title_controller_init (identical asm: tools/families.py). */
+void Stg_title_controller_init(StgRec *rec) {
     StgTabRec *sub = (StgTabRec *)((u8 *)rec + 0x500); /* PS1-layout */
     u32 i;
 
@@ -897,7 +897,7 @@ void func_8010E0B0(StgRec *rec) {
     rec->f0D++;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E0B0);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_title_controller_init);
 #endif
 
 /* When state == 0: func_800322A8(rec, 2, 0), f0D = 0, state += 1. Every call: pos.x += 3 if f03 ==
@@ -1307,41 +1307,39 @@ void func_8010EFF8(StgRec *);
 extern u32 D_80115DC8[];
 extern u32 D_80115DE4[];
 
-/* Per frame. Copies pos, fix and rot to their previous-frame slots, counts how many of D_80115DE4's six
- * thresholds f80 reached and stores the distance from pos to the target, then runs the state handler
- * D_80115DC8[f09]. Unless f08 == 2: changes or steps the animation, runs func_8010EFF8 and St14_boss_update_near_slots,
- * and when mask 0x02 of f00 is set calls func_8002C8CC(rec, 0x138, 0x200, 0). */
-void func_8010EB70(StgRec *rec) {
-    St14Area4E0 *body = &((St14BossRec *)rec)->work;
-    u32 i;
-    u8 anim; /* NEEDED (formlint): the field is an unsigned byte (lbu); s32 or u32 gives 1 differing line. */
+/* Updates hit reactions and the distance to the boss's target before stepping its combat state.
+ * When the state still permits it, advances the animation and refreshes the near-object slots. */
+void St14_boss_step_combat(StgRec *boss) {
+    St14Area4E0 *work = &((St14BossRec *)boss)->work;
+    u32 threshold;
+    u8 clip; /* NEEDED (formlint): the field is an unsigned byte (lbu); s32 or u32 gives 1 differing line. */
 
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    rec->f15E = 0x4210;
-    rec->fAD = rec->fAC;
-    rec->f75 = rec->f74;
-    St14_boss_apply_hits(rec);
-    body->threshold_hits = 0;
-    for (i = 0; i < 6; i++) {
-        if ((u32)rec->f80 >= D_80115DE4[i]) {
-            body->threshold_hits = body->threshold_hits + 1;
+    ((StgMove *)boss)->pos2 = ((StgMove *)boss)->pos;
+    ((StgMove *)boss)->fix2 = ((StgMove *)boss)->fix;
+    ((StgMove *)boss)->rot2 = ((StgMove *)boss)->rot;
+    boss->f15E = 0x4210;
+    boss->fAD = boss->fAC;
+    boss->f75 = boss->f74;
+    St14_boss_apply_hits(boss);
+    work->threshold_hits = 0;
+    for (threshold = 0; threshold < 6; threshold++) {
+        if ((u32)boss->f80 >= D_80115DE4[threshold]) {
+            work->threshold_hits = work->threshold_hits + 1;
         }
     }
-    body->distance = func_800302E4((u8 *)&rec->pos, (u8 *)&body->target_pos);
-    PS1_FN(StgFn, D_80115DC8[rec->f09])(rec);
-    if (rec->f08 != 2) {
-        anim = rec->fAC;
-        if (anim != rec->fAD) {
-            func_800322A8((u8 *)rec, anim, 0);
+    work->distance = func_800302E4((u8 *)&boss->pos, (u8 *)&work->target_pos);
+    PS1_FN(StgFn, D_80115DC8[boss->f09])(boss);
+    if (boss->f08 != 2) {
+        clip = boss->fAC;
+        if (clip != boss->fAD) {
+            func_800322A8((u8 *)boss, clip, 0);
         } else {
-            func_80032488(rec);
+            func_80032488(boss);
         }
-        func_8010EFF8(rec);
-        St14_boss_update_near_slots(rec);
-        if (rec->f00 & 2) {
-            func_8002C8CC((u8 *)rec, 0x138, 0x200, 0);
+        func_8010EFF8(boss);
+        St14_boss_update_near_slots(boss);
+        if (boss->f00 & 2) {
+            func_8002C8CC((u8 *)boss, 0x138, 0x200, 0);
         }
     }
 }
@@ -1474,9 +1472,8 @@ void func_8010F8B8(StgRec *arg0);
 void func_8010F8E4(StgRec *arg0);
 void func_8010F900(StgRec *arg0);
 
-/* Turns the boss toward the player after the hit check. Distance and
- * cooldowns can switch it to another action. Animation frames cue
- * an effect and positional sound before the movement step. */
+/* Turns the boss toward the player after the hit check.
+ * Distance and cooldowns select another action. Two animation frames cue the effect and sound. */
 /* FAKEMATCH(D7, edited body): the player address is formed before the hit check for the later turn (2026-11-18 F3 ruling). */
 void func_8010F110(StgRec *rec) {
     St14Area4E0 *sub = &((St14BossRec *)rec)->work;
@@ -1524,11 +1521,10 @@ void func_8010F110(StgRec *rec) {
     }
 }
 
-/* Steps the boss's attack movement. Animation frames cue sounds,
- * an effect, and changes to speed and target words. A marked target
- * slot or the stop frame halts movement. While moving, turns toward the player. */
+/* Stages the charge on animation cues, then turns the advancing boss toward the player.
+ * Stops on frame 0x28 or a marked near-object slot. */
 /* FAKEMATCH(D7, edited body): the player address is held across earlier calls for the later turn (2026-11-18 F3 ruling). */
-void func_8010F268(StgRec *rec) {
+void St14_boss_step_charge(StgRec *rec) {
     PL_WORK *pl;
     St14Area4E0 *sub = &((St14BossRec *)rec)->work;
     s32 i;
@@ -1568,19 +1564,18 @@ void func_8010F268(StgRec *rec) {
     }
 }
 
-/* When func_8010F934(rec) == 0: f56 = (f56 + 8) & 0xFFF. When fA4 == 0xD: func_8001A050(0x199,
- * &pos) and the word at +0x560 = byte +0xB of the record whose address is the word at D_8009884C +
- * f02 * 4, | 0x01000000. When fA7 != 0: the word at +0x560 = 0 and func_8010F888(rec). */
-void func_8010F424(StgRec *rec) {
-    if (func_8010F934(rec) == 0) {
-        rec->f56 = (rec->f56 + 8) & 0xFFF;
-        if (rec->fA4 == 0xD) {
-            func_8001A050(0x199, &rec->pos);
-            ((St14BossRec *)rec)->work.draw[5] = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xB] /* PS1-layout */ | 0x01000000;
+/* Turns the boss while the phase allows it. On animation frame 0xD, plays sound 0x199 and fills draw entry 5.
+ * Clears the entry and advances the phase on animation completion. */
+void Stg_step_boss_turn_and_sound_cue(StgRec *boss) {
+    if (func_8010F934(boss) == 0) {
+        boss->f56 = (boss->f56 + 8) & 0xFFF;
+        if (boss->fA4 == 0xD) {
+            func_8001A050(0x199, &boss->pos);
+            ((St14BossRec *)boss)->work.draw[5] = PS1_P(u8, *PS1_P(u32, D_8009884C + boss->f02 * 4))[0xB] /* PS1-layout */ | 0x01000000;
         }
-        if (rec->fA7 != 0) {
-            ((St14BossRec *)rec)->work.draw[5] = 0;
-            func_8010F888(rec);
+        if (boss->fA7 != 0) {
+            ((St14BossRec *)boss)->work.draw[5] = 0;
+            func_8010F888(boss);
         }
     }
 }
@@ -3523,11 +3518,10 @@ s32 func_8011323C(StgRec *rec) {
     return 0;
 }
 
-/* When Sce_flag_test is nonzero for any of 0x531, 0x532, 0x533: f0D = 1 and return 1. Otherwise
- * returns 0. */
-s32 func_80113290(StgRec *rec) {
+/* Sets the message bypass byte when any of scene flags 0x531 through 0x533 is set. */
+s32 Stg_check_lake_message_bypass(StgRec *actor) {
     if ((Sce_flag_test(0x531U) != 0) || (Sce_flag_test(0x532U) != 0) || (Sce_flag_test(0x533U) != 0)) {
-        rec->f0D = 1;
+        actor->f0D = 1;
         return 1;
     }
     return 0;

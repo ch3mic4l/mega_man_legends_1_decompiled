@@ -289,45 +289,42 @@ void func_80114AFC(StgRec *r) {
     func_8001A050(0xFF, &r->pos);
 }
 
-/* Copies pos to pos2, calls func_80114FA8(r, f0B), increments f0B, then sets pos = f2C8.pos + ((f44, f46, f48) * (f0B * 0x64) >> 12),
- * calls func_80032538(r) and func_800334C4(r).
- * When func_80114F10(r) is nonzero: func_8001B2F0(0x12), func_8001A050(0x140, &pos), pos2 = pos, f08 += 2, func_80032304(r, 2, 0),
- * func_800334C4(r), f0B *= 2 and returns.
- * Otherwise, when f0B >= 0x14: func_8001B2F0(0x12), f08 += 1, func_80032304(r, 1, 0), func_800334C4(r), state = 0xF.
- * Ends with func_80114F48(r) and f2C8.f14 = f0B * 2 (not reached on the first path). */
-void func_80114B30(StgRec *r) {
-    s32 dist;
-    u8 step;
+/* Advances from the saved origin and attempts to allocate a marker at each step.
+ * Selects the contact animation on a hit, or the timeout animation
+ * after 20 steps. */
+void Stg_step_contact_approach(StgRec *rec) {
+    s32 distance;
+    u32 step;
 
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    func_80114FA8(r, (s32) r->f0B);
-    step = r->f0B + 1;
-    dist = (step & 0xFF) * 0x64;
-    r->f0B = step;
-    r->pos.x = (u16) r->f2C8.pos.x + ((s32) (r->f44 * dist) >> 0xC);
-    r->pos.y = (u16) r->f2C8.pos.y + ((s32) (r->f46 * dist) >> 0xC);
-    r->pos.z = (u16) r->f2C8.pos.z + ((s32) (r->f48 * dist) >> 0xC);
-    func_80032538(r);
-    func_800334C4((u8 *)r);
-    if (func_80114F10(r) != 0) {
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    func_80114FA8(rec, (s32) rec->f0B);
+    step = rec->f0B + 1;
+    distance = (step & 0xFF) * 0x64;
+    rec->f0B = step;
+    rec->pos.x = (u16) rec->f2C8.pos.x + ((s32) (rec->f44 * distance) >> 0xC);
+    rec->pos.y = (u16) rec->f2C8.pos.y + ((s32) (rec->f46 * distance) >> 0xC);
+    rec->pos.z = (u16) rec->f2C8.pos.z + ((s32) (rec->f48 * distance) >> 0xC);
+    func_80032538(rec);
+    func_800334C4((u8 *)rec);
+    if (func_80114F10(rec) != 0) {
         func_8001B2F0(0x12);
-        func_8001A050(0x140, &r->pos);
-        ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-        r->f08 += 2;
-        func_80032304((u8 *)r, 2, 0);
-        func_800334C4((u8 *)r);
-        r->f0B *= 2;
+        func_8001A050(0x140, &rec->pos);
+        ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+        rec->f08 += 2;
+        func_80032304((u8 *)rec, 2, 0);
+        func_800334C4((u8 *)rec);
+        rec->f0B *= 2;
         return;
     }
-    if ((u8) r->f0B >= 0x14U) {
+    if ((u8) rec->f0B >= 0x14U) {
         func_8001B2F0(0x12);
-        r->f08 += 1;
-        func_80032304((u8 *)r, 1, 0);
-        func_800334C4((u8 *)r);
-        r->state = 0xF;
+        rec->f08 += 1;
+        func_80032304((u8 *)rec, 1, 0);
+        func_800334C4((u8 *)rec);
+        rec->state = 0xF;
     }
-    func_80114F48(r);
-    r->f2C8.f14 = r->f0B * 2;
+    func_80114F48(rec);
+    rec->f2C8.f14 = rec->f0B * 2;
 }
 
 /* When fA7 is negative it decrements state; at 0 it calls func_8001A050(0x140, &pos), copies pos to pos2, f08 += 1, func_80032304(r, 2, 0),
@@ -353,9 +350,9 @@ void func_80114CFC(StgRec *r) {
     func_80114F48(r);
 }
 
-/* Returns along the saved position as the byte countdown expires, clearing its occupancy bit.
- * Saves the countdown before animation and pose updates. The actor identity is unknown. */
-void func_80114DC4(StgRec *rec) {
+/* Retraces the saved path as the countdown expires, clearing occupied slots.
+ * Advances the mode at the origin and updates pose every frame. */
+void Stg_step_saved_path_return(StgRec *rec) {
     StgSaved06 *saved = &rec->f2C8;
     s32 distance;
     u8 frames_left; /* NEEDED: u32/s32 gives 7 lines off, 280 vs 288 B. */

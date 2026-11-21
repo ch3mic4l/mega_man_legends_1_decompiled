@@ -69,7 +69,7 @@ PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 D_800C4C64;
 void func_8010C5D0(StgRec *, s32);
-void func_8010C6B8(StgRec *);
+void Stg_step_sequences_ab(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
 extern u8 D_80122424;
 u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
@@ -267,7 +267,6 @@ void func_80107384(u8 *record_bytes);
 void func_8010ACE8(StgRec *rec);
 void func_8010C5D0(StgRec *rec, s32 table_index);
 void func_8010C644(StgRec *rec, s32 table_index);
-void func_8010C6B8(StgRec *a);
 /* The two cursors D_80122470 / D_80122474 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on. */
@@ -587,7 +586,7 @@ void func_80114838(StgRec *rec, u8 *ent);
 void func_801148F4(StgRec *rec, u8 *ent);
 void func_80114A34(StgRec *rec, u8 *ent);
 extern u8 D_8009F108[];
-void func_80114AAC(StgRec *rec, u8 *ent);
+void Stg_step_area_clear_dialog(StgRec *rec, u8 *ent);
 void func_80114C88(StgRec *rec, u8 *ent);
 void func_80114D90(StgRec *rec, u8 *ent);
 void func_80114E98(StgRec *rec, u8 *ent);
@@ -625,7 +624,7 @@ void func_80117368(StgFx *a);
 void func_801174CC(StgFx *a);
 void func_80117538(StgFx *h);
 void func_80117558(ObjHdr *a);
-void func_80117740(StgFx *a);
+void Stg_spawn_effect_rows(StgFx *a);
 void func_801175C4(StgFx *a);
 /* Steps the effect along the 4-byte rows of D_8011CDCC (row f0A: {f22, f1E step, duration, f24 step}): f20 moves by the signed byte f0E, f1E and
  * f24 by the row's steps, f22 is the row's; when the duration f09 runs out, f0A takes the next row, its duration is loaded and a duration of 0 advances f08. */
@@ -857,7 +856,7 @@ void func_80118FF4(StgRec *rec) {
     func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0xA0, 1);
 }
 
-/* The animation slot as func_8011917C uses it (PS1-layout): the state counter at +0xB, the phase at +0xC and the three image sets at +0x18. */
+/* The animation slot as St00_palette_anim_step uses it (PS1-layout): the state counter at +0xB, the phase at +0xC and the three image sets at +0x18. */
 typedef struct {
     u8 pad0[0xB];
     u8 count; /* 0x0B */
@@ -890,7 +889,7 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
  * image sources from D_80122640, and updates every entry of the four lists in D_8011CE88 through
  * func_8002DD1C / func_8002DE04, compensating when the phase wraps. */
 #ifdef NON_MATCHING
-void func_8011917C(StgRec *rec) {
+void St00_palette_anim_step(StgRec *rec) {
     StgPalAnim *a = (StgPalAnim *)rec; /* PS1-layout */
     s32 list[4];
     union {
@@ -941,7 +940,7 @@ void func_8011917C(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_8011917C);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", St00_palette_anim_step);
 #endif
 
 /* An animation pool slot's handler (D_8011A644[3], slot 0x68, 0x24-byte slots: main calls it through ObjCall): run the handler the byte

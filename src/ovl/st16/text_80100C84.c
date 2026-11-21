@@ -39,12 +39,12 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-void func_80100BDC(StgStepHdl *);
+void Stg_load_second_flight_scene_records(StgStepHdl *);
 void func_80017C30(u32);
 extern s16 D_80098A72[];
 extern s8 D_800C1B8B;
 
-/* Switch on f04. 0: when func_80042238(Player_work) != 0: func_8001E6C0(0, 0, 0), f04++. 1: func_8001B33C(); Cd_enqueue_4_id(0x2001001C) when (rand() >> 8) & 1 is 0, 0x2001001D when it is 1; f04++. 2: when func_8001D878() != 0: word 0xC = 2, f04++. 3: word 0xC -= 1; when it reaches 0: f04++. 4: func_80017C30(2); f04++; falls through. 5: func_80100BDC(h); f04++; falls through. 6: when D_80098A72[0] is 0 and (the byte that the address in fA4 points to is 0xFF or func_8001DE84() != 0): func_80017C30(0xA), f04 = 0xA; falls through. 10: func_80100C44(h); func_8001EC0C(); func_8001F070(); when f04 is 0xA and D_80098A72[0] is 0: when D_800C1B62[0] is 7 and Sce_flag_test(0x21) != 0: D_800C356E = 0x17, D_800C356F = 3, D_800C3560 = D_800C3562 = D_800C3564 = D_800C356A = 0; else D_800C356E = 0x1B, D_800C356F = 6, D_800C3560 = -0x40, D_800C3562 = -1, D_800C3564 = 0xC0, D_800C356A = 0x800. Then D_800C356C = 2, D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 2; f00 = 0; D_800C1B8B = 0; player f00 |= 1; Cd_enqueue_2(0, 1, 0); func_80042314(Player_work). */
+/* Switch on f04. 0: when func_80042238(Player_work) != 0: func_8001E6C0(0, 0, 0), f04++. 1: func_8001B33C(); Cd_enqueue_4_id(0x2001001C) when (rand() >> 8) & 1 is 0, 0x2001001D when it is 1; f04++. 2: when func_8001D878() != 0: word 0xC = 2, f04++. 3: word 0xC -= 1; when it reaches 0: f04++. 4: func_80017C30(2); f04++; falls through. 5: Stg_load_second_flight_scene_records(h); f04++; falls through. 6: when D_80098A72[0] is 0 and (the byte that the address in fA4 points to is 0xFF or func_8001DE84() != 0): func_80017C30(0xA), f04 = 0xA; falls through. 10: func_80100C44(h); func_8001EC0C(); func_8001F070(); when f04 is 0xA and D_80098A72[0] is 0: when D_800C1B62[0] is 7 and Sce_flag_test(0x21) != 0: D_800C356E = 0x17, D_800C356F = 3, D_800C3560 = D_800C3562 = D_800C3564 = D_800C356A = 0; else D_800C356E = 0x1B, D_800C356F = 6, D_800C3560 = -0x40, D_800C3562 = -1, D_800C3564 = 0xC0, D_800C356A = 0x800. Then D_800C356C = 2, D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 2; f00 = 0; D_800C1B8B = 0; player f00 |= 1; Cd_enqueue_2(0, 1, 0); func_80042314(Player_work). */
 /* Runs the f04 entry sequence: waits for the player/readiness, chooses one
  * of two CD files and runs the scene-script updates. Completion fills the
  * D_800C356x request block and sets player mask 0x01. The scene identity is
@@ -89,7 +89,7 @@ void func_80100C84(StgStepHdl *h) {
         ((StgRec *)h)->f04++;
         /* fallthrough */
     case 5:
-        func_80100BDC(h);
+        Stg_load_second_flight_scene_records(h);
         ((StgRec *)h)->f04++;
         /* fallthrough */
     case 6:

@@ -8313,3 +8313,26 @@ Fix round of m7-stgname3 r1 (review finding 1, 2026-11-21): the families its bri
 - Kept `func_` (blocker in the naming table): the family's other 30 copies, whose f09 tables and holding tables have no named entry.
   No main, shell or SUPPORT copy exists (`tools/families.py`), so no proposal for those owners; the "main/shl/sup members" that
   m7-stgname1 r1 noted belong to the f08 family, whose main proposals are in m7-stgname3 r1's report.
+## m7-stgsingle4 r1
+
+Named 98 single-copy overlay functions (39,760 original bytes) from st00 through st12. The naming ledger records the linked tables, callers and body evidence for each symbol and preserves the proposed names for deferred forms. Cross-overlay counterparts remain with the family pass.
+## m7-stgfn1 r1
+- The naming pass on the stage overlays' FUNCTIONAL functions still called `func_` (census: `tools/functriage.py` with
+  `tools/families.py`, 168 such functions at BASE), largest first and families first. 104 functions named under 62 names
+  (61,228 B of asm); one name per family of identical asm, one commit per unit. Rows: `docs/naming.md`, "m7-stgfn1 r1".
+- 47 take an earlier proposal (its `docs/naming.md` row or its comment); the comment's "Proposed" wording is dropped. Changed
+  on the way: st1a `Stage_intro_effect_step` became `Stg_intro_effect_step` (the overlay prefix); st0b `func_80117B14` got
+  the new `Stg_lake_trigger_row_reached` (the row found by address was its caller's); st02 `func_80103704` got the new
+  `Stg_init_sequence_actor_cd` (the comment proposal `Stg_scene_dispatch_sequence_actor_cd` sits above the dispatcher
+  `func_80103CDC`, which keeps it as its proposal).
+- 57 take new names from their bodies, comments, callers and functests (`docs/naming.md` rows say what each one rests on).
+  `Stg_interactive_object_state` replaces the conditional `Door_object_state` idea: the code does not show a door.
+- Locals and parameters were already readable in all 104 (no m2c defaults left); comments were present and stay as written.
+- Undone after `tools/branchclash.py` (comments or declarations next to lines another lane changes): st06 `func_80103438`
+  (swfix names it `St06_step_intro` on its branch), st05 `func_8011D1E0` and `func_8011B0B4` (farmhits), st00
+  `func_801164A8` and st1a `func_8010FB10` (lane6). Their proposals: `Stg_route_choose_move_state`, `Stg_landing_sequence_step`,
+  `Stg_breakable_tip_over`, `Stg_enemy_hit_step` (the st09 and st13 copies carry it).
+- MATCHING copies of these families are left to the MATCHING naming lanes: st0e `0x8010148C`, st13 `0x8010BB8C`, st14 `0x80108290`
+  (`Stg_interactive_object_state`), st08 `func_8010F6C4` (`Stg_route_check_separation`), st14 `func_8010BCD8`
+  (`Stg_ground_check_flags`), st14 `func_8010A02C` and st1d `func_8010965C` (`Stg_chase_player_timed`).
+- Ruling records and `docs/hard*.md`, `docs/fakematch-census.md` and old `docs/claims.md` rows keep the address names.

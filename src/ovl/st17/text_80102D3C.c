@@ -38,93 +38,87 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032304(u8 *, s32, s32);
 extern u16 D_8011AF58[104];
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC, then switches on f08. Case 0: f03 = 1, f00 |= 2,
- * func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word at +0x15C = 0x200 and f15E = 0x4210, fAD = 0xFF, f78 = 0,
- * fAC = 0, f0C = 0, f0D = 1, f0E = 0x38, f0F = 0, f08 += 1, falls into case 1. Case 1: f58 = D_8011AF58[(s8)f0E] - 0x222,
- * f0E += 1; with (s8)f0F < 2, f0E reaching 0x44 resets it to 0 and adds 1 to f0F; otherwise f0E reaching 0x67 adds 1 to
- * f08. Case 2: fAC = 8, f0C = 0, f0D = 0, f08 += 1. Case 3: when fA4 == 8: f03 = 0, func_8002F9C4 and the f158/f15C/f15E
- * stores as in case 0, f78 = 0, fAC = 8, fAD = 0xFF, f0C = 8, f08 += 1. Case 4 does nothing. Then with mode = fAC: if
- * mode != fAD, f0D == 0 calls func_800322A8(rec, mode, f0C), else func_80032304(rec, mode, f0C) and func_800334C4(rec);
- * if mode == fAD, f0D == 0 calls func_80032488(rec), else func_80032538(rec) and func_800334C4(rec). */
-void func_80102D3C(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
+/* Drives the actor's roll from D_8011AF58, then starts clip 8.
+ * At animation frame 8, reinitializes the model and restarts the clip at frame 8. */
+void St17_step_table_roll_actor(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
     u8 mode;
-    s8 step; /* a signed byte: the compares with 0x44 and 0x67 sign-extend it */
+    s8 roll_index; /* a signed byte: the compares with 0x44 and 0x67 sign-extend it */
 
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->fAD = obj->fAC;
-    switch (obj->f08) {
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->fAD = actor->fAC;
+    switch (actor->f08) {
     case 4:
         break;
     case 0:
-        obj->f03 = 1;
-        obj->f00 |= 2;
-        func_8002F9C4((u8 *)obj, &obj->f03);
-        obj->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* the word store, then f15E on top: both stay for the match */
-        obj->f15E = 0x4210;
-        obj->fAD = 0xFF;
-        obj->f78 = 0;
-        obj->fAC = 0;
-        obj->f0C = 0;
-        obj->f0D = 1;
-        obj->f0E = 0x38;
-        obj->f0F = 0;
-        obj->f08++;
+        actor->f03 = 1;
+        actor->f00 |= 2;
+        func_8002F9C4((u8 *)actor, &actor->f03);
+        actor->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* the word store, then f15E on top: both stay for the match */
+        actor->f15E = 0x4210;
+        actor->fAD = 0xFF;
+        actor->f78 = 0;
+        actor->fAC = 0;
+        actor->f0C = 0;
+        actor->f0D = 1;
+        actor->f0E = 0x38;
+        actor->f0F = 0;
+        actor->f08++;
         /* fallthrough */
     case 1:
         /* f0E runs 0..0x67 (an index into the 104-entry table); the table lookup is written before the increment, which the asm reloads separately */
-        obj->f58 = D_8011AF58[(s8)obj->f0E] - 0x222;
-        step = obj->f0E + 1;
-        obj->f0E = step;
-        if ((s8)obj->f0F < 2) {
-            if (step == 0x44) {
-                obj->f0E = 0;
-                obj->f0F++;
+        actor->f58 = D_8011AF58[(s8)actor->f0E] - 0x222;
+        roll_index = actor->f0E + 1;
+        actor->f0E = roll_index;
+        if ((s8)actor->f0F < 2) {
+            if (roll_index == 0x44) {
+                actor->f0E = 0;
+                actor->f0F++;
             }
-        } else if (step == 0x67) {
-            obj->f08++;
+        } else if (roll_index == 0x67) {
+            actor->f08++;
         }
         break;
     case 2:
-        obj->fAC = 8;
-        obj->f0C = 0;
-        obj->f0D = 0;
-        obj->f08++;
+        actor->fAC = 8;
+        actor->f0C = 0;
+        actor->f0D = 0;
+        actor->f08++;
         break;
     case 3:
-        if (obj->fA4 == 8) {
-            obj->f03 = 0;
-            func_8002F9C4((u8 *)obj, &obj->f03);
-            obj->f158 = 0x02000200;
-            STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* same word-then-halfword pair as in case 0 */
-            obj->f15E = 0x4210;
-            obj->f78 = 0;
-            obj->fAC = 8;
-            obj->fAD = 0xFF;
-            obj->f0C = 8;
-            obj->f08++;
+        if (actor->fA4 == 8) {
+            actor->f03 = 0;
+            func_8002F9C4((u8 *)actor, &actor->f03);
+            actor->f158 = 0x02000200;
+            STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* same word-then-halfword pair as in case 0 */
+            actor->f15E = 0x4210;
+            actor->f78 = 0;
+            actor->fAC = 8;
+            actor->fAD = 0xFF;
+            actor->f0C = 8;
+            actor->f08++;
         }
         break;
     }
-    mode = obj->fAC;
-    if (mode != obj->fAD) {
-        if (obj->f0D == 0) {
-            func_800322A8((u8 *)obj, mode, obj->f0C);
+    mode = actor->fAC;
+    if (mode != actor->fAD) {
+        if (actor->f0D == 0) {
+            func_800322A8((u8 *)actor, mode, actor->f0C);
             return;
         }
-        func_80032304((u8 *)obj, mode, obj->f0C);
-        func_800334C4((u8 *)obj);
+        func_80032304((u8 *)actor, mode, actor->f0C);
+        func_800334C4((u8 *)actor);
         return;
     }
-    if (obj->f0D == 0) {
-        func_80032488(obj);
+    if (actor->f0D == 0) {
+        func_80032488(actor);
         return;
     }
-    func_80032538(obj);
-    func_800334C4((u8 *)obj);
+    func_80032538(actor);
+    func_800334C4((u8 *)actor);
 }
 
 extern u32 D_8011B028[];

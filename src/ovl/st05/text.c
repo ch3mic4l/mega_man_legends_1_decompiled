@@ -1187,39 +1187,34 @@ extern u8 D_80137DB0;
 extern u16 D_80137DB4;
 extern u16 D_80137DB8;
 
-/* Handler step: sets Player_work f168 and f169 from D_80137DB4 and D_80137DB8 (the first is 6 for f09 == 2 and 4, 4 for 7).
-   f10 == 0: the record at f2C gets f0D = 1 and f0E += 1; f10 == 1: D_80137DAC, DB0, DB4, DB8 = 0.
-   f09 == 2: at f10 == 0 Player_work f448 = 0x81; every call D_80137DB4 = 6; D_80137DB0 = 1 at f10 0xF and 0x2D, cleared (with DAC and
-   DB8) at 0x19, and at 0x7D cleared with D_80137DB8 = 6. While DB0 is set, D_80137DB8 follows (D_80137DAC / 3) & 7 as
-   6 (2, 5), 0xA (0, 4, 6) or 0 (1, 3, 7), and D_80137DAC += 1.
-   f09 == 4: D_80137DB4 = D_80137DB8 = 6.
-   f09 == 7: at f10 == 0 Player_work f448 = 0x82; every call D_80137DB4 = 4; DB0 = 1 at f10 0xA, cleared (with DAC and DB8) at 0x3C. While DB0 is set,
-   D_80137DB8 follows the same index as 0x16 (0, 4, 6), 0xA (2, 5) or 0 (1, 3, 7). */
-void func_80102588(TitleCtl *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgRec *obj = PS1_P(StgRec, ((StgRec *)h)->f2C);
+/* Cue the linked actor at the start of a script segment.
+ * In the selected segments, set the player action and advance the two cue
+ * words from the frame count and the cue cycle. */
+void Stg_step_scene_actor_cues(TitleCtl *controller) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgRec *actor = PS1_P(StgRec, ((StgRec *)controller)->f2C);
 
-    if (((StgRec *)h)->f10 == 0) {
-        obj->f0D = 1;
-        obj->f0E = obj->f0E + 1;
-    } else if (((StgRec *)h)->f10 == 1) {
+    if (((StgRec *)controller)->f10 == 0) {
+        actor->f0D = 1;
+        actor->f0E = actor->f0E + 1;
+    } else if (((StgRec *)controller)->f10 == 1) {
         D_80137DAC = 0;
         D_80137DB0 = 0;
         D_80137DB4 = 0;
         D_80137DB8 = 0;
     }
-    if (((StgRec *)h)->f09 == 2) {
-        if (((StgRec *)h)->f10 == 0) {
-            pl->f448 = 0x81;
+    if (((StgRec *)controller)->f09 == 2) {
+        if (((StgRec *)controller)->f10 == 0) {
+            player->f448 = 0x81;
         }
         D_80137DB4 = 6;
-        if (((StgRec *)h)->f10 == 0xF || ((StgRec *)h)->f10 == 0x2D) {
+        if (((StgRec *)controller)->f10 == 0xF || ((StgRec *)controller)->f10 == 0x2D) {
             D_80137DB0 = 1;
-        } else if (((StgRec *)h)->f10 == 0x19) {
+        } else if (((StgRec *)controller)->f10 == 0x19) {
             D_80137DB0 = 0;
             D_80137DAC = 0;
             D_80137DB8 = 0;
-        } else if (((StgRec *)h)->f10 == 0x7D) {
+        } else if (((StgRec *)controller)->f10 == 0x7D) {
             D_80137DB0 = 0;
             D_80137DAC = 0;
             D_80137DB8 = 6;
@@ -1243,18 +1238,18 @@ void func_80102588(TitleCtl *h) {
             }
             D_80137DAC += 1;
         }
-    } else if (((StgRec *)h)->f09 == 4) {
+    } else if (((StgRec *)controller)->f09 == 4) {
         D_80137DB4 = 6;
         D_80137DB8 = 6;
-    } else if (((StgRec *)h)->f09 == 7) {
-        if (((StgRec *)h)->f10 == 0) {
-            pl->f448 = 0x82;
+    } else if (((StgRec *)controller)->f09 == 7) {
+        if (((StgRec *)controller)->f10 == 0) {
+            player->f448 = 0x82;
         }
         D_80137DB4 = 4;
-        if (((StgRec *)h)->f10 == 0xA) {
+        if (((StgRec *)controller)->f10 == 0xA) {
             D_80137DB0 = 1;
         }
-        if (((StgRec *)h)->f10 == 0x3C) {
+        if (((StgRec *)controller)->f10 == 0x3C) {
             D_80137DB0 = 0;
             D_80137DAC = 0;
             D_80137DB8 = 0;
@@ -1415,12 +1410,12 @@ extern u8 D_8012F154[];
 extern u8 D_8012F3B8[];
 
 void func_8010301C(StgRec *arg0);
-void func_801032A0(StgRec *record);
+void Stg_step_intro_actor_motion(StgRec *record);
 void func_8001F1DC(void);
 void func_8005D7C0(void);
 
 /* Phase handler of the intro scene (record phase f04, sub-phase f05): 0 steps the player record's phase, 1 resets the scene state and sets mask 0x20 of the player's fBD,
- * 2 runs the script step (func_8010301C) and the move step (func_801032A0) every call and goes on once the scene's f06 is 1, 3 waits for func_8001D878() to be nonzero, then stands the player and the part
+ * 2 runs the script step (func_8010301C) and the move step (Stg_step_intro_actor_motion) every call and goes on once the scene's f06 is 1, 3 waits for func_8001D878() to be nonzero, then stands the player and the part
  * at their start positions (the player at (-0x200, -1, 0x1900) facing 0x940, the part at (-0x1C0, -1, 0x1978)), 4 calls the function at
  * +4 of the block at +0xA4 with the scene, only when f08 is not 0xFF, and goes on once its f06 is 1 (when f08 is 0xFF it skips the call and goes on at once). A nonzero func_8001DE84() sets f06 = 1 at entry, which the step functions read. */
 void func_80102BDC(StgRec *scene) {
@@ -1446,7 +1441,7 @@ void func_80102BDC(StgRec *scene) {
         break;
     case 2:
         func_8010301C(scene);
-        func_801032A0(scene);
+        Stg_step_intro_actor_motion(scene);
         if (scene->f06 == 1) {
             scene->f05 = 0;
             scene->f04 += 1;
@@ -1664,58 +1659,58 @@ void func_8010301C(StgRec *scene) {
 extern s16 D_800BBCF8[];
 extern u8 D_8012EF14[0x14]; /* up to D_8012EF28 */
 
-/* Intro move step of func_80102BDC's intro phase: on the record's frame timeline it spawns an object,
- * glides the linked intro object along two straight legs with floor-relative height adjustment, and moves
- * that object on to its next mode at set frames. */
-void func_801032A0(StgRec *record) {
-    StgRec *obj = PS1_P(StgRec, record->f24);
+/* Cue the effect and move the linked intro actor along two timed legs.
+ * The first leg adds a sine-table offset to the floor height.
+ * Advance the actor's mode at the leg boundaries and at the final cue. */
+void Stg_step_intro_actor_motion(StgRec *scene) {
+    StgRec *actor = PS1_P(StgRec, scene->f24);
     s32 frame;
 
-    switch (record->f0B) {
+    switch (scene->f0B) {
     case 0:
-        if (record->f10 == 0x3C) {
+        if (scene->f10 == 0x3C) {
             func_8001EAE8(D_8012EF14);
-            record->f0B += 1;
+            scene->f0B += 1;
         }
         break;
     case 1:
-        frame = record->f10 - 0x3C; /* 0x20 - frame is written out in each use (cc1 shares it; a second local takes another register) */
-        obj->pos.x = (frame * 0x8C + (s32)((u32)(0x20 - frame) << 10)) / 32;
-        obj->pos.z = (frame * 0x1C7B + (0x20 - frame) * 0x2100) / 32;
-        obj->pos.y = func_80048E6C((u8 *)obj) + (-(s32)((u32)(s32)D_800BBCF8[frame] << 9) >> 12);
-        obj->f1C = (u32)(s32)obj->pos.x << 16;
-        obj->f24 = (u32)(s32)obj->pos.z << 16;
-        obj->f20 = (u32)(s32)obj->pos.y << 16;
-        if (record->f10 == 0x5C) {
-            obj->state = 0;
-            obj->f09 += 1;
-            record->f0B += 1;
+        frame = scene->f10 - 0x3C; /* 0x20 - frame is written out in each use (cc1 shares it; a second local takes another register) */
+        actor->pos.x = (frame * 0x8C + (s32)((u32)(0x20 - frame) << 10)) / 32;
+        actor->pos.z = (frame * 0x1C7B + (0x20 - frame) * 0x2100) / 32;
+        actor->pos.y = func_80048E6C((u8 *)actor) + (-(s32)((u32)(s32)D_800BBCF8[frame] << 9) >> 12);
+        actor->f1C = (u32)(s32)actor->pos.x << 16;
+        actor->f24 = (u32)(s32)actor->pos.z << 16;
+        actor->f20 = (u32)(s32)actor->pos.y << 16;
+        if (scene->f10 == 0x5C) {
+            actor->state = 0;
+            actor->f09 += 1;
+            scene->f0B += 1;
         }
         break;
     case 2:
-        frame = record->f10 - 0x5C;
-        obj->pos.x = (-(frame * 0x1C0) + (0x14 - frame) * 0x8C) / 20; /* the subtrahend written first as a negation: it makes cc1 compute frame * 0x1C0 before 0x14 - frame, as the original (matching form) */
-        obj->pos.z = (frame * 0x1978 + (0x14 - frame) * 0x1C7B) / 20;
-        obj->pos.y = func_80048E6C((u8 *)obj);
-        obj->f1C = (u32)(s32)obj->pos.x << 16;
-        obj->f24 = (u32)(s32)obj->pos.z << 16;
-        obj->f20 = (u32)(s32)obj->pos.y << 16;
-        if (record->f10 == 0x70) {
-            obj->state = 0;
-            obj->f09 += 1;
-            record->f0B += 1;
+        frame = scene->f10 - 0x5C;
+        actor->pos.x = (-(frame * 0x1C0) + (0x14 - frame) * 0x8C) / 20; /* the subtrahend written first as a negation: it makes cc1 compute frame * 0x1C0 before 0x14 - frame, as the original (matching form) */
+        actor->pos.z = (frame * 0x1978 + (0x14 - frame) * 0x1C7B) / 20;
+        actor->pos.y = func_80048E6C((u8 *)actor);
+        actor->f1C = (u32)(s32)actor->pos.x << 16;
+        actor->f24 = (u32)(s32)actor->pos.z << 16;
+        actor->f20 = (u32)(s32)actor->pos.y << 16;
+        if (scene->f10 == 0x70) {
+            actor->state = 0;
+            actor->f09 += 1;
+            scene->f0B += 1;
         }
         break;
     case 3:
-        if (record->f10 == 0xE6) {
-            obj->state = 0;
-            obj->f09 += 1;
-            record->f0B += 1;
+        if (scene->f10 == 0xE6) {
+            actor->state = 0;
+            actor->f09 += 1;
+            scene->f0B += 1;
         }
         break;
     case 4:
-        if (record->f10 == 0x104) {
-            record->f0B += 1;
+        if (scene->f10 == 0x104) {
+            scene->f0B += 1;
         }
         break;
     case 5:

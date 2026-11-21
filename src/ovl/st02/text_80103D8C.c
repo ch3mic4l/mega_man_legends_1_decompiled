@@ -55,7 +55,7 @@ extern s8 D_8010A5E8;
 extern s8 D_8010A5EC;
 extern s8 D_8010A5F0;
 extern s8 D_8010A5F4;
-void func_80100450(StgHdlRec *h);
+void Stg_step_opening_actor_cues(StgHdlRec *h);
 void func_8010068C(void);
 void func_80100828(StgHdlRec *arg0);
 void func_80100830(StgHdlRec *h);
@@ -82,7 +82,7 @@ void func_80101240(StgHdlRec *h);
 void func_801012A0(StgHdlRec *h);
 void func_8002EE90(s32 a, s32 b);
 u8 * func_80104448(u16 *pos, u8 initial_size, u8 size_step, s16 warmup_ticks, u32 vertical_step, u8 draw_flag);
-void func_801012E8(StgHdlRec *h);
+void Stg_scene_enable_actor_with_fill(StgHdlRec *h);
 void func_801014BC(StgHdlRec *h);
 extern s8 D_800BBC50;
 extern s8 D_800BBC88;
@@ -90,7 +90,7 @@ void func_80101588(StgHdlRec *h);
 extern s8 D_8010A5E0;
 void func_80101800(StgHdlRec *h);
 void func_8010189C(StgHdlRec *h);
-void func_801019DC(StgHdlRec *h);
+void Stg_scene_start_actor_with_fill(StgHdlRec *h);
 void func_80101C80(StgHdlRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as func_80103F08 calls it, with a third argument */
@@ -118,7 +118,7 @@ void func_80102450(StgRec *);
 void func_80102514(StgRec *arg0);
 void func_80105C28(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z);
 void func_80102538(StgRec *arg0);
-void func_8010262C(StgRec *arg0);
+void Stg_scene_step_actor_departure(StgRec *arg0);
 void func_801026E0(StgRec *arg0);
 extern u32 D_801074F4[];
 void func_801026E8(StgRec *arg0);
@@ -185,7 +185,7 @@ extern u32 D_801079BC[];
 void func_80103CDC(StgRec *arg0);
 void func_80032488(void *rec);
 void func_801035F4(StgRec *a);
-void func_80103704(StgRec *h);
+void Stg_init_sequence_actor_cd(StgRec *h);
 void func_80103D8C(StgRec *);
 void func_80103D18(ObjHdr *h);
 extern u32 D_800C4C7C; /* the address of a stage-object record (PS1_P) */
@@ -488,7 +488,7 @@ extern u32 D_8010A660;
 extern u32 D_8010A664;
 
 /* Initializes the ten glow entries at Stg_glow_entries and advances the record state.
- * Called once by func_80104870 before the glow drawing phase. */
+ * Called once by Stg_glow_update before the glow drawing phase. */
 void Stg_glow_init(StgRec *rec) {
     s32 offset;
 
@@ -522,7 +522,7 @@ typedef struct {
     u8 size;
     u8 r, g, b;
 } StgGlowEnt;
-void func_8010469C(StgRec *);
+void Stg_glow_draw(StgRec *);
 
 extern u32 D_80098934[];
 
@@ -534,9 +534,9 @@ typedef struct {
 
 /* Draws active Stg_glow_entries glow entries while f0D is set, using scaled record x/y,
  * entry colour/size/tile, SCRATCHPAD(0x70) primitives and the display-buffer ordering table.
- * Proposed name: Stg_glow_draw (functest st02_func_8010469C). */
+ * Covered by the st02_Stg_glow_draw equivalence fixture. */
 /* FAKEMATCH(carry-temp): the display buffer's OT address is read into ot before the unrelated clut and tpage stores and linked after them (refused 2026-11-02, hard-m7-stageasm19) */
-void func_8010469C(StgRec *object) {
+void Stg_glow_draw(StgRec *object) {
     StgFx *fx = (StgFx *)object;
     s32 i;
     StgGlowEnt *entry;
@@ -592,13 +592,13 @@ void func_8010469C(StgRec *object) {
 void Stg_glow_init(StgRec *);
 
 /* Object-loop handler for the glow: while f0D is set, initializes the table once,
- * then draws it through func_8010469C. Proposed name: Stg_glow_update; main calls this slot outside the pool. */
-void func_80104870(ObjHdr *h) {
-    if (((StgRec *)h)->f0D != 0) {
-        if (((StgRec *)h)->f08 == 0) {
-            Stg_glow_init((StgRec *)h);
+ * then draws it through Stg_glow_draw. Main calls this slot outside the object pool. */
+void Stg_glow_update(ObjHdr *header) {
+    if (((StgRec *)header)->f0D != 0) {
+        if (((StgRec *)header)->f08 == 0) {
+            Stg_glow_init((StgRec *)header);
         } else {
-            func_8010469C((StgRec *)h);
+            Stg_glow_draw((StgRec *)header);
         }
     }
 }

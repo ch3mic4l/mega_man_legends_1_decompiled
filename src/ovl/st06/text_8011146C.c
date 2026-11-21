@@ -607,97 +607,92 @@ void func_801124BC(ObjHdr *h) {
     ((StgRec *)h)->f09 = f09_val + 1;
 }
 
-/* Per-frame handler, a switch on f08. When Scene_work byte 0 is 0, f08 = 0xA first. "turn" below is f56 = (f56 + func_80031BEC(pos,
- * Player_work pos, f56, f64)) & 0xFFF. 0: func_801129A4(record), f08 += 1. 1: when D_800C1B11 is 2: func_80053A08(0, 0x29),
- * func_800322A8(record, 8, 0), f08 += 1. 2: when D_80098A58 has no mask 0x08000000: func_8001F158(), f08 += 1. 3: while Scene_work
- * byte 9 is 1: turn; else f08 += 1. 4: when byte 9 is 3: pos.x = 0xA0, pos.z = -0x12C, f56 = 0x700, f08 += 1. 5: when byte 9 is 5:
- * f08 += 1. 6: turn; once the result is 0 and func_8003A13C() is 0: func_80053A08(0, 0x30), f09 = 0, f08 += 1. 7: when
- * D_80098A58 has no mask 0x08000000: if its low byte is 0 then func_8001F158(), f08 = 0xA; else turn and, once the result is 0 and
- * func_8003A13C() is 0: func_80053A08(0, 0x31), func_800322A8(record, 8, 0), f09 = 0, f08 += 1. 8: when D_80098A58 has no mask
- * 0x08000000: f08 = 6. 9: nothing. 10: f03 = 1, f08 = 1, f09 = 0. */
-void func_801125AC(StgRec *r, s32 param) {
+/* Turn the actor toward the player as the scene advances.
+ * Place the actor at the phase-3 mark, then start the dialogue cues after
+ * it finishes turning. Reset the handler when the scene ends. */
+void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
     u8 *scene = D_800C4C48;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 n;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 turn;
 
     if (scene[0] == 0) {
-        r->f08 = 0xA;
+        actor->f08 = 0xA;
     }
-    switch (r->f08) {
+    switch (actor->f08) {
     case 0:
-        func_801129A4(r);
-        r->f08 = r->f08 + 1;
+        func_801129A4(actor);
+        actor->f08 = actor->f08 + 1;
         break;
     case 1:
         if (D_800C1B11 == 2) {
             func_80053A08(0, 0x29);
-            func_800322A8((u8 *)r, 8, 0);
-            r->f08 = r->f08 + 1;
+            func_800322A8((u8 *)actor, 8, 0);
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001F158();
-            r->f08 = r->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 3:
         if (scene[9] == 1) { /* PS1-layout: scene byte +9 */
-            r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64)) & 0xFFF;
+            actor->f56 = ((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64)) & 0xFFF;
         } else {
-            r->f08 = r->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 4:
         if (scene[9] == 3) { /* PS1-layout: scene byte +9 */
-            r->pos.x = 0xA0;
-            r->pos.z = -0x12C;
-            r->f56 = 0x700;
-            r->f08 = r->f08 + 1;
+            actor->pos.x = 0xA0;
+            actor->pos.z = -0x12C;
+            actor->f56 = 0x700;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 5:
         if (scene[9] == 5) { /* PS1-layout: scene byte +9 */
-            r->f08 = r->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 6:
-        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
-        r->f56 = ((u16)r->f56 + n) & 0xFFF;
-        if ((s16)n == 0 && func_8003A13C() == 0) {
+        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+        actor->f56 = ((u16)actor->f56 + turn) & 0xFFF;
+        if ((s16)turn == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x30);
-            r->f09 = 0;
-            r->f08 = r->f08 + 1;
+            actor->f09 = 0;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 7:
         if (!(D_80098A58 & 0x08000000)) {
             if (!(D_80098A58 & 0xFF)) {
                 func_8001F158();
-                r->f08 = 0xA;
+                actor->f08 = 0xA;
                 break;
             }
-            n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
-            r->f56 = ((u16)r->f56 + n) & 0xFFF;
-            if ((s16)n == 0 && func_8003A13C() == 0) {
+            turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+            actor->f56 = ((u16)actor->f56 + turn) & 0xFFF;
+            if ((s16)turn == 0 && func_8003A13C() == 0) {
                 func_80053A08(0, 0x31);
-                func_800322A8((u8 *)r, 8, 0);
-                r->f09 = 0;
-                r->f08 = r->f08 + 1;
+                func_800322A8((u8 *)actor, 8, 0);
+                actor->f09 = 0;
+                actor->f08 = actor->f08 + 1;
             }
         }
         break;
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
-            r->f08 = 6;
+            actor->f08 = 6;
         }
         break;
     case 9:
         break;
     case 10:
-        r->f03 = 1;
-        r->f08 = 1;
-        r->f09 = 0;
+        actor->f03 = 1;
+        actor->f08 = 1;
+        actor->f09 = 0;
         break;
     }
 }

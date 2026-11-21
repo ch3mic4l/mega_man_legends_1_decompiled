@@ -103,7 +103,7 @@ extern s16 D_800B55F4;
 extern u8 D_800B51B9;
 extern s8 D_800B55F8;
 extern u32 D_80098A58;
-void func_80100B98(StgRec *arg0);
+void Stg_finish_woods_entry_scene(StgRec *arg0);
 void func_80100DD0(StgRec *arg0);
 void func_80100DD8(StgRec *arg0);
 void func_80100DE0(StgRec *arg0);
@@ -160,7 +160,7 @@ extern u32 D_80115948[];
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void func_80103028(StgRec *arg0, u8 *arg1, s16 *arg2);
 void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2);
-void func_80103384(StgRec *arg0, u8 *arg1, s16 *arg2);
+void Stg_step_woods_actor_approach_and_turn(StgRec *arg0, u8 *arg1, s16 *arg2);
 typedef struct {
     u8 pad0[0x110];
     u8 f110;
@@ -264,7 +264,7 @@ void func_80032488(void *);
 void func_8002FEA4(u8 *, s32, s32, s32);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
-void func_80107428(ObjHdr *h);
+void Stg_step_woods_rising_actor(ObjHdr *h);
 void func_80107ECC(u8 *arg0, u8 arg1);
 void func_80107EEC(u8 *arg0, u8 arg1);
 extern u32 D_80116130[];
@@ -871,10 +871,13 @@ void func_80110298(StgRec *r) {
 }
 
 StgPos *func_8011092C(StgPos *arg0, StgRec *arg1);
-void func_80110AC4(StgRec *, u16, u8);
-/* fCC counts up; the halfwords at +0x90, +0x92 and +0x94 = pos x, y, z. When f0B is 0: f0C = 1, f08 advances, func_8011092C gives a vector stored at +0xA4, func_8001A050 (0xF1, pos). Otherwise func_80110AC4 (record, pos.z, f0B). */
+void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
+/* fCC counts up; the halfwords at +0x90, +0x92 and +0x94 = pos x, y, z. When f0B is 0: f0C = 1, f08 advances, func_8011092C gives a vector stored at +0xA4, func_8001A050 (0xF1, pos). Otherwise Stg_ring_rows_emit_expand (record, pos.z, f0B). */
 void func_8011038C(StgRec *r) {
     StgPos out;
+    /* NEEDED (formlint plain variants): local pos_z: u16 -> u32: 7 differing lines, size 172 -> 176
+     * B. local pos_z: u16 -> s32: 7 differing lines, size 172 -> 176 B.
+     */
     u16 pos_z;
 
     r->fCC = r->fCC + 1;
@@ -884,13 +887,13 @@ void func_8011038C(StgRec *r) {
     ((StgPos *)((u8 *)r + 0x90))->z = pos_z; /* PS1-layout */
     if (r->f0B == 0) {
         r->f0C = 1;
-        r->f08 = (u8)(r->f08 + 1);
+        r->f08 = r->f08 + 1;
         func_8011092C(&out, r);
         *(StgPos *)((u8 *)r + 0xA4) = out; /* PS1-layout */
         func_8001A050(0xF1, &r->pos);
         return;
     }
-    func_80110AC4(r, pos_z, r->f0B);
+    Stg_ring_rows_emit_expand(r, pos_z, r->f0B);
 }
 
 extern u32 D_801163F8[3];
@@ -959,7 +962,7 @@ void func_80110438(StgRec *r) {
     r->f9C = 0;
 }
 
-void func_80110D60(u8 *);
+void Stg_ring_rows_emit_fade(u8 *);
 
 /* A fade-out step of an actor's colour word (the 0x2E polygon code over three bytes): while the counter fCC is below 4 the colour fades by 0x10
  * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
@@ -980,7 +983,7 @@ void func_80110878(StgRec *r) {
     if (r->f0B == 0) {
         func_800318D8((u8 *)r);
     } else {
-        func_80110D60((u8 *)r);
+        Stg_ring_rows_emit_fade((u8 *)r);
     }
 }
 
@@ -1038,7 +1041,7 @@ void Stg_row_prims_emit(u8 *obj) {
 extern s16 D_80116420[][4];
 #ifdef NON_MATCHING
 /* Emit packets for the active rows of the expanding ring. */
-void func_80110AC4(StgRec *r, u16 unused_z, u8 unused_count) {
+void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
     s32 i;
     (void)unused_z;
     (void)unused_count;
@@ -1080,13 +1083,13 @@ void func_80110AC4(StgRec *r, u16 unused_z, u8 unused_count) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110AC4);
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", Stg_ring_rows_emit_expand);
 #endif
 
 
 #ifdef NON_MATCHING
 /* Emit and fade the active rows of the packet ring. */
-void func_80110D60(u8 *obj) {
+void Stg_ring_rows_emit_fade(u8 *obj) {
     StgRec *r = (StgRec *)obj;
     u8 i;
     for (i = 0; i < 24; i++) {
@@ -1135,7 +1138,7 @@ void func_80110D60(u8 *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110D60);
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", Stg_ring_rows_emit_fade);
 #endif
 
 
@@ -1570,7 +1573,7 @@ void func_80111EB0(StgRec *r) {
     s32 ty;
     s32 tz;
     StgFx *spawned;
-    /* unused frame slot shared with the sibling functions func_80103E24, func_80111A44, func_80112250 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_step_woods_partner_descent, func_80111A44, func_80112250 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
     tx = *(u16 *)((u8 *)r + 0x1E) /* PS1-layout */;
@@ -1694,7 +1697,7 @@ PS1_LAYOUT(Words16, 0x10);
 
 /* Init. f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, the byte at +0x76 = 0; func_80030150 (+0x1C, pos); the view at +0x8C gets f90, f92 and f94 = pos x, y - 0x10 and z; the 16 bytes at +0x1C are copied to +0x34 and pos to +0x2C; f96 and f97 come from D_80116518 and D_8011651A (mask 0x80 set in f03) else from D_80116500 and D_80116502, indexed by (s8) f0F * 2; f98 = 0x20; mask 2 set in f00. */
 void func_80112250(StgRec *r) {
-    /* unused frame slot shared with the sibling functions func_80103E24, func_80111A44, func_80111EB0 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_step_woods_partner_descent, func_80111A44, func_80111EB0 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
 
     r->f88 = 0x3D48000E;
