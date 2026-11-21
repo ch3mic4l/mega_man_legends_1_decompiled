@@ -856,15 +856,15 @@ extern u8 D_80137840[], D_80137842[], D_80137844[];
  * Use the scene flags to select a branch and wait for its cue before restoring the player.
  * The scene's identity is still open. */
 void func_8012AB24(StgRec *record) {
-    u8 *camera = D_800BC730; /* PS1-layout */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
-    StgFx *effect;
-    s32 line_id;
+    u8 *obj = D_800BC730; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgFx *fx;
+    s32 a3_2;
     s32 kind;
 
     switch (record->f09) {
     case 0:
-        if (func_80042238((u8 *)player) != 0) {
+        if (func_80042238((u8 *)pl) != 0) {
             if (func_8003A13C() == 0) {
                 record->f09 = record->f09 + 1;
             }
@@ -872,15 +872,15 @@ void func_8012AB24(StgRec *record) {
         break;
     case 1:
         func_8001E6C0(0, 0, 0);
-        *(s32 *)(camera + 0x10) = (u32)(s32)record->f38.x << 0x10; /* PS1-layout */
-        *(s32 *)(camera + 0x14) = (u32)(s32)record->f38.y << 0x10; /* PS1-layout */
-        *(s32 *)(camera + 0x18) = (u32)(s32)record->f38.z << 0x10; /* PS1-layout */
+        *(s32 *)(obj + 0x10) = (u32)(s32)record->f38.x << 0x10; /* PS1-layout */
+        *(s32 *)(obj + 0x14) = (u32)(s32)record->f38.y << 0x10; /* PS1-layout */
+        *(s32 *)(obj + 0x18) = (u32)(s32)record->f38.z << 0x10; /* PS1-layout */
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-        *(s32 *)(camera + 0x40) = (u32)(s32)*(s16 *)(D_80137840 + (s8)record->f0E * 8 + record->f03 * 0x20) << 0x10; /* PS1-layout */
+        *(s32 *)(obj + 0x40) = (u32)(s32)*(s16 *)(D_80137840 + (s8)record->f0E * 8 + record->f03 * 0x20) << 0x10; /* PS1-layout */
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-        *(s32 *)(camera + 0x44) = (u32)(s32)*(s16 *)(D_80137842 + (s8)record->f0E * 8 + record->f03 * 0x20) << 0x10; /* PS1-layout */
+        *(s32 *)(obj + 0x44) = (u32)(s32)*(s16 *)(D_80137842 + (s8)record->f0E * 8 + record->f03 * 0x20) << 0x10; /* PS1-layout */
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-        *(s32 *)(camera + 0x48) = (u32)(s32)*(s16 *)(D_80137844 + (s8)record->f0E * 8 + record->f03 * 0x20) << 0x10; /* PS1-layout */
+        *(s32 *)(obj + 0x48) = (u32)(s32)*(s16 *)(D_80137844 + (s8)record->f0E * 8 + record->f03 * 0x20) << 0x10; /* PS1-layout */
         record->f09 = record->f09 + 1;
         break;
     case 2:
@@ -896,13 +896,13 @@ void func_8012AB24(StgRec *record) {
         }
         break;
     case 4:
-        effect = (StgFx *)func_80031618();
-        if (effect != NULL) {
-            effect->kind = 5;
-            effect->f2 = 0x80;
-            effect->f3 = 0x41;
-            effect->f38 = record->f38;
-            effect->f38.y = record->f38.y - 0x32;
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x41;
+            fx->f38 = record->f38;
+            fx->f38.y = record->f38.y - 0x32;
             func_8001A008(0xA4, 0, 0);
             if (record->f03 == 0) {
                 func_80037738(Map_cell_tile((s16 *)&record->f38) | 0xF0000, 0x2710);
@@ -915,14 +915,14 @@ void func_8012AB24(StgRec *record) {
                 func_8001DA8C(0x672);
             }
             St05_finish_scene_from_flags();
-            STG_SET_HALF_PAIR_WORD(record->f44, record->f46, PS1_A(effect));
+            STG_SET_HALF_PAIR_WORD(record->f44, record->f46, PS1_A(fx));
             record->f00 &= 0xFD;
             record->f09++;
         }
         break;
     case 5:
-        effect = PS1_P(StgFx, *(u32 *)((u8 *)record + 0x44) /* PS1-layout */);
-        if (*(s8 *)&effect->kind == 0) {
+        fx = PS1_P(StgFx, *(u32 *)((u8 *)record + 0x44) /* PS1-layout */);
+        if (*(s8 *)&fx->kind == 0) {
             func_80063BC8((s32)PS1_A(&record->f38), 2, 0, record->f03 != 0 ? 0x41 : 0x3E);
             record->f09 = record->f09 + 1;
         }
@@ -935,16 +935,16 @@ void func_8012AB24(StgRec *record) {
         }
         break;
     case 10:
-        if (func_80042238((u8 *)player) != 0) {
-            player->kind = 3;
-            player->f09 = 0;
-            player->f448 = 0x30;
-            *(u32 *)((u8 *)player + 0xC) = 0; /* PS1-layout */
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            pl->f448 = 0x30;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout */
             record->f09 = record->f09 + 1;
         }
         break;
     case 11:
-        player->f448 = 0x34;
+        pl->f448 = 0x34;
         record->f0C = 0x10;
         record->f09 = record->f09 + 1;
         break;
@@ -954,17 +954,17 @@ void func_8012AB24(StgRec *record) {
         } else {
             record->f00 = record->f00 & 0xFD;
         }
-        if (player->fA7 < 0) {
+        if (pl->fA7 < 0) {
             record->f09 = record->f09 + 1;
         }
         break;
     case 13:
         if (Sce_flag_test(0x671) != 0 || Sce_flag_test(0x672) != 0) {
-            line_id = 0x40;
+            a3_2 = 0x40;
         } else {
-            line_id = 0x3F;
+            a3_2 = 0x3F;
         }
-        func_80063BC8((s32)PS1_A(&record->f38), 2, 0, line_id);
+        func_80063BC8((s32)PS1_A(&record->f38), 2, 0, a3_2);
         record->f09 = record->f09 + 1;
         break;
     case 14:
@@ -982,8 +982,8 @@ void func_8012AB24(StgRec *record) {
     case 7:
     case 15:
         if (func_8003A13C() == 0) {
-            func_80042314((u8 *)player);
-            player->f00 = player->f00 | 2;
+            func_80042314((u8 *)pl);
+            pl->f00 = pl->f00 | 2;
             func_80031A4C((u8 *)record);
             func_8001DCD0(0x670);
         }
