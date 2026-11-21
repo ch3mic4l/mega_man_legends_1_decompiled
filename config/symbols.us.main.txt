@@ -802,3 +802,5 @@ Actor_anim_step_primary = 0x8003234C; // type:func
 Actor_try_sideways_leap = 0x80040764; // type:func
 Actor_try_turn_left = 0x800403D4; // type:func
 Actor_try_turn_right = 0x80040468; // type:func
+Actor_try_turn_forward = 0x80040380; // type:func
+Actor_try_turn_back = 0x800404FC; // type:func

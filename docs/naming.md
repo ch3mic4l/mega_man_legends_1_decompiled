@@ -599,6 +599,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x800404FC` | `Actor_try_turn_back` (was `func_800404FC`) | func | `Actor_action_choose_by_facing` and the idle chooser try this action-2 starter. It takes the 0x126 direction mask, saves the old direction, and sends direction 2 to the turn-in-place handler. |
+| `main 0x80040380` | `Actor_try_turn_forward` (was `func_80040380`) | func | `Actor_action_choose_by_facing` and the idle chooser try this action-2 starter. It takes the 0x124 direction mask, saves the old direction, and sends direction 0 to the turn-in-place handler. |
 | `main 0x80040468` | `Actor_try_turn_right` (was `func_80040468`) | func | `Actor_action_choose_by_facing` and the idle chooser try this action-2 starter. It takes the 0x12E direction mask, saves the old direction, and sends direction 3 to the turn-in-place handler. |
 | `main 0x800403D4` | `Actor_try_turn_left` (was `func_800403D4`) | func | `Actor_action_choose_by_facing` and the idle chooser try this action-2 starter. It takes the 0x12C direction mask, saves the old direction, and sends direction 1 to the turn-in-place handler. |
 | `main 0x80040764` | `Actor_try_sideways_leap` (was `func_80040764`) | func | The post-collision hook `func_80040140` tries this in action 11, phase 2. It interprets the input edge and side masks, selects a side (random when ambiguous), and starts action 9, `Actor_action_leap_sideways` in `D_80089FA4`. |
