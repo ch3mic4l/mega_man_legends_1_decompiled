@@ -1138,6 +1138,10 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle5 r1: st1b text_801079C0.c 80109748 and text.c 801021BC scene track and cue setup | in progress |
 | lane4 | m7-stgsingle5 r1: st1a text_8010C530.c 80112284 and 80112AA0 track and actor cues outside the 80111658 section | in progress |
 | lane4 | m7-stgsingle5 r1: st15 text.c 80101524/80101638/80101C90/80101E80 epilogue track and actor callbacks | in progress |
+| lane4 | m7-stgsingle5 r1: st17 text_8010C36C.c 8010CC54, 8010CE88 and 8010D2CC point and timed path callbacks outside farmhits and swfix sections | in progress |
+| lane4 | m7-stgsingle5 r1: st14 text_8010CB98.c 80113084 cell box test and its three signed index wrappers | in progress |
+| lane4 | m7-stgsingle5 r1: st1e text.c 80101350, 801013FC, 801014A8, 80101554, 80101600, 801016EC, 80101798 and 80101844 ending effect handlers | in progress |
+| lane4 | m7-stgsingle5 r1: st1a text_80124060.c 80126288 and text_80127AE4.c 801283CC Main Gate effect phases outside farmhits and swfix sections | in progress |
 
 ## Coordination point: `game_80037534.c`
 
