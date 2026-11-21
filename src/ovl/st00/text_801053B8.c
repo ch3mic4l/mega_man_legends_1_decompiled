@@ -252,40 +252,40 @@ void func_80104DC8(StgRec *rec);
  * number of rounds: 1 + the low 2 bits when func_80031DCC finds the player inside the two windows (0x400 around the record's yaw, 0x800 around the player's), else 3 + the low 3 bits.
  * Phase 3 counts +0x4 down: below 0 it counts +0x6 down, and below 0 it goes to phase 4 (+0xAC += 2, +0x4 = 0xD), else toggles bit 0 of +0xAC and reloads +0x4 with 7 + the low 3 bits;
  * while +0x4 stays non-negative group flag 0x10 clears +0x6. Phase 4 moves the record as phase 1 does (func_8002FEA4 0x33) and sets group flag 1 when +0x4 counted down goes negative. */
-void Stg_slot_approach_state(StgRec *rec) {
-    StgTail348 *group = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
-    s32 height_delta;
+void func_801053B8(StgRec *rec) {
+    StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 d;
     s32 height;
     /* the height read back from pos.y in phases 1 and 4: one local each (a shared one costs 8 differing lines) */
-    s32 approach_y;
-    s32 exit_y;
+    s32 y1;
+    s32 y4;
 
     switch (rec->state) {
     case 0:
         rec->state = 1;
         rec->fAC = 7;
-        group->f4 = 0xC;
-        group->f8 = 0;
-        func_80036470((u8 *)group + 0x24); /* PS1-layout */
+        s->f4 = 0xC;
+        s->f8 = 0;
+        func_80036470((u8 *)s + 0x24); /* PS1-layout */
         /* fall through */
     case 1:
-        group->f4 -= 1;
-        if (group->f4 < 0) {
+        s->f4 -= 1;
+        if (s->f4 < 0) {
             rec->state = 2;
-            rec->fAC = (group->f2 & 1) + 0xC;
-            group->f4 = 6;
-            group->flags |= 0x20;
+            rec->fAC = (s->f2 & 1) + 0xC;
+            s->f4 = 6;
+            s->flags |= 0x20;
         } else {
-            if (group->f4 >= 3) {
+            if (s->f4 >= 3) {
                 func_8002FEA4((u8 *)rec, -0x50, 0, 0);
                 func_8004B414((u8 *)rec);
                 height = func_80048E6C((u8 *)rec);
                 rec->pos.y = height;
                 ((StgMove *)rec)->fix.y = (u32)height << 16;
-                approach_y = rec->pos.y;
-                height_delta = approach_y - ((StgMove *)rec)->pos2.y;
-                if (height_delta >= 0 ? height_delta >= 0x21 : ((StgMove *)rec)->pos2.y - approach_y >= 0x21) {
+                y1 = rec->pos.y;
+                d = y1 - ((StgMove *)rec)->pos2.y;
+                if (d >= 0 ? d >= 0x21 : ((StgMove *)rec)->pos2.y - y1 >= 0x21) {
                     ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
                     ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
                 }
@@ -294,36 +294,36 @@ void Stg_slot_approach_state(StgRec *rec) {
         }
         /* fall through */
     case 2:
-        group->f4 -= 1;
-        if (group->f4 < 0) {
+        s->f4 -= 1;
+        if (s->f4 < 0) {
             rec->state = 3;
             rec->fAC += 2;
-            group->f4 = (*(u16 *)((u8 *)group + 2) & 7) + 8; /* PS1-layout: the halfword over f2 and cnt */
-            if (func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&player->fix, player->rot.y, 0x800) != 0) {
-                group->f6 = (*(u16 *)((u8 *)group + 2) & 3) + 1; /* PS1-layout */
+            s->f4 = (*(u16 *)((u8 *)s + 2) & 7) + 8; /* PS1-layout: the halfword over f2 and cnt */
+            if (func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
+                s->f6 = (*(u16 *)((u8 *)s + 2) & 3) + 1; /* PS1-layout */
             } else {
-                group->f6 = (*(u16 *)((u8 *)group + 2) & 7) + 3; /* PS1-layout */
+                s->f6 = (*(u16 *)((u8 *)s + 2) & 7) + 3; /* PS1-layout */
             }
         } else {
             break;
         }
         /* fall through */
     case 3:
-        group->f4 -= 1;
-        if (group->f4 < 0) {
-            group->f6 -= 1;
-            if (group->f6 < 0) {
+        s->f4 -= 1;
+        if (s->f4 < 0) {
+            s->f6 -= 1;
+            if (s->f6 < 0) {
                 rec->state = 4;
                 rec->fAC += 2;
-                group->f4 = 0xD;
+                s->f4 = 0xD;
             } else {
                 rec->fAC ^= 1;
-                group->f4 = (*(u16 *)((u8 *)group + 2) & 7) + 7; /* PS1-layout */
+                s->f4 = (*(u16 *)((u8 *)s + 2) & 7) + 7; /* PS1-layout */
                 break;
             }
         } else {
-            if (group->flags & 0x10) {
-                group->f6 = 0;
+            if (s->flags & 0x10) {
+                s->f6 = 0;
             }
             break;
         }
@@ -334,15 +334,15 @@ void Stg_slot_approach_state(StgRec *rec) {
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;
         ((StgMove *)rec)->fix.y = (u32)height << 16;
-        exit_y = rec->pos.y;
-        height_delta = exit_y - ((StgMove *)rec)->pos2.y;
-        if (height_delta >= 0 ? height_delta >= 0x21 : ((StgMove *)rec)->pos2.y - exit_y >= 0x21) {
+        y4 = rec->pos.y;
+        d = y4 - ((StgMove *)rec)->pos2.y;
+        if (d >= 0 ? d >= 0x21 : ((StgMove *)rec)->pos2.y - y4 >= 0x21) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
-        group->f4 -= 1;
-        if (group->f4 < 0) {
-            group->flags |= 1;
+        s->f4 -= 1;
+        if (s->f4 < 0) {
+            s->flags |= 1;
         }
         break;
     }
